@@ -206,13 +206,13 @@ export const accountCard = (storable: boolean, returning = false, discord = fals
   const bare = discord && !returning;
   return card(
     badge('Stargrim', 'Online account') +
-      title(returning ? 'Sign in' : bare ? 'Choose a callsign' : 'Create account') +
+      title(returning ? 'Sign in' : bare ? 'Choose a username' : 'Create account') +
       '<p class="lead">' +
       (returning
-        ? 'Enter your callsign and password.'
+        ? 'Enter your username and password.'
         : bare
-          ? 'Discord is linked. Choose your commander’s callsign.'
-          : 'Choose your commander’s callsign and a password.') +
+          ? 'Discord is linked. Your username is also your commander’s callsign.'
+          : 'Your username is also your commander’s callsign.') +
       '</p><form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Username</label><span id="counter">0 / ' +
       (returning ? '20' : '18') +
       '</span></div><input id="alias" type="text" required minlength="3" maxlength="' +
@@ -235,7 +235,7 @@ export const accountCard = (storable: boolean, returning = false, discord = fals
       (returning
         ? 'Forgot your password? Sign in with Discord if you linked it, then set a new one in Settings.'
         : (storable ? 'Your progress is saved to your account.' : 'Progress lasts this session.') +
-          (bare ? '' : ' Your password is kept only as a salted hash.')) +
+          (bare ? '' : ' Your password is never stored as you type it.')) +
       '</p><div class="row"><button id="submitLocal" type="submit" class="primary">' +
       (returning ? 'Sign in' : bare ? 'Continue' : 'Create account') +
       '</button>' +
@@ -264,8 +264,8 @@ export const policyContents = (tos: boolean): string =>
   '</h1>' +
   (tos
     ? '<p>Stargrim is in development. Registration creates an online account that holds your callsign and your progress, so you can continue where you left off. There are no purchases.</p><p>Callsigns that hold blocked words, or claim to speak for the game, are refused.</p>'
-    : '<p>Stargrim keeps your callsign, your password as a salted hash, and your progress (vessel, appearance, history, Foundry pledge, checkpoint, recovered tags and last orbit) on its servers. This browser keeps your sign-in and your settings.</p><p>If you link Discord, Stargrim also keeps your Discord ID, and its bot shows your commander’s name and faction on the Stargrim server. Delete your account, and all of this with it, in Settings.</p><p>To slow abuse, the servers count requests by network address for about an hour. Cloudflare, which hosts Stargrim, counts visits to its pages with Cloudflare Web Analytics. Use Settings in the pause menu to clear what this browser keeps. Private windows can limit or reset browser storage.</p>') +
-  button('backPolicy', 'Back to registration', true) +
+    : '<p>Stargrim keeps these on its servers: your callsign, your password as a salted hash, and your progress. Progress is your vessel, appearance, history, Foundry pledge, checkpoint, recovered tags and last orbit. This browser keeps your sign-in and your settings.</p><p>If you link Discord, Stargrim also keeps your Discord ID, and its bot shows your commander’s name and faction on the Stargrim server. Delete your account, and all of this with it, in Settings.</p><p>To slow abuse, the servers count requests by network address for about an hour. Cloudflare, which hosts Stargrim, counts visits to its pages with Cloudflare Web Analytics.</p><p>Use Settings in the pause menu to clear what this browser keeps. Private windows can limit or reset browser storage.</p>') +
+  button('backPolicy', 'Back to sign-up', true) +
   '</div>';
 
 export const paintNames = liveries.map(({ name }) => name);
@@ -304,7 +304,7 @@ export const features = (options: Readonly<Record<string, readonly string[]>>) =
 
 export const createCard = (options: Readonly<Record<string, readonly string[]>>, vessel?: string): string =>
   card(
-    badge(vessel ? 'Command record' : 'Search team 04', vessel ? '01 / 03' : '01 / 02') +
+    badge(vessel ? 'Command record' : 'Search Team 04', vessel ? '01 / 03' : '01 / 02') +
       person('Commander') +
       '<div class="set">' +
       features(options)
@@ -331,7 +331,7 @@ const legacyIssue =
 
 export const historyCard = (vessel?: string): string =>
   card(
-    badge(vessel ? 'Command record' : 'Search team 04', vessel ? '02 / 03' : '02 / 02') +
+    badge(vessel ? 'Command record' : 'Search Team 04', vessel ? '02 / 03' : '02 / 02') +
       person(vessel ? 'Background' : 'Your history') +
       '<div class="set">' +
       row('origin', 'Family origin', originList) +
@@ -371,7 +371,7 @@ export const defeatCard = (respawn: string, story: boolean): string =>
       (recordActions[respawn] || 'Search team') +
       '</strong> with full health and ammunition.</p>' +
       button('retry', 'Retry checkpoint', true) +
-      button('easy', story ? 'Retry with standard damage' : 'Retry with reduced damage'),
+      button('easy', story ? 'Retry: normal damage' : 'Retry: reduced damage'),
   );
 
 /** The mission's end, with the team tags recovered. */
@@ -388,7 +388,7 @@ export const completeCard = (tags: number, practice: boolean, bank?: LootBalance
         ? '<p>Practice complete. Your campaign save is unchanged.</p>'
         : '<p>Next launch resumes aboard your vessel in orbit.</p>') +
       (practice ? '' : button('board', 'Return to vessel', true)) +
-      button('finish', 'Return to title', practice),
+      button('finish', 'Back to title', practice),
   );
 
 /** What the skip button reads, by its label. */
@@ -405,7 +405,7 @@ export const PLAYING = {
   title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
   drill: 'Throw drill. Hold Q and press 1 to call the Gatling. G for frag, H for hands, P for menu.',
   orbit:
-    'Aboard your vessel in orbit. P opens the pause menu. Hold N, Y on a controller, or the Sol Court button to transmat back.',
+    'Aboard your vessel in orbit. P opens the pause menu. Hold N, Y on a controller, or the Sol Court button to return there.',
   court:
     'Sol Court on Raum. Tab or View opens the city directory. P, Esc or Start opens the pause menu. Hold N, Y on a controller, or the Vessel button to board your vessel.',
   raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, P or Esc to pause.',

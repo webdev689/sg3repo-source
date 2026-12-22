@@ -5,6 +5,8 @@ import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import { inMission, pauseContext, type Deployment } from '../../platform/missionAccess.ts';
 import type { Profile, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
+import { boostState, drawBoostGauge } from './boostGauge.ts';
+import { boostTint } from './quickOrbitals.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { fragClock } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -17,7 +19,7 @@ type StripState = BladeState &
   Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'aim' | 'rack'> & {
     note: { who: string } | null;
   };
-type State = StripState & Pick<Run, 'dead' | 'frag' | 'utility'>;
+type State = StripState & Pick<Run, 'dead' | 'frag' | 'utility' | 'weaponEffects'>;
 
 type ThrowState = Pick<State, 'step' | 'rack' | 'frags'>;
 export function throwEnabled({ step, rack, frags }: ThrowState, drill = false) {
@@ -52,10 +54,8 @@ export function equipment(run: State, file: File) {
 function movement(run: StripState, file: File) {
   const m = run.p.motion;
   if (!m || run.note || run.aim > 0.5) return '';
-  if (m.ledge > 0) return m.ledge > 1.35 ? 'CLIMB' : 'MANTLE';
-  if ((m.kind === 'jump' || m.kind === 'fall') && file.boostPack && !run.p.tired && m.charge === 1 && run.p.stam >= 14)
-    return 'BOOST';
-  return '';
+  if (m.ledge > 0) return 'CLIMB';
+  return file.boostPack && boostState(run) === 'armed' ? 'BOOST' : '';
 }
 
 // A pack on the back or already in flight leaves room only for a quick cut.
@@ -145,7 +145,7 @@ export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, or
   else {
     add(pad ? 'VIEW' : 'M', 'MAP', C.ice, 'm');
     const action = movement(run, file);
-    if (action) add(pad ? 'LB' : 'SPACE', action, C.gold, ' ');
+    if (action) add(pad ? 'LB' : 'SPACE', action, action === 'BOOST' ? boostTint : C.gold, ' ');
     else if (pauseContext(run, file) === 'deployment') add(pad ? 'START' : 'I', 'STARFARER', C.cloud, 'i');
     else add(pad ? 'START' : 'P', 'PAUSE', C.cloud, 'p');
   }
@@ -307,10 +307,12 @@ export function drawGear(
   file: File,
   e: Edges,
   mode: Mode,
+  secondary: boolean,
   orbitalsOpen = false,
 ) {
   if (run.dead || stageOf(run.step).screen === 'hub') return;
   const p = fieldPen(ctx, signal);
+  if (file.boostPack) drawBoostGauge(p, run, e, mode === 'touch', secondary);
   const kit = equipment(run, file);
   const item = run.utility?.item;
   if (kit) gearSlots(p, kit, e, mode, undefined, item ? (x, y) => fieldArt.icon(ctx, item, x, y, 32) : undefined);

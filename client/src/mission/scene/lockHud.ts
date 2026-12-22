@@ -51,7 +51,6 @@ function warning(v: Volley) {
   const dir = cue.safe || low ? null : escape(v, p, rest, run.aim > 0.5);
   const window = v.phase === 3 ? jumpWindow(p) : 0.45;
   const hot = rest <= window && !cue.safe;
-  const action = cue.action === 'READY TO JUMP' ? 'GET READY' : cue.action;
   const left = -122,
     right = 122;
   const filled = clamp(1 - rest / max(0.001, v.finish - v.start));
@@ -64,7 +63,7 @@ function warning(v: Volley) {
   text(cue.name, left + 10, 3.5, 10.5, white, 'left', 'Space');
   text((Math.ceil(rest * 10) / 10).toFixed(1) + 's', -12, 3.5, 9.5, color, 'right');
   // The marker and the highlighted prompt share the current launch window.
-  text(action, 64, 4, 11.8, hot ? ink : cue.safe ? ice : white, 'center', 'Space');
+  text(cue.action, 64, 4, 11.8, hot ? ink : cue.safe ? ice : white, 'center', 'Space');
   glyph(cue.safe, low, dir, color);
   rect(left, 10, 244, 2.6, '#43454b');
   rect(left, 10, (right - left) * filled, 2.6, color);
@@ -82,8 +81,8 @@ export function objective(e: Host) {
   }
   const armour = braced(e, run.t);
   const msg = armour
-    ? 'PLATE BROKEN    /    75% RESIST'
-    : ['BREAK BOTH SHOULDERS', 'BREAK RIGHT SHOULDER', 'BREAK LEFT SHOULDER', 'CORE EXPOSED'][e.mask & 3]!;
+    ? 'Plate broken    /    75% resist'
+    : ['Break both shoulders', 'Break right shoulder', 'Break left shoulder', 'Core exposed'][e.mask & 3]!;
   ctx.save();
   ctx.translate(384, 58);
   ctx.font = '10.5px Space';

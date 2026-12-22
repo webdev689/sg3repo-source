@@ -468,7 +468,7 @@ function brood() {
     ruby(15, 15, 3, -12, 3, false);
     ruby(14, 15, -4, -8, 2.5, false);
     ruby(17, 15, 6, -7, 2, false);
-    text(pods.length === 1 ? 'SHOOT THE POD' : 'SHOOT THE PODS', 75, 13.6, 10.6, goldLight, 'center', 'Space');
+    text(pods.length === 1 ? 'SHOOT POD' : 'SHOOT PODS', 75, 13.6, 10.6, goldLight, 'center', 'Space');
     const w = 110 / pods.length;
     pods.forEach((b, i) => {
       const x = 10 + w * i,

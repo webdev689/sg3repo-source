@@ -173,7 +173,7 @@ test('a tab whose storage the browser blocks trades no ticket, and the page says
     assert.deepEqual(world.calls, [], 'the ticket is never sent');
     assert.equal(
       root.find((node) => node.attrs.role === 'alert')?.textContent,
-      'Your browser blocks the site data that sign-in needs. Allow site data for this site, then sign in again.',
+      'Your browser blocks site data: allow it here, then sign in again.',
     );
   }, world.globals);
 });
@@ -320,7 +320,7 @@ test('a sign-in that came back refused says why in words and clears the address'
     const root = new FakeElement('div');
     startPanel(root as unknown as HTMLElement);
     await settle();
-    assert.equal(root.find((node) => node.attrs.role === 'alert')?.textContent, 'Discord sign-in was cancelled.');
+    assert.equal(root.find((node) => node.attrs.role === 'alert')?.textContent, 'Discord sign-in was canceled.');
     assert.equal(world.globals.location.hash, '');
     world.move('#error=<b>made-up</b>');
     await settle();
@@ -400,7 +400,7 @@ test('a page with changes not saved asks before it is left or signed out of, and
       world.listeners.beforeunload?.({ preventDefault: () => void (stopped = true) });
       return stopped;
     };
-    const colour = (): FakeElement | undefined => boxFor(root, 'Card colour');
+    const colour = (): FakeElement | undefined => boxFor(root, 'Card color');
     assert.equal(closingAsks(), false, 'nothing changed: the tab closes without a question');
     colour()?.type('#123456');
     assert.equal(closingAsks(), true, 'a change not saved: the browser asks before the tab closes');

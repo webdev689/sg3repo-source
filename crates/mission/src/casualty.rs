@@ -142,7 +142,7 @@ impl Run {
         } else {
             power
         };
-        self.soldier_damage(index, damage, zone, fall, at, Self::kill);
+        self.soldier_damage(index, damage, zone, fall, at, true);
     }
 
     pub(crate) fn soldier_damage(
@@ -152,10 +152,14 @@ impl Run {
         zone: usize,
         fall: &'static str,
         at: [f64; 3],
-        finish: fn(&mut Self, usize),
+        player_hit: bool,
     ) {
+        let before = self.host[index].hp;
+        self.host[index].hp -= damage;
+        if player_hit {
+            self.report_damage(index, before, at, None);
+        }
         let foe = &mut self.host[index];
-        foe.hp -= damage;
         foe.hurt = 0.16;
         if foe.hp <= 0. {
             let bearing = facing(foe);
@@ -163,7 +167,11 @@ impl Run {
                 gun.facing = bearing;
             }
             foe.fallout.fall = Some(fall);
-            finish(self, index);
+            if player_hit {
+                self.kill(index);
+            } else {
+                self.fell(index);
+            }
             self.hit_kind = HitKind::Kill;
             return;
         }
@@ -194,8 +202,8 @@ impl Run {
             return;
         }
         let direct = distance < if source == Blast::Local { 1.36 } else { 1.95 };
-        let finish = if source == Blast::Fletcher { Self::fell } else { Self::kill };
-        self.soldier_damage(index, damage, 2, if direct { "gib" } else { "blast" }, at, finish);
+        let fall = if direct { "gib" } else { "blast" };
+        self.soldier_damage(index, damage, 2, fall, at, source != Blast::Fletcher);
     }
 
     pub(crate) fn advance_injury(&mut self, foe: &mut Enemy) {

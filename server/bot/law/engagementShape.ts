@@ -179,7 +179,7 @@ export const TICKETS_SHAPE: BotModule = {
 export const SUGGEST_SHAPE: BotModule = {
   id: 'suggest',
   title: 'Suggestions',
-  blurb: 'Members post ideas with /suggest; others vote, and staff mark them taken or not.',
+  blurb: 'Members post ideas with /suggest; others vote, and staff accept or decline them.',
   group: 'Engagement',
   view: 'moderator',
   edit: 'manager',

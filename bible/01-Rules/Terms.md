@@ -9,6 +9,11 @@ decision, or the owner's own edit to the game's words. A new row is the owner's 
 
 | Thing | Say | Never say | From |
 |---|---|---|---|
+| Getting up onto a ledge or a rail | Climb | mantle, mantling | [[Every Line in the Game Keeps the Laws on Text]] |
+| The grenade a Starfarer throws | Frag grenade, or frag | fragmentation | [[Every Line in the Game Keeps the Laws on Text]] |
+| The up to four who deploy together | Squad | fireteam | [[Every Line in the Game Keeps the Laws on Text]] |
+| Muting a member on Discord for a while | Timeout | time-out | [[Every Line in the Game Keeps the Laws on Text]] |
+| American spelling | Color, gray, armor, center, canceled | colour, colours, grey, armour, centre, cancelled | [[Every Line in the Game Keeps the Laws on Text]] |
 
 ## Why
 
@@ -16,4 +21,4 @@ The owner set it for No Shores and brought it over ([[No Shores' Laws on Text Co
 
 ## How it is checked
 
-Review, at each pull request: each "Never say" is refused in every line a player reads.
+`tools/words/textLaws.test.ts` ([[Running the Checks]]) refuses each "Never say" in every line a player reads.

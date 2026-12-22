@@ -69,11 +69,11 @@ function missionOrders(): Orders {
       ? 'Follow the amber route.'
       : kept
         ? near(tag.x, tag.z) < 5
-          ? 'Move clear to play the log.'
-          : interact + '   Play recovered log'
+          ? 'Move clear to play the recording.'
+          : interact + '   Play recording'
         : interact + '   Recover the tag up close';
     const recovered =
-      pauseContext(run, profile) === 'deployment' ? 'See Starfarer / Service tags.' : 'Service tag recovered.';
+      pauseContext(run, profile) === 'deployment' ? 'See Starfarer / Team tags.' : 'Team tag recovered.';
     const hint = tag ? (kept ? recovered : 'Recovery is optional.') : 'Arrows point uphill.';
     return [travel.title, [stop(0, travel.z, travel.destination, travel.name + ' passage')], action, hint];
   }
@@ -89,14 +89,14 @@ function missionOrders(): Orders {
             ? sealed
               ? 'Blast the striped seal'
               : 'Seal destroyed'
-            : 'Mantle the rail'
+            : 'Climb the rail'
           : log
             ? recorder(s, near(s.x, s.z))
             : 'Track relay';
         return stop(
           s.x,
           s.z,
-          zone + (power ? 'breaker' : log ? 'archive' : 'relay'),
+          zone + (power ? 'breaker' : log ? 'recorder' : 'relay'),
           s.linked ? 'Complete' : detail,
           s.linked,
         );
@@ -109,7 +109,7 @@ function missionOrders(): Orders {
           : log
             ? 'Climb west or follow the east carrier.'
             : power
-              ? hop + '   Mantle the rail'
+              ? hop + '   Climb the rail'
               : 'Link each relay from inside its ring.',
         power && sealed
           ? 'Refill at the west locker.'

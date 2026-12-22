@@ -130,9 +130,48 @@ export interface HudState {
   toast?: string;
 }
 
+export const staminaIcon = [
+  '.....###',
+  '....###.',
+  '...###..',
+  '..###...',
+  '.#######',
+  '...####.',
+  '...###..',
+  '..###...',
+  '..##....',
+  '.##.....',
+] as const;
+
+// The ten slanted segments are shared by health, stamina and the Boost Pack.
+export function fieldRail(
+  p: Painter,
+  left: number,
+  ty: number,
+  width: number,
+  h: number,
+  val: number,
+  c: string,
+  hi: string,
+  lo: string,
+  lag = 0,
+) {
+  const { box, dot } = p;
+  const filled = round(val * width);
+  box(left - 1, ty - 1, width + 4, h + 2, C.ink);
+  for (let row = 0; row < h; row++) {
+    const skew = Math.floor((h - row - 1) / 4);
+    box(left + skew, ty + row, width, 1, '#2b3443');
+    if (lag > val) box(left + skew, ty + row, round(lag * width), 1, C.gold);
+    box(left + skew, ty + row, filled, 1, row === 0 ? hi : row >= h - 2 ? lo : c);
+    if (row === 1 && filled > 0) dot(left + skew + filled - 1, ty + row, C.ice);
+    for (let j = 1; j < 10; j++) dot(left + skew + round((width * j) / 10), ty + row, C.ink);
+  }
+}
+
 /** The vitals: health and stamina rails, their counts and the low-health warning. */
 export function vitals(p: Painter, l: Layout, s: HudState) {
-  const { box, bevel, text, mask, line, dot } = p;
+  const { box, bevel, text, mask, line } = p;
   const w = l.vitals,
     x = l.x + (l.top === undefined ? 0 : 59),
     y = l.top === undefined ? l.foot - 43 : l.top + 17;
@@ -150,38 +189,20 @@ export function vitals(p: Painter, l: Layout, s: HudState) {
   box(x + 9, y + 11, 9, 3, C.ice);
   box(x + 12, y + 8, 3, 9, C.ice);
   bevel(x + 3, y + 23, 21, 16, 3, '#25434a', '#11272c');
-  mask(
-    x + 9,
-    y + 26,
-    [
-      '.....###',
-      '....###.',
-      '...###..',
-      '..###...',
-      '.#######',
-      '...####.',
-      '...###..',
-      '..###...',
-      '..##....',
-      '.##.....',
-    ],
-    s.exhausted ? C.gold : C.teal,
+  mask(x + 9, y + 26, staminaIcon, s.exhausted ? C.gold : C.teal);
+  fieldRail(
+    p,
+    x + 28,
+    y + 7,
+    w - 61,
+    11,
+    hp,
+    danger ? '#ff8d5c' : '#ed554d',
+    '#ff9980',
+    '#ac2935',
+    clamp(s.lagHp / s.maxHp),
   );
-  const rail = (ty: number, val: number, lag: number, c: string, hi: string, lo: string, h: number) => {
-    const left = x + 28,
-      width = w - 61;
-    box(left - 1, ty - 1, width + 4, h + 2, C.ink);
-    for (let row = 0; row < h; row++) {
-      const skew = Math.floor((h - row - 1) / 4);
-      box(left + skew, ty + row, width, 1, '#2b3443');
-      if (lag > val) box(left + skew, ty + row, round(lag * width), 1, C.gold);
-      box(left + skew, ty + row, round(val * width), 1, row === 0 ? hi : row >= h - 2 ? lo : c);
-      if (row === 1 && val > 0) dot(left + skew + round(val * width) - 1, ty + row, C.ice);
-      for (let j = 1; j < 10; j++) dot(left + skew + round((width * j) / 10), ty + row, C.ink);
-    }
-  };
-  rail(y + 7, hp, clamp(s.lagHp / s.maxHp), danger ? '#ff8d5c' : '#ed554d', '#ff9980', '#ac2935', 11);
-  rail(y + 27, st, 0, s.exhausted ? C.amber : '#60cbbb', C.teal, '#278782', 8);
+  fieldRail(p, x + 28, y + 27, w - 61, 8, st, s.exhausted ? C.amber : '#60cbbb', C.teal, '#278782');
   text('' + Math.ceil(Math.max(0, s.hp)), x + w - 6, y + 9, low ? C.warn : C.ice, 1, 1);
   if (!s.hideStamina) text('' + Math.ceil(s.stamina), x + w - 6, y + 28, s.exhausted ? C.gold : C.teal, 1, 1);
   line(x + 25, y + 22, x + w - 5, y + 22, C.steel);

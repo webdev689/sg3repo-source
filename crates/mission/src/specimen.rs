@@ -33,19 +33,21 @@ impl Run {
     }
 
     /// A lethal hit must preserve the windup for the crystal shatter.
-    pub(crate) fn lattice_hit(&mut self, index: usize, damage: f64) {
+    pub(crate) fn lattice_hit(&mut self, index: usize, damage: f64, at: [f64; 3]) {
         let foe = &mut self.host[index];
+        let before = foe.hp;
         foe.hurt = 0.16;
-        let Some(flicker) = &mut foe.flicker else {
+        if let Some(flicker) = &mut foe.flicker {
+            foe.hp -= damage * flicker.multiplier() + if flicker.rupture() { 0.4 } else { 0. };
+            if foe.hp > 0. {
+                let cue = if flicker.hit() { "flickerStun" } else { "flickerHurt" };
+                let (x, z) = (foe.x, foe.z);
+                self.enemy_sound(cue, x, z);
+            }
+        } else {
             foe.hp -= damage;
-            return;
-        };
-        foe.hp -= damage * flicker.multiplier() + if flicker.rupture() { 0.4 } else { 0. };
-        if foe.hp > 0. {
-            let cue = if flicker.hit() { "flickerStun" } else { "flickerHurt" };
-            let (x, z) = (foe.x, foe.z);
-            self.enemy_sound(cue, x, z);
         }
+        self.report_damage(index, before, at, None);
     }
 
     pub(crate) fn lattice_down(&mut self, index: usize) {

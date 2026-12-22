@@ -130,7 +130,7 @@ export function deploy(region: Region, mode: MissionType, missionSeed: number): 
           gameTrail(region, missionSeed),
           184,
           'Enclosed hollow',
-          'The survey favors a dry basin with a low floor, enclosing slopes and room away from buildings. The red mineral seam marks the centre.',
+          'The survey favors a dry basin with a low floor, enclosing slopes and room away from buildings. The red mineral seam marks the center.',
         );
     }
   }

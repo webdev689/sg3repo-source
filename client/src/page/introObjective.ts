@@ -66,9 +66,7 @@ export function pauseObjective(run: Paused): readonly [string, string] {
     ],
     breach: [
       linked ? 'Reset the last breaker' : 'Reset both breakers',
-      'From the yellow line, use ' +
-        frag +
-        ' to blast the west seal. Mantle the east ledge. Interact inside each ring.',
+      'From the yellow line, use ' + frag + ' to blast the west seal. Climb the east rail. Interact inside each ring.',
     ],
     survivors: [
       linked ? 'Copy the last recording' : 'Copy both recordings',

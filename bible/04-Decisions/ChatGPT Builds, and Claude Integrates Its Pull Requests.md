@@ -49,4 +49,5 @@ Once the first stage was merged:
 
 Operations' world is Claude's to build ([[Larger Cities and a Detailed Pass Come Before Operations' Gameplay]]).
 
-Links: [[Integrating a ChatGPT Pull Request]], [[The Current Rendering Pipeline Goes Away]], [[Recording a Decision]]
+Links: [[Integrating a ChatGPT Pull Request]], [[The Current Rendering Pipeline Goes Away]], [[Recording a Decision]],
+[[One Session at a Time Integrates ChatGPT's Work]]

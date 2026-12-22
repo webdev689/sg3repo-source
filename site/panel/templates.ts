@@ -58,7 +58,7 @@ export const STARTERS: readonly Template[] = Object.freeze([
           title: 'The rules of {server}',
           description:
             '1. Be kind to everyone.\n2. No spam or adverts.\n3. Keep each channel to its topic.\n4. Follow the moderators.',
-          footer: 'Breaking a rule can end in a time-out or a ban.',
+          footer: 'Breaking a rule can end in a timeout or a ban.',
         }),
       ],
       buttons: [],

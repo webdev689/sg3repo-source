@@ -1,7 +1,8 @@
 //! Convert the range trial's engaged target into a visible mission contact.
 //! Resolve the strike at the hit frame, never against a stale pose from the windup.
-use super::{IMPACT, Move, mission_damage};
+use super::{IMPACT, Move};
 use crate::maths::{ease, min};
+use crate::outgoing::mission_damage;
 use crate::parts::HitKind;
 use crate::run::Run;
 use crate::tables::Kind;
@@ -112,7 +113,7 @@ impl Run {
         let foe = &self.host[index];
         let damage = mission_damage(foe, power);
         match foe.kind {
-            Kind::Soldier => return self.soldier_damage(index, damage, 1, fall, at, Self::kill),
+            Kind::Soldier => return self.soldier_damage(index, damage, 1, fall, at, true),
             Kind::Bulwark => {
                 // All swings respect the core lock, intact armour and organ break order.
                 let Some(hit) = self.target(foe).filter(|hit| !hit.shield) else {
@@ -125,7 +126,7 @@ impl Run {
                 }
             }
             Kind::Husk | Kind::Skitter => {
-                self.lattice_hit(index, damage);
+                self.lattice_hit(index, damage, at);
                 // A Flicker keeps its own shatter. Record the lethal cut once, before the player can turn.
                 let foe = &mut self.host[index];
                 if foe.hp <= 0. && foe.flicker.is_none() {

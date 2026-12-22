@@ -30,6 +30,8 @@ pub enum Event {
     /// `burst(...)`: `count` sparks of `color` at `(x, y, z)`, born now, flying at up to `speed`. The page makes them
     /// from `seed`, where the reference drew them from `Math.random`.
     Burst { x: f64, y: f64, z: f64, color: &'static str, count: u32, speed: f64, born: f64, seed: u32 },
+    /// Health removed by a player contact, in Armory points at the world-space impact.
+    Damage { id: u32, born: f64, x: f64, y: f64, z: f64, amount: f64, result: &'static str },
     /// The reference emptied `r.fx`: every spark is gone.
     Clear,
 }
@@ -80,6 +82,14 @@ impl Event {
                 out.number("speed", *speed);
                 out.number("born", *born);
                 out.whole("seed", *seed);
+            }
+            Self::Damage { id, born, x, y, z, amount, result } => {
+                out.text("kind", "damage");
+                out.whole("id", *id);
+                for (key, value) in [("born", born), ("x", x), ("y", y), ("z", z), ("amount", amount)] {
+                    out.number(key, *value);
+                }
+                out.text("result", result);
             }
             Self::Clear => out.text("kind", "clear"),
         }

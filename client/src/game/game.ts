@@ -230,7 +230,7 @@ export async function runGame(
     if (!run) return;
     if (before?.step !== run.step) courtArrival = home.active && stageOf(run.step).screen === 'hub';
     const events = mission.events();
-    sparks = sparked(sparks, before, run, events);
+    sparks = sparked(sparks, before, run, events, shell.prefs.damageNumbers !== false);
     shell.stepped(run, events);
     if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare();
   };

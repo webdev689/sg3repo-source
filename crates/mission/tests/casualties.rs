@@ -73,6 +73,10 @@ fn the_impact_zone_and_angle_select_each_ground_reaction() {
         assert_eq!(fallen.age, 0.);
         assert_eq!(rig.run.kills, 1);
         assert_eq!(rig.run.hit_kind, HitKind::Kill);
+        let [(target, amount, "kill")] = rig.log.damage[..] else { panic!("one lethal contact") };
+        assert_eq!(target, id);
+        let remaining = if expected == "head" { 100. } else { 100. / 3. };
+        assert!((amount - remaining).abs() < 1e-8);
         assert_eq!(casualty(&rig).get("fall").and_then(Value::text), Some(expected));
     }
 }
@@ -86,6 +90,8 @@ fn a_leg_wound_slows_motion_bleeds_and_settles_once_after_death() {
     let foe = &rig.run.host[0];
     assert!(foe.hp > 0.);
     assert_eq!(foe.wounds[0].j, 4);
+    let [(4, amount, "hit")] = rig.log.damage[..] else { panic!("one leg wound") };
+    assert!((amount - 40.).abs() < 1e-8);
     assert_eq!(foe.drops.len(), 1);
     assert_eq!(casualty(&rig).get("limp"), Some(&Value::Bool(true)));
     rig.paused_tick(Command::Reload);
@@ -125,6 +131,7 @@ fn a_follow_up_hits_the_extended_palm_and_does_not_score_a_second_kill() {
     assert_eq!(casualty(&rig).get("finishAt").and_then(Value::number), Some(at_hit));
     assert_eq!(rig.run.host[0].down_at, down);
     assert_eq!((rig.run.kills, rig.run.chain), (1, 1));
+    assert_eq!(rig.log.damage.len(), 1);
     assert_eq!(rig.run.hit, 0.);
 }
 
@@ -166,6 +173,7 @@ fn a_pressure_cell_kills_once_and_never_sprays_a_lattice_decal_under_the_body() 
     rig.run.spawn(Kind::Soldier, -7.4, -109., 0.);
     rig.tick(FIRE);
     assert_eq!(rig.run.kills, 1);
+    assert_eq!(rig.log.damage, [(rig.run.host[0].id, 100., "kill")]);
     assert_eq!(casualty(&rig).get("fall").and_then(Value::text), Some("gib"));
     assert!(!rig.run.marks.iter().any(|mark| mark.kind == Stain::Ichor));
 }
@@ -181,6 +189,7 @@ fn a_frag_records_different_reactions_by_proximity() {
     rig.run.spawn(Kind::Soldier, x + 2.6, z, 0.);
     rig.tick(IDLE);
     assert_eq!(rig.run.kills, 2);
+    assert_eq!(rig.log.damage, [(rig.run.host[0].id, 100., "kill"), (rig.run.host[1].id, 100., "kill")]);
     let state = rig.run.state_json();
     assert!(state.contains(r#""fall":"gib""#));
     assert!(state.contains(r#""fall":"blast""#));
@@ -207,6 +216,7 @@ fn kinetic_strike_and_fletcher_use_the_same_death_clock() {
     rig.enter(Step::Strafe);
     rig.until(5., IDLE, |run| run.host[index].down_at.is_some());
     assert_eq!(rig.run.kills, 3);
+    assert_eq!(rig.log.damage, [(rig.run.host[0].id, 100., "kill"), (rig.run.host[1].id, 100., "kill")]);
     assert_eq!(rig.run.host[index].down_at, Some(rig.run.t));
     assert_eq!(rig.run.host[index].age, 0.);
     assert_eq!(rig.run.host[0].down_at, Some(before));

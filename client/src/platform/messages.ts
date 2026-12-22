@@ -176,6 +176,7 @@ export interface Prefs extends MixLevels {
   readonly adsSens?: number;
   readonly padSens?: number;
   readonly hitMarkers?: boolean;
+  readonly damageNumbers?: boolean;
   readonly shake?: number;
   readonly damageFlash?: number;
   readonly blood?: boolean;
@@ -468,7 +469,7 @@ export type Choice =
   | { readonly kind: 'retry' }
   /** Reopen the saved command bay after the return to Sol Court. */
   | { readonly kind: 'board' }
-  /** The end's Return to title. */
+  /** The end's Back to title. */
   | { readonly kind: 'finish' }
   | { readonly kind: 'skip' }
   /** A practice from the title: the throw drill, or the vault encounter. */

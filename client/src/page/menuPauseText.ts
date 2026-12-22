@@ -61,7 +61,7 @@ export function pauseBeacon(run: Paused): string {
     status +
     '</strong></div><div class="supplyBrief">Frags · ' +
     (run.drill ? 'Unlimited' : (run.frags || 0) + ' remaining') +
-    ' &nbsp; / &nbsp; Medical caches restore up to 40 health.</div>'
+    ' &nbsp; / &nbsp; Trauma kits restore up to 40 health.</div>'
   );
 }
 
@@ -156,7 +156,7 @@ function pauseControls(run: Paused): string {
                 ['Zoom map', 'E / Enter', 'A', 'Tap map'],
                 ['Close map', 'Esc / M', 'B / View', 'Tap ×'],
                 ...(context === 'deployment' ? [['Starfarer', 'I', 'Start', 'Pause']] : []),
-                ['Jump / Mantle / Climb', 'Space', 'LB', 'Jump / Mantle / Climb'],
+                ['Jump / Climb', 'Space', 'LB', 'Jump / Climb'],
                 ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
                 ...(run.drill || run.practice ? [] : [['Boost pack', 'Space in air', 'LB in air', 'Boost in air']]),
                 ['Interact', 'E', 'A', 'Use'],
@@ -203,7 +203,7 @@ function pauseControls(run: Paused): string {
       ? ''
       : run.rescue
         ? '<div class="controlhint">Hold interact near your squadmate until the bar fills. Letting go or moving away resets progress.</div>'
-        : '<div class="controlhint">Aim in third person to look over your shoulder. Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to mantle or climb.' +
+        : '<div class="controlhint">Aim in third person to look over your shoulder. Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to climb.' +
           (run.drill || run.practice || run.boost !== null
             ? ''
             : ' Call the boost pack at the west relay or outside. Jump again in midair to boost.') +
@@ -245,7 +245,18 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
       body:
         settingToggle('assist', 'Aim assistance', 'Make it easier to hit a target near the reticle.', prefs.assist) +
         settingToggle('story', 'Reduced damage', 'Take less damage from enemy attacks.', prefs.story) +
-        settingToggle('hitMarkers', 'Hit markers', 'Show confirmation around the reticle.', prefs.hitMarkers !== false),
+        settingToggle(
+          'hitMarkers',
+          'Hit markers',
+          'Show confirmation around the reticle.',
+          prefs.hitMarkers !== false,
+        ) +
+        settingToggle(
+          'damageNumbers',
+          'Damage numbers',
+          'Show damage dealt to enemies.',
+          prefs.damageNumbers !== false,
+        ),
     },
     {
       id: 'display',
@@ -313,11 +324,11 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
   return settingsPanel(sections, footer, note);
 }
 
-// Service tags are inspected from the pack, just like its other recovered items.
+// Team tags are inspected from the pack, just like its other recovered items.
 function tagDialog(run: Paused) {
   return `<dialog id="pTagsCard" aria-labelledby="pTagsTitle">
-   ${inspectionTitle('pTags', 'Service tags', symbol(1))}
-   <div class="pTagRecords">${line('Search team 04', stampMask(run.tags) + ' / 3')}${pauseDossier(run)}</div>
+   ${inspectionTitle('pTags', 'Team tags', symbol(1))}
+   <div class="pTagRecords">${line('Search Team 04', stampMask(run.tags) + ' / 3')}${pauseDossier(run)}</div>
  </dialog>`;
 }
 

@@ -8,8 +8,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## How the work goes
 
-- The owner builds in ChatGPT and sends its pull requests over; Claude integrates each
-  ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[Integrating a ChatGPT Pull Request]]).
+- The owner builds in ChatGPT and sends its pull requests over; Claude integrates each, one session at a time
+  ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[One Session at a Time Integrates ChatGPT's Work]],
+  [[Integrating a ChatGPT Pull Request]]).
 - Follow [[Stargrim Release Law]], [[Stargrim Reuse Law]] and [[Stargrim UI Consistency Law]] on each change. Reconcile
   the private ledger and push log with GitHub's heads and main, work that exists only in a review package included.
 - Stargrim is a competitive PvE shared experience, designed in the owner's [[Game Design]], which arrives a revision
@@ -37,7 +38,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The three audits of 21 and 22 December are fixed in main**: the rules, the client, the servers, the bot, the
   deploy, the tools, the site and the bible. A save now outlasts slow storage, an outage and a second tab
   ([[The Connection]], [[The Game Thread]]).
-
+- **ChatGPT's Boost gauge and damage numbers** ([[The Hollow Orbit's Parts]], [[The Armory and the Honorblade]]): the
+  fitted pack's charge above the weapons, and what each hit dealt, with its own switch in Settings.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
 
@@ -71,7 +73,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   still ask that way ([[Running the Checks]]).
 - **To tidy once ChatGPT's open work is in**: the old HUD layout in `arms/overlay.ts` and `scene/hud.ts`, and
   [[The Hollow Orbit's Parts]], which is long enough to split.
-- The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).
+- **The text laws are held by a check** ([[The Text Checks]], [[Every Line in the Game Keeps the Laws on Text]]).
+  It reads the game, the website, the launcher and the bot. The website's five clips and some of its stills still show
+  older builds and their words: they need recording again from the present game, and a new pack on the release.
+  No Shores' words editor is a pick of its own.
 
 ## Not yet tried
 
@@ -91,8 +96,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
+- The Boost gauge and the damage numbers: tried in that same browser only, a touch screen imitated, and not with a
+  controller, a blade, a grenade or online.
 - The retimed jump and Boost Pack, the captions and the deck's HUD: tried in that same browser only, and the Bulwark's
   earlier jump cue tested offline.
+- The reworded alerts over the Bulwark's fight and the envoys' new lines, in play.
 - A Medpatch raised from the slot in play, its film and its heal.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker, and
   finding the hatch and the west seal with no labels or HUD prompts ([[Breakables Use Visual Cues]]). The Flicker's
@@ -118,8 +126,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off
   ([[The Discord Bot]]).
 - The signing secrets: until then the installers are unsigned, and Windows and the Mac warn ([[The Desktop App]]).
-- Building the server's layout again from the bot's panel, which makes the faction roles and turns on them and the patch
-  notes.
+- Building the server's layout again from the bot's panel, which makes the faction roles, turns on them and the patch
+  notes, and puts the new words into the posts already there.
 
 ## Kept on purpose
 

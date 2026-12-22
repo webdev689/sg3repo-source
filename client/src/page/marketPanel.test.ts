@@ -63,7 +63,7 @@ test('stock pages distinguish inspection, purchase, insufficient funds and owned
 test('Ada offers grenades using the field artwork and never advertises firearms or a pledge', () => {
   const board = browseMarket('black', undefined, 0);
   const shelf = shelves(visit('black'), { ...board, credits: 100 }, 0);
-  assert.match(shelf, /Fragmentation grenade/);
+  assert.match(shelf, /Frag grenade/);
   assert.match(shelf, /class="pFrag"/);
   assert.match(shelf, /id="mkBuy"/);
   const details = shelf.split('id="sfItemCard"')[1]!;

@@ -58,7 +58,7 @@ export async function postPoll(context: BotContext, channelId: string, ask: Poll
 
 const statusCard = (status: string, marker: string) =>
   status === 'taken'
-    ? { color: COLOURS.ice, line: `Taken by ${marker}.` }
+    ? { color: COLOURS.ice, line: `Accepted by ${marker}.` }
     : { color: COLOURS.hot, line: `Declined by ${marker}.` };
 
 function onPoll(context: BotContext, interaction: Interaction): Promise<InteractionReply> {
@@ -105,7 +105,7 @@ async function postSuggestion(context: BotContext, interaction: Interaction, cha
       {
         type: 1,
         components: [
-          { type: 2, style: 3, label: 'Take it', custom_id: `${BOT_PREFIX}suggest:taken` },
+          { type: 2, style: 3, label: 'Accept', custom_id: `${BOT_PREFIX}suggest:taken` },
           { type: 2, style: 4, label: 'Decline', custom_id: `${BOT_PREFIX}suggest:declined` },
         ],
       },

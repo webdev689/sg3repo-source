@@ -210,7 +210,7 @@ test('arming, disarming, delivery and boss alerts follow the room', () => {
   const radio = new OrbitDialogue();
   const arm = (age: number, selected: number) =>
     radio.read(sample('throw', age, 0, 0, { note: call, support: { selected } }), false);
-  assert.match(arm(0, 0).say, /Orbitals.*choose Gatling/);
+  assert.match(arm(0, 0).say, /Call in the Gatling/);
   assert.match(arm(1, 1).say, /Armed/);
   assert.doesNotMatch(arm(2, 0).note!.text, /Armed/);
   assert.match(arm(3, 1).say, /Armed/);

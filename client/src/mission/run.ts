@@ -445,6 +445,7 @@ export interface Profile {
 /** The player's settings: reduced motion, aim assist, reduced damage, the volume and the look speed. */
 export interface Prefs {
   hitMarkers?: boolean;
+  damageNumbers?: boolean;
   blood?: boolean;
   damageFlash?: number;
   largeCaptions?: boolean;

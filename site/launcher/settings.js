@@ -7,7 +7,7 @@ const pages = {
   system: ['screen', 'System'],
 };
 const gameFields = [
-  ['volume', 'Game volume', 'Also sets the trailer volume.', 0, 100, 1],
+  ['volume', 'Master volume', 'Also sets the trailer volume.', 0, 100, 1],
   ['sens', 'Mouse speed', 'Adjust how far you turn when you move the mouse.', 25, 200, 5],
   ['assist', 'Aim assistance', 'Help keep your aim on a target.'],
   ['story', 'Reduced damage', 'Take less damage during the mission.'],
@@ -24,9 +24,12 @@ const launcherFields = [
 const controls = [
   ['Move / Sprint', 'WASD / Shift', 'Left stick / L3', 'Drag left / farther'],
   ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
-  ['Jump / Mantle / Climb', 'Space', 'LB', 'Jump / Mantle / Climb'],
+  ['Switch view', 'V', 'D-pad down', 'Camera'],
+  ['Jump / Climb', 'Space', 'LB', 'Jump / Climb'],
   ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
+  ['Boost pack', 'Space in air', 'LB in air', 'Boost in air'],
   ['Interact', 'E', 'A', 'Use'],
+  ['Use Medpatch', 'F', 'D-pad left', 'Utility'],
   ['Wrist map', 'M', 'View', 'Wrist map'],
   ['Frag grenade', 'G', 'RB', 'Throw'],
   ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],

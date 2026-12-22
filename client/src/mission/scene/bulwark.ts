@@ -28,7 +28,7 @@ export function lockAdvice(v: Volley, p: Player, t: number, jump: string) {
       ? 'MOVE'
       : ready
         ? jump
-        : 'READY TO JUMP';
+        : 'GET READY';
   return { safe, name: names[v.phase]!, action, label: names[v.phase]! + '   /   ' + action };
 }
 

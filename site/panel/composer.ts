@@ -290,7 +290,7 @@ export function bindMessage(field: MessageField, value: unknown, context: FormCo
     const group = (legend: string, parts: readonly Node[]): HTMLElement =>
       element('fieldset', { class: 'group' }, [element('legend', {}, [legend]), ...parts]);
     card.append(
-      element('div', { class: 'field' }, [element('label', { for: colourId }, ['Colour']), colour]),
+      element('div', { class: 'field' }, [element('label', { for: colourId }, ['Color']), colour]),
       group('Author', [
         part('authorName', 'Name', { max: LIMITS.author }),
         linkPart('authorUrl', 'Link'),

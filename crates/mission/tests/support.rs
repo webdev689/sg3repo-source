@@ -194,6 +194,7 @@ fn a_kinetic_call_hits_once_inside_the_telegraph_and_cuts_the_actual_yard() {
     rig.tick(IDLE);
     assert_eq!(rig.run.kills, 1);
     assert_eq!(rig.run.host[0].hp, 0.);
+    assert_eq!(rig.log.damage, [(rig.run.host[0].id, 48., "kill")]);
     assert!(rig.run.host[1].hp > 0. && rig.run.host[2].hp > 0.);
     assert_eq!(rig.run.player.hp, 67.);
     assert_eq!(rig.run.cover_at(16., -108.), 0.);

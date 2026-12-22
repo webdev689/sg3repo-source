@@ -10,7 +10,9 @@ The owner builds in ChatGPT, and Claude integrates what its pull requests bring
 the SG3 code to integrate, the fixtures to connect to the room and the reference art to compare against.
 
 1. **Find it.** A session's start lists the open pull requests (`bash tools/claude-toolkit/pr-state.sh`); ChatGPT's
-   are those on a branch not named `claude/`. The owner may also name one.
+   are those on a branch not named `claude/`. The owner may also name one. Look at the running sessions too:
+   where one is integrating ChatGPT's work, leave it to that session and tell the owner
+   ([[One Session at a Time Integrates ChatGPT's Work]]).
 2. **Read it whole** before changing anything: its diff, its CI on its head, and where it meets the
    [[Architecture]] and the rules (`01-Rules`).
 3. **Bring it into the session's branch**: `git fetch origin pull/<number>/head`, then `git merge FETCH_HEAD`, so its

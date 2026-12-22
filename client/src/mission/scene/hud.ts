@@ -8,7 +8,7 @@ import { briefingZ } from '../../platform/briefings.ts';
 import type { Gun, Step } from '../run.ts';
 import { gold, ice, ink, rect, red, text, white } from './draw.ts';
 import { drawUtilityEffect } from '../arms/utilityEffects.ts';
-import { damageFilm, feedback } from './feedback.ts';
+import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { Arms } from './elsewhere.ts';
 import { drawFieldArms } from './fieldArms.ts';
 import { compactRange } from './compactRange.ts';
@@ -105,16 +105,18 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const state = weaponState();
   const collecting = run.support?.crate?.near;
   if (run.utilityConfirmation && !state.outsideView) drawUtilityEffect(ctx, edge, run, run.utilityConfirmation, prefs);
+  const { pending, current, ready, waypoints, live, boss } = navigation(run, target, !!profile.drill);
+  const meter = s === 'boss' && boss;
   damageFilm();
+  damageNumbers(!!meter);
   drawFieldArms(state, orbitalWrist);
   feedback();
   const mode = touchMode ? 'touch' : padMode ? 'pad' : 'keys';
-  drawGear(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen);
+  drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen);
   traversalHud();
   supportHud(orbitalsOpen, orbitalWrist);
   const interact = padMode ? 'A' : 'E';
-  const { pending, current, ready, waypoints, live, boss } = navigation(run, target, !!profile.drill);
-  if (s === 'boss' && boss) Vault.meter(boss);
+  if (meter) Vault.meter(meter);
   if (!run.dead) drawCompass(ctx, edge, p.yaw, waypoints);
   if (s === 'siege' || s === 'strafe') {
     // Keep the strike cue under the compass, clear of the Orbital tab.
@@ -124,7 +126,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
       road !== null
         ? 'PANTHERS / FLETCHER IN'
         : s === 'strafe'
-          ? 'FLETCHER / RING LIVE IN'
+          ? 'FLETCHER / RING IN'
           : 'WAVE 0' + run.wave + ' / FLETCHER IN';
     ctx.save();
     ctx.translate(384 + (edge.l + edge.r) * 0.5, edge.t + 36);

@@ -24,6 +24,7 @@
     "tools/sound/moments.ts",
     "tools/sound/*.test.ts",
     "tools/survey/build.ts",
+    "tools/words",
     "vite.config.ts",
     "eslint.config.js",
     "server/bot/application.ts"

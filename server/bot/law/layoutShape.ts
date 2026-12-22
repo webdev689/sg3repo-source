@@ -7,9 +7,8 @@ export const LAYOUT_SHAPE: BotModule = {
   id: 'layout',
   title: 'Server layout',
   blurb:
-    "Builds the Stargrim server: its roles, channels, settings and first messages, and the bot's modules set to " +
-    'match. A build makes only what is missing, never undoes a change made by hand, and leaves a checklist in the ' +
-    'staff channel of what only the owner can do.',
+    'Builds the Stargrim server: its roles, channels, settings, first messages and modules. A build adds only what ' +
+    'is missing and never undoes a change made by hand. The staff channel lists what only the owner can do.',
   group: 'Bot',
   view: 'manager',
   edit: 'owner',

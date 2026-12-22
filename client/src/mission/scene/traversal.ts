@@ -1,10 +1,8 @@
 // The west breaker bay extends the vessel's ordnance link. Only the wrist and
 // a committed beacon can fit the pack; this relay has no pickup interaction.
-import { ice, rect, text, white } from './draw.ts';
-import { edge, g, near, prefs, profile, run, touchMode } from './frame.ts';
+import { ice, rect, text } from './draw.ts';
+import { edge, g, near, prefs, profile, run } from './frame.ts';
 import { relay } from './supportCue.ts';
-import { fieldBuffs } from '../arms/weaponBuffs.ts';
-import { fieldLayout } from '../arms/hud.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 const { x, z } = relay;
@@ -32,8 +30,7 @@ export function boostRelay() {
 }
 
 export function traversalHud() {
-  const m = run.p.motion;
-  if (!m) return;
+  if (!run.p.motion) return;
   if (
     run.aim <= 0.5 &&
     available() &&
@@ -55,29 +52,5 @@ export function traversalHud() {
       text('BOOST RELAY  ' + Math.ceil(near(x, z)) + ' M', a.x, y - 1, 10, ice, 'center');
       rect(a.x - 1, y + 4, 2, 6, ice);
     }
-  }
-  const ready = m.charge === 1 && run.p.stam >= 14 && !run.p.tired;
-  if (profile.boostPack) {
-    const layout = fieldLayout(edge);
-    // Leave the active weapon's timers clear, including above a second gun.
-    const effects = fieldBuffs(run, touchMode);
-    const compact = touchMode && !!effects;
-    const left = compact ? edge.l + 119 : layout.x;
-    const width = compact ? 106 : layout.hub;
-    const top = layout.foot - (effects ? 133 : 95);
-    const tint = ready ? ice : '#93a8b1';
-    rect(left, top, width, 14, '#07121df0');
-    rect(left, top, 2, 14, tint);
-    text('BOOST', left + 7, top + 10, 8, tint);
-    text(
-      m.charge === 1 ? (ready ? 'RDY' : 'LOW') : (3 * (1 - m.charge)).toFixed(1),
-      left + width - 6,
-      top + 10,
-      8,
-      white,
-      'right',
-    );
-    rect(left + 43, top + 5, width - 80, 4, '#3d4c58');
-    rect(left + 43, top + 5, (width - 80) * m.charge, 4, tint);
   }
 }

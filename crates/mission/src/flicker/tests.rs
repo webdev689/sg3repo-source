@@ -108,6 +108,23 @@ fn a_locked_lane_survives_a_dodge_but_can_only_hit_once_on_reentry() {
 }
 
 #[test]
+fn damage_includes_the_rupture_bonus_and_stun_multiplier() {
+    let (mut run, _) = scene(true);
+    run.stage_specimen();
+    let actor = run.host[0].flicker.as_mut().unwrap();
+    actor.phase = Phase::Charge;
+    actor.stress = 2;
+    for expected in [28., 30.] {
+        run.lattice_hit(0, 1., [11., 3., 143.]);
+        let amount = run.drain().into_iter().find_map(|event| match event {
+            crate::Event::Damage { amount, result: "hit", .. } => Some(amount),
+            _ => None,
+        });
+        assert!((amount.unwrap() - expected).abs() < 1e-8);
+    }
+}
+
+#[test]
 fn rupture_requires_a_single_charge_and_cancels_the_demonstration() {
     let (mut run, mut foe) = scene(true);
     let actor = foe.flicker.as_mut().expect("actor");

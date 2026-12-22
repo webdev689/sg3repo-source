@@ -61,7 +61,7 @@
         ],
         [
           "Search the lower decks",
-          "Check the fallen for team tags and voice records. Watch the floor near the red growths. Skitterlings can cross an open corridor in one leap.",
+          "Check the fallen for team tags and recorders. Watch the floor near the red growths. Skitterlings can cross an open corridor in one leap.",
           "corridor.jpg"
         ],
         [
@@ -257,7 +257,7 @@
           "The lower decks",
           [
             "Answer Commander Venn. Recover your weapon and call for a Gatling with the beacon.",
-            "Look for amber lights near the fallen. Collect their tags and listen to their records."
+            "Look for amber lights near the fallen. Collect their team tags and play their recordings."
           ]
         ],
         [

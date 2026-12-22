@@ -31,4 +31,7 @@ The owner set it for No Shores and brought it over ([[No Shores' Laws on Text Co
 
 ## How it is checked
 
-Review, at each pull request.
+`tools/words/textLaws.test.ts` ([[Running the Checks]]) refuses a line or a bark that is too long, a dash and an
+ellipsis, in the files it lists as spoken. Review holds the rest at each pull request: the turns, the scene's length
+and how it sounds. The envoys' and vendors' lines are held in `client/src/game/courtResidents.test.ts`, with every day's
+stock filled in.

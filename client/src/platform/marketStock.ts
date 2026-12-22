@@ -81,7 +81,7 @@ export function vendorGreeting(id: MarketId, items: readonly MarketItem[]): stri
     second = items[1];
   switch (id) {
     case 'black':
-      return fieldFrag.name + 's. I sell them one at a time, same as the ones your Starfarers carry.';
+      return fieldFrag.name + 's, same as your Starfarers carry. I sell them one at a time.';
     case 'convenience':
       return first
         ? first.name + ' packs are in the green cases. Check the seal before you stow one.'
@@ -92,15 +92,15 @@ export function vendorGreeting(id: MarketId, items: readonly MarketItem[]): stri
       return (
         'Here’s the ' +
         first.id +
-        ' shipment. I’ve got the ' +
+        ' shipment: the ' +
         first.name +
         (other ? ' and the ' + other.name : '') +
-        ' in both variants.'
+        ', in both variants.'
       );
     }
     case 'tailor':
       return first && second
-        ? 'Today’s cut is ' + first.name + '. I’ve got the ' + second.name + ' banner glyph to go with it.'
+        ? 'Today’s cut is ' + first.name + '. The ' + second.name + ' banner glyph goes with it.'
         : 'Give me a moment to check my stock.';
   }
 }

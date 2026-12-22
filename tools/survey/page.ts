@@ -287,7 +287,7 @@ function test(on: boolean) {
   show('test', !on);
   show('charges', on);
   show('sight', on);
-  say('damage', 'Aim at the centre, or tap a target');
+  say('damage', 'Aim at the center, or tap a target');
 }
 function strike(kind: Hit['kind'], aim: Hit['aim'] = [0.5, 0.5]) {
   tour(false);

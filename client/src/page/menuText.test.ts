@@ -34,8 +34,8 @@ test('the team tags count one bit each, and the end names them', () => {
 });
 
 test('defeat names its checkpoint and offers the other damage than the settings have', () => {
-  assert.match(defeatCard('breach', false), /<strong>The passage<\/strong>.*Retry with reduced damage/);
-  assert.match(defeatCard('nowhere', true), /<strong>Search team<\/strong>.*Retry with standard damage/);
+  assert.match(defeatCard('breach', false), /<strong>The passage<\/strong>.*Retry: reduced damage/);
+  assert.match(defeatCard('nowhere', true), /<strong>Search team<\/strong>.*Retry: normal damage/);
 });
 
 test('the settings are read from the browser as the reference reads them, fresh where there are none to read', () => {
@@ -143,7 +143,7 @@ test('the archive leads to orbital support before the vault, without sending pla
     assert.match(objective({ touch: true }), /Tap Orbitals, then Gatling/);
     assert.match(objective({ ordnance: 'ready' }), /Aim and tap Q/);
   }
-  assert.match(pauseObjective(pausedAt('breach'))[1], /G .*west seal.*east ledge/);
+  assert.match(pauseObjective(pausedAt('breach'))[1], /G .*west seal.*east rail/);
   assert.match(pauseObjective(pausedAt('survivors'))[1], /Space .*west recorder.*east recorder’s carrier/);
 });
 
@@ -181,7 +181,7 @@ test('the pack follows the displayed orbital order, manual casts and active deli
   }
   assert.match(beacon('breach'), /Hold Q and press 1 at the west relay/);
   assert.match(beacon('breach', { pad: true }), /Hold D-pad up and press A at the west relay/);
-  assert.match(beacon('breach', { touch: true }), /Tap Orbitals, then Boost Pack/);
+  assert.match(beacon('breach', { touch: true }), /Tap Orbitals, then Boost pack/);
   assert.match(beacon('inbound', { orbital: 0, ordnance: 'inbound', age: 1 }), /Gatling · 1\.4 s/);
   assert.match(beacon('pad', { orbital: 2, ordnance: 'inbound', flightAge: 1 }), /Field supplies · 1\.4 s/);
 });
@@ -287,7 +287,7 @@ test('Starfarer and Commander are adjacent in both pause menus and each tab owns
   }
 });
 
-test('service tags open their own pack inspection and never leak missing transmissions', () => {
+test('team tags open their own pack inspection and never leak missing transmissions', () => {
   const team = [
     { id: 1, name: 'Ann', role: 'Medic', line: 'Rescue <Alpha>' },
     { id: 2, name: 'Joe', role: 'Scout', line: 'Hidden line' },
@@ -413,7 +413,7 @@ test('Starfarer shows the primary with Inspect, carried utility and throw while 
   assert.match(tab, /id="equipPrimary"[^>]+Sentry/);
   assert.match(tab, /<\/button><button id="sfGunOpen"[^>]*aria-controls="sfGunCard">Inspect<\/button>/);
   assert.match(tab, /id="equipUtility"[^>]+Utility, Medpatch, 5"/);
-  assert.match(tab, /id="equipFrag"[^>]+Throw, Fragmentation grenade, 2"/);
+  assert.match(tab, /id="equipFrag"[^>]+Throw, Frag grenade, 2"/);
   assert.doesNotMatch(tab, /Gatling|Beacon|Boost|Orbital|Ordnance|>Back</i);
   assert.equal(tab.match(/id="equip(?:Utility|Frag)"[^>]+aria-controls="sfItemCard"/g)?.length, 2);
   const { equipment } = fieldInventory(run);
