@@ -20,6 +20,11 @@ code:
   - client/src/mission/arms/firearmMotion.ts
   - client/src/mission/arms/firearmMotion.test.ts
   - client/src/mission/arms/handgunKick.ts
+  - client/src/mission/arms/kick.ts
+  - client/src/mission/arms/reload.ts
+  - client/src/mission/arms/sightFlash.ts
+  - client/src/mission/scene/camera.ts
+  - client/src/mission/scene/camera.test.ts
   - client/src/mission/arms/blade.ts
   - client/src/mission/arms/blade.test.ts
   - client/src/mission/arms/bladeAtlas.ts
@@ -55,9 +60,22 @@ with the Honorblade.
   `blade.rs`). The loadout is saved on the profile's v3 record. Haul and resupply follow the rules that already
   stand. The page sends the fitting before it unpauses (`game/shell.ts`).
 - **Firearms** use the approved sprite hands, angled recoil, moving sights and effects anchored to the barrel.
-  Handguns kick as the first Sidearms prototype did (`arms/handgunKick.ts`): its wrist pivot, rear sight and muzzle
-  projected onto the R5 weapon, peaking at 40 ms over 12 exposures; aiming follows the front iron. The inventory's
-  icons, pickups, reloads, the Barrage belt, third-person animations and the sound cues follow the fitted weapon.
+  Handguns follow the first Sidearms prototype's wrist pivot, rear sight and muzzle over twelve exposures.
+  The Marshal uses 75% of its original impulse in ready and the full stroke down the sights.
+- **First-person reloads** hold the gun and hands together for four room ticks per pose, following the
+  Honorblade's 15 fps timing. The fitted weapon still determines duration, ammo, belt and reservoir timing.
+  Third-person actors and the sound cues use their original clocks.
+- **Armory exchanges** use the existing Use action. The room keeps one empty mount for the primary,
+  preserves the exact magazine and reserve fractions, and saves changed fittings against their original
+  variants. A swap cannot cancel a reload, burst, vent or field treatment. Wall art and supports are
+  89% of their former span. Reach, inventory icons and carried sprites keep their original sizes.
+- **Camera shake** controls both firing and impacts. The first-person view and Foundry range share
+  the same displacement at 768 × 432. Rifle and LMG fire builds to a steady lift of at most three pixels
+  from ready and two down the sights. The Gatling peaks at two and one. The camera compensates for
+  magnification. Reduced motion and zero shake both keep the view still. The room owns aim and hit resolution.
+- **Aimed fire** registers the tracer and light to the fitted barrel as the sights move. The Longwatch's
+  lower rim reflection belongs only to its long scope. Local corrections run as the active sight is decoded,
+  leaving the shared Armory sheets intact.
 - **The player's outfit** comes from the same Commander rig before and after pickup. The R5, HipFire and Traversal
   exports record each pose's joints and mark the visible cloth. The game fits the saved outfit to those joints,
   preserving the hands, weapon, muzzle and effects. Background soldiers retain their foundry uniforms.

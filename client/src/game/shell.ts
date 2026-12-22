@@ -1,6 +1,7 @@
 // Maps controls, menus and sound hooks to the mission clock. Input is read in controls.ts,
 // and the room applies each change to the run on the next tick.
 import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
+import { creationChoice, needsFoundry } from './foundry.ts';
 import { ActQueue } from './actQueue.ts';
 import { BladeInput, Interaction, WheelGesture } from './controls.ts';
 import { drillLine } from './drillLine.ts';
@@ -12,8 +13,6 @@ import { turn } from '../mission/crew/native.ts';
 import type { Finger } from '../mission/scene/frame.ts';
 import { angle, clamp } from '../mission/scene/shared.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
-import { liveries } from '../platform/liveries.ts';
-import { validVesselName } from '../platform/vesselName.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { MissionStage } from '../platform/missionStage.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
@@ -124,7 +123,7 @@ export class Shell {
   /** `playable()`: a step the player moves in, not paused or down. */
   playable(): boolean {
     const run = this.run;
-    return !!run && stageOf(run.step).play && !this.paused && !run.dead;
+    return !!run && this.route !== 'foundry' && stageOf(run.step).play && !this.paused && !run.dead;
   }
   /** What the mission asks of the page where the run is now. */
   get stage(): MissionStage | undefined {
@@ -180,6 +179,7 @@ export class Shell {
     const cue = pickupCue(run.loot, this.run?.loot, run.t);
     if (cue && !run.dead && !run.paused) this.effect(cue);
     this.run = note === run.note ? run : { ...run, note };
+    if (this.route === 'foundry' && run.profile.pledge) this.closeMenu();
     const change = this.music.update(run);
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
@@ -348,19 +348,26 @@ export class Shell {
       case 'signIn':
         return this.commanders.account(choice.alias, choice.password, choice.kind === 'signIn');
       case 'commission':
-      case 'livery': {
-        const { livery } = choice;
-        const { intro } = profile;
-        if (!intro || this.stage?.form !== 'commission' || !Number.isInteger(livery) || !liveries[livery]) return;
-        if (choice.kind === 'livery') {
-          const vessel = validVesselName(choice.vessel) ? choice.vessel : '';
-          this.edits = { intro: { ...intro, vessel, livery } };
-        } else if (validVesselName(choice.name)) this.act({ commission: { name: choice.name, livery } });
+      case 'livery':
+      case 'look':
+      case 'confirmLook':
+      case 'history':
+      case 'editLook':
+      case 'backHistory':
+      case 'signPledge':
+      case 'confirmHistory': {
+        const change = creationChoice(choice, profile, stageOf(run.step).form, this.route === 'foundry');
+        if (!change) return;
+        if ('open' in change) return this.openMenu(change.open);
+        if ('preview' in change) {
+          this.edits = change.preview.intro ? change.preview : { ...this.edits, ...change.preview };
+          return;
+        }
+        if (choice.kind === 'confirmLook') turn(0);
+        this.act(change.act);
+        if (choice.kind === 'confirmHistory') this.sound();
         return;
       }
-      case 'look':
-        if (this.stage?.form === 'create') this.edits = { ...this.edits, look: choice.look };
-        return;
       case 'armory':
       case 'packAction': {
         if (this.route !== 'paused' || !this.paused) return;
@@ -384,20 +391,6 @@ export class Shell {
         turn(choice.direction);
         if (this.route === 'paused') this.out.pauseActor(profile);
         return;
-      case 'confirmLook':
-        if (this.stage?.form !== 'create') return;
-        turn(0);
-        return this.act({ look: profile.look });
-      case 'history':
-        if (this.stage?.form === 'history') this.edits = { ...this.edits, origin: choice.origin, path: choice.path };
-        return;
-      case 'editLook':
-        if (this.stage?.form !== 'history') return;
-        return this.act({ editLook: { origin: profile.origin, path: profile.path } });
-      case 'confirmHistory':
-        if (this.stage?.form !== 'history') return;
-        this.act({ history: { origin: profile.origin, path: profile.path } });
-        return this.sound();
       case 'resume':
         if (this.route === 'paused') this.togglePause();
         return;
@@ -579,6 +572,10 @@ export class Shell {
     if (stage.play && !stageOf(prev).play) {
       const where = this.profile?.drill ? 'drill' : stage.screen === 'hub' ? 'orbit' : 'raum';
       this.out.menus({ kind: 'playing', where });
+      if (stage.screen === 'hub' && this.profile && needsFoundry(this.profile)) {
+        this.release();
+        this.openMenu('foundry');
+      }
     }
   }
 

@@ -1,5 +1,5 @@
 {
-  "fingerprint": "d7425c10",
+  "fingerprint": "093d0ea9",
   "art": [
     "audio-v3/cave",
     "audio-v3/drill",
@@ -871,7 +871,7 @@
         "loudest": -22.1
       },
       "reloadGatling": {
-        "peak": -6.5,
+        "peak": -6.6,
         "loudest": -21.4
       },
       "reloadJovian": {

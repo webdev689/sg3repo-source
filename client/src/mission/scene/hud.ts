@@ -19,7 +19,7 @@ import { angle, atan2, clamp, fragClock, lostTeam, pi, stampMask } from './share
 import { passageHint, routeFloor } from './passage.ts';
 import { supportHud } from './supportHud.ts';
 import { Vault } from './vault.ts';
-import { dustClears, intakeGuide } from './intake.ts';
+import { dustClears, intakeGuide, swapAction } from './intake.ts';
 import { weaponState } from './weapon.ts';
 import { clearPickups } from './pickups.ts';
 import { ARMORY, iconAtlas } from '../arms/sheets.ts';
@@ -171,6 +171,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, iconAtlas.small);
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   const tag = readTag();
+  const swapGun = swapAction(run.rack, touchMode, padMode);
   const nearby = (s === 'breach' || s === 'survivors' || s === 'vault') && besideFallen(run);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
   if (['survivors', 'breach', 'vault'].includes(s)) {
@@ -206,6 +207,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     hint('Pump hall    /    Bridge extending');
   } else if (replaySite(run)) {
     hint((touchMode ? 'USE' : interact) + '    /    Replay recorder');
+  } else if (swapGun && !tag) {
+    hint(swapGun);
   } else if (obstacle) {
     hint(obstacle);
   } else if (current) {

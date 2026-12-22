@@ -104,6 +104,9 @@ fn act_json(act: &Act) -> String {
         }
         Act::EditLook { origin, path } => named("editLook", pair(*origin, *path)),
         Act::History { origin, path } => named("history", pair(*origin, *path)),
+        Act::Pledge { origin, path, foundry } => {
+            named("pledge", format!(r#"{{"origin":{origin},"path":{path},"foundry":{foundry}}}"#))
+        }
         Act::Retry { flip_damage } => named("retry", flip_damage.to_string()),
         Act::Options(Options { assist, story, steady }) => {
             named("options", format!("{{\"assist\":{assist},\"story\":{story},\"steady\":{steady}}}"))

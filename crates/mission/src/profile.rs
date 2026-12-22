@@ -7,11 +7,13 @@ use crate::maths::clamp;
 use crate::tables::{FACTION_KEYS, Gun, LOOK_DEFAULTS, LOOK_OPTIONS, Step};
 use alloc::borrow::ToOwned;
 use alloc::string::String;
+use alloc::vec::Vec;
 
 /// Upper indices shared by input decoding, direct form submissions and save restoration.
 pub(crate) const MAX_ORIGIN: u32 = 8;
 pub(crate) const MAX_PATH: u32 = 5;
-pub(crate) const MAX_LIVERY: u32 = 3;
+// Match client/src/platform/liveries.ts. Index = color + 12 * pattern, preserving the original 0..=3.
+pub(crate) const MAX_LIVERY: u32 = 12 * 4 - 1;
 
 /// The field soldier predates the captain. The crew generator reads this immutable seed,
 /// never the commander's look, vessel, or the current encounter's random stream.
@@ -25,15 +27,27 @@ pub struct Intro {
     pub kills: u32,
     /// Only the interval between opening the intake and committing to a mount.
     pub intake_open: bool,
+    /// The vacant mount, always the variant of the primary currently carried.
     pub rack: Option<u32>,
+    /// Only returned kits whose fitting differs from what the wall originally issued.
+    pub(crate) rack_fits: Vec<crate::armory::Loadout>,
 }
 
 impl Intro {
     pub(crate) fn new(seed: u32) -> Self {
-        Self { seed, vessel: String::new(), livery: 0, commander: false, kills: 0, intake_open: false, rack: None }
+        Self {
+            seed,
+            vessel: String::new(),
+            livery: 0,
+            commander: false,
+            kills: 0,
+            intake_open: false,
+            rack: None,
+            rack_fits: Vec::new(),
+        }
     }
 
-    fn read(value: &Value) -> Option<Self> {
+    fn read(value: &Value, held: Option<crate::armory::Loadout>) -> Option<Self> {
         let seed = unsigned(value.get("seed")?)?;
         let kills = match value.get("kills") {
             Some(count) => unsigned(count)?,
@@ -57,7 +71,10 @@ impl Intro {
             Some(slot) => Some(crate::events::whole(Some(slot), 9)?),
             None => None,
         };
-        Some(Self { seed, vessel: vessel.into(), livery, commander, kills, intake_open, rack })
+        let mut intro =
+            Self { seed, vessel: vessel.into(), livery, commander, kills, intake_open, rack, rack_fits: Vec::new() };
+        intro.restore_rack(value.get("rackFits"), held)?;
+        Some(intro)
     }
 
     fn write(&self, out: &mut Writer<'_>) {
@@ -75,6 +92,15 @@ impl Intro {
         if let Some(slot) = self.rack {
             out.whole("rack", slot);
         }
+        if !self.rack_fits.is_empty() {
+            out.open("rackFits", "[");
+            for kit in &self.rack_fits {
+                out.open("", "{");
+                kit.write(out);
+                out.close("}");
+            }
+            out.close("]");
+        }
         out.close("}");
     }
 }
@@ -87,7 +113,8 @@ pub(crate) fn valid_vessel(name: &str) -> bool {
         && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || b" -'".contains(&byte))
 }
 
-/// A pilot's file. `version` is always 3 and `pledge` always null, so neither is held.
+/// A pilot's version 3 file. The permanent pledge belongs to the commander and
+/// is independent of the field soldier's weapon or the vessel's paint.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Profile {
     /// Hale has been carried to shelter and the shared Search checkpoint is now clear.
@@ -103,6 +130,8 @@ pub struct Profile {
     pub look: [u32; 7],
     pub origin: u32,
     pub path: u32,
+    /// A foundry from `FACTION_KEYS`, or none until confirmation.
+    pub pledge: Option<Gun>,
     pub starter: Option<Gun>,
     pub armory: Option<crate::armory::Loadout>,
     pub planet: String,
@@ -135,6 +164,7 @@ impl Profile {
             look: LOOK_DEFAULTS,
             origin: 0,
             path: 0,
+            pledge: None,
             starter: None,
             armory: None,
             planet: "Raum".to_owned(),
@@ -191,7 +221,11 @@ impl Profile {
             kit.write(out);
             out.close("}");
         }
-        out.null("pledge");
+        if let Some(foundry) = self.pledge {
+            out.text("pledge", foundry.name());
+        } else {
+            out.null("pledge");
+        }
         out.text("planet", &self.planet);
         out.text("save", self.save.name());
         out.flag("cleared", self.cleared);
@@ -273,9 +307,18 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     file.seen_vault = raw.get("seenVault") == Some(&Value::Bool(true));
     file.cleared = raw.get("cleared") == Some(&Value::Bool(true));
     if let Some(value) = raw.get("intro") {
-        file.intro = Some(Intro::read(value)?);
+        file.intro = Some(Intro::read(value, file.armory)?);
     }
     file.save = crate::steps::resume_file(save, &file)?;
+    // Only a confirmed, extracted commander can carry a pledge. Old saves
+    // have null or no key and can register once from orbit. A damaged mark
+    // cannot silently unlock another choice.
+    if file.cleared {
+        file.pledge = match raw.get("pledge") {
+            None | Some(Value::Null) => None,
+            Some(value) => Some(Gun::starter(value.text()?)?),
+        };
+    }
     if let Some(haul) = raw.get("haul") {
         file.haul = Haul::read(haul, crate::steps::in_field(file.save));
     }

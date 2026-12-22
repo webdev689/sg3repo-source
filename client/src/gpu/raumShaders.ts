@@ -1,3 +1,4 @@
+import { HULL_PAINT } from './hullPaint.ts';
 import { RAUM_SKY } from './raumSky.ts';
 import { TRANSMIT } from './passage.ts';
 import { SLOTS, SURFACE } from './surface.ts';
@@ -21,7 +22,7 @@ fn sunPos(p:vec3f)->vec4f {
 }
 @vertex fn fromSun(@location(0) v:vec3f)->@builtin(position) vec4f{return sunPos(v);}
 `;
-export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}${SURFACE}${SLOTS}
+export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}${SURFACE}${SLOTS}${HULL_PAINT}
 @group(0) @binding(1) var<storage,read> transforms:array<mat4x4f>;
 @group(0) @binding(2) var atlas:texture_2d<f32>;
 @group(0) @binding(3) var actors:texture_2d<f32>;
@@ -38,7 +39,7 @@ struct Surface {
  @builtin(position) pos:vec4f,
  @location(0) p:vec3f, @location(1) n:vec3f, @location(2) rgb:vec3f, @location(3) @interpolate(perspective,centroid) uv:vec2f,
  @location(4) @interpolate(flat) kind:i32,
- @location(5) skin:vec4f,
+ @location(5) @interpolate(perspective,centroid) skin:vec4f,
  @location(6) @interpolate(flat) strip:vec2f,
 }
 @vertex fn place(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) rgb:vec3f,@location(3) uv:vec2f,@location(4) kind:f32,@builtin(instance_index) id:u32)->Surface{
@@ -211,7 +212,8 @@ fn surface(a:Surface)->vec4f{
   cut(ink.a);
   let rim=pow(1.-clamp(dot(v,n),0.,1.),2.);
   let reflection=vec3f(.24,.61,.86)*rim*(.16+.34*max(0.,n.y));
-  return vec4f(ink.rgb/ink.a*base*select(1.36,2.14,mat==22)+reflection+vec3f(.07,.035,.019)*max(0.,dot(n,keyLight)),1.);
+  let hull=hullPaint(tiles,st,a.skin.xyz/19.5,ink.rgb/ink.a);
+  return vec4f(hull*base*select(1.36,2.14,mat==22)+reflection+vec3f(.07,.035,.019)*max(0.,dot(n,keyLight)),1.);
  }
  if(mat<10){
   let size=vec2f(textureDimensions(noises));

@@ -4,11 +4,12 @@ import { ChartFocus } from '../gpu/chartFocus.ts';
 import { fetchPart } from '../gpu/conquestAtlas.ts';
 import { ConquestPass } from '../gpu/conquestPass.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
-import { Keel, type Camera } from '../mission/keel/keel.ts';
+import { Keel, type Camera, type Registry } from '../mission/keel/keel.ts';
 import type { Camera as Viewpoint } from '../mission/render/g.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { clamp, ease } from '../mission/scene/shared.ts';
 import type { InputEvent } from '../platform/input.ts';
+import { vesselName } from '../platform/vesselName.ts';
 import type { View } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { vesselAccess } from './vesselAccess.ts';
@@ -172,7 +173,7 @@ export class GalaxyRoute {
     shell.choose({ kind: 'click' });
     this.platform.menus({
       kind: 'announce',
-      text: opening ? 'Galaxy map. B returns to the bridge.' : 'Iron Vow. Command deck.',
+      text: opening ? 'Galaxy map. B returns to the bridge.' : vesselName(shell.run!.profile.intro) + '. Command deck.',
     });
   }
 
@@ -274,7 +275,14 @@ export class GalaxyRoute {
 
   /** The same chart fills the projected pane and the native display. Only a
    * moving lens needs the bridge underneath and a temporary chart surface. */
-  draw(layers: Layers, stamps: Stamps, shell: Shell, screen: Screen, foreground?: (lens: Camera) => void) {
+  draw(
+    layers: Layers,
+    stamps: Stamps,
+    shell: Shell,
+    screen: Screen,
+    foreground?: (lens: Camera) => void,
+    registry?: Registry,
+  ) {
     const run = shell.run;
     if (!this.active || !this.chart || !run) return false;
     if (vesselAccess(run) !== 'command' || run.dead || shell.paused || shell.route) {
@@ -292,7 +300,7 @@ export class GalaxyRoute {
     }
     const eye = this.camera ?? { ...run.p, fov: 1.04 };
     const lens = chartLens(eye, this.progress);
-    Keel.show(lens, shell.prefs.steady ? 0 : run.t, layers.bridge, run.profile.planet);
+    Keel.show(lens, shell.prefs.steady ? 0 : run.t, layers.bridge, run.profile.planet, registry ?? run.profile);
     layers.draw({ screenHidden: true, bridgeHidden: false }, stamps);
     const pane = chartPane(eye, lens, screen, this.progress);
     if (pane) focus.draw(layers.chart(stamps), pane, drawChart, stamps());

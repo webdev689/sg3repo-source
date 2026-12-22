@@ -11,19 +11,19 @@ export const starfarerSurface = `
  --rail:linear-gradient(90deg,${kit.rail[0]},${kit.rail[1]} 55%,${kit.rail[2]});
  --grain:repeating-linear-gradient(0deg,${kit.grain} 0 1px,transparent 1px 3px)
 }
-#pause:has(#pauseView3):before{background:radial-gradient(ellipse at 12% 0,#213344,transparent 60%),linear-gradient(135deg,#0c1825,#07101b 70%,#122335)}
-#pause:has(#pauseView3) header{background:var(--grain),linear-gradient(115deg,${kit.header[0]},${kit.header[1]} 45%,${kit.header[2]});box-shadow:inset 0 1px #c6e6ff44}
-#pause:has(#pauseView3) nav{background:linear-gradient(${kit.nav[0]},${kit.nav[1]});border-color:#030811;box-shadow:0 1px #415466,0 .25em .6em #0106118c}
-#pause:has(#pauseView3) :is(.pTab[aria-current],.pTab[aria-selected=true]){
+#pause:is(:has(#pauseView3),.fo):before{background:radial-gradient(ellipse at 12% 0,#213344,transparent 60%),linear-gradient(135deg,#0c1825,#07101b 70%,#122335)}
+#pause:is(:has(#pauseView3),.fo) header{background:var(--grain),linear-gradient(115deg,${kit.header[0]},${kit.header[1]} 45%,${kit.header[2]});box-shadow:inset 0 1px #c6e6ff44}
+#pause:is(:has(#pauseView3),.fo) nav{background:linear-gradient(${kit.nav[0]},${kit.nav[1]});border-color:#030811;box-shadow:0 1px #415466,0 .25em .6em #0106118c}
+#pause:is(:has(#pauseView3),.fo) :is(.pTab[aria-current],.pTab[aria-selected=true]){
  background:linear-gradient(109deg,#ffc98217,transparent 74%),linear-gradient(${kit.tab[0]},${kit.tab[1]});
  color:${kit.tabText};text-shadow:0 2px 1px #100a04;box-shadow:inset 0 1px #bd915764,inset 0 -3px ${kit.underline},inset 0 -.15em .54em #eca3441e
 }
 #pause :is(#pauseView0,#pauseView1){background:repeating-linear-gradient(127deg,transparent 0 4px,#abc9e405 4px 5px)}
-#pause :is(#pauseView0,#pauseView1) .pLine h3{display:flex;align-items:center;gap:.4em;text-shadow:0 2px 1px #020a13}
-#pause :is(#pauseView0,#pauseView1) .pLine h3:before{
+#pause :is(#pauseView0,#pauseView1,.foBody) .pLine h3{display:flex;align-items:center;gap:.4em;text-shadow:0 2px 1px #020a13}
+#pause :is(#pauseView0,#pauseView1,.foBody) .pLine h3:before{
  content:'';height:.68em;width:.14em;background:linear-gradient(${kit.slash[0]},${kit.slash[1]});transform:skewX(-11deg);margin-left:.08em
 }
-#pause :is(#pauseView0,#pauseView1) .pLine>i,#pause .sfTraits>h3:after{background:var(--rail);box-shadow:0 1px #020d18}
+#pause :is(#pauseView0,#pauseView1,.foBody) .pLine>i,#pause .sfTraits>h3:after{background:var(--rail);box-shadow:0 1px #020d18}
 #pause .sfProfile,#pause .ccProfile,#pause .ccPlate,#pause .ccLatest,#pause .ccReport,#pause .sfWeapon,#pause .sfItem,#pause #pauseView0 :is(.pEquip,.pSlot):not(.pEmpty,[aria-pressed=true],span){
  border:1px solid;border-color:var(--edge);box-shadow:var(--raised);background:var(--plate)
 }
@@ -49,12 +49,12 @@ export const starfarerSurface = `
 #pause .sfOrigin{background:var(--plate)}
 #pause .sfCondition{background:linear-gradient(100deg,#153034,#0b1724 78%);box-shadow:inset 0 2px 4px #02071075;border-color:#070f19}
 #pause .sfCondition.damaged{background:linear-gradient(100deg,#412a2c,#0c1824 80%)}
-#pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen),#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose){box-shadow:var(--raised);border-color:var(--edge);background:var(--plate)}
-#pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen){
+#pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction),#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose,#foClose){box-shadow:var(--raised);border-color:var(--edge);background:var(--plate)}
+#pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction){
  border-color:${kit.actionEdge.join(' ')};background:linear-gradient(116deg,#32827833,transparent 80%),linear-gradient(${kit.action[0]},${kit.action[1]});
  color:${kit.actionText};text-shadow:0 1px 1px #021016
 }
-#pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen):active,#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose):active{box-shadow:var(--socket);transform:translateY(1px)}
+#pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction):active,#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose,#foClose):active{box-shadow:var(--socket);transform:translateY(1px)}
 #pause #pauseView0 .pGrid span.pSlot{background:#091422;box-shadow:var(--socket)}
 #pause #pauseView0 .pInspect{background:linear-gradient(108deg,${kit.socket[0]},${kit.socket[1]});box-shadow:var(--socket)}
 #pause #pauseView0 .pWeapon:not(.pEmpty,[aria-pressed=true]){
@@ -74,7 +74,7 @@ export const starfarerSurface = `
 #pause #pauseView0 .pTool b{padding:.12em .23em;background:#091624ad;color:var(--gold)}
 
 /* The illuminated bay sits behind the weapon and its four live readouts. */
-#pause .sfWeapon{
+#pause :is(.sfWeapon,.foBay){
  --grid:${kit.grid};
  background:linear-gradient(90deg,#06111dcc,transparent 18% 82%,#06111db5),
   linear-gradient(#04102299,transparent 29% 62%,#07121ecc 83%),
@@ -117,7 +117,7 @@ export const starfarerSurface = `
 #pause .sfWing .crest{width:2em;flex:none;filter:drop-shadow(0 .14em .04em #020e19)}
 #pause .sfWing:before,#pause .sfWing:after{content:'';height:1px;background:linear-gradient(90deg,transparent,#7891a4);box-shadow:0 1px #0003;flex:1}
 #pause .sfWing:after{transform:scaleX(-1)}
-#pause :is(#sfTitle,#sfGunTitle,#sfItemTitle,#ccTitle,#ccLogTitle,#pTagsTitle,#soTitle){text-shadow:0 2px 2px #0008}
+#pause :is(#sfTitle,#sfGunTitle,#sfItemTitle,#ccTitle,#ccLogTitle,#pTagsTitle,#soTitle,#foTitle){text-shadow:0 2px 2px #0008}
 #pause .sfSpread{box-shadow:inset 0 .21em .5em #02080ed9,inset 0 -1px #617789}
 #pause .sfPaper{
  color:#142835;
@@ -197,7 +197,7 @@ export const starfarerSurface = `
  #pause .sfAdditional{padding-bottom:.48em}
  #pause .sfName h2{font-size:2.72em}
  #pause .sfTraits li i{width:2.45em}
- #pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose){min-height:2.8em}
+ #pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose,#foClose){min-height:2.8em}
 }
 @media(max-height:379px) and (min-width:561px){
  #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#pTagsCard,#soCard){max-height:96dvh}
@@ -210,14 +210,14 @@ export const starfarerSurface = `
 }
 @media(hover:hover){
  #pause #pauseView0 :is(.pEquip,.pSlot):not(.pEmpty,[aria-pressed=true],span):hover{border-color:#84cfc9;box-shadow:var(--raised),0 0 .48em #58c0bd33}
- #pause .sfProfile:has(:is(.pHead,.pDock,:is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen)):hover) :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen){
+ #pause .sfProfile:has(:is(.pHead,.pDock,:is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction)):hover) :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction){
   color:#c5fff1;border-color:#98f9e2;background:linear-gradient(#296765,#1b484a);
   box-shadow:var(--raised),0 0 .8em #6ff7d622
  }
- #pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose):hover{background:linear-gradient(#48677e,#243b53)}
+ #pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose,#foClose):hover{background:linear-gradient(#48677e,#243b53)}
 }
 @media(prefers-reduced-motion:no-preference){
- #pause :is(:is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen),:is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose),.pTab,.pEquip,button.pSlot){transition:filter .13s ease,border-color .13s ease,box-shadow .13s ease}
+ #pause :is(:is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction),:is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose,#foClose),.pTab,.pEquip,button.pSlot){transition:filter .13s ease,border-color .13s ease,box-shadow .13s ease}
  #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#pTagsCard,#soCard)[open]{animation:sfUnfold .24s cubic-bezier(.14,.75,.24,1)}
  #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#pTagsCard,#soCard)[open]::backdrop{animation:sfDim .2s ease}
  #pause :is(#sfCard,#ccCard)[open] .sfPaper:before{animation:sfFoil .58s ease-out}

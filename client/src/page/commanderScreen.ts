@@ -1,6 +1,16 @@
 // The title's commander screen, as No Shores' character screen works, in the pause menu's own frame: the chosen
 // commander at full height in the hangar, the four slots down the side as banner glyphs, and Play, Delete (held) and
 // the way back along the foot. Choosing is the page's, as it must answer at once; what the slots keep is the game's.
+import type { FoundryMenu } from '../platform/foundry.ts';
+import type { ToGame } from '../platform/messages.ts';
+import { factions } from '../platform/portrait/config.ts';
+import { openingRecruit } from '../platform/recruitRoster.ts';
+import type { RecruitStore } from '../platform/recruitSave.ts';
+import { restoreInspection } from './inspect.ts';
+import { checkCrew } from './commanderCrew.ts';
+import { type Catalog, fetchCatalog } from './fieldArmory.ts';
+import { type Briefing, type FoundryView, foundryPanel } from './foundryPanel.ts';
+import { drawStarfarer } from './starfarerArt.ts';
 import { localMarketGlyphs } from '../platform/marketDesk.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { Choice, Commanders, CommanderSaid } from '../platform/messages.ts';
@@ -239,5 +249,227 @@ export class CommanderPanel {
     const chosen = menu.slots && !menu.busy ? `cmSlot${menu.chosen}` : 'cmBack';
     const kept = focus && focus !== 'cmBack' ? panel.querySelector<HTMLElement>(`#${focus}:enabled`) : null;
     (kept ?? panel.querySelector<HTMLElement>(`#${chosen}`))?.focus({ preventScroll: true });
+  }
+}
+
+let nextFilm = 0;
+
+/** Browse without changing the draft or saving any crew. Even on a touch screen the
+ * signature occupies a different position from the button that opens the review. */
+export class FoundryPanel {
+  private readonly panel: HTMLElement;
+  private readonly menu: FoundryMenu;
+  private readonly send: (message: ToGame, transfer?: Transferable[]) => void;
+  private readonly kept: () => RecruitStore;
+  private readonly view: FoundryView;
+  private book: Catalog | null = null;
+  private readonly positions = new Map<number, { tab: Briefing; variant: number }>();
+  private restoreCard: string | undefined;
+  private last: Briefing = 'weapons';
+  private showing = false;
+  private session = 0;
+  private hull = false;
+  private closed = false;
+  private signed = false;
+
+  constructor(
+    panel: HTMLElement,
+    menu: FoundryMenu,
+    send: (message: ToGame, transfer?: Transferable[]) => void,
+    kept: () => RecruitStore,
+    steady: boolean,
+  ) {
+    this.panel = panel;
+    this.menu = menu;
+    this.kept = kept;
+    this.send = send;
+    this.view = {
+      index: -1,
+      tab: 'weapons',
+      variant: 0,
+      sound: false,
+      paused: steady,
+      steady,
+      loading: true,
+      error: '',
+      fixed: null,
+    };
+    this.load();
+    if (!this.signed) void this.catalog();
+  }
+
+  private async catalog() {
+    try {
+      this.book = await fetchCatalog();
+    } catch {
+      this.book = null;
+    }
+    this.view.loading = false;
+    if (this.closed || this.signed || this.view.error) return;
+    const focus = this.panel.ownerDocument.activeElement?.getAttribute('data-fo');
+    this.paint(focus ?? undefined);
+  }
+
+  private load() {
+    const crew = this.menu.online ? { faction: null } : checkCrew(this.kept, this.menu.alias);
+    this.view.error = crew.error ?? '';
+    this.view.fixed = crew.faction;
+    if (this.menu.returning && crew.faction) {
+      this.view.index = factions.indexOf(crew.faction);
+      this.commit();
+      return;
+    }
+    this.paint(crew.error ? 'retry' : this.restoreCard);
+    if (!crew.error) this.restoreCard = undefined;
+  }
+
+  private commit() {
+    const faction = factions[this.view.index];
+    if (!faction || this.closed || this.signed) return;
+    if (!this.menu.online) {
+      const crew = checkCrew(this.kept, this.menu.alias);
+      if (crew.error || (crew.faction && crew.faction !== faction)) {
+        this.view.error = crew.error ?? 'This crew has already pledged. Reload the crew record.';
+        this.positions.set(this.view.index, { tab: this.last, variant: this.view.variant });
+        this.restoreCard = 'card' + this.view.index;
+        this.view.index = -1;
+        this.view.tab = 'weapons';
+        return this.paint('retry');
+      }
+    }
+    this.signed = true;
+    this.stop();
+    this.panel.innerHTML = '<p role="status">Recording allegiance…</p>';
+    this.send({ kind: 'choice', choice: { kind: 'signPledge', faction } });
+  }
+
+  back() {
+    if (this.closed || this.signed) return;
+    const view = this.view;
+    if (view.index < 0) {
+      if (!this.menu.returning) this.send({ kind: 'choice', choice: { kind: 'backHistory' } });
+      return;
+    }
+    if (view.tab === 'review') {
+      view.tab = this.last;
+      return this.paint('review');
+    }
+    const previous = view.index;
+    this.positions.set(previous, { tab: view.tab, variant: view.variant });
+    view.index = -1;
+    this.paint('card' + previous);
+  }
+
+  private pick(key: string) {
+    if (this.closed || this.signed) return;
+    const view = this.view;
+    if (key === 'back' || key === 'close') return this.back();
+    if (key === 'reload' && !view.loading) {
+      view.loading = true;
+      this.paint('weapons');
+      void this.catalog();
+      return;
+    }
+    if (key === 'retry') return this.load();
+    if (view.tab === 'review') {
+      if (key === 'sign') this.commit();
+      return;
+    }
+    if (key === 'review') {
+      this.last = view.tab;
+      view.tab = 'review';
+      return this.paint('back');
+    }
+    if (/^card[0-3]$/.test(key)) {
+      view.index = Number(key.slice(-1));
+      const previous = this.positions.get(view.index);
+      view.variant = previous?.variant ?? 0;
+      view.tab = previous?.tab ?? 'weapons';
+      return this.paint(view.tab);
+    }
+    if (key === view.tab || key === 'gun' + (view.variant >> 1) || key === 'mode' + (view.variant & 1)) return;
+    if (key === 'weapons' || key === 'lore' || key === 'vessel') view.tab = key;
+    else if (/^gun[0-4]$/.test(key)) view.variant = Number(key.slice(-1)) * 2 + (view.variant & 1);
+    else if (/^mode[01]$/.test(key)) view.variant = (view.variant & ~1) + Number(key.slice(-1));
+    else if (key === 'sound') view.sound = !view.sound;
+    else if (key === 'motion') view.paused = !view.paused;
+    else return;
+    this.paint(key);
+  }
+
+  private paint(focus?: string) {
+    const { view, menu, panel } = this;
+    const previous = panel.querySelector<HTMLElement>('.foCopy');
+    const scroll = focus?.match(/^(mode|gun|motion|sound)/) ? previous?.scrollTop : 0;
+    const ship = view.index >= 0 && !view.error && (view.tab === 'vessel' || view.tab === 'review');
+    const hull = ship && this.hull && this.showing ? panel.querySelector<HTMLCanvasElement>('#foMovie') : null;
+    const continuing = this.showing && (focus === 'motion' || focus === 'sound');
+    if (!continuing && !hull) this.stop();
+    this.hull = ship;
+    panel.innerHTML = foundryPanel(menu, this.book, view);
+    const buttons = panel.querySelectorAll<HTMLButtonElement>('button[data-fo]');
+    for (const button of buttons) {
+      const key = button.dataset.fo!;
+      button.onclick = () => this.pick(key);
+      if (key === focus) restoreInspection(button);
+    }
+    if (!panel.contains(panel.ownerDocument.activeElement)) buttons[0]?.focus({ preventScroll: true });
+    const copy = panel.querySelector<HTMLElement>('.foCopy');
+    if (copy && scroll) copy.scrollTop = scroll;
+    const faction = factions[view.index];
+    if (!faction) return;
+    const recruit = panel.querySelector<HTMLCanvasElement>('#foRecruit');
+    if (recruit && menu.survivor) {
+      const { seed } = openingRecruit(menu.alias, menu.survivor);
+      void drawStarfarer(recruit, { seed, faction, bionics: [], points: menu.survivor.points }, 'body').catch(() => {
+        recruit.hidden = true;
+      });
+    }
+    const movie = panel.querySelector<HTMLCanvasElement>('#foMovie');
+    if (!movie) return;
+    // Review and the ship tab share the same live WebGPU surface.
+    if (hull) return movie.replaceWith(hull);
+    if (!continuing) this.session = nextFilm + 1;
+    try {
+      const canvas = movie.transferControlToOffscreen();
+      const { vessel, livery } = menu;
+      const { paused, variant } = view;
+      this.send(
+        {
+          kind: 'foundryFilm',
+          film: {
+            canvas,
+            id: ++nextFilm,
+            session: this.session,
+            sound: view.sound && view.tab === 'weapons' && !paused,
+            vessel,
+            livery,
+            faction,
+            paused,
+            variant,
+            mode: view.tab === 'weapons' ? 'weapon' : 'ship',
+          },
+        },
+        [canvas],
+      );
+      this.showing = true;
+    } catch {
+      if (focus === 'motion' || focus === 'sound')
+        restoreInspection(panel.querySelector<HTMLButtonElement>('[data-fo="weapons"]'));
+      movie.hidden = true;
+      this.stop();
+      for (const button of panel.querySelectorAll<HTMLButtonElement>('.foFilm button')) button.hidden = true;
+      movie.insertAdjacentText('afterend', 'Preview unavailable');
+    }
+  }
+
+  private stop() {
+    if (this.showing) this.send({ kind: 'foundryFilm', film: null });
+    this.showing = false;
+  }
+
+  dispose() {
+    this.closed = true;
+    this.stop();
   }
 }

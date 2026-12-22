@@ -4,6 +4,7 @@ import { lookup } from './firearmAtlas.ts';
 import { equip, firearmPort, firing } from './firearmMotion.ts';
 import { guns, type Clip, type WeaponState } from './guns.ts';
 import { grip, stow } from './traversal.ts';
+import { reloadTime } from './reload.ts';
 
 /** The cel of `clip` at `t` seconds: a loop wraps, a one-shot holds its last cel. */
 export function frame(clip: Clip, t: number): number {
@@ -31,7 +32,10 @@ export function pose(s: WeaponState): [string, number] | null {
     if (age < 1.18) return ['Raise', age - 0.98];
   }
   if (s.action === 'equip' && age < 0.2) return ['Raise', age];
-  if (s.action === 'reload' && age < gun.reload) return ['Reload', age];
+  if (s.action === 'reload') {
+    const duration = equip(s.gun, s.armory)?.reload ?? gun.reload;
+    if (age < duration) return ['Reload', reloadTime(age, duration)];
+  }
   if (s.action === 'fire' && age < gun.interval) {
     // Controller sends a fresh shot each 120 ms. Begin on the first live
     // Gatling exposure, alternating its nine recorded bore and flame poses.

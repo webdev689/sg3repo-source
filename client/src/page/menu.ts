@@ -2,7 +2,7 @@ import { localMarketGlyphs } from '../platform/marketDesk.ts';
 import type { ArmoryChoice } from '../platform/armory.ts';
 import { fetchCatalog, fitting, nextOption, picture } from './fieldArmory.ts';
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
-import type { Choice, Loading, Menu, MenuSaid, Paused, Prefs, SkipLabel, ToGame } from '../platform/messages.ts';
+import type { Choice, Loading, Menu, MenuSaid, Paused, Prefs, ToGame } from '../platform/messages.ts';
 import {
   openAccount,
   openCommission,
@@ -39,35 +39,15 @@ import { localCrew, selectedStarfarer } from '../platform/starfarer.ts';
 import { titleList } from './commanderProgress.ts';
 import { soloRoster, type SocialHost } from '../platform/social.ts';
 import { personalBanner } from './commanderBanner.ts';
-import { CommanderPanel, DELETE_BUTTON } from './commanderScreen.ts';
+import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import { AppPart } from './menuDesktop.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
-import { clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
+import { SKIP, PLAYING, clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
 export { readPrefs };
-
-/** What the skip button reads, by its label. */
-const SKIP: Readonly<Record<SkipLabel, string>> = {
-  scene: 'Skip scene ››',
-  cancel: 'Cancel transfer',
-  pad: 'A &nbsp; Skip',
-  touch: 'Skip ››',
-  keys: 'Enter &nbsp; Skip ››',
-};
-
-/** What the canvas is named while the player takes the controls, by where. */
-const PLAYING = {
-  title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
-  drill: 'Throw drill. Hold Q and press 1 to call the Gatling. G for frag, H for hands, P for menu.',
-  orbit:
-    'Aboard your vessel in orbit. P opens the pause menu. Hold N, Y on a controller, or the Sol Court button to transmat back.',
-  court:
-    'Sol Court on Raum. Tab or View opens the city directory. P, Esc or Start opens the pause menu. Hold N, Y on a controller, or the Vessel button to board your vessel.',
-  raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, P or Esc to pause.',
-} as const;
 
 /** What covers the stage, by why. */
 const covering = (loading: Loading): string =>
@@ -97,7 +77,7 @@ export class Menus implements Panel {
   /** Whether the screen is touched, where the settings offer the battery saver. */
   private readonly touchScreen: boolean;
   private readonly canvas: HTMLCanvasElement;
-  private readonly send: (message: ToGame) => void;
+  private readonly send: (message: ToGame, transfer?: Transferable[]) => void;
   private readonly gesture: (event: Event) => void;
   private readonly storage: () => Storage;
   /** Settings' App part, where the page runs in the desktop app. */
@@ -113,6 +93,7 @@ export class Menus implements Panel {
   firstPauseTab: number = TAB_COUNT - 1;
   private readonly figures = new PauseFigures();
   /** The title's commander screen, while it is open. */
+  private foundry: FoundryPanel | null = null;
   private commanders: CommanderPanel | null = null;
   /** The slot of the commander played, whose own banner, title and crew the browser keeps. */
   private slot = 0;
@@ -121,7 +102,7 @@ export class Menus implements Panel {
   constructor(
     page: Document,
     canvas: HTMLCanvasElement,
-    send: (message: ToGame) => void,
+    send: (message: ToGame, transfer?: Transferable[]) => void,
     gesture: (event: Event) => void,
     storage: () => Storage = () => localStorage,
     desktop: DesktopBridge | null = null,
@@ -181,7 +162,7 @@ export class Menus implements Panel {
     }
   }
   /** What the game said. */
-  heard(said: Exclude<MenuSaid, { kind: 'envoy' }>): void {
+  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'enlist' }>): void {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;
@@ -293,7 +274,8 @@ export class Menus implements Panel {
   }
 
   back(): void {
-    if (this.commanders) this.commanders.back();
+    if (this.foundry) this.foundry.back();
+    else if (this.commanders) this.commanders.back();
     else if (this.route === 'history') this.part('editLook').click();
     else if (this.route === 'clear') this.part('keep').click();
     else this.action('escape');
@@ -340,6 +322,8 @@ export class Menus implements Panel {
   /** Opens `kind`, in place of any menu open. */
   open(menu: Menu | { readonly kind: 'clear' }): void {
     if (menu.kind === 'commanders' && this.commanders) return this.commanders.update(menu);
+    this.foundry?.dispose();
+    this.foundry = null;
     this.commanders = null;
     this.roster?.dispose();
     this.roster = null;
@@ -352,6 +336,9 @@ export class Menus implements Panel {
     panel.className = (field ? 'field' : kind === 'complete' ? 'end' : 'center') + ' view-' + kind;
     if (['commission', 'create', 'history'].includes(kind)) panel.classList.add('creator');
     switch (menu.kind) {
+      case 'foundry':
+        this.foundry = new FoundryPanel(panel, menu, this.send, () => this.commanderKept(), this.prefs.steady);
+        return;
       case 'commanders':
         // The pause menu's frame, and its place on every screen size.
         panel.classList.add('view-paused');
@@ -514,6 +501,8 @@ export class Menus implements Panel {
 
   /** The menu closes, as the game leaves it. Focus left inside it goes back to the game's canvas. */
   private close(): void {
+    this.foundry?.dispose();
+    this.foundry = null;
     this.commanders = null;
     this.roster?.dispose();
     this.roster = null;

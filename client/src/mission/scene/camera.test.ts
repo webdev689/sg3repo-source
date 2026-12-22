@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import type { Camera } from '../render/g.ts';
+import { noteShot, kickOf, shotsFor } from '../arms/kick.ts';
 import type { Run, Step } from '../run.ts';
 import { section } from '../passages.ts';
 import { basis, project } from '../render/geometry.ts';
@@ -205,6 +206,40 @@ test('camera shake scales impact displacement while preserving aim and access to
   assert.equal(view(1, true).yaw, off.yaw);
 });
 
+test('a first-person salvo follows the range, preserving stronger damage shake and the room aim', () => {
+  const fx: Run['fx'] = [];
+  const model = run({ fx, gun: 'Crimson', ammo: { Crimson: 36 }, action: 'fire' });
+  const aimBefore = { ...model.p };
+  const frame = { run: model, prefs: { steady: false }, screen: REF_SCREEN } as unknown as Frame;
+  setFrame(frame);
+  for (const aim of [0, 1]) {
+    model.aim = aim;
+    for (const index of [0, 1, 2]) {
+      const born = (index * 5) / 60;
+      const trace = { born, kind: 'Crimson', beam: false, impact: true, organic: false, x: 0, y: 1, z: -20 } as const;
+      noteShot(fx, fx, { t: born, p: model.p, trace }, index === 0);
+      for (let tick = 0; tick < 5; tick++) {
+        model.act = tick / 60;
+        model.t = born + model.act;
+        model.shake = Math.max(0, 0.05 - 1.28 * model.act);
+        const eye = camera();
+        const original = basis({ ...eye, yaw: model.p.yaw, pitch: model.p.pitch }).F;
+        const at = project(eye, basis(eye), eye.x + original[0], eye.y + original[1], eye.z + original[2]);
+        const kick = kickOf(shotsFor(fx), model.t, aim);
+        assert.ok(Math.abs(at.x - 384 - Math.round(380 * (0.85 * kick.yaw))) < 1e-8);
+        assert.ok(Math.abs(at.y - 216 - Math.round(380 * (0.85 * kick.pitch))) < 1e-8);
+      }
+    }
+  }
+  const quiet = camera();
+  model.shake = 0.42;
+  assert.notEqual(camera().yaw, quiet.yaw);
+  frame.prefs.steady = true;
+  assert.equal(camera().yaw, model.p.yaw);
+  assert.equal(camera().pitch, model.p.pitch);
+  assert.deepEqual(model.p, aimBefore);
+});
+
 function expedition(s: Step, age: number, steady = false) {
   const profile = { intro: { seed: 83544, vessel: 'Silent Horizon', livery: 1, commander: false } };
   setFrame({ run: run({ step: s, age }), profile, prefs: { steady }, screen: REF_SCREEN } as unknown as Frame);
@@ -258,6 +293,71 @@ test('the boarding, portrait and debrief lenses see both marks past the bridge w
       for (const x of [-1.16, 1.16]) {
         assert.equal(deckClearance({ x, y: 1.4, z: -9.82 }, eye, []), 1, `${scene} at ${t} past ${x}`);
       }
+    }
+  }
+});
+
+test('a held trigger lifts the view once, without lateral jitter, zoom pumping or stacking generic shake', () => {
+  for (const [gun, variant, period] of [
+    ['Crimson', 0, 60 / 780],
+    ['Saturnian', 1, 60 / 350 / 2.25],
+    ['Dorset', 2, 60 / 240],
+    ['Jovian', 3, 60 / 750],
+    ['Gatling', -1, 0.12],
+  ] as const) {
+    for (const aim of [0, 1]) {
+      const fx: Run['fx'] = [];
+      const rotary = gun === 'Gatling';
+      const model = run({
+        fx,
+        gun,
+        aim,
+        action: 'fire',
+        ammo: { [gun]: 24 },
+        armory: rotary ? undefined : { foundry: gun, variant, sight: 0 },
+      });
+      const frame = { run: model, prefs: { steady: false, shake: 1 }, screen: REF_SCREEN } as unknown as Frame;
+      setFrame(frame);
+      const forward = basis(model.p).F;
+      const samples: number[] = [];
+      let next = 0,
+        born = 0;
+      for (let i = 0; i < 122; i++) {
+        const t = i / 60;
+        if (t >= next && i < 90) {
+          born = t;
+          next += period;
+          noteShot(
+            fx,
+            fx,
+            {
+              t,
+              p: model.p,
+              trace: { born, kind: gun, x: 0, y: 1, z: -23, organic: false, impact: true, beam: false },
+            },
+            i === 0,
+          );
+        }
+        model.t = t;
+        model.act = t - born;
+        model.shake = Math.max(0, (rotary ? 0.073 : 0.05) - model.act * 1.28);
+        const view = camera();
+        const at = project(view, basis(view), view.x + forward[0], view.y + forward[1], view.z + forward[2]);
+        assert.equal(view.yaw, model.p.yaw);
+        assert.ok(Math.abs(at.x - 384) < 1e-8);
+        samples.push(Math.round(at.y - 216));
+        assert.deepEqual(shot(camera()), shot(view));
+        frame.prefs.shake = 0;
+        const still = camera();
+        assert.equal(still.pitch, model.p.pitch);
+        assert.equal(still.yaw, model.p.yaw);
+        assert.equal(still.fov, view.fov);
+        frame.prefs.shake = 1;
+      }
+      assert.equal(Math.min(...samples), 0);
+      assert.equal(Math.max(...samples), (rotary ? 2 : 3) - aim);
+      if (variant === 0 || variant === 3) assert.equal(new Set(samples.slice(9, 88)).size, 1);
+      assert.equal(samples.at(-1), 0);
     }
   }
 });

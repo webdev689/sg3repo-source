@@ -1,9 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Particle, Trace } from '../run.ts';
+import { basis, project } from '../render/geometry.ts';
 import { flashGrade, lightCel } from './ignition.ts';
 import { guns } from './guns.ts';
-import { impulse, ironView, kickOf, noteShot, shotClock, shotsFor } from './kick.ts';
+import {
+  ignition,
+  impulse,
+  ironView,
+  kickOf,
+  noteShot,
+  recoilLens,
+  recoilPixels,
+  shotClock,
+  shotsFor,
+} from './kick.ts';
 
 const p = { x: 0, y: 1.61, z: 0, yaw: 0 };
 const fx: Particle[] = [];
@@ -38,7 +49,7 @@ test('the shot peaks near 40 ms, settles, and leaves a lighter kick at the sight
   });
 });
 
-test('the eye takes a little less of the kick, hip and aimed alike, and less again from the Gatling', () => {
+test('single shots keep the original hip and aimed camera transfer', () => {
   const log = shotsFor(fx);
   const eye = (gun: string, aim: number) => impulse({ gun, action: 'idle', aim, steady: false }, 1.04, log, 0.04);
   const near = (a: number, b: number) => Math.abs(a - b) < 1e-12;
@@ -47,7 +58,6 @@ test('the eye takes a little less of the kick, hip and aimed alike, and less aga
     assert.ok(kick.pitch > 0);
     assert.ok(near(eye('Crimson', aim).pitch, 0.85 * kick.pitch));
     assert.ok(near(eye('Crimson', aim).yaw, 0.85 * kick.yaw));
-    assert.ok(near(eye('Gatling', aim).pitch, 0.6 * kick.pitch));
   }
 });
 
@@ -73,6 +83,43 @@ test('fluid ignition is delayed until its authored release, and only opaque weap
   lightCel(a, 'Jovian', 2);
   assert.deepEqual([...a.subarray(0, 4)], [47, 50, 56, 0]);
   assert.ok(a[4]! > 47 && a[7] === 255);
+});
+
+test('both R5 first-person starters fire at their visible flash while the shoulder keeps its lead', () => {
+  for (const kind of ['Jovian', 'Saturnian'] as const) {
+    const particles: Particle[] = [];
+    noteShot([], particles, { p, t: 0, trace: shot(0, kind) }, false);
+    const shots = shotsFor(particles);
+    assert.equal(ignition(shots[0]!, true), 0);
+    assert.ok(ignition(shots[0]!, false) > 0);
+    assert.equal(kickOf(shots, 0, 0, true).bloom, 3);
+    assert.equal(kickOf(shots, 0, 0, false).bloom, 0);
+    assert.deepEqual(recoilPixels({ aim: 0, steady: true }, shots, 0.04), { x: 0, y: 0 });
+  }
+});
+
+test('every field lens projects the same pixel kick through irons and magnified sights', () => {
+  for (const pitch of [-1.28, -0.74, 0, 0.4, 1.26]) {
+    for (const fov of [1.04, 0.73, 2 * Math.atan(Math.tan(0.365) / 2.25)]) {
+      const eye = { ...p, yaw: 1.3, pitch, fov };
+      const [x, y, z] = basis(eye).F;
+      const lens = recoilLens(pitch, fov, { x: 3, y: 12 });
+      const camera = { ...eye, yaw: eye.yaw + lens.yaw, pitch: lens.pitch };
+      for (const [width, height] of [
+        [768, 432],
+        [768, 576],
+        [1024, 432],
+      ] as const) {
+        const at = project(camera, basis(camera), eye.x + x, eye.y + y, eye.z + z, width, height);
+        assert.ok(Math.abs(at.x - width / 2 - 3) < 1e-8);
+        assert.ok(Math.abs(at.y - height / 2 - 12) < 1e-8);
+      }
+    }
+  }
+  for (const pitch of [-Math.PI / 2, Math.PI / 2]) {
+    const view = recoilLens(pitch, 1.04, { x: 7, y: 14 });
+    assert.ok(Number.isFinite(view.yaw) && Number.isFinite(view.pitch));
+  }
 });
 
 test('a rotary shot samples the appropriate barrel and never reuses another barrel’s event clock', () => {

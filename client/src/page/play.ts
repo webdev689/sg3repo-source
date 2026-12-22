@@ -7,6 +7,8 @@ import { watchCanvas } from './canvasView.ts';
 import { Film } from './film.ts';
 import { hearPageFaults, PageHost } from './host.ts';
 import { hearInput, PadReader, padsNow } from './input.ts';
+import { commanderStorage } from './commanderStorage.ts';
+import { syncCrew } from './commanderCrew.ts';
 import { envoyScreen } from './envoyScreen.ts';
 import { Menus } from './menu.ts';
 import type { Notice } from './notice.ts';
@@ -40,11 +42,31 @@ export function play(
     canvas: canvas.transferControlToOffscreen(),
     overlay: () => menus.overlay.transferControlToOffscreen(),
     foreground: () => menus.foreground.transferControlToOffscreen(),
-    notice,
+    notice: {
+      show(line) {
+        sound.notice(line, true);
+        notice.show(line);
+      },
+      clear(line) {
+        notice.clear(line);
+        sound.notice(line, false);
+      },
+    },
     sound,
     lock,
+    commanderKept: (slot) => commanderStorage(() => localStorage, slot)(),
     menus: {
       heard: (said) => {
+        if (said.kind === 'enlist') {
+          const result = syncCrew(
+            commanderStorage(() => localStorage, said.slot),
+            said.alias,
+            said.faction,
+            said.survivor,
+          );
+          if (result.error) menus.heard({ kind: 'announce', text: result.error });
+          return;
+        }
         if (said.kind === 'envoy') return envoy.show(said.data);
         const was = menus.route;
         menus.heard(said);
@@ -70,7 +92,10 @@ export function play(
   const menus = new Menus(
     document,
     canvas,
-    (said) => host.post(said),
+    (said, transfer) => {
+      if (said.kind === 'foundryFilm') sound.reports.select(said.film);
+      host.post(said, transfer);
+    },
     (event) => sound.heard(event),
     undefined,
     desktop,

@@ -1,10 +1,12 @@
 // The page's side of the game's sound: its one audio context, made and woken by the player's first key or press, as a
 // browser lets sound start only then. The game sends what to play; the page plays it, the mission's score among it.
 import { type ScoreCommand, unhandled } from '../platform/messages.ts';
+import type { Line } from '../platform/words.ts';
 import { loadEarly } from './audioBank.ts';
 import { type PanelCue, PanelSound } from './panelSound.ts';
 import { listen } from './placedSound.ts';
 import { Score, type ScoreAudio } from './score.ts';
+import { FoundrySound } from './foundrySound.ts';
 
 /** How much sound the page's audio makes ahead of what it plays, seconds. A browser's own choice (10 ms or less)
  *  leaves no room for a busy machine, and the sound stops or crackles: measured under a heavy load in headless
@@ -72,6 +74,8 @@ export class SoundHost {
   /** The menus' own sounds, and how loud the player has effects. */
   private readonly panels: Pick<PanelSound, 'play' | 'close'>;
   private effects = 1;
+  readonly reports = new FoundrySound();
+  private alert: Line | null = null;
 
   /** A host whose audio is made by `make`, playing the mission's `score`, and the menus' sounds on `panels`. */
   constructor(
@@ -114,8 +118,15 @@ export class SoundHost {
 
   /** The page was hidden or shown: hidden, the score pauses, as The Hollow Orbit's does. */
   hidden(hidden: boolean): void {
+    if (hidden !== this.pageHidden) this.reports.stop();
     this.pageHidden = hidden;
     this.score.pause(this.pageHidden || this.gamePaused);
+  }
+
+  notice(line: Line, shown: boolean): void {
+    if (!shown && line !== this.alert) return;
+    this.reports.stop();
+    this.alert = shown ? line : null;
   }
 
   /** Carries out the game's sound commands. */
@@ -140,6 +151,18 @@ export class SoundHost {
         case 'ear':
           if (this.audio) listen(this.audio, command.ear);
           break;
+        case 'foundryShot':
+          if (
+            !this.closed &&
+            !this.pageHidden &&
+            !this.gamePaused &&
+            !this.alert &&
+            this.effects > 0 &&
+            this.audio?.state === 'running'
+          ) {
+            this.reports.shot(command, this.score);
+          }
+          break;
         case 'survey':
           this.score.survey(command.cues);
           break;
@@ -153,13 +176,17 @@ export class SoundHost {
           this.score.aftermath(command.cue);
           break;
         case 'pause':
+          if (command.paused !== this.gamePaused) this.reports.stop();
           this.gamePaused = command.paused;
           this.score.pause(this.pageHidden || this.gamePaused);
           break;
-        case 'volume':
-          this.effects = command.level * (command.effects ?? 1);
+        case 'volume': {
+          const effects = command.level * (command.effects ?? 1);
+          if (effects > 0 !== this.effects > 0) this.reports.stop();
+          this.effects = effects;
           this.score.volume(command.level, command.speech ?? 1, command);
           break;
+        }
         default:
           unhandled(command);
       }
@@ -169,6 +196,7 @@ export class SoundHost {
   /** Shuts the sound for good, cutting off whatever plays: the game has stopped. */
   close(): void {
     this.closed = true;
+    this.reports.select(null);
     this.panels.close();
     void this.audio?.close().catch(() => undefined);
     this.audio = null;

@@ -46,6 +46,17 @@ The title opens a screen of four commanders, and the player chooses who to play
   player alone are asked for one.
 - **Switch commander**, in the pause menu's Settings, saves, goes to the title and opens the screen.
 
+## Returning commanders
+
+The room keeps each commander's permanent foundry in their own profile. A pledge already on file
+stands. For an older local campaign, carry forward the pledge from the same slot's crew record.
+Two commanders sharing a callsign can serve different foundries.
+
+An older commander who finished the opening without a pledge completes that part of the record
+once on return to the bridge. The room accepts the missing faction at Orbit and keeps the existing
+background, vessel and loadout. The commander keeps their roster and never repeats the rescue or
+the debrief. See [[Foundry Pledges Belong to Commander Creation]] and [[The Hollow Orbit's Parts]].
+
 ## Limits
 
 - One account still plays once in a room: a second commander of it closes the first.

@@ -16,6 +16,8 @@ import { skin } from './skins.ts';
 import { markFloor, stamp } from './stamps.ts';
 
 const y = 1.66;
+// Scale the receiver and its forks inside the cradle, never the shared pickup art or the bay.
+const mountScale = 0.89;
 const shadows = new WeakMap<Picture, Picture>();
 function shadow(icon: Picture) {
   const old = shadows.get(icon);
@@ -58,7 +60,7 @@ function cabinet(g: G, bay: Bay, index: number, issued: boolean) {
     }
     // Two forked supports rise behind the stock and barrel. The shallow
     // retention clips sit outboard of the sight and leave the readout clear.
-    const hook = (bay.variant >= 8 ? 0.224 : 0.468) * hand;
+    const hook = (bay.variant >= 8 ? 0.224 : 0.468) * mountScale * hand;
     block(hook, 1.474, 0.12, 0.071, 0.362, 0.044, dark);
     block(hook, 1.594, 0.094, 0.097, 0.088, 0.033, edge);
     block(0.46 * hand, 1.3, 0.121, 0.109, 0.161, 0.082, dark);
@@ -140,29 +142,24 @@ function display(
   bay: Bay,
   active: boolean,
   lit: boolean,
-  issued: boolean,
   time: number,
   steady: boolean,
 ) {
   const { x, z, variant, weapon, sight } = bay;
   const s = Math.sign(x);
-  if (!issued) {
-    // A replaceable strip rides on the lower rail. It belongs to the issued
-    // kit, so swapping glass never invalidates the permanent cabinet mesh.
-    const lens = sightLabels(weapon, variant)[sight];
-    if (lens) face(g, bay, stencil(lens.toUpperCase(), active ? warm : cold), 0, 1.046, -0.005, 0.621, 0.116);
-    const art = mountedIcon(weapon, sight);
-    if (art) {
-      const span = variant >= 8 ? 0.986 : 1.655;
-      const h = (span * art.height) / art.width;
-      face(g, bay, shadow(art), 0.029, y - 0.051, 0.143, span, h);
-      face(g, bay, art, 0, y, active ? 0.036 : 0.079, span, h);
-    }
+  // A replaceable strip rides on the lower rail. It belongs to the issued
+  // kit, so swapping glass never invalidates the permanent cabinet mesh.
+  const lens = sightLabels(weapon, variant)[sight];
+  if (lens) face(g, bay, stencil(lens.toUpperCase(), active ? warm : cold), 0, 1.046, -0.005, 0.621, 0.116);
+  const art = mountedIcon(weapon, sight);
+  if (art) {
+    const span = (variant >= 8 ? 0.986 : 1.655) * mountScale;
+    const h = (span * art.height) / art.width;
+    face(g, bay, shadow(art), 0.029, y - 0.051, 0.143, span, h);
+    face(g, bay, art, 0, y, active ? 0.036 : 0.079, span, h);
   }
   if (lit) g.glow(x - s * 0.074, 2.137, z, 1.002, cold, 0.157);
   if (!active) return;
-  // Prepare just the highlighted gun. Cycling views serializes in firearmAtlas.
-  selectView(weapon, sight);
   for (const side of [-1, 1]) {
     const at = z + side * 0.93;
     g.box(x - s * 0.005, y, at, 0.044, 1.08, 0.042, warm);
@@ -192,16 +189,10 @@ export function drawRack(
     },
     revision,
   );
-  slots.forEach((b, i) =>
-    display(
-      g,
-      art.mountedIcon,
-      b,
-      i === near && taken < 0,
-      steady || broken > 0.09 + i * 0.064,
-      i === taken,
-      time,
-      steady,
-    ),
-  );
+  slots.forEach((bay, i) => {
+    if (i === taken) return;
+    // Only preload before the first issue. A swap preview must leave the held gun's atlas resident.
+    if (i === near && taken < 0) selectView(bay.weapon, bay.sight);
+    display(g, art.mountedIcon, bay, i === near, steady || broken > 0.09 + i * 0.064, time, steady);
+  });
 }

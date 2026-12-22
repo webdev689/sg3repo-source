@@ -110,7 +110,7 @@ function actsAt(step: MissionState['step'], tick: number): MissionAct[] {
   if (step === 'title') return ['begin'];
   if (step === 'account') return [{ account: 'Kestrel' }];
   if (step === 'create') return [{ look: { face: 1, skin: 2, hair: 3, beard: 1, color: 2, headset: 1, outfit: 0 } }];
-  if (step === 'history') return [{ history: { origin: 2, path: 3 } }];
+  if (step === 'history') return [{ pledge: { origin: 2, path: 3, foundry: 0 } }];
   if (tick === 450) return [{ options: { assist: false, story: true, steady: false } }];
   if (tick % 30 === 0) return ['skip'];
   return tick % 60 === 1 ? [COMMANDS[Math.floor(tick / 60) % COMMANDS.length] ?? 'use'] : [];

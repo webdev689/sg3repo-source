@@ -269,7 +269,8 @@ test('a registry confirmation crosses WebAssembly and the saved pan resumes with
   const look = { ...second.profile()!.look, hair: 3, face: 1 };
   second.tick({ acts: [{ look }] });
   assert.equal(second.state()?.step, 'history');
-  second.tick({ acts: [{ history: { origin: 6, path: 1 } }] });
+  second.tick({ acts: [{ pledge: { origin: 6, path: 1, foundry: 2 } }] });
+  assert.equal(second.state()?.saved?.pledge, 'Saturnian');
   assert.equal(second.state()?.step, 'meeting');
   assert.deepEqual(second.state()?.saved?.intro, { ...intro, vessel: commission.name, livery: 3, commander: true });
   assert.deepEqual(second.state()?.saved?.armory, kit);

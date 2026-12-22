@@ -121,6 +121,7 @@ impl Run {
         state.recoil = min(1.8, recoil + 0.36 * (1. - 0.35 * pressure));
         state.resonance = 0;
         state.shot = Some(self.t);
+        state.fired_current = true;
         let rounds = state.rounds(kit);
         self.load(kit.foundry, rounds);
         Some(shot)

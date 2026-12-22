@@ -1,5 +1,6 @@
 // Stargrim Armory v13 R5, the data part of the native first-person adapter.
 // Decode the chosen view rather than expanding every weapon and scope at boot.
+import { prepareFlashes } from './sightFlash.ts';
 import { viewKey } from '../../platform/armory.ts';
 import { artTable } from '../fetch.ts';
 
@@ -77,7 +78,7 @@ const icons = new Map<Firearm, { full: ImageBitmap; small: ImageBitmap }>();
 export let atlas: GunAtlas | undefined;
 export const pages = new Map<number, ImageBitmap>();
 let active: Firearm | undefined;
-let requested: Firearm | undefined;
+let requested: { view: Firearm; weapon: string; sight: number } | undefined;
 let failure: Error | undefined;
 
 export function lookup(weapon: string, sight: number): Firearm | undefined {
@@ -125,8 +126,8 @@ let decoding = false;
 async function preparePages(art: GunAtlas) {
   decoding = true;
   try {
-    while (requested && requested !== active) {
-      const view = requested;
+    while (requested && requested.view !== active) {
+      const { view, weapon, sight } = requested;
       const want = pagesFor(art, view);
       active = undefined;
       for (const [id, picture] of pages)
@@ -139,6 +140,7 @@ async function preparePages(art: GunAtlas) {
           if (!pages.has(id)) pages.set(id, await image(art.atlases[id]!));
         }),
       );
+      prepareFlashes(art, pages, view, weapon, sight);
       active = view;
     }
   } finally {
@@ -149,7 +151,7 @@ export function selectView(weapon: string, sight: number) {
   if (failure) throw failure;
   const view = lookup(weapon, sight);
   if (!atlas || !view) return;
-  requested = view;
+  if (requested?.view !== view) requested = { view, weapon, sight };
   if (active === view) return view;
   if (!decoding)
     void preparePages(atlas).catch((cause: unknown) => {

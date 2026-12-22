@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { districts, type EnvoyMenu } from '../platform/envoys.ts';
 import { factions } from '../platform/portrait/config.ts';
-import { browseRecruitBoard, recruitDesk } from '../platform/recruitDesk.ts';
-import { applicants, confirmation, deskTime, envoyStage, greeting, pledgeLabel } from './envoyPanel.ts';
+import { browseRecruitBoard, inspectRecruitBoard } from '../platform/recruitDesk.ts';
+import { syncCrew } from './commanderCrew.ts';
+import { applicants, confirmation, deskTime, envoyStage, greeting, recruitmentLabel } from './envoyPanel.ts';
 
 const data: EnvoyMenu = {
   index: 0,
@@ -30,11 +31,12 @@ test('each envoy presents the correct ward, six portraits and the selected Starf
     assert.match(sheet, /id="sfCard"/);
     assert.ok(sheet.includes(person.name) && sheet.includes(person.birthplace));
     for (const trait of person.traits) assert.ok(sheet.includes(trait.name));
-    assert.match(sheet, /id="evJoin"/);
-    assert.doesNotMatch(sheet, /id="evHire"|aria-label="Health"/);
-    assert.match(confirmation(board, person), /permanent/);
+    assert.match(sheet, /Inspection only/);
+    assert.doesNotMatch(sheet, /evJoin|evPin|evHire|evManifest|data-pay|pledge|aria-label="Health"/i);
+    assert.equal(confirmation(board, person), '');
+    assert.match(recruitmentLabel(desk, board), /Inspection only/);
     const guest = { ...desk, localCrew: false };
-    assert.match(pledgeLabel(guest, board), /Visiting/);
+    assert.match(recruitmentLabel(guest, board), /Visiting/);
     assert.doesNotMatch(applicants(guest, board, 3), /id="ev(?:Join|Pin|Hire)"|evManifest/);
   }
 });
@@ -61,6 +63,12 @@ test('the counter explains closed recruitment and shows payment options only for
   assert.match(payment, /data-pay="offer"/);
   assert.match(payment, /data-pay="replacement"/);
   assert.doesNotMatch(payment, /data-pay="pledge"/);
+  assert.doesNotMatch(payment, /insignia/);
+  assert.match(payment, /Recruit /);
+  assert.match(recruitmentLabel(data, board), /Your recruiting hall/);
+  assert.equal(confirmation({ ...board, active: board.berths }, person), '');
+  assert.equal(confirmation({ ...board, pledge: 'Dorset' }, person), '');
+  assert.match(applicants(data, { ...board, pledge: 'Dorset' }, 0), /Bastion Row/);
 });
 
 test('board time counts down to the UTC reset and never displays negative time', () => {
@@ -77,21 +85,24 @@ test('the first berth opens the recovered Starfarer separately from new applican
     setItem: (key: string, value: string) => dataByKey.set(key, value),
   });
   const service = { seed: 0, points: 0, kills: 13 };
-  const draft = recruitDesk(open, 'Rook', 'Crimson', day, undefined, service);
+  const draft = inspectRecruitBoard(open, 'Rook', 'Crimson', day, service);
   assert.ok(draft.returning);
   assert.equal(draft.returning.call, draft.survivor);
   assert.deepEqual([draft.returning.missions, draft.returning.kills, draft.returning.points], [1, 13, 0]);
   assert.ok(!draft.candidates.some((person) => person.id === draft.returning?.id));
-  const desk = applicants(data, draft, 2);
+  assert.doesNotMatch(applicants(data, draft, 2), /evMember|evJoin|evHire/);
+  assert.equal(dataByKey.size, 0);
+  assert.equal(syncCrew(open, 'Rook', 'Crimson', service).faction, 'Crimson');
+  const hired = inspectRecruitBoard(open, 'Rook', 'Crimson', day, service);
+  assert.deepEqual(hired.returning, draft.returning);
+  const desk = applicants(data, hired, 2);
   assert.match(desk, /id="evMember"/);
   assert.ok(desk.includes(draft.returning.call));
-  assert.match(confirmation(draft, draft.candidates[2]!), /first berth at no charge/);
-  assert.equal(dataByKey.size, 0);
-  const hired = recruitDesk(open, 'Rook', 'Crimson', day, { kind: 'pledge', revision: draft.revision }, service);
-  assert.deepEqual(hired.returning, draft.returning);
-  const remote = applicants({ ...data, localCrew: false }, draft, 2);
+  assert.match(desk, /id="evHire"/);
+  assert.doesNotMatch(desk, /evJoin|pledge|first berth at no charge/i);
+  const remote = applicants({ ...data, localCrew: false }, hired, 2);
   assert.doesNotMatch(remote, /id="evMember"/);
-  const other = recruitDesk(open, 'Rook', 'Crimson', day, undefined, { ...service, seed: 13 });
+  const other = inspectRecruitBoard(open, 'Rook', 'Crimson', day, { ...service, seed: 13 });
   assert.equal(other.returning, undefined);
   assert.doesNotMatch(applicants(data, other, 2), /id="evMember"/);
 });

@@ -1,4 +1,5 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
+import { watchReport, type FoundryReport } from './foundrySound.ts';
 // The mission and the game share the page's context, mixer, studio masters and voice budget.
 import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand, Spot } from '../platform/messages.ts';
 import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
@@ -39,7 +40,6 @@ import {
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
 
-/** What the score is doing, as the reference tells it. */
 export interface ScoreState {
   readonly target: string;
   readonly current: string;
@@ -271,7 +271,7 @@ export class Score {
   /** Plays the effect `name` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off,
    *  or from `at` in the world; `awakeCut` cuts the awakening and the roar short, and `holdCut` a hold let go. */
   // eslint-disable-next-line id-length -- The Hollow Orbit's own name for it, `Score.fx`.
-  fx(name: string, pan = 0, gain = 1, spot?: Spot): void {
+  fx(name: string, pan = 0, gain = 1, spot?: Spot, film?: FoundryReport): void {
     const audio = this.audio;
     const buses = this.buses;
     if (!audio || !buses || !this.bank) return;
@@ -285,16 +285,21 @@ export class Score {
       return;
     }
     if (name === 'holdCut') return this.cut((effect) => effect === 'court.hold', 0.05);
-    if (this.paused || !floorPassed(this.last, name, t)) return;
-    this.cut((effect) => interrupts(name, effect), 0.041);
-    // A reload interrupts the one before it, never itself: its own mark is what lets its parts play.
-    for (const pending of this.last.keys())
-      if (pending !== name && interrupts(name, pending)) this.last.delete(pending);
+    if (this.paused || (!film && !floorPassed(this.last, name, t))) return;
+    if (!film) {
+      this.cut((effect) => interrupts(name, effect), 0.041);
+      // A reload interrupts the one before it, never itself: its own mark is what lets its parts play.
+      for (const pending of this.last.keys())
+        if (pending !== name && interrupts(name, pending)) this.last.delete(pending);
+    }
     if (armoryEvent(name)) {
       const ticket = this.generation;
-      const valid = () => !this.paused && ticket === this.generation && this.last.get(name) === t;
+      const current = () => (film ? film.current() && audio.state === 'running' : this.last.get(name) === t);
+      const valid = () => !this.paused && ticket === this.generation && current();
       void this.kit
-        .play(audio, this.load, name, t, pan, valid, (sample, when, side) => this.admit(name, side, sample, when, true))
+        .play(audio, this.load, name, t, pan, valid, (sample, when, side) =>
+          this.admit(name, side, sample, when, true, film),
+        )
         .catch((error: unknown) => {
           if (valid()) this.failure = String(error);
         });
@@ -338,6 +343,7 @@ export class Score {
     sample: Sample & { actor?: number; offset?: number; start?: number; at?: Spot },
     t: number,
     mission: boolean,
+    film?: FoundryReport,
   ): void {
     const audio = this.audio;
     const buses = this.buses;
@@ -383,7 +389,9 @@ export class Score {
       this.duckUntil = Math.max(this.duckUntil, t + ducked);
       param.setTargetAtTime(1, this.duckUntil, 0.34);
     }
+    const detach = film && watchReport(film.signal, src, this.active);
     src.onended = () => {
+      detach?.();
       src.disconnect();
       panner.disconnect();
       gain.disconnect();

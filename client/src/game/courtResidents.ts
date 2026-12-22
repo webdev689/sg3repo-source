@@ -1,3 +1,6 @@
+import { districts, envoyIndex } from '../platform/envoys.ts';
+import { factions } from '../platform/portrait/config.ts';
+import type { RecruitFaction } from '../platform/recruitRoster.ts';
 import { vendorGreeting } from '../platform/marketStock.ts';
 import { marketNames, marketFor, type MarketId } from '../platform/market.ts';
 import { marketStock } from './marketStock.ts';
@@ -11,6 +14,13 @@ const directions = new Map([
   ['envoy-3', 'You can hear the tram from this watch post. Two more cars and my shift’s over.'],
 ]);
 
+const welcome: Record<RecruitFaction, string> = {
+  Crimson: 'I saw your colors from the press floor. Know what keeps that whole line running?',
+  Jovian: 'Welcome to the Exchange, Commander. Know where my crews spend most of their shifts?',
+  Saturnian: 'Our colors suit you, Commander. My crew would save the seed trays before the tools.',
+  Dorset: 'Your name’s on the watch bill, Commander. Ever wonder why we listen for the trams?',
+};
+
 const calls: Record<MarketId, string> = {
   black: 'Frags are in the marked cases. How many do you need?',
   convenience: 'Mind the seals. If the strip’s gone grey, bring it back.',
@@ -20,7 +30,16 @@ const calls: Record<MarketId, string> = {
 
 // Ambient chatter stays on the recorded talk track. Look up the day's selection on approach,
 // never when the scene first loads.
-export function counterLines(person: Person, timeMs: number): readonly string[] {
+export function counterLines(person: Person, timeMs: number, pledge?: RecruitFaction | null): readonly string[] {
+  const envoy = envoyIndex(person.id);
+  if (pledge && envoy >= 0) {
+    const home = factions.indexOf(pledge);
+    const first =
+      envoy === home
+        ? welcome[pledge]
+        : `You can look through our files, Commander. Head to ${districts[home]!.name} when you’re ready to hire.`;
+    return [first, ...person.lines.slice(1)];
+  }
   const id = marketFor(person.id);
   if (!id) return person.lines;
   return [vendorGreeting(id, marketStock(id, timeMs).items), calls[id]];

@@ -109,6 +109,8 @@ impl Run {
             self.sound("equip");
             self.pose(Action::Equip);
             self.enter(Step::Breach);
+        } else if self.has_rack() {
+            self.swap_at_rack();
         } else if self.step == Step::Heavy && thrown.is_some_and(|near| near < 2.8) {
             self.blade = crate::blade::Blade::default();
             self.cancel_burst();

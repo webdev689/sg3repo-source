@@ -1,3 +1,4 @@
+import type { RecruitStore } from '../platform/recruitSave.ts';
 // The page's side of the game's thread: it starts the game, sends it what the page hears, and does what the game asks
 // of the page. When the game stops, its thread goes with it, so nothing plays or listens behind the words that say why.
 import { Caller } from '../platform/call.ts';
@@ -14,6 +15,7 @@ import {
   type View,
 } from '../platform/messages.ts';
 import type { Line } from '../platform/words.ts';
+import { savedPledge } from './envoyPledge.ts';
 import { InputQueue } from './input.ts';
 
 /** The game's thread, as the page talks to it. */
@@ -39,6 +41,7 @@ export interface HostParts {
   };
   readonly lock: { want(want: boolean): void };
   /** The mission's menus, and the stage around them. */
+  readonly commanderKept?: (slot: number) => RecruitStore;
   readonly menus: { heard(said: MenuSaid): void };
   /** The title film, which the game plays and pauses. */
   readonly film: { play(play: boolean): void };
@@ -110,6 +113,11 @@ export class PageHost {
       case 'answer':
         this.calls.answered(message);
         return;
+      case 'readPledge': {
+        const { commander, slot, request } = message;
+        this.post({ ...savedPledge(commander, this.parts.commanderKept, slot), slot, request });
+        return;
+      }
       case 'lock':
         this.parts.lock.want(message.want);
         return;
@@ -129,6 +137,7 @@ export class PageHost {
         this.said(message.line);
         return;
       case 'menu':
+      case 'enlist':
       case 'envoy':
       case 'portrait':
       case 'pauseActor':

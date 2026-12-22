@@ -1,4 +1,4 @@
-import { itemInspector } from './inspect.ts';
+import { dismissInspection, itemInspector } from './inspect.ts';
 // The keys and the pad in The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): the arrows walk the
 // record one stop per field, Tab stays inside it, Q and E (a pad's LB and RB) turn the pause menu's tabs, Home and End
 // reach its first and last, and U (also M in pause) mutes.
@@ -203,12 +203,90 @@ export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolea
   else if (tap(12) || tap(13)) card.scrollTop += card.clientHeight * (tap(12) ? -0.65 : 0.65);
 }
 
+const BRIEFINGS = ['weapons', 'lore', 'vessel'];
+
+/** Measure on a direction press only. The same four cards form one or two rows, and the
+ * weapon variants move below the rack on narrow screens. DOM order need not be spatial. */
+function foundryMove(panel: HTMLElement, key: string): void {
+  const nodes = recordNodes(panel).filter(
+    (node) =>
+      node.dataset.fo &&
+      !node.closest('[hidden], [inert], [aria-hidden=true]') &&
+      node.getAttribute('aria-disabled') !== 'true',
+  );
+  if (!nodes.length) return;
+  const active = panel.ownerDocument.activeElement as HTMLElement | null;
+  const index = active ? nodes.indexOf(active) : -1;
+  const step = key === 'ArrowLeft' || key === 'ArrowUp' || key === 'q' || key === 'ShiftTab' ? -1 : 1;
+  if (key === 'q' || key === 'e') {
+    const tabs = nodes.filter((node) => BRIEFINGS.includes(node.dataset.fo!));
+    const selected = tabs.findIndex(
+      (node) => node.getAttribute('aria-pressed') === 'true' || node.getAttribute('aria-selected') === 'true',
+    );
+    if (tabs.length > 1) tabs[stopFrom(selected, step, tabs.length, false)]?.click();
+    return;
+  }
+  if (key === 'Tab' || key === 'ShiftTab') {
+    recordFocus(nodes[stopFrom(index, step, nodes.length, false)]);
+    return;
+  }
+  if (index < 0) {
+    // Restoring a lost focus must never confirm a permanent oath.
+    recordFocus(nodes.find((node) => node.dataset.fo !== 'sign'));
+    return;
+  }
+  if (key === 'Enter') return nodes[index]!.click();
+  const vertical = key === 'ArrowUp' || key === 'ArrowDown';
+  if (vertical) {
+    // Keep long archive text and the final terms readable even with only a D-pad.
+    const copy = panel.querySelector<HTMLElement>('.foCopy');
+    if (copy && copy.scrollHeight > copy.clientHeight + 1) {
+      const before = copy.scrollTop;
+      copy.scrollTop += step * copy.clientHeight * 0.78;
+      if (copy.scrollTop !== before) return;
+    }
+  }
+  const stops = nodes.map((node) => {
+    const { left, top, width, height } = node.getBoundingClientRect();
+    return { node, x: left + width / 2, y: top + height / 2, height };
+  });
+  const here = stops[index]!;
+  const rows: (typeof stops)[] = [];
+  for (const stop of stops.sort((a, b) => a.y - b.y)) {
+    const last = rows.at(-1);
+    if (last && stop.y - last[0]!.y < Math.min(stop.height, last[0]!.height) / 2) last.push(stop);
+    else rows.push([stop]);
+  }
+  const current = rows.findIndex((row) => row.includes(here));
+  if (vertical) {
+    // In landscape the variants sit above the film controls on the opposite side.
+    // A short move down into the film should beat a diagonal jump across that gap.
+    const ahead = step < 0 ? rows.slice(0, current) : rows.slice(current + 1);
+    const options = ahead.length ? ahead.flat() : rows[stopFrom(current, step, rows.length, false)]!;
+    const distance = (stop: typeof here) => Math.hypot(stop.y - here.y, 0.75 * (stop.x - here.x));
+    recordFocus(options.reduce((a, b) => (distance(a) <= distance(b) ? a : b)).node);
+    return;
+  }
+  const row = rows[current]!.sort((a, b) => a.x - b.x);
+  const column =
+    key === 'Home' ? 0 : key === 'End' ? row.length - 1 : stopFrom(row.indexOf(here), step, row.length, true);
+  recordFocus(row[column]?.node);
+}
+
 /** The pad's buttons on a menu, each heard as it goes down, never as it is held: `tap(i)` whether button `i` went down
  *  this frame. One stop per field. Whether the pad was used, which shows the record's focus as a pad's. */
 export function menuPad(menu: Panel, tap: (button: number) => boolean): void {
   const { panel } = menu;
   if (tap(1) || tap(9)) {
     menu.back();
+    return;
+  }
+  if (menu.route === 'foundry') {
+    const key = tap(4) ? 'q' : tap(5) ? 'e' : (ARROWS.find((_arrow, i) => tap(12 + i)) ?? (tap(0) ? 'Enter' : ''));
+    if (key) {
+      panel.setAttribute('data-pad', '');
+      foundryMove(panel, key);
+    }
     return;
   }
   if (menu.route === 'paused' && (tap(4) || tap(5))) {
@@ -250,6 +328,23 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
     event.preventDefault();
     event.stopPropagation();
   };
+  if (menu.route === 'foundry') {
+    if (key === 'Enter' || key === ' ') {
+      // Preserve native button activation, but never carry a held press onto the next sheet.
+      if (event.repeat) stop();
+      return;
+    }
+    const turn = ['q', 'e'].includes(key.toLowerCase());
+    if (key === 'Escape' || (dismissInspection(key) && menu.panel.querySelector('[data-fo="close"]'))) {
+      stop();
+      if (!event.repeat) menu.back();
+    } else if (turn || ARROWS.includes(key) || ['Tab', 'Home', 'End'].includes(key)) {
+      stop();
+      if (turn && event.repeat) return;
+      foundryMove(menu.panel, turn ? key.toLowerCase() : key === 'Tab' && event.shiftKey ? 'ShiftTab' : key);
+    }
+    return;
+  }
   if (paused && ['u', 'm'].includes(key.toLowerCase())) {
     stop();
     if (!event.repeat) flipMute(menu);

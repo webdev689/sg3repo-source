@@ -97,6 +97,33 @@ export function browseRecruitBoard(commander: string, faction: RecruitFaction, n
   return board(newRoster(commander.trim()), faction, day);
 }
 
+function applications(
+  open: () => RecruitStore,
+  commander: string,
+  faction: RecruitFaction,
+  now: number,
+  service?: OpeningService,
+) {
+  const day = utcDay(commander, faction, now);
+  const file = recruitFile(open, commander);
+  const crew = file.crew ?? newRoster(commander.trim());
+  const changed = crew.faction === faction && refresh(crew, day);
+  const shown = board(crew, faction, day, service);
+  return { day, file, crew, changed, shown };
+}
+
+/** Visiting a ward may advance the display past midnight, never the saved roster.
+ * A hire or pin recomputes the same rotation before checking the displayed revision. */
+export function inspectRecruitBoard(
+  open: () => RecruitStore,
+  commander: string,
+  faction: RecruitFaction,
+  now = Date.now(),
+  service?: OpeningService,
+): RecruitBoard {
+  return applications(open, commander, faction, now, service).shown;
+}
+
 export function recruitDesk(
   open: () => RecruitStore,
   commander: string,
@@ -105,26 +132,23 @@ export function recruitDesk(
   action?: RecruitAction,
   service?: OpeningService,
 ): RecruitBoard {
-  const day = utcDay(commander, faction, now);
-  const file = recruitFile(open, commander);
-  let crew = file.crew ?? newRoster(commander.trim());
-  const changed = crew.faction === faction && refresh(crew, day);
-  const shown = board(crew, faction, day, service);
+  const { day, file, crew, changed, shown } = applications(open, commander, faction, now, service);
   if (!action) {
     if (changed) file.write(crew);
     return shown;
   }
   if (action.revision !== shown.revision) throw Error(stale);
   if (action.kind === 'pledge') {
-    crew = pledge(crew, faction, day, now, service);
-  } else {
-    if (crew.faction !== faction) throw Error('Recruit from your pledged faction.');
-    const person = crew.candidates.find((entry) => entry.id === action.id);
-    if (!person) throw Error(stale);
-    if (action.kind === 'pin') crew.pinned = crew.pinned === person.id ? '' : person.id;
-    else if (action.kind === 'hire') hire(crew, person, action.mode ?? 'credits', now);
-    else throw Error('Unknown recruitment action.');
+    const joined = pledge(crew, faction, day, now, service);
+    file.write(joined);
+    return board(joined, faction, day, service);
   }
+  if (crew.faction !== faction) throw Error('Recruit from your pledged faction.');
+  const person = crew.candidates.find((entry) => entry.id === action.id);
+  if (!person) throw Error(stale);
+  if (action.kind === 'pin') crew.pinned = crew.pinned === person.id ? '' : person.id;
+  else if (action.kind === 'hire') hire(crew, person, action.mode ?? 'credits', now);
+  else throw Error('Unknown recruitment action.');
   file.write(crew);
   return board(crew, faction, day, service);
 }

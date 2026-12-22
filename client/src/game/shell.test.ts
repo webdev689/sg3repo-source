@@ -529,21 +529,26 @@ test('only the commissioning form previews hull colors and commits a single vali
     menu: { kind: 'commission', recruit: fieldIdentity(profile).name, name: 'Iron Vow', livery: 0 },
     prefs: PREFS,
   });
-  shell.choose({ kind: 'livery', vessel: 'Night Watch', livery: 2 });
-  shell.choose({ kind: 'livery', vessel: 'Night Watch', livery: 4 });
-  assert.equal(shell.profile?.intro?.livery, 2);
+  for (let livery = 0; livery < 48; livery++) {
+    shell.choose({ kind: 'livery', vessel: 'Night Watch', livery });
+    assert.equal(shell.profile?.intro?.livery, livery);
+  }
+  for (const livery of [-1, 3.5, 48, NaN]) {
+    shell.choose({ kind: 'livery', vessel: 'Wrong Ship', livery });
+    shell.choose({ kind: 'commission', name: 'Wrong Ship', livery });
+  }
+  assert.equal(shell.profile?.intro?.livery, 47);
   assert.equal(shell.profile?.intro?.vessel, 'Night Watch');
   assert.deepEqual(shell.run?.profile.intro, intro);
   shell.choose({ kind: 'commission', name: '<script>', livery: 2 });
-  shell.choose({ kind: 'commission', name: 'Night Watch', livery: -1 });
-  shell.choose({ kind: 'commission', name: 'Night Watch', livery: 2 });
-  assert.deepEqual(shell.take(), { acts: [{ commission: { name: 'Night Watch', livery: 2 } }] });
+  shell.choose({ kind: 'commission', name: 'Night Watch', livery: 47 });
+  assert.deepEqual(shell.take(), { acts: [{ commission: { name: 'Night Watch', livery: 47 } }] });
   assert.equal(shell.run?.profile.intro?.vessel, '');
-  const home = fileOf({ intro: { ...intro, vessel: 'Night Watch', livery: 2 } });
+  const home = fileOf({ intro: { ...intro, vessel: 'Night Watch', livery: 47 } });
   shell.stepped(runAt('boarding', { profile: home }), [scene('boarding', 'commission')]);
   assert.equal(shell.route, '');
   shell.choose({ kind: 'livery', vessel: 'Night Watch', livery: 1 });
-  assert.equal(shell.profile?.intro?.livery, 2);
+  assert.equal(shell.profile?.intro?.livery, 47);
   shell.stepped(runAt('create', { profile: home }), [scene('create', 'boarding')]);
   const appearance = said.at(-1);
   assert.ok(appearance?.kind === 'menu' && appearance.menu?.kind === 'create');

@@ -27,6 +27,7 @@ export const Arms = Armoury as Omit<typeof Armoury, 'guns'> & { readonly guns: R
  *  outside, and the crossing's broadside. */
 export const Keel = {
   show: (c: Camera, t: number) => Yard.show(c as KeelCamera, t, bridge, profile.planet, profile),
-  cross: (t: number) => Yard.cross(t, bridge, saved ?? undefined),
+  // A resumed soldier has a zero placeholder until the player commissions a ship.
+  cross: (t: number) => Yard.cross(t, bridge, saved?.intro?.vessel === '' ? undefined : (saved ?? undefined)),
   ship: (t: number, commission = false) => Yard.ship(t, bridge, profile, commission),
 };
