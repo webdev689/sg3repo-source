@@ -916,6 +916,9 @@ figcaption span + span {
 #about h3 + p {
   margin-top: 12px;
 }
+#about p + p {
+  margin-top: 1em;
+}
 .field .kicker {
   color: #ff896e;
 }

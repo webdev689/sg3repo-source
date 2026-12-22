@@ -40,7 +40,7 @@ test('suggestions: a card with two votes; only staff mark it, and the card says 
   const marked = await suggestModule.component?.(bot.context, press(MOD, String(1n << 13n)), ['taken'], config);
   assert.equal(marked?.type, 7);
   const shown = recordOf((marked?.data?.embeds as unknown[])[0]);
-  assert.deepEqual(shown.fields, [{ name: 'Status', value: 'Taken by user10.' }]);
+  assert.deepEqual(shown.fields, [{ name: 'Status', value: 'Accepted by user10.' }]);
   assert.equal(shown.description, 'More boats');
 });
 

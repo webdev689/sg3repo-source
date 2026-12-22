@@ -28,6 +28,7 @@ No Shores' checks that hold every line a player reads or hears to its laws ([[Th
 - One reader and one check in `tools/words/`, run as a test: No Shores reads the words in Node, writes them out, and
   checks them in Rust twice.
 - It reads the words inside markup, where most of Stargrim's menus are. No Shores' reader skips any string with a tag.
+- It reads the website, the launcher, the Discord bot and its panel too, each paragraph and list point as its own line.
 
 ## What stays behind
 

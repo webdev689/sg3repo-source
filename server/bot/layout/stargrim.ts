@@ -178,7 +178,7 @@ export const CHANNELS: readonly LayoutChannel[] = [
     name: 'looking-for-group',
     kind: 'text',
     parent: 'community',
-    topic: 'Find a fireteam of up to four for a mission. Say what you want to play and when.',
+    topic: 'Find a squad of up to four for a mission. Say what you want to play and when.',
     slowmode: 30,
   },
   { key: 'feedback', name: 'Feedback and support', kind: 'category' },
@@ -188,9 +188,9 @@ export const CHANNELS: readonly LayoutChannel[] = [
     kind: 'forum',
     parent: 'feedback',
     topic:
-      'One bug per post, titled with what went wrong. Say what you did, what you expected and what happened ' +
-      'instead, with your browser and graphics card, and add a screenshot or a clip if you can. A moderator tags ' +
-      'a post Known once it is logged and Fixed once the fix is out.',
+      'One bug per post, titled with what went wrong. Say what you did, what you expected and what happened. Add ' +
+      'your browser, your graphics card and a screenshot or a clip.\n\nA moderator tags a post Known once it is ' +
+      'logged and Fixed once the fix is out.',
     tags: [
       { name: 'Crash', emoji: '💥' },
       { name: 'Graphics', emoji: '🎨' },
@@ -295,7 +295,7 @@ export const WELCOME_SCREEN: readonly { channel: string; emoji: string; descript
   { channel: 'rules', emoji: '📜', description: 'The code of conduct' },
   { channel: 'announcements', emoji: '📣', description: 'News from the Stargrim team' },
   { channel: 'general', emoji: '🛰️', description: 'Say hello to other commanders' },
-  { channel: 'lookingForGroup', emoji: '⚔️', description: 'Find a fireteam for your next mission' },
+  { channel: 'lookingForGroup', emoji: '⚔️', description: 'Find a squad for your next mission' },
 ];
 
 /**

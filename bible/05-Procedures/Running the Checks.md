@@ -99,10 +99,11 @@ draft.
 
 ## The game's words
 
-One of the TypeScript tests reads every line the game shows or says, and refuses one that breaks [[Plain Text]],
+One of the TypeScript tests reads every line a player reads or hears, and refuses one that breaks [[Plain Text]],
 [[Dialogue]] or [[Terms]] where a machine can tell. `node tools/words/textLaws.ts` lists each breach with its place, and
 `node tools/words/gameWords.ts <part of a path>` lists the lines themselves. It reads the client, the desktop app, the
-shared code, the accounts' replies and the rules; not the website, the launcher, the bot, or the lines inside the art.
+shared code, the servers, the bot, the website, the launcher and its feed, the panel and the rules; not the words inside
+the art, the films and the pictures.
 Two lines of the mission's own that no one hears are let pass, as the client says its own in their place.
 
 ## The repo checks

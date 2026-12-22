@@ -9,7 +9,7 @@ export const MARKUP = `<div id="screen">
 <video id="back" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
 <canvas id="picture" width="384" height="216" role="img" aria-label="Stargrim opening cinematic"></canvas>
 <canvas id="glow" width="32" height="18" aria-hidden="true"></canvas>
-<button id="start" hidden aria-label="Press to start"></button>
+<button id="start" hidden aria-label="Press start"></button>
 </div>
 <div id="entry"><i class="rail"></i>
 <button id="enter" aria-label="Begin with sound">

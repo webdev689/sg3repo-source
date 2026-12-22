@@ -324,7 +324,7 @@ test("layout: the guide's buttons lead to the early build and the website, in Di
   assert.deepEqual(
     buttons.map((button) => [button.label, button.url]),
     [
-      ['Play the early build', 'https://stargrim.com/play/'],
+      ['Play early build', 'https://stargrim.com/play/'],
       ['Website', 'https://stargrim.com/'],
     ],
   );

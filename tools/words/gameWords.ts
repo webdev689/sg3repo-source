@@ -1,7 +1,7 @@
-// Every line the game shows or says, read from the code that runs: the client's and the desktop app's scripts, the
-// code they share with the servers, the accounts' replies and the rules' Rust. A script is read by the compiler's own
-// parse. A sum of strings is one line, each value it fills in written `{}`, and markup is read as the words between
-// its tags.
+// Every line a player reads or hears, from the code that runs: the client's and the desktop app's scripts, the code
+// they share with the servers, the servers' replies, the website, its launcher and panel, the Discord bot and the
+// rules' Rust. A script is read by the compiler's own parse. A sum of strings is one line, each value it fills in
+// written `{}`, and markup is read as the words between its tags.
 //
 //     node tools/words/gameWords.ts [<part of a path>]   lists the lines, each with its place and kind
 import { execFileSync } from 'node:child_process';
@@ -18,7 +18,9 @@ export interface Word {
   readonly kind: Kind;
 }
 
-const ROOTS = /^(client\/src|desktop\/src|shared|server\/accounts)\/.+\.c?ts$/;
+const SCRIPTS = /^(client\/src|desktop\/src|shared|server|site)\/.+\.(c?ts|js)$/;
+/** The pages, and the launcher's feed. */
+const PAGES = /^(client|site)\/.+\.(html|json)$/;
 const RUST = /^crates\/(mission|room|rules)\/src\/.+\.rs$/;
 const TESTS = /\.test\.ts$|ForTests\.ts$|\.d\.ts$|(^|[/_])tests\.rs$/;
 /** The accounts' blocked names, which no one is shown. */
@@ -38,7 +40,7 @@ const CODE_CALLS =
 const ERROR = /^\w*(Error|Exception)$/;
 const CODE_PROPERTIES = new Set(['key', 'keys', 'class', 'className', 'id', 'cursor', 'font', 'code']);
 /** An HTTP header, whose value is a browser's to read. */
-const HEADER = /^'[A-Z][a-z]+(-[A-Z][a-z]+)+'$/;
+const HEADER = /^'([A-Z][a-z]+(-[A-Z][a-z]+)+|access-control-[a-z-]+)'$/;
 const COMPARED = new Set([
   tsc.SyntaxKind.EqualsEqualsEqualsToken,
   tsc.SyntaxKind.ExclamationEqualsEqualsToken,
@@ -61,7 +63,7 @@ const MESSAGE = /refus|error|problem|toast|notice/i;
 export function looksLikeWords(text: string): boolean {
   const plain = text.replaceAll('{}', ' ').trim();
   if (!/\p{L}{2}/u.test(plain)) return false;
-  if (/[;=<>{}|\\`_[\]]|--|\w\(|:\w|^[#.@/]|\w\/\w+\/|^\W*[a-z]+:\/\//.test(plain)) return false;
+  if (/[=<>{}\\`_[\]]|;(?! \p{L})|\|(?! )|--|\w\(|:\w|^[#.@/]|\w\/\w+\/|^\W*[a-z]+:\/\//u.test(plain)) return false;
   if (/\d(px|rem|em|vh|vw|deg)\b|^\W*px |\.(ts|js|json|png|webp|wav|bin|wasm)\b/.test(plain)) return false;
   const words = plain.split(/\s+/);
   if (words.every((word) => /^([0-9a-f]{6}|[A-Z]?\d+)$/i.test(word)) || /^M\d/.test(plain)) return false;
@@ -86,7 +88,7 @@ export function wordsIn(markup: string): { readonly text: string; readonly kind:
       run += part;
       continue;
     }
-    for (const [, name, said] of part.matchAll(/\b(aria-label|placeholder|title|alt)="([^"]*)"/g))
+    for (const [, name, said] of part.matchAll(/\b(aria-label|placeholder|title|alt|content)="([^"]*)"/g))
       found.push({ text: said!, kind: name === 'title' ? 'hover' : '' });
     const name = tag[2]!.toLowerCase();
     if (INLINE.has(name)) continue;
@@ -105,6 +107,9 @@ const clean = (text: string) =>
     .replace(/&[a-z]+;/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+/** A text's paragraphs and the points of its lists, each a line of its own. */
+const paragraphs = (text: string) => text.split(/\n\s*\n|\n(?=•)/);
 
 const isSum = (node: tsc.Node): node is tsc.BinaryExpression =>
   tsc.isBinaryExpression(node) && node.operatorToken.kind === tsc.SyntaxKind.PlusToken;
@@ -164,8 +169,11 @@ export function wordsOfScript(file: string, code: string): Word[] {
     const whole = isText(node) || isSum(node);
     if (whole && !within && isShown(node)) {
       const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
-      for (const part of wordsIn(textOf(node))) {
-        const text = clean(part.text);
+      const parts = wordsIn(textOf(node)).flatMap(({ text, kind }) =>
+        paragraphs(text).map((paragraph) => ({ text: clean(paragraph), kind })),
+      );
+      for (const part of parts) {
+        const { text } = part;
         if (!looksLikeWords(text)) continue;
         const said = SPOKEN.has(file) && isSaid(text);
         const kind = said ? (text.endsWith('!') ? 'bark' : 'line') : (part.kind ?? kindOf(node));
@@ -176,6 +184,27 @@ export function wordsOfScript(file: string, code: string): Word[] {
     tsc.forEachChild(node, (child) => visit(child, isSum(node) && (isText(child) || isSum(child))));
   };
   visit(source, false);
+  return found;
+}
+
+/** A page's lines, or a feed's: every string its JSON holds. */
+export function wordsOfPage(file: string, code: string): Word[] {
+  const found: Word[] = [];
+  const add = (raw: string, kind: Kind) => {
+    // The place is where the line's first words stand, as many of them as no tag parts.
+    const words = raw.trim().split(/\s+/);
+    let place = -1;
+    for (let count = Math.min(5, words.length); place < 0 && count > 0; count--)
+      place = code.indexOf(words.slice(0, count).join(' '));
+    const line = code.slice(0, Math.max(0, place)).split('\n').length;
+    for (const text of paragraphs(raw).map(clean)) if (looksLikeWords(text)) found.push({ file, line, text, kind });
+  };
+  const walk = (value: unknown): void => {
+    if (typeof value === 'string') add(value, '');
+    else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+  };
+  if (file.endsWith('.json')) walk(JSON.parse(code));
+  else for (const { text, kind } of wordsIn(code.replace(/<!--[^]*?-->/g, ''))) add(text, kind ?? '');
   return found;
 }
 
@@ -201,10 +230,12 @@ export function gameWords(root: string): Word[] {
   });
   return files
     .split('\n')
-    .filter((file) => (ROOTS.test(file) || RUST.test(file)) && !TESTS.test(file) && !NEVER_SHOWN.has(file))
+    .filter((file) => [SCRIPTS, PAGES, RUST].some((kind) => kind.test(file)))
+    .filter((file) => !TESTS.test(file) && !NEVER_SHOWN.has(file))
     .flatMap((file) => {
       const code = readFileSync(join(root, file), 'utf8');
-      return file.endsWith('.rs') ? wordsOfRust(file, code) : wordsOfScript(file, code);
+      if (file.endsWith('.rs')) return wordsOfRust(file, code);
+      return PAGES.test(file) ? wordsOfPage(file, code) : wordsOfScript(file, code);
     });
 }
 

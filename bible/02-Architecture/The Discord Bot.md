@@ -51,7 +51,7 @@ runs; `worker.ts` routes and keeps the clock.
   announcement is tried each minute until a quarter hour past its time. Each goes with a nonce (`postOnce` in
   `kit.ts`), so Discord makes no second post of one it took in the past few minutes without its answer arriving.
 - **In raid mode** nothing posts for each member who joins or leaves, no welcome, direct message or log line: each
-  post's rate limit would hold back the time-outs of those after. The clock gives those who stay their roles.
+  post's rate limit would hold back the timeouts of those after. The clock gives those who stay their roles.
 - **The layout** (`layout/`) builds Stargrim's server: its roles, channels, rules, guide and first news, in the words
   of the website.
 
@@ -78,7 +78,7 @@ and the server layout, each in `modules/` and named in `registry.ts`.
 ## Its look
 
 - **Colours**: the website's palette (`COLOURS` in `law/message.ts`). A case, a log line, a giveaway or a patch
-  note has a colour that says what it is; every other card takes the server's Card colour from the bot's own
+  note has a colour that says what it is; every other card takes the server's Card color from the bot's own
   settings: gold until one is chosen, and brass where the layout sets it.
 - **The welcome card**: the night sky with a crimson haze, stars and a cut-corner frame, in Stargrim Signal, the
   title prompt's pixel letters (`cardLetters.ts`).

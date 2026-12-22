@@ -59,7 +59,7 @@ export interface BotModule {
 export const CORE_SHAPE: BotModule = {
   id: 'core',
   title: 'Bot settings',
-  blurb: "Who can open this panel, and the colour of the bot's cards.",
+  blurb: "Who can open this panel, and the color of the bot's cards.",
   group: 'Bot',
   view: 'manager',
   edit: 'owner',
@@ -91,8 +91,8 @@ export const CORE_SHAPE: BotModule = {
     },
     accent: {
       type: 'text',
-      label: 'Card colour',
-      help: `The edge colour of the bot's cards that have none of their own, such as ${DEFAULT_COLOUR}.`,
+      label: 'Card color',
+      help: `The edge color of the bot's cards that have none of their own, such as ${DEFAULT_COLOUR}.`,
       max: 7,
       default: DEFAULT_COLOUR,
       pattern: '#[0-9a-fA-F]{6}',

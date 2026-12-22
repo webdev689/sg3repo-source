@@ -75,7 +75,7 @@ export const MODERATION_COMMANDS = Object.freeze([
     },
     REASON_OPTION,
   ]),
-  command('untimeout', 'End a time-out', PERMISSION.MODERATE_MEMBERS, [USER_OPTION, REASON_OPTION]),
+  command('untimeout', 'End a timeout', PERMISSION.MODERATE_MEMBERS, [USER_OPTION, REASON_OPTION]),
   command('kick', 'Kick a member', PERMISSION.KICK_MEMBERS, [USER_OPTION, REASON_OPTION]),
   command('ban', 'Ban a member', PERMISSION.BAN_MEMBERS, [
     USER_OPTION,

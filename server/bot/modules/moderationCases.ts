@@ -38,7 +38,7 @@ export const isAction = (value: unknown): value is Action => ACTIONS.includes(va
 const DONE_WORDS: Readonly<Record<Action, string>> = {
   warn: 'warned',
   timeout: 'timed out',
-  untimeout: 'released from time-out',
+  untimeout: 'released from timeout',
   kick: 'kicked',
   ban: 'banned',
   unban: 'unbanned',
@@ -46,8 +46,8 @@ const DONE_WORDS: Readonly<Record<Action, string>> = {
 };
 export const TITLES: Readonly<Record<Action, string>> = {
   warn: 'Warning',
-  timeout: 'Time-out',
-  untimeout: 'Time-out ended',
+  timeout: 'Timeout',
+  untimeout: 'Timeout ended',
   kick: 'Kick',
   ban: 'Ban',
   unban: 'Unban',
@@ -373,7 +373,7 @@ export async function actFor(
     if (durationS < 0) return { ok: false, message: 'Use a duration such as 10m, 2h or 7d.' };
   }
   if (ask.action === 'timeout' && (durationS <= 0 || durationS > TIMEOUT_MAX_S))
-    return { ok: false, message: 'A time-out lasts from a second to 28 days.' };
+    return { ok: false, message: 'A timeout lasts from a second to 28 days.' };
   if (ask.action !== 'unban') {
     const mustBeMember = ask.action !== 'ban' && ask.action !== 'note';
     const refusal = await whyNot(context, guildId, asker, ask.userId, mustBeMember);
