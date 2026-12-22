@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RescueSound } from '../platform/messages.ts';
-import { printRescue, rescueRate } from './rescueFoley.ts';
-import { RescueMix } from './rescueMix.ts';
+import { CLIPS, type Clips, printRescue, rescueRate } from './rescueFoley.ts';
+import { RescueMix, rescueClips } from './rescueMix.ts';
 import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
 import { wire } from './scoreMixer.ts';
@@ -18,14 +18,22 @@ function room() {
   return setup;
 }
 
+/** Each recording as one steady second, loud enough that a print without it would show. */
+const clips = Object.fromEntries(
+  Object.entries(CLIPS).map(([id, gain]) => [id, { wave: new Float32Array(48_000).fill(0.3 / gain), rate: 48_000 }]),
+) as Clips;
+
 function cue(phase: RescueSound['phase'], age = 0): RescueSound {
   return { phase, age, wire: { gain: 0.58, pan: 0.4 }, body: { gain: 1, pan: -0.1 } };
 }
 
-test('one cable loop survives the hoist, then is cut before the explosion and room duck', () => {
+test('one cable loop survives the hoist, then is cut before the explosion and room duck', async () => {
   const { audio, context, voices } = room();
   const buses = wire(audio, 1, 1);
-  const mix = new RescueMix(audio, buses);
+  const mix = new RescueMix(audio, buses, Promise.resolve(clips));
+  mix.follow(cue('find'));
+  assert.equal(voices.length, 0, 'nothing sounds before its recordings are in');
+  await Promise.resolve();
   mix.follow(cue('find'));
   const [cable, breath] = voices;
   assert.ok(cable?.loop && breath?.loop);
@@ -52,10 +60,11 @@ test('one cable loop survives the hoist, then is cut before the explosion and ro
   assert.equal(roomGain.targets.at(-1)?.[0], 1);
 });
 
-test('a released hold fades immediately, a retry starts cleanly and the wreck keeps playing through loss', () => {
+test('a released hold fades immediately, a retry starts cleanly and the wreck keeps playing through loss', async () => {
   const { audio, context, voices } = room();
   const buses = wire(audio, 1, 1);
-  const mix = new RescueMix(audio, buses);
+  const mix = new RescueMix(audio, buses, Promise.resolve(clips));
+  await Promise.resolve();
   mix.follow(cue('aid'));
   const debris = voices[0]!;
   assert.ok(debris.loop);
@@ -87,6 +96,8 @@ test('pause holds the interaction sound, leaving the mission stops both layers',
   const score = new Score(load);
   score.unlock(audio);
   score.rescue(cue('revive', 1.25));
+  await new Promise((done) => setTimeout(done, 0));
+  score.rescue(cue('revive', 1.25));
   const contact = voices[1]!;
   assert.equal(contact.offset, 1.25);
   score.pause(true);
@@ -109,7 +120,7 @@ function energy(samples: Float32Array, start: number, end: number) {
 }
 
 test('the breach lands on the blast frame and the hold is a quiet three-second contact', () => {
-  const blast = printRescue('blast');
+  const blast = printRescue('blast', { 'rescue.blast': { wave: new Float32Array(9600).fill(0.4), rate: 48_000 } });
   assert.ok(energy(blast, 0.52, 0.61) > 4 * energy(blast, 0.41, 0.52));
   assert.ok(energy(blast, 1.7, 2.1) < 0.04);
   const revive = printRescue('revive');
@@ -123,8 +134,9 @@ test('the breach lands on the blast frame and the hold is a quiet three-second c
 
 test('the wire and aid beds neither dip nor swell where their loops begin again', () => {
   const window = rescueRate / 20;
+  const hum = { wave: new Float32Array(8 * 48_000).fill(0.05), rate: 48_000 };
   for (const name of ['wire', 'aid'] as const) {
-    const wave = printRescue(name);
+    const wave = printRescue(name, { 'rescue.cable': hum });
     const rms = (start: number) => {
       let sum = 0;
       for (let i = 0; i < window; i++) sum += wave[(start + i + wave.length) % wave.length]! ** 2;
@@ -136,4 +148,26 @@ test('the wire and aid beds neither dip nor swell where their loops begin again'
     const median = all[all.length >> 1]!;
     for (const start of [-window, 0]) assert.ok(rms(start) > 0.75 * median, `${name} at its seam`);
   }
+});
+
+test('a recording is laid at its contact, at its own rate, and one that never loads leaves only its own gap', async () => {
+  const lone = printRescue('lift', { 'body.buckle': clips['body.buckle']! });
+  const bare = printRescue('lift');
+  const added = lone.map((value, index) => value - bare[index]!);
+  assert.equal(
+    added.findIndex((value) => value !== 0),
+    Math.round(0.52 * rescueRate),
+  );
+  assert.ok(Math.abs(added[Math.round(0.6 * rescueRate)]! - 0.3 * 0.6) < 1e-4);
+  const { audio, load } = room();
+  const found = await rescueClips(audio, (name) =>
+    name === 'freesound/rescue.arc' ? Promise.reject(Error('offline')) : load(name),
+  );
+  assert.deepEqual(Object.keys(found).sort(), [
+    'body.buckle',
+    'body.knee',
+    'rescue.blast',
+    'rescue.cable',
+    'rescue.debris',
+  ]);
 });

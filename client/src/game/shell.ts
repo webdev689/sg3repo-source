@@ -22,6 +22,7 @@ import type { Choice, Commanders, Menu, Prefs, SkipLabel } from '../platform/mes
 import type { MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
 import { canDress, packAction, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { FallTrack } from './fallTrack.ts';
+import { MomentTrack } from './momentTrack.ts';
 import { wardrobeAct } from './pauseChoices.ts';
 import { RescueTrack } from './rescueTrack.ts';
 import { SurveyTrack } from './surveyTrack.ts';
@@ -38,6 +39,7 @@ export class Shell {
   private dialogue = new OrbitDialogue();
   private music = new ThreatMusic();
   private readonly falls = new FallTrack();
+  private readonly moments = new MomentTrack();
   private readonly rescue = new RescueTrack((cue) => this.out.score(cue));
   private readonly survey = new SurveyTrack((command) => this.out.score(command));
   private readonly panthers = new PantherTrack((cue) => this.out.score(cue));
@@ -179,6 +181,7 @@ export class Shell {
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
     this.falls.follow(this.run, (cue) => this.out.score({ kind: 'aftermath', cue }));
+    this.moments.follow(this.run, (voice, pan, gain) => this.out.score({ kind: 'fx', voice, pan, gain }));
     this.survey.follow(this.run, this.prefs.steady);
     this.panthers.follow(this.run);
     this.rescue.follow(this.run);
@@ -286,8 +289,7 @@ export class Shell {
     if (focus && pauseContext(run, run.profile) !== 'deployment') return;
     const { screen, film } = stageOf(run.step);
     if (screen === 'title' || screen === 'crossing' || screen === 'transit') return;
-    // The room holds the finished meeting paused until boarding. During the
-    // first visit only the menu changes, matching the room's debriefed() rule.
+    // The meeting stays paused until boarding: on a first visit only the menu changes, as in the room's debriefed().
     const debriefed = screen === 'debrief' && run.age >= 10;
     if (!debriefed) this.act('pause');
     const paused = debriefed ? !this.route : this.paused;

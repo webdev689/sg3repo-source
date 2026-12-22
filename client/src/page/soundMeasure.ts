@@ -2,7 +2,15 @@
 // `soundMeasure.ts`): measured once from the samples, and played by those numbers alone.
 
 import type { Sample } from './audioBank.ts';
-import { EFFECTS_LIFT, FIGHT_LEVEL, LANDING_LEVEL, RELOAD_LEVEL, STEP_LEVEL, TRIM } from './scoreTables.ts';
+import {
+  EFFECTS_LIFT,
+  FIGHT_LEVEL,
+  LANDING_LEVEL,
+  MOMENT_LEVEL,
+  RELOAD_LEVEL,
+  STEP_LEVEL,
+  TRIM,
+} from './scoreTables.ts';
 
 /** The peak a recorded sound is levelled to; and the loudness none passes, as its loudest 20 ms (-24 dBFS): a held
  *  tone levelled by its peak alone sounds far louder than a click. */
@@ -16,6 +24,8 @@ const levels = new WeakMap<AudioBuffer, number>();
 function shareOf(name: string): number {
   if (name === 'step') return STEP_LEVEL;
   if (name === 'landing') return LANDING_LEVEL;
+  const moment = MOMENT_LEVEL[name];
+  if (moment !== undefined) return moment;
   return name.startsWith('reload') ? RELOAD_LEVEL : FIGHT_LEVEL;
 }
 

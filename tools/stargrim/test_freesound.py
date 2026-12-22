@@ -106,6 +106,11 @@ class FreesoundTests(unittest.TestCase):
         rumbling = {"cut": [0, 1], "highpass": 60}
         self.assertIn("highpass=f=60,volume=0dB", freesound.stretches(rumbling))
         self.assertEqual(freesound.how(rumbling)["highpass"], 60)
+        # Slowed to a quarter, a second lasts four, and its fade ends there.
+        slowed = {"cut": [0, 1], "pace": 0.25, "fade": 0.5}
+        self.assertIn("asetrate=12000,aresample=48000,afade=t=in:d=0.005,afade=t=out:st=3.5:d=0.5",
+                      freesound.stretches(slowed))
+        self.assertEqual(freesound.how(slowed)["pace"], 0.25)
         graph = freesound.stretches({"cut": [0.5, 12], "loop": 1.5})
         # The stretch after the end comes first: it fades out over the start, which fades in.
         self.assertIn("[0]atrim=start=12.5:duration=1.5,", graph)

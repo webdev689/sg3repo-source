@@ -10,6 +10,7 @@ import { hearInput, PadReader, padsNow } from './input.ts';
 import { envoyScreen } from './envoyScreen.ts';
 import { Menus } from './menu.ts';
 import type { Notice } from './notice.ts';
+import { hearPanels } from './menuKeys.ts';
 import { perfAsked, PerfReadout } from './perfReadout.ts';
 import { PointerLock } from './pointerLock.ts';
 import { reloadAllowed, reloadAllowedFor } from './reload.ts';
@@ -31,6 +32,7 @@ export function play(
   const pads = new PadReader();
   const envoy = envoyScreen(
     (choice) => host.post({ kind: 'choice', choice }),
+    (cue) => sound.panel(cue),
     () => menus.commanderKept(),
   );
   const host: PageHost = new PageHost({
@@ -44,7 +46,10 @@ export function play(
     menus: {
       heard: (said) => {
         if (said.kind === 'envoy') return envoy.show(said.data);
+        const was = menus.route;
         menus.heard(said);
+        if (!was && menus.route === 'paused') sound.panel('menu.open');
+        else if (!menus.route && (was === 'paused' || was === 'clear')) sound.panel('menu.close');
       },
     },
     film,
@@ -70,6 +75,7 @@ export function play(
     undefined,
     desktop,
   );
+  hearPanels(menus.part('stage'), (cue) => sound.panel(cue));
   if (social) menus.social = social;
   // Focus in the canvas, the page's application, has a screen reader pass the player's keys to the game.
   canvas.focus();

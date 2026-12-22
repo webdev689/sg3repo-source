@@ -61,7 +61,7 @@ test('the layered interruption is staggered and the whole timeline fits a short 
       ['scream', 0.18],
     ],
   );
-  assert.equal(cue.span, dialogueTakes.lattice.seconds);
+  assert.equal(cue.span, 0.18 + dialogueTakes.scream.seconds);
   for (const duration of [0.8, 1.7, 4.6]) {
     const parts = timeline(script, 'Four', duration);
     assert.equal(parts.length, 2);

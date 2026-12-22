@@ -153,7 +153,7 @@ test('the Iles recording finishes after the receipt and yields to an interruptio
       if (stop === 'notice') radio.read(at(54.8, { note: { ...call, who: 'Visor', born: 154.8 } }), false);
     }
     if (stop !== 'end') assert.equal(radio.read(at(54.9), false).note?.tag ?? null, null, stop);
-    assert.equal(radio.read(at(55.5), false).note?.tag ?? null, null, stop);
+    assert.equal(radio.read(at(55.6), false).note?.tag ?? null, null, stop);
   }
 });
 
@@ -175,7 +175,7 @@ test('a stale recorder cannot start after leaving the site, under a tag or at a 
   assert.match(radio.read(by(3, -26, 70), false).say, /West recorder/);
   assert.equal(radio.read({ ...by(4, -26, 70), note: tag }, false).note?.text, caption(tagLines[0]));
   assert.equal(radio.read(by(5, -26, 70), false).note?.tag, 1);
-  assert.equal(radio.read(by(5.5, -26, 70), false).note, null);
+  assert.equal(radio.read(by(5.6, -26, 70), false).note, null);
 });
 
 test('breaker and relay calls respect the first side, completion and reload', () => {

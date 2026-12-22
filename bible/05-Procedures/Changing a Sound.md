@@ -28,11 +28,16 @@ sounds and measures the same on any machine, in about half a minute for all of t
   survey with what the camera passes, as `game/surveyTrack.ts` follows it.
 - **pumps** and **quarantine**: the pump gallery's and the quarantine's own music, 24 s each.
 - **fight**: the hunt, running, the Crimson firing, its reload, and firing again, 20 s.
+- **brink**: close to death among the Lattice, with the steps, close rounds, heartbeat and fall the client hears from
+  the run's own state (`game/momentTrack.ts`), 18 s.
 - **ambush**, **passage**, **flats**, **bulwark**: one music giving way to another, 34 to 52 s: a fight in the wreck and
   the quiet after it, the same from the pumps' own piece, the sky and two skirmishes, and the Bulwark from the fight
   before it to its death.
-- **effects**: each effect the rules send, alone, 4 s each: but the soldiers' falls and Fletcher's pass, which play by
-  their own paths, the armory's, which play from its own art, and four not measured yet: `magout`, `husk`, `down` and
+- **rescue**: the casualty in the opening bay found, lifted, carried and set down, the breach, and the aid after it,
+  29 s.
+- **effects**: each effect the rules send and each of the client's own moments, alone, 4 s each: but the soldiers'
+  falls and Fletcher's pass, which play by their own paths, the armory's sounds that take none of the owner's
+  recordings, the menus' own (`page/panelSound.ts`), and four not measured yet: `magout`, `husk`, `down` and
   `skitterDown`.
 
 It writes `tools/sound/figures.json`: each one's peak, its loudness and its loudness each second, and each effect's
