@@ -71,9 +71,9 @@ so a deploy that stops there leaves the game as the last one left it.
     keys the repository has, makes its card signing key once, and keeps it: a list of the bot's secrets that fails
     stops the deploy rather than make it again. It writes the bot's slash commands, picture and banner, and waits up to
     about ten minutes for its health answer to name the commit.
-13. **The desktop app**, released only when its code changed since its last release ([[The Desktop App]]): its
-    installers packed on Windows, the Mac and Linux, put on R2 under `desktop/`, and asked of
-    `stargrim.com/download/`.
+13. **The desktop app**, released only when its code changed since its last release, or for the Mac alone where its
+    build failed then ([[The Desktop App]]): its installers packed on Windows, the Mac and Linux, put on R2 under
+    `desktop/`, and asked of `stargrim.com/download/`.
 
 One deploy runs at a time, and none is stopped halfway. The desktop app's release holds no lock: the next deploy
 never waits on its installers. A room keeps nothing, so a deploy empties every room and its
