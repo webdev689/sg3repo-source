@@ -12,9 +12,8 @@ import tempfile
 from zipfile import ZipFile
 
 if __package__:
-    from . import dialogue_takes, intake
+    from . import intake
 else:
-    import dialogue_takes
     import intake
 
 KIT = {
@@ -131,11 +130,7 @@ def stage(files, archive, target, *, download=False):
             intake.digest(stream, KIT)
             stream.seek(0)
             bundle = stack.enter_context(ZipFile(stream))
-        takes = []
         for name, source, sha, size in files:
-            if name in dialogue_takes.TAKES:
-                takes.append((name, source, sha, size))
-                continue
             dest = out / intake.safe_name(source)
             if name in CREW:
                 if roster is None:
@@ -170,7 +165,6 @@ def stage(files, archive, target, *, download=False):
             dest.parent.mkdir(parents=True, exist_ok=True)
             with kit.open(info) as data, dest.open("xb") as output:
                 intake.digest(data, {"file": member, "bytes": size, "sha256": sha}, output)
-        dialogue_takes.stage(takes, out)
         if target.exists() or target.is_symlink():
             raise ValueError("Refusing to replace a folder created during staging")
         out.rename(target)

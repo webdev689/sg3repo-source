@@ -345,9 +345,8 @@ personal fire and their own support strikes. Service points follow the existing 
     the archive and the eight debrief outcomes goes to `Score.blurb` as one take with its transcript, so its caption,
     the mouth and its effects keep one clock through a pause, a seek or an interruption; the pause menu keeps the
     whole text. Its effects are the game's own sounds, cut short (`platform/dialogueTakes.ts`): the v3 mix's, the
-    owner's Freesound picks in their place, the wreck's door hit and breach, and four v21 recordings, the radio
-    static, the lattice and the two cries, which the deploy renders from `tools/stargrim/studio/source/dialogue.py`
-    (`dialogue_takes.py`) and checks by hash. The commander says the recruit’s callsign by radio and aboard ship,
+    owner's Freesound picks in their place, the radio static, the lattice and the two cries among them, and the
+    wreck's door hit and breach. The commander says the recruit’s callsign by radio and aboard ship,
     made on the page from English spelling (`page/nameVoice.ts`); one with no Latin letter or digit is said as Four.
     The speech volume sets the voices; the effects play under the sound effects volume.
   - The rules send magazine removal at reload start for Dorset, Jovian and the Gatling. The second sound
