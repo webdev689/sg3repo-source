@@ -1,4 +1,5 @@
 // Equipment and the action strip share the weapon hub's integer grid, palette and Signal font.
+import { fieldArt } from '../arms/fieldUtility.ts';
 import { gearPosition, gearRow, keycap, type InputMode as Mode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import { inMission, pauseContext, type Deployment } from '../../platform/missionAccess.ts';
@@ -16,7 +17,7 @@ type StripState = BladeState &
   Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'aim'> & {
     note: { who: string } | null;
   };
-type State = StripState & Pick<Run, 'dead' | 'frag'>;
+type State = StripState & Pick<Run, 'dead' | 'frag' | 'utility'>;
 
 export function throwEnabled(step: Run['step'], drill = false) {
   const stage = stageOf(step);
@@ -33,7 +34,7 @@ export function equipment(run: State, file: File) {
   if (!gearVisible(run, file.drill)) return null;
   // This is the field inventory. Secured goods and retired plate stacks never count.
   const utility = inMission(run.step, file.practice, file.drill);
-  const stock = utility ? (file.haul?.field.medkit.reduce((sum, n) => sum + n, 0) ?? 0) : 0;
+  const stock = utility ? (run.utility?.stock ?? file.haul?.field.medkit.reduce((sum, n) => sum + n, 0) ?? 0) : 0;
   return {
     utility,
     inspect: pauseContext(run, file) === 'deployment',
@@ -248,6 +249,7 @@ export function gearSlots(
   e: Edges,
   mode: Mode,
   keys = { throw: 'G', heal: 'F' },
+  icon?: (x: number, y: number) => void,
 ) {
   const { box, bevel, text } = p;
   for (const isThrow of [false, true]) {
@@ -261,6 +263,7 @@ export function gearSlots(
       h = gearRow.height;
     gearPlate(p, x, y, w, h, tint);
     if (isThrow) grenade(p, x + 12, y + 8);
+    else if (icon) icon(x + 6, y + 2);
     else medpatch(p, x + 11, y + 8);
     if (fuse !== null) {
       const tenths = Math.ceil(fuse * 10);
@@ -306,7 +309,8 @@ export function drawGear(
   if (run.dead || stageOf(run.step).screen === 'hub') return;
   const p = fieldPen(ctx, signal);
   const kit = equipment(run, file);
-  if (kit) gearSlots(p, kit, e, mode);
+  const item = run.utility?.item;
+  if (kit) gearSlots(p, kit, e, mode, undefined, item ? (x, y) => fieldArt.icon(ctx, item, x, y, 32) : undefined);
   const strip = fieldStrip(run, file, e, mode, orbitalsOpen);
   ctx.save();
   ctx.translate(strip.x, strip.y);

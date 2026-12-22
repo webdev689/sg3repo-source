@@ -1,6 +1,7 @@
 // The first-person view on the 2D overlay, as The Hollow Orbit's `arms/arms.js` draws it each frame: the weapon cel at
 // four times its size with its muzzle flash, the throwing hands, and the HUD panel over them. On a screen of another
 // shape the hands keep to its middle and its foot, and the panel's instruments to their edges and its middle.
+import { fieldArt, heldUtility, type FieldUtility } from './fieldUtility.ts';
 import { bladeTravel, drawBlade } from './blade.ts';
 import { drawFirearm, firearmIcon } from './firearms.ts';
 import { equip } from './firearmMotion.ts';
@@ -335,6 +336,7 @@ export function draw(
   e: Edges = still,
   pilot?: Identity,
   buffs?: FieldBuffs,
+  utility?: FieldUtility,
 ): void {
   const tone = getTone(s.tone ?? s.skin);
   if (tone !== requested?.tone) void prepare(tone);
@@ -344,7 +346,9 @@ export function draw(
   if (wind !== null && iconAtlas.wind)
     ctx.drawImage(iconAtlas.wind, (wind % 8) * 192, Math.floor(wind / 8) * 108, 192, 108, 0, 0, e.w, e.h);
   const { stow, lift } = orbitalPose(s.orbitalWrist ?? 0, s.action === 'throw');
-  if (!s.outsideView && guns[s.gun!] && live) {
+  const item = heldUtility(utility, s, tone);
+  if (item) fieldArt.draw(ctx, e, s, item, tone);
+  else if (!s.outsideView && guns[s.gun!] && live) {
     const travel = s.blade ? bladeTravel(s.blade) : 0;
     if (stow < 1 && travel < 1) {
       ctx.save();

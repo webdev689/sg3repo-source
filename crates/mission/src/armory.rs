@@ -4,7 +4,7 @@
 use crate::json::{Value, Writer};
 use crate::parts::Action;
 use crate::run::Run;
-use crate::tables::{Arms, Gun};
+use crate::tables::{Arms, FACTION_KEYS, Gun};
 
 pub(crate) mod handling;
 #[cfg(test)]
@@ -204,6 +204,45 @@ impl Run {
             self.firearm.magazine = self.firearm.magazine.min(loaded);
         }
         self.firearm.supply = SUPPLY;
+    }
+
+    fn needs_ammo(&self, gun: Gun) -> bool {
+        let Some(rounds) = self.rounds(gun) else { return false };
+        if let Some(kit) = self.equipped(gun) {
+            return self.firearm.total(kit) < kit.stats().capacity;
+        }
+        // An unfitted gun has only a magazine. The starter Crimson's vent is not a charge reserve.
+        gun != Gun::Crimson && rounds < gun.arms().mag
+    }
+
+    /// Only carried firearms qualify, including a primary stowed while an orbital weapon is out.
+    #[must_use]
+    pub fn can_use_ammo_crate(&self, stock: u32) -> bool {
+        stock > 0 && self.utility_ready() && FACTION_KEYS.into_iter().any(|gun| self.needs_ammo(gun))
+    }
+
+    /// The room lends the selected stack at commit. A competing delivery can make the crate unnecessary.
+    #[must_use]
+    pub fn use_ammo_crate(&mut self, stock: &mut u32) -> bool {
+        if !self.can_use_ammo_crate(*stock) {
+            return false;
+        }
+        for gun in FACTION_KEYS {
+            if !self.needs_ammo(gun) {
+                continue;
+            }
+            if let Some(kit) = self.equipped(gun) {
+                self.firearm.supply = SUPPLY;
+                if gun != Gun::Crimson {
+                    self.firearm.magazine = MAGAZINE;
+                }
+                self.load(gun, self.firearm.rounds(kit));
+            } else {
+                self.load(gun, gun.arms().mag);
+            }
+        }
+        *stock -= 1;
+        true
     }
 
     /// Equip only after the primary was actually picked up. A change is a paused menu act, never a combat

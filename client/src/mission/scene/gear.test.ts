@@ -150,3 +150,12 @@ test('the gun, utility and throw hit areas match the inset artwork', () => {
   assert.equal(target(203, 401, false), null);
   assert.equal(target(21, 354, false), null);
 });
+
+test('a confirmed field slot displays its own count, including zero, instead of the patch balance', () => {
+  const run = yard();
+  for (const stock of [0, 1, 3]) {
+    const utility = { held: false, stock, item: { kind: 'ammoCrate', grade: 1, phase: 'idle', ms: 0 } } as const;
+    assert.equal(equipment({ ...run, utility }, { haul })?.stock, stock);
+    assert.equal(equipment({ ...run, utility }, { haul, practice: true })?.stock, 0);
+  }
+});
