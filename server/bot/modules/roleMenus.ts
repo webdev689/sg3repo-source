@@ -11,7 +11,7 @@ import {
   botUserId,
   deferred,
   embed,
-  postTo,
+  keepPost,
   privateReply,
 } from '../kit.ts';
 import type { EventData, ServerModule } from './module.ts';
@@ -220,16 +220,9 @@ async function publish(context: BotContext, guildId: string, input: Settings, co
     .prepare('SELECT channel_id, message_id FROM rolemenu_posts WHERE guild_id = ? AND name = ?')
     .bind(guildId, menu.name)
     .first<{ channel_id: string; message_id: string }>();
-  let messageId = '';
-  if (before?.channel_id === menu.channel) {
-    const edited = await context.rest.patch(`/channels/${menu.channel}/messages/${before.message_id}`, message);
-    if (edited.ok) messageId = String(before.message_id);
-  }
-  if (!messageId) {
-    const posted = await postTo(context.rest, menu.channel, message);
-    if (!posted) return { ok: false, message: 'The bot could not post in that channel.' };
-    messageId = String(posted.id);
-  }
+  const held = before?.channel_id === menu.channel ? before.message_id : '';
+  const { id: messageId, fault } = await keepPost(context.rest, menu.channel, held, message);
+  if (fault) return { ok: false, message: fault };
   await context.database
     .prepare('INSERT OR REPLACE INTO rolemenu_posts (guild_id, name, channel_id, message_id) VALUES (?, ?, ?, ?)')
     .bind(guildId, menu.name, menu.channel, messageId)

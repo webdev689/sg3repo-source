@@ -150,6 +150,22 @@ test('role menus: two menus cannot be saved with one name, and a save that has t
   assert.equal(validate(ROLEMENUS_SHAPE.schema, { menus: [MENU, { ...MENU, name: 'sizes' }] }).ok, true);
 });
 
+test('role menus: published again while Discord is down posts no second menu; one deleted there is posted anew', async () => {
+  const bot = await standCommunity({ rolemenus: { menus: [MENU] } }, [roleMenusModule]);
+  const config = await bot.settingsOf('rolemenus');
+  const publish = () => roleMenusModule.actions?.publish?.(bot.context, GUILD, { name: 'colours' }, actorOf(), config);
+  await publish();
+  bot.world.editsDown = true;
+  assert.deepEqual(await publish(), { ok: false, message: 'Discord did not answer. Try again in a minute.' });
+  assert.equal(bot.posts(TEXT_CHANNEL).length, 1);
+  bot.world.editsDown = false;
+  assert.equal((await publish())?.message, 'The menu was updated.');
+  assert.equal(bot.posts(TEXT_CHANNEL).length, 1);
+  bot.world.deleted.add(String(bot.posts(TEXT_CHANNEL)[0]?.id));
+  assert.equal((await publish())?.ok, true);
+  assert.equal(bot.posts(TEXT_CHANNEL).length, 2);
+});
+
 test('role menus: publishing refuses a menu with no channel, no roles, or a reaction with no emoji', async () => {
   const bot = await standCommunity({}, []);
   const publish = roleMenusModule.actions?.publish;

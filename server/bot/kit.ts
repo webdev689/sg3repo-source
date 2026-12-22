@@ -277,6 +277,23 @@ export async function postTo(rest: Rest, channelId: string, payload: object): Pr
   return answer.ok ? recordOf(answer.json) : null;
 }
 
+/**
+ * Change the post `messageId` in place, or post it where there is none. Only a post Discord says is gone is made
+ * anew: one it did not answer for still stands, and would be there twice. `fault` says why nothing was done.
+ */
+export async function keepPost(
+  rest: Rest,
+  channelId: string,
+  messageId: string,
+  payload: object,
+): Promise<{ readonly id: string; readonly edited: boolean; readonly fault: string }> {
+  const edit = messageId ? await rest.patch(`/channels/${channelId}/messages/${messageId}`, payload) : null;
+  if (edit?.ok) return { id: messageId, edited: true, fault: '' };
+  const sent = edit && edit.status !== 404 ? edit : await postIn(rest, channelId, payload);
+  if (sent.ok) return { id: textOf(recordOf(sent.json).id), edited: false, fault: '' };
+  return { id: '', edited: false, fault: sent.down ? NO_ANSWER : 'The bot could not post in that channel.' };
+}
+
 /** How a user is named in a log line: their name and id, so a later rename still finds them. */
 export const userLabel = (given: unknown): string => {
   const user = recordOf(given);

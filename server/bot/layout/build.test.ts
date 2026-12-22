@@ -107,6 +107,16 @@ test('layout: a second build makes nothing again and updates its posts in place'
   assert.equal(stood.server.postsIn('staff').length, 1, 'the checklist is edited, not posted again');
 });
 
+test('layout: a build while Discord answers no edit posts nothing a second time', async () => {
+  const stood = await standLayout();
+  await run(stood);
+  const held = () => [...stood.server.state.messages.values()].map((posts) => posts.length);
+  const before = held();
+  stood.server.state.editsDown = true;
+  await run(stood);
+  assert.deepEqual(held(), before);
+});
+
 test('layout: a part renamed by hand is kept, one deleted by hand is left out, and panel saves are left alone', async () => {
   const stood = await standLayout();
   await run(stood);
