@@ -186,6 +186,10 @@ fn a_fitted_weapon_whose_damage_is_uneven_fells_the_bulwark_with_its_last_organ(
         }
     }
     assert_eq!((rig.run.host[0].hp, rig.run.step), (0.0, Step::Exit));
+    let impacts = &rig.log.damage;
+    assert_eq!(impacts.iter().filter(|hit| hit.2 == "break").count(), 2);
+    assert_eq!(impacts.last().unwrap().2, "kill");
+    assert!((impacts.iter().map(|hit| hit.1).sum::<f64>() - 950.).abs() < 1e-8);
 }
 
 #[test]
@@ -204,11 +208,13 @@ fn either_shoulder_first_bleeds_roars_and_picks_its_death() {
         assert_eq!(pose(&rig).0, "hit");
         // The chest stays locked behind the other shoulder.
         let locked = rig.run.host[0].hp;
+        let impacts = rig.log.damage.len();
         for _ in 0..44 {
             track(&mut rig, 2);
             rig.tick(FIRE);
         }
         assert_eq!(rig.run.host[0].hp, locked);
+        assert_eq!(rig.log.damage.len(), impacts);
         assert!(rig.run.marks.iter().any(|mark| mark.kind == Stain::Seep));
         // The reinforced shoulder takes 22 hits after the carapace opens. Allow a 1.6 s roar.
         rig.ticks(31, IDLE);
@@ -410,6 +416,9 @@ fn a_newly_broken_plate_absorbs_three_quarters_of_a_hit_then_falls_away() {
     let boss = &rig.run.host[0];
     let chipped = boss.parts[1];
     assert_eq!(chipped, 33.0 - 1.5 * 0.25);
+    let (id, amount, result) = *rig.log.damage.last().unwrap();
+    assert_eq!((id, result), (boss.id, "weak"));
+    assert!((amount - 1.5 * 0.25 / boss.full * 950.).abs() < 1e-8);
     rig.until(1.3, IDLE, |run| !mission::foes::braced(&run.host[0], run.t));
     track(&mut rig, 1);
     rig.tick(FIRE);

@@ -1,14 +1,57 @@
 // Incoming hits live outside the sights. Outgoing confirmations expand from the reticle.
 import type { Host } from '../run.ts';
 import { wallInView } from '../wreck/bulkhead.ts';
+import { damageLabels } from './damageNumbers.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
-import { ctx, edge, prefs, run } from './frame.ts';
+import { ctx, edge, g, prefs, profile, run } from './frame.ts';
 import { abs, clamp, cos, ease, min, pi, sin } from './shared.ts';
 import { confirmed, injuries, rifleLanes, swipes } from './signals.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 const hot = '#ff593e';
 const dim = '#230814';
+const impact = { hit: white, weak: gold, break: ice, kill: '#ff6154' };
+
+/** Paint under the weapon so the scope and hands can occlude a world impact. */
+export function damageNumbers(meter: boolean) {
+  if (prefs.damageNumbers === false || run.dead) return;
+  for (const { x, y, size, value, result, alpha } of damageLabels(run, g, edge, prefs.steady, !!profile.drill, meter)) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha *= alpha;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = impact[result];
+    ctx.font = size + 'px DM, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeText(value, 0, 0);
+    ctx.fillText(value, 0, 0);
+    // A cross, a chevron or a split diamond also distinguishes the colour cues.
+    if (result !== 'hit') {
+      ctx.translate(-Math.round(size * value.length * 0.3) - 8, 0);
+      ctx.beginPath();
+      if (result === 'kill') {
+        ctx.moveTo(-3, -3);
+        ctx.lineTo(3, 3);
+        ctx.moveTo(-3, 3);
+        ctx.lineTo(3, -3);
+      } else {
+        ctx.moveTo(-4, 0);
+        ctx.lineTo(0, -4);
+        ctx.lineTo(4, 0);
+        if (result === 'break') {
+          ctx.moveTo(-4, 2);
+          ctx.lineTo(0, 6);
+          ctx.lineTo(4, 2);
+        }
+      }
+      stroke(impact[result], 1.8);
+    }
+    ctx.restore();
+  }
+}
 
 /** Keep the middle of the view unshaded even on a lethal hit. A soft wash follows
  * only the most recent bearing. The corners hold their colour until health recovers. */
@@ -189,5 +232,5 @@ function confirmation() {
         ctx.lineTo(i * (d + 4), j * (d + 8));
       }
     }
-  stroke(kill ? '#ff6154' : crack ? ice : weak ? gold : white, kill || crack ? 2.4 : 1.6);
+  stroke(impact[kind], kill || crack ? 2.4 : 1.6);
 }

@@ -3,9 +3,8 @@
 
 use crate::events::{Command, Held};
 use crate::json::Writer;
-use crate::parts::{Action, Enemy};
+use crate::parts::Action;
 use crate::run::Run;
-use crate::tables::Kind;
 use crate::traversal::Travel;
 
 mod contact;
@@ -17,18 +16,6 @@ const IMPACT: f64 = 0.46;
 const BUFFER_MS: f64 = 180.;
 const CHAIN_MS: f64 = 580.;
 const SETTLE_MS: f64 = 125.;
-
-/// Convert Armory's 100 point soldier and husk, 48 point Skitterling and 950 point
-/// Bulwark to the mission's health units without changing kills per strike.
-pub(crate) fn mission_damage(foe: &Enemy, damage: f64) -> f64 {
-    let full = match foe.kind {
-        Kind::Skitter => 48.,
-        Kind::Bulwark => 950.,
-        Kind::Husk if foe.flicker.is_some() => 144.,
-        Kind::Soldier | Kind::Husk => 100.,
-    };
-    foe.full * (damage / full)
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Move {

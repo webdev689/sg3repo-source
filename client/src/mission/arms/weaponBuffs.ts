@@ -19,11 +19,19 @@ export function fieldBuffs(
   return effects.length ? { effects, touch } : undefined;
 }
 
+const tileHeight = 32;
+
+/** The next free row clears both the equipped weapons and any active effects. */
+export function aboveWeapons(edge: Pick<Edges, 'b'>, secondary: boolean, buffs = false) {
+  const top = gearRow.foot + edge.b - (secondary ? 78 : 47);
+  return top - gearRow.gap - (buffs ? tileHeight + gearRow.gap : 0);
+}
+
 // Keep the row between the movement stick and the topmost weapon, even with a second gun.
 export function buffTiles(edge: Pick<Edges, 'l' | 'b'>, touch: boolean, secondary: boolean, count: number) {
   const w = 29,
-    h = 32;
-  const y = gearRow.foot + edge.b - (secondary ? 78 : 47) - gearRow.gap - h;
+    h = tileHeight;
+  const y = aboveWeapons(edge, secondary) - h;
   return Array.from({ length: Math.min(5, count) }, (_, i) => ({
     x: gearRow.left + edge.l + i * (w + (touch ? gearRow.gap : 2)),
     y,

@@ -176,6 +176,7 @@ export interface Prefs extends MixLevels {
   readonly adsSens?: number;
   readonly padSens?: number;
   readonly hitMarkers?: boolean;
+  readonly damageNumbers?: boolean;
   readonly shake?: number;
   readonly damageFlash?: number;
   readonly blood?: boolean;

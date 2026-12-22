@@ -10,6 +10,8 @@ import { canCall } from './supportCue.ts';
 import { replaySite } from '../records.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
+import { boostState } from './boostGauge.ts';
+import { boostTint } from './quickOrbitals.ts';
 import { strikeLabel, throwEnabled } from './gear.ts';
 import { clamp, pi } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -31,12 +33,7 @@ export const touchButtons = () => {
   }
   const movement = run.p.motion;
   const ledge = movement?.ledge ?? 0;
-  const boost =
-    profile.boostPack &&
-    !run.p.tired &&
-    run.p.stam >= 14 &&
-    movement?.charge === 1 &&
-    (movement.kind === 'jump' || movement.kind === 'fall');
+  const boost = profile.boostPack && boostState(run) === 'armed';
   const jump = ledge > 0 ? 'CLIMB' : boost ? 'BOOST' : 'JUMP';
   arr.push([jump, 609, 302, 25, ' '], [movement?.low ? 'STAND' : run.sprint ? 'SLIDE' : 'LOW', 538, 351, 22, 'c']);
   if (run.blade?.drawn) arr.push([strikeLabel(run), 689, 302, 31, 'fire']);
@@ -78,8 +75,8 @@ export function touchHud() {
       (t === 'CAST' && run.ordnance === 'ready') ||
       (t === 'USE' && (!!phase || !!offeredMount(run.rack))) ||
       (t === 'THROW' && run.rack?.broken === -1);
-    ctx.fillStyle = ready ? '#124347de' : 'rgba(7,17,26,.6)';
-    ctx.strokeStyle = ready ? '#79f2d6' : '#c2d7cdad';
+    ctx.fillStyle = t === 'BOOST' ? '#133858e8' : ready ? '#124347de' : 'rgba(7,17,26,.6)';
+    ctx.strokeStyle = t === 'BOOST' ? boostTint : ready ? '#79f2d6' : '#c2d7cdad';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, pi * 2);
