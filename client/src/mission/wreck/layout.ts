@@ -70,3 +70,12 @@ export const beams: readonly (readonly [number, number, number, number])[] = [
 export function inHangar(z: number): boolean {
   return (z >= -31 && z < -16) || (z >= -48 && z < -33);
 }
+
+// The same front surfaces stop the shoulder camera and receive the locker art.
+// Each two-metre bay is positioned by its authoritative centre in the snapshot.
+export const rackGate = { z: 300, halfDepth: 0.18, halfWidth: 3.4, height: 3.3, halfBay: 1 } as const;
+
+// The suspended intake sign and the raised lid are part of the visual shell.
+// Share their bounds with the shoulder camera while retaining the room's shot hull.
+export const rackSign = { offset: 0.964, y: 3.39, width: 3.56, height: 0.697, depth: 0.171 } as const;
+export const caseLid = { offset: 0.227, y: 0.357, width: 0.91, height: 0.32, depth: 0.067 } as const;

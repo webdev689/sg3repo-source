@@ -51,6 +51,7 @@ function menuOn(route: string, tab = 0) {
     panel,
     route,
     pauseTab: tab,
+    firstPauseTab: 0,
     pauseSelect: (index) => done.push(`tab ${index}`),
     back: () => done.push('back'),
     resume: () => done.push('resume'),
@@ -210,6 +211,24 @@ test('Home reaches Commander when Starfarer is unavailable outside a mission', (
   assert.deepEqual(done, ['tab 1', 'tab 3']);
 });
 
+test('intro keeps input in Settings and ignores inventory shortcuts on other non-deployments', () => {
+  for (const firstPauseTab of [1, 3]) {
+    const { menu, done } = menuOn('paused', firstPauseTab);
+    const open = { ...menu, firstPauseTab };
+    press(open, 'I');
+    if (firstPauseTab === 3) {
+      press(open, 'q');
+      press(open, 'E');
+      for (const key of [4, 5]) menuPad(open, (button) => button === key);
+    }
+    assert.deepEqual(done, []);
+    press(open, 'Escape');
+    press(open, 'p');
+    menuPad(open, (button) => button === 9);
+    assert.deepEqual(done, ['resume', 'resume', 'back']);
+  }
+});
+
 test('Escape goes back from the history and the erasing, and does nothing in the other menus', () => {
   for (const [route, heard] of [
     ['history', ['back']],
@@ -287,4 +306,24 @@ test('a controller enters the active settings group and can return without passi
   assert.equal(active(), 'volume');
   menuPad(menu, (button) => button === 12);
   assert.equal(active(), 'stPick-audio');
+});
+
+test('the registry keeps the caret and IME keys, while vertical arrows reach the same stops as the pad', () => {
+  const { menu, stop, active } = pausedStops();
+  const form = { ...menu, route: 'commission' };
+  const hull = stop('hullName');
+  const target = { id: 'hullName', type: 'text' };
+  stop('suggest');
+  stop('go');
+  hull.focus();
+  assert.equal(press(form, 'ArrowLeft', { target }), false);
+  assert.equal(press(form, 'ArrowRight', { target }), false);
+  assert.equal(press(form, 'ArrowDown', { target, isComposing: true }), false);
+  assert.equal(active(), 'hullName');
+  assert.ok(press(form, 'ArrowDown', { target }));
+  assert.equal(active(), 'suggest');
+  menuPad(form, (id) => id === 12);
+  assert.equal(active(), 'hullName');
+  assert.ok(press(form, 'ArrowUp', { target }));
+  assert.equal(active(), 'go');
 });

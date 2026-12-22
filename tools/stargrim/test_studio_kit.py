@@ -9,7 +9,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 if __package__:
-    from . import art, studio_kit
+    from . import art, derive_film, studio_kit
 else:
     import art
     import derive_film
@@ -35,7 +35,7 @@ class PublishedKitTests(unittest.TestCase):
         files = art.table(art.TABLE.read_text(encoding="utf-8"))
         takes = [entry for entry in files if entry[0] in dialogue.TAKES]
         self.assertEqual({name for name, *_ in takes}, dialogue.TAKES)
-        if not dialogue.installed(os.environ):
+        if not dialogue.render_env.installed(os.environ, dialogue.PINS):
             self.skipTest("The optional dialogue studio is absent")
         with tempfile.TemporaryDirectory() as temp:
             dialogue.stage(takes, Path(temp))
@@ -45,7 +45,8 @@ class PublishedKitTests(unittest.TestCase):
         dialogue = studio_kit.dialogue_takes
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, CLOUDFLARE_API_TOKEN="example"):
             output = Path(temp) / "recordings"
-            with patch.object(dialogue, "installed", return_value=False), patch.object(dialogue.subprocess, "run") as run:
+            with patch.object(dialogue.render_env, "installed", return_value=False), \
+                    patch.object(dialogue.render_env.subprocess, "run") as run:
                 dialogue.render(output)
             create, install, render = run.call_args_list
             self.assertIn("venv", create.args[0])
@@ -299,6 +300,22 @@ class RelayPackTests(unittest.TestCase):
                     art.stage_files(files, Path(folder), target)
                 self.assertEqual(set(find.call_args.args[2]), packs)
                 self.assertEqual(art.check(files, target), [])
+
+    def test_lattice_banks_are_derived_from_the_campaign_and_both_approved_rigs(self):
+        rows = [row for row in art.table(art.TABLE.read_text()) if row[0] in {
+            "mission/hostiles/husk", "mission/hostiles/skitter"}]
+        self.assertEqual({row[1] for row in rows}, {"derived/lattice/husk.bin", "derived/lattice/skitter.bin"})
+        self.assertFalse(studio_kit.held(rows))
+        self.assertEqual(set(art.derive.modules()["lattice"].PACKS), {"mission", "husk", "skitterling"})
+
+    def test_the_flicker_can_be_staged_without_a_studio_archive_or_an_extra_pack(self):
+        rows = [row for row in art.table(art.TABLE.read_text()) if row[0] in {
+            "mission/hostiles/flicker", "mission/flicker/voice"}]
+        self.assertEqual({row[1] for row in rows}, {"derived/flicker/flicker.bin", "derived/flicker_voice/cues.bin"})
+        self.assertFalse(studio_kit.held(rows))
+        builders = art.derive.modules()
+        self.assertEqual(builders["flicker"].PACKS, ("husk",))
+        self.assertFalse(builders["flicker_voice"].PACKS)
 
     def test_the_panther_model_and_shared_paint_use_only_the_vehicle_pack(self):
         rows = [row for row in art.table(art.TABLE.read_text()) if row[0] in {

@@ -7,8 +7,8 @@
  *  the ship's deck. */
 export type Screen = 'title' | 'crossing' | 'transit' | 'debrief' | 'hub';
 
-/** A form a mission opens: the account, the recruit's look and the recruit's history. */
-export type Form = 'account' | 'create' | 'history';
+/** A form a mission opens: the account, a vessel or the commander's appearance and history. */
+export type Form = 'account' | 'commission' | 'create' | 'history';
 
 /** The mission's settings where the player is now. */
 export interface MissionStage {
@@ -18,6 +18,8 @@ export interface MissionStage {
   readonly form: Form | null;
   /** The player plays here: moves, fights and uses, rather than watching a film or filling in a form. */
   readonly play: boolean;
+  /** Field equipment remains available through cut-ins between fights. */
+  readonly field: boolean;
   /** A film's length, seconds, where one plays. */
   readonly film: number | undefined;
   /** The film can be skipped. */

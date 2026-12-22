@@ -21,9 +21,9 @@ export function commanderOf(file: string | null): CommanderSaid | null {
     return null;
   }
   if (typeof read !== 'object' || read === null) return null;
-  const { alias, look, save, tags = 0, cleared } = read;
+  const { alias, look, save, tags = 0, cleared, intro } = read;
   if (typeof alias !== 'string' || !CALLSIGN.test(alias) || !save || !Object.hasOwn(phases, save) || !look) return null;
-  return { alias, look, save, tags, cleared: !!cleared };
+  return { alias, look, save, tags, cleared: !!cleared, ...(intro && { intro }) };
 }
 
 export class CommanderSelect {
@@ -61,10 +61,24 @@ export class CommanderSelect {
     [this.joining, this.busy, this.refused] = [null, null, null];
   }
 
-  /** The room is joined again as another account, whose commanders are then chosen from. */
-  signedIn(): void {
-    [this.joining, this.username] = ['choose', null];
-    this.out.rejoin();
+  /** The account form's entry, through the accounts: the reference's act once they take it, else their words. */
+  account(alias: string, password: string, returning: boolean): void {
+    const { shell, out } = this;
+    if (!out.account || shell.stage?.form !== 'account') return;
+    const refused = (why: string) => out.menus({ kind: 'accountRefused', why });
+    out.account(alias, password, returning).then(
+      (why) => {
+        if (why !== null) return refused(why);
+        if (shell.stage?.form !== 'account') return;
+        shell.sound();
+        this.username = returning ? null : alias;
+        if (!returning) return shell.act({ account: alias });
+        // Another account has its own four commanders, and none of this one's: the room is joined again as it.
+        this.joining = 'choose';
+        out.rejoin();
+      },
+      (error: unknown) => refused(error instanceof Error ? error.message : String(error)),
+    );
   }
 
   /** The name a new commander of a signed-in account starts under, or null where the player is asked for one. */
@@ -150,8 +164,11 @@ export class CommanderSelect {
 
   /** Has the page shown the chosen commander as they are dressed. */
   private figure(): void {
-    const look = this.kept && this.said(this.chosen)?.look;
-    const profile = this.shell.profile;
-    if (look && profile) this.out.pauseActor({ ...profile, look });
+    const said = this.kept && this.said(this.chosen);
+    const { profile } = this.shell;
+    if (!said || !profile) return;
+    // The run's own opening is not the chosen commander's, who may not have been met yet.
+    const { intro: _own, ...file } = profile;
+    this.out.pauseActor({ ...file, look: said.look, ...(said.intro && { intro: said.intro }) });
   }
 }

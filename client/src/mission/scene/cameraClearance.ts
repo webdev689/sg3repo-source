@@ -1,11 +1,12 @@
 // The boom and the sight line start at the same eye. Both use the room's collision
 // surfaces. Only the boom needs a margin for the near plane and the decorative shell.
+import { BRIDGE_MOUTH, BRIDGE_Z } from '../../platform/vessel.ts';
 import { apron, height } from '../field/ground.ts';
 import { deckBlocks } from '../keel/keel.ts';
 import { runs, type Stop } from '../passages.ts';
 import type { Camera } from '../render/g.ts';
 import type { Run } from '../run.ts';
-import { naveH, wreckH } from '../wreck/layout.ts';
+import { caseLid, naveH, rackGate, rackSign, wreckH } from '../wreck/layout.ts';
 import { torn } from '../wreck/tornRoof.ts';
 import { depthOf } from './destruction.ts';
 import { outside } from './frame.ts';
@@ -163,6 +164,39 @@ function obstacles(s: Sweep, run: Run, drill: boolean) {
   }
   if (drill || s.farZ < -48) return;
   if (run.contactClosed) s.box(-3.4, 3.4, 283.82, 284.18, wreckH, 0);
+  if (run.rack) {
+    const { x, z: at } = run.rack.supply;
+    s.box(x - 0.455, x + 0.455, at - 0.25, at + 0.25, 0.19, 0);
+    if (s.pad > 0) {
+      // The lid tips away from the aisle, so allow for both upper corners.
+      const lid = at - caseLid.offset;
+      const side = caseLid.width / 2;
+      s.box(x - side, x + side, lid - 0.08, lid + 0.08, caseLid.y + caseLid.height / 2, 0.18);
+      const first = run.rack.slots[0];
+      if (first && run.rack.broken >= 0) {
+        const center = first.z - rackSign.offset;
+        const half = rackSign.width / 2;
+        // Also keep the lens below the crossbar and between the side posts.
+        s.box(
+          -half,
+          half,
+          center - 0.12,
+          center + 0.12,
+          rackSign.y + rackSign.height / 2,
+          rackSign.y - rackSign.height / 2,
+        );
+        s.hall(center - 0.21, center + 0.21, Math.abs(first.x) - 0.115, 4.2);
+        s.hall(rackGate.z - 0.3, rackGate.z + 0.3, rackGate.halfWidth, 3.59);
+      }
+    }
+    const { halfWidth, z, halfDepth, height, halfBay } = rackGate;
+    if (run.rack.broken < 0) s.box(-halfWidth, halfWidth, z - halfDepth, z + halfDepth, wreckH, 0);
+    else {
+      for (const bay of run.rack.slots) {
+        s.box(bay.x < 0 ? -4 : bay.x, bay.x < 0 ? bay.x : 4, bay.z - halfBay, bay.z + halfBay, height, 0);
+      }
+    }
+  }
   for (const w of run.walls ?? []) {
     if (w.kind === 'frag' && w.broken >= 0) continue;
     s.box(w.x - w.w / 2, w.x + w.w / 2, w.z - w.d / 2, w.z + w.d / 2, w.high, 0);
@@ -278,14 +312,38 @@ function exterior(s: Sweep, run: Run, desired: Position) {
   }
 }
 
+// The annulus from deck.rs ends at the mouth of the old passage. Intersect the
+// full boom with the table and outer rail, including a chord with both ends clear.
+function bridge(s: Sweep) {
+  s.hall(BRIDGE_MOUTH, -5, 1.5, 3.15);
+  if (s.nearZ > BRIDGE_MOUTH) return;
+  const { eye, dx, dz, pad } = s;
+  const x = eye.x,
+    z = eye.z - BRIDGE_Z;
+  const length2 = dx * dx + dz * dz;
+  if (length2 > 0) {
+    const dot = x * dx + z * dz;
+    const cross = x * dz - z * dx;
+    const table = (1.68 + pad) ** 2 * length2 - cross * cross;
+    if (dot < 0 && table > 0) s.limit = min(s.limit, max(0, (-dot - Math.sqrt(table)) / length2));
+    const rail = (5.71 - pad) ** 2 * length2 - cross * cross;
+    if (rail >= 0) {
+      const exit = (-dot + Math.sqrt(rail)) / length2;
+      // The aft opening continues past the ring. Its jambs take over here.
+      if (exit >= 0 && eye.z + exit * dz < BRIDGE_MOUTH) s.limit = min(s.limit, exit);
+    }
+  }
+  // The window pads' emitters sit above the scanner's 4.06 m clearance.
+  s.box(-Infinity, Infinity, -Infinity, BRIDGE_MOUTH, Infinity, 4.06);
+}
+
 // The Keel uses a separate coordinate system. Match deck.rs at both thresholds
 // and the crew terminal recess, keeping the lens below the pressure ribs.
 export function deckClearance(eye: Position, desired: Position, blocks: ReturnType<typeof deckBlocks>) {
   const s = new Sweep(eye, desired, radius);
   s.plane(eye.y, s.dy, 0, 0, 1);
-  s.box(-Infinity, Infinity, -Infinity, -17);
+  bridge(s);
   s.box(-Infinity, Infinity, 20.6065, Infinity);
-  s.hall(-17, -5, 6, 4.43);
   s.hall(5, 21, 8, 3.98);
   s.hall(-5, -2.2, 1.9, 3.23);
   s.hall(2.2, 5, 1.9, 3.23);

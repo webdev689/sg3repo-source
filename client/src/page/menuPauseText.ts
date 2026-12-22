@@ -1,11 +1,11 @@
 // Starfarer, the search team's records, the commander and settings share one pause snapshot.
 import { plainText as plain } from './starfarerService.ts';
-import { inMission } from '../platform/missionAccess.ts';
+import { pauseContext } from '../platform/missionAccess.ts';
 import type { Starfarer } from '../platform/starfarer.ts';
 import { campaignWeapon } from './weaponInspection.ts';
 import { socialPanel, socialDialog } from './socialPanel.ts';
 import { settingsPanel, settingSlider, settingToggle, type SettingsSection } from './settingsPanel.ts';
-import { pauseTabs } from './menuKeys.ts';
+import { pauseStart, pauseTabs } from './menuKeys.ts';
 import { identityCard, inspectionTitle } from './starfarerCard.ts';
 import { pauseHeader } from './commanderBanner.ts';
 import type { GunCarried, Paused, Prefs } from '../platform/messages.ts';
@@ -13,6 +13,7 @@ import { commanderDialogs, commanderPanel, type CommandView } from './commanderC
 import { stampMask } from './menuText.ts';
 import { cell, inventory, line, orbitalGuide, symbol } from './pauseInventory.ts';
 import { missionRoute, pauseObjective } from './introObjective.ts';
+import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
 import { stageOf } from '../platform/introStage.ts';
 
 export { pauseTabs };
@@ -86,13 +87,17 @@ export function pauseVessel(run: Paused): string {
   const [task, detail] = pauseObjective(run);
   const { screen } = stageOf(run.step);
   const aboard = screen === 'hub' || screen === 'debrief';
-  const { stops, current } = missionRoute(run.step);
+  const { stops, current } = missionRoute(run.step, run.vesselName);
   const path =
     '<ol class="routeLine" aria-label="Search route">' +
     stops
       .map(
         (stop, i) =>
-          '<li' + (i === current ? ' aria-current="step"' : i < current ? ' class="done"' : '') + '>' + stop + '</li>',
+          '<li' +
+          (i === current ? ' aria-current="step"' : i < current ? ' class="done"' : '') +
+          '>' +
+          plain(stop) +
+          '</li>',
       )
       .join('') +
     '</ol>';
@@ -114,8 +119,9 @@ export function pauseVessel(run: Paused): string {
 
 /** The Controls tab: each action's keys, or touch, and the pad's. */
 function pauseControls(run: Paused): string {
-  const court = run.social?.place === 'space';
-  const deck = stageOf(run.step).screen === 'hub' || stageOf(run.step).screen === 'debrief';
+  const context = pauseContext(run);
+  const court = context === 'city';
+  const deck = context === 'vessel';
   const camera = ['Switch view', 'V', 'D-pad down', 'Camera'];
   const controls = run.rescue
     ? [
@@ -134,8 +140,8 @@ function pauseControls(run: Paused): string {
           ? [
               ['Interact', 'E / Enter', 'A', 'Tap'],
               ['Back', 'Q / Backspace', 'B', 'Back'],
+              ['City directory', 'Tab', 'View', 'Tap location'],
               ['Board vessel', 'Hold N', 'Hold Y', 'Hold Vessel'],
-              ['Social', 'P', 'Start', 'Social'],
             ]
           : deck
             ? [['Return to Sol Court', 'Hold N', 'Hold Y', 'Hold Sol Court']]
@@ -145,14 +151,12 @@ function pauseControls(run: Paused): string {
                 ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
                 ['Zoom map', 'E / Enter', 'A', 'Tap map'],
                 ['Close map', 'Esc / M', 'B / View', 'Tap ×'],
-                ...(inMission(run.step, run.practice, run.drill) ? [['Starfarer', 'I', 'Start', 'Pause']] : []),
+                ...(context === 'deployment' ? [['Starfarer', 'I', 'Start', 'Pause']] : []),
                 ['Jump / Mantle / Climb', 'Space', 'LB', 'Jump / Mantle / Climb'],
                 ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
                 ...(run.drill || run.practice ? [] : [['Boost pack', 'Space in air', 'LB in air', 'Boost in air']]),
                 ['Interact', 'E', 'A', 'Use'],
-                ...(inMission(run.step, run.practice, run.drill)
-                  ? [['Inspect Utility', 'F', 'D-pad left', 'Utility']]
-                  : []),
+                ...(context === 'deployment' ? [['Inspect Utility', 'F', 'D-pad left', 'Utility']] : []),
                 ['Frag grenade', 'G', 'RB', 'Throw'],
                 ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],
                 ...(run.ordnance === 'ready' ? [['Throw armed beacon', 'Q', 'D-pad up', 'Cast']] : []),
@@ -169,7 +173,7 @@ function pauseControls(run: Paused): string {
                 ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
               ]),
         ['Mute / Unmute', 'U', 'Settings', 'Settings'],
-        ...(court ? [] : [['Pause / Resume', 'P / Esc', 'Start', 'II / Resume']]),
+        ['Pause / Resume', 'P / Esc', 'Start', court ? 'Pause / Resume' : 'II / Resume'],
       ];
   return (
     '<table id="controls" class="controls"><thead><tr><th>Action</th><th>' +
@@ -305,12 +309,16 @@ export function pausedCard(
   run: Paused,
   prefs: Prefs,
   touchScreen = false,
-  person: Starfarer | null = null,
+  person: Starfarer | null = run.soldier ?? null,
   record: CommandView['record'] = null,
   banner: NonNullable<CommandView['banner']> = {},
   titles?: CommandView['titles'],
 ): string {
-  const known = !stageOf(run.step).faceless;
+  const context = pauseContext(run);
+  const first = pauseStart(run);
+  const field = context === 'deployment';
+  const intro = context === 'intro';
+  const known = !intro && !run.anonymous && !stageOf(run.step).faceless;
   const command: CommandView = {
     banner,
     ...(known && titles && { titles }),
@@ -321,19 +329,18 @@ export function pausedCard(
       ? { origin: run.origin, path: run.path, ...(run.commanderLook && { look: run.commanderLook }) }
       : null,
   };
-  const field = inMission(run.step, run.practice, run.drill);
   const tabArt = { Starfarer: 0, Commander: 2, Social: 1, Settings: 3 };
   const tabs = pauseTabs
     .map((name, j) =>
-      !field && j === 0
+      j < first
         ? ''
         : `<button class="pTab" id="pauseTab${j}" role="tab" aria-controls="pauseView${j}">${symbol(tabArt[name])} ${name}</button>`,
     )
     .join('');
   const content = [
     field ? inventory(run, person) : '',
-    commanderPanel(command, run),
-    socialPanel(),
+    intro ? '' : commanderPanel(command, run),
+    intro ? '' : socialPanel(),
     pauseSettings(run, prefs, touchScreen),
   ]
     .map((html, j) =>
@@ -343,21 +350,21 @@ export function pausedCard(
     )
     .join('');
   const location =
-    run.social?.place === 'space'
+    context === 'city'
       ? 'Sol Court'
       : run.drill
         ? 'Throw drill'
         : run.practice
           ? 'Vault practice'
-          : stageOf(run.step).screen === 'debrief' || stageOf(run.step).screen === 'hub'
-            ? 'Iron Vow'
+          : context === 'vessel'
+            ? plain(run.vesselName ?? DEFAULT_VESSEL)
             : 'The Hollow Orbit';
   const seconds = Math.floor(Math.max(0, run.time));
   const time = [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
   const previous = run.pad ? 'LB' : 'Q';
   const next = run.pad ? 'RB' : 'E';
-  const hint = (key: string) => (run.touch ? '' : `<kbd aria-hidden="true">${key}</kbd>`);
+  const hint = (key: string) => (run.touch || intro ? '' : `<kbd aria-hidden="true">${key}</kbd>`);
   return `<div id="pause" role="dialog" aria-modal="true" aria-label="Stargrim pause menu"${prefs.steady ? ' data-reduced-motion' : ''}>
- ${pauseHeader(location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', command.banner)}
- <nav role="tablist" aria-label="Pause menu">${hint(previous)}${tabs}${hint(next)}</nav>${content}${field && run.tags ? tagDialog(run) : ''}${commanderDialogs(command)}${socialDialog()}${field && person ? identityCard(person, run) : ''}${field && run.primary && !run.rescue ? campaignWeapon(run.primary) : ''}</div>`;
+ ${pauseHeader(location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', intro ? undefined : command.banner)}
+ <nav role="tablist" aria-label="Pause menu">${hint(previous)}${tabs}${hint(next)}</nav>${content}${field && run.tags ? tagDialog(run) : ''}${intro ? '' : commanderDialogs(command) + socialDialog()}${field && person ? identityCard(person, run) : ''}${field && run.primary && !run.rescue ? campaignWeapon(run.primary) : ''}</div>`;
 }

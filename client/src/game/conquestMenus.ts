@@ -1,0 +1,236 @@
+// The directory and map key share the game's canvas and input regions.
+// Only the body scrolls. A clipped row cannot mask a fixed tool.
+import { type Paint, type ChartState, survey } from './conquestTypes.ts';
+
+import { border, kit, metal, heading as section } from './conquestSurface.ts';
+
+const { gold, muted, text: pale, line: edge } = kit;
+export function drawMenus(ui: Paint, state: ChartState, width: number, height: number): number {
+  const { modal, world, data, hover } = state;
+  if (!modal) return 0;
+  const short = height < 470,
+    narrow = width < 600;
+  const maxima = { worlds: [790, 740], guide: [620, 630] } as const;
+  const [maxWidth, maxHeight] = maxima[modal];
+  const w = Math.min(maxWidth, width - (narrow ? 12 : 36)),
+    h = Math.min(maxHeight, height - (short ? 10 : 32));
+  const x = Math.round((width - w) / 2),
+    y = Math.round((height - h) / 2),
+    pad = narrow ? 12 : 22;
+  const left = x + pad,
+    right = x + w - pad,
+    span = right - left;
+  const head = short ? 46 : narrow ? 54 : 62;
+  const typing = modal === 'worlds' && state.searchKeys;
+  const keys = typing ? Math.min(184, Math.floor(h * 0.4)) : 0;
+  const bottom = y + h - keys;
+  const { factions, worlds } = data;
+  const titles = { worlds: 'World index', guide: 'Map key' };
+  const close = 'dir-close';
+  const size = narrow || short ? 12 : 14;
+  function band(id: string, x: number, y: number, wide: number, high: number, chosen = false) {
+    const hot = hover === id;
+    const finish = chosen ? (id.startsWith('dir-world-') ? 'slot' : 'tab') : 'plate';
+    metal(ui, x, y, wide, high, finish, hot);
+    ui.hit(id, x, y, wide, high);
+    return chosen || hot ? gold : pale;
+  }
+  function button(id: string, label: string, x: number, y: number, wide: number, high: number, chosen = false) {
+    const tint = band(id, x, y, wide, high, chosen);
+    ui.text(label, x + wide / 2, y + high / 2, size, tint, 'signal', 'center', wide - 7);
+  }
+  function heading(title: string, note: string, x: number, y: number, wide: number) {
+    section(ui, title.toUpperCase(), x, y + 12, 19, wide - Math.min(wide * 0.41, ui.width(note, 11, 'mono')) - 10);
+    ui.text(note, x + wide, y + 12, 11, muted, 'mono', 'right', wide * 0.41);
+    return y + 32;
+  }
+  function paragraph(line: string, x: number, y: number, wide: number, color: string = pale) {
+    let row = '';
+    for (const word of line.split(/\s+/)) {
+      const next = row ? row + ' ' + word : word;
+      if (row && ui.width(next, size) > wide) {
+        ui.text(row, x, y + size / 2, size, color, 'signal', 'left', wide);
+        y += size + 7;
+        row = word;
+      } else row = next;
+    }
+    ui.text(row, x, y + size / 2, size, color, 'signal', 'left', wide);
+    return y + size + 7;
+  }
+  ui.rect(0, 0, width, height, '#01060cd6');
+  ui.hit(close, 0, 0, width, height);
+  ui.hit('menu-panel', x, y, w, h);
+  ui.rect(x, y, w, h, kit.hard);
+  ui.gradient(x, y, w, head, kit.header[0], kit.header[1]);
+  ui.rect(x, y + head - 1, w, 1, edge);
+  const mid = y + head / 2;
+  const title = titles[modal].toUpperCase();
+  const font = short || narrow ? 21 : 28;
+  const aside = right - 86;
+  const mark = short || narrow ? 17 : 22;
+  const start = left + mark + 11;
+  ui.image(modal === 'worlds' ? 'icon-field' : 'icon-log', left + mark / 2, mid, mark, mark, gold);
+  ui.text(title, start, mid, font, pale, 'display', 'left', aside - start - 8);
+  const end = start + ui.width(title, font, 'display') + 12;
+  const emblem = data.sectors.indexOf(state.sector);
+  if (emblem >= 0 && end < x + w / 2 - 31) {
+    const middle = x + w / 2;
+    ui.rect(end, mid, middle - 20 - end, 1, kit.rail[1]);
+    ui.image('crest' + emblem, middle, mid, 22, 22, muted);
+    ui.rect(middle + 20, mid, aside - 12 - middle - 20, 1, kit.rail[1]);
+  }
+  metal(ui, aside, mid - 16, 86, 32, 'plate', hover === close);
+  ui.hit(close, aside, mid - 21, 86, 42);
+  ui.text('CLOSE', aside + 10, mid, 12, pale, 'signal');
+  ui.image('icon-close', right - 17, mid, 14, 14, hover === close ? gold : pale);
+  let top = y + head;
+  if (modal === 'worlds') {
+    const filters = [{ id: 'all', name: 'All' }, ...data.sectors];
+    const perRow = filters.length;
+    const step = short ? 35 : 39;
+    metal(ui, left, top + 6, span - 55, 34, 'socket');
+    if (typing) ui.rect(left, top + 39, span - 55, 1, kit.ice);
+    ui.image('icon-target', left + 16, top + 23, 14, 14, muted);
+    ui.text(
+      state.query || 'Search worlds or regions',
+      left + 32,
+      top + 23,
+      size,
+      state.query ? pale : muted,
+      'signal',
+      'left',
+      span - 109,
+    );
+    ui.hit('dir-find', left, top + 5, span - 51, 37);
+    button('dir-clear', 'Clear', right - 51, top + 6, 51, 34);
+    top += 45;
+    if (typing) {
+      const row = keys / 4;
+      const unit = span / 10;
+      const lines = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+      for (const [line, letters] of lines.entries()) {
+        const start = left + (span - letters.length * unit) / 2;
+        for (const [slot, letter] of [...letters].entries())
+          button('dir-key-' + letter, letter, start + slot * unit, bottom + row * line, unit - 2, row - 3);
+      }
+      button('dir-key-Backspace', 'Delete', left, bottom + row * 3, unit * 2.6 - 2, row - 3);
+      button('dir-key- ', 'Space', left + unit * 2.6, bottom + row * 3, unit * 4.8 - 2, row - 3);
+      button('dir-key-Enter', 'Done', left + unit * 7.4, bottom + row * 3, unit * 2.6 - 2, row - 3, true);
+    } else {
+      filters.forEach(({ id: key, name: label }, index) => {
+        const row = Math.floor(index / perRow);
+        const slot = span / Math.min(perRow, filters.length - row * perRow);
+        button(
+          'dir-' + key,
+          label,
+          left + slot * (index % perRow),
+          top + row * step,
+          slot - 2,
+          step - 3,
+          (state.filter || 'all') === key,
+        );
+      });
+      top += step * Math.ceil(filters.length / perRow) + 4;
+    }
+  }
+  ui.clip({ x, y: top, w, h: bottom - top });
+  const gap = short ? 8 : pad;
+  const first = top - Math.max(0, state.scroll) + gap;
+  let cursor = first;
+  if (modal === 'worlds') {
+    const terms = state.query.toLowerCase().trim().split(/\s+/);
+    let last = '';
+    for (const item of worlds) {
+      const system = data.systems.find((entry) => entry.id === item.system);
+      const sector = data.sectors.find((entry) => entry.id === system?.sector);
+      if (state.filter !== 'all' && state.filter !== sector?.id) continue;
+      const search = [sector?.name, system?.name, item.name, ...item.regions.map((value) => value.name)]
+        .join(' ')
+        .toLowerCase();
+      if (!terms.every((term) => search.includes(term))) continue;
+      if (system && item.system !== last) {
+        last = item.system;
+        if (cursor + 26 > top && cursor < bottom)
+          section(
+            ui,
+            ((sector?.name ?? '') + '  /  ' + system.name).toUpperCase(),
+            left,
+            cursor + 10,
+            short ? 15 : 18,
+            span,
+          );
+        cursor += 26;
+      }
+      if (cursor >= bottom || cursor + 43 <= top) {
+        cursor += 49;
+        continue;
+      }
+      const id = 'dir-world-' + item.id;
+      const tint = band(id, left, cursor, span, 43, item.id === world.id);
+      const centre = cursor + 21;
+      const here = item.id === state.at?.id;
+      ui.planet(item, left + 25, centre, item.ring ? 10 : 14, item.seed % 7, 0.22, state.time);
+      ui.text(item.name, left + 50, centre, size, tint, 'signal', 'left', span * 0.25);
+      if (here)
+        ui.image('icon-ship', left + 63 + Math.min(ui.width(item.name, size), span * 0.25), centre, 11, 11, kit.ice);
+      if (!narrow) ui.text(system?.name ?? '', left + span * 0.45, centre, size, muted, 'signal', 'left', span * 0.23);
+      ui.text(survey(item), right - 14, centre, size, muted, 'mono', 'right', span * 0.3);
+      cursor += 49;
+    }
+    if (cursor === first) {
+      cursor = paragraph('No worlds match those filters.', left, cursor, span, pale) + 8;
+      button('dir-clear', 'Show all worlds', left, cursor, span, 42);
+      cursor += 42;
+    }
+  }
+  if (modal === 'guide') {
+    cursor = heading('Fronts', 'Andromeda', left, cursor, span);
+    cursor =
+      paragraph(
+        'Select a territory to read its briefing. Select it again to enter the system. The ship marker shows your current orbit.',
+        left,
+        cursor,
+        span,
+      ) + 18;
+    cursor = heading('Control', 'Region majority', left, cursor, span);
+    cursor =
+      paragraph(
+        'A faction needs more than half of all regions to hold a world. Hatched plates and dashes mean there is no current report.',
+        left,
+        cursor,
+        span,
+      ) + 6;
+    factions.forEach((team, index) => {
+      metal(ui, left, cursor + 1, span, 38);
+      ui.image('faction' + index, left + 19, cursor + 21, 32, 32);
+      ui.text(team.name, left + 48, cursor + 21, size, team.color, 'signal', 'left', span - 48);
+      cursor += 42;
+    });
+    cursor = heading('Lattice', 'Hostile activity', left, cursor + 14, span);
+    cursor =
+      paragraph(
+        'A faction can hold a region under attack. Without a Lattice report, its threat level is unknown.',
+        left,
+        cursor,
+        span,
+      ) + 17;
+    cursor = heading('Navigation', 'Map controls', left, cursor, span);
+    cursor = paragraph(
+      'Drag to turn or pan after zooming. Use Q and E to rotate, T to change view, M to find worlds and Enter to inspect. Escape goes back a level. B returns to the bridge.',
+      left,
+      cursor,
+      span,
+    );
+  }
+  ui.clip(null);
+  border(ui, x, y, w, h, kit.edge);
+  const full = cursor - first + gap * 2,
+    visible = bottom - top,
+    maximum = Math.max(0, full - visible);
+  if (maximum > 0) {
+    const thumb = Math.max(16, (visible * visible) / full);
+    ui.rect(x + w - 5, top, 3, visible, edge);
+    ui.rect(x + w - 5, top + (visible - thumb) * Math.min(1, Math.max(0, state.scroll / maximum)), 3, thumb, muted);
+  }
+  return maximum;
+}

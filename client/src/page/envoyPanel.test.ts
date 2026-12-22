@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { districts, type EnvoyMenu } from '../platform/envoys.ts';
 import { factions } from '../platform/portrait/config.ts';
-import { browseRecruitBoard } from '../platform/recruitDesk.ts';
+import { browseRecruitBoard, recruitDesk } from '../platform/recruitDesk.ts';
 import { applicants, confirmation, deskTime, envoyStage, greeting, pledgeLabel } from './envoyPanel.ts';
 
 const data: EnvoyMenu = {
@@ -68,4 +68,30 @@ test('board time counts down to the UTC reset and never displays negative time',
   assert.equal(deskTime(board.resetsAt, day), '24:00:00');
   assert.equal(deskTime(board.resetsAt, board.resetsAt - 10), '00:00:01');
   assert.equal(deskTime(board.resetsAt, board.resetsAt + 35), '00:00:00');
+});
+
+test('the first berth opens the recovered Starfarer separately from new applicants', () => {
+  const dataByKey = new Map<string, string>();
+  const open = () => ({
+    getItem: (key: string) => dataByKey.get(key) ?? null,
+    setItem: (key: string, value: string) => dataByKey.set(key, value),
+  });
+  const service = { seed: 0, points: 0, kills: 13 };
+  const draft = recruitDesk(open, 'Rook', 'Crimson', day, undefined, service);
+  assert.ok(draft.returning);
+  assert.equal(draft.returning.call, draft.survivor);
+  assert.deepEqual([draft.returning.missions, draft.returning.kills, draft.returning.points], [1, 13, 0]);
+  assert.ok(!draft.candidates.some((person) => person.id === draft.returning?.id));
+  const desk = applicants(data, draft, 2);
+  assert.match(desk, /id="evMember"/);
+  assert.ok(desk.includes(draft.returning.call));
+  assert.match(confirmation(draft, draft.candidates[2]!), /first berth at no charge/);
+  assert.equal(dataByKey.size, 0);
+  const hired = recruitDesk(open, 'Rook', 'Crimson', day, { kind: 'pledge', revision: draft.revision }, service);
+  assert.deepEqual(hired.returning, draft.returning);
+  const remote = applicants({ ...data, localCrew: false }, draft, 2);
+  assert.doesNotMatch(remote, /id="evMember"/);
+  const other = recruitDesk(open, 'Rook', 'Crimson', day, undefined, { ...service, seed: 13 });
+  assert.equal(other.returning, undefined);
+  assert.doesNotMatch(applicants(data, other, 2), /id="evMember"/);
 });

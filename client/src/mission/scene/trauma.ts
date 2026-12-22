@@ -1,7 +1,7 @@
 // Local Blood v2 presentation follows mission ticks, even across frames the GPU does not present.
 // Its floor and actor bindings live exactly as long as this run's sparks.
 import { deckLevel } from '../wreck/incline.ts';
-import type { MissionEnemy, MissionState } from '../../rules/mission.ts';
+import type { FlickerState, MissionEnemy, MissionState } from '../../rules/mission.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
 import { depthOf } from './destruction.ts';
 import type { Particle, Run, Spot, Trace } from '../run.ts';
@@ -46,7 +46,12 @@ const contact = {
   clutch: 27,
   sky: 9,
 } as const satisfies Record<NonNullable<MissionEnemy['fall']>, number>;
+// Frame 16 of V3's rupture or frame 20 of the intact fall, sampled at 20 Hz.
+export function flickerGround(e: { flicker?: FlickerState }) {
+  return e.flicker?.burst ? 0.8 : 1;
+}
 function landed(e: MissionEnemy) {
+  if (e.flicker) return flickerGround(e);
   if (e.kind !== 'soldier') return Hostiles.groundAt(e.kind, e.id);
   return min((contact[e.fall ?? 'chest'] - 1) / 20, (e.finishAt ?? Infinity) + 0.25);
 }

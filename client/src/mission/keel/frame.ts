@@ -22,6 +22,9 @@ export interface DeckCamera {
   pitch: number;
   hfov: number;
   rotation?: number;
+  orbit?: { time: number; planet: string };
+  /** Fit an exterior view to the left half of the registry. */
+  preview?: boolean;
 }
 
 /** Bytes of one vertex: position f32×3, uv unorm16×2, lighting unorm8×4. */
@@ -103,4 +106,14 @@ export function look({
 }): DeckCamera {
   const [x, y, z] = target.map((v, i) => v - eye[i]!) as [number, number, number];
   return { eye: [...eye], yaw: Math.atan2(x, -z), pitch: Math.atan2(y, Math.hypot(x, z)), hfov };
+}
+
+/** Keep the passage, crew recess, Operations and hangar at their authored coordinates.
+ *  The first threshold feet are at -5.126, the old bay furniture starts at -5.78. */
+export function joinedDeck<T extends { groups: Group[]; blocks?: readonly { z: number }[] }>(deck: T) {
+  return {
+    ...deck,
+    groups: deck.groups.filter((g) => g.zone !== 'command'),
+    blocks: deck.blocks?.filter((b) => b.z >= -5.5) ?? [],
+  };
 }

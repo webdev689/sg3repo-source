@@ -48,6 +48,9 @@ fn volley(out: &mut Writer<'_>, volley: &Volley) {
 fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     out.open("", "{");
     out.text("kind", foe.kind.name());
+    if let Some(flicker) = &foe.flicker {
+        flicker.write(out);
+    }
     out.number("x", foe.x);
     out.number("z", foe.z);
     out.whole("id", foe.id);
@@ -238,6 +241,7 @@ impl Run {
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
         out.open("", "{");
         out.text("step", self.step.name());
+        self.write_rack(out);
         out.number("t", self.t);
         out.number("age", self.age);
         out.number("furthestZ", self.furthest_z);

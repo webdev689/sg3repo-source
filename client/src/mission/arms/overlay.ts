@@ -11,9 +11,11 @@ import { eject, flashGrade, lightCel } from './ignition.ts';
 import { brace } from './brace.ts';
 import { cast } from './beacon.ts';
 import { LEFT_PAD, VIEW_STRIDE, fluid, prepareWeaponCel } from './cel.ts';
+import { weaponClass } from '../../platform/armory.ts';
 import { fragCast } from './frag.ts';
 import { guns, type Gun, type WeaponState } from './guns.ts';
 import {
+  drawCompactGun,
   fieldLayout,
   fieldVitals,
   type Identity,
@@ -152,11 +154,10 @@ function panelGun(key: WeaponState['gun'] | undefined, armory: WeaponState['armo
   if (!base) return;
   const arm = equip(key, armory);
   if (!arm) return base;
-  const type = ['rifle', 'lmg', 'sniper', 'shotgun', 'handgun'][arm.variant >> 1]!;
   return {
     ...base,
     name: arm.weapon,
-    type,
+    type: weaponClass(arm.variant),
     mag: arm.mag,
     interval: arm.interval,
     reload: arm.reload,
@@ -175,7 +176,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
         const sight = s.armory && held?.name === s.armory.weapon ? s.armory.sight : 0;
         const icon = held && firearmIcon(held.name, sight, true);
         if (icon) ctx.drawImage(icon, x, y, 64, 28);
-        else if (iconAtlas.small) ctx.drawImage(iconAtlas.small, 0, i * 28, 64, 28, x, y, 64, 28);
+        else drawCompactGun(ctx, iconAtlas.small, i, x, y);
       },
     },
     ARMORY,
@@ -362,6 +363,9 @@ export function draw(
       ctx.restore();
     }
     if (s.blade && stow < 1) drawBlade(ctx, s, e);
+  }
+  // Free hands can brace on a ledge or throw a frag before the first firearm.
+  if (!s.outsideView && live) {
     ctx.save();
     ctx.translate(e.x, e.h - 432);
     if (s.gripPoint && s.motion && live.fragHands) brace(ctx, s.motion, s.gripPoint, live.fragHands, e);

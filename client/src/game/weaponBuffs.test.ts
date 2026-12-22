@@ -21,12 +21,17 @@ const kit = { guns: { Crimson: gun, Jovian: gun, Dorset: gun, Saturnian: gun, Ga
 const played = { touch: false, pad: false, storable: true };
 const options = { assist: true, steady: false, story: false };
 
-function armed() {
+function armed(deployed = true) {
   const mission = missionFrom(MISSION_WASM);
   mission.make({ version: 3, alias: 'Kestrel', save: 'breach', starter: 'Crimson' }, options, 1847);
   mission.tick({ acts: ['begin'] });
   for (let i = 0; i < 180 && mission.state()?.step === 'crossing'; i++) mission.tick();
-  return { ...mission.state()!, gun: 'Crimson' as const, ammo: { Crimson: 14, Gatling: 0 } };
+  return {
+    ...mission.state()!,
+    ...(deployed && { context: 'deployment' as const }),
+    gun: 'Crimson' as const,
+    ammo: { Crimson: 14, Gatling: 0 },
+  };
 }
 
 test('pause only associates live effects with the active gun, including an empty support gun', () => {
@@ -41,7 +46,7 @@ test('pause only associates live effects with the active gun, including an empty
   assert.equal(read('Gatling', { ...snapshot, weapon: 'Gatling' }).support?.effects, snapshot.effects);
 });
 
-function press(touch: boolean, locked: boolean, weaponEffects: WeaponEffectSnapshot) {
+function press(touch: boolean, locked: boolean, weaponEffects: WeaponEffectSnapshot, deployed = true) {
   const menus: Paused[] = [];
   const shell = new Shell(
     {
@@ -61,7 +66,7 @@ function press(touch: boolean, locked: boolean, weaponEffects: WeaponEffectSnaps
     { ...options, volume: 0.78, sens: 1, saver: false },
     kit,
   );
-  shell.made({ ...armed(), weaponEffects }, []);
+  shell.made({ ...armed(deployed), weaponEffects }, []);
   shell.initialized = true;
   shell.locked = locked;
   setFrame({ run: shell.run, screen: REF_SCREEN, touchMode: touch, padMode: false } as unknown as Frame);
@@ -86,6 +91,16 @@ test('tap and unlocked click inspect a visible icon without firing or changing t
     assert.equal(menus.length, 2);
     assert.equal(menus[1]?.inspectBuffs, undefined);
     assert.deepEqual(shell.take(), { acts: ['pause', 'pause', 'pause'] });
+  }
+});
+
+test('intro buff icons cannot open Starfarer or fire the weapon', () => {
+  for (const touch of [true, false]) {
+    const { shell, menus } = press(touch, false, snapshot, false);
+    assert.equal(menus.length, 0);
+    assert.equal(shell.held, false);
+    assert.equal(shell.touches.size, 0);
+    assert.deepEqual(shell.take(), {});
   }
 });
 

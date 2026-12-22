@@ -32,10 +32,14 @@ fn the_fingerprint_is_the_same_flight_twice_and_moves_with_the_run() {
 fn the_flights_meet_the_brood_the_roar_and_both_deaths() {
     let mut pilot = Pilot::new();
     let mut said = BTreeSet::new();
+    let mut gallery = Vec::new();
     let (mut broken, mut killed, mut emerged) = (0, 0, false);
     while pilot.fly() {
         for event in pilot.run.drain() {
             if let Event::Fx { name, voice, .. } = event {
+                if name.starts_with("flicker") {
+                    gallery.push(name);
+                }
                 said.insert(name);
                 said.extend(voice);
             }
@@ -44,6 +48,8 @@ fn the_flights_meet_the_brood_the_roar_and_both_deaths() {
         killed = killed.max(pilot.run.brood_kills);
         emerged |= pilot.practice.is_some() && pilot.run.step == Step::Emerge;
     }
+    assert!(gallery.starts_with(&["flickerIdle", "flickerCharge", "flickerFire", "flickerShift"]), "{gallery:?}");
+    assert_eq!(gallery.last(), Some(&"flickerDeath"));
     for cue in ["bwSeed", "bwHatch", "bwRage", "bwDeath", "bwDeathR"] {
         assert!(said.contains(cue), "the flights never said {cue}");
     }
@@ -54,8 +60,21 @@ fn the_flights_meet_the_brood_the_roar_and_both_deaths() {
 #[test]
 fn the_pilot_boards_from_the_finished_meeting_and_walks_before_practice() {
     let mut pilot = Pilot::new();
+    let mut recruit = None;
     while !pilot.run.debriefed() {
         assert!(pilot.fly() && pilot.practice.is_none(), "the campaign never finished");
+        let step = pilot.run.step;
+        if let Some(intro) = &pilot.run.profile.intro {
+            assert_eq!(intro.seed, *recruit.get_or_insert(intro.seed), "the recruit changed during {step:?}");
+            assert_eq!(intro.commander, step == Step::Meeting, "commander status at {step:?}");
+            if matches!(step, Step::Boarding | Step::Create | Step::History | Step::Meeting) {
+                assert_eq!((&*intro.vessel, intro.livery), ("Wayfarer", 2));
+            } else {
+                assert!(intro.vessel.is_empty(), "premature commission at {step:?}");
+            }
+        } else {
+            assert!(matches!(step, Step::Crossing | Step::Account), "missing recruit at {step:?}");
+        }
         pilot.run.drain();
     }
     assert!(pilot.run.paused && pilot.run.profile.cleared);

@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
+import { liveries } from '../platform/liveries.ts';
+import { hullLettering, nextVessel, validVesselName, vesselError, vesselName } from '../platform/vesselName.ts';
 import { test } from 'node:test';
 import {
   accountCard,
+  defeatCard,
+  commissionCard,
+  completeCard,
+  historyCard,
   localPilotCard,
   ALIAS_REFUSED,
   entryRefusal,
@@ -15,6 +21,7 @@ const always = () => true;
 test('solo campaigns ask only for a callsign and describe local saves', () => {
   const html = localPilotCard(true);
   assert.match(html, /Solo campaign/);
+  assert.match(html, /their commander/);
   assert.match(html, /id="alias"[^>]*maxlength="18"/);
   assert.match(html, /id="submitLocal"[^>]*>Continue/);
   assert.match(html, /saves in this browser/);
@@ -75,4 +82,79 @@ test('creation offers facial features and view controls while holding the unmark
   assert.match(card, /id="turnLeft"/);
   assert.match(card, /id="turnRight"/);
   assert.match(card, /Confirm appearance/);
+});
+
+test('registration keeps an uncommissioned ship unnamed', () => {
+  for (const card of [accountCard(true), accountCard(true, true), localPilotCard(false)]) {
+    assert.doesNotMatch(card, /Iron Vow/);
+  }
+});
+
+test('the ship registry offers a text entry, a keyboard-free suggestion and every two-tone livery', () => {
+  const registry = commissionCard('Ari <Rook>');
+  assert.match(registry, /Ari &lt;Rook&gt;/);
+  assert.match(registry, /for="hullName">Vessel name/);
+  assert.match(registry, /id="hullName"[^>]*maxlength="20"/);
+  assert.match(registry, /id="suggest">Suggest/);
+  assert.match(registry, /id="go">Commission vessel/);
+  const submits = registry.match(/<button(?![^>]*type="button")[^>]*>/g) ?? [];
+  assert.equal(submits.length, 1, 'Enter in the name field must never fire a color arrow');
+  assert.match(submits[0], /id="go"/);
+  for (const { name, paint, stripe } of liveries) {
+    assert.ok(registry.includes('aria-label="' + name + '"'));
+    assert.ok(registry.includes(paint));
+    assert.ok(registry.includes(stripe));
+  }
+});
+
+test('only vessel registry names and legacy saves receive a hull name', () => {
+  assert.equal(vesselName(), 'Iron Vow');
+  for (const vessel of ['Ace', 'Air-7', "Crow's Watch", '099', 'x'.repeat(20)]) {
+    assert.ok(validVesselName(vessel));
+    assert.equal(vesselName({ vessel }), vessel);
+  }
+  for (const vessel of ['', 'Yo', ' x7', '7x ', 'a  b', 'Ship-', "'Fox", 'Døme', '<img>', 'a\nb', 'x'.repeat(21)]) {
+    assert.equal(validVesselName(vessel), false, vessel);
+    assert.equal(vesselName({ vessel }), 'Command vessel');
+  }
+});
+
+test('command records name the vessel, keep the field kit separate and carry the ship to debrief', () => {
+  const vessel = 'The <Last> & Final';
+  const history = historyCard(vessel);
+  const appearance = createCard({ face: ['Round'] }, vessel);
+  for (const card of [history, appearance, completeCard(0, false, undefined, vessel)]) {
+    assert.match(card, /The &lt;Last&gt; &amp; Final/);
+    assert.doesNotMatch(card, /<Last>|Militia fatigues|Starting weapon|Random issue|Resume search|Deep Reach wreck/);
+  }
+  assert.match(appearance, /Fleet officer/);
+  assert.match(history, /Take command/);
+  assert.match(history, /Edit look/);
+  assert.match(historyCard(), /Starting weapon/);
+});
+
+test('a phone keyboard and a pad produce legal names without changing what is engraved', () => {
+  for (const input of ['  Rook’s Way  ', "Rook's Way", 'Rook‘s Way']) {
+    const name = hullLettering(input);
+    assert.equal(name, "Rook's Way");
+    assert.equal(vesselName({ vessel: name }), name);
+    assert.equal(vesselError(name), null);
+  }
+  assert.equal(hullLettering('Air‑7'), 'Air-7');
+  assert.match(vesselError('A  B')!, /one space/);
+  assert.match(vesselError('AU')!, /at least 3/);
+  assert.ok(vesselError('Bad\nName'));
+  let name = nextVessel('My custom hull');
+  const seen = new Set<string>();
+  while (!seen.has(name) && seen.size < 20) {
+    assert.ok(validVesselName(name));
+    seen.add(name);
+    name = nextVessel(name);
+  }
+  assert.ok(seen.size >= 2);
+  assert.equal(name, 'Iron Vow');
+});
+
+test('returning from the recorder and specimen section names its quarantine checkpoint', () => {
+  assert.match(defeatCard('survivors', false), /<strong>Quarantine<\/strong>/);
 });

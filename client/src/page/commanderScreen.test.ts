@@ -64,6 +64,15 @@ test('the keys along the foot are those the player plays by, and none for a fing
 test("a commander's place is their checkpoint, and the ship once Raum is behind them", () => {
   assert.equal(placeOf(KESTREL), 'The passage');
   assert.equal(placeOf({ ...KESTREL, save: 'orbit', cleared: true }), 'Iron Vow');
+  const intro = { seed: 1, vessel: 'Long Vigil', livery: 0, commander: true };
+  assert.equal(placeOf({ ...KESTREL, save: 'orbit', cleared: true, intro }), 'Long Vigil');
+});
+
+test('a commander the story has not met yet is not named', () => {
+  const unmet = { ...KESTREL, intro: { seed: 1, vessel: '', livery: 0, commander: false } };
+  const shown = screen({ slots: [unmet, null, null, null] });
+  assert.doesNotMatch(shown, /Kestrel/);
+  assert.match(shown, /<h2>Commander<\/h2>/);
 });
 
 test('Delete acts once, after two seconds held; let go sooner it does nothing', () => {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { combatSteps, fragSteps, manual, phases, stageOf } from './introStage.ts';
 
 test("the intro's tables cover its steps", () => {
-  assert.equal(Object.keys(phases).length, 28);
+  assert.equal(Object.keys(phases).length, 30);
   assert.ok(manual.every((step) => step in phases));
   assert.ok(fragSteps.every((step) => combatSteps.includes(step)));
 });

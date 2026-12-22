@@ -4,24 +4,30 @@
 // drawn with WebGPU into a texture the caller gives.
 import type { Stamps } from '../../gpu/gpuTimer.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
+import { liveryOf } from '../../platform/liveries.ts';
+import { vesselName } from '../../platform/vesselName.ts';
 import { crossing } from './crossing.ts';
 import { adaptMaterials } from './adapter.ts';
-import { type DeckCamera, type Group, inflate, look, widened } from './frame.ts';
-import { paper } from './ink.ts';
-import { drawSheet, type Index, makeMaterials } from './pixels.ts';
+import { type DeckCamera, type Group, inflate, joinedDeck, look, widened } from './frame.ts';
+import { paper, rgb } from './ink.ts';
+import { drawSheet, type Index, makeMaterials, type Materials } from './pixels.ts';
 import { type Draw, gpuRenderer, type Ship } from './renderer.ts';
 
 /** A ship's parts besides its vertices, as `assets/keel.js` carries them. */
 interface Parts {
   ext: boolean;
   name: string;
+  fields: readonly string[];
   groups: Group[];
   blocks?: readonly { x: number; z: number; w: number; d: number }[];
   atlas: Index & { seed: number; wear: number };
 }
 
 /** A ship ready to draw: its parts, its vertices and its painted atlas. */
-type Scene = Parts & Ship;
+type Scene = Parts & Ship & { palette: string };
+interface Registry {
+  readonly intro?: { readonly vessel: string; readonly livery: number };
+}
 
 /** A camera of the game's: its eye, yaw and pitch, and its vertical field of view, radians. */
 export interface Camera {
@@ -35,9 +41,8 @@ export interface Camera {
 
 const keelRecipe = { version: 1, replace: { floor: 'deck', wall: 'wall', grate: 'grate', hazard: 'lip' } };
 const makeKeel = adaptMaterials(makeMaterials, keelRecipe);
-// The mission's Keel never changes from this fit: steel, the Iron Vow, every module at its higher tier. The seed and
-// the wear are the deck atlas's own.
-const state = { bays: 1, drives: 1, bridge: 1, faction: 'steel', name: 'IRON VOW', seed: 0, wear: 0 };
+// A new registry changes the pigments and lettering, never the deck footprint or installed modules.
+const state = { bays: 1, drives: 1, bridge: 1 };
 
 let inside: Scene | undefined, exterior: Scene | undefined, draw: Draw | undefined;
 
@@ -47,7 +52,7 @@ export function deckBlocks() {
 }
 
 /** The ship `name` of the art: its parts and its vertices, unzipped. */
-async function unpack(name: 'deck' | 'hull'): Promise<Omit<Scene, 'texture'>> {
+async function unpack(name: 'deck' | 'hull'): Promise<Parts & Pick<Ship, 'buffer'>> {
   const fetched = async (art: ArtName) => {
     const response = await fetch(artAt(art));
     if (!response.ok || !response.body) throw Error(`Could not restore the Keel's ${art}: ${response.status}`);
@@ -60,11 +65,39 @@ async function unpack(name: 'deck' | 'hull'): Promise<Omit<Scene, 'texture'>> {
   return { ...parts, buffer };
 }
 
-/** `scene` with its atlas painted from the materials of the Keel's fit. */
-function paintScene(scene: Omit<Scene, 'texture'>): Scene {
-  const b = scene.atlas;
-  const c = drawSheet(makeKeel(state.seed, state.faction, scene.name, scene.ext, state.wear, {}, b.tiles), b);
-  return { ...scene, texture: paper(c).getImageData(0, 0, c.width, c.height) };
+function painted(materials: Materials, index: Index) {
+  const c = drawSheet(materials, index);
+  return paper(c).getImageData(0, 0, c.width, c.height);
+}
+
+/** The round bridge shades its trim with the livery's paint rather than from the atlas. */
+const paintOf = (materials: Materials) => rgb(materials.colors['paint']!).map((channel) => channel / 255);
+
+function paintScene(scene: Parts & Pick<Ship, 'buffer'>): Scene {
+  const { seed, wear, tiles } = scene.atlas;
+  const palette = 'steel';
+  const materials = makeKeel(seed, palette, scene.name, scene.ext, wear, {}, tiles);
+  return { ...scene, palette, paint: paintOf(materials), texture: painted(materials, scene.atlas) };
+}
+
+// A keystroke repaints only two small engravings. A palette change also
+// updates the atlas’s pigment fields and signs. Structural steel stays in its yard finish.
+// Keep the original vertex buffer, atlas and bindings throughout the preview.
+function fitted(scene: Scene, registry?: Registry): Scene {
+  const name = vesselName(registry?.intro).toUpperCase();
+  const { palette } = liveryOf(registry?.intro?.livery);
+  if (scene.name === name && scene.palette === palette) return scene;
+  const { tiles, seed, wear } = scene.atlas;
+  const changed = (key: string) =>
+    key === 'screenShip' || key.startsWith('label_') || (palette !== scene.palette && scene.fields.includes(key));
+  const entries = Object.entries(tiles).filter(([key]) => changed(key));
+  const materials = makeKeel(seed, palette, name, scene.ext, wear, {}, Object.fromEntries(entries));
+  const updates = entries.map(([key, { x, y, w, h }]) => ({
+    x: x - 2,
+    y: y - 2,
+    image: painted(materials, { size: [w + 4, h + 4], tiles: { [key]: { x: 2, y: 2, w, h } } }),
+  }));
+  return { ...scene, palette, name, paint: paintOf(materials), updates };
 }
 
 /** The ships drawn with `draw`. */
@@ -81,34 +114,45 @@ export const Keel = {
    *  pictures drawn into textures of `format`, each pass timed by `stamps`. */
   async prepare(device: GPUDevice, format: GPUTextureFormat, stamps: Stamps): Promise<void> {
     const [deck, hull] = await Promise.all([unpack('deck'), unpack('hull')]);
-    state.seed = deck.atlas.seed;
-    state.wear = deck.atlas.wear;
-    draw = await gpuRenderer(device, format, stamps);
-    inside = paintScene(deck);
+    const map = deck.atlas.tiles['screenMap'];
+    if (!map) throw new Error('The vessel has no galaxy table pane');
+    draw = await gpuRenderer(device, format, map, stamps);
+    inside = paintScene(joinedDeck(deck));
     exterior = paintScene(hull);
   },
 
-  /** Draws the deck from the game's camera `c` into `target`, the galaxy chart turned for time `t`, seconds. */
-  show(c: Camera, t: number, target: GPUTexture): void {
+  /** Draws the deck from the game's camera `c` into `target`, with the pilot's current orbit. */
+  show(c: Camera, t: number, target: GPUTexture, planet: string, profile?: Registry): void {
     const [deck, , paint] = drawn();
     const wide = (2 * Math.atan((Math.tan(c.fov * 0.5) * 16) / 9) * 180) / Math.PI;
     const hfov = widened(wide, target.width, target.height);
-    paint(deck, { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, rotation: t * 0.071 }, state, target);
+    inside = fitted(deck, profile);
+    paint(
+      inside,
+      { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, orbit: { time: t, planet } },
+      state,
+      target,
+    );
   },
 
-  cross(time: number, target: GPUTexture): void {
+  cross(time: number, target: GPUTexture, profile?: Registry): void {
     const [, hull, paint] = drawn();
-    paint(hull, crossing(time, target.width / target.height), state, target);
+    exterior = fitted(hull, profile);
+    paint(exterior, crossing(time, target.width / target.height), state, target);
   },
 
-  /** Draws the ship from outside into `target`; it holds still whatever the time `_t`. */
-  ship(_t: number, target: GPUTexture): void {
+  /** The registry leaves the right side clear for the form. The same lens
+   * settles over 1.2 s, or shows its final position immediately in steady mode. */
+  ship(age: number, target: GPUTexture, profile?: Registry, commission = false): void {
     const [, hull, paint] = drawn();
+    exterior = fitted(hull, profile);
+    const remaining = commission ? Math.max(0, 1 - age / 1.2) ** 3 : 0;
     const cam: DeckCamera = look({
-      eye: [-14, 6.5, 15],
-      target: [0.4, 0, 0],
+      eye: [-14 - remaining * 3, 6.5 + remaining * 1.5, 15],
+      target: [commission ? -1.7 : 0.4, 0, 0],
       hfov: widened(51, target.width, target.height),
     });
-    paint(hull, cam, state, target);
+    if (commission) cam.preview = true;
+    paint(exterior, cam, state, target);
   },
 };

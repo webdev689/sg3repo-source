@@ -6,6 +6,7 @@ import { stageOf } from '../platform/introStage.ts';
 import type { Choice, Commanders, CommanderSaid } from '../platform/messages.ts';
 import { localCrew } from '../platform/starfarer.ts';
 import { artAt } from '../platform/art.ts';
+import { vesselName } from '../platform/vesselName.ts';
 import { bannerChoice, fabric, personalBanner } from './commanderBanner.ts';
 import { titleCaption } from './commanderProgress.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
@@ -29,13 +30,16 @@ const WAITING = {
 export type Glyphs = (slot: number, commander: CommanderSaid) => number;
 
 /** Where a commander's file resumes, in the pause menu's words. */
-export const placeOf = ({ save, cleared }: CommanderSaid): string =>
-  cleared || stageOf(save).screen === 'hub' ? 'Iron Vow' : (recordActions[save] ?? 'The Hollow Orbit');
+export const placeOf = ({ save, cleared, intro }: CommanderSaid): string =>
+  cleared || stageOf(save).screen === 'hub' ? vesselName(intro) : (recordActions[save] ?? 'The Hollow Orbit');
+
+/** The name a slot shows: a commander the story has not met yet has none, as in the pause menu. */
+const nameOf = ({ alias, intro }: CommanderSaid): string => (intro?.commander === false ? 'Commander' : alias);
 
 const slotButton = (menu: Commanders, slot: number, glyphs: Glyphs): string => {
   const commander = menu.slots?.[slot] ?? null;
   const inside = commander
-    ? `${fabric(glyphs(slot, commander))}<strong>${plainText(commander.alias)}</strong><span>${placeOf(commander)}</span>`
+    ? `${fabric(glyphs(slot, commander))}<strong>${plainText(nameOf(commander))}</strong><span>${plainText(placeOf(commander))}</span>`
     : menu.slots
       ? '<strong>+ Create commander</strong><span>Empty</span>'
       : '<strong>—</strong>';
@@ -64,14 +68,14 @@ export function commanderScreen(menu: Commanders, glyphs: Glyphs, steady: boolea
   const plaque = !menu.slots
     ? ''
     : commander
-      ? `<h2>${plainText(commander.alias)}</h2><p>${titleCaption()}</p>
- <dl><div><dt>Checkpoint</dt><dd>${placeOf(commander)}</dd></div><div><dt>Team tags</dt><dd>${stampMask(commander.tags)} / 3</dd></div></dl>`
+      ? `<h2>${plainText(nameOf(commander))}</h2><p>${titleCaption()}</p>
+ <dl><div><dt>Checkpoint</dt><dd>${plainText(placeOf(commander))}</dd></div><div><dt>Team tags</dt><dd>${stampMask(commander.tags)} / 3</dd></div></dl>`
       : `<h2>New commander</h2><p>${NEW_COMMANDER}</p>`;
   const said = menu.refused ?? (menu.busy ? WAITING[menu.busy] : '');
   return `<section id="pause" class="cmScreen" role="dialog" aria-modal="true" aria-labelledby="cmTitle"${steady ? ' data-reduced-motion' : ''}>
  <header><img src="${artAt('pause/logo')}" alt="Stargrim"><h1 class="pPaused" id="cmTitle">Commanders</h1><span class="cmWhose">${plainText(whose)}</span>
  <button type="button" id="cmBack">Title${menu.touch ? '' : `<kbd>${menu.pad ? 'B' : 'Esc'}</kbd>`}</button></header>
- <div class="cmBody"><article class="cmChosen"><div class="pDock"${commander ? '' : ' data-empty'}><canvas class="pauseActor" aria-label="${commander ? plainText(commander.alias) : 'Empty slot'}"${commander ? '' : ' hidden'}></canvas></div>
+ <div class="cmBody"><article class="cmChosen"><div class="pDock"${commander ? '' : ' data-empty'}><canvas class="pauseActor" aria-label="${commander ? plainText(nameOf(commander)) : 'Empty slot'}"${commander ? '' : ' hidden'}></canvas></div>
  <div class="cmPlaque" aria-live="polite">${plaque}</div></article>
  <div class="cmSlots" role="group" aria-label="Commander slots">${Array.from({ length: 4 }, (_none, slot) => slotButton(menu, slot, glyphs)).join('')}</div></div>
  <footer><p id="cmSaid" role="status"${menu.refused ? ' data-refused' : ''}>${plainText(said)}</p><div class="cmKeys" aria-hidden="true">${idle ? hints(menu, !!commander) : ''}</div>

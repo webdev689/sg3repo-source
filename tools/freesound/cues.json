@@ -493,9 +493,9 @@
     {
       "id": "heal",
       "use": "Interface: recovery",
-      "query": "calm chime",
+      "query": "deep chime",
       "seconds": [0.4, 3],
-      "skip": [346116, 876169, 407479, 562292]
+      "skip": [346116, 407479, 562292, 876169, 879787]
     },
     {
       "id": "shimmer",
@@ -552,7 +552,10 @@
       "use": "In the Deep Reach wreck, first contact: a crawl through the duct, to the left",
       "query": "vent footstep",
       "seconds": [1, 8],
-      "skip": [565269, 245200, 444366, 883272]
+      "picked": 650510,
+      "cut": [1.29, 1.1],
+      "mono": true,
+      "gain": -4.5
     },
     {
       "id": "hull.ductRight",
@@ -579,7 +582,11 @@
       "use": "In the Deep Reach wreck, first contact: a vent cover knocked, east",
       "query": "metal hit",
       "seconds": [0.4, 4],
-      "skip": [464255, 453764, 822289, 259553]
+      "picked": 453764,
+      "cut": [0.03, 1.15],
+      "mono": true,
+      "gain": -0.3,
+      "fade": 0.3
     },
     {
       "id": "hull.doorHit1",
@@ -634,16 +641,19 @@
     {
       "id": "hull.doorBreak",
       "use": "In the Deep Reach wreck, first contact: the door breaking open",
-      "query": "metal crash",
+      "query": "dumpster",
       "seconds": [0.6, 5],
-      "skip": [160213, 536777, 485436, 520720]
+      "skip": [104220, 160213, 177959, 471192, 485436, 520720, 536777, 807996]
     },
     {
       "id": "hull.doorRush",
       "use": "In the Deep Reach wreck, first contact: the rush through the broken door",
       "query": "running crowd",
       "seconds": [1, 8],
-      "skip": [241807]
+      "picked": 612143,
+      "cut": [1.5, 2.4],
+      "mono": true,
+      "gain": -8.2
     },
     {
       "id": "hull.hullFlex",
@@ -680,21 +690,24 @@
       "use": "In the Deep Reach wreck, first contact: a hatch dragged",
       "query": "dragging metal",
       "seconds": [1, 8],
-      "skip": [328529, 534853, 697758, 877948]
+      "picked": 543625,
+      "cut": [0.15, 2.6],
+      "mono": true,
+      "gain": -8.1
     },
     {
       "id": "hull.wireSnap",
       "use": "In the Deep Reach wreck, first contact: a wire snapping",
-      "query": "wire snap",
+      "query": "cable snap",
       "seconds": [0.2, 3],
-      "skip": [477641]
+      "skip": [138098, 335756, 477641, 667382, 881276]
     },
     {
       "id": "hull.nestRustle",
       "use": "In the Deep Reach wreck, first contact: the nest rustling",
-      "query": "bugs crawling",
+      "query": "dry leaves",
       "seconds": [1, 10],
-      "skip": [433018, 375916, 390733, 731898]
+      "skip": [375916, 390733, 433018, 731898]
     },
     {
       "id": "dialogue.static",
@@ -711,7 +724,10 @@
       "use": "Dialogue: a Lattice screech",
       "query": "creature shriek",
       "seconds": [0.6, 4],
-      "skip": [763376, 757292]
+      "picked": 789680,
+      "cut": [0.02, 1.3],
+      "mono": true,
+      "gain": -2.2
     },
     {
       "id": "dialogue.scream",
@@ -738,7 +754,11 @@
       "use": "Rooms: the open air on the flight over Raum",
       "query": "desert wind",
       "seconds": [15, 120],
-      "keep": true
+      "picked": 645305,
+      "cut": [13.5, 25.6],
+      "mono": true,
+      "gain": -0.6,
+      "loop": 2
     },
     {
       "id": "raum.transmit",
@@ -787,7 +807,10 @@
       "id": "body.drip",
       "use": "Bodies: blood drips",
       "query": "water drip",
-      "seconds": [0.1, 2]
+      "seconds": [0.1, 2],
+      "picked": 75345,
+      "cut": [0.0, 0.11],
+      "mono": true
     },
     {
       "id": "rescue.arc",
@@ -821,30 +844,40 @@
     {
       "id": "rescue.debris",
       "use": "The rescue: debris rains down",
-      "query": "metal debris",
+      "query": "rubble",
       "seconds": [1, 8],
-      "skip": [637343, 848472, 453499, 461697]
+      "skip": [452670, 453499, 461697, 500029, 637343, 825101, 825110, 848472]
     },
     {
       "id": "blade.draw",
       "use": "Honorblade: drawn",
       "query": "sword draw",
       "seconds": [0.3, 2.5],
-      "keep": true
+      "picked": 417035,
+      "cut": [0.03, 0.62],
+      "mono": true,
+      "gain": 7.1
     },
     {
       "id": "blade.hum",
       "use": "Honorblade: its charge, a loop under the draw",
       "query": "lightsaber hum",
       "seconds": [2, 30],
-      "keep": true
+      "picked": 540214,
+      "cut": [1.35, 1.9],
+      "mono": true,
+      "fade": 1.0,
+      "highpass": 60
     },
     {
       "id": "blade.sheathe",
       "use": "Honorblade: put away",
       "query": "sword sheath",
       "seconds": [0.3, 2],
-      "keep": true
+      "picked": 426326,
+      "cut": [0.05, 0.47],
+      "mono": true,
+      "gain": -4.1
     },
     {
       "id": "blade.light",
@@ -872,7 +905,11 @@
       "use": "Honorblade: it bites",
       "query": "sword hit",
       "seconds": [0.1, 1.5],
-      "keep": true
+      "picked": 547042,
+      "cut": [0, 0.55],
+      "mono": true,
+      "gain": 0.6,
+      "fade": 0.35
     },
     {
       "id": "shot.Claret",
@@ -984,17 +1021,14 @@
       "use": "Dorset weapons: the Sentry fires",
       "query": "rifle shot",
       "seconds": [0.15, 3],
-      "picked": 450853,
-      "cut": [0.02, 0.25],
-      "mono": true,
-      "gain": -4.2
+      "keep": true
     },
     {
       "id": "shot.Barrage",
       "use": "Dorset weapons: the Barrage fires",
       "query": "heavy gunshot",
       "seconds": [0.15, 3],
-      "skip": [212606, 212602, 505407, 165393]
+      "keep": true
     },
     {
       "id": "shot.Longwatch",
@@ -1011,7 +1045,11 @@
       "use": "Dorset weapons: the Breacher fires",
       "query": "shotgun blast",
       "seconds": [0.15, 3],
-      "skip": [564483, 693507, 318973, 145209]
+      "picked": 318973,
+      "cut": [0, 0.6],
+      "mono": true,
+      "gain": 8.6,
+      "fade": 0.45
     },
     {
       "id": "shot.Marshal",
@@ -1063,7 +1101,10 @@
       "use": "Reloads: a Dorset magazine out",
       "query": "mag release",
       "seconds": [0.05, 2],
-      "skip": [873153, 379978]
+      "picked": 379978,
+      "cut": [0, 0.26],
+      "mono": true,
+      "gain": -6.5
     },
     {
       "id": "reload.magIn",
@@ -1095,7 +1136,7 @@
     {
       "id": "reload.cylinder",
       "use": "Reloads: the Marshal, its cylinder opens and locks",
-      "query": "revolver cylinder",
+      "query": "revolver open",
       "seconds": [0.1, 2],
       "skip": [139001]
     },
@@ -1114,145 +1155,230 @@
       "use": "Reloads: the Marshal, rounds go in",
       "query": "loading bullets",
       "seconds": [0.1, 2.5],
-      "skip": [240698, 645778, 388819]
+      "picked": 388819,
+      "cut": [0.21, 0.24],
+      "mono": true,
+      "gain": 0.5
     },
     {
       "id": "court.step",
       "use": "Silent now, Sol Court: the player's footsteps",
       "query": "footsteps stone",
-      "seconds": [0.1, 4]
+      "seconds": [0.1, 4],
+      "picked": 521590,
+      "cut": [0.09, 0.35],
+      "mono": true,
+      "gain": 0.4
     },
     {
       "id": "court.open",
       "use": "Silent now, Sol Court: a desk or a market stall opens",
       "query": "menu open",
-      "seconds": [0.1, 2]
+      "seconds": [0.1, 2],
+      "picked": 886117,
+      "cut": [0.0, 0.4],
+      "mono": true,
+      "gain": 0.1
     },
     {
       "id": "court.close",
       "use": "Silent now, Sol Court: a desk or a market stall closes",
       "query": "menu close",
-      "seconds": [0.1, 2]
+      "seconds": [0.1, 2],
+      "picked": 886118,
+      "cut": [0.0, 0.4],
+      "mono": true,
+      "gain": 2.5
     },
     {
       "id": "court.buy",
       "use": "Silent now, Sol Court: something is bought",
       "query": "coins",
-      "seconds": [0.2, 2.5]
+      "seconds": [0.2, 2.5],
+      "picked": 847341,
+      "cut": [0.0, 0.23],
+      "mono": true,
+      "gain": 5.7
     },
     {
       "id": "court.refuse",
       "use": "Silent now, Sol Court: a purchase is refused",
       "query": "error beep",
-      "seconds": [0.1, 2]
+      "seconds": [0.1, 2],
+      "picked": 581604,
+      "cut": [0.0, 0.18],
+      "mono": true,
+      "gain": -7.9
     },
     {
       "id": "court.ward",
       "use": "Silent now, Sol Court: a ward's name appears as the player enters it",
       "query": "soft chime",
-      "seconds": [0.4, 4]
+      "seconds": [0.4, 4],
+      "picked": 876011,
+      "cut": [0.0, 0.6],
+      "mono": true,
+      "gain": -12.6
     },
     {
       "id": "court.hold",
       "use": "Silent now, Sol Court and the Iron Vow: the hold to travel fills",
-      "query": "power up",
-      "seconds": [0.4, 3]
+      "query": "charge up",
+      "seconds": [0.4, 3],
+      "skip": [220173, 478343, 647977, 869695]
     },
     {
       "id": "court.market",
       "use": "Sol Court: the market's murmur, a loop under the music",
       "query": "market crowd",
-      "seconds": [15, 90]
+      "seconds": [15, 90],
+      "picked": 704777,
+      "cut": [36.0, 20.0],
+      "mono": true,
+      "gain": -7.1,
+      "loop": 2
     },
     {
       "id": "menu.move",
       "use": "Silent now, menus: moving from one button to the next",
       "query": "ui hover",
-      "seconds": [0.03, 0.6]
+      "seconds": [0.03, 0.6],
+      "picked": 886114,
+      "cut": [0.0, 0.06],
+      "mono": true,
+      "gain": 1.9
     },
     {
       "id": "menu.open",
       "use": "Silent now, menus: the pause menu opens",
       "query": "interface open",
-      "seconds": [0.1, 2]
+      "seconds": [0.1, 2],
+      "picked": 886117,
+      "cut": [0.0, 0.4],
+      "mono": true,
+      "gain": 0.1
     },
     {
       "id": "menu.close",
       "use": "Silent now, menus: the pause menu closes",
       "query": "interface close",
-      "seconds": [0.1, 2]
+      "seconds": [0.1, 2],
+      "picked": 886118,
+      "cut": [0.0, 0.4],
+      "mono": true,
+      "gain": 2.5
     },
     {
       "id": "menu.wear",
       "use": "Silent now, menus: a banner, title, outfit or headset is changed",
       "query": "fabric",
-      "seconds": [0.1, 2]
+      "seconds": [0.1, 2],
+      "picked": 493505,
+      "cut": [0.05, 0.55],
+      "mono": true,
+      "gain": 17.4
     },
     {
       "id": "move.crouch",
       "use": "Silent now, movement: crouching and standing up",
       "query": "cloth movement",
-      "seconds": [0.1, 2]
+      "seconds": [0.1, 2],
+      "picked": 777852,
+      "cut": [0.02, 0.22],
+      "mono": true,
+      "gain": -5.0
     },
     {
       "id": "fight.near",
       "use": "Silent now, fights: a soldier's round passes close",
       "query": "bullet whiz",
-      "seconds": [0.1, 2]
+      "seconds": [0.1, 2],
+      "picked": 789222,
+      "cut": [0.03, 0.4],
+      "mono": true,
+      "gain": -11.1
     },
     {
       "id": "fight.low",
       "use": "Silent now, fights: health stays low, a loop",
       "query": "heartbeat",
-      "seconds": [1, 20]
+      "seconds": [1, 20],
+      "picked": 688735,
+      "cut": [0, 4.948],
+      "mono": true,
+      "gain": -9.8,
+      "loop": 0.05
     },
     {
       "id": "fight.defeat",
       "use": "Silent now, fights: the player falls",
       "query": "dark impact",
-      "seconds": [0.5, 6]
+      "seconds": [0.5, 6],
+      "picked": 636880,
+      "cut": [0.0, 2.5],
+      "mono": true,
+      "gain": -12.5
     },
     {
       "id": "fight.pick",
       "use": "Silent now, fights: an orbital call is chosen",
       "query": "ui select",
-      "seconds": [0.05, 1]
+      "seconds": [0.05, 1],
+      "picked": 829014,
+      "cut": [0.0, 0.25],
+      "mono": true,
+      "gain": -1.0
     },
     {
       "id": "fight.ready",
       "use": "Silent now, fights: an orbital call is ready again",
       "query": "ready beep",
-      "seconds": [0.1, 2]
+      "seconds": [0.1, 2],
+      "picked": 881267,
+      "cut": [0.0, 0.8],
+      "mono": true,
+      "gain": -3.9
     },
     {
       "id": "loot.land",
       "use": "Silent now, loot: a drop lands on the floor",
       "query": "item drop",
-      "seconds": [0.1, 2]
+      "seconds": [0.1, 2],
+      "picked": 743234,
+      "cut": [0.0, 0.55],
+      "mono": true,
+      "gain": -3.2
     },
     {
       "id": "foe.soldierStep",
       "use": "Silent now, enemies: a soldier's footsteps",
       "query": "footsteps running",
-      "seconds": [0.1, 8]
+      "seconds": [0.1, 8],
+      "keep": true
     },
     {
       "id": "foe.huskStep",
       "use": "Silent now, enemies: a husk's footsteps",
-      "query": "monster footstep",
-      "seconds": [0.1, 6]
+      "query": "shuffling footsteps",
+      "seconds": [0.1, 6],
+      "skip": [77027, 515783, 529245, 812538]
     },
     {
       "id": "foe.skitterRun",
       "use": "Silent now, enemies: skitterlings running",
-      "query": "insect walking",
-      "seconds": [0.3, 8]
+      "query": "nails tapping",
+      "seconds": [0.3, 8],
+      "skip": [276549]
     },
     {
       "id": "foe.bulwarkStep",
       "use": "Silent now, enemies: the Bulwark's footsteps",
       "query": "giant footstep",
-      "seconds": [0.2, 6]
+      "seconds": [0.2, 6],
+      "picked": 813056,
+      "cut": [0.57, 1.0],
+      "mono": true,
+      "gain": -15.2
     }
   ]
 }

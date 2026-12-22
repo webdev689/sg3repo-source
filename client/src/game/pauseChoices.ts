@@ -1,26 +1,11 @@
-// What a press in the pause menu asks of the run, or null where the run would not take it: a weapon taken up or
-// reloaded from the pack, and an outfit put on.
+// Clothes the player picks for their commander: what the run takes, or null where it would not.
 import { style } from '../mission/crew/look.ts';
 import { stageOf } from '../platform/introStage.ts';
-import { inMission } from '../platform/missionAccess.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
-import { canDress, canOperate, type FieldRun, type Kit } from './menuState.ts';
+import { canDress, type FieldRun } from './menuState.ts';
 
 type Chosen<K extends Choice['kind']> = Extract<Choice, { kind: K }>;
-
-/** Whether the player may change their weapon from the pack: armed, on their feet, and in the field. */
-export const canEquip = (run: FieldRun, profile: MissionFile): boolean =>
-  inMission(run.step, profile.practice, profile.drill) && canOperate(run) && !!run.gun;
-
-/** The pack's `action` on the weapon it names: none where the player has not that weapon, holds it already, or would
- *  reload one that is full. */
-export function packAct(run: FieldRun, profile: MissionFile, { action }: Chosen<'packAction'>, guns: Kit['guns']) {
-  const gun = action === 'secondary' ? 'Gatling' : action === 'primary' ? profile.starter : run.gun;
-  if (!gun || run.ammo[gun] === undefined) return null;
-  const full = run.armory?.foundry === gun ? run.armory.mag : guns[gun].mag;
-  return (action === 'reload' ? run.ammo[gun] >= full : gun === run.gun) ? null : action;
-}
 
 /** The outfit and headset chosen: none where they are worn already or are no such clothes, or where the player may not
  *  dress. From the pause menu (`paused`) the run must be paused; elsewhere the clothes name their `owner`, the one

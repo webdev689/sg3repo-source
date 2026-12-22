@@ -1,13 +1,11 @@
 import { localMarketGlyphs } from '../platform/marketDesk.ts';
 import type { ArmoryChoice } from '../platform/armory.ts';
 import { fetchCatalog, fitting, nextOption, picture } from './fieldArmory.ts';
-// The Hollow Orbit's menus on the page, as ChatGPT built them (`src/interface.js`, `src/style.css` and the menus' part
-// of `src/shell.html` and `src/game.js`): the stage that holds the game's canvas, the record's panel over it, the skip
-// and practice buttons, the line a screen reader is told and the covering line. The game opens each menu with the
-// state it shows; each choice goes back to it. The settings are kept in the browser, as the reference keeps them.
+// The worker owns game state. The page owns focus, accessible names and browser preferences.
 import type { Choice, Loading, Menu, MenuSaid, Paused, Prefs, SkipLabel, ToGame } from '../platform/messages.ts';
 import {
   openAccount,
+  openCommission,
   openCreate,
   openHistory,
   openLocalPilot,
@@ -30,11 +28,14 @@ import {
   type Panel,
   recordFocus,
   recordKeys,
+  pauseStart,
+  resumeKey,
   TAB_COUNT,
 } from './menuKeys.ts';
-import { inMission } from '../platform/missionAccess.ts';
-import { commandRecord, type CommandRecord } from '../platform/commandRecord.ts';
-import { localCrew, selectedStarfarer, type Starfarer } from '../platform/starfarer.ts';
+import { pauseContext } from '../platform/missionAccess.ts';
+import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
+import { commandRecord } from '../platform/commandRecord.ts';
+import { localCrew, selectedStarfarer } from '../platform/starfarer.ts';
 import { titleList } from './commanderProgress.ts';
 import { soloRoster, type SocialHost } from '../platform/social.ts';
 import { personalBanner } from './commanderBanner.ts';
@@ -42,10 +43,9 @@ import { CommanderPanel, DELETE_BUTTON } from './commanderScreen.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import { AppPart } from './menuDesktop.ts';
-import { showEven } from './evenPixels.ts';
+import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
-import { stageOf } from '../platform/introStage.ts';
 
 export { readPrefs };
 
@@ -63,10 +63,10 @@ const PLAYING = {
   title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
   drill: 'Throw drill. Hold Q and press 1 to call the Gatling. G for frag, H for hands, P for menu.',
   orbit:
-    'Aboard Iron Vow in orbit. P opens the pause menu. Hold N, Y on a controller, or the Sol Court button to transmat back.',
+    'Aboard your vessel in orbit. P opens the pause menu. Hold N, Y on a controller, or the Sol Court button to transmat back.',
   court:
-    'Sol Court on Raum. P or Start opens Social. Hold N, Y on a controller, or the Vessel button to board Iron Vow.',
-  raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, I for Starfarer, P for controls.',
+    'Sol Court on Raum. Tab or View opens the city directory. P, Esc or Start opens the pause menu. Hold N, Y on a controller, or the Vessel button to board your vessel.',
+  raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, P or Esc to pause.',
 } as const;
 
 /** What covers the stage, by why. */
@@ -108,12 +108,10 @@ export class Menus implements Panel {
   /** Snapshot restored when the player cancels a settings reset. */
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
-  private lead: Starfarer | null = null;
-  private command: CommandRecord | null = null;
   social?: SocialHost;
   private roster: ReturnType<typeof wireSocial> | null = null;
-  private fieldTab = false;
-  private actor: ImageBitmap | null = null;
+  firstPauseTab: number = TAB_COUNT - 1;
+  private readonly figures = new PauseFigures();
   /** The title's commander screen, while it is open. */
   private commanders: CommanderPanel | null = null;
   /** The slot of the commander played, whose own banner, title and crew the browser keeps. */
@@ -190,9 +188,8 @@ export class Menus implements Panel {
         else this.close();
         return;
       case 'pauseActor':
-        this.actor?.close();
-        this.actor = said.picture;
-        this.drawActor();
+        this.figures.set(said.picture, said.soldier);
+        if (['paused', 'commanders'].includes(this.route)) this.drawFigures();
         return;
       case 'portrait':
         this.picture?.close();
@@ -280,16 +277,6 @@ export class Menus implements Panel {
     return commanderStorage(this.storage, this.slot)();
   }
 
-  private drawActor(): void {
-    if (!this.actor || !['paused', 'commanders'].includes(this.route)) return;
-    for (const canvas of this.panel.querySelectorAll<HTMLCanvasElement>('canvas.pauseActor'))
-      showEven(canvas, this.actor);
-  }
-
-  get firstPauseTab(): number {
-    return this.fieldTab ? 0 : 1;
-  }
-
   pauseSelect(index: number, focus = true): void {
     const first = this.firstPauseTab;
     const count = TAB_COUNT - first;
@@ -360,8 +347,9 @@ export class Menus implements Panel {
     this.route = kind;
     panel.hidden = false;
     this.part('skip').hidden = true;
-    const field = ['create', 'history', 'account', 'policy'].includes(kind);
+    const field = ['commission', 'create', 'history', 'account', 'policy'].includes(kind);
     panel.className = (field ? 'field' : kind === 'complete' ? 'end' : 'center') + ' view-' + kind;
+    if (['commission', 'create', 'history'].includes(kind)) panel.classList.add('creator');
     switch (menu.kind) {
       case 'commanders':
         // The pause menu's frame, and its place on every screen size.
@@ -373,6 +361,9 @@ export class Menus implements Panel {
       case 'account':
         if (menu.online) openAccount(this, menu.storable);
         else openLocalPilot(this, menu.storable);
+        break;
+      case 'commission':
+        openCommission(this, menu);
         break;
       case 'create':
         openCreate(this, menu);
@@ -411,13 +402,13 @@ export class Menus implements Panel {
         });
         break;
       case 'complete':
-        panel.innerHTML = completeCard(menu.tags, menu.practice, menu.bank);
+        panel.innerHTML = completeCard(menu.tags, menu.practice, menu.bank, menu.vesselName);
         this.click('finish', () => this.choose({ kind: 'finish' }));
         if (!menu.practice) this.click('board', () => this.choose({ kind: 'board' }));
         break;
     }
     // Keep keyboard focus inside the active panel. Never open a touch keyboard on entry.
-    if (menu.kind === 'paused' && this.fieldTab && menu.focus === 'utility') {
+    if (menu.kind === 'paused' && this.firstPauseTab === 0 && menu.focus === 'utility') {
       const slot = panel.querySelector<HTMLElement>('#packGrid button[aria-pressed="true"]');
       if (slot) {
         recordFocus(slot);
@@ -425,7 +416,7 @@ export class Menus implements Panel {
         return;
       }
     }
-    if (menu.kind === 'paused' && this.fieldTab && menu.inspectBuffs) {
+    if (menu.kind === 'paused' && this.firstPauseTab === 0 && menu.inspectBuffs) {
       const buffs = panel.querySelector<HTMLButtonElement>('#inspectBuffs');
       if (buffs) return recordFocus(buffs);
     }
@@ -434,58 +425,20 @@ export class Menus implements Panel {
     else (panel.firstChild as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
 
+  private drawFigures() {
+    for (const [soldier, picture] of this.figures.entries()) {
+      const selector = soldier ? 'canvas[data-field-actor]' : 'canvas.pauseActor';
+      for (const canvas of this.panel.querySelectorAll<HTMLCanvasElement>(selector)) showEven(canvas, picture);
+    }
+  }
+
   private openPaused(run: Paused): void {
-    this.fieldTab = inMission(run.step, run.practice, run.drill);
-    const kept = () => this.commanderKept();
-    const crew = run.localCrew ? localCrew(kept, run.alias) : null;
-    if (this.paused !== run) {
-      this.lead = this.fieldTab && crew ? selectedStarfarer(crew, run.alias) : null;
-      this.command = crew ? commandRecord(crew, run.alias) : null;
-    }
+    this.firstPauseTab = pauseStart(run);
+    const intro = this.firstPauseTab === TAB_COUNT - 1;
+    if (intro) this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen);
+    else this.openCrew(run);
     this.paused = run;
-    const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
-    const banner = personalBanner(run.alias, grants, kept);
-    const titles = titleList(run.alias, run.earnedTitles, kept);
-    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, this.lead, this.command, banner, titles);
-    wireCommander(
-      this.part('pause'),
-      run.commanderLook,
-      banner,
-      titles,
-      run.canDress
-        ? (outfit, headset) => {
-            this.choose({ kind: 'wardrobe', outfit, headset });
-            if (run.commanderLook) this.paused = { ...run, commanderLook: { ...run.commanderLook, outfit, headset } };
-            return true;
-          }
-        : undefined,
-    );
-    for (const name of this.panel.querySelectorAll('[data-alias]')) name.textContent = run.alias;
-    for (const arrow of this.panel.querySelectorAll<HTMLButtonElement>('[data-turn]')) {
-      this.click(arrow.id, () =>
-        this.choose({ kind: 'turnCommander', direction: arrow.dataset['turn'] === 'left' ? -1 : 1 }),
-      );
-    }
-    this.drawActor();
-    if (this.fieldTab) {
-      bindInventory(this, run);
-      if (this.lead) wireStarfarer(this.part('pause'), this.lead, run);
-      if (run.primary && !run.rescue) {
-        const root = this.part('pause');
-        wireArmory(root, wireWeapon(root), run.primary, run.canOperate, (selection) =>
-          this.choose({ kind: 'armory', selection }),
-        );
-      }
-    }
-    const hub = stageOf(run.step).screen === 'hub';
-    this.roster = wireSocial(
-      this.part('pause'),
-      this.social,
-      run.social ?? soloRoster(run.alias, hub ? 'orbit' : 'mission', hub ? 'Iron Vow' : 'The Hollow Orbit'),
-      banner,
-      titles,
-    );
-    this.pauseSelect(run.openSocial ? 2 : this.firstPauseTab, false);
+    this.pauseSelect(!intro && run.openSocial ? 2 : this.firstPauseTab, false);
     for (let i = this.firstPauseTab; i < TAB_COUNT; i++) this.click('pauseTab' + i, () => this.pauseSelect(i));
     const settings = this.part('pauseView3');
     settings.dataset['category'] = this.settingGroup;
@@ -506,6 +459,58 @@ export class Menus implements Panel {
     this.app?.fill();
   }
 
+  private openCrew(run: Paused): void {
+    const context = pauseContext(run);
+    const kept = () => this.commanderKept();
+    const crew = run.localCrew ? localCrew(kept, run.alias) : null;
+    const lead = context === 'deployment' ? (run.soldier ?? (crew ? selectedStarfarer(crew, run.alias) : null)) : null;
+    const command = crew ? commandRecord(crew, run.alias) : null;
+    const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
+    const banner = personalBanner(run.alias, grants, kept);
+    const titles = titleList(run.alias, run.earnedTitles, kept);
+    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles);
+    if (!run.anonymous)
+      wireCommander(
+        this.part('pause'),
+        run.commanderLook,
+        banner,
+        titles,
+        run.canDress
+          ? (outfit, headset) => {
+              this.choose({ kind: 'wardrobe', outfit, headset });
+              if (run.commanderLook) this.paused = { ...run, commanderLook: { ...run.commanderLook, outfit, headset } };
+              return true;
+            }
+          : undefined,
+      );
+    for (const name of this.panel.querySelectorAll('[data-alias]'))
+      name.textContent = run.anonymous ? 'Commander' : run.alias;
+    for (const arrow of this.panel.querySelectorAll<HTMLButtonElement>('[data-turn]')) {
+      this.click(arrow.id, () =>
+        this.choose({ kind: 'turnCommander', direction: arrow.dataset['turn'] === 'left' ? -1 : 1 }),
+      );
+    }
+    this.drawFigures();
+    if (context === 'deployment') {
+      bindInventory(this, run);
+      if (lead) wireStarfarer(this.part('pause'), lead, run);
+      if (run.primary && !run.rescue) {
+        const root = this.part('pause');
+        wireArmory(root, wireWeapon(root), run.primary, run.canOperate, (selection) =>
+          this.choose({ kind: 'armory', selection }),
+        );
+      }
+    }
+    const [place, name] =
+      context === 'city'
+        ? (['space', 'Sol Court'] as const)
+        : context === 'vessel'
+          ? (['orbit', run.vesselName ?? DEFAULT_VESSEL] as const)
+          : (['mission', 'The Hollow Orbit'] as const);
+    const social = run.social ?? soloRoster(run.alias, place, name);
+    this.roster = wireSocial(this.part('pause'), this.social, social, banner, titles);
+  }
+
   /** The menu closes, as the game leaves it. Focus left inside it goes back to the game's canvas. */
   private close(): void {
     this.commanders = null;
@@ -514,11 +519,8 @@ export class Menus implements Panel {
     const held = this.panel.contains(this.page.activeElement);
     this.panel.hidden = true;
     this.panel.innerHTML = '';
-    this.actor?.close();
-    this.actor = null;
-    this.lead = null;
-    this.command = null;
-    this.fieldTab = false;
+    this.figures.clear();
+    this.firstPauseTab = TAB_COUNT - 1;
     this.paused = null;
     this.settingGroup = 'audio';
     this.route = '';
@@ -536,7 +538,7 @@ export class Menus implements Panel {
       this.prefs = withVolume(this.prefs);
       this.send({ kind: 'prefs', prefs: this.prefs });
       if (paused) this.keep();
-    } else if (['escape', 'p', 'i'].includes(key) && this.route === 'paused') this.resume();
+    } else if (paused && resumeKey(this, key)) this.resume();
     else if (key === 'escape' && this.route === 'policy') this.page.getElementById('backPolicy')?.click();
   }
 

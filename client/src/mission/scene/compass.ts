@@ -1,5 +1,7 @@
 // Bearings use the wrist map's axes. Behind the pilot, pins stop at the
 // edge of the tape and a chevron indicates the shorter turn.
+import { compassPin } from './compassPin.ts';
+import { intakeGuide } from './intake.ts';
 import type { Run } from '../run.ts';
 import type { Ctx } from './frame.ts';
 import type { Edges } from './screen.ts';
@@ -67,9 +69,13 @@ export function navigation(run: Run, target = -1, drill = false) {
       distance: Math.ceil(distance(x, z)),
     });
   };
-  const travel = transit(s, p.z, complete, clear, run.furthestZ);
+  const travel = transit(s, p.z, complete, clear, run.furthestZ, !!run.rack);
   if (travel) add(0, travel.z, 0, false, 0, true);
-  else if (s === 'search') {
+  else if (s === 'search' && run.rack) {
+    const guide = intakeGuide(run, false, false);
+    ready = run.rack.near >= 0;
+    if (guide && !ready) add(guide.x, guide.z);
+  } else if (s === 'search') {
     ready = distance(0, rifleZ) < 2.65;
     if ((run.scoutAge ?? age) >= 3.65) add(0, rifleZ);
   } else if (s === 'throw') add(0, drill ? -14 : -50);
@@ -130,7 +136,6 @@ export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly
     ctx.fillRect(x, y, w, h);
   };
   const amber = '#ffd082',
-    ink = '#06101b',
     white = '#eef3ed';
   const shade = ctx.createLinearGradient(-half, 0, half, 0);
   shade.addColorStop(0, '#07101a00');
@@ -164,17 +169,7 @@ export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly
   for (let i = 0; i < 3; i++) fill(i - 2, 12 + i, 5 - i * 2, 1, white);
   for (const { x, turn, id, focus, threat } of marks) {
     const tone = threat ? '#ff7769' : focus ? '#85f8db' : amber;
-    const radius = id ? 7 : 5;
-    for (let y = -radius; y <= radius; y++) {
-      const w = radius - Math.abs(y);
-      fill(x - w - 1, 22 + y, 2 * w + 3, 1, ink);
-      fill(x - w, 22 + y, 2 * w + 1, 1, tone);
-    }
-    if (id) {
-      ctx.font = '9px Space, sans-serif';
-      ctx.fillStyle = ink;
-      ctx.fillText(String(id), x + 0.5, 25.5);
-    } else fill(x - 1, 21, 3, 3, ink);
+    compassPin(ctx, x, 22, tone, id);
     if (turn && x === turn * span) {
       for (let y = -3; y <= 3; y++) fill(x + turn * (12 - Math.abs(y)) - 1, 22 + y, 2, 1, tone);
     }

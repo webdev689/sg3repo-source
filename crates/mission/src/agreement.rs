@@ -1,8 +1,10 @@
 //! What the mission agrees on wherever it runs: the reference's own scripted pilot (`tests/play.cjs` at 60 Hz on path
-//! 3, aim assistance on) flies the campaign from the title to the debrief, boards the Keel and walks into the
-//! passage. It then flies the title's vault practice the other way round, the right shoulder first. Its fingerprint,
-//! over the state after every tick and every event said, is pinned in `crates/mission/agreed.txt`, checked by the
-//! mission's own test and through its WebAssembly door by the page's.
+//! 3, aim assistance on) flies the recruit through the wreck, commissions a vessel, creates the commander and
+//! walks into the passage. It then flies the title's vault practice the other way round, the right shoulder first.
+//! Its fingerprint over the state after every tick and every event said is pinned in `crates/mission/agreed.txt`,
+//! checked by the mission's own test and through its WebAssembly door by the page's.
+
+mod search;
 
 use crate::events::{Act, Command, Held, Input};
 use crate::foes::bulwark_sites;
@@ -37,8 +39,10 @@ pub struct Pilot {
     pub run: Run,
     /// The iterations flown.
     pub turns: u32,
-    /// The starter the history issued.
+    /// The primary taken off the wall before meeting the commander.
     pub first: Option<Gun>,
+    /// Arrival at the gallery, timed from the bend so the pilot can watch the first beam.
+    gallery: Option<f64>,
     pub first_shot: bool,
     pub training_reload: bool,
     pub heavy_switch: bool,
@@ -65,6 +69,7 @@ impl Pilot {
             run: Run::new(Profile::new_file(), None, OPTIONS, SEED),
             turns: 0,
             first: None,
+            gallery: None,
             first_shot: false,
             training_reload: false,
             heavy_switch: false,
@@ -165,42 +170,10 @@ impl Pilot {
             }
             Step::Orbit => held.z = -1.0,
             Step::Account => return self.form(&Act::Account { alias: ALIAS.into() }),
+            Step::Commission => return self.form(&Act::Commission { name: "Wayfarer".into(), livery: 2 }),
             Step::Create => return self.form(&Act::Look { look: LOOK_OPTIONS.map(|(_, count)| count - 1) }),
-            Step::History => {
-                self.form(&Act::History { origin: PATH, path: PATH });
-                self.first = self.run.profile.starter;
-                return true;
-            }
-            Step::Search if self.run.rescuing() => {
-                use crate::rescue::{HALE, Phase, SHELTER};
-                match self.run.rescue.map(|rescue| rescue.phase()) {
-                    Some(Phase::Find) if self.run.near(HALE.0, HALE.1) > 1.25 => {
-                        held = self.drive(HALE.0, HALE.1, false);
-                    }
-                    Some(Phase::Carry) if self.run.near(SHELTER.0, SHELTER.1) > 0.85 => {
-                        let dist = self.run.near(SHELTER.0, SHELTER.1);
-                        held.x = (SHELTER.0 - self.run.player.x) / dist;
-                        held.z = (self.run.player.z - SHELTER.1) / dist;
-                    }
-                    Some(Phase::Find | Phase::Carry) => self.command(Command::Use),
-                    Some(Phase::Aid | Phase::Revive) => held.interact = true,
-                    _ => {}
-                }
-            }
-            Step::Search => {
-                if self.run.player.z > 429.9 {
-                    // Clear the crash seat before cutting back into the aisle.
-                    held = self.drive(-1.4, 429., false);
-                } else if let Some(arrived) = self.run.scout_at {
-                    // Time the watch from the approach, not from waking up on the other deck.
-                    held = self.approach(295.78, 0., -0.055);
-                    if self.run.t - arrived >= 5.6 && self.run.near(0., 294.) < 2.0 {
-                        self.command(Command::Use);
-                    }
-                } else {
-                    held = self.march();
-                }
-            }
+            Step::History => return self.form(&Act::History { origin: PATH, path: PATH }),
+            Step::Search => held = self.search(),
             Step::Throw => {
                 // Centre the throw down the open launch lane. All corridor encounters are complete.
                 let me = self.run.player;
@@ -228,7 +201,7 @@ impl Pilot {
                     held.fire = true;
                     held.aim = true;
                     self.first_shot = true;
-                } else if self.first_shot && self.run.action == Action::Fire {
+                } else if self.first_shot && self.run.action == Action::Idle {
                     self.command(Command::Reload);
                     self.training_reload = true;
                 }
@@ -397,10 +370,23 @@ impl Pilot {
             return Held::default();
         }
         let me = self.run.player;
+        if step == Step::Survivors && me.z > 136. {
+            // Round the corner before engaging. Watch the glass shot through the first reposition.
+            if me.z > 155. {
+                return self.march();
+            }
+            let arrived = *self.gallery.get_or_insert(self.run.t);
+            if self.run.t - arrived < 2.6 {
+                return if me.z > 151. { self.march() } else { Held::default() };
+            }
+        }
         let mut target = None;
         let mut best = f64::INFINITY;
         let guarding = step == Step::Breach && self.run.age < 10.2;
         for foe in self.run.host.iter().filter(|foe| foe.hp > 0.0 && foe.t >= 0.0) {
+            if foe.phased() {
+                continue;
+            }
             // Let a contact clear the lip of the vent or the falling hatch before taking aim.
             if guarding && (foe.t < 0.38 || foe.kind == Kind::Husk) {
                 continue;

@@ -1,0 +1,106 @@
+'use strict';
+// The three v3 study silhouettes in growth family order. Keep each
+// wardrobe, crystal mesh and stance together through every clip.
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { clips } = require('./flicker.cjs');
+const { composite } = require('./composite.cjs');
+const forms = [
+  ['jovian', 2505],
+  ['medic', 3039772198],
+  ['porter', 2330],
+];
+const actions = ['idle', 'listen', 'walk', 'hurt', 'charge', 'fire', 'recover', 'stun', 'shift', 'death', 'burst'];
+const palette = new Map();
+const frames = [];
+const reference = createHash('sha256');
+
+// V3 stage.drawShift, sampled in native pixels before the world-space trails.
+function shift({ cell, mask }, u) {
+  const smooth = (t) => ((t = Math.min(1, Math.max(0, t))), t * t * (3 - 2 * t));
+  const flight = u >= 4 / 29 && u < 24 / 29,
+    travel = Math.max(0, smooth((u - 0.05) / 0.39) - smooth((u - 0.68) / 0.17));
+  for (let i = 0; i < cell.length; i++)
+    if (cell[i]) {
+      const X = i % 160,
+        Y = Math.floor(i / 160);
+      let a = (X >> 1) * 1987 + ((Y + X * 0.55) >> 2) * 4371;
+      a = Math.imul(a ^ (a >>> 6), 0x45d9f3b);
+      const v = ((a ^ (a >>> 14)) & 255) / 255;
+      if (v < travel * 0.51) cell[i] = 0;
+      else if (v < travel * 0.65) cell[i] = mask[i] > 48 ? 0xffb7eaff : 0xff3a50fa;
+      else if (flight && mask[i] < 42) cell[i] = 0xff291129;
+    }
+}
+
+function sockets(q) {
+  const points = new Float32Array([q.bore, q.head, ...q.hands].flatMap(([x, y]) => [x, y]));
+  assert(points.length === 8 && points.every(Number.isFinite) && !q.spill);
+  return Buffer.from(points.buffer);
+}
+
+// FLK3. First the four projected sockets, then Lattice scanline runs
+// (x,y,length and a 16-bit palette index per occupied pixel).
+function encode(q) {
+  const { cell } = q;
+  const bytes = Buffer.allocUnsafe(32 + 5 * cell.length);
+  let n = sockets(q).copy(bytes);
+  for (let pos = 0; pos < cell.length;) {
+    if (!cell[pos]) {
+      pos++;
+      continue;
+    }
+    const start = pos,
+      x = pos % 160;
+    bytes[n++] = x;
+    bytes[n++] = Math.floor(pos / 160);
+    const length = n++;
+    const end = pos + 160 - x;
+    while (pos < end && cell[pos]) {
+      const color = cell[pos++];
+      if (!palette.has(color)) palette.set(color, palette.size);
+      bytes.writeUInt16LE(palette.get(color), n);
+      n += 2;
+    }
+    bytes[length] = pos - start;
+  }
+  assert(n > 32);
+  return Buffer.from(bytes.subarray(0, n));
+}
+
+for (const [family, [outfit, growthSeed]] of forms.entries()) {
+  assert.equal(growthSeed % 3, family);
+  for (const id of actions) {
+    const { frames: count } = clips[id];
+    for (let d = 0; d < 8; d++)
+      for (let f = 0; f < count; f++) {
+        const frame = { id, d, f, outfit, growthSeed, seed: 1847 };
+        let q = composite(frame);
+        // Check every unmodified v3 pixel and joint before adding transitions.
+        reference.update(q.cell.map((c) => (c ? c | 0xff000000 : 0)));
+        reference.update(sockets(q));
+        if (id === 'fire' || (id === 'charge' && f === count - 1)) {
+          const [x, y] = q.bore;
+          assert(q.cell[Math.round(y) * 160 + Math.round(x)], 'unlit muzzle');
+        }
+        if (id === 'shift') shift(q, f / (count - 1));
+        // A stun or rupture interrupts the charged pose. Blend the shoulders
+        // first, before any detached pieces separate on frame three.
+        if ((id === 'burst' || id === 'stun') && f < 3) q = composite({ ...frame, from: { id: 'charge', t: 19 / 22 } });
+        frames.push(encode(q));
+      }
+  }
+}
+assert.equal(reference.digest('hex'), '8debcd02734c4c3cc80731bec9f178b21181eee0fb97b2b6805c22e8a4be607a');
+const words = (values) => Buffer.from(new Uint32Array(values).buffer);
+const header = words([
+  0x334b4c46,
+  palette.size,
+  frames.length,
+  actions.length,
+  ...actions.map((id) => clips[id].frames),
+  ...palette.keys(),
+]);
+const offsets = [header.length + (frames.length + 1) * 4];
+for (const frame of frames) offsets.push(offsets.at(-1) + frame.length);
+process.stdout.write(Buffer.concat([header, words(offsets), ...frames]));

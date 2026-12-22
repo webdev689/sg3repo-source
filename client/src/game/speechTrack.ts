@@ -1,5 +1,6 @@
 // Voice follows the caption selected for this tick, including the archive's interruptions.
 // Raw room announcements also contain earlier versions of the dialogue and visor prompts.
+import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { Performed } from '../mission/dialogue.ts';
 import type { BlurbLine, ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
@@ -15,7 +16,7 @@ function voice(run: MissionState, caption: Performed): BlurbLine | null {
   const words = {
     text,
     duration: end - born,
-    ...(caption.script && { script: caption.script, alias: run.profile.alias || 'Four' }),
+    ...(caption.script && { script: caption.script, alias: fieldIdentity(run.profile).call || 'Four' }),
   };
   if (tag !== null) {
     const speaker = team[tag - 1];

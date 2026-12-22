@@ -1,7 +1,7 @@
 // Equipment and the action strip share the weapon hub's integer grid, palette and Signal font.
 import { gearPosition, gearRow, keycap, type InputMode as Mode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
-import { inMission } from '../../platform/missionAccess.ts';
+import { inMission, pauseContext, type Deployment } from '../../platform/missionAccess.ts';
 import type { Profile, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
 import { rescueStep } from './rescueGuide.ts';
@@ -12,18 +12,21 @@ type Target = 'b' | 'z' | 'm' | 'i' | 'p' | ' ' | null;
 type File = Pick<Profile, 'drill' | 'practice' | 'boostPack' | 'haul'>;
 type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade' | 'sprint'>;
 type StripState = BladeState &
-  Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'aim'> & {
+  Deployment &
+  Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'aim' | 'rack'> & {
     note: { who: string } | null;
   };
 type State = StripState & Pick<Run, 'dead' | 'frag'>;
 
-export function throwEnabled(step: Run['step'], drill = false) {
+type ThrowState = Pick<State, 'step' | 'rack' | 'frags'>;
+export function throwEnabled({ step, rack, frags }: ThrowState, drill = false) {
   const stage = stageOf(step);
+  if (stage.rescue && rack) return !drill && frags > 0 && rack.broken < 0;
   return stage.frags || (drill && (stage.heavy || stage.heavyLanded));
 }
 
-export function gearVisible(run: Pick<State, 'step' | 'action'> & { frag: { age: number } | null }, drill = false) {
-  return throwEnabled(run.step, drill) || run.action === 'frag' || (run.frag?.age ?? Infinity) < fragClock.fuse;
+export function gearVisible(run: ThrowState & Pick<State, 'action'> & { frag: { age: number } | null }, drill = false) {
+  return throwEnabled(run, drill) || run.action === 'frag' || (run.frag?.age ?? Infinity) < fragClock.fuse;
 }
 
 export function equipment(run: State, file: File) {
@@ -31,10 +34,12 @@ export function equipment(run: State, file: File) {
   const live = age < fragClock.fuse;
   if (!gearVisible(run, file.drill)) return null;
   // This is the field inventory. Secured goods and retired plate stacks never count.
-  const utility = inMission(run.step, file.practice, file.drill);
+  // A single demolition charge does not unlock the field medkit menu.
+  const utility = stageOf(run.step).frags && inMission(run.step, file.practice, file.drill);
   const stock = utility ? (file.haul?.field.medkit.reduce((sum, n) => sum + n, 0) ?? 0) : 0;
   return {
     utility,
+    inspect: pauseContext(run, file) === 'deployment',
     stock,
     stowed: !!run.blade?.drawn,
     frags: file.drill ? Infinity : run.frags,
@@ -75,14 +80,55 @@ export function strikeLabel(run: BladeState) {
   return run.sprint && !run.p.tired && kind === 'ground' ? 'LUNGE' : 'STRIKE';
 }
 
+/** Sol Court and combat lay out, draw and hit-test the same command cells. */
+export function fieldCell(key: string, label: string, tint: string) {
+  const cap = key ? Math.max(16, key.length * 6 + 6) : 0;
+  return { key, label, tint, cap, width: cap + label.length * 6 + (key ? 18 : 26) };
+}
+type FieldCell = ReturnType<typeof fieldCell>;
+export function stripWidth(cells: readonly FieldCell[]) {
+  return 6 + cells.reduce((n, c) => n + c.width, 0);
+}
+
+export function fieldPen(ctx: OffscreenCanvasRenderingContext2D, signal: Signal) {
+  return painter(
+    {
+      rect(x, y, w, h, c) {
+        ctx.fillStyle = c;
+        ctx.fillRect(x, y, w, h);
+      },
+      icon() {},
+    },
+    signal,
+  );
+}
+
+export function drawFieldStrip(p: Painter, strip: { cells: readonly FieldCell[]; width: number; height: number }) {
+  const { bevel, box, text } = p;
+  const mid = Math.floor(strip.height / 2);
+  bevel(0, 0, strip.width, strip.height, 5, C.ink, C.glass, true);
+  let x = 3;
+  for (const cell of strip.cells) {
+    const { key, label, cap, width, tint } = cell;
+    if (x > 3) box(x, mid - 6, 1, 12, C.steel);
+    if (key) {
+      const k = x + 7;
+      bevel(k, mid - 7, cap, 14, 2, '#131d2a', tint);
+      box(k + 2, mid + 5, cap - 4, 1, '#18223657');
+      text(key, k + cap / 2, mid - 4, C.night, 1, 0.5);
+      text(label, k + cap + 5, mid - 4, C.ice);
+    } else text(label, x + width / 2, mid - 4, tint, 1, 0.5);
+    x += width;
+  }
+}
+
 // Drawing and pointer input use the very same positions, even when the available keys change.
 export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, orbitalsOpen = false) {
   const pad = mode === 'pad',
     touch = mode === 'touch';
-  const cells: { key: string; label: string; tint: string; cap: number; width: number; target: Target }[] = [];
+  const cells: (FieldCell & { target: Target })[] = [];
   const add = (key: string, label: string, tint: string, target: Target = null) => {
-    const cap = key ? Math.max(16, key.length * 6 + 6) : 0;
-    cells.push({ key, label, tint, cap, width: cap + label.length * 6 + (key ? 18 : 26), target });
+    cells.push({ ...fieldCell(key, label, tint), target });
   };
   if (!orbitalsOpen && bladeAvailable(run)) {
     const toggle = touch ? '' : pad ? 'HOLD B' : 'Z';
@@ -99,10 +145,10 @@ export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, or
     add(pad ? 'VIEW' : 'M', 'MAP', C.ice, 'm');
     const action = movement(run, file);
     if (action) add(pad ? 'LB' : 'SPACE', action, C.gold, ' ');
-    else if (inMission(run.step, file.practice, file.drill)) add(pad ? 'START' : 'I', 'STARFARER', C.cloud, 'i');
+    else if (pauseContext(run, file) === 'deployment') add(pad ? 'START' : 'I', 'STARFARER', C.cloud, 'i');
     else add(pad ? 'START' : 'P', 'PAUSE', C.cloud, 'p');
   }
-  const width = 6 + cells.reduce((n, c) => n + c.width, 0);
+  const width = stripWidth(cells);
   const right = 755 + e.r;
   const scale = Math.min(
     1,
@@ -123,7 +169,7 @@ export function stripTarget(strip: ReturnType<typeof fieldStrip>, x: number, y: 
   return null;
 }
 
-function medpatch(p: Painter, x: number, y: number) {
+export function medpatch(p: Painter, x: number, y: number) {
   const { box, bevel } = p;
   bevel(x, y + 2, 23, 15, 2, C.ink, '#254d49');
   box(x + 2, y + 3, 19, 2, '#568d7e');
@@ -141,7 +187,7 @@ function medpatch(p: Painter, x: number, y: number) {
   box(x + 10, y + 5, 3, 1, '#ffffff');
 }
 
-function grenade(p: Painter, x: number, y: number) {
+export function grenade(p: Painter, x: number, y: number) {
   const { box, bevel, line } = p;
   // Pin, steel spoon and segmented shell.
   bevel(x + 14, y, 7, 7, 2, C.ink, '#c4cbd0');
@@ -192,6 +238,13 @@ export function equipmentTarget(
   return null;
 }
 
+/** Recessed equipment socket. Sol Court uses a square version for its destinations. */
+export function gearPlate(p: Painter, x: number, y: number, w: number, h: number, tint: string) {
+  p.bevel(x, y, w, h, 5, C.ink, C.glass, true);
+  p.box(x + 6, y + 1, 13, 1, tint);
+  p.bevel(x + 3, y + 3, w - 6, h - 6, 3, C.steel, '#1b2939');
+}
+
 export function gearSlots(
   p: Painter,
   kit: NonNullable<ReturnType<typeof equipment>>,
@@ -207,11 +260,9 @@ export function gearSlots(
     const fuse = isThrow ? kit.fuse : null,
       drawing = isThrow && kit.drawing;
     const tint = fuse !== null && fuse < 0.36 ? C.warn : isThrow ? C.gold : C.teal;
-    bevel(x, y, gearRow.width, gearRow.height, 5, C.ink, C.glass, true);
     const w = gearRow.width,
       h = gearRow.height;
-    box(x + 6, y + 1, 13, 1, tint);
-    bevel(x + 3, y + 3, w - 6, h - 6, 3, C.steel, '#1b2939');
+    gearPlate(p, x, y, w, h, tint);
     if (isThrow) grenade(p, x + 12, y + 8);
     else medpatch(p, x + 11, y + 8);
     if (fuse !== null) {
@@ -226,7 +277,7 @@ export function gearSlots(
       box(x + 5, y + h - 3, Math.ceil(((w - 10) * fuse) / fragClock.fuse), 2, tint);
       continue;
     }
-    if (mode !== 'touch' && !(isThrow && kit.stowed)) {
+    if (mode !== 'touch' && (isThrow ? !kit.stowed : kit.inspect)) {
       const key = mode === 'pad' ? (isThrow ? 'RB' : '←') : isThrow ? keys.throw : keys.heal;
       keycap(p, key, x + 3, y + 3, count ? tint : C.blue, key === 'RB' ? 16 : 12);
     }
@@ -256,37 +307,13 @@ export function drawGear(
   orbitalsOpen = false,
 ) {
   if (run.dead || stageOf(run.step).screen === 'hub') return;
-  const p = painter(
-    {
-      rect(x, y, w, h, c) {
-        ctx.fillStyle = c;
-        ctx.fillRect(x, y, w, h);
-      },
-      icon() {},
-    },
-    signal,
-  );
+  const p = fieldPen(ctx, signal);
   const kit = equipment(run, file);
   if (kit) gearSlots(p, kit, e, mode);
   const strip = fieldStrip(run, file, e, mode, orbitalsOpen);
   ctx.save();
   ctx.translate(strip.x, strip.y);
   ctx.scale(strip.scale, 1);
-  const { bevel, box, text } = p;
-  const mid = Math.floor(strip.height / 2);
-  bevel(0, 0, strip.width, strip.height, 5, C.ink, C.glass, true);
-  let x = 3;
-  for (const cell of strip.cells) {
-    const { key, label, cap, width, tint } = cell;
-    if (x > 3) box(x, mid - 6, 1, 12, C.steel);
-    if (key) {
-      const k = x + 7;
-      bevel(k, mid - 7, cap, 14, 2, '#131d2a', tint);
-      box(k + 2, mid + 5, cap - 4, 1, '#18223657');
-      text(key, k + cap / 2, mid - 4, C.night, 1, 0.5);
-      text(label, k + cap + 5, mid - 4, C.ice);
-    } else text(label, x + width / 2, mid - 4, tint, 1, 0.5);
-    x += width;
-  }
+  drawFieldStrip(p, strip);
   ctx.restore();
 }

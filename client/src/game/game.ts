@@ -1,3 +1,4 @@
+import { ARMORY } from '../mission/arms/sheets.ts';
 // The Hollow Orbit, once its thread has a device: booted as ChatGPT's `boot()` boots it (every part ready, the fonts,
 // the poster), the room joined, its run made from the room's start, and the frames begun. Each frame hears the input,
 // plays the ticks its time adds up to at the rules' 60 a second, each with the controls held, and paints the run the
@@ -8,6 +9,8 @@ import { sizeCanvas } from '../platform/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
 import { missionTransfer } from '../gpu/passage.ts';
+import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import { inMission } from '../platform/missionAccess.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
@@ -16,9 +19,10 @@ import { renderer } from '../mission/render/renderer.ts';
 import type { Particle, Run } from '../mission/run.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
+import { silhouette } from '../mission/crew/silhouette.ts';
 import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
 import { prepareWrist } from '../mission/scene/wristArt.ts';
-import { paint } from '../mission/scene/paint.ts';
+import { deckForeground, paint } from '../mission/scene/paint.ts';
 import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
 import { AccountLink, TooManyTries } from '../net/accounts.ts';
 import { placeOf } from '../net/address.ts';
@@ -36,6 +40,7 @@ import { controls, hear } from './controls.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming, type CourtPresence } from './homecoming.ts';
+import { GalaxyRoute } from './galaxyRoute.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
@@ -124,6 +129,7 @@ export async function runGame(
   const link = openMissionLink(dial, handed, said, realClock);
   addEventListener('online', () => link.networkBack());
 
+  const galaxy = new GalaxyRoute(device, platform);
   const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, presence));
   let portraitAt = '';
   let actorRequest = 0;
@@ -143,16 +149,23 @@ export async function runGame(
       score: (command) => platform.sound.score(command),
       lock: (want) => platform.lock(want),
       film: (play) => platform.playFilm(play),
-      pauseActor: ({ look }) => {
+      pauseActor: (profile) => {
         // The menu can rotate faster than a bitmap transfer completes.
         const request = ++actorRequest;
-        createImageBitmap(Crew.body(look)).then(
-          (picture) => {
-            if (request !== actorRequest || (shell.route !== 'paused' && shell.route !== 'commanders')) picture.close();
-            else platform.menus({ kind: 'pauseActor', picture });
-          },
-          (error: unknown) => platform.fault(error),
-        );
+        const send = (actor: OffscreenCanvas, soldier = false) =>
+          createImageBitmap(actor).then(
+            (picture) => {
+              if (request !== actorRequest || (shell.route !== 'paused' && shell.route !== 'commanders'))
+                picture.close();
+              else platform.menus({ kind: 'pauseActor', picture, soldier });
+            },
+            (error: unknown) => platform.fault(error),
+          );
+        const officer =
+          profile.intro?.commander === false ? silhouette(Crew.body(Crew.commander)) : Crew.body(profile.look);
+        void send(officer);
+        if (profile.intro && shell.run && inMission(shell.run.step, profile.practice, profile.drill))
+          void send(Crew.body(fieldIdentity(profile).look), true);
       },
       portrait: ({ look }, t) => {
         // The crew paints a new portrait 16 times a second at most: one is sent each time it does.
@@ -181,6 +194,7 @@ export async function runGame(
     { guns: Arms.guns, options: Crew.options },
   );
   platform.onShown((hidden) => {
+    galaxy.shown(hidden);
     home.shown(hidden);
     if (!home.active) shell.shown(hidden);
     last = null;
@@ -218,10 +232,12 @@ export async function runGame(
     }
     handed = options;
     mission.make(file, handed, seed);
+    Hostiles.beginRun(seed);
     const run = mission.state();
     if (!run) return;
     sparks = [];
     courtArrival = false;
+    galaxy.stop();
     home.stop();
     shell.made(run, mission.events());
     const now = optionsOf(shell.prefs);
@@ -257,6 +273,7 @@ export async function runGame(
     {
       resize: () => {
         const size = sizeCanvas(canvas, platform.view, device.limits.maxTextureDimension2D);
+        galaxy.fit({ ...platform.view, ...size });
         screen = screenOf({ ...platform.view, ...size });
         resized = layers.fit(screen) || resized;
       },
@@ -270,19 +287,27 @@ export async function runGame(
         const events = platform.takeInput();
         const choices = platform.takeChoices();
         const visiting = home.active;
+        let navigating = false;
         if (visiting) {
           home.step(shell, elapsed, events, choices);
         } else {
-          const filtered = home.deckInput(shell, screen, elapsed, events, choices);
-          if (!home.active) hear(shell, filtered, platform.view, now / 1000);
-          if (!home.active) for (const choice of choices) shell.choose(choice);
+          const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
+          if (!home.active) {
+            navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);
+            if (navigating) home.leaveDeckInput();
+            else {
+              hear(shell, galaxy.deckEvents, platform.view, now / 1000);
+              for (const choice of choices) shell.choose(choice);
+            }
+          } else galaxy.stop();
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
         const run = shell.run;
         painting = false;
         if (!run) return;
-        const held = visiting || home.active ? {} : controls(shell, platform.pad);
-        if (!visiting && !home.active) shell.wrist.advance(seconds, run, shell.playable(), shell.prefs.steady);
+        const held = visiting || home.active || navigating ? {} : controls(shell, platform.pad);
+        if (!visiting && !home.active && !navigating)
+          shell.wrist.advance(seconds, run, shell.playable(), shell.prefs.steady);
         const plays = !shell.paused && !run.dead;
         // A paused or fallen run plays its ticks too, which the rules stand it still in: the room hears from the page
         // as long as it plays, and never lets a player waiting on a menu go as away.
@@ -316,9 +341,16 @@ export async function runGame(
       draw: () => {
         const run = shell.run;
         const profile = shell.profile;
+        if (!home.active) {
+          galaxy.glass(shell, last ?? 0);
+          if (galaxy.draw(layers, stamps, shell, screen, deckForeground)) {
+            if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
+            return;
+          }
+        }
         if (home.showsHome) {
           cursor = 'default';
-          home.draw(layers.world, layers.ctx);
+          home.draw(layers.world, layers.ctx, ARMORY);
           showing = { screenHidden: false, bridgeHidden: true };
         } else if ((painting || resized) && run && profile) {
           resized = false;
@@ -344,7 +376,9 @@ export async function runGame(
             bridge: layers.bridge,
             screen,
           });
+          if (shown.deckCamera) galaxy.lens(shown.deckCamera);
           home.deckPrompt(layers.ctx, screen, shell);
+          if (!home.active) galaxy.deckPrompt(layers.ctx, screen, shell);
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
           if (shown.portrait) shell.portrait();

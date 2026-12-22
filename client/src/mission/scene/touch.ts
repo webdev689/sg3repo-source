@@ -47,10 +47,14 @@ export const touchButtons = () => {
     !run.support.flight &&
     run.ordnance === 'ready';
   if (cast) arr.push(['CAST', 633, 245, 24, 'q']);
-  if (!run.blade?.drawn && throwEnabled(run.step, profile.drill)) arr.push(['THROW', 653, 189, 23, 'g']);
+  if (!run.blade?.drawn && throwEnabled(run, profile.drill)) arr.push(['THROW', 653, 189, 23, 'g']);
   if (profile.drill && !stageOf(run.step).heavyInbound) arr.push(['HAND', 553, 227, 22, 'h']);
-  if (readTag() || replaySite(run) || run.support?.crate || stageOf(run.step).usePlace)
-    arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 248, 26, 'e']);
+  // The emergency case auto-dispenses. An inert Use button there competes
+  // with Throw. Show Use only when the room has selected a reachable mount.
+  const stage = stageOf(run.step);
+  const place = stage.rescue && run.rack ? run.rack.near >= 0 : stage.usePlace;
+  if (readTag() || replaySite(run) || run.support?.crate || place)
+    arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 240, 26, 'e']);
   return arr;
 };
 /** Where the button `b` is drawn on this screen: its centre in the reference, moved by its edges. */
@@ -68,7 +72,10 @@ export function coordinates(
 export function touchHud() {
   const phase = rescueStep(run);
   const disk = (x: number, y: number, r: number, t: string) => {
-    const ready = (t === 'CAST' && run.ordnance === 'ready') || (!!phase && t === 'USE');
+    const ready =
+      (t === 'CAST' && run.ordnance === 'ready') ||
+      (t === 'USE' && (!!phase || (run.rack?.near ?? -1) >= 0)) ||
+      (t === 'THROW' && run.rack?.broken === -1);
     ctx.fillStyle = ready ? '#124347de' : 'rgba(7,17,26,.6)';
     ctx.strokeStyle = ready ? '#79f2d6' : '#c2d7cdad';
     ctx.lineWidth = 1;

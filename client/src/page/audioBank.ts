@@ -1,6 +1,7 @@
 // The game's sound bank. Files are addressed by hash, onsets by simulation event.
 import { passage } from './passage.ts';
 import { clockedBuffer } from './clockedBuffer.ts';
+import { flickerSounds } from './flickerSound.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
 import { ART, artAt, type ArtName } from '../platform/art.ts';
@@ -103,6 +104,7 @@ export class AudioBank {
   private readonly decoded = new Map<string, Promise<AudioBuffer>>();
   private readonly samples = new Map<string, Sample>();
   private assembling: Promise<Sample> | undefined;
+  private flicker: Promise<void> | undefined;
   private formation: Promise<Sample | undefined> | undefined;
 
   constructor(audio: Decoder, load: LoadAudio, recover = false) {
@@ -212,6 +214,18 @@ export class AudioBank {
   async buffer(id: string): Promise<Sample | undefined> {
     const sample = this.peek(id);
     if (sample && !sample.partial) return sample;
+    if (id.startsWith('orbit.flicker')) {
+      // One sheet for the whole encounter. Share the pending fetch and publish only complete takes.
+      this.flicker ??= retryAudio(async () => {
+        const calls = flickerSounds(this.audio, await this.load('mission/flicker/voice'));
+        for (const [key, call] of calls) this.samples.set(key, call);
+      }, this.recover).catch((error: unknown) => {
+        this.flicker = undefined;
+        throw error;
+      });
+      await this.flicker;
+      return this.peek(id);
+    }
     if (id === 'orbit.panthers') {
       this.formation ??= pantherSound(this.audio, this)
         .then((take) => {

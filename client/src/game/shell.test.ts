@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spot, touchButtons } from '../mission/scene/touch.ts';
-import { inMission } from '../platform/missionAccess.ts';
+import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import { inMission, pauseContext } from '../platform/missionAccess.ts';
 import type { MissionAct } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
 import { fileOf, key, LOOK, padOf, painted, pointer, PREFS, runAt, scene, shellAt, VIEW } from './shellForTests.ts';
@@ -60,7 +61,7 @@ test("the run's hooks: a sound with a voice plays, the crossing's end pauses the
   assert.equal(shell.route, 'complete');
   assert.deepEqual(said.at(-1), {
     kind: 'menu',
-    menu: { kind: 'complete', tags: 0, practice: false },
+    menu: { kind: 'complete', tags: 0, vesselName: 'Iron Vow', practice: false },
     prefs: PREFS,
   });
 });
@@ -147,7 +148,7 @@ test('Escape pauses at once, lets the pointer go and opens the pause menu; Escap
   hear(shell, [key('Escape')], VIEW);
   assert.equal(shell.paused, true, 'paused before the tick that applies it');
   assert.equal(shell.playable(), false);
-  assert.deepEqual(asked, ['lock false', 'actor']);
+  assert.deepEqual(asked, ['lock false']);
   assert.equal(said.at(-1)?.kind, 'menu');
   assert.equal(shell.route, 'paused');
   assert.deepEqual(score, [{ kind: 'pause', paused: true }]);
@@ -161,8 +162,39 @@ test('Escape pauses at once, lets the pointer go and opens the pause menu; Escap
   assert.equal(shell.paused, true, 'the run took the pause');
 });
 
+test('field pause cannot edit an unrevealed commander, commission early or replace the deployed soldier', () => {
+  const intro = { seed: 742, vessel: '', livery: 0, commander: false };
+  const profile = fileOf({ intro });
+  const deployed = shellAt('breach', { profile, context: 'deployment' }, false);
+  deployed.shell.togglePause();
+  const team = deployed.said.at(-1);
+  assert.ok(team?.kind === 'menu' && team.menu?.kind === 'paused');
+  assert.equal(team.menu.soldier, fieldIdentity(profile).soldier);
+  assert.equal(team.menu.commanderLook, undefined);
+  const { shell, said, asked } = shellAt('breach', { profile }, false);
+  shell.togglePause();
+  const view = said.at(-1);
+  assert.ok(view?.kind === 'menu' && view.menu?.kind === 'paused');
+  assert.equal(view.menu.anonymous, true);
+  assert.ok(!view.menu.canDress);
+  assert.equal(view.menu.soldier, undefined, 'the intro pauses on Settings alone');
+  assert.equal(view.menu.commanderLook, undefined);
+  const frames = asked.length;
+  shell.choose({ kind: 'turnCommander', direction: 1 });
+  shell.choose({ kind: 'look', look: { ...LOOK, hair: 0 } });
+  shell.choose({ kind: 'wardrobe', outfit: 2, headset: 3 });
+  shell.choose({ kind: 'history', origin: 0, path: 0 });
+  shell.choose({ kind: 'editLook' });
+  shell.choose({ kind: 'confirmLook' });
+  shell.choose({ kind: 'confirmHistory' });
+  shell.choose({ kind: 'commission', name: 'Early', livery: 0 });
+  assert.equal(asked.length, frames);
+  assert.deepEqual(shell.profile, profile);
+  assert.deepEqual(shell.take(), { acts: ['pause'] });
+});
+
 test('the paused Commander changes outfits without changing the identity, pose or deployment', () => {
-  const { shell, said, asked } = shellAt('breach');
+  const { shell, said, asked } = shellAt('breach', { context: 'deployment' });
   const edit = { kind: 'wardrobe', outfit: 2, headset: 3 } as const;
   shell.choose(edit);
   assert.deepEqual(shell.take(), {});
@@ -180,7 +212,7 @@ test('the paused Commander changes outfits without changing the identity, pose o
   shell.choose({ kind: 'turnCommander', direction: 1 });
   assert.deepEqual(shell.take(), { acts: ['pause', { wardrobe: { outfit: 2, headset: 3 } }] });
   const profile = fileOf({ look: { ...LOOK, outfit: 2, headset: 3 } });
-  shell.stepped(runAt('breach', { profile, paused: true }), []);
+  shell.stepped(runAt('breach', { context: 'deployment', profile, paused: true }), []);
   shell.choose(edit);
   assert.equal(shell.route, 'paused');
   assert.deepEqual(shell.profile, profile);
@@ -213,7 +245,7 @@ test('only the matching local crew can relay wardrobe changes to a cleared campa
 });
 
 test('the commander profile cannot supply a Starfarer role or origin to a deployment', () => {
-  const { shell, said } = shellAt('pad', { profile: fileOf({ soldierServicePoints: 12 }) });
+  const { shell, said } = shellAt('pad', { context: 'deployment', profile: fileOf({ soldierServicePoints: 12 }) });
   hear(shell, [key('Escape')], VIEW);
   const last = said.at(-1);
   assert.ok(last?.kind === 'menu' && last.menu?.kind === 'paused');
@@ -225,7 +257,7 @@ test('F and D-pad left inspect the carried utility once, without spending it or 
   const field = { credits: 2, alloy: 0, plate: [], medkit: [1, 0, 2, 0, 0] };
   const bank = { ...field, medkit: [0, 0, 0, 0, 4] };
   for (const pad of [false, true]) {
-    const { shell, said } = shellAt('pad', { profile: fileOf({ haul: { bank, field } }) });
+    const { shell, said } = shellAt('pad', { context: 'deployment', profile: fileOf({ haul: { bank, field } }) });
     if (pad) {
       controls(shell, padOf([13]));
       assert.equal(shell.thirdPerson, true);
@@ -262,6 +294,10 @@ test('Starfarer opens for the field mission and stays available through the enco
     'extract',
   ]) {
     assert.ok(inMission(step), step);
+    assert.equal(pauseContext({ step }), 'intro', step);
+    assert.equal(pauseContext({ step, context: 'deployment' }), 'deployment', step);
+    assert.equal(pauseContext({ step, context: 'deployment', practice: true }), 'intro', step);
+    assert.equal(pauseContext({ step, context: 'deployment', drill: true }), 'intro', step);
     assert.ok(!inMission(step, true), step);
     assert.ok(!inMission(step, false, true), step);
   }
@@ -283,12 +319,58 @@ test('Starfarer opens for the field mission and stays available through the enco
     'unknown',
   ]) {
     assert.ok(!inMission(step), step);
+    assert.notEqual(pauseContext({ step, context: 'deployment' }), 'deployment', step);
+  }
+});
+
+test('intro combat pauses for settings and ignores stale roster, equipment and wardrobe actions', () => {
+  const field = { credits: 40, alloy: 1, plate: [], medkit: [2] };
+  const profile = fileOf({ cleared: true, save: 'orbit', soldierServicePoints: 23, haul: { bank: field, field } });
+  for (const step of ['radio', 'search', 'breach', 'awaken', 'boss', 'pad', 'extract', 'meeting'] as const) {
+    const { shell, said, asked, clear } = shellAt(step, { profile }, false);
+    clear();
+    hear(shell, [key('i'), key('F')], VIEW);
+    shell.togglePause('utility');
+    shell.togglePause('buffs');
+    assert.equal(shell.route, '', step);
+    hear(shell, [key('P')], VIEW);
+    const result = said.at(-1);
+    assert.ok(result?.kind === 'menu' && result.menu?.kind === 'paused', step);
+    const menu = result.menu;
+    assert.equal(menu.context, 'intro', step);
+    assert.equal(menu.primary, null);
+    assert.equal(menu.support, null);
+    assert.equal(menu.canOperate, false);
+    for (const field of [
+      'localCrew',
+      'commanderLook',
+      'canDress',
+      'social',
+      'commandBank',
+      'haul',
+      'focus',
+      'inspectBuffs',
+    ])
+      assert.equal(field in menu, false, field);
+    shell.choose({ kind: 'packAction', action: 'reload' });
+    shell.choose({ kind: 'armory', selection: { foundry: 'Dorset', variant: 0, sight: 0 } });
+    shell.choose({ kind: 'wardrobe', outfit: 2, headset: 3 });
+    shell.choose({ kind: 'turnCommander', direction: 1 });
+    assert.ok(!asked.includes('actor'));
+    assert.equal(shell.route, 'paused');
+    assert.deepEqual(shell.take(), { acts: ['pause'] });
+    assert.deepEqual(shell.profile, profile);
+    shell.stepped(runAt(step, { profile, paused: true }), []);
+    shell.choose({ kind: 'resume' });
+    assert.equal(shell.route, '');
+    assert.deepEqual(shell.take(), { acts: ['pause'] });
   }
 });
 
 test('practice, drill and out-of-mission shortcuts cannot open Starfarer or act on equipment', () => {
   const field = { credits: 40, alloy: 1, plate: [], medkit: [1] };
   for (const [step, flags] of [
+    ['pad', {}],
     ['boss', { practice: true }],
     ['throw', { drill: true }],
     ['orbit', { cleared: true }],
@@ -309,18 +391,24 @@ test('practice, drill and out-of-mission shortcuts cannot open Starfarer or act 
   }
 });
 
-test('throw drill keeps throw and normal pause on touch without exposing Starfarer', () => {
-  const { shell } = shellAt('throw', { profile: fileOf({ drill: true, practice: true }) });
-  painted(shell);
-  const tap = (x: number, y: number) =>
-    hear(shell, [pointer('down', 'touch', x, y), pointer('up', 'touch', x, y)], VIEW);
-  tap(195, 352);
-  assert.equal(shell.route, '');
-  assert.deepEqual(shell.take(), {});
-  tap(212, 399);
-  assert.deepEqual(shell.take(), { acts: ['frag'] });
-  tap(...spot(touchButtons().find((button) => button[4] === 'pause')!));
-  assert.equal(shell.route, 'paused');
+test('intro and drill keep throw and normal pause on touch without exposing Starfarer', () => {
+  const field = { credits: 40, alloy: 1, plate: [], medkit: [1] };
+  for (const profile of [fileOf({ drill: true, practice: true }), fileOf({ haul: { bank: field, field } })]) {
+    const { shell, said } = shellAt(profile.drill ? 'throw' : 'pad', { profile });
+    painted(shell);
+    const tap = (x: number, y: number) =>
+      hear(shell, [pointer('down', 'touch', x, y), pointer('up', 'touch', x, y)], VIEW);
+    tap(195, 352);
+    assert.equal(shell.route, '');
+    assert.deepEqual(shell.take(), {});
+    tap(212, 399);
+    assert.deepEqual(shell.take(), { acts: ['frag'] });
+    tap(...spot(touchButtons().find((button) => button[4] === 'pause')!));
+    assert.equal(shell.route, 'paused');
+    const result = said.at(-1);
+    assert.ok(result?.kind === 'menu' && result.menu?.kind === 'paused');
+    assert.equal(result.menu.context, 'intro');
+  }
 });
 
 test('utility inspection ignores bank loot, practice and the open wrist', () => {
@@ -330,13 +418,13 @@ test('utility inspection ignores bank loot, practice and the open wrist', () => 
     fileOf({ haul: { bank, field: { ...bank, medkit: [0] } } }),
     fileOf({ haul, practice: true }),
   ]) {
-    const { shell } = shellAt('pad', { profile });
+    const { shell } = shellAt('pad', { context: 'deployment', profile });
     hear(shell, [key('f')], VIEW);
     controls(shell, padOf([14]));
     assert.equal(shell.paused, false);
     assert.deepEqual(shell.take(), {});
   }
-  const { shell } = shellAt('pad', { profile: fileOf({ haul }) });
+  const { shell } = shellAt('pad', { context: 'deployment', profile: fileOf({ haul }) });
   hear(shell, [key('m'), key('f')], VIEW);
   controls(shell, padOf([14]));
   assert.equal(shell.wrist.active, true);
@@ -403,11 +491,63 @@ test("the account form's entry: refused, the accounts' words go back; taken, the
   assert.deepEqual(fresh.shell.take(), { acts: [{ account: 'Kestrel' }] });
 });
 
+test('only the commissioning form previews hull colors and commits a single valid registry entry', () => {
+  const intro = { seed: 742, vessel: '', livery: 0, commander: false };
+  const profile = fileOf({ intro });
+  const { shell, said } = shellAt('transit', { profile });
+  shell.choose({ kind: 'commission', name: 'Early', livery: 1 });
+  shell.stepped(runAt('commission', { profile }), [scene('commission', 'transit')]);
+  assert.deepEqual(said.at(-1), {
+    kind: 'menu',
+    menu: { kind: 'commission', recruit: fieldIdentity(profile).name, name: 'Iron Vow', livery: 0 },
+    prefs: PREFS,
+  });
+  shell.choose({ kind: 'livery', vessel: 'Night Watch', livery: 2 });
+  shell.choose({ kind: 'livery', vessel: 'Night Watch', livery: 4 });
+  assert.equal(shell.profile?.intro?.livery, 2);
+  assert.equal(shell.profile?.intro?.vessel, 'Night Watch');
+  assert.deepEqual(shell.run?.profile.intro, intro);
+  shell.choose({ kind: 'commission', name: '<script>', livery: 2 });
+  shell.choose({ kind: 'commission', name: 'Night Watch', livery: -1 });
+  shell.choose({ kind: 'commission', name: 'Night Watch', livery: 2 });
+  assert.deepEqual(shell.take(), { acts: [{ commission: { name: 'Night Watch', livery: 2 } }] });
+  assert.equal(shell.run?.profile.intro?.vessel, '');
+  const home = fileOf({ intro: { ...intro, vessel: 'Night Watch', livery: 2 } });
+  shell.stepped(runAt('boarding', { profile: home }), [scene('boarding', 'commission')]);
+  assert.equal(shell.route, '');
+  shell.choose({ kind: 'livery', vessel: 'Night Watch', livery: 1 });
+  assert.equal(shell.profile?.intro?.livery, 2);
+  shell.stepped(runAt('create', { profile: home }), [scene('create', 'boarding')]);
+  const appearance = said.at(-1);
+  assert.ok(appearance?.kind === 'menu' && appearance.menu?.kind === 'create');
+  assert.equal(appearance.menu.alias, profile.alias);
+  assert.equal(appearance.menu.vesselName, 'Night Watch');
+  shell.stepped(runAt('history', { profile: home }), [scene('history', 'create')]);
+  assert.deepEqual(said.at(-1), {
+    kind: 'menu',
+    menu: { kind: 'history', alias: profile.alias, origin: 4, path: 1, vesselName: 'Night Watch' },
+    prefs: PREFS,
+  });
+  shell.choose({ kind: 'history', origin: 8, path: 5 });
+  shell.choose({ kind: 'editLook' });
+  assert.deepEqual(shell.take(), { acts: [{ editLook: { origin: 8, path: 5 } }] });
+  assert.equal(shell.profile?.starter, 'Crimson');
+});
+
+test('the old wreck record keeps its weapon issue for a campaign predating the registry', () => {
+  const { shell, said } = shellAt('eyes');
+  shell.stepped(runAt('history'), [scene('history', 'eyes')]);
+  const view = said.at(-1);
+  assert.ok(view?.kind === 'menu' && view.menu?.kind === 'history');
+  assert.equal(view.menu.vesselName, undefined);
+  assert.equal(view.menu.issue?.[1]?.name, 'Claret');
+});
+
 test("the forms' changes are kept until they are confirmed, and confirmed as acts", () => {
   const { shell } = shellAt('history');
   shell.choose({ kind: 'history', origin: 2, path: 3 });
   assert.equal(shell.profile?.origin, 2);
-  shell.choose({ kind: 'resumeSearch' });
+  shell.choose({ kind: 'confirmHistory' });
   assert.deepEqual(shell.take(), { acts: [{ history: { origin: 2, path: 3 } }] });
   const create = shellAt('create');
   create.shell.choose({ kind: 'look', look: { ...LOOK, hair: 4 } });

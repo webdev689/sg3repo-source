@@ -1,3 +1,4 @@
+import { kit } from '../platform/kitSurface.ts';
 import { panelInk } from './panelInk.ts';
 import { commanderLook } from './commanderLook.ts';
 import { weaponLook } from './weaponLook.ts';
@@ -28,7 +29,7 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 #pause :is(button,input,[tabindex]):focus-visible,#panel[data-pad] #pause :is(button,input,[tabindex]):focus{outline:2px solid #affff4;outline-offset:-3px;z-index:2}
 #pause kbd{display:inline-grid;place-items:center;padding:.14em .42em;min-width:1.65em;color:#dce9f2;font:1em/1.18 var(--small);border:1px solid #60798c;background:#182c3d;border-radius:.2em;box-shadow:0 2px #080f17}
 #pause :is(h2,h3,h4){text-transform:uppercase}
-#pause h2,#pause h3{font:2em/1.05 var(--title);letter-spacing:.012em}
+#pause h2,#pause h3{font:2em/1.05 var(--title);letter-spacing:${kit.headingTrack}em}
 #pause h2{text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding-right:.12em}
 #pause h3{font-size:1.62em}
 #pause h4{font:.86em/1.3 var(--small);letter-spacing:.09em;color:var(--gold)}
@@ -43,7 +44,7 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 #pause .pPaused:before{content:'';height:.85em;width:.23em;background:currentColor;box-shadow:.39em 0 currentColor;margin-right:.39em}
 #pause header b{color:#5d7589}
 #pause time{color:var(--ice);font-size:1.1em}
-#pause #continue{padding:0 .95em;gap:.85em;min-height:2.34em;color:#0d2429;background:#85ead6;border:0;font:1.05em Space;letter-spacing:.02em;clip-path:polygon(0 0,100% 0,100% calc(100% - .45em),calc(100% - .45em) 100%,0 100%)}
+#pause #continue{padding:0 .95em;gap:.85em;min-height:2.34em;color:${kit.resumeText};background:${kit.resume};border:0;font:1.05em Space;letter-spacing:.02em;clip-path:polygon(0 0,100% 0,100% calc(100% - .45em),calc(100% - .45em) 100%,0 100%)}
 #pause #continue kbd{color:#d0fff5;background:#18353a;box-shadow:none;border:0;font-size:.89em}
 #pause #continue:focus-visible,#panel[data-pad] #pause #continue:focus{outline-color:#17423e}
 #pause nav{display:flex;align-items:center;position:relative;flex:none;background:#0a1522;border-block:1px solid var(--line)}

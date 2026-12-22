@@ -1,24 +1,20 @@
-// Both the simulation and the pause UI use the same deployment boundary.
-// Combat transitions keep the current Starfarer. A practice run can reuse
-// a combat step without ever deploying a crew.
-const fieldSteps = new Set([
-  'search',
-  'breach',
-  'survivors',
-  'throw',
-  'inbound',
-  'heavy',
-  'vault',
-  'awaken',
-  'boss',
-  'exit',
-  'emerge',
-  'pad',
-  'siege',
-  'strafe',
-  'extract',
-]);
+import { stageOf } from './introStage.ts';
+import type { Paused } from './messages.ts';
 
+// Combat controls are available in The Hollow Orbit as well as a Starfarer deployment.
 export function inMission(step: string, practice = false, drill = false): boolean {
-  return !practice && !drill && fieldSteps.has(step);
+  return !practice && !drill && stageOf(step).field;
+}
+
+// Only a field deployment can opt in. A combat step, a roster in storage or a
+// cleared save on its own never changes who is playing the opening mission.
+export type Deployment = { readonly context?: 'deployment' };
+type Mode = Partial<Pick<Paused, 'practice' | 'drill'>>;
+type Location = Pick<Paused, 'step' | 'context'> & Mode;
+
+export function pauseContext(run: Location, mode: Mode = run): NonNullable<Paused['context']> {
+  if (mode.practice || mode.drill) return 'intro';
+  if (run.context === 'city' || run.context === 'vessel') return run.context;
+  if (run.context === 'deployment' && inMission(run.step)) return 'deployment';
+  return 'intro';
 }

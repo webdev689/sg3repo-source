@@ -1,0 +1,412 @@
+// Logical-pixel HUD. The controls and their hit regions use the same measured bounds,
+// including the cropped rows in a scrolled briefing. Scene geometry lives in the chart.
+import { survey, type Paint, type Bounds, type ChartState } from './conquestTypes.ts';
+
+import { heading, kit, metal, rack, rim } from './conquestSurface.ts';
+import { GOLD, MUTED, TEXT, WHITE, clamp, layout, mast, toolbar, button } from './conquestBars.ts';
+export { layout };
+
+const LINE = kit.line;
+const ALERT = '#ff998a';
+const round = Math.round;
+
+function wrap(paint: Paint, text: string, size: number, width: number, face: 'signal' | 'mono' = 'signal') {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const next = line ? line + ' ' + word : word;
+    if (line && paint.width(next, size, face) > width) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function measure(paint: Paint, state: ChartState, width: number, height: number) {
+  const box = layout(width, height).brief;
+  const tight = box.h < 325 || box.w < 300;
+  const small = box.h < 530;
+  const pad = tight ? 10 : small ? 14 : round(clamp(width * 0.016, 16, 28));
+  const spread = box.w >= 650;
+  const column = spread ? round((box.w - pad * 3) / 2) : box.w - pad * 2;
+  const table = state.level <= 1,
+    orbit = state.level === 3;
+  const sites = state.world.regions.length;
+  const text = tight ? 11 : small && !spread ? 12 : round(clamp(width * 0.0115, 14, 18));
+  const gap = tight ? 6 : small ? 9 : round(clamp(height * 0.018, 11, 22));
+  const hintSize = table && box.h >= 400 ? text + 1 : text;
+  const note =
+    table && state.layer !== 'terrain'
+      ? (state.layer === 'power' ? 'Control' : 'Lattice') + ' data unavailable'
+      : orbit
+        ? (state.world.regions[state.site]?.name ?? '')
+        : '';
+  const hint = wrap(paint, note, hintSize, column - 25, 'mono');
+  const buttonHeight = tight ? 38 : small ? 44 : round(clamp(height * 0.066, 46, 59));
+  const tip = hint.length * round(hintSize * 1.39);
+  const footerHeight =
+    (spread ? Math.max(buttonHeight, tip) : buttonHeight + (hint.length ? tip + gap : 0)) + pad + gap;
+  const body = Math.max(1, box.h - footerHeight);
+  const worldRow = tight ? 48 : small ? 55 : 74;
+  const strength =
+    spread && !tight
+      ? 132
+      : tight
+        ? 75
+        : small
+          ? 94
+          : table
+            ? round(clamp(box.h * 0.234, 132, 194))
+            : round(clamp(box.h * 0.204, 116, 164));
+  const resistance = tight ? 27 : small ? 33 : 48;
+  const brief = wrap(paint, state.world.brief, text, column - 18);
+  const withBrief = table && sites > 0 && (body >= 225 || spread);
+  const storyHeight = withBrief ? brief.length * round(text * 1.5) + gap * 2 : 0;
+  const title = tight ? 42 : small && !spread ? 47 : 80;
+  const rowHeader = tight ? 24 : small ? 28 : 39;
+  const free = body - rowHeader - (spread ? 0 : title + strength);
+  const pitch = tight ? 34 : small ? 36 : 46;
+  const rows = Math.floor(free / pitch);
+  const siteHeight = rows >= 2 && rows < sites ? Math.min(48, Math.floor(free / rows)) : pitch;
+  const list = sites ? rowHeader + siteHeight * sites + 4 : 0;
+  const reportHeight = !small && !table && !orbit && sites ? 92 : 0;
+  const available = body - strength - resistance - storyHeight;
+  const hero = orbit
+    ? title
+    : table
+      ? round(
+          clamp(
+            spread ? Math.min(body - storyHeight, 192) : Math.min(available, height * (small ? 0.33 : 0.36)),
+            tight ? 62 : small ? 72 : 136,
+            390,
+          ),
+        )
+      : round(
+          clamp(
+            spread
+              ? Math.min(body - worldRow, 180)
+              : Math.min(body - worldRow - strength - resistance - reportHeight, height * 0.24),
+            tight ? 68 : small ? 97 : 140,
+            290,
+          ),
+        );
+  const sanctuary = !sites ? (tight ? 125 : small ? 146 : 194) : 0;
+  const head = hero + storyHeight + (state.level === 2 ? worldRow : 0);
+  const details = sites ? strength + (orbit ? list : resistance + reportHeight) : sanctuary;
+  const total = spread
+    ? Math.max(head + (orbit && sites ? strength : 0), details - (orbit && sites ? strength : 0))
+    : head + details;
+  return {
+    box,
+    pad,
+    column,
+    tight,
+    small,
+    spread,
+    table,
+    orbit,
+    sites,
+    text,
+    gap,
+    hintSize,
+    hint,
+    buttonHeight,
+    footerHeight,
+    body,
+    worldRow,
+    strength,
+    resistance,
+    brief,
+    withBrief,
+    siteHeight,
+    rowHeader,
+    hero,
+    reportHeight,
+    head,
+    total,
+  };
+}
+type Metrics = ReturnType<typeof measure>;
+
+/** Wheel and touch clamping share the painted rows' measurements. */
+export function briefScrollMax(paint: Paint, state: ChartState, width: number, height: number): number {
+  const { total, body } = measure(paint, state, width, height);
+  return Math.max(0, total - body);
+}
+
+const kindNames: Record<string, string> = {
+  frost: 'Ice',
+  cinder: 'Volcanic',
+  spore: 'Fungal',
+  gas: 'Gas giant',
+  raum: 'Home',
+};
+
+function worldHero(paint: Paint, state: ChartState, metrics: Metrics, view: Bounds, top: number) {
+  const { box, pad, hero, column, table, tight, small, text, brief, withBrief, orbit, gap } = metrics;
+  const x = box.x + pad;
+  const y = top + gap;
+  const h = hero - gap;
+  const { world, system, sector } = state;
+  const detail = tight ? 10 : small ? 11 : 13;
+  const name = world.name.toUpperCase();
+  const kind = (kindNames[world.kind] ?? world.kind).toUpperCase();
+  const status = survey(world).toUpperCase();
+  if (orbit) {
+    const limit = column - Math.min(column * 0.38, paint.width(status, detail, 'mono')) - 10;
+    paint.text(kind + ' / ' + system.name.toUpperCase(), x, y + h * 0.13, detail, GOLD, 'mono', 'left', limit);
+    paint.text(name, x, y + h * 0.68, Math.min(42, h * 0.78), WHITE, 'display', 'left', limit);
+    paint.text(status, x + column, y + h * 0.64, detail, MUTED, 'mono', 'right', column * 0.38);
+    return;
+  }
+  if (top + hero > view.y && y < view.y + view.h) {
+    const cropTop = Math.max(y, view.y);
+    paint.clip({ x, y: cropTop, w: column, h: Math.min(y + h, view.y + view.h) - cropTop });
+    const center = x + Math.round(column * 0.765);
+    const mid = y + Math.round(h * 0.5);
+    const radius = round(Math.min(column * (world.ring ? 0.108 : 0.169), h * (world.ring ? 0.3 : 0.393)));
+    rack(paint, { x, y, w: column, h }, center);
+    paint.glow(center, mid, radius * 1.45, '#7fbbdc80');
+    paint.planet(
+      world,
+      center,
+      mid,
+      radius,
+      world.kind === 'raum' ? 0.22 * Math.sin(0.15 * state.time) : state.time * (table ? 0.053 : 0.12) + 0.25,
+      0.18,
+      state.time,
+    );
+    paint.clip(view);
+    const inside = tight ? 8 : small ? 11 : 16;
+    const left = x + inside;
+    const span = column * 0.56 - inside;
+    const title = round(clamp(Math.min(column * 0.148, h * 0.35), tight ? 22 : 25, 59));
+    const second = table && h > 106;
+    const upper = second ? sector.name.toUpperCase() : system.name.toUpperCase() + ' SYSTEM';
+    const eyebrow = mid - title * 0.58 - (second ? detail * 1.55 : detail * 0.58);
+    paint.text(upper, left, eyebrow, detail, GOLD, 'mono', 'left', span);
+    if (second)
+      paint.text(
+        system.name.toUpperCase() + ' SYSTEM',
+        left,
+        eyebrow + detail * 1.22,
+        detail,
+        kit.text,
+        'mono',
+        'left',
+        span,
+      );
+    paint.text(name, left, mid + 2, title, '#050d16', 'display', 'left', span);
+    paint.text(name, left, mid, title, WHITE, 'display', 'left', span);
+    const line = kind + '  /  ' + status;
+    paint.text(line, left, mid + title * 0.61 + detail * 0.55, detail, kit.muted, 'mono', 'left', span);
+  }
+  if (withBrief) {
+    const pitch = round(text * 1.5);
+    const start = top + hero;
+    metal(paint, x, start, column, brief.length * pitch + gap * 1.52, 'socket');
+    brief.forEach((line, index) =>
+      paint.text(line, x + 9, start + gap * 0.76 + (index + 0.5) * pitch, text, TEXT, 'signal', 'left', column - 18),
+    );
+  }
+}
+
+function worldTabs(paint: Paint, state: ChartState, metrics: Metrics, top: number) {
+  const { box, pad, column, worldRow, small, tight } = metrics;
+  const worlds = state.data.worlds.filter((body) => body.system === state.system.id);
+  const slot = (column + 5) / worlds.length;
+  worlds.forEach((body, index) => {
+    const x = box.x + pad + slot * index,
+      w = slot - 5,
+      mid = round(x + w / 2);
+    const hot = button(paint, state, 'world-' + body.id, x, top, w, worldRow);
+    const here = body === state.world;
+    metal(paint, x, top + 5, w, worldRow - 6, here ? 'slot' : 'plate', hot);
+    paint.planet(
+      body,
+      mid,
+      round(top + worldRow * 0.38),
+      round(worldRow * (body.ring ? 0.16 : 0.19)),
+      0.11 * state.time + index * 0.34,
+      0.18,
+      state.time,
+    );
+    paint.text(
+      body.name,
+      mid,
+      top + worldRow * 0.78,
+      tight ? 10 : small ? 11 : 12,
+      here ? GOLD : TEXT,
+      'signal',
+      'center',
+      w - 2,
+    );
+    paint.rect(x, top + worldRow - 2, w, here ? 2 : 1, here ? GOLD : '#405963');
+  });
+}
+
+function regions(paint: Paint, state: ChartState, metrics: Metrics, x: number, y: number) {
+  const { column, strength, sites, text, tight, small } = metrics;
+  const size = tight ? 14 : small ? 16 : 21;
+  const right = x + column;
+  const note = Math.floor(sites / 2) + 1 + ' of ' + sites + ' to hold';
+  const digits = tight ? 10 : small ? 11 : 12;
+  const cap = Math.min(paint.width(note, digits, 'mono'), column * 0.43);
+  const top = y + Math.round(strength * 0.16);
+  heading(paint, 'REGION CONTROL', x, top, size, column - cap - 9);
+  paint.text(note, right, top, digits, MUTED, 'mono', 'right', cap);
+  const strip = y + round(strength * 0.295);
+  const barHeight = tight ? 5 : small ? 7 : 9;
+  const span = (column + 4) / sites;
+  paint.rect(x - 1, strip - 2, column + 2, barHeight + 4, kit.hard);
+  state.world.regions.forEach((_site, index) => {
+    const left = round(x + index * span),
+      width = round(x + (index + 1) * span) - 4 - left;
+    paint.gradient(left, strip, width, barHeight, '#293c4d', '#41566a');
+    paint.rect(left, strip, width, 1, '#647d90');
+  });
+  const icon = tight ? 15 : small ? 18 : 25;
+  const gap = tight ? 3 : small ? 4 : 6;
+  const slot = (column - gap) / 2;
+  const first = strip + barHeight + gap + 1;
+  const high = Math.floor((y + strength - first) / 2) - gap;
+  state.data.factions.forEach((team, index) => {
+    const left = x + (slot + gap) * (index % 2);
+    const row = first + Math.floor(index / 2) * (high + gap);
+    const mid = round(row + high / 2);
+    metal(paint, left, row, slot, high);
+    const pad = tight ? 4 : small ? 5 : 9;
+    paint.image('faction' + index, left + pad + icon / 2, mid, icon, icon);
+    paint.text(team.short, left + pad + icon + 5, mid, text, TEXT, 'signal', 'left', slot - pad - icon - 28);
+    paint.rect(left + slot - 20, mid - 8, 16, 16, '#081321ad');
+    paint.text('—', left + slot - 12, mid, text, team.color, 'mono', 'center');
+  });
+}
+function resistance(paint: Paint, metrics: Metrics, x: number, y: number) {
+  const { text, resistance, column } = metrics;
+  const top = y + 4;
+  const mid = round(top + (resistance - 6) / 2);
+  const width = column - 46 - paint.width('Unavailable', text, 'mono');
+  metal(paint, x, top, column, resistance - 6, 'socket');
+  const label = paint.width('Lattice activity', text) <= width ? 'Lattice activity' : 'Lattice';
+  paint.image('icon-hazard', x + 15, mid, 15, 15, ALERT);
+  paint.text(label, x + 29, mid, text, ALERT, 'signal', 'left', width);
+  paint.text('Unavailable', x + column - 8, mid, text, MUTED, 'mono', 'right');
+}
+function reportSystem(paint: Paint, state: ChartState, metrics: Metrics, x: number, y: number) {
+  const { column } = metrics;
+  const worlds = state.data.worlds.filter((body) => body.system === state.system.id);
+  heading(paint, state.system.name.toUpperCase(), x, y + 20, 18, column - 82);
+  paint.text(worlds.length + ' worlds', x + column, y + 20, 12, TEXT, 'mono', 'right');
+  wrap(paint, state.system.brief, 13, column).forEach((line, index) =>
+    paint.text(line, x, y + 45 + index * 17, 13, TEXT),
+  );
+}
+
+function landing(paint: Paint, state: ChartState, metrics: Metrics, x: number, y: number) {
+  const { column, rowHeader, siteHeight, text, tight } = metrics;
+  const size = Math.min(text, 13),
+    right = x + column;
+  heading(paint, 'LANDING SITE', x, y + rowHeader / 2, tight ? 13 : 18, column * 0.49);
+  paint.text('CONTROL UNAVAILABLE', right, y + rowHeader / 2, size, MUTED, 'mono', 'right', column * 0.5);
+  state.world.regions.forEach((region, index) => {
+    const top = y + rowHeader + siteHeight * index;
+    const mid = round(top + siteHeight / 2);
+    const selected = index === state.site;
+    const label = '—';
+    const limit = right - 9 - paint.width(label, size, 'mono');
+    metal(paint, x, top + 2, column, siteHeight - 5, selected ? 'slot' : 'plate');
+    button(paint, state, 'site-' + index, x, top, column, siteHeight);
+    if (!tight) paint.text(String(index + 1).padStart(2, '0'), x + 8, mid, size - 1, MUTED, 'mono');
+    const name = x + (tight ? 7 : 30),
+      width = limit - name - (tight ? 20 : 43);
+    paint.text(region.name, name, mid, text, selected ? GOLD : TEXT, 'signal', 'left', width);
+    paint.text(label, right - 8, mid, size, MUTED, 'mono', 'right');
+  });
+}
+function anchorage(paint: Paint, state: ChartState, metrics: Metrics, x: number, top: number) {
+  const { text, column, tight } = metrics;
+  const icon = tight ? 22 : 32;
+  paint.rect(x, top, column, 1, LINE);
+  state.data.factions.forEach((_team, index) =>
+    paint.image('faction' + index, x + icon / 2 + index * (icon + 12), top + icon, icon, icon),
+  );
+  const y = top + 2 * icon + 5;
+  heading(paint, 'SHARED ANCHORAGE', x, y, tight ? 17 : 21, column);
+  const lines = wrap(paint, 'All four factions can dock here. The safe city is protected from conquest.', text, column);
+  lines.forEach((line, index) => paint.text(line, x, y + 25 + index * text * 1.35, text, TEXT));
+}
+
+function footer(paint: Paint, state: ChartState, metrics: Metrics) {
+  const { box, hint, spread, table, tight, small, pad, column, buttonHeight, hintSize, gap, orbit } = metrics;
+  const left = box.x + pad,
+    top = box.y + metrics.body;
+  const x = spread ? left + column + pad : left;
+  const y = box.y + box.h - pad - buttonHeight;
+  const pitch = round(hintSize * 1.39);
+  const baseline = spread ? top + gap + (metrics.footerHeight - pad - gap - hint.length * pitch) / 2 : top + gap;
+  if (hint.length) {
+    paint.image(orbit ? 'icon-target' : 'icon-warning', left + 8, baseline + (hint.length * pitch) / 2, 16, 16, GOLD);
+    hint.forEach((line, index) =>
+      paint.text(
+        line,
+        left + 25,
+        baseline + (index + 0.5) * pitch,
+        hintSize,
+        orbit ? GOLD : TEXT,
+        'mono',
+        'left',
+        column - 25,
+      ),
+    );
+  }
+  const id = table ? 'open-system' : orbit ? 'return' : 'inspect';
+  const title = table ? 'Explore ' + state.system.name : orbit ? 'Return to chart' : 'Inspect ' + state.world.name;
+  const hot = button(paint, state, id, x, y, column, buttonHeight);
+  metal(paint, x, y, column, buttonHeight, 'action', hot);
+  const size = tight ? 13 : small ? 14 : round(clamp(column * 0.047, 15, 20));
+  const mid = round(y + buttonHeight / 2);
+  const action = title.toUpperCase();
+  const span = Math.min(column - 44, paint.width(action, size, 'signal'));
+  const start = x + (column - span) / 2 + 12;
+  const tint = hot ? WHITE : kit.actionText;
+  paint.image(orbit ? 'icon-back' : table ? 'icon-forward' : 'icon-target', start - 18, mid, 16, 16, tint);
+  paint.text(action, start, mid + 1, size, '#021016', 'signal', 'left', span);
+  paint.text(action, start, mid, size, tint, 'signal', 'left', span);
+}
+
+export function drawHud(paint: Paint, state: ChartState, width: number, height: number): void {
+  const { stage } = layout(width, height);
+  const metrics = measure(paint, state, width, height);
+  const { box, body, pad, column, spread, orbit, head, strength, sites, total, reportHeight } = metrics;
+  mast(paint, state, width, stage.y);
+  toolbar(paint, state, stage);
+  paint.gradient(box.x, box.y, box.w, box.h, '#192c3f', '#0a1422');
+  const limit = Math.max(0, total - body);
+  const offset = round(clamp(state.scroll, 0, limit));
+  const view = { ...box, h: body };
+  const top = box.y - offset;
+  const left = box.x + pad,
+    right = spread ? left + column + pad : left;
+  const detail = spread ? top : top + head;
+  paint.clip(view);
+  worldHero(paint, state, metrics, view, top);
+  if (state.level === 2) worldTabs(paint, state, metrics, top + metrics.hero);
+  if (sites) {
+    regions(paint, state, metrics, orbit ? left : right, orbit ? top + metrics.hero : detail);
+    if (orbit) landing(paint, state, metrics, right, detail + (spread ? 0 : strength));
+    else resistance(paint, metrics, right, detail + strength);
+    if (reportHeight) reportSystem(paint, state, metrics, right, top + Math.max(body, total) - reportHeight);
+  } else anchorage(paint, state, metrics, right, detail);
+  paint.clip(null);
+  footer(paint, state, metrics);
+  if (limit) {
+    const height = (body * body) / total;
+    paint.rect(box.x + box.w - 5, box.y + ((body - height) * offset) / limit, 3, height, '#54778d');
+  }
+  if (box.x) paint.rect(box.x, box.y, 1, box.h, '#344650');
+  else paint.rect(box.x, box.y, box.w, 1, '#344650');
+  rim(paint, width, height);
+}

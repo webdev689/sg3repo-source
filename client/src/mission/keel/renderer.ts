@@ -2,6 +2,8 @@
 // bake are both stored in sRGB: no atlas filtering, mipmaps, automatic colour conversion or face culling. Each frame
 // draws the scene into a colour and a light target with depth, takes the light to quarter resolution, blurs it both
 // ways and composites the two into the texture it is given.
+import { prepareBridge } from '../../gpu/bridge.ts';
+import type { Slot } from './pixels.ts';
 import { BUFFER_USAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
 import { culled, type DeckCamera, type Group, shown, type Tiers, VERTEX, viewOf } from './frame.ts';
@@ -13,18 +15,21 @@ export interface Ship {
   groups: readonly Group[];
   buffer: ArrayBuffer;
   texture: ImageData;
+  /** The livery's paint, red, green and blue from 0 to 1. */
+  paint: readonly number[];
+  /** Changed material slots, including the two-pixel gutter. Consumed on upload. */
+  updates?: readonly { x: number; y: number; image: ImageData }[];
 }
 
 /** Draws `scene` from `cam`, fitted out as `state`, into `target`, at the target's size. */
 export type Draw = (scene: Ship, cam: DeckCamera, state: Tiers, target: GPUTexture) => void;
 
-/** What a ship keeps on the GPU: its vertices, its atlas, and the bindings of each with the camera, plain and spun. */
+/** What a ship keeps on the GPU: its vertices, its atlas, and their camera binding. */
 interface Held {
   vbo: GPUBuffer;
   atlas: GPUTexture;
   image: ImageData;
   plain: GPUBindGroup;
-  spun: GPUBindGroup;
 }
 
 /** The textures each picture size needs, and the bindings of the passes that read them. */
@@ -47,7 +52,12 @@ const COLOUR = 'rgba8unorm';
 const VIEW_BYTES = 80;
 
 /** The Keel's renderer on `device`, its pictures drawn into textures of `format`. */
-export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat, stamps = unstamped): Promise<Draw> {
+export async function gpuRenderer(
+  device: GPUDevice,
+  format: GPUTextureFormat,
+  pane: Slot,
+  stamps = unstamped,
+): Promise<Draw> {
   const covered = (shader: GPUShaderModule, entryPoint: string, target: GPUTextureFormat) =>
     device.createRenderPipelineAsync({
       layout: 'auto',
@@ -58,7 +68,7 @@ export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat, s
   const reduce = device.createShaderModule({ code: KEEL_REDUCE });
   const gaussian = device.createShaderModule({ code: KEEL_BLUR });
   const composite = device.createShaderModule({ code: KEEL_COMPOSITE });
-  const [scenePass, down, blur, finish] = await Promise.all([
+  const [scenePass, down, blur, finish, bridge] = await Promise.all([
     device.createRenderPipelineAsync({
       layout: 'auto',
       vertex: { module: surface, entryPoint: 'place', buffers: [VERTEX] },
@@ -69,17 +79,13 @@ export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat, s
     covered(reduce, 'reduce', COLOUR),
     covered(gaussian, 'blur', COLOUR),
     covered(composite, 'finish', format),
+    prepareBridge(device, COLOUR, pane),
   ]);
   const nearest = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
   const filtered = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const uniform = (size: number) =>
     device.createBuffer({ size, usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination });
-  const [plainView, spunView, acrossStep, downStep] = [
-    uniform(VIEW_BYTES),
-    uniform(VIEW_BYTES),
-    uniform(8),
-    uniform(8),
-  ];
+  const [plainView, acrossStep, downStep] = [uniform(VIEW_BYTES), uniform(8), uniform(8)];
   const texture = (width: number, height: number, fmt: GPUTextureFormat = COLOUR) =>
     device.createTexture({
       size: { width, height },
@@ -108,20 +114,23 @@ export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat, s
         usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.copyDestination,
       });
       const plain = bind(scenePass, { buffer: plainView }, atlas.createView(), nearest);
-      const spun = bind(scenePass, { buffer: spunView }, atlas.createView(), nearest);
-      item = { vbo, atlas, image: scene.texture, plain, spun };
+      item = { vbo, atlas, image: scene.texture, plain };
       cache.set(scene.buffer, item);
-      upload(item);
+      upload(item.atlas, scene.texture);
     } else if (item.image !== scene.texture) {
       item.image = scene.texture;
-      upload(item);
+      upload(item.atlas, scene.texture);
+    }
+    if (scene.updates) {
+      for (const { x, y, image } of scene.updates) upload(item.atlas, image, x, y);
+      delete scene.updates;
     }
     return item;
   }
-  function upload({ atlas, image }: Held) {
+  function upload(atlas: GPUTexture, image: ImageData, x = 0, y = 0) {
     // The first row in the byte stream is the top row of the atlas.
     const { width, height, data } = image;
-    device.queue.writeTexture({ texture: atlas }, data, { bytesPerRow: width * 4 }, { width, height });
+    device.queue.writeTexture({ texture: atlas, origin: [x, y] }, data, { bytesPerRow: width * 4 }, { width, height });
   }
 
   let targets: Targets | null = null;
@@ -169,7 +178,8 @@ export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat, s
     const { full, lights, depth, ping, pong } = targets;
     const item = bindScene(scene);
     const atmospheric = scene.ext ? 0 : 1;
-    device.queue.writeBuffer(plainView, 0, viewOf(cam, w, h, atmospheric, [0, 0]));
+    const view = viewOf(cam, w, h, atmospheric, [0, 0]);
+    device.queue.writeBuffer(plainView, 0, view);
     const encoder = device.createCommandEncoder();
     const timed = stamps();
     const run = encoder.beginRenderPass({
@@ -185,16 +195,16 @@ export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat, s
         depthStoreOp: 'discard',
       },
     });
+    if (cam.preview) run.setViewport(0, h / 4, w / 2, h / 2, 0, 1);
     run.setPipeline(scenePass);
     run.setVertexBuffer(0, item.vbo);
+    run.setBindGroup(0, item.plain);
     for (const g of scene.groups) {
       if (!shown(g, state)) continue;
       if (culled(g, cam, w / h)) continue;
-      const turn = g.name === 'Chart projection' && cam.rotation;
-      if (turn) device.queue.writeBuffer(spunView, 0, viewOf(cam, w, h, atmospheric, [Math.sin(turn), Math.cos(turn)]));
-      run.setBindGroup(0, turn ? item.spun : item.plain);
       run.draw(g.count, 1, g.first);
     }
+    if (!scene.ext && cam.orbit) bridge(run, view, item.atlas, scene.paint, cam.orbit.time, cam.orbit.planet);
     run.end();
     pass(encoder, ping, down, targets.reduce);
     pass(encoder, pong, blur, targets.across);

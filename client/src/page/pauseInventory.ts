@@ -1,7 +1,7 @@
 import { carriedItem, itemDialog, type ItemReading } from './itemInspection.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 // Inventory reads a single pause snapshot. Inspecting and sorting never alter the haul.
-import { inMission } from '../platform/missionAccess.ts';
+import { pauseContext } from '../platform/missionAccess.ts';
 import { lootIcon, lootName } from '../platform/loot.ts';
 import { fragArt } from './starfarerArt.ts';
 export { fragArt } from './starfarerArt.ts';
@@ -53,7 +53,7 @@ function firearm(gun: GunCarried | null, support: boolean, canOperate: boolean):
       label,
       name: support ? 'Gatling' : 'Weapon',
       art: symbol(8),
-      detail: support ? 'Call in the Gatling before entering the vault.' : 'Recover your weapon at the supply rack.',
+      detail: support ? 'Call in the Gatling before entering the vault.' : 'Find a weapon in the wreck.',
       available: false,
     };
   const action = !canOperate
@@ -139,7 +139,7 @@ export function orbitalGuide(run: Paused) {
 }
 
 export function packItems(run: Paused): Item[] {
-  if (!inMission(run.step, run.practice, run.drill)) return [];
+  if (pauseContext(run) !== 'deployment') return [];
   const guide = orbitalGuide(run);
   const items: Item[] = [
     firearm(run.primary, false, run.canOperate),
@@ -266,7 +266,9 @@ export function inspectItem(item: Item): string {
   return `${item.art}<div class="pDescription"><b>${item.name}</b><span>${item.detail}</span></div>`;
 }
 
-export function commanderPreview(hidden: boolean): string {
+export function commanderPreview(hidden: boolean, anonymous = false): string {
+  if (anonymous)
+    return '<div class="pDock"><canvas class="pauseActor" aria-label="Commander silhouette"></canvas></div>';
   return `<div class="pDock">${
     hidden
       ? symbol(2)
@@ -277,7 +279,7 @@ export function commanderPreview(hidden: boolean): string {
 }
 
 export function inventory(run: Paused, starfarer: Starfarer | null): string {
-  if (!inMission(run.step, run.practice, run.drill)) return '';
+  if (pauseContext(run) !== 'deployment') return '';
   const { equipment, bag } = fieldInventory(run);
   const active = run.support?.active ? run.support : run.primary;
   const effects = !run.rescue && active?.active ? active.effects : undefined;

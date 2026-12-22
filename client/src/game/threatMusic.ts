@@ -4,7 +4,9 @@ import { runs } from '../mission/passages.ts';
 import { phases } from '../platform/introStage.ts';
 import type { MissionEnemy, MissionState, Step } from '../rules/mission.ts';
 
-type Listener = Pick<MissionState, 't' | 'step' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed'>;
+type Listener = Pick<MissionState, 't' | 'step' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed'> & {
+  profile?: Pick<MissionState['profile'], 'intro'>;
+};
 const variable: readonly Step[] = ['breach', 'survivors', 'throw', 'inbound', 'heavy', 'vault'];
 
 // Short rays against the same high partitions and breakable seals as the route.
@@ -66,10 +68,12 @@ export class ThreatMusic {
   private fieldUntil = -Infinity;
   private previous = -Infinity;
   private cue = '';
+  private current?: Step;
 
   /** Advance on mission time, once per simulation update. Return only audible changes. */
   update(run: Listener): string | undefined {
     const before = this.cue;
+    this.current = run.step;
     if (!variable.includes(run.step) || run.dead || run.contactClosed || run.t < this.previous) this.until = -Infinity;
     if (run.step !== 'pad' || run.dead || run.t < this.previous) this.fieldUntil = -Infinity;
     this.previous = run.t;
@@ -107,11 +111,15 @@ export class ThreatMusic {
       )
         this.until = run.t + 3.25;
       this.cue = run.t < this.until ? 'hunt' : atmosphere(run);
-    } else this.cue = run.step === 'search' ? atmosphere(run) : phases[run.step]!;
+    } else if (run.profile?.intro && (run.step === 'create' || run.step === 'history')) {
+      // The editor stays on the bridge. Continue the arrival theme and its deck ambience.
+      this.cue = 'arrival';
+    } else if (run.profile?.intro && run.step === 'eyes') this.cue = 'wreck';
+    else this.cue = run.step === 'search' ? atmosphere(run) : phases[run.step]!;
     return before && this.cue !== before ? this.cue : undefined;
   }
 
   scene(step: Step): string {
-    return (variable.includes(step) || step === 'search' || step === 'pad') && this.cue ? this.cue : phases[step]!;
+    return step === this.current && this.cue ? this.cue : phases[step]!;
   }
 }

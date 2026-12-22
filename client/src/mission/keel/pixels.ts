@@ -2,6 +2,7 @@
 // its browser build and its offline compiler share: the palettes, the lettering and the sheet each ship's atlas is
 // painted into. Height, metal and roughness are authored alongside the albedo at pixel scale (`surface.ts`); the
 // pixel displays are `displays.ts`.
+import { liveryOf } from '../../platform/liveries.ts';
 import { displays, type Setup } from './displays.ts';
 import { cap, mix, newCanvas, paper, tone } from './ink.ts';
 import { surface } from './surface.ts';
@@ -116,11 +117,11 @@ function outside(...[hull, hullA, hullB, hullC, paint, paintDark, paintLight, st
 }
 // prettier-ignore
 const exteriorPalettes: Readonly<Record<string, Record<string, string | undefined>>> = {
-  crimson: outside('#506371', '#445764', '#607480', '#3a4d5a', '#9e3033', '#621e25', '#ce4b43', '#e0cfad', '#c99963'),
-  jovian: outside('#394a60', '#2a3b50', '#526682', '#25354a', '#234faa', '#162b63', '#396cd6', '#f6c73c', '#e3aa28'),
-  saturnian: outside('#949c91', '#727e75', '#b0b3a8', '#606e6d', '#367668', '#224740', '#49937c', '#dcaa53', '#eac373'),
-  dorset: outside('#484657', '#38374a', '#636273', '#333341', '#675284', '#342c52', '#8f76ab', '#e3e3df', '#bf9e71'),
-  steel: outside('#435b61', '#3d5259', '#577078', '#34464b', '#455f67', '#263b40', '#566f78', '#9aa5a1', '#b7a178'),
+  crimson: outside('#506371', '#445764', '#607480', '#3a4d5a', liveryOf(0).paint, '#621e25', '#ce4b43', liveryOf(0).stripe, '#c99963'),
+  jovian: outside('#394a60', '#2a3b50', '#526682', '#25354a', liveryOf(1).paint, '#162b63', '#396cd6', liveryOf(1).stripe, '#e3aa28'),
+  saturnian: outside('#949c91', '#727e75', '#b0b3a8', '#606e6d', liveryOf(2).paint, '#224740', '#49937c', liveryOf(2).stripe, '#eac373'),
+  dorset: outside('#484657', '#38374a', '#636273', '#333341', liveryOf(3).paint, '#342c52', '#8f76ab', liveryOf(3).stripe, '#bf9e71'),
+  steel: outside('#435b61', '#3d5259', '#577078', '#34464b', liveryOf(-1).paint, '#263b40', '#566f78', liveryOf(-1).stripe, '#b7a178'),
 };
 
 /** Every material of a ship's faction, worn by `wear` (0 to 100); with `only`, just the tiles its atlas places. */

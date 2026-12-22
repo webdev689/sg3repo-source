@@ -4,13 +4,18 @@ import type { EnvoyMenu } from '../platform/envoys.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
+import type { Signal } from '../mission/arms/painter.ts';
+import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
+import { cityActions, courtCommands } from './courtControls.ts';
 import { TravelHold } from './travelHold.ts';
+import { CourtDirectory, courtStrip, inside, type CityHud } from './courtDirectory.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
 
 /** Film seconds. The embedded transfer starts at skip and the court loop takes over at score. */
 export const HOME_TIMING = { skip: 51, control: 56.5, score: 57 } as const;
 
 export interface HomeFrame {
+  readonly city?: CityHud;
   readonly meet?: (index: number, name: string, lines: readonly string[], market?: EnvoyMenu['market']) => void;
   readonly visitingEnvoy?: boolean;
   readonly nextLine?: boolean;
@@ -55,7 +60,7 @@ export interface HomeVisit {
   /** Supplied only while the room and the view both allow boarding. */
   readonly board?: () => void;
   /** Native Court visits can open the pause menu. */
-  readonly social?: () => void;
+  readonly pause?: () => void;
   readonly mute: () => void;
   readonly skip: () => void;
 }
@@ -89,12 +94,13 @@ function layout(view: View) {
 }
 
 // Keep all controls inside the safe area with separate hit boxes, even on a small phone.
-function travelButtons(view: View, touch: boolean, social: boolean) {
+function travelButtons(view: View, touch: boolean, pause: boolean) {
   const { left, right, top, scale: base } = layout(view);
-  const span = touch ? (social ? 224 : 146) : social ? 299 : 167;
-  const scale = Math.min(Math.max(1, base), Math.max(0, right - left) / span);
-  const y = top + 11 * scale;
-  const h = Math.max(touch ? 44 : 30, 30 * scale);
+  const tab = orbitalTabSize(touch);
+  const span = pause ? tab.width + 26 : touch ? 146 : 167;
+  const scale = Math.min(pause ? courtStrip(view).scale : Math.max(1, base), Math.max(0, right - left) / span);
+  const y = top + (pause ? 12 : 11) * scale;
+  const h = pause ? tab.height * scale : Math.max(touch ? 44 : 30, 30 * scale);
   const pad = Math.max(4, (44 - h) / 2);
   const button = (margin: number, width: number) => {
     const w = width * scale;
@@ -110,8 +116,7 @@ function travelButtons(view: View, touch: boolean, social: boolean) {
     scale,
     y,
     h,
-    social: touch ? button(148, 64) : button(169, 118),
-    vessel: button(12, touch ? 122 : 143),
+    vessel: pause ? button(13, tab.width) : button(12, touch ? 122 : 143),
   };
 }
 
@@ -125,7 +130,13 @@ export class HomeInput {
   private locked = false;
   private touch = false;
   private padMode = false;
-  private hasSocial = false;
+  private hasPause = false;
+  private readonly directory = new CourtDirectory();
+
+  clearGuide() {
+    this.directory.clear();
+  }
+
   private readonly travel = new TravelHold();
 
   private get touchLayout(): boolean {
@@ -133,6 +144,7 @@ export class HomeInput {
   }
 
   reset(touch = false, pad: Pad | null = null): void {
+    this.directory.close();
     this.travel.reset(pad);
     this.keys.clear();
     this.keyOf.clear();
@@ -147,11 +159,47 @@ export class HomeInput {
     const { w, h, scale, left, right } = layout(view);
     // Hit the controls as drawn.
     const touchLayout = this.touchLayout;
-    this.hasSocial = !!visit.social;
-    const buttons = travelButtons(view, touchLayout, this.hasSocial);
+    this.hasPause = !!visit.pause;
+    const buttons = travelButtons(view, touchLayout, this.hasPause);
+    const commands = this.hasPause ? courtCommands(view, touchLayout, this.padMode) : null;
     const { time, steady, alias, sens, mute, skip } = visit;
     const dt = Math.max(0, Math.min(0.1, visit.dt));
     let moving = time >= HOME_TIMING.control;
+    // The directory takes one whole frame of input, even on dismissal. A tap must
+    // never open a shop, send the photograph or finish a hold through the sheet.
+    if (moving && visit.pause && commands) {
+      const guide = this.directory.read(events, pad, this.buttons, view, this.locked, commands.directory);
+      if (guide.used) {
+        this.travel.reset(pad);
+        this.presses.clear();
+        this.keys.clear();
+        this.keyOf.clear();
+        this.buttons = pad?.pressed ?? [];
+        if (guide.touch !== undefined) {
+          this.touch = guide.touch;
+          this.padMode = guide.pad;
+        }
+        for (const event of events) if (event.kind === 'lock') this.locked = event.held;
+        if (guide.pause) visit.pause();
+        return {
+          time,
+          dt,
+          steady,
+          alias,
+          touch: this.touch,
+          padMode: this.padMode,
+          sprint: false,
+          use: false,
+          lock: false,
+          back: false,
+          x: 0,
+          z: 0,
+          turn: 0,
+          tilt: 0,
+          city: this.directory.snapshot(view),
+        };
+      }
+    }
     this.travel.frame(visit.dt, moving && !!visit.board && w > 0 && h > 0, buttons.vessel.contains);
     // Never carry a held direction or a finger from a film or seek into a new spawn.
     if (!moving) {
@@ -201,7 +249,10 @@ export class HomeInput {
           if (moving) this.keys.add(key);
           if (key === 'u' || key === 'm') mute();
           if (key === 'p') menu = true;
-          if (key === 'escape') back = true;
+          if (key === 'escape') {
+            if (moving && visit.pause) menu = true;
+            else back = true;
+          }
           if (key === 'enter' || key === ' ') cut = true;
           if (key === 'enter' || key === 'e' || key === ' ') use = true;
           if (key === 'backspace' || key === 'q') back = true;
@@ -221,7 +272,7 @@ export class HomeInput {
             if (event.button !== 0) break;
             // The lock hides the mouse alone: a finger still meets the drawn buttons and turns the view.
             const free = !this.locked || type !== 'mouse';
-            if (this.hasSocial && free && buttons.social.contains(x, y)) {
+            if (commands && free && inside(commands.pause, x, y)) {
               menu = true;
               break;
             }
@@ -313,9 +364,9 @@ export class HomeInput {
       visit.board?.();
     }
     if (time < HOME_TIMING.skip && (cut || menu || back)) skip();
-    if (moving && menu && visit.social) {
+    if (moving && menu && visit.pause) {
       moving = false;
-      visit.social();
+      visit.pause();
     }
     let x = key('d') - key('a') + stick(0);
     let z = key('w') - key('s') - stick(1);
@@ -338,6 +389,7 @@ export class HomeInput {
       alias,
       touch: this.touch,
       padMode: this.padMode,
+      ...(moving && visit.pause && { city: this.directory.snapshot(view) }),
       sprint: moving && sprint,
       use: moving && use,
       lock,
@@ -354,30 +406,43 @@ export class HomeInput {
     const { w, h, right, bottom, left } = layout(view);
     if (!(w > 0 && h > 0)) return [];
     const ratio = width / w;
-    const buttons = travelButtons(view, this.touchLayout, this.hasSocial);
-    return [(buttons.y + buttons.h + 4) * ratio, (w - right) * ratio, (h - bottom) * ratio, left * ratio];
+    const buttons = travelButtons(view, this.touchLayout, this.hasPause);
+    const { plate, zoom, tapeY } = courtStrip(view);
+    const reserve = this.hasPause
+      ? Math.max(
+          buttons.y + buttons.h,
+          plate.y + plate.h,
+          tapeY + zoom * (this.directory.snapshot(view).target >= 0 ? 55 : 31),
+        )
+      : buttons.y + buttons.h;
+    const footer = this.hasPause ? courtCommands(view, this.touchLayout, this.padMode).pause.y - 4 : bottom;
+    return [(reserve + 4) * ratio, (w - right) * ratio, (h - footer) * ratio, left * ratio];
   }
 
   /** Draw in the same logical coordinates as the flight's HUD. */
-  paint(ctx: OffscreenCanvasRenderingContext2D, view: View, width: number, canBoard: boolean): void {
-    if (!this.touch && !canBoard && !this.hasSocial) return;
+  paint(ctx: OffscreenCanvasRenderingContext2D, view: View, width: number, canBoard: boolean, signal: Signal): void {
+    if (this.directory.open) return;
+    if (!this.touch && !canBoard && !this.hasPause) return;
     const { w, scale, left, bottom } = layout(view);
     if (!(w > 0)) return;
     ctx.save();
     ctx.scale(width / w, width / w);
     const touchLayout = this.touchLayout;
-    const { vessel, social, y: top, h, scale: size } = travelButtons(view, touchLayout, this.hasSocial);
-    ctx.font = 'bold ' + 12 * size + 'px DM, monospace';
-    ctx.textAlign = 'center';
-    const baseline = top + h / 2 + 4 * size;
-    if (this.hasSocial) {
-      ctx.fillStyle = '#07131ee8';
-      ctx.fillRect(social.x, top, social.w, h);
-      ctx.fillStyle = '#ceede7';
-      const key = touchLayout ? '' : this.padMode ? 'START / ' : 'P / ';
-      ctx.fillText(key + 'SOCIAL', social.x + social.w / 2, baseline);
+    const { vessel, y: top, h, scale: size } = travelButtons(view, touchLayout, this.hasPause);
+    if (this.hasPause) {
+      cityActions(
+        ctx,
+        signal,
+        courtCommands(view, touchLayout, this.padMode),
+        canBoard ? { ...vessel, y: top, h } : null,
+        this.travel.binding(this.touch, this.padMode),
+        this.travel.progress,
+      );
+    } else if (canBoard) {
+      ctx.font = 'bold ' + 12 * size + 'px DM, monospace';
+      ctx.textAlign = 'center';
+      this.travel.paint(ctx, { ...vessel, y: top, h }, size, this.touch, this.padMode, 'VESSEL');
     }
-    if (canBoard) this.travel.paint(ctx, { ...vessel, y: top, h }, size, this.touch, this.padMode, 'VESSEL');
     if (!touchLayout) {
       ctx.restore();
       return;

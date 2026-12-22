@@ -1,3 +1,4 @@
+import type { Signal } from '../mission/arms/painter.ts';
 // Walk locally in the Court. Boarding after the first visit asks the room for its
 // cleared orbit checkpoint under cover of the same transit used for later visits.
 import { Passage, TRANSFER } from '../gpu/passage.ts';
@@ -6,8 +7,10 @@ import type { Choice } from '../platform/messages.ts';
 import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import type { Platform } from '../platform/platform.ts';
+import { vesselAccess } from './vesselAccess.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
+import { directoryAnnouncement } from './courtDirectory.ts';
 import { TravelHold } from './travelHold.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { CourtSpeech } from './homeSpeech.ts';
@@ -15,7 +18,7 @@ import type { CourtPresence } from './homecoming.ts';
 
 interface Arrival {
   readonly presence?: CourtPresence;
-  draw(target: GPUTexture, ctx: OffscreenCanvasRenderingContext2D, frame: HomeFrame): void;
+  draw(target: GPUTexture, ctx: OffscreenCanvasRenderingContext2D, frame: HomeFrame, signal: Signal): void;
   reset?(): void;
   /** Lets go of what the court holds per screen, once it is left. */
   release?(): void;
@@ -157,6 +160,7 @@ export class HomeRoute {
     this.started = false;
     this.frame = null;
     this.scene?.reset?.();
+    this.input.clearGuide();
     shell.release();
     shell.bindings = this.platform.pad?.pressed ?? [];
     this.input.reset(shell.touchMode, this.platform.pad);
@@ -328,7 +332,7 @@ export class HomeRoute {
         (run.paused && run.age >= 10 && stageOf(run.profile.save).screen === 'hub'));
     // Track Y through arrival. The player must release it before returning.
     let closing = false;
-    let openSocial = false;
+    let openPause = false;
     const atDesk = this.envoy;
     const exit = atDesk && choices.some((choice) => choice.kind === 'envoy' && choice.action === 'leave');
     const next = atDesk && choices.some((choice) => choice.kind === 'envoy' && choice.action === 'next');
@@ -349,8 +353,8 @@ export class HomeRoute {
         invertY: !!shell.prefs.invertY,
         alias: profile?.alias ?? '',
         ...(this.free && {
-          social: () => {
-            openSocial = true;
+          pause: () => {
+            openPause = true;
           },
         }),
         ...(this.free &&
@@ -366,11 +370,19 @@ export class HomeRoute {
       },
     );
     if (atDesk) this.input.reset(frame.touch, this.platform.pad);
-    if (frame.lock && !openSocial && !closing) shell.takeLock();
-    if (openSocial || closing) {
+    if (frame.city && frame.city.cursor >= 0 && (this.frame?.city?.cursor ?? -1) < 0) {
+      shell.release();
+      this.platform.lock(false);
+    }
+    if (frame.city && !openPause) {
+      const text = directoryAnnouncement(frame.city, this.frame?.city);
+      if (text) this.platform.menus({ kind: 'announce', text });
+    }
+    if (frame.lock && !openPause && !closing) shell.takeLock();
+    if (openPause || closing) {
       shell.touchMode = frame.touch;
       shell.padMode = !!frame.padMode;
-      if (openSocial) {
+      if (openPause) {
         this.blocked = true;
         shell.togglePause(undefined, courtRoster(frame.alias, this.scene.presence));
         return;
@@ -385,10 +397,10 @@ export class HomeRoute {
       this.platform.menus({
         kind: 'announce',
         text: frame.touch
-          ? 'Sol Court. Drag on the left to move, on the right to look. Tap Social for players. Hold Vessel to board.'
+          ? 'Sol Court. Drag on the left to move, on the right to look. Tap the location for directions. Tap Pause for the menu. Hold Vessel to board.'
           : frame.padMode
-            ? 'Sol Court. Move and look with the sticks, A to interact. Start opens Social. Hold Y to return to your vessel.'
-            : 'Sol Court. Walk with WASD, look with the mouse, E to interact. P opens Social. Hold N to return to your vessel.',
+            ? 'Sol Court. Move and look with the sticks, A to interact. View opens directions. Start opens the pause menu. Hold Y to return to your vessel.'
+            : 'Sol Court. Walk with WASD, look with the mouse, E to interact. Tab opens directions. P or Escape pauses. Hold N to return to your vessel.',
       });
     this.frame = {
       ...frame,
@@ -410,6 +422,16 @@ export class HomeRoute {
                 index,
                 ...(market && { market }),
                 commander: profile.alias,
+                ...(shell.localCrew &&
+                  !market &&
+                  profile.cleared &&
+                  profile.intro?.commander && {
+                    survivor: {
+                      seed: profile.intro.seed,
+                      points: profile.soldierServicePoints ?? 0,
+                      kills: profile.intro.kills ?? 0,
+                    },
+                  }),
                 name,
                 lines,
                 localCrew: shell.localCrew,
@@ -432,15 +454,18 @@ export class HomeRoute {
       !this.active &&
       !this.hidden &&
       !!run &&
-      stageOf(run.step).screen === 'hub' &&
-      run.profile.cleared &&
-      !run.profile.practice &&
+      vesselAccess(run) === 'command' &&
       !run.dead &&
       !shell.paused &&
       !shell.route &&
       !shell.wrist.active &&
       shell.playable()
     );
+  }
+
+  /** Other bridge controls must consume a pending hold, including a still-held pad button. */
+  leaveDeckInput(): void {
+    this.deckHold.reset(this.platform.pad);
   }
 
   /** Only the dedicated hold belongs to travel. Leave movement, looking and menus to deck controls. */
@@ -500,16 +525,16 @@ export class HomeRoute {
   }
 
   /** Reuse the existing world layer and 2D overlay. All submission stays under the game's frame guard. */
-  draw(target: GPUTexture, ctx: OffscreenCanvasRenderingContext2D): void {
+  draw(target: GPUTexture, ctx: OffscreenCanvasRenderingContext2D, signal: Signal): void {
     if (this.hidden || this.blocked) return;
     ctx.save();
     try {
       ctx.clearRect(0, 0, target.width, target.height);
       if (this.frame && this.scene) {
         const safe = this.input.insets(this.platform.view, target.width);
-        this.scene.draw(target, ctx, { ...this.frame, safe });
+        this.scene.draw(target, ctx, { ...this.frame, safe }, signal);
         if (this.frame.time >= HOME_TIMING.control && !this.crossing && !this.envoy)
-          this.input.paint(ctx, this.platform.view, target.width, this.free && this.scene.canBoard());
+          this.input.paint(ctx, this.platform.view, target.width, this.free && this.scene.canBoard(), signal);
       } else {
         ctx.fillStyle = '#070f17';
         ctx.fillRect(0, 0, target.width, target.height);

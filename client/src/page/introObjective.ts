@@ -37,7 +37,7 @@ export function pauseObjective(run: Paused): readonly [string, string] {
   }
   // The pause objective, wrist and radio reveal each destination on approach.
   if (!linked && run.furthestZ !== undefined && (!recover || run.tags & (1 << (recover.id - 1)))) {
-    if (run.step === 'search' && run.furthestZ > briefingZ.search)
+    if (run.step === 'search' && run.furthestZ > (run.intake ? briefingZ.intake : briefingZ.search))
       return ['Reach the intake', 'Follow the lower passage. Check ' + map + ' at the turns.'];
     if (run.step === 'breach' && run.furthestZ > briefingZ.breach)
       return run.age < 13.28
@@ -46,12 +46,20 @@ export function pauseObjective(run: Paused): readonly [string, string] {
     if (run.step === 'survivors' && run.furthestZ > briefingZ.survivors)
       return ['Reach the archive', 'Follow the passage beyond the power lock. Look for the team’s tags.'];
   }
+  if (run.intake) {
+    const { order, action, hint } = run.intake;
+    return [plain(order), plain(action + ' ' + hint)];
+  }
+  const vessel = run.vesselName ? plain(run.vesselName) : 'Iron Vow';
   const what: Readonly<Record<string, readonly [string, string]>> = {
     survey: ['Locate the wreck', 'Search Team 04 has landed on the outskirts of Raum.'],
     descent: ['Search the lower decks', 'The frigate belongs to Deep Reach. Your team was sent to investigate.'],
     wake: ['Regain your footing', 'Check your suit and identify yourself.'],
     eyes: ['Check your gear', 'Your weapon is missing.'],
-    radio: ['Answer Commander Venn', 'Your commander is calling from above the wreck.'],
+    radio: [
+      run.vesselName ? 'Answer your commander' : 'Answer Commander Venn',
+      'Your commander is calling from above the wreck.',
+    ],
     search: [
       'Recover your weapon',
       'Interact beside the weapon at the amber diamond. Use ' + map + ' to check the route and tasks.',
@@ -93,9 +101,13 @@ export function pauseObjective(run: Paused): readonly [string, string] {
       'Return to the ring',
       'Fletcher has the riflemen. Move back to the platform and wait for the ring to light.',
     ],
-    extract: ['Step into the ring', 'Move to the center of the platform and interact to board Iron Vow.'],
-    meeting: ['Report to Venn', 'You made it back to the command vessel.'],
-    orbit: ['Aboard Iron Vow', 'Walk the command bay. Your search on Raum is complete.'],
+    extract: ['Step into the ring', 'Move to the center of the platform and key the transmat.'],
+    boarding: ['Report to the bridge', 'Your commander is waiting aboard ' + vessel + '.'],
+    meeting: [
+      run.vesselName ? 'Debrief Search Four' : 'Report to Venn',
+      'Review the recovered tags aboard ' + vessel + '.',
+    ],
+    orbit: ['Aboard ' + vessel, 'Walk the command bay. Your search on Raum is complete.'],
   };
   if (run.drill && ['heavy', 'throw'].includes(run.step))
     return ['Throw drill', `Frags are unlimited. ${call} Repeat after pickup.`];
@@ -110,18 +122,23 @@ export function pauseObjective(run: Paused): readonly [string, string] {
 }
 
 /** The intro's route, and the stop the recruit is at on it. */
-export function missionRoute(step: string): { readonly stops: readonly string[]; readonly current: number } {
+export function missionRoute(
+  step: string,
+  vessel?: string,
+): { readonly stops: readonly string[]; readonly current: number } {
   const current =
-    step === 'survey'
-      ? 0
-      : ['descent', 'wake', 'create', 'eyes', 'history', 'radio', 'search'].includes(step)
-        ? 1
-        : ['breach', 'survivors'].includes(step)
-          ? 2
-          : ['throw', 'inbound', 'heavy', 'vault', 'awaken', 'boss', 'exit'].includes(step)
-            ? 3
-            : ['orbit', 'meeting'].includes(step)
-              ? 5
-              : 4;
-  return { stops: ['Raum', 'Wreck', 'Passage', 'Vault', 'Transmat', 'Iron Vow'], current };
+    vessel && ['commission', 'boarding', 'create', 'history'].includes(step)
+      ? 5
+      : step === 'survey'
+        ? 0
+        : ['descent', 'wake', 'create', 'eyes', 'history', 'radio', 'search'].includes(step)
+          ? 1
+          : ['breach', 'survivors'].includes(step)
+            ? 2
+            : ['throw', 'inbound', 'heavy', 'vault', 'awaken', 'boss', 'exit'].includes(step)
+              ? 3
+              : ['orbit', 'meeting'].includes(step)
+                ? 5
+                : 4;
+  return { stops: ['Raum', 'Wreck', 'Passage', 'Vault', 'Transmat', vessel ?? 'Iron Vow'], current };
 }

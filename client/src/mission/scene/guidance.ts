@@ -37,9 +37,9 @@ export function unbriefed(step: Step, z: number) {
   return (step === 'breach' && z > doors[1]!.threshold) || (step === 'survivors' && z > doors[2]!.threshold);
 }
 
-export function transit(step: Step, z: number, complete: boolean, clear: boolean, furthest = z) {
+export function transit(step: Step, z: number, complete: boolean, clear: boolean, furthest = z, intake = false) {
   // Backing away from the intake still requires a turn-by-turn bearing.
-  if (step === 'search' && z > doors[0]!.threshold) return doors[0];
+  if (step === 'search' && z > (intake ? briefingZ.intake : doors[0]!.threshold)) return doors[0];
   if (step === 'survivors' && complete && clear && z <= runs[3]![0]!.z && z > doors[3]!.threshold) return doors[3];
   if (unbriefed(step, furthest)) return doors[step === 'breach' ? 1 : 2];
   return undefined;
@@ -62,10 +62,10 @@ export function sector(z: number, drill: boolean) {
  * prompting a Use command that commands.rs would ignore. */
 export const ringZ = -101;
 export const ringRadius = (step: Step) => (step === 'strafe' || step === 'extract' ? 2.38 : 3.45);
-export function ringOrder(step: Step, distance: number) {
+export function ringOrder(step: Step, distance: number, recovery = false) {
   const inside = distance < ringRadius(step);
   if (step === 'strafe') return inside ? 'Hold at the ring' : 'Return to the ring';
-  if (step === 'extract') return inside ? 'Board Iron Vow' : 'Step into the ring';
+  if (step === 'extract') return inside ? (recovery ? 'Transmit to orbit' : 'Board Iron Vow') : 'Step into the ring';
   return step === 'siege' ? 'Defend the transmat' : 'Power the transmat';
 }
 
@@ -100,12 +100,17 @@ export function roadCall(age: number, p: { x: number; z: number; yaw: number }) 
 /** Freeze the same instruction on the wrist and in the pause snapshot.
  * Crossing the inner ring changes the verb, never the strike countdown. */
 export function transmatGuide(
-  { step, age, p }: { step: Step; age: number; p: { x: number; z: number; yaw: number } },
+  {
+    step,
+    age,
+    p,
+    profile,
+  }: { profile?: { intro?: unknown }; step: Step; age: number; p: { x: number; z: number; yaw: number } },
   touch: boolean,
   pad: boolean,
 ) {
   const distance = Math.hypot(p.x, p.z - ringZ);
-  const order = ringOrder(step, distance);
+  const order = ringOrder(step, distance, !!profile?.intro);
   const inside = distance < ringRadius(step);
   if (step === 'siege')
     return { order, action: roadCall(age, p), hint: 'Fletcher in ' + fieldClock(step, age).seconds + ' s.' };
@@ -116,7 +121,8 @@ export function transmatGuide(
       hint: 'Ring live in ' + fieldClock(step, age).seconds + ' s.',
     };
   const key = touch ? 'Tap Use' : pad ? 'Press A' : 'Press E';
-  const action = key + (step === 'extract' ? ' to board Iron Vow.' : ' to start charging.');
+  const action =
+    key + (step === 'extract' ? (profile?.intro ? ' to transmit.' : ' to board Iron Vow.') : ' to start charging.');
   return { order, action: inside ? action : 'Move into the blue ring.', hint: inside ? '' : action };
 }
 

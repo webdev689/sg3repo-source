@@ -41,6 +41,8 @@ test("a file says its commander's name, look, checkpoint and tags; one the rules
     tags: 3,
     cleared: false,
   });
+  const intro = { seed: 9, vessel: '', livery: 0, commander: false };
+  assert.deepEqual(commanderOf(JSON.stringify(fileOf({ alias: 'Kestrel', save: 'breach', intro })))?.intro, intro);
   for (const file of [null, 'null', '{broken', '7', '{}', '{"alias":"a","save":"breach","look":{}}'])
     assert.equal(commanderOf(file), null, String(file));
   assert.equal(commanderOf(JSON.stringify({ ...fileOf(), save: 'toString' })), null);

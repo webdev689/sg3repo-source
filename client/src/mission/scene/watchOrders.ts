@@ -1,4 +1,6 @@
 // The map reads the live mission's orders, including in-progress rescues and staged patrols.
+import { pauseContext } from '../../platform/missionAccess.ts';
+import { intakeGuide } from './intake.ts';
 import { recorder } from './recorder.ts';
 import { rescueGuide, rescueStep, rescueStop } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
@@ -49,6 +51,7 @@ export function orders(): [string, Stop[], string, string] {
     sites.every((site) => site.linked),
     !enemy,
     run.furthestZ,
+    !!run.rack,
   );
   if (travel) {
     const tag = lostTeam.find((member) => near(member.x, member.z) < 12);
@@ -60,7 +63,9 @@ export function orders(): [string, Stop[], string, string] {
           ? 'Move clear to play the log.'
           : interact + '   Play recovered log'
         : interact + '   Recover the tag up close';
-    const hint = tag ? (kept ? 'See Starfarer / Service tags.' : 'Recovery is optional.') : 'Arrows point uphill.';
+    const recovered =
+      pauseContext(run, profile) === 'deployment' ? 'See Starfarer / Service tags.' : 'Service tag recovered.';
+    const hint = tag ? (kept ? recovered : 'Recovery is optional.') : 'Arrows point uphill.';
     return [travel.title, [stop(0, travel.z, travel.destination, travel.name + ' passage')], action, hint];
   }
   if (step === 'breach' || step === 'survivors' || step === 'pad') {
@@ -139,6 +144,8 @@ export function orders(): [string, Stop[], string, string] {
     a: string,
     b: string,
   ): [string, Stop[], string, string] => [title, [stop(x, z, label, hint)], a, b];
+  const intake = intakeGuide(run, touchMode, padMode);
+  if (intake) return one(intake.order, intake.x, intake.z, intake.label, intake.detail, intake.action, intake.hint);
   if (step === 'search')
     return one(
       'Recover your weapon',

@@ -21,6 +21,8 @@ The title opens a screen of four commanders, and the player chooses who to play
   commander stands in the hangar as they are dressed, over their callsign, title, checkpoint and team tags. Down the
   side each slot flies its commander's banner glyph; an empty one offers a new commander. The head says whose they
   are: the account's username, a guest, or this device.
+- **A commander the story has not met yet** is a silhouette named Commander, as in the pause menu. Once Raum is behind
+  them, a slot's place is the ship as the player named it.
 - **Choosing** is by the arrows, the pad or a press, and Enter, A, Play or a second press plays. Delete is held for two
   seconds by the button, the Delete key or the pad's X, and the foot says what is lost. Escape, B or Title goes back,
   even while the room is being joined.

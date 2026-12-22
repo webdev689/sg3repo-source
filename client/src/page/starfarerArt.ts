@@ -8,7 +8,7 @@ import { rankForService } from '../platform/serviceRank.ts';
 import { starfarerHead, starfarerLook, factions } from '../platform/portrait/config.ts';
 import { artAt } from '../platform/art.ts';
 
-const emblems = ['pause/faction-0', 'pause/faction-1', 'pause/faction-2', 'pause/faction-3'] as const;
+import { emblems } from '../platform/envoys.ts';
 
 const width = 52,
   height = 67;

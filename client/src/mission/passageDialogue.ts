@@ -17,6 +17,11 @@ const passages: Partial<Record<Step, readonly Cue[]>> = {
   survivors: [[briefingZ.survivors, 62, 4.5, 'Venn', 'Two recorders. Stay close. The east one moves.']],
 };
 
+const approachSeal: readonly Cue[] = [
+  ...passages.search!.slice(0, 2),
+  [briefingZ.intake, 307, 2.85, 'Venn', 'Hatch is buckled. See that cracked weld?'],
+];
+
 const afterArchive: readonly Cue[] = [
   [-16, -33, 4.1, 'Venn', 'Movement in the vault. Stop short of the pressure ring.'],
 ];
@@ -32,7 +37,7 @@ export class PassageDialogue {
 
   read(run: MissionState, busy: boolean, linked: number, wrist: boolean): Line | null {
     const leaving = run.step === 'survivors' && linked === 3;
-    const cues = leaving ? afterArchive : passages[run.step];
+    const cues = leaving ? afterArchive : run.step === 'search' && run.rack ? approachSeal : passages[run.step];
     if (linked && !leaving) {
       this.stop();
       return null;

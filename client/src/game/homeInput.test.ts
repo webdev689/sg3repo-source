@@ -1,3 +1,4 @@
+import { courtCommands } from './courtControls.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { InputEvent, Pad } from '../platform/input.ts';
@@ -21,13 +22,30 @@ function startPressed(): Pad {
 function paint(input: HomeInput, glass: View = view, canBoard = true) {
   const labels: string[] = [];
   const boxes: { x: number; y: number; w: number; h: number }[] = [];
+  let points: number[][] = [];
   const ctx = {
     save() {},
     restore() {},
-    beginPath() {},
+    beginPath() {
+      points = [];
+    },
+    moveTo(x: number, y: number) {
+      points.push([x, y]);
+    },
+    lineTo(x: number, y: number) {
+      points.push([x, y]);
+    },
+    closePath() {
+      const across = points.map((point) => point[0]!),
+        down = points.map((point) => point[1]!);
+      const x = Math.min(...across),
+        y = Math.min(...down);
+      boxes.push({ x, y, w: Math.max(...across) - x, h: Math.max(...down) - y });
+    },
     arc() {},
     fill() {},
     stroke() {},
+    translate() {},
     scale() {},
     fillRect(x: number, y: number, w: number, h: number) {
       boxes.push({ x, y, w, h });
@@ -36,7 +54,7 @@ function paint(input: HomeInput, glass: View = view, canBoard = true) {
       labels.push(label);
     },
   } as unknown as OffscreenCanvasRenderingContext2D;
-  input.paint(ctx, glass, glass.width / glass.ratio, canBoard);
+  input.paint(ctx, glass, glass.width / glass.ratio, canBoard, { glyphs: {} });
   return { labels, boxes };
 }
 function player() {
@@ -101,7 +119,7 @@ test('Escape and Q skip the film and only go back after landing', () => {
   }
 });
 
-test('P and Start cannot travel when Social is unavailable', () => {
+test('P and Start cannot travel when Pause is unavailable', () => {
   const { frame, actions } = player();
   for (const step of [frame([key('w'), key('p')]), frame([], 65, startPressed())]) {
     assert.equal(step.z, 1);
@@ -111,9 +129,9 @@ test('P and Start cannot travel when Social is unavailable', () => {
   assert.deepEqual(actions, []);
 });
 
-test('Social consumes a single press and cancels boarding on keyboard, pad and touch', () => {
+test('Pause consumes a single press and cancels boarding on keyboard, pad and touch', () => {
   const { input, actions, visit } = player();
-  const native = { ...visit, social: () => actions.push('social') };
+  const native = { ...visit, pause: () => actions.push('pause') };
   input.pull([key('n')], null, view, native);
   const stopped = input.pull([key('p'), key('e'), key('w')], null, view, { ...native, dt: BOARD_SECONDS });
   assert.equal(stopped.use, false);
@@ -121,24 +139,25 @@ test('Social consumes a single press and cancels boarding on keyboard, pad and t
   const pad = startPressed();
   input.pull([], pad, view, native);
   input.pull([], pad, view, native);
-  assert.deepEqual(actions, ['social', 'social']);
+  assert.deepEqual(actions, ['pause', 'pause']);
   const glass: View = { width: 320, height: 490, ratio: 1, safe: [15, 18, 4, 16] };
   input.reset(true);
   input.pull([], null, glass, native);
-  const { labels, boxes } = paint(input, glass);
-  const [social, vessel] = boxes;
-  assert.deepEqual(labels, ['SOCIAL', 'HOLD  /  VESSEL']);
-  assert.ok(social && vessel && social.x >= 16 && social.h >= 44 && social.x + social.w + 8 < vessel.x);
-  const right = glass.width / glass.ratio - glass.safe![1];
-  assert.equal(social.w, 64);
-  assert.equal(social.x + social.w, right - 148);
-  assert.equal(vessel.x + vessel.w, right - 12);
-  // On hybrid devices the locked mouse cannot claim a finger's Social button.
+  const { pause, directory, cells } = courtCommands(glass, true, false);
+  assert.deepEqual(
+    cells.map((cell) => cell.label),
+    ['DIRECTORY', 'PAUSE'],
+  );
+  assert.ok(directory.x >= glass.safe![3] && directory.h >= 44 && pause.h >= 44);
+  assert.equal(directory.x + directory.w, pause.x);
+  assert.equal(pause.x + pause.w, glass.width / glass.ratio - glass.safe![1] - 13);
+  assert.ok(pause.y + pause.h <= glass.height / glass.ratio - glass.safe![2]);
+  // On hybrid devices the locked mouse cannot claim a finger's Pause button.
   input.pull([{ kind: 'lock', held: true }], null, glass, native);
-  const tap = input.pull([finger(1, 'down', social.x + 20, social.y + 20)], null, glass, native);
+  const tap = input.pull([finger(1, 'down', pause.x + 20, pause.y + 20)], null, glass, native);
   assert.equal(tap.use, false);
-  assert.equal(input.pull([key('Escape')], null, glass, native).back, true);
-  assert.deepEqual(actions, ['social', 'social', 'social']);
+  assert.equal(input.pull([key('Escape')], null, glass, native).back, false);
+  assert.deepEqual(actions, ['pause', 'pause', 'pause', 'pause']);
 });
 
 test('Meta coming up lets every key go, as macOS sends no keyup for a key let go while Cmd is down', () => {
@@ -425,7 +444,7 @@ test('a mouse on the touch Vessel button must hold to board even at the former e
   assert.deepEqual(actions, ['board']);
 });
 
-test('Vessel is the only phone button without Social and rotation cancels a stationary finger', () => {
+test('Vessel is the only phone button without Pause and rotation cancels a stationary finger', () => {
   const { input, actions, visit } = player();
   const portrait = { width: 960, height: 1620, ratio: 3, safe: [32, 12, 18, 12] as const };
   const landscape = { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] as const };

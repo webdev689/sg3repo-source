@@ -4,6 +4,7 @@ import { itemInspector } from './inspect.ts';
 // reach its first and last, and U (also M in pause) mutes.
 
 import type { Paused } from '../platform/messages.ts';
+import { pauseContext } from '../platform/missionAccess.ts';
 import type { Menus } from './menu.ts';
 import { wireTags } from './menuForms.ts';
 import { fieldInventory, inspectItem, type Item } from './pauseInventory.ts';
@@ -13,11 +14,11 @@ import { flippedVolume } from '../platform/preferences.ts';
 /** The open menu, as its keys and pad work it. */
 export interface Panel {
   readonly panel: HTMLElement;
-  /** The menu open: `account`, `policy`, `create`, `history`, `paused`, `clear`, `defeat` or `complete`. */
+  /** The open form, panel or confirmation dialog. */
   readonly route: string;
   /** The pause menu's tab shown. */
   readonly pauseTab: number;
-  readonly firstPauseTab?: number;
+  readonly firstPauseTab: number;
   readonly prefs?: { readonly restoreVolume?: number };
   /** Shows the pause menu's tab `index`, round from the last to the first, its button focused. */
   pauseSelect(index: number): void;
@@ -32,6 +33,18 @@ export interface Panel {
 /** The pause menu's tabs. */
 export const pauseTabs = ['Starfarer', 'Commander', 'Social', 'Settings'] as const;
 export const TAB_COUNT = pauseTabs.length;
+
+// The tabs retain stable IDs. Each context can access a contiguous suffix of the list.
+export function pauseStart(run: Paused) {
+  const context = pauseContext(run);
+  return context === 'intro' ? TAB_COUNT - 1 : context === 'deployment' ? 0 : 1;
+}
+export function resumeKey(menu: Panel, key: string) {
+  return key === 'escape' || key === 'p' || (key === 'i' && menu.firstPauseTab === 0);
+}
+function changeTab(menu: Panel, step: number) {
+  if (menu.firstPauseTab !== TAB_COUNT - 1) menu.pauseSelect(menu.pauseTab + step);
+}
 
 /** What the arrows, Tab and the pad stop at in `panel`, shown: with `simple`, one stop per field, as each selector's
  *  swatches and its back arrow are passed over, and the tabs' pages too. */
@@ -103,7 +116,7 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     control?.getAttribute?.('role') === 'tab' &&
     (key === 'ArrowLeft' || key === 'ArrowRight')
   ) {
-    menu.pauseSelect(menu.pauseTab + step);
+    changeTab(menu, step);
     return;
   }
   // Enter a group's first setting directly from the rail. Returning from its
@@ -199,7 +212,7 @@ export function menuPad(menu: Panel, tap: (button: number) => boolean): void {
   }
   if (menu.route === 'paused' && (tap(4) || tap(5))) {
     panel.setAttribute('data-pad', '');
-    menu.pauseSelect(menu.pauseTab + (tap(4) ? -1 : 1));
+    changeTab(menu, tap(4) ? -1 : 1);
     return;
   }
   if (tap(0) || tap(12) || tap(13) || tap(14) || tap(15)) panel.setAttribute('data-pad', '');
@@ -227,7 +240,7 @@ export function flipMute(menu: Panel): boolean {
 
 /** A key pressed in the record. */
 export function recordKeys(menu: Panel, event: KeyboardEvent): void {
-  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
   // Chrome's autofill sends a keydown with no key.
   const key = event.key ?? '';
   const target = event.target as HTMLElement;
@@ -243,21 +256,26 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
   }
   if (paused && ['q', 'Q', 'e', 'E'].includes(key)) {
     stop();
-    if (!event.repeat) menu.pauseSelect(menu.pauseTab + (key.toLowerCase() === 'q' ? -1 : 1));
+    if (!event.repeat) changeTab(menu, key.toLowerCase() === 'q' ? -1 : 1);
     return;
   }
   if (paused && target.getAttribute?.('role') === 'tab' && (key === 'Home' || key === 'End')) {
     stop();
-    menu.pauseSelect(key === 'Home' ? (menu.firstPauseTab ?? 0) : TAB_COUNT - 1);
+    menu.pauseSelect(key === 'Home' ? menu.firstPauseTab : TAB_COUNT - 1);
     return;
   }
-  if (paused && ['escape', 'p', 'i'].includes(key.toLowerCase())) {
+  if (paused && resumeKey(menu, key.toLowerCase())) {
     stop();
     if (!event.repeat) menu.resume();
     return;
   }
   const typed = (target as HTMLInputElement).type;
-  if (key === 'Tab') {
+  // Up and Down traverse the registry even when the name has focus. Keep
+  // horizontal arrows for editing and composition keys with the keyboard.
+  if (menu.route === 'commission' && target.id === 'hullName' && (key === 'ArrowUp' || key === 'ArrowDown')) {
+    stop();
+    recordMove(menu, key);
+  } else if (key === 'Tab') {
     const list = recordNodes(menu.panel).filter((node) => node.tabIndex !== -1);
     if (list.length) {
       const to = tabFrom(list.indexOf(target), list.length, event.shiftKey);
