@@ -89,7 +89,7 @@ class DeriveScoreTests(unittest.TestCase):
         assets = art.table(art.TABLE.read_text(encoding="utf-8"))
         table = {key: path for key, path, *_ in assets}
         music = [row for row in assets if row[1].startswith("firstlights/")]
-        self.assertEqual(len(music), 18)
+        self.assertEqual(len(music), 16)
         self.assertFalse(art.studio_kit.held(music))
         for layer, names, prefix in [(0, cues, "theme"), (1, drums, "pulse")]:
             for name in names:
@@ -97,8 +97,10 @@ class DeriveScoreTests(unittest.TestCase):
                 self.assertEqual(index["routes"][f"orbit.score.{name}.{layer}"], {"slot": key})
                 self.assertEqual(index["slots"][key], {"gain": 1.25, "file": f"audio-v3/{key}"})
                 self.assertEqual(table[f"audio-v3/{key}"], f"firstlights/{key}.ogg")
-        for event, path in [("opening/score", "opening"), ("raum/arrival", "arrival"), ("raum/court", "court")]:
-            self.assertEqual(table[event], f"firstlights/{path}.ogg")
+        self.assertEqual(table["opening/score"], "firstlights/opening.ogg")
+        # Made from First Lights' own with the owner's recorded crowd (court_market.py).
+        for name in ("arrival", "court"):
+            self.assertEqual(table[f"raum/{name}"], f"freesound/{name}.ogg")
 
     def test_input_key_order_does_not_change_either_download(self):
         before = self.derive()
