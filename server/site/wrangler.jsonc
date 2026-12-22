@@ -7,10 +7,10 @@
   "send_metrics": false,
   "workers_dev": false,
   "preview_urls": false,
-  // Only the desktop app's downloads and the film and sound of the website and the launcher reach the script, which
-  // sends the byte range a browser or an updater asks of them.
+  // Only the desktop app's downloads and the film and sound of the website and the launcher reach the script first,
+  // which sends the byte range a browser or an updater asks of them, and then whatever address has no file here.
   "main": "worker.ts",
-  // The downloads stand in the art's bucket, under desktop/.
+  // The downloads stand in the art's bucket, under desktop/, and the files of the game's builds under play/assets/.
   "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "stargrim-art" }],
   // `/play` is answered as `/play/`; `_headers` keeps the files named by their hash for a year.
   "assets": {
