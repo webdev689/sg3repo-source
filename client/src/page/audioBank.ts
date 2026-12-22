@@ -25,7 +25,7 @@ const EARLY = [
   'freesound/hum',
   'audio-v3/thruster',
   'studio/index',
-  'studio/orbit.room.flats',
+  'freesound/survey.room',
 ] as const;
 /** A loader whose first sounds start downloading now, as the page opens, not at the title's start, which the
  *  crossing's flyby comes with: an effect arriving after its moment is dropped, and the effects are 2 MB. */
@@ -79,7 +79,7 @@ export interface Sample {
 
 // First Lights and the picked effects share the v3 index. The flight over Raum's outdoor loop and
 // the wreck's hull contacts come from the studio, independently of the music routes.
-/** The flight over Raum's room: the studio's outdoor loop, which the owner picked for it alone. */
+/** The flight over Raum's room: the open air the owner picked for it alone, in the place of the studio's loop. */
 export const SURVEY_ROOM = 'survey.room';
 const OUTDOORS = 'orbit.room.flats';
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
@@ -165,7 +165,7 @@ export class AudioBank {
     const slot = mix.slots[route.slot];
     if (!slot || !Object.hasOwn(mix.slots, route.slot)) throw Error(`Unknown audio slot ${route.slot}`);
     // The owner's Freesound pick for a slot plays in its take's place, cut to the take's loudness.
-    const pick = 'freesound/' + route.slot;
+    const pick = 'freesound/' + (named === id ? route.slot : named);
     const picked = Object.hasOwn(ART, pick);
     const key = picked ? pick : from + ':' + route.slot;
     let pending = this.decoded.get(key);
@@ -241,13 +241,13 @@ export class AudioBank {
       this.samples.set(id, take);
       return take;
     }
-    // A failed studio download leaves the v3 outdoor room while the next gesture retries the studio's.
+    // A failed download leaves the v3 outdoor room while the next gesture retries the pick.
     if (id === SURVEY_ROOM) {
       try {
         const room = await this.resolve(await this.manifest('studio/index'), 'studio/index', OUTDOORS, id);
         if (room) return room;
       } catch (error) {
-        const fallback = await this.resolve(await this.manifest(), 'audio-v3/index', OUTDOORS, id);
+        const fallback = await this.resolve(await this.manifest(), 'audio-v3/index', OUTDOORS);
         if (!fallback) throw error;
         const partial = { ...fallback, partial: true };
         this.samples.set(id, partial);

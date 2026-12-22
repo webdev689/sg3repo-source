@@ -58,9 +58,17 @@ async function scored(audio: OfflineAudioContext, told: readonly (readonly [numb
   const tell = (command: Said) =>
     command.kind === 'cue'
       ? score.cue(command.name)
-      : command.kind === 'fx'
-        ? score.fx(command.voice, command.pan)
-        : score.survey(command.cues);
+      : command.kind === 'rescue'
+        ? // The cable to the right, the casualty ahead.
+          score.rescue({
+            phase: command.phase,
+            age: 0,
+            wire: { pan: 0.4, gain: 0.58 },
+            body: { pan: 0, gain: 1 },
+          })
+        : command.kind === 'fx'
+          ? score.fx(command.voice, command.pan)
+          : score.survey(command.cues);
   // The clock stops once each render quantum, so commands in one quantum are told together.
   const quantum = 128 / RATE;
   const stops = new Map<number, Said[]>();

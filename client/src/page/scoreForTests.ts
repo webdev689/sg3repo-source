@@ -77,6 +77,7 @@ const LENGTHS: Readonly<Record<string, number>> = {
   'audio-v3/drill': 38.4,
   'audio-v3/hum': 25.6,
   'freesound/hum': 12.5,
+  'freesound/survey.room': 25.6,
   'audio-v3/wind': 25.6,
   'audio-v3/rumble': 25.6,
 };

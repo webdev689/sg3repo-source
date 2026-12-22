@@ -31,9 +31,11 @@ sounds and measures the same on any machine, in about half a minute for all of t
 - **ambush**, **passage**, **flats**, **bulwark**: one music giving way to another, 34 to 52 s: a fight in the wreck and
   the quiet after it, the same from the pumps' own piece, the sky and two skirmishes, and the Bulwark from the fight
   before it to its death.
+- **rescue**: the casualty in the opening bay found, lifted, carried and set down, the breach, and the aid after it,
+  29 s.
 - **effects**: each effect the rules send, alone, 4 s each: but the soldiers' falls and Fletcher's pass, which play by
-  their own paths, the armory's, which play from its own art, and four not measured yet: `magout`, `husk`, `down` and
-  `skitterDown`.
+  their own paths, the armory's sounds that take none of the owner's recordings, and four not measured yet: `magout`,
+  `husk`, `down` and `skitterDown`.
 
 It writes `tools/sound/figures.json`: each one's peak, its loudness and its loudness each second, and each effect's
 peak and loudest 50 ms, all in dBFS; and, given a folder, an MP3 of each. Two runs write the same figures.

@@ -3,7 +3,7 @@ import { armoryEvent, ArmorySound } from './armorySound.ts';
 import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand } from '../platform/messages.ts';
 import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
 import type { Buses, Effect, Loop } from './scoreMixer.ts';
-import { RescueMix } from './rescueMix.ts';
+import { RescueMix, rescueClips } from './rescueMix.ts';
 import { playSurvey } from './surveySound.ts';
 import { AssaultSound } from './assaultSound.ts';
 import { DialogueEffects } from './dialogueEffects.ts';
@@ -76,6 +76,7 @@ export class Score {
   private dialogue: DialogueEffects | null = null;
   private readonly focus = new SpeechFocus();
   private rescueMix: RescueMix | null = null;
+  private clips: ReturnType<typeof rescueClips> | null = null;
   private readonly assault = new AssaultSound();
   private channels: MixLevels = {};
   private speaker: BlurbPlayer | null = null;
@@ -176,6 +177,7 @@ export class Score {
       return;
     }
     if (name !== 'triage' && name !== 'signal') this.rescue(null);
+    else if (this.audio) this.clips ??= rescueClips(this.audio, this.load);
     this.arrival?.stop();
     if (name === 'title' || name === 'identity' || (name === 'signal' && !INTERIOR.has(this.target))) {
       if (this.audio && this.duckUntil > this.audio.currentTime) this.restoreMusic(this.audio.currentTime);
@@ -200,7 +202,8 @@ export class Score {
 
   rescue(cue: RescueSound | null): void {
     if (!this.audio || !this.buses || (cue && this.paused)) return;
-    if (cue) this.rescueMix ??= new RescueMix(this.audio, this.buses);
+    if (cue)
+      this.rescueMix ??= new RescueMix(this.audio, this.buses, (this.clips ??= rescueClips(this.audio, this.load)));
     this.rescueMix?.follow(cue);
     if (!cue) this.rescueMix = null;
   }
@@ -218,7 +221,7 @@ export class Score {
       if (this.foley === bank) this.failure = String(error);
     };
     if (cue === 'prepare') {
-      void this.kit.prepare(this.load).catch(report);
+      void this.kit.prepare(this.load, this.audio).catch(report);
       void bank.prepare(this.load).catch(report);
       void this.bank?.buffer('orbit.strafe').catch(report);
       void this.bank?.buffer('orbit.panthers').catch(report);
@@ -280,7 +283,9 @@ export class Score {
     }
     if (this.paused || !floorPassed(this.last, name, t)) return;
     this.cut((effect) => interrupts(name, effect), 0.041);
-    for (const pending of this.last.keys()) if (interrupts(name, pending)) this.last.delete(pending);
+    // A reload interrupts the one before it, never itself: its own mark is what lets its parts play.
+    for (const pending of this.last.keys())
+      if (pending !== name && interrupts(name, pending)) this.last.delete(pending);
     if (armoryEvent(name)) {
       const ticket = this.generation;
       const valid = () => !this.paused && ticket === this.generation && this.last.get(name) === t;

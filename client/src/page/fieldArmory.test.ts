@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ART } from '../platform/art.ts';
-import { ArmorySound, armoryEvent } from './armorySound.ts';
+import { ArmorySound, armoryEvent, pickFor, unwhistled } from './armorySound.ts';
 import { type Catalog, fitting, nextOption, sightLabels, picture } from './fieldArmory.ts';
 import type { ArmoryChoice } from '../platform/armory.ts';
 
@@ -92,4 +92,91 @@ test('all fitted models have matching R5 icons and sound cues', { skip: !stage }
   assert.equal(icons.size, 55);
   assert.equal(Object.keys(events).length, 120);
   for (const event of Object.keys(events)) assert.ok(armoryEvent(event), event);
+});
+
+test("the owner's picks play for the Dorset guns' parts and the blades, and the rest keep the kit's takes", () => {
+  for (const kept of ['Sentry', 'Barrage', 'Marshal-swing', 'heavyCrimson', 'light1Jovian', 'Furrow', 'Claret-vent'])
+    assert.equal(pickFor(kept), undefined, kept);
+  assert.equal(pickFor('Longwatch'), 'freesound/shot.Longwatch');
+  assert.equal(pickFor('Sentry-release'), 'freesound/reload.magOut');
+  assert.equal(pickFor('Sentry-clear'), '');
+  assert.equal(pickFor('Marshal-loader'), 'freesound/reload.loader');
+  for (const maker of ['Crimson', 'Jovian', 'Saturnian', 'Dorset'])
+    assert.equal(pickFor('shard' + maker), 'freesound/blade.impact');
+});
+
+test('a pick plays at its own pitch once decoded, and one that fails leaves the kit its take', async () => {
+  const takes = { Longwatch: [0, 1], 'Longwatch-clear': [0, 1] };
+  const events = {
+    fireLongwatch0: [
+      ['Longwatch', 0, 0.8, 1.2],
+      ['Longwatch-clear', 90, 1, 1],
+    ],
+  };
+  const header = new TextEncoder().encode(JSON.stringify({ takes, events }));
+  const sheet = new ArrayBuffer(6 + header.length);
+  new DataView(sheet).setUint32(0, header.length, true);
+  new Uint8Array(sheet, 4).set(header);
+  let offline = true;
+  const load = (name: string) =>
+    name === 'mission/arms/cues'
+      ? Promise.resolve(sheet.slice(0))
+      : offline
+        ? Promise.reject(Error('offline'))
+        : Promise.resolve(new ArrayBuffer(1));
+  const [pick, own] = [{ pick: true }, { getChannelData: () => new Float32Array(1) }];
+  const audio = {
+    currentTime: 1,
+    createBuffer: () => own,
+    decodeAudioData: () => Promise.resolve(pick),
+  } as unknown as BaseAudioContext;
+  const kit = new ArmorySound();
+  const heard: unknown[] = [];
+  const fire = () =>
+    kit.play(
+      audio,
+      load,
+      'fireLongwatch0',
+      1,
+      0,
+      () => true,
+      (sample) => heard.push([sample.buffer, sample.rate]),
+    );
+  await fire();
+  offline = false;
+  await fire();
+  assert.deepEqual(heard, [
+    [own, 1.2],
+    [pick, 1],
+  ]);
+});
+
+test("the heavy strike loses its wind-up's whistle and keeps its body and its blow", () => {
+  const tone = (pitch: (time: number) => number) => {
+    let phase = 0;
+    return Float32Array.from({ length: 0.8 * 24_000 }, (_unused, index) => {
+      phase += pitch(index / 24_000) / 24_000;
+      return Math.sin(2 * Math.PI * phase);
+    });
+  };
+  const power = (wave: Float32Array, from: number, to: number) =>
+    wave.subarray(from * 24_000, to * 24_000).reduce((sum, value) => sum + value * value, 0) / ((to - from) * 24_000);
+  const whistle = unwhistled(
+    'heavyJovian',
+    tone((time) => 445 * Math.exp(-4.1 * (time - 0.14))),
+  );
+  assert.ok(power(whistle, 0.1, 0.3) < 0.02);
+  assert.ok(
+    power(
+      unwhistled(
+        'heavyJovian',
+        tone(() => 100),
+      ),
+      0.1,
+      0.25,
+    ) > 0.3,
+  );
+  assert.ok(Math.abs(power(whistle, 0.45, 0.75) - 0.5) < 0.05);
+  const light = tone(() => 445);
+  assert.equal(unwhistled('light1Jovian', light), light);
 });

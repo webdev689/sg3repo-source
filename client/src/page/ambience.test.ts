@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ART } from '../platform/art.ts';
 import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
 
-test("the flight over Raum plays the studio's outdoor loop through the filter, and every other room its v3 take", async () => {
+test("the flight over Raum plays the owner's open air through the filter, and every other room its v3 take", async () => {
   const { audio, load, voices, context } = studio();
   const score = new Score(load);
   score.unlock(audio);
   const locations = [
-    ['survey', 'flats', 'studio/orbit.room.flats'],
+    ['survey', 'flats', 'freesound/survey.room'],
     ['wreck', 'gallery', 'audio-v3/cave'],
     ['hunt', 'vault', 'audio-v3/rumble'],
     ['sky', 'flats', 'audio-v3/wind'],
@@ -22,18 +21,17 @@ test("the flight over Raum plays the studio's outdoor loop through the filter, a
     assert.equal(score.state().location, place);
     const bed = voices.find((voice) => voice.buffer?.file === file);
     assert.ok(bed?.loop);
-    assert.equal(bed.next!.next?.type, file.startsWith('studio/') ? 'lowpass' : undefined);
+    assert.equal(bed.next!.next?.type, file === 'freesound/survey.room' ? 'lowpass' : undefined);
     context.currentTime += 3;
   }
-  assert.equal(ART['studio/orbit.room.flats'][0], 'studio/orbit.room.flats.ogg');
-  assert.equal(voices.filter((voice) => voice.buffer?.file.startsWith('studio/orbit.room.')).length, 1);
+  assert.ok(!voices.some((voice) => voice.buffer?.file.startsWith('studio/orbit.room.')));
 });
 
 test("only the flight over Raum's phrase plays once, and its room holds through pause and a retry", async () => {
   const { audio, load, context, voices } = studio();
   let online = false;
   const score = new Score((file) =>
-    !online && file === 'studio/orbit.room.flats' ? Promise.reject(Error('offline')) : load(file),
+    !online && file === 'freesound/survey.room' ? Promise.reject(Error('offline')) : load(file),
   );
   score.cue('survey');
   score.unlock(audio);
@@ -55,7 +53,7 @@ test("only the flight over Raum's phrase plays once, and its room holds through 
   await score.ready();
   assert.equal(score.state().error, '');
   assert.equal(score.state().layers, 0);
-  assert.equal(voices.at(-1)?.buffer?.file, 'studio/orbit.room.flats');
+  assert.equal(voices.at(-1)?.buffer?.file, 'freesound/survey.room');
   assert.equal(voices.at(-1)?.next?.next?.next, voices[1]?.next?.next);
   score.cue('sky');
   await score.ready();

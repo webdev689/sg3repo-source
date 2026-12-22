@@ -1,12 +1,12 @@
 // The caption clock needs the exact trimmed duration before the page fetches a sound.
 // Dialogue recordings use their mastered level. The other entries are short edits of studio sounds.
 export const dialogueTakes = {
-  static: { file: 'dialogue/static', seconds: 0.72, gain: 0.85 },
-  lattice: { file: 'dialogue/lattice', seconds: 1.5, gain: 0.82 },
-  scream: { file: 'dialogue/scream', seconds: 1.25, gain: 1.0 },
-  screech: { file: 'dialogue/screech', seconds: 1.05, gain: 1.0 },
+  static: { file: 'freesound/dialogue.static', seconds: 0.66, gain: 0.85 },
+  lattice: { file: 'freesound/dialogue.lattice', seconds: 1.3, gain: 0.82 },
+  scream: { file: 'freesound/dialogue.scream', seconds: 1.58, gain: 1.0 },
+  screech: { file: 'freesound/dialogue.screech', seconds: 0.76, gain: 1.0 },
   click: { slot: 'click', seconds: 0.087, gain: 0.3 },
-  door: { slot: 'door', seconds: 1.45, gain: 0.46 },
+  door: { slot: 'door', seconds: 1.13, gain: 0.46 },
   impact: { slot: 'hull.doorHit1', seconds: 0.76, gain: 0.44 },
   breach: { slot: 'hull.doorBreak', seconds: 1.46, gain: 0.52 },
   hum: { slot: 'hum', seconds: 1.85, gain: 0.22 },
@@ -20,7 +20,7 @@ export const dialogueTakes = {
   comms: { slot: 'orbit.comm', seconds: 0.157, gain: 0.31 },
   glass: { slot: 'glass', seconds: 1.25, gain: 0.43 },
   rumble: { slot: 'rumble', seconds: 1.6, gain: 0.34 },
-  hurt: { slot: 'pain', seconds: 0.528, gain: 0.42 },
+  hurt: { slot: 'pain', seconds: 0.36, gain: 0.42 },
   vent: { slot: 'vent', seconds: 0.82, gain: 0.43 },
   crash: { slot: 'crash', seconds: 1.7, gain: 0.5 },
   warp: { slot: 'warp', seconds: 1.89, gain: 0.41 },

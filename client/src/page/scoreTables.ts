@@ -21,6 +21,7 @@ export const VARIATION: Readonly<Record<string, number>> = {
   beam: 0.027, gatling: 0.067, blast: 0.12, skitterDown: 0.096, ricochet: 0.115, flesh: 0.137, equip: 0.04,
   rupture: 0.041, dash: 0.053, bwHit: 0.042,
   boot: 0.025, landing: 0.027, cloth: 0.032, scrape: 0.022,
+  bladeImpactCrimson: 0.16, bladeImpactJovian: 0.16, bladeImpactSaturnian: 0.16, bladeImpactDorset: 0.16,
 };
 /** The effects that lift the combat percussion, or the battle loop while that is missing. */
 // prettier-ignore
@@ -105,6 +106,7 @@ export const TRIM: Readonly<Record<string, number>> = {
   dorsetShot: 0.48, dorsetReload: 0.27,
   bwSlam: 0.79, bwWindup: 0.82, bwDeath: 0.91, bwHit: 0.89, bwCrack: 0.94, bwOpen: 1.04, gatling: 0.84, comm: 1.14,
   tag1: 1.06, tag2: 1.06, tag3: 1.06, strafe: 0.91, supply: 1.08, plasma: 0.95, rupture: 0.93,
+  doorHit4: 1.4, doorHit5: 1.55, ventWest: 1.45,
 };
 /** Each effect's standing at the cap: a newer one takes the place of the oldest of the lowest, never of a higher. */
 // prettier-ignore

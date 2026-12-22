@@ -90,7 +90,7 @@ test("warm-up readies the v3 effects, the owner's picks in their place and the h
   assert.equal(bank.peek('hull.doorHit1')?.gain, 0.5);
   assert.deepEqual(
     new Set(files),
-    new Set(['audio-v3/index', 'studio/index', 'audio-v3/effects', 'freesound/gritstep', 'studio/hull.doorHit1']),
+    new Set(['audio-v3/index', 'studio/index', 'audio-v3/effects', 'freesound/gritstep', 'freesound/hull.doorHit1']),
   );
   assert.equal(await bank.buffer('hull.unknown'), undefined);
 });
@@ -488,7 +488,7 @@ test('a muted speaker retains both recording effects on the dry bus, with pause,
   score.volume(1, 0);
   score.unlock(audio);
   await score.ready();
-  assert.ok(!files.some((name) => name.startsWith('dialogue/')));
+  assert.ok(!files.some((name) => name.startsWith('freesound/dialogue.')));
   score.blurb(recording, 0);
   await settle();
   const [speech, noise, cry] = voices;
@@ -496,21 +496,21 @@ test('a muted speaker retains both recording effects on the dry bus, with pause,
   assert.equal(speech?.next?.next?.next?.gain.value, 0);
   assert.equal(noise?.next?.next?.next?.gain.value, 0.946);
   assert.equal(cry?.next?.next?.next, noise?.next?.next?.next);
-  assert.equal(noise?.buffer?.file, 'dialogue/static');
+  assert.equal(noise?.buffer?.file, 'freesound/dialogue.static');
   assert.equal(noise.startTime, speech?.startTime);
-  assert.ok(Math.abs(cry.startTime! - (1 + 4.6 - 1.05)) < 1e-8);
+  assert.ok(Math.abs(cry.startTime! - (1 + 4.6 - 0.76)) < 1e-8);
   score.pause(true);
   score.pause(false);
   assert.equal(voices.length, 3);
   context.currentTime += 0.4;
   score.blurb(null, 0);
   assert.ok(cry.stopTime! < cry.startTime!);
-  score.blurb(recording, 3.75);
+  score.blurb(recording, 4.04);
   await settle();
   assert.equal(voices.length, 5);
-  assert.equal(voices.at(-1)?.buffer?.file, 'dialogue/screech');
+  assert.equal(voices.at(-1)?.buffer?.file, 'freesound/dialogue.screech');
   assert.ok(Math.abs(voices.at(-1)!.offset! - 0.2) < 1e-8);
-  assert.equal(files.filter((file) => file === 'dialogue/screech').length, 1);
+  assert.equal(files.filter((file) => file === 'freesound/dialogue.screech').length, 1);
 });
 
 test('interrupted decodes cannot revive a line and a late layer seeks to the shared clock', async () => {
@@ -519,7 +519,9 @@ test('interrupted decodes cannot revive a line and a late layer seeks to the sha
   const pending = new Promise<void>((resolve) => {
     finish = resolve;
   });
-  const score = new Score((name) => (name === 'dialogue/static' ? pending.then(() => load(name)) : load(name)));
+  const score = new Score((name) =>
+    name === 'freesound/dialogue.static' ? pending.then(() => load(name)) : load(name),
+  );
   score.unlock(audio);
   await score.ready();
   score.blurb(recording, 0);
@@ -530,7 +532,7 @@ test('interrupted decodes cannot revive a line and a late layer seeks to the sha
   context.currentTime += 0.25;
   finish();
   await settle();
-  const active = voices.filter((source) => source.buffer?.file === 'dialogue/static');
+  const active = voices.filter((source) => source.buffer?.file === 'freesound/dialogue.static');
   assert.equal(active.length, 1);
   assert.equal(active[0]!.offset, 0.25);
 });
@@ -539,20 +541,20 @@ test('a failed take can retry without silencing its partner or changing the scor
   const { audio, load, voices } = dialogueStudio();
   let attempts = 0;
   const score = new Score((name) =>
-    name === 'dialogue/lattice' && ++attempts <= 2 ? Promise.reject(Error('cold')) : load(name),
+    name === 'freesound/dialogue.lattice' && ++attempts <= 2 ? Promise.reject(Error('cold')) : load(name),
   );
   score.unlock(audio);
   await score.ready();
   const line = { ...recording, script: 'Please *Lattice screeching and human scream*' };
   score.blurb(line, 0);
   await settle();
-  assert.equal(voices.at(-1)?.buffer?.file, 'dialogue/scream');
+  assert.equal(voices.at(-1)?.buffer?.file, 'freesound/dialogue.scream');
   assert.equal(score.state().error, '');
   score.blurb(line, 0);
   await settle();
   assert.equal(attempts, 3);
-  const monster = voices.find((voice) => voice.buffer?.file === 'dialogue/lattice');
-  const human = voices.filter((voice) => voice.buffer?.file === 'dialogue/scream').at(-1);
+  const monster = voices.find((voice) => voice.buffer?.file === 'freesound/dialogue.lattice');
+  const human = voices.filter((voice) => voice.buffer?.file === 'freesound/dialogue.scream').at(-1);
   assert.ok(Math.abs(human!.startTime! - monster!.startTime! - 0.18) < 1e-8);
 });
 
@@ -647,6 +649,32 @@ test('a finish fades its own long take, keeps the adjacent soldier audible and c
   assert.ok(voices[2]?.stopTime);
 });
 
+test("a gun's reload sounds, and its next shot cuts it", async () => {
+  const { audio, load, voices, context } = studio();
+  const header = new TextEncoder().encode(
+    JSON.stringify({
+      takes: { bolt: [0, 1] },
+      events: { reloadOracle0: [['bolt', 200, 1, 1]], fireOracle0: [['bolt', 0, 1, 1]] },
+    }),
+  );
+  const sheet = new ArrayBuffer(6 + header.length);
+  new DataView(sheet).setUint32(0, header.length, true);
+  new Uint8Array(sheet, 4).set(header);
+  Object.assign(context, { createBuffer: () => ({ getChannelData: () => new Float32Array(1) }) });
+  const score = new Score((name) => (name === 'mission/arms/cues' ? Promise.resolve(sheet) : load(name)));
+  score.unlock(audio);
+  await score.ready();
+  const before = voices.length;
+  score.fx('reloadOracle0');
+  await settle();
+  assert.equal(voices.length, before + 1);
+  context.currentTime += 0.3;
+  score.fx('fireOracle0');
+  await settle();
+  assert.ok(voices[before]?.stopTime);
+  assert.equal(voices.length, before + 2);
+});
+
 test('the first sounds start downloading as the page opens, and each is fetched once', async () => {
   const { audio, load, files } = studio();
   const score = new Score(loadEarly(load));
@@ -659,7 +687,7 @@ test('the first sounds start downloading as the page opens, and each is fetched 
       'freesound/hum',
       'audio-v3/thruster',
       'studio/index',
-      'studio/orbit.room.flats',
+      'freesound/survey.room',
     ],
     'asked before any press',
   );

@@ -55,6 +55,62 @@
     "mono": true,
     "gain": -1.8
   },
+  "freesound/dialogue.scream": {
+    "freesound": 445008,
+    "name": "Man Scream1.wav",
+    "author": "Yu_De",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Yu_De/sounds/445008/",
+    "cut": [
+      0.07,
+      1.58
+    ],
+    "mono": true,
+    "gain": -7.5
+  },
+  "freesound/dialogue.screech": {
+    "freesound": 876253,
+    "name": "Monster Screech Thing",
+    "author": "gettinsomegamesounds",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/gettinsomegamesounds/sounds/876253/",
+    "cut": [
+      0.09,
+      0.76
+    ],
+    "mono": true,
+    "gain": 5.5
+  },
+  "freesound/dialogue.static": {
+    "freesound": 235431,
+    "name": "Radio Static",
+    "author": "stondi",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/stondi/sounds/235431/",
+    "cut": [
+      1.0,
+      0.66
+    ],
+    "mono": true,
+    "gain": 6.0
+  },
+  "freesound/door": {
+    "freesound": 434162,
+    "name": "Space Ship Door Open",
+    "author": "MicktheMicGuy",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/MicktheMicGuy/sounds/434162/",
+    "cut": [
+      0,
+      1.13
+    ],
+    "mono": true,
+    "gain": 19.5
+  },
   "freesound/glass": {
     "freesound": 560768,
     "name": "Breaking Glass 3",
@@ -97,6 +153,90 @@
     "mono": true,
     "gain": 10.0
   },
+  "freesound/hull.doorHit1": {
+    "freesound": 638613,
+    "name": "metal-thud.wav",
+    "author": "CaptainYulef",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/CaptainYulef/sounds/638613/",
+    "cut": [
+      0.0,
+      0.88
+    ],
+    "mono": true,
+    "gain": 3.8
+  },
+  "freesound/hull.doorHit2": {
+    "freesound": 455538,
+    "name": "Oven door",
+    "author": "TiesWijnen",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/TiesWijnen/sounds/455538/",
+    "cut": [
+      0.0,
+      0.43
+    ],
+    "mono": true,
+    "gain": 8.7
+  },
+  "freesound/hull.doorHit3": {
+    "freesound": 406197,
+    "name": "door metal big heavy close kinda slam thud echo offmic.wav",
+    "author": "kyles",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/kyles/sounds/406197/",
+    "cut": [
+      0.315,
+      1.35
+    ],
+    "mono": true,
+    "gain": -0.1
+  },
+  "freesound/hull.doorHit4": {
+    "freesound": 48980,
+    "name": "Metal Door Slam_SoundSmith.wav",
+    "author": "Lunardrive",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Lunardrive/sounds/48980/",
+    "cut": [
+      0.5,
+      0.64
+    ],
+    "mono": true,
+    "gain": -4.1
+  },
+  "freesound/hull.doorHit5": {
+    "freesound": 523788,
+    "name": "Metal Impact",
+    "author": "BennettFilmTeacher",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/BennettFilmTeacher/sounds/523788/",
+    "cut": [
+      0.075,
+      1.3
+    ],
+    "mono": true,
+    "gain": -7.3
+  },
+  "freesound/hull.ductRight": {
+    "freesound": 650510,
+    "name": "Vent Footstep",
+    "author": "h2p34",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/h2p34/sounds/650510/",
+    "cut": [
+      0,
+      2.34
+    ],
+    "mono": true,
+    "gain": -6.8
+  },
   "freesound/hull.hullFlex": {
     "freesound": 697748,
     "name": "METLImpt_Metal Impact Creak Resonant_SDFY_Metal Resonant.wav",
@@ -110,6 +250,34 @@
     ],
     "mono": true,
     "gain": 3.1
+  },
+  "freesound/hull.looseGlass": {
+    "freesound": 156579,
+    "name": "Pick up shattered picture frame, glass shards.wav",
+    "author": "SpliceSound",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/SpliceSound/sounds/156579/",
+    "cut": [
+      0.36,
+      1.05
+    ],
+    "mono": true,
+    "gain": 19.0
+  },
+  "freesound/hull.ventWest": {
+    "freesound": 406528,
+    "name": "hit - metallic - trailer - back of metal trailer 01.wav",
+    "author": "Anthousai",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Anthousai/sounds/406528/",
+    "cut": [
+      0,
+      2.67
+    ],
+    "mono": true,
+    "gain": 5.4
   },
   "freesound/hum": {
     "freesound": 389713,
@@ -154,6 +322,20 @@
     "mono": true,
     "gain": -1.5
   },
+  "freesound/pain": {
+    "freesound": 416839,
+    "name": "Grunt1 - Death Pain.wav",
+    "author": "tonsil5",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/tonsil5/sounds/416839/",
+    "cut": [
+      0.07,
+      0.36
+    ],
+    "mono": true,
+    "gain": -2.5
+  },
   "freesound/rack": {
     "freesound": 442847,
     "name": "Gun Cock.wav",
@@ -181,6 +363,20 @@
     ],
     "mono": true,
     "gain": -3.3
+  },
+  "freesound/scrape": {
+    "freesound": 488508,
+    "name": "slide.wav",
+    "author": "03Thib",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/03Thib/sounds/488508/",
+    "cut": [
+      0,
+      0.95
+    ],
+    "mono": true,
+    "gain": 0.3
   },
   "freesound/shriek": {
     "freesound": 413826,
