@@ -33,6 +33,10 @@ On the pages themselves the owner noted, for the Honorblade's heavy strike, "Tun
 its bite, "Vary the sound"; for the Breacher's shot, "Make this work"; and for recovery, "Something thats not too
 peppy" and "Too high pitch".
 
+Given a page of 16 cards, each with the sounds before and after, and asked whether to listen first or put all 16 in:
+
+> "Put all 16 in"
+
 ## What it settles
 
 - The first ask was that each sound code made gives way to a Freesound recording. The owner then answered some, handed
@@ -42,9 +46,9 @@ peppy" and "Too high pitch".
   the door and the player's pain.
 - **The owner's own keeps:** the Honorblade's cuts, heavy strike and lunge; every Crimson, Jovian and Saturnian gun; the
   Sentry and the Barrage; and the transmat beam.
-- The heavy strike loses its weird sound, the bite varies, and recovery is searched again for something lower and
-  calmer.
-- Each change is still heard before it ships.
+- The heavy strike loses its weird sound, the bite varies, and recovery is lower and calmer.
+- All of it goes in at once, on the owner's word. What they dislike in play is changed or put back.
+- The soldiers' falls and Sol Court's market murmur are not in yet: each is still heard before it ships.
 - The music stays as it is composed.
 - The characters' voices and the spoken callsign stay as they are in this pass.
 - What happens in the game with no sound is searched for too, and the owner picks a sound for it or leaves it silent.
