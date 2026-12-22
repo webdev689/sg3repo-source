@@ -64,6 +64,7 @@ function openDesk(
     dialogue = data,
     line = 0,
     notice = 0;
+  const closed = new AbortController();
   const openModal = () => root.querySelector<HTMLDialogElement>('dialog[open]');
   function notify(message: string) {
     status.textContent = message;
@@ -234,11 +235,15 @@ function openDesk(
       (modal ?? root).querySelectorAll<HTMLButtonElement>('button:enabled:not([tabindex="-1"])'),
     ).filter((button) => button.offsetWidth > 0);
     const active = items.findIndex((button) => button === document.activeElement);
-    const focus = items[(active + direction + items.length) % items.length];
+    // With the focus on none, the way back starts at the last.
+    const focus = items.at(active < 0 && direction < 0 ? -1 : (active + direction) % items.length);
     focus?.focus({ preventScroll: true });
     focus?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  root.addEventListener('keydown', (event) => {
+  // Heard on the page, before the game's window: a click on empty space, or on any button in Safari, leaves the focus
+  // on nothing in the desk, whose keys they are all the same.
+  const { signal } = closed;
+  const keydown = (event: KeyboardEvent) => {
     event.stopPropagation();
     const key = event.key;
     if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -254,8 +259,9 @@ function openDesk(
     } else if (!openModal() && key.toLowerCase() === 'i' && !event.repeat)
       root.querySelector<HTMLButtonElement>('#sfOpen')?.click();
     else if (event.repeat && (key === 'Enter' || key === ' ')) event.preventDefault();
-  });
-  root.addEventListener('keyup', (event) => event.stopPropagation());
+  };
+  document.addEventListener('keydown', keydown, { signal });
+  document.addEventListener('keyup', (event) => event.stopPropagation(), { signal });
   function pad(tap: (i: number) => boolean) {
     if (tap(1) || tap(9)) leave();
     else if (tap(0) && document.activeElement instanceof HTMLButtonElement && root.contains(document.activeElement))
@@ -415,15 +421,14 @@ function openDesk(
   const changed = () => sync('Crew records updated.');
   sync();
   const timer = window.setInterval(refresh, 1000);
-  window.addEventListener('storage', changed);
-  document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('storage', changed, { signal });
+  document.addEventListener('visibilitychange', refresh, { signal });
   return {
     pad,
     dispose() {
       clearInterval(timer);
       clearTimeout(notice);
-      window.removeEventListener('storage', changed);
-      document.removeEventListener('visibilitychange', refresh);
+      closed.abort();
       openModal()?.close();
       root.remove();
       if (origin instanceof HTMLElement && origin.isConnected) origin.focus({ preventScroll: true });
