@@ -170,6 +170,7 @@ export class Menus implements Panel {
     // Heard before the window, where the game hears its keys: while a menu is open, every key pressed is the menu's.
     page.addEventListener('keydown', (event) => this.routeKeys(event));
     page.addEventListener('keyup', (event) => this.commanders?.key(event));
+    page.defaultView?.addEventListener('blur', () => this.commanders?.letGo());
     this.part('cut').onclick = () => this.choose({ kind: 'skip' });
     for (const [id, drill] of [
       ['drillJump', true],
@@ -550,6 +551,7 @@ export class Menus implements Panel {
     event.stopPropagation();
     const target = event.target as Element;
     if (!this.panel.contains(target)) this.gesture(event);
+    if (event.metaKey) this.commanders?.key(event);
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (target.matches?.('input, select, textarea') && event.key !== 'Escape') return;
     const key = (event.key ?? '').toLowerCase();

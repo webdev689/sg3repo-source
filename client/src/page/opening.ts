@@ -402,7 +402,10 @@ export class Opening {
       await cue(this.front, place.pos);
       await Promise.race([sound, new Promise((late) => setTimeout(late, SCORE_WAIT_MS))]);
       if (tag !== this.epoch) return;
-      await this.front.video.play();
+      // A browser may refuse a film in a hidden page: `hide` below keeps its place until the player comes back.
+      await this.front.video.play().catch((error: unknown) => {
+        if (!this.page.hidden) throw error;
+      });
       clearTimeout(status);
       this.paint(this.front.video);
       this.part('entry').hidden = true;

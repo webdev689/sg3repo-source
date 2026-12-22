@@ -168,6 +168,28 @@ test('left before the room lets a deleted commander go, the slot still starts a 
   assert.ok(asked.includes('rejoin'));
 });
 
+test('a commander deleted as the player goes back, or whose delete got no answer, never comes back', async () => {
+  for (const heard of [true, false]) {
+    const { shell, asked, kept, choose, screen } = await playing([JSON_OF('First'), JSON_OF('Second'), null, null]);
+    const { now } = kept;
+    assert.ok(now);
+    const after = { ...now, files: [null, now.files[1] ?? null, null, null] };
+    if (!heard) kept.now = null;
+    choose('delete', 0);
+    if (heard) choose('back');
+    else await answered();
+    kept.now = after;
+    if (heard) shell.begin();
+    else choose('retry');
+    await answered();
+    assert.deepEqual(names(screen()), [null, 'Second', null, null]);
+    asked.length = 0;
+    choose('play', 0);
+    assert.deepEqual(shell.take(), {}, 'the room still holds the deleted commander');
+    assert.ok(asked.includes('rejoin'));
+  }
+});
+
 test('a new commander made in another slot never shows the one the room still plays', async () => {
   const { shell, asked, choose, screen, welcomed } = await playing([JSON_OF('First'), null, null, null]);
   choose('play', 1);

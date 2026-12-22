@@ -152,9 +152,16 @@ export class CommanderPanel {
 
   /** The Delete key, anywhere on the screen: a Mac's own says Backspace. */
   key(event: KeyboardEvent): void {
+    // A Mac says nothing of a key let go while Command is down.
+    if (event.metaKey) return void this.holding.delete('key');
     if (event.key !== 'Delete' && event.key !== 'Backspace') return;
     if (event.type === 'keydown') this.holding.add('key');
     else this.holding.delete('key');
+  }
+
+  /** Lets go of Delete: another window has the player, and hears what they let go of. */
+  letGo(): void {
+    this.holding.clear();
   }
 
   back(): void {

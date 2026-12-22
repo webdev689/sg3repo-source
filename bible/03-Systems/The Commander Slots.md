@@ -25,14 +25,15 @@ The title opens a screen of four commanders, and the player chooses who to play
   them, a slot's place is the ship as the player named it.
 - **Choosing** is by the arrows, the pad or a press, and Enter, A, Play or a second press plays. Delete is held for
   two seconds by the button, the Delete key (a Mac's too) or the pad's X, and the foot says what is lost. Escape, B or
-  Title goes back, even while the room is being joined.
+  Title goes back, even while the room is being joined. A hold ends as the window loses the keys.
 - **What a choice does** is `CommanderSelect`'s, on the game's thread. The commander the room already plays begins at
   once. Any other is set first and the room joined again, and the crossing begins as the room's welcome brings their
   file. The run's own last save is shown over the accounts' list, which may not hold it yet, in the slot the run was
   made of and no other.
 - **The screen answers at once.** Delete and Play say they are under way as they are pressed, not when the game's
   thread hears them. A deleted commander's slot is empty as soon as they are gone, and nothing starts until the room,
-  which may still hold them, has been joined again.
+  which may still hold them, has been joined again. A delete left before its answer, or never answered, counts as one
+  all the same, and the slots are not read again until it is settled.
 - **Each slot has its own file.** `savedGame(slot)` names it: the first slot's is the name every commander had before
   the slots, so theirs is there. Online the accounts keep the four and the ticket names the slot ([[Accounts]]); alone
   the browser's store keeps them.
