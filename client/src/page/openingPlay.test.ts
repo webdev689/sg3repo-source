@@ -11,17 +11,19 @@ const settle = async () => {
   for (let turn = 0; turn < 30; turn++) await new Promise((done) => setImmediate(done));
 };
 
-/** The audio, its clock turned by hand: `asleep` never starts, as with a sound device that does not answer. */
+/** The audio, its clock turned by hand: `asleep` does not start, as with a sound device that does not answer, until the
+ *  test `wake`s it. */
 class Audio {
   static asleep = false;
+  static wake: () => void = () => undefined;
   static voices: { offset: number }[] = [];
   state = 'suspended';
   sampleRate = RATE;
   currentTime = 5;
   resume() {
-    if (Audio.asleep) return new Promise(() => undefined);
-    this.state = 'running';
-    return Promise.resolve();
+    this.state = Audio.asleep ? 'suspended' : 'running';
+    if (!Audio.asleep) return Promise.resolve();
+    return new Promise<void>((done) => (Audio.wake = () => ((this.state = 'running'), done())));
   }
   createGain() {
     const still = () => undefined;
@@ -174,4 +176,24 @@ test('a film refused because the player looked at another tab as it loaded plays
   page.hidden = false;
   await (player as unknown as { show(): Promise<void> }).show();
   assert.ok(plays());
+});
+
+test('sound that does not answer as the player comes back does not hold the film, and joins it when it does', async (context) => {
+  const { player, page, begin, wait, plays } = opened(context, score);
+  const film = player as unknown as { hide(): void; show(): Promise<void> };
+  let now = 40_000;
+  context.mock.method(performance, 'now', () => now);
+  await begin();
+  [Audio.asleep, page.hidden] = [true, true];
+  film.hide();
+  assert.ok(!plays());
+  page.hidden = false;
+  void film.show();
+  await wait(2000);
+  assert.ok(plays(), 'the film plays on');
+  assert.equal(Audio.voices.length, 1, 'without its score');
+  now += 12_000;
+  Audio.wake();
+  await settle();
+  assert.deepEqual(Audio.voices.at(-1), { offset: 12 });
 });

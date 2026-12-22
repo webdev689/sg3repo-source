@@ -46,7 +46,8 @@ commander ([[The Commander Slots]]).
   download drops is asked for once more. One the browser refuses because the player is looking at another tab waits
   for them to come back.
 - **Hidden, then shown.** A hidden page pauses the film and the score, and shown again resumes both at the clock's
-  place.
+  place. Audio that does not answer as the player comes back is waited for a second and a half too: the film plays on
+  silent, and the score joins it once the audio does.
 - **As loud as the game's music.** The score plays at 0.38 of its file, at the player's saved volume and music
   level, so its title loop is as loud as the game's title theme where the two meet
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]).

@@ -24,7 +24,8 @@ import { faces, MARKUP, STYLE } from './openingLook.ts';
 import { openPicture, type Picture } from './openingPicture.ts';
 import { openAudio, type SoundHost } from './sound.ts';
 
-/** How long a film ready to play waits for its score, milliseconds: past it the film starts, and the score joins it. */
+/** How long a film ready to play waits for its score, milliseconds, as it starts and as it is shown again: past it the
+ *  film plays, and the score joins it. */
 const SCORE_WAIT_MS = 1500;
 
 type Start = (begun: boolean) => void;
@@ -298,6 +299,16 @@ export class Opening {
     this.gain(this.muted ? 0 : this.level, t > 0 ? 0.065 : 0.012);
   }
 
+  /** A score `coming` later joins the film where it is; one paused or hidden, as it is shown again. */
+  private join(coming: Promise<void> | undefined): void {
+    const tag = this.epoch;
+    const joins = () => tag === this.epoch && this.active() && this.hiddenAt === null && !this.voice;
+    coming?.then(
+      () => joins() && this.playAudio(this.elapsed()),
+      () => undefined,
+    );
+  }
+
   private hideHud(): void {
     clearTimeout(this.timer);
     this.part('hud').classList.remove('open');
@@ -414,9 +425,7 @@ export class Opening {
       this.part('picture').setAttribute('aria-label', 'Stargrim opening cinematic');
       this.phase = 'film';
       this.playAudio(t);
-      // A score that comes later joins the film where it is; one paused or hidden, as it is shown again.
-      const joins = () => tag === this.epoch && this.active() && this.hiddenAt === null && !this.voice;
-      void sound.then(() => joins() && this.playAudio(this.elapsed()));
+      this.join(sound);
       this.standby();
       this.hideHud();
       if (this.page.hidden) return this.hide();
@@ -499,8 +508,9 @@ export class Opening {
     const t = this.hiddenAt;
     const gone = () => this.paused || this.page.hidden || !this.active() || this.hiddenAt !== t;
     try {
-      // Audio that never woke has no score to play, and is not waited for.
-      if (this.music) await this.audio?.resume();
+      // Audio that never woke has no score to play, and is not waited for; nor for long is audio that stops answering.
+      const woken = this.music ? this.audio?.resume() : undefined;
+      await Promise.race([woken, new Promise((late) => setTimeout(late, SCORE_WAIT_MS))]);
       if (gone()) return;
       // A phone's decoder may say it ended after a tab is suspended near its last frame; played as it is, it would
       // start the film over.
@@ -513,6 +523,7 @@ export class Opening {
       if (gone()) return;
       this.playAudio(t);
       this.hiddenAt = null;
+      this.join(woken);
       this.advance();
     } catch {
       if (!this.active()) return;
