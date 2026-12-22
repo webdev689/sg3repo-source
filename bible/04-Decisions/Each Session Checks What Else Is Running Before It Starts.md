@@ -15,4 +15,5 @@ else was running first, a rule that never came over:
 - No Shores' rule comes over as it was: before a session resumes work or starts a new change, it lists the account's
   running sessions, and where one names the same branch, plan or work, it stops and asks. `CLAUDE.md` holds it.
 
-Links: [[No Shores' Toolkit and Checks Come Over to Stargrim]], [[Using the Toolkit]]
+Links: [[No Shores' Toolkit and Checks Come Over to Stargrim]], [[Using the Toolkit]],
+[[One Session at a Time Integrates ChatGPT's Work]]

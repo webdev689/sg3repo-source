@@ -8,8 +8,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## How the work goes
 
-- The owner builds in ChatGPT and sends its pull requests over; Claude integrates each
-  ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[Integrating a ChatGPT Pull Request]]).
+- The owner builds in ChatGPT and sends its pull requests over; Claude integrates each, one session at a time
+  ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[One Session at a Time Integrates ChatGPT's Work]],
+  [[Integrating a ChatGPT Pull Request]]).
 - Follow [[Stargrim Release Law]], [[Stargrim Reuse Law]] and [[Stargrim UI Consistency Law]] on each change. Reconcile
   the private ledger and push log with GitHub's heads and main, work that exists only in a review package included.
 - Stargrim is a competitive PvE shared experience, designed in the owner's [[Game Design]], which arrives a revision
