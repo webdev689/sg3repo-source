@@ -162,7 +162,7 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   assert.doesNotMatch(page({ ordnance: 'locked' }), /Throw armed beacon/);
   assert.match(page({ ordnance: 'ready' }), /Throw armed beacon<\/th><td>Q<.*D-pad up/);
   assert.match(keys, /id="app"/);
-  assert.match(keys, /Inspect Utility<\/th><td>F<\/td><td>D-pad left</);
+  assert.match(keys, /Use Medpatch \/ Inspect Utility<\/th><td>F<\/td><td>D-pad left</);
   assert.match(keys, /Call the boost pack at the west relay/);
   assert.match(page({ touch: true }), /Call orbital<\/th><td>Orbitals \/ item/);
   assert.match(page({ touch: true }), /Pause.*Boost in air/);

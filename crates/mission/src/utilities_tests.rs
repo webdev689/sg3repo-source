@@ -186,3 +186,51 @@ fn the_room_rechecks_the_actor_after_starting_a_use() {
         assert_eq!(blocked, before);
     }
 }
+
+#[test]
+fn the_slot_raises_the_patch_that_fills_the_gap_and_heals_half_a_second_into_its_use() {
+    let held = crate::events::Held::default();
+    let mut run = field(Gun::Dorset);
+    run.profile.haul.field.medkit = [2, 1, 0, 0, 0];
+    run.player.hp = 80.;
+    run.command(Command::Utility);
+    assert_eq!(run.patch.map(|patch| patch.grade), Some(Medpatch::Common), "25% fills a 20 HP gap");
+    run.patch = None;
+    run.player.hp = 43.;
+    run.command(Command::Utility);
+    assert_eq!(run.patch.map(|patch| patch.grade), Some(Medpatch::Uncommon), "no patch fills 57 HP: the largest");
+    assert!(run.state_json().contains(r#""utility":{"held":true,"stock":3,"item":{"kind":"medkit","grade":1"#));
+    let rounds = run.rounds(Gun::Dorset);
+    let (mut ticks, mut before) = (0, run.player.hp);
+    while run.patch.is_some_and(|patch| !patch.healed) {
+        before = run.player.hp;
+        run.step_by(DT, &crate::events::Held { fire: true, ..held });
+        ticks += 1;
+    }
+    assert_eq!(run.rounds(Gun::Dorset), rounds, "the patch holds the hands: no shot");
+    assert_eq!(ticks, 63, "the enter clip, then USE_TICKS into the use");
+    assert_eq!(run.amount, Some(libm::ceil(min(50., 100. - before))), "half of maximum HP, capped at full");
+    assert!(run.player.hp > before);
+    assert_eq!(run.profile.haul.field.medkit, [2, 0, 0, 0, 0]);
+    assert!(run.state_json().contains(r#""utilityConfirmation":{"kind":"medkit""#));
+    while run.patch.is_some() {
+        run.step_by(DT, &held);
+    }
+    run.player.hp = 100.;
+    run.command(Command::Utility);
+    assert_eq!(run.patch, None, "a full soldier raises nothing");
+}
+
+#[test]
+fn a_patch_is_put_away_unspent_when_the_soldier_throws() {
+    let mut run = field(Gun::Dorset);
+    run.profile.haul.field.medkit = [1, 0, 0, 0, 0];
+    run.player.hp = 50.;
+    run.frags = 1;
+    run.command(Command::Utility);
+    assert!(run.patch.is_some());
+    run.pose(Action::Frag);
+    run.step_by(DT, &crate::events::Held::default());
+    assert_eq!(run.patch, None);
+    assert_eq!(run.profile.haul.field.medkit[0], 1);
+}

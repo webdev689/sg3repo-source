@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spot, touchButtons } from '../mission/scene/touch.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import { stageOf } from '../platform/introStage.ts';
 import { inMission, pauseContext } from '../platform/missionAccess.ts';
 import type { MissionAct } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
@@ -251,11 +252,33 @@ test('the commander profile cannot supply a Starfarer role or origin to a deploy
   assert.equal('outfit' in last.menu, false);
 });
 
-test('F and D-pad left inspect the carried utility once, without spending it or firing', () => {
+const healthy = { ...runAt('pad').p, hp: 100 };
+
+test('wounded in the field, F, D-pad left and the slot raise a Medpatch, which the room picks', () => {
+  const field = { credits: 2, alloy: 0, plate: [], medkit: [1, 0, 2, 0, 0] };
+  for (const context of [undefined, 'deployment'] as const) {
+    const { shell } = shellAt('pad', {
+      ...(context && { context }),
+      profile: fileOf({ haul: { bank: field, field } }),
+    });
+    painted(shell);
+    hear(shell, [key('f')], VIEW);
+    controls(shell, padOf([14]));
+    hear(shell, [pointer('down', 'touch', 195, 352), pointer('up', 'touch', 195, 352)], VIEW);
+    assert.equal(shell.route, '');
+    assert.deepEqual(shell.take(), { acts: ['utility', 'utility', 'utility'] });
+  }
+});
+
+test('at full health, F and D-pad left inspect the carried utility once, without spending it or firing', () => {
   const field = { credits: 2, alloy: 0, plate: [], medkit: [1, 0, 2, 0, 0] };
   const bank = { ...field, medkit: [0, 0, 0, 0, 4] };
   for (const pad of [false, true]) {
-    const { shell, said } = shellAt('pad', { context: 'deployment', profile: fileOf({ haul: { bank, field } }) });
+    const { shell, said } = shellAt('pad', {
+      context: 'deployment',
+      p: healthy,
+      profile: fileOf({ haul: { bank, field } }),
+    });
     if (pad) {
       controls(shell, padOf([13]));
       assert.equal(shell.thirdPerson, true);
@@ -331,6 +354,9 @@ test('intro combat pauses for settings and ignores stale roster, equipment and w
     shell.togglePause('utility');
     shell.togglePause('buffs');
     assert.equal(shell.route, '', step);
+    // A wounded soldier's F raises a Medpatch wherever the field allows the slot.
+    const raised = stageOf(step).frags && inMission(step);
+    assert.deepEqual(shell.take(), raised ? { acts: ['utility'] } : {}, step);
     hear(shell, [key('P')], VIEW);
     const result = said.at(-1);
     assert.ok(result?.kind === 'menu' && result.menu?.kind === 'paused', step);
@@ -380,7 +406,8 @@ test('practice, drill and out-of-mission shortcuts cannot open Starfarer or act 
     controls(shell, padOf([14]));
     shell.togglePause('utility');
     assert.equal(shell.route, '');
-    assert.deepEqual(shell.take(), {});
+    // Only the intro's field raises a Medpatch, through F and D-pad left; nothing opens Starfarer.
+    assert.deepEqual(shell.take(), step === 'pad' ? { acts: ['utility', 'utility'] } : {});
     controls(shell, padOf([9]));
     assert.equal(shell.route, 'paused');
     shell.choose({ kind: 'packAction', action: 'reload' });
@@ -398,7 +425,7 @@ test('intro and drill keep throw and normal pause on touch without exposing Star
       hear(shell, [pointer('down', 'touch', x, y), pointer('up', 'touch', x, y)], VIEW);
     tap(195, 352);
     assert.equal(shell.route, '');
-    assert.deepEqual(shell.take(), {});
+    assert.deepEqual(shell.take(), profile.drill ? {} : { acts: ['utility'] });
     tap(212, 399);
     assert.deepEqual(shell.take(), { acts: ['frag'] });
     tap(...spot(touchButtons().find((button) => button[4] === 'pause')!));

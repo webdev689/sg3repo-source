@@ -156,7 +156,16 @@ function pauseControls(run: Paused): string {
                 ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
                 ...(run.drill || run.practice ? [] : [['Boost pack', 'Space in air', 'LB in air', 'Boost in air']]),
                 ['Interact', 'E', 'A', 'Use'],
-                ...(context === 'deployment' ? [['Inspect Utility', 'F', 'D-pad left', 'Utility']] : []),
+                ...(run.drill || run.practice
+                  ? []
+                  : [
+                      [
+                        context === 'deployment' ? 'Use Medpatch / Inspect Utility' : 'Use Medpatch',
+                        'F',
+                        'D-pad left',
+                        'Utility',
+                      ],
+                    ]),
                 ['Frag grenade', 'G', 'RB', 'Throw'],
                 ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],
                 ...(run.ordnance === 'ready' ? [['Throw armed beacon', 'Q', 'D-pad up', 'Cast']] : []),

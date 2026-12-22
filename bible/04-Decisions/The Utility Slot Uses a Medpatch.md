@@ -1,0 +1,26 @@
+---
+type: decision
+date: 2026-12-22
+status: in force
+---
+# The Utility Slot Uses a Medpatch
+
+> "New PR introduces new utilities, which should give use to the slot"
+
+## What it settles
+
+The field HUD's utility slot does something: **F**, **D-pad left** or a tap on the slot raises a Medpatch, and the
+room heals the soldier with it ([[Utilities and Throwables Have Three Grades]]).
+
+## Claude's calls
+
+| Call | Why |
+| --- | --- |
+| The slot works in the field, in the intro as on a deployment; never in practice or the drill, or outside a mission | It is where the HUD shows the slot and its count. |
+| The room picks the patch: the smallest grade carried that fills the missing HP, else the largest one carried | One key, chosen in a smart way, as the melee key is ([[One Key for Every Melee Attack]]); a small wound keeps the better patches. |
+| The patch rises on its enter clip (0.54 s), then plays its use clip and heals half a second into it (`USE_TICKS`); then the gun returns | ChatGPT's carry film and its heal timing, as made. |
+| A patch in hand holds both hands: no shot, reload, switch or interaction. A throw, the blade, a climb, a pause or death puts it away unspent | The film shows the patch and not the gun; the rules' own check (`utility_ready`) says when a use may go on. |
+| At full health on a deployment, the key still opens the utility's inspection | Nothing to heal, and ChatGPT's inspection stays reachable from the slot. |
+| The slot carries the Medpatch alone for now. The Ammo Crate's and the Repair Tool's rules are in, but nothing in the campaign stocks a crate or offers a damaged machine yet | Their stock and targets are the room's still to come. |
+
+Related: [[The Armory and the Honorblade]]

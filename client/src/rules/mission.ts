@@ -121,7 +121,8 @@ export type MissionCommand =
   | 'jump'
   | 'crouch'
   | 'blade'
-  | 'quick';
+  | 'quick'
+  | 'utility';
 
 /** What a tick applies before it steps, in order: a command, or what the shell's buttons and forms enter. Each is
  *  refused where the shell would not offer it. */

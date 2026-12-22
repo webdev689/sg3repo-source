@@ -26,6 +26,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The Iron Vow's round bridge, its galaxy map and Sol Court's combat HUD** ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]): the chart opens from the front of the glass table, Tab chooses a destination in the city,
   and pause shows only the tabs a place needs.
+- **ChatGPT's field utilities, and a utility slot that heals** ([[Utilities and Throwables Have Three Grades]],
+  [[The Utility Slot Uses a Medpatch]]): F, D-pad left or the slot raises the Medpatch the room picks.
 - **The audit of 21 December is fixed in main**: the rules, the client, the servers, the bot, the tools, the site and
   the bible.
 
@@ -39,6 +41,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   its own pledge, recruitment and purchase answers (the returning recruit's enlistment too), as online a player can
   only inspect; saved squads; and pairing helpers with casualties, until which `rules::recovery` lets one helper hold
   two recoveries.
+- **What the field utilities still need from the room**: a stock of Ammo Crates and machines the Repair Tool can mend;
+  then the slot carries them too.
 - **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
   item texts still name the Hollow Orbit's places.
@@ -56,8 +60,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - In play: the levelled effects ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the
   flight over Raum's new sound, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and
   riflemen who hold their distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
-- Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the medkit slot and buff
-  tiles show but open nothing, and a key held while the chart closes is heard only once pressed again.
+- Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
+  open nothing, and a key held while the chart closes is heard only once pressed again.
+- A Medpatch raised from the slot in play, its film and its heal.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker. The
   Flicker's seven new calls are measured, but not yet heard by the owner.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.

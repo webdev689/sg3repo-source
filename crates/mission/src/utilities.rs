@@ -2,6 +2,7 @@
 //! cancellation. A consumable is checked again when it leaves the screen, even if it was available at draw.
 
 use crate::Run;
+use crate::json::Writer;
 use crate::maths::{max, min};
 use crate::parts::Action;
 use crate::tick::DT;
@@ -14,6 +15,32 @@ pub enum Medpatch {
     Common,
     Uncommon,
     Rare,
+}
+
+impl Medpatch {
+    const GRADES: [Self; 3] = [Self::Common, Self::Uncommon, Self::Rare];
+
+    /// The share of maximum HP it restores.
+    const fn share(self) -> f64 {
+        match self {
+            Self::Common => 0.25,
+            Self::Uncommon => 0.50,
+            Self::Rare => 0.75,
+        }
+    }
+}
+
+/// The patch the slot raises: the enter clip, then the use clip, healing `USE_TICKS` into the use.
+const RAISE: f64 = 0.54;
+const USED: f64 = 0.60;
+/// The page's healing film lasts this long after a heal.
+const FILM: f64 = 0.68;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PatchUse {
+    grade: Medpatch,
+    since: f64,
+    healed: bool,
 }
 
 impl Run {
@@ -52,12 +79,7 @@ impl Run {
     #[must_use]
     pub fn use_medpatch(&mut self, grade: Medpatch, bionic_arm: bool) -> bool {
         let Some(bin) = self.patch_bin(grade, bionic_arm) else { return false };
-        let fraction = match grade {
-            Medpatch::Common => 0.25,
-            Medpatch::Uncommon => 0.50,
-            Medpatch::Rare => 0.75,
-        };
-        let gain = min(100. * fraction, 100. - self.player.hp);
+        let gain = min(100. * grade.share(), 100. - self.player.hp);
         self.profile.haul.field.medkit[bin] -= 1;
         self.player.hp += gain;
         self.player.lag = max(self.player.lag, self.player.hp);
@@ -65,6 +87,81 @@ impl Run {
         self.amount = Some(libm::ceil(gain));
         self.save();
         true
+    }
+
+    /// The smallest carried patch that fills the missing HP, else the largest one carried.
+    fn next_patch(&self) -> Option<Medpatch> {
+        let carried = Medpatch::GRADES.into_iter().filter(|&grade| self.can_use_medpatch(grade, false));
+        let mut largest = None;
+        for grade in carried {
+            largest = Some(grade);
+            if 100. * grade.share() >= 100. - self.player.hp {
+                break;
+            }
+        }
+        largest
+    }
+
+    /// The utility slot's press: raise the patch the moment calls for. The rules know no bionic arm but the drill's.
+    pub(crate) fn start_patch(&mut self) {
+        if self.patch.is_some() {
+            return;
+        }
+        let Some(grade) = self.next_patch() else { return };
+        self.cancel_burst();
+        self.patch = Some(PatchUse { grade, since: self.t, healed: false });
+    }
+
+    /// A patch in hand heals once, half a second into its use, and is put away if the soldier can no longer use it.
+    pub(crate) fn advance_patch(&mut self) {
+        let Some(patch) = self.patch else { return };
+        if !self.utility_ready() {
+            self.patch = None;
+            return;
+        }
+        let age = self.t - patch.since;
+        if !patch.healed && age >= RAISE + f64::from(USE_TICKS) * DT {
+            if !self.use_medpatch(patch.grade, false) {
+                self.patch = None;
+                return;
+            }
+            self.patch = Some(PatchUse { healed: true, ..patch });
+            self.patched = self.t;
+        }
+        if age >= RAISE + USED {
+            self.patch = None;
+        }
+    }
+
+    /// The controlled soldier's slot, as the page's field HUD reads it, and the heal it confirmed.
+    pub(crate) fn write_utility(&self, out: &mut Writer<'_>) {
+        let bins = &self.profile.haul.field.medkit;
+        let stock = bins.iter().sum::<u32>();
+        if stock > 0 || self.patch.is_some() {
+            out.open("utility", "{");
+            out.flag("held", self.patch.is_some());
+            out.whole("stock", stock);
+            out.open("item", "{");
+            out.text("kind", "medkit");
+            let lowest = bins.iter().position(|&count| count > 0).unwrap_or(0);
+            let grade = self.patch.map_or(lowest, |patch| patch.grade as usize);
+            out.whole("grade", u32::try_from(grade).unwrap_or(0));
+            let (phase, ms) = match self.patch {
+                Some(patch) if self.t - patch.since < RAISE => ("enter", self.t - patch.since),
+                Some(patch) => ("use", self.t - patch.since - RAISE),
+                None => ("idle", 0.),
+            };
+            out.text("phase", phase);
+            out.number("ms", ms * 1000.);
+            out.close("}");
+            out.close("}");
+        }
+        if self.t - self.patched < FILM {
+            out.open("utilityConfirmation", "{");
+            out.text("kind", "medkit");
+            out.number("at", self.patched);
+            out.close("}");
+        }
     }
 }
 

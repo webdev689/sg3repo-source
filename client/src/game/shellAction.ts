@@ -5,7 +5,7 @@ import type { OrbitDialogue } from '../mission/dialogue.ts';
 import { withVolume } from '../platform/preferences.ts';
 import type { WristKey } from '../mission/wrist.ts';
 import { stageOf } from '../platform/introStage.ts';
-import { pauseContext } from '../platform/missionAccess.ts';
+import { inMission, pauseContext } from '../platform/missionAccess.ts';
 import type { MissionCommand } from '../rules/mission.ts';
 import type { Shell } from './shell.ts';
 import type { ShellOut } from './shellOut.ts';
@@ -55,7 +55,10 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     // A closed or out-of-range tab must not turn a held chord into a weapon switch.
     if (shell.pressed.has('q') && (key === '1' || key === '2')) return;
     if (key === 'f') {
-      if (stage.frags && run.profile.haul?.field.medkit.some((count) => count > 0)) shell.togglePause('utility');
+      if (!stage.frags || !run.profile.haul?.field.medkit.some((count) => count > 0)) return;
+      // The slot raises a Medpatch, which the room picks; at full health a deployment opens its inspection instead.
+      if (run.p.hp < 100 && inMission(run.step, run.profile.practice, run.profile.drill)) return shell.act('utility');
+      shell.togglePause('utility');
       return;
     }
   }
