@@ -1,6 +1,6 @@
 // Where the app's windows may go, what they may open and what they may use. The windows carry the shell's bridge, so
-// they stay on the game's own pages and the launcher's. Every other address a link or a page names opens in the
-// player's own browser, and only web addresses do.
+// they stay on the game's own pages and the launcher's, and on the way a sign-in with Discord goes and comes back by.
+// Every other address a link or a page names opens in the player's own browser, and only web addresses do.
 
 /** The game's pages: its origin, and the path every page of the game is under. */
 export interface GamePlace {
@@ -33,9 +33,19 @@ export function launcherPlace(game: GamePlace): GamePlace {
   return { origin: game.origin, path: '/launcher/' };
 }
 
-/** Whether a window of the app may go to `address` itself: the game's pages and the launcher's. */
+/** The accounts' Worker by its name, as the deploy makes it: its owner's part of the address is in no file. */
+const ACCOUNTS = /^stargrim-accounts\.[a-z0-9-]+\.workers\.dev$/;
+
+/** Whether `address` is on a Discord sign-in's way: Discord's own site, or the accounts' door it comes back by. */
+function isSignIn(address: string): boolean {
+  const url = parsed(address);
+  if (url?.protocol !== 'https:' || url.port !== '') return false;
+  return url.hostname === 'discord.com' || (ACCOUNTS.test(url.hostname) && url.pathname === '/v1/discord/callback');
+}
+
+/** Whether a window of the app may go to `address` itself: the game's pages, the launcher's, and a sign-in's way. */
 export function staysInWindow(address: string, game: GamePlace): boolean {
-  return isGamePage(address, game) || isGamePage(address, launcherPlace(game));
+  return isGamePage(address, game) || isGamePage(address, launcherPlace(game)) || isSignIn(address);
 }
 
 /** Whether `address` may be handed to the player's browser: a web address, never a file, a script or an app's. */

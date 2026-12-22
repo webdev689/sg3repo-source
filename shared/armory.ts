@@ -1,5 +1,13 @@
 // The room owns these readings. The HUD, renderer and paused loadout all use the same projection.
 export type Foundry = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset';
+
+/** Each foundry's faction, as players read its name. */
+export const FACTION_NAMES = {
+  Crimson: 'Crimson Foundry',
+  Jovian: 'Jovian Syndicate',
+  Saturnian: 'Saturnian Collective',
+  Dorset: 'Dorset Consortium',
+} as const satisfies Record<Foundry, string>;
 export interface ArmoryChoice {
   readonly foundry: Foundry;
   readonly variant: number;

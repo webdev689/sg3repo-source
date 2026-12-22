@@ -3,7 +3,7 @@
 import { symbol } from './pauseInventory.ts';
 import { plainText as text } from './starfarerService.ts';
 
-const icons = { audio: 14, controls: 15, gameplay: 12, display: 16, access: 17, bindings: 11, mission: 0 };
+const icons = { audio: 14, controls: 15, gameplay: 12, display: 16, access: 17, bindings: 11, account: 10, mission: 0 };
 export interface SettingsSection {
   id: keyof typeof icons;
   title: string;

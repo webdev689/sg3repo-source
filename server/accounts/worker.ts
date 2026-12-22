@@ -1,6 +1,7 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { handle } from './api.ts';
 import { sweep } from './housekeeping.ts';
+import { type LinkedCommander, linkedCommander, linkedPledges } from './linked.ts';
 import { keepSave, loadSave } from './saves.ts';
 import { type Redeemed, redeem } from './tickets.ts';
 
@@ -12,6 +13,8 @@ interface Env {
   readonly NETWORKS: RateLimit;
   readonly PAGES: string;
   readonly COMMIT: string;
+  readonly DISCORD_CLIENT_ID: string;
+  readonly DISCORD_CLIENT_SECRET?: string;
 }
 
 /**
@@ -32,10 +35,24 @@ export class ForRooms extends WorkerEntrypoint<Env> {
   }
 }
 
+/** For the Discord bot alone, through its service binding as the rooms' is: what it may know of a linked member. */
+export class ForBot extends WorkerEntrypoint<Env> {
+  linked(discordId: string): Promise<LinkedCommander | null> {
+    return linkedCommander(this.env.DB, String(discordId));
+  }
+
+  pledges(discordIds: string[]): ReturnType<typeof linkedPledges> {
+    return linkedPledges(this.env.DB, discordIds);
+  }
+}
+
 export default {
   fetch(request, env) {
     const counts = { signIns: env.SIGN_INS, tokens: env.TOKENS, networks: env.NETWORKS };
-    return handle(request, { database: env.DB, now: Date.now, ...counts, pages: env.PAGES, commit: env.COMMIT });
+    const { DISCORD_CLIENT_ID: id, DISCORD_CLIENT_SECRET: secret } = env;
+    const discord = id && secret ? { id, secret, fetch: fetch.bind(globalThis) } : null;
+    const said = { pages: env.PAGES, commit: env.COMMIT, discord };
+    return handle(request, { database: env.DB, now: Date.now, ...counts, ...said });
   },
   async scheduled(_controller, env) {
     await sweep(env.DB, Date.now());

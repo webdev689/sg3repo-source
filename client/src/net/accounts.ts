@@ -3,6 +3,7 @@
 // only as a bearer token: never to the rooms, never in an address.
 
 import { SLOTS } from '../../../shared/rooms/roomNames.ts';
+import type { AccountSaid, DiscordCame } from '../platform/messages.ts';
 import type { Store } from '../platform/platform.ts';
 
 /** How long an ask of the accounts may go unanswered, milliseconds, before it is given up. */
@@ -13,6 +14,8 @@ const TOKEN = /^[0-9a-f]{64}$/;
 /** What the accounts say of a named account's session unseen for 30 days, which they end (`LAPSED`,
  *  `server/accounts/sessions.ts`). */
 const LAPSED = 'Your sign-in lapsed after 30 days away: sign in again.';
+/** Discord's own site, the only place a sign-in may send the page. */
+const DISCORD = 'https://discord.com/';
 
 /** Runs `held` while this tab alone, of all the browser's, holds the lock `name`, and answers what it comes to. */
 export type Locks = <T>(name: string, held: () => Promise<T>) => Promise<T>;
@@ -52,6 +55,8 @@ interface Answered {
 export interface AccountCommanders {
   readonly id: string;
   readonly username: string | null;
+  /** Whether Discord keeps the account. */
+  readonly discord: boolean;
   readonly files: readonly (string | null)[];
 }
 
@@ -59,10 +64,24 @@ export interface AccountCommanders {
 function commandersOf({ status, body }: Answered): AccountCommanders | null {
   const { account, files } = body;
   if (status !== 200 || typeof account !== 'object' || account === null || !Array.isArray(files)) return null;
-  const { id, username = null } = account as Record<string, unknown>;
+  const { id, username = null, discord } = account as Record<string, unknown>;
   if (typeof id !== 'string' || (username !== null && typeof username !== 'string') || files.length !== SLOTS)
     return null;
-  return { id, username, files: files.map((file: unknown) => (typeof file === 'string' ? file : null)) };
+  const kept = files.map((file: unknown) => (typeof file === 'string' ? file : null));
+  return { id, username, discord: discord === true, files: kept };
+}
+
+/** An answer's account, or null where it is none. */
+function accountOf({ status, body }: Pick<Answered, 'status' | 'body'>): AccountSaid | null {
+  const { account, hasPassword, asksPassword } = body;
+  if (status !== 200 || typeof account !== 'object' || account === null) return null;
+  const { username, discord } = account as Record<string, unknown>;
+  return {
+    username: typeof username === 'string' ? username : null,
+    discord: discord === true,
+    hasPassword: hasPassword === true,
+    asksPassword: asksPassword === true,
+  };
 }
 
 /** Throws `TooManyTries` for an answer that refused too many tries. */
@@ -95,6 +114,11 @@ export class AccountLink {
   /** The store's key for these accounts' token: a token from one accounts is never sent to another. */
   get key(): string {
     return `session@${this.origin}`;
+  }
+
+  /** The store's key for the nonce of the Discord sign-in this browser began. */
+  private get nonceKey(): string {
+    return `discord@${this.origin}`;
   }
 
   /** A one-time ticket to join `room` with the commander in `slot`. Fails as `answered` does. */
@@ -138,15 +162,16 @@ export class AccountLink {
     throw new SignInDown('the accounts did not answer');
   }
 
-  /** Names the player's account: the guest it plays as takes `username` and `password`, made a guest first where
-   *  it is none yet. Null once named; else the accounts' refusal, in their words for the player (a name taken, too
-   *  many tries). A token the accounts no longer know is let go and a new guest made, once. Throws `SignInDown` when
-   *  the accounts give no answer or no guest, `TooManyNewPlayers` when they make none, and `NotReached` when they are
-   *  not reached. */
+  /** Names the player's account: the guest it plays as, made first where it is none yet, takes `username` and
+   *  `password`, which is empty for an account Discord keeps. Null once named; else the accounts' refusal, in their
+   *  words for the player (a name taken, too many tries). A token the accounts no longer know is let go and a new
+   *  guest made, once. Throws `SignInDown` when the accounts give no answer or no guest, `TooManyNewPlayers` when they
+   *  make none, and `NotReached` when they are not reached. */
   async register(username: string, password: string): Promise<string | null> {
+    const entry = { username, ...(password !== '' && { password }) };
     for (let tries = 0; tries < 2; tries++) {
       const asked = this.token();
-      const answer = await this.send('POST', '/v1/register', { username, password }, await asked);
+      const answer = await this.send('POST', '/v1/register', entry, await asked);
       if (answer.status === 401) {
         await this.letGo(asked);
         continue;
@@ -167,15 +192,92 @@ export class AccountLink {
    *  `SignInDown` when the accounts give neither, and `NotReached` when they are not reached. */
   async signIn(username: string, password: string): Promise<string | null> {
     const answer = await this.send('POST', '/v1/login', { username, password }, null);
-    const token = answer.body['token'];
-    if (answer.status === 200 && typeof token === 'string' && TOKEN.test(token)) {
-      await this.locks(this.key, () => this.store.keep(this.key, token));
-      [this.session, this.said] = [Promise.resolve(token), null];
-      return null;
-    }
+    if (answer.status === 200 && (await this.took(answer.body['token']))) return null;
     const why = answer.body['error'];
     if (answer.status !== 200 && typeof why === 'string') return why;
     throw new SignInDown('the accounts signed no one in');
+  }
+
+  /** Whose this browser's session is. Fails as `answered` does. */
+  account(): Promise<AccountSaid> {
+    return this.answered((token) => this.send('GET', '/v1/me', undefined, token), accountOf);
+  }
+
+  /** Where Discord asks the player who they are, to come back to the page `back`; or the accounts' refusal, in words.
+   *  `link` keeps to this account, with its `password` where it asks one. The nonce that proves the sign-in this
+   *  browser's is kept in the store, as a phone may come back in another tab. Throws as `asked` does. */
+  async toDiscord(back: string, link: boolean, password: string): Promise<{ readonly to: string } | string> {
+    const answer = await this.asked('/v1/discord/start', { back, link, password });
+    if (typeof answer === 'string') return answer;
+    const { to, nonce } = answer;
+    if (typeof to !== 'string' || !to.startsWith(DISCORD) || typeof nonce !== 'string')
+      throw new SignInDown('the accounts named no way to Discord');
+    await this.store.keep(this.nonceKey, nonce);
+    return { to };
+  }
+
+  /** Finishes the sign-in Discord sent the page back from, and says in words what came of it: this browser is signed
+   *  in to the account Discord keeps, or Discord is linked to its own. Throws as `asked` does. */
+  async fromDiscord(came: DiscordCame): Promise<string> {
+    if (came === 'cancelled') return 'Discord sign-in cancelled.';
+    if (came === 'failed') return 'Discord did not answer: try again.';
+    const nonce = await this.store.read(this.nonceKey);
+    await this.store.keep(this.nonceKey, null);
+    const answer = await this.asked('/v1/discord/finish', {
+      code: came.code,
+      nonce: typeof nonce === 'string' ? nonce : '',
+    });
+    if (typeof answer === 'string') return answer;
+    // A guest that is not named yet has only now an account to speak of.
+    const linked = !(await this.took(answer['token'])) && !!accountOf({ status: 200, body: answer })?.username;
+    return linked ? 'Discord is linked to your account.' : 'Signed in with Discord.';
+  }
+
+  /** Changes the account's password, `current` given where it asks one. Null once changed, else the accounts'
+   *  refusal. Throws as `asked` does. */
+  async changePassword(password: string, current: string): Promise<string | null> {
+    const answer = await this.asked('/v1/password', { password, current });
+    return typeof answer === 'string' ? answer : null;
+  }
+
+  /** Signs this browser out. The accounts not answering, it still forgets who was signed in. */
+  async signOut(): Promise<void> {
+    const session = this.token();
+    await this.asked('/v1/logout').catch(() => undefined);
+    await this.letGo(session);
+  }
+
+  /** Signs every browser out of the account, or with `password` (where it asks one) deletes it. Null once done, this
+   *  browser a new guest's from then on; else the accounts' refusal. Throws as `asked` does. */
+  async leaveAll(how: 'signOutEverywhere' | 'delete', password = ''): Promise<string | null> {
+    const session = this.token();
+    const answer = await (how === 'delete'
+      ? this.asked('/v1/account/delete', { password })
+      : this.asked('/v1/logout/everywhere'));
+    if (typeof answer === 'string') return answer;
+    await this.letGo(session);
+    return null;
+  }
+
+  /** What `path` answers an ask of the player's own session, or its refusal in words. A session the accounts no longer
+   *  know is let go, and nothing asked again as another. Throws `SignInDown` when the accounts give neither, and
+   *  `NotReached` when they are not reached. */
+  private async asked(path: string, body?: unknown): Promise<Readonly<Record<string, unknown>> | string> {
+    const session = this.token();
+    const answer = await this.send('POST', path, body, await session);
+    if (answer.status === 401) await this.letGo(session);
+    if (answer.status === 200 || answer.status === 204) return answer.body;
+    const why = answer.body['error'];
+    if (typeof why === 'string') return why;
+    throw new SignInDown('the accounts did not answer');
+  }
+
+  /** Whether `token` is one, kept from then on as this browser's session. */
+  private async took(token: unknown): Promise<boolean> {
+    if (typeof token !== 'string' || !TOKEN.test(token)) return false;
+    await this.locks(this.key, () => this.store.keep(this.key, token));
+    [this.session, this.said] = [Promise.resolve(token), null];
+    return true;
   }
 
   private token(): Promise<string> {

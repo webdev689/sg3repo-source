@@ -1,7 +1,7 @@
 // The page's side of a game's thread, as its page starts it: the canvas handed over, keys, mouse, pad, sound, the
 // pointer's lock and the title film sent to it, and what it says done on the page.
 import type { DesktopBridge } from '../platform/desktop.ts';
-import type { ToPage } from '../platform/messages.ts';
+import type { DiscordCame, ToPage } from '../platform/messages.ts';
 import type { SocialHost } from '../platform/social.ts';
 import { withVolume } from '../platform/preferences.ts';
 import { watchCanvas } from './canvasView.ts';
@@ -20,7 +20,8 @@ import { reloadAllowed, reloadAllowedFor } from './reload.ts';
 import type { SoundHost } from './sound.ts';
 
 /** Plays the game's thread `game` on `canvas`, saying what stops it with `notice`; `begun` where the opening's title
- *  start was given, and `muted` where the player turned the opening's sound off. */
+ *  start was given, `muted` where the player turned the opening's sound off, and `came` as Discord sent the page
+ *  back. */
 export function play(
   canvas: HTMLCanvasElement,
   notice: Notice,
@@ -29,6 +30,7 @@ export function play(
   muted: boolean,
   sound: SoundHost,
   desktop: DesktopBridge | null,
+  came: DiscordCame | null = null,
   social?: SocialHost,
 ): PageHost {
   const lock = new PointerLock(canvas, document, window);
@@ -84,10 +86,12 @@ export function play(
       return sample;
     },
     reload: () => location.reload(),
+    leave: (to) => location.assign(to),
     reloadAllowed: () => reloadAllowed(() => sessionStorage, Date.now()),
     reloadAllowedFor: (protocol) => reloadAllowedFor(() => sessionStorage, protocol),
     search: location.search,
     begun,
+    came,
     desktop,
   });
   // The stage takes the canvas into it, before the canvas is focused, and tells the game the settings it keeps.

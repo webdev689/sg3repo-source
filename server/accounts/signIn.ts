@@ -1,14 +1,13 @@
 /** Signing in with a username and password: a guest takes them (its account converted in place), and any browser
  *  signs in with them. */
 
-import { json, refused, shown, stringsOf } from './http.ts';
+import { bodyOf, json, refused, shown, stringsOf } from './http.ts';
+import { PASSWORD_MOST, passwordRefusal } from './password.ts';
 import type { Asked } from './routes.ts';
 import { NO_ONES_PASSWORD, hashPassword, keptWeaker, passwordMatches } from './secrets.ts';
 import { type Session, newSession } from './sessions.ts';
 import { USERNAME, skeleton, usernameRefusal } from './names.ts';
 
-const PASSWORD_LEAST = 8;
-const PASSWORD_MOST = 200;
 const GIVE = 'Give a username and a password.';
 const WRONG = 'Wrong username or password: try again.';
 /** A guest's ask for an account that has a username already: the page that asked has not seen it yet. */
@@ -17,20 +16,19 @@ export const NAMED = 'This account already has a username: reload the page to se
 /** A guest takes a username and a password, in one conditional write: it lands only while the account has no
  *  username and no account holds the name or one that looks like it. */
 export async function register({ request, deps }: Asked, session: Session): Promise<Response> {
-  const given = await stringsOf(request, ['username', 'password']);
-  if (!given) return refused(400, GIVE);
-  const unfit = usernameRefusal(given.username);
+  const { username, password } = (await bodyOf(request)) ?? {};
+  const bare = password === undefined && session.discord;
+  if (typeof username !== 'string' || (typeof password !== 'string' && !bare)) return refused(400, GIVE);
+  const unfit = usernameRefusal(username) ?? (bare ? null : passwordRefusal(String(password)));
   if (unfit) return refused(400, unfit);
-  if (given.password.length < PASSWORD_LEAST || given.password.length > PASSWORD_MOST)
-    return refused(400, `Use a password of ${PASSWORD_LEAST} to ${PASSWORD_MOST} characters.`);
-  const [key, look] = [given.username.toLowerCase(), skeleton(given.username)];
+  const [key, look] = [username.toLowerCase(), skeleton(username)];
   const named = await deps.database
     .prepare(
       `UPDATE accounts SET username = ?1, username_key = ?2, name_skeleton = ?3, password = ?4
        WHERE id = ?5 AND username IS NULL
        AND NOT EXISTS (SELECT 1 FROM accounts WHERE username_key = ?2 OR name_skeleton = ?3)`,
     )
-    .bind(given.username, key, look, await hashPassword(given.password), session.account)
+    .bind(username, key, look, bare ? null : await hashPassword(String(password)), session.account)
     .run();
   if (named.meta.changes !== 1) {
     const like = await deps.database
@@ -42,7 +40,7 @@ export async function register({ request, deps }: Asked, session: Session): Prom
     const why = like.same === 0 ? "That name is too like another player's" : 'That username is taken';
     return refused(409, `${why}: choose another.`);
   }
-  return json({ account: shown(session.account, given.username) });
+  return json({ account: shown({ ...session, username }) });
 }
 
 /** A new session for the account a username and password name. An unknown name is checked against the password kept
@@ -57,9 +55,9 @@ export async function login({ request, deps, now, countName }: Asked): Promise<R
   const slowed = await countName(given.username);
   if (slowed) return slowed;
   const row = await deps.database
-    .prepare('SELECT id, username, password FROM accounts WHERE username_key = ?1')
+    .prepare('SELECT id, username, password, discord_id IS NOT NULL AS discord FROM accounts WHERE username_key = ?1')
     .bind(given.username.toLowerCase())
-    .first<{ id: string; username: string; password: string | null }>();
+    .first<{ id: string; username: string; password: string | null; discord: number }>();
   const { password } = given;
   const matches = await passwordMatches(password, row?.password ?? NO_ONES_PASSWORD);
   if (!row?.password || !matches) return refused(401, WRONG);
@@ -69,5 +67,6 @@ export async function login({ request, deps, now, countName }: Asked): Promise<R
       .bind(await hashPassword(password), row.id, row.password)
       .run();
   }
-  return json({ token: await newSession(deps.database, row.id, now), account: shown(row.id, row.username) });
+  const account = shown({ account: row.id, username: row.username, discord: row.discord === 1 });
+  return json({ token: await newSession(deps.database, row.id, now), account });
 }

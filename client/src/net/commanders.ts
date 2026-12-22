@@ -5,10 +5,11 @@ import { SLOTS, savedGame, slotOf } from '../../../shared/rooms/roomNames.ts';
 import type { Store } from '../platform/platform.ts';
 import type { AccountLink } from './accounts.ts';
 
-/** What the slots keep: whose they are (null for a guest, or alone), each slot's file, its JSON, or null for a slot
- *  with no commander, and the slot last played. */
+/** What the slots keep: whose they are (null for a guest, or alone), whether Discord keeps them, each slot's file (its
+ *  JSON, or null for a slot with no commander), and the slot last played. */
 export interface KeptCommanders {
   readonly username: string | null;
+  readonly discord: boolean;
   readonly files: readonly (string | null)[];
   readonly last: number;
 }
@@ -49,8 +50,8 @@ class Chosen {
 export function onlineCommanders(accounts: AccountLink, store: Store): CommanderFiles {
   const chosen = new Chosen(store);
   const heard = async (asked: ReturnType<AccountLink['commanders']>): Promise<KeptCommanders> => {
-    const { id, username, files } = await asked;
-    return { username, files, last: await chosen.last(id) };
+    const { id, username, discord, files } = await asked;
+    return { username, discord, files, last: await chosen.last(id) };
   };
   return {
     get slot() {
@@ -69,6 +70,7 @@ export function aloneCommanders(store: Store): CommanderFiles {
     const files = await Promise.all(Array.from({ length: SLOTS }, (_none, slot) => store.read(savedGame(slot))));
     return {
       username: null,
+      discord: false,
       files: files.map((file) => (typeof file === 'string' ? file : null)),
       last: await chosen.last(),
     };

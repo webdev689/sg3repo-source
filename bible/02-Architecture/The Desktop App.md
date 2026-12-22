@@ -35,7 +35,8 @@ same build a browser plays, so it is never a version behind the rooms.
   ([[The Launcher]]), fixed in size. Its Play opens the game at `stargrim.com/play/` in the game's own window, which
   closes the launcher once it shows. `STARGRIM_GAME_URL` points the app at another game on this machine, a dev server
   or a local build, and goes straight to it (`npm run desktop`).
-- **Its windows stay on Stargrim's pages.** Each is sandboxed; a link elsewhere opens in the player's browser. The
+- **Its windows stay on Stargrim's pages.** Each is sandboxed; a link elsewhere opens in the player's browser. A
+  sign-in with Discord alone goes and comes back in the window ([[Accounts]]). The
   preload puts the bridge, `stargrimDesktop`, on the game's own pages alone, and the shell hears asks only from the
   game's top page, checking each again; from the launcher's, only its proof of the graphics.
 - **It chooses how to draw.** Each platform has its order of graphics APIs: Direct3D 12 then 11 on Windows, Metal on

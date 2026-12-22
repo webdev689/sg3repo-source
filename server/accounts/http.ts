@@ -18,8 +18,12 @@ export const json = (body: unknown, status = 200, headers: Readonly<Record<strin
     headers: { ...HEADERS, 'Content-Type': 'application/json', ...headers },
   });
 
-/** An account as its player sees it: its id, and its username, null for a guest. */
-export const shown = (id: string, username: string | null) => ({ id, username });
+/** An account as its player sees it: its id, its username (null until it takes one), and whether Discord is linked. */
+export const shown = (asked: {
+  readonly account: string;
+  readonly username: string | null;
+  readonly discord: boolean;
+}) => ({ id: asked.account, username: asked.username, discord: asked.discord });
 
 /** A refusal, in words for the player: what blocks, and what to do. */
 export const refused = (status: number, why: string, headers: Readonly<Record<string, string>> = {}): Response =>

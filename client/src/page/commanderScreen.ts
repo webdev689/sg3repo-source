@@ -76,7 +76,7 @@ export function commanderScreen(menu: Commanders, glyphs: Glyphs, steady: boolea
     : menu.slots
       ? [`Slot ${menu.chosen + 1}`, 'New commander', `<p>${NEW_COMMANDER}</p>`]
       : ['Commander', '—', ''];
-  const said = menu.refused ?? (menu.busy ? WAITING[menu.busy] : '');
+  const said = menu.refused ?? (menu.busy ? WAITING[menu.busy] : (menu.note ?? ''));
   return `<section id="pause" class="cmScreen" role="dialog" aria-modal="true" aria-labelledby="cmTitle"${steady ? ' data-reduced-motion' : ''}>
  <header><img src="${artAt('pause/logo')}" alt="Stargrim"><h1 class="pPaused" id="cmTitle">Commanders</h1><span class="cmWhose">${plainText(whose)}</span>
  <button type="button" id="cmBack">Title${keycap(menu, 'Esc', 'B')}</button></header>

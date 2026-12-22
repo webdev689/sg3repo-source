@@ -36,6 +36,8 @@ function hostWith(overrides: Partial<HostParts> = {}) {
     reloadAllowedFor: () => true,
     search: '?rooms=ws://127.0.0.1:8787',
     begun: true,
+    came: null,
+    leave: (to) => done.push(`leave ${to}`),
     desktop: null,
     ...overrides,
   };
@@ -70,6 +72,7 @@ test("the first view starts the game, handing it the canvas and the address's qu
       perf: false,
       search: '?rooms=ws://127.0.0.1:8787',
       begun: true,
+      came: null,
     },
   });
   host.resized(view);

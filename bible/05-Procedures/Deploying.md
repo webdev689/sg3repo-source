@@ -49,8 +49,9 @@ so a deploy that stops there leaves the game as the last one left it.
 6. **The databases.** The first deploy makes the D1 databases `stargrim-accounts` and `stargrim-bot`; each writes
    their ids into its own copies of their configs, as git keeps a stand-in, and applies the migrations not yet applied.
 7. **The accounts**, on their `workers.dev` address, with `PAGES` set to the game's pages, `https://stargrim.com` and
-   `https://stargrim.pages.dev`, and `COMMIT` to the commit deployed ([[Accounts]]). The rooms' address, on the same
-   `workers.dev` subdomain, is named from theirs.
+   `https://stargrim.pages.dev`, and `COMMIT` to the commit deployed ([[Accounts]]). The Discord app's keys go in with
+   them where the repository has them, the secret one before the deploy, as a key put after it makes a version without
+   the commit. The rooms' address, on the same `workers.dev` subdomain, is named from theirs.
 8. **The page**, built with the rooms' and the accounts' addresses written into `DEPLOYED` in its own copy of
    `address.ts`, so it plays online there ([[The Connection]]), and the art's into `ART_AT` in its own copy of `art.ts`.
    Until `stargrim.com` is active, it is published to the Cloudflare Pages project `stargrim`. Once it is, it is built

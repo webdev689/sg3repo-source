@@ -16,11 +16,6 @@ Sign-in is built in the accounts as No Shores has it, less what waits here; the 
 guest, and the mission's account screen makes an account or signs in to one with a callsign and a password
 ([[Accounts]]):
 
-- [[Sign In With Discord]]
-- [[Change a Password]]
-- [[Sign Out Everywhere]]
-- [[Delete My Account]]
-- [[Get an Account Back]]
 - [[A Check Before a New Guest]]
 - [[A Check Before Signing In]]
 - [[Sign-In Goes Live]]

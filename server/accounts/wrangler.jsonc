@@ -1,5 +1,6 @@
 // The accounts' Worker: sign-in for every player, over D1, apart from the rooms, so a rooms deploy signs no one out.
-// The rooms reach its ForRooms entrypoint through their service binding; the page reaches its web API.
+// The rooms reach its ForRooms entrypoint and the Discord bot its ForBot, each through a service binding; the page
+// reaches its web API. Its one secret, which the deploy puts and this file never holds: DISCORD_CLIENT_SECRET.
 {
   "name": "stargrim-accounts",
   "main": "worker.ts",
@@ -37,5 +38,8 @@
     "PAGES": "",
     // The commit a deploy came from, which /v1/health names; empty here, set by the deploy.
     "COMMIT": "",
+    // The Discord app's id (not a secret), which signing in with Discord names; empty, or with no secret beside it,
+    // Discord sign-in says it is not set up.
+    "DISCORD_CLIENT_ID": "",
   },
 }

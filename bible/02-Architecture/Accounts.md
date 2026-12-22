@@ -4,12 +4,16 @@ status: live
 code:
   - server/accounts/wrangler.jsonc
   - server/accounts/worker.ts#ForRooms
+  - server/accounts/worker.ts#ForBot
   - server/accounts/saves.ts
   - server/accounts/commanders.ts
   - server/accounts/api.ts#handle
   - server/accounts/routes.ts#ROUTES
   - server/accounts/signIn.ts
   - server/accounts/sessions.ts
+  - server/accounts/discord.ts
+  - server/accounts/password.ts
+  - server/accounts/linked.ts
   - server/accounts/tickets.ts#redeem
   - server/accounts/limits.ts
   - server/accounts/address.ts
@@ -21,16 +25,22 @@ code:
   - server/accounts/housekeeping.ts#sweep
   - server/accounts/database.ts
   - server/accounts/migrations/0001_accounts.sql
+  - server/accounts/migrations/0005_discord.sql
   - server/accounts/sqliteForTests.ts
   - server/accounts/accountsForTests.ts
+  - client/src/net/accounts.ts#AccountLink
+  - client/src/game/accountDesk.ts
+  - client/src/page/accountPart.ts
+  - client/src/page/discordCame.ts
   - tsconfig.server.json
 ---
 # Accounts
 
 Sign-in. Every player is an account from their first visit: a guest, kept by a token their browser holds. A guest
 may take a username and a password, and then sign in with them from any browser, on the game's account screen
-([[A Returning Player Signs In on Any Device]]). The rooms learn who joins them through a one-time ticket, never the
-player's token. Ported from No Shores ([[The Accounts]]).
+([[A Returning Player Signs In on Any Device]]), or sign in with Discord
+([[Discord Signs Players In, and Factions Are Roles There]]). The rooms learn who joins them through a one-time
+ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 
 ## How it works
 
@@ -42,12 +52,18 @@ player's token. Ported from No Shores ([[The Accounts]]).
 
 | Route | Who may ask | Limits | What it does |
 |---|---|---|---|
-| `GET /v1/health` | anyone | none | `{ ok, commit }`, the commit a deploy stamped (empty locally) |
+| `GET /v1/health` | anyone | none | `{ ok, commit, discord }`: the commit a deploy stamped (empty locally), and whether Discord sign-in is set up |
 | `POST /v1/guest` | anyone | Cloudflare's 10 a minute per address first, shared with sign-ins; then 10 an hour per network, 500 an hour everywhere | A new guest and its session |
-| `GET /v1/me` | a live session | Cloudflare's 60 a minute per address | The account: its id, and its username (null for a guest) |
-| `POST /v1/register` | a live guest | Cloudflare's 60 a minute per address first; then 10 an hour per account, 60 per address, 120 per network | The guest takes a username and password, converted in place |
+| `GET /v1/me` | a live session | Cloudflare's 60 a minute per address | The account: its id, its username (null for a guest), whether Discord is linked, whether it has a password, and whether it asks for it |
+| `POST /v1/register` | a live guest | Cloudflare's 60 a minute per address first; then 10 an hour per account, 60 per address, 120 per network | The guest takes a username and password, converted in place; one linked to Discord may take the username alone |
 | `POST /v1/login` | anyone | Cloudflare's 10 a minute per address first; then 20 per address, 40 per network, 10 per name per network, 100 per name, each in 10 minutes | A new session |
 | `POST /v1/logout` | a session token | Cloudflare's 60 a minute per address | Ends that session |
+| `POST /v1/logout/everywhere` | a live session | Cloudflare's 60 a minute per address | Ends every session of the account; a plain guest is refused, as it could not come back |
+| `POST /v1/password` | a live session | Cloudflare's 60 a minute per address first; then 10 in 10 minutes per account, shared by every ask that shows a password | Sets or changes the password, and ends every other session |
+| `POST /v1/account/delete` | a live session | the same | Deletes the account and all it keeps |
+| `POST /v1/discord/start` | a live session | the same | Where to send the page for Discord, and the nonce it keeps |
+| `GET /v1/discord/callback` | anyone | Cloudflare's 10 a minute per address first; then 20 in 10 minutes per address | Discord sends the player here, and this sends them back to the page |
+| `POST /v1/discord/finish` | a live session | Cloudflare's 60 a minute per address | Links Discord, or answers a session for the account it is linked to |
 | `POST /v1/ticket` | a live session | Cloudflare's 60 a minute per address first; then 600 an hour per account, above two tabs' tries at a full room (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none) |
 | `GET /v1/commanders` | a live session | Cloudflare's 60 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
 | `POST /v1/commanders/delete` | a live session | Cloudflare's 60 a minute per address first; then 60 an hour per account | Deletes the commander in one slot, and answers what is left |
@@ -71,6 +87,18 @@ player's token. Ported from No Shores ([[The Accounts]]).
   before the body is read); an unknown name is checked against a password kept for no one, so it takes as long as a
   wrong one; keys are compared in constant time. A password kept at fewer iterations is kept again at today's on
   sign-in.
+- **What only the player may do asks the password** (`password.ts`): a new one, linking Discord, and deleting. An
+  account with none, and a session that signed in with Discord, are not asked, so a forgotten password is set anew by
+  signing in with Discord.
+- **Discord** (`discord.ts`) is asked for the `identify` scope and nothing more, and only the player's Discord id is
+  kept. The page asks to start, and goes to Discord with a state; Discord sends the player to the callback, which sends
+  them back to the very page they left with a one-time code in the address's fragment; the page gives the code with the
+  nonce it kept. State, nonce and code are kept only as their SHA-256, for ten minutes, and spent once, so a link sent
+  to another player signs them in to nothing. A Discord account linked already signs in to its account; one linked to
+  none is linked to the account that asked. Linking from Settings never moves the player to another account. The keys
+  are the bot's Discord app's; without them the accounts say Discord is not set up.
+- **What the bot may ask** (`linked.ts`, through `ForBot`): a linked member's commander's name and faction, the
+  pledged commander played last, and nothing more ([[The Discord Bot]]).
 - **Usernames** are 3 to 20 letters, digits or underscores, starting with a letter. None holds a blocked word however
   it is dressed, none claims to speak for the game, and no two differ only by look-alike letters (their skeleton):
   such a name is refused in words apart from one that is taken. Taking one is one conditional write.
@@ -93,13 +121,24 @@ player's token. Ported from No Shores ([[The Accounts]]).
 - **Every body** is read up to 2,048 bytes however it is sent, by its declared length and by counting the bytes, then
   parsed. Anything that throws is answered as JSON: 409 for a write a constraint refused, else 500.
 - **Housekeeping** runs on the hour, by a Cron Trigger, never on a request: counts whose window ended (so an address in
-  a key lives about two hours at most), tickets past their minute, and guests unused 30 days, each with all that hangs
+  a key lives about two hours at most), tickets past their minute, Discord
+  sign-ins past their ten, and guests unused 30 days and not linked to Discord, each with all that hangs
   off it. A lapsed named session is kept until its browser comes back to be told it lapsed, or the account's 20 end it.
 - **Migrations** (`server/accounts/migrations/`) only ever move forward, and each is written so the code before it
   and after it both run on it, whichever deploys first.
 - **Tests** run every rule on `node:sqlite` in memory, made by the real migrations, behind the same slice of D1 the
   Worker uses (`database.ts`). `npm run accounts` serves it on the loopback address with a local D1
   ([[Building and Testing]]).
+
+## In the game
+
+- **The account form** offers Use Discord beside its main button, and a player whose account Discord keeps is asked a
+  callsign alone. The page back from Discord opens on the commander screen, which says what came of it.
+- **Settings has an Account section** in a game played online (`accountPart.ts`), from the recruit's first pause: who is
+  signed in, Discord, the password, signing out here or everywhere, and Delete account, held as a commander's deletion
+  is. It asks the accounts as it is opened, through the game's thread, which alone holds the session (`accountDesk.ts`).
+- **Signed out or deleted**, the player is a new guest: the room is joined again and the commander screen opens on empty
+  slots, saying what was done.
 
 ## Limits
 
@@ -117,5 +156,6 @@ player's token. Ported from No Shores ([[The Accounts]]).
   hash no password.
 - Cloudflare counts in each of its locations apart, so its limits are near, not exact; the database's limits
   hold across them.
-- Discord, changing a password, signing out everywhere, deleting an account and getting one back wait on the owner
-  ([[Open Questions]]).
+- A player with no Discord linked who forgets their password has no way back: the accounts keep no email. Discord, once
+  linked, cannot be unlinked but by deleting the account.
+- The page goes to Discord with a full load, so a mission resumes at its last checkpoint.

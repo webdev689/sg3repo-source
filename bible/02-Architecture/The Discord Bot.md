@@ -15,6 +15,9 @@ code:
   - server/bot/layout/messages.ts
   - server/bot/modules/cardDrawing.ts
   - server/bot/modules/patchNotes.ts
+  - server/bot/modules/game.ts
+  - server/bot/modules/factionRoles.ts
+  - server/bot/law/gameShape.ts
   - shared/patchNoteFile.ts
   - server/bot/wrangler.jsonc
   - site/panel/index.html
@@ -53,8 +56,8 @@ runs; `worker.ts` routes and keeps the clock.
 ## The modules
 
 Moderation, logs, auto-mod, raid guard, welcome (with its card), levels, role menus, tickets, polls, giveaways,
-birthdays, starboard, socials, invites, stats, tags, suggestions, announcements, temporary voice, patch notes and the
-server layout, each in `modules/` and named in `registry.ts`.
+birthdays, starboard, socials, invites, stats, tags, suggestions, announcements, temporary voice, patch notes, the game
+and the server layout, each in `modules/` and named in `registry.ts`.
 
 - **Patch notes** reads `stargrim.com/launcher/patch-notes.json`, which each deploy writes ([[The Launcher]]), each
   minute, and posts the notes merged since a server's last post in its channel, one card for each update in the
@@ -62,6 +65,13 @@ server layout, each in `modules/` and named in `registry.ts`.
   ([[Claude Fills In the Update Notes From the Patch Notes, as No Shores Writes Them]]). A server's first post covers
   the day before it; a minute the site does not answer is tried again the next. The layout turns it on in #patch-notes,
   with the Patch notes role.
+- **The game** gives each member whose Discord is linked the role of their commander's faction: Crimson Foundry, Jovian
+  Syndicate, Saturnian Collective or Dorset Consortium ([[Faction Roles]],
+  [[Discord Signs Players In, and Factions Are Roles There]]). It asks the accounts through its own binding, as a
+  member joins and at a sweep every ten minutes, at most 50 changes a server each. A member with no pledge, or no
+  link, holds none of the four; no other role is touched; and while the accounts do not answer nothing changes.
+  `/link` says how to link, and a message may name the member's commander and faction. Building the layout makes the
+  four roles and turns the module on.
 
 ## Its look
 
@@ -82,5 +92,6 @@ server layout, each in `modules/` and named in `registry.ts`.
 - The deploy runs it last, once `stargrim.com` serves ([[Deploying]]). The Discord keys are the owner's, in the
   repository's secrets: `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY` and
   `BOT_OWNERS`. Without one, that part answers that it is not set up.
+- The faction roles need the bot's Manage Roles, its own role above the four, and the Server Members intent.
 - Public Bot must be off on the bot's page in the Discord Developer Portal: while it is on, anyone can add the bot to
   their server and upload to it.

@@ -4,8 +4,8 @@ import type { Db } from './database.ts';
 import { HOUR } from './limits.ts';
 import { hashOf, randomToken } from './secrets.ts';
 
-/** How long a named account's session lasts unseen, and how long a guest is kept unused. A guest's session never
- *  lapses: its token is the only way back to it. */
+/** How long a session lasts unseen, and how long a guest is kept unused. The session of a guest, with neither a
+ *  username nor Discord, never lapses: its token is the only way back to it. */
 export const SESSION_IDLE_MS = 30 * 24 * HOUR;
 /** How long a session's `seen_at` stands before a request moves it: an hour is fine enough for a 30-day lapse, and
  *  spares the database a write on every request. */
@@ -14,13 +14,17 @@ export const SEEN_EVERY_MS = HOUR;
  *  browser a player uses. */
 export const SESSIONS_KEPT = 20;
 
-/** Said of a named account's session unseen for `SESSION_IDLE_MS`. */
+/** Said of an account's session unseen for `SESSION_IDLE_MS`. */
 export const LAPSED = 'Your sign-in lapsed after 30 days away: sign in again.';
 
-/** A live session: its account, the account's username (null for a guest) and the hash its token is kept by. */
+/** A live session: its account, the account's username (null for none), whether Discord is linked to it and whether it
+ *  has a password, whether the session was opened with Discord, and the hash its token is kept by. */
 export interface Session {
   readonly account: string;
   readonly username: string | null;
+  readonly discord: boolean;
+  readonly hasPassword: boolean;
+  readonly byDiscord: boolean;
   readonly hash: string;
 }
 
@@ -31,7 +35,7 @@ export function bearerOf(request: Request): string | null {
 
 /** A new session for an account: its token, which only the browser keeps. In the same write, the account's sessions
  *  past the `SESSIONS_KEPT` it used last, this one counted, end. */
-export async function newSession(database: Db, account: string, now: number): Promise<string> {
+export async function newSession(database: Db, account: string, now: number, byDiscord = false): Promise<string> {
   const token = randomToken();
   await database.batch([
     database
@@ -41,32 +45,48 @@ export async function newSession(database: Db, account: string, now: number): Pr
       )
       .bind(account, SESSIONS_KEPT - 1),
     database
-      .prepare('INSERT INTO sessions (token_hash, account_id, seen_at) VALUES (?1, ?2, ?3)')
-      .bind(await hashOf(token), account, now),
+      .prepare('INSERT INTO sessions (token_hash, account_id, seen_at, by_discord) VALUES (?1, ?2, ?3, ?4)')
+      .bind(await hashOf(token), account, now, byDiscord ? 1 : 0),
   ]);
   return token;
 }
 
-/** The live session a token is, seen now; `'lapsed'` for a named account's session unseen too long, which ends it; or
- *  null for none. */
+/** The live session a token is, seen now; `'lapsed'` for one unseen too long, which ends it (never a guest's); or null
+ *  for none. */
 export async function sessionOf(database: Db, token: string, now: number): Promise<Session | 'lapsed' | null> {
   const hash = await hashOf(token);
   const row = await database
     .prepare(
-      `SELECT accounts.id, accounts.username, sessions.seen_at FROM sessions
-       JOIN accounts ON accounts.id = sessions.account_id WHERE sessions.token_hash = ?1`,
+      `SELECT accounts.id, accounts.username, accounts.discord_id IS NOT NULL AS discord,
+       accounts.password IS NOT NULL AS has_password, sessions.by_discord, sessions.seen_at FROM sessions JOIN accounts ON accounts.id = sessions.account_id
+       WHERE sessions.token_hash = ?1`,
     )
     .bind(hash)
-    .first<{ id: string; username: string | null; seen_at: number }>();
+    .first<{
+      id: string;
+      username: string | null;
+      discord: number;
+      has_password: number;
+      by_discord: number;
+      seen_at: number;
+    }>();
   if (!row) return null;
-  if (row.username !== null && row.seen_at < now - SESSION_IDLE_MS) {
+  const discord = row.discord === 1;
+  if ((row.username !== null || discord) && row.seen_at < now - SESSION_IDLE_MS) {
     await endSession(database, hash);
     return 'lapsed';
   }
   if (row.seen_at <= now - SEEN_EVERY_MS) {
     await database.prepare('UPDATE sessions SET seen_at = ?1 WHERE token_hash = ?2').bind(now, hash).run();
   }
-  return { account: row.id, username: row.username, hash };
+  return {
+    account: row.id,
+    username: row.username,
+    discord,
+    hasPassword: row.has_password === 1,
+    byDiscord: row.by_discord === 1,
+    hash,
+  };
 }
 
 /** Ends the session a token's hash names, with every ticket it took. */

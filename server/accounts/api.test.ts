@@ -43,6 +43,12 @@ test('every route declares its method, path, who may ask, and its limits, as thi
       ],
     ],
     ['POST /v1/logout', 'token', "Cloudflare's tokens by address", []],
+    ['POST /v1/logout/everywhere', 'live', "Cloudflare's tokens by address", []],
+    ['POST /v1/password', 'live', "Cloudflare's tokens by address", ['proving by account: 10 in 10 min']],
+    ['POST /v1/account/delete', 'live', "Cloudflare's tokens by address", ['proving by account: 10 in 10 min']],
+    ['POST /v1/discord/start', 'live', "Cloudflare's tokens by address", ['proving by account: 10 in 10 min']],
+    ['GET /v1/discord/callback', 'none', "Cloudflare's signIns by address", ['discord by address: 20 in 10 min']],
+    ['POST /v1/discord/finish', 'live', "Cloudflare's tokens by address", []],
     ['POST /v1/ticket', 'live', "Cloudflare's tokens by address", ['ticket by account: 600 in 60 min']],
   ]);
 });
@@ -183,10 +189,10 @@ test('a request with no token spends no count, so a page elsewhere cannot spend 
   assert.equal(counted, 0);
 });
 
-test('health names the commit the deploy stamped, so the deploy can tell its own code answers', async () => {
+test('health names the commit the deploy stamped, and whether Discord sign-in is set up', async () => {
   const { deps } = accounts();
   const answer = await handle(new Request(`${API}/v1/health`), { ...deps, commit: 'abc123' });
-  assert.deepEqual(await answer.json(), { ok: true, commit: 'abc123' });
+  assert.deepEqual(await answer.json(), { ok: true, commit: 'abc123', discord: false });
 });
 
 test('a write a constraint refuses is answered 409, and any other failure 500, both as plain JSON', async (t) => {

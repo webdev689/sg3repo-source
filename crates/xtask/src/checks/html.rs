@@ -35,6 +35,8 @@ const BRIDGE: &[&str] = &[
     "client/src/page/commanderScreen.ts",
     // Settings' App part, in the desktop app alone: the graphics API's choice and the update's presses.
     "client/src/page/menuDesktop.ts",
+    // Settings' Account section: the password's fields and the presses of the player's own account.
+    "client/src/page/accountPart.ts",
     // The Hollow Orbit's title film, a video only the page can play, whose pictures the game draws.
     "client/src/page/film.ts",
 ];

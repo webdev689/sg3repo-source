@@ -128,14 +128,14 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
       control.click();
       const group = menu.panel.querySelector<HTMLElement>('[data-settings]:not([hidden])');
       recordFocus(
-        group?.querySelector<HTMLElement>('input') ?? group?.querySelector<HTMLElement>('.stRows') ?? undefined,
+        group?.querySelector<HTMLElement>('input,button') ?? group?.querySelector<HTMLElement>('.stRows') ?? undefined,
       );
       return;
     }
     const group = control.closest?.('[data-settings]');
     if (
       group &&
-      ((key === 'ArrowUp' && group.querySelector('input') === control) ||
+      ((key === 'ArrowUp' && group.querySelector('input,button') === control) ||
         (key === 'ArrowLeft' && control.tagName !== 'SELECT' && (control as HTMLInputElement).type !== 'range'))
     ) {
       recordFocus(menu.panel.querySelector<HTMLElement>('button[data-category][aria-pressed=true]') ?? undefined);
@@ -346,6 +346,10 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
     }
     return;
   }
+  const { type: typed } = target as HTMLInputElement;
+  const typing = typed === 'text' || typed === 'password';
+  // A letter typed in Settings' password is the password's, never a shortcut.
+  if (paused && typing && key.length === 1) return;
   if (paused && ['u', 'm'].includes(key.toLowerCase())) {
     stop();
     if (!event.repeat) flipMute(menu);
@@ -366,10 +370,9 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
     if (!event.repeat) menu.resume();
     return;
   }
-  const typed = (target as HTMLInputElement).type;
-  // Up and Down traverse the registry even when the name has focus. Keep
+  // Up and Down traverse the registry and Settings even when a field has focus. Keep
   // horizontal arrows for editing and composition keys with the keyboard.
-  if (menu.route === 'commission' && target.id === 'hullName' && (key === 'ArrowUp' || key === 'ArrowDown')) {
+  if (typing && (paused || target.id === 'hullName') && (key === 'ArrowUp' || key === 'ArrowDown')) {
     stop();
     recordMove(menu, key);
   } else if (key === 'Tab') {
@@ -384,7 +387,7 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
   } else if (key === 'Escape' && (menu.route === 'clear' || menu.route === 'history')) {
     stop();
     if (!event.repeat) menu.back();
-  } else if (key.startsWith('Arrow') && typed !== 'text' && typed !== 'password') {
+  } else if (key.startsWith('Arrow') && !typing) {
     if (typed === 'range' && (key === 'ArrowLeft' || key === 'ArrowRight')) return;
     stop();
     recordMove(menu, key);

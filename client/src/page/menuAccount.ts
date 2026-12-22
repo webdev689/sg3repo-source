@@ -1,5 +1,6 @@
 // The account forms, as ChatGPT built them: a pilot named on this device, and the online account's registration and
 // sign-in, with the policies they ask a new player to accept.
+import type { Menu } from '../platform/messages.ts';
 import type { Menus } from './menu.ts';
 import { accountCard, ALIAS, ALIAS_REFUSED, entryRefusal, localPilotCard, policyContents } from './menuText.ts';
 
@@ -24,12 +25,13 @@ export function openLocalPilot(menus: Menus, storable: boolean): void {
   };
 }
 
-/** Online registration or sign-in. Refusals come back in the account service's own words. */
-export function openAccount(menus: Menus, storable: boolean, returning = false): void {
-  menus.panel.innerHTML = accountCard(storable, returning);
+/** Online registration or sign-in, as the game `asked` it. Refusals come in the account service's own words. */
+export function openAccount(menus: Menus, asked: Extract<Menu, { kind: 'account' }>, returning = false): void {
+  menus.panel.innerHTML = accountCard(asked.storable, returning, asked.discord);
   const fields = menus.part<HTMLFormElement>('signup');
   const alias = menus.part<HTMLInputElement>('alias');
-  const pass = menus.part<HTMLInputElement>('pass');
+  // Discord keeps the account already: its new commander needs a callsign alone.
+  const pass = asked.discord && !returning ? null : menus.part<HTMLInputElement>('pass');
   alias.oninput = () => {
     menus.part('counter').textContent = alias.value.length + (returning ? ' / 20' : ' / 18');
     menus.part('err').textContent = '';
@@ -54,7 +56,7 @@ export function openAccount(menus: Menus, storable: boolean, returning = false):
     menus.part('backPolicy').focus();
   };
   menus.click('switchAccount', () => {
-    openAccount(menus, storable, !returning);
+    openAccount(menus, asked, !returning);
     menus.part('alias').focus();
   });
   if (!returning) {
@@ -63,11 +65,21 @@ export function openAccount(menus: Menus, storable: boolean, returning = false):
   }
   // The accounts may take seconds to answer: the press says what it waits for, and neither form takes another.
   const submit = menus.part<HTMLButtonElement>('submitLocal');
-  const asks = submit.textContent;
-  const wait = (waits: boolean) => {
-    submit.textContent = waits ? (returning ? 'Signing in…' : 'Creating account…') : asks;
+  const discord = pass && menus.part<HTMLButtonElement>('discord');
+  const [asks, asksDiscord] = [submit.textContent, discord?.textContent ?? ''];
+  const wait = (waits: boolean, byDiscord = false) => {
+    submit.textContent = waits && !byDiscord ? (returning ? 'Signing in…' : 'Creating account…') : asks;
     submit.disabled = menus.part<HTMLButtonElement>('switchAccount').disabled = waits;
+    if (!discord) return;
+    discord.textContent = waits && byDiscord ? 'Opening Discord…' : asksDiscord;
+    discord.disabled = waits;
   };
+  if (discord)
+    menus.click('discord', () => {
+      wait(true, true);
+      const back = menus.page.location.href;
+      menus.choose({ kind: 'account', ask: { does: 'discord', link: false, back, password: '' } });
+    });
   menus.refused = (why) => {
     // Kept for the form while a policy covers it; the name field is focused once the form is shown.
     menus.part('err').textContent = why;
@@ -77,15 +89,15 @@ export function openAccount(menus: Menus, storable: boolean, returning = false):
   fields.onsubmit = (event) => {
     event.preventDefault();
     const name = alias.value.trim();
-    const refused = entryRefusal(name, pass.value, () => fields.checkValidity(), returning);
+    const refused = entryRefusal(name, pass?.value ?? null, () => fields.checkValidity(), returning);
     if (refused === 'invalid') return;
     if (refused) {
       menus.part('err').textContent = refused.why;
-      (refused.field === 'alias' ? alias : pass).focus();
+      (refused.field === 'alias' ? alias : pass)?.focus();
       return;
     }
-    const password = pass.value;
-    pass.value = '';
+    const password = pass?.value ?? '';
+    if (pass) pass.value = '';
     wait(true);
     menus.choose({ kind: returning ? 'signIn' : 'register', alias: name, password });
   };

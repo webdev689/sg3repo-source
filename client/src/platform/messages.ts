@@ -39,6 +39,8 @@ export interface Start {
   readonly search: string;
   /** Whether the title's start was given already, at the opening's title: the run begins its crossing at once. */
   readonly begun: boolean;
+  /** What a Discord sign-in sent the page back with, or null for any other visit. */
+  readonly came: DiscordCame | null;
 }
 
 /** How the start went: the game runs, or it was refused with the line that says why. */
@@ -229,6 +231,8 @@ export interface Paused {
   readonly openSocial?: boolean;
   /** Local studio runs may read the crew desk's selected lead. Hosted rooms never read local crew. */
   readonly localCrew?: boolean;
+  /** Whether an account keeps the run, as Settings then says; absent alone. */
+  readonly online?: true;
   /** Inspect the field utility on entry, leaving the carried stack untouched. */
   readonly focus?: 'utility';
   /** Furthest point reached on the approach. Backtracking keeps revealed tasks. */
@@ -315,7 +319,8 @@ export interface Paused {
 export type Menu =
   | FoundryMenu
   /** Registration: whether progress can be kept in this browser. */
-  | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean }
+  /** `discord`: Discord keeps the account already, so its callsign alone is asked. */
+  | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean; readonly discord: boolean }
   /** Registry values are provisional until the player commissions the ship. */
   | { readonly kind: 'commission'; readonly recruit: string; readonly name: string; readonly livery: number }
   /** Character creation: each option of the crew's look, by its name, in the order its rows are shown. */
@@ -370,6 +375,27 @@ export interface CommanderSaid {
   };
 }
 
+/** What Discord sent the page back with: a one-time code to finish the sign-in by, or none. */
+export type DiscordCame = { readonly code: string } | 'cancelled' | 'failed';
+
+/** The player's account, as Settings shows it. */
+export interface AccountSaid {
+  /** Null for a guest, whom only this browser keeps, or Discord alone. */
+  readonly username: string | null;
+  readonly discord: boolean;
+  readonly hasPassword: boolean;
+  /** Whether a link, a new password or a deletion must show the password there is. */
+  readonly asksPassword: boolean;
+}
+
+/** What the player asks of their account. `back` is the page Discord sends them back to, and a `link` keeps to this
+ *  account, where a sign-in may take them to another. */
+export type AccountAsk =
+  | { readonly does: 'read' | 'signOut' | 'signOutEverywhere' }
+  | { readonly does: 'discord'; readonly link: boolean; readonly back: string; readonly password: string }
+  | { readonly does: 'password'; readonly password: string; readonly current: string }
+  | { readonly does: 'delete'; readonly password: string };
+
 /** The title's commander screen: the slots of one account, or of this device alone. */
 export interface Commanders {
   readonly kind: 'commanders';
@@ -383,6 +409,8 @@ export interface Commanders {
   readonly busy: 'reading' | 'entering' | 'deleting' | null;
   /** Why the last ask came to nothing, in words for the player. */
   readonly refused: string | null;
+  /** What was just done to the account, in words for the player. */
+  readonly note?: string | null;
   readonly pad: boolean;
   readonly touch: boolean;
 }
@@ -406,6 +434,7 @@ export type Choice =
   | { readonly kind: 'register'; readonly alias: string; readonly password: string }
   /** A returning player's sign-in, checked as registration's entry is; the accounts may refuse it. */
   | { readonly kind: 'signIn'; readonly alias: string; readonly password: string }
+  | { readonly kind: 'account'; readonly ask: AccountAsk }
   /** A live paint preview never writes into the campaign. */
   | { readonly kind: 'livery'; readonly livery: number; readonly vessel: string }
   | { readonly kind: 'commission'; readonly name: string; readonly livery: number }
@@ -493,7 +522,9 @@ export type MenuSaid =
   | { readonly kind: 'portrait'; readonly picture: ImageBitmap }
   /** The equipped character in the pause hangar. */
   | { readonly kind: 'pauseActor'; readonly picture: ImageBitmap; readonly soldier?: boolean }
-  /** The accounts refused the account screen's entry, in words for the player. */
+  /** The player's account as it is now, and what was just done to it, in words, where something was. */
+  | { readonly kind: 'account'; readonly account: AccountSaid; readonly done: string }
+  /** The accounts refused what the player asked of them, in words for the player. */
   | { readonly kind: 'accountRefused'; readonly why: string }
   /** What a screen reader is told. */
   | { readonly kind: 'announce'; readonly text: string }
@@ -516,6 +547,8 @@ export type ToPage =
   | MenuSaid
   /** The game wants the pointer locked to the canvas, or let go. */
   | { readonly kind: 'lock'; readonly want: boolean }
+  /** The page goes to Discord, to come back as another visit. */
+  | { readonly kind: 'leave'; readonly to: string }
   /** The title film plays, or pauses. */
   | { readonly kind: 'film'; readonly play: boolean }
   | { readonly kind: 'sound'; readonly commands: readonly ScoreCommand[] }

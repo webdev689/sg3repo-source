@@ -26,6 +26,8 @@
   "r2_buckets": [{ "binding": "BOT_MEDIA", "bucket_name": "stargrim-bot-media" }],
   "durable_objects": { "bindings": [{ "name": "GATEWAY", "class_name": "BotGateway" }] },
   "migrations": [{ "tag": "gateway", "new_sqlite_classes": ["BotGateway"] }],
+  // The accounts' reader of linked commanders, reached by RPC alone, for the game module.
+  "services": [{ "binding": "ACCOUNTS", "service": "stargrim-accounts", "entrypoint": "ForBot" }],
   "vars": {
     // The bot's own public address: uploaded pictures and welcome cards are served from it, for Discord to fetch.
     "BOT_URL": "https://bot.stargrim.com",

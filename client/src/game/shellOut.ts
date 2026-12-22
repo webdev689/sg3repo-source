@@ -1,5 +1,5 @@
 import type { CommanderFiles } from '../net/commanders.ts';
-import type { MenuSaid, ScoreCommand } from '../platform/messages.ts';
+import type { AccountAsk, MenuSaid, ScoreCommand } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
 
 /** What the shell asks of the page and the game around it. */
@@ -20,6 +20,8 @@ export interface ShellOut {
   readonly commanders: CommanderFiles;
   /** Only online rooms have an account service. A successful online request returns null. */
   account: ((alias: string, password: string, returning: boolean) => Promise<string | null>) | null;
+  /** Asks something of the player's account; none where the game is played alone. */
+  askAccount?(ask: AccountAsk): void;
   /** Joins the room again, for the file of the account signed in to or the commander chosen. */
   rejoin(): void;
   /** Readies the first-person arms in the skin `skin`, by its number in the crew's skins, or the bionic hand. */

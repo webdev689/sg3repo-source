@@ -5,6 +5,7 @@ import { Caller } from '../platform/call.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import type { Pad } from '../platform/input.ts';
 import {
+  type DiscordCame,
   type GameCalls,
   type MenuSaid,
   type PerfSaid,
@@ -50,6 +51,8 @@ export interface HostParts {
   /** The pad as read now, if it changed (`PadReader.read`). */
   readonly pad: () => Pad | null | undefined;
   readonly reload: () => void;
+  /** Goes to Discord, which sends the player back to another visit of the page. */
+  readonly leave: (to: string) => void;
   /** Whether the page may reload itself now, so a device lost at every start does not reload it for good. */
   readonly reloadAllowed: () => boolean;
   /** Whether the page may reload to take a new build, told its own, built on `protocol`, is not the room's: once a
@@ -59,6 +62,8 @@ export interface HostParts {
   readonly search: string;
   /** Whether the opening's title start was given: the run begins its crossing at once. */
   readonly begun: boolean;
+  /** What a Discord sign-in sent the page back with, or null for any other visit. */
+  readonly came: DiscordCame | null;
   /** The desktop app's bridge, where the page runs in the app, told once the game has drawn. */
   readonly desktop: DesktopBridge | null;
 }
@@ -148,6 +153,7 @@ export class PageHost {
       case 'envoy':
       case 'portrait':
       case 'pauseActor':
+      case 'account':
       case 'accountRefused':
       case 'announce':
       case 'skip':
@@ -156,6 +162,9 @@ export class PageHost {
       case 'playing':
       case 'cursor':
         this.parts.menus.heard(message);
+        return;
+      case 'leave':
+        this.parts.leave(message.to);
         return;
       case 'film':
         this.parts.film.play(message.play);
@@ -194,11 +203,11 @@ export class PageHost {
 
   private start(view: View): void {
     this.state = 'starting';
-    const { canvas, perf, search, begun } = this.parts;
+    const { canvas, perf, search, begun, came } = this.parts;
     const overlay = this.parts.overlay();
     const foreground = this.parts.foreground();
     this.calls
-      .call('start', { canvas, overlay, foreground, view, perf: perf !== null, search, begun }, [
+      .call('start', { canvas, overlay, foreground, view, perf: perf !== null, search, begun, came }, [
         canvas,
         overlay,
         foreground,

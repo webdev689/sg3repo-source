@@ -20,8 +20,8 @@ async function filesOf(database: Db, account: string): Promise<(string | null)[]
   return Array.from({ length: SLOTS }, (_none, slot) => kept.get(savedGame(slot)) ?? null);
 }
 
-const answer = async (database: Db, { account, username }: Session): Promise<Response> =>
-  json({ account: shown(account, username), files: await filesOf(database, account) });
+const answer = async (database: Db, session: Session): Promise<Response> =>
+  json({ account: shown(session), files: await filesOf(database, session.account) });
 
 export const commanders = ({ deps }: Asked, session: Session): Promise<Response> => answer(deps.database, session);
 

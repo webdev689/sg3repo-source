@@ -23,6 +23,8 @@ export function previewVars(context: FormContext): Record<string, string> {
     avatar: preview.me?.avatar ?? '',
     server_icon: preview.guildIcon ?? '',
     welcome_card: preview.cardUrl ?? '',
+    commander: preview.me?.name || 'Member',
+    commander_faction: 'Crimson Foundry',
   };
 }
 

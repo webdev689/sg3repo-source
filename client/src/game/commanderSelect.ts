@@ -32,6 +32,10 @@ export function commanderOf(file: string | null): CommanderSaid | null {
 export class CommanderSelect {
   /** The account the commanders are of, by its username: null for a guest, or alone. */
   username: string | null = null;
+  /** Whether Discord keeps that account, so a guest's callsign needs no password. */
+  discord = false;
+  /** What was just done to the account, in words the screen says until it closes. */
+  note: string | null = null;
   private kept: KeptCommanders | null = null;
   private chosen = 0;
   private busy: Commanders['busy'] = null;
@@ -76,7 +80,7 @@ export class CommanderSelect {
   /** The screen closed, for the title or for a run made again. */
   closed(): void {
     this.asked += 1;
-    [this.joining, this.busy, this.refused] = [null, null, null];
+    [this.joining, this.busy, this.refused, this.note] = [null, null, null, null];
   }
 
   /** The account form's entry, through the accounts: the reference's act once they take it, else their words. */
@@ -100,6 +104,13 @@ export class CommanderSelect {
       },
       (error: unknown) => refused(error instanceof Error ? error.message : String(error)),
     );
+  }
+
+  /** This browser is a new guest's, as `note` says why: the room is joined again as it, and the screen opens. */
+  again(note: string): void {
+    [this.username, this.discord] = [null, false];
+    [this.joining, this.note] = ['choose', note];
+    this.out.rejoin();
   }
 
   /** The name a new commander of a signed-in account starts under, or null where the player is asked for one. */
@@ -162,7 +173,7 @@ export class CommanderSelect {
     asking.then(
       (kept) =>
         answered(() => {
-          [this.kept, this.username] = [kept, kept.username];
+          [this.kept, this.username, this.discord] = [kept, kept.username, kept.discord];
           then(kept);
         }),
       () => answered(() => (this.refused = COMMANDERS_DOWN)),
@@ -185,6 +196,7 @@ export class CommanderSelect {
       chosen: this.chosen,
       busy: this.busy,
       refused: this.refused,
+      note: this.note,
       pad,
       touch,
     });

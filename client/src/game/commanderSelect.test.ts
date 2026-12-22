@@ -11,7 +11,7 @@ const answered = () => new Promise((resolve) => setImmediate(resolve));
 /** The title with `files` in the slots, the commander screen opened from it. */
 async function opened(files: (string | null)[], username: string | null = 'Mariner', online = true) {
   const world = shellAt('title', {}, online);
-  world.kept.now = { username, files, last: 0 };
+  world.kept.now = { username, discord: false, files, last: 0 };
   world.clear();
   world.shell.begin();
   await answered();
@@ -255,7 +255,7 @@ test('Switch commander saves, and the title opens the screen by itself', async (
   shell.choose({ kind: 'switchCommander' });
   assert.deepEqual(shell.take(), { acts: [{ title: true }] });
   // The accounts may not hold the last save yet: the run's own is shown.
-  kept.now = { username: 'Kestrel', files: [JSON_OF('Kestrel'), null, null, null], last: 0 };
+  kept.now = { username: 'Kestrel', discord: false, files: [JSON_OF('Kestrel'), null, null, null], last: 0 };
   shell.stepped(runAt('title', { saved: fileOf({ save: 'vault' }) }), [scene('title', 'search')]);
   assert.equal(shell.route, 'commanders');
   await answered();
@@ -267,3 +267,38 @@ function shellSwitching() {
     said.findLast((each) => each.kind === 'menu')?.menu as Commanders;
   return { ...shellAt('search'), screen };
 }
+
+test('signed out, the room is joined again and the screen opens on the new guest, saying what was done until it closes', async () => {
+  const { shell, asked, said, kept } = shellAt('orbit', { paused: true });
+  shell.commanders.again('Signed out.');
+  assert.deepEqual(asked, ['rejoin']);
+  assert.equal(shell.next, 'choose');
+  shell.made(runAt('title'), []);
+  kept.now = { username: null, discord: false, files: [null, null, null, null], last: 0 };
+  shell.begin();
+  await answered();
+  const screens = () =>
+    said.flatMap((each) => (each.kind === 'menu' && each.menu?.kind === 'commanders' ? each.menu : []));
+  assert.deepEqual([screens().at(-1)?.note, screens().at(-1)?.username], ['Signed out.', null]);
+  shell.commanders.closed();
+  shell.commanders.open();
+  await answered();
+  assert.equal(screens().at(-1)?.note, null);
+});
+
+test("a commander Discord keeps the account of is asked a callsign alone, and Settings' asks reach the accounts", async () => {
+  const { shell, asked, said, kept } = shellAt('title');
+  kept.now = { username: null, discord: true, files: [null, null, null, null], last: 0 };
+  shell.begin();
+  await answered();
+  shell.choose({ kind: 'account', ask: { does: 'read' } });
+  assert.equal(asked.at(-1), 'account read');
+  shell.stepped(runAt('account'), [scene('account', 'crossing')]);
+  const form = said.findLast((each) => each.kind === 'menu' && each.menu !== null);
+  assert.deepEqual(form?.kind === 'menu' && form.menu, {
+    kind: 'account',
+    storable: true,
+    online: true,
+    discord: true,
+  });
+});

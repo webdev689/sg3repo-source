@@ -7,16 +7,19 @@
 import { slotOf } from '../../shared/rooms/roomNames.ts';
 import { commanders, deleteCommander } from './commanders.ts';
 import type { Db } from './database.ts';
+import { type DiscordApp, callback, finishDiscord, startDiscord } from './discord.ts';
 import { HEADERS, bodyOf, json, refused, shown } from './http.ts';
 import { type Counter, HOUR, type Limit, MINUTE } from './limits.ts';
+import { changePassword, proven } from './password.ts';
 import { hashOf } from './secrets.ts';
 import { type Session, endSession, newSession } from './sessions.ts';
 import { login, register } from './signIn.ts';
 import { ROOM, newTicket } from './tickets.ts';
 
 /** What the API runs on: the database, the clock, Cloudflare's counts by address (of sign-ins and new guests, and of
- *  asks that show a token) and by network (of every ask either counts), the pages it lets in (`pageAllowed`), and
- *  the commit the deploy came from, which the health answer names so the deploy can tell its own code answers. */
+ *  asks that show a token) and by network (of every ask either counts), the pages it lets in (`pageAllowed`), the
+ *  commit the deploy came from, which the health answer names so the deploy can tell its own code answers, and the
+ *  Discord app, null where its keys are not set. */
 export interface Deps {
   readonly database: Db;
   readonly now: () => number;
@@ -25,6 +28,7 @@ export interface Deps {
   readonly networks: Counter;
   readonly pages: string;
   readonly commit: string;
+  readonly discord: DiscordApp | null;
 }
 
 /** What every answer is given. `countName` counts the route's limits by username for a name once the answer has read
@@ -46,8 +50,8 @@ interface Common {
 
 type Answer<Given extends unknown[]> = (asked: Asked, ...given: Given) => Response | Promise<Response>;
 
-/** Who may ask: anyone; whoever shows a session token, live or not; a live session; or a live guest's session. The
- *  answer is given what its `auth` found. */
+/** Who may ask: anyone; whoever shows a session token, live or not; a live session; or a live session of an account
+ *  with no username yet. The answer is given what its `auth` found. */
 export type Route = Common &
   (
     | { readonly auth: 'none'; readonly answer: Answer<[]> }
@@ -55,21 +59,44 @@ export type Route = Common &
     | { readonly auth: 'live' | 'guest'; readonly answer: Answer<[session: Session]> }
   );
 
-const health = ({ deps }: Asked) => json({ ok: true, commit: deps.commit });
+const health = ({ deps }: Asked) => json({ ok: true, commit: deps.commit, discord: deps.discord !== null });
 
 /** A new guest, as every player starts: an account with no username, and a session for it. */
 async function newGuest({ deps, now }: Asked): Promise<Response> {
   const id = crypto.randomUUID();
   await deps.database.prepare('INSERT INTO accounts (id, created_at) VALUES (?1, ?2)').bind(id, now).run();
-  return json({ token: await newSession(deps.database, id, now), account: shown(id, null) });
+  const account = shown({ account: id, username: null, discord: false });
+  return json({ token: await newSession(deps.database, id, now), account });
 }
 
-const whoSignedIn = (_asked: Asked, session: Session) => json({ account: shown(session.account, session.username) });
+/** Whose the session is, and whether what only the account's own player may do asks its password (`proven`). */
+const whoSignedIn = (_asked: Asked, session: Session) =>
+  json({
+    account: shown(session),
+    hasPassword: session.hasPassword,
+    asksPassword: session.hasPassword && !session.byDiscord,
+  });
 
 /** Ends the session the token is, if it is one: a browser signing out ends its own session, and no other. */
 async function logout({ deps }: Asked, token: string): Promise<Response> {
   await endSession(deps.database, await hashOf(token));
   return new Response(null, { status: 204, headers: HEADERS });
+}
+
+/** Ends every session of an account, this one with them: never a guest's, whose session is its only way back. */
+async function logoutEverywhere({ deps }: Asked, { account, username, discord }: Session): Promise<Response> {
+  if (username === null && !discord)
+    return refused(409, 'Register a username or link Discord first: signed out, you could not come back.');
+  await deps.database.prepare('DELETE FROM sessions WHERE account_id = ?1').bind(account).run();
+  return new Response(null, { status: 204, headers: HEADERS });
+}
+
+/** Deletes the account with every row that hangs off it: its commanders, its sessions and its link to Discord. */
+async function deleteAccount({ request, deps }: Asked, session: Session): Promise<Response> {
+  if (!(await proven(deps.database, session, (await bodyOf(request))?.['password'])))
+    return refused(403, 'That is not your password: your account is as it was.');
+  await deps.database.prepare('DELETE FROM accounts WHERE id = ?1').bind(session.account).run();
+  return json({ deleted: true });
 }
 
 async function ticket({ request, deps, now }: Asked, session: Session): Promise<Response> {
@@ -81,6 +108,9 @@ async function ticket({ request, deps, now }: Asked, session: Session): Promise<
   if (slot === null) return refused(400, 'Name the commander to join with.');
   return json({ ticket: await newTicket(deps.database, session.hash, room, slot, now) });
 }
+
+/** Tries that may show a password: counted together by account, so a session found open is no way to guess it. */
+const PROVING: Limit = { kind: 'proving', by: 'account', most: 10, window: 10 * MINUTE };
 
 export const ROUTES: readonly Route[] = [
   { method: 'GET', path: '/v1/health', auth: 'none', atCloudflare: null, limits: [], answer: health },
@@ -147,6 +177,55 @@ export const ROUTES: readonly Route[] = [
     answer: login,
   },
   { method: 'POST', path: '/v1/logout', auth: 'token', atCloudflare: 'tokens', limits: [], answer: logout },
+  {
+    method: 'POST',
+    path: '/v1/logout/everywhere',
+    auth: 'live',
+    atCloudflare: 'tokens',
+    limits: [],
+    answer: logoutEverywhere,
+  },
+  {
+    method: 'POST',
+    path: '/v1/password',
+    auth: 'live',
+    atCloudflare: 'tokens',
+    limits: [PROVING],
+    answer: changePassword,
+  },
+  {
+    method: 'POST',
+    path: '/v1/account/delete',
+    auth: 'live',
+    atCloudflare: 'tokens',
+    limits: [PROVING],
+    answer: deleteAccount,
+  },
+  {
+    method: 'POST',
+    path: '/v1/discord/start',
+    auth: 'live',
+    atCloudflare: 'tokens',
+    limits: [PROVING],
+    answer: startDiscord,
+  },
+  {
+    method: 'GET',
+    path: '/v1/discord/callback',
+    auth: 'none',
+    atCloudflare: 'signIns',
+    // Each asks Discord twice, and a player comes back once for each start.
+    limits: [{ kind: 'discord', by: 'address', most: 20, window: 10 * MINUTE }],
+    answer: callback,
+  },
+  {
+    method: 'POST',
+    path: '/v1/discord/finish',
+    auth: 'live',
+    atCloudflare: 'tokens',
+    limits: [],
+    answer: finishDiscord,
+  },
   {
     method: 'POST',
     path: '/v1/ticket',

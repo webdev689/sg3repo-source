@@ -3,6 +3,7 @@
 // it is saved, as a save from the panel is.
 
 import type { Settings } from '../law/settings.ts';
+import { FACTION_ROLES } from './stargrim.ts';
 import {
   BRASS,
   type Ids,
@@ -189,6 +190,15 @@ export function modulePlans(ids: Ids): readonly ModulePlan[] {
       config: { hub: channel('makeRoom'), category: channel('voice'), name: "{name}'s fireteam", limit: 0 },
     },
     { id: 'invites', enabled: true, config: {} },
+    {
+      id: 'game',
+      enabled: true,
+      config: {
+        factions: Object.entries(FACTION_ROLES)
+          .map(([faction, key]) => ({ faction, role: role(key) }))
+          .filter((entry) => entry.role),
+      },
+    },
     { id: 'patchnotes', enabled: true, config: { channel: channel('patchNotes'), role: role('patchNotePings') } },
   ];
 }

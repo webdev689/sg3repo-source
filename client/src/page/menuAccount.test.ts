@@ -73,7 +73,7 @@ test('registration says the progress is kept on the account, and the password on
 });
 
 /** The account form opened over made-up controls, a new player's or one `returning`. */
-function form(returning: boolean) {
+function form(returning: boolean, discord = false) {
   const controls = new Map<string, Record<string, unknown>>();
   const part = (id: string) => {
     const [, label = ''] = new RegExp(`id="${id}"[^>]*>([^<]*)`).exec(accountCard(true, returning)) ?? [];
@@ -85,12 +85,13 @@ function form(returning: boolean) {
   let focused = '';
   const chosen: Choice[] = [];
   const menus = {
-    ...{ route: 'account', panel: {}, part },
+    ...{ route: 'account', panel: {}, part, page: { location: { href: 'https://game/play/' } } },
     refused: null as Menus['refused'],
     click: (id: string, act: () => void) => (part(id)['onclick'] = act),
     choose: (choice: Choice) => chosen.push(choice),
   };
-  openAccount(menus as unknown as Menus, true, returning);
+  const asked = { kind: 'account', storable: true, online: true, discord } as const;
+  openAccount(menus as unknown as Menus, asked, returning);
   const submit = () => {
     [part('alias')['value'], part('pass')['value']] = ['Kestrel', 'longenough'];
     (part('signup')['onsubmit'] as (event: object) => void)({ preventDefault: () => undefined });
@@ -120,6 +121,30 @@ test('signing in and creating an account say so while the accounts answer, and t
     assert.equal(part('err')['textContent'], 'No account has that callsign and password.');
     assert.deepEqual([part('alias')['value'], focused()], ['Kestrel', 'alias'], 'the callsign stands, ready to mend');
   }
+});
+
+test('Discord is a way in from either form, and says so while it opens', () => {
+  for (const returning of [true, false]) {
+    const { menus, part, chosen, presses } = form(returning);
+    (part('discord')['onclick'] as () => void)();
+    const ask = { does: 'discord', link: false, back: 'https://game/play/', password: '' };
+    assert.deepEqual(chosen, [{ kind: 'account', ask }]);
+    assert.deepEqual([part('discord')['textContent'], part('discord')['disabled']], ['Opening Discord…', true]);
+    assert.ok(presses().every(([, pressed]) => !pressed));
+    menus.refused?.('No answer.');
+    assert.equal(part('discord')['disabled'], false);
+  }
+});
+
+test('an account Discord keeps is asked a callsign and no password', () => {
+  const card = accountCard(true, false, true);
+  assert.match(card, /Choose a callsign/);
+  assert.match(card, /id="consent"/);
+  assert.doesNotMatch(card, /id="pass"|id="discord"|salted hash/);
+  const { chosen, submit } = form(false, true);
+  submit();
+  assert.deepEqual(chosen, [{ kind: 'register', alias: 'Kestrel', password: '' }]);
+  assert.match(accountCard(true, true, true), /id="pass"/, 'another account is still signed in to by its password');
 });
 
 test('a refusal that comes under an open policy waits for the form, and does not take its focus', () => {

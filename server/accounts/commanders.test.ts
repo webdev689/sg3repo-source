@@ -22,7 +22,7 @@ test('a new player has four empty slots, and a commander from before the slots s
   const { database, clock, guest, idOf, listed } = world();
   const token = await guest();
   assert.deepEqual(await listed(token), {
-    account: { id: await idOf(token), username: null },
+    account: { id: await idOf(token), username: null, discord: false },
     files: [null, null, null, null],
   });
   await keepSave(database, await idOf(token), 'hollow-orbit.3', '{"alias":"Kestrel"}', clock.now);

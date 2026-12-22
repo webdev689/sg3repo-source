@@ -258,3 +258,100 @@ test("signing in takes the account's session in place of this browser's guest, a
   const silent = (() => Promise.resolve(new Response('<html>', { status: 502 }))) as typeof fetch;
   await assert.rejects(new AccountLink(ORIGIN, memoryStore(), silent).signIn('Kestrel', 'a long password'), SignInDown);
 });
+
+/** Accounts that answer each path by `answers`, over a session already kept. */
+function answering(answers: Record<string, (body: unknown) => Response>) {
+  const store = memoryStore(new Map([[`session@${ORIGIN}`, token('b')]]));
+  const bodies: Record<string, unknown> = {};
+  const ask = ((url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname;
+    bodies[path] = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : null;
+    return Promise.resolve(answers[path]?.(bodies[path]) ?? new Response(null, { status: 503 }));
+  }) as typeof fetch;
+  return { store, bodies, link: new AccountLink(ORIGIN, store, ask) };
+}
+const refusal = (error: string, status: number) => Response.json({ error }, { status });
+
+test("a sign-in with Discord takes that account's session by the nonce this browser kept, once", async () => {
+  const to = 'https://discord.com/oauth2/authorize?state=s';
+  const { store, bodies, link } = answering({
+    '/v1/discord/start': () => Response.json({ to, nonce: 'the nonce' }),
+    '/v1/discord/finish': () => Response.json({ token: token('9'), account: { id: 'k' } }),
+  });
+  assert.deepEqual(await link.toDiscord('https://game/play/', false, ''), { to });
+  assert.deepEqual(bodies['/v1/discord/start'], { back: 'https://game/play/', link: false, password: '' });
+  assert.equal(await link.fromDiscord({ code: 'the code' }), 'Signed in with Discord.');
+  assert.deepEqual(bodies['/v1/discord/finish'], { code: 'the code', nonce: 'the nonce' });
+  assert.equal(store.kept.get(link.key), token('9'));
+  await link.fromDiscord({ code: 'the code' });
+  assert.deepEqual(bodies['/v1/discord/finish'], { code: 'the code', nonce: '' }, 'the nonce is spent');
+});
+
+test('Discord linked keeps this session; cancelled or failed asks the accounts nothing', async () => {
+  let username: string | null = 'Kestrel';
+  const { store, bodies, link } = answering({
+    '/v1/discord/finish': () => Response.json({ account: { id: 'b', username, discord: true } }),
+  });
+  assert.equal(await link.fromDiscord({ code: 'c' }), 'Discord is linked to your account.');
+  username = null;
+  assert.equal(await link.fromDiscord({ code: 'c' }), 'Signed in with Discord.', 'to a guest not named yet');
+  assert.equal(store.kept.get(link.key), token('b'));
+  delete bodies['/v1/discord/finish'];
+  assert.match(await link.fromDiscord('cancelled'), /cancelled/);
+  assert.match(await link.fromDiscord('failed'), /try again/);
+  assert.deepEqual(bodies, {});
+});
+
+test('the page is sent to Discord and nowhere else', async () => {
+  const { link } = answering({
+    '/v1/discord/start': () => Response.json({ to: 'https://discord.com.example/', nonce: 'n' }),
+  });
+  await assert.rejects(link.toDiscord('https://game/', false, ''), SignInDown);
+});
+
+test("leaving everywhere or deleting makes this browser a new guest's, and a refusal changes nothing", async () => {
+  for (const how of ['signOutEverywhere', 'delete'] as const) {
+    const path = how === 'delete' ? '/v1/account/delete' : '/v1/logout/everywhere';
+    let answer = refusal('That is not your password: try again.', 403);
+    const { store, bodies, link } = answering({ [path]: () => answer });
+    assert.equal(await link.leaveAll(how, 'a password'), 'That is not your password: try again.');
+    assert.equal(store.kept.get(link.key), token('b'));
+    answer = new Response(null, { status: 204 });
+    assert.equal(await link.leaveAll(how, 'a password'), null);
+    assert.equal(store.kept.get(link.key), null);
+    assert.deepEqual(bodies[path], how === 'delete' ? { password: 'a password' } : null);
+  }
+});
+
+test('signing out forgets the session here, the accounts answering or not', async () => {
+  const { store, link } = answering({});
+  await link.signOut();
+  assert.equal(store.kept.get(link.key), null);
+});
+
+test('an ask of a session the accounts ended is refused in their words, and never asked again as a new guest', async () => {
+  const { store, bodies, link } = answering({ '/v1/account/delete': () => refusal('Sign in first.', 401) });
+  assert.equal(await link.leaveAll('delete', ''), 'Sign in first.');
+  assert.equal(store.kept.get(link.key), null);
+  assert.deepEqual(Object.keys(bodies), ['/v1/account/delete']);
+});
+
+test("registration sends no password for an account Discord keeps, and Settings reads the accounts' word of it", async () => {
+  const { bodies, link } = answering({
+    '/v1/register': () => Response.json({ account: { id: 'b' } }),
+    '/v1/me': () =>
+      Response.json({
+        account: { id: 'b', username: 'Kestrel', discord: true },
+        hasPassword: false,
+        asksPassword: false,
+      }),
+  });
+  assert.equal(await link.register('Kestrel', ''), null);
+  assert.deepEqual(bodies['/v1/register'], { username: 'Kestrel' });
+  assert.deepEqual(await link.account(), {
+    username: 'Kestrel',
+    discord: true,
+    hasPassword: false,
+    asksPassword: false,
+  });
+});
