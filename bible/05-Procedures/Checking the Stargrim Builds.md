@@ -5,8 +5,6 @@ code:
   - tools/stargrim/packs.tsv
   - tools/stargrim/delivery.tsv
   - tools/stargrim/test_intake.py
-  - tools/stargrim/dialogue_takes.py
-  - tools/stargrim/studio/source/dialogue.py
   - tools/stargrim/studio_kit.py
   - tools/stargrim/test_studio_kit.py
   - tools/stargrim/test_derive_score.py
@@ -72,11 +70,7 @@ python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
 ```
 
-The stage also includes four v21 dialogue sounds. The importer renders static, two Lattice cries and
-a human scream from source and checks each against the hash in `client/src/platform/art.ts`. Staging
-uses Python 3.11 or later. If NumPy 2.3.5 and SciPy 1.17.0 are missing, the importer installs those
-versions in a temporary virtual environment. For an offline build, install them in your active
-environment first. A deploy missing only these sounds can render them without the kit download.
+Staging uses Python 3.11 or later.
 The bridge uses the Keel Yard and Conquest v3 packs from volume 4. The importer runs the bridge and
 world bakes with Node and Pillow 13.0.0. Install that Pillow version before working offline. To regenerate
 just the three bridge files from a stage containing the unpacked `keel` and `conquest` directories, run

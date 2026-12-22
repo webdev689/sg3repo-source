@@ -19,10 +19,9 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 if __package__:
-    from . import derive, dialogue_takes, intake, studio_kit
+    from . import derive, intake, studio_kit
 else:
     import derive
-    import dialogue_takes
     import intake
     import studio_kit
 
@@ -148,29 +147,21 @@ def put(files, at, bucket, cache, stage):
     if picks:
         raise ValueError("the art's bucket does not hold " + ", ".join(picks) + ": drop each from "
                          "tools/freesound/picks.json and run the freesound workflow again, which stages and sends it")
-    # A missing dialogue recording alone must never trigger the 431 MB kit download.
-    if not stage.exists() and any(name not in dialogue_takes.TAKES for name, *_ in missing):
-        kit = [entry for entry in missing if entry[0] not in dialogue_takes.TAKES]
+    if not stage.exists():
         # The packs' own scripts run while staging: keep the deploy's Cloudflare keys out of their reach.
         keys = {name: os.environ.pop(name) for name in list(os.environ) if name.startswith("CLOUDFLARE_")}
         try:
-            stage_files(kit, cache, stage)
+            stage_files(missing, cache, stage)
         finally:
             os.environ.update(keys)
-    # Leave an existing v15 stage intact. Verify any supplied recordings like other staged files.
-    takes = [entry for entry in missing if entry[0] in dialogue_takes.TAKES and not (stage / entry[1]).exists()]
-    wrong = check([entry for entry in missing if entry not in takes], stage)
+    wrong = check(missing, stage)
     if wrong:
         raise ValueError("the staged builds do not hold " + ", ".join(wrong) + " as the art's table names them")
-    with tempfile.TemporaryDirectory() as temp:
-        dialogue_takes.stage(takes, Path(temp))
-        for entry in missing:
-            name, source, sha, _ = entry
-            print("Putting", name, flush=True)
-            target = f"{bucket}/{key(source, sha)}"
-            path = (Path(temp) if entry in takes else stage) / source
-            subprocess.run(["npx", "wrangler", "r2", "object", "put", target, "--file", str(path), "--remote"],
-                           check=True)
+    for name, source, sha, _ in missing:
+        print("Putting", name, flush=True)
+        target = f"{bucket}/{key(source, sha)}"
+        subprocess.run(["npx", "wrangler", "r2", "object", "put", target, "--file", str(stage / source), "--remote"],
+                       check=True)
     lost = unserved(at, [key(source, sha) for _, source, sha, _ in missing])
     if lost:
         raise ValueError("the art does not serve " + ", ".join(lost) + " after putting it")
@@ -180,7 +171,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", type=Path, required=True, help="The staged builds (intake.py --stage)")
     parser.add_argument("--kit", type=Path,
-                        help="Select the files the approved v15 ZIP holds into a new stage, rendering the banners and v21 dialogue")
+                        help="Select the files the approved v15 ZIP holds into a new stage, rendering the banners")
     parser.add_argument("--to", help="The art Worker's address: put into its bucket each file it does not serve")
     parser.add_argument("--bucket", help="The art's R2 bucket, with --to")
     parser.add_argument("--cache", type=Path, help="The downloads' cache, with --to, where the stage is not there")

@@ -29,8 +29,8 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   a `Range` asks, as a video seeks by ranges, or not again where the page holds it already. Any page may read it, as
   a video or a texture from another origin must be allowed to be read to be drawn. It only reads; `/health` names
   the deploy's commit.
-- **Filled by the deploy.** `tools/stargrim/art.py` stages missing assets from the pinned packs, renders the
-  four v21 dialogue recordings through `dialogue_takes.py` and checks each file against the table before upload.
+- **Filled by the deploy.** `tools/stargrim/art.py` stages missing assets from the pinned packs and
+  checks each file against the table before upload.
   The UI uses the original bare Pause v2 glyphs from the brand kit. The 16 framed panoramas come from
   `tools/stargrim/pause.cjs.in`. A banner update alone can run without the v15 archive.
   The four faction marks and the body strips in the service card use the verified v15 roster source.
