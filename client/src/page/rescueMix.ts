@@ -20,6 +20,9 @@ const prepare: Partial<Record<Phase, Print[]>> = {
 export const rescueClips = (audio: Pick<BaseAudioContext, 'decodeAudioData'>, load: LoadAudio): Promise<Clips> =>
   decodeClips(audio, load, Object.keys(CLIPS) as (keyof Clips)[]);
 
+/** The hull breach's level: still the mission's loudest sound, and no longer 12 dB over a grenade. */
+const BLAST = 0.4;
+
 // Suspending the page's context holds all stems at exactly the same sample.
 export class RescueMix {
   private readonly audio: BaseAudioContext;
@@ -65,8 +68,8 @@ export class RescueMix {
     this.age = age;
     if (live) this.play('wire', wire);
     if (phase === 'blast') {
-      this.play('blast', { pan: wire.pan * 0.66, gain: 1 });
-      this.play('scatter', { pan: -0.47, gain: 1 });
+      this.play('blast', { pan: wire.pan * 0.66, gain: BLAST });
+      this.play('scatter', { pan: -0.47, gain: BLAST });
     } else if (breached) {
       this.play('aid', wire);
       if (phase === 'revive') this.play('revive', body);

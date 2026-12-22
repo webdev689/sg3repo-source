@@ -3,8 +3,8 @@ import type { MissionState } from '../rules/mission.ts';
 
 type Run = Pick<MissionState, 't' | 'p'>;
 
-/** Longer than any enemy's sound, seconds. */
-const LONGEST_S = 6;
+/** Longer than any enemy's sound, seconds: a soldier's long fall is 7. */
+const LONGEST_S = 8;
 
 /** Where the player hears from, told while an enemy's sound may still play, so it stays at the enemy as they turn. */
 export class EarTrack {

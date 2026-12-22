@@ -700,6 +700,6 @@ test("an enemy's sound is sent with its place, and the ear follows the player on
   shell.stepped(tick(10.3, 1), []);
   assert.deepEqual(score, [{ kind: 'ear', ear: { x: 1, z: 2, yaw: 1 } }]);
   clear();
-  shell.stepped(tick(17, 2), []);
+  shell.stepped(tick(18.2, 2), []);
   assert.deepEqual(score, []);
 });

@@ -44,7 +44,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   `Stargrim-Sol-Court-Market-v1.zip` on the `sg3-handoff-1` release, as a session cannot upload there.
   An enemy's sounds now come from the enemy, and reloads are quieter
   ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]]).
-  Each change of music in the mission's fights now keeps the beat; the scene changes still cut ([[Changing a Sound]]).
+  The vessel has its own theme, every sound's level was checked, and every change of music but the opening's keeps the
+  beat ([[The Vessel Has Its Own Theme, and Every Sound Is Checked]]).
 - **What the room must still supply**: the controlled Starfarer, rolled weapons and live perks for the HUD's buffs;
   its own pledge, recruitment and purchase answers (the returning recruit's enlistment too), as online a player can
   only inspect; saved squads; and pairing helpers with casualties, until which `rules::recovery` lets one helper hold
@@ -68,8 +69,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - In play: the owner's recordings, the enemies' footsteps, the heartbeat, the close rounds, and Sol Court's and the
   menus' sounds, measured and tested offline only; the levelled effects
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's new
-  sound, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and riflemen who hold their
-  distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
+  sound, the vessel's theme, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and
+  riflemen who hold their distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
 - The steadier picture on a real graphics card: its look in motion, and what the vessel's and Sol Court's smoother edges
   and pictures cost there.
 - The commander screen with a real pad or finger.

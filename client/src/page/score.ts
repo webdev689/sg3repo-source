@@ -244,7 +244,7 @@ export class Score {
           if (voice.actor !== undefined && ++count >= 6) return;
           if (voice.src.buffer === sample.buffer && voice.start === sample.start) return;
         }
-        this.admit('soldierFall', cue.pan, sample, audio.currentTime + 0.003, true);
+        this.admit('soldierFall', 0, { ...sample, at: cue.at }, audio.currentTime + 0.003, true);
       })
       .catch(report);
   }
@@ -529,11 +529,11 @@ export class Score {
       if (!stillHere()) return;
       started = true;
       const earliest = audio.currentTime + 0.012;
-      const cut = !repairing && ['release', 'wreck', 'sky', 'title', 'survey', 'bulwark', 'arrival'].includes(name);
-      // After a skirmish the sky's theme starts over on the battle's next bar line, so no beat is cut short. The
-      // Bulwark's keeps to its film, and its death's to the blow, so each waits for the next beat alone.
-      const boss = name === 'bulwark' ? INTERIOR.has(this.current) : name === 'release' && this.current === 'bulwark';
-      const wait = name === 'sky' && this.current === 'siege' ? BAR : boss ? BEAT : 0;
+      // The opening's two cuts keep to its picture. Every other waits for the next beat of the music it ends, so none
+      // is cut short, and the sky's theme, starting over after a skirmish, for the battle's next bar line.
+      const film = name === 'survey' || name === 'wreck';
+      const cut = !repairing && (film || ['release', 'sky', 'title', 'bulwark', 'arrival', 'vessel'].includes(name));
+      const wait = !cut || film ? 0 : name === 'sky' && this.current === 'siege' ? BAR : BEAT;
       if (this.epoch !== null && wait) this.epoch += Math.ceil((earliest - this.epoch) / wait) * wait;
       else if (this.epoch === null || cut) this.epoch = earliest;
       // A passage's piece plays from its first bar, so it waits for the bar line of the music it follows.

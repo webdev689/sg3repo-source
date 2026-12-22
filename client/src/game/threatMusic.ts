@@ -112,8 +112,8 @@ export class ThreatMusic {
         this.until = run.t + 3.25;
       this.cue = run.t < this.until ? 'hunt' : atmosphere(run);
     } else if (run.profile?.intro && (run.step === 'create' || run.step === 'history')) {
-      // The editor stays on the bridge. Continue the arrival theme and its deck ambience.
-      this.cue = 'arrival';
+      // The editor stays on the bridge. Continue the vessel's theme and its deck ambience.
+      this.cue = 'vessel';
     } else if (run.profile?.intro && run.step === 'eyes') this.cue = 'wreck';
     else this.cue = run.step === 'search' ? atmosphere(run) : phases[run.step]!;
     return before && this.cue !== before ? this.cue : undefined;

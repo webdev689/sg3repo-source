@@ -14,7 +14,17 @@ export type Told =
       readonly gain?: number;
       readonly at?: readonly [number, number];
     }
-  | { readonly kind: 'ear'; readonly ear: { readonly x: number; readonly z: number; readonly yaw: number } };
+  | { readonly kind: 'ear'; readonly ear: { readonly x: number; readonly z: number; readonly yaw: number } }
+  | { readonly kind: 'home'; readonly action: 'transmit' | 'stop' | number }
+  | {
+      readonly kind: 'blurb';
+      readonly line: { speaker: string; text: string; duration: number; channel: 'near' | 'radio' | 'recording' };
+    }
+  | {
+      readonly kind: 'aftermath';
+      readonly cue:
+        'prepare' | { actor: number; take: string; direction: number; at: readonly [number, number]; gain: number };
+    };
 
 export interface Moment {
   /** How long it is heard, seconds. */
@@ -25,12 +35,23 @@ export interface Moment {
   readonly opening?: true;
   /** The survey's flyover too: what the camera passes, as the game follows it (client/src/game/surveyTrack.ts). */
   readonly flyover?: true;
+  /** The armoured pass too, from its first engine at this second (client/src/game/pantherTrack.ts). */
+  readonly armour?: number;
 }
 
 const cue = (name: string): Told => ({ kind: 'cue', name });
 const effect = (voice: string, pan = 0): Told => ({ kind: 'fx', voice, pan });
 /** An enemy's sound, `x` metres east and `z` south of where the player stood. */
 const foe = (voice: string, x: number, z: number): Told => ({ kind: 'fx', voice, pan: 0, at: [x, z] });
+const say = (speaker: string, channel: 'near' | 'radio' | 'recording', text: string, duration: number): Told => ({
+  kind: 'blurb',
+  line: { speaker, channel, text, duration },
+});
+const fall = (actor: number, take: string, x: number, z: number): Told => ({
+  kind: 'aftermath',
+  cue: { actor, take, direction: 0, at: [x, z], gain: take === 'wound' ? 0.29 : 0.56 },
+});
+const home = (action: 'transmit' | 'stop' | number): Told => ({ kind: 'home', action });
 /** `voice` every `gap` seconds from `from` up to `to`. */
 const every = (voice: string, from: number, to: number, gap: number): [number, Told][] =>
   [...Array(Math.ceil((to - from) / gap)).keys()].map((index) => [
@@ -50,6 +71,7 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   gallery: { seconds: 45, at: [[0, cue('wreck')]] },
   vault: { seconds: 45, at: [[0, cue('release')]] },
   bridge: { seconds: 45, at: [[0, cue('arrival')]] },
+  vessel: { seconds: 80, at: [[0, cue('vessel')]] },
   sky: { seconds: 45, at: [[0, cue('sky')]] },
   // The gallery's specimen shot: listen for 39 ticks, aim for 69, fire for 41, then shift. Interrupt the next
   // charge under gunfire while there is still time to stop the lock at tick 52.
@@ -97,6 +119,87 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       [11, { kind: 'ear', ear: { x: 0, z: 0, yaw: 0 } }],
       [11.5, foe('bwWindup', 0, -14)],
       [13, foe('bwSlam', 0, -9)],
+    ],
+  },
+  // Each maker's guns at their own rate, and the reload that follows, over the wreck's fight.
+  guns: {
+    seconds: 40,
+    at: [
+      [0, cue('hunt')],
+      ...every('plasma', 1, 4, 0.32),
+      [4.4, effect('reloadCrimson')],
+      ...every('fireClaret0', 8, 10.7, 60 / 780),
+      [11, effect('reloadClaret0')],
+      ...every('fireWarden0', 14, 17, 60 / 78),
+      [17.6, effect('reloadWarden0')],
+      ...every('fireThresher0', 21, 24, 60 / 240),
+      [24.4, effect('reloadThresher0')],
+      ...every('fireSentry0', 28, 30.7, 60 / 780),
+      [31, effect('reloadSentry0')],
+      ...every('fireMarshal0', 34, 36.5, 60 / 100),
+      [37, effect('reloadMarshal0')],
+    ],
+  },
+  // The wreck's door gives way, at the breach's own times (crates/mission/src/contact.rs).
+  door: {
+    seconds: 14,
+    at: [
+      [0, cue('signal')],
+      [2, effect('ventWest', -0.6)],
+      [3.4, effect('ventEast', 0.6)],
+      [5.55, effect('doorHit1', -0.2)],
+      [6.25, effect('doorHit2', 0.13)],
+      [6.58, effect('doorHit3', 0.05)],
+      [8.05, effect('doorHit4', -0.14)],
+      [8.63, effect('doorHit5', 0.09)],
+      [9.2, effect('doorBreak')],
+      [9.62, effect('doorRush')],
+    ],
+  },
+  // The relays under fire: soldiers fall near and far while the armour comes in and Fletcher passes over it.
+  siege: {
+    seconds: 40,
+    armour: 4,
+    at: [
+      [0, { kind: 'aftermath', cue: 'prepare' }],
+      [0, cue('siege')],
+      ...every('gatling', 2, 6, 0.12),
+      [3, foe('dorsetShot', 6, -18)],
+      [3.4, foe('dorsetShot', 6, -18)],
+      [4.2, fall(1, 'chest', 6, -18)],
+      [7, fall(2, 'crawl', -9, -14)],
+      [9, foe('dorsetShot', -14, -40)],
+      [9.6, fall(3, 'gib', -14, -40)],
+      ...every('gatling', 12, 15, 0.12),
+      [15.4, fall(4, 'leg', 3, -12)],
+    ],
+  },
+  // Voices: Venn by radio over a fight, a teammate's recorder in the quiet, and Venn aboard over the vessel's theme.
+  voices: {
+    seconds: 34,
+    at: [
+      [0, cue('hunt')],
+      ...every('plasma', 1, 9, 0.32),
+      [3, say('Venn', 'radio', 'Hold the turbine. They are coming through the west duct.', 4)],
+      [11, cue('signal')],
+      [14, say('Okafor', 'recording', 'We sealed it behind us. Nobody is getting that door open again.', 4.6)],
+      [21, cue('vessel')],
+      [25, say('Venn', 'near', 'You came back. Take a breath, then tell me what you saw.', 4.4)],
+    ],
+  },
+  // The way home: the flight, aboard, down to Sol Court on foot and back up to the deck.
+  homeward: {
+    seconds: 64,
+    at: [
+      [0, cue('sky')],
+      [7.3, cue('arrival')],
+      [17.7, cue('vessel')],
+      [32, home('transmit')],
+      [34.2, home(57)],
+      ...every('court.step', 38, 48, 0.46),
+      [50, home('transmit')],
+      [52.2, home('stop')],
+      [52.2, cue('vessel')],
     ],
   },
   // Close to death among the Lattice, by the client's own moments (client/src/game/momentTrack.ts).
@@ -165,24 +268,29 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
 };
 
 /** Each effect the rules and the score name, but the soldiers' falls and Fletcher's pass, which play by their own
- *  paths, most of the armory's, and `magout`, `husk`, `down` and `skitterDown`, which are not measured yet: each heard
- *  alone, as the rules ask it, for this long. Of the armory's, those the owner's recordings play in, and the blade's
- *  heavy strike. */
+ *  paths in `siege`: each heard alone, as the rules ask it, for this long. Of each fitted gun its first frame, whose
+ *  takes its second plays faster, and of the blade one maker's. */
 export const EFFECT_SECONDS = 4;
 // prettier-ignore
-export const EFFECTS = [
-  'alarm', 'auto', 'awakening', 'beam', 'beaconDraw', 'beaconDrop', 'beaconLock', 'bladeDrawCrimson',
-  'bladeHeavyCrimson', 'bladeImpactCrimson', 'bladeSheatheCrimson', 'blast', 'blindTap', 'boot', 'buzz',
-  'bwCrack', 'bwDeath', 'bwDeathR', 'bwHatch', 'bwHit', 'bwOpen', 'bwRage', 'bwSeed', 'bwSlam', 'bwWindup', 'clear',
-  'cloth', 'comm', 'convoy', 'crack', 'dash', 'deploy', 'doorBreak', 'doorHit1', 'doorHit2', 'doorHit3', 'doorHit4',
-  'doorHit5', 'doorRush', 'dorsetReload', 'dorsetShot', 'ductLeft', 'ductRight', 'equip', 'fireBreacher0',
-  'fireLongwatch0', 'fireMarshal0', 'flesh', 'fragBurst',
-  'fragDraw', 'fragHit', 'fragRelease', 'gate', 'gatling', 'gun', 'hatchDrag', 'heal', 'hit', 'hullFlex', 'landing',
-  'lock', 'looseGlass', 'nestRustle', 'plasma', 'reloadCrimson', 'reloadDorset', 'reloadGatling', 'reloadJovian',
-  'reloadMarshal0', 'reloadSentry0',
-  'reloadSaturnian', 'ricochet', 'rise', 'roar', 'rupture', 'scrape', 'skitter', 'step', 'supply', 'tag1',
-  'tag2', 'tag3', 'throw', 'transmat', 'trauma', 'ventEast', 'ventWest', 'weak', 'wireSnap',
-  'court.hold', 'court.step', 'court.ward', 'fight.defeat', 'fight.low', 'fight.near', 'fight.pick', 'fight.ready',
-  'foe.bulwarkStep', 'foe.huskStep', 'foe.skitterRun', 'foe.soldierStep', 'loot.land', 'move.crouch',
-  'flickerIdle', 'flickerCharge', 'flickerFire', 'flickerShift', 'flickerHurt', 'flickerStun', 'flickerDeath',
-] as const;
+const GUNS = [
+  'Claret', 'Sanguine', 'Rouge', 'Insurgent', 'Carmine', 'Horizon', 'Firmament', 'Oracle', 'Warden', 'Undertow',
+  'Furrow', 'Thresher', 'Solstice', 'Sickle', 'Equinox', 'Sentry', 'Barrage', 'Longwatch', 'Breacher', 'Marshal',
+];
+// prettier-ignore
+export const EFFECTS: readonly string[] = [
+  ...GUNS.flatMap((gun) => [`fire${gun}0`, `reload${gun}0`]),
+  'alarm', 'auto', 'awakening', 'beaconDraw', 'beaconDrop', 'beaconLock', 'beam', 'bladeAerialCrimson',
+  'bladeDrawCrimson', 'bladeHeavyCrimson', 'bladeImpactCrimson', 'bladeLight1Crimson', 'bladeLight2Crimson',
+  'bladeLight3Crimson', 'bladeQuickCrimson', 'bladeSheatheCrimson', 'bladeSprintCrimson', 'blast', 'blindTap',
+  'boot', 'buzz', 'bwCrack', 'bwDeath', 'bwDeathR', 'bwHatch', 'bwHit', 'bwOpen', 'bwRage', 'bwSeed', 'bwSlam',
+  'bwWindup', 'clear', 'click', 'cloth', 'comm', 'convoy', 'court.hold', 'court.step', 'court.ward', 'crack',
+  'dash', 'deploy', 'doorBreak', 'doorHit1', 'doorHit2', 'doorHit3', 'doorHit4', 'doorHit5', 'doorRush',
+  'dorsetReload', 'dorsetShot', 'down', 'ductLeft', 'ductRight', 'equip', 'fight.defeat', 'fight.low', 'fight.near',
+  'fight.pick', 'fight.ready', 'flesh', 'flickerCharge', 'flickerDeath', 'flickerFire', 'flickerHurt',
+  'flickerIdle', 'flickerShift', 'flickerStun', 'flyby', 'foe.bulwarkStep', 'foe.huskStep', 'foe.skitterRun',
+  'foe.soldierStep', 'fragBurst', 'fragDraw', 'fragHit', 'fragRelease', 'gate', 'gatling', 'gun', 'hatchDrag',
+  'heal', 'hit', 'hullFlex', 'husk', 'landing', 'lock', 'looseGlass', 'loot.land', 'magout', 'move.crouch',
+  'nestRustle', 'plasma', 'reloadCrimson', 'reloadDorset', 'reloadGatling', 'reloadJovian', 'reloadSaturnian',
+  'ricochet', 'rise', 'roar', 'rupture', 'scrape', 'skitter', 'skitterDown', 'step', 'supply', 'tag1', 'tag2',
+  'tag3', 'throw', 'transmat', 'trauma', 'ventEast', 'ventWest', 'weak', 'wireSnap',
+];

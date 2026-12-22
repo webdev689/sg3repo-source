@@ -21,6 +21,9 @@ no distance, fixed as it began, so it turned with the player's head.
 | A rifle, a Flicker, the Bulwark and its armor | Whole within 16 m | They warn or carry; the Bulwark's footsteps already carry so |
 | A reload's share, in the player's hands | 2.1, from 3 | 3 dB quieter, between what the owner heard too low on 21 December and too loud now |
 
+Each gun's reload has its own trim since, so that all are heard about as loud
+([[The Vessel Has Its Own Theme, and Every Sound Is Checked]]).
+
 A sound right behind the player is heard as one right ahead is, as in No Shores.
 
 Links: [[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], [[Changing a Sound]],

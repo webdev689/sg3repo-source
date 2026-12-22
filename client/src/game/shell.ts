@@ -39,7 +39,7 @@ type Route = Menu['kind'];
 export class Shell {
   private dialogue = new OrbitDialogue();
   private music = new ThreatMusic();
-  private readonly falls = new FallTrack();
+  private readonly falls = new FallTrack((run) => this.ear.open(run));
   private readonly moments = new MomentTrack();
   private readonly ear = new EarTrack((ear) => this.out.score({ kind: 'ear', ear }));
   private readonly rescue = new RescueTrack((cue) => this.out.score(cue));

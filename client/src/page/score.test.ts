@@ -5,7 +5,7 @@ import { AudioBank, loadEarly, MOMENT } from './audioBank.ts';
 import { Score } from './score.ts';
 import { wire } from './scoreMixer.ts';
 import { manifest, mix, studio } from './scoreForTests.ts';
-import { BAR, EFFECTS_LIFT, FIGHT_LEVEL, RELOAD_LEVEL, STEP_LEVEL, TRIM } from './scoreTables.ts';
+import { BAR, EFFECTS_LIFT, FIGHT_LEVEL, RELOAD_LEVEL, STEP_LEVEL, trimOf } from './scoreTables.ts';
 
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
@@ -141,7 +141,7 @@ test('shared takes keep phase, the battle loop lifts on action and plays on into
   const shot = voices.at(-1)!;
   assert.equal(shot.buffer?.file, 'effects:rotary');
   // Levelled by the rule, not by its take's gain in the mix: the rotary's +6 dB trim no longer lifts it over the rest.
-  assert.ok(Math.abs(shot.next!.next!.gain.value - FIGHT_LEVEL * EFFECTS_LIFT * (0.9 * TRIM.gatling!)) < 1e-6);
+  assert.ok(Math.abs(shot.next!.next!.gain.value - FIGHT_LEVEL * EFFECTS_LIFT * (0.9 * trimOf('gatling'))) < 1e-6);
   const base = 0.58 * 0.67 * 0.5;
   assert.deepEqual(hunt.next?.gain.targets.slice(-2), [
     [base * 1.18, shot.startTime],
@@ -171,12 +171,12 @@ test('a cut during the attack holds the playing level before fading to zero', as
   Object.assign(titleGain, { cancelAndHoldAtTime: (time: number) => holds.push(time) });
   const previousRamps = titleGain.ramps.length;
   context.currentTime += 0.13;
-  score.cue('bulwark');
+  score.cue('wreck');
   await score.ready();
   const cut = context.currentTime + 0.012;
   assert.deepEqual(holds, [cut]);
-  assert.deepEqual(titleGain.ramps.slice(previousRamps), [[0, cut + 0.55]]);
-  assert.ok(voices[0]!.stopTime! > cut + 0.55);
+  assert.deepEqual(titleGain.ramps.slice(previousRamps), [[0, cut + 0.71]]);
+  assert.ok(voices[0]!.stopTime! > cut + 0.71);
   assert.equal(score.state().layers, 1);
 });
 
@@ -202,7 +202,7 @@ test("a reload plays at its own share of the rule's level", async () => {
   score.fx('cloth');
   const [reload, rustle] = voices;
   assert.equal(reload?.buffer, rustle?.buffer);
-  const ratio = reload!.next!.next!.gain.value / rustle!.next!.next!.gain.value;
+  const ratio = reload!.next!.next!.gain.value / trimOf('reloadCrimson') / rustle!.next!.next!.gain.value;
   assert.ok(Math.abs(ratio - (RELOAD_LEVEL / FIGHT_LEVEL) * 10 ** (11 / 20)) < 1e-6);
 });
 
@@ -233,7 +233,7 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   assert.equal(voices[0]?.buffer?.file, 'effects:metalstep');
   assert.equal(voices[0]?.next?.pan.value, -0.16);
   // A footstep plays at a third of the rule's level, under every other sound's half as loud again.
-  const stepped = STEP_LEVEL * EFFECTS_LIFT * Math.SQRT2 * 0.9 * (TRIM['step'] ?? 1);
+  const stepped = STEP_LEVEL * EFFECTS_LIFT * Math.SQRT2 * 0.9 * trimOf('step');
   assert.ok(Math.abs(voices[0].next.next!.gain.value - stepped) < 1e-6);
   context.currentTime += 0.31;
   score.cue('survey');
@@ -636,7 +636,7 @@ test('a finish fades its own long take, keeps the adjacent soldier audible and c
   score.unlock(audio);
   await score.ready();
   assert.equal(reads, 0);
-  const shot = { actor: 6, take: 'reach', direction: 0, pan: -0.3, gain: 0.45 };
+  const shot = { actor: 6, take: 'reach', direction: 0, at: [-3, -4], gain: 0.45 } as const;
   score.aftermath('prepare');
   score.aftermath(shot);
   score.aftermath({ ...shot, direction: 1, actor: 7 });
@@ -649,7 +649,7 @@ test('a finish fades its own long take, keeps the adjacent soldier audible and c
   // One level for both directions of the take, by the louder: the quieter keeps its recorded difference.
   const level = 0.45 * (0.3 / (23400 / 32768)) * FIGHT_LEVEL * EFFECTS_LIFT * Math.SQRT2 * 0.9;
   for (const voice of voices) assert.ok(Math.abs(voice.next!.next!.gain.value - level) < 1e-6);
-  assert.equal(voices[0]?.next?.pan.value, -0.3);
+  assert.deepEqual([voices[0]!.next!.positionX.value, voices[0]!.next!.positionZ.value], [-3, -4]);
   context.currentTime += 0.1;
   score.aftermath({ ...shot, take: 'interrupt' });
   await settle();
@@ -766,7 +766,7 @@ test('device gains leave rescue, dialogue and field automation independent', () 
   const buses = wire(audio, 0.75, 0.4, { music: 0.5, effects: 0, ambience: 0.2 });
   assert.equal(buses.effects.gain.value, 0);
   assert.equal(buses.speech.gain.value, 0.4);
-  assert.equal(buses.home.gain.value, 0.41);
+  assert.equal(buses.home.gain.value, 0.275);
   assert.equal(buses.music.gain.value, 0.5);
   assert.equal(buses.roomBus.gain.value, 0.2);
   for (const bus of [buses.field, buses.rifles, buses.environment, buses.focus, buses.score])

@@ -62,7 +62,8 @@ export interface FallSound {
   readonly actor: number;
   readonly take: string;
   readonly direction: number;
-  readonly pan: number;
+  /** Where the soldier falls. */
+  readonly at: Spot;
   readonly gain: number;
 }
 

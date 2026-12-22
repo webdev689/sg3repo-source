@@ -97,9 +97,9 @@ export class HomeRoute {
         this.started = true;
         this.platform.sound.score({ kind: 'home', action: HOME_TIMING.score });
       } else if (!this.boarding) {
-        // The first boarding step cues arrival itself. Repeat visits restore the underlying score.
+        // The first boarding step cues the vessel's itself. Repeat visits restore the underlying score.
         this.platform.sound.score({ kind: 'home', action: 'stop' });
-        this.platform.sound.score({ kind: 'cue', name: this.source === 'orbit' ? 'arrival' : 'aftermath' });
+        this.platform.sound.score({ kind: 'cue', name: this.source === 'orbit' ? 'vessel' : 'aftermath' });
       }
     });
   }
@@ -212,7 +212,7 @@ export class HomeRoute {
     this.platform.menus({ kind: 'skip', label: null });
     if (!restored) this.platform.sound.score({ kind: 'home', action: 'stop' });
     if (!shell) return;
-    if (!restored) this.platform.sound.score({ kind: 'cue', name: source === 'orbit' ? 'arrival' : 'aftermath' });
+    if (!restored) this.platform.sound.score({ kind: 'cue', name: source === 'orbit' ? 'vessel' : 'aftermath' });
     shell.bindings = this.platform.pad?.pressed ?? [];
     shell.release();
     if (boarded) return;

@@ -9,7 +9,7 @@ import {
   MOMENT_LEVEL,
   RELOAD_LEVEL,
   STEP_LEVEL,
-  TRIM,
+  trimOf,
 } from './scoreTables.ts';
 
 /** The peak a recorded sound is levelled to; and the loudness none passes, as its loudest 20 ms (-24 dBFS): a held
@@ -40,7 +40,7 @@ export function effectGain(
 ): number {
   const level = (sample.level ?? levelOf(sample.buffer)) * (sample.route ?? sample.gain) * shareOf(name) * EFFECTS_LIFT;
   const mono = sample.buffer.numberOfChannels === 1 ? Math.SQRT2 : 1;
-  return level * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1);
+  return level * mono * (mission ? 0.9 * trimOf(name) : 1);
 }
 
 /** How much `buffer` is turned up or down: its peak to PEAK, unless its loudest WINDOW_S would then pass LOUD. */

@@ -85,6 +85,8 @@ export const SURVEY_ROOM = 'survey.room';
 const OUTDOORS = 'orbit.room.flats';
 /** The moments the game tells the score of that no rule sends a sound for. */
 export const MOMENT = /^(?:court\.(?:hold|step|ward)$|(?:fight|foe|loot|move)\.)/;
+/** The Iron Vow's own theme, composed as the game is deployed (tools/stargrim/derive_vessel.py). */
+const VESSEL = 'orbit.score.vessel.0';
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
 type Index = keyof typeof INDEXES;
 type Decoder = Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>;
@@ -188,7 +190,7 @@ export class AudioBank {
     // and those of the owner's turn-downs that still hold.
     const own = route.gain ?? 1;
     const down =
-      from === 'audio-v3/index' && !id.startsWith('orbit.reload') && Object.hasOwn(TURNED_DOWN, route.slot)
+      from === 'audio-v3/index' && !/^orbit\.(?:reload|bwWindup$)/.test(id) && Object.hasOwn(TURNED_DOWN, route.slot)
         ? TURNED_DOWN[route.slot]!
         : 0;
     let sample: Sample = {
@@ -270,14 +272,15 @@ export class AudioBank {
         return partial;
       }
     }
-    if (MOMENT.test(id)) return this.moment(id);
+    if (MOMENT.test(id)) return this.own(id, 'freesound/' + id);
+    if (id === VESSEL) return this.own(id, 'music/vessel');
     const [mix, from] = await this.mixOf(id);
     return this.resolve(mix, from, id);
   }
 
-  /** The owner's pick for a moment that had no sound before it, so the mix has no take or level for it. */
-  private async moment(id: string): Promise<Sample | undefined> {
-    const name = 'freesound/' + id;
+  /** A file of its own the mix has no take or level for: the owner's pick for a moment that had no sound before it,
+   *  or the vessel's theme. */
+  private async own(id: string, name: string): Promise<Sample | undefined> {
     if (!Object.hasOwn(ART, name)) return undefined;
     let pending = this.decoded.get(name);
     if (!pending) {
@@ -308,7 +311,9 @@ export class AudioBank {
             : // A checkpoint can start immediately outside Quarantine.
               cue === 'pumps'
               ? ['v6/wreck']
-              : [];
+              : cue === 'arrival'
+                ? [VESSEL]
+                : [];
     for (const key of next) void this.buffer(key).catch(() => undefined);
   }
 
@@ -375,7 +380,7 @@ export class AudioBank {
     }
     const moments = Object.keys(ART).map((name) => name.replace('freesound/', ''));
     await Promise.all(
-      moments.filter((id) => MOMENT.test(id)).map((id) => this.moment(id).catch(() => failed.push(id))),
+      moments.filter((id) => MOMENT.test(id)).map((id) => this.own(id, 'freesound/' + id).catch(() => failed.push(id))),
     );
     const studio = await hull;
     if (studio)
