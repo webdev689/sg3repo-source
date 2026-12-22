@@ -2,7 +2,7 @@
 // even on an empty cel. Looking at an inventory card never equips or consumes it.
 import { supplyTier } from '../../platform/supplyGrades.ts';
 import type { ArtName } from '../../platform/art.ts';
-import { artPicture } from '../fetch.ts';
+import { artPicture, retryMs } from '../fetch.ts';
 import type { Edges } from '../scene/screen.ts';
 import type { WeaponState } from './guns.ts';
 import { drawConsumable, type Consumable } from './consumable.ts';
@@ -69,14 +69,19 @@ export function utilityArt(load = artPicture) {
 }
 export const fieldArt = utilityArt();
 
-let selected = '';
-/** Start loading on a selection change, even while the firearm is still raised. */
+let selected = '',
+  retryAt = Infinity;
+/** Start loading on a selection change, even while the firearm is still raised, and again a while after a failure. */
 export function selectUtility(slot: FieldUtility | undefined) {
   const key = slot ? carrySheet(slot.item) : '';
-  if (key === selected) return;
+  if (key === selected && performance.now() < retryAt) return;
   selected = key;
+  retryAt = Infinity;
   if (slot)
-    void fieldArt.prepare(slot.item).catch((error: unknown) => console.error('Could not load field utility', error));
+    void fieldArt.prepare(slot.item).catch((error: unknown) => {
+      retryAt = performance.now() + retryMs;
+      console.error('Could not load field utility', error);
+    });
 }
 
 export function heldUtility(slot: FieldUtility | undefined, state: WeaponState, tone: number) {

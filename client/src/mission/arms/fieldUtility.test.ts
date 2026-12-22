@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ART, type ArtName } from '../../platform/art.ts';
 import { edges, REF_SCREEN } from '../scene/screen.ts';
-import { heldUtility, utilityArt, type UtilityItem } from './fieldUtility.ts';
+import { fieldArt, heldUtility, selectUtility, utilityArt, type UtilityItem } from './fieldUtility.ts';
 import { repairIdle } from './repairTool.ts';
 import { lootIcon } from '../../platform/loot.ts';
 
@@ -74,4 +74,27 @@ test('a failed picture can be fetched again without duplicating the successful a
   await assert.rejects(art.prepare(crate), /offline/);
   await art.prepare(crate);
   assert.deepEqual(requests, ['mission/utility/crate-icon', 'mission/utility/crate-2', 'mission/utility/crate-icon']);
+});
+
+test('the item in the slot is asked for again after a pause once its pictures failed', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  let down = true;
+  const prepare = t.mock.method(fieldArt, 'prepare', () =>
+    down ? Promise.reject(Error('offline')) : Promise.resolve([]),
+  );
+  /** Ten seconds of frames with the same item in the slot. */
+  const play = async () => {
+    for (let frame = 0; frame < 600; frame++, now += 1000 / 60) {
+      selectUtility({ item: crate, held: true, stock: 1 });
+      await Promise.resolve();
+    }
+  };
+  await play();
+  assert.equal(prepare.mock.callCount(), 2, 'one request each five seconds, never one a frame');
+  down = false;
+  await play();
+  await play();
+  assert.equal(prepare.mock.callCount(), 3, 'nothing more is asked for once they are in');
 });

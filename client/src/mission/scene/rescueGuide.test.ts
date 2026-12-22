@@ -14,7 +14,7 @@ registerHooks({
   resolve: (specifier, context, next) => {
     if (specifier === '../arms/sheets.ts')
       return {
-        url: 'data:text/javascript,export const ARMORY={},iconAtlas={},live=null,requested=null,getTone=()=>0,prepare=()=>{throw Error("unexpected hand request")}',
+        url: 'data:text/javascript,export const ARMORY={},iconAtlas={},live=null,getTone=()=>0,prepare=()=>{throw Error("unexpected hand request")}',
         shortCircuit: true,
       };
     if (specifier === './elsewhere.ts')
