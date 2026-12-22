@@ -143,6 +143,7 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 #pause .pSlot b{font:.96em/1 var(--small);position:absolute;top:.3em;right:.3em;background:#08131fe8;padding:.06em .22em;color:var(--text)}
 #pause .pGrid:has(>:nth-child(7)){flex:1.5;min-height:8em}
 #pause .pGrid:has(>:nth-child(7)) .pSlot span{display:none}
+#pause .pGrid:has(>:nth-child(13)){grid-template-rows:repeat(var(--rows),minmax(3.8em,1fr));overflow-y:auto;overscroll-behavior:contain}
 #pause .pGrid:has(>:nth-child(7)) .pLoot svg{height:80%;top:10%}
 #pause .pInspect,#pause #itemInfo{display:flex;align-items:center;gap:1em}
 #pause .pInspect{background:linear-gradient(90deg,#1e3042,#122335);min-height:4.86em;padding:.65em 1em;border-left:3px solid var(--gold)}

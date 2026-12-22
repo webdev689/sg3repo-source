@@ -6,6 +6,8 @@ import type { IntroFile, RackState, FlickerState, RescueState, SoldierState } fr
 // one part the rules do not make: they send a burst, and the page makes its particles (`scene/burst.ts`).
 
 import type { LootHaul } from '../platform/loot.ts';
+import type { FieldUtility } from './arms/fieldUtility.ts';
+import type { UtilityConfirmation } from './arms/utilityEffects.ts';
 import type { MissionLoot } from './loot.ts';
 
 /** The mission's steps, in the order a campaign meets them. */
@@ -304,6 +306,9 @@ export interface Site {
 /** The run, as the drawing reads it. */
 export interface Run {
   rack?: RackState;
+  /** Scoped to the controlled actor, independent of the roster and inspected stack. */
+  readonly utility?: FieldUtility;
+  readonly utilityConfirmation?: UtilityConfirmation;
   blade?: BladeState;
   armory?: ArmoryState;
   rescue?: RescueState | null;

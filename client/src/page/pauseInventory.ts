@@ -35,6 +35,7 @@ export type Item = {
   label: string;
   detail: string;
   count?: string;
+  stacks?: number;
   available: boolean;
   action?: Extract<Choice, { kind: 'packAction' }>['action'];
 };
@@ -286,7 +287,7 @@ export function inventory(run: Paused, starfarer: Starfarer | null): string {
   const inspect = effects
     ? '<button id="inspectBuffs" aria-controls="packBuffs" aria-expanded="false" class="pSmall" type="button">Buffs</button>'
     : '';
-  const count = bag.length;
+  const count = bag.reduce((sum, item) => sum + (item.stacks ?? 1), 0);
   const stacks = count + (count === 1 ? ' stack' : ' stacks');
   return `${starfarerPanel(starfarer, run)}
  <article class="pPane pPack">

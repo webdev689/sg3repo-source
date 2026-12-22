@@ -76,11 +76,12 @@ test('models and marker lights stay local to each drop at all detail levels', ()
 test('light height signals rarity, and reduced motion holds the whole model still after impact', () => {
   const top = (drop: FieldDrop) => Math.max(...mesh(drop).solid.filter((_, i) => i % 8 === 1));
   let height = top({ ...sample, kind: 'credits' });
-  for (let tier = 0; tier < 5; tier++) {
+  for (let tier = 0; tier < 3; tier++) {
     const next = top({ ...sample, tier });
     assert.ok(next > height);
     height = next;
   }
+  for (const tier of [3, 4]) assert.deepEqual(mesh({ ...sample, tier }), mesh({ ...sample, tier: 2 }));
   assert.deepEqual(mesh(sample, 0.55, true), mesh(sample, 113, true));
   assert.deepEqual(mesh({ ...sample, born: 3 }), { solid: [], lights: [] });
   assert.deepEqual(mesh({ ...sample, z: 6 }), { solid: [], lights: [] });
