@@ -198,13 +198,6 @@ export function selectedStarfarer(state: unknown, commander: string, now = Date.
   return starfarerRecord(member, commander);
 }
 
-export function localStarfarer(
-  storage: () => { getItem(name: string): string | null },
-  commander: string,
-): Starfarer | null {
-  return selectedStarfarer(localCrew(storage, commander), commander);
-}
-
 export function crewKeys(commander: string) {
   const suffix = encodeURIComponent(key(commander));
   return { primary: 'stargrim.studio14.recruits.v1.' + suffix, legacy: 'stargrim.recruits.v1.' + suffix };

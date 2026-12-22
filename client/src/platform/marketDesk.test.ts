@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Foundry } from './armory.ts';
-import { localCommandRecord } from './commandRecord.ts';
+import { commandRecord } from './commandRecord.ts';
 import { counters, marketKey, type MarketId } from './market.ts';
 import { browseMarket, localMarketGlyphs, marketDesk, type MarketBoard, type MarketOrder } from './marketDesk.ts';
 import { recruitDesk } from './recruitDesk.ts';
 import { newRoster, type Roster } from './recruitRoster.ts';
-import { crewKeys, localStarfarer } from './starfarer.ts';
+import { crewKeys, localCrew, selectedStarfarer } from './starfarer.ts';
 
 const owner = 'Mercer';
 const { primary, legacy } = crewKeys(owner);
@@ -79,7 +79,7 @@ test('Black Market grenades stack independently of Medpatches and share recruitm
   assert.equal(board.credits, 370);
   assert.equal(buy('black').items[0]!.owned, 2);
   assert.equal(saved().market?.patches, 1);
-  assert.equal(localCommandRecord(open, owner)?.credits, 355);
+  assert.equal(commandRecord(localCrew(open, owner), owner)?.credits, 355);
   assert.equal(saved().guns.length, 0);
   assert.equal(show('armory').items.length, 4);
   assert.throws(() => show('black', { revision: show('black').revision, key: order(show('armory')).key }), /available/);
@@ -107,7 +107,7 @@ test('an Armory purchase receives a portable serial and preserves the separate w
   assert.equal(saved().guns[1]!.type, 0);
   assert.deepEqual(saved().guns[0], gun);
   assert.notEqual(saved().guns[1]!.id, gun.id);
-  assert.equal(localStarfarer(open, owner)?.id, board.candidates[0]!.id);
+  assert.equal(selectedStarfarer(localCrew(open, owner), owner)?.id, board.candidates[0]!.id);
   for (const slot of [0, 1]) {
     assert.equal(show('armory').items[slot]!.owned, 1);
     assert.throws(() => buy('armory', slot), /owned/);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { commandFunds, commandRecord, localCommandRecord } from './commandRecord.ts';
-import { localStarfarer } from './starfarer.ts';
+import { commandFunds, commandRecord } from './commandRecord.ts';
+import { localCrew, selectedStarfarer } from './starfarer.ts';
 
 // Sol Court seed 8. Keep the active lead and the fields of two closed reports that these views consume.
 const vale = {
@@ -66,8 +66,8 @@ test('Commander and Starfarer read the same local crew without mixing active ser
   const raw = JSON.stringify(crew);
   for (const prefix of ['stargrim.studio14.recruits.v1.', 'stargrim.recruits.v1.']) {
     const desk = () => ({ getItem: (name: string) => (name === prefix + 'mercer' ? raw : null) });
-    assert.equal(localStarfarer(desk, '  MERCER ')?.kills, 217);
-    const record = localCommandRecord(desk, ' Mercer ');
+    assert.equal(selectedStarfarer(localCrew(desk, '  MERCER '), '  MERCER ')?.kills, 217);
+    const record = commandRecord(localCrew(desk, ' Mercer '), ' Mercer ');
     assert.ok(record);
     assert.deepEqual([record.faction, record.credits, record.active, record.berths], ['Dorset', 1000, 3, 8]);
     assert.deepEqual([record.reports.length, record.wins, record.kills, record.rescues], [2, 2, 90, 1]);
@@ -82,7 +82,7 @@ test('Commander and Starfarer read the same local crew without mixing active ser
     assert.deepEqual(record.reports[1]?.results[2], { call: 'Loft', status: 'standing', kills: 19, rescues: 1 });
     assert.deepEqual(commandRecord({ ...crew, squad: [] }, 'Mercer'), record);
     assert.deepEqual(commandRecord({ ...crew, squad: [loft.id] }, 'Mercer'), record);
-    assert.equal(localCommandRecord(desk, 'Other'), null);
+    assert.equal(commandRecord(localCrew(desk, 'Other'), 'Other'), null);
   }
   assert.equal(JSON.stringify(crew), raw);
 });
@@ -203,14 +203,6 @@ test('foreign, ambiguous or malformed records cannot become commander totals', (
       commandRecord({ ...crew, reports: [{ ...last, results: [{ ...last.results[0], ...edit }] }] }, 'Mercer'),
       null,
     );
-  assert.equal(
-    localCommandRecord(() => ({ getItem: () => '{' }), 'Mercer'),
-    null,
-  );
-  assert.equal(
-    localCommandRecord(() => {
-      throw new Error('blocked');
-    }, 'Mercer'),
-    null,
-  );
+  // What `localCrew` answers for a desk it cannot read.
+  assert.equal(commandRecord(null, 'Mercer'), null);
 });

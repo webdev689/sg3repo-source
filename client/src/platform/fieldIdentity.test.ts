@@ -6,7 +6,7 @@ import { defaults, style } from './portrait/look.ts';
 import { recruitDesk } from './recruitDesk.ts';
 import { newRoster } from './recruitRoster.ts';
 import { recruitFile } from './recruitSave.ts';
-import { localStarfarer } from './starfarer.ts';
+import { localCrew, selectedStarfarer } from './starfarer.ts';
 
 const alias = 'Sentry';
 const pilot = { alias, look: defaults, intro: { seed: 0 } };
@@ -104,7 +104,7 @@ test('a first local pledge carries the survivor and purchases across, preserving
     assert.equal(hired.credits, empty.credits);
     assert.equal(hired.active, 1);
     assert.equal(hired.survivor, undefined);
-    assert.deepEqual(localStarfarer(open, alias), { ...expected, faction, missions: 1 });
+    assert.deepEqual(selectedStarfarer(localCrew(open, alias), alias), { ...expected, faction, missions: 1 });
     const crew = recruitFile(open, alias).crew!;
     assert.deepEqual(crew.squad, [expected.id]);
     assert.equal(crew.guns.length, 1);
@@ -114,7 +114,7 @@ test('a first local pledge carries the survivor and purchases across, preserving
     assert.equal(crew.soldiers[0]!.kills, service.kills);
     assert.equal(crew.soldiers[0]!.rescues, 0);
     const recover = recruitDesk(open, alias, faction, today, undefined, { ...service, kills: 0, points: 0 });
-    assert.deepEqual(recover.returning, localStarfarer(open, alias));
+    assert.deepEqual(recover.returning, selectedStarfarer(localCrew(open, alias), alias));
     assert.deepEqual(crew.market, empty.market);
     assert.throws(() => recruitDesk(open, alias, faction, today, choice, service), /changed/);
     assert.equal(visit().active, 1);
