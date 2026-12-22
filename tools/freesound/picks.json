@@ -193,6 +193,21 @@
     "gain": -6.9,
     "fade": 0.1
   },
+  "freesound/court.market": {
+    "freesound": 704777,
+    "name": "Esperaza market crowd binaural (France)",
+    "author": "Sadiquecat",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Sadiquecat/sounds/704777/",
+    "cut": [
+      36.0,
+      20.0
+    ],
+    "mono": true,
+    "gain": -7.1,
+    "loop": 2
+  },
   "freesound/court.refuse": {
     "freesound": 581604,
     "name": "Beep error 2",
