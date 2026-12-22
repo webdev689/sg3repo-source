@@ -1,6 +1,7 @@
 // The mission chooses which hardpoints the soldier carries. Their shortcuts stay
 // in the same order when a charge is spent, a crate lands or a cooldown starts.
-import { keycap, type InputMode } from '../arms/hud.ts';
+import { guns } from '../arms/guns.ts';
+import { drawCompactGun, keycap, type InputMode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import type { Run, Profile } from '../run.ts';
 import type { Edges } from './screen.ts';
@@ -30,15 +31,19 @@ const specs = [
   ['BOOST PACK', '#82ccfa'],
 ] as const;
 const buttons = ['A', 'B', 'X', 'Y'];
-export function orbitalLayout(e: Edges, touch: boolean) {
+export function orbitalTabSize(touch: boolean) {
+  return { width: touch ? 103 : 129, height: touch ? 29 : 23 };
+}
+
+export function orbitalLayout(e: Edges, touch: boolean, slots: readonly number[] = []) {
   const right = 755 + e.r - (touch ? 46 : 0);
   return {
     right,
     left: right - 160,
     top: 12 + e.t,
-    width: touch ? 103 : 129,
-    height: touch ? 29 : 23,
-    stride: touch ? 32 : 23,
+    ...orbitalTabSize(touch),
+    // The weapon needs its full 28 rows. The input target follows the visible plate.
+    stride: touch || slots.includes(1) ? 32 : 23,
   };
 }
 
@@ -52,7 +57,7 @@ export function orbitalHit(
 ): number | 'tab' | null {
   const slots = orbitalSlots(run);
   if (!slots.length) return null;
-  const { right, left, top, width, height, stride } = orbitalLayout(e, touch);
+  const { right, left, top, width, height, stride } = orbitalLayout(e, touch, slots);
   if (y < top || x >= right) return null;
   if (y < top + height && x >= right - width) return 'tab';
   if (!open || x < left) return null;
@@ -76,13 +81,7 @@ export function orbitalStatus(run: State, slot: number) {
 
 function payload(p: Painter, slot: number, x: number, y: number, c: string) {
   const { box, mask, line } = p;
-  if (slot === 1) {
-    box(x, y + 4, 8, 6, c);
-    box(x + 3, y + 10, 3, 3, c);
-    for (const i of [4, 6, 8]) box(x + 8, y + i, 8, 1, c);
-    box(x + 13, y + 3, 2, 7, c);
-    box(x + 2, y + 2, 4, 2, c);
-  } else if (slot === 2) {
+  if (slot === 2) {
     box(x, y + 2, 16, 3, C.blue);
     box(x + 1, y + 5, 14, 8, '#425866');
     for (const i of [2, 12]) box(x + i, y + 2, 2, 11, '#8699a1');
@@ -108,6 +107,41 @@ function payload(p: Painter, slot: number, x: number, y: number, c: string) {
     }
   }
 }
+/** The same compact orbital control handles the return to the vessel in Sol Court. */
+export function orbitalTab(
+  p: Painter,
+  x: number,
+  top: number,
+  width: number,
+  height: number,
+  accent: string,
+  title: 'VESSEL' | 'ORBITALS',
+  key: string,
+  open = false,
+  casting = false,
+) {
+  const { box, text, bevel, mask } = p;
+  const right = x + width,
+    y = top + Math.floor(height / 2);
+  bevel(x, top, width, height, 5, C.ink, open ? '#112733f5' : C.glass, true);
+  box(x + 6, top + 1, 25, 1, accent);
+  // Small orbital emblem, slanted ring around a planet.
+  p.circle(x + 14, y, 4, accent);
+  p.line(x + 6, y + 4, x + 22, y - 4, C.night);
+  p.line(x + 6, y + 5, x + 22, y - 3, C.ice);
+  box(x + 18, y - 6, 3, 2, C.ice);
+  text(title, x + 28, y - 3, C.ice);
+  if (key || title === 'VESSEL') {
+    text(casting ? 'CAST' : 'HOLD', right - (key ? 45 : 32), y - 3, casting ? C.gold : C.cloud);
+    if (key) keycap(p, key, right - 18, y - 5, accent);
+  } else
+    mask(
+      right - 18,
+      y - 1,
+      open ? ['...#...', '..###..', '.##.##.', '##...##'] : ['##...##', '.##.##.', '..###..', '...#...'],
+      accent,
+    );
+}
 export function drawOrbitals(
   ctx: OffscreenCanvasRenderingContext2D,
   signal: Signal,
@@ -116,6 +150,7 @@ export function drawOrbitals(
   e: Edges,
   mode: InputMode,
   open: boolean,
+  icons: ImageBitmap | undefined,
 ) {
   if (run.dead || run.blade?.drawn) return;
   const state = { step: run.step, profile, ...(run.support ? { support: run.support } : {}) };
@@ -123,43 +158,26 @@ export function drawOrbitals(
   if (!slots.length) return;
   const touch = mode === 'touch',
     pad = mode === 'pad';
-  const { right, left, top, width, height, stride } = orbitalLayout(e, touch);
+  const { right, left, top, width, height, stride } = orbitalLayout(e, touch, slots);
   const p = painter(
     {
       rect(x, y, w, h, c) {
         ctx.fillStyle = c;
         ctx.fillRect(x, y, w, h);
       },
-      icon() {},
+      icon: (row, x, y) => drawCompactGun(ctx, icons, row, x, y),
     },
     signal,
   );
-  const { box, text, bevel, mask } = p;
-  const x = right - width,
-    y = top + Math.floor(height / 2);
+  const { box, text, bevel } = p;
+  const x = right - width;
   const armed = run.support?.selected;
   const busy = !!run.support?.flight || stageOf(run.step).heavyInbound;
   const ready = slots.some((slot) => run.support?.available[slot - 1]);
   const accent = busy ? C.gold : ready ? C.teal : C.blue;
   ctx.save();
-  bevel(x, top, width, height, 5, C.ink, open ? '#112733f5' : C.glass, true);
-  box(x + 6, top + 1, 25, 1, accent);
-  // Small orbital emblem, slanted ring around a planet.
-  p.circle(x + 14, y, 4, accent);
-  p.line(x + 6, y + 4, x + 22, y - 4, C.night);
-  p.line(x + 6, y + 5, x + 22, y - 3, C.ice);
-  box(x + 18, y - 6, 3, 2, C.ice);
-  text('ORBITALS', x + 28, y - 3, C.ice);
-  if (!touch) {
-    text(armed && !open ? 'CAST' : 'HOLD', right - 45, y - 3, armed && !open ? C.gold : C.cloud);
-    keycap(p, pad ? '↑' : 'Q', right - 18, y - 5, accent);
-  } else
-    mask(
-      right - 18,
-      y - 1,
-      open ? ['...#...', '..###..', '.##.##.', '##...##'] : ['##...##', '.##.##.', '..###..', '...#...'],
-      accent,
-    );
+  ctx.imageSmoothingEnabled = false;
+  orbitalTab(p, x, top, width, height, accent, 'ORBITALS', touch ? '' : pad ? '↑' : 'Q', open, !!armed && !open);
   if (open) {
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i]!,
@@ -172,6 +190,15 @@ export function drawOrbitals(
       bevel(left, start, 160, stride - 2, 3, C.ink, '#091420f5');
       box(left + 1, start + 4, 1, stride - 10, tint);
       if (!touch) keycap(p, pad ? buttons[i]! : String(i + 1), left + 5, mid - 5, enabled ? C.ice : C.blue);
+      if (slot === 1) {
+        const x = left + (touch ? 7 : 23);
+        box(x, mid - 12, 64, 24, C.steel);
+        p.icon(guns['Gatling']!.icon, x, mid - 14);
+        text(name, x + 70, mid - 9, enabled ? C.ice : C.blue);
+        text(status || 'READY', x + 70, mid + 2, tint);
+        box(right - 11, mid - 2, 4, 4, tint);
+        continue;
+      }
       payload(p, slot, left + (touch ? 8 : 24), mid - 7, tint);
       text(name, left + (touch ? 31 : 45), mid - 3, enabled ? C.ice : C.blue);
       if (status) {

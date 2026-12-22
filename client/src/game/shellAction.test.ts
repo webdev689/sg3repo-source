@@ -202,7 +202,7 @@ test('a click shorter than a worker frame is taken for just one tick and blur ca
 });
 
 test('wrist takes both mouse buttons off the weapon, mutes only on U and hands Starfarer to the pause menu', () => {
-  const { shell, asked } = shellAt('breach');
+  const { shell, asked } = shellAt('breach', { context: 'deployment' });
   shell.touchMode = true; // Paint the WRIST MAP button before the finger lands.
   painted(shell);
   const run = shell.run!,
@@ -228,7 +228,7 @@ test('wrist takes both mouse buttons off the weapon, mutes only on U and hands S
   assert.equal(shell.route, 'paused');
   assert.equal(wrist.active, false);
   assert.deepEqual(shell.take(), { acts: ['pause'] });
-  shell.stepped(runAt('breach', { paused: true }), []);
+  shell.stepped(runAt('breach', { context: 'deployment', paused: true }), []);
   shell.choose({ kind: 'turnCommander', direction: 1 });
   assert.equal(asked.at(-1), 'actor');
   shell.choose({ kind: 'packAction', action: 'secondary' });
@@ -258,6 +258,7 @@ test('tapping either gun or the stacked controls sends one action and leaves no 
     [212, 399, 'frag'],
   ] as const) {
     const { shell } = shellAt('pad', {
+      context: 'deployment',
       ammo: { Crimson: 20, Gatling: 72 },
       profile: fileOf({ haul: { bank: field, field } }),
     });

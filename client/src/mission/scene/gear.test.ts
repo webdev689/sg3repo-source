@@ -54,7 +54,7 @@ test('a last throw keeps the live fuse visible until detonation, including acros
   assert.equal(equipment(run, {})?.fuse, null);
 });
 test('one small control strip follows active inputs in the lower right corner', () => {
-  const run = yard();
+  const run = { ...yard(), context: 'deployment' as const };
   for (const e of [
     edges(REF_SCREEN),
     edges({ width: 935, height: 432, safe: [0, 18, 7, 21] }),
@@ -80,7 +80,7 @@ test('one small control strip follows active inputs in the lower right corner', 
   }
 });
 test('the lower strip leaves orbitals to their own tab, including during a cooldown', () => {
-  const run = yard(),
+  const run = { ...yard(), context: 'deployment' as const },
     edge = edges(REF_SCREEN);
   const labels = () => fieldStrip(run, {}, edge, 'keys').cells.map((c) => c.label);
   assert.deepEqual(labels(), ['MAP', 'STARFARER']);
@@ -102,11 +102,24 @@ test('boost shortcut follows the same exhaustion gate as movement', () => {
   run.p.stam = 20;
   run.p.tired = true;
   const shortcut = () => fieldStrip(run, { boostPack: true }, edges(REF_SCREEN), 'keys').cells[1]?.label;
-  assert.equal(shortcut(), 'STARFARER');
+  assert.equal(shortcut(), 'PAUSE');
   run.p.tired = false;
   assert.equal(shortcut(), 'BOOST');
 });
 
+test('the intro keeps supply counts and points to pause without offering inaccessible inventory shortcuts', () => {
+  const run = yard();
+  const edge = edges(REF_SCREEN);
+  assert.equal(equipment(run, { haul })?.stock, 4);
+  assert.equal(equipment(run, { haul })?.inspect, false);
+  assert.equal(equipment({ ...run, context: 'deployment' }, { haul })?.inspect, true);
+  for (const mode of ['keys', 'pad'] as const) {
+    const shortcut = fieldStrip(run, { haul }, edge, mode).cells.at(-1)!;
+    assert.equal(shortcut.label, 'PAUSE');
+    assert.equal(shortcut.key, mode === 'keys' ? 'P' : 'START');
+    assert.equal(shortcut.target, 'p');
+  }
+});
 test('practice hides utility and replaces the field shortcut with ordinary pause', () => {
   const run = yard(),
     edge = edges(REF_SCREEN);

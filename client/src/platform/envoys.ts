@@ -1,6 +1,7 @@
 import type { MarketId } from './market.ts';
 
 // The addresses and livery are the same on the avenue, at the desk and on the recruiting papers.
+export const emblems = ['pause/faction-0', 'pause/faction-1', 'pause/faction-2', 'pause/faction-3'] as const;
 export const districts = [
   { name: 'Cinder Ward', faction: 'Crimson Foundry', trim: '#ad4840', light: '#ffb066' },
   { name: 'Slip Exchange', faction: 'Jovian Syndicate', trim: '#2c6198', light: '#95e8ff' },

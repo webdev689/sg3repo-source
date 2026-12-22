@@ -19,7 +19,7 @@ import { supportHud } from './supportHud.ts';
 import { Vault } from './vault.ts';
 import { weaponState } from './weapon.ts';
 import { clearPickups } from './pickups.ts';
-import { ARMORY } from '../arms/sheets.ts';
+import { ARMORY, iconAtlas } from '../arms/sheets.ts';
 import { drawOrbitals } from './quickOrbitals.ts';
 import { drawGear } from './gear.ts';
 import { traversalHud } from './traversal.ts';
@@ -154,7 +154,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     if (s === 'siege') for (const at of [10, 21]) rect(-96 + 192 * fieldClock('siege', at).progress, 14, 1, 3, ink);
     ctx.restore();
   }
-  drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen);
+  drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, iconAtlas.small);
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   const tag = readTag();
   const nearby = (s === 'breach' || s === 'survivors' || s === 'vault') && besideFallen(run);

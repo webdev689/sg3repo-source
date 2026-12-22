@@ -4,7 +4,8 @@ import { setFrame, type Frame } from '../mission/scene/frame.ts';
 import { REF_SCREEN, type Screen } from '../mission/scene/screen.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { MenuSaid, Prefs, ScoreCommand } from '../platform/messages.ts';
-import type { MissionEvent, MissionFile, MissionState, Step } from '../rules/mission.ts';
+import type { MissionEvent, MissionFile, Step } from '../rules/mission.ts';
+import type { FieldRun } from './menuState.ts';
 import { Shell } from './shell.ts';
 
 export const PREFS: Prefs = { steady: false, assist: true, story: false, volume: 0.78, sens: 1, saver: false };
@@ -33,7 +34,7 @@ export const fileOf = (fields: Partial<MissionFile> = {}): MissionFile => ({
 });
 
 /** A run at `step`, as the rules would give it, with only what the shell reads. */
-export const runAt = (step: Step, fields: Partial<MissionState> = {}): MissionState =>
+export const runAt = (step: Step, fields: Partial<FieldRun> = {}): FieldRun =>
   ({
     step,
     t: 3,
@@ -55,10 +56,10 @@ export const runAt = (step: Step, fields: Partial<MissionState> = {}): MissionSt
     profile: fileOf(),
     saved: null,
     ...fields,
-  }) as unknown as MissionState;
+  }) as unknown as FieldRun;
 
 /** A shell whose asks of the page and the game are kept, its run made at `step`. */
-export function shellAt(step: Step, fields: Partial<MissionState> = {}, online = true) {
+export function shellAt(step: Step, fields: Partial<FieldRun> = {}, online = true) {
   const said: MenuSaid[] = [];
   const score: ScoreCommand[] = [];
   const asked: string[] = [];

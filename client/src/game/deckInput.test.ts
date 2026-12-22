@@ -5,10 +5,11 @@ import type { InputEvent } from '../platform/input.ts';
 import type { Platform } from '../platform/platform.ts';
 import { freshPrefs } from '../platform/preferences.ts';
 import { REF_SCREEN } from '../mission/scene/screen.ts';
+import { spot, touchButtons } from '../mission/scene/touch.ts';
 import { HomeRoute } from './homeRoute.ts';
 import type { Shell } from './shell.ts';
 import { BladeInput, controls, hear, Interaction } from './controls.ts';
-import { fileOf, key, padOf, pointer, shellAt, VIEW } from './shellForTests.ts';
+import { fileOf, key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts';
 
 test('section names follow the deck from the normal spawn to the hangar rail in both directions', () => {
   const z = [-6.15, 0, 10, 20.3];
@@ -41,7 +42,7 @@ function deck() {
 }
 
 function trip(view = VIEW) {
-  const { shell, asked } = shellAt('orbit', { profile: fileOf({ cleared: true, save: 'orbit' }) });
+  const { shell, said, asked } = shellAt('orbit', { profile: fileOf({ cleared: true, save: 'orbit' }) });
   let transfers = 0;
   let pad: ReturnType<typeof padOf> | null = null;
   const platform = {
@@ -69,6 +70,7 @@ function trip(view = VIEW) {
     shell,
     step,
     asked,
+    said,
     transfers: () => transfers,
     buttons: (pressed: number[] | null) => {
       pad = pressed ? padOf(pressed) : null;
@@ -94,8 +96,38 @@ test('A does not steal the Start button on the deck', () => {
   assert.deepEqual(actions, ['pause']);
 });
 
+test('deck pause interrupts a departure on the last frame with P, Escape, Start or a tap', () => {
+  for (const control of ['P', 'Escape', 'Start', 'tap']) {
+    const { shell, said, step, transfers, buttons } = trip();
+    step(0, key('n'));
+    step(1);
+    if (control === 'Start') {
+      buttons([9]);
+      step(0.25);
+      controls(shell, padOf([9]));
+    } else if (control === 'tap') {
+      shell.touchMode = true;
+      painted(shell);
+      const pause = spot(touchButtons().find((button) => button[4] === 'pause')!);
+      step(0.25, pointer('down', 'touch', ...pause));
+    } else step(0.25, key(control));
+    assert.equal(transfers(), 0, control);
+    const message = said.at(-1);
+    assert.ok(message?.kind === 'menu' && message.menu?.kind === 'paused', control);
+    assert.equal(message.menu.context, 'vessel');
+    assert.equal(message.menu.canDress, true);
+    assert.equal(message.menu.social?.place, 'orbit');
+    assert.equal(message.menu.openSocial, undefined);
+    assert.equal(message.menu.primary, null);
+    assert.equal(message.menu.haul, undefined);
+    shell.choose({ kind: 'resume' });
+    assert.equal(shell.route, '');
+    assert.deepEqual(shell.take(), { acts: ['pause', 'pause'] });
+  }
+});
+
 test('only a fresh full hold can transmat back, even across arrival and a whole second crossing', async () => {
-  const { step, home, transfers } = trip();
+  const { step, home, shell, transfers } = trip();
   step(8, key('N'));
   step(1.249);
   step(0.01, key('n', false));
@@ -110,9 +142,12 @@ test('only a fresh full hold can transmat back, even across arrival and a whole 
   step(2.1);
   step(3, key('n', true, true));
   step(0, key('e'), key('Escape'));
+  assert.equal(shell.route, 'paused');
   step(3);
   assert.ok(home.showsHome);
   assert.equal(transfers(), 1);
+  home.step(shell, 0, [], [{ kind: 'resume' }]);
+  assert.equal(shell.route, '');
   step(0, key('n', false), key('n'));
   step(1.25);
   step(1.5);
