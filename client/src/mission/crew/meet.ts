@@ -4,6 +4,7 @@ import type { Camera } from '../render/g.ts';
 import { basis, project } from '../render/geometry.ts';
 import { rig } from './atlas.ts';
 import { actor } from './body.ts';
+import { even } from './even.ts';
 import { commander, type Config } from './look.ts';
 import { facing, frameOf, pivot, width, height, type Clip } from './native.ts';
 import type { Pen } from './pen.ts';
@@ -53,8 +54,7 @@ function place(ctx: Pen, cam: Camera, w: number, h: number, sprite: OffscreenCan
   ctx.fillStyle = shade;
   ctx.fillRect(-17, -17, 34, 34);
   ctx.restore();
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sprite, -pivot[0], -pivot[1], width, height);
+  even(ctx, sprite, -pivot[0], -pivot[1], width, height);
   ctx.restore();
 }
 

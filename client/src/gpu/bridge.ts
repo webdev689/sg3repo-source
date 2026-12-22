@@ -5,6 +5,7 @@ import { SKY_WORLDS, skyAt } from '../platform/skyCatalog.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
 import { BRIDGE_SHADER } from './bridgeShader.ts';
 import { atlas, chartGlass, fetchPart, worldAtlas } from './conquestAtlas.ts';
+import { type Box, boxOf, joined, SAMPLES, slotsOf } from './surface.ts';
 import { BUFFER_USAGE } from './usage.ts';
 
 const ringed = new Set([
@@ -61,7 +62,13 @@ async function mesh(device: GPUDevice) {
   const buffer = device.createBuffer({ size: bytes.byteLength, usage: BUFFER_USAGE.vertex, mappedAtCreation: true });
   new Uint8Array(buffer.getMappedRange()).set(new Uint8Array(bytes));
   buffer.unmap();
-  return buffer;
+  return { buffer, corners: new Float32Array(bytes) };
+}
+
+/** Each triangle's box on a sheet `size` pixels to a side. */
+function* boxes(corners: Float32Array, size: number): Generator<Box> {
+  const floats = stride / 4;
+  for (let i = 0; i < corners.length; i += 3 * floats) yield boxOf(corners, i, floats, 6, size, size);
 }
 
 interface Pane {
@@ -84,21 +91,24 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
       { shaderLocation: 3, offset: 32, format: 'float32x4' },
     ],
   };
-  const [room, sky, geometry, steel, worlds] = await Promise.all([
+  const [room, sky, { buffer: geometry, corners }, steel, worlds] = await Promise.all([
     device.createRenderPipelineAsync({
       layout: 'auto',
       vertex: { module, entryPoint: 'place', buffers: [vertices] },
       fragment: { module, entryPoint: 'steel', targets },
       depthStencil: { ...depth, depthWriteEnabled: true, depthCompare: 'less' },
+      multisample: { count: SAMPLES },
     }),
     device.createRenderPipelineAsync({
       layout: 'auto',
       vertex: { module, entryPoint: 'windowVertex' },
       fragment: { module, entryPoint: 'windowColor', targets },
       depthStencil: { ...depth, depthWriteEnabled: false, depthCompare: 'less-equal' },
+      multisample: { count: SAMPLES },
     }),
     mesh(device),
-    atlas(device, 'mission/keel/bridge-atlas'),
+    // Four pixels lie between a tile and the next, which keeps them apart three smaller copies down.
+    atlas(device, 'mission/keel/bridge-atlas', 4),
     worldAtlas(device),
   ]);
   const data = new Float32Array(32 + bodies * 8);
@@ -106,13 +116,21 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     size: data.byteLength,
     usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
   });
-  const linear = device.createSampler({ minFilter: 'linear', magFilter: 'linear' });
+  const slots = slotsOf(device, steel.width, steel.height, joined(boxes(corners, steel.width))).createView();
+  const linear = device.createSampler({ minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear' });
+  // The ground lies almost edge on: its maps are read along that longer side.
+  const grain = device.createSampler({
+    minFilter: 'linear',
+    magFilter: 'linear',
+    mipmapFilter: 'linear',
+    maxAnisotropy: 16,
+  });
   const windowGroup = device.createBindGroup({
     layout: sky.getBindGroupLayout(0),
     entries: [
       { binding: 0, resource: { buffer: uniform } },
-      { binding: 2, resource: worlds },
-      { binding: 3, resource: linear },
+      { binding: 2, resource: worlds.createView() },
+      { binding: 5, resource: grain },
     ],
   });
   let observed: string | undefined;
@@ -135,9 +153,10 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
         layout: room.getBindGroupLayout(0),
         entries: [
           { binding: 0, resource: { buffer: uniform } },
-          { binding: 1, resource: steel },
+          { binding: 1, resource: steel.createView() },
           { binding: 3, resource: linear },
           { binding: 4, resource: source.createView() },
+          { binding: 6, resource: slots },
         ],
       });
     }

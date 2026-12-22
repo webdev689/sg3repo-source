@@ -20,7 +20,7 @@ const USAGE: &str = "usage: cargo xtask <command>
 
 commands:
   check   everything CI runs: the repo checks first, then the messages' code, the WebAssembly, format, lints,
-          types, shaders, tests and the client's build; its last line the verdict
+          types, shaders, tests, the moving pixels and the client's build; its last line the verdict
   repo    only the repo checks: layout, file size, comments, layers, html, assets, crates, vault links and note
           history
   schema  the messages' code from crates/protocol's schemas, with the protocol's version, into generated/messages

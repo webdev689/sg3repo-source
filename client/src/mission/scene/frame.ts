@@ -23,7 +23,7 @@ export interface Finger {
 export interface Film {
   readyState: number;
   currentTime: number;
-  image: CanvasImageSource;
+  image: ImageBitmap;
 }
 
 /** The 2D layer: the overlay, twice the screen's logical size (1536×864 at 16∶9), drawn in logical pixels through
@@ -54,7 +54,7 @@ export interface Frame {
   /** The display is lost: nothing plays. */
   frozen: boolean;
   /** The title's poster, and its film. */
-  poster: CanvasImageSource;
+  poster: ImageBitmap;
   video: Film;
   /** The Keel's picture, the screen's size, which the reference drew on its own `#bridge` canvas. */
   bridge: GPUTexture;
@@ -77,7 +77,7 @@ export let padMode = false;
 export let touches = new Map<number, Finger>();
 export let saved: Profile | null = null;
 export let frozen = false;
-export let poster: CanvasImageSource;
+export let poster: ImageBitmap;
 export let video: Film;
 export let bridge: GPUTexture;
 /** Where what the reference drew by each edge sits on this frame's screen, and its size. */

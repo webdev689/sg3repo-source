@@ -39,7 +39,7 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
     createSampler() {},
     createBindGroup() {},
     createRenderPipelineAsync: () => Promise.resolve({ getBindGroupLayout() {} }),
-    createTexture: () => ({ createView() {} }),
+    createTexture: () => ({ width: 1, height: 1, createView() {} }),
     createBuffer: ({ size }: { size: number }) => ({ size, getMappedRange: () => new ArrayBuffer(size), unmap() {} }),
     createCommandEncoder: () => ({
       beginRenderPass: ({ depthStencilAttachment }: GPURenderPassDescriptor) =>
@@ -61,6 +61,7 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
   const scene = joinedDeck({
     ext: false,
     paint,
+    atlas: { tiles: {} },
     buffer: new ArrayBuffer(20 * 12),
     texture: { width: 1, height: 1, data: new Uint8ClampedArray(4) } as ImageData,
     groups: [{ ...passage, zone: 'command', first: 9, count: 3 }, passage],

@@ -11,6 +11,9 @@ code:
   - crates/xtask/src/shaders.rs
   - crates/xtask/src/schema.rs
   - crates/xtask/src/wasm.rs
+  - tools/crawl/run.ts
+  - tools/crawl/scenes.ts
+  - tools/crawl/standIn.ts
   - .cargo/config.toml
   - clippy.toml
   - .github/workflows/check.yml
@@ -44,6 +47,13 @@ it passes ([[Deploying]]).
   client's code for its value, and naga, the WGSL front end wgpu builds on, validates it. A call it cannot read is a
   failure, never passed over, and so is a bitwise operator beside another unparenthesised, which naga accepts and
   Chrome's Tint refuses.
+- `npm run crawl`: the moving pixels ([[GPU Drawing]]). The game's own renderers draw the passage, the bridge, the wreck
+  with a figure in it, Sol Court, the galaxy chart and a person of the 2D layer in a headless Chrome, the eye moving by
+  an eighth of a pixel at a time. It fails where more of a scene pops than `LIMITS` in `tools/crawl/run.ts` allows, a
+  pop being a change of more than 72 of 255 in one step. Pictures of plates and seams stand in for the art, which is
+  not in git, and Chrome's software GPU draws, so it takes about 15 seconds and needs no graphics card. Each scene and
+  its pops are left in `target/crawl/` as pictures. It needs Chrome, found where it is usually installed or named in
+  `CHROME`, and fails without it. A new renderer gets a scene of its own.
 - `cargo xtask decisions`: the owner's decisions over the files a change touches, read before making it. A changed
   file leads to each note whose `code:` names it, and that note to the decisions it links.
 
@@ -65,6 +75,7 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 | shaders (valid WGSL) | `cargo xtask shaders`, run within the check |
 | tests (Rust) | `cargo test --workspace --locked --no-fail-fast` |
 | tests (TypeScript) | `npm run -s test` |
+| moving pixels | `npm run -s crawl` |
 | tests (Python) | `python3 -B -m unittest discover -s tools/stargrim -p 'test_*.py'`: the Stargrim builds' loader and the art's table, offline ([[Checking the Stargrim Builds]]) |
 | build (Workers) | `npm run -s bundle`: each Worker bundled by Wrangler as a deploy bundles it (`--dry-run`), uploaded nowhere |
 | build (client) | `npm run -s build` |

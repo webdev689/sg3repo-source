@@ -9,6 +9,7 @@ import { vesselName } from '../../platform/vesselName.ts';
 import { captionAt } from '../../platform/directions.ts';
 import { recorderRange } from '../records.ts';
 import { captionRows } from '../captions.ts';
+import { even } from '../crew/even.ts';
 import { radioMouth } from '../crew/speech.ts';
 import { drawFlightLine } from '../dialogue.ts';
 import { rescueStep, rescueFree } from './rescueGuide.ts';
@@ -65,8 +66,8 @@ export function title() {
   const box = titleBox();
   const film = video.readyState >= 2 && video.currentTime > 0.008;
   surround(film ? video.image : poster, box);
-  ctx.drawImage(poster, box.x, box.y, box.w, box.h);
-  if (film) ctx.drawImage(video.image, box.x, box.y, box.w, box.h);
+  even(ctx, poster, box.x, box.y, box.w, box.h);
+  if (film) even(ctx, video.image, box.x, box.y, box.w, box.h);
   if (saved && stageOf(run.step).screen === 'title') {
     rect(0, 401 + edge.b, edge.w, edge.h - 401 - edge.b, '#050910cd');
     text(

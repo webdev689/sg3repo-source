@@ -1,4 +1,5 @@
 // Follow the local pilot only. Camera offsets never feed back into movement, aiming or room messages.
+import { even } from '../crew/even.ts';
 import { playerPicture } from '../crew/fieldPlayer.ts';
 import { basis, project } from '../render/geometry.ts';
 import type { Camera } from '../render/g.ts';
@@ -140,6 +141,6 @@ export function drawDeckPlayer(c: Camera) {
   ctx.beginPath();
   ctx.ellipse(sole.x, sole.y, 15 * k, 3.8 * k, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.drawImage(picture, sole.x - 48 * k, sole.y - 72 * k, k * picture.width, k * picture.height);
+  even(ctx, picture, sole.x - 48 * k, sole.y - 72 * k, k * picture.width, k * picture.height);
   ctx.restore();
 }

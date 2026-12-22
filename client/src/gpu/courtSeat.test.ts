@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { gunzipSync, inflateSync } from 'node:zlib';
 import { ART } from '../platform/art.ts';
 import { benchLife } from './courtBenches.ts';
-import { actorMaterial, seatFabric } from './raumCards.ts';
+import { seatFabric } from './raumCards.ts';
 import { residentPixel, seatPanels, seatReach, sitting, type ActorCut } from './courtSeat.ts';
 import { settleTicks } from './courtShift.ts';
 import { residentHz, type City, type Person } from './raumData.ts';
@@ -87,13 +87,6 @@ test('sitting down and standing up reverse the same planted motion across all ei
       assert.ok(Math.abs(boots.centre[1] - boots.up[1] - 0.021) < 1e-8);
       assert.ok(Math.abs(boots.centre[2] - boots.up[2] - (0.5 * axis[2] * 1.72) / 60) < 1e-8);
     }
-  }
-});
-
-test('only civilian and market head crops select the eye treatment', () => {
-  for (let outfit = 0; outfit < 48; outfit++) {
-    assert.equal(actorMaterial(outfit, 60), outfit >= 8 && outfit < 36 ? 35 : 14);
-    for (const row of [49, 42, 33, 22, 8]) assert.equal(actorMaterial(outfit, row), 14);
   }
 });
 

@@ -77,7 +77,11 @@ export function courtLayers(queue: GPUQueue, texture: GPUTexture) {
       const previous = slots.get(id);
       const layer = previous?.layer ?? free[free.length - 1]!;
       if (previous?.source !== portrait || previous.revision !== revision) {
-        queue.copyExternalImageToTexture({ source: portrait }, { texture, origin: [0, 0, layer] }, [48, 64]);
+        queue.copyExternalImageToTexture(
+          { source: portrait },
+          { texture, origin: [0, 0, layer], premultipliedAlpha: true },
+          [48, 64],
+        );
         if (!previous) free.pop();
         slots.set(id, { layer, source: portrait, revision });
       }

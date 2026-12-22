@@ -215,6 +215,7 @@ export function districtAssets(scene: { city: City; vertices: Float32Array }, at
     ctx.fillText(text, x + w / 2, y + 26, 502);
     const region: Rect = [x / 2048, y / 2048, w / 2048, 52 / 2048];
     signs.set(text, region);
+    scene.city.tex['lettering.' + text] = [x, y, w, 52];
     return region;
   });
   return { vertices: scene.vertices, extra: chunks, atlas: sheet.transferToImageBitmap() };
