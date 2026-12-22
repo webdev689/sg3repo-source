@@ -31,7 +31,7 @@ export const ART = {
   'mission/utility/unclip': ['field-utilities/unclip.wav', '5f6739af54da73273cbe339dce5f6825593491be631fe5edcd8b6e1d6f644a2f', 49964],
   'mission/arms/catalog': ['derived/armory/icons.json', '5e93bb7a624dc6b8c81f544b9faa2ed99b0a98992aa211106f1e1737f0bd1ccf', 109961],
   'mission/arms/cues': ['derived/armory/cues.bin', 'e827e33042bf41e4a5d94c521aace6c3fecfe0caf2d37745e0535c13e4b9877b', 3173709],
-  'mission/arms/blade': ['derived/armory/blade.bin', '7f218ce7a4eeff286ca9cd20425b13df9de8a1de5bf679d72f0f7c7d13714e21', 3328038],
+  'mission/arms/blade': ['derived/armory/blade.bin', '9e353b3c5c631bf6d616614d8662c4138bfeb9d4b078d1856d37cf22dcb21ece', 1233200],
   'mission/arms/firearms': ['derived/armory/firearms.json', '0c660e67937c2fb58930c807b54cf5d73b196560223a4b8bd1ccc8629d062595', 10503782],
   'mission/field/sentry/Idle': ['derived/soldier/Idle.png', '43443e3078e122320b982688f565266211436d1d25a7ac098541d00cd19f7be3', 303602],
   'mission/field/sentry/Walk': ['derived/soldier/Walk.png', '071f7f68754207c5c22dbfa48a2655ccd4026f6781ab400a928b84029b1f1f14', 158044],

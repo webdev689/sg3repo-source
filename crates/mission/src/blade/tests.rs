@@ -50,6 +50,83 @@ fn quick_returns_to_gun_and_only_strikes_once_at_contact() {
     assert_eq!(run.blade, Blade::default());
     assert!(!run.state_json().contains(r#""blade":{"#));
     assert_eq!(run.drain().iter().filter(|event| matches!(event, Event::Fx { name: "bladeImpact", .. })).count(), 1);
+    // A later shot must not inherit the earlier cut.
+    run.lattice_hit(i, 3.);
+    run.kill(i);
+    assert!(!run.state_json().contains("bladeCut"));
+    assert_eq!(run.host[i].down_yaw, None);
+}
+
+#[test]
+fn lethal_cuts_record_the_impact_once_and_select_the_dorset_limb() {
+    for (cut, direction, fall) in [
+        (Move::Quick, "left", "arm"),
+        (Move::Cross, "left", "neck"),
+        (Move::Return, "right", "elbow"),
+        (Move::Rising, "rise", "leg"),
+        (Move::Heavy, "plunge", "cross"),
+        (Move::Lunge, "left", "arm"),
+        (Move::Plunge, "plunge", "cross"),
+    ] {
+        let mut run = range();
+        run.player.yaw = 0.1;
+        let index = run.spawn(Kind::Skitter, 0., -107., 0.);
+        assert!(run.hit_blade(cut));
+        run.player.yaw = 0.;
+        assert!(!run.hit_blade(cut));
+        assert_eq!(run.kills, 1);
+        assert_eq!(run.host[index].down_yaw, Some(0.1));
+        assert!(!run.host[index].severed);
+        assert!(run.state_json().contains(&format!(r#""bladeCut":"{direction}""#)));
+
+        let soldier = run.spawn(Kind::Soldier, 0., -107., 0.);
+        run.host[soldier].hp = 1.;
+        assert!(run.hit_blade(cut));
+        assert_eq!(run.kills, 2);
+        let state = run.state_json();
+        assert_eq!(state.matches("bladeCut").count(), 1);
+        assert!(state.contains(&format!(r#""fall":"{fall}""#)));
+    }
+}
+
+#[test]
+fn the_room_replays_the_same_cut_after_the_weapon_is_put_away() {
+    let mut run = range();
+    let target = run.spawn(Kind::Skitter, 0., -107., 0.);
+    let mut replay = run.clone();
+    for state in [&mut run, &mut replay] {
+        state.tick(&Input { acts: vec![crate::Act::Command(Command::Quick)], ..Input::default() });
+        for _ in 1..31 {
+            state.tick(&Input::default());
+        }
+        assert_eq!(state.blade, Blade::default());
+        assert_eq!(state.host[target].blade_cut, Some("left"));
+    }
+    assert_eq!(run.fingerprint(), replay.fingerprint());
+    replay.host[target].blade_cut = None;
+    assert_ne!(run.fingerprint(), replay.fingerprint());
+}
+
+#[test]
+fn lethal_sweep_marks_every_contact_but_preserves_the_flicker_shatter() {
+    for cut in [Move::Heavy, Move::Rising, Move::Plunge] {
+        let mut run = range();
+        let main = run.spawn(Kind::Skitter, 0., -107., 0.);
+        let side = run.spawn(Kind::Husk, 1.35, -107., 0.);
+        run.host[side].hp = 1.;
+        let specimen = run.spawn(Kind::Husk, -1.35, -107., 0.);
+        run.host[specimen].hp = 1.;
+        run.host[specimen].flicker = Some(crate::flicker::Flicker::new(13, false));
+        assert!(run.hit_blade(cut));
+        assert_eq!(run.kills, 3);
+        assert_eq!(run.host[side].blade_cut, run.host[main].blade_cut);
+        assert_eq!(run.host[specimen].blade_cut, None);
+        assert_eq!(run.state_json().matches("bladeCut").count(), 2);
+        assert_eq!(
+            run.drain().iter().filter(|event| matches!(event, Event::Fx { name: "bladeImpact", .. })).count(),
+            1
+        );
+    }
 }
 
 #[test]

@@ -73,8 +73,20 @@ with the Honorblade.
   hit areas and buttons that follow what the player can do. With a boost pack on, only the quick cut is left. **F**
   stays Utility.
   Attacks are drawn on a 15 fps clock ([[Melee Attacks Look Choppier]]), `held()` in `bladeAtlas.ts`.
+  In first person the swing crosses at 9/16 of the screen height. The spark waits for the room's hit and
+  the first held contact pose. The sight, the room's aim and the resting grip stay in place.
+  `blade_art.py` reads R5's 192 × 108 `bladeFirstCell` sampling and its point corrections, preserving the thin
+  powered edge between samples. The two grip drawings identify which metal belongs to the bionic hand.
+  Idle and walk shift one drawing by the R5 grip offsets in whole screen pixels. Each cut keeps the
+  bevel and its highlights registered to the guard. The shadow under the hilt stays in the hand palette.
+  The blade uses the foundry's receiver shades, the bare grip uses the six handgun palettes and the bionic
+  grip shares the wrist's steel shades. Regenerate the blade from the same volume 13 with the armory bake.
   In the three rear views the body hides the parts of a strike that pass in front of it. The free hand follows
   the guard and recovery. Both views still use the same contact times and combo transitions.
+  On lethal hits, including sweeps, the room selects the soldier's anatomical fall or records the
+  Husk or Skitterling's cut direction (`bladeCut`) and the attacker's bearing (`downYaw`). The client
+  separates the affected part on the existing death frames and lands it on the deck. Turning the camera
+  leaves the direction of the strike intact. Flickers keep their shatter and the Bulwark keeps its armour.
 - **The art** comes from the `armory` pack, volume 13 on the handoff's release: `derive_armory.py` and its Node and
   Python companions bake the weapons, icons, sights, cues, blade and third-person actors into `derived/armory/`,
   which the art Worker serves. In first person only the fitted sight's pages are decoded, from one file; in third

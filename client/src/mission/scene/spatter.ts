@@ -3,6 +3,8 @@
 import { deckLevel } from '../wreck/incline.ts';
 import type { Picture, Point } from '../render/g.ts';
 import { bloodCel, scarred } from '../hostiles/blood.ts';
+import { bladeFlight } from '../hostiles/sever.ts';
+import type { Resident } from '../hostiles/lattice.ts';
 import type { Host, Particle, Spot } from '../run.ts';
 import { Hostiles } from './elsewhere.ts';
 import { flickerGround, dryTime, surfaceFor, type Cut } from './trauma.ts';
@@ -126,11 +128,42 @@ export function stagger(e: Host, y: number, raw: Picture) {
     const age = elapsed - ground,
       tick = Math.floor(age * 20);
     const col = (bug ? 3 : 6) + (e.id & 1);
-    const pose = wound?.latest.yaw ?? ((e.id % 8) * pi) / 4;
+    const pose = wound?.latest.yaw ?? e.downYaw ?? ((e.id % 8) * pi) / 4;
     lay(bloodCel('pool', col, age >= dryTime ? 25 : min(24, tick)), e, bug ? 0.032 : 0.028, pose, 0.004);
     if (tick < 12 && !prefs.steady) lay(bloodCel('scatter', col, tick), e, 0.042, pose, 0.005);
   }
   return { x, y, z, picture };
+}
+
+// Keep both halves on the native fall clock. Remove the atlas's lateral
+// offset from the camera-facing billboard and put it on the strike axis.
+export function severedPart(
+  kind: Resident,
+  e: Host,
+  piece: ReturnType<typeof Hostiles.sever>,
+  pose: Spot & { y: number },
+) {
+  const h = enemySize[kind],
+    w = h * Hostiles.aspect[kind];
+  const offset = (piece.center * w) / piece.part.width;
+  const yaw = e.downYaw ?? 0;
+  const flight = bladeFlight(kind, e.bladeCut!, e.age, piece.side);
+  const lateral = offset + flight.across;
+  const x = pose.x + lateral * cos(yaw) + flight.forward * sin(yaw);
+  const z = pose.z + lateral * sin(yaw) - flight.forward * cos(yaw);
+  const base = floor({ x, z }) - deck({ x, z });
+  const y = base + flight.lift + (pose.y - (floor(e) - deck(e))) * (1 - ease(e.age / 0.48));
+  const radius = (kind === 'skitter' ? 0.52 : 0.4) * (1 - 0.4 * flight.lift);
+  groundStamp(Hostiles.contactPatch(), x, 0.018, z, radius, radius * 0.54, yaw, outside());
+  g.sprite(
+    piece.part,
+    x - offset * cos(g.cam.yaw),
+    y - h * Hostiles.foot[kind],
+    z - offset * sin(g.cam.yaw),
+    w,
+    h,
+    base + 0.046,
+  );
 }
 
 // Contact is solved from birth, including on a slow frame. A fragment with a

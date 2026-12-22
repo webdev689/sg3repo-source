@@ -375,6 +375,7 @@ impl Run {
             kill_at: None,
             brood_id: None,
             severed: false,
+            blade_cut: None,
             first_break: None,
             rage: None,
             wounds: Vec::new(),

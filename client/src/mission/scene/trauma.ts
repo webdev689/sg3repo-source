@@ -63,6 +63,9 @@ function angleOf(e: MissionEnemy, from: Spot) {
 // Assisted aim can land in padding outside the painted cel. Bring it back to the
 // nearest region of the silhouette before placing a wound or ejecting a fragment.
 function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
+  // A nearby round can still be on screen when the sword lands. Bind this
+  // wound to the fighter who made the kill, including on a spectator.
+  if (e.bladeCut) shot = null;
   const bug = e.kind === 'skitter',
     soldier = e.kind === 'soldier',
     boss = e.kind === 'bulwark',
@@ -71,11 +74,20 @@ function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
       lift + (soldier ? 0.018 + (hypot(e.x, e.z + 101) < 1.83 ? 0.121 : -depthOf(s.craters ?? [], e.x, e.z)) : 0),
     impact = s.support?.impact,
     blast = impact?.slot === 3 && impact.age < 0.1 ? impact : s.frag && s.frag.age >= 1.48 ? s.frag : null,
-    yaw = shot ? s.p.yaw : angleOf(e, blast ?? s.p),
+    yaw = e.bladeCut ? (e.downYaw ?? angleOf(e, s.p)) : shot ? s.p.yaw : angleOf(e, blast ?? s.p),
     h = shot ? shot.y - origin : bug ? 0.37 : 1.06,
     height = boss && shot ? shot.y : bug ? clamp(h, 0.22, 0.55) : clamp(h, 0.26, soldier ? 1.81 : 1.47),
     lateral = shot ? cos(yaw) * (shot.x - e.x) + sin(yaw) * (shot.z - e.z) : 0,
-    side = Math.abs(lateral) > 0.03 ? Math.sign(lateral) : e.id & 1 ? 1 : -1,
+    side =
+      e.bladeCut === 'left'
+        ? -1
+        : e.bladeCut === 'right'
+          ? 1
+          : Math.abs(lateral) > 0.03
+            ? Math.sign(lateral)
+            : e.id & 1
+              ? 1
+              : -1,
     radius = bug ? 0.29 : height > (soldier ? 1.52 : 1.25) ? 0.07 : height < 0.72 ? 0.13 : 0.23,
     width = boss ? lateral : clamp(lateral, -radius, radius),
     born = shot?.born ?? s.t - (e.hp <= 0 ? e.age : 0.16 - e.hurt);

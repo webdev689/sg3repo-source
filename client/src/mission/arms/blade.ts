@@ -45,13 +45,10 @@ function surface(width: number, height: number) {
   return { pen, pixels, post: () => pen.putImageData(image, 0, 0), frame: -1 };
 }
 
-// A held blade crosses the top, right and bottom of its drawing. A swing
-// can cross all four edges. Crop outside the viewport, keeping the hand
-// low at rest and the contact and spark together at the eye during a cut.
+// The grip rests against the bottom right. In a cut, the middle of the
+// drawing and its spark pass below the sight. Keep the cropped top of
+// the blade off screen as the drawing moves down, even on a tablet.
 export function bladeView(edge: Pick<Edges, 'w' | 'h'>, move: BladeState) {
-  const scale = Math.max(edge.w / 768, edge.h / 432);
-  const width = Math.round(768 * scale);
-  const height = Math.round(432 * scale);
   const { action, p, linkIn, linkOut, settleMs } = move;
   let strike = 0;
   if (action === 'quick') strike = 1;
@@ -59,13 +56,33 @@ export function bladeView(edge: Pick<Edges, 'w' | 'h'>, move: BladeState) {
   else if (action !== 'idle' && action !== 'draw' && action !== 'sheathe') {
     strike = ease(Math.min(linkIn ? 1 : p / 0.24, linkOut ? 1 : (1 - p) / 0.2));
   }
+  const drop = (edge.h * strike) / 16;
+  const scale = Math.max(edge.w / 768, (edge.h + 2 * drop) / 432);
+  const width = Math.round(768 * scale);
+  const height = Math.round(432 * scale);
   const anchor = 1 - strike / 2;
-  return { x: Math.round((edge.w - width) * anchor), y: Math.round((edge.h - height) * anchor), width, height };
+  const x = Math.round((edge.w - width) * anchor);
+  const y = Math.round((edge.h - height) * anchor + drop);
+  return { x, y, width, height };
+}
+
+// Four gun pixels cover the largest R5 step. Continue the top of the
+// diagonal blade and the cropped wrist outside the viewport once, so bob
+// can move the drawing in whole screen pixels at any aspect ratio.
+function readyPose(source: Pen['canvas']) {
+  const pen = canvas(196, 116).getContext('2d')!;
+  pen.imageSmoothingEnabled = false;
+  pen.drawImage(source, 0, 4);
+  pen.drawImage(source, 1, 0, 191, 4, 0, 0, 191, 4);
+  pen.drawImage(source, 191, 0, 1, 108, 192, 4, 4, 108);
+  pen.drawImage(pen.canvas, 0, 111, 196, 1, 0, 112, 196, 4);
+  return pen.canvas;
 }
 
 function firstPerson() {
-  const blade = surface(576, 324),
+  const blade = surface(192, 108),
     flash = surface(120, 120);
+  let ready: Pen['canvas'] | undefined;
   let ink = '',
     ramp: Uint32Array;
   return (ctx: Pen, state: WeaponState, edge: Edges, move: BladeState) => {
@@ -78,17 +95,25 @@ function firstPerson() {
       ink = id;
       ramp = atlas.handRamp(hand, foundry, steady);
       blade.frame = flash.frame = -1;
+      ready = undefined;
     }
     const shown = atlas.stepped(move);
-    const { key } = atlas.sample(shown, !steady && (state.walk ?? 0) > 0.05, steady ? 0 : (state.time ?? 0));
+    const { key, carry } = atlas.sample(shown, !steady && (state.walk ?? 0) > 0.05, steady ? 0 : (state.time ?? 0));
     if (blade.frame !== key) {
       atlas.front(blade.pixels, key, hand, ramp);
       blade.post();
       blade.frame = key;
     }
     const view = bladeView(edge, shown);
-    ctx.drawImage(blade.pen.canvas, view.x, view.y, view.width, view.height);
-    const age = move.impactMs;
+    if (carry) {
+      ready ??= readyPose(blade.pen.canvas);
+      const sx = view.width / 192,
+        sy = view.height / 108;
+      const x = view.x + Math.round((carry[0] * sx) / 3);
+      const y = view.y + Math.round((carry[1] * sy) / 3) - Math.round(4 * sy);
+      ctx.drawImage(ready, x, y, Math.round(196 * sx), Math.round(116 * sy));
+    } else ctx.drawImage(blade.pen.canvas, view.x, view.y, view.width, view.height);
+    const age = atlas.impactAge(move);
     if (!steady && age !== undefined && age >= 0 && age < 120) {
       const frame = Math.floor(age / 24);
       if (flash.frame !== frame) {
@@ -96,7 +121,9 @@ function firstPerson() {
         flash.post();
         flash.frame = frame;
       }
-      ctx.drawImage(flash.pen.canvas, edge.x + 304, edge.y + 136, 160, 160);
+      const x = view.x + Math.round(view.width / 2);
+      const y = view.y + Math.round(view.height / 2);
+      ctx.drawImage(flash.pen.canvas, x - 80, y - 80, 160, 160);
     }
   };
 }
