@@ -182,6 +182,32 @@ fn the_forms_make_the_file_and_the_crossing_resumes_it() {
     rig.act(&Act::Account { alias: "InputTest".to_owned() });
     assert_eq!(rig.run.step, Step::Survey);
     assert!(rig.run.saved.as_ref().is_some_and(|saved| saved.alias == "InputTest" && saved.save == Step::Survey));
+    let seed = rig.run.profile.intro.as_ref().expect("expedition").seed;
+    for next in [Step::Descent, Step::Wake, Step::Eyes] {
+        rig.act(&Act::Command(Command::Skip));
+        assert_eq!(rig.run.step, next);
+    }
+    rig.until(2.2, IDLE, |run| run.step == Step::Radio);
+    rig.act(&Act::Command(Command::Skip));
+    rig.act(&Act::Look { look: [1; 7] });
+    rig.act(&Act::History { origin: 8, path: 2 });
+    rig.act(&Act::Pause);
+    rig.act(&Act::Wardrobe { outfit: 0, headset: 3 });
+    assert_eq!(rig.run.profile.look, LOOK_DEFAULTS);
+    assert_eq!(rig.run.profile.starter, None);
+    assert_eq!(rig.run.profile.path, 0);
+    rig.act(&Act::Title { save: true });
+    rig.act(&Act::Begin);
+    rig.until(2.5, IDLE, |run| run.step == Step::Search);
+    assert_eq!(rig.run.profile.intro.as_ref().expect("expedition").seed, seed);
+    assert!(rig.run.profile.armory.is_none() && rig.run.gun.is_none());
+}
+
+#[test]
+fn old_survey_files_keep_the_legacy_forms_and_issue() {
+    let mut rig = at_title(Some(file("InputTest", None)));
+    rig.act(&Act::Begin);
+    rig.until(2.5, IDLE, |run| run.step == Step::Survey);
     for next in [Step::Descent, Step::Wake, Step::Create] {
         rig.act(&Act::Command(Command::Skip));
         assert_eq!(rig.run.step, next);
@@ -229,7 +255,7 @@ fn a_pause_holds_the_player_and_the_title_saves_and_resumes_at_the_checkpoint() 
     rig.until(2.5, IDLE, |run| run.step != Step::Crossing);
     assert_eq!(rig.run.step, Step::Breach);
     assert_eq!(rig.run.profile.alias, "PadTest");
-    for refused in [Step::Title, Step::Crossing, Step::Account, Step::Create, Step::History] {
+    for refused in [Step::Title, Step::Crossing, Step::Account, Step::Commission, Step::Create, Step::History] {
         rig.run.step = refused;
         rig.run.stage = refused.stage();
         rig.act(&Act::Pause);

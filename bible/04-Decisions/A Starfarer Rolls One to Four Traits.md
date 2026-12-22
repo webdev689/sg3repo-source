@@ -9,10 +9,15 @@ status: in force
 
 The owner was asked whether a Starfarer has three traits, as the [[Game Design]] says, or the four each recruit had.
 
+Asked to integrate the open pull requests, one of which starts the player as a recruit, the owner added:
+
+> "Make the new recruit change to the PR that starts you off as a recruit"
+
 ## What it settles
 
 Each new Starfarer rolls from one to four traits, in place of always four ([[Sol Court Market Walk]]). The core
-personality is apart from them, as before. Where the Game Design says three, this holds until its next revision.
+personality is apart from them, as before. The recruit the player starts as rolls the same way
+([[The Hollow Orbit's Parts]]). Where the Game Design says three, this holds until its next revision.
 
 ## Claude's calls
 

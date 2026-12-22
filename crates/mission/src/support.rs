@@ -286,7 +286,7 @@ impl Run {
         for index in 0..self.host.len() {
             let foe = &self.host[index];
             let distance = hypot(&[x - foe.x, z - foe.z]);
-            if foe.t < 0. || foe.kind == Kind::Bulwark || distance >= STRIKE_RADIUS {
+            if foe.phased() || foe.t < 0. || foe.kind == Kind::Bulwark || distance >= STRIKE_RADIUS {
                 continue;
             }
             let standing = foe.hp > 0.;

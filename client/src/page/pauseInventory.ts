@@ -53,7 +53,7 @@ function firearm(gun: GunCarried | null, support: boolean, canOperate: boolean):
       label,
       name: support ? 'Gatling' : 'Weapon',
       art: symbol(8),
-      detail: support ? 'Call in the Gatling before entering the vault.' : 'Recover your weapon at the supply rack.',
+      detail: support ? 'Call in the Gatling before entering the vault.' : 'Find a weapon in the wreck.',
       available: false,
     };
   const action = !canOperate
@@ -266,7 +266,9 @@ export function inspectItem(item: Item): string {
   return `${item.art}<div class="pDescription"><b>${item.name}</b><span>${item.detail}</span></div>`;
 }
 
-export function commanderPreview(hidden: boolean): string {
+export function commanderPreview(hidden: boolean, anonymous = false): string {
+  if (anonymous)
+    return '<div class="pDock"><canvas class="pauseActor" aria-label="Commander silhouette"></canvas></div>';
   return `<div class="pDock">${
     hidden
       ? symbol(2)

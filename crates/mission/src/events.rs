@@ -4,6 +4,7 @@
 
 use crate::json::{Value, Writer};
 use crate::parts::Options;
+use crate::profile::{MAX_LIVERY, MAX_ORIGIN, MAX_PATH};
 use crate::tables::{Gun, LOOK_OPTIONS, Step};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -159,6 +160,11 @@ pub enum Act {
     Account {
         alias: String,
     },
+    /// Register the recovery vessel once the transmit finishes.
+    Commission {
+        name: String,
+        livery: u32,
+    },
     /// The look confirmed.
     Look {
         look: [u32; 7],
@@ -298,6 +304,17 @@ fn act(value: &Value) -> Option<Act> {
     let Value::Object(pairs) = value else { return None };
     let [(name, inner)] = pairs.as_slice() else { return None };
     Some(match name.as_str() {
+        "commission" => {
+            let Value::Object(fields) = inner else { return None };
+            if fields.len() != 2 {
+                return None;
+            }
+            let name = inner.get("name")?.text()?.trim();
+            if !crate::profile::valid_vessel(name) {
+                return None;
+            }
+            Act::Commission { name: name.into(), livery: whole(inner.get("livery"), MAX_LIVERY)? }
+        }
         "account" => Act::Account { alias: inner.text()?.into() },
         "look" => {
             let mut look = [0; 7];
@@ -327,8 +344,11 @@ fn act(value: &Value) -> Option<Act> {
             }
             Act::Wardrobe { outfit, headset }
         }
-        "history" => Act::History { origin: whole(inner.get("origin"), 8)?, path: whole(inner.get("path"), 5)? },
-        "editLook" => Act::EditLook { origin: whole(inner.get("origin"), 8)?, path: whole(inner.get("path"), 5)? },
+        "history" | "editLook" => {
+            let origin = whole(inner.get("origin"), MAX_ORIGIN)?;
+            let path = whole(inner.get("path"), MAX_PATH)?;
+            if name == "history" { Act::History { origin, path } } else { Act::EditLook { origin, path } }
+        }
         "retry" => Act::Retry { flip_damage: flag(Some(inner))? },
         "options" => Act::Options(Options {
             assist: flag(inner.get("assist"))?,

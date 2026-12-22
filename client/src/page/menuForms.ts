@@ -1,8 +1,6 @@
 import { portableItems } from './itemInspection.ts';
 import { inspect, itemInspector } from './inspect.ts';
 import { reading, fill } from './settingsPanel.ts';
-// The Hollow Orbit's field records, as ChatGPT built them (`src/interface.js`): registration and its policies,
-// character creation, the commander's history and the Starfarer's service record.
 import {
   socialActions,
   socialGroups,
@@ -24,6 +22,7 @@ import { starfarerRecord, type Starfarer } from '../platform/starfarer.ts';
 import type { Readings } from './starfarerCard.ts';
 import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
 import { relayCard, type Snapshot } from './starfarerRelay.ts';
+import { hullLettering, NAME_LIMIT, vesselError, nextVessel } from '../platform/vesselName.ts';
 import type { Look, Menu } from '../platform/messages.ts';
 import type { Menus } from './menu.ts';
 import {
@@ -31,6 +30,8 @@ import {
   ALIAS,
   ALIAS_REFUSED,
   localPilotCard,
+  commissionCard,
+  paintNames,
   createCard,
   entryRefusal,
   features,
@@ -154,9 +155,53 @@ export function openAccount(menus: Menus, storable: boolean, returning = false):
   };
 }
 
-/** Character creation: each of the crew's options, with the recruit's portrait as the game paints it. */
+/** Always offer a first name and alternatives for players using a pad without a keyboard. */
+export function openCommission(menus: Menus, menu: Extract<Menu, { kind: 'commission' }>): void {
+  menus.panel.innerHTML = commissionCard(menu.recruit);
+  const input = menus.part<HTMLInputElement>('hullName');
+  const config = { livery: menu.livery };
+  let pending: number | undefined;
+  const tell = () => {
+    window.clearTimeout(pending);
+    if (input.isConnected) menus.choose({ kind: 'livery', livery: config.livery, vessel: hullLettering(input.value) });
+  };
+  choose(menus, 'livery', paintNames, config, blank, tell);
+  const update = () => {
+    menus.part('counter').textContent = input.value.length + ' / ' + NAME_LIMIT;
+    menus.part('err').textContent = '';
+    input.removeAttribute('aria-invalid');
+  };
+  input.value = menu.name;
+  update();
+  tell();
+  input.oninput = () => {
+    update();
+    window.clearTimeout(pending);
+    pending = window.setTimeout(tell, 150);
+  };
+  menus.click('suggest', () => {
+    input.value = nextVessel(input.value);
+    update();
+    tell();
+  });
+  menus.part<HTMLFormElement>('registry').onsubmit = (event) => {
+    event.preventDefault();
+    const name = hullLettering(input.value);
+    const error = vesselError(name);
+    if (error) {
+      menus.part('err').textContent = error;
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+      return;
+    }
+    window.clearTimeout(pending);
+    menus.choose({ kind: 'commission', name, livery: config.livery });
+  };
+}
+
+/** The same portrait and turn controls apply to a new commander and to legacy character creation. */
 export function openCreate(menus: Menus, menu: Extract<Menu, { kind: 'create' }>): void {
-  menus.panel.innerHTML = createCard(menu.options);
+  menus.panel.innerHTML = createCard(menu.options, menu.vesselName);
   menus.part('callsign').textContent = menu.alias;
   const look: Record<string, number> = { ...menu.look };
   const original = { ...look };
@@ -183,27 +228,26 @@ export function openCreate(menus: Menus, menu: Extract<Menu, { kind: 'create' }>
   menus.drawPortrait();
 }
 
-/** The recruit's history: the family's origin, the shelter or faith, the memory they make and the gun it issues. */
+/** Only legacy profiles still receive a weapon through the field record. */
 export function openHistory(menus: Menus, menu: Extract<Menu, { kind: 'history' }>): void {
-  menus.panel.innerHTML = historyCard();
+  menus.panel.innerHTML = historyCard(menu.vesselName);
   menus.part('callsign').textContent = menu.alias;
   const history: Record<string, number> = { origin: menu.origin, path: menu.path };
   const showMemory = () => {
-    const { memory, issued, icon } = memoryOf(
-      { origin: history['origin'] ?? 0, path: history['path'] ?? 0 },
-      menu.issue,
-    );
-    menus.part('memory').textContent = memory;
-    menus.part('issued').textContent = issued;
+    const path = history['path'] ?? 0;
+    menus.part('memory').textContent = memoryOf({ origin: history['origin'] ?? 0, path });
+    if (!menu.issue) return;
+    const gun = menu.issue[path];
+    menus.part('issued').textContent = gun?.name ?? 'Random issue';
     const glyph = menus.part('starterIcon');
-    glyph.hidden = icon === null;
-    if (icon !== null) glyph.style.setProperty('--gun', String(icon));
+    glyph.hidden = !gun;
+    if (gun) glyph.style.setProperty('--gun', String(gun.icon));
   };
   const told = () => menus.choose({ kind: 'history', origin: history['origin'] ?? 0, path: history['path'] ?? 0 });
   choose(menus, 'origin', originList, history, showMemory, told);
   choose(menus, 'path', historyList, history, showMemory, told);
   menus.click('editLook', () => menus.choose({ kind: 'editLook' }));
-  menus.click('go', () => menus.choose({ kind: 'resumeSearch' }));
+  menus.click('go', () => menus.choose({ kind: 'confirmHistory' }));
   menus.drawPortrait();
 }
 

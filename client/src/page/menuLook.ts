@@ -77,8 +77,17 @@ input[type=checkbox]:hover{border-color:var(--sand)}
 input[type=text],input[type=password]{display:block;width:100%;height:4.23cqw;user-select:text;-webkit-user-select:text;border:.12cqw solid #445666;background:#060d15;padding:.63cqw 1.01cqw;font:1.51cqw DM;caret-color:var(--ice)}
 input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em}
 .legal{margin:1cqw 0 0}
-.view-account .lead{margin-bottom:2.1cqw}
+.view-account .lead,.view-commission .lead{margin-bottom:2.1cqw}
+.view-commission #registry .set{margin-top:1.9cqw}
+#registry .at-livery{grid-template-columns:1fr 4.25cqw 12cqw 4.25cqw}
+#registry .chips{grid-area:2/1/3/5;gap:.6cqw;margin:.4cqw 0 .8cqw}
+#registry .chips button{min-height:4.2cqw}
+#registry .chips i{height:3.45cqw}
+#registry #go{margin-top:1.9cqw}
+#registry [aria-invalid=true]{border-color:#ffa387}
+#brief strong,.badge em{overflow-wrap:anywhere}
 .view-account p.note{padding-top:.92cqw;margin-top:1.05cqw;border-top:1px solid var(--line)}
+.view-account #signup .note:last-child{margin-bottom:0}
 .policy p{font-size:1.55cqw;line-height:1.46;margin-bottom:1.8cqw}
 #err{color:#ffa387;font:1.2cqw/1.28 DM;margin-top:.53cqw}
 #err:empty{display:none}
@@ -127,10 +136,11 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 #brief{position:absolute;bottom:3.05cqw;left:3.3cqw;background:linear-gradient(to right,#060d17e8 0 56%,transparent);padding:.83cqw 5cqw .8cqw 1.19cqw;border-left:.3cqw solid var(--sand);max-width:42cqw;text-transform:uppercase;text-shadow:0 .12cqw .16cqw #070b11;pointer-events:none}
 #brief strong{font:2.92cqw/1.06 Barlow;letter-spacing:.045em}
 #brief div{font-size:1.1cqw;letter-spacing:.13em;color:var(--sand);margin-bottom:.26cqw}
-.view-account #brief,.view-create #brief{top:2.7cqw;bottom:auto}
+.view-account #brief,.view-create #brief,.view-history #brief{top:2.7cqw;bottom:auto}
+.creator #brief{max-width:22cqw;padding-right:1cqw}
 .fieldKit{display:flex;align-items:center;justify-content:space-between;color:#c4b899;background:#baa5720d;border-block:1px solid #88775140;padding:.88cqw 1.04cqw;margin-top:1.13cqw;font:1.42cqw Space}
 .fieldKit span+span{font:1.14cqw DM;letter-spacing:.08em;text-transform:uppercase;color:#cac7b7}
-#rotation{position:absolute;left:calc(50% - 47cqw);bottom:calc(2cqw + env(safe-area-inset-bottom));display:grid;grid-template-columns:5.5cqw 8cqw 5.5cqw;background:#08131dee;border:.12cqw solid #486072}
+#rotation{position:absolute;left:calc(50% - 20.7cqw);transform:translateX(-50%);bottom:calc(1.3cqw + env(safe-area-inset-bottom));display:grid;grid-template-columns:5.5cqw 8cqw 5.5cqw;background:#08131dee;border:.12cqw solid #486072}
 #rotation button{min-height:max(36px,5cqw)}
 #rotation output{font:1.28cqw DM;text-transform:uppercase;color:var(--ice)}
 .controls{border-collapse:collapse;font:1.27cqw/1.24 DM;width:100%;color:var(--dim)}
@@ -179,7 +189,6 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #stage:has(#panel:not([hidden]))>canvas{height:56.25vw}
  #panel{container-type:inline-size;top:56.25vw;left:auto;right:0;width:200%;height:auto}
  #panel.center,#panel.end{justify-content:flex-end;align-items:center;background:#060c14}
- #panel #rotation{left:calc(50% + 1.2cqw);top:-8.2cqw;bottom:auto}
  #panel .card{width:50cqw;padding:2.9cqw 4cqw;max-height:100%}
  #panel .card:before,#panel .card:after,#panel #brief{display:none}
  #panel .gauge{margin-top:1.5cqw}
@@ -202,6 +211,120 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.end button{width:100%}
 }
 
+/* Preserve the camera's 16:9 framing. Tall displays have room for the full record underneath. */
+@media (orientation:portrait) {
+ #stage:has(#panel.creator:not([hidden])){width:100vw;height:100vh;height:100dvh}
+ #stage:has(#panel.creator:not([hidden]))>canvas{height:56.25vw}
+ #stage:has(#panel.view-commission:not([hidden]))>canvas{transform-origin:25% center;transform:translateX(25%) scale(2);clip-path:inset(25% 0)}
+ #panel.creator{top:56.25vw;width:100vw;height:auto;--u:min(2vw,max(8px,(100dvh - 56.25vw)/62))}
+ #panel.creator .card{width:100%;max-height:100%;justify-content:center;padding:2.5cqw 5vw max(2.5cqw,env(safe-area-inset-bottom))}
+ #panel.creator .contents{max-width:51cqw}
+ #panel.creator #brief{top:-45vw;left:52vw;max-width:46vw;display:block;padding-right:1cqw}
+ #panel.creator #brief div{font-size:max(10px,1.24cqw)}
+ #panel.creator #brief strong{font-size:clamp(18px,4.4vw,30px)}
+ #panel.creator #rotation{top:-18vw;left:52vw;transform:none;bottom:auto;grid-template-columns:12vw 18vw 12vw}
+ #panel.creator #rotation output{font-size:clamp(11px,2.4vw,18px)}
+ #panel.creator #rotation button{min-height:clamp(38px,10vw,56px)}
+}
+@media(max-width:620px), (max-height:540px) {
+ #panel.creator :is(.badge,.choice>span,.note,.fieldhead,#err,.fieldKit span+span,#callsign){font-size:max(11px,1.45cqw)}
+ #panel.creator :is(.choice output,p:not(.note),.fieldKit,#memory){font-size:max(13px,1.75cqw)}
+ #panel.creator button:not(.primary){font-size:max(11px,1.5cqw)}
+ #panel.creator button.primary{font-size:max(13px,1.8cqw)}
+ #panel.creator :is(button,input[type=text]){min-height:38px}
+ #panel.creator #hullName{font-size:16px}
+ #panel.creator .choice{grid-template-columns:1fr 38px 13cqw 38px}
+ #panel.view-history .choice{grid-template-columns:1fr 36px 19cqw 36px}
+ #panel.creator :is(.at-color,.at-skin){grid-template-columns:1fr 13cqw 34px 9cqw 34px}
+ #panel.creator .chips button{min-height:32px}
+ #panel.creator .choice:not(.at-origin) .chips i{min-height:16px}
+ #panel.creator .badge{margin-bottom:.85cqw}
+ #panel.creator #portrait{margin-bottom:.75cqw}
+ #panel.creator #registry .chips i{min-height:26px}
+ #panel.creator #registry .at-livery{grid-template-columns:1fr 38px 13cqw 38px}
+ #panel.creator #portrait h1{font-size:max(27px,4.18cqw)}
+ #panel.creator #callsign{overflow-wrap:anywhere}
+}
+@media(orientation:portrait) and (min-height:760px) and (max-width:620px){
+ #panel.creator :is(.badge,.choice>span,.note,.fieldhead,#err,.fieldKit span+span,#callsign){font-size:max(12px,1.65cqw)}
+ #panel.creator :is(.choice output,p:not(.note),.fieldKit,#memory){font-size:max(14px,1.95cqw)}
+ #panel.creator :is(button,input[type=text]){min-height:44px}
+ #panel.creator .badge{margin-bottom:1.75cqw}
+ #panel.creator .choice:is(.at-color,.at-skin){grid-template-columns:1fr 44px 13cqw 44px}
+ #panel.creator :is(.at-color,.at-skin) .chips{grid-area:2/1/3/5;gap:.42cqw;margin-bottom:.4cqw}
+ #panel.creator :is(.at-color,.at-skin) .chips i{height:3.4cqw}
+ #panel.creator .chips button{min-height:38px}
+ #panel.creator #registry .chips i{min-height:35px}
+ #panel.creator #registry .set{margin-top:3.5cqw}
+ #panel.creator #registry #go{margin-top:3cqw}
+}
+@media(max-width:350px){
+ #panel.creator .idphoto{width:8cqw;height:8cqw}
+ #panel.creator .card{padding-block:1.3cqw max(1.3cqw,env(safe-area-inset-bottom))}
+}
+/* Short landing and bridge displays need a full row for the main action. */
+@media(orientation:landscape) and (max-height:540px){
+ #panel:is(.view-account,.view-defeat,.view-complete) .card{width:min(58vw,420px);padding:1.4cqw 2.7cqw}
+ #panel:is(.view-account,.view-defeat,.view-complete) :is(.badge,.fieldhead,p.note,#err,.pRecovered,.tags){font-size:11px}
+ #panel:is(.view-account,.view-defeat,.view-complete) :is(p:not(.note),.check){font-size:13px}
+ #panel:is(.view-account,.view-defeat,.view-complete) button:not(.link){min-height:38px;font-size:12px}
+ #panel.view-account input:is([type=text],[type=password]){height:36px;font-size:16px}
+ #panel.view-account input::placeholder{font-size:12px}
+ #panel.view-account .check{min-height:26px;gap:6px}
+ #panel.view-account .check input{width:18px;height:18px}
+ #panel.view-account .link{min-height:24px}
+ #panel.view-account .note{margin:4px 0 0;padding-top:4px}
+ #panel.view-account .note:last-child{border:0;margin:0}
+ #panel.view-account .lead,#panel.view-account .badge{margin-bottom:3px}
+ #panel.view-account #submitLocal{margin-top:6px}
+ #panel.view-account:has(#pass) .card{width:min(68vw,500px)}
+ #panel.view-account:has(#pass) #brief{max-width:27vw;padding-right:0}
+ #panel.view-account #signup:has(#pass){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+ #panel.view-account #signup:has(#pass)>*{grid-column:1/3;min-width:0}
+ #panel.view-account #signup:has(#pass) .fieldhead{letter-spacing:.04em;flex-wrap:wrap}
+ #panel.view-account #signup:has(#pass) .fieldhead:first-child{grid-area:1/1}
+ #panel.view-account #signup:has(#pass) #alias{grid-area:2/1}
+ #panel.view-account #signup:has(#pass) .fieldhead:has(label[for=pass]){grid-area:1/2}
+ #panel.view-account #signup:has(#pass) #pass{grid-area:2/2}
+ #panel.view-account #signup:has(#pass) input::placeholder{font-size:11px}
+ #panel.view-account:has(#pass) #brief div{font-size:10px}
+ #panel.view-complete .pRecovered{overflow-wrap:anywhere}
+ #panel.view-complete .pRecovered svg{width:14px;height:14px}
+ #panel.view-complete #finish{margin-top:6px}
+ #panel.view-complete button.primary{width:max-content;padding-inline:18px 26px}
+ #panel.creator .card{width:min(52vw,max(44.6cqw,360px));padding:1.3cqw 2.7cqw}
+ #panel.creator .idphoto{width:8.75cqw;height:8.75cqw}
+ #panel.creator #brief{left:max(2cqw,env(safe-area-inset-left));max-width:24vw;padding-right:1cqw}
+ #panel.creator #brief div{font-size:10px;letter-spacing:.045em}
+ #panel.creator #brief strong{font-size:2.35cqw}
+ #panel.creator #rotation{grid-template-columns:40px 65px 40px}
+ #panel.creator #rotation output{font-size:11px}
+ #panel.creator #rotation button{min-height:34px}
+}
+@media(orientation:landscape) and (max-height:400px){
+ #panel.creator .fieldKit{margin-top:4px;padding-block:2px}
+ #panel.creator .tail{margin-top:6px}
+ #panel.creator #memory{min-height:0}
+ #panel.creator #registry :is(.set,#go){margin-top:6px}
+ #panel.creator #registry .note{margin:5px 0 0}
+ #panel.creator .contents:has(#portrait){display:grid;grid-template-columns:auto 1fr;column-gap:9px}
+ #panel.creator .contents:has(#portrait)>*{grid-column:1/3}
+ #panel.creator .contents:has(#portrait)>.badge{grid-area:1/2/2/3;letter-spacing:.06em;margin-bottom:2px}
+ #panel.creator #portrait{display:contents}
+ #panel.creator .idphoto{grid-area:1/1/3/2;place-self:center;width:48px;height:48px}
+ #panel.creator #portrait div+div{grid-area:2/2/3/3;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+ #panel.creator #portrait h1{font-size:24px}
+ #panel.creator #callsign{letter-spacing:0}
+}
+@media(orientation:landscape) and (max-height:350px){
+ #panel.creator .choice button{min-height:34px}
+ #panel.creator .card{padding-block:5px}
+ #panel.creator #registry .at-livery{grid-template-columns:1fr 38px 88px 38px}
+ #panel.view-commission .lead{margin-bottom:4px}
+ #panel.creator .at-color,#panel.creator .at-skin{grid-template-columns:1fr 76px 32px 55px 32px}
+ #panel.creator .at-origin .chips{margin-bottom:1px}
+}
+
 .weaponArt{display:block;width:16cqw;height:7cqw;flex:none;background-image:url(${artAt('mission/menus/weapons')});background-size:100% auto;background-position:0 calc(-1 * var(--cel,7cqw) * var(--gun));background-repeat:no-repeat;image-rendering:pixelated}
 .idphoto>.crest{width:62%;margin:26% 19%;color:#79969f}
 #starterIcon{width:8cqw;--cel:3.5cqw;height:var(--cel);margin-left:auto;margin-right:.74cqw}
@@ -219,7 +342,7 @@ const FILLED = `
 @supports (height:100dvh){#stage{height:100dvh}}
 #panel{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #brief{bottom:calc(3.05*var(--u) + env(safe-area-inset-bottom));left:calc(3.3*var(--u) + env(safe-area-inset-left))}
-.view-account #brief,.view-create #brief{top:calc(2.7*var(--u) + env(safe-area-inset-top))}
+.view-account #brief,.view-create #brief,.view-history #brief{top:calc(2.7*var(--u) + env(safe-area-inset-top))}
 #practice{right:calc(2.5*var(--u) + env(safe-area-inset-right));bottom:calc(4.48*var(--u) + env(safe-area-inset-bottom))}
 #skip{right:calc(1.65*var(--u) + env(safe-area-inset-right));bottom:calc(1.15*var(--u) + env(safe-area-inset-bottom))}
 }`;

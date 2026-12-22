@@ -2,7 +2,9 @@
 // each menu as it writes it, made here from the state the game sends, so each line can be held against its source.
 import type { LootBalance } from '../platform/loot.ts';
 import { securedSummary } from './recovery.ts';
-import type { Gun } from '../platform/messages.ts';
+import { liveries } from '../platform/liveries.ts';
+import { DEFAULT_VESSEL, NAME_LIMIT } from '../platform/vesselName.ts';
+import { plainText } from './starfarerService.ts';
 
 export const originList = [
   'Orphan · unknown',
@@ -50,16 +52,23 @@ export const names: Readonly<Record<string, string>> = {
   face: 'Portrait',
 };
 export const dyes: Readonly<Record<string, readonly string[]>> = {
+  livery: liveries.map(
+    ({ paint, stripe }) =>
+      `linear-gradient(116deg,${paint} 48%,${stripe} 48% 59%,${paint} 59% 63%,${stripe} 63% 68%,${paint} 68%)`,
+  ),
   skin: ['#efb59a', '#e2a86c', '#c98c5a', '#b57c4e', '#965832', '#694739'],
   color: ['#181717', '#55392b', '#a74f2a', '#c69c61', '#827f82', '#beb8ae'],
 };
 export const planetDyes = ['', '#999c9e', '#edbf74', '#4f98a9', '#ca6942', '#d5a981', '#dfca8a', '#9ddbd5', '#5384c5'];
 export const recordActions: Readonly<Record<string, string>> = {
   survey: 'Outskirts',
+  commission: 'Vessel registry',
+  boarding: 'Command bay',
   create: 'Appearance',
   history: 'History',
   search: 'Search party',
   breach: 'The passage',
+  survivors: 'Quarantine',
   vault: 'The vault',
   exit: 'Outer lock',
   pad: 'Transmat defense',
@@ -154,13 +163,13 @@ export function row(key: string, label: string, options: readonly string[]): str
     key +
     '"><span>' +
     label +
-    '</span><button class="l" data-side="prev" id="l' +
+    '</span><button type="button" class="l" data-side="prev" id="l' +
     key +
     '" aria-label="Previous ' +
     label.toLowerCase() +
     '"></button><output id="v' +
     key +
-    '" aria-live="polite"></output><button class="r" data-side="next" id="r' +
+    '" aria-live="polite"></output><button type="button" class="r" data-side="next" id="r' +
     key +
     '" aria-label="Next ' +
     label.toLowerCase() +
@@ -174,12 +183,13 @@ export const localPilotCard = (storable: boolean): string =>
   card(
     badge('Stargrim', 'Solo campaign') +
       title('Choose a callsign') +
+      '<p class="lead">Your crew will know their commander by this name.</p>' +
       '<form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Callsign</label><span id="counter">0 / 18</span></div>' +
-      '<input id="alias" type="text" required minlength="3" maxlength="18" placeholder="3–18 letters, digits or _" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="go" aria-describedby="err">' +
+      '<input id="alias" type="text" required minlength="3" maxlength="18" placeholder="3–18 letters, 0–9 or _" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="go" aria-describedby="err">' +
       '<div id="err" role="alert"></div><p class="note">' +
       (storable ? 'Your campaign saves in this browser. Return here to continue.' : 'Progress lasts this session.') +
       '</p><button id="submitLocal" type="submit" class="primary">Continue</button></form>',
-    bar('Raum  /  Orbit', 'Iron Vow'),
+    bar('Raum  /  Orbit', 'The Hollow Orbit'),
   );
 
 /** Registration, the progress kept where `storable`. */
@@ -189,14 +199,14 @@ export const accountCard = (storable: boolean, returning = false): string =>
       title(returning ? 'Sign in' : 'Create account') +
       (returning
         ? '<p class="lead">Enter your callsign and password.</p>'
-        : '<p class="lead">Choose a callsign and a password.</p>') +
+        : '<p class="lead">Choose your commander’s callsign and a password.</p>') +
       '<form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Username</label><span id="counter">0 / ' +
       (returning ? '20' : '18') +
       '</span></div><input id="alias" type="text" required minlength="3" maxlength="' +
       (returning ? '20' : '18') +
       '" placeholder="' +
       (returning ? '3–20' : '3–18') +
-      ' letters, digits or _" autocomplete="' +
+      ' letters, 0–9 or _" autocomplete="' +
       (returning ? 'username' : 'off') +
       '" spellcheck="false" autocapitalize="off" enterkeyhint="next" aria-describedby="err">' +
       '<div class="fieldhead"><label for="pass">Password</label><span>8+ characters</span></div>' +
@@ -213,7 +223,7 @@ export const accountCard = (storable: boolean, returning = false): string =>
       '<button type="button" class="link" id="switchAccount">' +
       (returning ? 'Create account' : 'Sign in') +
       '</button></p></form>',
-    bar('Raum  /  Orbit', 'Iron Vow'),
+    bar('Raum  /  Orbit', 'The Hollow Orbit'),
   );
 
 /** Registration's consent to the terms and the privacy policy. */
@@ -230,65 +240,89 @@ export const policyContents = (tos: boolean): string =>
   '</h1>' +
   (tos
     ? '<p>Stargrim is in development. Registration creates an online account that holds your callsign and your progress, so you can continue where you left off. There are no purchases.</p><p>Callsigns that hold blocked words, or claim to speak for the game, are refused.</p>'
-    : '<p>Stargrim keeps your callsign, your password as a salted hash, and your progress (appearance, history, checkpoint, recovered tags and last orbit) on its servers. This browser keeps your sign-in and your settings.</p><p>To slow abuse, the servers count requests by network address for about an hour. Cloudflare, which hosts Stargrim, counts visits to its pages with Cloudflare Web Analytics. Use Settings in the pause menu to clear what this browser keeps. Private windows can limit or reset browser storage.</p>') +
+    : '<p>Stargrim keeps your callsign, your password as a salted hash, and your progress (vessel, appearance, history, checkpoint, recovered tags and last orbit) on its servers. This browser keeps your sign-in and your settings.</p><p>To slow abuse, the servers count requests by network address for about an hour. Cloudflare, which hosts Stargrim, counts visits to its pages with Cloudflare Web Analytics. Use Settings in the pause menu to clear what this browser keeps. Private windows can limit or reset browser storage.</p>') +
   button('backPolicy', 'Back to registration', true) +
   '</div>';
 
-/** Appearance choices only. Wardrobe and headgear stay fixed until after the wreck. */
+export const paintNames = liveries.map(({ name }) => name);
+
+/** The ship is the live preview. The registry only contains the decisions that change it. */
+export const commissionCard = (recruit: string): string =>
+  card(
+    badge('Raum orbit', 'Vessel registry') +
+      title('Name your vessel') +
+      '<p class="lead"><strong>' +
+      plainText(recruit) +
+      '</strong> is safely aboard.</p>' +
+      '<form id="registry" autocomplete="off" novalidate>' +
+      '<div class="fieldhead"><label for="hullName">Vessel name</label><span id="counter"></span></div>' +
+      '<div class="row"><input type="text" id="hullName" required minlength="3" maxlength="' +
+      NAME_LIMIT +
+      '" spellcheck="false" autocorrect="off" autocapitalize="words" enterkeyhint="done" aria-describedby="err">' +
+      button('suggest', 'Suggest') +
+      '</div>' +
+      '<div id="err" role="alert"></div>' +
+      '<div class="set">' +
+      row('livery', 'Hull colors', paintNames) +
+      '</div>' +
+      '<p class="note">These colors carry no faction pledge.</p>' +
+      '<button type="submit" class="primary" id="go">Commission vessel</button></form>',
+  );
+
+/** The two identity screens share the same physical location. */
+const aboard = (name: string) => bar('Raum  /  Command bay', plainText(name));
+
+/** Appearance choices only. Wardrobe and headgear are set by the campaign. */
 export const features = (options: Readonly<Record<string, readonly string[]>>) =>
   Object.entries(options).filter(([key]) => Object.hasOwn(names, key));
 
-/** Character creation and the recruit's fixed field kit. */
-export const createCard = (options: Readonly<Record<string, readonly string[]>>): string =>
+export const createCard = (options: Readonly<Record<string, readonly string[]>>, vessel?: string): string =>
   card(
-    badge('Search team 04', '01 / 02') +
+    badge(vessel ? 'Command record' : 'Search team 04', '01 / 02') +
       person('Commander') +
       '<div class="set">' +
       features(options)
         .map(([key, list]) => row(key, names[key]!, list))
         .join('') +
       '</div>' +
-      '<div class="fieldKit"><span>Militia fatigues</span><span>Unaffiliated</span></div>' +
+      '<div class="fieldKit"><span>' +
+      (vessel ? 'Fleet officer' : 'Militia fatigues') +
+      '</span><span>Unaffiliated</span></div>' +
       '<div class="row tail">' +
       button('undoLook', 'Reset') +
       button('go', 'Confirm appearance', true) +
       '</div>',
-    bar('Deep Reach  /  Wreck', 'Field record') +
+    (vessel ? aboard(vessel) : bar('Deep Reach  /  Wreck', 'Field record')) +
       '<div role="group" aria-label="Commander preview" class="choice" id="rotation">' +
       '<button type="button" aria-label="Turn left" data-side="prev" class="l" id="turnLeft"></button>' +
       '<output id="heading" aria-live="polite">Front</output>' +
       '<button type="button" aria-label="Turn right" data-side="next" class="r" id="turnRight"></button></div>',
   );
 
-/** The recruit's history. */
-export const historyCard = (): string =>
+const legacyIssue =
+  '<div class="issue"><span>Starting weapon</span><i aria-hidden="true" id="starterIcon" class="weaponArt" hidden></i><strong id="issued"></strong></div>' +
+  '<p class="note">This changes your first weapon only. Pledge later.</p>';
+
+export const historyCard = (vessel?: string): string =>
   card(
-    badge('Search team 04', '02 / 02') +
-      person('Your history') +
+    badge(vessel ? 'Command record' : 'Search team 04', '02 / 02') +
+      person(vessel ? 'Background' : 'Your history') +
       '<div class="set">' +
       row('origin', 'Family origin', originList) +
       row('path', 'Shelter or faith', historyList) +
       '</div>' +
-      '<blockquote id="memory" aria-live="polite"></blockquote><div class="issue"><span>Starting weapon</span><i aria-hidden="true" id="starterIcon" class="weaponArt" hidden></i><strong id="issued"></strong></div>' +
-      '<p class="note">This changes your first weapon only. Pledge later.</p>' +
+      '<blockquote id="memory" aria-live="polite"></blockquote>' +
+      (vessel ? '<p class="note">You can pledge later in Sol Court.</p>' : legacyIssue) +
       '<div class="row tail">' +
       button('editLook', 'Edit look') +
-      button('go', 'Resume search', true) +
+      button('go', vessel ? 'Take command' : 'Resume search', true) +
       '</div>',
-    bar('Raum  /  Exploratory search', 'Deep Reach wreck'),
+    vessel ? aboard(vessel) : bar('Raum  /  Exploratory search', 'Deep Reach wreck'),
   );
 
-/** The memory a history tells, and the weapon it issues: its name, or a random issue, and its icon's row. */
-export function memoryOf(
-  history: { readonly origin: number; readonly path: number },
-  issue: readonly (Gun | null)[],
-): { readonly memory: string; readonly issued: string; readonly icon: number | null } {
-  const gun = issue[history.path] ?? null;
-  return {
-    memory: '“' + memories[history.origin] + ' ' + facts[history.path] + '”',
-    issued: gun ? gun.name : 'Random issue',
-    icon: gun ? gun.icon : null,
-  };
+/** The same recollection is shown on the commander's record in orbit. */
+export function memoryOf(history: { readonly origin: number; readonly path: number }): string {
+  return '“' + memories[history.origin] + ' ' + facts[history.path] + '”';
 }
 
 /** Only the device preferences are cleared. The room owns the pilot. */
@@ -315,15 +349,15 @@ export const defeatCard = (respawn: string, story: boolean): string =>
   );
 
 /** The mission's end, with the team tags recovered. */
-export const completeCard = (tags: number, practice: boolean, bank?: LootBalance): string =>
+export const completeCard = (tags: number, practice: boolean, bank?: LootBalance, vessel = DEFAULT_VESSEL): string =>
   card(
-    badge('Extraction complete', 'Iron Vow') +
+    badge('Extraction complete', practice ? 'Practice' : plainText(vessel)) +
       title('The Hollow Orbit') +
       '<div class="tags"><span>Team tags recovered</span>' +
       [1, 2, 4].map((mask) => '<b aria-hidden="true" class="' + (mask & tags ? 'found' : '') + '"></b>').join('') +
       stampMask(tags) +
       ' / 3</div>' +
-      (!practice && bank ? securedSummary(bank) : '') +
+      (!practice && bank ? securedSummary(bank, vessel) : '') +
       (practice
         ? '<p>Practice complete. Your campaign save is unchanged.</p>'
         : '<p>Next launch resumes aboard your vessel in orbit.</p>') +

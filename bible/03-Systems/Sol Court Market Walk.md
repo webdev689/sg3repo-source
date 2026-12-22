@@ -194,10 +194,16 @@ dialogue for the next line. Select a portrait with the pointer or arrow keys, th
 View ID (I on keyboard, X on gamepad). Escape or B closes the current card or confirmation before it exits
 the conversation. The hall returns to the same position and facing.
 
-All four lists can be inspected before a permanent pledge. Confirming a pledge saves the selected faction
-and its current list without hiring anyone. Use the separate Recruit action to spend 100 Credits or redeem
-an existing offer or replacement. A new local crew starts with 400 Credits and eight berths. Each new
-Starfarer receives field equipment and fills an open squad slot, or joins the reserve when four are assigned.
+All four lists can be inspected before a permanent pledge. The first berth shows the returning Starfarer
+from Search Four. Open their ID to check the field portrait, traits, completed mission and personal kills.
+A first local pledge gives that survivor standard issue and a squad place at no charge. The ID then shows
+their actual faction and saved service record. Changing the selected applicant leaves that berth alone.
+Older campaigns without a returning soldier retain the original pledge. Existing rosters keep their crew.
+
+Confirming a pledge saves the selected faction and its list of applicants. Use the separate Recruit action
+to spend 100 Credits or redeem an existing offer or replacement. A new local crew starts with 400 Credits
+and eight berths. Each new Starfarer receives field equipment and fills an open squad slot, or joins
+the reserve when four are assigned.
 The portraits, traits, service record and birthplace use the same projections and ID as the mission menu.
 Each new arrival rolls one to four traits, at most one of each kind ([[A Starfarer Rolls One to Four Traits]]).
 

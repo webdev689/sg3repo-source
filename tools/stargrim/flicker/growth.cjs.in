@@ -1,0 +1,320 @@
+'use strict';
+// The growth is built once in the host's anatomical space. A frame poses
+// its sockets and branches. Neither the camera nor the clock rolls dice.
+const { ramp, rng, unit, cross, add, mul, lerp, sub, clamp, shade } = require('./pixel.cjs');
+const { cos, sin, abs, PI, hypot, round, max } = Math;
+const ruby = [
+  ramp('1b0916 380e20 611128 90162d c72234 e6383d ff574a ff8060 ffb480 ffe5b6'),
+  ramp('180b18 360e1e 551326 79172a a4202c d83133 f9513a ff7b4c ffb070 ffeac0'),
+  ramp('190b1c 340e24 56112e 811637 a71b38 d82c44 f34451 ff6d61 ff9e70 ffde9e'),
+];
+const flesh = ramp('170819 321120 521629 722039 9e3741 b95650 ce7665 f79374');
+const scar = ramp('120c17 260e1c 431020 661729 87212b af2c36 d64e4a f07855');
+const bone = ramp('201120 47242d 75423a 9a5445 c58463 e7b786 ffd9a8 fff2c6');
+const dark = ramp('070814 0b0711 120817 1a0918 260c1c 461024');
+const core = ramp('431121 931229 e51d2b ff4b32 ff9349 ffd67b fff4c0 fffff1');
+const crownNames = ['Fork', 'Spire', 'Fan'];
+const inside = (p) => [p[0], max(0.59, p[1]), p[2]];
+function growthFor(outfit, seed, key) {
+  const id = key ?? Math.imul(seed ^ 0x71a5, 24578939) >>> 0,
+    r = rng(id);
+  return {
+    seed: id,
+    crown: crownNames[id % 3],
+    tint: id % 3,
+    main: 0,
+    sites: [{ site: 'skull' }, { site: 'arm', sign: -1 }, { site: 'arm', sign: 1 }],
+    morph: Array.from({ length: 52 }, () => r() * 2 - 1),
+    side: r() < 0.5 ? -1 : 1,
+  };
+}
+function sockets(g, m) {
+  const a = 0.56 * m.pitch + (m.nod || 0) + 0.42 * m.prone,
+    b = m.cant || 0;
+  const head = (x, y, z) => {
+    const v = x * cos(b) + y * sin(b),
+      u = y * cos(b) - x * sin(b);
+    return inside(add(m.head, [v, u * cos(a) - z * sin(a), z * cos(a) + u * sin(a)]));
+  };
+  return [
+    { p: head(0, 1, 1), q: head },
+    ...m.limbs.map((l) => {
+      const { aim, wrist, r } = l;
+      const side = unit(cross([0, 1, 0], aim)),
+        up = unit(cross(aim, side));
+      const q = (x, y, z) => inside(add(wrist, add(mul(side, r * x), add(mul(up, y), mul(aim, z)))));
+      return { p: wrist, q };
+    }),
+  ];
+}
+function articulate(g, m) {
+  const bases = sockets(g, m),
+    head = bases[0].q,
+    mesh = [],
+    t = g.tint,
+    v = g.morph;
+  const addShard = (joint, p, tip, w, kind = 0) => {
+    const i = mesh.length,
+      k = v[i],
+      loss = m.breakage * (0.57 + 0.21 * k);
+    const q = inside(lerp(p, tip, 1 - loss));
+    mesh.push({
+      joint,
+      p,
+      tip: q,
+      w: w * (1 - loss * 0.57),
+      tint: kind === 1 ? (t + 1) % 3 : t,
+      flat: kind === 2 ? 0.55 : 0.86,
+      cap: kind === 1,
+      twist: 0.43 + k * 0.65,
+    });
+  };
+  // Two outward split plates. The centre stays hollow when the crown flares.
+  const spire = g.crown === 'Spire',
+    fan = g.crown === 'Fan';
+  const flare = 1.91 * m.charge + clamp(m.gape - 0.3) * 2.36 + (m.listen || 0) * 1.69;
+  const spread = fan ? 1.34 : spire ? 1.02 : 0.86;
+  const flareBack = (m.surge || 0) * 1.6;
+  for (const s of [g.side, -g.side]) {
+    const lng = s === g.side,
+      A = spire ? (lng ? 20.5 : 14.7) : fan ? (lng ? 15 : 11) : lng ? 18 : 19;
+    const h = (x, y, z) => head(s * (x + max(0, x - 3) * (spread - 1)), y, z - flareBack * clamp(y / 12));
+    addShard(0, h(3.1, -3, -1.8), h(9.5 + flare + v[45 + s] * 2.2, A + v[28 + s] * 3, -8 + v[34 + s] * 3.6), 3.73, 0);
+    addShard(0, h(4.2, -2, 0.1), h(12 + flare + v[23 + s] * 1.8, 10.9 + v[38 + s] * 3, -1.4), 2.8, 1);
+    addShard(
+      0,
+      h(3.1, 1, -2),
+      h((spire ? 4.6 : 6.25) + flare, A - (fan ? 1 : 4.8) + v[30 + s] * 2.65, fan ? -15 : -11),
+      2.21,
+    );
+    addShard(0, h(3.7, -2, 1.5), h(7.2 + 0.6 * flare, lng ? 10.8 : 7.8, 4 + v[40 + s] * 2.8), 2.22, 2);
+    addShard(0, h(4.6, -1, -1.7), h(11.8 + v[29 + s], 5, -8), 1.7);
+    addShard(0, h(2, -1, -3.3), h(3.6 + v[15 + s], 9 + v[23 + s] * 3.5, -10), 1.6, 1);
+    addShard(0, h(4, -0.15, -0.4), h(8.8 + flare * 0.9 + v[17 + s], 2.3 + v[13 + s] * 1.4, 6.1), 1.67, 1);
+    addShard(0, h(3.8, 3, -2.9), h(6.8 + flare * 0.51, A * 0.77 + v[24 + s], -4.6 + v[26 + s]), 1.38, 0);
+    if (fan) addShard(0, h(4.6, 0.34, -2.17), h(14.1 + v[22 + s] * 1.8, 4.52 + v[15 + s], -7.7), 2.02, 2);
+  }
+  for (const l of m.limbs) {
+    const { r, main, elbow: b, shoulder: a } = l,
+      k = r < 0 ? 1 : 2,
+      Q = bases[k].q;
+    const shard = (start, tip, w, kind) => addShard(k, Q(...start), Q(...tip), w, kind);
+    const fork = 0.52 + 2.6 * m.charge + 0.76 * (m.surge || 0),
+      z = main ? 1.15 : -0.38;
+    // The main cleave runs from the forearm to the former fingertips.
+    shard([-0.8, -1, -5], [0.5, 1.35, 10 + z], 4.26, 1);
+    shard([-1, 1, -3], [-0.42, 2.1 + fork, 19 + z + v[26 + r]], 2.98, 0);
+    shard([-0.75, -1, -2], [0.1, -2.5 - fork, 16.76 + z + v[41 + r]], 2.58, 0);
+    shard([2, -1, -3], [3.4 + 0.6 * fork, 0.7, 9.7 + z], 3.12, 2);
+    shard([0, 1.6, 0], [3.7, 6.2 + v[31 + r], 8.4], 2.59, 1);
+    shard([0.25, -0.1, -3.1], [6.7, -2.3, 4.7 + z], 2.48);
+    shard([1, -1, -5], [4.1, -4.33, 2.45], 1.9, 1);
+    addShard(k, lerp(b, l.wrist, 0.31), inside(add(b, [r * 6.4, -1.8, -7])), 2.56, 1);
+    addShard(k, lerp(a, b, 0.28), add(a, [r * (main ? 8 : 5), main ? 7 : 3, -7.2]), main ? 2.64 : 1.89);
+    addShard(k, lerp(a, b, 0.31), add(a, [r * 6.8, 1.4, -4.4]), 2.22, 1);
+  }
+  return { mesh, bases, red: ruby[t] };
+}
+function splinters(R, m, G, index) {
+  const h = clamp(m.heat);
+  for (const { joint, p, tip, w, tint, flat, cap, twist } of G.mesh) {
+    if (joint !== index) continue;
+    // Stable facets at the wrist. Carry the local cross-section with the bone.
+    const dir = unit(sub(tip, p)),
+      base = G.bases[index].q;
+    const reference = index ? unit(sub(base(1, 0, 0), base(0, 0, 0))) : unit(sub(base(0, 0, 1), base(0, 0, 0)));
+    const a = cross(dir, reference);
+    const basis = unit(hypot(...a) > 0.08 ? a : cross(dir, [0, 1, 0])),
+      tangent = unit(cross(dir, basis));
+    const red = ruby[tint],
+      span = [],
+      end = [];
+    const energy = clamp(h * 0.64 + 0.17 * m.charge + 0.13 * (m.surge || 0));
+    for (let k = 0; k < 5; k++) {
+      const a = twist + (k * 2 * PI) / 5,
+        offset = mul(add(mul(basis, cos(a)), mul(tangent, sin(a) * flat)), w);
+      span.push(inside(add(lerp(p, tip, 0.35 + 0.07 * cos(a)), offset)));
+      end.push(
+        inside(add(lerp(p, tip, cap ? 0.82 + 0.14 * sin(a) : 0.72 + 0.1 * sin(a)), mul(offset, cap ? 0.72 : 0.48))),
+      );
+    }
+    for (let i = 0; i < 5; i++) {
+      const j = (i + 1) % 5,
+        a = span[i],
+        b = span[j],
+        c = end[i],
+        d = end[j];
+      const val = [4.72, 2.25, 0.82, 4.51, 2.42][i] + energy * 1.76,
+        hot = round(energy * val * 30);
+      R.tri(p, a, b, shade(red, val - 2), 0.12);
+      R.tri(a, b, c, shade(red, val - 0.82), 0.14, hot);
+      R.tri(b, c, d, shade(red, val + 0.32), 0.14, hot);
+      R.tri(c, d, tip, shade(red, val + (cap ? 1.5 : 0.67)), 0.15, hot);
+    }
+    R.line(span[2], end[2], shade(red, 1.15 + h * 1.3), 0.4, 0.17);
+    R.line(lerp(span[0], end[0], 0.24), end[0], shade(red, 3.42 + energy * 3.12), 0.43, 0.32, round(h * 151));
+    R.line(end[0], tip, shade(red, 5.17 + energy * 3.54), 0.46, 0.5, round(h * 235));
+    if (w > 2.15) {
+      // A chipped edge, a dark mineral band and a lit cleavage plane.
+      const v = lerp(span[3], end[3], 0.58);
+      const u = lerp(span[4], end[4], 0.47);
+      R.line(u, v, shade(red, 1.15 + energy), 0.4, 0.28);
+      R.line(lerp(v, u, 0.36), lerp(span[3], end[3], 0.85), shade(red, 4.9 + 2.8 * energy), 0.4, 0.6, round(156 * h));
+      R.line(lerp(span[0], end[0], 0.79), end[0], shade(red, 5.65 + 3 * energy), 0.4, 0.69, round(h * 242));
+    }
+    if (w > 2.3) R.line(lerp(end[3], tip, 0.45), tip, shade(red, 4.7 + energy * 3.8), 0.4, 0.63, round(h * 219));
+  }
+}
+function drawHead(R, m, G) {
+  const H = G.bases[0].q,
+    { limb, line, oval } = R,
+    h = clamp(m.heat),
+    hot = round(235 * h);
+  const gap = m.charge * 1.42 + clamp(m.gape - 0.25) * 0.81 + (m.listen || 0) * 0.93;
+  oval(H(0, -1.12, -1.2), 5.8, 4.7, 4.9, scar, 0.12);
+  limb(H(0, -4, 2), H(0, 0.1, 2.6), 4.2, 5.06, dark, -1);
+  oval(H(0, 0.83, 2.89), 4 + gap, 4.54, 3.16, dark, -2);
+  for (const s of [-1, 1]) {
+    const q = (x, y, z) => H(s * x, y, z);
+    const W = 4.3 + gap;
+    // Jagged, still vascular halves of the cranium and torn lower mandible.
+    limb(q(2.46, -4.37, 3.9), q(W + 0.64, 2.8, 2.4), 2.18, 2.45, scar, 0.23);
+    limb(q(2.58, -4.73, 4.42), q(W + 0.86, 0.4, 3.8), 1.49, 1.81, bone, -0.79);
+    limb(q(W + 0.45, 0.15, 4.15), q(W + 2.6, 6.9, 1.83), 1.42, 0.46, bone, 0.32);
+    limb(q(1, -6.5, 4.79), q(3.82, -4.06, 4.52), 0.82, 1.2, scar, 0.41);
+    line(q(0.86, -5.58, 5.51), q(3.13, -4.14, 5.46), bone[4], 0.49, 1.15);
+    for (let i = 0; i < 3; i++) {
+      const y = i * 2.11 - 3.72,
+        x = W - 1.1 + i * 0.72;
+      line(q(x, y, 5.58), q(x - 1.16, y + 0.67, 5.23), bone[i === 0 ? 4 : 3], 0.39, 1.14);
+    }
+    limb(q(4, -5, 1), q(6, -0.24, -0.6), 1.43, 1.63, flesh, -0.18);
+    line(q(W - 1.64, -3.91, 4.9), q(W + 0.4, 2.7, 4.71), shade(G.red, 2 + h * 2), 0.4, 1.41);
+    line(q(W + 0.4, 2.7, 4.71), q(W + 2.3, 6.5, 2.62), shade(G.red, 4 + h * 2), 0.4, 1.26);
+  }
+  splinters(R, m, G, 0);
+  // Torn jawbone and hanging nerve filaments just inside the crown.
+  for (const s of [-1, 1]) {
+    const q = (x, y, z) => H(x * s, y, z),
+      w = 4.44 + gap;
+    const cheek = q(w + 0.17, 0.74, 5.08),
+      split = q(w - 0.94, -2.8, 5.64);
+    const tooth = q(1.53, -5.2, 5.36),
+      flick = m.breakage ? 0 : sin(m.angle * 2 + s) * 0.56;
+    limb(cheek, split, 1.12, 0.76, bone, -0.5, 0.37);
+    line(q(w, 1.14, 5.52), q(w + 1.8, 4.95, 4.66), bone[3], 0.39, 0.7);
+    line(split, tooth, scar[4], 0.46, 1.2);
+    line(q(w - 0.77, -1.73, 5.74), q(w - 1.78, -0.96, 5.9), bone[5], 0.43, 1.33);
+    line(q(w - 1.61, -3.25, 5.81), q(w - 2.41, -2.39, 5.98), bone[4], 0.43, 1.24);
+    line(q(w + 0.49, -0.84, 5.55), q(w - 0.78, -1.34, 5.87), scar[1], 0.4, 1.49);
+    line(q(3.21, -4.4, 5.19), q(1.35, -5.47, 5.7), bone[4], 0.44, 1.24);
+    const cord = q(w - 0.74, -5.71 + flick, 4.62);
+    line(split, cord, scar[3], 0.4, 1.12);
+    line(cord, q(w - 1.18 + flick, -7.87 + s, 4.61), scar[2], 0.41, 0.66);
+  }
+  // A crooked, branching fault recessed inside the split.
+  if (h > 0.03) {
+    const energy = clamp(h + 0.16 * (m.surge || 0)),
+      p = H(-0.41, -0.58, 6.31);
+    const top = H(0.89, 3.13 + gap, 5.87),
+      base = H(0.36, -3.18, 6.05);
+    limb(base, p, 0.76, 1.14 + 0.28 * gap, G.red, h * 2.39, 0.64, hot);
+    line(p, H(-2.27, 1.72, 5.93), shade(G.red, 2.62 + energy * 3.83), 0.45, 1.18, hot);
+    line(top, H(-0.13, 1.9, 5.94), shade(G.red, 2.41 + energy * 3.6), 0.45, 1.27, hot);
+    line(H(-0.13, 1.9, 5.94), H(0.43, 0.67, 6.27), shade(core, 1 + energy * 3.8), 0.45, 1.43, hot);
+    line(H(0.43, 0.67, 6.27), p, shade(core, 3.31 + energy * 3.65), 0.45, 1.43, hot);
+    line(p, base, shade(core, 2.12 + energy * 3.72), 0.46, 1.91, hot);
+    line(p, H(1.6, -1.12, 6.14), shade(G.red, 2.7 + energy * 3.2), 0.4, 1.29, hot);
+    if (m.charge > 0.58) {
+      line(H(-1, 1, 6), H(-0.32, 3.48, 5.82), shade(G.red, 4.53 + energy * 2.8), 0.47, 1.16, hot);
+      line(H(-0.2, 0.2, 6.23), H(0.71, -1.62, 6.26), core[6], 0.44, 2.21, hot);
+    }
+  }
+}
+function drawArm(R, m, l, G) {
+  const { limb, oval, line } = R,
+    { elbow: b, wrist: w, shoulder: a, r, main } = l;
+  const k = r < 0 ? 1 : 2,
+    Q = G.bases[k].q,
+    h = clamp(m.heat),
+    hot = round(h * 230);
+  limb(b, w, 3.4, 4.32, scar, 0.43);
+  oval(w, 4.33, 4.24, 4.41, scar, 0.51);
+  for (let i = 0; i < 4; i++) {
+    const C = (i * PI) / 2 + 0.4,
+      x = cos(C),
+      y = sin(C);
+    const off = [r * 2.71 * x, 0.2, 2.8 * y];
+    const start = add(b, off),
+      stop = Q(x * 3.36, y * 3.23, 1.56);
+    const t = add(lerp(start, stop, 0.38), [r * 1.17 * x, -0.66, 0.88 * y]);
+    limb(start, t, 1.23, 1.44, flesh, -0.33);
+    limb(t, stop, 1.52, 0.82, scar, 0.38);
+    line(start, t, shade(G.red, 1.75 + h * 3), 0.42, 0.93, hot * 0.34);
+  }
+  limb(lerp(a, b, 0.3), add(b, [r * 1.16, 0, 0]), 1.64, 3.14, scar, 0.1);
+  // Fine severed tendon trails from each elbow. It stiffens on charge.
+  let p = add(b, [r * 2, -0.8, -0.4]);
+  for (let j = 1; j <= 6; j++) {
+    const f = j / 6,
+      q = inside(
+        add(b, [r * (2 + f * 2 + sin(f * 5 - m.angle) * 1.36), -0.8 - f * (main ? 10 : 6), -f * (3 + m.aim * 5)]),
+      );
+    limb(p, q, 1.07 - f * 0.54, 0.94 - f * 0.53, scar, -0.61);
+    p = q;
+  }
+  splinters(R, m, G, k);
+
+  for (const side of [-1, 1]) {
+    const root = add(b, [r * 2.58, 0.7, side * 1.32]);
+    const seam = Q(3.76, side * 1.49, 1.21),
+      flare = Q(2.12, side * (2.87 + m.charge), 12.3);
+    line(root, seam, shade(G.red, 2.15 + 2.65 * h), 0.48, 1.08, hot * 0.62);
+    line(seam, flare, shade(G.red, 2.11 + 2.1 * h), 0.41, 1.19);
+  }
+  const A = Q(4.5, 0.52, -1.34),
+    B = Q(4.9, 0.04, 4),
+    C = Q(3.61, -0.84, 9.8);
+  line(A, B, shade(G.red, 3.11 + h * 4), 0.42, 0.73, hot);
+  line(B, C, shade(core, 1 + h * 4.79), 0.4, 0.7, hot);
+  // Ragged plates stand out from the soft forearm. A wave travels from
+  // each shoulder down to its half of the lens, finishing at lock.
+  const outside = add(b, [r * 3.15, 0.6, 0]),
+    fold = add(lerp(b, w, 0.56), [r * 3.72, 0.93, 0.3]);
+  const folds = [add(a, [3.32 * r, 0.46, 1]), outside, fold, Q(4.44, 0.06, 1.6), Q(3.64, 0.69, 6.35), Q(1.7, 0.98, 10)];
+  for (let j = 0; j < folds.length - 1; j++) {
+    const v = folds[j],
+      u = folds[j + 1],
+      power = clamp(1 - abs((m.conduct || 0) * 6 - j - 0.83) * 0.9);
+    const ridge = add(lerp(v, u, 0.51), [r * 0.39, 1.13, 0.65]);
+    line(v, ridge, shade(G.red, 2.4 + 2.21 * h + 3.56 * power), 0.39, 0.62, hot * 0.77);
+    line(ridge, u, shade(G.red, 1.32 + 1.68 * h + 4.4 * power), 0.4, 0.47, hot * 0.52);
+    if (j === 2 || j === 3)
+      line(ridge, add(ridge, [0.77 * r, 1.54, -1.12]), shade(G.red, 3.89 + h * 1.63), 0.44, 0.66, hot * 0.73);
+  }
+  if (m.aim > 0.76) {
+    // A shared accretion closes the gap, then opens to the bore.
+    const hub = lerp(m.bore, lerp(...m.limbs.map((a) => a.wrist), 0.5), 0.33);
+    const join = clamp((m.aim - 0.76) / 0.24);
+    limb(hub, m.bore, 3.21 * join, 2.76 * join, dark, 0.1);
+    for (const sign of [-1, 1]) {
+      const root = Q(-1.24, sign * 3.51, 4.89),
+        tip = add(m.bore, [r * 1.63, sign * 2.7, -0.66]);
+      const tooth = Q(-2.42, sign * 2, 10.55);
+      R.tri(root, tooth, tip, shade(G.red, 3.6 + h * 1.8), 0.32, hot * 0.56);
+      line(root, tooth, shade(G.red, 2.1 + 3 * h), 0.4, 0.78, hot * 0.61);
+      line(tooth, tip, shade(G.red, 4.1 + 2.41 * h), 0.4, 0.68, hot * 0.78);
+    }
+    line(add(hub, [0, 1.21, 0]), m.bore, shade(core, 2.6 + h * 4), 0.4, 3.4, hot);
+    const p = Q(-3.08, -0.39, 5.41),
+      q = Q(-3.41, 0, 13.42);
+    limb(p, q, 1.27, 1.65, core, 1.6 + m.charge * 2, 0, hot);
+    line(q, m.bore, shade(core, 3 + h * 4), 0.45, 0.9, hot);
+    if (join > 0.9) {
+      const A = add(m.bore, [0, 0.5, 0]);
+      R.oval(A, 1.25, 1.32, 1.19, core, 2.1 + 1.85 * h, 1.66, hot);
+      line(add(A, [0, -0.94, 0]), add(A, [0, 0.94, 0]), core[6], 0.43, 3.7, hot);
+    }
+  }
+}
+module.exports = { crownNames, growthFor, sockets, articulate, drawArm, drawHead, ruby };

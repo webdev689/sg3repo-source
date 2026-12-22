@@ -24,6 +24,7 @@ pub(crate) fn mission_damage(foe: &Enemy, damage: f64) -> f64 {
     let full = match foe.kind {
         Kind::Skitter => 48.,
         Kind::Bulwark => 950.,
+        Kind::Husk if foe.flicker.is_some() => 144.,
         Kind::Soldier | Kind::Husk => 100.,
     };
     foe.full * (damage / full)

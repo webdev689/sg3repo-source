@@ -7,8 +7,8 @@
  *  the ship's deck. */
 export type Screen = 'title' | 'crossing' | 'transit' | 'debrief' | 'hub';
 
-/** A form a mission opens: the account, the recruit's look and the recruit's history. */
-export type Form = 'account' | 'create' | 'history';
+/** A form a mission opens: the account, a vessel or the commander's appearance and history. */
+export type Form = 'account' | 'commission' | 'create' | 'history';
 
 /** The mission's settings where the player is now. */
 export interface MissionStage {

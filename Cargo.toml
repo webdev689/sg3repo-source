@@ -38,4 +38,4 @@ strip = true
 # Keep the shared mission, including soldier tactics and field recovery, within both WebAssembly budgets.
 # Optimise for size in the rules crate while leaving the WebAssembly entry points at their default level.
 [profile.release.package.mission]
-opt-level = "s"
+opt-level = "z"

@@ -23,7 +23,7 @@ impl Run {
             return true;
         }
         if step == Step::Transit && t >= 2.35 {
-            self.enter(Step::Meeting);
+            self.enter(if self.profile.intro.is_some() { Step::Commission } else { Step::Meeting });
             return true;
         }
         if step == Step::Meeting && prev < 4.3 && t >= 4.3 {
@@ -31,7 +31,11 @@ impl Run {
         }
         if step == Step::Radio {
             if prev < 0.65 && t >= 0.65 {
-                let line = format!("Search Four, this is Venn. {}, come in. Give me a signal.", self.profile.alias);
+                let line = if self.profile.intro.is_some() {
+                    "Search Four, this is Command. Your suit just came back online. Can you hear me?".into()
+                } else {
+                    format!("Search Four, this is Venn. {}, come in. Give me a signal.", self.profile.alias)
+                };
                 self.com(line, 4.65, "Venn");
             }
             if prev < 5.5 && t >= 5.5 {
@@ -93,7 +97,11 @@ impl Run {
     /// The places a press of `use` moves the story on: the starting weapon, the Gatling's drop, the pad and the ship.
     pub(crate) fn use_place(&mut self) {
         let thrown = self.thrown.map(|thrown| self.near(thrown.x, thrown.z));
-        if self.step == Step::Search && self.near(0.0, 294.0) < 2.65 {
+        if self.step == Step::Search {
+            let taken = if self.has_rack() { self.take_from_rack() } else { self.near(0.0, 294.0) < 2.65 };
+            if !taken {
+                return;
+            }
             self.gun = self.profile.starter;
             if let Some(starter) = self.profile.starter {
                 self.issue_primary(starter);

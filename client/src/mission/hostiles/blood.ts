@@ -1,5 +1,6 @@
 // Blood v2 native cells. The spray and drip sheets include their own floor pixels.
 // Crop above the contact line and lay the paired deposits on the actual deck.
+import { exposure } from './lattice.ts';
 import { artPicture } from '../fetch.ts';
 import type { G, Picture } from '../render/g.ts';
 import type { Cut } from '../scene/trauma.ts';
@@ -48,7 +49,7 @@ export function bloodCel(name: Sheet, column: number, row: number, limit?: numbe
   return canvas;
 }
 
-const wounds = new WeakMap<Cut, { source: Picture; painted: Picture; tick: number }>();
+const wounds = new WeakMap<Cut, { source: Picture; painted: Picture; tick: number; cel: number | undefined }>();
 const wet = ['#260f1e', '#470f20', '#781427', '#a41b29', '#ce2a2d', '#f3573a', '#ff9c75'] as const;
 
 // Use the rig's own painted silhouette, keeping untouched shared cels immutable.
@@ -57,7 +58,8 @@ export function scarred(g: G, source: Picture, sites: Cut[], time: number, h: nu
   const last = sites.at(-1)!;
   const tick = Math.min(12, Math.floor((time - last.born) * 20));
   const previous = wounds.get(last);
-  if (previous && previous.source === source && previous.tick === tick) return previous.painted;
+  const cel = exposure(source);
+  if (previous && previous.source === source && previous.tick === tick && previous.cel === cel) return previous.painted;
   const painted = previous?.painted ?? new OffscreenCanvas(source.width, source.height);
   const b = painted.getContext('2d')!;
   b.clearRect(0, 0, source.width, source.height);
@@ -84,7 +86,7 @@ export function scarred(g: G, source: Picture, sites: Cut[], time: number, h: nu
     }
   }
   b.globalCompositeOperation = 'source-over';
-  wounds.set(last, { source, painted, tick });
+  wounds.set(last, { source, painted, tick, cel });
   g.dirty(painted);
   return painted;
 }

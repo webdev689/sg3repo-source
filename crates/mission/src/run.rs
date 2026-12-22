@@ -26,6 +26,8 @@ pub(crate) struct Injury {
 pub struct Run {
     pub furthest_z: f64,
     pub rescue: Option<crate::rescue::Rescue>,
+    /// Time when the blast cleared the twisted hatch.
+    pub rack_at: Option<f64>,
     pub scout_at: Option<f64>,
     pub breach_at: Option<f64>,
     pub turbine_at: Option<f64>,
@@ -81,6 +83,8 @@ pub struct Run {
     pub step_timer: f64,
     pub door: f64,
     pub kills: u32,
+    /// Player kills since the last checkpoint. Replaying an encounter discards this attempt.
+    pub(crate) unconfirmed_kills: u32,
     pub(crate) loot: crate::loot::Field,
     pub alarm: f64,
     /// When each store was used, by id.
@@ -163,6 +167,7 @@ impl Run {
             dead: false,
             furthest_z: 430.,
             rescue: None,
+            rack_at: None,
             scout_at: None,
             breach_at: None,
             turbine_at: None,
@@ -187,6 +192,7 @@ impl Run {
             step_timer: 0.0,
             door: 0.0,
             kills: 0,
+            unconfirmed_kills: 0,
             loot: crate::loot::Field::default(),
             alarm: 0.0,
             used: [None; 11],
@@ -293,6 +299,16 @@ impl Run {
 
     /// `checkpoint(step)`.
     pub(crate) fn checkpoint(&mut self, step: Step) {
+        // A pickup, tag or equipment save can be made in the middle of a fight.
+        // Only a checkpoint retires the enemies that would otherwise respawn.
+        let credit = core::mem::take(&mut self.unconfirmed_kills);
+        if let Some(intro) = &mut self.profile.intro
+            && !self.profile.cleared
+            && !self.profile.practice
+            && !self.profile.drill
+        {
+            intro.kills = intro.kills.saturating_add(credit);
+        }
         self.profile.save = step;
         self.respawn = step;
         self.save();
@@ -315,6 +331,7 @@ impl Run {
         self.n += 1;
         self.host.push(Enemy {
             rifle: (kind == Kind::Soldier).then(|| crate::faction::Rifle::new(self.n)),
+            flicker: None,
             fallout: crate::casualty::Aftermath::default(),
             kind,
             x,

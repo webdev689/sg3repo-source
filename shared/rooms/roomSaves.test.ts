@@ -17,7 +17,14 @@ test('a player joins with the file their account saved last, and each file their
   assert.equal(fresh.welcome().saved, null);
   playedToTheAccount(host, clock, fresh);
   await settled();
-  assert.match(saves.files.get('fresh') ?? '', /"alias":"Kestrel","look"/);
+  const saved = JSON.parse(saves.files.get('fresh') ?? '{}') as {
+    alias: string;
+    look: unknown;
+    intro: { seed: number; commander: boolean };
+  };
+  assert.equal(saved.alias, 'Kestrel');
+  assert.ok(saved.look && Number.isInteger(saved.intro.seed));
+  assert.equal(saved.intro.commander, false);
   assert.equal(saves.files.get('returning'), AT_THE_BREACH, 'nothing saved yet');
   assert.deepEqual([fresh.closed, returning.closed], [null, null]);
 });

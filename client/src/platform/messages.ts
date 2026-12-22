@@ -5,6 +5,7 @@ import type { DesktopAsk } from './desktop.ts';
 import type { EnvoyMenu } from './envoys.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
+import type { Starfarer } from './starfarer.ts';
 import type { SocialSnapshot } from './social.ts';
 import type { Line } from './words.ts';
 import type { WeaponEffect } from './weaponEffects.ts';
@@ -212,6 +213,11 @@ export interface Paused {
   readonly furthestZ?: number;
   readonly step: string;
   readonly alias: string;
+  /** A mission-assigned Starfarer takes precedence over a local roster preview. */
+  readonly soldier?: Starfarer;
+  readonly fieldTeam?: string;
+  readonly anonymous?: boolean;
+  readonly vesselName?: string;
   /** The commander's own saved appearance, separate from the member in the field. */
   readonly commanderLook?: Look;
   /** Whether the current location allows the Commander to change outfits. */
@@ -242,6 +248,8 @@ export interface Paused {
   /** The fallen whose tag is in reach, or null. */
   readonly recover: { readonly id: number; readonly name: string } | null;
   readonly wave: number;
+  /** Search orders follow the sealed passage, then the exposed wall racks. */
+  readonly intake?: { readonly order: string; readonly action: string; readonly hint: string };
   /** While Hale is down this replaces the search and equipment orders. */
   readonly rescue?: { readonly order: string; readonly action: string; readonly hint: string };
   /** Local guidance at pause time, after the final relay has been cleared. */
@@ -283,25 +291,36 @@ export interface Paused {
 export type Menu =
   /** Registration: whether progress can be kept in this browser. */
   | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean }
+  /** Registry values are provisional until the player commissions the ship. */
+  | { readonly kind: 'commission'; readonly recruit: string; readonly name: string; readonly livery: number }
   /** Character creation: each option of the crew's look, by its name, in the order its rows are shown. */
   | {
       readonly kind: 'create';
+      readonly vesselName?: string;
       readonly alias: string;
       readonly look: Look;
       readonly options: Readonly<Record<string, readonly string[]>>;
     }
-  /** History: the gun each shelter or faith issues, by its index, or null where the issue is random. */
+  /** The commander's background is independent of the recruit's field loadout. */
   | {
       readonly kind: 'history';
       readonly alias: string;
       readonly origin: number;
       readonly path: number;
-      readonly issue: readonly (Gun | null)[];
+      readonly vesselName?: string;
+      /** Only pre-registry campaigns still use the legacy history issue. */
+      readonly issue?: readonly (Gun | null)[];
     }
   | Paused
   /** The step a retry returns to. */
   | { readonly kind: 'defeat'; readonly respawn: string }
-  | { readonly kind: 'complete'; readonly tags: number; readonly practice: boolean; readonly bank?: LootBalance };
+  | {
+      readonly kind: 'complete';
+      readonly tags: number;
+      readonly practice: boolean;
+      readonly vesselName: string;
+      readonly bank?: LootBalance;
+    };
 
 /** The scene control also offers an exit while the deck is waiting for Sol Court. */
 export type SkipLabel = 'scene' | 'cancel' | 'keys' | 'pad' | 'touch';
@@ -322,6 +341,9 @@ export type Choice =
   | { readonly kind: 'register'; readonly alias: string; readonly password: string }
   /** A returning player's sign-in, checked as registration's entry is; the accounts may refuse it. */
   | { readonly kind: 'signIn'; readonly alias: string; readonly password: string }
+  /** A live paint preview never writes into the campaign. */
+  | { readonly kind: 'livery'; readonly livery: number; readonly vessel: string }
+  | { readonly kind: 'commission'; readonly name: string; readonly livery: number }
   /** The look as character creation changed it, each time it changes. */
   | { readonly kind: 'look'; readonly look: Look }
   | { readonly kind: 'turnCommander'; readonly direction: -1 | 0 | 1 }
@@ -331,7 +353,7 @@ export type Choice =
   /** The history as it changed, each time it changes. */
   | { readonly kind: 'history'; readonly origin: number; readonly path: number }
   | { readonly kind: 'editLook' }
-  | { readonly kind: 'resumeSearch' }
+  | { readonly kind: 'confirmHistory' }
   /** The pause menu closes: Resume, its Escape or P, or the pad's B or Start. */
   | { readonly kind: 'resume' }
   /** Resume the mission with a request for the carried weapon. */
@@ -380,7 +402,7 @@ export type MenuSaid =
   /** The recruit's portrait as the game last painted it, for the open menu's picture. */
   | { readonly kind: 'portrait'; readonly picture: ImageBitmap }
   /** The equipped character in the pause hangar. */
-  | { readonly kind: 'pauseActor'; readonly picture: ImageBitmap }
+  | { readonly kind: 'pauseActor'; readonly picture: ImageBitmap; readonly soldier?: boolean }
   /** The accounts refused the account screen's entry, in words for the player. */
   | { readonly kind: 'accountRefused'; readonly why: string }
   /** What a screen reader is told. */

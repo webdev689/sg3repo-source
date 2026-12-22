@@ -7,6 +7,12 @@ code:
   - client/src/mission/passageDialogue.ts
   - client/src/mission/records.ts
   - crates/mission/src/contact.rs
+  - crates/mission/src/armory/rack.rs
+  - crates/mission/src/armory/rack_tests.rs
+  - client/src/mission/scene/intake.ts
+  - client/src/mission/wreck/locker.ts
+  - client/src/mission/wreck/rackGate.ts
+  - client/src/mission/wreck/rackPlates.ts
   - crates/mission/src/maze.rs
   - crates/mission/src/route.rs
   - client/src/mission/scene/recorder.ts
@@ -22,7 +28,7 @@ code:
 # First Contact
 
 The player has control when the two Skitterlings first move at the far end of the intake.
-Give the crawl a clear sightline between the rifle and the pressure door. The room owns the
+Give the crawl a clear sightline between the mounts and the pressure door. The room owns the
 actors. They keep their IDs and damage through pickup, disappearance into the duct and re-entry.
 Use the existing Lattice rigs and the same death, stagger and hit feedback as later combat.
 Keep the door, ribs and vent grilles in world space under [[How the World Is Drawn]].
@@ -35,7 +41,7 @@ briefings use the same approach markers. Waiting at the start cannot advance the
 
 | Passage | Route toward decreasing Z | Landmark and reveal |
 | --- | --- | --- |
-| Triage | 426 to 302 | Climb from the berth past the treatment bays. First movement at Z 303. |
+| Triage | 426 to 302 | Climb from the berth past the treatment bays. The last bend reveals the jammed hatch. |
 | Pumps | 284 to 204 | Cross the broken shutter and climb to Iles. The last descent reveals the two breakers. |
 | Quarantine | 189 to 77 | Cross the isolation ward and Okafor’s station. The last bends conceal the archive guards. |
 | Ossuary | 62 to −48 | Leave both recorders behind. Climb to Reyes and descend toward the orbital tutorial. |
@@ -57,15 +63,36 @@ body during playback to stop it. Pause → Squad keeps the text.
 
 ## The intake
 
+The map, radio and wrist reveal the blocked route at Z 312. The emergency case at Z 304
+supplies one frag. A missed throw can be replaced as soon as its fuse and blast finish.
+Only a physical blast at the cracked weld opens the way. The training charge cannot hurt
+the recruit. Bullets, a sprint jump and the old pickup position do not bypass the hatch.
+The blast saves the open hatch immediately. Leaving before choosing a weapon returns the
+recruit to the empty case with the passage open. The scouts wait for the next crossing.
+
+The room reveals ten mounts after the breach. The two sides offer different foundries in
+each of five classes, with one working weapon per firing variant. The room rolls the stock
+from the saved campaign seed on a separate stream. The first shot in a fight still uses
+combat randomness. The opened seal updates the navmesh, the wrist and both camera modes.
+The room gives the blast 1.2 seconds to clear before announcing the armory or accepting
+a weapon choice. Walking during the blast is safe. The visor goes quiet at a mount.
+
+Inspect either wall within 1.6 metres and use the displayed weapon to commit. Where
+two mounts overlap, looking toward one favors that weapon. Turning away from the wall
+clears the selection. The primary, sight and original empty mount persist through death
+and reconnects. Later refits leave that mount empty. The power deck has its own demolition
+locker, tougher seal and ordinary blast damage. Returning files without an expedition
+keep their old floor pickup.
+
 | Clock | What the player can see or hear |
 | --- | --- |
-| Search | Two distant crawlers cross, separate, climb and go quiet inside opposite ducts. |
-| Rifle pickup | Save Breach. Keep control of the player and hold the far lock shut. |
-| 2.8 and 4.2 s | The grilles fail in sequence. Surviving scouts lead a second pair. Venn identifies the Skitterlings. |
+| Cross the broken seal at Z 300 | Two distant crawlers cross, separate, climb and go quiet inside opposite ducts. |
+| Weapon taken | Save Breach. Keep control of the player and hold the far lock shut. |
+| 2.8 and 4.2 s | The grilles fail in sequence. Surviving scouts lead a second pair. The commander identifies the Skitterlings. |
 | 5.55 to 8.63 s | Five irregular blows travel across the door. The player mistakes the noise for a survivor. |
 | 9.2 s | The damaged lock gives. The first silhouettes become visible through the seam. |
 | 9.62 s | The collision barrier releases. Five Husks converge and stumble through in ranks. |
-| Beyond Pumps, Z 217 | Venn briefs the two breakers. Either side can go first. |
+| Beyond Pumps, Z 217 | The commander briefs the two breakers. Either side can go first. |
 
 The same clock drives sound, steel deformation, entry poses and subtitles. Keep negative
 enemy clocks out of the threat count and navigation. The brief view through the opening

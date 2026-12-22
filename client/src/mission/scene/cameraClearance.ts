@@ -6,7 +6,7 @@ import { deckBlocks } from '../keel/keel.ts';
 import { runs, type Stop } from '../passages.ts';
 import type { Camera } from '../render/g.ts';
 import type { Run } from '../run.ts';
-import { naveH, wreckH } from '../wreck/layout.ts';
+import { caseLid, naveH, rackGate, rackSign, wreckH } from '../wreck/layout.ts';
 import { torn } from '../wreck/tornRoof.ts';
 import { depthOf } from './destruction.ts';
 import { outside } from './frame.ts';
@@ -164,6 +164,39 @@ function obstacles(s: Sweep, run: Run, drill: boolean) {
   }
   if (drill || s.farZ < -48) return;
   if (run.contactClosed) s.box(-3.4, 3.4, 283.82, 284.18, wreckH, 0);
+  if (run.rack) {
+    const { x, z: at } = run.rack.supply;
+    s.box(x - 0.455, x + 0.455, at - 0.25, at + 0.25, 0.19, 0);
+    if (s.pad > 0) {
+      // The lid tips away from the aisle, so allow for both upper corners.
+      const lid = at - caseLid.offset;
+      const side = caseLid.width / 2;
+      s.box(x - side, x + side, lid - 0.08, lid + 0.08, caseLid.y + caseLid.height / 2, 0.18);
+      const first = run.rack.slots[0];
+      if (first && run.rack.broken >= 0) {
+        const center = first.z - rackSign.offset;
+        const half = rackSign.width / 2;
+        // Also keep the lens below the crossbar and between the side posts.
+        s.box(
+          -half,
+          half,
+          center - 0.12,
+          center + 0.12,
+          rackSign.y + rackSign.height / 2,
+          rackSign.y - rackSign.height / 2,
+        );
+        s.hall(center - 0.21, center + 0.21, Math.abs(first.x) - 0.115, 4.2);
+        s.hall(rackGate.z - 0.3, rackGate.z + 0.3, rackGate.halfWidth, 3.59);
+      }
+    }
+    const { halfWidth, z, halfDepth, height, halfBay } = rackGate;
+    if (run.rack.broken < 0) s.box(-halfWidth, halfWidth, z - halfDepth, z + halfDepth, wreckH, 0);
+    else {
+      for (const bay of run.rack.slots) {
+        s.box(bay.x < 0 ? -4 : bay.x, bay.x < 0 ? bay.x : 4, bay.z - halfBay, bay.z + halfBay, height, 0);
+      }
+    }
+  }
   for (const w of run.walls ?? []) {
     if (w.kind === 'frag' && w.broken >= 0) continue;
     s.box(w.x - w.w / 2, w.x + w.w / 2, w.z - w.d / 2, w.z + w.d / 2, w.high, 0);

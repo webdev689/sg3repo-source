@@ -146,11 +146,11 @@ function dropLamp(g: G, s: number, z: number): void {
 }
 
 /** The search party's traces and the gallery's hanging fittings from `a` to `b`. */
-export function runDetails(g: G, a: number, b: number, wide = false): void {
+export function runDetails(g: G, a: number, b: number, wide = false, lockers = false): void {
   const here = (z: number) => z >= a && z < b;
-  for (const [k, [s, z]] of kits.entries()) if (here(z)) fieldKit(g, s, z, k);
+  for (const [k, [s, z]] of kits.entries()) if (here(z) && !(lockers && z < 0)) fieldKit(g, s, z, k);
   for (const [s, z] of lamps) if (here(z)) dropLamp(g, s, z);
-  if (!wide) for (const [s, z] of faults) if (here(z)) splitBus(g, s, z, 4);
+  if (!wide && !lockers) for (const [s, z] of faults) if (here(z)) splitBus(g, s, z, 4);
   for (const z of [-5, -17.86, -34.91, -48.8])
     if (here(z)) for (const s of [-1, 1]) markFloor(g, 3, s * 1.09, z, 0.56, 1.43, 0, 0.016);
   const drags = [

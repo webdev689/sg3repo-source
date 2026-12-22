@@ -13,6 +13,7 @@ import { commanderDialogs, commanderPanel, type CommandView } from './commanderC
 import { stampMask } from './menuText.ts';
 import { cell, inventory, line, orbitalGuide, symbol } from './pauseInventory.ts';
 import { missionRoute, pauseObjective } from './introObjective.ts';
+import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
 import { stageOf } from '../platform/introStage.ts';
 
 export { pauseTabs };
@@ -86,13 +87,17 @@ export function pauseVessel(run: Paused): string {
   const [task, detail] = pauseObjective(run);
   const { screen } = stageOf(run.step);
   const aboard = screen === 'hub' || screen === 'debrief';
-  const { stops, current } = missionRoute(run.step);
+  const { stops, current } = missionRoute(run.step, run.vesselName);
   const path =
     '<ol class="routeLine" aria-label="Search route">' +
     stops
       .map(
         (stop, i) =>
-          '<li' + (i === current ? ' aria-current="step"' : i < current ? ' class="done"' : '') + '>' + stop + '</li>',
+          '<li' +
+          (i === current ? ' aria-current="step"' : i < current ? ' class="done"' : '') +
+          '>' +
+          plain(stop) +
+          '</li>',
       )
       .join('') +
     '</ol>';
@@ -302,7 +307,7 @@ export function pausedCard(
   run: Paused,
   prefs: Prefs,
   touchScreen = false,
-  person: Starfarer | null = null,
+  person: Starfarer | null = run.soldier ?? null,
   record: CommandView['record'] = null,
   banner: NonNullable<CommandView['banner']> = {},
   titles?: CommandView['titles'],
@@ -311,7 +316,7 @@ export function pausedCard(
   const first = pauseStart(run);
   const field = context === 'deployment';
   const intro = context === 'intro';
-  const known = !intro && !stageOf(run.step).faceless;
+  const known = !intro && !run.anonymous && !stageOf(run.step).faceless;
   const command: CommandView = {
     banner,
     ...(known && titles && { titles }),
@@ -350,7 +355,7 @@ export function pausedCard(
         : run.practice
           ? 'Vault practice'
           : context === 'vessel'
-            ? 'Iron Vow'
+            ? plain(run.vesselName ?? DEFAULT_VESSEL)
             : 'The Hollow Orbit';
   const seconds = Math.floor(Math.max(0, run.time));
   const time = [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');

@@ -1,0 +1,64 @@
+'use strict';
+const { make } = require('./flicker.cjs');
+const { deaths, cutPoints } = require('./cuts.cjs');
+const { makeFall } = require('./fall.cjs');
+// Preserve V3's pigment pass for runtime wear and tint. Mark only host
+// and detached tissue in the palette so that deck stains keep their colour.
+function markHost(cell) {
+  for (let i = 0; i < cell.length; i++) if (cell[i]) cell[i] &= 0xfeffffff;
+}
+const rigs = new Map(),
+  falls = new Map();
+function memo(map, key, makeItem) {
+  if (!map.has(key)) {
+    if (map.size >= 16) map.delete(map.keys().next().value);
+    map.set(key, makeItem());
+  }
+  return map.get(key);
+}
+function rig(a) {
+  return memo(rigs, [a.outfit, a.seed, a.growthSeed].join('/'), () => make(a));
+}
+function fall(a) {
+  return memo(falls, [a.outfit, a.seed, a.growthSeed, a.id, a.d, a.push ?? -1].join('/'), () => makeFall(a));
+}
+// Compare against the original character depth before splitting anatomy
+// into rear/front passes. At each pixel exactly one detached part wins.
+function effectLayers(a, q) {
+  const r = fall(a).raw(a.f),
+    actor = rig(a);
+  if (a.f < 3) return r;
+  const cuts = cutPoints(a.id, a.f, actor.g);
+  if (!cuts.length) return r;
+  const z = new Float32Array(160 * 112).fill(-1000),
+    anatomy = new Uint32Array(160 * 112);
+  for (const cut of cuts) {
+    const piece = actor.raw(a.id, a.d, a.f, cut, true);
+    markHost(piece.cell);
+    r.spill += piece.spill;
+    for (let k = 0; k < piece.cell.length; k++) {
+      if (!piece.cell[k] || piece.depth[k] <= z[k]) continue;
+      z[k] = piece.depth[k];
+      anatomy[k] = piece.cell[k];
+    }
+  }
+  for (let k = 0; k < anatomy.length; k++)
+    if (anatomy[k]) {
+      const front = q.cell[k] && q.depth[k] < z[k];
+      if (front && !r.front[k]) r.front[k] = anatomy[k];
+      else r.rear[k] = anatomy[k];
+    }
+  return r;
+}
+function composite(a) {
+  const fatal = !!deaths[a.id],
+    q = rig(a).raw(a.id, a.d, a.f, null, fatal, a.from);
+  markHost(q.cell);
+  if (!fatal) return q;
+  const r = effectLayers(a, q);
+  delete q.depth;
+  const cell = r.ground.slice();
+  for (let i = 0; i < cell.length; i++) cell[i] = r.front[i] || q.cell[i] || r.rear[i] || cell[i];
+  return { ...q, cell, spill: q.spill + r.spill };
+}
+module.exports = { composite };

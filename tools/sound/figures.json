@@ -1,5 +1,5 @@
 {
-  "fingerprint": "979f7636",
+  "fingerprint": "ec3ad469",
   "art": [
     "audio-v3/cave",
     "audio-v3/effects",
@@ -35,6 +35,7 @@
     "freesound/shriek",
     "freesound/swap",
     "freesound/throw",
+    "mission/flicker/voice",
     "opening/score",
     "studio/hull.doorBreak",
     "studio/hull.doorHit1",
@@ -151,6 +152,11 @@
         -31.9, -32, -32.2, -31.4, -30.7, -29.5, -29.1, -31.3, -30.7, -31.6, -32, -31.4, -28, -28.2, -29.4, -27.1, -29.4,
         -30.1, -28.9, -30.4, -30.2, -31, -29.9, -28.3, -29.1, -28.7, -28.5, -29.8
       ]
+    },
+    "flicker": {
+      "peak": -7,
+      "rms": -27.1,
+      "curve": [-32.7, -28.4, -25.8, -27.6, -25.1, -25, -23.8, -29.9, -30.1, -30.5]
     },
     "fight": {
       "peak": -5.3,
@@ -520,6 +526,34 @@
       "wireSnap": {
         "peak": -14.2,
         "loudest": -23.3
+      },
+      "flickerIdle": {
+        "peak": -15.9,
+        "loudest": -27.1
+      },
+      "flickerCharge": {
+        "peak": -13.4,
+        "loudest": -22.7
+      },
+      "flickerFire": {
+        "peak": -17.7,
+        "loudest": -26.8
+      },
+      "flickerShift": {
+        "peak": -14,
+        "loudest": -23.3
+      },
+      "flickerHurt": {
+        "peak": -17.4,
+        "loudest": -28
+      },
+      "flickerStun": {
+        "peak": -16.4,
+        "loudest": -25.1
+      },
+      "flickerDeath": {
+        "peak": -13.2,
+        "loudest": -22
       }
     }
   }

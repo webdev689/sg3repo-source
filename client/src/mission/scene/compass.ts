@@ -1,6 +1,7 @@
 // Bearings use the wrist map's axes. Behind the pilot, pins stop at the
 // edge of the tape and a chevron indicates the shorter turn.
 import { compassPin } from './compassPin.ts';
+import { intakeGuide } from './intake.ts';
 import type { Run } from '../run.ts';
 import type { Ctx } from './frame.ts';
 import type { Edges } from './screen.ts';
@@ -68,9 +69,13 @@ export function navigation(run: Run, target = -1, drill = false) {
       distance: Math.ceil(distance(x, z)),
     });
   };
-  const travel = transit(s, p.z, complete, clear, run.furthestZ);
+  const travel = transit(s, p.z, complete, clear, run.furthestZ, !!run.rack);
   if (travel) add(0, travel.z, 0, false, 0, true);
-  else if (s === 'search') {
+  else if (s === 'search' && run.rack) {
+    const guide = intakeGuide(run, false, false);
+    ready = run.rack.near >= 0;
+    if (guide && !ready) add(guide.x, guide.z);
+  } else if (s === 'search') {
     ready = distance(0, rifleZ) < 2.65;
     if ((run.scoutAge ?? age) >= 3.65) add(0, rifleZ);
   } else if (s === 'throw') add(0, drill ? -14 : -50);

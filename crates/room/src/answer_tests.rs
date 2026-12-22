@@ -91,15 +91,15 @@ fn of_several_files_saved_between_two_asks_the_newest_comes_out() {
     };
     play(doing(&[Act::Begin]));
     while play(doing(&[])) == Step::Crossing {}
-    play(doing(&[Act::Account { alias: "Kestrel".into() }]));
-    for _ in 0..3000 {
-        if play(doing(&[Act::Command(Command::Skip)])) == Step::Create {
-            break;
-        }
+    assert_eq!(play(doing(&[Act::Account { alias: "Kestrel".into() }])), Step::Survey);
+    for step in [Step::Descent, Step::Wake, Step::Eyes, Step::Radio, Step::Search] {
+        assert_eq!(play(doing(&[Act::Command(Command::Skip)])), step);
     }
-    assert_eq!(play(doing(&[Act::Look { look: [1; 7] }])), Step::Eyes);
-    let kept = room.take_kept(player).expect("saved at the account and at the look");
-    assert!(kept.contains(r#""save":"history""#), "the look's, the newest: {kept}");
+    let kept = room.take_kept(player).expect("saved at account creation and the radio call");
+    assert_eq!(kept, page.run.profile.json());
+    assert_eq!(page.run.profile.save, Step::Search);
+    assert!(page.run.profile.intro.is_some() && page.run.profile.starter.is_none());
+    assert_eq!(room.take_kept(player), None);
 }
 
 #[test]

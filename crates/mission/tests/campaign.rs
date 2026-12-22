@@ -13,15 +13,13 @@ use mission::{Act, Held, Run};
 use std::collections::BTreeSet;
 
 /// play.cjs's `beats`: every scene, in order.
-const BEATS: [&str; 26] = [
+const BEATS: [&str; 28] = [
     "crossing",
     "account",
     "survey",
     "descent",
     "wake",
-    "create",
     "eyes",
-    "history",
     "radio",
     "search",
     "breach",
@@ -39,11 +37,28 @@ const BEATS: [&str; 26] = [
     "strafe",
     "extract",
     "transit",
+    "commission",
+    "boarding",
+    "create",
+    "history",
     "meeting",
 ];
 /// play.cjs's `saves`: each checkpoint saved, in the order first saved.
-const SAVES: [&str; 11] =
-    ["survey", "create", "history", "search", "breach", "survivors", "vault", "exit", "pad", "extract", "orbit"];
+const SAVES: [&str; 13] = [
+    "survey",
+    "search",
+    "breach",
+    "survivors",
+    "vault",
+    "exit",
+    "pad",
+    "extract",
+    "commission",
+    "boarding",
+    "create",
+    "history",
+    "orbit",
+];
 
 /// The rounds in the gun in hand.
 fn rounds(run: &Run) -> Option<u32> {
@@ -53,6 +68,7 @@ fn rounds(run: &Run) -> Option<u32> {
 /// What play.cjs's loop learns as it flies.
 #[derive(Debug, Default)]
 struct Seen {
+    opened_rack: bool,
     armed: bool,
     beacon: bool,
     ads: bool,
@@ -72,12 +88,29 @@ fn check(seen: &mut Seen, pilot: &Pilot, before: &Run) {
     let first = pilot.first.unwrap_or(Gun::Gatling);
     match step {
         Step::Search if run.gun.is_some() => {
+            assert!(seen.opened_rack);
+            assert_eq!(run.step, Step::Breach);
             assert_eq!(run.gun, Some(first));
-            assert_eq!(run.rounds(first), Some(first.arms().mag));
+            assert_eq!(run.profile.starter, run.gun);
+            assert_eq!(run.profile.intro.as_ref().and_then(|intro| intro.rack), Some(2));
+            assert!(run.profile.armory.is_some());
+            assert_eq!(run.rounds(first), Some(24));
             assert_eq!(run.ordnance, Ordnance::Locked);
+            retry_after_picking_a_rifle(run);
             seen.armed = true;
         }
-        Step::Search => assert!(run.gun.is_none() && run.ordnance == Ordnance::Locked),
+        Step::Search => {
+            assert!(run.gun.is_none() && run.ordnance == Ordnance::Locked);
+            assert!(run.profile.starter.is_none() && run.profile.armory.is_none());
+            if before.rack_at.is_none() && run.rack_at.is_some() {
+                assert!(before.live_frag() && !run.live_frag());
+                assert!(run.profile.rescue_done && run.scout_at.is_none());
+                seen.opened_rack = true;
+            }
+            if !seen.opened_rack {
+                assert!(run.scout_at.is_none() && run.player.z > 300.);
+            }
+        }
         Step::Throw if before.ordnance == Ordnance::Locked => {
             assert_eq!(run.step, Step::Throw);
             assert!(run.thrown.is_none());
@@ -153,7 +186,7 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
         let first = pilot.first;
         if !done.0 && pilot.training_reload {
             assert_eq!(pilot.run.action, Action::Reload);
-            assert_eq!(rounds(&pilot.run), first.map(|gun| gun.arms().mag - 1));
+            assert_eq!(rounds(&pilot.run), Some(23), "one round fired from the wall rifle");
         }
         if !done.1 && pilot.heavy_switch {
             assert_eq!(pilot.run.gun, first);
@@ -162,8 +195,11 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
             assert_eq!(pilot.run.gun, Some(Gun::Gatling));
         }
         if before.step == Step::History {
+            assert_eq!(pilot.run.step, Step::Meeting);
             assert!(pilot.run.profile.starter.is_some_and(|starter| FACTION_KEYS.contains(&starter)));
-            assert_eq!(pilot.run.profile.starter, Some(Gun::Saturnian), "path 3 issues the third");
+            assert_eq!(pilot.run.profile.starter, first, "commander history cannot replace the recruit's rifle");
+            assert_eq!(pilot.run.profile.armory, before.profile.armory);
+            assert_eq!(pilot.run.profile.path, mission::agreement::PATH);
         }
         check(&mut seen, &pilot, &before);
         if log.finished > 0 {
@@ -171,7 +207,10 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
         }
     }
     let run = &pilot.run;
+    assert!(pilot.practice.is_none(), "campaign timed out before the debrief");
     assert_eq!(log.finished, 1, "timed out at {:?}", run.step);
+    assert_eq!(log.count("rupture"), 2, "first the blocked path, then the turbine seal");
+    assert_eq!(log.count("flickerDeath"), 1, "the pilot must clear the specimen gallery");
     assert_eq!(log.defeats, 0);
     assert_eq!(log.scenes.iter().map(|step| step.name()).collect::<Vec<_>>(), BEATS);
     let mut checkpoints: Vec<String> = Vec::new();
@@ -187,6 +226,8 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
     assert_eq!(counts, [2, 3, 1, 1]); // Boost and Gatling each need a committed beacon.
     assert_eq!(seen.peak_wave, 3);
     assert!(seen.fletcher_kills >= 23, "Fletcher must clear the final wave");
+    let soldier = run.profile.intro.as_ref().expect("the returning Starfarer");
+    assert_eq!(soldier.kills + seen.fletcher_kills, run.kills, "only the pilot's kills go on the service record");
     assert!(run.kills >= 107, "all 106 regular opponents and the Bulwark must fall");
     assert!(seen.armed && pilot.training_reload && pilot.heavy_switch && pilot.swapped_back);
     assert!(seen.ads && seen.demolished && seen.mantled && seen.climbed, "{seen:?}");
@@ -213,9 +254,30 @@ fn a_save_resumes_where_it_was_made(saved: &str) {
     }
     assert_eq!(restored.run.step, canon.save);
     assert_eq!((&restored.run.profile.alias, restored.run.profile.look), (&canon.alias, canon.look));
+    assert_eq!(restored.run.profile.intro, canon.intro);
+    assert_eq!(restored.run.profile.armory, canon.armory);
+    if matches!(canon.save, Step::Commission | Step::Boarding | Step::Create | Step::History | Step::Orbit) {
+        assert!(restored.run.gun.is_none() && restored.run.ammo.is_empty(), "armed on {:?}", canon.save);
+    }
     if canon.save == Step::Orbit {
         assert!(canon.cleared && canon.planet == "Raum");
     }
+}
+
+/// Let the first wave finish a copy of this exact run. Retry must reissue the selected frame
+/// with a fresh magazine, the same recruit and the rescue already resolved.
+fn retry_after_picking_a_rifle(run: &Run) {
+    let mut rig = Rig { run: run.clone(), log: Log::default() };
+    rig.until(40., IDLE, |state| state.dead);
+    assert_eq!(rig.log.defeats, 1);
+    rig.act(&Act::Retry { flip_damage: false });
+    assert_eq!(rig.run.step, Step::Breach);
+    assert!(rig.run.profile.rescue_done && rig.run.playable());
+    assert_eq!(rig.run.profile.intro, run.profile.intro);
+    assert_eq!(rig.run.profile.armory, run.profile.armory);
+    assert_eq!(rig.run.gun, run.gun);
+    assert_eq!(rounds(&rig.run), rounds(run));
+    assert_eq!(rig.run.player.hp, 100.);
 }
 
 #[test]
@@ -240,7 +302,7 @@ fn a_defeat_stops_the_clock_and_a_retry_restores_the_checkpoint() {
 }
 
 #[test]
-fn a_history_without_a_starter_rolls_one_of_the_four() {
+fn a_legacy_history_without_a_starter_rolls_one_of_the_four() {
     // play.cjs's trials share one `Math.random`: each run here takes up the generator where the last left it.
     let mut random = Run::new(file("TestVoyager", None), None, PLAIN, SEED).random;
     for path in [0, 5] {

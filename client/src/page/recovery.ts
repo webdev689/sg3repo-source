@@ -1,6 +1,7 @@
+import { plainText } from './starfarerService.ts';
 import { carriedItem } from './itemInspection.ts';
 // A pause reads the current run. The grid shows the field pack on foot and the
-// secured stacks aboard Iron Vow. Quantities stay in the mission's two ledgers.
+// secured stacks aboard the vessel. Quantities stay in the mission's two ledgers.
 import {
   currencies,
   lootColor,
@@ -54,7 +55,7 @@ export function recovered(balance: LootBalance, secured: boolean): Item[] {
 }
 
 /** A debrief can be reopened. These quantities are the balance, never a second award. */
-export function securedSummary(bank: LootBalance): string {
+export function securedSummary(bank: LootBalance, vessel: string): string {
   const lines = ([...currencies, 'medkit'] as const)
     .map((kind) => {
       const item = { kind, tier: 0 };
@@ -62,5 +63,5 @@ export function securedSummary(bank: LootBalance): string {
       return count ? `<li>${lootIcon(item)}${lootName(item)} <strong>${full(count)}</strong></li>` : '';
     })
     .join('');
-  return lines ? `<div class="pRecovered">Secured aboard Iron Vow<ul>${lines}</ul></div>` : '';
+  return lines ? `<div class="pRecovered">Secured aboard ${plainText(vessel)}<ul>${lines}</ul></div>` : '';
 }

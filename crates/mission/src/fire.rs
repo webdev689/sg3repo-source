@@ -91,7 +91,7 @@ impl Run {
     #[must_use]
     pub fn target(&self, foe: &Enemy) -> Option<Struck> {
         let (x, depth, h, dist) = self.sight(foe.x, foe.z)?;
-        if foe.brood_id.is_some() && foe.appearance < 0.42 {
+        if foe.phased() || foe.brood_id.is_some() && foe.appearance < 0.42 {
             return None;
         }
         let assist = self.options.assist;
@@ -394,13 +394,13 @@ impl Run {
             self.rifle_hit(index, gun, dmg, at);
             return;
         }
-        if foe.kind != Kind::Bulwark {
+        if foe.kind != Kind::Bulwark && foe.flicker.is_none() {
             self.panned("flesh", self.pan(foe.x, foe.z));
         }
         if let Some(j) = part {
             self.wound(index, j, dmg, at);
         } else {
-            self.host[index].hp -= dmg;
+            self.lattice_hit(index, dmg);
         }
         self.host[index].hurt = 0.16;
         self.burst(at, "#e7472b", 8, 3.0);
@@ -476,7 +476,7 @@ impl Run {
         self.burst([store.x, 0.36, store.z], "#f66927", 19, 4.28);
         for index in 0..self.host.len() {
             let foe = &self.host[index];
-            if foe.kind == Kind::Bulwark || foe.hp <= 0.0 && foe.kind != Kind::Soldier || foe.t < 0.0 {
+            if foe.phased() || foe.kind == Kind::Bulwark || foe.hp <= 0.0 && foe.kind != Kind::Soldier || foe.t < 0.0 {
                 continue;
             }
             let dist = hypot(&[foe.x - store.x, foe.z - store.z]);
@@ -491,10 +491,8 @@ impl Run {
                 }
                 continue;
             }
-            let foe = &mut self.host[index];
-            foe.hp -= damage;
-            foe.hurt = 0.16;
-            if foe.hp <= 0.0 {
+            self.lattice_hit(index, damage);
+            if self.host[index].hp <= 0.0 {
                 self.kill(index);
             }
         }

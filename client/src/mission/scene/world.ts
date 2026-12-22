@@ -1,5 +1,6 @@
 // The world of a frame (`paint.js` `paintWorld`), drawn through `g` in ChatGPT's order: Raum or the wreck, what
 // stands in it, the stores and stains, the hostiles, the particles, the shots and the frag.
+import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { drawPlayer } from '../crew/fieldPlayer.ts';
 import { bayCarry } from '../recovery.ts';
 import { drawRescueCarry } from '../crew/rescueCarry.ts';
@@ -14,9 +15,11 @@ import type { Camera, Colour, Picture } from '../render/g.ts';
 import { compartments } from '../wreck/compartments.ts';
 import { echoes } from './echoes.ts';
 import { room } from '../wreck/rooms.ts';
+import { drawRack } from '../wreck/locker.ts';
 import { deckLevel } from '../wreck/incline.ts';
 import { contactScene, contactVisible, entryPose } from './scare.ts';
 import { fieldBlood, fragment, stagger } from './spatter.ts';
+import { drawFlicker } from './flicker.ts';
 import type { Host, Kind } from '../run.ts';
 import { aperture, embers, fieldSupplies } from './stage.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from './elsewhere.ts';
@@ -53,7 +56,7 @@ export function creature(
   dir = 0,
   body?: Host,
 ) {
-  const a = Hostiles.frame(k, act, t, mask, dir),
+  const a = Hostiles.frame(k, act, t, mask, dir, body ? g : undefined),
     h = enemySize[k];
   const posed = body ? stagger(body, y, a) : { x, y, z, picture: a };
   const airborne = body?.contact === 'vent' || body?.contact === 'scout';
@@ -165,19 +168,22 @@ export function paintWorld(c: Camera) {
   } else {
     if (profile.drill || s === 'meeting') Wreck.draw(g, t, [], prefs.steady, []);
     else {
-      Wreck.ship(g, t, run.walls, prefs.steady, run.ramps, run.furthestZ, run.bridge);
+      Wreck.ship(g, t, run.walls, prefs.steady, run.ramps, run.furthestZ, run.bridge, !!run.rack);
       if (c.z > 391) {
         drawConduit(g, run, prefs.steady);
-        drawRescueCarry(g, run, profile.look, outsideView);
+        drawRescueCarry(g, run, fieldIdentity(profile).look, outsideView);
       }
       compartments(g, run, prefs.steady);
       echoes(g, run, prefs.steady);
-      if (c.z > 249 && c.z < 337) contactScene(room(g, 300), run, prefs.steady);
+      if (c.z > 249 && c.z < 337) {
+        if (run.rack) drawRack(g, Arms, run.rack, run, prefs.steady);
+        contactScene(room(g, 300), run, prefs.steady);
+      }
     }
     if (c.z < -43) aperture();
     if (['descent', 'wake', 'create'].includes(s) || (s === 'eyes' && u < 0.94)) {
       const a = Crew.body(
-        profile.look,
+        fieldIdentity(profile).look,
         s === 'descent' ? 0 : s === 'wake' ? u : t,
         s === 'descent' || s === 'wake' ? 'rise' : 'idle',
       );
@@ -185,7 +191,7 @@ export function paintWorld(c: Camera) {
       Hostiles.shadow(g, 'husk', 0, 0, 430, 2);
       g.sprite(a, 0, 0, 430, 1.47, 1.96);
     } else {
-      if (s === 'search' && Math.abs(c.z - 294) < 32)
+      if (s === 'search' && !run.rack && Math.abs(c.z - 294) < 32)
         Arms.pickup(g, run.armory?.foundry ?? (profile.starter || 'Crimson'), 0, 0, 294, t, 1, run.armory);
       if (s === 'heavy' || s === 'inbound') gatlingDrop();
       // A player carrying the Gatling may still retrace the wreck before crossing the vault seal.
@@ -196,7 +202,7 @@ export function paintWorld(c: Camera) {
     drawPlayer(
       g,
       run,
-      profile.look,
+      fieldIdentity(profile).look,
       prefs.steady,
       !!profile.boostPack,
       undefined,
@@ -227,6 +233,10 @@ export function paintWorld(c: Camera) {
       g.sprite(wisp(2), x, 0.026 + 0.13 * q - craterDepth(e.x, e.z), e.z, puff * 1.84, puff * 0.55);
     }
     if (!contactVisible(e)) continue;
+    if (e.flicker) {
+      drawFlicker(g, e, prefs.steady, stagger);
+      continue;
+    }
     if (e.kind === 'soldier') {
       // No Lattice emergence. Men enter at full height on the actual ground,
       // with the same foot anchor through a shot, fall and subsequent hits.

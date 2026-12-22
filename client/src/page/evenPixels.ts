@@ -37,3 +37,23 @@ function draw(canvas: HTMLCanvasElement, cssHeight: number): void {
   context.imageSmoothingEnabled = false;
   context.drawImage(picture, 0, 0, canvas.width, canvas.height);
 }
+
+/** Keep both paused bodies through a settings redraw, without crossing the
+ * two bitmap streams when a slow upload returns out of order. */
+export class PauseFigures {
+  private readonly figures = new Map<boolean, ImageBitmap>();
+
+  set(picture: ImageBitmap, soldier = false) {
+    this.figures.get(soldier)?.close();
+    this.figures.set(soldier, picture);
+  }
+
+  entries() {
+    return this.figures.entries();
+  }
+
+  clear() {
+    for (const picture of this.figures.values()) picture.close();
+    this.figures.clear();
+  }
+}
