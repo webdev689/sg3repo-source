@@ -13,6 +13,7 @@ import {
   NO_ANSWER,
   NO_PINGS,
   botUserId,
+  cardColour,
   deferred,
   embed,
   holds,
@@ -194,6 +195,7 @@ export async function transcript(
  */
 async function postTranscript(
   context: BotContext,
+  guildId: string,
   ticket: { readonly id: number; readonly user_id: string; readonly transcribed_to: string },
   channelId: string,
   closerId: string,
@@ -210,6 +212,7 @@ async function postTranscript(
       embeds: [
         embed({
           title: `Ticket ${ticket.id} closed`,
+          color: await cardColour(context, guildId),
           description: `Opened by <@${ticket.user_id}>, closed by <@${closerId}>.${after ? ' What was written since its last transcript.' : ''}`,
         }),
       ],
@@ -252,7 +255,7 @@ async function closeTicket(
   if (!claimed) return 'This ticket is closing already.';
   const held = { ...ticket, transcribed_to: claimed.transcribed_to };
   const { refused, last } = config.logChannel
-    ? await postTranscript(context, held, channelId, userId, textOf(config.logChannel))
+    ? await postTranscript(context, guildId, held, channelId, userId, textOf(config.logChannel))
     : { refused: '', last: held.transcribed_to };
   // A ticket whose transcript or channel Discord refused stays open, so Close can be pressed again; a channel already
   // gone is closed. It keeps the newest message posted, so the next Close posts only what is written after it.
@@ -359,11 +362,17 @@ export const ticketsModule: ServerModule = {
     },
   },
   actions: {
-    async post(context, _guildId, _input, _actor, config) {
+    async post(context, guildId, _input, _actor, config) {
       if (!config.panelChannel) return { ok: false, message: 'Choose the channel for the button first.' };
       const channel = textOf(config.panelChannel);
       const message = {
-        embeds: [embed({ title: textOf(config.panelTitle ?? ''), description: textOf(config.panelText ?? '') })],
+        embeds: [
+          embed({
+            title: textOf(config.panelTitle ?? ''),
+            description: textOf(config.panelText ?? ''),
+            color: await cardColour(context, guildId),
+          }),
+        ],
         components: [{ type: 1, components: [{ type: 2, style: 1, label: 'Open a ticket', custom_id: OPEN_ID }] }],
       };
       // Posting again, after its words are changed, updates the button already there rather than adding another.

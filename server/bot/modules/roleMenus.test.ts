@@ -28,7 +28,7 @@ const componentsOf = (message: ReturnType<typeof menuMessage>) =>
 
 test('role menus: the message each style is posted as', () => {
   const names = new Map([[ROLE_B, 'Blue']]);
-  const buttons = componentsOf(menuMessage(MENU, names, '#336699'));
+  const buttons = componentsOf(menuMessage(MENU, names, 0x336699));
   assert.deepEqual(
     buttons.map((button) => [button.custom_id, button.label]),
     [
@@ -37,9 +37,9 @@ test('role menus: the message each style is posted as', () => {
     ],
   );
   assert.deepEqual(buttons[1]?.emoji, { id: '900000000000000099', name: 'blue', animated: false });
-  const list = componentsOf(menuMessage({ ...MENU, style: 'select', mode: 'unique' }, names, '#336699'));
+  const list = componentsOf(menuMessage({ ...MENU, style: 'select', mode: 'unique' }, names, 0x336699));
   assert.equal(list[0]?.max_values, 1);
-  const reactions = menuMessage({ ...MENU, style: 'reactions' }, names, '#336699');
+  const reactions = menuMessage({ ...MENU, style: 'reactions' }, names, 0x336699);
   assert.deepEqual(reactions.components, []);
   assert.match(String(reactions.embeds[0]?.description), /🔴 Red/);
   assert.equal(emojiOf(''), null);

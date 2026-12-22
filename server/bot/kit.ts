@@ -163,6 +163,10 @@ export function embed(card: {
   };
 }
 
+/** The edge colour a server chose for the cards that have none of their own. */
+export const cardColour = async (context: BotContext, guildId: string): Promise<number> =>
+  colorNumber((await context.config(guildId, 'core'))?.config.accent);
+
 const UNIT_S: Readonly<Record<string, number>> = { s: 1, m: 60, h: 3600, d: 86_400, w: 604_800 };
 
 /** "90s", "10m", "2h", "1d12h", "1w" as seconds, or null. */

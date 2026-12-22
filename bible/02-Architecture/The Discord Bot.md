@@ -65,7 +65,9 @@ server layout, each in `modules/` and named in `registry.ts`.
 
 ## Its look
 
-- **Colours**: the website's palette (`COLOURS` in `law/message.ts`), gold the default accent.
+- **Colours**: the website's palette (`COLOURS` in `law/message.ts`). A case, a log line, a giveaway or a patch
+  note has a colour that says what it is; every other card takes the server's Card colour from the bot's own
+  settings: gold until one is chosen, and brass where the layout sets it.
 - **The welcome card**: the night sky with a crimson haze, stars and a cut-corner frame, in Stargrim Signal, the
   title prompt's pixel letters (`cardLetters.ts`).
 - **Its picture and banner**: the Stargrim S and Raum, from the website's art, set on each deploy where Discord has

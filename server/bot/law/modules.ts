@@ -3,7 +3,7 @@
 // enforced by the bot together.
 
 import type { Level, PermissionName } from './access.ts';
-import { CHANNEL_KIND, type Schema } from './settings.ts';
+import type { Schema } from './settings.ts';
 import { DEFAULT_COLOUR } from './message.ts';
 import { MODERATION_SHAPE } from './moderationShape.ts';
 import { LOGS_SHAPE } from './logsShape.ts';
@@ -55,11 +55,11 @@ export interface BotModule {
   readonly actions?: readonly ModuleAction[];
 }
 
-/** The bot's own settings: who opens the panel, and where the bot reports its own problems. */
+/** The bot's own settings: who opens the panel, and the colour of the bot's cards. */
 export const CORE_SHAPE: BotModule = {
   id: 'core',
   title: 'Bot settings',
-  blurb: 'Who can open this panel, and where the bot reports its own problems.',
+  blurb: "Who can open this panel, and the colour of the bot's cards.",
   group: 'Bot',
   view: 'manager',
   edit: 'owner',
@@ -89,17 +89,10 @@ export const CORE_SHAPE: BotModule = {
         },
       },
     },
-    problemsChannel: {
-      type: 'channel',
-      kinds: [CHANNEL_KIND.TEXT],
-      label: 'Bot problems channel',
-      help: 'The bot posts here when it lacks a permission or Discord refuses it.',
-      default: '',
-    },
     accent: {
       type: 'text',
       label: 'Card colour',
-      help: `The edge colour of the bot's cards, such as ${DEFAULT_COLOUR}.`,
+      help: `The edge colour of the bot's cards that have none of their own, such as ${DEFAULT_COLOUR}.`,
       max: 7,
       default: DEFAULT_COLOUR,
       pattern: '#[0-9a-fA-F]{6}',

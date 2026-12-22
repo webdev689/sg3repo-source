@@ -1,14 +1,15 @@
 // Role menus: members pick their own roles with buttons, a list or reactions. Publishing posts the menu, or edits the
 // message it posted before. Every role the bot gives or takes here is one the menu offers, nothing else.
 
-import { DEFAULT_COLOUR, type Emoji, colorNumber, emojiOf, escapeText } from '../law/message.ts';
-import { type Settings, recordOf, textOf } from '../law/settings.ts';
+import { type Emoji, emojiOf, escapeText } from '../law/message.ts';
+import { type Settings, recordOf } from '../law/settings.ts';
 import {
   BOT_PREFIX,
   type BotContext,
   type Interaction,
   type InteractionReply,
   botUserId,
+  cardColour,
   deferred,
   embed,
   keepPost,
@@ -38,7 +39,7 @@ const menusOf = (config: Settings) => (config.menus ?? []) as Menu[];
 const offeredOf = (menu: Menu) => menu.options.filter((option) => option.role);
 
 /** The message a menu is posted as. */
-export function menuMessage(menu: Menu, roleNames: ReadonlyMap<string, string>, accent: string) {
+export function menuMessage(menu: Menu, roleNames: ReadonlyMap<string, string>, color: number) {
   const options = offeredOf(menu);
   const labelOf = (option: MenuOption) => (option.label || roleNames.get(option.role) || 'Role').slice(0, 80);
   const emojiPart = (option: MenuOption) => {
@@ -52,7 +53,7 @@ export function menuMessage(menu: Menu, roleNames: ReadonlyMap<string, string>, 
   const card = embed({
     title: menu.title,
     description: lines.filter(Boolean).join('\n'),
-    color: colorNumber(accent),
+    color,
   });
   if (reactions) return { embeds: [card], components: [] };
   if (menu.style === 'select') {
@@ -213,9 +214,8 @@ async function publish(context: BotContext, guildId: string, input: Settings, co
   if (menu.style === 'reactions' && offeredOf(menu).some((option) => !emojiOf(option.emoji)))
     return { ok: false, message: 'Every role needs an emoji in a reactions menu.' };
   const snapshot = await context.snapshot(guildId);
-  const core = await context.config(guildId, 'core');
   const roleNames = new Map((snapshot?.roles ?? []).map((role) => [role.id, role.name]));
-  const message = menuMessage(menu, roleNames, textOf(core?.config.accent ?? DEFAULT_COLOUR));
+  const message = menuMessage(menu, roleNames, await cardColour(context, guildId));
   const before = await context.database
     .prepare('SELECT channel_id, message_id FROM rolemenu_posts WHERE guild_id = ? AND name = ?')
     .bind(guildId, menu.name)

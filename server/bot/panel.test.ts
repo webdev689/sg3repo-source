@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 const THEIRS = '800000000000000031';
-const CORE = { panelGrants: [{ role: MOD_ROLE, level: 'manager' }], problemsChannel: '', accent: '#ffc880' };
+const CORE = { panelGrants: [{ role: MOD_ROLE, level: 'manager' }], accent: '#ffc880' };
 
 /** A polls module whose act and table say what reached them. */
 const polls = (heard: unknown[] = []): ServerModule => ({
