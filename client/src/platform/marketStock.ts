@@ -87,8 +87,7 @@ export function vendorGreeting(id: MarketId, items: readonly MarketItem[]): stri
         ? first.name + ' packs are in the green cases. Check the seal before you stow one.'
         : 'Still waiting for my supplies.';
     case 'armory': {
-      if (first?.kind !== 'weapon')
-        return 'Bring me your faction pledge and I’ll show you what came in for your foundry.';
+      if (first?.kind !== 'weapon') return 'I keep a separate rack for each foundry. Let me check your manifest.';
       const other = items[2];
       return (
         'Here’s the ' +

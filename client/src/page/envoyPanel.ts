@@ -3,7 +3,7 @@ import { marketMark } from './marketArt.ts';
 import { districts, type EnvoyMenu } from '../platform/envoys.ts';
 import { lootIcon } from '../platform/loot.ts';
 import { factions } from '../platform/portrait/config.ts';
-import type { RecruitBoard, RecruitCandidate } from '../platform/recruitDesk.ts';
+import type { RecruitBoard, RecruitCandidate, RecruitPayment } from '../platform/recruitDesk.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { identityCard, idIcon, plainText as text, traitKind } from './starfarerCard.ts';
 
@@ -45,17 +45,17 @@ export function envoyStage(data: EnvoyMenu) {
  </aside>
  <div class="evDesk"><div class="evInner"><header class="evBanner">
  <div class="evFlag">${mark}</div>
- <div class="evOffice"><div class="evLabel">Raum &nbsp; / &nbsp; ${shop ? 'High Market' : 'Recruitment'}</div><h2>${name}</h2><div id="evPledge"></div></div>
+ <div class="evOffice"><div class="evLabel">Raum &nbsp; / &nbsp; ${shop ? 'High Market' : 'Recruitment'}</div><h2>${name}</h2><div id="evAccess"></div></div>
  <span class="evGhost" aria-hidden="true">${mark}</span></header>
  <div id="evBoard"></div>
  </div></div>
  <button id="evExit" type="button">${back} Leave</button><div id="evNotice" role="status"></div>`;
 }
 
-export function pledgeLabel(data: EnvoyMenu, board: RecruitBoard) {
+export function recruitmentLabel(data: EnvoyMenu, board: RecruitBoard) {
   if (!data.localCrew) return 'Visiting commander';
-  if (!board.pledge) return 'No faction pledged';
-  return board.pledge === board.faction ? tick + ' Pledged' : 'Pledged to ' + board.pledge;
+  if (!board.pledge) return 'Inspection only';
+  return board.pledge === board.faction ? tick + ' Your recruiting hall' : board.pledge + ' visitor';
 }
 
 function tile(person: RecruitCandidate, index: number, active: boolean, pinned: boolean) {
@@ -88,18 +88,17 @@ function detail(person: RecruitCandidate) {
 
 function actions(board: RecruitBoard, person: RecruitCandidate, local: boolean) {
   if (!local) return '<p class="evWarning">Inspection only. Enlistment requires a local crew record.</p>';
-  if (board.pledge === null)
-    return `<p>${person.price} Credits per recruit.</p><button id="evJoin" class="evPrimary" type="button" aria-haspopup="dialog">Pledge to ${board.faction} ${chevron}</button>`;
+  if (board.pledge === null) return '<p class="evWarning">Inspection only. No foundry is recorded for this crew.</p>';
   if (board.pledge !== board.faction)
-    return `<p class="evWarning">Visit ${districts[factions.indexOf(board.pledge)]!.name} to recruit from ${board.pledge}.</p>`;
+    return `<p class="evWarning">Visit ${districts[factions.indexOf(board.pledge)]!.name} to recruit ${board.pledge} Starfarers.</p>`;
   const full = board.active >= board.berths;
-  const free = board.offers + board.replacements;
+  const free = board.replacements ? 'Replacement' : board.offers ? 'Free offer' : '';
   const short = !free && board.credits < person.price;
   const keep = board.pinned === person.id;
   const reason = full ? 'No open berths' : short ? 'Insufficient Credits' : '';
   return `<button type="button" id="evPin" aria-pressed="${keep}" title="Keep one applicant through rotation">${pin}${keep ? 'Unpin' : 'Pin'}</button>
  ${reason ? `<p class="evWarning">${reason}</p>` : ''}
- <button type="button" class="evPrimary" id="evHire" aria-haspopup="dialog" ${reason ? 'disabled' : ''}>${plus} Recruit <span>${free ? 'Free offer' : coin + person.price}</span></button>`;
+ <button type="button" class="evPrimary" id="evHire" aria-haspopup="dialog" ${reason ? 'disabled' : ''}>${plus} Recruit <span>${free || coin + person.price}</span></button>`;
 }
 export function applicants(data: EnvoyMenu, board: RecruitBoard, active: number) {
   const person = board.candidates[active];
@@ -111,10 +110,11 @@ export function applicants(data: EnvoyMenu, board: RecruitBoard, active: number)
   const berth = member
     ? `<button type="button" id="evMember" aria-label="View ${text(member.call)}’s Starfarer ID" aria-haspopup="dialog">${idIcon} ${text(member.call)}</button>`
     : `<div aria-hidden="true">${seats}</div>`;
-  const manifest = data.localCrew
-    ? `<div class="evManifest"><span>Berths</span>${berth}<b>${board.active} / ${board.berths}</b>
- <span class="evFunds">${coin}<b>${board.credits.toLocaleString('en-US')}</b> ${board.pledge ? 'Credits' : 'starting Credits'}</span></div>`
-    : '';
+  const manifest =
+    data.localCrew && board.pledge
+      ? `<div class="evManifest"><span>Berths</span>${berth}<b>${board.active} / ${board.berths}</b>
+ <span class="evFunds">${coin}<b>${board.credits.toLocaleString('en-US')}</b> Credits</span></div>`
+      : '';
   const tiles = board.candidates
     .map((candidate, index) => tile(candidate, index, index === active, board.pinned === candidate.id))
     .join('');
@@ -128,25 +128,18 @@ export function applicants(data: EnvoyMenu, board: RecruitBoard, active: number)
 }
 
 export function confirmation(board: RecruitBoard, person: RecruitCandidate) {
-  const join = board.pledge === null;
-  const pay = (mode: string, label: string, disabled = false) =>
+  if (board.pledge !== board.faction || board.active >= board.berths) return '';
+  const pay = (mode: RecruitPayment, label: string, disabled = false) =>
     `<button type="button" data-pay="${mode}" ${disabled ? 'disabled' : ''}>${label}</button>`;
   const name = districts[factions.indexOf(board.faction)]!.faction;
-  const assignment = board.survivor
-    ? text(board.survivor) + ' takes the first berth at no charge and receives standard faction gear.'
-    : 'You choose who to hire after pledging.';
+  const payments = [
+    board.replacements ? pay('replacement', 'Replacement · ' + board.replacements) : '',
+    board.offers ? pay('offer', 'Free offer · ' + board.offers) : '',
+    pay('credits', coin + person.price + ' Credits', person.price > board.credits),
+  ].join('');
   return `<dialog class="evConfirm" aria-labelledby="evQuestion">
  <div class="evLabel">${name}</div>
- <h3 id="evQuestion">${join ? 'Pledge allegiance?' : 'Recruit ' + text(person.call) + '?'}</h3>
- <p>${join ? `This pledge is permanent. You can only recruit from the ${name}. ${assignment}` : `${text(person.name)} will take one berth aboard your vessel and receive standard field equipment.`}</p>
- <div class="evChoices"><button type="button" id="evCancel" autofocus>Cancel</button>
- ${
-   join
-     ? pay('pledge', 'Confirm pledge')
-     : [
-         board.replacements ? pay('replacement', 'Replacement · ' + board.replacements) : '',
-         board.offers ? pay('offer', 'Free offer · ' + board.offers) : '',
-         pay('credits', coin + person.price + ' Credits', person.price > board.credits),
-       ].join('')
- }</div></dialog>`;
+ <h3 id="evQuestion">Recruit ${text(person.call)}?</h3>
+ <p>${text(person.name)} will take one berth aboard your vessel and receive standard field equipment.</p>
+ <div class="evChoices"><button type="button" id="evCancel" autofocus>Cancel</button>${payments}</div></dialog>`;
 }

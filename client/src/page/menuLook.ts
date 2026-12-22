@@ -4,6 +4,7 @@
 // and `#bridge` and takes the player's input, and ChatGPT's `#overlay` over it, which the browser stacks and smooths as
 // it did ChatGPT's, so the game never copies it. On a screen wider than tall the stage fills it in place of ChatGPT's
 // 16∶9 box, its menus sized as that box sized them.
+import { foundryStyle } from './foundryStyle.ts';
 import { commanderScreenStyle } from './commanderScreenStyle.ts';
 import { pauseStyle } from './pauseStyle.ts';
 import { artAt } from '../platform/art.ts';
@@ -80,10 +81,13 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 .legal{margin:1cqw 0 0}
 .view-account .lead,.view-commission .lead{margin-bottom:2.1cqw}
 .view-commission #registry .set{margin-top:1.9cqw}
-#registry .at-livery{grid-template-columns:1fr 4.25cqw 12cqw 4.25cqw}
-#registry .chips{grid-area:2/1/3/5;gap:.6cqw;margin:.4cqw 0 .8cqw}
-#registry .chips button{min-height:4.2cqw}
-#registry .chips i{height:3.45cqw}
+#registry .choice{grid-template-columns:1fr 4.25cqw 12cqw 4.25cqw}
+#registry .chips{grid-area:2/1/3/5;display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:.6cqw}
+#registry .at-livery .chips{grid-template-columns:repeat(12,1fr)}
+#registry .chips button{min-height:4cqw}
+#registry .chips i{width:calc(100% - max(6px,.7cqw));height:3cqw}
+#registry .chips button[aria-pressed=true] i{outline:max(2px,.16cqw) solid var(--gold);outline-offset:max(1px,.13cqw)}
+#registry .choice output{color:var(--gold)}
 #registry #go{margin-top:1.9cqw}
 #registry [aria-invalid=true]{border-color:#ffa387}
 #brief strong,.badge em{overflow-wrap:anywhere}
@@ -188,8 +192,8 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 @media(max-aspect-ratio:4/5){
  #stage:has(#panel:not([hidden])){width:100vw;height:100vh;height:100dvh}
  #stage:has(#panel:not([hidden]))>canvas{height:56.25vw}
- #panel{container-type:inline-size;top:56.25vw;left:auto;right:0;width:200%;height:auto}
- #panel.center,#panel.end{justify-content:flex-end;align-items:center;background:#060c14}
+ #panel:where(:not(.view-foundry)){container-type:inline-size;top:56.25vw;left:auto;right:0;width:200%;height:auto}
+ #panel.center:where(:not(.view-foundry)),#panel.end{justify-content:flex-end;align-items:center;background:#060c14}
  #panel .card{width:50cqw;padding:2.9cqw 4cqw;max-height:100%}
  #panel .card:before,#panel .card:after,#panel #brief{display:none}
  #panel .gauge{margin-top:1.5cqw}
@@ -197,13 +201,13 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel #memory{font-size:1.58cqw}
  #panel .issue{height:4.5cqw}
  #panel .choice>.l:before,#panel .choice>.r:before{width:1cqw;height:1cqw}
- #panel:where(:not(.view-paused)) button:not(.primary,.l,.r,[data-pick],.link){font-size:1.48cqw;min-height:5.25cqw}
+ #panel:where(:not(.view-paused,.view-foundry)) button:not(.primary,.l,.r,[data-pick],.link){font-size:1.48cqw;min-height:5.25cqw}
  #panel.view-account .note{font-size:1.58cqw}
  #panel .controls{font-size:1.41cqw}
  #panel .controls tr{height:2.94cqw}
- #panel .choice>span,#panel .note,#panel:where(:not(.view-paused)) .controls thead th,#panel .fieldhead,#panel .badge,#panel .gauge,#panel .issue{font-size:1.4cqw}
- #panel .choice output,#panel button.primary,#panel .check,#panel:where(:not(.view-paused)) p:not(.note){font-size:1.7cqw}
- #panel .choice>.l,#panel .choice>.r,#panel button.primary{min-height:5.3cqw}
+ #panel .choice>span,#panel .note,#panel:where(:not(.view-paused,.view-foundry)) .controls thead th,#panel .fieldhead,#panel .badge,#panel .gauge,#panel .issue{font-size:1.4cqw}
+ #panel .choice output,#panel:where(:not(.view-foundry)) button.primary,#panel .check,#panel:where(:not(.view-paused,.view-foundry)) p:not(.note){font-size:1.7cqw}
+ #panel .choice>.l,#panel .choice>.r,#panel:where(:not(.view-foundry)) button.primary{min-height:5.3cqw}
  #panel .at-skin,#panel .at-color{grid-template-columns:9cqw 14cqw 4cqw 10cqw 4cqw}
  #panel .at-origin,#panel .at-path{grid-template-columns:1fr 4cqw 19cqw 4cqw}
  #panel input[type=text],#panel input[type=password]{font-size:max(16px,1.75cqw);height:max(34px,5.14cqw)}
@@ -242,9 +246,22 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.creator .badge{margin-bottom:.85cqw}
  #panel.creator #portrait{margin-bottom:.75cqw}
  #panel.creator #registry .chips i{min-height:26px}
- #panel.creator #registry .at-livery{grid-template-columns:1fr 38px 13cqw 38px}
+ #panel.creator #registry .choice{grid-template-columns:1fr 38px max(88px,13cqw) 38px}
  #panel.creator #portrait h1{font-size:max(27px,4.18cqw)}
  #panel.creator #callsign{overflow-wrap:anywhere}
+}
+/* Short records keep all four pattern swatches between the same two arrows. */
+@media(orientation:portrait),(max-height:450px){
+ #registry:has(#err:not(:empty)) .note{display:none}
+}
+@media(orientation:landscape) and (max-height:450px),(orientation:portrait) and (max-height:calc(56.25vw + 450px)){
+ #panel.creator #registry .at-pattern{grid-template-columns:72px 38px 1fr 38px;min-height:44px}
+ #registry .at-pattern>span{grid-area:1/1;align-self:end}
+ #registry .at-pattern output{grid-area:2/1;align-self:start;text-align:left}
+ #registry .at-pattern .l{grid-area:1/2/3/3}
+ #registry .at-pattern .r{grid-area:1/4/3/5}
+ #registry .at-pattern .chips{grid-area:1/3/3/4;margin:0}
+ #panel.view-commission .lead{margin-bottom:4px}
 }
 @media(orientation:portrait) and (min-height:760px) and (max-width:620px){
  #panel.creator :is(.badge,.choice>span,.note,.fieldhead,#err,.fieldKit span+span,#callsign){font-size:max(12px,1.65cqw)}
@@ -258,6 +275,13 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.creator #registry .chips i{min-height:35px}
  #panel.creator #registry .set{margin-top:3.5cqw}
  #panel.creator #registry #go{margin-top:3cqw}
+}
+@media(orientation:portrait) and (min-height:calc(56.25vw + 590px)) and (max-width:450px){
+ #panel.creator #registry .at-livery .chips{grid-template-columns:repeat(6,1fr);row-gap:5px}
+}
+@media(orientation:portrait) and (max-height:calc(56.25vw + 390px)){
+ #panel.view-commission .card{padding-block:5px max(5px,env(safe-area-inset-bottom))}
+ #panel.view-commission .badge{display:none}
 }
 @media(max-width:350px){
  #panel.creator .idphoto{width:8cqw;height:8cqw}
@@ -308,6 +332,9 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.creator #memory{min-height:0}
  #panel.creator #registry :is(.set,#go){margin-top:6px}
  #panel.creator #registry .note{margin:5px 0 0}
+ #panel.view-commission .card{padding-block:5px}
+ #panel.view-commission:has(#err:not(:empty)) .badge{display:none}
+ #panel.view-commission #err{margin-top:2px}
  #panel.creator .contents:has(#portrait){display:grid;grid-template-columns:auto 1fr;column-gap:9px}
  #panel.creator .contents:has(#portrait)>*{grid-column:1/3}
  #panel.creator .contents:has(#portrait)>.badge{grid-area:1/2/2/3;letter-spacing:.06em;margin-bottom:2px}
@@ -320,8 +347,8 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 @media(orientation:landscape) and (max-height:350px){
  #panel.creator .choice button{min-height:34px}
  #panel.creator .card{padding-block:5px}
- #panel.creator #registry .at-livery{grid-template-columns:1fr 38px 88px 38px}
- #panel.view-commission .lead{margin-bottom:4px}
+ #panel.view-commission .badge{display:none}
+ #panel.view-commission .card{width:min(55.5vw,360px);padding-inline:2.35cqw}
  #panel.creator .at-color,#panel.creator .at-skin{grid-template-columns:1fr 76px 32px 55px 32px}
  #panel.creator .at-origin .chips{margin-bottom:1px}
 }
@@ -354,4 +381,8 @@ const FILLED = `
  * keep ChatGPT's sizes, set by its height but never wider than the screen; on a 16∶9 stage `--u` is its `cqw`.
  */
 export const STYLE =
-  CHATGPT.replace(/(-?(?:\d+\.?\d*|\.\d+))cqw/g, 'calc($1*var(--u))') + FILLED + pauseStyle + commanderScreenStyle;
+  CHATGPT.replace(/(-?(?:\d+\.?\d*|\.\d+))cqw/g, 'calc($1*var(--u))') +
+  FILLED +
+  pauseStyle +
+  commanderScreenStyle +
+  foundryStyle;

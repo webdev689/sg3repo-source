@@ -28,6 +28,8 @@ export interface ArmoryState extends ArmoryChoice {
 
 export interface BladeState {
   readonly drawn: boolean;
+  /** Fixed 60 Hz ticks toward low guard (0 to 12). Omitted at rest. */
+  readonly lower?: number;
   readonly action:
     'idle' | 'draw' | 'sheathe' | 'quick' | 'light1' | 'light2' | 'light3' | 'heavy' | 'sprint' | 'aerial';
   readonly p: number;

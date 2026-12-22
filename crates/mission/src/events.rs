@@ -195,7 +195,13 @@ pub enum Act {
         origin: u32,
         path: u32,
     },
-    /// The history confirmed: family origin and shelter or faith.
+    /// Confirm the commander's history and foundry together, or bind an older unpledged file in orbit.
+    Pledge {
+        origin: u32,
+        path: u32,
+        foundry: u32,
+    },
+    /// The pre-registry history confirmed: family origin and shelter or faith.
     History {
         origin: u32,
         path: u32,
@@ -246,7 +252,8 @@ impl Input {
     /// field optional. An act is a command's name, one of `begin`, `boardVessel`, `practiceVault`, `throwDrill`,
     /// `steel` and `pause`, or a keyed object `{"account": alias}`, `{"look": {face, ...}}`,
     /// `{"armory": {foundry, variant, sight}}`, `{"wardrobe": {outfit, headset}}`, `{"history": {origin,
-    /// path}}`, `{"editLook": {origin, path}}`, `{"retry": flip}`, `{"options": {assist, story, steady}}` or
+    /// path}}`, `{"editLook": {origin, path}}`, `{"pledge": {origin, path, foundry}}`, `{"retry": flip}`,
+    /// `{"options": {assist, story, steady}}` or
     /// `{"title": save}`. A number that is not finite reads as 0; anything else unknown is refused whole.
     #[must_use]
     pub fn from_json(json: &Value) -> Option<Self> {
@@ -353,6 +360,17 @@ fn act(value: &Value) -> Option<Act> {
                 return None;
             }
             Act::Wardrobe { outfit, headset }
+        }
+        "pledge" => {
+            let Value::Object(fields) = inner else { return None };
+            if fields.len() != 3 {
+                return None;
+            }
+            Act::Pledge {
+                origin: whole(inner.get("origin"), MAX_ORIGIN)?,
+                path: whole(inner.get("path"), MAX_PATH)?,
+                foundry: whole(inner.get("foundry"), 3)?,
+            }
         }
         "history" | "editLook" => {
             let origin = whole(inner.get("origin"), MAX_ORIGIN)?;

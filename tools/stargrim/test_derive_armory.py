@@ -1,17 +1,105 @@
 """Offline release contracts, independent of the external sprite sheets."""
+import base64
 import json
+import struct
 import unittest
+import zlib
 
 if __package__:
-    from . import actor_armory, art, derive_armory, intake
+    from . import actor_armory, art, blade_art, derive_armory, intake
 else:
     import actor_armory
     import art
+    import blade_art
     import derive_armory
     import intake
 
 
 class ArmoryTest(unittest.TestCase):
+    def test_blade_keeps_the_edge_and_grip_separate_on_the_firearm_grid(self):
+        def drawing(hand):
+            cel = bytearray(576 * 324)
+            # Common steel on the guard, the changing hand and a single glint.
+            cel[0], cel[3], cel[7] = 10, hand, 39
+            # A one-pixel edge between sample columns. The second one passes
+            # next to the hand but must leave the hand's sample intact.
+            for y in range(12):
+                cel[y * 576 + 10] = cel[y * 576 + 4] = 38
+            stream = zlib.compressobj(wbits=-15)
+            return stream.compress(cel) + stream.flush()
+
+        steel, skin = drawing(10), drawing(54)
+        atlas = {
+            "art": base64.b64encode(steel + skin),
+            "offsets": [0, len(steel), len(steel + skin)],
+            "count": 1,
+            "rows": {"idle": [0], "walk": [0]},
+            "centers": [[0, 0]],
+            "tips": [None],
+            "samples": {"0": [4, 17], "1": [4, 17]},
+        }
+        starts, pages = blade_art._first(atlas)
+        self.assertEqual(len(starts), 2)
+        for pos, end, grip in zip(starts, (starts[1], len(pages)), (55, 54)):
+            self.assertEqual(struct.unpack_from("<HH", pages, pos), (0, 5))
+            self.assertEqual(list(pages[pos + 4:pos + 9]), [10, grip, 0, 38, 17])
+            for _ in range(108):
+                pos += 4 + struct.unpack_from("<H", pages, pos + 2)[0]
+            self.assertEqual(pos, end)
+
+    def test_blade_highlights_follow_the_guard_through_a_crop_and_a_return_cut(self):
+        def sliver(y, reverse):
+            cel = bytearray(192 * 108)
+            for row in range(y):
+                strip = bytes([37, 6, 4, 3, 9, 10])
+                cel[row * 192 + 12:row * 192 + 18] = strip[::-1] if reverse else strip
+            blade_art._bevel(cel, [15, y], [45, 0])
+            return [cel[i * 192 + 12:i * 192 + 18] for i in reversed(range(y))]
+
+        outbound = sliver(86, False)
+        self.assertEqual(outbound[:70], sliver(70, False))
+        self.assertEqual(outbound, [line[::-1] for line in sliver(86, True)])
+        self.assertEqual(outbound[9], bytes([38, 10, 3, 8, 16, 2]))
+        self.assertEqual(outbound[37], bytes([38, 10, 3, 8, 11, 2]))
+
+    def test_knuckle_shadow_stays_in_the_grip_ramp(self):
+        cel = bytearray(192 * 108)
+        for i, start in enumerate((48, 82, 116)):
+            cel[192 + i] = 6
+            cel[384 + i] = cel[576 + i] = start + 2
+        blade_art._grip(cel)
+        self.assertEqual(cel[192:195], bytes([6, 6, 6]))
+        self.assertEqual(cel[384:387], bytes([48, 82, 116]))
+        self.assertEqual(cel[576:579], bytes([49, 83, 117]))
+
+    def test_bare_knuckles_use_local_skin_without_repainting_the_edge_or_steel_hand(self):
+        def grip(ink):
+            cel = bytearray(192 * 108)
+            for row in range(3, 10):
+                cel[row * 192 + 1:row * 192 + 8] = bytes([91] * 7)
+            cel[centre] = ink
+            return cel
+
+        centre = 6 * 192 + 4
+        for glint in (18, 33, 81, 115):
+            bare = grip(glint)
+            steel = bare.copy()
+            blade_art._grip(bare)
+            blade_art._grip(steel, bionic=True)
+            self.assertEqual(bare[centre], 91)
+            self.assertEqual(bare[centre + 192], 91)
+            self.assertEqual(steel[centre], glint)
+        ridge = grip(95)
+        steel = ridge.copy()
+        blade_art._grip(ridge)
+        blade_art._grip(steel, bionic=True)
+        self.assertEqual(ridge[centre], 95)
+        self.assertEqual(steel[centre], 96)
+        edge = grip(38)
+        edge[centre - 4:centre + 5] = bytes([38] * 9)
+        blade_art._grip(edge)
+        self.assertEqual(edge[centre - 4:centre + 5], bytes([38] * 9))
+
     def test_intake_uses_the_one_approved_r5_package(self):
         row = intake.read_rows("packs.tsv", "key")["armory"]
         self.assertEqual("armory/" + row["file"], derive_armory.SOURCE)

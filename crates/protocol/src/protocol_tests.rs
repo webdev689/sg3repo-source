@@ -17,11 +17,15 @@ use rules::TICK_HZ;
 fn inputs(first: u32, count: u32) -> Vec<Input> {
     let acts = |n: u32| match n % 4 {
         0 => vec![Act::Command(Command::ALL[n as usize % Command::ALL.len()]), Act::Pause],
-        1 => vec![Act::Look { look: [3, 5, 0, 1, 2, 3, 1] }, Act::History { origin: 8, path: 5 }],
+        1 => vec![
+            Act::Look { look: [3, 5, 0, 1, 2, 3, 1] },
+            Act::History { origin: 8, path: 5 },
+            Act::Pledge { origin: 8, path: 5, foundry: 3 },
+        ],
         2 => vec![
             Act::Options(Options { assist: true, story: false, steady: true }),
             Act::Account { alias: "Kes".into() },
-            Act::Commission { name: "Lost Signal".into(), livery: 3 },
+            Act::Commission { name: "Lost Signal".into(), livery: 47 },
             Act::Wardrobe { outfit: 4, headset: 3 },
         ],
         _ => vec![],

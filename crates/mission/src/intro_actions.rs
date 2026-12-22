@@ -35,6 +35,35 @@ impl Run {
             && (self.step.manual() || matches!(self.step, Step::Radio | Step::Awaken | Step::Emerge | Step::Meeting))
     }
 
+    /// The final form commits all three fields in one checkpoint. A commander
+    /// returning from before registration keeps their history, gear and deck.
+    fn pledge(&mut self, origin: u32, path: u32, foundry: u32) {
+        let Some(&key) = crate::tables::FACTION_KEYS.get(foundry as usize) else { return };
+        if self.profile.pledge.is_some()
+            || self.profile.practice
+            || self.profile.drill
+            || self.dead
+            || origin > MAX_ORIGIN
+            || path > MAX_PATH
+            || !valid_alias(&self.profile.alias)
+        {
+            return;
+        }
+        if self.step == Step::History && !self.profile.cleared {
+            let Some(intro) = &mut self.profile.intro else { return };
+            if intro.commander || intro.vessel.is_empty() {
+                return;
+            }
+            (self.profile.origin, self.profile.path) = (origin, path);
+            self.profile.pledge = Some(key);
+            intro.commander = true;
+            self.enter(Step::Meeting);
+        } else if self.step == Step::Orbit && self.profile.cleared && self.profile.save == Step::Orbit {
+            self.profile.pledge = Some(key);
+            self.save();
+        }
+    }
+
     /// Applies one act, where the shell would offer it.
     pub fn act(&mut self, act: &Act) {
         match act {
@@ -97,17 +126,14 @@ impl Run {
                 self.profile.look[5..].copy_from_slice(&[*headset, *outfit]);
                 self.save();
             }
+            Act::Pledge { origin, path, foundry } => self.pledge(*origin, *path, *foundry),
             Act::EditLook { origin, path } | Act::History { origin, path }
                 if self.step == Step::History && *origin <= MAX_ORIGIN && *path <= MAX_PATH =>
             {
-                (self.profile.origin, self.profile.path) = (*origin, *path);
-                if matches!(act, Act::EditLook { .. }) {
-                    self.enter(Step::Create);
-                } else if let Some(intro) = &mut self.profile.intro {
-                    intro.commander = true;
-                    self.enter(Step::Meeting);
-                } else {
-                    self.enter(Step::Radio);
+                let edit = matches!(act, Act::EditLook { .. });
+                if edit || self.profile.intro.is_none() {
+                    (self.profile.origin, self.profile.path) = (*origin, *path);
+                    self.enter(if edit { Step::Create } else { Step::Radio });
                 }
             }
             Act::PracticeVault if self.step == Step::Title => {

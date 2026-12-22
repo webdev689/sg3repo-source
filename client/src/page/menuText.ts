@@ -1,8 +1,9 @@
+import type { SkipLabel } from '../platform/messages.ts';
 // The words of The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): its tables, and the markup of
 // each menu as it writes it, made here from the state the game sends, so each line can be held against its source.
 import type { LootBalance } from '../platform/loot.ts';
 import { securedSummary } from './recovery.ts';
-import { liveries } from '../platform/liveries.ts';
+import { liveries, patterns } from '../platform/liveries.ts';
 import { DEFAULT_VESSEL, NAME_LIMIT } from '../platform/vesselName.ts';
 import { plainText } from './starfarerService.ts';
 
@@ -51,11 +52,18 @@ export const names: Readonly<Record<string, string>> = {
   color: 'Hair color',
   face: 'Portrait',
 };
+// The registry supplies the chosen pair of colors to every pattern sample.
+const bands = 'var(--hull) 36%,var(--trim) 36% 48%,var(--hull) 48% 54%,var(--trim) 54% 60%,var(--hull) 60%';
+const samples = {
+  yard: 'linear-gradient(90deg,var(--hull) 46%,var(--trim) 46% 54%,var(--hull) 54%)',
+  bands: `linear-gradient(115deg,${bands})`,
+  chevron: `linear-gradient(30deg,${bands}) left / 50% 100% no-repeat,linear-gradient(-30deg,${bands}) right / 50% 100% no-repeat`,
+  dazzle:
+    'linear-gradient(61deg,transparent 37%,var(--hull) 37% 45%,transparent 45%),conic-gradient(from -30deg at 63% 85%,#101822 45deg,var(--hull) 45deg 73deg,var(--trim) 73deg 178deg,var(--hull) 178deg 327deg,var(--trim) 327deg)',
+};
 export const dyes: Readonly<Record<string, readonly string[]>> = {
-  livery: liveries.map(
-    ({ paint, stripe }) =>
-      `linear-gradient(116deg,${paint} 48%,${stripe} 48% 59%,${paint} 59% 63%,${stripe} 63% 68%,${paint} 68%)`,
-  ),
+  livery: liveries.map(({ paint, stripe }) => `linear-gradient(160deg,${paint} 68%,${stripe} 68%)`),
+  pattern: patterns.map(({ id }) => samples[id]),
   skin: ['#efb59a', '#e2a86c', '#c98c5a', '#b57c4e', '#965832', '#694739'],
   color: ['#181717', '#55392b', '#a74f2a', '#c69c61', '#827f82', '#beb8ae'],
 };
@@ -240,11 +248,12 @@ export const policyContents = (tos: boolean): string =>
   '</h1>' +
   (tos
     ? '<p>Stargrim is in development. Registration creates an online account that holds your callsign and your progress, so you can continue where you left off. There are no purchases.</p><p>Callsigns that hold blocked words, or claim to speak for the game, are refused.</p>'
-    : '<p>Stargrim keeps your callsign, your password as a salted hash, and your progress (vessel, appearance, history, checkpoint, recovered tags and last orbit) on its servers. This browser keeps your sign-in and your settings.</p><p>To slow abuse, the servers count requests by network address for about an hour. Cloudflare, which hosts Stargrim, counts visits to its pages with Cloudflare Web Analytics. Use Settings in the pause menu to clear what this browser keeps. Private windows can limit or reset browser storage.</p>') +
+    : '<p>Stargrim keeps your callsign, your password as a salted hash, and your progress (vessel, appearance, history, Foundry pledge, checkpoint, recovered tags and last orbit) on its servers. This browser keeps your sign-in and your settings.</p><p>To slow abuse, the servers count requests by network address for about an hour. Cloudflare, which hosts Stargrim, counts visits to its pages with Cloudflare Web Analytics. Use Settings in the pause menu to clear what this browser keeps. Private windows can limit or reset browser storage.</p>') +
   button('backPolicy', 'Back to registration', true) +
   '</div>';
 
 export const paintNames = liveries.map(({ name }) => name);
+export const patternNames = patterns.map(({ name }) => name);
 
 /** The ship is the live preview. The registry only contains the decisions that change it. */
 export const commissionCard = (recruit: string): string =>
@@ -264,8 +273,9 @@ export const commissionCard = (recruit: string): string =>
       '<div id="err" role="alert"></div>' +
       '<div class="set">' +
       row('livery', 'Hull colors', paintNames) +
+      row('pattern', 'Pattern', patternNames) +
       '</div>' +
-      '<p class="note">These colors carry no faction pledge.</p>' +
+      '<p class="note">A pledge adds your faction’s insignia.</p>' +
       '<button type="submit" class="primary" id="go">Commission vessel</button></form>',
   );
 
@@ -278,7 +288,7 @@ export const features = (options: Readonly<Record<string, readonly string[]>>) =
 
 export const createCard = (options: Readonly<Record<string, readonly string[]>>, vessel?: string): string =>
   card(
-    badge(vessel ? 'Command record' : 'Search team 04', '01 / 02') +
+    badge(vessel ? 'Command record' : 'Search team 04', vessel ? '01 / 03' : '01 / 02') +
       person('Commander') +
       '<div class="set">' +
       features(options)
@@ -301,21 +311,21 @@ export const createCard = (options: Readonly<Record<string, readonly string[]>>,
 
 const legacyIssue =
   '<div class="issue"><span>Starting weapon</span><i aria-hidden="true" id="starterIcon" class="weaponArt" hidden></i><strong id="issued"></strong></div>' +
-  '<p class="note">This changes your first weapon only. Pledge later.</p>';
+  '<p class="note">This changes your first weapon only.</p>';
 
 export const historyCard = (vessel?: string): string =>
   card(
-    badge(vessel ? 'Command record' : 'Search team 04', '02 / 02') +
+    badge(vessel ? 'Command record' : 'Search team 04', vessel ? '02 / 03' : '02 / 02') +
       person(vessel ? 'Background' : 'Your history') +
       '<div class="set">' +
       row('origin', 'Family origin', originList) +
-      row('path', 'Shelter or faith', historyList) +
+      row('path', vessel ? 'Past ties' : 'Shelter or faith', historyList) +
       '</div>' +
       '<blockquote id="memory" aria-live="polite"></blockquote>' +
-      (vessel ? '<p class="note">You can pledge later in Sol Court.</p>' : legacyIssue) +
+      (vessel ? '<p class="note">Your past is separate from the Foundry you choose next.</p>' : legacyIssue) +
       '<div class="row tail">' +
       button('editLook', 'Edit look') +
-      button('go', vessel ? 'Take command' : 'Resume search', true) +
+      button('go', vessel ? 'Choose a Foundry' : 'Resume search', true) +
       '</div>',
     vessel ? aboard(vessel) : bar('Raum  /  Exploratory search', 'Deep Reach wreck'),
   );
@@ -364,3 +374,23 @@ export const completeCard = (tags: number, practice: boolean, bank?: LootBalance
       (practice ? '' : button('board', 'Return to vessel', true)) +
       button('finish', 'Return to title', practice),
   );
+
+/** What the skip button reads, by its label. */
+export const SKIP: Readonly<Record<SkipLabel, string>> = {
+  scene: 'Skip scene ››',
+  cancel: 'Cancel transfer',
+  pad: 'A &nbsp; Skip',
+  touch: 'Skip ››',
+  keys: 'Enter &nbsp; Skip ››',
+};
+
+/** What the canvas is named while the player takes the controls, by where. */
+export const PLAYING = {
+  title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
+  drill: 'Throw drill. Hold Q and press 1 to call the Gatling. G for frag, H for hands, P for menu.',
+  orbit:
+    'Aboard your vessel in orbit. P opens the pause menu. Hold N, Y on a controller, or the Sol Court button to transmat back.',
+  court:
+    'Sol Court on Raum. Tab or View opens the city directory. P, Esc or Start opens the pause menu. Hold N, Y on a controller, or the Vessel button to board your vessel.',
+  raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, P or Esc to pause.',
+} as const;

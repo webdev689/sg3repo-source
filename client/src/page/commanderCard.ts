@@ -7,6 +7,8 @@ import { commandFunds, type CommandRecord, type CommandReport } from '../platfor
 import type { Look, Paused } from '../platform/messages.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import { factions } from '../platform/portrait/config.ts';
+import { districts } from '../platform/envoys.ts';
+import type { RecruitFaction } from '../platform/recruitRoster.ts';
 import { historyList, memoryOf, originList, recordActions, stampMask } from './menuText.ts';
 import { currencies, lootIcon, lootName, type CommandBank } from '../platform/loot.ts';
 import { mark } from './weaponInspection.ts';
@@ -17,7 +19,7 @@ import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
 
 export interface CommandView {
   record: CommandRecord | null;
-  profile: { bank?: CommandBank; look?: Look; origin: number; path: number } | null;
+  profile: { bank?: CommandBank; look?: Look; origin: number; path: number; pledge?: RecruitFaction } | null;
   banner?: BannerBook;
   titles?: TitleList;
   progress?: CommanderProgress;
@@ -28,10 +30,11 @@ export interface CommandView {
 
 const count = (value: number) => value.toLocaleString('en-US');
 
-function allegiance(record: CommandRecord | null) {
-  if (!record) return 'Unrecorded';
-  const index = factions.findIndex((name) => name === record.faction);
-  return index < 0 ? 'Unpledged' : historyList[index + 1]!;
+// A shelter in the commander's background never grants a faction. Legacy
+// commanders can still have a verified roster without a campaign pledge.
+function allegiance(faction: string | null | undefined) {
+  if (faction === undefined) return 'Unrecorded';
+  return districts[factions.findIndex((name) => name === faction)]?.faction ?? 'Unpledged';
 }
 
 function face({ profile }: CommandView) {
@@ -75,13 +78,14 @@ function balances(record: CommandRecord | null, bank?: CommandBank) {
     .join('')}</span>`;
 }
 
-function overview(data: CommandRecord, bank?: CommandBank) {
-  const { reports, active, berths, faction } = data;
+function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFaction) {
+  const { reports, active, berths } = data;
+  const faction = pledge ?? data.faction;
   const current = reports[0];
   const roster = `<div class="ccBerths sfHero"><div><small>Starfarer roster</small><b>${active} / ${berths}</b></div>
     <div class="sfProgress" role="meter" aria-label="Starfarer roster slots used" aria-valuemin="0" aria-valuemax="${berths}" aria-valuenow="${active}">${Array.from({ length: berths }, (_slot, index) => (index < active ? '<i class="filled"></i>' : '<i></i>')).join('')}</div></div>`;
   return `${line('Command record', balances(data, bank))}
-    <div class="ccPlate">${banner(allegiance(data), 'Allegiance', faction)}
+    <div class="ccPlate">${banner(allegiance(faction), 'Allegiance', faction)}
     <div class="ccMetrics">${metric('Missions', reports.length)}${metric('Victories', data.wins)}${metric('Squad kills', data.kills)}${metric('Rescues', data.rescues)}</div>
     ${roster}</div>
     ${line('Latest mission')}
@@ -100,7 +104,7 @@ function campaign(run: Paused, profile: CommandView['profile'], bank?: CommandBa
     context === 'city' ? 'Sol Court' : context === 'vessel' ? (run.vesselName ?? DEFAULT_VESSEL) : 'Raum';
   const checkpoint = run.drill ? 'Throw drill' : run.practice ? 'Practice' : (recordActions[run.save] ?? location);
   return `${line('Campaign record', bank ? balances(null, bank) : '')}
-    <div class="ccPlate">${banner(location, 'Location', null)}
+    <div class="ccPlate">${banner(location, profile?.pledge ? allegiance(profile.pledge) : 'Location', profile?.pledge ?? null)}
     <div class="ccMission"><div><small>Checkpoint</small><h3>${text(checkpoint)}</h3></div><div><small>Team tags</small><h3>${stampMask(run.tags)} / 3</h3></div></div></div>
     ${line('Personal history')}
     <div class="ccLatest"><p>${profile ? memoryOf(profile) : run.anonymous ? 'Meet your commander aboard the ship.' : 'Recover your field record.'}</p></div>`;
@@ -109,7 +113,7 @@ function campaign(run: Paused, profile: CommandView['profile'], bank?: CommandBa
 export function commanderPanel(view: CommandView, run?: Paused) {
   const bank = run ? (run.practice || run.drill ? undefined : (run.haul?.bank ?? run.commandBank)) : view.profile?.bank;
   const body = view.record
-    ? overview(view.record, bank)
+    ? overview(view.record, bank, view.profile?.pledge)
     : run
       ? campaign(run, view.profile, bank)
       : '<p>No command record available.</p>';
@@ -130,13 +134,14 @@ function reportCard(entry: CommandReport, number: number) {
 
 export function commanderDialogs(view: CommandView) {
   const { profile, record } = view;
+  const faction = profile?.pledge ?? record?.faction;
   const list = record?.reports ?? [];
   const identity = profile
     ? `<dialog id="ccCard" aria-labelledby="ccTitle"${profile.look ? ' class="ccPersonal"' : ''}>
    ${inspectionTitle('cc', 'Commander ID', idIcon)}
    <div class="ccCredential"><div class="sfPaper">
-    <div class="sfSeal">${record?.faction ? factionGlyph(record.faction) : symbol(2)}
-     <div><small>Allegiance</small><strong>${allegiance(record)}</strong></div></div>
+    <div class="sfSeal">${faction ? factionGlyph(faction) : symbol(2)}
+     <div><small>Allegiance</small><strong>${allegiance(faction)}</strong></div></div>
     <div class="sfIdentity"><div class="ccPhoto">${face(view)}</div>
     <div class="sfName"><small>${titleCaption(view.titles)}</small><h2 data-alias></h2></div></div>
     ${commanderExperience(view.progress, true)}

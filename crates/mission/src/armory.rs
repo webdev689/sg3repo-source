@@ -140,6 +140,8 @@ pub(crate) struct Firearm {
     supply: u32,
     magazine: u32,
     shot: Option<f64>,
+    /// The animation belongs to the weapon that fired. Recovery clocks survive a swap.
+    fired_current: bool,
     next: f64,
     queue: u32,
     next_round: f64,
@@ -156,6 +158,7 @@ impl Default for Firearm {
             supply: SUPPLY,
             magazine: MAGAZINE,
             shot: None,
+            fired_current: false,
             next: 0.,
             queue: 0,
             next_round: 0.,
@@ -253,32 +256,45 @@ impl Run {
         true
     }
 
-    /// Equip only after the primary was actually picked up. A change is a paused menu act, never a combat
-    /// command that can interrupt a cylinder change, skip a vent, release the blade or cancel a live throw.
+    /// Neither a wall mount nor the paused fitter can cut a burst short or bypass a reload or vent.
+    fn hands_free_for_primary(&self) -> bool {
+        self.stage.play
+            && !self.dead
+            && self.player.hp > 0.
+            && !self.player.motion.climbing()
+            && !self.rescuing()
+            && !self.blade.active()
+            && !self.live_frag()
+            && self.patch.is_none()
+            && !matches!(self.action, Action::Reload | Action::Throw)
+            && !self.armory_due()
+    }
+
+    /// The menu can refit a recovered primary only while paused.
     pub(crate) fn fit(&mut self, kit: Loadout) {
+        if self.paused && self.gun.is_some() && self.hands_free_for_primary() {
+            self.change_primary(kit);
+        }
+    }
+
+    /// A swap transfers the exact magazine and reserve shares. Only initial issue fills them.
+    fn change_primary(&mut self, kit: Loadout) {
         let Some(prior) = self.profile.starter else { return };
         let Some(rounds) = self.rounds(prior) else { return };
-        if !self.paused
-            || !self.stage.play
-            || self.dead
-            || self.gun.is_none()
-            || self.player.motion.climbing()
-            || self.rescuing()
-            || self.blade.active()
-            || self.live_frag()
-            || matches!(self.action, Action::Reload | Action::Throw | Action::Frag)
-            || self.firearm.queue != 0
-            || self.profile.armory == Some(kit)
-        {
+        if self.profile.armory == Some(kit) {
             return;
+        }
+        if let (Some(intro), Some(held)) = (&mut self.profile.intro, self.profile.armory) {
+            intro.exchange(held, kit);
         }
         if self.profile.armory.is_none() {
             self.firearm.magazine = rounds.min(prior.arms().mag) * (MAGAZINE / prior.arms().mag);
         }
         if self.profile.armory.is_none_or(|old| (old.foundry, old.variant) != (kit.foundry, kit.variant)) {
-            self.firearm.shot = None;
+            // Change of frame ends the hit chain. The last shot still governs pressure,
+            // recoil recovery and the next trigger deadline through a round trip.
+            self.firearm.fired_current = false;
             self.firearm.resonance = 0;
-            self.firearm.recoil = 0.;
         }
         self.cancel_burst();
         self.ammo.retain(|(gun, _)| *gun != prior);
@@ -287,6 +303,9 @@ impl Run {
         self.gun = Some(kit.foundry);
         self.load(kit.foundry, self.firearm.rounds(kit));
         self.pose(Action::Equip);
+        if !self.paused {
+            self.sound("equip");
+        }
         self.save();
     }
 
@@ -324,7 +343,7 @@ impl Run {
             ("commit", arms.commit),
             ("heat", if crimson { 1. - f64::from(rounds) / f64::from(arms.mag) } else { 0. }),
             ("pressure", state.pressure(kit, self.t)),
-            ("shot", state.shot.map_or(-1., |at| self.t - at)),
+            ("shot", state.shot.filter(|_| state.fired_current).map_or(-1., |at| self.t - at)),
             ("next", state.next),
             ("nextRound", state.next_round),
             ("until", state.until),

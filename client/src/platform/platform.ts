@@ -1,5 +1,7 @@
+import type { FoundryFilm } from './foundry.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { Choice, FilmSaid, MenuSaid, PerfSaid, Prefs, ScoreCommand, View } from './messages.ts';
+import type { RecruitFaction } from './recruitRoster.ts';
 import type { Line } from './words.ts';
 
 /** The game's sound, which the page plays as it arrives. */
@@ -36,6 +38,9 @@ export interface Platform {
   lock(want: boolean): void;
   readonly sound: Sound;
   readonly store: Store;
+  readonly foundryFilm?: FoundryFilm | null;
+  /** Callsigns may repeat across slots. A null commander clears the previous ship's mark. */
+  localPledge(commander: string | null, slot: number): RecruitFaction | null;
   /** Whether the page's address asks for the performance readout, and how the readout is told. */
   readonly perfShown: boolean;
   showPerf(perf: PerfSaid): void;

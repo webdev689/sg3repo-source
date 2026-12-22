@@ -81,14 +81,6 @@ const glyphs: Readonly<Record<string, string>> = {
   '[':'0E08080808080E', ']':'0E02020202020E', '_':'0000000000001F', '=':'00001F001F0000', '×':'00110A040A1100',
   '•':'00040E1F0E0400', '→':'0004021F020400', '←':'0004081F080400',
 };
-// prettier-ignore
-const schemes: Readonly<Record<string, readonly string[]>> = {
-  crimson: ['#803732', '#502927', '#b5ab93', '#96714b', '#737876', '#464d4c', '#a2a49a'],
-  jovian: ['#314a69', '#253147', '#bbaa71', '#9e7945', '#656f76', '#404850', '#929d9d'],
-  saturnian: ['#355954', '#203e39', '#c0aa78', '#a4844e', '#888d7b', '#545f55', '#b4b5a1'],
-  dorset: ['#584660', '#342d40', '#c3b8b7', '#897459', '#6d7278', '#474851', '#a1a1a1'],
-  steel: ['#405255', '#293637', '#b1b5aa', '#957d61', '#6b7272', '#454a4b', '#9ba29d'],
-};
 const roles = ['paint', 'paintDark', 'stripe', 'trim', 'hull', 'hullA', 'hullB'];
 // prettier-ignore
 const base: Readonly<Record<string, string>> = {
@@ -115,8 +107,40 @@ const fittings = {
 function outside(...[hull, hullA, hullB, hullC, paint, paintDark, paintLight, stripe, trim]: string[]) {
   return { hull, hullA, hullB, hullC, ...fittings, paint, paintDark, paintLight, stripe, trim };
 }
+// Additional finishes use one set of pigments inside and out. The original four
+// keep both of their authored palettes for existing registries.
+function finish(index: number, steel: string, shadow: string, highlight: string, trim: string) {
+  const { paint, stripe } = liveryOf(index);
+  return {
+    deck: [mix(paint, steel, 0.2), shadow, mix(stripe, steel, 0.23), trim, steel, tone(steel, 0.72), tone(steel, 1.28)],
+    hull: outside(steel, tone(steel, 0.82), tone(steel, 1.2), tone(steel, 0.7), paint, shadow, highlight, stripe, trim),
+  };
+}
+
+// prettier-ignore
+const finishes = [
+  finish(4, '#929898', '#817d72', '#ebe9dd', '#ba804d'),
+  finish(5, '#595c5c', '#794916', '#f1c85d', '#b28d57'),
+  finish(6, '#535662', '#762f19', '#fb8d4c', '#b8784d'),
+  finish(7, '#4e657b', '#25496b', '#a6d9df', '#c69f62'),
+  finish(8, '#393e46', '#191f29', '#515b63', '#aa7848'),
+  finish(9, '#5f6554', '#424d30', '#a3af73', '#a37c51'),
+  finish(10, '#554957', '#5b2b41', '#d78791', '#c08c72'),
+  finish(11, '#857a6d', '#72533b', '#dfcba9', '#a8744b'),
+];
+
+// prettier-ignore
+export const schemes: Readonly<Record<string, readonly string[]>> = {
+  ...Object.fromEntries(finishes.map((finish, i) => [liveryOf(i + 4).palette, finish.deck])),
+  crimson: ['#803732', '#502927', '#b5ab93', '#96714b', '#737876', '#464d4c', '#a2a49a'],
+  jovian: ['#314a69', '#253147', '#bbaa71', '#9e7945', '#656f76', '#404850', '#929d9d'],
+  saturnian: ['#355954', '#203e39', '#c0aa78', '#a4844e', '#888d7b', '#545f55', '#b4b5a1'],
+  dorset: ['#584660', '#342d40', '#c3b8b7', '#897459', '#6d7278', '#474851', '#a1a1a1'],
+  steel: ['#405255', '#293637', '#b1b5aa', '#957d61', '#6b7272', '#454a4b', '#9ba29d'],
+};
 // prettier-ignore
 const exteriorPalettes: Readonly<Record<string, Record<string, string | undefined>>> = {
+  ...Object.fromEntries(finishes.map((finish, i) => [liveryOf(i + 4).palette, finish.hull])),
   crimson: outside('#506371', '#445764', '#607480', '#3a4d5a', liveryOf(0).paint, '#621e25', '#ce4b43', liveryOf(0).stripe, '#c99963'),
   jovian: outside('#394a60', '#2a3b50', '#526682', '#25354a', liveryOf(1).paint, '#162b63', '#396cd6', liveryOf(1).stripe, '#e3aa28'),
   saturnian: outside('#949c91', '#727e75', '#b0b3a8', '#606e6d', liveryOf(2).paint, '#224740', '#49937c', liveryOf(2).stripe, '#eac373'),

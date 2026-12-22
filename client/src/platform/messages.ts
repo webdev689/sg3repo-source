@@ -2,6 +2,8 @@ import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
 import type { CommanderProgress } from './commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
 import type { DesktopAsk } from './desktop.ts';
+import type { FoundryMenu, FoundryFilm } from './foundry.ts';
+import type { OpeningService, RecruitFaction } from './recruitRoster.ts';
 import type { EnvoyMenu } from './envoys.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
@@ -123,6 +125,7 @@ export type ScoreCommand =
       readonly at?: Spot;
     }
   | { readonly kind: 'ear'; readonly ear: Ear }
+  | { readonly kind: 'foundryShot'; readonly id: number; readonly voice: string; readonly at: number }
   | { readonly kind: 'survey'; readonly cues: readonly SurveyCue[] }
   | { readonly kind: 'panthers'; readonly offset: number | null; readonly pan: number; readonly rear?: boolean }
   | { readonly kind: 'rescue'; readonly cue: RescueSound | null }
@@ -239,6 +242,8 @@ export interface Paused {
   readonly vesselName?: string;
   /** The commander's own saved appearance, separate from the member in the field. */
   readonly commanderLook?: Look;
+  /** Campaign allegiance can be verified without access to a local crew. */
+  readonly pledge?: RecruitFaction;
   /** Whether the current location allows the Commander to change outfits. */
   readonly canDress?: boolean;
   /** Award IDs from completed feats. An absent grant list means starter only. */
@@ -308,6 +313,7 @@ export interface Paused {
 
 /** A menu The Hollow Orbit shows, with the state it shows. */
 export type Menu =
+  | FoundryMenu
   /** Registration: whether progress can be kept in this browser. */
   | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean }
   /** Registry values are provisional until the player commissions the ship. */
@@ -413,6 +419,8 @@ export type Choice =
   | { readonly kind: 'history'; readonly origin: number; readonly path: number }
   | { readonly kind: 'editLook' }
   | { readonly kind: 'confirmHistory' }
+  | { readonly kind: 'backHistory' }
+  | { readonly kind: 'signPledge'; readonly faction: RecruitFaction }
   /** The pause menu closes: Resume, its Escape or P, or the pad's B or Start. */
   | { readonly kind: 'resume' }
   /** Resume the mission with a request for the carried weapon. */
@@ -449,6 +457,15 @@ export interface FilmSaid {
 
 /** Every message the page sends the game's thread. */
 export type ToGame =
+  | { readonly kind: 'foundryFilm'; readonly film: FoundryFilm | null }
+  /** Read-only local crew projection for the ship. No roster or request crosses the room link. */
+  | {
+      readonly kind: 'crewPledge';
+      readonly commander: string;
+      readonly slot: number;
+      readonly request: number;
+      readonly faction: RecruitFaction | null;
+    }
   | Asked<GameCalls>
   | { readonly kind: 'view'; readonly view: View }
   /** The input since the last, and the pad where it changed: null as the last pad goes. */
@@ -462,6 +479,13 @@ export type ToGame =
 
 /** What the game tells the page's menus and the stage around them. */
 export type MenuSaid =
+  | {
+      readonly kind: 'enlist';
+      readonly alias: string;
+      readonly faction: RecruitFaction;
+      readonly slot: number;
+      readonly survivor?: OpeningService;
+    }
   | { readonly kind: 'envoy'; readonly data: EnvoyMenu | null }
   /** Opens `menu`, in place of any open, with the settings as the game has them; null closes the menu. */
   | { readonly kind: 'menu'; readonly menu: Menu | null; readonly prefs: Prefs }
@@ -487,6 +511,7 @@ export type MenuSaid =
 
 /** Every message the game's thread sends the page. */
 export type ToPage =
+  | { readonly kind: 'readPledge'; readonly commander: string; readonly slot: number; readonly request: number }
   | Answered
   | MenuSaid
   /** The game wants the pointer locked to the canvas, or let go. */

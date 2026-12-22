@@ -120,12 +120,15 @@ export class FollowCamera {
 }
 
 const cameras = new WeakMap<Frame['g'], FollowCamera>();
-export function missionView(eye: Camera, frame: Frame) {
+export function missionView(eye: Camera & { shoulder?: Camera }, frame: Frame) {
   let camera = cameras.get(frame.g);
   if (!camera) cameras.set(frame.g, (camera = new FollowCamera()));
-  const view = camera.view(eye, frame);
-  setOutsideView(view !== eye);
-  return view;
+  // The original angular impulse still drives shoulder clearance and
+  // follow. A blocked shoulder instead shows the first-person gun.
+  const anchor = eye.shoulder ?? eye;
+  const view = camera.view(anchor, frame);
+  setOutsideView(view !== anchor);
+  return view === anchor ? eye : view;
 }
 
 // Keel renders its own scene on a second surface. Project the same unarmed pilot

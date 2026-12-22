@@ -181,3 +181,17 @@ test('a single Dorset landing leaves a fixed pool after retirement and dries wit
   field.advance({ ...sample, t: 34, host: [], p: { ...player, z: -4 }, trace: null });
   assert.equal(field.prints.at(-1)?.strength, 1);
 });
+
+test('the finishing sword owns the wound even if a previous round hit the same actor', () => {
+  const field = new Trauma();
+  const cut = { ...target, bladeCut: 'right' as const, downYaw: 1.9, hp: 0, age: 0.05 };
+  field.advance({ ...sample, t: 1.1, host: [cut] });
+  const hit = field.spray[0]!;
+  assert.equal(hit.yaw, 1.9);
+  assert.equal(hit.side, 1);
+  assert.equal(hit.born, 1.05);
+  assert.equal(hit.tier, 3);
+  field.advance({ ...sample, t: 1.5, p: { ...player, yaw: -1.6 }, host: [{ ...cut, age: 0.45 }] });
+  assert.equal(field.spray.length, 1);
+  assert.equal(hit.yaw, 1.9);
+});

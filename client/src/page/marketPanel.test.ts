@@ -34,7 +34,9 @@ test('market stalls use the staffed conversation view and the Armory never prese
   const board = browseMarket('armory', undefined, 0);
   for (const local of [true, false]) {
     const locked = shelves(visit('armory', local), board, 0);
-    assert.match(locked, /Faction pledge required/);
+    assert.match(locked, /Foundry record required/);
+    assert.doesNotMatch(locked, /pledge|visit an envoy|sign up/i);
+    assert.doesNotMatch(vendorGreeting('armory', []), /pledge|visit an envoy/i);
     for (const ward of districts) assert.ok(locked.includes(ward.name));
     assert.doesNotMatch(locked, /mkGun|sfOpen|mkBuy|data-frame|data-item|grenade/i);
   }

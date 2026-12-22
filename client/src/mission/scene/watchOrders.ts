@@ -1,6 +1,6 @@
 // The map reads the live mission's orders, including in-progress rescues and staged patrols.
 import { pauseContext } from '../../platform/missionAccess.ts';
-import { intakeGuide } from './intake.ts';
+import { intakeGuide, swapAction } from './intake.ts';
 import { recorder } from './recorder.ts';
 import { rescueGuide, rescueStep, rescueStop } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
@@ -26,7 +26,16 @@ function stop(x: number, z: number, title: string, hint: string, done = false): 
   const distance = profile.drill && !done ? near(x, z) : routeLength(run, path);
   return { x, z, title, hint, path, done, distance };
 }
-export function orders(): [string, Stop[], string, string] {
+type Orders = [string, Stop[], string, string];
+
+export function orders(): Orders {
+  const route = missionOrders();
+  const swap = swapAction(run.rack, touchMode, padMode);
+  // Keep the next objective and its map route. Only the contextual instruction changes.
+  return swap ? [route[0], route[1], swap, 'Your primary returns to its mount.'] : route;
+}
+
+function missionOrders(): Orders {
   const phase = rescueStep(run);
   if (phase) {
     const { order, action, hint } = rescueGuide(phase, touchMode, padMode);

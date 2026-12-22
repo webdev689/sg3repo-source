@@ -18,7 +18,7 @@ import { room } from '../wreck/rooms.ts';
 import { drawRack } from '../wreck/locker.ts';
 import { deckLevel } from '../wreck/incline.ts';
 import { contactScene, contactVisible, entryPose } from './scare.ts';
-import { fieldBlood, fragment, stagger } from './spatter.ts';
+import { fieldBlood, fragment, severedPart, stagger } from './spatter.ts';
 import { drawFlicker } from './flicker.ts';
 import type { Host, Kind } from '../run.ts';
 import { aperture, embers, fieldSupplies } from './stage.ts';
@@ -56,7 +56,11 @@ export function creature(
   dir = 0,
   body?: Host,
 ) {
-  const a = Hostiles.frame(k, act, t, mask, dir, body ? g : undefined),
+  const sliced =
+    body?.bladeCut && body.hp <= 0 && act === 'death' && prefs.blood !== false && (k === 'husk' || k === 'skitter')
+      ? Hostiles.sever(k, t, mask, g)
+      : undefined;
+  const a = sliced?.body ?? Hostiles.frame(k, act, t, mask, dir, body ? g : undefined),
     h = enemySize[k];
   const posed = body ? stagger(body, y, a) : { x, y, z, picture: a };
   const airborne = body?.contact === 'vent' || body?.contact === 'scout';
@@ -90,6 +94,7 @@ export function creature(
     h,
     grounded ? y + 0.125 : body && body.hp <= 0 ? y + 0.046 : undefined,
   );
+  if (sliced && body && (k === 'husk' || k === 'skitter')) severedPart(k, body, sliced, posed);
 }
 // Place each shadow on the deck along the camera ray through its native
 // contact. Rasterized rear toes sit higher than the foreclaws in the image.

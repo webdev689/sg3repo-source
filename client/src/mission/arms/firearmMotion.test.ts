@@ -6,6 +6,7 @@ import { clock, firearmPort, firing, frame, gait, handgunPort } from './firearmM
 import { breech, gripPin, handguns } from './handgunKick.ts';
 import { beltKey } from './firearms.ts';
 import { ironView } from './kick.ts';
+import { pose } from './pose.ts';
 
 function emptyView(): Firearm {
   const ms = [20, 20, 20, 20, 25, 25, 30, 30, 35, 40, 50, 65];
@@ -53,15 +54,15 @@ test('the first exposed flash survives a burst, and the clip finishes by the nex
   assert.equal(clock(24, clip, 25, 500).phase, 49);
 });
 
-test('Sidearms firing follows the original bore, wrist and front iron at 40 ms and recovers on both cadences', () => {
+test('Sidearms keep the original ADS and the Marshal has a shorter ready stroke on both cadences', () => {
   const view = emptyView();
   // Delta in pixels on the 192 x 108 camera. Samples from the original
-  // Sidearms/Source/pose.cjs and the iron cap from model.cjs, before R5.
+  // Sidearms/Source/pose.cjs and the iron cap from model.cjs. Only Marshal ready runs at 75% impulse.
   const peaks = [
     ['Carmine', 0.684, -17.532, -4.095, -10.534],
     ['Undertow', 0.507, -15.483, -4.093, -10.454],
     ['Equinox', 0.243, -15.578, -4.091, -10.387],
-    ['Marshal', 0.243, -21.113, -5.304, -10.446],
+    ['Marshal', 0.151, -15.545, -5.304, -10.446],
   ] as const;
   const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 0.001);
   for (const [weapon, dx, dy, frontX, frontY] of peaks) {
@@ -94,8 +95,8 @@ test('Sidearms firing follows the original bore, wrist and front iron at 40 ms a
           if (elapsed === 40) {
             close(x - tip[0], dx);
             close(y - tip[1], dy);
-            close(r.x - gripPin.x, 5.606);
-            close(r.y - gripPin.y, -0.333);
+            close(r.x - gripPin.x, weapon === 'Marshal' ? 4.099 : 5.606);
+            close(r.y - gripPin.y, weapon === 'Marshal' ? -0.243 : -0.333);
             close(sight.x - 96, frontX);
             close(sight.y - mark, frontY);
             assert.equal(ads.baked, weapon === 'Marshal' ? 4 : 2);
@@ -138,6 +139,40 @@ test('the actual loadout supplies the partial refill and duration. Holstering it
   assert.equal(firing({ gun: 'Jovian', action: 'idle', aim: 0 }, view).weapon, 'Horizon');
 });
 
+test('reload poses hold for four ticks while the feed clock and fitted duration advance independently', () => {
+  const view = emptyView();
+  const ms = Array<number>(38).fill(40);
+  view.reload = { ...view.reload, ms, total: 1520 };
+  for (const reload of [1.5, 1.52, 1.8, 2.4]) {
+    const armory = { ...arm, reload };
+    const at = (age: number, steady = false) => ({ ...state, action: 'reload', armory, age, steady });
+    const shown = new Set<number>();
+    for (let i = 0; i / 60 < reload; i++) {
+      const age = i / 60;
+      const draw = firing(at(age), view);
+      assert.equal(draw.reload, age / reload);
+      assert.equal(draw.reloadCel, firing(at(age, true), view).reloadCel);
+      assert.equal(draw.reloadCel, firing(at((i - (i % 4)) / 60), view).reloadCel);
+      assert.equal(pose(at(age))![0], 'Reload');
+      shown.add(draw.reloadCel);
+    }
+    assert.equal(shown.size, Math.ceil(reload * 15));
+    assert.equal(shown.values().next().value, 0);
+    assert.equal(firing(at(reload - 1 / 120), view).reloadCel, ms.length - 1);
+    assert.equal(firing(at(reload), view).reloadCel, -1);
+    assert.notEqual(pose(at(reload))![0], 'Reload');
+  }
+});
+
+test('the Gatling steps its own reload and ignores the stowed primary clock', () => {
+  const at = (age: number) => pose({ ...state, action: 'reload', gun: 'Gatling', age });
+  assert.deepEqual(at(3 / 60), ['Reload', 0]);
+  assert.deepEqual(at(4 / 60), ['Reload', 4 / 60]);
+  assert.deepEqual(at(7 / 60), at(4 / 60));
+  assert.deepEqual(at(2.71), ['Reload', 2.72]);
+  assert.notEqual(at(2.72)![0], 'Reload');
+});
+
 test('the decoder includes alternate cylinders, tone layers, casings, reflections and belt patches only once', () => {
   const view = emptyView();
   const at: GunAtlas['at'] = Array.from({ length: 12 }, (_, i) => [i, 0, 0, 1, 1]);
@@ -164,6 +199,33 @@ test('world tracers follow a baked Dorset muzzle and the separate frame offsets 
   view.fire.frames = [[3, -4, null, null]];
   const horizon = firing({ ...state, gun: 'Jovian', age: 0 }, view);
   assert.deepEqual(firearmPort(horizon, view), [113, 64]);
+});
+
+test('the shot settles on its own clock, then releases the grip to walk, sprint or a fresh idle', () => {
+  const view = emptyView();
+  const atRest = { ...state, action: 'idle', age: 0.1, armory: { ...arm, shot: 0.6 } };
+  const offset = ({ dx, dy }: ReturnType<typeof firing>) => [dx, dy];
+  assert.deepEqual(offset(firing(atRest, view)), [0, 1]);
+  // The room can enter idle a fraction of a tick before the R5 fire interval has elapsed.
+  const slow = { ...atRest, age: 0, armory: { ...arm, interval: 0.6, shot: 0.5999999999999979 } };
+  assert.deepEqual(offset(firing(slow, view)), [0, 0]);
+  assert.deepEqual(offset(firing({ ...slow, armory: { ...slow.armory, shot: 0.6 } }, view)), [0, 1]);
+  assert.deepEqual(offset(firing({ ...atRest, armory: { ...arm, shot: 2.6 } }, view)), [0, 0]);
+  assert.deepEqual(offset(firing({ ...atRest, steady: true }, view)), [0, 0]);
+  for (const sprint of [false, true]) {
+    const step = { ...atRest, walk: 1, sprint, stepPhase: 0.2 };
+    assert.deepEqual(offset(firing(step, view)), gait(step));
+    for (const aim of [0, 1]) {
+      const kit = { ...arm, foundry: 'Jovian' as const, weapon: 'Horizon' };
+      const live = { ...state, gun: 'Jovian', armory: kit, aim };
+      const shot = firing(live, view);
+      assert.ok(shot.moving);
+      for (const pressure of [0, 1]) {
+        const moving = firing({ ...step, ...live, armory: { ...kit, pressure } }, view);
+        assert.deepEqual(moving, shot);
+      }
+    }
+  }
 });
 
 test('the hands keep the old guns’ idle, walk and sprint shifts, timed by the step', () => {

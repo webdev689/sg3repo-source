@@ -1,12 +1,13 @@
+import { Keel } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import { counters, marketFor } from '../platform/market.ts';
-import { emblems, envoyIndex } from '../platform/envoys.ts';
+import { envoyIndex } from '../platform/envoys.ts';
 import { envoyView } from './envoyView.ts';
 import { defaults, options } from '../platform/portrait/look.ts';
 import { courtSamples } from './courtSamples.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 import { captionRows } from '../mission/captions.ts';
-import { artPicture } from '../mission/fetch.ts';
+import { insignia } from '../mission/insignia.ts';
 import { street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
 import { clear, cityGuide, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
@@ -186,11 +187,7 @@ export interface CourtPresence {
 export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence) {
   const actors = new CourtActors();
   const plates = new CommanderPlates();
-  const [scene, samples, art] = await Promise.all([
-    raumDraw(device),
-    courtSamples(Date.now()),
-    Promise.all(emblems.map((id) => artPicture(id).catch(() => null))),
-  ]);
+  const [scene, samples, art] = await Promise.all([raumDraw(device), courtSamples(Date.now()), insignia()]);
   // Only a display sample. Rendering the advertised uniform never changes the commander's saved look.
   function exhibit(selection: typeof samples) {
     const outfit =
@@ -291,7 +288,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       } else {
         talking = near;
         conversationStart = t;
-        conversation = counterLines(near, clock);
+        conversation = counterLines(near, clock, frame.registry?.pledge);
         line = 0;
         const shop = marketFor(near.id);
         const index = shop ? counters.indexOf(shop) : envoyIndex(near.id);
@@ -329,6 +326,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     const visitors = awake && presence && !desk ? presence.roster() : [];
     const selfId = presence?.selfId ?? '';
     const figures = actors.figures(visitors, selfId, t, cam.eye, cam, w / h, scene.sight);
+    if (cam.hull && frame.registry) scene.fitCarrier(Keel.hullAtlas(frame.registry));
     scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night, figures, conversationStart, people);
     if (awake && !desk && frame.city && frame.city.cursor >= 0) {
       frame.speech?.stop();

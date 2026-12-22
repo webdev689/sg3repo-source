@@ -11,6 +11,8 @@ import type { Edges } from '../scene/screen.ts';
 import { ease } from '../scene/shared.ts';
 import { accents, bladeAtlas } from './bladeAtlas.ts';
 import { firearmIcon } from './firearmAtlas.ts';
+import { gait } from './firearmMotion.ts';
+import { grip } from './traversal.ts';
 import type { WeaponState } from './guns.ts';
 
 let atlas: ReturnType<typeof bladeAtlas>;
@@ -45,13 +47,10 @@ function surface(width: number, height: number) {
   return { pen, pixels, post: () => pen.putImageData(image, 0, 0), frame: -1 };
 }
 
-// A held blade crosses the top, right and bottom of its drawing. A swing
-// can cross all four edges. Crop outside the viewport, keeping the hand
-// low at rest and the contact and spark together at the eye during a cut.
+// The grip rests against the bottom right. In a cut, the middle of the
+// drawing and its spark pass below the sight. Keep the cropped top of
+// the blade off screen as the drawing moves down, even on a tablet.
 export function bladeView(edge: Pick<Edges, 'w' | 'h'>, move: BladeState) {
-  const scale = Math.max(edge.w / 768, edge.h / 432);
-  const width = Math.round(768 * scale);
-  const height = Math.round(432 * scale);
   const { action, p, linkIn, linkOut, settleMs } = move;
   let strike = 0;
   if (action === 'quick') strike = 1;
@@ -59,13 +58,57 @@ export function bladeView(edge: Pick<Edges, 'w' | 'h'>, move: BladeState) {
   else if (action !== 'idle' && action !== 'draw' && action !== 'sheathe') {
     strike = ease(Math.min(linkIn ? 1 : p / 0.24, linkOut ? 1 : (1 - p) / 0.2));
   }
+  const drop = (edge.h * strike) / 16;
+  const scale = Math.max(edge.w / 768, (edge.h + 2 * drop) / 432);
+  const width = Math.round(768 * scale);
+  const height = Math.round(432 * scale);
   const anchor = 1 - strike / 2;
-  return { x: Math.round((edge.w - width) * anchor), y: Math.round((edge.h - height) * anchor), width, height };
+  const x = Math.round((edge.w - width) * anchor);
+  const y = Math.round((edge.h - height) * anchor + drop);
+  return { x, y, width, height };
+}
+
+// The lowered drawing has a complete point, so it needs no extra width
+// to cover a wide screen. Register the hand to the right and keep the
+// blade the same fraction of screen height on phones and tablets.
+export function guardView({ w, h }: Pick<Edges, 'w' | 'h'>) {
+  const width = Math.round((h * 192) / 108);
+  return { x: w - width, y: 0, width, height: h };
+}
+
+// Four gun pixels cover the largest R5 step. Continue the top of the
+// diagonal blade and the cropped wrist outside the viewport once, so bob
+// can move the drawing in whole screen pixels at any aspect ratio.
+function readyPose(source: Pen['canvas']) {
+  const pen = canvas(196, 116).getContext('2d')!;
+  pen.imageSmoothingEnabled = false;
+  pen.drawImage(source, 0, 4);
+  pen.drawImage(source, 1, 0, 191, 4, 0, 0, 191, 4);
+  pen.drawImage(source, 191, 0, 1, 108, 192, 4, 4, 108);
+  pen.drawImage(pen.canvas, 0, 111, 196, 1, 0, 112, 196, 4);
+  return pen.canvas;
+}
+
+// The forward guard already lowers the point by half a screen. Use only
+// the step around the sprint's baseline, so a landing never adds a second
+// full drop. Keep the grip and edge on the same pixel grid.
+export function lowGuardOffset(state: WeaponState, lower: number) {
+  const level = Math.min(1, lower / 12);
+  const running = state.sprint && (state.walk ?? 0) > 0.05 && !state.steady;
+  const crouched = state.motion?.kind === 'ground' && state.motion.low;
+  const [x, y] = running || crouched ? gait(state) : [0, 0];
+  const [tx, ty] = grip({ ...state, gun: null, action: 'idle', aim: 0 });
+  const stride = running ? y - 18 : y;
+  return [
+    Math.max(-4, Math.min(4, Math.round((x + tx) / 2))),
+    Math.min(13, Math.round(6 * level + (stride + ty) / 2)),
+  ] as const;
 }
 
 function firstPerson() {
-  const blade = surface(576, 324),
+  const blade = surface(192, 108),
     flash = surface(120, 120);
+  const poses = new Map<number, Pen['canvas']>();
   let ink = '',
     ramp: Uint32Array;
   return (ctx: Pen, state: WeaponState, edge: Edges, move: BladeState) => {
@@ -78,17 +121,30 @@ function firstPerson() {
       ink = id;
       ramp = atlas.handRamp(hand, foundry, steady);
       blade.frame = flash.frame = -1;
+      poses.clear();
     }
     const shown = atlas.stepped(move);
-    const { key } = atlas.sample(shown, !steady && (state.walk ?? 0) > 0.05, steady ? 0 : (state.time ?? 0));
+    const { key, carry } = atlas.sample(shown, !steady && (state.walk ?? 0) > 0.05, steady ? 0 : (state.time ?? 0));
     if (blade.frame !== key) {
       atlas.front(blade.pixels, key, hand, ramp);
       blade.post();
       blade.frame = key;
     }
-    const view = bladeView(edge, shown);
-    ctx.drawImage(blade.pen.canvas, view.x, view.y, view.width, view.height);
-    const age = move.impactMs;
+    const view = carry && key !== 0 ? guardView(edge) : bladeView(edge, shown);
+    if (carry) {
+      let ready = poses.get(key);
+      if (!ready) {
+        ready = readyPose(blade.pen.canvas);
+        poses.set(key, ready);
+      }
+      const [dx, dy] = key === 0 ? [carry[0] / 3, carry[1] / 3] : lowGuardOffset(state, shown.lower!);
+      const sx = view.width / 192,
+        sy = view.height / 108;
+      const x = view.x + Math.round(dx * sx);
+      const y = view.y + Math.round(dy * sy) - Math.round(4 * sy);
+      ctx.drawImage(ready, x, y, Math.round(196 * sx), Math.round(116 * sy));
+    } else ctx.drawImage(blade.pen.canvas, view.x, view.y, view.width, view.height);
+    const age = atlas.impactAge(move);
     if (!steady && age !== undefined && age >= 0 && age < 120) {
       const frame = Math.floor(age / 24);
       if (flash.frame !== frame) {
@@ -96,7 +152,9 @@ function firstPerson() {
         flash.post();
         flash.frame = frame;
       }
-      ctx.drawImage(flash.pen.canvas, edge.x + 304, edge.y + 136, 160, 160);
+      const x = view.x + Math.round(view.width / 2);
+      const y = view.y + Math.round(view.height / 2);
+      ctx.drawImage(flash.pen.canvas, x - 80, y - 80, 160, 160);
     }
   };
 }

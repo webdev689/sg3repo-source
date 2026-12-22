@@ -191,3 +191,43 @@ fn only_the_extracting_pilots_save_receives_their_field_haul() {
     assert_eq!(file.save, Step::Orbit);
     assert_eq!(&file.haul, haul);
 }
+
+#[test]
+fn commander_registration_saves_one_permanent_pledge_through_the_room_and_rejoin() {
+    let history = r#"{"version":3,"alias":"Luna","save":"history","starter":"Crimson",
+        "intro":{"seed":345,"vessel":"Aster","livery":27,"rack":0,"commander":false},
+        "armory":{"foundry":"Crimson","variant":0,"sight":0}}"#;
+    let (mut room, player, mut page) = alone(Some(history));
+    room.input(player, page.play(doing(&[Act::Begin]))).unwrap();
+    room.tick();
+    while page.run.step == Step::Crossing {
+        room.input(player, page.next()).unwrap();
+        room.tick();
+    }
+    assert_eq!(page.run.step, Step::History);
+    let _ = room.take_kept(player);
+    let choose = Act::Pledge { origin: 2, path: 5, foundry: 1 };
+    let repeat = Act::Pledge { origin: 1, path: 0, foundry: 2 };
+    room.input(player, page.play(doing(&[choose, repeat.clone()]))).unwrap();
+    room.tick();
+    assert_eq!(page.run.step, Step::Meeting);
+    assert!(!room.disagreed(player));
+    let kept = room.take_kept(player).unwrap();
+    assert_eq!(kept, page.run.profile.json());
+    assert!(kept.contains(r#""pledge":"Jovian""#));
+    assert!(room.take_kept(player).is_none());
+    let (mut room, player, mut page) = alone(Some(&kept));
+    room.input(player, page.play(doing(&[Act::Begin]))).unwrap();
+    room.tick();
+    while page.run.step == Step::Crossing {
+        room.input(player, page.next()).unwrap();
+        room.tick();
+    }
+    assert_eq!(page.run.step, Step::Orbit);
+    assert_eq!(page.run.profile.json(), kept);
+    room.input(player, page.play(doing(&[repeat]))).unwrap();
+    room.tick();
+    assert!(!room.disagreed(player));
+    assert_eq!(page.run.profile.json(), kept);
+    assert!(room.take_kept(player).is_none());
+}

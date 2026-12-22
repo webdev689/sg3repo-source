@@ -1,4 +1,4 @@
-import type { ArmoryChoice, ArmoryState, BladeState } from '../../../shared/armory.ts';
+import type { ArmoryChoice, ArmoryState, BladeState, Foundry } from '../../../shared/armory.ts';
 // How the mission runs in the page: its own WebAssembly (`crates/mission-wasm`), one run per instance, made from the
 // saved file, the settings and a seed, and stepped a tick at a time at the rules' 60 Hz, the same to the bit as the
 // crate natively. JSON crosses both ways: the input a tick applies, the events it said, its state under logic.js's own
@@ -53,7 +53,10 @@ export interface IntroFile {
   readonly kills?: number;
   /** An opened intake without a weapon choice resumes on the near side of the weld. */
   readonly intakeOpen?: true;
+  /** Only the carried primary leaves a gap on the wall. */
   readonly rack?: number;
+  /** Returned refits override the seeded kit for that variant. */
+  readonly rackFits?: readonly ArmoryChoice[];
 }
 
 /** Only revealed wall mounts cross the simulation boundary. */
@@ -92,7 +95,7 @@ export interface MissionFile {
   readonly path: number;
   readonly starter: Exclude<Gun, 'Gatling'> | '';
   readonly armory?: ArmoryChoice;
-  readonly pledge: null;
+  readonly pledge: Foundry | null;
   readonly planet: string;
   readonly save: Step;
   readonly cleared: boolean;
@@ -139,6 +142,7 @@ export type MissionAct =
   | { readonly look: Readonly<Record<LookPart, number>> }
   | { readonly wardrobe: { readonly outfit: number; readonly headset: number } }
   | { readonly commission: { readonly name: string; readonly livery: number } }
+  | { readonly pledge: { readonly origin: number; readonly path: number; readonly foundry: number } }
   | { readonly history: { readonly origin: number; readonly path: number } }
   | { readonly editLook: { readonly origin: number; readonly path: number } }
   | { readonly retry: boolean }
@@ -263,8 +267,11 @@ export interface FlickerState {
   shift?: { from: [number, number, number]; to: [number, number, number] };
 }
 
+export type BladeCut = 'left' | 'right' | 'rise' | 'plunge';
+
 /** An enemy, as logic.js keeps it. */
 export interface MissionEnemy extends SoldierState {
+  readonly bladeCut?: BladeCut;
   readonly flicker?: FlickerState;
   readonly wounds?: readonly { readonly born: number; readonly j: number }[];
   readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier';

@@ -1,6 +1,8 @@
 // Keel Yard, ChatGPT's seeded material generator, and its adapter onto the pixel library, as The Hollow Orbit's
 // `assets/keel.js` vendors them (`installKeel`). The yard's own samplers for its stage (`hull`, `coat`, `sidePlate`,
 // `native`) are left out: nothing the mission draws reaches them.
+import { schemes } from './pixels.ts';
+
 const { max, min, abs, round, sqrt, sin, cos, floor, PI } = Math;
 // Source colors use the stage's packed ABGR convention.
 const rgb = (h: string) => (0xff000000 | parseInt(h.slice(4) + h.slice(2, 4) + h.slice(0, 2), 16)) >>> 0;
@@ -107,14 +109,6 @@ const sizes: Readonly<Record<string, number>> = {
   grate: 64,
   tread: 32,
 };
-// Vessel Kit v0.4 interior pigments, in paintDark / paint / stripe order.
-const accents: Readonly<Record<string, string>> = {
-  steel: '293637 405255 b1b5aa',
-  crimson: '502927 803732 b5ab93',
-  jovian: '253147 314a69 bbaa71',
-  saturnian: '203e39 355954 c0aa78',
-  dorset: '342d40 584660 c3b8b7',
-};
 function mix(a: number, b: number, f: number): number {
   const c = (s: number) => round(((a >>> s) & 255) * (1 - f) + ((b >>> s) & 255) * f);
   return (0xff000000 | c(0) | (c(8) << 8) | (c(16) << 16)) >>> 0;
@@ -135,8 +129,10 @@ export interface YardTile {
 export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}): { tile(id: string): YardTile } {
   if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295 || !Number.isFinite(wear) || wear < 0 || wear > 100)
     throw new RangeError('Expected a uint32 seed and wear 0..100');
-  if (!Object.hasOwn(accents, faction)) throw new RangeError('Unknown interior palette ' + faction);
-  const paint = ramp(accents[faction]!);
+  if (!Object.hasOwn(schemes, faction)) throw new RangeError('Unknown interior palette ' + faction);
+  // The yard takes dark, base, stripe in packed ABGR order.
+  const [base, dark, stripe] = schemes[faction]!;
+  const paint = [dark!, base!, stripe!].map((pigment) => rgb(pigment.slice(1)));
   const cache = new Map<string, YardTile>();
   function tile(id: string): YardTile {
     if (!Object.hasOwn(sizes, id)) throw new RangeError('Unknown yard material ' + id);

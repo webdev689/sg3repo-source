@@ -12,6 +12,7 @@ type Shape = {
   roll: number;
   front: number;
   blade?: boolean;
+  readyImpulse?: number;
 };
 export const gripPin = { x: 141, y: 91 };
 export const breech = 129;
@@ -82,7 +83,9 @@ function handgun(gun: Shape) {
     recoil.map((k) => {
       // R5 bakes axial lift into the cel. Marshal also lifts its front blade.
       const baked = aim ? Math.round(2 * k) * (gun.blade ? 2 : 1) : 0;
-      return { baked, arc: k ? stroke(k, aim, gun) : undefined };
+      // Ease the entire ready stroke together so the muzzle, flash and wrist stay registered.
+      const impulse = aim ? k : k * (gun.readyImpulse ?? 1);
+      return { baked, arc: impulse ? stroke(impulse, aim, gun) : undefined };
     });
   return { tip: gun.tip, bore: gun.bore, mark: gun.mark, ready: sample(false), aim: sample(true) };
 }
@@ -102,5 +105,6 @@ export const handguns: Record<string, ReturnType<typeof handgun>> = {
     roll: 0.095,
     front: 3.2,
     blade: true,
+    readyImpulse: 0.75,
   }),
 };

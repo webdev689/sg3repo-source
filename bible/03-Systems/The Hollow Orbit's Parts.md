@@ -113,24 +113,37 @@ without naming the uncreated commander.
 | --- | --- | --- |
 | Search Four | Follow the landing, wake as the recruit and answer the radio. | Survey, then Search |
 | Triage | Carry Hale and attempt the revive. Follow the signal to the sealed intake. | Search remembers the rescue |
-| Intake | Blast the weld, inspect both walls and equip one weapon. | Search remembers the blast, then Breach remembers the weapon |
+| Intake | Blast the weld, choose a primary and swap it at either wall. | Search remembers the blast. The last primary stays with the recruit. |
 | Pumps and archive | Survive the vents, restore power, meet the Flicker, copy both recordings and collect optional tags. | Breach and Survivors |
 | Vault | Call in the Gatling before crossing the pressure ring. Break the shoulders and destroy the exposed core. | Vault, then Exit |
 | Surface | Link the relays, hold the ring for Fletcher and transmit. | Pad and Extract |
-| Recovery | Name the vessel and choose its colors. The ship already holds the secured supplies. | Commission |
+| Recovery | Name the vessel and choose its colors and pattern. The ship already holds the secured supplies. | Commission |
 | Bridge | Follow the returning soldier across the chart table to the commander. | Boarding |
-| Command | Set the commander's appearance and background, then hear the debrief for the recovered tags. | Create, History, then Orbit |
+| Command | Set the commander's appearance and background. Choose a Foundry, confirm the pledge and hear the debrief for the recovered tags. | Create, History, then Orbit |
 
-The boarding shot lasts 6.2 seconds. Reduced motion uses locked views and skipping lands
-at the same editor. The form never issues a second primary. Sol Court opens after the
-debrief. The first local faction pledge registers the survivor in a free berth with their
-service and standard faction issue. The room does not write to the local roster, and existing
-pledges stay intact. Ship colors never pledge a faction. Files without `intro` keep the old
-creator and path-based weapon, including a partially completed story. Drills stay separate.
+At an occupied mount the room selects a weapon in reach and facing the player. Use takes it or swaps
+the current primary for it. The former weapon returns to its own numbered mount with its sight.
+Holding Use cannot cycle the wall. Returning to the intake during Breach, Survivors or Vault keeps
+the same stock and the active objective. The Gatling stays in its own slot.
 
 Accepting the transmit banks the haul and saves Commission before the flash. An interrupted
-return resumes at registration. Account confirmation, ship registration and the officer's
-final background each belong to their own form. Only a confirmed officer opens Sol Court.
+return resumes at registration. The boarding shot lasts 6.2 seconds. Reduced motion uses
+locked views and skipping lands at the same editor.
+
+[[Foundry Pledges Belong to Commander Creation]]. After appearance and Background, **Choose a Foundry**
+offers Crimson, Jovian, Saturnian and Dorset. Open each panel to read its history, see its weapons
+in action and preview its insignia on the vessel just registered. The demonstrations use the weapons
+from [[The Armory and the Honorblade]]. Browsing leaves the crew and its equipment alone. The
+commander's past, the weapon taken from the wreck and the ship's paint leave all four choices open.
+
+The final confirmation makes the pledge permanent. At History the room accepts the background and
+foundry together in `Act::Pledge` and records the faction on the commander's profile. The local
+recruit desk gives the returning Starfarer a free berth, a squad place and the foundry's standard
+carbine. Their identity, service and personal kills carry over. Demonstration weapons stay in the
+preview, and the pledge grants no additional perks. The debrief leads to the first flight over Raum.
+
+[[The Commander Slots]] covers returning commanders. Files without `intro` keep the old creator
+and path-based weapon, including a partially completed story. Drills stay separate.
 
 A field kill goes on the recruit’s service record when the room advances the checkpoint.
 A retry discards the unfinished attempt, even after picking up loot or changing a weapon.
@@ -181,8 +194,9 @@ personal fire and their own support strikes. Service points follow the existing 
   geometry and borrows first person if there is no space. A wrist check and the blast also borrow
   the lens. The selected view returns automatically. Both carry views use the rescue clock and the
   same heading for look, movement and guidance. The first-person handoff and paired body share the
-  same contact times. The camera preference stays on the client. Each shot kicks the view, a little less than the
-  range's, the Gatling's less again ([[Firing Shakes the View a Little Less, the Gatling Least]], `arms/kick.ts`).
+  same contact times. The camera preference stays on the client. A single shot kicks the view a little;
+  automatic fire lifts it steadily instead, the Gatling least
+  ([[Firing Shakes the View a Little Less, the Gatling Least]], `arms/kick.ts`).
 - **Third-person weapons** use the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
   Ready, hip and shoulder fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle
   coordinates. The room determines the shot and the tracer ends at that hit. The player's head, skin and outfit
@@ -418,7 +432,9 @@ other commanders' titles and levels over the crew rig (`game/commanderPlates.ts`
 for `createHomecoming`'s `presence`, which `game.ts` does not pass; and the route to each district
 (`game/courtGuide.ts`), whose `guide()` nothing in the game calls.
 
-The first flight lands the commander at Arrivals automatically. Walk between the markets, lookout and districts.
+The first flight shows the commissioned vessel's name, colors, pattern and confirmed insignia on the
+orbital carrier. The separate Kestrel shuttle takes the commander down to Arrivals automatically.
+Walk between the markets, lookout and districts. The envoys read the pledge for recruitment.
 Hold N for 1.25 seconds anywhere in Sol Court to board the named vessel. Hold N again on the deck to transmat back
 to Arrivals. On a pad, hold Y. On touch, hold the destination button. Each trip requires a fresh hold
 (`game/travelHold.ts` and `game/boardHold.ts`). Releasing early cancels it.

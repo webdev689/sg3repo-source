@@ -327,6 +327,8 @@ test('the registry keeps the caret and IME keys, while vertical arrows reach the
   const hull = stop('hullName');
   const target = { id: 'hullName', type: 'text' };
   stop('suggest');
+  stop('rlivery');
+  stop('rpattern');
   stop('go');
   hull.focus();
   assert.equal(press(form, 'ArrowLeft', { target }), false);
@@ -338,5 +340,13 @@ test('the registry keeps the caret and IME keys, while vertical arrows reach the
   menuPad(form, (id) => id === 12);
   assert.equal(active(), 'hullName');
   assert.ok(press(form, 'ArrowUp', { target }));
+  assert.equal(active(), 'go');
+  menuPad(form, (id) => id === 12);
+  assert.equal(active(), 'rpattern');
+  assert.ok(press(form, 'ArrowUp'));
+  assert.equal(active(), 'rlivery');
+  menuPad(form, (id) => id === 13);
+  assert.equal(active(), 'rpattern');
+  assert.ok(press(form, 'ArrowDown'));
   assert.equal(active(), 'go');
 });

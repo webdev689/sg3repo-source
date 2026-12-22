@@ -4,6 +4,7 @@ import { atlas, lookup, pages, selectView, type Tile, type Firearm } from './fir
 import { equip, firing, frame, type Firing } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { gripPin, breech, handguns } from './handgunKick.ts';
+import { applyFlash } from './sightFlash.ts';
 import { grip } from './traversal.ts';
 export { firearmIcon } from './firearmAtlas.ts';
 
@@ -57,22 +58,25 @@ function local(ctx: Context, v: Firearm, hand: number, f: Firing) {
   const layer = v.hands?.[hand],
     { rounds, fresh, fill, refill, phase, moving, tick, reload } = f;
   if (reload >= 0) {
+    // Hold the hands and gun together. Keep ammunition changes on their original clock.
     const r = v.reload,
-      i = frame(r, r.total * reload);
+      i = f.reloadCel,
+      feed = frame(r, r.total * reload);
     if (i === 0 && v.fluid) {
       part(ctx, v.held);
       part(ctx, layer?.held);
       fluid(ctx, v.fluid, fill);
     } else {
-      part(ctx, (f.capacity === 9 && r.quickdraw ? r.quickdraw : r.cells)[i], 0, 0, i < 16 ? rounds : fresh);
+      part(ctx, (f.capacity === 9 && r.quickdraw ? r.quickdraw : r.cells)[i], 0, 0, feed < 16 ? rounds : fresh);
       if (layer) part(ctx, (f.capacity === 9 && layer.quickdraw ? layer.quickdraw : layer.reload)[i]);
-      fluid(ctx, r.gauge?.[i], i < 20 ? fill : refill);
-      fluid(ctx, r.decoded?.[i], i < (r.refillAt ?? 12) ? fill : refill);
+      fluid(ctx, r.gauge?.[i], feed < 20 ? fill : refill);
+      fluid(ctx, r.decoded?.[i], feed < (r.refillAt ?? 12) ? fill : refill);
     }
   } else if (f.aim) {
     const c = moving ? v.aim : v.rest,
       i = moving ? tick : 0;
     part(ctx, c.cells[i], 0, 0, rounds);
+    if (moving) applyFlash(ctx, c.cells[i]!);
     if (layer) part(ctx, moving ? layer.aim[i] : layer.rest);
     fluid(ctx, c.fluid?.[i], fill);
   } else {

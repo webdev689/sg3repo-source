@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Run } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
-import { intakeGuide } from './intake.ts';
+import { orders } from './watchOrders.ts';
+import { intakeGuide, swapAction } from './intake.ts';
 import { REF_SCREEN, screenOf } from './screen.ts';
 import { spot, touchButtons } from './touch.ts';
 
@@ -79,5 +80,72 @@ test('the touch case auto-issues, a stocked grenade enables Throw and only facin
     assert.deepEqual(controls(), ['USE']);
     delete run.rack;
     assert.deepEqual(controls(), ['USE']);
+  }
+});
+
+test('the swap prompt uses the room selection, never the empty weapon plate or a stale slot', () => {
+  const rack = { ...open, taken: 0, near: 1 };
+  for (const [touch, pad, key] of [
+    [true, false, 'Use'],
+    [false, true, 'A'],
+    [false, false, 'E'],
+  ] as const) {
+    assert.equal(swapAction(rack, touch, pad), key + '   Swap for Rouge · SNIPER · Ruby 2.25×');
+    for (const unavailable of [
+      undefined,
+      open,
+      { ...rack, near: 0 },
+      { ...rack, near: -1 },
+      { ...rack, near: 2 },
+      { ...rack, broken: -1 },
+    ])
+      assert.equal(swapAction(unavailable, touch, pad), undefined);
+  }
+  assert.equal(swapAction({ ...rack, taken: 1, near: 0 }, false, false), 'E   Swap for Horizon · RIFLE · Red dot');
+});
+
+test('an armed player can reach Use on return visits without losing the route or the Gatling switch', () => {
+  for (const screen of [
+    REF_SCREEN,
+    screenOf({ width: 844, height: 390, ratio: 1, safe: [0, 31, 12, 31] }),
+    screenOf({ width: 1024, height: 768, ratio: 1 }),
+    screenOf({ width: 2560, height: 1080, ratio: 1 }),
+  ]) {
+    for (const step of ['breach', 'survivors', 'vault'] as const) {
+      const run = {
+        ...field(),
+        step,
+        gun: step === 'vault' ? 'Gatling' : 'Jovian',
+        ammo: step === 'vault' ? { Gatling: 32 } : {},
+        host: [],
+        walls: [],
+        cover: [],
+        p: { x: 2, z: right.z },
+        furthestZ: step === 'breach' ? right.z : 0,
+        frags: 1,
+        rack: { ...open, near: -1, taken: 0 },
+      } as unknown as Run;
+      setFrame({ run, screen, touchMode: true, profile: { tags: 0 } } as unknown as Frame);
+      const route = orders();
+      const uses = () => touchButtons().filter((button) => button[4] === 'e');
+      assert.equal(uses().length, step === 'breach' ? 1 : 0);
+      run.rack = { ...open, near: 1, taken: 0 };
+      const use = uses();
+      assert.equal(use.length, 1);
+      assert.equal(use[0]![0], 'USE');
+      for (const other of touchButtons()) {
+        if (other[4] === 'e') continue;
+        const [x, y] = spot(use[0]!);
+        const [u, v] = spot(other);
+        assert.ok(Math.hypot(x - u, y - v) > use[0]![3] + other[3] + 8, other[0]);
+      }
+      if (step === 'vault') assert.ok(touchButtons().some((button) => button[4] === 'x'));
+      const onRack = orders();
+      assert.deepEqual(onRack.slice(0, 2), route.slice(0, 2));
+      assert.equal(onRack[2], 'Use   Swap for Rouge · SNIPER · Ruby 2.25×');
+      assert.match(onRack[3], /returns/);
+      run.rack = { ...open, near: -1, taken: 1 };
+      assert.deepEqual(orders(), route);
+    }
   }
 });

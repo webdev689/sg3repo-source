@@ -11,10 +11,10 @@ import type { Choice } from '../platform/messages.ts';
 import { factions } from '../platform/portrait/config.ts';
 import {
   browseRecruitBoard,
+  inspectRecruitBoard,
   recruitDesk,
   type RecruitAction,
   type RecruitBoard,
-  type RecruitPayment,
 } from '../platform/recruitDesk.ts';
 import type { PanelCue } from './panelSound.ts';
 import type { RecruitStore } from '../platform/recruitSave.ts';
@@ -22,9 +22,10 @@ import { drawStarfarer } from './starfarerArt.ts';
 import { inspect } from './inspect.ts';
 import { identityCard } from './starfarerCard.ts';
 import { envoyStyle } from './envoyStyle.ts';
-import { applicants, confirmation, deskTime, envoyStage, greeting, pledgeLabel } from './envoyPanel.ts';
+import { applicants, confirmation, deskTime, envoyStage, greeting, recruitmentLabel } from './envoyPanel.ts';
 
 type CrewStorage = () => RecruitStore;
+type DeskAction = Exclude<RecruitAction, { kind: 'pledge' }>;
 
 // The physical counter supplies the speaker. Keep the local crew in the page's
 // existing commander store. Opening a visitor's profile never creates a save.
@@ -58,7 +59,7 @@ function openDesk(
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const listing = get('#evBoard'),
     status = get('#evNotice'),
-    pledge = get('#evPledge');
+    access = get('#evAccess');
   let board: RecruitBoard | undefined,
     selected = 0,
     dialogue = data,
@@ -91,9 +92,9 @@ function openDesk(
   function clock() {
     if (board) get('time').textContent = deskTime(board.resetsAt, Date.now());
   }
-  function load(action?: RecruitAction) {
+  function load() {
     return data.localCrew
-      ? recruitDesk(storage, data.commander, faction, Date.now(), action, data.survivor)
+      ? inspectRecruitBoard(storage, data.commander, faction, Date.now(), data.survivor)
       : browseRecruitBoard(data.commander, faction);
   }
   function update(message = '') {
@@ -109,6 +110,7 @@ function openDesk(
       if (message) notify(message);
     } catch (error) {
       board = undefined;
+      access.textContent = '';
       openModal()?.close();
       listing.innerHTML = '<p class="evProblem" role="alert"></p><button type="button" id="evRetry">Retry</button>';
       get('.evProblem').textContent = error instanceof Error ? error.message : 'Crew records unavailable.';
@@ -116,24 +118,21 @@ function openDesk(
       get('#evExit').focus();
     }
   }
-  function commit(action: RecruitAction) {
-    if (!data.localCrew || !board) return;
+  function commit(action: DeskAction) {
+    if (!data.localCrew || board?.pledge !== faction) return;
     const current = board.candidates[selected];
     if (!current) return;
     try {
-      board = load(action);
+      board = recruitDesk(storage, data.commander, faction, Date.now(), action, data.survivor);
       const index = board.candidates.findIndex((entry) => entry.id === current.id);
       paint(index < 0 ? Math.min(selected, board.candidates.length - 1) : index);
       if (action.kind === 'pin') {
         notify(board.pinned ? current.call + ' will stay through rotation.' : 'Pin removed.');
         get('#evPin').focus({ preventScroll: true });
-      } else if (action.kind === 'hire') {
+      } else {
         sound('court.buy');
         notify(current.call + ' joined your crew.');
-      } else
-        notify(
-          'Pledged to ' + ward.faction + '.' + (board.returning ? ' ' + board.returning.call + ' is aboard.' : ''),
-        );
+      }
     } catch (error) {
       update();
       sound('court.refuse');
@@ -141,15 +140,15 @@ function openDesk(
     }
   }
   function confirm() {
-    if (!board || openModal()) return;
-    const person = board.candidates[selected]!;
+    if (!data.localCrew || board?.pledge !== faction || openModal()) return;
+    const person = board.candidates[selected];
+    if (!person) return;
     const revision = board.revision;
-    promptFor(confirmation(board, person), (method) => {
-      commit(
-        method === 'pledge'
-          ? { kind: 'pledge', revision }
-          : { kind: 'hire', revision, id: person.id, mode: method as RecruitPayment },
-      );
+    const dialog = confirmation(board, person);
+    if (!dialog) return;
+    promptFor(dialog, (mode) => {
+      if (mode === 'credits' || mode === 'replacement' || mode === 'offer')
+        commit({ kind: 'hire', revision, id: person.id, mode });
     });
   }
   function promptFor(html: string, submit: (method: string | undefined) => void) {
@@ -173,7 +172,7 @@ function openDesk(
   function paint(index: number) {
     if (!board) return;
     selected = Math.max(0, index);
-    pledge.innerHTML = pledgeLabel(data, board);
+    access.innerHTML = recruitmentLabel(data, board);
     listing.innerHTML = applicants(data, board, selected);
     clock();
     const person = board.candidates[selected];
@@ -197,14 +196,13 @@ function openDesk(
     draw(get<HTMLCanvasElement>('#sfCard canvas'));
     const applicant = inspect(root, '#sf');
     const member = board.returning;
-    const assignment = board.survivor ? 'Search Four' : undefined;
     const opener = root.querySelector<HTMLButtonElement>('#evMember');
     if (opener && member)
       opener.onclick = () => {
         if (openModal() || !applicant.isConnected) return;
         // The manifest and applications share one ID dialog. Restore the selected applicant unchanged.
         applicant.remove();
-        listing.insertAdjacentHTML('beforeend', identityCard(member, undefined, assignment));
+        listing.insertAdjacentHTML('beforeend', identityCard(member));
         const service = inspect(root, '#sf', undefined, () => opener);
         service.addEventListener('close', () => service.replaceWith(applicant), { once: true });
         const photo = service.querySelector('canvas')!;
@@ -215,7 +213,7 @@ function openDesk(
       };
     const pin = root.querySelector<HTMLButtonElement>('#evPin');
     if (pin) pin.onclick = () => commit({ kind: 'pin', revision: board!.revision, id: person.id });
-    const main = root.querySelector<HTMLButtonElement>('.evPrimary');
+    const main = root.querySelector<HTMLButtonElement>('#evHire');
     if (main) main.onclick = confirm;
     tiles[selected]!.focus({ preventScroll: true });
   }
@@ -290,7 +288,7 @@ function openDesk(
       if (!stock) return;
       selected = index;
       const entry = stock.items[selected];
-      pledge.innerHTML = vendorLabel(id, stock);
+      access.innerHTML = vendorLabel(id, stock);
       listing.innerHTML = shelves(data, stock, index, book);
       tickClock();
       if (!entry) {
@@ -388,6 +386,7 @@ function openDesk(
     }
     function fail(error: unknown) {
       stock = undefined;
+      access.textContent = '';
       openModal()?.close();
       listing.innerHTML = '<p class="evProblem" role="alert"></p><button id="evRetry" type="button">Retry</button>';
       get('.evProblem').textContent = error instanceof Error ? error.message : 'Stock unavailable.';

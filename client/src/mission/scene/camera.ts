@@ -2,7 +2,7 @@
 // the beacon's cast, the frag's wrist and shoulder, the recoil and the aim's zoom.
 import { surveyTime } from '../field/survey.ts';
 import { scopeZoom } from '../arms/firearms.ts';
-import { impulse, shotsFor } from '../arms/kick.ts';
+import { impulse, recoilLens, recoilPixels, shotsFor, sustained } from '../arms/kick.ts';
 import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
 import { rescueCamera } from './rescueCamera.ts';
@@ -40,7 +40,7 @@ export function glide(points: readonly Stop[], f: number): Camera {
 }
 
 /** The camera of this frame. */
-export function camera(): Camera {
+export function camera(): Camera & { shoulder?: Camera } {
   const { step: s, p, t, age: u, aim, shake, gun } = run;
   const stable = prefs.steady;
   const deck = profile?.intro && onDeck(s);
@@ -76,7 +76,8 @@ export function camera(): Camera {
     };
   }
   if (s === 'meeting') return { x: -3.25, y: 1.6, z: -10.2, yaw: 1.54, pitch: -0.008, fov: 0.93 - 0.18 * ease(u / 6) };
-  const bump = stable ? 0 : (prefs.shake ?? 1) * shake * (sin(t * 83) * 0.026 + sin(t * 121) * 0.018);
+  const strength = stable ? 0 : (prefs.shake ?? 1);
+  const bump = strength * shake * (sin(t * 83) * 0.026 + sin(t * 121) * 0.018);
   // Pitch settles to the unmodified camera before the release transform.
   const beat = (a: number, d: number) => sin(pi * clamp((u - a) / d)) ** 2;
   const cast =
@@ -96,25 +97,40 @@ export function camera(): Camera {
   const base = 1.04 + travel.fov - aim * 0.31;
   const magnification = !run.blade && run.action !== 'reload' ? scopeZoom(gun, run.armory) : 1;
   const fov = magnification > 1 ? 2 * Math.atan(Math.tan(base * 0.5) / (1 + aim * (magnification - 1))) : base;
-  const kick = impulse(
-    {
-      gun,
-      aim,
-      ...(run.armory ? { armory: run.armory } : {}),
-      steady: stable,
-      age: run.act,
-      action: run.action,
-      ammo: gun ? (run.ammo[gun] ?? 0) : 0,
-    },
-    fov,
-    shotsFor(run.fx),
-    t,
-  );
-  return {
+  const shots = shotsFor(run.fx);
+  const state = {
+    gun,
+    aim,
+    ...(run.armory ? { armory: run.armory } : {}),
+    steady: stable,
+    age: run.act,
+    action: run.action,
+    ammo: gun ? (run.ammo[gun] ?? 0) : 0,
+  };
+  const eye = {
     ...p,
     z: ['eyes', 'radio', 'history'].includes(s) ? 430 : p.z,
-    yaw: p.yaw + bump + wrist + kick.yaw,
-    pitch: p.pitch + travel.pitch + cast + shoulder + bump * 0.65 + kick.pitch,
+    yaw: p.yaw + wrist,
+    pitch: p.pitch + travel.pitch + cast + shoulder,
     fov,
+  };
+  const last = shots.at(-1);
+  if (!strength || !gun || last?.kind !== gun || t - last.born > 0.8)
+    return { ...eye, yaw: eye.yaw + bump, pitch: eye.pitch + bump * 0.65 };
+  // The room raises the generic floor on every shot. Keep an independent hit
+  // or explosion, without adding a second jolt to each round of a burst.
+  const floor = max(0, (gun === 'Gatling' ? 0.073 : 0.05) - 1.28 * (t - last.born));
+  const impact = Math.abs(shake - floor) < 1e-6 ? 0 : bump;
+  const lens = recoilLens(eye.pitch + impact * 0.65, fov, recoilPixels(state, shots, t, strength));
+  const view = { ...eye, yaw: eye.yaw + impact + lens.yaw, pitch: lens.pitch };
+  if (sustained(state)) return view;
+  const kick = impulse(state, fov, shots, t);
+  return {
+    ...view,
+    shoulder: {
+      ...eye,
+      yaw: eye.yaw + bump + strength * kick.yaw,
+      pitch: eye.pitch + bump * 0.65 + strength * kick.pitch,
+    },
   };
 }

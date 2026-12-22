@@ -241,9 +241,10 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
 
 /// A save is its own normalized file, and the crossing of a run made with it resumes at its checkpoint.
 fn a_save_resumes_where_it_was_made(saved: &str) {
-    assert!(!saved.contains("password") && saved.contains(r#""pledge":null"#));
+    assert!(!saved.contains("password"));
     let canon = normalize(&parse(saved).expect("JSON")).expect("a file");
     assert_eq!(canon.json(), saved);
+    assert_eq!(canon.pledge, (canon.save == Step::Orbit).then_some(Gun::Jovian));
     let mut restored = Rig { run: Run::new(canon.clone(), Some(canon.clone()), OPTIONS, SEED), log: Log::default() };
     restored.enter(Step::Crossing);
     for _ in 0..240 {
@@ -255,6 +256,7 @@ fn a_save_resumes_where_it_was_made(saved: &str) {
     assert_eq!(restored.run.step, canon.save);
     assert_eq!((&restored.run.profile.alias, restored.run.profile.look), (&canon.alias, canon.look));
     assert_eq!(restored.run.profile.intro, canon.intro);
+    assert_eq!(restored.run.profile.pledge, canon.pledge);
     assert_eq!(restored.run.profile.armory, canon.armory);
     if matches!(canon.save, Step::Commission | Step::Boarding | Step::Create | Step::History | Step::Orbit) {
         assert!(restored.run.gun.is_none() && restored.run.ammo.is_empty(), "armed on {:?}", canon.save);

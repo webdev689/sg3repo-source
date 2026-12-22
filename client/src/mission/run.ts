@@ -1,6 +1,7 @@
+import type { RecruitFaction } from '../platform/recruitRoster.ts';
 import type { ArmoryState, BladeState } from '../platform/armory.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
-import type { IntroFile, RackState, FlickerState, RescueState, SoldierState } from '../rules/mission.ts';
+import type { BladeCut, IntroFile, RackState, FlickerState, RescueState, SoldierState } from '../rules/mission.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
 // one part the rules do not make: they send a burst, and the page makes its particles (`scene/burst.ts`).
@@ -110,6 +111,7 @@ export interface Echo {
 
 /** A hostile. `t` runs from minus its spawn delay: it is hidden while below zero. */
 export interface Host extends SoldierState {
+  bladeCut?: BladeCut;
   flicker?: FlickerState;
   kind: Kind;
   x: number;
@@ -441,7 +443,7 @@ export interface Profile {
   origin: number;
   path: number;
   starter: Gun | '';
-  pledge: null;
+  pledge: RecruitFaction | null;
   planet: string;
   save: Step;
   cleared: boolean;

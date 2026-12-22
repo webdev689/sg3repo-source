@@ -20,7 +20,8 @@ Replaces [[Firing Shakes the View Less, From the Hip Most of All]], once that we
 
 | Call | Value |
 | --- | --- |
-| The share of the firing kick the view keeps, from the hip and aimed alike | 85% |
-| The Gatling's share, as its shots, 0.12 s apart, pile up to more than twice the rifles' shake while it fires | 60% |
+| The share of a single shot's kick the view keeps, from the hip and aimed alike | 85% |
+| Automatic and burst fire, one steady lift, not a kick each shot (ChatGPT's #163) | 3 px hip, 2 px aimed at most |
+| The Gatling's steady lift, the least of them | 2 px hip, 1 px aimed at most |
 
 Links: [[The Hollow Orbit's Parts]]

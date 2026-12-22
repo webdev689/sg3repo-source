@@ -116,6 +116,9 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     maybe(out, "killAt", foe.kill_at);
     maybe(out, "broodId", foe.brood_id.map(f64::from));
     out.flag("severed", foe.severed);
+    if let Some(direction) = foe.blade_cut {
+        out.text("bladeCut", direction);
+    }
     #[allow(clippy::cast_precision_loss, reason = "a shoulder, 0 or 1")]
     maybe(out, "firstBreak", foe.first_break.map(|j| j as f64));
     match foe.rage {

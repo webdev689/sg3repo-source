@@ -4,6 +4,7 @@ import type { EnvoyMenu } from '../platform/envoys.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
+import type { Registry } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
 import { cityActions, courtCommands } from './courtControls.ts';
@@ -25,6 +26,8 @@ export interface HomeFrame {
   readonly departure?: number;
   /** The recruit's saved uniform and appearance. Standalone reviews may omit this. */
   readonly look?: MissionFile['look'];
+  /** The same live hull registration as the bridge and the crossing. */
+  readonly registry?: Registry;
   /** The worker owns speech. Standalone film previews can run without a score. */
   readonly speech?: Pick<CourtSpeech, 'follow' | 'stop'>;
   readonly photoClick?: () => void;

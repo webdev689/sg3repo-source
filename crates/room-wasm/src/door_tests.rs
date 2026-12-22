@@ -85,6 +85,7 @@ fn piloted(run: &Run, tick: u32) -> mission::Input {
         mission::Step::Title => vec![Act::Begin],
         mission::Step::Account => vec![Act::Account { alias: "Kestrel".into() }],
         mission::Step::Create => vec![Act::Look { look: [1, 2, 3, 1, 2, 1, 0] }],
+        mission::Step::History if run.profile.intro.is_some() => vec![Act::Pledge { origin: 2, path: 3, foundry: 2 }],
         mission::Step::History => vec![Act::History { origin: 2, path: 3 }],
         _ if tick.is_multiple_of(30) => vec![Act::Command(Command::Skip)],
         // Offset by one tick as in the browser. Otherwise the skip above shadows every command.

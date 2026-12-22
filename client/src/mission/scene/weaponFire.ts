@@ -1,6 +1,7 @@
 // The player's shot in the wreck's axes. The room has already resolved the hit.
 // Flight, light, shell sparks and cooling marks are purely visual.
-import { ironView, shotsFor, type Pulse } from '../arms/kick.ts';
+import { ignition, ironView, shotsFor, type Pulse } from '../arms/kick.ts';
+import { arrivalOf, exposure, fire, hot, impactSparks } from '../arms/shotProjection.ts';
 import { muzzle } from '../arms/pose.ts';
 import { fieldMuzzle } from '../crew/fieldPlayer.ts';
 import { basis, zoom } from '../render/geometry.ts';
@@ -8,17 +9,9 @@ import type { Camera, Point } from '../render/g.ts';
 import type { Gun, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
 import { edge, g, outsideView, prefs, run } from './frame.ts';
-import { abs, clamp, cos, hypot, mix, sin } from './shared.ts';
+import { abs, hypot, mix } from './shared.ts';
 import { weaponState } from './weapon.ts';
 
-const fire: Record<Gun, string> = {
-  Crimson: '#ff5848',
-  Jovian: '#ffbd6a',
-  Saturnian: '#61f8bd',
-  Dorset: '#ffa452',
-  Gatling: '#ffba62',
-};
-const hot = '#fffaea';
 function portRay(c: Camera, e: Edges, point: readonly number[], aim: boolean, gun: Gun, armory?: Run['armory']): Point {
   const view = ironView(aim, e.h, gun, armory);
   const x = 384 + e.x + view.scale * (point[0]! - 384) - e.w / 2;
@@ -31,10 +24,9 @@ function portRay(c: Camera, e: Edges, point: readonly number[], aim: boolean, gu
 
 // Both camera modes use sprites with their own authored muzzle flash.
 function launch(a: Pulse, age: number, arrival: number) {
-  const rifle = a.kind !== 'Gatling' && a.kind !== 'Dorset';
-  const duration = a.beam ? 0.092 : arrival + 2 / 60;
-  const col = fire[a.kind];
   if (age > 0.12 || run.gun !== a.kind || run.action !== 'fire') return;
+  const { rifle, duration, head, tail } = exposure(a, age, arrival);
+  const col = fire[a.kind];
   const src = outsideView
     ? fieldMuzzle(run, g.cam, prefs.steady)
     : portRay(g.cam, edge, muzzle(weaponState()), run.aim > 0.5, a.kind, run.armory);
@@ -43,10 +35,6 @@ function launch(a: Pulse, age: number, arrival: number) {
     g.light(...src, col, power * (rifle ? 1.23 : 0.95), rifle ? 6.6 : 5.5);
   }
   if (age >= duration || a.distance < 0.55) return;
-  // Sample the leading edge of this 60 Hz exposure. At close range the
-  // entire bolt can cross the room in less than one frame.
-  const head = arrival === 0 ? 1 : clamp((age + 1 / 60) / arrival);
-  const tail = clamp(head - (rifle ? 25 : 6) / a.distance);
   const at = (u: number): Point => [mix(src[0], a.x, u), mix(src[1], a.y, u), mix(src[2], a.z, u)];
   const tip = at(head);
   const base = at(tail);
@@ -105,29 +93,18 @@ function contact(a: Pulse, age: number) {
   }
   if (a.organic) return;
   scorch(a, age);
-  if (age >= 0.3 || prefs.steady) return;
-  // Ten fragments spit out against the incoming direction and fall back.
-  for (let j = 0; j < 10; j++) {
-    const spin = a.seed + j * 2.4;
-    const yaw = a.yaw + sin(spin) * 1.29;
-    const v = 3 + 3 * cos(4 * spin);
-    const h = 0.9 + 3.8 * sin(2 * spin);
-    const at = (t: number): Point => [
-      a.x - t * v * sin(yaw),
-      Math.max(0.02, a.y + t * (h - 9.8 * t)),
-      a.z + t * v * cos(yaw),
-    ];
-    g.rod(at(age), at(Math.max(0, age - 0.024)), (1 - age / 0.3) * 0.013, j % 3 ? col : hot, 3);
-  }
+  if (!prefs.steady) impactSparks(a, age, spark);
+}
+
+function spark(from: Point, to: Point, radius: number, color: string) {
+  g.rod(from, to, radius, color, 3);
 }
 
 export function discharges() {
   for (const a of shotsFor(run.fx)) {
-    const age = run.t - a.start;
+    const age = run.t - ignition(a, !outsideView);
     if (age < 0) continue;
-    const arrival = a.beam
-      ? 0
-      : Math.max(0, a.distance - 0.55) / (a.kind === 'Dorset' || a.kind === 'Gatling' ? 350 : 1500);
+    const arrival = arrivalOf(a);
     if (age < 0.12) launch(a, age, arrival);
     if (hypot(a.x - run.p.x, a.z - run.p.z) < 42) contact(a, age - arrival);
   }

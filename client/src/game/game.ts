@@ -45,6 +45,9 @@ import { HomeRoute } from './homeRoute.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
 import { Shell } from './shell.ts';
+import { crewUpdates } from './foundry.ts';
+import { FoundryPlayer } from './foundryPlayer.ts';
+import { shipProfiles } from './shipProfiles.ts';
 import { sparked } from './sparks.ts';
 import { warmUp } from './warmUp.ts';
 
@@ -251,6 +254,8 @@ export async function runGame(
     warmUp(world, () => shell.run?.step);
   });
 
+  const enlist = crewUpdates(platform);
+  const previews = new FoundryPlayer(device, layers.bridge.format, platform.sound);
   let steps = new FixedStep();
   let last: number | null = null;
   let painting = false;
@@ -332,17 +337,24 @@ export async function runGame(
       beforeDraw: () => platform.sound.flush(),
       draw: () => {
         const run = shell.run;
-        const profile = shell.profile;
+        if (shell.localCrew) enlist(run?.profile, commanders.slot);
+        previews.draw(
+          shell.route === 'foundry' ? platform.foundryFilm : null,
+          last ?? 0,
+          shell.prefs.steady,
+          shell.prefs.shake,
+        );
+        const { profile, saved } = shipProfiles(shell, platform, commanders.slot);
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
-          if (galaxy.draw(layers, stamps, shell, screen, deckForeground)) {
+          if (galaxy.draw(layers, stamps, shell, screen, deckForeground, profile ?? undefined)) {
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
             return;
           }
         }
         if (home.showsHome) {
           cursor = 'default';
-          home.draw(layers.world, layers.ctx, ARMORY, resized);
+          home.draw(layers.world, layers.ctx, ARMORY, resized, profile ?? undefined);
           resized = false;
           showing = { screenHidden: false, bridgeHidden: true };
         } else if ((painting || resized) && run && profile) {
@@ -361,7 +373,7 @@ export async function runGame(
             touchMode: shell.touchMode,
             padMode: shell.padMode,
             touches: shell.touches,
-            saved: run.saved,
+            saved,
             frozen: false,
             courtArrival,
             poster,

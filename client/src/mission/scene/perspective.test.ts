@@ -23,6 +23,17 @@ function distance(a: Camera, b: Camera) {
 }
 const open = () => 1;
 
+test('first-person sight correction never moves the shoulder or its collision probe', () => {
+  const frame = sample(true);
+  const anchor = frame.run.p;
+  const eye = { ...anchor, pitch: 0.03, yaw: -0.02, shoulder: anchor };
+  const normal = missionView(anchor, sample(true));
+  assert.deepEqual(missionView(eye, frame), normal);
+  assert.equal(outsideView, true);
+  assert.equal(missionView(eye, sample(false)), eye);
+  assert.equal(outsideView, false);
+});
+
 test('switches use simulation time, allow reversal and change neither movement nor aim', () => {
   const f = sample(false);
   const camera = new FollowCamera();

@@ -2,7 +2,7 @@ import { refreshDisplays, type CounterArt } from './marketSigns.ts';
 import { courtSight } from './courtSight.ts';
 import { COURT_LIMIT, courtLayers, courtTan, type CourtFigure } from './courtFigures.ts';
 import { CARD_LIMIT, sprites } from './raumCards.ts';
-import { cityAssets, localPoint, motion, rest, visible, type Lamp, type ResidentFrame } from './raumData.ts';
+import { cityAssets, localPoint, motion, rest, shipName, visible, type Lamp, type ResidentFrame } from './raumData.ts';
 import { basis, scaled, type Pose, type View, type V } from './raumPath.ts';
 import { CROWD, RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
 import { levels, mipmapper } from './mipmaps.ts';
@@ -34,6 +34,30 @@ const light: GPUBlendState = {
   color: { srcFactor: 'one', dstFactor: 'one' },
   alpha: { srcFactor: 'zero', dstFactor: 'one' },
 };
+
+/** The carrier's UVs place the Keel sheet in the last two rows of the five-row materials texture.
+ * The Keel supplies one immutable sheet per fitting, shared across the orbital sweep and shuttle release. */
+export function carrierAtlas(
+  queue: Pick<GPUQueue, 'writeTexture'>,
+  materials: GPUTexture,
+  rebake: (sheet: GPUTexture) => void,
+) {
+  let current: ImageData | undefined;
+  return (sheet: ImageData) => {
+    if (sheet === current) return;
+    const { width, height, data } = sheet;
+    if (materials.width !== 1024 || materials.height !== 1280 || width !== 1024 || height !== 512)
+      throw Error('The Keel atlas does not fit the Raum carrier');
+    queue.writeTexture(
+      { texture: materials, origin: [0, materials.height - height] },
+      data,
+      { bytesPerRow: width * 4 },
+      { width, height },
+    );
+    rebake(materials);
+    current = sheet;
+  };
+}
 
 /** The shader has sixteen light pairs. Insert only the nearest spheres, preserving city order
  * for ties and moving the lights attached to vehicles only while their model is visible. */
@@ -216,7 +240,7 @@ export async function raumDraw(device: GPUDevice) {
   cast.setPipeline(sun);
   cast.setVertexBuffer(0, mesh);
   for (const part of city.parts)
-    if (!part.track.length && part.id !== 'Iron Vow' && part.max[1] < 85) cast.draw(part.count, 1, part.first);
+    if (!part.track.length && part.id !== shipName && part.max[1] < 85) cast.draw(part.count, 1, part.first);
   cast.end();
   device.queue.submit([bake.finish()]);
   people.destroy();
@@ -379,11 +403,22 @@ export async function raumDraw(device: GPUDevice) {
     post.end();
     device.queue.submit([encoder.finish()]);
   }
-  const exhibit = (samples: CounterArt) => {
-    refreshDisplays(device.queue, surfaceArt, city.tex, samples);
+  // Refresh the smaller copies only on a new sheet, before the next frame samples it.
+  const rebake = (sheet: GPUTexture) => {
     const encoder = device.createCommandEncoder();
-    mipmaps(encoder, surfaceArt);
+    mipmaps(encoder, sheet);
     device.queue.submit([encoder.finish()]);
   };
-  return { city, draw, release, exhibit, sight: courtSight(city, chunks) };
+  const exhibit = (samples: CounterArt) => {
+    refreshDisplays(device.queue, surfaceArt, city.tex, samples);
+    rebake(surfaceArt);
+  };
+  return {
+    city,
+    draw,
+    release,
+    exhibit,
+    fitCarrier: carrierAtlas(device.queue, materials, rebake),
+    sight: courtSight(city, chunks),
+  };
 }

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { liveries } from '../platform/liveries.ts';
-import { hullLettering, nextVessel, validVesselName, vesselError, vesselName } from '../platform/vesselName.ts';
-import { test } from 'node:test';
+import { liveries, liveryCode, patterns } from '../platform/liveries.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { Menus } from './menu.ts';
+import { openCommission } from './menuForms.ts';
+import { hullLettering, nextVessel, validVesselName, vesselError, vesselName } from '../platform/vesselName.ts';
+import { test } from 'node:test';
 import { openAccount } from './menuAccount.ts';
 import {
   accountCard,
@@ -152,13 +153,14 @@ test('registration keeps an uncommissioned ship unnamed', () => {
   }
 });
 
-test('the ship registry offers a text entry, a keyboard-free suggestion and every two-tone livery', () => {
+test('the ship registry offers a text entry, a keyboard-free suggestion, independent colors and patterns', () => {
   const registry = commissionCard('Ari <Rook>');
   assert.match(registry, /Ari &lt;Rook&gt;/);
   assert.match(registry, /for="hullName">Vessel name/);
   assert.match(registry, /id="hullName"[^>]*maxlength="20"/);
   assert.match(registry, /id="suggest">Suggest/);
   assert.match(registry, /id="go">Commission vessel/);
+  assert.match(registry, /A pledge adds your faction’s insignia/);
   const submits = registry.match(/<button(?![^>]*type="button")[^>]*>/g) ?? [];
   assert.equal(submits.length, 1, 'Enter in the name field must never fire a color arrow');
   assert.match(submits[0], /id="go"/);
@@ -167,6 +169,59 @@ test('the ship registry offers a text entry, a keyboard-free suggestion and ever
     assert.ok(registry.includes(paint));
     assert.ok(registry.includes(stripe));
   }
+  for (const { name } of patterns) assert.ok(registry.includes('aria-label="' + name + '"'));
+});
+
+test('swatches, arrows and submission preserve both halves of a saved livery', () => {
+  const choices: Choice[] = [];
+  const clicks = new Map<string, () => void>();
+  const colors = new Map<string, string>();
+  const pressed = new Set<string>();
+  const panel = { innerHTML: '' };
+  const input = { isConnected: true, value: '', removeAttribute: () => undefined };
+  const form = {
+    style: { setProperty: (key: string, value: string) => colors.set(key, value) },
+    onsubmit: (_event: Event) => {},
+  };
+  const outputs = { vlivery: { textContent: '' }, vpattern: { textContent: '' } };
+  const fields: Record<string, unknown> = { registry: form, hullName: input, ...outputs };
+  const menus = {
+    panel,
+    choose: (choice: Choice) => choices.push(choice),
+    click: (id: string, act: () => void) => {
+      assert.ok(panel.innerHTML.includes('id="' + id + '"'));
+      clicks.set(id, act);
+    },
+    part: (id: string) =>
+      fields[id] ?? {
+        setAttribute: (_key: string, value: string) => (value === 'true' ? pressed.add(id) : pressed.delete(id)),
+      },
+  } as unknown as Menus;
+  const name = 'Night Watch';
+  openCommission(menus, { kind: 'commission', recruit: 'Mara', name, livery: 47 });
+  const check = (color: number, pattern: number) => {
+    const scheme = liveries[color]!;
+    assert.deepEqual(choices.at(-1), { kind: 'livery', vessel: name, livery: liveryCode(color, pattern) });
+    assert.equal(outputs.vlivery.textContent, scheme.name);
+    assert.equal(outputs.vpattern.textContent, patterns[pattern]!.name);
+    assert.deepEqual(pressed, new Set(['pick-livery' + color, 'pick-pattern' + pattern]));
+    assert.equal(colors.get('--hull'), scheme.paint);
+    assert.equal(colors.get('--trim'), scheme.stripe);
+  };
+  check(11, 3);
+  clicks.get('rlivery')!();
+  check(0, 3);
+  clicks.get('rpattern')!();
+  check(0, 0);
+  for (const pattern of patterns.keys()) {
+    clicks.get('pick-pattern' + pattern)!();
+    for (const color of liveries.keys()) {
+      clicks.get('pick-livery' + color)!();
+      check(color, pattern);
+    }
+  }
+  form.onsubmit(new Event('submit'));
+  assert.deepEqual(choices.at(-1), { kind: 'commission', name, livery: 47 });
 });
 
 test('only vessel registry names and legacy saves receive a hull name', () => {
@@ -190,7 +245,9 @@ test('command records name the vessel, keep the field kit separate and carry the
     assert.doesNotMatch(card, /<Last>|Militia fatigues|Starting weapon|Random issue|Resume search|Deep Reach wreck/);
   }
   assert.match(appearance, /Fleet officer/);
-  assert.match(history, /Take command/);
+  assert.match(history, /Choose a Foundry/);
+  assert.doesNotMatch(history, /Take command/);
+  assert.match(history, /02 \/ 03/);
   assert.match(history, /Edit look/);
   assert.match(historyCard(), /Starting weapon/);
 });
