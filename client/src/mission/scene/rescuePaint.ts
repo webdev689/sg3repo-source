@@ -3,33 +3,8 @@ import { drawCarryView } from '../arms/carryView.ts';
 import { getTone, live, prepare } from '../arms/sheets.ts';
 import { bay, bayCarry } from '../recovery.ts';
 import { ctx, edge, g, outsideView, prefs, profile, run } from './frame.ts';
-import { fade, gold, ice, rect, text, white } from './draw.ts';
+import { fade } from './draw.ts';
 import { ease, hypot } from './shared.ts';
-
-// Keep the central interaction and the room visible throughout the exchange.
-export function rescueCaption(who: string, line: string) {
-  const x = 384 + edge.x,
-    y = edge.t + (run.rescue?.phase === 'loss' ? 52 : 25);
-  ctx.font = '15px Space';
-  const w = Math.ceil(ctx.measureText(line).width) + 38;
-  const band = ctx.createLinearGradient(x - w / 2, y, x + w / 2, y);
-  band.addColorStop(0, '#03070900');
-  band.addColorStop(0.1, '#030709bb');
-  band.addColorStop(0.9, '#030709bb');
-  band.addColorStop(1, '#03070900');
-  rect(x - w / 2, y - 13, w, 41, band);
-  ctx.shadowColor = '#000';
-  ctx.shadowBlur = 4;
-  text(
-    who === 'Venn' ? (profile.intro ? 'COMMANDER' : 'VENN') : 'YOU',
-    x,
-    y,
-    9.5,
-    who === 'Venn' ? ice : gold,
-    'center',
-  );
-  text(line, x, y + 19, 15, white, 'center', 'Space');
-}
 
 export function rescuePaint() {
   const state = run.rescue;

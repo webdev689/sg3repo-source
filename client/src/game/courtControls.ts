@@ -24,16 +24,21 @@ export function label(
 
 // The same cells own the artwork and hit regions, including on hybrid machines.
 export function courtCommands(view: View, touch: boolean, pad: boolean) {
-  const { left, top, w, h, scale } = courtStrip(view);
   const map = fieldCell(touch ? '' : pad ? 'VIEW' : 'TAB', 'DIRECTORY', C.ice);
+  const commands = hubCommands(view, touch, pad, map);
+  return { ...commands, directory: commands.primary };
+}
+
+export function hubCommands(view: View, touch: boolean, pad: boolean, primary: ReturnType<typeof fieldCell>) {
+  const { left, top, w, h, scale } = courtStrip(view);
   const pause = fieldCell(touch ? '' : pad ? 'START' : 'P', 'PAUSE', C.cloud);
-  const cells = [map, pause],
+  const cells = [primary, pause],
     width = stripWidth(cells),
     height = touch ? 29 : 24;
   const x = left + w - (width + 13) * scale,
     y = top + h - (height + 13) * scale;
   const hit = Math.max(44, height * scale),
-    seam = x + (map.width + 3) * scale;
+    seam = x + (primary.width + 3) * scale;
   const bounds = { y: y + (height * scale - hit) / 2, h: hit };
   return {
     cells,
@@ -42,16 +47,17 @@ export function courtCommands(view: View, touch: boolean, pad: boolean) {
     x,
     y,
     scale,
-    directory: { ...bounds, x, w: seam - x },
+    primary: { ...bounds, x, w: seam - x },
     pause: { ...bounds, x: seam, w: x + width * scale - seam },
   };
 }
 
-export function cityActions(
+export function hubActions(
   ctx: Ink,
   signal: Signal,
-  controls: ReturnType<typeof courtCommands>,
-  vessel: Box | null,
+  controls: ReturnType<typeof hubCommands>,
+  destination: 'VESSEL' | 'SOL COURT',
+  travel: Box | null,
   holdKey: string,
   progress: number,
 ) {
@@ -62,13 +68,13 @@ export function cityActions(
   ctx.scale(scale, scale);
   drawFieldStrip(pen, controls);
   ctx.restore();
-  if (!vessel) return;
+  if (!travel) return;
   ctx.save();
-  ctx.translate(vessel.x, vessel.y);
+  ctx.translate(travel.x, travel.y);
   ctx.scale(scale, scale);
-  const width = Math.round(vessel.w / scale);
-  const height = Math.round(vessel.h / scale);
-  orbitalTab(pen, 0, 0, width, height, C.teal, 'VESSEL', holdKey);
+  const width = Math.round(travel.w / scale);
+  const height = Math.round(travel.h / scale);
+  orbitalTab(pen, 0, 0, width, height, C.teal, destination, holdKey);
   if (progress > 0) {
     pen.box(5, height - 3, width - 10, 2, C.steel);
     pen.box(5, height - 3, (width - 10) * progress, 2, C.teal);

@@ -19,6 +19,7 @@ export interface EnvoyMenu {
   readonly lines: readonly string[];
   readonly localCrew: boolean;
   readonly steady: boolean;
+  readonly largeCaptions?: boolean;
 }
 export function envoyIndex(id: string) {
   return districts.findIndex((_ward, index) => id === 'envoy-' + index);

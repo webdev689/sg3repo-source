@@ -1,4 +1,3 @@
-import { deckSection, DECK_SECTIONS } from '../keel/sections.ts';
 import { recorder } from './recorder.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
@@ -6,7 +5,6 @@ import { fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } f
 import { besideFallen, replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
-import { chartLabel } from '../../platform/skyCatalog.ts';
 import type { Gun, Step } from '../run.ts';
 import { gold, ice, ink, rect, red, text, white } from './draw.ts';
 import { drawUtilityEffect } from '../arms/utilityEffects.ts';
@@ -26,7 +24,6 @@ import { ARMORY, iconAtlas } from '../arms/sheets.ts';
 import { drawOrbitals } from './quickOrbitals.ts';
 import { drawGear } from './gear.ts';
 import { traversalHud } from './traversal.ts';
-import { vesselName } from '../../platform/vesselName.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
@@ -102,35 +99,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   if (phase) return rescueHud(phase);
   const { step: s, age: t, p } = run;
   const defended = s === 'pad' && relayGuard(run.host);
-  if (s === 'orbit') {
-    const zone = deckSection(p.z);
-    ctx.save();
-    ctx.translate(edge.l, edge.t);
-    rect(14, 14, 280, 41, '#07131eec');
-    ctx.fillStyle = ice;
-    ctx.font = '10px DM, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(
-      vesselName(profile.intro).toUpperCase() + '  /  ' + chartLabel(profile.planet) + ' ORBIT',
-      25,
-      30,
-      258,
-    );
-    // Keep all 18 characters of a wide callsign inside the strip, including at the overlook.
-    ctx.fillStyle = white;
-    ctx.font = '12px Space, sans-serif';
-    ctx.fillText(zone + '   ·   ' + profile.alias, 25, 46, 258);
-    // Four short segments follow the walk from the bow to the hangar rail.
-    DECK_SECTIONS.forEach((name, i) => rect(14 + 71 * i, 55, 67, 2, name === zone ? ice : '#355460'));
-    ctx.restore();
-    if (t < 10) {
-      if (touchMode) hint('Left thumb   Move     Right thumb   Look');
-      else if (padMode) hint('Left stick   Move     Right stick   Look     Start   Menu');
-      else hint('WASD   Move      Mouse   Look      P   Menu');
-    }
-    return;
-  }
+  // The walkable deck shares Sol Court's controls and Signal plates in HomeRoute.
+  if (stageOf(s).screen === 'hub') return;
   const activeFrag = run.action === 'frag' || (run.frag && run.frag.age < fragClock.fuse);
   const state = weaponState();
   const collecting = run.support?.crate?.near;

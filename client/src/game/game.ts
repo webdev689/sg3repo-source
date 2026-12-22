@@ -133,7 +133,7 @@ export async function runGame(
   const link = openMissionLink(dial, handed, said, realClock);
   addEventListener('online', () => link.networkBack());
 
-  const galaxy = new GalaxyRoute(device, platform);
+  const galaxy = new GalaxyRoute(device, platform, ARMORY);
   const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, presence));
   let portraitAt = '';
   let actorRequest = 0;
@@ -382,7 +382,7 @@ export async function runGame(
             screen,
           });
           if (shown.deckCamera) galaxy.lens(shown.deckCamera);
-          home.deckPrompt(layers.ctx, screen, shell);
+          home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon);
           if (!home.active) galaxy.deckPrompt(layers.ctx, screen, shell);
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });

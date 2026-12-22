@@ -115,7 +115,7 @@ export function orbitalTab(
   width: number,
   height: number,
   accent: string,
-  title: 'VESSEL' | 'ORBITALS',
+  title: 'VESSEL' | 'SOL COURT' | 'ORBITALS',
   key: string,
   open = false,
   casting = false,
@@ -131,7 +131,7 @@ export function orbitalTab(
   p.line(x + 6, y + 5, x + 22, y - 3, C.ice);
   box(x + 18, y - 6, 3, 2, C.ice);
   text(title, x + 28, y - 3, C.ice);
-  if (key || title === 'VESSEL') {
+  if (key || title !== 'ORBITALS') {
     text(casting ? 'CAST' : 'HOLD', right - (key ? 45 : 32), y - 3, casting ? C.gold : C.cloud);
     if (key) keycap(p, key, right - 18, y - 5, accent);
   } else

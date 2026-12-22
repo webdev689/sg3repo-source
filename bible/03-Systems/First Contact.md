@@ -5,6 +5,8 @@ code:
   - crates/mission/src/passages.rs
   - client/src/mission/passages.ts
   - client/src/mission/passageDialogue.ts
+  - client/src/mission/dialogue.ts
+  - client/src/mission/scene/dialogueHud.ts
   - client/src/mission/records.ts
   - crates/mission/src/contact.rs
   - crates/mission/src/armory/rack.rs
@@ -74,8 +76,15 @@ The room reveals ten mounts after the breach. The two sides offer different foun
 each of five classes, with one working weapon per firing variant. The room rolls the stock
 from the saved campaign seed on a separate stream. The first shot in a fight still uses
 combat randomness. The opened seal updates the navmesh, the wrist and both camera modes.
-The room gives the blast 1.2 seconds to clear before announcing the armory or accepting
-a weapon choice. Walking during the blast is safe. The visor goes quiet at a mount.
+The room gives the blast 1.2 seconds to clear before accepting a weapon choice. Walking
+during the blast is safe. Breaking the weld ends its spoken hint. The armory guide and
+mount prompts take over once the dust clears.
+
+Visor events stay out of speech, captions, announcements and pause history, including in
+practice and drills. Keep pickup, objective and weak point feedback on the field HUD.
+The commander uses a silhouette until creation. Combat calls sit below the compass to
+leave the sights clear. Recordings show playback progress and a warning near the edge of
+recorder range. The current voice and subtitle share one clock.
 
 Inspect either wall within 1.6 metres and use the displayed weapon to commit. Where
 two mounts overlap, looking toward one favors that weapon. Turning away from the wall

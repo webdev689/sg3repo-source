@@ -8,6 +8,7 @@ import { Keel, type Camera, type Registry } from '../mission/keel/keel.ts';
 import type { Camera as Viewpoint } from '../mission/render/g.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { clamp, ease } from '../mission/scene/shared.ts';
+import { C, type Signal } from '../mission/arms/painter.ts';
 import type { InputEvent } from '../platform/input.ts';
 import { vesselName } from '../platform/vesselName.ts';
 import type { View } from '../platform/messages.ts';
@@ -23,9 +24,26 @@ import type { Shell } from './shell.ts';
 
 export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass'>;
 interface Chart {
+  ship?: OffscreenCanvas;
   map: ConsoleView;
   glass: GPUTexture;
   focus: Pick<ChartFocus, 'draw' | 'release'>;
+}
+
+// Retain only the chart's ship marker before closing the atlas. Conquest uses
+// the original alpha and supplies the tint, as does the deck location plate.
+export function chartShip(bitmap: ImageBitmap, frames: Atlas) {
+  const frame = frames['icon-ship'];
+  if (!frame) return {};
+  const [x, y, w, h] = frame;
+  const ship = new OffscreenCanvas(24, 24);
+  const ctx = ship.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, x, y, w, h, 0, 0, 24, 24);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = C.gold;
+  ctx.fillRect(0, 0, 24, 24);
+  return { ship };
 }
 
 async function loadChart(device: GPUDevice): Promise<Chart> {
@@ -42,7 +60,12 @@ async function loadChart(device: GPUDevice): Promise<Chart> {
     const focus = await ChartFocus.create(device, format);
     const pass = await ConquestPass.create(device, format, bitmap);
     try {
-      return { map: new Conquest(data, topology, frames, pass), glass: pass.screen, focus };
+      return {
+        map: new Conquest(data, topology, frames, pass),
+        glass: pass.screen,
+        focus,
+        ...chartShip(bitmap, frames),
+      };
     } catch (error) {
       pass.destroy();
       throw error;
@@ -57,6 +80,7 @@ const exitSeconds = 0.7;
 
 export class GalaxyRoute {
   private readonly platform: Pick<Platform, 'pad' | 'menus'>;
+  private readonly signal: Signal;
   private readonly load: () => Promise<Chart>;
   private chart: Chart | null = null;
   private pending: Promise<void> | null = null;
@@ -73,9 +97,19 @@ export class GalaxyRoute {
   private last: number | null = null;
   deckEvents: readonly InputEvent[] = [];
 
-  constructor(device: GPUDevice, platform: Pick<Platform, 'pad' | 'menus'>, load = () => loadChart(device)) {
+  constructor(
+    device: GPUDevice,
+    platform: Pick<Platform, 'pad' | 'menus'>,
+    signal: Signal,
+    load = () => loadChart(device),
+  ) {
     this.platform = platform;
     this.load = load;
+    this.signal = signal;
+  }
+
+  get shipIcon() {
+    return this.chart?.ship;
   }
 
   get active() {
@@ -270,7 +304,7 @@ export class GalaxyRoute {
     if (this.active || !this.canUse(shell) || !this.atConsole(shell)) return;
     const mode = shell.touchMode ? 'touch' : shell.padMode ? 'pad' : 'keys';
     const label = this.failed ? 'RETRY MAP' : this.queued ? 'OPENING…' : 'GALAXY MAP';
-    tablePrompt(ctx, screen, mode, label);
+    tablePrompt(ctx, screen, mode, label, this.signal, this.size);
   }
 
   /** The same chart fills the projected pane and the native display. Only a
@@ -313,7 +347,14 @@ export class GalaxyRoute {
     if (this.progress < 0.19) {
       ctx.save();
       ctx.globalAlpha = 1 - ease(this.progress / 0.19);
-      tablePrompt(ctx, screen, shell.touchMode ? 'touch' : shell.padMode ? 'pad' : 'keys', 'GALAXY MAP');
+      tablePrompt(
+        ctx,
+        screen,
+        shell.touchMode ? 'touch' : shell.padMode ? 'pad' : 'keys',
+        'GALAXY MAP',
+        this.signal,
+        this.size,
+      );
       ctx.restore();
     }
     return true;

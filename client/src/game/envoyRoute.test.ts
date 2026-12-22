@@ -203,3 +203,12 @@ test('all market counters pass through the same interaction route without granti
       assert.equal(messages[1], null);
     }
 });
+
+test('the street and the desk use the same large-caption preference', async () => {
+  for (const market of [undefined, { id: counters[0] }]) {
+    const { shell, draw, messages } = await visit('orbit', false, market);
+    shell.prefs = { ...shell.prefs, largeCaptions: true };
+    assert.equal(draw([key('e')])?.largeCaptions, true);
+    assert.equal(messages.at(-1)?.largeCaptions, true);
+  }
+});
