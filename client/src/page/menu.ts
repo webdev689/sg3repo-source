@@ -4,11 +4,9 @@ import { fetchCatalog, fitting, nextOption, picture } from './fieldArmory.ts';
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
 import type { Choice, Loading, Menu, MenuSaid, Paused, Prefs, SkipLabel, ToGame } from '../platform/messages.ts';
 import {
-  openAccount,
   openCommission,
   openCreate,
   openHistory,
-  openLocalPilot,
   wireStarfarer,
   wireWeapon,
   wireCommander,
@@ -16,6 +14,7 @@ import {
   wireSettings,
   updateSetting,
 } from './menuForms.ts';
+import { openAccount, openLocalPilot } from './menuAccount.ts';
 import { PREFS_KEY, readPrefs, withVolume } from '../platform/preferences.ts';
 import { faces } from '../platform/fonts.ts';
 import { MARKUP, STYLE } from './menuLook.ts';
@@ -114,6 +113,8 @@ export class Menus implements Panel {
   private readonly figures = new PauseFigures();
   /** The title's commander screen, while it is open. */
   private commanders: CommanderPanel | null = null;
+  /** Says the accounts' refusal on the account form, while it is open. */
+  refused: ((why: string) => void) | null = null;
   /** The slot of the commander played, whose own banner, title and crew the browser keeps. */
   private slot = 0;
   /** Builds the stage round `canvas` on `page`, its settings read from `storage` and sent with `send`; `gesture` hears
@@ -197,13 +198,9 @@ export class Menus implements Panel {
         this.picture = said.picture;
         this.drawPortrait();
         return;
-      case 'accountRefused': {
-        // Kept for the form while a policy covers it; the name field is focused once the form is shown.
-        const words = this.page.getElementById('err');
-        if (words) words.textContent = said.why;
-        if (this.route === 'account') this.part('alias').focus();
+      case 'accountRefused':
+        this.refused?.(said.why);
         return;
-      }
       case 'announce':
         this.part('announce').textContent = said.text;
         return;
@@ -339,7 +336,7 @@ export class Menus implements Panel {
   /** Opens `kind`, in place of any menu open. */
   open(menu: Menu | { readonly kind: 'clear' }): void {
     if (menu.kind === 'commanders' && this.commanders) return this.commanders.update(menu);
-    this.commanders = null;
+    this.commanders = this.refused = null;
     this.roster?.dispose();
     this.roster = null;
     const { kind } = menu;
@@ -513,7 +510,7 @@ export class Menus implements Panel {
 
   /** The menu closes, as the game leaves it. Focus left inside it goes back to the game's canvas. */
   private close(): void {
-    this.commanders = null;
+    this.commanders = this.refused = null;
     this.roster?.dispose();
     this.roster = null;
     const held = this.panel.contains(this.page.activeElement);

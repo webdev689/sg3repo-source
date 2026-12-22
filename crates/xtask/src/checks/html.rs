@@ -24,6 +24,7 @@ const BRIDGE: &[&str] = &[
     // work, over a stage that holds the canvas, kept in their own markup and style.
     "client/src/page/menu.ts",
     "client/src/page/menuForms.ts",
+    "client/src/page/menuAccount.ts",
     // The shared, focus-trapped inspection dialogs and the faction menu that hosts the same Starfarer ID
     // while the city continues drawing. Both need native focus, keyboard navigation and screen reader output.
     "client/src/page/inspect.ts",
