@@ -15,18 +15,26 @@ export const TICKET_MS = MINUTE;
 export const ROOM = /^[a-z0-9-]{1,128}$/;
 const TICKET = /^[0-9a-f]{64}$/;
 
-/** Who a redeemed ticket belongs to: the account, and its username (null for a guest). */
+/** Who a redeemed ticket belongs to: the account, its username (null for a guest), and which of its commander slots
+ *  it joins with. */
 export interface Redeemed {
   readonly account: string;
   readonly name: string | null;
+  readonly slot: number;
 }
 
-/** A new ticket for a session to join a room. */
-export async function newTicket(database: Db, sessionHash: string, room: string, now: number): Promise<string> {
+/** A new ticket for a session to join a room with the commander in `slot`. */
+export async function newTicket(
+  database: Db,
+  sessionHash: string,
+  room: string,
+  slot: number,
+  now: number,
+): Promise<string> {
   const ticket = randomToken();
   await database
-    .prepare('INSERT INTO tickets (ticket_hash, session_hash, room, expires_at) VALUES (?1, ?2, ?3, ?4)')
-    .bind(await hashOf(ticket), sessionHash, room, now + TICKET_MS)
+    .prepare('INSERT INTO tickets (ticket_hash, session_hash, room, expires_at, slot) VALUES (?1, ?2, ?3, ?4, ?5)')
+    .bind(await hashOf(ticket), sessionHash, room, now + TICKET_MS, slot)
     .run();
   return ticket;
 }
@@ -36,9 +44,9 @@ export async function newTicket(database: Db, sessionHash: string, room: string,
 export async function redeem(database: Db, ticket: string, room: string, now: number): Promise<Redeemed | null> {
   if (!TICKET.test(ticket)) return null;
   const spent = await database
-    .prepare('DELETE FROM tickets WHERE ticket_hash = ?1 RETURNING session_hash, room, expires_at')
+    .prepare('DELETE FROM tickets WHERE ticket_hash = ?1 RETURNING session_hash, room, expires_at, slot')
     .bind(await hashOf(ticket))
-    .first<{ session_hash: string; room: string; expires_at: number }>();
+    .first<{ session_hash: string; room: string; expires_at: number; slot: number }>();
   if (!spent || spent.room !== room || spent.expires_at <= now) return null;
   const owner = await database
     .prepare(
@@ -47,5 +55,5 @@ export async function redeem(database: Db, ticket: string, room: string, now: nu
     )
     .bind(spent.session_hash)
     .first<{ id: string; username: string | null }>();
-  return owner ? { account: owner.id, name: owner.username } : null;
+  return owner ? { account: owner.id, name: owner.username, slot: spent.slot } : null;
 }

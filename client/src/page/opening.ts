@@ -39,9 +39,9 @@ interface Deck {
 /**
  * Plays the opening on `page`, and calls `started` once: as the title's start hands the page to the game, the start
  * given, or at once where the opening cannot play here, so the game is never kept behind it, its own title to start.
- * `reduced` is the player's ask for reduced motion: Begin then shows the title still, with its music.
+ * Begin plays the film from its first frame every time, whatever the player's machine asks of motion; Skip is theirs.
  */
-export async function playOpening(page: Document, started: Start, reduced: boolean, sound: SoundHost): Promise<void> {
+export async function playOpening(page: Document, started: Start, sound: SoundHost): Promise<void> {
   const shell = page.createElement('main');
   shell.id = 'shell';
   shell.innerHTML = MARKUP;
@@ -68,7 +68,7 @@ export async function playOpening(page: Document, started: Start, reduced: boole
     console.warn('The opening has no picture:', error);
   }
   if (!picture) return ended(false);
-  new Opening(page, shell, picture, reduced, ended, sound);
+  new Opening(page, shell, picture, ended, sound);
 }
 
 class Opening {
@@ -77,13 +77,11 @@ class Opening {
   private readonly picture: Picture;
   /** A soft, dim copy of the picture filling the screen around it, so no bars show (`#glow`). */
   private readonly glow: CanvasRenderingContext2D | null;
-  private readonly reduced: boolean;
   private readonly sound: SoundHost;
   private readonly ended: Start;
   private front: Deck;
   private back: Deck;
   private phase: Phase = 'gate';
-  private still = false;
   private epoch = 0;
   private audio: AudioContext | null = null;
   private bus: GainNode | null = null;
@@ -102,12 +100,11 @@ class Opening {
   private paused = false;
   private readonly heard: [EventTarget, string, (event: Event) => void][];
 
-  constructor(page: Document, shell: HTMLElement, picture: Picture, reduced: boolean, ended: Start, sound: SoundHost) {
+  constructor(page: Document, shell: HTMLElement, picture: Picture, ended: Start, sound: SoundHost) {
     this.page = page;
     this.shell = shell;
     this.picture = picture;
     this.glow = this.part<HTMLCanvasElement>('glow').getContext('2d');
-    this.reduced = reduced;
     this.ended = ended;
     this.sound = sound;
     const deck = (name: string): Deck => ({
@@ -127,7 +124,7 @@ class Opening {
     }
     const scrub = this.part<HTMLInputElement>('scrub');
     scrub.oninput = () => this.reviewFrame(Number(scrub.value));
-    this.part('enter').onclick = () => void this.launch(reduced ? V_LOOP : 0, reduced);
+    this.part('enter').onclick = () => void this.launch(0);
     this.part('skip').onclick = () => this.skip();
     this.part('pause').onclick = (event) => {
       this.togglePause();
@@ -183,7 +180,7 @@ class Opening {
 
   /** A seek by hand while paused, rebased to the title's first pass; a pause alone keeps the score's own loop. */
   private reviewFrame(n: number): void {
-    if (!this.paused || !this.active() || this.still) return;
+    if (!this.paused || !this.active()) return;
     this.showFrame(n);
     this.hiddenAt = Number(this.part<HTMLInputElement>('scrub').value) / 25;
     this.cycle = 0;
@@ -205,9 +202,9 @@ class Opening {
     this.part('pause').setAttribute('aria-pressed', String(paused));
     this.part('pause').setAttribute('aria-label', paused ? 'Play' : 'Pause');
     this.part('hud').classList.toggle('paused', paused);
-    this.part('review').hidden = !paused || this.still;
+    this.part('review').hidden = !paused;
     if (this.active()) this.part('start').hidden = paused || this.phase !== 'title';
-    if (paused && !this.still && this.audio) {
+    if (paused && this.audio) {
       const elapsed = this.hiddenAt ?? this.audio.currentTime - this.clockOrigin;
       this.showFrame(Math.floor(this.patrol(elapsed).pos * 25 + 0.0001));
     }
@@ -379,19 +376,17 @@ class Opening {
     if (!this.active() || this.hiddenAt !== null || !this.audio) return;
     const time = this.audio.currentTime - this.clockOrigin;
     const { loops, pos } = this.patrol(time);
-    if (!this.still) {
-      if (loops !== this.cycle) {
-        this.cycle = loops;
-        [this.front, this.back] = [this.back, this.front];
-        // A decoder in view before it was ready drops its wait; the canvas keeps its last frame meanwhile.
-        this.front.token++;
-        this.front.corrected = -1;
-        this.standby();
-      }
-      if (pos >= END - PREROLL && this.back.ready) this.correct(this.back, pos - PERIOD);
-      this.correct(this.front, pos);
-      this.paint(this.front.video);
+    if (loops !== this.cycle) {
+      this.cycle = loops;
+      [this.front, this.back] = [this.back, this.front];
+      // A decoder in view before it was ready drops its wait; the canvas keeps its last frame meanwhile.
+      this.front.token++;
+      this.front.corrected = -1;
+      this.standby();
     }
+    if (pos >= END - PREROLL && this.back.ready) this.correct(this.back, pos - PERIOD);
+    this.correct(this.front, pos);
+    this.paint(this.front.video);
     if (time >= HIT && !this.part('skip').hidden) this.part('skip').hidden = true;
     if (time >= READY && this.phase === 'film') {
       this.phase = 'title';
@@ -407,13 +402,12 @@ class Opening {
     this.finish(false);
   }
 
-  private async launch(t: number, freeze: boolean): Promise<void> {
+  private async launch(t: number): Promise<void> {
     if (this.phase === 'loading' || this.phase === 'leaving' || this.phase === 'done') return;
     const tag = ++this.epoch;
     const first = this.phase === 'gate';
     this.phase = 'loading';
     this.setPaused(false);
-    this.still = freeze;
     this.hiddenAt = null;
     this.cycle = 0;
     cancelAnimationFrame(this.raf);
@@ -440,7 +434,7 @@ class Opening {
       this.cycle = place.loops;
       await Promise.all([sound, this.cue(this.front, place.pos)]);
       if (tag !== this.epoch) return;
-      if (!this.still) await this.front.video.play();
+      await this.front.video.play();
       clearTimeout(status);
       this.paint(this.front.video);
       this.part('entry').hidden = true;
@@ -449,7 +443,7 @@ class Opening {
       this.part('picture').setAttribute('aria-label', 'Stargrim opening cinematic');
       this.phase = 'film';
       this.playAudio(t);
-      if (!this.still) this.standby();
+      this.standby();
       this.hideHud();
       if (this.page.hidden) return this.hide();
       this.advance();
@@ -465,7 +459,7 @@ class Opening {
     this.part('skip').hidden = true;
     this.gain(0, 0.035);
     setTimeout(() => {
-      if (this.phase === 'film') void this.launch(HIT, false);
+      if (this.phase === 'film') void this.launch(HIT);
     }, 45);
   }
 
@@ -488,7 +482,7 @@ class Opening {
     cancelAnimationFrame(this.raf);
     this.front.video.pause();
     this.back.video.pause();
-    const duration = this.reduced ? 0.1 : 0.62;
+    const duration = 0.62;
     this.gain(0, duration);
     this.part('screen').className = 'exit';
     setTimeout(() => this.finish(true), duration * 1000 + 30);
@@ -535,14 +529,12 @@ class Opening {
       if (gone()) return;
       // A phone's decoder may say it ended after a tab is suspended near its last frame; played as it is, it would
       // start the film over.
-      if (!this.still) {
-        const place = this.patrol(t);
-        this.cycle = place.loops;
-        const video = this.front.video;
-        if (video.ended || Math.abs(video.currentTime - place.pos) > 0.055) await this.cue(this.front, place.pos);
-        if (gone()) return;
-        await video.play();
-      }
+      const place = this.patrol(t);
+      this.cycle = place.loops;
+      const video = this.front.video;
+      if (video.ended || Math.abs(video.currentTime - place.pos) > 0.055) await this.cue(this.front, place.pos);
+      if (gone()) return;
+      await video.play();
       if (gone()) return;
       this.playAudio(t);
       this.hiddenAt = null;
@@ -562,7 +554,7 @@ class Opening {
   private key(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const active = this.active();
-    if (this.paused && !this.still && active && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    if (this.paused && active && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       event.preventDefault();
       const step = (event.key === 'ArrowRight' ? 1 : -1) * (event.shiftKey ? 25 : 1);
       this.reviewFrame(Number(this.part<HTMLInputElement>('scrub').value) + step);

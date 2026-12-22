@@ -29,7 +29,10 @@ export function play(
   const lock = new PointerLock(canvas, document, window);
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
   const pads = new PadReader();
-  const envoy = envoyScreen((choice) => host.post({ kind: 'choice', choice }));
+  const envoy = envoyScreen(
+    (choice) => host.post({ kind: 'choice', choice }),
+    () => menus.commanderKept(),
+  );
   const host: PageHost = new PageHost({
     game,
     canvas: canvas.transferControlToOffscreen(),

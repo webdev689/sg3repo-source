@@ -10,6 +10,7 @@ import { missionFrom } from '../rules/mission.ts';
 import { hear } from './controls.ts';
 import { pausedOf } from './menuState.ts';
 import { Shell } from './shell.ts';
+import { noCommanders } from './shellForTests.ts';
 
 const snapshot: WeaponEffectSnapshot = {
   weapon: 'Crimson',
@@ -57,6 +58,7 @@ function press(touch: boolean, locked: boolean, weaponEffects: WeaponEffectSnaps
       film() {},
       portrait() {},
       pauseActor() {},
+      commanders: noCommanders,
       account: null,
       rejoin() {},
       arms() {},

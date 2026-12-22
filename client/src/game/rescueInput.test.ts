@@ -9,6 +9,7 @@ import type { InputEvent, Pad } from '../platform/input.ts';
 import { missionFrom } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
 import { Shell } from './shell.ts';
+import { noCommanders } from './shellForTests.ts';
 
 const view = { width: 768, height: 432, ratio: 1 };
 const key = (down: boolean, repeat = false): InputEvent => ({ kind: 'key', key: 'E', code: 'KeyE', down, repeat });
@@ -33,6 +34,7 @@ function start() {
       film() {},
       portrait() {},
       pauseActor() {},
+      commanders: noCommanders,
       account: null,
       rejoin() {},
       arms() {},

@@ -214,7 +214,7 @@ export function pausedOf(
 /** The menu `kind` opens on, of `run` played on `profile`, its parts named from `kit`. */
 export function menuOf(
   kit: Kit,
-  kind: Exclude<Menu['kind'], 'paused'>,
+  kind: Exclude<Menu['kind'], 'paused' | 'commanders'>,
   run: MissionState,
   profile: MissionFile,
   storable: boolean,

@@ -6,6 +6,7 @@ import type { InputEvent, Pad } from '../platform/input.ts';
 import type { MenuSaid, Prefs, ScoreCommand } from '../platform/messages.ts';
 import type { MissionEvent, MissionFile, Step } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
+import { aloneCommanders, type KeptCommanders } from '../net/commanders.ts';
 import { Shell } from './shell.ts';
 
 export const PREFS: Prefs = { steady: false, assist: true, story: false, volume: 0.78, sens: 1, saver: false };
@@ -58,20 +59,44 @@ export const runAt = (step: Step, fields: Partial<FieldRun> = {}): FieldRun =>
     ...fields,
   }) as unknown as FieldRun;
 
+/** Commanders over a store that keeps nothing, for a shell whose commander screen is not under test. */
+export const noCommanders = aloneCommanders({ read: () => Promise.resolve(null), keep: () => Promise.resolve() });
+
 /** A shell whose asks of the page and the game are kept, its run made at `step`. */
 export function shellAt(step: Step, fields: Partial<FieldRun> = {}, online = true) {
   const said: MenuSaid[] = [];
   const score: ScoreCommand[] = [];
   const asked: string[] = [];
   const answers: (string | null)[] = [];
+  const figures: MissionFile[] = [];
+  const kept: { now: KeptCommanders | null } = {
+    now: { username: null, files: [null, null, null, null], last: 0 },
+  };
+  const commanders = {
+    slot: 0,
+    list: () => (kept.now ? Promise.resolve(kept.now) : Promise.reject(new Error('down'))),
+    remove: (slot: number) => {
+      asked.push(`remove ${slot}`);
+      if (kept.now) kept.now = { ...kept.now, files: kept.now.files.with(slot, null), last: commanders.slot };
+      return commanders.list();
+    },
+    play: (slot: number) => {
+      asked.push(`play ${slot}`);
+      commanders.slot = slot;
+    },
+  };
   const shell = new Shell(
     {
+      commanders,
       menus: (menu) => said.push(menu),
       score: (command) => score.push(command),
       lock: (want) => asked.push(`lock ${want}`),
       film: (play) => asked.push(`film ${play}`),
       portrait: () => asked.push('portrait'),
-      pauseActor: () => asked.push('actor'),
+      pauseActor: (profile) => {
+        asked.push('actor');
+        figures.push(profile);
+      },
       account: !online
         ? null
         : (alias, _password, returning) => {
@@ -88,7 +113,7 @@ export function shellAt(step: Step, fields: Partial<FieldRun> = {}, online = tru
   shell.made(runAt(step, fields), []);
   shell.initialized = true;
   const clear = () => [said, score, asked].forEach((kept) => (kept.length = 0));
-  return { shell, said, score, asked, answers, clear };
+  return { shell, said, score, asked, answers, clear, kept, figures };
 }
 
 export const key = (name: string, down = true, repeat = false): InputEvent => ({

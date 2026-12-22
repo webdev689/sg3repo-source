@@ -1,0 +1,191 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Commanders } from '../platform/messages.ts';
+import { commanderOf } from './commanderSelect.ts';
+import { controls, hear } from './controls.ts';
+import { fileOf, key, LOOK, padOf, runAt, scene, shellAt, VIEW } from './shellForTests.ts';
+
+const JSON_OF = (alias: string) => JSON.stringify(fileOf({ alias, save: 'breach', tags: 3 }));
+const answered = () => new Promise((resolve) => setImmediate(resolve));
+
+/** The title with `files` in the slots, the commander screen opened from it. */
+async function opened(files: (string | null)[], username: string | null = 'Mariner', online = true) {
+  const world = shellAt('title', {}, online);
+  world.kept.now = { username, files, last: 0 };
+  world.clear();
+  world.shell.begin();
+  await answered();
+  const screen = (): Commanders => {
+    const menus = world.said.filter((said) => said.kind === 'menu').map((said) => said.menu);
+    const last = menus.at(-1);
+    assert.equal(last?.kind, 'commanders');
+    return last;
+  };
+  const choose = (action: 'choose' | 'play' | 'delete' | 'retry' | 'back', slot = 0) =>
+    world.shell.choose({ kind: 'commander', action, slot });
+  /** The room's welcome, as the game hears it: the run made again at the title, and what follows it. */
+  const welcomed = () => {
+    const { next } = world.shell;
+    world.shell.made(runAt('title'), [scene('title', 'title')]);
+    if (next === 'go') world.shell.goOn();
+    else if (next) world.shell.begin();
+  };
+  return { ...world, screen, choose, welcomed };
+}
+
+test("a file says its commander's name, look, checkpoint and tags; one the rules would not resume says none", () => {
+  assert.deepEqual(commanderOf(JSON_OF('Kestrel')), {
+    alias: 'Kestrel',
+    look: LOOK,
+    save: 'breach',
+    tags: 3,
+    cleared: false,
+  });
+  const intro = { seed: 9, vessel: '', livery: 0, commander: false };
+  assert.deepEqual(commanderOf(JSON.stringify(fileOf({ alias: 'Kestrel', save: 'breach', intro })))?.intro, intro);
+  for (const file of [null, 'null', '{broken', '7', '{}', '{"alias":"a","save":"breach","look":{}}'])
+    assert.equal(commanderOf(file), null, String(file));
+  assert.equal(commanderOf(JSON.stringify({ ...fileOf(), save: 'toString' })), null);
+});
+
+test('the title start shows the four slots, whose they are, and the chosen commander dressed', async () => {
+  const { screen, asked, said } = await opened([null, JSON_OF('Mariner'), null, null]);
+  assert.deepEqual(
+    screen().slots?.map((slot) => slot?.alias ?? null),
+    [null, 'Mariner', null, null],
+  );
+  assert.deepEqual([screen().username, screen().chosen, screen().busy], ['Mariner', 0, null]);
+  assert.ok(!asked.includes('actor'), 'an empty slot shows no one');
+  assert.deepEqual(
+    said.filter(({ kind }) => kind === 'practice'),
+    [{ kind: 'practice', shown: false, pad: false }],
+  );
+});
+
+test("the figure shown is met or not by the chosen commander's own story, never the run's", async () => {
+  const intro = { seed: 9, vessel: '', livery: 0, commander: false };
+  const unmet = JSON.stringify(fileOf({ alias: 'Mariner', save: 'breach', intro }));
+  const { choose, figures } = await opened([unmet, JSON_OF('Mariner'), null, null]);
+  assert.equal(figures.at(-1)?.intro?.commander, false);
+  choose('choose', 1);
+  assert.equal(figures.at(-1)?.intro?.commander, true);
+});
+
+test('a commander in another slot joins the room again, and begins only once the room has their file', async () => {
+  const { shell, asked, choose, screen, welcomed } = await opened([null, JSON_OF('Mariner'), null, null]);
+  choose('choose', 1);
+  assert.ok(asked.includes('actor'));
+  choose('play', 1);
+
+  assert.ok(asked.indexOf('play 1') < asked.indexOf('rejoin'), 'the slot is set before the join reads it');
+  assert.equal(screen().busy, 'entering');
+  assert.deepEqual(shell.take(), {});
+  choose('play', 2);
+  assert.ok(!asked.includes('play 2'), 'nothing else is taken while it joins');
+  welcomed();
+  assert.equal(shell.route, '');
+  assert.deepEqual(shell.take(), { acts: ['begin'] });
+});
+
+test('an empty slot the room already plays begins at once', async () => {
+  const { shell, asked, choose } = await opened([null, null, null, null], null);
+  choose('play', 0);
+  assert.deepEqual(shell.take(), { acts: ['begin'] });
+  assert.ok(!asked.includes('rejoin'));
+  assert.equal(shell.route, '');
+});
+
+test('the way back stands even while a join is awaited, and the welcome then leaves the title as it is', async () => {
+  const { shell, choose, welcomed } = await opened([null, JSON_OF('Mariner'), null, null]);
+  choose('play', 1);
+  choose('back');
+  assert.equal(shell.route, '');
+  welcomed();
+  assert.equal(shell.route, '');
+  assert.deepEqual(shell.take(), {});
+});
+
+test('a delete leaves the others; of the commander the room plays, the room is joined again to forget them', async () => {
+  const { shell, asked, choose, screen, welcomed } = await opened([JSON_OF('First'), JSON_OF('Second'), null, null]);
+  choose('delete', 1);
+  assert.equal(screen().busy, 'deleting');
+  await answered();
+  assert.deepEqual(
+    screen().slots?.map((slot) => slot?.alias ?? null),
+    ['First', null, null, null],
+  );
+  assert.equal(screen().chosen, 1);
+  assert.ok(!asked.includes('rejoin'));
+  choose('delete', 2);
+  assert.ok(!asked.includes('remove 2'), 'an empty slot has nothing to delete');
+  choose('delete', 0);
+  await answered();
+  assert.ok(asked.includes('rejoin'));
+  welcomed();
+  await answered();
+  assert.equal(shell.route, 'commanders');
+  assert.deepEqual(screen().slots, [null, null, null, null]);
+});
+
+test('files that do not answer say so, and are asked again', async () => {
+  const { kept, choose, screen, shell } = await opened([null, null, null, null]);
+  const { now } = kept;
+  kept.now = null;
+  choose('retry');
+  await answered();
+  assert.deepEqual([screen().slots, screen().refused], [null, 'No answer. Try again.']);
+  choose('play', 0);
+  assert.deepEqual(shell.take(), {}, 'no commander is started unread');
+  kept.now = now;
+  choose('retry');
+  await answered();
+  assert.deepEqual([screen().slots, screen().refused], [[null, null, null, null], null]);
+});
+
+test("a signed-in account's new commander takes its username; a guest and a player alone are asked for a name", async () => {
+  for (const [username, online, asks] of [
+    ['Mariner', true, false],
+    [null, true, true],
+    [null, false, true],
+  ] as const) {
+    const { shell, choose } = await opened([null, null, null, null], username, online);
+    choose('play', 0);
+    shell.take();
+    shell.stepped(runAt('account'), [scene('account', 'crossing')]);
+    assert.equal(shell.route, asks ? 'account' : '');
+    assert.deepEqual(shell.take(), asks ? {} : { acts: [{ account: 'Mariner' }] });
+  }
+});
+
+test('while the screen is open the practice drills stay away, by button, key and pad, and come back with the title', async () => {
+  const { shell, said, choose } = await opened([null, null, null, null]);
+  const practice = () => said.findLast(({ kind }) => kind === 'practice');
+  controls(shell, null);
+  hear(shell, [key('v'), key('b')], VIEW);
+  controls(shell, padOf([2]));
+  controls(shell, padOf([3]));
+  assert.deepEqual(shell.take(), {});
+  assert.deepEqual(practice(), { kind: 'practice', shown: false, pad: true });
+  choose('back');
+  controls(shell, null);
+  assert.deepEqual(practice(), { kind: 'practice', shown: true, pad: true });
+});
+
+test('Switch commander saves, and the title opens the screen by itself', async () => {
+  const { shell, screen, said, clear, kept } = shellSwitching();
+  clear();
+  shell.choose({ kind: 'switchCommander' });
+  assert.deepEqual(shell.take(), { acts: [{ title: true }] });
+  // The accounts may not hold the last save yet: the run's own is shown.
+  kept.now = { username: 'Kestrel', files: [JSON_OF('Kestrel'), null, null, null], last: 0 };
+  shell.stepped(runAt('title', { saved: fileOf({ save: 'vault' }) }), [scene('title', 'search')]);
+  assert.equal(shell.route, 'commanders');
+  await answered();
+  assert.equal(screen(said).slots?.[0]?.save, 'vault');
+});
+
+function shellSwitching() {
+  const screen = (said: ReturnType<typeof shellAt>['said']) =>
+    said.findLast((each) => each.kind === 'menu')?.menu as Commanders;
+  return { ...shellAt('search'), screen };
+}

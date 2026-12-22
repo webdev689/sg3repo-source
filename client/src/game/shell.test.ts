@@ -108,12 +108,14 @@ test('Meta coming up lets every key go, as macOS sends no keyup for a key let go
   assert.deepEqual([controls(shell, null).x, controls(shell, null).z], [0, 0]);
 });
 
-test("the title's keys: Enter begins the crossing, V and B the practices, Escape nothing", () => {
+test("the title's keys: Enter opens the commander screen, V and B the practices, Escape nothing", () => {
   const { shell, score, asked, said, clear } = shellAt('title');
   clear();
   hear(shell, [key('Escape'), key('Enter')], VIEW);
-  assert.deepEqual(shell.take(), { acts: ['begin'] });
+  assert.equal(shell.route, 'commanders');
+  assert.deepEqual(shell.take(), {}, 'nothing begins until a commander is chosen');
   assert.deepEqual(score, [{ kind: 'volume', level: 0.78 }]);
+  shell.toTitle();
   hear(shell, [key('v')], VIEW);
   assert.deepEqual(shell.take(), { acts: ['practiceVault'] });
   assert.deepEqual(asked, ['film false']);
@@ -128,15 +130,15 @@ test("the title's keys: Enter begins the crossing, V and B the practices, Escape
     },
   ]);
   hear(shell, [pointer('down', 'touch', 300, 200)], VIEW);
-  assert.deepEqual(shell.take(), { acts: ['begin'] }, 'a press on the title starts it');
+  assert.equal(shell.route, 'commanders', 'a press on the title starts it');
 });
 
 test('a run joined again goes on through the crossing only from the campaign, never from the title or practice', () => {
-  assert.equal(shellAt('title').shell.goesOn, false);
-  assert.equal(shellAt('search').shell.goesOn, true);
-  assert.equal(shellAt('vault', { profile: fileOf({ practice: true, save: 'vault' }) }).shell.goesOn, false);
+  assert.equal(shellAt('title').shell.next, null);
+  assert.equal(shellAt('search').shell.next, 'go');
+  assert.equal(shellAt('vault', { profile: fileOf({ practice: true, save: 'vault' }) }).shell.next, null);
   const drill = fileOf({ practice: true, drill: true });
-  assert.equal(shellAt('search', { profile: drill }).shell.goesOn, false, 'the throw drill');
+  assert.equal(shellAt('search', { profile: drill }).shell.next, null, 'the throw drill');
 });
 
 test('Escape pauses at once, lets the pointer go and opens the pause menu; Escape again resumes', () => {
@@ -467,7 +469,7 @@ test('a solo callsign cannot be submitted online or outside registration', () =>
   }
 });
 
-test("the account form's entry: refused, the accounts' words go back; taken, the alias is the run's; signed in, the room is joined again", async () => {
+test("the account form's entry: refused, the accounts' words go back; taken, the alias is the run's; signed in, the room is joined again for that account's commanders", async () => {
   const { shell, said, asked, answers, clear } = shellAt('account');
   clear();
   answers.push('That callsign is taken.');
@@ -479,8 +481,14 @@ test("the account form's entry: refused, the accounts' words go back; taken, the
   shell.choose({ kind: 'signIn', alias: 'Kestrel', password: 'hunter22' });
   await Promise.resolve();
   await Promise.resolve();
-  assert.deepEqual(shell.take(), { acts: [{ account: 'Kestrel' }] });
+  assert.deepEqual(shell.take(), {}, "the guest's own run takes nothing of the account's");
   assert.deepEqual(asked, ['register Kestrel', 'signIn Kestrel', 'rejoin']);
+  assert.equal(shell.next, 'choose');
+  const fresh = shellAt('account');
+  fresh.shell.choose({ kind: 'register', alias: 'Kestrel', password: 'hunter22' });
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(fresh.shell.take(), { acts: [{ account: 'Kestrel' }] });
 });
 
 test('only the commissioning form previews hull colors and commits a single valid registry entry', () => {
@@ -563,7 +571,7 @@ test("a change of the run's settings is an act; the volume only the score's", ()
 test('speech volume stays on the page, even when muted or set to zero at startup', () => {
   const { shell, score } = shellAt('title');
   shell.heardPrefs({ ...PREFS, speech: 0 });
-  shell.begin();
+  shell.goOn();
   assert.deepEqual(shell.take(), { acts: ['begin'] });
   shell.heardPrefs({ ...PREFS, speech: 0.3 });
   shell.action('u');
