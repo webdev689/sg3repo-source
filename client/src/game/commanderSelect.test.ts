@@ -127,6 +127,62 @@ test('a delete leaves the others; of the commander the room plays, the room is j
   assert.deepEqual(screen().slots, [null, null, null, null]);
 });
 
+/** A title whose room plays the first slot's commander, `files` in the slots. */
+async function playing(files: (string | null)[]) {
+  const world = await opened(files);
+  world.shell.made(runAt('title', { saved: fileOf({ alias: 'First' }) }), []);
+  world.shell.begin();
+  await answered();
+  world.clear();
+  return world;
+}
+const names = (screen: Commanders) => screen.slots?.map((slot) => slot?.alias ?? null);
+
+test('a deleted commander is gone at once, and nothing starts until the room has let them go', async () => {
+  const { shell, asked, choose, screen, welcomed } = await playing([JSON_OF('First'), JSON_OF('Second'), null, null]);
+  choose('delete', 0);
+  await answered();
+  assert.ok(asked.includes('rejoin'));
+  assert.deepEqual(names(screen()), [null, 'Second', null, null], "the run's own file does not bring them back");
+  assert.equal(screen().busy, 'deleting');
+  choose('play', 0);
+  assert.deepEqual(shell.take(), {}, 'the deleted commander is not started again');
+  welcomed();
+  await answered();
+  assert.deepEqual([names(screen()), screen().busy], [[null, 'Second', null, null], null]);
+  choose('play', 0);
+  assert.deepEqual(shell.take(), { acts: ['begin'] }, 'a new commander starts in the slot');
+});
+
+test('left before the room lets a deleted commander go, the slot still starts a new one', async () => {
+  const { shell, asked, choose, screen } = await playing([JSON_OF('First'), null, null, null]);
+  choose('delete', 0);
+  await answered();
+  choose('back');
+  shell.begin();
+  await answered();
+  assert.deepEqual(names(screen()), [null, null, null, null]);
+  asked.length = 0;
+  choose('play', 0);
+  assert.deepEqual(shell.take(), {}, "the old run is not the new commander's");
+  assert.ok(asked.includes('rejoin'));
+});
+
+test('a new commander made in another slot never shows the one the room still plays', async () => {
+  const { shell, asked, choose, screen, welcomed } = await playing([JSON_OF('First'), null, null, null]);
+  choose('play', 1);
+  assert.deepEqual([names(screen()), screen().busy], [['First', null, null, null], 'entering']);
+  choose('back');
+  shell.begin();
+  await answered();
+  asked.length = 0;
+  choose('play', 0);
+  assert.deepEqual(shell.take(), {}, 'the room was asked for the other slot, so it is joined again for this one');
+  assert.ok(asked.includes('rejoin'));
+  welcomed();
+  assert.deepEqual(shell.take(), { acts: ['begin'] });
+});
+
 test('files that do not answer say so, and are asked again', async () => {
   const { kept, choose, screen, shell } = await opened([null, null, null, null]);
   const { now } = kept;

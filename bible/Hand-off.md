@@ -70,7 +70,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
 - The steadier picture on a real graphics card: its look in motion, and what the vessel's and Sol Court's smoother edges
   and pictures cost there.
-- The commander screen with a real pad or finger.
+- The commander screen with a real pad or finger, and the opening's film on a real graphics card since it stopped
+  waiting for its score: the owner saw it not play, which no session has seen on the live site.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - A Medpatch raised from the slot in play, its film and its heal.

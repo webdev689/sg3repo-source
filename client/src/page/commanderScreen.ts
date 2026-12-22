@@ -147,11 +147,12 @@ export class CommanderPanel {
     if (!done) return;
     this.dropped = this.menu.slots?.[this.menu.chosen] ?? null;
     this.act('delete');
+    this.waits('deleting');
   }
 
-  /** The Delete key, anywhere on the screen. */
+  /** The Delete key, anywhere on the screen: a Mac's own says Backspace. */
   key(event: KeyboardEvent): void {
-    if (event.key !== 'Delete') return;
+    if (event.key !== 'Delete' && event.key !== 'Backspace') return;
     if (event.type === 'keydown') this.holding.add('key');
     else this.holding.delete('key');
   }
@@ -174,6 +175,13 @@ export class CommanderPanel {
     // A new commander starts with none of what an earlier one of the same name left in this slot.
     if (slots && !slots[chosen] && username) forgetCommander(this.kept(chosen), username);
     this.act('play');
+    this.waits('entering');
+  }
+
+  /** Says at once what was asked of the game, whose own answer may be a busy graphics card away. */
+  private waits(busy: Commanders['busy']): void {
+    this.menu = { ...this.menu, busy };
+    this.paint(null);
   }
 
   private select(slot: number): void {

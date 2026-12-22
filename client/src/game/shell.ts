@@ -164,6 +164,7 @@ export class Shell {
     this.quick.reset();
     this.acts.clear();
     [this.look, this.edits] = [null, {}];
+    this.commanders.made();
     this.closeMenu();
     this.stepped(run, events);
   }
