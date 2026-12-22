@@ -4,25 +4,17 @@
 import { fetchAudio, type LoadAudio } from '../../client/src/page/audioBank.ts';
 import { A_END, A_START } from '../../client/src/page/openingClock.ts';
 import { openingScore, scoreLevel } from '../../client/src/page/openingScore.ts';
-import { PantherTrack } from '../../client/src/game/pantherTrack.ts';
-import { SurveyTrack } from '../../client/src/game/surveyTrack.ts';
-import { listen } from '../../client/src/page/placedSound.ts';
 import { Score, type ScoreAudio } from '../../client/src/page/score.ts';
 import type { ArtName } from '../../client/src/platform/art.ts';
-import type { ScoreCommand } from '../../client/src/platform/messages.ts';
-import { pantherLine, siegeSpan } from '../../client/src/platform/panthers.ts';
-import type { MissionState } from '../../client/src/rules/mission.ts';
 import { defaultVolume } from '../../client/src/platform/preferences.ts';
-import { EFFECT_SECONDS, EFFECTS, MOMENTS, type Told } from './moments.ts';
+import { heardOf, type Heard } from './heard.ts';
+import { asked, EFFECT_SECONDS, EFFECTS, MOMENTS } from './moments.ts';
+import { saidIn, tell, type Said } from './tell.ts';
 
 const RATE = 48_000;
-/** A command the bench tells the score: a moment's, or one of the game's own trackers'. */
-type Said = Told | Extract<ScoreCommand, { kind: 'survey' | 'panthers' }>;
 /** An effect alone is asked for once the mixer has settled: in its first tenth of a second its levels still rise to
  *  the player's, and a sound measures up to 5 dB low. */
 const SETTLED = 1;
-/** The survey shot's length, seconds, and the game's frames a second, at which it follows the camera. */
-const [SURVEY, FRAMES] = [21, 60];
 /** The art loaded, by name, each fetched once. */
 const fetched = new Map<ArtName, Promise<ArrayBuffer>>();
 /** Fetches and decodes not yet done. */
@@ -62,30 +54,6 @@ async function scored(audio: OfflineAudioContext, told: readonly (readonly [numb
   // The offline clock's suspend takes a time; the score's own pause, the one call it makes without, is never sent.
   score.unlock(audio as unknown as ScoreAudio);
   score.volume(defaultVolume, 1, {});
-  const tell = (command: Said) =>
-    command.kind === 'cue'
-      ? score.cue(command.name)
-      : command.kind === 'rescue'
-        ? // The cable to the right, the casualty ahead.
-          score.rescue({
-            phase: command.phase,
-            age: 0,
-            wire: { pan: 0.4, gain: 0.58 },
-            body: { pan: 0, gain: 1 },
-          })
-        : command.kind === 'ear'
-          ? listen(audio, command.ear)
-          : command.kind === 'fx'
-            ? score.fx(command.voice, command.pan, command.gain, command.at)
-            : command.kind === 'home'
-              ? score.home(command.action)
-              : command.kind === 'blurb'
-                ? score.blurb(command.line, 0)
-                : command.kind === 'aftermath'
-                  ? score.aftermath(command.cue)
-                  : command.kind === 'panthers'
-                    ? score.panthers(command.offset, command.pan, command.rear)
-                    : score.survey(command.cues);
   // The clock stops once each render quantum, so commands in one quantum are told together.
   const quantum = 128 / RATE;
   const stops = new Map<number, Said[]>();
@@ -96,7 +64,7 @@ async function scored(audio: OfflineAudioContext, told: readonly (readonly [numb
   await score.ready();
   for (const [stop, commands] of stops) {
     const say = async () => {
-      commands.forEach(tell);
+      for (const command of commands) tell(score, audio, command);
       await settle();
     };
     if (stop === 0) await say();
@@ -104,39 +72,6 @@ async function scored(audio: OfflineAudioContext, told: readonly (readonly [numb
   }
   await settle();
   return () => score.state().error;
-}
-
-/** What the game tells the score as the survey shot plays, frame by frame. */
-function flyover(): [number, Said][] {
-  const said: [number, Said][] = [];
-  let age = 0;
-  const track = new SurveyTrack((command) => said.push([age, command]));
-  for (let frame = 0; frame <= SURVEY * FRAMES; frame++) {
-    age = frame / FRAMES;
-    track.follow({ step: 'survey', age, paused: false }, false);
-  }
-  return said;
-}
-
-/** What the game tells the score of the armoured pass from second `from` on, fifteen times a second as it does. */
-function armour(from: number, to: number): [number, Said][] {
-  const said: [number, Said][] = [];
-  const track = new PantherTrack((command) => said.push([from + age, command]));
-  let age = 0;
-  const still = { x: 0, z: 0, yaw: 0 } as MissionState['p'];
-  for (let tick = 0; from + tick / 15 < to; tick++) {
-    age = tick / 15;
-    const clock = age + pantherLine[0].start;
-    const passing = clock >= siegeSpan;
-    track.follow({
-      step: passing ? 'strafe' : 'siege',
-      age: passing ? clock - siegeSpan : clock,
-      dead: false,
-      paused: false,
-      p: still,
-    });
-  }
-  return said;
 }
 
 /** The opening film's score as the film plays it: from its start, looping its title, at the fresh settings. */
@@ -185,14 +120,15 @@ let heard: AudioBuffer | null = null;
 /** Plays the moment `name`, or `effects`, each effect alone, one after another, and measures it. */
 async function render(name: string) {
   if (name === 'effects') {
-    const each: Record<string, { peak: number; loudest: number }> = {};
+    const each: Record<string, { peak: number; loudest: number } & Heard> = {};
     heard = new AudioBuffer({ numberOfChannels: 2, length: EFFECTS.length * EFFECT_SECONDS * RATE, sampleRate: RATE });
     for (const [index, effect] of EFFECTS.entries()) {
       const audio = clock(EFFECT_SECONDS);
-      const failed = await scored(audio, [[SETTLED, { kind: 'fx', voice: effect, pan: 0 }]]);
+      const failed = await scored(audio, [[SETTLED, { kind: 'fx', voice: asked(effect), pan: 0 }]]);
       const pcm = await audio.startRendering();
       if (failed()) throw Error(`${effect}: ${failed()}`);
-      each[effect] = { peak: peakOf(pcm), loudest: loudestOf(pcm) };
+      const sides = [pcm.getChannelData(0), pcm.getChannelData(1)];
+      each[effect] = { peak: peakOf(pcm), loudest: loudestOf(pcm), ...heardOf(sides, SETTLED) };
       for (let side = 0; side < 2; side++) heard.copyToChannel(pcm.getChannelData(side), side, index * pcm.length);
     }
     return { peak: peakOf(heard), each };
@@ -200,12 +136,7 @@ async function render(name: string) {
   const moment = MOMENTS[name];
   if (!moment) throw Error(`no moment ${name}`);
   const audio = clock(moment.seconds);
-  const told = [
-    ...moment.at,
-    ...(moment.flyover ? flyover() : []),
-    ...(moment.armour === undefined ? [] : armour(moment.armour, moment.seconds)),
-  ];
-  const failed = moment.opening ? await opening(audio) : await scored(audio, told);
+  const failed = moment.opening ? await opening(audio) : await scored(audio, saidIn(moment));
   heard = await audio.startRendering();
   if (failed()) throw Error(`${name}: ${failed()}`);
   const curve = [...Array(moment.seconds).keys()].map((second) => rmsOf(heard!, second * RATE, (second + 1) * RATE));

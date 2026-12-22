@@ -1,13 +1,24 @@
 {
   "sounds": {
     "Your moves": {
-      "step": { "use": "Your footstep inside", "recording": "metalstep", "level": -8.25, "gap": 0.16, "stray": 0.075 },
+      "step": {
+        "use": "Your footstep inside",
+        "recording": "metalstep",
+        "level": -8.25,
+        "gap": 0.16,
+        "stray": 0.075,
+        "heard": -42.6,
+        "lasts": 0.3
+      },
       "step.flats": {
         "use": "Your footstep outside, on the flats",
         "recording": "gritstep",
         "level": -8.25,
         "gap": 0.16,
-        "stray": 0.075
+        "stray": 0.075,
+        "heard": -41,
+        "lasts": 0.3,
+        "waits": true
       },
       "boot": {
         "use": "Your boots leaving the ground in a jump",
@@ -15,7 +26,9 @@
         "level": 4.82,
         "gap": 0.16,
         "stray": 0.025,
-        "rank": 1
+        "rank": 1,
+        "heard": -31,
+        "lasts": 0.2
       },
       "landing": {
         "use": "A hard landing on your feet",
@@ -23,7 +36,10 @@
         "level": -12.68,
         "gap": 0.16,
         "stray": 0.027,
-        "rank": 2
+        "rank": 2,
+        "heard": -45,
+        "lasts": 0.5,
+        "waits": true
       },
       "dash": {
         "use": "The boost pack firing",
@@ -32,7 +48,10 @@
         "gap": 0.26,
         "stray": 0.053,
         "rank": 3,
-        "lifts": true
+        "lifts": true,
+        "heard": -32.3,
+        "lasts": 1.2,
+        "waits": true
       },
       "scrape": {
         "use": "A slide along the floor",
@@ -40,7 +59,8 @@
         "level": -7.18,
         "gap": 0.26,
         "stray": 0.022,
-        "rank": 2
+        "rank": 2,
+        "heard": -30.9
       },
       "cloth": {
         "use": "Climbing or grabbing a ledge",
@@ -48,14 +68,22 @@
         "level": -6.18,
         "gap": 0.12,
         "stray": 0.032,
-        "rank": 1
+        "rank": 1,
+        "heard": -33.4
       },
-      "rise": { "use": "You get up off the floor at the start", "recording": "cloth", "level": -6.18, "gap": 3.9 },
+      "rise": {
+        "use": "You get up off the floor at the start",
+        "recording": "cloth",
+        "level": -6.18,
+        "gap": 3.9,
+        "heard": -33.2
+      },
       "move.crouch": {
         "use": "Crouching, and standing back up",
         "recording": "move.crouch",
         "level": -10.74,
-        "stray": 0.06
+        "stray": 0.06,
+        "heard": -45.2
       },
       "trauma": {
         "use": "You go down hurt",
@@ -63,7 +91,9 @@
         "level": 4.82,
         "gap": 3.8,
         "rank": 6,
-        "ducks": 2.34
+        "ducks": 2.34,
+        "heard": -20,
+        "hits": 0.2
       },
       "hit": {
         "use": "You are hit",
@@ -72,25 +102,30 @@
         "gap": 0.11,
         "stray": 0.11,
         "rank": 2,
-        "lifts": true
+        "lifts": true,
+        "heard": -26.4,
+        "lasts": 0.3
       },
-      "heal": { "use": "A medpatch heals you", "recording": "heal", "level": 2.88 },
+      "heal": { "use": "A medpatch heals you", "recording": "heal", "level": 2.88, "heard": -22.1 },
       "fight.near": {
         "use": "A bullet passing close by you",
         "recording": "fight.near",
         "level": 0.38,
         "gap": 0.09,
         "stray": 0.12,
-        "rank": 2
+        "rank": 2,
+        "heard": -29.9,
+        "lasts": 0.5
       },
       "fight.low": {
         "use": "Your heartbeat when health is low",
         "recording": "fight.low",
         "level": -1.8,
         "gap": 0.5,
-        "rank": 4
+        "rank": 4,
+        "heard": -33.2
       },
-      "fight.defeat": { "use": "You are killed", "recording": "fight.defeat", "level": 4.82, "rank": 8 }
+      "fight.defeat": { "use": "You are killed", "recording": "fight.defeat", "level": 4.82, "rank": 8, "heard": -22.8 }
     },
     "Your guns": {
       "plasma": {
@@ -99,7 +134,8 @@
         "level": 4.37,
         "stray": 0.025,
         "rank": 2,
-        "lifts": true
+        "lifts": true,
+        "heard": -26.8
       },
       "gun": {
         "use": "The Jovian starter's shot",
@@ -107,7 +143,8 @@
         "level": 4.82,
         "stray": 0.033,
         "rank": 2,
-        "lifts": true
+        "lifts": true,
+        "heard": -26.3
       },
       "beam": {
         "use": "The Saturnian starter's shot",
@@ -115,7 +152,8 @@
         "level": 4.82,
         "stray": 0.027,
         "rank": 2,
-        "lifts": true
+        "lifts": true,
+        "heard": -23.9
       },
       "auto": {
         "use": "The Dorset starter's shot",
@@ -123,7 +161,8 @@
         "level": 4.82,
         "stray": 0.04,
         "rank": 2,
-        "lifts": true
+        "lifts": true,
+        "heard": -26.3
       },
       "gatling": {
         "use": "The Gatling firing",
@@ -131,160 +170,230 @@
         "level": 3.3,
         "stray": 0.067,
         "rank": 2,
-        "lifts": true
+        "lifts": true,
+        "heard": -30,
+        "lasts": 0.2
       },
-      "fireClaret": { "use": "The Claret's shot", "level": 4.82 },
-      "fireSanguine": { "use": "The Sanguine's shot", "level": 4.82 },
-      "fireRouge": { "use": "The Rouge's shot", "level": 4.82 },
-      "fireInsurgent": { "use": "The Insurgent's shot", "level": 4.82 },
-      "fireCarmine": { "use": "The Carmine's shot", "level": 4.82 },
-      "fireHorizon": { "use": "The Horizon's shot", "level": 4.82 },
-      "fireFirmament": { "use": "The Firmament's shot", "level": 4.82 },
-      "fireOracle": { "use": "The Oracle's shot", "level": 4.82 },
-      "fireWarden": { "use": "The Warden's shot", "level": 4.82 },
-      "fireUndertow": { "use": "The Undertow's shot", "level": 4.82 },
-      "fireFurrow": { "use": "The Furrow's shot", "level": 4.82 },
-      "fireThresher": { "use": "The Thresher's shot", "level": 4.82 },
-      "fireSolstice": { "use": "The Solstice's shot", "level": 4.82 },
-      "fireSickle": { "use": "The Sickle's shot", "level": 4.82 },
-      "fireEquinox": { "use": "The Equinox's shot", "level": 4.82 },
-      "fireSentry": { "use": "The Sentry's shot", "level": 4.82 },
-      "fireBarrage": { "use": "The Barrage's shot", "level": 4.82 },
-      "fireLongwatch": { "use": "The Longwatch's shot", "level": 4.82 },
-      "fireBreacher": { "use": "The Breacher's shot", "level": 4.82 },
-      "fireMarshal": { "use": "The Marshal's shot", "level": 4.82 }
+      "fireClaret": { "use": "The Claret's shot", "level": 4.82, "heard": -28.3 },
+      "fireSanguine": { "use": "The Sanguine's shot", "level": 4.82, "heard": -25.7 },
+      "fireRouge": { "use": "The Rouge's shot", "level": 4.82, "heard": -25.4 },
+      "fireInsurgent": { "use": "The Insurgent's shot", "level": 4.82, "heard": -24.8 },
+      "fireCarmine": { "use": "The Carmine's shot", "level": 4.82, "heard": -23.9 },
+      "fireHorizon": { "use": "The Horizon's shot", "level": 4.82, "heard": -31.1 },
+      "fireFirmament": { "use": "The Firmament's shot", "level": 4.82, "heard": -28.8 },
+      "fireOracle": { "use": "The Oracle's shot", "level": 4.82, "heard": -27.8 },
+      "fireWarden": { "use": "The Warden's shot", "level": 4.82, "heard": -27.7 },
+      "fireUndertow": { "use": "The Undertow's shot", "level": 4.82, "heard": -23.4 },
+      "fireFurrow": { "use": "The Furrow's shot", "level": 4.82, "heard": -31.1 },
+      "fireThresher": { "use": "The Thresher's shot", "level": 4.82, "heard": -27.5 },
+      "fireSolstice": { "use": "The Solstice's shot", "level": 4.82, "heard": -27.5 },
+      "fireSickle": { "use": "The Sickle's shot", "level": 4.82, "heard": -27 },
+      "fireEquinox": { "use": "The Equinox's shot", "level": 4.82, "heard": -23.3 },
+      "fireSentry": { "use": "The Sentry's shot", "level": 4.82, "heard": -29.1 },
+      "fireBarrage": { "use": "The Barrage's shot", "level": 4.82, "heard": -27.8 },
+      "fireLongwatch": { "use": "The Longwatch's shot", "level": 4.82, "heard": -23.3 },
+      "fireBreacher": { "use": "The Breacher's shot", "level": 4.82, "heard": -22.5 },
+      "fireMarshal": { "use": "The Marshal's shot", "level": 4.82, "heard": -26.1 }
     },
     "Your reloads": {
-      "reloadCrimson": { "use": "The Crimson starter's reload", "recording": "vent", "level": 2.23 },
-      "reloadJovian": { "use": "The Jovian starter's reload", "recording": "magin", "level": 6.73 },
-      "reloadSaturnian": { "use": "The Saturnian starter's reload", "recording": "charge", "level": 7.74 },
-      "reloadDorset": { "use": "The Dorset starter's reload", "recording": "magin", "level": 6.73 },
-      "reloadGatling": { "use": "The Gatling's reload", "recording": "rack", "level": 6.73 },
-      "magout": { "use": "A magazine pulled out", "recording": "magout", "level": 4.82 },
+      "reloadCrimson": { "use": "The Crimson starter's reload", "recording": "vent", "level": 2.23, "heard": -20.6 },
+      "reloadJovian": { "use": "The Jovian starter's reload", "recording": "magin", "level": 6.73, "heard": -24.8 },
+      "reloadSaturnian": {
+        "use": "The Saturnian starter's reload",
+        "recording": "charge",
+        "level": 7.74,
+        "heard": -23.2,
+        "hits": 0.25
+      },
+      "reloadDorset": { "use": "The Dorset starter's reload", "recording": "magin", "level": 6.73, "heard": -24.8 },
+      "reloadGatling": { "use": "The Gatling's reload", "recording": "rack", "level": 6.73, "heard": -23.5 },
+      "magout": { "use": "A magazine pulled out", "recording": "magout", "level": 4.82, "heard": -24.4 },
       "equip": {
         "use": "Changing to another gun or tool",
         "recording": "swap",
         "level": -4.18,
         "gap": 0.12,
-        "stray": 0.04
+        "stray": 0.04,
+        "heard": -34.7
       },
       "reloadClaret": {
         "use": "The Claret's reload",
         "level": 7.74,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.7,
+        "hits": 0.45
       },
       "reloadSanguine": {
         "use": "The Sanguine's reload",
         "level": 7.74,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.4,
+        "hits": 0.55
       },
       "reloadRouge": {
         "use": "The Rouge's reload",
         "level": 7.74,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.3,
+        "hits": 0.45
       },
       "reloadInsurgent": {
         "use": "The Insurgent's reload",
         "level": 7.74,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -20.8,
+        "hits": 0.45
       },
       "reloadCarmine": {
         "use": "The Carmine's reload",
         "level": 7.74,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.3,
+        "hits": 0.55
       },
       "reloadHorizon": {
         "use": "The Horizon's reload",
         "level": 4.89,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.4,
+        "hits": 0.25
       },
       "reloadFirmament": {
         "use": "The Firmament's reload",
         "level": 4.89,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.8,
+        "hits": 0.3
       },
       "reloadOracle": {
         "use": "The Oracle's reload",
         "level": 4.89,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.9,
+        "hits": 0.25
       },
       "reloadWarden": {
         "use": "The Warden's reload",
         "level": 4.89,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.9,
+        "hits": 0.25
       },
       "reloadUndertow": {
         "use": "The Undertow's reload",
         "level": 3.59,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.6,
+        "hits": 0.3
       },
       "reloadFurrow": {
         "use": "The Furrow's reload",
         "level": 4.77,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.4,
+        "hits": 0.2
       },
       "reloadThresher": {
         "use": "The Thresher's reload",
         "level": 4.77,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.5,
+        "hits": 0.25
       },
       "reloadSolstice": {
         "use": "The Solstice's reload",
         "level": 4.77,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.3,
+        "hits": 0.2
       },
       "reloadSickle": {
         "use": "The Sickle's reload",
         "level": 4.77,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.9,
+        "hits": 0.2
       },
       "reloadEquinox": {
         "use": "The Equinox's reload",
         "level": 4.77,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.6,
+        "hits": 0.25
       },
       "reloadSentry": {
         "use": "The Sentry's reload",
         "level": 6.33,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -23.8,
+        "hits": 0.3
       },
       "reloadBarrage": {
         "use": "The Barrage's reload",
         "level": 6.33,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -23.5,
+        "hits": 0.3
       },
       "reloadLongwatch": {
         "use": "The Longwatch's reload",
         "level": 6.33,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -23.9,
+        "hits": 0.25
       },
       "reloadBreacher": {
         "use": "The Breacher's reload",
         "level": 6.33,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -23.2,
+        "hits": 0.25
       },
       "reloadMarshal": {
         "use": "The Marshal's reload",
         "level": 4.64,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"]
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -21.5,
+        "hits": 0.25
       }
     },
     "Your blade": {
-      "bladeDraw": { "use": "The Honorblade drawn", "level": 1.08 },
-      "bladeSheathe": { "use": "The Honorblade put away", "level": 1.08 },
-      "bladeQuick": { "use": "A quick cut from the gun", "level": 4.82 },
-      "bladeLight1": { "use": "First light cut", "level": 4.82 },
-      "bladeLight2": { "use": "Second light cut", "level": 4.82 },
-      "bladeLight3": { "use": "Third light cut", "level": 4.82 },
-      "bladeHeavy": { "use": "A heavy strike", "level": 4.82 },
-      "bladeSprint": { "use": "A lunge from a run", "level": 4.82 },
-      "bladeAerial": { "use": "A strike from the air", "level": 4.82 },
-      "bladeImpact": { "use": "The blade hitting something", "level": 4.82, "stray": 0.16 }
+      "bladeDraw": { "use": "The Honorblade drawn", "level": 1.08, "heard": -25.1, "hits": 0.3 },
+      "bladeSheathe": { "use": "The Honorblade put away", "level": 1.08, "heard": -23 },
+      "bladeQuick": { "use": "A quick cut from the gun", "level": 4.82, "heard": -23.8, "hits": 0.25 },
+      "bladeLight1": { "use": "First light cut", "level": 4.82, "heard": -26.5, "hits": 0.2 },
+      "bladeLight2": { "use": "Second light cut", "level": 4.82, "heard": -26.2, "hits": 0.2 },
+      "bladeLight3": { "use": "Third light cut", "level": 4.82, "heard": -26, "hits": 0.25 },
+      "bladeHeavy": { "use": "A heavy strike", "level": 4.82, "heard": -24.5, "hits": 0.45 },
+      "bladeSprint": { "use": "A lunge from a run", "level": 4.82, "heard": -24, "hits": 0.25 },
+      "bladeAerial": { "use": "A strike from the air", "level": 4.82, "heard": -24.8, "hits": 0.4 },
+      "bladeImpact": { "use": "The blade hitting something", "level": 4.82, "stray": 0.16, "heard": -21.9 }
     },
     "Throws, tools and orbital calls": {
-      "fragDraw": { "use": "A grenade taken in hand", "recording": "swap", "level": -4.18, "gap": 0.32, "rank": 4 },
-      "fragRelease": { "use": "A grenade thrown", "recording": "throw", "level": -3.16, "gap": 0.32, "rank": 4 },
-      "fragHit": { "use": "A grenade bouncing", "recording": "metalhit", "level": 4.82, "gap": 0.068, "rank": 3 },
+      "fragDraw": {
+        "use": "A grenade taken in hand",
+        "recording": "swap",
+        "level": -4.18,
+        "gap": 0.32,
+        "rank": 4,
+        "heard": -34.1
+      },
+      "fragRelease": {
+        "use": "A grenade thrown",
+        "recording": "throw",
+        "level": -3.16,
+        "gap": 0.32,
+        "rank": 4,
+        "heard": -38.5
+      },
+      "fragHit": {
+        "use": "A grenade bouncing",
+        "recording": "metalhit",
+        "level": 4.82,
+        "gap": 0.068,
+        "rank": 3,
+        "heard": -29.5
+      },
       "fragBurst": {
         "use": "A grenade going off",
         "recording": "blast",
@@ -292,17 +401,33 @@
         "gap": 0.063,
         "rank": 7,
         "lifts": true,
-        "ducks": 0.43
+        "ducks": 0.43,
+        "heard": -23
       },
-      "throw": { "use": "A beacon or tool thrown", "recording": "throw", "level": -3.16, "gap": 0.36, "rank": 4 },
+      "throw": {
+        "use": "A beacon or tool thrown",
+        "recording": "throw",
+        "level": -3.16,
+        "gap": 0.36,
+        "rank": 4,
+        "heard": -38.5
+      },
       "beaconDraw": {
         "use": "The orbital beacon taken in hand",
         "recording": "swap",
         "level": -4.18,
         "gap": 0.38,
-        "rank": 4
+        "rank": 4,
+        "heard": -34.1
       },
-      "beaconLock": { "use": "The beacon locks on", "recording": "confirm", "level": 4.82, "gap": 0.46, "rank": 5 },
+      "beaconLock": {
+        "use": "The beacon locks on",
+        "recording": "confirm",
+        "level": 4.82,
+        "gap": 0.46,
+        "rank": 5,
+        "heard": -24.1
+      },
       "beaconDrop": {
         "use": "The orbital call hits the ground",
         "recording": "landing",
@@ -310,7 +435,9 @@
         "gap": 0.44,
         "rank": 6,
         "lifts": true,
-        "ducks": 0.38
+        "ducks": 0.38,
+        "heard": -26.9,
+        "hits": 0.2
       },
       "supply": {
         "use": "Ammo or supplies taken",
@@ -318,15 +445,23 @@
         "level": 1.97,
         "gap": 0.34,
         "rank": 4,
-        "ducks": 0.47
+        "ducks": 0.47,
+        "heard": -23
       },
       "fight.pick": {
         "use": "An orbital call chosen on the wrist",
         "recording": "fight.pick",
         "level": -6.66,
-        "rank": 4
+        "rank": 4,
+        "heard": -40.1
       },
-      "fight.ready": { "use": "An orbital call is ready again", "recording": "fight.ready", "level": -4.72, "rank": 4 },
+      "fight.ready": {
+        "use": "An orbital call is ready again",
+        "recording": "fight.ready",
+        "level": -4.72,
+        "rank": 4,
+        "heard": -29.6
+      },
       "utility.start": { "use": "The repair tool starts and runs", "level": 1.21 },
       "utility.stop": { "use": "The repair tool stops", "level": 1.21 },
       "utility.unclip": { "use": "The ammo crate unclipped", "level": 4.82 },
@@ -334,13 +469,23 @@
       "utility.ready": { "use": "The ammo crate is ready", "level": 4.82 }
     },
     "Hits": {
-      "flesh": { "use": "A shot hitting a body", "recording": "flesh", "level": 4.82, "gap": 0.065, "stray": 0.137 },
+      "flesh": {
+        "use": "A shot hitting a body",
+        "recording": "flesh",
+        "level": 4.82,
+        "gap": 0.065,
+        "stray": 0.137,
+        "heard": -31.1,
+        "lasts": 0.3
+      },
       "ricochet": {
         "use": "A shot glancing off metal or rock",
         "recording": "ricochet",
         "level": -6.18,
         "gap": 0.066,
-        "stray": 0.115
+        "stray": 0.115,
+        "heard": -34.5,
+        "lasts": 0.5
       },
       "crack": {
         "use": "Something cracks or breaks",
@@ -348,9 +493,17 @@
         "level": 4.82,
         "gap": 0.08,
         "stray": 0.16,
-        "far": true
+        "far": true,
+        "heard": -26.8
       },
-      "weak": { "use": "A shot on a weak spot", "recording": "shield", "level": 4.82, "gap": 0.18, "lifts": true },
+      "weak": {
+        "use": "A shot on a weak spot",
+        "recording": "shield",
+        "level": 4.82,
+        "gap": 0.18,
+        "lifts": true,
+        "heard": -26.4
+      },
       "rupture": {
         "use": "A barrel or pipe bursting",
         "recording": "blast",
@@ -359,49 +512,73 @@
         "stray": 0.041,
         "rank": 4,
         "lifts": true,
-        "ducks": 0.42
+        "ducks": 0.42,
+        "heard": -23.6
       },
-      "blast": { "use": "An explosion", "recording": "blast", "level": 4.82, "stray": 0.12, "lifts": true },
+      "blast": {
+        "use": "An explosion",
+        "recording": "blast",
+        "level": 4.82,
+        "stray": 0.12,
+        "lifts": true,
+        "heard": -23
+      },
       "loot.land": {
         "use": "A drop landing on the ground",
         "recording": "loot.land",
         "level": -4.72,
         "gap": 0.07,
         "stray": 0.08,
-        "rank": 1
+        "rank": 1,
+        "heard": -35
       }
     },
     "Lattice enemies": {
-      "husk": { "use": "A Husk growls", "recording": "growl", "level": 4.82, "gap": 0.5, "stray": 0.13, "lifts": true },
+      "husk": {
+        "use": "A Husk growls",
+        "recording": "growl",
+        "level": 4.82,
+        "gap": 0.5,
+        "stray": 0.13,
+        "lifts": true,
+        "heard": -20.4
+      },
       "skitter": {
         "use": "A Skitterling cries",
         "recording": "shriek",
         "level": -5.18,
         "gap": 0.37,
         "stray": 0.11,
-        "lifts": true
+        "lifts": true,
+        "heard": -27.2,
+        "hits": 0.25
       },
       "skitterDown": {
         "use": "A Skitterling dies",
         "recording": "shriek",
         "level": -5.18,
         "gap": 0.14,
-        "stray": 0.096
+        "stray": 0.096,
+        "heard": -27.2,
+        "hits": 0.25
       },
-      "down": { "use": "A Husk dies", "recording": "death", "level": 4.82, "gap": 0.26, "stray": 0.16 },
+      "down": { "use": "A Husk dies", "recording": "death", "level": 4.82, "gap": 0.26, "stray": 0.16, "heard": -20.8 },
       "foe.huskStep": {
         "use": "A Husk's footstep",
         "recording": "foe.huskStep",
         "level": -6.66,
         "gap": 0.09,
-        "stray": 0.12
+        "stray": 0.12,
+        "heard": -42.9,
+        "lasts": 0.3
       },
       "foe.skitterRun": {
         "use": "A Skitterling's legs running",
         "recording": "foe.skitterRun",
         "level": -6.66,
         "gap": 0.24,
-        "stray": 0.12
+        "stray": 0.12,
+        "heard": -37.1
       },
       "flickerIdle": {
         "use": "A Flicker listening",
@@ -410,7 +587,9 @@
         "gap": 1.36,
         "rank": 2,
         "far": true,
-        "stoppedBy": ["flickerCharge", "flickerDeath"]
+        "stoppedBy": ["flickerCharge", "flickerDeath"],
+        "heard": -27.2,
+        "hits": 0.35
       },
       "flickerCharge": {
         "use": "A Flicker locking on to you: the warning to dodge",
@@ -418,7 +597,9 @@
         "level": 4.82,
         "rank": 5,
         "far": true,
-        "stoppedBy": ["flickerFire", "flickerStun", "flickerDeath"]
+        "stoppedBy": ["flickerFire", "flickerStun", "flickerDeath"],
+        "heard": -24.1,
+        "hits": 0.65
       },
       "flickerFire": {
         "use": "A Flicker firing",
@@ -426,7 +607,8 @@
         "level": 4.82,
         "rank": 5,
         "far": true,
-        "stoppedBy": ["flickerDeath"]
+        "stoppedBy": ["flickerDeath"],
+        "heard": -25.4
       },
       "flickerShift": {
         "use": "A Flicker blinking away",
@@ -435,7 +617,8 @@
         "gap": 0.48,
         "rank": 4,
         "far": true,
-        "stoppedBy": ["flickerDeath"]
+        "stoppedBy": ["flickerDeath"],
+        "heard": -25.5
       },
       "flickerHurt": {
         "use": "A Flicker hurt",
@@ -444,7 +627,8 @@
         "gap": 0.14,
         "rank": 2,
         "far": true,
-        "stoppedBy": ["flickerStun", "flickerDeath"]
+        "stoppedBy": ["flickerStun", "flickerDeath"],
+        "heard": -28.7
       },
       "flickerStun": {
         "use": "A Flicker stunned",
@@ -453,7 +637,8 @@
         "gap": 0.61,
         "rank": 4,
         "far": true,
-        "stoppedBy": ["flickerDeath"]
+        "stoppedBy": ["flickerDeath"],
+        "heard": -23.7
       },
       "flickerDeath": {
         "use": "A Flicker shattering",
@@ -461,7 +646,8 @@
         "level": 4.82,
         "gap": 1.65,
         "rank": 4,
-        "far": true
+        "far": true,
+        "heard": -21.7
       }
     },
     "The Bulwark (the boss)": {
@@ -472,7 +658,8 @@
         "level": 4.82,
         "gap": 4.08,
         "rank": 7,
-        "ducks": 3.44
+        "ducks": 3.44,
+        "heard": -28.1
       },
       "roar": {
         "use": "The boss roars",
@@ -483,7 +670,9 @@
         "rank": 4,
         "lifts": true,
         "ducks": 1.11,
-        "far": true
+        "far": true,
+        "heard": -20.9,
+        "hits": 0.2
       },
       "bwWindup": {
         "use": "The boss winds up its slam: the warning to dodge",
@@ -493,7 +682,10 @@
         "rank": 6,
         "lifts": true,
         "ducks": 0.96,
-        "far": true
+        "far": true,
+        "heard": -27.9,
+        "hits": 0.25,
+        "lasts": 1.0
       },
       "bwSlam": {
         "use": "The boss slams the floor",
@@ -503,7 +695,8 @@
         "rank": 6,
         "lifts": true,
         "ducks": 0.43,
-        "far": true
+        "far": true,
+        "heard": -25.5
       },
       "bwHit": {
         "use": "A shot hitting the boss's armour",
@@ -511,7 +704,9 @@
         "level": 3.81,
         "gap": 0.064,
         "stray": 0.042,
-        "far": true
+        "far": true,
+        "heard": -30.7,
+        "lasts": 0.4
       },
       "bwCrack": {
         "use": "The boss's armour cracks",
@@ -520,7 +715,8 @@
         "gap": 0.2,
         "rank": 6,
         "lifts": true,
-        "far": true
+        "far": true,
+        "heard": -27.1
       },
       "bwOpen": {
         "use": "The boss's core opens",
@@ -529,7 +725,8 @@
         "gap": 0.2,
         "rank": 6,
         "lifts": true,
-        "far": true
+        "far": true,
+        "heard": -26
       },
       "bwRage": {
         "use": "The boss's cry with its core exposed",
@@ -537,7 +734,9 @@
         "level": -1.66,
         "ducks": 0.97,
         "far": true,
-        "stoppedBy": ["bwWindup", "bwSlam", "bwDeath", "bwDeathR"]
+        "stoppedBy": ["bwWindup", "bwSlam", "bwDeath", "bwDeathR"],
+        "heard": -23.2,
+        "hits": 0.2
       },
       "bwSeed": {
         "use": "The boss seeds its brood",
@@ -546,7 +745,8 @@
         "gap": 0.82,
         "lifts": true,
         "far": true,
-        "stoppedBy": ["bwDeath", "bwDeathR"]
+        "stoppedBy": ["bwDeath", "bwDeathR"],
+        "heard": -27
       },
       "bwHatch": {
         "use": "A brood pod hatches",
@@ -554,7 +754,8 @@
         "level": 4.82,
         "gap": 0.09,
         "lifts": true,
-        "far": true
+        "far": true,
+        "heard": -29
       },
       "bwDeath": {
         "use": "The boss dies",
@@ -563,7 +764,8 @@
         "gap": 3.84,
         "rank": 8,
         "ducks": 3.85,
-        "far": true
+        "far": true,
+        "heard": -23.8
       },
       "bwDeathR": {
         "use": "The boss dies, falling the other way",
@@ -571,7 +773,8 @@
         "level": 4.82,
         "rank": 8,
         "ducks": 3.34,
-        "far": true
+        "far": true,
+        "heard": -23
       },
       "foe.bulwarkStep": {
         "use": "The boss's footstep",
@@ -579,7 +782,8 @@
         "level": 4.82,
         "gap": 0.3,
         "stray": 0.05,
-        "rank": 4
+        "rank": 4,
+        "heard": -25
       }
     },
     "Soldiers": {
@@ -591,7 +795,8 @@
         "stray": 0.025,
         "rank": 1,
         "lifts": true,
-        "far": true
+        "far": true,
+        "heard": -32.7
       },
       "dorsetReload": {
         "use": "An enemy soldier reloading",
@@ -599,21 +804,27 @@
         "level": -6.55,
         "gap": 0.28,
         "rank": 1,
-        "far": true
+        "far": true,
+        "heard": -38
       },
       "foe.soldierStep": {
         "use": "An enemy soldier's footstep inside",
         "recording": "metalstep",
         "level": -8.25,
         "gap": 0.07,
-        "stray": 0.1
+        "stray": 0.1,
+        "heard": -42.6,
+        "lasts": 0.3
       },
       "foe.soldierStep.flats": {
         "use": "An enemy soldier's footstep outside",
         "recording": "gritstep",
         "level": -8.25,
         "gap": 0.07,
-        "stray": 0.1
+        "stray": 0.1,
+        "heard": -41,
+        "lasts": 0.3,
+        "waits": true
       },
       "soldierFall": { "use": "An enemy soldier falling", "level": 4.82, "rank": 1, "far": true }
     },
@@ -623,14 +834,16 @@
         "recording": "hull.ductLeft",
         "level": 4.82,
         "rank": 4,
-        "ducks": 1.27
+        "ducks": 1.27,
+        "heard": -28.4
       },
       "ductRight": {
         "use": "Claws running along the right duct",
         "recording": "hull.ductRight",
         "level": 4.82,
         "rank": 4,
-        "ducks": 1.63
+        "ducks": 1.63,
+        "heard": -25.1
       },
       "ventWest": {
         "use": "The left vent struck",
@@ -638,7 +851,8 @@
         "level": 5.65,
         "rank": 5,
         "ducks": 0.61,
-        "far": true
+        "far": true,
+        "heard": -23.8
       },
       "ventEast": {
         "use": "The right vent struck",
@@ -646,7 +860,8 @@
         "level": 4.82,
         "rank": 5,
         "ducks": 0.63,
-        "far": true
+        "far": true,
+        "heard": -24.9
       },
       "doorHit1": {
         "use": "First blow on the door",
@@ -654,7 +869,8 @@
         "level": 4.82,
         "rank": 5,
         "ducks": 0.71,
-        "far": true
+        "far": true,
+        "heard": -25.4
       },
       "doorHit2": {
         "use": "Second blow on the door",
@@ -662,7 +878,8 @@
         "level": 4.82,
         "rank": 5,
         "ducks": 0.4,
-        "far": true
+        "far": true,
+        "heard": -24.1
       },
       "doorHit3": {
         "use": "Third blow on the door",
@@ -670,7 +887,8 @@
         "level": 4.82,
         "rank": 5,
         "ducks": 1.51,
-        "far": true
+        "far": true,
+        "heard": -21.3
       },
       "doorHit4": {
         "use": "Fourth blow on the door",
@@ -678,7 +896,8 @@
         "level": 12.78,
         "rank": 5,
         "ducks": 0.65,
-        "far": true
+        "far": true,
+        "heard": -27.7
       },
       "doorHit5": {
         "use": "Fifth blow on the door",
@@ -686,7 +905,8 @@
         "level": 6.4,
         "rank": 6,
         "ducks": 0.6,
-        "far": true
+        "far": true,
+        "heard": -23.5
       },
       "doorBreak": {
         "use": "The door gives way",
@@ -694,7 +914,8 @@
         "level": 9.17,
         "rank": 7,
         "ducks": 0.83,
-        "far": true
+        "far": true,
+        "heard": -22
       },
       "doorRush": {
         "use": "The pack rushing in",
@@ -702,35 +923,77 @@
         "level": 7.1,
         "rank": 6,
         "ducks": 0.82,
-        "far": true
+        "far": true,
+        "heard": -23.1,
+        "hits": 0.65
       },
-      "hullFlex": { "use": "The hull groaning", "recording": "hull.hullFlex", "level": 4.82, "rank": 3, "ducks": 1.86 },
+      "hullFlex": {
+        "use": "The hull groaning",
+        "recording": "hull.hullFlex",
+        "level": 4.82,
+        "rank": 3,
+        "ducks": 1.86,
+        "heard": -23.2
+      },
       "blindTap": {
         "use": "Something tapping, out of sight",
         "recording": "hull.blindTap",
         "level": 4.82,
         "rank": 3,
-        "ducks": 1.35
+        "ducks": 1.35,
+        "heard": -25.3
       },
       "looseGlass": {
         "use": "Loose glass shifting",
         "recording": "hull.looseGlass",
         "level": 4.82,
         "rank": 3,
-        "ducks": 0.91
+        "ducks": 0.91,
+        "heard": -23.7
       },
-      "hatchDrag": { "use": "A hatch dragged", "recording": "hull.hatchDrag", "level": 4.82, "rank": 3, "ducks": 1.4 },
-      "wireSnap": { "use": "A wire snapping", "recording": "hull.wireSnap", "level": 4.82, "rank": 3, "ducks": 0.4 },
+      "hatchDrag": {
+        "use": "A hatch dragged",
+        "recording": "hull.hatchDrag",
+        "level": 4.82,
+        "rank": 3,
+        "ducks": 1.4,
+        "heard": -25.2
+      },
+      "wireSnap": {
+        "use": "A wire snapping",
+        "recording": "hull.wireSnap",
+        "level": 4.82,
+        "rank": 3,
+        "ducks": 0.4,
+        "heard": -20.9
+      },
       "nestRustle": {
         "use": "A nest rustling",
         "recording": "hull.nestRustle",
         "level": 4.82,
         "rank": 3,
-        "ducks": 1.55
+        "ducks": 1.55,
+        "heard": -21.4,
+        "hits": 0.2
       },
-      "gate": { "use": "A heavy door or gate moving", "recording": "door", "level": -3.16, "gap": 0.4, "rank": 6 },
-      "lock": { "use": "A lock turning over", "recording": "charge", "level": -3.22, "gap": 1.1, "rank": 6 },
-      "alarm": { "use": "The alarm", "recording": "alarm", "level": 0.81, "gap": 0.7, "rank": 4 },
+      "gate": {
+        "use": "A heavy door or gate moving",
+        "recording": "door",
+        "level": -3.16,
+        "gap": 0.4,
+        "rank": 6,
+        "heard": -30.9
+      },
+      "lock": {
+        "use": "A lock turning over",
+        "recording": "charge",
+        "level": -3.22,
+        "gap": 1.1,
+        "rank": 6,
+        "heard": -34.2,
+        "hits": 0.25
+      },
+      "alarm": { "use": "The alarm", "recording": "alarm", "level": 0.81, "gap": 0.7, "rank": 4, "heard": -21.4 },
       "tag1": {
         "use": "Iles's tag picked up",
         "recording": "radio",
@@ -738,7 +1001,8 @@
         "level": 1.72,
         "gap": 0.28,
         "rank": 5,
-        "ducks": 1.13
+        "ducks": 1.13,
+        "heard": -25.4
       },
       "tag2": {
         "use": "Okafor's tag picked up",
@@ -746,7 +1010,8 @@
         "level": 1.72,
         "gap": 0.28,
         "rank": 5,
-        "ducks": 1.13
+        "ducks": 1.13,
+        "heard": -25.4
       },
       "tag3": {
         "use": "Reyes's tag picked up",
@@ -755,30 +1020,80 @@
         "level": 1.72,
         "gap": 0.28,
         "rank": 5,
-        "ducks": 1.13
+        "ducks": 1.13,
+        "heard": -25.6
       }
     },
     "The film, the flats and the ride home": {
-      "flyby": { "use": "A ship passing in the opening crossing", "recording": "flyby", "level": 4.82 },
-      "convoy": { "use": "The convoy passing", "recording": "thruster", "level": 4.82, "gap": 4, "rank": 5 },
-      "buzz": { "use": "The visor wakes", "recording": "alert", "level": 4.82, "gap": 0.6, "ducks": 0.67 },
+      "flyby": {
+        "use": "A ship passing in the opening crossing",
+        "recording": "flyby",
+        "level": 4.82,
+        "heard": -22.3,
+        "hits": 1.2
+      },
+      "convoy": {
+        "use": "The convoy passing",
+        "recording": "thruster",
+        "level": 4.82,
+        "gap": 4,
+        "rank": 5,
+        "heard": -22.1
+      },
+      "buzz": {
+        "use": "The visor wakes",
+        "recording": "alert",
+        "level": 4.82,
+        "gap": 0.6,
+        "ducks": 0.67,
+        "heard": -27
+      },
       "comm": {
         "use": "The radio opening",
         "recording": "radio",
         "level": 1.97,
         "gap": 0.22,
         "rank": 5,
-        "ducks": 0.67
+        "ducks": 0.67,
+        "heard": -25.2
       },
       "panthers": { "use": "The enemy's armour rolling in", "level": 4.82, "rank": 5 },
       "strafe": { "use": "Fletcher's gun run", "level": 4, "rank": 8, "ducks": 5.13 },
-      "deploy": { "use": "The ship comes in for you", "recording": "warp", "level": 4.82, "rank": 5, "lifts": true },
-      "transmat": { "use": "You are beamed out", "recording": "warp", "level": 4.82, "rank": 8, "ducks": 0.67 },
-      "clear": { "use": "The area is clear", "recording": "confirm", "level": 4.82, "gap": 0.75, "rank": 5 },
+      "deploy": {
+        "use": "The ship comes in for you",
+        "recording": "warp",
+        "level": 4.82,
+        "rank": 5,
+        "lifts": true,
+        "heard": -22
+      },
+      "transmat": {
+        "use": "You are beamed out",
+        "recording": "warp",
+        "level": 4.82,
+        "rank": 8,
+        "ducks": 0.67,
+        "heard": -22
+      },
+      "clear": {
+        "use": "The area is clear",
+        "recording": "confirm",
+        "level": 4.82,
+        "gap": 0.75,
+        "rank": 5,
+        "heard": -24.1
+      },
       "survey": { "use": "Guns, engines and blasts passed in the flight over Raum", "level": 4.82 }
     },
     "Menus and Sol Court": {
-      "click": { "use": "A button pressed", "recording": "click", "level": 4.82, "gap": 0.04 },
+      "click": {
+        "use": "A button pressed",
+        "recording": "click",
+        "level": 4.82,
+        "gap": 0.04,
+        "heard": -26.2,
+        "lasts": 0.2
+      },
       "menu.move": { "use": "Moving between menu items", "recording": "menu.move", "level": -8.25 },
       "menu.open": { "use": "A menu opening", "recording": "menu.open", "level": -5.75 },
       "menu.close": { "use": "A menu closing", "recording": "menu.close", "level": -5.75 },
@@ -788,15 +1103,25 @@
         "recording": "court.step",
         "level": -4.72,
         "gap": 0.16,
-        "stray": 0.075
+        "stray": 0.075,
+        "heard": -40.8,
+        "lasts": 0.3
       },
-      "court.hold": { "use": "Holding a button in Sol Court", "recording": "court.hold", "level": -7.82, "rank": 4 },
+      "court.hold": {
+        "use": "Holding a button in Sol Court",
+        "recording": "court.hold",
+        "level": -7.82,
+        "rank": 4,
+        "heard": -35.6,
+        "hits": 0.45
+      },
       "court.ward": {
         "use": "Turned back at a guarded door",
         "recording": "court.ward",
         "level": -4.72,
         "gap": 1,
-        "rank": 4
+        "rank": 4,
+        "heard": -36.7
       },
       "court.buy": { "use": "Buying something", "recording": "court.buy", "level": -2.23 },
       "court.refuse": { "use": "Something you cannot buy", "recording": "court.refuse", "level": -5.75 }

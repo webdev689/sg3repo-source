@@ -21,6 +21,7 @@
     "tools/freesound",
     "tools/sound/measure.ts",
     "tools/sound/fingerprint.ts",
+    "tools/sound/heard.ts",
     "tools/sound/moments.ts",
     "tools/sound/*.test.ts",
     "tools/words",

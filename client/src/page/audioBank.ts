@@ -78,9 +78,9 @@ export interface Sample {
 export const SURVEY_ROOM = 'survey.room';
 const OUTDOORS = 'orbit.room.flats';
 /** The recordings the sheet's sounds play. One the owner picked on Freesound is a file of its own. */
-const RECORDINGS: ReadonlySet<string> = new Set(Object.values(SOUNDS).flatMap(({ recording }) => recording ?? []));
+const recordings = () => new Set(Object.values(SOUNDS).flatMap(({ recording }) => recording ?? []));
 const pickOf = (id: string) => 'freesound/' + id;
-const picked = (id: string) => RECORDINGS.has(id) && Object.hasOwn(ART, pickOf(id));
+const picked = (id: string) => Object.hasOwn(ART, pickOf(id)) && recordings().has(id);
 /** The first sounds a run needs, whose recordings are readied before the long collapses, which would otherwise hold the
  *  decoders ahead of the first footfall; and what the flight over Raum passes, by its names in the mix. */
 const FIRST = ['flyby', 'click', 'comm', 'convoy', 'step', 'rise', 'equip', 'buzz', 'auto', 'plasma', 'beam', 'gun'];
@@ -342,7 +342,7 @@ export class AudioBank {
       await Promise.all(Array.from({ length: 5 }, next));
     };
     const first = FIRST.flatMap((name) => SOUNDS[name]?.recording ?? []);
-    const all = [...new Set([...first, ...PASSED, ...RECORDINGS])].filter((id) => !ELSEWHERE.test(id));
+    const all = [...new Set([...first, ...PASSED, ...recordings()])].filter((id) => !ELSEWHERE.test(id));
     const contact = (id: string) => id.startsWith('hull.');
     await fill(
       all.filter((id) => !contact(id)),

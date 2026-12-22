@@ -30,6 +30,15 @@ export interface Sound {
   readonly far?: boolean;
   /** The sounds that cut it short, each by name or by how its name begins (`fire*`). */
   readonly stoppedBy?: readonly string[];
+  /** How loud the ear hears it, alone in the game's mix, LUFS: what `level` is set to give. This and the two below are
+   *  what the sound check holds its recording to (`tools/sound/figures.test.ts`), so another put in its place fits. */
+  readonly heard?: number;
+  /** The most seconds it may take to hit, where a slow swell suits it: any other hits at once. */
+  readonly hits?: number;
+  /** The most seconds it may last, where what it is heard with is over by then. */
+  readonly lasts?: number;
+  /** Its recording does not fit yet, and waits for the owner's pick on the sound board. */
+  readonly waits?: boolean;
 }
 
 /** `table` with no names but its own, so none such as `constructor` is found in it. */
