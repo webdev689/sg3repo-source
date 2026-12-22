@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2]
+        machine: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,3 +26,7 @@ jobs:
           python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only opening --stage "$RUNNER_TEMP/stage"
           time python3 -B tools/stargrim/derive.py "$RUNNER_TEMP/stage" --only film
           cd "$RUNNER_TEMP/stage/derived/film" && wc -c * && sha256sum *
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: film-${{ matrix.machine }}
+          path: ${{ runner.temp }}/stage/derived/film

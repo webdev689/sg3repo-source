@@ -11,6 +11,8 @@ import tempfile
 PACKS = ("opening",)
 HERE = Path(__file__).resolve().parent
 # The encoder is pinned, as another version of it writes other bytes than those the art's table names.
+# shortcut: the compiler is the machine's, and another version of it draws a few pixels otherwise. The table names what
+# GitHub's Ubuntu 26.04 draws; build in a pinned container if the art's bucket must ever be filled again after it.
 PIN = "imageio-ffmpeg==0.6.0"
 SIZE = "1536x864"
 STRIP = """
@@ -72,20 +74,22 @@ def derive(stage):
         call("g++", "-std=c++17", "-O3", "-ffp-contract=off", "-fopenmp", "-march=x86-64-v3", "src/film.cpp",
              "-o", "work/film")
 
-        def film(first, last, name, speed, *keys):
+        def draw(first, last, name, *form):
             with subprocess.Popen(["work/film", "range", str(first), str(last)], cwd=kit, env=env,
                                   stdout=subprocess.PIPE) as frames:
-                run("-f", "rawvideo", "-s", SIZE, "-r", "25", "-pix_fmt", "rgb24", "-i", "-",
-                    "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709",
-                    "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-                    "-c:v", "libvpx-vp9", "-crf", "32", "-b:v", "0", "-deadline", "good", "-cpu-used", speed,
-                    "-row-mt", "1", "-threads", "4", "-g", "50", *keys, "-fflags", "+bitexact", "-flags:v", "+bitexact",
-                    "-an", name, stdin=frames.stdout)
+                run("-f", "rawvideo", "-s", SIZE, "-r", "25", "-pix_fmt", "rgb24", "-i", "-", *form,
+                    "-fflags", "+bitexact", "-flags:v", "+bitexact", name, stdin=frames.stdout)
             if frames.returncode:
                 raise ValueError(f"the opening's renderer stopped at {name}")
 
+        def film(first, last, name, speed, *keys):
+            draw(first, last, name, "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+                 "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+                 "-c:v", "libvpx-vp9", "-crf", "32", "-b:v", "0", "-deadline", "good", "-cpu-used", speed,
+                 "-row-mt", "1", "-threads", "4", "-g", "50", *keys)
+
         # The title's loop is the film's last 14.4 seconds, and its poster their first frame.
         film(1920, 2280, "title.webm", "2")
-        run("-i", "title.webm", "-frames:v", "1", "-flags:v", "+bitexact", "title.png")
+        draw(1920, 1921, "title.png")
         film(0, 2280, "flight.webm", "4", "-force_key_frames", "68.96,76.8")
         return {name: (kit / name).read_bytes() for name in ("flight.webm", "title.webm", "title.png")}

@@ -455,9 +455,9 @@
 @@ -6,7 +6,7 @@
  namespace sol_wind {
  inline C sample(const Frame& p,float x,float y){
-  x=clamp(x,0.f,W-1.001f);y=clamp(y,0.f,H-1.001f);
-- int i=int(x),j=int(y),k=i+j*W;
-+ x-=OX;y-=OY;int i=int(x),j=int(y),k=i+j*W;
+- x=clamp(x,0.f,W-1.001f);y=clamp(y,0.f,H-1.001f);
++ x=clamp(x-OX,0.f,W-1.001f);y=clamp(y-OY,0.f,H-1.001f);
+  int i=int(x),j=int(y),k=i+j*W;
   return mix(mix(p.px[k],p.px[k+1],x-i),mix(p.px[k+W],p.px[k+W+1],x-i),y-j);
  }
  void outflow(Frame& p,float cx,float cy,float hole,float t,float tilt){
