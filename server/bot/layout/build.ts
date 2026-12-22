@@ -18,7 +18,7 @@ import { ticketsModule } from '../modules/tickets.ts';
 import { channelOf, readConfig, readSnapshot, roleOf, writeConfig, writeSnapshot } from '../store.ts';
 import { RULES, type Todo, checklistPayload } from './messages.ts';
 import { LEFT_OFF, PING_MENU, POSTED_ANNOUNCEMENTS, modulePlans } from './moduleSettings.ts';
-import { BOT_PERMISSIONS, ROLES, SERVER, SERVER_WORDS, WELCOME_SCREEN } from './stargrim.ts';
+import { BOT_PERMISSIONS, FACTION_ROLES, ROLES, SERVER, SERVER_WORDS, WELCOME_SCREEN } from './stargrim.ts';
 import {
   REASON,
   type Row,
@@ -305,7 +305,7 @@ function todosOf(walk: Walk): Todo[] {
         'In Server Settings, open Safety Setup, turn on Rules Screening, and add these rules:\n' +
         RULES.map(([name, words], index) => `${index + 1}. ${name}: ${words}`).join('\n'),
     });
-  const given = ['founder', 'announcementPings', 'patchNotePings', 'eventPings'];
+  const given = ['founder', ...Object.values(FACTION_ROLES), 'announcementPings', 'patchNotePings', 'eventPings'];
   const above = ROLES.filter((role) => given.includes(role.key)).filter((role) => {
     const held = walk.roles.find((each) => String(each.id) === idsOf(walk).role(role.key));
     return held && (Number(held.position) || 0) >= walk.botTop;

@@ -4,6 +4,7 @@
 
 import { DEFAULT_COLOUR, colorNumber, escapeText } from './law/message.ts';
 import { recordOf, textOf } from './law/settings.ts';
+import type { LinkedCommander } from '../accounts/linked.ts';
 import type { Cache } from './cache.ts';
 import { sha256Hex } from './crypto.ts';
 import type { Rest, RestResult } from './rest.ts';
@@ -39,6 +40,12 @@ export interface Vars {
   readonly DISCORD_BOT_TOKEN?: string;
   readonly DISCORD_CLIENT_SECRET?: string;
   readonly CARD_SIGNING_KEY?: string;
+  /** The accounts' `ForBot` (`server/accounts/worker.ts`), by service binding; without it no member reads as linked,
+   *  and no faction role changes. */
+  readonly ACCOUNTS?: {
+    linked(discordId: string): Promise<LinkedCommander | null>;
+    pledges(discordIds: string[]): Promise<Record<string, string | null>>;
+  };
 }
 
 /** The user ids the deploy names as the bot's owners. */

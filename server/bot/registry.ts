@@ -7,6 +7,7 @@ import { announceModule } from './modules/announce.ts';
 import { antiraidModule } from './modules/antiraid.ts';
 import { automodModule } from './modules/automod.ts';
 import { birthdaysModule } from './modules/birthdays.ts';
+import { gameModule } from './modules/game.ts';
 import { giveawaysModule } from './modules/giveaways.ts';
 import { invitesModule } from './modules/invites.ts';
 import { layoutModule } from './modules/layout.ts';
@@ -47,6 +48,7 @@ export const SERVER_MODULES: readonly ServerModule[] = Object.freeze([
   invitesModule,
   statsModule,
   socialsModule,
+  gameModule,
   patchNotesModule,
   layoutModule,
 ]);

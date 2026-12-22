@@ -2,13 +2,12 @@
  *  signs in with them. */
 
 import { json, refused, shown, stringsOf } from './http.ts';
+import { PASSWORD_MOST, passwordRefusal } from './password.ts';
 import type { Asked } from './routes.ts';
 import { NO_ONES_PASSWORD, hashPassword, keptWeaker, passwordMatches } from './secrets.ts';
 import { type Session, newSession } from './sessions.ts';
 import { USERNAME, skeleton, usernameRefusal } from './names.ts';
 
-const PASSWORD_LEAST = 8;
-const PASSWORD_MOST = 200;
 const GIVE = 'Give a username and a password.';
 const WRONG = 'Wrong username or password: try again.';
 /** A guest's ask for an account that has a username already: the page that asked has not seen it yet. */
@@ -21,8 +20,8 @@ export async function register({ request, deps }: Asked, session: Session): Prom
   if (!given) return refused(400, GIVE);
   const unfit = usernameRefusal(given.username);
   if (unfit) return refused(400, unfit);
-  if (given.password.length < PASSWORD_LEAST || given.password.length > PASSWORD_MOST)
-    return refused(400, `Use a password of ${PASSWORD_LEAST} to ${PASSWORD_MOST} characters.`);
+  const short = passwordRefusal(given.password);
+  if (short) return refused(400, short);
   const [key, look] = [given.username.toLowerCase(), skeleton(given.username)];
   const named = await deps.database
     .prepare(
@@ -42,7 +41,7 @@ export async function register({ request, deps }: Asked, session: Session): Prom
     const why = like.same === 0 ? "That name is too like another player's" : 'That username is taken';
     return refused(409, `${why}: choose another.`);
   }
-  return json({ account: shown(session.account, given.username) });
+  return json({ account: shown({ ...session, username: given.username }) });
 }
 
 /** A new session for the account a username and password name. An unknown name is checked against the password kept
@@ -57,9 +56,9 @@ export async function login({ request, deps, now, countName }: Asked): Promise<R
   const slowed = await countName(given.username);
   if (slowed) return slowed;
   const row = await deps.database
-    .prepare('SELECT id, username, password FROM accounts WHERE username_key = ?1')
+    .prepare('SELECT id, username, password, discord_id IS NOT NULL AS discord FROM accounts WHERE username_key = ?1')
     .bind(given.username.toLowerCase())
-    .first<{ id: string; username: string; password: string | null }>();
+    .first<{ id: string; username: string; password: string | null; discord: number }>();
   const { password } = given;
   const matches = await passwordMatches(password, row?.password ?? NO_ONES_PASSWORD);
   if (!row?.password || !matches) return refused(401, WRONG);
@@ -69,5 +68,6 @@ export async function login({ request, deps, now, countName }: Asked): Promise<R
       .bind(await hashPassword(password), row.id, row.password)
       .run();
   }
-  return json({ token: await newSession(deps.database, row.id, now), account: shown(row.id, row.username) });
+  const account = shown({ account: row.id, username: row.username, discord: row.discord === 1 });
+  return json({ token: await newSession(deps.database, row.id, now), account });
 }

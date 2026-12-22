@@ -4,6 +4,7 @@
 
 import { blankEmbed } from '../law/message.ts';
 import type { Settings } from '../law/settings.ts';
+import { LINK_WORDS } from '../modules/game.ts';
 
 export const GOLD = '#ffc880';
 export const ICE = '#b8c5d4';
@@ -63,7 +64,8 @@ export function guideMessage(ids: Ids): Message {
         color: BRASS,
         title: 'Keep your progress',
         description:
-          'You play straight away as a guest. Register a username to keep your progress and play on any device.',
+          'You play straight away as a guest. Register a username to keep your progress and play on any device.\n\n' +
+          "Link Discord in the game's Settings, and your commander's faction role appears here beside your name.",
       }),
     ],
     buttons: [button('Play the early build', PLAY), button('Website', SITE)],
@@ -208,6 +210,7 @@ export function tags(ids: Ids): readonly Settings[] {
       ),
       roles: [],
     },
+    { name: 'link', reply: words(LINK_WORDS), roles: [] },
     {
       name: 'play',
       reply: words(`Play the early build of Stargrim in your browser at ${PLAY}. There is nothing to download.`),

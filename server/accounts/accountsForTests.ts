@@ -2,6 +2,7 @@
 // counts standing aside unless a test stubs them.
 
 import { handle } from './api.ts';
+import type { DiscordApp } from './discord.ts';
 import type { Deps } from './routes.ts';
 import { sqliteForTests } from './sqliteForTests.ts';
 
@@ -16,7 +17,7 @@ interface Asking {
   readonly headers?: Readonly<Record<string, string>>;
 }
 
-export function accounts() {
+export function accounts(discord: DiscordApp | null = null) {
   const clock = { now: 1_000_000 };
   const deps: Deps = {
     database: sqliteForTests(),
@@ -26,6 +27,7 @@ export function accounts() {
     networks: { limit: () => Promise.resolve({ success: true }) },
     pages: '',
     commit: '',
+    discord,
   };
   const ask = async (method: string, path: string, asking: Asking = {}) => {
     const headers: Record<string, string> = { 'CF-Connecting-IP': asking.from ?? '203.0.113.9', ...asking.headers };

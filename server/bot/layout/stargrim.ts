@@ -1,8 +1,10 @@
 // The Stargrim Discord server as the layout builds it: its roles, its categories and channels in the order members
 // see them, who may do what in each, and the server's own settings. The messages are in `messages.ts` and the
 // modules' settings in `moduleSettings.ts`. Every word a member reads follows the website's: plain, short, and
-// never a dash between clauses. Its colours are the website's (`site/style.css`).
+// never a dash between clauses. Its colours are the website's (`site/style.css`),
+// but for the factions', which are the game's.
 
+import type { Foundry } from '../../../shared/armory.ts';
 import type { PermissionName } from '../law/access.ts';
 
 /** Discord's channel types the layout makes. */
@@ -71,10 +73,23 @@ export const ROLES: readonly LayoutRole[] = [
       'MUTE_MEMBERS',
     ],
   },
+  // Each faction in its weapons' light (`client/src/mission/arms/bladeAtlas.ts`), given by the game module.
+  { key: 'crimson', name: 'Crimson Foundry', colour: 0xff554a, hoist: true, permissions: [] },
+  { key: 'jovian', name: 'Jovian Syndicate', colour: 0x54b4ff, hoist: true, permissions: [] },
+  { key: 'saturnian', name: 'Saturnian Collective', colour: 0x5ee7a3, hoist: true, permissions: [] },
+  { key: 'dorset', name: 'Dorset Consortium', colour: 0xbd94ff, hoist: true, permissions: [] },
   { key: 'announcementPings', name: 'Announcement Pings', colour: 0, hoist: false, permissions: [] },
   { key: 'patchNotePings', name: 'Patch Note Pings', colour: 0, hoist: false, permissions: [] },
   { key: 'eventPings', name: 'Event Pings', colour: 0, hoist: false, permissions: [] },
 ];
+
+/** Each faction's role, by the foundry the accounts answer. */
+export const FACTION_ROLES: Readonly<Record<Foundry, string>> = {
+  Crimson: 'crimson',
+  Jovian: 'jovian',
+  Saturnian: 'saturnian',
+  Dorset: 'dorset',
+};
 
 /**
  * What the bot needs where members may not post: to post, and to keep its own messages tidy. It keeps the thread

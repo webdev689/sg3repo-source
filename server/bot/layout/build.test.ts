@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GUILD, OWNER } from '../botForTests.ts';
 import { PERMISSION } from '../law/access.ts';
+import { FACTIONS } from '../law/gameShape.ts';
 import { messagePayload } from '../law/message.ts';
 import { BOT_MODULES, moduleOf } from '../law/modules.ts';
 import { type Settings, defaults, recordOf, validate } from '../law/settings.ts';
@@ -31,7 +32,7 @@ test('layout: a first build makes every role and channel in order, sets the modu
   const done = await run(stood);
   assert.equal(done.ok, true);
   const { state } = stood.server;
-  // every role, the ping roles below the staff, and none of them able to ping everyone
+  // every role, the faction and ping roles below the staff, and none of them able to ping everyone
   assert.deepEqual(
     state.roles
       .filter((role) => !role.managed && role.id !== GUILD)
@@ -81,6 +82,15 @@ test('layout: a first build makes every role and channel in order, sets the modu
   const tickets = await readConfig(stood.database, GUILD, 'tickets');
   assert.equal(tickets?.config.panelChannel, stood.server.channelNamed('support')?.id);
   assert.equal(tickets?.config.category, stood.server.channelNamed('Tickets')?.id);
+  const game = await readConfig(stood.database, GUILD, 'game');
+  assert.deepEqual(
+    (game?.config.factions as Settings[]).map(({ faction, role }) => [
+      faction,
+      stood.server.state.roles.find((each) => each.id === role)?.name,
+    ]),
+    FACTIONS.map(({ value, label }) => [value, label]),
+    'each faction with the role of its own name',
+  );
   assert.ok(stood.forgotten.includes('automod'), "the Gateway is told each module's settings changed");
   // the posts: the guide and the ping buttons in #welcome, the rules, and the ticket button
   assert.equal(embedsOf(stood.server.postsIn('welcome')[0])[0]?.title, 'Welcome to Stargrim');
@@ -91,7 +101,7 @@ test('layout: a first build makes every role and channel in order, sets the modu
   // the owner holds Founder, and the checklist asks for Community
   assert.ok(state.members.get(OWNER)?.includes(String(stood.server.roleNamed('Founder')?.id)));
   assert.deepEqual(fieldNames(checklistOf(stood)), ['Turn on Community']);
-  assert.match(done.message, /^Made 5 roles and 22 channels, set 16 modules, posted 4 messages\. 1 thing is left/);
+  assert.match(done.message, /^Made 9 roles and 22 channels, set 17 modules, posted 4 messages\. 1 thing is left/);
 });
 
 test('layout: a second build makes nothing again and updates its posts in place', async () => {
@@ -166,7 +176,7 @@ test("layout: on Discord's own new server, its #general and voice room are adopt
   assert.equal(stood.server.channelNamed('Lounge'), undefined, "Discord's voice room is the lounge");
   assert.equal(stood.server.channelNamed('Text Channels'), undefined, 'its empty categories are removed');
   assert.equal(stood.server.channelNamed('Voice Channels'), undefined);
-  assert.match(done.message, /^Made 4 roles and 20 channels/, 'one role and two channels fewer, as they were adopted');
+  assert.match(done.message, /^Made 8 roles and 20 channels/, 'one role and two channels fewer, as they were adopted');
   const tickets = await readConfig(stood.database, GUILD, 'tickets');
   assert.deepEqual(tickets?.config.staffRoles, ['920000000000000001'], 'the adopted role is the one named');
 });

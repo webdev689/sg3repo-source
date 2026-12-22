@@ -8,18 +8,20 @@ import { SESSION_IDLE_MS } from './sessions.ts';
 export const GUESTS_SWEPT_MOST = 1000;
 
 /** Deletes, as one transaction: limits' counts whose window has ended (so an address in a key lives about two hours
- *  at most), tickets past their minute, and guests unused for 30 days, each with every row that hangs off it. A guest
- *  is unused when no session of it was seen in that time. A named account's lapsed session is kept, so the browser
- *  that comes back is told it lapsed; that ends it, and an account keeps 20 sessions at most. */
+ *  at most), tickets past their minute, Discord sign-ins never finished, and guests unused for 30 days, each with every
+ *  row that hangs off it. A guest has neither a username nor Discord, and is unused when no session of it was seen in
+ *  that time. Any other account's lapsed session is kept, so the browser that comes back is told it lapsed; that ends
+ *  it, and an account keeps 20 sessions at most. */
 export async function sweep(database: Db, now: number): Promise<void> {
   const idle = now - SESSION_IDLE_MS;
   await database.batch([
     database.prepare('DELETE FROM limits WHERE ends_at <= ?1').bind(now),
     database.prepare('DELETE FROM tickets WHERE expires_at <= ?1').bind(now),
+    database.prepare('DELETE FROM discord_asks WHERE expires_at <= ?1').bind(now),
     database
       .prepare(
-        `DELETE FROM accounts WHERE id IN (SELECT id FROM accounts WHERE username IS NULL AND created_at < ?1
-         AND NOT EXISTS (SELECT 1 FROM sessions WHERE account_id = accounts.id AND seen_at >= ?1) LIMIT ?2)`,
+        `DELETE FROM accounts WHERE id IN (SELECT id FROM accounts WHERE username IS NULL AND discord_id IS NULL
+         AND created_at < ?1 AND NOT EXISTS (SELECT 1 FROM sessions WHERE account_id = accounts.id AND seen_at >= ?1) LIMIT ?2)`,
       )
       .bind(idle, GUESTS_SWEPT_MOST),
   ]);

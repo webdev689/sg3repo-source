@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accounts } from './accountsForTests.ts';
+import { DISCORD_MS } from './discord.ts';
 import { GUESTS_SWEPT_MOST, sweep } from './housekeeping.ts';
 import { HOUR } from './limits.ts';
 import { LAPSED, SESSION_IDLE_MS } from './sessions.ts';
@@ -63,4 +64,27 @@ test('one sweep deletes a bounded number of unused guests, and the next takes th
   assert.equal(await rows('accounts'), 1);
   await sweep(deps.database, clock.now + SESSION_IDLE_MS);
   assert.equal(await rows('accounts'), 0);
+});
+
+test('an account linked to Discord has a way back, so it is kept as a named one is, and its session lapses', async () => {
+  const { ask, clock, deps, guest, rows } = accounts();
+  const token = await guest();
+  await deps.database.prepare("UPDATE accounts SET discord_id = '801'").run();
+  clock.now += SESSION_IDLE_MS + 1;
+  await sweep(deps.database, clock.now);
+  assert.equal(await rows('accounts'), 1);
+  const answer = await ask('GET', '/v1/me', { token });
+  assert.deepEqual([answer.status, answer.body['error']], [401, LAPSED]);
+});
+
+test('a Discord sign-in never finished is swept', async () => {
+  const discord = { id: 'app-id', secret: 'app-secret', fetch: () => Promise.reject(new Error('never asked')) };
+  const { ask, clock, deps, guest, rows } = accounts(discord);
+  const headers = { Origin: 'http://localhost' };
+  const body = { back: 'http://localhost/' };
+  assert.equal((await ask('POST', '/v1/discord/start', { token: await guest(), body, headers })).status, 200);
+  await sweep(deps.database, clock.now + DISCORD_MS - 1);
+  assert.equal(await rows('discord_asks'), 1);
+  await sweep(deps.database, clock.now + DISCORD_MS);
+  assert.equal(await rows('discord_asks'), 0);
 });
