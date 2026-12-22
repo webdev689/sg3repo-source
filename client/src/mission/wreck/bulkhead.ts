@@ -177,7 +177,7 @@ function wall(g: G, v: Wall, id: number, ramps: Ramps) {
         for (const j of [-1, 1]) bar(j * (r - 0.12), h / 2, 0.08, 0.18, h, 0.16, copper);
         continue;
       }
-      const decal = plate(kind === 'climb' ? 'CLIMB' : 'MANTLE', color, true);
+      const decal = plate('CLIMB', color, true);
       const scale = 0.88,
         lift = scale * 0.297;
       g.tile(

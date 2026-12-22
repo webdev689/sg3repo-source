@@ -194,7 +194,7 @@ test('a marker keeps its route while the player moves under a quarter metre, and
 
 test('the ledge invites a mantle or climb from either side, and blocks threats only below its lip', () => {
   const run = scene(18, 196, { ...seal, x: 21, kind: 'mantle', high: 1.27 });
-  assert.match(passageHint(run, false, false), /Space.*Mantle/);
+  assert.match(passageHint(run, false, false), /Space.*Climb/);
   assert.ok(!wallInView(run.walls, [18, 1.6, 196], [23, 1.6, 196]));
   assert.ok(wallInView(run.walls, [18, 1, 196], [23, 1, 196]));
   run.p.x = 24;
@@ -384,7 +384,7 @@ test('diagonal guides out of the end-cap margin clear the full walking radius in
 test('live feet decide the action on an unmarked edge even from higher ground', () => {
   const run = scene(9, 196);
   run.p.motion = { kind: 'ground', height: 0.4, ledge: 1.35 } as NonNullable<Run['p']['motion']>;
-  assert.match(passageHint(run, false, false), /Space.*Mantle/);
+  assert.match(passageHint(run, false, false), /Space.*Climb/);
   run.p.motion = { ...run.p.motion, ledge: 1.36 };
   assert.match(passageHint(run, false, true), /LB.*Climb/);
   assert.equal(passageHint(run, true, false), 'Climb');

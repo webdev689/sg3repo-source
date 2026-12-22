@@ -413,7 +413,7 @@ test('Starfarer shows the primary with Inspect, carried utility and throw while 
   assert.match(tab, /id="equipPrimary"[^>]+Sentry/);
   assert.match(tab, /<\/button><button id="sfGunOpen"[^>]*aria-controls="sfGunCard">Inspect<\/button>/);
   assert.match(tab, /id="equipUtility"[^>]+Utility, Medpatch, 5"/);
-  assert.match(tab, /id="equipFrag"[^>]+Throw, Fragmentation grenade, 2"/);
+  assert.match(tab, /id="equipFrag"[^>]+Throw, Frag grenade, 2"/);
   assert.doesNotMatch(tab, /Gatling|Beacon|Boost|Orbital|Ordnance|>Back</i);
   assert.equal(tab.match(/id="equip(?:Utility|Frag)"[^>]+aria-controls="sfItemCard"/g)?.length, 2);
   const { equipment } = fieldInventory(run);

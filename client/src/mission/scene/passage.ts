@@ -323,11 +323,11 @@ function route(map: Chart, start: Place, end: Place, support?: Box[]): Place[] {
   return path.reverse();
 }
 
-/** Show a prompt only when approaching a climb or mantle. */
+/** Show a prompt only when approaching a ledge or rail. */
 export function passageHint(run: State, touch: boolean, pad: boolean) {
   const lift = touch ? '' : pad ? 'LB    /    ' : 'Space    /    ';
   const motion = run.p.motion;
-  if (motion && motion.ledge > 0) return lift + (motion.ledge > 1.35 ? 'Climb' : 'Mantle');
+  if (motion && motion.ledge > 0) return lift + 'Climb';
   if ((motion?.height ?? 0) > 0.12) return '';
   for (const w of run.walls ?? []) {
     if (w.kind !== 'climb' && w.kind !== 'mantle') continue;
@@ -335,7 +335,7 @@ export function passageHint(run: State, touch: boolean, pad: boolean) {
     const dx = w.x - run.p.x;
     if (Math.abs(dx) > 4.7 || Math.sin(run.p.yaw) * Math.sign(dx) < 0.37) continue;
     if (motion) return motion.kind === 'ground' ? 'Approach the yellow ledge' : '';
-    return lift + (w.kind === 'mantle' ? 'Mantle the yellow rail' : 'Climb the yellow ledge');
+    return lift + (w.kind === 'mantle' ? 'Climb the yellow rail' : 'Climb the yellow ledge');
   }
   return '';
 }

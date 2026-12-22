@@ -156,7 +156,7 @@ function pauseControls(run: Paused): string {
                 ['Zoom map', 'E / Enter', 'A', 'Tap map'],
                 ['Close map', 'Esc / M', 'B / View', 'Tap ×'],
                 ...(context === 'deployment' ? [['Starfarer', 'I', 'Start', 'Pause']] : []),
-                ['Jump / Mantle / Climb', 'Space', 'LB', 'Jump / Mantle / Climb'],
+                ['Jump / Climb', 'Space', 'LB', 'Jump / Climb'],
                 ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
                 ...(run.drill || run.practice ? [] : [['Boost pack', 'Space in air', 'LB in air', 'Boost in air']]),
                 ['Interact', 'E', 'A', 'Use'],
@@ -203,7 +203,7 @@ function pauseControls(run: Paused): string {
       ? ''
       : run.rescue
         ? '<div class="controlhint">Hold interact near your squadmate until the bar fills. Letting go or moving away resets progress.</div>'
-        : '<div class="controlhint">Aim in third person to look over your shoulder. Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to mantle or climb.' +
+        : '<div class="controlhint">Aim in third person to look over your shoulder. Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to climb.' +
           (run.drill || run.practice || run.boost !== null
             ? ''
             : ' Call the boost pack at the west relay or outside. Jump again in midair to boost.') +
