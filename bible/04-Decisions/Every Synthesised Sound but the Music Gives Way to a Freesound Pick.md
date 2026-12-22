@@ -37,6 +37,12 @@ Given a page of 16 cards, each with the sounds before and after, and asked wheth
 
 > "Put all 16 in"
 
+Given the soldiers' falls and Sol Court's market before and after, with a music change
+([[A Passage's Music Starts on the Beat of the Fight Before It]]), and asked whether to put all four in or wait for
+picks:
+
+> "Like I said lets get the ball moving and deploy"
+
 ## What it settles
 
 - The first ask was that each sound code made gives way to a Freesound recording. The owner then answered some, handed
@@ -48,7 +54,9 @@ Given a page of 16 cards, each with the sounds before and after, and asked wheth
   Sentry and the Barrage; and the transmat beam.
 - The heavy strike loses its weird sound, the bite varies, and recovery is lower and calmer.
 - All of it goes in at once, on the owner's word. What they dislike in play is changed or put back.
-- The soldiers' falls and Sol Court's market murmur are not in yet: each is still heard before it ships.
+- The soldiers' falls take the recordings at the kit's own times and strengths. Their breaths and grunts stay, as
+  voices; the rifle dropping, the blood and the debris stay code-made, as they have no pick.
+- Sol Court's market takes the recorded crowd. It is not in yet: its new track waits to be put on the art's release.
 - The music stays as it is composed.
 - The characters' voices and the spoken callsign stay as they are in this pass.
 - What happens in the game with no sound is searched for too, and the owner picks a sound for it or leaves it silent.
