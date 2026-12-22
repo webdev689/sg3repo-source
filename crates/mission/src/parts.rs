@@ -238,12 +238,14 @@ pub struct Enemy {
     pub brood_id: Option<u32>,
     /// A hatchling the Bulwark's death took with it.
     pub severed: bool,
+    /// Direction of a lethal Honorblade strike on a Husk or Skitterling.
+    pub(crate) blade_cut: Option<&'static str>,
     /// The Bulwark's shoulder that broke first, which picks its death.
     pub first_break: Option<usize>,
     pub rage: Option<Rage>,
     pub wounds: Vec<Wound>,
     pub drops: Vec<Drop>,
-    /// The look the Bulwark fell under, which fixes its contacts on the deck.
+    /// The bearing on impact fixes contacts on the deck after the camera turns.
     pub down_yaw: Option<f64>,
 }
 

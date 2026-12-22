@@ -57,7 +57,7 @@ pub struct Motion {
     pub low: bool,
     crouch: f64,
     velocity: f64,
-    impact: f64,
+    pub(crate) impact: f64,
     pub(crate) ledge: f64,
     armed: bool,
     origin: [f64; 3],

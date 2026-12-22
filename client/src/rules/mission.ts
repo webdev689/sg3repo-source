@@ -263,8 +263,11 @@ export interface FlickerState {
   shift?: { from: [number, number, number]; to: [number, number, number] };
 }
 
+export type BladeCut = 'left' | 'right' | 'rise' | 'plunge';
+
 /** An enemy, as logic.js keeps it. */
 export interface MissionEnemy extends SoldierState {
+  readonly bladeCut?: BladeCut;
   readonly flicker?: FlickerState;
   readonly wounds?: readonly { readonly born: number; readonly j: number }[];
   readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier';

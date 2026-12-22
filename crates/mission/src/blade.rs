@@ -53,18 +53,19 @@ struct Stroke {
 }
 
 impl Move {
-    // Armory actions and their event names, including the two transitions.
+    // Keep Armory's clocks and reach. A fresh Skitterling takes the first two
+    // light cuts, a soldier or ordinary Husk takes the third.
     const fn stroke(self) -> Stroke {
         let (name, cue, ms, damage, reach) = match self {
             Self::Draw => ("draw", "bladeDraw", 480., 0., 0.),
             Self::Sheathe => ("sheathe", "bladeSheathe", 440., 0., 0.),
-            Self::Quick => ("quick", "bladeQuick", 510., 54., 3.),
-            Self::Cross => ("light1", "bladeLight1", 420., 48., 3.),
-            Self::Return => ("light2", "bladeLight2", 390., 52., 3.),
-            Self::Rising => ("light3", "bladeLight3", 550., 78., 3.4),
-            Self::Heavy => ("heavy", "bladeHeavy", 950., 124., 3.5),
-            Self::Lunge => ("sprint", "bladeSprint", 650., 80., 8.),
-            Self::Plunge => ("aerial", "bladeAerial", 790., 98., 5.),
+            Self::Quick => ("quick", "bladeQuick", 510., 36., 3.),
+            Self::Cross => ("light1", "bladeLight1", 420., 32., 3.),
+            Self::Return => ("light2", "bladeLight2", 390., 36., 3.),
+            Self::Rising => ("light3", "bladeLight3", 550., 52., 3.4),
+            Self::Heavy => ("heavy", "bladeHeavy", 950., 84., 3.5),
+            Self::Lunge => ("sprint", "bladeSprint", 650., 54., 8.),
+            Self::Plunge => ("aerial", "bladeAerial", 790., 66., 5.),
         };
         Stroke { name, cue, ms, damage, reach }
     }
@@ -98,6 +99,9 @@ impl Swing {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Blade {
     drawn: bool,
+    // Fixed ticks from upright to low guard. A replay or newly joined view
+    // must see the same carry pose without integrating its own frame time.
+    lower: u32,
     swing: Option<Swing>,
     queued: Option<Move>,
     last: Option<(Move, f64)>,
@@ -116,6 +120,9 @@ impl Blade {
         }
         out.open("blade", "{");
         out.flag("drawn", self.drawn);
+        if self.lower != 0 {
+            out.whole("lower", self.lower);
+        }
         out.flag("ready", self.swing.is_none());
         out.text("action", self.swing.map_or("idle", |swing| swing.cut.stroke().name));
         out.number("p", self.swing.map_or(0., |swing| swing.phase(now)));
@@ -219,6 +226,10 @@ impl Run {
         self.aim = 0.;
         self.recoil = 0.;
         self.pose(Action::Idle);
+        // A running thrust can continue from the low guard it already has.
+        if cut != Move::Lunge {
+            self.blade.lower = 0;
+        }
         self.blade.queued = None;
         self.blade.last = None;
         self.blade.settling = false;
@@ -239,11 +250,23 @@ impl Run {
             self.request_cut(cut);
         }
         self.blade.fire = held.fire;
-        let Some(mut swing) = self.blade.swing else { return };
+        let Some(mut swing) = self.blade.swing else {
+            let motion = self.player.motion;
+            let target: u32 = match motion.kind {
+                Travel::Jump | Travel::Fall | Travel::Boost | Travel::Slide => 12,
+                Travel::Ground if self.sprint || motion.impact > 0.4 => 12,
+                Travel::Ground if motion.low => 6,
+                _ => 0,
+            };
+            let lower = self.blade.lower;
+            self.blade.lower = target.clamp(lower.saturating_sub(1), lower + 1);
+            return;
+        };
         let phase = swing.phase(self.t);
         let cut = swing.cut;
         if phase >= IMPACT && !swing.struck {
             swing.struck = true;
+            self.blade.lower = 0;
             if cut.stroke().damage > 0. && self.hit_blade(cut) {
                 swing.contact = Some(self.t);
             }

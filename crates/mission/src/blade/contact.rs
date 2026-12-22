@@ -84,26 +84,35 @@ impl Run {
         self.hit_kind = HitKind::Hit;
         self.sound("bladeImpact");
         let damage = cut.stroke().damage;
-        self.strike(primary, damage);
+        self.strike(primary, damage, cut);
         if matches!(cut, Move::Heavy | Move::Rising | Move::Plunge) {
             for index in 0..self.host.len() {
                 if index != primary.index
                     && let Some(other) = self.blade_contact(index, cut, true)
                     && (other.across - primary.across).abs() > 0.4
                 {
-                    self.strike(other, damage * 0.55);
+                    self.strike(other, damage * 0.55, cut);
                 }
             }
         }
         true
     }
 
-    fn strike(&mut self, target: Contact, power: f64) {
+    fn strike(&mut self, target: Contact, power: f64, cut: Move) {
+        // Follow the R5 edge through impact. Dorset's overhead reaction releases several pieces.
+        let (direction, fall) = match cut {
+            Move::Quick | Move::Lunge => ("left", "arm"),
+            Move::Cross => ("left", "neck"),
+            Move::Return => ("right", "elbow"),
+            Move::Rising => ("rise", "leg"),
+            Move::Heavy | Move::Plunge => ("plunge", "cross"),
+            Move::Draw | Move::Sheathe => return,
+        };
         let Contact { index, at, .. } = target;
         let foe = &self.host[index];
         let damage = mission_damage(foe, power);
         match foe.kind {
-            Kind::Soldier => return self.soldier_damage(index, damage, 1, "cross", at, Self::kill),
+            Kind::Soldier => return self.soldier_damage(index, damage, 1, fall, at, Self::kill),
             Kind::Bulwark => {
                 // All swings respect the core lock, intact armour and organ break order.
                 let Some(hit) = self.target(foe).filter(|hit| !hit.shield) else {
@@ -117,6 +126,12 @@ impl Run {
             }
             Kind::Husk | Kind::Skitter => {
                 self.lattice_hit(index, damage);
+                // A Flicker keeps its own shatter. Record the lethal cut once, before the player can turn.
+                let foe = &mut self.host[index];
+                if foe.hp <= 0. && foe.flicker.is_none() {
+                    foe.blade_cut = Some(direction);
+                    foe.down_yaw = Some(self.player.yaw);
+                }
                 self.burst(at, "#e7472b", 8, 3.);
             }
         }

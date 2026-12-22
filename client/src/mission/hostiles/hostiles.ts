@@ -351,6 +351,8 @@ export const Hostiles = Object.freeze({
   },
   beginRun,
   frame,
+  sever: (k: Resident, age: number, id: number, g: G) => residents[k].sever(age, id, g),
+  contactPatch: () => decal(0),
   points,
   pointsAt,
   contactsAt,
