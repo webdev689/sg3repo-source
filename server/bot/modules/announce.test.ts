@@ -5,6 +5,7 @@ import { ANNOUNCE_SHAPE } from '../law/communityShape.ts';
 import { blankEmbed } from '../law/message.ts';
 import { salvage, validate } from '../law/settings.ts';
 import { actorOf, standCommunity } from './communityForTests.ts';
+import { standEngagement } from './engagementForTests.ts';
 import { type Announcement, announceModule, announcement, channelsOf, lastDue } from './announce.ts';
 
 const NEWS = '900000000000000034';
@@ -192,4 +193,42 @@ test("announcements: one saved for another server's channel is never sent; the b
   assert.equal(bot.posts(theirs).length, 0);
   const read = (await bot.settingsOf('announce')).messages as Announcement[];
   assert.deepEqual(read[0]?.channels, []);
+});
+
+test('announcements: one due while Discord is down goes out once it answers, and once to each channel', async () => {
+  const plain = { ...NEWS_ITEM, ping: 'none' as const, role: '' };
+  const items = [plain, { ...plain, name: 'edited', channels: [TEXT_CHANNEL], mode: 'edit' as const }];
+  const bot = await standEngagement({ announce: { messages: items } }, [announceModule]);
+  const minute = async (past: number) => {
+    bot.clock.now = Date.UTC(2026, 10, 18, 12, past);
+    await announceModule.minute?.(bot.context);
+  };
+  const counts = () => [bot.world.posts(TEXT_CHANNEL).length, bot.world.posts(NEWS).length];
+  const back = bot.world.outage();
+  await minute(0);
+  await minute(1);
+  back();
+  // one channel alone does not answer: the other is told now, and not again when this one is
+  bot.world.state.extra.push(['POST', new RegExp(`/channels/${NEWS}/`), () => new Response(null, { status: 503 })]);
+  await minute(2);
+  await minute(3);
+  assert.deepEqual(counts(), [2, 0]);
+  back();
+  for (let past = 4; past < 20; past++) await minute(past);
+  assert.deepEqual(counts(), [2, 1]);
+  bot.clock.now = Date.UTC(2026, 10, 19, 12, 0);
+  await announceModule.minute?.(bot.context);
+  assert.deepEqual(counts(), [3, 2], 'the next day it goes out to each, the edited one in place');
+});
+
+test('announcements: a post Discord took without an answer is not made twice', async () => {
+  const item = { ...NEWS_ITEM, ping: 'none' as const, role: '', channels: [NEWS] };
+  const bot = await standEngagement({ announce: { messages: [item] } }, [announceModule]);
+  const back = bot.world.outage(true);
+  bot.clock.now = Date.UTC(2026, 10, 18, 12, 0);
+  await announceModule.minute?.(bot.context);
+  back();
+  bot.clock.now += 60_000;
+  await announceModule.minute?.(bot.context);
+  assert.equal(bot.world.posts(NEWS).length, 1);
 });

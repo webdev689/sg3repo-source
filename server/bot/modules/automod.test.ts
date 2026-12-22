@@ -41,11 +41,13 @@ test('auto-mod: each filter finds what it is for, and lets the rest through', ()
   );
   assert.equal(breaks(config, 'WHY IS EVERYONE SHOUTING HERE', [], now)?.filter, 'caps');
   assert.equal(breaks(config, 'OK FINE', [], now), null, 'a short shout is not counted');
-  assert.equal(breaks(config, '🎉'.repeat(10), [], now)?.filter, 'emoji');
+  assert.equal(breaks(config, '🎉'.repeat(11), [], now)?.filter, 'emoji');
+  assert.equal(breaks(config, '🎉'.repeat(10), [], now), null, 'the most a message may hold is still allowed');
   const flood = Array.from({ length: 6 }, (_entry, index) => ({ at: now - index * 500, words: `m${index}` }));
   assert.equal(breaks(config, 'one more', flood, now)?.filter, 'flood');
-  const repeats = [1, 2, 3].map((index) => ({ at: now - index * 5000, words: 'buy gold' }));
-  assert.equal(breaks(config, 'Buy gold', repeats, now)?.filter, 'repeats');
+  const repeats = [1, 2].map((index) => ({ at: now - index * 5000, words: 'buy gold' }));
+  assert.equal(breaks(config, 'Buy gold', repeats, now)?.filter, 'repeats', 'the third of the same');
+  assert.equal(breaks(config, 'Buy gold', repeats.slice(1), now), null, 'the second is let through');
   assert.equal(breaks(config, 'an ordinary message', [], now), null);
   assert.equal(breaks(settingsOf('automod', {}), 'discord.gg/abcd WHY IS EVERYONE SHOUTING', [], now), null, 'all off');
 });

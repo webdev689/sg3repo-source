@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { standGateway } from './botForTests.ts';
+import { GUILD, LOG_CHANNEL, MOD, TARGET, TEXT_CHANNEL, standGateway } from './botForTests.ts';
 import {
   type BotContext,
   REPLY,
@@ -15,6 +15,11 @@ import {
   subcommandOf,
   topPosition,
 } from './kit.ts';
+import { recordOf, textOf } from './law/settings.ts';
+import { interactionFrom, standEngagement } from './modules/engagementForTests.ts';
+import { levelsModule } from './modules/levels.ts';
+import { suggestModule } from './modules/polls.ts';
+import { ticketsModule } from './modules/tickets.ts';
 
 test('kit: durations as people type them, and as the bot says them', () => {
   assert.equal(parseDuration('90s'), 90);
@@ -78,4 +83,45 @@ test("kit: a deferred answer says so at once and draws its work through the inte
     edits.map((call) => (JSON.parse(call.body) as { content: string }).content),
     ['Done.', 'Something went wrong. Try again in a minute.'],
   );
+});
+
+test('the card colour is the edge of every card that has no colour of its own', async () => {
+  const modules = [levelsModule, suggestModule, ticketsModule];
+  const settings = {
+    core: { accent: '#336699' },
+    levels: {},
+    suggest: { channel: TEXT_CHANNEL },
+    tickets: { panelChannel: TEXT_CHANNEL, logChannel: LOG_CHANNEL },
+  };
+  const bot = await standEngagement(settings, modules);
+  bot.database.raw.prepare('INSERT INTO levels (guild_id, user_id, xp) VALUES (?, ?, 60)').run(GUILD, TARGET);
+  const colours: unknown[] = [];
+  const keep = (message: unknown) => colours.push(recordOf((recordOf(message).embeds as unknown[])[0]).color);
+  for (const name of ['rank', 'leaderboard']) {
+    const answer = await levelsModule.command?.(bot.context, interactionFrom(TARGET, { name }), {});
+    keep(answer?.data);
+  }
+  const idea = interactionFrom(TARGET, { name: 'suggest', options: [{ type: 3, name: 'idea', value: 'More boats' }] });
+  await suggestModule.command?.(bot.context, idea, await bot.configOf('suggest'));
+  await bot.settle();
+  const tickets = await bot.configOf('tickets');
+  const actor = { id: MOD, name: 'Mod', roles: [], permissions: 0n, owner: true, mayGive: () => null };
+  await ticketsModule.actions?.post?.(bot.context, GUILD, {}, actor, tickets);
+  bot.world.posts(TEXT_CHANNEL).forEach(keep);
+  const press = (word: string, channelId = TEXT_CHANNEL) =>
+    ticketsModule.component?.(
+      bot.context,
+      interactionFrom(TARGET, { customId: 'bot:tickets', channelId }),
+      [word],
+      tickets,
+    );
+  await press('open');
+  await bot.settle();
+  const [channelId = ''] = bot.world.state.channels.keys();
+  await press('close', channelId);
+  await bot.settle();
+  const form = bot.world.state.calls.find((call) => call.path === `/channels/${LOG_CHANNEL}/messages`)?.body;
+  assert.ok(form instanceof FormData);
+  keep(JSON.parse(textOf(form.get('payload_json'))));
+  assert.deepEqual(colours, Array(5).fill(0x336699));
 });

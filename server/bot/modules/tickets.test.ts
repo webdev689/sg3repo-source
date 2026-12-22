@@ -190,6 +190,16 @@ test("tickets: posting the button again updates the bot's own post in place, and
       (call) => call.method === 'PATCH' && call.path === `/channels/${SUPPORT}/messages/${kept.id}`,
     ),
   );
+  const noAnswer = { ok: false, message: 'Discord did not answer. Try again in a minute.' };
+  const list = bot.world.state.extra[0];
+  assert.ok(list);
+  for (const method of ['PATCH', 'GET']) {
+    const down = () => new Response(null, { status: 503 });
+    bot.world.state.extra = [[method, /\/messages/, down], list];
+    assert.deepEqual(await post(), noAnswer, `${method} unanswered`);
+    assert.equal(bot.world.posts(SUPPORT).length, 1, 'no second button while Discord is down');
+  }
+  bot.world.state.extra = [list];
   history.pop();
   assert.equal((await post())?.message, 'The button is posted.');
   assert.equal(bot.world.posts(SUPPORT).length, 2, 'posted anew once the old one is gone');

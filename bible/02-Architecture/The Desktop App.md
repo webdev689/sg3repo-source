@@ -66,7 +66,11 @@ the installers are built from changed since the commit of the last release, whic
 deployment to the `desktop` environment. The version is the commit's time, `year.monthday.hourminute`, and must be
 after the one published. Windows, the Mac and Linux are packed each on its own runner with no Cloudflare key; once
 Windows and Linux are whole, every installer goes up before the feeds, and `latest.json` names the newest installer
-of each kind. A Mac build that fails leaves the Mac on the version it had.
+of each kind. The release fails unless `stargrim.com/download/` then answers its feeds, each platform's name and the
+installer each names.
+
+A Mac build that fails leaves the Mac on the version it had, with a warning. Each deploy after it builds the Mac alone
+again, at the version the others have, until it catches up.
 
 The installers are not signed yet: Windows and the Mac warn before the first start, and the Mac is signed ad hoc so
 that an Apple-silicon Mac starts it at all. The repository's `WIN_CSC_*`, `MAC_CSC_*` and `APPLE_*` secrets sign and

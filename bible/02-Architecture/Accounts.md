@@ -45,7 +45,7 @@ player's token. Ported from No Shores ([[The Accounts]]).
 | `GET /v1/health` | anyone | none | `{ ok, commit }`, the commit a deploy stamped (empty locally) |
 | `POST /v1/guest` | anyone | Cloudflare's 10 a minute per address first, shared with sign-ins; then 10 an hour per network, 500 an hour everywhere | A new guest and its session |
 | `GET /v1/me` | a live session | Cloudflare's 60 a minute per address | The account: its id, and its username (null for a guest) |
-| `POST /v1/register` | a live guest | Cloudflare's 60 a minute per address first; then 10 an hour per address, 20 per network, 10 per account | The guest takes a username and password, converted in place |
+| `POST /v1/register` | a live guest | Cloudflare's 60 a minute per address first; then 10 an hour per account, 60 per address, 120 per network | The guest takes a username and password, converted in place |
 | `POST /v1/login` | anyone | Cloudflare's 10 a minute per address first; then 20 per address, 40 per network, 10 per name per network, 100 per name, each in 10 minutes | A new session |
 | `POST /v1/logout` | a session token | Cloudflare's 60 a minute per address | Ends that session |
 | `POST /v1/ticket` | a live session | Cloudflare's 60 a minute per address first; then 600 an hour per account, above two tabs' tries at a full room (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none) |

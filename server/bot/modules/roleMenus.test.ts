@@ -28,7 +28,7 @@ const componentsOf = (message: ReturnType<typeof menuMessage>) =>
 
 test('role menus: the message each style is posted as', () => {
   const names = new Map([[ROLE_B, 'Blue']]);
-  const buttons = componentsOf(menuMessage(MENU, names, '#336699'));
+  const buttons = componentsOf(menuMessage(MENU, names, 0x336699));
   assert.deepEqual(
     buttons.map((button) => [button.custom_id, button.label]),
     [
@@ -37,9 +37,9 @@ test('role menus: the message each style is posted as', () => {
     ],
   );
   assert.deepEqual(buttons[1]?.emoji, { id: '900000000000000099', name: 'blue', animated: false });
-  const list = componentsOf(menuMessage({ ...MENU, style: 'select', mode: 'unique' }, names, '#336699'));
+  const list = componentsOf(menuMessage({ ...MENU, style: 'select', mode: 'unique' }, names, 0x336699));
   assert.equal(list[0]?.max_values, 1);
-  const reactions = menuMessage({ ...MENU, style: 'reactions' }, names, '#336699');
+  const reactions = menuMessage({ ...MENU, style: 'reactions' }, names, 0x336699);
   assert.deepEqual(reactions.components, []);
   assert.match(String(reactions.embeds[0]?.description), /🔴 Red/);
   assert.equal(emojiOf(''), null);
@@ -148,6 +148,22 @@ test('role menus: two menus cannot be saved with one name, and a save that has t
   ]);
   assert.equal((salvage(ROLEMENUS_SHAPE.schema, twins).menus as unknown[]).length, 2);
   assert.equal(validate(ROLEMENUS_SHAPE.schema, { menus: [MENU, { ...MENU, name: 'sizes' }] }).ok, true);
+});
+
+test('role menus: published again while Discord is down posts no second menu; one deleted there is posted anew', async () => {
+  const bot = await standCommunity({ rolemenus: { menus: [MENU] } }, [roleMenusModule]);
+  const config = await bot.settingsOf('rolemenus');
+  const publish = () => roleMenusModule.actions?.publish?.(bot.context, GUILD, { name: 'colours' }, actorOf(), config);
+  await publish();
+  bot.world.editsDown = true;
+  assert.deepEqual(await publish(), { ok: false, message: 'Discord did not answer. Try again in a minute.' });
+  assert.equal(bot.posts(TEXT_CHANNEL).length, 1);
+  bot.world.editsDown = false;
+  assert.equal((await publish())?.message, 'The menu was updated.');
+  assert.equal(bot.posts(TEXT_CHANNEL).length, 1);
+  bot.world.deleted.add(String(bot.posts(TEXT_CHANNEL)[0]?.id));
+  assert.equal((await publish())?.ok, true);
+  assert.equal(bot.posts(TEXT_CHANNEL).length, 2);
 });
 
 test('role menus: publishing refuses a menu with no channel, no roles, or a reaction with no emoji', async () => {

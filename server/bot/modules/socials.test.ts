@@ -365,3 +365,44 @@ test('feeds: no address on this machine or a private network is read, nor redire
     [0, 0, 1],
   );
 });
+
+test('feeds: items new while Discord is down are posted the minute it answers, each once and in order', async () => {
+  const listed = (count: number) =>
+    `<feed>${Array.from({ length: count }, (_unused, index) => count - index)
+      .map((id) => `<entry><id>v${id}</id><title>T${id}</title><link href="https://x.dev/${id}"/></entry>`)
+      .join('')}</feed>`;
+  let count = 1;
+  let reads = 0;
+  const bot = await standFeeds([YOUTUBE_FEED], () => {
+    reads += 1;
+    return Promise.resolve(new Response(listed(count)));
+  });
+  const said = () => bot.world.posts(NEWS).map((post) => post.content);
+  const start = Date.UTC(2026, 10, 18, 12, 7);
+  await bot.runAt(start);
+  count = 3;
+  const back = bot.world.outage();
+  for (const past of [10, 11, 12]) await bot.runAt(start + past * 60_000);
+  assert.equal(reads, 4, 'a feed with an item untold is read again each minute');
+  back();
+  // the first of the two goes out, then Discord stops answering again, having taken the second
+  let posts = 0;
+  bot.world.state.extra.push([
+    'POST',
+    /\/messages$/,
+    (body) => {
+      bot.world.state.posts.set(NEWS, [...bot.world.posts(NEWS), body as Record<string, unknown>]);
+      return new Response('{}', { status: ++posts === 1 ? 200 : 503 });
+    },
+  ]);
+  await bot.runAt(start + 13 * 60_000);
+  assert.deepEqual(said(), ['T2', 'T3']);
+  back();
+  await bot.runAt(start + 14 * 60_000);
+  await bot.runAt(start + 15 * 60_000);
+  assert.deepEqual(said(), ['T2', 'T3'], 'none twice');
+  assert.equal(reads, 6, 'and once told, the feed waits for its turn');
+  count = 4;
+  await bot.runAt(start + 20 * 60_000);
+  assert.deepEqual(said(), ['T2', 'T3', 'T4']);
+});

@@ -105,6 +105,9 @@ class ArtTests(unittest.TestCase):
             with patch.object(art, "served", return_value=False), patch.object(art.subprocess, "run") as run:
                 with self.assertRaisesRegex(ValueError, "freesound/hum: drop each from tools/freesound/picks.json"):
                     art.put(art.table(pick), "https://art.test", "bucket", Path(tmp), Path(tmp))
+                with self.assertRaisesRegex(ValueError, "raum/court"):
+                    art.put(art.table(pick.replace("freesound/hum'", "raum/court'")), "https://art.test", "bucket",
+                            Path(tmp), Path(tmp))
             run.assert_not_called()
 
 

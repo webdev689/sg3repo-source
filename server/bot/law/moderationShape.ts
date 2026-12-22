@@ -61,6 +61,10 @@ export const MODERATION_SHAPE: BotModule = {
       of: {
         type: 'group',
         label: 'Step',
+        clash: (step) =>
+          step.action === 'timeout' && step.minutes === 0
+            ? { path: 'minutes', message: 'A time-out lasts a minute or more.' }
+            : null,
         fields: {
           warnings: { type: 'int', label: 'Warnings', min: 1, max: 50, default: 3 },
           action: {

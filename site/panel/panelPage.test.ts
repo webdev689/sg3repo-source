@@ -228,7 +228,7 @@ test("a module's page saves its settings with their revision, and the bot's refu
     emojis: [],
   };
   const saved = {
-    config: { panelGrants: [], problemsChannel: '', accent: '#ffc880' },
+    config: { panelGrants: [], accent: '#ffc880' },
     enabled: true,
     rev: 4,
     canEdit: true,
@@ -337,7 +337,7 @@ test("a save the bot refuses for any other reason shows the bot's own words", as
     roles: [],
   };
   const saved = {
-    config: { panelGrants: [], problemsChannel: '', accent: '#ffc880' },
+    config: { panelGrants: [], accent: '#ffc880' },
     enabled: true,
     rev: 4,
     canEdit: true,
@@ -375,7 +375,7 @@ test('a page with changes not saved asks before it is left or signed out of, and
     roles: [],
   };
   const saved = {
-    config: { panelGrants: [], problemsChannel: '', accent: '#ffc880' },
+    config: { panelGrants: [], accent: '#ffc880' },
     enabled: true,
     rev: 4,
     canEdit: true,

@@ -16,6 +16,7 @@
     "server/**/*ForTests.ts",
     "shared",
     "tools/crawl/run.ts",
+    "tools/crawl/*.test.ts",
     "tools/patch-notes",
     "tools/freesound",
     "tools/sound/measure.ts",

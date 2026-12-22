@@ -8,7 +8,7 @@ import { THREADS } from '../dispatch.ts';
 import { PERMISSION, type PermissionName } from '../law/access.ts';
 import { moduleOf } from '../law/modules.ts';
 import { type Settings, defaults, recordOf, validate, textOf } from '../law/settings.ts';
-import { type BotContext, postTo } from '../kit.ts';
+import { type BotContext, keepPost } from '../kit.ts';
 import type { RestResult } from '../rest.ts';
 import { announceModule } from '../modules/announce.ts';
 import { automodModule } from '../modules/automod.ts';
@@ -325,13 +325,9 @@ async function keepChecklist(walk: Walk, todos: readonly Todo[]): Promise<void> 
   const staff = idsOf(walk).channel('staff');
   if (!staff || !walk.act) return;
   const payload = checklistPayload(todos);
-  const kept = walk.records.get('message:checklist');
-  if (kept?.id) {
-    const edited = await walk.context.rest.patch(`/channels/${staff}/messages/${kept.id}`, payload);
-    if (edited.ok) return;
-  }
-  const posted = await postTo(walk.context.rest, staff, payload);
-  if (posted) await record(walk, 'message:checklist', String(posted.id), true);
+  const kept = walk.records.get('message:checklist')?.id ?? '';
+  const { id, edited } = await keepPost(walk.context.rest, staff, kept, payload);
+  if (id && !edited) await record(walk, 'message:checklist', id, true);
 }
 
 /** The plan: every part with what a build would do to it, changing nothing. */

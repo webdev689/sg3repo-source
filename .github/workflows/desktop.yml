@@ -2,12 +2,11 @@ name: desktop
 
 # The desktop app: Electron around the game stargrim.com serves (desktop/). A pull request that changes it packs the
 # app for Linux, with no feed to update from, and starts the packed app on the game's own build, on the CPU's WebGPU,
-# until it says the game's adapter came up. The deploy calls it from main once the same commit has passed the check and
-# stargrim.com is deployed, and it releases when what the installers are built from has changed since the last
-# release. A release's version is its commit's time and must be after the one published; each platform's installers
-# are packed on its own runner with no Cloudflare key, and only once Windows and Linux are whole are they put on R2
-# under desktop/, the installers before the feeds, where stargrim.com/download/ answers. The Mac's go with them when
-# its build is whole; a Mac build that fails leaves the Mac on the version it had.
+# until it says the game's adapter came up. The deploy calls it from main once stargrim.com is deployed, and it
+# releases when what the installers are built from has changed since the last release. Each platform's installers are
+# packed on its own runner with no Cloudflare key, and only once Windows and Linux are whole are they put on R2 under
+# desktop/, the installers before the feeds. The Mac's go with them when its build is whole; one that fails leaves the
+# Mac on the version it had, and each run after builds the Mac alone again until it stands at the others' version.
 on:
   pull_request:
     paths:
@@ -88,8 +87,9 @@ jobs:
           cat "$data/app.log" "$RUNNER_TEMP/app.out" || true
           exit 1
 
-  # Whether a release is due: this commit is still main's head, and what the installers are built from changed since
-  # the commit of the last release, which each release records as a deployment to the `desktop` environment.
+  # Whether this commit is still main's head, or `code` stays empty and nothing is released; and whether what the
+  # installers are built from is `changed` since the commit of the last release, which each release records as a
+  # deployment to the `desktop` environment, or the `same`.
   ready:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -98,7 +98,7 @@ jobs:
       contents: read
       deployments: read
     outputs:
-      release: ${{ steps.ready.outputs.release }}
+      code: ${{ steps.ready.outputs.code }}
     steps:
       # The history without its files' contents, to compare the app's code with that of its last release.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -129,22 +129,22 @@ jobs:
           read -r -a code <<< "$CODE"
           if [ "$head" != "$GITHUB_SHA" ]; then
             echo "main has moved past this commit: its own run releases the app"
-            echo "release=no" >> "$GITHUB_OUTPUT"
           elif [ -n "$released" ] && git diff --quiet --no-renames "$released" HEAD -- "${code[@]}"; then
-            echo "the app's code is as released from $released: nothing to release"
-            echo "release=no" >> "$GITHUB_OUTPUT"
+            echo "the app's code is as released from $released"
+            echo "code=same" >> "$GITHUB_OUTPUT"
           else
             echo "releasing: the app's code changed since ${released:-no release}"
-            echo "release=yes" >> "$GITHUB_OUTPUT"
+            echo "code=changed" >> "$GITHUB_OUTPUT"
           fi
 
   version:
     needs: ready
-    if: needs.ready.outputs.release == 'yes'
+    if: needs.ready.outputs.code != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
+      systems: ${{ steps.version.outputs.systems }}
       mac: ${{ steps.version.outputs.mac }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -156,6 +156,8 @@ jobs:
       # Only a feed that is not there means nothing is published: any other answer stops the release, so it never goes
       # back behind a version it could not read. The Mac's own feed says the version its installers are kept at.
       - id: version
+        env:
+          CODE: ${{ needs.ready.outputs.code }}
         run: |
           set -euo pipefail
           feed() {
@@ -169,20 +171,21 @@ jobs:
           }
           published=$(feed latest.yml)
           mac=$(feed latest-mac.yml)
-          version=$(node desktop/release/version.ts "$(git log -1 --format=%cI)" "$published")
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          node desktop/release/version.ts "$(git log -1 --format=%cI)" "$published" "$mac" "$CODE" > "$RUNNER_TEMP/due.txt"
+          cat "$RUNNER_TEMP/due.txt" >> "$GITHUB_OUTPUT"
           echo "mac=$mac" >> "$GITHUB_OUTPUT"
-          echo "releasing $version (published: ${published:-none}; the Mac's: ${mac:-none})"
+          echo "published: ${published:-none}; the Mac's: ${mac:-none}; due: $(paste -sd' ' "$RUNNER_TEMP/due.txt")"
 
   # Each platform's installers, packed with the feed they update from. Its installs run no scripts, and a platform's
   # signing keys, where the repository has them, reach its own packing step alone. Unsigned, they still install: the
   # first start asks the player's leave, and the Mac's updates are downloaded by hand.
   build:
     needs: version
+    if: needs.version.outputs.version != ''
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(needs.version.outputs.systems || '[]') }}
     runs-on: ${{ matrix.os }}
     # A Mac build that fails releases Windows and Linux all the same, the Mac kept on the version it had.
     continue-on-error: ${{ matrix.os == 'macos-latest' }}
@@ -264,7 +267,7 @@ jobs:
 
   # Holds the Cloudflare keys, in the upload's step alone, after an install that runs no scripts.
   publish:
-    needs: [version, build]
+    needs: [ready, version, build]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Each release is recorded against the commit it came from, which the next run's `ready` compares with.
@@ -286,17 +289,23 @@ jobs:
           pattern: desktop-*
           path: release
           merge-multiple: true
-      # Whole, or nothing goes up. With no Mac build, the Mac keeps the installers of the version it had, or has none.
+      # Whole, or nothing goes up. With no Mac build, the Mac keeps the installers of the version it had, or has none,
+      # and where the Mac was built alone nothing goes up: the next run tries it again.
       - name: Check the release is whole
         env:
           MAC: ${{ needs.version.outputs.mac }}
+          ALONE: ${{ needs.ready.outputs.code == 'same' && 'alone' || '' }}
         run: |
           set -euo pipefail
           if [ -f release/latest-mac.yml ]; then
-            node desktop/release/publish.ts release "$VERSION" > "$RUNNER_TEMP/order.txt"
+            node desktop/release/publish.ts release "$VERSION" ${ALONE:+alone} > "$RUNNER_TEMP/order.txt"
           else
             echo "::warning::the Mac's build failed: the Mac stays on ${MAC:-no release}"
-            node desktop/release/publish.ts release "$VERSION" "${MAC:-none}" > "$RUNNER_TEMP/order.txt"
+            if [ -n "$ALONE" ]; then
+              : > "$RUNNER_TEMP/order.txt"
+            else
+              node desktop/release/publish.ts release "$VERSION" "${MAC:-none}" > "$RUNNER_TEMP/order.txt"
+            fi
           fi
       # The list is read whole first: a tool run in the loop could otherwise read the rest of it as its own input.
       - name: Put the release on R2, the installers before the feeds
@@ -318,12 +327,18 @@ jobs:
       - name: Check stargrim.com answers the release
         run: |
           set -euo pipefail
-          answered=$(curl -fsS --retry 5 --retry-all-errors "https://stargrim.com/download/latest.yml?release=$VERSION" |
-            sed -n 's/^version: //p')
-          if [ "$answered" != "$VERSION" ]; then
-            echo "::error::stargrim.com/download/latest.yml answers ${answered:-nothing}, not $VERSION"
-            exit 1
-          fi
-          for name in windows linux-appimage linux-deb mac-arm64 mac-x64; do
-            curl -sS -o /dev/null -w "$name: %{http_code} %{redirect_url}\n" "https://stargrim.com/download/$name"
+          at=https://stargrim.com/download
+          ask() { curl -fsS --retry 5 --retry-all-errors "$@"; }
+          wrong() { echo "::error::$1"; exit 1; }
+          [ -s "$RUNNER_TEMP/order.txt" ] || { echo "nothing went up"; exit 0; }
+          for feed in $(grep '\.yml$' "$RUNNER_TEMP/order.txt"); do
+            answered=$(ask "$at/$feed?release=$VERSION" | sed -n 's/^version: //p') || answered=""
+            [ "$answered" = "$VERSION" ] || wrong "$at/$feed answers ${answered:-nothing}, not $VERSION"
           done
+          # Each name that never moves sends to the installer the release names, and that installer is there.
+          jq -r '.files | to_entries[] | "\(.key) \(.value)"' release/latest.json > "$RUNNER_TEMP/names.txt"
+          while read -r name file; do
+            moved=$(ask -o /dev/null -w '%{redirect_url}' "$at/$name?release=$VERSION" < /dev/null) || moved=""
+            [ "$moved" = "$at/$file" ] || wrong "$at/$name sends to ${moved:-nothing}, not $file"
+            ask -I -o /dev/null "$at/$file" < /dev/null || wrong "$at/$file is not there"
+          done < "$RUNNER_TEMP/names.txt"

@@ -62,7 +62,6 @@ export function modulePlans(ids: Ids): readonly ModulePlan[] {
       id: 'core',
       enabled: true,
       config: {
-        problemsChannel: channel('modLog'),
         accent: BRASS,
         panelGrants: role('moderator') ? [{ role: role('moderator'), level: 'moderator' }] : [],
       },

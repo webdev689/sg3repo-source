@@ -3,8 +3,8 @@
 // time more than a quarter hour gone is skipped, so turning the module on never floods a channel with the past.
 
 import { asEdit, messagePayload, payloadEmpty, serverIconUrl } from '../law/message.ts';
-import { type Settings, textOf } from '../law/settings.ts';
-import { type BotContext, postTo } from '../kit.ts';
+import { type Settings, recordOf, textOf } from '../law/settings.ts';
+import { type BotContext, postIn, postOnce } from '../kit.ts';
 import type { Snapshot } from '../store.ts';
 import type { ServerModule } from './module.ts';
 import { serversWith } from './stats.ts';
@@ -63,42 +63,62 @@ export const channelsOf = (item: Announcement): string[] => [
 /**
  * Put an announcement in each of its channels: a new post, or, set to edit, the post it made there last changed in
  * place. Only a post Discord says is gone is posted afresh; an edit refused for any other reason (an outage, a rate
- * limit) leaves that channel untold, so no second copy appears. Answers how many channels took it, and how many by
- * an edit.
+ * limit) leaves that channel untold, so no second copy appears. `due` is the time a scheduled one fell due: a channel
+ * that took it since is passed over. Answers how many channels took it, how many by an edit, and whether Discord did
+ * not answer for one.
  */
-async function postAll(context: BotContext, guildId: string, item: Announcement, channels: string[], message: Sent) {
+async function postAll(
+  context: BotContext,
+  guildId: string,
+  item: Announcement,
+  channels: string[],
+  message: Sent,
+  due = 0,
+) {
   let posted = 0;
   let edited = 0;
+  let down = false;
   const editing = item.mode === 'edit';
   for (const channel of channels) {
-    if (editing) {
-      const kept = await context.database
-        .prepare('SELECT message_id FROM announce_posts WHERE guild_id = ? AND name = ? AND channel_id = ?')
-        .bind(guildId, item.name, channel)
-        .first<{ message_id: string }>();
-      if (kept) {
-        const change = await context.rest.patch(`/channels/${channel}/messages/${kept.message_id}`, asEdit(message));
-        if (change.ok) {
-          posted++;
-          edited++;
-          continue;
-        }
-        if (change.status !== GONE) continue;
+    const kept = await context.database
+      .prepare('SELECT message_id, posted_at FROM announce_posts WHERE guild_id = ? AND name = ? AND channel_id = ?')
+      .bind(guildId, item.name, channel)
+      .first<{ message_id: string; posted_at: number }>();
+    if (due && kept && kept.posted_at * 1000 >= due) continue;
+    if (editing && kept?.message_id) {
+      const change = await context.rest.patch(`/channels/${channel}/messages/${kept.message_id}`, asEdit(message));
+      if (change.ok) {
+        posted++;
+        edited++;
+        continue;
       }
+      down ||= change.down;
+      if (change.status !== GONE) continue;
     }
-    const sent = await postTo(context.rest, channel, message);
-    if (!sent) continue;
+    const sent = due
+      ? await postOnce(context.rest, channel, `announce ${guildId} ${item.name} ${due}`, message)
+      : await postIn(context.rest, channel, message);
+    if (!sent.ok) {
+      down ||= sent.down;
+      continue;
+    }
     posted++;
-    if (editing)
-      await context.database
-        .prepare(
-          `INSERT OR REPLACE INTO announce_posts (guild_id, name, channel_id, message_id, posted_at)
-           VALUES (?, ?, ?, ?, ?)`,
-        )
-        .bind(guildId, item.name, channel, String(sent.id), Math.floor(context.now() / 1000))
-        .run();
+    // the id is kept only to be edited; a new post each time keeps when it went out
+    await context.database
+      .prepare(
+        `INSERT OR REPLACE INTO announce_posts (guild_id, name, channel_id, message_id, posted_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        guildId,
+        item.name,
+        channel,
+        editing ? textOf(recordOf(sent.json).id) : '',
+        Math.floor(context.now() / 1000),
+      )
+      .run();
   }
-  return { posted, edited };
+  return { posted, edited, down };
 }
 
 /** The latest time this announcement fell due at or before `now`, in milliseconds, or 0 when it never does. */
@@ -153,11 +173,14 @@ async function minute(context: BotContext) {
       if (snapshot === undefined) snapshot = await context.snapshot(guildId);
       const message = announcement(item, snapshot, now);
       if (!message) continue;
-      await context.database
-        .prepare('INSERT OR REPLACE INTO announce_sent (guild_id, name, sent_at) VALUES (?, ?, ?)')
-        .bind(guildId, item.name, Math.floor(now / 1000))
-        .run();
-      await postAll(context, guildId, item, channels, message);
+      const mark = (sentAt: number) =>
+        context.database
+          .prepare('INSERT OR REPLACE INTO announce_sent (guild_id, name, sent_at) VALUES (?, ?, ?)')
+          .bind(guildId, item.name, sentAt)
+          .run();
+      // Marked first, so no run sends it twice, and put back where Discord did not answer, so the next minute tries.
+      await mark(Math.floor(now / 1000));
+      if ((await postAll(context, guildId, item, channels, message, due)).down) await mark(sent?.sent_at ?? 0);
     }
   }
 }

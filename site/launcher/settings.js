@@ -130,7 +130,7 @@ function controlsView() {
     labels[device] +
     '</th></tr></thead><tbody>' +
     controls.map((row) => '<tr><td>' + row[0] + '</td><td>' + row[device] + '</td></tr>').join('') +
-    '</tbody></table><p class="hint">At the title screen, press B for the throw drill or V for the vault encounter.</p>';
+    '</tbody></table><p class="hint">Choose Title on the commander screen, then press B for the throw drill or V for the vault encounter.</p>';
   $$('[data-device]').forEach(
     (b) =>
       (b.onclick = () => {
