@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Run } from '../run.ts';
 import { edges, REF_SCREEN } from './screen.ts';
-import { orbitalHit, orbitalSlots, orbitalStatus } from './quickOrbitals.ts';
+import { guns } from '../arms/guns.ts';
+import { drawOrbitals, orbitalHit, orbitalLayout, orbitalSlots, orbitalStatus } from './quickOrbitals.ts';
 
 function surface() {
   return {
@@ -59,6 +60,56 @@ test('the tab and rows have separate hit areas and respect notches, pause and th
       for (let i = 0; i < 3; i++) assert.equal(at(675, 49 + i * (touch ? 32 : 23)), i + 2);
       if (touch) assert.equal(at(733, 79), null);
       else assert.equal(at(675, 114), null);
+    }
+  }
+});
+
+test('the Gatling call draws its entire compact inventory cell inside the selectable row', () => {
+  const strip = {} as ImageBitmap;
+  const copies: number[][] = [];
+  const ctx = {
+    save() {},
+    restore() {},
+    fillRect() {},
+    drawImage(image: ImageBitmap, ...coords: number[]) {
+      assert.equal(image, strip);
+      assert.equal(this.imageSmoothingEnabled, false);
+      copies.push(coords);
+    },
+    imageSmoothingEnabled: true,
+  };
+  const edge = edges({ width: 968, height: 432, safe: [8, 31, 0, 12] });
+  const run = { ...surface(), dead: 0 };
+  const draw = (mode: 'keys' | 'touch' | 'pad', open: boolean) =>
+    drawOrbitals(
+      ctx as unknown as OffscreenCanvasRenderingContext2D,
+      { glyphs: {} },
+      run,
+      run.profile,
+      edge,
+      mode,
+      open,
+      strip,
+    );
+  assert.equal(guns['Gatling']!.icon, 16);
+  for (const mode of ['keys', 'touch', 'pad'] as const) {
+    run.step = 'pad';
+    draw(mode, true);
+    run.step = 'throw';
+    run.support.available[0] = true;
+    draw(mode, false);
+    assert.equal(copies.length, 0);
+    const touch = mode === 'touch';
+    const { left, top, height, stride } = orbitalLayout(edge, touch, orbitalSlots(run));
+    const x = left + (touch ? 7 : 23);
+    const y = top + height + 3;
+    for (const step of ['throw', 'inbound'] as const) {
+      run.step = step;
+      draw(mode, true);
+      assert.deepEqual(copies.splice(0), [[0, 16 * 28, 64, 28, x, y, 64, 28]]);
+      assert.equal(orbitalHit(run, edge, x, y, touch, true), 1);
+      assert.equal(orbitalHit(run, edge, x + 63, y + 27, touch, true), 1);
+      assert.equal(orbitalHit(run, edge, x, top + height + stride, touch, true), null);
     }
   }
 });

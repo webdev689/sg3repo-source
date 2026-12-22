@@ -2,15 +2,35 @@ import type { City } from '../gpu/raumData.ts';
 import { envoyApproach } from '../gpu/districtAlley.ts';
 import { LOOKOUT_REACH, onLookout } from '../gpu/courtLookout.ts';
 import { avenues, courtBoundary } from '../gpu/districts.ts';
+import { envoyIndex } from '../platform/envoys.ts';
+import { counters, marketFor } from '../platform/market.ts';
 
 /** Sol Court's authored obstructions. The room still owns the commander's persistent location. */
-export function clear(blocks: City['blocks'], x: number, z: number) {
+export function clear(blocks: City['blocks'], x: number, z: number, halfX = 0, halfZ = 0) {
   if (!courtBoundary(x, z)) return false;
+  if (
+    (halfX || halfZ) &&
+    (!courtBoundary(x - halfX, z - halfZ) ||
+      !courtBoundary(x - halfX, z + halfZ) ||
+      !courtBoundary(x + halfX, z - halfZ) ||
+      !courtBoundary(x + halfX, z + halfZ))
+  )
+    return false;
   return !blocks.some((b) => {
     const alongX = x - b.x,
-      alongZ = z - b.z;
+      alongZ = z - b.z,
+      width = b.w / 2 + 0.34,
+      depth = b.d / 2 + 0.34,
+      across = Math.abs(alongX * b.c - alongZ * b.s),
+      down = Math.abs(alongX * b.s + alongZ * b.c);
+    if (!halfX && !halfZ) return across < width && down < depth;
+    // Project onto the wall axes, then the walking axes for a swept step.
+    // A diagonal wall can touch the projected step without crossing its path.
     return (
-      Math.abs(alongX * b.c - alongZ * b.s) < b.w / 2 + 0.34 && Math.abs(alongX * b.s + alongZ * b.c) < b.d / 2 + 0.34
+      across < width + Math.abs(halfX * b.c) + Math.abs(halfZ * b.s) &&
+      down < depth + Math.abs(halfX * b.s) + Math.abs(halfZ * b.c) &&
+      Math.abs(alongX) < width * Math.abs(b.c) + depth * Math.abs(b.s) + Math.abs(halfX) &&
+      Math.abs(alongZ) < width * Math.abs(b.s) + depth * Math.abs(b.c) + Math.abs(halfZ)
     );
   });
 }
@@ -37,7 +57,44 @@ const width = 109,
 const cell = (x: number, z: number) => Math.round(x * 2) + 54 + (Math.round(z * 2) + north) * width;
 const point = (index: number) => ({ x: ((index % width) - 54) * 0.5, z: (Math.floor(index / width) - north) * 0.5 });
 const distance = (a: CourtPoint, b: CourtPoint) => Math.hypot(a.x - b.x, a.z - b.z);
-type Clear = (x: number, z: number) => boolean;
+type Clear = (x: number, z: number, halfX?: number, halfZ?: number) => boolean;
+interface Stop {
+  goal: CourtPoint;
+  speaker?: CourtPoint;
+}
+const landmarks: readonly Stop[] = goals.map((goal) => ({ goal }));
+
+/** Bind the guide after the workshops and market have moved to their playable positions.
+ * The first pose faces the public side of a desk, as in the conversation camera. */
+export function cityGuide(city: Pick<City, 'blocks' | 'people'>): CourtGuide {
+  // Bucket static walls by half-metre row once. Half the sum of the sides
+  // bounds every rotation; 1 m also covers body, sweep and row rounding.
+  const walls = Array.from({ length: rows }, (_empty, row) =>
+    city.blocks.filter((b) => Math.abs((row - north) / 2 - b.z) <= (b.w + b.d) / 2 + 1),
+  );
+  const walkable: Clear = (x, z, halfX, halfZ) =>
+    clear(walls[Math.round(2 * z) + north] ?? city.blocks, x, z, halfX, halfZ);
+  const stops = landmarks.slice();
+  for (const person of city.people) {
+    const market = marketFor(person.id);
+    const index = market ? goals.length + counters.indexOf(market) : envoyIndex(person.id);
+    const pose = person.track[0];
+    if (index < 0 || !pose) continue;
+    const [x, z, heading] = pose;
+    if (!Number.isFinite(x + z + heading) || !courtBoundary(x, z)) continue;
+    // Keep the authored workshop approaches. Snap a market approach 2.5 m in
+    // front of its seller to the same half-metre grid the walking guide uses.
+    const goal = goals[index] ?? point(cell(x + 2.5 * Math.sin(heading), z + 2.5 * Math.cos(heading)));
+    if (walkable(goal.x, goal.z)) stops[index] = { goal, speaker: { x, z } };
+  }
+  return new CourtGuide(walkable, stops);
+}
+
+function bearing(player: CourtPoint & { yaw: number }, target: CourtPoint) {
+  const relative = Math.atan2(target.x - player.x, player.z - target.z) - player.yaw;
+  return Math.atan2(Math.sin(relative), Math.cos(relative));
+}
+
 export interface Guidance {
   angle: number;
   distance: number;
@@ -47,14 +104,19 @@ export interface Guidance {
  *  A destination owns a reverse path tree, so walking off course needs no rebuild. */
 export class CourtGuide {
   private readonly clear: Clear;
+  private readonly stops: readonly Stop[];
   private tiles?: Uint8Array;
   private readonly next = new Int32Array(count);
   private active = -1;
   private anchor: CourtPoint | undefined;
   private turn: CourtPoint | undefined;
   private tail = 0;
-  constructor(clear: Clear) {
+  constructor(clear: Clear, stops: readonly Stop[] = landmarks) {
     this.clear = clear;
+    this.stops = stops;
+  }
+  goal(index: number): Readonly<CourtPoint> | undefined {
+    return this.stops[index]?.goal;
   }
   private prepare(goal: CourtPoint) {
     if (!this.tiles) {
@@ -85,28 +147,35 @@ export class CourtGuide {
     }
   }
   private free(a: CourtPoint, b: CourtPoint) {
-    const steps = Math.ceil(distance(a, b) * 10);
-    for (let j = 1; j <= steps; j++) {
-      if (!this.clear(a.x + ((b.x - a.x) * j) / steps, a.z + ((b.z - a.z) * j) / steps)) return false;
+    // Walking resolves X before Z, in steps of at most 8.5 cm. Overlap the
+    // swept boxes by 10 cm so a stride across a sample boundary also fits.
+    const steps = Math.max(2, Math.floor(distance(a, b) * 10));
+    const stepX = (b.x - a.x) / steps,
+      stepZ = (b.z - a.z) / steps;
+    for (let j = 1; j < steps; j++) {
+      if (!this.clear(a.x + stepX * j, a.z + stepZ * j, stepX, stepZ)) return false;
     }
     return true;
   }
   private route(start: CourtPoint) {
-    // A player can stand close enough to a corner that the rounded grid cell is inside the wall.
+    // Search outwards. The closest grid cell can sit inside a wall, and
+    // some narrow workshop aisles open onto the connected grid several metres away.
     let index = -1,
       best = Infinity;
     const seed = cell(start.x, start.z);
-    for (let x = -3; x <= 3; x++)
-      for (let z = -3; z <= 3; z++) {
-        const candidate = seed + x + z * width;
-        if ((this.next[candidate] ?? -1) < 0) continue;
-        const spot = point(candidate),
-          range = distance(start, spot);
-        if (range < best && this.free(start, spot)) {
-          best = range;
-          index = candidate;
+    for (let ring = 0; ring <= 8 && ring * 0.5 - 0.25 < best; ring++)
+      for (let x = -ring; x <= ring; x++)
+        for (let z = -ring; z <= ring; z++) {
+          if (Math.max(Math.abs(x), Math.abs(z)) !== ring) continue;
+          const candidate = seed + x + z * width;
+          if ((this.next[candidate] ?? -1) < 0) continue;
+          const spot = point(candidate),
+            range = distance(start, spot);
+          if (range < best && this.free(start, spot)) {
+            best = range;
+            index = candidate;
+          }
         }
-      }
     if (index === -1) return [];
     const path = [start, point(index)];
     let prior = 0;
@@ -128,14 +197,17 @@ export class CourtGuide {
     return turns;
   }
   follow(player: CourtPoint & { yaw: number }, destination: number): Guidance | null {
-    const goal = goals[destination];
+    const goal = this.goal(destination);
     if (!goal || !Number.isFinite(player.x + player.z + player.yaw)) return null;
+    if (distance(player, goal) < 1.15 && this.free(player, goal)) {
+      const speaker = this.stops[destination]?.speaker;
+      return { angle: speaker ? bearing(player, speaker) : 0, distance: 0, arrived: true };
+    }
     if (destination !== this.active) {
       this.active = destination;
       this.prepare(goal);
       this.anchor = undefined;
     }
-    if (distance(player, goal) < 1.15) return { angle: 0, distance: 0, arrived: true };
     if (!this.anchor || distance(player, this.anchor) > 0.16 || !this.turn || distance(player, this.turn) < 0.25) {
       const turns = this.route(player);
       this.anchor = { x: player.x, z: player.z };
@@ -144,9 +216,8 @@ export class CourtGuide {
       for (let i = 2; i < turns.length; i++) this.tail += distance(turns[i - 1]!, turns[i]!);
     }
     if (!this.turn) return null;
-    const relative = Math.atan2(this.turn.x - player.x, player.z - this.turn.z) - player.yaw;
     return {
-      angle: Math.atan2(Math.sin(relative), Math.cos(relative)),
+      angle: bearing(player, this.turn),
       distance: this.tail + distance(player, this.turn),
       arrived: false,
     };

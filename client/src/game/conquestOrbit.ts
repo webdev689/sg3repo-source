@@ -1,0 +1,301 @@
+import { survey, type Bounds, type ChartState, type Paint, type World, type XY } from './conquestTypes.ts';
+
+const GOLD = '#ffd28a';
+const TAU = 2 * Math.PI;
+const { cos, sin, min, max, hypot, round } = Math;
+type Vector = readonly [number, number, number];
+type Angle = { lon: number; lat: number };
+
+/** Longitude is wrapped at the far meridian. South is positive, as in the surface atlas. */
+export function focusSite(world: World, site: number): Angle {
+  const centre = world.regions[site];
+  if (!centre) return { lon: 0, lat: 0.32 };
+  // Offset the view a little to leave part of the neighboring territories in sight.
+  const x = -0.43,
+    y = -0.21,
+    z = Math.sqrt(1 - x * x - y * y);
+  const lon = centre.lon + Math.atan2(x, z * cos(centre.lat) - y * sin(centre.lat));
+  const lat = Math.asin(y * cos(centre.lat) + z * sin(centre.lat));
+  return { lon: Math.atan2(sin(lon), cos(lon)), lat: max(-1.36, min(1.36, lat)) };
+}
+
+function project(point: Angle, view: Angle): Vector {
+  const delta = point.lon - view.lon,
+    forward = cos(point.lat) * cos(delta),
+    south = sin(point.lat);
+  return [
+    cos(point.lat) * sin(delta),
+    south * cos(view.lat) - forward * sin(view.lat),
+    south * sin(view.lat) + forward * cos(view.lat),
+  ];
+}
+
+function dot(a: Vector, b: Vector): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function cross(a: Vector, b: Vector): Vector {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+function scale(vec: Vector, n: number): Vector {
+  return [vec[0] * n, vec[1] * n, vec[2] * n];
+}
+
+// A region is the intersection of the near hemisphere and all great-circle half-spaces where
+// its landing site is closer than another. Project the curved edges too, so a tap on the
+// terrain between two markers selects the visible surface even near the limb.
+function cellPolygon(site: Vector, points: Vector[], x: number, y: number, radius: number): XY[] {
+  const planes: Vector[] = [[0, 0, 1]];
+  for (const other of points)
+    if (other !== site) planes.push([site[0] - other[0], site[1] - other[1], site[2] - other[2]]);
+  const vertices: Vector[] = [];
+  for (const [i, plane] of planes.entries())
+    for (const next of planes.slice(i + 1)) {
+      const axis = cross(plane, next),
+        length = hypot(...axis);
+      if (length < 1e-9) continue;
+      for (const sign of [1, -1]) {
+        const corner = scale(axis, sign / length);
+        if (
+          planes.every((edge) => dot(edge, corner) >= -1e-8) &&
+          !vertices.some((vertex) => dot(vertex, corner) > 1 - 1e-10)
+        )
+          vertices.push(corner);
+      }
+    }
+  if (vertices.length < 3) return [];
+  // Sort around the centroid in its tangent plane. Screen coordinates can fold a curved edge.
+  const centre = vertices.reduce<Vector>((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], [0, 0, 0]);
+  const right = cross(centre, vertices[0]!);
+  const down = cross(centre, right);
+  const angle = (point: Vector) => Math.atan2(dot(point, down), dot(point, right));
+  vertices.sort((a, b) => angle(a) - angle(b));
+  const line: XY[] = [];
+  for (const [i, from] of vertices.entries()) {
+    const to = vertices[(i + 1) % vertices.length]!;
+    const arc = Math.acos(min(1, max(-1, dot(from, to))));
+    const steps = max(1, Math.ceil(arc * Math.sqrt(radius / 2)));
+    const amount = radius / sin(arc);
+    for (let j = 0; j < steps; j++) {
+      const phase = (arc * j) / steps,
+        a = sin(arc - phase) * amount,
+        b = sin(phase) * amount;
+      line.push([x + a * from[0] + b * to[0], y + a * from[1] + b * to[1]]);
+    }
+  }
+  return line;
+}
+
+function bracket(paint: Paint, x: number, y: number, radius: number, ink: string): void {
+  const arm = max(5, min(22, round(radius * 0.34)));
+  const width = radius > 28 ? 2 : 1.5;
+  for (const a of [-1, 1])
+    for (const b of [-1, 1]) {
+      const edgeX = round(x + a * radius),
+        edgeY = round(y + b * radius);
+      for (const shade of [true, false]) {
+        const color = shade ? '#040b15dd' : ink,
+          line = width + (shade ? 2 : 0);
+        paint.line(edgeX + (a * line) / 2, edgeY, edgeX - a * arm, edgeY, color, line);
+        paint.line(edgeX, edgeY, edgeX, edgeY - b * arm, color, line);
+      }
+    }
+}
+
+function orbitLine(paint: Paint, x: number, y: number, planetX: number, planetY: number, ratio: number): void {
+  const tilt = -0.14,
+    deltaX = planetX - x,
+    deltaY = planetY - y;
+  // Find the semi-major axis of the tilted ellipse passing through this actual planet.
+  const radius = hypot(deltaX * cos(tilt) + deltaY * sin(tilt), (deltaY * cos(tilt) - deltaX * sin(tilt)) / ratio);
+  const steps = 2 * Math.ceil(Math.PI * Math.sqrt(radius * 0.72));
+  let lastX = x + radius * cos(tilt),
+    lastY = y + radius * sin(tilt);
+  for (let i = 1; i <= steps; i++) {
+    const angle = (TAU * i) / steps,
+      horizontal = radius * cos(angle),
+      vertical = radius * ratio * sin(angle);
+    const nextX = x + horizontal * cos(tilt) - vertical * sin(tilt),
+      nextY = y + vertical * cos(tilt) + horizontal * sin(tilt);
+    paint.line(lastX, lastY, nextX, nextY, i % 2 ? '#b0cdf74a' : '#bfdaf588', 1.3);
+    lastX = nextX;
+    lastY = nextY;
+  }
+}
+
+function drawSystem(paint: Paint, state: ChartState, box: Bounds): void {
+  const { x, y, w, h } = box;
+  const compact = w < 520 || h < 390;
+  const worlds = state.data.worlds.filter((world) => world.system === state.system.id);
+  const points: XY[] =
+    h < 291
+      ? [
+          [0.33, 0.59],
+          [0.5, 0.323],
+          [0.676, 0.589],
+          [0.853, 0.354],
+        ]
+      : [
+          [0.33, 0.61],
+          [0.5, 0.31],
+          [0.676, 0.66],
+          [0.853, 0.372],
+        ];
+  const focus = points[worlds.findIndex((body) => body.id === state.world.id)] ?? [0.5, 0.5];
+  const offset = Math.max(0, state.zoom - 1);
+  const originX = x + w * (0.5 - (focus[0] - 0.5) * offset) + state.panX;
+  const originY = y + h * (0.5 - (focus[1] - 0.5) * offset) + state.panY;
+  const nodes = points.map(([a, b]): XY => [
+    round(originX + (a - 0.5) * w * state.zoom),
+    round(originY + (b - 0.5) * h * state.zoom),
+  ]);
+  const starX = nodes[0]![0] - 0.19 * w * state.zoom,
+    starY = nodes[0]![1] - 0.178 * h * state.zoom;
+  for (const [nodeX, nodeY] of nodes)
+    orbitLine(paint, starX, starY, nodeX, nodeY, min(0.64, max(0.22, (h / w) * 0.76)));
+  const size = min(w * 0.095, h * 0.154) * state.zoom;
+  const palette = state.system.palette,
+    halo = ['#fc6b14', '#3899e4', '#f73b17'][palette] ?? '#fc6b14';
+  paint.glow(starX, starY, size * 4.5, halo + '63');
+  paint.glow(starX, starY, size * 2.2, halo + 'b3');
+  for (const width of [2, 6, 12]) paint.line(starX - size * 3.4, starY, starX + size * 3.4, starY, halo + '12', width);
+  paint.sun(starX, starY, size, palette, state.time);
+  const font = compact ? 12 : min(24, max(15, w * 0.021));
+  for (const [i, world] of worlds.entries()) {
+    const node = nodes[i];
+    if (!node) continue;
+    const [planetX, planetY] = node;
+    const radius = round(min(w * 0.067, h * 0.096) * ([0.68, 1.08, 0.81, 0.94][i] ?? 1) * state.zoom);
+    const id = 'planet-' + world.id,
+      selected = world.id === state.world.id,
+      hover = id === state.hover;
+    const lon = world.kind === 'raum' ? 0.06 * sin(state.time * 0.21) : 0.088 * state.time + i * 0.37;
+    paint.planet(world, planetX, planetY, radius, lon, 0.1, state.time);
+    if (selected || hover)
+      bracket(paint, planetX, planetY, radius + (compact ? 5 : 9) + sin(state.time * 1.7), selected ? GOLD : '#a8deff');
+    if (world.id === state.at?.id) paint.image('icon-ship', planetX + radius, planetY - radius, 15, 15, '#93e7ea');
+    const label = world.name.toUpperCase();
+    const captionW = min(w * 0.28, paint.width(label, font, 'display') + 14);
+    const captionH = font + (compact ? 5 : 8);
+    const top = planetY + radius + (compact ? 7 : 12);
+    paint.rect(planetX - captionW / 2, top, captionW, captionH, selected ? '#1e160ce8' : '#04101ce8');
+    paint.text(
+      label,
+      planetX,
+      top + captionH / 2,
+      font,
+      selected ? '#ffe2af' : '#d5e7ef',
+      'display',
+      'center',
+      captionW - 7,
+    );
+    if (selected) paint.rect(planetX - captionW / 2, top + captionH - 2, captionW, 2, GOLD);
+    if (!compact) {
+      const status = survey(world);
+      const backing = paint.width(status, 12, 'mono') + 12;
+      paint.rect(planetX - backing / 2, top + captionH, backing, 19, '#04101cdb');
+      paint.text(status, planetX, top + captionH + 9, 12, '#ceddec', 'mono', 'center');
+    }
+    const half = max(18, captionW / 2, radius + 4);
+    paint.hit(
+      id,
+      planetX - half,
+      planetY - max(radius + 5, 19),
+      half * 2,
+      top + captionH + (compact ? 0 : 19) - planetY + max(radius + 5, 19),
+    );
+  }
+}
+
+function drawSurface(paint: Paint, state: ChartState, box: Bounds): void {
+  const { w, h } = box;
+  const x = round(box.x + w * 0.5),
+    y = round(box.y + h * 0.488);
+  const radius = round(
+    min(w * (state.world.ring ? 0.272 : 0.365), h * 0.36, max(30, h * 0.5 - (h < 390 ? 44 : 57))) * state.zoom,
+  );
+  const compact = w < 520 || h < 390;
+  const sites = state.world.regions;
+  paint.planet(
+    state.world,
+    x,
+    y,
+    radius,
+    state.lon,
+    state.lat,
+    state.time,
+    state.borders && sites.length ? state.site + 1 : 0,
+  );
+  if (!sites.length) {
+    const [deltaX, deltaY, depth] = project({ lon: 0, lat: 0.487 }, state);
+    if (depth > 0.075) {
+      const cityX = x + radius * deltaX,
+        cityY = y + radius * deltaY;
+      bracket(paint, cityX, cityY, compact ? 10 : 18, GOLD);
+      paint.rect(cityX - 45, cityY + 23, 90, 24, '#06121ee0');
+      paint.text('SOL COURT', cityX, cityY + 35, 15, GOLD, 'display', 'center');
+    }
+    return;
+  }
+  const points = sites.map((site) => project(site, state));
+  for (const [i, point] of points.entries()) {
+    const edges = cellPolygon(point, points, x, y, radius);
+    if (edges.length >= 3) paint.polygon('site-' + i, edges);
+  }
+  const pins = points
+    .map(([deltaX, deltaY, depth], i) => ({
+      i,
+      depth,
+      pointX: round(x + radius * deltaX),
+      pointY: round(y + radius * deltaY),
+    }))
+    .filter((pin) => pin.depth > 0.075)
+    .sort((a, b) => Number(a.i === state.site) - Number(b.i === state.site) || a.depth - b.depth);
+  const half = compact ? 12 : 15;
+  for (const pin of pins) {
+    const { pointX: markX, pointY: markY, i } = pin,
+      selected = i === state.site,
+      site = sites[i]!;
+    const color = selected ? GOLD : '#91a6bc';
+    if (selected) bracket(paint, markX, markY, compact ? 18 : 22, GOLD);
+    paint.rect(markX - half, markY - half, half * 2, half * 2, color);
+    paint.rect(markX - half + 2, markY - half + 2, half * 2 - 4, half * 2 - 4, '#071320f2');
+    paint.text(
+      String(i + 1).padStart(2, '0'),
+      markX,
+      markY,
+      compact ? 12 : 14,
+      selected ? '#fff9d8' : color,
+      'mono',
+      'center',
+    );
+    paint.hit('site-' + i, markX - 18, markY - 18, 36, 36);
+    if (!compact && selected) {
+      const width = paint.width(site.name, 14) + 16;
+      const left = [markX + 25, markX - 25 - width].find(
+        (start) =>
+          start > box.x + 4 &&
+          start + width < box.x + w - 4 &&
+          !pins.some(
+            (other) =>
+              other !== pin &&
+              Math.abs(other.pointY - markY) < 34 &&
+              other.pointX > start - 20 &&
+              other.pointX < start + width + 20,
+          ),
+      );
+      if (left !== undefined) {
+        paint.rect(left, markY - 13, width, 26, GOLD);
+        paint.text(site.name, left + width / 2, markY, 14, '#201b18', 'signal', 'center');
+        paint.hit('site-' + i, left, markY - 13, width, 26);
+      }
+    }
+  }
+}
+
+/** The worker owns the scene, sky, clip, clock and event queue. */
+export function drawOrbit(paint: Paint, state: ChartState, box: Bounds): void {
+  if (state.level === 2) drawSystem(paint, state, box);
+  if (state.level === 3) drawSurface(paint, state, box);
+}

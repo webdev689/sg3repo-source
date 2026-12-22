@@ -1,11 +1,14 @@
+import type { Signal } from '../mission/arms/painter.ts';
 import { counters, marketFor } from '../platform/market.ts';
-import { envoyIndex } from '../platform/envoys.ts';
+import { emblems, envoyIndex } from '../platform/envoys.ts';
 import { envoyView } from './envoyView.ts';
 import { defaults, options } from '../platform/portrait/look.ts';
 import { courtSamples } from './courtSamples.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 import { captionRows } from '../mission/captions.ts';
-import { clear, CourtGuide, wardAt } from './courtGuide.ts';
+import { artPicture } from '../mission/fetch.ts';
+import { street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
+import { clear, cityGuide, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
 import { CourtActors } from './courtActors.ts';
 import { CommanderPlates } from './commanderPlates.ts';
@@ -182,7 +185,11 @@ export interface CourtPresence {
 export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence) {
   const actors = new CourtActors();
   const plates = new CommanderPlates();
-  const [scene, samples] = await Promise.all([raumDraw(device), courtSamples(Date.now())]);
+  const [scene, samples, art] = await Promise.all([
+    raumDraw(device),
+    courtSamples(Date.now()),
+    Promise.all(emblems.map((id) => artPicture(id).catch(() => null))),
+  ]);
   // Only a display sample. Rendering the advertised uniform never changes the commander's saved look.
   function exhibit(selection: typeof samples) {
     const outfit =
@@ -192,7 +199,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
   exhibit(samples);
   let nextStock = samples.resetsAt;
   const city = { ...scene.city, people: scene.city.people.map(courtResident) };
-  const guide = new CourtGuide((x, z) => clear(city.blocks, x, z));
+  const guide = cityGuide(city);
   let crowd = new CourtCrowd(city);
   let readyToBoard = false,
     player = arrival(),
@@ -216,7 +223,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     line = 0;
     last = -1;
   }
-  function draw(target: GPUTexture, ctx: Ink, frame: HomeFrame) {
+  function draw(target: GPUTexture, ctx: Ink, frame: HomeFrame, signal: Signal) {
     const { time: t, dt, steady } = frame,
       w = target.width,
       h = target.height;
@@ -319,12 +326,18 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     const selfId = presence?.selfId ?? '';
     const figures = actors.figures(visitors, selfId, t, cam.eye, cam, w / h, scene.sight);
     scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night, figures, conversationStart, people);
+    if (awake && !desk && frame.city && frame.city.cursor >= 0) {
+      frame.speech?.stop();
+      directory(ctx, w, h, frame.city, frame, art);
+      return;
+    }
     if (presence && awake && !cam.figure && !talking) {
-      const print = photoFrame(w, h, frame.touch);
+      const print = photoFrame(w, h, frame.touch, frame.safe);
       const avoid =
         frame.photoClick && Math.abs(player.x) < 5.5 && player.z >= 9
           ? [{ x: print.x, y: print.y, w: 351 * print.scale, h: 72 * print.scale }]
           : [];
+      if (near && frame.city) avoid.push(promptBounds(frame.city, w));
       plates.draw(
         ctx,
         w,
@@ -367,8 +380,11 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     // The photo hint appears at Arrivals until the commander walks off the apron.
     const station = distanceToArrivals(player) < 2.75 ? 0 : -1;
     photo.draw(ctx, w, h, frame, player, station, !!near || !!talking);
+    if (frame.city && !talking) street(ctx, w, frame.city, frame, art, player, district, guide, signal);
     if (talking) {
       caption(ctx, w, h, talking.name + '    /    ' + talking.role, words);
+    } else if (near && frame.city) {
+      conversationPrompt(ctx, w, frame.city, frame, art, near, signal);
     } else if (t > 59.95 && near) {
       const key = frame.touch ? 'TAP' : frame.padMode ? 'A' : 'E';
       const text = key + '    /    SPEAK WITH ' + near.name.toUpperCase();
@@ -388,7 +404,8 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     reset,
     draw,
     canBoard: () => readyToBoard,
-    release: scene.release,
+    // The route keeps this court for the next visit, and the HUD draws the emblems again then, so they stay open.
+    release: () => scene.release(),
     guide: (target: number) => guide.follow(player, target),
   };
 }

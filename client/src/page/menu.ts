@@ -29,11 +29,13 @@ import {
   type Panel,
   recordFocus,
   recordKeys,
+  pauseStart,
+  resumeKey,
   TAB_COUNT,
 } from './menuKeys.ts';
-import { inMission } from '../platform/missionAccess.ts';
-import { commandRecord, type CommandRecord } from '../platform/commandRecord.ts';
-import { localCrew, selectedStarfarer, type Starfarer } from '../platform/starfarer.ts';
+import { pauseContext } from '../platform/missionAccess.ts';
+import { commandRecord } from '../platform/commandRecord.ts';
+import { localCrew, selectedStarfarer } from '../platform/starfarer.ts';
 import { titleList } from './commanderProgress.ts';
 import { soloRoster, type SocialHost } from '../platform/social.ts';
 import { personalBanner } from './commanderBanner.ts';
@@ -42,7 +44,6 @@ import { appPart, bindApp } from './menuDesktop.ts';
 import { showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
-import { stageOf } from '../platform/introStage.ts';
 
 export { readPrefs };
 
@@ -62,8 +63,8 @@ const PLAYING = {
   orbit:
     'Aboard Iron Vow in orbit. P opens the pause menu. Hold N, Y on a controller, or the Sol Court button to transmat back.',
   court:
-    'Sol Court on Raum. P or Start opens Social. Hold N, Y on a controller, or the Vessel button to board Iron Vow.',
-  raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, I for Starfarer, P for controls.',
+    'Sol Court on Raum. Tab or View opens the city directory. P, Esc or Start opens the pause menu. Hold N, Y on a controller, or the Vessel button to board Iron Vow.',
+  raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, P or Esc to pause.',
 } as const;
 
 /** What covers the stage, by why. */
@@ -108,11 +109,9 @@ export class Menus implements Panel {
   /** Snapshot restored when the player cancels a settings reset. */
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
-  private lead: Starfarer | null = null;
-  private command: CommandRecord | null = null;
   social?: SocialHost;
   private roster: ReturnType<typeof wireSocial> | null = null;
-  private fieldTab = false;
+  firstPauseTab: number = TAB_COUNT - 1;
   private actor: ImageBitmap | null = null;
   /** Builds the stage round `canvas` on `page`, its settings read from `storage` and sent with `send`; `gesture` hears
    *  each key and press in a menu, as the browser lets sound start only on one. */
@@ -289,10 +288,6 @@ export class Menus implements Panel {
       showEven(canvas, this.actor);
   }
 
-  get firstPauseTab(): number {
-    return this.fieldTab ? 0 : 1;
-  }
-
   pauseSelect(index: number, focus = true): void {
     const first = this.firstPauseTab;
     const count = TAB_COUNT - first;
@@ -410,7 +405,7 @@ export class Menus implements Panel {
         break;
     }
     // Keep keyboard focus inside the active panel. Never open a touch keyboard on entry.
-    if (menu.kind === 'paused' && this.fieldTab && menu.focus === 'utility') {
+    if (menu.kind === 'paused' && this.firstPauseTab === 0 && menu.focus === 'utility') {
       const slot = panel.querySelector<HTMLElement>('#packGrid button[aria-pressed="true"]');
       if (slot) {
         recordFocus(slot);
@@ -418,7 +413,7 @@ export class Menus implements Panel {
         return;
       }
     }
-    if (menu.kind === 'paused' && this.fieldTab && menu.inspectBuffs) {
+    if (menu.kind === 'paused' && this.firstPauseTab === 0 && menu.inspectBuffs) {
       const buffs = panel.querySelector<HTMLButtonElement>('#inspectBuffs');
       if (buffs) return recordFocus(buffs);
     }
@@ -428,17 +423,39 @@ export class Menus implements Panel {
   }
 
   private openPaused(run: Paused): void {
-    this.fieldTab = inMission(run.step, run.practice, run.drill);
-    const crew = run.localCrew ? localCrew(this.storage, run.alias) : null;
-    if (this.paused !== run) {
-      this.lead = this.fieldTab && crew ? selectedStarfarer(crew, run.alias) : null;
-      this.command = crew ? commandRecord(crew, run.alias) : null;
-    }
+    this.firstPauseTab = pauseStart(run);
+    const intro = this.firstPauseTab === TAB_COUNT - 1;
+    if (intro) this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen);
+    else this.openCrew(run);
     this.paused = run;
+    this.pauseSelect(!intro && run.openSocial ? 2 : this.firstPauseTab, false);
+    for (let i = this.firstPauseTab; i < TAB_COUNT; i++) this.click('pauseTab' + i, () => this.pauseSelect(i));
+    const settings = this.part('pauseView3');
+    settings.dataset['category'] = this.settingGroup;
+    wireSettings(settings);
+    this.storageNote();
+    for (const input of settings.querySelectorAll<HTMLInputElement>('input')) {
+      input.oninput = () => this.changed(input);
+    }
+    this.click('continue', () => this.resume());
+    this.click('return', () => this.choose({ kind: 'saveTitle' }));
+    if (!run.practice)
+      this.click('clear', () => {
+        this.settingGroup = settings.dataset['category'] ?? 'audio';
+        this.open({ kind: 'clear' });
+      });
+    this.fillApp();
+  }
+
+  private openCrew(run: Paused): void {
+    const context = pauseContext(run);
+    const crew = run.localCrew ? localCrew(this.storage, run.alias) : null;
+    const lead = context === 'deployment' && crew ? selectedStarfarer(crew, run.alias) : null;
+    const command = crew ? commandRecord(crew, run.alias) : null;
     const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
     const banner = personalBanner(run.alias, grants, this.storage);
     const titles = titleList(run.alias, run.earnedTitles, this.storage);
-    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, this.lead, this.command, banner, titles);
+    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles);
     wireCommander(
       this.part('pause'),
       run.commanderLook,
@@ -459,9 +476,9 @@ export class Menus implements Panel {
       );
     }
     this.drawActor();
-    if (this.fieldTab) {
+    if (context === 'deployment') {
       bindInventory(this, run);
-      if (this.lead) wireStarfarer(this.part('pause'), this.lead, run);
+      if (lead) wireStarfarer(this.part('pause'), lead, run);
       if (run.primary && !run.rescue) {
         const root = this.part('pause');
         wireArmory(root, wireWeapon(root), run.primary, run.canOperate, (selection) =>
@@ -469,31 +486,18 @@ export class Menus implements Panel {
         );
       }
     }
-    const hub = stageOf(run.step).screen === 'hub';
     this.roster = wireSocial(
       this.part('pause'),
       this.social,
-      run.social ?? soloRoster(run.alias, hub ? 'orbit' : 'mission', hub ? 'Iron Vow' : 'The Hollow Orbit'),
+      run.social ??
+        soloRoster(
+          run.alias,
+          context === 'city' ? 'space' : context === 'vessel' ? 'orbit' : 'mission',
+          context === 'city' ? 'Sol Court' : context === 'vessel' ? 'Iron Vow' : 'The Hollow Orbit',
+        ),
       banner,
       titles,
     );
-    this.pauseSelect(run.openSocial ? 2 : this.firstPauseTab, false);
-    for (let i = this.firstPauseTab; i < TAB_COUNT; i++) this.click('pauseTab' + i, () => this.pauseSelect(i));
-    const settings = this.part('pauseView3');
-    settings.dataset['category'] = this.settingGroup;
-    wireSettings(settings);
-    this.storageNote();
-    for (const input of settings.querySelectorAll<HTMLInputElement>('input')) {
-      input.oninput = () => this.changed(input);
-    }
-    this.click('continue', () => this.resume());
-    this.click('return', () => this.choose({ kind: 'saveTitle' }));
-    if (!run.practice)
-      this.click('clear', () => {
-        this.settingGroup = settings.dataset['category'] ?? 'audio';
-        this.open({ kind: 'clear' });
-      });
-    this.fillApp();
   }
 
   /** Settings' App part, where the page runs in the desktop app, as the app last told. */
@@ -521,9 +525,7 @@ export class Menus implements Panel {
     this.panel.innerHTML = '';
     this.actor?.close();
     this.actor = null;
-    this.lead = null;
-    this.command = null;
-    this.fieldTab = false;
+    this.firstPauseTab = TAB_COUNT - 1;
     this.paused = null;
     this.settingGroup = 'audio';
     this.route = '';
@@ -540,7 +542,7 @@ export class Menus implements Panel {
       this.prefs = withVolume(this.prefs);
       this.send({ kind: 'prefs', prefs: this.prefs });
       if (paused) this.keep();
-    } else if (['escape', 'p', 'i'].includes(key) && this.route === 'paused') this.resume();
+    } else if (paused && resumeKey(this, key)) this.resume();
     else if (key === 'escape' && this.route === 'policy') this.page.getElementById('backPolicy')?.click();
   }
 
