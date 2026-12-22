@@ -36,8 +36,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **The audio pass** ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]): the owner's recordings
   are in, and what was silent has its sounds. Left: the soldiers' falls (`body.*`) and Sol Court's market murmur
-  (`court.market`), both cut but not wired; the old dialogue takes and their renderer, which nothing plays now; then
-  the music, where the pumps' and the quarantine's pieces start off the bar ([[Changing a Sound]]).
+  (`court.market`), both approved and cut but not wired; the old dialogue takes and their renderer, which nothing
+  plays now; then the rest of the music's changes, one at a time ([[Changing a Sound]]).
 - **What the room must still supply**: the controlled Starfarer, rolled weapons and live perks for the HUD's buffs;
   its own pledge, recruitment and purchase answers (the returning recruit's enlistment too), as online a player can
   only inspect; saved squads; and pairing helpers with casualties, until which `rules::recovery` lets one helper hold

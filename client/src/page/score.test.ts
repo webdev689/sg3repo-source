@@ -403,6 +403,27 @@ test('after a skirmish the sky starts over on the battle’s bar line, and a new
   assert.equal(score.state().error, '');
 });
 
+test('a passage starts its piece on the bar line of the fight before it, and at once out of silence', async () => {
+  const { audio, context, load, voices } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  const play = async (name: string) => {
+    context.currentTime += 3.1;
+    const before = voices.length;
+    score.cue(name);
+    await score.ready();
+    return voices.slice(before).find((voice) => voice.offset === 0 && !voice.loop)?.startTime ?? NaN;
+  };
+  await play('hunt');
+  const first = voices.find((voice) => voice.buffer?.file.startsWith('audio-v3/'))!.startTime!;
+  for (const name of ['pumps', 'quarantine']) {
+    const bars = ((await play(name)) - first) / BAR;
+    assert.ok(Math.abs(bars - Math.round(bars)) < 1e-6, `${name} is ${bars} bars in`);
+  }
+  await play('triage');
+  assert.ok((await play('pumps')) - context.currentTime < 0.22);
+});
+
 test('an interrupted suspend resolves to the most recent pause state', async () => {
   const { audio, context, load } = studio();
   let finish!: () => void;
