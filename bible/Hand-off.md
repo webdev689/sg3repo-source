@@ -81,8 +81,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker. The
   Flicker's seven new calls are measured, but not yet heard by the owner.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
-- Whether a resize as Sol Court loads can leave it blank (read in `game/homeRoute.ts`, not reproduced); and whether the
-  throw drill's trauma and director effects show at the wreck's height.
+- Whether the throw drill's trauma and director effects show at the wreck's height.
 - The desktop app beyond Linux on SwiftShader. What one very large message costs a live room ([[The Server]]), and
   whether 500 new guests an hour pass the free plan's daily writes ([[Accounts]]).
 

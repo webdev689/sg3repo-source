@@ -25,9 +25,10 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
   let debriefs = 0,
     pauses = 0;
   let locks = 0;
+  const view = { width: 960, height: 540, ratio: 1 };
   const platform = {
     lock() {},
-    view: { width: 960, height: 540, ratio: 1 },
+    view,
     get pad() {
       return pad;
     },
@@ -92,7 +93,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
   home.enter(shell);
   const advance = (dt: number, leave = false, skip = false) =>
     home.step(shell, dt, leave ? [key('Escape')] : [], skip ? [{ kind: 'skip' }] : []);
-  const draw = () => {
+  const draw = (resized = false) => {
     assert.equal(home.showsHome, true);
     const ctx = {
       save() {},
@@ -109,12 +110,13 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
       fillRect() {},
       fillText() {},
     } as unknown as OffscreenCanvasRenderingContext2D;
-    home.draw({ width: 960, height: 540 } as GPUTexture, ctx, { glyphs: {} });
+    home.draw({ width: 960, height: 540 } as GPUTexture, ctx, { glyphs: {} }, resized);
     return frames.at(-1)!;
   };
   return {
     home,
     shell,
+    view,
     released: () => released,
     pauses: () => pauses,
     faults,
@@ -537,6 +539,30 @@ test('an overlaid menu cancels movement, use and leave as well as boarding', asy
   assert.equal(frame.use, false);
   assert.equal(frame.departure, undefined);
   assert.equal(scene.home.transferAge, -1);
+});
+
+test('behind a menu the court is painted again only as its layers are resized, with no time or input in it', async () => {
+  const scene = fixture('orbit');
+  scene.ready();
+  await Promise.resolve();
+  scene.advance(1.5);
+  scene.advance(4);
+  scene.free(true);
+  scene.advance(0.5);
+  scene.home.step(scene.shell, 0.02, [key('w'), key('e')]);
+  const last = scene.draw();
+  assert.ok(last.z > 0 && last.use, 'the last frame walks and uses');
+  scene.shell.route = 'paused';
+  scene.advance(0.02);
+  scene.draw();
+  assert.equal(scene.drawn(), 1, 'the picture stays');
+  scene.view.width = 640;
+  const again = scene.draw(true);
+  assert.equal(scene.drawn(), 2, 'resized layers are empty until they are painted');
+  assert.deepEqual([again.time, again.dt, again.turn, again.tilt, again.use], [last.time, 0, 0, 0, false]);
+  assert.equal(again.city?.view.width, 640, 'laid out for the new size');
+  scene.draw();
+  assert.equal(scene.drawn(), 2, 'and painted once');
 });
 
 test('a transient draw failure ends only the current visit', async () => {

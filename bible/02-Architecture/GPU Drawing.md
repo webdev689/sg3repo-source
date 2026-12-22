@@ -41,8 +41,8 @@ world sprites, surface detail and overlays.
   Each takes the shape of a screen wider than tall and holds the reference's whole 768×432: 432 pixels high on a screen
   wider than 16∶9, 768 wide on a narrower one, so 768×432 and 1536×864 at 16∶9. It is sized again as the screen changes
   ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw into
-  textures of their own. Every frame redraws the stack, so a resized canvas is filled, and a paused run is painted again
-  once its layers are sized anew.
+  textures of their own. Every frame redraws the stack, so a resized canvas is filled, and a paused run, or Sol Court
+  behind a menu, is painted again once its layers are sized anew.
 - **Nothing crawls.** A pixel crawls where it holds one point of the scene rather than the average of all it covers: as
   the eye moves by a hair, the point falls on the far side of an edge and the pixel changes all at once. So every
   edge is averaged, whatever makes it: a model's, a picture's, a cut-out's, a pattern's, the screen's own. The rules

@@ -266,7 +266,8 @@ export async function runGame(
   let showing: Showing = { screenHidden: true, bridgeHidden: true };
   let cursor = '';
   let screen = REF_SCREEN;
-  // A paused or fallen run is painted again once its layers are sized anew, which leaves them blank.
+  // A paused or fallen run, or Sol Court behind a menu, is painted again once its layers are sized anew, which leaves
+  // them blank.
   let resized = false;
   let orbitalWrist = 0;
   startFrames(
@@ -350,7 +351,8 @@ export async function runGame(
         }
         if (home.showsHome) {
           cursor = 'default';
-          home.draw(layers.world, layers.ctx, ARMORY);
+          home.draw(layers.world, layers.ctx, ARMORY, resized);
+          resized = false;
           showing = { screenHidden: false, bridgeHidden: true };
         } else if ((painting || resized) && run && profile) {
           resized = false;
