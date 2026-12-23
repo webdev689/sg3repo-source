@@ -17,6 +17,7 @@ import { intakeGuide } from '../mission/scene/intake.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
 import { factionKeys, lostTeam } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
+import { wardrobeOf } from '../platform/wardrobe.ts';
 
 /** What the menus show of the mission's parts: each gun as the arms name it, and the crew's options for a look. */
 export interface Kit {
@@ -161,7 +162,8 @@ export function pausedOf(
     alias: profile.alias,
     ...(profile.intro && { vesselName: vessel }),
     ...(anonymous && { anonymous }),
-    ...(commander && !anonymous && { commanderLook: { ...profile.look }, canDress: canDress(run) }),
+    ...(commander &&
+      !anonymous && { commanderLook: { ...profile.look }, wardrobe: wardrobeOf(profile), canDress: canDress(run) }),
     ...(commander && !anonymous && profile.pledge && { pledge: profile.pledge }),
     ...(field && member.soldier && { soldier: member.soldier, fieldTeam: 'Search Four' }),
     save: profile.save,
@@ -234,6 +236,7 @@ export function menuOf(
         recruit: fieldIdentity(profile).name,
         name: profile.intro?.vessel || DEFAULT_VESSEL,
         livery: profile.intro?.livery ?? 0,
+        ...(stageOf(run.step).screen === 'hub' && { orbit: profile.planet }),
       };
     case 'create':
       return {

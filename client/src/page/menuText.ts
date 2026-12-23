@@ -271,14 +271,13 @@ export const policyContents = (tos: boolean): string =>
 export const paintNames = liveries.map(({ name }) => name);
 export const patternNames = patterns.map(({ name }) => name);
 
-/** The ship is the live preview. The registry only contains the decisions that change it. */
-export const commissionCard = (recruit: string): string =>
+/** The ship is the live preview. The registry only contains the decisions that change it. One in service, round the
+ *  planet `orbit`, may be left as it is. */
+export const commissionCard = (recruit: string, orbit?: string): string =>
   card(
-    badge('Raum orbit', 'Vessel registry') +
-      title('Name your vessel') +
-      '<p class="lead"><strong>' +
-      plainText(recruit) +
-      '</strong> is safely aboard.</p>' +
+    badge(plainText(orbit ?? 'Raum') + ' orbit', 'Vessel registry') +
+      title(orbit ? 'Customize your vessel' : 'Name your vessel') +
+      (orbit ? '' : '<p class="lead"><strong>' + plainText(recruit) + '</strong> is safely aboard.</p>') +
       '<form id="registry" autocomplete="off" novalidate>' +
       '<div class="fieldhead"><label for="hullName">Vessel name</label><span id="counter"></span></div>' +
       '<div class="row"><input type="text" id="hullName" required minlength="3" maxlength="' +
@@ -291,8 +290,12 @@ export const commissionCard = (recruit: string): string =>
       row('livery', 'Hull colors', paintNames) +
       row('pattern', 'Pattern', patternNames) +
       '</div>' +
-      '<p class="note">A pledge adds your faction’s insignia.</p>' +
-      '<button type="submit" class="primary" id="go">Commission vessel</button></form>',
+      (orbit
+        ? '<div class="row">' +
+          button('cancel', 'Cancel') +
+          '<button type="submit" class="primary" id="go">Save changes</button></div></form>'
+        : '<p class="note">A pledge adds your faction’s insignia.</p>' +
+          '<button type="submit" class="primary" id="go">Commission vessel</button></form>'),
   );
 
 /** The two identity screens share the same physical location. */

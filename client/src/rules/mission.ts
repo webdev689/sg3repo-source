@@ -105,6 +105,8 @@ export interface MissionFile {
   readonly steel?: boolean;
   readonly vaultFrags?: number;
   readonly boostPack?: boolean;
+  /** The headwear and outfits bought, a bit each: absent before the first. */
+  readonly wardrobe?: Readonly<Record<'headset' | 'outfit', number>>;
 }
 
 /** A key's ask of the run. */

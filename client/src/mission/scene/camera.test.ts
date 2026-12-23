@@ -5,7 +5,7 @@ import type { Camera } from '../render/g.ts';
 import { noteShot, kickOf, shotsFor } from '../arms/kick.ts';
 import type { Run, Step } from '../run.ts';
 import { section } from '../passages.ts';
-import { basis, project } from '../render/geometry.ts';
+import { EYE_FOV, basis, project } from '../render/geometry.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import type { Frame } from './frame.ts';
 
@@ -53,7 +53,14 @@ const cameras: [Step, object, boolean, Camera][] = [
     'awaken',
     { age: 0.2, entry: { yaw: 1, pitch: 0.2 } },
     false,
-    { x: 0.4, y: 1.61, z: -12, yaw: 0.5755102040816326, pitch: 0.04839650145772592, fov: 0.9914868804664724 },
+    {
+      x: 0.4,
+      y: 1.61,
+      z: -12,
+      yaw: 0.5755102040816326,
+      pitch: 0.04839650145772592,
+      fov: 1.1814868804664722,
+    },
   ],
   [
     'awaken',
@@ -75,7 +82,7 @@ const cameras: [Step, object, boolean, Camera][] = [
     },
   ],
   ['awaken', { age: 3.1 }, true, { x: 0, y: 1.36, z: -63.38, yaw: -0, pitch: 0.08289120063974476, fov: 0.89 }],
-  ['awaken', { age: 6.4 }, false, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: 1.04 }],
+  ['awaken', { age: 6.4 }, false, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: EYE_FOV }],
   ['survey', { age: 3 }, false, { x: 3, y: 2, z: -100, yaw: 0.5, pitch: -0.1, fov: 0.9 }],
   ['survey', { age: 10 }, true, { x: 11.4, y: 2, z: -100, yaw: 0.5, pitch: -0.1, fov: 0.9 }],
   ['survey', { age: 30 }, true, { x: 15, y: 2, z: -100, yaw: 0.5, pitch: -0.1, fov: 0.9 }],
@@ -134,39 +141,44 @@ const cameras: [Step, object, boolean, Camera][] = [
     false,
     { x: -0.04000000000000001, y: 1.5099258353158742, z: 428.1297269391175, yaw: 3.123, pitch: -0.115, fov: 0.88 },
   ],
-  ['emerge', { age: 0 }, false, { x: 0, y: 1.61, z: -86.3, yaw: 0, pitch: -0.03, fov: 1.04 }],
+  ['emerge', { age: 0 }, false, { x: 0, y: 1.61, z: -86.3, yaw: 0, pitch: -0.03, fov: EYE_FOV }],
   [
     'emerge',
     { age: 3.3 },
     false,
-    { x: 0, y: 1.61, z: -87.85182499999999, yaw: -0.28060601727995765, pitch: 0.2189735598170988, fov: 1.04 },
+    { x: 0, y: 1.61, z: -87.85182499999999, yaw: -0.28060601727995765, pitch: 0.2189735598170988, fov: EYE_FOV },
   ],
-  ['emerge', { age: 3.3 }, true, { x: 0, y: 1.61, z: -87.85182499999999, yaw: 0, pitch: 0, fov: 1.04 }],
+  ['emerge', { age: 3.3 }, true, { x: 0, y: 1.61, z: -87.85182499999999, yaw: 0, pitch: 0, fov: EYE_FOV }],
   ['meeting', { age: 0 }, false, { x: -3.25, y: 1.6, z: -10.2, yaw: 1.54, pitch: -0.008, fov: 0.93 }],
   ['meeting', { age: 4 }, false, { x: -3.25, y: 1.6, z: -10.2, yaw: 1.54, pitch: -0.008, fov: 0.7966666666666667 }],
-  ['search', {}, false, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: 1.04 }],
+  ['search', {}, false, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: EYE_FOV }],
   [
     'breach',
     { shake: 0.4, aim: 1, t: 31.27 },
     false,
-    { x: 0.4, y: 1.61, z: -12, yaw: 0.31125621826423866, pitch: -0.04268345812824488, fov: 0.73 },
+    { x: 0.4, y: 1.61, z: -12, yaw: 0.31125621826423866, pitch: -0.04268345812824488, fov: EYE_FOV - 0.35 },
   ],
-  ['breach', { shake: 0.4, aim: 1, t: 31.27 }, true, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: 0.73 }],
-  ['inbound', { age: 0.5 }, false, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.06455168445248591, fov: 1.04 }],
-  ['inbound', { age: 0.95 }, true, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: 1.04 }],
+  [
+    'breach',
+    { shake: 0.4, aim: 1, t: 31.27 },
+    true,
+    { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: EYE_FOV - 0.35 },
+  ],
+  ['inbound', { age: 0.5 }, false, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.06455168445248591, fov: EYE_FOV }],
+  ['inbound', { age: 0.95 }, true, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: EYE_FOV }],
   [
     'siege',
     { action: 'frag', act: 0.4 },
     false,
-    { x: 0.4, y: 1.61, z: -12, yaw: 0.30939416839406425, pitch: -0.039311799768277284, fov: 1.04 },
+    { x: 0.4, y: 1.61, z: -12, yaw: 0.30939416839406425, pitch: -0.039311799768277284, fov: EYE_FOV },
   ],
   [
     'siege',
     { action: 'frag', act: 0.7 },
     false,
-    { x: 0.4, y: 1.61, z: -12, yaw: 0.29011052070356, pitch: -0.06410046203566164, fov: 1.04 },
+    { x: 0.4, y: 1.61, z: -12, yaw: 0.29011052070356, pitch: -0.06410046203566164, fov: EYE_FOV },
   ],
-  ['siege', { action: 'frag', act: 0.7 }, true, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: 1.04 }],
+  ['siege', { action: 'frag', act: 0.7 }, true, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: EYE_FOV }],
 ];
 
 test('the approach uses the expanded hull while the vault and exterior retain their framing', () => {
@@ -190,6 +202,23 @@ test('the way in holds at the ends and navigates the triage turns with clearance
       assert.ok(c.y - corridor.y > 1 && c.y - corridor.y < 3.36);
     }
   }
+});
+
+test('a sniper scope blurs the world outside its glass once the gun is up, and no other sight does', () => {
+  const at = (aim: number, fields: object = {}) => {
+    const rouge = { foundry: 'Crimson', weapon: 'Rouge', variant: 4, sight: 2 };
+    setFrame({
+      run: run({ aim, gun: 'Crimson', ammo: {}, armory: rouge, ...fields }),
+      prefs: { steady: true },
+      screen: REF_SCREEN,
+    } as unknown as Frame);
+    return camera().glass;
+  };
+  assert.deepEqual(at(1), [188, 188, 188, 14]);
+  assert.deepEqual(at(0.75), [188, 188, 188, 7], 'the blur comes on as the scope settles');
+  assert.equal(at(0.5), undefined, 'still at the hip');
+  assert.equal(at(1, { action: 'reload' }), undefined);
+  assert.equal(at(1, { armory: { foundry: 'Crimson', weapon: 'Rouge', variant: 4, sight: 1 } }), undefined);
 });
 
 test('camera shake scales impact displacement while preserving aim and access to a steady view', () => {

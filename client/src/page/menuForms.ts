@@ -17,7 +17,7 @@ import { actionWords, equippedRoster, groupHeading, groupList, playerDetails } f
 import { commanderTitles, noTitle, type TitleList } from '../platform/commanderCareer.ts';
 import { bannerIds, bannerChoice, design, fabric, type BannerBook } from './commanderBanner.ts';
 import { options, style } from '../platform/portrait/look.ts';
-import { nextPiece } from './commanderWardrobe.ts';
+import { pieceNote } from './commanderWardrobe.ts';
 import { faces } from '../platform/fonts.ts';
 import { starfarerRecord, type Starfarer } from '../platform/starfarer.ts';
 import type { Readings } from './starfarerCard.ts';
@@ -25,6 +25,7 @@ import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
 import { relayCard, type Snapshot } from './starfarerRelay.ts';
 import { hullLettering, NAME_LIMIT, vesselError, nextVessel } from '../platform/vesselName.ts';
 import type { Look, Menu } from '../platform/messages.ts';
+import type { Piece } from '../platform/wardrobe.ts';
 import type { Menus } from './menu.ts';
 import * as forms from './menuText.ts';
 
@@ -68,7 +69,7 @@ function choose(
 
 /** Always offer a first name and alternatives for players using a pad without a keyboard. */
 export function openCommission(menus: Menus, menu: Extract<Menu, { kind: 'commission' }>): void {
-  menus.panel.innerHTML = forms.commissionCard(menu.recruit);
+  menus.panel.innerHTML = forms.commissionCard(menu.recruit, menu.orbit);
   const input = menus.part<HTMLInputElement>('hullName');
   const registry = menus.part<HTMLFormElement>('registry');
   const { color, pattern } = splitLivery(menu.livery);
@@ -117,6 +118,11 @@ export function openCommission(menus: Menus, menu: Extract<Menu, { kind: 'commis
     clearTimeout(pending);
     menus.choose({ kind: 'commission', name, livery: code() });
   };
+  if (menu.orbit)
+    menus.click('cancel', () => {
+      clearTimeout(pending);
+      menus.choose({ kind: 'resume' });
+    });
 }
 
 export function openCreate(menus: Menus, menu: Extract<Menu, { kind: 'create' }>): void {
@@ -191,46 +197,84 @@ function wireBanners(root: HTMLElement, book?: BannerBook) {
     };
 }
 
-function wireWardrobe(root: HTMLElement, look: Look, dress: (outfit: number, headset: number) => boolean) {
-  const current = style(look);
-  for (const button of root.querySelectorAll<HTMLButtonElement>('button[data-dress]')) {
-    const field = button.dataset['dress'] === 'outfit' ? 'outfit' : 'headset';
-    button.onclick = () => {
-      const next = nextPiece(field, current[field], button.dataset['step'] === '1' ? 1 : -1);
-      const change = { ...current, [field]: next };
-      if (!dress(change.outfit, change.headset)) return;
-      current[field] = next;
-      root.querySelector(`[data-piece="${field}"]`)!.textContent = options[field][next]!;
-      for (const target of root.querySelectorAll<HTMLCanvasElement>('[data-command-face]'))
-        drawCommanderFace(target, { ...look, outfit: change.outfit, headset: change.headset }).catch(blank);
+/** Clothes the player picks on the ID: to wear, or only to see on the figure (`trying`). */
+type Dress = (outfit: number, headset: number, trying: boolean) => void;
+
+/** The ID's three slots, each opening its own rack, and the titles. */
+function wireSlots(root: HTMLElement, changed: () => void, titles?: TitleList) {
+  const slots = root.querySelectorAll<HTMLButtonElement>('[data-slot]');
+  for (const slot of slots)
+    slot.onclick = () => {
+      for (const other of slots) other.setAttribute('aria-pressed', String(other === slot));
+      for (const rack of root.querySelectorAll<HTMLElement>('[data-rack]'))
+        rack.inert = rack.dataset['rack'] !== slot.dataset['slot'];
+      changed();
     };
-  }
+  const names = root.querySelectorAll<HTMLButtonElement>('[data-title]');
+  for (const button of names)
+    button.onclick = () => {
+      titles?.select(Number(button.dataset['title']));
+      const current = titles?.current ?? noTitle;
+      const label = commanderTitles[current]!;
+      for (const other of names) other.setAttribute('aria-pressed', String(Number(other.dataset['title']) === current));
+      root.querySelector('[data-value="title"]')!.textContent = label;
+      for (const target of root.querySelectorAll('[data-commander-title]'))
+        target.textContent = current === noTitle ? 'Commander' : label;
+    };
 }
 
-export function wireCommander(
-  root: HTMLElement,
-  look?: Look,
-  book?: BannerBook,
-  titles?: TitleList,
-  dress?: (outfit: number, headset: number) => boolean,
-) {
-  wireBanners(root, book);
-  if (titles && titles.ids.length > 1)
-    for (const button of root.querySelectorAll<HTMLButtonElement>('[data-title-step]')) {
-      button.onclick = () => {
-        const { ids, current } = titles;
-        const step = button.dataset['titleStep'] === '1' ? 1 : -1;
-        titles.select(ids[(ids.indexOf(current) + step + ids.length) % ids.length]!);
-        const label = commanderTitles[titles.current]!;
-        root.querySelector('#ccTitleValue')!.textContent = label;
-        for (const target of root.querySelectorAll('[data-commander-title]'))
-          target.textContent = titles.current === noTitle ? 'Commander' : label;
-      };
-    }
-  if (look && dress) wireWardrobe(root, look, dress);
-  if (look)
+/** The outfits and headwear: one they have is worn, and one they do not is only tried on, until another is picked or
+ *  the ID closes. Returns what puts the figure back in what is worn. */
+function wireWardrobe(root: HTMLElement, look: Look, dress?: Dress) {
+  const worn = style(look);
+  const tiles = root.querySelectorAll<HTMLButtonElement>('[data-wear]');
+  const pieceOf = ({ dataset }: HTMLElement) =>
+    ({ piece: dataset['wear'] === 'outfit' ? 'outfit' : 'headset', id: Number(dataset['piece']) }) as const;
+  const faces = () => {
+    const drawn = { ...look, outfit: worn.outfit, headset: worn.headset };
     for (const target of root.querySelectorAll<HTMLCanvasElement>('[data-command-face]'))
-      drawCommanderFace(target, look).catch(blank);
+      drawCommanderFace(target, drawn).catch(blank);
+    for (const tile of tiles) {
+      const { piece, id } = pieceOf(tile);
+      drawCommanderFace(tile.querySelector('canvas')!, { ...drawn, [piece]: id }).catch(blank);
+    }
+  };
+  const show = (shown: Readonly<Record<Piece, number>>) => {
+    for (const tile of tiles) {
+      const { piece, id } = pieceOf(tile);
+      tile.setAttribute('aria-pressed', String(shown[piece] === id));
+      tile.toggleAttribute('data-worn', worn[piece] === id);
+      if (shown[piece] !== id) continue;
+      root.querySelector(`[data-note="${piece}"]`)!.innerHTML = pieceNote(piece, id, worn[piece] === id);
+      root.querySelector(`[data-value="${piece}"]`)!.textContent = options[piece][worn[piece]]!;
+    }
+  };
+  let trying = false;
+  const undress = () => {
+    if (!trying) return;
+    trying = false;
+    show(worn);
+    dress?.(worn.outfit, worn.headset, true);
+  };
+  for (const tile of tiles)
+    tile.onclick = () => {
+      const { piece, id } = pieceOf(tile);
+      if (worn[piece] === id) return undress();
+      trying = 'locked' in tile.dataset;
+      if (!trying) worn[piece] = id;
+      const shown = { ...worn, [piece]: id };
+      show(shown);
+      dress?.(shown.outfit, shown.headset, trying);
+      if (!trying) faces();
+    };
+  faces();
+  root.querySelector('#ccCard')?.addEventListener('close', undress);
+  return undress;
+}
+
+export function wireCommander(root: HTMLElement, look?: Look, book?: BannerBook, titles?: TitleList, dress?: Dress) {
+  wireBanners(root, book);
+  wireSlots(root, look ? wireWardrobe(root, look, dress) : blank, titles);
   if (root.querySelector('#ccOpen')) inspect(root, '#cc', '.ccProfile .pHead');
   if (root.querySelector('#ccLogOpen')) inspect(root, '#ccLog', '.ccLatest');
 }
@@ -471,7 +515,7 @@ export function openStarfarer(host: HTMLElement, data: Snapshot, actions: Action
   }
   for (const name of panel.querySelectorAll('[data-alias]')) name.textContent = data.commander;
   const command = data.command;
-  wireCommander(panel, command?.profile?.look, command?.banner, command?.titles, command?.dress);
+  wireCommander(panel, command?.profile?.look, command?.banner, command?.titles);
   const roster = wireSocial(
     panel,
     data.social,

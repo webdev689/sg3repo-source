@@ -6,8 +6,8 @@ import { screenOf } from '../mission/scene/screen.ts';
 import type { Platform } from '../platform/platform.ts';
 import { courtCommands } from './courtControls.ts';
 import type { Box } from './courtDirectory.ts';
+import { GlassTap, stationButton } from './deckStation.ts';
 import { chartShip } from './galaxyRoute.ts';
-import { galaxyButton, GlassTap } from './galaxyTable.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { fileOf, key, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
 import { deckCards, deckControls } from './vesselHud.ts';
@@ -133,7 +133,7 @@ test('pause, glass and transfer use separate safe targets in the same layout as 
       const court = courtCommands(view, mode.touch, mode.padMode);
       assert.ok(Math.abs(pause.x + pause.w - court.pause.x - court.pause.w) < 1);
       assert.ok(pause.w >= court.pause.w && pause.w < court.pause.w + 4 * strip.scale);
-      const table = galaxyButton(screen, view);
+      const table = stationButton(screen, view);
       const map = { x: table.x / ratio, y: table.y / ratio, w: table.w / ratio, h: table.h / ratio };
       const [top, right, bottom, left] = view.safe;
       for (const box of [pause, hit, map]) {
@@ -145,7 +145,7 @@ test('pause, glass and transfer use separate safe targets in the same layout as 
       const type = mode.touch ? 'touch' : 'mouse';
       const press = (box: Box, phase: 'down' | 'up' = 'down') =>
         pointer(phase, type, box.x + box.w / 2, box.y + box.h / 2);
-      const tap = new GlassTap().read([press(map), press(map, 'up')], view, screen, null, false);
+      const tap = new GlassTap().read([press(map), press(map, 'up')], view, screen, () => false, false);
       assert.equal(tap.open, mode.touch ? 'touch' : 'keys');
       shell.touchMode = mode.touch;
       shell.padMode = mode.padMode;

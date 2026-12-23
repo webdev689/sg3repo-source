@@ -11,6 +11,7 @@ import type { Starfarer } from './starfarer.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
 import type { Line } from './words.ts';
 import type { WeaponEffect } from './weaponEffects.ts';
+import type { Wardrobe } from './wardrobe.ts';
 
 /** The canvas's size as the page lays it out: device pixels each way, and the device pixels a CSS pixel spans; and
  *  the screen's safe area, where the page knows it. */
@@ -251,6 +252,8 @@ export interface Paused {
   readonly pledge?: RecruitFaction;
   /** Whether the current location allows the Commander to change outfits. */
   readonly canDress?: boolean;
+  /** What the Commander has to wear: what they start with, and what they bought. */
+  readonly wardrobe?: Wardrobe;
   /** Award IDs from completed feats. An absent grant list means starter only. */
   readonly earnedGlyphs?: readonly number[];
   readonly earnedTitles?: readonly number[];
@@ -322,8 +325,15 @@ export type Menu =
   /** Registration: whether progress can be kept in this browser. */
   /** `discord`: Discord keeps the account already, so its callsign alone is asked. */
   | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean; readonly discord: boolean }
-  /** Registry values are provisional until the player commissions the ship. */
-  | { readonly kind: 'commission'; readonly recruit: string; readonly name: string; readonly livery: number }
+  /** Registry values are provisional until the player commissions the ship, or, over the deck of one in service round
+   *  the planet `orbit`, saves them. */
+  | {
+      readonly kind: 'commission';
+      readonly recruit: string;
+      readonly name: string;
+      readonly livery: number;
+      readonly orbit?: string;
+    }
   /** Character creation: each option of the crew's look, by its name, in the order its rows are shown. */
   | {
       readonly kind: 'create';
@@ -444,8 +454,15 @@ export type Choice =
   /** The look as character creation changed it, each time it changes. */
   | { readonly kind: 'look'; readonly look: Look }
   | { readonly kind: 'turnCommander'; readonly direction: -1 | 0 | 1 }
-  /** The local crew host supplies its owner when it relays edits from Sol Court. */
-  | { readonly kind: 'wardrobe'; readonly outfit: number; readonly headset: number; readonly owner?: string }
+  /** Clothes to wear, or only to show on the figure (`trying`). The local crew host supplies its owner when it relays
+   *  edits from Sol Court. */
+  | {
+      readonly kind: 'wardrobe';
+      readonly outfit: number;
+      readonly headset: number;
+      readonly owner?: string;
+      readonly trying?: boolean;
+    }
   | { readonly kind: 'confirmLook' }
   /** The history as it changed, each time it changes. */
   | { readonly kind: 'history'; readonly origin: number; readonly path: number }

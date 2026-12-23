@@ -4,6 +4,7 @@
 // All dimensions are in the 768 x 432 reference viewport.
 // On a screen of another shape the meter sits by the top, the card by the foot, and the shroud covers it whole.
 import type { Camera } from '../render/g.ts';
+import { EYE_FOV } from '../render/geometry.ts';
 import type { Host, Player } from '../run.ts';
 import { fade, gold, rect, text, white } from './draw.ts';
 import { braced } from './bulwark.ts';
@@ -30,10 +31,10 @@ function camera(p: Player, t: number, steady: boolean): Camera {
       ...p,
       yaw: facing.yaw + a * angle(p.yaw - facing.yaw),
       pitch: mix(facing.pitch, p.pitch, a),
-      fov: 1.04 - 0.08 * a,
+      fov: EYE_FOV - 0.08 * a,
     };
   }
-  if (t >= 3.64) return { ...p, fov: 1.04 };
+  if (t >= 3.64) return { ...p, fov: EYE_FOV };
   // Cut on the first note to a low angle just inside the pressure ring.
   // The center of the shot stays on the skull while the wrists rise.
   const slide = steady ? 0.46 : ramp(t, 0.3, 3.56),

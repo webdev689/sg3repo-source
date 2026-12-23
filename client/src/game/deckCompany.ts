@@ -148,6 +148,11 @@ export class DeckCompany {
     return this.stood && this.leader !== this.social.ties?.username ? this.flown : null;
   }
 
+  /** The player is aboard a vessel not their own. */
+  get guest(): boolean {
+    return this.host !== null;
+  }
+
   /** `profile` with the vessel the commander is aboard for its own. */
   fly(profile: Profile): Profile {
     return this.host ? hosted(profile, this.host) : profile;

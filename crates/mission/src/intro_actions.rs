@@ -35,6 +35,29 @@ impl Run {
             && (self.step.manual() || matches!(self.step, Step::Radio | Step::Awaken | Step::Emerge | Step::Meeting))
     }
 
+    /// The vessel's registry: its commissioning, or, in orbit, a new name or paint for the vessel in service.
+    fn commission(&mut self, name: &str, livery: u32) {
+        let serving = self.step == Step::Orbit
+            && self.profile.cleared
+            && self.profile.save == Step::Orbit
+            && !self.profile.practice
+            && !self.dead;
+        if !(serving || self.step == Step::Commission) || livery > MAX_LIVERY || !crate::profile::valid_vessel(name) {
+            return;
+        }
+        let Some(intro) = &mut self.profile.intro else { return };
+        if serving && intro.vessel == name && intro.livery == livery {
+            return;
+        }
+        name.clone_into(&mut intro.vessel);
+        intro.livery = livery;
+        if serving {
+            self.save();
+        } else {
+            self.enter(Step::Boarding);
+        }
+    }
+
     /// The final form commits all three fields in one checkpoint. A commander
     /// returning from before registration keeps their history, gear and deck.
     fn pledge(&mut self, origin: u32, path: u32, foundry: u32) {
@@ -88,16 +111,7 @@ impl Run {
                 self.checkpoint(Step::Survey);
                 self.enter(Step::Survey);
             }
-            Act::Commission { name, livery }
-                if self.step == Step::Commission
-                    && *livery <= MAX_LIVERY
-                    && crate::profile::valid_vessel(name.trim()) =>
-            {
-                let Some(intro) = &mut self.profile.intro else { return };
-                name.trim().clone_into(&mut intro.vessel);
-                intro.livery = *livery;
-                self.enter(Step::Boarding);
-            }
+            Act::Commission { name, livery } => self.commission(name.trim(), *livery),
             Act::Look { look } if self.step == Step::Create => {
                 // Only appearance is editable. Ignore equipment keys from old clients too.
                 if look[..5].iter().zip(LOOK_OPTIONS).any(|(&part, (_, count))| part >= count) {
@@ -118,9 +132,8 @@ impl Run {
             }
             Act::Wardrobe { outfit, headset }
                 if self.can_dress()
-                    && *outfit < LOOK_OPTIONS[6].1
-                    && *outfit != 3
-                    && *headset < LOOK_OPTIONS[5].1
+                    && self.profile.has_outfit(*outfit)
+                    && self.profile.has_headwear(*headset)
                     && self.profile.look[5..] != [*headset, *outfit] =>
             {
                 self.profile.look[5..].copy_from_slice(&[*headset, *outfit]);

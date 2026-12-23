@@ -12,12 +12,6 @@ export function titleCaption(list?: TitleList) {
   const id = list?.current ?? noTitle;
   return `<span data-commander-title>${id === noTitle ? 'Commander' : commanderTitles[id]}</span>`;
 }
-export function titlePicker(list?: TitleList) {
-  const more = (list?.ids.length ?? 0) > 1;
-  const arrow = (step: -1 | 1) =>
-    `<button type="button" data-title-step="${step}" data-step="${step}" aria-label="${step === -1 ? 'Previous' : 'Next'} title"${more ? '' : ' disabled'}></button>`;
-  return `<div class="ccChoice ccTitleChoice"><small>Title</small>${arrow(-1)}<output id="ccTitleValue" aria-live="polite">${commanderTitles[list?.current ?? noTitle]}</output>${arrow(1)}</div>`;
-}
 
 const shown = (x: number) => x.toLocaleString('en-US');
 // The whole bar spans levels 1 through 100. A fractional level is read from

@@ -194,25 +194,33 @@ test('field pause cannot edit an unrevealed commander, commission early or repla
   assert.deepEqual(shell.take(), { acts: ['pause'] });
 });
 
-test('the paused Commander changes outfits without changing the identity, pose or deployment', () => {
-  const { shell, said, asked } = shellAt('breach', { context: 'deployment' });
-  const edit = { kind: 'wardrobe', outfit: 2, headset: 3 } as const;
+/** Every hat bought, and the flight jacket. */
+const bought = { headset: 0b1110, outfit: 0b10 };
+
+test('the paused Commander changes among the clothes they have without changing the identity or deployment', () => {
+  const { shell, said, asked } = shellAt('breach', { context: 'deployment', profile: fileOf({ wardrobe: bought }) });
+  const edit = { kind: 'wardrobe', outfit: LOOK.outfit, headset: 3 } as const;
   shell.choose(edit);
   assert.deepEqual(shell.take(), {});
   shell.togglePause();
   const last = said.at(-1);
   assert.ok(last?.kind === 'menu' && last.menu?.kind === 'paused' && last.menu.canDress);
-  for (const outfit of [-1, 3, 1.2, 5]) shell.choose({ ...edit, outfit });
+  assert.deepEqual(last.menu.wardrobe, { outfit: [1, 4], headset: [0, 1, 2, 3] });
+  for (const outfit of [-1, 0, 2, 3, 1.2, 5]) shell.choose({ ...edit, outfit });
   shell.choose({ ...edit, headset: 4 });
   assert.deepEqual(shell.profile?.look, LOOK);
-  shell.choose({ ...edit, outfit: 4 });
+  shell.choose({ ...edit, headset: 2 });
   shell.choose(edit);
   assert.equal(asked.at(-1), 'actor');
-  assert.deepEqual(shell.profile?.look, { ...LOOK, outfit: 2, headset: 3 });
+  assert.deepEqual(shell.profile?.look, { ...LOOK, headset: 3 });
+  const drawn = asked.length;
+  shell.choose({ ...edit, outfit: 2, trying: true });
+  assert.equal(asked.length, drawn + 1, 'the figure shows a locked outfit');
+  assert.deepEqual(shell.profile?.look, { ...LOOK, headset: 3 }, 'and the commander does not wear it');
   assert.deepEqual(shell.run?.profile.look, LOOK);
   shell.choose({ kind: 'turnCommander', direction: 1 });
-  assert.deepEqual(shell.take(), { acts: ['pause', { wardrobe: { outfit: 2, headset: 3 } }] });
-  const profile = fileOf({ look: { ...LOOK, outfit: 2, headset: 3 } });
+  assert.deepEqual(shell.take(), { acts: ['pause', { wardrobe: { outfit: LOOK.outfit, headset: 3 } }] });
+  const profile = fileOf({ look: { ...LOOK, headset: 3 }, wardrobe: bought });
   shell.stepped(runAt('breach', { context: 'deployment', profile, paused: true }), []);
   shell.choose(edit);
   assert.equal(shell.route, 'paused');
@@ -221,15 +229,15 @@ test('the paused Commander changes outfits without changing the identity, pose o
 });
 
 test('only the matching local crew can relay wardrobe changes to a cleared campaign', () => {
-  const edit = { kind: 'wardrobe', owner: 'Kestrel', outfit: 4, headset: 0 } as const;
-  const profile = fileOf({ cleared: true, save: 'orbit' });
+  const edit = { kind: 'wardrobe', owner: 'Kestrel', outfit: LOOK.outfit, headset: 0 } as const;
+  const profile = fileOf({ cleared: true, save: 'orbit', wardrobe: bought });
   for (const step of ['orbit', 'meeting'] as const) {
     const state = { profile, paused: step === 'meeting', age: 10 };
     const { shell } = shellAt(step, state, false);
     shell.choose({ ...edit, owner: 'Another' });
     assert.deepEqual(shell.take(), {});
     shell.choose(edit);
-    assert.deepEqual(shell.take(), { acts: [{ wardrobe: { outfit: 4, headset: 0 } }] });
+    assert.deepEqual(shell.take(), { acts: [{ wardrobe: { outfit: LOOK.outfit, headset: 0 } }] });
     const hosted = shellAt(step, state).shell;
     hosted.choose(edit);
     assert.deepEqual(hosted.take(), {});
@@ -579,6 +587,33 @@ test('only the commissioning form previews hull colors and commits a single vali
   shell.choose({ kind: 'editLook' });
   assert.deepEqual(shell.take(), { acts: [{ editLook: { origin: 8, path: 5 } }] });
   assert.equal(shell.profile?.starter, 'Crimson');
+});
+
+test('a vessel in service is renamed and painted from its deck, or left as it was', () => {
+  const intro = { seed: 742, vessel: 'Night Watch', livery: 5, commander: true };
+  const profile = fileOf({ intro, cleared: true, save: 'orbit', pledge: 'Dorset' });
+  const { shell } = shellAt('orbit', { profile });
+  shell.choose({ kind: 'commission', name: 'Early', livery: 1 });
+  assert.deepEqual([shell.take(), shell.registry.age], [{}, undefined], 'the deck alone takes no registry');
+  shell.registry.open();
+  shell.stepped(runAt('orbit', { profile, t: 5 }), []);
+  assert.equal(shell.registry.age, 2);
+  shell.choose({ kind: 'livery', vessel: 'Far Meridian', livery: 30 });
+  assert.deepEqual(shell.profile?.intro, { ...intro, vessel: 'Far Meridian', livery: 30 });
+  shell.choose({ kind: 'resume' });
+  assert.deepEqual([shell.route, shell.registry.age, shell.profile?.intro], ['', undefined, intro]);
+  assert.deepEqual(shell.take(), {});
+  shell.registry.open();
+  shell.choose({ kind: 'livery', vessel: 'Far Meridian', livery: 30 });
+  shell.choose({ kind: 'commission', name: 'Ab', livery: 30 });
+  assert.equal(shell.route, 'commission', 'a refused name keeps the registry open');
+  shell.choose({ kind: 'commission', name: 'Far Meridian', livery: 30 });
+  assert.equal(shell.route, '');
+  assert.equal(shell.profile?.intro?.vessel, 'Far Meridian', 'the old name never shows again before the room has it');
+  assert.deepEqual(shell.take(), { acts: [{ commission: { name: 'Far Meridian', livery: 30 } }] });
+  const kept = { ...profile, intro: { ...intro, vessel: 'Far Meridian', livery: 30 } };
+  shell.stepped(runAt('orbit', { profile: kept }), []);
+  assert.deepEqual(shell.profile, kept);
 });
 
 test('the old wreck record keeps its weapon issue for a campaign predating the registry', () => {

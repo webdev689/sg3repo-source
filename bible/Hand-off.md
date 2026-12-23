@@ -52,6 +52,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
   ([[The Long Guns Get Human Arms, Shaded by Claude]]). Barrage is loaded low on the screen, round by round
   ([[Barrage Is Loaded Low, Round by Round]]).
+- **Every gun's shot has its own flash, trail, light and strike** ([[Every Gun's Shot Has Its Own Look]]). The sniper
+  scopes blur the world around them, and first person sees wider
+  ([[Sniper Scopes Blur the World Around Them, and First Person Sees Wider]]).
 - **Players see each other in Sol Court**, up to 16 in a city and another city when one fills ([[The Shared City]]), and
   each plays their own story in a room of their own, so no one is turned away for others playing ([[The Server]]). What
   the audit of 23 December left is under that note's Limits.
@@ -60,6 +63,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   in the same copy, a dropped player finds their own again, and no one connection fills every copy.
 - **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
   ([[Only a Company Boards Its Leader's Vessel]]).
+- **The large screen by the hangar renames and paints the vessel** in orbit ([[The Vessel's Stations]],
+  [[The Vessel's Console Holds the Crew, and Its Screen the Ship]]).
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -68,6 +73,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
+- **The vessel's console and screen, what is left** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]):
+  the crew console, the modules kept in the commander's file and drawn, the hangar's own vehicles, and ordnance. The
+  crew console needs the roster, gear and mastery in the room, which keeps none of them yet; what each unlock gives and
+  costs is in [[What the Vessel Unlocks and Upgrades]].
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
@@ -76,9 +85,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
   first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made again
   ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: what Sol Court
   plays, and whether the boss's roar, slam and steps should be several recordings too.
-- **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for
-  the HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters,
-  online players can only inspect. Until the room pairs helpers with casualties, `rules::recovery` lets one helper
+- **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for the
+  HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters, online
+  players can only inspect. The owner is settling what Credits are for before online buying is built, and buying
+  then has to write the saved file's `wardrobe`, which opens a bought outfit or hat on the Commander ID
+  ([[Headwear Is N-A Until Some Is Purchased]]). The Tailor's days still include the Fleet officer's outfit, which every
+  commander starts in, and no headwear. Until the room pairs helpers with casualties, `rules::recovery` lets one helper
   hold two recoveries.
 - **What the field utilities still need from the room**: a stock of Ammo Crates and machines the Repair Tool can mend;
   then the slot carries them too.
@@ -109,6 +121,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The commander screen, now in the pause menu's own parts, with a real pad or finger, and the opening's film on a real
   graphics card since it stopped waiting for its score: the owner saw it not play, which no session has seen on the
   live site.
+- The large screen by the hangar with a real pad, online or beside a Company: keys and a finger were tried in a local
+  browser on a software GPU.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:
@@ -136,6 +150,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   no one has played it.
 - The long guns' human arms: every frame drawn by the game's own code, and four guns played in a local browser on a
   software GPU. Not yet on a phone or a real graphics card.
+- Barrage's reload and every gun's new shot: every frame drawn by the game's own code on a software GPU, and neither
+  played through a mission, on a phone or on a real graphics card.
 - Whether the throw drill's trauma and director effects show at the wreck's height.
 - The third audit's fixes in play: a controller at the opening, on Play and out of the pause menu, the Bulwark's roar
   from where it stands, a raid on the Discord server, and a rooms deploy that fails.

@@ -29,7 +29,7 @@ export const ART = {
   'mission/arms/catalog': ['derived/armory/icons.json', '5e93bb7a624dc6b8c81f544b9faa2ed99b0a98992aa211106f1e1737f0bd1ccf', 109961],
   'mission/arms/cues': ['derived/armory/cues.bin', '76bb5c5c7dedad61b5cc8ea3d75741b595a569596da6835a56cf57181f3d65e2', 3158743],
   'mission/arms/blade': ['derived/armory/blade.bin', 'c716c838ab5c71486be1239ceaca1149f6440f6ad239e56295c9db0aae70478e', 1230368],
-  'mission/arms/firearms': ['derived/armory/firearms.json', '749b7a005ba73e3611fbad494945bb9d315bd00ff65faa2d20a81d9c28066402', 12642161],
+  'mission/arms/firearms': ['derived/armory/firearms.json', 'ebea1798edb0aefc3747e94562262c74562a2b5d056eaf8566c9480a2008acb0', 13584573],
   'mission/soldiers/dorset': ['derived/soldier/dorset.bin', '916683842be13c1add3f6422dc26960c618a03455491d6036e4cd20b8796e628', 2111338],
   'mission/aftermath/dorset': ['derived/aftermath/dorset.bin', '2a459c204a8e8de7451f3743910948c1c1e6689d7d994d283e5ea92d4dabeff3', 7472129],
   'mission/aftermath/dorset-clean': ['derived/aftermath/dorset-clean.bin', '554f8bb332ef56768fe42462fc158971db0480aea4c00c0c341cc580cfbe0dc8', 6145681],

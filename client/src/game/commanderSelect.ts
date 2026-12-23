@@ -5,6 +5,7 @@ import { SLOTS } from '../../../shared/rooms/roomNames.ts';
 import type { KeptCommanders } from '../net/commanders.ts';
 import { type Choice, type CommanderSaid, type Commanders, COMMANDERS_DOWN } from '../platform/messages.ts';
 import { phases } from '../platform/introStage.ts';
+import { lookOf } from '../platform/wardrobe.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import type { Shell } from './shell.ts';
 import type { ShellOut } from './shellOut.ts';
@@ -24,9 +25,10 @@ export function commanderOf(file: string | null): CommanderSaid | null {
     return null;
   }
   if (typeof read !== 'object' || read === null) return null;
-  const { alias, look, save, tags = 0, cleared, intro } = read;
+  const { alias, look, save, tags = 0, cleared, intro, wardrobe } = read;
   if (typeof alias !== 'string' || !CALLSIGN.test(alias) || !save || !Object.hasOwn(phases, save) || !look) return null;
-  return { alias, look, save, tags, cleared: !!cleared, ...(intro && { intro }) };
+  const worn = lookOf({ save, look, ...(intro && { intro }), ...(wardrobe && { wardrobe }) });
+  return { alias, look: worn, save, tags, cleared: !!cleared, ...(intro && { intro }) };
 }
 
 export class CommanderSelect {

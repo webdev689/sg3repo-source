@@ -204,6 +204,16 @@ test('the ship registry offers a text entry, a keyboard-free suggestion, indepen
   for (const { name } of patterns) assert.ok(registry.includes('aria-label="' + name + '"'));
 });
 
+test('a vessel in service has its registry opened by the planet it is round, and may be left as it is', () => {
+  const registry = commissionCard('Mara', 'Ember <1>');
+  assert.match(registry, /Ember &lt;1&gt; orbit/);
+  assert.match(registry, /Customize your vessel/);
+  assert.match(registry, /type="button" id="cancel">Cancel/);
+  assert.match(registry, /type="submit"[^>]*id="go">Save changes/);
+  assert.doesNotMatch(registry, /safely aboard|Commission vessel|A pledge adds/);
+  assert.doesNotMatch(commissionCard('Mara'), /id="cancel"/);
+});
+
 test('swatches, arrows and submission preserve both halves of a saved livery', () => {
   const choices: Choice[] = [];
   const clicks = new Map<string, () => void>();
@@ -230,7 +240,7 @@ test('swatches, arrows and submission preserve both halves of a saved livery', (
       },
   } as unknown as Menus;
   const name = 'Night Watch';
-  openCommission(menus, { kind: 'commission', recruit: 'Mara', name, livery: 47 });
+  openCommission(menus, { kind: 'commission', recruit: 'Mara', name, livery: 47, orbit: 'Raum' });
   const check = (color: number, pattern: number) => {
     const scheme = liveries[color]!;
     assert.deepEqual(choices.at(-1), { kind: 'livery', vessel: name, livery: liveryCode(color, pattern) });
@@ -254,6 +264,8 @@ test('swatches, arrows and submission preserve both halves of a saved livery', (
   }
   form.onsubmit(new Event('submit'));
   assert.deepEqual(choices.at(-1), { kind: 'commission', name, livery: 47 });
+  clicks.get('cancel')!();
+  assert.deepEqual(choices.at(-1), { kind: 'resume' });
 });
 
 test('only vessel registry names and legacy saves receive a hull name', () => {
