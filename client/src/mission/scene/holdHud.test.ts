@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { HoldGate, HoldState } from '../../rules/mission.ts';
+import { holdHint, holdOrders, holdPins } from './holdHud.ts';
+
+const gate = (x: number, z: number, diff: Partial<HoldGate> = {}): HoldGate => ({
+  ...{ x, z, outX: 1, outZ: 0, inner: true, bars: 'open', hp: 420, full: 420, struck: null, called: null },
+  ...diff,
+});
+const exit = { x: 90, z: 0, radius: 4, phase: 'locked', clock: 0, span: 0 } as const;
+const state = (diff: Partial<HoldState> = {}): HoldState => ({
+  ...{ phase: 'ready', t: 5, clock: 55, span: 60, waves: 0, use: null, outcome: null, exit },
+  core: { x: 0, z: 0, hp: 505, full: 1000, struck: null },
+  gates: [gate(40, 0), gate(-38, 0)],
+  ...diff,
+});
+const at = (x: number, hold: HoldState) => ({ p: { x, z: 0 }, hold });
+const ways = (x: number, hold: HoldState) =>
+  holdPins(at(x, hold)).map(({ bearing, distance, focus, threat }) => [Math.sign(bearing), distance, focus, threat]);
+
+test('while there is time the compass points at the nearest open gate, and at the machine once away from it', () => {
+  assert.deepEqual(ways(5, state()), [[1, 35, false, undefined]]);
+  assert.deepEqual(ways(20, state()), [
+    [1, 20, false, undefined],
+    [-1, 20, false, undefined],
+  ]);
+});
+
+test('a gate under attack comes first, and is let go of once it is quiet', () => {
+  const called = (t: number) => state({ phase: 'held', t, gates: [gate(40, 0), gate(-38, 0, { called: 60 })] });
+  assert.deepEqual(ways(5, called(70)), [[-1, 43, false, 'contact']]);
+  assert.deepEqual(ways(5, called(73)), []);
+  assert.deepEqual(
+    holdOrders(at(5, called(70)), 'E')[1].map(({ title, hint }) => [title, hint]),
+    [
+      ['Inner gate', 'Under attack'],
+      ['Machine', '51% left'],
+    ],
+  );
+});
+
+test('once the way out is open it is the only place to go, and over, there is none', () => {
+  const done = (phase: HoldState['exit']['phase']) => state({ phase: 'done', exit: { ...exit, phase } });
+  assert.deepEqual(ways(0, done('ready')), [[1, 90, true, undefined]]);
+  assert.equal(holdOrders(at(0, done('ready')), 'E')[1][0]!.hint, 'Ready to call');
+  assert.equal(holdOrders(at(0, done('arriving')), 'E')[1][0]!.hint, 'Called');
+  assert.deepEqual(holdHint(at(0, done('closing')), 'E'), ['Get inside the ring']);
+  assert.equal(holdHint(at(88, done('closing')), 'E'), undefined);
+  assert.deepEqual(ways(0, state({ outcome: 'out' })), []);
+});
+
+test('the prompt names what use does here, and how far it has been held', () => {
+  const offered = state({ use: { does: 'shut', held: 0.3, seconds: 1.2 } });
+  assert.deepEqual(holdHint(at(38, offered), 'A'), ['A   Hold · Shut gate', { progress: 0.25 }]);
+  assert.equal(holdHint({ p: { x: 0, z: 0 } }, 'E'), undefined);
+});

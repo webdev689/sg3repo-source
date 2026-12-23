@@ -1,101 +1,18 @@
 // The frag's world effects (`frag-fx.js`): its sparks on each impact, its smoke, and its burst.
 // All phases sample age in seconds. No persistent emitter, shared PRNG or
 // simulation mutation: pausing, replay seeking and slow motion agree.
-import { deckLevel, type Ramps } from '../wreck/incline.ts';
+import type { Ramps } from '../wreck/incline.ts';
+import { standing } from './level.ts';
 import type { Point } from '../render/g.ts';
 import { g } from './frame.ts';
-import { clamp, cos, ease, hypot, max, min, mix, pi, sin } from './shared.ts';
-import { floorStamp, hashFloat } from './effects.ts';
+import { clamp, cos, ease, max, min, pi, sin } from './shared.ts';
+import { drawSparks, fragCloud, hashFloat } from './smoke.ts';
+export { fragCloud } from './smoke.ts';
 
 /** The sparks of an impact at `x, y, z`, `age` seconds after it. */
 export function fragImpactFX(x: number, y: number, z: number, age: number, steady: boolean, seed = 0) {
-  if (age < 0 || age > 0.24) return;
-  const t = age,
-    k = 1 - t / 0.24,
-    b = hashFloat(seed) * 2 * pi;
-  const count = steady ? 3 : 7;
-  for (let i = 0; i < count; i++) {
-    const a = b + i * 2.4,
-      u = 0.34 + hashFloat(11 * i + seed) * 1.1,
-      v = 1 + hashFloat(37 * i + seed) * 2;
-    const p = (s: number): Point => [x + v * s * cos(a), y + 0.012 + s * (u - 6.6 * s), z + v * s * sin(a)];
-    const point = p(t);
-    if (point[1] <= 0.015) continue;
-    g.rod(p(max(t - 0.026, 0)), point, 0.006 + 0.005 * k, i % 3 ? '#f69239' : '#ffd981', 3);
-    g.glow(...point, 0.078, '#ff8730', k * 0.76);
-  }
-  if (!steady && age < 0.061) g.glow(x, y + 0.04, z, 0.32, '#ffbc60', 0.78 * (1 - age / 0.061));
+  drawSparks(g, x, y, z, age, steady, seed);
 }
-
-// The renderer uses cutout materials. Ordered holes break up smoke instead of
-// a semitransparent quad; the same noise sample is followed as each puff cools.
-/** A puff of the frag's smoke: its noise `variant`, how hot and how faded, each cut to the stamps' steps. */
-export const fragCloud = (() => {
-  const ember = [
-    '#151724',
-    '#2a2529',
-    '#403032',
-    '#593331',
-    '#823725',
-    '#b7491e',
-    '#e4641c',
-    '#ff8a21',
-    '#ffae3c',
-    '#ffd671',
-    '#ffefa7',
-    '#fff6cf',
-    '#fffff1',
-  ];
-  const ash = ['#10161f', '#1e222c', '#252935', '#30333b', '#3e4146', '#4d4d4d', '#686560', '#88796a'];
-  const noise = (x: number, y: number, s: number) => {
-    const u = Math.floor(x),
-      v = Math.floor(y),
-      f = ease(x - u),
-      t = ease(y - v);
-    const h = (i: number, j: number) => hashFloat((u + i) * 137 + (v + j) * 73 + s);
-    return mix(mix(h(0, 0), h(1, 0), f), mix(h(0, 1), h(1, 1), f), t);
-  };
-  const grain: Float32Array[] = [],
-    N = 40;
-  function field(id: number) {
-    if (grain[id]) return grain[id];
-    const map = (grain[id] = new Float32Array(N * N * 3));
-    for (let i = 0; i < N * N; i++) {
-      const x = ((i % N) + 0.5) / N,
-        y = (Math.floor(i / N) + 0.5) / N,
-        s = 917 * id;
-      const body = noise(x * 5, y * 5, s),
-        curl = noise(x * 12, y * 12, s + 9),
-        grit = noise(x * 27, y * 27, s + 27);
-      map[i * 3] =
-        1 - hypot(x - 0.5, y - 0.5) * 2.5 + (body - 0.54) * 0.58 + (curl - 0.47) * 0.22 + (grit - 0.5) * 0.13;
-      map[i * 3 + 1] = 0.55 * body + 0.32 * curl + 0.13 * grit;
-      map[i * 3 + 2] = hashFloat(i + 98371 + id * 13);
-    }
-    return map;
-  }
-  return (variant: number, heat: number, fade: number) => {
-    const id = variant % 4,
-      H = Math.round(clamp(heat) * 9),
-      D = Math.round(clamp(fade) * 7);
-    return floorStamp('fragCloud' + id + '_' + H + '_' + D, N, N, (b) => {
-      const map = field(id);
-      for (let i = 0; i < N * N; i++) {
-        const d = map[3 * i]!,
-          n = map[3 * i + 1]!,
-          a = map[3 * i + 2]!,
-          y = Math.floor(i / N);
-        if (d <= 0 || a > clamp(d * 3.6 + 0.075) * (1 - D / 7)) continue;
-        const lit = H / 9,
-          up = 1 - y / N;
-        const coal = clamp((d - 0.2) * 0.42 + (n - 0.5) * 0.97 - up * 0.29 + (lit - 0.24) * 1.26);
-        if (coal > 0 && H > 0) b.fillStyle = ember[Math.round(1 + 11 * coal)]!;
-        else b.fillStyle = ash[Math.round(7 * clamp(n * 0.95 + 0.37 * up - 0.34 * d - 0.13 + H * 0.014))]!;
-        b.fillRect(i % N, y, 1, 1);
-      }
-    });
-  };
-})();
 
 /** The frag's burst at `x, y, z`, `age` seconds after the fuse. */
 export function fragBurstFX(
@@ -111,14 +28,14 @@ export function fragBurstFX(
   // The first captured exposure includes 24 ms of expansion. Ease back
   // onto the simulation clock after the flash, before any steel lands.
   const t = age + 0.024 * (1 - clamp(age / 0.16)) ** 2,
-    deck = deckLevel(ramps, x, z),
+    deck = standing(ramps, x, z),
     ground = y - deck < 0.45;
   const rand = (i: number) => hashFloat(7159 + seed * 197 + i),
     base = rand(0) * 2 * pi;
   const p = (a: number, r: number, h: number, relative = false): [number, number, number] => {
     const u = x + cos(a) * r,
       v = z + sin(a) * r,
-      level = deckLevel(ramps, u, v);
+      level = standing(ramps, u, v);
     return [u, max(level + 0.024, relative ? level + h : h), v];
   };
   // Keep large, nearly clipped quads from filling the viewport if a player

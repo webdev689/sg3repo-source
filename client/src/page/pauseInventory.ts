@@ -40,7 +40,7 @@ export type Item = {
   action?: Extract<Choice, { kind: 'packAction' }>['action'];
 };
 
-export function firearmArt(gun: GunCarried): string {
+export function firearmArt(gun: Pick<GunCarried, 'icon' | 'foundry'>): string {
   if (gun.foundry) return '<i class="pGun" data-field-icon aria-hidden="true"></i>';
   return `<i class="pGun" style="--row:${(gun.icon * 100) / 16}%"></i>`;
 }

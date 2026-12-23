@@ -289,10 +289,10 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 }
 /* Short landing and bridge displays need a full row for the main action. */
 @media(orientation:landscape) and (max-height:540px){
- #panel:is(.view-account,.view-defeat,.view-complete) .card{width:min(58vw,420px);padding:1.4cqw 2.7cqw}
- #panel:is(.view-account,.view-defeat,.view-complete) :is(.badge,.fieldhead,p.note,#err,.pRecovered,.tags){font-size:11px}
- #panel:is(.view-account,.view-defeat,.view-complete) :is(p:not(.note),.check){font-size:13px}
- #panel:is(.view-account,.view-defeat,.view-complete) button:not(.link){min-height:38px;font-size:12px}
+ #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) .card{width:min(58vw,420px);padding:1.4cqw 2.7cqw}
+ #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) :is(.badge,.fieldhead,p.note,#err,.pRecovered,.tags){font-size:11px}
+ #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) :is(p:not(.note),.check){font-size:13px}
+ #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) button:not(.link){min-height:38px;font-size:12px}
  #panel.view-account input:is([type=text],[type=password]){height:36px;font-size:16px}
  #panel.view-account input::placeholder{font-size:12px}
  #panel.view-account .check{min-height:26px;gap:6px}

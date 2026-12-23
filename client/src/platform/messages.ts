@@ -7,6 +7,8 @@ import type { OpeningService, RecruitFaction } from '../../../shared/crew/recrui
 import type { EnvoyMenu } from './envoys.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
+import type { Outcome } from './outcome.ts';
+import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
 import type { Line } from './words.ts';
@@ -136,23 +138,6 @@ export type ScoreCommand =
   | { readonly kind: 'pause'; readonly paused: boolean }
   | ({ readonly kind: 'volume'; readonly level: number } & MixLevels);
 
-/** The link to the room as the game measures it: its smoothed lag and how much that strays, milliseconds. */
-export interface LinkSaid {
-  readonly lagMs: number;
-  readonly strayMs: number;
-}
-
-/** What the game's frames cost, averaged over the readout's last frames: the time between frames and its worst, the
- *  game's own work in each, and the GPU's, or null where the device has no clock to time it. Milliseconds. With them,
- *  the link to the room. */
-export interface PerfSaid {
-  readonly frameMs: number;
-  readonly worstMs: number;
-  readonly cpuMs: number;
-  readonly gpuMs: number | null;
-  readonly link?: LinkSaid;
-}
-
 // User gains live after source trim and below master. Omitted channels play at full level.
 export interface MixLevels {
   readonly speech?: number;
@@ -225,6 +210,8 @@ export interface Fallen {
 export interface Paused {
   /** Presentation route for this visit. Older snapshots have no deployment authority. */
   readonly context?: 'intro' | 'city' | 'vessel' | 'deployment';
+  /** Where a mission other than the intro is. */
+  readonly place?: string;
   /** Open the equipped weapon's effects on a direct HUD tap. */
   readonly inspectBuffs?: boolean;
   readonly kind: 'paused';
@@ -356,6 +343,7 @@ export type Menu =
   | Paused
   /** The step a retry returns to. */
   | { readonly kind: 'defeat'; readonly respawn: string }
+  | Outcome
   | {
       readonly kind: 'complete';
       readonly tags: number;
@@ -562,7 +550,7 @@ export type MenuSaid =
   | { readonly kind: 'loading'; readonly loading: Loading | null }
   /** The title, or the player takes the controls, in the throw drill, aboard the vessel or on Raum: the canvas is
    *  named for it, and focused as the player takes the controls, as the reference does. */
-  | { readonly kind: 'playing'; readonly where: 'title' | 'drill' | 'orbit' | 'raum' | 'court' }
+  | { readonly kind: 'playing'; readonly where: 'title' | 'drill' | 'orbit' | 'raum' | 'mission' | 'court' }
   /** The pointer over the canvas, as the step has it. */
   | { readonly kind: 'cursor'; readonly cursor: 'pointer' | 'crosshair' | 'default' };
 

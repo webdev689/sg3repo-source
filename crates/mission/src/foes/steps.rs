@@ -1,0 +1,70 @@
+//! What husks and skitterlings share wherever they go: their pace, their strike, the room they leave each other, and
+//! the solids they keep out of.
+
+use super::navigation;
+use crate::maths::{hypot, max, min};
+use crate::parts::Enemy;
+use crate::run::Run;
+
+pub(super) const SKITTER_PACE: f64 = 2.14;
+pub(super) const SKITTER_SURGE: f64 = 1.76;
+pub(super) const HUSK_PACE: f64 = 1.39;
+pub(super) const HUSK_SWAY: f64 = 0.19;
+/// Seconds into a strike that it lands, and that it is over.
+pub(super) const CONTACT_CLOSE: f64 = 0.45;
+pub(super) const RECOVER_CLOSE: f64 = 0.87;
+
+/// How far a strike reaches, what it does, and the seconds before the next: a skitterling's, or a husk's.
+pub(super) const fn reach(bug: bool) -> f64 {
+    if bug { 1.7 } else { 2.18 }
+}
+pub(super) const fn harm(bug: bool) -> f64 {
+    if bug { 7. } else { 13. }
+}
+pub(super) const fn rest(bug: bool) -> f64 {
+    if bug { 0.76 } else { 1.1 }
+}
+
+impl Run {
+    /// Metres a second. Skitterlings bunch, peel away and dash in short strides; husks advance in alternating
+    /// footfalls.
+    pub(super) fn pace(&self, foe: &Enemy, bug: bool) -> f64 {
+        let pace = if bug {
+            let surge = max(0.0, libm::sin(foe.t * 4.12 + f64::from(foe.id)));
+            SKITTER_PACE + libm::pow(surge, 4.0) * SKITTER_SURGE
+        } else {
+            HUSK_PACE + HUSK_SWAY * libm::sin(foe.t * 6.55)
+        };
+        if self.stage.brisk { pace * 2. } else { pace }
+    }
+
+    /// Room between it and each of the others.
+    pub(super) fn apart(&self, index: usize, foe: &mut Enemy, dt: f64) {
+        for (other, peer) in self.host.iter().enumerate() {
+            if other == index || peer.hp <= 0.0 || peer.t <= 0.0 {
+                continue;
+            }
+            let gap = hypot(&[foe.x - peer.x, foe.z - peer.z]);
+            if gap > 0.001 && gap < 0.91 {
+                let push = min(dt * 2.0, (0.91 - gap) / 2.0) / gap; // More bounces a pressing crowd every tick.
+                (foe.x, foe.z) = (foe.x + (foe.x - peer.x) * push, foe.z + (foe.z - peer.z) * push);
+            }
+        }
+    }
+
+    /// Takes back whatever of its step went into a wall, and puts its feet on the ground.
+    pub(super) fn keep_clear(&self, index: usize, foe: &mut Enemy) {
+        let old = &self.host[index];
+        let clear = |x, z| navigation::free(self, x, z) && self.cover_at(x, z) == 0.;
+        if !clear(foe.x, foe.z) {
+            if clear(old.x, foe.z) {
+                foe.x = old.x;
+            } else if clear(foe.x, old.z) {
+                foe.z = old.z;
+            } else {
+                (foe.x, foe.z) = (old.x, old.z);
+            }
+        }
+        foe.lift = self.footing(foe.x, foe.z);
+    }
+}

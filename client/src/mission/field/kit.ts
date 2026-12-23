@@ -62,3 +62,14 @@ export const species: readonly { id: string; rect: readonly [number, number, num
 /** The plants cut from the herbarium, by species, and the convoy's 24 headings: filled once `Raum.ready` settles. */
 export const flora: Picture[] = [],
   panthers: Picture[] = [];
+
+/** Build a seeded Operations tile without consuming any of the Raum scene's random sequence. */
+export function withFieldSeed(key: number, build: () => void): void {
+  const saved = seed;
+  seed = key >>> 0;
+  try {
+    build();
+  } finally {
+    seed = saved;
+  }
+}

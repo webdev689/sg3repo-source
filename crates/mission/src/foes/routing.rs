@@ -1,7 +1,7 @@
 //! Shared navigation for a live run. Rules ticks, never frame times, decide when a tile or a direction is ready.
 //! The continuous movement checks remain the last word on a body's position, including after a crowd shove.
 
-use super::mesh::{self, Apron, ApronChanges, Body, Wreck};
+use super::mesh::{self, Apron, ApronChanges, Body, Country, LandChanges, Wreck};
 use super::navigation;
 use crate::destruction::Bounds as Panel;
 use crate::maths::{hypot, max, min};
@@ -13,6 +13,10 @@ use alloc::{boxed::Box, sync::Arc, vec::Vec};
 const SIDE: usize = 32;
 const TILES_PER_TICK: usize = 1;
 const SEARCH_PER_TICK: usize = 512;
+/// How far about the player creatures find their way on a mission's own ground. Those further off come straight on.
+const COUNTRY: f64 = 72.;
+/// A whole plaza lies open there, and its cells are four times a gallery's.
+const COUNTRY_SEARCH_PER_TICK: usize = 1024;
 
 // Keep the previous band until less than four metres remain, or a full extra band can be shed.
 // The eight-metre initial margin then leaves room to turn around without evicting the same tiles.
@@ -43,9 +47,9 @@ fn approach(run: &Run, map: &TileMap, panel: Panel) -> Option<Flow> {
 // Clearance closes each cell whose footprint, the body radius rounded out to whole cells, touches a solid, so the
 // pilot can stand against a panel on a closed cell. Root on the nearest open cell within a radius and a cell. One
 // past the solid lies further than that. Scan in a fixed order so every machine picks the same cell.
-fn standing(map: &TileMap, [x, z, height]: [f64; 3]) -> Option<Cell> {
+fn standing(map: &TileMap, [x, z, height]: [f64; 3], extra: f64) -> Option<Cell> {
     let size = map.agent().cell_size;
-    let reach = map.agent().radius + size;
+    let reach = map.agent().radius + size + extra;
     let steps = libm::ceil(reach / size) as i32;
     let mut best: Option<(f64, Cell)> = None;
     for row in -steps..=steps {
@@ -61,10 +65,18 @@ fn standing(map: &TileMap, [x, z, height]: [f64; 3]) -> Option<Cell> {
     best.map(|(_, cell)| cell)
 }
 
+/// The ground the routes run over, with what changed on it since the last tick.
+#[derive(Clone, Debug, PartialEq)]
+enum Ground {
+    Galleries,
+    Yard(ApronChanges),
+    Land(LandChanges),
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Routes {
     stream: Stream,
-    yard: Option<ApronChanges>,
+    ground: Ground,
     window: Option<Bounds>,
     panel: Option<Panel>,
     solids: Vec<Collider>,
@@ -73,13 +85,19 @@ pub(crate) struct Routes {
 }
 
 impl Routes {
-    fn new(outside: bool) -> Option<Self> {
-        let (bounds, body) =
-            if outside { (mesh::APRON_BOUNDS, Body::Soldier.agent()) } else { (mesh::BOUNDS, mesh::AGENT) };
+    fn new(run: &Run) -> Option<Self> {
+        let (ground, bounds, body) = if let Some(land) = &run.land {
+            let [min_x, min_y, max_x, max_y] = land.corners();
+            (Ground::Land(LandChanges::default()), Bounds { min_x, min_y, max_x, max_y }, mesh::RANGER)
+        } else if run.outside() {
+            (Ground::Yard(ApronChanges::default()), mesh::APRON_BOUNDS, Body::Soldier.agent())
+        } else {
+            (Ground::Galleries, mesh::BOUNDS, mesh::AGENT)
+        };
         let map = TileMap::new(bounds, body, SIDE)?;
         Some(Self {
             stream: Stream::new(map),
-            yard: outside.then(ApronChanges::default),
+            ground,
             window: None,
             panel: None,
             solids: Vec::new(),
@@ -89,12 +107,18 @@ impl Routes {
     }
 
     fn update(&mut self, run: &Run, focus: Bounds) {
-        let goal = if let Some(changes) = &mut self.yard {
+        let goal = if let Ground::Yard(changes) = &mut self.ground {
             changes.sync(run, &mut self.stream);
             self.stream.focus(mesh::APRON_BOUNDS);
             self.stream.advance(&Apron(run), TILES_PER_TICK);
             let (x, z) = run.rally();
             [x, z, -run.crater_depth(x, z)]
+        } else if let (Ground::Land(changes), Some(land)) = (&mut self.ground, &run.land) {
+            changes.sync(run, land, &mut self.stream);
+            self.stream.focus(focus);
+            self.stream.advance(&Country(run, land), TILES_PER_TICK);
+            let (x, z) = (run.player.x, run.player.z);
+            [x, z, land.height(x, z) - run.crater_depth(x, z)]
         } else {
             self.solids.clear();
             self.solids.extend(mesh::solids(run));
@@ -110,9 +134,13 @@ impl Routes {
             mesh::at(run.player.x, run.player.z)
         };
         let map = self.stream.map();
-        let panel =
-            if self.yard.is_none() && run.player.motion.height > goal[2] { run.supporting_panel() } else { None };
-        let root = if panel.is_none() { map.cell(goal).or_else(|| standing(map, goal)) } else { None };
+        let (yard, country) = (matches!(self.ground, Ground::Yard(_)), run.land.is_some());
+        let panel = if !yard && !country && run.player.motion.height > goal[2] { run.supporting_panel() } else { None };
+        let root = if panel.is_none() {
+            map.cell(goal).or_else(|| standing(map, goal, if country { 2.5 } else { 0. }))
+        } else {
+            None
+        };
         if self.stream.failed() != 0 {
             self.previous = None;
             self.flow = None;
@@ -120,11 +148,7 @@ impl Routes {
         }
         // Complete each flood even during a sprint. On a moving chase the previous flood can still direct distant
         // foes until the new front reaches them. A change of geometry or rally order revokes both immediately.
-        if self
-            .flow
-            .as_ref()
-            .is_some_and(|flood| !flood.current(map) || self.yard.is_some() && Some(flood.root()) != root)
-        {
+        if self.flow.as_ref().is_some_and(|flood| !flood.current(map) || yard && Some(flood.root()) != root) {
             self.previous = None;
             self.flow = None;
         }
@@ -154,7 +178,7 @@ impl Routes {
         if let Some(flow) = &mut self.flow
             && !flow.complete()
         {
-            Arc::make_mut(flow).advance(map, SEARCH_PER_TICK);
+            Arc::make_mut(flow).advance(map, if country { COUNTRY_SEARCH_PER_TICK } else { SEARCH_PER_TICK });
             if flow.complete() {
                 self.previous = None;
             }
@@ -169,7 +193,8 @@ impl Run {
     }
 
     pub(super) fn prepare_routes(&mut self) {
-        let outside = self.outside();
+        let country = self.land.is_some();
+        let outside = self.outside() && !country;
         if outside && self.t >= self.yard_route_until {
             self.routing = None;
             return;
@@ -193,13 +218,19 @@ impl Run {
         }
         // Keep the full cross-section so a route can use either side of a bulkhead. Distant waves beyond the
         // working set can approach on the coarse field until they enter the detailed surface.
-        let focus =
-            Bounds { min_y: max(near, self.player.z - 144.), max_y: min(far, self.player.z + 144.), ..mesh::BOUNDS };
+        let focus = if country {
+            // By whole tiles, so that a step in one never sheds and builds the same row again.
+            let tile = SIDE as f64 * mesh::RANGER.cell_size;
+            let [x, z] = [self.player.x, self.player.z].map(|at| tile * libm::floor(at / tile + 0.5));
+            Bounds { min_x: x - COUNTRY, min_y: z - COUNTRY, max_x: x + COUNTRY, max_y: z + COUNTRY }
+        } else {
+            Bounds { min_y: max(near, self.player.z - 144.), max_y: min(far, self.player.z + 144.), ..mesh::BOUNDS }
+        };
         let mut routes = self
             .routing
             .take()
-            .filter(|cache| cache.yard.is_some() == outside)
-            .or_else(|| Routes::new(outside).map(Box::new));
+            .filter(|cache| country || matches!(cache.ground, Ground::Yard(_)) == outside)
+            .or_else(|| Routes::new(self).map(Box::new));
         if let Some(cache) = &mut routes {
             cache.update(self, focus);
         }
@@ -211,7 +242,12 @@ impl Run {
         let cache = self.routing.as_ref()?;
         let map = cache.stream.map();
         let flow = cache.flow.as_ref()?;
-        let feet = if cache.yard.is_some() { [x, z, -self.crater_depth(x, z)] } else { mesh::at(x, z) };
+        let yard = matches!(cache.ground, Ground::Yard(_));
+        let feet = if yard || self.land.is_some() {
+            [x, z, self.footing(x, z) - self.crater_depth(x, z)]
+        } else {
+            mesh::at(x, z)
+        };
         let mut cell = map.cell(feet)?;
         // A finished, current search with no route means hold. Missing data can use the coarse fallback.
         let (flow, panel) = if let Some(cost) = flow.cost(map, cell) {
@@ -224,7 +260,7 @@ impl Run {
         } else {
             (cache.previous.as_ref()?, None)
         };
-        if cache.yard.is_none() {
+        if !yard {
             let [gx, gz, _] = map.centre(flow.root())?;
             let (gx, gz) = panel.map_or((gx, gz), |support| (support.x, support.z));
             let moved = hypot(&[gx - self.player.x, gz - self.player.z]);
@@ -243,7 +279,7 @@ impl Run {
             next = step;
         }
         let [tx, tz, _] = map.centre(next)?;
-        if cache.yard.is_none() && (!navigation::free(self, tx, tz) || self.cover_at(tx, tz) > 0.) {
+        if !yard && (!navigation::free(self, tx, tz) || self.cover_at(tx, tz) > 0.) {
             return None;
         }
         let length = hypot(&[tx - x, tz - z]);

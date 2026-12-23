@@ -43,6 +43,7 @@ import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.t
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import { AppPart } from './menuDesktop.ts';
+import { openOutcome } from './menuOutcome.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { SKIP, PLAYING, clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
@@ -63,6 +64,7 @@ const FIRST: Readonly<Record<string, string>> = {
   clear: 'keep',
   complete: 'finish',
   defeat: 'retry',
+  outcome: 'retry',
 };
 
 export class Menus implements Panel {
@@ -398,6 +400,9 @@ export class Menus implements Panel {
           this.send({ kind: 'prefs', prefs: this.prefs });
           this.choose({ kind: 'retry' });
         });
+        break;
+      case 'outcome':
+        openOutcome(this, menu);
         break;
       case 'complete':
         panel.innerHTML = completeCard(menu.tags, menu.practice, menu.bank, menu.vesselName);

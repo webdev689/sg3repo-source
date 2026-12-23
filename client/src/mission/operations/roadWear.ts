@@ -1,0 +1,229 @@
+// The road atlas is built with the same field canvases and UV calls as the relay apron.
+// One painting per world and material is shared by all its roads. The seeded alignment,
+// broken shoulders, verge growth and scree are individual to each stretch.
+import { rgba, sm } from '../field/kit.ts';
+import type { Picture } from '../render/g.ts';
+import { tone, earth } from './ecology.ts';
+import { noise, random } from './land.ts';
+import type { Operation, Road } from './layout.ts';
+import { cast, type Province } from './provinces.ts';
+
+export type RoadStyle = 'Freight' | 'Broken asphalt' | 'Gravel' | 'Twin track' | 'Causeway';
+const spurs: RoadStyle[] = ['Gravel', 'Twin track', 'Broken asphalt', 'Gravel', 'Twin track', 'Gravel'];
+const trunk: RoadStyle[] = ['Freight', 'Broken asphalt', 'Gravel', 'Freight'];
+
+/** A change of mission or travel direction cannot resurface a link. Count spurs independently
+ * of the freight route, so a network with six service links always carries all three surfaces. */
+export function roadStyle(op: Operation, road: Road, index: number): RoadStyle {
+  if (road.line.some((p) => p.bridge)) return 'Causeway';
+  let rank = 0;
+  for (let i = 0; i < index; i++) {
+    const earlier = op.roads[i]!;
+    if (earlier.minor === road.minor && !earlier.line.some((p) => p.bridge)) rank++;
+  }
+  const table = road.minor ? spurs : trunk;
+  const shift = Math.imul(op.seed ^ op.province.land[2], 0x1f123bb5) >>> 0;
+  return table[(rank + shift) % table.length]!;
+}
+
+export const stripWidth = 128,
+  stripHeight = 2048;
+const atlas = new Map<string, Picture>();
+
+/** A 128 m strip. The two 12 m aprons share the same crushed aggregate across material changes. */
+export function roadPainting(world: Province, style: RoadStyle) {
+  const key = world.id + '/' + style;
+  const known = atlas.get(key);
+  if (known) return known;
+  const sheet = rgba(stripWidth, stripHeight),
+    ctx = sheet.getContext('2d')!;
+  const pixels = ctx.createImageData(stripWidth, stripHeight);
+  paintStrip(world, style, pixels.data);
+  ctx.putImageData(pixels, 0, 0);
+  atlas.set(key, sheet);
+  return sheet;
+}
+
+export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8ClampedArray) {
+  const mud = style === 'Twin track',
+    gravel = style === 'Gravel',
+    worn = style === 'Broken asphalt';
+  const loose = gravel || mud,
+    deck = style === 'Causeway';
+  const wet = world.climate === 'rain' || world.climate === 'gale',
+    ice = world.climate === 'snow';
+  const seed = (world.land[2] ^ world.land[0]) + style.length * 831;
+  const rand = random(seed),
+    field = noise(seed + 779);
+  const loam = tone(world.land[0], cast(world, earth[world.terrain].bare), 0.6, wet ? 0.88 : 1);
+  // Wheels press the same earth darker. Only rain turns it to mud.
+  const packed = wet && mud ? 0x251f1b : mud ? tone(loam, 0x242327, 0.66) : 0x242327;
+  const stone = tone(world.land[4], 0xa19886, 0.54);
+  const bed = mud ? loam : gravel ? tone(loam, stone, 0.58) : worn ? 0x575653 : deck ? 0x535453 : 0x454648;
+  const shoulder = ice ? cast(world, 0x9aafb8) : tone(loam, stone, gravel ? 0.3 : 0.1);
+  // Paint traffic lines, rain-filled holes and repair edges into the substrate.
+  // A separate sloped quad over a warped road panel can cut through the opposite
+  // triangle of the panel, even if each of its vertices clears the ground.
+  const faults = random(seed ^ 0x1fa52);
+  const damage = Array.from({ length: 32 }, (_, i) => {
+    const side = faults() < 0.5 ? -1 : 1;
+    const type = faults();
+    const repair = type < (worn ? 0.23 : 0.08);
+    const radius = repair ? 11 + faults() * 11 : 4 + faults() * 7;
+    return {
+      active: !loose && !deck && type < (worn ? 0.74 : 0.135),
+      repair,
+      radius,
+      x: side * (repair ? 22 + faults() * 12 : 14 + faults() * 26),
+      y: i * 64 + 28 + faults() * 8,
+      stretch: repair ? 18 + faults() * 10 : radius * (0.9 + faults() * 0.59),
+      palette: faults(),
+      tilt: (faults() - 0.5) * 0.28,
+    };
+  });
+  const ink = (x: number, y: number, c: number) => {
+    if (x < 0 || x >= stripWidth || y < 0 || y >= stripHeight) return;
+    const k = (Math.floor(x) + Math.floor(y) * stripWidth) * 4;
+    pixels[k] = c >> 16;
+    pixels[k + 1] = (c >> 8) & 255;
+    pixels[k + 2] = c & 255;
+    pixels[k + 3] = 255;
+  };
+  for (let y = 0; y < stripHeight; y++) {
+    const flaw = damage[Math.floor(y / 64)]!;
+    const emergence = sm((Math.min(y, stripHeight - 1 - y) - 36) / 149);
+    const wear = field(y, 0, 94, 309);
+    const meander = (field(y, 0, 61, 6) - 0.5) * (mud ? 17 : gravel ? 10 : 3);
+    const spread = field(y, 0, 23, 5);
+    const rutCentre = mud ? 24 + spread * 2 : gravel ? 20 + spread * 3 : 16;
+    const trough = field(y, 0, 67, 11);
+    const split = field(y, 0, 18, 29);
+    for (let x = 0; x < stripWidth; x++) {
+      const u = x - 63.5;
+      const hard = field(x, y, 28, 1),
+        fine = field(x, y, 6, 2),
+        grain = rand() - 0.5;
+      const wash = field(x, y * 0.42, 9, 131);
+      const chip = (fine - 0.5) * 0.64 + (hard - 0.5) * 0.36 + grain * 0.18;
+      const drift = u - meander + chip * (mud ? 6 : 2);
+      const track = Math.abs(Math.abs(drift) - (loose ? rutCentre : Math.abs(drift) < 32 ? rutCentre : 48));
+      const rim = sm(
+        (Math.abs(u) - (mud ? 36 : gravel ? 45 : worn ? 51 : 61) + chip * (worn ? 49 : loose ? 29 : 12)) /
+          (loose ? 22 : 7),
+      );
+      const pressed = sm(((mud ? 10 : gravel ? 8 : 6) - track + chip * 4) / (loose ? 6 : 5));
+      let colour = bed;
+      if (mud) {
+        const median = sm((18 - Math.abs(drift) + chip * 18) / 13);
+        colour = tone(colour, world.land[1], median * (0.19 + 0.54 * hard));
+      }
+      if (worn && hard + chip > 0.91) colour = tone(colour, 0x8d7d65, 0.49);
+      if (deck && y % 64 < 2) colour = y % 64 === 0 ? 0x242b2e : 0x82817a;
+      if (loose && wash + chip > 0.91) colour = tone(colour, stone, 0.38);
+      colour = tone(colour, shoulder, rim * (deck ? 0.14 : 0.77));
+      const factor = 0.89 + 0.2 * hard + (fine - 0.5) * 0.14 + grain * (loose ? 0.29 : 0.16) + (wash - 0.5) * 0.16;
+      const scar = pressed * (mud ? 0.72 : gravel ? 0.38 : worn ? 0.19 : 0.16);
+      colour = tone(colour, packed, scar, factor);
+      if (loose && track < 8 && track > 6) colour = tone(colour, stone, pressed * 0.52);
+      if (loose && pressed > 0.48) {
+        const tread = Math.floor(y + Math.abs(drift) * 0.66) % 9;
+        if (tread <= 1) colour = tone(colour, 0x181d1e, wet && mud ? 0.39 : 0.15);
+        if (tread === 2) colour = tone(colour, stone, mud ? 0.17 : 0.06);
+        if (mud && track < 5 && trough > 0.6) colour = tone(colour, 0x251c13, 0.33);
+      }
+      if (!loose) {
+        const offset = Math.abs(u);
+        const damageAt = x < 64 ? split : trough;
+        const weathering = 0.28 * wear + 0.44 * hard + 0.28 * damageAt + grain * 0.15;
+        // Chip the paint before cutting through it with repairs and cracks.
+        const stripe = offset >= 55 && offset < 58;
+        const centre = offset <= 2.25 && offset > 0.75 && (y + 19) % 192 < 64;
+        if ((stripe || centre) && weathering > (worn ? 0.59 : 0.29)) {
+          const tint = stripe ? 0xede1c6 : 0xffb549;
+          colour = tone(colour, tint, sm((weathering - (worn ? 0.56 : 0.24)) * 4.4) * (worn ? 0.7 : 0.83));
+        }
+        if (deck) {
+          // Bolted expansion joint cut across the deck. The two rows of hazard paint
+          // clear the rails and remain visible from the far approach in a squall.
+          const along = y % 256;
+          if (along < 5) colour = along === 0 ? 0x8c8d84 : along === 4 ? 0x575a57 : 0x22272b;
+          if (offset > 52 && along > 9 && along < 48 && Math.floor((along + offset) / 7) % 2 === 1)
+            colour = tone(colour, 0xea993d, 0.76);
+          if (offset > 35 && along >= 6 && along < 9 && x % 8 < 2) colour = 0x272621;
+        }
+        if (flaw.active) {
+          const dz = y - flaw.y;
+          const ax = Math.abs(u - flaw.x + flaw.tilt * dz) / flaw.radius,
+            az = Math.abs(dz) / flaw.stretch;
+          const fraction = flaw.repair ? Math.max(ax, az) + chip * 0.1 : Math.hypot(ax, az) + chip * 0.45;
+          if (fraction < 1) {
+            const lip = fraction > (flaw.repair ? 0.9 : 0.81);
+            if (flaw.repair) {
+              colour = lip ? 0x29282a : tone(0x333337, 0x49494b, flaw.palette, 0.91 + 0.18 * wash + grain * 0.14);
+              if (!lip && (x + 2 * y) % 23 === 2 && grain > 0.2) colour = tone(colour, stone, 0.21);
+            } else if (lip) {
+              colour = tone(0x292424, 0x877965, sm(dz * 0.27 + 0.5), factor);
+            } else {
+              colour =
+                wet && flaw.palette > 0.26
+                  ? tone(0x343332, 0x809392, 0.46 + 0.23 * wash, 0.98 + grain * 0.08)
+                  : tone(0x2b2323, loam, 0.28, factor);
+              if (wet && dz < 0 && fraction > 0.69) colour = tone(colour, 0x191c1d, 0.65);
+              if (wet && dz > 0 && fraction > 0.69 && grain > 0.09) colour = tone(colour, 0xb1b9b7, 0.46);
+            }
+          }
+        }
+        if (worn && rim > 0.21) colour = tone(colour, shoulder, sm((rim + 0.7 * chip - 0.34) * 2.6));
+      }
+      if (wet && loose && trough + 0.21 * split > 0.86 && track + chip * 6 < (mud ? 6 : 3))
+        colour = tone(0x343631, 0x829998, 0.43 + 0.19 * fine);
+      if (ice) colour = tone(colour, 0xb7c8ce, sm((wash + chip + 0.35 * rim - 0.61 - pressed * 0.26) * 2.8) * 0.7);
+      if (emergence < 1) {
+        // Merge the worn shoulders and outgoing traffic at junctions. Edges reach
+        // the new material unevenly, keeping the end of a track free of a hard seam.
+        const shared = tone(0x494641, stone, 0.31, 0.97 + grain * 0.18 + chip * 0.14);
+        colour = tone(shared, colour, sm(emergence + (chip * 1.23 + wash - 0.5) * emergence * (1 - emergence) * 2.1));
+      }
+      ink(x, y, colour);
+    }
+  }
+  // Stone, aggregate, flaked bitumen and the light-catching side of a chip.
+  for (let k = 0; k < (loose ? 2400 : worn ? 1230 : 460); k++) {
+    const y = Math.floor(rand() * stripHeight),
+      x = Math.floor(rand() * stripWidth);
+    const c = tone(stone, bed, 0.12 + 0.76 * rand(), 0.55 + 0.68 * rand());
+    ink(x, y, c);
+    if (rand() > 0.61) {
+      ink(x + 1, y, c);
+      ink(x, y + 1, tone(c, 0x16191a, 0.44));
+      if (rand() > 0.67) ink(x, y - 1, tone(c, 0xc9b790, 0.38));
+    }
+  }
+  if (loose || deck) return;
+  // A frost line propagates under the road surface, splitting around old patches.
+  for (let k = 0; k < (worn ? 42 : 9); k++) {
+    let x = rand() * stripWidth,
+      y = rand() * stripHeight;
+    const dx = rand() - 0.5,
+      dy = rand() - 0.5,
+      len = 14 + Math.floor(rand() * 90);
+    const scale = Math.hypot(dx, dy) || 1;
+    let a = 0,
+      b = 0;
+    for (let i = 0; i < len; i++) {
+      if (i % 5 === 0) {
+        a = (rand() - 0.5) * 1.56;
+        b = (rand() - 0.5) * 1.56;
+      }
+      x += dx / scale + a;
+      y += dy / scale + b;
+      if (i % 7 !== 0) ink(x + 0.9, y + 0.9, 0x817971);
+      ink(x, y, 0x222526);
+      if (worn && i < len * 0.67) ink(x - 0.7, y - 0.7, 0x2c2b2a);
+      if (i % 17 === 0) {
+        const side = rand() > 0.5 ? 1 : -1;
+        for (let n = 0; n < 6; n++) ink(x + (n * side * dy) / scale + rand(), y - (n * side * dx) / scale, 0x282725);
+      }
+    }
+  }
+}

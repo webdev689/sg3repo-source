@@ -6,7 +6,7 @@ import { barrelPoint, facing } from '../field/fronts.ts';
 import { lerpPoint } from '../field/kit.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
-import { lying } from '../scene/destruction.ts';
+import { lying } from '../scene/level.ts';
 import { ahead, aimLine, along, delta, type AimInk } from '../scene/ribbon.ts';
 import { clamp, cos, ease, enemySize, hypot, max, pi, sin } from '../scene/shared.ts';
 import type { Cut } from '../scene/trauma.ts';

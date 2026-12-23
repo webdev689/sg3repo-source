@@ -19,6 +19,13 @@ import { factionKeys, lostTeam } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { wardrobeOf } from '../platform/wardrobe.ts';
 
+/** Where the player plays, as the canvas's name says it. */
+export function playedAt(run: FieldRun | null) {
+  if (run?.hold) return 'mission';
+  if (run?.profile.drill) return 'drill';
+  return run && stageOf(run.step).screen === 'hub' ? 'orbit' : 'raum';
+}
+
 /** What the menus show of the mission's parts: each gun as the arms name it, and the crew's options for a look. */
 export interface Kit {
   readonly guns: Readonly<Record<Gun, MenuGun & Pick<GunCarried, 'interval' | 'reload'>>>;
@@ -179,6 +186,7 @@ export function pausedOf(
     live: live.length,
     linked,
     ...(intake && { intake }),
+    ...(run.hold && { place: 'Walled place' }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
     mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
@@ -220,11 +228,15 @@ export function pausedOf(
  *  progress is: whether it can be, online, and by Discord. */
 export function menuOf(
   kit: Kit,
-  kind: Exclude<Menu['kind'], 'paused' | 'commanders'>,
+  kind: Exclude<Menu['kind'], 'paused' | 'commanders' | 'outcome'>,
   run: MissionState,
   profile: MissionFile,
   { storable, online, discord }: { readonly storable: boolean; readonly online: boolean; readonly discord: boolean },
 ): Menu {
+  if (run.hold?.outcome) {
+    const { outcome: how, core, t: seconds } = run.hold;
+    return { kind: 'outcome', how, machine: Math.ceil((core.hp / core.full) * 100), seconds };
+  }
   switch (kind) {
     case 'foundry':
       return foundryMenu(profile, online);

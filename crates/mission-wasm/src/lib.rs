@@ -4,7 +4,12 @@
 //! it is handed over as. The module imports nothing, so an empty import object loads it.
 #![allow(unsafe_code, reason = "the WebAssembly door hands raw memory between JavaScript and Rust")]
 
+#[cfg(feature = "operations")]
+mod field;
+
+use mission::hold::Hold;
 use mission::json::{Text, Value, Writer, parse};
+use mission::land::Land;
 use mission::profile::normalize;
 use mission::{Input, Options, Run};
 use std::cell::RefCell;
@@ -36,6 +41,17 @@ pub enum Ticked {
     /// The bytes are not an input (`Input::from_json`); the run was not stepped.
     NotAnInput = 2,
     Busy = 3,
+}
+
+/// What became of a deployment, as `mission_deploy` answers it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Deployed {
+    /// The run is on the mission's ground, at its start.
+    Deployed = 0,
+    NoRun = 1,
+    /// The bytes are not a ground (`Land::read`), or not a mission that fits it (`Hold::read`); nothing changed.
+    NotAMission = 2,
 }
 
 /// A flag of a settings object, false when absent.
@@ -86,6 +102,14 @@ pub fn tick(bytes: &[u8]) -> Ticked {
         Ticked::Ticked
     });
     ticked.unwrap_or(Ticked::Busy)
+}
+
+/// Puts the run's player down on the ground `land` holds, to hold the place `orders` give. The file, the settings and
+/// the generators carry over.
+pub fn deploy(land: &[u8], orders: &[u8]) -> Deployed {
+    let Some(mut land) = Land::read(land) else { return Deployed::NotAMission };
+    let Some(hold) = Hold::read(orders, &mut land) else { return Deployed::NotAMission };
+    with_run(|run| run.deploy(land, hold)).map_or(Deployed::NoRun, |()| Deployed::Deployed)
 }
 
 /// What the run answers to `read`, or nothing without one.
@@ -155,6 +179,24 @@ pub unsafe extern "C" fn mission_make(address: *const u8, length: usize) -> u32 
 pub unsafe extern "C" fn mission_tick(address: *const u8, length: usize) -> u32 {
     // SAFETY: the caller's promise is `door::bytes_at`'s.
     tick(unsafe { door::bytes_at(address, length) }) as u32
+}
+
+/// Deploys the run on the ground at `land`, `land_length` bytes long, with the orders at `orders`, `orders_length`
+/// bytes long (`deploy`): a `Deployed` as its number.
+///
+/// # Safety
+/// Each address must point at as many bytes as its length says, which `reserve` handed out and nothing writes during
+/// the call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mission_deploy(
+    land: *const u8,
+    land_length: usize,
+    orders: *const u8,
+    orders_length: usize,
+) -> u32 {
+    // SAFETY: the caller's promise is `door::bytes_at`'s, for both.
+    let (land, orders) = unsafe { (door::bytes_at(land, land_length), door::bytes_at(orders, orders_length)) };
+    deploy(land, orders) as u32
 }
 
 /// The events drained (`events`), handed over.
