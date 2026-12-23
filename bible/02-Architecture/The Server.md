@@ -45,8 +45,8 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | Any other | Sent to the room's object, one for each name |
 
 - A page never reads a refused upgrade's status, so a refusal the page acts on is taken and closed with its reason.
-- **Which rooms exist** is one list, `ROOM_NAMES`, which holds one placeholder until the owner says
-  ([[Which Rooms a Player Can Join]]).
+- **Which rooms exist** is one list, `ROOM_NAMES`, which holds one placeholder until the places the owner has set are
+  built ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **A room's object** (`roomObject.ts`) is a Durable Object on SQLite, declared by `exports` in `wrangler.jsonc`. It
   holds the room in its memory alone and keeps nothing in storage. Its WebAssembly is made at the first join. Sockets
   are accepted the standard way, not to hibernate: a room ticks 60 times a second while anyone plays, which keeps it
