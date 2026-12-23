@@ -62,9 +62,22 @@ table Inputs {
   acts: [Acts];
 }
 
+// Where the player's commander is in a place they share, ten times a second, as their page walks them: when, in
+// milliseconds by the page's clock, metres east and south of the place's middle, the way they face in radians, whether
+// they walk, and the look they wear, each part's index in `LOOK_OPTIONS`'s order.
+table Walk {
+  when: uint;
+  x: float;
+  z: float;
+  yaw: float;
+  walking: bool;
+  look: [ubyte];
+}
+
 union ToRoomBody {
   Hello,
   Inputs,
+  Walk,
 }
 
 table ToRoom {

@@ -20,9 +20,29 @@ table Stepped {
   fingerprint: ulong;
 }
 
+// A commander in a shared place: their player's number, the callsign and the Foundry pledged to in their file (absent
+// for none), and where their page last said they walk (`Walk`), at that page's own time.
+table Person {
+  player: uint;
+  name: string;
+  pledge: string;
+  when: uint;
+  x: float;
+  z: float;
+  yaw: float;
+  walking: bool;
+  look: [ubyte];
+}
+
+// Everyone in a shared place who has said where they are, the player themselves too, ten times a second.
+table People {
+  people: [Person];
+}
+
 union FromRoomBody {
   Welcome,
   Stepped,
+  People,
 }
 
 table FromRoom {

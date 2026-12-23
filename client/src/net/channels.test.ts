@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { readHello } from '../../../shared/rooms/hello.ts';
-import { savedGame } from '../../../shared/rooms/roomNames.ts';
+import { RUN, savedGame } from '../../../shared/rooms/roomNames.ts';
 import type { Store } from '../platform/platform.ts';
 import type { MissionOptions } from '../rules/mission.ts';
 import { AccountLink } from './accounts.ts';
@@ -31,7 +31,7 @@ function accounts(answering: boolean | 'tooMany' | 'tooManyNew' = true, asked: u
     if (!answering) return Promise.resolve(new Response(null, { status: 503 }));
     if (answering === (url.endsWith('/v1/guest') ? 'tooManyNew' : 'tooMany'))
       return Promise.resolve(new Response(null, { status: 429, headers: { 'Retry-After': '90' } }));
-    const body = url.endsWith('/v1/guest') ? { token: 'a'.repeat(64) } : { ticket: 'ticket-1' };
+    const body = url.endsWith('/v1/guest') ? { token: 'a'.repeat(64) } : { ticket: 'ticket-1', room: 'run-1' };
     return Promise.resolve(Response.json(body));
   }) as typeof fetch;
   return new AccountLink('http://127.0.0.1:8788', store, ask);
@@ -74,7 +74,7 @@ test('online, each join takes a ticket, opens the room in this build, and says h
   const asked: unknown[] = [];
   const dial = dialOnline(
     'ws://127.0.0.1:8787',
-    'probe',
+    RUN,
     accounts(true, asked),
     () => 2,
     (url) => {
@@ -86,8 +86,8 @@ test('online, each join takes a ticket, opens the room in this build, and says h
   const channel = await dial(into, OPTIONS);
   const socket = sockets[0];
   assert.ok(socket);
-  assert.deepEqual(asked, [{ room: 'probe', slot: 2 }], 'a ticket for the commander chosen');
-  assert.equal(socket.url, `ws://127.0.0.1:8787/room/probe?v=${PROTOCOL}`);
+  assert.deepEqual(asked, [{ room: RUN, slot: 2 }], 'a ticket for the commander chosen');
+  assert.equal(socket.url, `ws://127.0.0.1:8787/room/run-1?v=${PROTOCOL}`);
   assert.equal(socket.binaryType, 'arraybuffer');
   assert.equal(socket.sent.length, 0, 'nothing is sent before the socket opens');
   socket.hear('open');
@@ -109,7 +109,7 @@ test('a channel the game let go hears nothing more', async () => {
   const { heard, into } = hearing();
   const channel = await dialOnline(
     'ws://127.0.0.1:8787',
-    'probe',
+    RUN,
     accounts(),
     () => 0,
     () => socket as unknown as WebSocket,
@@ -124,7 +124,7 @@ test('online, accounts that give no ticket fail the dial, saying sign-in is down
   let opened = 0;
   const dial = dialOnline(
     'ws://127.0.0.1:8787',
-    'probe',
+    RUN,
     accounts(false),
     () => 0,
     () => {
@@ -142,7 +142,7 @@ test('online, accounts that give no ticket fail the dial, saying sign-in is down
 test('online, accounts that refuse too many tries fail the dial, saying so, and how long to wait', async () => {
   const dial = dialOnline(
     'ws://127.0.0.1:8787',
-    'probe',
+    RUN,
     accounts('tooMany'),
     () => 0,
     () => assert.fail('no socket'),
@@ -155,7 +155,7 @@ test('online, accounts that refuse too many tries fail the dial, saying so, and 
 test('online, accounts that make no guest for too many new players fail the dial, saying so, and how long to wait', async () => {
   const dial = dialOnline(
     'ws://127.0.0.1:8787',
-    'probe',
+    RUN,
     accounts('tooManyNew'),
     () => 0,
     () => assert.fail('no socket'),

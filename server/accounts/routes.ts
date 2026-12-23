@@ -4,7 +4,7 @@
  * every route to what its entry declares, so no answer repeats a check.
  */
 
-import { slotOf } from '../../shared/rooms/roomNames.ts';
+import { RUN, runRoom, slotOf } from '../../shared/rooms/roomNames.ts';
 import { commanders, deleteCommander } from './commanders.ts';
 import type { Db } from './database.ts';
 import { type DiscordApp, callback, finishDiscord, startDiscord } from './discord.ts';
@@ -101,12 +101,15 @@ async function deleteAccount({ request, deps }: Asked, session: Session): Promis
 
 async function ticket({ request, deps, now }: Asked, session: Session): Promise<Response> {
   const asked = await bodyOf(request);
-  const room = asked?.['room'];
-  if (typeof room !== 'string' || !ROOM.test(room)) return refused(400, 'Name the room to join.');
+  const named = asked?.['room'];
+  // A player's own room is joined by the name the accounts give it here, and no other player's by any.
+  if (typeof named !== 'string' || !ROOM.test(named) || named.startsWith(runRoom('')))
+    return refused(400, 'Name the room to join.');
+  const room = named === RUN ? runRoom(session.account) : named;
   // A page from before the slots names none: it plays the first.
   const slot = slotOf(asked?.['slot'] ?? 0);
   if (slot === null) return refused(400, 'Name the commander to join with.');
-  return json({ ticket: await newTicket(deps.database, session.hash, room, slot, now) });
+  return json({ ticket: await newTicket(deps.database, session.hash, room, slot, now), room });
 }
 
 /** Tries that may show a password: counted together by account, so a session found open is no way to guess it. */

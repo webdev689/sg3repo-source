@@ -1,0 +1,129 @@
+// Sol Court, as a room its commanders share: it says ten times a second who is there and where their pages last said
+// they walk. It steps no run and keeps no file, as each player's own room does both. A callsign and a Foundry come from
+// the commander's file; where they walk and what they wear are their page's word, held to what an honest page sends:
+// they change nothing but how one is drawn.
+
+import { Builder, ByteBuffer } from 'flatbuffers';
+import { FromRoom, FromRoomBody, People, Person, Welcome } from '../../generated/messages/ts/from_room.ts';
+import { ToRoom, ToRoomBody, Walk } from '../../generated/messages/ts/to_room.ts';
+import { PROTOCOL } from '../../generated/messages/ts/version.ts';
+import { FACTION_NAMES } from '../../shared/armory.ts';
+import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
+import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
+import { blocked, reserved } from '../accounts/names.ts';
+
+/** How many times a second the city says who is there, as often as a page says where it is. */
+const COURT_HZ = 10;
+/** The most bytes a page's message may have: an honest one has near a hundred, and a hello near two hundred. */
+const MESSAGE_MOST = 512;
+/** How far from the city's middle anyone can walk, and more, metres. */
+const EDGE = 100;
+/** How many parts a look has, and more choices than any of them has. */
+const [LOOK_PARTS, CHOICES] = [7, 32];
+const CALLSIGN = /^[A-Za-z0-9_-]{3,18}$/;
+
+interface Here {
+  /** When, by their page's clock, which the pages that draw them glide them along. */
+  readonly when: number;
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly walking: boolean;
+  readonly look: Uint8Array;
+}
+
+interface Visitor {
+  readonly name: string;
+  readonly pledge: string | null;
+  /** Where they said they are last, or null until they have. */
+  here: Here | null;
+  /** How many times they have. */
+  said: number;
+}
+
+/** A visitor as their file has them, whose callsign strangers may read. */
+function visitorOf(saved: string | null): Visitor {
+  let file: { readonly alias?: unknown; readonly pledge?: unknown } = {};
+  try {
+    file = (JSON.parse(saved ?? 'null') ?? {}) as typeof file;
+  } catch {
+    // A file that is no JSON names no one.
+  }
+  const { alias, pledge } = file;
+  const readable = typeof alias === 'string' && CALLSIGN.test(alias) && !blocked(alias) && !reserved(alias);
+  const pledged = typeof pledge === 'string' && Object.hasOwn(FACTION_NAMES, pledge);
+  return { name: readable ? alias : 'Commander', pledge: pledged ? pledge : null, here: null, said: 0 };
+}
+
+/** Where a page says its commander is, or null for bytes that say nothing an honest page would. */
+function hereOf(bytes: Uint8Array): Here | null {
+  const buffer = new ByteBuffer(bytes);
+  try {
+    if (bytes.length < 8 || !ToRoom.bufferHasIdentifier(buffer)) return null;
+    const message = ToRoom.getRootAsToRoom(buffer);
+    const walk = new Walk();
+    if (message.bodyType() !== ToRoomBody.Walk || message.body(walk) === null) return null;
+    const [x, z, yaw, look] = [walk.x(), walk.z(), walk.yaw(), walk.lookArray()];
+    if (!(Math.abs(x) <= EDGE && Math.abs(z) <= EDGE) || !Number.isFinite(yaw)) return null;
+    if (look?.length !== LOOK_PARTS || look.some((part) => part >= CHOICES)) return null;
+    return { when: walk.when(), x, z, yaw, walking: walk.walking(), look: look.slice() };
+  } catch {
+    // flatc's TypeScript reads without a verifier: what it throws on is no message.
+    return null;
+  }
+}
+
+function finished(builder: Builder, type: FromRoomBody, body: number): Uint8Array {
+  FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, type, body));
+  return builder.asUint8Array().slice();
+}
+
+/** Opens a Sol Court with no one in it. */
+export function openCourtDoor(): RoomDoor {
+  const visitors = new Map<number, Visitor>();
+  let joins = 0;
+  let people: Uint8Array = new Uint8Array();
+  return {
+    messageMost: MESSAGE_MOST,
+    tickHz: COURT_HZ,
+    join: (_options, saved) => {
+      if (visitors.size >= COURT_PLACES) return 0;
+      visitors.set(++joins, visitorOf(saved));
+      return joins;
+    },
+    leave: (player) => visitors.delete(player),
+    input: (player, message) => {
+      const visitor = visitors.get(player);
+      if (!visitor) return ANSWER.noSuchPlayer;
+      const here = hereOf(message);
+      if (!here) return ANSWER.notAMessage;
+      visitor.here = here;
+      visitor.said += 1;
+      return ANSWER.taken;
+    },
+    received: (player) => visitors.get(player)?.said ?? 0,
+    // Everyone hears the same bytes, so they are made once a tick.
+    tick: () => {
+      const builder = new Builder(1024);
+      const there = [...visitors].flatMap(([player, { name, pledge, here }]) => {
+        if (!here) return [];
+        const [called, pledged] = [builder.createString(name), pledge === null ? 0 : builder.createString(pledge)];
+        const look = Person.createLookVector(builder, here.look);
+        const { when, x, z, yaw, walking } = here;
+        return [Person.createPerson(builder, player, called, pledged, when, x, z, yaw, walking, look)];
+      });
+      const body = People.createPeople(builder, People.createPeopleVector(builder, there));
+      people = finished(builder, FromRoomBody.People, body);
+      return true;
+    },
+    letGo: () => undefined,
+    steppedFor: () => people,
+    disagreed: () => false,
+    kept: () => null,
+    welcome: (player) => {
+      const builder = new Builder(64);
+      const body = Welcome.createWelcome(builder, PROTOCOL, player, COURT_HZ, 0, 0);
+      return finished(builder, FromRoomBody.Welcome, body);
+    },
+  };
+}

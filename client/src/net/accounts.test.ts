@@ -47,16 +47,19 @@ function accounts(known = new Set<string>()) {
     }
     const bearer = headers['Authorization']?.slice('Bearer '.length) ?? '';
     if (!known.has(bearer)) return Promise.resolve(Response.json({ error: 'not signed in' }, { status: 401 }));
-    return Promise.resolve(Response.json({ ticket: `ticket-for-${bearer.slice(0, 1)}` }));
+    return Promise.resolve(Response.json({ ticket: `ticket-for-${bearer.slice(0, 1)}`, room: 'test-room' }));
   };
   return { asked, known, ask: ask as typeof fetch };
 }
+
+/** The ticket `link` is given for a room. */
+const ticketOf = async (link: AccountLink) => (await link.ticket('test-room')).ticket;
 
 test('a player with no session is made a guest once, even asked for two tickets at once, and the token is kept', async () => {
   const store = memoryStore();
   const { asked, ask } = accounts();
   const link = new AccountLink(ORIGIN, store, ask);
-  assert.deepEqual(await Promise.all([link.ticket('probe'), link.ticket('probe')]), ['ticket-for-a', 'ticket-for-a']);
+  assert.deepEqual(await Promise.all([ticketOf(link), ticketOf(link)]), ['ticket-for-a', 'ticket-for-a']);
   assert.equal(asked.filter((each) => each.url.endsWith('/v1/guest')).length, 1);
   assert.equal(store.kept.get(link.key), token('a'));
 });
@@ -69,17 +72,17 @@ test('two tabs on a first visit make one guest between them, where the browser l
     new AccountLink(ORIGIN, store, ask, PATIENCE_MS, locks),
     new AccountLink(ORIGIN, store, ask, PATIENCE_MS, locks),
   ];
-  assert.deepEqual(await Promise.all(tabs.map((tab) => tab.ticket('probe'))), ['ticket-for-a', 'ticket-for-a']);
+  assert.deepEqual(await Promise.all(tabs.map(ticketOf)), ['ticket-for-a', 'ticket-for-a']);
   assert.equal(asked.filter((each) => each.url.endsWith('/v1/guest')).length, 1);
 });
 
 test('a kept session is used again, by a new page too, and sent only to the accounts it came from, as a bearer', async () => {
   const store = memoryStore(new Map([[`session@${ORIGIN}`, token('b')]]));
   const { asked, ask } = accounts(new Set([token('b')]));
-  assert.equal(await new AccountLink(ORIGIN, store, ask).ticket('probe'), 'ticket-for-b');
+  assert.equal(await ticketOf(new AccountLink(ORIGIN, store, ask)), 'ticket-for-b');
   assert.deepEqual(asked, [{ url: `${ORIGIN}/v1/ticket`, authorization: `Bearer ${token('b')}` }]);
   const elsewhere = new AccountLink('http://localhost:8788', store, ask);
-  await elsewhere.ticket('probe');
+  await elsewhere.ticket('test-room');
   assert.equal(asked.at(-1)?.authorization, `Bearer ${token('a')}`, 'other accounts never see the first token');
   assert.equal(store.kept.get(`session@${ORIGIN}`), token('b'));
 });
@@ -87,7 +90,7 @@ test('a kept session is used again, by a new page too, and sent only to the acco
 test('a session the accounts no longer know is let go and a new guest made, once', async () => {
   const store = memoryStore(new Map([[`session@${ORIGIN}`, token('9')]]));
   const { asked, ask } = accounts();
-  assert.equal(await new AccountLink(ORIGIN, store, ask).ticket('probe'), 'ticket-for-a');
+  assert.equal(await ticketOf(new AccountLink(ORIGIN, store, ask)), 'ticket-for-a');
   assert.equal(store.kept.get(`session@${ORIGIN}`), token('a'));
   assert.equal(asked.length, 3);
   const refusing = ((url: string) =>
@@ -96,7 +99,7 @@ test('a session the accounts no longer know is let go and a new guest made, once
         ? Response.json({ token: token('c') })
         : Response.json({ error: 'not signed in' }, { status: 401 }),
     )) as typeof fetch;
-  await assert.rejects(new AccountLink(ORIGIN, memoryStore(), refusing).ticket('probe'), SignInDown);
+  await assert.rejects(new AccountLink(ORIGIN, memoryStore(), refusing).ticket('test-room'), SignInDown);
 });
 
 test('a tab whose session is refused takes the one another tab signed in to, and never writes over it', async () => {
@@ -105,13 +108,13 @@ test('a tab whose session is refused takes the one another tab signed in to, and
   const words = 'Your sign-in lapsed after 30 days away: sign in again.';
   const ask = (async (_url: string, init?: RequestInit) => {
     const authorization = (init?.headers as Record<string, string>)['Authorization'];
-    if (authorization === `Bearer ${token('b')}`) return Response.json({ ticket: 'signed-in' });
+    if (authorization === `Bearer ${token('b')}`) return Response.json({ ticket: 'signed-in', room: 'test-room' });
     // The other tab signs in while this one's lapsed session is being refused.
     assert.equal(await signing.signIn('Mariner', 'long enough'), null);
     return Response.json({ error: words }, { status: 401 });
   }) as typeof fetch;
   const refused = new AccountLink(ORIGIN, store, ask);
-  assert.equal(await refused.ticket('probe'), 'signed-in');
+  assert.equal(await ticketOf(refused), 'signed-in');
   assert.equal(store.kept.get(refused.key), token('b'), 'the sign-in is kept');
   assert.equal(refused.said, null, 'signed in, so told of no lapse');
 });
@@ -120,8 +123,8 @@ test('a tab whose own guest failed leaves the one another tab made', async () =>
   const store = memoryStore();
   const { ask } = accounts();
   const down = (() => Promise.resolve(new Response('', { status: 502 }))) as typeof fetch;
-  const failing = new AccountLink(ORIGIN, store, down).ticket('probe');
-  await new AccountLink(ORIGIN, store, ask).ticket('probe');
+  const failing = new AccountLink(ORIGIN, store, down).ticket('test-room');
+  await new AccountLink(ORIGIN, store, ask).ticket('test-room');
   await assert.rejects(failing, SignInDown);
   assert.equal(store.kept.get(`session@${ORIGIN}`), token('a'));
 });
@@ -137,14 +140,14 @@ test('a page told its sign-in lapsed keeps the words for the account screen, and
       return Promise.resolve(Response.json({ error: words }, { status: 401 }));
     if (authorization === `Bearer ${token('8')}`)
       return Promise.resolve(Response.json({ error: 'You are not signed in: sign in first.' }, { status: 401 }));
-    return Promise.resolve(Response.json({ ticket: 'ticket' }));
+    return Promise.resolve(Response.json({ ticket: 'ticket', room: 'test-room' }));
   }) as typeof fetch;
   const unknown = new AccountLink(ORIGIN, memoryStore(new Map([[`session@${ORIGIN}`, token('8')]])), ask);
-  await unknown.ticket('probe');
+  await unknown.ticket('test-room');
   assert.equal(unknown.said, null, 'a token the accounts do not know says nothing');
   const store = memoryStore(new Map([[`session@${ORIGIN}`, token('9')]]));
   const link = new AccountLink(ORIGIN, store, ask);
-  assert.equal(await link.ticket('probe'), 'ticket');
+  assert.equal(await ticketOf(link), 'ticket');
   assert.deepEqual([store.kept.get(link.key), link.said], [token('a'), words], 'a new guest, told why');
   assert.equal(await link.signIn('Mariner', 'long enough'), null);
   assert.equal(link.said, null, 'signed in again');
@@ -163,13 +166,13 @@ test('accounts that do not answer in time, or answer nonsense, give no ticket, a
         reject(new DOMException('late', 'TimeoutError'));
       });
     })) as typeof fetch;
-  await assert.rejects(new AccountLink(ORIGIN, memoryStore(), silent, 5).ticket('probe'), SignInDown);
+  await assert.rejects(new AccountLink(ORIGIN, memoryStore(), silent, 5).ticket('test-room'), SignInDown);
   let answers = 0;
   const nonsense = (() =>
     Promise.resolve(answers++ === 0 ? new Response('<html>') : Response.json({ token: token('d') }))) as typeof fetch;
   const link = new AccountLink(ORIGIN, memoryStore(), nonsense);
-  await assert.rejects(link.ticket('probe'), SignInDown);
-  await assert.rejects(link.ticket('probe'), SignInDown);
+  await assert.rejects(link.ticket('test-room'), SignInDown);
+  await assert.rejects(link.ticket('test-room'), SignInDown);
   assert.equal(answers, 3, 'the guest was asked for again after the first failed');
 });
 
@@ -182,10 +185,10 @@ test('accounts that refuse too many tries give no ticket, and say how long to wa
               { error: 'Too many tries: wait a minute.' },
               { status: 429, headers: { 'Retry-After': '60' } },
             )
-          : Response.json(url.endsWith('/v1/guest') ? { token: token('e') } : { ticket: 'ticket' }),
+          : Response.json(url.endsWith('/v1/guest') ? { token: token('e') } : { ticket: 'ticket', room: 'test-room' }),
       )) as typeof fetch;
   for (const refused of ['/v1/guest', '/v1/ticket']) {
-    const asking = new AccountLink(ORIGIN, memoryStore(), refusing(refused)).ticket('probe');
+    const asking = new AccountLink(ORIGIN, memoryStore(), refusing(refused)).ticket('test-room');
     await assert.rejects(asking, (error) => error instanceof TooManyTries && error.waitMs === 60_000, refused);
   }
 });
@@ -253,7 +256,7 @@ test("signing in takes the account's session in place of this browser's guest, a
   assert.equal(store.kept.get(link.key), token('a'), 'a refused sign-in keeps the guest');
   assert.equal(await link.signIn('Kestrel', 'a long password'), null);
   assert.equal(store.kept.get(link.key), token('7'));
-  assert.equal(await link.ticket('probe'), 'ticket-for-7');
+  assert.equal(await ticketOf(link), 'ticket-for-7');
   assert.equal(asked.at(-1)?.authorization, `Bearer ${token('7')}`);
   const silent = (() => Promise.resolve(new Response('<html>', { status: 502 }))) as typeof fetch;
   await assert.rejects(new AccountLink(ORIGIN, memoryStore(), silent).signIn('Kestrel', 'a long password'), SignInDown);

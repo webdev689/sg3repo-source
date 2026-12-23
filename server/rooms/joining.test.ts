@@ -12,7 +12,7 @@ import { redeem } from '../accounts/tickets.ts';
 
 /** A room online named `room`, whose tickets the accounts redeem and whose files they keep, as its object asks them
  *  to; tickets are for a new guest's account unless given its session's `token`. */
-function online(room = 'probe') {
+function online(room = 'test-room') {
   const made = accounts();
   const { database } = made.deps;
   const saves = Object.assign(new SavesForTests(), {
@@ -55,11 +55,11 @@ test("sockets from the /64s of one IPv6 /48 are counted as one network's", () =>
 test("an account's file is loaded from the accounts as it joins, and the files its run saves are kept there", async () => {
   const { host, clock, ticketFor, guest } = online();
   const token = await guest();
-  const first = await joined(host, '203.0.113.9', await ticketFor('probe', token));
+  const first = await joined(host, '203.0.113.9', await ticketFor('test-room', token));
   assert.equal(first.welcome().saved, null, 'none yet');
   playedToTheAccount(host, clock, first);
   await settled();
-  const again = await joined(host, '203.0.113.9', await ticketFor('probe', token));
+  const again = await joined(host, '203.0.113.9', await ticketFor('test-room', token));
   assert.match(again.welcome().saved ?? '', /"alias":"Kestrel"/);
   assert.equal((await joined(host, '198.51.100.7', await ticketFor())).welcome().saved, null, "another's is its own");
 });
@@ -67,11 +67,11 @@ test("an account's file is loaded from the accounts as it joins, and the files i
 test("a ticket's slot picks the commander: each loads and keeps its own file, and none reaches another's", async () => {
   const { host, clock, ticketFor, guest } = online();
   const token = await guest();
-  const second = await joined(host, '203.0.113.9', await ticketFor('probe', token, 1));
+  const second = await joined(host, '203.0.113.9', await ticketFor('test-room', token, 1));
   playedToTheAccount(host, clock, second);
   await settled();
   for (const slot of [0, 2, 3])
-    assert.equal((await joined(host, '203.0.113.9', await ticketFor('probe', token, slot))).welcome().saved, null);
-  const again = await joined(host, '203.0.113.9', await ticketFor('probe', token, 1));
+    assert.equal((await joined(host, '203.0.113.9', await ticketFor('test-room', token, slot))).welcome().saved, null);
+  const again = await joined(host, '203.0.113.9', await ticketFor('test-room', token, 1));
   assert.match(again.welcome().saved ?? '', /"alias":"Kestrel"/);
 });

@@ -2,7 +2,7 @@
 // that keeps what the room sends it.
 
 import { Builder, ByteBuffer } from 'flatbuffers';
-import { FromRoom, FromRoomBody, Stepped, Welcome } from '../../generated/messages/ts/from_room.ts';
+import { FromRoom, FromRoomBody, People, Stepped, Welcome } from '../../generated/messages/ts/from_room.ts';
 import {
   Acts,
   type Flags,
@@ -12,6 +12,7 @@ import {
   type Options,
   ToRoom,
   ToRoomBody,
+  Walk,
 } from '../../generated/messages/ts/to_room.ts';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import type { Close } from './closes.ts';
@@ -61,8 +62,47 @@ export function inputsBytes(inputs: readonly PageInput[]): Uint8Array {
   return builder.asUint8Array().slice();
 }
 
-/** A room's message: a welcome, or how the player's run stands. */
-export function readFromRoom(bytes: Uint8Array): { welcome: WelcomeRead } | { stepped: SteppedRead } {
+/** Where a page says its commander walks, wearing `look`. */
+export function walkBytes({
+  when = 0,
+  x = 0,
+  z = 20,
+  yaw = 0,
+  walking = false,
+  look = [0, 2, 1, 1, 1, 0, 4],
+} = {}): Uint8Array {
+  const builder = new Builder(128);
+  const body = Walk.createWalk(builder, when, x, z, yaw, walking, Walk.createLookVector(builder, look));
+  ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Walk, body));
+  return builder.asUint8Array().slice();
+}
+
+/** A commander a shared place says is there. */
+export interface PersonRead {
+  readonly player: number;
+  readonly name: string | null;
+  readonly pledge: string | null;
+  readonly x: number;
+  readonly z: number;
+  readonly walking: boolean;
+  readonly look: number[];
+}
+
+function peopleOf(message: FromRoom): PersonRead[] {
+  const people = new People();
+  message.body(people);
+  return Array.from({ length: people.peopleLength() }, (_none, index) => {
+    const person = people.people(index)!;
+    const [player, name, pledge] = [person.player(), person.name(), person.pledge()];
+    const look = [...(person.lookArray() ?? [])];
+    return { player, name, pledge, x: person.x(), z: person.z(), walking: person.walking(), look };
+  });
+}
+
+/** A room's message: a welcome, how the player's run stands, or who is in a shared place. */
+export function readFromRoom(
+  bytes: Uint8Array,
+): { welcome: WelcomeRead } | { stepped: SteppedRead } | { people: PersonRead[] } {
   const buffer = new ByteBuffer(bytes);
   if (!FromRoom.bufferHasIdentifier(buffer)) throw new Error('not a message from a room');
   const message = FromRoom.getRootAsFromRoom(buffer);
@@ -72,6 +112,7 @@ export function readFromRoom(bytes: Uint8Array): { welcome: WelcomeRead } | { st
     const [protocol, player, tickHz] = [welcome.protocol(), welcome.player(), welcome.tickHz()];
     return { welcome: { protocol, player, tickHz, saved: welcome.saved(), seed: welcome.seed() } };
   }
+  if (message.bodyType() === FromRoomBody.People) return { people: peopleOf(message) };
   const stepped = new Stepped();
   message.body(stepped);
   return { stepped: { sequence: stepped.sequence(), fingerprint: stepped.fingerprint() } };
@@ -100,6 +141,11 @@ export class PageSocket implements Socket {
     const first = this.read()[0];
     if (!first || !('welcome' in first)) throw new Error('no welcome');
     return first.welcome;
+  }
+
+  /** Who the shared place last said is there. */
+  people(): PersonRead[] {
+    return this.read().findLast((message) => 'people' in message)?.people ?? [];
   }
 
   /** The answers received, read. */

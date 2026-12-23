@@ -121,11 +121,13 @@ export class AccountLink {
     return `discord@${this.origin}`;
   }
 
-  /** A one-time ticket to join `room` with the commander in `slot`. Fails as `answered` does. */
-  ticket(room: string, slot = 0): Promise<string> {
+  /** A one-time ticket to join `room` with the commander in `slot`, and the room it names: the player's own where
+   *  `room` is `RUN`. Fails as `answered` does. */
+  ticket(room: string, slot = 0): Promise<{ readonly ticket: string; readonly room: string }> {
     return this.answered(
       (token) => this.send('POST', '/v1/ticket', { room, slot }, token),
-      ({ status, body: { ticket } }) => (status === 200 && typeof ticket === 'string' ? ticket : null),
+      ({ status, body: { ticket, room: named } }) =>
+        status === 200 && typeof ticket === 'string' && typeof named === 'string' ? { ticket, room: named } : null,
     );
   }
 

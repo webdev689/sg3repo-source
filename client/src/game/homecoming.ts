@@ -161,9 +161,15 @@ export function landingSignal(t: number) {
   if (elapsed < 1.5) return elapsed;
   return elapsed < 2.28 ? 1.5 + (elapsed - 1.5) * (2 / 0.78) : -1;
 }
+/** The commanders who share the city, as a room online says (`net/courtLink.ts`). */
 export interface CourtPresence {
   readonly selfId: string;
   roster(): Parameters<CourtActors['figures']>[0];
+  /** Where the commander is, each frame drawn from their landing until they leave. */
+  stands(here: { x: number; z: number; yaw: number; walking: boolean; look: NonNullable<HomeFrame['look']> }): void;
+  /** Each frame of the visit, where the commander stands `still` behind a menu. */
+  frame(still: boolean): void;
+  leave(): void;
 }
 export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence) {
   const actors = new CourtActors();
@@ -228,6 +234,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     const start = t < HOME_TIMING.control;
     const transfer = start && frame.departure === undefined ? landingSignal(t) : -1;
     const awake = !start && frame.departure === undefined;
+    const before = { x: player.x, z: player.z };
     if (awake) {
       player.yaw += frame.turn;
       player.pitch = Math.min(1.37, Math.max(-1.32, player.pitch + frame.tilt));
@@ -245,6 +252,10 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       player.bob += distance * 3.16 * Math.hypot(frame.x, frame.z);
       // A foot lands as the eye is lowest.
       if (Math.floor(player.bob / TURN - 0.75) > stride) frame.hear?.('court.step');
+    }
+    if (t >= HOME_TIMING.skip && frame.departure === undefined && frame.look) {
+      const { x, z, yaw } = player;
+      presence?.stands({ x, z, yaw, walking: x !== before.x || z !== before.z, look: frame.look });
     }
     const people = crowd.sample(t, scene.sight, awake ? player : undefined);
     const near = people
