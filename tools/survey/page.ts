@@ -14,6 +14,7 @@ import { baseMap, drawMap, drawMini, drawProfile, roadInk, side, wardInk, type R
 import { Hands } from './hands.ts';
 import type { Answer, Assets, Draw, Extent, Frame, Hit } from './messages.ts';
 import { notes } from './notes.ts';
+import { SortiePage } from './sortiePage.ts';
 import { roadCamera, roadViews, shot, subject, title, viewGroups, viewKeys } from './views.ts';
 
 declare const ASSETS: Assets;
@@ -76,6 +77,7 @@ const hits: Hit[] = [];
 function drawCharts() {
   if (!base) return;
   drawMap(pen('map'), site, base, { route, closed, selected: selected.kind, gaps });
+  mission.chart(pen('map'));
   drawMini(pen('mini'), site, canvas('map'), cam);
 }
 function select(next: Site) {
@@ -219,6 +221,7 @@ function survey(seed: number, shape = list('formation').value as Shape) {
     base = baseMap(region, Object.assign(document.createElement('canvas'), { width: side, height: side }));
     list('weather').options[3]!.text = province.storm;
     brief();
+    mission.survey(region);
   }, 30);
 }
 
@@ -351,7 +354,7 @@ function advance(dt: number) {
 }
 
 const hands = new Hands(canvas('render'), find('pad'), find('stick'), {
-  moved: () => !mapped && !free && fly(true),
+  moved: () => !mapped && !free && !mission.on && fly(true),
   tapped: (x, y) => testing && strike('shot', [x, y]),
   turned: ({ yaw, pitch }) => {
     if (!cam) return;
@@ -361,6 +364,7 @@ const hands = new Hands(canvas('render'), find('pad'), find('stick'), {
   },
   key: (key) => {
     if (key === 'm') open(!mapped);
+    if (mission.on) return;
     if (key === 'escape') hide(false);
     if (mapped) return;
     if (key === 'escape' && free) look(view);
@@ -371,13 +375,15 @@ const hands = new Hands(canvas('render'), find('pad'), find('stick'), {
   },
 });
 
+const mission = new SortiePage(hands, calm, { field: (on) => open(!on), charts: drawCharts });
+
 function fromAbove(by: Camera): Camera {
   const edge = region.radius - 2,
     held = (value: number) => Math.max(-edge, Math.min(edge, value)),
     [x, z] = [held(by.x), held(by.z)];
   return { ...by, x, z, y: Math.max(Math.max(0, site.height(x, z)) + 1.75, Math.min(710, by.y)) };
 }
-function ask(): Draw {
+function ask(dt: number): Draw {
   const scale = Math.min(1.35, 1080 / innerWidth, 770 / innerHeight);
   return {
     type: 'draw',
@@ -401,6 +407,7 @@ function ask(): Draw {
     steady: calm,
     walk: walking,
     hit: hits.shift(),
+    mission: mission.ask(dt),
   };
 }
 let last = 0;
@@ -416,12 +423,13 @@ function animate(now: number) {
   if (free && cam) cam = fromAbove(hands.move(cam, dt, walking));
   if (touring) advance(dt);
   busy = true;
-  worker!.postMessage(ask());
+  worker!.postMessage(ask(dt));
 }
 function framed(frame: Frame) {
   busy = false;
   if (frame.epoch !== epoch) return;
   show('loading', false);
+  if (frame.mission && mission.on) mission.framed(frame.mission);
   const { broken, cuts } = frame.damage;
   if (frame.gaps.join() !== gaps.join()) gaps = frame.gaps;
   if (frame.walk && walking && cam) cam = { ...cam, x: frame.cam.x, y: frame.cam.y, z: frame.cam.z };
@@ -450,15 +458,17 @@ function start() {
     if (data.type === 'ready') {
       ready = true;
       for (const made of document.querySelectorAll<HTMLButtonElement>('#brief button')) made.disabled = false;
-      if (base) open(false);
+      mission.ready();
     }
   });
-  const drawn = canvas('render').transferControlToOffscreen();
-  worker.postMessage({ type: 'start', canvas: drawn, ...ASSETS }, [drawn]);
+  const [drawn, hud] = [canvas('render').transferControlToOffscreen(), canvas('hud').transferControlToOffscreen()];
+  worker.postMessage({ type: 'start', canvas: drawn, hud, ...ASSETS }, [drawn, hud]);
 }
 
 /** What the map holds under a press: a place, a crossing, a site, a road, or open ground. */
 function onMap(at: XZ) {
+  if (mission.on) return open(false);
+  if (mission.place(at)) return drawCharts();
   const near = (reach: number) => (spot: XZ) => distance(at, spot) < reach * region.radius;
   if (site.brief.mode !== 'Operations' && distance(at, site.brief.centre) < site.brief.radius * 0.55)
     return visit(site.brief.view);

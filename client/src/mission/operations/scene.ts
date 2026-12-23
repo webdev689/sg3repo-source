@@ -58,6 +58,8 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
     holdWeather = false,
     fieldTime = t,
     steady = false,
+    /** Drawn into the same frame, before the weather. */
+    also?: (g: FieldG) => void,
   ) {
     const air = forecast(op, cam, t, setting);
     if (holdWeather) air.weather.lightning = 0;
@@ -207,6 +209,7 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
     const image = panthers[heading];
     if (image) g.sprite(image, x, deploy.y - 0.26, z, 6, 4);
     damage?.draw(g, revision, fieldTime, steady, visible);
+    also?.(g);
     drift(g, op, t, air);
     g.end();
   };

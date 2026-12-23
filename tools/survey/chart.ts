@@ -37,7 +37,7 @@ const lotInk: Partial<Record<LotKind, string>> = { garden: '#6d8a4c', glasshouse
 
 /** Metres to the map's own units, for a region of either size. */
 const scaleOf = (op: Region) => side / (2 * op.radius);
-const on = (op: Region, p: XZ): [number, number] => [side / 2 + p.x * scaleOf(op), side / 2 + p.z * scaleOf(op)];
+export const on = (op: Region, p: XZ): [number, number] => [side / 2 + p.x * scaleOf(op), side / 2 + p.z * scaleOf(op)];
 
 function stroke(g: Pen, op: Region, line: XZ[], ink: string, width: number, dash: number[] = []) {
   Object.assign(g, { strokeStyle: ink, lineWidth: width, lineJoin: 'round', lineCap: 'round' });

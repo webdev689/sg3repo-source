@@ -17,6 +17,7 @@
     "tools/crawl/flat.ts",
     "tools/crawl/scenes.ts",
     "tools/crawl/standIn.ts",
+    "tools/survey/sortieView.ts",
     "tools/survey/worker.ts"
   ],
   "exclude": ["client/**/*.test.ts"]

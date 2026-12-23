@@ -19,7 +19,8 @@ job:
 
 ## Not settled
 
-What the jobs are, who the squad fights, how it gets across an area, and how much of an area one mission uses.
+What the jobs are, who the squad fights, how it gets across an area, and how much of an area one mission uses. The size
+and going on foot are being tried: [[A Mission Is Tried on Foot, 800 m Across]].
 
 Links: [[Operations]], [[Operations' Names and Mission Types]], [[Game Design]],
 [[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]

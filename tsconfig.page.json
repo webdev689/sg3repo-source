@@ -20,6 +20,8 @@
     "site/panel/*ForTests.ts",
     "tools/survey/worker.ts",
     "tools/survey/build.ts",
+    "tools/survey/sheets.ts",
+    "tools/survey/sortieView.ts",
     "tools/survey/sweep.ts",
     "tools/survey/regionCheck.ts",
     "tools/survey/*.test.ts",

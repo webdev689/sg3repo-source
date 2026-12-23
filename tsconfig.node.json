@@ -28,7 +28,6 @@
     "tools/sound/board/take.ts",
     "tools/sound/board/*.test.ts",
     "tools/sound/*.test.ts",
-    "tools/survey/build.ts",
     "tools/words",
     "vite.config.ts",
     "eslint.config.js",

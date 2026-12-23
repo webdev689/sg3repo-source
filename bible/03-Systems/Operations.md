@@ -11,8 +11,8 @@ code:
 # Operations
 
 Whole regions made from a seed: land, roads, towns, a city and the weather over them, for squads to come back to under
-different orders. It is a place to look at and walk through so far. It has no enemies, objectives or driving, and the
-live game holds none of it ([[Larger Cities and a Detailed Pass Come Before Operations' Gameplay]]).
+different orders. It is a place to look at and walk through so far, with one mission to try its size on. The live game
+holds none of it ([[Larger Cities and a Detailed Pass Come Before Operations' Gameplay]]).
 
 ## See it
 
@@ -94,6 +94,32 @@ picks an anchor, an area, the weather's seed and sometimes a closed road. A squa
 ([[Open Areas Have Set Jobs, Like Helldivers]]); what the modes are to be is open
 ([[Operations' Names and Mission Types]]).
 
+## The mission prototype
+
+The survey's page can play one mission, to try its size with ([[A Mission Is Tried on Foot, 800 m Across]]). Nothing of
+it ships.
+
+- `planSortie(ground, seed, width)` (`tools/survey/sortiePlan.ts`) picks a circle with at least five places in it, all
+  of them on ground a soldier can reach from the landing: three jobs, up to two extras and the way out.
+- `Sortie` (`sortie.ts`) is its rules, for one soldier. Pace, stamina, the Claret, the creatures' health and strikes and
+  the way out's 45 and 15 seconds are the game's and [[Game Design]]'s own figures.
+- `SortieView` (`sortieView.ts`) draws it with the game's own creatures, hands, vitals, compass and prompts.
+- `fly` (`sortiePilot.ts`) plays a mission by itself, for the tests.
+
+**Stand-ins**, each the owner's to decide: the three jobs, the creatures and how many come, supplies, and the return
+after four seconds down. The creatures move at twice their pace in the opening, since in the open a walking soldier
+leaves them behind. It has no sound, no throwables, no call-ins, no controller and no squad.
+
+A soldier played by the program, who never stops to look round, was timed on ten regions:
+
+| Across | Middle | Range |
+| --- | --- | --- |
+| 600 m | 7.0 min | 5.0 to 8.3 |
+| 800 m | 8.0 min | 4.6 to 8.7 |
+| 1,200 m | 10.9 min | 5.5 to 14.4 |
+
+A person takes longer. Running straight across 800 m takes about 2.6 minutes with the opening's stamina.
+
 ## How it is drawn
 
 - **The land** is lit and sloped at each corner of the grid, and triangles blend it, so no tile shows an edge. A road's
@@ -110,8 +136,8 @@ picks an anchor, an area, the weather's seed and sometimes a closed road. A squa
 - Timed on a software GPU only, where a city street at 540 by 338 takes about 4 s to draw and the wall 6 s. The page's
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Buildings have no insides, but for the receiving bay.
-- Nothing walks or drives here but the survey's own eye. Enemies' paths, vehicles and climbing need the same plan the
-  painters read.
+- Only the mission prototype's soldier and creatures walk here, over a 2 m grid from the same parts the painters read.
+  Vehicles and climbing need that plan too.
 
 ## Where the city's ideas come from
 

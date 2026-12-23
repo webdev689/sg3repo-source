@@ -67,19 +67,25 @@ export class Hands {
     this.stick = { x: 0, y: 0 };
   }
 
+  /** The keys and the stick as a soldier's steps, ahead and to the right, and whether to run. */
+  steps() {
+    const axis = (ahead: string, back: string) => Number(this.held.has(ahead)) - Number(this.held.has(back));
+    return { ahead: axis('w', 's') - this.stick.y, right: axis('d', 'a') + this.stick.x, run: this.held.has('shift') };
+  }
+
   /** Where the eye goes in `dt` seconds, at a walk or in flight. Shift hurries both. */
   move(cam: Camera, dt: number, walking: boolean): Camera {
     const [slow, fast] = walking ? [5, 10] : [48, 135],
       step = (this.held.has('shift') ? fast : slow) * dt;
-    const axis = (ahead: string, back: string) => Number(this.held.has(ahead)) - Number(this.held.has(back));
-    const right = (axis('d', 'a') + this.stick.x) * step,
-      ahead = (axis('w', 's') - this.stick.y) * step,
+    const by = this.steps(),
+      right = by.right * step,
+      ahead = by.ahead * step,
       level = ahead * Math.cos(cam.pitch),
       [cos, sin] = [Math.cos(cam.yaw), Math.sin(cam.yaw)];
     return {
       ...cam,
       x: cam.x + right * cos + level * sin,
-      y: cam.y + ahead * Math.sin(cam.pitch) + axis('e', 'q') * step,
+      y: cam.y + ahead * Math.sin(cam.pitch) + (Number(this.held.has('e')) - Number(this.held.has('q'))) * step,
       z: cam.z + right * sin - level * cos,
     };
   }
