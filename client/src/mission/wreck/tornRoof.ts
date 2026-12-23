@@ -77,6 +77,8 @@ export function tornRoof(g: G, t: number, steady: boolean) {
     const h = (r() * 6 + (steady ? 0 : t) * (0.18 + r() * 0.12)) % 6;
     const u = x + (r() - 0.5) * 6.8 + 0.31 * h,
       v = 4 + r() * 8;
+    // A flake right in front of the eye would show as the bare triangle it is.
+    if (Math.hypot(u - g.cam.x, 9.15 - h - g.cam.y, v - g.cam.z) < 2.2) continue;
     g.tri([u, 9.15 - h, v], [u + 0.019, 9.19 - h, v], [u + 0.03, 9.13 - h, v + 0.04], j % 3 ? '#ffe3a9' : steel);
   }
 }

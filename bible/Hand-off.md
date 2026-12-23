@@ -108,7 +108,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker, and
   finding the hatch and the west seal with no labels or HUD prompts ([[Breakables Use Visual Cues]]). The Flicker's
   seven new calls are measured, but not yet heard by the owner.
-- The wreck's long walks on a real graphics card, a phone and online: seen on a software GPU only.
+- The wreck's long walks on a real graphics card, a phone and online, and the Pumps' and the Ossuary's with real keys:
+  seen on a software GPU only.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
 - The wreck with no health coming back, and Second Wind's own recovery: the scripted pilot finishes the campaign so, but
   no one has played it.
