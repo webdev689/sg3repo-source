@@ -36,8 +36,9 @@ check on timing and length; and asked whether to build only its first version:
 - **Every sound's settings are on one sheet**: what it is for, its recording, how loud it is, when it must hit, how long
   it may last and what stops it.
 - **A sound that misses its moment, runs too long or is heard too loud fails the check** ([[Changing a Sound]]).
-- **The four things the owner named wait for the owner's picks.** The first three are picked:
-  [[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]].
+- **The four things the owner named wait for the owner's picks.** All are picked:
+  [[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]] and
+  [[The Game's Music Goes Back to the First Album]].
 
 ## Claude's calls
 

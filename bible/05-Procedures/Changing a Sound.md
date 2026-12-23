@@ -29,7 +29,7 @@ sounds and measures the same on any machine, in about two minutes for all of the
 - **survey**, **gallery**, **vault**, **bridge**, **sky**: each place's room and music, past the music's end, 45 s; the
   survey with what the camera passes, as `game/surveyTrack.ts` follows it.
 - **pumps** and **quarantine**: the pump gallery's and the quarantine's own music, 24 s each.
-- **fight**: the hunt, running, the Crimson firing, its reload, and firing again, 20 s.
+- **fight**: a fight in the wreck, running, the Crimson firing, its reload, and firing again, 20 s.
 - **foes**: enemies near and far on each side, and a Flicker's charge as the player turns past it, 16 s.
 - **guns**: a gun of each maker at its own rate and then its reload, over the wreck's fight, 40 s.
 - **door**: the vents and the wreck's door giving way, at the breach's own times, 14 s.

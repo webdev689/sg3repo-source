@@ -58,11 +58,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]), and a planet's orbit of 50, once
   measured to run smoothly ([[Up to 50 Players See Each Other in a Planet's Orbit]]).
-- **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. The step
-  outside, the landing, the boost, the recorders and the boss play what was picked there
-  ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]]). Still to come: the music, which
-  the owner wants back as it was on The Hollow Orbit's first album, and other sounds for the boss's core opening and
-  the boss releasing its brood.
+- **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
+  picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]]), and the
+  music is back to the first album's ([[The Game's Music Goes Back to the First Album]]). Still the owner's to say:
+  whether fights in the wreck play "Search detail", what the Iron Vow and Sol Court play, and other sounds for the
+  boss's core opening and the boss releasing its brood.
 - **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for
   the HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters,
   online players can only inspect. Until the room pairs helpers with casualties, `rules::recovery` lets one helper
@@ -86,10 +86,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - Two people in Sol Court or aboard one vessel from two homes: tried with one real page among scripted players on one
   machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
-- In play: the owner's recordings, the picks from the sound board, the enemies' footsteps, the heartbeat, the close
-  rounds, and Sol Court's and the menus' sounds, measured and tested offline only; the levelled effects
-  ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's new
-  sound, the vessel's theme, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and
+- In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the
+  heartbeat, the close rounds, and Sol Court's and the menus' sounds, measured and tested offline only; the levelled
+  effects ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's
+  new sound, the vessel's theme, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and
   riflemen who hold their distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
 - The steadier picture on a real graphics card: its look in motion, and what the vessel's and Sol Court's smoother edges
   and pictures cost there.

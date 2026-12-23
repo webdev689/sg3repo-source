@@ -73,13 +73,13 @@ export interface Cue {
   readonly room: string;
   /** How loud, dB. */
   readonly level?: number;
-  /** The piece it plays, where not one of its own (`orbit.score.<cue>.0`). */
+  /** The piece it plays: a track of the first album, or the vessel's theme. */
   readonly piece?: string;
   /** It plays once through, not round and round. */
   readonly once?: boolean;
   /** `room`: no music, only the room. `area`: a fight that leaves the area's own music playing. */
   readonly plays?: string;
-  /** It is a fight, whose drums lift with the action. */
+  /** It is a fight, whose music lifts with the action. */
   readonly fight?: boolean;
   /** The cue of the area a fight is in, for one that plays the area's music. */
   readonly area?: string;

@@ -80,6 +80,7 @@ export function chosen(line: Line, option: Option | undefined, volume: number): 
     Object.assign(next, option.set);
     // Music that no longer plays has no level.
     if ('plays' in option.set) for (const gone of ['level', 'piece']) delete next[gone];
+    if ('piece' in option.set) delete next['plays'];
   }
   // A volume set by ear is the owner's pick, so the sound waits for none.
   if (volume) delete next['waits'];

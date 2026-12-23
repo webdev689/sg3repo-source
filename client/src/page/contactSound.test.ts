@@ -75,15 +75,11 @@ function page() {
     'hull.ductRight': { file: 'studio/hull.ductRight', gain: 0.45 },
   };
   const picked = {
-    tension: { file: 'audio-v3/tension', gain: 0.5 },
     cave: { file: 'audio-v3/cave', gain: 0.4 },
-    score: { file: 'audio-v3/score', gain: 0.5 },
     hum: { file: 'audio-v3/hum', gain: 0.4 },
   };
   const routes = {
-    'orbit.score.signal.0': { slot: 'tension' },
     'orbit.room.gallery': { slot: 'cave' },
-    'orbit.score.title.0': { slot: 'score' },
     'orbit.room.bridge': { slot: 'hum' },
   };
   const audio = {
@@ -125,12 +121,12 @@ function page() {
     createBuffer: testBuffer,
     decodeAudioData(bytes: ArrayBuffer) {
       const file = files[new Uint8Array(bytes)[0]!]!;
-      if (file.startsWith('v6/')) {
+      if (file.startsWith('album/')) {
         const take = testBuffer(1, 20 * EFFECT_RATE, EFFECT_RATE);
         take.getChannelData(0)[EFFECT_RATE / 20] = 1;
         return Promise.resolve({ ...take, file });
       }
-      const duration = file === 'audio-v3/score' ? 19.2 : 25.6;
+      const duration = 25.6;
       const length = Math.round(duration * EFFECT_RATE);
       // Every take at the rule's own loudness, so it is levelled by 1.
       const getChannelData = () => new Float32Array(2048).fill(0.063);
@@ -177,15 +173,15 @@ test('cold contacts resolve once, preserve yaw on replay, respect pause and vani
   assert.equal(starts.length, 1);
   assert.equal(starts[0]?.file, 'freesound/hull.ductLeft');
   assert.ok(pans[2]! < pans[1]! && pans[1]! < pans[0]! && pans[0]! < 0);
-  // Signal also preloads both passages.
+  // Signal's piece is the pumps' too, and the quarantine's comes ahead.
   assert.deepEqual(
-    files.filter((file) => file.startsWith('v6/')),
-    ['v6/signal', 'v6/wreck'],
+    files.filter((file) => file.startsWith('album/')),
+    ['album/signal', 'album/wreck'],
   );
-  // The piece, its room, both passages, and the owner's picks for the sheet's sounds.
+  // The piece, its room and the one ahead, and the owner's picks for the sheet's sounds.
   const sheet = new Set(Object.values(SOUNDS).map(({ recording }) => 'freesound/' + recording));
   const picks = files.filter((file) => sheet.has(file));
-  assert.equal(score.state().decoded, 4 + new Set(picks).size);
+  assert.equal(score.state().decoded, 3 + new Set(picks).size);
   host.hidden(true);
   host.run([right, { kind: 'pause', paused: true }]);
   host.hidden(false);

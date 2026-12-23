@@ -45,8 +45,9 @@ after generation and the campaign fingerprint in `crates/mission/agreed.txt`. Th
 Dorset joint table. The native and WebAssembly flights must agree on the entire campaign and vault practice.
 Use a fresh local practice profile for the full introduction. Existing save and audio keys stay the same.
 
-The `firstlights` pack supplies the title, the descent into Raum and Sol Court before their market's crowd, 12 mission
-themes and three percussion tracks. The game still uses the owner's v3 mix for the rooms, effects and original cue gains
+The `mission` pack supplies the music, The Hollow Orbit's first album, and the `opening` pack its film's score
+([[The Game's Music Goes Back to the First Album]]). The `firstlights` pack supplies the descent into Raum and Sol Court
+before their market's crowd. The rooms and effects are the owner's v3 mix
 ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]).
 The `armory` pack, the owner's `Stargrim-Armory-v13-Handguns-R5.html` (22110389 bytes, SHA-256
 `943129b7a3b323c56a69db4277765234a575e5cb921bebf1d8ef54195ebf617f`), supplies [[The Armory and the Honorblade]].
@@ -62,7 +63,7 @@ must be outside the checkout. Never replace an existing stage in place.
 npm ci
 cargo xtask schema
 cargo xtask wasm
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 firstlights armory master aftermath motion vehicle keel conquest opening
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 mission armory master aftermath motion vehicle keel conquest opening
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev

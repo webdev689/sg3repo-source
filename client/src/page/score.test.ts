@@ -27,7 +27,7 @@ test('aliases share one decode, inherit final levels once and respect intentiona
   assert.equal(first.gain, mix.slots.rotary.gain);
   assert.equal(adjusted?.gain, 0.4 * 0.72);
   assert.equal(adjusted?.rate, 0.72);
-  for (const id of ['sentry-aim', 'orbit.score.hunt.1', 'unknown', 'constructor', '__proto__']) {
+  for (const id of ['sentry-aim', 'album/unknown', 'unknown', 'constructor', '__proto__']) {
     assert.equal(await bank.buffer(id), undefined);
   }
   assert.deepEqual(files, ['audio-v3/index', 'audio-v3/effects', 'audio-v3/engine']);
@@ -63,7 +63,7 @@ test('a stale manifest and a failed individual file can be retried independently
   await assert.rejects(bank.buffer('panther.idle'), /Expected the v3 mix/);
   await assert.rejects(bank.buffer('panther.idle'), /offline/);
   assert.equal(bank.count, 0);
-  assert.ok(await bank.buffer('orbit.score.title.0'));
+  assert.ok(await bank.buffer('album/title'));
   assert.ok(await bank.buffer('panther.idle'));
   assert.equal(files.filter((name) => name === 'audio-v3/index').length, 1);
 });
@@ -105,8 +105,8 @@ test("warm-up readies the v3 effects, the owner's picks in their place and the h
   assert.equal(await bank.buffer('hull.unknown'), undefined);
 });
 
-test('shared takes keep phase, the battle loop lifts on action and plays on into the boss', async () => {
-  const { audio, load, files, voices, context } = studio();
+test('each place plays its own music, crossfaded in time, and a fight lifts its on action', async () => {
+  const { audio, load, files, decoded, voices, context } = studio();
   const score = new Score(load);
   score.cue('title');
   assert.deepEqual(files, []);
@@ -114,9 +114,9 @@ test('shared takes keep phase, the battle loop lifts on action and plays on into
   await score.ready();
   assert.equal(score.state().error, '');
   const [title, bridge] = voices;
-  assert.equal(title?.buffer?.file, 'audio-v3/score');
+  assert.equal(title?.buffer?.file, 'album/title');
   assert.equal(bridge?.buffer?.file, 'freesound/hum', "the owner's pick for the hum");
-  near(title?.next?.gain.value, music('title') * 0.5);
+  near(title?.next?.gain.value, music('title'));
   near(bridge?.next?.gain.value, gainOf(-6.56) * 0.4);
   context.currentTime = 2.5;
   score.cue('survey');
@@ -124,26 +124,24 @@ test('shared takes keep phase, the battle loop lifts on action and plays on into
   assert.ok(title?.stopTime);
   assert.ok(bridge?.stopTime);
   const survey = voices[2]!;
-  assert.equal(survey.buffer?.file, 'audio-v3/theme-survey');
+  assert.equal(survey.buffer?.file, 'album/survey');
   assert.equal(voices.length, 4);
-  // The fake parameter records the entire envelope. At 3.383 s the opening
-  // fade has settled and the final bar's fade has not started yet.
-  survey.next!.gain.value = survey.next!.gain.ramps[15]![0];
   context.currentTime = 3.383;
-  score.cue('hunt');
+  score.cue('siege');
   await score.ready();
   assert.equal(score.state().layers, 1);
   assert.equal(score.state().error, '');
-  const [, , , , hunt, vault] = voices;
-  assert.ok(hunt && vault);
-  assert.equal(hunt.buffer?.file, 'audio-v3/battle');
-  assert.equal(hunt.startTime, 2.512 + 1);
-  assert.equal(hunt.offset, 1);
-  assert.equal(vault.startTime, context.currentTime + 0.012);
+  const [, , , , siege, wind] = voices;
+  assert.ok(siege && wind);
+  assert.equal(siege.buffer?.file, 'album/siege');
+  assert.ok(decoded.includes('album/siege.drums'), 'with its drums');
+  assert.equal(siege.startTime, 2.512 + 1);
+  assert.equal(siege.offset, 1);
+  assert.equal(wind.startTime, context.currentTime + 0.012);
   assert.ok(survey.stopTime);
   // Mid-fade the squared normalized gains sum to one.
-  const outgoing = survey.next!.gain.ramps.at(-9)![0] / (music('survey') * 0.5);
-  const incoming = hunt.next!.gain.ramps[7]![0] / (music('hunt') * 0.5);
+  const outgoing = survey.next!.gain.ramps.at(-9)![0] / music('survey');
+  const incoming = siege.next!.gain.ramps[7]![0] / music('siege');
   assert.ok(Math.abs(outgoing ** 2 + incoming ** 2 - 1) < 1e-9);
   context.currentTime = 4.35;
   score.fx('gatling');
@@ -151,8 +149,8 @@ test('shared takes keep phase, the battle loop lifts on action and plays on into
   assert.equal(shot.buffer?.file, 'effects:rotary');
   // Levelled by the rule, not by its take's gain in the mix: the rotary's +6 dB trim no longer lifts it over the rest.
   near(shot.next!.next!.gain.value, levelOf('gatling'));
-  const base = music('hunt') * 0.5;
-  assert.deepEqual(hunt.next?.gain.targets.slice(-2), [
+  const base = music('siege');
+  assert.deepEqual(siege.next?.gain.targets.slice(-2), [
     [base * 1.18, shot.startTime],
     [base, shot.startTime! + 2.1],
   ]);
@@ -160,8 +158,7 @@ test('shared takes keep phase, the battle loop lifts on action and plays on into
   await score.ready();
   assert.equal(score.state().layers, 1);
   assert.equal(score.state().location, 'vault');
-  assert.equal(vault.stopTime, undefined);
-  assert.equal(hunt.stopTime, undefined);
+  assert.ok(siege.stopTime && wind.stopTime);
   score.fx('roar');
   assert.equal(voices.at(-1)?.buffer?.file, 'freesound/roar');
   score.fx('awakeCut');
@@ -266,7 +263,7 @@ test('stale downloads cannot restart a skipped scene or emit a burst after pause
     score.cue('title');
     score.unlock(audio);
     score.fx('roar');
-    if (cancel === 'skip') score.cue('hunt');
+    if (cancel === 'skip') score.cue('bulwark');
     if (cancel === 'pause') {
       score.pause(true);
       score.pause(false);
@@ -275,7 +272,7 @@ test('stale downloads cannot restart a skipped scene or emit a burst after pause
     if (cancel === 'late') context.currentTime += 1;
     await score.ready();
     await settle();
-    assert.equal(score.state().current, cancel === 'skip' ? 'hunt' : 'title');
+    assert.equal(score.state().current, cancel === 'skip' ? 'bulwark' : 'title');
     assert.equal(voices.length, 2, cancel);
     assert.equal(score.state().effects, 0);
     assert.equal(score.state().error, '');
@@ -322,7 +319,7 @@ test('a missing room does not silence music, and a later press restores it witho
     }
     return load(id);
   });
-  score.cue('hunt');
+  score.cue('bulwark');
   score.unlock(audio);
   await score.ready();
   assert.equal(reads, 2);
@@ -339,47 +336,18 @@ test('a missing room does not silence music, and a later press restores it witho
   assert.equal(score.state().location, 'vault');
 });
 
-test('slow percussion joins a running pair in phase, then cannot leak into a skipped cue', async () => {
-  for (const skip of [false, true]) {
-    const { audio, context, load, voices } = studio();
-    let allow!: () => void;
-    const waiting = new Promise<void>((resolve) => {
-      allow = resolve;
-    });
-    const score = new Score((name) => (name === 'audio-v3/drill' ? waiting.then(() => load(name)) : load(name)));
-    score.cue('siege');
-    score.unlock(audio);
-    await settle();
-    assert.equal(score.state().layers, 1);
-    assert.equal(score.state().location, 'flats');
-    const main = voices[0]!;
-    context.currentTime += 0.9;
-    if (skip) score.cue('title');
-    allow();
-    await score.ready();
-    await settle();
-    const percussion = voices.find((voice) => voice.buffer?.file === 'audio-v3/drill');
-    if (skip) assert.equal(percussion, undefined);
-    else {
-      assert.ok(percussion);
-      assert.equal(percussion.offset, main.offset! + percussion.startTime! - main.startTime!);
-      assert.equal(score.state().layers, 2);
-    }
-  }
-});
-
 test('after a skirmish the sky starts over on the battle’s bar line, and a new fight before it rejoins in time', async () => {
   const { audio, context, load, voices } = studio();
   const score = new Score(load);
   score.unlock(audio);
   score.cue('siege');
   await score.ready();
-  const first = voices.find((voice) => voice.buffer?.file === 'audio-v3/battle')!.startTime!;
+  const first = voices.find((voice) => voice.buffer?.file === 'album/siege')!.startTime!;
   context.currentTime += 3;
   let before = voices.length;
   score.cue('sky');
   await score.ready();
-  const sky = voices.slice(before).find((voice) => voice.buffer?.file === 'audio-v3/theme-sky')!;
+  const sky = voices.slice(before).find((voice) => voice.buffer?.file === 'album/sky')!;
   assert.equal(sky.offset, 0);
   assert.ok(Math.abs(sky.startTime! - (first + 2 * BAR)) < 1e-9, `${sky.startTime} after ${first}`);
   context.currentTime += 0.5;
@@ -387,7 +355,7 @@ test('after a skirmish the sky starts over on the battle’s bar line, and a new
   score.cue('siege');
   await score.ready();
   for (const voice of voices.slice(before)) {
-    if (!/battle|drill/.test(voice.buffer!.file)) continue;
+    if (voice.buffer!.file !== 'album/siege') continue;
     assert.ok(voice.offset! >= 0, `${voice.buffer!.file} from ${voice.offset}`);
     const beat = (voice.startTime! - voice.offset! - first) / BAR;
     assert.ok(Math.abs(beat - Math.round(beat)) < 1e-6, `${voice.buffer!.file} is ${beat} bars in`);
@@ -406,8 +374,8 @@ test('a passage starts its piece on the bar line of the fight before it, and at 
     await score.ready();
     return voices.slice(before).find((voice) => voice.offset === 0 && !voice.loop)?.startTime ?? NaN;
   };
-  await play('hunt');
-  const first = voices.find((voice) => voice.buffer?.file.startsWith('audio-v3/'))!.startTime!;
+  await play('bulwark');
+  const first = voices.find((voice) => voice.buffer?.file === 'album/bulwark')!.startTime!;
   for (const name of ['pumps', 'quarantine']) {
     const bars = ((await play(name)) - first) / BAR;
     assert.ok(Math.abs(bars - Math.round(bars)) < 1e-6, `${name} is ${bars} bars in`);
@@ -466,8 +434,8 @@ test('a slow main track lets ambience fill the gap while live', async () => {
   const waiting = new Promise<void>((resolve) => {
     allow = resolve;
   });
-  const score = new Score((name) => (name === 'audio-v3/battle' ? waiting.then(() => load(name)) : load(name)));
-  score.cue('hunt');
+  const score = new Score((name) => (name === 'album/bulwark' ? waiting.then(() => load(name)) : load(name)));
+  score.cue('bulwark');
   score.unlock(audio);
   await settle();
   await new Promise<void>((resolve) => setTimeout(resolve, 65));
@@ -698,7 +666,7 @@ test('the first sounds start downloading as the page opens, and each is fetched 
     [
       'audio-v3/index',
       'audio-v3/effects',
-      'audio-v3/theme-title',
+      'album/title',
       'freesound/hum',
       'audio-v3/thruster',
       'studio/index',

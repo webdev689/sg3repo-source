@@ -1,7 +1,7 @@
 """Pack the selected effects into one download. Loops stay separate for playback on demand.
 
 Each offset and size covers a whole WAV, header included. The selected gains already include the review trims.
-Keep the original effects and clocks. Give each mission cue its own orchestration and combat pulse.
+Keep the original effects and clocks. The music is the first album's (derive_album.py), so its routes here go unused.
 """
 
 import hashlib
@@ -33,22 +33,6 @@ def check_bank(bank):
                 raise ValueError(f"Unknown cue in {name}")
 
 
-def arrange(index):
-    """Substitute only the music routes, inheriting the gain of each approved parent once."""
-    slots, routes = index["slots"], index["routes"]
-    gains = {event: slots[route["slot"]]["gain"] for event, route in routes.items()
-             if event.startswith("orbit.score.") and event.endswith(".0")}
-    for event, route in routes.items():
-        match = re.fullmatch(r"orbit[.]score[.]([a-z]+)[.]([01])", event)
-        if not match:
-            continue
-        cue, layer = match.groups()
-        name = ("theme-" if layer == "0" else "pulse-") + cue
-        slots[name] = {"gain": gains[f"orbit.score.{cue}.0"], "file": f"audio-v3/{name}"}
-        route.pop("reason", None)
-        route["slot"] = name
-
-
 def derive(stage: Path) -> dict[str, bytes]:
     """Read and verify every selected recording, including the loops served directly from the staged pack."""
     runtime = stage / PACKS[0] / "Runtime"
@@ -72,6 +56,5 @@ def derive(stage: Path) -> dict[str, bytes]:
         else:
             raise ValueError(f"Invalid loop flag for {name}")
     index = {"revision": bank["revision"], "slots": slots, "routes": bank["routes"], "sequences": bank["sequences"]}
-    arrange(index)
     manifest = json.dumps(index, sort_keys=True, separators=(",", ":")).encode()
     return {"effects.bin": bytes(effects), "index.json": manifest}

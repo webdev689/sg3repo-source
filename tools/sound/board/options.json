@@ -5,53 +5,10 @@
       "kind": "music",
       "names": ["hunt"],
       "options": [
-        { "id": "area", "words": "No fight music: the area’s own music plays on", "set": { "plays": "area" } },
-        { "id": "room", "words": "No music at all, only the room and the fight", "set": { "plays": "room" } },
         {
-          "id": "tension",
-          "words": "An older, slower track the game no longer uses",
-          "set": { "piece": "tension", "level": -8.21 }
-        },
-        {
-          "id": "battle",
-          "words": "An older battle track the game no longer uses",
-          "set": { "piece": "battle", "level": -9.81 }
-        }
-      ]
-    },
-    {
-      "kind": "music",
-      "names": ["siege"],
-      "options": [
-        { "id": "area", "words": "No fight music: the area’s own music plays on", "set": { "plays": "area" } },
-        { "id": "room", "words": "No music at all, only the room and the fight", "set": { "plays": "room" } },
-        {
-          "id": "tension",
-          "words": "An older, slower track the game no longer uses",
-          "set": { "piece": "tension", "level": -8.08 }
-        },
-        {
-          "id": "battle",
-          "words": "An older battle track the game no longer uses",
-          "set": { "piece": "battle", "level": -9.68 }
-        }
-      ]
-    },
-    {
-      "kind": "music",
-      "names": ["bulwark"],
-      "options": [
-        { "id": "area", "words": "No fight music: the area’s own music plays on", "set": { "plays": "area" } },
-        { "id": "room", "words": "No music at all, only the room and the fight", "set": { "plays": "room" } },
-        {
-          "id": "tension",
-          "words": "An older, slower track the game no longer uses",
-          "set": { "piece": "tension", "level": -7.95 }
-        },
-        {
-          "id": "battle",
-          "words": "An older battle track the game no longer uses",
-          "set": { "piece": "battle", "level": -9.55 }
+          "id": "album",
+          "words": "“Search detail”, the first album’s music for these fights",
+          "set": { "piece": "album/hunt", "level": -11.9 }
         }
       ]
     }

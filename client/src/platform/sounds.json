@@ -1164,24 +1164,31 @@
     "radio": { "use": "A radio chirp", "recording": "radio", "seconds": 0.33, "level": -9.9 }
   },
   "music": {
-    "title": { "use": "The title screen", "room": "bridge", "level": -7.58 },
-    "survey": { "use": "The flight over Raum", "room": "flats", "level": -9.77, "once": true },
-    "wreck": { "use": "Waking in the wreck", "room": "gallery", "level": -5.36, "fade": 0.71 },
-    "identity": { "use": "Remembering who you are", "room": "gallery", "level": -5.36 },
-    "signal": { "use": "Searching the wreck", "room": "gallery", "level": -4.73, "inside": true, "fade": 1.05 },
+    "title": { "use": "The title screen", "room": "bridge", "piece": "album/title", "level": -7.1 },
+    "survey": { "use": "The flight over Raum", "room": "flats", "piece": "album/survey", "level": -14.09 },
+    "wreck": { "use": "Waking in the wreck", "room": "gallery", "piece": "album/wreck", "level": -4.78, "fade": 0.71 },
+    "identity": { "use": "Remembering who you are", "room": "gallery", "piece": "album/identity", "level": -8.28 },
+    "signal": {
+      "use": "Searching the wreck",
+      "room": "gallery",
+      "piece": "album/signal",
+      "level": -2.55,
+      "inside": true,
+      "fade": 1.05
+    },
     "pumps": {
       "use": "The pump rooms",
       "room": "vault",
+      "piece": "album/signal",
       "level": -7.35,
-      "piece": "v6/signal",
       "once": true,
       "inside": true
     },
     "quarantine": {
       "use": "The quarantine wards",
       "room": "gallery",
+      "piece": "album/wreck",
       "level": -8.08,
-      "piece": "v6/wreck",
       "once": true,
       "inside": true,
       "fade": 1.6
@@ -1191,18 +1198,38 @@
     "hunt": {
       "use": "A fight in the wreck",
       "room": "vault",
-      "level": -8.21,
       "fight": true,
       "area": "signal",
-      "inside": true
+      "inside": true,
+      "plays": "area"
     },
-    "bulwark": { "use": "The boss fight", "room": "vault", "level": -7.95, "fight": true, "area": "signal" },
-    "release": { "use": "After the boss, on the way out", "room": "vault", "level": -6.25, "fade": 0.29 },
-    "sky": { "use": "Out on the flats", "room": "flats", "level": -5.84, "fade": 0.36 },
-    "siege": { "use": "A fight on the flats", "room": "flats", "level": -8.08, "fight": true, "area": "sky" },
-    "arrival": { "use": "The ride home", "room": "bridge", "level": -6.04 },
-    "vessel": { "use": "Aboard the Iron Vow", "room": "bridge", "level": -11.76 },
-    "aftermath": { "use": "Meeting Venn aboard", "room": "bridge", "level": -6.25 }
+    "bulwark": {
+      "use": "The boss fight",
+      "room": "vault",
+      "piece": "album/bulwark",
+      "level": -13.4,
+      "fight": true,
+      "area": "signal"
+    },
+    "release": {
+      "use": "After the boss, on the way out",
+      "room": "vault",
+      "piece": "album/release",
+      "level": -7.87,
+      "fade": 0.29
+    },
+    "sky": { "use": "Out on the flats", "room": "flats", "piece": "album/sky", "level": -9.96, "fade": 0.36 },
+    "siege": {
+      "use": "A fight on the flats",
+      "room": "flats",
+      "piece": "album/siege",
+      "level": -13.6,
+      "fight": true,
+      "area": "sky"
+    },
+    "arrival": { "use": "The ride home", "room": "bridge", "piece": "album/arrival", "level": -9.36 },
+    "vessel": { "use": "Aboard the Iron Vow", "room": "bridge", "piece": "music/vessel", "level": -11.76 },
+    "aftermath": { "use": "Meeting Venn aboard", "room": "bridge", "piece": "album/aftermath", "level": -10.27 }
   },
   "rooms": {
     "bridge": { "use": "The ship's hum", "level": -6.56, "echo": 0.28 },

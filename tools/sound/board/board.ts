@@ -223,7 +223,11 @@ function rowOf(kind: Kind, name: string): HTMLElement {
   if (options.length) {
     const now = element('button', { type: 'button', 'data-option': '' }, [
       element('b', {}, ['Now']),
-      kind === 'music' ? 'The fight music in the game today' : 'The sound in the game today',
+      kind !== 'music'
+        ? 'The sound in the game today'
+        : game.music[name]!['plays']
+          ? 'No fight music in the game today: the area’s own plays on'
+          : 'The fight music in the game today',
     ]);
     now.addEventListener('click', () => {
       change(kind, name, { option: '' });

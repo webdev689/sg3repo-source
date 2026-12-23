@@ -24,7 +24,8 @@ function mixer() {
   const buffers: Float32Array[] = [];
   fixture.audio.createBuffer = (numberOfChannels, length, sampleRate) => {
     const samples = new Float32Array(length);
-    buffers.push(samples);
+    // The calls keep their own rate; the music is cut at the mixer's.
+    if (sampleRate === 44100) buffers.push(samples);
     return { numberOfChannels, length, sampleRate, getChannelData: () => samples } as unknown as AudioBuffer;
   };
   return { ...fixture, buffers };

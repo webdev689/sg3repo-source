@@ -65,8 +65,6 @@ export class Score {
   private target = '';
   private arrival: HomeScore | null = null;
   private epoch: number | null = null;
-  private intensity: Loop | null = null;
-  private lastAction = -Infinity;
   private current = '';
   private place = '';
   private seq = 0;
@@ -144,10 +142,8 @@ export class Score {
     this.last.clear();
     if (this.track) release(this.track, this.audio.currentTime, action === 0 ? 1.2 : 0.6);
     if (this.room) release(this.room, this.audio.currentTime, 0.45);
-    if (this.intensity) release(this.intensity, this.audio.currentTime, 0.34);
-    this.track = this.room = this.intensity = null;
+    this.track = this.room = null;
     this.epoch = null;
-    this.lastAction = -Infinity;
     this.restoreMusic(this.audio.currentTime);
     this.arrival.play(action);
   }
@@ -368,10 +364,7 @@ export class Score {
     const start = sample.start ?? t - (sample.offset ?? 0);
     this.active.set(src, { src, gain, effect: name, pan: panner.pan, start, ...(actor !== undefined && { actor }) });
     if ((name === 'panthers' || name === 'strafe') && sample.offset) fadeIn(gain, t);
-    if (soundOf(name).lifts) {
-      this.lastAction = t;
-      surge(this.current, this.track, this.intensity, t);
-    }
+    if (soundOf(name).lifts) surge(this.current, this.track, t);
     const ducked = (soundOf(name).ducks ?? 0) - (name === 'strafe' ? (sample.offset ?? 0) : 0);
     if (ducked > 0) {
       const param = buses.score.gain;
@@ -435,7 +428,7 @@ export class Score {
       volume: this.level,
       paused: this.paused,
       context: this.audio?.state || 'locked',
-      layers: this.intensity ? 2 : this.track ? 1 : 0,
+      layers: this.track ? 1 : 0,
       effects: this.active.size,
       error: this.failure,
     };
@@ -464,21 +457,16 @@ export class Score {
       room = cue?.room;
     if (!audio || !buses || !bank || !room || this.paused || (name === this.current && !this.incomplete)) return;
     const ticket = ++this.seq;
-    // Two passages play a phrase of their own once. A fight's drums belong to the fight's own piece.
-    const phrase = cue.once && cue.piece;
     const silence = cue.plays === 'room' || this.played;
-    const combat = cue.fight && !cue.piece && !silence;
-    const id = 'orbit.score.' + name;
     const stillHere = () => ticket === this.seq && !this.paused;
     const repairing = name === this.current;
     this.retryCueAt = Infinity;
     this.incomplete = true;
     const errors: string[] = [];
-    // `optional`: a layer the mix may leave empty, as a battle loop does a percussion it lacks.
-    const read = async (key: string, optional = false) => {
+    const read = async (key: string) => {
       try {
         const sample = await bank.buffer(key);
-        if (!sample && !optional) throw Error('unmapped sound');
+        if (!sample) throw Error('unmapped sound');
         return sample;
       } catch (error) {
         errors.push(key + ' ' + String(error));
@@ -486,11 +474,10 @@ export class Score {
       }
     };
     const begin = audio.currentTime + 0.012;
-    const lead = silence ? Promise.resolve(undefined) : read(cue.piece ?? id + '.0');
+    const lead = silence || !cue.piece ? Promise.resolve(undefined) : read(cue.piece);
     // The flight over Raum plays the studio's outdoor loop. Every other room keeps its v3 take.
     const bed = read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);
     bank.ahead(name);
-    const percussion = combat ? read(id + '.1', true) : Promise.resolve(undefined);
     // Warm the calls at the breach, before the gallery. A failed prefetch can retry at the encounter.
     if (cue.inside) void bank.buffer('orbit.flickerCharge').catch(() => undefined);
 
@@ -500,7 +487,7 @@ export class Score {
     let started = false;
     const atmosphere = bed.then(async (sample) => {
       if (!stillHere()) return;
-      // With a frozen clock all three layers can be committed in order
+      // With a frozen clock both layers can be committed in order
       // without consuming any playback time.
       if (!started && offline) await lead;
       else if (!started)
@@ -538,12 +525,12 @@ export class Score {
       if (this.epoch !== null && wait) this.epoch += Math.ceil((earliest - this.epoch) / wait) * wait;
       else if (this.epoch === null || cut) this.epoch = earliest;
       // A passage's piece plays from its first bar, so it waits for the bar line of the music it follows.
-      const steps = phrase && this.track ? 1 / BAR : 5;
+      const steps = cue.once && this.track ? 1 / BAR : 5;
       const phase = cut ? 0 : Math.ceil((earliest - this.epoch) * steps) / steps;
       const t = this.epoch + phase;
       const fade = cue.fade ?? (silence ? 1.6 : 0.55);
       if (music && !this.played) {
-        // The flight over Raum and the two passages play their phrase once. Every other cue repeats.
+        // The two passages play their phrase once. Every other cue repeats.
         const finish = cue.once ? this.finish : undefined;
         this.track = blend(audio, this.track, music, buses.score, gainOf(cue.level ?? 0), t, fade, phase, finish);
       } else if (this.track) {
@@ -551,31 +538,8 @@ export class Score {
         fadeOut(this.track, t, fade);
         this.track = null;
       }
-      if (this.intensity && !repairing) {
-        fadeOut(this.intensity, t, Math.min(fade, 0.58));
-        this.intensity = null;
-      }
       this.current = name;
-      await Promise.all([
-        atmosphere,
-        percussion.then(async (sample) => {
-          if (offline) await atmosphere;
-          if (!stillHere()) return;
-          if (!sample || !music) {
-            if (this.intensity) {
-              fadeOut(this.intensity, audio.currentTime, 0.45);
-              this.intensity = null;
-            }
-            return;
-          }
-          const when = Math.max(t, audio.currentTime + 0.003);
-          const offset = phase + (when - t);
-          this.intensity = blend(audio, this.intensity, sample, buses.score, 0.35, when, fade, offset);
-          const level = this.intensity.gain.gain;
-          if (when - this.lastAction < 1.6) level.setTargetAtTime(0.46 * sample.gain, when + fade, 0.12);
-          level.setTargetAtTime(0.075 * sample.gain, when + fade + 1.85, 0.82);
-        }),
-      ]);
+      await atmosphere;
       if (!stillHere()) return;
       this.incomplete = errors.length > 0;
       this.failure = errors.join(', ');

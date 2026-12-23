@@ -1,7 +1,11 @@
-// The v6 tracks contain a sync pulse, pre-roll and two matching edges. Locate
+// The album's tracks contain a sync pulse, pre-roll and two matching edges. Locate
 // the pulse after browser resampling so neither encoder delay nor the pulse
-// itself becomes part of the music. Each passage holds exactly eight bars.
-export function passage(audio: Pick<BaseAudioContext, 'createBuffer'>, input: AudioBuffer): AudioBuffer {
+// itself becomes part of the music. Each holds exactly `seconds` of whole bars.
+export function passage(
+  audio: Pick<BaseAudioContext, 'createBuffer'>,
+  input: AudioBuffer,
+  seconds: number,
+): AudioBuffer {
   const rate = input.sampleRate;
   const left = input.getChannelData(0);
   let power = 0;
@@ -13,7 +17,7 @@ export function passage(audio: Pick<BaseAudioContext, 'createBuffer'>, input: Au
   }
   if (!(power > 0.001)) throw Error('Missing music pilot');
   const start = Math.round(moment / power + 0.3 * rate);
-  const length = Math.round(19.2 * rate);
+  const length = Math.round(seconds * rate);
   if (start + length > input.length) throw Error('Incomplete music passage');
   const result = audio.createBuffer(input.numberOfChannels, length, rate);
   const join = Math.floor(0.018 * rate);
@@ -28,4 +32,14 @@ export function passage(audio: Pick<BaseAudioContext, 'createBuffer'>, input: Au
     }
   }
   return result;
+}
+
+/** A fight's orchestra with its drums, as the album mixes them: both at the level they were recorded. */
+export function together([music, ...others]: readonly AudioBuffer[]): AudioBuffer {
+  for (const other of others)
+    for (let channel = 0; channel < music!.numberOfChannels; channel++) {
+      const [sum, more] = [music!.getChannelData(channel), other.getChannelData(channel)];
+      for (let i = 0; i < sum.length; i++) sum[i]! += more[i]!;
+    }
+  return music!;
 }
