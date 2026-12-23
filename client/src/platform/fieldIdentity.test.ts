@@ -48,6 +48,14 @@ test('the opening recruit rolls one to four traits like any other Starfarer, and
   for (const count of counts) assert.ok(count > 110 && count < 190, counts.join(' '));
 });
 
+test('the recruits who hold Second Wind are the ones the rules let regain health', () => {
+  // The rules roll it themselves: `second_wind_tests.rs` holds the same list.
+  const held = [...Array(200).keys()].filter((seed) =>
+    fieldIdentity({ ...pilot, intro: { seed } }).soldier?.traits.some((trait) => trait.name === 'Second Wind'),
+  );
+  assert.deepEqual(held, [9, 18, 40, 43, 50, 60, 75, 78, 95, 116, 127, 135, 139, 165, 177, 195]);
+});
+
 test('only personal eliminations travel with the field ID across pauses and retries', () => {
   const initial = fieldIdentity(pilot);
   const seen = (kills: number) => fieldIdentity({ ...pilot, intro: { seed: pilot.intro.seed, kills } });

@@ -11,8 +11,8 @@ use crate::tick::DT;
 mod flight;
 mod grip;
 
-pub use flight::{BOOST_CONTACT, GRAVITY, JUMP_SPEED, TAKEOFF, boost_rise};
-const IGNITION: u32 = 4 * 3;
+pub use flight::{BOOST_CONTACT, GRAVITY, boost_rise};
+use flight::{JUMP_SPEED, TAKEOFF};
 
 const RADIUS: f64 = 0.23;
 const STANCE: [(f64, f64); 5] = [(0., 0.), (RADIUS, 0.), (-RADIUS, 0.), (0., RADIUS), (0., -RADIUS)];
@@ -274,13 +274,7 @@ impl Run {
         let me = &mut self.player;
         let movement = &mut me.motion;
         let from_slide = movement.kind == Travel::Slide;
-        // A quick second tap changes the same crouch into the pack launch. A pilot already in
-        // flight fires immediately from their current height. Slide jump has its own compression.
-        movement.tick = match movement.kind {
-            Travel::Jump => movement.tick.min(TAKEOFF),
-            Travel::Fall | Travel::Slide => TAKEOFF,
-            _ => 0,
-        };
+        movement.tick = TAKEOFF;
         movement.kind = if boost { Travel::Boost } else { Travel::Jump };
         movement.landing = None;
         movement.clipped = false;
@@ -290,15 +284,13 @@ impl Run {
         if boost {
             movement.charge_wait = COOLDOWN;
             movement.target = [libm::sin(me.yaw), 0., -libm::cos(me.yaw)];
-            if movement.tick > IGNITION {
-                self.sound("dash");
-            }
         } else if from_slide {
             let speed = max(6.85, hypot(&[me.vx, me.vz]));
             me.vx = libm::sin(me.yaw) * speed;
             me.vz = -libm::cos(me.yaw) * speed;
         }
         self.player.stam -= if boost { 14.0 } else { 10.0 };
+        self.sound(if boost { "dash" } else { "step" });
     }
 
     fn leap(&mut self, pressing: Option<[f64; 2]>) {
@@ -400,12 +392,6 @@ impl Run {
                 self.lift(destination);
             }
         }
-        let movement = self.player.motion;
-        if movement.kind == Travel::Boost && movement.tick == IGNITION {
-            self.sound("dash");
-        } else if movement.kind == Travel::Jump && movement.tick == TAKEOFF {
-            self.sound("step");
-        }
         let movement = &mut self.player.motion;
         if movement.kind == Travel::Slide {
             movement.crouch = track(
@@ -454,22 +440,6 @@ impl Run {
         let (x, z) = (self.player.x, self.player.z);
         let floor = if self.profile.drill { 0. } else { max(self.support(x, z), crate::maze::deck(x, z)) };
         let cap = self.flight_cap(z);
-        // Losing a lip during compression releases the launch, even before the normal sound cue.
-        if matches!(movement.kind, Travel::Jump | Travel::Boost)
-            && movement.tick < TAKEOFF
-            && movement.height > floor + 0.16
-        {
-            self.player.motion.tick = TAKEOFF;
-            if movement.kind == Travel::Boost {
-                self.player.vx = 0.;
-                self.player.vz = 0.;
-                if movement.tick < IGNITION {
-                    self.sound("dash");
-                }
-            } else {
-                self.sound("step");
-            }
-        }
         let movement = &mut self.player.motion;
         if matches!(movement.kind, Travel::Ground | Travel::Slide) && movement.height > floor + 0.16 {
             movement.kind = Travel::Fall;

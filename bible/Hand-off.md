@@ -23,7 +23,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The Hollow Orbit** from the opening to Sol Court and the Iron Vow, played as a Starfarer who meets the commander
   after the transmit ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]), with [[Adaptive Navigation]], [[The Armory and the Honorblade]], the interface UI 01 to
-  09, Hale's rescue and the relay battle.
+  09, Hale's rescue and the relay battle. The wreck's four long walks have their own set pieces, the lost squad's trail
+  and new lines ([[The Intro Gets a Full Pass, as Claude's Own]]).
 - **Four commander slots, chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, pledge,
   title and banner glyph. [[Foundry Pledges Belong to Commander Creation]]. The opening's film always plays
   ([[The Opening Film Always Plays]]).
@@ -40,9 +41,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Connection]], [[The Game Thread]]).
 - **ChatGPT's Boost gauge and damage numbers** ([[The Hollow Orbit's Parts]], [[The Armory and the Honorblade]]): the
   fitted pack's charge above the weapons, and what each hit dealt, with its own switch in Settings.
+- **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
-
 - **Operations, a study of whole regions, is in the repository but not in the game** ([[Operations]]): six worlds, eight
   formations, towns and a walled city of five wards, all from a seed, with walls and ground that break. `npm run survey`
   opens it.
@@ -52,6 +53,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Talk with the owner about Operations' gameplay**, which they asked to leave until its cities were larger and all of
   it had its detailed pass ([[Larger Cities and a Detailed Pass Come Before Operations' Gameplay]]). Its places' names
   and its mission types come up there ([[Operations' Names and Mission Types]]).
+- **Playing together, Sol Court first**: the intro stays solo, the city holds 16, a mission and a vessel four
+  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]). Each player
+  still plays alone in the one placeholder room, whose 16 places nothing shares yet, and the city's walk is the page's
+  own, so the room does not know where anyone stands. No Shores' shared town, groups and invites come over for it
+  ([[Porting from No Shores]]).
 - **The audio pass** ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]): the owner's recordings
   are in, the soldiers' falls too, and what was silent has its sounds, and Sol Court has its recorded market,
   mixed into its music by the freesound workflow ([[Picking Sounds on Freesound]]).
@@ -98,14 +104,19 @@ session's start reads them from GitHub, and each one's detail stays in it.
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
 - The Boost gauge and the damage numbers: tried in that same browser only, a touch screen imitated, and not with a
   controller, a blade, a grenade or online.
-- The retimed jump and Boost Pack, the captions and the deck's HUD: tried in that same browser only, and the Bulwark's
-  earlier jump cue tested offline.
+- The captions and the deck's HUD: tried in that same browser only. The jump and Boost Pack that leave on the press
+  ([[Jumping Is Instant]]), the Bulwark's jump cue retimed to them, the new field prompts and compass waypoints
+  ([[Help Prompts and Waypoints Match the Interface]]) and the commander screen that no longer blinks on a delete:
+  tested offline, the last three drawn in a browser outside the game.
 - The reworded alerts over the Bulwark's fight and the envoys' new lines, in play.
 - A Medpatch raised from the slot in play, its film and its heal.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker, and
   finding the hatch and the west seal with no labels or HUD prompts ([[Breakables Use Visual Cues]]). The Flicker's
   seven new calls are measured, but not yet heard by the owner.
+- The wreck's long walks on a real graphics card, a phone and online: seen on a software GPU only.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
+- The wreck with no health coming back, and Second Wind's own recovery: the scripted pilot finishes the campaign so, but
+  no one has played it.
 - Whether the throw drill's trauma and director effects show at the wreck's height.
 - A page opened in the seconds of a deploy, on the live site: each build's page over the other's files reaches the title
   on the site's own Worker, run locally with a local bucket ([[Deploying]], step 8). The deploy's new steps, the upload
@@ -125,6 +136,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
+- **A human arm on the long guns.** The Armory's 51 long-gun views have the bionic arm painted into the gun, so every
+  Starfarer shows it; only the four handguns and the Honorblade have hands in the six skin tones. The game already
+  draws such hands where a view has them (`hands` in `arms/firearms.ts`).
 - In Discord: removing the No Shores bot; adding the accounts' own address with `/v1/discord/callback` to the Stargrim
   app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off
   ([[The Discord Bot]]).

@@ -289,6 +289,38 @@ test('waiting in place, sprinting and doubling back cannot start a distant instr
   );
 });
 
+// What is said on one unbroken walk from `from` to `to`, at `pace` metres a second.
+function walked(step: Step, from: number, to: number, pace: number, sites = 0, extra: object = {}): string[] {
+  const d = new OrbitDialogue();
+  const said: string[] = [];
+  for (let age = 60; from - (age - 60) * pace > to; age += 0.05) {
+    const z = from - (age - 60) * pace;
+    const { note } = d.read(sample(step, age, 0, sites, { p: { x: 0, z }, furthestZ: z, ...extra }), false);
+    if (note && said.at(-1) !== note.text) said.push(note.text);
+  }
+  return said;
+}
+
+test('the long walk is spoken once each way through it, and a sprint never talks over the hatch or the breakers', () => {
+  const rack = { rack: { broken: -1 } };
+  for (const pace of [3.95, 6.25]) {
+    assert.deepEqual(
+      walked('search', 429, 304, pace, 0, rack).map((line) => line.split(' ').slice(0, 3).join(' ')),
+      ['Iles? Two clicks', 'Your set’s working.', 'Somebody cut their', 'Good. Keep looking.', 'Hatch is buckled.'],
+      `${pace}`,
+    );
+    const pumps = walked('breach', 276, 200, pace);
+    assert.deepEqual(pumps.slice(0, 2), ['That’s our paint. They came through here.', 'Then stay on it.'], `${pace}`);
+    assert.match(pumps.at(-1)!, /breakers/);
+    const cells = walked('survivors', 188, 70, pace);
+    assert.equal(cells[0], 'Somebody thought a suit would help.');
+    assert.match(cells.at(-1)!, /recorders/);
+    const lamps = walked('survivors', 60, -34, pace, 3);
+    assert.deepEqual(lamps.slice(0, 2), ['These lamps are still burning.', 'Leave them be.'], `${pace}`);
+    assert.match(lamps.at(-1)!, /pressure ring/);
+  }
+});
+
 test('the pressure ring warning waits until both copies are safe and the last body is behind you', () => {
   const d = new OrbitDialogue();
   const at = (age: number, z: number, linked: number) =>

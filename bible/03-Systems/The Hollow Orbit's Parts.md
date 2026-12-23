@@ -84,6 +84,7 @@ code:
   - client/src/game/homeRoute.ts
   - crates/mission/src/commands.rs
   - crates/mission/src/tick.rs
+  - crates/mission/src/second_wind.rs
   - crates/mission/src/script.rs
   - crates/mission/src/bounds.rs
   - client/src/page/menu.ts
@@ -188,6 +189,9 @@ personal fire and their own support strikes. Service points follow the existing 
   fingertips and casts a contact shadow on both arms. The close view samples the same rig at
   three times the resolution on each axis, preserving every original centre pixel. Setting him
   down reverses the pickup before the hands withdraw. Reduced motion holds the resting walk pose.
+- **Health** comes back on its own only for a recruit who rolled Second Wind
+  ([[Only Second Wind Gives Health Back on Its Own]]). The room rolls that trait from the recruit's saved
+  seed just as the page does (`second_wind.rs`), and a test on each side holds both to one list of seeds.
 - **The player camera** starts in first person. V, D-pad down or the camera button switches the view
   for the session. In third person, aiming brings the lens in over the right shoulder. The reticle
   converges on the room's line of fire. The room still owns the hit. The camera retracts against
@@ -198,10 +202,11 @@ personal fire and their own support strikes. Service points follow the existing 
   automatic fire lifts it steadily instead, the Gatling least
   ([[Firing Shakes the View a Little Less, the Gatling Least]], `arms/kick.ts`).
 - **Jump and Boost Pack** share Traversal v5's timing. Each pose lasts three room ticks.
-  A second tap during compression keeps the current pose and switches to the boost track.
-  Both moves lift off at frame 5. On level ground a jump lands at 17 and a boost at 26.
-  Firing the pack in the air starts at frame 5 from the current height. The room keeps the
-  11 m unsteered boost reach. Actual ground contact starts each move's own recovery.
+  Both moves start at frame 5, the one that leaves the ground, so the feet rise on the tick
+  after the press; v5's crouch before it is not played ([[Jumping Is Instant]]). On level ground
+  a jump lands at 17 and a boost at 26. A second tap switches to the boost track from the current
+  height. Fired from the deck the pack carries 11 m unsteered, and at the top of a jump 12.9 m.
+  Actual ground contact starts each move's own recovery.
   The body, pack, hands, horizon and wind read the same frame in `arms/jump.ts`.
   The room's flight samples also drive the low-wave warning. Regenerate the passive pack
   with the rack bake from `Stargrim-Traversal-v5.zip` for all 24 jump poses.
@@ -246,6 +251,12 @@ personal fire and their own support strikes. Service points follow the existing 
   [[The Art]]. The deck and bridge share the Keel's depth and lighting targets. The room's `deck.rs`
   and the camera clearance checks follow the circular rail, table and opening. They keep the passage
   and rear furniture from `tools/stargrim/mission_deck.py` and exclude the former command fixtures.
+- **Field prompts** (`scene/prompt.ts`) share one plate, the command strip's bevel with a raised key. A line is written
+  as the wrist writes it, `E   Resupply · Health + frags`; `hud.ts#hint` places it between the loadout and the right
+  thumb's controls. The rescue, the deck's first tips and the city directory draw theirs with the same plate
+  ([[Help Prompts and Waypoints Match the Interface]]).
+- **The compass's waypoints** (`scene/compassPin.ts`) differ by shape as well as color: solid for the nearest station,
+  hollow for the other, framed when tracked, an exclamation mark for a threat, a target for a place with no number.
 - **The galaxy table** opens the Conquest WebGPU 2.1 chart in the same worker. The
   mission sets vessel access. The meeting shows the glass, and free movement on the cleared deck
   enables the controls at the long edge facing the passage. Stand within the width of the glass,
@@ -328,7 +339,8 @@ personal fire and their own support strikes. Service points follow the existing 
   vents, embers and motes each frame, and its panels painted once on 2D canvases. Held call for call and pixel for
   pixel until #56, which added each passage's landmark: the surgical island, the pump well and its bridge, the
   occupied isolation tank, and the Ossuary's torn roof with a cargo rack that falls through it
-  (`mission/wreck/compartments.ts`, `mission/wreck/turbine.ts`, `mission/scene/echoes.ts`).
+  (`mission/wreck/compartments.ts`, `mission/wreck/turbine.ts`, `mission/scene/echoes.ts`). The set pieces between the
+  landmarks, the squad's marks and the growth are `mission/wreck/walk.ts` and the files it names ([[First Contact]]).
 - **The crew** (`mission/crew/`): the comms portrait, the figure and the officer's close-up, painted on 2D canvases in
   the game's thread, every clock counted at 16 Hz. Held pixel for pixel.
 - **The score** plays the owner's 66 takes of the v3 mix

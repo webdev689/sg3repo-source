@@ -81,7 +81,7 @@ fn an_aid_store_heals_once_and_a_cell_ruptures_on_a_shot() {
             }
             rig.tick(IDLE);
             assert!(!rig.run.is_used(store.id), "a healthy pilot took aid");
-            (rig.run.player.hp, rig.run.player.regen) = (39.0, 2.0);
+            rig.run.player.hp = 39.0;
             rig.tick(IDLE);
             assert_eq!(rig.run.player.hp, 79.0);
             assert!(rig.run.is_used(store.id));

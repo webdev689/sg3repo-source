@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Ctx } from './frame.ts';
+import { compassPin, type PinLook } from './compassPin.ts';
 import { edges, REF_SCREEN } from './screen.ts';
 import type { Run } from '../run.ts';
 import { drawCompass, heading, navigation, pins } from './compass.ts';
@@ -169,6 +170,22 @@ test('a single slim compass band contains only direction letters and embedded wa
       assert.ok(ids.every((id) => Math.abs(label.x - id.x) >= 13));
     }
   }
+});
+
+test('a waypoint shows by its shape whether it is the nearest, another, the tracked one or a threat', () => {
+  const shape = (look?: PinLook) => {
+    const rows: string[] = [];
+    const ctx = {
+      fillStyle: '',
+      font: '',
+      fillText: (text: string) => rows.push(text),
+      fillRect: (x: number, y: number, w: number) => rows.push([x, y, w].join()),
+    };
+    compassPin(ctx as unknown as Ctx, 0, 22, '#fff', look);
+    return rows.join(' ');
+  };
+  const looks: PinLook[] = [{}, { threat: true }, { id: 2 }, { id: 2, hollow: true }, { id: 2, framed: true }];
+  assert.equal(new Set(looks.map(shape)).size, looks.length);
 });
 
 test('a staged relay guard holds back the transmat bearing without disclosing a hidden enemy', () => {
