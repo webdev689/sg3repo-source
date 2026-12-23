@@ -14,7 +14,8 @@ code:
   - shared/rooms/tokenBucket.ts#TokenBucket
   - shared/rooms/clock.ts#realClock
   - shared/rooms/portSocket.ts#portSocket
-  - shared/rooms/roomNames.ts#ROOM_NAMES
+  - shared/rooms/roomNames.ts#runRoom
+  - server/rooms/court.ts#openCourtDoor
   - shared/rooms/clockForTests.ts#HandClock
   - shared/rooms/pageForTests.ts
   - shared/rooms/hostForTests.ts
@@ -45,12 +46,16 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | Any other | Sent to the room's object, one for each name |
 
 - A page never reads a refused upgrade's status, so a refusal the page acts on is taken and closed with its reason.
-- **Which rooms exist** is one list, `ROOM_NAMES`, which holds one placeholder until the places the owner has set are
-  built ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
+- **Which rooms exist** (`shared/rooms/roomNames.ts`), as the owner set them
+  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]):
+  - `run-<account>`: a player's own, where they play their run alone. The accounts name it in the ticket they give for
+    `run`, and give no ticket to another account's, so any number of players play at once.
+  - `court`: Sol Court, which up to 16 share. The Worker sends the join to its first copy with a place
+    ([[The Shared City]]).
 - **A room's object** (`roomObject.ts`) is a Durable Object on SQLite, declared by `exports` in `wrangler.jsonc`. It
   holds the room in its memory alone and keeps nothing in storage. Its WebAssembly is made at the first join. Sockets
-  are accepted the standard way, not to hibernate: a room ticks 60 times a second while anyone plays, which keeps it
-  awake, and with no one in it there is no socket to keep.
+  are accepted the standard way, not to hibernate: a room ticks while anyone plays, which keeps it awake, and with no
+  one in it there is no socket to keep.
 - **The host** (`shared/rooms/roomHost.ts`) is the same online and alone. It is handed each socket (to send to and to
   close), a clock, and how a ticket signs in:
   - A socket says hello first, within 5 seconds: the page's protocol, a one-time ticket and the run's settings
@@ -135,7 +140,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 
 ## Limits
 
-- One placeholder room, and the most players a room holds is a placeholder ([[The Room]]).
+- A mission, a vessel and an orbit have no shared room yet.
 - A room keeps nothing: a deploy or a reset empties it, and its players join again.
 - Cloudflare counts joins in each of its locations apart, so the 20 and the 60 a minute are near, not exact; the 4
   places and 8 sockets a network holds in each room hold whatever the location.

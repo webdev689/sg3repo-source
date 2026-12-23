@@ -131,6 +131,11 @@ export class RoomHost {
     this.hosting = hosting;
   }
 
+  /** How many sockets it holds: those that play, and those that wait to. */
+  get held(): number {
+    return this.sockets.size;
+  }
+
   /** A socket opened from `network` (as its limits key it): it has `HELLO_WAIT_MS` to say hello and be signed in. */
   open(socket: Socket, network: string): void {
     if (this.broken) return close(socket, CLOSES.failed);

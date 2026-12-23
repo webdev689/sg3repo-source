@@ -6,6 +6,7 @@ import { Builder, ByteBuffer } from 'flatbuffers';
 import {
   FromRoom,
   FromRoomBody,
+  People,
   Stepped as Answer,
   Welcome as Greeting,
 } from '../../../generated/messages/ts/from_room.ts';
@@ -18,9 +19,11 @@ import {
   Options,
   ToRoom,
   ToRoomBody,
+  Walk,
 } from '../../../generated/messages/ts/to_room.ts';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
-import type { MissionInput, MissionOptions } from '../rules/mission.ts';
+import type { MissionFile, MissionInput, MissionOptions } from '../rules/mission.ts';
+import type { Walked } from './glide.ts';
 
 /** A player's first message from the room: its protocol, their number, its rate, and what it made their run from:
  *  the file it resumes (its JSON, or null for none) and the seed. */
@@ -39,6 +42,29 @@ export interface Stepped {
   readonly kind: 'stepped';
   readonly sequence: number;
   readonly fingerprint: bigint;
+}
+
+type Look = MissionFile['look'];
+
+/** A look's parts, in the order they cross in (`LOOK_OPTIONS`). */
+const LOOK = ['face', 'skin', 'hair', 'beard', 'color', 'headset', 'outfit'] as const satisfies readonly (keyof Look)[];
+
+/** Where the player's commander walks in a place they share, and what they wear. */
+export interface Here extends Walked {
+  readonly look: Look;
+}
+
+/** A commander the room says is in a shared place: their player's number, their callsign, and their Foundry. */
+export interface Person extends Here {
+  readonly player: number;
+  readonly name: string;
+  readonly pledge: string | null;
+}
+
+/** Who is in a shared place, the player themselves too. */
+export interface Everyone {
+  readonly kind: 'people';
+  readonly people: readonly Person[];
 }
 
 /** One tick's input as it is sent: its number, the page's run's fingerprint after it, and what the run took. */
@@ -102,6 +128,39 @@ export function inputsBytes(inputs: readonly Sent[]): Uint8Array<ArrayBuffer> {
   return builder.asUint8Array().slice();
 }
 
+/** Where the player's commander is in the place they share. */
+export function walkBytes({ when, x, z, yaw, walking, look }: Here): Uint8Array<ArrayBuffer> {
+  const builder = new Builder(128);
+  const worn = Walk.createLookVector(
+    builder,
+    LOOK.map((part) => look[part]),
+  );
+  const body = Walk.createWalk(builder, when, x, z, yaw, walking, worn);
+  ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Walk, body));
+  return builder.asUint8Array().slice();
+}
+
+function peopleOf(message: FromRoom): Everyone | null {
+  const read = message.body(new People()) as People | null;
+  if (read === null) return null;
+  const people = Array.from({ length: read.peopleLength() }, (_none, index): Person => {
+    const person = read.people(index)!;
+    const look = Object.fromEntries(LOOK.map((part, index) => [part, person.look(index) ?? 0])) as unknown as Look;
+    return {
+      player: person.player(),
+      name: person.name() ?? '',
+      pledge: person.pledge(),
+      when: person.when(),
+      x: person.x(),
+      z: person.z(),
+      yaw: person.yaw(),
+      walking: person.walking(),
+      look,
+    };
+  });
+  return { kind: 'people', people };
+}
+
 function welcomeOf(message: FromRoom): Welcome | null {
   const read = message.body(new Greeting()) as Greeting | null;
   if (read === null) return null;
@@ -116,7 +175,7 @@ function steppedOf(message: FromRoom): Stepped | null {
 
 /** A room's message, or null for bytes that are none: flatc's TypeScript reads without a verifier, so whatever it
  *  throws on is none too. */
-export function readFromRoom(bytes: Uint8Array): Welcome | Stepped | null {
+export function readFromRoom(bytes: Uint8Array): Welcome | Stepped | Everyone | null {
   const buffer = new ByteBuffer(bytes);
   try {
     if (bytes.length < 8 || !FromRoom.bufferHasIdentifier(buffer)) return null;
@@ -126,6 +185,8 @@ export function readFromRoom(bytes: Uint8Array): Welcome | Stepped | null {
         return welcomeOf(message);
       case FromRoomBody.Stepped:
         return steppedOf(message);
+      case FromRoomBody.People:
+        return peopleOf(message);
       case FromRoomBody.NONE:
       default:
         return null;

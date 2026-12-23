@@ -71,6 +71,7 @@ export class HomeRoute {
   private travel(direction: 'down' | 'up', touch = this.frame?.touch): void {
     if (this.crossing) return;
     this.crossing = direction;
+    if (direction === 'up') this.scene?.presence?.leave();
     this.age = 0;
     this.input.reset(touch, this.platform.pad);
     this.speech.stop();
@@ -183,6 +184,7 @@ export class HomeRoute {
     if (!this.source) return;
     this.leaveDesk();
     this.speech.stop();
+    this.scene?.presence?.leave();
     const source = this.source;
     const boarded = this.boarding === 'waiting' && !!shell?.run && stageOf(shell.run.step).screen === 'hub';
     const restored = boarded || (this.deck && this.started);
@@ -233,6 +235,7 @@ export class HomeRoute {
     }
     if (this.hidden) return;
     this.blocked = !!shell.route || shell.wrist.active || (this.source === 'orbit' && shell.paused);
+    this.scene?.presence?.frame(this.blocked);
     if (this.blocked) {
       this.input.reset(this.frame?.touch ?? shell.touchMode, this.platform.pad);
       return;

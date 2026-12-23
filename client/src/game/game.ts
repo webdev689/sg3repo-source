@@ -5,7 +5,7 @@ import { ARMORY } from '../mission/arms/sheets.ts';
 // plays the ticks its time adds up to at the rules' 60 a second, each with the controls held, and paints the run the
 // way `frame(t)` does: not while it is paused or down. Loaded by the thread's entry while the device is asked for.
 import { realClock } from '../../../shared/rooms/clock.ts';
-import { ROOM_NAMES } from '../../../shared/rooms/roomNames.ts';
+import { COURT, RUN } from '../../../shared/rooms/roomNames.ts';
 import { sizeCanvas } from '../platform/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
@@ -29,6 +29,7 @@ import { AccountLink } from '../net/accounts.ts';
 import { placeOf } from '../net/address.ts';
 import { dialAlone, dialOnline, type RoomThread } from '../net/channels.ts';
 import { aloneCommanders, onlineCommanders } from '../net/commanders.ts';
+import { CourtLink } from '../net/courtLink.ts';
 import { openMissionLink } from '../net/missionLink.ts';
 import { artAt } from '../platform/art.ts';
 import { faces } from '../platform/fonts.ts';
@@ -39,7 +40,7 @@ import { loadMission, type MissionInput, type MissionOptions } from '../rules/mi
 import { controls, hear } from './controls.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
-import { createHomecoming, type CourtPresence } from './homecoming.ts';
+import { createHomecoming } from './homecoming.ts';
 import { GalaxyRoute } from './galaxyRoute.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { Layers, type Showing } from './layers.ts';
@@ -88,7 +89,6 @@ export async function runGame(
   foreground: OffscreenCanvas,
   platform: Platform,
   startRoom: () => RoomThread,
-  presence?: CourtPresence,
 ): Promise<void> {
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
   platform.menus({ kind: 'loading', loading: { kind: 'signal' } });
@@ -126,7 +126,7 @@ export async function runGame(
   const slot = () => commanders.slot;
   const dial =
     place.kind === 'online' && accounts
-      ? dialOnline(place.rooms, ROOM_NAMES[0], accounts, slot)
+      ? dialOnline(place.rooms, RUN, accounts, slot)
       : dialAlone(startRoom, platform.store, slot);
   const said = { line: platform.say.bind(platform), outdated: platform.outdated.bind(platform) };
   let heardPrefs = platform.prefs;
@@ -136,7 +136,12 @@ export async function runGame(
   addEventListener('online', () => link.networkBack());
 
   const galaxy = new GalaxyRoute(device, platform, ARMORY);
-  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, presence));
+  // Online, the city is shared; alone, no one else walks it.
+  const court =
+    place.kind === 'online' && accounts
+      ? new CourtLink(dialOnline(place.rooms, COURT, accounts, slot), realClock)
+      : undefined;
+  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court));
   let portraitAt = '';
   let actorRequest = 0;
   const shell = new Shell(

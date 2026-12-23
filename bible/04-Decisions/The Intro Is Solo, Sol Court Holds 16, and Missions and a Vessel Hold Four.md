@@ -24,8 +24,8 @@ only the missions after it:
 - Sol Court holds up to 16 players at once.
 - A mission, as each is developed, holds up to four players.
 - The inside of a vessel holds up to four players.
-- In a planet's orbit, players only see each other. How many share one is still open
-  ([[How Many Players Share a Planet's Orbit]]).
+- In a planet's orbit, players only see each other. The owner then set how many
+  ([[Up to 50 Players See Each Other in a Planet's Orbit]]).
 
 Links: [[The Server]], [[Sol Court Market Walk]], [[The Intro Stays Contained, and Its Systems Carry Over]],
 [[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]

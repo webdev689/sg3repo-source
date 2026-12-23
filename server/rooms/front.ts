@@ -3,7 +3,7 @@
 
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES, type Close } from '../../shared/rooms/closes.ts';
-import { ROOM_NAMES } from '../../shared/rooms/roomNames.ts';
+import { COURT, runRoom } from '../../shared/rooms/roomNames.ts';
 import { addressKey, addressOf, networkKey } from '../accounts/address.ts';
 import type { Counter } from '../accounts/limits.ts';
 import { pageAllowed } from '../accounts/pages.ts';
@@ -25,10 +25,29 @@ export type Front = { readonly answer: Response } | { readonly refuse: Close } |
 
 const ROOM_PATH = /^\/room\/([^/]+)$/;
 
+/** A player's own room: named after their account, whose ticket alone joins it. */
+const RUN_ROOM = new RegExp(`^${runRoom('')}[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`);
+
 /** The room a request asks to join, by its address, `/room/<name>`, if it is one that exists. */
 export function roomOf(url: string): string | null {
   const name = ROOM_PATH.exec(new URL(url).pathname)?.[1];
-  return name !== undefined && ROOM_NAMES.includes(name) ? name : null;
+  return name !== undefined && (name === COURT || RUN_ROOM.test(name)) ? name : null;
+}
+
+/** What a copy of the city with no place left answers, for the next to be asked. */
+export const COPY_FULL = 503;
+/** The most copies of the city there are: 32 hold 512 commanders.
+ *  shortcut: a join asks each full copy in turn, so past a few dozen copies one object should count their places. */
+const COPIES_MOST = 32;
+
+/** The answer to a join of the city from its first copy with a place, so commanders meet rather than spread out; null
+ *  when none has one. */
+export async function joinCopy(ask: (copy: string) => Promise<Response>): Promise<Response | null> {
+  for (let copy = 1; copy <= COPIES_MOST; copy++) {
+    const answer = await ask(`${COURT}-${copy}`);
+    if (answer.status !== COPY_FULL) return answer;
+  }
+  return null;
 }
 
 function health(settings: FrontSettings): Response {
