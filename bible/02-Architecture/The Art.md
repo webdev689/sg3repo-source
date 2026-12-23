@@ -34,7 +34,8 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   The UI uses the original bare Pause v2 glyphs from the brand kit. The 16 framed panoramas come from
   `tools/stargrim/pause.cjs.in`. A banner update alone can run without the v15 archive.
   The four faction marks and the body strips in the service card use the verified v15 roster source.
-  The field portrait and ID both draw from the shared live portrait rig. The deploy checks
+  The field portrait and ID both draw from the shared live portrait rig, in blocks of two by two
+  ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]). The deploy checks
   the Worker again after each upload batch and stops if any file is missing ([[Deploying]]).
 - **Played on this machine.** `npm run dev` serves the art at the page's own `/art` from the staged builds,
   `../sg3-reference` beside the checkout unless `STARGRIM_REFERENCE` names another, as the Worker serves it.
