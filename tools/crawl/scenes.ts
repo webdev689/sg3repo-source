@@ -104,8 +104,10 @@ async function vessel(device: GPUDevice, target: GPUTexture): Promise<Record<str
   Keel.around(others);
   for (let drawn = 0; drawn < others.length; drawn++) {
     bridge(0);
+    await device.queue.onSubmittedWorkDone();
     await new Promise((done) => setTimeout(done, 60));
   }
+  if (!Keel.around(others).size) throw Error("None of the others' vessels shows in the bridge's windows");
   return { 'vessel: the passage': passage, 'vessel: the bridge': bridge };
 }
 

@@ -36,6 +36,7 @@ function shipOf(raw: unknown): OrbitShip | null {
       ? [{ account: typeof each.account === 'string' ? each.account : null, name: each.name }]
       : [],
   );
+  if (!aboard.length) return null;
   return { place, name, livery, pledge: factions.find((each) => each === pledge) ?? null, crew: aboard };
 }
 
@@ -51,7 +52,7 @@ export function orbitOf({ place, ships }: Readonly<Record<string, unknown>>): Or
 }
 
 export class OrbitLink {
-  /** As last heard since the player came on deck; null before that. */
+  /** As last heard, and kept while the player is off the deck, so it is there as they come back; null before that. */
   orbit: Orbit | null = null;
   private readonly accounts: Pick<AccountLink, 'orbit'>;
   private readonly slot: () => number;
@@ -68,7 +69,7 @@ export class OrbitLink {
    *  frames, so its vessel is gone from the others' windows a while after. */
   frame(aboard: string | null): void {
     if (aboard === null) {
-      [this.asked, this.orbit] = [null, null];
+      this.asked = null;
       return;
     }
     const slot = this.slot();

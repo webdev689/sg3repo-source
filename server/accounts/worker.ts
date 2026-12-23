@@ -30,7 +30,7 @@ export class ForRooms extends WorkerEntrypoint<Env> {
   }
 
   loadSave(account: string, game: string): Promise<string | null> {
-    return loadSave(this.env.DB, account, game);
+    return loadSave(this.env.DB, account, game, Date.now());
   }
 
   keepSave(account: string, game: string, body: string): Promise<boolean> {

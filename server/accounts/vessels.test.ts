@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { savedGame, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
-import { keepSave } from './saves.ts';
-import { aboard } from './vessels.ts';
+import { keepSave, loadSave } from './saves.ts';
+import { UNPAINTED, aboard } from './vessels.ts';
 
 /** Two players in a Company Ada leads, and a third in none. */
 async function company() {
@@ -27,13 +27,18 @@ async function company() {
     clock.now += 1000;
     assert.ok(await keepSave(deps.database, ids[name]!, savedGame(slot), JSON.stringify(file), clock.now));
   };
+  /** The commander is played again: their file is loaded and, until something happens to them, not kept. */
+  const play = async (name: string, slot: number) => {
+    clock.now += 1000;
+    await loadSave(deps.database, ids[name]!, savedGame(slot), clock.now);
+  };
   /** The vessel's room says these are aboard, each with the commander in a slot. */
   const says = async (...there: [name: string, slot: number][]) => {
     const people = there.map(([name, slot]) => ({ account: ids[name]!, network: name, slot }));
     const { gone, vessel } = await aboard(deps.database, id, people);
     return { gone: Object.keys(ids).filter((name) => gone.includes(ids[name]!)), vessel };
   };
-  return { ask, id, ticket, keep, says };
+  return { ask, id, ticket, keep, play, says };
 }
 
 const file = (vessel: string, livery: number, pledge: string | null = null, cleared = true) => ({
@@ -60,7 +65,7 @@ test('one who is not in the Company, or no longer, is let go from its vessel', a
 });
 
 test('the vessel is that of the commander its leader has aboard, else the one they played last', async () => {
-  const { keep, says } = await company();
+  const { keep, play, says } = await company();
   assert.equal((await says(['Ben', 0])).vessel, null, 'they have none');
   await keep('Ada', 0, file('Night Heron', 3, 'Jovian'));
   await keep('Ada', 2, file('Grey Tern', 1));
@@ -68,12 +73,16 @@ test('the vessel is that of the commander its leader has aboard, else the one th
   await keep('Ben', 0, file('Not This One', 2));
   assert.deepEqual((await says(['Ben', 0])).vessel, { name: 'Grey Tern', livery: 1, pledge: null });
   assert.deepEqual((await says(['Ada', 0], ['Ben', 0])).vessel, { name: 'Night Heron', livery: 3, pledge: 'Jovian' });
+  await play('Ada', 0);
+  assert.equal((await says(['Ben', 0])).vessel?.name, 'Night Heron', 'played, though not saved since');
 });
 
-test('a vessel from before they were named is the Iron Vow, and a name others should not read is none', async () => {
+test('a vessel from before they were named is the unpainted Iron Vow, and a name others should not read is none', async () => {
   const { keep, says } = await company();
   await keep('Ada', 0, { cleared: true, pledge: null });
-  assert.deepEqual((await says(['Ada', 0])).vessel, { name: 'Iron Vow', livery: 0, pledge: null });
-  await keep('Ada', 0, file('Fuck You', 2));
-  assert.equal((await says(['Ada', 0])).vessel?.name, '');
+  assert.deepEqual((await says(['Ada', 0])).vessel, { name: 'Iron Vow', livery: UNPAINTED, pledge: null });
+  for (const name of ['Fuck You', 'Stargrim Staff']) {
+    await keep('Ada', 0, file(name, 2));
+    assert.equal((await says(['Ada', 0])).vessel?.name, '', name);
+  }
 });

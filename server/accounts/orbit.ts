@@ -36,22 +36,28 @@ export async function orbit(
 ): Promise<{ readonly place: number; readonly ships: Neighbour[] }> {
   const own = await commanderOf(database, account, slot);
   if (!own) return { place: 0, ships: [] };
-  const ship = (await companyOf(database, account))?.leader ?? account;
-  const { planet, vessel } = (ship === account ? null : await commanderOf(database, ship)) ?? own;
-  // One statement, so two who come at once are not given one place: that their vessel has already, else the lowest
-  // free in the first copy with room for them. A Company's fourth may be a copy's fifty-first, as they are not parted.
+  const leader = (await companyOf(database, account))?.leader ?? account;
+  // While a leader has no vessel yet, each member is aboard their own.
+  const theirs = leader === account ? null : await commanderOf(database, leader);
+  const [ship, { planet, vessel }] = theirs ? [leader, theirs] : [account, own];
+  // One statement, so two who come at once are not given one place: that their vessel has already, unless another has
+  // it too, else the lowest free in the copy the player is in, or the first with room for them. A Company is never
+  // parted, so its members may take a copy past its fifty players, though not past fifty vessels.
   // shortcut: friends are not brought to one copy, until more than one copy fills.
   await database
     .prepare(
       `INSERT INTO orbits (account_id, ship, planet, copy, place, callsign, vessel, livery, pledge, until)
-       WITH RECURSIVE near AS (SELECT ship, copy, place FROM orbits WHERE planet = ?3 AND until > ?8),
-         held AS (SELECT copy, place FROM near WHERE ship = ?2 LIMIT 1),
+       WITH RECURSIVE near AS (SELECT account_id = ?1 AS own, ship, copy, place FROM orbits
+           WHERE planet = ?3 AND until > ?8),
+         held AS (SELECT copy, place FROM near WHERE ship = ?2 AND NOT EXISTS (SELECT 1 FROM near AS other
+           WHERE other.copy = near.copy AND other.place = near.place AND other.ship != ?2) LIMIT 1),
          room (copy) AS (SELECT coalesce((SELECT copy FROM held),
-           (SELECT copy FROM near GROUP BY copy HAVING count(*) < ${ORBIT_PLACES} ORDER BY copy LIMIT 1),
+           (SELECT copy FROM near GROUP BY copy HAVING sum(NOT own) < ${ORBIT_PLACES}
+             ORDER BY max(own) DESC, copy LIMIT 1),
            (SELECT max(copy) + 1 FROM near), 0)),
          spots (place) AS (SELECT 0 UNION ALL SELECT place + 1 FROM spots WHERE place < ${ORBIT_PLACES - 1})
        SELECT ?1, ?2, ?3, copy, coalesce((SELECT place FROM held), (SELECT min(place) FROM spots
-         WHERE place NOT IN (SELECT place FROM near WHERE near.copy = room.copy))), ?4, ?5, ?6, ?7, ?9
+         WHERE place NOT IN (SELECT place FROM near WHERE near.copy = room.copy AND NOT own))), ?4, ?5, ?6, ?7, ?9
        FROM room WHERE true
        ON CONFLICT (account_id) DO UPDATE SET ship = excluded.ship, planet = excluded.planet, copy = excluded.copy,
          place = excluded.place, callsign = excluded.callsign, vessel = excluded.vessel, livery = excluded.livery,
