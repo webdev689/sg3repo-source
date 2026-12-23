@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { SOUNDS, type Sound } from '../../client/src/platform/soundSheet.ts';
 import { fingerprint } from './fingerprint.ts';
 import type { Heard } from './heard.ts';
-import { EFFECTS } from './moments.ts';
+import { TAKES } from './moments.ts';
 
 // What the player hears, as measure.ts measured it through the game's own sound code. A change to that code or to the
 // art it plays fails here until it is measured again, so no change to the sound ships unheard.
@@ -53,12 +53,12 @@ test('a sound that is late, too long or not as loud to the ear as it was set is 
   assert.deepEqual(wrong({ ...sound, hits: 0.5 }, { hits: 0.4, lasts: 0.2, heard: -42 }), []);
 });
 
-test('each sound hits in time, is over in time and is as loud to the ear as the sound sheet gives it', () => {
-  for (const name of EFFECTS) {
-    const [sound, found] = [SOUNDS[name]!, figures.effects.each[name]!];
+test('each take of a sound hits in time, is over in time and is as loud to the ear as the sound sheet gives it', () => {
+  for (const [key, name] of TAKES) {
+    const [sound, found] = [SOUNDS[name]!, figures.effects.each[key]!];
     assert.ok(sound.heard !== undefined, `${name}: the sheet gives no loudness for it`);
     const said = wrong(sound, found);
     if (sound.waits) assert.ok(said.length, `${name} fits now: take its waits off the sheet`);
-    else assert.deepEqual(said, [], name);
+    else assert.deepEqual(said, [], key);
   }
 });

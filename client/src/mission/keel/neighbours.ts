@@ -31,7 +31,7 @@ export const PICTURE = { width: 512, height: 256 };
 const REACH = 9.8;
 /** From how far a vessel is drawn, at most, metres: past it the hull's far end is no smaller than its near one. */
 const SITS_WITHIN = 90;
-/** How long passes between two pictures drawn, milliseconds, as each paints a hull's livery anew. */
+/** How long passes after one picture is drawn before the next, milliseconds, as each paints a hull's livery anew. */
 const REST_MS = 50;
 /** The bridge's middle, at a commander's eyes. */
 export const MIDDLE = [0, 1.6, BRIDGE_Z] as const;
@@ -163,12 +163,12 @@ export class Neighbours {
       });
   }
 
-  /** Each frame, at `now`: lets go of the pictures of those gone, and has `paint` draw the nearest of `ships` that
-   *  lacks its own, once the last has rested. */
+  /** Each frame: lets go of the pictures of those gone, and has `paint` draw the nearest of `ships` that lacks its own,
+   *  once it has rested, by `now`, since the last. */
   sit(
     ships: readonly Neighbour[],
     paint: (ship: Neighbour, picture: GPUTexture) => void,
-    now = performance.now(),
+    now = () => performance.now(),
   ): void {
     const there = new Set(ships.map(({ id }) => id));
     for (const [id, { picture }] of this.kept) {
@@ -176,11 +176,10 @@ export class Neighbours {
       picture.destroy();
       this.kept.delete(id);
     }
-    if (now - this.drawnAt < REST_MS) return;
+    if (now() - this.drawnAt < REST_MS) return;
     const lacking = ships.filter((ship) => this.kept.get(ship.id)?.fit !== fitOf(ship));
     const [next] = lacking.sort((one, other) => far(one) - far(other));
     if (!next) return;
-    this.drawnAt = now;
     let kept = this.kept.get(next.id);
     if (!kept) {
       const picture = this.device.createTexture({
@@ -197,6 +196,7 @@ export class Neighbours {
     const encoder = this.device.createCommandEncoder();
     this.smaller(encoder, kept.picture);
     this.device.queue.submit([encoder.finish()]);
+    this.drawnAt = now();
   }
 
   /** Hangs those of `ships` that have a picture in the sky of `pass`, the farthest first, once its walls are drawn. */

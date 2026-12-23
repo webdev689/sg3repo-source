@@ -162,6 +162,12 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
     rig.command(Command::Skip);
     rig.act(&Act::BoardVessel);
     resume(&mut rig, Step::Orbit);
+    // Saved in others when every piece was free: back in the officer's uniform the ring dressed them in, hatless.
+    let mut other = rig.run.profile.clone();
+    other.look[5..].copy_from_slice(&[2, 4]);
+    assert_eq!(other.normalized().expect("a commander's file").look[5..], [0, 0]);
+    other.bought = [1 << 2, 1 << 4];
+    assert_eq!(other.normalized().expect("a commander's file").look[5..], [2, 4]);
     let file = rig.run.profile;
     let intro = file.intro.expect("valid extract checkpoint");
     assert_eq!(intro.seed, u32::MAX);

@@ -107,15 +107,30 @@ fn the_origin_the_path_and_the_look_are_numbers_cut_to_their_bounds() {
     }
     let looks = [
         (r#"{"headset":0,"outfit":4}"#, r#""headset":0,"outfit":4}"#),
-        (r#"{"headset":2,"outfit":1}"#, r#""headset":2,"outfit":1}"#),
-        (r#"{"headset":3,"outfit":3}"#, r#""headset":3,"outfit":2}"#),
+        // A file from when every piece was free may name one its commander does not have.
+        (r#"{"headset":2,"outfit":1}"#, r#""headset":0,"outfit":4}"#),
+        (r#"{"headset":3,"outfit":3}"#, r#""headset":0,"outfit":4}"#),
         (r#"{"skin":9999,"hair":"2","eyes":-1}"#, r#""look":{"face":0,"skin":5,"hair":2,"beard":0,"#),
-        ("null", r#""look":{"face":0,"skin":0,"hair":0,"beard":0,"color":0,"headset":0,"outfit":0}"#),
+        ("null", r#""look":{"face":0,"skin":0,"hair":0,"beard":0,"color":0,"headset":0,"outfit":4}"#),
         (r#"{"skin":1.7}"#, r#""look":{"face":0,"skin":1,"hair":0,"#),
     ];
     for (look, kept) in looks {
         assert!(normalized(&format!(r#"{{"look":{look}}}"#)).contains(kept), "{look}");
     }
+}
+
+#[test]
+fn a_file_keeps_the_clothes_bought_and_what_is_worn_of_them() {
+    for (wardrobe, look, bought) in [
+        (r#"{"headset":4,"outfit":2}"#, r#""headset":2,"outfit":1}"#, r#""wardrobe":{"headset":4,"outfit":2}"#),
+        (r#"{"headset":4}"#, r#""headset":2,"outfit":4}"#, r#""wardrobe":{"headset":4,"outfit":0}"#),
+        // Only the pieces there are, and only whole numbers.
+        (r#"{"headset":255,"outfit":-1}"#, r#""headset":2,"outfit":4}"#, r#""wardrobe":{"headset":15,"outfit":0}"#),
+    ] {
+        let file = normalized(&format!(r#"{{"look":{{"headset":2,"outfit":1}},"wardrobe":{wardrobe}}}"#));
+        assert!(file.contains(look) && file.contains(bought), "{wardrobe}: {file}");
+    }
+    assert!(!normalized("{}").contains("wardrobe"));
 }
 
 #[test]

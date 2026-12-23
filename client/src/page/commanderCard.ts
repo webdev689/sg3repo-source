@@ -5,6 +5,8 @@ import { collection, type BannerBook } from './commanderBanner.ts';
 import { dressingRoom } from './commanderWardrobe.ts';
 import { commandFunds, type CommandRecord, type CommandReport } from '../platform/commandRecord.ts';
 import type { Look, Paused } from '../platform/messages.ts';
+import { style } from '../platform/portrait/look.ts';
+import type { Wardrobe } from '../platform/wardrobe.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import { factions } from '../platform/portrait/config.ts';
 import { districts } from '../platform/envoys.ts';
@@ -19,12 +21,18 @@ import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
 
 export interface CommandView {
   record: CommandRecord | null;
-  profile: { bank?: CommandBank; look?: Look; origin: number; path: number; pledge?: RecruitFaction } | null;
+  profile: {
+    bank?: CommandBank;
+    look?: Look;
+    wardrobe?: Wardrobe;
+    origin: number;
+    path: number;
+    pledge?: RecruitFaction;
+  } | null;
   banner?: BannerBook;
   titles?: TitleList;
   progress?: CommanderProgress;
   canDress?: boolean;
-  dress?: (outfit: number, headset: number) => boolean;
   drawActor?: (canvas: HTMLCanvasElement, direction: -1 | 0 | 1) => void;
 }
 
@@ -136,6 +144,9 @@ export function commanderDialogs(view: CommandView) {
   const { profile, record } = view;
   const faction = profile?.pledge ?? record?.faction;
   const list = record?.reports ?? [];
+  // A look on its own says only what is worn.
+  const worn = style(profile?.look);
+  const wardrobe = profile?.wardrobe ?? { outfit: [worn.outfit], headset: [...new Set([0, worn.headset])] };
   const identity = profile
     ? `<dialog id="ccCard" aria-labelledby="ccTitle"${profile.look ? ' class="ccPersonal"' : ''}>
    ${inspectionTitle('cc', 'Commander ID', idIcon)}
@@ -148,7 +159,7 @@ export function commanderDialogs(view: CommandView) {
     <div class="sfInfo"><div><small>Family origin</small><b>${originList[profile.origin] ?? 'Unknown'}</b></div>
     <div><small>Shelter or faith</small><b>${historyList[profile.path] ?? 'Unknown'}</b></div></div>
     <blockquote>${memoryOf(profile)}</blockquote>
-   </div>${profile.look ? dressingRoom(profile.look, !!view.canDress, view.titles) : ''}</div>${collection(view.banner)}</dialog>`
+   </div>${profile.look ? dressingRoom(profile.look, !!view.canDress, wardrobe, view.titles) : ''}</div>${collection(view.banner)}</dialog>`
     : '';
   const log = list.length
     ? `<dialog id="ccLogCard" aria-labelledby="ccLogTitle">

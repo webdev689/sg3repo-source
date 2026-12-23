@@ -6,6 +6,7 @@ import { ConquestPass } from '../gpu/conquestPass.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import { type Aboard, Keel, type Camera, type Registry } from '../mission/keel/keel.ts';
 import type { Camera as Viewpoint } from '../mission/render/g.ts';
+import { EYE_FOV } from '../mission/render/geometry.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { clamp, ease } from '../mission/scene/shared.ts';
 import { C, type Signal } from '../mission/arms/painter.ts';
@@ -175,7 +176,7 @@ export class GalaxyRoute {
   }
 
   lens(eye: Viewpoint): Camera {
-    return (this.camera = { ...eye, fov: eye.fov ?? 1.04 });
+    return (this.camera = { ...eye, fov: eye.fov ?? EYE_FOV });
   }
 
   private canUse(shell: Shell) {
@@ -337,7 +338,7 @@ export class GalaxyRoute {
       this.pad.draw(ctx, screen);
       return true;
     }
-    const eye = this.camera ?? { ...run.p, fov: 1.04 };
+    const eye = this.camera ?? { ...run.p, fov: EYE_FOV };
     const lens = chartLens(eye, this.progress);
     this.registry = registry;
     const time = shell.prefs.steady ? 0 : run.t;

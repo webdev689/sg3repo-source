@@ -1,16 +1,20 @@
 // The mission's cameras (`paint.js`): the films' fixed shots and rails, and the player's eye in play, with its shake,
 // the beacon's cast, the frag's wrist and shoulder, the recoil and the aim's zoom.
 import { surveyTime } from '../field/survey.ts';
-import { scopeZoom } from '../arms/firearms.ts';
+import { scopeGlass, scopeZoom } from '../arms/firearms.ts';
 import { recoilLens, recoilPixels, shotsFor } from '../arms/kick.ts';
 import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
+import { EYE_FOV } from '../render/geometry.ts';
 import { rescueCamera } from './rescueCamera.ts';
 import { Raum } from './elsewhere.ts';
 import { bridgeView, onDeck } from './boarding.ts';
-import { prefs, profile, run } from './frame.ts';
+import { edge, prefs, profile, run } from './frame.ts';
 import { clamp, ease, max, min, mix, pi, sin } from './shared.ts';
 import { Vault } from './vault.ts';
+
+/** The view that a sight's zoom magnifies, radians high. */
+const SIGHTED = 0.73;
 
 /** A rail's stop: x, y, z, yaw and pitch. */
 export type Stop = readonly [number, number, number, number, number];
@@ -72,7 +76,7 @@ export function camera(): Camera {
       z: -86.3 - a * 2.7,
       yaw: stable ? 0 : sin(a * 2 * pi) * 0.62,
       pitch: stable ? 0 : sin(a * pi) * 0.256 - 0.03,
-      fov: 1.04,
+      fov: EYE_FOV,
     };
   }
   if (s === 'meeting') return { x: -3.25, y: 1.6, z: -10.2, yaw: 1.54, pitch: -0.008, fov: 0.93 - 0.18 * ease(u / 6) };
@@ -94,9 +98,11 @@ export function camera(): Camera {
       0.029 * motion(0.63, 0.285) +
       0.009 * motion(0.91, 0.205)
     : 0;
-  const base = 1.04 + travel.fov - aim * 0.31;
-  const magnification = !run.blade && run.action !== 'reload' ? scopeZoom(gun, run.armory) : 1;
-  const fov = magnification > 1 ? 2 * Math.atan(Math.tan(base * 0.5) / (1 + aim * (magnification - 1))) : base;
+  const base = EYE_FOV + travel.fov - aim * 0.35;
+  const sighted = !run.blade && run.action !== 'reload';
+  const zoom = sighted ? scopeZoom(gun, run.armory) : 1;
+  const fov = zoom > 1 ? 2 * Math.atan(mix(Math.tan(base / 2), Math.tan(SIGHTED / 2) / zoom, aim)) : base;
+  const glass = sighted && aim > 0.5 ? scopeGlass(gun, run.armory, edge.h, 2 * aim - 1) : undefined;
   const shots = shotsFor(run.fx);
   const state = {
     gun,
@@ -113,6 +119,7 @@ export function camera(): Camera {
     yaw: p.yaw + wrist,
     pitch: p.pitch + travel.pitch + cast + shoulder,
     fov,
+    ...(glass && { glass }),
   };
   const last = shots.at(-1);
   if (!strength || !gun || last?.kind !== gun || t - last.born > 0.8)

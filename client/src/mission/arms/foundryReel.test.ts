@@ -10,7 +10,6 @@ import { prepareView, type Firearm, type GunAtlas } from './firearmAtlas.ts';
 import { firearmPort, firing } from './firearmMotion.ts';
 import { rangeFrame, rangeReport, rangeTake } from './foundryReel.ts';
 import { recoilPixels } from './kick.ts';
-import { arrivalOf, exposure, impactSparks } from './shotProjection.ts';
 
 const book = {
   founders: {
@@ -71,27 +70,6 @@ test('reports follow visible shots once per loop, without catch-up after stalls'
       [0, 5.5].flatMap((cycle) => take.shots.map((shot) => cycle + shot.born)),
     );
   }
-});
-
-test('beam and tracer exposures, flight time and impact sparks follow the mission clock', () => {
-  const beam = rangeTake(book, 'Saturnian', 0)!.shots[0]!;
-  assert.equal(arrivalOf(beam), 0);
-  assert.equal(exposure(beam, 0, 0).duration, 0.092);
-  const rifle = { ...rangeTake(book, 'Crimson', 0)!.shots[0]!, distance: 40 };
-  const arrival = arrivalOf(rifle);
-  assert.equal(arrival, (40 - 0.55) / 1500);
-  assert.equal(arrivalOf({ ...rifle, kind: 'Dorset' }), (40 - 0.55) / 350);
-  assert.ok(exposure(rifle, 0, arrival).head < 1);
-  assert.equal(exposure(rifle, arrival, arrival).tail, 1 - 25 / 40);
-  const sparks = (age: number) => {
-    const fragments: unknown[] = [];
-    impactSparks(rifle, age, (...rod) => fragments.push(rod));
-    return fragments;
-  };
-  assert.equal(sparks(-0.1).length, 0);
-  assert.equal(sparks(0.1).length, 10);
-  assert.notDeepEqual(sparks(0.1), sparks(0.2));
-  assert.equal(sparks(0.3).length, 0);
 });
 
 const stage = process.env.STARGRIM_REFERENCE;

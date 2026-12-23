@@ -1,4 +1,4 @@
-import { dismissInspection, itemInspector } from './inspect.ts';
+import { dismissInspection, itemInspector, REACHED } from './inspect.ts';
 // The keys and the pad in The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): the arrows walk the
 // record one stop per field, Tab stays inside it, Q and E (a pad's LB and RB) turn the pause menu's tabs, Home and End
 // reach its first and last, and U (also M in pause) mutes.
@@ -195,7 +195,7 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
 export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolean): void {
   if (tap(1) || tap(9)) card.close();
   else if (card.id === 'ccCard' || card.id === 'soCard' || card.querySelector('.sfFitting')) {
-    const buttons = Array.from(card.querySelectorAll<HTMLButtonElement>('button:enabled'));
+    const buttons = Array.from(card.querySelectorAll<HTMLButtonElement>(REACHED));
     const index = Math.max(
       0,
       buttons.findIndex((button) => button === card.ownerDocument.activeElement),
@@ -531,7 +531,7 @@ export function hearPanels(stage: HTMLElement, play: (cue: PanelCue) => void): v
   stage.addEventListener(
     'click',
     (event) => {
-      const changes = '[data-dress], [data-title-step], [data-glyph][aria-pressed="false"]';
+      const changes = ':is([data-wear]:not([data-locked]), [data-title], [data-glyph])[aria-pressed="false"]';
       if (from(event, changes)?.matches(':enabled')) play('menu.wear');
     },
     true,

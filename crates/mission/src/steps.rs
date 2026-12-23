@@ -7,7 +7,7 @@ use crate::maths::max;
 use crate::parts::{Action, Look, Ordnance, Status};
 use crate::profile::{Profile, path_starter};
 use crate::run::Run;
-use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, Kind, Step};
+use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, Kind, OFFICER, Step};
 
 /// Where a run starts: the title.
 pub(crate) const START: Step = Step::Title;
@@ -59,6 +59,11 @@ fn resumed(save: Step, cleared: bool, armed: bool) -> Step {
 /// Whether a file saved at `save` was saved in the field, where its haul holds what it carried.
 pub(crate) fn in_field(save: Step) -> bool {
     save.combat() || save == Step::Search
+}
+
+/// Whether an expedition saved at `save` is past the ring, its commander in the officer's uniform.
+pub(crate) const fn officer(save: Step) -> bool {
+    matches!(save, Step::Commission | Step::Boarding | Step::Create | Step::History | Step::Orbit)
 }
 
 impl Run {
@@ -233,7 +238,7 @@ impl Run {
             // The ring accepted the soldier. A disconnect during the flash must
             // resume at the registry with the haul secured exactly once.
             self.profile.secure_haul();
-            self.profile.look[5..].fill(0);
+            self.profile.look[5..].copy_from_slice(&[0, OFFICER]);
             self.checkpoint(Step::Commission);
         }
         self.rescue = (next == Step::Search && !self.profile.practice && !self.profile.drill)

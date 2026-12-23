@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Point } from './g.ts';
 import {
   FINISH,
+  EYE_FOV,
   FLOATS,
   basis,
   box,
@@ -15,6 +16,7 @@ import {
   project,
   rgb,
   rod,
+  streak,
   zoom,
 } from './geometry.ts';
 
@@ -169,7 +171,7 @@ test("a glow faces the camera: its corners are its radius along the camera's rig
 test('a point is projected onto the 768×432 screen: ahead at the centre, k pixels a metre, depth along the view', () => {
   const cam = { x: 0, y: 1, z: 0, yaw: 0, pitch: 0 };
   const m = basis(cam);
-  const scale = 1 / Math.tan(1.04 / 2);
+  const scale = 1 / Math.tan(EYE_FOV / 2);
   const ahead = project(cam, m, 0, 1, -10);
   near(ahead.x, 384, 'x');
   near(ahead.y, 216, 'y');
@@ -201,6 +203,22 @@ test('every shape sees at least all of the 16∶9 view: a wider one more at the 
   for (const [width, height, x, y] of shapes) {
     near(project(cam, m, across, 0, -10, width, height).x, x, `the right edge on ${width}×${height}`);
     near(project(cam, m, 0, up, -10, width, height).y, y, `the top edge on ${width}×${height}`);
+  }
+});
+
+test('a streak faces the eye, tapers from end to end and fades along its length', () => {
+  const out: number[] = [];
+  streak(out, [0, 0, 5], [0, 0, 0], [4, 0, 0], 1, 0.5, '#ffffff', 1, 0.25);
+  const corners = vertices(out);
+  assert.equal(corners.length, 12);
+  for (const { p, c, st } of corners) {
+    const far = p[0] === 4,
+      middle = p[1] === 0;
+    if (!middle) near(Math.abs(p[1]!), far ? 0.5 : 1, 'its half-width');
+    near(p[2]!, 0, 'its flat face is to the eye');
+    near(c[0]!, far ? 0.25 : 1, 'its light');
+    assert.equal(st[0], 0.5, 'it is a glow along its middle column');
+    assert.equal(st[1], middle ? 0.5 : 0, 'brightest along its own middle, whatever its two widths');
   }
 });
 

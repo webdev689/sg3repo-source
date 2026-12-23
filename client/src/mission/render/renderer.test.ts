@@ -131,7 +131,7 @@ const screen = { width: 768, height: 432, format: 'bgra8unorm', createView: () =
 /** A picture of `width` by `height`. */
 const picture = (name: string, width = 4, height = 4) => ({ name, width, height }) as unknown as OffscreenCanvas;
 
-const CAM: Camera = { x: 0, y: 1.6, z: -5, yaw: 0, pitch: 0 };
+const CAM: Camera = { x: 0, y: 1.6, z: -5, yaw: 0, pitch: 0, fov: 1.04 };
 
 async function made() {
   const gpu = recordingDevice();
@@ -144,7 +144,7 @@ async function made() {
 test('the sky skips depth, shapes, sprites and models write it, glow adds without writes', async () => {
   const { pipelines } = await made();
   const states = pipelines
-    .filter(({ desc }) => desc.label !== 'mipmaps')
+    .filter(({ desc }) => !desc.label)
     .map(({ mode, desc }) => [
       mode,
       desc.depthStencil?.depthCompare,
@@ -183,7 +183,7 @@ test("edges are smoothed: every pipeline takes four samples a pixel, which the f
   g.begin(CAM, false);
   g.box(0, 0, -6, 1, 1, 1, '#808080');
   g.end();
-  const world = pipelines.filter(({ desc }) => desc.label !== 'mipmaps');
+  const world = pipelines.filter(({ desc }) => !desc.label);
   assert.deepEqual(
     world.map(({ desc }) => desc.multisample?.count),
     [4, 4, 4, 4, 4, 4],
@@ -191,6 +191,37 @@ test("edges are smoothed: every pipeline takes four samples a pixel, which the f
   assert.equal(drawnInto[0]?.resolveTarget, 'screen');
   assert.notEqual(drawnInto[0]?.view, 'screen');
   assert.equal(drawnInto[0]?.storeOp, 'discard');
+});
+
+test('a scope draws the world into a picture of its own, then once across the screen; no scope costs nothing', async () => {
+  const gpu = recordingDevice();
+  let view = screen;
+  const g = await renderer(gpu.device, () => view);
+  const paint = (glass?: Camera['glass']) => {
+    g.begin({ ...CAM, ...(glass && { glass }) }, false);
+    g.end();
+    return gpu.drawnInto.at(-1)!.resolveTarget as unknown as string | { texture: Texture };
+  };
+  assert.equal(paint(), 'screen');
+  assert.deepEqual([gpu.textures.length, gpu.buffers.length, gpu.copies.length], [3, 1, 0]);
+  const scoped = paint([188, 188, 188, 14]);
+  assert.ok(typeof scoped === 'object');
+  const { texture } = scoped;
+  assert.deepEqual([texture.width, texture.height], [768, 432]);
+  // Its three smaller copies, then the screen.
+  assert.deepEqual(gpu.copies, [
+    [texture, 1],
+    [texture, 2],
+    [texture, 3],
+    [undefined, undefined],
+  ]);
+  assert.deepEqual([...gpu.buffers.at(-1)!.data], [188, 188, 188, 14]);
+  assert.deepEqual(paint([188, 188, 188, 7]), scoped, 'one picture for every frame of the aim');
+  view = { ...screen, width: 1032 };
+  const wide = paint([188, 188, 188, 14]);
+  assert.ok(texture.destroyed);
+  assert.equal(typeof wide === 'object' && wide.texture.width, 1032);
+  assert.equal(paint(), 'screen');
 });
 
 test('poses from cached and moving models share one upload, one mesh draw per part, and one atlas', async () => {

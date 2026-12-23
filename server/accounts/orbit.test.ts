@@ -102,6 +102,20 @@ test('a commander who changes vessel is seen in the new one at once', async () =
   assert.deepEqual(await seen(ben.id), { '-1': 'Grey Tern' });
 });
 
+test('a Company whose leader has no vessel yet is not aboard one: each member is seen in their own', async () => {
+  const { ask, player, seen } = sky();
+  const ada = await player('Ada');
+  const ben = await player('Ben', file('Ben', 'Rook'), '198.51.100.2');
+  const cal = await player('Cal', file('Cal', 'Grey Tern'), '198.51.100.3');
+  for (const [name, { token }] of [['Ben', ben] as const, ['Cal', cal] as const]) {
+    await ask('POST', '/v1/social/ask', { token: ada.token, body: { ask: 'invite', name } });
+    await ask('POST', '/v1/social/ask', { token, body: { ask: 'accept', name: 'Ada' } });
+  }
+  await seen(ben.id);
+  assert.deepEqual(await seen(cal.id), { '-1': 'Rook' });
+  assert.deepEqual(await seen(ben.id), { 1: 'Grey Tern' });
+});
+
 test("a Company is aboard one vessel, its leader's, and no other vessel is parted from it", async () => {
   const { ask, player, seen, database, clock } = sky();
   const ada = await player('Ada', file('Kestrel', 'Night Heron', 3));
@@ -136,4 +150,34 @@ test('fifty players share an orbit, the next has another, and one who leaves mak
   clock.now += 20_000;
   const late = await player('Cal', file('Cal', 'Grey Tern'), '198.51.100.3');
   assert.equal(Object.keys(await seen(late.id)).length, ORBIT_PLACES - 1);
+});
+
+test('one who leaves a Company in a full orbit stays among those who were round the planet with them', async () => {
+  const { ask, crowd, player, seen } = sky();
+  await crowd(3);
+  const ada = await player('Ada', file('Ada', 'Night Heron'));
+  const ben = await player('Ben', file('Ben', 'Rook'), '198.51.100.2');
+  await ask('POST', '/v1/social/ask', { token: ada.token, body: { ask: 'invite', name: 'Ben' } });
+  await ask('POST', '/v1/social/ask', { token: ben.token, body: { ask: 'accept', name: 'Ada' } });
+  await seen(ada.id);
+  await seen(ben.id);
+  for (let more = 0; more < ORBIT_PLACES - 5; more++) {
+    const each = await player(null, file('Late', 'Late'), `198.18.${more}.1`);
+    await seen(each.id);
+  }
+  await ask('POST', '/v1/social/ask', { token: ben.token, body: { ask: 'leave', name: 'Ada' } });
+  assert.equal(Object.keys(await seen(ben.id)).length, ORBIT_PLACES - 1);
+});
+
+test('two vessels that came to one place are parted by the next to say so', async () => {
+  const { player, seen, database, clock } = sky();
+  const ada = await player('Ada', file('Ada', 'Night Heron'));
+  const ben = await player('Ben', file('Ben', 'Rook'), '198.51.100.2');
+  await seen(ada.id);
+  await seen(ben.id);
+  // As when one's word ends just as they give it again, and the other's, a moment later, is heard first.
+  await database.prepare('UPDATE orbits SET place = 0').run();
+  clock.now += 45_000;
+  assert.deepEqual(await seen(ben.id), { '-1': 'Night Heron' });
+  assert.deepEqual(await seen(ada.id), { 1: 'Rook' });
 });

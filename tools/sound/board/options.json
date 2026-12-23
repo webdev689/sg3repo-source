@@ -3,246 +3,645 @@
   "offers": [
     {
       "kind": "sounds",
-      "names": ["step.flats", "foe.soldierStep.flats"],
-      "query": "footstep dirt",
+      "names": ["flickerStun"],
+      "query": "stun electric",
       "options": [
         {
-          "id": "step.flats.223153",
-          "words": "A dull step on packed dirt",
-          "freesound": 223153,
-          "title": "dirt/gravel footstep 4",
-          "author": "Yoyodaman234",
-          "cut": [0, 0.28],
+          "id": "flickerStun.403252",
+          "words": "A crackling shock",
+          "freesound": 403252,
+          "title": "Taser/High Voltage discharge",
+          "author": "The_Chemical_Workshop",
+          "cut": [0.764, 0.326],
           "mono": true,
-          "fade": 0.12,
-          "gain": 8,
-          "set": { "recording": "step.flats.223153", "level": -8.65 }
-        },
-        {
-          "id": "step.flats.370367",
-          "words": "A light, crisp step on dry dirt",
-          "freesound": 370367,
-          "title": "Step On Dirt",
-          "author": "LilMati",
-          "cut": [0.1, 0.19],
-          "mono": true,
-          "fade": 0.06,
-          "gain": 10,
-          "set": { "recording": "step.flats.370367", "level": -9.35 }
-        },
-        {
-          "id": "step.flats.828864",
-          "words": "Today’s gravel, cut to one short crunch",
-          "freesound": 828864,
-          "title": "gravel scrape",
-          "author": "wjb_88",
-          "cut": [0.24, 0.22],
-          "mono": true,
-          "again": "gritstep",
+          "gain": -2.4,
           "fade": 0.1,
-          "set": { "recording": "step.flats.828864", "level": -12.25 }
-        }
-      ]
-    },
-    {
-      "kind": "sounds",
-      "names": ["dash"],
-      "query": "jetpack",
-      "options": [
-        {
-          "id": "dash.402816",
-          "words": "A steady jet that stops when you land",
-          "freesound": 402816,
-          "title": "Jetpack Loop",
-          "author": "jacksonacademyashmore",
-          "cut": [0, 1.1],
-          "mono": true,
-          "fade": 0.3,
-          "gain": 4,
-          "set": { "recording": "dash.402816", "stoppedBy": ["landing", "step"], "level": -6.28 }
+          "set": { "recording": "flickerStun.403252", "level": 4.82 }
         },
         {
-          "id": "dash.376657",
-          "words": "A burst that falls away as you come down",
-          "freesound": 376657,
-          "title": "NYE Burst.wav",
-          "author": "LOVEBURD",
-          "cut": [0.08, 0.95],
+          "id": "flickerStun.375908",
+          "words": "A breaking-up signal",
+          "freesound": 375908,
+          "title": "Riff Malfunction 10.wav",
+          "author": "Glitchedtones",
+          "cut": [0, 0.515],
           "mono": true,
-          "fade": 0.4,
-          "set": { "recording": "dash.376657", "stoppedBy": ["landing", "step"], "level": -4.78 }
-        },
-        {
-          "id": "dash.763148",
-          "words": "Today’s thruster, cut to the length of the jump",
-          "freesound": 763148,
-          "title": "jumpjet",
-          "author": "insanity54",
-          "cut": [0, 1.1],
-          "mono": true,
-          "again": "boost",
-          "fade": 0.35,
-          "set": { "recording": "dash.763148", "stoppedBy": ["landing", "step"], "level": -4.68 }
-        }
-      ]
-    },
-    {
-      "kind": "sounds",
-      "names": ["landing"],
-      "query": "landing",
-      "options": [
-        {
-          "id": "landing.hard.572459",
-          "words": "Today’s landing, cut so it hits at once",
-          "freesound": 572459,
-          "title": "jump_land.wav",
-          "author": "nhill2003",
-          "cut": [0.13, 0.24],
-          "mono": true,
-          "again": "landing",
+          "gain": -1.4,
           "fade": 0.08,
-          "set": { "recording": "landing.hard.572459", "level": -12.48 }
+          "set": { "recording": "flickerStun.375908", "level": 0.62 }
         },
         {
-          "id": "landing.hard.223153",
-          "words": "The packed dirt step, slower and heavier",
-          "freesound": 223153,
-          "title": "dirt/gravel footstep 4",
-          "author": "Yoyodaman234",
+          "id": "flickerStun.384132",
+          "words": "A burst of broken static",
+          "freesound": 384132,
+          "title": "Malfunction Static",
+          "author": "dotY21",
+          "cut": [0, 0.6],
+          "mono": true,
+          "gain": 4.2,
+          "fade": 0.12,
+          "set": { "recording": "flickerStun.384132", "level": 2.92 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["flickerDeath"],
+      "query": "glass shatter",
+      "options": [
+        {
+          "id": "flickerDeath.453499",
+          "words": "A glass tube bursting",
+          "freesound": 453499,
+          "title": "neon tube smash explode shatter glass debris.flac",
+          "author": "kyles",
+          "cut": [1.054, 1.201],
+          "mono": true,
+          "gain": -2.5,
+          "fade": 0.4,
+          "set": { "recording": "flickerDeath.453499", "level": 5.22 }
+        },
+        {
+          "id": "flickerDeath.541601",
+          "words": "A chandelier shattering",
+          "freesound": 541601,
+          "title": "Shattering Chandelier.mp3",
+          "author": "matt_ratz",
+          "cut": [0.019, 1.4],
+          "mono": true,
+          "gain": -7.9,
+          "fade": 0.3,
+          "set": { "recording": "flickerDeath.541601", "level": -0.98 }
+        },
+        {
+          "id": "flickerDeath.758207",
+          "words": "A glass panel breaking",
+          "freesound": 758207,
+          "title": "Glass panel shattering",
+          "author": "LukaCafuka",
+          "cut": [0.019, 0.896],
+          "mono": true,
+          "gain": -3.9,
+          "fade": 0.3,
+          "set": { "recording": "flickerDeath.758207", "level": 4.82 }
+        },
+        {
+          "id": "flickerDeath.558969",
+          "words": "A glass burst with a pop",
+          "freesound": 558969,
+          "title": "Fluorescent Lightbulb Break.wav",
+          "author": "sandb1ns",
+          "cut": [0, 0.685],
+          "mono": true,
+          "gain": -5.5,
+          "fade": 0.3,
+          "set": { "recording": "flickerDeath.558969", "level": 9.92 }
+        }
+      ]
+    },
+    {
+      "kind": "recorded",
+      "names": ["hum"],
+      "query": "spaceship engine hum",
+      "options": [
+        {
+          "id": "dialogue.hum.261135",
+          "words": "A steady machine hum",
+          "freesound": 261135,
+          "title": "Vending Machines - Hum 2.wav",
+          "author": "portwain",
+          "cut": [2, 1.85],
+          "mono": true,
+          "gain": 17.3,
+          "fade": 0.3,
+          "set": { "recording": "dialogue.hum.261135", "seconds": 1.85, "level": -9.75 }
+        },
+        {
+          "id": "dialogue.hum.861970",
+          "words": "A low engine",
+          "freesound": 861970,
+          "title": "Retro 1930 Space Ship Engine Loop 2",
+          "author": "qubodup",
+          "cut": [0, 1.85],
+          "mono": true,
+          "gain": 1.9,
+          "fade": 0.3,
+          "set": { "recording": "dialogue.hum.861970", "seconds": 1.85, "level": -9.55 }
+        },
+        {
+          "id": "dialogue.hum.111626",
+          "words": "A rough electric hum",
+          "freesound": 111626,
+          "title": "machine hum1.wav",
+          "author": "kiefspoon",
+          "cut": [2, 1.85],
+          "mono": true,
+          "gain": 25.3,
+          "fade": 0.3,
+          "set": { "recording": "dialogue.hum.111626", "seconds": 1.85, "level": -6.75 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["flickerHurt"],
+      "query": "ice crack",
+      "options": [
+        {
+          "id": "flickerHurt.422633",
+          "words": "Glass cracking",
+          "freesound": 422633,
+          "title": "Break something (ice/glass/...)",
+          "author": "Aurelon",
+          "cut": [0.269, 0.376],
+          "mono": true,
+          "gain": -6.1,
+          "fade": 0.12,
+          "others": [
+            {
+              "freesound": 825803,
+              "title": "Glass Bottle Shatter",
+              "author": "decadylan",
+              "cut": [0.429, 0.381],
+              "mono": true,
+              "gain": -1.8,
+              "fade": 0.12
+            }
+          ],
+          "set": { "recording": "flickerHurt.422633", "level": 2.02, "takes": [0, -0.3] }
+        },
+        {
+          "id": "flickerHurt.719973",
+          "words": "Ice breaking",
+          "freesound": 719973,
+          "title": "ICEBrk_Break04_InMotionAudio_FREESampleSunday",
+          "author": "InMotionAudio",
+          "cut": [0.014, 0.42],
+          "mono": true,
+          "gain": -5.6,
+          "fade": 0.1,
+          "set": { "recording": "flickerHurt.719973", "level": -0.08 }
+        },
+        {
+          "id": "flickerHurt.733887",
+          "words": "A bright metal ring",
+          "freesound": 733887,
+          "title": "Sword Impact",
+          "author": "velcronator",
           "cut": [0, 0.4],
           "mono": true,
+          "gain": -4.9,
           "fade": 0.15,
-          "pace": 0.8,
-          "gain": 8,
-          "set": { "recording": "landing.hard.223153", "level": -12.68 }
+          "set": { "recording": "flickerHurt.733887", "level": 0.52 }
+        },
+        {
+          "id": "flickerHurt.418194",
+          "words": "Hard hits on glass",
+          "freesound": 418194,
+          "title": "Hard Glass Impact",
+          "author": "deleted_user_3656686",
+          "cut": [0, 0.35],
+          "mono": true,
+          "gain": -6.9,
+          "fade": 0.1,
+          "others": [
+            {
+              "freesound": 198390,
+              "title": "ANI - Cocktail Glass - Hard 2a",
+              "author": "ani_music",
+              "cut": [0, 0.4],
+              "mono": true,
+              "gain": -4.3,
+              "fade": 0.15
+            },
+            {
+              "freesound": 255670,
+              "title": "Wine Glass Hit F#6",
+              "author": "spectral9",
+              "cut": [0, 0.21],
+              "mono": true,
+              "gain": -5.8,
+              "fade": 0.12
+            }
+          ],
+          "set": { "recording": "flickerHurt.418194", "level": 1.72, "takes": [0, 0, 0.5] }
         }
       ]
     },
     {
       "kind": "sounds",
-      "names": ["awakening"],
-      "query": "monster growl",
+      "names": ["bwHit"],
+      "query": "metal hit",
       "options": [
         {
-          "id": "awakening.235177",
-          "words": "A low growl that builds for four seconds",
-          "freesound": 235177,
-          "title": "Monster Growl",
-          "author": "StormKat2035",
-          "cut": [0, 3.9],
+          "id": "bwHit.581596",
+          "words": "A bright hit on a metal plate",
+          "freesound": 581596,
+          "title": "Metal drop Streetsign 1",
+          "author": "SamsterBirdies",
+          "cut": [0.014, 0.36],
           "mono": true,
+          "gain": 0.8,
+          "fade": 0.2,
+          "set": { "recording": "bwHit.581596", "level": -4.39 }
+        },
+        {
+          "id": "bwHit.530209",
+          "words": "Rubble hitting a tank",
+          "freesound": 530209,
+          "title": "Debris Falling on Tank 1.wav",
+          "author": "Richard27",
+          "cut": [0.044, 0.34],
+          "mono": true,
+          "gain": -5.8,
+          "fade": 0.15,
+          "others": [
+            {
+              "freesound": 530209,
+              "title": "Debris Falling on Tank 1.wav",
+              "author": "Richard27",
+              "cut": [0.444, 0.34],
+              "mono": true,
+              "gain": -4.4,
+              "fade": 0.15
+            },
+            {
+              "freesound": 530209,
+              "title": "Debris Falling on Tank 1.wav",
+              "author": "Richard27",
+              "cut": [0.969, 0.34],
+              "mono": true,
+              "gain": -5.2,
+              "fade": 0.15
+            }
+          ],
+          "set": { "recording": "bwHit.530209", "level": -4.79, "takes": [0, 2.7, -0.4] }
+        },
+        {
+          "id": "bwHit.608685",
+          "words": "A heavy clang that breaks up",
+          "freesound": 608685,
+          "title": "Wham n Shatter",
+          "author": "eben-frostey",
+          "cut": [0, 0.36],
+          "mono": true,
+          "gain": -5.1,
+          "fade": 0.15,
+          "set": { "recording": "bwHit.608685", "level": -4.19 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["beaconDrop"],
+      "query": "heavy metal impact",
+      "options": [
+        {
+          "id": "beacon.drop.703248",
+          "words": "Heavy wreckage crashing down",
+          "freesound": 703248,
+          "title": "Fall debris (crash)",
+          "author": "xkeril",
+          "cut": [0, 1.5],
+          "mono": true,
+          "gain": 3.6,
           "fade": 0.6,
-          "gain": 10,
-          "set": { "recording": "awakening.235177", "level": -1.58, "hits": 0.85 }
+          "set": { "recording": "beacon.drop.703248", "level": -1.08 }
         },
         {
-          "id": "awakening.169318",
-          "words": "A rough breath that swells and sinks",
-          "freesound": 169318,
-          "title": "Radiator Beast",
-          "author": "scorpion67890",
-          "cut": [0, 2.6],
+          "id": "beacon.drop.703247",
+          "words": "A deep crash with falling debris",
+          "freesound": 703247,
+          "title": "Big falling debris (crash)",
+          "author": "xkeril",
+          "cut": [0.004, 1.5],
           "mono": true,
+          "gain": -2.1,
+          "fade": 0.6,
+          "set": { "recording": "beacon.drop.703247", "level": -0.08 }
+        },
+        {
+          "id": "beacon.drop.626811",
+          "words": "A quick metal clatter",
+          "freesound": 626811,
+          "title": "Heavy metal clatter.wav",
+          "author": "EntoClash",
+          "cut": [0.019, 0.511],
+          "mono": true,
+          "gain": -2.6,
+          "fade": 0.2,
+          "set": { "recording": "beacon.drop.626811", "level": 5.52 }
+        },
+        {
+          "id": "beacon.drop.669714",
+          "words": "A huge, dull impact",
+          "freesound": 669714,
+          "title": "single big impact, large creature jumping down.wav",
+          "author": "vestibule-door",
+          "cut": [0.099, 0.826],
+          "mono": true,
+          "gain": 5.5,
           "fade": 0.3,
-          "set": { "recording": "awakening.169318", "level": -3.48, "hits": 0.6 }
+          "set": { "recording": "beacon.drop.669714", "level": 7.32 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["foe.huskStep"],
+      "query": "wet footsteps",
+      "options": [
+        {
+          "id": "husk.step.253735",
+          "words": "Wet, heavy steps on metal",
+          "freesound": 253735,
+          "title": "Wet Metal Footsteps",
+          "author": "Kodack",
+          "cut": [0, 0.28],
+          "mono": true,
+          "gain": -5.5,
+          "fade": 0.1,
+          "others": [
+            {
+              "freesound": 253735,
+              "title": "Wet Metal Footsteps",
+              "author": "Kodack",
+              "cut": [1.874, 0.26],
+              "mono": true,
+              "gain": -6.2,
+              "fade": 0.1
+            },
+            {
+              "freesound": 253735,
+              "title": "Wet Metal Footsteps",
+              "author": "Kodack",
+              "cut": [3.904, 0.28],
+              "mono": true,
+              "gain": -6.1,
+              "fade": 0.1
+            },
+            {
+              "freesound": 253735,
+              "title": "Wet Metal Footsteps",
+              "author": "Kodack",
+              "cut": [8.184, 0.28],
+              "mono": true,
+              "gain": -6.1,
+              "fade": 0.1
+            },
+            {
+              "freesound": 253735,
+              "title": "Wet Metal Footsteps",
+              "author": "Kodack",
+              "cut": [10.184, 0.27],
+              "mono": true,
+              "gain": -6.2,
+              "fade": 0.1
+            },
+            {
+              "freesound": 253735,
+              "title": "Wet Metal Footsteps",
+              "author": "Kodack",
+              "cut": [12.684, 0.226],
+              "mono": true,
+              "gain": -6.3,
+              "fade": 0.08
+            }
+          ],
+          "set": { "recording": "husk.step.253735", "level": -7.56, "takes": [0, -0.9, -1.1, -1, -0.8, -1.7] }
         },
         {
-          "id": "awakening.276577",
-          "words": "A deep, rumbling breath out",
-          "freesound": 276577,
-          "title": "Dragons Dying Breath",
-          "author": "MickBoere",
-          "cut": [1.35, 2.6],
+          "id": "husk.step.76932",
+          "words": "Bare feet, heavy",
+          "freesound": 76932,
+          "title": "heavy barefoot on wood_bip.wav",
+          "author": "iggy1345",
+          "cut": [1.724, 0.24],
           "mono": true,
-          "fade": 0.7,
-          "set": { "recording": "awakening.276577", "level": 0.92, "hits": 0.25 }
+          "gain": 1.1,
+          "fade": 0.08,
+          "others": [
+            {
+              "freesound": 76932,
+              "title": "heavy barefoot on wood_bip.wav",
+              "author": "iggy1345",
+              "cut": [2.809, 0.28],
+              "mono": true,
+              "gain": 7.7,
+              "fade": 0.1
+            },
+            {
+              "freesound": 76932,
+              "title": "heavy barefoot on wood_bip.wav",
+              "author": "iggy1345",
+              "cut": [3.669, 0.24],
+              "mono": true,
+              "gain": 4.5,
+              "fade": 0.08
+            },
+            {
+              "freesound": 76932,
+              "title": "heavy barefoot on wood_bip.wav",
+              "author": "iggy1345",
+              "cut": [7.449, 0.25],
+              "mono": true,
+              "gain": 11.9,
+              "fade": 0.08
+            }
+          ],
+          "set": { "recording": "husk.step.76932", "level": -4.06, "takes": [0, 0.4, 3.8, -3.1] }
+        },
+        {
+          "id": "husk.step.338106",
+          "words": "Bare feet slapping wet tile",
+          "freesound": 338106,
+          "title": "Footsteps, barefoot on wet tile.wav",
+          "author": "SpliceSound",
+          "cut": [1.639, 0.22],
+          "mono": true,
+          "gain": 19.2,
+          "fade": 0.08,
+          "others": [
+            {
+              "freesound": 338106,
+              "title": "Footsteps, barefoot on wet tile.wav",
+              "author": "SpliceSound",
+              "cut": [3.909, 0.21],
+              "mono": true,
+              "gain": 25.4,
+              "fade": 0.08
+            },
+            {
+              "freesound": 338106,
+              "title": "Footsteps, barefoot on wet tile.wav",
+              "author": "SpliceSound",
+              "cut": [4.379, 0.26],
+              "mono": true,
+              "gain": 11.2,
+              "fade": 0.08
+            },
+            {
+              "freesound": 338106,
+              "title": "Footsteps, barefoot on wet tile.wav",
+              "author": "SpliceSound",
+              "cut": [9.084, 0.15],
+              "mono": true,
+              "gain": 15.2,
+              "fade": 0.05
+            },
+            {
+              "freesound": 338106,
+              "title": "Footsteps, barefoot on wet tile.wav",
+              "author": "SpliceSound",
+              "cut": [10.754, 0.176],
+              "mono": true,
+              "gain": 13.9,
+              "fade": 0.06
+            }
+          ],
+          "set": { "recording": "husk.step.338106", "level": -9.66, "takes": [0, 3, 6.8, 7.1, 4.8] }
         }
       ]
     },
     {
       "kind": "sounds",
       "names": ["roar"],
-      "query": "creature roar",
+      "query": "big roar",
       "options": [
         {
-          "id": "roar.354182",
-          "words": "A deep creature roar, falling at the end",
-          "freesound": 354182,
-          "title": "Creature Roar",
-          "author": "Jofae",
-          "cut": [0, 2.6],
-          "mono": true,
-          "fade": 0.3,
-          "set": { "recording": "roar.354182", "level": 4.52, "hits": 0.25 }
-        },
-        {
           "id": "roar.429083",
-          "words": "A big, full roar",
+          "words": "Your roar and three more like it",
           "freesound": 429083,
           "title": "Big Roar.wav",
           "author": "AnusProductions",
-          "cut": [0.08, 2.8],
+          "cut": [0.074, 2.8],
           "mono": true,
+          "gain": -6.6,
           "fade": 0.4,
-          "set": { "recording": "roar.429083", "level": 3.82 }
-        },
-        {
-          "id": "roar.825469",
-          "words": "A long, rough monster roar",
-          "freesound": 825469,
-          "title": "GenericUnknownTypeMonsterRoar",
-          "author": "Ovkovko",
-          "cut": [0, 3.2],
-          "mono": true,
-          "fade": 0.4,
-          "set": { "recording": "roar.825469", "level": 4.52 }
-        }
-      ]
-    },
-    {
-      "kind": "sounds",
-      "names": ["bwWindup"],
-      "query": "goblin growl",
-      "options": [
-        {
-          "id": "bwWindup.442817",
-          "words": "A short growl, slowed down",
-          "freesound": 442817,
-          "title": "Goblin Growl",
-          "author": "qubodup",
-          "cut": [0, 0.77],
-          "mono": true,
-          "pace": 0.8,
-          "fade": 0.1,
-          "gain": 4,
-          "set": { "recording": "bwWindup.442817", "stoppedBy": ["bwSlam", "bwDeath", "bwDeathR"], "level": -0.81 }
-        },
-        {
-          "id": "bwWindup.556613",
-          "words": "A harsh, made-up monster growl",
-          "freesound": 556613,
-          "title": "Synthetic monster growl.wav",
-          "author": "Wax_vibe",
-          "cut": [0, 0.95],
-          "mono": true,
-          "fade": 0.15,
+          "others": [
+            {
+              "freesound": 476083,
+              "title": "cloverfield roar.wav",
+              "author": "icyjim",
+              "cut": [0, 2.6],
+              "mono": true,
+              "gain": -7,
+              "fade": 0.5
+            },
+            {
+              "freesound": 466830,
+              "title": "Dragon: Snarl, Roar + Attack",
+              "author": "Breviceps",
+              "cut": [0.059, 2.7],
+              "mono": true,
+              "gain": -5.7,
+              "fade": 0.5
+            },
+            {
+              "freesound": 563688,
+              "title": "Dragon quick roar) mammel.wav",
+              "author": "J.R.Mythical",
+              "cut": [0.709, 1.821],
+              "mono": true,
+              "gain": -1.7,
+              "fade": 0.4
+            }
+          ],
           "set": {
-            "recording": "bwWindup.556613",
-            "stoppedBy": ["bwSlam", "bwDeath", "bwDeathR"],
-            "level": -2.11,
+            "recording": "roar.429083",
+            "rank": 4,
+            "lifts": true,
+            "level": 3.82,
+            "takes": [0, -1.2, 0, 0.3],
             "hits": 0.2
           }
         },
         {
-          "id": "bwWindup.886845",
-          "words": "Power building, with no voice in it",
-          "freesound": 886845,
-          "title": "Unstable Energy Sword Ignite",
-          "author": "Qvantor",
-          "cut": [0.55, 0.95],
+          "id": "roar.429083b",
+          "words": "Your roar and two bears",
+          "freesound": 429083,
+          "title": "Big Roar.wav",
+          "author": "AnusProductions",
+          "cut": [0.074, 2.8],
           "mono": true,
-          "fade": 0.12,
-          "set": { "recording": "bwWindup.886845", "stoppedBy": ["bwSlam", "bwDeath", "bwDeathR"], "level": -3.11 }
+          "gain": -6.6,
+          "fade": 0.4,
+          "others": [
+            {
+              "freesound": 728101,
+              "title": "(LOUD) synthetic bear growl",
+              "author": "Piddipop",
+              "cut": [0.639, 2.341],
+              "mono": true,
+              "gain": -7.2,
+              "fade": 0.5
+            },
+            {
+              "freesound": 220014,
+              "title": "Short Monster Scream",
+              "author": "djani00",
+              "cut": [0.349, 1.9],
+              "mono": true,
+              "gain": -0.1,
+              "fade": 0.4
+            }
+          ],
+          "set": {
+            "recording": "roar.429083b",
+            "rank": 4,
+            "lifts": true,
+            "level": 3.82,
+            "takes": [0, 6, 0.3],
+            "hits": 0.25
+          }
+        },
+        {
+          "id": "roar.429083bb",
+          "words": "Your roar and three other beasts",
+          "freesound": 429083,
+          "title": "Big Roar.wav",
+          "author": "AnusProductions",
+          "cut": [0.074, 2.8],
+          "mono": true,
+          "gain": -6.6,
+          "fade": 0.4,
+          "others": [
+            {
+              "freesound": 644845,
+              "title": "TriassicZooRoar.wav",
+              "author": "Nerdwizard78",
+              "cut": [0.219, 2.8],
+              "mono": true,
+              "gain": -4.8,
+              "fade": 0.5
+            },
+            {
+              "freesound": 315772,
+              "title": "dragon roar big angry.aiff",
+              "author": "bevibeldesign",
+              "cut": [0.039, 2.3],
+              "mono": true,
+              "gain": -2.7,
+              "fade": 0.5
+            },
+            {
+              "freesound": 614014,
+              "title": "roar8.wav",
+              "author": "aarontheonly",
+              "cut": [0.254, 1.245],
+              "mono": true,
+              "gain": 5.8,
+              "fade": 0.4
+            }
+          ],
+          "set": {
+            "recording": "roar.429083bb",
+            "rank": 4,
+            "lifts": true,
+            "level": 3.82,
+            "takes": [0, 2.2, 5.9, 1.3],
+            "hits": 0.2
+          }
         }
       ]
     },
@@ -253,312 +652,124 @@
       "options": [
         {
           "id": "bwSlam.522099",
-          "words": "Concrete smashed, with a low thump",
+          "words": "Your slam and two more like it",
           "freesound": 522099,
           "title": "Concrete SMASH 2",
           "author": "magnuswaker",
           "cut": [0, 1.2],
           "mono": true,
+          "gain": -5.5,
           "fade": 0.3,
-          "set": { "recording": "bwSlam.522099", "level": 8.23 }
+          "others": [
+            {
+              "freesound": 669714,
+              "title": "single big impact, large creature jumping down.wav",
+              "author": "vestibule-door",
+              "cut": [0.099, 0.826],
+              "mono": true,
+              "gain": 5.5,
+              "fade": 0.3
+            },
+            {
+              "freesound": 209772,
+              "title": "Metal Boom",
+              "author": "Johnnyfarmer",
+              "cut": [0.244, 1.081],
+              "mono": true,
+              "gain": -2.6,
+              "fade": 0.3
+            }
+          ],
+          "set": { "recording": "bwSlam.522099", "level": 8.63, "takes": [0, 0.1, -4.2] }
         },
         {
-          "id": "bwSlam.530209",
-          "words": "Heavy debris crashing on metal",
-          "freesound": 530209,
-          "title": "Debris Falling on Tank 1.wav",
-          "author": "Richard27",
-          "cut": [0.04, 1.5],
+          "id": "bwSlam.522099b",
+          "words": "Your slam and two with falling rubble",
+          "freesound": 522099,
+          "title": "Concrete SMASH 2",
+          "author": "magnuswaker",
+          "cut": [0, 1.2],
           "mono": true,
+          "gain": -5.5,
           "fade": 0.3,
-          "set": { "recording": "bwSlam.530209", "level": -0.57 }
-        },
-        {
-          "id": "bwSlam.513694",
-          "words": "One heavy stone blow, slowed down",
-          "freesound": 513694,
-          "title": "impact-stone-heavy.wav",
-          "author": "kasparsj",
-          "cut": [0.09, 0.5],
-          "mono": true,
-          "pace": 0.75,
-          "fade": 0.15,
-          "gain": 8,
-          "set": { "recording": "bwSlam.513694", "level": 6.03 }
+          "others": [
+            {
+              "freesound": 132929,
+              "title": "Explosion and Rubble/Debris",
+              "author": "deleted_user_1887925",
+              "cut": [0, 1.4],
+              "mono": true,
+              "gain": -6.8,
+              "fade": 0.4
+            },
+            {
+              "freesound": 703248,
+              "title": "Fall debris (crash)",
+              "author": "xkeril",
+              "cut": [0, 1.4],
+              "mono": true,
+              "gain": 3.6,
+              "fade": 0.5
+            }
+          ],
+          "set": { "recording": "bwSlam.522099b", "level": 8.63, "takes": [0, -5.7, -8.3] }
         }
       ]
     },
     {
       "kind": "sounds",
-      "names": ["bwRage"],
-      "query": "monster bellow",
+      "names": ["foe.bulwarkStep"],
+      "query": "big robot footstep",
       "options": [
         {
-          "id": "bwRage.803027",
-          "words": "A low alien snarl",
-          "freesound": 803027,
-          "title": "Creature Monster Alien Vocal FX-54.wav",
-          "author": "CVLTIV8R",
-          "cut": [0, 2.3],
+          "id": "foe.bulwarkStep.813056",
+          "words": "Five heavy machine steps, one of them yours",
+          "freesound": 813056,
+          "title": "Big robot footstep",
+          "author": "AudioPapkin",
+          "cut": [0.5, 1],
           "mono": true,
-          "fade": 0.25,
-          "set": {
-            "recording": "bwRage.803027",
-            "stoppedBy": ["bwWindup", "bwSlam", "bwDeath", "bwDeathR"],
-            "level": 2.84
-          }
-        },
-        {
-          "id": "bwRage.697728",
-          "words": "An angry animal cry",
-          "freesound": 697728,
-          "title": "generic animal.mp3",
-          "author": "StarrySkydancer",
-          "cut": [0.17, 1.5],
-          "mono": true,
-          "fade": 0.25,
-          "set": {
-            "recording": "bwRage.697728",
-            "stoppedBy": ["bwWindup", "bwSlam", "bwDeath", "bwDeathR"],
-            "level": 3.24
-          }
-        },
-        {
-          "id": "bwRage.135746",
-          "words": "A short bellow, slowed down",
-          "freesound": 135746,
-          "title": "Monster Bellow 9.wav",
-          "author": "ecfike",
-          "cut": [0.06, 0.75],
-          "mono": true,
-          "pace": 0.75,
-          "fade": 0.15,
-          "gain": 5,
-          "set": {
-            "recording": "bwRage.135746",
-            "stoppedBy": ["bwWindup", "bwSlam", "bwDeath", "bwDeathR"],
-            "level": 2.64
-          }
-        }
-      ]
-    },
-    {
-      "kind": "sounds",
-      "names": ["bwDeath", "bwDeathR"],
-      "query": "monster death",
-      "options": [
-        {
-          "id": "bwDeath.734841",
-          "words": "A beast dying, fading out over three seconds",
-          "freesound": 734841,
-          "title": "dyingBeast",
-          "author": "QuantumFellow",
-          "cut": [0, 3.4],
-          "mono": true,
-          "fade": 0.8,
-          "gain": 4,
-          "set": { "recording": "bwDeath.734841", "level": 5.1, "hits": 0.25 }
-        },
-        {
-          "id": "bwDeath.568000",
-          "words": "A big, short death cry, slowed down",
-          "freesound": 568000,
-          "title": "monster_sound_big_death.wav",
-          "author": "Leadstarson",
-          "cut": [0.13, 1.3],
-          "mono": true,
-          "pace": 0.8,
-          "fade": 0.4,
-          "gain": 9,
-          "set": { "recording": "bwDeath.568000", "level": 1.1, "hits": 0.25 }
-        },
-        {
-          "id": "bwDeath.769934",
-          "words": "A long bellow that sinks",
-          "freesound": 769934,
-          "title": "Demonic Creature Bellowing Sound Effect #1",
-          "author": "Mastersoundboy2005",
-          "cut": [0.55, 3.1],
-          "mono": true,
-          "fade": 0.9,
-          "set": { "recording": "bwDeath.769934", "level": 1.5, "hits": 0.3 }
-        }
-      ]
-    },
-    {
-      "kind": "recorded",
-      "names": ["lattice"],
-      "query": "alien creature",
-      "options": [
-        {
-          "id": "dialogue.lattice.631985",
-          "words": "A low, snarling creature",
-          "freesound": 631985,
-          "title": "Snarling Alien",
-          "author": "el_boss",
-          "cut": [2.02, 1.03],
-          "mono": true,
-          "fade": 0.2,
-          "set": { "recording": "dialogue.lattice.631985", "seconds": 1.03, "level": -7.42 }
-        },
-        {
-          "id": "dialogue.lattice.803950",
-          "words": "A deep, throaty creature",
-          "freesound": 803950,
-          "title": "Creature Monster Alien Vocal FX (part 2)-069.wav",
-          "author": "CVLTIV8R",
-          "cut": [0, 1.3],
-          "mono": true,
+          "gain": -5.5,
           "fade": 0.3,
-          "set": { "recording": "dialogue.lattice.803950", "seconds": 1.3, "level": -5.52 }
-        },
-        {
-          "id": "dialogue.lattice.539308",
-          "words": "A distant, groaning creature",
-          "freesound": 539308,
-          "title": "Creatures Sound Alien 20201013.wav",
-          "author": "szegvari",
-          "cut": [0.2, 1.3],
-          "mono": true,
-          "fade": 0.3,
-          "gain": 2,
-          "set": { "recording": "dialogue.lattice.539308", "seconds": 1.3, "level": -1.02 }
-        }
-      ]
-    },
-    {
-      "kind": "recorded",
-      "names": ["scream"],
-      "query": "muffled scream",
-      "options": [
-        {
-          "id": "dialogue.scream.615839",
-          "words": "A scream heard through something",
-          "freesound": 615839,
-          "title": "Muffled scream MWP.wav",
-          "author": "zajichavez",
-          "cut": [0.05, 1.25],
-          "mono": true,
-          "fade": 0.15,
-          "gain": 2,
-          "set": { "recording": "dialogue.scream.615839", "seconds": 1.25, "level": 0.8 }
-        },
-        {
-          "id": "dialogue.scream.356313",
-          "words": "A man’s shout, low and short",
-          "freesound": 356313,
-          "title": "Grito-hombre.aif",
-          "author": "esmayorga",
-          "cut": [0.05, 1],
-          "mono": true,
-          "fade": 0.2,
-          "set": { "recording": "dialogue.scream.356313", "seconds": 1, "level": -2.1 }
-        },
-        {
-          "id": "dialogue.scream.823508",
-          "words": "A short yell of pain",
-          "freesound": 823508,
-          "title": "pain yell male",
-          "author": "riippumattog",
-          "cut": [0.05, 0.48],
-          "mono": true,
-          "fade": 0.1,
-          "set": { "recording": "dialogue.scream.823508", "seconds": 0.48, "level": -3.6 }
-        }
-      ]
-    },
-    {
-      "kind": "recorded",
-      "names": ["screech"],
-      "query": "monster scream",
-      "options": [
-        {
-          "id": "dialogue.screech.708641",
-          "words": "A hollow animal call",
-          "freesound": 708641,
-          "title": "Dinosaur call",
-          "author": "Alessandrobraz",
-          "cut": [0.27, 0.75],
-          "mono": true,
-          "fade": 0.15,
-          "set": { "recording": "dialogue.screech.708641", "seconds": 0.75, "level": -5.9 }
-        },
-        {
-          "id": "dialogue.screech.220014",
-          "words": "A hoarse monster scream",
-          "freesound": 220014,
-          "title": "Short Monster Scream",
-          "author": "djani00",
-          "cut": [0.5, 0.76],
-          "mono": true,
-          "fade": 0.2,
-          "set": { "recording": "dialogue.screech.220014", "seconds": 0.76, "level": -1 }
-        },
-        {
-          "id": "dialogue.screech.726877",
-          "words": "A giant insect, slowed down",
-          "freesound": 726877,
-          "title": "Giant Insect Monster roaring sound",
-          "author": "Mastersoundboy2005",
-          "cut": [0.05, 0.6],
-          "mono": true,
-          "pace": 0.8,
-          "fade": 0.15,
-          "set": { "recording": "dialogue.screech.726877", "seconds": 0.75, "level": -6 }
-        }
-      ]
-    },
-    {
-      "kind": "music",
-      "names": ["hunt"],
-      "options": [
-        { "id": "area", "words": "No fight music: the area’s own music plays on", "set": { "plays": "area" } },
-        { "id": "room", "words": "No music at all, only the room and the fight", "set": { "plays": "room" } },
-        {
-          "id": "tension",
-          "words": "An older, slower track the game no longer uses",
-          "set": { "piece": "tension", "level": -8.21 }
-        },
-        {
-          "id": "battle",
-          "words": "An older battle track the game no longer uses",
-          "set": { "piece": "battle", "level": -9.81 }
-        }
-      ]
-    },
-    {
-      "kind": "music",
-      "names": ["siege"],
-      "options": [
-        { "id": "area", "words": "No fight music: the area’s own music plays on", "set": { "plays": "area" } },
-        { "id": "room", "words": "No music at all, only the room and the fight", "set": { "plays": "room" } },
-        {
-          "id": "tension",
-          "words": "An older, slower track the game no longer uses",
-          "set": { "piece": "tension", "level": -8.08 }
-        },
-        {
-          "id": "battle",
-          "words": "An older battle track the game no longer uses",
-          "set": { "piece": "battle", "level": -9.68 }
-        }
-      ]
-    },
-    {
-      "kind": "music",
-      "names": ["bulwark"],
-      "options": [
-        { "id": "area", "words": "No fight music: the area’s own music plays on", "set": { "plays": "area" } },
-        { "id": "room", "words": "No music at all, only the room and the fight", "set": { "plays": "room" } },
-        {
-          "id": "tension",
-          "words": "An older, slower track the game no longer uses",
-          "set": { "piece": "tension", "level": -7.95 }
-        },
-        {
-          "id": "battle",
-          "words": "An older battle track the game no longer uses",
-          "set": { "piece": "battle", "level": -9.55 }
+          "others": [
+            {
+              "freesound": 813053,
+              "title": "Big robot footstep 002",
+              "author": "AudioPapkin",
+              "cut": [0.259, 0.996],
+              "mono": true,
+              "gain": -5.6,
+              "fade": 0.3
+            },
+            {
+              "freesound": 813054,
+              "title": "Big robot footstep 003",
+              "author": "AudioPapkin",
+              "cut": [0.349, 1],
+              "mono": true,
+              "gain": -5.3,
+              "fade": 0.3
+            },
+            {
+              "freesound": 813055,
+              "title": "Big robot footstep 004",
+              "author": "AudioPapkin",
+              "cut": [0.82, 1],
+              "mono": true,
+              "gain": -5.1,
+              "fade": 0.3
+            },
+            {
+              "freesound": 815039,
+              "title": "Big robot footstep 005",
+              "author": "AudioPapkin",
+              "cut": [0.794, 0.736],
+              "mono": true,
+              "gain": -5.4,
+              "fade": 0.3
+            }
+          ],
+          "set": { "recording": "foe.bulwarkStep.813056", "level": 4.82, "takes": [0, -0.3, -2.1, -1.6, -0.6] }
         }
       ]
     }

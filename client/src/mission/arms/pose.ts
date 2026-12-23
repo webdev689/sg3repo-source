@@ -99,6 +99,11 @@ export function cycle(s: WeaponState | Pick<WeaponState, 'gun' | 'ammo'>, age: n
   return 0.24 + 0.12 * j + age;
 }
 
+/** The gun as it stood when it went off, before its kick lifted it. */
+export function ignition<S extends WeaponState>(s: S): S {
+  return { ...s, action: 'fire', age: 0, ...(s.armory ? { armory: { ...s.armory, shot: 0 } } : {}) };
+}
+
 /** The muzzle on the 768×432 view, four of its pixels to a cel pixel; the view's centre without a gun. */
 export function muzzle(s: WeaponState): [number, number] {
   const h = ports[s.gun!];

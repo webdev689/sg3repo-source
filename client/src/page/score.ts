@@ -11,11 +11,15 @@ import { DialogueEffects } from './dialogueEffects.ts';
 import { BlurbPlayer } from './blurb.ts';
 import { place } from './placedSound.ts';
 import { HomeScore } from './homeScore.ts';
-import { fieldSound, FoleyBank } from './foley.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
 import { effectGain } from './soundMeasure.ts';
-import { gainOf, MUSIC, ROOMS, soundOf } from '../platform/soundSheet.ts';
-import { Contacts, BAR, BEAT, MOST_VOICES, Wobble, floorPassed, interrupts, victim } from './scoreTables.ts';
+import { gainOf, MUSIC, ROOMS, soundOf, takesOf } from '../platform/soundSheet.ts';
+import { Contacts, BAR, BEAT, MOST_VOICES, Takes, Wobble, floorPassed, interrupts, victim } from './scoreTables.ts';
+
+/** The hostile patrol, Panthers and airstrike, which fade out on a field reset. The player's shots and reload travel
+ *  on separate effect clocks. */
+const fieldSound = (effect: string) =>
+  ['dorsetShot', 'dorsetReload', 'soldierFall', 'strafe', 'panthers'].includes(effect);
 
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
@@ -37,7 +41,8 @@ export class Score {
   private audio: ScoreAudio | null = null;
   private buses: Buses | null = null;
   private bank: AudioBank | null = null;
-  private foley: FoleyBank | null = null;
+  /** Whether a fire team is near, so its sounds are readied as soon as the audio is. */
+  private fielded = false;
   private readonly active = new Map<AudioBufferSourceNode, Effect>();
   private readonly last = new Map<string, number>();
   private readonly contacts = new Contacts();
@@ -52,6 +57,7 @@ export class Score {
   private generation = 0;
   private warming: Promise<void> = Promise.resolve();
   private readonly wobble = new Wobble();
+  private readonly takes = new Takes();
   private paused = false;
   private level = 1;
   private voiceLevel = 1;
@@ -65,8 +71,6 @@ export class Score {
   private target = '';
   private arrival: HomeScore | null = null;
   private epoch: number | null = null;
-  private intensity: Loop | null = null;
-  private lastAction = -Infinity;
   private current = '';
   private place = '';
   private seq = 0;
@@ -90,7 +94,7 @@ export class Score {
         this.buses = wire(audio, this.level, this.voiceLevel, this.channels);
         this.speaker = new BlurbPlayer(audio, this.buses.speech);
         this.bank = new AudioBank(audio, this.load, true);
-        if (this.foley) this.aftermath('prepare');
+        if (this.fielded) this.aftermath('prepare');
         this.dialogue = new DialogueEffects(audio, this.buses.dry, this.bank, this.load);
         this.transition();
         this.warming = this.bank.warm().catch((error: unknown) => {
@@ -144,17 +148,14 @@ export class Score {
     this.last.clear();
     if (this.track) release(this.track, this.audio.currentTime, action === 0 ? 1.2 : 0.6);
     if (this.room) release(this.room, this.audio.currentTime, 0.45);
-    if (this.intensity) release(this.intensity, this.audio.currentTime, 0.34);
-    this.track = this.room = this.intensity = null;
+    this.track = this.room = null;
     this.epoch = null;
-    this.lastAction = -Infinity;
     this.restoreMusic(this.audio.currentTime);
     this.arrival.play(action);
   }
-  /** Changes to the cue `asked`. */
-  cue(asked: string): void {
-    if (!MUSIC[asked]) return;
-    const name = this.heard(asked);
+  /** Changes to the cue `name`. */
+  cue(name: string): void {
+    if (!MUSIC[name]) return;
     if (name === this.target) {
       if (this.incomplete && Number.isFinite(this.retryCueAt)) this.transition();
       return;
@@ -183,16 +184,6 @@ export class Score {
     this.transition();
   }
 
-  /** The cue heard for `asked`: itself, but a fight that leaves the area's music playing is the cue it broke into, or
-   *  its area's where it broke into none of it. */
-  private heard(asked: string): string {
-    const { plays, area = asked } = MUSIC[asked]!;
-    if (plays !== 'area') return asked;
-    const [now, home] = [MUSIC[this.target], MUSIC[area]];
-    const there = now && !now.fight && (now.inside ? home?.inside : now.room === home?.room);
-    return there ? this.target : area;
-  }
-
   rescue(cue: RescueSound | null): void {
     if (!this.audio || !this.buses || (cue && this.paused)) return;
     if (cue)
@@ -203,41 +194,29 @@ export class Score {
   /** The kit owns the full fall, including later breaths and landings. A finishing shot
    *  retires just that actor's tail. The player and aircraft keep their normal priority. */
   aftermath(cue: FallSound | 'prepare' | null): void {
+    this.fielded = cue !== null;
     if (!cue) {
       this.cut((name) => fieldSound(name), 0.05);
       for (const name of this.last.keys()) if (fieldSound(name)) this.last.delete(name);
-      this.foley = null;
       return;
     }
-    const bank = (this.foley ??= new FoleyBank());
-    const report = (error: unknown) => {
-      if (this.foley === bank) this.failure = String(error);
-    };
     if (cue === 'prepare') {
+      const report = (error: unknown) => {
+        if (this.fielded) this.failure = String(error);
+      };
       void this.kit.prepare(this.load, this.audio).catch(report);
-      if (this.audio) void bank.prepare(this.audio, this.load).catch(report);
       void this.bank?.buffer('orbit.strafe').catch(report);
       void this.bank?.buffer('orbit.panthers').catch(report);
       return;
     }
-    const audio = this.audio;
-    if (!audio || this.paused) return;
-    const ticket = this.generation;
+    if (!this.audio || this.paused) return;
+    // A soldier's next round cuts that soldier's last fall. A single explosion can finish an entire fire team in one
+    // tick, so only six are heard at once, and no two of a take together.
     this.cut((_name, actor) => actor === cue.actor, 0.018);
-    void bank
-      .hit(audio, this.load, cue)
-      .then((sample) => {
-        if (!sample || bank !== this.foley || ticket !== this.generation || this.paused) return;
-        // A single explosion can finish an entire fire team in one tick. Do not sum
-        // synchronized copies of a take. All shots still cancel their own old tails.
-        let count = 0;
-        for (const voice of this.active.values()) {
-          if (voice.actor !== undefined && ++count >= 6) return;
-          if (voice.src.buffer === sample.buffer && voice.start === sample.start) return;
-        }
-        this.admit('soldierFall', 0, { ...sample, at: cue.at }, audio.currentTime + 0.003);
-      })
-      .catch(report);
+    const when = this.audio.currentTime + 0.003;
+    const falling = [...this.active.values()].filter(({ actor }) => actor !== undefined).length;
+    if (falling < 6 && floorPassed(this.last, 'soldierFall', when))
+      this.schedule('soldierFall', 'soldierFall', 0, when, cue.gain, { at: cue.at, actor: cue.actor });
   }
   survey(cues: Extract<ScoreCommand, { kind: 'survey' }>['cues']): void {
     if (this.target === 'survey' && this.audio && this.buses && this.bank && !this.paused)
@@ -283,7 +262,8 @@ export class Score {
       for (const pending of this.last.keys())
         if (pending !== name && interrupts(name, pending)) this.last.delete(pending);
     }
-    if (armoryEvent(name)) {
+    // The kit builds a gun's sounds of several takes, but one with a recording of its own plays that.
+    if (armoryEvent(name) && !soundOf(name).recording) {
       const ticket = this.generation;
       const current = () => (film ? film.current() && audio.state === 'running' : this.last.get(name) === t);
       const valid = () => !this.paused && ticket === this.generation && current();
@@ -296,22 +276,32 @@ export class Score {
     }
     const [sound, offset] = this.contacts.next(name, MUSIC[this.target]?.room);
     const side = Math.max(-1, Math.min(1, (Number.isFinite(pan) ? pan : 0) + offset));
-    this.schedule(name, sound, side, t, gain, spot);
+    this.schedule(name, sound, side, t, gain, { ...(spot && { at: spot }) }, film);
   }
   /** Plays the sheet's `sound` for the event `name`, whose clock it keeps. */
-  private schedule(name: string, sound: string, side: number, t: number, gain: number, spot?: Spot): void {
+  private schedule(
+    name: string,
+    sound: string,
+    side: number,
+    t: number,
+    gain: number,
+    more: { at?: Spot; actor?: number } = {},
+    film?: FoundryReport,
+  ): void {
     const audio = this.audio;
     const bank = this.bank;
-    const { recording: id, rate = 1, rank = 0 } = soundOf(sound);
+    const { rate = 1, rank = 0, takes } = soundOf(sound);
+    const ids = takesOf(soundOf(sound));
+    const id = this.takes.next(sound, ids);
     if (!audio || !bank || !id) return;
     const from = (sample: Sample) => ({
       ...sample,
       rate: sample.rate * rate,
-      route: (sample.route ?? sample.gain) * gain,
-      ...(spot && { at: spot }),
+      route: (sample.route ?? sample.gain) * gain * gainOf(takes?.[ids.indexOf(id)] ?? 0),
+      ...more,
     });
     const cached = bank.peek(id);
-    if (cached) return this.admit(sound, side, from(cached), t);
+    if (cached) return this.admit(sound, side, from(cached), t, film);
     const ticket = this.generation;
     // No late bursts, interrupted calls, or effects from a skipped scene after a cold fetch.
     void bank
@@ -323,7 +313,7 @@ export class Score {
         const grace = rank >= 5 && !flicker ? 0.46 : 0.12;
         if (audio.currentTime - t > grace) return;
         const when = Math.max(t, audio.currentTime + 0.002);
-        this.admit(sound, side, flicker && when > t ? { ...from(sample), offset: when - t } : from(sample), when);
+        this.admit(sound, side, flicker && when > t ? { ...from(sample), offset: when - t } : from(sample), when, film);
       })
       .catch((error: unknown) => {
         if (ticket === this.generation) this.failure = String(error);
@@ -368,10 +358,7 @@ export class Score {
     const start = sample.start ?? t - (sample.offset ?? 0);
     this.active.set(src, { src, gain, effect: name, pan: panner.pan, start, ...(actor !== undefined && { actor }) });
     if ((name === 'panthers' || name === 'strafe') && sample.offset) fadeIn(gain, t);
-    if (soundOf(name).lifts) {
-      this.lastAction = t;
-      surge(this.current, this.track, this.intensity, t);
-    }
+    if (soundOf(name).lifts) surge(this.current, this.track, t);
     const ducked = (soundOf(name).ducks ?? 0) - (name === 'strafe' ? (sample.offset ?? 0) : 0);
     if (ducked > 0) {
       const param = buses.score.gain;
@@ -435,7 +422,7 @@ export class Score {
       volume: this.level,
       paused: this.paused,
       context: this.audio?.state || 'locked',
-      layers: this.intensity ? 2 : this.track ? 1 : 0,
+      layers: this.track ? 1 : 0,
       effects: this.active.size,
       error: this.failure,
     };
@@ -464,21 +451,16 @@ export class Score {
       room = cue?.room;
     if (!audio || !buses || !bank || !room || this.paused || (name === this.current && !this.incomplete)) return;
     const ticket = ++this.seq;
-    // Two passages play a phrase of their own once. A fight's drums belong to the fight's own piece.
-    const phrase = cue.once && cue.piece;
     const silence = cue.plays === 'room' || this.played;
-    const combat = cue.fight && !cue.piece && !silence;
-    const id = 'orbit.score.' + name;
     const stillHere = () => ticket === this.seq && !this.paused;
     const repairing = name === this.current;
     this.retryCueAt = Infinity;
     this.incomplete = true;
     const errors: string[] = [];
-    // `optional`: a layer the mix may leave empty, as a battle loop does a percussion it lacks.
-    const read = async (key: string, optional = false) => {
+    const read = async (key: string) => {
       try {
         const sample = await bank.buffer(key);
-        if (!sample && !optional) throw Error('unmapped sound');
+        if (!sample) throw Error('unmapped sound');
         return sample;
       } catch (error) {
         errors.push(key + ' ' + String(error));
@@ -486,13 +468,12 @@ export class Score {
       }
     };
     const begin = audio.currentTime + 0.012;
-    const lead = silence ? Promise.resolve(undefined) : read(cue.piece ?? id + '.0');
+    const lead = silence || !cue.piece ? Promise.resolve(undefined) : read(cue.piece);
     // The flight over Raum plays the studio's outdoor loop. Every other room keeps its v3 take.
     const bed = read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);
     bank.ahead(name);
-    const percussion = combat ? read(id + '.1', true) : Promise.resolve(undefined);
     // Warm the calls at the breach, before the gallery. A failed prefetch can retry at the encounter.
-    if (cue.inside) void bank.buffer('orbit.flickerCharge').catch(() => undefined);
+    if (cue.inside) void bank.buffer('orbit.flickerHurt').catch(() => undefined);
 
     // Let the room start independently if the base music is still decoding.
     // A short grace period keeps the normal cached order deterministic.
@@ -500,7 +481,7 @@ export class Score {
     let started = false;
     const atmosphere = bed.then(async (sample) => {
       if (!stillHere()) return;
-      // With a frozen clock all three layers can be committed in order
+      // With a frozen clock both layers can be committed in order
       // without consuming any playback time.
       if (!started && offline) await lead;
       else if (!started)
@@ -534,16 +515,17 @@ export class Score {
       // is cut short, and the sky's theme, starting over after a skirmish, for the battle's next bar line.
       const film = name === 'survey' || name === 'wreck';
       const cut = !repairing && (film || ['release', 'sky', 'title', 'bulwark', 'arrival', 'vessel'].includes(name));
-      const wait = !cut || film ? 0 : name === 'sky' && this.current === 'siege' ? BAR : BEAT;
+      const beat = MUSIC[this.current]?.beat ?? BEAT;
+      const wait = !cut || film ? 0 : name === 'sky' && this.current === 'siege' ? BAR : beat;
       if (this.epoch !== null && wait) this.epoch += Math.ceil((earliest - this.epoch) / wait) * wait;
       else if (this.epoch === null || cut) this.epoch = earliest;
       // A passage's piece plays from its first bar, so it waits for the bar line of the music it follows.
-      const steps = phrase && this.track ? 1 / BAR : 5;
+      const steps = cue.once && this.track ? 1 / BAR : 5;
       const phase = cut ? 0 : Math.ceil((earliest - this.epoch) * steps) / steps;
       const t = this.epoch + phase;
       const fade = cue.fade ?? (silence ? 1.6 : 0.55);
       if (music && !this.played) {
-        // The flight over Raum and the two passages play their phrase once. Every other cue repeats.
+        // The two passages play their phrase once. Every other cue repeats.
         const finish = cue.once ? this.finish : undefined;
         this.track = blend(audio, this.track, music, buses.score, gainOf(cue.level ?? 0), t, fade, phase, finish);
       } else if (this.track) {
@@ -551,31 +533,8 @@ export class Score {
         fadeOut(this.track, t, fade);
         this.track = null;
       }
-      if (this.intensity && !repairing) {
-        fadeOut(this.intensity, t, Math.min(fade, 0.58));
-        this.intensity = null;
-      }
       this.current = name;
-      await Promise.all([
-        atmosphere,
-        percussion.then(async (sample) => {
-          if (offline) await atmosphere;
-          if (!stillHere()) return;
-          if (!sample || !music) {
-            if (this.intensity) {
-              fadeOut(this.intensity, audio.currentTime, 0.45);
-              this.intensity = null;
-            }
-            return;
-          }
-          const when = Math.max(t, audio.currentTime + 0.003);
-          const offset = phase + (when - t);
-          this.intensity = blend(audio, this.intensity, sample, buses.score, 0.35, when, fade, offset);
-          const level = this.intensity.gain.gain;
-          if (when - this.lastAction < 1.6) level.setTargetAtTime(0.46 * sample.gain, when + fade, 0.12);
-          level.setTargetAtTime(0.075 * sample.gain, when + fade + 1.85, 0.82);
-        }),
-      ]);
+      await atmosphere;
       if (!stillHere()) return;
       this.incomplete = errors.length > 0;
       this.failure = errors.join(', ');

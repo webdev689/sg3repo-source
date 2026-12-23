@@ -3,10 +3,13 @@
 import { atlas, lookup, pages, selectView, type Tile, type Firearm } from './firearmAtlas.ts';
 import { equip, firing, frame, type Firing } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
+import { scopes } from './barrels.ts';
 import { gripPin, breech, handguns } from './handgunKick.ts';
-import { hipFlash } from './muzzleFlash.ts';
+import { ironView } from './kick.ts';
+import { hipFlash, turnFlash } from './muzzleFlash.ts';
 import { applyFlash } from './sightFlash.ts';
 import { grip } from './traversal.ts';
+import { viewKey } from '../../platform/armory.ts';
 export { firearmIcon } from './firearmAtlas.ts';
 
 type Context = OffscreenCanvasRenderingContext2D;
@@ -93,7 +96,10 @@ function local(ctx: Context, v: Firearm, hand: number, f: Firing) {
       body = special ?? body;
       eject = casing;
       const [u, w] = hipFlash(f.weapon, tick);
+      ctx.save();
+      if (rounds % 2) turnFlash(ctx, f.weapon, dx, dy);
       part(ctx, flash, dx + u, dy + w);
+      ctx.restore();
     }
     part(ctx, body, dx, dy, rounds);
     if (layer) part(ctx, moving ? layer.fire[tick] : layer.held, dx, dy);
@@ -180,4 +186,13 @@ export function drawFirearm(ctx: Context, s: WeaponState, hand: number, act: str
 export function scopeZoom(gun: string | null, armory: WeaponState['armory']) {
   const arm = equip(gun, armory);
   return arm ? (lookup(arm.weapon, arm.sight)?.zoom ?? 1) : 1;
+}
+
+/** What stays in focus down a sniper's scope on a screen `h` high, and the blur outside it at `strength`, 0 to 1. */
+export function scopeGlass(gun: string | null, armory: WeaponState['armory'], h: number, strength: number) {
+  const arm = equip(gun, armory);
+  const shape = arm && scopes[viewKey(arm.weapon, arm.sight)];
+  if (!shape) return;
+  const unit = 4 * ironView(true, h, gun, armory).scale;
+  return [shape[0] * unit, shape[1] * unit, shape[2] * unit, 3.5 * unit * strength] as const;
 }

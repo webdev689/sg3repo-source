@@ -382,10 +382,11 @@ export class Shell {
       }
       case 'wardrobe': {
         const paused = this.route === 'paused' && this.paused;
-        const wardrobe = wardrobeAct(run, profile, choice, { alone: this.localCrew, paused });
-        if (!wardrobe) return;
-        this.acts.dress(wardrobe);
-        if (this.route === 'paused') this.out.pauseActor({ ...profile, look: { ...profile.look, ...wardrobe } });
+        const { outfit, headset, trying } = choice;
+        const wardrobe = trying ? null : wardrobeAct(run, profile, choice, { alone: this.localCrew, paused });
+        if (wardrobe) this.acts.dress(wardrobe);
+        else if (!trying) return;
+        if (this.route === 'paused') this.out.pauseActor({ ...profile, look: { ...profile.look, outfit, headset } });
         return;
       }
       case 'turnCommander':

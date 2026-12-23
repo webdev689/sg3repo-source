@@ -80,7 +80,7 @@ export class OrbitShips {
       const [x, y, z] = at.map((metres) => metres * (1 + (AFAR - 1) * (1 - arrived) ** 3)) as [number, number, number];
       const turn = steady ? 0 : (now / DRIFT_MS + part(place, 0.618, 0)) * 2 * Math.PI;
       const drifted: Point = [x + (steady ? 0 : Math.cos(turn) * DRIFT), y + Math.sin(turn) * DRIFT, z];
-      return { id: idOf(place), at: drifted, heading, vessel: ship.name, livery: ship.livery, pledge: ship.pledge };
+      return { id: idOf(ahead), at: drifted, heading, vessel: ship.name, livery: ship.livery, pledge: ship.pledge };
     });
     this.seen = Keel.around(this.hung);
   }
@@ -93,9 +93,11 @@ export class OrbitShips {
     this.own = orbit?.place ?? null;
     if (!orbit) return;
     const there = new Map(orbit.ships.map((ship) => [ship.place, ship]));
-    for (const [place, each] of this.flying) each.leaving = !there.has(place);
+    // One in the place of another waits until that one has flown off.
+    for (const [place, each] of this.flying) each.leaving = !sameCrew(each.ship, there.get(place));
     for (const [place, ship] of there) {
       const known = this.flying.get(place);
+      if (known?.leaving) continue;
       if (known) known.ship = ship;
       else this.flying.set(place, { ship, arrived: fresh || steady ? 1 : 0, leaving: false });
     }
@@ -104,7 +106,7 @@ export class OrbitShips {
   /** The names over the vessels the last picture showed, from `eye`: near enough to it for a name to be read. */
   names([eyeX, eyeY, eyeZ]: Point): CommanderPresence[] {
     return this.hung.flatMap(({ id, at: [x, y, z] }) => {
-      const ship = this.flying.get(Number(id.slice(SHIP.length)))?.ship;
+      const ship = this.flying.get((Number(id.slice(SHIP.length)) + this.own!) % ORBIT_PLACES)?.ship;
       if (!ship || !this.seen.has(id)) return [];
       const way = [MIDDLE[0] + x - eyeX, MIDDLE[1] + y + OVER - eyeY, MIDDLE[2] + z - eyeZ] as const;
       const far = Math.hypot(...way);
@@ -124,11 +126,19 @@ export class OrbitShips {
     return (this.link.orbit?.ships ?? []).flatMap(({ place, name: vessel, crew }) =>
       crew.map(({ account, name }, index) => ({
         ...{ name, level: firstCommanderLevel, title: vesselName({ vessel }), online: true },
-        ...(account ? { id: `@${account}` } : { id: `#${idOf(place)}-${index}`, guest: true }),
+        ...(account ? { id: `@${account}` } : { id: `#${SHIP}${place}-${index}`, guest: true }),
       })),
     );
   }
 }
 
+/** Whether a vessel seen before is the one now in its place: someone who was aboard it still is. */
+const sameCrew = (was: OrbitShip, now: OrbitShip | undefined) =>
+  now?.crew.some((each) =>
+    was.crew.some(({ account, name }) => account === each.account && (account ?? name === each.name)),
+  );
+
 const SHIP = 'ship-';
-const idOf = (place: number) => `${SHIP}${place}`;
+/** A vessel by how many places it is after the player's own. It shows the player one side from there, so one seen from
+ *  another place is another to whatever draws it. */
+const idOf = (ahead: number) => `${SHIP}${ahead}`;

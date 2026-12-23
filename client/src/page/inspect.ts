@@ -1,5 +1,8 @@
 import { itemContents, type ItemReading } from './itemInspection.ts';
 
+/** The buttons of a card that can take the focus: none on a rack that is not the open one. */
+export const REACHED = 'button:enabled:not([inert] *)';
+
 /** Dialogs and full-page inspections use the same close keys and restore the opener. */
 export const dismissInspection = (key: string) => ['Escape', 'i', 'I', 'p', 'P'].includes(key);
 
@@ -36,7 +39,7 @@ export function inspect(root: HTMLElement, prefix: string, surfaces?: string, fo
   dialog.addEventListener('keydown', (event) => {
     if (prefix === '#so' && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
-      const controls = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:enabled'));
+      const controls = Array.from(dialog.querySelectorAll<HTMLButtonElement>(REACHED));
       const index = controls.indexOf(event.target as HTMLButtonElement);
       controls[(index + controls.length + (event.key === 'ArrowUp' ? -1 : 1)) % controls.length]?.focus();
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -46,7 +49,7 @@ export function inspect(root: HTMLElement, prefix: string, surfaces?: string, fo
     event.stopPropagation();
     if (event.key === 'Tab') {
       event.preventDefault();
-      const controls = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:enabled'));
+      const controls = Array.from(dialog.querySelectorAll<HTMLButtonElement>(REACHED));
       const current = controls.indexOf(event.target as HTMLButtonElement);
       controls[(current + controls.length + (event.shiftKey ? -1 : 1)) % controls.length]?.focus();
     }

@@ -17,6 +17,7 @@ import { intakeGuide } from '../mission/scene/intake.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
 import { factionKeys, lostTeam } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
+import { wardrobeOf } from '../platform/wardrobe.ts';
 
 /** Where the player plays, as the canvas's name says it. */
 export function playedAt(run: FieldRun | null) {
@@ -168,7 +169,8 @@ export function pausedOf(
     alias: profile.alias,
     ...(profile.intro && { vesselName: vessel }),
     ...(anonymous && { anonymous }),
-    ...(commander && !anonymous && { commanderLook: { ...profile.look }, canDress: canDress(run) }),
+    ...(commander &&
+      !anonymous && { commanderLook: { ...profile.look }, wardrobe: wardrobeOf(profile), canDress: canDress(run) }),
     ...(commander && !anonymous && profile.pledge && { pledge: profile.pledge }),
     ...(field && member.soldier && { soldier: member.soldier, fieldTeam: 'Search Four' }),
     save: profile.save,

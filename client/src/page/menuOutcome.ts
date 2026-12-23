@@ -1,9 +1,7 @@
 // How a mission to hold a place ended. The words are stand-ins until the owner says what a mission's end shows.
-import type { Menu } from '../platform/messages.ts';
+import type { Outcome } from '../platform/outcome.ts';
 import type { Menus } from './menu.ts';
 import { badge, button, card, title } from './menuText.ts';
-
-type Outcome = Extract<Menu, { kind: 'outcome' }>;
 
 const words: Readonly<Record<Outcome['how'], readonly [string, string, string]>> = {
   out: ['Extraction complete', 'Place held', 'The machine finished and you got out.'],

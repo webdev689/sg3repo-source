@@ -78,3 +78,12 @@ export const barrels: Record<string, [number, number, number, Point[]?]> = {
     ],
   ],
 };
+
+// Half the width and height of each sniper scope's glass and its corners' radius, in pixels of its cel, whose middle
+// it is on. The edge lies under the scope's frame through every cel of its kick.
+export const scopes: Record<string, readonly [number, number, number]> = {
+  Rouge: [47, 47, 47],
+  Longwatch3: [50, 50, 50],
+  Oracle3: [29, 20, 5],
+  Solstice3: [32, 21, 6],
+};

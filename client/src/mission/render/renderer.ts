@@ -7,6 +7,7 @@ import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
+import { focuser } from './focus.ts';
 import type { Camera, FieldG, Model, Picture, Point } from './g.ts';
 import {
   FLOATS,
@@ -29,6 +30,7 @@ import {
   type Rgb,
   rod,
   sheet,
+  streak,
   v,
   zoom,
 } from './geometry.ts';
@@ -146,7 +148,7 @@ export async function renderer(
         depthCompare: mode === 4 ? 'always' : 'greater-equal',
       },
     });
-  const [sky, plain, tiled, sprited, glowing, modeled, mipmaps] = await Promise.all([
+  const [sky, plain, tiled, sprited, glowing, modeled, mipmaps, focus] = await Promise.all([
     made(4),
     made(0),
     made(1),
@@ -154,6 +156,7 @@ export async function renderer(
     made(5, ADD),
     made(6),
     mipmapper(device, 'rgba8unorm'),
+    focuser(device, format),
   ]);
   const pipelines: Record<Mode, GPURenderPipeline> = { 0: plain, 1: tiled, 2: sprited, 5: glowing };
 
@@ -427,6 +430,7 @@ export async function renderer(
       v(batch, a, low, 0, 1);
     },
     glow: (...shape) => glow(b.glow, m, ...shape),
+    streak: (...shape) => streak(b.glow, [g.cam.x, g.cam.y, g.cam.z], ...shape),
     end() {
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
 
@@ -443,6 +447,7 @@ export async function renderer(
         });
         samples = device.createTexture({ size, format, sampleCount: SAMPLES, usage: TEXTURE_USAGE.renderAttachment });
       }
+      const { glass } = g.cam;
       const encoder = device.createCommandEncoder();
       sunlight?.bake(encoder, g.cam, frameGroup, casters, useTex);
       list.push(finish(b, false));
@@ -452,7 +457,7 @@ export async function renderer(
         colorAttachments: [
           {
             view: samples.createView(),
-            resolveTarget: screen.createView(),
+            resolveTarget: (glass ? focus.world(screen) : screen).createView({ mipLevelCount: 1 }),
             loadOp: 'clear',
             clearValue: [0, 0, 0, 1],
             storeOp: 'discard',
@@ -483,6 +488,7 @@ export async function renderer(
         if (!glowPass) drawModels(pass);
       }
       pass.end();
+      if (glass) focus.draw(encoder, screen, glass);
       device.queue.submit(copies ? [copies.finish(), encoder.finish()] : [encoder.finish()]);
       copies = null;
       if (++frames % UNDRAWN_MOST !== 0) return;

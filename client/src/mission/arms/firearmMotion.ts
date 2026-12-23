@@ -1,10 +1,10 @@
 // Timings and registration from Stargrim Armory v13 R5. Every point on a
 // handgun, including the muzzle effect, travels with the palms.
 import type { Clip, Firearm } from './firearmAtlas.ts';
-import type { ArmoryState } from '../../platform/armory.ts';
+import { viewKey, type ArmoryState } from '../../platform/armory.ts';
 import type { WeaponState } from './guns.ts';
 import { guns } from './guns.ts';
-import { barrels } from './barrels.ts';
+import { barrels, scopes } from './barrels.ts';
 import { aimedPort } from './sightFlash.ts';
 import { handguns } from './handgunKick.ts';
 import { reloadTime } from './reload.ts';
@@ -149,7 +149,12 @@ export function firearmPort(f: Firing, view: Firearm): Point | undefined {
   const barrel = barrels[f.weapon];
   if (!barrel) return handgunPort(f);
   const [x, y, bore, baked] = barrel;
-  if (f.aim) return aimedPort(f.weapon, f.sight, f.moving ? f.tick : -1, bore);
+  if (f.aim) {
+    // Only Oracle's scope shows the barrel. Under the others a shot comes up from below the glass.
+    const scope = f.weapon === 'Oracle' ? undefined : scopes[viewKey(f.weapon, f.sight)];
+    if (scope) return [96, 54 + scope[1]];
+    return aimedPort(f.weapon, f.sight, f.moving ? f.tick : -1, bore);
+  }
   const shift = f.moving ? (baked?.[f.tick] ?? view.fire.frames[f.tick]) : undefined;
   return [x + f.dx + (shift?.[0] ?? 0), y + f.dy + (shift?.[1] ?? 0)];
 }

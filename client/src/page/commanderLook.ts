@@ -11,8 +11,6 @@ export const commanderLook = `
 #pause .ccXP>div:first-child{display:flex;flex-wrap:wrap;row-gap:.25em}
 #pause .ccXP b{font-size:.82em}
 #pause .ccXP[data-state=pending] .sfProgress i:first-child{box-shadow:inset 2px 0 var(--xp)}
-#pause .ccTitleChoice output{color:var(--gold)}
-#pause #ccCard .ccTitleChoice output{font-size:1em}
 #pause .ccProfile .pHead:has(canvas){cursor:pointer}
 #pause .ccProfile .pHead>.pSymbol{color:#829caf;height:2.1em}
 #pause .ccProfile .pHead h2{font-size:2.25em;overflow-wrap:anywhere;white-space:normal}
