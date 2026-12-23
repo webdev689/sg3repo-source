@@ -233,8 +233,9 @@ each run 20 seconds. The English caption track belongs beside the web film. See 
 - **Crew and weapons.** Use the v1.84.0 master with its matching hip-fire pages. Read `rig_pages.tsv` for
   sheet coordinates and `rig_timing.tsv` for firing clocks. Check older traversal and Gatling anchors against
   these rigs. Keep the original art, pixel scale, timing and font licenses.
-- **Panther.** Use v13 for seats, grips, interior and passenger turret controls. Use Driving v6 for suspension,
-  collisions, momentum and bounded deformation. Earlier Valley previews illustrate their individual kits.
+- **Panther.** Use v13 for the hull, the seats' places and the passenger's turret. Use Driving v6 for suspension,
+  collisions, momentum and bounded deformation. Leave out both packs' cabin, hood and gun-sight views
+  ([[Vehicles Are Only Seen From Outside]]). Earlier Valley previews illustrate their individual kits.
 - **Vessel and worlds.** Keep the Vessel v0.4 station IDs, glass screens and Keel Yard material slots.
   The station table includes one passive repeater. Raum visitors and Conquest regions, missions and scores
   are preview data. Use [[Architecture]] and [[The Room]] for shared state and authoritative game rules.
@@ -262,5 +263,6 @@ Check a canceled reload, a completed reload, a change of surface and a skipped a
 ## Check the full game
 
 For the integration, check the full route from title to extraction, a returning player, checkpoint recovery,
-touch and controller input, and all four Panther seats. Repeat on a phone held sideways, a tablet and a desktop.
+touch and controller input, and all four Panther seats, each seen from outside. Repeat on a phone held sideways, a
+tablet and a desktop.
 The reference checks alone cannot verify these paths in the online game.

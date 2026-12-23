@@ -25,4 +25,5 @@ status: in force
 | With a wall behind | The lens swings around the pair, on the open side |
 | Opening the wrist map while carrying | The view stays outside |
 
-Links: [[The Hollow Orbit's Parts]], [[The Shared Vessel]], [[The Armed Soldier Stays, for Other Players to See]]
+Links: [[The Hollow Orbit's Parts]], [[The Shared Vessel]], [[Vehicles Are Only Seen From Outside]],
+[[The Armed Soldier Stays, for Other Players to See]]
