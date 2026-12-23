@@ -1,0 +1,40 @@
+---
+type: decision
+date: 2026-12-23
+status: in force
+---
+# Each Ordnance Is Developed Before Any Is Integrated
+
+Asked where players should first drive the Meerkat, so that it could be built into the game:
+
+> "So I want to develop each ordience and then talk about proper integration. The Panther and Meerkat are perfect."
+
+## What it settles
+
+- Each piece of ordnance is developed first. How they go into the game is talked through after that.
+- The Panther and the Meerkat are approved as their private pages have them.
+
+## Where each kind stands
+
+The kinds are the [[Game Design]]'s.
+
+| Kind | Developed |
+| --- | --- |
+| Supply drops | Field supplies, in the game |
+| Equipment drops | The Gatling and the Boost Pack, in the game |
+| Airstrikes | The Kinetic strike, in the game |
+| Vehicles | The Panther and the Meerkat's three types, on their private pages |
+| Heavy orbital support | None yet |
+
+## Claude's calls
+
+Each is the owner's to change.
+
+| Call | Value |
+| --- | --- |
+| How the next ones are developed | As the Meerkat was: a private page to try it on, changed until the owner approves it |
+| What was approved | The pages as they stood on 23 December, each with its source beside it: they are the reference when the two go in |
+
+Links: [[The Meerkat Comes in Three Types, One for Each Gun]],
+[[The Meerkat Is Slower Than the Panther and Keeps Its Size]], [[Vehicles Are Only Seen From Outside]],
+[[Vehicles Come Down From Orbit as the Meerkat Does]], [[What the Meerkat Still Needs Settled]]
