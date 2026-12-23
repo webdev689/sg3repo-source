@@ -282,14 +282,15 @@ class Sheet:
         out = np.zeros((y + tall, width, 4), np.uint8)
         for (_, x, y, w, h), art in zip(places, self.tiles):
             out[y:y + h, x:x + w] = art
-        # A palette keeps the page a third of the size: the art has fewer colours than one holds.
+        # A palette keeps a page a third of the size, where the art has no more colours than one holds.
         colours, index = np.unique(out.reshape(-1, 4), axis=0, return_inverse=True)
-        page = Image.fromarray(index.reshape(out.shape[:2]).astype(np.uint8))
-        if len(colours) > 256:
-            raise ValueError("more colours than a palette holds")
-        page.putpalette(colours[:, :3].tobytes())
         png = io.BytesIO()
-        page.save(png, "PNG", optimize=True, transparency=colours[:, 3].tobytes())
+        if len(colours) > 256:
+            Image.fromarray(out).save(png, "PNG", optimize=True)
+        else:
+            page = Image.fromarray(index.reshape(out.shape[:2]).astype(np.uint8))
+            page.putpalette(colours[:, :3].tobytes())
+            page.save(png, "PNG", optimize=True, transparency=colours[:, 3].tobytes())
         return places, base64.b64encode(png.getvalue()).decode()
 
 

@@ -1,4 +1,5 @@
 import type { Camera } from '../render/g.ts';
+import { EYE_FOV } from '../render/geometry.ts';
 import type { Run } from '../run.ts';
 import { ease, mix, sin } from './shared.ts';
 
@@ -6,7 +7,7 @@ export function rescueCamera(run: Run, steady: boolean): Camera | undefined {
   const { p, rescue } = run;
   if (run.step === 'radio' && !rescue) {
     const attention = steady ? 1 : ease((run.age - 9.85) / 3.06);
-    return { ...p, z: 430, yaw: mix(p.yaw, 0.19, attention), pitch: mix(p.pitch, -0.32, attention), fov: 1.04 };
+    return { ...p, z: 430, yaw: mix(p.yaw, 0.19, attention), pitch: mix(p.pitch, -0.32, attention), fov: EYE_FOV };
   }
   if (run.step !== 'search' || !rescue) return;
   // The carry's lens comes in on the blast's first frame as Hale is set down.
@@ -21,7 +22,7 @@ export function rescueCamera(run: Run, steady: boolean): Camera | undefined {
       z: 431.2,
       yaw: mix(0.405, -0.29, check) + 0.026 * recoil,
       pitch: mix(-0.02, -0.79, check) + 0.137 * recoil,
-      fov: 1.04,
+      fov: EYE_FOV,
     };
   }
   return;

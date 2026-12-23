@@ -1,6 +1,6 @@
 // A carry is always seen from outside. The lens leaves the pilot's eyes on the lift, follows behind the pair, and is
 // back in them for the blast. It never feeds back into movement, heading or room messages.
-import { basis } from '../render/geometry.ts';
+import { EYE_FOV, basis } from '../render/geometry.ts';
 import type { Camera } from '../render/g.ts';
 import { cameraClearance } from './cameraClearance.ts';
 import { type Frame, setOutsideView } from './frame.ts';
@@ -147,7 +147,7 @@ export class CarryCamera {
       z: mix(eye.z, root.z + dz * f, out),
       yaw: eye.yaw + angle(yaw - eye.yaw) * out,
       pitch: mix(eye.pitch, root.pitch - boom.dip * f, out),
-      fov: mix(eye.fov ?? 1.04, boom.fov, out),
+      fov: mix(eye.fov ?? EYE_FOV, boom.fov, out),
     };
     this.outside = hypot(lens.x - root.x, lens.y - root.y, lens.z - root.z) >= near;
     return lens;

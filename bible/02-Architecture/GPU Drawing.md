@@ -13,6 +13,7 @@ code:
   - client/src/gpu/usage.ts
   - client/src/game/layers.ts#Layers
   - client/src/mission/render/renderer.ts#renderer
+  - client/src/mission/render/focus.ts#focuser
   - client/src/gpu/mipmaps.ts#mipmapper
   - client/src/gpu/surface.ts#SURFACE
   - client/src/mission/crew/even.ts#even
@@ -55,6 +56,9 @@ world sprites, surface detail and overlays.
   it crawled. Each of their pixels is drawn flat, and only the one screen pixel its edge falls in blends it with the
   next (`platform/crisp.ts`), so every pixel is as wide as the next; at a whole factor, as 2 at 1536×864 or 5 for the
   film at 1080p, it is the nearest pixel exactly.
+- **Out of focus.** Down a sniper's scope the world is drawn into a picture of its own, with smaller ones made of it,
+  and one pass (`render/focus.ts`) copies it to the screen: pixel for pixel through the glass, and outside it each pixel
+  the average of a disc around it, where bright lights weigh more, as through a lens. Any other frame skips it.
 - **The other players' vessels** ([[The Shared Orbit]]) are each drawn once into a picture of 512×256, with smaller ones
   made of it, and hung in the deck's sky behind all its walls. They are drawn one at a time, 50 ms apart, so a sky that
   fills at once stops no frame for long, and an occlusion query for each says which the windows show.

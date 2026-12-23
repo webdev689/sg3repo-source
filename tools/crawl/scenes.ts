@@ -10,6 +10,7 @@ import { lens } from '../../client/src/gpu/raumPath.ts';
 import { BUFFER_USAGE, MAP_READ, TEXTURE_USAGE } from '../../client/src/gpu/usage.ts';
 import { even } from '../../client/src/mission/crew/even.ts';
 import { Keel } from '../../client/src/mission/keel/keel.ts';
+import { EYE_FOV } from '../../client/src/mission/render/geometry.ts';
 import { renderer } from '../../client/src/mission/render/renderer.ts';
 import { Wreck } from '../../client/src/mission/wreck/wreck.ts';
 import { isFlat } from './flat.ts';
@@ -87,9 +88,9 @@ function picture(image: ImageData): Promise<Blob> {
 async function vessel(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
   await Keel.prepare(device, FORMAT, () => undefined);
   const from = (z: number, yaw: number): Draw => {
-    const eye = { x: 0, y: 1.61, z, pitch: -0.06, fov: 1.04 };
+    const eye = { x: 0, y: 1.61, z, pitch: -0.06, fov: EYE_FOV };
     return (step) => {
-      Keel.show({ ...eye, yaw: yaw + step * eighth(1.04) }, 7, target, 'Raum');
+      Keel.show({ ...eye, yaw: yaw + step * eighth(EYE_FOV) }, 7, target, 'Raum');
     };
   };
   const [passage, bridge] = [from(-6.4, Math.PI), from(-7.4, 0)];
@@ -117,7 +118,7 @@ async function mission(device: GPUDevice, target: GPUTexture): Promise<Record<st
   figure.getContext('2d')!.drawImage(await cutOut(), 0, 0);
   return {
     'the wreck, and a figure in it': (step) => {
-      world.begin({ x: 0, y: 1.6, z: -46, yaw: step * eighth(1.04), pitch: 0, fov: 1.04 }, false);
+      world.begin({ x: 0, y: 1.6, z: -46, yaw: step * eighth(EYE_FOV), pitch: 0, fov: EYE_FOV }, false);
       Wreck.draw(world, 7);
       world.sprite(figure, 0.6, 0, -50, 1.2, 1.8);
       world.end();
