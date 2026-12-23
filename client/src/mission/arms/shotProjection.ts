@@ -25,7 +25,7 @@ export interface Look {
 type Weight = Pick<Look, 'width' | 'linger' | 'punch'>;
 const classes: Record<string, Weight> = {
   rifle: { width: 1.2, linger: 0.07, punch: 1 },
-  lmg: { width: 1.4, linger: 0.075, punch: 1.2 },
+  lmg: { width: 1.5, linger: 0.11, punch: 1.2 },
   sniper: { width: 1.6, linger: 0.26, punch: 2 },
   shotgun: { width: 1.9, linger: 0.09, punch: 1.8 },
   handgun: { width: 1.4, linger: 0.09, punch: 1.35 },
