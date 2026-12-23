@@ -72,9 +72,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
   item texts still name the Hollow Orbit's places.
-- **Talk with the owner about Operations' gameplay**, which they asked to leave until its cities were larger and all of
-  it had its detailed pass ([[Larger Cities and a Detailed Pass Come Before Operations' Gameplay]]). Its places' names
-  and its mission types come up there ([[Operations' Names and Mission Types]]).
+- **Talk with the owner about Operations' gameplay**, one question at a time. Decided: an open area has set jobs, like
+  Helldivers ([[Open Areas Have Set Jobs, Like Helldivers]]). Next: how a squad gets across an area and how much of it a
+  mission uses, then the jobs, the enemies and the names ([[Operations' Names and Mission Types]]).
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`
   still ask that way ([[Running the Checks]]).
