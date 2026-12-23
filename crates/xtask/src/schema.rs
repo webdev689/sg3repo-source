@@ -82,13 +82,11 @@ fn rules_ts() -> String {
 /// Attack warnings project the room's flight path. Sample once at build time so the page
 /// neither reimplements the pack's spline nor receives a table in every snapshot.
 fn flight_ts() -> String {
-    use mission::traversal::{BOOST_CONTACT, GRAVITY, JUMP_SPEED, TAKEOFF, boost_rise};
+    use mission::traversal::{BOOST_CONTACT, GRAVITY, boost_rise};
     let rise: Vec<_> = (0..=BOOST_CONTACT).map(boost_rise).collect();
     format!(
         "// Made by `cargo xtask schema` from mission::traversal.\n\
-         export const TAKEOFF = {TAKEOFF};\n\
          export const GRAVITY = {GRAVITY};\n\
-         export const JUMP_SPEED = {JUMP_SPEED};\n\
          export const BOOST_RISE = {rise:?};\n"
     )
 }

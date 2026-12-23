@@ -118,6 +118,8 @@ export class CommanderPanel {
   /** What holds Delete down now: each counts only from a press made on this screen. */
   private readonly holding = new Set<'pointer' | 'key' | 'pad'>();
   private dropped: CommanderSaid | null = null;
+  /** The markup shown, and the commander its figure is of. */
+  private shown = { html: '', figure: '' };
 
   constructor(
     panel: HTMLElement,
@@ -212,7 +214,25 @@ export class CommanderPanel {
       const earned = menu.online ? [] : localMarketGlyphs(localCrew(kept, alias), alias);
       return bannerChoice(personalBanner(alias, earned, kept));
     };
-    panel.innerHTML = commanderScreen(menu, glyphs, this.steady);
+    const html = commanderScreen(menu, glyphs, this.steady);
+    if (html !== this.shown.html) this.draw(html);
+    // While it waits, the screen itself has the focus: a second press of Enter or A must not take the way back.
+    const chosen = menu.busy ? 'pause' : menu.slots ? `cmSlot${menu.chosen}` : 'cmRetry';
+    const kept =
+      focus && focus !== 'cmBack' && focus !== 'pause' ? panel.querySelector<HTMLElement>(`#${focus}:enabled`) : null;
+    (kept ?? panel.querySelector<HTMLElement>(`#${chosen}`))?.focus({ preventScroll: true });
+  }
+
+  /** Writes `html` in place of what is shown, and hears its buttons. A figure drawn stays while it is of the same
+   *  commander, as the game sends its picture only after. */
+  private draw(html: string): void {
+    const { panel, menu } = this;
+    const commander = menu.slots?.[menu.chosen];
+    const figure = commander ? JSON.stringify([menu.chosen, commander.alias, commander.look, commander.intro]) : '';
+    const drawn = figure && figure === this.shown.figure ? panel.querySelector('.pauseActor') : null;
+    this.shown = { html, figure };
+    panel.innerHTML = html;
+    if (drawn) panel.querySelector('.pauseActor')?.replaceWith(drawn);
     this.holding.clear();
     const press = (id: string, does: () => void) => {
       const button = panel.querySelector<HTMLButtonElement>(`#${id}`);
@@ -243,11 +263,6 @@ export class CommanderPanel {
       };
       remove.onkeyup = remove.onblur = () => this.holding.delete('key');
     }
-    // While it waits, the screen itself has the focus: a second press of Enter or A must not take the way back.
-    const chosen = menu.busy ? 'pause' : menu.slots ? `cmSlot${menu.chosen}` : 'cmRetry';
-    const kept =
-      focus && focus !== 'cmBack' && focus !== 'pause' ? panel.querySelector<HTMLElement>(`#${focus}:enabled`) : null;
-    (kept ?? panel.querySelector<HTMLElement>(`#${chosen}`))?.focus({ preventScroll: true });
   }
 }
 

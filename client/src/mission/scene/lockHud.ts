@@ -1,7 +1,7 @@
 // Keep the action in the same place from target acquisition to impact. A timed bar, a shape
 // and a verb communicate the lock independently of the floor colour or the weapon sight.
 import type { Host, Volley } from '../run.ts';
-import { braced, carapace, escape, jumpWindow, lockAdvice } from './bulwark.ts';
+import { braced, carapace, escape, lockAdvice, STEP_WINDOW } from './bulwark.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
 import { ctx, padMode, run, touchMode } from './frame.ts';
 import { clamp, max } from './shared.ts';
@@ -49,8 +49,7 @@ function warning(v: Volley) {
   const low = v.phase === 3 && cue.action !== 'MOVE';
   const color = cue.safe ? ice : low ? jumpable : threat;
   const dir = cue.safe || low ? null : escape(v, p, rest, run.aim > 0.5);
-  const window = v.phase === 3 ? jumpWindow(p) : 0.45;
-  const hot = rest <= window && !cue.safe;
+  const hot = rest <= STEP_WINDOW && !cue.safe;
   const left = -122,
     right = 122;
   const filled = clamp(1 - rest / max(0.001, v.finish - v.start));
@@ -68,7 +67,7 @@ function warning(v: Volley) {
   rect(left, 10, 244, 2.6, '#43454b');
   rect(left, 10, (right - left) * filled, 2.6, color);
   if (v.phase === 3) {
-    const at = clamp(1 - window / max(0.001, v.finish - v.start));
+    const at = clamp(1 - STEP_WINDOW / max(0.001, v.finish - v.start));
     rect(left + 244 * at - 0.6, 9, 1.2, 5, white);
   }
   ctx.restore();

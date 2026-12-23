@@ -3,6 +3,7 @@
 import { C, type Signal } from '../mission/arms/painter.ts';
 import { DECK_SECTIONS, deckSection } from '../mission/keel/sections.ts';
 import { drawCompass } from '../mission/scene/compass.ts';
+import { drawPrompt } from '../mission/scene/prompt.ts';
 import { fieldCell, gearPlate } from '../mission/scene/gear.ts';
 import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
 import { edges, REF_SCREEN, type Screen } from '../mission/scene/screen.ts';
@@ -116,12 +117,11 @@ export function vesselHud(
     label(ctx, chartLabel(profile.planet) + ' ORBIT', 10, 26, 10, C.cloud, span - 20);
     if (run.age < 10) {
       const tip = mode.touch
-        ? 'Left thumb move   Right look'
+        ? 'Drag left   Move      Drag right   Look'
         : mode.padMode
-          ? 'Left stick move   Right look'
-          : 'WASD move   Mouse look';
-      pen.bevel(0, -21, span, 20, 4, C.ink, C.glass, true);
-      label(ctx, tip, 10, -11, 10, C.ice, span - 20);
+          ? 'Left stick   Move      Right stick   Look'
+          : 'WASD   Move      Mouse   Look';
+      drawPrompt(ctx, tip, { center: span / 2, left: 0, right: span, top: -29, touch: mode.touch });
     }
   }
   ctx.restore();

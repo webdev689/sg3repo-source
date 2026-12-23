@@ -184,18 +184,17 @@ test('a sidestep cue requires enough time to move out of the strike at the curre
   assert.equal(escape(strike, { ...player, vx: -3.95 }, 0.5, false), -Math.PI / 2);
 });
 
-test('the low wave allows for compression and never promises a late or mistimed jump', () => {
+test('the low wave calls for a jump that clears it and never promises a late or mistimed jump', () => {
   const wave = { ...strike, phase: 3 };
   const check = (seconds: number, motion: Partial<NonNullable<Player['motion']>>) =>
     lockAdvice(wave, { ...player, motion } as Player, wave.finish - seconds, 'JUMP');
   const deck = { kind: 'ground', height: 0, tick: 0, velocity: 0 } as const;
-  assert.equal(check(0.8, deck).action, 'GET READY');
-  assert.equal(check(0.62, deck).action, 'JUMP');
-  assert.equal(check(0.22, deck).action, 'MOVE');
-  assert.equal(check(0.22, { ...deck, kind: 'slide' }).action, 'JUMP');
-  const start = { ...player, motion: { ...deck, kind: 'jump' } } as Player;
-  assert.equal(feetAt(start, 0.25), 0);
-  assert.ok(Math.abs(feetAt(start, 0.55) - 1.05) < 1e-8);
+  assert.equal(check(0.62, deck).action, 'GET READY');
+  assert.equal(check(0.42, deck).action, 'JUMP');
+  assert.equal(check(0.1, deck).action, 'JUMP');
+  assert.equal(check(0.05, deck).action, 'MOVE');
+  const start = { ...player, motion: { ...deck, kind: 'jump', tick: 15, velocity: 7 } } as Player;
+  assert.ok(Math.abs(feetAt(start, 0.3) - 1.05) < 1e-8);
   const apex = { kind: 'jump', height: 1.05, tick: 33, velocity: 0 } as const;
   assert.equal(check(0.2, apex).safe, true);
   assert.equal(check(0.4, apex).action, 'MOVE');

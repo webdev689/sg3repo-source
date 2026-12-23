@@ -14,6 +14,8 @@ code:
   - client/src/mission/scene/hud.ts
   - client/src/mission/scene/draw.ts
   - client/src/mission/scene/compass.ts
+  - client/src/mission/scene/compassPin.ts
+  - client/src/mission/scene/prompt.ts
   - client/src/mission/scene/watchInk.ts
   - client/src/mission/scene/quickOrbitals.ts
   - client/src/mission/scene/pickups.ts
@@ -45,7 +47,7 @@ Follow [[Stargrim Keeps Its Interface Consistent]] and [[Stargrim Reuse Law]] to
 | Menus | Reuse `page/pauseStyle.ts`, `starfarerStyle.ts` and `starfarerSurface.ts` for panel depth, edges, spacing, icon sizing, focus and motion. Keep the graphite ground, ivory text, amber emphasis and teal actions. Preserve established rarity, faction and warning colours. Give each state a readable cue beyond colour. |
 | Inspection | Use the shared action button and title bar in `starfarerCard.ts` and `menuForms.ts`, and the dismissal behaviour in `inspect.ts`. Keep Close reachable, contain input while open and return focus to the opener without losing selection. Honour reduced motion. |
 | Stats and progress | Follow `weaponInspection.ts` and `starfarerService.ts`. Pair comparable bars with exact values and units. Show the current level, next threshold and active or locked state when applicable. Summary and detail use the same record, scale and rounding. Keep service progress and weapon XP separate. |
-| Field HUD and watch | Keep their approved density, placement and timing. Reuse the field drawing helpers and `mission/scene/watchInk.ts` for their respective surfaces. Preserve the slim compass, uninterrupted pickups and the wrist projection. |
+| Field HUD and watch | Keep their approved density, placement and timing. Reuse the field drawing helpers and `mission/scene/watchInk.ts` for their respective surfaces. Draw every field prompt with `mission/scene/prompt.ts`. Preserve the slim compass, uninterrupted pickups and the wrist projection. |
 
 Paths start at `client/src/`. Unqualified menu files are in `page/`. Keep Starfarer mission-only.
 Equipment shows Utility and Throw. Back and ordnance stay off that panel. Follow [[Terms]] for all labels and prompts.

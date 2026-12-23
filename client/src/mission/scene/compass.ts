@@ -128,6 +128,7 @@ export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly
   const center = Math.round(384 + (e.l + e.r) / 2);
   const room = Math.min(center - 231 - e.l, 546 + e.r - center);
   const marks = pins(yaw, waypoints);
+  const nearest = Math.min(...marks.map((mark) => mark.distance));
   ctx.save();
   ctx.translate(center, e.t);
   ctx.scale(clamp(room / half, 0.5, 1), 1);
@@ -166,13 +167,17 @@ export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly
   }
   ctx.globalAlpha = 1;
   // The sight index and each pin stay within one 20-pixel band.
-  for (let i = 0; i < 3; i++) fill(i - 2, 12 + i, 5 - i * 2, 1, white);
-  for (const { x, turn, id, focus, threat } of marks) {
+  let sight = white;
+  for (const { x, stem, turn, id, focus, threat, distance } of marks) {
     const tone = threat ? '#ff7769' : focus ? '#85f8db' : amber;
-    compassPin(ctx, x, 22, tone, id);
+    // The tail stands on the true bearing, also where two pins have parted.
+    if (!turn) fill(stem, 29, 1, 3, tone);
+    if (Math.abs(stem) < 2) sight = tone;
+    compassPin(ctx, x, 22, tone, { id, framed: focus, threat: !!threat, hollow: !focus && distance > nearest });
     if (turn && x === turn * span) {
-      for (let y = -3; y <= 3; y++) fill(x + turn * (12 - Math.abs(y)) - 1, 22 + y, 2, 1, tone);
+      for (let y = -3; y <= 3; y++) fill(x + turn * (13 - Math.abs(y)) - 1, 22 + y, 2, 1, tone);
     }
   }
+  for (let i = 0; i < 3; i++) fill(i - 2, 12 + i, 5 - i * 2, 1, sight);
   ctx.restore();
 }
