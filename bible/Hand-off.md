@@ -43,7 +43,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   fitted pack's charge above the weapons, and what each hit dealt, with its own switch in Settings.
 - **Carrying someone is always in third person, and nothing switches the view**
   ([[Carrying Someone Is Always in Third Person]]). Every gun's flash burns on its own barrel, from the hip and down
-  the sights ([[The Armory and the Honorblade]]).
+  the sights, and never on a reticle ([[The Armory and the Honorblade]]).
+- **Closing any screen gives the mouse back to the view** ([[Closing Any Screen Gives the Pointer Back to the View]]).
 - **Enemies come in six ranks, and soldiers are Light, Heavy or Scout** ([[The Enemies]]): the relay battle is a horde
   of 128, every shot is warned of by a line, a soldier who is reached draws his Honorblade, and no two gunned down in a
   row fall the same way.
@@ -132,8 +133,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
-- Hale's carry seen from outside, and every gun's flash on its barrel: tested offline, the guns drawn in a browser
-  outside the game.
+- Hale's carry seen from outside, every gun's flash on its barrel or under its optic, Barrage's level handle and the
+  body on Triage's table: tested offline, drawn in a browser outside the game. The pointer handed back as a screen
+  shuts, past its tests and a page of its own: in play, after an Escape above all.
 - Soldiers falling with Blood effects off, and the ranked soldiers and Lattice, their aim lines, blades and looks: drawn
   by the game's own code in a browser, not yet in play. The relay's horde on a phone or a real graphics card, how hard
   it is for a person (the scripted pilot wins it), and the memory its art takes.
@@ -171,6 +173,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Waits on the owner
 
+- Hale's breathing in the first room, which hisses: the owner hears it as it is and quieter, and picks.
 - Hearing a sound for a soldier taking aim. Until then the line warns without one.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
