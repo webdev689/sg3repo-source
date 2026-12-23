@@ -166,6 +166,7 @@ test('a recording is laid at its contact, at its own rate, and one that never lo
   assert.deepEqual(Object.keys(found).sort(), [
     'body.buckle',
     'body.knee',
+    'dialogue.breath',
     'rescue.blast',
     'rescue.cable',
     'rescue.debris',
