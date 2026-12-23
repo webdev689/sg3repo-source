@@ -27,13 +27,13 @@ function bakeSound() {
   const { guns, decode, renderCue, cuts, priors } = window.output;
   // Barrage's own reload (bake_barrage.py): the box out and in, the belt's brass, its seat in the feed, the bolt.
   guns.Barrage.reload = [
-    [180, 'Barrage-release'],
-    [693, 'Barrage-seat'],
-    [965, 'Marshal-brass', 0.5],
-    [1190, 'Marshal-brass', 0.3],
-    [1462, 'Barrage-seat', 0.45],
-    [1650, 'Barrage-return', 0.6],
-    [1765, 'Barrage-return'],
+    [308, 'Barrage-release'],
+    [833, 'Barrage-seat'],
+    [1043, 'Marshal-brass', 0.5],
+    [1253, 'Marshal-brass', 0.3],
+    [1504, 'Barrage-seat', 0.45],
+    [1676, 'Barrage-return', 0.6],
+    [1785, 'Barrage-return'],
   ];
   const takes = {},
     clips = [],

@@ -1,5 +1,5 @@
-"""Draw Barrage's reload into the Armory's atlas: the gun dips for a new box, the hand draws the belt up out of it round
-by round, lays it in the feed and racks the bolt, all low on the screen, and the gun comes back up.
+"""Draw Barrage's reload into the Armory's atlas: the old box drops and the new one goes in as they always did, then the
+gun dips, and low on the screen the hand draws the belt up round by round, lays it in the feed and racks the bolt.
 
 The gun, the box and the grip are ChatGPT's own cels; `barrage_hand.py` draws the reaching hand, its belt and the bolt.
 derive_armory runs this in the pinned environment: bake_barrage.py atlas.json out.json"""
@@ -20,10 +20,10 @@ from barrage_hand import (  # noqa: E402
 )
 
 SIGHTS = ("Barrage", "Barrage1", "Barrage2")
-# As many cels as before, in the same 2068 ms: quick while only the gun shows, slower while the rounds come up.
-PACE = {**{c: 26 for c in (9, 10, 11)}, **{c: 28 for c in range(19, 25)}, **{c: 44 for c in range(28, 40)},
-        **{c: 38 for c in (40, 41, 42)}, **{c: 36 for c in range(52, 56)}}
-CELS, MS = 56, [PACE.get(c, 37) for c in range(56)]
+# As many cels as before, in the same 2068 ms: the box out and in at its own pace but for a shorter wait between them.
+MS = [48, 32, 32, 49, 39, 30, 30, 30, 30, 28, 27, 80, 36, 37, 36, 35, 48, 36, 36, 39, 48, 32, 39, 30,
+      *[30] * 4, *[41] * 12, *[34] * 3, *[35] * 5, *[32] * 3, *[35] * 4, 36]
+CELS = len(MS)
 
 # ---- the motion ------------------------------------------------------------------------------------------------------
 CLOSED = ((46, 50, 24), (52, 56, 28), (60, 62, 32), (68, 68, 36))
@@ -35,9 +35,8 @@ FIST = ((62, 88, 46), (70, 92, 48), (76, 94, 48), (80, 94, 48))
 PINCH, APART, ROUND_ROD = (-.4, 2.6, 3.2), (-1.6, 8.6, 6.5), (2.5, 4, 5)
 # cel: what the hand is set by, where that is, along the hand, toward its thumb, bends, thumb[, elbow from the wrist]
 POSES = {
-    21: ("wrist", (56, 134, 2), (.72, -.68, -.1), (-.30, -.34, .90), LOOSE, (20, -6, 9)),
-    24: ("tip", (103, 80, 5), (.78, -.60, -.12), (-.36, -.42, .83), OPEN, APART),
-    26: ("tip", (111, 74.5, 4), (.80, -.58, -.12), (-.40, -.45, .80), OPEN, APART),
+    24: ("tip", (118, 86, 6), (.76, -.62, -.12), (-.34, -.40, .85), OPEN, APART),
+    26: ("tip", (112, 77, 4), (.80, -.58, -.12), (-.40, -.45, .80), OPEN, APART),
     28: ("tip", (112.5, 73.5, 3), (.80, -.58, -.12), (-.42, -.46, .78), CLOSED, PINCH),
     30: ("tip", (110.5, 67, 5), (.80, -.58, -.12), (-.42, -.46, .78), CLOSED, PINCH),
     33: ("tip", (105, 57, 8), (.78, -.60, -.10), (-.44, -.44, .78), CLOSED, PINCH),
@@ -103,19 +102,14 @@ CLEAN = {
          (29, -7, -4)),
     49: ((48, 1, -2), (50, -1, 1), (47, 3, -4), (51, -7, 1), (46, 4, -7), (45, -6, -7)),
 }
-# Cel, down, right.
-OWN = {**{i: (i, 0, 0) for i in (*range(6), *range(51, CELS))}, 6: (6, 2, 0), 7: (7, 6, 0), 8: (8, 10, 0)}
-LOW = {9: 15, 10: 20, 11: 25, 12: 29, 13: 32, 14: 34, 15: 35, 16: 35, 17: 35, 18: 34, 19: 33, 20: 39}  # the gun's dip
-BOX = {12: (17, 14, -6), 13: (18, 8, -3), 14: (19, 3, 0), 15: (19, 0, 2), 16: (20, 0, 6), 17: (20, 5, 13),
-       18: (20, 14, 20), 19: (20, 25, 26)}
-BESIDE = {8: (0, 1), 17: (1, -3), 18: (1, -3), 19: (0, -3), 20: (0, -3)}  # how far the bare gun of 12 moved in each
-RISE = {21: (30, 34, 2), 22: (30, 25, 2), 23: (31, 17, 1), 24: (32, 9, 0), 25: (35, 3, 0), 26: (36, -1, 0),
-        27: (37, -1, 0), 28: (37, 1, 0), 29: (37, 1, 0)}
+# The cels that stay as they were: the box out and in, and the grip.
+OWN = {**{c: c for c in (*range(11), *range(51, CELS))}, 11: 13, **{c: c + 4 for c in range(12, 24)}}
+DIP = {24: 30, 25: 31, 26: 32, 27: 35}  # the gun turning as it goes down, by the cel each is taken from
 PULL = {43: 0, 44: 0, 45: 4, 46: 9, 47: 13}  # how far back the hand has the bolt
 JOLT = {40: (1, 1), 45: (0, 1), 46: (1, 2), 47: (2, 3), 48: (-2, -3), 49: (-1, -2)}  # and what that does to the gun
 FED = np.array((123.4, 62.6, -3.))  # where the last round lies once the belt is in the feed
 # The gun stays low while the hand works, so the forearm is off the screen: rows down, for the gun and hand together.
-SINK = {21: 2, 22: 8, 23: 14, 24: 20, 25: 24, 26: 27, 27: 27, **{c: 26 for c in range(28, 48)},
+SINK = {24: 6, 25: 13, 26: 20, 27: 26, **{c: 26 for c in range(28, 48)},
         33: 27, 34: 28, 35: 29, 36: 29, 37: 28, 38: 27, 48: 22, 49: 15, 50: 7}
 FULL = 6  # the belt pictures: none to five rounds, then a full belt with its tracer at each of four places
 
@@ -182,7 +176,6 @@ class Gun:
     def __init__(self, atlas, view, key):
         self.cels = [atlas.cel(tile, key) for tile in view["reload"]["cells"]]
         self.arms = [atlas.cel(tile)[..., 3] > 0 for tile in view["hands"][0]["reload"]]
-        self.bare = self.cels[12]
 
     def arm(self, i):
         a = self.cels[i].astype(int)
@@ -212,14 +205,6 @@ class Gun:
                 out[y, :max(left, edge)] = 0
         return out
 
-    def carried(self, i):
-        """The box of cel `i` and the fingers round it, off the gun."""
-        own = self.cels[i]
-        other = np.abs(moved(self.bare, *BESIDE[i]).astype(int) - own.astype(int)).sum(2) > 30
-        out = np.where(((own[..., 3] > 0) & (other | self.arms[i]))[..., None], own, 0).astype(np.uint8)
-        out[:, 126:] = 0
-        return specks(out, 40)
-
 
 def unbolted(gun, pull):
     """The gun without its painted handle, and the slot the handle has run back along."""
@@ -229,16 +214,6 @@ def unbolted(gun, pull):
     for k in range(pull + 1):
         x, y = 107 + k, int(round(60.6 + k * .36))
         out[y - 1:y + 2, x] = [(*IRON[6 if k % 3 else 5], 255), (*IRON[0], 255), (*IRON[1], 255)]
-    return out
-
-
-def low(c, gun):
-    """A cel of the gun held low, with the box that falls from it or comes to it."""
-    out = moved(gun.clean(30) if c == 20 else gun.bare, LOW[c], 2)
-    if c == 9:
-        out = over(out, moved(gun.carried(8), 26, -1))
-    if c in BOX:
-        out = over(out, moved(gun.carried(BOX[c][0]), *BOX[c][1:]))
     return out
 
 
@@ -261,7 +236,7 @@ def before(c, drawn, key):
 def placed(c):
     """(the cel whose gun cel `c` shows, how far it is moved down and right)."""
     if c < 40:
-        return RISE.get(c, (37, 0, 0))
+        return DIP.get(c, 37), int(c in (28, 29)), 0
     down, right = JOLT.get(c, (0, 0))
     return 37, down + 1, right
 
@@ -355,11 +330,7 @@ def draw(data):
         old, cells = view["reload"]["cells"], []
         for c in range(CELS):
             if c in OWN:
-                i, down, right = OWN[c]
-                tile = old[i]
-                cells.append([tile[0], tile[1] + right, tile[2] + down, *tile[3:]])
-            elif c in LOW:
-                cells.append(sheet.tile(low(c, guns[FULL])))
+                cells.append(old[OWN[c]])
             else:
                 pictures = {}
                 for key, gun in enumerate(guns):
@@ -373,15 +344,13 @@ def draw(data):
         own = data["views"]["Barrage"]["hands"][tone]["reload"]
         tiles = []
         for c in range(CELS):
-            if c in reached:
-                index = reached[c][1][FULL][1]
-                art = np.zeros((H, W, 4), np.uint8)
-                art[index >= 0, :3], art[index >= 0, 3] = colours[index[index >= 0]], 255
-                tiles.append(sheet.tile(moved(art, SINK[c], 0)))
+            if c in OWN:
+                tiles.append(own[OWN[c]])
                 continue
-            i, down, right = OWN.get(c) or BOX.get(c) or (12, 0, 0)
-            tile = own[i]
-            tiles.append(tile and [tile[0], tile[1] + right, tile[2] + down])
+            index = reached[c][1][FULL][1]
+            art = np.zeros((H, W, 4), np.uint8)
+            art[index >= 0, :3], art[index >= 0, 3] = colours[index[index >= 0]], 255
+            tiles.append(sheet.tile(moved(art, SINK[c], 0)))
         for name in SIGHTS:
             data["views"][name]["hands"][tone]["reload"] = tiles
     places, png = sheet.page(len(data["atlases"]))
