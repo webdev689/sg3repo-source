@@ -3,7 +3,7 @@ import { envoyApproach } from '../gpu/districtAlley.ts';
 import { LOOKOUT_REACH, onLookout } from '../gpu/courtLookout.ts';
 import { avenues, courtBoundary } from '../gpu/districts.ts';
 import { envoyIndex } from '../platform/envoys.ts';
-import { counters, marketFor } from '../../../shared/crew/market.ts';
+import { counters, marketFor } from '../platform/market.ts';
 
 /** Sol Court's authored obstructions. The room still owns the commander's persistent location. */
 export function clear(blocks: City['blocks'], x: number, z: number, halfX = 0, halfZ = 0) {

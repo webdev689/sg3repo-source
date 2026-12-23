@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { counters, marketFor } from '../../../shared/crew/market.ts';
+import { counters, marketFor } from '../platform/market.ts';
 import { clearMarket } from './courtArcades.ts';
 import { courtObstructed, courtSight } from './courtSight.ts';
 import { DistrictMesh } from './districtMesh.ts';

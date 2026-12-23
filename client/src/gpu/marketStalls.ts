@@ -1,5 +1,5 @@
 // Market worktops face the memorial. Local X goes across the shop, Z toward its back wall.
-import type { MarketId } from '../../../shared/crew/market.ts';
+import type { MarketId } from '../platform/market.ts';
 import type { DistrictMesh } from './districtMesh.ts';
 import { finish } from './marketSigns.ts';
 import { brass, coal, glow, iron, metal, sides, steel } from './industrialFrame.ts';

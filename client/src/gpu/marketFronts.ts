@@ -1,6 +1,6 @@
 // The high edge of each built-in shop sign is also the datum for its roof.
 // All four doors open onto the court at local -Z. Keep the shared alley open.
-import type { MarketId } from '../../../shared/crew/market.ts';
+import type { MarketId } from '../platform/market.ts';
 import type { DistrictMesh } from './districtMesh.ts';
 import { brass, coal, glow, iron, metal, sides, steel } from './industrialFrame.ts';
 import { finish } from './marketSigns.ts';

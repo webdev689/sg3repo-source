@@ -1,6 +1,6 @@
 // Pixel lettering and painted enamel on the original High Market awnings.
 // These are in-world decals in the scene atlas, sampled by the same nearest filter as the faction signs.
-import { counters, marketNames, type MarketId } from '../../../shared/crew/market.ts';
+import { counters, marketNames, type MarketId } from '../platform/market.ts';
 import { finish, marks } from '../platform/marketSigns.ts';
 import type { City, Rect } from './raumData.ts';
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { counters } from '../../../shared/crew/market.ts';
+import { counters } from '../platform/market.ts';
 import { finish, marks } from '../platform/marketSigns.ts';
 import { marketSigns, refreshDisplays } from './marketSigns.ts';
 

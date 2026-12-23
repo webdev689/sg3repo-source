@@ -5,7 +5,7 @@ import { drawCompass } from '../mission/scene/compass.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
 import { edges, REF_SCREEN } from '../mission/scene/screen.ts';
 import { amber, cutOn, glow, muted, paper } from '../mission/scene/watchInk.ts';
-import { counters, marketFor } from '../../../shared/crew/market.ts';
+import { counters, marketFor } from '../platform/market.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 import { citySymbol } from './courtIcons.ts';
 import { fieldNameplate } from '../mission/arms/hud.ts';

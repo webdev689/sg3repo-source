@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fragClock, itemFacts } from './itemFacts.ts';
 import { lootName } from './loot.ts';
-import { fieldFrag } from '../../../shared/crew/market.ts';
+import { fieldFrag } from './market.ts';
 
 const rust = (file: string) =>
   readFileSync(new URL('../../../crates/mission/src/' + file + '.rs', import.meta.url), 'utf8');
