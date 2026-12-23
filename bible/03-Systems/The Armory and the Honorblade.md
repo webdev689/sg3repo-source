@@ -126,12 +126,17 @@ with the Honorblade.
   leaves the direction of the strike intact. Flickers keep their shatter and the Bulwark keeps its armour.
 - **The art** comes from the `armory` pack, volume 13 on the handoff's release: `derive_armory.py` and its Node and
   Python companions bake the weapons, icons, sights, cues, blade and third-person actors into `derived/armory/`,
-  which the art Worker serves. In first person only the fitted sight's pages are decoded, from one file; in third
-  person only its actor is fetched, and one that fails to download is asked for again after 5 s, the usual pose drawn
-  meanwhile. The commander's hands and the utility slot's pictures that fail are asked for again the same way.
+  which the art Worker serves. The Armory's 51 long gun views have the bionic arm painted into the gun, so
+  `derive_armory.py` adds the `long-gun-hands` pack, volume 15: a hand in each of the six skin tones over the steel
+  one, for every frame, with the gun painted back in beside its thinner thumb. It refuses a pack that misses a view,
+  a tone or a frame. The bionic hand draws nothing over the gun
+  ([[The Long Guns Get Human Arms, Shaded by Claude]]). In first person only the fitted sight's pages are decoded,
+  from one file; in third person only its actor is fetched, and one that fails to download is asked for again after 5
+  s, the usual pose drawn meanwhile. The commander's hands and the utility slot's pictures that fail are asked for
+  again the same way.
 
 ## Limits
 
 - Not yet tried: two players in one room, the production bucket, a real device.
-- The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` on the `sg3-handoff-1` release
-  ([[Checking the Stargrim Builds]]).
+- The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` and `Stargrim-Long-Gun-Hands-R1.zip` on the
+  `sg3-handoff-1` release ([[Checking the Stargrim Builds]]).
