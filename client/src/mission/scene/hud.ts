@@ -45,7 +45,7 @@ function mark(x: number, y: number, z: number, open: boolean) {
     armed: Boolean(run.gun && (run.host.length || run.aim > 0.5)),
     hostile: true,
   });
-  // The expanded Orbital list covers the camera shortcut and the upper-right corner.
+  // The expanded Orbital list covers the upper-right corner.
   const Y = open && X > 535 + edge.r ? Math.max(projected, (touchMode ? 148 : 116) + edge.t) : projected;
   ctx.save();
   const feed = !run.dead && stageOf(run.step).screen !== 'hub' && run.loot?.receipts;
