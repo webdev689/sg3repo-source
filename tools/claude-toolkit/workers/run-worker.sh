@@ -62,8 +62,8 @@ unset CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR
 G=$(git rev-parse --git-common-dir); grep -qx '.serena/' "$G/info/exclude" 2>/dev/null || echo '.serena/' >> "$G/info/exclude"
 MEM=$(ls -d /root/.claude/plugins/cache/thedotmack/claude-mem/*/ 2>/dev/null | sort -V | tail -1)
 # headroom_compress needs its proxy. setsid: the proxy is shared, so it outlives this worker's session.
-curl -s --noproxy '*' --max-time 2 http://127.0.0.1:8787/health >/dev/null || \
-  (HEADROOM_BEACON=off setsid nohup headroom proxy --host 127.0.0.1 --port 8787 --no-subscription-tracking >/tmp/headroom-proxy.log 2>&1 &)
+curl -s --noproxy '*' --max-time 2 http://127.0.0.1:8786/health >/dev/null || \
+  (HEADROOM_BEACON=off setsid nohup headroom proxy --host 127.0.0.1 --port 8786 --no-subscription-tracking >/tmp/headroom-proxy.log 2>&1 &)
 CFG="$OUT/mcp-$NAME.json"
 # Serena's first start in a fresh container can pass Claude's 30 s MCP connect limit (CONNECT_TIMEOUT), and the
 # worker then runs without it. Warm it with one handshake (retried once) and give MCP servers 2 minutes to connect.

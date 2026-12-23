@@ -197,6 +197,8 @@ fn the_slot_raises_the_patch_that_fills_the_gap_and_heals_half_a_second_into_its
     assert_eq!(run.patch.map(|patch| patch.grade), Some(Medpatch::Common), "25% fills a 20 HP gap");
     run.patch = None;
     run.player.hp = 43.;
+    let uncommon = r#""item":{"kind":"medkit","grade":1"#;
+    assert!(run.state_json().contains(uncommon), "at rest, the slot shows the patch its press raises");
     run.command(Command::Utility);
     assert_eq!(run.patch.map(|patch| patch.grade), Some(Medpatch::Uncommon), "no patch fills 57 HP: the largest");
     assert!(run.state_json().contains(r#""utility":{"held":true,"stock":3,"item":{"kind":"medkit","grade":1"#));

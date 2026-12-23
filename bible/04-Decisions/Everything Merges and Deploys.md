@@ -25,4 +25,5 @@ Asked whether the cleanup could merge as one pull request past the 100-file limi
 
 The last call gives way to [[Stargrim's Website Is at stargrim.com, and the Game Is Played There]].
 
-Links: [[Deploying]], [[Space Combat Goes, and the Codebase Is Cleaned Up for the Turn]], [[Sign-In Goes Live]]
+Links: [[Deploying]], [[Space Combat Goes, and the Codebase Is Cleaned Up for the Turn]],
+[[Claude Merges and Deploys Without Asking]]

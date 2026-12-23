@@ -32,7 +32,8 @@ Links: [[The Testground Brings the Forge Over for One Human in Outfits, in Grim 
 
 ## Claude's calls
 
-Each is the owner's to change; the feel panel tunes each one.
+Each was tuned on the feel panel, and went with that rifle. [[Firing Shakes the View a Little Less, the Gatling Least]]
+sets today's kick, and [[The Armory and the Honorblade]] holds today's guns.
 
 | Call | Where |
 |---|---|

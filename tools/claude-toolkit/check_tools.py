@@ -289,9 +289,9 @@ def _():
         return out('FAIL', 'headroom', 'not installed')
     if 'headroom' not in user_mcp:
         return out('FAIL', 'headroom', 'MCP server not registered at user scope')
-    rc, _ = sh("curl -s --noproxy '*' --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/health | grep -q 200")
+    rc, _ = sh("curl -s --noproxy '*' --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8786/health | grep -q 200")
     if rc:
-        return out('FAIL', 'headroom', 'proxy on 127.0.0.1:8787 is down: headroom_compress stores text uncompressed; start it (install-all.sh / run-worker.sh do)')
+        return out('FAIL', 'headroom', 'proxy on 127.0.0.1:8786 is down: headroom_compress stores text uncompressed; start it (install-all.sh / run-worker.sh do)')
     data = json.dumps([{'id': i, 'name': f'item{i}', 'cells': [0] * 20, 'flags': {'dark': False}} for i in range(200)])
     p, rpc = mcp_stdio([shutil.which('headroom'), 'mcp', 'serve'])
     try:
@@ -865,7 +865,7 @@ def _():
         if os.path.exists(f):
             vals += [(f, m) for m in re.findall(r'ANTHROPIC_(?:BASE|API)_URL[^\n]*', open(f, errors='ignore').read())]
     for where, v in vals:
-        if re.search(r'8787|headroom', v):
+        if re.search(r'8786|8787|headroom', v):
             probs.append(f'{where}: ANTHROPIC_BASE_URL through Headroom')
         elif re.search(r'20128|omniroute', v):
             probs.append(f'{where}: ANTHROPIC_BASE_URL through OmniRoute (opt-in only, needs the owner\'s yes)')

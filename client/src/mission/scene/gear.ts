@@ -42,7 +42,8 @@ export function equipment(run: State, file: File) {
   const stock = utility ? (run.utility?.stock ?? file.haul?.field.medkit.reduce((sum, n) => sum + n, 0) ?? 0) : 0;
   return {
     utility,
-    inspect: pauseContext(run, file) === 'deployment',
+    // The utility slot names its key where it opens the pack, and wherever a patch would heal.
+    inspect: pauseContext(run, file) === 'deployment' || (stock > 0 && run.p.hp < 100),
     stock,
     stowed: !!run.blade?.drawn,
     frags: file.drill ? Infinity : run.frags,

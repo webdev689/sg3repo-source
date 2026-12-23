@@ -70,6 +70,19 @@ test('a guest is not asked after again until something may have named them', asy
   assert.equal(asks.length, 2);
 });
 
+test('an ask answered after a read made later is still told: how things stand is read again', async () => {
+  const { asks, link } = asking();
+  const done = link.ask('request', 'Sol');
+  link.read();
+  asks[1]!.answer({ username: 'Rey' });
+  await settled();
+  asks[0]!.answer({ username: 'Rey', asked: ['Sol'] });
+  await settled();
+  asks[2]!.answer({ username: 'Rey', asked: ['Sol'] });
+  assert.equal(await done, null);
+  assert.deepEqual(link.ties?.asked, ['Sol']);
+});
+
 test('an answer that comes after a newer one is no news, and a refusal changes nothing', async () => {
   const { asks, link } = asking();
   link.read();

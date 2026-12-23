@@ -24,9 +24,9 @@ code:
 Each push to main deploys the game to Cloudflare, and the deploy workflow can be run by hand from GitHub's Actions
 tab ([[Everything Merges and Deploys]]). It runs `cargo xtask check` on the commit first, as `check.yml` does on a
 pull request, and deploys only once it passes ([[Running the Checks]]), and only while the commit is main's head: an old
-run started again deploys nothing. It uses the Cloudflare keys in the
-repository's GitHub Secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, given only to the steps that reach
-Cloudflare, and stops at once without them.
+run started again deploys nothing, nor does a failed job of it run again alone, which asks once more what main's head
+is. It uses the Cloudflare keys in the repository's GitHub Secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`,
+given only to the steps that reach Cloudflare, and stops at once without them.
 
 The steps a deploy most often stops at, the downloads and the domain, run before the accounts and the rooms go live,
 so a deploy that stops there leaves the game as the last one left it.

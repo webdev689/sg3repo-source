@@ -55,6 +55,7 @@ No Shores' link from the browser to its room, online or alone, with the player's
 - Rooms chosen by name or difficulty in the address, test rooms, and the room's opening work alone (a navmesh baked,
   a sea laid): Stargrim has each player's own room and the city
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
-- Sign-in on the page, and the accounts' other asks: they come with [[Accounts]]' open questions.
+- Sign-in on the page and the accounts' other asks, since brought over ([[Accounts]]), but for those that wait on
+  [[Open Questions]].
 - The extra ticks a slow frame makes up on foot.
 - Snapshots, their smoothing, and corrections eased on screen.

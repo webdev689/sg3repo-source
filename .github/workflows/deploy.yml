@@ -57,6 +57,14 @@ jobs:
       PAGES: https://stargrim.com https://stargrim.pages.dev
       DOMAIN: stargrim.com
     steps:
+      # A failed job run again keeps the first try's word that this commit is main's head, which it may no longer be.
+      - name: Still main's head
+        if: github.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          [ "$head" = "$GITHUB_SHA" ] || { echo "::error::main is at $head by now: run that one's."; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

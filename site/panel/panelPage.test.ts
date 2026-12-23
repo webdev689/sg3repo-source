@@ -452,6 +452,7 @@ test('a public leaderboard needs no sign-in, offers more while a page of a hundr
     const more = buttonsNamed(root, 'More')[0];
     assert.equal(more?.hidden, false, 'a full page: there may be more');
     more?.click();
+    more?.click();
     await settle();
     assert.deepEqual(cellsOf(103), ['103', 'Sailor 103', '3', '120']);
     assert.equal(root.findAll((node) => node.tagName === 'TR').length, 104, 'the head and every row, each once');

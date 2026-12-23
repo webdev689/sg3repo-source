@@ -209,10 +209,12 @@ export class Layers {
     if (crossing || transferAge >= 0) {
       // Drawn at the layers' size, as the reference drew it, then across the screen with even pixels like the rest.
       const held = this.heldAtSize();
+      const writes = stamps();
       const ahead = encoder.beginRenderPass({
         colorAttachments: [
           { view: held.texture.createView(), loadOp: 'clear', clearValue: [0, 0, 0, 0], storeOp: 'store' },
         ],
+        ...(writes && { timestampWrites: writes }),
       });
       if (crossing) {
         ahead.setPipeline(this.pipeline);

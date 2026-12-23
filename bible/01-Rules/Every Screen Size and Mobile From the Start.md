@@ -30,4 +30,4 @@ one screen now is built again later.
   view by `mission/render/geometry.test.ts`, and a finger on each control where it is drawn, by `game/shell.test.ts`.
 - At each integration, Claude opens the game in a headless browser as a phone held sideways, a tablet, a desktop
   and a wide screen, and sees it fill each without scrolling or errors ([[Integrating a ChatGPT Pull Request]]).
-  CI does not open a browser yet.
+  CI opens a browser for the pixels' check alone ([[Running the Checks]]), and at no phone's or tablet's size yet.
