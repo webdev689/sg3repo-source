@@ -294,6 +294,19 @@ fn concussion_interrupts_a_close_attack_and_cannot_stunlock() {
 }
 
 #[test]
+fn concussion_takes_a_soldiers_raised_blade_out_of_his_hand() {
+    let mut run = range(Gun::Jovian, 7);
+    dummy(&mut run, 0., 4.);
+    let foe = &mut run.host[0];
+    let mut rifle = crate::faction::Rifle::new(foe.id, crate::rank::Class::Light);
+    rifle.blade = true;
+    (foe.rifle, foe.status, foe.wind, foe.age) = (Some(rifle), Status::Attack, true, 0.4);
+    run.shoot();
+    assert_eq!(run.host[0].stagger, Some(1.));
+    assert!(!run.host[0].rifle.unwrap().blade, "the swing goes on, with nothing left to warn of it");
+}
+
+#[test]
 fn a_batched_fit_and_resume_round_trips_the_room_save_with_the_gatling_intact() {
     let raw = r#"{"version":3,"alias":"Marin","save":"vault","starter":"Jovian","vaultFrags":1}"#;
     let saved = crate::profile::normalize(&parse(raw).unwrap());

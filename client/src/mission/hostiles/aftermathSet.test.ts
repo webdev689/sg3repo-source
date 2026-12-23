@@ -67,6 +67,32 @@ test('a setting changed in a mission fetches the other set once, and the falls k
   assert.deepEqual(asked, [bloody, clean, dressedClean]);
 });
 
+test('blood switched off waits for neither the looks still on their way nor a failed try at them', async () => {
+  const asked = server();
+  const falls = new FallSet();
+  await falls.load(true);
+  const answer = globalThis.fetch;
+  mock.method(globalThis, 'fetch', (url: string) => {
+    if (url !== dressed) return answer(url);
+    asked.push(url);
+    return new Promise<Response>(() => undefined);
+  });
+  falls.follow(true);
+  falls.follow(true);
+  falls.follow(false);
+  await comesIn(falls, false);
+  assert.deepEqual(asked, [bloody, dressed, clean]);
+
+  const second = new FallSet();
+  server();
+  await second.load(true);
+  server(1);
+  second.follow(true);
+  await settle();
+  second.follow(false);
+  await comesIn(second, false);
+});
+
 test('a set that fails to load is asked for again after a wait', async () => {
   let now = 1000;
   mock.method(performance, 'now', () => now);

@@ -115,7 +115,9 @@ impl Rifle {
         out.number("guard", self.guard);
     }
 
+    /// Whatever he was about to do is off, a raised blade with it: the next one gives its whole warning again.
     pub(crate) fn lower(&mut self, foe: &mut Enemy, recovery: f64) {
+        self.blade = false;
         self.burst = 0;
         self.think = 0.;
         foe.status = Status::Idle;
@@ -265,7 +267,6 @@ impl Run {
                 gun.lower(foe, 0.);
             }
             gun.reloading = false;
-            gun.blade = false;
             return self.scatter_from_strafe(foe, gun, dt);
         }
         if gun.reloading {

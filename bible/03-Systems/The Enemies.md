@@ -57,7 +57,8 @@ A Lesser drops nothing. A Major, Elite or Miniboss drops twice the credits.
 - **The warning** is a line from the barrel to where the rounds will go, with a glint that swells to the shot. Light and
   Heavy fix the line as it appears. The Scout's is dashed while it follows the player, then solid once locked.
 - **The Honorblade** comes out when the player is within 3.4 m. He raises it for 0.85 s, then cuts the half circle he
-  faces out to 2.3 m, for 14. A step back or a jump clears it. A hit knocks a Lesser's or Minor's blow aside.
+  faces out to 2.3 m, for 14. A step back or a jump clears it. A hit knocks a Lesser's or Minor's blow aside,
+  and a shotgun's stagger any rank's: the next swing gives its whole warning again.
 - **At once**, two rifles aim, three once 30 soldiers stand, with one Scout and two blades beside them. On the story
   difficulty it is one gun and one blade.
 - **Looks.** Six in Dorset's armour, a helmet, skin and hair each: three Light, two Heavy, one Scout
@@ -95,3 +96,6 @@ A Lesser drops nothing. A Major, Elite or Miniboss drops twice the credits.
 - A shot's warning is seen and not heard, but for the sounds each gun already made.
 - Measured offline with 110 soldiers up: the rules take 0.15 ms a tick and the state is 88 KB. Unpacked, the soldiers
   and their falls take about 97 MB of the page's memory, which no phone has been tried with.
+- Measured offline with a scripted shooter who strafes in the open and never takes cover, 24 fights each on the normal
+  difficulty: a poor shot lives through the relays' guard in 20 and an average or good one in all, and at least 23
+  live through the Siege. With the 68 soldiers of before, all did.

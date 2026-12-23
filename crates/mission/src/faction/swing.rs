@@ -53,7 +53,6 @@ impl Run {
     }
 
     fn sheathe(&self, foe: &mut Enemy, gun: &mut Rifle) {
-        gun.blade = false;
         gun.guard = self.t + REST;
         gun.lower(foe, max(foe.cool, 0.5));
     }

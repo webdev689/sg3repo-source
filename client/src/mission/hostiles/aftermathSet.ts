@@ -13,8 +13,8 @@ interface Shown {
 
 export class FallSet {
   shown: Shown | undefined;
-  private fetching = false;
-  private retryAt = 0;
+  /** When each file may next be asked for: never while it is on its way, and only after a wait once it has failed. */
+  private readonly nextTry = new Map<string, number>();
 
   /** Fetches one set, and keeps it alone. */
   async load(blood: boolean): Promise<void> {
@@ -31,16 +31,17 @@ export class FallSet {
   /** The player's setting this frame: a change fetches the other set, and the one in hand plays until it is in. */
   follow(blood: boolean): void {
     const { shown } = this;
-    if (!shown || this.fetching || performance.now() < this.retryAt) return;
-    if (shown.blood === blood && shown.ranks) return;
-    this.fetching = true;
-    void (shown.blood === blood ? this.dress(shown) : this.load(blood))
-      .catch((cause: unknown) => {
-        this.retryAt = performance.now() + retryMs;
+    const dressing = shown?.blood === blood;
+    if (!shown || (dressing && shown.ranks)) return;
+    const file = `${dressing ? 'ranks' : 'falls'} ${blood}`;
+    if (performance.now() < (this.nextTry.get(file) ?? 0)) return;
+    this.nextTry.set(file, Infinity);
+    void (dressing ? this.dress(shown) : this.load(blood)).then(
+      () => this.nextTry.delete(file),
+      (cause: unknown) => {
+        this.nextTry.set(file, performance.now() + retryMs);
         console.warn('Could not load the falls:', cause);
-      })
-      .finally(() => {
-        this.fetching = false;
-      });
+      },
+    );
   }
 }
