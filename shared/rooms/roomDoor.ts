@@ -62,8 +62,9 @@ export interface RoomDoor {
   /** How many times a second the room is ticked. */
   readonly tickHz: number;
   /** A new player's number, or 0 when the room is full: their run made with the settings of `options` (a hello's
-   *  flags) from `saved`, the JSON of the file their account saved last, or null for none. */
-  join(options: number, saved: string | null): number;
+   *  flags) from `saved`, the JSON of the file their account saved last, or null for none. `name` is that account's
+   *  username, null for none, which a shared place says and a run has no use for. */
+  join(options: number, saved: string | null, name?: string | null): number;
   /** Takes a player out: whether they were in. */
   leave(player: number): boolean;
   input(player: number, message: Uint8Array): Answer;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { socialOptions, socialView, soloRoster, type SocialPlayer } from '../platform/social.ts';
+import { socialMore, socialOptions, socialView, soloRoster, type SocialPlayer } from '../platform/social.ts';
 import { noTitle } from '../platform/commanderCareer.ts';
 import { titleList } from './commanderProgress.ts';
 import { equippedRoster, groupList, groupHeading, playerDetails, socialPanel } from './socialPanel.ts';
@@ -96,4 +96,60 @@ test('Display data cannot create markup or inject a banner preset', () => {
   assert.match(html, /data-player="a&quot;b"/);
   assert.match(html, /&lt;Sol&gt; &amp; &quot;R&quot;/);
   assert.doesNotMatch(playerDetails(roster, 'a"b', true, null, '<message>'), /<message>|<Sol>/);
+});
+
+test('those who wait for an answer come first, and no one is called offline whom the accounts say nothing of', () => {
+  const row = (id: string, change: Partial<SocialPlayer>) => ({ id: `@${id}`, name: id, online: false, ...change });
+  const roster = socialView({
+    ...home,
+    friends: [
+      row('Vex', { friend: false, blocked: true }),
+      row('Sol', { friend: false, requested: true }),
+      row('Ada', { friend: true }),
+      row('Rey', { friend: true, online: true, location: 'Sol Court' }),
+      row('Tor', { friend: false, company: true, online: true }),
+      row('Cal', { friend: false, asking: true }),
+      row('Eli', { friend: true, inviting: true }),
+    ],
+  });
+  assert.deepEqual(
+    roster.friends.map(({ name }) => name),
+    ['Eli', 'Cal', 'Tor', 'Rey', 'Ada', 'Vex', 'Sol'],
+  );
+  assert.match(groupHeading(roster, 'friends'), /1 \/ 3 online/, 'friends only');
+  const html = groupList(roster, 'friends').split('<button').slice(1);
+  const says = ['Invites you to their Company', 'Wants to be friends', 'Company · Online', 'Sol Court'];
+  for (const [index, words] of [...says, 'Offline', 'Blocked', 'Request sent'].entries())
+    assert.match(html[index]!, new RegExp(`<small>${words}</small>`));
+  assert.deepEqual(
+    html.map((button) => button.includes('aria-label="Offline"')),
+    [true, false, false, false, true, false, false],
+  );
+});
+
+test('what more can be asked of a player is only what applies, and nothing of a guest or by one', () => {
+  const more = (change: Partial<SocialPlayer>, view: { leads?: boolean; account?: 'named' | 'guest' } = {}) =>
+    socialMore(socialView({ ...home, account: 'named', ...view, friends: [{ ...online, ...change }] }), '1');
+  assert.deepEqual(more({ friend: false }), ['block']);
+  assert.deepEqual(more({}), ['unfriend', 'block']);
+  assert.deepEqual(more({ friend: false, blocked: true }), ['unblock']);
+  assert.deepEqual(more({ friend: false, inviting: true }), ['decline', 'block']);
+  assert.deepEqual(more({ friend: false, company: true }), ['leave', 'block']);
+  assert.deepEqual(more({ friend: false, company: true }, { leads: true }), ['leave', 'lead', 'remove', 'block']);
+  assert.deepEqual([more({ guest: true }), more({}, { account: 'guest' })], [[], []]);
+  assert.deepEqual(socialMore(socialView({ ...home, account: 'named' }), home.selfId), []);
+});
+
+test('one who waits for an answer can be answered though they are offline', () => {
+  const waiting = { ...offline, id: '@Cal', friend: false, asking: true, inviting: true };
+  const roster = socialView({ ...home, account: 'named', friends: [waiting] });
+  const { request, invite, join } = socialOptions(roster, '@Cal', true);
+  assert.deepEqual([request, invite, join], ['', '', 'Offline']);
+  assert.ok(Object.values(socialOptions(roster, '@Cal', false)).every(Boolean));
+  const card = playerDetails(roster, '@Cal', true, null, '');
+  assert.match(card, /data-social-action="request" type="button">[\s\S]*Accept friend request/);
+  assert.match(card, /data-social-action="accept" type="button">[\s\S]*Join their Company/);
+  assert.match(card, /Decline invitation[\s\S]*Decline friend request[\s\S]*Block player/);
+  const guest = socialView({ ...home, account: 'named', game: [...home.game, { ...online, guest: true }] });
+  assert.equal(socialOptions(guest, '1', true).request, 'No account yet');
 });

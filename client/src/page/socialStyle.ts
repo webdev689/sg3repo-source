@@ -11,6 +11,13 @@ export const socialStyle = `
 #pause .soHeading .pLine>span{font:.91em var(--small);color:var(--muted);text-transform:uppercase;letter-spacing:.035em}
 #pause #soCard .sfWing{display:none}
 #pause .soList{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;gap:.4em;overflow:auto;overscroll-behavior:contain;padding:.51em;box-shadow:var(--socket);border:1px solid var(--edge);background:var(--grain),linear-gradient(165deg,#102033,#070f1c)}
+#pause .soAdd:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4em}
+#pause .soAdd input{min-width:0;min-height:max(42px,2.9em);padding:0 .8em;border:1px solid var(--edge);background:#091420;color:var(--text);box-shadow:var(--socket);font:max(16px,1.02em) Space}
+#pause .soAdd input::placeholder{font:inherit;color:#8ea4b8}
+#pause .soAdd button{min-height:max(42px,2.9em);padding:0 1em;background:var(--plate);border-color:#607b8c;box-shadow:var(--raised);font:1.02em Space;text-transform:none}
+#pause .soAdd .soStatus{grid-column:1/-1;margin:0;font:.95em/1.35 Space;color:var(--gold)}
+#pause .soAdd .soStatus:empty{display:none}
+#pause #pauseTab2[data-waits]:after{content:'';flex:none;width:.5em;height:.5em;margin-left:.2em;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 .45em #ffc56a99}
 #pause .soLocation,#pause .soWhere{display:flex;align-items:center;gap:.64em;color:var(--ice);padding:.76em .94em;box-shadow:var(--raised);background:var(--plate);border:1px solid var(--edge)}
 #pause .soLocation .pSymbol,#pause .soWhere .pSymbol{height:1.08em;flex:none}
 #pause .soLocation b,#pause .soWhere b{font:1.02em Space;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -31,6 +38,9 @@ export const socialStyle = `
 #pause .soOffline .pFabric{opacity:.48}
 #pause .soOffline .soIdentity strong,#pause .soOffline .soIdentity small{color:#a7afb9}
 #pause .soBanner .soMe{line-height:1.1}
+#pause .soBanner.soWaits{border-color:var(--gold)}
+#pause .soBanner.soWaits .soIdentity small{color:var(--gold)}
+#pause .soList .soWaits .soIdentity{max-width:100%;margin-right:0}
 #pause .soOffline .soPresence{background:#101520;border:1px solid #aeb6c1;box-shadow:0 0 0 .14em #0b1523}
 #pause .soEmpty,#pause .soDeferred{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:.86em;min-height:11em;min-width:0;padding:1.25em;text-align:center;overflow:hidden;position:relative;margin:auto}
 #pause .soEmpty .pSymbol{height:2.5em;color:#6c8498}
@@ -58,9 +68,13 @@ export const socialStyle = `
 #pause .soButtons button:disabled{opacity:1;background:#091420ba;border-color:#35485a;box-shadow:var(--socket);color:#9aaec1}
 #pause .soButtons button:disabled .pSymbol{color:#7e94a7}
 #pause #soCard .soButtons small{margin-left:auto;letter-spacing:.02em;font:.8em var(--small);color:#bdcedb}
+#pause .soMore{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.46em}
+#pause .soMore button{min-height:max(42px,2.9em);padding:.4em .6em;background:#091420ba;border-color:#45596b;box-shadow:var(--socket)}
+#pause .soMore button b{font:.98em Space;color:#c3d1dd;text-transform:none}
+#pause .soMore button:only-child{grid-column:1/-1}
 #pause #soBody .soStatus{font:1.05em/1.38 Space;margin:.12em .28em .24em;color:var(--gold)}
 @media(hover:hover){
- #pause button.soBanner:hover,#pause .soButtons button:enabled:hover{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+ #pause button.soBanner:hover,#pause .soButtons button:enabled:hover,#pause .soMore button:enabled:hover{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 }
 @media(max-height:555px) and (min-width:601px){
  #pause #pauseView2{gap:.82em}

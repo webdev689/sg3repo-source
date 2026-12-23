@@ -1,0 +1,200 @@
+/**
+ * Companies: up to four players who go together, one of them its leader. A player alone leads their own, which needs
+ * no row. Another joins by the leader's invite. The leader can take a member out or hand the lead on; a leader who
+ * leaves hands it to the longest there. A member away from the game ten minutes leaves it.
+ */
+
+import type { Db } from './database.ts';
+import { type Refusal, blocks } from './friends.ts';
+
+/** The most players a Company holds, as a mission and a vessel do. */
+export const COMPANY_MOST = 4;
+/** How long an invite stands. */
+export const INVITE_MS = 10 * 60_000;
+/** How long a player not playing stays in a Company. */
+export const AWAY_MS = 10 * 60_000;
+
+const COMPANY_FULL = `A Company holds ${COMPANY_MOST}.`;
+const NOT_IN = 'Not in your Company.';
+const NOT_LEADER = "Only your Company's leader can do that.";
+
+/** A player's Company: its id, leader and members, longest there first; null for a player alone. */
+export interface Company {
+  readonly id: string;
+  readonly leader: string;
+  readonly members: readonly string[];
+}
+
+export async function companyOf(database: Db, account: string): Promise<Company | null> {
+  const { results } = await database
+    .prepare(
+      `SELECT companies.id, companies.leader_id AS leader, company_members.account_id AS member FROM company_members
+       JOIN companies ON companies.id = company_members.company_id
+       WHERE companies.id = (SELECT company_id FROM company_members WHERE account_id = ?1)
+       ORDER BY company_members.joined_at, company_members.account_id`,
+    )
+    .bind(account)
+    .all<{ id: string; leader: string; member: string }>();
+  const [first] = results;
+  return first ? { id: first.id, leader: first.leader, members: results.map((row) => row.member) } : null;
+}
+
+/** A Company after one left it: ended once fewer than two are in it, else led by its longest member if its leader
+ *  left. Each step reads what is left as it runs, so two leaving at once still end a Company of one and pass its
+ *  lead; its last member's row goes with it. */
+const afterLeaving = (database: Db, company: string) => [
+  database
+    .prepare('DELETE FROM companies WHERE id = ?1 AND (SELECT COUNT(*) FROM company_members WHERE company_id = ?1) < 2')
+    .bind(company),
+  database
+    .prepare(
+      `UPDATE companies SET leader_id = (SELECT account_id FROM company_members WHERE company_id = ?1
+       ORDER BY joined_at, account_id LIMIT 1)
+       WHERE id = ?1 AND leader_id NOT IN (SELECT account_id FROM company_members WHERE company_id = ?1)`,
+    )
+    .bind(company),
+];
+
+/** Takes a player out of their Company, if they are in one. */
+export async function leave(database: Db, account: string): Promise<Refusal> {
+  const company = await companyOf(database, account);
+  if (!company) return null;
+  await database.batch([
+    database.prepare('DELETE FROM company_members WHERE account_id = ?1 AND company_id = ?2').bind(account, company.id),
+    ...afterLeaving(database, company.id),
+  ]);
+  return null;
+}
+
+/** Takes `them` out of the Company `own` leads, as one statement, so a member who moved on to another meanwhile is
+ *  never taken out of theirs. */
+export async function remove(database: Db, own: string, them: string): Promise<Refusal> {
+  const mine = await companyOf(database, own);
+  if (mine?.leader !== own) return NOT_LEADER;
+  const [taken] = await database.batch([
+    database
+      .prepare(
+        `DELETE FROM company_members WHERE account_id = ?1 AND company_id = ?2
+         AND EXISTS (SELECT 1 FROM companies WHERE id = ?2 AND leader_id = ?3)`,
+      )
+      .bind(them, mine.id, own),
+    ...afterLeaving(database, mine.id),
+  ]);
+  return taken?.meta.changes === 1 ? null : NOT_IN;
+}
+
+/** Hands the lead of the Company `own` leads to `them`, while both still are what they were as it was read. */
+export async function lead(database: Db, own: string, them: string): Promise<Refusal> {
+  const mine = await companyOf(database, own);
+  if (mine?.leader !== own) return NOT_LEADER;
+  const led = await database
+    .prepare(
+      `UPDATE companies SET leader_id = ?1 WHERE id = ?2 AND leader_id = ?3
+       AND EXISTS (SELECT 1 FROM company_members WHERE account_id = ?1 AND company_id = ?2)`,
+    )
+    .bind(them, mine.id, own)
+    .run();
+  return led.meta.changes === 1 ? null : NOT_IN;
+}
+
+/** Lets go of those in a player's Company who have been away from the game too long; never the player asking, who is
+ *  plainly here. */
+export async function keepPresent(database: Db, account: string, now: number): Promise<void> {
+  const { results } = await database
+    .prepare(
+      `SELECT account_id AS id FROM company_members LEFT JOIN seen USING (account_id)
+       WHERE company_id = (SELECT company_id FROM company_members WHERE account_id = ?1) AND account_id != ?1
+       AND coalesce(seen_at, 0) < ?2`,
+    )
+    .bind(account, now - AWAY_MS)
+    .all<{ id: string }>();
+  for (const { id } of results) await leave(database, id);
+}
+
+/** Invites `them` to the Company `own` leads, or to the one the two would start. */
+export async function invite(database: Db, own: string, them: string, now: number): Promise<Refusal> {
+  if (await blocks(database, own, them)) return 'Unblock them first.';
+  const mine = await companyOf(database, own);
+  if (mine && mine.leader !== own) return "Only your Company's leader can invite.";
+  if (mine?.members.includes(them)) return 'Already in your Company.';
+  if ((mine?.members.length ?? 1) >= COMPANY_MOST) return COMPANY_FULL;
+  // An invite to one who blocks the inviter is answered as sent, and never reaches them.
+  if (await blocks(database, them, own)) return null;
+  await database
+    .prepare(
+      `INSERT INTO company_invites (from_id, to_id, created_at) VALUES (?1, ?2, ?3)
+       ON CONFLICT (from_id, to_id) DO UPDATE SET created_at = ?3`,
+    )
+    .bind(own, them, now)
+    .run();
+  return null;
+}
+
+/** Whether a block stands either way between `account` and any of `others`. */
+async function blockedAmong(database: Db, account: string, others: readonly string[]): Promise<boolean> {
+  const found = await database
+    .prepare(
+      `SELECT 1 AS yes FROM blocks WHERE (blocker_id = ?1 AND blocked_id IN (SELECT value FROM json_each(?2)))
+       OR (blocked_id = ?1 AND blocker_id IN (SELECT value FROM json_each(?2))) LIMIT 1`,
+    )
+    .bind(account, JSON.stringify(others))
+    .first<{ yes: number }>();
+  return found !== null;
+}
+
+/** Takes `them`'s invite: `own` joins their Company. */
+export async function join(database: Db, own: string, them: string, now: number): Promise<Refusal> {
+  const taken = await database
+    .prepare('DELETE FROM company_invites WHERE from_id = ?1 AND to_id = ?2 RETURNING created_at')
+    .bind(them, own)
+    .first<{ created_at: number }>();
+  if (!taken || taken.created_at < now - INVITE_MS) return 'That invitation has run out.';
+  const theirs = await companyOf(database, them);
+  // Said as one closed to them, so it tells no one they are blocked.
+  if (await blockedAmong(database, own, theirs?.members ?? [them])) return 'That Company is closed to you.';
+  return (await enter(database, own, them, now)) ? null : COMPANY_FULL;
+}
+
+/** Turns down `them`'s invite. */
+export async function decline(database: Db, own: string, them: string): Promise<Refusal> {
+  await database.prepare('DELETE FROM company_invites WHERE from_id = ?1 AND to_id = ?2').bind(them, own).run();
+  return null;
+}
+
+/** Puts `joining` in the Company `host` is in, made for the host if they lead none; false if it is full. Joining ends
+ *  the invites the player had sent, which were for a Company they no longer lead. */
+async function enter(database: Db, joining: string, host: string, now: number): Promise<boolean> {
+  const own = await companyOf(database, joining);
+  if (own?.members.includes(host)) return true;
+  if (!(await companyOf(database, host))) {
+    const id = crypto.randomUUID();
+    await database
+      .prepare('INSERT INTO companies (id, leader_id, created_at) VALUES (?1, ?2, ?3)')
+      .bind(id, host, now)
+      .run();
+    const made = await database
+      .prepare('INSERT OR IGNORE INTO company_members (account_id, company_id, joined_at) VALUES (?1, ?2, ?3)')
+      .bind(host, id, now)
+      .run();
+    // Another joining at once made the host's first: theirs stands.
+    if (made.meta.changes === 0) await database.prepare('DELETE FROM companies WHERE id = ?1').bind(id).run();
+  }
+  const company = await companyOf(database, host);
+  if (!company) return false;
+  // Counted as it is joined, so two joining at once cannot make it more than full; the player's row moves in the same
+  // statement, so one refused there is still in their own Company.
+  const joined = await database
+    .prepare(
+      `INSERT INTO company_members (account_id, company_id, joined_at) SELECT ?1, ?2, ?3
+       WHERE (SELECT COUNT(*) FROM company_members WHERE company_id = ?2) < ${COMPANY_MOST}
+       ON CONFLICT (account_id) DO UPDATE SET company_id = excluded.company_id, joined_at = excluded.joined_at`,
+    )
+    .bind(joining, company.id, now + 1)
+    .run();
+  if (joined.meta.changes !== 1) return false;
+  await database.batch([
+    ...(own ? afterLeaving(database, own.id) : []),
+    database.prepare('DELETE FROM company_invites WHERE from_id = ?1').bind(joining),
+  ]);
+  return true;
+}

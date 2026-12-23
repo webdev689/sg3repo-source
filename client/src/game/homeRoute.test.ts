@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Pad } from '../platform/input.ts';
 import type { Platform } from '../platform/platform.ts';
-import type { MenuSaid, ScoreCommand } from '../platform/messages.ts';
+import type { ScoreCommand } from '../platform/messages.ts';
 import type { HomeFrame } from './homeInput.ts';
+import type { CourtPresence } from './homecoming.ts';
 import type { Shell } from './shell.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { fileOf, key, shellAt, VIEW } from './shellForTests.ts';
@@ -173,12 +174,11 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     const first = step === 'meeting';
     const profile = fileOf({ cleared: true, save: 'orbit' });
     const { shell, said } = shellAt(step, { age: 10, paused: first, profile }, false);
-    const told: MenuSaid[] = [];
-    const menus = (message: MenuSaid) => void told.push(message);
-    const platform = { view: VIEW, pad: null, menus, sound: { score() {} } } as unknown as Platform;
-    const visitor = { id: 'visitor', name: 'Peregrine', level: 23, glyph: 3, title: 'Vanguard' };
+    const platform = { view: VIEW, pad: null, menus() {}, sound: { score() {} } } as unknown as Platform;
+    const visitor = { id: '7', account: 'Rey', name: 'Peregrine', level: 23, glyph: 3, title: 'Vanguard' };
     const heard: string[] = [];
-    let here = [{ ...visitor, x: 500, z: -40 }];
+    const guest = { id: '8', name: 'Harrow', level: 1 };
+    let here: ReturnType<CourtPresence['roster']> = [visitor, guest].map((peer) => ({ ...peer, x: 500, z: -40 }));
     const presence = {
       selfId: 'here',
       roster: () => here,
@@ -202,28 +202,27 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     assert.ok(message?.kind === 'menu' && message.menu?.kind === 'paused');
     assert.equal(message.menu.context, 'city');
     assert.equal(message.menu.openSocial, undefined);
-    const own = { id: first ? 'here' : 'self', name: profile.alias, online: true };
+    const own = { id: 'self', name: profile.alias, online: true };
+    const { account, ...shown } = visitor;
+    // Another is known by the username of their account; a guest, whom nothing can be asked of, by their number.
+    const others = [
+      { ...shown, id: `@${account}`, online: true },
+      { ...guest, id: '#8', online: true, guest: true },
+    ];
     assert.deepEqual(message.menu.social, {
       place: 'space',
       location: 'Sol Court',
       selfId: own.id,
       friends: [],
-      game: first ? [own, { ...visitor, online: true }] : [own],
+      game: first ? [own, ...others] : [own],
     });
     assert.equal(shell.paused, true);
     heard.length = 0;
     home.step(shell, 1, []);
     // A menu keeps the commander's place in the shared city, standing.
     assert.deepEqual(heard, first ? ['still'] : []);
-    // The open menu follows who comes and goes, told once for each change.
-    const rosters = () => told.flatMap((message) => (message.kind === 'roster' ? [message.social.game] : []));
-    here = here.map((peer) => ({ ...peer, x: 0 }));
-    home.step(shell, 1, []);
-    assert.deepEqual(rosters(), []);
     here = [];
-    home.step(shell, 1, []);
-    home.step(shell, 1, []);
-    assert.deepEqual(rosters(), first ? [[own]] : []);
+    assert.deepEqual(home.court(profile.alias)?.game, [own]);
     home.step(shell, 5, [key('Escape')], [{ kind: 'resume' }]);
     assert.equal(shell.route, '');
     assert.equal(shell.paused, first);

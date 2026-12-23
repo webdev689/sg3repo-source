@@ -222,6 +222,14 @@ export class CourtDirectory {
   }
 }
 
+/** How to walk the city, said as the commander can first move. */
+export const landingAnnouncement = ({ touch, padMode }: { touch: boolean; padMode?: boolean }) =>
+  touch
+    ? 'Sol Court. Drag on the left to move, on the right to look. Tap the location for directions. Tap Pause for the menu. Hold Vessel to board.'
+    : padMode
+      ? 'Sol Court. Move and look with the sticks, A to interact. View opens directions. Start opens the pause menu. Hold Y to return to your vessel.'
+      : 'Sol Court. Walk with WASD, look with the mouse, E to interact. Tab opens directions. P or Escape pauses. Hold N to return to your vessel.';
+
 // Narrate changes through the same live region as arrival and travel.
 export function directoryAnnouncement(current: CityHud, previous?: CityHud) {
   if (current.cursor >= 0 && previous?.cursor !== current.cursor) {

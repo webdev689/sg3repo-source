@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { settled } from '../../../shared/rooms/hostForTests.ts';
+import { HandClock } from '../../../shared/rooms/clockForTests.ts';
+import { SocialLink, tiesOf } from '../net/socialLink.ts';
+import type { MenuSaid, Paused } from '../platform/messages.ts';
+import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
+import { FriendsDesk, withTies } from './friendsDesk.ts';
+
+const DECK = soloRoster('Kestrel', 'orbit', 'Iron Vow');
+const REY = { id: '@Rey', name: 'Harrow', level: 1, online: true };
+const CITY: SocialSnapshot = {
+  ...soloRoster('Kestrel', 'space', 'Sol Court'),
+  game: [{ id: 'self', name: 'Kestrel', online: true }, REY, { id: '#4', name: 'Tor', online: true, guest: true }],
+};
+const rey = (city: 'open' | 'full' | null, online = true) => ({ name: 'Rey', online, city });
+
+test('the Friends column holds who waits for an answer, the Company, friends, and those asked or blocked, once each', () => {
+  const ties = tiesOf({
+    username: 'Kes',
+    friends: [rey('open')],
+    asking: ['Cal'],
+    asked: ['Sol'],
+    company: { leader: 'Kes', members: [rey('open'), { name: 'Ada', online: false, city: null }] },
+    invites: ['Cal'],
+    blocked: ['Vex'],
+  });
+  const { friends, leads, account } = withTies(DECK, ties, true);
+  assert.deepEqual([account, leads], ['named', true]);
+  const told = friends.map(({ name, friend, asking, inviting, company, requested, blocked, join }) => [
+    name,
+    ...Object.entries({ friend, asking, inviting, company, requested, blocked, join })
+      .filter(([, value]) => value)
+      .map(([key]) => key),
+  ]);
+  assert.deepEqual(told, [
+    ['Cal', 'asking', 'inviting'],
+    ['Rey', 'friend', 'company', 'join'],
+    ['Ada', 'company'],
+    ['Sol', 'requested'],
+    ['Vex', 'blocked'],
+  ]);
+});
+
+test('a friend can be joined where their city has a place and the commander may go down', () => {
+  const joinOf = (city: 'open' | 'full' | null, visits: boolean) =>
+    withTies(DECK, tiesOf({ username: 'Kes', friends: [rey(city)] }), visits).friends[0]?.join;
+  assert.deepEqual(
+    [joinOf('open', true), joinOf('open', false), joinOf('full', true), joinOf(null, true)],
+    ['public', undefined, 'full', undefined],
+  );
+});
+
+test('those in the same city are marked with their ties, and one there is online whatever the accounts last said', () => {
+  const ties = tiesOf({
+    username: 'Kes',
+    friends: [rey(null, false)],
+    company: { leader: 'Rey', members: [rey(null)] },
+  });
+  const { game, friends } = withTies(CITY, ties, true);
+  assert.deepEqual([game[1]?.company, game[2]?.company], [true, undefined]);
+  assert.deepEqual([friends[0]?.online, friends[0]?.location], [true, 'Sol Court']);
+  assert.equal(withTies(CITY, tiesOf({ username: null }), true).account, 'guest');
+  assert.equal(withTies(CITY, null, true), CITY);
+});
+
+/** The pause menu, as far as the desk reads it. */
+const paused = (context: NonNullable<Paused['context']>, social?: SocialSnapshot) =>
+  ({ kind: 'paused', alias: 'Kestrel', context, ...(social && { social }) }) as Paused;
+
+/** A desk over accounts that answer with `body`, or refuse in words. */
+function desk(body: Record<string, unknown>) {
+  const told: MenuSaid[] = [];
+  const visits: string[] = [];
+  const asked: unknown[] = [];
+  const state = { body: body as Record<string, unknown> | string | null, canVisit: true };
+  const social = (ask?: object) => {
+    if (ask) asked.push(ask);
+    return state.body === null ? Promise.reject(new Error('down')) : Promise.resolve(state.body);
+  };
+  const friends = new FriendsDesk(new SocialLink({ social }, new HandClock()), {
+    menus: (said) => told.push(said),
+    canVisit: () => state.canVisit,
+    visit: (name) => visits.push(name),
+  });
+  return { friends, told, visits, asked, state };
+}
+
+test('the pause menu opens with the last ties, reads them again, and is told once as they or the city change', async () => {
+  const { friends, told, state } = desk({ username: 'Kes', friends: [rey(null)] });
+  const intro = paused('intro');
+  assert.equal(friends.opens(intro), intro, 'the intro has no Social tab');
+  const opened = friends.opens(paused('vessel', DECK));
+  assert.equal(opened.social?.account, undefined);
+  assert.deepEqual(told, [{ kind: 'news', text: '' }], 'news on screen gives way to the menu');
+  await settled();
+  friends.frame('open', null);
+  friends.frame('open', null);
+  const rosters = () => told.flatMap((said) => (said.kind === 'roster' ? [said.social] : []));
+  assert.deepEqual(
+    rosters().map(({ friends }) => friends.map(({ name }) => name)),
+    [['Rey']],
+  );
+  friends.frame('open', CITY);
+  friends.frame('open', { ...CITY });
+  assert.equal(rosters().length, 2);
+  state.canVisit = false;
+  friends.frame('open', CITY);
+  assert.equal(rosters().length, 3);
+});
+
+test('what the Social tab asks is done and answered, the refusal in words, and every other choice goes on', async () => {
+  const { friends, told, visits, asked, state } = desk({ username: 'Kes', asked: ['Rey'] });
+  friends.opens(paused('vessel', DECK));
+  friends.frame('open', null);
+  const rest = friends.take([
+    { kind: 'click' },
+    { kind: 'social', ask: 1, action: 'request', id: '@Rey' },
+    { kind: 'social', ask: 2, action: 'join', id: '@Rey' },
+  ]);
+  assert.deepEqual([rest, visits], [[{ kind: 'click' }], ['Rey']]);
+  await settled();
+  assert.deepEqual(asked, [{ ask: 'request', name: 'Rey' }]);
+  const answers = () => told.flatMap((said) => (said.kind === 'socialAnswer' ? [[said.ask, said.refused]] : []));
+  assert.deepEqual(answers(), [
+    [2, null],
+    [1, null],
+  ]);
+  assert.equal(told.findIndex(({ kind }) => kind === 'roster') < told.length - 1, true, 'the tab is told first');
+  state.body = 'No player has that username.';
+  state.canVisit = false;
+  friends.take([
+    { kind: 'social', ask: 3, action: 'invite', id: '@Nobody' },
+    { kind: 'social', ask: 4, action: 'join', id: '@Rey' },
+  ]);
+  await settled();
+  state.body = null;
+  friends.take([{ kind: 'social', ask: 5, action: 'block', id: '@Rey' }]);
+  await settled();
+  const refusals = new Map(answers() as [number, string | null][]);
+  assert.equal(refusals.get(3), 'No player has that username.');
+  assert.equal(refusals.get(4), 'Board your vessel first.');
+  assert.ok(refusals.get(5));
+});
+
+test('an invitation is news once, held until the player can open the menu, and none if they saw it there', async () => {
+  const { friends, told, state } = desk({ username: 'Kes', invites: ['Rey'] });
+  const news = () => told.flatMap((said) => (said.kind === 'news' ? [said.text] : []));
+  const heard = async (body: Record<string, unknown>) => {
+    state.body = body;
+    friends.take([{ kind: 'social', ask: 1, action: 'invite', id: '@Any' }]);
+    await settled();
+  };
+  await heard({ username: 'Kes', invites: ['Rey'] });
+  friends.frame('cannot', null);
+  assert.deepEqual(news(), []);
+  friends.frame('can', null);
+  friends.frame('can', null);
+  assert.deepEqual(news(), ['Rey invites you to their Company: pause and open Social.']);
+  await heard({ username: 'Kes', invites: ['Rey'], asking: ['Cal', 'Sol'] });
+  friends.frame('can', null);
+  assert.equal(news()[1], '2 players wait for your answer: pause and open Social.');
+  await heard({ username: 'Kes', asking: ['Cal', 'Sol', 'Ada'] });
+  friends.frame('open', null);
+  friends.frame('can', null);
+  await heard({ username: 'Kes', asking: ['Vex'] });
+  friends.frame('cannot', null);
+  await heard({ username: 'Kes' });
+  friends.frame('can', null);
+  assert.equal(news().length, 2, 'seen in the menu, or withdrawn before it could be shown');
+});

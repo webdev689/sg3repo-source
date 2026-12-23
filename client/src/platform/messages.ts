@@ -8,7 +8,7 @@ import type { EnvoyMenu } from './envoys.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
 import type { Starfarer } from './starfarer.ts';
-import type { SocialSnapshot } from './social.ts';
+import type { SocialAction, SocialSnapshot } from './social.ts';
 import type { Line } from './words.ts';
 import type { WeaponEffect } from './weaponEffects.ts';
 
@@ -436,6 +436,8 @@ export type Choice =
   /** A returning player's sign-in, checked as registration's entry is; the accounts may refuse it. */
   | { readonly kind: 'signIn'; readonly alias: string; readonly password: string }
   | { readonly kind: 'account'; readonly ask: AccountAsk }
+  /** The Social tab asks something of a player, numbered for its answer (`socialAnswer`). */
+  | { readonly kind: 'social'; readonly ask: number; readonly action: SocialAction; readonly id: string }
   /** A live paint preview never writes into the campaign. */
   | { readonly kind: 'livery'; readonly livery: number; readonly vessel: string }
   | { readonly kind: 'commission'; readonly name: string; readonly livery: number }
@@ -523,8 +525,12 @@ export type MenuSaid =
   | { readonly kind: 'portrait'; readonly picture: ImageBitmap }
   /** The equipped character in the pause hangar. */
   | { readonly kind: 'pauseActor'; readonly picture: ImageBitmap; readonly soldier?: boolean }
-  /** Who is in the city now, for the pause menu open over it. */
+  /** Who is there and whom the player is tied to now, for the open pause menu. */
   | { readonly kind: 'roster'; readonly social: SocialSnapshot }
+  /** What the Social tab's ask numbered `ask` came to: null once done, else why not, in words for the player. */
+  | { readonly kind: 'socialAnswer'; readonly ask: number; readonly refused: string | null }
+  /** A line for the player while they play, shown a while; empty takes it away. */
+  | { readonly kind: 'news'; readonly text: string }
   /** The player's account as it is now, and what was just done to it, in words, where something was. */
   | { readonly kind: 'account'; readonly account: AccountSaid; readonly done: string }
   /** The accounts refused what the player asked of them, in words for the player. */

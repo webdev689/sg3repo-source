@@ -33,11 +33,11 @@ import {
   TAB_COUNT,
 } from './menuKeys.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
-import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
 import { commandRecord } from '../platform/commandRecord.ts';
 import { localCrew, selectedStarfarer } from '../platform/starfarer.ts';
 import { titleList } from './commanderProgress.ts';
-import { soloRoster, type SocialHost } from '../platform/social.ts';
+import { soloRoster } from '../platform/social.ts';
+import { SocialDesk } from './socialDesk.ts';
 import { personalBanner } from './commanderBanner.ts';
 import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
@@ -88,7 +88,7 @@ export class Menus implements Panel {
   /** Snapshot restored when the player cancels a settings reset. */
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
-  social?: SocialHost;
+  private readonly social = new SocialDesk((choice) => this.choose(choice));
   private roster: ReturnType<typeof wireSocial> | null = null;
   firstPauseTab: number = TAB_COUNT - 1;
   private readonly figures = new PauseFigures();
@@ -166,7 +166,7 @@ export class Menus implements Panel {
     }
   }
   /** What the game said. */
-  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'enlist' }>): void {
+  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'enlist' | 'news' }>): void {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;
@@ -183,8 +183,8 @@ export class Menus implements Panel {
         this.drawPortrait();
         return;
       case 'roster':
-        this.roster?.told(said.social);
-        return;
+      case 'socialAnswer':
+        return this.social.heard(said);
       case 'account':
         this.account?.heard(said.account, said.done);
         return;
@@ -505,13 +505,9 @@ export class Menus implements Panel {
         );
       }
     }
-    const [place, name] =
-      context === 'city'
-        ? (['space', 'Sol Court'] as const)
-        : context === 'vessel'
-          ? (['orbit', run.vesselName ?? DEFAULT_VESSEL] as const)
-          : (['mission', 'The Hollow Orbit'] as const);
-    const social = run.social ?? soloRoster(run.alias, place, name);
+    // The game says who is in the city and aboard the vessel; alone, a deployment has the player only.
+    const social = run.social ?? soloRoster(run.alias, 'mission', 'The Hollow Orbit');
+    this.social.heard({ kind: 'roster', social });
     this.roster = wireSocial(this.part('pause'), this.social, social, banner, titles);
   }
 

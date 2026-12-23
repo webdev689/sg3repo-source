@@ -75,6 +75,8 @@ after(() => pages.forEach((page) => page.leaves()));
 /** The rooms online, with the copies named in `down` unreachable: what redeemed each ticket, and a page's join. */
 function rooms(down: readonly string[] = []) {
   const [objects, redeemed] = [new Map<string, { fetch(request: Request): Response }>(), [] as string[]];
+  const said = new Map<number, readonly string[]>();
+  const gone: string[] = [];
   const counted = { limit: () => Promise.resolve({ success: true }) };
   const env = {
     ...{ PAGES: '', COMMIT: '', JOINS: counted, NETWORK_JOINS: counted },
@@ -85,6 +87,13 @@ function rooms(down: readonly string[] = []) {
       },
       loadSave: () => Promise.resolve(null),
       keepSave: () => Promise.resolve(true),
+      stay: (copy: number, people: readonly { account: string }[]) => {
+        said.set(
+          copy,
+          people.map(({ account }) => account),
+        );
+        return Promise.resolve(gone);
+      },
     },
     ROOMS: {
       getByName: (name: string) => ({
@@ -98,16 +107,16 @@ function rooms(down: readonly string[] = []) {
     },
   };
   /** A page that joined `room` from `address`, once the room has answered its hello. */
-  const join = async (room: string, address: string): Promise<Ends> => {
+  const join = async (room: string, address: string, near = '', account?: string): Promise<Ends> => {
     const headers = { 'Upgrade': 'websocket', 'Origin': 'http://localhost:5173', 'CF-Connecting-IP': address };
-    const request = new Request(`https://rooms.test/room/${room}?v=${PROTOCOL}`, { headers });
+    const request = new Request(`https://rooms.test/room/${room}?v=${PROTOCOL}${near}`, { headers });
     const { webSocket: page } = await worker.fetch(request, env);
     pages.push(page);
-    page.says(helloBytes(`account-${pages.length}`));
+    page.says(helloBytes(account ?? `account-${pages.length}`));
     while (page.received.length === 0 && page.closed === null) await settled();
     return page;
   };
-  return { join, redeemed, copies: () => [...objects.keys()] };
+  return { join, redeemed, said, gone, copies: () => [...objects.keys()] };
 }
 
 /** How many each page's copy holds, by the number it was welcomed as. */
@@ -124,6 +133,31 @@ test('the seventeenth commander lands in a second copy of the city, and a networ
   assert.deepEqual(numbers(others), [...upTo(COURT_PLACES).slice(4), 2]);
   assert.deepEqual(copies(), ['court-1', 'court-2']);
   assert.deepEqual([...new Set(redeemed)], [COURT], 'a ticket for the city joins any copy');
+});
+
+test('a friend lands in the copy their ticket was given for, and one whose link dropped takes back their place in a full one', async () => {
+  const { join, copies, said } = rooms();
+  await join(COURT, '203.0.113.9', '&copy=5');
+  for (let player = 1; player < COURT_PLACES; player++)
+    await join(COURT, `198.51.100.${player}`, '&copy=5', `other-${player}`);
+  assert.deepEqual(copies(), ['court-5']);
+  await settled();
+  assert.equal(said.get(5)?.length, COURT_PLACES, 'the accounts are told who is in it');
+  const back = await join(COURT, '198.51.100.1', '&copy=5&back', 'other-1');
+  assert.equal(back.welcome().player > 0, true);
+  assert.deepEqual(copies(), ['court-5']);
+  assert.deepEqual((await join(COURT, '192.0.2.1', '&copy=5&back')).closed, CLOSES.full, 'no one else takes one more');
+  await join(COURT, '192.0.2.1', '&copy=5');
+  assert.deepEqual(copies(), ['court-5', 'court-1']);
+});
+
+test('one the accounts say is in another copy now is let go of', async () => {
+  const { join, gone } = rooms();
+  const first = await join(COURT, '203.0.113.9', '', 'moved');
+  gone.push('moved');
+  const second = await join(COURT, '203.0.113.9');
+  while (first.closed === null) await settled();
+  assert.deepEqual([first.closed, second.closed], [CLOSES.elsewhere, null]);
 });
 
 test('a copy that is down is passed over', async ({ mock }) => {

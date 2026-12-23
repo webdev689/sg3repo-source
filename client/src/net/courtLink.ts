@@ -21,6 +21,8 @@ const OPTIONS: MissionOptions = { assist: false, story: false, steady: false };
 /** Another commander, as the city draws them and their name. */
 export interface Visitor extends Here {
   readonly id: string;
+  /** Their account's username; null for a guest. */
+  readonly account: string | null;
   readonly name: string;
   /** Nothing earns a level yet, so every commander's is the first. */
   readonly level: number;
@@ -30,6 +32,8 @@ export interface Visitor extends Here {
 export class CourtLink {
   /** The player's own number in the copy joined, or none while not in one. */
   selfId = '';
+  /** The friend whose copy the next join asks for, if any. */
+  beside: string | null = null;
   private readonly dial: Dial;
   private readonly clock: Clock;
   private connection: Connection | null = null;
@@ -45,11 +49,24 @@ export class CourtLink {
   /** Where the commander is, each frame the city is drawn from their landing on: the first joins it. */
   stands(here: Standing): void {
     this.here = here;
-    this.connection ??= new Connection(
+    this.connection ??= this.join();
+  }
+
+  /** Joins the copy of the city the friend `name` is in: as the commander lands, or at once from another copy. */
+  goTo(name: string): void {
+    this.beside = name;
+    if (!this.connection) return;
+    this.connection.close();
+    this.alone();
+    this.connection = this.join();
+  }
+
+  private join(): Connection {
+    return new Connection(
       this.dial,
       {
         welcomed: ({ player }) => {
-          this.selfId = String(player);
+          [this.selfId, this.beside] = [String(player), null];
         },
         people: ({ people }) => {
           const before = new Map(this.others.map(({ person, glide }) => [person.player, glide]));
@@ -83,7 +100,7 @@ export class CourtLink {
   /** The commander left the city. */
   leave(): void {
     this.connection?.close();
-    [this.connection, this.here] = [null, null];
+    [this.connection, this.here, this.beside] = [null, null, null];
     this.alone();
   }
 
@@ -96,6 +113,7 @@ export class CourtLink {
       ...glide.follow(person, elapsed),
       look: person.look,
       id: String(person.player),
+      account: person.account,
       name: person.name,
       level: firstCommanderLevel,
       ...(person.pledge && { faction: person.pledge.toLowerCase() as NonNullable<Visitor['faction']> }),
