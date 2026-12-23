@@ -20,9 +20,13 @@ with and without the mission's map. They were answering the first prototype that
 
 ## Not settled
 
-- How support is called in on the ground, and what each soldier may carry down.
 - What a difficulty changes, past what the [[Game Design]] says of it.
-- How other players join a squad, and what the squad sees while one is not ready.
+- What the squad sees while one of them is not ready.
+
+The game already settles three things this note first listed here. Support is called in from the wrist and lands by
+beacon ([[The Hollow Orbit's Parts]]), and that carries over to every mission
+([[The Intro Stays Contained, and Its Systems Carry Over]]). Other players join through a Company of up to four
+([[Friends and Companies]]). A soldier carries the five slots of the [[Game Design]].
 
 ## Claude's calls
 
@@ -33,8 +37,8 @@ Each is in the prototype only ([[Operations]]), and the owner's to change.
 | The order | Planet, briefing, squad, then the transmat | It is the order the pictures show, with the [[Game Design]]'s words |
 | The planet | The live galaxy map's own globe, with its regions on it | The game already has one, so nothing new is drawn |
 | The briefing | The mission's own ground as a round map; a tap on it chooses where to arrive | Helldivers 2 does the same, and the place is the one played |
-| The squad | Four cards, one for each transmat pad. Three are AI soldiers, and any can be changed or removed | The vessel has four pads, and the prototype has no other players |
-| Orbital support | One row of four under the squad, shown but not yet usable | The [[Game Design]] gives it to the commander, not to a soldier |
+| The squad | Four cards, one for each transmat pad. Three are AI soldiers, and any can be changed or removed | The vessel has four pads. The prototype reads neither the player's own roster nor their Company yet |
+| Orbital support | One row under the squad with the game's own four, not yet usable in the prototype | The [[Game Design]] gives it to the commander, not to a soldier |
 | Ready up | A count of three that can be called off | It gives time to change one's mind |
 | Difficulty | The five names, each only changing how long the way out takes to arrive | It is all the [[Game Design]] gives numbers for that the prototype has |
 

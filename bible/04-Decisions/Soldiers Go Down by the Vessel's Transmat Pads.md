@@ -24,7 +24,8 @@ soldier in a full squad. Asked whether soldiers should go down by those instead 
 ## Not settled
 
 - Which of Conquest's screens and controls stay out.
-- How a squad comes back up, and how supplies and vehicles arrive.
+- How a squad comes back up, and how vehicles arrive. Supplies already come down by beacon
+  ([[The Hollow Orbit's Parts]]).
 
 ## Claude's calls
 

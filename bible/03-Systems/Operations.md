@@ -136,10 +136,17 @@ eight gates can be shut: its bars stop bodies, not shots, until creatures break 
 mission's.
 
 **Stand-ins**, each the owner's to decide: the three jobs, the machine, the gates that shut, every length and strength
-in the hold, the creatures and how many come, supplies, and the return after four seconds down. The creatures move at
-twice their pace in the opening, since in the open a walking soldier leaves them behind. Neither has sound,
-throwables, call-ins, a controller or a squad: the other soldiers and the orbital support are only shown, and a
-difficulty only changes how long the way out takes to arrive.
+in the hold, how many creatures come, supplies, and the return after four seconds down. The creatures move at twice
+their pace in the opening, since in the open a walking soldier leaves them behind. A difficulty only changes how long
+the way out takes to arrive.
+
+**Not connected yet**, though the game has each and it carries over
+([[The Intro Stays Contained, and Its Systems Carry Over]], [[Stargrim Reuse Law]]): `Skirmish` is the prototype's own
+small rules, not `crates/mission`. So it lacks the wrist's orbital support, frags, the Armory's weapons and the
+Honorblade, jump, slide, climb and the boost pack, loot, revives, the Flicker and the riflemen, their pathing
+([[Adaptive Navigation]]), sound and a controller. The squad screen reads neither the player's roster nor their Company.
+The shared rules still take their floors, walls and edges from the opening's own map (`maze.rs`, `passages.rs`,
+`bounds.rs`), so they need to take a mission's own ground before a region can use them.
 
 A soldier played by the program, who never stops to look round, takes about 7 minutes in the open, and 5 to 12 over 29
 regions. A person takes longer. Running straight across takes about 2.6 minutes with the opening's stamina. The hold
