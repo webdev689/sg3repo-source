@@ -551,6 +551,40 @@
         "heard": -27.2,
         "hits": 0.25
       },
+      "foe.huskCall": {
+        "use": "A Husk calling as it comes",
+        "recording": "growl",
+        "level": -4,
+        "gap": 1.2,
+        "stray": 0.1,
+        "heard": -29.2
+      },
+      "foe.huskHurt": {
+        "use": "A Husk crying out as it is shot",
+        "recording": "growl",
+        "level": -1,
+        "gap": 0.45,
+        "stray": 0.1,
+        "heard": -26.2
+      },
+      "foe.skitterCall": {
+        "use": "A Skitterling chattering as it comes",
+        "recording": "shriek",
+        "level": -13,
+        "gap": 1.1,
+        "stray": 0.1,
+        "heard": -35,
+        "hits": 0.25
+      },
+      "foe.skitterHurt": {
+        "use": "A Skitterling crying out as it is shot",
+        "recording": "shriek",
+        "level": -9,
+        "gap": 0.4,
+        "stray": 0.1,
+        "heard": -31,
+        "hits": 0.25
+      },
       "skitterDown": {
         "use": "A Skitterling dies",
         "recording": "shriek",

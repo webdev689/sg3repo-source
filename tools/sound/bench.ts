@@ -9,7 +9,7 @@ import { ART, type ArtName } from '../../client/src/platform/art.ts';
 import { defaultVolume } from '../../client/src/platform/preferences.ts';
 import { SOUNDS, type Sound } from '../../client/src/platform/soundSheet.ts';
 import { heardOf, type Heard } from './heard.ts';
-import { asked, EFFECT_SECONDS, EFFECTS, MOMENTS } from './moments.ts';
+import { asked, EFFECT_SECONDS, MOMENTS, onlyTake, TAKES } from './moments.ts';
 import { saidIn, tell, type Said } from './tell.ts';
 
 const RATE = 48_000;
@@ -115,6 +115,17 @@ function loudestOf(pcm: AudioBuffer): number {
   return most;
 }
 
+/** Does `work` with `line` in the place of the sheet's for the sound `name`. */
+async function instead<Made>(name: string, line: Sound, work: () => Promise<Made>): Promise<Made> {
+  const now = SOUNDS[name]!;
+  SOUNDS[name] = line;
+  try {
+    return await work();
+  } finally {
+    SOUNDS[name] = now;
+  }
+}
+
 /** The sound `name` alone, once the mixer has settled, and how the ear hears it. */
 async function alone(name: string) {
   const audio = clock(EFFECT_SECONDS);
@@ -132,19 +143,14 @@ async function fit(name: string, bytes: string, set: Partial<Sound>) {
   fetched.set(file, Promise.resolve(Uint8Array.from(atob(bytes), (letter) => letter.charCodeAt(0)).buffer));
   (ART as Record<string, unknown>)[file] = ['', '', 0];
   const kept = { ...now };
-  // The old recording's speed goes with it.
-  delete (kept as { rate?: number }).rate;
-  try {
-    let level = now.level;
-    for (let pass = 0; ; pass++) {
-      SOUNDS[name] = { ...kept, ...set, level };
-      const { found } = await alone(name);
-      const off = now.heard! - found.heard;
-      if (pass === 3 || Math.abs(off) < 0.2) return { level: Math.round(level * 100) / 100, ...found };
-      level += off;
-    }
-  } finally {
-    SOUNDS[name] = now;
+  // The old recording's speed and takes go with it.
+  for (const gone of ['rate', 'takes']) delete (kept as Record<string, unknown>)[gone];
+  let level = now.level;
+  for (let pass = 0; ; pass++) {
+    const { found } = await instead(name, { ...kept, ...set, level }, () => alone(name));
+    const off = now.heard! - found.heard;
+    if (pass === 3 || Math.abs(off) < 0.2) return { level: Math.round(level * 100) / 100, ...found };
+    level += off;
   }
 }
 
@@ -162,14 +168,14 @@ async function itself(file: ArtName, bytes?: string) {
 /** The last moment rendered, kept for its sound to be read in parts. */
 let heard: AudioBuffer | null = null;
 
-/** Plays the moment `name`, or `effects`, each effect alone, one after another, and measures it. */
+/** Plays the moment `name`, or `effects`, each take of each effect alone, one after another, and measures it. */
 async function render(name: string) {
   if (name === 'effects') {
     const each: Record<string, { peak: number; loudest: number } & Heard> = {};
-    heard = new AudioBuffer({ numberOfChannels: 2, length: EFFECTS.length * EFFECT_SECONDS * RATE, sampleRate: RATE });
-    for (const [index, effect] of EFFECTS.entries()) {
-      const { pcm, found } = await alone(effect);
-      each[effect] = { peak: peakOf(pcm), loudest: loudestOf(pcm), ...found };
+    heard = new AudioBuffer({ numberOfChannels: 2, length: TAKES.length * EFFECT_SECONDS * RATE, sampleRate: RATE });
+    for (const [index, [key, effect, take]] of TAKES.entries()) {
+      const { pcm, found } = await instead(effect, onlyTake(effect, take), () => alone(effect));
+      each[key] = { peak: peakOf(pcm), loudest: loudestOf(pcm), ...found };
       for (let side = 0; side < 2; side++) heard.copyToChannel(pcm.getChannelData(side), side, index * pcm.length);
     }
     return { peak: peakOf(heard), each };

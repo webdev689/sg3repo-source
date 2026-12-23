@@ -138,7 +138,7 @@ export const ART = {
   'mission/hostiles/cyst': ['derived/hostiles/cyst.png', '677aefe2bc254bc96678ed68969374e875b1dfdf9ff238979d6a551d63852e11', 8041],
   'mission/hostiles/fallen': ['derived/hostiles/fallen.png', '44bb26e1eb8dd96a6f8ea94f3b6202f2eb07a23f5c58f20bf3af5dc106753e5f', 33502],
   'mission/hostiles/flicker': ['derived/flicker/flicker.bin', '54f7075ba86f6557d04246fb66f15f1c7004f3d04db7ad6af9c5676aac503a82', 6311302],
-  'music/vessel': ['derived/vessel/theme.wav', '8f84201f0273384eda66c256ecf8949346ed2e9946515c50d7e2f2db57460136', 3686444],
+  'music/vessel': ['derived/vessel/theme.wav', 'cf9d5456f41d32b378e604fcb353c8e04b5b462fd0ed0c0f6521f5b4b726844d', 3686444],
   'mission/flicker/voice': ['derived/flicker_voice/cues.bin', 'fdd900ef340fbc4fc09b8b8abc7a42b5c1c61f877b58410a62801a59df878cfc', 557695],
   'mission/hostiles/husk': ['derived/lattice/husk.bin', '404b99e8c0c57460c357f75622a1979085cf1756dc7919da1934a5f543f32022', 14443239],
   'mission/hostiles/skitter': ['derived/lattice/skitter.bin', 'c0abd683ad8ad92067d7bbd254f727339cad843dbbbee2bfa376acad9294fe21', 2191182],

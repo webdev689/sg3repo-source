@@ -2,7 +2,7 @@
 // told what the game tells it, at the rules' own cadences: a walking step every 0.46 s and a running one every 0.31 s
 // (crates/mission/src/tick.rs), and the Crimson's round every 0.32 s and its reload (crates/mission/src/tables.rs).
 import { caption, spanFor } from '../../client/src/platform/directions.ts';
-import { SOUNDS } from '../../client/src/platform/soundSheet.ts';
+import { SOUNDS, takesOf, type Sound } from '../../client/src/platform/soundSheet.ts';
 
 /** What a moment tells the game's score, by its commands (`ScoreCommand`, client/src/platform/messages.ts): of the
  *  rescue, the phase its pose has come to, which the bench places. */
@@ -258,6 +258,40 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       [52.2, cue('vessel')],
     ],
   },
+  // A Husk and then a Skitterling come, call, are shot, strike and fall, and then a pack of both.
+  lattice: {
+    seconds: 27,
+    at: [
+      [0, cue('signal')],
+      [1, foe('foe.huskCall', -7, -9)],
+      ...every('foe.huskStep', 2, 5.5, 0.62),
+      [3.6, foe('foe.huskCall', -3, -6)],
+      [5.8, foe('husk', -1, -2)],
+      ...every('plasma', 6.8, 8.6, 0.32),
+      ...[6.8, 7.44, 8.08].map((second): [number, Told] => [second, foe('foe.huskHurt', -1, -4)]),
+      [8.4, foe('down', -1, -4)],
+      [10.4, foe('foe.skitterCall', 7, -8)],
+      ...every('foe.skitterRun', 11, 13.4, 0.5),
+      [12, foe('foe.skitterCall', 4, -5)],
+      [13.6, foe('skitter', 1, -2)],
+      ...every('plasma', 14.4, 15.4, 0.32),
+      ...[14.4, 15.04].map((second): [number, Told] => [second, foe('foe.skitterHurt', 1, -3)]),
+      [15.36, foe('skitterDown', 1, -3)],
+      [17.2, foe('foe.huskCall', -6, -7)],
+      [17.9, foe('foe.skitterCall', 5, -8)],
+      ...every('foe.huskStep', 18, 23, 0.55),
+      [18.8, foe('husk', -2, -3)],
+      [19.6, foe('skitter', 2, -3)],
+      ...every('plasma', 20, 24.6, 0.32),
+      [20.4, foe('foe.huskHurt', -2, -4)],
+      [21, foe('husk', 1, -3)],
+      [21.7, foe('down', -2, -4)],
+      [22.3, foe('skitter', -2, -2)],
+      [22.9, foe('skitterDown', -2, -3)],
+      [23.4, foe('foe.huskHurt', 1, -3)],
+      [24.2, foe('down', 1, -3)],
+    ],
+  },
   // Close to death among the Lattice, by the client's own moments (client/src/game/momentTrack.ts).
   brink: {
     seconds: 18,
@@ -344,3 +378,12 @@ const ELSEWHERE = /^(?:utility\.|menu\.|court\.(?:buy|refuse)$|(?:soldierFall|pa
 export const asked = (name: string): string =>
   SOUNDS[name]!.recording ? name : name.startsWith('blade') ? name + 'Crimson' : name + '0';
 export const EFFECTS: readonly string[] = Object.keys(SOUNDS).filter((name) => !ELSEWHERE.test(name));
+/** Each of them and each of its takes: the name it is measured by, the sound's, and which take it is. */
+export const TAKES: readonly (readonly [key: string, name: string, take: number])[] = EFFECTS.flatMap((name) =>
+  [...(SOUNDS[name]!.takes ?? [0]).keys()].map((take) => [take ? `${name}.${take + 1}` : name, name, take] as const),
+);
+/** The sheet's line for the sound `name` as if its one take were the `take`th. */
+export function onlyTake(name: string, take: number): Sound {
+  const { takes, ...line } = SOUNDS[name]!;
+  return takes ? { ...line, recording: takesOf(SOUNDS[name]!)[take]!, level: line.level + takes[take]! } : line;
+}

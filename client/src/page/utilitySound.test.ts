@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { SOUNDS } from '../platform/soundSheet.ts';
 import { studio } from './scoreForTests.ts';
 import { UtilitySound } from './utilitySound.ts';
 
@@ -71,4 +72,25 @@ test('the crate waits for each event, drops stale sounds and only reloads missin
     ['mission/utility/unclip', 'mission/utility/supply', 'mission/utility/ready'],
   );
   assert.ok(voices.every((voice) => !voice.loop));
+});
+
+test("the owner's pick for the tool runs in a loop until the pick for its stop", async (t) => {
+  const was = [SOUNDS['utility.start']!, SOUNDS['utility.stop']!] as const;
+  SOUNDS['utility.start'] = { ...was[0], recording: 'drill' };
+  SOUNDS['utility.stop'] = { ...was[1], recording: 'drill.stop' };
+  t.after(() => {
+    [SOUNDS['utility.start'], SOUNDS['utility.stop']] = was;
+  });
+  const { audio, load, voices } = studio();
+  const sound = new UtilitySound(audio, { dry: audio.createGain() }, load);
+  await sound.trigger('start');
+  await sound.trigger('stop');
+  assert.deepEqual(
+    voices.map(({ buffer, loop }) => [buffer!.file, loop]),
+    [
+      ['freesound/drill', true],
+      ['freesound/drill.stop', false],
+    ],
+  );
+  assert.ok(voices[0]!.stopTime);
 });

@@ -3,12 +3,17 @@
 import { fetchAudio, retryAudio, type LoadAudio } from './audioBank.ts';
 import { gainOn, link, release, type Buses, type Voice } from './scoreMixer.ts';
 import { effectGain, levelOf } from './soundMeasure.ts';
+import type { ArtName } from '../platform/art.ts';
+import { soundOf } from '../platform/soundSheet.ts';
 
 const takes = {
   repairTool: ['start', 'run', 'stop'],
   ammoCrate: ['unclip', 'supply', 'ready'],
 } as const;
 type Take = (typeof takes)[keyof typeof takes][number];
+/** The owner's pick for a take, by the sheet, if it has one. A pick for the start is the tool running, in a loop. */
+const pickOf = (name: Take) => soundOf('utility.' + name).recording;
+const fileOf = (name: Take) => (pickOf(name) ? `freesound/${pickOf(name)}` : `mission/utility/${name}`) as ArtName;
 
 export class UtilitySound {
   private readonly audio: BaseAudioContext;
@@ -28,7 +33,7 @@ export class UtilitySound {
   private take(name: Take) {
     let task = this.cache.get(name);
     if (!task) {
-      task = retryAudio(async () => this.audio.decodeAudioData(await this.load(`mission/utility/${name}`)), true);
+      task = retryAudio(async () => this.audio.decodeAudioData(await this.load(fileOf(name))), true);
       this.cache.set(name, task);
       void task.catch(() => this.cache.delete(name));
     }
@@ -56,6 +61,12 @@ export class UtilitySound {
     this.driving = name === 'start';
     try {
       if (name === 'start') {
+        if (pickOf('start')) {
+          const run = await this.take('start');
+          if (ticket !== this.generation) return;
+          const gain = effectGain('utility.start', { buffer: run, gain: 1 });
+          return void this.play(run, gain, Math.max(when, this.audio.currentTime + 0.002), 0, true);
+        }
         const [start, loop] = await Promise.all([this.take('start'), this.take('run')]);
         if (ticket !== this.generation) return;
         // Start and run are contiguous. The two sides of the seam need the same measured gain.

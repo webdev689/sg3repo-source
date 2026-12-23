@@ -5,8 +5,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { format, resolveConfig } from 'prettier';
+import { takesOf } from '../../../client/src/platform/soundSheet.ts';
 import { chosen, settingOf, untouched } from './choices.ts';
-import type { Kind, Line, Offer, Option, Pick } from './choices.ts';
+import type { Cut, Kind, Line, Offer, Pick } from './choices.ts';
 
 type Cue = Readonly<Record<string, unknown>> & { readonly id: string; readonly cut?: readonly number[] };
 type Sheet = Record<Exclude<Kind, 'sounds'>, Record<string, Line>> & { sounds: Record<string, Record<string, Line>> };
@@ -32,10 +33,11 @@ function withLine(text: string, kind: Kind, name: string, line: Line): string {
   return text.slice(0, place) + `"${name}": ${JSON.stringify(line)}` + text.slice(text.indexOf('}', place) + 1);
 }
 
-/** How the Freesound workflow cuts `option` for the game. One cut from a pick the game has is cut from its whole. */
-function cueOf(id: string, option: Option, use: string, query: string, cues: readonly Cue[]): Cue {
-  const whole = option.again ? cues.find((cue) => cue.id === option.again) : undefined;
-  if (option.again && !whole?.cut) throw Error(`${option.id}: no cue ${option.again} to cut again`);
+/** How the Freesound workflow cuts `option` for the game. One cut from `again`, a pick the game has, is cut from its
+ *  whole. */
+function cueOf(id: string, option: Cut, again: string, use: string, query: string, cues: readonly Cue[]): Cue {
+  const whole = again ? cues.find((cue) => cue.id === again) : undefined;
+  if (again && !whole?.cut) throw Error(`${id}: no cue ${again} to cut again`);
   const [start = 0, seconds = 1] = option.cut ?? [];
   const pace = Number(whole?.['pace'] ?? 1);
   const gain = round(Number(whole?.['gain'] ?? 0) + (option.gain ?? 0));
@@ -93,20 +95,27 @@ export function take(picks: readonly (Pick & { was?: string })[], files: Files, 
       // With its own recording kept, a sound is held to how loud it was when the owner set it.
       const from = !option && kind === 'sounds' && heard !== undefined ? { ...now, heard } : now;
       const next = chosen(from, option, volume);
-      if (recording && typeof now['recording'] === 'string') old.add(now['recording']);
+      if (recording) for (const gone of takesOf(now)) old.add(gone);
       sheetText = withLine(sheetText, kind, each, recording ? { ...next, recording } : next);
     }
     if (option && recording) {
       const query = offer?.query ?? recording;
-      const cue = cueOf(recording, option, line.use, query, cueList.cues);
-      const place = cueList.cues.findIndex(({ id }) => id === recording);
-      if (place < 0) cueList.cues.push(cue);
-      else cueList.cues[place] = cue;
-      fresh.push(recording);
+      const takes: Cut[] = [option, ...(option.others ?? [])];
+      const ids = takesOf({ recording, takes: takes.map(() => 0) });
+      for (const [index, id] of ids.entries()) {
+        const cue = cueOf(id, takes[index]!, option.again ?? '', line.use, query, cueList.cues);
+        const place = cueList.cues.findIndex((each) => each.id === id);
+        if (place < 0) cueList.cues.push(cue);
+        else cueList.cues[place] = cue;
+        fresh.push(id);
+      }
       // A recording nothing plays any more leaves the game.
-      const text = JSON.stringify(JSON.parse(sheetText));
+      const after = JSON.parse(sheetText) as Sheet;
+      const played = new Set(
+        [...Object.values(linesOf(after, 'sounds')), ...Object.values(after.recorded)].flatMap(takesOf),
+      );
       for (const gone of old)
-        if (gone !== recording && !text.includes(`"recording":${JSON.stringify(gone)}`)) {
+        if (!ids.includes(gone) && !played.has(gone)) {
           cueList.cues = cueList.cues.filter(({ id }) => id !== gone);
           said.push(`${gone}: no sound plays it now, so its cue is gone`);
         }

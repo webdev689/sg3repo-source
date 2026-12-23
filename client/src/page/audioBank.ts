@@ -5,7 +5,7 @@ import { flickerSounds } from './flickerSound.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
 import { ART, fetchArt, type ArtName } from '../platform/art.ts';
-import { MUSIC, SOUNDS } from '../platform/soundSheet.ts';
+import { MUSIC, SOUNDS, takesOf } from '../platform/soundSheet.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
 export async function fetchAudio(name: ArtName): Promise<ArrayBuffer> {
@@ -78,7 +78,7 @@ export interface Sample {
 export const SURVEY_ROOM = 'survey.room';
 const OUTDOORS = 'orbit.room.flats';
 /** The recordings the sheet's sounds play. One the owner picked on Freesound is a file of its own. */
-const recordings = () => new Set(Object.values(SOUNDS).flatMap(({ recording }) => recording ?? []));
+const recordings = () => new Set(Object.values(SOUNDS).flatMap(takesOf));
 const pickOf = (id: string) => 'freesound/' + id;
 const picked = (id: string) => Object.hasOwn(ART, pickOf(id)) && recordings().has(id);
 /** The first sounds a run needs, whose recordings are readied before the long collapses, which would otherwise hold the
@@ -90,8 +90,9 @@ const PASSED = [
 ];
 /** The menus' sounds play on their own context (`panelSound.ts`), and a Flicker's come in one sheet as it nears. */
 const ELSEWHERE = /^(?:menu\.|court\.(?:buy|refuse)$|orbit\.flicker)/;
-/** The Iron Vow's own theme, composed as the game is deployed (tools/stargrim/derive_vessel.py). */
-const VESSEL = 'music/vessel';
+/** Music with a file of its own that loops as it is: the Iron Vow's theme, composed as the game is deployed
+ *  (tools/stargrim/derive_vessel.py). */
+const COMPOSED = 'music/';
 /** The first album's tracks (tools/stargrim/derive_album.py), with the seconds each goes round in. */
 // prettier-ignore
 const ALBUM: Readonly<Record<string, number>> = {
@@ -267,7 +268,7 @@ export class AudioBank {
       }
     }
     if (picked(id)) return this.own(id, pickOf(id));
-    if (id === VESSEL) return this.own(id, id);
+    if (id.startsWith(COMPOSED)) return this.own(id, id);
     const [mix, from] = await this.mixOf(id);
     return this.resolve(mix, from, id);
   }
@@ -340,7 +341,7 @@ export class AudioBank {
       };
       await Promise.all(Array.from({ length: 5 }, next));
     };
-    const first = FIRST.flatMap((name) => SOUNDS[name]?.recording ?? []);
+    const first = FIRST.flatMap((name) => takesOf(SOUNDS[name]!));
     const all = [...new Set([...first, ...PASSED, ...recordings()])].filter((id) => !ELSEWHERE.test(id));
     const contact = (id: string) => id.startsWith('hull.');
     await fill(

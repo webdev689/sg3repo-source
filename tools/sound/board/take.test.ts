@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { takesOf } from '../../../client/src/platform/soundSheet.ts';
 import { asItIs, chosen, OFFERS, settingOf, type Line, type Pick } from './choices.ts';
 import { SCENES } from './scenes.ts';
 import { MOMENTS } from '../moments.ts';
@@ -40,13 +41,18 @@ test('every offer can be taken into the game, and changes no sound but its own',
       const [was, now] = [cuesOf(FILES.cues), cuesOf(files.cues)];
       for (const cue of was) {
         const kept = now.find(({ id }) => id === cue.id);
-        const played =
-          files.sheet.includes(`"recording":"${cue.id}"`) || files.sheet.includes(`"recording": "${cue.id}"`);
+        const played = Object.values({ ...after['sounds'], ...after['recorded'] }).some((line) =>
+          takesOf(line).includes(cue.id),
+        );
         if (kept && !fresh.includes(cue.id)) assert.deepEqual(kept, cue);
         else if (!kept) assert.ok(!played, `${cue.id} is played and its cue is gone`);
       }
-      if (option.freesound) assert.equal(now.find(({ id }) => id === fresh[0])?.picked, option.freesound);
-      else assert.deepEqual(now, was);
+      const takes = option.freesound ? [option, ...(option.others ?? [])] : [];
+      assert.deepEqual(
+        fresh.map((id) => now.find((cue) => cue.id === id)?.picked),
+        takes.map(({ freesound }) => freesound),
+      );
+      if (!takes.length) assert.deepEqual(now, was);
     }
 });
 
@@ -74,6 +80,36 @@ test('a recording cut again is cut from its whole, where the game cut it from', 
   assert.deepEqual(made.cut, [0.08, 0.16], 'at the pace the whole plays at, 0.8');
   assert.equal(made.gain, old.gain);
   assert.ok(!cuesOf(taken.files.cues).some(({ id }) => id === 'landing.hard'));
+});
+
+test('an option of several takes brings each in by its own name, and the takes it had leave', () => {
+  const option = (id: string, others: number[]) => ({
+    id: `foe.growl.${id}`,
+    words: 'A growl',
+    freesound: Number(id),
+    cut: [0, 1],
+    others: others.map((freesound, index) => ({ freesound, cut: [index + 1, 1] })),
+    set: { recording: `foe.growl.${id}`, level: 2, ...(others.length && { takes: [0, ...others.map(() => 1)] }) },
+  });
+  const [many, one] = [option('11', [11, 12]), option('13', [])];
+  const offers = (each: object) => JSON.stringify({ offers: [{ kind: 'sounds', names: ['down'], options: [each] }] });
+  const first = take([pick({ ...asItIs('sounds', 'down'), option: many.id })], { ...FILES, options: offers(many) }, {});
+  assert.deepEqual(first.fresh, ['foe.growl', 'foe.growl.2', 'foe.growl.3']);
+  const line = linesOf(first.files.sheet)['sounds']!['down']!;
+  assert.deepEqual([line['recording'], line['takes']], ['foe.growl', [0, 1, 1]]);
+  const cues = cuesOf(first.files.cues).filter(({ id }) => id.startsWith('foe.growl'));
+  assert.deepEqual(
+    cues.map(({ id, picked, cut }) => [id, picked, cut]),
+    [
+      ['foe.growl', 11, [0, 1]],
+      ['foe.growl.2', 11, [1, 1]],
+      ['foe.growl.3', 12, [2, 1]],
+    ],
+  );
+  const again = { ...asItIs('sounds', 'down'), option: one.id, was: settingOf(line) };
+  const second = take([again], { ...first.files, options: offers(one) }, {});
+  assert.deepEqual(cuesOf(second.files.cues).filter(({ id }) => id.startsWith('foe.growl')).length, 1);
+  assert.equal(linesOf(second.files.sheet)['sounds']!['down']!['takes'], undefined);
 });
 
 test('a volume alone moves the level and how loud it must be heard', () => {

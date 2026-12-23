@@ -13,7 +13,7 @@ import { ART, type ArtName } from '../../../client/src/platform/art.ts';
 import { RECORDED, SOUNDS, type Take } from '../../../client/src/platform/soundSheet.ts';
 import type { Heard } from '../heard.ts';
 import { openBench } from '../openBench.ts';
-import { servedAs, type Offer, type Option } from './choices.ts';
+import { servedAs, type Cut, type Offer, type Option } from './choices.ts';
 
 const [downloads, out] = process.argv.slice(2);
 if (!downloads || !out) throw Error('usage: node tools/sound/board/build.ts <downloads> <page folder>');
@@ -45,36 +45,58 @@ const { page, close } = await openBench();
 for (const { kind, names, options } of list.offers) {
   if (kind === 'music') continue;
   const name = names[0]!;
-  for (const [index, option] of options.entries()) {
-    const { id, freesound, again, cut, mono, gain, fade, pace } = option;
-    // One the game has already is cut from the game's own file, already turned up as its cue asks.
-    const source = again
-      ? join(STAGED, ART[`freesound/${again}` as ArtName][0])
-      : globSync(`${downloads}/*/${freesound}.mp3`)[0];
-    if (!source) throw Error(`${id}: ${freesound} is in no download of ${downloads}`);
-    const file = join(out, 'options', `${id}.mp3`);
-    const recipe = JSON.stringify({ cut, mono, gain: gain ?? 0, fade, pace });
-    execFileSync('python3', ['-I', '-c', CUT, FREESOUND, recipe, source, file]);
-    const bytes = readFileSync(file).toString('base64');
+  for (const [place, option] of options.entries()) {
+    const { id, again, others = [] } = option;
+    const takes = [option, ...others].map((take: Cut, index) => {
+      const { freesound, cut, mono, gain, fade, pace } = take;
+      // One the game has already is cut from the game's own file, already turned up as its cue asks.
+      const source = again
+        ? join(STAGED, ART[`freesound/${again}` as ArtName][0])
+        : globSync(`${downloads}/*/${freesound}.mp3`)[0];
+      if (!source) throw Error(`${id}: ${freesound} is in no download of ${downloads}`);
+      const file = join(out, 'options', `${id}${index ? `.${index + 1}` : ''}.mp3`);
+      const recipe = JSON.stringify({ cut, mono, gain: gain ?? 0, fade, pace });
+      execFileSync('python3', ['-I', '-c', CUT, FREESOUND, recipe, source, file]);
+      return readFileSync(file).toString('base64');
+    });
     let set: Record<string, unknown> = { ...option.set, recording: id };
     if (kind === 'recorded') {
       const now = RECORDED[name as Take];
       const own = JSON.stringify(`freesound/${now.recording}`);
       const [was, made] = [
         await page.evaluate<Heard>(`bench.itself(${own})`),
-        await page.evaluate<Heard & { seconds: number }>(`bench.itself('', ${JSON.stringify(bytes)})`),
+        await page.evaluate<Heard & { seconds: number }>(`bench.itself('', ${JSON.stringify(takes[0])})`),
       ];
       set = { ...set, seconds: cents(made.seconds), level: cents(now.level + was.heard - made.heard) };
       console.log(id, set, `lasts ${made.lasts}`);
     } else {
-      const asked = [name, bytes, set].map((each) => JSON.stringify(each)).join(', ');
-      const { level, hits, lasts, heard } = await page.evaluate<Heard & { level: number }>(`bench.fit(${asked})`);
+      delete set['takes'];
+      const fits: (Heard & { level: number })[] = [];
+      for (const bytes of takes) {
+        const asked = [name, bytes, set].map((each) => JSON.stringify(each)).join(', ');
+        fits.push(await page.evaluate(`bench.fit(${asked})`));
+      }
       delete set['hits'];
-      set = { ...set, level, ...(hits > AT_ONCE && { hits: Math.ceil(hits * 20) / 20 }) };
+      const { level } = fits[0]!;
+      const hits = Math.max(...fits.map((fit) => fit.hits));
+      set = {
+        ...set,
+        level,
+        ...(others.length && { takes: fits.map((fit) => cents(fit.level - level)) }),
+        ...(hits > AT_ONCE && { hits: Math.ceil(hits * 20) / 20 }),
+      };
       const most = SOUNDS[name]!.lasts ?? Infinity;
-      console.log(id, set, `hits ${hits} lasts ${lasts} heard ${heard}`, lasts > most ? `TOO LONG: ${most}` : '');
+      const wanted = SOUNDS[name]!.heard!;
+      for (const { hits, lasts, heard } of fits)
+        console.log(
+          id,
+          `hits ${hits} lasts ${lasts} heard ${heard}`,
+          lasts > most ? `TOO LONG: ${most}` : '',
+          Math.abs(heard - wanted) > 1 ? `NOT AS LOUD: ${wanted}` : '',
+        );
+      console.log(id, set);
     }
-    options[index] = { ...option, set };
+    options[place] = { ...option, set };
   }
 }
 await close();

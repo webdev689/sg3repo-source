@@ -12,6 +12,9 @@ export interface Sound {
   /** Its recording: the owner's Freesound pick of that name, or else the take of that name in the mixes. None where
    *  code builds the sound of several. */
   readonly recording?: string;
+  /** Where it has several takes, how much over `level` each plays, dB, so the ear hears them alike. The second's name
+   *  is its recording's and `.2`, and so on. Each time another plays, and all of them before any again. */
+  readonly takes?: readonly number[];
   /** The speed its recording runs at, where not its own. */
   readonly rate?: number;
   /** How loud, dB over the level the rule brings every recording to (`page/soundMeasure.ts`). */
@@ -46,6 +49,10 @@ const bare = <Row>(table: object) => ({ __proto__: null, ...table }) as unknown 
 
 /** Every sound, by the name the game asks for it by. A name ending in `.flats` is that sound outside, on the flats. */
 export const SOUNDS = bare<Sound>(Object.fromEntries(Object.values(sheet.sounds).flatMap(Object.entries<object>)));
+
+/** The recordings a sound plays one of. */
+export const takesOf = ({ recording, takes = [0] }: Pick<Sound, 'recording' | 'takes'>): readonly string[] =>
+  recording ? [...takes.keys()].map((index) => recording + (index ? `.${index + 1}` : '')) : [];
 
 /** What a sound the sheet does not name plays by. */
 const PLAIN: Sound = { use: '', level: 4.82 };

@@ -7,7 +7,7 @@ import { Score, type ScoreAudio } from '../../../client/src/page/score.ts';
 import { UtilitySound } from '../../../client/src/page/utilitySound.ts';
 import { desired } from '../../../client/src/platform/directions.ts';
 import { defaultVolume } from '../../../client/src/platform/preferences.ts';
-import { MUSIC } from '../../../client/src/platform/soundSheet.ts';
+import { MUSIC, SOUNDS } from '../../../client/src/platform/soundSheet.ts';
 import { asked, MOMENTS } from '../moments.ts';
 import { saidIn, tell, type Said } from '../tell.ts';
 import type { Kind } from './choices.ts';
@@ -26,6 +26,8 @@ const WITHIN: Readonly<Record<string, string>> = { panthers: 'siege', strafe: 's
 /** The recorders' sounds whose word in a script is not their name. */
 const WORDS: Readonly<Record<string, string>> = { gun: 'shot', hurt: 'pain' };
 const LEAD = 0.12;
+/** The seconds from one take of a sound to its next, played by itself. */
+const APART = 1.8;
 /** The bytes a text in base 64 holds. */
 const unpacked = (text: string) => Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0)).buffer;
 const turn = () => new Promise((done) => setTimeout(done, 0));
@@ -264,7 +266,13 @@ export class Stage {
         4,
       ];
     }
-    return [[[0, { kind: 'fx', voice: asked(name), pan: 0 }]], 5];
+    // Each of its takes, one after another.
+    const { takes = [0], gap = 0 } = SOUNDS[name]!;
+    const apart = Math.max(APART, gap + 0.3);
+    return [
+      [...takes.keys()].map((take) => [take * apart, { kind: 'fx', voice: asked(name), pan: 0 }]),
+      takes.length * apart + 3,
+    ];
   }
 
   /** The repair tool runs for two seconds and stops; the crate's sounds play once. */
@@ -290,7 +298,7 @@ export class Stage {
   }
 }
 
-/** Has the board's recordings beside the game's, by the names its options give them. */
+/** Has the board's recordings beside the game's, by the names its options give them: files with no hash. */
 export function register(ids: readonly string[]): void {
-  for (const id of ids) (ART as Record<string, unknown>)[`freesound/${id}`] = ['', '', 0];
+  for (const id of ids) (ART as Record<string, unknown>)[`freesound/${id}`] = [`options/${id}.mp3`, '', 0];
 }

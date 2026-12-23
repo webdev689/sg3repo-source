@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
 import { fingerprint } from './fingerprint.ts';
-import { EFFECT_SECONDS, EFFECTS, MOMENTS } from './moments.ts';
+import { EFFECT_SECONDS, MOMENTS, TAKES } from './moments.ts';
 import { openBench } from './openBench.ts';
 
 const FIGURES = join(import.meta.dirname, 'figures.json');
@@ -24,7 +24,7 @@ for (const name of names) {
   console.log(name, 'peak', found.peak, 'rms', found.rms ?? '');
   if (!mp3s) continue;
   mkdirSync(mp3s, { recursive: true });
-  const seconds = MOMENTS[name]?.seconds ?? EFFECTS.length * EFFECT_SECONDS;
+  const seconds = MOMENTS[name]?.seconds ?? TAKES.length * EFFECT_SECONDS;
   const parts: Buffer[] = [];
   for (let from = 0; from < seconds; from += 20)
     parts.push(Buffer.from(await page.evaluate<string>(`bench.pcmOf(${from}, ${from + 20})`), 'base64'));

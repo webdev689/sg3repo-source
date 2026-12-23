@@ -3,7 +3,7 @@
 // game.
 import { element } from '../../../site/panel/dom.ts';
 import { ART } from '../../../client/src/platform/art.ts';
-import { MUSIC, RECORDED, ROOMS, SOUNDS } from '../../../client/src/platform/soundSheet.ts';
+import { MUSIC, RECORDED, ROOMS, SOUNDS, takesOf, type Sound } from '../../../client/src/platform/soundSheet.ts';
 import sheet from '../../../client/src/platform/sounds.json' with { type: 'json' };
 import { MOMENTS } from '../moments.ts';
 import { asItIs, chosen, keyOf, namesOf, OFFERS, offerFor, servedAs, settingOf, untouched } from './choices.ts';
@@ -24,15 +24,16 @@ const game = Object.fromEntries(
   Object.entries(live).map(([kind, table]) => [kind, structuredClone({ ...table })]),
 ) as Record<Kind, Table>;
 
-const recordings = OFFERS.flatMap(({ kind, options }) => (kind === 'music' ? [] : options.map(({ id }) => id)));
-register(recordings);
-// A score reads every recording its sheet names before it plays, so a pick is heard at once.
-for (const id of recordings) live.sounds['option ' + id] = { use: '', level: 0, recording: id };
+for (const { kind, options } of OFFERS)
+  for (const { id, set } of kind === 'music' ? [] : options) {
+    const line = { use: '', level: 0, ...(set as Partial<Sound>), recording: id };
+    register(takesOf(line));
+    // A score reads every recording its sheet names before it plays, so a pick is heard at once.
+    live.sounds['option ' + id] = line;
+  }
 const stage = new Stage((name) => {
-  const id = name.slice('freesound/'.length);
-  if (recordings.includes(id)) return `options/${id}.mp3`;
   const [from, hash] = ART[name];
-  return servedAs(from, hash);
+  return hash ? servedAs(from, hash) : from;
 });
 
 // What is picked: as saved, as changed since, and each change's row and what it was, for Undo.

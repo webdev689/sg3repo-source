@@ -14,8 +14,8 @@ import { HomeScore } from './homeScore.ts';
 import { fieldSound, FoleyBank } from './foley.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
 import { effectGain } from './soundMeasure.ts';
-import { gainOf, MUSIC, ROOMS, soundOf } from '../platform/soundSheet.ts';
-import { Contacts, BAR, BEAT, MOST_VOICES, Wobble, floorPassed, interrupts, victim } from './scoreTables.ts';
+import { gainOf, MUSIC, ROOMS, soundOf, takesOf } from '../platform/soundSheet.ts';
+import { Contacts, BAR, BEAT, MOST_VOICES, Takes, Wobble, floorPassed, interrupts, victim } from './scoreTables.ts';
 
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
@@ -52,6 +52,7 @@ export class Score {
   private generation = 0;
   private warming: Promise<void> = Promise.resolve();
   private readonly wobble = new Wobble();
+  private readonly takes = new Takes();
   private paused = false;
   private level = 1;
   private voiceLevel = 1;
@@ -220,6 +221,14 @@ export class Score {
     if (!audio || this.paused) return;
     const ticket = this.generation;
     this.cut((_name, actor) => actor === cue.actor, 0.018);
+    // A fall with a recording of its own plays that, whole, in the place of the kit's parts.
+    if (soundOf('soldierFall').recording) {
+      const when = audio.currentTime + 0.003;
+      const falling = [...this.active.values()].filter(({ actor }) => actor !== undefined).length;
+      if (falling < 6 && floorPassed(this.last, 'soldierFall', when))
+        this.schedule('soldierFall', 'soldierFall', 0, when, cue.gain, { at: cue.at, actor: cue.actor });
+      return;
+    }
     void bank
       .hit(audio, this.load, cue)
       .then((sample) => {
@@ -279,7 +288,8 @@ export class Score {
       for (const pending of this.last.keys())
         if (pending !== name && interrupts(name, pending)) this.last.delete(pending);
     }
-    if (armoryEvent(name)) {
+    // The kit builds a gun's sounds of several takes, but one with a recording of its own plays that.
+    if (armoryEvent(name) && !soundOf(name).recording) {
       const ticket = this.generation;
       const current = () => (film ? film.current() && audio.state === 'running' : this.last.get(name) === t);
       const valid = () => !this.paused && ticket === this.generation && current();
@@ -292,22 +302,32 @@ export class Score {
     }
     const [sound, offset] = this.contacts.next(name, MUSIC[this.target]?.room);
     const side = Math.max(-1, Math.min(1, (Number.isFinite(pan) ? pan : 0) + offset));
-    this.schedule(name, sound, side, t, gain, spot);
+    this.schedule(name, sound, side, t, gain, { ...(spot && { at: spot }) }, film);
   }
   /** Plays the sheet's `sound` for the event `name`, whose clock it keeps. */
-  private schedule(name: string, sound: string, side: number, t: number, gain: number, spot?: Spot): void {
+  private schedule(
+    name: string,
+    sound: string,
+    side: number,
+    t: number,
+    gain: number,
+    more: { at?: Spot; actor?: number } = {},
+    film?: FoundryReport,
+  ): void {
     const audio = this.audio;
     const bank = this.bank;
-    const { recording: id, rate = 1, rank = 0 } = soundOf(sound);
+    const { rate = 1, rank = 0, takes } = soundOf(sound);
+    const ids = takesOf(soundOf(sound));
+    const id = this.takes.next(sound, ids);
     if (!audio || !bank || !id) return;
     const from = (sample: Sample) => ({
       ...sample,
       rate: sample.rate * rate,
-      route: (sample.route ?? sample.gain) * gain,
-      ...(spot && { at: spot }),
+      route: (sample.route ?? sample.gain) * gain * gainOf(takes?.[ids.indexOf(id)] ?? 0),
+      ...more,
     });
     const cached = bank.peek(id);
-    if (cached) return this.admit(sound, side, from(cached), t);
+    if (cached) return this.admit(sound, side, from(cached), t, film);
     const ticket = this.generation;
     // No late bursts, interrupted calls, or effects from a skipped scene after a cold fetch.
     void bank
@@ -319,7 +339,7 @@ export class Score {
         const grace = rank >= 5 && !flicker ? 0.46 : 0.12;
         if (audio.currentTime - t > grace) return;
         const when = Math.max(t, audio.currentTime + 0.002);
-        this.admit(sound, side, flicker && when > t ? { ...from(sample), offset: when - t } : from(sample), when);
+        this.admit(sound, side, flicker && when > t ? { ...from(sample), offset: when - t } : from(sample), when, film);
       })
       .catch((error: unknown) => {
         if (ticket === this.generation) this.failure = String(error);
