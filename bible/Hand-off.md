@@ -42,16 +42,17 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **ChatGPT's Boost gauge and damage numbers** ([[The Hollow Orbit's Parts]], [[The Armory and the Honorblade]]): the
   fitted pack's charge above the weapons, and what each hit dealt, with its own switch in Settings.
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
+- **Players see each other in Sol Court**, up to 16 in a city and another city when one fills ([[The Shared City]]), and
+  each plays their own story in a room of their own, so no one is turned away for others playing ([[The Server]]).
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
 
 ## Next
 
-- **Playing together, Sol Court first**: the intro stays solo, the city holds 16, a mission and a vessel four
-  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]). Each player
-  still plays alone in the one placeholder room, whose 16 places nothing shares yet, and the city's walk is the page's
-  own, so the room does not know where anyone stands. No Shores' shared town, groups and invites come over for it
-  ([[Porting from No Shores]]).
+- **Playing together, the vessel next**: four aboard one vessel, then missions of up to four as they are made
+  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]), and a planet's orbit of 50, once
+  measured to run smoothly ([[Up to 50 Players See Each Other in a Planet's Orbit]]). Friends need a way to meet in one
+  city first: No Shores' groups and invites come over for it ([[Porting from No Shores]]).
 - **The audio pass** ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]): the owner's recordings
   are in, the soldiers' falls too, and what was silent has its sounds, and Sol Court has its recorded market,
   mixed into its music by the freesound workflow ([[Picking Sounds on Freesound]]).
@@ -80,8 +81,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
-- Two players in one room, or a full one; boarding the Iron Vow with others; a real phone or GPU ([[Performance]] is
-  measured with a software GPU).
+- Two people in Sol Court from two homes: tried with one real page among 15 scripted players on one machine. A real
+  phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the enemies' footsteps, the heartbeat, the close rounds, and Sol Court's and the
   menus' sounds, measured and tested offline only; the levelled effects
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's new
@@ -113,9 +114,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The wreck with no health coming back, and Second Wind's own recovery: the scripted pilot finishes the campaign so, but
   no one has played it.
 - Whether the throw drill's trauma and director effects show at the wreck's height.
-- A page opened in the seconds of a deploy, on the live site: each build's page over the other's files reaches the title
-  on the site's own Worker, run locally with a local bucket ([[Deploying]], step 8). The deploy's new steps, the upload
-  and the bucket's rule, first run on Cloudflare itself with this change's own deploy.
 - The third audit's fixes in play: a controller at the opening, on Play and out of the pause menu, the Bulwark's roar
   from where it stands, a raid on the Discord server, and a rooms deploy that fails.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone

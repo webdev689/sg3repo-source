@@ -44,7 +44,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   An ask that reaches no one, as when the player's own network is down, reads as a lost room. A refusal for too many
   tries, or for too many new players, is not asked again before the wait it names in `Retry-After`.
 - **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
-  - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
+  - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, the name the one the ticket came with
+    ([[The Server]]), which says hello with the ticket once open.
   - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and
     hands it one end of a `MessageChannel`, which says hello with no ticket. Each join hands the room's worker the
     file the game's store keeps for the commander chosen, and keeps each file the room posts back there. Online the
@@ -100,5 +101,5 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 
 ## Limits
 
-- One room: every join goes to the first of `ROOM_NAMES`. The places the owner has set are not built yet
-  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
+- Two rooms at most: the player's own, and Sol Court while they walk it, over a connection of its own that says nothing
+  to the player ([[The Shared City]]).
