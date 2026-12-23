@@ -1,9 +1,9 @@
-// Sol Court's local crew owns a single Credit balance. The shop and Commander
-// screens read that same record. Hosted browsing never opens a local save.
+// A crew owns a single Credit balance. The shop and Commander screens read that same record.
 import type { Foundry } from '../armory.ts';
 import { counters, marketKey, stackable, type MarketId, type MarketItem } from './market.ts';
 import { weaponHolding, type MarketWeapon } from './marketWeapon.ts';
 import { stockFor } from './marketStock.ts';
+import { roll } from './recruitIdentity.ts';
 import { newRoster, type Roster } from './recruitRoster.ts';
 import { recruitFile, savedMarket, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
@@ -48,37 +48,33 @@ function holding(crew: Roster, item: MarketItem): Pick<MarketOffer, 'owned' | 'w
   }
 }
 
-function offers(id: MarketId, now: number, crew?: Roster): MarketBoard {
+function offers(id: MarketId, now: number, crew: Roster): MarketBoard {
   if (!counters.includes(id)) throw Error('Choose a Sol Court vendor.');
   if (!Number.isSafeInteger(now) || now < 0 || now >= 8640000000000000) throw Error('Check the date on this device.');
-  const pledge = crew?.faction ?? null;
-  const credits = crew?.credits ?? 0;
+  const { faction: pledge, credits, market } = crew;
   const stock = stockFor(id, now, {
     pledge,
-    ...(crew?.market && { earned: crew.market.glyphs, outfits: crew.market.outfits }),
+    ...(market && { earned: market.glyphs, outfits: market.outfits }),
   });
   const items: MarketOffer[] = stock.items.map((item) => ({
     item,
     price: price[item.kind],
-    ...(crew ? holding(crew, item) : { owned: 0 }),
+    ...holding(crew, item),
   }));
   // Bind the confirmation to the owner, counter, rotation, costs and current
   // holdings. A purchase is reconstructed from fresh stock, never from UI text.
-  const revision = JSON.stringify([
-    crew?.commander,
-    crew?.seed,
+  const bound = [
+    crew.commander,
+    crew.seed,
     id,
     pledge,
     credits,
     stock.resetsAt,
-    crew?.market?.lastPurchase,
+    market?.lastPurchase,
     items.map((offer) => [marketKey(offer.item), offer.item.name, offer.price, offer.owned, offer.weapon]),
-  ]);
+  ];
+  const revision = String(roll(JSON.stringify(bound)));
   return { pledge, credits, items, revision, resetsAt: stock.resetsAt };
-}
-
-export function browseMarket(id: MarketId, now = Date.now()): MarketBoard {
-  return offers(id, now);
 }
 
 export function marketDesk(

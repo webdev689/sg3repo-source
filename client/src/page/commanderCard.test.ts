@@ -19,7 +19,7 @@ const crew: CommandRecord = {
   wins: 1,
 };
 
-test('a campaign pledge reaches the commander ID and campaign header without local crew access', () => {
+test("a campaign pledge reaches the commander ID and campaign header before a crew is known, never beside another foundry's", () => {
   for (const [index, pledge] of factions.entries()) {
     const profile = pausedAt('orbit', {
       context: 'vessel',
@@ -27,9 +27,10 @@ test('a campaign pledge reaches the commander ID and campaign header without loc
       origin: 3,
       path: 5,
       pledge,
-      localCrew: false,
+      online: true,
     });
-    const html = pausedCard(profile, freshPrefs(false), false, null, crew);
+    const record = pledge === crew.faction ? null : crew;
+    const html = pausedCard(profile, freshPrefs(false), false, null, record);
     const dialog = html.split('<dialog id="ccCard"')[1]!.split('</dialog>')[0]!;
     const faction = districts[index]!.faction;
     assert.ok(dialog.includes('<small>Allegiance</small><strong>' + faction + '</strong>'));
@@ -37,11 +38,12 @@ test('a campaign pledge reaches the commander ID and campaign header without loc
     assert.match(dialog, /Shelter or faith<\/small><b>Deep Reach theorist/);
     assert.ok(html.includes('<small>' + faction + '</small><h2>Silent Horizon</h2>'));
     assert.doesNotMatch(html, /Starfarer roster|Squad kills|Credits <b>967/);
+    if (!record) assert.match(pausedCard(profile, freshPrefs(false), false, null, crew), /Starfarer roster/);
   }
 });
 
 test('an unverified background never creates membership and old local command records remain legible', () => {
-  const profile = pausedAt('orbit', { context: 'city', path: 1, localCrew: true });
+  const profile = pausedAt('orbit', { context: 'city', path: 1 });
   const noRecord = pausedCard(profile, freshPrefs(false));
   assert.match(noRecord, /Allegiance<\/small><strong>Unrecorded/);
   assert.match(noRecord, /Shelter or faith<\/small><b>Crimson Foundry/);

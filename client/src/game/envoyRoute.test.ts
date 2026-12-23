@@ -106,7 +106,7 @@ async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, market
   return { home, shell, said, asked, messages, locks, paints, platform, draw, land };
 }
 
-test('the Court opens the addressed envoy for a local commander or a connected visitor and preserves the underlying visit', async () => {
+test('the Court opens the addressed envoy for a commander alone or online and preserves the underlying visit', async () => {
   for (const step of ['meeting', 'orbit'] as const) {
     for (const online of [false, true]) {
       const { draw, messages, locks, paints, home, shell, asked } = await visit(step, online);
@@ -135,12 +135,12 @@ test('the Court opens the addressed envoy for a local commander or a connected v
   }
 });
 
-test('only a local commander can bring the recovered recruit to an envoy', async () => {
+test('a commander brings the recovered recruit to an envoy, alone or online', async () => {
   for (const online of [false, true]) {
     const { draw, messages } = await visit('orbit', online, undefined, 83544);
     draw([key('e')]);
     assert.equal(messages[0]?.commander, 'Heron');
-    assert.deepEqual(messages[0]?.survivor, online ? undefined : { seed: 83544, points: 0, kills: 17 });
+    assert.deepEqual(messages[0]?.survivor, { seed: 83544, points: 0, kills: 17 });
   }
 });
 
@@ -192,7 +192,7 @@ test('reconnection dismisses the open envoy exactly once and clears the conversa
   assert.equal(messages[3], null);
 });
 
-test('all market counters pass through the same interaction route without granting visitors local purchase access', async () => {
+test('all market counters pass through the same interaction route and say whether this browser keeps the crew', async () => {
   for (const id of counters)
     for (const online of [false, true]) {
       const market = { id };

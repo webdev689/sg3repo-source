@@ -437,6 +437,7 @@ export class Shell {
         return;
       case 'envoy': // Only HomeRoute can own the active conversation, and only FriendsDesk asks of other players.
       case 'social':
+      case 'crew': // CrewDesk asks the accounts.
     }
   }
 

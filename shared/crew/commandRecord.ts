@@ -32,9 +32,9 @@ export interface CommandRecord {
 const whole = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
-// The linked Sol Court roster owns recruitment Credits. Without that roster the
-// campaign bank owns all three balances. Never add the two credit ledgers, count
-// field pickups or treat a weapon's salvage as currency.
+// The crew holds the Credits, its missions' pay among them (`commanderCrew.ts` pays it in once). Without a crew the
+// campaign bank holds all three balances. Never add the bank's Credits to the crew's here, count field pickups or
+// treat a weapon's salvage as currency.
 export function commandFunds(record: CommandRecord | null, bank?: CommandBank) {
   const saved = (value: unknown) => (whole(value) && value <= 0xffffffff ? value : null);
   const credits = record ? record.credits : saved(bank?.credits);

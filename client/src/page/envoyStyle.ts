@@ -98,6 +98,7 @@ export const envoyStyle = `
 #envoy .evTraits svg{width:1.74em;height:1.74em;flex:none;color:var(--light)}
 #envoy .evActions{display:flex;align-items:center;gap:.8em;min-height:3.5em;justify-content:space-between}
 #envoy .evActions p{font-size:1.04em;color:#a8bdc9}
+#envoy .evLoading{font-size:1.25em;line-height:1.4;color:#d0dde3;padding:.77em 0 1.44em}
 #envoy .evActions .evWarning,#envoy .evProblem{color:var(--gold);font-size:1.12em}
 #envoy .evActions button,#envoy .evConfirm button,#envoy #evRetry{white-space:nowrap;font:1.12em var(--small);text-transform:uppercase;min-height:3.15em;padding:0 1.3em;letter-spacing:.04em;box-shadow:var(--raised);flex:none}
 #envoy button.evPrimary,#envoy .evConfirm button[data-pay]{background:linear-gradient(164deg,#215653,#143c3b);border-color:#62bdb1;color:#a0f8e3}

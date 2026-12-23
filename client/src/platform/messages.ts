@@ -1,9 +1,10 @@
 import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
 import type { CommanderProgress } from './commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
+import type { CrewAsk, CrewSaid, Enlist } from './crewSaid.ts';
 import type { DesktopAsk } from './desktop.ts';
 import type { FoundryMenu, FoundryFilm } from './foundry.ts';
-import type { OpeningService, RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
+import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { EnvoyMenu } from './envoys.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
@@ -218,8 +219,6 @@ export interface Paused {
   readonly social?: SocialSnapshot;
   /** An explicit request for Social, independent of the current roster snapshot. */
   readonly openSocial?: boolean;
-  /** Local studio runs may read the crew desk's selected lead. Hosted rooms never read local crew. */
-  readonly localCrew?: boolean;
   /** Whether an account keeps the run, as Settings then says; absent alone. */
   readonly online?: true;
   /** Inspect the field utility on entry, leaving the carried stack untouched. */
@@ -436,6 +435,7 @@ export type Choice =
   | { readonly kind: 'account'; readonly ask: AccountAsk }
   /** The Social tab asks something of a player, numbered for its answer (`socialAnswer`). */
   | { readonly kind: 'social'; readonly ask: number; readonly action: SocialAction; readonly id: string }
+  | CrewAsk
   /** A live paint preview never writes into the campaign. */
   | { readonly kind: 'livery'; readonly livery: number; readonly vessel: string }
   | { readonly kind: 'commission'; readonly name: string; readonly livery: number }
@@ -516,13 +516,8 @@ export type ToGame =
 
 /** What the game tells the page's menus and the stage around them. */
 export type MenuSaid =
-  | {
-      readonly kind: 'enlist';
-      readonly alias: string;
-      readonly faction: RecruitFaction;
-      readonly slot: number;
-      readonly survivor?: OpeningService;
-    }
+  | Enlist
+  | CrewSaid
   | { readonly kind: 'envoy'; readonly data: EnvoyMenu | null }
   /** Opens `menu`, in place of any open, with the settings as the game has them; null closes the menu. */
   | { readonly kind: 'menu'; readonly menu: Menu | null; readonly prefs: Prefs }

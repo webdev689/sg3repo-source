@@ -11,19 +11,19 @@ import {
   type MarketStock,
 } from './market.ts';
 import { bannerIds, presets } from './marketBanners.ts';
-import { defaults, options, style } from './look.ts';
+import { commander, defaults, options, style } from './look.ts';
 
 const dayMs = 86_400_000;
-// A militia uniform is issued at creation. The old Envoy save slot is an alias, not a second garment.
+// The militia and officer's uniforms are issued. The old Envoy save slot is an alias, not a second garment.
+const issued = [defaults.outfit, commander.outfit];
 const outfits = options.outfit.flatMap((name, id) =>
-  id === defaults.outfit || style({ outfit: id }).outfit !== id ? [] : [{ id, name }],
+  issued.includes(id) || style({ outfit: id }).outfit !== id ? [] : [{ id, name }],
 );
 
 function tailor(day: number, collection: MarketCollection): MarketItem[] {
   const outfit = outfits[day % outfits.length]!;
-  // Oathwing is the starter. Offset the next cycle so a glyph can accompany different outfits.
-  const count = presets.length - 1;
-  const glyph = 1 + ((day + Math.floor(day / count)) % count);
+  // Oathwing is the starter. The outfits' cycle and the glyphs' share no factor, so each glyph comes with every outfit.
+  const glyph = 1 + (day % (presets.length - 1));
   const { earned, outfits: owned } = collection;
   return [
     {
