@@ -3,6 +3,7 @@
 import type { Colour, Point } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { g, prefs, run } from './frame.ts';
+import { clamp, hypot } from './shared.ts';
 // Match the mission's particle seed without depending on its art loaders.
 function hashFloat(j: number) {
   const v = Math.sin(j * 761.49 + 71092.7) * 11221.544;
@@ -27,6 +28,14 @@ export function depthOf(cuts: readonly Cuts[number][], x: number, z: number) {
 export function craterDepth(x: number, z: number) {
   return depthOf(run.craters, x, z);
 }
+
+/** How far the battlefield's ground is drawn over its own level at `x`, `z`: up on the transmat's pad, or down in a
+ *  crater. The pad runs out past its lip, so that a mark laid across it never dips under its steps. */
+export const groundAt = (x: number, z: number) => 0.12 * clamp(2 * (2.75 - hypot(x, z + 101))) || -craterDepth(x, z);
+
+/** How high a soldier's picture lies: over any blood, and over all the ground it covers. A crater only digs down, so
+ *  the highest is the soil it left alone, and near the pad the pad. */
+export const lying = (x: number, z: number) => (hypot(x, z + 101) < 4 ? 0.12 : 0) + 0.046;
 
 const amber = '#c79246',
   black = '#151e22',

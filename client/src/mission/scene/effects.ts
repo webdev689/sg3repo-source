@@ -1,13 +1,13 @@
 // The world's effects (`effects.js`): the stamps laid on the floor and the hash every effect scatters by, the stains,
-// the transmat's induction pad, the Bulwark's lock warning, strike and rupture, the shot's flash and tracer, and the
-// lost team's tags.
+// the transmat's induction pad, the Bulwark's lock warning, strike and rupture, the shot's flash, and the lost team's
+// tags.
 // Spatial effects receive the same world coordinates used by combat and interaction tests.
 import { deckLevel } from '../wreck/incline.ts';
 import type { Picture, Point } from '../render/g.ts';
 import { discharges } from './weaponFire.ts';
 import type { Host, Shock, Volley } from '../run.ts';
 import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
-import { craterDepth } from './destruction.ts';
+import { groundAt } from './destruction.ts';
 import { gold, ice, red } from './draw.ts';
 import { Hostiles } from './elsewhere.ts';
 import { g, outside, prefs, profile, run } from './frame.ts';
@@ -35,7 +35,7 @@ export function groundStamp(c: Picture, x: number, y: number, z: number, w: numb
   // Only subdivide decals that overlap uneven ground. Their height is deck-relative.
   const radius = hypot(w, d) * 0.5;
   const uneven = soil
-    ? run.craters.some((pit) => hypot(x - pit.x, z - pit.z) < pit.radius + radius)
+    ? hypot(x, z + 101) < 2.75 + radius || run.craters.some((pit) => hypot(x - pit.x, z - pit.z) < pit.radius + radius)
     : (!profile.drill && deckLevel(run.ramps, x, z) > 0) ||
       run.ramps?.some(
         (face) => x + radius >= face.x0 && x - radius <= face.x1 && z + radius >= face.z0 && z - radius <= face.z1,
@@ -47,7 +47,7 @@ export function groundStamp(c: Picture, x: number, y: number, z: number, w: numb
         dz = d * (v - 0.5);
       const sx = x + dx * cos(a) - dz * sin(a),
         sz = z + dx * sin(a) + dz * cos(a);
-      return [sx, y + (soil ? -craterDepth(sx, sz) : deckLevel(run.ramps, sx, sz)), sz];
+      return [sx, y + (soil ? groundAt(sx, sz) : deckLevel(run.ramps, sx, sz)), sz];
     };
     for (let j = 0; j < parts; j++)
       for (let i = 0; i < parts; i++) {
@@ -110,8 +110,7 @@ export function floorDamage() {
     // Additional droplets re-wet the same stain. Resetting its age should
     // never shrink the visible footprint back to half of its current radius.
     const k2 = m.radius * (human ? 1 : 0.5 + 0.5 * ease((run.t - m.born) * 3));
-    const h = outside() && hypot(m.x, m.z + 101) < 1.83 ? 0.125 : 0.023;
-    groundStamp(c, m.x, h + Math.abs(m.seed % 13) * 0.00051, m.z, k2 * 2, k2 * 1.68, m.seed, outside());
+    groundStamp(c, m.x, 0.023 + Math.abs(m.seed % 13) * 0.00051, m.z, k2 * 2, k2 * 1.68, m.seed, outside());
   }
 }
 // Rotor, shoe plates and articulated induction pylons. Three independent charge sectors.
@@ -351,7 +350,7 @@ function blastWave(v: Shock, t: number) {
     if (wide && dt < 0.43) ring(a.x, 0.11, a.z, v.radius * ease(dt / 0.43), '#ff9352', 24, 0.018);
   }
 }
-/** The Bulwark's strike and rupture, and the last shot's light, impact and tracer. */
+/** The Bulwark's strike and rupture, and the last shot's light and impact. */
 export function damageAndLight() {
   const { t, discharge: d, shock } = run;
   if (shock) blastWave(shock, t);

@@ -1,26 +1,14 @@
 // The player's shot in the wreck's axes. The room has already resolved the hit.
-// Flight, light, shell sparks and cooling marks are purely visual.
+// Light, shell sparks and cooling marks are purely visual, and nothing shows on the way.
 import { ironView, shotsFor, type Pulse } from '../arms/kick.ts';
-import {
-  arrivalOf,
-  breadth,
-  cuts,
-  exposure,
-  hot,
-  impactSparks,
-  lookOf,
-  motes,
-  pathAt,
-  spreadOf,
-  type Look,
-} from '../arms/shotProjection.ts';
+import { arrivalOf, impactSparks, lookOf, spreadOf, type Look } from '../arms/shotProjection.ts';
 import { ignition, muzzle } from '../arms/pose.ts';
 import { basis, zoom } from '../render/geometry.ts';
 import type { Camera, Point } from '../render/g.ts';
 import type { Gun, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
 import { edge, g, prefs, run } from './frame.ts';
-import { abs, hypot, mix } from './shared.ts';
+import { abs, hypot } from './shared.ts';
 import { weaponState } from './weapon.ts';
 
 function portRay(c: Camera, e: Edges, point: readonly number[], aim: boolean, gun: Gun, armory?: Run['armory']): Point {
@@ -33,58 +21,23 @@ function portRay(c: Camera, e: Edges, point: readonly number[], aim: boolean, gu
   return [c.x + at(0), c.y + at(1), c.z + at(2)];
 }
 
-// The gun's own cels carry the muzzle flash. A shot leaves the barrel where it stood at ignition: the kick that
-// follows lifts the gun off its path.
-function launch(a: Pulse, look: Look, age: number, arrival: number) {
-  if (run.gun !== a.kind) return;
+// The gun's own cels carry the muzzle flash. Its light stays where the barrel stood at ignition: the kick that
+// follows lifts the gun off it.
+function ignite(a: Pulse, look: Look, age: number) {
+  const burn = 0.083 * Math.sqrt(look.punch);
+  if (prefs.steady || run.gun !== a.kind || age >= burn) return;
   const aimed = run.aim > 0.5;
   const [x, y] = muzzle(ignition(weaponState()));
   const ports = look.barrels.map((barrel) => {
     const [dx, dy] = barrel[aimed ? 1 : 0];
     return portRay(g.cam, edge, [x + 4 * dx, y + 4 * dy], aimed, a.kind, run.armory);
   });
-  const { R, U, scale } = basis(g.cam);
-  // As thick on the screen whatever the sight magnifies.
-  const fine = 1.75 / scale;
-  const burn = 0.083 * Math.sqrt(look.punch);
-  if (!prefs.steady && age < burn) {
-    const power = (1 - age / burn) ** 2;
-    g.light(...ports[0]!, look.color, power * (0.6 + 0.5 * look.punch), 6 * Math.sqrt(look.punch));
-    const flicker = 0.85 + 0.3 * ((a.seed * 0.618) % 1);
-    const size = (0.07 + 0.035 * look.punch) * flicker * fine * (aimed ? 0.75 : 1);
-    for (const port of ports) g.glow(...port, size, look.color, (aimed ? 0.45 : 0.7) * power);
-  }
-  if (a.distance < 0.55) return;
-  const { head, tail, level, root } = exposure(a, look, age, arrival);
-  const pieces = level > 0 && head > tail ? cuts(a.distance, tail, head, look.pellets > 1 ? 5 : 8) : [];
-  for (const src of ports)
-    for (const [right, up] of spreadOf(a, look)) {
-      const end = (n: 0 | 1 | 2) => [a.x, a.y, a.z][n]! + R[n] * right + U[n] * up;
-      const at = (u: number): Point => [mix(src[0], end(0), u), mix(src[1], end(1), u), mix(src[2], end(2), u)];
-      const wide = (u: number) => fine * breadth(look, u * a.distance);
-      // Dimmest by the gun.
-      for (let i = 0; i < pieces.length - 1; i++) {
-        const [near, u] = pieces[i]!,
-          [far, w] = pieces[i + 1]!;
-        const shine = (seen: number) => level * mix(root, 1, (seen - tail) / (1 - tail));
-        const line = (size: number, colour: string, power: number) =>
-          g.streak(at(u), at(w), size * wide(u), size * wide(w), colour, power * shine(near), power * shine(far));
-        // A wide halo of the shot's colour, and a core that burns through to white.
-        line(2.6, look.color, 0.6);
-        line(1, look.color, 1.8);
-        line(0.6, hot, 1.2);
-      }
-      if (prefs.steady) continue;
-      if (age < arrival) {
-        const tip = pathAt(a.distance, head);
-        g.glow(...at(tip), wide(tip) * 3.2, look.color, 0.9);
-      }
-      for (const [seen, fallen, size, light] of motes(a, look, age, arrival)) {
-        const u = pathAt(a.distance, seen);
-        const [mx, my, mz] = at(u);
-        g.glow(mx, my - fallen, mz, wide(u) * size, look.color, 1.6 * light);
-      }
-    }
+  const power = (1 - age / burn) ** 2;
+  g.light(...ports[0]!, look.color, power * (0.6 + 0.5 * look.punch), 6 * Math.sqrt(look.punch));
+  const flicker = 0.85 + 0.3 * ((a.seed * 0.618) % 1);
+  // As large on the screen whatever the sight magnifies.
+  const size = ((0.07 + 0.035 * look.punch) * flicker * (aimed ? 1.3125 : 1.75)) / basis(g.cam).scale;
+  for (const port of ports) g.glow(...port, size, look.color, (aimed ? 0.45 : 0.7) * power);
 }
 
 // Leave heat on a real contact surface, never in midair on a moving enemy.
@@ -136,8 +89,7 @@ export function discharges() {
     const age = run.t - a.born;
     if (age < 0) continue;
     const look = lookOf(a.kind, run.armory);
-    const arrival = arrivalOf(a);
-    if (age < arrival + look.linger + 0.12) launch(a, look, age, arrival);
-    if (hypot(a.x - run.p.x, a.z - run.p.z) < 42) contact(a, look, age - arrival);
+    ignite(a, look, age);
+    if (hypot(a.x - run.p.x, a.z - run.p.z) < 42) contact(a, look, age - arrivalOf(a));
   }
 }

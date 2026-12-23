@@ -35,6 +35,7 @@ code:
   - client/src/game/damageNumbers.test.ts
   - client/src/mission/scene/feedback.ts
   - client/src/mission/scene/weaponFire.ts
+  - client/src/mission/scene/weaponFire.test.ts
   - client/src/mission/arms/blade.ts
   - client/src/mission/arms/blade.test.ts
   - client/src/mission/arms/bladeAtlas.ts
@@ -94,10 +95,10 @@ with the Honorblade.
   the same displacement at 768 × 432. Rifle and LMG fire builds to a steady lift of at most three pixels
   from ready and two down the sights. The Gatling peaks at two and one. The camera compensates for
   magnification. Reduced motion and zero shake both keep the view still. The room owns aim and hit resolution.
-- **Aimed fire** registers the tracer and light to the fitted barrel as the sights move. The Longwatch's
+- **Aimed fire** registers the muzzle's light to the fitted barrel as the sights move. The Longwatch's
   lower rim reflection belongs only to its long scope. Local corrections run as the active sight is decoded,
   leaving the shared Armory sheets intact. The sniper scopes hide the barrel, all but Oracle's, so a shot down one
-  comes up from under the glass.
+  lights up under the glass.
 - **A sniper's scope blurs the world around it**
   ([[Sniper Scopes Blur the World Around Them, and First Person Sees Wider]]). `barrels.ts` holds each scope's glass,
   whose edge lies under the frame through every cel of the kick. `camera.ts` hands it to the renderer from half aimed,
@@ -111,10 +112,10 @@ with the Honorblade.
   runs straight ahead down the sights, so only its burst shows. The other guns' art already lines up. Every other shot
   turns the Crimson and Jovian hip flash over about its barrel.
 - **Each gun's shot has its own look** ([[Every Gun's Shot Has Its Own Look]]). `shotProjection.ts` gives it from the
-  foundry, the class and the model: its colour, width and weight, how long it hangs, its pellets and its barrels. The
-  field (`weaponFire.ts`) and the Foundry's range (`foundryReelRange.ts`) both draw from it. A trail is a soft line of
-  light that faces the eye (`streak` in `render/geometry.ts`), measured along the screen because the eye stands behind
-  the gun. It leaves the barrel where it stood at ignition (`ignition` in `pose.ts`), before the kick.
+  foundry, the class and the model: its colour, its weight, its pellets and its barrels. The field (`weaponFire.ts`) and
+  the Foundry's range (`foundryReelRange.ts`) both light the muzzle and the hit from it, the muzzle where the barrel
+  stood at ignition (`ignition` in `pose.ts`), before the kick. Nothing is drawn between the two
+  ([[The Player's Guns Show No Tracers]]).
 - **The player's outfit** comes from the same Commander rig before and after pickup. The R5, HipFire and Traversal
   exports record each pose's joints and mark the visible cloth. The game fits the saved outfit to those joints,
   preserving the hands, weapon, muzzle and effects. Background soldiers retain their foundry uniforms.

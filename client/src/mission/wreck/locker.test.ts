@@ -68,7 +68,6 @@ function frame(changes: Partial<Rack>, frags = 0, live = false) {
     box(x, y, z, w, h, d) {
       solids.push([x, y, z, w, h, d]);
     },
-    streak() {},
     glow(x, y, z, r, _color, intensity = 1) {
       lights.push([x, y, z, r, intensity]);
     },

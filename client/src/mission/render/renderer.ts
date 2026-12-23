@@ -29,7 +29,6 @@ import {
   type Rgb,
   rod,
   sheet,
-  streak,
   v,
   zoom,
 } from './geometry.ts';
@@ -371,7 +370,6 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
       v(batch, a, low, 0, 1);
     },
     glow: (...shape) => glow(b.glow, m, ...shape),
-    streak: (...shape) => streak(b.glow, [g.cam.x, g.cam.y, g.cam.z], ...shape),
     end() {
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
       list.push(finish(b, false));
