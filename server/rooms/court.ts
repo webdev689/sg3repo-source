@@ -33,6 +33,8 @@ interface Here {
 }
 
 interface Visitor {
+  /** The username of their account, by which they are asked to be friends; null for a guest. */
+  readonly account: string | null;
   readonly name: string;
   readonly pledge: string | null;
   /** Where they said they are last, or null until they have. */
@@ -42,7 +44,7 @@ interface Visitor {
 }
 
 /** A visitor as their file has them, whose callsign strangers may read. */
-function visitorOf(saved: string | null): Visitor {
+function visitorOf(saved: string | null, account: string | null): Visitor {
   let file: { readonly alias?: unknown; readonly pledge?: unknown } = {};
   try {
     file = (JSON.parse(saved ?? 'null') ?? {}) as typeof file;
@@ -52,7 +54,7 @@ function visitorOf(saved: string | null): Visitor {
   const { alias, pledge } = file;
   const readable = typeof alias === 'string' && CALLSIGN.test(alias) && !blocked(alias) && !reserved(alias);
   const pledged = typeof pledge === 'string' && Object.hasOwn(FACTION_NAMES, pledge);
-  return { name: readable ? alias : 'Commander', pledge: pledged ? pledge : null, here: null, said: 0 };
+  return { account, name: readable ? alias : 'Commander', pledge: pledged ? pledge : null, here: null, said: 0 };
 }
 
 /** Where a page says its commander is, or null for bytes that say nothing an honest page would. */
@@ -86,9 +88,9 @@ export function openCourtDoor(): RoomDoor {
   return {
     messageMost: MESSAGE_MOST,
     tickHz: COURT_HZ,
-    join: (_options, saved) => {
+    join: (_options, saved, account = null) => {
       if (visitors.size >= COURT_PLACES) return 0;
-      visitors.set(++joins, visitorOf(saved));
+      visitors.set(++joins, visitorOf(saved, account));
       return joins;
     },
     leave: (player) => visitors.delete(player),
@@ -105,12 +107,13 @@ export function openCourtDoor(): RoomDoor {
     // Everyone hears the same bytes, so they are made once a tick.
     tick: () => {
       const builder = new Builder(1024);
-      const there = [...visitors].flatMap(([player, { name, pledge, here }]) => {
+      const there = [...visitors].flatMap(([player, { account, name, pledge, here }]) => {
         if (!here) return [];
-        const [called, pledged] = [builder.createString(name), pledge === null ? 0 : builder.createString(pledge)];
+        const said = (text: string | null) => (text === null ? 0 : builder.createString(text));
+        const [called, pledged, named] = [said(name), said(pledge), said(account)];
         const look = Person.createLookVector(builder, here.look);
         const { when, x, z, yaw, walking } = here;
-        return [Person.createPerson(builder, player, called, pledged, when, x, z, yaw, walking, look)];
+        return [Person.createPerson(builder, player, called, pledged, when, x, z, yaw, walking, look, named)];
       });
       const body = People.createPeople(builder, People.createPeopleVector(builder, there));
       people = finished(builder, FromRoomBody.People, body);

@@ -16,6 +16,9 @@ const PASSED_ON_MS = 100;
 const RESET_MS = 1200;
 /** The share of that gap the clock closes each millisecond, so it keeps the frames' pace and drifts onto the words'. */
 const EASE = 0.0018;
+/** How long one drawn at the newest word of them waits for the next in their stride, milliseconds: longer than words
+ *  come late, so a link lost mid-walk does not leave them marching on the spot. */
+const STRIDE_MS = 400;
 /** The words kept, newest last: enough to draw between however far behind the newest the clock runs. */
 const KEPT = 8;
 
@@ -25,6 +28,8 @@ const KEPT = 8;
 export class Glide {
   private readonly words: Walked[] = [];
   private clock = -Infinity;
+  /** How long the clock has stood at the newest word. */
+  private waited = 0;
 
   /** Where to draw them now, `elapsed` milliseconds after the last frame: `to` is the room's newest word of them. */
   follow(to: Walked, elapsed: number): Walked {
@@ -39,6 +44,7 @@ export class Glide {
     const gap = wanted - this.clock;
     this.clock = Math.abs(gap) > RESET_MS ? wanted : this.clock + gap * Math.min(1, EASE * elapsed);
     // Never past the newest: one waiting on a late word walks on from where they stand, not with a jump.
+    this.waited = this.clock < last ? 0 : this.waited + elapsed;
     this.clock = Math.min(this.clock, last);
     return this.placed(to);
   }
@@ -48,9 +54,16 @@ export class Glide {
     const after = this.words.findIndex((word) => word.when >= this.clock);
     const later = this.words[after] ?? to;
     const earlier = this.words[after - 1];
-    if (!earlier) return later;
+    if (!earlier) return { ...later, walking: false };
     const share = (this.clock - earlier.when) / (later.when - earlier.when);
     const between = (from: number, to: number) => from + (to - from) * share;
-    return { ...later, x: between(earlier.x, later.x), z: between(earlier.z, later.z) };
+    // Their legs move as they do: one who stopped since the earlier word walks the last of the way.
+    const moves = later.x !== earlier.x || later.z !== earlier.z;
+    return {
+      ...later,
+      walking: moves && this.waited < STRIDE_MS,
+      x: between(earlier.x, later.x),
+      z: between(earlier.z, later.z),
+    };
   }
 }

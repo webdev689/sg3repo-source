@@ -33,11 +33,11 @@ import {
   TAB_COUNT,
 } from './menuKeys.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
-import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
 import { commandRecord } from '../platform/commandRecord.ts';
 import { localCrew, selectedStarfarer } from '../platform/starfarer.ts';
 import { titleList } from './commanderProgress.ts';
-import { soloRoster, type SocialHost } from '../platform/social.ts';
+import { soloRoster } from '../platform/social.ts';
+import { SocialDesk } from './socialDesk.ts';
 import { personalBanner } from './commanderBanner.ts';
 import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
@@ -88,7 +88,7 @@ export class Menus implements Panel {
   /** Snapshot restored when the player cancels a settings reset. */
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
-  social?: SocialHost;
+  private readonly social = new SocialDesk((choice) => this.choose(choice));
   private roster: ReturnType<typeof wireSocial> | null = null;
   firstPauseTab: number = TAB_COUNT - 1;
   private readonly figures = new PauseFigures();
@@ -162,12 +162,11 @@ export class Menus implements Panel {
       ['drillJump', true],
       ['vaultJump', false],
     ] as const) {
-      const jump = this.part(id);
-      jump.onclick = () => this.choose({ kind: 'practice', drill });
+      this.part(id).onclick = () => this.choose({ kind: 'practice', drill });
     }
   }
   /** What the game said. */
-  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'enlist' }>): void {
+  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'enlist' | 'news' }>): void {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;
@@ -183,6 +182,9 @@ export class Menus implements Panel {
         this.picture = said.picture;
         this.drawPortrait();
         return;
+      case 'roster':
+      case 'socialAnswer':
+        return this.social.heard(said);
       case 'account':
         this.account?.heard(said.account, said.done);
         return;
@@ -325,14 +327,16 @@ export class Menus implements Panel {
     this.pauseSelect(TAB_COUNT - 1);
     recordFocus(this.part('clear'));
   }
+  /** Lets go of the parts of the menu open that hold something, as it closes or another opens over it. */
+  private letGo(): void {
+    this.foundry?.dispose();
+    this.roster?.dispose();
+    this.foundry = this.roster = this.commanders = this.refused = this.account = null;
+  }
   /** Opens `kind`, in place of any menu open. */
   open(menu: Menu | { readonly kind: 'clear' }): void {
     if (menu.kind === 'commanders' && this.commanders) return this.commanders.update(menu);
-    this.foundry?.dispose();
-    this.foundry = null;
-    this.commanders = this.refused = this.account = null;
-    this.roster?.dispose();
-    this.roster = null;
+    this.letGo();
     const { kind } = menu;
     const { panel } = this;
     this.route = kind;
@@ -501,23 +505,15 @@ export class Menus implements Panel {
         );
       }
     }
-    const [place, name] =
-      context === 'city'
-        ? (['space', 'Sol Court'] as const)
-        : context === 'vessel'
-          ? (['orbit', run.vesselName ?? DEFAULT_VESSEL] as const)
-          : (['mission', 'The Hollow Orbit'] as const);
-    const social = run.social ?? soloRoster(run.alias, place, name);
+    // The game says who is in the city and aboard the vessel; alone, a deployment has the player only.
+    const social = run.social ?? soloRoster(run.alias, 'mission', 'The Hollow Orbit');
+    this.social.heard({ kind: 'roster', social });
     this.roster = wireSocial(this.part('pause'), this.social, social, banner, titles);
   }
 
   /** The menu closes, as the game leaves it. Focus left inside it goes back to the game's canvas. */
   private close(): void {
-    this.foundry?.dispose();
-    this.foundry = null;
-    this.commanders = this.refused = this.account = null;
-    this.roster?.dispose();
-    this.roster = null;
+    this.letGo();
     const held = this.panel.contains(this.page.activeElement);
     this.panel.hidden = true;
     this.panel.innerHTML = '';

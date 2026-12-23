@@ -128,6 +128,28 @@ test('deck pause interrupts a departure on the last frame with P, Escape, Start 
   }
 });
 
+test("joining a friend's city from the menu closes it and goes down as soon as the bridge is free, once", () => {
+  const { home, shell, step, transfers } = trip();
+  assert.equal(home.canVisit(shell), true);
+  shell.action('p');
+  assert.equal(shell.route, 'paused');
+  home.visit(shell);
+  assert.equal(shell.route, '');
+  shell.take();
+  step(0);
+  assert.deepEqual([home.active, transfers()], [true, 1]);
+  assert.equal(home.canVisit(shell), false, 'not while crossing');
+  home.stop(shell);
+  step(0);
+  assert.deepEqual([home.active, transfers()], [false, 1]);
+});
+
+test('a friend cannot be joined before the ship is the commander’s own', () => {
+  const { shell } = shellAt('meeting', { profile: fileOf({ cleared: true, save: 'orbit' }) });
+  const home = new HomeRoute({} as Platform, () => Promise.reject(new Error('unused')));
+  assert.equal(home.canVisit(shell), false);
+});
+
 test('only a fresh full hold can transmat back, even across arrival and a whole second crossing', async () => {
   const { step, home, shell, transfers } = trip();
   step(8, key('N'));

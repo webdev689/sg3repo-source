@@ -335,8 +335,6 @@ export class Shell {
     if (!run) return;
     const profile = this.profile ?? run.profile;
     switch (choice.kind) {
-      case 'envoy':
-        return; // Only HomeRoute can own the active conversation.
       case 'click':
         return this.effect('click');
       case 'localPilot':
@@ -422,6 +420,8 @@ export class Shell {
       case 'pointer':
         [this.padMode, this.touchMode] = [false, choice.touch];
         return;
+      case 'envoy': // Only HomeRoute can own the active conversation, and only FriendsDesk asks of other players.
+      case 'social':
     }
   }
 

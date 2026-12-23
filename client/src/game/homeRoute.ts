@@ -10,7 +10,8 @@ import type { Platform } from '../platform/platform.ts';
 import { vesselAccess } from './vesselAccess.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
-import { directoryAnnouncement, inside } from './courtDirectory.ts';
+import { directoryAnnouncement, inside, landingAnnouncement } from './courtDirectory.ts';
+import { envoyMenu } from './envoyMenu.ts';
 import { deckControls, vesselHud } from './vesselHud.ts';
 import { courtRoster } from './courtRoster.ts';
 import { TravelHold } from './travelHold.ts';
@@ -45,6 +46,8 @@ export class HomeRoute {
   private hidden = false;
   private blocked = false;
   private envoy = false;
+  /** The bridge goes down to the city as soon as its menu is closed. */
+  private called = false;
   private leaveDesk() {
     if (this.envoy) this.platform.menus({ kind: 'envoy', data: null });
     this.envoy = false;
@@ -118,7 +121,27 @@ export class HomeRoute {
     return this.source !== null;
   }
 
+  /** Who is in the city now, for the menu open over it; null out of it. */
+  court(alias: string) {
+    return this.active && this.scene ? courtRoster(alias, this.scene.presence) : null;
+  }
+
+  /** Whether the commander can go to a friend's city: from the bridge, as by holding its key, or from the city. */
+  canVisit(shell: Shell): boolean {
+    if (this.active) return this.free && !!this.scene?.presence;
+    const run = shell.run;
+    return !!run && stageOf(run.step).screen === 'hub' && !run.dead && vesselAccess(run) === 'command';
+  }
+
+  /** From the bridge, closes the menu and goes down; in the city already, only its link moves. */
+  visit(shell: Shell): void {
+    if (this.active) return;
+    this.called = true;
+    shell.choose({ kind: 'resume' });
+  }
+
   enter(shell: Shell): void {
+    this.called = false;
     const run = shell.run;
     if (
       this.active ||
@@ -387,11 +410,7 @@ export class HomeRoute {
     if (this.time >= HOME_TIMING.control && (this.frame?.time ?? 0) < HOME_TIMING.control)
       this.platform.menus({
         kind: 'announce',
-        text: frame.touch
-          ? 'Sol Court. Drag on the left to move, on the right to look. Tap the location for directions. Tap Pause for the menu. Hold Vessel to board.'
-          : frame.padMode
-            ? 'Sol Court. Move and look with the sticks, A to interact. View opens directions. Start opens the pause menu. Hold Y to return to your vessel.'
-            : 'Sol Court. Walk with WASD, look with the mouse, E to interact. Tab opens directions. P or Escape pauses. Hold N to return to your vessel.',
+        text: landingAnnouncement(frame),
       });
     const largeCaptions = !!shell.prefs.largeCaptions;
     this.frame = {
@@ -411,26 +430,11 @@ export class HomeRoute {
             this.input.reset(frame.touch, this.platform.pad);
             this.platform.menus({
               kind: 'envoy',
-              data: {
-                index,
-                ...(market && { market }),
-                commander: profile.alias,
-                ...(shell.localCrew &&
-                  !market &&
-                  profile.cleared &&
-                  profile.intro?.commander && {
-                    survivor: {
-                      seed: profile.intro.seed,
-                      points: profile.soldierServicePoints ?? 0,
-                      kills: profile.intro.kills ?? 0,
-                    },
-                  }),
-                name,
-                lines,
-                localCrew: shell.localCrew,
-                steady: frame.steady,
-                ...(largeCaptions && { largeCaptions }),
-              },
+              data: envoyMenu(
+                { index, name, lines, localCrew: shell.localCrew, steady: frame.steady, largeCaptions },
+                market,
+                profile,
+              ),
             });
           },
         }),
@@ -516,7 +520,7 @@ export class HomeRoute {
       }
       return true;
     });
-    if (this.deckHold.finish(pad, interrupted)) this.enter(shell);
+    if (this.deckHold.finish(pad, interrupted) || this.called) this.enter(shell);
     return rest;
   }
 

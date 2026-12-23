@@ -4,7 +4,7 @@
  * every route to what its entry declares, so no answer repeats a check.
  */
 
-import { RUN, runRoom, slotOf } from '../../shared/rooms/roomNames.ts';
+import { COURT, RUN, runRoom, slotOf } from '../../shared/rooms/roomNames.ts';
 import { commanders, deleteCommander } from './commanders.ts';
 import type { Db } from './database.ts';
 import { type DiscordApp, callback, finishDiscord, startDiscord } from './discord.ts';
@@ -12,8 +12,10 @@ import { HEADERS, bodyOf, json, refused, shown } from './http.ts';
 import { type Counter, HOUR, type Limit, MINUTE } from './limits.ts';
 import { changePassword, proven } from './password.ts';
 import { hashOf } from './secrets.ts';
+import { copyFor } from './places.ts';
 import { type Session, endSession, newSession } from './sessions.ts';
 import { login, register } from './signIn.ts';
+import { social, socialAsk } from './social.ts';
 import { ROOM, newTicket } from './tickets.ts';
 
 /** What the API runs on: the database, the clock, Cloudflare's counts by address (of sign-ins and new guests, and of
@@ -109,7 +111,11 @@ async function ticket({ request, deps, now }: Asked, session: Session): Promise<
   // A page from before the slots names none: it plays the first.
   const slot = slotOf(asked?.['slot'] ?? 0);
   if (slot === null) return refused(400, 'Name the commander to join with.');
-  return json({ ticket: await newTicket(deps.database, session.hash, room, slot, now), room });
+  const beside = asked?.['beside'];
+  // The city's copy where their friends are; its Worker sends them to another where that one is full.
+  const near =
+    room === COURT && (await copyFor(deps.database, session.account, typeof beside === 'string' ? beside : null, now));
+  return json({ ticket: await newTicket(deps.database, session.hash, room, slot, now), room, ...near });
 }
 
 /** Tries that may show a password: counted together by account, so a session found open is no way to guess it. */
@@ -238,5 +244,16 @@ export const ROUTES: readonly Route[] = [
     // tabs waiting take 480, which this stays above.
     limits: [{ kind: 'ticket', by: 'account', most: 600, window: HOUR }],
     answer: ticket,
+  },
+  // Asked every half minute by each game played, so nothing here is counted in the database.
+  { method: 'POST', path: '/v1/social', auth: 'live', atCloudflare: 'tokens', limits: [], answer: social },
+  {
+    method: 'POST',
+    path: '/v1/social/ask',
+    auth: 'live',
+    atCloudflare: 'tokens',
+    // Some reach another player, who meets them on screen.
+    limits: [{ kind: 'social', by: 'account', most: 60, window: HOUR }],
+    answer: socialAsk,
   },
 ];

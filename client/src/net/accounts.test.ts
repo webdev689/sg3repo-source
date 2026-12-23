@@ -358,3 +358,29 @@ test("registration sends no password for an account Discord keeps, and Settings 
     asksPassword: false,
   });
 });
+
+test("a player's ties are read, or changed by an ask, and a refusal comes back in the accounts' own words", async () => {
+  const store = memoryStore();
+  const said: [url: string, body: unknown][] = [];
+  let answer = () => Response.json({ username: 'Rey' });
+  const ask = ((url: string, init?: RequestInit) => {
+    if (url.endsWith('/v1/guest')) return Promise.resolve(Response.json({ token: token('a') }));
+    said.push([url.slice(ORIGIN.length), typeof init?.body === 'string' ? JSON.parse(init.body) : null]);
+    return Promise.resolve(answer());
+  }) as typeof fetch;
+  const link = new AccountLink(ORIGIN, store, ask);
+  assert.deepEqual(await link.social(), { username: 'Rey' });
+  assert.deepEqual(await link.social({ ask: 'request', name: 'Sol' }), { username: 'Rey' });
+  assert.deepEqual(said, [
+    ['/v1/social', null],
+    ['/v1/social/ask', { ask: 'request', name: 'Sol' }],
+  ]);
+  const kept = new Map(store.kept);
+  answer = () => Response.json({ error: 'No player has that username.' }, { status: 404 });
+  assert.equal(await link.social({ ask: 'request', name: 'Nobody' }), 'No player has that username.');
+  answer = () => Response.json({ error: 'not signed in' }, { status: 401 });
+  await link.social();
+  assert.deepEqual(store.kept, kept, 'the session is the next join to let go of');
+  answer = () => new Response(null, { status: 503 });
+  await assert.rejects(link.social(), SignInDown);
+});

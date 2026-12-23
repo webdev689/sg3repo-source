@@ -21,7 +21,8 @@ table Stepped {
 }
 
 // A commander in a shared place: their player's number, the callsign and the Foundry pledged to in their file (absent
-// for none), and where their page last said they walk (`Walk`), at that page's own time.
+// for none), and where their page last said they walk (`Walk`), at that page's own time. `account` is the username they
+// are asked to be friends by, absent for a guest.
 table Person {
   player: uint;
   name: string;
@@ -32,6 +33,7 @@ table Person {
   yaw: float;
   walking: bool;
   look: [ubyte];
+  account: string;
 }
 
 // Everyone in a shared place who has said where they are, the player themselves too, ten times a second.

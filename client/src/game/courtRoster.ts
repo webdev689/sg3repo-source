@@ -5,15 +5,16 @@ import type { CourtPresence } from './homecoming.ts';
 export function courtRoster(alias: string, presence?: CourtPresence): SocialSnapshot {
   const local = soloRoster(alias, 'space', 'Sol Court');
   if (!presence?.selfId) return local;
-  const { selfId } = presence;
-  const game = presence.roster().map(({ id, name, level, title, glyph }) => ({
-    id,
+  const others = presence.roster().filter(({ id }) => id !== presence.selfId);
+  const game = others.map(({ id, account, name, level, title, glyph }) => ({
+    // The accounts know a player by their username; a guest has only their number here.
+    id: account ? `@${account}` : `#${id}`,
     name,
     level,
     online: true,
+    ...(!account && { guest: true }),
     ...(title && { title }),
     ...(glyph !== undefined && { glyph }),
   }));
-  const self = game.some((person) => person.id === selfId) ? [] : [{ id: selfId, name: alias, online: true }];
-  return { ...local, selfId, game: [...self, ...game] };
+  return { ...local, game: [...local.game, ...game] };
 }

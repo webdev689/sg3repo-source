@@ -1,4 +1,5 @@
 import { AccountDesk, accountsFailed } from './accountDesk.ts';
+import { FriendsDesk } from './friendsDesk.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
 // The Hollow Orbit, once its thread has a device: booted as ChatGPT's `boot()` boots it (every part ready, the fonts,
 // the poster), the room joined, its run made from the room's start, and the frames begun. Each frame hears the input,
@@ -31,6 +32,7 @@ import { dialAlone, dialOnline, type RoomThread } from '../net/channels.ts';
 import { aloneCommanders, onlineCommanders } from '../net/commanders.ts';
 import { CourtLink } from '../net/courtLink.ts';
 import { openMissionLink } from '../net/missionLink.ts';
+import { SocialLink } from '../net/socialLink.ts';
 import { artAt } from '../platform/art.ts';
 import { faces } from '../platform/fonts.ts';
 import { defaultVolume } from '../platform/preferences.ts';
@@ -133,14 +135,18 @@ export async function runGame(
   // The settings the run has, in the page as in the room: those its join carried, then each an act sets.
   let handed = optionsOf(heardPrefs ?? FIRST_PREFS);
   const link = openMissionLink(dial, handed, said, realClock);
-  addEventListener('online', () => link.networkBack());
 
   const galaxy = new GalaxyRoute(device, platform, ARMORY);
   // Online, the city is shared; alone, no one else walks it.
-  const court =
+  const court: CourtLink | undefined =
     place.kind === 'online' && accounts
-      ? new CourtLink(dialOnline(place.rooms, COURT, accounts, slot), realClock)
+      ? new CourtLink(
+          dialOnline(place.rooms, COURT, accounts, slot, undefined, () => court?.beside ?? null),
+          realClock,
+        )
       : undefined;
+  const social = accounts && new SocialLink(accounts, realClock);
+  addEventListener('online', () => [link, court].forEach((room) => room?.networkBack()));
   const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court));
   let portraitAt = '';
   let actorRequest = 0;
@@ -154,7 +160,9 @@ export async function runGame(
         const menu = said.kind === 'menu' ? said.menu : null;
         if (said.kind === 'menu' && menu?.kind === 'commanders')
           return platform.menus({ ...said, menu: { ...menu, refused: menu.refused ?? lost } });
-        platform.menus(said);
+        platform.menus(
+          said.kind === 'menu' && menu?.kind === 'paused' && friends ? { ...said, menu: friends.opens(menu) } : said,
+        );
         if (menu?.kind === 'account' && lost) platform.menus({ kind: 'accountRefused', why: lost });
       },
       score: (command) => platform.sound.score(command),
@@ -192,7 +200,10 @@ export async function runGame(
         ? null
         : async (alias, password, returning) => {
             try {
-              return await (returning ? accounts.signIn(alias, password) : accounts.register(alias, password));
+              const refused = await (returning ? accounts.signIn(alias, password) : accounts.register(alias, password));
+              // Another account's friends, or a guest's first name to be found by.
+              if (refused === null) social?.read();
+              return refused;
             } catch (error) {
               return accountsFailed(error);
             }
@@ -213,7 +224,18 @@ export async function runGame(
       leave: (to) => platform.leave(to),
       left: (words) => shell.commanders.again(words),
     });
+  const friends =
+    social &&
+    new FriendsDesk(social, {
+      menus: (said) => platform.menus(said),
+      canVisit: () => home.canVisit(shell),
+      visit: (name) => {
+        court?.goTo(name);
+        home.visit(shell);
+      },
+    });
   platform.onShown((hidden) => {
+    social?.shown(hidden);
     galaxy.shown(hidden);
     home.shown(hidden);
     if (!home.active) shell.shown(hidden);
@@ -244,6 +266,8 @@ export async function runGame(
   link.onStart(({ saved, seed, options }) => {
     // The opening's start, as the title's, is for a commander to be chosen.
     const next = started ? shell.next : platform.begun ? 'choose' : null;
+    // Joined as whoever this browser is now.
+    social?.read();
     let file: unknown = null;
     try {
       file = JSON.parse(saved ?? 'null');
@@ -275,6 +299,8 @@ export async function runGame(
   let steps = new FixedStep();
   let last: number | null = null;
   let painting = false;
+  /** How far into a crossing the screen is covered; under 0 for none. */
+  let transfer = -1;
   let showing: Showing = { screenHidden: true, bridgeHidden: true };
   let cursor = '';
   let screen = REF_SCREEN;
@@ -298,7 +324,8 @@ export async function runGame(
         // even though a paused room ordinarily keeps its last rendered frame.
         const wasRaised = shell.wrist.active || shell.orbitalsOpen || orbitalWrist > 0;
         const events = platform.takeInput();
-        const choices = platform.takeChoices();
+        const said = platform.takeChoices();
+        const choices = friends?.take(said) ?? said;
         const visiting = home.active;
         let navigating = false;
         if (visiting) {
@@ -313,6 +340,11 @@ export async function runGame(
               for (const choice of choices) shell.choose(choice);
             }
           } else galaxy.stop();
+        }
+        if (friends && shell.run) {
+          const free = !shell.route && transfer < 0 && home.canVisit(shell);
+          const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
+          friends.frame(menu, home.court(shell.profile?.alias ?? ''));
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
         const run = shell.run;
@@ -404,9 +436,9 @@ export async function runGame(
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
           if (shown.portrait) shell.portrait();
         }
-        const signal =
+        transfer =
           home.active || !run ? home.transferAge : missionTransfer(stageOf(run.step).screen, run.age, courtArrival);
-        layers.draw(showing, stamps, signal, shell.prefs.steady);
+        layers.draw(showing, stamps, transfer, shell.prefs.steady);
       },
     },
     device.queue,

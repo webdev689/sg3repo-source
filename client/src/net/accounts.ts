@@ -51,6 +51,15 @@ interface Answered {
   readonly waitMs: number;
 }
 
+/** A one-time ticket, the room it joins, and the copy of the city to ask first, `back` where that is the player's own
+ *  place kept as their link dropped. */
+export interface Ticket {
+  readonly ticket: string;
+  readonly room: string;
+  readonly copy?: number;
+  readonly back?: boolean;
+}
+
 /** An account's commanders as the accounts say them: whose they are, and each slot's file, its JSON, or null. */
 export interface AccountCommanders {
   readonly id: string;
@@ -122,13 +131,27 @@ export class AccountLink {
   }
 
   /** A one-time ticket to join `room` with the commander in `slot`, and the room it names: the player's own where
-   *  `room` is `RUN`. Fails as `answered` does. */
-  ticket(room: string, slot = 0): Promise<{ readonly ticket: string; readonly room: string }> {
+   *  `room` is `RUN`, and for the city the copy where their friends are, the friend named `beside` first. Fails as
+   *  `answered` does. */
+  ticket(room: string, slot = 0, beside: string | null = null): Promise<Ticket> {
     return this.answered(
-      (token) => this.send('POST', '/v1/ticket', { room, slot }, token),
-      ({ status, body: { ticket, room: named } }) =>
-        status === 200 && typeof ticket === 'string' && typeof named === 'string' ? { ticket, room: named } : null,
+      (token) => this.send('POST', '/v1/ticket', { room, slot, ...(beside !== null && { beside }) }, token),
+      ({ status, body: { ticket, room: named, copy, back } }) =>
+        status === 200 && typeof ticket === 'string' && typeof named === 'string'
+          ? { ticket, room: named, ...(typeof copy === 'number' && { copy, back: back === true }) }
+          : null,
     );
+  }
+
+  /** Whom the player is tied to, after doing `ask` where one is given; or the accounts' refusal, in words. A session
+   *  they no longer know is left for the room's next join to let go of, as the game still plays as it. Throws
+   *  `SignInDown` when the accounts give neither, and `NotReached` when they are not reached. */
+  async social(ask?: { readonly ask: string; readonly name: string }): Promise<Answered['body'] | string> {
+    const answer = await this.send('POST', ask ? '/v1/social/ask' : '/v1/social', ask, await this.token());
+    if (answer.status === 200) return answer.body;
+    const why = answer.body['error'];
+    if (typeof why === 'string') return why;
+    throw new SignInDown('the accounts did not answer');
   }
 
   /** The account's commanders. Fails as `answered` does. */

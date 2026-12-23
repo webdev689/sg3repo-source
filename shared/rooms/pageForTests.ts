@@ -80,6 +80,8 @@ export function walkBytes({
 /** A commander a shared place says is there. */
 export interface PersonRead {
   readonly player: number;
+  /** Their account's username; null for a guest. */
+  readonly account: string | null;
   readonly name: string | null;
   readonly pledge: string | null;
   readonly x: number;
@@ -93,9 +95,9 @@ function peopleOf(message: FromRoom): PersonRead[] {
   message.body(people);
   return Array.from({ length: people.peopleLength() }, (_none, index) => {
     const person = people.people(index)!;
-    const [player, name, pledge] = [person.player(), person.name(), person.pledge()];
+    const [player, account, name, pledge] = [person.player(), person.account(), person.name(), person.pledge()];
     const look = [...(person.lookArray() ?? [])];
-    return { player, name, pledge, x: person.x(), z: person.z(), walking: person.walking(), look };
+    return { player, account, name, pledge, x: person.x(), z: person.z(), walking: person.walking(), look };
   });
 }
 

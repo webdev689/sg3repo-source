@@ -14,7 +14,12 @@ const TICK_MS = 101;
 function court(files: Record<string, unknown> = {}) {
   const saves = new SavesForTests();
   for (const [account, file] of Object.entries(files)) saves.files.set(account, JSON.stringify(file));
-  return hosted(undefined, openCourtDoor(), saves);
+  // The ticket `one` is an account named `One`; one spelled `guest…` has no username.
+  const signIn = (ticket: string) => {
+    const name = ticket.startsWith('guest') ? null : ticket[0]!.toUpperCase() + ticket.slice(1);
+    return Promise.resolve({ account: ticket, name, slot: 0 });
+  };
+  return hosted(signIn, openCourtDoor(), saves);
 }
 
 test('commanders in the city see each other by the name and Foundry their files keep, where their pages walk them', async () => {
@@ -34,9 +39,19 @@ test('commanders in the city see each other by the name and Foundry their files 
   clock.advance(TICK_MS);
   const look = [1, 0, 2, 0, 3, 1, 1];
   assert.deepEqual(first.people(), [
-    { player: first.welcome().player, name: 'Kestrel', pledge: 'Jovian', x: 1.5, z: 18, walking: true, look },
+    {
+      player: first.welcome().player,
+      account: 'One',
+      name: 'Kestrel',
+      pledge: 'Jovian',
+      x: 1.5,
+      z: 18,
+      walking: true,
+      look,
+    },
     {
       player: second.welcome().player,
+      account: 'Two',
       name: 'Harrow',
       pledge: null,
       x: -4,
@@ -63,7 +78,14 @@ test('one who leaves is gone at the next tick', async () => {
 });
 
 test('a callsign others should not read, or none, is shown as Commander', async () => {
-  const files = { one: { alias: 'Admin' }, two: { alias: 'sh1t_head' }, three: { alias: 7 }, four: 'nonsense' };
+  const files = {
+    one: { alias: 'Admin1' },
+    two: { alias: 'sh1t_head' },
+    three: { alias: 7 },
+    four: 'nonsense',
+    five: { alias: 'Kes\u202etrel' },
+    six: { alias: 'K'.repeat(19) },
+  };
   const { host, clock } = court(files);
   const pages = [];
   for (const account of [...Object.keys(files), 'nobody']) pages.push(await joined(host, account, account));
@@ -71,8 +93,16 @@ test('a callsign others should not read, or none, is shown as Commander', async 
   clock.advance(TICK_MS);
   assert.deepEqual(
     pages[0]?.people().map(({ name }) => name),
-    Array.from({ length: 5 }, () => 'Commander'),
+    Array.from({ length: 7 }, () => 'Commander'),
   );
+});
+
+test('a Foundry there is none of is no pledge', async () => {
+  const { host, clock } = court({ one: { alias: 'Kestrel', pledge: 'constructor' } });
+  const page = await joined(host, 'a', 'one');
+  host.message(page, walkBytes());
+  clock.advance(TICK_MS);
+  assert.equal(page.people()[0]?.pledge, null);
 });
 
 test('a place or a look no page sends is not taken as one', async () => {
@@ -80,7 +110,8 @@ test('a place or a look no page sends is not taken as one', async () => {
   for (const bad of [
     walkBytes({ x: Number.NaN }),
     walkBytes({ z: Number.POSITIVE_INFINITY }),
-    walkBytes({ x: 4000 }),
+    walkBytes({ x: 101 }),
+    walkBytes({ yaw: Number.NaN }),
     walkBytes({ look: [0, 0] }),
     walkBytes({ look: [0, 0, 0, 0, 0, 0, 200] }),
     inputsBytes([{ sequence: 1, fingerprint: 1n }]),
@@ -97,8 +128,25 @@ test('the city holds as many as the owner set, and no more', async () => {
   const { host } = court();
   for (let place = 0; place < COURT_PLACES; place++)
     assert.equal((await joined(host, `network-${place}`)).closed, null, `place ${place + 1}`);
-  assert.equal(host.held, COURT_PLACES);
+  assert.equal(host.takes('one-more', COURT_PLACES), false);
   assert.deepEqual((await joined(host, 'one-more')).closed, CLOSES.full);
+});
+
+test('a message past what an honest page sends is refused unread', async () => {
+  const { host } = court();
+  const page = await joined(host);
+  host.message(page, new Uint8Array(513));
+  assert.deepEqual(page.closed, CLOSES.tooBig);
+});
+
+test('a page that says where it is once a second is let go: a word buys two ticks', async () => {
+  const { host, clock } = court();
+  const page = await joined(host);
+  for (let passed = 0; passed <= 1.5 * PLACEHOLDER_AWAY_MS; passed += 1000) {
+    host.message(page, walkBytes());
+    clock.advance(1000);
+  }
+  assert.deepEqual(page.closed, CLOSES.away);
 });
 
 test('a page that says where its commander is keeps its place, and one gone quiet gives it back', async () => {
@@ -110,4 +158,13 @@ test('a page that says where its commander is keeps its place, and one gone quie
   }
   assert.equal(here.closed, null);
   assert.deepEqual(quiet.closed, CLOSES.away);
+});
+
+test('a guest is there with no username, as nothing can be asked of one', async () => {
+  const { host, clock } = court({ guest1: { alias: 'Tor' } });
+  const page = await joined(host, 'a', 'guest1');
+  host.message(page, walkBytes());
+  clock.advance(TICK_MS);
+  const [person] = page.people();
+  assert.deepEqual([person?.name, person?.account], ['Tor', null]);
 });

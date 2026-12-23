@@ -54,9 +54,11 @@ export interface Here extends Walked {
   readonly look: Look;
 }
 
-/** A commander the room says is in a shared place: their player's number, their callsign, and their Foundry. */
+/** A commander the room says is in a shared place: their player's number, the username of their account (null for a
+ *  guest), their callsign, and their Foundry. */
 export interface Person extends Here {
   readonly player: number;
+  readonly account: string | null;
   readonly name: string;
   readonly pledge: string | null;
 }
@@ -148,6 +150,7 @@ function peopleOf(message: FromRoom): Everyone | null {
     const look = Object.fromEntries(LOOK.map((part, index) => [part, person.look(index) ?? 0])) as unknown as Look;
     return {
       player: person.player(),
+      account: person.account(),
       name: person.name() ?? '',
       pledge: person.pledge(),
       when: person.when(),

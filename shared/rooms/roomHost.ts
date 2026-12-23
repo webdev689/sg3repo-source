@@ -18,9 +18,11 @@ export interface Socket {
   close(code: number, reason: string): void;
 }
 
-/** Whose a hello's ticket is: the account, and which of its commander slots it plays. */
+/** Whose a hello's ticket is: the account, its username (null for a guest, absent alone), and which of its commander
+ *  slots it plays. */
 export interface Signed {
   readonly account: string;
+  readonly name?: string | null;
   readonly slot: number;
 }
 
@@ -48,6 +50,8 @@ export interface Hosting {
   /** How far a player may fall behind in new inputs, one every two ticks, before they are let go as away,
    *  milliseconds. None where no place is shared, as alone: the player is never let go. */
   readonly awayMs?: number;
+  /** The player of `account` came to play here, or, with null, one who played left. */
+  readonly changed?: (account: string | null) => void;
   /** How long it waits between two keeps of one account, milliseconds. None alone, where a keep costs no request and
    *  a closing page gives no time to wait. */
   readonly keepApartMs?: number;
@@ -64,8 +68,7 @@ export const PLACEHOLDER_PLACES_PER_NETWORK = 4;
  *  once. */
 export const JOINING_PER_NETWORK = 2 * PLACEHOLDER_PLACES_PER_NETWORK;
 /** The most sockets a room holds at once, however many networks open them: every answer goes to every socket that
- *  plays, and the per-network limits alone let many networks open sockets without end. Four times the room's sixteen
- *  places, so each player's rejoin, beside the socket a dropped link left, still finds room. */
+ *  plays, and the per-network limits alone let many networks open sockets without end. */
 export const SOCKETS_MOST = 64;
 /** How far a player in a room online may fall behind in new inputs, one every two ticks, before they are let go,
  *  milliseconds: a page sends a new input every tick while it plays, so only one that stopped (a hidden tab, a closed
@@ -131,9 +134,24 @@ export class RoomHost {
     this.hosting = hosting;
   }
 
-  /** How many sockets it holds: those that play, and those that wait to. */
-  get held(): number {
-    return this.sockets.size;
+  /** Whether a copy of a place that holds `places` takes a join from `network`, or the next should. Judged on every
+   *  socket held, those still signing in too, so two who join at once do not both take the last place. */
+  takes(network: string, places: number): boolean {
+    const near = [...this.sockets.values()].filter((held) => held.network === network).length;
+    return this.sockets.size < places && near < PLACEHOLDER_PLACES_PER_NETWORK;
+  }
+
+  /** Who plays here now: each account, and the network it plays from. */
+  playing(): { readonly account: string; readonly network: string }[] {
+    return [...this.sockets.values()].flatMap(({ state, commander: { account }, network }) =>
+      state === 'playing' ? [{ account, network }] : [],
+    );
+  }
+
+  /** Lets the players of `accounts` go. */
+  letGo(accounts: readonly string[], why: Close): void {
+    for (const [socket, { state, commander }] of this.sockets)
+      if (state === 'playing' && accounts.includes(commander.account)) this.dismiss(socket, why);
   }
 
   /** A socket opened from `network` (as its limits key it): it has `HELLO_WAIT_MS` to say hello and be signed in. */
@@ -226,7 +244,7 @@ export class RoomHost {
       if (!older) break;
       this.dismiss(older, CLOSES.elsewhere);
     }
-    const player = this.call(() => this.door.join(hello.options, saved));
+    const player = this.call(() => this.door.join(hello.options, saved, signed.name ?? null));
     if (player === undefined) return;
     if (player === 0) return this.dismiss(socket, CLOSES.full);
     held.stopWaiting();
@@ -240,6 +258,7 @@ export class RoomHost {
     if (welcome === undefined) return;
     send(socket, welcome);
     this.startTicking();
+    this.hosting.changed?.(signed.account);
   }
 
   /** Hands a player's message to the room; any answer but taken means the page is not keeping to the messages. */
@@ -403,6 +422,7 @@ export class RoomHost {
       this.keepSaved(held);
       this.keeping.get(held.commander.account)?.hurry();
       this.call(() => this.door.leave(held.player));
+      this.hosting.changed?.(null);
     } else this.doneJoining(held.network);
     if (![...this.sockets.values()].some((other) => other.state === 'playing')) {
       this.stopTicking?.();

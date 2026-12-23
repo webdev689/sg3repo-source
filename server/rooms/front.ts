@@ -34,18 +34,37 @@ export function roomOf(url: string): string | null {
   return name !== undefined && (name === COURT || RUN_ROOM.test(name)) ? name : null;
 }
 
-/** What a copy of the city with no place left answers, for the next to be asked. */
+/** What a copy of the city with no place for the player answers, for the next to be asked. */
 export const COPY_FULL = 503;
 /** The most copies of the city there are: 32 hold 512 commanders.
  *  shortcut: a join asks each full copy in turn, so past a few dozen copies one object should count their places. */
 const COPIES_MOST = 32;
 
-/** The answer to a join of the city from its first copy with a place, so commanders meet rather than spread out; null
- *  when none has one. */
-export async function joinCopy(ask: (copy: string) => Promise<Response>): Promise<Response | null> {
-  for (let copy = 1; copy <= COPIES_MOST; copy++) {
-    const answer = await ask(`${COURT}-${copy}`);
-    if (answer.status !== COPY_FULL) return answer;
+/** A join of the city by its address: the copy its ticket was given for, where friends are, if it names one (`copy`),
+ *  and whether the player's own place is kept there (`back`). A page that lies is only sent elsewhere first. */
+export function copyAsked(url: string): { readonly copy: number; readonly back: boolean } {
+  const { searchParams } = new URL(url);
+  return { copy: Number(searchParams.get('copy')), back: searchParams.has('back') };
+}
+
+/** The answer to a join of the city: from the copy its address names, else from the first with a place, so commanders
+ *  meet rather than spread out; null when none has one. A copy that fails is passed over, so one that is down does not
+ *  close the city. Each copy is asked with its own number in the address, and with `back` only the one named. */
+export async function joinCopy(
+  request: Request,
+  ask: (copy: string, request: Request) => Promise<Response>,
+): Promise<Response | null> {
+  const named = copyAsked(request.url).copy;
+  const all = Array.from({ length: COPIES_MOST }, (_none, index) => index + 1);
+  for (const copy of [...all.filter((each) => each === named), ...all.filter((each) => each !== named)]) {
+    const url = new URL(request.url);
+    url.searchParams.set('copy', String(copy));
+    if (copy !== named) url.searchParams.delete('back');
+    const answer = await ask(`${COURT}-${copy}`, new Request(url, request)).catch((error: unknown) => {
+      console.error('A copy of the city did not answer:', error);
+      return null;
+    });
+    if (answer && answer.status !== COPY_FULL) return answer;
   }
   return null;
 }
@@ -74,8 +93,10 @@ export async function front(request: Request, settings: FrontSettings): Promise<
   const room = roomOf(request.url);
   if (room === null) return { refuse: CLOSES.unknownRoom };
   const address = addressOf(request);
+  // The city's joins are counted apart, so a home whose pages keep asking for it still joins its own stories.
+  const apart = room === COURT ? `${COURT} ` : '';
   const counted =
-    (await settings.JOINS.limit({ key: addressKey(address) })).success &&
-    (await settings.NETWORK_JOINS.limit({ key: networkKey(address) })).success;
+    (await settings.JOINS.limit({ key: apart + addressKey(address) })).success &&
+    (await settings.NETWORK_JOINS.limit({ key: apart + networkKey(address) })).success;
   return counted ? { room } : { refuse: CLOSES.crowded };
 }

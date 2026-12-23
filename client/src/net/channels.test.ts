@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { readHello } from '../../../shared/rooms/hello.ts';
-import { RUN, savedGame } from '../../../shared/rooms/roomNames.ts';
+import { COURT, RUN, savedGame } from '../../../shared/rooms/roomNames.ts';
 import type { Store } from '../platform/platform.ts';
 import type { MissionOptions } from '../rules/mission.ts';
 import { AccountLink } from './accounts.ts';
@@ -25,13 +25,17 @@ function keeping(saved?: string) {
 
 /** Accounts on this machine that make a guest and hand it `ticket-1`, that answer with no ticket, or that refuse for
  *  90 seconds a ticket for too many tries (`tooMany`) or a guest for too many new players (`tooManyNew`). */
-function accounts(answering: boolean | 'tooMany' | 'tooManyNew' = true, asked: unknown[] = []): AccountLink {
+function accounts(
+  answering: boolean | 'tooMany' | 'tooManyNew' = true,
+  asked: unknown[] = [],
+  near: object = {},
+): AccountLink {
   const ask = ((url: string, init?: RequestInit) => {
     if (typeof init?.body === 'string') asked.push(JSON.parse(init.body));
     if (!answering) return Promise.resolve(new Response(null, { status: 503 }));
     if (answering === (url.endsWith('/v1/guest') ? 'tooManyNew' : 'tooMany'))
       return Promise.resolve(new Response(null, { status: 429, headers: { 'Retry-After': '90' } }));
-    const body = url.endsWith('/v1/guest') ? { token: 'a'.repeat(64) } : { ticket: 'ticket-1', room: 'run-1' };
+    const body = url.endsWith('/v1/guest') ? { token: 'a'.repeat(64) } : { ticket: 'ticket-1', room: 'run-1', ...near };
     return Promise.resolve(Response.json(body));
   }) as typeof fetch;
   return new AccountLink('http://127.0.0.1:8788', store, ask);
@@ -68,6 +72,33 @@ function hearing() {
   const into: Heard = { message: (bytes) => heard.push(bytes), closed: (code, reason) => heard.push({ code, reason }) };
   return { heard, into };
 }
+
+test('a join beside a friend asks for the copy of the city the accounts name, and says where it is their own', async () => {
+  const urls: string[] = [];
+  const open = (url: string) => {
+    urls.push(url);
+    return new FakeSocket(url) as unknown as WebSocket;
+  };
+  for (const [near, beside] of [
+    [{ copy: 3 }, 'Rey'],
+    [{ copy: 2, back: true }, null],
+    [{ copy: '9' }, null],
+  ] as const) {
+    const asked: unknown[] = [];
+    const dial = dialOnline(
+      'ws://127.0.0.1:8787',
+      COURT,
+      accounts(true, asked, near),
+      () => 0,
+      open,
+      () => beside,
+    );
+    await dial(hearing().into, OPTIONS);
+    assert.deepEqual(asked, [{ room: COURT, slot: 0, ...(beside && { beside }) }]);
+  }
+  const [friend, back, neither] = urls.map((url) => url.split(`?v=${PROTOCOL}`)[1]);
+  assert.deepEqual([friend, back, neither], ['&copy=3', '&copy=2&back', '']);
+});
 
 test('online, each join takes a ticket, opens the room in this build, and says hello with the ticket once open', async () => {
   const sockets: FakeSocket[] = [];

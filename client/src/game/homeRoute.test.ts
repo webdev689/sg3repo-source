@@ -4,6 +4,7 @@ import type { Pad } from '../platform/input.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { HomeFrame } from './homeInput.ts';
+import type { CourtPresence } from './homecoming.ts';
 import type { Shell } from './shell.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { fileOf, key, shellAt, VIEW } from './shellForTests.ts';
@@ -174,11 +175,13 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     const profile = fileOf({ cleared: true, save: 'orbit' });
     const { shell, said } = shellAt(step, { age: 10, paused: first, profile }, false);
     const platform = { view: VIEW, pad: null, menus() {}, sound: { score() {} } } as unknown as Platform;
-    const visitor = { id: 'visitor', name: 'Peregrine', level: 23, glyph: 3, title: 'Vanguard' };
+    const visitor = { id: '7', account: 'Rey', name: 'Peregrine', level: 23, glyph: 3, title: 'Vanguard' };
     const heard: string[] = [];
+    const guest = { id: '8', name: 'Harrow', level: 1 };
+    let here: ReturnType<CourtPresence['roster']> = [visitor, guest].map((peer) => ({ ...peer, x: 500, z: -40 }));
     const presence = {
       selfId: 'here',
-      roster: () => [{ ...visitor, x: 500, z: -40 }],
+      roster: () => here,
       stands: () => undefined,
       frame: (still: boolean) => void heard.push(still ? 'still' : 'free'),
       leave: () => void heard.push('left'),
@@ -199,19 +202,27 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     assert.ok(message?.kind === 'menu' && message.menu?.kind === 'paused');
     assert.equal(message.menu.context, 'city');
     assert.equal(message.menu.openSocial, undefined);
-    const own = { id: first ? 'here' : 'self', name: profile.alias, online: true };
+    const own = { id: 'self', name: profile.alias, online: true };
+    const { account, ...shown } = visitor;
+    // Another is known by the username of their account; a guest, whom nothing can be asked of, by their number.
+    const others = [
+      { ...shown, id: `@${account}`, online: true },
+      { ...guest, id: '#8', online: true, guest: true },
+    ];
     assert.deepEqual(message.menu.social, {
       place: 'space',
       location: 'Sol Court',
       selfId: own.id,
       friends: [],
-      game: first ? [own, { ...visitor, online: true }] : [own],
+      game: first ? [own, ...others] : [own],
     });
     assert.equal(shell.paused, true);
     heard.length = 0;
     home.step(shell, 1, []);
     // A menu keeps the commander's place in the shared city, standing.
     assert.deepEqual(heard, first ? ['still'] : []);
+    here = [];
+    assert.deepEqual(home.court(profile.alias)?.game, [own]);
     home.step(shell, 5, [key('Escape')], [{ kind: 'resume' }]);
     assert.equal(shell.route, '');
     assert.equal(shell.paused, first);
@@ -227,6 +238,23 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     if (first) assert.equal(heard.at(-1), 'left');
     assert.deepEqual(shell.take().acts?.at(-1), { title: true });
   }
+});
+test('one who transmits up leaves the shared city at once, before the crossing covers the view', async () => {
+  const { shell } = shellAt('orbit', { age: 10, profile: fileOf({ cleared: true, save: 'orbit' }) }, false);
+  const platform = { view: VIEW, pad: null, menus() {}, lock() {}, sound: { score() {} } } as unknown as Platform;
+  let left = 0;
+  const presence = { selfId: '1', roster: () => [], stands: () => {}, frame: () => {}, leave: () => void left++ };
+  const home = new HomeRoute(platform, () => Promise.resolve({ presence, draw() {}, canBoard: () => true }));
+  home.enter(shell);
+  await Promise.resolve();
+  home.step(shell, 1.5, []);
+  home.step(shell, 57, []);
+  assert.equal(left, 0);
+  home.step(shell, 0, [key('n')]);
+  home.step(shell, 0.2, []);
+  for (let held = 0; held < 20 && !left; held++) home.step(shell, 0.1, []);
+  assert.equal(left, 1);
+  assert.equal(home.active, true);
 });
 
 test('the command bay pause uses its own instance and does not force the Social tab', () => {

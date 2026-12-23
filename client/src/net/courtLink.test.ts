@@ -23,12 +23,16 @@ function sent(type: FromRoomBody, body: (builder: Builder) => number): Uint8Arra
 const welcome = (player: number) =>
   sent(FromRoomBody.Welcome, (builder) => Welcome.createWelcome(builder, PROTOCOL, player, 10, 0, 0));
 /** The room's word that these are in the city, all at `when` by their own clocks. */
-const people = (when: number, there: readonly { player: number; name: string; pledge?: string; x: number }[]) =>
+const people = (
+  when: number,
+  there: readonly { player: number; name: string; account?: string; pledge?: string; x: number }[],
+) =>
   sent(FromRoomBody.People, (builder) => {
-    const each = there.map(({ player, name, pledge, x }) => {
+    const each = there.map(({ player, name, account, pledge, x }) => {
+      const username = account ? builder.createString(account) : 0;
       const [called, pledged] = [builder.createString(name), pledge ? builder.createString(pledge) : 0];
       const look = Person.createLookVector(builder, [1, 0, 2, 0, 3, 1, 4]);
-      return Person.createPerson(builder, player, called, pledged, when, x, 5, 0, true, look);
+      return Person.createPerson(builder, player, called, pledged, when, x, 5, 0, true, look, username);
     });
     return People.createPeople(builder, People.createPeopleVector(builder, each));
   });
@@ -89,7 +93,10 @@ test('everyone else is in the roster by name and Foundry, not the player, and go
   const { id, name, faction, level, x, look } = visitor!;
   assert.deepEqual([id, name, faction, level, x], ['7', 'Harrow', 'jovian', firstCommanderLevel, -4]);
   assert.deepEqual(look, LOOK);
-  dials[0]!.heard.message(people(100, [{ player: 3, name: 'Kestrel', x: 1.5 }]));
+  assert.equal(visitor!.account, null, 'a guest has no username');
+  dials[0]!.heard.message(people(100, [{ player: 7, name: 'Harrow', account: 'Rey', x: 0 }]));
+  assert.equal(court.roster()[0]?.account, 'Rey');
+  dials[0]!.heard.message(people(200, [{ player: 3, name: 'Kestrel', x: 1.5 }]));
   assert.deepEqual(court.roster(), []);
 });
 
@@ -124,4 +131,38 @@ test('a room that ends leaves the city walked alone, and is not asked again on t
   drawn(10_000);
   await settled();
   assert.deepEqual([dials.length, court.selfId, court.roster()], [1, '', []]);
+});
+
+test('one let go as away joins the city again as they walk on', async () => {
+  const { dials, drawn } = await visit();
+  dials[0]!.heard.message(welcome(3));
+  dials[0]!.heard.closed(CLOSES.away.code, CLOSES.away.reason);
+  assert.equal(dials.length, 1);
+  drawn(200);
+  assert.equal(dials.length, 2);
+});
+
+test("the network coming back joins the city again before the wait's end", async () => {
+  const { court, dials } = await visit();
+  dials[0]!.heard.message(welcome(3));
+  dials[0]!.heard.closed(1006, '');
+  court.networkBack();
+  assert.equal(dials.length, 2);
+});
+
+test("a friend's city is asked for as the commander lands, or at once from another", async () => {
+  const { court, dials, drawn } = await visit();
+  dials[0]!.heard.message(welcome(3));
+  dials[0]!.heard.message(people(0, [{ player: 7, name: 'Harrow', x: 0 }]));
+  court.goTo('Rey');
+  assert.deepEqual([dials[0]!.left, dials.length, court.beside], [true, 2, 'Rey']);
+  assert.deepEqual([court.selfId, court.roster()], ['', []], 'no one of the city left behind');
+  await settled();
+  dials[1]!.heard.message(welcome(5));
+  assert.deepEqual([court.selfId, court.beside], ['5', null], 'a later join of the same visit goes where it was');
+  court.leave();
+  court.goTo('Sol');
+  assert.equal(dials.length, 2, 'aboard the vessel, nothing is joined yet');
+  drawn(FRAME_MS);
+  assert.deepEqual([dials.length, court.beside], [3, 'Sol']);
 });

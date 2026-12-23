@@ -46,23 +46,31 @@ export class Unreached extends Error {
 }
 
 /** A dial to the room `room` (`RUN` or `COURT`) at the rooms `rooms` (an origin), signed in by `accounts`: each join
- *  takes a new ticket for the commander in the slot `slot` names then, and the socket's address names the room the
- *  accounts gave it for and this build's protocol, which the rooms turn away when it is not theirs. */
+ *  takes a new ticket for the commander in the slot `slot` names then, beside the friend `beside` names, and the
+ *  socket's address names the room the accounts gave it for, the copy of it if any, and this build's protocol, which
+ *  the rooms turn away when it is not theirs. */
 export function dialOnline(
   rooms: string,
   room: string,
   accounts: AccountLink,
   slot: () => number,
   open: (url: string) => WebSocket = (url) => new WebSocket(url),
+  beside: () => string | null = () => null,
 ): Dial {
   const dial: Dial = async (heard, options) => {
-    const { ticket, room: named } = await accounts.ticket(room, slot()).catch((error: unknown) => {
+    const {
+      ticket,
+      room: named,
+      copy,
+      back,
+    } = await accounts.ticket(room, slot(), beside()).catch((error: unknown) => {
       if (error instanceof TooManyNewPlayers) throw new Unreached('tooManyNewPlayers', error.waitMs);
       if (error instanceof TooManyTries) throw new Unreached('tooManyTries', error.waitMs);
       if (error instanceof NotReached) throw new Unreached('rejoining');
       throw error instanceof SignInDown ? new Unreached('signInDown') : error;
     });
-    const socket = open(`${rooms}/room/${encodeURIComponent(named)}?v=${PROTOCOL}`);
+    const near = copy === undefined ? '' : `&copy=${copy}${back ? '&back' : ''}`;
+    const socket = open(`${rooms}/room/${encodeURIComponent(named)}?v=${PROTOCOL}${near}`);
     socket.binaryType = 'arraybuffer';
     let closed = false;
     socket.addEventListener('open', () => socket.send(helloBytes(ticket, options)));
