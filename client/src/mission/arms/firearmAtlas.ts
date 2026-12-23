@@ -34,7 +34,15 @@ export interface Firearm {
     gauge?: number[][];
     decoded?: Uint32Array[];
   };
-  hands?: { held: Tile; rest: Tile; fire: Tile[]; aim: Tile[]; reload: Tile[]; quickdraw?: Tile[] }[];
+  /** Six skin tones, drawn over the bionic arm in the gun's own art. Null where a frame shows no arm. */
+  hands?: {
+    held: Tile;
+    rest: Tile | null;
+    fire: (Tile | null)[];
+    aim: (Tile | null)[];
+    reload: (Tile | null)[];
+    quickdraw?: Tile[];
+  }[];
 }
 export interface GunAtlas {
   at: [number, number, number, number, number][];
