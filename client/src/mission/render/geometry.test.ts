@@ -1,7 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from './g.ts';
-import { EYE_FOV, FLOATS, basis, box, bucket, face, glow, group, pack, project, rgb, rod, zoom } from './geometry.ts';
+import {
+  FINISH,
+  EYE_FOV,
+  FLOATS,
+  basis,
+  box,
+  bucket,
+  face,
+  glow,
+  ground,
+  group,
+  pack,
+  project,
+  rgb,
+  rod,
+  zoom,
+} from './geometry.ts';
 
 /** The vertices of `floats`, each as its position, colour and texture coordinate. */
 function vertices(floats: readonly number[]) {
@@ -48,6 +64,28 @@ test('a face is lit once from its normal: brighter facing up, and bright channel
     'the quad is p q r, then r s p',
   );
   assert.ok(lit.every((one) => one.st[0] === 0 && one.st[1] === 0));
+});
+
+test('a number names the finish of its face above its colour, and ground carries its slope and its sun', () => {
+  const plain: number[] = [],
+    glass: number[] = [];
+  face(plain, [0, 0, 0], [1, 0, 0], [1, 0, -1], null, 0x336699);
+  face(glass, [0, 0, 0], [1, 0, 0], [1, 0, -1], null, 0x336699 | (FINISH.glass << 24));
+  assert.deepEqual(
+    vertices(glass).map((one) => one.c),
+    vertices(plain).map((one) => one.c),
+  );
+  assert.ok(vertices(plain).every((one) => one.st[0] === 0) && vertices(glass).every((one) => one.st[0] === 1));
+  const land: number[] = [];
+  const corner = (slope: number, sun: number) => ({ light: [0.1, 0.2, 0.3] as const, slope, sun });
+  ground(land, [0, 0, 0], [1, 0, 0], [0, 0, 1], corner(0, 0), corner(0.5, 0.5), corner(1, 1));
+  // The shader takes 2.5 to 3.5 as ground, so the sun may never carry a corner out of that.
+  assert.ok(vertices(land).every(({ st }) => Math.abs(st[0]! - FINISH.ground) <= 0.4 + 1e-12));
+  assert.deepEqual(
+    vertices(land).map(({ st }) => st[1]),
+    [0, 0.5, 1],
+  );
+  assert.ok(vertices(land)[0]!.st[0]! < vertices(land)[2]!.st[0]!);
 });
 
 test('a triangle is three vertices, and a face with no area is lit as one with no normal', () => {

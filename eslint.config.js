@@ -50,9 +50,11 @@ export default defineConfig(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
-    // ChatGPT's mission keeps its own short names, so each line can be held against the line it came from.
+    // ChatGPT's mission keeps its own short names, so each line can be held against the line it came from. The survey
+    // of its regions shares them.
     files: [
       'client/src/mission/**',
+      'tools/survey/**',
       'client/src/platform/portrait/{head,pen,painter,soldierRank,portraitMood}.ts',
       'shared/crew/look.ts',
     ],

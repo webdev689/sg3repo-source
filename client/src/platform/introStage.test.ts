@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combatSteps, fragSteps, manual, phases, stageOf } from './introStage.ts';
 
-test("the intro's tables cover its steps", () => {
-  assert.equal(Object.keys(phases).length, 30);
+test("the intro's tables cover its steps, and a mission's own", () => {
+  assert.equal(Object.keys(phases).length, 31);
+  assert.ok(stageOf('operation').play && stageOf('operation').combat && stageOf('operation').frags);
   assert.ok(manual.every((step) => step in phases));
   assert.ok(fragSteps.every((step) => combatSteps.includes(step)));
 });

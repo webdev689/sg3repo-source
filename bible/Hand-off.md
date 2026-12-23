@@ -70,6 +70,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and what it left is under that note's Limits.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
+- **Operations, a study of whole regions, is in the repository but not in the game** ([[Operations]]): 31 planets,
+  eight formations, towns and a walled city of five wards, all from a seed, with walls and ground that break.
+  `npm run survey` opens it, and plays one mission there as a prototype.
 
 ## Next
 
@@ -102,6 +105,25 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
   item texts still name the Hollow Orbit's places.
+- **Talk with the owner about Operations' gameplay**, one question at a time. Decided: an open area has set jobs, like
+  Helldivers ([[Open Areas Have Set Jobs, Like Helldivers]]), a mission is 800 m across
+  ([[A Mission Is 800 m Across]]), smaller ones are inside a built place about 200 m across
+  ([[Smaller Missions Are Contained to a Built Place]]), and mountains are shut
+  ([[Mountains Cannot Be Climbed or Landed On]]). The first smaller mission is to hold a place
+  ([[The First Smaller Mission Is to Hold a Place]]). Squads go down by the vessel's transmat pads, and Conquest may be
+  taken from for the rest, but not all of it ([[Soldiers Go Down by the Vessel's Transmat Pads]]). What comes before
+  the transmat takes after Helldivers 2 in Stargrim's own style
+  ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]). The survey's page has those screens and
+  plays a prototype of each mission, on small rules of its own.
+- **Build Operations' missions in the game** ([[Operations Are Built in the Game Itself Now]]). Done: the shared rules
+  stand on a mission's own ground, the hold is a mission in those rules, the page plays it at `?operation=hold`
+  ([[Operations]]), and it can be on any of the 31 planets with ground, at any of the galaxy map's 164 places there
+  ([[Every Planet With Ground Can Be Landed On]]). Next, in this order: the way in from the vessel's pads; the squad
+  screen on the player's own roster and Company; the mission in the open; then the room. Nothing in the live game
+  leads to one until the owner says, and pull request 188, which holds all of it, waits for the owner's yes. The
+  survey's own hold (`tools/survey/hold.ts` and what only it uses) goes once the owner can play the game's. Then ask
+  how the hold feels to play, what is held, the jobs in the open, the enemies, the names and what a mission on a gas
+  giant is ([[Operations' Names and Mission Types]]). The planets' weather has no sound yet.
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`
   still ask that way ([[Running the Checks]]).
@@ -164,6 +186,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   failed job run again, and the bot's in the Discord server.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
+- Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only.
 - Discord sign-in and the faction roles against Discord itself: both were tried with a stand-in for it. The desktop app
   going to Discord and back is tested offline only.
 - The desktop app beyond Linux on SwiftShader. What one very large message costs a live room ([[The Server]]), and

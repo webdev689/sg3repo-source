@@ -2,6 +2,8 @@
 //! one, and a log of its hooks, each sound stamped with the run's clock when it was said.
 #![allow(dead_code, reason = "each test file uses some of these")]
 
+pub mod ground;
+
 use mission::json::parse;
 use mission::profile::normalize;
 use mission::tables::{Gun, Step};

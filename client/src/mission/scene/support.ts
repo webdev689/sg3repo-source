@@ -2,11 +2,11 @@
 // The rules own both the preview and the release. A turn after release cannot drag the decal.
 import type { Point } from '../render/g.ts';
 import type { Thrown } from '../run.ts';
-import { craterDepth } from './destruction.ts';
 import { floorStamp, groundStamp, hashFloat } from './effects.ts';
-import { Arms, Raum } from './elsewhere.ts';
+import { Arms } from './elsewhere.ts';
 import { fragBurstFX, fragCloud } from './fragFx.ts';
-import { g, prefs, run } from './frame.ts';
+import { field, g, prefs, run } from './frame.ts';
+import { soil } from './level.ts';
 import { clamp, cos, ease, hypot, max, mix, pi, sin } from './shared.ts';
 import { transmatFX } from './transmat.ts';
 import { callClock, strikeRadius } from './supportCue.ts';
@@ -17,8 +17,6 @@ const aqua = '#69f6ed',
   fire = '#ff532e',
   heat = '#ffca77';
 const tau = pi * 2;
-const soil = (x: number, z: number) =>
-  stageOf(run.step).relay ? 0 : hypot(x, z + 101) < 1.83 ? 0.122 : Raum.height(x, z) - craterDepth(x, z);
 
 /** The physical release shares the arm's last frame. The arc's origin and destination
  * are captured once in the mission snapshot, even if the player starts sprinting. */
@@ -50,7 +48,8 @@ function beacon(a: Thrown, age: number, deck: boolean) {
             b.fillRect(i, j, 1, 1);
           }
     });
-    groundStamp(mark, x, (deck ? 0 : soil(x, z)) + 0.025, z, radius * 2, radius * 2);
+    if (field) groundStamp(mark, x, 0.025, z, radius * 2, radius * 2, 0, true);
+    else groundStamp(mark, x, (deck ? 0 : soil(x, z)) + 0.025, z, radius * 2, radius * 2);
   }
   Arms.beacon(g, x, y, z, run.t, v, a, land, prefs.steady);
 }

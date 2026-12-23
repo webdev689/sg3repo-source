@@ -659,3 +659,72 @@ test('an impact replaces only its terrain buffer and keeps atlas crop coordinate
     [0.25, 0.5, 0.75, 0.5, 0.75, 1, 0.25, 0.5, 0.75, 1, 0.25, 1],
   );
 });
+
+test('the field light window stays fixed through head turns and selects distinct colour and shadow batches', async () => {
+  const gpu = recordingDevice(),
+    g = await renderer(gpu.device, () => screen, undefined, true);
+  const atmosphere = {
+    haze: 0xb49388,
+    zenith: 0x718392,
+    water: 0x438392,
+    visibility: 1000,
+    front: 0.3,
+    moons: [],
+    sunKey: 'briar-1',
+    terrainKey: 'briar',
+  };
+  function paint(x: number, yaw: number, sunKey = 'briar-1', terrainKey = 'briar') {
+    const start = gpu.passes.length;
+    g.begin({ ...CAM, x, yaw, atmosphere: { ...atmosphere, sunKey, terrainKey } }, true);
+    const quad = () => g.quad([-1, 0, -1], [-1, 0, 1], [1, 0, 1], [1, 0, -1], 0x948276);
+    g.cache('ops-cell0', quad, terrainKey, 'both');
+    g.cache('ops-cell1', quad, terrainKey, 'visible');
+    g.cache('ops-cell2', quad, terrainKey, 'light');
+    g.end();
+    return gpu.passes.slice(start);
+  }
+  const passes = paint(0, 0);
+  assert.equal(passes.length, 2);
+  const drawn = (p: Step[]) => {
+    let bound: Buffer | undefined;
+    const buffers: Buffer[] = [];
+    for (const step of p) {
+      if ('vertices' in step) bound = step.vertices;
+      if ('draw' in step && bound) buffers.push(bound);
+    }
+    return buffers;
+  };
+  const cast = drawn(passes[0]!),
+    seen = drawn(passes[1]!);
+  assert.equal(cast.length, 2);
+  assert.equal(seen.length, 2);
+  assert.equal(cast[0], seen[0]);
+  assert.notEqual(cast[1], seen[1]);
+  const centre = () => gpu.buffers[0]!.data[AT.sunX]!;
+  const x = centre();
+  assert.equal(paint(0.01, Math.PI).length, 1);
+  assert.equal(centre(), x);
+  assert.equal(paint(20, Math.PI).length, 2);
+  assert.equal(centre(), x + 20);
+  assert.equal(paint(20, 1, 'briar-2').length, 2);
+  assert.ok(cast.every((b) => !b.destroyed));
+  assert.equal(paint(20, 1, 'mire-1', 'mire').length, 2);
+  assert.ok([...cast, ...seen].every((b) => b.destroyed));
+});
+
+test('field sprite edges preserve partial colour coverage without changing opaque depth or the regular renderer', async () => {
+  for (const field of [false, true]) {
+    const gpu = recordingDevice();
+    await renderer(gpu.device, () => screen, undefined, field);
+    for (const mode of [0, 1, 2, 6]) {
+      const { desc } = gpu.pipelines.find((p) => p.mode === mode)!;
+      const target = [...desc.fragment!.targets][0]!;
+      assert.equal(desc.multisample?.count, 4);
+      assert.equal(desc.depthStencil?.depthWriteEnabled, true);
+      if (field && mode === 2) {
+        assert.deepEqual(target.blend?.color, { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' });
+        assert.deepEqual(target.blend?.alpha, { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' });
+      } else assert.equal(target.blend, undefined);
+    }
+  }
+});

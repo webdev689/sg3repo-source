@@ -1,0 +1,106 @@
+import type { G, Point } from '../render/g.ts';
+import { gridOf, step, random } from './land.ts';
+import type { Operation } from './layout.ts';
+import { tau, flora, species } from '../field/kit.ts';
+import { tone } from './ecology.ts';
+import { isRegion } from './districts.ts';
+import { gapTo } from './regions.ts';
+import { cast } from './provinces.ts';
+
+// Group slopes into joints, fans and windrows. Keep the long faces parallel inside a cell
+// but vary the cap and the fracture across the group.
+export function outcrops(
+  g: G,
+  op: Operation,
+  wear: Uint8Array,
+  x0: number,
+  z0: number,
+  range: number,
+  id: number,
+  distant = false,
+) {
+  const { count, extent } = gridOf(op);
+  const r = random(id * 2731 + op.seed);
+  const p = op.province,
+    wet = p.terrain === 'spore' || p.terrain === 'ocean',
+    ice = p.terrain === 'frost',
+    sand = p.terrain === 'desert',
+    coal = p.terrain === 'cinder',
+    struck = p.terrain === 'storm';
+  const plots = isRegion(op) ? op.landmarks : [];
+  const clear = (x: number, z: number, span: number) =>
+    Math.max(Math.abs(x), Math.abs(z)) < extent &&
+    op.roadDistance(x, z) > span + 8 &&
+    !op.sites.some((t) => (x - t.x) ** 2 + (z - t.z) ** 2 < (29 + span) ** 2) &&
+    !(span > 0 && plots.some((t) => gapTo(t, x, z) < span + 4)) &&
+    !wear[Math.round((x + extent) / step) + Math.round((z + extent) / step) * count];
+  for (let i = 0; i < (wet ? 11 : 8); i++) {
+    const cx = x0 + range * r(),
+      cz = z0 + range * r(),
+      y0 = op.height(cx, cz);
+    if (y0 < -1 || !clear(cx, cz, 0)) continue;
+    const tilt = op.land.n(cx, cz, 183, 486) * 3.1;
+    if (wet && y0 < 38) {
+      const row = op.sites.some((s) => s.kind === 'siphon' && Math.hypot(cx - s.x, cz - s.z) < 81) ? 8 : 0;
+      for (let j = 0; j < 14; j++) {
+        const x = cx + r() * 21 - 10,
+          z = cz + r() * 12 - 6,
+          y = op.height(x, z);
+        if (!clear(x, z, 0) || y < -0.15) continue;
+        const slot = row + (y < 6 ? 1 : (j % 3) + 1),
+          img = flora[slot],
+          sp = species[slot]!;
+        const h = sp.meters * (r() + 1.15) * (y < 8 ? 1.45 : 1);
+        if (img && (!distant || h >= 3.4))
+          g.sprite(img, x, y - 0.07, z, (h * sp.rect[2]) / sp.rect[3], h, undefined, true);
+      }
+      continue;
+    }
+    const big = i < 2 && op.land.n(cx, cz, 96, 45) > 0.42 && !wet;
+    const size = big ? 4 + 6 * r() : 0.67 + r() * 1.64;
+    const scale = coal ? 1.32 : ice ? 0.85 : sand ? 1.85 : struck ? 1.5 : 0.73;
+    if (wet && i >= 3) continue;
+    for (let k = 0; k < (big ? 5 : 3); k++) {
+      const x = cx + (r() - 0.5) * size * 4 + Math.cos(tilt) * k * size * 0.52,
+        z = cz + (r() - 0.5) * size * 2 + Math.sin(tilt) * k * size * 0.52;
+      const width = size * (0.42 + r() * 0.94),
+        y = op.height(x, z);
+      if (!clear(x, z, width * 1.8) || y < 0) continue;
+      // Nothing loose comes to rest on a cliff.
+      const drop = Math.hypot(op.height(x + 3, z) - op.height(x - 3, z), op.height(x, z + 3) - op.height(x, z - 3)) / 6;
+      if (drop > 0.9) continue;
+      const top = width * scale * (0.44 + r() * 1.15),
+        n = big ? 6 : 4;
+      const depth = width * (0.48 + 0.35 * r()),
+        lean = (r() - 0.38) * 0.58;
+      const layers = big ? (sand ? [0, 0.27, 0.34, 0.72, 0.86, 1] : [0, 0.7, 1]) : [0, 1];
+      const base = ice ? cast(p, 0x475864) : p.land[3],
+        cap = ice ? cast(p, 0xd4dde3) : coal ? 0x443534 : p.land[4];
+      const phase = tilt + r() * 0.57;
+      const ring = layers.map((f, j) =>
+        Array.from({ length: n }, (_, v): Point => {
+          const a = (v * tau) / n + phase,
+            s = (0.81 + r() * 0.32) * (j === 0 ? 1.2 : sand && j % 2 === 0 ? 0.98 : 1 - 0.29 * f);
+          // Embed the toe on the downhill side even where a cut is steeper
+          // than the boulder itself. A horizontal open base can show daylight.
+          const X = x + Math.cos(a) * width * s + top * f * lean,
+            Z = z + Math.sin(a) * depth * s;
+          const root = j === 0 ? Math.min(y - width, op.height(X, Z) - 0.9 - width * 0.29) : 0;
+          return [X, j === 0 ? root : y + top * f + Math.sin(a) * width * 0.14, Z];
+        }),
+      );
+      for (let v = 0; v < n; v++) {
+        const j = (v + 1) % n;
+        for (let q = 1; q < layers.length; q++) {
+          const a = ring[q - 1]!,
+            b = ring[q]!;
+          const factor =
+            ice && q === layers.length - 1 ? 0.77 : sand && q === 2 ? 0.13 : coal ? r() * 0.56 : 0.12 + r() * 0.48;
+          g.quad(a[v]!, b[v]!, b[j]!, a[j]!, tone(base, cap, factor, 0.82 + r() * 0.32));
+        }
+        const topRing = ring.at(-1)!;
+        g.tri(topRing[v]!, topRing[j]!, [x + lean * top, y + top * (big ? 1.032 : 1.36), z], cap);
+      }
+    }
+  }
+}

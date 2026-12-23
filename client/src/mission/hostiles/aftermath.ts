@@ -2,7 +2,7 @@
 // and deposits are already in the cell. The same 60 native pixels as the standing Dorset equal 1.85 m.
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
-import { lying } from '../scene/destruction.ts';
+import { lying } from '../scene/level.ts';
 import { groundStamp } from '../scene/effects.ts';
 import { bloodCel } from './blood.ts';
 import { interrupt } from './aftermathFinish.ts';

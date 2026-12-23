@@ -36,6 +36,10 @@ pub struct Run {
     pub(crate) yard_route_until: f64,
     pub(crate) routing: Option<alloc::boxed::Box<crate::foes::routing::Routes>>,
     pub damage: crate::destruction::Damage,
+    /// The ground of a mission that has its own. The opening has none and stands on its wreck, its yard and its deck.
+    pub land: Option<alloc::boxed::Box<crate::land::Land>>,
+    /// The mission there, where it is to hold a place.
+    pub(crate) hold: Option<alloc::boxed::Box<crate::hold::Hold>>,
     pub profile: Profile,
     /// The shell's `saved`: the last file saved, normalized, which the crossing resumes. Practice never touches it.
     pub saved: Option<Profile>,
@@ -182,6 +186,8 @@ impl Run {
             yard_route_until: 0.,
             routing: None,
             damage: crate::destruction::Damage::default(),
+            land: None,
+            hold: None,
             paused: false,
             marks: Vec::new(),
             discharge: None,
@@ -355,7 +361,7 @@ impl Run {
             t: -delay,
             stagger: None,
             contact: None,
-            lift: if self.outside() { 0. } else { crate::foes::navigation::footing(x, z) },
+            lift: self.footing(x, z),
             appearance: if delay > 0.0 { 0.0 } else { 1.0 },
             hp: 0.0,
             full: 0.0,
@@ -363,6 +369,8 @@ impl Run {
             age: 0.0,
             hurt: 0.0,
             cool: if kind == Kind::Bulwark { 1.72 } else { 0.6 },
+            after: crate::foes::siege::Quarry::Player,
+            lost: 0.0,
             mask: 0,
             parts: if kind == Kind::Bulwark { crate::foes::BULWARK_HEALTH } else { [6.0, 6.0, 9.0] },
             round: 0,
@@ -416,6 +424,11 @@ impl Run {
             Some((_, held)) => *held = rounds,
             None => self.ammo.push((gun, rounds)),
         }
+    }
+
+    /// Whether one of the opening's stores is here for the taking, or the shooting.
+    pub(crate) fn stocked(&self, store: &crate::tables::Store) -> bool {
+        self.land.is_none() && store.out == self.outside() && !self.is_used(store.id)
     }
 
     /// Whether the store with `id` has been used.

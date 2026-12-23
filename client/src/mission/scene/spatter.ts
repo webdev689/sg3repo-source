@@ -1,6 +1,5 @@
 // The scale of a wound is in the target's native pixels. A droplet inherits the
 // point of release and shot direction, even if either body turns or walks away.
-import { deckLevel } from '../wreck/incline.ts';
 import type { Picture, Point } from '../render/g.ts';
 import { bloodCel, scarred } from '../hostiles/blood.ts';
 import { bladeFlight } from '../hostiles/sever.ts';
@@ -10,7 +9,7 @@ import { Hostiles } from './elsewhere.ts';
 import { flickerGround, dryTime, surfaceFor, type Cut } from './trauma.ts';
 import { g, outside, prefs, run } from './frame.ts';
 import { groundStamp } from './effects.ts';
-import { groundAt } from './destruction.ts';
+import { groundAt, standing } from './level.ts';
 import { clamp, cos, ease, enemySize, max, min, pi, sin, stature } from './shared.ts';
 
 function visible(p: Spot, radius: number) {
@@ -21,7 +20,7 @@ function visible(p: Spot, radius: number) {
 /** How far blood lies over the ground, metres. */
 const film = 0.026;
 function ground(p: Spot) {
-  return outside() ? groundAt(p.x, p.z) : deckLevel(run.ramps ?? [], p.x, p.z);
+  return outside() ? groundAt(p.x, p.z) : standing(run.ramps, p.x, p.z);
 }
 const floor = (p: Spot) => film + ground(p);
 function lay(c: Picture, p: Spot, size: number, yaw = 0, rise = 0) {

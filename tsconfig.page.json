@@ -11,7 +11,20 @@
     "site/panel",
     "tools/sound/bench.ts",
     "tools/sound/tell.ts",
-    "tools/sound/board"
+    "tools/sound/board",
+    "tools/survey/*.ts"
   ],
-  "exclude": ["client/**/*.test.ts", "site/panel/*.test.ts", "site/panel/*ForTests.ts"]
+  "exclude": [
+    "client/**/*.test.ts",
+    "site/panel/*.test.ts",
+    "site/panel/*ForTests.ts",
+    "tools/survey/worker.ts",
+    "tools/survey/build.ts",
+    "tools/survey/sheets.ts",
+    "tools/survey/sortieView.ts",
+    "tools/survey/sweep.ts",
+    "tools/survey/regionCheck.ts",
+    "tools/survey/*.test.ts",
+    "tools/survey/*.check.ts"
+  ]
 }
