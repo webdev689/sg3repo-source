@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { MUSIC } from '../platform/soundSheet.ts';
 import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
 import { BEAT } from './scoreTables.ts';
@@ -9,6 +10,7 @@ test("the vessel's own theme plays aboard, and each music after a fight or a fli
   const score = new Score(load);
   score.unlock(audio);
   let last: number | undefined;
+  let beat = BEAT;
   for (const name of ['title', 'arrival', 'vessel', 'title', 'sky', 'arrival']) {
     context.currentTime += 5.03;
     const before = voices.length;
@@ -16,11 +18,12 @@ test("the vessel's own theme plays aboard, and each music after a fight or a fli
     await score.ready();
     const start = voices.slice(before).find((voice) => voice.loop && voice.offset === 0)!.startTime!;
     if (last !== undefined) {
-      const passed = (start - last) / BEAT;
+      const passed = (start - last) / beat;
       assert.ok(Math.abs(passed - Math.round(passed)) < 1e-6, `${name}, ${passed} beats after the music before it`);
-      assert.ok(start - context.currentTime <= BEAT + 0.012, 'never waits longer than a beat');
+      assert.ok(start - context.currentTime <= beat + 0.012, 'never waits longer than a beat');
     }
     last = start;
+    beat = MUSIC[name]?.beat ?? BEAT;
     if (name === 'arrival') assert.ok(files.includes('music/vessel'), 'fetched on the way home');
   }
   assert.equal(score.state().error, '');

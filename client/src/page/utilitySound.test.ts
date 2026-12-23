@@ -3,33 +3,30 @@ import { test } from 'node:test';
 import { studio } from './scoreForTests.ts';
 import { UtilitySound } from './utilitySound.ts';
 
-test('repair starts once, continues on the exact seam, then releases both voices into the stop take', async () => {
-  const { audio, load, voices, files, context } = studio({ 'mission/utility/run': 0.3 });
+test('the tool starts once, runs in a loop until it stops, and its stop fades in', async () => {
+  const { audio, load, voices, files, context } = studio();
   const dry = audio.createGain();
   const sound = new UtilitySound(audio, { dry }, load);
   await Promise.all([sound.prepare('repairTool'), sound.trigger('start'), sound.trigger('start')]);
-  assert.deepEqual(files, ['mission/utility/start', 'mission/utility/run', 'mission/utility/stop']);
-  assert.deepEqual(
-    voices.map((voice) => voice.loop),
-    [false, true],
-  );
-  const [start, run] = voices;
-  assert.equal(start!.next!.next, dry);
-  assert.equal(start!.next!.gain.value, run!.next!.gain.value);
-  assert.equal(run!.startTime, start!.startTime! + 1); // The score fixture decodes one second per take.
+  assert.deepEqual(files, ['freesound/utility.start', 'freesound/utility.stop']);
   context.currentTime += 0.35;
   await sound.trigger('stop');
   await sound.trigger('stop');
-  assert.equal(voices.length, 3);
-  assert.equal(voices[2]!.buffer!.file, 'mission/utility/stop');
-  assert.equal(voices[2]!.next!.gain.ramps[0]![1], voices[2]!.startTime! + 0.015);
-  for (const voice of [start!, run!]) {
-    assert.deepEqual(voice.next!.gain.ramps.at(-1), [0, context.currentTime + 0.016]);
-    assert.ok(voice.stopTime! < run!.startTime);
-  }
+  assert.deepEqual(
+    voices.map(({ buffer, loop }) => [buffer!.file, loop]),
+    [
+      ['freesound/utility.start', true],
+      ['freesound/utility.stop', false],
+    ],
+  );
+  const [run, stop] = voices;
+  assert.equal(run!.next!.next, dry);
+  assert.deepEqual(run!.next!.gain.ramps.at(-1), [0, context.currentTime + 0.016]);
+  assert.ok(run!.stopTime);
+  assert.equal(stop!.next!.gain.ramps[0]![1], stop!.startTime! + 0.015);
 });
 
-test('a cancelled decode cannot start the drill, a late join skips the start, and a scene change cuts the loop', async () => {
+test('a cancelled decode cannot start the tool, a late one still joins, and a scene change cuts the loop', async () => {
   const { audio, context, load, voices } = studio();
   const sound = new UtilitySound(audio, { dry: audio.createGain() }, load);
   const cold = sound.trigger('start');
@@ -41,7 +38,6 @@ test('a cancelled decode cannot start the drill, a late join skips the start, an
   await joined;
   assert.equal(voices.length, 1);
   assert.equal(voices[0]!.loop, true);
-  assert.ok(Math.abs(voices[0]!.offset! - 0.198) < 1e-6);
   sound.stop();
   assert.ok(voices[0]!.stopTime);
 });

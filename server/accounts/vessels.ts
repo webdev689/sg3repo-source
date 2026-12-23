@@ -1,11 +1,11 @@
 /**
- * The vessel a Company is aboard together: its leader's. The vessel's room asks here who of those in it may stay, and
- * whose colours it flies.
+ * A commander's vessel as their file has it, and the one a Company is aboard together: its leader's. The vessel's room
+ * asks here who of those in it may stay, and whose colours it flies.
  */
 
 import { SLOTS, savedGame } from '../../shared/rooms/roomNames.ts';
 import type { Db } from './database.ts';
-import { blocked } from './names.ts';
+import { blocked, callsignOf, reserved } from './names.ts';
 import type { Present } from './places.ts';
 
 /** A commander's vessel as their file has it: its name, empty where others should not read it, its livery's code, and
@@ -14,6 +14,44 @@ export interface Vessel {
   readonly name: string;
   readonly livery: number;
   readonly pledge: string | null;
+}
+
+/** The livery of a vessel from before they were painted: no paint's code, so every page shows its bare steel. */
+export const UNPAINTED = -1;
+
+/** What others see of a commander who has a vessel: their callsign, the planet they are at, and the vessel. */
+export interface Commander {
+  readonly callsign: string;
+  readonly planet: string;
+  readonly vessel: Vessel;
+}
+
+/** The commander `account` has in `slot`, or the one of theirs last played where it is not said; null for one with no
+ *  vessel yet, whose story has not come that far. */
+export async function commanderOf(database: Db, account: string, slot?: number): Promise<Commander | null> {
+  const slots = slot === undefined ? Array.from({ length: SLOTS }, (_none, each) => each) : [slot];
+  const row = await database
+    .prepare(
+      `SELECT json_extract(body, '$.alias') AS alias, json_extract(body, '$.planet') AS planet,
+         json_extract(body, '$.intro.vessel') AS name, json_extract(body, '$.intro.livery') AS livery,
+         json_extract(body, '$.pledge') AS pledge
+       FROM saves WHERE account_id = ?1 AND game IN (SELECT value FROM json_each(?2))
+       AND json_extract(body, '$.cleared') = 1 ORDER BY saved_at DESC LIMIT 1`,
+    )
+    .bind(account, JSON.stringify(slots.map(savedGame)))
+    .first<Record<'alias' | 'planet' | 'name' | 'pledge', string | null> & { livery: number | null }>();
+  if (!row) return null;
+  // A file from before the vessels were named has none: its page flies the Iron Vow, as a name of null has it here.
+  const name = row.name ?? 'Iron Vow';
+  return {
+    callsign: callsignOf(row.alias),
+    planet: row.planet ?? 'Raum',
+    vessel: {
+      name: blocked(name) || reserved(name) ? '' : name,
+      livery: row.livery ?? UNPAINTED,
+      pledge: row.pledge,
+    },
+  };
 }
 
 /** Whom of `people`, those in the vessel of `company`, to let go, as they are not in it; and the vessel: that of the
@@ -35,18 +73,5 @@ export async function aboard(
   const [first] = results;
   if (!first) return { gone, vessel: null };
   const there = people.find(({ account }) => account === first.leader)?.slot;
-  const slots = there === undefined ? Array.from({ length: SLOTS }, (_none, slot) => slot) : [there];
-  // A file from before the vessels were named has none: its page flies the Iron Vow, as a name of null has it here.
-  const row = await database
-    .prepare(
-      `SELECT json_extract(body, '$.intro.vessel') AS name, json_extract(body, '$.intro.livery') AS livery,
-         json_extract(body, '$.pledge') AS pledge
-       FROM saves WHERE account_id = ?1 AND game IN (SELECT value FROM json_each(?2))
-       AND json_extract(body, '$.cleared') = 1 ORDER BY saved_at DESC LIMIT 1`,
-    )
-    .bind(first.leader, JSON.stringify(slots.map(savedGame)))
-    .first<{ name: string | null; livery: number | null; pledge: string | null }>();
-  if (!row) return { gone, vessel: null };
-  const name = row.name ?? 'Iron Vow';
-  return { gone, vessel: { name: blocked(name) ? '' : name, livery: row.livery ?? 0, pledge: row.pledge } };
+  return { gone, vessel: (await commanderOf(database, first.leader, there))?.vessel ?? null };
 }

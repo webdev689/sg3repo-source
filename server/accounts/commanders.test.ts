@@ -45,7 +45,7 @@ test('a deleted commander is gone, with the other slots and the other accounts a
   const left = ['{"alias":"Mine0"}', null, null, null];
   assert.deepEqual((await dropped(mine, 1)).body['files'], left, 'answered as the slots stand now');
   assert.deepEqual((await listed(mine))['files'], left);
-  assert.equal(await loadSave(database, await idOf(theirs), savedGame(1)), '{"alias":"Theirs"}');
+  assert.equal(await loadSave(database, await idOf(theirs), savedGame(1), 0), '{"alias":"Theirs"}');
   assert.equal((await dropped(mine, 1)).status, 200, 'an empty slot deleted stays empty');
 });
 

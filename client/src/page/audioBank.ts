@@ -1,22 +1,22 @@
 // The game's sound bank. Files are addressed by hash, onsets by simulation event.
-import { passage } from './passage.ts';
+import { passage, together } from './passage.ts';
 import { clockedBuffer } from './clockedBuffer.ts';
 import { flickerSounds } from './flickerSound.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
 import { ART, fetchArt, type ArtName } from '../platform/art.ts';
-import { SOUNDS } from '../platform/soundSheet.ts';
+import { MUSIC, SOUNDS, takesOf } from '../platform/soundSheet.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
 export async function fetchAudio(name: ArtName): Promise<ArrayBuffer> {
   return (await fetchArt(name)).arrayBuffer();
 }
-/** What the crossing and the survey play first: the mission's index, its effects, the title's theme and its bridge's
+/** What the crossing and the survey play first: the mission's index, its effects, the title's music and its bridge's
  *  hum, the convoy's thruster and the full outdoor ambience. */
 const EARLY = [
   'audio-v3/index',
   'audio-v3/effects',
-  'audio-v3/theme-title',
+  'album/title',
   'freesound/hum',
   'audio-v3/thruster',
   'studio/index',
@@ -65,20 +65,18 @@ export interface Sample {
   /** A take's gain where it is used, apart from its file's level: a one-shot plays by the rule (`soundMeasure.ts`)
    *  and this, where a sound built of several plays by its `gain`. */
   readonly route?: number;
-  /** The rule's level for it where its own recording does not set it: a fall's, from all its directions. */
-  readonly level?: number;
   readonly rate: number;
   /** A take built while one of its parts failed to load: it plays, and the next ask builds it again. */
   readonly partial?: boolean;
 }
 
-// First Lights and the picked effects share the v3 index. The flight over Raum's outdoor loop and
-// the wreck's hull contacts come from the studio, independently of the music routes.
+// The effects and rooms are the v3 mix's. The flight over Raum's outdoor loop and the wreck's hull contacts come from
+// the studio, and the music from files of its own.
 /** The flight over Raum's room: the open air the owner picked for it alone, in the place of the studio's loop. */
 export const SURVEY_ROOM = 'survey.room';
 const OUTDOORS = 'orbit.room.flats';
 /** The recordings the sheet's sounds play. One the owner picked on Freesound is a file of its own. */
-const recordings = () => new Set(Object.values(SOUNDS).flatMap(({ recording }) => recording ?? []));
+const recordings = () => new Set(Object.values(SOUNDS).flatMap(takesOf));
 const pickOf = (id: string) => 'freesound/' + id;
 const picked = (id: string) => Object.hasOwn(ART, pickOf(id)) && recordings().has(id);
 /** The first sounds a run needs, whose recordings are readied before the long collapses, which would otherwise hold the
@@ -90,8 +88,16 @@ const PASSED = [
 ];
 /** The menus' sounds play on their own context (`panelSound.ts`), and a Flicker's come in one sheet as it nears. */
 const ELSEWHERE = /^(?:menu\.|court\.(?:buy|refuse)$|orbit\.flicker)/;
-/** The Iron Vow's own theme, composed as the game is deployed (tools/stargrim/derive_vessel.py). */
-const VESSEL = 'orbit.score.vessel.0';
+/** Music with a file of its own that loops as it is: the Iron Vow's theme, composed as the game is deployed
+ *  (tools/stargrim/derive_vessel.py). */
+const COMPOSED = 'music/';
+/** The first album's tracks (tools/stargrim/derive_album.py), with the seconds each goes round in. */
+// prettier-ignore
+const ALBUM: Readonly<Record<string, number>> = {
+  'album/title': 19.2, 'album/survey': 19.2, 'album/wreck': 19.2, 'album/identity': 38.4, 'album/signal': 19.2,
+  'album/hunt': 38.4, 'album/bulwark': 38.4, 'album/release': 19.2, 'album/sky': 19.2, 'album/siege': 38.4,
+  'album/arrival': 28.8, 'album/aftermath': 28.8,
+};
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
 type Index = keyof typeof INDEXES;
 type Decoder = Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>;
@@ -244,22 +250,8 @@ export class AudioBank {
         });
       return this.formation;
     }
-    if (id === 'v6/signal' || id === 'v6/wreck') {
-      let pending = this.decoded.get(id);
-      if (!pending) {
-        pending = retryAudio(
-          async () => passage(this.audio, await this.audio.decodeAudioData(await this.load(id))),
-          this.recover,
-        ).catch((error: unknown) => {
-          this.decoded.delete(id);
-          throw error;
-        });
-        this.decoded.set(id, pending);
-      }
-      const take = { buffer: await pending, gain: 1, rate: 1 };
-      this.samples.set(id, take);
-      return take;
-    }
+    const seconds = Object.hasOwn(ALBUM, id) ? ALBUM[id] : undefined;
+    if (seconds) return this.own(id, id, seconds);
     // A failed download leaves the v3 outdoor room while the next gesture retries the pick.
     if (id === SURVEY_ROOM) {
       try {
@@ -274,18 +266,24 @@ export class AudioBank {
       }
     }
     if (picked(id)) return this.own(id, pickOf(id));
-    if (id === VESSEL) return this.own(id, 'music/vessel');
+    if (id.startsWith(COMPOSED)) return this.own(id, id);
     const [mix, from] = await this.mixOf(id);
     return this.resolve(mix, from, id);
   }
 
-  /** A file of its own, which needs no mix: the owner's pick for a sound, or the vessel's theme. */
-  private async own(id: string, name: string): Promise<Sample | undefined> {
+  /** A file of its own, which needs no mix: the owner's pick for a sound, or music. A track of the album is cut to the
+   *  `seconds` it goes round in, and a fight's plays with its drums, a second file. */
+  private async own(id: string, name: string, seconds?: number): Promise<Sample | undefined> {
     if (!Object.hasOwn(ART, name)) return undefined;
     let pending = this.decoded.get(name);
     if (!pending) {
+      const read = async (file: string) => this.audio.decodeAudioData(await this.load(file as ArtName));
+      const parts = [name, name + '.drums'].filter((file) => Object.hasOwn(ART, file));
       pending = retryAudio(
-        async () => this.audio.decodeAudioData(await this.load(name as ArtName)),
+        async () =>
+          seconds
+            ? together(await Promise.all(parts.map(async (part) => passage(this.audio, await read(part), seconds))))
+            : read(name),
         this.recover,
       ).catch((error: unknown) => {
         this.decoded.delete(name);
@@ -303,18 +301,18 @@ export class AudioBank {
   ahead(cue: string): void {
     const next =
       cue === 'title'
-        ? [SURVEY_ROOM, 'orbit.score.survey.0']
+        ? [SURVEY_ROOM, MUSIC['survey']?.piece]
         : cue === 'survey'
-          ? ['orbit.room.gallery', 'orbit.score.wreck.0']
+          ? ['orbit.room.gallery', MUSIC['wreck']?.piece]
           : cue === 'signal' || cue === 'triage'
-            ? ['orbit.room.vault', 'orbit.score.hunt.0', 'orbit.score.hunt.1', 'v6/signal', 'v6/wreck']
+            ? ['orbit.room.vault', ...['hunt', 'pumps', 'quarantine'].map((name) => MUSIC[name]?.piece)]
             : // A checkpoint can start immediately outside Quarantine.
               cue === 'pumps'
-              ? ['v6/wreck']
+              ? [MUSIC['quarantine']?.piece]
               : cue === 'arrival'
-                ? [VESSEL]
+                ? [MUSIC['vessel']?.piece]
                 : [];
-    for (const key of next) void this.buffer(key).catch(() => undefined);
+    for (const key of next) if (key) void this.buffer(key).catch(() => undefined);
   }
 
   /** Warm just the mission effects. Music and room beds load as a scene asks for them. */
@@ -341,7 +339,7 @@ export class AudioBank {
       };
       await Promise.all(Array.from({ length: 5 }, next));
     };
-    const first = FIRST.flatMap((name) => SOUNDS[name]?.recording ?? []);
+    const first = FIRST.flatMap((name) => takesOf(SOUNDS[name]!));
     const all = [...new Set([...first, ...PASSED, ...recordings()])].filter((id) => !ELSEWHERE.test(id));
     const contact = (id: string) => id.startsWith('hull.');
     await fill(

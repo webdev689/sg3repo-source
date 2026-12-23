@@ -11,12 +11,13 @@ export const SAVE_MOST = 8192;
 /** A game's name, as the rooms give it. */
 export const GAME = /^[a-z0-9.-]{1,64}$/;
 
-/** The save `account` keeps for `game`, or null when it has none. */
-export async function loadSave(database: Db, account: string, game: string): Promise<string | null> {
+/** The save `account` keeps for `game`, or null when it has none. Its `saved_at` is now, as a room loads the one being
+ *  played: a commander who comes back and has nothing to save is still the one last played. */
+export async function loadSave(database: Db, account: string, game: string, now: number): Promise<string | null> {
   if (!GAME.test(game)) return null;
   const row = await database
-    .prepare('SELECT body FROM saves WHERE account_id = ?1 AND game = ?2')
-    .bind(account, game)
+    .prepare('UPDATE saves SET saved_at = ?3 WHERE account_id = ?1 AND game = ?2 RETURNING body')
+    .bind(account, game, now)
     .first<{ body: string }>();
   return row?.body ?? null;
 }

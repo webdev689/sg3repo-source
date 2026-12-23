@@ -67,6 +67,7 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 | `POST /v1/discord/finish` | a live session | Cloudflare's 240 a minute per address | Links Discord, or answers a session for the account it is linked to |
 | `POST /v1/ticket` | a live session | Cloudflare's 240 a minute per address first; then 600 an hour per account, above two tabs' tries at a full room (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none), and for the city the copy to ask first |
 | `POST /v1/social` | a live session | Cloudflare's 240 a minute per address | The player's friends, Company, requests, invites and blocks ([[Friends and Companies]]) |
+| `POST /v1/orbit` | a live session | Cloudflare's 240 a minute per address | Says which commander is on deck, and answers whose vessels are around the planet ([[The Shared Orbit]]) |
 | `POST /v1/social/ask` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Asks one thing of another player, or leaves the Company, and answers the same |
 | `GET /v1/commanders` | a live session | Cloudflare's 240 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
 | `POST /v1/commanders/delete` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Deletes the commander in one slot, and answers what is left |
@@ -113,7 +114,8 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   the accounts trust the rooms: the service binding is the only way in.
 - **Saves.** Each account keeps one save for each of its four commanders (`saves.ts`, `savedGame` in
   `shared/rooms/roomNames.ts`): the room loads the one its ticket's slot names when a player joins, and keeps it each
-  time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. A save is JSON
+  time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. The one loaded or kept
+  last is the commander last played, whose vessel a Company is aboard and whose faction Discord shows. A save is JSON
   of at most 8 KB under a game's name, and goes with its account.
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
   account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.
@@ -125,10 +127,10 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 - **Every body** is read up to 2,048 bytes however it is sent, by its declared length and by counting the bytes, then
   parsed. Anything that throws is answered as JSON: 409 for a write a constraint refused, else 500.
 - **Housekeeping** runs on the hour, by a Cron Trigger, never on a request: counts whose window ended (so an address in
-  a key lives about two hours at most), tickets past their minute, Discord
-  sign-ins past their ten, invites to a Company past their ten, places in the city past their word, and guests unused
-  30 days and not linked to Discord, each with all that hangs off it. A lapsed named session is kept until its browser
-  comes back to be told it lapsed, or the account's 20 end it.
+  a key lives about two hours at most), tickets past their minute, Discord sign-ins past their ten, invites to a Company
+  past their ten, places in the city or around a planet past their word, and guests unused 30 days and not linked to
+  Discord, each with all that hangs off it. A lapsed named session is kept until its browser comes back to be told it
+  lapsed, or the account's 20 end it.
 - **Migrations** (`server/accounts/migrations/`) only ever move forward, and each is written so the code before it
   and after it both run on it, whichever deploys first.
 - **Tests** run every rule on `node:sqlite` in memory, made by the real migrations, behind the same slice of D1 the

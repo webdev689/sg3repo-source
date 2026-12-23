@@ -73,6 +73,18 @@ test('one aboard their leader’s vessel flies its name, colours and Foundry, an
   assert.equal(company.arrival(), null);
 });
 
+test('with others round the planet, the menu lists them after those aboard, and names the planet', async () => {
+  const { company, boards, drawn } = deck('Ben');
+  assert.equal(company.aboardOf, null, 'not on the deck yet');
+  await boards(HERON);
+  assert.equal(company.aboardOf, 'Ben');
+  const around = [{ id: '@Cal', name: 'Rook', level: 1, title: 'Red Wake', online: true }];
+  const { location, game } = company.roster({ ...mine, planet: 'Raum' }, around)!;
+  assert.deepEqual([location, game.map(({ name }) => name)], ['Raum', ['Wren', 'Harrow', 'Rook']]);
+  await drawn(null);
+  assert.equal(company.aboardOf, null);
+});
+
 test('one who leaves the Company on the deck is listed aboard their own vessel alone', async () => {
   const { company, boards, drawn, led } = deck('Ben');
   await boards(HERON);

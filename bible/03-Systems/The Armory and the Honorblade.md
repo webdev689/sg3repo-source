@@ -43,6 +43,8 @@ code:
   - client/src/mission/crew/outfit.ts
   - client/src/mission/crew/outfit.test.ts
   - client/src/mission/crew/uniform.ts
+  - tools/stargrim/bake_barrage.py
+  - tools/stargrim/barrage_hand.py
   - tools/stargrim/derive_armory.py
   - tools/stargrim/test_derive_armory.py
   - tools/stargrim/armory.cjs.in
@@ -77,7 +79,8 @@ with the Honorblade.
   The Marshal uses 75% of its original impulse in ready and the full stroke down the sights.
 - **First-person reloads** hold the gun and hands together for four room ticks per pose, following the
   Honorblade's 15 fps timing. The fitted weapon still determines duration, ammo, belt and reservoir timing.
-  Third-person actors and the sound cues use their original clocks.
+  Third-person actors and the sound cues use their original clocks. Barrage's reload is its own
+  ([[Barrage Is Loaded Low, Round by Round]]).
 - **Armory exchanges** use the existing Use action. The room keeps one empty mount for the primary,
   preserves the exact magazine and reserve fractions, and saves changed fittings against their original
   variants. A swap cannot cancel a reload, burst, vent or field treatment. Wall art and supports are
@@ -137,8 +140,10 @@ with the Honorblade.
   the art Worker serves. The Armory's 51 long gun views have the bionic arm painted into the gun, so
   `derive_armory.py` adds the `long-gun-hands` pack, volume 15: a hand in each of the six skin tones over the steel
   one, for every frame, with the gun painted back in beside its thinner thumb. It refuses a pack that misses a view, a
-  tone or a frame. The bionic hand draws nothing over the gun ([[The Long Guns Get Human Arms, Shaded by Claude]]). In
-  first person only the fitted sight's pages are decoded, from one file. The third-person actors wait for a mission
+  tone or a frame. The bionic hand draws nothing over the gun ([[The Long Guns Get Human Arms, Shaded by Claude]]).
+  `bake_barrage.py` then draws Barrage's reload over its own cels in the pinned environment: one jointed solid gives
+  the bionic hand and all six skins, the belt and the bolt's handle, for each sight and each count of rounds. In first
+  person only the fitted sight's pages are decoded, from one file. The third-person actors wait for a mission
   with a second player ([[The Armed Soldier Stays, for Other Players to See]]). The commander's hands and the utility
   slot's pictures that fail are asked for again the same way.
 

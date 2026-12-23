@@ -5,24 +5,36 @@ import options from './options.json' with { type: 'json' };
 /** The sheet's parts whose lines the board sets: `sounds.json`'s own names for them. */
 export type Kind = 'sounds' | 'recorded' | 'music' | 'rooms';
 /** A line of the sheet, as its JSON holds it. */
-export type Line = Readonly<Record<string, unknown>> & { readonly use: string; readonly level?: number };
+export type Line = Readonly<Record<string, unknown>> & {
+  readonly use: string;
+  readonly level?: number;
+  readonly recording?: string;
+  readonly takes?: readonly number[];
+};
 
-/** Something the board offers in a sound's place: a Freesound recording and how it is cut, or for music what plays. */
-export interface Option {
-  readonly id: string;
-  readonly words: string;
-  /** What it sets on the sound's line. */
-  readonly set: Readonly<Record<string, unknown>>;
+/** A Freesound recording and how it is cut. */
+export interface Cut {
   readonly freesound?: number;
   readonly title?: string;
   readonly author?: string;
-  /** The cue (tools/freesound/cues.json) whose pick this cuts another way. */
-  readonly again?: string;
   readonly cut?: readonly number[];
   readonly mono?: boolean;
   readonly gain?: number;
   readonly fade?: number;
   readonly pace?: number;
+  /** The seconds a loop's end takes to run into its start; without it, it plays once. */
+  readonly loop?: number;
+}
+/** Something the board offers in a sound's place: a recording, or for music what plays. */
+export interface Option extends Cut {
+  readonly id: string;
+  readonly words: string;
+  /** What it sets on the sound's line. */
+  readonly set: Readonly<Record<string, unknown>>;
+  /** The cue (tools/freesound/cues.json) whose pick this cuts another way. */
+  readonly again?: string;
+  /** Its other takes, which play in turn with it. */
+  readonly others?: readonly Cut[];
 }
 export interface Offer {
   readonly kind: Kind;
@@ -32,6 +44,13 @@ export interface Offer {
   readonly options: readonly Option[];
 }
 export const OFFERS = options.offers as readonly Offer[];
+
+/** Each take of an option: the recording's name, its cut, and its file beside the page. An MP3 would gap a loop. */
+export const takesIn = (option: Option) =>
+  [option, ...(option.others ?? [])].map((cut: Cut, index) => {
+    const id = `${option.id}${index ? `.${index + 1}` : ''}`;
+    return { id, cut, file: `options/${id}.${cut.loop ? 'wav' : 'mp3'}` };
+  });
 
 /** The owner's pick for one row of the board, as the page's database keeps it. */
 export interface Pick {
@@ -64,7 +83,9 @@ export const namesOf = (kind: Kind, name: string): readonly string[] => offerFor
 
 /** What of `line` a pick changes, so a save is known to be of the sound the game has now. */
 export const settingOf = (line: Line): string =>
-  ['recording', 'level', 'piece', 'plays'].map((key) => JSON.stringify(line[key] ?? '')).join(' ');
+  ['recording', 'level', 'piece', 'plays', ...(line.takes ? ['takes'] : [])]
+    .map((key) => JSON.stringify(line[key] ?? ''))
+    .join(' ');
 
 /** Where the page finds a file of the art. claude.ai serves no FLAC and no pack to a page, so each goes as base 64. */
 export const servedAs = (from: string, hash: string): string =>
@@ -75,11 +96,12 @@ const cents = (value: number) => Math.round(value * 100) / 100;
 export function chosen(line: Line, option: Option | undefined, volume: number): Line {
   const next: Record<string, unknown> = { ...line };
   if (option) {
-    // The old recording's speed, its slow start and its wait for a pick go with it.
-    if ('recording' in option.set) for (const gone of ['rate', 'hits', 'waits']) delete next[gone];
+    // The old recording's speed, its takes, its slow start and its wait for a pick go with it.
+    if ('recording' in option.set) for (const gone of ['rate', 'takes', 'hits', 'waits']) delete next[gone];
     Object.assign(next, option.set);
     // Music that no longer plays has no level.
     if ('plays' in option.set) for (const gone of ['level', 'piece']) delete next[gone];
+    if ('piece' in option.set) delete next['plays'];
   }
   // A volume set by ear is the owner's pick, so the sound waits for none.
   if (volume) delete next['waits'];
