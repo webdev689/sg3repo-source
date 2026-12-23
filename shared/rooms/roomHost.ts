@@ -64,8 +64,7 @@ export const PLACEHOLDER_PLACES_PER_NETWORK = 4;
  *  once. */
 export const JOINING_PER_NETWORK = 2 * PLACEHOLDER_PLACES_PER_NETWORK;
 /** The most sockets a room holds at once, however many networks open them: every answer goes to every socket that
- *  plays, and the per-network limits alone let many networks open sockets without end. Four times the room's sixteen
- *  places, so each player's rejoin, beside the socket a dropped link left, still finds room. */
+ *  plays, and the per-network limits alone let many networks open sockets without end. */
 export const SOCKETS_MOST = 64;
 /** How far a player in a room online may fall behind in new inputs, one every two ticks, before they are let go,
  *  milliseconds: a page sends a new input every tick while it plays, so only one that stopped (a hidden tab, a closed
@@ -131,9 +130,11 @@ export class RoomHost {
     this.hosting = hosting;
   }
 
-  /** How many sockets it holds: those that play, and those that wait to. */
-  get held(): number {
-    return this.sockets.size;
+  /** Whether a copy of a place that holds `places` takes a join from `network`, or the next should. Judged on every
+   *  socket held, those still signing in too, so two who join at once do not both take the last place. */
+  takes(network: string, places: number): boolean {
+    const near = [...this.sockets.values()].filter((held) => held.network === network).length;
+    return this.sockets.size < places && near < PLACEHOLDER_PLACES_PER_NETWORK;
   }
 
   /** A socket opened from `network` (as its limits key it): it has `HELLO_WAIT_MS` to say hello and be signed in. */

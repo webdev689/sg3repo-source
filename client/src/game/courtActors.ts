@@ -9,7 +9,21 @@ import { canvas } from '../mission/crew/pen.ts';
 import { blocked, commanderName, type CommanderPresence } from './commanderPlates.ts';
 
 type Presence = CommanderPresence & { look?: Config; yaw?: number; walking?: boolean };
+/** How far apart in their stride two commanders are, seconds: three frames of the walk and a 24th of one. */
+const AHEAD = 0.2433;
 type VisibleFigure = CourtFigure & { readonly person: Presence };
+
+/** How near a commander is drawn, metres: nearer, they would fill the view. */
+const NEAREST = 0.55;
+/** How many spots there are to land on at Arrivals. */
+export const LANDINGS = 24;
+/** One of them, from the middle, metres: no two are so near that those who land together would not see each other.
+ *  shortcut: two may land on the same spot, 1 landing in 24, unseen until either steps away; a room could deal the
+ *  spots out once squads land together. */
+export function landing(spot: number) {
+  const [out, round] = [0.56 * Math.sqrt(spot), 2.4 * spot];
+  return { x: out * Math.cos(round), z: out * Math.sin(round) };
+}
 
 /** The city measures yaw clockwise from -Z, while native view zero faces the observer. */
 export function courtFacing(yaw: number | undefined, x: number, z: number, eye: V) {
@@ -34,7 +48,7 @@ export function visibleCommanders(
     if (!person || !person.id || person.id === selfId || !Number.isFinite(person.x) || !Number.isFinite(person.z))
       continue;
     const distance = (person.x - eye[0]) ** 2 + (person.z - eye[2]) ** 2;
-    if (!(distance > 0.55 ** 2 && distance < 60 ** 2)) continue;
+    if (!(distance > NEAREST ** 2 && distance < 60 ** 2)) continue;
     if (inFrame && !inFrame(person.x, 1, person.z, 0.735, 0.98, true)) continue;
     if (
       commanderName(person.id) !== person.id ||
@@ -57,7 +71,9 @@ export function visibleCommanders(
   return [...selected.values()];
 }
 
-function member() {
+/** Draws one commander, `ahead` of the city's clock by a time of their own, seconds, so a crowd walks out of step and
+ *  no one frame paints all of them. */
+function member(ahead: number) {
   const portrait = canvas(48, 64);
   const pen = portrait.getContext('2d')!;
   pen.imageSmoothingEnabled = false;
@@ -68,7 +84,7 @@ function member() {
     const { id, x, z, yaw, walking, look } = person;
     const facing = courtFacing(yaw, x, z, eye);
     const clip = walking ? 'walk' : 'idle';
-    const frame = frameOf(rig, clip, time);
+    const frame = frameOf(rig, clip, time + ahead);
     const lookKey = wardrobe(style(look));
     // Face is a portrait-only field. Compare the native costume so in-place edits repaint correctly.
     if (
@@ -120,7 +136,7 @@ export class CourtActors {
           const prior = displaced.shift()!;
           render = this.cache.get(prior)!;
           this.cache.delete(prior);
-        } else render = member();
+        } else render = member(this.cache.size * AHEAD);
         this.cache.set(person.id, render);
       }
       return render(person, time, eye);

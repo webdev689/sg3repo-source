@@ -133,7 +133,6 @@ export async function runGame(
   // The settings the run has, in the page as in the room: those its join carried, then each an act sets.
   let handed = optionsOf(heardPrefs ?? FIRST_PREFS);
   const link = openMissionLink(dial, handed, said, realClock);
-  addEventListener('online', () => link.networkBack());
 
   const galaxy = new GalaxyRoute(device, platform, ARMORY);
   // Online, the city is shared; alone, no one else walks it.
@@ -141,6 +140,7 @@ export async function runGame(
     place.kind === 'online' && accounts
       ? new CourtLink(dialOnline(place.rooms, COURT, accounts, slot), realClock)
       : undefined;
+  addEventListener('online', () => [link, court].forEach((room) => room?.networkBack()));
   const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court));
   let portraitAt = '';
   let actorRequest = 0;

@@ -22,7 +22,7 @@ guest, and the mission's account screen makes an account or signs in to one with
 
 ## The rooms
 
-The rooms online are built, with one placeholder room ([[The Server]]):
+The rooms online are built ([[The Server]], [[The Shared City]]), with two numbers still to choose:
 
 - [[How Long a Player Can Be Away]]
 - [[Players Who Share a Connection]]

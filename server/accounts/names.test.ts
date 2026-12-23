@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BLOCKED } from './blockedWords.ts';
+import { BLOCKED, BLOCKED_WHOLE } from './blockedWords.ts';
 import { blocked, reserved, skeleton, usernameRefusal } from './names.ts';
 
-const SWAPPED: Readonly<Record<string, string>> = { a: '4', e: '3', i: '1', o: '0', s: '5', t: '7' };
+const SWAPPED: Readonly<Record<string, string>> = { a: '4', e: '3', g: '9', i: '1', o: '0', s: '5', t: '7' };
 
 /** The ways a player might dress a root to slip it past: the words are built here, so the test shows none. */
 function dressed(root: string): string[] {
@@ -11,7 +11,7 @@ function dressed(root: string): string[] {
   const ways = [
     root,
     upper,
-    root.replace(/[aeiost]/g, (letter) => SWAPPED[letter] ?? letter),
+    root.replace(/[aegiost]/g, (letter) => SWAPPED[letter] ?? letter),
     root.replace(/a/g, '@').replace(/s/g, '$'),
     `${root}${root.at(-1) ?? ''}${root.at(-1) ?? ''}`,
     [...root].join(' '),
@@ -29,8 +29,26 @@ function dressed(root: string): string[] {
 }
 
 test('a blocked word is found however it is dressed', () => {
-  assert.ok(BLOCKED.length >= 50 && BLOCKED.length <= 80, `${BLOCKED.length} roots`);
+  assert.ok(BLOCKED.length >= 50 && BLOCKED.length <= 90, `${BLOCKED.length} roots`);
   for (const root of BLOCKED) for (const way of dressed(root)) assert.ok(blocked(way), JSON.stringify(way));
+});
+
+test('a root honest names hold is found as a whole word alone, and a code however it is written', () => {
+  for (const root of BLOCKED_WHOLE) {
+    for (const way of [
+      root,
+      root.toUpperCase(),
+      `Big_${root}`,
+      `${root}88`,
+      `The${root[0]?.toUpperCase()}${root.slice(1)}`,
+    ])
+      assert.ok(blocked(way), JSON.stringify(way));
+    assert.equal(blocked(`b${root}el`), false, `inside a word: ${root}`);
+  }
+  const code = `${14}${88}`;
+  assert.ok(blocked(`Ray_${code}`) && blocked(`x${code}x`));
+  assert.ok(blocked('K'.repeat(3)) && blocked(`${'k'.repeat(3)}_Ray`));
+  assert.equal(blocked('Brokkkoli'), false);
 });
 
 test('ordinary words and names pass, those that hold a short root among them', () => {
@@ -61,6 +79,13 @@ test('ordinary words and names pass, those that hold a short root among them', (
     'Hancock',
     'Dickens',
     'Raccoon',
+    'Nazir',
+    'Drapery',
+    'Spicy',
+    'Pakistan',
+    'Torpedo',
+    'Rook99',
+    'Sable-9',
     'Conspicuous',
     'Squawk',
     'Lesbos',
@@ -78,9 +103,22 @@ test('ordinary words and names pass, those that hold a short root among them', (
 test('a name may not claim to speak for the game, whole or as its first or last word', () => {
   const claims = ['Admin', 'ADMIN', 'Adm1n', '4dmin', 'Adrnin', 'Ad_min', 'Admin_Ray', 'Ray_Admin', 'AdminRay'];
   const ours = ['Stargrim', 'STARGRIM', 'St4rgr1m', 'Stargrim_Crew', 'Ray_Stargrim'];
-  for (const name of [...claims, ...ours, 'Moderator', 'GM', 'Gm_Ray', 'Dev', 'Null', 'Guest'])
+  const numbered = ['Admin1', 'Admin01', 'Admin2', '1Admin', 'Admin1_Ray', 'Mod1', 'Stargrim7', 'GM11'];
+  for (const name of [...claims, ...ours, ...numbered, 'Moderator', 'GM', 'Gm_Ray', 'Dev', 'Null', 'Guest'])
     assert.ok(reserved(name), name);
-  const fair = ['Ray_Admin_Bob', 'Adminton', 'Modesty', 'Mood', 'Devon', 'Staffordshire', 'Guesthouse', 'Stargrims'];
+  const fair = [
+    'Devi1',
+    'Titan1',
+    'Modi11',
+    'Ray_Admin_Bob',
+    'Adminton',
+    'Modesty',
+    'Mood',
+    'Devon',
+    'Staffordshire',
+    'Guesthouse',
+    'Stargrims',
+  ];
   for (const name of [...fair, 'G_M_Hopkins', 'Mo_D_Ray']) assert.equal(reserved(name), false, name);
 });
 

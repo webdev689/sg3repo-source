@@ -12,7 +12,7 @@ import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
 import { directoryAnnouncement, inside } from './courtDirectory.ts';
 import { deckControls, vesselHud } from './vesselHud.ts';
-import { courtRoster } from './courtRoster.ts';
+import { RosterFeed } from './courtRoster.ts';
 import { TravelHold } from './travelHold.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { CourtSpeech } from './homeSpeech.ts';
@@ -45,6 +45,7 @@ export class HomeRoute {
   private hidden = false;
   private blocked = false;
   private envoy = false;
+  private readonly roster = new RosterFeed();
   private leaveDesk() {
     if (this.envoy) this.platform.menus({ kind: 'envoy', data: null });
     this.envoy = false;
@@ -237,6 +238,7 @@ export class HomeRoute {
     this.blocked = !!shell.route || shell.wrist.active || (this.source === 'orbit' && shell.paused);
     this.scene?.presence?.frame(this.blocked);
     if (this.blocked) {
+      if (shell.route === 'paused') this.roster.frame(this.platform, shell.profile?.alias ?? '', this.scene?.presence);
       this.input.reset(this.frame?.touch ?? shell.touchMode, this.platform.pad);
       return;
     }
@@ -375,7 +377,7 @@ export class HomeRoute {
       shell.padMode = !!frame.padMode;
       if (openPause) {
         this.blocked = true;
-        shell.togglePause(undefined, courtRoster(frame.alias, this.scene.presence));
+        shell.togglePause(undefined, this.roster.opens(frame.alias, this.scene.presence));
         return;
       }
       this.travel('up', frame.touch);

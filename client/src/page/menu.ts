@@ -162,8 +162,7 @@ export class Menus implements Panel {
       ['drillJump', true],
       ['vaultJump', false],
     ] as const) {
-      const jump = this.part(id);
-      jump.onclick = () => this.choose({ kind: 'practice', drill });
+      this.part(id).onclick = () => this.choose({ kind: 'practice', drill });
     }
   }
   /** What the game said. */
@@ -182,6 +181,9 @@ export class Menus implements Panel {
         this.picture?.close();
         this.picture = said.picture;
         this.drawPortrait();
+        return;
+      case 'roster':
+        this.roster?.told(said.social);
         return;
       case 'account':
         this.account?.heard(said.account, said.done);
@@ -325,14 +327,16 @@ export class Menus implements Panel {
     this.pauseSelect(TAB_COUNT - 1);
     recordFocus(this.part('clear'));
   }
+  /** Lets go of the parts of the menu open that hold something, as it closes or another opens over it. */
+  private letGo(): void {
+    this.foundry?.dispose();
+    this.roster?.dispose();
+    this.foundry = this.roster = this.commanders = this.refused = this.account = null;
+  }
   /** Opens `kind`, in place of any menu open. */
   open(menu: Menu | { readonly kind: 'clear' }): void {
     if (menu.kind === 'commanders' && this.commanders) return this.commanders.update(menu);
-    this.foundry?.dispose();
-    this.foundry = null;
-    this.commanders = this.refused = this.account = null;
-    this.roster?.dispose();
-    this.roster = null;
+    this.letGo();
     const { kind } = menu;
     const { panel } = this;
     this.route = kind;
@@ -513,11 +517,7 @@ export class Menus implements Panel {
 
   /** The menu closes, as the game leaves it. Focus left inside it goes back to the game's canvas. */
   private close(): void {
-    this.foundry?.dispose();
-    this.foundry = null;
-    this.commanders = this.refused = this.account = null;
-    this.roster?.dispose();
-    this.roster = null;
+    this.letGo();
     const held = this.panel.contains(this.page.activeElement);
     this.panel.hidden = true;
     this.panel.innerHTML = '';

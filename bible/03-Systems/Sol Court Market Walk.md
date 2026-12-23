@@ -196,8 +196,7 @@ unassigned guns with serials. Handguns and older purchases from other foundries 
 collection. Legacy purchases from the former public rack stay readable. Purchased glyphs join the
 Commander picker alongside existing awards. Outfit receipts preserve existing wardrobe access.
 
-The city holds up to 16 players once it is shared
-([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]). Today each walks it alone.
+Up to 16 players walk the city together ([[The Shared City]]).
 
 Connected visitors can inspect public stock. A room pledge alone does not authorize a local purchase.
 Keep Tal's cases closed until a connected shop can verify the crew inventory. A connected purchase

@@ -523,6 +523,8 @@ export type MenuSaid =
   | { readonly kind: 'portrait'; readonly picture: ImageBitmap }
   /** The equipped character in the pause hangar. */
   | { readonly kind: 'pauseActor'; readonly picture: ImageBitmap; readonly soldier?: boolean }
+  /** Who is in the city now, for the pause menu open over it. */
+  | { readonly kind: 'roster'; readonly social: SocialSnapshot }
   /** The player's account as it is now, and what was just done to it, in words, where something was. */
   | { readonly kind: 'account'; readonly account: AccountSaid; readonly done: string }
   /** The accounts refused what the player asked of them, in words for the player. */

@@ -26,24 +26,34 @@ room of their own ([[The Server]]): the city is a second room, joined on landing
   near the city, a look of seven parts. A page that lies about either changes only how it is drawn, as nothing in the
   city is won or lost by standing somewhere.
 - **Copies.** The Worker sends a join of the city to its first copy with a place, `court-1` then `court-2`, so players
-  meet rather than spread out. A copy with 16 sockets answers that it is full before the join is taken. There are at
-  most 32 copies; past them a page is told the city is full, and walks it alone meanwhile.
+  meet rather than spread out. A copy with 16 sockets, or with 4 from the player's own network, answers that it is
+  full before the join is taken, and one that is down is passed over. There are at most 32 copies; past them a page is
+  told the city is full, and walks it alone meanwhile.
 - **The page** (`net/courtLink.ts`) joins as its commander lands, over a connection like the run's
-  ([[The Connection]]), and says where they are ten times a second. Behind a menu they stand where they were. A hidden
-  tab says nothing, so the room lets it go as away, and it joins again once shown. The page leaves on boarding, on
-  going to the title and when its own room is lost.
+  ([[The Connection]]), and says where they are ten times a second. Behind a menu they stand where they were. The page
+  leaves on boarding, on going to the title and when its own room is lost. A hidden tab says nothing, so both its rooms
+  let it go as away after 30 seconds, and once shown the player is back aboard their vessel, as after any lost room.
+- **Landing.** Each commander lands on one of 24 spots round the middle of Arrivals, drawn at random, all clear and none
+  so near another that two who land together cannot see each other. Alone, a commander lands in the middle.
 - **With no room to reach** the city is walked alone and nothing is said of it: the player's own room says what a
   player needs to read.
 - **Drawing the others** (`net/glide.ts`). Each word of a walker carries their page's own time, and they are drawn
   along that, a word and a tenth of a second behind the newest, so they walk smoothly though the words come early, late
-  or out of step with the room. They wear their own look, walk and stand, and carry their name and level
-  ([[The Hollow Orbit's Parts]]), nearest first within 60 metres. Players walk through each other, and one who leaves
-  is gone at once.
-- The pause menu's Social list names everyone in the city, near or far.
+  or out of step with the room. Their legs move as long as they do, and stand once their words stop, each a little out
+  of step with the next. They wear their own look and carry their name and level ([[The Hollow Orbit's Parts]]), nearest
+  first within 60 metres; one nearer than 0.55 metres is not drawn, as they would fill the view. Players walk through
+  each other, and one who leaves is gone at once.
+- The pause menu's Social list names everyone in the city, near or far, and follows who comes and goes while it is open.
 
 ## Limits
 
 - Nothing earns a level or a title yet, so every commander shows level 1.
-- Players on one network hold at most 4 places in a copy ([[Players Who Share a Connection]]).
+- Players on one network hold at most 4 places in a copy; the next one lands in another
+  ([[Players Who Share a Connection]]).
+- A player whose link drops unseen in a full city, or with four from their network in it, lands in the next copy, and
+  their figure stays in the first for up to 30 seconds. A player sent to a second city can be alone there, as nobody is
+  moved once a place frees.
+- One person with several networks and many guest accounts could fill every copy: nothing counts places across copies.
+- Others walk with one walking picture, whatever their pace, so a runner's feet slide.
 - A full city sends each player some 13 KB a second.
 - Friends cannot yet choose to meet in the same copy: that comes with squads and invites.

@@ -3,7 +3,7 @@
  * speak for the game. Look-alikes need the database, so the caller finds them by a name's `skeleton`.
  */
 
-import { BLOCKED } from './blockedWords.ts';
+import { BLOCKED, BLOCKED_WHOLE, CODES } from './blockedWords.ts';
 
 /** A username: 3 to 20 letters, digits and underscores, starting with a letter. */
 export const USERNAME = /^[A-Za-z][A-Za-z0-9_]{2,19}$/;
@@ -55,6 +55,7 @@ const SWAPS: Readonly<Record<string, string>> = {
   '4': 'a',
   '5': 's',
   '7': 't',
+  '9': 'g',
   '@': 'a',
   '$': 's',
   '!': 'i',
@@ -68,7 +69,7 @@ function wordsOf(text: string): string[] {
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/!(?![a-z])/g, ' ')
-    .replace(/[013457@$!]/g, (sign) => SWAPS[sign] ?? sign)
+    .replace(/[0134579@$!]/g, (sign) => SWAPS[sign] ?? sign)
     .split(/[^a-z]+/)
     .filter(Boolean);
 }
@@ -80,11 +81,10 @@ const twice = (word: string) => word.replace(/([a-z])\1+/g, '$1$1');
 /** The fewest letters a root has to count inside a word; a shorter root is a word of its own. */
 const LONG = 4;
 
-/** Whether words hold a root: whole words that spell it together, a long root inside one word, or a long root begun in
- *  pieces of one or two letters. A run of a letter counts once, unless the root spells it twice. */
-function holds(words: readonly string[], root: string): boolean {
+/** Whether words hold a root: whole words that spell it together, a `long` root inside one word, or a long root begun
+ *  in pieces of one or two letters. A run of a letter counts once, unless the root spells it twice. */
+function holds(words: readonly string[], root: string, long = root.length >= LONG): boolean {
   const fold = /([a-z])\1/.test(root) ? twice : once;
-  const long = root.length >= LONG;
   return words.some((word, start) => {
     if (long && fold(word).includes(root)) return true;
     let [joined, spelled] = ['', true];
@@ -101,19 +101,22 @@ function holds(words: readonly string[], root: string): boolean {
 /**
  * Whether a text holds a blocked word. A root of four letters or more counts inside a word, or across words that spell
  * it whole or begin it in pieces of a letter or two; never from inside one word into another ("push it", "bit
- * chasers"). A shorter root counts only as whole words, so ordinary words that hold its letters pass. A double letter
- * in a root is kept, so Niger is no slur.
+ * chasers"). A shorter root counts only as whole words, as do those of `BLOCKED_WHOLE`, so ordinary words that hold
+ * its letters pass. A double letter in a root is kept, so Niger is no slur.
  */
 export function blocked(text: string): boolean {
   const [whole, split] = [wordsOf(text), wordsOf(apart(text))];
-  return BLOCKED.some((root) => holds(whole, root) || holds(split, root));
+  const found = (root: string, long?: boolean) => holds(whole, root, long) || holds(split, root, long);
+  return CODES.test(text) || BLOCKED.some((root) => found(root)) || BLOCKED_WHOLE.some((root) => found(root, false));
 }
 
 /** Whether a name claims to speak for the game: a reserved word, however its letters are dressed, as the whole name or
- *  its first or last word. */
+ *  its first or last word. Digits round a word are judged as letters and as a number after it, as in Admin1. */
 export function reserved(name: string): boolean {
-  const words = wordsOf(apart(name));
-  return [words.join(''), words[0] ?? '', words.at(-1) ?? ''].some((word) => RESERVED.has(skeleton(word)));
+  return [name, name.replace(/(?<![a-z\d])\d+|\d+(?![a-z\d])/gi, '')].some((read) => {
+    const words = wordsOf(apart(read));
+    return [words.join(''), words[0] ?? '', words.at(-1) ?? ''].some((word) => RESERVED.has(skeleton(word)));
+  });
 }
 
 /** Why a username is refused, in words for the player, or null when others may read it. */

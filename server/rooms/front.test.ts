@@ -96,6 +96,18 @@ test('joins from one address past what Cloudflare counts are refused as crowded,
   assert.deepEqual([...counts.keys()], ['2001:db8:4c:1::/64', '2001:db8:4c:2::/64']);
 });
 
+test('joins of the city are counted apart, so they never keep a home out of its own stories', async () => {
+  const keys: string[] = [];
+  const count: Counter = {
+    limit: ({ key }) => (keys.push(key), Promise.resolve({ success: !key.startsWith('court') })),
+  };
+  const settings = { ...LOCAL, JOINS: count, NETWORK_JOINS: count };
+  const from = (path: string) => front(join(path, { 'CF-Connecting-IP': '203.0.113.7' }), settings);
+  assert.deepEqual(await from(`/room/court?v=${PROTOCOL}`), { refuse: CLOSES.crowded });
+  assert.deepEqual(await from(`/room/${ROOM}?v=${PROTOCOL}`), { room: ROOM });
+  assert.deepEqual(keys, ['court 203.0.113.7', '203.0.113.7', '203.0.113.7']);
+});
+
 test('joins from the /64s of one IPv6 /48 past what Cloudflare counts by network are refused as crowded', async () => {
   const counts = new Map<string, number>();
   const NETWORK_JOINS: Counter = {

@@ -24,9 +24,18 @@ globalThis.OffscreenCanvas = class {
   clearRect() {}
   drawImage() {}
 } as unknown as typeof OffscreenCanvas;
-const { visibleCommanders, courtFacing, CourtActors } = await import('./courtActors.ts');
+const { visibleCommanders, courtFacing, CourtActors, LANDINGS, landing } = await import('./courtActors.ts');
 const view = lens([0, 1.65, 0], 0, 0, 0, 1.095);
 const person = { id: 'pilot', name: 'Pilot', level: 0, x: 0, z: -8 };
+
+test('two who land on different spots at Arrivals each see the other', () => {
+  const spots = Array.from({ length: LANDINGS }, (_unused, spot) => landing(spot));
+  assert.deepEqual(spots[0], { x: 0, z: 0 });
+  for (const [index, { x, z }] of spots.entries()) {
+    const others = spots.flatMap((other, id) => (id === index ? [] : [{ ...person, ...other, id: `lander-${id}` }]));
+    assert.equal(visibleCommanders(others, '', [x, 1.65, z]).length, LANDINGS - 1, `from spot ${index}`);
+  }
+});
 
 test('Dozens of nearer wall-hidden, offscreen and invalid records cannot crowd out visible commanders', () => {
   const blocked = Array.from({ length: COURT_LIMIT + 3 }, (_unused, index) => ({
@@ -131,4 +140,14 @@ if (stage)
       assert.equal(new Set(crowd.map((peer) => peer.portrait)).size, COURT_LIMIT);
     }
     assert.equal(canvases - start, 2 * COURT_LIMIT);
+    // A crowd that walks changes its pictures a few at a time, not all of them in one frame.
+    const walkers = Array.from({ length: 15 }, (_unused, index) => ({ ...next, x: index - 7, id: `walker-${index}` }));
+    const pictures = (time: number) => cache.figures(walkers, 'me', time, view.eye, view).map((peer) => peer.revision);
+    let before = pictures(9);
+    for (let frame = 1; frame <= 60; frame++) {
+      const now = pictures(9 + frame / 60);
+      const painted = now.filter((revision, index) => revision !== before[index]).length;
+      assert.ok(painted <= 6, `${painted} painted in one frame`);
+      before = now;
+    }
   });

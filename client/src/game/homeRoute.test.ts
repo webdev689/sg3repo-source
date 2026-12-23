@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Pad } from '../platform/input.ts';
 import type { Platform } from '../platform/platform.ts';
-import type { ScoreCommand } from '../platform/messages.ts';
+import type { MenuSaid, ScoreCommand } from '../platform/messages.ts';
 import type { HomeFrame } from './homeInput.ts';
 import type { Shell } from './shell.ts';
 import { HomeRoute } from './homeRoute.ts';
@@ -173,12 +173,15 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     const first = step === 'meeting';
     const profile = fileOf({ cleared: true, save: 'orbit' });
     const { shell, said } = shellAt(step, { age: 10, paused: first, profile }, false);
-    const platform = { view: VIEW, pad: null, menus() {}, sound: { score() {} } } as unknown as Platform;
+    const told: MenuSaid[] = [];
+    const menus = (message: MenuSaid) => void told.push(message);
+    const platform = { view: VIEW, pad: null, menus, sound: { score() {} } } as unknown as Platform;
     const visitor = { id: 'visitor', name: 'Peregrine', level: 23, glyph: 3, title: 'Vanguard' };
     const heard: string[] = [];
+    let here = [{ ...visitor, x: 500, z: -40 }];
     const presence = {
       selfId: 'here',
-      roster: () => [{ ...visitor, x: 500, z: -40 }],
+      roster: () => here,
       stands: () => undefined,
       frame: (still: boolean) => void heard.push(still ? 'still' : 'free'),
       leave: () => void heard.push('left'),
@@ -212,6 +215,15 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     home.step(shell, 1, []);
     // A menu keeps the commander's place in the shared city, standing.
     assert.deepEqual(heard, first ? ['still'] : []);
+    // The open menu follows who comes and goes, told once for each change.
+    const rosters = () => told.flatMap((message) => (message.kind === 'roster' ? [message.social.game] : []));
+    here = here.map((peer) => ({ ...peer, x: 0 }));
+    home.step(shell, 1, []);
+    assert.deepEqual(rosters(), []);
+    here = [];
+    home.step(shell, 1, []);
+    home.step(shell, 1, []);
+    assert.deepEqual(rosters(), first ? [[own]] : []);
     home.step(shell, 5, [key('Escape')], [{ kind: 'resume' }]);
     assert.equal(shell.route, '');
     assert.equal(shell.paused, first);
@@ -227,6 +239,23 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     if (first) assert.equal(heard.at(-1), 'left');
     assert.deepEqual(shell.take().acts?.at(-1), { title: true });
   }
+});
+test('one who transmits up leaves the shared city at once, before the crossing covers the view', async () => {
+  const { shell } = shellAt('orbit', { age: 10, profile: fileOf({ cleared: true, save: 'orbit' }) }, false);
+  const platform = { view: VIEW, pad: null, menus() {}, lock() {}, sound: { score() {} } } as unknown as Platform;
+  let left = 0;
+  const presence = { selfId: '1', roster: () => [], stands: () => {}, frame: () => {}, leave: () => void left++ };
+  const home = new HomeRoute(platform, () => Promise.resolve({ presence, draw() {}, canBoard: () => true }));
+  home.enter(shell);
+  await Promise.resolve();
+  home.step(shell, 1.5, []);
+  home.step(shell, 57, []);
+  assert.equal(left, 0);
+  home.step(shell, 0, [key('n')]);
+  home.step(shell, 0.2, []);
+  for (let held = 0; held < 20 && !left; held++) home.step(shell, 0.1, []);
+  assert.equal(left, 1);
+  assert.equal(home.active, true);
 });
 
 test('the command bay pause uses its own instance and does not force the Social tab', () => {

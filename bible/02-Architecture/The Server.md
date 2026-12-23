@@ -42,7 +42,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | From a page not allowed | 403: only the origins in `PAGES`, apart by spaces, or with none, the loopback address's, as the accounts allow ([[Accounts]]) |
 | Built on another protocol | Taken and closed: the game was updated |
 | To a room that does not exist | Taken and closed: no such room |
-| Past 20 a minute from one address (an IPv6 address by its /64), counted by Cloudflare's rate limit binding `JOINS`, or then past 60 from one network (an IPv6 address by its /48), counted by `NETWORK_JOINS` | Taken and closed: too many joins from the network |
+| Past 20 a minute from one address (an IPv6 address by its /64), counted by Cloudflare's rate limit binding `JOINS`, or then past 60 from one network (an IPv6 address by its /48), counted by `NETWORK_JOINS`; joins of the city are counted apart from joins of a player's own room | Taken and closed: too many joins from the network |
 | Any other | Sent to the room's object, one for each name |
 
 - A page never reads a refused upgrade's status, so a refusal the page acts on is taken and closed with its reason.
@@ -71,7 +71,8 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     place, and a join waits for it. One the accounts refuse is logged and let go. Play goes on throughout.
   - One account plays once in a room: a join from another tab closes the older socket.
   - One network (an IPv6 address by its /48) plays in at most 4 places in a room, a placeholder, so no one network
-    fills a room's places ([[Players Who Share a Connection]]). The places are judged once a player is signed in, on
+    fills a room's places ([[Players Who Share a Connection]]). The city's next copy is asked before a join gets that
+    far ([[The Shared City]]). The places are judged once a player is signed in, on
     the network's players then: a player who already plays in the room, from another tab or over a link that dropped
     unseen, takes their own place back and holds no more, and their older socket goes only once the newer may play.
   - One network also holds at most 8 sockets in a room that do not play yet, waiting to say hello or being signed in:

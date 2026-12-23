@@ -12,7 +12,7 @@ import { drawPrompt } from '../mission/scene/prompt.ts';
 import { street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
 import { clear, cityGuide, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
-import { CourtActors } from './courtActors.ts';
+import { CourtActors, LANDINGS, landing } from './courtActors.ts';
 import { CommanderPlates } from './commanderPlates.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
 import { Photograph, photoFrame } from './photograph.ts';
@@ -26,7 +26,13 @@ import { HOME_TIMING, type HomeFrame } from './homeInput.ts';
 type Ink = OffscreenCanvasRenderingContext2D;
 
 const arrivals = { x: 0, z: 20 };
-const arrival = () => ({ ...arrivals, yaw: 0, pitch: 0.16, bob: 0 });
+/** How far from their middle Arrivals reach, metres: past every spot a commander lands on. */
+const APRON = 2.75;
+/** A commander as they land: in the middle, unless others share the city and may land beside them. */
+function arrival(shared = false) {
+  const { x, z } = landing(shared ? Math.floor(Math.random() * LANDINGS) : 0);
+  return { x: arrivals.x + x, z: arrivals.z + z, yaw: 0, pitch: 0.16, bob: 0 };
+}
 const distanceToArrivals = (player: Feet) => Math.hypot(player.x - arrivals.x, player.z - arrivals.z);
 function title(ctx: Ink, w: number, h: number, alpha: number, small: string, big: string, touch = false) {
   if (alpha <= 0) return;
@@ -105,7 +111,7 @@ export function arrivalView(
 ): View {
   const entry = !leaving;
   const pace = steady ? 0.52 : fade(0, blinkAt, age);
-  const apron = distanceToArrivals(player) < 0.25;
+  const apron = distanceToArrivals(player) < APRON;
   const phi =
     heading + (apron ? (steady ? 0.38 : 0.55 - 0.33 * pace) : steady ? 0 : entry ? 0.095 - 0.12 * pace : 0.025 * age);
   const distance = entry ? 3.14 - 0.54 * pace : 2.74;
@@ -187,7 +193,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
   const guide = cityGuide(city);
   let crowd = new CourtCrowd(city);
   let readyToBoard = false,
-    player = arrival(),
+    player = arrival(!!presence),
     district = 4,
     entered = -Infinity,
     photo = new Photograph(),
@@ -199,7 +205,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
   function reset() {
     crowd = new CourtCrowd(city);
     readyToBoard = false;
-    player = arrival();
+    player = arrival(!!presence);
     district = 4;
     entered = -Infinity;
     photo = new Photograph();
@@ -373,7 +379,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     frame.speech?.follow(people, player, t, talking, words);
     if (desk) return;
     // The photo hint appears at Arrivals until the commander walks off the apron.
-    const station = distanceToArrivals(player) < 2.75 ? 0 : -1;
+    const station = distanceToArrivals(player) < APRON ? 0 : -1;
     photo.draw(ctx, w, h, frame, player, station, !!near || !!talking);
     if (frame.city && !talking) street(ctx, w, frame.city, frame, art, player, district, guide, signal);
     if (talking) {
