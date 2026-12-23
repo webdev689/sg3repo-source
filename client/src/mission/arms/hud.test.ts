@@ -108,7 +108,7 @@ test('a long callsign yields to the critical warning and the field portrait stay
   }
 });
 
-test('aiming leaves the gun’s own sights alone, and only the shotgun and the Gatling keep a reticle', () => {
+test('aiming leaves the gun’s own sights alone, and only the Gatling, which has none, keeps a reticle', () => {
   for (const type of ['rifle', 'lmg', 'sniper', 'shotgun', 'handgun', 'gatling']) {
     const marks: string[] = [];
     const brush = painter(
@@ -118,7 +118,7 @@ test('aiming leaves the gun’s own sights alone, and only the shotgun and the G
     const layout = { cx: 512, cy: 240 } as Layout;
     const aimed = { slots: [{ type }], slot: 0, aim: true, speed: 0, spin: 0, bloom: 0, reload: null, swap: null };
     reticle(brush, layout, aimed as unknown as HudState);
-    assert.equal(marks.length > 0, type === 'shotgun' || type === 'gatling', type);
+    assert.equal(marks.length > 0, type === 'gatling', type);
     marks.length = 0;
     reticle(brush, layout, { ...aimed, dead: true } as unknown as HudState);
     assert.equal(marks.length, 0);
