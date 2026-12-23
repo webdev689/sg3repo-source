@@ -2,11 +2,12 @@
 import type { Deployment } from '../../client/src/mission/operations/deployments.ts';
 import type { FieldDamage } from '../../client/src/mission/operations/fieldDamage.ts';
 import { galleryCamera } from '../../client/src/mission/operations/gallery.ts';
-import type { XZ } from '../../client/src/mission/operations/land.ts';
+import { distance, type XZ } from '../../client/src/mission/operations/land.ts';
 import type { Station } from '../../client/src/mission/operations/layout.ts';
 import { orders, type SiteKind } from '../../client/src/mission/operations/provinces.ts';
 import { landmarkNames, type Landmark } from '../../client/src/mission/operations/regions.ts';
 import { roadStyle, type RoadStyle } from '../../client/src/mission/operations/roadWear.ts';
+import type { planRoute } from '../../client/src/mission/operations/route.ts';
 import { siteFrame } from '../../client/src/mission/operations/siteKit.ts';
 import type { Camera, Point } from '../../client/src/mission/render/g.ts';
 import { cityKeys, cityLabels, cityShot, heldKeys } from './cityViews.ts';
@@ -229,4 +230,25 @@ export function walkEye(
     else if (open(x, z + dz)) z += dz;
   }
   return { ...eye, x, z, y: Math.max(0, damage.grade(x, z)) + 1.75 };
+}
+
+/** Over a whole route, from above, with north kept up: the eye by how far along it is, 0 to 1. */
+export function routeCamera(
+  site: Pick<Deployment, 'height'>,
+  { points, distance: total }: Pick<ReturnType<typeof planRoute>, 'points' | 'distance'>,
+): (along: number) => Camera {
+  const runs = [0];
+  points.forEach((point, i) => i && runs.push(runs[i - 1]! + distance(points[i - 1]!, point)));
+  return (t) => {
+    const i = Math.max(
+        1,
+        runs.findIndex((run) => run >= t * total),
+      ),
+      [a, b] = [points[i - 1]!, points[i]!],
+      part = (t * total - runs[i - 1]!) / (runs[i]! - runs[i - 1]! || 1);
+    const [x, y, z] = [a.x + (b.x - a.x) * part, a.y + (b.y - a.y) * part, a.z + (b.z - a.z) * part];
+    let high = y + 63;
+    for (let j = 1; j <= 6; j++) high = Math.max(high, site.height(x, z + 8 * j) + 44);
+    return { x, y: high, z: z + 48, yaw: 0, pitch: Math.atan2(y - high, 48), fov: 1.11 };
+  };
 }

@@ -14,7 +14,8 @@ import { forecast, operationScene } from '../../client/src/mission/operations/sc
 import type { Camera, FieldG, Picture } from '../../client/src/mission/render/g.ts';
 import { renderer } from '../../client/src/mission/render/renderer.ts';
 import { planHold } from './holdPlan.ts';
-import type { Answer, Ask, Draw, Sheet } from './messages.ts';
+import type { Answer, Ask, Draw, ScanAsk, Sheet } from './messages.ts';
+import { scanner } from './scan.ts';
 import { SortieView } from './sortieView.ts';
 import { shot, walkEye } from './views.ts';
 
@@ -24,6 +25,7 @@ interface Stage {
   device: GPUDevice;
   pen: FieldG;
   sorties: SortieView;
+  scan: (ask: ScanAsk) => void;
 }
 interface Survey {
   key: string;
@@ -88,7 +90,7 @@ async function start(ask: Extract<Ask, { type: 'start' }>) {
     skitter: { art: await art(skitter), table: skitter },
   });
   const pen = await renderer(device, () => context.getCurrentTexture(), undefined, true);
-  stage = { canvas: ask.canvas, engine: instance, device, pen, sorties };
+  stage = { canvas: ask.canvas, engine: instance, device, pen, sorties, scan: scanner(device, ask.front) };
   tell({ type: 'ready' });
 }
 
@@ -158,5 +160,6 @@ async function draw(ask: Draw, { canvas, engine, device, pen, sorties }: Stage) 
 
 onmessage = ({ data }: MessageEvent<Ask>) => {
   if (data.type === 'start') start(data).catch(failure);
+  else if (data.type === 'scan') stage?.scan(data);
   else if (stage) draw(data, stage).catch(failure);
 };

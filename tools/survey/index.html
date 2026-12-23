@@ -376,8 +376,86 @@
         font-family: DM;
         text-align: right;
       }
+      #card[data-end='out'] h2 {
+        color: var(--green);
+      }
+      #card:is([data-end='left'], [data-end='lost']) h2 {
+        color: #ff9982;
+      }
       #jobs {
         padding-left: 24px;
+      }
+      #scan {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* The planner wears the game's own kit colors (client/src/platform/kitSurface.ts). */
+      #planner #land {
+        position: sticky;
+        bottom: 0;
+        /* Over the panel's own padding, so no words show under it. */
+        box-shadow: 0 32px #111b1e;
+        min-height: 48px;
+        font: 22px Barlow;
+        text-transform: uppercase;
+      }
+      #planner #order {
+        margin-top: 12px;
+      }
+      #planner h3 {
+        margin: 18px 0 8px;
+        font: 18px Barlow;
+        text-transform: uppercase;
+        color: #a7bdce;
+      }
+      #planner :is(.grid button, #activities > *) {
+        border: 1px solid #35495d;
+        border-left: 3px solid #35495d;
+        background: linear-gradient(#17293b, #101d2b);
+      }
+      #planner :is(.grid button, #activities > *).on {
+        border-color: #ffcc79;
+        background: linear-gradient(#211f22, #493421);
+        color: #ffdb96;
+      }
+      #activities {
+        display: grid;
+        gap: 6px;
+      }
+      #activities > * {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 2px 12px;
+        padding: 9px 12px;
+        border-radius: 2px;
+        text-align: left;
+      }
+      #activities b {
+        font: 22px Barlow;
+        text-transform: uppercase;
+      }
+      #activities small,
+      #activities span {
+        font: 12px DM;
+        color: #a7bdce;
+      }
+      #activities span {
+        grid-row: span 2;
+      }
+      #activities > div {
+        opacity: 0.5;
+      }
+      summary {
+        margin-top: 22px;
+        padding: 12px 0;
+        border-top: 1px solid var(--line);
+        font: 12px DM;
+        cursor: pointer;
       }
 
       #survey {
@@ -617,11 +695,12 @@
       </div>
       <p id="turn">Turn the phone sideways to play</p>
       <section id="card" role="dialog" aria-labelledby="cardTitle" hidden>
+        <span class="meta" id="cardSub"></span>
         <h2 id="cardTitle"></h2>
         <p id="cardNote"></p>
         <dl id="facts"></dl>
         <div class="row">
-          <button id="onward" class="fire">Continue</button><button id="again" class="fire">Land again</button
+          <button id="onward" class="fire">Continue</button><button id="again" class="fire">Deploy again</button
           ><button id="other">Next mission</button><button id="chartIt">Map</button><button id="leave">Leave</button>
         </div>
       </section>
@@ -638,76 +717,81 @@
       </footer>
     </main>
     <button id="reveal" hidden>Show UI</button>
+    <canvas id="scan" hidden aria-hidden="true"></canvas>
 
     <main id="survey">
       <div id="sheet"><canvas id="map" width="1024" height="1024" aria-label="Map of the region"></canvas></div>
       <aside id="brief">
         <p id="refused" class="meta" role="status" hidden></p>
-        <section id="sortiePlan">
-          <h2>Mission</h2>
+        <section id="planner">
+          <span class="meta" id="world-name"></span>
+          <h2 id="region-name"></h2>
+          <h3>Region</h3>
+          <div id="regions" class="grid"></div>
+          <h3>Activity</h3>
+          <div id="activities"></div>
+          <p id="order"></p>
+          <h3>What you do in this prototype</h3>
+          <ol id="jobs" class="note"></ol>
           <div class="row">
-            <select id="missionKind" aria-label="Mission">
-              <option value="hold">Hold a place, 200 m</option>
-              <option value="jobs">Three jobs, 800 m</option>
-            </select>
-          </div>
-          <p>A prototype. What you do, the enemies and every number are stand-ins.</p>
-          <div class="row">
+            <span class="note">Mission</span>
             <input id="sortieSeed" class="slim" inputmode="numeric" maxlength="5" value="1" aria-label="Mission seed" />
             <button id="replan" class="slim" aria-label="Next mission seed">+1</button>
           </div>
-          <ol id="jobs" class="note"></ol>
-          <button id="land" class="wide fire" disabled>Land</button>
           <p id="sortieNote" class="note" role="status"></p>
+          <button id="land" class="wide fire" disabled>Deploy</button>
           <p class="note">
             WASD moves, Shift runs, the mouse aims and fires. E uses, R reloads, F takes a Medpatch, M opens the map.
+            What you do, the enemies and every number are stand-ins.
           </p>
         </section>
-        <hr />
-        <span class="meta" id="sector"></span>
-        <h2 id="shape"></h2>
-        <div class="row">
-          <select id="formation" aria-label="Landform"></select>
-          <select id="size" aria-label="Region area">
-            <option value="1024">4.19 km²</option>
-            <option value="1472">8.67 km²</option>
-          </select>
-        </div>
-        <p id="blurb"></p>
-        <p id="counts" class="note"></p>
-        <hr />
-        <div class="meta">Order <b>/ order seed</b></div>
-        <div class="row">
-          <select id="mode" aria-label="Order type"></select>
-          <input id="orderSeed" class="slim" inputmode="numeric" maxlength="5" value="1" aria-label="Order seed" />
-          <button id="reroll" class="slim" aria-label="Next order seed">+1</button>
-        </div>
-        <section id="local" hidden>
-          <p id="detail"></p>
-          <button id="focus" class="wide"></button>
-        </section>
-        <section id="journey">
+        <details>
+          <summary>Survey tools</summary>
+          <span class="meta" id="sector"></span>
+          <h2 id="shape"></h2>
           <div class="row">
-            <button id="drive">Panther</button><button id="foot">On foot</button><button id="close"></button>
+            <select id="formation" aria-label="Landform"></select>
+            <select id="size" aria-label="Region area">
+              <option value="1024">4.19 km²</option>
+              <option value="1472">8.67 km²</option>
+            </select>
           </div>
-          <div id="total"><span id="far"></span><span id="climb"></span></div>
-          <canvas id="profile" width="660" height="116"></canvas>
-          <p id="outcome" class="note"></p>
-          <button id="trace" class="wide">Fly the route</button>
+          <p id="blurb"></p>
+          <p id="counts" class="note"></p>
           <hr />
-          <div class="meta">Order sites <b>/ + optional</b></div>
-          <div id="sites" class="grid"></div>
-          <p id="objective" class="note"></p>
-          <button id="visit" class="wide">View the site</button>
-        </section>
-        <hr />
-        <div class="meta">Places</div>
-        <div id="places" class="grid"></div>
-        <div id="wards" class="note"></div>
-        <hr />
-        <div class="meta">Road surfaces</div>
-        <div id="surfaces" class="grid"></div>
-        <p class="note">Tap a road to drive it, a crossing to close it, or open ground to fly there.</p>
+          <div class="meta">Order <b>/ order seed</b></div>
+          <div class="row">
+            <select id="mode" aria-label="Order type"></select>
+            <input id="orderSeed" class="slim" inputmode="numeric" maxlength="5" value="1" aria-label="Order seed" />
+            <button id="reroll" class="slim" aria-label="Next order seed">+1</button>
+          </div>
+          <section id="local" hidden>
+            <p id="detail"></p>
+            <button id="focus" class="wide"></button>
+          </section>
+          <section id="journey">
+            <div class="row">
+              <button id="drive">Panther</button><button id="foot">On foot</button><button id="close"></button>
+            </div>
+            <div id="total"><span id="far"></span><span id="climb"></span></div>
+            <canvas id="profile" width="660" height="116"></canvas>
+            <p id="outcome" class="note"></p>
+            <button id="trace" class="wide">Fly the route</button>
+            <hr />
+            <div class="meta">Order sites <b>/ + optional</b></div>
+            <div id="sites" class="grid"></div>
+            <p id="objective" class="note"></p>
+            <button id="visit" class="wide">View the site</button>
+          </section>
+          <hr />
+          <div class="meta">Places</div>
+          <div id="places" class="grid"></div>
+          <div id="wards" class="note"></div>
+          <hr />
+          <div class="meta">Road surfaces</div>
+          <div id="surfaces" class="grid"></div>
+          <p class="note">Tap a road to drive it, a crossing to close it, or open ground to fly there.</p>
+        </details>
       </aside>
     </main>
     <script type="module">

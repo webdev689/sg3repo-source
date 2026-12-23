@@ -25,9 +25,9 @@ const held = ({ left, gates }: NonNullable<MissionFrame['hold']>): [string, stri
   ['Gates broken', String(gates.filter((state) => state === 'broken').length)],
 ];
 const endings = {
-  out: ['Extracted', 'Every job done.', 'The machine finished, and you got out.'],
-  left: ['Left behind', 'The circle was empty when it closed.', 'The circle was empty when it closed.'],
-  lost: ['Machine lost', '', 'It was destroyed before it finished.'],
+  out: ['Extraction confirmed', 'Every job done.', 'The machine finished, and you got out.'],
+  left: ['Extraction failed', 'The circle was empty when it closed.', 'The circle was empty when it closed.'],
+  lost: ['Objective failed', '', 'The machine was destroyed before it finished.'],
 } as const;
 
 export class SortiePage {
@@ -50,7 +50,13 @@ export class SortiePage {
   private last: MissionFrame | undefined;
   private readonly hands: Hands;
   private readonly calm: boolean;
-  private readonly page: { field(open: boolean): void; charts(): void };
+  private readonly page: {
+    field(open: boolean): void;
+    charts(): void;
+    /** Takes the squad down: `change` comes once the page is covered. */
+    down(change: () => void): void;
+    where(): string;
+  };
 
   constructor(hands: Hands, calm: boolean, page: SortiePage['page']) {
     this.hands = hands;
@@ -58,8 +64,7 @@ export class SortiePage {
     this.page = page;
     find('sortieSeed').addEventListener('change', () => this.replan());
     press('replan', () => this.another());
-    press('land', () => this.land());
-    press('again', () => this.land());
+    for (const id of ['land', 'again']) press(id, () => this.plan && this.page.down(() => this.land()));
     press('other', () => (this.another(), this.leave()));
     press('leave', () => this.leave());
     press('onward', () => this.resume());
@@ -164,11 +169,13 @@ export class SortiePage {
           `Keep the machine in the middle standing for ${minutes(rules.runs)}`,
           'Then get to the way out, marked X',
         ]
-      : (plan?.jobs ?? []).map((job) => `${asks(job)}, ${Math.round(distance(job, plan!.landing))} m from the landing`);
+      : (plan?.jobs ?? []).map(
+          (job) => `${asks(job)}, ${Math.round(distance(job, plan!.landing))} m from where you arrive`,
+        );
     find('jobs').replaceChildren(
       ...orders.map((order) => Object.assign(document.createElement('li'), { textContent: order })),
     );
-    const note = plan?.hold ? 'You start beside the machine.' : 'Tap inside the circle to move the landing.';
+    const note = plan?.hold ? 'You arrive beside the machine.' : 'Tap inside the circle to choose where you arrive.';
     say('sortieNote', plan ? note : 'This land has no room for a mission.');
     (find('land') as HTMLButtonElement).disabled = !plan || !document.body.classList.contains('ready');
   }
@@ -188,6 +195,11 @@ export class SortiePage {
   }
 
   // During it.
+
+  /** The soldier stands on the ground and has been drawn there. */
+  get arrived() {
+    return this.on && !!this.last;
+  }
 
   private land() {
     const { plan } = this;
@@ -226,7 +238,9 @@ export class SortiePage {
   }
   private card(title: string, note: string, going: boolean) {
     const { last, plan } = this;
+    say('cardSub', `${going ? 'Deployment' : 'Mission report'} / ${this.page.where()}`);
     say('cardTitle', title);
+    find('card').dataset['end'] = going ? '' : (last?.outcome ?? '');
     say('cardNote', note);
     const facts: [string, string][] = last
       ? [

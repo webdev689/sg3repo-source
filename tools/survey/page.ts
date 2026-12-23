@@ -12,11 +12,14 @@ import { planRoute } from '../../client/src/mission/operations/route.ts';
 import type { Camera } from '../../client/src/mission/render/g.ts';
 import { baseMap, drawMap, drawMini, drawPlace, drawProfile, roadInk, side, wardInk, type Route } from './chart.ts';
 import { Hands } from './hands.ts';
-import type { Answer, Assets, Draw, Extent, Frame, Hit } from './messages.ts';
+import type { Answer, Ask, Assets, Draw, Extent, Frame, Hit, ScanAsk } from './messages.ts';
 import { notes } from './notes.ts';
 import { heldPlace, planHold } from './holdPlan.ts';
+import { landingSeed } from './landings.ts';
+import { choice, Planner } from './planner.ts';
 import { SortiePage } from './sortiePage.ts';
-import { roadCamera, roadViews, shot, subject, title, viewGroups, viewKeys } from './views.ts';
+import { Transmat } from './transmat.ts';
+import { roadCamera, roadViews, routeCamera, shot, subject, title, viewGroups, viewKeys } from './views.ts';
 
 declare const ASSETS: Assets;
 declare const WORKER: string;
@@ -34,8 +37,6 @@ const show = (id: string, on: boolean) => find(id).toggleAttribute('hidden', !on
 const whole = (value: string, most: number) => Math.max(0, Math.min(most, Math.floor(Number(value)) || 0));
 const km = (metres: number) => (metres / 1000).toFixed(2) + ' km';
 
-/** The seeds each world opens on. */
-const seeds = [7314, 1041, 8821, 1942, 3460, 7242];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** A line the eye is led along, by the slider or at its own pace. */
@@ -120,15 +121,6 @@ function closeRoad() {
   plan();
 }
 
-function choice(id: string, mark: string, words: string, act: () => void) {
-  const made = document.createElement('button'),
-    sign = document.createElement('i');
-  sign.textContent = mark;
-  made.append(sign, words);
-  if (id) made.id = id;
-  made.addEventListener('click', act);
-  return made;
-}
 function options(id: string, values: readonly string[], names: readonly string[] = values) {
   list(id).replaceChildren(...values.map((value, i) => new Option(names[i], value)));
 }
@@ -210,13 +202,14 @@ function brief() {
   look(local ? site.brief.view : (opening[shape] ?? 'ridge'));
 }
 
-const holding = () => list('missionKind').value === 'hold';
+const planner = new Planner(ASSETS.regions, (seed) => survey(seed, defaults[provinces[world]!.id]));
 /** Generates a region. The page says so first, as the work holds it for a second or two. */
 function survey(seed: number, wanted = list('formation').value as Shape) {
   const province = provinces[world]!,
     // A place to hold is planned where a city would be.
-    shape = holding() ? 'Fallen city' : wanted;
-  list('formation').disabled = holding();
+    shape = planner.held ? 'Fallen city' : wanted;
+  list('formation').disabled = planner.held;
+  planner.show(world, seed);
   list('world').value = String(world);
   list('formation').value = shape;
   input('seed').value = String(seed);
@@ -228,7 +221,7 @@ function survey(seed: number, wanted = list('formation').value as Shape) {
       seed,
       shape,
       Number(list('size').value) as Extent,
-      holding() ? planHold : undefined,
+      planner.held ? planHold : undefined,
     );
     cover = zones(region);
     gaps = [];
@@ -328,21 +321,8 @@ function ride(index: number, from: number) {
 }
 /** Over the whole route, from above, with north kept up. */
 function followRoute() {
-  const { points, legs, distance: total } = route,
-    runs = [0];
-  points.forEach((point, i) => i && runs.push(runs[i - 1]! + distance(points[i - 1]!, point)));
-  const at = (t: number): Camera => {
-    const i = Math.max(
-        1,
-        runs.findIndex((run) => run >= t * total),
-      ),
-      [a, b] = [points[i - 1]!, points[i]!],
-      part = (t * total - runs[i - 1]!) / (runs[i]! - runs[i - 1]! || 1);
-    const [x, y, z] = [a.x + (b.x - a.x) * part, a.y + (b.y - a.y) * part, a.z + (b.z - a.z) * part];
-    let high = y + 63;
-    for (let j = 1; j <= 6; j++) high = Math.max(high, site.height(x, z + 8 * j) + 44);
-    return { x, y: high, z: z + 48, yaw: 0, pitch: Math.atan2(y - high, 48), fov: 1.11 };
-  };
+  const { legs, distance: total } = route,
+    at = routeCamera(site, route);
   const says = (t: number) => {
     let run = 0;
     const leg = legs.find((next) => (run += next.distance) >= t * total) ?? legs.at(-1)!;
@@ -389,7 +369,19 @@ const hands = new Hands(canvas('render'), find('pad'), find('stick'), {
   },
 });
 
-const mission = new SortiePage(hands, calm, { field: (on) => open(!on), charts: drawCharts });
+const transmat = new Transmat();
+const mission = new SortiePage(hands, calm, {
+  field: (on) => open(!on),
+  charts: drawCharts,
+  where: () => planner.where,
+  down: (change) => {
+    find('survey').inert = true;
+    transmat.go(() => {
+      find('survey').inert = false;
+      change();
+    });
+  },
+});
 
 function fromAbove(by: Camera): Camera {
   const edge = region.radius - 2,
@@ -397,12 +389,14 @@ function fromAbove(by: Camera): Camera {
     [x, z] = [held(by.x), held(by.z)];
   return { ...by, x, z, y: Math.max(Math.max(0, site.height(x, z)) + 1.75, Math.min(710, by.y)) };
 }
-function ask(dt: number): Draw {
+function size() {
   const scale = Math.min(1.35, 1080 / innerWidth, 770 / innerHeight);
+  return { width: Math.round(innerWidth * scale), height: Math.round(innerHeight * scale) };
+}
+function ask(dt: number): Draw {
   return {
     type: 'draw',
-    width: Math.round(innerWidth * scale),
-    height: Math.round(innerHeight * scale),
+    ...size(),
     world,
     seed: region.seed,
     shape: region.shape,
@@ -422,17 +416,24 @@ function ask(dt: number): Draw {
     steady: calm,
     walk: walking,
     hit: hits.shift(),
-    mission: mission.ask(dt),
+    mission: mission.ask(transmat.covered ? 0 : dt),
   };
 }
-let last = 0;
+let last = 0,
+  drawnOnce: Region | undefined;
 function animate(now: number) {
   requestAnimationFrame(animate);
+  if (transmat.frame(now, mission.arrived))
+    worker!.postMessage({ type: 'scan', age: transmat.age, ...size(), steady: calm } satisfies ScanAsk);
+  show('scan', transmat.age >= 0);
   // One bounded step to a picture, so nothing jumps when a region first uploads or a tab wakes.
   const dt = Math.max(0, Math.min(1 / 15, (now - last) / 1000));
-  if (busy && !mapped) return;
+  // Behind the map the land is drawn once, so it is ready for whoever goes down.
+  const idle = mapped && drawnOnce === region;
+  if (busy && !idle) return;
   last = now;
-  if (mapped || document.hidden || !ready || !base) return;
+  if (idle || document.hidden || !ready || !base) return;
+  drawnOnce = region;
   fieldTime += dt;
   if (!still) time += dt;
   if (free && cam) cam = fromAbove(hands.move(cam, dt, walking));
@@ -458,6 +459,8 @@ function framed(frame: Frame) {
 function refused(why: string) {
   console.warn(why);
   ready = false;
+  transmat.stop();
+  find('survey').inert = false;
   open(true);
   say('refused', 'The 3D field needs a browser with WebGPU. The map and the routes work here.');
   show('refused', true);
@@ -476,8 +479,11 @@ function start() {
       mission.ready();
     }
   });
-  const [drawn, hud] = [canvas('render').transferControlToOffscreen(), canvas('hud').transferControlToOffscreen()];
-  worker.postMessage({ type: 'start', canvas: drawn, hud, ...ASSETS }, [drawn, hud]);
+  const [drawn, hud, front] = [canvas('render'), canvas('hud'), canvas('scan')].map((c) =>
+    c.transferControlToOffscreen(),
+  );
+  const ask = { type: 'start', canvas: drawn!, hud: hud!, front: front!, ...ASSETS } satisfies Ask;
+  worker.postMessage(ask, [ask.canvas, ask.hud, ask.front]);
 }
 
 /** What the map holds under a press: a place, a crossing, a site, a road, or open ground. */
@@ -569,10 +575,9 @@ canvas('map').addEventListener('click', ({ clientX, clientY }) => {
 });
 list('world').addEventListener('change', () => {
   world = Number(list('world').value);
-  survey(seeds[world]!, defaults[provinces[world]!.id]);
+  survey(landingSeed(world, 0), defaults[provinces[world]!.id]);
 });
 input('seed').addEventListener('change', () => survey(whole(input('seed').value, 999999999)));
-list('missionKind').addEventListener('change', () => survey(region.seed, defaults[provinces[world]!.id]));
 for (const id of ['formation', 'size']) list(id).addEventListener('change', () => survey(region.seed));
 for (const id of ['mode', 'orderSeed']) find(id).addEventListener('change', brief);
 list('view').addEventListener('change', () => {
@@ -590,6 +595,6 @@ input('slide').addEventListener('input', () => {
 hold(still);
 open(true);
 await Promise.all(['30px Barlow', '16px DM', '14px Space'].map((face) => document.fonts.load(face)));
-survey(seeds[world]!, defaults[provinces[world]!.id]);
+survey(landingSeed(world, 0), defaults[provinces[world]!.id]);
 start();
 requestAnimationFrame(animate);

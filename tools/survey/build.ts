@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import { build, type Rolldown } from 'vite';
 import { pagesFor, type GunAtlas } from '../../client/src/mission/arms/firearmAtlas.ts';
 import { ART, artAt, type ArtName } from '../../client/src/platform/art.ts';
+import { regionNames } from './landings.ts';
 import type { Assets } from './messages.ts';
 import { sheet } from './sheets.ts';
 
@@ -84,6 +85,7 @@ const assets: Assets = {
   },
   files: rifle(),
   faces: { DM: base64(art(faces.DM)), Space: base64(art(faces.Space)) },
+  regions: regionNames(readFileSync(join(root, 'tools/stargrim/conquest-regions.tsv'), 'utf8')),
 };
 const fonts = Object.entries(faces).map(
   ([face, name]) => `@font-face{font-family:${face};src:url(data:font/woff2;base64,${base64(art(name))})}`,

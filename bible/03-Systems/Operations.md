@@ -107,6 +107,12 @@ The survey's page plays two, and nothing of either ships: three jobs in the open
 ([[A Mission Is 800 m Across]]), and a walled place about 200 m across to hold
 ([[The First Smaller Mission Is to Hold a Place]]).
 
+- `Planner` (`tools/survey/planner.ts`) picks a world, one of its regions, then its open zone or its objective. The
+  names and the one line of orders are the Conquest build's (`landings.ts`, and
+  `tools/stargrim/conquest-regions.tsv`); what is played is the prototype's own. A region's name stands for one seed.
+- `Transmat` (`transmat.ts`) takes the soldier down ([[Soldiers Go Down by the Vessel's Transmat Pads]]): the game's own
+  scan (`client/src/gpu/passage.ts`), drawn over the whole page by `scan.ts`, waits at full cover until the ground has
+  been drawn. The vessel and its pads are not in the page.
 - `planSortie(ground, seed)` (`tools/survey/sortiePlan.ts`) picks a circle with at least five places in it, all
   of them on ground a soldier can reach from the landing: three jobs, up to two extras and the way out. A landing asked
   for on a mountain moves to the nearest level ground off it.
@@ -128,7 +134,7 @@ mission's.
 **Stand-ins**, each the owner's to decide: the three jobs, the machine, the gates that shut, every length and strength
 in the hold, the creatures and how many come, supplies, and the return after four seconds down. The creatures move at
 twice their pace in the opening, since in the open a walking soldier leaves them behind. Neither has sound,
-throwables, call-ins, a controller or a squad.
+throwables, call-ins, a controller or a squad, so the planner asks for no squad size, support or difficulty.
 
 A soldier played by the program, who never stops to look round, takes about 7 minutes in the open, and 5 to 12 over 29
 regions. A person takes longer. Running straight across takes about 2.6 minutes with the opening's stamina. The hold

@@ -84,8 +84,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[A Mission Is 800 m Across]]), smaller ones are inside a built place about 200 m across
   ([[Smaller Missions Are Contained to a Built Place]]), and mountains are shut
   ([[Mountains Cannot Be Climbed or Landed On]]). The first smaller mission is to hold a place
-  ([[The First Smaller Mission Is to Hold a Place]]). The survey's page plays a prototype of each. Next: how the hold
-  feels to play, what is held there, the jobs in the open, the enemies and the names
+  ([[The First Smaller Mission Is to Hold a Place]]). Squads go down by the vessel's transmat pads, and Conquest may be
+  taken from for the rest, but not all of it ([[Soldiers Go Down by the Vessel's Transmat Pads]]). The survey's page
+  picks a mission, sends a soldier down and plays a prototype of each. Next: how the hold feels to play, how support is
+  called in, what is held, the jobs in the open, the enemies and the names
   ([[Operations' Names and Mission Types]]).
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`

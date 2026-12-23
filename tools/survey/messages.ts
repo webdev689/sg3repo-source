@@ -27,6 +27,8 @@ export interface Assets {
   files: Record<string, string>;
   /** The HUD's faces, by family. */
   faces: Record<string, string>;
+  /** The names of each world's regions, by its id. */
+  regions: Record<string, string[]>;
 }
 /** The mission prototype's frame: which mission, how long since the last, and what the soldier does. */
 export interface MissionAsk {
@@ -87,7 +89,16 @@ export interface Draw {
   hit?: Hit | undefined;
   mission?: MissionAsk | undefined;
 }
-export type Ask = (Assets & { type: 'start'; canvas: OffscreenCanvas; hud: OffscreenCanvas }) | Draw;
+/** The transmat's scan, `age` seconds in. */
+export interface ScanAsk {
+  type: 'scan';
+  age: number;
+  width: number;
+  height: number;
+  steady: boolean;
+}
+export type Ask =
+  (Assets & { type: 'start'; canvas: OffscreenCanvas; hud: OffscreenCanvas; front: OffscreenCanvas }) | Draw | ScanAsk;
 
 export interface Frame {
   type: 'frame';

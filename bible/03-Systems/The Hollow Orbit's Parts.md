@@ -243,8 +243,9 @@ personal fire and their own support strikes. Service points follow the existing 
   close broadside, and the deck at the meeting and in orbit, drawn at the world's size under the 2D layer.
   The hull, passage, Operations and hangar use the original meshes from `tools/stargrim/derive_keel.py`.
   The command bay uses the round bridge from Conquest WebGPU 2.1. Its aft hatch opens into the existing
-  passage. The four transmat pads sit 4.75 m from the table under the window rafters, numbered 01 to 04
-  from port to starboard at −72°, −36°, +36° and +72° from the bow. The matching emitters sit above
+  passage. The four transmat pads, by which a squad will go down to its mission
+  ([[Soldiers Go Down by the Vessel's Transmat Pads]]), sit 4.75 m from the table under the window rafters,
+  numbered 01 to 04 from port to starboard at −72°, −36°, +36° and +72° from the bow. The matching emitters sit above
   the scanner clearance. The center window stays open. The table sits at vessel z = −11.8 m. Its glass
   shows the Conquest chart once loaded, with the Keel `screenMap` pane as a fallback.
   The windows follow [[Location Skies]].
