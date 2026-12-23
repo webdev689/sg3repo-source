@@ -699,7 +699,7 @@
         "heard": -25.5
       },
       "bwHit": {
-        "use": "A shot hitting the boss's armour",
+        "use": "A shot hitting the boss's armor",
         "recording": "metalhit",
         "level": 3.81,
         "gap": 0.064,
@@ -709,7 +709,7 @@
         "lasts": 0.4
       },
       "bwCrack": {
-        "use": "The boss's armour cracks",
+        "use": "The boss's armor cracks",
         "recording": "crack",
         "level": 4.28,
         "gap": 0.2,
@@ -1057,7 +1057,7 @@
         "ducks": 0.67,
         "heard": -25.2
       },
-      "panthers": { "use": "The enemy's armour rolling in", "level": 4.82, "rank": 5 },
+      "panthers": { "use": "The enemy's armor rolling in", "level": 4.82, "rank": 5 },
       "strafe": { "use": "Fletcher's gun run", "level": 4, "rank": 8, "ducks": 5.13 },
       "deploy": {
         "use": "The ship comes in for you",
