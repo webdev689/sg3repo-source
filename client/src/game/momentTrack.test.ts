@@ -49,6 +49,30 @@ test('an enemy is heard at each stride, the nearest of its kind, from its side a
   assert.deepEqual(tick(0.6, { host: [foe('husk', 3, 0, -5, { flicker: {} })] }), [], 'a Flicker takes no steps');
 });
 
+test('a creature calls as it comes, each in its own time, and cries when hurt', () => {
+  const tick = mission();
+  const pack = (more: object = {}) => [foe('husk', 1, 0, -6, { hp: 10, ...more }), foe('skitter', 2, 3, -6)];
+  const calls = new Map<string, number[]>();
+  for (let t = 0; t < 60; t += 0.1)
+    for (const [voice] of tick(t, { host: pack() })) calls.set(voice, [...(calls.get(voice) ?? []), t]);
+  assert.deepEqual([...calls.keys()].sort(), ['foe.huskCall', 'foe.skitterCall']);
+  for (const times of calls.values()) {
+    const waits = times.slice(1).map((time, index) => time - times[index]!);
+    assert.ok(
+      waits.every((wait) => wait > 3.4 && wait < 7.2),
+      waits.join(),
+    );
+    assert.ok(new Set(waits.map((wait) => wait.toFixed(1))).size > 3, 'never on a beat');
+  }
+  const names = (heard: Heard[]) => heard.map(([name]) => name);
+  assert.deepEqual(names(tick(60, { host: pack({ hp: 6 }) })), ['foe.huskHurt']);
+  assert.deepEqual(names(tick(60.1, { host: pack({ hp: 0 }) })), [], 'the dying cry is the rules to send');
+  tick(61, { host: pack({ hp: 9, flicker: {} }) });
+  assert.deepEqual(names(tick(61.1, { host: pack({ hp: 5, flicker: {} }) })), [], 'a Flicker has its own voice');
+  tick(62, { host: [foe('husk', 1, 0, -40)] });
+  assert.deepEqual(names(tick(62.1, { host: [foe('husk', 1, 0, -40, { hp: 5 })] })), [], 'too far off to hear');
+});
+
 test('a round is heard where it passes close, and not one that hits, stops short or passes wide', () => {
   const shot = (tracer: number[], fired: number) => ({
     host: [foe('soldier', 1, 0, -10, { rifle: { tracer, fired } })],

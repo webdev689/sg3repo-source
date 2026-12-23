@@ -316,25 +316,11 @@ export class SpeechFocus {
   }
 }
 
-/** Lift the active loop or its percussion layer at a combat transient. */
-export function surge(current: string, track: Loop | null, intensity: Loop | null, t: number): void {
-  if (!MUSIC[current]?.fight) return;
-  if (!intensity) {
-    // A battle loop whose percussion is missing or still loading: lift the whole loop.
-    if (!track) return;
-    const { gain, base } = track;
-    gain.gain.cancelScheduledValues(t);
-    gain.gain.setTargetAtTime(base * 1.18, t, 0.115);
-    gain.gain.setTargetAtTime(base, t + 2.1, 0.89);
-    return;
-  }
-  const { gain, base } = intensity;
-  if (Reflect.has(gain.gain, 'cancelAndHoldAtTime')) gain.gain.cancelAndHoldAtTime(t);
-  else {
-    const value = gain.gain.value;
-    gain.gain.cancelScheduledValues(t);
-    gain.gain.setValueAtTime(value, t);
-  }
-  gain.gain.setTargetAtTime(base * 1.32, t, 0.145);
-  gain.gain.setTargetAtTime(base * 0.21, t + 2.15, 0.86);
+/** Lift a fight's music at a combat transient. */
+export function surge(current: string, track: Loop | null, t: number): void {
+  if (!MUSIC[current]?.fight || !track) return;
+  const { gain, base } = track;
+  gain.gain.cancelScheduledValues(t);
+  gain.gain.setTargetAtTime(base * 1.18, t, 0.115);
+  gain.gain.setTargetAtTime(base, t + 2.1, 0.89);
 }

@@ -24,7 +24,8 @@ function mixer() {
   const buffers: Float32Array[] = [];
   fixture.audio.createBuffer = (numberOfChannels, length, sampleRate) => {
     const samples = new Float32Array(length);
-    buffers.push(samples);
+    // The calls keep their own rate; the music is cut at the mixer's.
+    if (sampleRate === 44100) buffers.push(samples);
     return { numberOfChannels, length, sampleRate, getChannelData: () => samples } as unknown as AudioBuffer;
   };
   return { ...fixture, buffers };
@@ -75,21 +76,30 @@ test('fire, stun and death retire a live charge without cutting the player or du
   }
 });
 
+/** The charge's own recording, which arrives only once `arrive` is called. The score is unlocked, not ready. */
+function coldCharge() {
+  const fixture = mixer();
+  let arrive!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  const score = new Score((name) => {
+    if (name === 'mission/flicker/voice') return Promise.resolve(sheet());
+    return name === 'freesound/flickerCharge' ? waiting.then(() => fixture.load(name)) : fixture.load(name);
+  });
+  score.unlock(fixture.audio);
+  return { ...fixture, score, arrive };
+}
+
 test('a cold charge cannot sound after an interruption, a pause or the lock deadline', async () => {
   for (const stop of ['flickerDeath', 'flickerStun', 'flickerFire', 'pause', 'late']) {
-    const { audio, load, context, voices } = mixer();
-    let arrive!: (data: ArrayBuffer) => void;
-    const waiting = new Promise<ArrayBuffer>((resolve) => {
-      arrive = resolve;
-    });
-    const score = new Score((name) => (name === 'mission/flicker/voice' ? waiting : load(name)));
-    score.unlock(audio);
-    await score.ready();
+    const { context, voices, score, arrive } = coldCharge();
     score.fx('flickerCharge', -1);
     if (stop === 'pause') score.pause(true);
     else if (stop === 'late') context.currentTime += 0.2;
     else score.fx(stop, 1);
-    arrive(sheet());
+    arrive();
+    await score.ready();
     await settle();
     assert.deepEqual(
       voices.map((voice) => voice.next?.pan.value),
@@ -99,13 +109,12 @@ test('a cold charge cannot sound after an interruption, a pause or the lock dead
 });
 
 test('a take arriving just in time seeks forward so tick 52 still falls on the visual lock', async () => {
-  const { audio, load, context, voices } = mixer();
-  const score = new Score((name) => (name === 'mission/flicker/voice' ? Promise.resolve(sheet()) : load(name)));
-  score.unlock(audio);
-  await score.ready();
+  const { context, voices, score, arrive } = coldCharge();
   score.fx('flickerCharge');
   const due = context.currentTime + 0.004;
   context.currentTime += 0.085;
+  arrive();
+  await score.ready();
   await settle();
   const charge = voices[0]!;
   assert.ok(charge.offset! > 0.08);

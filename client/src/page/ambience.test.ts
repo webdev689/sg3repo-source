@@ -10,7 +10,7 @@ test("the flight over Raum plays the owner's open air through the filter, and ev
   const locations = [
     ['survey', 'flats', 'freesound/survey.room'],
     ['wreck', 'gallery', 'audio-v3/cave'],
-    ['hunt', 'vault', 'audio-v3/rumble'],
+    ['bulwark', 'vault', 'audio-v3/rumble'],
     ['sky', 'flats', 'audio-v3/wind'],
     ['arrival', 'bridge', 'freesound/hum'],
   ] as const;
@@ -27,7 +27,7 @@ test("the flight over Raum plays the owner's open air through the filter, and ev
   assert.ok(!voices.some((voice) => voice.buffer?.file.startsWith('studio/orbit.room.')));
 });
 
-test("only the flight over Raum's phrase plays once, and its room holds through pause and a retry", async () => {
+test("the flight over Raum's music goes round, and its room holds through pause and a retry", async () => {
   const { audio, load, context, voices } = studio();
   let online = false;
   const score = new Score((file) =>
@@ -37,13 +37,11 @@ test("only the flight over Raum's phrase plays once, and its room holds through 
   score.unlock(audio);
   await score.ready();
   const first = voices[0]!;
-  assert.equal(first.buffer?.file, 'audio-v3/theme-survey');
-  assert.equal(first.loop, false);
+  assert.equal(first.buffer?.file, 'album/survey');
+  assert.equal(first.loop, true);
   assert.equal(first.offset, 0);
-  assert.deepEqual(first.next!.gain.ramps.at(-1), [0, first.startTime! + 19.2]);
   context.currentTime += 21;
-  first.onended!();
-  assert.equal(score.state().layers, 0);
+  assert.equal(score.state().layers, 1);
   assert.equal(voices[1]?.buffer?.file, 'audio-v3/wind');
   assert.equal(voices[1]?.next?.next?.type, undefined);
   assert.equal(voices[1]?.stopTime, undefined);
@@ -52,12 +50,13 @@ test("only the flight over Raum's phrase plays once, and its room holds through 
   score.pause(false);
   await score.ready();
   assert.equal(score.state().error, '');
-  assert.equal(score.state().layers, 0);
+  assert.equal(score.state().layers, 1);
+  assert.equal(first.stopTime, undefined);
   assert.equal(voices.at(-1)?.buffer?.file, 'freesound/survey.room');
   assert.equal(voices.at(-1)?.next?.next?.next, voices[1]?.next?.next);
   score.cue('sky');
   await score.ready();
-  const sky = voices.find((voice) => voice.buffer?.file === 'audio-v3/theme-sky');
+  const sky = voices.find((voice) => voice.buffer?.file === 'album/sky');
   assert.equal(sky?.loop, true);
   assert.equal(sky.stopTime, undefined);
 });
@@ -68,7 +67,7 @@ test('a delayed survey score cannot follow a skip', async () => {
   const pending = new Promise<void>((resolve) => {
     finish = resolve;
   });
-  const score = new Score((name) => (name === 'audio-v3/theme-survey' ? pending.then(() => load(name)) : load(name)));
+  const score = new Score((name) => (name === 'album/survey' ? pending.then(() => load(name)) : load(name)));
   score.cue('title');
   score.unlock(audio);
   await score.ready();
@@ -80,5 +79,5 @@ test('a delayed survey score cannot follow a skip', async () => {
   finish();
   await score.ready();
   assert.equal(score.state().location, 'gallery');
-  assert.ok(!voices.some((voice) => voice.buffer?.file === 'audio-v3/theme-survey'));
+  assert.ok(!voices.some((voice) => voice.buffer?.file === 'album/survey'));
 });

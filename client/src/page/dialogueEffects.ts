@@ -63,7 +63,8 @@ export class DialogueEffects {
     return excerpt(this.audio, source.buffer, seconds);
   }
 
-  private clip(id: Take) {
+  /** The take `id` as it plays: cut to its length and turned up to full. */
+  clip(id: Take): Promise<AudioBuffer> {
     const cached = this.clips.get(id);
     if (cached) return cached;
     const ready = this.decode(id).catch((error: unknown) => {
