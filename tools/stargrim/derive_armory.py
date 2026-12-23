@@ -1,17 +1,20 @@
 """Read the final 55 iron and optic views, inspection icons, soldiers, blade and sound from the R5 release, and give
-its long guns the human hands it has only for the handguns."""
+its long guns the human hands it has only for the handguns, and Barrage the reload of `bake_barrage.py`."""
 from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 
 if __package__:
-    from . import actor_armory, blade_art
+    from . import actor_armory, blade_art, render_env
 else:
     import actor_armory
     import blade_art
+    import render_env
 
 PACKS = ("armory", "long-gun-hands")
+PINS = ("Pillow==13.0.0", "numpy==2.3.5")
 SOURCE = "armory/Stargrim-Armory-v13-Handguns-R5.html"
 HANDS = "long-gun-hands/hands.json"
 DIGEST = "943129b7a3b323c56a69db4277765234a575e5cb921bebf1d8ef54195ebf617f"
@@ -58,6 +61,16 @@ def fit_hands(data, pack):
     return json.dumps(art, separators=(",", ":")).encode()
 
 
+def load_barrage(data):
+    """The atlas with Barrage's reload drawn anew on each of its three sights."""
+    with tempfile.TemporaryDirectory() as temp:
+        folder = Path(temp)
+        atlas, out = folder / "atlas.json", folder / "out.json"
+        atlas.write_bytes(data)
+        render_env.run(folder, PINS, (Path(__file__).with_name("bake_barrage.py"), atlas, out))
+        return out.read_bytes()
+
+
 def files(html):
     if sha256(html).hexdigest() != DIGEST:
         raise ValueError("expected Armory v13 R5")
@@ -81,5 +94,5 @@ def files(html):
 def derive(stage):
     html = (stage / SOURCE).read_bytes()
     out = {**files(html), **actor_armory.files(html)}
-    out["firearms.json"] = fit_hands(out["firearms.json"], (stage / HANDS).read_bytes())
+    out["firearms.json"] = load_barrage(fit_hands(out["firearms.json"], (stage / HANDS).read_bytes()))
     return out
