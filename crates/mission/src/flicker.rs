@@ -4,6 +4,7 @@ use crate::Run;
 use crate::json::Writer;
 use crate::maths::{hypot, max, min};
 use crate::parts::{Enemy, Player, Spot, Status};
+use crate::rank::Rank;
 
 mod shift;
 #[cfg(test)]
@@ -117,15 +118,20 @@ impl Flicker {
         if matches!(self.phase, Phase::Stun | Phase::Recover) { 1.5 } else { 1. }
     }
 
-    /// Query before damage so a lethal third impact still gets the rupture bonus.
+    /// Query before damage so a lethal last impact still gets the rupture bonus.
     #[must_use]
-    pub fn rupture(&self) -> bool {
-        self.phase == Phase::Charge && self.stress == 2
+    pub fn rupture(&self, rank: Rank) -> bool {
+        let hits = match rank {
+            Rank::Lesser | Rank::Minor => 3,
+            Rank::Major => 5,
+            Rank::Elite | Rank::Miniboss | Rank::Boss => 12,
+        };
+        self.phase == Phase::Charge && self.stress + 1 >= hits
     }
 
-    /// Register one surviving impact. Three hits must land in the same windup.
-    pub fn hit(&mut self) -> bool {
-        if self.rupture() {
+    /// Register one surviving impact. Enough to stagger its rank must land in the same windup.
+    pub fn hit(&mut self, rank: Rank) -> bool {
+        if self.rupture(rank) {
             self.enter(Phase::Stun);
             self.demo = false;
             return true;
@@ -140,6 +146,11 @@ impl Flicker {
         self.burst = self.phase == Phase::Charge;
         self.demo = false;
         self.enter(Phase::Death);
+    }
+
+    /// The line has stopped following the player, or the shot is already on its way down it.
+    pub(crate) fn locked(&self) -> bool {
+        self.phase == Phase::Fire || self.phase == Phase::Charge && self.tick >= LOCK
     }
 
     #[must_use]
@@ -161,7 +172,7 @@ impl Flicker {
         out.number("yaw", self.yaw);
         out.flag("gallery", self.gallery);
         out.flag("demo", self.demo);
-        out.flag("locked", self.phase == Phase::Fire || self.phase == Phase::Charge && self.tick >= LOCK);
+        out.flag("locked", self.locked());
         out.flag("invulnerable", self.invulnerable());
         out.flag("burst", self.burst);
         out.flag("backing", self.backing);
@@ -257,16 +268,23 @@ impl Flicker {
     }
 
     fn advance(&mut self, run: &mut Run, foe: &mut Enemy, dt: f64) {
-        let from = [foe.x, foe.lift + MUZZLE, foe.z];
+        let from = [foe.x, foe.lift + MUZZLE * foe.scale(), foe.z];
         let to = target(run.player);
         self.tick = self.tick.saturating_add(1);
+        // A Miniboss under 35% of its health takes aim in three quarters of the time and shifts more often. The line
+        // still holds as long as ever before the shot.
+        let hurry = foe.rank == Rank::Miniboss && foe.hp < 0.35 * foe.full;
+        if hurry && self.phase == Phase::Charge && self.tick < LOCK && self.tick % 4 == 3 {
+            self.tick += 1;
+        }
         // The silhouette is present before the bend opens. An early hit can
         // wake it, but waiting uphill does not spend the warning shot.
         if self.phase == Phase::Listen && run.furthest_z > 155. && foe.hp >= foe.full {
             return;
         }
-        self.ready = self.ready.saturating_sub(1);
-        self.cooldown = self.cooldown.saturating_sub(1);
+        let rest = if hurry { 2 } else { 1 };
+        self.ready = self.ready.saturating_sub(rest);
+        self.cooldown = self.cooldown.saturating_sub(rest);
         if run.player.hp <= 0. && self.phase != Phase::Fire {
             self.demo = false;
             self.enter(Phase::Idle);
@@ -310,7 +328,7 @@ impl Flicker {
             self.ray = core::array::from_fn(|i| from[i] + length * self.direction[i]);
             if self.phase == Phase::Fire && !self.demo && !self.spent && touches(run, from, self.ray) {
                 self.spent = true;
-                run.harm(foe.x, foe.z, 25.);
+                run.harm(foe.x, foe.z, 25. * foe.rank.might());
             }
         }
     }

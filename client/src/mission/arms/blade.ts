@@ -4,7 +4,7 @@ import type { BladeState, Foundry } from '../../platform/armory.ts';
 import type { bladeOutfit } from '../crew/bladeOutfit.ts';
 import { draw, type Pen, canvas } from '../crew/pen.ts';
 import { rack } from '../crew/rack.ts';
-import { artBytes } from '../fetch.ts';
+import { inflated } from '../fetch.ts';
 import type { G } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import type { Edges } from '../scene/screen.ts';
@@ -18,10 +18,7 @@ import type { WeaponState } from './guns.ts';
 let atlas: ReturnType<typeof bladeAtlas>;
 let pending: Promise<void> | undefined;
 async function open() {
-  const stream = new Blob([await artBytes('mission/arms/blade')])
-    .stream()
-    .pipeThrough(new DecompressionStream('deflate'));
-  atlas = bladeAtlas(await new Response(stream).arrayBuffer());
+  atlas = bladeAtlas(await inflated('mission/arms/blade'));
 }
 export function loadBlade() {
   return (pending ??= open());

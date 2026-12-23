@@ -4,6 +4,7 @@
 
 use crate::json::Writer;
 use crate::maths::{max, min};
+use crate::rank::Rank;
 use crate::run::Run;
 use crate::tables::{Fallen, Kind, LOST_TEAM, Step};
 
@@ -133,9 +134,21 @@ impl Run {
             self.spawn(Kind::Husk, side * 27.5, z - 4.9, 0.95);
             self.spawn(Kind::Skitter, side * 12.9, z + 4.1, 1.8);
             self.spawn(Kind::Skitter, side * 8.8, z - 3.7, 2.3);
+            let late = self.route.alerted == [true; 2];
             if self.step == Step::Survivors {
-                self.spawn(Kind::Husk, side * 18.5, z - 4.5, 2.9);
                 self.spawn(Kind::Skitter, side * 15.2, z + 3.9, 3.4);
+                // Each of the archive's two recorders brings a Flicker. The second is a lone Miniboss.
+                self.hatch_flicker(if late { Rank::Miniboss } else { Rank::Major }, side * 12.9, z + 4.1, 9.);
+                if !late {
+                    self.spawn(Kind::Husk, side * 18.5, z - 4.5, 2.9);
+                    self.hatch(Kind::Husk, Rank::Lesser, side * 27.5, z - 4.9, 6.3);
+                }
+            } else if late {
+                self.hatch(Kind::Husk, Rank::Major, side * 18.5, z - 4.5, 3.6);
+            }
+            // The rest of the nest follows through the same vents, two by two.
+            for (across, along, delay) in [(27.8, 4.8, 4.2), (12.9, 4.1, 4.9), (27.8, 4.8, 7.4), (8.8, -3.7, 8.1)] {
+                self.hatch(Kind::Skitter, Rank::Lesser, side * across, z + along, delay);
             }
         }
     }
@@ -187,6 +200,10 @@ impl Run {
         };
         for &(kind, x, z, delay) in patrol {
             self.spawn(kind, x, z, delay);
+        }
+        // Lessers pour in behind them, by the way each of the first six came.
+        for &(_, x, z, delay) in &patrol[4..] {
+            self.hatch(Skitter, Rank::Lesser, x, z, delay + 2.6);
         }
     }
 

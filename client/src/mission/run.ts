@@ -1,7 +1,7 @@
 import type { RecruitFaction } from '../platform/recruitRoster.ts';
 import type { ArmoryState, BladeState } from '../platform/armory.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
-import type { BladeCut, FlickerState, SoldierState } from '../rules/enemies.ts';
+import type { BladeCut, FlickerState, Rank, SoldierState } from '../rules/enemies.ts';
 import type { IntroFile, MissionState, RackState, RescueState } from '../rules/mission.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
@@ -101,6 +101,7 @@ export interface Host extends SoldierState {
   bladeCut?: BladeCut;
   flicker?: FlickerState;
   kind: Kind;
+  rank: Rank;
   x: number;
   z: number;
   id: number;

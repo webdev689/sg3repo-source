@@ -37,7 +37,9 @@ export class FallTrack {
       const take =
         enemy.finishAt === undefined ? (enemy.fall ?? 'wound') : enemy.finishZone === 'blast' ? 'gib' : 'interrupt';
       const yaw = enemy.downYaw ?? run.p.yaw;
-      const direction = Math.round(((Math.PI + yaw - (enemy.rifle?.facing ?? yaw)) * 4) / Math.PI) & 7;
+      const facing = Math.round(((Math.PI + yaw - (enemy.rifle?.facing ?? yaw)) * 4) / Math.PI) & 7;
+      // A fall turned left for right is the one drawn from the opposite side.
+      const direction = enemy.mirror ? (8 - facing) & 7 : facing;
       this.fell?.(run);
       send({ actor: enemy.id, take, direction, at: [enemy.x, enemy.z], gain: take === 'wound' ? 0.29 : 0.56 });
     }

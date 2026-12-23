@@ -233,25 +233,42 @@ fn the_fletcher_pass_preserves_dorset_casualties_but_does_not_pay_for_them() {
     for index in 0..strike.host.len() {
         strike.blast_soldier(index, 0., crate::casualty::Blast::Strike);
     }
-    assert_eq!(pass.kills, 10);
+    assert_eq!(pass.kills, 16);
     assert_eq!(pass.kills, strike.kills);
-    assert_eq!((pass.unconfirmed_kills, strike.unconfirmed_kills), (0, 10));
+    assert_eq!((pass.unconfirmed_kills, strike.unconfirmed_kills), (0, 16));
     assert!(pass.host.iter().all(|foe| foe.hp == 0. && foe.down_at.is_some()));
     assert!(pass.loot.drops.is_empty());
     assert!(!strike.loot.drops.is_empty());
 }
 
 #[test]
-fn all_sixty_eight_dorset_slots_keep_their_pre_relay_rolls() {
-    // Slots are local to Pad, including the two six-person relay groups and all three waves.
-    let heavy = [2, 4, 5, 9, 11, 14, 17, 20, 25, 29, 34, 38, 42, 45, 48, 51, 54, 57, 60, 63, 66];
-    for slot in 0..68 {
-        let old = if heavy.contains(&slot) { Enemy::Husk } else { Enemy::Skitter };
-        for name in ["Pilot", "Mara", "Kestrel", "Raum"] {
-            let payout = |enemy| roll::items(name, &Step::Pad.stage(), 4 * slot, enemy);
-            assert_eq!(payout(Enemy::Soldier), payout(old), "{name} at slot {slot}");
+fn a_lesser_drops_nothing_and_the_relay_horde_pays_what_the_smaller_sections_did() {
+    // Credits before the horde: 21 soldiers paid the heavier drop and 47 the lighter one.
+    let before = 21. * 0.49 * 15. + 47. * 0.32 * 6.5;
+    let mut run = campaign(Step::Pad);
+    let mut paid = 0.;
+    let names = 60;
+    for name in 0..names {
+        run.enter(Step::Pad);
+        run.profile.alias = alloc::format!("Pilot{name}");
+        run.host.clear();
+        run.perimeter();
+        run.route.alerted = [true, false];
+        run.relay_guard(-1.);
+        run.route.alerted = [true; 2];
+        run.relay_guard(1.);
+        (1..=3).for_each(|n| run.wave(n));
+        assert_eq!(run.host.len(), 128, "one checkpoint numbers 128 for loot");
+        for index in 0..run.host.len() {
+            run.loot.drops.clear();
+            run.drop_loot(index);
+            assert!(run.host[index].rank != Rank::Lesser || run.loot.drops.is_empty());
+            let credits = run.loot.drops.iter().filter(|drop| drop.item.kind == Kind::Credits);
+            paid += credits.fold(0., |sum, drop| sum + f64::from(drop.item.count));
         }
     }
+    let ratio = paid / f64::from(names) / before;
+    assert!((0.8..1.2).contains(&ratio), "{ratio}");
 }
 
 #[test]

@@ -1,0 +1,97 @@
+---
+type: system
+status: live
+code:
+  - crates/mission/src/rank.rs
+  - crates/mission/src/faction.rs
+  - crates/mission/src/faction/swing.rs
+  - crates/mission/src/faction/deployment.rs
+  - crates/mission/src/casualty/falls.rs
+  - crates/mission/src/foes/bite.rs
+  - crates/mission/tests/ranks.rs
+  - client/src/mission/hostiles/soldierIssue.ts
+  - client/src/mission/hostiles/soldierLooks.ts
+  - client/src/mission/hostiles/spans.ts
+  - client/src/mission/hostiles/cels.ts
+  - client/src/mission/hostiles/aftermathLook.ts
+  - client/src/mission/scene/ribbon.ts
+  - client/src/mission/scene/plates.ts
+  - tools/stargrim/derive_soldier.py
+  - tools/stargrim/derive_aftermath.py
+  - tools/stargrim/dorset_drop.py
+  - tools/stargrim/span_pack.py
+  - tools/stargrim/soldier_blade.cjs.in
+  - tools/stargrim/dorset-looks.tsv
+---
+# The Enemies
+
+Who the player fights: each enemy's type, its rank, its warnings and how it dies
+([[Enemies Come in Ranks, and Soldiers in Three Types]]). Where each fights: [[The Hollow Orbit's Parts]].
+
+## How it works
+
+### Ranks
+
+A rank scales a type from its Minor (`rank.rs`). The types come only in the ranks listed below.
+
+| Rank | Health | Might | Health bar |
+|---|---|---|---|
+| Lesser | ×1/2 | ×5/6 | none |
+| Minor | ×1 | ×1 | none |
+| Major | ×5/3 | ×10/9 | orange |
+| Elite | ×11/3 | ×23/18 | yellow, one chevron |
+| Miniboss | ×20/3 | ×25/18 | yellow, two chevrons |
+| Boss | its own | ×1 | the vault's meter |
+
+A bar shows over an enemy within 6° of the sight, or hit in the last 6 seconds, up to 60 m and never through a wall.
+A Lesser drops nothing. A Major, Elite or Miniboss drops twice the credits.
+
+### Soldiers
+
+| Type | Ranks | Weapon | Warning | Minor's health | Fights at |
+|---|---|---|---|---|---|
+| Light | Lesser, Minor | Sentry carbine, 3 rounds of 4 | 0.68 s | 3 | 12, 16 or 22 m |
+| Heavy | Minor, Major | Bulwark heavy carbine, 9 rounds of 3, slower on his feet | 0.95 s | 5 | 12 m |
+| Scout | Minor, Major | Longwatch rifle, one round of 18 | 1.4 s, locked for the last 0.45 | 3 | 31 m |
+
+- **The warning** is a line from the barrel to where the rounds will go, with a glint that swells to the shot. Light and
+  Heavy fix the line as it appears. The Scout's is dashed while it follows the player, then solid once locked.
+- **The Honorblade** comes out when the player is within 3.4 m. He raises it for 0.85 s, then cuts the half circle he
+  faces out to 2.3 m, for 14. A step back or a jump clears it. A hit knocks a Lesser's or Minor's blow aside.
+- **At once**, two rifles aim, three once 30 soldiers stand, with one Scout and two blades beside them. On the story
+  difficulty it is one gun and one blade.
+- **Looks.** Six in Dorset's armour, a helmet, skin and hair each: three Light, two Heavy, one Scout
+  (`dorset-looks.tsv`). The run's seed and the soldier's number choose one, and he keeps it as he falls.
+- **Factions.** Each soldier carries his faction. Only Dorset's art is made. Another faction needs its rows in the
+  looks' table, its bake, and a detachment that names it.
+
+### Deaths
+
+- The wound offers the falls that suit it. The least recently seen of them plays, in its least recently seen version
+  (`falls.rs`), so no two gunned down in a row fall the same way.
+- Twelve of the sixteen falls come in three versions, drawn by the Deaths kit from its own seeds, and each version may
+  be turned left for right. The four slow ones come in one.
+- The page loads Dorset's own falls first and the looks and versions behind them. Until those arrive, a soldier falls in
+  the plain look.
+- With Blood effects off the same looks and versions fall whole ([[With Blood Effects Off, Soldiers Fall Whole]]).
+
+### The Lattice
+
+| Type | Ranks | Minor's health | Attack |
+|---|---|---|---|
+| Skitterling | Lesser, Minor | 2 | bites |
+| Husk | Lesser, Minor, Major | 5 | strikes |
+| Flicker | Minor, Major, Miniboss | 7.2 | a beam, its line solid for the last 17 ticks |
+| Bulwark | Boss | its organs' own | [[The Hollow Orbit's Parts]] |
+
+- Three bite or strike at once, two in the story.
+- Hits inside one charge stun a Flicker: 3 for a Minor, 5 for a Major, 12 for a Miniboss.
+- The Miniboss Flicker stands a quarter taller. Under 35% of its health it aims in three quarters of the time and shifts
+  more often.
+
+## Limits
+
+- No enemy comes as an Elite.
+- A shot's warning is seen and not heard, but for the sounds each gun already made.
+- Measured offline with 110 soldiers up: the rules take 0.15 ms a tick and the state is 88 KB. Unpacked, the soldiers
+  and their falls take about 97 MB of the page's memory, which no phone has been tried with.

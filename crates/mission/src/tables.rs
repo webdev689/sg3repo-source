@@ -216,31 +216,9 @@ impl Step {
             brood: matches!(self, Self::Boss),
             in_person: matches!(self, Self::Meeting | Self::Boarding),
             mission: 0,
-            light_soldiers: LIGHT_SOLDIERS,
         }
     }
 }
-
-/// The intro's soldiers that pay the lighter drop. Dorset replaced the perimeter, the relay's guards and three waves
-/// in place, and keeps their original payouts so existing claims and retries agree.
-const LIGHT_SOLDIERS: u128 = {
-    let mut mask = 0;
-    let mut sequence = 0;
-    while sequence < 128 {
-        let light = match sequence {
-            0..10 => !matches!(sequence, 2 | 4 | 5 | 9),
-            10..22 => !matches!((sequence - 10) % 6, 1 | 4),
-            22..31 => (sequence - 22) % 4 != 3,
-            31..45 => (sequence - 31) % 4 != 3,
-            _ => (sequence - 45) % 3 != 0,
-        };
-        if light {
-            mask |= 1 << sequence;
-        }
-        sequence += 1;
-    }
-    mask
-};
 
 const _: () = assert!(CHECKPOINTS.len() <= crate::haul::ENCOUNTERS, "the intro has more checkpoints than a save holds");
 

@@ -47,6 +47,13 @@ test('the worker sends each new contact once, holds direction across a finish an
   assert.deepEqual(tick(1.05, [], { step: 'title' }), [null]);
 });
 
+test('a fall turned left for right is heard from the side it is drawn on', () => {
+  const tick = field();
+  const fall = { fall: 'chest', downAt: 2, downYaw: Math.PI / 2 } as const;
+  const side = (mirror: boolean) => (tick(2, [{ ...fall, mirror, id: mirror ? 1 : 2 }]).at(-1) as FallSound).direction;
+  assert.deepEqual([side(false), side(true)], [2, 6]);
+});
+
 test('a resumed view ignores settled bodies and Lattice actors and places the live impacts', () => {
   const tick = field();
   const fall = { fall: 'head', downAt: 8 } as const;

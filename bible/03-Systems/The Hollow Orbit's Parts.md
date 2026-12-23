@@ -286,24 +286,24 @@ personal fire and their own support strikes. Service points follow the existing 
   pixel for pixel until #56, which added a broken drive and deck frames outside the relay apron
   (`mission/field/wreckage.ts`) and varied the flight and convoy paths.
 - **The relay field** uses a Dorset detachment for this encounter. The survey patrols are scenery.
-  At the wreck exit the mission takes over ten riflemen, adds six guards per relay and sends three
-  counterattacks of nine, fourteen and twenty-three. Sighting reports expire. A rifleman keeps his firing distance
+  At the wreck exit the mission takes over sixteen soldiers, adds twelve guards per relay and sends three
+  counterattacks of twenty, twenty-eight and forty, Light, Heavy and Scout ([[The Enemies]]).
+  Sighting reports expire. A soldier keeps his firing distance
   from where he saw the player, in sight or not, and does not march onto it
   ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]). Aiming fixes a point in space
-  before a three-round burst. Near misses suppress the shooter. Moving away, crouching behind cover or
+  before each burst, and a line shows it. Near misses suppress the shooter. Moving away, crouching behind cover or
   breaking a firing lane can spoil the shot. Both sides use the surviving pieces of each barricade.
-  A close rush interrupts a burst inside 1.12 m. The guard must disengage to 1.85 m and aim again.
-  The exit film walks the ten guards to their starting positions without advancing their combat clocks.
+  A close rush interrupts a burst inside 1.12 m and draws his Honorblade. The guard must disengage to 1.85 m to aim
+  again. The exit film walks the sixteen guards to their starting positions without advancing their combat clocks.
   Fletcher tracks the remaining shooters until muzzle release. Its strike points stay fixed through extraction.
   One stereo pass follows all 60 releases and impacts. The HUD and wrist mark the inner boarding circle
   during the flyover, then allow boarding when the ring is live.
-- **The Flicker** is a ranged Husk. One waits by the specimen glass on the way to the archive.
-  The first descent past the bend cues the commander. The Flicker fires a harmless shot at the glass,
-  shifts across the aisle, then tracks the player. The player can shoot throughout the introduction.
-  Three hits in one charge stun it. The dashed line goes solid at tick 52 of 69, leaving 17 ticks
-  to step aside. Cover clips the beam even after lock. Each live beam can hurt the player once.
-  The shift protects the Flicker on ticks 4 through 23. The specimen stays on its deck and leaving
-  it behind has no effect on the archive objectives, kills or loot.
+- **The Flicker** is a ranged Husk ([[The Enemies]]). One, a Minor, waits by the specimen glass on the way to the
+  archive. The first descent past the bend cues the commander. The Flicker fires a harmless shot at the glass, shifts
+  across the aisle, then tracks the player. The player can shoot throughout the introduction. Three hits in one charge
+  stun it. The dashed line goes solid at tick 52 of 69, leaving 17 ticks to step aside. Cover clips the beam even after
+  lock. Each live beam can hurt the player once. The shift protects the Flicker on ticks 4 through 23. The specimen
+  stays on its deck and leaving it behind has no effect on the archive objectives, kills or loot.
   - The room sends the optional `flicker` state on an existing Husk. The client draws the lock,
     ray endpoint and shift from that state. No new input, save field or network command is needed.
   - The run seed and spawn number keep the same look through the fall. The game uses three
@@ -329,12 +329,13 @@ personal fire and their own support strikes. Service points follow the existing 
 - **Dorset casualties** start with the mission's impact location and damage. The Sentry rig hands off to
   one of sixteen Deaths v2 motions in eight directions at 20 Hz. A second hit during a long reaction uses
   the moving joints from `tools/stargrim/dorset-impact.tsv`. It can end the reaction once, while the Sentry
-  follows its original throw. The mission owns settled drips. The renderer handles wounds and wet boot prints.
-  With Blood effects off, the kit's own bloodless drawing of each fall plays instead, a file fetched only then, and a
-  finishing shot takes no limb ([[With Blood Effects Off, Soldiers Fall Whole]]).
-  The page follows the motion clock for positional sounds: the kit's own mix of each fall, with the owner's
-  recordings laid in for its bodies, knees, hands, dragging and drips. Death of the local player resets the encounter
-  when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.
+  follows its original throw. Which motion plays, and in whose armour: [[The Enemies]]. The mission owns settled drips.
+  The renderer handles wounds and wet boot prints. With Blood effects off, the kit's own bloodless drawing of each fall
+  plays instead, a file fetched only then, and a finishing shot takes no limb
+  ([[With Blood Effects Off, Soldiers Fall Whole]]). The page follows the motion clock for positional sounds: the kit's
+  own mix of each fall, with the owner's recordings laid in for its bodies, knees, hands, dragging and drips. Death of
+  the local player resets the encounter when the checkpoint reloads. The wreck and the Bulwark keep their own enemy
+  sets.
 - **The wreck** (`mission/wreck/`), Deep Reach's interior: cached batches chosen by depth, with the lamps, sparks,
   vents, embers and motes each frame, and its panels painted once on 2D canvases. Held call for call and pixel for
   pixel until #56, which added each passage's landmark: the surgical island, the pump well and its bridge, the

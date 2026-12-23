@@ -4,6 +4,7 @@
 //! Its fingerprint over the state after every tick and every event said is pinned in `crates/mission/agreed.txt`,
 //! checked by the mission's own test and through its WebAssembly door by the page's.
 
+mod dodge;
 mod search;
 
 use crate::events::{Act, Command, Held, Input};
@@ -206,7 +207,17 @@ impl Pilot {
                     self.training_reload = true;
                 }
             }
-            Step::Breach | Step::Survivors | Step::Pad | Step::Siege => held = self.hunt(step),
+            Step::Breach | Step::Survivors | Step::Pad | Step::Siege => {
+                held = self.hunt(step);
+                if let Some(foe) = self.run.host.iter().find(|foe| dodge::aimed_at_you(foe)) {
+                    // Off the sights: aiming walks too slowly to clear the line.
+                    (held.x, held.z) = self.sidestep(foe);
+                    (held.aim, held.fire) = (false, false);
+                } else if step == Step::Siege {
+                    // "Keep moving."
+                    held.x = if (self.run.t / 1.5) % 2. < 1. { 1. } else { -1. };
+                }
+            }
             Step::Vault => {
                 if !self.heavy_switch {
                     self.command(Command::Primary);

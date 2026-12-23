@@ -5,9 +5,9 @@ import { lerpPoint } from '../field/kit.ts';
 import { flickerFrame } from '../hostiles/flickerArt.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
 import type { G, Picture, Point } from '../render/g.ts';
-import { basis } from '../render/geometry.ts';
 import type { Host } from '../run.ts';
-import { clamp, cos, ease, enemySize, hypot, max, min, pi, sin } from './shared.ts';
+import { ahead, aimLine, along, clearance, delta, dot, eye, normal, ribbon, right, type AimInk } from './ribbon.ts';
+import { clamp, cos, ease, enemySize, hypot, max, min, pi, sin, stature } from './shared.ts';
 import { flickerGround } from './trauma.ts';
 
 type Flicker = NonNullable<Host['flicker']>;
@@ -15,13 +15,10 @@ type Socket = readonly [number, number];
 type Stagger = (e: Host, y: number, raw: Picture) => { x: number; y: number; z: number; picture: Picture };
 
 // A 96 px Husk padded to 160 × 112, still at the native pixel scale.
-const unit = enemySize.husk / 96;
+const native = enemySize.husk / 96;
+// The host being drawn sets it: a Miniboss and all its light stand larger.
+let unit = native;
 const up: Point = [0, 1, 0];
-const right = (yaw: number): Point => [cos(yaw), 0, sin(yaw)];
-const along = (p: Point, dir: Point, d: number): Point => [p[0] + dir[0] * d, p[1] + dir[1] * d, p[2] + dir[2] * d];
-const delta = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const eye = (g: G): Point => [g.cam.x, g.cam.y, g.cam.z];
 const radial = (angle: number, axis: Point): Point => [axis[0] * cos(angle), sin(angle), axis[2] * cos(angle)];
 
 // V3 pixel.cjs, reset per effect so skipped frames and replay seeks agree.
@@ -32,20 +29,6 @@ function rng(seed: number) {
     a ^= a + Math.imul(a ^ (a >>> 7), a | 61);
     return ((a ^ (a >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-// Keep the three ribbons beside one another in the plane facing the eye.
-// Nested opaque cylinders would hide the white core at every oblique angle.
-function normal(g: G, p: Point, q: Point): Point {
-  const [a, b, c] = delta(q, p),
-    [x, y, z] = delta(eye(g), p);
-  const n: Point = [b * z - c * y, c * x - a * z, a * y - b * x];
-  const length = hypot(...n);
-  return length < 0.0001 ? right(g.cam.yaw) : [n[0] / length, n[1] / length, n[2] / length];
-}
-
-function ribbon(g: G, p: Point, q: Point, n: Point, lo: number, hi: number, color: string) {
-  g.quad(along(p, n, lo), along(p, n, hi), along(q, n, hi), along(q, n, lo), color);
 }
 
 function streak(g: G, p: Point, q: Point, color: string, width = 0.009) {
@@ -189,6 +172,8 @@ function impact(g: G, at: Point, source: Point, t: number, steady: boolean) {
 
 // The first span bridges the animated socket to the simulation's fixed line.
 // From there aim, flight, impact and cover all use the same world points.
+const seeking: AimInk = { width: 0.019, least: 0, seeking: '#ff7f5f', edge: '#ff7151', core: '#ffe0a6' };
+
 function beam(g: G, f: Flicker, start: Point, muzzle: Point, end: Point, u: number, steady: boolean) {
   const ray = delta(end, muzzle),
     distance = hypot(...ray);
@@ -207,35 +192,19 @@ function beam(g: G, f: Flicker, start: Point, muzzle: Point, end: Point, u: numb
   const k = fire ? 1 : u;
   const power = (1 - ease((u - 0.79) / 0.24) * 0.52) * (steady ? 1 : 1 + 0.08 * sin(Math.floor(t * 20) * 2.13));
   const random = rng(79 + Math.floor(t * 30));
-  const forward = basis(g.cam).F,
-    camera = eye(g);
-  // When the pilot lowers into the lane the beam may pass directly through
-  // the eye. Trim both tracking and fire before they can fill the screen.
-  const clearance = (p: Point) => dot(delta(p, camera), forward) - 0.62;
+  const camera = eye(g);
   function span(a: Point, b: Point, travel: number) {
-    const first = clearance(a),
-      last = clearance(b);
-    if (first <= 0 && last <= 0) return;
-    if (first < 0) {
-      const clipped = lerpPoint(a, b, first / (first - last));
-      travel += hypot(...delta(clipped, a));
-      a = clipped;
-    } else if (last < 0) b = lerpPoint(a, b, first / (first - last));
+    const shown = ahead(g, a, b);
+    if (!shown) return;
+    travel += shown[2];
+    [a, b] = shown;
     const length = hypot(...delta(b, a));
     if (length < 0.001) return;
-    const n = normal(g, a, b);
     if (!fire) {
-      if (f.locked) ribbon(g, a, b, n, -0.017, 0.017, '#ff7151');
-      // Tracking has visible gaps. Only the authoritative lock closes them.
-      const offset = steady ? 0 : t * 0.84;
-      for (let j = (offset % 0.32) - (travel % 0.32) - 0.32; j < length; j += 0.32) {
-        if (j + 0.125 <= 0) continue;
-        const p = lerpPoint(a, b, max(j / length, 0)),
-          q = lerpPoint(a, b, min((j + 0.125) / length, 1));
-        ribbon(g, p, q, n, -0.019, 0.019, f.locked ? '#ffe0a6' : '#ff7f5f');
-      }
+      aimLine(g, a, b, seeking, f.locked, travel, steady ? 0 : t * 0.84);
       return;
     }
+    const n = normal(g, a, b);
     const w = unit * power * 0.87;
     ribbon(g, a, b, n, -w, w, '#fffbcf');
     for (const side of [-1, 1]) {
@@ -264,7 +233,7 @@ function beam(g: G, f: Flicker, start: Point, muzzle: Point, end: Point, u: numb
     span(start, join, 0);
     span(join, end, reach);
   }
-  if (clearance(start) < 0) {
+  if (clearance(g, start) < 0) {
     if (fire) impact(g, end, muzzle, t, steady);
     return;
   }
@@ -340,6 +309,9 @@ export function drawFlicker(
 ) {
   const f = e.flicker;
   if (!f || e.t < 0) return;
+  const size = stature(e),
+    tall = enemySize.husk * size;
+  unit = native * size;
   const [clip, u] = pose(e, f);
   const dir = facing(sin(f.yaw), cos(f.yaw), g.cam.yaw);
   const cel = readFrame(e.id, clip, u, dir, g);
@@ -352,7 +324,7 @@ export function drawFlicker(
   // Reuse the Husk's contact patch. Its expansion starts at this clip's
   // actual deck contact, independent of the ordinary Husk death variant.
   const age = dead ? e.age - flickerGround(e) + Hostiles.groundAt('husk', e.id) : 0;
-  Hostiles.shadow(g, 'husk', x, y, z, enemySize.husk, dead, dead ? 'death' : null, age, e.id);
+  Hostiles.shadow(g, 'husk', x, y, z, tall, dead, dead ? 'death' : null, age, e.id);
   g.sprite(picture, x, y - 24 * unit, z, 160 * unit, 112 * unit, dead ? y + 0.046 : undefined);
 
   if (clip === 'shift') {
@@ -376,7 +348,7 @@ export function drawFlicker(
   if (active && f.ray) {
     if (clip === 'charge' && u < 0.6)
       for (const hand of cel.hands) gather(g, socket(hand), u, f.tick / 60, true, steady);
-    const muzzle: Point = [e.x, base + 0.93, e.z];
+    const muzzle: Point = [e.x, base + 0.93 * size, e.z];
     const start = clip === 'fire' ? bore : lerpPoint(muzzle, bore, ease(u / 0.59));
     beam(g, f, start, muzzle, f.ray, u, steady);
   } else if (clip === 'stun' || clip === 'recover') {

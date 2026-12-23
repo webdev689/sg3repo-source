@@ -12,7 +12,7 @@ export type LatticeLook = {
 };
 
 // Husk v3's growth mixer. Each multiply is odd, so distinct uint32 spawn numbers stay distinct.
-function mix(v: number) {
+export function mix(v: number) {
   v = Math.imul(v ^ (v >>> 16), 0x7feb352d);
   v = Math.imul(v ^ (v >>> 15), 0x846ca68b);
   return (v ^ (v >>> 16)) >>> 0;

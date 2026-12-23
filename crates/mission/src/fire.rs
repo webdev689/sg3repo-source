@@ -124,7 +124,7 @@ impl Run {
                 } else {
                     0.28
                 };
-                if x.abs() < wide + extra && h >= 0. && h <= foe.kind.size() + extra {
+                if x.abs() < wide + extra && h >= 0. && h <= foe.size() + extra {
                     return Some(Struck { dist: depth, part: None, shield: false, point: None });
                 }
                 return None;
@@ -132,7 +132,7 @@ impl Run {
             let h = h + self.crater_depth(foe.x, foe.z) - foe.lift;
             let bug = foe.kind == Kind::Skitter;
             let extra = if assist { 0.085 + min(16.0, dist) * 0.025 } else { 0.0 };
-            let (wide, tall) = if bug { (0.49, 0.86) } else { (0.41, 1.88) };
+            let (wide, tall) = if bug { (0.49, 0.86) } else { (0.41 * foe.scale(), 1.88 * foe.scale()) };
             let lift = if assist && bug { 0.5 } else { 0.0 };
             let inside = x.abs() < wide + extra && h >= -0.08 - extra && h < tall + extra + lift;
             if inside {
@@ -482,7 +482,7 @@ impl Run {
                 continue;
             }
             let dist = hypot(&[foe.x - store.x, foe.z - store.z]);
-            let line = [foe.x - store.x, foe.lift + foe.kind.size() * 0.78 - 0.6, foe.z - store.z];
+            let line = [foe.x - store.x, foe.lift + foe.size() * 0.78 - 0.6, foe.z - store.z];
             if dist > 4.8 || self.wall_hit([store.x, 0.6, store.z], line, 1.).is_some() {
                 continue;
             }
@@ -493,7 +493,7 @@ impl Run {
                 }
                 continue;
             }
-            let height = foe.lift + foe.kind.size() * 0.78 - self.crater_depth(foe.x, foe.z);
+            let height = foe.lift + foe.size() * 0.78 - self.crater_depth(foe.x, foe.z);
             self.lattice_hit(index, damage, [foe.x, height, foe.z]);
             if self.host[index].hp <= 0.0 {
                 self.kill(index);
