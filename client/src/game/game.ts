@@ -19,6 +19,7 @@ import { Keel } from '../mission/keel/keel.ts';
 import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { renderer } from '../mission/render/renderer.ts';
 import type { Particle, Run } from '../mission/run.ts';
+import { loadAftermath } from '../mission/hostiles/aftermath.ts';
 import { Arms, Crew, Hostiles, Raum } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
 import { silhouette } from '../mission/crew/silhouette.ts';
@@ -117,6 +118,7 @@ export async function runGame(
     Raum.ready,
     Arms.ready,
     Hostiles.ready,
+    loadAftermath(platform.prefs?.blood !== false),
     loadFonts(),
   ]);
   const [world, mission, poster] = await booted.catch((error: unknown) => {

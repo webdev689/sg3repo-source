@@ -84,20 +84,35 @@ test('sparse spans, interpolation, interruption and deterministic replay agree o
   const out = new Uint32Array(32768);
   const e: SoldierState = { fall: 'reach', finishAt: 0, finishSide: 1, finishZone: 'head' };
   const cell = pose({ ...e, age: 0 }, 0);
-  interrupt(pack, cell, e, out);
+  interrupt(pack, cell, e, out, true);
   assert.equal(out[pixel], 0xffee0000);
   assert.equal(out[20122], 0xffcccccc);
   const moved = pose({ ...e, age: 0.05 }, 0);
   out.fill(0);
-  interrupt(pack, moved, e, out);
+  interrupt(pack, moved, e, out, true);
   assert.equal(out[pixel], 0);
   assert.equal(out[20122], 0xffcccccc);
   const again = new Uint32Array(32768);
-  interrupt(pack, moved, e, again);
+  interrupt(pack, moved, e, again, true);
   assert.deepEqual(out, again);
   const next = pose({ fall: 'reach', age: 0.1 }, 0);
   assert.deepEqual(pack.anchors(next)[0], { x: 130, y: 44 });
   assert.throws(() => new Dorset(new ArrayBuffer(12)), /Deaths v2/);
+});
+
+test('with blood effects off a finishing shot drops the body whole', () => {
+  const { pack, pixel } = fixture();
+  const at = (finishZone: 'head' | 'blast', blood: boolean) => {
+    const e: SoldierState = { fall: 'reach', finishAt: 0, finishSide: 1, finishZone };
+    const out = new Uint32Array(32768);
+    interrupt(pack, pose({ ...e, age: 1.4 }, 0), e, out, blood);
+    return out.indexOf(0xffee0000);
+  };
+  // The fixture's one body pixel is the head. Attached, it comes down on the same trunk whatever the shot.
+  assert.equal(at('head', false), at('blast', false));
+  assert.notEqual(at('head', true), at('head', false));
+  assert.notEqual(at('blast', true), at('blast', false));
+  assert.notEqual(at('head', false), pixel);
 });
 
 test('a follow-up between exposures keeps the released rifle in sync with the original throw', () => {

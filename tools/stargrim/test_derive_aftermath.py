@@ -5,6 +5,7 @@ from pathlib import Path
 import struct
 from tempfile import TemporaryDirectory
 import unittest
+from unittest import mock
 import zlib
 
 if __package__:
@@ -32,6 +33,18 @@ class AftermathTests(unittest.TestCase):
         samples = self.kit.anchors()
         self.assertEqual(len(samples), 4 * 8 * 29 * 22)
         self.assertEqual(samples[:6], bytes((128, 42, 128, 55, 128, 62)))
+
+    def test_the_falls_are_drawn_again_without_blood(self):
+        drawn = []
+
+        def frames(_stage, gore=True):
+            drawn.append(gore)
+            yield bytes(4) if gore else bytes.fromhex("52627380")
+
+        with mock.patch.multiple(self.kit, frames=frames, masks=lambda _stage: b""):
+            files = self.kit.derive(Path("stage"))
+        self.assertEqual((sorted(files), drawn), (["dorset-clean.bin", "dorset.bin"], [True, False]))
+        self.assertNotEqual(files["dorset.bin"], files["dorset-clean.bin"])
 
     def test_changed_painter_is_refused_before_execution(self):
         with TemporaryDirectory() as folder:

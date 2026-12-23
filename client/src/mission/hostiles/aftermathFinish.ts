@@ -54,13 +54,13 @@ function rotation(origin: Point, pivot: Point, angle: number) {
   };
 }
 
-function movement(joints: Point[], actor: SoldierState, tick: number) {
+function movement(joints: Point[], actor: SoldierState, tick: number, blood: boolean) {
   const side = actor.finishSide === 1 ? 0 : 1;
   const arm = actor.finishZone === 'arm',
     leg = actor.finishZone === 'leg',
     headshot = actor.finishZone === 'head';
-  const detached = arm ? 2 + side : leg ? 4 + side : headshot ? 1 : -1;
-  const blast = actor.finishZone === 'blast';
+  const detached = !blood ? -1 : arm ? 2 + side : leg ? 4 + side : headshot ? 1 : -1;
+  const blast = blood && actor.finishZone === 'blast';
   const head = joints[0]!,
     chest = joints[1]!,
     gut = joints[2]!;
@@ -103,13 +103,14 @@ function movement(joints: Point[], actor: SoldierState, tick: number) {
   });
 }
 
-export function interrupt(pack: Dorset, p: Pose, actor: SoldierState, out: Uint32Array) {
+/** The finishing shot's fall. Without `blood` the body comes down whole. */
+export function interrupt(pack: Dorset, p: Pose, actor: SoldierState, out: Uint32Array, blood: boolean) {
   if (p.elapsed === 0 && p.index === p.background) {
     pack.copy(p.index, out);
     return;
   }
   const joints = pack.anchors(p);
-  const transforms = movement(joints, actor, p.elapsed);
+  const transforms = movement(joints, actor, p.elapsed, blood);
   const body = new Uint32Array(256 * 128),
     parts = new Uint8Array(256 * 128);
   pack.copy(p.index, body);
