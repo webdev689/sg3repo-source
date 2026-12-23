@@ -27,6 +27,7 @@ It carries on [[Shooting Kicks, Slick and Crunchy, and Stargrim Leans on Ranged 
 | A sniper's and a beam's path hangs for a moment. Any other trail runs in after its shot | A slow single shot can be read; a burst must not fill the view. |
 | The shotguns that fire eight pellets show eight, and Sickle shows both its barrels | Each showed one line. |
 | A trail starts where the barrel stood when it fired | The handguns' trails bent upward with the kick. |
+| Down a sniper's scope the trail comes up from under the glass. Oracle's, whose glass shows the barrel, leaves the muzzle | The owner: "looks like the tracer is not correct in ADS". It started beside the crosshair. |
 | The Crimson long guns' flashes are drawn again, in the manner of Carmine's | Three had pixels twice the gun's own size, and Insurgent, a shotgun, had the smallest flash of all. |
 | Every other shot turns the Crimson and Jovian hip flash over | A burst repeated one picture. |
 | Reduced motion keeps the trail and the strike, without the muzzle's light, the drops or the sparks | It asked for a steady view. |

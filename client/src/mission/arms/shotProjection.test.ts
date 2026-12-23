@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Gun } from '../run.ts';
 import type { Pulse } from './kick.ts';
 import { ignition } from './pose.ts';
-import { arrivalOf, exposure, impactSparks, lookOf, motes, pathAt, spreadOf } from './shotProjection.ts';
+import { arrivalOf, cuts, exposure, impactSparks, lookOf, motes, pathAt, spreadOf } from './shotProjection.ts';
 
 const shot = (kind: Gun, distance = 40) =>
   ({ kind, distance, seed: 7, beam: kind === 'Saturnian' }) as unknown as Pulse;
@@ -56,6 +56,15 @@ test('the path is measured as the screen shows it, from the muzzle to the hit', 
   near(pathAt(40, 1), 1);
   assert.ok(pathAt(40, 0.5) < 0.05, 'half way across the screen is close to the gun');
   assert.equal(pathAt(0.4, 0.3), 0.3, 'and a hit nearer than the muzzle has no path to squeeze');
+});
+
+test('the lit path is cut into pieces of one depth ratio, from its tail to its head', () => {
+  const pieces = cuts(14, 0.2, 0.9, 8);
+  assert.equal(pieces.length, 9);
+  assert.ok(Math.abs(pieces[0]![0] - 0.2) < 1e-9 && Math.abs(pieces[8]![0] - 0.9) < 1e-9);
+  const depths = pieces.map(([, along]) => 0.55 + along * (14 - 0.55));
+  for (let i = 1; i < 8; i++)
+    assert.ok(Math.abs(depths[i + 1]! / depths[i]! - depths[i]! / depths[i - 1]!) < 1e-9, `piece ${i}`);
 });
 
 test('only a fluid and a beam shed light along the path, once the shot has landed', () => {

@@ -147,7 +147,7 @@ class ArmoryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "hands"):
                 fit(hands)
 
-    def test_barrage_and_the_crimson_flashes_are_drawn_by_the_pinned_bakers(self):
+    def test_barrage_the_crimson_flashes_and_the_scopes_are_drawn_by_the_pinned_bakers(self):
         def bake(folder, pins, *commands):
             self.assertEqual(pins, derive_armory.PINS)
             for script, before, after in commands:
@@ -156,7 +156,7 @@ class ArmoryTest(unittest.TestCase):
                 after.write_bytes(before.read_bytes() + script.stem.encode())
 
         with patch.object(derive_armory.render_env, "run", side_effect=bake):
-            self.assertEqual(derive_armory.redraw(b"atlas "), b"atlas bake_barragebake_crimson")
+            self.assertEqual(derive_armory.redraw(b"atlas "), b"atlas bake_barragebake_crimsonbake_scopes")
 
     @unittest.skipUnless(find_spec("numpy") and find_spec("PIL"), "the baker's own environment has them")
     def test_barrages_hand_keeps_its_grip_and_stays_low(self):
@@ -195,6 +195,24 @@ class ArmoryTest(unittest.TestCase):
             fired = np.where(rest[..., 3:] < 180, baker.over(rest, old), rest)
             self.assertTrue((fired != rest).any(), name)
             np.testing.assert_array_equal(baker.cleared(fired, rest), rest, name)
+
+    @unittest.skipUnless(find_spec("numpy") and find_spec("PIL"), "the baker's own environment has them")
+    def test_the_black_round_a_scope_opens_and_its_glass_and_its_frame_stay(self):
+        import numpy as np
+        if __package__:
+            from . import bake_scopes as baker
+        else:
+            import bake_scopes as baker
+        far = np.hypot(baker.x - 96, baker.y - 54)
+        black, ring, glass = (3, 5, 11, 255), (60, 70, 80, 255), (90, 20, 30, 40)
+        scope = np.zeros((baker.H, baker.W, 4), np.uint8)
+        scope[:] = black
+        scope[far < 49], scope[far < 45], scope[54] = ring, glass, black  # and a cross hair, edge to edge
+        for name, solid in baker.SOLID.items():
+            cut = baker.opened(scope, solid)
+            stays = (far < 49) | solid
+            np.testing.assert_array_equal(cut[stays & (baker.y != 54)], scope[stays & (baker.y != 54)], name)
+            self.assertFalse(cut[~stays].any(), name)
 
     def test_inventory_includes_every_sight_and_no_sheet_data(self):
         actors = set(actor_armory.keys())

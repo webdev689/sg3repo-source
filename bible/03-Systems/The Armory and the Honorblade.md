@@ -48,6 +48,7 @@ code:
   - client/src/mission/crew/uniform.ts
   - tools/stargrim/bake_barrage.py
   - tools/stargrim/bake_crimson.py
+  - tools/stargrim/bake_scopes.py
   - tools/stargrim/barrage_hand.py
   - tools/stargrim/derive_armory.py
   - tools/stargrim/test_derive_armory.py
@@ -95,7 +96,14 @@ with the Honorblade.
   magnification. Reduced motion and zero shake both keep the view still. The room owns aim and hit resolution.
 - **Aimed fire** registers the tracer and light to the fitted barrel as the sights move. The Longwatch's
   lower rim reflection belongs only to its long scope. Local corrections run as the active sight is decoded,
-  leaving the shared Armory sheets intact.
+  leaving the shared Armory sheets intact. The sniper scopes hide the barrel, all but Oracle's, so a shot down one
+  comes up from under the glass.
+- **A sniper's scope blurs the world around it**
+  ([[Sniper Scopes Blur the World Around Them, and First Person Sees Wider]]). `barrels.ts` holds each scope's glass,
+  whose edge lies under the frame through every cel of the kick. `camera.ts` hands it to the renderer from half aimed,
+  the blur growing as the sight comes up, and the world outside it is drawn out of focus ([[GPU Drawing]]).
+- **First person sees 103° across** on a 16:9 screen, one figure (`EYE_FOV`) for the mission, the rescue and the vessel.
+  A plain sight narrows it by half again. A magnified one keeps its own magnification.
 - **A muzzle flash burns on its own barrel**, from the hip and down the sights alike. `barrels.ts` holds each long gun's
   muzzle and bore. The Jovian hip flashes sit off their muzzles in the art, and the aimed art of the Jovian and
   Saturnian long guns and the Breacher shows no flash or one off the bore. `muzzleFlash.ts` finds the core of each
@@ -154,7 +162,8 @@ with the Honorblade.
   `bake_barrage.py` then draws Barrage's reload over its own cels in the pinned environment: one jointed solid gives
   the bionic hand and all six skins, the belt and the bolt's handle, for each sight and each count of rounds.
   `bake_crimson.py` takes the four Crimson long guns' painted flashes out of their cels and draws finer ones, behind the
-  gun at the hip and behind the glass and the post down the sights. In first person only the fitted sight's pages are
+  gun at the hip and behind the glass and the post down the sights. `bake_scopes.py` clears the black painted around
+  Rouge's and Longwatch's scopes. In first person only the fitted sight's pages are
   decoded, from one file. The third-person actors wait for a mission with a second player
   ([[The Armed Soldier Stays, for Other Players to See]]). The commander's hands and the utility slot's pictures
   that fail are asked for again the same way.

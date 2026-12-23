@@ -4,6 +4,7 @@ import { ironView, shotsFor, type Pulse } from '../arms/kick.ts';
 import {
   arrivalOf,
   breadth,
+  cuts,
   exposure,
   hot,
   impactSparks,
@@ -42,29 +43,29 @@ function launch(a: Pulse, look: Look, age: number, arrival: number) {
     const [dx, dy] = barrel[aimed ? 1 : 0];
     return portRay(g.cam, edge, [x + 4 * dx, y + 4 * dy], aimed, a.kind, run.armory);
   });
+  const { R, U, scale } = basis(g.cam);
+  // As thick on the screen whatever the sight magnifies.
+  const fine = 1.75 / scale;
   const burn = 0.083 * Math.sqrt(look.punch);
   if (!prefs.steady && age < burn) {
     const power = (1 - age / burn) ** 2;
     g.light(...ports[0]!, look.color, power * (0.6 + 0.5 * look.punch), 6 * Math.sqrt(look.punch));
     const flicker = 0.85 + 0.3 * ((a.seed * 0.618) % 1);
-    const size = (0.07 + 0.035 * look.punch) * flicker * (aimed ? 0.5 : 1);
+    const size = (0.07 + 0.035 * look.punch) * flicker * fine * (aimed ? 0.75 : 1);
     for (const port of ports) g.glow(...port, size, look.color, (aimed ? 0.45 : 0.7) * power);
   }
   if (a.distance < 0.55) return;
   const { head, tail, level, root } = exposure(a, look, age, arrival);
-  const { R, U } = basis(g.cam);
-  const fine = aimed ? 0.65 : 1;
+  const pieces = level > 0 && head > tail ? cuts(a.distance, tail, head, look.pellets > 1 ? 5 : 8) : [];
   for (const src of ports)
     for (const [right, up] of spreadOf(a, look)) {
       const end = (n: 0 | 1 | 2) => [a.x, a.y, a.z][n]! + R[n] * right + U[n] * up;
       const at = (u: number): Point => [mix(src[0], end(0), u), mix(src[1], end(1), u), mix(src[2], end(2), u)];
       const wide = (u: number) => fine * breadth(look, u * a.distance);
-      // Even steps across the screen, dimmest by the gun.
-      const steps = 4;
-      for (let i = 0; i < steps && level > 0 && head > tail; i++) {
-        const near = mix(tail, head, i / steps),
-          far = mix(tail, head, (i + 1) / steps);
-        const [u, w] = [pathAt(a.distance, near), pathAt(a.distance, far)];
+      // Dimmest by the gun.
+      for (let i = 0; i < pieces.length - 1; i++) {
+        const [near, u] = pieces[i]!,
+          [far, w] = pieces[i + 1]!;
         const shine = (seen: number) => level * mix(root, 1, (seen - tail) / (1 - tail));
         const line = (size: number, colour: string, power: number) =>
           g.streak(at(u), at(w), size * wide(u), size * wide(w), colour, power * shine(near), power * shine(far));

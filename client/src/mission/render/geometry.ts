@@ -52,6 +52,9 @@ export function rgb(s: Colour): Rgb {
 }
 
 /** The camera's basis, as `begin` makes it. */
+/** First person's view, radians high: 103° across a 16∶9 screen. */
+export const EYE_FOV = 1.23;
+
 export function basis(c: Camera): Basis {
   const co = Math.cos(c.yaw),
     si = Math.sin(c.yaw),
@@ -61,7 +64,7 @@ export function basis(c: Camera): Basis {
     R: [co, 0, si],
     U: [-si * sn, cs, co * sn],
     F: [si * cs, sn, -co * cs],
-    scale: 1 / Math.tan((c.fov || 1.04) / 2),
+    scale: 1 / Math.tan((c.fov || EYE_FOV) / 2),
   };
 }
 
@@ -315,13 +318,17 @@ export function streak(
   const [red, green, blue] = rgb(color);
   const first: Rgb = [red * from, green * from, blue * from],
     last: Rgb = [red * to, green * to, blue * to];
-  const [a, b, c, d] = [off(p, near), off(q, far), off(q, -far), off(p, -near)];
-  v(out, a, first, 0.5, 0);
-  v(out, b, last, 0.5, 0);
-  v(out, c, last, 0.5, 1);
-  v(out, a, first, 0.5, 0);
-  v(out, c, last, 0.5, 1);
-  v(out, d, first, 0.5, 1);
+  // Each side is drawn out from the middle line. Across the whole width at once, the join of its two triangles would
+  // bend the brightest line off to the wider end's corner.
+  for (const way of [1, -1]) {
+    const [a, b] = [off(p, way * near), off(q, way * far)];
+    v(out, p, first, 0.5, 0.5);
+    v(out, q, last, 0.5, 0.5);
+    v(out, b, last, 0.5, 0);
+    v(out, p, first, 0.5, 0.5);
+    v(out, b, last, 0.5, 0);
+    v(out, a, first, 0.5, 0);
+  }
 }
 
 /** A batch packed for the GPU: its specs in drawing order, and its `count` floats at the start of `data`. */

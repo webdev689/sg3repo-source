@@ -18,7 +18,7 @@ export interface Model {
   readonly vertices: Float32Array;
 }
 
-/** The camera a frame is drawn from. `fov` is vertical, radians (1.04 when absent). `vault` is the vault's tint,
+/** The camera a frame is drawn from. `fov` is vertical, radians (`EYE_FOV` when absent). `vault` is the vault's tint,
  *  `[rise, emit, surge]`, absent outside the vault's reveal. */
 export interface Camera {
   x: number;
@@ -31,6 +31,9 @@ export interface Camera {
   focus?: Point;
   skyTime?: number;
   vault?: readonly [number, number, number];
+  /** What a scope keeps in focus, in the screen's pixels: half its width and its height from the middle, its corners'
+   *  radius, and that of the blur outside it. */
+  glass?: readonly [number, number, number, number];
 }
 
 /** A world point on the screen: its pixel, its depth along the view and its scale `k`, pixels a metre. */

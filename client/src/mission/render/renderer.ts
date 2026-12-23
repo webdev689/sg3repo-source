@@ -7,6 +7,7 @@ import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
+import { focuser } from './focus.ts';
 import type { Camera, G, Model, Picture, Point } from './g.ts';
 import {
   FLOATS,
@@ -128,7 +129,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         depthCompare: mode === 4 ? 'always' : 'greater-equal',
       },
     });
-  const [sky, plain, tiled, sprited, glowing, modeled, mipmaps] = await Promise.all([
+  const [sky, plain, tiled, sprited, glowing, modeled, mipmaps, focus] = await Promise.all([
     made(4),
     made(0),
     made(1),
@@ -136,6 +137,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     made(5, ADD),
     made(6),
     mipmapper(device, 'rgba8unorm'),
+    focuser(device, format),
   ]);
   const pipelines: Record<Mode, GPURenderPipeline> = { 0: plain, 1: tiled, 2: sprited, 5: glowing };
 
@@ -386,6 +388,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         });
         samples = device.createTexture({ size, format, sampleCount: SAMPLES, usage: TEXTURE_USAGE.renderAttachment });
       }
+      const { glass } = g.cam;
       const encoder = device.createCommandEncoder();
       const timed = stamps();
       const pass = encoder.beginRenderPass({
@@ -393,7 +396,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         colorAttachments: [
           {
             view: samples.createView(),
-            resolveTarget: screen.createView(),
+            resolveTarget: (glass ? focus.world(screen) : screen).createView({ mipLevelCount: 1 }),
             loadOp: 'clear',
             clearValue: [0, 0, 0, 1],
             storeOp: 'discard',
@@ -423,6 +426,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         if (!glowPass) drawModels(pass);
       }
       pass.end();
+      if (glass) focus.draw(encoder, screen, glass);
       device.queue.submit(copies ? [copies.finish(), encoder.finish()] : [encoder.finish()]);
       copies = null;
       if (++frames % UNDRAWN_MOST !== 0) return;

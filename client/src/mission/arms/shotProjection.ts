@@ -91,6 +91,18 @@ export function pathAt(distance: number, seen: number) {
 const seenAt = (distance: number, along: number) =>
   distance <= reach ? along : (1 - reach / (reach + along * (distance - reach))) / (1 - reach / distance);
 
+/** Where to cut the lit path from `tail` to `head` into `count` pieces, each the same number of times deeper than the
+ *  last. Cut evenly on the screen, the last would hold nearly all the depth, and its glow would splay at the hit. */
+export function cuts(distance: number, tail: number, head: number, count: number) {
+  const depth = (seen: number) => reach + pathAt(distance, seen) * (distance - reach);
+  const from = depth(tail),
+    ratio = depth(head) / from;
+  return Array.from({ length: count + 1 }, (_, i) => {
+    const along = (from * ratio ** (i / count) - reach) / (distance - reach);
+    return [seenAt(distance, along), along] as const;
+  });
+}
+
 /** The lit part of the path as the screen shows it, 0 at the muzzle to 1 at the hit, how bright it is and how
  *  much of that is left at its tail. Sample the leading edge of this 60 Hz exposure: at close range the entire bolt can
  *  cross the room in less than one frame. */
