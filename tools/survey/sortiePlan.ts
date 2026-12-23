@@ -30,6 +30,8 @@ export interface Plan {
   reach: Flow;
 }
 export const cell = pace;
+/** How wide a mission is, in metres. */
+export const across = 800;
 const wade = -0.5,
   bucket = 16;
 
@@ -62,9 +64,9 @@ export class Ground {
     return !!near?.some((part) => {
       if (part.y + part.h / 2 <= low || part.y - part.h / 2 >= high) return false;
       const [dx, dz, cos, sin] = [x - part.x, z - part.z, Math.cos(part.yaw), Math.sin(part.yaw)],
-        across = Math.max(0, Math.abs(dx * cos - dz * sin) - part.w / 2),
+        along = Math.max(0, Math.abs(dx * cos - dz * sin) - part.w / 2),
         deep = Math.max(0, Math.abs(dx * sin + dz * cos) - part.d / 2);
-      return across * across + deep * deep < r * r;
+      return along * along + deep * deep < r * r;
     });
   }
   /** Whether a body of radius `r` cannot stand here: a wall, a mountainside, or water over its knees. */
@@ -223,10 +225,10 @@ function shuffled<T>(from: readonly T[], r: () => number): T[] {
   return deck.sort((a, b) => a[0] - b[0]).map(([, item]) => item);
 }
 
-/** A mission of `width` metres. The same region, seed and width always make the same one. */
-export function planSortie(ground: Ground, seed: number, width: number, spots = spotsOf(ground)): Plan {
+/** A mission. The same region and seed always make the same one. */
+export function planSortie(ground: Ground, seed: number, spots = spotsOf(ground)): Plan {
   const { region } = ground,
-    radius = width / 2,
+    radius = across / 2,
     r = random(seed ^ region.seed ^ 0x5a17),
     edge = region.radius - radius - 8;
   const inside = (centre: XZ) => spots.filter((spot) => distance(spot, centre) < radius - 30);
@@ -245,7 +247,7 @@ export function planSortie(ground: Ground, seed: number, width: number, spots = 
     // Water or a cliff can part a circle: the side with the most places is the mission's.
     const land = held
         .slice(0, 3)
-        .map((spot) => new Flow(ground, spot, width, within))
+        .map((spot) => new Flow(ground, spot, across, within))
         .reduce((a, b) => (joined(b).length > joined(a).length ? b : a)),
       here = joined(land);
     // A thin circle takes stops beside its roads as well.
@@ -276,7 +278,7 @@ export function planSortie(ground: Ground, seed: number, width: number, spots = 
       .sort((a, b) => distance(a, cargo) - distance(b, cargo))[0]!;
     return { seed, centre, radius, landing, jobs, extras: rest.slice(3, 5), exit, ground, reach: land };
   }
-  throw new Error(`No mission of ${width} m fits region ${region.seed}`);
+  throw new Error(`No mission fits region ${region.seed}`);
 }
 /** Landing ground by the circle's edge, as far as can be from every place. */
 function shore(ground: Ground, land: Flow, spots: Spot[], centre: XZ, radius: number): XZ | undefined {

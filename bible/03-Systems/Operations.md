@@ -103,10 +103,10 @@ picks an anchor, an area, the weather's seed and sometimes a closed road. A squa
 
 ## The mission prototype
 
-The survey's page can play one mission, to try its size with ([[A Mission Is Tried on Foot, 800 m Across]]). Nothing of
-it ships.
+The survey's page can play one mission in the open, 800 m across ([[A Mission Is 800 m Across]]). Nothing of it ships.
+Smaller missions, inside a built place, are not made yet ([[Smaller Missions Are Contained to a Built Place]]).
 
-- `planSortie(ground, seed, width)` (`tools/survey/sortiePlan.ts`) picks a circle with at least five places in it, all
+- `planSortie(ground, seed)` (`tools/survey/sortiePlan.ts`) picks a circle with at least five places in it, all
   of them on ground a soldier can reach from the landing: three jobs, up to two extras and the way out. A landing asked
   for on a mountain moves to the nearest level ground off it.
 - `Sortie` (`sortie.ts`) is its rules, for one soldier. Pace, stamina, the Claret, the creatures' health and strikes and
@@ -118,15 +118,8 @@ it ships.
 after four seconds down. The creatures move at twice their pace in the opening, since in the open a walking soldier
 leaves them behind. It has no sound, no throwables, no call-ins, no controller and no squad.
 
-A soldier played by the program, who never stops to look round, was timed on 14 regions:
-
-| Across | Middle | Range |
-| --- | --- | --- |
-| 600 m | 6.6 min | 5.1 to 8.2 |
-| 800 m | 7.9 min | 5.4 to 12.0 |
-| 1,200 m | 11.9 min | 8.0 to 18.1 |
-
-A person takes longer. Running straight across 800 m takes about 2.6 minutes with the opening's stamina.
+A soldier played by the program, who never stops to look round, takes about 7 minutes, and 5 to 12 over 29 regions. A
+person takes longer. Running straight across takes about 2.6 minutes with the opening's stamina.
 
 ## How it is drawn
 

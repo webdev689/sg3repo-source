@@ -24,11 +24,8 @@ const still: Input = {
 };
 
 test('a mission is played from the landing to the way out, which opens only when every job is done', () => {
-  for (const [land, width] of [
-    [first, 600],
-    [ground(5), 800],
-  ] as const) {
-    const sortie = fly(planSortie(land, 3, width));
+  for (const land of [first, ground(5)]) {
+    const sortie = fly(planSortie(land, 3));
     assert.equal(sortie.outcome, 'out');
     assert.ok(sortie.tasks.every(({ doneAt }) => doneAt! < sortie.t - arrival - closing));
     assert.ok(sortie.kills >= 10, 'the nest at least');
@@ -37,7 +34,7 @@ test('a mission is played from the landing to the way out, which opens only when
 });
 
 test('the way out leaves on its own clock, without a soldier who is not in its circle', () => {
-  const plan = planSortie(first, 3, 600),
+  const plan = planSortie(first, 3),
     sortie = new Sortie({ ...plan, landing: plan.exit }, slide(plan.ground));
   const offer = () => sortie.use;
   assert.ok(!offer(), 'locked while a job is left');
@@ -55,7 +52,7 @@ test('the way out leaves on its own clock, without a soldier who is not in its c
 });
 
 test('a soldier who goes down drops the cell there and is back at a safe place', () => {
-  const plan = planSortie(first, 3, 600),
+  const plan = planSortie(first, 3),
     cargo = plan.jobs.find(({ kind }) => kind === 'carry')!,
     sortie = new Sortie(landAt(plan, cargo), slide(plan.ground)),
     task = sortie.tasks.find(({ job }) => job === cargo)!;
@@ -73,7 +70,7 @@ test('a soldier who goes down drops the cell there and is back at a safe place',
 
 test('a soldier who runs at a mountain is stopped at its foot and told why', () => {
   const high = ground(1),
-    plan = planSortie(high, 3, 800),
+    plan = planSortie(high, 3),
     { x, z } = plan.landing,
     foot = Array.from({ length: 72 }, (_, k) => (k * Math.PI) / 36).find((yaw) =>
       [20, 26, 32].every((d) => high.steep(x + d * Math.sin(yaw), z - d * Math.cos(yaw))),

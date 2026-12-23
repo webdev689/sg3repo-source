@@ -32,7 +32,6 @@ export interface Assets {
 export interface MissionAsk {
   run: number;
   seed: number;
-  width: number;
   landing: XZ;
   dt: number;
   input: Input;

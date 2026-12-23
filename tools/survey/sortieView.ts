@@ -67,7 +67,7 @@ export class SortieView {
     if (this.run !== ask.run || !this.sortie) {
       this.run = ask.run;
       damage.reset();
-      const plan = landAt(planSortie(new Ground(region), ask.seed, ask.width), ask.landing);
+      const plan = landAt(planSortie(new Ground(region), ask.seed), ask.landing);
       // The land's own walker, kept out of deep water. shortcut: creatures walk round a wall that has been shot down.
       const met = {
         grade: damage.grade,

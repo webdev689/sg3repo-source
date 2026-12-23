@@ -24,4 +24,4 @@ Claude's figures, to change if they play badly:
 - A landing is level, has no mountainside within 16 m, and is no more than 5 m above the mission's highest place. A
   landing asked for on a mountain moves to the nearest ground that will do.
 
-Links: [[Operations]], [[A Mission Is Tried on Foot, 800 m Across]], [[Open Areas Have Set Jobs, Like Helldivers]]
+Links: [[Operations]], [[A Mission Is 800 m Across]], [[Open Areas Have Set Jobs, Like Helldivers]]

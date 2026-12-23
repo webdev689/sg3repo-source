@@ -4,30 +4,27 @@ import { defaults } from '../../client/src/mission/operations/geography.ts';
 import { distance } from '../../client/src/mission/operations/land.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion } from '../../client/src/mission/operations/regions.ts';
-import { Ground, landAt, planSortie, spotsOf } from './sortiePlan.ts';
+import { across, Ground, landAt, planSortie } from './sortiePlan.ts';
 
 const grounds = provinces.map(({ id }, i) => new Ground(generateRegion(provinces[i]!, 7000 + i, defaults[id], 1024)));
 
-test('every world holds a mission of each size, all of it within reach of the landing', () => {
+test('every world holds a mission, all of it within reach of the landing', () => {
   for (const ground of grounds) {
-    const spots = spotsOf(ground);
-    for (const width of [600, 800, 1200]) {
-      const plan = planSortie(ground, 3, width, spots),
-        { jobs, extras, exit, landing, centre, reach } = plan;
-      assert.deepEqual(jobs.map(({ kind }) => kind).sort(), ['carry', 'machine', 'nest']);
-      for (const at of [...jobs, ...extras, exit, landing, jobs.find(({ to }) => to)!.to!]) {
-        assert.ok(distance(at, centre) < width / 2, 'inside the circle');
-        assert.ok(reach.far(at.x, at.z) >= 0, 'on ground a soldier can reach');
-        assert.ok(!ground.steep(at.x, at.z), 'off the mountains');
-      }
-      for (const job of jobs) assert.ok(distance(job, landing) > 40);
+    const plan = planSortie(ground, 3),
+      { jobs, extras, exit, landing, centre, reach } = plan;
+    assert.deepEqual(jobs.map(({ kind }) => kind).sort(), ['carry', 'machine', 'nest']);
+    for (const at of [...jobs, ...extras, exit, landing, jobs.find(({ to }) => to)!.to!]) {
+      assert.ok(distance(at, centre) < across / 2, 'inside the circle');
+      assert.ok(reach.far(at.x, at.z) >= 0, 'on ground a soldier can reach');
+      assert.ok(!ground.steep(at.x, at.z), 'off the mountains');
     }
+    for (const job of jobs) assert.ok(distance(job, landing) > 40);
   }
 });
 
 test('a landing moves to where it is asked, and from a mountain to the nearest ground a squad can land on', () => {
   const ground = grounds[1]!,
-    plan = planSortie(ground, 3, 800),
+    plan = planSortie(ground, 3),
     { centre, radius, jobs, extras, exit } = plan;
   assert.deepEqual(landAt(plan, plan.landing).landing, plan.landing);
   let mountains = 0;

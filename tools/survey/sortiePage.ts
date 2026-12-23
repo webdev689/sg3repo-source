@@ -44,7 +44,7 @@ export class SortiePage {
     this.hands = hands;
     this.calm = calm;
     this.page = page;
-    for (const id of ['span', 'sortieSeed']) find(id).addEventListener('change', () => this.replan());
+    find('sortieSeed').addEventListener('change', () => this.replan());
     press('replan', () => this.another());
     press('land', () => this.land());
     press('again', () => this.land());
@@ -135,7 +135,7 @@ export class SortiePage {
       seed = Math.max(0, Math.min(99999, Math.floor(Number(this.field('sortieSeed').value)) || 0));
     this.field('sortieSeed').value = String(seed);
     try {
-      this.plan = planSortie(ground, seed, Number(this.field('span').value), spots);
+      this.plan = planSortie(ground, seed, spots);
     } catch {
       this.plan = undefined;
     }
@@ -153,10 +153,7 @@ export class SortiePage {
         return item;
       }),
     );
-    say(
-      'sortieNote',
-      plan ? 'Tap inside the circle to move the landing.' : 'This land has no room for a mission of this size.',
-    );
+    say('sortieNote', plan ? 'Tap inside the circle to move the landing.' : 'This land has no room for a mission.');
     (find('land') as HTMLButtonElement).disabled = !plan || !document.body.classList.contains('ready');
   }
   /** The drawing thread is up, so a mission can be played. */
@@ -249,7 +246,7 @@ export class SortiePage {
       return tapped || keys.has(key);
     };
     return {
-      ...{ run: this.run, seed: plan.seed, width: plan.radius * 2, landing: plan.landing, dt: over ? 0 : dt },
+      ...{ run: this.run, seed: plan.seed, landing: plan.landing, dt: over ? 0 : dt },
       ...{ touch: this.touch, steady: this.calm, use: this.touch ? 'Use' : 'E' },
       hud: [Math.round(innerWidth * scale), Math.round(innerHeight * scale)],
       input: {
