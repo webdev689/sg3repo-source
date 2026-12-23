@@ -45,13 +45,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
-- **The audio pass** ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]): the owner's recordings
-  are in, the soldiers' falls too, and what was silent has its sounds, and Sol Court has its recorded market,
-  mixed into its music by the freesound workflow ([[Picking Sounds on Freesound]]).
-  An enemy's sounds now come from the enemy, and reloads are quieter
-  ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]]).
-  The vessel has its own theme, every sound's level was checked, and every change of music but the opening's keeps the
-  beat ([[The Vessel Has Its Own Theme, and Every Sound Is Checked]]).
+- **The owner picks sounds on the sound board** ([[The Owner Sets the Game's Sounds by Ear on a Sound Board]],
+  [[Using the Sound Board]]): a private page on claude.ai, titled Stargrim sound board, with the footsteps outside, the
+  boss, the recorders, the boost and the combat music to choose, and every other sound's volume. Once the owner has
+  saved, take the picks in. Until then four sounds on the sheet are marked `waits`, and nothing the player hears has
+  changed. The rest of the audio pass is in ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]],
+  [[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]],
+  [[The Vessel Has Its Own Theme, and Every Sound Is Checked]]).
 - **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for
   the HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters,
   online players can only inspect. Until the room pairs helpers with casualties, `rules::recovery` lets one helper

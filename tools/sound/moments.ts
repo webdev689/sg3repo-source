@@ -90,8 +90,8 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       ...every('foe.soldierStep', 16.5, 19, 0.46),
     ],
   },
-  // Three jumps into the boost: the jets fire 0.2 s after the jump's second press and the feet land 1.1 s after that
-  // (crates/mission/src/traversal.rs), the last landing hard.
+  // Three jumps into the boost: the jets fire just after the feet leave and the feet land 1.1 s after that
+  // (crates/mission/src/traversal/flight.rs), the last landing hard.
   boost: {
     seconds: 14,
     at: [
@@ -99,9 +99,9 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       ...every('step', 1, 2.2, 0.31),
       ...[2.5, 6, 9.5].flatMap((from): [number, Told][] => [
         [from, effect('boot')],
-        [from + 0.4, effect('dash')],
-        [from + 1.5, effect('landing')],
-        ...every('step', from + 1.9, from + 3.1, 0.31),
+        [from + 0.2, effect('dash')],
+        [from + 1.3, effect('landing')],
+        ...every('step', from + 1.7, from + 3.1, 0.31),
       ]),
     ],
   },

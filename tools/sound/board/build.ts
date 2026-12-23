@@ -19,6 +19,12 @@ const [downloads, out] = process.argv.slice(2);
 if (!downloads || !out) throw Error('usage: node tools/sound/board/build.ts <downloads> <page folder>');
 const ROOT = resolve(import.meta.dirname, '../../..');
 const STAGED = resolve(process.env['STARGRIM_REFERENCE'] ?? join(ROOT, '../sg3-reference'));
+/** Cuts a recording by the Freesound workflow's own `cut`, so an option is what the game would get. */
+const FREESOUND = join(ROOT, 'tools/stargrim/freesound.py');
+const CUT = `import json, pathlib, runpy, sys
+tool, recipe, source, out = sys.argv[1:]
+cut = runpy.run_path(tool)['cut']
+pathlib.Path(out).write_bytes(cut(pathlib.Path(source).read_bytes(), json.loads(recipe)))`;
 const LIST = join(import.meta.dirname, 'options.json');
 /** What no scene of the board plays: the opening film's score. */
 const LEFT_OUT = new Set<string>(['opening/score']);
@@ -48,7 +54,7 @@ for (const { kind, names, options } of list.offers) {
     if (!source) throw Error(`${id}: ${freesound} is in no download of ${downloads}`);
     const file = join(out, 'options', `${id}.mp3`);
     const recipe = JSON.stringify({ cut, mono, gain: gain ?? 0, fade, pace });
-    execFileSync('python3', ['-I', join(ROOT, 'tools/stargrim/freesound.py'), '--one', recipe, source, file]);
+    execFileSync('python3', ['-I', '-c', CUT, FREESOUND, recipe, source, file]);
     const bytes = readFileSync(file).toString('base64');
     let set: Record<string, unknown> = { ...option.set, recording: id };
     if (kind === 'recorded') {

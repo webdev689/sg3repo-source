@@ -33,7 +33,8 @@ holds `report.json`, each cue's candidates with their makers, licences and previ
 ## The picking page
 
 Claude makes a page on claude.ai from the report: each cue, where the game plays it, and its candidates, each played
-from Freesound's own preview. The owner picks one, or keeps the game's own: the game plays one pick a sound.
+from Freesound's own preview. The owner picks one, or keeps the game's own: the game plays one pick a sound. A sound the
+player hears already is offered on [[Using the Sound Board|the sound board]] instead, in the game's own scenes.
 
 ## Taking the picks in
 

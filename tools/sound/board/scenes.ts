@@ -57,8 +57,8 @@ export const SCENES: readonly Scene[] = [
     about: 'Three jumps with the boost pack. The marks show when the jets fire and when you land.',
     moment: 'boost',
     marks: [2.5, 6, 9.5].flatMap((from): [number, string][] => [
-      [from + 0.4, 'Jets fire'],
-      [from + 1.5, 'You land'],
+      [from + 0.2, 'Jets fire'],
+      [from + 1.3, 'You land'],
     ]),
     rows: sounds('dash', 'landing', 'boot'),
   },

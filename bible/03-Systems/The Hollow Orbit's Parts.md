@@ -357,6 +357,8 @@ personal fire and their own support strikes. Service points follow the existing 
   the game sends their positions through `game/surveyTrack.ts`, and `page/surveySound.ts` plays them under the
   shared voice limit. A hard landing plays at 0.2 of the rule's level, 17.5 dB under a shot; a beacon's drop,
   the same recording, keeps a shot's.
+  Each sound's recording, level, timing and what stops it, each piece of music's and each room's are one line of
+  `platform/sounds.json` ([[Using the Sound Board]]).
   One ceiling limits the mix
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], `page/soundMeasure.ts`,
   `page/scoreMixer.ts`); the music and the loops keep their takes' levels. Mono takes play 3 dB up, to make up for
