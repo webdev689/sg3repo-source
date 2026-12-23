@@ -172,6 +172,8 @@ export function fragment(a: Particle) {
   const q = run.t - a.born;
   if (q < 0 || q >= a.life || !visible(a, 35)) return;
   const tissue = a.color === '#e7472b' || a.color === '#b43827' || a.color === '#af3440';
+  // A soldier's hit throws its blood as streaks.
+  if (prefs.blood === false && (tissue || a.color === '#922d31')) return;
   const x = a.x + a.vx * q,
     z = a.z + a.vz * q;
   const ground = floor({ x, z });
@@ -180,7 +182,7 @@ export function fragment(a: Particle) {
   const y = max(ground, a.y + a.vy * q - 6.6 * q * q);
   const size = a.size * (1 - q / a.life);
   if (tissue) {
-    if (prefs.steady || prefs.blood === false) return;
+    if (prefs.steady) return;
     const r = size * 1.18;
     const color = a.vx > 1 ? '#b02d37' : a.vz < 0 ? '#650e23' : '#912238';
     g.box(x, y, z, r * 1.15, r * 0.85, r * 2.35, color, a.vx * 3 + q * 11, a.vz + q * 17);

@@ -44,6 +44,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Carrying someone is always in third person, and nothing switches the view**
   ([[Carrying Someone Is Always in Third Person]]). Every gun's flash burns on its own barrel, from the hip and down
   the sights ([[The Armory and the Honorblade]]).
+- **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
   ([[The Long Guns Get Human Arms, Shaded by Claude]]).
@@ -109,6 +110,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
 - Hale's carry seen from outside, and every gun's flash on its barrel: tested offline, the guns drawn in a browser
   outside the game.
+- Soldiers falling with Blood effects off: drawn by the game's own code in a browser, not yet in play.
 - The Boost gauge and the damage numbers: tried in that same browser only, a touch screen imitated, and not with a
   controller, a blade, a grenade or online.
 - The captions and the deck's HUD: tried in that same browser only. The jump and Boost Pack that leave on the press
@@ -141,6 +143,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Waits on the owner
 
+- Hearing the kit's own sounds for a fall without blood, where nothing tears, drops or drips. Until then a fall sounds
+  the same with Blood effects off.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).

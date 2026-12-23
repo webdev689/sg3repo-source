@@ -40,6 +40,7 @@ export const ART = {
   'mission/field/sentry/Reload': ['derived/soldier/Reload.png', '3919a504d7211e791e17b63d6958af9fcfcf2b5f29fc02fd4f8703bbc5da52d9', 471394],
   'mission/field/sentry/Sprint': ['derived/soldier/Sprint.png', '737f3f7c017efd1e2eb87533ae7432e141572488dc5284346e8a10b23b603725', 214882],
   'mission/aftermath/dorset': ['derived/aftermath/dorset.bin', '2a459c204a8e8de7451f3743910948c1c1e6689d7d994d283e5ea92d4dabeff3', 7472129],
+  'mission/aftermath/dorset-clean': ['derived/aftermath/dorset-clean.bin', '554f8bb332ef56768fe42462fc158971db0480aea4c00c0c341cc580cfbe0dc8', 6145681],
   'mission/aftermath/foley': ['derived/foley/dorset.bin', '5b0392a7a679a7bf7bed437d4a3d2f3d267a8bcee84a4b44a2006028a32d2f8c', 2287124],
   'raum/scene': ['homecoming/scene.bin', '4f0d64a453172df81c5fc6d0f4c9ea583e5807b3989e7284d05d419b1eccb73f', 8597892],
   'raum/sky': ['homecoming/sky.png', '1b3a11f282ba1fba10ba94bb4752f293f4481c69a87f0bac987378bec7bb58b1', 4660229],

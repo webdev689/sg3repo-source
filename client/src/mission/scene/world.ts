@@ -7,7 +7,7 @@ import { pantherClock } from '../../platform/panthers.ts';
 import type { Contact } from '../hostiles/hostiles.ts';
 import { wisp } from '../field/paint.ts';
 import { drawSoldier, patrolApproach, soldierDirection, surveySoldier } from '../hostiles/soldier.ts';
-import { drawAftermath, drawBleeding } from '../hostiles/aftermath.ts';
+import { drawAftermath, drawBleeding, followBlood } from '../hostiles/aftermath.ts';
 import { surfaceFor } from './trauma.ts';
 import type { Camera, Colour, Picture } from '../render/g.ts';
 import { compartments } from '../wreck/compartments.ts';
@@ -232,6 +232,7 @@ export function paintWorld(c: Camera) {
       // No Lattice emergence. Men enter at full height on the actual ground,
       // with the same foot anchor through a shot, fall and subsequent hits.
       const blood = prefs.blood !== false;
+      followBlood(blood);
       if (blood) drawBleeding(g, e, t);
       const patrol = s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined;
       const { x, z } = patrol ?? e;

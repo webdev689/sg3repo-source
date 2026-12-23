@@ -330,6 +330,8 @@ personal fire and their own support strikes. Service points follow the existing 
   one of sixteen Deaths v2 motions in eight directions at 20 Hz. A second hit during a long reaction uses
   the moving joints from `tools/stargrim/dorset-impact.tsv`. It can end the reaction once, while the Sentry
   follows its original throw. The mission owns settled drips. The renderer handles wounds and wet boot prints.
+  With Blood effects off, the kit's own bloodless drawing of each fall plays instead, a file fetched only then, and a
+  finishing shot takes no limb ([[With Blood Effects Off, Soldiers Fall Whole]]).
   The page follows the motion clock for positional sounds: the kit's own mix of each fall, with the owner's
   recordings laid in for its bodies, knees, hands, dragging and drips. Death of the local player resets the encounter
   when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.
