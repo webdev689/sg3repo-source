@@ -17,6 +17,8 @@ from zipfile import BadZipFile, ZipFile
 
 HERE = Path(__file__).resolve().parent
 RELEASE = "https://github.com/webdev689/sg3repo-source/releases/download/sg3-handoff-1/"
+# The owner's upload of this volume is attached to the release's description, not held among its files.
+ELSEWHERE = {"Stargrim-Long-Gun-Hands-R1.zip": "https://github.com/user-attachments/files/36773700/"}
 MISSION = "Stargrim-The-Hollow-Orbit-v3.3.1"
 PLAY_SHA = "6d180456c786e4b3ed3228d292e85ccf291ea657472fcf11a81084736ac97d6e"
 
@@ -72,7 +74,8 @@ def fetch(folder, row):
         # A download refused or cut off is tried three times: one cut off cleanly reads as the wrong size.
         for tries_left in (2, 1, 0):
             try:
-                with urlopen(RELEASE + quote(path.name), timeout=120) as response, part.open("wb") as output:
+                source = ELSEWHERE.get(path.name, RELEASE) + quote(path.name)
+                with urlopen(source, timeout=120) as response, part.open("wb") as output:
                     digest(response, row, output)
                 break
             except (OSError, HTTPException, ValueError):
