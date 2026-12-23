@@ -55,14 +55,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
   in the same copy, a dropped player finds their own again, and no one connection fills every copy.
 - **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
   ([[Only a Company Boards Its Leader's Vessel]]).
+- **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
+  windows, in their own colours and under their names.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
 
 ## Next
 
 - **Playing together, what is left**: missions of up to four as they are made
-  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]), and a planet's orbit of 50, once
-  measured to run smoothly ([[Up to 50 Players See Each Other in a Planet's Orbit]]).
+  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]]), and the
   music is back to the first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made
@@ -89,8 +90,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
-- Two people in Sol Court or aboard one vessel from two homes: tried with one real page among scripted players on one
-  machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
+- Two people in Sol Court, aboard one vessel or in orbit, from two homes: tried with one real page among scripted
+  players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the
   heartbeat, the close rounds, and Sol Court's and the menus' sounds, measured and tested offline only; the levelled
   effects ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's
