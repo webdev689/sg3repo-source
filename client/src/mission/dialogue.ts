@@ -121,15 +121,17 @@ function cinematic(run: MissionState): Line | null {
   return null;
 }
 
-function breakerCall(run: MissionState, west: boolean, both: boolean) {
-  if (both)
-    return run.host?.some((enemy) => enemy.hp > 0)
-      ? 'Power’s back. Clear the passage to the center.'
-      : 'Power’s back. Take the center passage.';
-  if (west) return 'West is up. Go east. Climb over the low rail.';
-  return run.walls?.some((w) => w.kind === 'frag' && w.broken < 0)
-    ? 'East is up. Head west. Frag the striped seal.'
-    : 'East is up. The west seal’s open. Hit the breaker.';
+/** What Venn says from the first breaker on, one line after another, whichever breaker it was. */
+export const breakerTalk: readonly (readonly [seconds: number, who: string, text: string])[] = [
+  [5.3, 'Venn', 'Not much is known about the Lattice. Don’t worry though, they won’t infect you.'],
+  [4.7, 'Venn', 'Your codex helps keep track of the small details, and guides the way.'],
+  [4.1, 'Venn', 'I’m sorry, kid. It was a mistake bringing you all here.'],
+];
+
+function breakerCall(run: MissionState) {
+  return run.host?.some((enemy) => enemy.hp > 0)
+    ? 'Power’s back. Clear the passage to the center.'
+    : 'Power’s back. Take the center passage.';
 }
 
 function yardCall(west: boolean, both: boolean, blocked: boolean) {
@@ -149,6 +151,8 @@ export class OrbitDialogue {
   private mask = 0;
   private active: Line | null = null;
   private pending: Line | null = null;
+  /** The breakers' lines still to say. */
+  private talk: (typeof breakerTalk)[number][] = [];
   private last = '';
   private interrupted = false;
   private guarded = false;
@@ -190,6 +194,7 @@ export class OrbitDialogue {
       this.copy = null;
       this.pending = null;
       this.active = null;
+      this.talk = [];
     }
     this.elapsed = age;
     if (run.profile?.drill || run.profile?.practice) return { note, say: '' };
@@ -202,6 +207,7 @@ export class OrbitDialogue {
       const sites = run.sites ?? [];
       const linked = sites.reduce((m, r) => (r.linked ? m | (r.x < 0 ? 1 : 2) : m), 0);
       const added = linked & ~this.mask;
+      const first = !this.mask;
       this.mask = linked;
       // Linking the last relay and clearing the perimeter can happen in either order.
       // Delayed guards still own the lock. A saved checkpoint never earns a fresh call.
@@ -222,8 +228,11 @@ export class OrbitDialogue {
         if (step === 'survivors') {
           const site = sites.find((site) => site.linked && site.x < 0 === west);
           if (site) this.queueTape(site, t);
+        } else if (step === 'breach') {
+          if (first) this.talk = [...breakerTalk];
+          if (linked === 3) this.talk.push([4.15, 'Venn', breakerCall(run)]);
         } else {
-          const text = step === 'pad' ? yardCall(west, linked === 3, blocked) : breakerCall(run, west, linked === 3);
+          const text = yardCall(west, linked === 3, blocked);
           this.active = null;
           this.pending = { who: 'Venn', text, tag: null, born: t, end: t + 4.15 };
         }
@@ -238,6 +247,10 @@ export class OrbitDialogue {
     if (run.dead || (pair && (fallen || note?.tag))) {
       this.pending = null;
       this.active = null;
+    }
+    if (this.talk.length && !this.pending && !this.active && !(fallen || note?.tag || run.dead || wrist)) {
+      const [seconds, who, text] = this.talk.shift()!;
+      this.pending = { who, text, tag: null, born: t, end: t + seconds };
     }
     const contact = step === 'breach' && age < 13.28;
     const approach = this.passage.read(run, Boolean(fallen || contact || notice || note?.tag), this.mask, wrist);

@@ -6,7 +6,7 @@ import { caption } from '../platform/directions.ts';
 import { tagAction } from './records.ts';
 import { lostTeam } from './scene/shared.ts';
 import { delivery } from './crew/speech.ts';
-import { OrbitDialogue, originalCall, reports, tagLines } from './dialogue.ts';
+import { breakerTalk, OrbitDialogue, originalCall, reports, tagLines } from './dialogue.ts';
 
 const sample = (step: Step, age: number, tags = 0, sites = 0, extra: object = {}): MissionState =>
   ({
@@ -180,16 +180,47 @@ test('a stale recorder cannot start after leaving the site, under a tag or at a 
   assert.equal(radio.read(by(5.6, -26, 70), false).note, null);
 });
 
-test('breaker and relay calls respect the first side, completion and reload', () => {
-  for (const step of ['breach', 'pad'] as const)
-    for (const first of [1, 2]) {
-      const radio = new OrbitDialogue();
-      radio.read(sample(step, 1), false);
-      const part = radio.read(sample(step, 10, 0, first), false);
-      assert.match(part.say, step === 'pad' ? /One relay/ : first === 1 ? /east/ : /west/);
-      assert.match(radio.read(sample(step, 24, 0, 3), false).say, step === 'pad' ? /Both relays/ : /Power’s back/);
-      assert.equal(new OrbitDialogue().read(sample(step, 25, 0, 3), false).say, '');
+test('relay calls respect the first side, completion and reload', () => {
+  for (const first of [1, 2]) {
+    const radio = new OrbitDialogue();
+    radio.read(sample('pad', 1), false);
+    assert.match(radio.read(sample('pad', 10, 0, first), false).say, /One relay/);
+    assert.match(radio.read(sample('pad', 24, 0, 3), false).say, /Both relays/);
+    assert.equal(new OrbitDialogue().read(sample('pad', 25, 0, 3), false).say, '');
+  }
+});
+
+/** What the radio says from the first breaker on, with the second reset at `second` seconds. */
+const breakers = (first: number, second: number, extra: (age: number) => object = () => ({}), wrist = [0, 0]) => {
+  const radio = new OrbitDialogue();
+  const heard: string[] = [];
+  for (let age = 15; age < 60; age += 0.05) {
+    const linked = age < 20 ? 0 : age < second ? first : 3;
+    const { say } = radio.read(sample('breach', age, 0, linked, extra(age)), age >= wrist[0]! && age < wrist[1]!);
+    if (say) heard.push(say.replace('Venn · ', ''));
+  }
+  return heard;
+};
+
+test('every player hears the whole breaker talk in order, whichever breaker is first', () => {
+  const talk = breakerTalk.map(([, , text]) => text);
+  assert.equal(talk.length, 3);
+  for (const first of [1, 2])
+    for (const second of [50, 28, 20.1]) {
+      const heard = breakers(first, second);
+      assert.deepEqual(heard.slice(0, 3), talk, `${first} then ${second}`);
+      assert.match(heard[3]!, /Power’s back/);
+      assert.equal(heard.length, 4);
     }
+  assert.equal(new OrbitDialogue().read(sample('breach', 25, 0, 1), false).say, '');
+});
+
+test('the breaker talk waits out the wrist and a tag, then goes on with its next line', () => {
+  const [one, two, three] = breakerTalk.map(([, , text]) => text);
+  assert.deepEqual(breakers(1, 50, undefined, [22, 32]).slice(0, 3), [one, two, three]);
+  const note = { ...tag, born: 122, end: 126.6 };
+  const heard = breakers(1, 50, (age) => (age >= 22 && age < 26.6 ? { note } : {}));
+  assert.deepEqual([heard[0], ...heard.slice(2, 4)], [one, two, three]);
 });
 
 test('Venn identifies the riflemen before the relay order and yields to a quick first link', () => {
@@ -337,7 +368,7 @@ test('a visor receipt from the seal does not suppress the next breaker call', ()
   d.read(sample('breach', 55, 0, 0, { p: { x: -26, z: 196 } }), false);
   const feedback = { ...call, who: 'Visor', text: 'Pressure seal open.', born: 155, end: 158 };
   const linked = sample('breach', 56, 0, 1, { p: { x: -26, z: 196 }, note: feedback });
-  assert.match(d.read(linked, false).say, /West is up/);
+  assert.equal(d.read(linked, false).say, 'Venn · ' + breakerTalk[0]![2]);
   assert.equal(d.read({ ...linked, age: 56.5, t: 156.5 }, false).note?.who, 'Venn');
 });
 
@@ -490,15 +521,10 @@ test('an interrupted recorder can be replayed deliberately at its final position
   }
 });
 
-test('breaker directions respect a seal already blown and the center being clear', () => {
-  for (const broken of [-1, 0, 14]) {
-    const d = new OrbitDialogue();
-    const at = (age: number, mask: number) =>
-      sample('breach', age, 0, mask, { walls: [{ kind: 'frag', broken }], host: [] });
-    d.read(at(30, 0), false);
-    const line = d.read(at(40, 2), false);
-    assert.match(line.say, broken < 0 ? /Frag the striped seal/ : /west seal’s open/);
-    assert.doesNotMatch(d.read(at(51, 3), false).say, /Clear the passage/);
+test('the last breaker’s call knows whether the center is already clear', () => {
+  for (const hp of [0, 3]) {
+    const heard = breakers(2, 50, () => ({ host: [{ hp }] }));
+    assert.match(heard[3]!, hp ? /Clear the passage/ : /Take the center passage/);
   }
 });
 

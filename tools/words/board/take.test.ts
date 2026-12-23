@@ -87,7 +87,7 @@ test('the mission’s dialogue runs in the order it plays, each line in its mome
     'Hatch is buckled. See that cracked weld?',
     'Skitterlings! Watch the vents.',
     'Then stay on it.',
-    'West is up. Go east. Climb over the low rail.',
+    'Not much is known about the Lattice. Don’t worry though, they won’t infect you.',
     'Power’s back. Take the center passage.',
     'Flicker! Sidestep when the line goes solid.',
     'Both shoulders. Hit the amber growths.',

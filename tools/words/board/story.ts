@@ -56,9 +56,9 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
       { from: 'passageDialogue/passages.breach', nth: [1, 2] },
       { from: 'dialogue/tagLines', nth: [1], who: 'Iles', when: 'Iles’s tag' },
       { from: 'passageDialogue/passages.breach', nth: [3] },
-      { from: 'dialogue/breakerCall', nth: [3], ...Venn, when: 'West first' },
-      { from: 'dialogue/breakerCall', nth: [4, 5], ...Venn, when: 'East first' },
-      { from: 'dialogue/breakerCall', nth: [1, 2], ...Venn, when: 'Both' },
+      { from: 'dialogue/breakerTalk' },
+      { from: 'dialogue/breakerCall', nth: [1], ...Venn, when: 'Both, enemies left' },
+      { from: 'dialogue/breakerCall', nth: [2], ...Venn, when: 'Both, passage clear' },
     ],
   ],
   [
