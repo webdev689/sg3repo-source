@@ -16,10 +16,10 @@ import {
 import { actionWords, equippedRoster, groupHeading, groupList, playerDetails } from './socialPanel.ts';
 import { commanderTitles, noTitle, type TitleList } from '../platform/commanderCareer.ts';
 import { bannerIds, bannerChoice, design, fabric, type BannerBook } from './commanderBanner.ts';
-import { options, style } from '../platform/portrait/look.ts';
+import { options, style } from '../../../shared/crew/look.ts';
 import { pieceNote } from './commanderWardrobe.ts';
 import { faces } from '../platform/fonts.ts';
-import { starfarerRecord, type Starfarer } from '../platform/starfarer.ts';
+import { starfarerRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Readings } from './starfarerCard.ts';
 import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
 import { relayCard, type Snapshot } from './starfarerRelay.ts';

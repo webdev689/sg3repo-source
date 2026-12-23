@@ -4,8 +4,8 @@
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
-import { factions } from '../platform/portrait/config.ts';
-import type { RecruitFaction } from '../platform/recruitRoster.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { AccountLink } from './accounts.ts';
 import { READ_MS } from './socialLink.ts';
 

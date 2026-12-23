@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Foundry } from './armory.ts';
+import type { Foundry } from '../armory.ts';
 import { commandRecord } from './commandRecord.ts';
 import { counters, marketKey, type MarketId } from './market.ts';
 import { browseMarket, localMarketGlyphs, marketDesk, type MarketBoard, type MarketOrder } from './marketDesk.ts';
@@ -13,12 +13,6 @@ const { primary, legacy } = crewKeys(owner);
 const day = 86400000;
 // The last frame of each rack is local to the current version. Studio v18
 // can only equip the first four models, each with two firing variants.
-const models = {
-  Crimson: ['Claret', 'Sanguine', 'Rouge', 'Insurgent', 'Handgun'],
-  Jovian: ['Horizon', 'Firmament', 'Oracle', 'Warden', 'Handgun'],
-  Saturnian: ['Furrow', 'Thresher', 'Solstice', 'Sickle', 'Handgun'],
-  Dorset: ['Sentry', 'Heavy carbine', 'Longwatch', 'Breacher', 'Handgun'],
-};
 function order(board: MarketBoard, slot = 0) {
   return { revision: board.revision, key: marketKey(board.items[slot]!.item) };
 }
@@ -34,7 +28,7 @@ function setup() {
     },
   });
   const saved = () => JSON.parse(records.get(primary)!) as Roster;
-  const show = (id: MarketId, receipt?: MarketOrder, time = 0) => marketDesk(open, owner, id, models, time, receipt);
+  const show = (id: MarketId, receipt?: MarketOrder, time = 0) => marketDesk(open, owner, id, time, receipt);
   const buy = (id: MarketId, slot = 0, time = 0) => show(id, order(show(id, undefined, time), slot), time);
   const pledge = (faction: Foundry = 'Crimson') => {
     const { revision } = recruitDesk(open, owner, faction, 0);
@@ -49,17 +43,17 @@ test('visits are read-only, a visitor cannot spend from a local account and a mi
     const board = show(id);
     assert.equal(board.pledge, null);
     assert.equal(board.credits, 400);
-    const guest = browseMarket(id, models, 0);
+    const guest = browseMarket(id, 0);
     assert.equal(guest.pledge, null);
     assert.equal(guest.credits, 0);
     if (guest.items.length) assert.throws(() => show(id, order(guest)), /changed/);
   }
   const locked = show('armory');
   assert.equal(locked.items.length, 0);
-  assert.equal(browseMarket('armory', models, 0).items.length, 0);
+  assert.equal(browseMarket('armory', 0).items.length, 0);
   assert.equal(show('black').items[0]?.item.kind, 'throwable');
   assert.throws(() => show('armory', { revision: locked.revision, key: 'weapon/Crimson/1' }), /available/);
-  assert.throws(() => marketDesk(open, ' ', 'convenience', models, 0), /commander/);
+  assert.throws(() => marketDesk(open, ' ', 'convenience', 0), /commander/);
   assert.equal(writes(), 0);
 });
 test('Black Market grenades stack independently of Medpatches and share recruitment Credits before and after pledging', () => {
@@ -115,7 +109,7 @@ test('an Armory purchase receives a portable serial and preserves the separate w
   assert.equal(saved().credits, 200);
 });
 test('the Armory rechecks pledge, daily frame, availability and funds at checkout', () => {
-  const { show, buy, pledge, open, saved, writes } = setup();
+  const { show, buy, pledge, saved, writes } = setup();
   pledge('Dorset');
   const rack = show('armory');
   assert.equal(rack.items.length, 4);
@@ -126,7 +120,6 @@ test('the Armory rechecks pledge, daily frame, availability and funds at checkou
   const before = writes();
   for (const key of ['weapon/Crimson/1', 'weapon/Dorset/4', 'weapon/Dorset/11', 'throwable/Frag'])
     assert.throws(() => show('armory', { revision: rack.revision, key }), /available/);
-  assert.throws(() => marketDesk(open, owner, 'armory', {}, 0, order(rack)), /changed/);
   assert.throws(() => show('armory', order(rack), day), /changed/);
   assert.equal(writes(), before);
   for (const slot of [2, 3]) {
@@ -210,7 +203,7 @@ test('medical patches stack without changing a deployed soldier or granting a re
   assert.equal(bought.items[0]!.owned, 1);
   const after = writes();
   assert.throws(() => show('convenience', order(list)), /changed/);
-  assert.throws(() => marketDesk(open, 'Elsewhere', 'convenience', models, 0, order(bought)), /changed/);
+  assert.throws(() => marketDesk(open, 'Elsewhere', 'convenience', 0, order(bought)), /changed/);
   assert.equal(writes(), after);
   const second = buy('convenience', 0, day);
   assert.equal(second.items[0]!.owned, 2);
@@ -271,7 +264,6 @@ test('stale confirmations, device time errors, write failures and concurrent tra
         }),
         owner,
         'convenience',
-        models,
         0,
         patch,
       ),
@@ -285,7 +277,6 @@ test('stale confirmations, device time errors, write failures and concurrent tra
         () => ({ ...open(), getItem: (key) => (key === primary && ++reads === 2 ? 'changed' : null) }),
         owner,
         'convenience',
-        models,
         0,
         patch,
       ),

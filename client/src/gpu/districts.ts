@@ -1,5 +1,5 @@
-import { districts } from '../platform/envoys.ts';
-import { counters, marketNames } from '../platform/market.ts';
+import { districts } from '../../../shared/crew/districts.ts';
+import { counters, marketNames } from '../../../shared/crew/market.ts';
 import { furnishCounter } from './marketStalls.ts';
 import { marketFront } from './marketFronts.ts';
 import { relocateWorkshop } from './districtAlley.ts';

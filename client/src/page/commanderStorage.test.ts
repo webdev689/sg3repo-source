@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { personalBanner } from './commanderBanner.ts';
 import { titleList } from './commanderProgress.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
-import { crewKeys } from '../platform/starfarer.ts';
+import { crewKeys } from '../../../shared/crew/starfarer.ts';
 
 function browser() {
   const kept = new Map<string, string>();

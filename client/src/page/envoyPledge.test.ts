@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { factions } from '../platform/portrait/config.ts';
-import { inspectRecruitBoard, recruitDesk } from '../platform/recruitDesk.ts';
-import { crewKeys } from '../platform/starfarer.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import { inspectRecruitBoard, recruitDesk } from '../../../shared/crew/recruitDesk.ts';
+import { crewKeys } from '../../../shared/crew/starfarer.ts';
 import { syncCrew } from './commanderCrew.ts';
 import { savedPledge } from './envoyPledge.ts';
 

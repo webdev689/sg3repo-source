@@ -7,7 +7,7 @@ import { cityGuide, clear, CourtGuide, wardAt, goals } from './courtGuide.ts';
 import { courtBoundary, expandCourt } from '../gpu/districts.ts';
 import { courtObstructed, courtSight } from '../gpu/courtSight.ts';
 import type { City, Person } from '../gpu/raumData.ts';
-import { counters, marketFor } from '../platform/market.ts';
+import { counters, marketFor } from '../../../shared/crew/market.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 
 test('all four gateways point into the correct avenue and the walls remain neutral', () => {

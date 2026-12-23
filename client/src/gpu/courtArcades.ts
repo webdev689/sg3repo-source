@@ -1,4 +1,4 @@
-import { marketFor } from '../platform/market.ts';
+import { marketFor } from '../../../shared/crew/market.ts';
 import type { City, Part } from './raumData.ts';
 
 const stride = 12;

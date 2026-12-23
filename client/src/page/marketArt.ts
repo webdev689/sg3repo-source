@@ -1,4 +1,4 @@
-import type { MarketId } from '../platform/market.ts';
+import type { MarketId } from '../../../shared/crew/market.ts';
 import { finish, marks } from '../platform/marketSigns.ts';
 
 function paint(id: MarketId) {

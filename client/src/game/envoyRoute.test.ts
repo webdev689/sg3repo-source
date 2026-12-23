@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { counters } from '../platform/market.ts';
+import { counters } from '../../../shared/crew/market.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { Choice, MenuSaid } from '../platform/messages.ts';

@@ -1,7 +1,7 @@
 import type { FoundryFilm } from './foundry.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { Choice, DiscordCame, FilmSaid, MenuSaid, PerfSaid, Prefs, ScoreCommand, View } from './messages.ts';
-import type { RecruitFaction } from './recruitRoster.ts';
+import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { Line } from './words.ts';
 
 /** The game's sound, which the page plays as it arrives. */

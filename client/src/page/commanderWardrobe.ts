@@ -2,7 +2,7 @@
 // commander's own portrait, and the titles. What is locked shows a padlock, as the banner glyphs do; a locked outfit
 // can be tried on, never worn.
 import { commanderTitles, noTitle, type TitleList } from '../platform/commanderCareer.ts';
-import { options, style } from '../platform/portrait/look.ts';
+import { options, style } from '../../../shared/crew/look.ts';
 import type { Look } from '../platform/messages.ts';
 import type { Piece, Wardrobe } from '../platform/wardrobe.ts';
 

@@ -1,4 +1,4 @@
-import type { RecruitStore } from '../platform/recruitSave.ts';
+import type { RecruitStore } from '../../../shared/crew/recruitSave.ts';
 // The page's side of the game's thread: it starts the game, sends it what the page hears, and does what the game asks
 // of the page. When the game stops, its thread goes with it, so nothing plays or listens behind the words that say why.
 import { Caller } from '../platform/call.ts';

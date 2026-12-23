@@ -1,4 +1,4 @@
-import type { Foundry } from './armory.ts';
+import type { Foundry } from '../armory.ts';
 
 // A shop identifies a service at Sol Court. Its public name does not identify an ambient NPC.
 export const marketNames = {
@@ -14,7 +14,6 @@ export const fieldFrag = { id: 'Frag', name: 'Frag grenade' } as const;
 
 export interface MarketCollection {
   readonly pledge?: Foundry | null;
-  readonly models?: Partial<Record<Foundry, readonly string[]>>;
   /** Same grants as the Commander banner picker. Omit a list if ownership has not arrived. */
   readonly earned?: readonly number[];
   readonly outfits?: readonly number[];

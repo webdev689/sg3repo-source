@@ -1,6 +1,6 @@
 // Portable Studio uses one permanent roll per serial. The market projects that
 // same copy without issuing gear, scoring a mission or touching the save.
-import { lootTier } from './loot.ts';
+import { lootTier } from '../loot.ts';
 import type { MarketItem } from './market.ts';
 import { portableFrame, standardRoll, type Roster } from './recruitRoster.ts';
 

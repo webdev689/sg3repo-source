@@ -4,8 +4,8 @@ import { badgeHeight, badgeWidth, badgeState, drawPortraitBadge } from '../platf
 import { portrait } from '../platform/portrait/head.ts';
 import { C, painter } from '../platform/portrait/painter.ts';
 import type { Condition } from '../platform/portrait/portraitMood.ts';
-import { rankForService } from '../platform/serviceRank.ts';
-import { starfarerHead, starfarerLook, factions } from '../platform/portrait/config.ts';
+import { rankForService } from '../../../shared/crew/serviceRank.ts';
+import { starfarerHead, starfarerLook, factions } from '../../../shared/crew/portrait.ts';
 import { artAt, fetchArt } from '../platform/art.ts';
 
 import { emblems } from '../platform/envoys.ts';

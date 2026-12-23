@@ -1,6 +1,6 @@
 // The record in the pause panel and the expanded ID share the same evidence.
-import type { Starfarer } from '../platform/starfarer.ts';
-import { serviceProgress, trainingSlots } from '../platform/serviceRank.ts';
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import { serviceProgress, trainingSlots } from '../../../shared/crew/serviceRank.ts';
 import type { PortraitCondition } from './starfarerArt.ts';
 
 export const plainText = (text: string) =>

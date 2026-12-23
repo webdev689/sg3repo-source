@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { districts, type EnvoyMenu } from '../platform/envoys.ts';
-import { factions } from '../platform/portrait/config.ts';
-import { browseRecruitBoard, inspectRecruitBoard } from '../platform/recruitDesk.ts';
+import { districts } from '../../../shared/crew/districts.ts';
+import type { EnvoyMenu } from '../platform/envoys.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import { browseRecruitBoard, inspectRecruitBoard } from '../../../shared/crew/recruitDesk.ts';
 import { syncCrew } from './commanderCrew.ts';
 import { applicants, confirmation, deskTime, envoyStage, greeting, recruitmentLabel } from './envoyPanel.ts';
 

@@ -1,8 +1,8 @@
 // Sol Court Recruits v2. Keep the serial, random streams and portable crew fields
 // in sync with studio/crew/roster-base.ts and the standard issue in weapons.ts.
-import { districts } from './envoys.ts';
+import { districts } from './districts.ts';
 import { fieldFrag } from './market.ts';
-import { factions, starfarerLook } from './portrait/config.ts';
+import { factions, starfarerLook } from './portrait.ts';
 import { biography, callKey, portraitSeed, roll } from './recruitIdentity.ts';
 import { rankForService, rankNames } from './serviceRank.ts';
 

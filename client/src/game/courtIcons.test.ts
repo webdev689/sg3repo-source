@@ -4,7 +4,7 @@ import { C, painter, type Painter } from '../mission/arms/painter.ts';
 import { gearSlots } from '../mission/scene/gear.ts';
 import { gearPosition } from '../mission/arms/hud.ts';
 import { edges, REF_SCREEN } from '../mission/scene/screen.ts';
-import { counters } from '../platform/market.ts';
+import { counters } from '../../../shared/crew/market.ts';
 import { citySymbol } from './courtIcons.ts';
 
 type Run = [number, number, number, number, string];

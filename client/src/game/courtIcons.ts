@@ -2,7 +2,7 @@
 // issue the same equipment shown on the field strip.
 import { C, type Painter } from '../mission/arms/painter.ts';
 import { grenade, medpatch } from '../mission/scene/gear.ts';
-import { counters, type MarketId } from '../platform/market.ts';
+import { counters, type MarketId } from '../../../shared/crew/market.ts';
 
 function chart({ box, dot, line, bevel }: Painter) {
   // Brass-edged folded survey chart. The road crosses both creases.

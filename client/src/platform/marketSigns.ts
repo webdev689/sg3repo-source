@@ -1,4 +1,4 @@
-import type { MarketId } from './market.ts';
+import type { MarketId } from '../../../shared/crew/market.ts';
 
 export const finish = {
   black: ['#281e27', '#692d30', '#ea6742', '#ffac59'],

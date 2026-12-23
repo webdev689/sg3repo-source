@@ -1,7 +1,7 @@
 // All supply inspections read a snapshot. Item facts carry no price, wallet or purchase commands.
 import { itemFacts, type ItemFacts } from '../platform/itemFacts.ts';
 import { lootColor, lootIcon, lootTier } from '../platform/loot.ts';
-import type { Starfarer } from '../platform/starfarer.ts';
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { medpatchCounts, supplyTier } from '../platform/supplyGrades.ts';
 import { fragArt } from './starfarerArt.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';

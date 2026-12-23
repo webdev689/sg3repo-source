@@ -5,7 +5,7 @@ import { ORBIT_PLACES } from '../../../../shared/rooms/roomNames.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
 import { BUFFER_USAGE, MAP_READ, TEXTURE_USAGE } from '../../gpu/usage.ts';
-import type { RecruitFaction } from '../../platform/recruitRoster.ts';
+import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
 import { BRIDGE_Z } from '../../platform/vessel.ts';
 import { type DeckCamera, look } from './frame.ts';
 import { DECK_VIEW } from './shaders.ts';

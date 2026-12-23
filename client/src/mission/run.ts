@@ -1,4 +1,4 @@
-import type { RecruitFaction } from '../platform/recruitRoster.ts';
+import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { ArmoryState, BladeState } from '../platform/armory.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { BladeCut, FlickerState, SoldierState } from '../rules/enemies.ts';

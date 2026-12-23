@@ -31,7 +31,7 @@ const SPOKEN = new Set([
   'client/src/mission/dialogue.ts',
   'client/src/mission/passageDialogue.ts',
   'client/src/mission/rescueDialogue.ts',
-  'client/src/platform/marketStock.ts',
+  'shared/crew/marketStock.ts',
 ]);
 
 /** Calls whose strings are names, selectors, keys or a developer's log. */

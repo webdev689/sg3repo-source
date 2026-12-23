@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { conversationPrompt, directory, street } from './courtHud.ts';
 import { CourtGuide, goals, wardAt } from './courtGuide.ts';
 import { destinations } from './courtDirectory.ts';
-import { counters } from '../platform/market.ts';
+import { counters } from '../../../shared/crew/market.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
 
