@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { remarksOn, tidy } from './edits.ts';
+import { boardLines } from './lines.ts';
+import { applyEdits, rewrite } from './take.ts';
+import { wordsOf } from '../gameWords.ts';
+
+const root = join(import.meta.dirname, '../../..');
+const script = 'client/src/page/x.ts';
+/** The code once the line that reads `was` says `to`; the second of two alike where `nth` is 1. */
+const written = (file: string, code: string, was: string, to: string, nth = 0) => {
+  const places = wordsOf(file, code).flatMap(({ text }, place) => (text === was ? place : []));
+  return rewrite(file, code, places[nth]!, to);
+};
+
+test('an edit changes its own line and nothing else in the code', () => {
+  const twice = "const a = 'Hold the ring.';\nconst b = 'Hold the ring.';\n";
+  assert.equal(
+    written(script, twice, 'Hold the ring.', 'Get out.', 1),
+    "const a = 'Hold the ring.';\nconst b = 'Get out.';\n",
+  );
+  assert.equal(written(script, "const a = 'Go now.';", 'Go now.', "Don't go."), "const a = 'Don\\'t go.';");
+  assert.equal(
+    written(script, 'const a = `<h2>Your crew</h2><p>Your crew is full.</p>`;', 'Your crew is full.', 'No room.'),
+    'const a = `<h2>Your crew</h2><p>No room.</p>`;',
+  );
+  const rust = 'crates/mission/src/x.rs';
+  assert.equal(written(rust, 'let a = "Hold the \\\n    ring.";', 'Hold the ring.', 'Get out.'), 'let a = "Get out.";');
+});
+
+test('an edit keeps each value the game fills in, in its order', () => {
+  assert.equal(
+    written(
+      script,
+      'const a = `Visit ${names[{ a: 1 }.a]} for ${n} more.`;',
+      'Visit {} for {} more.',
+      '{} has {} left.',
+    ),
+    'const a = `${names[{ a: 1 }.a]} has ${n} left.`;',
+  );
+  assert.equal(
+    written(script, "const a = 'Visit ' + name + ' to recruit.';", 'Visit {} to recruit.', 'Go to {} for more.'),
+    "const a = 'Go to ' + name + ' for more.';",
+  );
+});
+
+test('an edit that cannot be written safely is left for a person', () => {
+  const bold = 'const a = `<p>Press <b>F</b> to climb.</p>`;';
+  assert.equal(written(script, bold, 'Press F to climb.', 'Hold F to climb.'), null, 'a tag stands inside the line');
+  assert.equal(
+    written(script, 'const a = `Visit ${name} now.`;', 'Visit {} now.', 'Visit now.'),
+    null,
+    'a value is lost',
+  );
+  assert.equal(written(script, "const a = 'Go now.';", 'Go now.', '${steal()}'), null, 'code is no line');
+});
+
+test('the board lists every line where it stands, with who says it and for how long', () => {
+  const lines = boardLines(root);
+  assert.equal(new Set(lines.map(({ file, place }) => file + place)).size, lines.length, 'each place is listed once');
+  const call = lines.find(({ text }) => text.startsWith('Search Four, come in. {call}'));
+  assert.deepEqual([call?.who, call?.seconds, call?.area], ['Venn', 3.75, 'Mission dialogue']);
+  assert.equal(lines.find(({ text }) => text === 'Then stay on it.')?.seconds, 1.7);
+  assert.ok(!lines.some(({ text, area }) => text === 'Venn' && area === 'Mission dialogue'), 'a speaker is no line');
+  assert.ok(lines.length > 2500 && lines.some(({ file }) => file === 'site/index.html'));
+  assert.ok(!lines.some(({ file }) => /^(site\/panel|server\/bot)\//.test(file)), 'the staff panel is no player text');
+});
+
+test('an edit goes to every place that says its words, and one whose words are gone is reported', () => {
+  const lines = boardLines(root);
+  const line = lines.find(({ text }) => text === 'Then stay on it.')!;
+  const edit = { id: line.id, was: line.text, to: 'Stay on it.', note: '' };
+  const gone = { ...edit, id: 'gone', was: 'No line says this.' };
+  const { files, left } = applyEdits(root, [edit, gone, { ...edit, note: 'Give Venn one more line here.' }]);
+  assert.match(files.get(line.file)!, /'Venn', 'Stay on it\.'/);
+  assert.deepEqual(
+    left.map(({ why }) => why),
+    ['the game no longer says this', 'it has a note'],
+  );
+  const places = lines.filter(({ text }) => text === 'Unavailable');
+  assert.ok(places.length > 1 && places.every(({ id }) => id === places[0]!.id), 'the same words are one edit');
+  const all = applyEdits(root, [{ id: places[0]!.id, was: 'Unavailable', to: 'Not ready', note: '' }]);
+  assert.deepEqual(all.left, []);
+  for (const { file, place } of places) assert.equal(wordsOf(file, all.files.get(file)!)[place]!.text, 'Not ready');
+});
+
+test('an edit is told what it breaks, loses or cannot be said in time', () => {
+  const line = {
+    id: 'a',
+    file: script,
+    place: 0,
+    line: 1,
+    text: 'Go to {} now.',
+    kind: 'line',
+    area: '',
+    part: '',
+  } as const;
+  const told = (to: string, seconds = 2) => remarksOn({ ...line, seconds }, to, [], 10);
+  assert.deepEqual(told('Get to {} now.'), []);
+  assert.match(told('Get out now.').join(), /Keep each \{\}/);
+  assert.match(told('Get yourself over to {} now.').join(), /more time/);
+  assert.match(told('Go to {} — now.').join(), /A dash/);
+  assert.match(told('').join(), /take this line out/);
+  assert.equal(tidy(' Don\'t  say "go". '), 'Don’t say “go”.');
+});

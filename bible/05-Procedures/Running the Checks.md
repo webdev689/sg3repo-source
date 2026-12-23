@@ -20,6 +20,7 @@ code:
   - .github/workflows/check.yml
   - .github/workflows/patch-notes.yml
   - tools/patch-notes/steNotes.ts
+  - tools/words/breaches.ts
   - tools/words/gameWords.ts
   - tools/words/textLaws.ts
 ---
@@ -105,6 +106,7 @@ One of the TypeScript tests reads every line a player reads or hears, and refuse
 `node tools/words/gameWords.ts <part of a path>` lists the lines themselves. It reads the client, the desktop app, the
 shared code, the servers, the bot, the website, the launcher and its feed, the panel and the rules; not the words inside
 the art, the films and the pictures.
+The owner edits the lines on [[Using the Text Board|the text board]], which warns by the same laws (`breaches.ts`).
 Two lines of the mission's own that no one hears are let pass, as the client says its own in their place.
 
 ## The repo checks

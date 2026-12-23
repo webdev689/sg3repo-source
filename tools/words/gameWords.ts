@@ -8,14 +8,20 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import tsc from 'typescript';
+import type { Kind } from './breaches.ts';
 
-/** What a line is, where the code makes it plain. A `bark` is a spoken line that is shouted. */
-export type Kind = 'label' | 'heading' | 'message' | 'hover' | 'line' | 'bark' | '';
 export interface Word {
   readonly file: string;
   readonly line: number;
   readonly text: string;
   readonly kind: Kind;
+  /** The name in the code that holds a script's line. */
+  readonly within?: string;
+  /** Who says a line, and in how many seconds, where the code writes both before it. */
+  readonly who?: string;
+  readonly seconds?: number;
+  /** What fills each `{}`, as the code has it. */
+  readonly fills?: readonly string[];
 }
 
 const SCRIPTS = /^(client\/src|desktop\/src|shared|server|site)\/.+\.(c?ts|js)$/;
@@ -59,9 +65,12 @@ const INLINE = new Set(['strong', 'b', 'em', 'i', 'a', 'kbd']);
 /** The names that hold a refusal, an error or a notice. */
 const MESSAGE = /refus|error|problem|toast|notice/i;
 
+/** Where the game fills a value in: its own, or the player's callsign (client/src/platform/directions.ts). */
+const FILLED = /\{(?:call|player)?\}/g;
+
 /** Whether a string reads as words: never an id, a path, a style, a shader, a palette or code. */
 export function looksLikeWords(text: string): boolean {
-  const plain = text.replaceAll('{}', ' ').trim();
+  const plain = text.replace(FILLED, ' ').trim();
   if (!/\p{L}{2}/u.test(plain)) return false;
   if (/[=<>{}\\`_[\]]|;(?! \p{L})|\|(?! )|--|\w\(|:\w|^[#.@/]|\w\/\w+\/|^\W*[a-z]+:\/\//u.test(plain)) return false;
   if (/\d(px|rem|em|vh|vw|deg)\b|^\W*px |\.(ts|js|json|png|webp|wav|bin|wasm)\b/.test(plain)) return false;
@@ -125,6 +134,13 @@ function textOf(node: tsc.Expression): string {
   return '{}';
 }
 
+/** The values a text fills in, in their order. */
+function fillsOf(node: tsc.Expression): string[] {
+  if (tsc.isStringLiteralLike(node)) return [];
+  if (tsc.isTemplateExpression(node)) return node.templateSpans.map((span) => span.expression.getText());
+  return isSum(node) ? [...fillsOf(node.left), ...fillsOf(node.right)] : [node.getText()];
+}
+
 /** Whether a text stands where a person may read it, and never as a name, a key, a type or a comparison. */
 function isShown(node: tsc.Node): boolean {
   const { parent } = node;
@@ -162,6 +178,33 @@ function kindOf(node: tsc.Node): Kind {
 /** A sentence someone says; a speaker's name and a key are none. */
 const isSaid = (text: string) => /[.!?*]$/.test(text) && text !== '.';
 
+/** The nearest name in the code that holds a line. */
+function withinOf(node: tsc.Node): string {
+  for (let step = node.parent; step; step = step.parent) {
+    const { name } = step as Partial<tsc.NamedDeclaration>;
+    if (name && (tsc.isIdentifier(name) || tsc.isStringLiteral(name))) return name.text;
+  }
+  return '';
+}
+
+/** Who says a line and for how long, where its list or call has them before it: `start, end, who, line`, or the
+ *  seconds alone. */
+function cueOf(node: tsc.Node): Pick<Word, 'who' | 'seconds'> {
+  const { parent } = node;
+  const list = tsc.isArrayLiteralExpression(parent)
+    ? parent.elements
+    : tsc.isCallExpression(parent)
+      ? parent.arguments
+      : null;
+  if (!list) return {};
+  const place = list.indexOf(node as tsc.Expression);
+  const [start, end, who] = [list[place - 3], list[place - 2], list[place - 1]];
+  if (!who || !tsc.isStringLiteral(who) || isSaid(who.text)) return {};
+  if (!end || !tsc.isNumericLiteral(end)) return { who: who.text };
+  const from = start && tsc.isNumericLiteral(start) && +start.text < +end.text ? +start.text : 0;
+  return { who: who.text, seconds: Math.round((+end.text - from) * 100) / 100 };
+}
+
 export function wordsOfScript(file: string, code: string): Word[] {
   const source = tsc.createSourceFile(file, code, tsc.ScriptTarget.Latest, true);
   const found: Word[] = [];
@@ -172,12 +215,14 @@ export function wordsOfScript(file: string, code: string): Word[] {
       const parts = wordsIn(textOf(node)).flatMap(({ text, kind }) =>
         paragraphs(text).map((paragraph) => ({ text: clean(paragraph), kind })),
       );
+      const fills = parts.length === 1 ? fillsOf(node) : [];
       for (const part of parts) {
         const { text } = part;
         if (!looksLikeWords(text)) continue;
         const said = SPOKEN.has(file) && isSaid(text);
         const kind = said ? (text.endsWith('!') ? 'bark' : 'line') : (part.kind ?? kindOf(node));
-        found.push({ file, line, text, kind });
+        const cue = said ? cueOf(node) : {};
+        found.push({ file, line, text, kind, within: withinOf(node), ...cue, ...(fills.length && { fills }) });
       }
     }
     // A sum's own strings are read with it. What it fills in is read alone.
@@ -222,6 +267,12 @@ export function wordsOfRust(file: string, code: string): Word[] {
   return found;
 }
 
+/** Every line of one file, by what the file is. */
+export function wordsOf(file: string, code: string): Word[] {
+  if (file.endsWith('.rs')) return wordsOfRust(file, code);
+  return PAGES.test(file) ? wordsOfPage(file, code) : wordsOfScript(file, code);
+}
+
 /** Every line in the repository at `root`. */
 export function gameWords(root: string): Word[] {
   const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
@@ -232,11 +283,7 @@ export function gameWords(root: string): Word[] {
     .split('\n')
     .filter((file) => [SCRIPTS, PAGES, RUST].some((kind) => kind.test(file)))
     .filter((file) => !TESTS.test(file) && !NEVER_SHOWN.has(file))
-    .flatMap((file) => {
-      const code = readFileSync(join(root, file), 'utf8');
-      if (file.endsWith('.rs')) return wordsOfRust(file, code);
-      return PAGES.test(file) ? wordsOfPage(file, code) : wordsOfScript(file, code);
-    });
+    .flatMap((file) => wordsOf(file, readFileSync(join(root, file), 'utf8')));
 }
 
 if (import.meta.main) {

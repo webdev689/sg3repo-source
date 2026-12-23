@@ -22,7 +22,7 @@ works now. Open the `bible/` folder as a vault in Obsidian. History lives in git
 | `02-Architecture` | [[Architecture]]: the core the game is built on: [[The Game Thread]], [[GPU Drawing]], [[Performance]], [[The Rules]], [[Adaptive Navigation]], [[The Room]], [[Messages]], [[Accounts]], [[The Server]], [[The Connection]], [[The Shared City]], [[The Shared Vessel]], [[Prediction]], [[The Art]], [[The Website]], [[The Launcher]], [[The Discord Bot]], [[The Desktop App]] |
 | `03-Systems` | One note per system, how it works now, listed in [[Systems.base]] |
 | `04-Decisions` | The owner's decisions, one note each, in the owner's words, listed in [[Decisions.base]] |
-| `05-Procedures` | [[Recording a Decision]], [[Writing Notes]], [[Porting from No Shores]], [[Running the Checks]], [[Building and Testing]], [[Using the Toolkit]], [[Deploying]], [[Integrating a ChatGPT Pull Request]], [[Stargrim Release Law]], [[Stargrim Reuse Law]], [[Checking the Stargrim Builds]], [[Changing a Sound]], [[Using the Sound Board]], [[Rebuilding the Audio]], [[Picking Sounds on Freesound]] |
+| `05-Procedures` | [[Recording a Decision]], [[Writing Notes]], [[Porting from No Shores]], [[Running the Checks]], [[Building and Testing]], [[Using the Toolkit]], [[Deploying]], [[Integrating a ChatGPT Pull Request]], [[Stargrim Release Law]], [[Stargrim Reuse Law]], [[Checking the Stargrim Builds]], [[Changing a Sound]], [[Using the Sound Board]], [[Using the Text Board]], [[Rebuilding the Audio]], [[Picking Sounds on Freesound]] |
 | `06-Port` | What comes over from No Shores, one Pick note each, listed in [[Picks.base]] |
 | `07-Open` | [[Open Questions]]: what waits on the owner |
 | `Templates` | Note templates: Decision, Rule, System, Pick |

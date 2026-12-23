@@ -90,6 +90,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made again
   ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: what Sol Court
   plays, and whether the boss's roar, slam and steps should be several recordings too.
+- **The owner edits the game's text on the text board** ([[Using the Text Board]]), a private page on claude.ai, and
+  asks Claude to put the edits in the game. Republish the page before each pass, as the game's words move.
 - **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for the
   HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters, online
   players can only inspect. The owner is settling what Credits are for before online buying is built, and buying
@@ -110,7 +112,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The text laws are held by a check** ([[The Text Checks]], [[Every Line in the Game Keeps the Laws on Text]]).
   It reads the game, the website, the launcher and the bot. The website's five clips and some of its stills still show
   older builds and their words: they need recording again from the present game, and a new pack on the release.
-  No Shores' words editor is a pick of its own.
 
 ## Not yet tried
 

@@ -11,7 +11,8 @@
     "site/panel",
     "tools/sound/bench.ts",
     "tools/sound/tell.ts",
-    "tools/sound/board"
+    "tools/sound/board",
+    "tools/words/board/board.ts"
   ],
   "exclude": ["client/**/*.test.ts", "site/panel/*.test.ts", "site/panel/*ForTests.ts"]
 }

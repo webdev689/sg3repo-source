@@ -28,7 +28,12 @@
     "tools/sound/board/take.ts",
     "tools/sound/board/*.test.ts",
     "tools/sound/*.test.ts",
-    "tools/words",
+    "tools/words/*.ts",
+    "tools/words/board/build.ts",
+    "tools/words/board/edits.ts",
+    "tools/words/board/lines.ts",
+    "tools/words/board/take.ts",
+    "tools/words/board/take.test.ts",
     "vite.config.ts",
     "eslint.config.js",
     "server/bot/application.ts"
