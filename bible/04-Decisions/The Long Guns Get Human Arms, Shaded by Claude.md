@@ -30,6 +30,6 @@ guns' arms, then each pass after it:
 
 | Call | Why |
 | --- | --- |
-| The shading is that of ChatGPT's own earlier hands wherever one has the pose; only the hand that loads Barrage's belt is sculpted anew | It is the nearest to the rest of the art. |
+| The shading is that of ChatGPT's own earlier hands wherever one has the pose; only the hand that loads Barrage's belt is sculpted anew ([[Barrage Is Loaded Low, Round by Round]]) | It is the nearest to the rest of the art. |
 | The arms are a pack of their own, and ChatGPT's Armory file stays as it came | A later file of ChatGPT's with its own hands can take the pack's place. |
 | The ammo glass beside the thumb is painted as if empty | The glass drains as the gun fires, and a lit spot would stay behind. |

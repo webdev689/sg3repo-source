@@ -1,8 +1,10 @@
 """Offline release contracts, independent of the external sprite sheets."""
 import base64
+from importlib.util import find_spec
 import json
 import struct
 import unittest
+from unittest.mock import patch
 import zlib
 
 if __package__:
@@ -144,6 +146,34 @@ class ArmoryTest(unittest.TestCase):
             spoil(hands["views"])
             with self.assertRaisesRegex(ValueError, "hands"):
                 fit(hands)
+
+    def test_barrage_is_loaded_by_the_pinned_baker(self):
+        def bake(folder, pins, command):
+            self.assertEqual(pins, derive_armory.PINS)
+            script, atlas, out = command
+            self.assertTrue(script.is_file())
+            self.assertEqual({atlas.parent, out.parent}, {folder})
+            out.write_bytes(atlas.read_bytes() + b" reloaded")
+
+        with patch.object(derive_armory.render_env, "run", side_effect=bake):
+            self.assertEqual(derive_armory.load_barrage(b"atlas"), b"atlas reloaded")
+
+    @unittest.skipUnless(find_spec("numpy") and find_spec("PIL"), "the baker's own environment has them")
+    def test_barrages_hand_keeps_its_grip_and_stays_low(self):
+        if __package__:
+            from . import bake_barrage as baker
+        else:
+            import bake_barrage as baker
+        self.assertEqual(sum(baker.MS), 2068)
+        poses = {cel: baker.settle(*pose) for cel, pose in baker.POSES.items()}
+        for cel in range(28, 40):  # finger and thumb close on the round between them
+            joints = baker.hand_at(cel, poses).joints
+            gap = joints["index"][3] - joints["thumb"][3]
+            self.assertLess((gap @ gap) ** .5, 5, cel)
+        for cel in range(24, 50):  # the forearm is off the 108 rows the screen shows
+            hand = baker.hand_at(cel, poses)
+            halfway = (hand.wrist + hand.elbow)[1] / 2 + baker.SINK[cel]
+            self.assertGreater(halfway, 108, cel)
 
     def test_inventory_includes_every_sight_and_no_sheet_data(self):
         actors = set(actor_armory.keys())

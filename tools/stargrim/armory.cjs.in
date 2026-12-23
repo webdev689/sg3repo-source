@@ -25,6 +25,16 @@ function bakeSound() {
   };
   vm.runInNewContext(audio, { context, window, atob }, { timeout: 5000 });
   const { guns, decode, renderCue, cuts, priors } = window.output;
+  // Barrage's own reload (bake_barrage.py): the box out and in, the belt's brass, its seat in the feed, the bolt.
+  guns.Barrage.reload = [
+    [180, 'Barrage-release'],
+    [693, 'Barrage-seat'],
+    [965, 'Marshal-brass', 0.5],
+    [1190, 'Marshal-brass', 0.3],
+    [1462, 'Barrage-seat', 0.45],
+    [1650, 'Barrage-return', 0.6],
+    [1765, 'Barrage-return'],
+  ];
   const takes = {},
     clips = [],
     events = {};
@@ -54,7 +64,7 @@ function bakeSound() {
         events['fire' + name + bit] = firing;
         const stretch = (type.reload * 1000) / gun.duration;
         const speed = gun.reload.length === 1 ? 1 / stretch : Math.min(1.22, Math.max(0.88, 1 / stretch));
-        events['reload' + name + bit] = gun.reload.map(([ms, id]) => [gunTake(id), ms * stretch, 1, speed]);
+        events['reload' + name + bit] = gun.reload.map(([ms, id, gain = 1]) => [gunTake(id), ms * stretch, gain, speed]);
       }
     for (const action of [...Object.keys(api.actions), 'impact']) {
       const cue = action === 'impact' ? 'shard' : action;
