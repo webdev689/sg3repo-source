@@ -11,6 +11,7 @@ import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion, type Region } from '../../client/src/mission/operations/regions.ts';
 import type { FieldG } from '../../client/src/mission/render/g.ts';
 import { basis, project } from '../../client/src/mission/render/geometry.ts';
+import { planHold } from './holdPlan.ts';
 import { shot, walkEye } from './views.ts';
 import { deploy } from '../../client/src/mission/operations/deployments.ts';
 
@@ -39,6 +40,20 @@ test('every gate and its avenue are open to a squad, and the wall beside them is
       );
     for (const s of [-1, 1]) assert.ok(d.blocked(...p(g.x + s * 18 * out[1], 0.06, g.z - s * 18 * out[0])), g.name);
   }
+});
+
+test('the contacts take every place there is to hold, and both of its walls stop a squad', () => {
+  provinces.forEach((province, i) => {
+    const held = generateRegion(province, 7000 + 31 * i, 'Fallen city', i % 2 ? 1472 : 1024, planHold),
+      place = cityOf(held),
+      d = make(held);
+    for (const { gates } of [place.plan, place.plan.keep!])
+      for (const { x, z, yaw } of gates) {
+        assert.ok(!d.blocked(...place.p(x, 0.06, z)));
+        for (const s of [-1, 1])
+          assert.ok(d.blocked(...place.p(x + s * 18 * Math.cos(yaw), 0.06, z + s * 18 * Math.sin(yaw))));
+      }
+  });
 });
 
 test('a charge opens the wall, another opens a loading bay, and a restore closes both', () => {

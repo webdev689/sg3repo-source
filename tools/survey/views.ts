@@ -9,7 +9,8 @@ import { landmarkNames, type Landmark } from '../../client/src/mission/operation
 import { roadStyle, type RoadStyle } from '../../client/src/mission/operations/roadWear.ts';
 import { siteFrame } from '../../client/src/mission/operations/siteKit.ts';
 import type { Camera, Point } from '../../client/src/mission/render/g.ts';
-import { cityKeys, cityLabels, cityShot } from './cityViews.ts';
+import { cityKeys, cityLabels, cityShot, heldKeys } from './cityViews.ts';
+import { heldPlace } from './holdPlan.ts';
 
 type Spot = XZ & { y: number };
 
@@ -49,7 +50,7 @@ export function viewGroups(op: Deployment): [string, string[]][] {
   const onFoot = (h: Landmark) => (h.kind === 'platform' || h.kind === 'wreck' ? [h.kind] : [h.kind, h.kind + '-foot']);
   const city = op.landmarks.some((h) => h.city);
   const groups: [string, string[]][] = [
-    ['City', city ? cityKeys : []],
+    ['City', heldPlace(op) ? heldKeys : city ? cityKeys : []],
     ['Places', [...op.landmarks.filter((h) => !h.city).flatMap(onFoot), 'gallery', ...(city ? [] : ['rail'])]],
     ['Order sites', ['relay', 'relay-foot', 'works', 'works-foot', 'siphon', 'siphon-foot', 'dock', 'drop', 'cache']],
     [

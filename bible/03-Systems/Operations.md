@@ -101,26 +101,39 @@ picks an anchor, an area, the weather's seed and sometimes a closed road. A squa
 ([[Open Areas Have Set Jobs, Like Helldivers]]); what the modes are to be is open
 ([[Operations' Names and Mission Types]]).
 
-## The mission prototype
+## The mission prototypes
 
-The survey's page can play one mission in the open, 800 m across ([[A Mission Is 800 m Across]]). Nothing of it ships.
-Smaller missions, inside a built place about 200 m across, are not made yet
-([[Smaller Missions Are Contained to a Built Place]]).
+The survey's page plays two, and nothing of either ships: three jobs in the open, 800 m across
+([[A Mission Is 800 m Across]]), and a walled place about 200 m across to hold
+([[The First Smaller Mission Is to Hold a Place]]).
 
 - `planSortie(ground, seed)` (`tools/survey/sortiePlan.ts`) picks a circle with at least five places in it, all
   of them on ground a soldier can reach from the landing: three jobs, up to two extras and the way out. A landing asked
   for on a mountain moves to the nearest level ground off it.
-- `Sortie` (`sortie.ts`) is its rules, for one soldier. Pace, stamina, the Claret, the creatures' health and strikes and
-  the way out's 45 and 15 seconds are the game's and [[Game Design]]'s own figures.
-- `SortieView` (`sortieView.ts`) draws it with the game's own creatures, hands, vitals, compass and prompts.
-- `fly` (`sortiePilot.ts`) plays a mission by itself, for the tests.
+- `planHold(seed)` (`holdPlan.ts`) plans the walled place as a small city with a second wall, its `keep`, round the
+  middle, so the city's own painters, walls, contacts and map read it. `generateRegion` takes it as its `town`.
+  `planStand` puts the machine, the eight gates, two supplies and the way out in it.
+- `Skirmish` (`skirmish.ts`) is the rules both share, for one soldier. Pace, stamina, the Claret, the creatures' health
+  and strikes and the way out's 45 and 15 seconds are the game's and [[Game Design]]'s own figures. `Sortie`
+  (`sortie.ts`) adds the jobs. `Hold` (`hold.ts`) adds the gates, the machine and the waves.
+- `SortieView` (`sortieView.ts`) draws either with the game's own creatures, hands, vitals, compass and prompts;
+  `jobsView.ts` and `holdView.ts` draw what is each one's alone.
+- `fly` and `keep` (`sortiePilot.ts`) play the two by themselves, for the tests.
 
-**Stand-ins**, each the owner's to decide: the three jobs, the creatures and how many come, supplies, and the return
-after four seconds down. The creatures move at twice their pace in the opening, since in the open a walking soldier
-leaves them behind. It has no sound, no throwables, no call-ins, no controller and no squad.
+**The hold** gives a minute to set up, then sends waves at one outer gate, and later two, each called five seconds
+ahead. They make for a machine in the middle that must stand for five minutes; then the way out opens. Any of the
+eight gates can be shut: its bars stop bodies, not shots, until creatures break them. The machine's end is the
+mission's.
 
-A soldier played by the program, who never stops to look round, takes about 7 minutes, and 5 to 12 over 29 regions. A
-person takes longer. Running straight across takes about 2.6 minutes with the opening's stamina.
+**Stand-ins**, each the owner's to decide: the three jobs, the machine, the gates that shut, every length and strength
+in the hold, the creatures and how many come, supplies, and the return after four seconds down. The creatures move at
+twice their pace in the opening, since in the open a walking soldier leaves them behind. Neither has sound,
+throwables, call-ins, a controller or a squad.
+
+A soldier played by the program, who never stops to look round, takes about 7 minutes in the open, and 5 to 12 over 29
+regions. A person takes longer. Running straight across takes about 2.6 minutes with the opening's stamina. The hold
+takes about 7.4 minutes: over four regions a program with a steady aim kept 99% of the machine or more and ran short
+of Medpatches, and one with a poor aim got out with 43 to 67% of it left.
 
 ## How it is drawn
 
@@ -138,7 +151,7 @@ person takes longer. Running straight across takes about 2.6 minutes with the op
 - Timed on a software GPU only, where a city street at 540 by 338 takes about 4 s to draw and the wall 6 s. The page's
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Buildings have no insides, but for the receiving bay.
-- Only the mission prototype's soldier and creatures walk here, over a 2 m grid from the same parts the painters read.
+- Only the mission prototypes' soldier and creatures walk here, over a 2 m grid from the same parts the painters read.
   Vehicles need that plan too.
 
 ## Where the city's ideas come from

@@ -645,7 +645,13 @@
         <p id="refused" class="meta" role="status" hidden></p>
         <section id="sortiePlan">
           <h2>Mission</h2>
-          <p>A prototype, 800 m across. The jobs and the enemies are stand-ins.</p>
+          <div class="row">
+            <select id="missionKind" aria-label="Mission">
+              <option value="hold">Hold a place, 200 m</option>
+              <option value="jobs">Three jobs, 800 m</option>
+            </select>
+          </div>
+          <p>A prototype. What you do, the enemies and every number are stand-ins.</p>
           <div class="row">
             <input id="sortieSeed" class="slim" inputmode="numeric" maxlength="5" value="1" aria-label="Mission seed" />
             <button id="replan" class="slim" aria-label="Next mission seed">+1</button>

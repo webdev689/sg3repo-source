@@ -4,6 +4,7 @@ import type { Province, SiteKind } from './provinces.ts';
 import { planTrail } from './trails.ts';
 import { approach, carriageway, lot } from './alignments.ts';
 import type { CityPlace } from './cityPlace.ts';
+import type { planCity } from './cityPlan.ts';
 import { geography, defaults, type Shape } from './geography.ts';
 import type { LandmarkKind } from './settlements.ts';
 import { yardKinds, type YardKind } from './townPlan.ts';
@@ -201,8 +202,10 @@ export function generateRegion(
   seed: number,
   shape: Shape = defaults[province.id],
   radius: 1024 | 1472 = 1024,
+  /** Plans the walled place of a fallen city's region. */
+  town?: typeof planCity,
 ): Region {
-  const geo = geography(province, seed, shape, radius);
+  const geo = geography(province, seed, shape, radius, town);
   const { land, raw, positions, links, plan, place } = geo;
   const gate = place ? positions.length - place.corners.length : Infinity;
   const r = random(seed ^ 0xb4524);

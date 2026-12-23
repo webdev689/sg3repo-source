@@ -43,8 +43,8 @@ function drives({ gates, plaza, half }: City): { corners: XZ[]; streets: Drive[]
 }
 
 /** Local x runs along the south wall, z out of the south gate. A mirrored city swaps its east and its west. */
-export function settle(at: XZ & { y: number }, angle: number, seed: number, scale: number) {
-  const plan = planCity(seed, scale);
+export function settle(at: XZ & { y: number }, angle: number, seed: number, scale: number, town = planCity) {
+  const plan = town(seed, scale);
   const { x, y, z } = at;
   const { p, mirror } = siteFrame(x, y, z, angle, seed);
   const cos = Math.cos(angle),

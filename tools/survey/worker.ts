@@ -13,6 +13,7 @@ import { generateRegion, type Region } from '../../client/src/mission/operations
 import { forecast, operationScene } from '../../client/src/mission/operations/scene.ts';
 import type { Camera, FieldG, Picture } from '../../client/src/mission/render/g.ts';
 import { renderer } from '../../client/src/mission/render/renderer.ts';
+import { planHold } from './holdPlan.ts';
 import type { Answer, Ask, Draw, Sheet } from './messages.ts';
 import { SortieView } from './sortieView.ts';
 import { shot, walkEye } from './views.ts';
@@ -94,9 +95,15 @@ async function start(ask: Extract<Ask, { type: 'start' }>) {
 async function draw(ask: Draw, { canvas, engine, device, pen, sorties }: Stage) {
   if (ask.width !== canvas.width || ask.height !== canvas.height)
     Object.assign(canvas, { width: ask.width, height: ask.height });
-  const key = [ask.world, ask.seed, ask.shape, ask.extent].join('/');
+  const key = [ask.world, ask.seed, ask.shape, ask.extent, ask.held].join('/');
   if (survey?.key !== key) {
-    const region = generateRegion(provinces[ask.world]!, ask.seed, ask.shape, ask.extent);
+    const region = generateRegion(
+      provinces[ask.world]!,
+      ask.seed,
+      ask.shape,
+      ask.extent,
+      ask.held ? planHold : undefined,
+    );
     survey = {
       key,
       region,

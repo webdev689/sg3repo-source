@@ -24,6 +24,10 @@ const bayLength = 9.5,
   towerWidth = 8,
   bevel = 18;
 
+/** Every wall of a city: the outer one, then the one round its keep. */
+export const rings = (city: Pick<City, 'gates' | 'half' | 'keep'>) =>
+  [city, ...(city.keep ? [city.keep] : [])].map(wallParts);
+
 /** Clockwise from the south gate: each gate, then the bays and towers up to the next. */
 export function wallParts({ gates, half }: Pick<City, 'gates' | 'half'>): WallPart[] {
   const parts: WallPart[] = [];
@@ -90,8 +94,8 @@ export function wallParts({ gates, half }: Pick<City, 'gates' | 'half'>): WallPa
     jamb('right', 9.5);
     // The corner between this side and the next, cut back by the bevel on both.
     const corner = {
-      x: gate.name === 'south' || gate.name === 'east' ? half.x : -half.x,
-      z: gate.name === 'east' || gate.name === 'north' ? -half.z : half.z,
+      x: i < 2 ? half.x : -half.x,
+      z: i === 1 || i === 2 ? -half.z : half.z,
     };
     const from = { x: corner.x - bevel * Math.cos(gate.yaw), z: corner.z - bevel * Math.sin(gate.yaw) },
       to = { x: corner.x + bevel * Math.cos(next.yaw), z: corner.z + bevel * Math.sin(next.yaw) };

@@ -8,6 +8,7 @@ import { generateRegion } from '../../client/src/mission/operations/regions.ts';
 import { planRoute } from '../../client/src/mission/operations/route.ts';
 import { drawMap } from './chart.ts';
 import { cityKeys } from './cityViews.ts';
+import { planHold } from './holdPlan.ts';
 import { notes } from './notes.ts';
 import { checkRegion } from './regionCheck.ts';
 import { roadCamera, shot, subject, title, viewKeys } from './views.ts';
@@ -25,7 +26,11 @@ test('one region of each landform holds to what every region must', () => {
 
 test('every view stands in the open, over the ground, and has a name and a note', () => {
   const seen = new Set<string>();
-  for (const region of [...regions, generateRegion(provinces[1], 1234, 'Fallen city', 1472)]) {
+  const more = [
+    generateRegion(provinces[1], 1234, 'Fallen city', 1472),
+    generateRegion(provinces[1], 1234, 'Fallen city', 1024, planHold),
+  ];
+  for (const region of [...regions, ...more]) {
     const op = deploy(region, 'Operations', 1),
       parts = fieldParts(region),
       city = region.landmarks.find((h) => h.city)?.city;

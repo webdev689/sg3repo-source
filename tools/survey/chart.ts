@@ -6,13 +6,15 @@ import type { Deployment } from '../../client/src/mission/operations/deployments
 import { paintField, tone } from '../../client/src/mission/operations/ecology.ts';
 import { distance, gridOf, step, type XZ } from '../../client/src/mission/operations/land.ts';
 import { orders, type SiteKind } from '../../client/src/mission/operations/provinces.ts';
-import { wallParts } from '../../client/src/mission/operations/ramparts.ts';
+import { rings } from '../../client/src/mission/operations/ramparts.ts';
 import type { Region } from '../../client/src/mission/operations/regions.ts';
 import { roadStyle, type RoadStyle } from '../../client/src/mission/operations/roadWear.ts';
 import type { planRoute } from '../../client/src/mission/operations/route.ts';
 import { siteFrame } from '../../client/src/mission/operations/siteKit.ts';
 import { planTown, planYard, rim, type LotKind, type Town } from '../../client/src/mission/operations/townPlan.ts';
 import type { Camera } from '../../client/src/mission/render/g.ts';
+
+import { heldPlace } from './holdPlan.ts';
 
 type Pen = CanvasRenderingContext2D;
 export type Route = ReturnType<typeof planRoute>;
@@ -156,7 +158,7 @@ function cityMap(g: Pen, op: Region, { plan, mirror, angle, x, z }: CityPlace, g
   fill(plan.cut, '#0c1517');
   for (const b of plan.cut.bridges) fill(b, '#6d7a7a');
   fill({ x0: plan.line.x - 2, x1: plan.line.x + 2, z0: plan.line.z0, z1: plan.line.z1 }, '#e9e4d6');
-  for (const b of wallParts(plan)) {
+  for (const b of rings(plan).flat()) {
     if (b.id.endsWith('-bridge') || gaps.includes(b.id)) continue;
     g.save();
     g.translate(b.x, b.z);
@@ -166,6 +168,27 @@ function cityMap(g: Pen, op: Region, { plan, mirror, angle, x, z }: CityPlace, g
     g.fillRect(-b.w / 2, -deep / 2, b.w, deep);
     g.restore();
   }
+  g.restore();
+}
+
+/** Metres across the close map of a walled place. */
+const close = 290;
+/** Where a point is on the map the page shows: the region's, or the close one of a place to hold. */
+export function shown(op: Region, p: XZ): [number, number] {
+  const place = heldPlace(op);
+  if (!place) return on(op, p);
+  return [side / 2 + ((p.x - place.x) * side) / close, side / 2 + ((p.z - place.z) * side) / close];
+}
+/** A walled place close up, for the mission that is held inside it. */
+export function drawPlace(g: Pen, op: Region, base: CanvasImageSource, place: CityPlace, gaps: readonly string[]) {
+  const [x, y] = on(op, place),
+    zoom = (2 * op.radius) / close;
+  g.save();
+  g.translate(side / 2, side / 2);
+  g.scale(zoom, zoom);
+  g.translate(-x, -y);
+  g.drawImage(base, 0, 0);
+  cityMap(g, op, place, gaps);
   g.restore();
 }
 
@@ -333,7 +356,7 @@ export function drawMini(g: Pen, op: Region, chart: CanvasImageSource, cam?: Cam
   const small = g.canvas.width;
   g.drawImage(chart, 0, 0, small, small);
   if (!cam) return;
-  const [x, y] = on(op, cam);
+  const [x, y] = shown(op, cam);
   g.save();
   g.translate((x * small) / side, (y * small) / side);
   g.rotate(cam.yaw);

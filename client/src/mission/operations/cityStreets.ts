@@ -164,10 +164,12 @@ export function carriage(c: Colony, city: City, s: Street, id: number, level: Le
       t += l + 2 + 17 * roll(19, i, e + 1);
     }
   }
-  // Lamps stand on the pavement beside the street, never in the mouth of another.
+  // Lamps stand on the pavement beside the street, never in the mouth of another nor against a keep's wall.
+  const keep = city.keep?.half;
   const free = (x: number, z: number) =>
     !city.streets.some((o) => inside(o, x, z, 0.4)) &&
     !inside(city.cut, x, z, 1) &&
+    !(keep && Math.abs(x) < keep.x + 3 && Math.abs(z) < keep.z + 3) &&
     Math.max(Math.abs(x) - city.inner.x, Math.abs(z) - city.inner.z) < 0;
   const gap = s.rank === 'lane' ? 34 : 26;
   for (let i = 0; i * gap + 9 < long - 5; i++)

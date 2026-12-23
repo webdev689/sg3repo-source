@@ -33,6 +33,8 @@ export const cityLabels = {
   earth: 'Outer verge',
 };
 export const cityKeys = Object.keys(cityLabels);
+/** Those that find their subject in a place to hold, which has no towers, rails or scar. */
+export const heldKeys = ['city', 'gate', 'ring', 'breach', 'earth'];
 
 const facing = (b: Building) => ({ x: -Math.sin((b.spin * Math.PI) / 2), z: Math.cos((b.spin * Math.PI) / 2) });
 

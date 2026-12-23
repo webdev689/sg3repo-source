@@ -10,10 +10,11 @@ import { generateRegion, landmarkNames, type Region } from '../../client/src/mis
 import { roadStyle } from '../../client/src/mission/operations/roadWear.ts';
 import { planRoute } from '../../client/src/mission/operations/route.ts';
 import type { Camera } from '../../client/src/mission/render/g.ts';
-import { baseMap, drawMap, drawMini, drawProfile, roadInk, side, wardInk, type Route } from './chart.ts';
+import { baseMap, drawMap, drawMini, drawPlace, drawProfile, roadInk, side, wardInk, type Route } from './chart.ts';
 import { Hands } from './hands.ts';
 import type { Answer, Assets, Draw, Extent, Frame, Hit } from './messages.ts';
 import { notes } from './notes.ts';
+import { heldPlace, planHold } from './holdPlan.ts';
 import { SortiePage } from './sortiePage.ts';
 import { roadCamera, roadViews, shot, subject, title, viewGroups, viewKeys } from './views.ts';
 
@@ -76,7 +77,9 @@ const hits: Hit[] = [];
 
 function drawCharts() {
   if (!base) return;
-  drawMap(pen('map'), site, base, { route, closed, selected: selected.kind, gaps });
+  const place = heldPlace(site);
+  if (place) drawPlace(pen('map'), site, base, place, gaps);
+  else drawMap(pen('map'), site, base, { route, closed, selected: selected.kind, gaps });
   mission.chart(pen('map'));
   drawMini(pen('mini'), site, canvas('map'), cam);
 }
@@ -143,8 +146,9 @@ function brief() {
   say('detail', site.brief.detail);
   say('focus', 'Survey: ' + title(site.brief.view));
   say('sector', `${province.region} / ${province.name} / ${seed}`);
-  say('shape', shape);
-  say('blurb', setting[shape]);
+  const place = heldPlace(region);
+  say('shape', place ? 'Walled place' : shape);
+  say('blurb', place ? '200 m across, with a second wall round the middle and four gates in each.' : setting[shape]);
   const roads = site.roads.filter((road) => !road.street),
     spans = roads.filter(({ line }) => line.some((station) => station.bridge)).length;
   const yards = site.outskirts.length ? `, ${site.outskirts.length} gate yards` : '';
@@ -206,16 +210,26 @@ function brief() {
   look(local ? site.brief.view : (opening[shape] ?? 'ridge'));
 }
 
+const holding = () => list('missionKind').value === 'hold';
 /** Generates a region. The page says so first, as the work holds it for a second or two. */
-function survey(seed: number, shape = list('formation').value as Shape) {
-  const province = provinces[world]!;
+function survey(seed: number, wanted = list('formation').value as Shape) {
+  const province = provinces[world]!,
+    // A place to hold is planned where a city would be.
+    shape = holding() ? 'Fallen city' : wanted;
+  list('formation').disabled = holding();
   list('world').value = String(world);
   list('formation').value = shape;
   input('seed').value = String(seed);
   show('loading', true);
   say('shape', 'Preparing the land');
   setTimeout(() => {
-    region = generateRegion(province, seed, shape, Number(list('size').value) as Extent);
+    region = generateRegion(
+      province,
+      seed,
+      shape,
+      Number(list('size').value) as Extent,
+      holding() ? planHold : undefined,
+    );
     cover = zones(region);
     gaps = [];
     base = baseMap(region, Object.assign(document.createElement('canvas'), { width: side, height: side }));
@@ -393,6 +407,7 @@ function ask(dt: number): Draw {
     seed: region.seed,
     shape: region.shape,
     extent: region.radius as Extent,
+    held: !!heldPlace(region),
     mode: site.brief.mode,
     missionSeed: site.missionSeed,
     closed,
@@ -557,6 +572,7 @@ list('world').addEventListener('change', () => {
   survey(seeds[world]!, defaults[provinces[world]!.id]);
 });
 input('seed').addEventListener('change', () => survey(whole(input('seed').value, 999999999)));
+list('missionKind').addEventListener('change', () => survey(region.seed, defaults[provinces[world]!.id]));
 for (const id of ['formation', 'size']) list(id).addEventListener('change', () => survey(region.seed));
 for (const id of ['mode', 'orderSeed']) find(id).addEventListener('change', brief);
 list('view').addEventListener('change', () => {

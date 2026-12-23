@@ -49,7 +49,7 @@ export interface Street extends Rect {
   rank: Rank;
 }
 export interface Gate extends XZ {
-  name: 'south' | 'east' | 'north' | 'west';
+  name: string;
   /** Along the wall, clockwise. The road leaves across it. */
   yaw: number;
 }
@@ -75,6 +75,8 @@ export type City = {
   blocks: Block[];
   /** South, east, north, west: clockwise by the wall. */
   gates: readonly [Gate, Gate, Gate, Gate];
+  /** A second wall inside the first, with gates of its own. */
+  keep?: Pick<City, 'gates' | 'half'>;
   /** The sunken freight line: its bed, the streets that bridge it and the two ways down. */
   cut: Rect & { depth: number; bridges: Rect[]; ramps: Ramp[] };
   /** The elevated line: its piers, its station and the span that fell. */

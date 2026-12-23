@@ -2,6 +2,7 @@ import { cl, mix, sm } from '../field/kit.ts';
 import { landscape, random } from './land.ts';
 import type { Province } from './provinces.ts';
 import { settle } from './cityPlace.ts';
+import type { planCity } from './cityPlan.ts';
 
 export const formations = [
   'Timberline',
@@ -194,7 +195,7 @@ const plans: Record<Shape, Block> = {
     pad: [0, 1, 2, 4, 5, 6],
   },
 };
-export function geography(province: Province, seed: number, shape: Shape, radius: number) {
+export function geography(province: Province, seed: number, shape: Shape, radius: number, town?: typeof planCity) {
   const r = random(seed ^ 0x2aaf712),
     base = landscape(province, seed),
     n = base.n;
@@ -214,7 +215,7 @@ export function geography(province: Province, seed: number, shape: Shape, radius
   const positions = anchors.map((p) => rotate(p.x, p.z));
   const centre = rotate((r() - 0.5) * 32, (r() - 0.5) * 24);
   const place = city
-    ? settle({ ...centre, y: 21 + 7 * r() }, angle, seed + 90437, radius > 1024 ? 1.22 : 1)
+    ? settle({ ...centre, y: 21 + 7 * r() }, angle, seed + 90437, radius > 1024 ? 1.22 : 1, town)
     : undefined;
   const links = plan.loop.map((_, i) => [i, (i + 1) % plan.loop.length] as [number, number]);
   plan.links.forEach((pair, i) => {

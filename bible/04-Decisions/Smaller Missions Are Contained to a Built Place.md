@@ -23,7 +23,8 @@ about 135 m and city districts of about 125 to 210 m:
 
 ## Not settled
 
-- Which places they are, and what the squad does there.
+- Which places they are, and what the squad does there. The first to be prototyped is one to hold
+  ([[The First Smaller Mission Is to Hold a Place]]).
 
 Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]], [[A Mission Is 800 m Across]],
-[[Operations' Names and Mission Types]]
+[[Operations' Names and Mission Types]], [[The First Smaller Mission Is to Hold a Place]]

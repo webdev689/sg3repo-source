@@ -1,10 +1,12 @@
 // The mission prototype on the page: where the squad lands, the soldier's controls, and what happened at the end.
 import { distance, type XZ } from '../../client/src/mission/operations/land.ts';
 import type { Region } from '../../client/src/mission/operations/regions.ts';
-import { on, side } from './chart.ts';
+import { shown, side } from './chart.ts';
 import type { Hands } from './hands.ts';
+import { rules } from './hold.ts';
+import { heldPlace, planMission } from './holdPlan.ts';
 import type { MissionAsk, MissionFrame } from './messages.ts';
-import { Ground, landAt, planSortie, spotsOf, type Job, type Plan, type Spot } from './sortiePlan.ts';
+import { facing, Ground, landAt, spotsOf, type Job, type Plan, type Spot } from './sortiePlan.ts';
 
 const find = (id: string) => document.getElementById(id)!;
 const say = (id: string, words: string) => (find(id).textContent = words);
@@ -17,6 +19,16 @@ const asks = ({ kind, name, to }: Job) =>
     : kind === 'nest'
       ? `Clear the nest: ${name}`
       : `Carry the cell: ${name} to ${to!.name}`;
+
+const held = ({ left, gates }: NonNullable<MissionFrame['hold']>): [string, string][] => [
+  ['Machine left', `${Math.ceil(left * 100)}%`],
+  ['Gates broken', String(gates.filter((state) => state === 'broken').length)],
+];
+const endings = {
+  out: ['Extracted', 'Every job done.', 'The machine finished, and you got out.'],
+  left: ['Left behind', 'The circle was empty when it closed.', 'The circle was empty when it closed.'],
+  lost: ['Machine lost', '', 'It was destroyed before it finished.'],
+} as const;
 
 export class SortiePage {
   /** A mission is being played: the field is the soldier's, and the survey's own controls are away. */
@@ -118,10 +130,10 @@ export class SortiePage {
 
   // Before it.
 
-  /** Takes a new region, or a change of the mission's size or seed. */
+  /** Takes a new region. */
   survey(region: Region) {
     const ground = new Ground(region);
-    this.planned = { ground, spots: spotsOf(ground) };
+    this.planned = { ground, spots: heldPlace(region) ? [] : spotsOf(ground) };
     this.replan();
   }
   private field = (id: string) => find(id) as HTMLInputElement | HTMLSelectElement;
@@ -135,7 +147,7 @@ export class SortiePage {
       seed = Math.max(0, Math.min(99999, Math.floor(Number(this.field('sortieSeed').value)) || 0));
     this.field('sortieSeed').value = String(seed);
     try {
-      this.plan = planSortie(ground, seed, spots);
+      this.plan = planMission(ground, seed, spots);
     } catch {
       this.plan = undefined;
     }
@@ -146,14 +158,18 @@ export class SortiePage {
   }
   private told() {
     const { plan } = this;
+    const orders = plan?.hold
+      ? [
+          `Set up. The first enemies come after ${minutes(rules.ready)}`,
+          `Keep the machine in the middle standing for ${minutes(rules.runs)}`,
+          'Then get to the way out, marked X',
+        ]
+      : (plan?.jobs ?? []).map((job) => `${asks(job)}, ${Math.round(distance(job, plan!.landing))} m from the landing`);
     find('jobs').replaceChildren(
-      ...(plan?.jobs ?? []).map((job) => {
-        const item = document.createElement('li');
-        item.textContent = `${asks(job)}, ${Math.round(distance(job, plan!.landing))} m from the landing`;
-        return item;
-      }),
+      ...orders.map((order) => Object.assign(document.createElement('li'), { textContent: order })),
     );
-    say('sortieNote', plan ? 'Tap inside the circle to move the landing.' : 'This land has no room for a mission.');
+    const note = plan?.hold ? 'You start beside the machine.' : 'Tap inside the circle to move the landing.';
+    say('sortieNote', plan ? note : 'This land has no room for a mission.');
     (find('land') as HTMLButtonElement).disabled = !plan || !document.body.classList.contains('ready');
   }
   /** The drawing thread is up, so a mission can be played. */
@@ -163,6 +179,8 @@ export class SortiePage {
   }
   /** Lands somewhere else, if a press on the map was inside the circle. */
   place(at: XZ) {
+    // A hold starts at its machine, and its map shows nothing else to press.
+    if (this.plan?.hold) return true;
     if (this.on || !this.plan || distance(at, this.plan.centre) > this.plan.radius) return false;
     this.plan = landAt(this.plan, at);
     this.told();
@@ -178,7 +196,7 @@ export class SortiePage {
     this.run++;
     this.last = undefined;
     this.trail = [{ ...plan.landing }];
-    this.yaw = Math.atan2(plan.centre.x - plan.landing.x, plan.landing.z - plan.centre.z);
+    this.yaw = facing(plan);
     this.pitch = 0;
     this.taps.clear();
     document.body.classList.add('sortie');
@@ -220,6 +238,7 @@ export class SortiePage {
             asks(job),
             last.done[i] === undefined ? 'Not done' : minutes(last.done[i]),
           ]),
+          ...(last.hold ? held(last.hold) : []),
         ]
       : [];
     find('facts').replaceChildren(
@@ -266,12 +285,8 @@ export class SortiePage {
     if (!end || distance(end, frame) > 6) this.trail.push({ x: frame.x, z: frame.z });
     if (!frame.outcome || !find('card').hidden) return;
     document.exitPointerLock();
-    const out = frame.outcome === 'out';
-    this.card(
-      out ? 'Extracted' : 'Left behind',
-      out ? 'Every job done.' : 'The circle was empty when it closed.',
-      false,
-    );
+    const [title, jobs, hold] = endings[frame.outcome];
+    this.card(title, frame.hold ? hold : jobs, false);
   }
 
   /** The mission on the region's map: its circle, jobs, way out, landing, and where the soldier has been. */
@@ -279,26 +294,30 @@ export class SortiePage {
     const { plan, trail, last } = this;
     if (!plan) return;
     const { region } = plan.ground,
-      [cx, cy] = on(region, plan.centre),
+      on = (at: XZ) => shown(region, at),
+      [cx, cy] = on(plan.centre),
       r = (plan.radius * side) / (2 * region.radius);
     g.save();
-    g.fillStyle = '#0a1216cc';
-    g.beginPath();
-    g.rect(0, 0, side, side);
-    g.arc(cx, cy, r, 0, Math.PI * 2);
-    g.fill('evenodd');
-    Object.assign(g, { strokeStyle: '#ffbf65', lineWidth: 3 });
-    g.beginPath();
-    g.arc(cx, cy, r, 0, Math.PI * 2);
-    g.stroke();
+    // A hold's walls are its edge.
+    if (!plan.hold) {
+      g.fillStyle = '#0a1216cc';
+      g.beginPath();
+      g.rect(0, 0, side, side);
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fill('evenodd');
+      Object.assign(g, { strokeStyle: '#ffbf65', lineWidth: 3 });
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.stroke();
+    }
     if (trail.length > 1) {
       Object.assign(g, { strokeStyle: '#94dfd3', lineWidth: 3, lineJoin: 'round' });
       g.beginPath();
-      for (const at of trail) g.lineTo(...on(region, at));
+      for (const at of trail) g.lineTo(...on(at));
       g.stroke();
     }
     const mark = (at: XZ, sign: string, ink: string) => {
-      const [x, y] = on(region, at);
+      const [x, y] = on(at);
       g.beginPath();
       g.arc(x, y, 14, 0, Math.PI * 2);
       Object.assign(g, { fillStyle: '#0d1518', strokeStyle: ink, lineWidth: 2.5 });
@@ -310,9 +329,13 @@ export class SortiePage {
     for (const extra of plan.extras) mark(extra, '+', '#c4d1d7');
     mark(plan.exit, 'X', '#94dfd3');
     plan.jobs.forEach((job, i) => mark(job, String(i + 1), last?.done[i] === undefined ? '#ffbf65' : '#94dfd3'));
-    mark(plan.landing, 'L', '#f7efdd');
+    if (plan.hold) {
+      const inks = { open: '#ffbf65', shut: '#94dfd3', broken: '#ff8261' };
+      plan.hold.gates.forEach((gate, i) => mark(gate, 'G', inks[last?.hold?.gates[i] ?? 'open']));
+      mark(plan.hold.core, 'M', '#f7efdd');
+    } else mark(plan.landing, 'L', '#f7efdd');
     if (this.on && last) {
-      const [x, y] = on(region, last);
+      const [x, y] = on(last);
       g.fillStyle = '#ff8261';
       g.beginPath();
       g.arc(x, y, 7, 0, Math.PI * 2);

@@ -4,7 +4,8 @@ import { distance } from '../../client/src/mission/operations/land.ts';
 import { defaults } from '../../client/src/mission/operations/geography.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion } from '../../client/src/mission/operations/regions.ts';
-import { arrival, closing, Sortie, standIn, type Input } from './sortie.ts';
+import { arrival, closing, standIn, type Input } from './skirmish.ts';
+import { Sortie } from './sortie.ts';
 import { fly, slide } from './sortiePilot.ts';
 import { Ground, landAt, planSortie } from './sortiePlan.ts';
 

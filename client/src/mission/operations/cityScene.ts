@@ -3,14 +3,14 @@
 import { withFieldSeed } from '../field/kit.ts';
 import type { Camera, G } from '../render/g.ts';
 import type { CityPlace } from './cityPlace.ts';
-import { inside, storey, type Building, type Rect } from './cityPlan.ts';
+import { inside, spanX, storey, type Building, type Rect } from './cityPlan.ts';
 import { drawLot } from './cityLandmarks.ts';
 import { drawPosts, fringe } from './cityFringe.ts';
 import { cutting, viaduct } from './cityRails.ts';
 import { carriage, gateway, pavement, vehicle } from './cityStreets.ts';
 import { colony } from './colony.ts';
 import type { Level } from './facades.ts';
-import { ramparts, wallParts } from './ramparts.ts';
+import { ramparts, rings } from './ramparts.ts';
 import { drawShutter } from './shutter.ts';
 import { insetKit, siteKit, type SiteKit } from './siteKit.ts';
 
@@ -40,7 +40,6 @@ export function levelFor(distance: number, shown?: Level): Level {
 
 export function cityScene(place: CityPlace, world: string, hp: (id: string) => number = () => 4) {
   const { plan, seed } = place;
-  const chain = wallParts(plan);
   const batches: Batch[] = [];
   const lot = (kit: SiteKit, b: Building) => colony(insetKit(kit, b.x, b.z, (b.spin * Math.PI) / 2, b.seed), world);
   const traffic = plan.streets.map((s) => plan.cars.filter((c) => inside(s, c.x, c.z)));
@@ -77,39 +76,43 @@ export function cityScene(place: CityPlace, world: string, hp: (id: string) => n
           paint: (kit) => drawShutter(lot(kit, h), h.d / 2, hp('shutter-' + h.id)),
         });
   }
-  for (let i = 0; i < chain.length; i += wallRun) {
-    const to = Math.min(chain.length, i + wallRun),
-      run = chain.slice(i, to);
-    const reach = (f: (...n: number[]) => number, k: 'x' | 'z', out: number) => f(...run.map((p) => p[k])) + out;
-    batches.push({
-      key: 'wall' + i,
-      area: {
-        x0: reach(Math.min, 'x', -4),
-        x1: reach(Math.max, 'x', 4),
-        z0: reach(Math.min, 'z', -4),
-        z1: reach(Math.max, 'z', 4),
-      },
-      top: 21,
-      // A breach bares the ends of its neighbours, so a run also answers for the bay on either side.
-      marks: () =>
-        chain
-          .slice(Math.max(0, i - 1), to + 1)
-          .map((p) => (p.fixed ? '' : hp(p.id)))
-          .join(''),
-      paint: (kit, level) => ramparts(colony(kit, world), chain, hp, i, to, level),
-    });
-    batches.push({
-      key: 'fringe' + i,
-      area: {
-        x0: reach(Math.min, 'x', -32),
-        x1: reach(Math.max, 'x', 32),
-        z0: reach(Math.min, 'z', -32),
-        z1: reach(Math.max, 'z', 32),
-      },
-      top: 13,
-      paint: (kit, level) => fringe(colony(kit, world), plan, run, level),
-    });
-  }
+  rings(plan).forEach((chain, ring) => {
+    for (let i = 0; i < chain.length; i += wallRun) {
+      const to = Math.min(chain.length, i + wallRun),
+        run = chain.slice(i, to);
+      const reach = (f: (...n: number[]) => number, k: 'x' | 'z', out: number) => f(...run.map((p) => p[k])) + out;
+      batches.push({
+        key: (ring ? 'keep' : 'wall') + i,
+        area: {
+          x0: reach(Math.min, 'x', -4),
+          x1: reach(Math.max, 'x', 4),
+          z0: reach(Math.min, 'z', -4),
+          z1: reach(Math.max, 'z', 4),
+        },
+        top: 21,
+        // A breach bares the ends of its neighbours, so a run also answers for the bay on either side.
+        marks: () =>
+          chain
+            .slice(Math.max(0, i - 1), to + 1)
+            .map((p) => (p.fixed ? '' : hp(p.id)))
+            .join(''),
+        paint: (kit, level) => ramparts(colony(kit, world), chain, hp, i, to, level),
+      });
+      // The belt of lights and fences is the outer wall's.
+      if (ring) continue;
+      batches.push({
+        key: 'fringe' + i,
+        area: {
+          x0: reach(Math.min, 'x', -32),
+          x1: reach(Math.max, 'x', 32),
+          z0: reach(Math.min, 'z', -32),
+          z1: reach(Math.max, 'z', 32),
+        },
+        top: 13,
+        paint: (kit, level) => fringe(colony(kit, world), plan, run, level),
+      });
+    }
+  });
   batches.push(
     {
       key: 'gates',
@@ -123,14 +126,17 @@ export function cityScene(place: CityPlace, world: string, hp: (id: string) => n
       top: 2,
       paint: (kit: SiteKit, level: Level) => drawPosts(colony(kit, world), plan, i, level),
     })),
-    { key: 'cut', area: plan.cut, top: 4, paint: (kit, level) => cutting(colony(kit, world), plan, level) },
-    {
-      key: 'line',
-      area: { x0: plan.line.x - 8, x1: plan.line.x + 8, z0: plan.line.z0, z1: plan.line.z1 },
-      top: 20,
-      paint: (kit, level) => viaduct(colony(kit, world), plan, level),
-    },
   );
+  if (spanX(plan.cut))
+    batches.push(
+      { key: 'cut', area: plan.cut, top: 4, paint: (kit, level) => cutting(colony(kit, world), plan, level) },
+      {
+        key: 'line',
+        area: { x0: plan.line.x - 8, x1: plan.line.x + 8, z0: plan.line.z0, z1: plan.line.z1 },
+        top: 20,
+        paint: (kit, level) => viaduct(colony(kit, world), plan, level),
+      },
+    );
   const shown = new Map<string, Level>();
   let eye = { x: Infinity, z: Infinity };
   return function draw(g: G, cam: Camera, revision: string, visible: Visible) {

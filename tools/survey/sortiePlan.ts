@@ -1,5 +1,6 @@
 // The mission prototype's plan: a circle of a region, with its jobs, its extras, its way out and where the squad lands,
 // from a seed. A stand-in until the owner says what the jobs are: nothing here ships with the game.
+import type { Stand } from './holdPlan.ts';
 import { fieldParts, type FieldPart } from '../../client/src/mission/operations/fieldDamage.ts';
 import { footing, pace } from '../../client/src/mission/operations/footing.ts';
 import { distance, random, type XZ } from '../../client/src/mission/operations/land.ts';
@@ -28,6 +29,13 @@ export interface Plan {
   ground: Ground;
   /** The cells a soldier can reach from the landing. */
   reach: Flow;
+  /** What a hold is held with, where the mission is one. */
+  hold?: Stand;
+}
+/** The way a soldier faces who has just landed: toward the jobs, or out from what is to be held. */
+export function facing({ landing, centre, hold }: Plan) {
+  const [x, z] = [centre.x - landing.x, centre.z - landing.z];
+  return hold ? Math.atan2(-x, z) : Math.atan2(x, -z);
 }
 export const cell = pace;
 /** How wide a mission is, in metres. */
@@ -185,11 +193,11 @@ const around = [
 ] as const;
 
 /** Level, open ground nearest to `from` metres out from a point, and no further than `to`. */
-function stand(ground: Ground, at: XZ, from: number, to: number): XZ | undefined {
+export function stand(ground: Ground, at: XZ, from: number, to: number, land?: Flow): XZ | undefined {
   for (let r = from; r <= to; r += 3)
     for (let k = 0; k < 12; k++) {
       const spot = { x: at.x + r * Math.sin((k * Math.PI) / 6), z: at.z + r * Math.cos((k * Math.PI) / 6) };
-      if (ground.level(spot)) return spot;
+      if (ground.level(spot) && (!land || land.far(spot.x, spot.z) >= 0)) return spot;
       if (!r) break;
     }
   return undefined;
@@ -220,7 +228,7 @@ export function spotsOf(ground: Ground): Spot[] {
   return found;
 }
 
-function shuffled<T>(from: readonly T[], r: () => number): T[] {
+export function shuffled<T>(from: readonly T[], r: () => number): T[] {
   const deck = from.map((item) => [r(), item] as const);
   return deck.sort((a, b) => a[0] - b[0]).map(([, item]) => item);
 }

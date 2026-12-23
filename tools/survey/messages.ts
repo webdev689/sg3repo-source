@@ -5,7 +5,7 @@ import type { Shape } from '../../client/src/mission/operations/geography.ts';
 import type { Anim } from '../../client/src/mission/hostiles/anim.ts';
 import type { XZ } from '../../client/src/mission/operations/land.ts';
 import type { Camera } from '../../client/src/mission/render/g.ts';
-import type { Input, Kind } from './sortie.ts';
+import type { Input, Kind } from './skirmish.ts';
 
 /** Half the width of a region: 4.19 or 8.67 square kilometres. */
 export type Extent = 1024 | 1472;
@@ -47,9 +47,11 @@ export interface MissionFrame extends XZ {
   ran: number;
   downs: number;
   kills: number;
-  outcome: 'out' | 'left' | undefined;
+  outcome: 'out' | 'left' | 'lost' | undefined;
   /** When each job was done. */
   done: (number | undefined)[];
+  /** How much of the machine is left, 0 to 1, and how each gate stands. */
+  hold?: { left: number; gates: ('open' | 'shut' | 'broken')[] };
 }
 export interface Hit {
   kind: Strike | 'restore';
@@ -64,6 +66,8 @@ export interface Draw {
   seed: number;
   shape: Shape;
   extent: Extent;
+  /** The region is one with a walled place to hold. */
+  held: boolean;
   mode: MissionType;
   missionSeed: number;
   /** The road that is closed, or -1. */
