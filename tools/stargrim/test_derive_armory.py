@@ -112,6 +112,39 @@ class ArmoryTest(unittest.TestCase):
         self.assertEqual(len(rows), 5)
         self.assertFalse(art.studio_kit.held(rows))
 
+    def test_every_long_gun_gets_a_hand_for_each_tone_and_frame(self):
+        def gun(**more):
+            fire, clip = {"frames": [[0, 0, None, None]] * 2}, {"cells": [[0, 0, 0]]}
+            return {"held": [0, 0, 0], "fire": fire, "aim": clip, "reload": clip, **more}
+
+        def pack():
+            hand = {"held": [0, 5, 6], "rest": None, "fire": [[1, 7, 8], None], "aim": [None], "reload": [[1, 9, 9]]}
+            return {"at": [[0, 1, 2, 3, 4], [1, 5, 6, 7, 8]], "atlases": ["c", "d"],
+                    "views": {"Claret0": [json.loads(json.dumps(hand)) for _ in range(6)]}}
+
+        def fit(hands):
+            art = {"views": {"Claret0": gun(), "Carmine": gun(hands=["its own"])}, "at": [[0] * 5] * 3,
+                   "atlases": ["a", "b"]}
+            return json.loads(derive_armory.fit_hands(json.dumps(art), json.dumps(hands)))
+
+        art = fit(pack())
+        self.assertEqual(art["atlases"], ["a", "b", "c", "d"])
+        self.assertEqual(art["at"][3:], [[2, 1, 2, 3, 4], [3, 5, 6, 7, 8]])
+        self.assertEqual(art["views"]["Carmine"], gun(hands=["its own"]))
+        self.assertEqual(art["views"]["Claret0"], gun(hands=[
+            {"held": [3, 5, 6], "rest": None, "fire": [[4, 7, 8], None], "aim": [None], "reload": [[4, 9, 9]]}] * 6))
+        for spoil in (
+            lambda views: views.pop("Claret0"),
+            lambda views: views.update(Carmine=views["Claret0"]),
+            lambda views: views["Claret0"].pop(),
+            lambda views: views["Claret0"][5]["fire"].pop(),
+            lambda views: views["Claret0"][0].pop("rest"),
+        ):
+            hands = pack()
+            spoil(hands["views"])
+            with self.assertRaisesRegex(ValueError, "hands"):
+                fit(hands)
+
     def test_inventory_includes_every_sight_and_no_sheet_data(self):
         actors = set(actor_armory.keys())
         self.assertEqual(len(actors), 56)

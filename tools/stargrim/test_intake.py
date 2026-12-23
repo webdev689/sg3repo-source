@@ -95,6 +95,14 @@ class IntakeTests(unittest.TestCase):
             self.assertEqual(self.locate(True)["sample"].read_bytes(), self.content)
         self.request.assert_called_once_with(intake.RELEASE + "Volume%201.zip", timeout=120)
 
+    def test_a_volume_held_elsewhere_is_fetched_from_there(self):
+        self.request.side_effect = [io.BytesIO(self.wrapped)]
+        with patch.dict(intake.ELSEWHERE, {self.delivery["file"]: "https://example.test/files/1/"}):
+            self.locate(True)
+        self.request.assert_called_once_with("https://example.test/files/1/Volume%201.zip", timeout=120)
+        volumes = {row["file"] for row in intake.read_rows("delivery.tsv", "volume").values()}
+        self.assertLessEqual(set(intake.ELSEWHERE), volumes)
+
     def test_failed_download_is_never_cached(self):
         self.request.side_effect = [io.BytesIO(self.wrapped[:-1]) for _ in range(3)]
         with self.assertRaises(ValueError):
