@@ -1,5 +1,8 @@
 // Search Four's last photograph. This is the local epilogue of the first visit
 // to Sol Court. It cannot modify the pilot file, travel, or send network traffic.
+import { C } from '../mission/arms/painter.ts';
+import { fieldPen } from '../mission/scene/gear.ts';
+import { drawPrompt } from '../mission/scene/prompt.ts';
 import type { HomeFrame } from './homeInput.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
@@ -102,33 +105,34 @@ export class Photograph {
   draw(ctx: Ink, w: number, h: number, frame: HomeFrame, player: Spot, station: number, busy: boolean) {
     const stage = this.update(frame, player, station, busy);
     if (!stage) return;
-    const key = frame.touch ? 'TAP' : frame.padMode ? 'A' : 'E';
+    const { touch } = frame;
+    const key = touch ? 'Tap' : frame.padMode ? 'A' : 'E';
     const text =
       stage === 'sent'
         ? 'Delivered to the Reyes family'
         : stage === 'hint'
           ? 'Walk forward to review the photo'
-          : key + '  /  Send to the Reyes family';
+          : key + '   Send to the Reyes family';
     ctx.save();
-    const { x, y, scale } = photoFrame(w, h, frame.touch, frame.safe);
+    const { x, y, scale } = photoFrame(w, h, touch, frame.safe);
     ctx.translate(x, y);
     ctx.scale(scale, scale);
-    ctx.fillStyle = '#081421ed';
-    ctx.fillRect(0, 0, 351, 72);
+    const pen = fieldPen(ctx, { glyphs: {} });
+    const tone = stage === 'sent' ? C.teal : C.gold;
+    pen.bevel(0, 0, 351, 72, 5, C.ink, C.glass, true);
+    pen.box(6, 1, 27, 1, tone);
     ctx.fillStyle = '#ffe4bc';
     ctx.fillRect(8, 7, 100, 58);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage((this.print ??= riverBend()), 10, 9);
     ctx.textAlign = 'left';
-    ctx.fillStyle = stage === 'sent' ? '#86dec4' : '#ecba80';
+    ctx.fillStyle = tone;
     ctx.font = '10px DM,monospace';
     ctx.fillText('SEARCH FOUR   /   ILES', 121, 20);
-    ctx.fillStyle = '#ffefda';
+    ctx.fillStyle = C.hot;
     ctx.font = 'bold 14px Space,sans-serif';
     ctx.fillText('The house by the bend', 121, 40);
-    ctx.fillStyle = '#c4e5ed';
-    ctx.font = '11px DM,monospace';
-    ctx.fillText(text, 121, 58, 222);
+    drawPrompt(ctx, text, { center: 0, left: 112, right: 343, top: 45, touch, bare: true });
     ctx.restore();
   }
 }

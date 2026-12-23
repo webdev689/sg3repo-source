@@ -66,9 +66,11 @@ function fieldCanvas() {
   const turns: number[] = [];
   const origins: number[][] = [];
   const ctx = {
-    fillText(s: string, _x: number, y: number) {
+    font: '',
+    fillText(s: string) {
       labels.push(s);
-      if (y === 382) hints.push(s);
+      // The face and size a prompt says its action in.
+      if (ctx.font === '12px Space, sans-serif') hints.push(s);
     },
     measureText: (s: string) => ({ width: s.length * 6 }),
     rotate: (r: number) => turns.push(r),

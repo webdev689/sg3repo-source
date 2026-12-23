@@ -22,7 +22,7 @@ export class RoomObject extends DurableObject<Env> {
 
   override fetch(request: Request): Response {
     const name = roomOf(request.url) ?? '';
-    // Judged on the sockets it holds, those still signing in too, so two who join at once are not both let in to one.
+    // Judged on the sockets held, those still signing in too, so two who join at once do not both take the last place.
     if (name === COURT && (this.host?.held ?? 0) >= COURT_PLACES) return new Response(null, { status: COPY_FULL });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();

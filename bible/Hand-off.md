@@ -23,7 +23,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The Hollow Orbit** from the opening to Sol Court and the Iron Vow, played as a Starfarer who meets the commander
   after the transmit ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]), with [[Adaptive Navigation]], [[The Armory and the Honorblade]], the interface UI 01 to
-  09, Hale's rescue and the relay battle.
+  09, Hale's rescue and the relay battle. The wreck's four long walks have their own set pieces, the lost squad's trail
+  and new lines ([[The Intro Gets a Full Pass, as Claude's Own]]).
 - **Four commander slots, chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, pledge,
   title and banner glyph. [[Foundry Pledges Belong to Commander Creation]]. The opening's film always plays
   ([[The Opening Film Always Plays]]).
@@ -98,13 +99,16 @@ session's start reads them from GitHub, and each one's detail stays in it.
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
 - The Boost gauge and the damage numbers: tried in that same browser only, a touch screen imitated, and not with a
   controller, a blade, a grenade or online.
-- The retimed jump and Boost Pack, the captions and the deck's HUD: tried in that same browser only, and the Bulwark's
-  earlier jump cue tested offline.
+- The captions and the deck's HUD: tried in that same browser only. The jump and Boost Pack that leave on the press
+  ([[Jumping Is Instant]]), the Bulwark's jump cue retimed to them, the new field prompts and compass waypoints
+  ([[Help Prompts and Waypoints Match the Interface]]) and the commander screen that no longer blinks on a delete:
+  tested offline, the last three drawn in a browser outside the game.
 - The reworded alerts over the Bulwark's fight and the envoys' new lines, in play.
 - A Medpatch raised from the slot in play, its film and its heal.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker, and
   finding the hatch and the west seal with no labels or HUD prompts ([[Breakables Use Visual Cues]]). The Flicker's
   seven new calls are measured, but not yet heard by the owner.
+- The wreck's long walks on a real graphics card, a phone and online: seen on a software GPU only.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
 - The wreck with no health coming back, and Second Wind's own recovery: the scripted pilot finishes the campaign so, but
   no one has played it.

@@ -61,6 +61,7 @@ test('deck location, controls and moving glass use the live file, section, held 
     scale() {},
     createLinearGradient: () => ({ addColorStop() {} }),
     fillText: (word: string) => words.push(word),
+    measureText: (word: string) => ({ width: word.length * 5 }),
     drawImage: (image: OffscreenCanvas) => images.push(image),
     fillStyle: '',
     fillRect(_left: number, _top: number, width: number, height: number) {

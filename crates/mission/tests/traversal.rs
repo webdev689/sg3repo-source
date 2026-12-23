@@ -37,10 +37,11 @@ fn jump_is_a_single_arc_with_an_airborne_shot_and_no_free_double_jump() {
     let mut rig = pilot();
     let ammo = rig.run.rounds(Gun::Crimson).unwrap();
     rig.run.tick(&Input { acts: vec![Act::Command(Command::Jump)], ..Input::default() });
-    rig.ticks(15, IDLE);
+    // The feet are off the deck on the tick after the one that hears the press.
     assert_eq!(rig.run.player.motion.height, 0.);
-    assert_eq!(rig.run.player.motion.tick, 15);
-    rig.ticks(18, IDLE);
+    rig.tick(IDLE);
+    assert!(rig.run.player.motion.height > 0.1);
+    rig.ticks(17, IDLE);
     let peak = rig.run.player;
     assert_eq!(peak.motion.kind, Travel::Jump);
     assert!((peak.motion.height - 1.05).abs() < 1e-8);
@@ -178,7 +179,7 @@ fn optional_pack_survives_a_save_and_cannot_refire_until_recharged() {
     let mut resumed = Rig::new(save, PLAIN);
     resumed.start(Step::Pad);
     resumed.command(Command::Jump);
-    resumed.ticks(34, IDLE);
+    resumed.ticks(19, IDLE);
     let launch = resumed.run.player.z;
     resumed.command(Command::Jump);
     resumed.tick(IDLE);
@@ -222,16 +223,14 @@ fn quick_double_tap_follows_the_packs_authored_rise_travel_and_contact() {
     rig.run.profile.boost_pack = true;
     rig.command(Command::Jump);
     rig.ticks(6, IDLE);
+    let from = rig.run.player.motion.height;
+    assert!(from > 0.4);
     rig.command(Command::Jump);
     rig.tick(IDLE);
-    assert_eq!(rig.run.player.motion.tick, 6);
     assert_eq!(rig.run.player.motion.kind, Travel::Boost);
-    rig.ticks(5, IDLE);
-    assert_eq!(rig.log.count("dash"), 0);
-    rig.tick(IDLE);
     assert_eq!(rig.log.count("dash"), 1);
-    // Native travel.cjs frame, forward pixels, rise pixels.
-    let mut last = 4;
+    // Native travel.cjs frame, forward pixels, rise pixels from where the pack fired.
+    let mut last = 5;
     for (frame, forward, rise) in [
         (5, 0., 0.),
         (7, 5., 11.8),
@@ -247,9 +246,10 @@ fn quick_double_tap_follows_the_packs_authored_rise_travel_and_contact() {
         last = frame;
         let me = rig.run.player;
         assert!((me.z + 95. + forward * 0.1).abs() < 1e-8, "frame {frame}: {}", me.z);
-        assert!((me.motion.height - rise * 1.05 / 24.).abs() < 1e-8, "frame {frame}: {:?}", me.motion);
-        assert_eq!(me.motion.kind, if frame == 26 { Travel::Ground } else { Travel::Boost });
+        assert!((me.motion.height - from - rise * 1.05 / 24.).abs() < 1e-8, "frame {frame}: {:?}", me.motion);
+        assert_eq!(me.motion.kind, Travel::Boost);
     }
+    rig.until(0.4, IDLE, |run| run.player.motion.kind == Travel::Ground);
     assert_eq!(rig.log.count("dash"), 1);
     assert_eq!(rig.run.player.motion.landing, Some(Travel::Boost));
     assert!(rig.run.state_json().contains(r#""landing":"boost""#));
@@ -269,7 +269,7 @@ fn an_uphill_jump_pushes_off_the_last_planted_foot() {
     let mut rig = pilot();
     (rig.run.player.x, rig.run.player.yaw) = (11.5, 0.);
     rig.command(Command::Jump);
-    rig.ticks(16, RIGHT);
+    rig.tick(RIGHT);
     let me = rig.run.player;
     assert!(me.x > 11.5);
     assert_eq!(me.motion.kind, Travel::Jump);
@@ -281,14 +281,12 @@ fn an_uphill_jump_pushes_off_the_last_planted_foot() {
 
 #[test]
 fn the_pack_starts_its_own_landing_early_on_raised_cover() {
-    let mut rig = yard(16., -99., 0.);
+    let mut rig = yard(16., -97.5, 0.);
     rig.run.profile.boost_pack = true;
     rig.command(Command::Jump);
     rig.ticks(6, IDLE);
     rig.command(Command::Jump);
-    rig.ticks(59, IDLE);
-    assert_eq!(rig.run.player.motion.kind, Travel::Boost);
-    rig.tick(IDLE);
+    rig.until(1.1, IDLE, |run| run.player.motion.kind == Travel::Ground);
     let landing = rig.run.player.motion;
     assert_eq!(landing.kind, Travel::Ground);
     assert_eq!(landing.landing, Some(Travel::Boost));
@@ -302,7 +300,7 @@ fn a_low_ceiling_cuts_the_ascent_and_the_boost_settles_on_real_contact() {
     rig.run.profile.boost_pack = true;
     rig.run.player.x = -6.2;
     rig.command(Command::Jump);
-    rig.ticks(34, IDLE);
+    rig.ticks(19, IDLE);
     rig.command(Command::Jump);
     rig.until(0.5, IDLE, |run| run.state_json().contains(r#""clipped":true"#));
     let top = rig.run.player.motion.height;

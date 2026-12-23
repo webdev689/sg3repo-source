@@ -154,6 +154,27 @@ test('a deleted commander is gone at once, and nothing starts until the room has
   assert.deepEqual(shell.take(), { acts: ['begin'] }, 'a new commander starts in the slot');
 });
 
+test('the screen stays up, its slots read, while the room lets a deleted commander go', async () => {
+  const { said, choose, screen, welcomed, kept } = await playing([JSON_OF('First'), JSON_OF('Second'), null, null]);
+  choose('delete', 0);
+  await answered();
+  said.length = 0;
+  welcomed();
+  const menus = () => said.flatMap((each) => (each.kind === 'menu' ? [each.menu] : []));
+  assert.deepEqual([names(screen()), screen().busy], [[null, 'Second', null, null], 'deleting']);
+  await answered();
+  assert.ok(menus().every((menu) => menu?.kind === 'commanders' && menu.slots));
+  assert.ok(!said.some(({ kind }) => kind === 'practice'), "nor do the title's own buttons show");
+  assert.deepEqual([names(screen()), screen().busy], [[null, 'Second', null, null], null]);
+  // Slots that cannot be read again are not shown as if they had been.
+  choose('delete', 1);
+  await answered();
+  kept.now = null;
+  welcomed();
+  await answered();
+  assert.deepEqual([screen().slots, screen().refused], [null, 'No answer. Try again.']);
+});
+
 test('left before the room lets a deleted commander go, the slot still starts a new one', async () => {
   const { shell, asked, choose, screen } = await playing([JSON_OF('First'), null, null, null]);
   choose('delete', 0);

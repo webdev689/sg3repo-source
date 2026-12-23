@@ -28,6 +28,16 @@ code:
   - client/src/mission/scene/scareDoor.ts
   - client/src/mission/scene/contactHud.ts
   - client/src/mission/wreck/incline.ts
+  - client/src/mission/wreck/walk.ts
+  - client/src/mission/wreck/walkTriage.ts
+  - client/src/mission/wreck/walkPumps.ts
+  - client/src/mission/wreck/walkQuarantine.ts
+  - client/src/mission/wreck/walkOssuary.ts
+  - client/src/mission/wreck/walkGrowth.ts
+  - client/src/mission/wreck/walkMarks.ts
+  - client/src/mission/wreck/walkStamps.ts
+  - client/src/mission/wreck/ductMount.ts
+  - client/src/mission/scene/echoes.ts
   - client/src/page/contactSound.ts
 ---
 # First Contact
@@ -65,6 +75,37 @@ Keep a route back through the passage while the player can still recover tags.
 Speaking stops inside five metres of a body. Tag recovery is silent. A collected tag
 offers a separate playback prompt between five and twelve metres away. Return to the
 body during playback to stop it. Pause → Squad keeps the text.
+
+## The long walk
+
+Between the landmarks each passage has its own set pieces ([[The Intro Gets a Full Pass, as Claude's Own]]).
+
+| Passage | What the player walks past |
+| --- | --- |
+| Triage | The ward as its last shift left it: a telephone off its hook, a rack one stretcher short, a tag board, drips, seats with a foil blanket, a cut stretcher on its hoist, a stripped dispensary, and hands that climb to a vent. |
+| Pumps | Plant that still runs: gauges, valves, levers, a joint that vents, a patched pipe that drips, a pool, a chained impeller, and the feeds to the power bay. |
+| Quarantine | A wash arch, a rack one suit short, two cells welded shut and pushed at from inside, torn sheeting, and the first of the growth. |
+| Ossuary | Lamps, burial drawers, hanging cloths and a wall of candles. Past the torn roof the growth covers the walls, with a pulse that runs to the vault and a door burst from inside. |
+
+**Search Four's trail** runs through all four: the squad's number and an arrow on the wall, a light stick under each.
+They stand at Z 416, 263, 84 and 40, and get worse the deeper they go: the third is wiped by a hand, and the last was
+never finished. An arrow always points on toward the vault.
+
+**Three glimpses** are tied to how far the pilot has come, so waiting never plays one and walking back never repeats
+it: eyes behind the vent at Z 318, a hand on the inside of the cell window at Z 128, and a creature that crosses the
+hole in the torn roof.
+
+**The lines** of `passageDialogue.ts` are each said once, on the way in, as the player passes what they are about. Each
+is over before the next is due even at a sprint, so none covers a call about the hatch, the breakers or the recorders.
+
+Rules for a new piece:
+
+- Nothing is solid: the room owns collision. `wreck/duct.test.ts` keeps every piece, still or moving, out of the space
+  the pilot's camera reaches. Only falling water and grit pass through it.
+- It hangs on the frames of `wreck/ductMount.ts`, on one flat stretch between two ribs, never across a crease.
+- What moves takes its time from `walkLife`, which holds it at rest with reduced motion. No lamp flashes more than
+  three times in a second (`wreck/walk.test.ts`).
+- One point light shows at a time, so a piece's own light stays clear of the fault lights and the rooms'.
 
 ## The intake
 

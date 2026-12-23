@@ -167,8 +167,8 @@ export class Shell {
     this.quick.reset();
     this.acts.clear();
     [this.look, this.edits] = [null, {}];
+    if (!this.commanders.stays) this.closeMenu();
     this.commanders.made();
-    this.closeMenu();
     this.stepped(run, events);
   }
   /** The run after a tick, and what it said. */
@@ -549,12 +549,12 @@ export class Shell {
   /** `show(step, prev)`: the score's cue, the menus, the skip button and the canvas's name as a step begins. */
   private show(step: Step, prev: Step): void {
     this.out.score({ kind: 'cue', name: this.music.scene(step) });
-    this.closeMenu();
+    if (!this.commanders.stays) this.closeMenu();
     this.edits = {};
     const stage = stageOf(step);
     this.skipLabel = stage.cutIn ? (this.padMode ? 'pad' : this.touchMode ? 'touch' : 'keys') : 'scene';
     this.skip(stage.skippable ? this.skipLabel : null);
-    this.practiceKeys(stage.screen === 'title');
+    this.practiceKeys(stage.screen === 'title' && !this.commanders.stays);
     if (stage.cutIn) {
       this.resetInput();
       this.waitForTrigger = true;

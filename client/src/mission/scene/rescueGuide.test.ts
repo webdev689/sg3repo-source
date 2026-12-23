@@ -142,7 +142,7 @@ test('each prompt and its touch hit area agree on range and input device', () =>
     ] as const) {
       const { labels } = setup(phase, { ...site, x: site.x + range - 0.01 }, 0, mode);
       hud();
-      assert.ok(labels.includes(action) && labels.includes(phase === 'aid' ? 'Hold ' + key : key));
+      assert.ok(labels.includes(action) && labels.includes(phase === 'aid' ? 'HOLD ' + key : key));
       assert.doesNotMatch(labels.join(' '), /charge|cancel/i);
       assert.deepEqual(spot(touchButtons().find((b) => b[4] === 'e')!), [624 + edge.r, 248 + edge.b]);
     }
@@ -186,7 +186,7 @@ test('the same button remains down for the entire three-second hold, and release
     ] as const) {
       const { labels, fills } = setup(phase, safe, age, mode);
       hud();
-      assert.ok(labels.includes(key));
+      assert.ok(labels.includes(key.toUpperCase()));
       assert.ok(labels.includes(phase === 'revive' ? 'Reviving Hale' : 'Revive Hale'));
       assert.doesNotMatch(labels.join(' '), /cancel|charge/i);
       const [track, bar] = fills.slice(-2);
@@ -207,7 +207,7 @@ test('the same button remains down for the entire three-second hold, and release
 test('the loss shows a short notice, keeps movement available and returns to navigation', () => {
   const { labels } = setup('loss', safe, 1);
   hud();
-  assert.deepEqual(labels, ['Hale  ·  No pulse']);
+  assert.deepEqual(labels, ['Hale', 'No pulse']);
   touchHud();
   assert.ok(labels.includes('II'));
   assert.ok(!labels.includes('USE'));
@@ -273,7 +273,7 @@ test('field prompts and progress follow another teammate without the wreck objec
   }
   const { labels, fills, images } = setup('done');
   reviveBar('Ren', 1.5);
-  assert.deepEqual(labels, ['Hold USE', 'Reviving Ren']);
+  assert.deepEqual(labels, ['HOLD USE', 'Reviving Ren']);
   assert.equal(fills.at(-1)![2], fills.at(-2)![2]! / 2);
   assert.equal(images(), 0);
 });

@@ -346,7 +346,7 @@ fn locked(round: u32) -> Rig {
 
 #[test]
 fn the_low_wave_misses_a_timed_jump_but_catches_a_premature_one() {
-    for (delay, hp) in [(0.0, 68.0), (0.2, 68.0), (0.53, 100.0), (1.35, 68.0)] {
+    for (delay, hp) in [(0.0, 68.0), (0.02, 68.0), (0.2, 100.0), (0.53, 100.0), (1.35, 68.0)] {
         let mut rig = locked(2);
         let cast = rig.run.host[0].volley.as_ref().unwrap().clone();
         assert_eq!((cast.phase, cast.tracks.len()), (3, 2));
