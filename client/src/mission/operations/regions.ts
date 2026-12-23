@@ -200,7 +200,7 @@ function street(from: number, to: number, corners: XZ[], y: number): Road {
 export function generateRegion(
   province: Province,
   seed: number,
-  shape: Shape = defaults[province.id],
+  shape: Shape = defaults[province.terrain],
   radius: 1024 | 1472 = 1024,
   /** Plans the walled place of a fallen city's region. */
   town?: typeof planCity,

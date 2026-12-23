@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { distance } from './land.ts';
 import { generateOperation, type Node, type Operation, type Site } from './layout.ts';
-import { provinces } from './provinces.ts';
+import { firsts, provinces } from './provinces.ts';
 import { planRoute } from './route.ts';
 
 const operation = generateOperation(provinces[5], 731);
@@ -158,7 +158,7 @@ test('a squad can cross the Briar divide on dry ground while freight uses a brid
 });
 
 test('a fault deployment crosses to both primary sites then returns to the original bank', () => {
-  for (const province of provinces) {
+  for (const province of firsts) {
     const op = generateOperation(province, 2007314);
     const ids = op.itinerary.map((s) => op.sites.findIndex((v) => s.id === v.id) < 3);
     assert.deepEqual(ids, [true, false, false, true]);

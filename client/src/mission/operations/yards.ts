@@ -2,22 +2,24 @@ import { siteKit, coal, frame, steel, trim, yellow, rust, signal, lamp, type Sit
 import { tone } from './ecology.ts';
 import type { G } from '../render/g.ts';
 import type { Site } from './layout.ts';
+import type { Terrain } from './provinces.ts';
 
 /** What each climate has to build with: paving, its joints, and the wall that rings a yard. */
 const local: Record<
-  string,
+  Terrain,
   { pave: number; joint: number; wall: 'basket' | 'bags' | 'slab' | 'plate'; face: number; cap: number }
 > = {
-  briar: { pave: 0x5d605d, joint: 0x343632, wall: 'basket', face: 0x8a7a58, cap: 0x56603c },
-  mire: { pave: 0x59625d, joint: 0x2f3a38, wall: 'basket', face: 0x7a7a5c, cap: 0x4c5a40 },
-  tern: { pave: 0x69737a, joint: 0x3a444c, wall: 'slab', face: 0x77838a, cap: 0xd9e4ea },
-  rusk: { pave: 0x544c4a, joint: 0x2c2829, wall: 'plate', face: 0x5a4a45, cap: 0xa04c2a },
-  bastion: { pave: 0x776855, joint: 0x4b3f33, wall: 'bags', face: 0xa88a5e, cap: 0xb89a6c },
-  suture: { pave: 0x5b5862, joint: 0x332f3a, wall: 'slab', face: 0xa9a49c, cap: 0x8e3f5c },
+  spore: { pave: 0x5d605d, joint: 0x343632, wall: 'basket', face: 0x8a7a58, cap: 0x56603c },
+  ocean: { pave: 0x59625d, joint: 0x2f3a38, wall: 'basket', face: 0x7a7a5c, cap: 0x4c5a40 },
+  frost: { pave: 0x69737a, joint: 0x3a444c, wall: 'slab', face: 0x77838a, cap: 0xd9e4ea },
+  cinder: { pave: 0x544c4a, joint: 0x2c2829, wall: 'plate', face: 0x5a4a45, cap: 0xa04c2a },
+  desert: { pave: 0x776855, joint: 0x4b3f33, wall: 'bags', face: 0xa88a5e, cap: 0xb89a6c },
+  crystal: { pave: 0x5b5862, joint: 0x332f3a, wall: 'slab', face: 0xa9a49c, cap: 0x8e3f5c },
+  storm: { pave: 0x59606b, joint: 0x2e343d, wall: 'plate', face: 0x55617a, cap: 0xc9a23c },
 };
 
 /** One 5.2 m length of a yard's wall. Every kind takes the space that the field's rules give it. */
-function wall({ box, bar, rnd }: SiteKit, x: number, z: number, look: (typeof local)[string]) {
+function wall({ box, bar, rnd }: SiteKit, x: number, z: number, look: (typeof local)[Terrain]) {
   const { face, cap } = look;
   const out = Math.sign(x);
   if (look.wall === 'basket') {
@@ -73,10 +75,10 @@ function wall({ box, bar, rnd }: SiteKit, x: number, z: number, look: (typeof lo
 
 // Separate from the landmark kit. All cut-in pads have a staggered outer line,
 // a pair of breaks for flankers and an open eight metre vehicle approach.
-export function drawYard(g: G, s: Site, seed: number, world: string) {
+export function drawYard(g: G, s: Site, seed: number, terrain: Terrain) {
   const kit = siteKit(g, s.x, s.y, s.z, s.angle, seed ^ 0x8732);
   const { box, rnd, bar, cable, quad, drum, stripe } = kit;
-  const look = local[world] ?? local['briar']!;
+  const look = local[terrain];
   const lost = s.kind === 'cache' || s.kind === 'siphon',
     station = s.kind === 'relay' || s.kind === 'works';
   const beam = s.kind === 'dock' ? signal : lost ? '#f76240' : lamp;

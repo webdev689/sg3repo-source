@@ -33,14 +33,14 @@ export function cutting(c: Colony, city: City, level: Level): void {
   const { x0, x1, depth } = cut;
   const xm = (x0 + x1) / 2,
     len = 2 * inner.z,
-    wet = c.world === 'mire' || c.world === 'briar';
-  const wall = tone(concrete, c.world === 'bastion' ? 0x9a7f58 : 0x4c5150, 0.35);
+    wet = c.terrain === 'ocean' || c.terrain === 'spore';
+  const wall = tone(concrete, c.terrain === 'desert' ? 0x9a7f58 : 0x4c5150, 0.35);
   quad(
     [x0, -depth, -inner.z],
     [x1, -depth, -inner.z],
     [x1, -depth, inner.z],
     [x0, -depth, inner.z],
-    c.world === 'tern' ? 0x8f9ca0 : 0x47443f,
+    c.terrain === 'frost' ? 0x8f9ca0 : 0x47443f,
   );
   for (const s of [0, 1]) {
     const x = s ? x1 : x0,

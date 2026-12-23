@@ -13,6 +13,7 @@ import type { Level } from './facades.ts';
 import { ramparts, rings } from './ramparts.ts';
 import { drawShutter } from './shutter.ts';
 import { insetKit, siteKit, type SiteKit } from './siteKit.ts';
+import type { Terrain } from './provinces.ts';
 
 export type Usage = 'both' | 'light' | 'visible' | undefined;
 type Visible = (x: number, z: number, r: number, y: number, margin: number) => Usage;
@@ -38,10 +39,10 @@ export function levelFor(distance: number, shown?: Level): Level {
   return distance < near[0] * slack(0) ? 0 : distance < near[1] * slack(1) ? 1 : 2;
 }
 
-export function cityScene(place: CityPlace, world: string, hp: (id: string) => number = () => 4) {
+export function cityScene(place: CityPlace, terrain: Terrain, hp: (id: string) => number = () => 4) {
   const { plan, seed } = place;
   const batches: Batch[] = [];
-  const lot = (kit: SiteKit, b: Building) => colony(insetKit(kit, b.x, b.z, (b.spin * Math.PI) / 2, b.seed), world);
+  const lot = (kit: SiteKit, b: Building) => colony(insetKit(kit, b.x, b.z, (b.spin * Math.PI) / 2, b.seed), terrain);
   const traffic = plan.streets.map((s) => plan.cars.filter((c) => inside(s, c.x, c.z)));
   plan.streets.forEach((s, i) =>
     batches.push({
@@ -49,7 +50,7 @@ export function cityScene(place: CityPlace, world: string, hp: (id: string) => n
       area: s,
       top: 12,
       paint: (kit, level) => {
-        const c = colony(insetKit(kit, 0, 0, 0, seed + i), world);
+        const c = colony(insetKit(kit, 0, 0, 0, seed + i), terrain);
         carriage(c, plan, s, i, level);
         for (const v of traffic[i]!) vehicle(c, v, level);
       },
@@ -61,7 +62,7 @@ export function cityScene(place: CityPlace, world: string, hp: (id: string) => n
       area: b,
       top: Math.max(30, ...b.buildings.map((h) => h.floors * storey + 40)),
       paint: (kit, level) => {
-        pavement(colony(insetKit(kit, 0, 0, 0, seed + b.id * 31), world), plan, b, level);
+        pavement(colony(insetKit(kit, 0, 0, 0, seed + b.id * 31), terrain), plan, b, level);
         for (const h of b.buildings) drawLot(lot(kit, h), h, level);
       },
     });
@@ -96,7 +97,7 @@ export function cityScene(place: CityPlace, world: string, hp: (id: string) => n
             .slice(Math.max(0, i - 1), to + 1)
             .map((p) => (p.fixed ? '' : hp(p.id)))
             .join(''),
-        paint: (kit, level) => ramparts(colony(kit, world), chain, hp, i, to, level),
+        paint: (kit, level) => ramparts(colony(kit, terrain), chain, hp, i, to, level),
       });
       // The belt of lights and fences is the outer wall's.
       if (ring) continue;
@@ -109,7 +110,7 @@ export function cityScene(place: CityPlace, world: string, hp: (id: string) => n
           z1: reach(Math.max, 'z', 32),
         },
         top: 13,
-        paint: (kit, level) => fringe(colony(kit, world), plan, run, level),
+        paint: (kit, level) => fringe(colony(kit, terrain), plan, run, level),
       });
     }
   });
@@ -118,23 +119,23 @@ export function cityScene(place: CityPlace, world: string, hp: (id: string) => n
       key: 'gates',
       area: { x0: -plan.half.x, x1: plan.half.x, z0: -plan.half.z, z1: plan.half.z },
       top: 6,
-      paint: (kit) => gateway(colony(kit, world), plan),
+      paint: (kit) => gateway(colony(kit, terrain), plan),
     },
     ...plan.gates.map(({ x, z }, i) => ({
       key: 'posts' + i,
       area: { x0: x - 80, x1: x + 80, z0: z - 80, z1: z + 80 },
       top: 2,
-      paint: (kit: SiteKit, level: Level) => drawPosts(colony(kit, world), plan, i, level),
+      paint: (kit: SiteKit, level: Level) => drawPosts(colony(kit, terrain), plan, i, level),
     })),
   );
   if (spanX(plan.cut))
     batches.push(
-      { key: 'cut', area: plan.cut, top: 4, paint: (kit, level) => cutting(colony(kit, world), plan, level) },
+      { key: 'cut', area: plan.cut, top: 4, paint: (kit, level) => cutting(colony(kit, terrain), plan, level) },
       {
         key: 'line',
         area: { x0: plan.line.x - 8, x1: plan.line.x + 8, z0: plan.line.z0, z1: plan.line.z1 },
         top: 20,
-        paint: (kit, level) => viaduct(colony(kit, world), plan, level),
+        paint: (kit, level) => viaduct(colony(kit, terrain), plan, level),
       },
     );
   const shown = new Map<string, Level>();

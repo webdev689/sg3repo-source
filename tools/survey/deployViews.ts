@@ -6,6 +6,7 @@ import { lootIcon } from '../../client/src/platform/loot.ts';
 import { plainText } from '../../client/src/page/starfarerService.ts';
 import { factionGlyph, fragArt } from '../../client/src/page/starfarerArt.ts';
 import { guns } from '../../client/src/mission/arms/guns.ts';
+import type { Terrain } from '../../client/src/mission/operations/provinces.ts';
 import { orders } from './landings.ts';
 import { difficulties } from './skirmish.ts';
 import type { Squad } from './squad.ts';
@@ -26,13 +27,17 @@ export function tabs(names: readonly string[], at: number, act: string, label: s
   const made = names.map((name, i) =>
     button(`${act}:${i}`, name, `role="tab" aria-selected="${i === at}"${off && i !== at ? ' disabled' : ''}`, 'pTab'),
   );
-  if (names[1]) made.splice(0, names.length, key('Q'), ...made, key('E'));
+  // Q and E step the planets, so their hints stand with those and not with the systems.
+  if (names[1] && act !== 'system') made.splice(0, names.length, key('Q'), ...made, key('E'));
   return `<div role="tablist" aria-label="${label}" style="display:contents">${made.join('')}</div>`;
 }
 
 interface PlanetSaid {
   world: World;
   system: string;
+  /** The system's planets there is ground on. */
+  planets: readonly { world: number; name: string; on: boolean }[];
+  terrain: Terrain;
   names: readonly string[];
   region: number;
   held: boolean;
@@ -40,8 +45,9 @@ interface PlanetSaid {
   /** What to say in place of the land's picture, where it is not up. */
   waiting: string;
 }
-export function planetView({ world, system, names, region, held, hard, waiting }: PlanetSaid): string {
-  const { zone, objective, dungeon } = orders[world.id]!,
+export function planetView(said: PlanetSaid): string {
+  const { world, system, planets, terrain, names, region, held, hard, waiting } = said;
+  const { zone, objective, dungeon } = orders[terrain],
     [grade, wait] = difficulties[hard]!;
   const row = (act: string, on: boolean, mark: string, title: string, note = '', size = '') =>
     button(
@@ -54,6 +60,7 @@ export function planetView({ world, system, names, region, held, hard, waiting }
     button(`hard:${by}`, `<span class="dpLoud">${label}</span>`, difficulties[hard + by] ? '' : 'disabled', 'dpArrow');
   return `<article class="pPane pCard dpWorld">
  <div class="pHead"><div><h4>${system} system</h4><h2>${world.name}</h2></div></div>
+ <div class="dpPlanets" role="group" aria-label="Planet">${key('Q')}${planets.map((made) => button(`world:${made.world}`, made.name, `aria-pressed="${made.on}"`, 'pSmall')).join('')}${key('E')}</div>
  <div class="dpLand"><slot name="land"></slot>${waiting && `<span class="dpWait">${waiting}</span>`}<small>${two(region + 1)} / ${names[region]!}</small></div>
  <p>${plainText(world.brief)}</p></article>
  <div class="dpSky"><div class="dpHard" role="group" aria-label="Difficulty">${step(-1, 'Easier')}
@@ -67,7 +74,7 @@ export function planetView({ world, system, names, region, held, hard, waiting }
 }
 
 export interface BriefSaid {
-  id: string;
+  terrain: Terrain;
   held: boolean;
   hard: number;
   storm: string;
@@ -79,8 +86,8 @@ export interface BriefSaid {
   /** What to say in place of the map, where there is none. */
   waiting: string;
 }
-export function briefView({ id, held, hard, storm, todo, seed, going, waiting }: BriefSaid): string {
-  const [name, words] = orders[id]![held ? 'objective' : 'zone'],
+export function briefView({ terrain, held, hard, storm, todo, seed, going, waiting }: BriefSaid): string {
+  const [name, words] = orders[terrain][held ? 'objective' : 'zone'],
     [grade, wait] = difficulties[hard]!;
   const marks = held
     ? [

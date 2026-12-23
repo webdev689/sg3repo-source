@@ -144,10 +144,11 @@ export function generateOperation(province: Province, seed: number) {
   const rows = 3 + Math.floor(r() * 2),
     side = r() > 0.5 ? 1 : -1;
   const crossings = new Set([0, rows - 1]);
-  const portage = land.region === 1 && province.id !== 'suture';
-  if (!portage && province.id !== 'suture' && r() > 0.44) crossings.add(1 + Math.floor(r() * (rows - 2)));
+  const portage = land.region === 1 && province.terrain !== 'crystal';
+  if (!portage && province.terrain !== 'crystal' && r() > 0.44) crossings.add(1 + Math.floor(r() * (rows - 2)));
   const zs = Array.from({ length: rows }, (_, i) => -512 + (1024 * i) / (rows - 1) + r() * 88 - 44);
-  const deckLevel = province.id === 'mire' ? 7 : province.id === 'suture' || province.id === 'tern' ? 19 : 12;
+  const deckLevel =
+    province.terrain === 'ocean' ? 7 : province.terrain === 'crystal' || province.terrain === 'frost' ? 19 : 12;
   const spans = zs.map((z) => ({ mid: land.channel(z), reach: land.width(z) + 19, deck: deckLevel }));
   const banks = [-side, side].map((sign) =>
     zs.map((center, i) => {
@@ -182,9 +183,9 @@ export function generateOperation(province: Province, seed: number) {
   const start = r() < 0.5,
     branch = r() < 0.5,
     objective: SiteKind =
-      province.id === 'tern' || province.id === 'rusk'
+      province.terrain === 'frost' || province.terrain === 'cinder'
         ? 'works'
-        : province.id === 'suture'
+        : province.terrain === 'crystal'
           ? 'siphon'
           : r() < 0.5
             ? 'siphon'

@@ -161,10 +161,19 @@ export function shot(op: Deployment, key: string, u = 0): Camera {
   const place = op.landmarks.find((h) => h.kind === kind);
   if (place) {
     const { angle, radius } = place,
-      d = near ? radius - 4 - 17 * u : (place.kind === 'platform' ? 85 : 34 + radius) * (1 - 0.38 * u),
-      b = angle + (near ? 0.07 : -0.57 + 0.84 * u);
-    const x = place.x - Math.sin(b) * d,
-      z = place.z + Math.cos(b) * d,
+      far = place.kind === 'platform' ? 85 : 34 + radius;
+    const from = (turn: number, v: number): XZ => {
+      const d = near ? radius - 4 - 17 * v : far * (1 - 0.38 * v),
+        b = angle + (near ? 0.07 : -0.57 + 0.84 * v) + (turn * Math.PI) / 4;
+      return { x: place.x - Math.sin(b) * d, z: place.z + Math.cos(b) * d };
+    };
+    // A rig under a cliff is seen from the open water.
+    const shore = (turn: number) => Math.max(...[0, 0.5, 1].map((v) => from(turn, v)).map((p) => land(p.x, p.z)));
+    const sides = place.kind === 'platform' && !near ? [0, 1, 7, 2, 6, 3, 5, 4] : [0],
+      { x, z } = from(
+        sides.reduce((a, b) => (shore(b) < shore(a) ? b : a)),
+        u,
+      ),
       to = { x: place.x + Math.sin(angle) * 6, y: place.y + (near ? 5 : 6), z: place.z - Math.cos(angle) * 6 };
     return near
       ? look([x, place.y + 2.6, z], to, 1.01)

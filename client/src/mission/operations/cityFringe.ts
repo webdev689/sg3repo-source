@@ -7,7 +7,18 @@ import { tone } from './ecology.ts';
 import { hash, type Level } from './facades.ts';
 import type { WallPart } from './ramparts.ts';
 import { bone, coal, frame, lamp, rust, steel, yellow } from './siteKit.ts';
+import type { Terrain } from './provinces.ts';
 
+/** The ground that patrols have worn bare. */
+const soils: Record<Terrain, number> = {
+  spore: 0x5d4e3b,
+  ocean: 0x5d4e3b,
+  frost: 0x7d8486,
+  desert: 0x8d6643,
+  cinder: 0x4a3a33,
+  crystal: 0x4d3b45,
+  storm: 0x43464f,
+};
 /** Metres out from the wall's middle. All of it lies on the level apron. */
 const out = { track: 9.5, mast: 14.5, rows: [19, 23], fence: 29 } as const;
 
@@ -47,7 +58,7 @@ export function drawPosts(c: Colony, city: City, gate: number, level: Level): vo
 /** What stands outside one run of the wall. */
 export function fringe(c: Colony, city: City, run: readonly WallPart[], level: Level): void {
   const { box, bar, quad } = c;
-  const soil = { tern: 0x7d8486, bastion: 0x8d6643, rusk: 0x4a3a33, suture: 0x4d3b45 }[c.world] ?? 0x5d4e3b;
+  const soil = soils[c.terrain];
   for (const p of run) {
     if (p.id.includes('gate')) continue;
     const u = cos(p.yaw),

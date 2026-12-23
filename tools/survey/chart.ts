@@ -55,7 +55,11 @@ function relief(op: Region): ImageData {
     { albedo } = paintField(op);
   const image = new ImageData(side, side),
     lava = op.shape === 'Lava branches';
-  const deep = tone(lava ? 0xe74919 : op.province.water, op.province.id === 'rusk' || lava ? 0x522a21 : 0x0e2834, 0.7);
+  const deep = tone(
+    lava ? 0xe74919 : op.province.water,
+    op.province.terrain === 'cinder' || lava ? 0x522a21 : 0x0e2834,
+    0.7,
+  );
   const shade = (x: number, z: number, i: number) => {
     const y = op.height(x, z);
     if (y < 0) return deep;

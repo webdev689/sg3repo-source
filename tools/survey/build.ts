@@ -7,10 +7,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build, type Rolldown } from 'vite';
 import { pagesFor, type GunAtlas } from '../../client/src/mission/arms/firearmAtlas.ts';
-import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import { ART, artAt, type ArtName } from '../../client/src/platform/art.ts';
 import type { Assets } from './messages.ts';
-import { planets } from './planets.ts';
 import { sheet } from './sheets.ts';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -77,18 +75,13 @@ function rifle(): Record<string, string> {
 }
 /** What the pause menu's look, its soldiers and the galaxy map fetch. */
 function menus(): Record<string, string> {
-  const { worlds } = JSON.parse(art('mission/keel/chart-scenario').toString()) as { worlds: { id: string }[] },
-    kept = provinces.map(({ id }) => worlds.findIndex((world) => world.id === id));
   const plain: ArtName[] = [
     ...(['pause/logo', 'pause/symbols', 'pause/items', 'pause/hangar', 'pause/starfarers'] as const),
     ...(['pause/faction-0', 'pause/faction-1', 'pause/faction-2', 'pause/faction-3'] as const),
     ...(['mission/menus/weapons', 'mission/utility/medpatch-icon', 'mission/keel/chart-scenario'] as const),
-    ...(['mission/keel/chart-hud', 'mission/keel/chart-atlas'] as const),
+    ...(['mission/keel/chart-hud', 'mission/keel/chart-atlas', 'mission/keel/worlds'] as const),
   ];
-  return {
-    ...Object.fromEntries(plain.map((name) => [artAt(name), base64(art(name))])),
-    [artAt('mission/keel/worlds')]: base64(planets(art('mission/keel/worlds'), kept)),
-  };
+  return Object.fromEntries(plain.map((name) => [artAt(name), base64(art(name))]));
 }
 const creatures = JSON.parse(art('mission/hostiles/data').toString()) as Parameters<typeof sheet>[2];
 const assets: Assets = {

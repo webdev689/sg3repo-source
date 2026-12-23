@@ -1,22 +1,8 @@
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { TRANSFER } from '../../client/src/gpu/passage.ts';
-import { provinces } from '../../client/src/mission/operations/provinces.ts';
-import { landingSeed, orders } from './landings.ts';
 import { count, recruits, Squad } from './squad.ts';
 import { Transmat } from './transmat.ts';
-
-test('Every world has orders, and no two regions share a land', () => {
-  assert.deepEqual(Object.keys(orders).sort(), provinces.map(({ id }) => id).sort());
-  // The galaxy map's own table of regions (`tools/stargrim/conquest-regions.tsv`).
-  const rows = readFileSync('tools/stargrim/conquest-regions.tsv', 'utf8').trim().split('\n').slice(1);
-  const seeds = provinces.flatMap(({ id }, world) =>
-    rows.filter((row) => row.split('\t')[2] === id).map((_row, i) => landingSeed(world, i)),
-  );
-  assert.equal(seeds.length, 32);
-  assert.equal(new Set(seeds).size, 32);
-});
 
 test('Four different soldiers stand on the pads however they are changed, and none moves once the player is ready', () => {
   const squad = new Squad(recruits()),

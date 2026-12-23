@@ -3,10 +3,10 @@
 // broken shoulders, verge growth and scree are individual to each stretch.
 import { rgba, sm } from '../field/kit.ts';
 import type { Picture } from '../render/g.ts';
-import { tone, trodden } from './ecology.ts';
+import { tone, earth } from './ecology.ts';
 import { noise, random } from './land.ts';
 import type { Operation, Road } from './layout.ts';
-import type { Province } from './provinces.ts';
+import { cast, type Province } from './provinces.ts';
 
 export type RoadStyle = 'Freight' | 'Broken asphalt' | 'Gravel' | 'Twin track' | 'Causeway';
 const spurs: RoadStyle[] = ['Gravel', 'Twin track', 'Broken asphalt', 'Gravel', 'Twin track', 'Gravel'];
@@ -50,17 +50,17 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
     worn = style === 'Broken asphalt';
   const loose = gravel || mud,
     deck = style === 'Causeway';
-  const wet = world.climate === 'rain',
+  const wet = world.climate === 'rain' || world.climate === 'gale',
     ice = world.climate === 'snow';
   const seed = (world.land[2] ^ world.land[0]) + style.length * 831;
   const rand = random(seed),
     field = noise(seed + 779);
-  const loam = tone(world.land[0], trodden(world.id), 0.6, wet ? 0.88 : 1);
+  const loam = tone(world.land[0], cast(world, earth[world.terrain].bare), 0.6, wet ? 0.88 : 1);
   // Wheels press the same earth darker. Only rain turns it to mud.
   const packed = wet && mud ? 0x251f1b : mud ? tone(loam, 0x242327, 0.66) : 0x242327;
   const stone = tone(world.land[4], 0xa19886, 0.54);
   const bed = mud ? loam : gravel ? tone(loam, stone, 0.58) : worn ? 0x575653 : deck ? 0x535453 : 0x454648;
-  const shoulder = ice ? 0x9aafb8 : tone(loam, stone, gravel ? 0.3 : 0.1);
+  const shoulder = ice ? cast(world, 0x9aafb8) : tone(loam, stone, gravel ? 0.3 : 0.1);
   // Paint traffic lines, rain-filled holes and repair edges into the substrate.
   // A separate sloped quad over a warped road panel can cut through the opposite
   // triangle of the panel, even if each of its vertices clears the ground.

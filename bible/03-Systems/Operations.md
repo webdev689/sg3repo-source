@@ -25,8 +25,9 @@ game leads there ([[Operations Are Built in the Game Itself Now]]). The rest is 
 
 ## See it
 
-`npm run dev`, then the game's address with `?operation=hold&seed=3`, plays the hold in the game. Any whole number is a
-place of its own, on one of the six worlds; without one, the address picks one at random.
+`npm run dev`, then the game's address with `?operation=hold&at=cairn/stone-choir`, plays the hold in the game, at that
+place of the galaxy map (`planet/region`, as `tools/stargrim/conquest-regions.tsv` lists them). `&seed=3` is another
+place for any whole number; with neither, the address picks one at random.
 
 `npm run survey` builds `target/survey.html`, one file that opens in a browser with WebGPU and no server. It draws with
 the mission's own renderer ([[GPU Drawing]]). The art comes from the staged builds, in `../sg3-reference` or where
@@ -42,18 +43,24 @@ The survey is a tool, and its page never ships with the game.
 ## A region
 
 `generateRegion(province, seed, shape, radius)` gives the same region for the same four values: 2,048 m or 2,944 m
-across, on a 4 m grid. Six worlds can each take all eight formations.
+across, on a 4 m grid. A province is a planet: the 31 of the galaxy map that have ground
+([[Every Planet With Ground Can Be Landed On]]), in `provinces.ts`. The map gives each planet a terrain, and the terrain
+decides its landforms, weather, plants and buildings. The planet's own are its colours: five of land, its water, haze
+and sky. `cast` moves what a terrain's planets share, such as worn earth and the storm's haze, to each one's colours.
 
-| World | Its own formation | What is only here |
-| --- | --- | --- |
-| Briar | Timberline | Old growth, farms, muddy ruts, spore rain |
-| Tern | Switchbacks | A snow line, bare rock, a covered pass, whiteouts |
-| Mire | Archipelago | Salt margins, reeds, an offshore rig, wet causeways |
-| Bastion | Impact basin | Crater rings, banded rock, windblown grit |
-| Rusk | Lava branches | Basalt shelves, wandering lava, ash |
-| Suture | Fallen city | A walled city, crystal scars, shards on the wind |
+| Terrain | Planets | Its first formation | What is only here |
+| --- | --- | --- | --- |
+| Spore | Briar, Juniper, Sylva, Marl, Lark | Timberline | Old growth, farms, muddy ruts, spore rain |
+| Frost | Tern, Flint, Orra, Cairn, Farwatch | Switchbacks | A snow line, bare rock, a covered pass, whiteouts |
+| Ocean | Mire, Nacre, Cress, Calyx | Archipelago | Salt margins, reeds, an offshore rig, wet causeways |
+| Desert | Bastion, Parch, Brindle, Moth, Fallow | Impact basin | Crater rings, banded rock, windblown grit |
+| Cinder | Rusk, Anvil, Spar, Ember | Lava branches | Basalt shelves, wandering lava, ash |
+| Crystal | Suture, Thorn, Vitria, Eidolon, Chime | Fallen city | A walled city, crystal scars, shards on the wind |
+| Storm | Kestrel, Castor, Vigil | Sea cliffs | Rock cut along the wind, lightning, glass where it struck |
 
-Rift canyon and Sea cliffs are no world's own.
+`landing('cairn/stone-choir')` (`landings.ts`) is the ground of a region of the map: its name gives the seed and one of
+its terrain's landforms, so a region is the same place on every visit. There are 164. Raum's one region is the
+campaign's own, and the four gas giants have no ground.
 
 It is made in one order, each step reading the last: the formation's scaffold (`geography.ts`), roads graded both ways
 (`alignments.ts`), sites and landmarks beside them (`regions.ts`), then the ground cut to meet them all
@@ -61,7 +68,8 @@ It is made in one order, each step reading the last: the formation's scaffold (`
 
 What a region always holds to, checked by `checkRegion` in `tools/survey/regionCheck.ts`: no road steeper than 19%, no
 road under its own ground, level sites, dry footpaths, and a way round every crossing. `node tools/survey/sweep.ts 15`
-checks 720 regions.
+checks 840 regions, one planet of each terrain in every formation. All 164 places of the galaxy map passed as well, and
+the rules took the place to hold in each.
 
 ## A city
 
@@ -125,7 +133,7 @@ The survey's page plays two, and nothing of either ships: three jobs in the open
   is the live galaxy map's planet, `drawHolo` (`holo.ts`) draws the mission's own ground, and `Squad` (`squad.ts`)
   holds who stands on which pad and the count.
 - The names of the regions and the one line of orders are the Conquest build's (`landings.ts`, and
-  `tools/stargrim/conquest-regions.tsv`); what is played is the prototype's own. A region's name stands for one seed.
+  `tools/stargrim/conquest-regions.tsv`); what is played is the prototype's own.
 - `Transmat` (`transmat.ts`) takes the soldier down ([[Soldiers Go Down by the Vessel's Transmat Pads]]): the game's own
   scan (`client/src/gpu/passage.ts`), drawn over the whole page by `scan.ts`, waits at full cover until the ground has
   been drawn. The vessel and its pads are not in the page.
@@ -186,7 +194,7 @@ arms, HUD, wrist, sound and controller. What is the hold's alone:
   leave. Its words are stand-ins.
 
 `crates/mission/tests/hold.rs` plays it. With 34 creatures alive a tick costs 0.04 ms, and 1.2 ms at worst, measured
-natively. The rules took each of 244 places tried, on all six worlds.
+natively.
 
 **Known limits.** A wall broken later opens no new way for the creatures (`land/way.rs`). A soldier's support
 (`crew/fieldPlayer.ts`), the camera's clearance and the Bulwark's effects still take the ground for level, as the

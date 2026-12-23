@@ -3,18 +3,19 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { missionFrom } from '../../rules/mission.ts';
 import { holdGround } from './holdGround.ts';
-import { provinces } from './provinces.ts';
+import { firsts } from './provinces.ts';
 
 const MODULE = new WebAssembly.Module(
   readFileSync(new URL('../../../../generated/wasm/mission.wasm', import.meta.url)),
 );
 /** A place on each world whose machine stands where no sample of the ground is near it. */
-const SEEDS = [96, 7, 8, 9, 10, 11];
+const SEEDS = [96, 7, 8, 9, 10, 11, 12];
 const FILE = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Dorset' };
 
 test('the rules take the place each world makes, and land the soldier armed on its ground', () => {
-  for (const [province, { id }] of provinces.entries()) {
-    const { region, place, parts, land, orders } = holdGround(province, SEEDS[province]!);
+  for (const [i, province] of firsts.entries()) {
+    const { region, place, parts, land, orders } = holdGround(province, SEEDS[i]!),
+      { id } = province;
     const mission = missionFrom(MODULE);
     mission.make(FILE, { assist: false, story: false, steady: false }, 1847);
     mission.deploy(land, orders);
@@ -39,7 +40,7 @@ test('the rules take the place each world makes, and land the soldier armed on i
 });
 
 test('the same seed makes the same ground to the byte', () => {
-  const [a, b] = [holdGround(2, 99), holdGround(2, 99)];
+  const [a, b] = [holdGround(firsts[2]!, 99), holdGround(firsts[2]!, 99)];
   assert.deepEqual(a.land, b.land);
   assert.deepEqual(a.orders, b.orders);
 });

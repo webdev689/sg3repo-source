@@ -7,7 +7,7 @@ import { digs, fieldParts, solidKind, type FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
 import { heldPlace, planHold } from './holdPlan.ts';
 import { random, shuffled, type XZ } from './land.ts';
-import { provinces } from './provinces.ts';
+import type { Province } from './provinces.ts';
 import { generateRegion, type Region } from './regions.ts';
 
 const form = 1;
@@ -140,9 +140,9 @@ function ordersOf(place: CityPlace, keep: City['gates'], seed: number) {
   return out.done();
 }
 
-/** The hold that `seed` makes on the world `province` names. The same two always make the same one. */
-export function holdGround(province: number, seed: number): HoldGround {
-  const region = generateRegion(provinces[province % provinces.length]!, seed, 'Fallen city', 1024, planHold),
+/** The hold that `seed` makes on a planet. The same two always make the same one. */
+export function holdGround(province: Province, seed: number): HoldGround {
+  const region = generateRegion(province, seed, 'Fallen city', 1024, planHold),
     place = heldPlace(region)!,
     near = reach - apron / 2;
   // Only what stands on the ground the rules are given, a row of four rails by its first.

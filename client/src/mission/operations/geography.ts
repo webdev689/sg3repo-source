@@ -1,6 +1,6 @@
 import { cl, mix, sm } from '../field/kit.ts';
-import { landscape, random } from './land.ts';
-import type { Province } from './provinces.ts';
+import { landscape, random, windAt } from './land.ts';
+import type { Province, Terrain } from './provinces.ts';
 import { settle } from './cityPlace.ts';
 import type { planCity } from './cityPlan.ts';
 
@@ -15,13 +15,14 @@ export const formations = [
   'Fallen city',
 ] as const;
 export type Shape = (typeof formations)[number];
-export const defaults: Record<Province['id'], Shape> = {
-  briar: 'Timberline',
-  tern: 'Switchbacks',
-  rusk: 'Lava branches',
-  mire: 'Archipelago',
-  bastion: 'Impact basin',
-  suture: 'Fallen city',
+export const defaults: Record<Terrain, Shape> = {
+  spore: 'Timberline',
+  frost: 'Switchbacks',
+  cinder: 'Lava branches',
+  ocean: 'Archipelago',
+  desert: 'Impact basin',
+  crystal: 'Fallen city',
+  storm: 'Sea cliffs',
 };
 export const setting: Record<Shape, string> = {
   'Timberline':
@@ -232,7 +233,10 @@ export function geography(province: Province, seed: number, shape: Shape, radius
     sea = (z: number) => 489 + 80 * Math.sin(z * 0.009 + shift) + 65 * Math.cos(z * 0.006);
   const fracture = (z: number) => 78 * Math.sin(z / 225 + shift) + 61 * Math.sin(z / 90 + shift * 0.6);
   const ridges = (x: number, z: number) => Math.pow(1 - Math.abs(2 * n(x * 1.45, z * 0.64, 172, 841) - 1), 2);
-  const factor = { tern: 1.3, rusk: 1.09, suture: 1.15, briar: 0.86, mire: 0.7, bastion: 1.15 }[province.id];
+  const factor = { frost: 1.3, cinder: 1.09, crystal: 1.15, spore: 0.86, ocean: 0.7, desert: 1.15, storm: 1.12 }[
+    province.terrain
+  ];
+  const wind = windAt(seed);
   const cones = Array.from({ length: 5 }, () => ({ x: r() * 1480 - 740, z: r() * 1480 - 740, rad: 65 + r() * 125 }));
   function raw(X: number, Z: number) {
     const x = (X * cos + Z * sin) / scale,
@@ -345,8 +349,12 @@ export function geography(province: Province, seed: number, shape: Shape, radius
     if (!island && shape !== 'Sea cliffs')
       y += sm((Math.max(Math.abs(x), Math.abs(z)) - 753) / 369) * (57 + 115 * crest + 172 * a + 60 * b);
     if (shape === 'Timberline' || shape === 'Impact basin' || shape === 'Switchbacks' || city) y = Math.max(1.7, y);
-    if (province.id === 'suture' && y > 12) y += sm((Math.sin(0.035 * v + 0.017 * w + 2 * b) - 0.31) / 0.67) * 49 * a;
-    if (province.id === 'bastion' && y > 17) y += 19 * sm((a - 0.51) / 0.065);
+    if (province.terrain === 'crystal' && y > 12)
+      y += sm((Math.sin(0.035 * v + 0.017 * w + 2 * b) - 0.31) / 0.67) * 49 * a;
+    if (province.terrain === 'desert' && y > 17) y += 19 * sm((a - 0.51) / 0.065);
+    // The wind has cut the rock into long backs that lie along it.
+    if (province.terrain === 'storm' && y > 12)
+      y += 34 * a * (1 - Math.abs(Math.sin(0.021 * (wind.x * Z - wind.z * X) + 2.1 * b))) ** 2;
     y = y > 0 ? y * factor : y;
     // The city was built in the broadest hollow. The hills start where its last sheds stop.
     return place ? mix(place.y, y, sm((place.gap(X, Z) - 50) / 230)) : y;

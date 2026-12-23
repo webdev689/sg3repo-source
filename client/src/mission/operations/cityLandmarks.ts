@@ -14,7 +14,7 @@ const paving = 0x6b6c68;
 
 /** The world's own planting: living, dry, or a little of each. */
 export function plant(c: Colony, x: number, y: number, z: number, kind: number, size = 1): void {
-  const row = c.world === 'briar' || c.world === 'mire' ? 0 : 4;
+  const row = c.terrain === 'spore' || c.terrain === 'ocean' ? 0 : 4;
   const picture = flora[row + kind];
   if (!picture) return;
   const h = [6.4, 1.8, 1.1, 0.42][kind]! * size,
@@ -225,17 +225,19 @@ function park(c: Colony, b: Building, level: Level) {
   const { box, bar, drum, quad, accent, paint } = c;
   const hw = b.w / 2,
     hd = b.d / 2;
-  const dry = c.world !== 'briar' && c.world !== 'mire';
+  const dry = c.terrain !== 'spore' && c.terrain !== 'ocean';
   const lawn =
-    c.world === 'tern'
+    c.terrain === 'frost'
       ? 0xb9c8cc
-      : c.world === 'rusk'
+      : c.terrain === 'cinder'
         ? 0x3b3230
-        : c.world === 'bastion'
+        : c.terrain === 'desert'
           ? 0x8f7547
-          : c.world === 'suture'
+          : c.terrain === 'crystal'
             ? 0x54424a
-            : 0x566339;
+            : c.terrain === 'storm'
+              ? 0x474d58
+              : 0x566339;
   box(0, 0.12, 0, b.w, 0.26, b.d, lawn);
   // Two paths cross at a round pool. The shorter way over is always the diagonal.
   for (const s of [-1, 1]) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { distance } from '../../client/src/mission/operations/land.ts';
-import { provinces } from '../../client/src/mission/operations/provinces.ts';
+import { firsts } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion } from '../../client/src/mission/operations/regions.ts';
 import { Hold, rules } from './hold.ts';
 import { planHold } from '../../client/src/mission/operations/holdPlan.ts';
@@ -11,7 +11,7 @@ import type { Input } from './skirmish.ts';
 import { keep, slide } from './sortiePilot.ts';
 import { Ground } from './sortiePlan.ts';
 
-const regions = provinces.map((province, i) => generateRegion(province, 7000 + 31 * i, 'Fallen city', 1024, planHold)),
+const regions = firsts.map((province, i) => generateRegion(province, 7000 + 31 * i, 'Fallen city', 1024, planHold)),
   plan = planStand(new Ground(regions[0]!), 1);
 const still: Input = {
   ...{ ahead: 0, right: 0, yaw: 0, pitch: 0, run: false, aim: false },

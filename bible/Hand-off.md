@@ -67,9 +67,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and what it left is under that note's Limits.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
-- **Operations, a study of whole regions, is in the repository but not in the game** ([[Operations]]): six worlds, eight
-  formations, towns and a walled city of five wards, all from a seed, with walls and ground that break. `npm run survey`
-  opens it, and plays one mission there as a prototype.
+- **Operations, a study of whole regions, is in the repository but not in the game** ([[Operations]]): 31 planets,
+  eight formations, towns and a walled city of five wards, all from a seed, with walls and ground that break.
+  `npm run survey` opens it, and plays one mission there as a prototype.
 
 ## Next
 
@@ -108,12 +108,14 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]). The survey's page has those screens and
   plays a prototype of each mission, on small rules of its own.
 - **Build Operations' missions in the game** ([[Operations Are Built in the Game Itself Now]]). Done: the shared rules
-  stand on a mission's own ground, the hold is a mission in those rules, and the page plays it at `?operation=hold`
-  ([[Operations]]). Next, in this order: the way in from the vessel's pads; the squad screen on the player's own roster
-  and Company; the mission in the open; then the room. Nothing in the live game leads to one until the owner says. The
-  survey's own hold (`tools/survey/hold.ts` and what only it uses) goes once the owner can play the game's.
-  Then ask how the hold feels to play, what is held, the jobs in the open, the enemies and the names
-  ([[Operations' Names and Mission Types]]).
+  stand on a mission's own ground, the hold is a mission in those rules, the page plays it at `?operation=hold`
+  ([[Operations]]), and it can be on any of the 31 planets with ground, at any of the galaxy map's 164 places there
+  ([[Every Planet With Ground Can Be Landed On]]). Next, in this order: the way in from the vessel's pads; the squad
+  screen on the player's own roster and Company; the mission in the open; then the room. Nothing in the live game
+  leads to one until the owner says, and pull request 188, which holds all of it, waits for the owner's yes. The
+  survey's own hold (`tools/survey/hold.ts` and what only it uses) goes once the owner can play the game's. Then ask
+  how the hold feels to play, what is held, the jobs in the open, the enemies, the names and what a mission on a gas
+  giant is ([[Operations' Names and Mission Types]]). The planets' weather has no sound yet.
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`
   still ask that way ([[Running the Checks]]).

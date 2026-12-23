@@ -7,7 +7,7 @@ import { FieldDamage, fieldRay } from '../../client/src/mission/operations/field
 import { groundTile, paintField } from '../../client/src/mission/operations/ecology.ts';
 import type { Shape } from '../../client/src/mission/operations/geography.ts';
 import { gridOf } from '../../client/src/mission/operations/land.ts';
-import { provinces } from '../../client/src/mission/operations/provinces.ts';
+import { firsts, provinces } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion, type Region } from '../../client/src/mission/operations/regions.ts';
 import type { FieldG } from '../../client/src/mission/render/g.ts';
 import { basis, project } from '../../client/src/mission/render/geometry.ts';
@@ -43,7 +43,7 @@ test('every gate and its avenue are open to a squad, and the wall beside them is
 });
 
 test('the contacts take every place there is to hold, and both of its walls stop a squad', () => {
-  provinces.forEach((province, i) => {
+  firsts.forEach((province, i) => {
     const held = generateRegion(province, 7000 + 31 * i, 'Fallen city', i % 2 ? 1472 : 1024, planHold),
       place = cityOf(held),
       d = make(held);
@@ -71,9 +71,9 @@ test('a charge opens the wall, another opens a loading bay, and a restore closes
   assert.ok(d.blocked(x, street + 0.06, z));
 });
 
-test('every bay of the wall opens on its own from outside, across six worlds', () => {
+test('every bay of the wall opens on its own from outside, on every terrain', () => {
   let bays = 0;
-  provinces.forEach((province, i) => {
+  firsts.forEach((province, i) => {
     const made = generateRegion(province, 7242 + i, 'Fallen city', i % 2 ? 1024 : 1472),
       op = deploy(made, 'Operations', 1),
       d = make(made),
@@ -152,9 +152,17 @@ test('a crater cuts the drawn ground and its own tile, never the land itself, a 
   assert.equal(d.craters.length, 0);
 });
 
-test('roadside cover breaks outside the cities of all six worlds', () => {
-  const shapes: Shape[] = ['Timberline', 'Switchbacks', 'Lava branches', 'Archipelago', 'Impact basin', 'Rift canyon'];
-  provinces.forEach((province, i) => {
+test('roadside cover breaks outside the cities of every terrain', () => {
+  const shapes: Shape[] = [
+    'Timberline',
+    'Switchbacks',
+    'Lava branches',
+    'Archipelago',
+    'Impact basin',
+    'Rift canyon',
+    'Sea cliffs',
+  ];
+  firsts.forEach((province, i) => {
     const made = generateRegion(province, 8127 + i, shapes[i]),
       d = make(made);
     assert.equal(strike(d, 'rail', 1, 'blast', deploy(made, 'Operations', 1)), 'Breached', province.id);

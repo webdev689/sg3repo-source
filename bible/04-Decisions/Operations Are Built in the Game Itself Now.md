@@ -32,4 +32,4 @@ prototype on the game's own systems next.
 Links: [[Operations]], [[The First Smaller Mission Is to Hold a Place]],
 [[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],
 [[The Intro Stays Contained, and Its Systems Carry Over]], [[Stargrim Reuse Law]], [[The Room]],
-[[Friends and Companies]]
+[[Friends and Companies]], [[Every Planet With Ground Can Be Landed On]]

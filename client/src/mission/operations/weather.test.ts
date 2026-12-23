@@ -50,8 +50,22 @@ test('sheet lightning is a soft envelope confined to the rain worlds', () => {
   assert.ok(bursts.length > 0 && bursts.length < 4);
   for (const province of provinces) {
     const air = forecast({ ...region, province }, view, peak / 60);
-    assert.equal(air.weather.lightning, province.climate === 'rain' ? light[peak] : 0);
+    if (province.climate !== 'gale') assert.equal(air.weather.lightning, province.climate === 'rain' ? light[peak] : 0);
   }
+});
+
+test('a storm planet’s lightning strikes every few seconds, never fast enough to strobe', () => {
+  const op = { ...region, province: provinces.find(({ terrain }) => terrain === 'storm')! };
+  const strokes = (time: number) => {
+    let made = 0;
+    const g: Pick<G, 'cam' | 'tri' | 'streak'> = { cam: view, tri() {}, streak: () => void made++ };
+    drift(g as G, op, time, forecast(op, view, time, 1));
+    return made;
+  };
+  const lit = Array.from({ length: 60 * 60 }, (_, i) => strokes(i / 60) > 0);
+  const starts = lit.flatMap((on, i) => (on && !lit[i - 1] ? [i / 60] : []));
+  assert.ok(starts.length >= 5 && starts.length <= 9, `${starts.length} in a minute`);
+  assert.ok(starts.slice(1).every((at, i) => at - starts[i]! > 6));
 });
 
 test('more particles arrive without moving the existing ones as intensity changes late in a mission', () => {

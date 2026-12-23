@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { distance, extent } from './land.ts';
 import { generateOperation, type Operation, type Road } from './layout.ts';
-import { provinces } from './provinces.ts';
+import { firsts, provinces } from './provinces.ts';
 
 // Losing either outer span must leave a continuous route between every site.
 function checkLinks(op: Operation) {
@@ -112,16 +112,17 @@ function checkRoad(op: Operation, road: Road) {
 
 // Keep the former Rusk pad overlap, Mire junction step, and Suture abutment clipping in CI.
 const cases = {
-  briar: 94257321,
-  tern: 153947588,
-  rusk: 138239623,
-  mire: 141381216,
-  bastion: 333018389,
-  suture: 223062634,
+  spore: 94257321,
+  frost: 153947588,
+  cinder: 138239623,
+  ocean: 141381216,
+  desert: 333018389,
+  crystal: 223062634,
+  storm: 118402917,
 };
-for (const province of provinces) {
+for (const province of firsts) {
   test(province.name + ' has clear graded roads, redundant crossings and level approach pads', () => {
-    const op = generateOperation(province, cases[province.id]);
+    const op = generateOperation(province, cases[province.terrain]);
     checkLinks(op);
     checkPads(op);
     checkTrails(op);

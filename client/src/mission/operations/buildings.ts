@@ -24,7 +24,7 @@ export const bay = { width: 6, height: 3.1, depth: 7.6, base: 0.06 } as const;
 
 export function lookOf(c: Colony, b: Building): Look {
   const { seed } = b;
-  const tones = masonry[c.world] ?? masonry.briar!;
+  const tones = masonry[c.terrain];
   const wall = tone(tones[Math.floor(hash(seed, 1) * tones.length)]!, 0x2c3134, hash(seed, 2) * 0.14);
   const orders: Record<Building['ward'], readonly Order[]> = {
     exchange: ['fins', 'ribbon', 'grid', 'fins'],
@@ -274,8 +274,8 @@ function row(c: Colony, b: Building, level: Level, look: Look) {
   const hd = b.d / 2,
     n = Math.max(1, Math.round(b.w / 8.6)),
     w = b.w / n;
-  const tones = masonry[c.world] ?? masonry.briar!;
-  const snow = c.world === 'tern';
+  const tones = masonry[c.terrain];
+  const snow = c.terrain === 'frost';
   for (let i = 0; i < n; i++) {
     const seed = b.seed + i * 131,
       x = -b.w / 2 + w * (i + 0.5),
@@ -350,7 +350,7 @@ function shed(c: Colony, b: Building, level: Level, look: Look) {
   // North lights: a row of steep glazed teeth.
   const n = Math.max(2, Math.round((2 * hd) / 8.4)),
     pitch = (2 * hd) / n;
-  const cover = c.world === 'tern' ? 0xcbd9de : look.metal;
+  const cover = c.terrain === 'frost' ? 0xcbd9de : look.metal;
   for (let i = 0; i < n; i++) {
     const z0 = -hd + i * pitch,
       z1 = z0 + pitch;

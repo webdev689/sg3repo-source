@@ -5,6 +5,7 @@ import { char, glass, type Colony } from './colony.ts';
 import { storey } from './cityPlan.ts';
 import { tone } from './ecology.ts';
 import { bone, coal, frame, rust, steel, trim, glazed, shining } from './siteKit.ts';
+import type { Terrain } from './provinces.ts';
 
 /** 0 near, 1 across a few blocks, 2 the skyline. */
 export type Level = 0 | 1 | 2;
@@ -20,14 +21,15 @@ export interface Look {
   seed: number;
 }
 
-/** Each world's masonry, light to dark, so a street is never one colour. */
-export const masonry: Record<string, readonly number[]> = {
-  briar: [0xb9ad8c, 0x8f9a7d, 0x6f7f74, 0xa58a6a, 0x5c6a62],
-  mire: [0x9fb0a0, 0x5f8583, 0x7c8f86, 0xb49a74, 0x4b6a6c],
-  tern: [0xaebcc2, 0x7f93a5, 0x5d7188, 0x94877c, 0x66707a],
-  rusk: [0x7d6a5c, 0x5a4a45, 0x8f5a41, 0x6b5f58, 0x473d3d],
-  bastion: [0xd0b083, 0xb98f62, 0xa67a55, 0x8d8a74, 0x6f6a5f],
-  suture: [0x9a8d88, 0x77697a, 0x5f5666, 0x8a7468, 0x524c5a],
+/** Each terrain's masonry, light to dark, so a street is never one colour. */
+export const masonry: Record<Terrain, readonly number[]> = {
+  spore: [0xb9ad8c, 0x8f9a7d, 0x6f7f74, 0xa58a6a, 0x5c6a62],
+  ocean: [0x9fb0a0, 0x5f8583, 0x7c8f86, 0xb49a74, 0x4b6a6c],
+  frost: [0xaebcc2, 0x7f93a5, 0x5d7188, 0x94877c, 0x66707a],
+  cinder: [0x7d6a5c, 0x5a4a45, 0x8f5a41, 0x6b5f58, 0x473d3d],
+  desert: [0xd0b083, 0xb98f62, 0xa67a55, 0x8d8a74, 0x6f6a5f],
+  crystal: [0x9a8d88, 0x77697a, 0x5f5666, 0x8a7468, 0x524c5a],
+  storm: [0x98a2ae, 0x6c7a8c, 0x55617a, 0x857a68, 0x454d5c],
 };
 
 export function hash(seed: number, a: number, b = 0, c = 0): number {
@@ -290,9 +292,10 @@ export function roof(
   y: number,
   look: Look,
 ): void {
-  const { box, drum, bar, world } = c;
+  const { box, drum, bar, terrain } = c;
   const { seed } = look;
-  const top = world === 'tern' ? 0xcbd9de : world === 'bastion' ? 0xa08a66 : world === 'rusk' ? 0x3a3231 : 0x4b4f4e;
+  const top =
+    terrain === 'frost' ? 0xcbd9de : terrain === 'desert' ? 0xa08a66 : terrain === 'cinder' ? 0x3a3231 : 0x4b4f4e;
   box(x, y + 0.07, z, 2 * hw + 0.24, 0.3, 2 * hd + 0.24, top);
   if (level < 2)
     for (const s of [-1, 1]) {
@@ -328,10 +331,10 @@ export function roof(
       }
     }
     if (!level) box(cx, y + 0.5, (cz + hz) / 2, 0.74, 0.6, Math.abs(cz - hz), steel);
-  } else if (world === 'briar' || world === 'mire') {
+  } else if (terrain === 'spore' || terrain === 'ocean') {
     box(cx, y + 0.42, cz, hw * 0.8, 0.5, hd * 0.8, 0x4c5637);
     box(cx, y + 0.72, cz, hw * 0.7, 0.3, hd * 0.7, 0x5d7043);
-  } else if (world === 'bastion' || world === 'tern') {
+  } else if (terrain === 'desert' || terrain === 'frost') {
     for (let i = 0; i < 3; i++) box(cx, y + 0.98, cz - i * 1.9, Math.min(5.2, hw * 0.9), 0.1, 1.5, 0x203b53, 0, 0.42);
   } else {
     box(cx, y + 0.9, cz, Math.min(4, hw * 0.8), 1.4, Math.min(3, hd * 0.6), steel);

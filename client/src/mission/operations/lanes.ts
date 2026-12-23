@@ -177,9 +177,9 @@ export function paving(
           op &&
           !a.deck &&
           !b.deck &&
-          wild() < (wet ? 0.75 : world.id === 'tern' ? 0.14 : 0.36) * (loose || broken ? 1 : 0.47)
+          wild() < (wet ? 0.75 : world.terrain === 'frost' ? 0.14 : 0.36) * (loose || broken ? 1 : 0.47)
         ) {
-          const row = wet ? 0 : world.id === 'suture' ? 8 : 4;
+          const row = wet ? 0 : world.terrain === 'crystal' ? 8 : 4;
           const stems = 1 + Math.floor(wild() * (wet ? 5 : 3));
           for (let k = 0; k < stems; k++) {
             const slot = row + (wild() < 0.26 ? 2 : 3);
@@ -282,7 +282,7 @@ export function trailMarkers(g: G, op: Operation, soil: Soiled = () => op.provin
   const used = new Set<string>();
   for (const [k, trail] of op.trails.entries()) {
     // Feet only wear the ground a little paler than it lies.
-    const pale = op.province.id === 'tern' ? 0x98a3a6 : 0x8f775b;
+    const pale = op.province.terrain === 'frost' ? 0x98a3a6 : 0x8f775b;
     // The route steps from one corner of the survey grid to the next. Feet cut those corners.
     const path = trail.map((v, j) => {
       const span = trail.slice(Math.max(0, j - 2), j + 3);

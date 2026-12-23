@@ -1,5 +1,5 @@
 import type { Province } from './provinces.ts';
-import { cl, mix, sm } from '../field/kit.ts';
+import { cl, mix, sm, tau } from '../field/kit.ts';
 export const extent = 768,
   step = 4,
   count = (2 * extent) / step + 1;
@@ -43,6 +43,11 @@ export function noise(seed: number) {
     );
   };
 }
+/** Which way the prevailing wind blows over a seed's land. */
+export function windAt(seed: number): XZ {
+  const heading = (((seed * 137) % 359) / 359) * tau;
+  return { x: Math.cos(heading), z: Math.sin(heading) };
+}
 // A canyon collects runoff. Its bends, freshwater terraces and width belong to the seed.
 // Local relief is added before cutting the banks so no random ridge can dam the channel.
 export function landscape(p: Province, seed: number) {
@@ -68,7 +73,15 @@ export function landscape(p: Province, seed: number) {
   const channel = (z: number) =>
     Math.sin(z / 247 + offset) * bend + Math.sin(z / 102 - offset) * 32 + Math.sin(z / 58 + offset) * 9;
   const width = (z: number) =>
-    (p.id === 'mire' ? 80 : p.id === 'tern' ? 51 : p.id === 'rusk' ? 16 : p.id === 'briar' ? 31 : 21) *
+    (p.terrain === 'ocean'
+      ? 80
+      : p.terrain === 'frost'
+        ? 51
+        : p.terrain === 'cinder'
+          ? 16
+          : p.terrain === 'spore'
+            ? 31
+            : 21) *
     (0.65 + 0.68 * n(z, 5, 108, 97));
   const basins = Array.from({ length: 6 }, () => ({ x: r() * 1300 - 650, z: r() * 1300 - 650, r: 85 + r() * 181 }));
   const grain = (x: number, z: number) => n(x, z, 56, 508) * 0.6 + n(x, z, 17, 12) * 0.3 + n(x, z, 8, 15) * 0.1;
@@ -86,24 +99,24 @@ export function landscape(p: Province, seed: number) {
       peaks = sm((Math.max(Math.abs(x), Math.abs(z)) - 575) / 405);
     const fine = (n(x, z, 22, 93) - 0.5) * 3.5 + (n(x, z, 8, 76) - 0.5) * 1.4;
     let h = 0;
-    switch (p.id) {
-      case 'tern': {
+    switch (p.terrain) {
+      case 'frost': {
         const spine = Math.pow(cuts, 2) * 112;
         h = 10 + 65 * base * base + spine * (0.2 + base) + 19 * b + 12 * a;
         h += 16 * sm((shore - 5) / 33) - 16;
         break;
       }
-      case 'briar': {
+      case 'spore': {
         const valley = 34 * base + 15 * b + 7 * a + 57 * cuts * base;
         h = 3 + valley * 0.63 + 17 * sm((valley - 45) / 14) + 12 * sm((valley - 64) / 7);
         break;
       }
-      case 'mire': {
+      case 'ocean': {
         const marsh = base * 27 + 13 * b + 9 * a + 5 * cuts;
         h = marsh - 23 + sm((marsh - 26) / 9) * (12 + 25 * cuts) + 44 * sm((marsh - 35) / 8);
         break;
       }
-      case 'rusk': {
+      case 'cinder': {
         const rim = Math.hypot(x + 95 * Math.sin(offset), z + 100 * Math.cos(offset)) + 85 * (b - 0.5);
         h =
           12 +
@@ -114,7 +127,7 @@ export function landscape(p: Province, seed: number) {
           24 * sm((315 - rim) / 151);
         break;
       }
-      case 'bastion': {
+      case 'desert': {
         let rings = 0;
         for (const c of basins) {
           const radius = Math.hypot(x - c.x, z - c.z) + (a - 0.5) * 16;
@@ -124,7 +137,13 @@ export function landscape(p: Province, seed: number) {
         h = 4 + rings + mesa * 0.44 + 28 * sm((mesa - 52) / 6) + 31 * sm((mesa - 69) / 5);
         break;
       }
-      case 'suture': {
+      case 'storm': {
+        // Long backs of rock, scoured down one way by a wind that never drops.
+        const scour = 1 - Math.abs(Math.sin(u * 0.021 + 1.6 * b));
+        h = 9 + base * 34 + 13 * b + 9 * a + scour * scour * (14 + 40 * base) + 18 * cuts;
+        break;
+      }
+      case 'crystal': {
         const fins = sm((Math.sin(u * 0.033 + v * 0.007 + 3 * b) - 0.18) / 0.8);
         h = 12 + base * 27 + 14 * b + fins * (8 + 77 * a) + 27 * cuts + 25 * sm((cuts - 0.65) / 0.14);
         break;
@@ -145,16 +164,25 @@ export function landscape(p: Province, seed: number) {
         mix(4 + 7 * b + 36 * sm((b - 0.51) * 2.7), h, sm((floor - 159) / 64)) +
         37 * Math.max(0, 1 - Math.abs(floor - 241) / 62);
     }
-    const lip = p.id === 'mire' ? 1.6 : p.id === 'tern' ? 15 : p.id === 'suture' ? 18 : p.id === 'briar' ? 6 : 9;
+    const lip =
+      p.terrain === 'ocean'
+        ? 1.6
+        : p.terrain === 'frost'
+          ? 15
+          : p.terrain === 'crystal'
+            ? 18
+            : p.terrain === 'spore'
+              ? 6
+              : 9;
     const bed = mix(-9, lip, sm((shore + 14) / 29));
-    const islets = p.id === 'mire' ? 16 * sm((n(x, z, 54, 82) - 0.55) / 0.33) * sm((-shore - 18) / 28) : 0;
+    const islets = p.terrain === 'ocean' ? 16 * sm((n(x, z, 54, 82) - 0.55) / 0.33) * sm((-shore - 18) / 28) : 0;
     const crest = (30 + base * 108 + cuts * 166 + b * 61) * peaks;
     const terrain =
-      mix(bed, Math.max(p.id === 'mire' ? -7 : 3, h), bank) +
+      mix(bed, Math.max(p.terrain === 'ocean' ? -7 : 3, h), bank) +
       fine * (0.4 + bank * 0.7) +
       crest * sm((shore + 48) / 97) +
       islets;
-    if (region !== 1 || p.id === 'suture') return terrain;
+    if (region !== 1 || p.terrain === 'crystal') return terrain;
     // The divide separates two inlets. A low, winding saddle between the crags
     // connects the banks for infantry. Its ends merge into the higher shore.
     const centre = Math.sin(x * 0.011 + offset) * 37 + 23 * (b - 0.5);

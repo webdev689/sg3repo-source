@@ -31,7 +31,7 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
   const escorts: number[] = [];
   let heading: number | undefined;
   const town = isRegion(op) ? op.landmarks.find((h) => h.city)?.city : undefined,
-    city = town && cityScene(town, op.province.id, damage?.hp);
+    city = town && cityScene(town, op.province.terrain, damage?.hp);
   const sunlightKey = isRegion(op) && isDeployment(op) ? [revision, op.brief.mode, op.missionSeed].join('/') : revision;
   // Include neighbouring elevations. The longest rock fans extend past their parent tile.
   const bounds = Array.from({ length: tiles * tiles }, (_, id) => {
@@ -62,7 +62,7 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
     also?: (g: FieldG) => void,
   ) {
     const air = forecast(op, cam, t, setting);
-    if (holdWeather) air.weather.lightning = 0;
+    if (holdWeather || steady) air.weather.lightning = 0;
     g.begin(
       {
         ...cam,
@@ -165,7 +165,7 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
         g.cache(
           'ops-landmark' + i,
           () => {
-            drawLandmark(g, h.kind, h.x, h.y, h.z, h.angle, h.seed, op.province.id, h.radius, far);
+            drawLandmark(g, h.kind, h.x, h.y, h.z, h.angle, h.seed, op.province.terrain, h.radius, far);
             plotDetail(g, op, h);
           },
           revision + (far ? '-far' : ''),
@@ -177,7 +177,12 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
         const usage = visible(h.x, h.z, h.radius + 6, h.y, 12);
         if (!usage) return;
         const far = remote('yard' + i, h, h.radius);
-        g.cache('ops-yard' + i, () => drawYardAt(g, h, op.province.id, far), revision + (far ? '-far' : ''), usage);
+        g.cache(
+          'ops-yard' + i,
+          () => drawYardAt(g, h, op.province.terrain, far),
+          revision + (far ? '-far' : ''),
+          usage,
+        );
       });
     op.sites.forEach((s, i) => {
       const usage = visible(s.x, s.z, 52, s.y, 85);
@@ -185,7 +190,7 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
         g.cache(
           'ops-site' + i,
           () => {
-            drawYard(g, s, op.seed + s.id, op.province.id);
+            drawYard(g, s, op.seed + s.id, op.province.terrain);
             drawSite(g, s.kind, s.x, s.y, s.z, s.angle, op.seed + s.id * 1111);
           },
           revision,

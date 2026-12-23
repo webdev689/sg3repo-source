@@ -1,9 +1,9 @@
-// `node tools/survey/sweep.ts [seeds]`: holds that many seeds of every world and landform to `checkRegion`, in turn on
-// the machine's spare cores, and fails if any region breaks it.
+// `node tools/survey/sweep.ts [seeds]`: holds that many seeds of every terrain and landform to `checkRegion`, in turn
+// on the machine's spare cores, and fails if any region breaks it.
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { formations } from '../../client/src/mission/operations/geography.ts';
-import { provinces } from '../../client/src/mission/operations/provinces.ts';
+import { firsts } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion } from '../../client/src/mission/operations/regions.ts';
 import { checkRegion } from './regionCheck.ts';
 
@@ -21,9 +21,9 @@ interface Found {
 
 function hold({ world, shape, seed }: Job): Found {
   const radius = (seed + shape) % 3 === 1 ? 1472 : 1024,
-    region = [provinces[world]!.id, formations[shape], seed, radius].join(' ');
+    region = [firsts[world]!.id, formations[shape], seed, radius].join(' ');
   try {
-    return { region, ...checkRegion(generateRegion(provinces[world]!, seed, formations[shape], radius)) };
+    return { region, ...checkRegion(generateRegion(firsts[world]!, seed, formations[shape], radius)) };
   } catch (error) {
     return { region, clearance: Infinity, grade: 0, failure: String(error).split('\n')[0]! };
   }
@@ -35,7 +35,7 @@ if (isMainThread) {
   const jobs: Job[] = [];
   for (let i = 0; i < seeds; i++)
     for (const shape of formations.keys())
-      for (const world of provinces.keys())
+      for (const world of firsts.keys())
         jobs.push({ world, shape, seed: (Math.imul(i + 1, 3109909) + 97512 + shape * 127) >>> 0 });
   const shares = Array.from({ length: hands }, (_unused, hand) => jobs.filter((_job, i) => i % hands === hand));
   const found = (

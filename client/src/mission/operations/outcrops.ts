@@ -5,6 +5,7 @@ import { tau, flora, species } from '../field/kit.ts';
 import { tone } from './ecology.ts';
 import { isRegion } from './districts.ts';
 import { gapTo } from './regions.ts';
+import { cast } from './provinces.ts';
 
 // Group slopes into joints, fans and windrows. Keep the long faces parallel inside a cell
 // but vary the cap and the fracture across the group.
@@ -21,10 +22,11 @@ export function outcrops(
   const { count, extent } = gridOf(op);
   const r = random(id * 2731 + op.seed);
   const p = op.province,
-    wet = p.id === 'briar' || p.id === 'mire',
-    ice = p.id === 'tern',
-    sand = p.id === 'bastion',
-    coal = p.id === 'rusk';
+    wet = p.terrain === 'spore' || p.terrain === 'ocean',
+    ice = p.terrain === 'frost',
+    sand = p.terrain === 'desert',
+    coal = p.terrain === 'cinder',
+    struck = p.terrain === 'storm';
   const plots = isRegion(op) ? op.landmarks : [];
   const clear = (x: number, z: number, span: number) =>
     Math.max(Math.abs(x), Math.abs(z)) < extent &&
@@ -56,7 +58,7 @@ export function outcrops(
     }
     const big = i < 2 && op.land.n(cx, cz, 96, 45) > 0.42 && !wet;
     const size = big ? 4 + 6 * r() : 0.67 + r() * 1.64;
-    const scale = coal ? 1.32 : ice ? 0.85 : sand ? 1.85 : 0.73;
+    const scale = coal ? 1.32 : ice ? 0.85 : sand ? 1.85 : struck ? 1.5 : 0.73;
     if (wet && i >= 3) continue;
     for (let k = 0; k < (big ? 5 : 3); k++) {
       const x = cx + (r() - 0.5) * size * 4 + Math.cos(tilt) * k * size * 0.52,
@@ -72,8 +74,8 @@ export function outcrops(
       const depth = width * (0.48 + 0.35 * r()),
         lean = (r() - 0.38) * 0.58;
       const layers = big ? (sand ? [0, 0.27, 0.34, 0.72, 0.86, 1] : [0, 0.7, 1]) : [0, 1];
-      const base = ice ? 0x475864 : p.land[3],
-        cap = ice ? 0xd4dde3 : coal ? 0x443534 : p.land[4];
+      const base = ice ? cast(p, 0x475864) : p.land[3],
+        cap = ice ? cast(p, 0xd4dde3) : coal ? 0x443534 : p.land[4];
       const phase = tilt + r() * 0.57;
       const ring = layers.map((f, j) =>
         Array.from({ length: n }, (_, v): Point => {

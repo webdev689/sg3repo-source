@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { distance } from '../../client/src/mission/operations/land.ts';
 import { defaults } from '../../client/src/mission/operations/geography.ts';
-import { provinces } from '../../client/src/mission/operations/provinces.ts';
+import { firsts } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion } from '../../client/src/mission/operations/regions.ts';
 import { arrival, closing, standIn, type Input } from './skirmish.ts';
 import { Sortie } from './sortie.ts';
 import { fly, slide } from './sortiePilot.ts';
 import { Ground, landAt, planSortie } from './sortiePlan.ts';
 
-const ground = (i: number) => new Ground(generateRegion(provinces[i]!, 7000 + i, defaults[provinces[i]!.id], 1024));
+const ground = (i: number) => new Ground(generateRegion(firsts[i]!, 7000 + i, defaults[firsts[i]!.terrain], 1024));
 const first = ground(0);
 const still: Input = {
   ahead: 0,

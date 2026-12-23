@@ -5,6 +5,7 @@ import { coverAt, zones } from '../../client/src/mission/operations/districts.ts
 import { defaults, formations, setting, type Shape } from '../../client/src/mission/operations/geography.ts';
 import { distance, type XZ } from '../../client/src/mission/operations/land.ts';
 import type { Site } from '../../client/src/mission/operations/layout.ts';
+import { landing } from '../../client/src/mission/operations/landings.ts';
 import { orders, provinces } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion, landmarkNames, type Region } from '../../client/src/mission/operations/regions.ts';
 import { roadStyle } from '../../client/src/mission/operations/roadWear.ts';
@@ -16,7 +17,6 @@ import { Hands } from './hands.ts';
 import type { Answer, Ask, Assets, Draw, Extent, Frame, Hit, ScanAsk } from './messages.ts';
 import { notes } from './notes.ts';
 import { heldPlace, planHold } from '../../client/src/mission/operations/holdPlan.ts';
-import { landingSeed } from './landings.ts';
 import { Deployment, type Pick } from './deployment.ts';
 import { opening, portrait, shapeOf } from './portrait.ts';
 import { serve } from './served.ts';
@@ -575,7 +575,7 @@ canvas('map').addEventListener('click', ({ clientX, clientY }) => {
 });
 list('world').addEventListener('change', () => {
   world = Number(list('world').value);
-  survey(landingSeed(world, 0), defaults[provinces[world]!.id]);
+  survey(landing(`${provinces[world]!.id}/`)!.seed, defaults[provinces[world]!.terrain]);
 });
 input('seed').addEventListener('change', () => survey(whole(input('seed').value, 999999999)));
 for (const id of ['formation', 'size']) list(id).addEventListener('change', () => survey(site.seed));

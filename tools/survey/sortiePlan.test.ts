@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { defaults } from '../../client/src/mission/operations/geography.ts';
 import { distance } from '../../client/src/mission/operations/land.ts';
-import { provinces } from '../../client/src/mission/operations/provinces.ts';
+import { firsts } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion } from '../../client/src/mission/operations/regions.ts';
 import { across, Ground, landAt, planSortie } from './sortiePlan.ts';
 
-const grounds = provinces.map(({ id }, i) => new Ground(generateRegion(provinces[i]!, 7000 + i, defaults[id], 1024)));
+const grounds = firsts.map(
+  ({ terrain }, i) => new Ground(generateRegion(firsts[i]!, 7000 + i, defaults[terrain], 1024)),
+);
 
 test('every world holds a mission, all of it within reach of the landing', () => {
   for (const ground of grounds) {

@@ -17,7 +17,8 @@ button{cursor:pointer}
 #pause.dpScreen header{clip-path:none;border-bottom:1px solid #4a6176}
 #pause .dpWhere{margin-right:auto;font:1em var(--small);color:var(--ice);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pause.cmScreen.dpScreen h1{margin-right:0}
-#pause.dpScreen nav{background:#0a1522e8}
+#pause.dpScreen nav{background:#0a1522e8;overflow-x:auto;scrollbar-width:none}
+#pause.dpScreen .pTab{flex:1 0 auto;padding-inline:.55em}
 #pause .pTab b{font:.6em var(--small);color:inherit;opacity:.75}
 #pause .dpBody{display:grid;gap:var(--g);padding:var(--g);flex:1;min-height:0}
 #pause .dpFresh{animation:dpRise .3s ease-out}
@@ -29,6 +30,10 @@ button{cursor:pointer}
 #pause .dpPlanet{grid-template-columns:minmax(0,21em) minmax(0,1fr) minmax(0,23em)}
 #pause .dpPlanet>article{background:linear-gradient(106deg,#18293bed,#101b2aed);align-self:start;max-height:100%;overflow:auto}
 #pause .dpWorld p{padding:.9em var(--p)}
+#pause .dpPlanets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.42em;padding:.7em 2.6em;position:relative}
+#pause .dpPlanets kbd{position:absolute;top:50%;left:.5em;transform:translateY(-50%)}
+#pause .dpPlanets kbd:last-child{left:auto;right:.5em}
+#pause .dpPlanets [aria-pressed=true]{${chosen}}
 #pause .dpLand{position:relative;aspect-ratio:16/9;background:#0b1828;overflow:hidden;border-block:1px solid var(--line);flex:none}
 #pause .dpLand>small{position:absolute;left:0;bottom:0;padding:.4em .8em;background:#071320e0;font:.9em var(--small)}
 ::slotted(canvas){position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -126,5 +131,5 @@ button{cursor:pointer}
  #pause.dpScreen header img{display:none}
 }
 @media(max-width:720px){#pause .dpTools span{display:none}}
-@media(pointer:coarse){#pause.dpScreen kbd{display:none}#pause .dpRow{min-height:44px}#pause .dpPad .pSmall{min-height:40px}}
+@media(pointer:coarse){#pause.dpScreen kbd{display:none}#pause .dpPlanets{padding-inline:var(--p)}#pause .dpRow{min-height:44px}#pause :is(.dpPad,.dpPlanets) .pSmall{min-height:40px}}
 `;

@@ -4,7 +4,7 @@ import { missionTypes, deploy } from './deployments.ts';
 import { belts, zones } from './districts.ts';
 import { formations } from './geography.ts';
 import { gridOf, step } from './land.ts';
-import { provinces } from './provinces.ts';
+import { firsts, provinces } from './provinces.ts';
 import { generateRegion } from './regions.ts';
 import { roadStyle } from './roadWear.ts';
 import { planRoute } from './route.ts';
@@ -103,7 +103,7 @@ test('a city keeps working yards on its gate roads, each level, dry, and clear o
 });
 
 test('every world finds its towns ground wide enough for a street of homes', () => {
-  for (const world of provinces) {
+  for (const world of firsts) {
     const r = generateRegion(world, 7314 + world.id.length);
     for (const kind of ['village', 'overrun'] as const)
       assert.ok(r.landmarks.find((h) => h.kind === kind)!.radius >= 56, world.id + ' ' + kind);

@@ -33,10 +33,10 @@ export function gable(
 }
 /** What each climate puts on a roof: its pitch over a span of 11 m, and its colour. */
 function covering(c: Colony, own: Colour) {
-  const { world } = c;
-  return world === 'tern'
+  const { terrain } = c;
+  return terrain === 'frost'
     ? { ridge: 3.6, cover: 0xcedde2 }
-    : world === 'rusk' || world === 'bastion'
+    : terrain === 'cinder' || terrain === 'desert'
       ? { ridge: 0.5, cover: own }
       : { ridge: 1.7, cover: own };
 }
@@ -61,10 +61,10 @@ function glazing(c: Colony, x: number, y: number, z: number, n: number, out: num
 }
 
 function cottage(c: Colony, { broken, seed }: Lot) {
-  const { box, quad, tri, world, paint, accent, wallTint, rnd, bar } = c;
-  const stilts = world === 'mire',
-    snow = world === 'tern',
-    hot = world === 'rusk' || world === 'bastion';
+  const { box, quad, tri, terrain, paint, accent, wallTint, rnd, bar } = c;
+  const stilts = terrain === 'ocean',
+    snow = terrain === 'frost',
+    hot = terrain === 'cinder' || terrain === 'desert';
   const base = stilts ? 1.85 : 0.43,
     h = base + (rnd() > 0.72 ? 6.45 : 3.4);
   const ridge = snow ? 3.6 : hot ? 0.38 : 1.31;
@@ -149,11 +149,17 @@ function cottage(c: Colony, { broken, seed }: Lot) {
   box(0, h + ridge, 0, 0.23, 0.19, 8.48, metal);
   box(2.79, h + 0.82, -2.17, 0.76, 3.9, 0.91, steel);
   box(2.79, h + 2.78, -2.17, 1.08, 0.3, 1.16, frame);
-  if (world === 'bastion' || world === 'briar') {
+  if (terrain === 'desert' || terrain === 'spore') {
     const tilt = Math.atan2(ridge, 5.35);
     for (let i = 0; i < 4; i++)
       box(-2.62, h + ridge * 0.52 + 0.21, -2.8 + i * 1.8, 4.27, 0.09, 1.64, 0x203b53, 0, 0, tilt);
     for (const s of sides) box(-2.62 + s * 1.55, h + ridge * (0.51 + s * 0.29) + 0.1, 0, 0.14, 0.26, 7.12, frame);
+  }
+  if (terrain === 'storm') {
+    // Every roof on a storm planet has its own rod, and a strap to earth.
+    bar([0, h + ridge, 3.4], [0, h + ridge + 2.7, 3.4], 0.06, steel, 4);
+    bar([0, h + ridge, 3.4], [5.35, h, 3.6], 0.04, 0xb0744a, 3);
+    bar([5.35, h, 3.6], [5.35, 0, 3.6], 0.04, 0xb0744a, 3);
   }
   // Tie the floor count to the facade. The rain heads leave streaks on
   // the cladding and the boarding varies without rerolling the next house.
@@ -203,7 +209,7 @@ function terrace(c: Colony, { broken, seed }: Lot) {
   const { box, bar, rnd, accent, paint } = c;
   const units = 3,
     wide = 6,
-    base = c.world === 'mire' ? 1.7 : 0.4,
+    base = c.terrain === 'ocean' ? 1.7 : 0.4,
     h = base + 3.3;
   const wall = tone(c.wallTint, 0x4b443d, 0.1 + 0.16 * rnd());
   const { ridge, cover } = covering(c, rnd() < 0.5 ? paint : steel);
@@ -248,8 +254,8 @@ function terrace(c: Colony, { broken, seed }: Lot) {
 function hall(c: Colony, { broken }: Lot) {
   const { box, bar, drum, quad, paint, accent } = c;
   const wall = tone(c.wallTint, 0xffffff, 0.12),
-    snow = c.world === 'tern';
-  const base = c.world === 'mire' ? 1.8 : 0.7,
+    snow = c.terrain === 'frost';
+  const base = c.terrain === 'ocean' ? 1.8 : 0.7,
     h = base + 5.6,
     ridge = snow ? 5.4 : 4.2;
   c.mat(0, 0, 14, 21, 0x3e3d39);
@@ -310,7 +316,7 @@ function store(c: Colony, { broken, seed }: Lot) {
   box(0, 5.1, 3.86, 12.4, 1.5, 0.3, paint);
   for (let i = 0; i < 6; i++) box(-3.4 + i * 1.36, 5.1, 4.05, 0.8, 0.8 - (i % 3) * 0.14, 0.08, bone);
   for (const s of sides) box(s * 6, 2.8, 0, 0.36, 5, 8.8, frame);
-  box(0, 4.98, -0.4, 12.5, 0.3, 8.9, c.world === 'tern' ? 0xcedde2 : 0x4b4f4e);
+  box(0, 4.98, -0.4, 12.5, 0.3, 8.9, c.terrain === 'frost' ? 0xcedde2 : 0x4b4f4e);
   box(0, 1.9, 3.84, 11, 2.7, 0.12, coal);
   for (let i = 0; i < 4; i++) {
     const x = -4.05 + i * 2.7;

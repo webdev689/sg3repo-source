@@ -7,6 +7,7 @@ import { drawTown, township } from './hamlets.ts';
 import { mine, platform, substation } from './industry.ts';
 import { convoy, wreck } from './salvage.ts';
 import { checkpoint, evacuation } from './relief.ts';
+import type { Terrain } from './provinces.ts';
 
 export type LandmarkKind =
   'village' | 'wreck' | 'checkpoint' | 'mine' | 'convoy' | 'power' | 'overrun' | 'evac' | 'city' | 'platform';
@@ -21,11 +22,11 @@ export function drawLandmark(
   z: number,
   angle: number,
   seed: number,
-  world: string,
+  terrain: Terrain,
   radius = 40,
   far = false,
 ) {
-  const kit = colony(siteKit(g, x, y, z, angle, seed), world);
+  const kit = colony(siteKit(g, x, y, z, angle, seed), terrain);
   withFieldSeed(seed ^ 0xb27441, () => {
     switch (kind) {
       case 'village':
@@ -56,9 +57,9 @@ export function drawLandmark(
 export function drawYardAt(
   g: G,
   h: { x: number; y: number; z: number; angle: number; seed: number; radius: number; kind: YardKind },
-  world: string,
+  terrain: Terrain,
   far: boolean,
 ) {
-  const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), world);
+  const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), terrain);
   withFieldSeed(h.seed ^ 0xb27441, () => drawTown(kit, planYard(h.kind, h.seed, h.radius), false, far));
 }

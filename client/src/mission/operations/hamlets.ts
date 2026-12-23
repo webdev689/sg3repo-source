@@ -2,22 +2,24 @@
 // wires and signs that tie them together. Beyond a few hundred metres a lot is only its mass and its roof.
 import { cos, sin, tau } from '../field/kit.ts';
 import { sides, colony, type Colony } from './colony.ts';
-import { tone, trodden } from './ecology.ts';
+import { tone, earth } from './ecology.ts';
 import { hash } from './facades.ts';
 import { gable, homes } from './homes.ts';
 import { bone, coal, frame, insetKit, lamp, orange, rust, steel, trim, yellow } from './siteKit.ts';
 import { offLane, planTown, size, type Lane, type Lot, type LotKind, type Town } from './townPlan.ts';
 import { works } from './yardWork.ts';
+import type { Terrain } from './provinces.ts';
 
 const painters: Record<LotKind, (c: Colony, lot: Lot) => void> = { ...homes, ...works };
 /** What a traffic of boots and wheels leaves in each climate. */
-const track: Record<string, number> = {
-  briar: 0x5d4e3b,
-  mire: 0x4b493b,
-  tern: 0x737b7e,
-  rusk: 0x4a3a33,
-  bastion: 0x8d6643,
-  suture: 0x4d3b45,
+const track: Record<Terrain, number> = {
+  spore: 0x5d4e3b,
+  ocean: 0x4b493b,
+  frost: 0x737b7e,
+  cinder: 0x4a3a33,
+  desert: 0x8d6643,
+  crystal: 0x4d3b45,
+  storm: 0x43464f,
 };
 const pitched: Partial<Record<LotKind, number>> = {
   cottage: 1.6,
@@ -48,13 +50,13 @@ function mass(c: Colony, { kind, broken, seed }: Lot) {
     return c.skin(0, 0, 10, 16.4, 3.9, 3.4, c.paint, c.wallTint, 7);
   }
   c.box(0, wall / 2, 0, bw, wall, bd, col);
-  if (ridge) gable(c, [bw, bd], wall, ridge, c.world === 'tern' ? 0xcedde2 : (body[kind] ?? own), col, 0.6, -1);
+  if (ridge) gable(c, [bw, bd], wall, ridge, c.terrain === 'frost' ? 0xcedde2 : (body[kind] ?? own), col, 0.6, -1);
   else if (h > 2) c.box(0, h, 0, bw + 0.6, 0.3, bd + 0.6, own);
 }
 
 function lay(c: Colony, { line, half }: Lane, seed: number, y: number) {
-  const col = track[c.world] ?? 0x574c3f,
-    worn = trodden(c.world);
+  const col = track[c.terrain],
+    worn = earth[c.terrain].bare;
   const at = (i: number, v: number): [number, number, number] => {
     const a = line[Math.max(0, i - 1)]!,
       b = line[Math.min(line.length - 1, i + 1)]!,
@@ -172,7 +174,7 @@ export function drawTown(c: Colony, town: Town, ruined: boolean, far: boolean): 
   const seed = town.lots.length * 71 + c.seed;
   town.lanes.forEach((lane, i) => lay(c, lane, seed + i * 7, 0.046 - i * 0.008));
   for (const lot of town.lots) {
-    const own = colony(insetKit(c, lot.x, lot.z, lot.spin, lot.seed), c.world);
+    const own = colony(insetKit(c, lot.x, lot.z, lot.spin, lot.seed), c.terrain);
     if (far) mass(own, lot);
     else painters[lot.kind](own, lot);
   }

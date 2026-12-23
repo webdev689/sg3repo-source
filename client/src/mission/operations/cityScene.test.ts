@@ -41,7 +41,7 @@ test('detail falls with distance and does not flicker on the line between two le
 });
 
 test('a walk down the avenue rebuilds at most two batches a frame and still catches up', () => {
-  const draw = cityScene(place, 'suture'),
+  const draw = cityScene(place, 'crystal'),
     { gates, half } = place.plan;
   const x = gates[0].x;
   let last = look(draw, x, half.z - 10).levels,
@@ -57,15 +57,15 @@ test('a walk down the avenue rebuilds at most two batches a frame and still catc
   assert.ok(total > 10, String(total));
   assert.ok(most <= 2, String(most));
   for (let still = 0; still < 40; still++) last = look(draw, x, half.z - 10 - 89 * 2).levels;
-  const fresh = look(cityScene(place, 'suture'), x, half.z - 10 - 89 * 2).levels;
+  const fresh = look(cityScene(place, 'crystal'), x, half.z - 10 - 89 * 2).levels;
   const coarser = [...fresh].filter(([key, level]) => last.get(key)! > level);
   assert.deepEqual(coarser, []);
 });
 
 test('the whole city stands in one view within its triangle budget', () => {
   const { centre, half } = place.plan;
-  const street = look(cityScene(place, 'suture'), centre.x + 20, centre.z + 30, true),
-    road = look(cityScene(place, 'suture'), 0, half.z + 500, true);
+  const street = look(cityScene(place, 'crystal'), centre.x + 20, centre.z + 30, true),
+    road = look(cityScene(place, 'crystal'), 0, half.z + 500, true);
   assert.ok(street.triangles > 150_000 && street.triangles < 330_000, String(street.triangles));
   assert.ok(road.triangles < 70_000, String(road.triangles));
   // From the road the towers are all still there: every block is drawn.

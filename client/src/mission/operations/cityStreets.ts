@@ -18,24 +18,35 @@ import { tone } from './ecology.ts';
 import { hash, type Level } from './facades.ts';
 import { plant, planter } from './cityLandmarks.ts';
 import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow, glazed } from './siteKit.ts';
+import type { Terrain } from './provinces.ts';
 
+/** How far what the climate leaves drifts, where that is further than most. */
+const depths: Partial<Record<Terrain, number>> = { frost: 1.9, desert: 1.6, crystal: 1.3 };
 /** What the climate leaves along a kerb and in the corners: snow, silt, ash, sand or growth. */
-const deposit: Record<string, number> = {
-  briar: 0x5b5b45,
-  mire: 0x4e5348,
-  tern: 0xc3d1d6,
-  rusk: 0x2c2626,
-  bastion: 0xa28760,
-  suture: 0x4c2f39,
+const deposit: Record<Terrain, number> = {
+  spore: 0x5b5b45,
+  ocean: 0x4e5348,
+  frost: 0xc3d1d6,
+  cinder: 0x2c2626,
+  desert: 0xa28760,
+  crystal: 0x4c2f39,
+  storm: 0x3c434f,
 };
-const surface: Record<string, number> = { tern: 0x5d6468, bastion: 0x63594c, rusk: 0x383436, suture: 0x413f42 };
-const pave: Record<string, number> = {
-  briar: 0x77776d,
-  mire: 0x69726e,
-  tern: 0x9aa5a8,
-  rusk: 0x57504d,
-  bastion: 0x94846b,
-  suture: 0x6a6367,
+const surface: Partial<Record<Terrain, number>> = {
+  frost: 0x5d6468,
+  desert: 0x63594c,
+  cinder: 0x383436,
+  crystal: 0x413f42,
+  storm: 0x3b4048,
+};
+const pave: Record<Terrain, number> = {
+  spore: 0x77776d,
+  ocean: 0x69726e,
+  frost: 0x9aa5a8,
+  cinder: 0x57504d,
+  desert: 0x94846b,
+  crystal: 0x6a6367,
+  storm: 0x727a86,
 };
 
 /** A street's own frame: `t` along it from its start, `v` across it from its middle. */
@@ -71,10 +82,10 @@ export function carriage(c: Colony, city: City, s: Street, id: number, level: Le
   const f = lineOf(s),
     { strip, block } = lines(c, f, level);
   const { long, wide } = f,
-    { world } = c,
+    { terrain } = c,
     seed = city.seed + id * 613;
-  const base = surface[world] ?? 0x434546,
-    left = deposit[world] ?? 0x55534a;
+  const base = surface[terrain] ?? 0x434546,
+    left = deposit[terrain];
   const roll = (a: number, b = 0, k = 0) => hash(seed, a, b, k);
   const over = (t: number, v: number) => {
     const [x] = f.at(t, v);
@@ -93,7 +104,7 @@ export function carriage(c: Colony, city: City, s: Street, id: number, level: Le
     );
   if (level === 2) return;
   const edge = wide / 2;
-  const paintwork = world === 'tern' ? 0xa9b6ba : tone(0xc4c3ae, base, 0.18);
+  const paintwork = terrain === 'frost' ? 0xa9b6ba : tone(0xc4c3ae, base, 0.18);
   if (s.rank === 'wall') {
     for (let t = 5; t < long - 4; t += 9) strip(t, 0, 3.4, 0.18, 0.045, tone(0xecb451, base, 0.42));
     for (const e of [-1, 1]) strip(long / 2, e * (edge - 0.5), long, 0.14, 0.045, paintwork);
@@ -144,7 +155,7 @@ export function carriage(c: Colony, city: City, s: Street, id: number, level: Le
     }
   }
   // A dark gutter runs the whole kerb. What the wind brings lies against it in heaps, each thinning out at both ends.
-  const deep = { tern: 1.9, bastion: 1.6, suture: 1.3 }[world] ?? 1;
+  const deep = depths[terrain] ?? 1;
   for (const e of [-1, 1]) {
     if (!level) strip(long / 2, e * (edge - 0.17), long, 0.34, 0.036, tone(base, 0x1f2223, 0.55));
     for (let t = 2 + 9 * roll(15 + e, 0), i = 0; t < long - 5; i++) {
@@ -252,7 +263,7 @@ export function pavement(c: Colony, city: City, b: Block, level: Level): void {
   const { x, z } = middle(b),
     w = spanX(b),
     d = spanZ(b),
-    col = pave[c.world] ?? 0x74746c,
+    col = pave[c.terrain],
     seed = city.seed + b.id * 977;
   box(x, 0.02, z, w, 0.27, d, tone(col, 0x3a3c3c, 0.22));
   const slab = (r: Rect, y: number, tint: number) =>
@@ -410,7 +421,7 @@ export function vehicle(c: Colony, v: Car, level: Level): void {
 
 /** The road under each gate and the apron before it: worn lanes, a turning place, and the last checkpoint's marks. */
 export function gateway(c: Colony, city: City): void {
-  const base = surface[c.world] ?? 0x434546;
+  const base = surface[c.terrain] ?? 0x434546;
   for (const g of city.gates) {
     const u = cos(g.yaw),
       v = sin(g.yaw);

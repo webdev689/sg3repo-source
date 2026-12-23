@@ -1,7 +1,6 @@
 // The land of a mission's region, and the small moving picture of it that hangs on the planet's screen.
 import { missionTypes } from '../../client/src/mission/operations/deployments.ts';
-import { defaults, type Shape } from '../../client/src/mission/operations/geography.ts';
-import { provinces } from '../../client/src/mission/operations/provinces.ts';
+import type { Shape } from '../../client/src/mission/operations/geography.ts';
 import type { Pick } from './deployment.ts';
 import type { Draw } from './messages.ts';
 
@@ -14,7 +13,7 @@ const openings: Partial<Record<Shape, string>> = {
 };
 export const opening = (shape: Shape) => openings[shape] ?? 'ridge';
 /** A place to hold is planned where a city would be. */
-export const shapeOf = ({ world, held }: Pick): Shape => (held ? 'Fallen city' : defaults[provinces[world]!.id]);
+export const shapeOf = ({ held, shape }: Pick): Shape => (held ? 'Fallen city' : shape);
 
 export function portrait(pick: Pick, time: number, steady: boolean): Draw {
   const shape = shapeOf(pick);

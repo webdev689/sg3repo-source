@@ -2,14 +2,15 @@ import { SKY_WORLDS } from '../../platform/skyCatalog.ts';
 import { cl, sm, tau } from '../field/kit.ts';
 import type { Camera, G, Point } from '../render/g.ts';
 import { tone } from './ecology.ts';
-import { random } from './land.ts';
+import { random, windAt } from './land.ts';
+import { cast } from './provinces.ts';
 import type { Operation } from './layout.ts';
 
 /** The two horizontal components are the prevailing wind. The phase is a function
  * of the mission clock. Keep the field independent of camera location and view. */
 export function stormWave(seed: number, time: number): Point {
-  const heading = (((seed * 137) % 359) / 359) * tau;
-  return [Math.cos(heading), Math.sin(heading), (seed % 289) * 0.133 + time * 0.055];
+  const { x, z } = windAt(seed);
+  return [x, z, (seed % 289) * 0.133 + time * 0.055];
 }
 
 /** Match stormAt in the WebGPU mission shader. A band travels about 16 m/s.
@@ -21,34 +22,39 @@ export function weatherAt([u, v, phase]: Point, x: number, z: number): number {
   return 0.16 * strength + 0.84 * sm((strength - 0.29) / 0.47);
 }
 
-const climates = { rain: 1, snow: 2, dust: 3, ash: 4, shards: 5 } as const;
+const climates = { rain: 1, snow: 2, dust: 3, ash: 4, shards: 5, gale: 1 } as const;
 
+/** How much faster a storm planet's lightning comes: one flash in 7 to 12 seconds. */
+const galeRate = 2.5;
 /** One broad pulse per weather interval. Only rain-bearing clouds can illuminate. */
-export function sheetLight(seed: number, time: number) {
+export const sheetLight = (seed: number, time: number) => flash(seed, time).light;
+function flash(seed: number, time: number) {
   const period = 18.5 + (seed % 11) * 0.89;
   const t = time + (seed % 107) * 0.37;
-  return 1 - sm(Math.abs((t % period) - period / 2) / 0.62);
+  return { light: 1 - sm(Math.abs((t % period) - period / 2) / 0.62), count: Math.floor(t / period) };
 }
 
 type WeatherRegion = Pick<Operation, 'province' | 'seed'> & { missionSeed?: number; shape?: string };
 export function forecast(op: WeatherRegion, cam: Camera, time: number, setting = -1) {
   const p = op.province,
     sky = SKY_WORLDS.find((w) => w.id === p.id)!;
-  const rain = p.climate === 'rain',
+  const gale = p.climate === 'gale',
+    rain = gale || p.climate === 'rain',
     snow = p.climate === 'snow';
   const seed = op.missionSeed ?? op.seed;
   const wave = stormWave(seed, time);
   const front = setting >= 0 ? cl(setting) : weatherAt(wave, cam.x, cam.z);
   const visibility = Math.round(
-    (p.id === 'mire' ? 1130 : 1520) - (snow ? 1300 : p.id === 'mire' ? 815 : rain ? 1080 : 1150) * front,
+    (p.terrain === 'ocean' ? 1130 : 1520) - (snow ? 1300 : p.terrain === 'ocean' ? 815 : rain ? 1080 : 1150) * front,
   );
-  const haze = tone(p.haze, snow ? 0xc9dae4 : rain ? 0x80989b : p.climate === 'dust' ? 0xc18d56 : 0x9c746c, front);
-  const zenith = tone(p.sky, rain ? 0x25363f : snow ? 0x818d9c : 0x634340, front);
+  const thick = snow ? 0xc9dae4 : gale ? 0x5d688c : rain ? 0x80989b : p.climate === 'dust' ? 0xc18d56 : 0x9c746c;
+  const haze = tone(p.haze, cast(p, thick, 'haze'), front);
+  const zenith = tone(p.sky, gale ? 0x171a33 : rain ? 0x25363f : snow ? 0x818d9c : 0x634340, front);
   const weather = {
     wave,
     climate: climates[p.climate],
     fixed: setting >= 0,
-    lightning: rain ? sheetLight(seed, time) : 0,
+    lightning: rain ? sheetLight(seed, gale ? time * galeRate : time) : 0,
   };
   return {
     haze,
@@ -56,26 +62,51 @@ export function forecast(op: WeatherRegion, cam: Camera, time: number, setting =
     visibility,
     front,
     moons: sky.moons,
-    water: op.shape === 'Lava branches' ? 0xe74919 : p.water,
+    water: op.shape === 'Lava branches' && p.terrain !== 'cinder' ? 0xe74919 : p.water,
     weather,
   };
+}
+
+/** A stroke of lightning in the middle of a storm planet's flash. It stands out past the fighting, by the eye's part of
+ *  the land, and stays where it struck. */
+function stroke(g: G, seed: number, t: number, light: number) {
+  const r = random(flash(seed, t * galeRate).count * 7919 + seed),
+    near = (at: number) => Math.round(at / 400) * 400,
+    heading = r() * tau,
+    out = 230 + 170 * r();
+  let from: Point = [near(g.cam.x) + Math.cos(heading) * out, g.cam.y + 240, near(g.cam.z) + Math.sin(heading) * out];
+  const steps = 11,
+    drop = (from[1] + 8) / steps;
+  for (let i = 0; i < steps; i++) {
+    const to: Point = [from[0] + (r() - 0.5) * 34, from[1] - drop, from[2] + (r() - 0.5) * 34];
+    g.streak(from, to, 1.5, 1.5, 0xc6d2ff, light);
+    if (i > 2 && r() < 0.34) {
+      const tip: Point = [to[0] + (r() - 0.5) * 90, to[1] - drop * 1.4, to[2] + (r() - 0.5) * 90];
+      g.streak(to, tip, 0.9, 0.3, 0xc6d2ff, light * 0.6, 0);
+    }
+    from = to;
+  }
 }
 
 export function drift(g: G, op: WeatherRegion, t: number, air: ReturnType<typeof forecast>) {
   const r = random(op.seed + 710),
     climate = op.province.climate;
-  const rain = climate === 'rain',
+  const gale = climate === 'gale',
+    rain = gale || climate === 'rain',
     snow = climate === 'snow',
     dust = climate === 'dust',
     ash = climate === 'ash';
-  const amount = air.front;
+  const amount = air.front,
+    { lightning } = air.weather;
+  if (gale && lightning > 0.2 && amount > 0.2) stroke(g, op.missionSeed ?? op.seed, t, lightning * amount);
   const [u, v] = air.weather.wave;
   const speed = rain ? 22 : snow ? 3 : dust ? 0.68 : 1.15;
   // Integrate constant drift plus a periodic gust. Multiplying time by the
   // current storm intensity would make old particles jump as the front passes.
-  const wind = rain ? 4.8 : dust ? 9.5 : ash ? 5.2 : 6;
+  const wind = gale ? 13 : rain ? 4.8 : dust ? 9.5 : ash ? 5.2 : 6;
   const travel = wind * (t + 0.32 * Math.sin(t * 0.81));
   const wrap = (x: number, w: number) => x - w * Math.floor(x / w) - w * 0.5;
+  const grain = cast(op.province, rain ? 0xa6b2b5 : snow ? 0xe1e6e4 : dust ? 0xcf9761 : ash ? 0xa68e78 : 0xf68796);
   const c = g.cam,
     side = Math.cos(c.yaw),
     along = Math.sin(c.yaw);
@@ -91,17 +122,7 @@ export function drift(g: G, op: WeatherRegion, t: number, air: ReturnType<typeof
     // Draw from the same stream even for particles behind the camera.
     const width = rain ? 0.009 : 0.012 + r() * 0.026;
     if (d < 1.7 || d > 21 || dx * along - dz * side < 1) continue;
-    const color = rain
-      ? 0xa6b2b5
-      : snow
-        ? 0xe1e6e4
-        : dust
-          ? 0xcf9761
-          : ash
-            ? k % 4 === 0
-              ? 0xf7924b
-              : 0xa68e78
-            : 0xf68796;
+    const color = ash && k % 4 === 0 ? 0xf7924b : grain;
     // Taper at the wrapping planes and the near field. A gust no longer
     // moves a full-sized streak from the bottom of the frame to the top.
     const fade = sm((d - 1.7) / 2.9) * sm((21 - d) / 5) * sm((11 - Math.abs(dy)) / 2) * sm((amount * 650 - k) / 12);

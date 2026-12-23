@@ -5,6 +5,8 @@ import { artAt } from '../../client/src/platform/art.ts';
 import { fetchPart } from '../../client/src/gpu/conquestAtlas.ts';
 import type { Campaign } from '../../client/src/game/conquestTypes.ts';
 import { payload } from '../../client/src/mission/scene/quickOrbitals.ts';
+import type { Shape } from '../../client/src/mission/operations/geography.ts';
+import { landing } from '../../client/src/mission/operations/landings.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import { drawStarfarer } from '../../client/src/page/starfarerArt.ts';
 import { plainText } from '../../client/src/page/starfarerService.ts';
@@ -12,7 +14,6 @@ import { deployStyle } from './deployStyle.ts';
 import { briefView, key, planetView, squadView, tabs } from './deployViews.ts';
 import { Globe } from './globe.ts';
 import { drawHolo, groundAt, projection } from './holo.ts';
-import { landingSeed } from './landings.ts';
 import { difficulties } from './skirmish.ts';
 import type { SortiePage } from './sortiePage.ts';
 import type { Plan } from './sortiePlan.ts';
@@ -23,6 +24,8 @@ type Screen = 'planet' | 'brief' | 'squad';
 export interface Pick {
   world: number;
   seed: number;
+  /** The landform of the region's open ground. */
+  shape: Shape;
   held: boolean;
 }
 interface Vessel {
@@ -99,7 +102,8 @@ export class Deployment {
   }
 
   get pick(): Pick {
-    return { world: this.world, seed: landingSeed(this.world, this.region), held: this.held };
+    const { seed, shape } = landing(this.body.regions[this.region]!.id)!;
+    return { world: this.world, seed, shape, held: this.held };
   }
   /** The world and the region, as a mission's own cards name them. */
   get where() {
@@ -112,6 +116,16 @@ export class Deployment {
   /** Seconds the way out takes to arrive. */
   get arrival() {
     return difficulties[this.hard]![1];
+  }
+  /** The planets with ground, by their places in `provinces`: the chart's systems in turn, and each one's in turn. */
+  private get order(): number[][] {
+    const { systems, worlds } = this.data;
+    return systems.map(({ id }) =>
+      worlds
+        .filter(({ system }) => system === id)
+        .map((world) => provinces.findIndex((province) => province.id === world.id))
+        .filter((world) => world >= 0),
+    );
   }
   private get body() {
     const { id } = provinces[this.world]!;
@@ -249,6 +263,9 @@ export class Deployment {
       { squad, screen, mission } = this;
     const by = b < 0 ? -1 : 1;
     switch (what) {
+      case 'system':
+        this.choose(this.order[a]![0]!, 0);
+        break;
       case 'world':
         this.choose(a, 0);
         break;
@@ -263,8 +280,10 @@ export class Deployment {
         break;
       case 'step': {
         if (mission.on || squad.clock !== undefined) return;
-        if (screen === 'planet') this.choose((this.world + a + provinces.length) % provinces.length, 0);
-        else return this.show(a < 0 ? 'brief' : 'squad');
+        if (screen === 'planet') {
+          const all = this.order.flat();
+          this.choose(all.at((all.indexOf(this.world) + a) % all.length)!, 0);
+        } else return this.show(a < 0 ? 'brief' : 'squad');
         break;
       }
       case 'tab':
@@ -366,10 +385,10 @@ export class Deployment {
     const nav =
       screen === 'planet'
         ? tabs(
-            provinces.map(({ name }) => name),
-            this.world,
-            'world',
-            'Planet',
+            this.data.systems.map(({ name }) => name),
+            this.order.findIndex((worlds) => worlds.includes(this.world)),
+            'system',
+            'Star system',
           )
         : tabs(going ? ['Map'] : ['Briefing', 'Squad'], screen === 'squad' ? 1 : 0, 'tab', 'Deployment', set);
     const inner =
@@ -377,6 +396,10 @@ export class Deployment {
         ? planetView({
             world: body,
             system: this.data.systems.find(({ id }) => id === body.system)?.name ?? body.system,
+            planets: this.order
+              .find((worlds) => worlds.includes(this.world))!
+              .map((world) => ({ world, name: provinces[world]!.name, on: world === this.world })),
+            terrain: provinces[this.world]!.terrain,
             names: body.regions.map(({ name }) => name),
             region: this.region,
             held: this.held,
@@ -385,7 +408,13 @@ export class Deployment {
           })
         : screen === 'brief'
           ? briefView({
-              ...{ id: body.id, held: this.held, hard: this.hard, going, seed: mission.seed },
+              ...{
+                terrain: provinces[this.world]!.terrain,
+                held: this.held,
+                hard: this.hard,
+                going,
+                seed: mission.seed,
+              },
               storm: provinces[this.world]!.storm,
               todo: this.making ? [] : mission.todo,
               waiting: this.waiting,
@@ -418,6 +447,9 @@ export class Deployment {
       panel.querySelectorAll('.dpBody,.dpBody>article').forEach((made, i) => (made.scrollTop = scrolls[i] ?? 0));
     this.place();
     this.say();
+    const bar = page.querySelector('nav')!,
+      tab = bar.querySelector<HTMLElement>('[aria-selected=true]');
+    if (tab) bar.scrollLeft = tab.offsetLeft + (tab.offsetWidth - bar.clientWidth) / 2;
     this.paint();
     if (!focus) return;
     const again =

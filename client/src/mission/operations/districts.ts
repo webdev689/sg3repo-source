@@ -24,10 +24,11 @@ export const belts = [
   'Conifer line',
   'Basalt fans',
   'Glass flats',
+  'Scoured shelf',
 ] as const;
 export const tint = [
   0, 0x6f8553, 0x355743, 0x565052, 0xb09859, 0x6c2c43, 0x655b4b, 0x83a68e, 0xc4d4dc, 0x472e2d, 0xd3a466, 0x50675d,
-  0x634240, 0x873e55,
+  0x634240, 0x873e55, 0x565f7d,
 ];
 export function zones(op: Operation) {
   const { extent, count } = gridOf(op);
@@ -35,8 +36,7 @@ export function zones(op: Operation) {
   if (!isRegion(op)) return result;
   const growth = op.landmarks.find((h) => h.kind === 'overrun')!,
     farm = op.landmarks.find((h) => h.kind === 'village')!;
-  const p = op.province.id,
-    climate = op.province.climate;
+  const { terrain, climate } = op.province;
   const sick = op.sites.find((h) => h.kind === 'siphon')!;
   const f = Math.sin(farm.angle),
     c = Math.cos(farm.angle);
@@ -57,26 +57,28 @@ export function zones(op: Operation) {
         (x - growth.x) ** 2 + (z - growth.z) ** 2 < (105 + t * 135) ** 2 ||
         (x - sick.x) ** 2 + (z - sick.z) ** 2 < (58 + t * 84) ** 2;
       let code = 0;
-      if (infected || (p === 'suture' && moisture > 0.64)) code = 5;
+      if (infected || (terrain === 'crystal' && moisture > 0.64)) code = 5;
       else if (
-        (p === 'briar' || p === 'mire') &&
+        (terrain === 'spore' || terrain === 'ocean') &&
         Math.abs(u) < 158 + 54 * t &&
         Math.abs(v) < 118 + 48 * moisture &&
         slope < 3.32 &&
         y > 2
       )
         code = 4;
-      else if (p === 'tern' && y + 18 * t > 52) code = 8;
-      else if (slope > 3.6) code = p === 'rusk' ? 12 : 3;
-      else if (y < 6) code = climate === 'rain' ? 7 : p === 'rusk' ? 9 : 3;
+      else if (terrain === 'frost' && y + 18 * t > 52) code = 8;
+      else if (slope > 3.6) code = terrain === 'cinder' ? 12 : 3;
+      else if (y < 6) code = climate === 'rain' ? 7 : terrain === 'cinder' ? 9 : 3;
       else if (climate === 'rain') {
         if (y < 19 && moisture > 0.35) code = 1;
         else if (moisture > 0.455 && y < 93) code = 2;
         else if (y > 72 && moisture > 0.4) code = 11;
-      } else if (p === 'bastion') code = moisture > 0.51 ? 10 : 0;
-      else if (p === 'rusk') code = t > 0.61 ? 9 : 12;
-      else if (p === 'tern') code = t > 0.5 ? 11 : 3;
-      else if (p === 'suture') code = t > 0.57 ? 13 : 0;
+      } else if (terrain === 'desert') code = moisture > 0.51 ? 10 : 0;
+      else if (terrain === 'cinder') code = t > 0.61 ? 9 : 12;
+      else if (terrain === 'frost') code = t > 0.5 ? 11 : 3;
+      else if (terrain === 'crystal') code = t > 0.57 ? 13 : 0;
+      // What grows on a storm planet keeps to the hollows, out of the wind.
+      else if (terrain === 'storm') code = moisture > 0.56 && y < 48 ? 11 : t > 0.5 ? 14 : 3;
       if (op.reserved[k]) code = 6;
       result[k] = code;
     }
@@ -228,27 +230,32 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
   for (const side of [-1, 1]) {
     const x = side * 9,
       z = h.radius - 6;
-    switch (op.province.id) {
-      case 'briar':
-      case 'mire':
+    switch (op.province.terrain) {
+      case 'spore':
+      case 'ocean':
         for (let j = 0; j < 3; j++) bar([x + j * 0.45, 0, z], [x + j * 0.45, 2.8 + j * 0.32, z], 0.075, 0x695744);
-        box(x + 0.44, 2.5, z, 1.7, 0.64, 0.1, op.province.id === 'briar' ? 0xcb913e : 0x3d9395);
+        box(x + 0.44, 2.5, z, 1.7, 0.64, 0.1, op.province.terrain === 'spore' ? 0xcb913e : 0x3d9395);
         break;
-      case 'tern':
+      case 'frost':
         box(x, 0.48, z, 4, 0.96, 0.74, 0x546879);
         box(x, 1.06, z, 4.25, 0.28, 0.94, 0xcee6ef);
         bar([x, 0, z], [x, 4, z], 0.064, 0xd16b38);
         break;
-      case 'bastion':
+      case 'desert':
         box(x, 1.45, z, 0.22, 3.6, 0.25, 0x6f4931);
         box(x, 2.62, z, 3.48, 1.16, 0.15, 0xae5e36, 0.12, 0, 0.09);
         break;
-      case 'rusk':
+      case 'cinder':
         box(x, 0.58, z, 4.5, 1.26, 1.33, 0x433937);
         box(x, 0.83, z, 4.58, 0.28, 1.41, 0xff963d);
         break;
-      case 'suture':
+      case 'crystal':
         for (let j = 0; j < 5; j++) bar([x + j * 0.6, 0, z], [x + j * 0.53, 0.8 + r() * 4, z + 1.45], 0.14, 0xb6344c);
+        break;
+      case 'storm':
+        bar([x, 0, z], [x, 7.4, z], 0.09, 0x8f9aaa);
+        for (let j = 0; j < 4; j++) box(x, 3.1 + j * 0.42, z, 0.5, 0.16, 0.5, 0xe2b13c, 0.785);
+        bar([x + 1.5, 0, z], [x, 4.6, z], 0.05, 0xb0744a);
         break;
     }
   }

@@ -16,23 +16,25 @@ import {
   yellow,
   type SiteKit,
 } from './siteKit.ts';
+import type { Terrain } from './provinces.ts';
 
 export const sides = [-1, 1] as const;
 export const asphalt = 0x424344;
 export const char = 0x292528;
 export const glass = glazed(0x23373b);
 
-export function colony(kit: SiteKit, world: string) {
+export function colony(kit: SiteKit, terrain: Terrain) {
   const { box, tri, quad, bar, rnd, drum } = kit;
-  const palettes: Record<string, readonly [number, number, number]> = {
-    briar: [0x547060, 0xbd7240, 0xc0b393],
-    mire: [0x387776, 0xe79950, 0x99ac9d],
-    tern: [0x66809c, 0xee6c39, 0xbecfd1],
-    rusk: [0x883f2a, 0xe5ad52, 0x8a7968],
-    bastion: [0xb68150, 0x439698, 0xcfb689],
-    suture: [0x65495b, 0xb75e40, 0x99928a],
+  const palettes: Record<Terrain, readonly [number, number, number]> = {
+    spore: [0x547060, 0xbd7240, 0xc0b393],
+    ocean: [0x387776, 0xe79950, 0x99ac9d],
+    frost: [0x66809c, 0xee6c39, 0xbecfd1],
+    cinder: [0x883f2a, 0xe5ad52, 0x8a7968],
+    desert: [0xb68150, 0x439698, 0xcfb689],
+    crystal: [0x65495b, 0xb75e40, 0x99928a],
+    storm: [0x4a5f7e, 0xe2b13c, 0xa3adba],
   };
-  const [paint, accent, wallTint] = palettes[world] ?? palettes.briar!;
+  const [paint, accent, wallTint] = palettes[terrain];
   const local = lattice({ quad, tri, rod: bar });
   function breach(x: number, z: number, size: number, amount: number) {
     for (let i = 0; i < amount; i++) {
@@ -143,6 +145,6 @@ export function colony(kit: SiteKit, world: string) {
       if (rnd() < 0.45) kit.crate(u, z, paint, 0.97);
     }
   }
-  return { ...kit, world, paint, accent, wallTint, breach, rubble, stain, light, fence, tank, awning, caseLine };
+  return { ...kit, terrain, paint, accent, wallTint, breach, rubble, stain, light, fence, tank, awning, caseLine };
 }
 export type Colony = ReturnType<typeof colony>;

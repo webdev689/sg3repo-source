@@ -19,7 +19,7 @@ function draw(hp: (id: string) => number, seed = 38, angle = 0, level: Level = 0
   const data = capture((g) => {
     const kit = siteKit(g, 0, 0, 0, angle, seed);
     mirror = kit.mirror;
-    ramparts(colony(kit, 'briar'), chain, hp, 0, chain.length, level);
+    ramparts(colony(kit, 'spore'), chain, hp, 0, chain.length, level);
   });
   return { data, mirror };
 }

@@ -23,6 +23,7 @@ globalThis.OffscreenCanvas = class {
 } as unknown as typeof OffscreenCanvas;
 const { menuOf } = await import('./menuState.ts');
 const { askedHold, Deployment } = await import('./deployment.ts');
+const { landing } = await import('../mission/operations/landings.ts');
 
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
 const OPTIONS = { assist: false, story: false, steady: false };
@@ -30,7 +31,7 @@ const FILE = { version: 3, alias: 'Mercer', save: 'pad', starter: 'Dorset' };
 const pen = {} as FieldG;
 
 const landed = (file: unknown = FILE) => {
-  const mission = new Deployment(missionFrom(MODULE), pen, 7031, file);
+  const mission = new Deployment(missionFrom(MODULE), pen, askedHold('?operation=hold&seed=7031')!, file);
   return { mission, first: mission.land(OPTIONS) };
 };
 
@@ -43,12 +44,14 @@ function until(mission: Sortie, input: MissionInput, done: (step: NonNullable<Re
   return assert.fail('it never came');
 }
 
-test('an address asks for a hold, and only in whole seeds', () => {
-  assert.equal(askedHold('?operation=hold&seed=7031'), 7031);
+test('an address asks for a hold by a place of the galaxy map or by a whole seed', () => {
+  assert.equal(askedHold('?operation=hold&seed=7031')!.seed, 7031);
+  assert.deepEqual(askedHold('?operation=hold&at=cairn/stone-choir&seed=1'), landing('cairn/stone-choir'));
+  assert.equal(askedHold('?operation=hold&at=aurum/crown-spar&seed=9')!.seed, 9, 'a gas giant has no ground');
   assert.equal(askedHold('?operation=other&seed=7031'), undefined);
   assert.equal(askedHold(''), undefined);
   for (const odd of ['?operation=hold', '?operation=hold&seed=-1', '?operation=hold&seed=one'])
-    assert.ok(Number.isInteger(askedHold(odd)), odd);
+    assert.ok(Number.isInteger(askedHold(odd)!.seed), odd);
 });
 
 test('the soldier of the file lands as deployed, and a player with none lands armed all the same', () => {

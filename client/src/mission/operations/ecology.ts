@@ -11,6 +11,7 @@ import { gridOf, random, step, type XZ } from './land.ts';
 import { gapTo } from './regions.ts';
 import { zones, tint, isRegion } from './districts.ts';
 import type { Operation } from './layout.ts';
+import { cast, type Terrain } from './provinces.ts';
 
 export function tone(a: number, b: number, t: number, shade = 1) {
   function value(n: number) {
@@ -18,8 +19,17 @@ export function tone(a: number, b: number, t: number, shade = 1) {
   }
   return (value(16) << 16) | (value(8) << 8) | value(0);
 }
-/** The bare earth of a yard in each climate. */
-export const trodden = (world: string) => (world === 'tern' ? 0x7d8486 : world === 'bastion' ? 0x9a6f48 : 0x68594a);
+/** What the planets of a terrain share, under the colours of their own land: worn earth, a foot trail, the shore, the
+ *  gravel beside a road, and the beds a cliff shows where they are not its cap rock. */
+export const earth: Record<Terrain, { bare: number; trail: number; shore: number; berm: number; bed?: number }> = {
+  spore: { bare: 0x68594a, trail: 0x916649, shore: 0x655342, berm: 0x716047 },
+  ocean: { bare: 0x68594a, trail: 0x916649, shore: 0x655342, berm: 0x716047 },
+  frost: { bare: 0x7d8486, trail: 0x8396a0, shore: 0x728995, berm: 0x8b8985, bed: 0x8ba5c0 },
+  desert: { bare: 0x9a6f48, trail: 0x916649, shore: 0x655342, berm: 0xb17c4d, bed: 0xe3a262 },
+  cinder: { bare: 0x68594a, trail: 0x916649, shore: 0x492523, berm: 0x4a3932, bed: 0x934728 },
+  crystal: { bare: 0x68594a, trail: 0x916649, shore: 0x655342, berm: 0x716047 },
+  storm: { bare: 0x4f5361, trail: 0x6a6c7c, shore: 0x4b5268, berm: 0x5b5f6d },
+};
 export function paintField(op: Operation) {
   const { count, extent } = gridOf(op);
   const { heights: h, land, province: p } = op;
@@ -37,9 +47,15 @@ export function paintField(op: Operation) {
     }
     return most;
   };
-  const shore =
-    p.id === 'rusk' || land.formation === 'Lava branches' ? 0x492523 : p.id === 'tern' ? 0x728995 : 0x655342;
-  const beds = p.id === 'bastion' ? 0xe3a262 : p.id === 'tern' ? 0x8ba5c0 : p.id === 'rusk' ? 0x934728 : p.land[4];
+  // A city's ground, a farm's and a scar's are the same on every planet.
+  const cover = tint.map((colour, zone) => (zone > 3 && zone < 7 ? colour : cast(p, colour))),
+    { bed } = earth[p.terrain],
+    [bare, trail, coast, berm] = (['bare', 'trail', 'shore', 'berm'] as const).map((part) =>
+      cast(p, earth[p.terrain][part]),
+    ) as [number, number, number, number];
+  const shore = land.formation === 'Lava branches' ? earth.cinder.shore : coast,
+    beds = bed === undefined ? p.land[4] : cast(p, bed),
+    thicket = cast(p, 0x30483b);
   for (const line of op.trails)
     for (const v of line) wear[Math.round((v.x + extent) / step) + count * Math.round((v.z + extent) / step)] = 1;
   for (let j = 0; j < count; j++)
@@ -59,10 +75,10 @@ export function paintField(op: Operation) {
       let colour = tone(
         p.land[1],
         p.land[2],
-        p.id === 'tern' ? sm((level - 0.31) * 3) : sm((field - 0.12) * 1.26 + level * 0.23),
+        p.terrain === 'frost' ? sm((level - 0.31) * 3) : sm((field - 0.12) * 1.26 + level * 0.23),
       );
       colour = tone(p.land[0], colour, sm((y + 4 * grain - 1) / 10));
-      if (p.id === 'briar' || p.id === 'mire') colour = tone(colour, 0x30483b, sm((g - 0.55) * 3.8) * 0.65);
+      if (p.terrain === 'spore' || p.terrain === 'ocean') colour = tone(colour, thicket, sm((g - 0.55) * 3.8) * 0.65);
       const cut = sm((tilt - 0.28 + grain * 0.14) * 1.8);
       colour = tone(colour, tone(p.land[3], p.land[4], 0.18 + shelf * 0.12 + g * 0.17), cut);
       if (y > 75) colour = tone(colour, p.land[4], sm((y - 75) / 83) * (0.8 - cut * 0.63));
@@ -71,12 +87,12 @@ export function paintField(op: Operation) {
       if (zone && zone !== 6)
         colour = tone(
           colour,
-          tint[zone]!,
+          cover[zone]!,
           (zone === 5 ? 0.62 : zone === 4 ? 0.76 : zone === 2 ? 0.5 : zone === 8 ? 0.79 : 0.38) * (1 - 0.5 * cut),
         );
       if (zone === 4 && farm) colour = cropped(farm, x, z, colour);
-      if (worn) colour = tone(colour, trodden(p.id), 0.65 * worn);
-      if (wear[idx] === 1 || wear[idx] === 3) colour = tone(colour, p.id === 'tern' ? 0x8396a0 : 0x916649, 0.46);
+      if (worn) colour = tone(colour, bare, 0.65 * worn);
+      if (wear[idx] === 1 || wear[idx] === 3) colour = tone(colour, trail, 0.46);
       // Bedding follows a gently folded plane through the slopes. Use wide layers on
       // very steep ground so each band spans several four-metre samples.
       if (cut > 0) {
@@ -84,7 +100,7 @@ export function paintField(op: Operation) {
         const band = 0.5 + 0.5 * Math.sin(0.152 * rise + 0.88 * Math.sin(rise * 0.05));
         const exposed = sm((band - 0.38) * 2.1) * sm((grain - 0.205) * 2.65);
         const seam = sm((0.26 - band) * 4);
-        colour = tone(colour, beds, cut * exposed * (p.id === 'bastion' ? 0.4 : 0.24), 1 - cut * 0.19 * seam);
+        colour = tone(colour, beds, cut * exposed * (p.terrain === 'desert' ? 0.4 : 0.24), 1 - cut * 0.19 * seam);
       }
       if (zone !== 6 && y < 6) {
         const bank = sm((4.8 + 4.5 * (grain - 0.5) - y) * 0.38);
@@ -95,9 +111,7 @@ export function paintField(op: Operation) {
       const verge = op.lanes[idx]!;
       if (verge < 20 && zone !== 6 && y > 1) {
         const blend = sm((14.5 + 8 * (grain - 0.5) - verge) * 0.14) * (1 - cut);
-        const gravel =
-          p.id === 'tern' ? 0x8b8985 : p.id === 'bastion' ? 0xb17c4d : p.id === 'rusk' ? 0x4a3932 : 0x716047;
-        colour = tone(colour, gravel, 0.53 * blend);
+        colour = tone(colour, berm, 0.53 * blend);
       }
       // Sweep back towards the local solar bearing. Narrow crevices stay in shade.
       let occlusion = 0;
@@ -219,8 +233,8 @@ export function groundTile(
     }
   };
   // Three scales of colony. A plant can survive only where its roots, slope and moisture agree.
-  const wild = province.id === 'briar' || province.id === 'mire',
-    infested = province.id === 'suture';
+  const wild = province.terrain === 'spore' || province.terrain === 'ocean',
+    infested = province.terrain === 'crystal';
   // The candidate count, RNG calls, and the shape of every rock, tree and
   // crystal remain identical on either side of the view-distance threshold.
   const density = wild ? 364 : infested ? 123 : 97;
@@ -263,12 +277,25 @@ export function groundTile(
       }
       continue;
     }
+    if (province.terrain === 'storm' && k % 23 === 9 && slope < 0.6) {
+      // Where lightning went to ground it left a stand of glass, with the soil round it burnt.
+      shadow(x, z, 4.6, 0.42);
+      for (let t = 0; t < 4; t++) {
+        const [u, v, tall] = [x + (r() - 0.5) * 1.7, z + (r() - 0.5) * 1.7, 0.7 + r() * 2.1];
+        const foot: Point = [u, op.height(u, v) - 0.3, v];
+        g.rod(foot, [u + (r() - 0.5) * tall, y + tall, v + (r() - 0.5) * tall], 0.05 + r() * 0.08, 0xb4c3ea, 4);
+      }
+      continue;
+    }
     if (slope < 1.21 && k % 7 === 0 && (slope > 0.43 || cluster > 0.6 || (!wild && r() < 0.6))) {
       const w = Math.min(lane - 6, 0.66 + r() ** 2 * (slope > 0.65 ? 7 : 3.6));
       shadow(x, z, w, 0.19);
-      if (w > 1.5 && province.id !== 'briar' && province.id !== 'mire') {
-        const top = province.id === 'tern' ? 0xc4dbe0 : province.land[4];
-        const h = w * (0.48 + Math.min(slope, 1.8) * 0.44) * (province.id === 'bastion' ? 1.85 : 1),
+      if (w > 1.5 && province.terrain !== 'spore' && province.terrain !== 'ocean') {
+        const top = province.terrain === 'frost' ? cast(province, 0xc4dbe0) : province.land[4];
+        const h =
+            w *
+            (0.48 + Math.min(slope, 1.8) * 0.44) *
+            (province.terrain === 'desert' ? 1.85 : province.terrain === 'storm' ? 1.7 : 1),
           color = province.land[3],
           tilt = r() * 0.36;
         const pt = (i: number, m: number, y0: number): Point => {
@@ -292,7 +319,10 @@ export function groundTile(
     }
     if (
       slope > 0.88 ||
-      (!axis && ((!wild && q < 0.47) || (province.id === 'tern' && y > 36) || (province.id === 'rusk' && r() < 0.68)))
+      (!axis &&
+        ((!wild && q < 0.47) ||
+          (province.terrain === 'frost' && y > 36) ||
+          (province.terrain === 'cinder' && r() < 0.68)))
     )
       continue;
     const grove =
