@@ -11,6 +11,11 @@ export const COURT = 'court';
 /** How many share one Sol Court, as the owner set it. */
 export const COURT_PLACES = 16;
 
+/** The deck a Company shares, aboard its leader's vessel. The accounts name the room after the Company, so only a
+ *  ticket given to one of its members names it. */
+export const VESSEL = 'vessel';
+export const vesselRoom = (company: string): string => `${VESSEL}-${company}`;
+
 /** The game a room keeps each commander's file for, as the accounts name it, and as the game's own store keys it when
  *  it plays alone: The Hollow Orbit, as its third version saves it. */
 const SAVED_GAME = 'hollow-orbit.3';

@@ -37,7 +37,7 @@ test('an invitation that ran out and a place in the city no copy says is held ar
   await named('Navigator');
   await ask('POST', '/v1/social/ask', { token, body: { ask: 'invite', name: 'Navigator' } });
   const { id } = (await deps.database.prepare('SELECT id FROM accounts').first<{ id: string }>())!;
-  await stay(deps.database, 1, [{ account: id, network: 'home' }], [], clock.now);
+  await stay(deps.database, 1, [{ account: id, network: 'home', slot: 0 }], [], clock.now);
   await sweep(deps.database, clock.now + PLACE_MS - 1);
   assert.deepEqual([await rows('company_invites'), await rows('places')], [1, 1]);
   await sweep(deps.database, clock.now + INVITE_MS + 1);

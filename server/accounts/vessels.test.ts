@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { savedGame, vesselRoom } from '../../shared/rooms/roomNames.ts';
+import { accounts } from './accountsForTests.ts';
+import { keepSave } from './saves.ts';
+import { aboard } from './vessels.ts';
+
+/** Two players in a Company Ada leads, and a third in none. */
+async function company() {
+  const made = accounts();
+  const { deps, clock } = made;
+  const [tokens, ids] = [{} as Record<string, string>, {} as Record<string, string>];
+  for (const [index, name] of ['Ada', 'Ben', 'Cal'].entries()) {
+    const token = (tokens[name] = await made.named(name, `198.51.100.${index}`));
+    ids[name] = ((await made.ask('GET', '/v1/me', { token })).body as { account: { id: string } }).account.id;
+  }
+  const ask = (name: string, asked: string, whom: string) =>
+    made.ask('POST', '/v1/social/ask', { body: { ask: asked, name: whom }, token: tokens[name]! });
+  await ask('Ada', 'invite', 'Ben');
+  await ask('Ben', 'accept', 'Ada');
+  const { id } = (await deps.database.prepare('SELECT id FROM companies').first<{ id: string }>())!;
+  const ticket = async (name: string, room = 'vessel') => {
+    const { status, body } = await made.ask('POST', '/v1/ticket', { body: { room }, token: tokens[name]! });
+    return [status, body['room'] ?? body['error']];
+  };
+  const keep = async (name: string, slot: number, file: object) => {
+    clock.now += 1000;
+    assert.ok(await keepSave(deps.database, ids[name]!, savedGame(slot), JSON.stringify(file), clock.now));
+  };
+  /** The vessel's room says these are aboard, each with the commander in a slot. */
+  const says = async (...there: [name: string, slot: number][]) => {
+    const people = there.map(([name, slot]) => ({ account: ids[name]!, network: name, slot }));
+    const { gone, vessel } = await aboard(deps.database, id, people);
+    return { gone: Object.keys(ids).filter((name) => gone.includes(ids[name]!)), vessel };
+  };
+  return { ask, id, ticket, keep, says };
+}
+
+const file = (vessel: string, livery: number, pledge: string | null = null, cleared = true) => ({
+  cleared,
+  pledge,
+  intro: { vessel, livery },
+});
+
+test('only a Company is given a ticket for its vessel, and none names one', async () => {
+  const { ask, id, ticket } = await company();
+  for (const name of ['Ada', 'Ben']) assert.deepEqual(await ticket(name), [200, vesselRoom(id)], name);
+  assert.deepEqual(await ticket('Cal'), [403, 'You are not in a Company.']);
+  assert.equal((await ticket('Ben', vesselRoom(id)))[0], 400);
+  await ask('Ben', 'leave', 'Ada');
+  assert.equal((await ticket('Ben'))[0], 403);
+});
+
+test('one who is not in the Company, or no longer, is let go from its vessel', async () => {
+  const { ask, says } = await company();
+  assert.deepEqual((await says(['Ada', 0], ['Ben', 0])).gone, []);
+  assert.deepEqual((await says(['Ada', 0], ['Cal', 0])).gone, ['Cal']);
+  await ask('Ada', 'remove', 'Ben');
+  assert.ok((await says(['Ada', 0], ['Ben', 0])).gone.includes('Ben'));
+});
+
+test('the vessel is that of the commander its leader has aboard, else the one they played last', async () => {
+  const { keep, says } = await company();
+  assert.equal((await says(['Ben', 0])).vessel, null, 'they have none');
+  await keep('Ada', 0, file('Night Heron', 3, 'Jovian'));
+  await keep('Ada', 2, file('Grey Tern', 1));
+  await keep('Ada', 3, file('Unflown', 1, null, false));
+  await keep('Ben', 0, file('Not This One', 2));
+  assert.deepEqual((await says(['Ben', 0])).vessel, { name: 'Grey Tern', livery: 1, pledge: null });
+  assert.deepEqual((await says(['Ada', 0], ['Ben', 0])).vessel, { name: 'Night Heron', livery: 3, pledge: 'Jovian' });
+});
+
+test('a vessel from before they were named is the Iron Vow, and a name others should not read is none', async () => {
+  const { keep, says } = await company();
+  await keep('Ada', 0, { cleared: true, pledge: null });
+  assert.deepEqual((await says(['Ada', 0])).vessel, { name: 'Iron Vow', livery: 0, pledge: null });
+  await keep('Ada', 0, file('Fuck You', 2));
+  assert.equal((await says(['Ada', 0])).vessel?.name, '');
+});

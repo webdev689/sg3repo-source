@@ -6,7 +6,7 @@ import { ARMORY } from '../mission/arms/sheets.ts';
 // plays the ticks its time adds up to at the rules' 60 a second, each with the controls held, and paints the run the
 // way `frame(t)` does: not while it is paused or down. Loaded by the thread's entry while the device is asked for.
 import { realClock } from '../../../shared/rooms/clock.ts';
-import { COURT, RUN } from '../../../shared/rooms/roomNames.ts';
+import { COURT, RUN, VESSEL } from '../../../shared/rooms/roomNames.ts';
 import { sizeCanvas } from '../platform/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
@@ -40,6 +40,7 @@ import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts
 import type { Platform } from '../platform/platform.ts';
 import { loadMission, type MissionInput, type MissionOptions } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
+import { DeckCompany } from './deckCompany.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming } from './homecoming.ts';
@@ -52,6 +53,7 @@ import { crewUpdates } from './foundry.ts';
 import { FoundryPlayer } from './foundryPlayer.ts';
 import { shipProfiles } from './shipProfiles.ts';
 import { sparked } from './sparks.ts';
+import { vesselAccess } from './vesselAccess.ts';
 import { warmUp } from './warmUp.ts';
 
 /** The settings before the page says its own: the reference's. */
@@ -146,7 +148,11 @@ export async function runGame(
         )
       : undefined;
   const social = accounts && new SocialLink(accounts, realClock);
-  addEventListener('online', () => [link, court].forEach((room) => room?.networkBack()));
+  const company =
+    place.kind === 'online' && accounts && social
+      ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
+      : null;
+  addEventListener('online', () => [link, court, company].forEach((room) => room?.networkBack()));
   const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court));
   let portraitAt = '';
   let actorRequest = 0;
@@ -161,7 +167,9 @@ export async function runGame(
         if (said.kind === 'menu' && menu?.kind === 'commanders')
           return platform.menus({ ...said, menu: { ...menu, refused: menu.refused ?? lost } });
         platform.menus(
-          said.kind === 'menu' && menu?.kind === 'paused' && friends ? { ...said, menu: friends.opens(menu) } : said,
+          said.kind === 'menu' && menu?.kind === 'paused' && friends
+            ? { ...said, menu: friends.opens(company?.over(menu) ?? menu) }
+            : said,
         );
         if (menu?.kind === 'account' && lost) platform.menus({ kind: 'accountRefused', why: lost });
       },
@@ -344,7 +352,16 @@ export async function runGame(
         if (friends && shell.run) {
           const free = !shell.route && transfer < 0 && home.canVisit(shell);
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
-          friends.frame(menu, home.court(shell.profile?.alias ?? ''));
+          const { p, step, profile, dead } = shell.run;
+          const deck = !home.active && !dead && stageOf(step).screen === 'hub' && vesselAccess(shell.run) === 'command';
+          company?.frame(
+            deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null,
+            profile.look,
+            !!shell.route,
+          );
+          friends.frame(menu, home.court(shell.profile?.alias ?? '') ?? company?.roster(shell.profile) ?? null);
+          const aboard = free ? company?.arrival() : null;
+          if (aboard) platform.menus({ kind: 'news', text: aboard });
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
         const run = shell.run;
@@ -392,10 +409,11 @@ export async function runGame(
           shell.prefs.steady,
           shell.prefs.shake,
         );
-        const { profile, saved } = shipProfiles(shell, platform, commanders.slot);
+        const { profile: own, saved } = shipProfiles(shell, platform, commanders.slot);
+        const profile = own && (company?.fly(own) ?? own);
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
-          if (galaxy.draw(layers, stamps, shell, screen, deckForeground, profile ?? undefined)) {
+          if (galaxy.draw(layers, stamps, shell, screen, deckForeground, profile ?? undefined, company?.aboard)) {
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
             return;
           }
@@ -427,10 +445,12 @@ export async function runGame(
             poster,
             video: filmOf(platform.film, poster),
             bridge: layers.bridge,
+            aboard: company?.aboard,
             screen,
           });
           if (shown.deckCamera) galaxy.lens(shown.deckCamera);
-          home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon);
+          if (!shell.wrist.active && !shell.orbitalsOpen) company?.names(layers.ctx, screen, shell.touchMode);
+          home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile);
           if (!home.active) galaxy.deckPrompt(layers.ctx, screen, shell);
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });

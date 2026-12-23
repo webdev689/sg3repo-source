@@ -3,7 +3,7 @@
 
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES, type Close } from '../../shared/rooms/closes.ts';
-import { COURT, runRoom } from '../../shared/rooms/roomNames.ts';
+import { COURT, runRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import { addressKey, addressOf, networkKey } from '../accounts/address.ts';
 import type { Counter } from '../accounts/limits.ts';
 import { pageAllowed } from '../accounts/pages.ts';
@@ -25,13 +25,20 @@ export type Front = { readonly answer: Response } | { readonly refuse: Close } |
 
 const ROOM_PATH = /^\/room\/([^/]+)$/;
 
-/** A player's own room: named after their account, whose ticket alone joins it. */
-const RUN_ROOM = new RegExp(`^${runRoom('')}[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`);
+/** A player's own room, named after their account, or their Company's vessel, named after it: a ticket for either is
+ *  given to them alone. */
+const OWN_ROOM = new RegExp(`^(${runRoom('')}|${vesselRoom('')})([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$`);
 
 /** The room a request asks to join, by its address, `/room/<name>`, if it is one that exists. */
 export function roomOf(url: string): string | null {
   const name = ROOM_PATH.exec(new URL(url).pathname)?.[1];
-  return name !== undefined && (name === COURT || RUN_ROOM.test(name)) ? name : null;
+  return name !== undefined && (name === COURT || OWN_ROOM.test(name)) ? name : null;
+}
+
+/** The Company whose vessel the room `name` is, or null for any other room. */
+export function companyAboard(name: string): string | null {
+  const [, kind, company] = OWN_ROOM.exec(name) ?? [];
+  return kind === vesselRoom('') ? (company ?? null) : null;
 }
 
 /** What a copy of the city with no place for the player answers, for the next to be asked. */
@@ -93,8 +100,9 @@ export async function front(request: Request, settings: FrontSettings): Promise<
   const room = roomOf(request.url);
   if (room === null) return { refuse: CLOSES.unknownRoom };
   const address = addressOf(request);
-  // The city's joins are counted apart, so a home whose pages keep asking for it still joins its own stories.
-  const apart = room === COURT ? `${COURT} ` : '';
+  // Joins of the places players share are counted apart, so a home whose pages keep asking for them still joins its own
+  // stories.
+  const apart = room === COURT || companyAboard(room) ? `${COURT} ` : '';
   const counted =
     (await settings.JOINS.limit({ key: apart + addressKey(address) })).success &&
     (await settings.NETWORK_JOINS.limit({ key: apart + networkKey(address) })).success;

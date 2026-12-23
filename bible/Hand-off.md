@@ -48,6 +48,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Friends and Companies** ([[Friends and Companies]]), from the pause menu's Social tab: a friend added by username or
   from their card in the city, blocks, a Company of up to four, and joining a friend's city. Friends and a Company land
   in the same copy, a dropped player finds their own again, and no one connection fills every copy.
+- **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
+  ([[Only a Company Boards Its Leader's Vessel]]).
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
 - **Operations, a study of whole regions, is in the repository but not in the game** ([[Operations]]): six worlds, eight
@@ -56,10 +58,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
-- **Playing together, the vessel next**: a Company of four aboard one vessel, then missions of up to four as they are
-  made ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]), and a planet's orbit of 50,
-  once measured to run smoothly ([[Up to 50 Players See Each Other in a Planet's Orbit]]). With the vessel comes who
-  may board it, which No Shores had as a setting ([[Friends, Blocks and Companies]]).
+- **Playing together, what is left**: missions of up to four as they are made
+  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]), and a planet's orbit of 50, once
+  measured to run smoothly ([[Up to 50 Players See Each Other in a Planet's Orbit]]).
 - **The owner picks sounds on the sound board** ([[The Owner Sets the Game's Sounds by Ear on a Sound Board]],
   [[Using the Sound Board]]): a private page on claude.ai, titled Stargrim sound board, with the footsteps outside, the
   boss, the recorders, the boost and the combat music to choose, and every other sound's volume. Once the owner has
@@ -93,7 +94,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
-- Two people in Sol Court from two homes, as friends or not: tried with one real page among scripted players on one
+- Two people in Sol Court or aboard one vessel from two homes: tried with one real page among scripted players on one
   machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the enemies' footsteps, the heartbeat, the close rounds, and Sol Court's and the
   menus' sounds, measured and tested offline only; the levelled effects

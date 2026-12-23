@@ -32,7 +32,8 @@ A page built on another version is told at once, and reloads.
   a `Welcome` with the room's protocol, the player's number, its tick rate, the file the run resumes (JSON, or none)
   and the seed;
   `Stepped`, the newest input the room's run was stepped with and its fingerprint after it ([[The Room]]); or `People`,
-  everyone in a shared place, each with their player's number, callsign, Foundry and last `Walk` ([[The Shared City]]).
+  everyone in a shared place, each with their player's number, callsign, Foundry and last `Walk` ([[The Shared City]]),
+  and aboard a vessel its name, livery and Foundry ([[The Shared Vessel]]).
 - Numbers cross as the page's run reads them: one absent as 0, a zero below zero as zero.
 - The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
   still read it. Tests hold them there with no code flatc made: the room reads a hello kept as bytes, and a welcome's

@@ -1,6 +1,6 @@
-// Sol Court as the players in it share it: the page joins a copy of the city as its commander lands, says ten times a
-// second where they walk, and draws everyone else gliding between the room's words of them. The city is the page's own
-// all the while: with no room to reach, it is walked alone, and nothing is said of it.
+// Sol Court as the players in it share it, and the deck a Company is aboard: the page joins the place as its commander
+// lands, says ten times a second where they walk, and draws everyone else gliding between the room's words of them. The
+// place is the page's own all the while: with no room to reach, it is walked alone, and nothing is said of it.
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { firstCommanderLevel } from '../platform/commanderCareer.ts';
@@ -8,7 +8,7 @@ import type { MissionOptions } from '../rules/mission.ts';
 import type { Dial } from './channels.ts';
 import { Connection } from './connection.ts';
 import { Glide } from './glide.ts';
-import { type Here, type Person, walkBytes } from './wire.ts';
+import { type Flown, type Here, type Person, walkBytes } from './wire.ts';
 
 /** Where the city has the commander, which the link says with the time. */
 type Standing = Omit<Here, 'when'>;
@@ -34,6 +34,8 @@ export class CourtLink {
   selfId = '';
   /** The friend whose copy the next join asks for, if any. */
   beside: string | null = null;
+  /** The vessel the player is aboard, once its room has said; none in the city. */
+  vessel: Flown | null = null;
   private readonly dial: Dial;
   private readonly clock: Clock;
   private connection: Connection | null = null;
@@ -68,7 +70,8 @@ export class CourtLink {
         welcomed: ({ player }) => {
           [this.selfId, this.beside] = [String(player), null];
         },
-        people: ({ people }) => {
+        people: ({ people, vessel }) => {
+          this.vessel = vessel;
           const before = new Map(this.others.map(({ person, glide }) => [person.player, glide]));
           this.others = people
             .filter(({ player }) => String(player) !== this.selfId)
@@ -121,6 +124,6 @@ export class CourtLink {
   }
 
   private alone(): void {
-    [this.selfId, this.others] = ['', []];
+    [this.selfId, this.others, this.vessel] = ['', [], null];
   }
 }

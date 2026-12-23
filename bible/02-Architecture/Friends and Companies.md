@@ -25,7 +25,8 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
   gold, and the tab wears a gold mark while any do.
 - **A friend is added** by typing their username, or from the card of a player in the city. The one asked accepts or
   declines. A guest is told to name their account in Settings first ([[Accounts]]).
-- **A Company** starts with an invite and has a leader, who alone invites, takes members out and hands the lead on.
+- **A Company** starts with an invite and has a leader, who alone invites, takes members out and hands the lead on. Its
+  members board the leader's vessel ([[The Shared Vessel]]).
 - **Join game** on a friend's card goes to their city: from the bridge the commander goes down to it, and from another
   copy they move across. A full one is said to be full.
 - **While they play**, a card under the compass says who has asked something of them, once, and never over a screen that
@@ -54,4 +55,4 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
 - Blocking a player does not hide them in the city, nor take them out of a Company both are in: its leader can, or
   either can leave.
 - Every friend and Company member can see that a player is playing, and that they are in Sol Court.
-- A Company does nothing yet but land together. A vessel and the missions of four will use it.
+- The missions of four will use a Company once they are made.

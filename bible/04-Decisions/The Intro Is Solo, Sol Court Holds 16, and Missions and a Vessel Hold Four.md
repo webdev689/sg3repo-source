@@ -23,7 +23,8 @@ only the missions after it:
 - The intro is played alone, by every player.
 - Sol Court holds up to 16 players at once.
 - A mission, as each is developed, holds up to four players.
-- The inside of a vessel holds up to four players.
+- The inside of a vessel holds up to four players. The owner then said who may board
+  ([[Only a Company Boards Its Leader's Vessel]]).
 - In a planet's orbit, players only see each other. The owner then set how many
   ([[Up to 50 Players See Each Other in a Planet's Orbit]]).
 
