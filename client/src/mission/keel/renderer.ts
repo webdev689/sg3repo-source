@@ -11,6 +11,7 @@ import { BUFFER_USAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
 import { prepareAboard } from './aboard.ts';
 import { culled, type DeckCamera, type Group, shown, type Tiers, VERTEX, viewOf } from './frame.ts';
+import { type Neighbour, Neighbours, PICTURE } from './neighbours.ts';
 import { KEEL_BLUR, KEEL_COMPOSITE, KEEL_REDUCE, KEEL_SCENE } from './shaders.ts';
 
 /** A ship as the renderer draws it: outside or in, its groups, its vertices and its painted atlas. */
@@ -27,13 +28,15 @@ export interface Ship {
   updates?: readonly { x: number; y: number; image: ImageData }[];
 }
 
-/** Draws `scene` from `cam`, fitted out as `state`, into `target`, at the target's size, with `aboard` on its deck. */
+/** Draws `scene` from `cam`, fitted out as `state`, into `target`, at the target's size, with `aboard` on its deck and
+ *  `ships` out of its windows. */
 export type Draw = (
   scene: Ship,
   cam: DeckCamera,
   state: Tiers,
   target: GPUTexture,
   aboard?: readonly CourtFigure[],
+  ships?: readonly Neighbour[],
 ) => void;
 
 /** What a ship keeps on the GPU: its vertices, its atlas, and their camera binding. */
@@ -68,13 +71,14 @@ const COPIES = 3;
 /** Bytes of the scene shader's `View`. */
 const VIEW_BYTES = 80;
 
-/** The Keel's renderer on `device`, its pictures drawn into textures of `format`. */
+/** The Keel's renderer on `device`, its pictures drawn into textures of `format`, and the pictures of others' vessels
+ *  that hang in its deck's sky. */
 export async function gpuRenderer(
   device: GPUDevice,
   format: GPUTextureFormat,
   pane: Slot,
   stamps = unstamped,
-): Promise<Draw> {
+): Promise<{ draw: Draw; neighbours: Neighbours }> {
   const covered = (shader: GPUShaderModule, entryPoint: string, target: GPUTextureFormat) =>
     device.createRenderPipelineAsync({
       layout: 'auto',
@@ -87,8 +91,8 @@ export async function gpuRenderer(
   const composite = device.createShaderModule({ code: KEEL_COMPOSITE });
   const uniform = (size: number) =>
     device.createBuffer({ size, usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination });
-  const [plainView, acrossStep, downStep] = [uniform(VIEW_BYTES), uniform(8), uniform(8)];
-  const [scenePass, down, blur, finish, bridge, mipmaps, company] = await Promise.all([
+  const plainView = uniform(VIEW_BYTES);
+  const [scenePass, down, blur, finish, bridge, mipmaps, company, neighbours] = await Promise.all([
     device.createRenderPipelineAsync({
       layout: 'auto',
       vertex: { module: surface, entryPoint: 'place', buffers: [VERTEX] },
@@ -103,6 +107,7 @@ export async function gpuRenderer(
     prepareBridge(device, COLOUR, pane),
     mipmapper(device, COLOUR),
     prepareAboard(device, COLOUR, plainView),
+    Neighbours.prepare(device, COLOUR, format, plainView),
   ]);
   const filtered = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const blended = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
@@ -164,17 +169,26 @@ export async function gpuRenderer(
     device.queue.submit([encoder.finish()]);
   }
 
-  let targets: Targets | null = null;
-  function resize(w: number, h: number): Targets {
-    if (targets) {
-      const { samples, glints, full, lights, depth, ping, pong } = targets;
+  /** The screen's targets, and those of a vessel's picture, which the frames between two of them would else make
+   *  anew. */
+  const sizes: { screen?: Targets; picture?: Targets } = {};
+  function targetsOf(w: number, h: number): Targets {
+    const size = w === PICTURE.width && h === PICTURE.height ? 'picture' : 'screen';
+    const before = sizes[size];
+    if (before?.width === w && before.height === h) return before;
+    if (before) {
+      const { samples, glints, full, lights, depth, ping, pong } = before;
       for (const old of [samples, glints, full, lights, depth, ping, pong]) old.destroy();
     }
+    return (sizes[size] = sized(w, h));
+  }
+  function sized(w: number, h: number): Targets {
     const qw = Math.ceil(w / 4),
       qh = Math.ceil(h / 4);
     const [full, lights, ping, pong] = [texture(w, h), texture(w, h), texture(qw, qh), texture(qw, qh)];
     const [samples, glints] = [texture(w, h, COLOUR, SAMPLES), texture(w, h, COLOUR, SAMPLES)];
     const depth = texture(w, h, 'depth24plus', SAMPLES);
+    const [acrossStep, downStep] = [uniform(8), uniform(8)];
     device.queue.writeBuffer(acrossStep, 0, new Float32Array([1 / qw, 0]));
     device.queue.writeBuffer(downStep, 0, new Float32Array([0, 1 / qh]));
     return {
@@ -207,18 +221,21 @@ export async function gpuRenderer(
     const timed = stamps();
     const run = encoder.beginRenderPass({
       ...(timed && { timestampWrites: timed }),
-      colorAttachments: [{ view: target.createView(), loadOp: 'clear', clearValue: space, storeOp: 'store' }],
+      // A vessel's picture has smaller copies, which a pass cannot draw into together.
+      colorAttachments: [
+        { view: target.createView({ mipLevelCount: 1 }), loadOp: 'clear', clearValue: space, storeOp: 'store' },
+      ],
     });
     run.setPipeline(pipeline);
     run.setBindGroup(0, source);
     run.draw(3);
     run.end();
   }
-  return function draw(scene, cam, state, target, aboard = []) {
+  const draw: Draw = (scene, cam, state, target, aboard = [], ships = []) => {
     const w = target.width,
       h = target.height;
     if (!w || !h) return;
-    if (w !== targets?.width || h !== targets.height) targets = resize(w, h);
+    const targets = targetsOf(w, h);
     const { samples, glints, full, lights, depth, ping, pong } = targets;
     const item = bindScene(scene);
     const atmospheric = scene.ext ? 0 : 1;
@@ -235,6 +252,7 @@ export async function gpuRenderer(
         depthClearValue: 1,
         depthStoreOp: 'discard',
       },
+      ...(ships.length && { occlusionQuerySet: neighbours.counts }),
     });
     if (cam.preview) run.setViewport(0, h / 4, w / 2, h / 2, 0, 1);
     run.setPipeline(scenePass);
@@ -246,12 +264,18 @@ export async function gpuRenderer(
       run.draw(g.count, 1, g.first);
     }
     if (!scene.ext && cam.orbit) bridge(run, view, item.atlas, scene.paint, cam.orbit.time, cam.orbit.planet);
-    if (!scene.ext) company(run, aboard);
+    if (!scene.ext) {
+      neighbours.hang(run, ships);
+      company(run, aboard);
+    }
     run.end();
+    const counted = scene.ext ? null : neighbours.count(encoder);
     pass(encoder, ping, down, targets.reduce);
     pass(encoder, pong, blur, targets.across);
     pass(encoder, ping, blur, targets.down);
     pass(encoder, target, finish, targets.finish);
     device.queue.submit([encoder.finish()]);
+    counted?.();
   };
+  return { draw, neighbours };
 }

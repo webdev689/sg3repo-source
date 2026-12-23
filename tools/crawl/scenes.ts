@@ -3,6 +3,7 @@
 // picture popped. A pixel read or cut hard changes all at once as an edge passes its middle; one that is the average
 // of what lies under it changes by an eighth of the edge.
 import { ChartPaint } from '../../client/src/game/conquestPaint.ts';
+import { formation } from '../../client/src/game/orbitShips.ts';
 import { ConquestPass } from '../../client/src/gpu/conquestPass.ts';
 import { raumDraw } from '../../client/src/gpu/raumDraw.ts';
 import { lens } from '../../client/src/gpu/raumPath.ts';
@@ -91,7 +92,21 @@ async function vessel(device: GPUDevice, target: GPUTexture): Promise<Record<str
       Keel.show({ ...eye, yaw: yaw + step * eighth(1.04) }, 7, target, 'Raum');
     };
   };
-  return { 'vessel: the passage': from(-6.4, Math.PI), 'vessel: the bridge': from(-7.4, 0) };
+  const [passage, bridge] = [from(-6.4, Math.PI), from(-7.4, 0)];
+  // The bridge has the others' vessels in its windows, each one's picture drawn a while after the last's.
+  const others = [1, 2, 9, 41, 48, 49].map((ahead) => ({
+    ...formation(ahead),
+    id: String(ahead),
+    vessel: 'Iron Vow',
+    livery: ahead % 8,
+    pledge: null,
+  }));
+  Keel.around(others);
+  for (let drawn = 0; drawn < others.length; drawn++) {
+    bridge(0);
+    await new Promise((done) => setTimeout(done, 60));
+  }
+  return { 'vessel: the passage': passage, 'vessel: the bridge': bridge };
 }
 
 async function mission(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {

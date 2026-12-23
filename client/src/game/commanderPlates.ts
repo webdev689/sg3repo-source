@@ -16,6 +16,8 @@ export interface CommanderPresence {
   readonly title?: string;
   readonly x: number;
   readonly z: number;
+  /** How high their name hangs, metres, where that is not over their head. */
+  readonly y?: number;
   readonly faction?: 'crimson' | 'jovian' | 'saturnian' | 'dorset';
   readonly squad?: boolean;
 }
@@ -254,7 +256,7 @@ export class CommanderPlates {
     for (const person of people) {
       if (!person || !person.id || person.id === selfId || commanderName(person.id) !== person.id) continue;
       if (!Number.isFinite(person.x) || !Number.isFinite(person.z)) continue;
-      const delta = diff([person.x, HEAD, person.z], view.eye);
+      const delta = diff([person.x, person.y ?? HEAD, person.z], view.eye);
       const depth = dot(delta, view.front);
       const distance = Math.hypot(delta[0], delta[2]);
       if (!(depth > 0 && distance > 0.55 && distance < 60)) continue;

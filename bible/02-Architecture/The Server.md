@@ -143,7 +143,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 
 ## Limits
 
-- A mission and an orbit have no shared room yet.
+- A mission has no shared room yet. An orbit needs none ([[The Shared Orbit]]).
 - A room keeps nothing: a deploy or a reset empties it, and its players join again.
 - Cloudflare counts joins in each of its locations apart, so the 20 and the 60 a minute are near, not exact; the 4
   places and 8 sockets a network holds in each room hold whatever the location.

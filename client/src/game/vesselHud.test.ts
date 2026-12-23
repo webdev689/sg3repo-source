@@ -10,7 +10,7 @@ import { chartShip } from './galaxyRoute.ts';
 import { galaxyButton, GlassTap } from './galaxyTable.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { fileOf, key, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
-import { deckControls } from './vesselHud.ts';
+import { deckCards, deckControls } from './vesselHud.ts';
 
 const screens = [
   { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] },
@@ -152,5 +152,20 @@ test('pause, glass and transfer use separate safe targets in the same layout as 
       assert.deepEqual(home.deckInput(shell, screen, 0, [press(pause)]), []);
       assert.equal(shell.route, 'paused');
       assert.equal(home.active, false);
+    }
+});
+
+test('the cards names keep clear of are along the top of every screen, inside it, and none over another', () => {
+  for (const view of screens)
+    for (const mode of modes) {
+      const screen = screenOf(view);
+      const cards = deckCards(screen, mode, view);
+      for (const [index, { x, y, w, h }] of cards.entries()) {
+        assert.ok(x >= 0 && y >= 0 && x + w <= screen.width + 1 && y + h < screen.height / 2, `${view.width} ${index}`);
+        for (const other of cards.slice(index + 1)) {
+          const apart = x + w <= other.x || other.x + other.w <= x || y + h <= other.y || other.y + other.h <= y;
+          assert.ok(apart, `${view.width}: ${JSON.stringify([cards[index], other])}`);
+        }
+      }
     }
 });
