@@ -71,6 +71,8 @@ export function holdStrips({ phase, clock: left, span, exit, core, gates: all, o
   else if (exit.phase === 'arriving') strip('TRANSMAT ARRIVES', clock(exit.clock), 1 - exit.clock / exit.span);
   else if (exit.phase === 'closing') strip('TRANSMAT LEAVES', clock(exit.clock), 1 - exit.clock / exit.span);
   else strip('PLACE HELD / CALL TRANSMAT', '', 1);
+  // Its work done, neither the machine nor its gates matter any more.
+  if (phase === 'done') return;
   const inner = all.filter((gate) => gate.inner),
     shut = inner.filter(({ bars }) => bars === 'shut').length,
     health = Math.ceil((core.hp / core.full) * 100);
@@ -115,7 +117,7 @@ export function holdOrders(run: Holding, use: string): Orders {
     return [
       'Get out',
       [stop(hold.exit, 'Transmat', called ? 'Called' : 'Ready to call')],
-      called ? 'Be inside the ring when it leaves.' : `${use}   Call it from inside the ring`,
+      called ? 'Be inside the ring when it leaves.' : `${use}   Call it from the pad`,
       called ? 'It leaves whether or not you are there.' : '',
     ];
   }

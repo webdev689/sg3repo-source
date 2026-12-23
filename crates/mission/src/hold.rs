@@ -196,7 +196,8 @@ impl Hold {
         if !from.0.is_empty() || gates.iter().filter(|gate| !gate.inner).count() < 2 {
             return None;
         }
-        let way = Way::to(land, core[0], core[1], CORE + 1.);
+        // Wide enough that a sample of the ground falls beside the machine wherever it stands between them.
+        let way = Way::to(land, core[0], core[1], CORE + 1. + land.step);
         let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && way.reaches(land, x, z);
         if !reached([landing[0], landing[1]]) || !reached(exit) {
             return None;

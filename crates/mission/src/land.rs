@@ -31,7 +31,7 @@ pub struct Land {
     west: f64,
     north: f64,
     /// Metres between two samples.
-    step: f64,
+    pub(crate) step: f64,
     across: usize,
     along: usize,
     /// Centimetres, west to east and north to south.

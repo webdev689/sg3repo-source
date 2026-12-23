@@ -8,11 +8,13 @@ import { provinces } from './provinces.ts';
 const MODULE = new WebAssembly.Module(
   readFileSync(new URL('../../../../generated/wasm/mission.wasm', import.meta.url)),
 );
+/** A place on each world whose machine stands where no sample of the ground is near it. */
+const SEEDS = [96, 7, 8, 9, 10, 11];
 const FILE = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Dorset' };
 
 test('the rules take the place each world makes, and land the soldier armed on its ground', () => {
   for (const [province, { id }] of provinces.entries()) {
-    const { region, place, parts, land, orders } = holdGround(province, 7000 + 31 * province);
+    const { region, place, parts, land, orders } = holdGround(province, SEEDS[province]!);
     const mission = missionFrom(MODULE);
     mission.make(FILE, { assist: false, story: false, steady: false }, 1847);
     mission.deploy(land, orders);

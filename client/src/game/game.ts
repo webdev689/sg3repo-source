@@ -304,8 +304,8 @@ export async function runGame(
 
   let started = false;
   link.onStart(({ saved, seed, options }) => {
-    // The opening's start, as the title's, is for a commander to be chosen.
-    const next = started ? shell.next : platform.begun ? 'choose' : null;
+    // The opening's start, as the title's, is for a commander to be chosen, but for a mission the address asked for.
+    const next = started ? shell.next : platform.begun && hold === undefined ? 'choose' : null;
     // Joined as whoever this browser is now.
     social?.read();
     let file: unknown = null;
