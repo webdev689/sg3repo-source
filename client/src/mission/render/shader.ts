@@ -67,7 +67,9 @@ struct Varyings {
 
 fn project_world(world: vec3f, color: vec3f, st: vec2f) -> Varyings {
   let v=world-frame.eye;
-  let z=dot(v,frame.F);
+  let ahead=dot(v,frame.F);
+  // A corner exactly level with the eye has no depth to divide by, and a software renderer blackens its whole face.
+  let z=select(ahead,.00001,ahead==0.);
   // A grounded sprite may carry an eye-ray depth adjustment for its
   // lowest row. Keep clip W intact for exact screen coordinates and UVs. Depth is reversed, .045/z less a little,
   // so the far plane stays at 750 m.
