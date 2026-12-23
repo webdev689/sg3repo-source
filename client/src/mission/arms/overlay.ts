@@ -229,7 +229,6 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
     other = slot(alt, s.secondaryAmmo);
   const state: HudState = {
     stowed: !!s.blade,
-    outsideView: !!s.outsideView,
     time: (s.time || 0) * 1000,
     hp,
     maxHp: 100,
@@ -342,13 +341,13 @@ export function draw(
   void prepare(tone);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  const wind = s.outsideView ? null : windFrame(s);
+  const wind = windFrame(s);
   if (wind !== null && iconAtlas.wind)
     ctx.drawImage(iconAtlas.wind, (wind % 8) * 192, Math.floor(wind / 8) * 108, 192, 108, 0, 0, e.w, e.h);
   const { stow, lift } = orbitalPose(s.orbitalWrist ?? 0, s.action === 'throw');
   const item = heldUtility(utility, s, tone);
   if (item) fieldArt.draw(ctx, e, s, item, tone);
-  else if (!s.outsideView && guns[s.gun!] && live) {
+  else if (guns[s.gun!] && live) {
     const travel = s.blade ? bladeTravel(s.blade) : 0;
     if (stow < 1 && travel < 1) {
       ctx.save();
@@ -369,7 +368,7 @@ export function draw(
     if (s.blade && stow < 1) drawBlade(ctx, s, e);
   }
   // Free hands can brace on a ledge or throw a frag before the first firearm.
-  if (!s.outsideView && live) {
+  if (live) {
     ctx.save();
     ctx.translate(e.x, e.h - 432);
     if (s.gripPoint && s.motion && live.fragHands) brace(ctx, s.motion, s.gripPoint, live.fragHands, e);
@@ -377,7 +376,7 @@ export function draw(
     if (s.action === 'frag') fragCast(ctx, s.age!);
     ctx.restore();
   }
-  if (!s.outsideView && lift > 0) {
+  if (lift > 0) {
     // Anchor to the foot of the safe area, with room to see the housing.
     const below = e.h - (432 + e.b) + 44;
     ctx.save();

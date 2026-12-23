@@ -41,6 +41,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   second tab ([[The Connection]], [[The Game Thread]]).
 - **ChatGPT's Boost gauge and damage numbers** ([[The Hollow Orbit's Parts]], [[The Armory and the Honorblade]]): the
   fitted pack's charge above the weapons, and what each hit dealt, with its own switch in Settings.
+- **Carrying someone is always in third person, and nothing switches the view**
+  ([[Carrying Someone Is Always in Third Person]]). Every gun's flash burns on its own barrel, from the hip and down
+  the sights ([[The Armory and the Honorblade]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
   ([[The Long Guns Get Human Arms, Shaded by Claude]]).
@@ -104,6 +107,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
+- Hale's carry seen from outside, and every gun's flash on its barrel: tested offline, the guns drawn in a browser
+  outside the game.
 - The Boost gauge and the damage numbers: tried in that same browser only, a touch screen imitated, and not with a
   controller, a blade, a grenade or online.
 - The captions and the deck's HUD: tried in that same browser only. The jump and Boost Pack that leave on the press
@@ -153,6 +158,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - ChatGPT's unused pieces, until the owner says otherwise: Starfarer's relay form, the weapon inspection, two pause
   fonts, the crew's old atlas, the seals sheet and test-only pause text.
+- The armed soldier seen from outside (`crew/fieldPlayer.ts` and what only it uses), which nothing draws until a mission
+  holds a second player ([[The Armed Soldier Stays, for Other Players to See]]).
 - The routes' unused parts, `crates/mission/src/navigation/planning.rs` and `polygons.rs`, which ChatGPT made with
   [[Adaptive Navigation]].
 - The art rows a Freesound pick replaces, so a dropped pick falls back.

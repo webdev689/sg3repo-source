@@ -101,7 +101,7 @@ test('shared movement ignores a stowed gun and keeps the item at the foot and ce
 
 test('both items hide during climbing and outside view, only Medpatch rejects the steel hand', () => {
   for (const kind of ['medkit', 'ammoCrate'] as const) {
-    for (const blocked of [{ outsideView: true }, { motion: motion('climb') }, { motion: motion('mantle') }])
+    for (const blocked of [{ motion: motion('climb') }, { motion: motion('mantle') }])
       assert.equal(draw({ ...patch, kind }, { ...state, ...blocked }), undefined);
     for (const tone of ['Bionic', 6])
       assert.equal(!!draw({ ...patch, kind }, { ...state, tone }), kind === 'ammoCrate');
@@ -152,7 +152,6 @@ test('the crate pulse follows its own grant and both films honour accessibility 
     assert.equal(still.length, 1);
     assert.ok(still[0]! < full[0]!);
     assert.deepEqual(effect(grant, actor, { damageFlash: 0 }), []);
-    assert.deepEqual(effect(grant, actor, { outsideView: true }), []);
     for (const change of [{ dead: 1 }, { t: 0.9 }, { t: 1.7 }])
       assert.deepEqual(effect(grant, { ...actor, ...change }), []);
   }

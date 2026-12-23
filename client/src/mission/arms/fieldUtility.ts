@@ -87,7 +87,6 @@ export function selectUtility(slot: FieldUtility | undefined) {
 export function heldUtility(slot: FieldUtility | undefined, state: WeaponState, tone: number) {
   if (
     !slot?.held ||
-    state.outsideView ||
     state.action === 'frag' ||
     state.action === 'throw' ||
     state.motion?.kind === 'climb' ||

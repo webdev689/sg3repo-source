@@ -37,6 +37,8 @@ code:
   - client/src/rules/mission.ts
   - client/src/mission/scene/paint.ts
   - client/src/mission/scene/frame.ts
+  - client/src/mission/crew/rescueCarry.ts
+  - client/src/mission/scene/perspective.ts
   - client/src/mission/scene/burst.ts
   - client/src/mission/scene/screen.ts
   - client/src/mission/keel/keel.ts
@@ -170,8 +172,8 @@ personal fire and their own support strikes. Service points follow the existing 
   Send the pair's identities, position, action and age, and the available charges to the client.
   The existing room only runs the scripted rescue. The field rules are covered in `crates/rules/tests/recovery.rs`.
 - **Shared presentation** takes the teammate's name, the pickup or landing point, floor height and
-  action age. Use the same paired rig and first-person cradle in every mission. Show the hold bar
-  alone in first person during a revive. In third person the helper kneels toward the teammate.
+  action age. Use the same paired rig and carry camera in every mission. During a revive the view
+  stays in the helper's eyes, with the hold bar alone.
   Only the wreck supplies Hale's marks, the light from the conduit, the blast and the failed attempt.
 - **Hale's rescue** starts when the player gains control after the radio check. The room advances
   `crates/mission/src/rescue.rs` on simulation ticks. Tap Use to lift Hale, then tap again in the marked shelter.
@@ -179,27 +181,20 @@ personal fire and their own support strikes. Service points follow the existing 
   seconds to attempt a revive. Releasing the control or walking out of reach clears the timer.
   The view stays under player control and the passage opens for movement as soon as the hold finishes.
   The scripted loss spends no shared charge and leaves the three recorder tags unchanged. Only the
-  completed rescue persists as `rescueDone`. The same clock drives the two-person rig, the hands,
+  completed rescue persists as `rescueDone`. The same clock drives the two-person rig,
   the aperture, the voices and the sound in the bay. The carrying atlas comes from the 1.84.0 master
   through `tools/stargrim/derive_rescue.py`.
-- **First-person carry** uses the open and cupped palms from the Jovian Reach master. The
-  forearms slide under Hale's knees and upper back. The original paired rig projects both wrists
-  and supplies a separate view of the passenger for the pickup, loaded walk and resting pose.
-  From floor contact, both wrists turn inward and the forearms bring him against the chest.
-  His knees rest on the left forearm and his upper back rests on the right. His weight hides the
-  fingertips and casts a contact shadow on both arms. The close view samples the same rig at
-  three times the resolution on each axis, preserving every original centre pixel. Setting him
-  down reverses the pickup before the hands withdraw. Reduced motion holds the resting walk pose.
+- **Carrying someone** is always seen from outside ([[Carrying Someone Is Always in Third Person]]). As the lift
+  starts the lens leaves the pilot's eyes and settles behind the pair. As the set-down ends it comes back
+  into them, on the blast's first frame. Backed against a wall it swings around the pair through the open side
+  and draws in before a corner, so neither of them leaves the view (`CarryCamera` in `scene/perspective.ts`).
+  The wrist map opens over the same view. Up close the pair is drawn at three times the resolution from the
+  same rig, and reduced motion holds the resting walk pose (`crew/rescueCarry.ts`).
 - **Health** comes back on its own only for a recruit who rolled Second Wind
   ([[Only Second Wind Gives Health Back on Its Own]]). The room rolls that trait from the recruit's saved
   seed just as the page does (`second_wind.rs`), and a test on each side holds both to one list of seeds.
-- **The player camera** starts in first person. V, D-pad down or the camera button switches the view
-  for the session. In third person, aiming brings the lens in over the right shoulder. The reticle
-  converges on the room's line of fire. The room still owns the hit. The camera retracts against
-  geometry and borrows first person if there is no space. A wrist check and the blast also borrow
-  the lens. The selected view returns automatically. Both carry views use the rescue clock and the
-  same heading for look, movement and guidance. The first-person handoff and paired body share the
-  same contact times. The camera preference stays on the client. A single shot kicks the view a little;
+- **The player camera** is the commander's own eyes, but for a carry. The room owns the line of fire and the hit,
+  and look, movement and guidance use the same heading in both views. A single shot kicks the view a little;
   automatic fire lifts it steadily instead, the Gatling least
   ([[Firing Shakes the View a Little Less, the Gatling Least]], `arms/kick.ts`).
 - **Jump and Boost Pack** share Traversal v5's timing. Each pose lasts three room ticks.
@@ -216,7 +211,9 @@ personal fire and their own support strikes. Service points follow the existing 
   The jets light during thrust. The timer rounds the room's remaining charge ticks up to
   the next tenth of a second. An amber lightning bolt beside LOW means the soldier lacks
   stamina for the jump and boost, or for the boost alone in midair (`scene/boostGauge.ts`).
-- **Third-person weapons** use the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
+- **The armed soldier seen from outside** is how other players see an armed player
+  ([[The Armed Soldier Stays, for Other Players to See]]). Nothing draws it yet: no mission holds a second player.
+  It uses the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
   Ready, hip and shoulder fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle
   coordinates. The room determines the shot and the tracer ends at that hit. The player's head, skin and outfit
   follow the same pose while the equipped weapon loads and after it arrives. Traversal v5 supplies the low stance,
@@ -262,7 +259,7 @@ personal fire and their own support strikes. Service points follow the existing 
   mission sets vessel access. The meeting shows the glass, and free movement on the cleared deck
   enables the controls at the long edge facing the passage. Stand within the width of the glass,
   at most 2 m from that edge, facing within 45 degrees of its center. The prompt and all inputs
-  use the commander's position and look, including in third person. E, M, controller A, a tap on
+  use the commander's position and look. E, M, controller A, a tap on
   the glass or the Galaxy Map control moves the lens in over 0.82 seconds.
   The same chart draws onto the four projected glass corners, then expands to the viewport.
   Returning keeps the inspected view on the glass while the lens reverses over 0.70 seconds.

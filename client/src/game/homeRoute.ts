@@ -469,7 +469,7 @@ export class HomeRoute {
   }
 
   private deckMode(shell: Shell) {
-    return { touch: this.deckHold.layout(shell.touchMode), padMode: shell.padMode, thirdPerson: shell.thirdPerson };
+    return { touch: this.deckHold.layout(shell.touchMode), padMode: shell.padMode };
   }
 
   /** Reserve the drawn cells before the glass can mistake a direct press for a table tap. */
@@ -510,12 +510,10 @@ export class HomeRoute {
         interrupted = true;
       if (event.kind === 'pointer' && event.phase === 'down' && (!shell.locked || event.type !== 'mouse')) {
         interrupted = true;
-        const pause = inside(strip.pause, event.x, event.y);
-        if (event.button === 0 && (pause || inside(strip.primary, event.x, event.y))) {
+        if (event.button === 0 && inside(strip.pause, event.x, event.y)) {
           shell.touchMode = event.type === 'touch';
           shell.padMode = false;
-          if (pause) shell.togglePause();
-          else shell.action('v');
+          shell.togglePause();
           return false;
         }
       }

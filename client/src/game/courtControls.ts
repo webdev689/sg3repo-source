@@ -26,19 +26,21 @@ export function label(
 export function courtCommands(view: View, touch: boolean, pad: boolean) {
   const map = fieldCell(touch ? '' : pad ? 'VIEW' : 'TAB', 'DIRECTORY', C.ice);
   const commands = hubCommands(view, touch, pad, map);
-  return { ...commands, directory: commands.primary };
+  const { x, seam, pause } = commands;
+  return { ...commands, directory: { ...pause, x, w: seam - x } };
 }
 
-export function hubCommands(view: View, touch: boolean, pad: boolean, primary: ReturnType<typeof fieldCell>) {
+/** Pause, after any cell of the place's own. */
+export function hubCommands(view: View, touch: boolean, pad: boolean, own?: ReturnType<typeof fieldCell>) {
   const { left, top, w, h, scale } = courtStrip(view);
   const pause = fieldCell(touch ? '' : pad ? 'START' : 'P', 'PAUSE', C.cloud);
-  const cells = [primary, pause],
+  const cells = own ? [own, pause] : [pause],
     width = stripWidth(cells),
     height = touch ? 29 : 24;
   const x = left + w - (width + 13) * scale,
     y = top + h - (height + 13) * scale;
   const hit = Math.max(44, height * scale),
-    seam = x + (primary.width + 3) * scale;
+    seam = own ? x + (own.width + 3) * scale : x;
   const bounds = { y: y + (height * scale - hit) / 2, h: hit };
   return {
     cells,
@@ -47,7 +49,7 @@ export function hubCommands(view: View, touch: boolean, pad: boolean, primary: R
     x,
     y,
     scale,
-    primary: { ...bounds, x, w: seam - x },
+    seam,
     pause: { ...bounds, x: seam, w: x + width * scale - seam },
   };
 }

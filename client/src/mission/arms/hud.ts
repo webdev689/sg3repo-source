@@ -103,7 +103,6 @@ export interface Slot {
 export interface HudState {
   /** Active melee actions temporarily lock firearm input. */
   stowed?: boolean;
-  outsideView?: boolean;
   time: number;
   hp: number;
   maxHp: number;
@@ -412,14 +411,7 @@ export function reticle(p: Painter, l: Layout, s: HudState) {
   const disabled = s.reload !== null || s.swap !== null;
   const sight = s.aim && k !== 'gatling' && k !== 'shotgun';
   const ready = !disabled && !s.sprint && !s.dead;
-  if (ready && s.outsideView && s.aim) {
-    // Leave the top open for a target's head and the diagonals clear for hit confirmations.
-    const spread = clamp(gap, 4, 8);
-    bar(-spread - 3, 0, 4, 1);
-    bar(spread, 0, 4, 1);
-    bar(0, spread, 1, 3);
-    bar(0, 0, 1, 1, s.contrast ? c : C.hot);
-  } else if (ready && !sight) {
+  if (ready && !sight) {
     if (k === 'rifle' || k === 'handgun') {
       bar(-gap - 5, 0, 6, 1);
       bar(gap, 0, 6, 1);

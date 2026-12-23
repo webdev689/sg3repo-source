@@ -1,14 +1,13 @@
 // The player's shot in the wreck's axes. The room has already resolved the hit.
 // Flight, light, shell sparks and cooling marks are purely visual.
-import { ignition, ironView, shotsFor, type Pulse } from '../arms/kick.ts';
+import { ironView, shotsFor, type Pulse } from '../arms/kick.ts';
 import { arrivalOf, exposure, fire, hot, impactSparks } from '../arms/shotProjection.ts';
 import { muzzle } from '../arms/pose.ts';
-import { fieldMuzzle } from '../crew/fieldPlayer.ts';
 import { basis, zoom } from '../render/geometry.ts';
 import type { Camera, Point } from '../render/g.ts';
 import type { Gun, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
-import { edge, g, outsideView, prefs, run } from './frame.ts';
+import { edge, g, prefs, run } from './frame.ts';
 import { abs, hypot, mix } from './shared.ts';
 import { weaponState } from './weapon.ts';
 
@@ -22,14 +21,12 @@ function portRay(c: Camera, e: Edges, point: readonly number[], aim: boolean, gu
   return [c.x + at(0), c.y + at(1), c.z + at(2)];
 }
 
-// Both camera modes use sprites with their own authored muzzle flash.
+// The gun's own cels carry the muzzle flash.
 function launch(a: Pulse, age: number, arrival: number) {
   if (age > 0.12 || run.gun !== a.kind || run.action !== 'fire') return;
   const { rifle, duration, head, tail } = exposure(a, age, arrival);
   const col = fire[a.kind];
-  const src = outsideView
-    ? fieldMuzzle(run, g.cam, prefs.steady)
-    : portRay(g.cam, edge, muzzle(weaponState()), run.aim > 0.5, a.kind, run.armory);
+  const src = portRay(g.cam, edge, muzzle(weaponState()), run.aim > 0.5, a.kind, run.armory);
   if (!prefs.steady && age < 0.083) {
     const power = (1 - age / 0.083) ** 2;
     g.light(...src, col, power * (rifle ? 1.23 : 0.95), rifle ? 6.6 : 5.5);
@@ -102,7 +99,7 @@ function spark(from: Point, to: Point, radius: number, color: string) {
 
 export function discharges() {
   for (const a of shotsFor(run.fx)) {
-    const age = run.t - ignition(a, !outsideView);
+    const age = run.t - a.born;
     if (age < 0) continue;
     const arrival = arrivalOf(a);
     if (age < 0.12) launch(a, age, arrival);

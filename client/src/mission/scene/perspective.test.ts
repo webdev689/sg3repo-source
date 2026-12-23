@@ -2,16 +2,28 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Camera } from '../render/g.ts';
 import { type Frame, outsideView, setFrame } from './frame.ts';
-import { releaseWeight, takeWeight } from '../recovery.ts';
-import { carryCamera } from './rescueCamera.ts';
-import { carryPivot, FollowCamera, missionView } from './perspective.ts';
+import { liftSeconds, lowerSeconds, type CarryPhase } from '../recovery.ts';
+import { CarryCamera, carryPivot, missionView } from './perspective.ts';
+import { rescueCamera } from './rescueCamera.ts';
 import { REF_SCREEN } from './screen.ts';
+import { angle } from './shared.ts';
 
-function sample(thirdPerson = true) {
-  const p = { x: 1.2, y: 1.61, z: 427.45, yaw: 0, pitch: 0 };
+const tick = 1 / 60;
+function sample(phase: CarryPhase = 'carry', age = 3) {
+  const p = { x: 0.4, y: 1.61, z: 430, yaw: 0, pitch: 0, vx: 0, vz: 0 };
   return {
-    run: { step: 'search', p, aim: 0, t: 42, walls: [], cover: [], ramps: [], craters: [], gun: null },
-    thirdPerson,
+    run: {
+      step: 'search',
+      rescue: { phase, age },
+      p,
+      aim: 0,
+      t: 42,
+      walls: [],
+      cover: [],
+      ramps: [],
+      craters: [],
+      gun: null,
+    },
     g: {},
     prefs: { steady: false, assist: false },
     profile: {},
@@ -23,176 +35,145 @@ function distance(a: Camera, b: Camera) {
 }
 const open = () => 1;
 
-test('first-person sight correction never moves the shoulder or its collision probe', () => {
-  const frame = sample(true);
-  const anchor = frame.run.p;
-  const eye = { ...anchor, pitch: 0.03, yaw: -0.02, shoulder: anchor };
-  const normal = missionView(anchor, sample(true));
-  assert.deepEqual(missionView(eye, frame), normal);
-  assert.equal(outsideView, true);
-  assert.equal(missionView(eye, sample(false)), eye);
-  assert.equal(outsideView, false);
-});
-
-test('switches use simulation time, allow reversal and change neither movement nor aim', () => {
-  const f = sample(false);
-  const camera = new FollowCamera();
-  const eye = f.run.p;
-  const copy = { ...eye };
-  const view = () => camera.view(eye, f, open);
-  assert.equal(view(), eye);
-  f.thirdPerson = true;
-  assert.equal(view(), eye);
-  f.run.t += 0.145;
-  const partial = view();
-  assert.ok(distance(eye, partial) > 1 && distance(eye, partial) < 3.3);
-  assert.deepEqual(view(), partial);
-  f.thirdPerson = false;
-  f.run.t += 0.055;
-  assert.ok(distance(eye, view()) < distance(eye, partial));
-  f.run.t += 0.15;
-  assert.equal(view(), eye);
-  f.thirdPerson = true;
-  f.prefs.steady = true;
-  assert.ok(distance(eye, view()) > 3.5);
-  assert.deepEqual(eye, copy);
-});
-
-test('right shoulder zoom keeps the hip sight, even when partially compressed by a wall', () => {
-  const f = sample();
-  const camera = new FollowCamera();
-  const eye = f.run.p;
-  f.run.gun = 'Crimson';
-  const view = (amount = 1) =>
-    camera.view(
-      eye,
-      f,
-      () => amount,
-      () => [eye.x, eye.y, eye.z - 8],
-    );
-  const hip = view();
-  f.run.aim = 1;
-  f.run.t += 0.2;
-  const sight = view();
-  const wall = view(0.7);
-  assert.ok(hip.fov! > sight.fov! && distance(hip, eye) > distance(sight, eye));
-  for (const c of [hip, sight, wall]) {
-    assert.ok(c.x > eye.x && c.z > eye.z && c.y > eye.y);
-    assert.ok(Math.abs(c.x + Math.tan(c.yaw) * (c.z - eye.z + 8) - eye.x) < 1e-6);
-  }
-  assert.ok(distance(wall, eye) < distance(sight, eye));
-});
-
-test('obstruction shortens the camera immediately and restores it gradually without changing the selection', () => {
-  const f = sample();
-  const camera = new FollowCamera();
-  const eye = f.run.p;
-  const view = (amount: number) => camera.view(eye, f, () => amount);
-  const full = view(1);
-  assert.equal(view(0.15), eye);
-  f.run.t += 0.1;
-  assert.equal(view(0.3), eye);
-  f.run.t += 0.05;
-  const recovering = view(1);
-  assert.ok(distance(recovering, eye) > 1.2 && distance(recovering, eye) < 1.6);
-  f.run.t += 0.3;
-  assert.deepEqual(view(1), full);
-  assert.equal(f.thirdPerson, true);
-});
-
-test('films, the wrist, death and the blast borrow the lens but never overwrite the session preference', () => {
+test('only a carry leaves the pilot’s eyes, and every moment of one does, the wrist map open or not', () => {
   const f = sample();
   const eye = f.run.p;
-  function check(expected: boolean) {
+  function check(outside: boolean) {
     setFrame(f);
-    assert.equal(missionView(eye, f) !== eye, expected);
-    assert.equal(outsideView, expected);
-    assert.equal(f.thirdPerson, true);
+    assert.equal(missionView(eye, f) !== eye, outside);
+    assert.equal(outsideView, outside);
   }
-  check(true);
-  f.run.step = 'wake';
+  for (const phase of ['find', 'blast', 'aid', 'revive', 'loss', 'done'] as const) {
+    f.run.rescue = { phase, age: 1 };
+    check(false);
+  }
+  f.run.rescue = null;
   check(false);
-  f.run.step = 'search';
-  f.run.rescue = { phase: 'blast', age: 1 };
+  for (const phase of ['lift', 'carry', 'lower'] as const) {
+    f.run.rescue = { phase, age: 1 };
+    check(true);
+    f.wrist = { active: true } as NonNullable<Frame['wrist']>;
+    check(true);
+    delete f.wrist;
+  }
+  f.run.step = 'breach';
   check(false);
-  f.run.rescue = { phase: 'carry', age: 0.4 };
-  check(true);
-  f.wrist = { active: true } as NonNullable<Frame['wrist']>;
-  check(false);
-  delete f.wrist;
-  check(true);
-  f.run.dead = 1;
-  check(false);
-  f.run.dead = 0;
-  check(true);
-  const first = sample(false);
-  setFrame(first);
-  assert.equal(missionView(first.run.p, first), first.run.p);
-  assert.equal(outsideView, false);
 });
 
-test('load follows a complete turn and shares its switch timing with the normal player view', () => {
+test('the lens leaves the eyes on the lift, comes back into them for the blast, and never jumps between', () => {
+  const f = sample('lift', 0);
+  const { p, rescue } = f.run;
+  Object.assign(p, { x: 0.39, z: 428.4, yaw: -0.4, pitch: -0.3 });
+  const camera = new CarryCamera();
+  const see = () => camera.view(rescueCamera(f.run, false) ?? p, f);
+  assert.ok(distance(see(), p) < 1e-9);
+  let last = see();
+  const ages: [CarryPhase, number][] = [
+    ['lift', liftSeconds],
+    ['carry', 1],
+    ['lower', lowerSeconds],
+  ];
+  for (const [phase, seconds] of ages) {
+    for (let age = 0; age < seconds; age += tick) {
+      Object.assign(rescue!, { phase, age });
+      if (phase === 'lift') Object.assign(p, { x: 1.2, z: 427.45, yaw: 0, pitch: 0 });
+      if (phase === 'lower') Object.assign(p, { x: -1.75, z: 430 });
+      f.run.t += tick;
+      const lens = see();
+      if (phase === 'lift' && age === 0) {
+        last = lens;
+        continue;
+      }
+      if (phase === 'lower' && age === 0) last = lens;
+      assert.ok(distance(lens, last) < 0.3, `${phase} ${age} moved ${distance(lens, last)}`);
+      assert.ok(Math.abs(angle(lens.yaw - last.yaw)) < 0.12, `${phase} ${age} turned`);
+      if (phase !== 'lift' || age > 0.3) assert.ok(camera.outside, `${phase} ${age} is outside`);
+      last = lens;
+    }
+  }
+  f.run.rescue = { phase: 'blast', age: 0 };
+  const blast = rescueCamera(f.run, false)!;
+  assert.equal(camera.view(blast, f), blast);
+  assert.ok(distance(last, blast) < 0.05 && Math.abs(angle(last.yaw - blast.yaw)) < 0.02);
+});
+
+test('reduced motion cuts to the lens behind the pair and back', () => {
+  for (const phase of ['lift', 'lower'] as const) {
+    const f = sample(phase, phase === 'lift' ? 0 : lowerSeconds);
+    f.prefs.steady = true;
+    const eye = { ...f.run.p, x: -2 };
+    assert.ok(distance(new CarryCamera().view(eye, f, open), eye) > 3);
+  }
+});
+
+test('the lens follows a complete turn from straight behind in the open, and moves neither the pilot nor the clock', () => {
   const f = sample();
   const eye = f.run.p;
-  const camera = new FollowCamera();
-  f.run.rescue = { phase: 'carry', age: 0.9 };
+  const camera = new CarryCamera();
   const phase = { ...f.run.rescue };
   for (let turn = 0; turn < 8; turn++) {
     eye.yaw = (turn * Math.PI) / 4;
+    const before = { ...eye };
     const c = camera.view(eye, f, open);
     const behind = (c.z - eye.z) * Math.cos(eye.yaw) - (c.x - eye.x) * Math.sin(eye.yaw);
-    assert.ok(behind > 3.9 && c.yaw === eye.yaw);
+    assert.ok(behind > 3.9 && Math.abs(angle(c.yaw - eye.yaw)) < 1e-9);
+    assert.deepEqual(eye, before);
     f.run.t += 0.125;
   }
   assert.deepEqual(f.run.rescue, phase);
 });
 
-test('field pickup and set-down follow their own ground height in both views', () => {
+test('backed against any wall or corner of the bay, the lens swings aside and keeps the two of them in view', () => {
+  for (let x = -2.7; x <= 2.7; x += 0.54) {
+    for (let z = 426.55; z <= 431.75; z += 0.52) {
+      // The wake chair stands here.
+      if (Math.abs(x) < 0.86 && z > 430) continue;
+      for (let turn = 0; turn < 16; turn++) {
+        for (const pitch of [-0.7, 0, 0.6]) {
+          const f = sample();
+          Object.assign(f.run.p, { x, z, pitch, yaw: (turn * Math.PI) / 8 });
+          const camera = new CarryCamera();
+          const lens = camera.view(f.run.p, f);
+          assert.ok(distance(lens, f.run.p) > 1.35, `${x} ${z} ${turn} ${pitch}`);
+          assert.ok(camera.outside);
+          assert.ok(Math.abs(lens.x) < 2.91 && lens.z > 426.5 && lens.z < 435.11 && lens.y > 0.14, 'inside the bay');
+        }
+      }
+    }
+  }
+});
+
+test('turning on the spot against a wall never closes the lens on the pair or throws it across the room', () => {
+  for (const [x, z] of [
+    [-2.7, 426.55],
+    [2.7, 429],
+    [0, 426.55],
+    [2.7, 431.75],
+    [-2.7, 430.9],
+  ] as const) {
+    for (const rate of [-Math.PI, Math.PI, 5]) {
+      const f = sample();
+      Object.assign(f.run.p, { x, z });
+      const camera = new CarryCamera();
+      let last = camera.view(f.run.p, f);
+      for (let i = 0; i < 240; i++) {
+        f.run.t += tick;
+        f.run.p.yaw = angle(f.run.p.yaw + rate * tick);
+        const lens = camera.view(f.run.p, f);
+        assert.ok(camera.outside, `${x} ${z} at ${i}`);
+        assert.ok(distance(lens, last) < 1.2, `${x} ${z} moved ${distance(lens, last)}`);
+        last = lens;
+      }
+    }
+  }
+});
+
+test('field pickup and set-down follow their own ground height', () => {
   const p = { x: 21, y: 5.61, z: -7, pitch: 0, yaw: 1 };
-  const floor = 4;
+  const target = { x: 20, z: -8 };
   for (const phase of ['lift', 'lower'] as const) {
-    const action = { phase, age: phase === 'lift' ? takeWeight : releaseWeight };
-    const target = { x: 20, z: -8 };
-    const eye = carryCamera(p, action, target, false, floor);
-    assert.ok(Math.abs(eye.y - 5.08) < 1e-6);
-    assert.ok(Math.abs(eye.z - (target.z + 0.91)) < 1e-6);
-    assert.ok(Math.abs(eye.x - (target.x + (phase === 'lift' ? 0 : 0.22))) < 1e-6);
-    const pivot = carryPivot(p, eye, action, target, floor);
+    const pivot = carryPivot(p, { phase, age: 1 }, target, 4);
     assert.deepEqual([pivot.x, pivot.y, pivot.z], [target.x, 5.61, target.z]);
   }
-});
-
-test('reduced motion keeps the wall hysteresis, so a door jamb cannot cut between views each tick', () => {
-  const f = sample();
-  f.prefs.steady = true;
-  const camera = new FollowCamera();
-  const eye = f.run.p;
-  const length = distance(camera.view(eye, f, open), eye);
-  for (const room of [1, 1.1, 1, 1.1, 1, 1.1]) {
-    f.run.t += 1 / 60;
-    assert.equal(
-      camera.view(eye, f, () => room / length),
-      eye,
-    );
-  }
-});
-
-test('a sight depth that jumps at an edge eases the lens instead of swinging it against the turn', () => {
-  const f = sample();
-  f.run.gun = 'Crimson';
-  const eye = f.run.p;
-  const at = (depth: number) => () => [eye.x, eye.y, eye.z - depth] as [number, number, number];
-  const settled = (depth: number) => new FollowCamera().view(eye, f, open, at(depth)).yaw;
-  const camera = new FollowCamera();
-  const far = camera.view(eye, f, open, at(60)).yaw;
-  const near = settled(4);
-  f.run.t += 1 / 60;
-  const next = camera.view(eye, f, open, at(4)).yaw;
-  assert.ok(Math.abs(next - far) < 0.4 * Math.abs(near - far));
-  for (let i = 0; i < 30; i++) {
-    f.run.t += 1 / 60;
-    camera.view(eye, f, open, at(4));
-  }
-  f.run.t += 1 / 60;
-  assert.ok(Math.abs(camera.view(eye, f, open, at(4)).yaw - near) < 1e-3);
+  assert.equal(carryPivot(p, { phase: 'carry', age: 1 }, target, 4), p);
 });

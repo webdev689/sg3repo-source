@@ -56,48 +56,41 @@ export function pose(s: WeaponState): [string, number] | null {
   return [aim ? 'ADS' : 'Idle', s.action === 'idle' ? age : 0];
 }
 
-/** Each gun's muzzle: logical emitter centres at rest in the same 192 × 108 grid as the sheet, its flash's lead,
+/** Each gun's muzzle: logical emitter centres at rest in the same 192 × 108 grid as the sheet, its flash's
  *  colours and radius. Recoil lives in the registered cel. It is never applied to the grip twice. */
-export const ports: Record<
-  string,
-  { hip: [number, number]; aim: [number, number]; lead: number; colors: string[]; radius: number }
-> = {
-  Crimson: {
-    hip: [110, 62],
-    aim: [96, 59],
-    lead: 0,
-    colors: ['255,58,40', '#ffb495', '#ff7863', '#d8353c'],
-    radius: 26,
-  },
-  Jovian: {
-    hip: [111, 64],
-    aim: [96, 51],
-    lead: 0.024,
-    colors: ['232,177,108', '#fff9da', '#f9b15f', '#ed7c41'],
-    radius: 22,
-  },
-  Saturnian: {
-    hip: [110, 68],
-    aim: [96, 59],
-    lead: 0.02,
-    colors: ['79,225,170', '#baffeb', '#73f9b4', '#428a78'],
-    radius: 22,
-  },
-  Dorset: {
-    hip: [109, 66],
-    aim: [96, 58],
-    lead: 0,
-    colors: ['255,149,63', '#fff0aa', '#f19b41', '#bc5026'],
-    radius: 27,
-  },
-  Gatling: {
-    hip: [107, 64],
-    aim: [111, 68],
-    lead: 0,
-    colors: ['255,153,71', '#fff5ce', '#ffb459', '#ce5e2e'],
-    radius: 33,
-  },
-};
+export const ports: Record<string, { hip: [number, number]; aim: [number, number]; colors: string[]; radius: number }> =
+  {
+    Crimson: {
+      hip: [110, 62],
+      aim: [96, 59],
+      colors: ['255,58,40', '#ffb495', '#ff7863', '#d8353c'],
+      radius: 26,
+    },
+    Jovian: {
+      hip: [111, 64],
+      aim: [96, 51],
+      colors: ['232,177,108', '#fff9da', '#f9b15f', '#ed7c41'],
+      radius: 22,
+    },
+    Saturnian: {
+      hip: [110, 68],
+      aim: [96, 59],
+      colors: ['79,225,170', '#baffeb', '#73f9b4', '#428a78'],
+      radius: 22,
+    },
+    Dorset: {
+      hip: [109, 66],
+      aim: [96, 58],
+      colors: ['255,149,63', '#fff0aa', '#f19b41', '#bc5026'],
+      radius: 27,
+    },
+    Gatling: {
+      hip: [107, 64],
+      aim: [111, 68],
+      colors: ['255,153,71', '#fff5ce', '#ffb459', '#ce5e2e'],
+      radius: 33,
+    },
+  };
 
 /** The fire clip's time for a shot `age` seconds old: the Gatling's shots step through its nine bore poses. */
 export function cycle(s: WeaponState | Pick<WeaponState, 'gun' | 'ammo'>, age: number): number {

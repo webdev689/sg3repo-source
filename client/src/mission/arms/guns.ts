@@ -113,8 +113,6 @@ export const fragRelease = { x: 490, y: 134, depth: 0.73 };
 export interface WeaponState {
   armory?: ArmoryState;
   blade?: BladeState;
-  /** The world actor is holding the weapon, so only draw the instrument panel. */
-  outsideView?: boolean;
   motion?: Player['motion'];
   bloom?: number;
   gripPoint?: Projected;

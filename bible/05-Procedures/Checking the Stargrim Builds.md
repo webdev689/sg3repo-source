@@ -85,7 +85,7 @@ territory contours reproduce the WebGPU 2.1 chart. Only geography, faction ident
 text pass from the review scenario to the runtime chart. Keep the review campaign outside the game.
 
 For offline use, keep the listed packs or their verified delivery volumes in `../sg3-packs` and omit
-`--fetch`. The art tool takes the Sentry rig, combat poses and palms from the 1.84.0 master. Traversal v5
+`--fetch`. The art tool takes the Sentry rig and combat poses from the 1.84.0 master. Traversal v5
 supplies the Boost Pack and movement tracks. Deaths v2 supplies reactions and sound, and Panther v13
 supplies the vehicle mesh and paint. The deployment can fetch missing packs into its external cache. To verify the joint
 samples from the original archive, run

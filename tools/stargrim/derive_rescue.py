@@ -32,12 +32,9 @@ def derive(stage: Path) -> dict[str, bytes]:
     base = stage / SOURCE
     rig = checked(base / "Motion/Source/rig.js", RIG)
     # Keep the rig's own depth-sorted material labels for the two uniform palettes.
-    rig = rig.replace(b"return {frame:state.frame,", b"return {tags:state.tags,contacts:state.contacts,frame:state.frame,")
-    # Export the same two supporting wrists as the paired shot. Clear only the
-    # carrier draw calls, *before* depth sorting, so his silhouette cannot cut
-    # holes in the passenger seen from his eyes.
-    hand = b"hand=lerp(add(low,0,3.6,.6),grasp,s)"
-    rig = rig.replace(hand, hand + b";(q.contacts??=[])[+right]=proj(wrist).map(v=>+v.toFixed(3))")
+    rig = rig.replace(b"return {frame:state.frame,", b"return {tags:state.tags,frame:state.frame,")
+    # Clear only the carrier draw calls, *before* depth sorting, so his silhouette
+    # cannot cut holes in the passenger seen from his eyes.
     start = b"if(t<=11){\n   // Until contact"
     rig = rig.replace(start, b"if(opt.passengerOnly)state.queue.length=0;" + start)
     # The second rendering carries the source coordinates of the visible head pixels.
@@ -67,9 +64,7 @@ def derive(stage: Path) -> dict[str, bytes]:
         return PNG + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(blob, 9)) + chunk(b"IEND", b"")
 
     cut = (WIDTH * 4 + 1) * HEIGHT
-    end = cut + (3 * WIDTH * 4 + 1) * (3 * 480)
     return {
         "carry.png": image(rows[:cut], WIDTH, HEIGHT),
-        "cradle.png": image(rows[cut:end], 3 * WIDTH, 3 * 480),
-        "wrists.json": rows[end:],
+        "cradle.png": image(rows[cut:], 3 * WIDTH, 3 * 480),
     }

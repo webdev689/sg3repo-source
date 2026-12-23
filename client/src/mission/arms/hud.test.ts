@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { edges, REF_SCREEN } from '../scene/screen.ts';
 import { fieldLayout, fieldVitals, gearPosition, gearRow, hub, reticle, type HudState, type Layout } from './hud.ts';
-import { C, painter } from './painter.ts';
+import { painter } from './painter.ts';
 
 const slot = { name: 'SENTRY', type: 'rifle', ammo: 'magazine', icon: 12, rounds: 24, max: 24, reserve: 24 };
 const state = {
@@ -108,30 +108,19 @@ test('a long callsign yields to the critical warning and the field portrait stay
   }
 });
 
-test('shoulder sights centre every gun on the live viewport without doubling iron sights', () => {
+test('aiming leaves the gun’s own sights alone, and only the shotgun and the Gatling keep a reticle', () => {
   for (const type of ['rifle', 'lmg', 'sniper', 'shotgun', 'handgun', 'gatling']) {
-    const marks: [number, number, number, number, string][] = [];
-    const brush = painter({ rect: (...args) => marks.push(args), icon: () => undefined }, { glyphs: {} });
+    const marks: string[] = [];
+    const brush = painter(
+      { rect: (_x, _y, _w, _h, color) => marks.push(String(color)), icon: () => undefined },
+      { glyphs: {} },
+    );
     const layout = { cx: 512, cy: 240 } as Layout;
-    const state = {
-      slots: [{ type }],
-      slot: 0,
-      aim: true,
-      outsideView: true,
-      speed: 0,
-      spin: 0,
-      bloom: 0,
-      reload: null,
-      swap: null,
-    } as HudState;
-    reticle(brush, layout, state);
-    assert.deepEqual(marks.at(-1), [512, 240, 1, 1, C.hot]);
-    assert.equal(marks.filter((m) => m[4] === C.ice).length, 3);
+    const aimed = { slots: [{ type }], slot: 0, aim: true, speed: 0, spin: 0, bloom: 0, reload: null, swap: null };
+    reticle(brush, layout, aimed as unknown as HudState);
+    assert.equal(marks.length > 0, type === 'shotgun' || type === 'gatling', type);
     marks.length = 0;
-    reticle(brush, layout, { ...state, dead: true });
-    assert.equal(marks.length, 0);
-    if (type === 'shotgun' || type === 'gatling') continue;
-    reticle(brush, layout, { ...state, outsideView: false });
+    reticle(brush, layout, { ...aimed, dead: true } as unknown as HudState);
     assert.equal(marks.length, 0);
   }
 });

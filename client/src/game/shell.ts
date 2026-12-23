@@ -61,8 +61,6 @@ export class Shell {
     return this.quick.open;
   }
   touchMode = false;
-  /** Session preference. The room always reads the same aim and movement. */
-  thirdPerson = false;
   waitForTrigger = false;
   held = false;
   // A short press can end before the next simulation tick, including on a high-refresh display.

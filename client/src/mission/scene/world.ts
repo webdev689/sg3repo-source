@@ -1,8 +1,6 @@
 // The world of a frame (`paint.js` `paintWorld`), drawn through `g` in ChatGPT's order: Raum or the wreck, what
 // stands in it, the stores and stains, the hostiles, the particles, the shots and the frag.
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
-import { drawPlayer } from '../crew/fieldPlayer.ts';
-import { bayCarry } from '../recovery.ts';
 import { drawRescueCarry } from '../crew/rescueCarry.ts';
 import { drawConduit } from '../wreck/conduit.ts';
 import { pantherClock } from '../../platform/panthers.ts';
@@ -202,18 +200,6 @@ export function paintWorld(c: Camera) {
       // A player carrying the Gatling may still retrace the wreck before crossing the vault seal.
       if (!profile.drill && (s === 'breach' || s === 'survivors' || s === 'vault')) tags(t);
     }
-  }
-  if (outsideView && !bayCarry(run)) {
-    drawPlayer(
-      g,
-      run,
-      fieldIdentity(profile).look,
-      prefs.steady,
-      !!profile.boostPack,
-      undefined,
-      !!(profile.drill && profile.steel),
-      !!profile.drill,
-    );
   }
   if (s !== 'survey') drawDestruction(exterior, t);
   stations(g, run, prefs.steady);

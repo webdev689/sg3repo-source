@@ -282,11 +282,7 @@ test('at full health, F and D-pad left inspect the carried utility once, without
       profile: fileOf({ haul: { bank, field } }),
     });
     if (pad) {
-      controls(shell, padOf([13]));
-      assert.equal(shell.thirdPerson, true);
-      assert.equal(shell.route, '');
       assert.equal(controls(shell, padOf([14, 7])).fire, false);
-      assert.equal(shell.thirdPerson, true);
       controls(shell, padOf([14]));
     } else hear(shell, [key('F'), key('F', true, true)], VIEW);
     const result = said.at(-1);

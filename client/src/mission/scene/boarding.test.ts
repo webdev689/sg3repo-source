@@ -28,7 +28,6 @@ registerHooks({
 
 const { Crew, Keel } = await import('./elsewhere.ts');
 const { orbitalLayout } = await import('./quickOrbitals.ts');
-const { viewControlLeft } = await import('./viewControl.ts');
 const { paint, annunciate } = await import('./paint.ts');
 
 const look = { face: 1, skin: 4, hair: 3, beard: 1, color: 3, headset: 0, outfit: 0 };
@@ -147,7 +146,7 @@ test('the same caption identifies the search team, recordings and a fading signa
   }
 });
 
-test('combat speech stays above low targets and clear of the camera and open orbital list', () => {
+test('combat speech stays above low targets and clear of Pause and the open orbital list', () => {
   const line = 'Can’t get a lock. Bring up both ground relays.';
   Object.assign(Crew, { anonymous: () => 'silhouette' });
   for (const screen of [
@@ -175,7 +174,9 @@ test('combat speech stays above low targets and clear of the camera and open orb
             assert.ok(y > screen.safe[0] + 53 && y < screen.safe[0] + 70);
           },
           lineTo(x: number) {
-            const limit = open ? orbitalLayout(edges(screen), touchMode).left : viewControlLeft();
+            const limit = open
+              ? orbitalLayout(edges(screen), touchMode).left
+              : (touchMode ? 715 : 576) + edges(screen).r;
             assert.ok(left + x <= limit, 'the caption border must clear the active control');
           },
         };
