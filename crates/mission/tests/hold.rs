@@ -1,0 +1,271 @@
+//! The mission to hold a place, on a square one of the tests' own: a wall 160 m across with a gate in each side, and a
+//! keep 60 m across in its middle with one in each, thirty metres above the opening's floor.
+mod common;
+
+use common::ground::{self, Bytes, Ground, Solid};
+use common::{FIRE, IDLE, PLAIN, Rig, ticks};
+use mission::hold::{FORM, Hold};
+use mission::json::{Value, parse};
+use mission::land::Land;
+use mission::tables::{Kind, Step};
+use mission::{Command, Held};
+
+const LEVEL: f64 = 30.;
+const WALL: f64 = 80.;
+const KEEP: f64 = 30.;
+/// The way out, between the two walls.
+const EXIT: [f64; 2] = [60., 60.];
+const USE: Held = Held { interact: true, ..IDLE };
+
+/// Each side of a square wall in two halves, with the gate's opening between them.
+fn wall(half: f64) -> Vec<Solid> {
+    let long = half - 6.;
+    let mut out = Vec::new();
+    for side in [-1., 1.] {
+        for end in [-1., 1.] {
+            let along = end * (6. + long * 0.5);
+            out.push((0, [along, LEVEL, side * half], [long, 9., 2.], 0.));
+            out.push((0, [side * half, LEVEL, along], [2., 9., long], 0.));
+        }
+    }
+    out
+}
+
+fn land() -> Land {
+    let bytes = ground::bytes(&Ground {
+        west: -160,
+        north: -160,
+        side: 321,
+        height: &|_, _| LEVEL,
+        flags: &|_, _| 0,
+        sides: &[(0., WALL), (90., WALL), (180., WALL), (270., WALL)],
+        solids: &[wall(WALL), wall(KEEP)].concat(),
+    });
+    Land::read(&bytes).expect("a ground")
+}
+
+fn orders(seed: i32) -> Vec<u8> {
+    let mut out = Bytes::default();
+    for value in [FORM, seed, 45] {
+        out.whole(value);
+    }
+    // Landed south of the machine and facing south.
+    out.metres(0.);
+    out.metres(8.);
+    out.turn(core::f64::consts::PI);
+    for metres in [0., 0., EXIT[0], EXIT[1]] {
+        out.metres(metres);
+    }
+    out.whole(8);
+    for (half, inner) in [(WALL, 0), (KEEP, 1)] {
+        for (x, z, bearing) in [(0., -half, 0.), (half, 0., 90.), (0., half, 180.), (-half, 0., 270.)] {
+            out.metres(x);
+            out.metres(z);
+            out.turn(f64::to_radians(bearing));
+            out.whole(inner);
+        }
+    }
+    out.0
+}
+
+fn deployed(seed: i32) -> Rig {
+    let mut rig = Rig::kestrel(PLAIN);
+    let mut land = land();
+    let hold = Hold::read(&orders(seed), &mut land).expect("a hold");
+    rig.run.deploy(land, hold);
+    rig.tick(IDLE);
+    rig
+}
+
+fn state(rig: &Rig) -> Value {
+    parse(&rig.run.state_json()).expect("JSON")
+}
+fn hold(rig: &Rig) -> Value {
+    state(rig).get("hold").expect("a hold").clone()
+}
+fn text(rig: &Rig, key: &str) -> Option<String> {
+    match hold(rig).get(key) {
+        Some(Value::Text(text)) => Some(text.clone()),
+        _ => None,
+    }
+}
+fn number(value: &Value, key: &str) -> f64 {
+    value.get(key).and_then(Value::number).expect(key)
+}
+fn gate(rig: &Rig, id: usize) -> (String, f64) {
+    let Some(Value::Array(gates)) = hold(rig).get("gates").cloned() else { panic!("no gates") };
+    let Some(Value::Text(bars)) = gates[id].get("bars") else { panic!("no bars") };
+    (bars.clone(), number(&gates[id], "hp"))
+}
+fn machine(rig: &Rig) -> f64 {
+    number(hold(rig).get("core").expect("a machine"), "hp")
+}
+fn stand(rig: &mut Rig, x: f64, z: f64, yaw: f64) {
+    let me = &mut rig.run.player;
+    (me.x, me.z, me.yaw, me.pitch, me.vx, me.vz) = (x, z, yaw, 0., 0., 0.);
+    rig.tick(IDLE);
+}
+/// Ticks with every creature swept away as it comes.
+fn swept(rig: &mut Rig, seconds: f64) {
+    for _ in 0..ticks(seconds) {
+        rig.run.host.clear();
+        rig.tick(IDLE);
+    }
+}
+
+#[test]
+fn a_squad_lands_armed_on_the_mission_s_own_ground() {
+    let rig = deployed(1);
+    assert_eq!(rig.run.step, Step::Operation);
+    assert!((rig.run.player.motion.height - LEVEL).abs() < 1e-9);
+    assert!(rig.run.gun.is_some());
+    assert!(rig.run.can_frag());
+    assert_eq!(rig.run.available_support()[1..], [true, true, true]);
+    assert_eq!(text(&rig, "phase").as_deref(), Some("ready"));
+    assert!(rig.log.saves.is_empty(), "it wrote to the player's file");
+}
+
+#[test]
+fn creatures_come_in_by_the_gates_and_break_a_machine_no_one_defends() {
+    let mut rig = deployed(2);
+    // Out of everyone's sight, in a corner between the walls.
+    stand(&mut rig, -70., -70., 0.);
+    rig.ticks(ticks(58.), IDLE);
+    assert!(rig.run.host.is_empty(), "they came before the minute was up");
+    assert!(rig.log.count("alarm") > 0, "no one was warned");
+    rig.until(200., IDLE, |run| !run.stage.play);
+    assert_eq!(text(&rig, "outcome").as_deref(), Some("lost"));
+    assert_eq!(machine(&rig), 0.);
+    assert!(rig.run.player.hp > 0.);
+}
+
+#[test]
+fn e_held_shuts_a_gate_whose_bars_stop_bodies_and_not_rounds() {
+    let mut rig = deployed(3);
+    // By the keep's southern gate, looking out through it.
+    stand(&mut rig, 0., KEEP - 1.5, core::f64::consts::PI);
+    rig.ticks(ticks(1.), USE);
+    assert_eq!(gate(&rig, 6).0, "open", "it shut before its time");
+    rig.ticks(ticks(0.3), USE);
+    assert_eq!(gate(&rig, 6).0, "shut");
+    // Held on, it does not open again.
+    rig.ticks(ticks(2.), USE);
+    assert_eq!(gate(&rig, 6).0, "shut");
+    rig.ticks(ticks(1.5), Held { z: 1., ..IDLE });
+    assert!(rig.run.player.z < KEEP, "a soldier walked through the bars");
+    rig.run.spawn(Kind::Husk, 0., KEEP + 8., 0.);
+    rig.tick(FIRE);
+    assert!(rig.run.host[0].hp < 5., "the bars stopped a round");
+    rig.run.host.clear();
+    rig.ticks(ticks(0.7), USE);
+    assert_eq!(gate(&rig, 6).0, "open");
+    // Not while someone stands in it.
+    stand(&mut rig, 0., KEEP, 0.);
+    rig.ticks(ticks(2.), USE);
+    assert_eq!(gate(&rig, 6).0, "open");
+}
+
+#[test]
+fn a_shut_gate_holds_them_until_they_break_it() {
+    let mut rig = deployed(4);
+    stand(&mut rig, 0., KEEP - 1.5, core::f64::consts::PI);
+    rig.ticks(ticks(1.4), USE);
+    stand(&mut rig, -70., -70., 0.);
+    for n in 0..4 {
+        rig.run.spawn(Kind::Husk, -3. + 2. * f64::from(n), KEEP + 14., 0.);
+    }
+    // No one has seen the soldier, who is behind two walls.
+    rig.ticks(ticks(10.), IDLE);
+    let (bars, hp) = gate(&rig, 6);
+    assert_eq!(bars, "shut");
+    assert!(hp < 420., "they never struck it");
+    assert!(rig.run.host.iter().all(|foe| foe.z > KEEP), "one is through the bars");
+    rig.ticks(ticks(40.), IDLE);
+    assert_eq!(gate(&rig, 6).0, "broken");
+    assert!(machine(&rig) < 1000., "they never went on to the machine");
+}
+
+#[test]
+fn a_creature_turns_on_the_soldier_it_sees() {
+    let mut rig = deployed(5);
+    stand(&mut rig, 0., 20., core::f64::consts::PI);
+    rig.run.spawn(Kind::Husk, 4., 27., 0.);
+    rig.until(8., IDLE, |run| run.player.hp < 100.);
+    assert!((machine(&rig) - 1000.).abs() < 1e-9);
+}
+
+#[test]
+fn the_machine_finished_the_way_out_can_be_called_and_goes_with_whoever_is_in_its_circle() {
+    for (inside, outcome) in [(true, "out"), (false, "left")] {
+        let mut rig = deployed(6);
+        stand(&mut rig, EXIT[0] - 2., EXIT[1], 0.);
+        rig.ticks(ticks(1.5), USE);
+        let phase = |rig: &Rig| match hold(rig).get("exit").and_then(|exit| exit.get("phase")).cloned() {
+            Some(Value::Text(phase)) => phase,
+            _ => panic!("no way out"),
+        };
+        assert_eq!(phase(&rig), "locked", "it was called with the machine still running");
+        swept(&mut rig, 360.);
+        assert_eq!((text(&rig, "phase").as_deref(), phase(&rig).as_str()), (Some("done"), "ready"));
+        rig.ticks(ticks(1.1), USE);
+        assert_eq!(phase(&rig), "arriving");
+        // It counts on whether or not anyone waits.
+        stand(&mut rig, 0., 60., 0.);
+        swept(&mut rig, 45.);
+        assert_eq!(phase(&rig), "closing");
+        if inside {
+            stand(&mut rig, EXIT[0] + 6., EXIT[1], 0.);
+        }
+        swept(&mut rig, 15.1);
+        assert_eq!(text(&rig, "outcome").as_deref(), Some(outcome));
+        assert!(!rig.run.stage.play);
+    }
+}
+
+#[test]
+fn a_soldier_alone_who_goes_down_has_failed() {
+    let mut rig = deployed(7);
+    stand(&mut rig, 0., 20., core::f64::consts::PI);
+    for n in 0..8 {
+        rig.run.spawn(Kind::Husk, -7. + 2. * f64::from(n), 27., 0.);
+    }
+    rig.until(30., IDLE, |run| run.dead);
+    assert_eq!(text(&rig, "outcome").as_deref(), Some("down"));
+    assert_eq!(rig.log.defeats, 1);
+}
+
+#[test]
+fn support_from_the_wrist_lands_there() {
+    let mut rig = deployed(8);
+    stand(&mut rig, 0., 60., core::f64::consts::FRAC_PI_2);
+    rig.command(Command::SelectStrike);
+    rig.tick(IDLE);
+    rig.command(Command::Ordnance);
+    rig.ticks(ticks(6.), IDLE);
+    assert_eq!(rig.log.count("beaconDrop"), 1);
+}
+
+#[test]
+fn the_same_orders_play_the_same_and_others_do_not() {
+    let played = |seed: i32| {
+        let mut rig = deployed(seed);
+        stand(&mut rig, 0., 60., core::f64::consts::PI);
+        rig.ticks(ticks(75.), IDLE);
+        rig.run.fingerprint()
+    };
+    assert_eq!(played(9), played(9));
+    assert_ne!(played(9), played(10));
+}
+
+#[test]
+fn orders_that_do_not_fit_the_ground_are_refused() {
+    let read = |bytes: &[u8]| Hold::read(bytes, &mut land()).is_some();
+    let good = orders(1);
+    assert!(read(&good));
+    assert!(!read(&good[..good.len() - 4]));
+    assert!(!read(&[good.clone(), vec![0; 4]].concat()));
+    // A landing inside the machine.
+    let mut inside = good;
+    inside[16..20].copy_from_slice(&0_i32.to_le_bytes());
+    assert!(!read(&inside));
+}

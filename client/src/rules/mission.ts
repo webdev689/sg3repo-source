@@ -40,7 +40,8 @@ export type Step =
   | 'commission'
   | 'boarding'
   | 'meeting'
-  | 'orbit';
+  | 'orbit'
+  | 'operation';
 
 /** A gun: the four on the wreck's wall, one a Foundry, and the heavy one the beacon brings. */
 export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | 'Gatling';
@@ -216,7 +217,67 @@ export interface RescueState {
   readonly age: number;
 }
 
+/** A gate of a place held: where it is, the way out through it, and its bars. The times are the hold's own clock. */
+export interface HoldGate {
+  readonly x: number;
+  readonly z: number;
+  readonly outX: number;
+  readonly outZ: number;
+  readonly inner: boolean;
+  readonly bars: 'open' | 'shut' | 'broken';
+  readonly hp: number;
+  readonly full: number;
+  readonly struck: number | null;
+  /** When a wave was last called at it. */
+  readonly called: number | null;
+}
+
+/** A mission to hold a place (`hold.rs`), while the run is on one. */
+export interface HoldState {
+  readonly phase: 'ready' | 'held' | 'done';
+  /** Seconds into the mission, and left of its phase. */
+  readonly t: number;
+  readonly clock: number;
+  readonly core: {
+    readonly x: number;
+    readonly z: number;
+    readonly hp: number;
+    readonly full: number;
+    readonly struck: number | null;
+  };
+  readonly gates: readonly HoldGate[];
+  readonly exit: {
+    readonly x: number;
+    readonly z: number;
+    readonly radius: number;
+    readonly phase: 'locked' | 'ready' | 'arriving' | 'closing' | 'gone';
+    readonly clock: number;
+  };
+  readonly waves: number;
+  /** What use does where the player stands: how long it has been held, and how long it takes. */
+  readonly use: { readonly does: 'open' | 'shut' | 'call'; readonly held: number; readonly seconds: number } | null;
+  /** How it ended: out, finished but left behind, the machine lost, or the player down. */
+  readonly outcome: 'out' | 'left' | 'lost' | 'down' | null;
+}
+
+/** What a mission's own ground has lost since the player landed on it: its broken solids, by their place in the bytes
+ *  it was read from. */
+export interface LandState {
+  readonly print: number;
+  readonly contact?: { readonly id: number; readonly x: number; readonly y: number; readonly z: number };
+  readonly parts: readonly {
+    readonly id: number;
+    readonly hp: number;
+    readonly at: number;
+    readonly dx: number;
+    readonly dz: number;
+    readonly scar: number;
+  }[];
+}
+
 export interface MissionState {
+  readonly land?: LandState;
+  readonly hold?: HoldState;
   readonly rack?: RackState;
   readonly blade?: BladeState;
   readonly armory?: ArmoryState;
@@ -399,6 +460,9 @@ export interface Mission {
    *  (anything that is no file is none), and `seed` (a whole number to 2³²) seeds its generators. Throws if the
    *  module refuses it, keeping the run before. */
   make(saved: unknown, options: MissionOptions, seed: number): void;
+  /** Puts the run's player down on a mission's own ground, `land`, to hold the place `orders` give, both the whole
+   *  numbers `land.rs` and `hold.rs` read. Throws if they are not a mission, the run as it was. */
+  deploy(land: Uint8Array, orders: Uint8Array): void;
   /** Steps the run a tick of 1/60 s with `input`. Throws, the run not stepped, if there is no run or the module
    *  refuses the input. */
   tick(input?: MissionInput): void;
@@ -421,6 +485,7 @@ interface Exports {
   release(address: number, length: number): void;
   mission_make(address: number, length: number): number;
   mission_tick(address: number, length: number): number;
+  mission_deploy(land: number, landLength: number, orders: number, ordersLength: number): number;
   mission_events(): bigint;
   mission_state(): bigint;
   mission_profile(): bigint;
@@ -435,6 +500,7 @@ const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
   release: 'function',
   mission_make: 'function',
   mission_tick: 'function',
+  mission_deploy: 'function',
   mission_events: 'function',
   mission_state: 'function',
   mission_profile: 'function',
@@ -444,6 +510,7 @@ const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
 
 /** What a make and a tick answer, by their numbers. */
 const MADE = ['made', 'not a start', 'busy'];
+const DEPLOYED = ['deployed', 'no run', 'not a mission'];
 const TICKED = ['ticked', 'no run', 'not an input', 'busy'];
 
 /** `value`, or 0 where it is a number that is not finite. */
@@ -454,13 +521,8 @@ export function missionFrom(module: WebAssembly.Module): Mission {
   const problems = exportsUnlike(module, KINDS);
   if (problems.length > 0) throw new Error(`mission.wasm is not the mission's door: it ${problems.join(', ')}`);
   const exports = new WebAssembly.Instance(module, {}).exports as unknown as Exports;
-  /** Hands `value` to `call` as JSON in memory reserved for the call, each value through `kept`: the call's answer. */
-  const handed = (
-    value: unknown,
-    call: (address: number, length: number) => number,
-    kept: (value: unknown) => unknown = (same) => same,
-  ): number => {
-    const bytes = new TextEncoder().encode(JSON.stringify(value, (_key, each: unknown) => kept(each)));
+  /** Hands `bytes` to `call` in memory reserved for the call: the call's answer. */
+  const lent = (bytes: Uint8Array, call: (address: number, length: number) => number): number => {
     const address = exports.reserve(bytes.length);
     try {
       new Uint8Array(exports.memory.buffer, address, bytes.length).set(bytes);
@@ -469,6 +531,12 @@ export function missionFrom(module: WebAssembly.Module): Mission {
       exports.release(address, bytes.length);
     }
   };
+  /** Hands `value` to `call` as JSON, each value through `kept`. */
+  const handed = (
+    value: unknown,
+    call: (address: number, length: number) => number,
+    kept: (value: unknown) => unknown = (same) => same,
+  ): number => lent(new TextEncoder().encode(JSON.stringify(value, (_key, each: unknown) => kept(each))), call);
   /** What an export handed over, parsed. */
   const read = (packed: bigint): unknown => JSON.parse(new TextDecoder().decode(takeOut(exports, packed)));
   return {
@@ -483,6 +551,12 @@ export function missionFrom(module: WebAssembly.Module): Mission {
       const taken = look?.every(Number.isFinite) === false ? rest : input;
       const ticked = handed(taken, (address, length) => exports.mission_tick(address, length), finiteOr0);
       if (ticked !== 0) throw new Error(`mission.wasm refused a tick: ${TICKED[ticked] ?? String(ticked)}`);
+    },
+    deploy(land, orders) {
+      const deployed = lent(land, (at, length) =>
+        lent(orders, (ordersAt, ordersLength) => exports.mission_deploy(at, length, ordersAt, ordersLength)),
+      );
+      if (deployed !== 0) throw new Error(`mission.wasm refused to deploy: ${DEPLOYED[deployed] ?? String(deployed)}`);
     },
     events: () => read(exports.mission_events()) as MissionEvent[],
     state: () => read(exports.mission_state()) as MissionState | null,

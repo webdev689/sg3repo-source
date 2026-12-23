@@ -17,6 +17,8 @@ pub enum Kind {
     Shell,
     Bay,
     Rail,
+    /// A mission's gate. Its bars stop bodies and not rounds, and only the mission shuts, opens or breaks it.
+    Gate,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -41,11 +43,18 @@ impl Part {
     fn local(self, [x, y, z]: [f64; 3]) -> [f64; 3] {
         self.rotate([x - self.centre[0], y - self.centre[1] + self.bounds.high * 0.5, z - self.centre[2]])
     }
+    pub(crate) fn gate(self) -> bool {
+        self.kind == Kind::Gate
+    }
     pub(crate) fn base(self) -> f64 {
         self.centre[1] - self.bounds.high * 0.5
     }
     pub(crate) fn top(self) -> f64 {
         self.centre[1] + self.bounds.high * 0.5
+    }
+    /// Whether a body `high` metres tall with its soles at `feet` meets it, once it is over its footprint.
+    pub(crate) fn spans(self, feet: f64, high: f64) -> bool {
+        feet < self.top() && feet + high > self.base()
     }
     /// Half its extent from its centre to a corner, seen from above.
     pub(crate) fn reach(self) -> f64 {
@@ -87,7 +96,7 @@ impl Part {
         impact
     }
     fn hit(self, from: [f64; 3], dir: [f64; 3], end: f64) -> Option<f64> {
-        if self.state.hp == 0 {
+        if self.state.hp == 0 || self.kind == Kind::Gate {
             return None;
         }
         self.bounds.intercept(self.local(from), self.rotate(dir), end)
@@ -173,6 +182,13 @@ impl Field {
             [part.centre[0], part.centre[2], part.reach()]
         })
     }
+    pub(crate) fn count(&self) -> usize {
+        self.parts.len()
+    }
+    /// Lets a gate's bars down, or up.
+    pub(crate) fn bar(&mut self, id: usize, shut: bool) {
+        self.parts[id].state.hp = if shut { SOUND.hp } else { 0 };
+    }
     pub(crate) fn broken(&self) -> usize {
         self.broken.len()
     }
@@ -212,7 +228,7 @@ impl Field {
     #[must_use]
     pub fn blocked(&self, feet: [f64; 3], radius: f64, high: f64) -> bool {
         let [x, y, z] = feet;
-        self.around(x, z, radius).any(|part| y < part.top() && y + high > part.base())
+        self.around(x, z, radius).any(|part| part.spans(y, high))
     }
     /// Limit the ray to the first soil, pavement or water intersection supplied
     /// by the region. A direct hit on a shell never drills through to the rear.
@@ -286,7 +302,7 @@ impl Field {
     fn pressure(&mut self, hit: [f64; 3], source: [f64; 3], radius: f64, direct: Option<usize>, at: f64) -> Vec<usize> {
         let mut exposed = Vec::new();
         for (id, part) in self.parts.iter().enumerate() {
-            if part.kind == Kind::Shell || part.state.hp == 0 || direct == Some(id) {
+            if matches!(part.kind, Kind::Shell | Kind::Gate) || part.state.hp == 0 || direct == Some(id) {
                 continue;
             }
             let gap = part.gap(hit);
@@ -360,7 +376,7 @@ impl Field {
         out.open("parts", "[");
         for (i, part) in self.parts.iter().enumerate() {
             let state = part.state;
-            if state.hp == SOUND.hp {
+            if state.hp == SOUND.hp || part.kind == Kind::Gate {
                 continue;
             }
             out.open("", "{");

@@ -222,6 +222,9 @@ pub struct Enemy {
     pub age: f64,
     pub hurt: f64,
     pub cool: f64,
+    /// What it goes for, and the seconds since it last saw a soldier, in a mission with more to go for than one.
+    pub after: crate::foes::siege::Quarry,
+    pub(crate) lost: f64,
     pub mask: u32,
     pub parts: [f64; 3],
     pub round: u32,

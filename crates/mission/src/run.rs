@@ -37,6 +37,8 @@ pub struct Run {
     pub damage: crate::destruction::Damage,
     /// The ground of a mission that has its own. The opening has none and stands on its wreck, its yard and its deck.
     pub land: Option<alloc::boxed::Box<crate::land::Land>>,
+    /// The mission there, where it is to hold a place.
+    pub(crate) hold: Option<alloc::boxed::Box<crate::hold::Hold>>,
     pub profile: Profile,
     /// The shell's `saved`: the last file saved, normalized, which the crossing resumes. Practice never touches it.
     pub saved: Option<Profile>,
@@ -182,6 +184,7 @@ impl Run {
             routing: None,
             damage: crate::destruction::Damage::default(),
             land: None,
+            hold: None,
             paused: false,
             marks: Vec::new(),
             discharge: None,
@@ -367,6 +370,8 @@ impl Run {
             age: 0.0,
             hurt: 0.0,
             cool: if kind == Kind::Bulwark { 1.72 } else { 0.6 },
+            after: crate::foes::siege::Quarry::Player,
+            lost: 0.0,
             mask: 0,
             parts: if kind == Kind::Bulwark { crate::foes::BULWARK_HEALTH } else { [6.0, 6.0, 9.0] },
             round: 0,

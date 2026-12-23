@@ -60,6 +60,9 @@ answers whether a cell is open by asking the land itself, so solids turned at an
 half a metre. The working set reaches 72 m about the player; a creature further off comes straight on, as one does
 while a route is still being found. A broken part and a new crater mark their own area dirty.
 
+Where a mission has something of its own to defend, `Way` (`land/way.rs`) is the way to it from every sample of the
+land, worked out once at the landing. Shut gates do not turn either search aside, since creatures break them.
+
 ## The Hollow Orbit
 
 - The wreck reads the lane, incline, traversable sills, live doors and intact panels. The yard tracks barricades

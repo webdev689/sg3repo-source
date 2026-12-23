@@ -2,8 +2,9 @@
 //! work there by what the ground says and never by where the opening's walls, panels and stores are.
 mod common;
 
+use common::ground::{self, Ground, Solid};
 use common::{FIRE, IDLE, PLAIN, Rig, ticks};
-use mission::land::{FORM, Land};
+use mission::land::Land;
 use mission::maths::{max, min};
 use mission::parts::Ordnance;
 use mission::stage::Stage;
@@ -25,39 +26,18 @@ fn height(x: f64, z: f64) -> f64 {
     LEVEL + 0.3 * max(0., x - FOOT) + 3. * max(0., CLIFF - z)
 }
 
-/// A solid: its kind, 0 a shell, 1 a bay and 2 a rail, the middle of its foot, its width, height and depth, its turn.
-type Solid = (i32, [f64; 3], [f64; 3], f64);
-
-/// The ground's bytes as the page writes them.
 fn bytes(solids: &[Solid]) -> Vec<u8> {
-    let mut out = Vec::new();
-    let whole = |out: &mut Vec<u8>, value: i32| out.extend_from_slice(&value.to_le_bytes());
-    let milli = |metres: f64| (metres * 1000.).round() as i32;
-    let turn = |angle: f64| (angle * 1e6).round() as i32;
-    for value in [FORM, WEST * 1000, NORTH * 1000, 1000, SIDE, SIDE] {
-        whole(&mut out, value);
-    }
-    let points = || (0..SIDE * SIDE).map(|at| (f64::from(WEST + at % SIDE), f64::from(NORTH + at / SIDE)));
-    for (x, z) in points() {
-        out.extend_from_slice(&((height(x, z) * 100.).round() as i16).to_le_bytes());
-    }
-    // The mountainside is closed. South of 380 the ground is paved.
-    out.extend(points().map(|(_, z)| u8::from(z < CLIFF) + 2 * u8::from(z >= 380.)));
-    // The squad keeps north of 390, east of 204, west of 292 and south of 302.
-    whole(&mut out, 4);
-    for (bearing, reach) in [(0., -302.), (90., 292.), (180., 390.), (270., -204.)] {
-        whole(&mut out, turn(f64::to_radians(bearing)));
-        whole(&mut out, milli(reach));
-    }
-    whole(&mut out, solids.len() as i32);
-    for &(kind, [x, foot, z], [width, high, depth], yaw) in solids {
-        whole(&mut out, kind);
-        for metres in [x, foot + high * 0.5, z, width, high, depth] {
-            whole(&mut out, milli(metres));
-        }
-        whole(&mut out, turn(yaw));
-    }
-    out
+    ground::bytes(&Ground {
+        west: WEST,
+        north: NORTH,
+        side: SIDE,
+        height: &height,
+        // The mountainside is closed. South of 380 the ground is paved.
+        flags: &|_, z| u8::from(z < CLIFF) + 2 * u8::from(z >= 380.),
+        // The squad keeps north of 390, east of 204, west of 292 and south of 302.
+        sides: &[(0., -302.), (90., 292.), (180., 390.), (270., -204.)],
+        solids,
+    })
 }
 
 /// A soldier on the ground with these solids, where the shared systems are all on.

@@ -35,6 +35,8 @@ pub struct Stage {
     pub keep_ordnance: bool,
     /// A strafe sweeps the field: the enemies stop striking and run, slowed, for the edges.
     pub strafe: bool,
+    /// Husks and skitterlings come at twice their pace, for open ground that a walking soldier would leave them on.
+    pub brisk: bool,
     /// The fight is over: the enemies hold their ground and stand down.
     pub stand_down: bool,
     /// The boss calls its brood.

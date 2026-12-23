@@ -265,7 +265,7 @@ impl Run {
     }
 
     /// The supply crate, once the player can reach it to collect it.
-    fn supplies_near(&self) -> Option<[f64; 2]> {
+    pub(crate) fn supplies_near(&self) -> Option<[f64; 2]> {
         self.support.supplies.filter(|&[x, z]| self.outside() && self.near(x, z) < 2.8)
     }
 

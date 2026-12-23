@@ -83,6 +83,11 @@ impl Run {
         }
     }
 
+    /// The start of any mission but the intro, whose own script plays it from here.
+    pub(crate) fn start_operation(&mut self) {
+        self.start(Step::Operation);
+    }
+
     /// `start(stage)`: a checkpoint's room as it is first entered, with the kit it hands back.
     pub fn start(&mut self, stage: Step) {
         let resume = stage.checkpoint();
@@ -96,6 +101,7 @@ impl Run {
         self.yard_route_until = 0.;
         self.damage = crate::destruction::Damage::default();
         self.land = None;
+        self.hold = None;
         self.breach_at = matches!(stage, Step::Survivors | Step::Vault | Step::Exit).then_some(0.0);
         self.turbine_at = self.breach_at.map(|_| self.t - crate::maze::BRIDGE_TIME);
         self.fall_at = None;

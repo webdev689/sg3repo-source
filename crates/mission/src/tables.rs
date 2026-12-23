@@ -5,7 +5,7 @@
 
 use crate::stage::Stage;
 
-/// The mission's 30 steps, in the order logic.js's `phases` lists them.
+/// The intro's 30 steps, in the order logic.js's `phases` lists them, and the one every other mission is at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Step {
     Title,
@@ -38,11 +38,13 @@ pub enum Step {
     Orbit,
     Commission,
     Boarding,
+    /// A mission on its own ground, whose own script runs it (`hold.rs`). The intro never comes here.
+    Operation,
 }
 
 impl Step {
     /// Every step, in order.
-    pub const ALL: [Self; 30] = [
+    pub const ALL: [Self; 31] = [
         Self::Title,
         Self::Crossing,
         Self::Account,
@@ -73,6 +75,7 @@ impl Step {
         Self::Orbit,
         Self::Commission,
         Self::Boarding,
+        Self::Operation,
     ];
 
     /// The step's name, as logic.js writes it.
@@ -109,6 +112,7 @@ impl Step {
             Self::Orbit => "orbit",
             Self::Commission => "commission",
             Self::Boarding => "boarding",
+            Self::Operation => "operation",
         }
     }
 
@@ -137,6 +141,7 @@ impl Step {
                 | Self::Strafe
                 | Self::Extract
                 | Self::Orbit
+                | Self::Operation
         )
     }
 
@@ -177,19 +182,26 @@ impl Step {
                 | Self::Siege
                 | Self::Strafe
                 | Self::Extract
+                | Self::Operation
         )
     }
 
     /// `fragSteps`.
     #[must_use]
     pub const fn frag(self) -> bool {
-        matches!(self, Self::Breach | Self::Survivors | Self::Vault | Self::Boss | Self::Pad | Self::Siege)
+        matches!(
+            self,
+            Self::Breach | Self::Survivors | Self::Vault | Self::Boss | Self::Pad | Self::Siege | Self::Operation
+        )
     }
 
     /// `outside()`: the steps on Raum's surface.
     #[must_use]
     pub const fn outside(self) -> bool {
-        matches!(self, Self::Emerge | Self::Pad | Self::Siege | Self::Strafe | Self::Extract | Self::Transit)
+        matches!(
+            self,
+            Self::Emerge | Self::Pad | Self::Siege | Self::Strafe | Self::Extract | Self::Transit | Self::Operation
+        )
     }
 
     /// What the step asks of the shared systems.
@@ -208,14 +220,15 @@ impl Step {
             heavy: matches!(self, Self::Throw),
             heavy_inbound: matches!(self, Self::Inbound),
             heavy_landed: matches!(self, Self::Heavy),
-            field_support: matches!(self, Self::Pad | Self::Siege),
+            field_support: matches!(self, Self::Pad | Self::Siege | Self::Operation),
             relay: matches!(self, Self::Breach),
             keep_ordnance: matches!(self, Self::Throw | Self::Breach),
             strafe: matches!(self, Self::Strafe),
+            brisk: matches!(self, Self::Operation),
             stand_down: matches!(self, Self::Extract),
             brood: matches!(self, Self::Boss),
             in_person: matches!(self, Self::Meeting | Self::Boarding),
-            mission: 0,
+            mission: if matches!(self, Self::Operation) { 1 } else { 0 },
             light_soldiers: LIGHT_SOLDIERS,
         }
     }

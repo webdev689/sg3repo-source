@@ -6,6 +6,10 @@ code:
   - client/src/mission/render/fieldShadows.ts
   - crates/mission/src/destruction/field.rs
   - crates/mission/src/land.rs
+  - crates/mission/src/land/way.rs
+  - crates/mission/src/hold.rs
+  - crates/mission/src/extraction.rs
+  - crates/mission/src/foes/siege.rs
   - crates/mission-wasm/src/field.rs
   - tools/survey
 ---
@@ -137,9 +141,10 @@ eight gates can be shut: its bars stop bodies, not shots, until creatures break 
 mission's.
 
 **Stand-ins**, each the owner's to decide: the three jobs, the machine, the gates that shut, every length and strength
-in the hold, how many creatures come, supplies, and the return after four seconds down. The creatures move at twice
-their pace in the opening, since in the open a walking soldier leaves them behind. A difficulty only changes how long
-the way out takes to arrive.
+in the hold, how many creatures come, and supplies. The creatures move at twice their pace in the opening, since in
+the open a walking soldier leaves them behind. A difficulty only changes how long the way out takes to arrive. The
+prototype's soldier gets up four seconds after going down, which [[Game Design]] rules out: a soldier alone who goes
+down has failed. The game's own hold keeps to the design.
 
 **Being moved into the game** ([[Operations Are Built in the Game Itself Now]]). `Land` (`crates/mission/src/land.rs`)
 is a mission's own ground for the shared rules: its heights in centimetres, where no one can stand, where a blast digs,
@@ -148,6 +153,22 @@ ground to the bit. `Run::stand_on` puts a run on it. Movement, climbing, rounds,
 support, and the husks' and skitterlings' pathing then ask it instead of the opening's map, and none of the opening's
 walls, panels or stores is there. `crates/mission/tests/land.rs` holds each to it, and the opening's own agreement is
 unchanged. The riflemen, the Flicker and the Bulwark still keep to the opening's rooms.
+
+`Hold` (`crates/mission/src/hold.rs`) is the hold on those rules, with every number above as its stand-in. The run is at
+a step of its own, `operation`, which the opening never comes to.
+
+- **Orders** come as whole numbers, like the land: the seed, the landing, the machine, the way out and each gate.
+  `Run::deploy` puts the player down with the kit their file gives them. Nothing is written to the file yet.
+- **A gate** is a solid of the land whose bars stop bodies and not rounds. E, held, opens or shuts it, never on anyone.
+- **Husks and skitterlings** have something to go for besides the player (`foes/siege.rs`): the machine, by a way
+  worked out once from everywhere on the ground (`land/way.rs`), and the shut gate they meet. One turns on a soldier it
+  sees within 20 m or is shot by.
+- **The way out** (`extraction.rs`) is the design's transmitter sequence: locked until the machine has finished, called
+  by whoever stands by it, an arrival by difficulty, then 15 seconds, and whoever is in the circle gets out. The
+  circle's 8 m is a stand-in.
+
+`crates/mission/tests/hold.rs` plays it. With 34 creatures alive a tick costs 0.04 ms, and 1.2 ms at worst, measured
+natively. Loot falls as it does in the opening and is not kept.
 
 **Not connected yet**, though the game has each and it carries over
 ([[The Intro Stays Contained, and Its Systems Carry Over]], [[Stargrim Reuse Law]]): `Skirmish` is the prototype's own

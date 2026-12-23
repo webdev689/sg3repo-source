@@ -16,10 +16,6 @@ use alloc::{vec, vec::Vec};
 /// Keep the balance tied to the three independent rails on the meter.
 pub const BULWARK_HEALTH: [f64; 3] = [33.0, 33.0, 54.0];
 
-const SKITTER_PACE: f64 = 2.14;
-const SKITTER_SURGE: f64 = 1.76;
-const HUSK_PACE: f64 = 1.39;
-const HUSK_SWAY: f64 = 0.19;
 const BULWARK_ADVANCE: f64 = 2.8;
 const BULWARK_WOUND_GAIN: f64 = 0.27;
 
@@ -56,7 +52,10 @@ fn attack_clock(phase: u32, age: f64) -> f64 {
 pub mod mesh;
 pub(crate) mod navigation;
 pub(crate) mod routing;
+pub(crate) mod siege;
+mod steps;
 use navigation::Field;
+use steps::{CONTACT_CLOSE, HUSK_PACE, HUSK_SWAY, RECOVER_CLOSE, SKITTER_PACE, SKITTER_SURGE, harm, reach, rest};
 
 /// Close-quarters attacks can clear a low ledge only if the feet have reached its top.
 fn blocked(run: &Run, foe: &Enemy) -> bool {
@@ -181,6 +180,14 @@ impl Run {
         if foe.kind == Kind::Soldier {
             return self.rifleman(foe, dt);
         }
+        foe.after = self.quarry(foe, dt);
+        if foe.after != siege::Quarry::Player
+            && let Some(mut hold) = self.hold.take()
+        {
+            self.besiege(&mut hold, index, foe, dt);
+            self.hold = Some(hold);
+            return;
+        }
         let dist = max(0.01, self.near(foe.x, foe.z));
         let (vx, vz) = ((me.x - foe.x) / dist, (me.z - foe.z) / dist);
         // A hatchling is seen, and can be shot, before it starts its chase.
@@ -205,7 +212,7 @@ impl Run {
                     self.smash_cover(foe.x, foe.z);
                 }
             }
-            if !foe.dealt && foe.age >= if boss { CONTACT } else { 0.45 } {
+            if !foe.dealt && foe.age >= if boss { CONTACT } else { CONTACT_CLOSE } {
                 foe.dealt = true;
                 if boss {
                     self.shake = 0.25;
@@ -242,18 +249,18 @@ impl Run {
                             self.stain(x, z, Stain::Fracture, 1.46);
                         }
                     }
-                } else if dist < (if bug { 1.7 } else { 2.18 }) && !blocked(self, foe) {
+                } else if dist < reach(bug) && !blocked(self, foe) {
                     // A bite through a barricade would make the player's cover meaningless.
                     if let Some((x, z)) = melee_panel(self, foe) {
                         if !bug {
                             self.smash_cover(x, z);
                         }
                     } else if within_reach {
-                        self.harm(foe.x, foe.z, if bug { 7.0 } else { 13.0 });
+                        self.harm(foe.x, foe.z, harm(bug));
                     }
                 }
             }
-            if foe.age > if boss { RECOVER } else { 0.87 } {
+            if foe.age > if boss { RECOVER } else { RECOVER_CLOSE } {
                 foe.status = Status::Walk;
                 foe.age = 0.0;
                 foe.cool = match (boss, bug) {
@@ -261,8 +268,7 @@ impl Run {
                     (true, _) if foe.mask == 3 => 1.33,
                     (true, _) if foe.mask != 0 => 1.85,
                     (true, _) => 1.97,
-                    (false, true) => 0.76,
-                    (false, false) => 1.1,
+                    (false, bug) => rest(bug),
                 };
             }
             return;
@@ -279,13 +285,7 @@ impl Run {
             foe.age = 0.0;
             self.enemy_sound(if bug { "skitter" } else { "husk" }, foe.x, foe.z);
         } else if (obstructed || dist > if bug { 0.78 } else { 1.05 }) && !self.stage.stand_down {
-            // Skitterlings bunch, peel away and dash in short strides; husks advance in alternating footfalls.
-            let mut speed = if bug {
-                let surge = max(0.0, libm::sin(foe.t * 4.12 + f64::from(foe.id)));
-                SKITTER_PACE + libm::pow(surge, 4.0) * SKITTER_SURGE
-            } else {
-                HUSK_PACE + HUSK_SWAY * libm::sin(foe.t * 6.55)
-            };
+            let mut speed = self.pace(foe, bug);
             let flank = if bug && dist > 3.0 {
                 libm::sin(f64::from(foe.id) * 21.2 + foe.t * 2.36) * min(0.9, dist * 0.12)
             } else {
@@ -326,16 +326,7 @@ impl Run {
             if self.outside() || (lo..=hi).contains(&foe.x) {
                 foe.z = next_z;
             }
-            for (other, peer) in self.host.iter().enumerate() {
-                if other == index || peer.hp <= 0.0 || peer.t <= 0.0 {
-                    continue;
-                }
-                let gap = hypot(&[foe.x - peer.x, foe.z - peer.z]);
-                if gap > 0.001 && gap < 0.91 {
-                    let push = min(dt * 2.0, (0.91 - gap) / 2.0) / gap; // More bounces a pressing crowd every tick.
-                    (foe.x, foe.z) = (foe.x + (foe.x - peer.x) * push, foe.z + (foe.z - peer.z) * push);
-                }
-            }
+            self.apart(index, foe, dt);
             if !self.outside() {
                 // Crowd separation must not snap foes through the side of a bulkhead.
                 let (low, high) = edges(foe.z, 0.2);
@@ -355,18 +346,7 @@ impl Run {
                 (foe.x, foe.z) = (self.host[index].x, self.host[index].z);
             }
             if walled {
-                let old = &self.host[index];
-                let clear = |x, z| navigation::free(self, x, z) && self.cover_at(x, z) == 0.;
-                if !clear(foe.x, foe.z) {
-                    if clear(old.x, foe.z) {
-                        foe.x = old.x;
-                    } else if clear(foe.x, old.z) {
-                        foe.z = old.z;
-                    } else {
-                        (foe.x, foe.z) = (old.x, old.z);
-                    }
-                }
-                foe.lift = self.footing(foe.x, foe.z);
+                self.keep_clear(index, foe);
             }
             if foe.brood_id.is_some() {
                 foe.x = clamp(foe.x, -7.14, 7.14);

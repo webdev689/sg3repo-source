@@ -7,7 +7,10 @@ use crate::destruction::field::{Field, Kind};
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min};
 use crate::run::Run;
+use crate::whole::Reader;
 use alloc::vec::Vec;
+
+pub(crate) mod way;
 
 /// The form `Land::read` takes.
 pub const FORM: i32 = 1;
@@ -40,30 +43,6 @@ pub struct Land {
     print: u32,
 }
 
-/// Little-endian whole numbers, one after another.
-struct Reader<'a>(&'a [u8]);
-impl<'a> Reader<'a> {
-    fn bytes(&mut self, count: usize) -> Option<&'a [u8]> {
-        let (taken, rest) = self.0.split_at_checked(count)?;
-        self.0 = rest;
-        Some(taken)
-    }
-    fn whole(&mut self) -> Option<i32> {
-        Some(i32::from_le_bytes(self.bytes(4)?.try_into().ok()?))
-    }
-    /// A count between two limits.
-    fn count(&mut self, least: usize, most: usize) -> Option<usize> {
-        usize::try_from(self.whole()?).ok().filter(|count| (least..=most).contains(count))
-    }
-    /// Millimetres, or a millionth of a radian or so: thousandths of `unit`.
-    fn part(&mut self, unit: f64) -> Option<f64> {
-        Some(f64::from(self.whole()?) * unit)
-    }
-}
-
-const MILLI: f64 = 0.001;
-const MICRO: f64 = 0.000_001;
-
 impl Land {
     /// The ground `bytes` describe, or nothing where they are not one. Whole numbers of four bytes: the form, the
     /// west and north corner and the step in millimetres, and the samples across and along; then each sample's height
@@ -77,8 +56,8 @@ impl Land {
         if from.whole()? != FORM {
             return None;
         }
-        let [west, north, step] = [from.part(MILLI)?, from.part(MILLI)?, from.part(MILLI)?];
-        let (across, along) = (from.count(2, 2049)?, from.count(2, 2049)?);
+        let [west, north, step] = [from.metres()?, from.metres()?, from.metres()?];
+        let [across, along] = [from.count(2, 2049)?, from.count(2, 2049)?].map(usize::from);
         if !(0.25..=8.).contains(&step) {
             return None;
         }
@@ -88,7 +67,7 @@ impl Land {
         let flags = from.bytes(samples)?.to_vec();
         let mut sides = Vec::new();
         for _ in 0..from.count(3, 64)? {
-            let (bearing, reach) = (from.part(MICRO)?, from.part(MILLI)?);
+            let (bearing, reach) = (from.turn()?, from.metres()?);
             sides.push([libm::sin(bearing), -libm::cos(bearing), reach]);
         }
         let mut field = Field::default();
@@ -99,10 +78,9 @@ impl Land {
                 2 => Kind::Rail,
                 _ => return None,
             };
-            let mut metres = || from.part(MILLI);
-            let centre = [metres()?, metres()?, metres()?];
-            let size = [metres()?, metres()?, metres()?];
-            if !field.register(centre, size, from.part(MICRO)?, kind) {
+            let centre = [from.metres()?, from.metres()?, from.metres()?];
+            let size = [from.metres()?, from.metres()?, from.metres()?];
+            if !field.register(centre, size, from.turn()?, kind) {
                 return None;
             }
         }
@@ -151,10 +129,23 @@ impl Land {
         [(rise(near) * (1. - south) + rise(far) * south) / self.step, (row(far) - row(near)) / self.step]
     }
 
-    fn flagged(&self, x: f64, z: f64, flag: u8) -> bool {
+    /// The sample nearest a point, where a sample is, and the one a step off it, if that is still on the map.
+    fn nearest(&self, x: f64, z: f64) -> usize {
         let nearest = |at: f64, count: usize| clamp(at / self.step + 0.5, 0., (count - 1) as f64) as usize;
-        let at = nearest(z - self.north, self.along) * self.across + nearest(x - self.west, self.across);
-        self.flags[at] & flag != 0
+        nearest(z - self.north, self.along) * self.across + nearest(x - self.west, self.across)
+    }
+    fn place(&self, at: usize) -> [f64; 2] {
+        let metres = |count: usize| count as f64 * self.step;
+        [self.west + metres(at % self.across), self.north + metres(at / self.across)]
+    }
+    fn step_from(&self, at: usize, dx: isize, dz: isize) -> Option<usize> {
+        let column = (at % self.across).checked_add_signed(dx).filter(|&column| column < self.across)?;
+        let row = (at / self.across).checked_add_signed(dz).filter(|&row| row < self.along)?;
+        Some(row * self.across + column)
+    }
+
+    fn flagged(&self, x: f64, z: f64, flag: u8) -> bool {
+        self.flags[self.nearest(x, z)] & flag != 0
     }
 
     /// Whether a body can stand here as far as the ground goes: on the map, and neither too steep nor too deep.
@@ -206,6 +197,12 @@ impl Land {
     /// Whether a creature of radius `pad` has room to stand here.
     pub(crate) fn free(&self, x: f64, z: f64, pad: f64) -> bool {
         self.open(x, z) && !self.field.blocked([x, self.height(x, z) + STEP, z], pad, BODY - STEP)
+    }
+
+    /// Whether a creature's way may go here: as `free`, and through a mission's gates whether or not they are shut.
+    pub(crate) fn passable(&self, x: f64, z: f64, pad: f64) -> bool {
+        let shin = self.height(x, z) + STEP;
+        self.open(x, z) && !self.field.around(x, z, pad).any(|part| !part.gate() && part.spans(shin, BODY - STEP))
     }
 
     /// Whether a creature `pad` wide can walk straight from one point to another.

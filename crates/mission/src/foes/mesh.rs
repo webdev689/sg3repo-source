@@ -135,11 +135,11 @@ impl Terrain for Country<'_> {
     }
 
     fn stands_at(&self, x: f64, y: f64) -> bool {
-        self.1.free(x, y, 0.05)
+        self.1.passable(x, y, 0.05)
     }
 
     fn stands_in_cell(&self, x: f64, y: f64, cell_size: f64) -> bool {
-        self.1.free(x, y, cell_size * core::f64::consts::FRAC_1_SQRT_2)
+        self.1.passable(x, y, cell_size * core::f64::consts::FRAC_1_SQRT_2)
     }
 }
 

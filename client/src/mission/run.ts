@@ -43,7 +43,8 @@ export type Step =
   | 'commission'
   | 'boarding'
   | 'meeting'
-  | 'orbit';
+  | 'orbit'
+  | 'operation';
 
 /** A gun, by its key in the armoury. */
 export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | 'Gatling';

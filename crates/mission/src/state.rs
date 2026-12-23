@@ -66,7 +66,7 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
             out.number("stumble", stumble);
         }
     }
-    if foe.lift > 0. {
+    if foe.lift != 0. {
         out.number("lift", foe.lift);
     }
     out.number("hp", foe.hp);
@@ -248,6 +248,7 @@ impl Run {
         if let Some(land) = &self.land {
             land.write(out);
         }
+        self.write_hold(out);
         out.number("t", self.t);
         out.number("age", self.age);
         out.number("furthestZ", self.furthest_z);
