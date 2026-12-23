@@ -26,12 +26,16 @@ const WITHIN: Readonly<Record<string, string>> = { panthers: 'siege', strafe: 's
 /** The recorders' sounds whose word in a script is not their name. */
 const WORDS: Readonly<Record<string, string>> = { gun: 'shot', hurt: 'pain' };
 const LEAD = 0.12;
+/** The bytes a text in base 64 holds. */
+const unpacked = (text: string) => Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0)).buffer;
 const turn = () => new Promise((done) => setTimeout(done, 0));
 
 export class Stage {
   /** How many sounds are read, and how many were asked for. */
   read = 0;
   wanted = 0;
+  /** What did not load, until it does. */
+  readonly failed = new Set<ArtName>();
   private busy = 0;
   private audio: AudioContext | null = null;
   private run: Run | null = null;
@@ -55,14 +59,19 @@ export class Stage {
     let file = this.files.get(name);
     if (!file) {
       this.wanted++;
-      file = fetch(this.fileOf(name)).then(async (answer) => {
+      const from = this.fileOf(name);
+      file = fetch(from).then(async (answer) => {
         if (!answer.ok) throw Error(`${name} did not load (${answer.status})`);
-        const bytes = await answer.arrayBuffer();
+        const bytes = from.endsWith('.txt') ? unpacked(await answer.text()) : await answer.arrayBuffer();
+        this.failed.delete(name);
         this.read++;
         return bytes;
       });
       this.files.set(name, file);
-      file.catch(() => this.files.delete(name));
+      file.catch(() => {
+        this.failed.add(name);
+        this.files.delete(name);
+      });
     }
     // A decode takes the bytes it is given, so each gets its own copy.
     return this.track(file.then((bytes) => bytes.slice(0)));

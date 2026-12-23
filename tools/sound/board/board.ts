@@ -6,7 +6,7 @@ import { ART } from '../../../client/src/platform/art.ts';
 import { MUSIC, RECORDED, ROOMS, SOUNDS } from '../../../client/src/platform/soundSheet.ts';
 import sheet from '../../../client/src/platform/sounds.json' with { type: 'json' };
 import { MOMENTS } from '../moments.ts';
-import { asItIs, chosen, keyOf, namesOf, OFFERS, offerFor, settingOf, untouched } from './choices.ts';
+import { asItIs, chosen, keyOf, namesOf, OFFERS, offerFor, servedAs, settingOf, untouched } from './choices.ts';
 import type { Kind, Line, Option, Pick } from './choices.ts';
 import { SCENES, type Scene } from './scenes.ts';
 import { register, Stage } from './stage.ts';
@@ -32,7 +32,7 @@ const stage = new Stage((name) => {
   const id = name.slice('freesound/'.length);
   if (recordings.includes(id)) return `options/${id}.mp3`;
   const [from, hash] = ART[name];
-  return `art/${hash.slice(0, 8)}${from.slice(from.lastIndexOf('.'))}`;
+  return servedAs(from, hash);
 });
 
 // What is picked: as saved, as changed since, and each change's row and what it was, for Undo.
@@ -135,7 +135,10 @@ function play(row: string, start: (begun: () => void, over: () => void) => Promi
   }, 150);
   start(() => {
     if (playing !== mineNow) return;
-    get('status').textContent = '';
+    const { size } = stage.failed;
+    get('status').textContent = size
+      ? `${size} ${size === 1 ? 'sound' : 'sounds'} did not load. Press play again.`
+      : '';
     playing.from = performance.now();
     if (!row && scene) {
       playing.trace = [];

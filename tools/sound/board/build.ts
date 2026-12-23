@@ -4,7 +4,7 @@
 //
 //   STARGRIM_REFERENCE=<staged builds> node tools/sound/board/build.ts <Freesound's downloads> <page's folder>
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { format, resolveConfig } from 'prettier';
@@ -13,7 +13,7 @@ import { ART, type ArtName } from '../../../client/src/platform/art.ts';
 import { RECORDED, SOUNDS, type Take } from '../../../client/src/platform/soundSheet.ts';
 import type { Heard } from '../heard.ts';
 import { openBench } from '../openBench.ts';
-import type { Offer, Option } from './choices.ts';
+import { servedAs, type Offer, type Option } from './choices.ts';
 
 const [downloads, out] = process.argv.slice(2);
 if (!downloads || !out) throw Error('usage: node tools/sound/board/build.ts <downloads> <page folder>');
@@ -76,8 +76,11 @@ const layout = { ...(await resolveConfig(LIST)), filepath: LIST };
 writeFileSync(LIST, await format(JSON.stringify(list), layout));
 
 for (const [name, [from, hash]] of Object.entries(ART))
-  if (isSound(name, from) && !LEFT_OUT.has(name))
-    copyFileSync(join(STAGED, from), join(out, 'art', hash.slice(0, 8) + from.slice(from.lastIndexOf('.'))));
+  if (isSound(name, from) && !LEFT_OUT.has(name)) {
+    const file = servedAs(from, hash);
+    const bytes = readFileSync(join(STAGED, from));
+    writeFileSync(join(out, file), file.endsWith('.txt') ? bytes.toString('base64') : bytes);
+  }
 const made = mkdtempSync(join(tmpdir(), 'sound-board-'));
 /** Names that stay, so a new version of the page replaces the last one's files. */
 const NAMES = { entryFileNames: 'board.js', assetFileNames: 'board[extname]' };

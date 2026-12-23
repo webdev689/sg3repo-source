@@ -66,6 +66,10 @@ export const namesOf = (kind: Kind, name: string): readonly string[] => offerFor
 export const settingOf = (line: Line): string =>
   ['recording', 'level', 'piece', 'plays'].map((key) => JSON.stringify(line[key] ?? '')).join(' ');
 
+/** Where the page finds a file of the art. claude.ai serves no FLAC and no pack to a page, so each goes as base 64. */
+export const servedAs = (from: string, hash: string): string =>
+  `art/${hash.slice(0, 8)}${/\.(?:flac|bin)$/.test(from) ? '.txt' : from.slice(from.lastIndexOf('.'))}`;
+
 const cents = (value: number) => Math.round(value * 100) / 100;
 /** The sheet's `line` with `option` in its place, if any, `volume` dB louder. */
 export function chosen(line: Line, option: Option | undefined, volume: number): Line {
