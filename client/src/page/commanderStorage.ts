@@ -1,7 +1,7 @@
 // The browser's storage as one commander sees it. What the page keeps for a commander here (their banner glyph, their
 // title, their crew) is keyed by callsign, and an account's four commanders share one, so past the first slot each
 // key is the slot's own. The first slot's keys are the ones every commander had before the slots.
-import { crewKeys } from '../platform/starfarer.ts';
+import { crewKeys } from '../../../shared/crew/starfarer.ts';
 import { bannerKey } from './commanderBanner.ts';
 import { titleKey } from './commanderProgress.ts';
 

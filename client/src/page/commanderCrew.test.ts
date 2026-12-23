@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { factions } from '../platform/portrait/config.ts';
-import { recruitDesk } from '../platform/recruitDesk.ts';
-import { newRoster, openingRecruit, type Roster } from '../platform/recruitRoster.ts';
-import { recruitFile } from '../platform/recruitSave.ts';
-import { crewKeys, localCrew, selectedStarfarer } from '../platform/starfarer.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import { recruitDesk } from '../../../shared/crew/recruitDesk.ts';
+import { newRoster, openingRecruit, type Roster } from '../../../shared/crew/recruitRoster.ts';
+import { recruitFile } from '../../../shared/crew/recruitSave.ts';
+import { crewKeys, localCrew, selectedStarfarer } from '../../../shared/crew/starfarer.ts';
 import { checkCrew, syncCrew } from './commanderCrew.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 

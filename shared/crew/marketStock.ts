@@ -1,6 +1,7 @@
 // The stall, inspection panel and local order check use the same schedule.
-import { factions as factionKeys } from './portrait/config.ts';
-import { lootName } from './loot.ts';
+import { FOUNDRY_MODELS } from '../armory.ts';
+import { factions as factionKeys } from './portrait.ts';
+import { lootName } from '../loot.ts';
 import {
   fieldFrag,
   marketNames,
@@ -10,7 +11,7 @@ import {
   type MarketStock,
 } from './market.ts';
 import { bannerIds, presets } from './marketBanners.ts';
-import { defaults, options, style } from './portrait/look.ts';
+import { defaults, options, style } from './look.ts';
 
 const dayMs = 86_400_000;
 // A militia uniform is issued at creation. The old Envoy save slot is an alias, not a second garment.
@@ -42,18 +43,14 @@ function tailor(day: number, collection: MarketCollection): MarketItem[] {
 function armory(day: number, collection: MarketCollection): MarketItem[] {
   const maker = collection.pledge;
   if (!maker || !factionKeys.includes(maker)) return [];
-  const models = collection.models?.[maker];
-  if (!models) return [];
-  // Five primary slots. Each has two frames. Never fold a missing slot into its neighbour
-  // or include the orbital Gatling. Every pair comes up once over ten UTC days.
-  const count = 5;
+  const models = FOUNDRY_MODELS[maker];
+  // Every pair comes up once over ten UTC days.
+  const count = models.length;
   const gap = 1 + (Math.floor(day / count) % 2);
   const first = (day * 2 * gap) % count;
   const items: MarketItem[] = [];
   for (const slot of [first, (first + gap) % count]) {
-    const name = models[slot];
-    if (!name) continue;
-    for (const bit of [0, 1]) items.push({ kind: 'weapon', id: maker, name, variant: slot * 2 + bit });
+    for (const bit of [0, 1]) items.push({ kind: 'weapon', id: maker, name: models[slot]!, variant: slot * 2 + bit });
   }
   return items;
 }

@@ -1,8 +1,8 @@
 // Pause v2 IDs never change. The picker and every banner use the same bare
 // 32px glyphs (16 columns, 10 liveries). Scenes are 192x48 in a 4x4 sheet.
 import { artAt } from '../platform/art.ts';
-import { bannerIds, presets } from '../platform/marketBanners.ts';
-export { bannerIds, presetId } from '../platform/marketBanners.ts';
+import { bannerIds, presets } from '../../../shared/crew/marketBanners.ts';
+export { bannerIds, presetId } from '../../../shared/crew/marketBanners.ts';
 
 export type BannerBook = { earned?: readonly number[]; selected?: number; equip?: (id: number) => void };
 export function bannerChoice(book?: BannerBook) {

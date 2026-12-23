@@ -1,8 +1,8 @@
 // The deployed soldier's service record determines the portrait insignia.
 import { C, type Painter } from './painter.ts';
 
-import type { SoldierRank } from '../serviceRank.ts';
-export { rankForService, rankNames, type SoldierRank } from '../serviceRank.ts';
+import type { SoldierRank } from '../../../../shared/crew/serviceRank.ts';
+export { rankForService, rankNames, type SoldierRank } from '../../../../shared/crew/serviceRank.ts';
 
 // Anchor to the frame so the mark stays still as the soldier moves.
 // The lower edge follows the portrait's six-pixel bevel.

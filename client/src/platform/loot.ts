@@ -2,21 +2,13 @@
 import { artAt } from './art.ts';
 import { supplyTier } from './supplyGrades.ts';
 
-export type { LootBalance, LootHaul } from '../../../shared/loot.ts';
+import type { LootLabel } from '../../../shared/loot.ts';
+export type { CommandBank, LootBalance, LootHaul, LootItem, LootKind } from '../../../shared/loot.ts';
+export { lootName, lootTier } from '../../../shared/loot.ts';
 
-import type { LootBalance, LootKind } from '../../../shared/loot.ts';
-export type { LootKind, LootItem } from '../../../shared/loot.ts';
-
-export type CommandBank = Pick<LootBalance, 'credits' | 'alloy' | 'shards'>;
 export const currencies = ['credits', 'alloy', 'shards'] as const;
-const names = { credits: 'Credits', alloy: 'Alloy', shards: 'Shards', medkit: 'Medpatch' };
 const colors = ['#e1e7e4', '#92d69b', '#82c7ff', '#ffc174', '#e1a0ff'];
-const tiers = ['Common', 'Uncommon', 'Rare', 'Legendary', 'Isotope'];
-// Shards share the wallet artwork. They have no physical pickup kind.
-type Label = { kind: LootKind | 'shards'; tier: number };
-export const lootName = (item: Label): string => names[item.kind];
-export const lootTier = (tier: number): string => tiers[tier] ?? tiers[0]!;
-export function lootColor(item: Label): string {
+export function lootColor(item: LootLabel): string {
   if (item.kind === 'credits') return '#ffd085';
   if (item.kind === 'alloy') return '#aed3df';
   if (item.kind === 'shards') return '#90ebd7';
@@ -25,7 +17,7 @@ export function lootColor(item: Label): string {
 
 // A 24-unit die with a dark inner bevel, enamel face and light-catching edge.
 // All paths are constants. No profile or network text enters the SVG.
-export const lootDies: Record<Label['kind'], readonly string[]> = {
+export const lootDies: Record<LootLabel['kind'], readonly string[]> = {
   credits: [
     'M1 7 7 1H17L23 7V17L17 23H7L1 17Z',
     'M2 8 8 2H16L22 8V16L16 22H8L2 16ZM4 9V15L9 20H15L20 15V9L15 4H9Z M10 5H12V7H17V10H10V14H17V17H12V19H10V17L7 14V10L10 7Z',
@@ -48,7 +40,7 @@ export const lootDies: Record<Label['kind'], readonly string[]> = {
   ],
 };
 
-export function lootIcon(item: Label): string {
+export function lootIcon(item: LootLabel): string {
   if (item.kind === 'medkit') {
     const left = 96 * supplyTier(item.tier);
     return `<svg viewBox="${left} 0 96 96" overflow="hidden" aria-hidden="true"><image href="${artAt('mission/utility/medpatch-icon')}" width="288" height="96" style="image-rendering:pixelated"/></svg>`;

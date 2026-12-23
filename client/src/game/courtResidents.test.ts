@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import type { Person } from '../gpu/raumData.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import { marketStock } from './marketStock.ts';
-import { counters, marketFor, marketNames } from '../platform/market.ts';
+import { counters, marketFor, marketNames } from '../../../shared/crew/market.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
-import { stockFor, vendorGreeting } from '../platform/marketStock.ts';
-import { factions } from '../platform/portrait/config.ts';
-import { districts } from '../platform/envoys.ts';
+import { stockFor, vendorGreeting } from '../../../shared/crew/marketStock.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import { districts } from '../../../shared/crew/districts.ts';
 import { CourtSpeech } from './homeSpeech.ts';
 
 function npc(id: string): Person {
@@ -61,11 +61,10 @@ test('the four envoys say their own three lines and point at landmarks instead o
 
 test('every line at a desk or counter is one breath, whatever the day’s stock and the crew’s home fill in', () => {
   const said = (line: string) => assert.ok(line.split(/\s+/).length <= 14, line);
-  const names = Array<string>(5).fill('Long Rifle');
-  const models = { Crimson: names, Jovian: names, Saturnian: names, Dorset: names };
   for (let day = 0; day < 400; day++)
-    for (const id of ['black', 'convenience', 'armory', 'tailor'] as const)
-      said(vendorGreeting(id, stockFor(id, day * 86_400_000, { pledge: 'Crimson', models }).items));
+    for (const pledge of factions)
+      for (const id of ['black', 'convenience', 'armory', 'tailor'] as const)
+        said(vendorGreeting(id, stockFor(id, day * 86_400_000, { pledge }).items));
   for (const index of factions.keys()) {
     const envoy = courtResident(npc('envoy-' + index));
     for (const pledge of [null, ...factions]) counterLines(envoy, 0, pledge).forEach(said);

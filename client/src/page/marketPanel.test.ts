@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { ART } from '../platform/art.ts';
-import { districts, type EnvoyMenu } from '../platform/envoys.ts';
-import { counters, marketNames, type MarketId } from '../platform/market.ts';
-import { browseMarket, marketDesk } from '../platform/marketDesk.ts';
-import { vendorGreeting } from '../platform/marketStock.ts';
-import { factions } from '../platform/portrait/config.ts';
-import { recruitDesk } from '../platform/recruitDesk.ts';
+import { districts } from '../../../shared/crew/districts.ts';
+import type { EnvoyMenu } from '../platform/envoys.ts';
+import { counters, marketNames, type MarketId } from '../../../shared/crew/market.ts';
+import { browseMarket, marketDesk } from '../../../shared/crew/marketDesk.ts';
+import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import { recruitDesk } from '../../../shared/crew/recruitDesk.ts';
 import { envoyStage } from './envoyPanel.ts';
 import { type Catalog } from './fieldArmory.ts';
 import { orderSummary, shelves, vendorLabel } from './marketPanel.ts';
@@ -31,7 +32,7 @@ test('market stalls use the staffed conversation view and the Armory never prese
     assert.match(stage, /Seller &lt;X&gt;/);
     assert.doesNotMatch(stage, /Recruitment|Faction envoy/);
   }
-  const board = browseMarket('armory', undefined, 0);
+  const board = browseMarket('armory', 0);
   for (const local of [true, false]) {
     const locked = shelves(visit('armory', local), board, 0);
     assert.match(locked, /Foundry record required/);
@@ -43,13 +44,13 @@ test('market stalls use the staffed conversation view and the Armory never prese
 });
 
 test('stock pages distinguish inspection, purchase, insufficient funds and owned products', () => {
-  const board = browseMarket('tailor', undefined, 0);
+  const board = browseMarket('tailor', 0);
   const offer = board.items[1]!;
   assert.match(shelves(visit('tailor'), board, 1), /id="mkBuy"[^>]*disabled/);
   assert.match(shelves(visit('tailor'), { ...board, credits: 100 }, 1), /id="mkBuy"[^>]*>Buy/);
   assert.doesNotMatch(shelves(visit('tailor', false), board, 1), /id="mkBuy"/);
   assert.doesNotMatch(shelves(visit('tailor'), { ...board, items: [{ ...offer, owned: 1 }] }, 0), /id="mkBuy"/);
-  const supply = shelves(visit('convenience'), browseMarket('convenience', undefined, 0), 0);
+  const supply = shelves(visit('convenience'), browseMarket('convenience', 0), 0);
   assert.match(supply, /Medpatch/);
   assert.match(supply, /aria-controls="sfItemCard"/);
   assert.match(supply, /id="sfItemCard"/);
@@ -61,7 +62,7 @@ test('stock pages distinguish inspection, purchase, insufficient funds and owned
 });
 
 test('Ada offers grenades using the field artwork and never advertises firearms or a pledge', () => {
-  const board = browseMarket('black', undefined, 0);
+  const board = browseMarket('black', 0);
   const shelf = shelves(visit('black'), { ...board, credits: 100 }, 0);
   assert.match(shelf, /Frag grenade/);
   assert.match(shelf, /class="pFrag"/);
@@ -81,7 +82,6 @@ test(
   { skip: !stage },
   () => {
     const book = JSON.parse(readFileSync(resolve(stage!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
-    const models = Object.fromEntries(factions.map((foundry) => [foundry, book.founders[foundry].arms]));
     const data = visit('armory');
     for (const foundry of factions) {
       const files = new Map<string, string>();
@@ -95,7 +95,7 @@ test(
       recruitDesk(open, data.commander, foundry, 0, { kind: 'pledge', revision });
       const seen = new Set<number>();
       for (let day = 0; day < 10; day++) {
-        const board = marketDesk(open, data.commander, 'armory', models, day * 86400000);
+        const board = marketDesk(open, data.commander, 'armory', day * 86400000);
         assert.equal(board.items.length, 4);
         assert.ok(vendorLabel('armory', board).includes(foundry));
         const names = [board.items[0]!.item.name, board.items[2]!.item.name];

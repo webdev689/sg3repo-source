@@ -2,8 +2,8 @@
 // every relationship the desk uses before allowing a write, including loans.
 import { commandRecord } from './commandRecord.ts';
 import { presetId } from './marketBanners.ts';
-import { factions } from './portrait/config.ts';
-import { defaults, style } from './portrait/look.ts';
+import { factions } from './portrait.ts';
+import { defaults, style } from './look.ts';
 import { callKey } from './recruitIdentity.ts';
 import { economy, portableFrame, storePurchases, type Roster } from './recruitRoster.ts';
 import {

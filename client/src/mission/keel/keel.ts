@@ -1,4 +1,4 @@
-import type { RecruitFaction } from '../../platform/recruitRoster.ts';
+import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
 // The Keel, The Hollow Orbit's ship scenes: the account screen's ship, the close broadside, and the deck
 // the meeting and the orbit play on (`src/deck.js`, the tail of ChatGPT's vendored Keel Yard in `assets/keel.js`).
 // The deck and the hull come from the art; both atlases are painted here, on the game's thread, and each picture is
@@ -6,7 +6,7 @@ import type { RecruitFaction } from '../../platform/recruitRoster.ts';
 import type { CourtFigure } from '../../gpu/courtFigures.ts';
 import type { Stamps } from '../../gpu/gpuTimer.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
-import { factions } from '../../platform/portrait/config.ts';
+import { factions } from '../../../../shared/crew/portrait.ts';
 import { insignia } from '../insignia.ts';
 import { markings, type Pattern } from './markings.ts';
 import { liveryOf, patternOf } from '../../platform/liveries.ts';

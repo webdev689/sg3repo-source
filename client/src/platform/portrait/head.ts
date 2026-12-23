@@ -1,7 +1,7 @@
 // The field, identity and radio portraits share a 56 px canvas. World actors use their own rig.
 import { rig, skins } from './atlas.ts';
-import { hairs, machine, mix, style, suits } from './look.ts';
-import type { Config, Hair, Look, Ramp } from './look.ts';
+import { hairs, machine, mix, style, suits } from '../../../../shared/crew/look.ts';
+import type { Config, Hair, Look, Ramp } from '../../../../shared/crew/look.ts';
 import { draw, slot } from './pen.ts';
 import type { Pen, Rect, Slot } from './pen.ts';
 import { injury, portraitMood, type Condition, type PortraitMood } from './portraitMood.ts';

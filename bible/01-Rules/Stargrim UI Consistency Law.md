@@ -5,7 +5,7 @@ code:
   - client/src/page
   - client/src/platform/fonts.ts
   - crates/xtask/src/checks/faces.rs
-  - client/src/platform/starfarer.ts
+  - shared/crew/starfarer.ts
   - client/src/game/commanderPlates.ts
   - client/src/game/courtHud.ts
   - client/src/platform/missionAccess.ts

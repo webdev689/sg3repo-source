@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Paused } from '../platform/messages.ts';
-import type { Starfarer } from '../platform/starfarer.ts';
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { readPrefs } from './menu.ts';
 import { deployedAt, pausedAt } from './pausedForTests.ts';

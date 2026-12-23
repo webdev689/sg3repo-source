@@ -1,8 +1,8 @@
 // Who stands on the vessel's four transmat pads, and the count from ready to the trip down. The soldiers are candidates
 // from the game's own recruiting desk. Only the player's goes down in the prototype: the rest are stand-ins.
-import { factions } from '../../client/src/platform/portrait/config.ts';
-import { newRoster, preview } from '../../client/src/platform/recruitRoster.ts';
-import { starfarerApplicant, type Starfarer } from '../../client/src/platform/starfarer.ts';
+import { factions } from '../../shared/crew/portrait.ts';
+import { newRoster, preview } from '../../shared/crew/recruitRoster.ts';
+import { starfarerApplicant, type Starfarer } from '../../shared/crew/starfarer.ts';
 
 /** Seconds from ready to the transmat. */
 export const count = 3;

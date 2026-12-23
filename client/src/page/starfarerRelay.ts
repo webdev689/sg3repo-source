@@ -5,7 +5,7 @@ import { commanderDialogs, commanderPanel, type CommandView } from './commanderC
 import type { SocialHost } from '../platform/social.ts';
 import { socialPanel, socialDialog } from './socialPanel.ts';
 import { pauseHeader } from './commanderBanner.ts';
-import type { Starfarer, Trait } from '../platform/starfarer.ts';
+import type { Starfarer, Trait } from '../../../shared/crew/starfarer.ts';
 import { fragArt, line, symbol } from './pauseInventory.ts';
 import { pauseStyle } from './pauseStyle.ts';
 import { identityCard, plainText, starfarerPanel, type Readings } from './starfarerCard.ts';

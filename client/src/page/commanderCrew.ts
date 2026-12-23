@@ -1,9 +1,9 @@
 // The room owns the commander's pledge. A local crew is a separate, slot-scoped
 // record. Read it during creation and enlist only after the room accepts the oath.
-import { inspectRecruitBoard, recruitDesk, type RecruitFaction } from '../platform/recruitDesk.ts';
-import type { OpeningService } from '../platform/recruitRoster.ts';
-import { recruitFile, type RecruitStore } from '../platform/recruitSave.ts';
-import { crewLabel } from '../platform/starfarer.ts';
+import { inspectRecruitBoard, recruitDesk, type RecruitFaction } from '../../../shared/crew/recruitDesk.ts';
+import type { OpeningService } from '../../../shared/crew/recruitRoster.ts';
+import { recruitFile, type RecruitStore } from '../../../shared/crew/recruitSave.ts';
+import { crewLabel } from '../../../shared/crew/starfarer.ts';
 
 export interface CrewCheck {
   readonly faction: RecruitFaction | null;

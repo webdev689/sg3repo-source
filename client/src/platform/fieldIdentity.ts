@@ -1,9 +1,9 @@
 // The room saves one seed. Opening a menu or re-entering a checkpoint must
 // never draw from a fresh pool, nor write a hire to the local recruit desk.
-import { starfarerLook } from './portrait/config.ts';
-import { style, type Field } from './portrait/look.ts';
-import { openingRecruit } from './recruitRoster.ts';
-import { starfarerRecord, type Starfarer } from './starfarer.ts';
+import { starfarerLook } from '../../../shared/crew/portrait.ts';
+import { style, type Field } from '../../../shared/crew/look.ts';
+import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
+import { starfarerRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
 
 interface Pilot {
   readonly alias: string;

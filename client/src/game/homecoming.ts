@@ -1,9 +1,9 @@
 import { Keel } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
-import { counters, marketFor } from '../platform/market.ts';
+import { counters, marketFor } from '../../../shared/crew/market.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 import { envoyView } from './envoyView.ts';
-import { defaults, options } from '../platform/portrait/look.ts';
+import { defaults, options } from '../../../shared/crew/look.ts';
 import { courtSamples } from './courtSamples.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 import { insignia } from '../mission/insignia.ts';

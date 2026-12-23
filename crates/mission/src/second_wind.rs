@@ -30,7 +30,7 @@ impl SecondWind {
     }
 }
 
-/// The page's own `roll(...)` (`platform/recruitIdentity.ts`), before it divides by 2³².
+/// The page's own `roll(...)` (`shared/crew/recruitIdentity.ts`), before it divides by 2³².
 fn roll(key: &str) -> u32 {
     let mut hash = 2_166_136_261_u32;
     for byte in key.bytes() {

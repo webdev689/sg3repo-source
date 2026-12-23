@@ -1,4 +1,4 @@
-import type { RecruitFaction } from '../platform/recruitRoster.ts';
+import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { plainText as text } from './starfarerService.ts';
 import { weaponMeters, weaponReference } from './weaponInspection.ts';

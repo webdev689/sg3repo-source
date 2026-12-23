@@ -55,7 +55,8 @@ export default defineConfig(
     files: [
       'client/src/mission/**',
       'tools/survey/**',
-      'client/src/platform/portrait/{head,look,pen,painter,soldierRank,portraitMood}.ts',
+      'client/src/platform/portrait/{head,pen,painter,soldierRank,portraitMood}.ts',
+      'shared/crew/look.ts',
     ],
     rules: { 'id-length': 'off' },
   },

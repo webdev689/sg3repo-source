@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { guns } from '../mission/arms/guns.ts';
+import { FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import { factionKeys } from '../mission/scene/shared.ts';
 import { lootName } from '../platform/loot.ts';
-import { fieldFrag, marketNames } from '../platform/market.ts';
-import { bannerIds, presets } from '../platform/marketBanners.ts';
-import { defaults, options } from '../platform/portrait/look.ts';
+import { fieldFrag, marketNames } from '../../../shared/crew/market.ts';
+import { bannerIds, presets } from '../../../shared/crew/marketBanners.ts';
+import { defaults, options } from '../../../shared/crew/look.ts';
 import { marketStock } from './marketStock.ts';
 
 const dayMs = 86_400_000;
@@ -17,33 +17,21 @@ test('the Convenience Market keeps the field utility stocked without an expiry',
   assert.deepEqual(utility, marketStock('convenience', 42 * dayMs));
 });
 
-const models = Object.fromEntries(
-  factionKeys.map((id) => [id, [guns[id]!.name, id + ' II', id + ' III', id + ' IV', id + ' V', 'Gatling']]),
-);
 test('the Black Market stocks the issued Frag with or without a pledge', () => {
   const market = marketStock('black', 0);
   assert.equal(market.resetsAt, null);
   assert.deepEqual(market.items, [{ kind: 'throwable', ...fieldFrag }]);
-  for (const pledge of factionKeys) assert.deepEqual(marketStock('black', dayMs, { models, pledge }), market);
+  for (const pledge of factionKeys) assert.deepEqual(marketStock('black', dayMs, { pledge }), market);
 });
-test('the Armory requires an actual pledge and only a matching catalog can fill it', () => {
-  assert.deepEqual(marketStock('armory', 0, { models }).items, []);
-  assert.deepEqual(marketStock('armory', 0, { models, pledge: 'toString' as 'Crimson' }).items, []);
-  for (const pledge of factionKeys) assert.deepEqual(marketStock('armory', 0, { pledge }).items, []);
-  const partial = marketStock('armory', 0, {
-    pledge: 'Jovian',
-    models: { Crimson: ['Claret'], Jovian: ['', 'Firmament'] },
-  });
-  assert.deepEqual(
-    partial.items.map((row) => row.kind === 'weapon' && row.variant),
-    [2, 3],
-  );
+test('the Armory requires an actual pledge', () => {
+  assert.deepEqual(marketStock('armory', 0, {}).items, []);
+  assert.deepEqual(marketStock('armory', 0, { pledge: 'toString' as 'Crimson' }).items, []);
 });
 
 test('armory and tailor turn over together at midnight UTC, independent of local time and visits', () => {
   const turn = Date.UTC(2028, 1, 29);
   for (const id of ['armory', 'tailor'] as const) {
-    const stock = (time: number) => marketStock(id, time, { models, pledge: 'Dorset' });
+    const stock = (time: number) => marketStock(id, time, { pledge: 'Dorset' });
     const prior = stock(turn - 1);
     assert.equal(prior.resetsAt, turn);
     const next = stock(turn);
@@ -60,14 +48,13 @@ test('each pledged Armory rotates two distinct models, all pairs and both frames
     const pairs = new Set<string>();
     const frames = new Set<number>();
     for (let day = 0; day < 10; day++) {
-      const { items } = marketStock('armory', day * dayMs, { pledge, models });
+      const { items } = marketStock('armory', day * dayMs, { pledge });
       assert.equal(items.length, 4);
       const names = new Set<string>();
       for (const [i, item] of items.entries()) {
         assert.ok(item.kind === 'weapon');
         assert.equal(item.id, pledge);
-        assert.equal(item.name, models[pledge]![Math.floor(item.variant / 2)]);
-        assert.notEqual(item.name, 'Gatling');
+        assert.equal(item.name, FOUNDRY_MODELS[pledge][Math.floor(item.variant / 2)]);
         assert.equal(item.variant % 2, i % 2);
         if (i % 2) assert.equal(item.name, items[i - 1]!.name);
         names.add(item.name);

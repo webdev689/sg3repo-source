@@ -80,11 +80,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the crew console, the modules kept in the commander's file and drawn, the hangar's own vehicles, and ordnance. The
   crew console needs the roster, gear and mastery in the room, which keeps none of them yet; what each unlock gives and
   costs is in [[What the Vessel Unlocks and Upgrades]].
-- **The Meerkat, a one-person tank in three types** ([[The Meerkat Comes in Three Types, One for Each Gun]],
-  [[The Meerkat Is Slower Than the Panther and Keeps Its Size]]), and the Panther, both
-  [[Vehicles Are Only Seen From Outside|only seen from outside]]: the owner tries them on private pages on claude.ai,
-  which hold their source too. Neither can be driven in the game yet. [[What the Meerkat Still Needs Settled]] has what
-  the game already answers, what has to be built, and what is the owner's to say, first where players first drive it.
+- **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
+  has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
+  and chooses what is developed next. Neither can be driven in the game yet. How they go in is talked through once all
+  are developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to be built,
+  and [[Vehicles Come Down From Orbit as the Meerkat Does]].
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was

@@ -1,23 +1,24 @@
-import { vendorGreeting } from '../platform/marketStock.ts';
+import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
 import { shopColors } from './marketArt.ts';
-import { marketKey, type MarketId, type MarketCollection } from '../platform/market.ts';
-import { browseMarket, marketDesk, type MarketBoard, type MarketOrder } from '../platform/marketDesk.ts';
+import { marketKey, type MarketId } from '../../../shared/crew/market.ts';
+import { browseMarket, marketDesk, type MarketBoard, type MarketOrder } from '../../../shared/crew/marketDesk.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
 import { destination, inspectorPrefix, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
 import { marketStyle } from './marketStyle.ts';
-import { districts, type EnvoyMenu } from '../platform/envoys.ts';
+import { districts } from '../../../shared/crew/districts.ts';
+import type { EnvoyMenu } from '../platform/envoys.ts';
 import type { Pad } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
-import { factions } from '../platform/portrait/config.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
 import {
   browseRecruitBoard,
   inspectRecruitBoard,
   recruitDesk,
   type RecruitAction,
   type RecruitBoard,
-} from '../platform/recruitDesk.ts';
+} from '../../../shared/crew/recruitDesk.ts';
 import type { PanelCue } from './panelSound.ts';
-import type { RecruitStore } from '../platform/recruitSave.ts';
+import type { RecruitStore } from '../../../shared/crew/recruitSave.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 import { inspect } from './inspect.ts';
 import { identityCard } from './starfarerCard.ts';
@@ -274,12 +275,9 @@ function openDesk(
   function marketCounter(id: MarketId) {
     let stock: MarketBoard | undefined;
     let book: Catalog | undefined;
-    let models: MarketCollection['models'];
     const paired = id === 'armory';
     function read(order?: MarketOrder) {
-      return data.localCrew
-        ? marketDesk(storage, data.commander, id, models, Date.now(), order)
-        : browseMarket(id, models);
+      return data.localCrew ? marketDesk(storage, data.commander, id, Date.now(), order) : browseMarket(id);
     }
     function tickClock() {
       const timer = root.querySelector('time');
@@ -353,7 +351,6 @@ function openDesk(
             .then((catalog) => {
               if (!root.isConnected) return;
               book = catalog;
-              models = Object.fromEntries(factions.map((maker) => [maker, catalog.founders[maker].arms]));
               loading = false;
               updateMarket();
             })
