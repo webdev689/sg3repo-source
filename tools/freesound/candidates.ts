@@ -34,8 +34,8 @@ interface Found {
 
 const SITE = 'https://freesound.org';
 /** How many candidates each cue offers beside those it names, and how many results are looked at to find them. */
-const OFFERED = 6;
-const LOOKED_AT = 24;
+const OFFERED = 4;
+const LOOKED_AT = 16;
 /** A pause between requests, so the search reads as one person browsing. */
 const PAUSE_MS = 600;
 const headers = { 'user-agent': 'Mozilla/5.0 (compatible; stargrim-tools; sound picking page)' };
