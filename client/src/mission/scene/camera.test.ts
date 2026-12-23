@@ -37,7 +37,7 @@ const run = (fields: object) =>
     aim: 0,
     shake: 0,
     recoil: 0,
-    p: { x: 0.4, z: -12, y: 1.61, yaw: 0.3, pitch: -0.05, hp: 80, lag: 90, regen: 0, stam: 70, vx: 0, vz: 0, bob: 4.2 },
+    p: { x: 0.4, z: -12, y: 1.61, yaw: 0.3, pitch: -0.05, hp: 80, lag: 90, stam: 70, vx: 0, vz: 0, bob: 4.2 },
     ...fields,
   }) as unknown as Run;
 

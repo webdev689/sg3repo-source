@@ -66,7 +66,6 @@ export interface Player {
   hp: number;
   /** The health bar's trail, easing toward `hp`. */
   lag: number;
-  regen: number;
   stam: number;
   vx: number;
   vz: number;

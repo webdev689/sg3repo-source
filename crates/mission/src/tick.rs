@@ -108,11 +108,8 @@ impl Run {
         if self.stage.brood {
             self.tend_brood();
         }
+        self.catch_wind(dt);
         let me = &mut self.player;
-        me.regen -= dt;
-        if me.regen < 0.0 {
-            me.hp = min(100.0, me.hp + dt * 6.7);
-        }
         me.lag = mix(me.lag, me.hp, min(1.0, dt * 3.0));
         self.sweep_loot();
         self.patrol(dt);
