@@ -5,8 +5,9 @@ import { fetchAudio, type LoadAudio } from '../../client/src/page/audioBank.ts';
 import { A_END, A_START } from '../../client/src/page/openingClock.ts';
 import { openingScore, scoreLevel } from '../../client/src/page/openingScore.ts';
 import { Score, type ScoreAudio } from '../../client/src/page/score.ts';
-import type { ArtName } from '../../client/src/platform/art.ts';
+import { ART, type ArtName } from '../../client/src/platform/art.ts';
 import { defaultVolume } from '../../client/src/platform/preferences.ts';
+import { SOUNDS, type Sound } from '../../client/src/platform/soundSheet.ts';
 import { heardOf, type Heard } from './heard.ts';
 import { asked, EFFECT_SECONDS, EFFECTS, MOMENTS } from './moments.ts';
 import { saidIn, tell, type Said } from './tell.ts';
@@ -114,6 +115,50 @@ function loudestOf(pcm: AudioBuffer): number {
   return most;
 }
 
+/** The sound `name` alone, once the mixer has settled, and how the ear hears it. */
+async function alone(name: string) {
+  const audio = clock(EFFECT_SECONDS);
+  const failed = await scored(audio, [[SETTLED, { kind: 'fx', voice: asked(name), pan: 0 }]]);
+  const pcm = await audio.startRendering();
+  if (failed()) throw Error(`${name}: ${failed()}`);
+  return { pcm, found: heardOf([pcm.getChannelData(0), pcm.getChannelData(1)], SETTLED) };
+}
+
+/** Fits a recording, `bytes` in base 64, to the sound `name`'s place: the level that has the ear hear it as loud as the
+ *  sheet gives the sound, and its timing there. */
+async function fit(name: string, bytes: string, set: Partial<Sound>) {
+  const now = SOUNDS[name]!;
+  const file = `freesound/${set.recording}` as ArtName;
+  fetched.set(file, Promise.resolve(Uint8Array.from(atob(bytes), (letter) => letter.charCodeAt(0)).buffer));
+  (ART as Record<string, unknown>)[file] = ['', '', 0];
+  const kept = { ...now };
+  // The old recording's speed goes with it.
+  delete (kept as { rate?: number }).rate;
+  try {
+    let level = now.level;
+    for (let pass = 0; ; pass++) {
+      SOUNDS[name] = { ...kept, ...set, level };
+      const { found } = await alone(name);
+      const off = now.heard! - found.heard;
+      if (pass === 3 || Math.abs(off) < 0.2) return { level: Math.round(level * 100) / 100, ...found };
+      level += off;
+    }
+  } finally {
+    SOUNDS[name] = now;
+  }
+}
+
+/** How loud, long and quick a recording is by itself, one of the art or `bytes` in base 64: a recorder's sounds play
+ *  at their own level under its voice, so an option is matched to the one it stands in for. */
+async function itself(file: ArtName, bytes?: string) {
+  const audio = clock(1);
+  const read = bytes ? Uint8Array.from(atob(bytes), (letter) => letter.charCodeAt(0)).buffer : await load(file);
+  const pcm = await audio.decodeAudioData(read);
+  const side = new Float32Array(pcm.length + RATE);
+  side.set(pcm.getChannelData(0));
+  return { ...heardOf([side]), seconds: pcm.duration };
+}
+
 /** The last moment rendered, kept for its sound to be read in parts. */
 let heard: AudioBuffer | null = null;
 
@@ -123,12 +168,8 @@ async function render(name: string) {
     const each: Record<string, { peak: number; loudest: number } & Heard> = {};
     heard = new AudioBuffer({ numberOfChannels: 2, length: EFFECTS.length * EFFECT_SECONDS * RATE, sampleRate: RATE });
     for (const [index, effect] of EFFECTS.entries()) {
-      const audio = clock(EFFECT_SECONDS);
-      const failed = await scored(audio, [[SETTLED, { kind: 'fx', voice: asked(effect), pan: 0 }]]);
-      const pcm = await audio.startRendering();
-      if (failed()) throw Error(`${effect}: ${failed()}`);
-      const sides = [pcm.getChannelData(0), pcm.getChannelData(1)];
-      each[effect] = { peak: peakOf(pcm), loudest: loudestOf(pcm), ...heardOf(sides, SETTLED) };
+      const { pcm, found } = await alone(effect);
+      each[effect] = { peak: peakOf(pcm), loudest: loudestOf(pcm), ...found };
       for (let side = 0; side < 2; side++) heard.copyToChannel(pcm.getChannelData(side), side, index * pcm.length);
     }
     return { peak: peakOf(heard), each };
@@ -159,4 +200,4 @@ function pcmOf(from: number, to: number): string {
   return btoa(text);
 }
 
-Object.assign(globalThis, { bench: { render, pcmOf, loaded: () => [...fetched.keys()].sort() } });
+Object.assign(globalThis, { bench: { render, fit, itself, pcmOf, loaded: () => [...fetched.keys()].sort() } });

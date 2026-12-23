@@ -5,49 +5,16 @@
 //   STARGRIM_REFERENCE=<staged builds> node tools/sound/measure.ts [mp3 folder]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
-import { createServer } from 'vite';
 import { fingerprint } from './fingerprint.ts';
 import { EFFECT_SECONDS, EFFECTS, MOMENTS } from './moments.ts';
+import { openBench } from './openBench.ts';
 
-/** What the bench is driven with of Playwright, which the machine has and the game does not depend on. */
-interface Route {
-  fulfill(reply: { contentType: string; body: string }): Promise<void>;
-}
-interface Page {
-  on(event: 'pageerror', heard: (error: Error) => void): void;
-  route(url: string, answer: (route: Route) => Promise<void>): Promise<void>;
-  goto(url: string): Promise<unknown>;
-  waitForFunction(expression: string, argument?: unknown, options?: { timeout: number }): Promise<unknown>;
-  evaluate<T>(expression: string): Promise<T>;
-}
-interface Playwright {
-  chromium: { launch(): Promise<{ newPage(): Promise<Page>; close(): Promise<void> }> };
-}
-
-const ROOT = join(import.meta.dirname, '../..');
 const FIGURES = join(import.meta.dirname, 'figures.json');
 const [mp3s] = process.argv.slice(2);
 
-const server = await createServer({ configFile: join(ROOT, 'vite.config.ts'), logLevel: 'warn' });
-await server.listen();
-const base = server.resolvedUrls?.local[0];
-if (!base) throw Error('the dev server gave no address');
-const { chromium } = createRequire(import.meta.url)('playwright') as Playwright;
-const browser = await chromium.launch();
-const page = await browser.newPage();
-page.on('pageerror', (error) => console.error(error));
-const bench = `${base}sound-bench/`;
-await page.route(bench, (route) =>
-  route.fulfill({
-    contentType: 'text/html',
-    body: `<script type="module" src="/@fs${ROOT}/tools/sound/bench.ts"></script>`,
-  }),
-);
-await page.goto(bench);
-await page.waitForFunction('globalThis.bench', undefined, { timeout: 60_000 });
+const { page, close } = await openBench();
 
 const names = [...Object.keys(MOMENTS), 'effects'];
 const measured: Record<string, unknown> = {};
@@ -70,8 +37,7 @@ for (const name of names) {
   console.log('wrote', file);
 }
 const loaded = await page.evaluate<string[]>('bench.loaded()');
-await browser.close();
-await server.close();
+await close();
 
 const { effects, ...moments } = measured;
 const figures = { fingerprint: fingerprint(loaded), art: loaded, moments, effects };

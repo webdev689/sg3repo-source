@@ -4,6 +4,7 @@ the list does not allow, stops it. No step here holds a key: cutting decodes a s
 
     python3 -I tools/stargrim/freesound.py --cut <download>   # first: cut the picks the list cuts (ffmpeg)
     python3 -I tools/stargrim/freesound.py <download>         # then: stage them, write the table and the record
+    python3 -I tools/stargrim/freesound.py --one <recipe> <in> <out>   # the sound board's: cut one file as a cue asks
 """
 
 import hashlib
@@ -202,6 +203,10 @@ def stage(download, cues_path=CUES, record_path=RECORD, table_path=art.TABLE):
 
 def main():
     arguments = sys.argv[1:]
+    if arguments[:1] == ["--one"] and len(arguments) == 4:
+        recipe, source, out = arguments[1:]
+        Path(out).write_bytes(cut(Path(source).read_bytes(), json.loads(recipe)))
+        return
     cutting = arguments[:1] == ["--cut"]
     if len(arguments) != 1 + cutting:
         sys.exit(__doc__)
