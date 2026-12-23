@@ -45,6 +45,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Carrying Someone Is Always in Third Person]]). Every gun's flash burns on its own barrel, from the hip and down
   the sights ([[The Armory and the Honorblade]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
+- **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
+  ([[The Long Guns Get Human Arms, Shaded by Claude]]).
 - **Players see each other in Sol Court**, up to 16 in a city and another city when one fills ([[The Shared City]]), and
   each plays their own story in a room of their own, so no one is turned away for others playing ([[The Server]]). What
   the audit of 23 December left is under that note's Limits.
@@ -123,6 +125,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
 - The wreck with no health coming back, and Second Wind's own recovery: the scripted pilot finishes the campaign so, but
   no one has played it.
+- The long guns' human arms: every frame drawn by the game's own code, and four guns played in a local browser on a
+  software GPU. Not yet on a phone or a real graphics card.
 - Whether the throw drill's trauma and director effects show at the wreck's height.
 - The third audit's fixes in play: a controller at the opening, on Play and out of the pause menu, the Bulwark's roar
   from where it stands, a raid on the Discord server, and a rooms deploy that fails.
@@ -138,9 +142,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
-- **A human arm on the long guns.** The Armory's 51 long-gun views have the bionic arm painted into the gun, so every
-  Starfarer shows it; only the four handguns and the Honorblade have hands in the six skin tones. The game already
-  draws such hands where a view has them (`hands` in `arms/firearms.ts`).
 - In Discord: removing the No Shores bot; adding the accounts' own address with `/v1/discord/callback` to the Stargrim
   app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off
   ([[The Discord Bot]]).
