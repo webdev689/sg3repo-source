@@ -229,12 +229,17 @@ export class Shell {
     this.wantLock = true;
     this.out.lock(true);
   }
+  /** A screen shut over play, or over a walk the caller vouches for: the mouse is the view's again, with no press. */
+  handBack(walks = !!this.stage?.play || !!this.stage?.cutIn): void {
+    if (walks && !this.route && !this.wantLock && !this.padMode && !this.touchMode) this.takeLock();
+  }
 
   wristKey(key: WristKey) {
     if (!this.run || !this.playable() || !this.wrist.input(key, this.run)) return;
     this.release();
+    if (!this.wrist.raised) this.handBack();
     this.waitForTrigger = true;
-    this.out.score({ kind: 'fx', voice: 'click', pan: 0 });
+    this.effect('click');
   }
 
   beginOrbitals(caller: Caller): void {
@@ -319,8 +324,7 @@ export class Shell {
   /** The page was hidden or shown: the input is let go, and a step in play pauses as the page hides. */
   shown(hidden: boolean): void {
     this.resetInput();
-    const run = this.run;
-    if (!run) return;
+    if (!this.run) return;
     if (hidden && ((this.playable() && this.stage?.screen !== 'hub') || (this.stage?.cutIn && !this.paused)))
       this.togglePause();
     this.out.score({ kind: 'pause', paused: this.paused && this.route !== 'complete' });
@@ -484,6 +488,7 @@ export class Shell {
     if (this.route === 'commanders') this.commanders.closed();
     this.route = '';
     this.out.menus({ kind: 'menu', menu: null, prefs: this.prefs });
+    this.handBack();
   }
 
   /** A large batch of acts can delay boarding until a later tick. */
@@ -589,9 +594,8 @@ export class Shell {
 
   turn(yaw: number, pitch: number): void {
     const phase = this.run && rescueStep(this.run);
-    if (phase && !rescueCanMove(phase)) return;
     const facing = this.facing();
-    if (!facing) return;
+    if (!facing || (phase && !rescueCanMove(phase))) return;
     this.look = [angle(facing.yaw + yaw), clamp(facing.pitch - pitch, -1.28, 1.26)];
   }
 }

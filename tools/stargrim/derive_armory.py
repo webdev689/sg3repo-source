@@ -62,14 +62,17 @@ def fit_hands(data, pack):
 
 
 def redraw(data):
-    """The atlas with Barrage's reload and the Crimson long guns' flashes drawn anew, and no black round a scope."""
+    """The atlas with Barrage's reload and the Crimson long guns' flashes drawn anew, no black round a scope, and
+    Barrage's carrying handle level."""
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
-        atlas, loaded, lit, out = (folder / f"{name}.json" for name in ("atlas", "loaded", "lit", "out"))
+        atlas, loaded, lit, clear, out = (
+            folder / f"{name}.json" for name in ("atlas", "loaded", "lit", "clear", "out"))
         atlas.write_bytes(data)
-        barrage, crimson, scopes = (
-            Path(__file__).with_name(f"bake_{name}.py") for name in ("barrage", "crimson", "scopes"))
-        render_env.run(folder, PINS, (barrage, atlas, loaded), (crimson, loaded, lit), (scopes, lit, out))
+        barrage, crimson, scopes, handle = (
+            Path(__file__).with_name(f"bake_{name}.py") for name in ("barrage", "crimson", "scopes", "handle"))
+        render_env.run(folder, PINS, (barrage, atlas, loaded), (crimson, loaded, lit), (scopes, lit, clear),
+                       (handle, clear, out))
         return out.read_bytes()
 
 

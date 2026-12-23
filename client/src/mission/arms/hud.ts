@@ -409,7 +409,7 @@ export function reticle(p: Painter, l: Layout, s: HudState) {
     line(x + a, y + b, x + u, y + v, color);
   };
   const disabled = s.reload !== null || s.swap !== null;
-  const sight = s.aim && k !== 'gatling' && k !== 'shotgun';
+  const sight = s.aim && k !== 'gatling';
   const ready = !disabled && !s.sprint && !s.dead;
   if (ready && !sight) {
     if (k === 'rifle' || k === 'handgun') {

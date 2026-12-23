@@ -11,6 +11,8 @@ interface Burst {
   cores: readonly Point[];
   /** What the art leaves for the other side of the flash to complete. */
   beam?: 'single' | 'double';
+  /** The art already lines the flash up with the open sights, and only an optic needs this one. */
+  optic?: true;
 }
 // The Jovian and Saturnian clips open on a blank cel.
 const blank: Point = [0, 0];
@@ -25,24 +27,27 @@ const bursts: Record<string, Burst> = {
   Solstice: { cores: [blank, [-1, -2], [-1, -1], [0, -1]], beam: 'single' },
   Sickle: { cores: [blank, [2, -2], [2, -1]], beam: 'double' },
   Breacher: { cores: [[-4, -7], [-4, -11], [-3, -11]] },
+  Sentry: { cores: [[-3, -4], [-3, -8], [-2, -8]], optic: true },
+  Barrage: { cores: [[-4, -5], [-3, -7], [-3, -7]], optic: true },
 };
 const core = (burst: Burst, tick: number) => burst.cores[Math.min(burst.cores.length - 1, tick)]!;
 
-export const hasBurst = (weapon: string) => weapon in bursts;
+export const hasBurst = (weapon: string, sight: number) => weapon in bursts && !(bursts[weapon]!.optic && !sight);
 
 /** How far a flash apart from its gun moves to burn at the hip on its own muzzle, just proud of the bore. */
 export function hipFlash(weapon: string, tick: number): Point {
   const burst = bursts[weapon];
-  if (!burst || burst.beam) return [0, 0];
+  if (!burst || burst.beam || burst.optic) return [0, 0];
   const [x, y] = core(burst, tick);
   return [-1 - x, -1 - y];
 }
 
 /** Every other shot turns a flash over about its barrel, so that a burst does not show one picture. A beam lies along
- *  the barrel already, and must stay there. */
+ *  the barrel already, and must stay there, as a handgun's flash stays with its palms. */
 export function turnFlash(c: OffscreenCanvasRenderingContext2D, weapon: string, dx: number, dy: number) {
-  if (bursts[weapon]?.beam) return;
-  const [x, y] = barrels[weapon]!;
+  const barrel = barrels[weapon];
+  if (!barrel || bursts[weapon]?.beam) return;
+  const [x, y] = barrel;
   c.transform(0, 1, 1, 0, x - y + dx - dy, y - x + dy - dx);
 }
 

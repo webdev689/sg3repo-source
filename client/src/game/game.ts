@@ -413,8 +413,11 @@ export async function runGame(
         painting = false;
         if (!run) return;
         const held = visiting || home.active || navigating ? {} : controls(shell, platform.pad);
-        if (!visiting && !home.active && !navigating)
+        if (!visiting && !home.active && !navigating) {
+          const { raised } = shell.wrist;
           shell.wrist.advance(seconds, run, shell.playable(), shell.prefs.steady);
+          if (raised && !shell.wrist.raised) shell.handBack(); // A hit lowers it too.
+        }
         const plays = !shell.paused && !run.dead;
         // A paused or fallen run plays its ticks too, which the rules stand it still in: the room hears from the page
         // as long as it plays, and never lets a player waiting on a menu go as away.

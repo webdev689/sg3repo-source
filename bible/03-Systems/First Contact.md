@@ -96,6 +96,9 @@ never finished. An arrow always points on toward the vault.
 it: eyes behind the vent at Z 318, a hand on the inside of the cell window at Z 128, and a creature that crosses the
 hole in the torn roof.
 
+**The body on Triage's far table** lies whole and still along it, its head on the pillow and its blood flat on the top.
+It is set in the room like the table, so it never turns with the pilot as a sprite would, and hangs over no edge.
+
 **The lines** of `passageDialogue.ts` are each said once, on the way in, as the player passes what they are about. Each
 is over before the next is due even at a sprint, so none covers a call about the hatch, the breakers or the recorders.
 
