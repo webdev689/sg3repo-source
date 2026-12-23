@@ -2,6 +2,7 @@
 // each join of a room. The token is kept in the game's own store under the accounts' origin, and is sent only there,
 // only as a bearer token: never to the rooms, never in an address.
 
+import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { SLOTS } from '../../../shared/rooms/roomNames.ts';
 import type { AccountSaid, DiscordCame } from '../platform/messages.ts';
 import type { Store } from '../platform/platform.ts';
@@ -151,6 +152,18 @@ export class AccountLink {
     if (answer.status === 200) return answer.body;
     const why = answer.body['error'];
     if (typeof why === 'string') return why;
+    throw new SignInDown('the accounts did not answer');
+  }
+
+  /** The crew of the commander in `slot`, after doing `order` where one is given: its JSON, or null for one who has
+   *  none, and why the order was not done, in words. Only the words where the accounts said nothing of the crew. Throws
+   *  as `social` does. */
+  async crew(slot: number, order?: CrewOrder): Promise<{ crew?: string | null; refused: string | null }> {
+    const answer = await this.send('POST', '/v1/crew', { slot, ...(order && { order }) }, await this.token());
+    const { crew, refused, error } = answer.body;
+    if (answer.status === 200 && (typeof crew === 'string' || crew === null))
+      return { crew, refused: typeof refused === 'string' ? refused : null };
+    if (typeof error === 'string') return { refused: error };
     throw new SignInDown('the accounts did not answer');
   }
 

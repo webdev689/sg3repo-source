@@ -352,10 +352,7 @@ export function pausedCard(
     ...(known && titles && { titles }),
     ...(known && run.commanderProgress && { progress: run.commanderProgress }),
     canDress: !!run.canDress,
-    record:
-      known && run.localCrew !== false && (!run.pledge || !record?.faction || run.pledge === record.faction)
-        ? record
-        : null,
+    record: known && (!run.pledge || !record?.faction || run.pledge === record.faction) ? record : null,
     profile: known
       ? {
           origin: run.origin,

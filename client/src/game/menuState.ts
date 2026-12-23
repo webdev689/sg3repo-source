@@ -155,7 +155,6 @@ export function pausedOf(
     ...(field && focus === 'buffs' && { inspectBuffs: true }),
     ...(context === 'city' && court && { social: court }),
     ...(context === 'vessel' && { social: soloRoster(profile.alias, 'orbit', vessel) }),
-    ...(commander && played.localCrew !== undefined && { localCrew: played.localCrew }),
     ...(played.localCrew === false && { online: true }),
     ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
     step: run.step,

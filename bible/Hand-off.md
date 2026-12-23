@@ -75,8 +75,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **The vessel's console and screen, what is left** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]):
   the crew console, the modules kept in the commander's file and drawn, the hangar's own vehicles, and ordnance. The
-  crew console needs the roster, gear and mastery in the room, which keeps none of them yet; what each unlock gives and
-  costs is in [[What the Vessel Unlocks and Upgrades]].
+  crew console reads the crew the accounts now keep; mastery is kept nowhere yet. What each unlock gives and costs is
+  in [[What the Vessel Unlocks and Upgrades]].
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
   and chooses what is developed next. Neither can be driven in the game yet. How they go in is talked through once all
@@ -90,10 +90,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made again
   ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: what Sol Court
   plays, and whether the boss's roar, slam and steps should be several recordings too.
-- **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for the
-  HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters, online
-  players can only inspect. The owner is settling what Credits are for before online buying is built, and buying
-  then has to write the saved file's `wardrobe`, which opens a bought outfit or hat on the Commander ID
+- **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons and live perks for
+  the HUD's buffs. The accounts keep each online commander's crew, gear and purchases ([[Accounts]]), and the counters
+  recruit and sell online. A bought outfit still opens nothing: the saved file's `wardrobe` has to take it from the crew
   ([[Headwear Is N-A Until Some Is Purchased]]). The Tailor's days still include the Fleet officer's outfit, which every
   commander starts in, and no headwear. Until the room pairs helpers with casualties, `rules::recovery` lets one helper
   hold two recoveries.
@@ -126,6 +125,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The commander screen, now in the pause menu's own parts, with a real pad or finger, and the opening's film on a real
   graphics card since it stopped waiting for its score: the owner saw it not play, which no session has seen on the
   live site.
+- Recruiting and buying online, live: one Starfarer and one Frag were bought in a local browser on a software GPU, with
+  local rooms and accounts. Not yet with a pad or a finger, or at the Armory and the Tailor.
 - The large screen by the hangar with a real pad, online or beside a Company: keys and a finger were tried in a local
   browser on a software GPU.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but

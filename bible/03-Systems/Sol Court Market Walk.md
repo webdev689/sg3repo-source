@@ -179,7 +179,7 @@ Each day he offers two distinct models from the pledged foundry's R5 catalog, bo
 All ten model pairings appear once in ten days. The active weapon, district and earlier purchases never
 select the rack. The order check reads the saved pledge and the current UTC selection again.
 
-The Black Market sells throwables to any local commander. Ada's Frag uses the same item and artwork as
+The Black Market sells throwables to any commander. Ada's Frag uses the same item and artwork as
 the Starfarer throw slot. Grenades and Medpatches have separate counts in crew stores. A legacy crew
 with no grenade count starts with zero in stores. The mission's issued supply stays unchanged.
 
@@ -188,7 +188,7 @@ and scene, Commander v5 rig and skins, the R5 catalog and Pause v2 unframed glyp
 [[Checking the Stargrim Builds]]. The Commander rig draws the outfit sample. The Armory loads the
 catalog only when a pledged commander opens the counter.
 
-`shared/crew/marketDesk.ts` uses the same local crew, Credit balance and save validation as recruitment.
+`shared/crew/marketDesk.ts` uses the same crew, Credit balance and save validation as recruitment.
 Provisional prices in Credits are 100 per weapon variant, 75 per outfit, 50 per banner glyph and 15 per
 Frag or Medpatch. Inspection creates no record. Confirming rechecks the commander, stock, pledge, balance
 and ownership. A second submission of the same receipt cannot charge the crew again.
@@ -204,9 +204,10 @@ any other piece. No shop writes `wardrobe` yet, so an outfit receipt opens nothi
 
 Up to 16 players walk the city together ([[The Shared City]]).
 
-Connected visitors can inspect public stock. A room pledge alone does not authorize a local purchase.
-Keep Tal's cases closed until a connected shop can verify the crew inventory. A connected purchase
-will need room time, proximity, approved prices and an atomic inventory and account exchange.
+Online the counters work as they do alone, on the crew the accounts keep ([[Accounts]]). `shared/crew/crewOrder.ts`
+holds what a counter may be asked; the page sends it, and the accounts do it at their own clock and prices, for a
+commander whom the city's room says is there. `page/crewBook.ts` is where the counters and the Commander ID read the
+crew, from this browser for a commander who plays alone and from the accounts online.
 
 ## Recruit at a faction counter
 
@@ -226,7 +227,7 @@ traits, completed mission and personal kills. Their first assignment aboard give
 and a squad place at no charge. Changing the selected applicant leaves that berth alone.
 Older campaigns without a returning soldier retain their original pledge. Existing rosters keep their crew.
 
-Use Recruit to spend 100 Credits or redeem an existing offer or replacement. A new local crew starts with 400 Credits
+Use Recruit to spend 100 Credits or redeem an existing offer or replacement. A new crew starts with 400 Credits
 and eight berths. Each new Starfarer receives field equipment and fills an open squad slot, or joins
 the reserve when four are assigned.
 The portraits, traits, service record and birthplace use the same projections and ID as the mission menu.
@@ -237,8 +238,9 @@ with six applicants. At midnight UTC the two longest-waiting unpinned applicants
 fill the vacancies. One pin survives across days. Reopening the desk on the same day keeps the current list.
 Existing undated rosters keep all their applicants on first visit. A changed list invalidates pending orders.
 
-Only a local commander can write to this save. The connected game has no crew transaction endpoint.
-A visiting commander can inspect applicants without writing a pledge or spending account funds.
+What a commander's missions pay joins the crew's Credits, once (`shared/crew/commanderCrew.ts`). A commander who plays
+alone keeps the crew in their browser, and online the accounts keep it ([[Accounts]]). A crew from one never moves to
+the other.
 
 ## Checks
 

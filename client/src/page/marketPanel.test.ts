@@ -6,7 +6,7 @@ import { ART } from '../platform/art.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { counters, marketNames, type MarketId } from '../../../shared/crew/market.ts';
-import { browseMarket, marketDesk } from '../../../shared/crew/marketDesk.ts';
+import { marketDesk } from '../../../shared/crew/marketDesk.ts';
 import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { recruitDesk } from '../../../shared/crew/recruitDesk.ts';
@@ -14,14 +14,17 @@ import { envoyStage } from './envoyPanel.ts';
 import { type Catalog } from './fieldArmory.ts';
 import { orderSummary, shelves, vendorLabel } from './marketPanel.ts';
 
-function visit(id: MarketId, localCrew = true): EnvoyMenu {
+/** A counter as a commander with no crew finds it. */
+const browse = (id: MarketId, now: number) =>
+  marketDesk(() => ({ getItem: () => null, setItem: () => undefined }), 'Rook', id, now);
+function visit(id: MarketId): EnvoyMenu {
   return {
     index: counters.indexOf(id),
     name: 'Seller <X>',
     commander: 'Rook',
     market: { id },
     lines: ['Hello'],
-    localCrew,
+    localCrew: true,
     steady: true,
   };
 }
@@ -32,25 +35,22 @@ test('market stalls use the staffed conversation view and the Armory never prese
     assert.match(stage, /Seller &lt;X&gt;/);
     assert.doesNotMatch(stage, /Recruitment|Faction envoy/);
   }
-  const board = browseMarket('armory', 0);
-  for (const local of [true, false]) {
-    const locked = shelves(visit('armory', local), board, 0);
-    assert.match(locked, /Foundry record required/);
-    assert.doesNotMatch(locked, /pledge|visit an envoy|sign up/i);
-    assert.doesNotMatch(vendorGreeting('armory', []), /pledge|visit an envoy/i);
-    for (const ward of districts) assert.ok(locked.includes(ward.name));
-    assert.doesNotMatch(locked, /mkGun|sfOpen|mkBuy|data-frame|data-item|grenade/i);
-  }
+  const board = browse('armory', 0);
+  const locked = shelves(visit('armory'), board, 0);
+  assert.match(locked, /Foundry record required/);
+  assert.doesNotMatch(locked, /pledge|visit an envoy|sign up/i);
+  assert.doesNotMatch(vendorGreeting('armory', []), /pledge|visit an envoy/i);
+  for (const ward of districts) assert.ok(locked.includes(ward.name));
+  assert.doesNotMatch(locked, /mkGun|sfOpen|mkBuy|data-frame|data-item|grenade/i);
 });
 
-test('stock pages distinguish inspection, purchase, insufficient funds and owned products', () => {
-  const board = browseMarket('tailor', 0);
+test('stock pages distinguish purchase, insufficient funds and owned products', () => {
+  const board = browse('tailor', 0);
   const offer = board.items[1]!;
-  assert.match(shelves(visit('tailor'), board, 1), /id="mkBuy"[^>]*disabled/);
+  assert.match(shelves(visit('tailor'), { ...board, credits: 0 }, 1), /id="mkBuy"[^>]*disabled/);
   assert.match(shelves(visit('tailor'), { ...board, credits: 100 }, 1), /id="mkBuy"[^>]*>Buy/);
-  assert.doesNotMatch(shelves(visit('tailor', false), board, 1), /id="mkBuy"/);
   assert.doesNotMatch(shelves(visit('tailor'), { ...board, items: [{ ...offer, owned: 1 }] }, 0), /id="mkBuy"/);
-  const supply = shelves(visit('convenience'), browseMarket('convenience', 0), 0);
+  const supply = shelves(visit('convenience'), browse('convenience', 0), 0);
   assert.match(supply, /Medpatch/);
   assert.match(supply, /aria-controls="sfItemCard"/);
   assert.match(supply, /id="sfItemCard"/);
@@ -62,7 +62,7 @@ test('stock pages distinguish inspection, purchase, insufficient funds and owned
 });
 
 test('Ada offers grenades using the field artwork and never advertises firearms or a pledge', () => {
-  const board = browseMarket('black', 0);
+  const board = browse('black', 0);
   const shelf = shelves(visit('black'), { ...board, credits: 100 }, 0);
   assert.match(shelf, /Frag grenade/);
   assert.match(shelf, /class="pFrag"/);
@@ -73,7 +73,6 @@ test('Ada offers grenades using the field artwork and never advertises firearms 
   assert.match(details, /Unit price/);
   assert.match(details, /In stores/);
   assert.doesNotMatch(details, /mkBuy|data-pay|sfGunCard/);
-  assert.doesNotMatch(shelves(visit('black', false), board, 0), /In stores|mkBuy/);
   assert.doesNotMatch(shelf, /mkGun|mkSealed|data-frame|data-item|Refresh/);
 });
 const stage = process.env['STARGRIM_REFERENCE'];

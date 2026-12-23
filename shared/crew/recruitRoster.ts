@@ -58,6 +58,8 @@ export interface Roster {
   seed: number;
   faction: RecruitFaction | null;
   credits: number;
+  /** How much of what the commander's missions ever paid is in `credits` already. */
+  banked?: number;
   pinned: string;
   berths: number;
   offers: number;

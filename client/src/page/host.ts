@@ -157,6 +157,7 @@ export class PageHost {
       case 'pauseActor':
       case 'roster':
       case 'socialAnswer':
+      case 'crew':
       case 'news':
       case 'account':
       case 'accountRefused':
