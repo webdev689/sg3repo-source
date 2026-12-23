@@ -114,7 +114,8 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   the accounts trust the rooms: the service binding is the only way in.
 - **Saves.** Each account keeps one save for each of its four commanders (`saves.ts`, `savedGame` in
   `shared/rooms/roomNames.ts`): the room loads the one its ticket's slot names when a player joins, and keeps it each
-  time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. A save is JSON
+  time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. The one loaded or kept
+  last is the commander last played, whose vessel a Company is aboard and whose faction Discord shows. A save is JSON
   of at most 8 KB under a game's name, and goes with its account.
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
   account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.

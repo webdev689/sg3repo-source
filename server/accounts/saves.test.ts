@@ -13,18 +13,18 @@ async function world() {
 
 test('a save kept is the one loaded, and the next replaces it', async () => {
   const { deps, account, clock } = await world();
-  assert.equal(await loadSave(deps.database, account, 'hollow-orbit.3'), null, 'none yet');
+  assert.equal(await loadSave(deps.database, account, 'hollow-orbit.3', clock.now), null, 'none yet');
   assert.equal(await keepSave(deps.database, account, 'hollow-orbit.3', '{"save":"search"}', clock.now), true);
   assert.equal(await keepSave(deps.database, account, 'hollow-orbit.3', '{"save":"vault"}', clock.now), true);
-  assert.equal(await loadSave(deps.database, account, 'hollow-orbit.3'), '{"save":"vault"}');
+  assert.equal(await loadSave(deps.database, account, 'hollow-orbit.3', clock.now), '{"save":"vault"}');
 });
 
 test('each game keeps its own save', async () => {
   const { deps, account, clock } = await world();
   await keepSave(deps.database, account, 'one', '1', clock.now);
   await keepSave(deps.database, account, 'two', '2', clock.now);
-  assert.equal(await loadSave(deps.database, account, 'one'), '1');
-  assert.equal(await loadSave(deps.database, account, 'two'), '2');
+  assert.equal(await loadSave(deps.database, account, 'one', clock.now), '1');
+  assert.equal(await loadSave(deps.database, account, 'two', clock.now), '2');
 });
 
 test('a save past its bound, not JSON, under a bad name or for no account is refused', async () => {
@@ -34,5 +34,5 @@ test('a save past its bound, not JSON, under a bad name or for no account is ref
   assert.equal(await keepSave(deps.database, account, 'game', '{not json', clock.now), false);
   assert.equal(await keepSave(deps.database, account, 'Bad Name', '{}', clock.now), false);
   assert.equal(await keepSave(deps.database, 'no-such-account', 'game', '{}', clock.now), false);
-  assert.equal(await loadSave(deps.database, account, 'game'), null);
+  assert.equal(await loadSave(deps.database, account, 'game', clock.now), null);
 });

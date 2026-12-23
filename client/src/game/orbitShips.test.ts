@@ -76,7 +76,27 @@ test('those there as the player comes on deck are in place, one who comes flies 
   await after(READ_MS);
   assert.equal((await after(17)).length, 2, 'on its way');
   assert.equal((await after(5000)).length, 1, 'and gone');
-  assert.deepEqual(await after(17, false, null), [], 'none off the deck');
+  assert.equal((await after(17, false, null)).length, 1, 'kept off the deck, for the way back from the city');
+});
+
+test('a place taken by another player: the first one’s vessel flies off before theirs comes in', async () => {
+  const told = { place: 0, ships: [ship(1, 'Ben')] };
+  const { after, sky } = deck(told);
+  await after(17);
+  await after(17);
+  told.ships = [ship(1, 'Ben', { livery: 9 })];
+  await after(READ_MS);
+  const [near] = await after(17);
+  assert.ok(near! <= 57 && sky.ships[0]!.livery === 9, 'one repainted stays where it is');
+  told.ships = [ship(1, 'Cal')];
+  await after(READ_MS);
+  await after(2000);
+  const names = () => sky.ships.map(({ vessel }) => vessel);
+  assert.deepEqual(names(), ["Ben's"]);
+  assert.deepEqual(await after(5000), []);
+  const [coming] = await after(17);
+  assert.ok(coming! > 400, `${coming}`);
+  assert.deepEqual(names(), ["Cal's"]);
 });
 
 test('where the view is steadied nothing drifts, and a vessel is there or gone at once', async () => {
@@ -102,6 +122,7 @@ test('a player given another place has the whole sky laid out from it at once', 
   const { after, sky } = deck(told);
   await after(17, true);
   await after(17, true);
+  const before = sky.ships.map(({ id }) => id);
   told.place = 3;
   await after(READ_MS, true);
   await after(17, true);
@@ -109,6 +130,7 @@ test('a player given another place has the whole sky laid out from it at once', 
     sky.ships.map((each) => each.at),
     [formation(ORBIT_PLACES - 2).at, formation(ORBIT_PLACES - 1).at],
   );
+  assert.ok(!sky.ships.some(({ id }) => before.includes(id)), 'and drawn anew, as each now shows its other side');
 });
 
 test('names hang over the vessels the windows show, and the menu lists everyone aboard them', async () => {
