@@ -18,10 +18,9 @@ function counter() {
       records.set(name, value);
     },
   });
-  const models = { Crimson: ['Claret', 'Sanguine', 'Rouge', 'Insurgent', 'Carmine'] };
   const { revision } = recruitDesk(open, owner, maker, 0);
   recruitDesk(open, owner, maker, 0, { kind: 'pledge', revision });
-  const view = (order?: MarketOrder, time = 0) => marketDesk(open, owner, 'armory', models, time, order);
+  const view = (order?: MarketOrder, time = 0) => marketDesk(open, owner, 'armory', time, order);
   const read = () => JSON.parse(records.get(key)!) as Roster;
   const save = (crew: Roster) => records.set(key, JSON.stringify(crew));
   const order = () => {

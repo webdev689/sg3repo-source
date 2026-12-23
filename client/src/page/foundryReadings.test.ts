@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { ART } from '../platform/art.ts';
-import { factions } from '../platform/portrait/config.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { foundryReadings } from './foundryReadings.ts';
 import { shelves } from './marketPanel.ts';

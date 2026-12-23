@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fieldIdentity } from './fieldIdentity.ts';
-import { factions, starfarerLook } from './portrait/config.ts';
-import { defaults, style } from './portrait/look.ts';
-import { recruitDesk } from './recruitDesk.ts';
-import { newRoster } from './recruitRoster.ts';
-import { recruitFile } from './recruitSave.ts';
-import { localCrew, selectedStarfarer } from './starfarer.ts';
+import { factions, starfarerLook } from '../../../shared/crew/portrait.ts';
+import { defaults, style } from '../../../shared/crew/look.ts';
+import { recruitDesk } from '../../../shared/crew/recruitDesk.ts';
+import { newRoster } from '../../../shared/crew/recruitRoster.ts';
+import { recruitFile } from '../../../shared/crew/recruitSave.ts';
+import { localCrew, selectedStarfarer } from '../../../shared/crew/starfarer.ts';
 
 const alias = 'Sentry';
 const pilot = { alias, look: defaults, intro: { seed: 0 } };

@@ -1,4 +1,4 @@
-import type { OpeningService, RecruitFaction } from './recruitRoster.ts';
+import type { OpeningService, RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 
 export interface FoundryMenu {
   readonly kind: 'foundry';

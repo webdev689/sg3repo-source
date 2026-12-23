@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CommandRecord } from '../platform/commandRecord.ts';
-import { districts } from '../platform/envoys.ts';
-import { factions } from '../platform/portrait/config.ts';
+import type { CommandRecord } from '../../../shared/crew/commandRecord.ts';
+import { districts } from '../../../shared/crew/districts.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { pausedAt } from './pausedForTests.ts';
 import { freshPrefs } from './menuText.ts';

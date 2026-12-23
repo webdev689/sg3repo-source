@@ -1,8 +1,8 @@
 // Stock, the field pack and the portable roster use the same item identity.
 // Counts, purchases, equipped state and availability belong to the current view.
 import { lootName, lootTier, type LootKind } from './loot.ts';
-import { fieldFrag } from './market.ts';
-import type { Starfarer } from './starfarer.ts';
+import { fieldFrag } from '../../../shared/crew/market.ts';
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { medpatchLimit, medpatchPercent, supplyTiers } from './supplyGrades.ts';
 
 /** Seconds from starting the throw to release and recovery, then from release to burst and despawn. */

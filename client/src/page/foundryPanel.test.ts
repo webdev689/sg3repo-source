@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FoundryMenu } from '../platform/foundry.ts';
-import { districts } from '../platform/envoys.ts';
-import { factions } from '../platform/portrait/config.ts';
-import { openingRecruit } from '../platform/recruitRoster.ts';
+import { districts } from '../../../shared/crew/districts.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { historyCard } from './menuText.ts';
 import { foundryPanel, type FoundryView } from './foundryPanel.ts';
 import { foundryReadings } from './foundryReadings.ts';

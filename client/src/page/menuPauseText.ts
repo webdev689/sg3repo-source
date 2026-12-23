@@ -1,7 +1,7 @@
 // Starfarer, the search team's records, the commander and settings share one pause snapshot.
 import { plainText as plain } from './starfarerService.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
-import type { Starfarer } from '../platform/starfarer.ts';
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { campaignWeapon } from './weaponInspection.ts';
 import { socialPanel, socialDialog } from './socialPanel.ts';
 import { settingsPanel, settingSlider, settingToggle, type SettingsSection } from './settingsPanel.ts';

@@ -1,8 +1,9 @@
-import { districts, envoyIndex } from '../platform/envoys.ts';
-import { factions } from '../platform/portrait/config.ts';
-import type { RecruitFaction } from '../platform/recruitRoster.ts';
-import { vendorGreeting } from '../platform/marketStock.ts';
-import { marketNames, marketFor, type MarketId } from '../platform/market.ts';
+import { districts } from '../../../shared/crew/districts.ts';
+import { envoyIndex } from '../platform/envoys.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
+import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
+import { marketNames, marketFor, type MarketId } from '../../../shared/crew/market.ts';
 import { marketStock } from './marketStock.ts';
 import type { Person } from '../gpu/raumData.ts';
 

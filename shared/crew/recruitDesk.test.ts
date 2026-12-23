@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commandRecord } from './commandRecord.ts';
-import { districts } from './envoys.ts';
-import { factions, starfarerHead } from './portrait/config.ts';
+import { districts } from './districts.ts';
+import { factions, starfarerHead } from './portrait.ts';
 import { browseRecruitBoard, recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
 import { newRoster, type Roster } from './recruitRoster.ts';
 import { crewKeys, localCrew, selectedStarfarer, starfarerApplicant, starfarerRecord } from './starfarer.ts';

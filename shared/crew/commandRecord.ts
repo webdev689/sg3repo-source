@@ -1,7 +1,7 @@
 // Read the owning crew's settled Sol Court reports. A sortie in progress, the current Starfarer
 // and a commander's independent room progression cannot contribute to these totals.
-import type { CommandBank } from './loot.ts';
-import { factions } from './portrait/config.ts';
+import type { CommandBank } from '../loot.ts';
+import { factions } from './portrait.ts';
 import { crewLabel as label, crewRow as row, ownsCrew } from './starfarer.ts';
 
 interface CommandResult {

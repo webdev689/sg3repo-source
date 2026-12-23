@@ -1,2 +1,2 @@
 // The field HUD and Starfarer ID use the same renderer in the worker and on the page.
-export * from '../../platform/portrait/look.ts';
+export * from '../../../../shared/crew/look.ts';

@@ -6,7 +6,7 @@ code:
   - client/src/game/homeRoute.ts
   - client/src/game/vesselHud.ts
   - client/src/gpu/marketStalls.ts
-  - client/src/platform/marketDesk.ts
+  - shared/crew/marketDesk.ts
 ---
 # Sol Court Market Walk
 
@@ -169,7 +169,7 @@ stays at the stall. Tap a product to select it. Select it again or use Inspect t
 a separate confirmation showing the destination, cost and remaining Credits. Leaving the desk returns
 control at the original position. The sale never changes the active loadout or the commander's appearance.
 
-`platform/market.ts` binds the seller to the shop. `platform/marketStock.ts` supplies the scene, the page
+`shared/crew/market.ts` binds the seller to the shop. `shared/crew/marketStock.ts` supplies the scene, the page
 and the local order check. The Armory and Tailor change together at midnight UTC. A change updates the
 greeting, closes any stale confirmation and refreshes the shelf. The starter uniform, starter glyph,
 duplicate Envoy slot and support weapon stay out of the daily selection.
@@ -188,7 +188,7 @@ and scene, Commander v5 rig and skins, the R5 catalog and Pause v2 unframed glyp
 [[Checking the Stargrim Builds]]. The Commander rig draws the outfit sample. The Armory loads the
 catalog only when a pledged commander opens the counter.
 
-`platform/marketDesk.ts` uses the same local crew, Credit balance and save validation as recruitment.
+`shared/crew/marketDesk.ts` uses the same local crew, Credit balance and save validation as recruitment.
 Provisional prices in Credits are 100 per weapon variant, 75 per outfit, 50 per banner glyph and 15 per
 Frag or Medpatch. Inspection creates no record. Confirming rechecks the commander, stock, pledge, balance
 and ownership. A second submission of the same receipt cannot charge the crew again.

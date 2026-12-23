@@ -1,9 +1,10 @@
-import { marketNames } from '../platform/market.ts';
+import { marketNames } from '../../../shared/crew/market.ts';
 import { marketMark } from './marketArt.ts';
-import { districts, type EnvoyMenu } from '../platform/envoys.ts';
+import { districts } from '../../../shared/crew/districts.ts';
+import type { EnvoyMenu } from '../platform/envoys.ts';
 import { lootIcon } from '../platform/loot.ts';
-import { factions } from '../platform/portrait/config.ts';
-import type { RecruitBoard, RecruitCandidate, RecruitPayment } from '../platform/recruitDesk.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import type { RecruitBoard, RecruitCandidate, RecruitPayment } from '../../../shared/crew/recruitDesk.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { identityCard, idIcon, plainText as text, traitKind } from './starfarerCard.ts';
 

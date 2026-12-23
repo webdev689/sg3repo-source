@@ -8,6 +8,15 @@ export const FACTION_NAMES = {
   Saturnian: 'Saturnian Collective',
   Dorset: 'Dorset Consortium',
 } as const satisfies Record<Foundry, string>;
+
+/** Each foundry's five models, as its R5 catalog names them, two variants of each. */
+export const FOUNDRY_MODELS = {
+  Crimson: ['Claret', 'Sanguine', 'Rouge', 'Insurgent', 'Carmine'],
+  Jovian: ['Horizon', 'Firmament', 'Oracle', 'Warden', 'Undertow'],
+  Saturnian: ['Furrow', 'Thresher', 'Solstice', 'Sickle', 'Equinox'],
+  Dorset: ['Sentry', 'Barrage', 'Longwatch', 'Breacher', 'Marshal'],
+} as const satisfies Record<Foundry, readonly string[]>;
+
 export interface ArmoryChoice {
   readonly foundry: Foundry;
   readonly variant: number;

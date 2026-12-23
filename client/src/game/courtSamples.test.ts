@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { artAt } from '../platform/art.ts';
-import { presets } from '../platform/marketBanners.ts';
+import { presets } from '../../../shared/crew/marketBanners.ts';
 import { courtSamples } from './courtSamples.ts';
 import { marketStock } from './marketStock.ts';
 

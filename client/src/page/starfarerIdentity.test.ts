@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ART, artAt } from '../platform/art.ts';
-import { factions, starfarerHead, starfarerLook } from '../platform/portrait/config.ts';
-import { style } from '../platform/portrait/look.ts';
+import { factions, starfarerHead, starfarerLook } from '../../../shared/crew/portrait.ts';
+import { style } from '../../../shared/crew/look.ts';
 import { validateRig, type Rig } from '../platform/portrait/rig.ts';
 import { factionGlyph, starfarerStrips } from './starfarerArt.ts';
 

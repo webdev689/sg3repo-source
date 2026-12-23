@@ -23,7 +23,7 @@ import {
 } from '../../../generated/messages/ts/to_room.ts';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { Foundry } from '../../../shared/armory.ts';
-import { factions } from '../platform/portrait/config.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
 import type { MissionFile, MissionInput, MissionOptions } from '../rules/mission.ts';
 import type { Walked } from './glide.ts';
 

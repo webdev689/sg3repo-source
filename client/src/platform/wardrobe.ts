@@ -1,6 +1,6 @@
 // What a commander has to wear, as the rules read their saved file (`Profile::has_outfit` and `has_headwear`,
 // crates/mission/src/profile.rs): the outfit they start in, no hat, and what they bought.
-import { defaults, options } from './portrait/look.ts';
+import { defaults, options } from '../../../shared/crew/look.ts';
 import type { Look } from './messages.ts';
 
 export type Piece = 'outfit' | 'headset';

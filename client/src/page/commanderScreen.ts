@@ -3,18 +3,18 @@
 // the way back along the foot. Choosing is the page's, as it must answer at once; what the slots keep is the game's.
 import type { FoundryMenu } from '../platform/foundry.ts';
 import type { ToGame } from '../platform/messages.ts';
-import { factions } from '../platform/portrait/config.ts';
-import { openingRecruit } from '../platform/recruitRoster.ts';
-import type { RecruitStore } from '../platform/recruitSave.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
+import type { RecruitStore } from '../../../shared/crew/recruitSave.ts';
 import { restoreInspection } from './inspect.ts';
 import { checkCrew } from './commanderCrew.ts';
 import { type Catalog, fetchCatalog } from './fieldArmory.ts';
 import { type Briefing, type FoundryView, foundryPanel } from './foundryPanel.ts';
 import { drawStarfarer } from './starfarerArt.ts';
-import { localMarketGlyphs } from '../platform/marketDesk.ts';
+import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { Choice, Commanders, CommanderSaid } from '../platform/messages.ts';
-import { localCrew } from '../platform/starfarer.ts';
+import { localCrew } from '../../../shared/crew/starfarer.ts';
 import { artAt } from '../platform/art.ts';
 import { vesselName } from '../platform/vesselName.ts';
 import { bannerChoice, fabric, personalBanner } from './commanderBanner.ts';

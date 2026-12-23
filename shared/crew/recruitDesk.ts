@@ -1,6 +1,6 @@
 // Local Sol Court only. Hosted commanders can inspect an envoy's applicants
 // without touching this browser's crew or converting a preview into a grant.
-import { factions } from './portrait/config.ts';
+import { factions } from './portrait.ts';
 import { roll } from './recruitIdentity.ts';
 import {
   hire,

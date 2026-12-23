@@ -1,4 +1,4 @@
-import { type Starfarer } from '../platform/starfarer.ts';
+import { type Starfarer } from '../../../shared/crew/starfarer.ts';
 import { experience, injuries, training, conditionSummary, plainText, type Readings } from './starfarerService.ts';
 export { plainText, type Readings } from './starfarerService.ts';
 import { crest } from './menuText.ts';

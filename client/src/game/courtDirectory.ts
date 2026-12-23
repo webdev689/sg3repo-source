@@ -1,8 +1,8 @@
 // A local walking route. Selecting a destination never spends, pledges, or starts a transfer.
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
-import { counters, marketNames } from '../platform/market.ts';
-import { districts } from '../platform/envoys.ts';
+import { counters, marketNames } from '../../../shared/crew/market.ts';
+import { districts } from '../../../shared/crew/districts.ts';
 import { finish } from '../platform/marketSigns.ts';
 
 const goods = {

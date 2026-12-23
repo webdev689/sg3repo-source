@@ -1,11 +1,12 @@
 import { itemFacts } from '../platform/itemFacts.ts';
-import { marketStats } from '../platform/marketWeapon.ts';
+import { marketStats } from '../../../shared/crew/marketWeapon.ts';
 import { itemArt, itemDialog } from './itemInspection.ts';
-import { portableFrame } from '../platform/recruitRoster.ts';
-import { districts, type EnvoyMenu } from '../platform/envoys.ts';
-import { marketNames, stackable, type MarketId, type MarketItem } from '../platform/market.ts';
-import type { MarketBoard, MarketOffer } from '../platform/marketDesk.ts';
-import { factions } from '../platform/portrait/config.ts';
+import { portableFrame } from '../../../shared/crew/recruitRoster.ts';
+import { districts } from '../../../shared/crew/districts.ts';
+import type { EnvoyMenu } from '../platform/envoys.ts';
+import { marketNames, stackable, type MarketId, type MarketItem } from '../../../shared/crew/market.ts';
+import type { MarketBoard, MarketOffer } from '../../../shared/crew/marketDesk.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
 import { fabric } from './commanderBanner.ts';
 import { clock, coin, tick } from './envoyPanel.ts';
 import { picture, sightLabels, type Catalog } from './fieldArmory.ts';

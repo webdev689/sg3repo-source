@@ -19,8 +19,8 @@ import {
 } from '../platform/messages.ts';
 import type { Platform, Store } from '../platform/platform.ts';
 import type { Line } from '../platform/words.ts';
-import { factions } from '../platform/portrait/config.ts';
-import type { RecruitFaction } from '../platform/recruitRoster.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import { openStore } from './store.ts';
 import { SoundOut } from './soundOut.ts';
 

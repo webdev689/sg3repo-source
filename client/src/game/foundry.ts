@@ -1,4 +1,4 @@
-import { factions } from '../platform/portrait/config.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
 import { validLivery } from '../platform/liveries.ts';
 import type { Form } from '../platform/missionStage.ts';
 import { validVesselName, vesselName } from '../platform/vesselName.ts';

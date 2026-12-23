@@ -1,10 +1,10 @@
 // A Foundry briefing is read-only. Command enters the room only from the last, signed sheet.
 import { artAt } from '../platform/art.ts';
-import { districts } from '../platform/envoys.ts';
+import { districts } from '../../../shared/crew/districts.ts';
 import type { FoundryMenu } from '../platform/foundry.ts';
 import { liveryOf, patternOf } from '../platform/liveries.ts';
-import { factions } from '../platform/portrait/config.ts';
-import { openingRecruit, type RecruitFaction } from '../platform/recruitRoster.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import { openingRecruit, type RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import { picture, type Catalog } from './fieldArmory.ts';
 import { foundryReadings } from './foundryReadings.ts';
 import { line, symbol } from './pauseInventory.ts';

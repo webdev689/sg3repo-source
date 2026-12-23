@@ -5,7 +5,7 @@ import { residentPixel } from '../gpu/courtSeat.ts';
 import { envoyApproach } from '../gpu/districtAlley.ts';
 import type { Person } from '../gpu/raumData.ts';
 import { diff, dot } from '../gpu/raumPath.ts';
-import { districts } from '../platform/envoys.ts';
+import { districts } from '../../../shared/crew/districts.ts';
 import { envoyView } from './envoyView.ts';
 
 test('the four desks frame the speaking head and shoulders clear of the recruitment panel', () => {

@@ -1,5 +1,5 @@
 import { AccountPart } from './accountPart.ts';
-import { localMarketGlyphs } from '../platform/marketDesk.ts';
+import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
 import type { ArmoryChoice } from '../platform/armory.ts';
 import { fetchCatalog, fitting, nextOption, picture } from './fieldArmory.ts';
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
@@ -33,8 +33,8 @@ import {
   TAB_COUNT,
 } from './menuKeys.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
-import { commandRecord } from '../platform/commandRecord.ts';
-import { localCrew, selectedStarfarer } from '../platform/starfarer.ts';
+import { commandRecord } from '../../../shared/crew/commandRecord.ts';
+import { localCrew, selectedStarfarer } from '../../../shared/crew/starfarer.ts';
 import { titleList } from './commanderProgress.ts';
 import { soloRoster } from '../platform/social.ts';
 import { SocialDesk } from './socialDesk.ts';
