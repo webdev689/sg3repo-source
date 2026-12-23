@@ -198,8 +198,9 @@ natively.
 
 **Known limits.** A wall broken later opens no new way for the creatures (`land/way.rs`). A soldier's support
 (`crew/fieldPlayer.ts`), the camera's clearance and the Bulwark's effects still take the ground for level, as the
-opening's is. A program that plays alone, with no orbital support or frags, held the place twice early on and has lost
-each of the 18 full missions since, so how hard it is needs a person to say.
+opening's is. A program that plays alone, with no orbital support or frags, kept the machine to the end in 6 of 21
+full missions, and lost every one before three creatures at most could bite at once ([[The Enemies]]). How hard it is
+needs a person to say.
 
 **The survey's page is still on small rules of its own**, `Skirmish`, though the game has each system and it carries
 over ([[The Intro Stays Contained, and Its Systems Carry Over]], [[Stargrim Reuse Law]]). So it lacks the wrist's
