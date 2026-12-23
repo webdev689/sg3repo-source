@@ -5,6 +5,7 @@ code:
   - tools/sound/figures.json
   - tools/sound/figures.test.ts
   - tools/sound/fingerprint.ts
+  - tools/sound/heard.ts
   - tools/sound/measure.ts
   - tools/sound/moments.ts
 ---
@@ -12,7 +13,8 @@ code:
 
 How a change to what the player hears ships
 ([[A Sound Change Is Heard Before It Ships, and Its Loudness Is Measured]]): measured, heard by the owner before and
-after, and one change at a time. Ported from No Shores' measuring of its music.
+after, and one change at a time. The owner sets sounds on [[Using the Sound Board|the sound board]]. Ported from No
+Shores' measuring of its music.
 
 ## The measure
 
@@ -36,9 +38,11 @@ sounds and measures the same on any machine, in about two minutes for all of the
 - **homeward**: the flight, the vessel, Sol Court on foot and the deck again, 64 s.
 - **brink**: close to death among the Lattice, with the steps, close rounds, heartbeat and fall the client hears from
   the run's own state (`game/momentTrack.ts`), 18 s.
-- **ambush**, **passage**, **flats**, **bulwark**: one music giving way to another, 34 to 52 s: a fight in the wreck and
-  the quiet after it, the same from the pumps' own piece, the sky and two skirmishes, and the Bulwark from the fight
-  before it to its death.
+- **ambush**, **passage**, **flats**: one music giving way to another, 34 to 52 s: a fight in the wreck and the quiet
+  after it, the same from the pumps' own piece, and the sky and two skirmishes.
+- **bulwark**: the boss from its waking to its death, with each of its own sounds at the rules' own times, 46 s.
+- **outside**, **boost**, **recorder**: walking, running and shooting on the flats, 20 s; three boost jumps, 14 s; and
+  the two recordings with a creature on them, 22 s.
 - **rescue**: the casualty in the opening bay found, lifted, carried and set down, the breach, and the aid after it,
   29 s.
 - **effects**: each effect the rules send and each of the client's own moments, alone, 4 s each: but the soldiers'
@@ -47,7 +51,10 @@ sounds and measures the same on any machine, in about two minutes for all of the
   player's levels, and a sound measures up to 5 dB low.
 
 It writes `tools/sound/figures.json`: each one's peak, its loudness and its loudness each second, and each effect's
-peak and loudest 50 ms, all in dBFS; and, given a folder, an MP3 of each. Two runs write the same figures.
+peak and loudest 50 ms, all in dBFS; and, given a folder, an MP3 of each. Of each effect it also writes what the ear
+hears (`heard.ts`), with the pitches weighted as broadcasters weight them: `heard`, the loudest 0.4 s in LUFS; `hits`,
+the seconds until it is within 6 dB of its loudest; and `lasts`, until it stays 30 dB under. Two runs write the same
+figures.
 
 It needs Chromium with Playwright and `ffmpeg` on the machine, and the staged builds
 ([[Checking the Stargrim Builds]]). The owner's Freesound picks are not in the builds: they are fetched from the art's
@@ -60,6 +67,9 @@ Worker into the staged builds' `freesound/` folder, each checked against its has
 - **the sound changed and was not measured again.** The figures carry a fingerprint of the bench's code and each file
   it imports in turn, their comments left out, and of the art table's line for each file it loaded.
 - **anything measured reaches full scale**, or an effect is silent.
+- **a sound does not fit its line on the sheet** (`client/src/platform/sounds.json`): it hits later than its `hits`, or
+  0.15 s where it has none; it runs past its `lasts`; or it is heard more than 1.5 dB from its `heard`. One marked
+  `waits` misses today and waits for the owner's pick, and fails once it fits, so the mark comes off.
 
 CI has no art, so it cannot measure: a change that fails the check is measured on a machine with the staged builds.
 
@@ -67,8 +77,9 @@ CI has no art, so it cannot measure: a change that fails the check is measured o
 
 1. Change only the sounds the owner named.
 2. Measure `main` into a folder `before`, and the change into `after`. The figures' diff shows what moved.
-3. Claude makes a listening page on claude.ai: each moment that changed, before and after.
+3. The owner hears it on the sound board, as the game is and with the change. What the board does not hold, such as a
+   new scene's timing, goes on a listening page on claude.ai, before and after.
 4. The change ships only once the owner picks it, with its figures.
 
 A pull request from ChatGPT or another session that changes the sound fails the check until it is measured, and then
-goes through the same listening page.
+is heard by the owner the same way.

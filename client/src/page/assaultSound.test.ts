@@ -117,5 +117,5 @@ test("a followed voice keeps the level it started at, the levelling rule's", () 
   targets.length = 0;
   assert.deepEqual(frame(1.075, 4.075, 0.4), []);
   // The pan's target, then the gain's.
-  assert.equal(targets[1], effectGain('panthers', started!.sample, true));
+  assert.equal(targets[1], effectGain('panthers', started!.sample));
 });
