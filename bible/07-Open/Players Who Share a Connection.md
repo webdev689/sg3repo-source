@@ -4,10 +4,11 @@ status: open
 ---
 # Players Who Share a Connection
 
-**How many players who share one internet connection, as at a home, a school or an office, may play in one room at
-once, and what does the next one from there see when that many already play?**
+**How many players who share one internet connection, as at a home, a school or an office, may meet in one Sol Court
+at once?**
 
-Today at most 4 players on one connection can be in a room at once, a placeholder, so no one connection fills a
-room. The next one is told there are too many joins from their network, and their game tries again soon
-([[The Server]]). A phone company may put many strangers on one connection too. Players who share one also share
+Today at most 4 players on one connection can be in one copy of the city, a placeholder, so no one connection fills it.
+The next one walks the city alone, and joins once one of the 4 leaves ([[The Shared City]]). Everyone's own story plays
+on whatever the number ([[The Server]]).
+A phone company may put many strangers on one connection too. Players who share one also share
 its other limits: 10 new players an hour, 20 joins a minute and 20 sign-ins in ten minutes ([[Accounts]]).

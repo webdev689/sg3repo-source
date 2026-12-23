@@ -102,11 +102,12 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 - **Usernames** are 3 to 20 letters, digits or underscores, starting with a letter. None holds a blocked word however
   it is dressed, none claims to speak for the game, and no two differ only by look-alike letters (their skeleton):
   such a name is refused in words apart from one that is taken. Taking one is one conditional write.
-- **Join tickets.** A live session asks for a ticket naming a room. It is 32 random bytes, kept only as its SHA-256
-  with the room, the commander's slot and a minute's expiry, and goes with its session. The room redeems it through
-  `ForRooms.redeem`, which spends it at once (`DELETE ... RETURNING`) and answers the account, its username and the
-  slot only if the room matches and the minute has not passed. The rooms trust that answer, and the accounts trust the
-  rooms: the service binding is the only way in.
+- **Join tickets.** A live session asks for a ticket naming a room, and is given it with the room's name: for `run`,
+  the player's own, named after their account, which is given to no one else ([[The Server]]). It is 32 random bytes,
+  kept only as its SHA-256 with the room, the commander's slot and a minute's expiry, and goes with its session. The
+  room redeems it through `ForRooms.redeem`, which spends it at once (`DELETE ... RETURNING`) and answers the account,
+  its username and the slot only if the room matches and the minute has not passed. The rooms trust that answer, and
+  the accounts trust the rooms: the service binding is the only way in.
 - **Saves.** Each account keeps one save for each of its four commanders (`saves.ts`, `savedGame` in
   `shared/rooms/roomNames.ts`): the room loads the one its ticket's slot names when a player joins, and keeps it each
   time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. A save is JSON

@@ -11,7 +11,7 @@ import { CLOSES } from '../../../shared/rooms/closes.ts';
 import type { Line } from '../platform/words.ts';
 import type { MissionOptions } from '../rules/mission.ts';
 import { type Channel, type Dial, Unreached } from './channels.ts';
-import { type Stepped, type Welcome, readFromRoom } from './wire.ts';
+import { type Everyone, type Stepped, type Welcome, readFromRoom } from './wire.ts';
 
 /** How long the room may say nothing before its channel is taken for dead and let go, milliseconds, from the moment
  *  it is opened: answers come thirty times a second, and a network gone silent (a tunnel, a lift) can leave a
@@ -79,7 +79,9 @@ export function outcomeOf(code: number, reason: string): Outcome {
 export interface Told {
   /** The room's welcome, to the hello that carried `options`. */
   welcomed(welcome: Welcome, options: MissionOptions): void;
-  stepped(stepped: Stepped): void;
+  stepped?(stepped: Stepped): void;
+  /** Who is in the shared place joined, ten times a second. */
+  people?(everyone: Everyone): void;
   /** The settings the player's run is made with now, for the hello of each join. */
   options(): MissionOptions;
   /** The line the player reads about the room now, or null once there is nothing to say. `ends` where no room plays
@@ -201,7 +203,9 @@ export class Connection {
     this.watchQuiet();
     const message = readFromRoom(bytes);
     if (message?.kind === 'welcome') return this.welcome(message);
-    if (message?.kind === 'stepped' && this.welcomed) this.told.stepped(message);
+    if (!this.welcomed) return;
+    if (message?.kind === 'stepped') this.told.stepped?.(message);
+    if (message?.kind === 'people') this.told.people?.(message);
   }
 
   private welcome(welcome: Welcome): void {

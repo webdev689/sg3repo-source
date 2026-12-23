@@ -21,8 +21,8 @@ a player sends.
 - `room` is logic alone: no network, no clock, no messages. Its host lets players join and leave, hands it inputs,
   ticks it at the rules' rate and sends each player their answer ([[The Server]]).
 - A player's number starts at 1 and is never given twice while the room lives. A room holds at most `PLAYERS_MOST`
-  players, a placeholder until the owner sets it. Players in one room do not yet see each other: the mission is solo
-  as ChatGPT built it.
+  players, a placeholder. Online each player's run has a room of its own, as the intro is solo; where players see each
+  other is a room of another kind ([[The Shared City]]).
 - **Runs.** Each player holds a `mission::Run`, made at the title when they join from the file their account saved
   last (its JSON; text that is no file is none), the settings of their hello, and a seed the room draws for each run
   from its own seed (drawn from `crypto.getRandomValues` when it opens). Each input steps it a tick.

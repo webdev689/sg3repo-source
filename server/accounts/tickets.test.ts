@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accounts } from './accountsForTests.ts';
 import { HOUR } from './limits.ts';
+import { COURT, RUN, runRoom } from '../../shared/rooms/roomNames.ts';
 import { TICKET_MS, redeem } from './tickets.ts';
 
 /** A world, and a ticket its token's session asks to join a room. */
@@ -41,6 +42,18 @@ test('a ticket names the commander slot asked for, the first where none is, and 
     assert.equal((await redeemed((await asked(slot)).body['ticket'] as string))?.slot, joins);
   for (const slot of [4, -1, 1.5, '1', null])
     assert.equal((await asked(slot)).status, slot === null ? 200 : 400, String(slot));
+});
+
+test("a player's own room is named after their account, and no other account's ticket names it", async () => {
+  const { ask, guest, redeemed } = world();
+  const [token, other] = [await guest(), await guest()];
+  const account = ((await ask('GET', '/v1/me', { token })).body['account'] as { id: string }).id;
+  const asked = (whose: string, room: string) => ask('POST', '/v1/ticket', { token: whose, body: { room } });
+  const { ticket, room } = (await asked(token, RUN)).body as { ticket: string; room: string };
+  assert.equal(room, runRoom(account));
+  assert.equal((await redeemed(ticket, room))?.account, account);
+  assert.equal((await asked(other, room)).status, 400, "another's room");
+  assert.equal((await asked(token, COURT)).body['room'], COURT, 'a shared place is as it was asked for');
 });
 
 test('a ticket shown at another room is refused, and spent all the same', async () => {
