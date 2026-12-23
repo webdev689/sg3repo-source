@@ -56,7 +56,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
   ([[Only a Company Boards Its Leader's Vessel]]).
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
-  windows, in their own colours and under their names.
+  windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
+  and what it left is under that note's Limits.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
 
@@ -92,7 +93,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
-- Two people in Sol Court, aboard one vessel or in orbit, from two homes: tried with one real page among scripted
+- Two people in Sol Court, aboard one vessel or in orbit, from two homes: tried with real pages and scripted
   players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the enemies' footsteps, the heartbeat, the close rounds, and Sol Court's and the
   menus' sounds, measured and tested offline only; the levelled effects

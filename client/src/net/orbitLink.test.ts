@@ -14,6 +14,7 @@ test('the accounts’ answer is taken with nothing of another shape in it, and o
     { ...ROOK, place: 2, name: 'The player’s own place' },
     { ...ROOK, place: 7, pledge: 'Pirate', crew: [{ name: 'Guest' }, { account: 'Cal' }, null] },
     { ...ROOK, place: 9, crew: 'none' },
+    { ...ROOK, place: 10, crew: [null] },
     null,
   ];
   assert.deepEqual(orbitOf({ place: 2, ships }), {
@@ -57,5 +58,7 @@ test('the orbit is asked for on deck, each half minute, and at once aboard anoth
   link.frame(null);
   asks[4]!.answer({ place: 3, ships: [ROOK] });
   await settled();
-  assert.equal(link.orbit, null, 'nor is one after the deck is left');
+  assert.deepEqual(link.orbit, { place: 3, ships: [] }, 'nor is one after the deck is left');
+  link.frame('Ada');
+  assert.equal(asks.length, 6, 'back on deck, it is asked for at once');
 });

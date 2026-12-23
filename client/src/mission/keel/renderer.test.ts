@@ -107,10 +107,17 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
   ];
   const painted: string[] = [];
   let now = 0;
-  const sky = () => neighbours.sit(ships, ({ id }) => painted.push(id), (now += 17));
+  const sky = () => {
+    now += 17;
+    const paint = ({ id }: { id: string }) => {
+      painted.push(id);
+      now += 60;
+    };
+    neighbours.sit(ships, paint, () => now);
+  };
   sky();
   sky();
-  assert.deepEqual(painted, ['near'], 'one picture at a time, the nearest first');
+  assert.deepEqual(painted, ['near'], 'one picture at a time, the nearest first, with a rest after one that took long');
   for (let frame = 0; frame < 9; frame += 1) sky();
   assert.deepEqual(painted, ['near', 'far'], 'and each once');
   draws.length = 0;

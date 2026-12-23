@@ -16,9 +16,13 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
 ## What the player sees
 
 - The other vessels hang in the bridge's windows, each with its own name, colours and Foundry's mark. Over each stands
-  its commander's name, with the vessel's name above it; a Company aboard one vessel is one ship under all their names.
+  its commander's name, with the vessel's name above it; a Company aboard one vessel is one ship, its leader's, under as
+  many of their names as fit, the leader's first.
+- Each is the commander's own ship: the name, the paint, its pattern and the mark they registered. The hull's shape is
+  the same for all, as the game has one. A vessel from before they were painted is bare steel, as its commander sees it.
 - One who arrives flies in from afar, and one who leaves flies off the same way, five seconds each. In the steady view
   a vessel is there or gone at once, and none drifts.
+- On the way to Sol Court and back the windows keep the vessels they had.
 - Social in the pause menu lists everyone around the planet, each under their vessel's name, to add as a friend or
   invite to a Company ([[Friends and Companies]]).
 - Alone around a planet, or with the accounts out of reach, the sky is as it was, and nothing is said of it.
@@ -29,23 +33,30 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
   its commander comes on deck, every half minute while they stay, and at once when the commander or the vessel they
   are aboard changes (`POST /v1/orbit`, [[Accounts]]).
 - **A place each.** One statement gives a vessel the lowest free place, 0 to 49, in the first copy of the planet's orbit
-  with room, and it keeps that place for as long as anyone aboard says so. A fifty-first player opens another copy. A
-  player's word lasts 100 seconds, so one who closes the game is gone within two minutes.
+  with room, and it keeps that place for as long as anyone aboard says so. A fifty-first player opens another copy, and
+  one who leaves a Company stays in the copy they were in. A Company is never parted, so its members may take a copy
+  past fifty players, though never past fifty vessels. A player's word lasts 100 seconds.
 - **Nothing a page says is shown to others.** It names only the commander on deck. The planet, the callsign and the
-  vessel are read from the saved files, by the checks the city and the shared vessel make.
+  vessel are read from the saved files, by the checks the city and the shared vessel make. While a Company's leader has
+  no vessel yet, each member is seen in their own.
 - **Where each vessel hangs** (`formation`) comes of how many places it is after the player's own: the nearest to the
   right and left, and each after it farther, spread so few hide another. So of two players each sees the other as far
   off, on the other side.
 - **Drawing them.** Each vessel is drawn once, as the hull is anywhere else, into a picture of its own, and the deck's
-  pass hangs the pictures in its sky ([[GPU Drawing]]). So fifty cost little more than one ([[Performance]]).
+  pass hangs the pictures in its sky ([[GPU Drawing]]). A picture belongs to where the vessel hangs, so one that comes
+  to hang elsewhere is drawn anew, from its other side. So fifty cost little more than one ([[Performance]]).
 - **Names** show only over a vessel the windows show some of, which the graphics card counts, and keep clear of the
-  location, the compass and the way to Sol Court.
+  location, the compass and the way to Sol Court. Where two would run into each other the nearer vessel has its name,
+  and the farthest few have none.
 
 ## Limits
 
 - Friends are not brought to one copy of an orbit. It matters once more than 50 play around one planet.
-- One who arrives or leaves is seen within half a minute, and one who closed the game within about two and a half.
+- One who arrives is seen within half a minute. One who leaves the deck, for Sol Court or for good, is there until their
+  word runs out: up to about two minutes.
 - Blocking a player does not hide their vessel.
 - Where many are around a planet, the vessels behind the bridge and beyond its windows' frames are not seen, only
   listed.
-- Tried with one real page among scripted players on one machine, not between two homes.
+- A full orbit of fifty has the database read about 22,000 rows for each player each hour. The rooms' free allowance
+  runs out before the database's does.
+- Tried with two real pages, and one among scripted players, on one machine: not between two homes.

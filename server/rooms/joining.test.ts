@@ -16,7 +16,7 @@ function online(room = 'test-room') {
   const made = accounts();
   const { database } = made.deps;
   const saves = Object.assign(new SavesForTests(), {
-    load: ({ account, slot }: Signed) => loadSave(database, account, savedGame(slot)),
+    load: ({ account, slot }: Signed) => loadSave(database, account, savedGame(slot), 0),
     keep: ({ account, slot }: Signed, file: string) =>
       keepSave(database, account, savedGame(slot), file, made.clock.now),
   });

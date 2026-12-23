@@ -5,7 +5,7 @@
 
 import { SLOTS, savedGame } from '../../shared/rooms/roomNames.ts';
 import type { Db } from './database.ts';
-import { blocked, callsignOf } from './names.ts';
+import { blocked, callsignOf, reserved } from './names.ts';
 import type { Present } from './places.ts';
 
 /** A commander's vessel as their file has it: its name, empty where others should not read it, its livery's code, and
@@ -15,6 +15,9 @@ export interface Vessel {
   readonly livery: number;
   readonly pledge: string | null;
 }
+
+/** The livery of a vessel from before they were painted: no paint's code, so every page shows its bare steel. */
+export const UNPAINTED = -1;
 
 /** What others see of a commander who has a vessel: their callsign, the planet they are at, and the vessel. */
 export interface Commander {
@@ -43,7 +46,11 @@ export async function commanderOf(database: Db, account: string, slot?: number):
   return {
     callsign: callsignOf(row.alias),
     planet: row.planet ?? 'Raum',
-    vessel: { name: blocked(name) ? '' : name, livery: row.livery ?? 0, pledge: row.pledge },
+    vessel: {
+      name: blocked(name) || reserved(name) ? '' : name,
+      livery: row.livery ?? UNPAINTED,
+      pledge: row.pledge,
+    },
   };
 }
 
