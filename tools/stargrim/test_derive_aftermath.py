@@ -23,7 +23,7 @@ class AftermathTests(unittest.TestCase):
         empty = bytes(4)
         ink = bytes.fromhex("981a24ff52627380")
         cells = (empty + ink + empty, ink + empty * 2, empty * 4)
-        raw = zlib.decompress(self.kit.pack(cells, extra=b"rig2"))
+        raw = zlib.decompress(self.kit.pack(map(self.kit.spans, cells), extra=b"rig2"))
         self.assertEqual(struct.unpack_from("<4sII4s", raw), (b"DOR2", 3, 4, b"rig2"))
         self.assertEqual(struct.unpack_from("<4I", raw, 16), (0, 1, 2, 2))
         self.assertEqual(struct.unpack_from("<HHIHHI", raw, 32), (1, 2, 0, 0, 2, 0))
@@ -41,10 +41,40 @@ class AftermathTests(unittest.TestCase):
             drawn.append(gore)
             yield bytes(4) if gore else bytes.fromhex("52627380")
 
-        with mock.patch.multiple(self.kit, frames=frames, masks=lambda _stage: b""):
+        def ranks(_stage, gore, _pool):
+            yield [(0, bytes(4) if gore else bytes.fromhex("52627380"))]
+
+        with mock.patch.multiple(self.kit, frames=frames, ranks=ranks, masks=lambda _stage: b""):
             files = self.kit.derive(Path("stage"))
-        self.assertEqual((sorted(files), drawn), (["dorset-clean.bin", "dorset.bin"], [True, False]))
+        self.assertEqual(drawn, [True, False])
+        names = ["dorset-clean.bin", "dorset-ranks-clean.bin", "dorset-ranks.bin", "dorset.bin"]
+        self.assertEqual(sorted(files), names)
         self.assertNotEqual(files["dorset.bin"], files["dorset-clean.bin"])
+        self.assertNotEqual(files["dorset-ranks.bin"], files["dorset-ranks-clean.bin"])
+
+    def test_a_look_holds_only_what_it_changes_and_marks_what_it_removes(self):
+        red, blue, gone = bytes.fromhex("981a24ff"), bytes.fromhex("102080ff"), bytes(4)
+        base = red + red + gone + red + red
+        look = red + blue + gone + gone + red
+        self.assertEqual(self.kit.dressed(base, look), [(1, blue), (3, self.kit.CLEAR)])
+        self.assertEqual(self.kit.dressed(base, base), [])
+
+    def test_ranks_are_the_later_takes_of_the_kit_then_each_look_in_every_take(self):
+        def frames(_stage, clips, _gore, look, take):
+            for clip in clips:
+                yield struct.pack("<HBB", 1 + 100 * take + 10 * (look or 0) + ord(clip), 0, 255)
+
+        jobs = mock.Mock(map=lambda work, jobs: map(work, jobs))
+        short, long = ("a", "b"), ("z",)
+        with mock.patch.multiple(self.kit, SHORT=short, LONG=long), \
+                mock.patch.multiple(self.kit.dorset_drop, frames=frames, looks=lambda: [1, 2]):
+            cells = [struct.unpack("<HBB", run[1])[0] for cell in self.kit.ranks("stage", True, jobs) for run in cell]
+        own = [1 + 100 * take + ord(clip) for take in (1, 2) for clip in short]
+        worn = [
+            1 + 100 * take + 10 * look + ord(clip)
+            for look in (1, 2) for take in (0, 1, 2) for clip in (short if take else short + long)
+        ]
+        self.assertEqual(cells, own + worn)
 
     def test_changed_painter_is_refused_before_execution(self):
         with TemporaryDirectory() as folder:

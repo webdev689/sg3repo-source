@@ -80,7 +80,7 @@ impl Flicker {
                     continue;
                 }
                 let to = [x, footing(x, z), z];
-                let muzzle = [x, to[1] + MUZZLE, z];
+                let muzzle = [x, to[1] + MUZZLE * foe.scale(), z];
                 if hypot(&super::difference(muzzle, me)) > RANGE
                     || !self.open(run, foe, to, true)
                     || !sees(run, muzzle, me)
@@ -122,7 +122,7 @@ impl Flicker {
     }
 
     pub(super) fn stalk(&mut self, run: &mut Run, foe: &mut Enemy, dt: f64, reposition: bool) {
-        let from = [foe.x, foe.lift + MUZZLE, foe.z];
+        let from = [foe.x, foe.lift + MUZZLE * foe.scale(), foe.z];
         let me = target(run.player);
         self.yaw = atan2(me[0] - foe.x, me[2] - foe.z);
         let distance = run.near(foe.x, foe.z);

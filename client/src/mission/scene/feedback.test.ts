@@ -19,7 +19,7 @@ const rifleman = {
   status: 'attack',
   wind: true,
   dealt: false,
-  rifle: { aim: [0, 1.25, -60], suppressed: 0, reloading: false },
+  rifle: { class: 'light', aim: [0, 1.25, -60], suppressed: 0, reloading: false, charge: 0.5 },
 } as Host;
 
 test('the rifle cue closes on the firing bearing and drops when the pilot steps out of the burst', () => {
@@ -233,6 +233,20 @@ test('the rifle warning follows body height, spent rounds and partial magazines'
   assert.equal(count({ ...player, y: 1.12 }, 1, 2), 2);
   assert.equal(count({ ...player, y: 1.12 }, 2, 1), 0);
   assert.equal(count({ ...player, z: -56.95 }, 1, 2), 0);
+});
+
+test('the marksman threatens only his line, a long burst counts its last three and a raised blade its reach', () => {
+  const scene = { step: 'pad' as const, dead: 0 };
+  const lanes = (kind: 'heavy' | 'scout', p: Player) =>
+    rifleLanes({ ...scene, p, host: [{ ...rifleman, rifle: { ...rifleman.rifle!, class: kind } }] });
+  assert.equal(lanes('heavy', player)[0]!.remaining, 9);
+  assert.equal(lanes('scout', player)[0]!.remaining, 1);
+  assert.equal(lanes('heavy', { ...player, x: 0.7 }).length, 1);
+  assert.equal(lanes('scout', { ...player, x: 0.7 }).length, 0);
+  const blade = { ...rifleman, z: -62, rifle: { ...rifleman.rifle!, blade: true } };
+  assert.deepEqual(rifleLanes({ ...scene, p: player, host: [blade] }), []);
+  assert.equal(swipes(player, [blade], () => false)[0]!.progress, 0.34 / 0.85);
+  assert.equal(swipes(player, [{ ...blade, z: -63 }], () => false).length, 0);
 });
 
 test('Fletcher hands off to the boarding radius, distinct from the larger charging circle', () => {

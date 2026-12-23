@@ -1,13 +1,31 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test } from 'node:test';
-import { inflateSync } from 'node:zlib';
-import { ART } from '../../platform/art.ts';
+import { mock, test } from 'node:test';
+import { deflateSync, inflateSync } from 'node:zlib';
+import { ART, type ArtName } from '../../platform/art.ts';
 import { fieldAtlas } from '../crew/fieldAtlas.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
-import { drawSoldier, patrolApproach, rifleTrail, soldierDirection, soldierPose } from './soldier.ts';
+import {
+  drawSoldier,
+  loadSoldiers,
+  patrolApproach,
+  rifleAim,
+  rifleTrail,
+  soldierDirection,
+  soldierPose,
+} from './soldier.ts';
+import { STRIKE } from './soldierIssue.ts';
+import { LOOKS } from './soldierLooks.ts';
+import { Spans } from './spans.ts';
+
+globalThis.OffscreenCanvas = class {
+  readonly getContext = () => ({
+    createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }),
+    putImageData() {},
+  });
+} as unknown as typeof OffscreenCanvas;
 
 test('the reveal walks each file into its real post, stops on a footfall and hands control back in idle', () => {
   const posts = [
@@ -54,6 +72,11 @@ test('the reveal walks each file into its real post, stops on a footfall and han
 function guard() {
   const e = { id: 0, status: 'attack', age: 0, cool: 0 } as Host;
   const gun: NonNullable<Host['rifle']> = {
+    class: 'light',
+    faction: 'Dorset',
+    blade: false,
+    charge: 0,
+    locked: true,
     aim: [0, 1, 0],
     tracer: [0, 1, 0],
     facing: Math.PI,
@@ -125,7 +148,20 @@ test('the final shot settles into the twelve native Lower cels without an extra 
   assert.equal(soldierPose(e, gun, 31.54)[0], 'Idle');
 });
 
-test('a guard can turn back to the patrol while the tracer keeps the original firing row', () => {
+/** The soldiers' file with nothing painted in it, served in place of the art. */
+async function unpainted() {
+  mock.method(globalThis, 'fetch', () => {
+    const cells = LOOKS * 122 * 8;
+    const out = new ArrayBuffer(12 + 2 * cells + 4 * (cells + 1));
+    new Uint32Array(out, 0, 3).set([0x32524f44, cells, 2 * cells]);
+    return Promise.resolve(new Response(new Uint8Array(deflateSync(new Uint8Array(out)))));
+  });
+  await loadSoldiers();
+  mock.restoreAll();
+}
+
+test('a guard can turn back to the patrol while the tracer keeps the original firing row', async () => {
+  await unpainted();
   const { e, gun } = guard();
   e.x = e.z = 0;
   e.status = 'walk';
@@ -133,54 +169,85 @@ test('a guard can turn back to the patrol while the tracer keeps the original fi
   gun.tracer = [0, 1, -43];
   gun.fired = 1;
   gun.heading = Math.PI / 2;
-  const g = {
-    cam: { x: 0, y: 1, z: 0, yaw: 0 },
-    tile: (...args: unknown[]) => assert.equal((args[5] as number[])[0], 2 / 8),
-    rod: () => {},
-  } as unknown as G;
+  const g = { cam: { x: 0, y: 1, z: 0, yaw: 0 }, dirty: () => {}, sprite: () => {}, rod: () => {} } as unknown as G;
   const rows: number[] = [];
-  drawSoldier(g, e, gun, 1.15, 0, true, undefined, undefined, {
-    socket(gun, clip, dir, step, index) {
-      assert.deepEqual([gun, clip, step, index], ['Dorset', 'AimFire', -1, 1]);
-      rows.push(dir);
-      return [55, 20];
-    },
+  drawSoldier(g, e, gun, 1.15, 0, true, undefined, undefined, (cell) => {
+    rows.push(cell % 8);
+    return [55, 20];
   });
-  assert.deepEqual(rows, [4]);
+  assert.deepEqual(rows, [2, 4]);
+});
+
+test('every shot is announced along its own line, from the first of the warning to the last round', () => {
+  const lines = (change: Partial<Host>, weapon: Partial<NonNullable<Host['rifle']>>) => {
+    const { e, gun } = guard();
+    e.x = 0;
+    e.z = -20;
+    const quads: Parameters<G['quad']>[] = [];
+    const g = {
+      cam: { x: 0, y: 1.61, z: 0, yaw: 0, pitch: 0 },
+      quad: (...args: Parameters<G['quad']>) => quads.push(args),
+      glow: () => {},
+    } as unknown as G;
+    rifleAim(g, [0, 1.4, -20], { ...e, ...change }, { ...gun, aim: [0, 1.2, 0], ...weapon }, 5, true);
+    return quads;
+  };
+  for (const kind of ['light', 'heavy', 'scout'] as const) {
+    const warned = lines({ wind: true, age: 0.2 }, { class: kind, charge: 0.2, locked: false });
+    assert.ok(warned.length > 10, kind);
+    // Held, one unbroken ribbon joins the dashes.
+    const held = lines({ wind: true, age: 0.2 }, { class: kind, charge: 0.2, locked: true });
+    assert.equal(held.length, warned.length + 1, kind);
+    assert.ok(lines({ wind: false, dealt: true }, { class: kind, charge: 1, locked: true, burst: 1 }).length, kind);
+  }
+  assert.equal(lines({ wind: true }, { blade: true }).length, 0);
+  assert.equal(lines({ wind: true }, { suppressed: 0.3 }).length, 0);
+  assert.equal(lines({ status: 'idle' }, {}).length, 0);
+});
+
+test('the heavy rifle, the marksman and the blade each keep their own clock', () => {
+  const { e, gun } = guard();
+  e.wind = true;
+  gun.class = 'heavy';
+  e.age = 0.9;
+  assert.deepEqual(soldierPose(e, gun, 10), ['Raise', 11]);
+  e.age = 0.94;
+  assert.deepEqual(soldierPose(e, gun, 10), ['AimFire', 0]);
+  gun.class = 'scout';
+  assert.deepEqual(soldierPose(e, gun, 10), ['Raise', 11]);
+  // His rifle is still climbing when a carbine would be coming down.
+  Object.assign(e, { status: 'idle', wind: false });
+  gun.fired = 10;
+  assert.deepEqual(soldierPose(e, gun, 10.4), ['AimFire', 9]);
+  gun.blade = true;
+  e.status = 'attack';
+  const cel = (age: number) => soldierPose({ ...e, age }, gun, 12);
+  assert.deepEqual(cel(0), ['Blade', 0]);
+  assert.deepEqual(cel(0.6), ['Blade', 6]);
+  assert.deepEqual(cel(STRIKE - 0.01), ['Blade', 7]);
+  assert.deepEqual(cel(STRIKE), ['Blade', 8]);
+  assert.deepEqual(cel(1.34), ['Blade', 11]);
 });
 
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage) {
-  const packed = inflateSync(readFileSync(join(stage, ART['mission/crew/field'][0])));
-  const rig = fieldAtlas(new Uint8Array(packed).buffer);
-  test('Sentry shots leave the authored barrel and the light tracks recoil in every direction', () => {
-    const { e, gun } = guard();
-    e.x = e.z = 0;
-    gun.aim = gun.tracer = [0, 1, -24];
-    gun.facing = 0;
-    gun.fired = 10;
-    const unit = 1.85 / 60;
-    const { ms, fires } = rig.clip('Dorset', 'AimFire');
-    assert.deepEqual(fires, [1]);
-    for (let dir = 0; dir < 8; dir++) {
-      const yaw = ((dir - 4) * Math.PI) / 4;
-      const point = (frame: number) => {
-        const [u, v] = rig.socket('Dorset', 'AimFire', dir, -1, frame);
-        const side = (u - 47.5) * unit;
-        return [Math.cos(yaw) * side, (71.5 - v) * unit, Math.sin(yaw) * side];
-      };
-      const lights: number[][] = [];
-      const origins: Point[] = [];
-      const g = {
-        cam: { x: 0, y: 1, z: 0, yaw },
-        tile: () => {},
-        rod: (from: Point) => origins.push(from),
-        glow: (x: number, y: number, z: number) => lights.push([x, y, z]),
-      } as unknown as G;
-      drawSoldier(g, e, gun, 10 + ms[1]! / 1000, 0, true, undefined, undefined, rig);
-      assert.deepEqual(origins, [point(1)]);
-      assert.deepEqual(lights, [point(2)]);
-    }
+  const open = (name: ArtName) => new Uint8Array(inflateSync(readFileSync(join(stage, ART[name][0])))).buffer;
+  test("each look's barrel is where its flash is painted, and the Sentry's where the player's own rig has it", () => {
+    const rig = fieldAtlas(open('mission/crew/field'));
+    const sheet = new Spans(open('mission/soldiers/dorset'), LOOKS * 122 * 8);
+    const firing = 12 + 16 + 24 + 12;
+    for (let look = 0; look < LOOKS; look++)
+      for (let dir = 0; dir < 8; dir++) {
+        const cell = (look * 122 + firing + 1) * 8 + dir;
+        const [u, v] = sheet.extra.subarray(2 * cell, 2 * cell + 2);
+        if (look < 3) assert.deepEqual([u, v], rig.socket('Dorset', 'AimFire', dir, -1, 1));
+        let hot = 0;
+        sheet.visit(cell, (pixel, colour) => {
+          const near = Math.hypot((pixel % 96) - u!, Math.floor(pixel / 96) - v!) < 7;
+          if (near && (colour & 255) > 220 && ((colour >> 8) & 255) > 150) hot++;
+        });
+        assert.ok(hot > 8, `${look}/${dir} has ${hot}`);
+      }
   });
 }
 

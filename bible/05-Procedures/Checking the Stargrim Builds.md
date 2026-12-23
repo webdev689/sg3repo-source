@@ -86,7 +86,7 @@ territory contours reproduce the WebGPU 2.1 chart. Only geography, faction ident
 text pass from the review scenario to the runtime chart. Keep the review campaign outside the game.
 
 For offline use, keep the listed packs or their verified delivery volumes in `../sg3-packs` and omit
-`--fetch`. The art tool takes the Sentry rig and combat poses from the 1.84.0 master. Traversal v5
+`--fetch`. The art tool takes Dorset's rigs and combat poses from the 1.84.0 master. Traversal v5
 supplies the Boost Pack and movement tracks. Deaths v2 supplies reactions and sound, and Panther v13
 supplies the vehicle mesh and paint. The deployment can fetch missing packs into its external cache. To verify the joint
 samples from the original archive, run
@@ -135,7 +135,8 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   Try the command during the scripted meeting, at a pad, while paused and during transit. It must
   stay closed. Verify that browsing the chart cannot trigger a Sol Court transfer on exit.
 - On the apron, try each relay first. Stand behind a panel, break it and check the exposed line of sight.
-  Step across a rifleman's locked aim and verify the rounds pass behind you. Try a head shot, a leg hit,
+  Step across a soldier's locked aim line and verify the rounds pass behind you. Do the same with a Scout's once its
+  dashes turn solid. Let a soldier reach you and step back from his Honorblade. Try a head shot, a leg hit,
   an explosion and a follow-up shot during a crawl. Check that the rifle keeps falling after the follow-up.
   Verify pause, retry, the last wave, Fletcher's impact positions and the return to the transmat.
   Look toward the north road and turn away during the second wave. Check that Venn calls three Panthers

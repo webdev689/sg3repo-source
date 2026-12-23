@@ -3,6 +3,7 @@
 
 use super::movement::{RADIUS, SPACING};
 use crate::parts::{Enemy, Status};
+use crate::rank::recruit;
 use crate::run::Run;
 use crate::tables::Kind;
 
@@ -23,12 +24,19 @@ impl Run {
             (22.2, -116.),
             (-18.5, -126.),
             (2., -125.8),
+            (-13.4, -121.6),
+            (11.6, -127.2),
+            (-6.8, -124.2),
+            (-24.6, -121.),
+            (20.4, -128.2),
+            (-9.6, -128.6),
         ]
         .into_iter()
         .enumerate()
         {
             // The injured player has just regained control and Venn is calling out the rifles.
-            let index = self.spawn(Kind::Soldier, x, z, 0.);
+            let (class, rank) = recruit(i as u32, 0);
+            let index = self.enlist(class, rank, x, z, 0.);
             self.host[index].status = Status::Idle;
             self.host[index].cool = 2.85 + f64::from(i as u8) * 0.21;
         }
@@ -38,13 +46,16 @@ impl Run {
         // The closest two approaches are on opposite ends of the relay.
         // A player reaching it along the fence must never see a soldier appear at their feet.
         let sign = if self.player.z < -115. { 1. } else { -1. };
-        for (i, (offset, depth)) in
-            [(2., 21.), (10., 24.), (4., 23.), (18., 25.), (7., 25.), (14., 22.)].into_iter().enumerate()
-        {
+        let press = if self.route.alerted == [true; 2] { 2 } else { 1 };
+        // Two files of six, the second hard on the heels of the first.
+        for i in 0..12_u8 {
+            let (offset, depth) =
+                [(2., 21.), (10., 24.), (4., 23.), (18., 25.), (7., 25.), (14., 22.)][usize::from(i % 6)];
             let x = (44. - offset) * side;
             let z = -115. + sign * depth;
-            let index = self.spawn(Kind::Soldier, x, z, LEAD + f64::from(i as u8) * 0.4);
-            self.host[index].cool = 0.82 + f64::from(i as u8) * 0.15;
+            let (class, rank) = recruit(i.into(), press);
+            let index = self.enlist(class, rank, x, z, LEAD + f64::from(i) * 0.4);
+            self.host[index].cool = 0.82 + f64::from(i) * 0.15;
         }
     }
 
@@ -87,26 +98,28 @@ impl Run {
     pub(crate) fn wave(&mut self, n: u32) {
         // Start beyond effective aim range of the ring. Flankers show on the
         // long front while the middle files cross the last stretch into range.
-        let total = [0, 9, 14, 23][n as usize];
+        // With the perimeter and both relays' guards, 128 in all: as many as one checkpoint numbers for loot.
+        let total = [0, 20, 28, 40][n as usize];
         for i in 0..total {
             let flank = n != 3 && i % 3 == 1;
             let side = if i % 2 == 1 { 1. } else { -1. };
             let (x, z) = if flank {
                 (side * 33.5, -111.5 - f64::from(i % 5) * 1.8)
             } else if n == 3 {
-                ((f64::from((i * 5) % 12) - 5.5) * 2.23, -137.5 - f64::from(i / 12) * 2.9)
+                ((f64::from((i * 5) % 12) - 5.5) * 2.23, -137.5 - [0., 2.9, -2.9][(i / 12 % 3) as usize])
             } else {
                 ((f64::from((i * 5 + 2 * n) % 13) - 6.) * 1.86, -133.5 - f64::from(i * 3 % 5))
             };
-            let delay = LEAD + f64::from(i) * if n == 3 { 0.07 } else { 0.57 };
-            self.spawn(Kind::Soldier, x, z, delay);
+            let delay = LEAD + f64::from(i) * [0., 0.36, 0.3, 0.045][n as usize];
+            let (class, rank) = recruit(i, n);
+            self.enlist(class, rank, x, z, delay);
         }
     }
 
     /// The camera can still return to a fallen rifleman after a turn or the start
     /// of the siege. Retire the oldest settled bodies behind the player first.
     pub(crate) fn settle_field(&mut self) {
-        const KEEP: usize = 14;
+        const KEEP: usize = 28;
         if self.host.len() <= KEEP {
             return;
         }

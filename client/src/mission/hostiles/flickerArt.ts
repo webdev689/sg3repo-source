@@ -1,6 +1,6 @@
 // Flicker v3. Positions use the source rig's 160 × 112 cell and (80, 88) foot pivot.
 // One run seed and spawn choose the same silhouette through the cutscene, combat and fall.
-import { artBytes } from '../fetch.ts';
+import { inflated } from '../fetch.ts';
 import type { G } from '../render/g.ts';
 import { latticeLook, latticePigment, type LatticeLook } from './appearance.ts';
 import { markExposure } from './lattice.ts';
@@ -133,8 +133,7 @@ export class FlickerArt {
 
 let bank: FlickerArt;
 export async function loadFlickerArt() {
-  const stream = new Blob([await artBytes('mission/hostiles/flicker')]).stream();
-  bank = new FlickerArt(await new Response(stream.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  bank = new FlickerArt(await inflated('mission/hostiles/flicker'));
 }
 
 export function beginFlicker(seed: number) {

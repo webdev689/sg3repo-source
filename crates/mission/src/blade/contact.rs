@@ -30,7 +30,7 @@ impl Run {
         let me = self.player;
         let foot =
             if foe.kind == Kind::Soldier { self.rifle_origin(foe) } else { foe.lift - self.crater_depth(foe.x, foe.z) };
-        let y = foot + foe.kind.size() * 0.55;
+        let y = foot + foe.size() * 0.55;
         if (me.y - y).abs() > reach {
             return None;
         }
@@ -101,19 +101,19 @@ impl Run {
 
     fn strike(&mut self, target: Contact, power: f64, cut: Move) {
         // Follow the R5 edge through impact. Dorset's overhead reaction releases several pieces.
-        let (direction, fall) = match cut {
-            Move::Quick | Move::Lunge => ("left", "arm"),
-            Move::Cross => ("left", "neck"),
-            Move::Return => ("right", "elbow"),
-            Move::Rising => ("rise", "leg"),
-            Move::Heavy | Move::Plunge => ("plunge", "cross"),
+        let (direction, falls): (_, &[&'static str]) = match cut {
+            Move::Quick | Move::Lunge => ("left", &["arm", "elbow"]),
+            Move::Cross => ("left", &["neck", "arm"]),
+            Move::Return => ("right", &["elbow", "arm"]),
+            Move::Rising => ("rise", &["leg", "knee"]),
+            Move::Heavy | Move::Plunge => ("plunge", &["cross", "neck"]),
             Move::Draw | Move::Sheathe => return,
         };
         let Contact { index, at, .. } = target;
         let foe = &self.host[index];
         let damage = mission_damage(foe, power);
         match foe.kind {
-            Kind::Soldier => return self.soldier_damage(index, damage, 1, fall, at, true),
+            Kind::Soldier => return self.soldier_damage(index, damage, 1, falls, at, true),
             Kind::Bulwark => {
                 // All swings respect the core lock, intact armour and organ break order.
                 let Some(hit) = self.target(foe).filter(|hit| !hit.shield) else {

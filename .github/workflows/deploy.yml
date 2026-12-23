@@ -45,7 +45,8 @@ jobs:
       group: deploy
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # A deploy that draws every soldier's falls anew spends about ten minutes on them alone.
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash

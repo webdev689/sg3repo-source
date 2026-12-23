@@ -207,6 +207,7 @@ pub struct Enemy {
     pub flicker: Option<crate::flicker::Flicker>,
     pub fallout: crate::casualty::Aftermath,
     pub kind: Kind,
+    pub rank: crate::rank::Rank,
     pub x: f64,
     pub z: f64,
     pub id: u32,

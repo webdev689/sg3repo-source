@@ -11,7 +11,7 @@ import { flickerGround, dryTime, surfaceFor, type Cut } from './trauma.ts';
 import { g, outside, prefs, run } from './frame.ts';
 import { groundStamp } from './effects.ts';
 import { craterDepth } from './destruction.ts';
-import { clamp, cos, ease, enemySize, hypot, max, min, pi, sin } from './shared.ts';
+import { clamp, cos, ease, enemySize, hypot, max, min, pi, sin, stature } from './shared.ts';
 
 function visible(p: Spot, radius: number) {
   const x = p.x - g.cam.x,
@@ -121,7 +121,7 @@ export function stagger(e: Host, y: number, raw: Picture) {
     if (lethal && bug) y += push * 0.33;
     if (prefs.blood !== false && !lethal && visible(e, 18))
       picture = e.flicker
-        ? scarred(g, raw, wound.sites, run.t, (enemySize.husk * 112) / 96, 24 / 112)
+        ? scarred(g, raw, wound.sites, run.t, (stature(e) * enemySize.husk * 112) / 96, 24 / 112)
         : scarred(g, raw, wound.sites, run.t, enemySize[e.kind], Hostiles.foot[e.kind]);
   }
   if (prefs.blood !== false && lethal && elapsed >= ground && visible(e, 25)) {

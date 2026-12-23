@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fragRelease, guns, release } from './arms/guns.ts';
 import { carapace } from './scene/bulwark.ts';
-import { bulwarkTime, enemySize, fragClock, stores } from './scene/shared.ts';
+import { issues, REACH, STRIKE, swing } from './hostiles/soldierIssue.ts';
+import { bulwarkTime, enemySize, fragClock, stature, stores } from './scene/shared.ts';
 import { orbitalStatus } from './scene/quickOrbitals.ts';
 import { callClock, strikeRadius } from './scene/supportCue.ts';
 
@@ -122,4 +123,21 @@ test("an orbital's call, strike and cooldowns are the room's", () => {
     },
   };
   for (const slot of [2, 3]) assert.equal(orbitalStatus(run, slot), cooldown[slot - 1] + 'S');
+});
+
+test("each class's weapon and the Honorblade keep the room's timing and reach", () => {
+  const field = (text: string, name: string, base = '') =>
+    Number((new RegExp(`\\b${name}: ([\\d.]+)`).exec(text) ?? new RegExp(`\\b${name}: ([\\d.]+)`).exec(base))![1]);
+  const ranks = rust('rank.rs');
+  const carbine = ranks.slice(ranks.indexOf('const CARBINE'), ranks.indexOf('};'));
+  const own = (kind: string) => ranks.slice(ranks.indexOf(`Self::${kind} => Issue {`)).split('}')[0]!;
+  const theirs = { light: carbine, heavy: own('Heavy'), scout: own('Scout') };
+  for (const [kind, text] of Object.entries(theirs))
+    for (const name of ['ready', 'interval', 'burst', 'reload', 'spread'] as const)
+      assert.equal(issues[kind as keyof typeof issues][name], field(text, name, carbine), `${kind} ${name}`);
+  assert.deepEqual([STRIKE, REACH], [one('faction/swing.rs', 'STRIKE'), one('faction/swing.rs', 'REACH')]);
+  const total = (ms: readonly number[]) => ms.reduce((sum, each) => sum + each, 0) / 1000;
+  assert.equal(total(swing.slice(0, 8)), STRIKE);
+  assert.equal(total(swing), one('faction/swing.rs', 'END'));
+  assert.equal(stature({ rank: 'miniboss' }), Number(/Self::Miniboss\) \{ ([\d.]+) \}/.exec(ranks)![1]));
 });

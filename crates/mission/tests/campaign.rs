@@ -210,7 +210,7 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
     assert!(pilot.practice.is_none(), "campaign timed out before the debrief");
     assert_eq!(log.finished, 1, "timed out at {:?}", run.step);
     assert_eq!(log.count("rupture"), 2, "first the blocked path, then the turbine seal");
-    assert_eq!(log.count("flickerDeath"), 1, "the pilot must clear the specimen gallery");
+    assert_eq!(log.count("flickerDeath"), 3, "the specimen gallery's and one at each of the archive's recorders");
     assert_eq!(log.defeats, 0);
     assert_eq!(log.scenes.iter().map(|step| step.name()).collect::<Vec<_>>(), BEATS);
     let mut checkpoints: Vec<String> = Vec::new();
@@ -228,7 +228,7 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
     assert!(seen.fletcher_kills >= 23, "Fletcher must clear the final wave");
     let soldier = run.profile.intro.as_ref().expect("the returning Starfarer");
     assert_eq!(soldier.kills + seen.fletcher_kills, run.kills, "only the pilot's kills go on the service record");
-    assert!(run.kills >= 107, "all 106 regular opponents and the Bulwark must fall");
+    assert!(run.kills >= 196, "the relay horde, the nests and the Bulwark must fall: {}", run.kills);
     assert!(seen.armed && pilot.training_reload && pilot.heavy_switch && pilot.swapped_back);
     assert!(seen.ads && seen.demolished && seen.mantled && seen.climbed, "{seen:?}");
     assert!(run.profile.boost_pack);

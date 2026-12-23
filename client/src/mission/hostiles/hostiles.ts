@@ -5,9 +5,10 @@
 import type { ArtName } from '../../platform/art.ts';
 import { beginFlicker, loadFlickerArt } from './flickerArt.ts';
 import { LatticeBank, type Resident, type Source } from './lattice.ts';
-import { artBytes, artPicture, artTable } from '../fetch.ts';
+import { artPicture, artTable, inflated } from '../fetch.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import { loadSoldiers } from './soldier.ts';
+import { beginSoldiers } from './soldierLooks.ts';
 import { loadBlood } from './blood.ts';
 import { indexAt, type Anim } from './anim.ts';
 
@@ -96,13 +97,11 @@ const surfaces = new Map<string, Picture>(),
 
 let residents: Record<Resident, LatticeBank>;
 
-async function resident(kind: Resident) {
-  const stream = new Blob([await artBytes(`mission/hostiles/${kind}`)]).stream();
-  return new Response(stream.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
-}
+const resident = (kind: Resident) => inflated(`mission/hostiles/${kind}`);
 
 function beginRun(seed: number) {
   beginFlicker(seed);
+  beginSoldiers(seed);
   residents.husk.beginRun(seed);
   residents.skitter.beginRun(seed);
 }

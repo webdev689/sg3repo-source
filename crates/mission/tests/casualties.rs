@@ -38,19 +38,22 @@ fn casualty(rig: &Rig) -> Value {
 #[test]
 fn the_impact_zone_and_angle_select_each_ground_reaction() {
     for (id, x, y, expected) in [
-        (0, 0., 1.22, "reach"),
-        (1, 0., 1.22, "chest"),
-        (2, 0., 1.22, "sky"),
+        (0, 0., 1.22, "chest"),
+        (4, 0., 1.22, "gut"),
+        (3, 0., 1.22, "reach"),
+        (2, 0., 1.22, "clutch"),
+        (1, 0., 1.22, "sky"),
         (0, 0., 1.02, "gut"),
-        (1, 0., 1.02, "crawl"),
-        (3, 0., 1.02, "clutch"),
+        (3, 0., 1.02, "chest"),
+        (2, 0., 1.02, "crawl"),
+        (1, 0., 1.02, "clutch"),
         (0, 0., 1.22, "back"),
         (0, 0., 1.46, "neck"),
         (0, 0., 1.66, "head"),
         (0, 0.3, 1.28, "arm"),
-        (0, -0.29, 0.98, "elbow"),
+        (1, -0.29, 0.98, "elbow"),
         (0, 0., 0.74, "leg"),
-        (0, 0., 0.38, "knee"),
+        (1, 0., 0.38, "knee"),
     ] {
         let mut rig = pad();
         soldier(&mut rig, id);
@@ -84,13 +87,13 @@ fn the_impact_zone_and_angle_select_each_ground_reaction() {
 #[test]
 fn a_leg_wound_slows_motion_bleeds_and_settles_once_after_death() {
     let mut rig = pad();
-    soldier(&mut rig, 4);
+    soldier(&mut rig, 6);
     rig.run.gun = Some(Gun::Gatling);
     at(&mut rig, 0., 0.65);
     let foe = &rig.run.host[0];
     assert!(foe.hp > 0.);
     assert_eq!(foe.wounds[0].j, 4);
-    let [(4, amount, "hit")] = rig.log.damage[..] else { panic!("one leg wound") };
+    let [(6, amount, "hit")] = rig.log.damage[..] else { panic!("one leg wound") };
     assert!((amount - 40.).abs() < 1e-8);
     assert_eq!(foe.drops.len(), 1);
     assert_eq!(casualty(&rig).get("limp"), Some(&Value::Bool(true)));
@@ -113,7 +116,7 @@ fn a_leg_wound_slows_motion_bleeds_and_settles_once_after_death() {
 #[test]
 fn a_follow_up_hits_the_extended_palm_and_does_not_score_a_second_kill() {
     let mut rig = pad();
-    soldier(&mut rig, 4);
+    soldier(&mut rig, 3);
     rig.run.host[0].hp = 1.;
     at(&mut rig, 0., 1.27);
     let down = rig.run.host[0].down_at;
@@ -206,6 +209,7 @@ fn kinetic_strike_and_fletcher_use_the_same_death_clock() {
     rig.ticks(143, IDLE);
     let mark = rig.run.thrown.expect("target");
     rig.run.spawn(Kind::Soldier, mark.x + 4., mark.z, 0.);
+    rig.run.host[0].id = 40; // The first of the two ways a blast throws a man.
     rig.run.spawn(Kind::Soldier, mark.x, mark.z, 0.);
     rig.tick(IDLE);
     assert_eq!(rig.run.kills, 2);
@@ -235,35 +239,40 @@ fn every_long_fall_tracks_the_animated_head_in_all_eight_facings() {
         if fields[2] != "41" {
             continue;
         }
-        let (id, aim) = match fields[0] {
-            "reach" => (4, 1.27),
-            "crawl" => (1, 1.02),
-            "clutch" => (3, 1.02),
-            "sky" => (2, 1.27),
+        // The soldier whose first fall this is, as drawn and then turned left for right.
+        let (ids, aim) = match fields[0] {
+            "reach" => ([3, 8], 1.27),
+            "crawl" => ([2, 6], 1.02),
+            "clutch" => ([1, 5], 1.02),
+            "sky" => ([1, 6], 1.27),
             unknown => panic!("unexpected pose {unknown}"),
         };
-        let mut rig = pad();
-        soldier(&mut rig, id);
-        rig.run.host[0].hp = 1.;
-        at(&mut rig, 0., aim);
-        let bearing = fields[1].parse::<f64>().expect("facing") * std::f64::consts::FRAC_PI_4;
-        rig.run.host[0].rifle.as_mut().expect("rifle").facing -= bearing;
-        rig.ticks(120, IDLE);
-        let (x, y) = fields[3].split_once(',').expect("head joint");
-        let across = (x.parse::<f64>().expect("head x") - 128.) * 1.85 / 60.;
-        let above = (96. - y.parse::<f64>().expect("head y")) * 1.85 / 60. + 0.018;
-        at(&mut rig, across, above);
-        assert_eq!(casualty(&rig).get("finishZone").and_then(Value::text), Some("head"), "{row}");
-        assert_eq!(rig.run.kills, 1);
-        attempts += 1;
+        for (id, turn) in ids.into_iter().zip([1., -1.]) {
+            let mut rig = pad();
+            soldier(&mut rig, id);
+            rig.run.host[0].hp = 1.;
+            at(&mut rig, 0., aim);
+            assert_eq!(casualty(&rig).get("fall").and_then(Value::text), Some(fields[0]));
+            assert_eq!(casualty(&rig).get("mirror"), Some(&Value::Bool(turn < 0.)));
+            let bearing = turn * fields[1].parse::<f64>().expect("facing") * std::f64::consts::FRAC_PI_4;
+            rig.run.host[0].rifle.as_mut().expect("rifle").facing -= bearing;
+            rig.ticks(120, IDLE);
+            let (x, y) = fields[3].split_once(',').expect("head joint");
+            let across = turn * (x.parse::<f64>().expect("head x") - 128.) * 1.85 / 60.;
+            let above = (96. - y.parse::<f64>().expect("head y")) * 1.85 / 60. + 0.018;
+            at(&mut rig, across, above);
+            assert_eq!(casualty(&rig).get("finishZone").and_then(Value::text), Some("head"), "{row} {turn}");
+            assert_eq!(rig.run.kills, 1);
+            attempts += 1;
+        }
     }
-    assert_eq!(attempts, 32);
+    assert_eq!(attempts, 64);
 }
 
 #[test]
 fn a_second_blast_interrupts_an_unsettled_actor_but_never_pays_another_kill() {
     let mut rig = pad();
-    soldier(&mut rig, 1);
+    soldier(&mut rig, 2);
     rig.run.host[0].hp = 1.;
     at(&mut rig, 0., 1.02);
     rig.ticks(25, IDLE);

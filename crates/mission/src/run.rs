@@ -9,6 +9,7 @@ use crate::parts::{
     Thrown, Trace,
 };
 use crate::profile::Profile;
+use crate::rank::{Class, Rank};
 use crate::tables::{Gun, Kind, Step};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -113,6 +114,8 @@ pub struct Run {
     pub random: Random,
     /// `Math.random` where only the picture uses it: each burst's seed and a scorch's size.
     pub scatter: Random,
+    /// The falls and takes soldiers have shown, so no two in a row look alike.
+    pub(crate) falls: crate::casualty::Falls,
     pub(crate) events: Vec<Event>,
 }
 
@@ -218,6 +221,7 @@ impl Run {
             random: Random { state: seed },
             // A second stream, so the pictures never move the starter roll.
             scatter: Random { state: seed ^ 0x9e37_79b9 },
+            falls: crate::casualty::Falls::default(),
             events: Vec::new(),
         };
         run.reset_player(0.0, 0.0);
@@ -336,20 +340,15 @@ impl Run {
         self.act = 0.0;
     }
 
-    /// `spawn(kind, x, z, delay)`: an enemy, hidden and inert for `delay` seconds.
+    /// `spawn(kind, x, z, delay)`: a Minor, or the Bulwark, hidden and inert for `delay` seconds.
     pub fn spawn(&mut self, kind: Kind, x: f64, z: f64, delay: f64) -> usize {
-        let full = match kind {
-            Kind::Bulwark => crate::foes::BULWARK_HEALTH.iter().sum(),
-            Kind::Husk => 5.0,
-            Kind::Soldier => 3.0,
-            Kind::Skitter => 2.0,
-        };
         self.n += 1;
         self.host.push(Enemy {
-            rifle: (kind == Kind::Soldier).then(|| crate::faction::Rifle::new(self.n)),
+            rifle: (kind == Kind::Soldier).then(|| crate::faction::Rifle::new(self.n, Class::Light)),
             flicker: None,
             fallout: crate::casualty::Aftermath::default(),
             kind,
+            rank: Rank::Minor,
             x,
             z,
             id: self.n,
@@ -358,8 +357,8 @@ impl Run {
             contact: None,
             lift: if self.outside() { 0. } else { crate::foes::navigation::footing(x, z) },
             appearance: if delay > 0.0 { 0.0 } else { 1.0 },
-            hp: full,
-            full,
+            hp: 0.0,
+            full: 0.0,
             status: Status::Walk,
             age: 0.0,
             hurt: 0.0,
@@ -384,7 +383,9 @@ impl Run {
             drops: Vec::new(),
             down_yaw: None,
         });
-        self.host.len() - 1
+        let index = self.host.len() - 1;
+        self.promote(index, if kind == Kind::Bulwark { Rank::Boss } else { Rank::Minor });
+        index
     }
 
     /// `burst(x, y, z, color, n, speed)`: sparks, which the page makes from the seed handed with them.

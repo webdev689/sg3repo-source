@@ -149,7 +149,7 @@ export function feedback() {
     }
     stroke(firing ? '#ff8b55' : gold, 2);
     if (firing) {
-      // Count down in place. A short magazine can end the burst early.
+      // Count down in place, the last three rounds of a longer burst. A short magazine can end it early.
       rect(-8, -63, 16, 6, ink);
       for (let i = 0; i < 3; ++i) rect(i * 5 - 6, -62, 2, 4, i < remaining ? white : '#98573f');
     } else {

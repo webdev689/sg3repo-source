@@ -128,17 +128,17 @@ fn damage_includes_the_rupture_bonus_and_stun_multiplier() {
 fn rupture_requires_a_single_charge_and_cancels_the_demonstration() {
     let (mut run, mut foe) = scene(true);
     let actor = foe.flicker.as_mut().expect("actor");
-    assert!(!actor.hit());
+    assert!(!actor.hit(crate::rank::Rank::Minor));
     ticks(&mut run, &mut foe, 39 + CHARGE - 1);
     let actor = foe.flicker.as_mut().expect("actor");
-    assert!(!actor.hit());
-    assert!(!actor.hit());
-    assert!(actor.rupture());
+    assert!(!actor.hit(crate::rank::Rank::Minor));
+    assert!(!actor.hit(crate::rank::Rank::Minor));
+    assert!(actor.rupture(crate::rank::Rank::Minor));
     let mut lethal = actor.clone();
     lethal.die();
     assert!(lethal.burst());
     assert_eq!(lethal.phase, Phase::Death);
-    assert!(actor.hit());
+    assert!(actor.hit(crate::rank::Rank::Minor));
     assert!(!actor.demo);
     assert_eq!(actor.multiplier(), 1.5);
     ticks(&mut run, &mut foe, STUN - 1);
@@ -148,11 +148,11 @@ fn rupture_requires_a_single_charge_and_cancels_the_demonstration() {
     ticks(&mut run, &mut foe, 29 + WAIT);
     let actor = foe.flicker.as_mut().expect("actor");
     assert_eq!(actor.phase, Phase::Charge);
-    assert!(!actor.hit());
-    assert!(!actor.rupture());
+    assert!(!actor.hit(crate::rank::Rank::Minor));
+    assert!(!actor.rupture(crate::rank::Rank::Minor));
     ticks(&mut run, &mut foe, CHARGE);
     let actor = foe.flicker.as_mut().expect("actor");
-    assert!(!actor.hit());
+    assert!(!actor.hit(crate::rank::Rank::Minor));
     assert_eq!(actor.stress, 0);
     actor.die();
     assert!(!actor.burst());
@@ -213,7 +213,7 @@ fn a_different_shift_seed_or_stress_is_part_of_the_authoritative_fingerprint() {
     run.host[0].flicker.as_mut().expect("actor").seed += 1;
     let different = run.fingerprint();
     assert_ne!(before, different);
-    assert!(!run.host[0].flicker.as_mut().expect("actor").hit());
+    assert!(!run.host[0].flicker.as_mut().expect("actor").hit(crate::rank::Rank::Minor));
     assert_ne!(different, run.fingerprint());
 }
 

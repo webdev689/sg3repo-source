@@ -1,6 +1,7 @@
 // Deaths v2. A full 256 × 128 cell includes the moving body, weapon, loose pieces and floor.
 // Eight facings per row. Frame zero is Ready. The first hit is already on frame one.
 import type { SoldierState } from '../../rules/enemies.ts';
+import { Spans } from './spans.ts';
 
 type Fall = NonNullable<SoldierState['fall']>;
 const ranges = {
@@ -23,8 +24,8 @@ const ranges = {
 } as const satisfies Record<Fall, readonly [number, number]>;
 
 const long = ['reach', 'crawl', 'clutch', 'sky'] as const;
-const cells = 978 * 8;
-const short = 480 * 8;
+export const cells = 978 * 8;
+export const short = 480 * 8;
 const anchorBytes = 4 * 8 * 29 * 22;
 const tick = (age: number) => Math.max(0, Math.floor(age * 20 + 1e-6));
 
@@ -45,37 +46,19 @@ export function pose(actor: SoldierState & { age: number }, dir: number) {
 
 export type Pose = ReturnType<typeof pose>;
 
-/** Offsets index sparse spans. The same ink can occur in many frames at different locations. */
-export class Dorset {
+/** The kit's own soldier: every cell of every fall in its first take, its joints and its body's masks. */
+export class Dorset extends Spans {
   private readonly maskIndex: Uint32Array;
   private readonly masks: Uint32Array;
   private readonly joints: Uint8Array;
-  private readonly index: Uint32Array;
-  private readonly refs: Uint32Array;
-  private readonly colors: Uint32Array;
 
   constructor(bytes: ArrayBuffer) {
-    const [id, count, extra] = new Uint32Array(bytes, 0, 3);
-    if (id !== 0x32524f44 || count !== cells || !extra) throw Error('Expected Deaths v2 Dorset clips');
-    this.joints = new Uint8Array(bytes, 12, anchorBytes);
+    super(bytes, cells);
+    this.joints = this.extra.subarray(0, anchorBytes);
     this.maskIndex = new Uint32Array(bytes, 12 + anchorBytes, cells - short + 1);
     const maskStart = this.maskIndex.byteOffset + this.maskIndex.byteLength;
     this.masks = new Uint32Array(bytes, maskStart, this.maskIndex[cells - short]);
-    if (maskStart + this.masks.byteLength !== 12 + extra) throw Error('Invalid Dorset body masks');
-    this.index = new Uint32Array(bytes, 12 + extra, cells + 1);
-    this.refs = new Uint32Array(bytes, this.index.byteOffset + this.index.byteLength, 2 * this.index[cells]!);
-    this.colors = new Uint32Array(bytes, this.refs.byteOffset + this.refs.byteLength);
-  }
-
-  /** Copy an unmodified cell into an empty target. No offscreen texture per page. */
-  copy(cell: number, out: Uint32Array) {
-    for (let i = 2 * this.index[cell]!, end = 2 * this.index[cell + 1]!; i < end; i += 2) {
-      const span = this.refs[i]!;
-      const base = this.refs[i + 1]!;
-      const count = span >>> 16;
-      const to = span & 65535;
-      for (let j = 0; j < count; j++) out[to + j] = this.colors[base + j]!;
-    }
+    if (maskStart + this.masks.byteLength !== 12 + this.extra.length) throw Error('Invalid Dorset body masks');
   }
 
   /** The separate body sheet's opaque footprint, already aligned with full-cell travel. */
@@ -89,7 +72,7 @@ export class Dorset {
   }
 
   /** Same joint samples as the room. Elbows, hands, knees and feet keep their wearer-side. */
-  anchors(p: Pose) {
+  anchors(p: Pick<Pose, 'name' | 'frame' | 'dir'>) {
     const sample = Math.min(28, (p.frame - 1) / 4);
     const slot = long.findIndex((name) => name === p.name) * 8 + p.dir;
     const a = (slot * 29 + Math.floor(sample)) * 22;
@@ -100,4 +83,11 @@ export class Dorset {
       return { x: at(2 * i), y: at(2 * i + 1) };
     });
   }
+}
+
+/** A cell of one of the long falls, by its place in the pack. */
+export function longCell(index: number): Pick<Pose, 'name' | 'frame' | 'dir'> {
+  const at = index >> 3;
+  const name = long.find((fall) => at < ranges[fall][0] + ranges[fall][1])!;
+  return { name, frame: at - ranges[name][0], dir: index & 7 };
 }

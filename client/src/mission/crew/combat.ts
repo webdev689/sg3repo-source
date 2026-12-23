@@ -3,9 +3,8 @@
 import { loadActorIndex } from './actorBank.ts';
 import { cycle } from '../arms/pose.ts';
 import { guns } from '../arms/guns.ts';
-import type { ArtName } from '../../platform/art.ts';
 import { travelAtlas, type TravelAtlas } from './travelAtlas.ts';
-import { artBytes } from '../fetch.ts';
+import { inflated } from '../fetch.ts';
 import type { Gun, Run } from '../run.ts';
 import { fieldAtlas, type FieldAction, type FieldAtlas } from './fieldAtlas.ts';
 import type { FieldFrame } from './fieldPose.ts';
@@ -13,19 +12,15 @@ import type { FieldFrame } from './fieldPose.ts';
 export let combat: FieldAtlas;
 export let travel: TravelAtlas;
 let pending: Promise<void> | undefined;
-async function inflate(name: ArtName) {
-  const stream = new Blob([await artBytes(name)]).stream().pipeThrough(new DecompressionStream('deflate'));
-  return new Response(stream).arrayBuffer();
-}
 async function loadField() {
-  combat = fieldAtlas(await inflate('mission/crew/field'));
+  combat = fieldAtlas(await inflated('mission/crew/field'));
 }
 export function loadCombat() {
   return (pending ??= loadField());
 }
 /** What a soldier drawn from the player's own run needs besides: the travel clips and the fitted actors' index. */
 export async function loadTravel() {
-  const [movement] = await Promise.all([inflate('mission/crew/travel'), loadActorIndex(), loadCombat()]);
+  const [movement] = await Promise.all([inflated('mission/crew/travel'), loadActorIndex(), loadCombat()]);
   travel = travelAtlas(movement);
 }
 

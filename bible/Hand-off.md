@@ -44,6 +44,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Carrying someone is always in third person, and nothing switches the view**
   ([[Carrying Someone Is Always in Third Person]]). Every gun's flash burns on its own barrel, from the hip and down
   the sights ([[The Armory and the Honorblade]]).
+- **Enemies come in six ranks, and soldiers are Light, Heavy or Scout** ([[The Enemies]]): the relay battle is a horde
+  of 128, every shot is warned of by a line, a soldier who is reached draws his Honorblade, and no two gunned down in a
+  row fall the same way.
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
@@ -126,7 +129,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
 - Hale's carry seen from outside, and every gun's flash on its barrel: tested offline, the guns drawn in a browser
   outside the game.
-- Soldiers falling with Blood effects off: drawn by the game's own code in a browser, not yet in play.
+- Soldiers falling with Blood effects off, and the ranked soldiers and Lattice, their aim lines, blades and looks: drawn
+  by the game's own code in a browser, not yet in play. The relay's horde on a phone or a real graphics card, how hard
+  it is for a person (the scripted pilot wins it), and the memory its art takes.
 - The Boost gauge and the damage numbers: tried in that same browser only, a touch screen imitated, and not with a
   controller, a blade, a grenade or online.
 - The captions and the deck's HUD: tried in that same browser only. The jump and Boost Pack that leave on the press
@@ -161,6 +166,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Waits on the owner
 
+- Hearing a sound for a soldier taking aim. Until then the line warns without one.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).

@@ -2,6 +2,7 @@
 // frame must never apply an extra hit or restart a flash.
 import { BOOST_RISE, GRAVITY } from '../../../../generated/messages/ts/flight.ts';
 import { TICK_HZ } from '../../../../generated/messages/ts/rules.ts';
+import { issues, REACH, STRIKE } from '../hostiles/soldierIssue.ts';
 import type { Host, Player, Run } from '../run.ts';
 import { angle, atan2, clamp, hypot } from './shared.ts';
 import { depthOf } from './destruction.ts';
@@ -61,20 +62,28 @@ export function feetAt(p: Player, seconds: number): number {
   return Math.max(0, height + dt * (velocity - 0.5 * GRAVITY * dt));
 }
 
-/** Contact and reach follow foes.rs. Only telegraph a live bite or swing during
- * its 0.45 s windup. The target that will connect first owns a crowded bearing. */
+/** When each blow lands after it is begun, how far it reaches and how far above or below: a bite, a swing and the
+ *  Honorblade, as foes.rs and swing.rs deal them. */
+const blows = {
+  skitter: { at: 0.45, reach: 1.7, tall: 0.7 },
+  husk: { at: 0.45, reach: 2.18, tall: 1.52 },
+  soldier: { at: STRIKE, reach: REACH, tall: 1.2 },
+} as const;
+
+/** Only telegraph a live blow during its windup. The target that will connect first owns a crowded bearing. */
 export function swipes(p: Player, enemies: readonly Host[], blocked: (enemy: Host) => boolean) {
   const marks: { yaw: number; progress: number }[] = [];
   for (const e of enemies) {
-    if (e.hp <= 0 || e.t < 0 || e.status !== 'attack' || e.dealt || e.age >= 0.45) continue;
-    if (e.kind !== 'skitter' && e.kind !== 'husk') continue;
+    if (e.kind !== 'skitter' && e.kind !== 'husk' && !(e.kind === 'soldier' && e.rifle?.blade)) continue;
+    const { at, reach, tall } = blows[e.kind];
+    if (e.hp <= 0 || e.t < 0 || e.status !== 'attack' || e.dealt || e.age >= at) continue;
     const dx = e.x - p.x,
       dz = p.z - e.z;
-    if (hypot(dx, dz) >= (e.kind === 'skitter' ? 1.7 : 2.18) || blocked(e)) continue;
-    const height = feetAt(p, 0.45 - e.age);
-    if (Math.abs(height - (e.lift ?? 0)) >= (e.kind === 'skitter' ? 0.7 : 1.52)) continue;
+    if (hypot(dx, dz) >= reach || blocked(e)) continue;
+    const height = feetAt(p, at - e.age);
+    if (Math.abs(height - (e.lift ?? 0)) >= tall) continue;
     const yaw = angle(atan2(dx, dz) - p.yaw);
-    const progress = clamp(e.age / 0.45);
+    const progress = clamp(e.age / at);
     const existing = marks.find((m) => Math.abs(angle(m.yaw - yaw)) < 0.58);
     if (!existing) marks.push({ yaw, progress });
     else if (progress > existing.progress) Object.assign(existing, { yaw, progress });
@@ -96,7 +105,7 @@ export function rifleLanes({
   if (dead || !stageOf(step).riflemen) return lanes;
   for (const e of host) {
     const rifle = e.rifle;
-    if (!rifle || e.kind !== 'soldier' || e.hp <= 0 || e.t < 0 || e.status !== 'attack') continue;
+    if (!rifle || rifle.blade || e.kind !== 'soldier' || e.hp <= 0 || e.t < 0 || e.status !== 'attack') continue;
     if (rifle.reloading || rifle.suppressed > 0 || (!e.wind && !e.dealt)) continue;
     const ax = rifle.aim[0] - e.x,
       az = rifle.aim[2] - e.z,
@@ -104,21 +113,26 @@ export function rifleLanes({
       dz = p.z - e.z;
     const range = hypot(ax, az);
     if (range < 0.001 || dx * ax + dz * az <= 0 || hypot(dx - ax, dz - az) > 3) continue;
+    const { burst, spread } = issues[rifle.class];
     const sent = rifle.burst ?? (e.wind ? 0 : 1);
-    const remaining = Math.min(3 - sent, rifle.rounds ?? 3);
+    const remaining = Math.min(burst - sent, rifle.rounds ?? burst);
     if (remaining <= 0) continue;
     // A low slide and a boost can pass entirely underneath or above a fixed burst.
     // Use the same eye-to-body interval as the room, over the live crater surface.
     const muzzle = 1.438 + (hypot(e.x, e.z + 101) < 1.83 ? 0.121 : -depthOf(craters, e.x, e.z));
     const along = (dx * ax + dz * az) / (range * range);
-    const height = (shot: number) => muzzle + along * (rifle.aim[1] - muzzle + shot * 0.105 - 0.08);
-    if (height(sent) >= p.y + 0.18 || height(sent + remaining - 1) < p.y - (p.motion?.low ? 0.82 : 1.58)) continue;
+    // Every third round starts the climb again.
+    const beats = Array.from({ length: Math.min(3, remaining) }, (_, i) => (sent + i) % 3);
+    const height = (beat: number) => muzzle + along * (rifle.aim[1] - muzzle + spread * (beat * 0.105 - 0.08));
+    if (height(Math.min(...beats)) >= p.y + 0.18) continue;
+    if (height(Math.max(...beats)) < p.y - (p.motion?.low ? 0.82 : 1.58)) continue;
     // The two ranging rounds bracket the centre. Widen their envelope with
     // distance and include the pilot's body, just as the room does in rifle_shot.
-    const width = 0.33 + (Math.max(0.4 + 0.012 * range, 0.25 + 0.017 * range) * hypot(dx, dz)) / range;
+    const bracket = spread * Math.max(0.4 + 0.012 * range, 0.25 + 0.017 * range);
+    const width = 0.33 + (bracket * hypot(dx, dz)) / range;
     if (Math.abs(dx * az - dz * ax) > width * range) continue;
     const yaw = angle(atan2(-dx, dz) - p.yaw),
-      progress = e.wind ? clamp(e.age / 0.68) : 1,
+      progress = e.wind ? rifle.charge : 1,
       firing = !e.wind;
     const other = lanes.find((lane) => Math.abs(angle(lane.yaw - yaw)) < 0.47);
     if (!other) lanes.push({ yaw, progress, firing, remaining });

@@ -5,6 +5,7 @@ of the rig, released rifle, stains and debris across cells. One frame can be dec
 without retaining a page in GPU memory. No palette reduction or resampling.
 """
 
+from concurrent.futures import ProcessPoolExecutor
 import json
 from pathlib import Path
 import re
@@ -13,37 +14,29 @@ import zlib
 
 from derive_raum import scanlines
 import dorset_drop
+from span_pack import INK, pack, spans
 
 PACKS = ("aftermath", "master")
 SHORT = ("chest", "gut", "back", "neck", "head", "arm", "elbow", "leg", "knee", "cross", "blast", "gib")
 LONG = ("reach", "crawl", "clutch", "sky")
 FACING = ["S", "SE", "E", "NE", "N", "NW", "W", "SW"]
-INK = re.compile(b"[^\x00]+")
+# Runs of differing bytes, joined over the equal bytes inside a pixel.
+CHANGED = re.compile(b"(?:[^\x00]\x00{0,3})+")
+# A pixel the kit's own soldier inks and this one does not. No painter draws an alpha of one.
+CLEAR = b"\0\0\0\1"
+TAKES = 3
 
 
-def pack(frames, extra=b""):
-    """DOR2 followed by a little-endian span index and deduplicated RGBA dictionary.
-
-    Cell addresses count pairs of words. Each pair holds a pixel offset and length,
-    then the RGBA word index. The last address marks the end of the final cell.
-    """
-    table, refs, pixels, lookup = bytearray(), bytearray(), bytearray(), {}
-    for frame in frames:
-        table.extend(struct.pack("<I", len(refs)//8))
-        for run in INK.finditer(frame[3::4]):
-            lo, hi = run.span()
-            if hi - lo > 65535:
-                raise ValueError("invalid Dorset frame")
-            chunk = frame[4*lo:4*hi]
-            offset = lookup.get(chunk)
-            if offset is None:
-                offset = len(pixels)//4
-                pixels.extend(chunk)
-                lookup[chunk] = offset
-            refs.extend(struct.pack("<HHI", lo, hi-lo, offset))
-    count = len(table)//4
-    table.extend(struct.pack("<I", len(refs)//8))
-    return zlib.compress(b"DOR2" + struct.pack("<II", count, len(extra)) + extra + table + refs + pixels, 6)
+def dressed(base, frame):
+    """The runs in which a look differs from the kit's own soldier in the same cell."""
+    size = len(frame)
+    other = (int.from_bytes(base, "little") ^ int.from_bytes(frame, "little")).to_bytes(size, "little")
+    runs = []
+    for run in CHANGED.finditer(other):
+        lo, hi = run.start() // 4, (run.start() + len(run.group().rstrip(b"\0")) + 3) // 4
+        pixels = [frame[at:at + 4] for at in range(4 * lo, 4 * hi, 4)]
+        runs.append((lo, b"".join(pixel if pixel[3] else CLEAR for pixel in pixels)))
+    return runs
 
 
 def frames(stage, gore=True):
@@ -101,10 +94,33 @@ def masks(stage):
     return index + runs
 
 
+def ranked(job):
+    """One fall in one take: the kit's own soldier's runs, then what each look changes of them."""
+    stage, gore, clip, take = job
+    worn = [None, *dorset_drop.looks()]
+    drawn = zip(*(dorset_drop.frames(stage, [clip], gore, look, take) for look in worn), strict=True)
+    cells = [[spans(base), *(dressed(base, frame) for frame in frames)] for base, *frames in drawn]
+    return list(zip(*cells, strict=True))
+
+
+def ranks(stage, gore, pool):
+    """The kit's own soldier in the later takes, then what each look changes in every take."""
+    jobs = [(stage, gore, clip, take) for take in range(TAKES) for clip in (SHORT if take else [*SHORT, *LONG])]
+    falls = list(zip(jobs, pool.map(ranked, jobs), strict=True))
+    for look in range(1 + len(dorset_drop.looks())):
+        for (_, _, _, take), cells in falls:
+            if look or take:
+                yield from cells[look]
+
+
 def derive(stage):
     joints = anchors() + masks(stage)
-    return {
-        "dorset.bin": pack(frames(stage), joints),
+    files = {
+        "dorset.bin": pack(map(spans, frames(stage)), joints),
         # The falls with the blood effects off. The follow-up hits meet the same joints.
-        "dorset-clean.bin": pack(frames(stage, gore=False), joints),
+        "dorset-clean.bin": pack(map(spans, frames(stage, gore=False)), joints),
     }
+    with ProcessPoolExecutor() as pool:
+        files["dorset-ranks.bin"] = pack(ranks(stage, True, pool))
+        files["dorset-ranks-clean.bin"] = pack(ranks(stage, False, pool))
+    return files

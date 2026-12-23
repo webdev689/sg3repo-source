@@ -1,27 +1,25 @@
 // Deaths v2 uses a 256 × 128 full cell at pivot 128,96. The rifle, travelling body, fragments
 // and deposits are already in the cell. The same 60 native pixels as the standing Dorset equal 1.85 m.
-import type { G, Picture, Point } from '../render/g.ts';
+import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
 import { bloodCel } from './blood.ts';
-import { pose, type Dorset, type Pose } from './aftermathPack.ts';
 import { interrupt } from './aftermathFinish.ts';
+import { dressed } from './aftermathLook.ts';
+import { pose, short } from './aftermathPack.ts';
 import { FallSet } from './aftermathSet.ts';
+import { Cels } from './cels.ts';
+import { soldierLook } from './soldierLooks.ts';
 
 const scale = 1.85 / 60;
-interface Cell {
-  ink: Picture;
-  drift: number;
-}
-const cache = new Map<string, Cell>();
 const falls = new FallSet();
-let scratch: ImageData | undefined;
-// The 68-strong detachment can never reference more than 68 cells in a draw.
-// Recycle only older slots. Discarding the canvas itself would make the GPU
-// keep a new texture per exposure for ten seconds, even after cache eviction.
-const capacity = 72;
+// The relay's 128 dead can all lie in one view, each in a cell of its own.
+const cels = new Cels<number>(256, 128, 144);
 
-/** Loads the soldiers' falls as the player's blood setting has them. */
-export const loadAftermath = (blood: boolean) => falls.load(blood);
+/** Loads the soldiers' falls as the player's blood setting has them, and starts on their other looks. */
+export async function loadAftermath(blood: boolean) {
+  await falls.load(blood);
+  falls.follow(blood);
+}
 /** Follows the setting, each frame a soldier is drawn. */
 export const followBlood = (blood: boolean) => falls.follow(blood);
 
@@ -41,50 +39,45 @@ function contact(rgba: Uint32Array) {
   return weight ? sum / weight : 0;
 }
 
-function cell(g: G, data: Dorset, set: boolean, e: Host, p: Pose, blood: boolean): Cell {
-  const key =
-    p.elapsed < 0
-      ? `${p.index}/${set}`
-      : [p.index, p.background, p.elapsed, e.finishZone, e.finishSide, set, blood].join('/');
-  const hit = cache.get(key);
-  if (hit) {
-    cache.delete(key);
-    cache.set(key, hit);
-    return hit;
-  }
-  let canvas: OffscreenCanvas;
-  if (cache.size === capacity) {
-    const oldest = cache.keys().next().value!;
-    canvas = cache.get(oldest)!.ink;
-    cache.delete(oldest);
-    g.dirty(canvas);
-  } else canvas = new OffscreenCanvas(256, 128);
-  const ctx = canvas.getContext('2d')!;
-  const image = (scratch ??= ctx.createImageData(256, 128));
-  const rgba = new Uint32Array(image.data.buffer);
-  rgba.fill(0);
-  if (p.elapsed < 0) data.copy(p.index, rgba);
-  else interrupt(data, p, e, rgba, blood);
-  ctx.putImageData(image, 0, 0);
-  if (blood && p.elapsed >= 0 && p.elapsed < 16) {
-    const side = e.finishSide === 1 ? 0 : 1;
-    const site =
-      e.finishZone === 'head'
-        ? 0
-        : e.finishZone === 'arm'
-          ? 3 + 2 * side
-          : e.finishZone === 'leg'
-            ? 7 + 2 * side
-            : e.finishZone === 'gut'
-              ? 2
-              : 1;
-    const target = data.anchors(p)[site]!;
-    const spray = bloodCel('spray', (e.finishZone === 'blast' ? 6 : 4) + side, p.elapsed, 96);
-    ctx.drawImage(spray, Math.round(target.x) - 128, Math.round(target.y) - 50);
-  }
-  const entry = { ink: canvas, drift: p.index >= 3840 && p.elapsed < 0 ? data.anchors(p)[2]!.x - 128 : contact(rgba) };
-  cache.set(key, entry);
-  return entry;
+// Turned left for right about the pivot's own column.
+function turn(rgba: Uint32Array) {
+  for (let y = 0; y < 32768; y += 256)
+    for (let x = 1; x < 128; x++) {
+      const kept = rgba[y + x]!;
+      rgba[y + x] = rgba[y + 256 - x]!;
+      rgba[y + 256 - x] = kept;
+    }
+}
+
+/** The cell a fallen soldier shows, and how far his body has travelled from where he stood, in pixels. */
+function cell(g: G, shown: NonNullable<FallSet['shown']>, e: Host, dir: number, blood: boolean) {
+  const p = pose(e, e.mirror ? (8 - dir) & 7 : dir);
+  const look = soldierLook(e.id, e.rifle),
+    take = p.index < short ? (e.take ?? 0) : 0;
+  const cut = p.elapsed < 0 ? '' : [p.background, p.elapsed, e.finishZone, e.finishSide, blood].join('/');
+  const worn = shown.ranks ? `${look}/${take}` : '';
+  const data = dressed(shown.pack, shown.ranks, look, take);
+  return cels.get(
+    g,
+    [p.index, !!e.mirror, shown.blood, worn, cut].join(','),
+    (rgba) => {
+      if (p.elapsed < 0) data.copy(p.index, rgba);
+      else interrupt(data, p, e, rgba, blood);
+      const drift = p.index >= short && p.elapsed < 0 ? data.anchors(p)[2]!.x - 128 : contact(rgba);
+      if (e.mirror) turn(rgba);
+      return e.mirror ? -drift : drift;
+    },
+    (ctx) => {
+      if (!blood || p.elapsed < 0 || p.elapsed >= 16) return;
+      const side = e.finishSide === 1 ? 0 : 1;
+      const site = { head: 0, arm: 3 + 2 * side, leg: 7 + 2 * side, gut: 2, chest: 1, blast: 1 }[e.finishZone!];
+      const target = data.anchors(p)[site]!;
+      const spray = bloodCel('spray', (e.finishZone === 'blast' ? 6 : 4) + side, p.elapsed, 96);
+      ctx.setTransform(e.mirror ? -1 : 1, 0, 0, 1, e.mirror ? 257 : 0, 0);
+      ctx.drawImage(spray, Math.round(target.x) - 128, Math.round(target.y) - 50);
+      ctx.resetTransform();
+    },
+  );
 }
 
 let shade: OffscreenCanvas | undefined;
@@ -105,9 +98,8 @@ function shadow(): OffscreenCanvas {
  * and any limb it takes off with it where `blood` is shown. */
 export function drawAftermath(g: G, e: Host, y: number, dir: number, blood: boolean) {
   if (!falls.shown) throw Error('Dorset reactions are still loading');
-  const p = pose(e, dir);
   const floor = y + 0.018;
-  const { ink, drift } = cell(g, falls.shown.pack, falls.shown.blood, e, p, blood);
+  const { ink, note: drift } = cell(g, falls.shown, e, dir, blood);
   const cx = e.x + drift * scale * Math.cos(g.cam.yaw);
   const cz = e.z + drift * scale * Math.sin(g.cam.yaw);
   const w = e.fall === 'gib' ? 0.32 : 0.35 + Math.min(1, e.age * 1.45) * 0.32;

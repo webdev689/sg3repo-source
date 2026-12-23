@@ -1,56 +1,76 @@
-"""Bake Dorset's Sentry with the same Bastion suit and Rampart helmet as Deaths v2."""
+"""Bake Dorset's soldiers, every look of the looks' table: the live rifle rig's strips and their Honorblade.
 
-from hashlib import sha256
+One pack of 96 by 80 cells holds them all: by look, clip, frame and facing. Straight alpha, transparent margins and
+the exact (48,72) foot pivot of the combat and death rigs are preserved. Ahead of the cells, two bytes for each say
+where the barrel's mouth is in it, or the blade's tip.
+"""
+
 from pathlib import Path
-import struct
 import subprocess
-import zlib
+from tempfile import TemporaryDirectory
 
-from derive_raum import PNG, chunk
+import dorset_drop
+from span_pack import pack, spans
 
-PACKS = ("master",)
-SOURCE = "master/Stargrim-Assets-v1.84.0/Shared/Weapons/Dorset/ThirdPerson/Source/live.js"
-SHA256 = "cb963f360523587769536d77bf2de858b9677d5e739be2bbd1bb175a6f501660"
-FRAMES = {"Idle": 24, "Walk": 12, "Raise": 12, "AimFire": 10, "Reload": 36, "Sprint": 16}
+PACKS = ("aftermath", "master")
+FRAMES = {"Walk": 12, "Sprint": 16, "Idle": 24, "Raise": 12, "AimFire": 10, "Reload": 36}
+BLADE = 12
+CELL = 2 + 96 * 80 * 4
 
-# One directional strip per frame, in native 96 by 80 cells. Preserve straight alpha,
-# transparent margins and the exact (48,72) foot pivot of the combat and death rigs.
 RENDER = b"""
 const live = module.exports;
-const pose = live.character('Sentry', {helmet:4, tone:1, hair:0, mask:0});
-for (const name of process.argv.slice(2)) {
-  const {frames} = live.catalog.items.Sentry.clips[name];
-  const pitch = 8*96*4+1;
-  const pixels = Buffer.alloc(pitch*80*frames);
-  for (let frame=0; frame<frames; ++frame) {
+const [gun, look, ...clips] = process.argv.slice(2);
+const pose = live.character(gun, {mask:0, ...JSON.parse(look)});
+for (const clip of clips) {
+  const [name, frames] = clip.split(':');
+  if (live.catalog.items[gun].clips[name].frames !== Number(frames)) throw Error('Unexpected ' + gun + ' ' + name);
+  for (let frame=0; frame<frames; ++frame)
     for (let d=0; d<8; ++d) {
-      const cell = live.rgba(pose(name,frame,d));
-      for (let y=0; y<80; ++y)
-        pixels.set(cell.subarray(384*y,384*(y+1)),(80*frame+y)*pitch+1+d*384);
+      const cell = pose(name,frame,d);
+      process.stdout.write(Buffer.from(cell.anchor[0]));
+      process.stdout.write(live.rgba(cell));
     }
-  }
-  process.stdout.write(pixels);
 }
 """
 
+SWING = """
+const swing = require('./soldier_blade.cjs');
+const draw = swing({faction:3, mask:0, ...JSON.parse(process.argv[2])}, process.env.GUN);
+for (let frame=0; frame<swing.FRAMES; ++frame)
+  for (let d=0; d<8; ++d) {
+    const cell = draw(frame,d);
+    process.stdout.write(Buffer.from(cell.tip));
+    process.stdout.write(Buffer.from(cell.frame.buffer));
+  }
+"""
+
+
+def standing(source, look):
+    """The verified portable rig's cells, which need no installed Node packages."""
+    clips = [f"{name}:{frames}" for name, frames in FRAMES.items()]
+    command = ["node", "--permission", "--input-type=commonjs", "-", look["gun"], dorset_drop.worn(look), *clips]
+    return subprocess.check_output(command, input=source + RENDER)
+
+
+def blades(stage, look):
+    """The swing, on the falls' own armoured body."""
+    with TemporaryDirectory() as temp:
+        folder = Path(temp)
+        dorset_drop.prepare(stage, folder)
+        (folder / "soldier_blade.cjs").write_bytes((Path(__file__).parent / "soldier_blade.cjs.in").read_bytes())
+        (folder / "swing.cjs").write_text(SWING, encoding="utf8")
+        worn = dorset_drop.worn(look)
+        return b"".join(dorset_drop.stream(temp, "swing.cjs", worn, gun=look["gun"], size=CELL))
+
 
 def derive(stage: Path) -> dict[str, bytes]:
-    """Render the verified portable rig, which needs no installed Node packages."""
-    source = (stage / SOURCE).read_bytes()
-    if sha256(source).hexdigest() != SHA256:
-        raise ValueError("Expected the original Bastion renderer in the 1.84.0 master")
-    pages = subprocess.check_output(
-        ["node", "--permission", "--input-type=commonjs", "-", *FRAMES], input=source + RENDER
-    )
-    files = {}
-    offset = 0
-    for name, frames in FRAMES.items():
-        width, height = 8 * 96, frames * 80
-        end = offset + (width * 4 + 1) * height
-        meta = struct.pack(">II5B", width, height, 8, 6, 0, 0, 0)
-        image = zlib.compress(pages[offset:end], 9)
-        files[name + ".png"] = PNG + chunk(b"IHDR", meta) + chunk(b"IDAT", image) + chunk(b"IEND", b"")
-        offset = end
-    if offset != len(pages):
-        raise ValueError("Unexpected number of Sentry frames")
-    return files
+    source = dorset_drop.live(stage)
+    cells, points = [], bytearray()
+    for look in dorset_drop.looks():
+        pages = standing(source, look) + blades(stage, look)
+        if len(pages) != (sum(FRAMES.values()) + BLADE) * 8 * CELL:
+            raise ValueError(f"Unexpected number of {look['look']} frames")
+        for at in range(0, len(pages), CELL):
+            points.extend(pages[at:at + 2])
+            cells.append(spans(pages[at + 2:at + CELL]))
+    return {"dorset.bin": pack(cells, points)}

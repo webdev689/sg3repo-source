@@ -22,11 +22,12 @@ fn both_breaker_orders_open_only_after_the_last_patrol_and_return_to_the_door() 
         assert_eq!(rig.run.step, Step::Breach);
         for (index, x) in [26.0 * side, -26.0 * side].into_iter().enumerate() {
             move_to(&mut rig, x, 196.0);
-            assert_eq!(rig.run.host.len(), 4 * (index + 1));
+            let packs = [8, 8 + 9][index];
+            assert_eq!(rig.run.host.len(), packs);
             rig.command(Command::Use);
             rig.command(Command::Use);
             assert_eq!(rig.run.route.linked.into_iter().filter(|linked| *linked).count(), index + 1);
-            assert_eq!(rig.run.host.len(), 4 * (index + 1));
+            assert_eq!(rig.run.host.len(), packs);
         }
         move_to(&mut rig, 0.0, 190.5);
         assert_eq!(rig.run.step, Step::Breach);
@@ -52,13 +53,13 @@ fn copying_takes_time_reentry_never_duplicates_the_patrol_and_finishing_unlocks_
     rig.ticks(120, IDLE);
     assert!(rig.run.host.is_empty(), "the player is still outside the archive approach");
     rig.at_archive();
-    assert_eq!(rig.run.host.len(), 10);
+    assert_eq!(rig.run.host.len(), 16);
     move_to(&mut rig, -6.25, 86.);
     rig.at_archive();
-    assert_eq!(rig.run.host.len(), 10, "the archive patrol was released twice");
+    assert_eq!(rig.run.host.len(), 16, "the archive patrol was released twice");
     rig.run.host.clear();
     move_to(&mut rig, 24.7, 74.0);
-    assert_eq!(rig.run.host.len(), 6);
+    assert_eq!(rig.run.host.len(), 12);
     rig.run.host.clear();
     rig.command(Command::Use);
     rig.ticks(90, IDLE);
@@ -83,7 +84,7 @@ fn copying_takes_time_reentry_never_duplicates_the_patrol_and_finishing_unlocks_
     rig.ticks(100, mission::Held { z: 1., sprint: true, ..IDLE });
     assert!(rig.run.player.z >= 62., "an incomplete archive let the player enter the final passage");
     move_to(&mut rig, -26.0, 70.0);
-    assert_eq!(rig.run.host.len(), 6);
+    assert_eq!(rig.run.host.len(), 10);
     rig.run.host.clear();
     rig.ticks(60, IDLE);
     let partial = rig.run.route.held[0];
@@ -121,7 +122,7 @@ fn copying_takes_time_reentry_never_duplicates_the_patrol_and_finishing_unlocks_
 fn two_distinct_relays_then_a_clear_site_are_required_to_charge_the_platform() {
     let mut rig = Rig::kestrel(PLAIN);
     rig.start(Step::Pad);
-    assert_eq!(rig.run.host.len(), 10);
+    assert_eq!(rig.run.host.len(), 16);
     rig.run.host.clear();
     for (x, z) in [(34.0, -129.0), (-36.0, -114.0)] {
         move_to(&mut rig, 0.0, -101.0);
@@ -131,7 +132,7 @@ fn two_distinct_relays_then_a_clear_site_are_required_to_charge_the_platform() {
         rig.command(Command::Use);
         rig.command(Command::Use);
     }
-    assert_eq!(rig.run.host.len(), 12);
+    assert_eq!(rig.run.host.len(), 24);
     assert!(rig.run.route.complete());
     move_to(&mut rig, 0.0, -101.0);
     rig.command(Command::Use);

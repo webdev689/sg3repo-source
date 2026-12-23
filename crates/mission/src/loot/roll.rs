@@ -1,6 +1,6 @@
 //! Starter tuning for the drops. Each enemy owns its rolls, independent of
 //! kill order, effects, how many shots landed and the campaign's weapon selection.
-//! The mission's stage says which kills drop a set item and which soldiers pay light.
+//! The mission's stage says which kills drop a set item, and an enemy's rank and class how much it pays.
 
 use super::{Item, Kind};
 use crate::stage::Stage;
@@ -36,14 +36,10 @@ fn dice(alias: &str, base: u32) -> impl Fn(u32, u32) -> u32 {
 
 /// Normal enemies release at most one item. The Bulwark always releases credits
 /// and alloy, and keeps the better of two quality rolls if a kit drops.
-pub(super) fn items(alias: &str, stage: &Stage, base: u32, enemy: Enemy) -> [Option<Item>; 3] {
+pub(super) fn items(alias: &str, stage: &Stage, base: u32, enemy: Enemy, light: bool) -> [Option<Item>; 3] {
     let roll = dice(alias, base);
     let boss = enemy == Enemy::Bulwark;
     let sequence = (base % crate::haul::SLOTS) / 4;
-    let light = match enemy {
-        Enemy::Soldier => stage.light_soldiers >> sequence & 1 == 1,
-        _ => enemy == Enemy::Skitter,
-    };
     let lane = stage.set_drops.iter().find(|&&(kill, _)| kill == sequence).map_or_else(
         || {
             let thresholds = if light { [32, 42, 45] } else { [49, 71, 85] };
@@ -78,17 +74,17 @@ mod tests {
     use crate::tables::Step;
 
     const BREACH: &Stage = &Step::Breach.stage();
-    const PLAIN: &Stage = &Stage { set_drops: &[], light_soldiers: 0, ..Step::Breach.stage() };
+    const PLAIN: &Stage = &Stage { set_drops: &[], ..Step::Breach.stage() };
 
     #[test]
     fn retired_rolls_stay_empty_and_existing_drops_keep_their_ids() {
-        assert_eq!(items("Pilot", BREACH, 16, Enemy::Skitter), [None; 3]);
+        assert_eq!(items("Pilot", BREACH, 16, Enemy::Skitter, true), [None; 3]);
         assert_eq!(
-            items("Raum", BREACH, 16, Enemy::Skitter),
+            items("Raum", BREACH, 16, Enemy::Skitter, true),
             [None, None, Some(Item { id: 18, kind: Kind::Medkit, tier: 1, count: 1 })]
         );
         assert_eq!(
-            items("Pilot", PLAIN, 0, Enemy::Bulwark),
+            items("Pilot", PLAIN, 0, Enemy::Bulwark, false),
             [
                 Some(Item { id: 0, kind: Kind::Credits, tier: 0, count: 97 }),
                 Some(Item { id: 1, kind: Kind::Alloy, tier: 0, count: 7 }),
@@ -96,7 +92,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            items("Kestrel", PLAIN, 0, Enemy::Bulwark)[2],
+            items("Kestrel", PLAIN, 0, Enemy::Bulwark, false)[2],
             Some(Item { id: 2, kind: Kind::Medkit, tier: 0, count: 1 })
         );
     }
@@ -105,11 +101,11 @@ mod tests {
     fn the_top_medpatch_rolls_are_rare_and_keep_their_pickup_ids() {
         // These two rolls land in the former Legendary and Isotope ranges.
         assert_eq!(
-            items("Blade", BREACH, 16, Enemy::Skitter),
+            items("Blade", BREACH, 16, Enemy::Skitter, true),
             [None, None, Some(Item { id: 18, kind: Kind::Medkit, tier: 2, count: 1 })]
         );
         assert_eq!(
-            items("Shade", &Step::Boss.stage(), 0, Enemy::Bulwark),
+            items("Shade", &Step::Boss.stage(), 0, Enemy::Bulwark, false),
             [
                 Some(Item { id: 0, kind: Kind::Credits, tier: 0, count: 106 }),
                 Some(Item { id: 1, kind: Kind::Alloy, tier: 0, count: 9 }),
