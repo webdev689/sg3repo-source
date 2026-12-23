@@ -1,6 +1,6 @@
 // The 800 m prototype's rules: three jobs in any order, then the way out. The jobs are stand-ins to try the size with.
 import type { XZ } from '../../client/src/mission/operations/land.ts';
-import { arrival, closing, Skirmish, standIn, type Creature, type Use } from './skirmish.ts';
+import { closing, Skirmish, standIn, type Creature, type Use } from './skirmish.ts';
 import type { Job, Plan, Spot } from './sortiePlan.ts';
 
 /** How long the machine runs, and how near it the soldier must stay. */
@@ -20,8 +20,8 @@ export class Sortie extends Skirmish {
   private waves: number[] = [];
   private next = 40;
 
-  constructor(plan: Plan, walk: (from: XZ, to: XZ) => XZ) {
-    super(plan, walk);
+  constructor(plan: Plan, walk: (from: XZ, to: XZ) => XZ, wait?: number) {
+    super(plan, walk, wait);
     this.tasks = plan.jobs.map((job) => ({ job, state: 'open', clock: machine.runs, at: { x: job.x, z: job.z } }));
     for (const job of plan.jobs) this.post(job, job.kind === 'nest' ? 10 : 5);
     for (const spot of plan.extras) this.post(spot, 4);
@@ -61,7 +61,7 @@ export class Sortie extends Skirmish {
     return [this.plan.landing, ...done, ...this.found];
   }
   protected called() {
-    for (let at = 1; at < arrival + closing - 5; at += 7) this.waves.push(this.t + at);
+    for (let at = 1; at < this.arrival + closing - 5; at += 7) this.waves.push(this.t + at);
   }
 
   get use(): Use | undefined {

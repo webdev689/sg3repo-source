@@ -85,9 +85,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Smaller Missions Are Contained to a Built Place]]), and mountains are shut
   ([[Mountains Cannot Be Climbed or Landed On]]). The first smaller mission is to hold a place
   ([[The First Smaller Mission Is to Hold a Place]]). Squads go down by the vessel's transmat pads, and Conquest may be
-  taken from for the rest, but not all of it ([[Soldiers Go Down by the Vessel's Transmat Pads]]). The survey's page
-  picks a mission, sends a soldier down and plays a prototype of each. Next: how the hold feels to play, how support is
-  called in, what is held, the jobs in the open, the enemies and the names
+  taken from for the rest, but not all of it ([[Soldiers Go Down by the Vessel's Transmat Pads]]). What comes before
+  the transmat takes after Helldivers 2 in Stargrim's own style
+  ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]). The survey's page has those screens and
+  plays a prototype of each mission. Next: how the hold feels to play, how support is called in, what is held, the
+  jobs in the open, the enemies and the names
   ([[Operations' Names and Mission Types]]).
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`

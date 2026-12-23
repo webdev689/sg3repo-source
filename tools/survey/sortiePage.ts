@@ -1,17 +1,13 @@
 // The mission prototype on the page: where the squad lands, the soldier's controls, and what happened at the end.
 import { distance, type XZ } from '../../client/src/mission/operations/land.ts';
 import type { Region } from '../../client/src/mission/operations/regions.ts';
-import { shown, side } from './chart.ts';
+import { find, press, say, show } from './dom.ts';
 import type { Hands } from './hands.ts';
 import { rules } from './hold.ts';
 import { heldPlace, planMission } from './holdPlan.ts';
 import type { MissionAsk, MissionFrame } from './messages.ts';
 import { facing, Ground, landAt, spotsOf, type Job, type Plan, type Spot } from './sortiePlan.ts';
 
-const find = (id: string) => document.getElementById(id)!;
-const say = (id: string, words: string) => (find(id).textContent = words);
-const show = (id: string, on: boolean) => find(id).toggleAttribute('hidden', !on);
-const press = (id: string, act: () => void) => find(id).addEventListener('click', act);
 const minutes = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const asks = ({ kind, name, to }: Job) =>
   kind === 'machine'
@@ -46,30 +42,41 @@ export class SortiePage {
   private readonly keys = new Set<string>();
   /** Presses since the last frame, so none is lost to a slow one. */
   private readonly taps = new Set<string>();
-  private trail: XZ[] = [];
-  private last: MissionFrame | undefined;
+  /** Where the soldier has been, and how the mission stands. */
+  trail: XZ[] = [];
+  last: MissionFrame | undefined;
+  /** The mission's own number: the same one on the same land is the same mission. */
+  seed = 1;
+  private wait = 0;
   private readonly hands: Hands;
   private readonly calm: boolean;
   private readonly page: {
-    field(open: boolean): void;
-    charts(): void;
+    /** Opens the field. */
+    field(): void;
+    /** A plan has been made, or could not be. */
+    planned(): void;
     /** Takes the squad down: `change` comes once the page is covered. */
     down(change: () => void): void;
     where(): string;
+    /** The call sign of the soldier the player goes down as. */
+    who(): string;
+    /** Seconds the way out takes to arrive. */
+    arrival(): number;
+    map(): void;
+    /** The mission is over, and the squad is back aboard: for another one, or not. */
+    left(next: boolean): void;
   };
 
   constructor(hands: Hands, calm: boolean, page: SortiePage['page']) {
     this.hands = hands;
     this.calm = calm;
     this.page = page;
-    find('sortieSeed').addEventListener('change', () => this.replan());
-    press('replan', () => this.another());
-    for (const id of ['land', 'again']) press(id, () => this.plan && this.page.down(() => this.land()));
-    press('other', () => (this.another(), this.leave()));
-    press('leave', () => this.leave());
+    press('again', () => this.page.down(() => this.land()));
+    press('other', () => (this.another(), this.leave(true)));
+    press('leave', () => this.leave(false));
     press('onward', () => this.resume());
     press('halt', () => this.pause());
-    press('chartIt', () => this.page.field(false));
+    press('chartIt', () => this.page.map());
     this.look(find('hud'));
     for (const button of document.querySelectorAll<HTMLElement>('#fists [data-key]')) {
       const key = button.dataset['key']!;
@@ -141,56 +148,43 @@ export class SortiePage {
     this.planned = { ground, spots: heldPlace(region) ? [] : spotsOf(ground) };
     this.replan();
   }
-  private field = (id: string) => find(id) as HTMLInputElement | HTMLSelectElement;
-  private another() {
-    this.field('sortieSeed').value = String((Number(this.field('sortieSeed').value) + 1) % 100000);
+  /** Another mission on the same land. */
+  another() {
+    this.seed = (this.seed + 1) % 100000;
     this.replan();
   }
   private replan() {
     if (!this.planned) return;
-    const { ground, spots } = this.planned,
-      seed = Math.max(0, Math.min(99999, Math.floor(Number(this.field('sortieSeed').value)) || 0));
-    this.field('sortieSeed').value = String(seed);
+    const { ground, spots } = this.planned;
     try {
-      this.plan = planMission(ground, seed, spots);
+      this.plan = planMission(ground, this.seed, spots);
     } catch {
       this.plan = undefined;
     }
     this.trail = [];
     this.last = undefined;
-    this.told();
-    this.page.charts();
+    this.page.planned();
   }
-  private told() {
-    const { plan } = this;
-    const orders = plan?.hold
-      ? [
-          `Set up. The first enemies come after ${minutes(rules.ready)}`,
-          `Keep the machine in the middle standing for ${minutes(rules.runs)}`,
-          'Then get to the way out, marked X',
-        ]
-      : (plan?.jobs ?? []).map(
-          (job) => `${asks(job)}, ${Math.round(distance(job, plan!.landing))} m from where you arrive`,
-        );
-    find('jobs').replaceChildren(
-      ...orders.map((order) => Object.assign(document.createElement('li'), { textContent: order })),
-    );
-    const note = plan?.hold ? 'You arrive beside the machine.' : 'Tap inside the circle to choose where you arrive.';
-    say('sortieNote', plan ? note : 'This land has no room for a mission.');
-    (find('land') as HTMLButtonElement).disabled = !plan || !document.body.classList.contains('ready');
+  /** What there is to do, and whether each is done. */
+  get todo(): { words: string; done: boolean }[] {
+    const { plan, last } = this;
+    if (!plan) return [];
+    if (plan.hold)
+      return [
+        `Set up. The first enemies come after ${minutes(rules.ready)}`,
+        `Keep the machine in the middle standing for ${minutes(rules.runs)}`,
+        'Then get to the way out, marked X',
+      ].map((words) => ({ words, done: false }));
+    return plan.jobs.map((job, i) => ({
+      words: `${asks(job)}, ${Math.round(distance(job, plan.landing))} m from where you arrive`,
+      done: last?.done[i] !== undefined,
+    }));
   }
-  /** The drawing thread is up, so a mission can be played. */
-  ready() {
-    document.body.classList.add('ready');
-    this.told();
-  }
-  /** Lands somewhere else, if a press on the map was inside the circle. */
+  /** Lands somewhere else, if the point is inside an open mission's circle. */
   place(at: XZ) {
-    // A hold starts at its machine, and its map shows nothing else to press.
-    if (this.plan?.hold) return true;
-    if (this.on || !this.plan || distance(at, this.plan.centre) > this.plan.radius) return false;
+    // A hold starts at its machine.
+    if (this.on || !this.plan || this.plan.hold || distance(at, this.plan.centre) > this.plan.radius) return false;
     this.plan = landAt(this.plan, at);
-    this.told();
     return true;
   }
 
@@ -201,10 +195,11 @@ export class SortiePage {
     return this.on && !!this.last;
   }
 
-  private land() {
+  land() {
     const { plan } = this;
     if (!plan) return;
     this.on = true;
+    this.wait = this.page.arrival();
     this.run++;
     this.last = undefined;
     this.trail = [{ ...plan.landing }];
@@ -212,8 +207,12 @@ export class SortiePage {
     this.pitch = 0;
     this.taps.clear();
     document.body.classList.add('sortie');
-    this.page.field(true);
+    this.page.field();
     this.resume();
+  }
+  /** Back from the map. */
+  back() {
+    if (!this.last?.outcome) this.resume();
   }
   private resume() {
     this.paused = false;
@@ -229,12 +228,12 @@ export class SortiePage {
     this.paused = true;
     this.card('Paused', 'Click Continue to go on.', true);
   }
-  private leave() {
+  private leave(next: boolean) {
     this.on = false;
     document.body.classList.remove('sortie');
     document.exitPointerLock();
     show('card', false);
-    this.page.field(false);
+    this.page.left(next);
   }
   private card(title: string, note: string, going: boolean) {
     const { last, plan } = this;
@@ -279,8 +278,8 @@ export class SortiePage {
       return tapped || keys.has(key);
     };
     return {
-      ...{ run: this.run, seed: plan.seed, landing: plan.landing, dt: over ? 0 : dt },
-      ...{ touch: this.touch, steady: this.calm, use: this.touch ? 'Use' : 'E' },
+      ...{ run: this.run, seed: plan.seed, landing: plan.landing, arrival: this.wait, dt: over ? 0 : dt },
+      ...{ touch: this.touch, steady: this.calm, use: this.touch ? 'Use' : 'E', who: this.page.who() },
       hud: [Math.round(innerWidth * scale), Math.round(innerHeight * scale)],
       input: {
         ...this.hands.steps(),
@@ -301,60 +300,5 @@ export class SortiePage {
     document.exitPointerLock();
     const [title, jobs, hold] = endings[frame.outcome];
     this.card(title, frame.hold ? hold : jobs, false);
-  }
-
-  /** The mission on the region's map: its circle, jobs, way out, landing, and where the soldier has been. */
-  chart(g: CanvasRenderingContext2D) {
-    const { plan, trail, last } = this;
-    if (!plan) return;
-    const { region } = plan.ground,
-      on = (at: XZ) => shown(region, at),
-      [cx, cy] = on(plan.centre),
-      r = (plan.radius * side) / (2 * region.radius);
-    g.save();
-    // A hold's walls are its edge.
-    if (!plan.hold) {
-      g.fillStyle = '#0a1216cc';
-      g.beginPath();
-      g.rect(0, 0, side, side);
-      g.arc(cx, cy, r, 0, Math.PI * 2);
-      g.fill('evenodd');
-      Object.assign(g, { strokeStyle: '#ffbf65', lineWidth: 3 });
-      g.beginPath();
-      g.arc(cx, cy, r, 0, Math.PI * 2);
-      g.stroke();
-    }
-    if (trail.length > 1) {
-      Object.assign(g, { strokeStyle: '#94dfd3', lineWidth: 3, lineJoin: 'round' });
-      g.beginPath();
-      for (const at of trail) g.lineTo(...on(at));
-      g.stroke();
-    }
-    const mark = (at: XZ, sign: string, ink: string) => {
-      const [x, y] = on(at);
-      g.beginPath();
-      g.arc(x, y, 14, 0, Math.PI * 2);
-      Object.assign(g, { fillStyle: '#0d1518', strokeStyle: ink, lineWidth: 2.5 });
-      g.fill();
-      g.stroke();
-      Object.assign(g, { fillStyle: ink, font: '16px DM', textAlign: 'center', textBaseline: 'middle' });
-      g.fillText(sign, x, y + 1);
-    };
-    for (const extra of plan.extras) mark(extra, '+', '#c4d1d7');
-    mark(plan.exit, 'X', '#94dfd3');
-    plan.jobs.forEach((job, i) => mark(job, String(i + 1), last?.done[i] === undefined ? '#ffbf65' : '#94dfd3'));
-    if (plan.hold) {
-      const inks = { open: '#ffbf65', shut: '#94dfd3', broken: '#ff8261' };
-      plan.hold.gates.forEach((gate, i) => mark(gate, 'G', inks[last?.hold?.gates[i] ?? 'open']));
-      mark(plan.hold.core, 'M', '#f7efdd');
-    } else mark(plan.landing, 'L', '#f7efdd');
-    if (this.on && last) {
-      const [x, y] = on(last);
-      g.fillStyle = '#ff8261';
-      g.beginPath();
-      g.arc(x, y, 7, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.restore();
   }
 }

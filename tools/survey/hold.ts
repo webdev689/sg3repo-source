@@ -51,8 +51,8 @@ export class Hold extends Skirmish {
   private readonly heart: Mark;
   private readonly bars: Map<Door, Mark>;
 
-  constructor(plan: Plan, walk: (from: XZ, to: XZ) => XZ) {
-    super(plan, walk);
+  constructor(plan: Plan, walk: (from: XZ, to: XZ) => XZ, wait?: number) {
+    super(plan, walk, wait);
     const stand = (this.stand = plan.hold!);
     this.doors = stand.gates.map((gate) => ({ gate, state: 'open', hp: rules.gate, struckAt: -9, calledAt: -99 }));
     // shortcut: creatures take the shortest way whatever is shut on it, until one is to look for an open gate.

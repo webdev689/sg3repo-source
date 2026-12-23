@@ -1,6 +1,6 @@
 // The survey: a standalone page that generates an Operations region, maps it, and flies through it. It plays no
 // mission and reaches no server. `npm run survey` builds it into one file.
-import { deploy, missionTypes, type Deployment } from '../../client/src/mission/operations/deployments.ts';
+import { deploy, missionTypes, type Deployment as Order } from '../../client/src/mission/operations/deployments.ts';
 import { coverAt, zones } from '../../client/src/mission/operations/districts.ts';
 import { defaults, formations, setting, type Shape } from '../../client/src/mission/operations/geography.ts';
 import { distance, type XZ } from '../../client/src/mission/operations/land.ts';
@@ -10,13 +10,16 @@ import { generateRegion, landmarkNames, type Region } from '../../client/src/mis
 import { roadStyle } from '../../client/src/mission/operations/roadWear.ts';
 import { planRoute } from '../../client/src/mission/operations/route.ts';
 import type { Camera } from '../../client/src/mission/render/g.ts';
-import { baseMap, drawMap, drawMini, drawPlace, drawProfile, roadInk, side, wardInk, type Route } from './chart.ts';
+import { baseMap, drawMap, drawMini, drawProfile, roadInk, side, wardInk, type Route } from './chart.ts';
+import { choice, find, lit, options, press, say, show } from './dom.ts';
 import { Hands } from './hands.ts';
 import type { Answer, Ask, Assets, Draw, Extent, Frame, Hit, ScanAsk } from './messages.ts';
 import { notes } from './notes.ts';
 import { heldPlace, planHold } from './holdPlan.ts';
 import { landingSeed } from './landings.ts';
-import { choice, Planner } from './planner.ts';
+import { Deployment, type Pick } from './deployment.ts';
+import { opening, portrait, shapeOf } from './portrait.ts';
+import { serve } from './served.ts';
 import { SortiePage } from './sortiePage.ts';
 import { Transmat } from './transmat.ts';
 import { roadCamera, roadViews, routeCamera, shot, subject, title, viewGroups, viewKeys } from './views.ts';
@@ -24,16 +27,11 @@ import { roadCamera, roadViews, routeCamera, shot, subject, title, viewGroups, v
 declare const ASSETS: Assets;
 declare const WORKER: string;
 
-const find = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 const button = (id: string) => find<HTMLButtonElement>(id);
 const input = (id: string) => find<HTMLInputElement>(id);
 const list = (id: string) => find<HTMLSelectElement>(id);
 const canvas = (id: string) => find<HTMLCanvasElement>(id);
 const pen = (id: string) => canvas(id).getContext('2d')!;
-const say = (id: string, words: string) => (find(id).textContent = words);
-const press = (id: string, act: () => void) => button(id).addEventListener('click', act);
-const lit = (id: string, on: boolean) => find(id).classList.toggle('on', on);
-const show = (id: string, on: boolean) => find(id).toggleAttribute('hidden', !on);
 const whole = (value: string, most: number) => Math.max(0, Math.min(most, Math.floor(Number(value)) || 0));
 const km = (metres: number) => (metres / 1000).toFixed(2) + ' km';
 
@@ -47,8 +45,8 @@ interface Rail {
 }
 
 let world = 5,
-  region: Region,
-  site: Deployment,
+  region: Region | undefined,
+  site: Order,
   cover: Uint8Array,
   base: HTMLCanvasElement | undefined;
 let travel: 'drive' | 'foot' = 'drive',
@@ -78,10 +76,7 @@ const hits: Hit[] = [];
 
 function drawCharts() {
   if (!base) return;
-  const place = heldPlace(site);
-  if (place) drawPlace(pen('map'), site, base, place, gaps);
-  else drawMap(pen('map'), site, base, { route, closed, selected: selected.kind, gaps });
-  mission.chart(pen('map'));
+  drawMap(pen('map'), site, base, { route, closed, selected: selected.kind, gaps });
   drawMini(pen('mini'), site, canvas('map'), cam);
 }
 function select(next: Site) {
@@ -121,12 +116,9 @@ function closeRoad() {
   plan();
 }
 
-function options(id: string, values: readonly string[], names: readonly string[] = values) {
-  list(id).replaceChildren(...values.map((value, i) => new Option(names[i], value)));
-}
-
 /** The brief of the region and its order. The land, its damage and the closed road outlast a change of order. */
 function brief() {
+  if (!region) return;
   const { province, seed, shape } = region;
   site = deploy(region, list('mode').value as (typeof missionTypes)[number], whole(input('orderSeed').value, 99999));
   input('orderSeed').value = String(site.missionSeed);
@@ -193,43 +185,33 @@ function brief() {
     for (const made of document.querySelectorAll<HTMLButtonElement>('#places button, #surfaces button'))
       made.disabled = true;
   plan();
-  const opening: Partial<Record<Shape, string>> = {
-    'Fallen city': 'city',
-    'Timberline': 'wide',
-    'Archipelago': 'platform',
-    'Sea cliffs': 'platform',
-  };
-  look(local ? site.brief.view : (opening[shape] ?? 'ridge'));
+  look(local ? site.brief.view : opening(shape));
 }
-
-const planner = new Planner(ASSETS.regions, (seed) => survey(seed, defaults[provinces[world]!.id]));
 /** Generates a region. The page says so first, as the work holds it for a second or two. */
-function survey(seed: number, wanted = list('formation').value as Shape) {
-  const province = provinces[world]!,
-    // A place to hold is planned where a city would be.
-    shape = planner.held ? 'Fallen city' : wanted;
-  list('formation').disabled = planner.held;
-  planner.show(world, seed);
+function survey(seed: number, shape = list('formation').value as Shape, held = false, then = () => {}) {
+  const province = provinces[world]!;
   list('world').value = String(world);
   list('formation').value = shape;
   input('seed').value = String(seed);
   show('loading', true);
   say('shape', 'Preparing the land');
   setTimeout(() => {
-    region = generateRegion(
-      province,
-      seed,
-      shape,
-      Number(list('size').value) as Extent,
-      planner.held ? planHold : undefined,
-    );
+    region = generateRegion(province, seed, shape, Number(list('size').value) as Extent, held ? planHold : undefined);
     cover = zones(region);
     gaps = [];
     base = baseMap(region, Object.assign(document.createElement('canvas'), { width: side, height: side }));
     list('weather').options[3]!.text = province.storm;
     brief();
-    mission.survey(region);
+    then();
   }, 30);
+}
+/** The land of a mission: a world's region, at the smaller size. */
+function prepare(pick: Pick) {
+  const same = region && world === pick.world && region.seed === pick.seed && region.radius === 1024;
+  if (same && region!.shape === shapeOf(pick) && !!heldPlace(region!) === pick.held) return mission.survey(region!);
+  world = pick.world;
+  list('size').value = '1024';
+  survey(pick.seed, shapeOf(pick), pick.held, () => mission.survey(region!));
 }
 
 // The field.
@@ -357,8 +339,8 @@ const hands = new Hands(canvas('render'), find('pad'), find('stick'), {
     cam = { ...cam, yaw: cam.yaw + yaw, pitch: Math.max(-1.51, Math.min(1.35, cam.pitch + pitch)) };
   },
   key: (key) => {
+    if (mission.on || deck.shown) return;
     if (key === 'm') open(!mapped);
-    if (mission.on) return;
     if (key === 'escape') hide(false);
     if (mapped) return;
     if (key === 'escape' && free) look(view);
@@ -370,21 +352,33 @@ const hands = new Hands(canvas('render'), find('pad'), find('stick'), {
 });
 
 const transmat = new Transmat();
+const down = (change: () => void) => {
+  deck.inert = true;
+  transmat.go(() => {
+    deck.inert = false;
+    change();
+  });
+};
 const mission = new SortiePage(hands, calm, {
-  field: (on) => open(!on),
-  charts: drawCharts,
-  where: () => planner.where,
-  down: (change) => {
-    find('survey').inert = true;
-    transmat.go(() => {
-      find('survey').inert = false;
-      change();
-    });
+  ...{ down, field: () => open(false), planned: () => deck.planned(), map: () => deck.map() },
+  ...{
+    where: () => deck.where,
+    who: () => deck.who,
+    arrival: () => deck.arrival,
+    left: (next) => deck.open(next ? 'brief' : 'planet'),
   },
 });
+/** Opens the survey of the land, on the region that is picked where none has been made. */
+function tools() {
+  open(true);
+  if (region) return;
+  world = deck.pick.world;
+  survey(deck.pick.seed, shapeOf(deck.pick), deck.pick.held);
+}
+const deck = await Deployment.start(mission, calm, { prepare, down, tools }, serve(ASSETS.art));
 
 function fromAbove(by: Camera): Camera {
-  const edge = region.radius - 2,
+  const edge = site.radius - 2,
     held = (value: number) => Math.max(-edge, Math.min(edge, value)),
     [x, z] = [held(by.x), held(by.z)];
   return { ...by, x, z, y: Math.max(Math.max(0, site.height(x, z)) + 1.75, Math.min(710, by.y)) };
@@ -398,10 +392,10 @@ function ask(dt: number): Draw {
     type: 'draw',
     ...size(),
     world,
-    seed: region.seed,
-    shape: region.shape,
-    extent: region.radius as Extent,
-    held: !!heldPlace(region),
+    seed: site.seed,
+    shape: site.shape,
+    extent: site.radius as Extent,
+    held: !!heldPlace(site),
     mode: site.brief.mode,
     missionSeed: site.missionSeed,
     closed,
@@ -420,7 +414,8 @@ function ask(dt: number): Draw {
   };
 }
 let last = 0,
-  drawnOnce: Region | undefined;
+  drawnOnce: Region | undefined,
+  pictured: Pick | undefined;
 function animate(now: number) {
   requestAnimationFrame(animate);
   if (transmat.frame(now, mission.arrived))
@@ -428,21 +423,26 @@ function animate(now: number) {
   show('scan', transmat.age >= 0);
   // One bounded step to a picture, so nothing jumps when a region first uploads or a tab wakes.
   const dt = Math.max(0, Math.min(1 / 15, (now - last) / 1000));
+  deck.frame(now);
   // Behind the map the land is drawn once, so it is ready for whoever goes down.
-  const idle = mapped && drawnOnce === region;
+  const pick = deck.shown && deck.screen === 'planet' ? deck.pick : undefined,
+    idle = !pick && mapped && drawnOnce === region;
   if (busy && !idle) return;
   last = now;
-  if (idle || document.hidden || !ready || !base) return;
-  drawnOnce = region;
+  if (idle || document.hidden || !ready || !(pick || base)) return;
   fieldTime += dt;
   if (!still) time += dt;
+  busy = true;
+  pictured = pick;
+  if (pick) return worker!.postMessage(portrait(pick, fieldTime, calm));
+  drawnOnce = region;
   if (free && cam) cam = fromAbove(hands.move(cam, dt, walking));
   if (touring) advance(dt);
-  busy = true;
   worker!.postMessage(ask(dt));
 }
 function framed(frame: Frame) {
   busy = false;
+  if (pictured) return deck.pictured(pictured);
   if (frame.epoch !== epoch) return;
   show('loading', false);
   if (frame.mission && mission.on) mission.framed(frame.mission);
@@ -460,8 +460,9 @@ function refused(why: string) {
   console.warn(why);
   ready = false;
   transmat.stop();
-  find('survey').inert = false;
-  open(true);
+  deck.inert = false;
+  deck.refuse('Playing a mission needs a browser with WebGPU');
+  if (!deck.shown) open(true);
   say('refused', 'The 3D field needs a browser with WebGPU. The map and the routes work here.');
   show('refused', true);
   for (const id of ['toField', 'focus', 'visit', 'trace']) button(id).disabled = true;
@@ -472,11 +473,11 @@ function start() {
   worker.addEventListener('error', ({ message }) => refused(message));
   worker.addEventListener('message', ({ data }: MessageEvent<Answer>) => {
     if (data.type === 'frame') framed(data);
+    if (data.type === 'scanned') transmat.drawn = data.age;
     if (data.type === 'error') refused(data.why);
     if (data.type === 'ready') {
       ready = true;
       for (const made of document.querySelectorAll<HTMLButtonElement>('#brief button')) made.disabled = false;
-      mission.ready();
     }
   });
   const [drawn, hud, front] = [canvas('render'), canvas('hud'), canvas('scan')].map((c) =>
@@ -488,9 +489,7 @@ function start() {
 
 /** What the map holds under a press: a place, a crossing, a site, a road, or open ground. */
 function onMap(at: XZ) {
-  if (mission.on) return open(false);
-  if (mission.place(at)) return drawCharts();
-  const near = (reach: number) => (spot: XZ) => distance(at, spot) < reach * region.radius;
+  const near = (reach: number) => (spot: XZ) => distance(at, spot) < reach * site.radius;
   if (site.brief.mode !== 'Operations' && distance(at, site.brief.centre) < site.brief.radius * 0.55)
     return visit(site.brief.view);
   const place = site.landmarks.find((mark) => near(mark.city ? 0.03 : 0.045)(mark));
@@ -510,7 +509,7 @@ function onMap(at: XZ) {
     street ? [] : line.map((station, j) => ({ i, t: j / (line.length - 1), far: distance(station, at) })),
   );
   const road = stations.reduce((a, b) => (b.far < a.far ? b : a));
-  if (road.far < 0.03 * region.radius) ride(road.i, road.t);
+  if (road.far < 0.03 * site.radius) ride(road.i, road.t);
   else {
     look('over');
     const y = Math.max(site.height(at.x, at.z), 0) + 54;
@@ -540,6 +539,7 @@ options('mode', missionTypes);
 press('toMap', () => open(true));
 press('mini', () => open(true));
 press('toField', () => open(false));
+press('toDeck', () => (open(true), deck.open('planet')));
 press('new', () => survey(Math.floor(Math.random() * 99999999)));
 press('drive', () => ((travel = 'drive'), plan()));
 press('foot', () => ((travel = 'foot'), plan()));
@@ -570,7 +570,7 @@ press('walk', () => {
 canvas('mini').addEventListener('keydown', ({ key }) => key === 'Enter' && open(true));
 canvas('map').addEventListener('click', ({ clientX, clientY }) => {
   const box = canvas('map').getBoundingClientRect(),
-    metres = (part: number) => (part * 2 - 1) * region.radius;
+    metres = (part: number) => (part * 2 - 1) * site.radius;
   onMap({ x: metres((clientX - box.left) / box.width), z: metres((clientY - box.top) / box.height) });
 });
 list('world').addEventListener('change', () => {
@@ -578,7 +578,7 @@ list('world').addEventListener('change', () => {
   survey(landingSeed(world, 0), defaults[provinces[world]!.id]);
 });
 input('seed').addEventListener('change', () => survey(whole(input('seed').value, 999999999)));
-for (const id of ['formation', 'size']) list(id).addEventListener('change', () => survey(region.seed));
+for (const id of ['formation', 'size']) list(id).addEventListener('change', () => survey(site.seed));
 for (const id of ['mode', 'orderSeed']) find(id).addEventListener('change', brief);
 list('view').addEventListener('change', () => {
   look(list('view').value);
@@ -595,6 +595,6 @@ input('slide').addEventListener('input', () => {
 hold(still);
 open(true);
 await Promise.all(['30px Barlow', '16px DM', '14px Space'].map((face) => document.fonts.load(face)));
-survey(landingSeed(world, 0), defaults[provinces[world]!.id]);
 start();
+deck.open('planet');
 requestAnimationFrame(animate);

@@ -160,6 +160,8 @@ async function draw(ask: Draw, { canvas, engine, device, pen, sorties }: Stage) 
 
 onmessage = ({ data }: MessageEvent<Ask>) => {
   if (data.type === 'start') start(data).catch(failure);
-  else if (data.type === 'scan') stage?.scan(data);
-  else if (stage) draw(data, stage).catch(failure);
+  else if (data.type === 'scan') {
+    stage?.scan(data);
+    void stage?.device.queue.onSubmittedWorkDone().then(() => tell({ type: 'scanned', age: data.age }));
+  } else if (stage) draw(data, stage).catch(failure);
 };

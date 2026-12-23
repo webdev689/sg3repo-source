@@ -34,6 +34,7 @@ export class SortieView {
   private readonly sheets: Record<Kind, { art: ImageBitmap; table: Sheet }>;
   private readonly cels = new Map<string, Picture>();
   private readonly shade = rgba(28, 14);
+  private who = '';
   private readonly badge = rgba(56, 56);
   private sortie: Sortie | Hold | undefined;
   /** What is this kind of mission's alone. */
@@ -62,6 +63,7 @@ export class SortieView {
 
   /** Plays the mission on by the page's step, and gives the soldier's eye. */
   step(ask: MissionAsk, region: Region, damage: FieldDamage): Camera {
+    this.who = ask.who;
     if (this.run !== ask.run || !this.sortie) {
       this.run = ask.run;
       damage.reset();
@@ -73,8 +75,8 @@ export class SortieView {
         blocked: (x: number, y: number, z: number) => region.height(x, z) < -0.5 || damage.blocked(x, y, z),
       };
       const walk = (from: XZ, to: XZ) => walkEye(met, plan.ground.steep, from, { ...to, y: 0, yaw: 0, pitch: 0 });
-      if (plan.hold) this.own = holdView((this.sortie = new Hold(plan, walk)));
-      else this.own = jobsView((this.sortie = new Sortie(plan, walk)));
+      if (plan.hold) this.own = holdView((this.sortie = new Hold(plan, walk, ask.arrival)));
+      else this.own = jobsView((this.sortie = new Sortie(plan, walk, ask.arrival)));
       this.damage = damage;
       this.lag = 100;
       this.aim = 0;
@@ -234,7 +236,7 @@ export class SortieView {
       ctx.fillRect(0, 0, screen.width, screen.height);
     }
     const mode: InputMode = touch ? 'touch' : 'keys';
-    Arms.draw(ctx, this.hands(steady), e, { callsign: 'Soldier', portrait: this.badge, mode });
+    Arms.draw(ctx, this.hands(steady), e, { callsign: this.who, portrait: this.badge, mode });
     this.marks(g, screen.width);
     this.list(e.r + 768);
     drawCompass(ctx, e, me.yaw, this.waypoints());

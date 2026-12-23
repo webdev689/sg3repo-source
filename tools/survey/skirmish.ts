@@ -62,7 +62,15 @@ const kinds = {
 };
 /** Stand-ins. A creature at its pace in the opening's corridors never catches a soldier walking in the open. */
 export const standIn = { stride: 2, ring: 8, most: 34, hears: 55, patches: 3 };
-/** The design's countdown on Normal, and the one that follows it on every difficulty. */
+/** The design's difficulties, and the seconds the way out takes to arrive on each. */
+export const difficulties = [
+  ['Easy', 30],
+  ['Normal', 45],
+  ['Hard', 60],
+  ['Brutal', 90],
+  ['Grim', 120],
+] as const;
+/** The countdown on Normal, and the one that follows it on every difficulty. */
 export const arrival = 45,
   closing = 15;
 export const eyeHigh = 1.61;
@@ -103,6 +111,8 @@ export abstract class Skirmish {
   protected readonly senses: { sees: number; lost: number } = { sees: 42, lost: 12 };
   protected readonly ground: Ground;
   protected readonly r: () => number;
+  /** Seconds the way out takes to arrive. */
+  protected readonly arrival: number;
   protected readonly soldier: Mark;
   private readonly walk: (from: XZ, to: XZ) => XZ;
   private flow: Flow | undefined;
@@ -110,8 +120,9 @@ export abstract class Skirmish {
   private ids = 0;
 
   /** `walk` moves a body and stops it at what stands in the way. */
-  constructor(plan: Plan, walk: (from: XZ, to: XZ) => XZ) {
+  constructor(plan: Plan, walk: (from: XZ, to: XZ) => XZ, wait = arrival) {
     this.plan = plan;
+    this.arrival = wait;
     this.ground = plan.ground;
     this.walk = walk;
     this.r = random(plan.seed ^ 0x77e1);
@@ -341,7 +352,7 @@ export abstract class Skirmish {
     this.say('Medpatches refilled');
   }
   private call() {
-    this.exit = { state: 'called', clock: arrival };
+    this.exit = { state: 'called', clock: this.arrival };
     this.say('Transmitter active. Hold until it arrives.');
     this.called();
   }

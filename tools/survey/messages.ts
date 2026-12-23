@@ -27,14 +27,16 @@ export interface Assets {
   files: Record<string, string>;
   /** The HUD's faces, by family. */
   faces: Record<string, string>;
-  /** The names of each world's regions, by its id. */
-  regions: Record<string, string[]>;
+  /** What the game's own menus and chart fetch, by the address they ask for. */
+  art: Record<string, string>;
 }
 /** The mission prototype's frame: which mission, how long since the last, and what the soldier does. */
 export interface MissionAsk {
   run: number;
   seed: number;
   landing: XZ;
+  /** Seconds the way out takes to arrive. */
+  arrival: number;
   dt: number;
   input: Input;
   hud: [number, number];
@@ -42,6 +44,8 @@ export interface MissionAsk {
   steady: boolean;
   /** What the use key is called. */
   use: string;
+  /** The soldier's call sign. */
+  who: string;
 }
 export interface MissionFrame extends XZ {
   run: number;
@@ -113,4 +117,5 @@ export interface Frame {
   epoch: number;
   mission?: MissionFrame | undefined;
 }
-export type Answer = { type: 'ready' } | { type: 'error'; why: string } | Frame;
+/** `scanned` once a scan is on the screen. */
+export type Answer = { type: 'ready' } | { type: 'error'; why: string } | { type: 'scanned'; age: number } | Frame;

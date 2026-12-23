@@ -107,8 +107,12 @@ The survey's page plays two, and nothing of either ships: three jobs in the open
 ([[A Mission Is 800 m Across]]), and a walled place about 200 m across to hold
 ([[The First Smaller Mission Is to Hold a Place]]).
 
-- `Planner` (`tools/survey/planner.ts`) picks a world, one of its regions, then its open zone or its objective. The
-  names and the one line of orders are the Conquest build's (`landings.ts`, and
+- `Deployment` (`tools/survey/deployment.ts`) is what comes before the ground: the planet, the briefing and the squad
+  ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]). Its look is the pause menu's and the
+  commander screen's own styles, with only the layout added (`deployStyle.ts`, `deployViews.ts`). `Globe` (`globe.ts`)
+  is the live galaxy map's planet, `drawHolo` (`holo.ts`) draws the mission's own ground, and `Squad` (`squad.ts`)
+  holds who stands on which pad and the count.
+- The names of the regions and the one line of orders are the Conquest build's (`landings.ts`, and
   `tools/stargrim/conquest-regions.tsv`); what is played is the prototype's own. A region's name stands for one seed.
 - `Transmat` (`transmat.ts`) takes the soldier down ([[Soldiers Go Down by the Vessel's Transmat Pads]]): the game's own
   scan (`client/src/gpu/passage.ts`), drawn over the whole page by `scan.ts`, waits at full cover until the ground has
@@ -120,7 +124,7 @@ The survey's page plays two, and nothing of either ships: three jobs in the open
   middle, so the city's own painters, walls, contacts and map read it. `generateRegion` takes it as its `town`.
   `planStand` puts the machine, the eight gates, two supplies and the way out in it.
 - `Skirmish` (`skirmish.ts`) is the rules both share, for one soldier. Pace, stamina, the Claret, the creatures' health
-  and strikes and the way out's 45 and 15 seconds are the game's and [[Game Design]]'s own figures. `Sortie`
+  and strikes and the way out's seconds are the game's and [[Game Design]]'s own figures. `Sortie`
   (`sortie.ts`) adds the jobs. `Hold` (`hold.ts`) adds the gates, the machine and the waves.
 - `SortieView` (`sortieView.ts`) draws either with the game's own creatures, hands, vitals, compass and prompts;
   `jobsView.ts` and `holdView.ts` draw what is each one's alone.
@@ -134,7 +138,8 @@ mission's.
 **Stand-ins**, each the owner's to decide: the three jobs, the machine, the gates that shut, every length and strength
 in the hold, the creatures and how many come, supplies, and the return after four seconds down. The creatures move at
 twice their pace in the opening, since in the open a walking soldier leaves them behind. Neither has sound,
-throwables, call-ins, a controller or a squad, so the planner asks for no squad size, support or difficulty.
+throwables, call-ins, a controller or a squad: the other soldiers and the orbital support are only shown, and a
+difficulty only changes how long the way out takes to arrive.
 
 A soldier played by the program, who never stops to look round, takes about 7 minutes in the open, and 5 to 12 over 29
 regions. A person takes longer. Running straight across takes about 2.6 minutes with the opening's stamina. The hold

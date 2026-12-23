@@ -30,7 +30,8 @@ class Surface extends Pixels {
   }
 }
 
-function png(width: number, height: number, rgba: Uint8Array): Buffer {
+/** A PNG of eight bits a sample, from its rows as they are filtered. */
+export function pngOf(width: number, height: number, color: 2 | 6, rows: Buffer): Buffer {
   const chunk = (kind: string, body: Buffer) => {
     const out = Buffer.alloc(body.length + 12);
     out.writeUInt32BE(body.length, 0);
@@ -42,15 +43,18 @@ function png(width: number, height: number, rgba: Uint8Array): Buffer {
   const head = Buffer.alloc(13);
   head.writeUInt32BE(width, 0);
   head.writeUInt32BE(height, 4);
-  head.set([8, 6, 0, 0, 0], 8);
-  const rows = Buffer.alloc((width * 4 + 1) * height);
-  for (let y = 0; y < height; y++) rows.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1);
+  head.set([8, color, 0, 0, 0], 8);
   return Buffer.concat([
     Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'),
     chunk('IHDR', head),
     chunk('IDAT', deflateSync(rows, { level: 9 })),
     chunk('IEND', Buffer.alloc(0)),
   ]);
+}
+function png(width: number, height: number, rgba: Uint8Array): Buffer {
+  const rows = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y++) rows.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1);
+  return pngOf(width, height, 6, rows);
 }
 
 export function sheet(kind: Resident, bank: Buffer, table: Table): Sheet {

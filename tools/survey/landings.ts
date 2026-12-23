@@ -1,4 +1,4 @@
-// Where a squad can be sent, and what for. The regions' names, the missions' names and their one line each are the
+// Where a squad can be sent, and what for. The missions' names and their one line each are the
 // Conquest build's (WebGPU 2.1), and stand-ins like the rest of the prototype. What is played there is the prototype's.
 
 /** The seed each world opens on, in the order of `provinces`. */
@@ -46,13 +46,3 @@ export const orders: Readonly<Record<string, Orders>> = {
     dungeon: 'Fault line',
   },
 };
-
-/** The regions' names by world, out of Conquest's own table (`tools/stargrim/conquest-regions.tsv`). */
-export function regionNames(table: string): Record<string, string[]> {
-  const names: Record<string, string[]> = {};
-  for (const line of table.trim().split('\n').slice(1)) {
-    const [, , world, name] = line.split('\t');
-    if (world! in orders) (names[world!] ??= []).push(name!);
-  }
-  return names;
-}
