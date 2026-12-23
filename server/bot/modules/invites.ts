@@ -3,6 +3,7 @@
 // cannot pin to one invite is credited to no one, never to a wrong one.
 
 import { recordOf, textOf } from '../law/settings.ts';
+import { raidOn } from './antiraid.ts';
 import {
   type BotContext,
   type Interaction,
@@ -53,6 +54,8 @@ function usedInvite(before: ReadonlyMap<string, { readonly uses: number }>, now:
 
 const onJoin: EventHandler = async (context, data, config) => {
   const guildId = String(data.guild_id);
+  // The counts miss who joins meanwhile, so none from before the raid is trusted after it.
+  if (await raidOn(context, guildId)) return context.cache?.putInvites(guildId, [], 0);
   const before = await trustedCounts(context, guildId);
   const now = await readInvites(context, guildId);
   if (!now) return;

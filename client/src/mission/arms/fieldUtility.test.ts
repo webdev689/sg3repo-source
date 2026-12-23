@@ -16,7 +16,6 @@ test('only the selected utility owns the view, including the empty use frame', (
     const slot = { item, stock: 1, held: true };
     assert.equal(heldUtility(slot, actor, 2), item);
     assert.equal(heldUtility({ ...slot, held: false }, actor, 2), undefined);
-    assert.equal(heldUtility(slot, { ...actor, outsideView: true }, 2), undefined);
     assert.equal(heldUtility(slot, { ...actor, orbitalWrist: 1 }, 2), undefined);
     assert.equal(heldUtility(slot, { ...actor, action: 'frag' }, 2), undefined);
     assert.equal(heldUtility(slot, actor, 6), item === patch ? undefined : item);

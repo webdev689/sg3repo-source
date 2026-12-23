@@ -65,7 +65,7 @@ export function accountRows({ username, discord, hasPassword, asksPassword }: Ac
           'New password',
           hasPassword
             ? '8 characters or more. Signs out your other devices.'
-            : '8 characters or more. Signs you in without Discord.',
+            : '8 characters or more. Signs you in without Discord, and signs out your other devices.',
           'new',
           `<button type="submit" id="acChange">${hasPassword ? 'Change' : 'Set'} password</button>`,
         ) +

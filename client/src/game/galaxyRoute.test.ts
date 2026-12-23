@@ -87,7 +87,6 @@ test('use at the table borrows the lens, releases input, and returns the same un
   const { route, shell, frame, wait, logs, asked, received } = table();
   await route.prepare();
   const before = structuredClone(shell.run);
-  shell.thirdPerson = true;
   frame(key('w'));
   shell.locked = true;
   route.glass(shell, 100);
@@ -109,7 +108,6 @@ test('use at the table borrows the lens, releases input, and returns the same un
   frame(key('b'));
   wait();
   assert(!route.active);
-  assert.equal(shell.thirdPerson, true);
   assert.deepEqual(shell.run, before);
   assert(!asked.includes('land'));
 });
@@ -321,10 +319,9 @@ test('only an upright commander facing the glass from the passage edge can opera
   assert(!atTable({ ...player, z: BRIDGE_Z + 2.82 }));
 });
 
-test('the prompt, shortcuts, pad, glass and touch button all follow the commander even with a camera at the front', async () => {
+test('the prompt, shortcuts, pad, glass and touch button all follow the commander, not the lens at the front', async () => {
   const { route, shell, frame, platform, logs } = table(true);
   await route.prepare();
-  shell.thirdPerson = true;
   const box = galaxyButton(REF_SCREEN);
   const label: string[] = [];
   const noop = () => undefined;

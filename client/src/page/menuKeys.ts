@@ -143,6 +143,11 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     }
   }
   if (key === 'ArrowUp' || key === 'ArrowDown') {
+    if (menu.route === 'policy') {
+      const card = menu.panel.querySelector<HTMLElement>('.policy');
+      if (card) card.scrollTop += step * card.clientHeight * 0.78;
+      return;
+    }
     const grid = control?.parentElement;
     if (menu.route === 'paused' && grid?.id === 'packGrid' && i >= 0) return moveInPack(list, i, grid, step);
     // Overlong transcripts and the control table also work without a pointer.

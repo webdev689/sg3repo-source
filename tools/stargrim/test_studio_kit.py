@@ -230,7 +230,6 @@ class RelayPackTests(unittest.TestCase):
     def test_missing_animation_files_request_only_their_original_packs(self):
         expected = {
             "field": {"master"},
-            "palms": {"master"},
             "rack": {"motion"},
             "travel": {"motion", "master"},
             "opening": {"opening"},

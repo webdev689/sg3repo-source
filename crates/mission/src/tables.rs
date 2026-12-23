@@ -5,7 +5,7 @@
 
 use crate::stage::Stage;
 
-/// The mission's 28 steps, in the order logic.js's `phases` lists them.
+/// The mission's 30 steps, in the order logic.js's `phases` lists them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Step {
     Title,

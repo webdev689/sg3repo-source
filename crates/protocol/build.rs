@@ -54,7 +54,8 @@ fn main() {
     );
 }
 
-/// `source` itself when it is a file, else every Rust file in it at any depth that is not a test's own (`*_tests.rs`).
+/// `source` itself when it is a file, else every Rust file in it at any depth that is not a test's own (`tests.rs`,
+/// `*_tests.rs`).
 fn gather(root: &Path, source: &str, files: &mut Vec<String>) {
     let Ok(entries) = std::fs::read_dir(root.join(source)) else {
         files.push(source.to_owned());
@@ -64,7 +65,7 @@ fn gather(root: &Path, source: &str, files: &mut Vec<String>) {
         let inner = format!("{source}/{name}");
         if root.join(&inner).is_dir() {
             gather(root, &inner, files);
-        } else if name.ends_with(".rs") && !name.ends_with("_tests.rs") {
+        } else if name.ends_with(".rs") && name != "tests.rs" && !name.ends_with("_tests.rs") {
             files.push(inner);
         }
     }

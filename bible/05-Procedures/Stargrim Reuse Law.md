@@ -28,8 +28,8 @@ For every interface change, also apply [[Stargrim UI Consistency Law]].
   Preserve unknowns on older saves. A display must never create a medical result, reward or character identity.
 - Keep fixtures isolated. A preview may supply a test roster or recorded input. It must run the production
   implementation. Keep alternate renderers, substitute graphics and demo-only rules out of the review path.
-- For genuinely new behavior, extend the owning system. Replacing or bypassing approved work requires Mac's
-  explicit direction. Record the reason and the affected views.
+- For genuinely new behavior, extend the owning system. Replacing or bypassing approved work requires the
+  owner's explicit direction. Record the reason and the affected views.
 
 ## Before approval
 

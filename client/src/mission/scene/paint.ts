@@ -13,28 +13,14 @@ import { even } from '../crew/even.ts';
 import { radioMouth } from '../crew/speech.ts';
 import { rescueStep, rescueFree } from './rescueGuide.ts';
 import { rescuePaint } from './rescuePaint.ts';
-import { drawDeckPlayer, missionView } from './perspective.ts';
-import { viewControl, viewControlLeft } from './viewControl.ts';
+import { missionView } from './perspective.ts';
 import type { Camera } from '../render/g.ts';
 import { onDeck } from './boarding.ts';
 import { camera } from './camera.ts';
 import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
 import { fade, gold, ice, rect, surround, text, titleBox, vignette, white } from './draw.ts';
 import { Crew, Keel } from './elsewhere.ts';
-import {
-  ctx,
-  edge,
-  outsideView,
-  poster,
-  prefs,
-  profile,
-  run,
-  saved,
-  setFrame,
-  touchMode,
-  video,
-  type Frame,
-} from './frame.ts';
+import { ctx, edge, poster, prefs, profile, run, saved, setFrame, touchMode, video, type Frame } from './frame.ts';
 import { drawFieldUnit, rescueMapButton } from './fieldUnit.ts';
 import { drawPickups, drawWristPickups } from './pickups.ts';
 import { hud } from './hud.ts';
@@ -53,7 +39,7 @@ export interface Shown {
   screenHidden: boolean;
   cursor: 'pointer' | 'crosshair' | 'default';
   portrait: boolean;
-  /** The exact orbit lens, including the resolved third-person boom. */
+  /** The exact orbit lens. */
   deckCamera?: Camera;
 }
 
@@ -98,7 +84,7 @@ function comlink(mouth: number) {
 }
 
 // Fit the actual safe viewport, leaving the compass, quick calls, pickup feed
-// and camera button accessible. On the ground a caption grows away from the sights.
+// and Pause accessible. On the ground a caption grows away from the sights.
 function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: number): CaptionSpace {
   const stage = stageOf(run.step);
   const center = 384 + (edge.l + edge.r) / 2;
@@ -119,10 +105,11 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
   }
   if (!stage.play || stage.screen === 'hub')
     return { ...span, anchor: (stage.inPerson ? 393 : 360) + edge.b, above: true };
-  if (touchMode || outsideView || (stage.combat && !stage.boss)) {
+  if (touchMode || (stage.combat && !stage.boss)) {
     const tab = open ? orbitalLayout(edge, touchMode) : null;
     const left = edge.l + 231;
-    const right = Math.min((tab?.left ?? viewControlLeft()) - 8, touchMode ? 768 + edge.r : 576 + edge.r);
+    // A touch screen's Pause begins at 715.
+    const right = Math.min((tab?.left ?? Infinity) - 8, (touchMode ? 707 : 576) + edge.r);
     const width = Math.min(460, right - left);
     const mid = clamp(center, left + width / 2, right - width / 2);
     return {
@@ -244,7 +231,6 @@ export function paint(frame: Frame): Shown {
   if (stageOf(s).screen === 'hub') shown.deckCamera = c;
   if (deck) Keel.show(c, t);
   else paintWorld(c);
-  if (s === 'orbit' && outsideView) drawDeckPlayer(c);
   rescuePaint();
   vignette(deck ? 0.52 : 0.61);
   if (bridgeScene === 'arrival' || bridgeScene === 'portrait') {
@@ -310,7 +296,6 @@ export function paint(frame: Frame): Shown {
     if (run.loot && !run.dead && s !== 'orbit')
       drawPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
     if (touchMode) touchHud();
-    if (!frame.orbitalsOpen) viewControl(!!frame.thirdPerson);
   }
   annunciate(frame.orbitalsOpen);
   const rescue = rescueStep(run);
@@ -319,7 +304,7 @@ export function paint(frame: Frame): Shown {
     if (rescueFree(rescue)) rescueMapButton();
     return shown;
   }
-  if (!outsideView) receiver();
+  receiver();
   if (stageOf(s).play) rangeTicks();
   if (s === 'exit') fade(ease((-run.p.z - 82.8) / 2.65), '#fff6df');
   if (s === 'orbit' && !frame.courtArrival) fade(1 - u * 1.1);
@@ -328,9 +313,7 @@ export function paint(frame: Frame): Shown {
   return shown;
 }
 
-// While borrowing the last rendered deck camera the room keeps ticking. Keep
-// the same commander and corner shading until the lens clears the player.
-export function deckForeground(eye: Camera) {
-  if (outsideView) drawDeckPlayer(eye);
+// The galaxy table borrows the deck's last lens. Keep the same corner shading until the lens leaves the player.
+export function deckForeground() {
   vignette(0.52);
 }

@@ -19,7 +19,7 @@ import {
   publicReply,
 } from '../kit.ts';
 import { type SlotUser, slotsFor } from '../slots.ts';
-import type { ServerModule } from './module.ts';
+import type { Actor, ServerModule } from './module.ts';
 
 /** The most minutes one stay in voice can earn: a member who idles all night earns a night's cap, not a fortune. */
 export const VOICE_CAP_MINUTES = 360;
@@ -62,6 +62,16 @@ const bar = (into: number, need: number) => {
 };
 
 const rewardsOf = (config: Settings) => (config.rewards ?? []) as Reward[];
+
+/** Why someone at the panel may not have the bot give or take `roles`, which Discord would not let them; else null. */
+function refusedRoles(actor: Pick<Actor, 'mayGive'>, roles: readonly string[]) {
+  const refused = roles.length ? actor.mayGive(roles) : null;
+  if (!refused) return null;
+  return {
+    ok: false,
+    message: `That changes a reward role you cannot give: ${ROLE_REFUSALS[refused.why as keyof typeof ROLE_REFUSALS]}`,
+  };
+}
 
 type Earned = { messages?: number; voice?: number; channelId?: string; quiet?: boolean };
 type Row = { xp: number; level: number };
@@ -294,39 +304,35 @@ export const levelsModule: ServerModule = {
   },
   actions: {
     async give(context, guildId, input, actor, config) {
-      // a level reached here gives its reward roles, so the giver must be able to give them in Discord
       const amount = Number(input.amount);
       const userId = memberInput(input);
-      if (amount > 0) {
-        const had = await context.database
-          .prepare('SELECT xp FROM levels WHERE guild_id = ? AND user_id = ?')
-          .bind(guildId, userId)
-          .first<{ xp: number }>();
-        const from = levelOf(Number(had?.xp ?? 0)).level;
-        const reach = levelOf(Number(had?.xp ?? 0) + amount).level;
-        const roles = rewardsOf(config)
-          .filter((reward) => reward.role && reward.level > from && reward.level <= reach)
-          .map((reward) => String(reward.role));
-        const refused = roles.length ? actor.mayGive(roles) : null;
-        if (refused)
-          return {
-            ok: false,
-            message:
-              `That reaches a reward role you cannot give. ${ROLE_REFUSALS[refused.why as keyof typeof ROLE_REFUSALS] ?? ''}`.trim(),
-          };
-      }
+      const had = await context.database
+        .prepare('SELECT xp FROM levels WHERE guild_id = ? AND user_id = ?')
+        .bind(guildId, userId)
+        .first<{ xp: number }>();
+      const holds = (total: number) =>
+        rewardRoles(rewardsOf(config), levelOf(Math.max(0, total)).level, config.keepRewards !== false).hold;
+      const [before, after] = [holds(Number(had?.xp ?? 0)), holds(Number(had?.xp ?? 0) + amount)];
+      const refused = refusedRoles(actor, [
+        ...after.filter((role) => !before.includes(role)),
+        ...before.filter((role) => !after.includes(role)),
+      ]);
+      if (refused) return refused;
       const user = await context.rest.get(`/users/${userId}`);
       const who = user.ok ? (recordOf(user.json) as SlotUser) : { id: userId };
       const row = await award(context, guildId, who, amount, config, { quiet: true });
       return { ok: true, message: `They now have ${row?.xp ?? 0} experience.` };
     },
-    async reset(context, guildId, input, _actor, config) {
+    async reset(context, guildId, input, actor, config) {
       const userId = memberInput(input);
+      const { take } = rewardRoles(rewardsOf(config), 0, true);
+      const refused = refusedRoles(actor, take);
+      if (refused) return refused;
       await context.database
         .prepare('DELETE FROM levels WHERE guild_id = ? AND user_id = ?')
         .bind(guildId, userId)
         .run();
-      for (const role of rewardRoles(rewardsOf(config), 0, true).take)
+      for (const role of take)
         await context.rest.del(`/guilds/${guildId}/members/${userId}/roles/${role}`, { reason: 'Levels reset' });
       return { ok: true, message: 'Their experience and rewards are gone.' };
     },

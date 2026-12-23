@@ -33,8 +33,6 @@ export type Ctx = OffscreenCanvasRenderingContext2D;
 
 /** Everything a frame of drawing reads beyond the scene's own modules. */
 export interface Frame {
-  /** Session preference, including while a close wall or scripted shot borrows the lens. */
-  thirdPerson?: boolean;
   /** Sol Court has its own transfer into orbit, including the reveal. */
   courtArrival?: boolean;
   wrist?: Wrist;
@@ -65,7 +63,7 @@ export interface Frame {
   screen: Screen;
 }
 
-// Only the resolved lens may draw the player in the world or suppress the hands.
+/** Whether the lens stands back from the pilot and whoever they carry, so the world draws them both. */
 export let outsideView = false;
 export function setOutsideView(value: boolean) {
   outsideView = value;

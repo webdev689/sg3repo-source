@@ -17,12 +17,6 @@ export function actorKey(gun: string | null, armory?: Run['armory']) {
   return weapon + '/' + option;
 }
 
-/** Prepare the equipped soldier in the pickup and first-person views too. */
-export function warmActor(gun: string | null, armory?: Run['armory']) {
-  const key = actorKey(gun, armory);
-  if (key) actorBank(key);
-}
-
 export function actorPose(
   f: FieldFrame,
   run: Snapshot,

@@ -1,6 +1,5 @@
 // A single key, button or touch press after the controls have resolved the input device.
 import { bladeAvailable, canDraw } from '../mission/scene/gear.ts';
-import { rescueStep } from '../mission/scene/rescueGuide.ts';
 import type { OrbitDialogue } from '../mission/dialogue.ts';
 import { withVolume } from '../platform/preferences.ts';
 import type { WristKey } from '../mission/wrist.ts';
@@ -80,10 +79,6 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     return shell.act('skip');
   }
   if (!shell.playable()) return;
-  if (key === 'v' && rescueStep(run) !== 'blast') {
-    shell.thirdPerson = !shell.thirdPerson;
-    return out.menus({ kind: 'announce', text: shell.thirdPerson ? 'Third-person view.' : 'First-person view.' });
-  }
   const profile = shell.profile;
   if (profile?.drill && key === 'h' && !stage.heavyInbound && run.action !== 'frag') {
     const steel = !profile.steel;

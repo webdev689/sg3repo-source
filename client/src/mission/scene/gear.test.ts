@@ -113,6 +113,9 @@ test('the intro keeps supply counts and points to pause without offering inacces
   assert.equal(equipment(run, { haul })?.stock, 4);
   assert.equal(equipment(run, { haul })?.inspect, false);
   assert.equal(equipment({ ...run, context: 'deployment' }, { haul })?.inspect, true);
+  const hurt = { ...run, p: { ...run.p, hp: 60 } };
+  assert.equal(equipment(hurt, { haul })?.inspect, true, 'the healing key is named once it heals');
+  assert.equal(equipment(hurt, {})?.inspect, false, 'and not with no patch to use');
   for (const mode of ['keys', 'pad'] as const) {
     const shortcut = fieldStrip(run, { haul }, edge, mode).cells.at(-1)!;
     assert.equal(shortcut.label, 'PAUSE');

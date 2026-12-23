@@ -141,11 +141,13 @@ export async function startGiveaway(context: BotContext, guildId: string, ask: G
   if (!/^\d{5,25}$/.test(ask.channelId))
     return { ok: false, message: 'Name a channel, or set the default one in the panel.' };
   const endsAt = Math.floor(context.now() / 1000) + ask.durationS;
+  // The everyone role has the server's own id, and no member's list of roles names it.
+  const role = ask.role === guildId ? '' : ask.role;
   const row = await context.database
     .prepare(
       'INSERT INTO giveaways (guild_id, channel_id, prize, winners, required_role, host_id, ends_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *',
     )
-    .bind(guildId, ask.channelId, ask.prize.trim().slice(0, 200), ask.winners, ask.role, ask.hostId, endsAt)
+    .bind(guildId, ask.channelId, ask.prize.trim().slice(0, 200), ask.winners, role, ask.hostId, endsAt)
     .first<GiveawayRow>();
   if (!row) return { ok: false, message: 'The giveaway could not be kept: try again.' };
   const posted = await postTo(context.rest, ask.channelId, card(row, 0));
@@ -201,15 +203,16 @@ export async function endGiveaway(context: BotContext, guildId: string, id: numb
   const updated: GiveawayRow = {
     ...row,
     ended: 1,
+    ends_at: Math.min(row.ends_at, Math.floor(context.now() / 1000)),
     winner_ids: JSON.stringify(winners),
     draws: row.draws + (drawn ? 0 : 1),
   };
   // The draw is taken only if nobody drew first: the clock and a manager's End, or two Rerolls, at once draw once.
   const took = await context.database
     .prepare(
-      'UPDATE giveaways SET ended = 1, winner_ids = ?, draws = ? WHERE id = ? AND ended = ? AND draws = ? RETURNING id',
+      'UPDATE giveaways SET ended = 1, ends_at = ?, winner_ids = ?, draws = ? WHERE id = ? AND ended = ? AND draws = ? RETURNING id',
     )
-    .bind(updated.winner_ids, updated.draws, id, reroll ? 1 : 0, row.draws)
+    .bind(updated.ends_at, updated.winner_ids, updated.draws, id, reroll ? 1 : 0, row.draws)
     .first();
   if (!took) return { ok: false, message: 'Someone else drew this giveaway just now.' };
   if (!(await tellWinners(context, updated, pool.length))) {

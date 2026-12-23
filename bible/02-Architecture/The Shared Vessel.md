@@ -31,7 +31,7 @@ the two are never joined at once.
   own vessel once they are out of it.
 - **Whose vessel it is** comes back with that answer, from the file of the commander its leader has aboard, else of the
   one they played last. The room says it with everyone's place ([[Messages]]). A name others should not read, by the
-  checks usernames pass ([[Accounts]]), is left out, and the vessel is then called the Iron Vow. While the leader has
+  checks usernames pass ([[Accounts]]), is left out, and the vessel is then called Command vessel. While the leader has
   no vessel yet, each member sees their own.
 - **The page** (`game/deckCompany.ts`) joins while a commander in a Company stands on the deck, and leaves as they go
   down to the city, to the title or to a mission. It lays the leader's vessel over the player's own file for what is
@@ -49,5 +49,4 @@ the two are never joined at once.
 - A Company made or changed by another player is heard of within half a minute ([[Friends and Companies]]).
 - Two members can be shown on the same spot as they come aboard, if others have come and gone since. Either steps out
   of it by walking off.
-- In third person the player's own figure is drawn over a member who stands between it and the camera.
 - Tried with one real page among scripted players on one machine, not between two homes.

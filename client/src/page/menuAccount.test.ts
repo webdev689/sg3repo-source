@@ -7,6 +7,7 @@ import { hullLettering, nextVessel, validVesselName, vesselError, vesselName } f
 import { test } from 'node:test';
 import { openAccount } from './menuAccount.ts';
 import {
+  policyContents,
   accountCard,
   defeatCard,
   commissionCard,
@@ -154,6 +155,12 @@ test('a refusal that comes under an open policy waits for the form, and does not
   menus.refused?.('That callsign is taken.');
   assert.deepEqual([part('err')['textContent'], focused()], ['That callsign is taken.', '']);
   assert.deepEqual(presses()[0], ['Create account', true]);
+});
+
+test('the Privacy Policy says all the servers keep, and for how long they count an address', () => {
+  const policy = policyContents(false);
+  for (const kept of ['supplies', 'weapon', 'service record', 'when you last played', 'about two hours'])
+    assert.match(policy, new RegExp(kept));
 });
 
 test('creation offers facial features and view controls while holding the unmarked recruit kit fixed', () => {

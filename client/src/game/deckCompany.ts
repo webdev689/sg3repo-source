@@ -14,7 +14,7 @@ import { CourtLink } from '../net/courtLink.ts';
 import type { SocialLink } from '../net/socialLink.ts';
 import type { Flown } from '../net/wire.ts';
 import type { Paused } from '../platform/messages.ts';
-import type { SocialSnapshot } from '../platform/social.ts';
+import { type SocialSnapshot, soloRoster } from '../platform/social.ts';
 import { BRIDGE_MOUTH } from '../platform/vessel.ts';
 import { vesselName } from '../platform/vesselName.ts';
 import { CommanderPlates } from './commanderPlates.ts';
@@ -90,8 +90,9 @@ export class DeckCompany {
   /** Who leads the Company whose vessel this is, null alone, and the vessel, kept while they go down to the city. */
   private leader: string | null = null;
   private flown: Flown | null = null;
-  /** Where the player stands on the deck, or null off it, and when they last moved. */
+  /** Where the player stands aboard with a Company, or null, whether they are on the deck, and when they last moved. */
   private stood: Place | null = null;
+  private onDeck = false;
   private movedAt = -Infinity;
   /** The player was in the Company's room as of the last frame. */
   private joined = false;
@@ -113,6 +114,7 @@ export class DeckCompany {
       [this.leader, this.flown, this.named] = [leader, null, false];
     }
     const before = this.stood;
+    this.onDeck = place !== null;
     this.stood = leader === null ? null : place;
     if (!this.stood) {
       if (before) this.link.leave();
@@ -165,10 +167,13 @@ export class DeckCompany {
 
   private readonly name = (flown: Flown): string => vesselName({ vessel: flown.name });
 
-  /** Who is aboard, for the menu open over the deck; null off it, or alone. */
+  /** Who is aboard, for the menu open over the deck: the player alone in no Company; null off it. */
   roster(profile: Profile | null): SocialSnapshot | null {
-    if (!this.stood || !profile) return null;
-    return courtRoster(profile.alias, this.link, 'orbit', vesselName(this.fly(profile).intro));
+    if (!this.onDeck || !profile) return null;
+    const vessel = vesselName(this.fly(profile).intro);
+    return this.stood
+      ? courtRoster(profile.alias, this.link, 'orbit', vessel)
+      : soloRoster(profile.alias, 'orbit', vessel);
   }
 
   /** The others as the camera sees them, for the deck to draw. */

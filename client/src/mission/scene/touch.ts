@@ -26,7 +26,7 @@ export const touchButtons = () => {
   // A lift, set-down or blast hides the movement controls; Pause stays, as Esc and Start still pause then.
   if (phase && !rescueCanMove(phase)) return arr;
   if (!playable()) return arr;
-  if (stageOf(run.step).screen === 'hub') return []; // Pause shares the deck camera strip.
+  if (stageOf(run.step).screen === 'hub') return []; // The deck draws its own Pause.
   if (phase) {
     if (phase === 'revive' || rescueStop(phase, run.p)?.ready) arr.push(['USE', 624, 248, 26, 'e']);
     return arr;

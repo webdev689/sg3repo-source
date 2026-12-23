@@ -4,7 +4,7 @@ import { C, type Signal } from '../mission/arms/painter.ts';
 import { DECK_SECTIONS, deckSection } from '../mission/keel/sections.ts';
 import { drawCompass } from '../mission/scene/compass.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
-import { fieldCell, gearPlate } from '../mission/scene/gear.ts';
+import { gearPlate } from '../mission/scene/gear.ts';
 import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
 import { edges, REF_SCREEN, type Screen } from '../mission/scene/screen.ts';
 import type { View } from '../platform/messages.ts';
@@ -20,7 +20,6 @@ type Ink = OffscreenCanvasRenderingContext2D;
 interface Mode {
   touch: boolean;
   padMode: boolean;
-  thirdPerson: boolean;
 }
 interface Deck {
   p: Parameters<typeof atTable>[0];
@@ -43,10 +42,9 @@ export function deckView(screen: Screen, display?: View): View {
 }
 
 export function deckControls(screen: Screen, mode: Mode, display?: View) {
-  const { touch, padMode, thirdPerson } = mode;
+  const { touch, padMode } = mode;
   const view = deckView(screen, display);
-  const camera = fieldCell(touch ? '' : padMode ? 'D-PAD DOWN' : 'V', thirdPerson ? 'VIEW 3P' : 'VIEW 1P', C.ice);
-  const strip = hubCommands(view, touch, padMode, camera);
+  const strip = hubCommands(view, touch, padMode);
   const layout = courtStrip(view);
   const { left, top, w, scale } = layout;
   const tab = orbitalTabSize(touch);

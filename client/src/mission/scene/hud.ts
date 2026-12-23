@@ -45,7 +45,7 @@ function mark(x: number, y: number, z: number, open: boolean) {
     armed: Boolean(run.gun && (run.host.length || run.aim > 0.5)),
     hostile: true,
   });
-  // The expanded Orbital list covers the camera shortcut and the upper-right corner.
+  // The expanded Orbital list covers the upper-right corner.
   const Y = open && X > 535 + edge.r ? Math.max(projected, (touchMode ? 148 : 116) + edge.t) : projected;
   ctx.save();
   const feed = !run.dead && stageOf(run.step).screen !== 'hub' && run.loot?.receipts;
@@ -105,7 +105,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const activeFrag = run.action === 'frag' || (run.frag && run.frag.age < fragClock.fuse);
   const state = weaponState();
   const collecting = run.support?.crate?.near;
-  if (run.utilityConfirmation && !state.outsideView) drawUtilityEffect(ctx, edge, run, run.utilityConfirmation, prefs);
+  if (run.utilityConfirmation) drawUtilityEffect(ctx, edge, run, run.utilityConfirmation, prefs);
   const { pending, current, ready, waypoints, live, boss } = navigation(run, target, !!profile.drill);
   const meter = s === 'boss' && boss;
   damageFilm();
@@ -141,7 +141,11 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     ctx.restore();
   }
   drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, iconAtlas.small);
+  // Nothing below can be done by a soldier who has fallen.
+  if (run.dead) return;
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
+  // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
+  const climb = run.p.motion?.ledge !== 0 && obstacle;
   const tag = readTag();
   const swapGun = swapAction(run.rack, touchMode, padMode);
   const nearby = (s === 'breach' || s === 'survivors' || s === 'vault') && besideFallen(run);
@@ -181,8 +185,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     hint(use + '   Replay recorder');
   } else if (swapGun && !tag) {
     hint(swapGun);
-  } else if (obstacle) {
-    hint(obstacle);
+  } else if (climb) {
+    hint(climb);
   } else if (current) {
     if (s === 'survivors')
       hint((current.x > 0 ? 'Follow carrier' : 'Hold position') + ' · Copying', {
@@ -196,6 +200,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
       reading,
       progress: stranded.progress,
     });
+  } else if (obstacle) {
+    hint(obstacle);
   } else if (nearby && profile.tags & (1 << (nearby.id - 1)) && !run.note && !live.length) {
     hint('Step away to play recording · ' + nearby.name);
   } else if (tag && !run.note?.tag)

@@ -35,16 +35,19 @@ The owner answered:
 
 Each is the owner's to change.
 
+Those of the walker, dress, combat, ships and the testspace went with that code
+([[Space Combat Goes, and the Codebase Is Cleaned Up for the Turn]]).
+
 | Call | Where |
 |---|---|
 | One room host, the same code online (a Durable Object for each room) and alone (a worker beside the game) | [[The Server]] |
 | A room learns who joins from a one-time join ticket, never from the player's session token | [[Accounts]] |
 | Every player is a guest account from their first visit | [[Accounts]] |
-| A room holds at most 16 players (`PLAYERS_MOST`), a placeholder | [[The Room]] |
+| A room holds at most 16 players (`PLAYERS_MOST`), since the owner's number for Sol Court | [[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]] |
 | The rules step 60 times a second; a room sends its snapshots 30 times a second | [[The Room]] |
 | The accounts' limits on each route, and a named session that lapses after 30 days unseen | [[Accounts]] |
 | Messages in FlatBuffers, one schema for each direction | [[Messages]] |
-| Each Worker served at its `workers.dev` address (`workers_dev: true`), as Stargrim has no route of its own | `server/*/wrangler.jsonc` |
+| The accounts and the rooms served at their `workers.dev` addresses (`workers_dev: true`); the site and the bot have since had addresses at stargrim.com | [[Deploying]] |
 | D1's numbered migration names (`0001_accounts.sql`) | [[The Repo Checks]] |
 | The rooms' limits: joins a minute, each socket's token bucket, the most ticks a late timer catches up, and the wait for a hello | [[The Server]] |
 | How many places one network holds in a room, a placeholder (an open question) | [[The Server]] |
@@ -53,7 +56,7 @@ Each is the owner's to change.
 | An account keeps the 20 sessions it used last | [[Accounts]] |
 | The accounts answer only the game's pages, the origins in `PAGES` | [[Accounts]] |
 | The game thread saves in IndexedDB itself | [[The Game Thread]] |
-| Online only with rooms and accounts on this machine's loopback address, for now | [[The Connection]] |
+| Online only with rooms and accounts on this machine's loopback address, until [[Everything Merges and Deploys]] | [[The Connection]] |
 | Joining again waits 1, 2, 4 and 8 seconds, then 15 | [[The Connection]] |
 | The room steps the walker on the testground's course in place of the probe | [[The Room]] |
 | A dress crosses as text its page writes, at most 256 bytes of printable ASCII, shown at most once a second | [[The Room]] |

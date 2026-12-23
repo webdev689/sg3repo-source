@@ -144,8 +144,10 @@ impl Run {
             out.whole("stock", stock);
             out.open("item", "{");
             out.text("kind", "medkit");
+            // At rest, the patch the press would raise; at full health, the lowest carried.
             let lowest = bins.iter().position(|&count| count > 0).unwrap_or(0);
-            let grade = self.patch.map_or(lowest, |patch| patch.grade as usize);
+            let next = self.patch.map(|patch| patch.grade).or_else(|| self.next_patch());
+            let grade = next.map_or(lowest, |grade| grade as usize);
             out.whole("grade", u32::try_from(grade).unwrap_or(0));
             let (phase, ms) = match self.patch {
                 Some(patch) if self.t - patch.since < RAISE => ("enter", self.t - patch.since),

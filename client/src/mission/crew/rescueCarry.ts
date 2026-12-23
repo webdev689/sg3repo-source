@@ -1,17 +1,17 @@
 // Two bodies share one depth pass in the original lift and walk. A second plane in
 // the atlas maps only the visible texels of the carrier's head and bare arms.
-import { floor, floorBody, loadedStep, loadCradle, pickupFrame } from '../arms/carryBody.ts';
 import { artPicture } from '../fetch.ts';
 import { basis } from '../render/geometry.ts';
 import { facing } from '../field/fronts.ts';
 import { bay, pairedAction, releaseWeight, takeWeight, type CarryAction, type Point } from '../recovery.ts';
 import type { G, Picture } from '../render/g.ts';
 import type { Look, Run } from '../run.ts';
-import { cos, ease, hypot, mix, sin } from '../scene/shared.ts';
+import { clamp, cos, ease, hypot, mix, sin } from '../scene/shared.ts';
 import { deckLevel } from '../wreck/incline.ts';
 import { load, rig, skins } from './atlas.ts';
 import { style, type Ramp } from './look.ts';
 import { height, nativeHead, pivot, wardrobe, width } from './native.ts';
+import { canvas } from './pen.ts';
 
 const pitch = width * 8;
 const unit = 1.85 / 60;
@@ -19,6 +19,24 @@ const prone = 136;
 const idle = 128;
 const stride = 32;
 const plane = 18 * height * pitch;
+
+export const pickupFrame = (age: number, lower: boolean) =>
+  lower ? 31 - Math.floor(31 * clamp((age - 0.28) / 1.54)) : Math.floor(31 * clamp((age - 0.06) / 1.68));
+export const loadedStep = (bob: number) => Math.floor(bob / (2.35 * 3 * unit)) % 12;
+
+// The casualty lying alone, drawn close enough for the pilot's own eyes: the cradle's first two resting cells.
+const floor = { width: 96, height: 71 };
+const bodies: OffscreenCanvas[] = [];
+async function loadBody() {
+  const page = await artPicture('mission/crew/cradle');
+  if (page.width !== 2304 || page.height !== 1440) throw Error('Incomplete cradle sprites');
+  for (const [i, cell] of [0, 45].entries()) {
+    const sheet = canvas(3 * floor.width, 3 * floor.height);
+    sheet.getContext('2d')!.drawImage(page, 288 * (cell % 8), 240 * Math.floor(cell / 8), 288, 213, 0, 0, 288, 213);
+    bodies[i] = sheet;
+  }
+  page.close();
+}
 
 type Carrier = Pick<Run['p'], 'x' | 'z' | 'yaw' | 'vx' | 'vz' | 'bob'>;
 type State = Pick<Run, 'rescue' | 'step' | 't'> & { p: Carrier };
@@ -132,20 +150,19 @@ function actor(sheet: Uint32Array) {
   let last = -1,
     dressed = '';
   let heads: Uint32Array[] = [];
-  return (g: G, pose: Pose, look: Look, base: number, paired: boolean, groundOffset: number) => {
+  return (g: G, pose: Pose, look: Look, base: number, groundOffset: number) => {
     const { x, z, cell, grounded } = pose;
     const ground = base + 0.012 + groundOffset;
-    if (!paired && cell >= prone) {
+    if (cell >= prone) {
       drawShadow(g, shade, x, ground, z, 1);
-      // The close sprite lies back with the lens. The sole stays on the deck
-      // and the same palm contacts project onto the native view on pickup.
+      // The close sprite lies back with the lens. The sole stays on the deck.
       const { R, U } = basis(g.cam);
       const corner = (side: number, up: number) => {
-        const across = (side * floor.width * floor.unit) / 2;
-        const rise = up * floor.height * floor.unit;
+        const across = (side * floor.width * unit) / 2;
+        const rise = up * floor.height * unit;
         return [x + R[0] * across + U[0] * rise, ground + U[1] * rise, z + R[2] * across + U[2] * rise] as const;
       };
-      g.tile(floorBody(cell !== prone), corner(-1, 1), corner(1, 1), corner(1, 0), corner(-1, 0));
+      g.tile(bodies[Number(cell !== prone)]!, corner(-1, 1), corner(1, 1), corner(1, 0), corner(-1, 0));
       return;
     }
     const kit = wardrobe(style(look));
@@ -181,7 +198,7 @@ function drawShadow(g: G, stamp: Picture, x: number, y: number, z: number, groun
 let paint: ReturnType<typeof actor> | undefined;
 
 export async function loadRescueCarry(): Promise<void> {
-  const [image] = await Promise.all([artPicture('mission/crew/carry'), load(), loadCradle()]);
+  const [image] = await Promise.all([artPicture('mission/crew/carry'), load(), loadBody()]);
   try {
     if (image.width !== pitch || image.height !== 35 * height) throw Error('Incomplete rescue atlas');
     const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
@@ -192,14 +209,10 @@ export async function loadRescueCarry(): Promise<void> {
   }
 }
 
-function drawCarryPose(g: G, pose: Pose, look: Look, base: number, paired = true, groundOffset = 0) {
-  paint?.(g, pose, look, base, paired, groundOffset);
-}
-
 export function drawRescueCarry(g: G, run: Run, look: Look, paired = true) {
   const pose = rescuePose(run, g.cam.yaw, paired);
   if (!pose) return;
   // Keep the soles and contact shadow on the raised light strips even after the cross switches off.
   const strip = 0.033 * ease((1.35 - hypot(pose.x - bay.safe.x, pose.z - bay.safe.z)) / 0.6);
-  drawCarryPose(g, pose, look, deckLevel(run.ramps, pose.x, pose.z), paired, strip);
+  paint?.(g, pose, look, deckLevel(run.ramps, pose.x, pose.z), strip);
 }

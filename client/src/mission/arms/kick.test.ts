@@ -4,17 +4,7 @@ import type { Particle, Trace } from '../run.ts';
 import { basis, project } from '../render/geometry.ts';
 import { flashGrade, lightCel } from './ignition.ts';
 import { guns } from './guns.ts';
-import {
-  ignition,
-  impulse,
-  ironView,
-  kickOf,
-  noteShot,
-  recoilLens,
-  recoilPixels,
-  shotClock,
-  shotsFor,
-} from './kick.ts';
+import { ironView, kickOf, noteShot, recoilLens, recoilPixels, shotClock, shotsFor } from './kick.ts';
 
 const p = { x: 0, y: 1.61, z: 0, yaw: 0 };
 const fx: Particle[] = [];
@@ -43,22 +33,7 @@ test('the shot peaks near 40 ms, settles, and leaves a lighter kick at the sight
   assert.equal(kickOf(log, 0.9, 0).pitch, 0);
   assert.equal(kickOf(log, 0, 0).bloom, 3);
   assert.equal(kickOf(log, 0.12, 0).bloom, 3 * Math.exp(-1));
-  assert.deepEqual(impulse({ gun: 'Crimson', action: 'fire', aim: 0, steady: true }, 1.04, log, 0.04), {
-    pitch: 0,
-    yaw: 0,
-  });
-});
-
-test('single shots keep the original hip and aimed camera transfer', () => {
-  const log = shotsFor(fx);
-  const eye = (gun: string, aim: number) => impulse({ gun, action: 'idle', aim, steady: false }, 1.04, log, 0.04);
-  const near = (a: number, b: number) => Math.abs(a - b) < 1e-12;
-  for (const aim of [0, 1]) {
-    const kick = kickOf(log, 0.04, aim);
-    assert.ok(kick.pitch > 0);
-    assert.ok(near(eye('Crimson', aim).pitch, 0.85 * kick.pitch));
-    assert.ok(near(eye('Crimson', aim).yaw, 0.85 * kick.yaw));
-  }
+  assert.deepEqual(recoilPixels({ gun: 'Crimson', aim: 0, steady: true }, log, 0.04), { x: 0, y: 0 });
 });
 
 test('only an actual new shot can kick, including on a rotary burst or a paused frame', () => {
@@ -73,29 +48,15 @@ test('only an actual new shot can kick, including on a rotary burst or a paused 
   assert.equal(shotsFor(b).length, 0);
 });
 
-test('fluid ignition is delayed until its authored release, and only opaque weapon texels take light', () => {
+test('a fluid gun kicks as it fires, and only opaque weapon texels take light', () => {
   const c: Particle[] = [];
   noteShot([], c, { p, t: 0, trace: shot(0, 'Jovian') }, false);
-  assert.equal(kickOf(shotsFor(c), 0.023, 1).bloom, 0);
-  assert.equal(kickOf(shotsFor(c), 0.024, 1).bloom, 3);
+  assert.equal(kickOf(shotsFor(c), 0, 1).bloom, 3);
   assert.deepEqual([0, 1 / 60, 2 / 60].map(flashGrade), [2, 1, 0]);
   const a = Uint8ClampedArray.from([47, 50, 56, 0, 47, 50, 56, 255]);
   lightCel(a, 'Jovian', 2);
   assert.deepEqual([...a.subarray(0, 4)], [47, 50, 56, 0]);
   assert.ok(a[4]! > 47 && a[7] === 255);
-});
-
-test('both R5 first-person starters fire at their visible flash while the shoulder keeps its lead', () => {
-  for (const kind of ['Jovian', 'Saturnian'] as const) {
-    const particles: Particle[] = [];
-    noteShot([], particles, { p, t: 0, trace: shot(0, kind) }, false);
-    const shots = shotsFor(particles);
-    assert.equal(ignition(shots[0]!, true), 0);
-    assert.ok(ignition(shots[0]!, false) > 0);
-    assert.equal(kickOf(shots, 0, 0, true).bloom, 3);
-    assert.equal(kickOf(shots, 0, 0, false).bloom, 0);
-    assert.deepEqual(recoilPixels({ aim: 0, steady: true }, shots, 0.04), { x: 0, y: 0 });
-  }
 });
 
 test('every field lens projects the same pixel kick through irons and magnified sights', () => {

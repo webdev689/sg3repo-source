@@ -150,9 +150,7 @@ test('the archive leads to orbital support before the vault, without sending pla
 test('wrist access, field audio and movement tips reflect the active controls', () => {
   const page = (change: Partial<Paused>) => pausedCard(deployedAt('breach', change), freshPrefs(false));
   const keys = page({});
-  assert.match(keys, /Switch view<\/th><td>V<\/td><td>D-pad down</);
-  assert.match(keys, /Aim in third person to look over your shoulder/);
-  assert.match(page({ touch: true }), /Switch view<\/th><td>Camera<\/td><td>D-pad down</);
+  for (const text of [keys, page({ touch: true })]) assert.doesNotMatch(text, /Switch view|third person/i);
   assert.match(keys, /Wrist map<\/th><td>M<.*Starfarer<\/th><td>I<.*Start/);
   assert.match(keys, /Mute \/ Unmute<\/th><td>U</);
   assert.match(keys, /Call orbital<\/th><td>Hold Q \+ number<.*Hold ↑ \+ face button/);

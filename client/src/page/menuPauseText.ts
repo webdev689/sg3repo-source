@@ -122,12 +122,10 @@ function pauseControls(run: Paused): string {
   const context = pauseContext(run);
   const court = context === 'city';
   const deck = context === 'vessel';
-  const camera = ['Switch view', 'V', 'D-pad down', 'Camera'];
   const controls = run.rescue
     ? [
         ['Move', 'WASD', 'Left stick', 'Drag left'],
         ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
-        camera,
         ['Carry / Set down', 'E', 'A', 'Use'],
         ['Revive', 'Hold E', 'Hold A', 'Hold USE'],
         ['Wrist map', 'M', 'View', 'Wrist'],
@@ -145,12 +143,10 @@ function pauseControls(run: Paused): string {
             ]
           : deck
             ? [
-                ['Switch view', 'V', 'D-pad down', 'View 1P / 3P'],
                 ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
                 ['Return to Sol Court', 'Hold N', 'Hold Y', 'Hold Sol Court'],
               ]
             : [
-                camera,
                 ['Wrist map', 'M', 'View', 'Wrist map'],
                 ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
                 ['Zoom map', 'E / Enter', 'A', 'Tap map'],
@@ -203,7 +199,7 @@ function pauseControls(run: Paused): string {
       ? ''
       : run.rescue
         ? '<div class="controlhint">Hold interact near your squadmate until the bar fills. Letting go or moving away resets progress.</div>'
-        : '<div class="controlhint">Aim in third person to look over your shoulder. Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to climb.' +
+        : '<div class="controlhint">Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to climb.' +
           (run.drill || run.practice || run.boost !== null
             ? ''
             : ' Call the boost pack at the west relay or outside. Jump again in midair to boost.') +
