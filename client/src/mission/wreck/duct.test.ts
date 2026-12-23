@@ -12,6 +12,7 @@ import { compartments } from './compartments.ts';
 import { ducts } from './ducts.ts';
 import { faultLights } from './ductScars.ts';
 import { turbine } from './turbine.ts';
+import { walkLife } from './walk.ts';
 
 globalThis.OffscreenCanvas = class {
   // Only the static sign texture may request this paint surface.
@@ -63,6 +64,27 @@ test('no solid face enters the pilot camera between any two cross sections', () 
     hits = new Map<string, string>();
   const decks: Point[][] = [];
   let count = 0;
+  // Tells whether anything in the buffer enters the camera's volume, empties it, and counts its triangles.
+  const clear = (key: string, still: boolean) => {
+    assert.equal(buffer.length % 24, 0);
+    assert.ok(buffer.every(Number.isFinite), key);
+    const point = (i: number): Point => [buffer[i]!, buffer[i + 1]!, buffer[i + 2]!];
+    for (let i = 0; i < buffer.length; i += 24) {
+      const ps = [point(i), point(i + 8), point(i + 16)];
+      const lo = Math.min(...ps.map((p) => p[2])),
+        hi = Math.max(...ps.map((p) => p[2]));
+      const slice = section((lo + hi) / 2);
+      if (still && slice && ps.every((p) => Math.abs((section(p[2])?.y ?? -100) - p[1]) < 0.00001)) decks.push(ps);
+      // Water and grit fall through it. Nothing longer than a hand does.
+      if (!still && ps.every((p, k) => Math.hypot(...p.map((v, j) => v - ps[(k + 1) % 3]![j]!)) < 0.09)) continue;
+      for (const range of slices)
+        if (hi >= range.b.z && lo <= range.a.z && overlap(ps, range.planes))
+          hits.set(key, JSON.stringify(ps.map((p) => p.map((x) => x.toFixed(3)))));
+    }
+    const triangles = buffer.length / 24;
+    buffer.length = 0;
+    return triangles;
+  };
   const g: G = {
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
     begin() {},
@@ -80,21 +102,7 @@ test('no solid face enters the pilot camera between any two cross sections', () 
       cache.add(key);
       buffer.length = 0;
       draw();
-      assert.equal(buffer.length % 24, 0);
-      assert.ok(buffer.every(Number.isFinite), key);
-      const point = (i: number): Point => [buffer[i]!, buffer[i + 1]!, buffer[i + 2]!];
-      for (let i = 0; i < buffer.length; i += 24) {
-        const ps = [point(i), point(i + 8), point(i + 16)];
-        const lo = Math.min(...ps.map((p) => p[2])),
-          hi = Math.max(...ps.map((p) => p[2]));
-        const slice = section((lo + hi) / 2);
-        if (slice && ps.every((p) => Math.abs((section(p[2])?.y ?? -100) - p[1]) < 0.00001)) decks.push(ps);
-        for (const range of slices)
-          if (hi >= range.b.z && lo <= range.a.z && overlap(ps, range.planes)) {
-            hits.set(key, JSON.stringify(ps.map((p) => p.map((x) => x.toFixed(3)))));
-          }
-        count++;
-      }
+      count += clear(key, true);
     },
     quad: (p, q, r, s, c) => face(buffer, p, q, r, s, c),
     tri: (p, q, r, c) => face(buffer, p, q, r, null, c),
@@ -106,6 +114,16 @@ test('no solid face enters the pilot camera between any two cross sections', () 
     g.cam.z = (a.z + b.z) * 0.5;
     ducts(g, 0, true);
   }
+  buffer.length = 0;
+  let moving = 0;
+  for (let id = 0; id < runs.length; id++)
+    for (const { a, b } of slices)
+      for (const t of [0.4, 2.3, 4.05, 7.7, 13.1]) {
+        g.cam.z = (a.z + b.z) * 0.5;
+        walkLife(g, id, t, -100, false);
+        moving += clear(`moving ${id} at ${t}`, false);
+      }
+  assert.ok(moving > 0);
   assert.deepEqual([...hits], []);
   assert.equal(cache.size, slices.length);
   assert.ok(count > 0);
