@@ -1,5 +1,6 @@
-// The moments of a run that the rules send no sound for, heard from the state each tick leaves: enemies' footsteps, a
-// round passing close, low health, the fall, a crouch, an orbital call chosen or ready again, and a drop landing.
+// The moments of a run that the rules send no sound for, heard from the state each tick leaves: enemies' footsteps,
+// their calls as they come and their cries as they are hurt, a round passing close, low health, the fall, a crouch, an
+// orbital call chosen or ready again, and a drop landing.
 import { stageOf } from '../platform/introStage.ts';
 import { injury } from '../platform/portrait/portraitMood.ts';
 import { flight } from '../mission/scene/worldLoot.ts';
@@ -17,7 +18,15 @@ const FEET: Readonly<Record<MissionEnemy['kind'], readonly [voice: string, strid
   skitter: ['foe.skitterRun', 1.4, 4],
   bulwark: ['foe.bulwarkStep', 1.7, 16],
 };
-/** Farther than this many times its half distance, a footstep is not played at all. */
+/** For each of the Lattice's creatures with a voice: its call as it comes, its cry when hurt, and how far off they are
+ *  heard at half their level, metres. The boss's are the rules' to time, and a soldier is silent. */
+const VOICES: Partial<Record<MissionEnemy['kind'], readonly [call: string, hurt: string, half: number]>> = {
+  husk: ['foe.huskCall', 'foe.huskHurt', 8],
+  skitter: ['foe.skitterCall', 'foe.skitterHurt', 8],
+};
+/** An enemy calls this many seconds apart, at least and at most: each its own, so a pack is never in step. */
+const CALLS = [3.5, 7] as const;
+/** Farther than this many times its half distance, an enemy is not heard at all. */
 const HEARD = 3;
 /** A round is heard passing within this many metres. */
 const CLOSE = 1.8;
@@ -27,6 +36,8 @@ const BEAT_S = 1.24;
 export class MomentTrack {
   private last: Run | null = null;
   private readonly walked = new Map<number, number>();
+  /** When each enemy calls next, by its id. */
+  private readonly calls = new Map<number, number>();
   private beat = -Infinity;
 
   follow(run: Run, send: Send): void {
@@ -35,6 +46,7 @@ export class MomentTrack {
     // A run joined, made again or put on to its next scene only sets where the next tick is heard from.
     if (!last || run.t < last.t || run.step !== last.step || !stageOf(run.step).play) {
       this.walked.clear();
+      this.calls.clear();
       this.beat = -Infinity;
       return;
     }
@@ -46,6 +58,7 @@ export class MomentTrack {
       send(voice, Math.sin(Math.atan2(across, ahead) - run.p.yaw) * 0.8, gain);
     };
     this.steps(run, last, place);
+    this.voices(run, last, place);
     if (!run.incoming?.some((hit) => hit.born > last.t)) nearRound(run, last, place);
     if (run.p.hp > 0 && injury(run.p.hp) === 'critical') {
       if (run.t - this.beat >= BEAT_S) {
@@ -84,6 +97,25 @@ export class MomentTrack {
         nearest.set(voice, [distance, foe, half]);
     }
     for (const [voice, [, foe, half]] of nearest) place(voice, foe.x, foe.z, half);
+  }
+
+  /** Each creature's call as its time comes, and its cry when a shot leaves it alive. */
+  private voices(run: Run, last: Run, place: (voice: string, x: number, z: number, half: number) => void): void {
+    for (const foe of run.host) {
+      const [call, hurt, half] = VOICES[foe.kind] ?? [];
+      const was = last.host.find((other) => other.id === foe.id);
+      if (!call || !hurt || !half || !was || foe.hp <= 0 || foe.t < 0 || foe.flicker) continue;
+      if (Math.hypot(foe.x - run.p.x, foe.z - run.p.z) > half * HEARD) continue;
+      const due = this.calls.get(foe.id);
+      const cried = foe.hp < was.hp;
+      if (cried) place(hurt, foe.x, foe.z, half);
+      else if (due !== undefined && run.t >= due) place(call, foe.x, foe.z, half);
+      else if (due !== undefined) continue;
+      // Its own share of the wait, from its id and the moment, so the same run sounds the same.
+      const share = Math.abs(Math.sin(foe.id * 12.9898 + run.t * 78.233));
+      const wait = CALLS[0] + (CALLS[1] - CALLS[0]) * share;
+      this.calls.set(foe.id, run.t + (due === undefined && !cried ? wait * share : wait));
+    }
   }
 }
 

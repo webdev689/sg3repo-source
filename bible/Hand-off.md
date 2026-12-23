@@ -47,7 +47,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
-  ([[The Long Guns Get Human Arms, Shaded by Claude]]).
+  ([[The Long Guns Get Human Arms, Shaded by Claude]]). Barrage is loaded low on the screen, round by round
+  ([[Barrage Is Loaded Low, Round by Round]]).
 - **Players see each other in Sol Court**, up to 16 in a city and another city when one fills ([[The Shared City]]), and
   each plays their own story in a room of their own, so no one is turned away for others playing ([[The Server]]). What
   the audit of 23 December left is under that note's Limits.
@@ -56,21 +57,22 @@ session's start reads them from GitHub, and each one's detail stays in it.
   in the same copy, a dropped player finds their own again, and no one connection fills every copy.
 - **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
   ([[Only a Company Boards Its Leader's Vessel]]).
+- **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
+  windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
+  and what it left is under that note's Limits.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
 
 ## Next
 
 - **Playing together, what is left**: missions of up to four as they are made
-  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]), and a planet's orbit of 50, once
-  measured to run smoothly ([[Up to 50 Players See Each Other in a Planet's Orbit]]).
-- **The owner picks sounds on the sound board** ([[The Owner Sets the Game's Sounds by Ear on a Sound Board]],
-  [[Using the Sound Board]]): a private page on claude.ai, titled Stargrim sound board, with the footsteps outside, the
-  boss, the recorders, the boost and the combat music to choose, and every other sound's volume. Once the owner has
-  saved, take the picks in. Until then four sounds on the sheet are marked `waits`, and nothing the player hears has
-  changed. The rest of the audio pass is in ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]],
-  [[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]],
-  [[The Vessel Has Its Own Theme, and Every Sound Is Checked]]).
+  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
+- **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
+  picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
+  [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
+  first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made again
+  ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: what Sol Court
+  plays, and whether the boss's roar, slam and steps should be several recordings too.
 - **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for
   the HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters,
   online players can only inspect. Until the room pairs helpers with casualties, `rules::recovery` lets one helper
@@ -92,12 +94,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
-- Two people in Sol Court or aboard one vessel from two homes: tried with one real page among scripted players on one
-  machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
-- In play: the owner's recordings, the enemies' footsteps, the heartbeat, the close rounds, and Sol Court's and the
-  menus' sounds, measured and tested offline only; the levelled effects
-  ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's new
-  sound, the vessel's theme, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and
+- Two people in Sol Court, aboard one vessel or in orbit, from two homes: tried with real pages and scripted
+  players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
+- In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the
+  heartbeat, the close rounds, and Sol Court's and the menus' sounds, measured and tested offline only; the levelled
+  effects ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's
+  new sound, the vessel's theme, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and
   riflemen who hold their distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
 - The steadier picture on a real graphics card: its look in motion, and what the vessel's and Sol Court's smoother edges
   and pictures cost there.
@@ -143,8 +145,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Waits on the owner
 
-- Hearing the kit's own sounds for a fall without blood, where nothing tears, drops or drips. Until then a fall sounds
-  the same with Blood effects off.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).

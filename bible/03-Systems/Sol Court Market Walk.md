@@ -42,6 +42,7 @@ shows the vessel name and highlights the current section. Follow the compass to 
 table. The distance gives way to Open when the table is within reach and in view.
 The lower strip switches camera and opens Pause. Hold N, Y or Sol Court to return to Raum.
 A Company walks its leader's deck together, under that vessel's name and colours ([[The Shared Vessel]]).
+The other players around the planet show in the bridge's windows, each in their own vessel ([[The Shared Orbit]]).
 
 Street conversations share the field caption panel. Use E, A or a tap to advance or close.
 At a desk the dialogue button shows the line number and total. Both use Large Captions.

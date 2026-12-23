@@ -24,12 +24,17 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
     else Reflect.deleteProperty(globalThis, 'createImageBitmap');
   });
   const draws: number[] = [];
+  const counted: number[] = [];
   const frames: Float32Array[] = [];
   const pass = {
     setPipeline() {},
     setVertexBuffer() {},
     setBindGroup() {},
     end() {},
+    beginOcclusionQuery(index: number) {
+      counted.push(index);
+    },
+    endOcclusionQuery() {},
     draw(count: number) {
       draws.push(count);
     },
@@ -37,13 +42,26 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
   const device = {
     createShaderModule() {},
     createSampler() {},
+    createQuerySet() {},
     createBindGroup() {},
     createRenderPipelineAsync: () => Promise.resolve({ getBindGroupLayout() {} }),
-    createTexture: () => ({ width: 1, height: 1, createView() {} }),
-    createBuffer: ({ size }: { size: number }) => ({ size, getMappedRange: () => new ArrayBuffer(size), unmap() {} }),
+    createTexture: () => ({ width: 1, height: 1, createView() {}, destroy() {} }),
+    createBuffer: ({ size }: { size: number }) => ({
+      size,
+      // As counts the GPU gives back: the first drawn shows some of itself, the rest none.
+      getMappedRange: () => {
+        const bytes = new Uint8Array(size);
+        bytes[0] = 5;
+        return bytes.buffer;
+      },
+      mapAsync: () => Promise.resolve(),
+      unmap() {},
+    }),
     createCommandEncoder: () => ({
       beginRenderPass: ({ depthStencilAttachment }: GPURenderPassDescriptor) =>
         depthStencilAttachment ? pass : { ...pass, draw() {} },
+      resolveQuerySet() {},
+      copyBufferToBuffer() {},
       finish() {},
     }),
     queue: {
@@ -56,7 +74,7 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
     },
   } as unknown as GPUDevice;
   const paint = [0.25, 0.32, 0.33];
-  const draw = await gpuRenderer(device, 'bgra8unorm', { x: 12, y: 8, w: 432, h: 192 });
+  const { draw, neighbours } = await gpuRenderer(device, 'bgra8unorm', { x: 12, y: 8, w: 432, h: 192 });
   const passage = { name: 'Bulkhead', zone: 'passage', slot: 'fixed', tier: 0, first: 0, count: 9 };
   const scene = joinedDeck({
     ext: false,
@@ -82,10 +100,38 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
   draws.length = 0;
   draw({ ...scene, ext: true }, cam, {}, target, [mate]);
   assert.deepEqual(draws, [9], 'and none on the hull');
+  const ship = { heading: 0, vessel: 'Rook', livery: 0, pledge: null };
+  const ships = [
+    { ...ship, id: 'near', at: [30, 5, -40] as const },
+    { ...ship, id: 'far', at: [-90, 9, -90] as const },
+  ];
+  const painted: string[] = [];
+  let now = 0;
+  const sky = () => {
+    now += 17;
+    const paint = ({ id }: { id: string }) => {
+      painted.push(id);
+      now += 60;
+    };
+    neighbours.sit(ships, paint, () => now);
+  };
+  sky();
+  sky();
+  assert.deepEqual(painted, ['near'], 'one picture at a time, the nearest first, with a rest after one that took long');
+  for (let frame = 0; frame < 9; frame += 1) sky();
+  assert.deepEqual(painted, ['near', 'far'], 'and each once');
+  draws.length = 0;
+  draw(scene, { ...cam, orbit: { planet: 'Raum', time: 7 } }, {}, target, [mate], ships);
+  assert.deepEqual(draws, [9, bytes / 48, 3, 6, 6, 12], 'vessels hang in the sky, behind those aboard');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual([counted, [...neighbours.seen]], [[0, 1], ['far']], 'the farthest is drawn first');
+  Object.assign(ships[0]!, { livery: 3 });
+  for (let frame = 0; frame < 4; frame += 1) sky();
+  assert.deepEqual(painted, ['near', 'far', 'near'], 'a new livery is a new picture');
   assert.deepEqual(files.sort(), [mesh, artAt('mission/keel/bridge-atlas'), artAt('mission/keel/worlds')].sort());
   assert.deepEqual(
     frames.map((frame) => frame[25]),
-    [0, 5, -1, 0],
+    [0, 5, -1, 0, 0],
   );
   const first = frames[0]!;
   assert.ok(Math.abs(first[2]! - (cam.eye[2] - BRIDGE_Z)) < 1e-6);

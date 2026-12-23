@@ -12,7 +12,7 @@ import { createServer, type Plugin } from 'vite';
  *  samples, each scene pops several times over its limit. */
 const LIMITS: Readonly<Record<string, number>> = {
   'vessel: the passage': 0.02,
-  'vessel: the bridge': 0.02,
+  'vessel: the bridge': 0.006,
   'the wreck, and a figure in it': 0.25,
   'Sol Court': 0.15,
   'the galaxy chart': 0.05,

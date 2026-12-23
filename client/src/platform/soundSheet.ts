@@ -12,6 +12,9 @@ export interface Sound {
   /** Its recording: the owner's Freesound pick of that name, or else the take of that name in the mixes. None where
    *  code builds the sound of several. */
   readonly recording?: string;
+  /** Where it has several takes, how much over `level` each plays, dB, so the ear hears them alike. The second's name
+   *  is its recording's and `.2`, and so on. Each time another plays, and all of them before any again. */
+  readonly takes?: readonly number[];
   /** The speed its recording runs at, where not its own. */
   readonly rate?: number;
   /** How loud, dB over the level the rule brings every recording to (`page/soundMeasure.ts`). */
@@ -47,6 +50,10 @@ const bare = <Row>(table: object) => ({ __proto__: null, ...table }) as unknown 
 /** Every sound, by the name the game asks for it by. A name ending in `.flats` is that sound outside, on the flats. */
 export const SOUNDS = bare<Sound>(Object.fromEntries(Object.values(sheet.sounds).flatMap(Object.entries<object>)));
 
+/** The recordings a sound plays one of. */
+export const takesOf = ({ recording, takes = [0] }: Pick<Sound, 'recording' | 'takes'>): readonly string[] =>
+  recording ? [...takes.keys()].map((index) => recording + (index ? `.${index + 1}` : '')) : [];
+
 /** What a sound the sheet does not name plays by. */
 const PLAIN: Sound = { use: '', level: 4.82 };
 
@@ -73,20 +80,20 @@ export interface Cue {
   readonly room: string;
   /** How loud, dB. */
   readonly level?: number;
-  /** The piece it plays, where not one of its own (`orbit.score.<cue>.0`). */
+  /** The piece it plays: a track of the first album, or the vessel's theme. */
   readonly piece?: string;
   /** It plays once through, not round and round. */
   readonly once?: boolean;
-  /** `room`: no music, only the room. `area`: a fight that leaves the area's own music playing. */
-  readonly plays?: string;
-  /** It is a fight, whose drums lift with the action. */
+  /** `room`: no music, only the room. */
+  readonly plays?: 'room';
+  /** It is a fight, whose music lifts with the action. */
   readonly fight?: boolean;
-  /** The cue of the area a fight is in, for one that plays the area's music. */
-  readonly area?: string;
   /** It is inside the wreck: moving between two of these keeps the same encounter's sounds. */
   readonly inside?: boolean;
   /** Its crossfade, seconds, where a cut has its own timing. */
   readonly fade?: number;
+  /** The seconds from one of its beats to the next, where it does not keep the score's own time. */
+  readonly beat?: number;
 }
 export const MUSIC = bare<Cue>(sheet.music);
 

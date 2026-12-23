@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MUSIC, ROOMS, SOUNDS, soundOf } from '../platform/soundSheet.ts';
-import { Contacts, floorPassed, interrupts, MOST_VOICES, victim, Wobble } from './scoreTables.ts';
+import { ART } from '../platform/art.ts';
+import { MUSIC, ROOMS, SOUNDS, soundOf, takesOf } from '../platform/soundSheet.ts';
+import { Contacts, floorPassed, interrupts, MOST_VOICES, Takes, victim, Wobble } from './scoreTables.ts';
 
 test("the pitch's wobble comes from the reference's own generator, seeded 564074, the same every run", () => {
   const wobble = new Wobble();
@@ -37,10 +38,10 @@ test('timed actions use a fixed playback speed', () => {
 });
 
 test('each cue plays in a room of the sheet, and each sound is cut only by sounds of it', () => {
-  for (const [name, { room, level, plays, area }] of Object.entries(MUSIC)) {
+  for (const [name, { room, piece, level, plays }] of Object.entries(MUSIC)) {
     assert.ok(ROOMS[room], name);
-    assert.ok(plays === 'room' || level !== undefined, name);
-    if (area) assert.ok(MUSIC[area] && !MUSIC[area].fight, name);
+    // It plays a piece the art holds, or says why it plays none.
+    assert.ok(plays ? !piece : level !== undefined && Object.hasOwn(ART, piece ?? ''), name);
   }
   const names = Object.keys(SOUNDS);
   for (const [name, { stoppedBy = [] }] of Object.entries(SOUNDS))
@@ -96,4 +97,16 @@ test("a lethal round or a new slam cuts the exposed core's cry short, and a deat
   assert.equal(interrupts('bwSlam', 'bwSeed'), false, 'a slam leaves the seeding');
   assert.equal(interrupts('bwHit', 'bwRage'), false);
   assert.equal(interrupts('bwDeath', 'bwHatch'), false);
+});
+
+test('a sound of several takes plays each once a round, and none twice running', () => {
+  const names = takesOf({ recording: 'husk', takes: [0, 1, -1, 0] });
+  assert.deepEqual(names, ['husk', 'husk.2', 'husk.3', 'husk.4']);
+  const takes = new Takes();
+  const played = Array.from({ length: 40 }, () => takes.next('husk', names));
+  for (let from = 0; from < 40; from += 4) assert.equal(new Set(played.slice(from, from + 4)).size, 4);
+  assert.ok(played.every((take, index) => take !== played[index - 1]));
+  assert.notDeepEqual(played.slice(0, 4), played.slice(4, 8), 'in another order');
+  assert.equal(takes.next('step', takesOf({ recording: 'step' })), 'step');
+  assert.equal(takes.next('shot', takesOf({})), undefined);
 });

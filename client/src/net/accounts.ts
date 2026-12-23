@@ -154,6 +154,13 @@ export class AccountLink {
     throw new SignInDown('the accounts did not answer');
   }
 
+  /** Says the commander in `slot` is on their vessel's deck, and answers whose vessels are round the planet with it, or
+   *  null without an answer. Throws `NotReached` when the accounts are not reached. */
+  async orbit(slot: number): Promise<Answered['body'] | null> {
+    const answer = await this.send('POST', '/v1/orbit', { slot }, await this.token());
+    return answer.status === 200 ? answer.body : null;
+  }
+
   /** The account's commanders. Fails as `answered` does. */
   commanders(): Promise<AccountCommanders> {
     return this.answered((token) => this.send('GET', '/v1/commanders', undefined, token), commandersOf);

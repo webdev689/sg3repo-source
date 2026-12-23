@@ -332,9 +332,9 @@ personal fire and their own support strikes. Service points follow the existing 
   follows its original throw. The mission owns settled drips. The renderer handles wounds and wet boot prints.
   With Blood effects off, the kit's own bloodless drawing of each fall plays instead, a file fetched only then, and a
   finishing shot takes no limb ([[With Blood Effects Off, Soldiers Fall Whole]]).
-  The page follows the motion clock for positional sounds: the kit's own mix of each fall, with the owner's
-  recordings laid in for its bodies, knees, hands, dragging and drips. Death of the local player resets the encounter
-  when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.
+  A fall's sound is the owner's pick, played from the body
+  ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]). Death of the local player resets
+  the encounter when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.
 - **The wreck** (`mission/wreck/`), Deep Reach's interior: cached batches chosen by depth, with the lamps, sparks,
   vents, embers and motes each frame, and its panels painted once on 2D canvases. Held call for call and pixel for
   pixel until #56, which added each passage's landmark: the surgical island, the pump well and its bridge, the
@@ -347,27 +347,24 @@ personal fire and their own support strikes. Service points follow the existing 
   ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]], back by
   [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on the page's
   shared audio context, from `audio-v3/index` (`client/src/page/audioBank.ts`). The first gesture wakes the mixer.
-  First Lights gives twelve mission cues their own music. Hunt, Bulwark and Siege have separate percussion
-  loops that rise with the fight. The index takes each cue's gain from the original v3 loop. Triage and Ossuary
-  play their room bed alone. In quiet stretches of the wreck, Pumps plays The Unheard and Quarantine plays
-  Empty Chapel from The Hollow Orbit v6 ([[The Pumps and the Deep Wreck Play The Unheard and Empty Chapel]]).
-  Each plays once from its first bar and fades into the room after 19.2 seconds. Hunt takes over when a threat
-  appears. Losing one layer leaves the others playing.
-  The title brings the tune from the descent into The Fifth Light. The First Lights returns in
-  Sol Court. The opening and descent keep their picture clocks.
+  The music is The Hollow Orbit's first album ([[The Game's Music Goes Back to the First Album]]):
+  `tools/stargrim/derive_album.py` takes each place's loop from the mission pack, as `album/<cue>`, and the page cuts
+  each to its whole bars and plays a fight's with its drums, a second file (`page/passage.ts`). Triage and Ossuary
+  play their room bed alone. Pumps and Quarantine play their track once from its first bar, and it fades into the
+  room after 19.2 seconds ([[The Pumps and the Deep Wreck Play The Unheard and Empty Chapel]]). A fight plays its own
+  track, and the area's comes back after it. Losing the room or the music leaves the other playing.
+  The opening's film plays The fifth light, from the opening's own pack. The opening and descent keep their picture
+  clocks.
   Boarding the Iron Vow and its free deck play the vessel's own theme, `music/vessel`, made as the game is deployed
-  ([[The Vessel Has Its Own Theme, and Every Sound Is Checked]]). Every other change of music waits for the next beat
-  of the music it ends.
+  ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Every other change of music waits for the
+  next beat of the music it ends.
   The flight over Raum is the owner's pick of ChatGPT's change
   ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]):
   its room is the studio's 25.6-second outdoor recording, through a 620 Hz low-pass filter that takes out its
   steady hiss, and falls back to the v3 wind while the studio's fails, retrying on the next press. Its music is
-  quieter and plays once, fading over its last bar, as Pumps' and Quarantine's do; every other cue repeats. The
-  camera's escort, convoy, firefight and hull arcs are heard as it passes them, on the Ambience slider, and stop at
-  the cut to the wreck:
-  the game sends their positions through `game/surveyTrack.ts`, and `page/surveySound.ts` plays them under the
-  shared voice limit. A hard landing plays at 0.2 of the rule's level, 17.5 dB under a shot; a beacon's drop,
-  the same recording, keeps a shot's.
+  quieter. The camera's escort, convoy, firefight and hull arcs are heard as it passes them, on the Ambience slider,
+  and stop at the cut to the wreck: the game sends their positions through `game/surveyTrack.ts`, and
+  `page/surveySound.ts` plays them under the shared voice limit.
   Each sound's recording, level, timing and what stops it, each piece of music's and each room's are one line of
   `platform/sounds.json` ([[Using the Sound Board]]).
   One ceiling limits the mix
@@ -375,16 +372,17 @@ personal fire and their own support strikes. Service points follow the existing 
   `page/scoreMixer.ts`); the music and the loops keep their takes' levels. Mono takes play 3 dB up, to make up for
   what the centred panner takes. The sounds the owner picked on Freesound ([[Picking Sounds on Freesound]]) play in
   place of their takes, as `freesound/<cue>` from the art's table.
-  - What no rule sends a sound for is heard from the run's own state in the client: enemies' steps, a round passing
-    close, low health, the fall, a crouch, orbital calls and landing loot (`game/momentTrack.ts`). The menus' sounds
-    play on a context of their own, as pause suspends the game's (`page/panelSound.ts`).
+  - What no rule sends a sound for is heard from the run's own state in the client: enemies' steps, calls and
+    cries, a round passing close, low health, the fall, a crouch, orbital calls and landing loot
+    (`game/momentTrack.ts`). The menus' sounds play on a context of their own, as pause suspends the game's
+    (`page/panelSound.ts`).
   - An enemy's sound plays from where the enemy stands, and the ear follows the player's place and look while it does
     ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]]): the rules say it `at` a point
     (`Run::enemy_sound`), `game/earTrack.ts` tells the ear and `page/placedSound.ts` places both. A soldier's fall
     plays from the body the same way (`game/fallTrack.ts`).
-  - In the wreck the pulse stays low through the vents and door impacts. A visible threat after the shutter
-    opens brings in combat; with none, the cue follows the passage the player is in: Triage, Pumps, Quarantine
-    or Ossuary. Walls, sealed plates and bends break the sightline. See `game/threatMusic.ts`.
+  - In the wreck a visible threat after the shutter opens is a fight, which leaves the music there playing; with none,
+    the cue follows the passage the player is in: Triage, Pumps, Quarantine or Ossuary. Walls, sealed plates and
+    bends break the sightline. See `game/threatMusic.ts`.
   - At the relays a fight brings in Siege's loop, and 6.4 s of quiet the sky's theme again, from its first bar
     ([[The Sky's Music Starts Over After Each Skirmish, as Before]]).
   - Seventeen contact sounds follow the wreck, ducts and door: the v3 mix has no takes for them, so they still come

@@ -198,14 +198,14 @@ class StudioTests(unittest.TestCase):
 
     def test_the_kit_stages_all_but_the_v3_mix_and_the_opening_score(self):
         table = [*self.files, ("audio-v3/index", "derived/score/index.json", "0" * 64, 1),
-                 ("opening/score", "firstlights/opening.ogg", "0" * 64, 1)]
+                 ("opening/score", "opening/work/score.ogg", "0" * 64, 1)]
         self.assertEqual(studio_kit.held(table), self.files)
 
     def test_a_pack_newer_than_the_kit_is_never_looked_for_in_it(self):
         # What the v15 archive holds never grows: a folder it lacks needs its pack named in SEPARATE, or a deploy fails.
         table = art.table(art.TABLE.read_text(encoding="utf-8"))
         self.assertLessEqual({path.split("/")[0] for _, path, *_ in studio_kit.held(table)}, {
-            "bulwark", "derived", "freesound", "homecoming", "mission", "motion", "opening", "studio"})
+            "bulwark", "derived", "freesound", "homecoming", "mission", "motion", "studio"})
 
     def test_a_shared_asset_has_one_bucket_object(self):
         studio_kit.stage(self.files, self.kit, self.stage)
@@ -291,12 +291,12 @@ class RelayPackTests(unittest.TestCase):
     def test_a_fresh_relay_deploy_uses_just_the_requested_sources(self):
         rows = [row for row in art.table(art.TABLE.read_text()) if row[0].startswith(
             ("mission/field/sentry/", "mission/aftermath/"))]
-        self.assertEqual(len(rows), 9)
+        self.assertEqual(len(rows), 8)
         self.assertFalse(studio_kit.held(rows))
         files = [(key, path, sha(b"verified"), 8) for key, path, *_ in rows]
 
         def bake(folder, recipes):
-            self.assertEqual(recipes, {"soldier", "aftermath", "foley"})
+            self.assertEqual(recipes, {"soldier", "aftermath"})
             for _, path, *_ in files:
                 dest = folder / path
                 dest.parent.mkdir(parents=True, exist_ok=True)

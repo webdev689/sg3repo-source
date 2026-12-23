@@ -27,8 +27,9 @@ relay yard between fights, a walk in the wreck, a fight, one footstep and a jump
 - A hard landing plays 17.5 dB quieter than it did.
 - Everything else sounds as it did: the wreck, the deep wreck, the city and the relay yard keep their own rooms and
   their repeating music, and steps and a takeoff keep their level.
-- The pumps' and the deep wreck's music has since changed:
-  [[The Pumps and the Deep Wreck Play The Unheard and Empty Chapel]].
+- The pumps' and the deep wreck's music has since changed
+  ([[The Pumps and the Deep Wreck Play The Unheard and Empty Chapel]]), and so has the flight's, which no longer plays
+  only once ([[The Game's Music Goes Back to the First Album]]).
 
 Links: [[The Hollow Orbit's Parts]], [[Rebuilding the Audio]], [[Checking the Stargrim Builds]],
 [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]],

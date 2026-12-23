@@ -33,7 +33,7 @@ test("a sound plays at the sheet's level: a step under a shot, a landing under b
   const samples = new Float32Array(RATE / 4).fill(0.4);
   for (const buffer of [bufferOf(samples), bufferOf(samples, samples)]) {
     const gain = (name: string) => 20 * Math.log10(effectGain(name, { buffer, gain: 0.55, route: 1 }));
-    assert.ok(Math.abs(gain('landing') - gain('auto') + 17.5) < 0.01);
+    assert.ok(Math.abs(gain('landing') - gain('auto') + 16.5) < 0.01);
     assert.ok(Math.abs(gain('step') - gain('auto') + 13.07) < 0.01);
     assert.ok(Math.abs(gain('boot') - gain('auto')) < 1e-9);
     assert.ok(Math.abs(gain('beaconDrop') - gain('auto')) < 1e-9, "a beacon's drop, of the landing's take");

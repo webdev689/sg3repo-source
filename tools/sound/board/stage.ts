@@ -7,10 +7,10 @@ import { Score, type ScoreAudio } from '../../../client/src/page/score.ts';
 import { UtilitySound } from '../../../client/src/page/utilitySound.ts';
 import { desired } from '../../../client/src/platform/directions.ts';
 import { defaultVolume } from '../../../client/src/platform/preferences.ts';
-import { MUSIC } from '../../../client/src/platform/soundSheet.ts';
+import { MUSIC, SOUNDS } from '../../../client/src/platform/soundSheet.ts';
 import { asked, MOMENTS } from '../moments.ts';
 import { saidIn, tell, type Said } from '../tell.ts';
-import type { Kind } from './choices.ts';
+import { takesIn, type Kind, type Option } from './choices.ts';
 
 /** One play: its score, and the gain all it sounds goes through. */
 interface Run {
@@ -26,6 +26,8 @@ const WITHIN: Readonly<Record<string, string>> = { panthers: 'siege', strafe: 's
 /** The recorders' sounds whose word in a script is not their name. */
 const WORDS: Readonly<Record<string, string>> = { gun: 'shot', hurt: 'pain' };
 const LEAD = 0.12;
+/** The seconds from one take of a sound to its next, played by itself. */
+const APART = 1.8;
 /** The bytes a text in base 64 holds. */
 const unpacked = (text: string) => Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0)).buffer;
 const turn = () => new Promise((done) => setTimeout(done, 0));
@@ -255,16 +257,20 @@ export class Stage {
       return [[[0, { kind: 'cue', name: 'only the room' }]], 12];
     }
     if (name === 'soldierFall') {
-      const cue = { actor: 1, take: 'chest', direction: 0, at: [0, -5], gain: 0.56 } as const;
-      return [
-        [
-          [0, { kind: 'aftermath', cue: 'prepare' }],
-          [0.1, { kind: 'aftermath', cue }],
-        ],
-        4,
-      ];
+      const { takes = [0] } = SOUNDS[name]!;
+      const falls = [...takes.keys()].map((take): [number, Said] => [
+        0.1 + take * APART,
+        { kind: 'aftermath', cue: { actor: take, take: 'chest', direction: 0, at: [0, -5], gain: 0.56 } },
+      ]);
+      return [[[0, { kind: 'aftermath', cue: 'prepare' }], ...falls], takes.length * APART + 2];
     }
-    return [[[0, { kind: 'fx', voice: asked(name), pan: 0 }]], 5];
+    // Each of its takes, one after another.
+    const { takes = [0], gap = 0 } = SOUNDS[name]!;
+    const apart = Math.max(APART, gap + 0.3);
+    return [
+      [...takes.keys()].map((take) => [take * apart, { kind: 'fx', voice: asked(name), pan: 0 }]),
+      takes.length * apart + 3,
+    ];
   }
 
   /** The repair tool runs for two seconds and stops; the crate's sounds play once. */
@@ -290,7 +296,8 @@ export class Stage {
   }
 }
 
-/** Has the board's recordings beside the game's, by the names its options give them. */
-export function register(ids: readonly string[]): void {
-  for (const id of ids) (ART as Record<string, unknown>)[`freesound/${id}`] = ['', '', 0];
+/** Has the board's recordings beside the game's, by the names its options give them: files with no hash. */
+export function register(options: readonly Option[]): void {
+  for (const { id, file } of options.flatMap(takesIn))
+    (ART as Record<string, unknown>)[`freesound/${id}`] = [file, '', 0];
 }

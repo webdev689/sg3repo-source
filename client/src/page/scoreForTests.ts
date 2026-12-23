@@ -3,8 +3,7 @@ import { ART, type ArtName } from '../platform/art.ts';
 import type { ScoreAudio } from './score.ts';
 
 const rate = 48_000;
-const phrases = ['survey', 'wreck', 'signal', 'identity', 'sky', 'arrival', 'release', 'aftermath'];
-// A small v3 mix: effects as slices of its one pack, music and rooms as files of their own.
+// A small v3 mix: effects as slices of its one pack, rooms as files of their own.
 export const mix = {
   revision: 3,
   slots: {
@@ -13,17 +12,13 @@ export const mix = {
     vent: { gain: 0.15, offset: 80, size: 8 },
     growl: { gain: 0.79, offset: 8, size: 8 },
     metalstep: { gain: 0.27, offset: 16, size: 8 },
-    gritstep: { gain: 0.26, offset: 24, size: 8 },
+    heal: { gain: 0.26, offset: 24, size: 8 },
     alert: { gain: 0.64, offset: 32, size: 8 },
     blast: { gain: 0.67, offset: 40, size: 8 },
     magout: { gain: 0.37, offset: 48, size: 8 },
     magin: { gain: 0.37, offset: 56, size: 8 },
     cloth: { gain: 0.15, offset: 64, size: 8 },
     engine: { gain: 0.4, file: 'audio-v3/engine' },
-    score: { gain: 0.5, file: 'audio-v3/score' },
-    ...Object.fromEntries(phrases.map((cue) => [cue, { gain: 0.5, file: 'audio-v3/theme-' + cue }])),
-    battle: { gain: 0.5, file: 'audio-v3/battle' },
-    drums: { gain: 0.5, file: 'audio-v3/drill' },
     hum: { gain: 0.4, file: 'audio-v3/hum' },
     wind: { gain: 0.4, file: 'audio-v3/wind' },
     cave: { gain: 0.4, file: 'audio-v3/cave' },
@@ -32,16 +27,7 @@ export const mix = {
   routes: {
     'orbit.auto': { slot: 'ballistic' },
     'orbit.gatling': { slot: 'rotary' },
-    'orbit.dust': { slot: 'gritstep' },
-    'orbit.score.title.0': { slot: 'score' },
-    ...Object.fromEntries(phrases.map((cue) => ['orbit.score.' + cue + '.0', { slot: cue }])),
-    'orbit.score.hunt.0': { slot: 'battle' },
-    'orbit.score.hunt.1': { slot: null, reason: 'merged percussion' },
-    'orbit.score.bulwark.0': { slot: 'battle' },
-    'orbit.score.bulwark.1': { slot: null, reason: 'merged percussion' },
-    // Only this fixture gives a cue percussion of its own, to keep that path tested.
-    'orbit.score.siege.0': { slot: 'battle' },
-    'orbit.score.siege.1': { slot: 'drums' },
+    'orbit.heal': { slot: 'heal' },
     'orbit.room.bridge': { slot: 'hum' },
     'orbit.room.flats': { slot: 'wind' },
     'orbit.room.gallery': { slot: 'cave' },
@@ -67,9 +53,6 @@ const studioMix = {
   routes: {},
 };
 const LENGTHS: Readonly<Record<string, number>> = {
-  'audio-v3/score': 19.2,
-  'audio-v3/battle': 38.4,
-  'audio-v3/drill': 38.4,
   'audio-v3/hum': 25.6,
   'freesound/hum': 12.5,
   'freesound/survey.room': 25.6,
@@ -167,17 +150,26 @@ export function studio(recorded: Readonly<Record<string, number>> = {}) {
       voices.push(voice);
       return voice;
     },
-    createBuffer: testBuffer,
+    // A track of the album is cut into a buffer of its own, told by the sample it starts on.
+    createBuffer(numberOfChannels: number, length: number, sampleRate: number) {
+      const made = testBuffer(numberOfChannels, length, sampleRate);
+      return Object.defineProperty(made, 'file', { get: () => tracks[Math.round(made.getChannelData(0)[0]! * 1000)] });
+    },
     decodeAudioData(bytes: ArrayBuffer) {
       const file = labels[new Uint8Array(bytes)[0]!]!;
       decoded.push(file);
-      if (file.startsWith('v6/')) {
-        const take = this.createBuffer(2, 20 * rate, rate);
-        for (const side of [0, 1]) take.getChannelData(side)[Math.round(0.05 * rate)] = 1;
+      if (file.startsWith('album/')) {
+        const take = testBuffer(2, 40 * rate, rate);
+        const pilot = Math.round(0.05 * rate);
+        // Its drums add nothing to a track's first sample, so the two together still tell the track.
+        const own = file.endsWith('.drums') ? 0 : tracks.push(file) - 1;
+        for (const side of [0, 1]) {
+          take.getChannelData(side)[pilot] = 1;
+          take.getChannelData(side)[pilot + Math.round(0.3 * rate)] = own / 1000;
+        }
         return Promise.resolve({ ...take, file });
       }
-      const duration =
-        LENGTHS[file] ?? (file.startsWith('studio/orbit.room.') ? 25.6 : file.startsWith('audio-v3/theme-') ? 19.2 : 1);
+      const duration = LENGTHS[file] ?? (file.startsWith('studio/orbit.room.') ? 25.6 : 1);
       const length = Math.round(duration * rate);
       // The metal step is mono, as most of the mix is; the rest are stereo.
       const numberOfChannels = file === 'effects:metalstep' ? 1 : 2;
@@ -193,6 +185,8 @@ export function studio(recorded: Readonly<Record<string, number>> = {}) {
       return Promise.resolve();
     },
   };
+  // The album's tracks decoded, by the mark each starts on; none is 0, as a silent buffer is no track.
+  const tracks: string[] = [''];
   // What each first byte decodes as: a file, or an effect cut from the pack.
   const labels: string[] = [];
   function load(name: ArtName) {

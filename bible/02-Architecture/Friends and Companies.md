@@ -55,7 +55,7 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
 
 - Players in the city can read each other's usernames, which is what a friend is added by. A username alone signs no
   one in.
-- Blocking a player does not hide them in the city, nor take them out of a Company both are in: its leader can, or
-  either can leave.
+- Blocking a player does not hide them in the city or around a planet, nor take them out of a Company both are in: its
+  leader can, or either can leave.
 - Every friend and Company member can see that a player is playing, and that they are in Sol Court.
 - The missions of four will use a Company once they are made.

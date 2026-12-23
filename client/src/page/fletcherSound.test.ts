@@ -69,7 +69,7 @@ function loader(hull: Promise<ArrayBuffer>): LoadAudio {
       return manifest({
         revision: 3,
         sequences: {},
-        slots: { metalstep: { gain: 1, file: 'audio-v3/score' } },
+        slots: { metalstep: { gain: 1, file: 'audio-v3/engine' } },
         routes: { 'orbit.strafe': { slot: 'metalstep' } },
       });
     return new ArrayBuffer(1);

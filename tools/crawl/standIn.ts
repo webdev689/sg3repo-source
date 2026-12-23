@@ -115,7 +115,7 @@ function passage() {
   return { bytes, count: mesh.corners.length };
 }
 
-/** A ship's parts. The hull's are never drawn here, so it has no tile to paint. */
+/** A ship's parts, the hull's the passage's mesh in the hull's own colours. */
 const parts = (ext: boolean) => ({
   ext,
   name: 'IRON VOW',
@@ -127,9 +127,9 @@ const parts = (ext: boolean) => ({
     seed: 9627,
     wear: 43,
     tiles: Object.fromEntries(
-      Object.entries(ext ? {} : slots).map(([name, slot]) =>
-        tile(slot, name, name === 'litWhite' ? { emission: true } : {}),
-      ),
+      Object.entries(slots)
+        .filter(([name]) => !ext || name !== 'screenMap')
+        .map(([name, slot]) => tile(slot, name, name === 'litWhite' ? { emission: true } : {})),
     ),
   },
 });

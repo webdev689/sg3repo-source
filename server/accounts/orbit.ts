@@ -1,0 +1,104 @@
+/**
+ * Whose vessels are round a planet together: up to `ORBIT_PLACES` players, each aboard their own vessel or their
+ * Company's, which has a place there as long as one of them says they are aboard. All others see of it is read from its
+ * players' files, so a page says only which commander is on deck.
+ */
+
+import { ORBIT_PLACES, slotOf } from '../../shared/rooms/roomNames.ts';
+import { companyOf } from './companies.ts';
+import type { Db } from './database.ts';
+import { bodyOf, json, refused } from './http.ts';
+import type { Asked } from './routes.ts';
+import type { Session } from './sessions.ts';
+import { commanderOf } from './vessels.ts';
+
+/** How long a player's word that they are aboard lasts: three of their game's, which says so each half minute. */
+export const ORBIT_MS = 100_000;
+/** How near its end it is written again: every other one of the game's, as each is a row. */
+const AGAIN_MS = 60_000;
+
+/** A vessel others see: its place, how it looks, and who is aboard, each by their username (null for a guest). */
+interface Neighbour {
+  readonly place: number;
+  readonly name: string;
+  readonly livery: number;
+  readonly pledge: string | null;
+  readonly crew: { readonly account: string | null; readonly name: string }[];
+}
+
+/** Keeps that `account` is on the deck with the commander in `slot`, and answers the place their vessel has and the
+ *  other vessels round the planet with it. A commander whose file has no vessel yet is round none. */
+export async function orbit(
+  database: Db,
+  account: string,
+  slot: number,
+  now: number,
+): Promise<{ readonly place: number; readonly ships: Neighbour[] }> {
+  const own = await commanderOf(database, account, slot);
+  if (!own) return { place: 0, ships: [] };
+  const leader = (await companyOf(database, account))?.leader ?? account;
+  // While a leader has no vessel yet, each member is aboard their own.
+  const theirs = leader === account ? null : await commanderOf(database, leader);
+  const [ship, { planet, vessel }] = theirs ? [leader, theirs] : [account, own];
+  // One statement, so two who come at once are not given one place: that their vessel has already, unless another has
+  // it too, else the lowest free in the copy the player is in, or the first with room for them. A Company is never
+  // parted, so its members may take a copy past its fifty players, though not past fifty vessels.
+  // shortcut: friends are not brought to one copy, until more than one copy fills.
+  await database
+    .prepare(
+      `INSERT INTO orbits (account_id, ship, planet, copy, place, callsign, vessel, livery, pledge, until)
+       WITH RECURSIVE near AS (SELECT account_id = ?1 AS own, ship, copy, place FROM orbits
+           WHERE planet = ?3 AND until > ?8),
+         held AS (SELECT copy, place FROM near WHERE ship = ?2 AND NOT EXISTS (SELECT 1 FROM near AS other
+           WHERE other.copy = near.copy AND other.place = near.place AND other.ship != ?2) LIMIT 1),
+         room (copy) AS (SELECT coalesce((SELECT copy FROM held),
+           (SELECT copy FROM near GROUP BY copy HAVING sum(NOT own) < ${ORBIT_PLACES}
+             ORDER BY max(own) DESC, copy LIMIT 1),
+           (SELECT max(copy) + 1 FROM near), 0)),
+         spots (place) AS (SELECT 0 UNION ALL SELECT place + 1 FROM spots WHERE place < ${ORBIT_PLACES - 1})
+       SELECT ?1, ?2, ?3, copy, coalesce((SELECT place FROM held), (SELECT min(place) FROM spots
+         WHERE place NOT IN (SELECT place FROM near WHERE near.copy = room.copy AND NOT own))), ?4, ?5, ?6, ?7, ?9
+       FROM room WHERE true
+       ON CONFLICT (account_id) DO UPDATE SET ship = excluded.ship, planet = excluded.planet, copy = excluded.copy,
+         place = excluded.place, callsign = excluded.callsign, vessel = excluded.vessel, livery = excluded.livery,
+         pledge = excluded.pledge, until = excluded.until
+       WHERE until < ?10 OR (ship, planet, callsign, vessel, livery, pledge)
+         IS NOT (excluded.ship, excluded.planet, excluded.callsign, excluded.vessel, excluded.livery, excluded.pledge)`,
+    )
+    .bind(
+      ...[account, ship, planet, own.callsign, vessel.name, vessel.livery, vessel.pledge],
+      ...[now, now + ORBIT_MS, now + AGAIN_MS],
+    )
+    .run();
+  const { results } = await database
+    .prepare(
+      `SELECT ship, place, callsign, vessel, livery, pledge, username AS account FROM orbits
+       JOIN accounts ON accounts.id = account_id WHERE until > ?2
+       AND (planet, copy) = (SELECT planet, copy FROM orbits WHERE account_id = ?1)
+       ORDER BY place, account_id = ship DESC, account_id`,
+    )
+    .bind(account, now)
+    .all<
+      Record<'ship' | 'callsign' | 'vessel', string> &
+        Record<'place' | 'livery', number> &
+        Record<'pledge' | 'account', string | null>
+    >();
+  const ships = new Map<string, Neighbour>();
+  for (const row of results) {
+    const known = ships.get(row.ship);
+    const crew = known?.crew ?? [];
+    crew.push({ account: row.account, name: row.callsign });
+    if (!known)
+      ships.set(row.ship, { place: row.place, name: row.vessel, livery: row.livery, pledge: row.pledge, crew });
+  }
+  const place = ships.get(ship)?.place ?? 0;
+  ships.delete(ship);
+  return { place, ships: [...ships.values()] };
+}
+
+/** The player's game says which commander is on deck, and is told whose vessels are round the planet with theirs. */
+export async function askOrbit({ request, deps, now }: Asked, { account }: Session): Promise<Response> {
+  const slot = slotOf((await bodyOf(request))?.['slot']);
+  if (slot === null) return refused(400, 'Name the commander on deck.');
+  return json(await orbit(deps.database, account, slot, now));
+}

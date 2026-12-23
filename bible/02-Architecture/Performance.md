@@ -51,6 +51,10 @@ On headless Chromium at 1280×720, with a software GPU, on a 4-core machine, pla
 | A read back of the held weapon's cel, in a fight | about 120 ms, waiting on the GPU | under 1 ms |
 | From the worker's start to the end of loading | 4.1 s | 1.8 s |
 
+The deck with 49 other vessels around the planet, on the same machine: its frame took 1.37 s against 1.32 s with none,
+which is within the spread between two runs, and the game thread's part 0.45 ms against 0.41. Drawing one vessel's
+picture took the thread about 30 ms, once for each.
+
 Every beat of the campaign and the drills drew the same within 2/255 a channel, the browser's smoothing of the 2D
 layer, but for the rifle on the floor, which is drawn at random from run to run.
 
