@@ -46,6 +46,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
+- **Playing together, Sol Court first**: the intro stays solo, the city holds 16, a mission and a vessel four
+  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]). Each player
+  still plays alone in the one placeholder room, whose 16 places nothing shares yet, and the city's walk is the page's
+  own, so the room does not know where anyone stands. No Shores' shared town, groups and invites come over for it
+  ([[Porting from No Shores]]).
 - **The audio pass** ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]): the owner's recordings
   are in, the soldiers' falls too, and what was silent has its sounds, and Sol Court has its recorded market,
   mixed into its music by the freesound workflow ([[Picking Sounds on Freesound]]).
