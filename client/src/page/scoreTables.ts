@@ -27,6 +27,25 @@ export class Wobble {
   }
 }
 
+/** Which of a sound's takes plays: each once, in a new order every round, and never one twice running. */
+export class Takes {
+  private readonly wobble = new Wobble();
+  private readonly rounds = new Map<string, { left: string[]; last?: string }>();
+
+  next(name: string, takes: readonly string[]): string | undefined {
+    if (takes.length < 2) return takes[0];
+    let round = this.rounds.get(name);
+    if (!round) this.rounds.set(name, (round = { left: [] }));
+    const { last } = round;
+    if (!round.left.length) round.left = [...takes];
+    const open = round.left.filter((take) => take !== last);
+    const take = open[Math.floor(this.wobble.next() * open.length)]!;
+    round.left = round.left.filter((other) => other !== take);
+    round.last = take;
+    return take;
+  }
+}
+
 /** Use one contact clock across weapons, camera views and surfaces. */
 export class Contacts {
   private feet = 0;

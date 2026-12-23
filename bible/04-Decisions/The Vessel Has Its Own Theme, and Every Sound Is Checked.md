@@ -41,6 +41,9 @@ code in headless Chromium. Measured, not judged by ear.
 Left as they were: the guns' shots, the voices, the music of the wreck, the menus, the enemies' footsteps, and the
 owner's other turn-downs.
 
+The vessel's theme was made again on 23 December
+([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]); the rest stands.
+
 Links: [[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]],
 [[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], [[The Hollow Orbit's Parts]],
 [[Changing a Sound]]

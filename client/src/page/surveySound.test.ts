@@ -18,7 +18,7 @@ test('survey joins a late escort on the ambience bus and a skip retires all repo
   await score.ready();
   assert.equal(score.state().effects, 0, 'late bytes wait for a live offset');
   const bed = voices.find((voice) => voice.buffer?.file === 'freesound/survey.room');
-  assert.equal(voices.find((voice) => voice.buffer?.file === 'audio-v3/theme-survey')?.loop, false);
+  assert.equal(voices.find((voice) => voice.buffer?.file === 'album/survey')?.loop, true);
   assert.ok(bed?.next?.next);
   const tone = bed.next.next;
   assert.equal(tone.type, 'lowpass');
