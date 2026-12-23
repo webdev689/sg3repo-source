@@ -32,6 +32,7 @@ Each is the owner's to change.
 | --- | --- |
 | When the type is chosen | As it is called down. A Meerkat keeps the gun it came with |
 | What a type is called | The Meerkat Autocannon, the Meerkat Cannon and the Meerkat Launcher |
-| Its speed, its guns' damage and their heat or reload | The trial's own, to try it with |
+| Its guns' damage and their heat or reload | The trial's own, to try it with |
 
-Links: [[Game Design]], [[Vehicles Are Only Seen From Outside]], [[What the Vessel Unlocks and Upgrades]]
+Links: [[Game Design]], [[The Meerkat Is Slower Than the Panther and Keeps Its Size]],
+[[Vehicles Are Only Seen From Outside]], [[What the Vessel Unlocks and Upgrades]]
