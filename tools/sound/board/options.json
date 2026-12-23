@@ -1085,15 +1085,44 @@
       "options": [
         {
           "id": "bwSeed.751338",
-          "words": "A quick, wet burst of slime",
+          "words": "Four quick, wet bursts of slime",
           "freesound": 751338,
           "title": "Slime Attack 1",
           "author": "qubodup",
-          "cut": [0, 0.3],
+          "cut": [0, 0.36],
           "mono": true,
           "gain": -5.7,
           "fade": 0.1,
-          "set": { "recording": "bwSeed.751338", "level": 2.92 }
+          "others": [
+            {
+              "freesound": 751339,
+              "title": "Slime Attack 2",
+              "author": "qubodup",
+              "cut": [0, 0.245],
+              "mono": true,
+              "gain": -5.9,
+              "fade": 0.1
+            },
+            {
+              "freesound": 751341,
+              "title": "Slime Jump 1",
+              "author": "qubodup",
+              "cut": [0, 0.16],
+              "mono": true,
+              "gain": -3.9,
+              "fade": 0.1
+            },
+            {
+              "freesound": 751342,
+              "title": "Slime Jump 2",
+              "author": "qubodup",
+              "cut": [0, 0.185],
+              "mono": true,
+              "gain": -6.3,
+              "fade": 0.1
+            }
+          ],
+          "set": { "recording": "bwSeed.751338", "level": 2.92, "takes": [0, 0.6, 3.9, 2.6] }
         },
         {
           "id": "bwSeed.55234",
@@ -1930,6 +1959,1227 @@
           "gain": 6.3,
           "fade": 0.3,
           "set": { "recording": "dialogue.scream.609973", "seconds": 1.21, "level": -1.7 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["husk"],
+      "query": "monster snarl",
+      "options": [
+        {
+          "id": "husk.growl.443405",
+          "words": "A heavy beast: five snarls",
+          "freesound": 443405,
+          "title": "monster-snarl-5.ogg",
+          "author": "Darsycho",
+          "cut": [2.044, 1.2],
+          "mono": true,
+          "gain": -4.4,
+          "fade": 0.3,
+          "others": [
+            {
+              "freesound": 443405,
+              "title": "monster-snarl-5.ogg",
+              "author": "Darsycho",
+              "cut": [8.919, 1.2],
+              "mono": true,
+              "gain": -4.2,
+              "fade": 0.3
+            },
+            {
+              "freesound": 443405,
+              "title": "monster-snarl-5.ogg",
+              "author": "Darsycho",
+              "cut": [10.954, 1.2],
+              "mono": true,
+              "gain": -3.6,
+              "fade": 0.3
+            },
+            {
+              "freesound": 443405,
+              "title": "monster-snarl-5.ogg",
+              "author": "Darsycho",
+              "cut": [13.079, 1.2],
+              "mono": true,
+              "gain": -4.1,
+              "fade": 0.3
+            },
+            {
+              "freesound": 443405,
+              "title": "monster-snarl-5.ogg",
+              "author": "Darsycho",
+              "cut": [15.039, 1.2],
+              "mono": true,
+              "gain": -3.9,
+              "fade": 0.3
+            }
+          ],
+          "set": {
+            "recording": "husk.growl.443405",
+            "lifts": true,
+            "level": 7.22,
+            "takes": [0, -1.7, -2, -2, -0.1],
+            "hits": 0.2
+          }
+        },
+        {
+          "id": "husk.growl.213509",
+          "words": "A rotting man: five rasping cries",
+          "freesound": 213509,
+          "title": "Zombie Attack",
+          "author": "soykevin",
+          "cut": [3.559, 1],
+          "mono": true,
+          "gain": -5.6,
+          "fade": 0.15,
+          "others": [
+            {
+              "freesound": 213509,
+              "title": "Zombie Attack",
+              "author": "soykevin",
+              "cut": [4.55, 0.5],
+              "mono": true,
+              "gain": 4.1,
+              "fade": 0.1
+            },
+            {
+              "freesound": 213509,
+              "title": "Zombie Attack",
+              "author": "soykevin",
+              "cut": [5.634, 0.341],
+              "mono": true,
+              "gain": -5.5,
+              "fade": 0.08
+            },
+            {
+              "freesound": 213509,
+              "title": "Zombie Attack",
+              "author": "soykevin",
+              "cut": [6.264, 0.446],
+              "mono": true,
+              "gain": -2.3,
+              "fade": 0.1
+            },
+            {
+              "freesound": 213509,
+              "title": "Zombie Attack",
+              "author": "soykevin",
+              "cut": [6.909, 0.8],
+              "mono": true,
+              "gain": 3.9,
+              "fade": 0.2
+            }
+          ],
+          "set": { "recording": "husk.growl.213509", "lifts": true, "level": 4.82, "takes": [0, 3.4, 9.9, 4.1, 1.9] }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["foe.huskCall"],
+      "query": "troll idle",
+      "options": [
+        {
+          "id": "husk.call.442115",
+          "words": "A big beast’s low growls",
+          "freesound": 442115,
+          "title": "troll idle noises.wav",
+          "author": "Darsycho",
+          "cut": [6.919, 1.5],
+          "mono": true,
+          "gain": -2.6,
+          "fade": 0.4,
+          "others": [
+            {
+              "freesound": 442115,
+              "title": "troll idle noises.wav",
+              "author": "Darsycho",
+              "cut": [21.689, 1.1],
+              "mono": true,
+              "gain": -5.7,
+              "fade": 0.3
+            },
+            {
+              "freesound": 442115,
+              "title": "troll idle noises.wav",
+              "author": "Darsycho",
+              "cut": [22.85, 1.1],
+              "mono": true,
+              "gain": -1.5,
+              "fade": 0.3
+            },
+            {
+              "freesound": 442115,
+              "title": "troll idle noises.wav",
+              "author": "Darsycho",
+              "cut": [3.919, 1.6],
+              "mono": true,
+              "gain": 1.7,
+              "fade": 0.4
+            },
+            {
+              "freesound": 442115,
+              "title": "troll idle noises.wav",
+              "author": "Darsycho",
+              "cut": [14.124, 1.6],
+              "mono": true,
+              "gain": -3.4,
+              "fade": 0.4
+            }
+          ],
+          "set": { "recording": "husk.call.442115", "level": -1.4, "takes": [0, -0.1, -0.5, -1.8, -1.9], "hits": 0.3 }
+        },
+        {
+          "id": "husk.call.470900",
+          "words": "Wet, heavy breathing",
+          "freesound": 470900,
+          "title": "Monster breathing.wav",
+          "author": "Zrte",
+          "cut": [0.984, 1.3],
+          "mono": true,
+          "gain": 16.9,
+          "fade": 0.3,
+          "others": [
+            {
+              "freesound": 470900,
+              "title": "Monster breathing.wav",
+              "author": "Zrte",
+              "cut": [8.039, 1.1],
+              "mono": true,
+              "gain": 16.6,
+              "fade": 0.3
+            },
+            {
+              "freesound": 470900,
+              "title": "Monster breathing.wav",
+              "author": "Zrte",
+              "cut": [10.094, 0.336],
+              "mono": true,
+              "gain": 14.2,
+              "fade": 0.1
+            },
+            {
+              "freesound": 470900,
+              "title": "Monster breathing.wav",
+              "author": "Zrte",
+              "cut": [10.534, 0.776],
+              "mono": true,
+              "gain": 29.7,
+              "fade": 0.2
+            }
+          ],
+          "set": { "recording": "husk.call.470900", "level": -1.4, "takes": [0, -3, 2.7, 0.8] }
+        },
+        {
+          "id": "husk.call.689240",
+          "words": "Quick, angry snorts",
+          "freesound": 689240,
+          "title": "Loud breathing and snorting monster",
+          "author": "AppleCorey",
+          "cut": [2.809, 0.356],
+          "mono": true,
+          "gain": 9.9,
+          "fade": 0.1,
+          "others": [
+            {
+              "freesound": 689240,
+              "title": "Loud breathing and snorting monster",
+              "author": "AppleCorey",
+              "cut": [4.664, 0.301],
+              "mono": true,
+              "gain": 9.2,
+              "fade": 0.1
+            },
+            {
+              "freesound": 689240,
+              "title": "Loud breathing and snorting monster",
+              "author": "AppleCorey",
+              "cut": [8.119, 0.261],
+              "mono": true,
+              "gain": 7.2,
+              "fade": 0.08
+            },
+            {
+              "freesound": 689240,
+              "title": "Loud breathing and snorting monster",
+              "author": "AppleCorey",
+              "cut": [9.204, 0.281],
+              "mono": true,
+              "gain": 7.7,
+              "fade": 0.08
+            },
+            {
+              "freesound": 689240,
+              "title": "Loud breathing and snorting monster",
+              "author": "AppleCorey",
+              "cut": [11.279, 0.381],
+              "mono": true,
+              "gain": 3.2,
+              "fade": 0.1
+            }
+          ],
+          "set": { "recording": "husk.call.689240", "level": 1.9, "takes": [0, 0.5, -0.7, -1.3, -1.6] }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["foe.huskHurt"],
+      "query": "zombie pain",
+      "options": [
+        {
+          "id": "husk.hurt.633193",
+          "words": "A dead man’s cries of pain",
+          "freesound": 633193,
+          "title": "zombie pains.wav",
+          "author": "VHBC",
+          "cut": [0.524, 1],
+          "mono": true,
+          "gain": 8.2,
+          "fade": 0.3,
+          "others": [
+            {
+              "freesound": 633193,
+              "title": "zombie pains.wav",
+              "author": "VHBC",
+              "cut": [2.389, 1],
+              "mono": true,
+              "gain": 5.9,
+              "fade": 0.3
+            },
+            {
+              "freesound": 633193,
+              "title": "zombie pains.wav",
+              "author": "VHBC",
+              "cut": [6.014, 0.35],
+              "mono": true,
+              "gain": 20,
+              "fade": 0.08
+            },
+            {
+              "freesound": 633193,
+              "title": "zombie pains.wav",
+              "author": "VHBC",
+              "cut": [7.414, 1],
+              "mono": true,
+              "gain": 8.5,
+              "fade": 0.3
+            }
+          ],
+          "set": { "recording": "husk.hurt.633193", "level": 0.4, "takes": [0, 0.5, 4.8, -0.2] }
+        },
+        {
+          "id": "husk.hurt.671190",
+          "words": "Short, deep grunts",
+          "freesound": 671190,
+          "title": "Monster Death Noises",
+          "author": "EwanPenman11",
+          "cut": [3.749, 0.456],
+          "mono": true,
+          "gain": 7,
+          "fade": 0.12,
+          "others": [
+            {
+              "freesound": 671190,
+              "title": "Monster Death Noises",
+              "author": "EwanPenman11",
+              "cut": [5.124, 0.461],
+              "mono": true,
+              "gain": 10.3,
+              "fade": 0.12
+            },
+            {
+              "freesound": 671190,
+              "title": "Monster Death Noises",
+              "author": "EwanPenman11",
+              "cut": [6.934, 0.346],
+              "mono": true,
+              "gain": 2.6,
+              "fade": 0.1
+            },
+            {
+              "freesound": 671190,
+              "title": "Monster Death Noises",
+              "author": "EwanPenman11",
+              "cut": [0.124, 0.756],
+              "mono": true,
+              "gain": 10.9,
+              "fade": 0.2
+            }
+          ],
+          "set": { "recording": "husk.hurt.671190", "level": 3.6, "takes": [0, 0, -0.7, -0.9], "hits": 0.2 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["down"],
+      "query": "monster death",
+      "options": [
+        {
+          "id": "husk.down.671190",
+          "words": "Two deep, dying groans",
+          "freesound": 671190,
+          "title": "Monster Death Noises",
+          "author": "EwanPenman11",
+          "cut": [1.629, 0.981],
+          "mono": true,
+          "gain": 6.1,
+          "fade": 0.3,
+          "others": [
+            {
+              "freesound": 671190,
+              "title": "Monster Death Noises",
+              "author": "EwanPenman11",
+              "cut": [8.184, 1.3],
+              "mono": true,
+              "gain": 9.1,
+              "fade": 0.4
+            }
+          ],
+          "set": { "recording": "husk.down.671190", "level": 9.32, "takes": [0, -1.8] }
+        },
+        {
+          "id": "husk.down.242069",
+          "words": "A dead man’s last moans",
+          "freesound": 242069,
+          "title": "Zombie Moan.mp3",
+          "author": "ketamineface",
+          "cut": [1.939, 1.4],
+          "mono": true,
+          "gain": 2.9,
+          "fade": 0.4,
+          "others": [
+            {
+              "freesound": 242069,
+              "title": "Zombie Moan.mp3",
+              "author": "ketamineface",
+              "cut": [0.45, 0.7],
+              "mono": true,
+              "gain": 7.8,
+              "fade": 0.2
+            }
+          ],
+          "set": { "recording": "husk.down.242069", "level": 5.32, "takes": [0, 4.3], "hits": 0.2 }
+        },
+        {
+          "id": "husk.down.804461",
+          "words": "A beast’s long, failing breath",
+          "freesound": 804461,
+          "title": "zombie growl 2",
+          "author": "OozerName",
+          "cut": [0.3, 1.4],
+          "mono": true,
+          "gain": 4,
+          "fade": 0.4,
+          "set": { "recording": "husk.down.804461", "level": 4.82, "hits": 0.25 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["foe.huskStep"],
+      "query": "wet footsteps",
+      "options": [
+        {
+          "id": "husk.step.253735",
+          "words": "Wet, heavy steps on metal",
+          "freesound": 253735,
+          "title": "Wet Metal Footsteps",
+          "author": "Kodack",
+          "cut": [0, 0.28],
+          "mono": true,
+          "gain": -5.5,
+          "fade": 0.1,
+          "others": [
+            {
+              "freesound": 253735,
+              "title": "Wet Metal Footsteps",
+              "author": "Kodack",
+              "cut": [1.874, 0.26],
+              "mono": true,
+              "gain": -6.2,
+              "fade": 0.1
+            },
+            {
+              "freesound": 253735,
+              "title": "Wet Metal Footsteps",
+              "author": "Kodack",
+              "cut": [3.904, 0.28],
+              "mono": true,
+              "gain": -6.1,
+              "fade": 0.1
+            },
+            {
+              "freesound": 253735,
+              "title": "Wet Metal Footsteps",
+              "author": "Kodack",
+              "cut": [8.184, 0.28],
+              "mono": true,
+              "gain": -6.1,
+              "fade": 0.1
+            },
+            {
+              "freesound": 253735,
+              "title": "Wet Metal Footsteps",
+              "author": "Kodack",
+              "cut": [10.184, 0.27],
+              "mono": true,
+              "gain": -6.2,
+              "fade": 0.1
+            },
+            {
+              "freesound": 253735,
+              "title": "Wet Metal Footsteps",
+              "author": "Kodack",
+              "cut": [12.684, 0.226],
+              "mono": true,
+              "gain": -6.3,
+              "fade": 0.08
+            }
+          ],
+          "set": { "recording": "husk.step.253735", "level": -7.56, "takes": [0, -0.9, -1.1, -1, -0.8, -1.7] }
+        },
+        {
+          "id": "husk.step.76932",
+          "words": "Bare feet, heavy",
+          "freesound": 76932,
+          "title": "heavy barefoot on wood_bip.wav",
+          "author": "iggy1345",
+          "cut": [1.724, 0.24],
+          "mono": true,
+          "gain": 1.1,
+          "fade": 0.08,
+          "others": [
+            {
+              "freesound": 76932,
+              "title": "heavy barefoot on wood_bip.wav",
+              "author": "iggy1345",
+              "cut": [2.809, 0.28],
+              "mono": true,
+              "gain": 7.7,
+              "fade": 0.1
+            },
+            {
+              "freesound": 76932,
+              "title": "heavy barefoot on wood_bip.wav",
+              "author": "iggy1345",
+              "cut": [3.669, 0.24],
+              "mono": true,
+              "gain": 4.5,
+              "fade": 0.08
+            },
+            {
+              "freesound": 76932,
+              "title": "heavy barefoot on wood_bip.wav",
+              "author": "iggy1345",
+              "cut": [7.449, 0.25],
+              "mono": true,
+              "gain": 11.9,
+              "fade": 0.08
+            }
+          ],
+          "set": { "recording": "husk.step.76932", "level": -4.06, "takes": [0, 0.4, 3.8, -3.1] }
+        },
+        {
+          "id": "husk.step.338106",
+          "words": "Bare feet slapping wet tile",
+          "freesound": 338106,
+          "title": "Footsteps, barefoot on wet tile.wav",
+          "author": "SpliceSound",
+          "cut": [1.639, 0.22],
+          "mono": true,
+          "gain": 19.2,
+          "fade": 0.08,
+          "others": [
+            {
+              "freesound": 338106,
+              "title": "Footsteps, barefoot on wet tile.wav",
+              "author": "SpliceSound",
+              "cut": [3.909, 0.21],
+              "mono": true,
+              "gain": 25.4,
+              "fade": 0.08
+            },
+            {
+              "freesound": 338106,
+              "title": "Footsteps, barefoot on wet tile.wav",
+              "author": "SpliceSound",
+              "cut": [4.379, 0.26],
+              "mono": true,
+              "gain": 11.2,
+              "fade": 0.08
+            },
+            {
+              "freesound": 338106,
+              "title": "Footsteps, barefoot on wet tile.wav",
+              "author": "SpliceSound",
+              "cut": [9.084, 0.15],
+              "mono": true,
+              "gain": 15.2,
+              "fade": 0.05
+            },
+            {
+              "freesound": 338106,
+              "title": "Footsteps, barefoot on wet tile.wav",
+              "author": "SpliceSound",
+              "cut": [10.754, 0.176],
+              "mono": true,
+              "gain": 13.9,
+              "fade": 0.06
+            }
+          ],
+          "set": { "recording": "husk.step.338106", "level": -9.66, "takes": [0, 3, 6.8, 7.1, 4.8] }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["skitter"],
+      "query": "insect screech",
+      "options": [
+        {
+          "id": "skitter.cry.876254",
+          "words": "An alien insect: five sharp cries",
+          "freesound": 876254,
+          "title": "Alien Insect Sounds",
+          "author": "gettinsomegamesounds",
+          "cut": [8.754, 0.36],
+          "mono": true,
+          "gain": 5.5,
+          "fade": 0.08,
+          "others": [
+            {
+              "freesound": 876254,
+              "title": "Alien Insect Sounds",
+              "author": "gettinsomegamesounds",
+              "cut": [9.804, 0.36],
+              "mono": true,
+              "gain": 0.2,
+              "fade": 0.08
+            },
+            {
+              "freesound": 876254,
+              "title": "Alien Insect Sounds",
+              "author": "gettinsomegamesounds",
+              "cut": [10.774, 0.42],
+              "mono": true,
+              "gain": 2.2,
+              "fade": 0.1
+            },
+            {
+              "freesound": 876254,
+              "title": "Alien Insect Sounds",
+              "author": "gettinsomegamesounds",
+              "cut": [11.769, 0.44],
+              "mono": true,
+              "gain": 0.3,
+              "fade": 0.1
+            },
+            {
+              "freesound": 876254,
+              "title": "Alien Insect Sounds",
+              "author": "gettinsomegamesounds",
+              "cut": [13, 0.55],
+              "mono": true,
+              "gain": 10.3,
+              "fade": 0.12
+            }
+          ],
+          "set": {
+            "recording": "skitter.cry.876254",
+            "lifts": true,
+            "level": 2.82,
+            "takes": [0, 2.1, 0.4, 2.3, -5.6],
+            "hits": 0.25
+          }
+        },
+        {
+          "id": "skitter.cry.554043",
+          "words": "An angry rodent: five squeals",
+          "freesound": 554043,
+          "title": "Chipmunk - rodent - rat - squirrel angry or chattering",
+          "author": "CGVega",
+          "cut": [6.489, 0.5],
+          "mono": true,
+          "gain": -1.2,
+          "fade": 0.1,
+          "others": [
+            {
+              "freesound": 554043,
+              "title": "Chipmunk - rodent - rat - squirrel angry or chattering",
+              "author": "CGVega",
+              "cut": [9.299, 0.65],
+              "mono": true,
+              "gain": -3.2,
+              "fade": 0.12
+            },
+            {
+              "freesound": 554043,
+              "title": "Chipmunk - rodent - rat - squirrel angry or chattering",
+              "author": "CGVega",
+              "cut": [10.599, 0.9],
+              "mono": true,
+              "gain": -0.8,
+              "fade": 0.15
+            },
+            {
+              "freesound": 554043,
+              "title": "Chipmunk - rodent - rat - squirrel angry or chattering",
+              "author": "CGVega",
+              "cut": [3.779, 0.57],
+              "mono": true,
+              "gain": -2.9,
+              "fade": 0.1
+            },
+            {
+              "freesound": 554043,
+              "title": "Chipmunk - rodent - rat - squirrel angry or chattering",
+              "author": "CGVega",
+              "cut": [12.484, 0.42],
+              "mono": true,
+              "gain": -2,
+              "fade": 0.08
+            }
+          ],
+          "set": { "recording": "skitter.cry.554043", "lifts": true, "level": -2.98, "takes": [0, -0.6, 1.6, 1.8, 2.4] }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["foe.skitterCall"],
+      "query": "spider chatter",
+      "options": [
+        {
+          "id": "skitter.call.202108",
+          "words": "A big spider’s clicking",
+          "freesound": 202108,
+          "title": "Spider Chattering.wav",
+          "author": "spookymodem",
+          "cut": [1.564, 0.191],
+          "mono": true,
+          "gain": 9.8,
+          "fade": 0.05,
+          "others": [
+            {
+              "freesound": 202108,
+              "title": "Spider Chattering.wav",
+              "author": "spookymodem",
+              "cut": [2.309, 0.37],
+              "mono": true,
+              "gain": 10.2,
+              "fade": 0.08
+            },
+            {
+              "freesound": 202108,
+              "title": "Spider Chattering.wav",
+              "author": "spookymodem",
+              "cut": [3.239, 0.34],
+              "mono": true,
+              "gain": 15.8,
+              "fade": 0.06
+            },
+            {
+              "freesound": 202108,
+              "title": "Spider Chattering.wav",
+              "author": "spookymodem",
+              "cut": [3.624, 0.35],
+              "mono": true,
+              "gain": 11.9,
+              "fade": 0.06
+            },
+            {
+              "freesound": 202108,
+              "title": "Spider Chattering.wav",
+              "author": "spookymodem",
+              "cut": [5.929, 0.29],
+              "mono": true,
+              "gain": 11.6,
+              "fade": 0.05
+            },
+            {
+              "freesound": 202108,
+              "title": "Spider Chattering.wav",
+              "author": "spookymodem",
+              "cut": [6.844, 0.32],
+              "mono": true,
+              "gain": 13.4,
+              "fade": 0.06
+            }
+          ],
+          "set": { "recording": "skitter.call.202108", "level": 5.1, "takes": [0, -5.7, -4.7, -3.4, -3.1, -3.2] }
+        },
+        {
+          "id": "skitter.call.876254",
+          "words": "An alien insect’s quiet clicks",
+          "freesound": 876254,
+          "title": "Alien Insect Sounds",
+          "author": "gettinsomegamesounds",
+          "cut": [0.349, 0.29],
+          "mono": true,
+          "gain": -2.7,
+          "fade": 0.06,
+          "others": [
+            {
+              "freesound": 876254,
+              "title": "Alien Insect Sounds",
+              "author": "gettinsomegamesounds",
+              "cut": [1.199, 0.2],
+              "mono": true,
+              "gain": -1.6,
+              "fade": 0.05
+            },
+            {
+              "freesound": 876254,
+              "title": "Alien Insect Sounds",
+              "author": "gettinsomegamesounds",
+              "cut": [3.619, 0.41],
+              "mono": true,
+              "gain": 10.5,
+              "fade": 0.08
+            },
+            {
+              "freesound": 876254,
+              "title": "Alien Insect Sounds",
+              "author": "gettinsomegamesounds",
+              "cut": [4.689, 0.41],
+              "mono": true,
+              "gain": 10,
+              "fade": 0.08
+            },
+            {
+              "freesound": 876254,
+              "title": "Alien Insect Sounds",
+              "author": "gettinsomegamesounds",
+              "cut": [7.819, 0.32],
+              "mono": true,
+              "gain": 7.9,
+              "fade": 0.06
+            }
+          ],
+          "set": { "recording": "skitter.call.876254", "level": 3.1, "takes": [0, 0.4, -8.9, -9.9, -6.8], "hits": 0.25 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["foe.skitterHurt"],
+      "query": "creature squeal",
+      "options": [
+        {
+          "id": "skitter.hurt.554043",
+          "words": "A rodent’s short squeals",
+          "freesound": 554043,
+          "title": "Chipmunk - rodent - rat - squirrel angry or chattering",
+          "author": "CGVega",
+          "cut": [4.394, 0.151],
+          "mono": true,
+          "gain": -0.9,
+          "fade": 0.04,
+          "others": [
+            {
+              "freesound": 554043,
+              "title": "Chipmunk - rodent - rat - squirrel angry or chattering",
+              "author": "CGVega",
+              "cut": [6.079, 0.34],
+              "mono": true,
+              "gain": -1.2,
+              "fade": 0.06
+            },
+            {
+              "freesound": 554043,
+              "title": "Chipmunk - rodent - rat - squirrel angry or chattering",
+              "author": "CGVega",
+              "cut": [1.484, 0.28],
+              "mono": true,
+              "gain": 0.5,
+              "fade": 0.06
+            },
+            {
+              "freesound": 554043,
+              "title": "Chipmunk - rodent - rat - squirrel angry or chattering",
+              "author": "CGVega",
+              "cut": [14.449, 0.236],
+              "mono": true,
+              "gain": -0.6,
+              "fade": 0.05
+            }
+          ],
+          "set": { "recording": "skitter.hurt.554043", "level": -2.5, "takes": [0, -0.9, 0.2, 0] }
+        },
+        {
+          "id": "skitter.hurt.876254",
+          "words": "An alien insect’s short cries",
+          "freesound": 876254,
+          "title": "Alien Insect Sounds",
+          "author": "gettinsomegamesounds",
+          "cut": [6.684, 0.18],
+          "mono": true,
+          "gain": 11.1,
+          "fade": 0.04,
+          "others": [
+            {
+              "freesound": 876254,
+              "title": "Alien Insect Sounds",
+              "author": "gettinsomegamesounds",
+              "cut": [7.819, 0.32],
+              "mono": true,
+              "gain": 7.9,
+              "fade": 0.06
+            },
+            {
+              "freesound": 876254,
+              "title": "Alien Insect Sounds",
+              "author": "gettinsomegamesounds",
+              "cut": [9.804, 0.36],
+              "mono": true,
+              "gain": 0.2,
+              "fade": 0.08
+            }
+          ],
+          "set": { "recording": "skitter.hurt.876254", "level": -0.3, "takes": [0, 0.6, 1.4] }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["skitterDown"],
+      "query": "creature death",
+      "options": [
+        {
+          "id": "skitter.down.788212",
+          "words": "One long, thin screech",
+          "freesound": 788212,
+          "title": "Screech",
+          "author": "Phorgador",
+          "cut": [0.224, 1.2],
+          "mono": true,
+          "gain": 0.9,
+          "fade": 0.4,
+          "set": { "recording": "skitter.down.788212", "level": -4.48, "hits": 0.2 }
+        },
+        {
+          "id": "skitter.down.554043",
+          "words": "A rodent’s last squeals",
+          "freesound": 554043,
+          "title": "Chipmunk - rodent - rat - squirrel angry or chattering",
+          "author": "CGVega",
+          "cut": [10.599, 0.95],
+          "mono": true,
+          "gain": -0.8,
+          "fade": 0.2,
+          "others": [
+            {
+              "freesound": 554043,
+              "title": "Chipmunk - rodent - rat - squirrel angry or chattering",
+              "author": "CGVega",
+              "cut": [9.299, 0.65],
+              "mono": true,
+              "gain": -3.2,
+              "fade": 0.15
+            }
+          ],
+          "set": { "recording": "skitter.down.554043", "level": -1.48, "takes": [0, -1.9] }
+        },
+        {
+          "id": "skitter.down.876254",
+          "words": "An alien insect’s last cries",
+          "freesound": 876254,
+          "title": "Alien Insect Sounds",
+          "author": "gettinsomegamesounds",
+          "cut": [14.124, 0.6],
+          "mono": true,
+          "gain": 10.1,
+          "fade": 0.15,
+          "others": [
+            {
+              "freesound": 876254,
+              "title": "Alien Insect Sounds",
+              "author": "gettinsomegamesounds",
+              "cut": [12.869, 0.6],
+              "mono": true,
+              "gain": 10.3,
+              "fade": 0.15
+            }
+          ],
+          "set": { "recording": "skitter.down.876254", "level": 0.62, "takes": [0, -3.2] }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["foe.skitterRun"],
+      "query": "bug crawling",
+      "options": [
+        {
+          "id": "skitter.run.266014",
+          "words": "A big bug crawling fast",
+          "freesound": 266014,
+          "title": "Fast Crawling Bu",
+          "author": "dasrealized",
+          "cut": [0.1, 0.55],
+          "mono": true,
+          "gain": 13.8,
+          "fade": 0.1,
+          "others": [
+            {
+              "freesound": 266014,
+              "title": "Fast Crawling Bu",
+              "author": "dasrealized",
+              "cut": [0.7, 0.55],
+              "mono": true,
+              "gain": 13.5,
+              "fade": 0.1
+            },
+            {
+              "freesound": 266014,
+              "title": "Fast Crawling Bu",
+              "author": "dasrealized",
+              "cut": [1.4, 0.55],
+              "mono": true,
+              "gain": 16.3,
+              "fade": 0.1
+            }
+          ],
+          "set": { "recording": "skitter.run.266014", "level": -0.06, "takes": [0, -1.8, -0.5] }
+        },
+        {
+          "id": "skitter.run.202108",
+          "words": "A spider’s legs, clicking",
+          "freesound": 202108,
+          "title": "Spider Chattering.wav",
+          "author": "spookymodem",
+          "cut": [9.3, 0.55],
+          "mono": true,
+          "gain": 12.1,
+          "fade": 0.1,
+          "others": [
+            {
+              "freesound": 202108,
+              "title": "Spider Chattering.wav",
+              "author": "spookymodem",
+              "cut": [10.219, 0.326],
+              "mono": true,
+              "gain": 8.8,
+              "fade": 0.1
+            },
+            {
+              "freesound": 202108,
+              "title": "Spider Chattering.wav",
+              "author": "spookymodem",
+              "cut": [10.809, 0.506],
+              "mono": true,
+              "gain": 12.9,
+              "fade": 0.1
+            },
+            {
+              "freesound": 202108,
+              "title": "Spider Chattering.wav",
+              "author": "spookymodem",
+              "cut": [11.609, 0.55],
+              "mono": true,
+              "gain": 13.6,
+              "fade": 0.1
+            }
+          ],
+          "set": { "recording": "skitter.run.202108", "level": -2.36, "takes": [0, 4.9, -1.2, 1.7] }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["roar"],
+      "query": "big roar",
+      "options": [
+        {
+          "id": "roar.429083",
+          "words": "Your roar and three more like it",
+          "freesound": 429083,
+          "title": "Big Roar.wav",
+          "author": "AnusProductions",
+          "cut": [0.074, 2.8],
+          "mono": true,
+          "gain": -6.6,
+          "fade": 0.4,
+          "others": [
+            {
+              "freesound": 476083,
+              "title": "cloverfield roar.wav",
+              "author": "icyjim",
+              "cut": [0, 2.6],
+              "mono": true,
+              "gain": -7,
+              "fade": 0.5
+            },
+            {
+              "freesound": 466830,
+              "title": "Dragon: Snarl, Roar + Attack",
+              "author": "Breviceps",
+              "cut": [0.059, 2.7],
+              "mono": true,
+              "gain": -5.7,
+              "fade": 0.5
+            },
+            {
+              "freesound": 563688,
+              "title": "Dragon quick roar) mammel.wav",
+              "author": "J.R.Mythical",
+              "cut": [0.709, 1.821],
+              "mono": true,
+              "gain": -1.7,
+              "fade": 0.4
+            }
+          ],
+          "set": {
+            "recording": "roar.429083",
+            "rank": 4,
+            "lifts": true,
+            "level": 3.82,
+            "takes": [0, -1.2, 0, 0.3],
+            "hits": 0.2
+          }
+        },
+        {
+          "id": "roar.429083b",
+          "words": "Your roar and two bears",
+          "freesound": 429083,
+          "title": "Big Roar.wav",
+          "author": "AnusProductions",
+          "cut": [0.074, 2.8],
+          "mono": true,
+          "gain": -6.6,
+          "fade": 0.4,
+          "others": [
+            {
+              "freesound": 728101,
+              "title": "(LOUD) synthetic bear growl",
+              "author": "Piddipop",
+              "cut": [0.639, 2.341],
+              "mono": true,
+              "gain": -7.2,
+              "fade": 0.5
+            },
+            {
+              "freesound": 220014,
+              "title": "Short Monster Scream",
+              "author": "djani00",
+              "cut": [0.349, 1.9],
+              "mono": true,
+              "gain": -0.1,
+              "fade": 0.4
+            }
+          ],
+          "set": {
+            "recording": "roar.429083b",
+            "rank": 4,
+            "lifts": true,
+            "level": 3.82,
+            "takes": [0, 6, 0.3],
+            "hits": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["bwSlam"],
+      "query": "concrete smash",
+      "options": [
+        {
+          "id": "bwSlam.522099",
+          "words": "Your slam and two more like it",
+          "freesound": 522099,
+          "title": "Concrete SMASH 2",
+          "author": "magnuswaker",
+          "cut": [0, 1.2],
+          "mono": true,
+          "gain": -5.5,
+          "fade": 0.3,
+          "others": [
+            {
+              "freesound": 669714,
+              "title": "single big impact, large creature jumping down.wav",
+              "author": "vestibule-door",
+              "cut": [0.099, 0.826],
+              "mono": true,
+              "gain": 5.5,
+              "fade": 0.3
+            },
+            {
+              "freesound": 209772,
+              "title": "Metal Boom",
+              "author": "Johnnyfarmer",
+              "cut": [0.244, 1.081],
+              "mono": true,
+              "gain": -2.6,
+              "fade": 0.3
+            }
+          ],
+          "set": { "recording": "bwSlam.522099", "level": 8.63, "takes": [0, 0.1, -4.2] }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["foe.bulwarkStep"],
+      "query": "big robot footstep",
+      "options": [
+        {
+          "id": "foe.bulwarkStep.813056",
+          "words": "Five heavy machine steps, one of them yours",
+          "freesound": 813056,
+          "title": "Big robot footstep",
+          "author": "AudioPapkin",
+          "cut": [0.5, 1],
+          "mono": true,
+          "gain": -5.5,
+          "fade": 0.3,
+          "others": [
+            {
+              "freesound": 813053,
+              "title": "Big robot footstep 002",
+              "author": "AudioPapkin",
+              "cut": [0.134, 1],
+              "mono": true,
+              "gain": -5.6,
+              "fade": 0.3
+            },
+            {
+              "freesound": 813054,
+              "title": "Big robot footstep 003",
+              "author": "AudioPapkin",
+              "cut": [0.209, 1],
+              "mono": true,
+              "gain": -5.3,
+              "fade": 0.3
+            },
+            {
+              "freesound": 813055,
+              "title": "Big robot footstep 004",
+              "author": "AudioPapkin",
+              "cut": [0.239, 1],
+              "mono": true,
+              "gain": -5.1,
+              "fade": 0.3
+            },
+            {
+              "freesound": 815039,
+              "title": "Big robot footstep 005",
+              "author": "AudioPapkin",
+              "cut": [0.424, 1],
+              "mono": true,
+              "gain": -5.4,
+              "fade": 0.3
+            }
+          ],
+          "set": {
+            "recording": "foe.bulwarkStep.813056",
+            "level": 4.82,
+            "takes": [0, -0.3, -2.1, 0, -0.7],
+            "hits": 0.65
+          }
         }
       ]
     }

@@ -130,13 +130,20 @@ async function instead<Made>(name: string, line: Sound, work: () => Promise<Made
 /** The sound `name` alone, once the mixer has settled, and how the ear hears it. */
 async function alone(name: string) {
   const audio = clock(EFFECT_SECONDS);
-  const fall: Said = {
+  const fall = (actor: number, gain: number): Said => ({
     kind: 'aftermath',
-    cue: { actor: 1, take: 'chest', direction: 0, at: [0, -5], gain: 0.56 },
-  };
-  const failed = await scored(audio, [
-    [SETTLED, name === 'soldierFall' ? fall : { kind: 'fx', voice: asked(name), pan: 0 }],
-  ]);
+    cue: { actor, take: 'chest', direction: 0, at: [0, -5], gain },
+  });
+  // A silent fall first: the falls' pack loads with the first, which can be too late for that one to be heard.
+  const failed = await scored(
+    audio,
+    name === 'soldierFall'
+      ? [
+          [0, fall(2, 0)],
+          [SETTLED, fall(1, 0.56)],
+        ]
+      : [[SETTLED, { kind: 'fx', voice: asked(name), pan: 0 }]],
+  );
   const pcm = await audio.startRendering();
   if (failed()) throw Error(`${name}: ${failed()}`);
   return { pcm, found: heardOf([pcm.getChannelData(0), pcm.getChannelData(1)], SETTLED) };
@@ -154,6 +161,7 @@ async function fit(name: string, bytes: string, set: Partial<Sound>) {
   for (const gone of ['rate', 'takes']) delete (kept as Record<string, unknown>)[gone];
   // One the sheet gives no loudness is held to what plays now.
   const wanted = now.heard ?? (await alone(name)).found.heard;
+  if (wanted < -100) throw Error(`${name} plays silence now, so nothing can be fitted to it`);
   let level = now.level;
   for (let pass = 0; ; pass++) {
     const { found } = await instead(name, { ...kept, ...set, level }, () => alone(name));
