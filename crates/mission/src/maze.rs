@@ -9,7 +9,7 @@ pub(crate) use grade::incline;
 use crate::destruction::Bounds;
 use crate::frag::{RADIUS, wall};
 use crate::json::Writer;
-use crate::maths::{hypot, max};
+use crate::maths::{clamp, hypot, max};
 use crate::parts::Frag;
 use crate::{Run, Step};
 
@@ -163,6 +163,7 @@ impl Run {
             .chain(self.contact_closed().then_some(SHUTTER))
             .chain(self.rack_closed().then_some(SEAL))
             .chain(self.has_rack().then_some([LOCKER, RACKS[0], RACKS[1]]).into_iter().flatten())
+            .filter(|_| self.land.is_none())
     }
 
     pub(crate) fn write_walls(&self, out: &mut Writer<'_>) {
@@ -224,6 +225,9 @@ impl Run {
     /// Distance along a ray or fraction of a segment to the nearest wall, sill or raised deck.
     #[must_use]
     pub fn wall_hit(&self, from: [f64; 3], dir: [f64; 3], end: f64) -> Option<f64> {
+        if let Some(land) = &self.land {
+            return land.field.nearest(from, dir, end).map(|(_, length)| length);
+        }
         let stop = from[2] + dir[2] * end;
         if from[2] < -48. && stop < -48. || self.profile.drill {
             return None;
@@ -245,7 +249,10 @@ impl Run {
     pub(crate) fn hand_clearance(&self, hand: [f64; 3], radius: f64) -> [f64; 3] {
         let eye = [self.player.x, self.player.y, self.player.z];
         let delta = [hand[0] - eye[0], hand[1] - eye[1], hand[2] - eye[2]];
-        let mut reach = if self.profile.drill || self.outside() {
+        let mut reach = if self.land.is_some() {
+            let span = max(hypot(&delta), 0.001);
+            self.wall_hit(eye, delta, 1. + radius / span).map_or(1., |at| clamp(at - radius / span, 0., 1.))
+        } else if self.profile.drill || self.outside() {
             1.
         } else {
             crate::passages::intercept(eye, delta, 1.).map_or(1., |at| {
@@ -272,6 +279,10 @@ impl Run {
     /// A frag's flight off the map's walls: the yard's fence outside, and inside the pressure gate, the narrow hull's
     /// ribs, the side bays' end walls, the passages' floors and roofs, the torn roof's end frames and the vault.
     pub(crate) fn frag_walls(&self, flying: &mut Frag, last_z: f64, impulse: &mut f64) {
+        if let Some(land) = &self.land {
+            *impulse = max(*impulse, flying.met(|at, speed| land.field.bounce(at, speed)));
+            return;
+        }
         if flying.out {
             wall(&mut flying.x, &mut flying.vx, -48.92, 48.92, impulse);
             wall(&mut flying.z, &mut flying.vz, -148.92, -85.08, impulse);
@@ -329,6 +340,9 @@ impl Run {
 
     /// The ground under a frag: its height, its slope and whether the slope runs along the hull, as a passage's does.
     pub(crate) fn frag_ground(&self, flying: &Frag) -> (f64, f64, bool) {
+        if self.land.is_some() {
+            return (self.floor(flying.x, flying.z) - self.crater_depth(flying.x, flying.z), 0., false);
+        }
         let ring = flying.out && hypot(&[flying.x, flying.z + 101.0]) < 1.83;
         let (ground, slope) = if flying.out {
             (if ring { 0.12 } else { -self.crater_depth(flying.x, flying.z) }, 0.)
@@ -353,11 +367,7 @@ impl Run {
         if self.wall_at(flying.x, flying.z, 0.08) == 0. {
             return 0.;
         }
-        let mut impact = 0.;
-        for wall in self.barriers() {
-            impact = max(impact, wall.bounds().bounce(flying));
-        }
-        impact
+        flying.met(|at, speed| self.barriers().map(|wall| wall.bounds().bounce(at, speed)).fold(0., max))
     }
 
     /// A failed throw or spending the grenades in an earlier firefight cannot lock the expedition.

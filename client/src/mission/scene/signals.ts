@@ -5,7 +5,8 @@ import { TICK_HZ } from '../../../../generated/messages/ts/rules.ts';
 import { issues, REACH, STRIKE } from '../hostiles/soldierIssue.ts';
 import type { Host, Player, Run } from '../run.ts';
 import { angle, atan2, clamp, hypot } from './shared.ts';
-import { depthOf } from './destruction.ts';
+import { depthOf } from './fragments.ts';
+import { grade, onRing } from './level.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 type Confirm = 'guard' | 'hit' | 'kill' | 'weak' | 'break' | '';
@@ -119,7 +120,7 @@ export function rifleLanes({
     if (remaining <= 0) continue;
     // A low slide and a boost can pass entirely underneath or above a fixed burst.
     // Use the same eye-to-body interval as the room, over the live crater surface.
-    const muzzle = 1.438 + (hypot(e.x, e.z + 101) < 1.83 ? 0.121 : -depthOf(craters, e.x, e.z));
+    const muzzle = 1.438 + (onRing(e.x, e.z) ? 0.121 : grade(e.x, e.z) - depthOf(craters, e.x, e.z));
     const along = (dx * ax + dz * az) / (range * range);
     // Every third round starts the climb again.
     const beats = Array.from({ length: Math.min(3, remaining) }, (_, i) => (sent + i) % 3);

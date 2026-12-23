@@ -118,7 +118,7 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
       center,
       size,
       compact: stage.boss,
-      anchor: edge.t + (stage.boss ? 119 : 56),
+      anchor: edge.t + (stage.boss ? 119 : run.hold ? 75 : 56),
       above: false,
     };
   }

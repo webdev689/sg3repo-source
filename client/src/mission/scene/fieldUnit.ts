@@ -7,7 +7,7 @@ import { rescueFree, rescueStep } from './rescueGuide.ts';
 import { chart } from './chart.ts';
 import { fade, ice, rect, text } from './draw.ts';
 import { Arms } from './elsewhere.ts';
-import { ctx, edge, outside, padMode, profile, run, touchMode } from './frame.ts';
+import { ctx, edge, field, outside, padMode, profile, run, touchMode } from './frame.ts';
 import { ease } from './shared.ts';
 import { drawWrist } from './wristArt.ts';
 import { glow, paper, muted, cap, cut } from './watchInk.ts';
@@ -84,7 +84,11 @@ function panel(w: Wrist) {
   }
   for (const x of [51, 680]) rect(x, 20, 37, 1.5, glow);
   rect(355, 346, 58, 1, glow);
-  const zone = outside() ? RAUM_LOCATION + ' / OUTSKIRTS' : 'DEEP REACH / ' + sector(run.p.z, !!profile.drill);
+  const zone = field
+    ? 'WALLED PLACE'
+    : outside()
+      ? RAUM_LOCATION + ' / OUTSKIRTS'
+      : 'DEEP REACH / ' + sector(run.p.z, !!profile.drill);
   // Folded map and task list.
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 4; j++) rect(51 + i * 5 + j, 32 + (i % 2 === 0 ? j : 3 - j), 1, 11, i === 1 ? '#49afae' : glow);

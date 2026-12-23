@@ -8,6 +8,14 @@ export type Point = readonly [number, number, number];
 /** A colour as the reference names one: `'#rrggbb'`, or the same as a number. */
 export type Colour = string | number;
 
+/** A corner of open ground: its colour already lit, how much bare rock shows, 0 level to 1 a cliff, and how squarely it
+ *  faces the sun, 0 to 1. */
+export interface Soil {
+  readonly light: readonly [number, number, number];
+  readonly slope: number;
+  readonly sun: number;
+}
+
 /** A picture a tile or a sprite shows: one texture each, drawn with nearest sampling, its top row at v=0. */
 export type Picture = OffscreenCanvas;
 
@@ -30,6 +38,21 @@ export interface Camera {
   /** Shoulder lens convergence point in world metres. */
   focus?: Point;
   skyTime?: number;
+  /** The mine has its own fixtures and no light from Raum's wreck. */
+  gallery?: boolean;
+  /** Set only for generated outdoor operations. Fog distance is independent of the clipping plane. */
+  atmosphere?: {
+    haze: Colour;
+    zenith: Colour;
+    visibility: number;
+    front: number;
+    water: Colour;
+    sunKey?: string;
+    terrainKey?: string;
+    /** Wind direction in XZ and phase of the travelling front, with a fixed survey override. */
+    weather?: { wave: Point; climate: number; fixed: boolean; lightning: number };
+    moons: readonly { direction: Point; radius: number; seed: number }[];
+  };
   vault?: readonly [number, number, number];
   /** What a scope keeps in focus, in the screen's pixels: half its width and its height from the middle, its corners'
    *  radius, and that of the blur outside it. */
@@ -49,6 +72,7 @@ export interface Projected {
 export interface G {
   /** The camera of the frame being drawn. */
   cam: Camera;
+  viewport?(): readonly [number, number];
   /** Starts a frame from `cam`, outdoors (Raum's sky and fog) or in. */
   begin(cam: Camera, exterior: boolean): void;
   /** Where a world point falls on the screen. */
@@ -59,7 +83,7 @@ export interface G {
   dirty(canvas: Picture): void;
   /** Draws the batch `key`, built by `draw` the first time. A different revision replaces
    * the key's GPU geometry, as for a shell crater. Use one revision per key each frame. */
-  cache(key: string, draw: () => void, revision?: string): void;
+  cache(key: string, draw: () => void, revision?: string, usage?: 'light' | 'visible' | 'both'): void;
   /** Place a model by the world directions of its three local axes, translation and RGB multiplier. */
   model(mesh: Model, x: Point, y: Point, z: Point, origin: Point, tint: Point): void;
   tri(p: Point, q: Point, r: Point, color: Colour): void;
@@ -81,8 +105,13 @@ export interface G {
   tile(canvas: Picture, p: Point, q: Point, r: Point, s: Point, uv?: readonly [number, number, number, number]): void;
   /** A billboard `w`×`h` standing at its foot; with `deck`, the strip below the deck's height is drawn at the depth
    *  where the eye's ray meets the deck, so claws reaching toward the camera stay in front of the floor. */
-  sprite(canvas: Picture, x: number, y: number, z: number, w: number, h: number, deck?: number): void;
+  sprite(canvas: Picture, x: number, y: number, z: number, w: number, h: number, deck?: number, sway?: boolean): void;
   glow(x: number, y: number, z: number, r: number, color: Colour, intensity?: number): void;
   /** Draws the frame. */
   end(): void;
+}
+
+/** What an outdoor region draws on besides: open ground, its light and slope blended between a triangle's corners. */
+export interface FieldG extends G {
+  ground(p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void;
 }

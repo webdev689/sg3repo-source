@@ -5,7 +5,7 @@ import { phases } from '../platform/introStage.ts';
 import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState, Step } from '../rules/mission.ts';
 
-type Listener = Pick<MissionState, 't' | 'step' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed'> & {
+type Listener = Pick<MissionState, 't' | 'step' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed' | 'hold'> & {
   profile?: Pick<MissionState['profile'], 'intro'>;
 };
 const variable: readonly Step[] = ['breach', 'survivors', 'throw', 'inbound', 'heavy', 'vault'];
@@ -78,7 +78,8 @@ export class ThreatMusic {
     if (!variable.includes(run.step) || run.dead || run.contactClosed || run.t < this.previous) this.until = -Infinity;
     if (run.step !== 'pad' || run.dead || run.t < this.previous) this.fieldUntil = -Infinity;
     this.previous = run.t;
-    if (run.step === 'pad') {
+    if (run.hold) this.cue = run.hold.phase === 'ready' ? 'sky' : 'siege';
+    else if (run.step === 'pad') {
       // Keep the sky theme over the reveal. Lift only on the visible aiming glint
       // or actual contact. A 6.4-second tail rides out a reload or a dash between
       // barriers, then leaves the flats quiet again if the firing line has broken.

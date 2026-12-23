@@ -128,3 +128,13 @@ test('the field wake and bridge editor keep the music and ambience of the room t
   music.update(state(0, { step: 'create' }));
   assert.equal(music.scene('create'), 'identity');
 });
+
+test('a mission to hold a place keeps the open sky while it is set up, then fights to the siege', () => {
+  const music = new ThreatMusic();
+  const held = (t: number, phase: 'ready' | 'held' | 'done') =>
+    state(t, { step: 'operation', hold: { phase } as NonNullable<MissionState['hold']> });
+  music.update(held(0, 'ready'));
+  assert.equal(music.scene('operation'), 'sky');
+  assert.equal(music.update(held(60, 'held')), 'siege');
+  assert.equal(music.update(held(360, 'done')), undefined);
+});

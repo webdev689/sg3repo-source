@@ -22,7 +22,8 @@ import type { Host, Kind } from '../run.ts';
 import { aperture, embers, fieldSupplies } from './stage.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from './elsewhere.ts';
 import { fragBurstFX, fragImpactFX } from './fragFx.ts';
-import { g, outside, outsideView, prefs, profile, run } from './frame.ts';
+import { field, g, outside, outsideView, prefs, profile, run } from './frame.ts';
+import { drawHold } from './holdWorld.ts';
 
 import { bulwarkPose, bulwarkTime, cos, ease, enemySize, fragClock, hypot, pi, sin } from './shared.ts';
 import { brokenShell, broodNest } from './brood.ts';
@@ -40,7 +41,8 @@ import { fieldDrop, gatlingDrop } from './support.ts';
 import { stations } from './stations.ts';
 import { drawFieldLoot } from './worldLoot.ts';
 import { Vault } from './vault.ts';
-import { craterDepth, drawDestruction } from './destruction.ts';
+import { drawDestruction } from './destruction.ts';
+import { craterDepth, grade, onRing, relief, soil, standing } from './level.ts';
 
 /** A hostile's sprite of kind `k`, posed `act` at `t`, with its shadow, standing at `x, z` raised by `y`. */
 export function creature(
@@ -139,6 +141,14 @@ export function ring(x: number, y: number, z: number, r: number, col: Colour, n 
 }
 /** The world seen from `c`. */
 export function paintWorld(c: Camera) {
+  if (field) {
+    field.draw(c, run.t, prefs.steady, () => {
+      drawHold();
+      fieldDrop();
+      presence(c, true);
+    });
+    return;
+  }
   const { step: s, t, age: u } = run;
   const exterior = s === 'survey' || outside();
   c.skyTime = s === 'survey' ? u : t;
@@ -204,12 +214,17 @@ export function paintWorld(c: Camera) {
   if (s !== 'survey') drawDestruction(exterior, t);
   stations(g, run, prefs.steady);
   if (s !== 'survey') fieldSupplies(t, c, exterior);
+  presence(c, exterior);
+  if (s !== 'survey') embers(t, c, exterior);
+  g.end();
+}
+/** What is on the ground seen from `c`, wherever it is: the stains, the loot, the creatures, the shots and the frag. */
+function presence(c: Camera, exterior: boolean) {
+  const { step: s, t, age: u } = run;
   floorDamage();
   fieldBlood();
   if (run.loot?.drops.length) {
-    const surface = exterior
-      ? (x: number, z: number) => (hypot(x, z + 101) < 1.83 ? 0.122 : Raum.height(x, z) - craterDepth(x, z))
-      : (x: number, z: number) => deckLevel(run.ramps, x, z);
+    const surface = exterior ? soil : (x: number, z: number) => standing(run.ramps, x, z);
     drawFieldLoot(g, run.loot.drops, t, prefs.steady, surface);
   }
   if (['survivors', 'vault', 'awaken'].includes(s) && c.z < -35) Vault.reveal(s === 'awaken' ? u : 0, s !== 'awaken');
@@ -221,7 +236,7 @@ export function paintWorld(c: Camera) {
       const q = e.appearance;
       const puff = sin(q * pi);
       const x = e.x + (e.id % 2 ? 1 : -1) * q * 0.39;
-      g.sprite(wisp(2), x, 0.026 + 0.13 * q - craterDepth(e.x, e.z), e.z, puff * 1.84, puff * 0.55);
+      g.sprite(wisp(2), x, 0.026 + 0.13 * q + relief(e.x, e.z), e.z, puff * 1.84, puff * 0.55);
     }
     if (!contactVisible(e)) continue;
     if (e.flicker) {
@@ -237,7 +252,7 @@ export function paintWorld(c: Camera) {
       const patrol = s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined;
       const { x, z } = patrol ?? e;
       if (g.project(x, 1, z).depth < -4) continue;
-      const y = hypot(x, z + 101) < 1.83 ? 0.121 : -craterDepth(x, z);
+      const y = onRing(x, z) ? 0.121 : relief(x, z);
       if (e.hp <= 0) {
         drawAftermath(g, e, y, soldierDirection(c.yaw, e.rifle?.facing ?? pi), blood);
       } else if (e.rifle) {
@@ -271,7 +286,7 @@ export function paintWorld(c: Camera) {
     const ramps = profile.drill ? [] : run.ramps;
     if (f.age < fragClock.fuse) {
       const { x, y, z } = f;
-      const floor = f.out ? (hypot(x, z + 101) < 1.83 ? 0.141 : 0.024 - craterDepth(x, z)) : 0.024;
+      const floor = f.out ? (onRing(x, z) ? 0.141 : 0.024 + relief(x, z)) : 0.024;
       const blot = floorStamp('fragshade', 32, 32, (b) => {
         for (let j = 1; j < 32; j++)
           for (let i = 1; i < 32; i++) {
@@ -282,12 +297,10 @@ export function paintWorld(c: Camera) {
             }
           }
       });
-      const clearance = Math.max(0, y - (f.out ? 0 : deckLevel(ramps, x, z)));
+      const clearance = Math.max(0, y - (f.out ? grade(x, z) : deckLevel(ramps, x, z)));
       groundStamp(blot, x, floor, z, 0.23 + 0.08 * clearance, 0.21 + 0.054 * clearance);
       Arms.fragWorld(g, f, prefs.steady);
       for (const [j, q] of f.hits.entries()) fragImpactFX(q.x, q.y, q.z, t - q.born, prefs.steady, f.seed + 11 * j);
     } else fragBurstFX(f.x, f.y, f.z, f.age - fragClock.fuse, prefs.steady, f.seed, ramps);
   }
-  if (s !== 'survey') embers(t, c, exterior);
-  g.end();
 }

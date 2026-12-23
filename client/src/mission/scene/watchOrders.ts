@@ -4,6 +4,7 @@ import { intakeGuide, swapAction } from './intake.ts';
 import { recorder } from './recorder.ts';
 import { rescueGuide, rescueStep, rescueStop } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
+import { holdOrders } from './holdHud.ts';
 import { near, padMode, profile, run, touchMode } from './frame.ts';
 import { passage, routeLength } from './passage.ts';
 import { launchZ, powerExit, relayGuard, rifleZ, ringZ, transmatGuide, transit } from './guidance.ts';
@@ -26,7 +27,7 @@ function stop(x: number, z: number, title: string, hint: string, done = false): 
   const distance = profile.drill && !done ? near(x, z) : routeLength(run, path);
   return { x, z, title, hint, path, done, distance };
 }
-type Orders = [string, Stop[], string, string];
+export type Orders = [string, Stop[], string, string];
 
 export function orders(): Orders {
   const route = missionOrders();
@@ -43,6 +44,7 @@ function missionOrders(): Orders {
     const stops: Stop[] = target ? [{ ...target, path: [[target.x, target.z]], done: false }] : [];
     return [order, stops, action, hint];
   }
+  if (run.hold) return holdOrders(run, touchMode ? 'Use' : padMode ? 'A' : 'E');
   const { step, sites, host, thrown } = run;
   const live = host.filter((h) => h.hp > 0 && h.t >= 0),
     enemy = live.sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];

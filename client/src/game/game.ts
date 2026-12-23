@@ -42,6 +42,7 @@ import type { Platform } from '../platform/platform.ts';
 import { loadMission, type MissionInput, type MissionOptions } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
 import { DeckCompany } from './deckCompany.ts';
+import { askedHold, Deployment, type Step } from './deployment.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming } from './homecoming.ts';
@@ -127,6 +128,11 @@ export async function runGame(
     throw error;
   });
 
+  const hold = askedHold(platform.search);
+  const ground =
+    hold === undefined
+      ? undefined
+      : await Promise.all([loadMission(), renderer(device, () => layers.world, stamps, true)]);
   const place = placeOf(platform.search);
   const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
   // Before the room is joined: a sign-in with Discord says whose commanders it is joined with.
@@ -261,15 +267,38 @@ export async function runGame(
   // once the transfer has finished, even if the deck has advanced by only a few ticks.
   let courtArrival = false;
   let sparks: Particle[] = [];
+  let sortie: Deployment | undefined;
+  const landed = ({ run, events }: Step, odds: number) => {
+    sparks = [];
+    Hostiles.beginRun(odds);
+    shell.made(run, events);
+  };
   /** Steps the run a tick with `held` and what the shell asks of it, as the room will. */
   const tick = (held: MissionInput): void => {
     const before = shell.run;
-    const input: MissionInput = { ...held, ...shell.take() };
+    const asked: MissionInput = { ...held, ...shell.take() };
+    // The campaign waits out a mission, hearing only of the settings.
+    const input = sortie
+      ? { acts: (asked.acts ?? []).filter((act) => typeof act === 'object' && 'options' in act) }
+      : asked;
     mission.tick(input);
     for (const act of input.acts ?? []) if (typeof act === 'object' && 'options' in act) handed = act.options;
     link.ticked(input, mission.fingerprint());
     const run = mission.state();
     if (!run) return;
+    if (sortie) {
+      mission.events();
+      const next = sortie.tick(asked);
+      if (!next) {
+        [sortie, sparks] = [undefined, []];
+        shell.made(run, [{ kind: 'scene', step: run.step, prev: 'transit' }]);
+      } else if (next.odds !== undefined) landed(next, next.odds);
+      else {
+        sparks = sparked(sparks, before, next.run, next.events, shell.prefs.damageNumbers !== false);
+        shell.stepped(next.run, next.events);
+      }
+      return;
+    }
     if (before?.step !== run.step) courtArrival = home.active && stageOf(run.step).screen === 'hub';
     const events = mission.events();
     sparks = sparked(sparks, before, run, events, shell.prefs.damageNumbers !== false);
@@ -279,8 +308,8 @@ export async function runGame(
 
   let started = false;
   link.onStart(({ saved, seed, options }) => {
-    // The opening's start, as the title's, is for a commander to be chosen.
-    const next = started ? shell.next : platform.begun ? 'choose' : null;
+    // The opening's start, as the title's, is for a commander to be chosen, but for a mission the address asked for.
+    const next = started ? shell.next : platform.begun && hold === undefined ? 'choose' : null;
     // Joined as whoever this browser is now.
     social?.read();
     let file: unknown = null;
@@ -296,6 +325,7 @@ export async function runGame(
     if (!run) return;
     sparks = [];
     courtArrival = false;
+    sortie = undefined;
     galaxy.stop();
     home.stop();
     shell.made(run, mission.events());
@@ -305,6 +335,11 @@ export async function runGame(
     else if (next) shell.begin();
     if (started) return;
     started = shell.initialized = true;
+    if (ground && hold !== undefined) {
+      sortie = new Deployment(ground[0], ground[1], hold, file);
+      const first = sortie.land(handed);
+      landed(first, first.odds);
+    }
     platform.menus({ kind: 'loading', loading: null });
     warmUp(world, () => shell.run?.step);
   });
@@ -441,7 +476,8 @@ export async function runGame(
             profile,
             prefs: shell.prefs,
             ctx: layers.ctx,
-            g: world,
+            g: sortie?.pen ?? world,
+            field: sortie?.field,
             wrist: shell.wrist,
             orbitalsOpen: shell.orbitalsOpen,
             orbitalWrist,

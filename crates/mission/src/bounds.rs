@@ -35,6 +35,9 @@ impl Run {
 
     /// Movement and a proposed grip must respect the same hull, doors and current progress limits.
     pub(crate) fn bounded(&self, x: f64, z: f64) -> (f64, f64) {
+        if let Some(land) = &self.land {
+            return land.walk([self.player.x, self.player.z], x, z);
+        }
         let in_bay = self.rescuing();
         let carrying = self.carrying();
         let outside = self.outside();

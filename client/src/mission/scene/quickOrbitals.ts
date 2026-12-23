@@ -80,7 +80,7 @@ export function orbitalStatus(run: State, slot: number) {
   return slot === 3 ? 'X' + s.strikes : '';
 }
 
-function payload(p: Painter, slot: number, x: number, y: number, c: string) {
+export function payload(p: Painter, slot: number, x: number, y: number, c: string) {
   const { box, line } = p;
   if (slot === 2) {
     box(x, y + 2, 16, 3, C.blue);

@@ -19,7 +19,8 @@ The packages mark these ([[Checking the Stargrim Builds]]):
   difficulty.
 - **The Panther's driving**: its placements, dimensions and objective names are test content.
 - **Raum**: Sol Court, the memorial, shops, layout, biographies, candidates and dialogue.
-- **Conquest**: the whole campaign: the chart, names, routes and balance, and the label Foothold.
+- **Conquest**: the whole campaign: the chart, names, routes and balance, and the label Foothold. Its drop pod is not
+  used ([[Soldiers Go Down by the Vessel's Transmat Pads]]).
 - **The deaths**: a cosmetic selector.
 
 The packages also disagree with each other or with the mission, and wait on the owner the same way:

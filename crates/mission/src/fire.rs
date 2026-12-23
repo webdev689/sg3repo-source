@@ -222,7 +222,7 @@ impl Run {
         let (mut x, mut y, mut z) = (me.x + dist * sin, me.y + dist * tan, me.z - dist * cos);
         let mut cell = None;
         for store in STORES {
-            if !store.cell || store.out != self.outside() || self.is_used(store.id) {
+            if !store.cell || !self.stocked(&store) {
                 continue;
             }
             let at = cell_ray(store, &me);
@@ -260,7 +260,7 @@ impl Run {
                 if dist < 24.0 {
                     self.panned("ricochet", self.pan(x, z));
                 }
-                if y < 0.045 {
+                if y < self.grade(x, z) + 0.045 {
                     let radius = 0.155 + self.scatter.draw() * 0.07;
                     self.stain(x, z, Stain::Scorch, radius);
                 }
@@ -382,9 +382,7 @@ impl Run {
             || self.surface_hit(ray, ground, next.dist).is_some()
             || self.damage.nearest([me.x, me.y, me.z], ray, next.dist).is_some()
             || self.brood.iter().any(|pod| self.target_pod(pod).is_some_and(|hit| hit.dist < next.dist))
-            || STORES.into_iter().any(|store| {
-                store.cell && store.out == self.outside() && !self.is_used(store.id) && cell_ray(store, me) < next.dist
-            });
+            || STORES.into_iter().any(|store| store.cell && self.stocked(&store) && cell_ray(store, me) < next.dist);
         (!blocked).then_some((index, next))
     }
 

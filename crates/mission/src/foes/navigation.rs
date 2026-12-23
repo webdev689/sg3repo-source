@@ -15,8 +15,8 @@ const ROWS: usize = 492;
 const CELLS: usize = WIDTH * ROWS;
 const BARRED: u16 = u16::MAX;
 const OPEN: u16 = BARRED - 1;
-pub(super) const RADIUS: f64 = 0.21;
-pub(super) const MARGIN: f64 = 0.05;
+pub(crate) const RADIUS: f64 = 0.21;
+pub(crate) const MARGIN: f64 = 0.05;
 
 fn cell(x: f64, z: f64) -> usize {
     clamp(x + 30.5, 1., 59.) as usize + WIDTH * clamp(z + 54.5, 1., 490.) as usize
@@ -45,6 +45,27 @@ pub(crate) fn footing(x: f64, z: f64) -> f64 {
         }
     }
     crate::maze::deck(x, z)
+}
+
+impl Run {
+    /// Where a creature's feet are, on whichever ground the run stands. The opening's yard is level.
+    pub(crate) fn footing(&self, x: f64, z: f64) -> f64 {
+        match &self.land {
+            Some(land) => land.height(x, z),
+            None if self.outside() => 0.,
+            None => footing(x, z),
+        }
+    }
+
+    /// The way round what stands between a creature and the player. While a route is still being found the galleries
+    /// give a coarse one; on a mission's own ground there is none yet, and the creature comes straight on.
+    pub(super) fn way_round(&self, x: f64, z: f64, coarse: &mut Option<super::Field>) -> Option<(f64, f64)> {
+        self.route_direction(x, z).or_else(|| {
+            let me = &self.player;
+            let coarse = || coarse.get_or_insert_with(|| super::Field::to(self, me.x, me.z)).pursuit(x, z);
+            self.land.is_none().then(coarse)
+        })
+    }
 }
 
 /// The grid and live bodies must fit the same corners, including when only the
@@ -114,6 +135,9 @@ fn cuts_corner(x: f64, z: f64, tx: f64, tz: f64) -> bool {
 
 /// The enemy has a horizontal radius, so the body's centre cannot even occupy a closed door's edge.
 pub(super) fn free(run: &Run, x: f64, z: f64) -> bool {
+    if let Some(land) = &run.land {
+        return land.free(x, z, RADIUS);
+    }
     let (left, right) = lane(z);
     (-53.0..=434.2).contains(&z)
         && (left..=right).contains(&x)
@@ -128,6 +152,9 @@ pub(super) fn free(run: &Run, x: f64, z: f64) -> bool {
 /// beside a corner is sufficient for a shot, but cannot guide a runner around that corner.
 pub(super) fn detour(run: &Run, x: f64, z: f64, skitter: bool) -> bool {
     let me = run.player;
+    if let Some(land) = &run.land {
+        return !land.straight([x, z], [me.x, me.z], RADIUS + MARGIN);
+    }
     let obstructs = |mut bounds: Bounds| {
         bounds.wx += 0.24;
         bounds.wz += 0.24;

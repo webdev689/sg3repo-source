@@ -1,6 +1,6 @@
 // Local Blood v2 presentation follows mission ticks, even across frames the GPU does not present.
 // Its floor and actor bindings live exactly as long as this run's sparks.
-import { deckLevel } from '../wreck/incline.ts';
+import { grade, inOpen, onRing, standing } from './level.ts';
 import type { FlickerState, MissionEnemy } from '../../rules/enemies.ts';
 import type { MissionState } from '../../rules/mission.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
@@ -72,7 +72,7 @@ function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
     boss = e.kind === 'bulwark',
     lift = e.lift ?? 0,
     origin =
-      lift + (soldier ? 0.018 + (hypot(e.x, e.z + 101) < 1.83 ? 0.121 : -depthOf(s.craters ?? [], e.x, e.z)) : 0),
+      lift + (soldier ? 0.018 + (onRing(e.x, e.z) ? 0.121 : grade(e.x, e.z) - depthOf(s.craters ?? [], e.x, e.z)) : 0),
     impact = s.support?.impact,
     blast = impact?.slot === 3 && impact.age < 0.1 ? impact : s.frag && s.frag.age >= 1.48 ? s.frag : null,
     yaw = e.bladeCut ? (e.downYaw ?? angleOf(e, s.p)) : shot ? s.p.yaw : angleOf(e, blast ?? s.p),
@@ -100,7 +100,7 @@ function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
     side,
     height,
     width,
-    lift: max(0, lift - deckLevel(s.ramps ?? [], e.x, e.z)),
+    lift: max(0, lift - standing(s.ramps, e.x, e.z)),
     // Deaths v2 already paints one lethal spray. Transfer only its flat spatter
     // here so the ground keeps the stain after the body falls out of view.
     baked: soldier && e.hp <= 0,
@@ -159,7 +159,7 @@ export class Trauma {
         ...a,
         x: e.x + cos(s.p.yaw) * a.width,
         z: e.z + sin(s.p.yaw) * a.width,
-        lift: max(0, (e.lift ?? 0) - deckLevel(s.ramps ?? [], e.x, e.z)),
+        lift: max(0, (e.lift ?? 0) - standing(s.ramps, e.x, e.z)),
         yaw: s.p.yaw,
         born: s.t,
       });
@@ -179,7 +179,7 @@ export class Trauma {
   private soles({ p, t, host, ramps = [], marks = [] }: Sample) {
     if (
       !this.step ||
-      (p.motion && (p.motion.kind !== 'ground' || p.motion.height > deckLevel(ramps, p.x, p.z) + 0.04))
+      (p.motion && (p.motion.kind !== 'ground' || p.motion.height > standing(ramps, p.x, p.z) + 0.04))
     ) {
       this.step = { x: p.x, z: p.z };
       return;
@@ -195,7 +195,7 @@ export class Trauma {
       z = p.z - sin(yaw) * side;
     // Use the actual landing frame. Even the left and right boots dry independently.
     const wet = host.some((e) => {
-      if (e.kind === 'soldier' || e.hp > 0 || (e.lift ?? 0) > deckLevel(ramps, e.x, e.z) + 0.1) return false;
+      if (e.kind === 'soldier' || e.hp > 0 || (e.lift ?? 0) > standing(ramps, e.x, e.z) + 0.1) return false;
       const age = e.age - landed(e);
       return (
         age >= 0 &&
@@ -206,7 +206,7 @@ export class Trauma {
     const trail = marks.some(
       (m) =>
         m.type === 'seep' &&
-        m.z < -85 &&
+        inOpen(m.z) &&
         t >= m.born &&
         t - m.born < dryTime &&
         hypot(m.x - x, m.z - z) < m.radius * 0.85,

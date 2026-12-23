@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PerfSaid } from '../platform/messages.ts';
+import type { PerfSaid } from '../platform/perf.ts';
 import { PERF_EVERY, PerfMeter } from './perfMeter.ts';
 
 /** A meter over a clock the test moves, and what it showed. */

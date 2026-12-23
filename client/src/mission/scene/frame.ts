@@ -4,7 +4,7 @@
 // the line it came from. The run's own questions (`near`, `outside`, `readTag`) are asked here, of the bound run.
 import type { Aboard } from '../keel/keel.ts';
 import type { Wrist } from '../wrist.ts';
-import type { G } from '../render/g.ts';
+import type { Camera, G } from '../render/g.ts';
 import type { Prefs, Profile, Run } from '../run.ts';
 import { edges, REF_SCREEN, type Edges, type Screen } from './screen.ts';
 import { tagAction } from '../records.ts';
@@ -31,6 +31,17 @@ export interface Film {
  *  `setTransform(2,0,0,2,0,0)`, smoothing off. */
 export type Ctx = OffscreenCanvasRenderingContext2D;
 
+/** A mission's own ground, in place of the wreck and the yard. */
+export interface Field {
+  height(x: number, z: number): number;
+  /** What stands on it, for the wrist map: where, how wide and deep, and how turned. */
+  readonly solids: readonly Readonly<Record<'x' | 'z' | 'w' | 'd' | 'yaw', number>>[];
+  /** Whether the solid at `index` still stands. */
+  stands(index: number): boolean;
+  /** Draws it from `cam` at the mission's time `t`, with `also` standing on it. */
+  draw(cam: Camera, t: number, steady: boolean, also: () => void): void;
+}
+
 /** Everything a frame of drawing reads beyond the scene's own modules. */
 export interface Frame {
   /** Sol Court has its own transfer into orbit, including the reveal. */
@@ -41,6 +52,8 @@ export interface Frame {
   orbitalsOpen?: boolean;
   orbitalWrist?: number;
   run: Run;
+  /** The ground the run stands on, where it is a mission's own. */
+  field?: Field | undefined;
   profile: Profile;
   prefs: Prefs;
   ctx: Ctx;
@@ -71,6 +84,7 @@ export function setOutsideView(value: boolean) {
   outsideView = value;
 }
 export let run: Run;
+export let field: Field | undefined;
 export let profile: Profile;
 export let prefs: Prefs;
 export let ctx: Ctx;
@@ -89,7 +103,8 @@ export let edge: Edges = edges(REF_SCREEN);
 
 /** Binds `frame` for what is drawn next. */
 export function setFrame(frame: Frame): void {
-  ({ run, profile, prefs, ctx, g, touchMode, padMode, touches, saved, frozen, poster, video, bridge, aboard } = frame);
+  ({ run, field, profile, prefs, ctx, g, touchMode, padMode, touches, saved, frozen, poster, video, bridge, aboard } =
+    frame);
   outsideView = false;
   edge = edges(frame.screen);
 }

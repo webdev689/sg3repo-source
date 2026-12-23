@@ -8,13 +8,13 @@ import {
   type DiscordCame,
   type GameCalls,
   type MenuSaid,
-  type PerfSaid,
   type ScoreCommand,
   type ToGame,
   type ToPage,
   unhandled,
   type View,
 } from '../platform/messages.ts';
+import type { PerfSaid } from '../platform/perf.ts';
 import type { Line } from '../platform/words.ts';
 import { savedPledge } from './envoyPledge.ts';
 import { InputQueue } from './input.ts';
