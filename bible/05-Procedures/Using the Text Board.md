@@ -5,6 +5,7 @@ code:
   - tools/words/board/build.ts
   - tools/words/board/edits.ts
   - tools/words/board/lines.ts
+  - tools/words/board/story.ts
   - tools/words/board/take.ts
 ---
 # Using the Text Board
@@ -15,9 +16,11 @@ The owner edits the words of the game on a private page on claude.ai, "Stargrim 
 ## The page
 
 - **Every line a player reads or hears**, as `gameWords.ts` reads it for [[Running the Checks]], by the part of the game
-  it is met in (`lines.ts`), in the code's order: who says it, in how many seconds, what it is and what fills it in.
+  it is met in (`lines.ts`): who says it, in how many seconds, what it is and what fills it in.
   The Discord bot's messages are edited in its own panel ([[The Discord Bot]]), and words painted into art, films and
   pictures are not text.
+- **The mission's dialogue is in the order it plays**, moment by moment (`story.ts`), with what must be so for a
+  player to hear a line. A test refuses a new line of the mission with no place there. The rest is in the code's order.
 - **A line saves as it is typed**, with what it breaks of [[Plain Text]], [[Dialogue]] and [[Terms]], a value it loses
   and a time it will not fit. None of it stops a save. The same words in several places are one edit.
 - **A line the owner has opened counts as read**, and a filter shows only the rest, so a pass can stop and go on later.

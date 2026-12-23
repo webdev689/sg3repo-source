@@ -8,9 +8,9 @@ const EDITED = 'Your edits';
 /** What a part of the game needs said about it. */
 const ABOUT: Readonly<Record<string, string>> = {
   'Mission dialogue':
-    'Said over the radio, in the order the code holds it. A sound goes between asterisks, as in *static*.',
+    'In the order a player hears it. A sound goes between asterisks, as in *static*. A line marked Old saves only is not heard in a new game.',
   'Practice and backup lines':
-    'The mission says most of these another way, in Mission dialogue. Change one only if you have seen it in the game.',
+    'Heard in practice, by a screen reader or not at all. What the mission says is in Mission dialogue.',
 };
 /** What a line is, where the code makes it plain. */
 const KINDS: Readonly<Partial<Record<Kind, string>>> = {
@@ -96,7 +96,13 @@ function rowOf(line: Line): HTMLElement {
   const changed = !!edit && edit.to !== line.text;
   const row = element('article', { id: keyOf(line) });
   row.classList.toggle('changed', !!edit);
-  const marks = [KINDS[line.kind], line.within, line.seconds && `${line.seconds} seconds`, isRead(line) && 'Read'];
+  const marks = [
+    line.when,
+    KINDS[line.kind],
+    line.within,
+    line.seconds && `${line.seconds} seconds`,
+    isRead(line) && 'Read',
+  ];
   const place = marks.filter(Boolean).join(', ');
   row.append(element('p', { class: 'meta' }, [...(line.who ? [element('b', {}, [line.who])] : []), place]));
   if (opened === keyOf(line)) {
@@ -223,10 +229,10 @@ function list(): void {
   const none = all.length || strays.length ? '' : nothing;
   about.textContent = looking ? '' : none || (ABOUT[area()] ?? '');
   const nodes: HTMLElement[] = strays.map(strayOf);
-  let file = '';
+  let part = '';
   for (const line of all.slice(0, shown)) {
-    if (line.file !== file) nodes.push(element('h3', {}, [line.part]));
-    file = line.file;
+    if (line.part !== part) nodes.push(element('h3', {}, [line.part]));
+    part = line.part;
     nodes.push(rowOf(line));
   }
   rows.replaceChildren(...nodes);

@@ -8,10 +8,15 @@ status: in force
 > "So I want to do dialouge edits in the game for all text. Could you build me a tool we can use now and in the future
 > so I can make my edits?"
 
+After a first round of edits there:
+
+> "Made some changes. Can you reorganize this so it's chronological"
+
 ## What it settles
 
 - **The owner edits every line of the game with one tool**, kept up for later edits ([[Using the Text Board]]). It is
   No Shores' words editor, ported ([[The Words Editor]]).
+- **The dialogue is listed in the order it plays.**
 
 ## Claude's calls
 

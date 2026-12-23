@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { gameWords } from '../gameWords.ts';
 import type { Line } from './edits.ts';
+import { STORY } from './story.ts';
 
 const READ = /^(client|shared|desktop|crates|server\/(accounts|rooms)|site\/(?!panel))/;
 /** Files whose words name sounds, poses, shaders and records for the code, and are drawn nowhere. */
@@ -12,13 +13,16 @@ const NEVER_DRAWN =
 const FOR_THE_CODE =
   /^\((prefers-|pointer:)|^((Arrow|Page)(Up|Down|Left|Right)|Escape|Enter|Space|Backspace)$|monospace|sans-serif|^(\{\}, )?(GET|POST|OPTIONS)$|^[\w-]+\/\{\}/;
 
+const DIALOGUE = 'Mission dialogue';
 const WEBSITE = 'Website and launcher';
-/** Where a player meets the words of a file. The first that fits is its area; the board lists them in this order. */
+/** Where a player meets the words of a file. The first that fits is its area; the board lists them in this order. The
+ *  mission's dialogue is set out by the story, whatever file holds it. */
 const AREAS: readonly (readonly [string, RegExp])[] = [
-  ['Mission dialogue', /mission\/(dialogue|passageDialogue|rescueDialogue)\.ts$/],
+  [DIALOGUE, /mission\/(dialogue|passageDialogue|rescueDialogue)\.ts$/],
   ['Sol Court voices', /courtResidents|crew\/marketStock|recruitIdentity|recruitRoster/],
   ['Practice and backup lines', /^crates\//],
-  ['Mission objectives and HUD', /src\/mission\/(scene|arms|crew|hostiles|recovery)|introObjective|page\/recovery/],
+  ['Mission objectives', /introObjective/],
+  ['HUD and field prompts', /src\/mission\/(scene|arms|crew|hostiles|recovery)|page\/recovery/],
   ['Signs in the world', /src\/(gpu|mission)\//],
   ['Menus and settings', /page\/(menu|settings|opening|notice|perf|inspect\.)|client\/index\.html/],
   ['Gear, items and shops', /market|foundry|armory|item|weapon|loot|pauseInventory|fieldSources|liveries/i],
@@ -43,10 +47,31 @@ const filledBy = (code: string) => {
 
 const idOf = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
-/** Every line a player reads or hears in the repository at `root`, in the code's order, area by area. */
+const nameOf = (file: string) => /([^/]+)\.\w+$/.exec(file)![1]!;
+/** The place in the code that holds a line, as the story names it. */
+export const heldAt = ({ file, from }: { readonly file: string; readonly from?: string }) => `${nameOf(file)}/${from}`;
+
+/** The mission's lines as a player hears them, moment by moment. */
+function inStory(lines: readonly (Line & { readonly from?: string })[]): Line[] {
+  return STORY.flatMap(([moment, parts], index) =>
+    parts.flatMap(({ from, nth, who, when }) => {
+      const held = lines.filter((line) => heldAt(line) === from);
+      return (nth ? nth.flatMap((each) => held[each - 1] ?? []) : held).map((line) => ({
+        ...line,
+        area: DIALOGUE,
+        part: `${index + 1}. ${moment}`,
+        ...(who && { who }),
+        ...(when && { when }),
+      }));
+    }),
+  );
+}
+
+/** Every line a player reads or hears in the repository at `root`, area by area: the mission's dialogue in the order it
+ *  plays, the rest in the code's order. */
 export function boardLines(root: string): Line[] {
   const counts = new Map<string, number>();
-  const lines = gameWords(root).map(({ within, fills, ...word }): Line => {
+  const lines = gameWords(root).map(({ fills, ...word }) => {
     const place = counts.get(word.file) ?? 0;
     counts.set(word.file, place + 1);
     return {
@@ -55,7 +80,6 @@ export function boardLines(root: string): Line[] {
       ...word,
       area: areaOf(word.file),
       part: plainly(word.file.replace(/^(?!site).*\/|\.\w+$/g, '').replace(/\//g, ' ')),
-      ...(within && { within: plainly(within) }),
       ...(fills && { fills: fills.map(filledBy) }),
     };
   });
@@ -65,5 +89,14 @@ export function boardLines(root: string): Line[] {
     ({ file, text }) =>
       READ.test(file) && !NEVER_DRAWN.test(file) && !FOR_THE_CODE.test(text) && !speakers.has(file + text),
   );
-  return areas.flatMap((area) => drawn.filter((line) => line.area === area));
+  const story = inStory(drawn);
+  const told = new Set(story.map(({ file, place }) => `${file}:${place}`));
+  const rest = drawn
+    .filter(({ file, place }) => !told.has(`${file}:${place}`))
+    .map(({ from, ...line }): Line => {
+      const within = plainly(from?.split('.').at(-1) ?? '');
+      return { ...line, ...(within && { within }) };
+    });
+  const all = [...story.map(({ from: _from, ...line }: Line & { from?: string }) => line), ...rest];
+  return areas.flatMap((area) => all.filter((line) => line.area === area));
 }

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { remarksOn, tidy } from './edits.ts';
-import { boardLines } from './lines.ts';
+import { boardLines, heldAt } from './lines.ts';
+import { STORY } from './story.ts';
 import { applyEdits, rewrite } from './take.ts';
-import { wordsOf } from '../gameWords.ts';
+import { gameWords, wordsOf } from '../gameWords.ts';
 
 const root = join(import.meta.dirname, '../../..');
 const script = 'client/src/page/x.ts';
@@ -65,6 +66,41 @@ test('the board lists every line where it stands, with who says it and for how l
   assert.ok(!lines.some(({ text, area }) => text === 'Venn' && area === 'Mission dialogue'), 'a speaker is no line');
   assert.ok(lines.length > 2500 && lines.some(({ file }) => file === 'site/index.html'));
   assert.ok(!lines.some(({ file }) => /^(site\/panel|server\/bot)\//.test(file)), 'the staff panel is no player text');
+});
+
+test('the mission’s dialogue runs in the order it plays, each line in its moment', () => {
+  const lines = boardLines(root).filter(({ area }) => area === 'Mission dialogue');
+  const stray = lines
+    .filter(({ part }) => !/^\d+\. /.test(part))
+    .map(({ file, line, text }) => `${file}:${line} ${text}`);
+  assert.deepEqual(stray, [], 'place each of these in tools/words/board/story.ts');
+  const held = new Set(gameWords(root).map(heldAt));
+  const unheard = STORY.flatMap(([, parts]) => parts).filter(({ from }) => !held.has(from));
+  assert.deepEqual(unheard, [], 'these name no line of the game now');
+  const said = lines.map(({ text }) => text);
+  const played = [
+    'Command, Search Four. We found a way in.',
+    'Reyes, it’s turning on its own.',
+    'Search Four, come in. {call}, do you read?',
+    'Hale? Hey. Can you hear me?',
+    'Iles? Two clicks if you can hear me.',
+    'Hatch is buckled. See that cracked weld?',
+    'Skitterlings! Watch the vents.',
+    'Then stay on it.',
+    'West is up. Go east. Climb over the low rail.',
+    'Power’s back. Take the center passage.',
+    'Flicker! Sidestep when the line goes solid.',
+    'Both shoulders. Hit the amber growths.',
+    'Dorset rifles! Get behind cover.',
+    'Guns on the ring!',
+    'At ease, {call}. I heard you trying to bring Hale back.',
+  ].map((text) => said.indexOf(text));
+  assert.ok(!played.includes(-1));
+  assert.deepEqual(
+    played,
+    [...played].sort((one, two) => one - two),
+  );
+  assert.equal(lines.find(({ text }) => text.startsWith('Venn, Search Four.'))?.when, 'Old saves only');
 });
 
 test('an edit goes to every place that says its words, and one whose words are gone is reported', () => {

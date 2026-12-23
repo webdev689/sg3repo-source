@@ -160,7 +160,7 @@ article {
   display: grid;
   grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
   gap: 2px 16px;
-  align-items: baseline;
+  align-items: start;
   border-bottom: 1px solid var(--line);
 }
 article.changed {
@@ -171,8 +171,11 @@ article.open {
   padding: 14px;
   background: var(--panel);
 }
+article.open .meta {
+  padding-top: 0;
+}
 .meta {
-  padding-bottom: 8px;
+  padding-block: 11px 8px;
   color: var(--ice);
   font-size: 14px;
   line-height: 1.35;
@@ -300,7 +303,7 @@ footer {
     padding-top: 9px;
   }
   .meta {
-    padding-bottom: 0;
+    padding-block: 0;
   }
   .meta b {
     display: inline;

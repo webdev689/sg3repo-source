@@ -15,6 +15,8 @@ export interface Line {
   /** The part of the game the line is in, and its place there. */
   readonly part: string;
   readonly within?: string;
+  /** What must be so for a player to hear it. */
+  readonly when?: string;
   /** Who says it, and in how many seconds. */
   readonly who?: string;
   readonly seconds?: number;

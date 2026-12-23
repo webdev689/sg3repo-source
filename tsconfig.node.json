@@ -32,6 +32,7 @@
     "tools/words/board/build.ts",
     "tools/words/board/edits.ts",
     "tools/words/board/lines.ts",
+    "tools/words/board/story.ts",
     "tools/words/board/take.ts",
     "tools/words/board/take.test.ts",
     "vite.config.ts",

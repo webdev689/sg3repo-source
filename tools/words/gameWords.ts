@@ -15,8 +15,8 @@ export interface Word {
   readonly line: number;
   readonly text: string;
   readonly kind: Kind;
-  /** The name in the code that holds a script's line. */
-  readonly within?: string;
+  /** The names in the code that hold a line, and the mission's step its code asks for: `scenes.survey`. */
+  readonly from?: string;
   /** Who says a line, and in how many seconds, where the code writes both before it. */
   readonly who?: string;
   readonly seconds?: number;
@@ -65,6 +65,8 @@ const INLINE = new Set(['strong', 'b', 'em', 'i', 'a', 'kbd']);
 /** The names that hold a refusal, an error or a notice. */
 const MESSAGE = /refus|error|problem|toast|notice/i;
 
+/** A condition on the mission's step. */
+const STEP = /\bstep === '(\w+)'/;
 /** Where the game fills a value in: its own, or the player's callsign (client/src/platform/directions.ts). */
 const FILLED = /\{(?:call|player)?\}/g;
 
@@ -178,13 +180,16 @@ function kindOf(node: tsc.Node): Kind {
 /** A sentence someone says; a speaker's name and a key are none. */
 const isSaid = (text: string) => /[.!?*]$/.test(text) && text !== '.';
 
-/** The nearest name in the code that holds a line. */
-function withinOf(node: tsc.Node): string {
-  for (let step = node.parent; step; step = step.parent) {
-    const { name } = step as Partial<tsc.NamedDeclaration>;
-    if (name && (tsc.isIdentifier(name) || tsc.isStringLiteral(name))) return name.text;
+/** The names that hold a line and the steps its conditions ask for, outermost first. */
+function fromOf(node: tsc.Node): string {
+  const names: string[] = [];
+  for (let inner = node, outer = node.parent; outer; inner = outer, outer = outer.parent) {
+    const { name } = outer as Partial<tsc.NamedDeclaration>;
+    if (name && (tsc.isIdentifier(name) || tsc.isStringLiteral(name))) names.unshift(name.text);
+    const asked = tsc.isIfStatement(outer) && inner === outer.thenStatement && STEP.exec(outer.expression.getText());
+    if (asked) names.unshift(asked[1]!);
   }
-  return '';
+  return names.join('.');
 }
 
 /** Who says a line and for how long, where its list or call has them before it: `start, end, who, line`, or the
@@ -200,9 +205,9 @@ function cueOf(node: tsc.Node): Pick<Word, 'who' | 'seconds'> {
   const place = list.indexOf(node as tsc.Expression);
   const [start, end, who] = [list[place - 3], list[place - 2], list[place - 1]];
   if (!who || !tsc.isStringLiteral(who) || isSaid(who.text)) return {};
-  if (!end || !tsc.isNumericLiteral(end)) return { who: who.text };
+  if (!end || !tsc.isNumericLiteral(end)) return { who: clean(who.text) };
   const from = start && tsc.isNumericLiteral(start) && +start.text < +end.text ? +start.text : 0;
-  return { who: who.text, seconds: Math.round((+end.text - from) * 100) / 100 };
+  return { who: clean(who.text), seconds: Math.round((+end.text - from) * 100) / 100 };
 }
 
 export function wordsOfScript(file: string, code: string): Word[] {
@@ -222,7 +227,7 @@ export function wordsOfScript(file: string, code: string): Word[] {
         const said = SPOKEN.has(file) && isSaid(text);
         const kind = said ? (text.endsWith('!') ? 'bark' : 'line') : (part.kind ?? kindOf(node));
         const cue = said ? cueOf(node) : {};
-        found.push({ file, line, text, kind, within: withinOf(node), ...cue, ...(fills.length && { fills }) });
+        found.push({ file, line, text, kind, from: fromOf(node), ...cue, ...(fills.length && { fills }) });
       }
     }
     // A sum's own strings are read with it. What it fills in is read alone.
@@ -262,7 +267,11 @@ export function wordsOfRust(file: string, code: string): Word[] {
     const text = clean((match[2] ?? '').replace(/\\\n\s*/g, '').replace(/\{[^}]*\}/g, '{}'));
     if (!/^(\p{Lu}|\{\})/u.test(text) || !isSaid(text) || !looksLikeWords(text)) continue;
     const line = runs.slice(0, match.index).split('\n').length;
-    found.push({ file, line, text, kind: text.endsWith('!') ? 'bark' : 'line' });
+    const before = runs.slice(0, match.index);
+    const holds = before.slice(Math.max(0, before.lastIndexOf('\npub const '), before.lastIndexOf('fn ')));
+    const step = [...holds.matchAll(/(?:step|next) == Step::(\w+)/g)].at(-1)?.[1];
+    const from = [/^(?:fn|\npub const) (\w+)/.exec(holds)?.[1], step].filter(Boolean).join('.');
+    found.push({ file, line, text, kind: text.endsWith('!') ? 'bark' : 'line', from });
   }
   return found;
 }
