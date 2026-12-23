@@ -19,17 +19,6 @@
       "keep": true
     },
     {
-      "id": "gritstep",
-      "use": "Movement: dust and gravel",
-      "query": "footstep gravel",
-      "seconds": [0.19, 1.9],
-      "offer": [384880],
-      "picked": 828864,
-      "cut": [0.0, 0.49],
-      "mono": true,
-      "gain": 20.7
-    },
-    {
       "id": "landing",
       "use": "Movement: landing",
       "query": "landing",
@@ -57,16 +46,6 @@
       "seconds": [0.2, 4],
       "offer": [778518],
       "keep": true
-    },
-    {
-      "id": "boost",
-      "use": "Movement: thruster dash",
-      "query": "thruster",
-      "seconds": [0.3, 5],
-      "picked": 763148,
-      "cut": [0.0, 3.21],
-      "mono": true,
-      "gain": -0.6
     },
     {
       "id": "ballistic",
@@ -730,33 +709,34 @@
     },
     {
       "id": "dialogue.lattice",
-      "use": "Dialogue: a Lattice screech",
-      "query": "creature shriek",
-      "seconds": [0.6, 4],
-      "picked": 789680,
-      "cut": [0.02, 1.3],
+      "use": "The Lattice screeching on a recording",
+      "query": "alien creature",
+      "seconds": [0.1, 10],
+      "picked": 631985,
+      "cut": [2.02, 1.03],
       "mono": true,
-      "gain": -2.2
+      "fade": 0.2
     },
     {
       "id": "dialogue.scream",
-      "use": "Dialogue: a man screams",
-      "query": "man scream",
-      "seconds": [0.5, 4],
-      "picked": 445008,
-      "cut": [0.07, 1.58],
+      "use": "A human scream on a recording",
+      "query": "muffled scream",
+      "seconds": [0.1, 10],
+      "picked": 615839,
+      "cut": [0.05, 1.25],
       "mono": true,
-      "gain": -7.5
+      "gain": 2,
+      "fade": 0.15
     },
     {
       "id": "dialogue.screech",
-      "use": "Dialogue: a distant screech",
-      "query": "monster screech",
-      "seconds": [0.5, 4],
-      "picked": 876253,
-      "cut": [0.09, 0.76],
+      "use": "The last screech on a recording",
+      "query": "monster scream",
+      "seconds": [0.1, 10],
+      "picked": 708641,
+      "cut": [0.27, 0.75],
       "mono": true,
-      "gain": 5.5
+      "fade": 0.15
     },
     {
       "id": "survey.room",
@@ -1381,6 +1361,105 @@
       "cut": [0.57, 1.0],
       "mono": true,
       "gain": -15.2
+    },
+    {
+      "id": "awakening",
+      "use": "The boss wakes up",
+      "query": "monster growl",
+      "seconds": [0.1, 10],
+      "picked": 276577,
+      "cut": [1.35, 2.6],
+      "mono": true,
+      "fade": 0.7
+    },
+    {
+      "id": "bwDeath",
+      "use": "The boss dies",
+      "query": "monster death",
+      "seconds": [0.1, 10],
+      "picked": 734841,
+      "cut": [0, 3.4],
+      "mono": true,
+      "gain": 4,
+      "fade": 0.8
+    },
+    {
+      "id": "bwRage",
+      "use": "The boss's cry with its core exposed",
+      "query": "monster bellow",
+      "seconds": [0.1, 10],
+      "picked": 135746,
+      "cut": [0.06, 0.75],
+      "mono": true,
+      "gain": 5,
+      "fade": 0.15,
+      "pace": 0.75
+    },
+    {
+      "id": "bwSlam",
+      "use": "The boss slams the floor",
+      "query": "concrete smash",
+      "seconds": [0.1, 10],
+      "picked": 522099,
+      "cut": [0, 1.2],
+      "mono": true,
+      "fade": 0.3
+    },
+    {
+      "id": "bwWindup",
+      "use": "The boss winds up its slam: the warning to dodge",
+      "query": "goblin growl",
+      "seconds": [0.1, 10],
+      "picked": 442817,
+      "cut": [0, 0.77],
+      "mono": true,
+      "gain": 4,
+      "fade": 0.1,
+      "pace": 0.8
+    },
+    {
+      "id": "dash",
+      "use": "The boost pack firing",
+      "query": "jetpack",
+      "seconds": [0.1, 10],
+      "picked": 763148,
+      "cut": [0, 1.1],
+      "mono": true,
+      "gain": -0.6,
+      "fade": 0.35
+    },
+    {
+      "id": "landing.hard",
+      "use": "A hard landing on your feet",
+      "query": "landing",
+      "seconds": [0.1, 10],
+      "picked": 223153,
+      "cut": [0, 0.4],
+      "mono": true,
+      "gain": 8,
+      "fade": 0.15,
+      "pace": 0.8
+    },
+    {
+      "id": "roar",
+      "use": "The boss roars",
+      "query": "creature roar",
+      "seconds": [0.1, 10],
+      "picked": 429083,
+      "cut": [0.08, 2.8],
+      "mono": true,
+      "fade": 0.4
+    },
+    {
+      "id": "step.flats",
+      "use": "Your footstep outside, on the flats",
+      "query": "footstep dirt",
+      "seconds": [0.1, 10],
+      "picked": 370367,
+      "cut": [0.1, 0.19],
+      "mono": true,
+      "gain": 10,
+      "fade": 0.06
     }
   ]
 }
