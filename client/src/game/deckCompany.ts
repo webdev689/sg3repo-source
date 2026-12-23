@@ -14,11 +14,12 @@ import { CourtLink } from '../net/courtLink.ts';
 import type { SocialLink } from '../net/socialLink.ts';
 import type { Flown } from '../net/wire.ts';
 import type { Paused } from '../platform/messages.ts';
-import { type SocialSnapshot, soloRoster } from '../platform/social.ts';
+import { type SocialPlayer, type SocialSnapshot, soloRoster } from '../platform/social.ts';
 import { BRIDGE_MOUTH } from '../platform/vessel.ts';
 import { vesselName } from '../platform/vesselName.ts';
-import { CommanderPlates } from './commanderPlates.ts';
+import { type CommanderPresence, CommanderPlates } from './commanderPlates.ts';
 import { CourtActors } from './courtActors.ts';
+import type { Box } from './courtDirectory.ts';
 import { courtRoster } from './courtRoster.ts';
 
 type Friends = Pick<SocialLink, 'ties' | 'read'>;
@@ -167,13 +168,20 @@ export class DeckCompany {
 
   private readonly name = (flown: Flown): string => vesselName({ vessel: flown.name });
 
-  /** Who is aboard, for the menu open over the deck: the player alone in no Company; null off it. */
-  roster(profile: Profile | null): SocialSnapshot | null {
+  /** Whose vessel the player is on the deck of: their Company's leader's, '' for their own, or null off it. */
+  get aboardOf(): string | null {
+    return this.onDeck ? (this.leader ?? '') : null;
+  }
+
+  /** Who is aboard, for the menu open over the deck, and in `others`, the vessels round the planet: the player alone in
+   *  no Company; null off it. */
+  roster(profile: Profile | null, others: readonly SocialPlayer[] = []): SocialSnapshot | null {
     if (!this.onDeck || !profile) return null;
-    const vessel = vesselName(this.fly(profile).intro);
-    return this.stood
-      ? courtRoster(profile.alias, this.link, 'orbit', vessel)
-      : soloRoster(profile.alias, 'orbit', vessel);
+    const where = others.length ? profile.planet : vesselName(this.fly(profile).intro);
+    const here = this.stood
+      ? courtRoster(profile.alias, this.link, 'orbit', where)
+      : soloRoster(profile.alias, 'orbit', where);
+    return { ...here, game: [...here.game, ...others] };
   }
 
   /** The others as the camera sees them, for the deck to draw. */
@@ -194,16 +202,24 @@ export class DeckCompany {
     return figures;
   };
 
-  /** Names over the others in the last picture, those no wall hides. */
-  names(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, touch: boolean): void {
-    if (!this.stood || !this.seen) return;
+  /** Names over the others in the last picture, those no wall hides, and those `outside` has from its eye, all clear of
+   *  `avoid`. */
+  names(
+    ctx: OffscreenCanvasRenderingContext2D,
+    screen: Screen,
+    touch: boolean,
+    avoid: readonly Box[] = [],
+    outside: (eye: View['eye']) => readonly CommanderPresence[] = () => [],
+  ): void {
+    if (!this.onDeck || !this.seen) return;
     const { view, figures } = this.seen;
     const [x, y, z] = view.eye;
     const clear = figures.filter((figure) => inSight({ x, y, z }, { x: figure.x, y: 1.6, z: figure.z }));
-    const people = clear.map(({ person }) => person);
+    const people = [...clear.map(({ person }) => person), ...outside(view.eye)];
     this.plates.draw(ctx, screen.width, screen.height, view, [], people, this.link.selfId, this.seconds, {
       safe: screen.safe,
       touch,
+      avoid,
     });
   }
 }

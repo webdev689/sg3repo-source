@@ -11,6 +11,9 @@ export const COURT = 'court';
 /** How many share one Sol Court, as the owner set it. */
 export const COURT_PLACES = 16;
 
+/** How many players see each other's vessels round one planet, as the owner set it. */
+export const ORBIT_PLACES = 50;
+
 /** The deck a Company shares, aboard its leader's vessel. The accounts name the room after the Company, so only a
  *  ticket given to one of its members names it. */
 export const VESSEL = 'vessel';
