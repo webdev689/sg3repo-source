@@ -14,12 +14,11 @@ The game's own open questions are in section 7 of the [[Game Design]].
 ## Accounts
 
 Sign-in is built in the accounts as No Shores has it, less what waits here; the game signs every player in as a
-guest, and the mission's account screen makes an account or signs in to one with a callsign and a password
-([[Accounts]]):
+guest, and the mission's account screen makes an account or signs in to one, with a callsign and a password or with
+Discord ([[Accounts]]):
 
 - [[A Check Before a New Guest]]
 - [[A Check Before Signing In]]
-- [[Sign-In Goes Live]]
 
 ## The rooms
 

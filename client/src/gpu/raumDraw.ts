@@ -5,6 +5,7 @@ import { CARD_LIMIT, sprites } from './raumCards.ts';
 import { cityAssets, localPoint, motion, rest, shipName, visible, type Lamp, type ResidentFrame } from './raumData.ts';
 import { basis, scaled, type Pose, type View, type V } from './raumPath.ts';
 import { CROWD, RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
+import { type Stamps, unstamped } from './gpuTimer.ts';
 import { levels, mipmapper } from './mipmaps.ts';
 import { type Box, boxOf, joined, SAMPLES, slotsOf } from './surface.ts';
 import { BUFFER_USAGE as buffersFlag, TEXTURE_USAGE as textureFlag } from './usage.ts';
@@ -102,7 +103,7 @@ function* plated(chunks: readonly Float32Array[], sheet: GPUTexture): Generator<
       if (corners[i + 11] === 21 || corners[i + 11] === 22) yield boxOf(corners, i, 12, 9, sheet.width, sheet.height);
 }
 
-export async function raumDraw(device: GPUDevice) {
+export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
   const lens = device.createShaderModule({ code: RAUM_LENS });
   const scene = device.createShaderModule({ code: RAUM_SCENE });
   const paint = device.createShaderModule({ code: CROWD });
@@ -364,7 +365,12 @@ export async function raumDraw(device: GPUDevice) {
       storeOp: 'store',
       clearValue: [0, 0, 0, 1],
     });
+    const timed = () => {
+      const timestampWrites = stamps();
+      return timestampWrites && { timestampWrites };
+    };
     const pass = encoder.beginRenderPass({
+      ...timed(),
       colorAttachments: [{ ...colour(buffers.samples), resolveTarget: buffers.scene.createView(), storeOp: 'discard' }],
       depthStencilAttachment: {
         view: buffers.z.createView(),
@@ -396,7 +402,7 @@ export async function raumDraw(device: GPUDevice) {
       pass.draw(batch.total - batch.shadow, 1, batch.shadow);
     }
     pass.end();
-    const post = encoder.beginRenderPass({ colorAttachments: [colour(target)] });
+    const post = encoder.beginRenderPass({ ...timed(), colorAttachments: [colour(target)] });
     post.setPipeline(finish);
     post.setBindGroup(0, buffers.post);
     post.draw(3);

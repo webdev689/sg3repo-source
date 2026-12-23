@@ -38,6 +38,6 @@ how the game reaches the room.
 
 ## Limits
 
-- The page predicts only its own run; nothing others do touches it, as no one meets yet.
+- The page predicts only its own run; nothing others do touches it.
 - A network whose answers come more than half the slack slower than at the join, for good, holds the page back a tick
   a second, a sixtieth of its speed, until it joins again.

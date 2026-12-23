@@ -6,7 +6,7 @@
 
 import { COURT, RUN, VESSEL, runRoom, slotOf, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import { commanders, deleteCommander } from './commanders.ts';
-import { companyOf } from './companies.ts';
+import { companyOf, leave } from './companies.ts';
 import type { Db } from './database.ts';
 import { type DiscordApp, callback, finishDiscord, startDiscord } from './discord.ts';
 import { HEADERS, bodyOf, json, refused, shown } from './http.ts';
@@ -98,6 +98,8 @@ async function logoutEverywhere({ deps }: Asked, { account, username, discord }:
 async function deleteAccount({ request, deps }: Asked, session: Session): Promise<Response> {
   if (!(await proven(deps.database, session, (await bodyOf(request))?.['password'])))
     return refused(403, 'That is not your password: your account is as it was.');
+  // First, as the account's row takes with it the Company it leads.
+  await leave(deps.database, session.account);
   await deps.database.prepare('DELETE FROM accounts WHERE id = ?1').bind(session.account).run();
   return json({ deleted: true });
 }
@@ -248,8 +250,8 @@ export const ROUTES: readonly Route[] = [
     path: '/v1/ticket',
     auth: 'live',
     atCloudflare: 'tokens',
-    // A page waiting at a full room spends a ticket on each try, one every 15 seconds at its slowest: 240 an hour. Two
-    // tabs waiting take 480, which this stays above.
+    // A page waiting for a room spends a ticket on each try, one every 15 seconds at its slowest: 240 an hour. One that
+    // waits for both its rooms, its player's own and a shared place's, takes 480, which this stays above.
     limits: [{ kind: 'ticket', by: 'account', most: 600, window: HOUR }],
     answer: ticket,
   },

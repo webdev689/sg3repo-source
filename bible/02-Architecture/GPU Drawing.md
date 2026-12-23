@@ -82,7 +82,7 @@ world sprites, surface detail and overlays.
 - **Loss.** A lost device is told to the page with its reason. The page reloads for a new one at most once a minute,
   kept in the tab's session storage, and only while it is shown; past that it shows the player the line.
 - **GPU time.** With `?perf`, a ring of three query sets times every pass of each frame on the GPU (`Stamps`, which
-  the world's renderer and the Keel's take), read back without waiting on it, for the readout.
+  the world's renderer, the Keel's, Sol Court's and the stack's take), read back without waiting on it, for the readout.
 
 ## Limits
 

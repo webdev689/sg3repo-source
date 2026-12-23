@@ -95,6 +95,8 @@ export class SocialLink {
     const answer = await this.accounts.social(ask === undefined ? undefined : { ask, name });
     if (typeof answer === 'string') return answer;
     if (mine > this.heard) [this.heard, this.ties] = [mine, tiesOf(answer)];
+    // A read made after this ask was answered before it, and may not have what it did.
+    else if (ask !== undefined) await this.ask().catch(() => undefined);
     return null;
   }
 }

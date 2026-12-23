@@ -52,12 +52,13 @@ commander ([[The Commander Slots]]).
 - **As loud as the game's music.** The score plays at 0.38 of its file, at the player's saved volume and music
   level, so its title loop is as loud as the game's title theme where the two meet
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]).
-- **Into the game.** The title hands its unlocked audio context to the game as the picture and score fade.
-  The crossing's first sounds start downloading as the page opens, so its flyby is not dropped for arriving late.
-  The film releases its voice, gain and graphics device before the crossing. The ship can sound without a second
-  tap. Sound turned off in the opening is off in the game too, by the game's own mute, until U or Settings turns it
-  on; like U's outside the pause menu, it is not saved. With `?opening=off`, after an opening failure, or on
-  the way back from a sign-in with Discord ([[Accounts]]), the game opens its own context on the player's first gesture.
+- **Into the game.** The title hands its unlocked audio context to the game as the picture and score fade. The
+  crossing's first sounds start downloading as the page opens, so its flyby is not dropped for arriving late. The film
+  releases its voice, gain and graphics device before the crossing. The ship can sound without a second tap. Sound
+  turned off in the opening is off in the game too, by the game's own mute, until U or Settings turns it on; like U's
+  outside the pause menu, it is saved only once another setting changes. With `?opening=off`, after an opening failure,
+  or on the way back from a sign-in with Discord ([[Accounts]]), the game opens its own context on the player's first
+  gesture.
 
 ## Limits
 

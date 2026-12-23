@@ -100,6 +100,16 @@ test('giveaways: a start is refused without a prize, a fit duration or a channel
   assert.match(String(refused?.data?.content), /Manage Server/);
 });
 
+test('giveaways: one ended early says when it ended, and one for everyone lets everyone in', async () => {
+  const bot = await standEngagement({ giveaways: { channel: TEXT_CHANNEL } }, [giveawaysModule]);
+  const ask = { prize: 'Gold', durationS: 3600, winners: 1, channelId: TEXT_CHANNEL, hostId: OWNER };
+  await startGiveaway(bot.context, GUILD, { ...ask, role: GUILD });
+  assert.match(await enter(bot, 1, TARGET), /You are in/, 'the everyone role is on no one’s list');
+  await endGiveaway(bot.context, GUILD, 1, false);
+  const shown = JSON.stringify(bot.world.state.edits.at(-1));
+  assert.match(shown, new RegExp(`Ended <t:${Math.floor(bot.clock.now / 1000)}:R>`));
+});
+
 test('giveaways: two draws at once draw once, and the winners are told once', async () => {
   const bot = await standEngagement({ giveaways: { channel: TEXT_CHANNEL } }, [giveawaysModule]);
   await gold(bot);

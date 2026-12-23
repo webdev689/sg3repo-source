@@ -143,10 +143,13 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 
 ## Limits
 
-- A mission, a vessel and an orbit have no shared room yet.
+- A mission and an orbit have no shared room yet.
 - A room keeps nothing: a deploy or a reset empties it, and its players join again.
 - Cloudflare counts joins in each of its locations apart, so the 20 and the 60 a minute are near, not exact; the 4
   places and 8 sockets a network holds in each room hold whatever the location.
 - Players who share one connection, as at a home, a school or an office, share its 4 places in a room
   ([[Players Who Share a Connection]]).
+- **Cloudflare's free plan** pays for about 9 hours of play a day, all players' added up: a room's object is charged for
+  each second it is awake, and the bot's Gateway object, awake all day, takes most of the day's allowance. The paid plan
+  is the owner's to choose before many play.
 - Each push to main deploys the rooms, with `PAGES` set to the game's pages ([[Deploying]]).

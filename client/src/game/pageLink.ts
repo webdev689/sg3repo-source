@@ -59,6 +59,7 @@ export class PageLink implements Platform {
   private choices: Choice[] = [];
   private readonly faults = new Set<string>();
   private shownHeard: ((hidden: boolean) => void) | null = null;
+  private hidden = false;
   private readonly send: (message: ToPage) => void;
 
   constructor(send: (message: ToPage) => void, storage: IDBFactory | undefined) {
@@ -103,6 +104,7 @@ export class PageLink implements Platform {
         this.choices.push(message.choice);
         return;
       case 'shown':
+        this.hidden = message.hidden;
         this.shownHeard?.(message.hidden);
         return;
       case 'film': {
@@ -157,6 +159,8 @@ export class PageLink implements Platform {
 
   onShown(heard: (hidden: boolean) => void): void {
     this.shownHeard = heard;
+    // The page said so once as it started, before the game listened.
+    if (this.hidden) heard(true);
   }
 
   playFilm(play: boolean): void {

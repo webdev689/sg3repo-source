@@ -45,10 +45,10 @@ export class Unreached extends Error {
   }
 }
 
-/** A dial to the room `room` (`RUN` or `COURT`) at the rooms `rooms` (an origin), signed in by `accounts`: each join
- *  takes a new ticket for the commander in the slot `slot` names then, beside the friend `beside` names, and the
- *  socket's address names the room the accounts gave it for, the copy of it if any, and this build's protocol, which
- *  the rooms turn away when it is not theirs. */
+/** A dial to the room `room` (`RUN`, `COURT` or `VESSEL`) at the rooms `rooms` (an origin), signed in by `accounts`:
+ *  each join takes a new ticket for the commander in the slot `slot` names then, beside the friend `beside` names, and
+ *  the socket's address names the room the accounts gave it for, the copy of it if any, and this build's protocol,
+ *  which the rooms turn away when it is not theirs. */
 export function dialOnline(
   rooms: string,
   room: string,

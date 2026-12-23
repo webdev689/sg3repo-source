@@ -153,7 +153,7 @@ export async function runGame(
       ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
       : null;
   addEventListener('online', () => [link, court, company].forEach((room) => room?.networkBack()));
-  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court));
+  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court, stamps));
   let portraitAt = '';
   let actorRequest = 0;
   const shell = new Shell(

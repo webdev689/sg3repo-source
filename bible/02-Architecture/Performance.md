@@ -39,7 +39,7 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   title's drills. Each is timed from the end of the last, so on a slow machine what the player asked for meanwhile,
   as the commanders at the title, is answered between two builds.
 - **Measured on the device.** `?perf` in the address shows each frame's time and its worst, the game thread's own
-  work, and the GPU's time for every pass in the frame: the world, the Keel's five, and the stack.
+  work, and the GPU's time for every pass in the frame: the world, the Keel's five or Sol Court's two, and the stack.
 
 ## Measured
 

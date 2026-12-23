@@ -63,6 +63,14 @@ test('the page hidden is heard at once, and each picture of the film replaces th
   assert.deepEqual(sent, [{ kind: 'film', play: false }]);
 });
 
+test('a page hidden before the game asked is hidden to the game from the start', () => {
+  const { link } = linkSending();
+  link.heard({ kind: 'shown', hidden: true });
+  const heard: boolean[] = [];
+  link.onShown((hidden) => heard.push(hidden));
+  assert.deepEqual(heard, [true]);
+});
+
 test("the game's asks reach the page as their messages", () => {
   const { sent, link } = linkSending();
   link.lock(true);

@@ -456,8 +456,8 @@ See [[Sol Court Market Walk]] for the shift assignments, counter bindings, daily
 
 Online, the other commanders in the city stand and walk in it on the crew rig, each under a plate with their name and
 level (`game/commanderPlates.ts`, `game/courtActors.ts`, `gpu/courtFigures.ts`, `gpu/courtSight.ts`), as the room says
-([[The Shared City]]). A title shows once the room keeps one. Built but not yet shown: the route to each district
-(`game/courtGuide.ts`), whose `guide()` nothing in the game calls.
+([[The Shared City]]). A title shows once the room keeps one. The route to each district (`game/courtGuide.ts`) leads
+the compass's pin ([[Sol Court Market Walk]]).
 
 The first flight shows the commissioned vessel's name, colors, pattern and confirmed insignia on the
 orbital carrier. The separate Kestrel shuttle takes the commander down to Arrivals automatically.
