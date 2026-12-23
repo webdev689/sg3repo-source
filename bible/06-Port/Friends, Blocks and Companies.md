@@ -33,6 +33,6 @@ How No Shores' players find each other and go together, for friends to meet in o
 
 ## What stays behind
 
-- Who may see where a player is, as a setting: every friend and Company member may. It matters once a friend can board
-  a vessel.
+- Who may see where a player is, as a setting: every friend and Company member may. Stargrim has no need of it for
+  boarding, as only a Company boards its leader's vessel ([[Only a Company Boards Its Leader's Vessel]]).
 - Guilds, chat, mutes, reports and the finder that fills a Company with strangers, which are picks of their own.

@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../shared/rooms/closes.ts';
-import { COURT, runRoom } from '../../shared/rooms/roomNames.ts';
+import { COURT, runRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import type { Counter } from '../accounts/limits.ts';
-import { COPY_FULL, copyAsked, front, joinCopy } from './front.ts';
+import { COPY_FULL, companyAboard, copyAsked, front, joinCopy } from './front.ts';
 
 /** A player's own room, as the accounts name it. */
-const ROOM = runRoom('0b6c1f0e-5a2d-4c1b-9f43-7d0e2a9c8b11');
+const UUID = '0b6c1f0e-5a2d-4c1b-9f43-7d0e2a9c8b11';
+const ROOM = runRoom(UUID);
 /** Cloudflare's count of joins, letting every one through. */
 const UNCOUNTED: Counter = { limit: () => Promise.resolve({ success: true }) };
 const LOCAL = { PAGES: '', COMMIT: '', JOINS: UNCOUNTED, NETWORK_JOINS: UNCOUNTED };
@@ -20,7 +21,7 @@ function join(path = `/room/${ROOM}?v=${PROTOCOL}`, headers: Record<string, stri
 }
 
 test('a join of a room that exists, from an allowed page on this build, goes to its room', async () => {
-  for (const room of [ROOM, COURT])
+  for (const room of [ROOM, COURT, vesselRoom(UUID)])
     assert.deepEqual(await front(join(`/room/${room}?v=${PROTOCOL}`), LOCAL), { room }, room);
 });
 
@@ -54,7 +55,7 @@ test('the health answer names the commit and the protocol, for any page, never k
 });
 
 test('a room that does not exist is refused with words the page reads, before any room is made', async () => {
-  for (const room of ['nowhere', 'probe', 'court-2', 'run', 'run-', `${ROOM}0`])
+  for (const room of ['nowhere', 'probe', 'court-2', 'run', 'run-', `${ROOM}0`, 'vessel', `${vesselRoom(UUID)}0`])
     assert.deepEqual(await front(join(`/room/${room}?v=${PROTOCOL}`), LOCAL), { refuse: CLOSES.unknownRoom }, room);
 });
 
@@ -106,7 +107,12 @@ test('joins from one address past what Cloudflare counts are refused as crowded,
   assert.deepEqual([...counts.keys()], ['2001:db8:4c:1::/64', '2001:db8:4c:2::/64']);
 });
 
-test('joins of the city are counted apart, so they never keep a home out of its own stories', async () => {
+test('a vessel’s room names its Company, and no other room does', () => {
+  assert.equal(companyAboard(vesselRoom(UUID)), UUID);
+  for (const room of [ROOM, COURT, '', 'vessel-']) assert.equal(companyAboard(room), null, room);
+});
+
+test('joins of the shared places are counted apart, so they never keep a home out of its own stories', async () => {
   const keys: string[] = [];
   const count: Counter = {
     limit: ({ key }) => (keys.push(key), Promise.resolve({ success: !key.startsWith('court') })),
@@ -114,8 +120,9 @@ test('joins of the city are counted apart, so they never keep a home out of its 
   const settings = { ...LOCAL, JOINS: count, NETWORK_JOINS: count };
   const from = (path: string) => front(join(path, { 'CF-Connecting-IP': '203.0.113.7' }), settings);
   assert.deepEqual(await from(`/room/court?v=${PROTOCOL}`), { refuse: CLOSES.crowded });
+  assert.deepEqual(await from(`/room/${vesselRoom(UUID)}?v=${PROTOCOL}`), { refuse: CLOSES.crowded });
   assert.deepEqual(await from(`/room/${ROOM}?v=${PROTOCOL}`), { room: ROOM });
-  assert.deepEqual(keys, ['court 203.0.113.7', '203.0.113.7', '203.0.113.7']);
+  assert.deepEqual(keys, ['court 203.0.113.7', 'court 203.0.113.7', '203.0.113.7', '203.0.113.7']);
 });
 
 test('joins from the /64s of one IPv6 /48 past what Cloudflare counts by network are refused as crowded', async () => {

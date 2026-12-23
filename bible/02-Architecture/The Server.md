@@ -52,6 +52,8 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     `run`, and give no ticket to another account's, so any number of players play at once.
   - `court`: Sol Court, which up to 16 share. The Worker sends the join to its first copy with a place
     ([[The Shared City]]).
+  - `vessel-<Company>`: the leader's vessel, which up to four of a Company share. The accounts name it in the ticket
+    they give a member for `vessel` ([[The Shared Vessel]]).
 - **A room's object** (`roomObject.ts`) is a Durable Object on SQLite, declared by `exports` in `wrangler.jsonc`. It
   holds the room in its memory alone and keeps nothing in storage. Its WebAssembly is made at the first join. Sockets
   are accepted the standard way, not to hibernate: a room ticks while anyone plays, which keeps it awake, and with no

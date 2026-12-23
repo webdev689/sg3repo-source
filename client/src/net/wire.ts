@@ -22,6 +22,8 @@ import {
   Walk,
 } from '../../../generated/messages/ts/to_room.ts';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
+import type { Foundry } from '../../../shared/armory.ts';
+import { factions } from '../platform/portrait/config.ts';
 import type { MissionFile, MissionInput, MissionOptions } from '../rules/mission.ts';
 import type { Walked } from './glide.ts';
 
@@ -63,10 +65,19 @@ export interface Person extends Here {
   readonly pledge: string | null;
 }
 
-/** Who is in a shared place, the player themselves too. */
+/** The vessel a Company is aboard: its name, empty where others should not read it, its livery, and the Foundry whose
+ *  mark it wears. */
+export interface Flown {
+  readonly name: string;
+  readonly livery: number;
+  readonly pledge: Foundry | null;
+}
+
+/** Who is in a shared place, the player themselves too, and aboard, whose vessel it is, once the room knows. */
 export interface Everyone {
   readonly kind: 'people';
   readonly people: readonly Person[];
+  readonly vessel: Flown | null;
 }
 
 /** One tick's input as it is sent: its number, the page's run's fingerprint after it, and what the run took. */
@@ -161,7 +172,9 @@ function peopleOf(message: FromRoom): Everyone | null {
       look,
     };
   });
-  return { kind: 'people', people };
+  const vessel = read.vessel();
+  const pledge = factions.find((foundry) => foundry === vessel?.pledge()) ?? null;
+  return { kind: 'people', people, vessel: vessel && { name: vessel.name() ?? '', livery: vessel.livery(), pledge } };
 }
 
 function welcomeOf(message: FromRoom): Welcome | null {

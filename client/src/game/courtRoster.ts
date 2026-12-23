@@ -1,9 +1,15 @@
-import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
+import { soloRoster, type SocialPlace, type SocialSnapshot } from '../platform/social.ts';
 import type { CourtPresence } from './homecoming.ts';
 
-/** Read the same instance as the rendered commanders, before distance and visibility culling. */
-export function courtRoster(alias: string, presence?: CourtPresence): SocialSnapshot {
-  const local = soloRoster(alias, 'space', 'Sol Court');
+/** Who is in the city, or aboard: read from the same instance as the rendered commanders, before distance and
+ *  visibility culling. */
+export function courtRoster(
+  alias: string,
+  presence?: Pick<CourtPresence, 'selfId' | 'roster'>,
+  place: SocialPlace = 'space',
+  location = 'Sol Court',
+): SocialSnapshot {
+  const local = soloRoster(alias, place, location);
   if (!presence?.selfId) return local;
   const others = presence.roster().filter(({ id }) => id !== presence.selfId);
   const game = others.map(({ id, account, name, level, title, glyph }) => ({

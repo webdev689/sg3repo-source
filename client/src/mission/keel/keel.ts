@@ -3,6 +3,7 @@ import type { RecruitFaction } from '../../platform/recruitRoster.ts';
 // the meeting and the orbit play on (`src/deck.js`, the tail of ChatGPT's vendored Keel Yard in `assets/keel.js`).
 // The deck and the hull come from the art; both atlases are painted here, on the game's thread, and each picture is
 // drawn with WebGPU into a texture the caller gives.
+import type { CourtFigure } from '../../gpu/courtFigures.ts';
 import type { Stamps } from '../../gpu/gpuTimer.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
 import { factions } from '../../platform/portrait/config.ts';
@@ -43,6 +44,9 @@ export interface Camera {
   pitch: number;
   fov: number;
 }
+
+/** Who else is on the deck, as the camera sees them on a picture of that shape. */
+export type Aboard = (c: Camera, aspect: number) => readonly CourtFigure[];
 
 const keelRecipe = { version: 1, replace: { floor: 'deck', wall: 'wall', grate: 'grate', hazard: 'lip' } };
 const makeKeel = adaptMaterials(makeMaterials, keelRecipe);
@@ -169,8 +173,8 @@ export const Keel = {
     return carrier.image;
   },
 
-  /** Draws the deck from the game's camera `c` into `target`, with the pilot's current orbit. */
-  show(c: Camera, t: number, target: GPUTexture, planet: string, profile?: Registry): void {
+  /** Draws the deck from the game's camera `c` into `target`, with the pilot's current orbit and who else is aboard. */
+  show(c: Camera, t: number, target: GPUTexture, planet: string, profile?: Registry, aboard?: Aboard): void {
     const [deck, , paint] = drawn();
     const wide = (2 * Math.atan((Math.tan(c.fov * 0.5) * 16) / 9) * 180) / Math.PI;
     const hfov = widened(wide, target.width, target.height);
@@ -180,6 +184,7 @@ export const Keel = {
       { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, orbit: { time: t, planet } },
       state,
       target,
+      aboard?.(c, target.width / target.height),
     );
   },
 

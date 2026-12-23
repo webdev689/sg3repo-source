@@ -90,21 +90,31 @@ export interface PersonRead {
   readonly look: number[];
 }
 
-function peopleOf(message: FromRoom): PersonRead[] {
+/** The vessel a Company is aboard, as its room says it. */
+interface VesselRead {
+  readonly name: string | null;
+  readonly livery: number;
+  readonly pledge: string | null;
+}
+
+function peopleOf(message: FromRoom): { people: PersonRead[]; vessel: VesselRead | null } {
   const people = new People();
   message.body(people);
-  return Array.from({ length: people.peopleLength() }, (_none, index) => {
+  const flown = people.vessel();
+  const vessel = flown && { name: flown.name(), livery: flown.livery(), pledge: flown.pledge() };
+  const there = Array.from({ length: people.peopleLength() }, (_none, index) => {
     const person = people.people(index)!;
     const [player, account, name, pledge] = [person.player(), person.account(), person.name(), person.pledge()];
     const look = [...(person.lookArray() ?? [])];
     return { player, account, name, pledge, x: person.x(), z: person.z(), walking: person.walking(), look };
   });
+  return { people: there, vessel };
 }
 
 /** A room's message: a welcome, how the player's run stands, or who is in a shared place. */
 export function readFromRoom(
   bytes: Uint8Array,
-): { welcome: WelcomeRead } | { stepped: SteppedRead } | { people: PersonRead[] } {
+): { welcome: WelcomeRead } | { stepped: SteppedRead } | ReturnType<typeof peopleOf> {
   const buffer = new ByteBuffer(bytes);
   if (!FromRoom.bufferHasIdentifier(buffer)) throw new Error('not a message from a room');
   const message = FromRoom.getRootAsFromRoom(buffer);
@@ -114,7 +124,7 @@ export function readFromRoom(
     const [protocol, player, tickHz] = [welcome.protocol(), welcome.player(), welcome.tickHz()];
     return { welcome: { protocol, player, tickHz, saved: welcome.saved(), seed: welcome.seed() } };
   }
-  if (message.bodyType() === FromRoomBody.People) return { people: peopleOf(message) };
+  if (message.bodyType() === FromRoomBody.People) return peopleOf(message);
   const stepped = new Stepped();
   message.body(stepped);
   return { stepped: { sequence: stepped.sequence(), fingerprint: stepped.fingerprint() } };
@@ -148,6 +158,11 @@ export class PageSocket implements Socket {
   /** Who the shared place last said is there. */
   people(): PersonRead[] {
     return this.read().findLast((message) => 'people' in message)?.people ?? [];
+  }
+
+  /** Whose vessel the shared place last said it is. */
+  vessel(): VesselRead | null {
+    return this.read().findLast((message) => 'people' in message)?.vessel ?? null;
   }
 
   /** The answers received, read. */

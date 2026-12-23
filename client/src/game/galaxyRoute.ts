@@ -4,7 +4,7 @@ import { ChartFocus } from '../gpu/chartFocus.ts';
 import { fetchPart } from '../gpu/conquestAtlas.ts';
 import { ConquestPass } from '../gpu/conquestPass.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
-import { Keel, type Camera, type Registry } from '../mission/keel/keel.ts';
+import { type Aboard, Keel, type Camera, type Registry } from '../mission/keel/keel.ts';
 import type { Camera as Viewpoint } from '../mission/render/g.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { clamp, ease } from '../mission/scene/shared.ts';
@@ -85,6 +85,8 @@ export class GalaxyRoute {
   private chart: Chart | null = null;
   private pending: Promise<void> | null = null;
   private failed = false;
+  /** The vessel as last drawn: another's, where the player's Company is aboard it. */
+  private registry: Registry | undefined;
   private queued = false;
   private hidden = false;
   private blur = false;
@@ -207,7 +209,9 @@ export class GalaxyRoute {
     shell.choose({ kind: 'click' });
     this.platform.menus({
       kind: 'announce',
-      text: opening ? 'Galaxy map. B returns to the bridge.' : vesselName(shell.run!.profile.intro) + '. Command deck.',
+      text: opening
+        ? 'Galaxy map. B returns to the bridge.'
+        : vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.',
     });
   }
 
@@ -316,6 +320,7 @@ export class GalaxyRoute {
     screen: Screen,
     foreground?: (lens: Camera) => void,
     registry?: Registry,
+    aboard?: Aboard,
   ) {
     const run = shell.run;
     if (!this.active || !this.chart || !run) return false;
@@ -334,7 +339,9 @@ export class GalaxyRoute {
     }
     const eye = this.camera ?? { ...run.p, fov: 1.04 };
     const lens = chartLens(eye, this.progress);
-    Keel.show(lens, shell.prefs.steady ? 0 : run.t, layers.bridge, run.profile.planet, registry ?? run.profile);
+    this.registry = registry;
+    const time = shell.prefs.steady ? 0 : run.t;
+    Keel.show(lens, time, layers.bridge, run.profile.planet, registry ?? run.profile, aboard);
     layers.draw({ screenHidden: true, bridgeHidden: false }, stamps);
     const pane = chartPane(eye, lens, screen, this.progress);
     if (pane) focus.draw(layers.chart(stamps), pane, drawChart, stamps());

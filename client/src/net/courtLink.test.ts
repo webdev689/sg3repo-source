@@ -1,41 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Builder, ByteBuffer } from 'flatbuffers';
-import { FromRoom, FromRoomBody, People, Person, Welcome } from '../../../generated/messages/ts/from_room.ts';
+import { ByteBuffer } from 'flatbuffers';
 import { ToRoom, Walk } from '../../../generated/messages/ts/to_room.ts';
-import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { settled } from '../../../shared/rooms/hostForTests.ts';
 import { firstCommanderLevel } from '../platform/commanderCareer.ts';
 import type { Dial, Heard } from './channels.ts';
 import { CourtLink } from './courtLink.ts';
+import { people, welcome } from './roomForTests.ts';
 
 const FRAME_MS = 1000 / 60;
 const LOOK = { face: 1, skin: 0, hair: 2, beard: 0, color: 3, headset: 1, outfit: 4 };
 const HERE = { x: 1.5, z: 20, yaw: 0.5, walking: true, look: LOOK };
-
-function sent(type: FromRoomBody, body: (builder: Builder) => number): Uint8Array {
-  const builder = new Builder(256);
-  FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, type, body(builder)));
-  return builder.asUint8Array().slice();
-}
-const welcome = (player: number) =>
-  sent(FromRoomBody.Welcome, (builder) => Welcome.createWelcome(builder, PROTOCOL, player, 10, 0, 0));
-/** The room's word that these are in the city, all at `when` by their own clocks. */
-const people = (
-  when: number,
-  there: readonly { player: number; name: string; account?: string; pledge?: string; x: number }[],
-) =>
-  sent(FromRoomBody.People, (builder) => {
-    const each = there.map(({ player, name, account, pledge, x }) => {
-      const username = account ? builder.createString(account) : 0;
-      const [called, pledged] = [builder.createString(name), pledge ? builder.createString(pledge) : 0];
-      const look = Person.createLookVector(builder, [1, 0, 2, 0, 3, 1, 4]);
-      return Person.createPerson(builder, player, called, pledged, when, x, 5, 0, true, look, username);
-    });
-    return People.createPeople(builder, People.createPeopleVector(builder, each));
-  });
 
 /** A page in the city over a room the test speaks for. */
 async function visit() {

@@ -1,22 +1,30 @@
-// Sol Court, as a room its commanders share: it says ten times a second who is there and where their pages last said
-// they walk. It steps no run and keeps no file, as each player's own room does both. A callsign and a Foundry come from
-// the commander's file; where they walk and what they wear are their page's word, held to what an honest page sends:
-// they change nothing but how one is drawn.
+// Sol Court, or the vessel a Company is aboard, as a room its commanders share: it says ten times a second who is there
+// and where their pages last said they walk, and aboard whose vessel it is. It steps no run and keeps no file, as each
+// player's own room does both. A callsign and a Foundry come from the commander's file; where they walk and what they
+// wear are their page's word, held to what an honest page sends: they change nothing but how one is drawn.
 
 import { Builder, ByteBuffer } from 'flatbuffers';
-import { FromRoom, FromRoomBody, People, Person, Welcome } from '../../generated/messages/ts/from_room.ts';
+import {
+  FromRoom,
+  FromRoomBody,
+  People,
+  Person,
+  Vessel as Ship,
+  Welcome,
+} from '../../generated/messages/ts/from_room.ts';
 import { ToRoom, ToRoomBody, Walk } from '../../generated/messages/ts/to_room.ts';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { FACTION_NAMES } from '../../shared/armory.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { blocked, reserved } from '../accounts/names.ts';
+import type { Vessel } from '../accounts/vessels.ts';
 
 /** How many times a second the city says who is there, as often as a page says where it is. */
 const COURT_HZ = 10;
 /** The most bytes a page's message may have: an honest one has near a hundred, and a hello near two hundred. */
 const MESSAGE_MOST = 512;
-/** How far from the city's middle anyone can walk, and more, metres. */
+/** How far from the city's or the deck's middle anyone can walk, and more, metres. */
 const EDGE = 100;
 /** How many parts a look has, and more choices than any of them has. */
 const [LOOK_PARTS, CHOICES] = [7, 32];
@@ -80,8 +88,8 @@ function finished(builder: Builder, type: FromRoomBody, body: number): Uint8Arra
   return builder.asUint8Array().slice();
 }
 
-/** Opens a Sol Court with no one in it. */
-export function openCourtDoor(): RoomDoor {
+/** Opens a Sol Court with no one in it, or, of fewer `places`, a deck: `vessel` answers whose, once it is known. */
+export function openCourtDoor(places = COURT_PLACES, vessel: () => Vessel | null = () => null): RoomDoor {
   const visitors = new Map<number, Visitor>();
   let joins = 0;
   let people: Uint8Array = new Uint8Array();
@@ -89,7 +97,7 @@ export function openCourtDoor(): RoomDoor {
     messageMost: MESSAGE_MOST,
     tickHz: COURT_HZ,
     join: (_options, saved, account = null) => {
-      if (visitors.size >= COURT_PLACES) return 0;
+      if (visitors.size >= places) return 0;
       visitors.set(++joins, visitorOf(saved, account));
       return joins;
     },
@@ -115,7 +123,13 @@ export function openCourtDoor(): RoomDoor {
         const { when, x, z, yaw, walking } = here;
         return [Person.createPerson(builder, player, called, pledged, when, x, z, yaw, walking, look, named)];
       });
-      const body = People.createPeople(builder, People.createPeopleVector(builder, there));
+      const [all, whose] = [People.createPeopleVector(builder, there), vessel()];
+      const mark = whose?.pledge ? builder.createString(whose.pledge) : 0;
+      const flown = whose && Ship.createVessel(builder, builder.createString(whose.name), whose.livery, mark);
+      People.startPeople(builder);
+      People.addPeople(builder, all);
+      if (flown) People.addVessel(builder, flown);
+      const body = People.endPeople(builder);
       people = finished(builder, FromRoomBody.People, body);
       return true;
     },

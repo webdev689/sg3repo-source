@@ -12,10 +12,11 @@ export const PLACE_MS = 150_000;
  *  are would take as many networks to fill. */
 export const NETWORK_PLACES = COURT_PLACES;
 
-/** A player in a copy of the city, and the network they play from, as limits key it. */
+/** A player in a shared place, the network they play from, as limits key it, and the slot of their commander there. */
 export interface Present {
   readonly account: string;
   readonly network: string;
+  readonly slot: number;
 }
 
 /** Keeps who is in copy `copy` now, those of them who `landed` since it last said taken from any other. Answers whom

@@ -5,13 +5,14 @@ import { SavesForTests, hosted, joined } from '../../shared/rooms/hostForTests.t
 import { inputsBytes, walkBytes } from '../../shared/rooms/pageForTests.ts';
 import { PLACEHOLDER_AWAY_MS } from '../../shared/rooms/roomHost.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
+import type { Vessel } from '../accounts/vessels.ts';
 import { openCourtDoor } from './court.ts';
 
 /** A tick of the city's clock, and a little. */
 const TICK_MS = 101;
 
 /** Sol Court under the rooms' own host, with a file kept for each account named in `files`. */
-function court(files: Record<string, unknown> = {}) {
+function court(files: Record<string, unknown> = {}, door = openCourtDoor()) {
   const saves = new SavesForTests();
   for (const [account, file] of Object.entries(files)) saves.files.set(account, JSON.stringify(file));
   // The ticket `one` is an account named `One`; one spelled `guest…` has no username.
@@ -19,7 +20,7 @@ function court(files: Record<string, unknown> = {}) {
     const name = ticket.startsWith('guest') ? null : ticket[0]!.toUpperCase() + ticket.slice(1);
     return Promise.resolve({ account: ticket, name, slot: 0 });
   };
-  return hosted(signIn, openCourtDoor(), saves);
+  return hosted(signIn, door, saves);
 }
 
 test('commanders in the city see each other by the name and Foundry their files keep, where their pages walk them', async () => {
@@ -130,6 +131,24 @@ test('the city holds as many as the owner set, and no more', async () => {
     assert.equal((await joined(host, `network-${place}`)).closed, null, `place ${place + 1}`);
   assert.equal(host.takes('one-more', COURT_PLACES), false);
   assert.deepEqual((await joined(host, 'one-more')).closed, CLOSES.full);
+});
+
+test('a deck holds as many as its door says, and names its vessel once that is known', async () => {
+  let vessel: Vessel | null = null;
+  const { host, clock } = court(
+    {},
+    openCourtDoor(2, () => vessel),
+  );
+  const [page] = [await joined(host, 'a', 'one'), await joined(host, 'b', 'two')];
+  assert.deepEqual((await joined(host, 'c', 'three')).closed, CLOSES.full);
+  host.message(page, walkBytes());
+  clock.advance(TICK_MS);
+  assert.equal(page.vessel(), null);
+  for (const pledge of ['Jovian', null]) {
+    vessel = { name: 'Night Heron', livery: 3, pledge };
+    clock.advance(TICK_MS);
+    assert.deepEqual(page.vessel(), vessel);
+  }
 });
 
 test('a message past what an honest page sends is refused unread', async () => {
