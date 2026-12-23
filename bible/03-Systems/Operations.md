@@ -11,15 +11,22 @@ code:
   - crates/mission/src/extraction.rs
   - crates/mission/src/foes/siege.rs
   - crates/mission-wasm/src/field.rs
+  - client/src/game/deployment.ts
+  - client/src/mission/scene/holdHud.ts
+  - client/src/mission/scene/holdWorld.ts
+  - client/src/page/menuOutcome.ts
   - tools/survey
 ---
 # Operations
 
 Whole regions made from a seed: land, roads, towns, a city and the weather over them, for squads to come back to under
-different orders. It is a place to look at and walk through so far, with one mission to try its size on. The live game
-holds none of it ([[Larger Cities and a Detailed Pass Come Before Operations' Gameplay]]).
+different orders. The game plays one mission on them, to hold a place, only from an address of its own: nothing in the
+game leads there ([[Operations Are Built in the Game Itself Now]]). The rest is a place to look at and walk through.
 
 ## See it
+
+`npm run dev`, then the game's address with `?operation=hold&seed=3`, plays the hold in the game. Any whole number is a
+place of its own, on one of the six worlds; without one, the address picks one at random.
 
 `npm run survey` builds `target/survey.html`, one file that opens in a browser with WebGPU and no server. It draws with
 the mission's own renderer ([[GPU Drawing]]). The art comes from the staged builds, in `../sg3-reference` or where
@@ -167,14 +174,30 @@ a step of its own, `operation`, which the opening never comes to.
   by whoever stands by it, an arrival by difficulty, then 15 seconds, and whoever is in the circle gets out. The
   circle's 8 m is a stand-in.
 
-`crates/mission/tests/hold.rs` plays it. With 34 creatures alive a tick costs 0.04 ms, and 1.2 ms at worst, measured
-natively. Loot falls as it does in the opening and is not kept.
+**On the page**, `Deployment` (`client/src/game/deployment.ts`) plans the ground from the seed (`holdGround.ts`), lands
+the player on it as a run of its own beside the campaign's, and steps it. The campaign's run waits, and only it writes
+the file, so what a soldier picks up on a mission is not kept yet. The run is drawn and heard by the game's own scene,
+arms, HUD, wrist, sound and controller. What is the hold's alone:
 
-**Not connected yet**, though the game has each and it carries over
-([[The Intro Stays Contained, and Its Systems Carry Over]], [[Stargrim Reuse Law]]): `Skirmish` is the prototype's own
-small rules, not `crates/mission`. So it lacks the wrist's orbital support, frags, the Armory's weapons and the
-Honorblade, jump, slide, climb and the boost pack, loot, revives, the Flicker and the riflemen, their pathing
-([[Adaptive Navigation]]), sound and a controller. The squad screen reads neither the player's roster nor their Company.
+- `HoldField` (`holdField.ts`) draws the region round the soldier and follows the walls and ground the rules broke.
+- `holdWorld.ts` draws the machine, the gates' bars and the way out; `holdHud.ts` the two strips under the compass, the
+  pins, the prompts and the wrist's tasks; `fieldPlan.ts` the wrist's map.
+- `menuOutcome.ts` is the card at the end: held, left behind, machine destroyed or soldier down, then go again or
+  leave. Its words are stand-ins.
+
+`crates/mission/tests/hold.rs` plays it. With 34 creatures alive a tick costs 0.04 ms, and 1.2 ms at worst, measured
+natively. The rules took each of 244 places tried, on all six worlds.
+
+**Known limits.** A wall broken later opens no new way for the creatures (`land/way.rs`). A soldier's support
+(`crew/fieldPlayer.ts`), the camera's clearance and the Bulwark's effects still take the ground for level, as the
+opening's is. A program that plays alone, with no orbital support or frags, held the place twice early on and has lost
+each of the 18 full missions since, so how hard it is needs a person to say.
+
+**The survey's page is still on small rules of its own**, `Skirmish`, though the game has each system and it carries
+over ([[The Intro Stays Contained, and Its Systems Carry Over]], [[Stargrim Reuse Law]]). So it lacks the wrist's
+orbital support, frags, the Armory's weapons and the Honorblade, jump, slide, climb and the boost pack, loot, revives,
+the Flicker and the riflemen, their pathing ([[Adaptive Navigation]]), sound and a controller. The squad screen reads
+neither the player's roster nor their Company.
 
 A soldier played by the program, who never stops to look round, takes about 7 minutes in the open, and 5 to 12 over 29
 regions. A person takes longer. Running straight across takes about 2.6 minutes with the opening's stamina. The hold

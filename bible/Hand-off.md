@@ -101,9 +101,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]). The survey's page has those screens and
   plays a prototype of each mission, on small rules of its own.
 - **Build Operations' missions in the game** ([[Operations Are Built in the Game Itself Now]]). Done: the shared rules
-  stand on a mission's own ground (`crates/mission/src/land.rs`). Next, in this order: the hold as a mission in those
-  rules; the page that draws and plays it; the way in from the vessel's pads; the squad screen on the player's own
-  roster and Company; the mission in the open; then the room. Nothing in the live game opens one until the owner says.
+  stand on a mission's own ground, the hold is a mission in those rules, and the page plays it at `?operation=hold`
+  ([[Operations]]). Next, in this order: the way in from the vessel's pads; the squad screen on the player's own roster
+  and Company; the mission in the open; then the room. Nothing in the live game leads to one until the owner says. The
+  survey's own hold (`tools/survey/hold.ts` and what only it uses) goes once the owner can play the game's.
   Then ask how the hold feels to play, what is held, the jobs in the open, the enemies and the names
   ([[Operations' Names and Mission Types]]).
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
