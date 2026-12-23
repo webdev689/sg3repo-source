@@ -18,7 +18,7 @@ export interface Model {
   readonly vertices: Float32Array;
 }
 
-/** The camera a frame is drawn from. `fov` is vertical, radians (1.04 when absent). `vault` is the vault's tint,
+/** The camera a frame is drawn from. `fov` is vertical, radians (`EYE_FOV` when absent). `vault` is the vault's tint,
  *  `[rise, emit, surge]`, absent outside the vault's reveal. */
 export interface Camera {
   x: number;
@@ -31,6 +31,9 @@ export interface Camera {
   focus?: Point;
   skyTime?: number;
   vault?: readonly [number, number, number];
+  /** What a scope keeps in focus, in the screen's pixels: half its width and its height from the middle, its corners'
+   *  radius, and that of the blur outside it. */
+  glass?: readonly [number, number, number, number];
 }
 
 /** A world point on the screen: its pixel, its depth along the view and its scale `k`, pixels a metre. */
@@ -80,6 +83,9 @@ export interface G {
    *  where the eye's ray meets the deck, so claws reaching toward the camera stay in front of the floor. */
   sprite(canvas: Picture, x: number, y: number, z: number, w: number, h: number, deck?: number): void;
   glow(x: number, y: number, z: number, r: number, color: Colour, intensity?: number): void;
+  /** A soft line of light that faces the eye: `near` metres to each side and `from` as bright at `p`, `far` and `to`
+   *  at `q`. */
+  streak(p: Point, q: Point, near: number, far: number, color: Colour, from?: number, to?: number): void;
   /** Draws the frame. */
   end(): void;
 }

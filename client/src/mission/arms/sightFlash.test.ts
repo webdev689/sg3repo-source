@@ -49,6 +49,8 @@ test('Longwatch lifts the post and bore together on the original shot clock, wit
     [96, 57],
     [96, 57],
   ];
+  // Its scope hides the barrel, so a shot comes up from under the glass.
+  const below = [96, 104];
   for (const [variant, interval] of [
     [4, 1],
     [5, 0.625],
@@ -78,13 +80,13 @@ test('Longwatch lifts the post and bore together on the original shot clock, wit
         const state = { gun: 'Dorset', action: 'fire', armory: { ...kit, shot: time / 1000 }, aim: 1 };
         const aimed = firing(state, view);
         assert.equal(aimed.tick, tick);
-        assert.deepEqual(firearmPort(aimed, view), sight === 3 ? [96, 58] : (stroke[tick] ?? [96, 58]));
+        assert.deepEqual(firearmPort(aimed, view), sight === 3 ? below : (stroke[tick] ?? [96, 58]));
         if (tick === 2) assert.deepEqual(firearmPort(firing({ ...state, aim: 0 }, view), view), [110, 59]);
         time += duration;
       }
       const seated = firing({ gun: 'Dorset', action: 'idle', armory: { ...kit, shot: time / 1000 }, aim: 1 }, view);
       assert.equal(seated.moving, false);
-      assert.deepEqual(firearmPort(seated, view), [96, 58]);
+      assert.deepEqual(firearmPort(seated, view), sight === 3 ? below : [96, 58]);
     }
   }
 });

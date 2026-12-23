@@ -51,6 +51,7 @@ function draw(age: number, steady = false, step: Step = 'breach', host: Host[] =
     },
     rod() {},
     quad() {},
+    streak() {},
     glow() {},
     model() {},
     dirty() {},

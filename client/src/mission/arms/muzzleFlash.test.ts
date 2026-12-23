@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { barrels } from './barrels.ts';
-import { aimFlash, cel, clearFlash, hasBurst, hipFlash } from './muzzleFlash.ts';
+import { aimFlash, cel, clearFlash, hasBurst, hipFlash, turnFlash } from './muzzleFlash.ts';
 
 const sheet = () => new Uint8ClampedArray(cel.width * cel.height * 4);
 const pos = (x: number, y: number) => 4 * (y * cel.width + x);
@@ -29,6 +29,23 @@ test('every Jovian hip flash burns on its muzzle for as long as it is lit, and i
   }
   for (const weapon of ['Furrow', 'Thresher', 'Solstice', 'Sickle', 'Claret', 'Sentry', 'Carmine'])
     assert.deepEqual(hipFlash(weapon, 1), [0, 0], weapon);
+});
+
+test('every other shot turns a flash over about its core, but never a beam off its barrel', () => {
+  const turned = (weapon: string) => {
+    let found: number[] | undefined;
+    const c = { transform: (...m: number[]) => (found = m) } as unknown as OffscreenCanvasRenderingContext2D;
+    turnFlash(c, weapon, 2, -3);
+    return found;
+  };
+  for (const weapon of ['Claret', 'Rouge', 'Horizon', 'Oracle']) {
+    const [a, b, c, d, e, f] = turned(weapon)! as [number, number, number, number, number, number];
+    const to = (x: number, y: number) => [a * x + c * y + e, b * x + d * y + f];
+    const [x, y] = [barrels[weapon]![0] + 2 - 1, barrels[weapon]![1] - 3 - 1];
+    assert.deepEqual(to(x, y), [x, y], `${weapon}'s core stays on its muzzle`);
+    assert.deepEqual(to(x - 9, y - 2), [x - 2, y - 9], weapon);
+  }
+  for (const weapon of ['Furrow', 'Solstice', 'Sickle']) assert.equal(turned(weapon), undefined, weapon);
 });
 
 test('down the sights the hip flash burns on the bore, behind the post, the glass and the reticle', () => {

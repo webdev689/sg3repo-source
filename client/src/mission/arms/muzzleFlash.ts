@@ -38,6 +38,14 @@ export function hipFlash(weapon: string, tick: number): Point {
   return [-1 - x, -1 - y];
 }
 
+/** Every other shot turns a flash over about its barrel, so that a burst does not show one picture. A beam lies along
+ *  the barrel already, and must stay there. */
+export function turnFlash(c: OffscreenCanvasRenderingContext2D, weapon: string, dx: number, dy: number) {
+  if (bursts[weapon]?.beam) return;
+  const [x, y] = barrels[weapon]!;
+  c.transform(0, 1, 1, 0, x - y + dx - dy, y - x + dy - dx);
+}
+
 /** Take the flash out of an aimed firing cel: whatever the resting cel, moved by `shift`, leaves open is open again. */
 export function clearFlash(
   aim: Uint8ClampedArray,
