@@ -1,6 +1,14 @@
 // A social roster contains account holders. A field soldier, NPC, spectator
 // camera or the save's currently selected recruit is never a player identity.
-export type SocialAction = 'request' | 'invite' | 'join';
+export type SocialAction =
+  | ('request' | 'invite' | 'join')
+  /** Takes or turns down the player's invitation to their Company. */
+  | ('accept' | 'decline')
+  /** Ends a friendship, or a request either way. */
+  | 'unfriend'
+  /** Leaves the Company, and what its leader does with a member. */
+  | ('leave' | 'remove' | 'lead')
+  | ('block' | 'unblock');
 export type SocialPlace = 'mission' | 'space' | 'orbit';
 export type SocialGroup = 'game' | 'friends' | 'union';
 export interface SocialPlayer {
@@ -17,6 +25,14 @@ export interface SocialPlayer {
   readonly company?: boolean;
   readonly invited?: boolean;
   readonly requested?: boolean;
+  /** They asked to be friends, or invite the player to their Company, and wait for an answer. */
+  readonly asking?: boolean;
+  readonly inviting?: boolean;
+  readonly blocked?: boolean;
+  /** They play with no account named, so nothing can be asked of them. */
+  readonly guest?: boolean;
+  /** False for one in the Friends column who is no friend: one waiting for an answer, blocked, or in the Company. */
+  readonly friend?: boolean;
   readonly canInvite?: boolean;
   readonly canRequest?: boolean;
 }
@@ -24,6 +40,10 @@ export interface SocialSnapshot {
   readonly selfId: string;
   readonly place: SocialPlace;
   readonly location: string;
+  /** Whether the player's own account is named, as it must be to have friends; absent until the accounts say. */
+  readonly account?: 'named' | 'guest';
+  /** The player leads their Company. */
+  readonly leads?: boolean;
   /** Actual account IDs scoped to this instance. The host can include the local player. */
   readonly game: readonly SocialPlayer[];
   readonly friends: readonly SocialPlayer[];
@@ -43,6 +63,8 @@ export interface SocialView {
   selfId: string;
   place: SocialPlace;
   location: string;
+  account?: 'named' | 'guest';
+  leads?: boolean;
   game: SocialPlayer[];
   friends: SocialPlayer[];
   union?: SocialPlayer[];
@@ -83,8 +105,13 @@ function members(raw: readonly SocialPlayer[], group: SocialGroup, self: string)
       location: online ? label(item.location) : '',
     });
   }
+  // First who waits for an answer, then the Company, friends, and those who are neither.
+  const rank = ({ asking, inviting, company, friend }: SocialPlayer) =>
+    inviting ? 0 : asking ? 1 : company ? 2 : friend === false ? 4 : 3;
   return [...players.values()].sort((a, b) =>
-    group === 'game' ? Number(b.id === self) - Number(a.id === self) : Number(b.online) - Number(a.online),
+    group === 'game'
+      ? Number(b.id === self) - Number(a.id === self)
+      : rank(a) - rank(b) || Number(b.online) - Number(a.online),
   );
 }
 
@@ -94,6 +121,8 @@ export function socialView(source: SocialSnapshot): SocialView {
     selfId,
     place,
     location: label(source.location),
+    ...(source.account && { account: source.account }),
+    leads: source.leads === true,
     game: members(source.game, 'game', selfId),
     friends: members(source.friends, 'friends', selfId),
     ...(source.union !== undefined && { union: members(source.union, 'union', selfId) }),
@@ -110,12 +139,29 @@ export const playerById = (data: SocialView, id: string) =>
   data.friends.find((member) => member.id === id) ??
   data.union?.find((member) => member.id === id);
 
+const friendOf = (data: SocialView, id: string) =>
+  data.friends.some((member) => member.id === id && member.friend !== false);
+
+/** What else may be asked of a player, past the three every player's details show: only what applies to them. */
+export function socialMore(data: SocialView, id: string): SocialAction[] {
+  const player = playerById(data, id);
+  if (!player || id === data.selfId || data.account !== 'named' || player.guest) return [];
+  const { inviting, company, asking, requested, blocked } = player;
+  return [
+    ...(inviting ? (['decline'] as const) : []),
+    ...(company ? (['leave'] as const) : []),
+    ...(company && data.leads ? (['lead', 'remove'] as const) : []),
+    ...(asking || requested || friendOf(data, id) ? (['unfriend'] as const) : []),
+    blocked ? 'unblock' : 'block',
+  ];
+}
+
 // A visible button is not authority. Run this again from a fresh snapshot at
 // activation. The host must also enforce the recipient's policy before moving anyone.
 export function socialOptions(data: SocialView, id: string, connected: boolean) {
   const player = playerById(data, id);
   const same = data.game.some((member) => member.id === id);
-  const friend = data.friends.some((member) => member.id === id);
+  const friend = friendOf(data, id);
   const shared = [...data.game, ...data.friends, ...(data.union ?? [])].filter((member) => member.id === id);
   const unavailable =
     !player || !id || !data.selfId || id === data.selfId
@@ -125,16 +171,24 @@ export function socialOptions(data: SocialView, id: string, connected: boolean) 
         : !connected
           ? 'Unavailable'
           : '';
+  const [guest, blocked] = [shared.some((member) => member.guest), shared.some((member) => member.blocked)];
+  const closed = guest ? 'No account yet' : blocked ? 'Blocked' : '';
+  // One who waits for an answer can be given it whether or not they are still online.
+  const waits = (what: 'asking' | 'inviting') => connected && shared.some((member) => member[what]);
   const request = friend
     ? 'Already friends'
     : shared.some((member) => member.requested === true)
       ? 'Request sent'
-      : unavailable || (shared.some((member) => member.canRequest === false) ? 'Requests closed' : '');
+      : closed ||
+        (waits('asking') ? '' : unavailable) ||
+        (shared.some((member) => member.canRequest === false) ? 'Requests closed' : '');
   const invite = shared.some((member) => member.company === true)
     ? 'In your Company'
     : shared.some((member) => member.invited === true)
       ? 'Invite sent'
-      : unavailable || (shared.some((member) => member.canInvite === false) ? 'Unavailable' : '');
+      : closed ||
+        (waits('inviting') ? '' : unavailable) ||
+        (shared.some((member) => member.canInvite === false) ? 'Unavailable' : '');
   const join =
     unavailable ||
     (same

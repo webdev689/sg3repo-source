@@ -8,7 +8,7 @@ function pageForNotice() {
   const attributes = new Map<string, string>();
   const line = {
     textContent: '',
-    style: {},
+    style: {} as Record<string, string>,
     setAttribute: (name: string, value: string) => attributes.set(name, value),
   };
   const held: unknown[] = [];
@@ -34,4 +34,23 @@ test('a line shown replaces any before it, and is taken away only by its own nam
   assert.equal(line.textContent, WORDS.faulted, 'a line shown after it stays');
   notice.clear('faulted');
   assert.equal(line.textContent, '');
+});
+
+test('news is shown a while, never over a line that says what stops the game', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { page, line } = pageForNotice();
+  const notice = new Notice(page);
+  notice.news('Rey wants to be friends');
+  assert.equal(line.textContent, 'Rey wants to be friends');
+  context.mock.timers.tick(60_000);
+  assert.equal(line.textContent, '');
+  notice.news('Rey wants to be friends');
+  notice.news('');
+  assert.equal(line.textContent, '', 'taken away as the menu opens');
+  notice.news('Rey wants to be friends');
+  notice.show('rejoining');
+  assert.deepEqual([line.style.top, line.style.maxWidth], ['', ''], 'the line stands at the foot, not in the card');
+  context.mock.timers.tick(60_000);
+  notice.news('Sol wants to be friends');
+  assert.equal(line.textContent, WORDS.rejoining);
 });

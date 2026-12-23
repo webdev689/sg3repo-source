@@ -7,6 +7,7 @@ import { inspectionTitle, plainText as text } from './starfarerCard.ts';
 import {
   socialActions,
   socialGroups,
+  socialMore,
   socialOptions,
   playerById,
   socialView,
@@ -36,14 +37,38 @@ export function equippedRoster(entry: SocialSnapshot, banner?: BannerBook, title
 
 const labels = { game: 'Game', friends: 'Friends', union: 'Union' };
 const locations = { mission: 'Co-op squad', space: 'Social space', orbit: 'Orbit' };
-const actions = { request: 'Add friend', invite: 'Invite to Company', join: 'Join game' };
-const icons = { request: 10, invite: 1, join: 12 };
+/** Each action as its button names it, and what is said once it is done. */
+const actions: Readonly<Record<SocialAction, readonly [label: string, done: string]>> = {
+  request: ['Add friend', 'Friend request sent.'],
+  invite: ['Invite to Company', 'Company invitation sent.'],
+  join: ['Join game', ''],
+  accept: ['Join their Company', 'You joined their Company.'],
+  decline: ['Decline invitation', 'Invitation declined.'],
+  unfriend: ['Remove friend', 'Removed from your friends.'],
+  leave: ['Leave Company', 'You left the Company.'],
+  remove: ['Remove from Company', 'Removed from your Company.'],
+  lead: ['Make them leader', 'They lead the Company now.'],
+  block: ['Block player', 'Blocked.'],
+  unblock: ['Unblock player', 'Unblocked.'],
+};
+const icons = { request: 10, invite: 1, accept: 1, join: 12 };
+
+/** An action's words for one player: a request that waits is accepted, declined or canceled rather than sent. */
+export function actionWords(person: SocialPlayer | undefined, action: SocialAction): readonly [string, string] {
+  if (action === 'request' && person?.asking) return ['Accept friend request', 'You are friends now.'];
+  if (action === 'unfriend' && person?.asking) return ['Decline friend request', 'Friend request declined.'];
+  if (action === 'unfriend' && person?.requested) return ['Cancel friend request', 'Friend request canceled.'];
+  return actions[action];
+}
+
+/** Outside the list, which is written afresh as players come and go, so a name half typed is kept. */
+const addForm = `<form class="soAdd" autocomplete="off" hidden><label class="sr" for="soName">Username</label><input type="text" id="soName" maxlength="20" placeholder="Add by username" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-describedby="soAdded"><button type="submit">Add friend</button><p id="soAdded" class="soStatus" role="status"></p></form>`;
 
 export function socialPanel() {
   return socialGroups
     .map(
       (key) =>
-        `<article data-group="${key}" class="soColumn" aria-labelledby="so-${key}"><div class="soHeading"></div><div class="soList"></div></article>`,
+        `<article data-group="${key}" class="soColumn" aria-labelledby="so-${key}"><div class="soHeading"></div>${key === 'friends' ? addForm : ''}<div class="soList"></div></article>`,
     )
     .join('');
 }
@@ -53,8 +78,9 @@ export function socialDialog() {
 
 export function groupHeading(data: SocialView, key: SocialGroup) {
   const players = data[key];
-  const total = players?.length ?? 0;
-  const online = players?.filter((member) => member.online).length ?? 0;
+  const counted = players?.filter((member) => member.friend !== false);
+  const total = counted?.length ?? 0;
+  const online = counted?.filter((member) => member.online).length ?? 0;
   const count =
     key === 'game' ? `${total} ${total === 1 ? 'player' : 'players'}` : players ? `${online} / ${total} online` : '';
   const heading =
@@ -64,6 +90,20 @@ export function groupHeading(data: SocialView, key: SocialGroup) {
  ${key === 'game' ? `<div class="soLocation">${symbol(12)}<b>${heading}</b><small>${caption}</small></div>` : ''}`;
 }
 
+/** What stands between the player and `person`, where that says more than where they are. */
+const tieOf = (person: SocialPlayer, place: string) =>
+  person.inviting
+    ? 'Invites you to their Company'
+    : person.asking
+      ? 'Wants to be friends'
+      : person.blocked
+        ? 'Blocked'
+        : person.company
+          ? `Company · ${place}`
+          : person.friend === false && person.requested
+            ? 'Request sent'
+            : '';
+
 function banner(person: SocialPlayer, data: SocialView, showTitle: boolean) {
   const own = person.id === data.selfId;
   const glyph = presetId(person.glyph);
@@ -71,28 +111,39 @@ function banner(person: SocialPlayer, data: SocialView, showTitle: boolean) {
   const location = !person.online
     ? 'Offline'
     : person.location || (data.game.some((member) => member.id === person.id) ? data.location : 'Online');
-  const sub = showTitle ? role : location;
+  const sub = showTitle ? role : tieOf(person, location) || location;
   return `${fabric(glyph)}<span class="soIdentity"><strong>${text(person.name)}</strong>${sub ? `<small>${text(sub)}</small>` : ''}</span>
- ${own ? '<b class="soMe">You</b>' : `<i class="soPresence" role="img" aria-label="${person.online ? 'Online' : 'Offline'}"></i>`}`;
+ ${own ? '<b class="soMe">You</b>' : knownAway(person) || person.online ? `<i class="soPresence" role="img" aria-label="${person.online ? 'Online' : 'Offline'}"></i>` : ''}`;
 }
+
+/** Offline, as the accounts say only of friends and the Company: whether anyone else plays is not told. */
+const knownAway = (person: SocialPlayer) => !person.online && (person.friend !== false || !!person.company);
 
 export function groupList(data: SocialView, key: SocialGroup) {
   const players = data[key];
   if (players === undefined)
     return `<div class="soDeferred"><div>${crest}</div><h3>Coming soon</h3><p>Your Union members will appear here.</p></div>`;
   if (!players.length)
-    return `<div class="soEmpty">${symbol(key === 'game' ? 12 : 1)}<p>${key === 'game' ? 'No players in this instance.' : key === 'friends' ? 'Select a player banner to add a friend.' : 'No Union members.'}</p></div>`;
+    return `<div class="soEmpty">${symbol(key === 'game' ? 12 : 1)}<p>${key === 'game' ? 'No players in this instance.' : key === 'friends' ? noFriends(data) : 'No Union members.'}</p></div>`;
   return players
     .map((person) => {
       const own = person.id === data.selfId;
       const contents = banner(person, data, key === 'game');
-      const cls = 'soBanner' + (person.online ? '' : ' soOffline');
+      const waits = person.asking || person.inviting ? ' soWaits' : '';
+      const cls = 'soBanner' + (waits || (person.online ? '' : ' soOffline'));
       return own
         ? `<div class="${cls} soOwn" data-self>${contents}</div>`
         : `<button type="button" class="${cls}" data-player="${text(person.id)}" aria-controls="soCard" aria-haspopup="dialog">${contents}</button>`;
     })
     .join('');
 }
+
+const noFriends = (data: SocialView) =>
+  data.account === 'guest'
+    ? 'Name your account in Settings to add friends.'
+    : data.account
+      ? 'Add a friend by username, or select a player banner.'
+      : 'Select a player banner to add a friend.';
 
 export function playerDetails(
   data: SocialView,
@@ -106,19 +157,28 @@ export function playerDetails(
   if (!person) return '<p class="soStatus" role="status">This player is no longer available.</p>';
   const reasons = socialOptions(data, id, connected);
   const where = data.game.some((member) => member.id === id) ? data.location : person.location;
-  const sub = person.online ? text(where || 'Online') : 'Offline';
+  const place = person.online ? where || 'Online' : 'Offline';
+  const sub = text(tieOf(person, place) || place);
   const lvl =
     person.level && Number.isInteger(person.level) && person.level >= 1 && person.level <= 100
       ? `<span>Level ${person.level}</span>`
       : '';
   const buttons = socialActions
-    .map((action) => {
-      const reason = busy === action ? 'Working…' : reasons[action] || (action === 'join' && joining ? 'Joining…' : '');
-      return `<button data-social-action="${action}" type="button"${busy || reason ? ' disabled' : ''}>${symbol(icons[action])}<b>${actions[action]}</b>${reason ? `<small>${reason}</small>` : '<i></i>'}</button>`;
+    .map((key) => {
+      const action = key === 'invite' && person.inviting ? 'accept' : key;
+      const reason = busy === action ? 'Working…' : reasons[key] || (action === 'join' && joining ? 'Joining…' : '');
+      return `<button data-social-action="${action}" type="button"${busy || reason ? ' disabled' : ''}>${symbol(icons[action])}<b>${actionWords(person, action)[0]}</b>${reason ? `<small>${reason}</small>` : '<i></i>'}</button>`;
     })
     .join('');
-  return `<div class="soBanner soHero${person.online ? '' : ' soOffline'}">${banner(person, data, true)}</div>
+  const more = (connected ? socialMore(data, id) : [])
+    .map(
+      (action) =>
+        `<button data-social-action="${action}" type="button"${busy ? ' disabled' : ''}><b>${busy === action ? 'Working…' : actionWords(person, action)[0]}</b></button>`,
+    )
+    .join('');
+  return `<div class="soBanner soHero${knownAway(person) ? ' soOffline' : ''}">${banner(person, data, true)}</div>
  <div class="soWhere">${symbol(12)}<b>${sub}</b>${lvl}</div>
  <div class="soButtons">${buttons}</div>
+ ${more ? `<div class="soMore">${more}</div>` : ''}
  ${message ? `<p class="soStatus" role="status">${text(message)}</p>` : ''}`;
 }

@@ -1,5 +1,6 @@
 /** The hourly housekeeping a Cron Trigger runs, so no player's request pays for it. */
 
+import { INVITE_MS } from './companies.ts';
 import type { Db } from './database.ts';
 import { SESSION_IDLE_MS } from './sessions.ts';
 
@@ -8,16 +9,19 @@ import { SESSION_IDLE_MS } from './sessions.ts';
 export const GUESTS_SWEPT_MOST = 1000;
 
 /** Deletes, as one transaction: limits' counts whose window has ended (so an address in a key lives about two hours
- *  at most), tickets past their minute, Discord sign-ins never finished, and guests unused for 30 days, each with every
- *  row that hangs off it. A guest has neither a username nor Discord, and is unused when no session of it was seen in
- *  that time. Any other account's lapsed session is kept, so the browser that comes back is told it lapsed; that ends
- *  it, and an account keeps 20 sessions at most. */
+ *  at most), tickets past their minute, Discord sign-ins never finished, places in the city its copy no longer says are
+ *  held, invitations that ran out, and guests unused for 30 days, each with every row that hangs off it. A guest has
+ *  neither a username nor Discord, and is unused when no session of it was seen in that time. Any other account's
+ *  lapsed session is kept, so the browser that comes back is told it lapsed; that ends it, and an account keeps 20
+ *  sessions at most. */
 export async function sweep(database: Db, now: number): Promise<void> {
   const idle = now - SESSION_IDLE_MS;
   await database.batch([
     database.prepare('DELETE FROM limits WHERE ends_at <= ?1').bind(now),
     database.prepare('DELETE FROM tickets WHERE expires_at <= ?1').bind(now),
     database.prepare('DELETE FROM discord_asks WHERE expires_at <= ?1').bind(now),
+    database.prepare('DELETE FROM places WHERE until <= ?1').bind(now),
+    database.prepare('DELETE FROM company_invites WHERE created_at < ?1').bind(now - INVITE_MS),
     database
       .prepare(
         `DELETE FROM accounts WHERE id IN (SELECT id FROM accounts WHERE username IS NULL AND discord_id IS NULL

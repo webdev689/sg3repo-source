@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accounts } from './accountsForTests.ts';
+import { INVITE_MS } from './companies.ts';
 import { DISCORD_MS } from './discord.ts';
 import { GUESTS_SWEPT_MOST, sweep } from './housekeeping.ts';
 import { HOUR } from './limits.ts';
+import { PLACE_MS, stay } from './places.ts';
 import { LAPSED, SESSION_IDLE_MS } from './sessions.ts';
 import { TICKET_MS } from './tickets.ts';
 
@@ -27,6 +29,19 @@ test('a ticket past its minute is swept', async () => {
   assert.equal(await rows('tickets'), 1);
   await sweep(deps.database, clock.now + TICKET_MS);
   assert.equal(await rows('tickets'), 0);
+});
+
+test('an invitation that ran out and a place in the city no copy says is held are swept', async () => {
+  const { ask, clock, deps, named, rows } = accounts();
+  const token = await named('Mariner');
+  await named('Navigator');
+  await ask('POST', '/v1/social/ask', { token, body: { ask: 'invite', name: 'Navigator' } });
+  const { id } = (await deps.database.prepare('SELECT id FROM accounts').first<{ id: string }>())!;
+  await stay(deps.database, 1, [{ account: id, network: 'home' }], [], clock.now);
+  await sweep(deps.database, clock.now + PLACE_MS - 1);
+  assert.deepEqual([await rows('company_invites'), await rows('places')], [1, 1]);
+  await sweep(deps.database, clock.now + INVITE_MS + 1);
+  assert.deepEqual([await rows('company_invites'), await rows('places')], [0, 0]);
 });
 
 test("a named account's lapsed session is kept by the sweep, so the browser that comes back is told it lapsed", async () => {

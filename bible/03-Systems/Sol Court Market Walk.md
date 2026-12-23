@@ -30,10 +30,10 @@ line of sight still determine who can answer.
 
 Online, up to 16 players share the city and see each other walk it ([[The Shared City]]).
 
-Use P, Escape, Start or Pause to open the Commander tab. Social has the current instance roster. A
-first visit retains the completed meeting behind the menu. A later visit retains the vessel checkpoint.
-Follow [[Stargrim UI Consistency Law]] for tab availability. Hold N, Y or Vessel to leave. Returning
-to Sol Court starts a fresh walk with no marked destination.
+Use P, Escape, Start or Pause to open the Commander tab. Social has the current instance roster and the player's
+friends ([[Friends and Companies]]). A first visit retains the completed meeting behind the menu. A later visit
+retains the vessel checkpoint. Follow [[Stargrim UI Consistency Law]] for tab availability. Hold N, Y or Vessel to
+leave. Returning to Sol Court starts a fresh walk with no marked destination.
 
 ## Aboard the vessel
 

@@ -37,11 +37,12 @@ export function accounts(discord: DiscordApp | null = null) {
     const text = await response.text();
     return { status: response.status, body: (text ? JSON.parse(text) : {}) as Record<string, unknown>, response };
   };
-  /** A new guest's session token. */
-  const guest = async () => (await ask('POST', '/v1/guest')).body['token'] as string;
+  /** A new guest's session token, made from the address `from`. */
+  const guest = async (from?: string) =>
+    (await ask('POST', '/v1/guest', from === undefined ? {} : { from })).body['token'] as string;
   /** A new account with this username, and its session token. */
-  const named = async (username: string) => {
-    const token = await guest();
+  const named = async (username: string, from?: string) => {
+    const token = await guest(from);
     const answer = await ask('POST', '/v1/register', { body: { username, password: PASSWORD }, token });
     if (answer.status !== 200) throw new Error(`${username} not named: ${JSON.stringify(answer.body)}`);
     return token;

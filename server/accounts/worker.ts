@@ -2,6 +2,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { handle } from './api.ts';
 import { sweep } from './housekeeping.ts';
 import { type LinkedCommander, linkedCommander, linkedPledges } from './linked.ts';
+import { type Present, stay } from './places.ts';
 import { keepSave, loadSave } from './saves.ts';
 import { type Redeemed, redeem } from './tickets.ts';
 
@@ -18,8 +19,9 @@ interface Env {
 }
 
 /**
- * For the rooms alone, reached through their service binding and never from the web: whose a join ticket is, and
- * each account's saves. The rooms trust its answers, and it trusts the rooms, as the binding is the only way in.
+ * For the rooms alone, reached through their service binding and never from the web: whose a join ticket is, each
+ * account's saves, and who is in which copy of the city. The rooms trust its answers, and it trusts the rooms, as the
+ * binding is the only way in.
  */
 export class ForRooms extends WorkerEntrypoint<Env> {
   redeem(ticket: string, room: string): Promise<Redeemed | null> {
@@ -32,6 +34,10 @@ export class ForRooms extends WorkerEntrypoint<Env> {
 
   keepSave(account: string, game: string, body: string): Promise<boolean> {
     return keepSave(this.env.DB, account, game, body, Date.now());
+  }
+
+  stay(copy: number, people: Present[], landed: string[]): Promise<string[]> {
+    return stay(this.env.DB, copy, people, landed, Date.now());
   }
 }
 

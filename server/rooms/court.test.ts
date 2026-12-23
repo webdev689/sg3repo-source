@@ -14,7 +14,12 @@ const TICK_MS = 101;
 function court(files: Record<string, unknown> = {}) {
   const saves = new SavesForTests();
   for (const [account, file] of Object.entries(files)) saves.files.set(account, JSON.stringify(file));
-  return hosted(undefined, openCourtDoor(), saves);
+  // The ticket `one` is an account named `One`; one spelled `guest…` has no username.
+  const signIn = (ticket: string) => {
+    const name = ticket.startsWith('guest') ? null : ticket[0]!.toUpperCase() + ticket.slice(1);
+    return Promise.resolve({ account: ticket, name, slot: 0 });
+  };
+  return hosted(signIn, openCourtDoor(), saves);
 }
 
 test('commanders in the city see each other by the name and Foundry their files keep, where their pages walk them', async () => {
@@ -34,9 +39,19 @@ test('commanders in the city see each other by the name and Foundry their files 
   clock.advance(TICK_MS);
   const look = [1, 0, 2, 0, 3, 1, 1];
   assert.deepEqual(first.people(), [
-    { player: first.welcome().player, name: 'Kestrel', pledge: 'Jovian', x: 1.5, z: 18, walking: true, look },
+    {
+      player: first.welcome().player,
+      account: 'One',
+      name: 'Kestrel',
+      pledge: 'Jovian',
+      x: 1.5,
+      z: 18,
+      walking: true,
+      look,
+    },
     {
       player: second.welcome().player,
+      account: 'Two',
       name: 'Harrow',
       pledge: null,
       x: -4,
@@ -143,4 +158,13 @@ test('a page that says where its commander is keeps its place, and one gone quie
   }
   assert.equal(here.closed, null);
   assert.deepEqual(quiet.closed, CLOSES.away);
+});
+
+test('a guest is there with no username, as nothing can be asked of one', async () => {
+  const { host, clock } = court({ guest1: { alias: 'Tor' } });
+  const page = await joined(host, 'a', 'guest1');
+  host.message(page, walkBytes());
+  clock.advance(TICK_MS);
+  const [person] = page.people();
+  assert.deepEqual([person?.name, person?.account], ['Tor', null]);
 });

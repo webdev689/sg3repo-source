@@ -1,0 +1,137 @@
+// The player's friends and Company in the pause menu's Social tab: laid over who is in the same place, kept fresh
+// while the menu is open, and what the tab asks of them done. News of an invitation or a request waits until the
+// player can answer it, then is shown once.
+import type { SocialLink, Ties } from '../net/socialLink.ts';
+import type { Choice, MenuSaid, Paused } from '../platform/messages.ts';
+import { type SocialPlayer, type SocialSnapshot, soloRoster } from '../platform/social.ts';
+import { accountsFailed } from './accountDesk.ts';
+
+/** `place` with the player's `ties` over it: those there marked with theirs, and the Friends column filled, first by
+ *  who waits for an answer. A friend in the city can be joined where the player may go there (`visits`). */
+export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boolean): SocialSnapshot {
+  if (!ties) return place;
+  if (ties.username === null) return { ...place, account: 'guest' };
+  const { company, friends, asking, asked, invites, invited, blocked } = ties;
+  const known = new Map([...(company?.members ?? []), ...friends].map((friend) => [friend.name, friend]));
+  const tie = (name: string) => ({
+    asking: asking.includes(name),
+    requested: asked.includes(name),
+    inviting: invites.includes(name),
+    invited: invited.includes(name),
+    company: !!company?.members.some((mate) => mate.name === name),
+    blocked: blocked.includes(name),
+  });
+  const here = new Set(place.game.map(({ id }) => id));
+  const row = (name: string): SocialPlayer => {
+    const [id, friend] = [`@${name}`, known.get(name)];
+    const city = friend?.city ?? null;
+    return {
+      ...{ id, name, ...tie(name) },
+      // The place says who is in it at once, the accounts within half a minute.
+      online: here.has(id) || !!friend?.online,
+      location: here.has(id) ? place.location : city ? 'Sol Court' : '',
+      friend: friends.some((each) => each.name === name),
+      ...(city === 'full' ? { join: 'full' } : city && visits && { join: 'public' }),
+    };
+  };
+  const names = new Set([...invites, ...asking, ...known.keys(), ...asked, ...blocked]);
+  return {
+    ...place,
+    account: 'named',
+    leads: company?.leader === ties.username,
+    game: place.game.map((player) => (player.id[0] === '@' ? { ...player, ...tie(player.id.slice(1)) } : player)),
+    friends: [...names].map(row),
+  };
+}
+
+/** What waits for the player's answer, in words, by who asks what. */
+const waitingOf = (ties: Ties | null): string[] => [
+  ...(ties?.invites ?? []).map((name) => `${name} invites you to their Company`),
+  ...(ties?.asking ?? []).map((name) => `${name} wants to be friends`),
+];
+
+export interface FriendsOut {
+  menus(said: MenuSaid): void;
+  /** Whether the player can go to a friend's city from where they are. */
+  canVisit(): boolean;
+  /** Goes to the city the friend `name` is in. */
+  visit(name: string): void;
+}
+
+export class FriendsDesk {
+  private readonly link: SocialLink;
+  private readonly out: FriendsOut;
+  /** Who is in the place the menu was opened in, and the ties last laid over them. */
+  private place: SocialSnapshot | null = null;
+  private last = '';
+  private ties: Ties | null = null;
+  private news: string[] = [];
+  private open = false;
+
+  constructor(link: SocialLink, out: FriendsOut) {
+    [this.link, this.out] = [link, out];
+  }
+
+  /** The pause menu as it opens, its Social tab with the player's friends in it. */
+  opens(menu: Paused): Paused {
+    if (menu.context === undefined || menu.context === 'intro') return menu;
+    this.link.read();
+    this.place = menu.social ?? soloRoster(menu.alias, 'mission', 'The Hollow Orbit');
+    this.last = '';
+    this.out.menus({ kind: 'news', text: '' });
+    return { ...menu, social: this.fresh()! };
+  }
+
+  /** Each frame: the open menu is told who is there and whom the player is tied to as either changes, those in the
+   *  city as `court` has them. Where one could be opened (`can`), news is shown once. */
+  frame(menu: 'open' | 'can' | 'cannot', court: SocialSnapshot | null): void {
+    this.open = menu === 'open';
+    if (this.link.ties !== this.ties) {
+      const before = waitingOf(this.ties);
+      this.ties = this.link.ties;
+      const now = waitingOf(this.ties);
+      this.news = [...this.news, ...now.filter((each) => !before.includes(each))].filter((each) => now.includes(each));
+      this.last = '';
+    }
+    if (menu === 'open') {
+      this.news = [];
+      if (court) this.place = court;
+      const social = this.fresh();
+      if (social) this.out.menus({ kind: 'roster', social });
+    } else if (menu === 'can' && this.news.length > 0) {
+      const [first] = this.news;
+      const said = this.news.length === 1 ? first : `${this.news.length} players wait for your answer`;
+      this.out.menus({ kind: 'news', text: `${said}: pause and open Social.` });
+      this.news = [];
+    }
+  }
+
+  /** Does what the Social tab asks among `choices`, and answers the rest of them. */
+  take(choices: readonly Choice[]): readonly Choice[] {
+    return choices.filter((choice) => {
+      if (choice.kind === 'social') void this.answer(choice);
+      return choice.kind !== 'social';
+    });
+  }
+
+  private async answer({ ask, action, id }: Extract<Choice, { kind: 'social' }>): Promise<void> {
+    const name = id.slice(1);
+    let refused: string | null = null;
+    if (action !== 'join') refused = await this.link.ask(action, name).catch(accountsFailed);
+    else if (this.out.canVisit()) this.out.visit(name);
+    else refused = 'Board your vessel first.';
+    // The tab hears how things stand now before it says the ask is done.
+    if (this.open) this.frame('open', null);
+    this.out.menus({ kind: 'socialAnswer', ask, refused });
+  }
+
+  /** The Social tab's snapshot now, or null while it is as it was last told. */
+  private fresh(): SocialSnapshot | null {
+    if (!this.place) return null;
+    const visits = this.out.canVisit();
+    const key = JSON.stringify([this.place, visits]);
+    if (key === this.last) return null;
+    this.last = key;
+    return withTies(this.place, this.link.ties, visits);
+  }
+}

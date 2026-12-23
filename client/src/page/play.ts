@@ -2,7 +2,6 @@
 // pointer's lock and the title film sent to it, and what it says done on the page.
 import type { DesktopBridge } from '../platform/desktop.ts';
 import type { DiscordCame, ToPage } from '../platform/messages.ts';
-import type { SocialHost } from '../platform/social.ts';
 import { withVolume } from '../platform/preferences.ts';
 import { watchCanvas } from './canvasView.ts';
 import { Film } from './film.ts';
@@ -31,7 +30,6 @@ export function play(
   sound: SoundHost,
   desktop: DesktopBridge | null,
   came: DiscordCame | null = null,
-  social?: SocialHost,
 ): PageHost {
   const lock = new PointerLock(canvas, document, window);
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
@@ -72,6 +70,7 @@ export function play(
           return;
         }
         if (said.kind === 'envoy') return envoy.show(said.data);
+        if (said.kind === 'news') return notice.news(said.text);
         const was = menus.route;
         menus.heard(said);
         if (!was && menus.route === 'paused') sound.panel('menu.open');
@@ -110,7 +109,6 @@ export function play(
   // The opening's mute is the game's own, which U and the settings undo.
   if (muted) host.post({ kind: 'prefs', prefs: (menus.prefs = withVolume(menus.prefs, 0)) });
   hearPanels(menus.part('stage'), (cue) => sound.panel(cue));
-  if (social) menus.social = social;
   // Focus in the canvas, the page's application, has a screen reader pass the player's keys to the game.
   canvas.focus();
   game.addEventListener('message', (event: MessageEvent<ToPage>) => {

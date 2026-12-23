@@ -7,13 +7,13 @@ import {
   socialGroups,
   playerById,
   soloRoster,
+  socialMore,
   socialOptions,
-  type SocialView,
   type SocialSnapshot,
   type SocialAction,
   type SocialHost,
 } from '../platform/social.ts';
-import { equippedRoster, groupHeading, groupList, playerDetails } from './socialPanel.ts';
+import { actionWords, equippedRoster, groupHeading, groupList, playerDetails } from './socialPanel.ts';
 import { commanderTitles, noTitle, type TitleList } from '../platform/commanderCareer.ts';
 import { bannerIds, bannerChoice, design, fabric, type BannerBook } from './commanderBanner.ts';
 import { options, style } from '../platform/portrait/look.ts';
@@ -285,7 +285,6 @@ export function wireSocial(
 ) {
   const page = root.querySelector<HTMLElement>('#pauseView2')!;
   const box = root.querySelector<HTMLElement>('#soBody')!;
-  const activity = root.querySelector<HTMLElement>('header .pLocation');
   const tab = root.querySelector<HTMLButtonElement>('#pauseTab2')!;
   let selected = '',
     group = '',
@@ -294,8 +293,14 @@ export function wireSocial(
   let binding: string | undefined;
   const pending = new Map<string, SocialAction>();
   const joining = () => [...pending.values()].includes('join');
-  let current: SocialView;
-  const panelFocus = () => (root.matches(':focus-within') ? root.querySelector<HTMLElement>(':focus') : null);
+  /** Something can be asked of others: the game is online, and the player's account is named. */
+  const connected = () => !!host?.act && current.account === 'named';
+  let current = read();
+  const form = page.querySelector<HTMLFormElement>('.soAdd')!;
+  const field = form.querySelector<HTMLInputElement>('input')!;
+  const added = form.querySelector<HTMLElement>('[role=status]')!;
+  // Not `:focus-within`, which the menu does not match while a card is open over it.
+  const panelFocus = () => root.querySelector<HTMLElement>(':focus');
   function read() {
     try {
       const entry = host?.snapshot() ?? fallback;
@@ -317,7 +322,7 @@ export function wireSocial(
   const close = root.querySelector<HTMLButtonElement>('#soClose')!;
   const updateCard = () => {
     const prior = panelFocus()?.dataset['socialAction'];
-    box.innerHTML = playerDetails(current, selected, !!host?.act, pending.get(selected) ?? null, message, joining());
+    box.innerHTML = playerDetails(current, selected, connected(), pending.get(selected) ?? null, message, joining());
     if (dialog.open && prior) {
       const same = Array.from(box.querySelectorAll<HTMLButtonElement>('button:enabled')).find(
         (btn) => btn.dataset['socialAction'] === prior,
@@ -326,12 +331,16 @@ export function wireSocial(
     }
   };
   const refresh = () => {
-    if (disposed || page.hidden) return;
+    if (disposed) return;
+    const waits = read().friends.filter((person) => person.asking || person.inviting).length;
+    tab.toggleAttribute('data-waits', waits > 0);
+    tab.setAttribute('aria-label', waits ? `Social, ${waits} waiting for your answer` : 'Social');
+    if (page.hidden) return;
     const prior = panelFocus(),
       focusId = prior?.dataset['player'];
     const column = prior?.closest<HTMLElement>('[data-group]')?.dataset['group'];
     current = read();
-    if (activity && host && current.location) activity.textContent = current.location;
+    form.hidden = !connected();
     for (const key of socialGroups) {
       const section = page.querySelector<HTMLElement>('[data-group="' + key + '"]')!;
       const list = section.querySelector<HTMLElement>('.soList')!;
@@ -361,11 +370,38 @@ export function wireSocial(
     dialog.scrollTop = 0;
     close.focus({ preventScroll: true });
   });
+  /** Null once done, else why not, in words. */
+  const ask = async (action: SocialAction, id: string): Promise<string | null> => {
+    try {
+      const result = await host!.act!(action, id);
+      return result.ok ? null : result.reason || 'Unable to complete this action.';
+    } catch {
+      return 'Connection lost. Please try again.';
+    }
+  };
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const name = field.value.trim();
+    const send = form.querySelector('button')!;
+    if (!name || send.disabled) return;
+    send.disabled = true;
+    added.textContent = '';
+    void ask('request', `@${name}`).then((why) => {
+      send.disabled = false;
+      const friend = read().friends.find((person) => person.name.toLowerCase() === name.toLowerCase());
+      added.textContent = why ?? (friend?.friend ? `${friend.name} is your friend now.` : 'Friend request sent.');
+      if (why === null) field.value = '';
+    });
+  });
   const perform = async (action: SocialAction) => {
     if (disposed || !dialog.open || pending.has(selected) || (action === 'join' && joining()) || !host?.act) return;
     const id = selected;
     current = read();
-    if (id !== selected || socialOptions(current, id, true)[action]) {
+    const main = action === 'accept' ? 'invite' : socialActions.find((each) => each === action);
+    if (
+      id !== selected ||
+      (main ? socialOptions(current, id, true)[main] : !socialMore(current, id).includes(action))
+    ) {
       message = '';
       refresh();
       return;
@@ -373,23 +409,15 @@ export function wireSocial(
     pending.set(id, action);
     message = '';
     updateCard();
-    let feedback = 'Unable to complete this action.';
-    let joined = false;
-    try {
-      const result = await host.act(action, id);
-      if (result.ok) {
-        joined = action === 'join';
-        feedback =
-          action === 'invite' ? 'Company invitation sent.' : action === 'request' ? 'Friend request sent.' : '';
-      } else feedback = result.reason || feedback;
-    } catch {
-      feedback = 'Connection lost. Please try again.';
-    }
+    const [, done] = actionWords(playerById(current, id), action);
+    const why = await ask(action, id);
     if (disposed) return;
     pending.delete(id);
-    if (selected === id) message = feedback;
+    if (selected === id) message = why ?? done;
     refresh();
-    if (joined && selected === id && dialog.open) {
+    // One declined or removed may be on no list any more, and has nothing left to show.
+    const gone = why === null && !playerById(current, id);
+    if (((why === null && action === 'join') || gone) && selected === id && dialog.open) {
       selected = group = '';
       dialog.close();
       page.scrollTop = 0;
@@ -398,17 +426,13 @@ export function wireSocial(
   };
   box.addEventListener('click', (event) => {
     const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-social-action]');
-    const action = socialActions.find((item) => item === btn?.dataset['socialAction']);
-    if (action && btn && !btn.disabled) void perform(action);
+    // Only `playerDetails` writes these.
+    if (btn && !btn.disabled) void perform(btn.dataset['socialAction'] as SocialAction);
   });
   const unsubscribe = host?.subscribe?.(refresh);
+  refresh();
   return {
     refresh,
-    /** The game says who is here now, in place of who was as the menu opened. */
-    told: (now: SocialSnapshot) => {
-      fallback = now;
-      refresh();
-    },
     dispose: () => {
       disposed = true;
       unsubscribe?.();

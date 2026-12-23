@@ -4,9 +4,11 @@ import { realClock } from '../../shared/rooms/clock.ts';
 import { openRoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { KEEP_APART_MS, PLACEHOLDER_AWAY_MS, RoomHost, type Saves, type Socket } from '../../shared/rooms/roomHost.ts';
 import { COURT, COURT_PLACES, savedGame } from '../../shared/rooms/roomNames.ts';
+import { CLOSES } from '../../shared/rooms/closes.ts';
 import { addressOf, networkKey } from '../accounts/address.ts';
+import { attendance } from './attendance.ts';
 import { openCourtDoor } from './court.ts';
-import { COPY_FULL, roomOf } from './front.ts';
+import { COPY_FULL, copyAsked, roomOf } from './front.ts';
 import type { Env } from './worker.ts';
 
 /**
@@ -14,7 +16,8 @@ import type { Env } from './worker.ts';
  * sockets beside it. Sockets are accepted the standard way, not to hibernate: a room ticks while anyone plays, which
  * keeps it awake, and with no one in there is no socket to keep. The Worker has already turned away every join no room
  * would take; a copy of the city with no place left, or none for the player's network, says so, for the Worker to ask
- * the next. Each player's file is loaded from the accounts as they join, and each file their run saves is kept there.
+ * the next, and tells the accounts who is in it. Each player's file is loaded from the accounts as they join, and each
+ * file their run saves is kept there.
  */
 export class RoomObject extends DurableObject<Env> {
   /** Made at the first join, so an object asked for without one holds no WebAssembly. */
@@ -23,7 +26,9 @@ export class RoomObject extends DurableObject<Env> {
   override fetch(request: Request): Response {
     const name = roomOf(request.url) ?? '';
     const network = networkKey(addressOf(request));
-    if (name === COURT && this.host?.takes(network, COURT_PLACES) === false)
+    const { copy, back } = copyAsked(request.url);
+    // One whose own place is kept here takes it back, though their lost socket still fills it.
+    if (name === COURT && !back && this.host?.takes(network, COURT_PLACES) === false)
       return new Response(null, { status: COPY_FULL });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
@@ -35,6 +40,15 @@ export class RoomObject extends DurableObject<Env> {
     };
     this.host ??= new RoomHost(name === COURT ? openCourtDoor() : openRoomDoor(room), {
       clock: realClock,
+      ...(name === COURT && {
+        changed: attendance({
+          clock: realClock,
+          there: () => this.host?.playing() ?? [],
+          tell: (people, landed) => accounts.stay(copy, people, landed),
+          // A close the page does not join again after, as it would only be let go again.
+          letGo: (gone) => this.host?.letGo(gone, CLOSES.elsewhere),
+        }),
+      }),
       signIn: (ticket) => accounts.redeem(ticket, name),
       saves,
       failed: () => this.ctx.abort('the room failed'),

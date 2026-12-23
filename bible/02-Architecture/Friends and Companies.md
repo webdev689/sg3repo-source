@@ -1,0 +1,57 @@
+---
+type: system
+status: live
+code:
+  - server/accounts/social.ts#socialAsk
+  - server/accounts/friends.ts
+  - server/accounts/companies.ts
+  - server/accounts/places.ts#copyFor
+  - server/accounts/migrations/0006_friends.sql
+  - server/rooms/attendance.ts
+  - client/src/net/socialLink.ts#SocialLink
+  - client/src/game/friendsDesk.ts#FriendsDesk
+  - client/src/page/socialDesk.ts#SocialDesk
+  - client/src/platform/social.ts
+---
+# Friends and Companies
+
+Players with a username add each other as friends, go together as a Company of up to four, and land in the same Sol
+Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Companies]]).
+
+## What the player does
+
+- **The Social tab** of the pause menu, in the city and aboard the vessel, lists who is in the place, and beside them
+  the player's friends, Company, those who asked them and those they block. Those who wait for an answer come first, in
+  gold, and the tab wears a gold mark while any do.
+- **A friend is added** by typing their username, or from the card of a player in the city. The one asked accepts or
+  declines. A guest is told to name their account in Settings first ([[Accounts]]).
+- **A Company** starts with an invite and has a leader, who alone invites, takes members out and hands the lead on.
+- **Join game** on a friend's card goes to their city: from the bridge the commander goes down to it, and from another
+  copy they move across. A full one is said to be full.
+- **While they play**, a card under the compass says who has asked something of them, once, and never over a screen that
+  is still covered.
+
+## How it works
+
+- **The accounts keep it** (`server/accounts/`), in tables of their own. `POST /v1/social` answers all of it as it
+  stands, and `POST /v1/social/ask` does one act and answers the same. The page reads it every half minute as it plays
+  and after each ask, so an ask reaches the other player within that. A read is also how the accounts know a player is
+  playing: one not heard from for 100 seconds is offline.
+- **A block is never told.** An ask or an invite of one who blocks the asker is answered as sent, and reaches no one.
+  A block ends the friendship and the invites between the two, and keeps the one blocked out of a Company with them.
+- **Limits**: 100 friends and requests a player, four in a Company, invites that stand ten minutes, and a member gone
+  from the game ten minutes is let go. Each is counted in the statement that writes, so two asks at once cannot pass it.
+- **Where players are.** Each copy of the city tells the accounts who is in it as they come and go and once a minute,
+  and that word lasts two and a half minutes. A ticket for the city then names the copy to try first: the friend's one
+  the player asked for, else the one they dropped out of, else where most of their Company are, else their friends.
+- **On the page** the game's thread holds the link and the menu asks it ([[The Game Thread]]). In the city a player is
+  known by their account's username, which the room says of all but guests ([[Messages]]).
+
+## Limits
+
+- Players in the city can read each other's usernames, which is what a friend is added by. A username alone signs no
+  one in.
+- Blocking a player does not hide them in the city, nor take them out of a Company both are in: its leader can, or
+  either can leave.
+- Every friend and Company member can see that a player is playing, and that they are in Sol Court.
+- A Company does nothing yet but land together. A vessel and the missions of four will use it.

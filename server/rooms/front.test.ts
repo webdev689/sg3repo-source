@@ -4,7 +4,7 @@ import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../shared/rooms/closes.ts';
 import { COURT, runRoom } from '../../shared/rooms/roomNames.ts';
 import type { Counter } from '../accounts/limits.ts';
-import { COPY_FULL, front, joinCopy } from './front.ts';
+import { COPY_FULL, copyAsked, front, joinCopy } from './front.ts';
 
 /** A player's own room, as the accounts name it. */
 const ROOM = runRoom('0b6c1f0e-5a2d-4c1b-9f43-7d0e2a9c8b11');
@@ -24,15 +24,25 @@ test('a join of a room that exists, from an allowed page on this build, goes to 
     assert.deepEqual(await front(join(`/room/${room}?v=${PROTOCOL}`), LOCAL), { room }, room);
 });
 
-test('a join of the city goes to its first copy with a place, and is told when none has one', async () => {
+test('a join of the city goes to the copy it names, else its first with a place, and is told when none has one', async () => {
   const asked: string[] = [];
-  const full = (copies: number) => (copy: string) => {
-    asked.push(copy);
+  const full = (copies: number) => (copy: string, request: Request) => {
+    const { copy: named, back } = copyAsked(request.url);
+    asked.push(`${copy} as ${named}${back ? ', back' : ''}`);
     return Promise.resolve(new Response(copy, { status: asked.length > copies ? 200 : COPY_FULL }));
   };
-  assert.equal(await (await joinCopy(full(2)))?.text(), 'court-3');
-  assert.deepEqual(asked.splice(0), ['court-1', 'court-2', 'court-3']);
-  assert.equal(await joinCopy(full(Infinity)), null);
+  const city = (more = '') => join(`/room/${COURT}?v=${PROTOCOL}${more}`);
+  assert.equal(await (await joinCopy(city(), full(2)))?.text(), 'court-3');
+  assert.deepEqual(asked.splice(0), ['court-1 as 1', 'court-2 as 2', 'court-3 as 3']);
+  assert.equal(await (await joinCopy(city('&copy=3&back'), full(1)))?.text(), 'court-1');
+  assert.deepEqual(
+    asked.splice(0),
+    ['court-3 as 3, back', 'court-1 as 1'],
+    'only their own copy is told of their place',
+  );
+  for (const none of ['&copy=0', '&copy=33', '&copy=1.5', '&copy=all'])
+    assert.equal(await (await joinCopy(city(none), full(0)))?.text(), 'court-1', none);
+  assert.equal(await joinCopy(city('&copy=3'), full(Infinity)), null);
 });
 
 test('the health answer names the commit and the protocol, for any page, never kept', async () => {

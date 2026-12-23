@@ -28,7 +28,11 @@ room of their own ([[The Server]]): the city is a second room, joined on landing
 - **Copies.** The Worker sends a join of the city to its first copy with a place, `court-1` then `court-2`, so players
   meet rather than spread out. A copy with 16 sockets, or with 4 from the player's own network, answers that it is
   full before the join is taken, and one that is down is passed over. There are at most 32 copies; past them a page is
-  told the city is full, and walks it alone meanwhile.
+  told the city is full, and walks it alone meanwhile. The ticket may name the copy to ask first, where the player's
+  friends or Company are or where they were a moment ago ([[Friends and Companies]]).
+- **Each copy says who is in it** to the accounts as players come and go and once a minute (`rooms/attendance.ts`), and
+  hears back whom to let go: an account that has landed in another copy since, and players past the 16 places one
+  network holds across every copy, so no one connection fills the city.
 - **The page** (`net/courtLink.ts`) joins as its commander lands, over a connection like the run's
   ([[The Connection]]), and says where they are ten times a second. Behind a menu they stand where they were. The page
   leaves on boarding, on going to the title and when its own room is lost. A hidden tab says nothing, so both its rooms
@@ -50,10 +54,8 @@ room of their own ([[The Server]]): the city is a second room, joined on landing
 - Nothing earns a level or a title yet, so every commander shows level 1.
 - Players on one network hold at most 4 places in a copy; the next one lands in another
   ([[Players Who Share a Connection]]).
-- A player whose link drops unseen in a full city, or with four from their network in it, lands in the next copy, and
-  their figure stays in the first for up to 30 seconds. A player sent to a second city can be alone there, as nobody is
-  moved once a place frees.
-- One person with several networks and many guest accounts could fill every copy: nothing counts places across copies.
+- A player sent to a second city can be alone there, as nobody is moved once a place frees. They can join a friend's
+  city from the Social tab.
+- Filling every copy takes 32 networks of 16 accounts each.
 - Others walk with one walking picture, whatever their pace, so a runner's feet slide.
 - A full city sends each player some 13 KB a second.
-- Friends cannot yet choose to meet in the same copy: that comes with squads and invites.

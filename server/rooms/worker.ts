@@ -28,14 +28,14 @@ function refused(why: Close): Response {
 }
 
 /** Answers `/health`, and sends each join of `/room/<name>` the Worker does not turn away to that room's object: the
- *  city's to its first copy with a place. */
+ *  city's to the copy where the player's friends are, or its first with a place. */
 export default {
   async fetch(request, env) {
     const decided = await front(request, env);
     if ('answer' in decided) return decided.answer;
     if ('refuse' in decided) return refused(decided.refuse);
-    const join = (name: string) => env.ROOMS.getByName(name).fetch(request);
-    if (decided.room !== COURT) return join(decided.room);
-    return (await joinCopy(join)) ?? refused(CLOSES.full);
+    const join = (name: string, asked: Request) => env.ROOMS.getByName(name).fetch(asked);
+    if (decided.room !== COURT) return join(decided.room, request);
+    return (await joinCopy(request, join)) ?? refused(CLOSES.full);
   },
 } satisfies ExportedHandler<Env>;

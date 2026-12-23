@@ -8,7 +8,8 @@ import { frameOf, pivot, wardrobe, type Uniform } from '../mission/crew/native.t
 import { canvas } from '../mission/crew/pen.ts';
 import { blocked, commanderName, type CommanderPresence } from './commanderPlates.ts';
 
-type Presence = CommanderPresence & { look?: Config; yaw?: number; walking?: boolean };
+/** `account` is their account's username, null for a guest, absent for the city's own people. */
+type Presence = CommanderPresence & { look?: Config; yaw?: number; walking?: boolean; account?: string | null };
 /** How far apart in their stride two commanders are, seconds: three frames of the walk and a 24th of one. */
 const AHEAD = 0.2433;
 type VisibleFigure = CourtFigure & { readonly person: Presence };
