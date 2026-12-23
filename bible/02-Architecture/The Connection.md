@@ -100,4 +100,5 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 
 ## Limits
 
-- One room: every join goes to the first of `ROOM_NAMES` ([[Which Rooms a Player Can Join]]).
+- One room: every join goes to the first of `ROOM_NAMES`. The places the owner has set are not built yet
+  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
