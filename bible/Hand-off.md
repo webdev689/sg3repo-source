@@ -92,10 +92,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   plays, and whether the boss's roar, slam and steps should be several recordings too.
 - **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons and live perks for
   the HUD's buffs. The accounts keep each online commander's crew, gear and purchases ([[Accounts]]), and the counters
-  recruit and sell online. A bought outfit still opens nothing: the saved file's `wardrobe` has to take it from the crew
-  ([[Headwear Is N-A Until Some Is Purchased]]). The Tailor's days still include the Fleet officer's outfit, which every
-  commander starts in, and no headwear. Until the room pairs helpers with casualties, `rules::recovery` lets one helper
-  hold two recoveries.
+  recruit and sell online, where a bought outfit opens the next time the player joins. The Tailor sells no headwear yet
+  ([[Headwear Is N-A Until Some Is Purchased]]). Until the room pairs helpers with casualties, `rules::recovery` lets
+  one helper hold two recoveries.
 - **What the field utilities still need from the room**: a stock of Ammo Crates and machines the Repair Tool can mend;
   then the slot carries them too.
 - **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.

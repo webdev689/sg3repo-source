@@ -200,6 +200,10 @@ export function destination(item: MarketItem, board: MarketBoard) {
       return 'medical supplies';
   }
 }
+/** What the counter says once `item` is paid for. A room opens an outfit as it loads the commander, not before. */
+export const bought = (item: MarketItem, board: MarketBoard) =>
+  `${item.name} added to your ${destination(item, board)}.` +
+  (item.kind === 'outfit' ? ' You can wear it the next time you play.' : '');
 export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoard, book?: Catalog) {
   const { item, price } = offer;
   const label = item.kind === 'weapon' ? item.name + ' · ' + book!.types[item.variant]!.name : item.name;

@@ -3,7 +3,7 @@ import { shopColors } from './marketArt.ts';
 import { marketKey, type MarketId } from '../../../shared/crew/market.ts';
 import { marketDesk, type MarketBoard } from '../../../shared/crew/marketDesk.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
-import { destination, inspectorPrefix, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
+import { bought, inspectorPrefix, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
 import { marketStyle } from './marketStyle.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
@@ -326,7 +326,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
           stock = read();
           present(selected);
           sound('court.buy');
-          notify(offer.item.name + ' added to your ' + destination(offer.item, stock) + '.');
+          notify(bought(offer.item, stock));
         });
       });
     }

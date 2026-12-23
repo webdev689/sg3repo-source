@@ -9,6 +9,7 @@ import { economy, type Roster } from '../../shared/crew/recruitRoster.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
+import { dressed } from './crews.ts';
 import { PLACE_MS, stay } from './places.ts';
 import { keepSave } from './saves.ts';
 
@@ -45,11 +46,11 @@ async function world(kept: CommanderFile | null = file) {
     const action = { kind: 'hire', revision: board.revision, id: board.candidates[0]!.id, mode } as const;
     return { desk: 'recruit', faction: 'Jovian', action };
   };
-  const buying = (body: unknown): CrewOrder => {
-    const shop = marketDesk(page(body), 'Mariner', 'black', made.clock.now);
-    return { desk: 'market', id: 'black', order: { revision: shop.revision, key: marketKey(shop.items[0]!.item) } };
+  const buying = (body: unknown, counter: 'black' | 'tailor' = 'black'): CrewOrder => {
+    const shop = marketDesk(page(body), 'Mariner', counter, made.clock.now);
+    return { desk: 'market', id: counter, order: { revision: shop.revision, key: marketKey(shop.items[0]!.item) } };
   };
-  return { ...made, token, save, arrive, crew, hiring, buying };
+  return { ...made, id, token, save, arrive, crew, hiring, buying };
 }
 
 test('a commander has a crew from their foundry on: their survivor aboard, and what their missions paid', async () => {
@@ -112,4 +113,18 @@ test("a crew goes with its commander, whose slot's next one starts with none of 
   assert.equal((await crew(undefined, 1)).body['crew'], other);
   await save(file);
   assert.equal(wallet((await crew()).body['crew']), economy.start + 426);
+});
+
+test('an outfit the crew bought is its commander’s to wear as their save loads, beside any they had', async () => {
+  const { deps, id, crew, buying } = await world();
+  const load = (save: object) => dressed(deps.database, id, savedGame(0), JSON.stringify(save));
+  assert.equal(await load(file), JSON.stringify(file), 'nothing bought, nothing changed');
+  const bought = (await crew(buying((await crew()).body['crew'], 'tailor'))).body;
+  assert.equal(bought['refused'], null);
+  const [outfit] = (JSON.parse(bought['crew'] as string) as Roster).market!.outfits;
+  const opened = JSON.parse(await load(file)) as object;
+  assert.deepEqual(opened, { ...file, wardrobe: { headset: 0, outfit: 1 << outfit! } });
+  assert.deepEqual(JSON.parse(await load(opened)), opened, 'the same once the room has kept it');
+  const had = { ...file, wardrobe: { headset: 4, outfit: 1 } };
+  assert.deepEqual(JSON.parse(await load(had)), { ...file, wardrobe: { headset: 4, outfit: 1 | (1 << outfit!) } });
 });

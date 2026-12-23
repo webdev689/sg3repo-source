@@ -7,6 +7,7 @@
 import { syncCrew } from '../../shared/crew/commanderCrew.ts';
 import { type CrewOrder, orderOf, runOrder } from '../../shared/crew/crewOrder.ts';
 import { type CommanderFile, crewOwner } from '../../shared/crew/crewOwner.ts';
+import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { stale } from '../../shared/crew/recruitSave.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
@@ -80,6 +81,20 @@ export async function crewOf(
     if (await keepCrew(database, account, game, crew, row.crew)) return { crew, refused: why };
   }
   return { crew: null, refused: stale };
+}
+
+/** `save`, as `loadSave` gives it for `account` and `game`, with the outfits its commander's crew bought open. */
+export async function dressed(database: Db, account: string, game: string, save: string): Promise<string> {
+  const row = await database
+    .prepare('SELECT body FROM crews WHERE account_id = ?1 AND game = ?2')
+    .bind(account, game)
+    .first<{ body: string }>();
+  const bought = row ? ((JSON.parse(row.body) as Roster).market?.outfits ?? []) : [];
+  if (!bought.length) return save;
+  const file = JSON.parse(save) as { wardrobe?: { headset: number; outfit: number } };
+  // A bit for each piece, as the rules read them (`Profile::has_outfit`, crates/mission/src/profile.rs).
+  const outfit = bought.reduce((bits, id) => bits | (1 << id), file.wardrobe?.outfit ?? 0);
+  return JSON.stringify({ ...file, wardrobe: { headset: 0, ...file.wardrobe, outfit } });
 }
 
 export async function crew({ request, deps, now }: Asked, session: Session): Promise<Response> {

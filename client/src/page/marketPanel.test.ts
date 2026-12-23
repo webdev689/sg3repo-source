@@ -12,7 +12,7 @@ import { factions } from '../../../shared/crew/portrait.ts';
 import { recruitDesk } from '../../../shared/crew/recruitDesk.ts';
 import { envoyStage } from './envoyPanel.ts';
 import { type Catalog } from './fieldArmory.ts';
-import { orderSummary, shelves, vendorLabel } from './marketPanel.ts';
+import { bought, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
 
 /** A counter as a commander with no crew finds it. */
 const browse = (id: MarketId, now: number) =>
@@ -42,6 +42,18 @@ test('market stalls use the staffed conversation view and the Armory never prese
   assert.doesNotMatch(vendorGreeting('armory', []), /pledge|visit an envoy/i);
   for (const ward of districts) assert.ok(locked.includes(ward.name));
   assert.doesNotMatch(locked, /mkGun|sfOpen|mkBuy|data-frame|data-item|grenade/i);
+});
+
+test('the counter says where a purchase went, and when an outfit can be worn', () => {
+  const board = browse('tailor', 0);
+  const [outfit, glyph] = board.items.map(({ item }) => bought(item, board));
+  assert.match(outfit!, /added to your wardrobe\. You can wear it the next time you play\.$/);
+  assert.match(glyph!, /added to your banner collection\.$/);
+});
+
+test('the Tailor sells neither uniform a commander is issued', () => {
+  for (let day = 0; day < 12; day++)
+    assert.doesNotMatch(browse('tailor', day * 86_400_000).items[0]!.item.name, /Fleet officer|Militia/);
 });
 
 test('stock pages distinguish purchase, insufficient funds and owned products', () => {

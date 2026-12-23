@@ -199,7 +199,9 @@ collection. Legacy purchases from the former public rack stay readable. Purchase
 Commander picker alongside existing awards. A commander has the outfit they start with
 ([[A Commander Starts With One Outfit, and No Other Is Unlocked]]), no headwear
 ([[Headwear Is N-A Until Some Is Purchased]]), and what their saved file's `wardrobe` says they bought. The rules refuse
-any other piece. No shop writes `wardrobe` yet, so an outfit receipt opens nothing, and the Tailor sells no headwear.
+any other piece. The accounts add the outfits a crew bought as they load its commander's save (`dressed`, `crews.ts`),
+so one can be worn from the next time the player joins; played alone, a bought outfit still opens nothing. The Tailor
+does not sell the two uniforms a commander is issued, nor headwear.
 `page/commanderWardrobe.ts` draws the Commander ID's racks. A locked piece can be tried on, never worn.
 
 Up to 16 players walk the city together ([[The Shared City]]).
