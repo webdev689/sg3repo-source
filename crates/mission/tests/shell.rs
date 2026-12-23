@@ -10,12 +10,19 @@ use mission::tables::{Gun, LOOK_DEFAULTS, Step};
 use mission::{Act, Command, Held, Input, Profile, Run};
 
 #[test]
-fn wardrobe_changes_only_outfit_and_headwear_and_persists_on_boarding() {
+fn wardrobe_changes_only_among_what_was_bought_and_persists_on_boarding() {
     let mut rig = Rig::kestrel(PLAIN);
     rig.start(Step::Breach);
     rig.act(&Act::Pause);
+    let started = rig.run.profile.look;
+    for (outfit, headset) in [(0, 0), (1, 0), (2, 0), (4, 1), (4, 2), (4, 3)] {
+        rig.act(&Act::Wardrobe { outfit, headset });
+        assert_eq!(rig.run.profile.look, started, "nothing is bought yet");
+    }
+    // Every hat, and the flight jacket.
+    rig.run.profile.bought = [0b1110, 0b10];
     let mut expected = rig.run.profile.clone();
-    for (outfit, headset) in [(0, 1), (1, 2), (2, 3), (4, 0)] {
+    for (outfit, headset) in [(4, 1), (1, 2), (1, 3), (4, 0)] {
         let edit = Act::Wardrobe { outfit, headset };
         let saves = rig.log.saves.len();
         rig.act(&edit);
@@ -30,24 +37,28 @@ fn wardrobe_changes_only_outfit_and_headwear_and_persists_on_boarding() {
     rig.act(&Act::Pause);
     rig.enter(Step::Meeting);
     rig.act(&Act::Command(Command::Skip));
-    rig.act(&Act::Wardrobe { outfit: 2, headset: 2 });
+    rig.act(&Act::Wardrobe { outfit: 1, headset: 2 });
     rig.act(&Act::BoardVessel);
     assert_eq!(rig.run.step, Step::Orbit);
-    assert_eq!(rig.run.profile.look[5..], [2, 2]);
-    rig.act(&Act::Wardrobe { outfit: 1, headset: 3 });
-    assert_eq!(rig.log.last_save().look[5..], [3, 1]);
+    assert_eq!(rig.run.profile.look[5..], [2, 1]);
+    rig.act(&Act::Wardrobe { outfit: 4, headset: 3 });
+    assert_eq!(rig.log.last_save().look[5..], [3, 4]);
+    for outfit in [0, 2] {
+        rig.act(&Act::Wardrobe { outfit, headset: 1 });
+        assert_eq!(rig.run.profile.look[5..], [3, 4], "not bought");
+    }
 }
 
 #[test]
 fn wardrobe_cannot_alter_identity_creation_practice_or_active_combat() {
-    let edit = Act::Wardrobe { outfit: 2, headset: 1 };
+    let edit = Act::Wardrobe { outfit: LOOK_DEFAULTS[6], headset: 1 };
     let mut rig = Rig::kestrel(PLAIN);
     rig.start(Step::Breach);
     let original = rig.run.profile.look;
     rig.act(&edit);
     assert_eq!(rig.run.profile.look, original);
     rig.act(&Act::Pause);
-    for invalid in [Act::Wardrobe { outfit: 3, headset: 1 }, Act::Wardrobe { outfit: 1, headset: 4 }] {
+    for invalid in [Act::Wardrobe { outfit: 3, headset: 1 }, Act::Wardrobe { outfit: LOOK_DEFAULTS[6], headset: 4 }] {
         rig.act(&invalid);
         assert_eq!(rig.run.profile.look, original);
     }

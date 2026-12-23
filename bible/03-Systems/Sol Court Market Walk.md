@@ -196,7 +196,11 @@ and ownership. A second submission of the same receipt cannot charge the crew ag
 The portable Studio crew supports eight frame variants from the pledged foundry. Those purchases become
 unassigned guns with serials. Handguns and older purchases from other foundries remain in the personal
 collection. Legacy purchases from the former public rack stay readable. Purchased glyphs join the
-Commander picker alongside existing awards. Outfit receipts preserve existing wardrobe access.
+Commander picker alongside existing awards. A commander has the outfit they start with
+([[A Commander Starts With One Outfit, and No Other Is Unlocked]]), no headwear
+([[Headwear Is N-A Until Some Is Purchased]]), and what their saved file's `wardrobe` says they bought. The rules refuse
+any other piece. No shop writes `wardrobe` yet, so an outfit receipt opens nothing, and the Tailor sells no headwear.
+`page/commanderWardrobe.ts` draws the Commander ID's racks. A locked piece can be tried on, never worn.
 
 Up to 16 players walk the city together ([[The Shared City]]).
 

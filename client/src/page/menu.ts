@@ -480,10 +480,9 @@ export class Menus implements Panel {
         banner,
         titles,
         run.canDress
-          ? (outfit, headset) => {
-              this.choose({ kind: 'wardrobe', outfit, headset });
-              if (run.commanderLook) this.paused = { ...run, commanderLook: { ...run.commanderLook, outfit, headset } };
-              return true;
+          ? (outfit, headset, trying) => {
+              this.choose({ kind: 'wardrobe', outfit, headset, trying });
+              if (!trying) this.paused = { ...run, commanderLook: { ...run.commanderLook, outfit, headset } };
             }
           : undefined,
       );

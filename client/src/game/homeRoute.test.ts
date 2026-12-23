@@ -172,7 +172,7 @@ test('the first flight reads the current ship even when the city streamed before
 test('Sol Court opens pause with the instance roster over the active visit, preserving the first meeting and normal orbit pause', async () => {
   for (const step of ['meeting', 'orbit'] as const) {
     const first = step === 'meeting';
-    const profile = fileOf({ cleared: true, save: 'orbit' });
+    const profile = fileOf({ cleared: true, save: 'orbit', wardrobe: { headset: 0b100, outfit: 0b10 } });
     const { shell, said } = shellAt(step, { age: 10, paused: first, profile }, false);
     const platform = { view: VIEW, pad: null, menus() {}, sound: { score() {} } } as unknown as Platform;
     const visitor = { id: '7', account: 'Rey', name: 'Peregrine', level: 23, glyph: 3, title: 'Vanguard' };
@@ -230,8 +230,8 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     home.step(shell, 1, []);
     assert.equal(home.showsHome, true);
     assert.equal(home.transferAge, -1);
-    home.step(shell, 0, [], [{ kind: 'wardrobe', owner: profile.alias, outfit: 2, headset: 2 }]);
-    assert.deepEqual(shell.take(), { acts: [{ wardrobe: { outfit: 2, headset: 2 } }] });
+    home.step(shell, 0, [], [{ kind: 'wardrobe', owner: profile.alias, outfit: 1, headset: 2 }]);
+    assert.deepEqual(shell.take(), { acts: [{ wardrobe: { outfit: 1, headset: 2 } }] });
     home.step(shell, 0, [key('p')]);
     home.step(shell, 0, [], [{ kind: 'saveTitle' }]);
     assert.equal(home.active, false);

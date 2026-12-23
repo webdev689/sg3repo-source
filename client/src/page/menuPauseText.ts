@@ -357,6 +357,7 @@ export function pausedCard(
           path: run.path,
           ...(run.pledge && { pledge: run.pledge }),
           ...(run.commanderLook && { look: run.commanderLook }),
+          ...(run.wardrobe && { wardrobe: run.wardrobe }),
         }
       : null,
   };
