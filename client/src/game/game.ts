@@ -454,9 +454,9 @@ export async function runGame(
           });
           if (shown.deckCamera) galaxy.lens(shown.deckCamera);
           if (company && company.aboardOf !== null && !shell.wrist.active && !shell.orbitalsOpen) {
-            const mode = { touch: shell.touchMode, padMode: shell.padMode, thirdPerson: shell.thirdPerson };
-            const cards = deckCards(screen, mode, platform.view);
-            company.names(layers.ctx, screen, mode.touch, cards, (eye) => orbit?.names(eye) ?? []);
+            const { touchMode: touch, padMode } = shell;
+            const cards = deckCards(screen, { touch, padMode }, platform.view);
+            company.names(layers.ctx, screen, touch, cards, (eye) => orbit?.names(eye) ?? []);
           }
           home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile);
           if (!home.active) galaxy.deckPrompt(layers.ctx, screen, shell);
