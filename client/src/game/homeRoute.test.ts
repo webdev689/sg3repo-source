@@ -175,7 +175,14 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     const { shell, said } = shellAt(step, { age: 10, paused: first, profile }, false);
     const platform = { view: VIEW, pad: null, menus() {}, sound: { score() {} } } as unknown as Platform;
     const visitor = { id: 'visitor', name: 'Peregrine', level: 23, glyph: 3, title: 'Vanguard' };
-    const presence = { selfId: 'here', roster: () => [{ ...visitor, x: 500, z: -40 }] };
+    const heard: string[] = [];
+    const presence = {
+      selfId: 'here',
+      roster: () => [{ ...visitor, x: 500, z: -40 }],
+      stands: () => undefined,
+      frame: (still: boolean) => void heard.push(still ? 'still' : 'free'),
+      leave: () => void heard.push('left'),
+    };
     const home = new HomeRoute(platform, () =>
       Promise.resolve({
         ...(first && { presence }),
@@ -201,6 +208,10 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
       game: first ? [own, { ...visitor, online: true }] : [own],
     });
     assert.equal(shell.paused, true);
+    heard.length = 0;
+    home.step(shell, 1, []);
+    // A menu keeps the commander's place in the shared city, standing.
+    assert.deepEqual(heard, first ? ['still'] : []);
     home.step(shell, 5, [key('Escape')], [{ kind: 'resume' }]);
     assert.equal(shell.route, '');
     assert.equal(shell.paused, first);
@@ -213,6 +224,7 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     home.step(shell, 0, [key('p')]);
     home.step(shell, 0, [], [{ kind: 'saveTitle' }]);
     assert.equal(home.active, false);
+    if (first) assert.equal(heard.at(-1), 'left');
     assert.deepEqual(shell.take().acts?.at(-1), { title: true });
   }
 });

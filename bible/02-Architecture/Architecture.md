@@ -55,6 +55,7 @@ Each part has its own note:
 - [[The Server]]: the rooms online, a Durable Object for each, behind a Worker that turns away each join no room
   would take; the same host runs the room a player plays alone.
 - [[The Connection]]: how the game reaches its room, online or alone, signs in, and holds on to it.
+- [[The Shared City]]: how up to 16 players see each other in Sol Court.
 - [[Prediction]]: the player's own run played at once in the page, and held to the room's by its fingerprint.
 - [[The Art]]: the art, film and sound, out of Stargrim's own R2 bucket by the hash of each file's bytes.
 - [[The Website]]: ChatGPT's page at `stargrim.com`'s root, its media from ChatGPT's pack.

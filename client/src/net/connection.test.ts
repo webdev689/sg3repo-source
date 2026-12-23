@@ -6,6 +6,7 @@ import { INPUTS_MOST } from '../../../generated/messages/ts/rules.ts';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
+import { RUN } from '../../../shared/rooms/roomNames.ts';
 import { MESSAGES_BURST } from '../../../shared/rooms/tokenBucket.ts';
 import { WORDS, type Line } from '../platform/words.ts';
 import type { Store } from '../platform/platform.ts';
@@ -256,7 +257,7 @@ test('a sign-in that hangs is given its own time, and the player reads that sign
   const accounts = new AccountLink('http://127.0.0.1:8788', store, silent, 50);
   const dial = dialOnline(
     'ws://127.0.0.1:8787',
-    'probe',
+    RUN,
     accounts,
     () => 0,
     () => assert.fail('no socket before a ticket'),
@@ -284,7 +285,7 @@ test('a player whose own network is down reads that the room was lost, not that 
   const accounts = new AccountLink('http://127.0.0.1:8788', store, unreached);
   const dial = dialOnline(
     'ws://127.0.0.1:8787',
-    'probe',
+    RUN,
     accounts,
     () => 0,
     () => assert.fail('no socket before a ticket'),
@@ -306,7 +307,7 @@ test('a join that fails for a reason no one foresaw is logged, and joined again'
   const accounts = new AccountLink('http://127.0.0.1:8788', broken, () => assert.fail('no ask'));
   const dial = dialOnline(
     'ws://127.0.0.1:8787',
-    'probe',
+    RUN,
     accounts,
     () => 0,
     () => assert.fail('no socket before a ticket'),

@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Builder, ByteBuffer } from 'flatbuffers';
+import { FromRoom, FromRoomBody, People, Person, Welcome } from '../../../generated/messages/ts/from_room.ts';
+import { ToRoom, Walk } from '../../../generated/messages/ts/to_room.ts';
+import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
+import { HandClock } from '../../../shared/rooms/clockForTests.ts';
+import { CLOSES } from '../../../shared/rooms/closes.ts';
+import { settled } from '../../../shared/rooms/hostForTests.ts';
+import { firstCommanderLevel } from '../platform/commanderCareer.ts';
+import type { Dial, Heard } from './channels.ts';
+import { CourtLink } from './courtLink.ts';
+
+const FRAME_MS = 1000 / 60;
+const LOOK = { face: 1, skin: 0, hair: 2, beard: 0, color: 3, headset: 1, outfit: 4 };
+const HERE = { x: 1.5, z: 20, yaw: 0.5, walking: true, look: LOOK };
+
+function sent(type: FromRoomBody, body: (builder: Builder) => number): Uint8Array {
+  const builder = new Builder(256);
+  FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, type, body(builder)));
+  return builder.asUint8Array().slice();
+}
+const welcome = (player: number) =>
+  sent(FromRoomBody.Welcome, (builder) => Welcome.createWelcome(builder, PROTOCOL, player, 10, 0, 0));
+/** The room's word that these are in the city, all at `when` by their own clocks. */
+const people = (when: number, there: readonly { player: number; name: string; pledge?: string; x: number }[]) =>
+  sent(FromRoomBody.People, (builder) => {
+    const each = there.map(({ player, name, pledge, x }) => {
+      const [called, pledged] = [builder.createString(name), pledge ? builder.createString(pledge) : 0];
+      const look = Person.createLookVector(builder, [1, 0, 2, 0, 3, 1, 4]);
+      return Person.createPerson(builder, player, called, pledged, when, x, 5, 0, true, look);
+    });
+    return People.createPeople(builder, People.createPeopleVector(builder, each));
+  });
+
+/** A page in the city over a room the test speaks for. */
+async function visit() {
+  const [clock, dials] = [new HandClock(), [] as { heard: Heard; walks: Walk[]; left: boolean }[]];
+  const dial: Dial = (heard) => {
+    const channel = { heard, walks: [] as Walk[], left: false };
+    dials.push(channel);
+    const send = (bytes: Uint8Array) => {
+      const walk = new Walk();
+      ToRoom.getRootAsToRoom(new ByteBuffer(bytes)).body(walk);
+      channel.walks.push(walk);
+    };
+    return Promise.resolve({ send, close: () => void (channel.left = true) });
+  };
+  const court = new CourtLink(dial, clock);
+  /** Draws the city for `millis`, the commander standing behind a menu where `still`. */
+  const drawn = (millis: number, still = false) => {
+    for (let frame = 0; frame < millis / FRAME_MS; frame += 1) {
+      clock.advance(FRAME_MS);
+      court.frame(still);
+      if (!still) court.stands(HERE);
+    }
+  };
+  drawn(FRAME_MS);
+  await settled();
+  return { clock, court, dials, drawn };
+}
+
+test('the page joins the city as it lands, and says ten times a second where its commander walks', async () => {
+  const { dials, drawn } = await visit();
+  assert.equal(dials.length, 1);
+  drawn(500);
+  assert.equal(dials[0]!.walks.length, 0, 'nothing before the welcome');
+  dials[0]!.heard.message(welcome(3));
+  drawn(1000);
+  const { walks } = dials[0]!;
+  assert.ok(walks.length >= 8 && walks.length <= 11, `${walks.length} words in a second`);
+  const [first, last] = [walks[0]!, walks.at(-1)!];
+  assert.deepEqual([last.x(), last.z(), last.yaw(), last.walking()], [1.5, 20, 0.5, true]);
+  assert.deepEqual([...(last.lookArray() ?? [])], [1, 0, 2, 0, 3, 1, 4]);
+  assert.ok(last.when() > first.when(), 'each by the page clock');
+  drawn(300, true);
+  assert.equal(walks.at(-1)!.walking(), false, 'standing behind a menu, and still there');
+});
+
+test('everyone else is in the roster by name and Foundry, not the player, and gone once the room says so', async () => {
+  const { court, dials, drawn } = await visit();
+  dials[0]!.heard.message(welcome(3));
+  assert.equal(court.selfId, '3');
+  const other = { player: 7, name: 'Harrow', pledge: 'Jovian', x: -4 };
+  dials[0]!.heard.message(people(0, [{ player: 3, name: 'Kestrel', x: 1.5 }, other]));
+  drawn(FRAME_MS);
+  const [visitor, ...rest] = court.roster();
+  assert.deepEqual(rest, []);
+  const { id, name, faction, level, x, look } = visitor!;
+  assert.deepEqual([id, name, faction, level, x], ['7', 'Harrow', 'jovian', firstCommanderLevel, -4]);
+  assert.deepEqual(look, LOOK);
+  dials[0]!.heard.message(people(100, [{ player: 3, name: 'Kestrel', x: 1.5 }]));
+  assert.deepEqual(court.roster(), []);
+});
+
+test('another walks between the words of them, a frame at a time', async () => {
+  const { clock, court, dials } = await visit();
+  dials[0]!.heard.message(welcome(3));
+  const places: number[] = [];
+  for (let frame = 0; frame < 120; frame += 1) {
+    if (frame % 6 === 0) dials[0]!.heard.message(people(frame * FRAME_MS, [{ player: 7, name: 'Harrow', x: frame }]));
+    clock.advance(FRAME_MS);
+    places.push(court.roster()[0]!.x);
+  }
+  const steps = places.slice(1).map((place, frame) => place - places[frame]!);
+  assert.ok(steps.slice(30).every((step) => step > 0.6 && step < 1.4));
+});
+
+test('leaving the city closes its room, and a later visit joins again', async () => {
+  const { court, dials, drawn } = await visit();
+  dials[0]!.heard.message(welcome(3));
+  dials[0]!.heard.message(people(0, [{ player: 7, name: 'Harrow', x: 0 }]));
+  court.leave();
+  assert.deepEqual([dials[0]!.left, court.selfId, court.roster()], [true, '', []]);
+  drawn(FRAME_MS);
+  assert.equal(dials.length, 2);
+});
+
+test('a room that ends leaves the city walked alone, and is not asked again on this visit', async () => {
+  const { court, dials, drawn } = await visit();
+  dials[0]!.heard.message(welcome(3));
+  dials[0]!.heard.message(people(0, [{ player: 7, name: 'Harrow', x: 0 }]));
+  dials[0]!.heard.closed(CLOSES.elsewhere.code, CLOSES.elsewhere.reason);
+  drawn(10_000);
+  await settled();
+  assert.deepEqual([dials.length, court.selfId, court.roster()], [1, '', []]);
+});

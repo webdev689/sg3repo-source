@@ -1,8 +1,15 @@
-// The rooms there are: the Worker opens no other, and a page joins one of these, the first for now; the game
-// whose files they keep, and the commander slots each player has a file in.
+// The rooms there are: the Worker opens no other, and a page joins these; the game whose files they keep, and the
+// commander slots each player has a file in.
 
-/** Placeholder, not game design: the owner sets which rooms exist. One room for now, to join and play in. */
-export const ROOM_NAMES: readonly [string, ...string[]] = ['probe'];
+/** What a page asks the accounts for to play its own run, which is played alone. The accounts name the room after the
+ *  account (`runRoom`), so an account's tabs meet in one room and no other account's ticket names it. */
+export const RUN = 'run';
+export const runRoom = (account: string): string => `${RUN}-${account}`;
+
+/** Sol Court, whose copies hold `COURT_PLACES` commanders each: the Worker finds the first with a place. */
+export const COURT = 'court';
+/** How many share one Sol Court, as the owner set it. */
+export const COURT_PLACES = 16;
 
 /** The game a room keeps each commander's file for, as the accounts name it, and as the game's own store keys it when
  *  it plays alone: The Hollow Orbit, as its third version saves it. */

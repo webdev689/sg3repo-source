@@ -27,9 +27,12 @@ A page built on another version is told at once, and reloads.
   last, each its number, the page's run's fingerprint after it, and what is held (the move and turn, the tilt, the
   look's bearing and tilt, and sprint, aim, fire, interact and whether a look was given, as bits), and for any of them
   the acts it carries (the commands and the forms' entries), as JSON text of at most 256 bytes that must read as the
-  mission's input. The room's host redeems the ticket ([[The Server]]). `from_room.fbs` holds `FromRoom`: a `Welcome`
-  with the room's protocol, the player's number, its tick rate, the file the run resumes (JSON, or none) and the seed;
-  or `Stepped`, the newest input the room's run was stepped with and its fingerprint after it ([[The Room]]).
+  mission's input; or, in a place players share, a `Walk`: when, where and which way the page has its commander, whether
+  they walk, and their look. The room's host redeems the ticket ([[The Server]]). `from_room.fbs` holds `FromRoom`:
+  a `Welcome` with the room's protocol, the player's number, its tick rate, the file the run resumes (JSON, or none)
+  and the seed;
+  `Stepped`, the newest input the room's run was stepped with and its fingerprint after it ([[The Room]]); or `People`,
+  everyone in a shared place, each with their player's number, callsign, Foundry and last `Walk` ([[The Shared City]]).
 - Numbers cross as the page's run reads them: one absent as 0, a zero below zero as zero.
 - The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
   still read it. Tests hold them there with no code flatc made: the room reads a hello kept as bytes, and a welcome's
@@ -62,6 +65,8 @@ A page built on another version is told at once, and reloads.
   has already taken in every byte it was handed, and an honest message is at most 2,989 bytes, 8 inputs with 256
   bytes of acts each. The identifier is checked by hand; then the verifier holds the message to ten tables, three
   deep, and to the size of an honest message, so a ninth input is refused before a field is read.
+- Sol Court's room is TypeScript, and reads a `Walk` with flatc's code, which has no verifier: it holds the message to
+  512 bytes first, takes whatever throws as no message, and holds each number to its range.
 - `browser.rs` is the page's side in Rust, so tests speak to a room as a page does; the page's own is
   `client/src/net/wire.ts` ([[The Connection]]).
 

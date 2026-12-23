@@ -443,10 +443,9 @@ With the four market sellers the scene has 66 people before the commander's part
 `game/courtCrowd.ts` samples each track once per frame for the actor, contact shadow and incidental speech.
 See [[Sol Court Market Walk]] for the shift assignments, counter bindings, daily display source and remaining room work.
 
-Built but not yet shown: the plates with
-other commanders' titles and levels over the crew rig (`game/commanderPlates.ts`, `game/courtActors.ts`,
-`gpu/courtFigures.ts`, `gpu/courtSight.ts`), which wait on the room keeping each commander's presence, level and titles
-for `createHomecoming`'s `presence`, which `game.ts` does not pass; and the route to each district
+Online, the other commanders in the city stand and walk in it on the crew rig, each under a plate with their name and
+level (`game/commanderPlates.ts`, `game/courtActors.ts`, `gpu/courtFigures.ts`, `gpu/courtSight.ts`), as the room says
+([[The Shared City]]). A title shows once the room keeps one. Built but not yet shown: the route to each district
 (`game/courtGuide.ts`), whose `guide()` nothing in the game calls.
 
 The first flight shows the commissioned vessel's name, colors, pattern and confirmed insignia on the
