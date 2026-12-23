@@ -16,7 +16,7 @@
           "mono": true,
           "gain": -2.4,
           "fade": 0.1,
-          "set": { "recording": "flickerStun.403252" }
+          "set": { "recording": "flickerStun.403252", "level": 4.82 }
         },
         {
           "id": "flickerStun.375908",
@@ -28,7 +28,7 @@
           "mono": true,
           "gain": -1.4,
           "fade": 0.08,
-          "set": { "recording": "flickerStun.375908" }
+          "set": { "recording": "flickerStun.375908", "level": 0.62 }
         },
         {
           "id": "flickerStun.384132",
@@ -40,7 +40,7 @@
           "mono": true,
           "gain": 4.2,
           "fade": 0.12,
-          "set": { "recording": "flickerStun.384132" }
+          "set": { "recording": "flickerStun.384132", "level": 2.92 }
         }
       ]
     },
@@ -59,7 +59,7 @@
           "mono": true,
           "gain": -2.5,
           "fade": 0.4,
-          "set": { "recording": "flickerDeath.453499" }
+          "set": { "recording": "flickerDeath.453499", "level": 5.22 }
         },
         {
           "id": "flickerDeath.541601",
@@ -71,7 +71,7 @@
           "mono": true,
           "gain": -7.9,
           "fade": 0.3,
-          "set": { "recording": "flickerDeath.541601" }
+          "set": { "recording": "flickerDeath.541601", "level": -0.98 }
         },
         {
           "id": "flickerDeath.758207",
@@ -83,7 +83,7 @@
           "mono": true,
           "gain": -3.9,
           "fade": 0.3,
-          "set": { "recording": "flickerDeath.758207" }
+          "set": { "recording": "flickerDeath.758207", "level": 4.82 }
         },
         {
           "id": "flickerDeath.558969",
@@ -95,7 +95,7 @@
           "mono": true,
           "gain": -5.5,
           "fade": 0.3,
-          "set": { "recording": "flickerDeath.558969" }
+          "set": { "recording": "flickerDeath.558969", "level": 9.92 }
         }
       ]
     },
@@ -114,7 +114,7 @@
           "mono": true,
           "gain": 17.3,
           "fade": 0.3,
-          "set": { "recording": "dialogue.hum.261135" }
+          "set": { "recording": "dialogue.hum.261135", "seconds": 1.85, "level": -9.75 }
         },
         {
           "id": "dialogue.hum.861970",
@@ -126,7 +126,7 @@
           "mono": true,
           "gain": 1.9,
           "fade": 0.3,
-          "set": { "recording": "dialogue.hum.861970" }
+          "set": { "recording": "dialogue.hum.861970", "seconds": 1.85, "level": -9.55 }
         },
         {
           "id": "dialogue.hum.111626",
@@ -138,7 +138,7 @@
           "mono": true,
           "gain": 25.3,
           "fade": 0.3,
-          "set": { "recording": "dialogue.hum.111626" }
+          "set": { "recording": "dialogue.hum.111626", "seconds": 1.85, "level": -6.75 }
         }
       ]
     },
@@ -168,7 +168,7 @@
               "fade": 0.12
             }
           ],
-          "set": { "recording": "flickerHurt.422633" }
+          "set": { "recording": "flickerHurt.422633", "level": 2.02, "takes": [0, -0.3] }
         },
         {
           "id": "flickerHurt.719973",
@@ -180,7 +180,7 @@
           "mono": true,
           "gain": -5.6,
           "fade": 0.1,
-          "set": { "recording": "flickerHurt.719973" }
+          "set": { "recording": "flickerHurt.719973", "level": -0.08 }
         },
         {
           "id": "flickerHurt.733887",
@@ -192,7 +192,7 @@
           "mono": true,
           "gain": -4.9,
           "fade": 0.15,
-          "set": { "recording": "flickerHurt.733887" }
+          "set": { "recording": "flickerHurt.733887", "level": 0.52 }
         },
         {
           "id": "flickerHurt.418194",
@@ -224,7 +224,7 @@
               "fade": 0.12
             }
           ],
-          "set": { "recording": "flickerHurt.418194" }
+          "set": { "recording": "flickerHurt.418194", "level": 1.72, "takes": [0, 0, 0.5] }
         }
       ]
     },
@@ -243,7 +243,7 @@
           "mono": true,
           "gain": 0.8,
           "fade": 0.2,
-          "set": { "recording": "bwHit.581596" }
+          "set": { "recording": "bwHit.581596", "level": -4.39 }
         },
         {
           "id": "bwHit.530209",
@@ -275,7 +275,7 @@
               "fade": 0.15
             }
           ],
-          "set": { "recording": "bwHit.530209" }
+          "set": { "recording": "bwHit.530209", "level": -4.79, "takes": [0, 2.7, -0.4] }
         },
         {
           "id": "bwHit.608685",
@@ -287,7 +287,7 @@
           "mono": true,
           "gain": -5.1,
           "fade": 0.15,
-          "set": { "recording": "bwHit.608685" }
+          "set": { "recording": "bwHit.608685", "level": -4.19 }
         }
       ]
     },
@@ -306,7 +306,7 @@
           "mono": true,
           "gain": 3.6,
           "fade": 0.6,
-          "set": { "recording": "beacon.drop.703248" }
+          "set": { "recording": "beacon.drop.703248", "level": -1.08 }
         },
         {
           "id": "beacon.drop.703247",
@@ -318,7 +318,7 @@
           "mono": true,
           "gain": -2.1,
           "fade": 0.6,
-          "set": { "recording": "beacon.drop.703247" }
+          "set": { "recording": "beacon.drop.703247", "level": -0.08 }
         },
         {
           "id": "beacon.drop.626811",
@@ -330,7 +330,7 @@
           "mono": true,
           "gain": -2.6,
           "fade": 0.2,
-          "set": { "recording": "beacon.drop.626811" }
+          "set": { "recording": "beacon.drop.626811", "level": 5.52 }
         },
         {
           "id": "beacon.drop.669714",
@@ -342,7 +342,7 @@
           "mono": true,
           "gain": 5.5,
           "fade": 0.3,
-          "set": { "recording": "beacon.drop.669714" }
+          "set": { "recording": "beacon.drop.669714", "level": 7.32 }
         }
       ]
     },
@@ -408,7 +408,7 @@
               "fade": 0.08
             }
           ],
-          "set": { "recording": "husk.step.253735" }
+          "set": { "recording": "husk.step.253735", "level": -7.56, "takes": [0, -0.9, -1.1, -1, -0.8, -1.7] }
         },
         {
           "id": "husk.step.76932",
@@ -449,7 +449,7 @@
               "fade": 0.08
             }
           ],
-          "set": { "recording": "husk.step.76932" }
+          "set": { "recording": "husk.step.76932", "level": -4.06, "takes": [0, 0.4, 3.8, -3.1] }
         },
         {
           "id": "husk.step.338106",
@@ -499,7 +499,7 @@
               "fade": 0.06
             }
           ],
-          "set": { "recording": "husk.step.338106" }
+          "set": { "recording": "husk.step.338106", "level": -9.66, "takes": [0, 3, 6.8, 7.1, 4.8] }
         }
       ]
     },
@@ -547,7 +547,14 @@
               "fade": 0.4
             }
           ],
-          "set": { "recording": "roar.429083", "rank": 4, "lifts": true }
+          "set": {
+            "recording": "roar.429083",
+            "rank": 4,
+            "lifts": true,
+            "level": 3.82,
+            "takes": [0, -1.2, 0, 0.3],
+            "hits": 0.2
+          }
         },
         {
           "id": "roar.429083b",
@@ -579,7 +586,14 @@
               "fade": 0.4
             }
           ],
-          "set": { "recording": "roar.429083b", "rank": 4, "lifts": true }
+          "set": {
+            "recording": "roar.429083b",
+            "rank": 4,
+            "lifts": true,
+            "level": 3.82,
+            "takes": [0, 6, 0.3],
+            "hits": 0.25
+          }
         },
         {
           "id": "roar.429083bb",
@@ -620,7 +634,14 @@
               "fade": 0.4
             }
           ],
-          "set": { "recording": "roar.429083bb", "rank": 4, "lifts": true }
+          "set": {
+            "recording": "roar.429083bb",
+            "rank": 4,
+            "lifts": true,
+            "level": 3.82,
+            "takes": [0, 2.2, 5.9, 1.3],
+            "hits": 0.2
+          }
         }
       ]
     },
@@ -659,7 +680,7 @@
               "fade": 0.3
             }
           ],
-          "set": { "recording": "bwSlam.522099" }
+          "set": { "recording": "bwSlam.522099", "level": 8.63, "takes": [0, 0.1, -4.2] }
         },
         {
           "id": "bwSlam.522099b",
@@ -691,7 +712,7 @@
               "fade": 0.5
             }
           ],
-          "set": { "recording": "bwSlam.522099b" }
+          "set": { "recording": "bwSlam.522099b", "level": 8.63, "takes": [0, -5.7, -8.3] }
         }
       ]
     },
@@ -748,7 +769,7 @@
               "fade": 0.3
             }
           ],
-          "set": { "recording": "foe.bulwarkStep.813056" }
+          "set": { "recording": "foe.bulwarkStep.813056", "level": 4.82, "takes": [0, -0.3, -2.1, -1.6, -0.6] }
         }
       ]
     }

@@ -38,11 +38,10 @@ test('timed actions use a fixed playback speed', () => {
 });
 
 test('each cue plays in a room of the sheet, and each sound is cut only by sounds of it', () => {
-  for (const [name, { room, piece, level, plays, area }] of Object.entries(MUSIC)) {
+  for (const [name, { room, piece, level, plays }] of Object.entries(MUSIC)) {
     assert.ok(ROOMS[room], name);
     // It plays a piece the art holds, or says why it plays none.
     assert.ok(plays ? !piece : level !== undefined && Object.hasOwn(ART, piece ?? ''), name);
-    if (area) assert.ok(MUSIC[area] && !MUSIC[area].fight, name);
   }
   const names = Object.keys(SOUNDS);
   for (const [name, { stoppedBy = [] }] of Object.entries(SOUNDS))

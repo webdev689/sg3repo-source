@@ -22,12 +22,11 @@ saved sounds in the game:
 | Its roar | A big, full roar | |
 | Its wind-up | A short growl, slowed down | 6 dB up |
 | Its slam | Concrete smashed, with a low thump | |
-| Its rage | A short bellow, slowed down | 1 dB down |
 | Its death | A beast dying, fading out over three seconds | |
 | The creature on a recording | A low, snarling creature | |
-| The scream on a recording | A scream heard through something | |
 | The last screech on a recording | A hollow animal call | |
 
-- The boss's core opening and the boss releasing its brood are not settled: the owner asked for others.
+- The boss's core opening and the boss releasing its brood came with the owner's second picks, and its rage was picked
+  again there ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]).
 
 Links: [[Using the Sound Board]], [[Picking Sounds on Freesound]], [[The Hollow Orbit's Parts]]

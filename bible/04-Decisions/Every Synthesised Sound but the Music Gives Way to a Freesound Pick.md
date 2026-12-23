@@ -55,7 +55,8 @@ picks:
 - The heavy strike loses its weird sound, the bite varies, and recovery is lower and calmer.
 - All of it goes in at once, on the owner's word. What they dislike in play is changed or put back.
 - The soldiers' falls take the recordings at the kit's own times and strengths. Their breaths and grunts stay, as
-  voices; the rifle dropping, the blood and the debris stay code-made, as they have no pick.
+  voices; the rifle dropping, the blood and the debris stay code-made, as they have no pick. Since
+  [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]] a fall plays the owner's own pick.
 - Sol Court's market takes the recorded crowd. It is not in yet: its new track waits to be put on the art's release.
 - The music stays as it is composed.
 - The characters' voices and the spoken callsign stay as they are in this pass.

@@ -369,11 +369,11 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   },
 };
 
-/** Each sound of the sheet, heard alone for this long, but those that play by a path of their own: the soldiers' falls
- *  and Fletcher's pass in `siege`, the flight's in `survey`, the field tools' and the menus'. Of each fitted gun its
- *  first frame, whose takes its second plays faster, and of the blade one maker's. */
+/** Each sound of the sheet, heard alone for this long, but those that play by a path of their own: Fletcher's pass in
+ *  `siege`, the flight's in `survey`, the field tools' and the menus'. Of each fitted gun its first frame, whose takes
+ *  its second plays faster, and of the blade one maker's. */
 export const EFFECT_SECONDS = 6;
-const ELSEWHERE = /^(?:utility\.|menu\.|court\.(?:buy|refuse)$|(?:soldierFall|panthers|strafe|survey)$)/;
+const ELSEWHERE = /^(?:utility\.|menu\.|court\.(?:buy|refuse)$|(?:panthers|strafe|survey)$)/;
 /** What the game asks for the sheet's sound `name` by. */
 export const asked = (name: string): string =>
   SOUNDS[name]!.recording ? name : name.startsWith('blade') ? name + 'Crimson' : name + '0';

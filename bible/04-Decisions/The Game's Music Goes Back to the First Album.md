@@ -30,18 +30,18 @@ film's music, the owner:
 | The boss | The hardening |
 | After the boss, on the way out | An empty channel |
 | Out on the flats | Last open ground |
+| A fight in the wreck | Search detail |
 | A fight on the flats | Run in low |
 | The ride home | In transit |
 | Meeting Venn aboard | The last receiver |
 
-- A fight in the wreck has no music of its own, and the wreck's plays on: the owner's pick on the sound board.
+- The owner had picked no music for fights in the wreck before hearing the album, then picked its track for them on the
+  board ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]).
 
 ## Still the owner's to say
 
-- Whether fights in the wreck play the album's track for them, "Search detail". The pick above was saved before the
-  owner heard it.
-- What the Iron Vow and Sol Court play, which the album has no track for. The vessel keeps the theme the owner asked
-  for ([[The Vessel Has Its Own Theme, and Every Sound Is Checked]]), and Sol Court keeps its own.
+- What Sol Court plays, which the album has no track for. It keeps its own. The Iron Vow, which it has none for either,
+  has a theme made again to match the album ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]).
 
 ## Claude's calls
 

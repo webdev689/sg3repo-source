@@ -56,27 +56,32 @@ test('a late phrase cannot restart over combat after a room change', async () =>
   assert.ok(voices.some((voice) => voice.buffer?.file === 'album/bulwark'));
 });
 
-test('a fight in the wreck leaves the music there playing, and a room without music ends it', async () => {
+test('a fight in the wreck interrupts the phrase without changing the room or losing its combat loop', async () => {
   const { audio, load, voices, context, files } = studio();
   const score = new Score(load);
   score.cue('pumps');
   score.unlock(audio);
   await score.ready();
-  const phrase = voices.find((voice) => !voice.loop)!;
+  const first = voices.find((voice) => !voice.loop)!;
   const room = voices.find((voice) => voice.loop)!;
-  for (const cue of ['hunt', 'pumps', 'hunt']) {
-    context.currentTime += 3;
-    score.cue(cue);
-    await score.ready();
-    assert.equal(score.state().current, 'pumps');
-    assert.equal(voices.length, 2);
-    assert.equal(phrase.stopTime, undefined);
-  }
+  context.currentTime += 3;
+  score.cue('hunt');
+  await score.ready();
+  const battle = voices.at(-1)!;
+  assert.equal(battle.buffer?.file, 'album/hunt');
+  assert.ok(first.stopTime && battle.loop);
+  first.onended!();
+  assert.equal(score.state().layers, 1);
+  context.currentTime += 3;
+  score.cue('pumps');
+  await score.ready();
+  assert.ok(battle.stopTime);
+  assert.equal(voices.at(-1)?.offset, 0);
+  assert.equal(voices.at(-1)?.loop, false);
   assert.equal(files.filter((file) => file === 'album/signal').length, 1);
   context.currentTime += 3;
   score.cue('ossuary');
   await score.ready();
-  assert.ok(phrase.stopTime);
   assert.equal(score.state().layers, 0);
   assert.equal(score.state().location, 'vault');
   assert.equal(room.stopTime, undefined);

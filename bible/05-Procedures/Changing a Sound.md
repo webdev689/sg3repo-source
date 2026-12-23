@@ -47,9 +47,9 @@ sounds and measures the same on any machine, in about two minutes for all of the
   the two recordings with a creature on them, 22 s.
 - **rescue**: the casualty in the opening bay found, lifted, carried and set down, the breach, and the aid after it,
   29 s.
-- **effects**: each effect the rules send and each of the client's own moments, alone, 4 s each: but the soldiers'
-  falls and Fletcher's pass, which `siege` plays, and the menus' own (`page/panelSound.ts`). Of each fitted gun, its
-  first frame; of the blade, one maker's. A sound of several takes is measured once for each. Each starts a second in:
+- **effects**: each effect the rules send and each of the client's own moments, alone, 6 s each: but
+  Fletcher's pass, which `siege` plays, and the menus' own (`page/panelSound.ts`). Of each fitted gun, its first
+  frame; of the blade, one maker's. A sound of several takes is measured once for each. Each starts a second in:
   before that the mixer is still rising to the player's levels, and a sound measures up to 5 dB low.
 
 It writes `tools/sound/figures.json`: each one's peak, its loudness and its loudness each second, and each effect's

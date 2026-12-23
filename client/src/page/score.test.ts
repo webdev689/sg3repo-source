@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deflateSync } from 'node:zlib';
 import { gainOf, MUSIC, soundOf } from '../platform/soundSheet.ts';
 import { AudioBank, loadEarly } from './audioBank.ts';
 import { Score } from './score.ts';
@@ -34,14 +33,14 @@ test('aliases share one decode, inherit final levels once and respect intentiona
   assert.equal(decoded.length, 2);
 });
 
-test("a sound the owner picked on Freesound plays its own file, decoded once for the mix's aliases of it", async () => {
+test("the owner's pick plays its own file: a sound's at the sheet's level, a room's once for the mix's aliases", async () => {
   const { audio, load, files, decoded } = studio();
   const bank = new AudioBank(audio, load);
-  const [own, alias] = await Promise.all(['heal', 'orbit.heal'].map((id) => bank.buffer(id)));
+  assert.equal((await bank.buffer('heal.patch'))?.gain, 1);
+  const [own, alias] = await Promise.all(['hum', 'orbit.room.bridge'].map((id) => bank.buffer(id)));
   assert.equal(own?.buffer, alias?.buffer);
-  assert.equal(own?.gain, 1);
-  assert.equal(alias?.gain, mix.slots.heal.gain);
-  assert.deepEqual(decoded, ['freesound/heal']);
+  assert.equal(alias?.gain, mix.slots.hum.gain);
+  assert.deepEqual(decoded, ['freesound/heal.patch', 'freesound/hum']);
   assert.ok(!files.includes('audio-v3/effects'), 'the take it replaces is not read');
 });
 
@@ -93,7 +92,7 @@ test("warm-up readies the v3 effects, the owner's picks in their place and the h
   const { audio, load, files } = studio();
   const bank = new AudioBank(audio, load);
   await bank.warm();
-  assert.ok(bank.peek('rotary'));
+  assert.ok(bank.peek('ballistic'));
   assert.ok(bank.peek('magout'));
   assert.ok(bank.peek('hull.doorHit1'));
   assert.deepEqual(
@@ -146,8 +145,7 @@ test('each place plays its own music, crossfaded in time, and a fight lifts its 
   context.currentTime = 4.35;
   score.fx('gatling');
   const shot = voices.at(-1)!;
-  assert.equal(shot.buffer?.file, 'effects:rotary');
-  // Levelled by the rule, not by its take's gain in the mix: the rotary's +6 dB trim no longer lifts it over the rest.
+  assert.equal(shot.buffer?.file, 'freesound/gatling');
   near(shot.next!.next!.gain.value, levelOf('gatling'));
   const base = music('siege');
   assert.deepEqual(siege.next?.gain.targets.slice(-2), [
@@ -554,82 +552,6 @@ test('a distant Dorset volley uses the same rifle, lower gain and independent co
   assert.equal(voices[0]?.next?.pan.value, 0.7);
   assert.ok(voices[0].next.next!.gain.value < voices[1]!.next!.next!.gain.value);
   assert.equal(voices[2]?.buffer?.file, 'effects:magin');
-});
-
-function foleyBank(): ArrayBuffer {
-  const takes = {
-    reach: [200, 0, 200, 0, 0, 0, 0, 0, 0],
-    interrupt: [200, 400, 400, 400, 400, 400, 400, 400, 400],
-  };
-  const index = JSON.stringify({ takes, contacts: {} });
-  const count = index.length + (index.length % 2);
-  const pack = new ArrayBuffer(4 + count + 1200);
-  new DataView(pack).setUint32(0, count, true);
-  new Uint8Array(pack, 4).set(new TextEncoder().encode(index.padEnd(count)));
-  const pcm = new Int16Array(pack, 4 + count);
-  pcm[0] = 12300;
-  pcm[200] = 12300 ^ -23400;
-  pcm[400] = 321;
-  return new Uint8Array(deflateSync(new Uint8Array(pack))).buffer;
-}
-
-test('a finish fades its own long take, keeps the adjacent soldier audible and cuts all on exit', async () => {
-  const { audio, context, load, voices } = studio();
-  let reads = 0;
-  const samples: Float32Array[] = [];
-  let ready!: () => void;
-  const decoded = new Promise<void>((resolve) => {
-    ready = resolve;
-  });
-  Object.assign(context, {
-    createBuffer: (channels: number, n: number, rate: number) => {
-      const pcm = new Float32Array(n);
-      samples.push(pcm);
-      if (samples.length === 2) ready();
-      return { numberOfChannels: channels, duration: n / rate, getChannelData: () => pcm };
-    },
-  });
-  const score = new Score((key) => {
-    if (key !== 'mission/aftermath/foley') return load(key);
-    return ++reads === 1 ? Promise.resolve(new ArrayBuffer(0)) : Promise.resolve(foleyBank());
-  });
-  score.unlock(audio);
-  await score.ready();
-  assert.equal(reads, 0);
-  const shot = { actor: 6, take: 'reach', direction: 0, at: [-3, -4], gain: 0.45 } as const;
-  score.aftermath('prepare');
-  score.aftermath(shot);
-  score.aftermath({ ...shot, direction: 1, actor: 7 });
-  await decoded;
-  await settle();
-  assert.equal(reads, 2);
-  assert.equal(samples[0]?.[0], 12300 / 32768);
-  assert.equal(samples[1]?.[0], -23400 / 32768);
-  assert.equal(voices.length, 2);
-  // One level for both directions of the take, by the louder: the quieter keeps its recorded difference.
-  const level = 0.45 * (0.3 / (23400 / 32768)) * levelOf('soldierFall') * Math.SQRT2;
-  for (const voice of voices) assert.ok(Math.abs(voice.next!.next!.gain.value - level) < 1e-6);
-  assert.deepEqual([voices[0]!.next!.positionX.value, voices[0]!.next!.positionZ.value], [-3, -4]);
-  context.currentTime += 0.1;
-  score.aftermath({ ...shot, take: 'interrupt' });
-  await settle();
-  assert.equal(voices.length, 3);
-  assert.ok(voices[0]?.stopTime);
-  assert.equal(voices[1]?.stopTime, undefined);
-  assert.equal(samples[2]?.[0], 321 / 32768);
-  // These two rounds match each other but not the older cue of actor 7.
-  score.aftermath({ ...shot, direction: 1, actor: 8 });
-  score.aftermath({ ...shot, direction: 1, actor: 9 });
-  await settle();
-  assert.equal(voices.length, 4);
-  assert.equal(voices[1]?.buffer, voices[3]?.buffer);
-  score.aftermath({ ...shot, actor: 10 });
-  score.aftermath(null);
-  await settle();
-  assert.equal(score.state().effects, 0);
-  assert.equal(voices.length, 4);
-  assert.ok(voices[1]?.stopTime);
-  assert.ok(voices[2]?.stopTime);
 });
 
 test("a gun's reload sounds, and its next shot cuts it", async () => {

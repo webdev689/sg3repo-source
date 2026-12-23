@@ -349,8 +349,8 @@ personal fire and their own support strikes. Service points follow the existing 
   `tools/stargrim/derive_album.py` takes each place's loop from the mission pack, as `album/<cue>`, and the page cuts
   each to its whole bars and plays a fight's with its drums, a second file (`page/passage.ts`). Triage and Ossuary
   play their room bed alone. Pumps and Quarantine play their track once from its first bar, and it fades into the
-  room after 19.2 seconds ([[The Pumps and the Deep Wreck Play The Unheard and Empty Chapel]]). A fight in the wreck
-  leaves the music there playing. Losing the room or the music leaves the other playing.
+  room after 19.2 seconds ([[The Pumps and the Deep Wreck Play The Unheard and Empty Chapel]]). A fight plays its own
+  track, and the area's comes back after it. Losing the room or the music leaves the other playing.
   The opening's film plays The fifth light, from the opening's own pack. The opening and descent keep their picture
   clocks.
   Boarding the Iron Vow and its free deck play the vessel's own theme, `music/vessel`, made as the game is deployed

@@ -11,11 +11,15 @@ import { DialogueEffects } from './dialogueEffects.ts';
 import { BlurbPlayer } from './blurb.ts';
 import { place } from './placedSound.ts';
 import { HomeScore } from './homeScore.ts';
-import { fieldSound, FoleyBank } from './foley.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
 import { effectGain } from './soundMeasure.ts';
 import { gainOf, MUSIC, ROOMS, soundOf, takesOf } from '../platform/soundSheet.ts';
 import { Contacts, BAR, BEAT, MOST_VOICES, Takes, Wobble, floorPassed, interrupts, victim } from './scoreTables.ts';
+
+/** The hostile patrol, Panthers and airstrike, which fade out on a field reset. The player's shots and reload travel
+ *  on separate effect clocks. */
+const fieldSound = (effect: string) =>
+  ['dorsetShot', 'dorsetReload', 'soldierFall', 'strafe', 'panthers'].includes(effect);
 
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
@@ -37,7 +41,8 @@ export class Score {
   private audio: ScoreAudio | null = null;
   private buses: Buses | null = null;
   private bank: AudioBank | null = null;
-  private foley: FoleyBank | null = null;
+  /** Whether a fire team is near, so its sounds are readied as soon as the audio is. */
+  private fielded = false;
   private readonly active = new Map<AudioBufferSourceNode, Effect>();
   private readonly last = new Map<string, number>();
   private readonly contacts = new Contacts();
@@ -89,7 +94,7 @@ export class Score {
         this.buses = wire(audio, this.level, this.voiceLevel, this.channels);
         this.speaker = new BlurbPlayer(audio, this.buses.speech);
         this.bank = new AudioBank(audio, this.load, true);
-        if (this.foley) this.aftermath('prepare');
+        if (this.fielded) this.aftermath('prepare');
         this.dialogue = new DialogueEffects(audio, this.buses.dry, this.bank, this.load);
         this.transition();
         this.warming = this.bank.warm().catch((error: unknown) => {
@@ -148,10 +153,9 @@ export class Score {
     this.restoreMusic(this.audio.currentTime);
     this.arrival.play(action);
   }
-  /** Changes to the cue `asked`. */
-  cue(asked: string): void {
-    if (!MUSIC[asked]) return;
-    const name = this.heard(asked);
+  /** Changes to the cue `name`. */
+  cue(name: string): void {
+    if (!MUSIC[name]) return;
     if (name === this.target) {
       if (this.incomplete && Number.isFinite(this.retryCueAt)) this.transition();
       return;
@@ -180,16 +184,6 @@ export class Score {
     this.transition();
   }
 
-  /** The cue heard for `asked`: itself, but a fight that leaves the area's music playing is the cue it broke into, or
-   *  its area's where it broke into none of it. */
-  private heard(asked: string): string {
-    const { plays, area = asked } = MUSIC[asked]!;
-    if (plays !== 'area') return asked;
-    const [now, home] = [MUSIC[this.target], MUSIC[area]];
-    const there = now && !now.fight && (now.inside ? home?.inside : now.room === home?.room);
-    return there ? this.target : area;
-  }
-
   rescue(cue: RescueSound | null): void {
     if (!this.audio || !this.buses || (cue && this.paused)) return;
     if (cue)
@@ -200,49 +194,29 @@ export class Score {
   /** The kit owns the full fall, including later breaths and landings. A finishing shot
    *  retires just that actor's tail. The player and aircraft keep their normal priority. */
   aftermath(cue: FallSound | 'prepare' | null): void {
+    this.fielded = cue !== null;
     if (!cue) {
       this.cut((name) => fieldSound(name), 0.05);
       for (const name of this.last.keys()) if (fieldSound(name)) this.last.delete(name);
-      this.foley = null;
       return;
     }
-    const bank = (this.foley ??= new FoleyBank());
-    const report = (error: unknown) => {
-      if (this.foley === bank) this.failure = String(error);
-    };
     if (cue === 'prepare') {
+      const report = (error: unknown) => {
+        if (this.fielded) this.failure = String(error);
+      };
       void this.kit.prepare(this.load, this.audio).catch(report);
-      if (this.audio) void bank.prepare(this.audio, this.load).catch(report);
       void this.bank?.buffer('orbit.strafe').catch(report);
       void this.bank?.buffer('orbit.panthers').catch(report);
       return;
     }
-    const audio = this.audio;
-    if (!audio || this.paused) return;
-    const ticket = this.generation;
+    if (!this.audio || this.paused) return;
+    // A soldier's next round cuts that soldier's last fall. A single explosion can finish an entire fire team in one
+    // tick, so only six are heard at once, and no two of a take together.
     this.cut((_name, actor) => actor === cue.actor, 0.018);
-    // A fall with a recording of its own plays that, whole, in the place of the kit's parts.
-    if (soundOf('soldierFall').recording) {
-      const when = audio.currentTime + 0.003;
-      const falling = [...this.active.values()].filter(({ actor }) => actor !== undefined).length;
-      if (falling < 6 && floorPassed(this.last, 'soldierFall', when))
-        this.schedule('soldierFall', 'soldierFall', 0, when, cue.gain, { at: cue.at, actor: cue.actor });
-      return;
-    }
-    void bank
-      .hit(audio, this.load, cue)
-      .then((sample) => {
-        if (!sample || bank !== this.foley || ticket !== this.generation || this.paused) return;
-        // A single explosion can finish an entire fire team in one tick. Do not sum
-        // synchronized copies of a take. All shots still cancel their own old tails.
-        let count = 0;
-        for (const voice of this.active.values()) {
-          if (voice.actor !== undefined && ++count >= 6) return;
-          if (voice.src.buffer === sample.buffer && voice.start === sample.start) return;
-        }
-        this.admit('soldierFall', 0, { ...sample, at: cue.at }, audio.currentTime + 0.003);
-      })
-      .catch(report);
+    const when = this.audio.currentTime + 0.003;
+    const falling = [...this.active.values()].filter(({ actor }) => actor !== undefined).length;
+    if (falling < 6 && floorPassed(this.last, 'soldierFall', when))
+      this.schedule('soldierFall', 'soldierFall', 0, when, cue.gain, { at: cue.at, actor: cue.actor });
   }
   survey(cues: Extract<ScoreCommand, { kind: 'survey' }>['cues']): void {
     if (this.target === 'survey' && this.audio && this.buses && this.bank && !this.paused)
@@ -499,7 +473,7 @@ export class Score {
     const bed = read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);
     bank.ahead(name);
     // Warm the calls at the breach, before the gallery. A failed prefetch can retry at the encounter.
-    if (cue.inside) void bank.buffer('orbit.flickerCharge').catch(() => undefined);
+    if (cue.inside) void bank.buffer('orbit.flickerHurt').catch(() => undefined);
 
     // Let the room start independently if the base music is still decoding.
     // A short grace period keeps the normal cached order deterministic.

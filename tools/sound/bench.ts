@@ -130,20 +130,12 @@ async function instead<Made>(name: string, line: Sound, work: () => Promise<Made
 /** The sound `name` alone, once the mixer has settled, and how the ear hears it. */
 async function alone(name: string) {
   const audio = clock(EFFECT_SECONDS);
-  const fall = (actor: number, gain: number): Said => ({
-    kind: 'aftermath',
-    cue: { actor, take: 'chest', direction: 0, at: [0, -5], gain },
-  });
-  // A silent fall first: the falls' pack loads with the first, which can be too late for that one to be heard.
-  const failed = await scored(
-    audio,
+  // A soldier falls where that soldier stands, at the game's own loudness for a fall.
+  const said: Said =
     name === 'soldierFall'
-      ? [
-          [0, fall(2, 0)],
-          [SETTLED, fall(1, 0.56)],
-        ]
-      : [[SETTLED, { kind: 'fx', voice: asked(name), pan: 0 }]],
-  );
+      ? { kind: 'aftermath', cue: { actor: 1, take: 'chest', direction: 0, at: [0, -5], gain: 0.56 } }
+      : { kind: 'fx', voice: asked(name), pan: 0 };
+  const failed = await scored(audio, [[SETTLED, said]]);
   const pcm = await audio.startRendering();
   if (failed()) throw Error(`${name}: ${failed()}`);
   return { pcm, found: heardOf([pcm.getChannelData(0), pcm.getChannelData(1)], SETTLED) };

@@ -658,39 +658,12 @@
       "mono": true
     },
     {
-      "id": "body.hand",
-      "use": "Bodies: a palm slaps the deck",
-      "query": "hand slap",
-      "seconds": [0.1, 1.5],
-      "picked": 871201,
-      "cut": [0.34, 0.18],
-      "mono": true
-    },
-    {
-      "id": "body.drag",
-      "use": "Bodies: a body dragged",
-      "query": "dragging body",
-      "seconds": [0.5, 5],
-      "picked": 481863,
-      "cut": [0.05, 3.1],
-      "mono": true
-    },
-    {
       "id": "body.buckle",
       "use": "Bodies: a buckle or strap",
       "query": "buckle",
       "seconds": [0.1, 2],
       "picked": 649853,
       "cut": [0.215, 0.14],
-      "mono": true
-    },
-    {
-      "id": "body.drip",
-      "use": "Bodies: blood drips",
-      "query": "water drip",
-      "seconds": [0.1, 2],
-      "picked": 75345,
-      "cut": [0.0, 0.11],
       "mono": true
     },
     {

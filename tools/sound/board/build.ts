@@ -30,13 +30,11 @@ const LIST = join(import.meta.dirname, 'options.json');
 /** What no scene of the board plays: the opening film's score. */
 const LEFT_OUT = new Set<string>(['opening/score']);
 /** The art that is sound: recordings, the mixes' lists and packs, and the packs of guns, falls and the Flicker. */
-const PACKED = new Set(['mission/arms/cues', 'mission/aftermath/foley', 'mission/flicker/voice']);
+const PACKED = new Set(['mission/arms/cues', 'mission/flicker/voice']);
 const isSound = (name: string, from: string) =>
   /\.(?:mp3|ogg|wav|flac)$/.test(from) || /^(?:audio-v3|studio)\//.test(name) || PACKED.has(name);
 /** How a recording measures by itself. */
 type Alone = Heard & { seconds: number; loudest: number };
-/** The take of the repair tool each of its sounds stands in for: its start runs on in a loop. */
-const TOOL: Readonly<Record<string, string>> = { 'utility.start': 'run', 'utility.stop': 'stop' };
 /** Later than this a sound is off its moment, unless the sheet says so (tools/sound/figures.test.ts). */
 const AT_ONCE = 0.15;
 const run = promisify(execFile);
@@ -66,10 +64,11 @@ async function fitted(page: Page, kind: Offer['kind'], name: string, option: Opt
   let set: Record<string, unknown> = { ...option.set, recording: id };
   const tool = name.startsWith('utility.');
   if (kind === 'recorded' || tool) {
-    // The tool's own takes are the field utilities', and the game levels each by its loudest moment.
+    // The game levels each of the tool's by its loudest moment. One with no pick is the field utilities' own.
     const now = tool ? SOUNDS[name]! : RECORDED[name as Take];
+    const file = now.recording ? 'freesound/' + now.recording : 'mission/' + name.replace('.', '/');
     const [was, made] = (await Promise.all(
-      [tool ? { file: 'mission/utility/' + TOOL[name] } : { take: name }, { bytes: takes[0] }].map((from) =>
+      [tool ? { file } : { take: name }, { bytes: takes[0] }].map((from) =>
         page.evaluate<Alone>(`bench.itself(${JSON.stringify(from)})`),
       ),
     )) as [Alone, Alone];

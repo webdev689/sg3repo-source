@@ -82,7 +82,7 @@ def stage_atlas(root, name, source, dest, sha, size):
 SEPARATE = (
     "audio-v3/", "derived/score/", "derived/album/", "opening/",
     "derived/field/", "derived/rack/", "derived/travel/",
-    "derived/rescue/", "derived/soldier/", "derived/aftermath/", "derived/foley/",
+    "derived/rescue/", "derived/soldier/", "derived/aftermath/",
     "vehicle/", "field-utilities/", "derived/panther/", "derived/armory/", "derived/bridge/", "derived/chart/",
     "derived/lattice/", "derived/flicker/", "derived/flicker_voice/", "derived/vessel/",
     "derived/opening/",

@@ -59,8 +59,14 @@ test("a gun's sound and a soldier's fall with a recording of their own play it, 
     new Set(['freesound/fall', 'freesound/fall.2']),
   );
   assert.deepEqual([heard[1]!.next!.positionX.value, heard[1]!.next!.positionZ.value], [-3, -4]);
-  assert.ok(!files.includes('mission/arms/cues') && !files.includes('mission/aftermath/foley'));
+  assert.ok(!files.includes('mission/arms/cues'));
   score.aftermath({ ...shot, actor: 6 });
   assert.ok(heard[1]!.stopTime, "a finishing shot cuts that soldier's own fall");
   assert.equal(heard[2]!.stopTime, undefined);
+  const falls = voices.length;
+  score.aftermath({ ...shot, actor: 8 });
+  await settle();
+  assert.equal(voices.length, falls, 'one explosion does not stack a fall for each of its soldiers');
+  score.aftermath(null);
+  assert.ok(heard[2]!.stopTime, 'leaving the field cuts every fall');
 });

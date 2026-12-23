@@ -291,12 +291,12 @@ class RelayPackTests(unittest.TestCase):
     def test_a_fresh_relay_deploy_uses_just_the_requested_sources(self):
         rows = [row for row in art.table(art.TABLE.read_text()) if row[0].startswith(
             ("mission/field/sentry/", "mission/aftermath/"))]
-        self.assertEqual(len(rows), 8)
+        self.assertEqual(len(rows), 7)
         self.assertFalse(studio_kit.held(rows))
         files = [(key, path, sha(b"verified"), 8) for key, path, *_ in rows]
 
         def bake(folder, recipes):
-            self.assertEqual(recipes, {"soldier", "aftermath", "foley"})
+            self.assertEqual(recipes, {"soldier", "aftermath"})
             for _, path, *_ in files:
                 dest = folder / path
                 dest.parent.mkdir(parents=True, exist_ok=True)

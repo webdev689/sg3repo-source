@@ -50,9 +50,10 @@ changed row to the page's database, in `picks`.
 `STARGRIM_REFERENCE=<staged builds> node tools/sound/board/build.ts <downloads> <page folder>`, where the downloads are
 the `freesound` workflow's ([[Picking Sounds on Freesound]]) with each option's preview in them. It cuts each option by
 the workflow's own `cut`, finds the level at which the ear hears it as loud as the sheet asks, writes that in
-`options.json`, and makes the folder to send to claude.ai. claude.ai serves a page no FLAC and no pack, so those go as
-text. The page declares `db`. Republish it after any change to the sheet or the options, with only the files that
-changed.
+`options.json`, and makes the folder to send to claude.ai. Commit `options.json` as the build wrote it, with the page:
+`take.ts` takes a pick's level and takes from it, and refuses one with none. claude.ai serves a page no FLAC and no
+pack, so those go as text. The page declares `db`. Republish it after any change to the sheet or the options, with
+only the files that changed.
 
 An option with `others` has several takes, each a cut of its own, of the same recording or another by the same voice.
 The board fits each to one loudness. One whose cut has a `loop` runs on, as the repair tool's does until it stops.

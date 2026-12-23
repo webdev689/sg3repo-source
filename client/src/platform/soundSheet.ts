@@ -84,12 +84,10 @@ export interface Cue {
   readonly piece?: string;
   /** It plays once through, not round and round. */
   readonly once?: boolean;
-  /** `room`: no music, only the room. `area`: a fight that leaves the area's own music playing. */
-  readonly plays?: string;
+  /** `room`: no music, only the room. */
+  readonly plays?: 'room';
   /** It is a fight, whose music lifts with the action. */
   readonly fight?: boolean;
-  /** The cue of the area a fight is in, for one that plays the area's music. */
-  readonly area?: string;
   /** It is inside the wreck: moving between two of these keeps the same encounter's sounds. */
   readonly inside?: boolean;
   /** Its crossfade, seconds, where a cut has its own timing. */

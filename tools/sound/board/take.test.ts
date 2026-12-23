@@ -112,6 +112,25 @@ test('an option of several takes brings each in by its own name, and the takes i
   assert.equal(linesOf(second.files.sheet)['sounds']!['down']!['takes'], undefined);
 });
 
+test('an option the build has not measured is refused, for its level and takes are not known', () => {
+  const offers = [
+    {
+      kind: 'sounds',
+      names: ['heal'],
+      options: [{ id: 'mend.1', words: '', freesound: 1, set: { recording: 'mend' } }],
+    },
+  ];
+  assert.throws(
+    () =>
+      take(
+        [pick({ ...asItIs('sounds', 'heal'), option: 'mend.1' })],
+        { ...FILES, options: JSON.stringify({ offers }) },
+        {},
+      ),
+    /not measured/,
+  );
+});
+
 test('a volume alone moves the level and how loud it must be heard', () => {
   const { files, fresh } = take([pick({ ...asItIs('sounds', 'step'), volume: -3 })], FILES, { step: { heard: -42 } });
   const [was, now] = [BEFORE['sounds']!['step']!, linesOf(files.sheet)['sounds']!['step']!];

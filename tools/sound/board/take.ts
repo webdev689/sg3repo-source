@@ -89,6 +89,9 @@ export function take(picks: readonly (Pick & { was?: string })[], files: Files, 
       continue;
     }
     const recording = option?.freesound ? option.id.slice(0, option.id.lastIndexOf('.')) : '';
+    // The build measures each option and writes its level and takes beside it: without them it is not what was heard.
+    if (recording && typeof option!.set['level'] !== 'number')
+      throw Error(`${option!.id} is not measured: build the board, or bring back the options.json it wrote`);
     const old = new Set<string>();
     for (const each of offer?.names ?? [name]) {
       const now = linesOf(sheet, kind)[each]!;

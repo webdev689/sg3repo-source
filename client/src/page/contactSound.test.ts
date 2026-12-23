@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ART, type ArtName } from '../platform/art.ts';
-import { SOUNDS, soundOf } from '../platform/soundSheet.ts';
+import { SOUNDS, soundOf, takesOf } from '../platform/soundSheet.ts';
 import { CONTACTS, contactPan, isContact } from './contactSound.ts';
 import { testBuffer } from './scoreForTests.ts';
 import { Score } from './score.ts';
@@ -122,7 +122,7 @@ function page() {
     decodeAudioData(bytes: ArrayBuffer) {
       const file = files[new Uint8Array(bytes)[0]!]!;
       if (file.startsWith('album/')) {
-        const take = testBuffer(1, 20 * EFFECT_RATE, EFFECT_RATE);
+        const take = testBuffer(1, 40 * EFFECT_RATE, EFFECT_RATE);
         take.getChannelData(0)[EFFECT_RATE / 20] = 1;
         return Promise.resolve({ ...take, file });
       }
@@ -173,15 +173,15 @@ test('cold contacts resolve once, preserve yaw on replay, respect pause and vani
   assert.equal(starts.length, 1);
   assert.equal(starts[0]?.file, 'freesound/hull.ductLeft');
   assert.ok(pans[2]! < pans[1]! && pans[1]! < pans[0]! && pans[0]! < 0);
-  // Signal's piece is the pumps' too, and the quarantine's comes ahead.
+  // Signal's piece is the pumps' too. A fight's, with its drums, and the quarantine's come ahead.
   assert.deepEqual(
     files.filter((file) => file.startsWith('album/')),
-    ['album/signal', 'album/wreck'],
+    ['album/signal', 'album/hunt', 'album/hunt.drums', 'album/wreck'],
   );
-  // The piece, its room and the one ahead, and the owner's picks for the sheet's sounds.
-  const sheet = new Set(Object.values(SOUNDS).map(({ recording }) => 'freesound/' + recording));
+  // The piece, its room, the two ahead, and the owner's picks for the sheet's sounds.
+  const sheet = new Set(Object.values(SOUNDS).flatMap((sound) => takesOf(sound).map((take) => 'freesound/' + take)));
   const picks = files.filter((file) => sheet.has(file));
-  assert.equal(score.state().decoded, 3 + new Set(picks).size);
+  assert.equal(score.state().decoded, 4 + new Set(picks).size);
   host.hidden(true);
   host.run([right, { kind: 'pause', paused: true }]);
   host.hidden(false);

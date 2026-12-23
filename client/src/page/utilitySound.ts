@@ -2,18 +2,20 @@
 // including supply only after a confirmed refill. A cancelled action has no timed follow-ups here.
 import { fetchAudio, retryAudio, type LoadAudio } from './audioBank.ts';
 import { gainOn, link, release, type Buses, type Voice } from './scoreMixer.ts';
-import { effectGain, levelOf } from './soundMeasure.ts';
+import { effectGain } from './soundMeasure.ts';
 import type { ArtName } from '../platform/art.ts';
 import { soundOf } from '../platform/soundSheet.ts';
 
 const takes = {
-  repairTool: ['start', 'run', 'stop'],
+  repairTool: ['start', 'stop'],
   ammoCrate: ['unclip', 'supply', 'ready'],
 } as const;
 type Take = (typeof takes)[keyof typeof takes][number];
-/** The owner's pick for a take, by the sheet, if it has one. A pick for the start is the tool running, in a loop. */
-const pickOf = (name: Take) => soundOf('utility.' + name).recording;
-const fileOf = (name: Take) => (pickOf(name) ? `freesound/${pickOf(name)}` : `mission/utility/${name}`) as ArtName;
+/** The owner's pick for a take, by the sheet, if it has one. The start is the tool running, in a loop. */
+function fileOf(name: Take): ArtName {
+  const { recording } = soundOf('utility.' + name);
+  return (recording ? `freesound/${recording}` : `mission/utility/${name}`) as ArtName;
+}
 
 export class UtilitySound {
   private readonly audio: BaseAudioContext;
@@ -52,7 +54,7 @@ export class UtilitySound {
     this.playing.clear();
   }
 
-  async trigger(name: Exclude<Take, 'run'>) {
+  async trigger(name: Take) {
     const motor = name === 'start' || name === 'stop';
     if (motor && this.driving === (name === 'start')) return;
     if (motor || this.driving || name === 'unclip') this.stop();
@@ -60,29 +62,13 @@ export class UtilitySound {
     const when = this.audio.currentTime + 0.004;
     this.driving = name === 'start';
     try {
-      if (name === 'start') {
-        if (pickOf('start')) {
-          const run = await this.take('start');
-          if (ticket !== this.generation) return;
-          const gain = effectGain('utility.start', { buffer: run, gain: 1 });
-          return void this.play(run, gain, Math.max(when, this.audio.currentTime + 0.002), 0, true);
-        }
-        const [start, loop] = await Promise.all([this.take('start'), this.take('run')]);
-        if (ticket !== this.generation) return;
-        // Start and run are contiguous. The two sides of the seam need the same measured gain.
-        const level = Math.min(levelOf(start), levelOf(loop));
-        const gain = effectGain('utility.start', { buffer: start, gain: 1, level });
-        const now = Math.max(when, this.audio.currentTime + 0.002);
-        const seam = when + start.duration;
-        if (now < seam) this.play(start, gain, now, now - when);
-        this.play(loop, gain, Math.max(seam, now), Math.max(0, now - seam) % loop.duration, true);
-        return;
-      }
       const buffer = await this.take(name);
-      if (ticket !== this.generation || this.audio.currentTime - when > 0.12) return;
+      // The tool runs until it stops, so its sound joins however late it is.
+      const stale = name !== 'start' && this.audio.currentTime - when > 0.12;
+      if (ticket !== this.generation || stale) return;
       const gain = effectGain('utility.' + name, { buffer, gain: 1 });
       const onset = Math.max(when, this.audio.currentTime + 0.002);
-      const volume = this.play(buffer, gain, onset);
+      const volume = this.play(buffer, gain, onset, name === 'start');
       if (name === 'stop') {
         volume.setValueAtTime(0, onset);
         volume.linearRampToValueAtTime(gain, onset + 0.015);
@@ -93,7 +79,7 @@ export class UtilitySound {
     }
   }
 
-  private play(buffer: AudioBuffer, level: number, onset: number, offset = 0, loop = false) {
+  private play(buffer: AudioBuffer, level: number, onset: number, loop: boolean) {
     const gain = gainOn(this.audio, level, this.bus);
     const src = link(this.audio.createBufferSource(), gain);
     const voice = { src, gain };
@@ -105,7 +91,7 @@ export class UtilitySound {
       this.playing.delete(voice);
     };
     this.playing.add(voice);
-    src.start(onset, offset);
+    src.start(onset);
     return gain.gain;
   }
 }

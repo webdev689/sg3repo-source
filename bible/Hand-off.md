@@ -66,10 +66,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
-  picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]]), and the
-  music is back to the first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made
-  again ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: the
-  sounds under the board's **New choices**, whether fights in the wreck play "Search detail", and what Sol Court plays.
+  picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
+  [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
+  first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made again
+  ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: what Sol Court
+  plays, and whether the boss's roar, slam and steps should be several recordings too.
 - **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for
   the HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters,
   online players can only inspect. Until the room pairs helpers with casualties, `rules::recovery` lets one helper
