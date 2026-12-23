@@ -1461,227 +1461,907 @@
       "gain": 10,
       "fade": 0.06
     },
-    { "id": "try.husk.0", "use": "husk", "query": "zombie growl", "seconds": [0.4, 25] },
-    { "id": "try.husk.1", "use": "husk", "query": "monster growl vocal", "seconds": [0.4, 25] },
-    { "id": "try.husk.2", "use": "husk", "query": "creature snarl", "seconds": [0.3, 20] },
-    { "id": "try.husk.3", "use": "husk", "query": "undead groan", "seconds": [0.4, 25] },
-    { "id": "try.husk.4", "use": "husk", "query": "demon growl", "seconds": [0.4, 20] },
-    { "id": "try.husk.5", "use": "husk", "query": "guttural monster voice", "seconds": [0.4, 30] },
-    { "id": "try.husk.6", "use": "husk", "query": "zombie attack", "seconds": [0.3, 20] },
-    { "id": "try.huskcall.0", "use": "huskcall", "query": "zombie moan", "seconds": [0.5, 30] },
-    { "id": "try.huskcall.1", "use": "huskcall", "query": "monster breathing", "seconds": [1, 30] },
-    { "id": "try.huskcall.2", "use": "huskcall", "query": "creature idle growl", "seconds": [0.5, 30] },
-    { "id": "try.huskcall.3", "use": "huskcall", "query": "zombie idle", "seconds": [0.4, 25] },
-    { "id": "try.huskcall.4", "use": "huskcall", "query": "low growling creature", "seconds": [0.5, 25] },
-    { "id": "try.huskhurt.0", "use": "huskhurt", "query": "monster hurt", "seconds": [0.2, 12] },
-    { "id": "try.huskhurt.1", "use": "huskhurt", "query": "zombie pain", "seconds": [0.2, 15] },
-    { "id": "try.huskhurt.2", "use": "huskhurt", "query": "creature grunt", "seconds": [0.2, 12] },
-    { "id": "try.huskhurt.3", "use": "huskhurt", "query": "monster pain grunt", "seconds": [0.2, 12] },
-    { "id": "try.huskdeath.0", "use": "huskdeath", "query": "monster death", "seconds": [0.5, 12] },
-    { "id": "try.huskdeath.1", "use": "huskdeath", "query": "zombie death", "seconds": [0.5, 12] },
-    { "id": "try.huskdeath.2", "use": "huskdeath", "query": "creature dying", "seconds": [0.5, 15] },
-    { "id": "try.huskdeath.3", "use": "huskdeath", "query": "monster dying groan", "seconds": [0.5, 12] },
-    { "id": "try.huskstep.0", "use": "huskstep", "query": "monster footsteps", "seconds": [0.2, 25] },
-    { "id": "try.huskstep.1", "use": "huskstep", "query": "barefoot footsteps heavy", "seconds": [0.2, 20] },
-    { "id": "try.huskstep.2", "use": "huskstep", "query": "creature footsteps", "seconds": [0.2, 25] },
-    { "id": "try.huskstep.3", "use": "huskstep", "query": "wet footsteps", "seconds": [0.2, 20] },
-    { "id": "try.huskstep.4", "use": "huskstep", "query": "footstep flesh squelch", "seconds": [0.1, 10] },
-    { "id": "try.skitter.0", "use": "skitter", "query": "alien insect screech", "seconds": [0.2, 15] },
-    { "id": "try.skitter.1", "use": "skitter", "query": "creature chitter", "seconds": [0.2, 20] },
-    { "id": "try.skitter.2", "use": "skitter", "query": "small monster screech", "seconds": [0.2, 12] },
-    { "id": "try.skitter.3", "use": "skitter", "query": "insect creature vocal", "seconds": [0.2, 20] },
-    { "id": "try.skitter.4", "use": "skitter", "query": "raptor screech", "seconds": [0.2, 12] },
-    { "id": "try.skitter.5", "use": "skitter", "query": "bug monster attack", "seconds": [0.2, 12] },
-    { "id": "try.skitter.6", "use": "skitter", "query": "alien shriek short", "seconds": [0.2, 8] },
-    { "id": "try.skittercall.0", "use": "skittercall", "query": "alien chirp clicking", "seconds": [0.2, 20] },
-    { "id": "try.skittercall.1", "use": "skittercall", "query": "insect clicking creature", "seconds": [0.3, 20] },
-    { "id": "try.skittercall.2", "use": "skittercall", "query": "creature chatter", "seconds": [0.3, 20] },
-    { "id": "try.skittercall.3", "use": "skittercall", "query": "mandible clicks", "seconds": [0.2, 15] },
-    { "id": "try.skitterdeath.0", "use": "skitterdeath", "query": "bug death squish", "seconds": [0.2, 8] },
-    { "id": "try.skitterdeath.1", "use": "skitterdeath", "query": "insect monster death", "seconds": [0.2, 8] },
-    { "id": "try.skitterdeath.2", "use": "skitterdeath", "query": "small creature death", "seconds": [0.2, 8] },
-    { "id": "try.skitterdeath.3", "use": "skitterdeath", "query": "alien death squeal", "seconds": [0.2, 8] },
-    { "id": "try.skitterdeath.4", "use": "skitterdeath", "query": "squeal creature dying", "seconds": [0.2, 8] },
-    { "id": "try.skitterrun.0", "use": "skitterrun", "query": "insect legs scuttle", "seconds": [0.3, 20] },
-    { "id": "try.skitterrun.1", "use": "skitterrun", "query": "spider crawling", "seconds": [0.3, 20] },
-    { "id": "try.skitterrun.2", "use": "skitterrun", "query": "scuttling legs", "seconds": [0.3, 20] },
-    { "id": "try.skitterrun.3", "use": "skitterrun", "query": "claws scratching fast", "seconds": [0.3, 15] },
-    { "id": "try.skitterrun.4", "use": "skitterrun", "query": "bug crawling", "seconds": [0.3, 20] },
-    { "id": "try.flickidle.0", "use": "flickidle", "query": "crystal shimmer drone", "seconds": [0.6, 15] },
-    { "id": "try.flickidle.1", "use": "flickidle", "query": "alien whisper", "seconds": [0.6, 15] },
-    { "id": "try.flickidle.2", "use": "flickidle", "query": "ghost whisper creature", "seconds": [0.6, 15] },
-    { "id": "try.flickidle.3", "use": "flickidle", "query": "glass resonance eerie", "seconds": [0.6, 15] },
-    { "id": "try.flickidle.4", "use": "flickidle", "query": "ethereal creature", "seconds": [0.6, 15] },
-    { "id": "try.flickcharge.0", "use": "flickcharge", "query": "energy charge up", "seconds": [0.7, 5] },
-    { "id": "try.flickcharge.1", "use": "flickcharge", "query": "laser charging", "seconds": [0.7, 5] },
-    { "id": "try.flickcharge.2", "use": "flickcharge", "query": "power up rising", "seconds": [0.7, 5] },
-    { "id": "try.flickcharge.3", "use": "flickcharge", "query": "charging weapon sci-fi", "seconds": [0.7, 5] },
-    { "id": "try.flickcharge.4", "use": "flickcharge", "query": "crystal charge magic", "seconds": [0.7, 5] },
-    { "id": "try.flickfire.0", "use": "flickfire", "query": "energy bolt shot", "seconds": [0.2, 3] },
-    { "id": "try.flickfire.1", "use": "flickfire", "query": "magic projectile cast", "seconds": [0.2, 3] },
-    { "id": "try.flickfire.2", "use": "flickfire", "query": "electric zap shot", "seconds": [0.2, 3] },
-    { "id": "try.flickfire.3", "use": "flickfire", "query": "crystal shot magic", "seconds": [0.2, 3] },
-    { "id": "try.flickfire.4", "use": "flickfire", "query": "alien laser blast", "seconds": [0.2, 3] },
-    { "id": "try.flickshift.0", "use": "flickshift", "query": "teleport short", "seconds": [0.2, 3] },
-    { "id": "try.flickshift.1", "use": "flickshift", "query": "blink teleport whoosh", "seconds": [0.2, 3] },
-    { "id": "try.flickshift.2", "use": "flickshift", "query": "phase shift sci-fi", "seconds": [0.2, 3] },
-    { "id": "try.flickshift.3", "use": "flickshift", "query": "dimension warp whoosh", "seconds": [0.2, 3] },
-    { "id": "try.flickhurt.0", "use": "flickhurt", "query": "glass crack hit", "seconds": [0.1, 3] },
-    { "id": "try.flickhurt.1", "use": "flickhurt", "query": "crystal hit", "seconds": [0.1, 3] },
-    { "id": "try.flickhurt.2", "use": "flickhurt", "query": "alien hurt", "seconds": [0.1, 3] },
-    { "id": "try.flickhurt.3", "use": "flickhurt", "query": "ice crack impact", "seconds": [0.1, 3] },
-    { "id": "try.flickstun.0", "use": "flickstun", "query": "electric short circuit", "seconds": [0.4, 5] },
-    { "id": "try.flickstun.1", "use": "flickstun", "query": "glitch malfunction", "seconds": [0.4, 5] },
-    { "id": "try.flickstun.2", "use": "flickstun", "query": "stun electric", "seconds": [0.4, 5] },
-    { "id": "try.flickstun.3", "use": "flickstun", "query": "crystal break resonance", "seconds": [0.4, 5] },
-    { "id": "try.flickdeath.0", "use": "flickdeath", "query": "glass shatter", "seconds": [0.5, 6] },
-    { "id": "try.flickdeath.1", "use": "flickdeath", "query": "crystal shatter", "seconds": [0.5, 6] },
-    { "id": "try.flickdeath.2", "use": "flickdeath", "query": "ice shatter", "seconds": [0.5, 6] },
-    { "id": "try.flickdeath.3", "use": "flickdeath", "query": "glass explosion", "seconds": [0.5, 6] },
-    { "id": "try.flickdeath.4", "use": "flickdeath", "query": "magic crystal explode", "seconds": [0.5, 6] },
-    { "id": "try.bwhit.0", "use": "bwhit", "query": "bullet impact metal", "seconds": [0.1, 8] },
-    { "id": "try.bwhit.1", "use": "bwhit", "query": "metal armor hit", "seconds": [0.1, 8] },
-    { "id": "try.bwhit.2", "use": "bwhit", "query": "bullet hit armor plate", "seconds": [0.1, 8] },
-    { "id": "try.bwhit.3", "use": "bwhit", "query": "heavy metal impact dull", "seconds": [0.1, 5] },
-    { "id": "try.bwhit.4", "use": "bwhit", "query": "shield metal hit", "seconds": [0.1, 5] },
-    { "id": "try.bwopen.0", "use": "bwopen", "query": "flesh tearing", "seconds": [0.4, 6] },
-    { "id": "try.bwopen.1", "use": "bwopen", "query": "shell cracking open", "seconds": [0.3, 6] },
-    { "id": "try.bwopen.2", "use": "bwopen", "query": "monster gore open", "seconds": [0.4, 6] },
-    { "id": "try.bwopen.3", "use": "bwopen", "query": "bone crack wet", "seconds": [0.3, 6] },
-    { "id": "try.bwopen.4", "use": "bwopen", "query": "heavy organic squelch", "seconds": [0.4, 6] },
-    { "id": "try.bwrage.0", "use": "bwrage", "query": "monster roar angry", "seconds": [0.8, 6] },
-    { "id": "try.bwrage.1", "use": "bwrage", "query": "beast scream rage", "seconds": [0.8, 6] },
-    { "id": "try.bwrage.2", "use": "bwrage", "query": "dinosaur roar", "seconds": [0.8, 6] },
-    { "id": "try.bwrage.3", "use": "bwrage", "query": "giant monster scream", "seconds": [0.8, 6] },
-    { "id": "try.bwrage.4", "use": "bwrage", "query": "bear roar", "seconds": [0.6, 6] },
-    { "id": "try.bwseed.0", "use": "bwseed", "query": "monster vomit", "seconds": [0.4, 5] },
-    { "id": "try.bwseed.1", "use": "bwseed", "query": "slime spit", "seconds": [0.3, 5] },
-    { "id": "try.bwseed.2", "use": "bwseed", "query": "egg laying squelch", "seconds": [0.3, 5] },
-    { "id": "try.bwseed.3", "use": "bwseed", "query": "creature spawn", "seconds": [0.4, 6] },
-    { "id": "try.bwseed.4", "use": "bwseed", "query": "alien egg", "seconds": [0.4, 6] },
-    { "id": "try.bwslam.0", "use": "bwslam", "query": "ground slam impact", "seconds": [0.4, 5] },
-    { "id": "try.bwslam.1", "use": "bwslam", "query": "giant footstep impact", "seconds": [0.3, 5] },
-    { "id": "try.bwslam.2", "use": "bwslam", "query": "heavy stomp", "seconds": [0.3, 5] },
-    { "id": "try.roar.0", "use": "roar", "query": "monster roar", "seconds": [1, 6] },
-    { "id": "try.roar.1", "use": "roar", "query": "huge creature roar", "seconds": [1, 6] },
-    { "id": "try.roar.2", "use": "roar", "query": "kaiju roar", "seconds": [1, 6] },
-    { "id": "try.soldierstep.0", "use": "soldierstep", "query": "military boots footsteps", "seconds": [0.2, 25] },
-    { "id": "try.soldierstep.1", "use": "soldierstep", "query": "soldier footsteps gear", "seconds": [0.2, 25] },
-    { "id": "try.soldiershot.0", "use": "soldiershot", "query": "rifle single shot distant", "seconds": [0.2, 4] },
-    { "id": "try.soldiershot.1", "use": "soldiershot", "query": "assault rifle single shot", "seconds": [0.2, 4] },
-    { "id": "try.soldiershot.2", "use": "soldiershot", "query": "ak47 single shot", "seconds": [0.2, 4] },
-    { "id": "try.fall.0", "use": "fall", "query": "body fall", "seconds": [0.2, 5] },
-    { "id": "try.fall.1", "use": "fall", "query": "body fall armor", "seconds": [0.2, 5] },
-    { "id": "try.fall.2", "use": "fall", "query": "body hits ground", "seconds": [0.2, 5] },
-    { "id": "try.fall.3", "use": "fall", "query": "person falling gear", "seconds": [0.2, 5] },
-    { "id": "try.fall.4", "use": "fall", "query": "body drop thud", "seconds": [0.2, 4] },
-    { "id": "try.trauma.0", "use": "trauma", "query": "gasp pain man", "seconds": [0.4, 4] },
-    { "id": "try.trauma.1", "use": "trauma", "query": "hurt gasp breath", "seconds": [0.4, 4] },
-    { "id": "try.trauma.2", "use": "trauma", "query": "heavy breath pain", "seconds": [0.4, 5] },
-    { "id": "try.trauma.3", "use": "trauma", "query": "man grunt pain fall", "seconds": [0.3, 4] },
-    { "id": "try.heal.0", "use": "heal", "query": "healing sci-fi", "seconds": [0.4, 4] },
-    { "id": "try.heal.1", "use": "heal", "query": "injection stim", "seconds": [0.3, 4] },
-    { "id": "try.heal.2", "use": "heal", "query": "medkit", "seconds": [0.3, 5] },
-    { "id": "try.heal.3", "use": "heal", "query": "health pickup", "seconds": [0.3, 3] },
-    { "id": "try.heal.4", "use": "heal", "query": "syringe injector hiss", "seconds": [0.3, 4] },
-    { "id": "try.gatling.0", "use": "gatling", "query": "minigun shot single", "seconds": [0.05, 2] },
-    { "id": "try.gatling.1", "use": "gatling", "query": "machine gun single shot", "seconds": [0.05, 2] },
-    { "id": "try.gatling.2", "use": "gatling", "query": "autocannon shot", "seconds": [0.05, 2] },
-    { "id": "try.gatling.3", "use": "gatling", "query": "heavy machine gun", "seconds": [0.1, 8] },
-    { "id": "try.gatling.4", "use": "gatling", "query": "minigun firing", "seconds": [0.3, 10] },
-    { "id": "try.furrow.0", "use": "furrow", "query": "sci-fi rifle shot", "seconds": [0.1, 2] },
-    { "id": "try.furrow.1", "use": "furrow", "query": "energy rifle shot", "seconds": [0.1, 2] },
-    { "id": "try.furrow.2", "use": "furrow", "query": "rail gun shot", "seconds": [0.2, 3] },
-    { "id": "try.furrow.3", "use": "furrow", "query": "blaster shot heavy", "seconds": [0.1, 2] },
-    { "id": "try.marshalreload.0", "use": "marshalreload", "query": "revolver reload", "seconds": [0.8, 8] },
-    { "id": "try.marshalreload.1", "use": "marshalreload", "query": "revolver cylinder", "seconds": [0.3, 8] },
     {
-      "id": "try.marshalreload.2",
-      "use": "marshalreload",
-      "query": "revolver spin cylinder close",
-      "seconds": [0.3, 8]
+      "id": "tryb.husk.0",
+      "use": "husk",
+      "query": "zombie",
+      "seconds": [0.3, 25],
+      "skip": [
+        42201, 204820, 213509, 362672, 363589, 414498, 432194, 443405, 444445, 466830, 555417, 556701, 565792, 580771,
+        763806, 763923, 764032, 803044, 803950, 804461, 808363, 822663, 880223
+      ]
     },
-    { "id": "try.marshalreload.3", "use": "marshalreload", "query": "revolver open empty shells", "seconds": [0.5, 8] },
-    { "id": "try.blast.0", "use": "blast", "query": "grenade explosion", "seconds": [0.6, 8] },
-    { "id": "try.blast.1", "use": "blast", "query": "explosion close", "seconds": [0.6, 8] },
-    { "id": "try.blast.2", "use": "blast", "query": "explosion debris", "seconds": [0.8, 8] },
-    { "id": "try.blast.3", "use": "blast", "query": "explosion bass impact", "seconds": [0.6, 8] },
-    { "id": "try.blast.4", "use": "blast", "query": "big explosion", "seconds": [0.8, 8] },
-    { "id": "try.rupture.0", "use": "rupture", "query": "gas canister explosion", "seconds": [0.4, 6] },
-    { "id": "try.rupture.1", "use": "rupture", "query": "pipe burst steam", "seconds": [0.4, 6] },
-    { "id": "try.rupture.2", "use": "rupture", "query": "barrel explosion", "seconds": [0.4, 6] },
-    { "id": "try.rupture.3", "use": "rupture", "query": "metal explosion", "seconds": [0.4, 6] },
-    { "id": "try.lock.0", "use": "lock", "query": "target lock beep", "seconds": [0.1, 3] },
-    { "id": "try.lock.1", "use": "lock", "query": "lock on beep sci-fi", "seconds": [0.1, 3] },
-    { "id": "try.lock.2", "use": "lock", "query": "confirm beep device", "seconds": [0.1, 2] },
-    { "id": "try.lock.3", "use": "lock", "query": "scanner lock", "seconds": [0.1, 3] },
-    { "id": "try.clear.0", "use": "clear", "query": "mission complete short", "seconds": [0.3, 4] },
-    { "id": "try.clear.1", "use": "clear", "query": "success notification sci-fi", "seconds": [0.2, 3] },
-    { "id": "try.clear.2", "use": "clear", "query": "objective complete tone", "seconds": [0.3, 4] },
-    { "id": "try.clear.3", "use": "clear", "query": "positive chime ui", "seconds": [0.2, 3] },
-    { "id": "try.drop.0", "use": "drop", "query": "drop pod landing", "seconds": [0.4, 6] },
-    { "id": "try.drop.1", "use": "drop", "query": "heavy metal crash impact", "seconds": [0.4, 5] },
-    { "id": "try.drop.2", "use": "drop", "query": "meteor impact", "seconds": [0.5, 6] },
-    { "id": "try.drop.3", "use": "drop", "query": "orbital impact", "seconds": [0.5, 6] },
-    { "id": "try.drop.4", "use": "drop", "query": "massive impact", "seconds": [0.4, 6] },
-    { "id": "try.supply.0", "use": "supply", "query": "ammo pickup", "seconds": [0.2, 3] },
-    { "id": "try.supply.1", "use": "supply", "query": "ammo box", "seconds": [0.2, 4] },
-    { "id": "try.supply.2", "use": "supply", "query": "bullets handling", "seconds": [0.3, 4] },
-    { "id": "try.supply.3", "use": "supply", "query": "item pickup gear", "seconds": [0.2, 3] },
-    { "id": "try.wristpick.0", "use": "wristpick", "query": "ui select sci-fi", "seconds": [0.05, 1.5] },
-    { "id": "try.wristpick.1", "use": "wristpick", "query": "interface click futuristic", "seconds": [0.05, 1.5] },
-    { "id": "try.wristpick.2", "use": "wristpick", "query": "hologram ui", "seconds": [0.1, 2] },
-    { "id": "try.wristready.0", "use": "wristready", "query": "ability ready", "seconds": [0.2, 3] },
-    { "id": "try.wristready.1", "use": "wristready", "query": "sci-fi notification ready", "seconds": [0.2, 3] },
-    { "id": "try.wristready.2", "use": "wristready", "query": "weapon charged ready beep", "seconds": [0.2, 3] },
-    { "id": "try.wristready.3", "use": "wristready", "query": "interface power on", "seconds": [0.2, 3] },
-    { "id": "try.tool.0", "use": "tool", "query": "power tool impact driver", "seconds": [0.5, 12] },
-    { "id": "try.tool.1", "use": "tool", "query": "electric screwdriver", "seconds": [0.5, 12] },
-    { "id": "try.tool.2", "use": "tool", "query": "welding torch", "seconds": [0.6, 15] },
-    { "id": "try.tool.3", "use": "tool", "query": "drill motor start stop", "seconds": [0.8, 12] },
-    { "id": "try.tool.4", "use": "tool", "query": "sci-fi repair tool", "seconds": [0.5, 12] },
-    { "id": "try.weak.0", "use": "weak", "query": "critical hit", "seconds": [0.1, 2] },
-    { "id": "try.weak.1", "use": "weak", "query": "hit marker crunch", "seconds": [0.05, 2] },
-    { "id": "try.weak.2", "use": "weak", "query": "bone break hit", "seconds": [0.1, 2] },
-    { "id": "try.weak.3", "use": "weak", "query": "wet impact punch", "seconds": [0.1, 2] },
-    { "id": "try.weak.4", "use": "weak", "query": "glass flesh impact", "seconds": [0.1, 2] },
-    { "id": "try.alarm.0", "use": "alarm", "query": "spaceship alarm", "seconds": [0.5, 12] },
-    { "id": "try.alarm.1", "use": "alarm", "query": "sci-fi alarm", "seconds": [0.5, 12] },
-    { "id": "try.alarm.2", "use": "alarm", "query": "warning klaxon", "seconds": [0.5, 12] },
-    { "id": "try.alarm.3", "use": "alarm", "query": "industrial alarm horn", "seconds": [0.5, 12] },
-    { "id": "try.alarm.4", "use": "alarm", "query": "emergency siren ship", "seconds": [0.5, 12] },
-    { "id": "try.visor.0", "use": "visor", "query": "helmet hud power on", "seconds": [0.2, 4] },
-    { "id": "try.visor.1", "use": "visor", "query": "hud boot up", "seconds": [0.2, 4] },
-    { "id": "try.visor.2", "use": "visor", "query": "computer activate sci-fi", "seconds": [0.2, 4] },
-    { "id": "try.visor.3", "use": "visor", "query": "visor", "seconds": [0.2, 4] },
-    { "id": "try.visor.4", "use": "visor", "query": "electronic power up short", "seconds": [0.2, 3] },
-    { "id": "try.recbreath.0", "use": "recbreath", "query": "scared breathing", "seconds": [0.8, 12] },
-    { "id": "try.recbreath.1", "use": "recbreath", "query": "heavy breathing helmet", "seconds": [0.8, 15] },
-    { "id": "try.recbreath.2", "use": "recbreath", "query": "panicked breathing", "seconds": [0.8, 12] },
-    { "id": "try.recbreath.3", "use": "recbreath", "query": "breathing gas mask", "seconds": [0.8, 15] },
-    { "id": "try.recclick.0", "use": "recclick", "query": "radio click", "seconds": [0.05, 2] },
-    { "id": "try.recclick.1", "use": "recclick", "query": "walkie talkie click", "seconds": [0.05, 2] },
-    { "id": "try.recclick.2", "use": "recclick", "query": "tape recorder button", "seconds": [0.05, 3] },
-    { "id": "try.recclick.3", "use": "recclick", "query": "push to talk", "seconds": [0.05, 2] },
-    { "id": "try.recbump.0", "use": "recbump", "query": "metal crash distant", "seconds": [0.4, 6] },
-    { "id": "try.recbump.1", "use": "recbump", "query": "metal debris falling", "seconds": [0.5, 6] },
-    { "id": "try.recbump.2", "use": "recbump", "query": "shelf falling crash", "seconds": [0.5, 6] },
-    { "id": "try.recbump.3", "use": "recbump", "query": "large metal impact echo", "seconds": [0.5, 6] },
-    { "id": "try.recgrowl.0", "use": "recgrowl", "query": "distant monster growl", "seconds": [0.6, 10] },
-    { "id": "try.recgrowl.1", "use": "recgrowl", "query": "growl echo", "seconds": [0.6, 10] },
-    { "id": "try.recgrowl.2", "use": "recgrowl", "query": "low rumble growl", "seconds": [0.6, 10] },
-    { "id": "try.rechum.0", "use": "rechum", "query": "electrical hum", "seconds": [1, 30] },
-    { "id": "try.rechum.1", "use": "rechum", "query": "machine hum", "seconds": [1, 30] },
-    { "id": "try.rechum.2", "use": "rechum", "query": "spaceship engine hum", "seconds": [1, 30] },
-    { "id": "try.rechum.3", "use": "rechum", "query": "transformer hum", "seconds": [1, 30] },
-    { "id": "try.recvent.0", "use": "recvent", "query": "air vent", "seconds": [0.4, 10] },
-    { "id": "try.recvent.1", "use": "recvent", "query": "steam release", "seconds": [0.4, 8] },
-    { "id": "try.recvent.2", "use": "recvent", "query": "pneumatic hiss", "seconds": [0.3, 5] },
-    { "id": "try.recvent.3", "use": "recvent", "query": "vent open metal", "seconds": [0.3, 6] },
-    { "id": "try.recscream.0", "use": "recscream", "query": "man scream", "seconds": [0.5, 5] },
-    { "id": "try.recscream.1", "use": "recscream", "query": "scream terror", "seconds": [0.5, 5] },
-    { "id": "try.recscream.2", "use": "recscream", "query": "male scream pain", "seconds": [0.5, 5] },
-    { "id": "try.recscream.3", "use": "recscream", "query": "woman scream horror", "seconds": [0.5, 5] },
-    { "id": "try.recscream.4", "use": "recscream", "query": "scream echo distant", "seconds": [0.5, 6] }
+    {
+      "id": "tryb.husk.1",
+      "use": "husk",
+      "query": "creature vocal",
+      "seconds": [0.3, 25],
+      "skip": [
+        42201, 204820, 213509, 362672, 363589, 414498, 432194, 443405, 444445, 466830, 555417, 556701, 565792, 580771,
+        763806, 763923, 764032, 803044, 803950, 804461, 808363, 822663, 880223
+      ]
+    },
+    {
+      "id": "tryb.husk.2",
+      "use": "husk",
+      "query": "growl",
+      "seconds": [0.3, 25],
+      "skip": [
+        42201, 204820, 213509, 362672, 363589, 414498, 432194, 443405, 444445, 466830, 555417, 556701, 565792, 580771,
+        763806, 763923, 764032, 803044, 803950, 804461, 808363, 822663, 880223
+      ]
+    },
+    {
+      "id": "tryb.husk.3",
+      "use": "husk",
+      "query": "snarl",
+      "seconds": [0.3, 25],
+      "skip": [
+        42201, 204820, 213509, 362672, 363589, 414498, 432194, 443405, 444445, 466830, 555417, 556701, 565792, 580771,
+        763806, 763923, 764032, 803044, 803950, 804461, 808363, 822663, 880223
+      ]
+    },
+    {
+      "id": "tryb.husk.4",
+      "use": "husk",
+      "query": "monster grunt",
+      "seconds": [0.3, 25],
+      "skip": [
+        42201, 204820, 213509, 362672, 363589, 414498, 432194, 443405, 444445, 466830, 555417, 556701, 565792, 580771,
+        763806, 763923, 764032, 803044, 803950, 804461, 808363, 822663, 880223
+      ]
+    },
+    {
+      "id": "tryb.skitter.0",
+      "use": "skitter",
+      "query": "screech",
+      "seconds": [0.2, 20],
+      "skip": [106126, 687302, 719670, 800277, 843477, 876254]
+    },
+    {
+      "id": "tryb.skitter.1",
+      "use": "skitter",
+      "query": "shriek",
+      "seconds": [0.2, 20],
+      "skip": [106126, 687302, 719670, 800277, 843477, 876254]
+    },
+    {
+      "id": "tryb.skitter.2",
+      "use": "skitter",
+      "query": "chittering",
+      "seconds": [0.2, 20],
+      "skip": [106126, 687302, 719670, 800277, 843477, 876254]
+    },
+    {
+      "id": "tryb.skitter.3",
+      "use": "skitter",
+      "query": "goblin",
+      "seconds": [0.2, 20],
+      "skip": [106126, 687302, 719670, 800277, 843477, 876254]
+    },
+    {
+      "id": "tryb.skitter.4",
+      "use": "skitter",
+      "query": "gremlin",
+      "seconds": [0.2, 20],
+      "skip": [106126, 687302, 719670, 800277, 843477, 876254]
+    },
+    {
+      "id": "tryb.skitter.5",
+      "use": "skitter",
+      "query": "raptor",
+      "seconds": [0.2, 20],
+      "skip": [106126, 687302, 719670, 800277, 843477, 876254]
+    },
+    {
+      "id": "tryb.skitter.6",
+      "use": "skitter",
+      "query": "creature screech",
+      "seconds": [0.2, 20],
+      "skip": [106126, 687302, 719670, 800277, 843477, 876254]
+    },
+    {
+      "id": "tryb.skitter.7",
+      "use": "skitter",
+      "query": "hiss creature",
+      "seconds": [0.2, 20],
+      "skip": [106126, 687302, 719670, 800277, 843477, 876254]
+    },
+    {
+      "id": "tryb.skitter.8",
+      "use": "skitter",
+      "query": "alien creature",
+      "seconds": [0.2, 20],
+      "skip": [106126, 687302, 719670, 800277, 843477, 876254]
+    },
+    {
+      "id": "tryb.skittercall.0",
+      "use": "skittercall",
+      "query": "chitter",
+      "seconds": [0.2, 20],
+      "skip": [554043, 622439, 763329, 868751, 872854]
+    },
+    {
+      "id": "tryb.skittercall.1",
+      "use": "skittercall",
+      "query": "creature clicking",
+      "seconds": [0.2, 20],
+      "skip": [554043, 622439, 763329, 868751, 872854]
+    },
+    {
+      "id": "tryb.skittercall.2",
+      "use": "skittercall",
+      "query": "insect chirp",
+      "seconds": [0.2, 20],
+      "skip": [554043, 622439, 763329, 868751, 872854]
+    },
+    {
+      "id": "tryb.skittercall.3",
+      "use": "skittercall",
+      "query": "creature rattle",
+      "seconds": [0.2, 20],
+      "skip": [554043, 622439, 763329, 868751, 872854]
+    },
+    {
+      "id": "tryb.skittercall.4",
+      "use": "skittercall",
+      "query": "alien chatter",
+      "seconds": [0.2, 20],
+      "skip": [554043, 622439, 763329, 868751, 872854]
+    },
+    {
+      "id": "tryb.skitterdeath.0",
+      "use": "skitterdeath",
+      "query": "bug squash",
+      "seconds": [0.1, 8],
+      "skip": [276577]
+    },
+    {
+      "id": "tryb.skitterdeath.1",
+      "use": "skitterdeath",
+      "query": "creature squeal",
+      "seconds": [0.1, 8],
+      "skip": [276577]
+    },
+    {
+      "id": "tryb.skitterdeath.2",
+      "use": "skitterdeath",
+      "query": "squelch",
+      "seconds": [0.1, 8],
+      "skip": [276577]
+    },
+    {
+      "id": "tryb.skitterdeath.3",
+      "use": "skitterdeath",
+      "query": "goblin death",
+      "seconds": [0.1, 8],
+      "skip": [276577]
+    },
+    {
+      "id": "tryb.skitterdeath.4",
+      "use": "skitterdeath",
+      "query": "squish",
+      "seconds": [0.1, 8],
+      "skip": [276577]
+    },
+    {
+      "id": "tryb.skitterrun.0",
+      "use": "skitterrun",
+      "query": "scuttle",
+      "seconds": [0.2, 20],
+      "skip": [175226, 175228, 202108, 266014]
+    },
+    {
+      "id": "tryb.skitterrun.1",
+      "use": "skitterrun",
+      "query": "scurry",
+      "seconds": [0.2, 20],
+      "skip": [175226, 175228, 202108, 266014]
+    },
+    {
+      "id": "tryb.skitterrun.2",
+      "use": "skitterrun",
+      "query": "insect walking",
+      "seconds": [0.2, 20],
+      "skip": [175226, 175228, 202108, 266014]
+    },
+    {
+      "id": "tryb.skitterrun.3",
+      "use": "skitterrun",
+      "query": "claws",
+      "seconds": [0.2, 20],
+      "skip": [175226, 175228, 202108, 266014]
+    },
+    {
+      "id": "tryb.skitterrun.4",
+      "use": "skitterrun",
+      "query": "rat running",
+      "seconds": [0.2, 20],
+      "skip": [175226, 175228, 202108, 266014]
+    },
+    {
+      "id": "tryb.flickidle.0",
+      "use": "flickidle",
+      "query": "ethereal",
+      "seconds": [0.5, 15],
+      "skip": [186917, 378249, 427292, 540060, 677451, 824559]
+    },
+    {
+      "id": "tryb.flickidle.1",
+      "use": "flickidle",
+      "query": "crystal",
+      "seconds": [0.5, 15],
+      "skip": [186917, 378249, 427292, 540060, 677451, 824559]
+    },
+    {
+      "id": "tryb.flickidle.2",
+      "use": "flickidle",
+      "query": "shimmer",
+      "seconds": [0.5, 15],
+      "skip": [186917, 378249, 427292, 540060, 677451, 824559]
+    },
+    {
+      "id": "tryb.flickidle.3",
+      "use": "flickidle",
+      "query": "ghost",
+      "seconds": [0.5, 15],
+      "skip": [186917, 378249, 427292, 540060, 677451, 824559]
+    },
+    {
+      "id": "tryb.flickfire.0",
+      "use": "flickfire",
+      "query": "zap",
+      "seconds": [0.1, 3],
+      "skip": [78863, 264779, 530356, 546636, 878329, 881279]
+    },
+    {
+      "id": "tryb.flickfire.1",
+      "use": "flickfire",
+      "query": "spell",
+      "seconds": [0.1, 3],
+      "skip": [78863, 264779, 530356, 546636, 878329, 881279]
+    },
+    {
+      "id": "tryb.flickfire.2",
+      "use": "flickfire",
+      "query": "energy shot",
+      "seconds": [0.1, 3],
+      "skip": [78863, 264779, 530356, 546636, 878329, 881279]
+    },
+    {
+      "id": "tryb.flickshift.0",
+      "use": "flickshift",
+      "query": "teleport",
+      "seconds": [0.2, 3],
+      "skip": [220209, 560124, 609295, 720112, 880770, 880772]
+    },
+    {
+      "id": "tryb.flickshift.1",
+      "use": "flickshift",
+      "query": "warp",
+      "seconds": [0.2, 3],
+      "skip": [220209, 560124, 609295, 720112, 880770, 880772]
+    },
+    {
+      "id": "tryb.flickshift.2",
+      "use": "flickshift",
+      "query": "blink",
+      "seconds": [0.2, 3],
+      "skip": [220209, 560124, 609295, 720112, 880770, 880772]
+    },
+    {
+      "id": "tryb.flickhurt.0",
+      "use": "flickhurt",
+      "query": "crystal break",
+      "seconds": [0.1, 3],
+      "skip": [52147, 148103, 203368, 418194, 547823, 591152, 624163, 760566, 861633, 865789]
+    },
+    {
+      "id": "tryb.flickhurt.1",
+      "use": "flickhurt",
+      "query": "glass hit",
+      "seconds": [0.1, 3],
+      "skip": [52147, 148103, 203368, 418194, 547823, 591152, 624163, 760566, 861633, 865789]
+    },
+    {
+      "id": "tryb.bwopen.0",
+      "use": "bwopen",
+      "query": "gore",
+      "seconds": [0.3, 6],
+      "skip": [30931, 144159, 362782, 385965, 522159, 530995, 762900]
+    },
+    {
+      "id": "tryb.bwopen.1",
+      "use": "bwopen",
+      "query": "flesh",
+      "seconds": [0.3, 6],
+      "skip": [30931, 144159, 362782, 385965, 522159, 530995, 762900]
+    },
+    {
+      "id": "tryb.bwopen.2",
+      "use": "bwopen",
+      "query": "cracking",
+      "seconds": [0.3, 6],
+      "skip": [30931, 144159, 362782, 385965, 522159, 530995, 762900]
+    },
+    {
+      "id": "tryb.bwopen.3",
+      "use": "bwopen",
+      "query": "wet crack",
+      "seconds": [0.3, 6],
+      "skip": [30931, 144159, 362782, 385965, 522159, 530995, 762900]
+    },
+    {
+      "id": "tryb.bwrage.0",
+      "use": "bwrage",
+      "query": "beast roar",
+      "seconds": [0.6, 8],
+      "skip": [204912, 261150, 320345, 342203, 354182, 429083, 559270, 563688, 639448, 708641, 728101, 728102, 825469]
+    },
+    {
+      "id": "tryb.bwrage.1",
+      "use": "bwrage",
+      "query": "lion roar",
+      "seconds": [0.6, 8],
+      "skip": [204912, 261150, 320345, 342203, 354182, 429083, 559270, 563688, 639448, 708641, 728101, 728102, 825469]
+    },
+    {
+      "id": "tryb.bwrage.2",
+      "use": "bwrage",
+      "query": "monster scream",
+      "seconds": [0.6, 8],
+      "skip": [204912, 261150, 320345, 342203, 354182, 429083, 559270, 563688, 639448, 708641, 728101, 728102, 825469]
+    },
+    {
+      "id": "tryb.bwrage.3",
+      "use": "bwrage",
+      "query": "dragon roar",
+      "seconds": [0.6, 8],
+      "skip": [204912, 261150, 320345, 342203, 354182, 429083, 559270, 563688, 639448, 708641, 728101, 728102, 825469]
+    },
+    {
+      "id": "tryb.bwseed.0",
+      "use": "bwseed",
+      "query": "slime",
+      "seconds": [0.3, 6],
+      "skip": [445788, 494071, 751338, 751339, 751341, 751342]
+    },
+    {
+      "id": "tryb.bwseed.1",
+      "use": "bwseed",
+      "query": "vomit",
+      "seconds": [0.3, 6],
+      "skip": [445788, 494071, 751338, 751339, 751341, 751342]
+    },
+    {
+      "id": "tryb.bwseed.2",
+      "use": "bwseed",
+      "query": "spit",
+      "seconds": [0.3, 6],
+      "skip": [445788, 494071, 751338, 751339, 751341, 751342]
+    },
+    {
+      "id": "tryb.bwseed.3",
+      "use": "bwseed",
+      "query": "monster burp",
+      "seconds": [0.3, 6],
+      "skip": [445788, 494071, 751338, 751339, 751341, 751342]
+    },
+    {
+      "id": "tryb.roar.0",
+      "use": "roar",
+      "query": "creature roar",
+      "seconds": [0.8, 8],
+      "skip": [132874, 204912, 315772, 466830, 476083, 489901, 580104, 826788]
+    },
+    {
+      "id": "tryb.roar.1",
+      "use": "roar",
+      "query": "dinosaur roar",
+      "seconds": [0.8, 8],
+      "skip": [132874, 204912, 315772, 466830, 476083, 489901, 580104, 826788]
+    },
+    {
+      "id": "tryb.roar.2",
+      "use": "roar",
+      "query": "deep roar",
+      "seconds": [0.8, 8],
+      "skip": [132874, 204912, 315772, 466830, 476083, 489901, 580104, 826788]
+    },
+    {
+      "id": "tryb.roar.3",
+      "use": "roar",
+      "query": "trex",
+      "seconds": [0.8, 8],
+      "skip": [132874, 204912, 315772, 466830, 476083, 489901, 580104, 826788]
+    },
+    {
+      "id": "tryb.soldierstep.0",
+      "use": "soldierstep",
+      "query": "boots footsteps",
+      "seconds": [0.2, 25],
+      "skip": [770065]
+    },
+    {
+      "id": "tryb.soldierstep.1",
+      "use": "soldierstep",
+      "query": "military footsteps",
+      "seconds": [0.2, 25],
+      "skip": [770065]
+    },
+    {
+      "id": "tryb.soldierstep.2",
+      "use": "soldierstep",
+      "query": "marching",
+      "seconds": [0.2, 25],
+      "skip": [770065]
+    },
+    {
+      "id": "tryb.soldiershot.0",
+      "use": "soldiershot",
+      "query": "rifle shot",
+      "seconds": [0.2, 5],
+      "skip": [337242, 578197, 865984]
+    },
+    {
+      "id": "tryb.soldiershot.1",
+      "use": "soldiershot",
+      "query": "gunshot",
+      "seconds": [0.2, 5],
+      "skip": [337242, 578197, 865984]
+    },
+    {
+      "id": "tryb.soldiershot.2",
+      "use": "soldiershot",
+      "query": "m4 shot",
+      "seconds": [0.2, 5],
+      "skip": [337242, 578197, 865984]
+    },
+    {
+      "id": "tryb.fall.0",
+      "use": "fall",
+      "query": "body fall",
+      "seconds": [0.2, 5],
+      "skip": [119825, 264062, 346695, 395331, 417994, 447922, 461697, 502553, 504626, 886288]
+    },
+    {
+      "id": "tryb.fall.1",
+      "use": "fall",
+      "query": "body thud",
+      "seconds": [0.2, 5],
+      "skip": [119825, 264062, 346695, 395331, 417994, 447922, 461697, 502553, 504626, 886288]
+    },
+    {
+      "id": "tryb.trauma.0",
+      "use": "trauma",
+      "query": "male gasp",
+      "seconds": [0.2, 6],
+      "skip": []
+    },
+    {
+      "id": "tryb.trauma.1",
+      "use": "trauma",
+      "query": "gasp",
+      "seconds": [0.2, 6],
+      "skip": []
+    },
+    {
+      "id": "tryb.trauma.2",
+      "use": "trauma",
+      "query": "male grunt",
+      "seconds": [0.2, 6],
+      "skip": []
+    },
+    {
+      "id": "tryb.trauma.3",
+      "use": "trauma",
+      "query": "pain grunt",
+      "seconds": [0.2, 6],
+      "skip": []
+    },
+    {
+      "id": "tryb.trauma.4",
+      "use": "trauma",
+      "query": "hurt",
+      "seconds": [0.2, 6],
+      "skip": []
+    },
+    {
+      "id": "tryb.heal.0",
+      "use": "heal",
+      "query": "heal",
+      "seconds": [0.3, 4],
+      "skip": [204318, 471834, 530488, 706446, 706447, 706448, 827665, 878312]
+    },
+    {
+      "id": "tryb.heal.1",
+      "use": "heal",
+      "query": "injection",
+      "seconds": [0.3, 4],
+      "skip": [204318, 471834, 530488, 706446, 706447, 706448, 827665, 878312]
+    },
+    {
+      "id": "tryb.heal.2",
+      "use": "heal",
+      "query": "stim",
+      "seconds": [0.3, 4],
+      "skip": [204318, 471834, 530488, 706446, 706447, 706448, 827665, 878312]
+    },
+    {
+      "id": "tryb.furrow.0",
+      "use": "furrow",
+      "query": "plasma shot",
+      "seconds": [0.1, 3],
+      "skip": [440668, 531861, 702000, 752035, 850829, 881258]
+    },
+    {
+      "id": "tryb.furrow.1",
+      "use": "furrow",
+      "query": "blaster",
+      "seconds": [0.1, 3],
+      "skip": [440668, 531861, 702000, 752035, 850829, 881258]
+    },
+    {
+      "id": "tryb.furrow.2",
+      "use": "furrow",
+      "query": "laser cannon",
+      "seconds": [0.1, 3],
+      "skip": [440668, 531861, 702000, 752035, 850829, 881258]
+    },
+    {
+      "id": "tryb.lock.0",
+      "use": "lock",
+      "query": "confirm beep",
+      "seconds": [0.05, 3],
+      "skip": [67630, 149117, 842282, 883522]
+    },
+    {
+      "id": "tryb.lock.1",
+      "use": "lock",
+      "query": "sci-fi beep",
+      "seconds": [0.05, 3],
+      "skip": [67630, 149117, 842282, 883522]
+    },
+    {
+      "id": "tryb.lock.2",
+      "use": "lock",
+      "query": "double beep",
+      "seconds": [0.05, 3],
+      "skip": [67630, 149117, 842282, 883522]
+    },
+    {
+      "id": "tryb.lock.3",
+      "use": "lock",
+      "query": "scan beep",
+      "seconds": [0.05, 3],
+      "skip": [67630, 149117, 842282, 883522]
+    },
+    {
+      "id": "tryb.clear.0",
+      "use": "clear",
+      "query": "success chime",
+      "seconds": [0.2, 4],
+      "skip": [320432, 878254, 878620, 879783]
+    },
+    {
+      "id": "tryb.clear.1",
+      "use": "clear",
+      "query": "success",
+      "seconds": [0.2, 4],
+      "skip": [320432, 878254, 878620, 879783]
+    },
+    {
+      "id": "tryb.clear.2",
+      "use": "clear",
+      "query": "level complete",
+      "seconds": [0.2, 4],
+      "skip": [320432, 878254, 878620, 879783]
+    },
+    {
+      "id": "tryb.clear.3",
+      "use": "clear",
+      "query": "achievement",
+      "seconds": [0.2, 4],
+      "skip": [320432, 878254, 878620, 879783]
+    },
+    {
+      "id": "tryb.wristready.0",
+      "use": "wristready",
+      "query": "sci-fi notification",
+      "seconds": [0.1, 3],
+      "skip": [477641, 881265, 881267]
+    },
+    {
+      "id": "tryb.wristready.1",
+      "use": "wristready",
+      "query": "ready beep",
+      "seconds": [0.1, 3],
+      "skip": [477641, 881265, 881267]
+    },
+    {
+      "id": "tryb.wristready.2",
+      "use": "wristready",
+      "query": "ui notification",
+      "seconds": [0.1, 3],
+      "skip": [477641, 881265, 881267]
+    },
+    {
+      "id": "tryb.visor.0",
+      "use": "visor",
+      "query": "power on",
+      "seconds": [0.2, 4],
+      "skip": [328103, 414489, 431901, 446456, 787763]
+    },
+    {
+      "id": "tryb.visor.1",
+      "use": "visor",
+      "query": "boot up",
+      "seconds": [0.2, 4],
+      "skip": [328103, 414489, 431901, 446456, 787763]
+    },
+    {
+      "id": "tryb.visor.2",
+      "use": "visor",
+      "query": "sci-fi activate",
+      "seconds": [0.2, 4],
+      "skip": [328103, 414489, 431901, 446456, 787763]
+    },
+    {
+      "id": "tryb.visor.3",
+      "use": "visor",
+      "query": "startup",
+      "seconds": [0.2, 4],
+      "skip": [328103, 414489, 431901, 446456, 787763]
+    },
+    {
+      "id": "tryb.recbump.0",
+      "use": "recbump",
+      "query": "metal crash",
+      "seconds": [0.4, 8],
+      "skip": [452670, 530209, 703247, 703248, 752035]
+    },
+    {
+      "id": "tryb.recbump.1",
+      "use": "recbump",
+      "query": "metal bang",
+      "seconds": [0.4, 8],
+      "skip": [452670, 530209, 703247, 703248, 752035]
+    },
+    {
+      "id": "tryb.recbump.2",
+      "use": "recbump",
+      "query": "clang",
+      "seconds": [0.4, 8],
+      "skip": [452670, 530209, 703247, 703248, 752035]
+    },
+    {
+      "id": "tryb.recscream.0",
+      "use": "recscream",
+      "query": "scream",
+      "seconds": [0.5, 6],
+      "skip": [
+        219654, 220819, 221547, 222582, 243382, 445007, 543914, 547204, 547964, 609973, 618193, 673306, 673427, 721498,
+        763383, 885945
+      ]
+    },
+    {
+      "id": "tryb.recscream.1",
+      "use": "recscream",
+      "query": "male scream",
+      "seconds": [0.5, 6],
+      "skip": [
+        219654, 220819, 221547, 222582, 243382, 445007, 543914, 547204, 547964, 609973, 618193, 673306, 673427, 721498,
+        763383, 885945
+      ]
+    },
+    {
+      "id": "tryb.tool.0",
+      "use": "tool",
+      "query": "drill",
+      "seconds": [0.5, 15],
+      "skip": [106852, 386384, 475806, 496528, 649320, 733482, 759029, 766332]
+    },
+    {
+      "id": "tryb.tool.1",
+      "use": "tool",
+      "query": "electric screwdriver",
+      "seconds": [0.5, 15],
+      "skip": [106852, 386384, 475806, 496528, 649320, 733482, 759029, 766332]
+    },
+    {
+      "id": "tryb.tool.2",
+      "use": "tool",
+      "query": "welding",
+      "seconds": [0.5, 15],
+      "skip": [106852, 386384, 475806, 496528, 649320, 733482, 759029, 766332]
+    },
+    {
+      "id": "tryb.weak.0",
+      "use": "weak",
+      "query": "critical",
+      "seconds": [0.05, 2],
+      "skip": [192146, 321810, 399183, 624163, 660769, 781094, 871619]
+    },
+    {
+      "id": "tryb.weak.1",
+      "use": "weak",
+      "query": "crunch hit",
+      "seconds": [0.05, 2],
+      "skip": [192146, 321810, 399183, 624163, 660769, 781094, 871619]
+    },
+    {
+      "id": "tryb.weak.2",
+      "use": "weak",
+      "query": "bone crack",
+      "seconds": [0.05, 2],
+      "skip": [192146, 321810, 399183, 624163, 660769, 781094, 871619]
+    },
+    {
+      "id": "tryb.marshalreload.0",
+      "use": "marshalreload",
+      "query": "revolver",
+      "seconds": [0.3, 10],
+      "skip": [177863, 240698, 540065, 722902, 795318]
+    },
+    {
+      "id": "tryb.supply.0",
+      "use": "supply",
+      "query": "ammo",
+      "seconds": [0.2, 4],
+      "skip": [240329, 363170, 386698, 415990, 415991, 646673, 653032, 815879, 855601, 878310, 881269]
+    },
+    {
+      "id": "tryb.supply.1",
+      "use": "supply",
+      "query": "magazine pouch",
+      "seconds": [0.2, 4],
+      "skip": [240329, 363170, 386698, 415990, 415991, 646673, 653032, 815879, 855601, 878310, 881269]
+    },
+    {
+      "id": "tryb.drop.0",
+      "use": "drop",
+      "query": "heavy impact",
+      "seconds": [0.4, 6],
+      "skip": [458572, 482129, 515440, 569413, 626811, 669714, 687924, 687926, 703247, 703248, 885107]
+    },
+    {
+      "id": "tryb.drop.1",
+      "use": "drop",
+      "query": "boom impact",
+      "seconds": [0.4, 6],
+      "skip": [458572, 482129, 515440, 569413, 626811, 669714, 687924, 687926, 703247, 703248, 885107]
+    },
+    {
+      "id": "tryb.bwhit.0",
+      "use": "bwhit",
+      "query": "metal hit",
+      "seconds": [0.1, 6],
+      "skip": [259563, 337874, 370203, 371353, 505669, 581596, 616492, 653750, 733887, 752035, 777923, 778028]
+    },
+    {
+      "id": "tryb.bwhit.1",
+      "use": "bwhit",
+      "query": "bullet impact",
+      "seconds": [0.1, 6],
+      "skip": [259563, 337874, 370203, 371353, 505669, 581596, 616492, 653750, 733887, 752035, 777923, 778028]
+    },
+    {
+      "id": "tryb.rupture.0",
+      "use": "rupture",
+      "query": "steam burst",
+      "seconds": [0.4, 6],
+      "skip": [163458, 184651, 209772, 402317, 402318, 488468, 587887, 878725]
+    },
+    {
+      "id": "tryb.rupture.1",
+      "use": "rupture",
+      "query": "tank explosion",
+      "seconds": [0.4, 6],
+      "skip": [163458, 184651, 209772, 402317, 402318, 488468, 587887, 878725]
+    },
+    {
+      "id": "tryb.pack.tonsil5",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [
+        555405, 555406, 555407, 555408, 555409, 555410, 555411, 555412, 555413, 555414, 555415, 555416, 555417, 555418,
+        555419, 555420, 555421, 555422, 555423, 555424, 555425, 555426, 555427, 555428, 555429, 555430, 555431, 555432,
+        555433, 555434, 555435
+      ]
+    },
+    {
+      "id": "tryb.pack.darsycho",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [
+        443398, 443399, 443400, 443401, 443402, 443403, 443404, 443405, 443406, 443407, 443408, 442108, 442109, 442110,
+        442111, 442112, 442113, 442114, 442115, 442116, 442117, 442118, 442119, 442120
+      ]
+    },
+    {
+      "id": "tryb.pack.rendensh",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [115880, 115881, 115882, 115883, 115884, 115885, 115886, 115887, 115888, 115889, 115890, 115891, 115892]
+    },
+    {
+      "id": "tryb.pack.soykevin",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [213505, 213506, 213507, 213508, 213509, 213510, 213511, 213512]
+    },
+    {
+      "id": "tryb.pack.leadstarson",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [
+        559615, 559616, 559617, 559618, 559619, 559620, 559621, 559622, 559623, 559624, 559625, 559626, 559627, 559628,
+        567996, 567997, 567998, 567999, 568000, 568001, 568002, 568003, 568004
+      ]
+    },
+    {
+      "id": "tryb.pack.ezcah",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [204815, 204816, 204817, 204818, 204819, 204820, 204821, 204822, 204823]
+    },
+    {
+      "id": "tryb.pack.cvltiv8r",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [803042, 803043, 803044, 803045, 803046, 803948, 803949, 803950, 803951, 803952]
+    },
+    {
+      "id": "tryb.pack.papkin",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [813050, 813051, 813052, 813053, 813054, 813055, 813056, 813057, 813058, 813059, 813060]
+    },
+    {
+      "id": "tryb.pack.inmotion",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [719968, 719969, 719970, 719971, 719972, 719973, 719974, 719975, 719976, 719977, 719978, 719979, 719980]
+    },
+    {
+      "id": "tryb.pack.qubodup",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [
+        442960, 442961, 442962, 442963, 442964, 442965, 442966, 442967, 442968, 442969, 442970, 751335, 751336, 751337,
+        751338, 751339, 751340, 751341, 751342
+      ]
+    },
+    {
+      "id": "tryb.pack.oozer",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [804458, 804459, 804460, 804461, 804462, 804463, 804464]
+    },
+    {
+      "id": "tryb.pack.ewan",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [671188, 671189, 671190, 671191, 671192]
+    },
+    {
+      "id": "tryb.pack.jvmyka",
+      "use": "pack",
+      "query": "zombie",
+      "seconds": [0.1, 30],
+      "offer": [580768, 580769, 580770, 580771, 580772, 580773, 580774, 580775, 580776]
+    }
   ]
 }
