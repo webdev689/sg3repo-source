@@ -59,6 +59,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   in the same copy, a dropped player finds their own again, and no one connection fills every copy.
 - **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
   ([[Only a Company Boards Its Leader's Vessel]]).
+- **The large screen by the hangar renames and paints the vessel** in orbit ([[The Vessel's Stations]],
+  [[The Vessel's Console Holds the Crew, and Its Screen the Ship]]).
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -67,6 +69,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
+- **The vessel's console and screen, what is left** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]):
+  the crew console, the modules kept in the commander's file and drawn, the hangar's own vehicles, and ordnance. The
+  crew console needs the roster, gear and mastery in the room, which keeps none of them yet; what each unlock gives and
+  costs is in [[What the Vessel Unlocks and Upgrades]].
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
@@ -111,6 +117,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The commander screen, now in the pause menu's own parts, with a real pad or finger, and the opening's film on a real
   graphics card since it stopped waiting for its score: the owner saw it not play, which no session has seen on the
   live site.
+- The large screen by the hangar with a real pad, online or beside a Company: keys and a finger were tried in a local
+  browser on a software GPU.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:

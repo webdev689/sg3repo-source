@@ -9,6 +9,7 @@ The game's own open questions are in section 7 of the [[Game Design]].
 ## The game
 
 - [[The End Cards' Smallest Text on a Phone]]
+- [[What the Vessel Unlocks and Upgrades]]
 
 ## Accounts
 

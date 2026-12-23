@@ -255,7 +255,7 @@ personal fire and their own support strikes. Service points follow the existing 
   ([[Help Prompts and Waypoints Match the Interface]]).
 - **The compass's waypoints** (`scene/compassPin.ts`) differ by shape as well as color: solid for the nearest station,
   hollow for the other, framed when tracked, an exclamation mark for a threat, a target for a place with no number.
-- **The galaxy table** opens the Conquest WebGPU 2.1 chart in the same worker. The
+- **The galaxy table**, one of [[The Vessel's Stations]], opens the Conquest WebGPU 2.1 chart in the same worker. The
   mission sets vessel access. The meeting shows the glass, and free movement on the cleared deck
   enables the controls at the long edge facing the passage. Stand within the width of the glass,
   at most 2 m from that edge, facing within 45 degrees of its center. The prompt and all inputs
