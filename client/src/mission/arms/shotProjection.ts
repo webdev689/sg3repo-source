@@ -24,11 +24,11 @@ export interface Look {
 
 type Weight = Pick<Look, 'width' | 'linger' | 'punch'>;
 const classes: Record<string, Weight> = {
-  rifle: { width: 1, linger: 0.05, punch: 1 },
-  lmg: { width: 1.2, linger: 0.06, punch: 1.2 },
-  sniper: { width: 1.5, linger: 0.26, punch: 2 },
+  rifle: { width: 1.2, linger: 0.07, punch: 1 },
+  lmg: { width: 1.4, linger: 0.075, punch: 1.2 },
+  sniper: { width: 1.6, linger: 0.26, punch: 2 },
   shotgun: { width: 1.9, linger: 0.09, punch: 1.8 },
-  handgun: { width: 1.25, linger: 0.08, punch: 1.35 },
+  handgun: { width: 1.4, linger: 0.09, punch: 1.35 },
 };
 const makers: Record<Gun, { color: string; width: number; speed: number }> = {
   Crimson: { color: '#ff4a3c', width: 1.2, speed: 1500 },
@@ -100,11 +100,11 @@ export function exposure(a: Pulse, look: Look, age: number, arrival: number) {
   // The gun kicks off its line within two frames, so a path that hangs lets go of the barrel first.
   const root = clamp(1 - (age - 1 / 60) / 0.025);
   if (look.hangs) return { head, tail: 0, level: (1 - burnt) ** 2, root };
-  return { head, tail: burnt * head, level: burnt < 1 ? 1 : 0, root: 0 };
+  return { head, tail: burnt ** 2 * head, level: burnt < 1 ? 1 : 0, root };
 }
 
 /** Half the width of the light `metres` from the eye: a far trail keeps a pixel or two of the screen. */
-export const breadth = (look: Look, metres: number) => look.width * (0.005 + 0.0085 * metres);
+export const breadth = (look: Look, metres: number) => look.width * (0.008 + 0.0085 * metres);
 
 /** How far each pellet lands to the right of the hit and above it, metres. */
 export function spreadOf(a: Pulse, look: Look): (readonly [number, number])[] {
