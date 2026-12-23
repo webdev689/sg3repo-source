@@ -1,12 +1,16 @@
 //! Injuries and the single lethal transition for the relay detachment.
 //! The room chooses the reaction. It also settles droplets on the ground so movement,
 //! pause and camera turns cannot move or duplicate the deposits.
+mod falls;
 mod targets;
 use crate::json::Writer;
 use crate::maths::{clamp, max};
 use crate::parts::{Drop, Enemy, HitKind, Stain, Status, Wound};
+use crate::rank::Rank;
 use crate::run::Run;
 use crate::tables::Gun;
+use falls::Fall;
+pub(crate) use falls::Falls;
 use targets::Site;
 
 /// A player's strike and the scripted Fletcher pass share the same rig but only a player earns loot.
@@ -19,7 +23,7 @@ pub(crate) enum Blast {
 
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 pub struct Aftermath {
-    fall: Option<&'static str>,
+    fall: Option<Fall>,
     finish: Option<(f64, Site)>,
     limp: bool,
 }
@@ -28,7 +32,9 @@ impl Aftermath {
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
         out.flag("limp", self.limp);
         if let Some(fall) = self.fall {
-            out.text("fall", fall);
+            out.text("fall", fall.name);
+            out.whole("take", fall.take);
+            out.flag("mirror", fall.mirror);
         }
         if let Some((age, site)) = self.finish {
             out.number("finishAt", age);
@@ -46,7 +52,7 @@ fn moving(foe: &Enemy) -> Option<usize> {
     if foe.fallout.finish.is_some() {
         return None;
     }
-    targets::track(foe.fallout.fall?, foe.age)
+    targets::track(foe.fallout.fall?.name, foe.age)
 }
 
 /// The walking and sprint rigs face the direction of travel. Shots,
@@ -56,46 +62,33 @@ fn facing(foe: &Enemy) -> f64 {
     if foe.status == Status::Walk { gun.heading } else { gun.facing }
 }
 
-/// Choose anatomy before power. The two long reactions for each central hit
-/// alternate with immediate collapses without spending the combat random stream.
-fn reaction(foe: &Enemy, gun: Gun, bearing: f64, across: f64, height: f64) -> (usize, &'static str) {
+/// The wound's zone and the falls that suit it: anatomy before power, then whichever was not just seen.
+fn reaction(foe: &Enemy, gun: Gun, bearing: f64, across: f64, height: f64) -> (usize, &'static [&'static str]) {
     let side = across.abs();
     if height >= 1.53 && side < 0.19 {
-        return (0, "head");
+        return (0, &["head", "neck"]);
     }
     if height >= 1.43 && side < 0.125 {
-        return (1, "neck");
+        return (1, &["neck", "head"]);
     }
     if height < 0.87 {
-        return (4, if height < 0.49 { "knee" } else { "leg" });
+        return (4, &["leg", "knee"]);
     }
     if side > 0.225 {
-        return (3, if height < 1.19 { "elbow" } else { "arm" });
+        return (3, &["arm", "elbow"]);
     }
     if gun == Gun::Gatling && foe.wounds.iter().any(|w| w.j == 3 || w.j == 4) {
-        return (1, "cross");
+        return (1, &["cross", "chest", "sky"]);
     }
     if libm::cos(bearing) > 0.62 {
-        return (1, "back");
+        return (1, &["back", "crawl", "clutch"]);
     }
+    // Most of a horde is shot here, so a wound to the body has the most ways down.
     if height < 1.11 {
-        return (
-            2,
-            match foe.id % 4 {
-                1 => "crawl",
-                3 => "clutch",
-                _ => "gut",
-            },
-        );
+        (2, &["gut", "chest", "crawl", "clutch"])
+    } else {
+        (1, &["chest", "gut", "reach", "clutch", "sky"])
     }
-    (
-        1,
-        match foe.id % 4 {
-            0 => "reach",
-            2 => "sky",
-            _ => "chest",
-        },
-    )
 }
 
 impl Run {
@@ -115,7 +108,11 @@ impl Run {
     pub(crate) fn finish_site(&self, foe: &Enemy, across: f64, y: f64) -> Option<(&'static str, i8)> {
         let track = moving(foe)?;
         let height = y - self.rifle_origin(foe);
-        let site = targets::strike(track, foe.age, self.player.yaw, facing(foe), across, height)?;
+        // A fall turned left for right is hit where its picture shows it: the same joints, seen in a glass.
+        let yaw = self.player.yaw;
+        let turned = foe.fallout.fall.is_some_and(|fall| fall.mirror);
+        let (seen, faced, across) = if turned { (-yaw, -facing(foe), -across) } else { (yaw, facing(foe), across) };
+        let site = targets::strike(track, foe.age, seen, faced, across, height)?;
         Some((site.zone, site.side))
     }
 
@@ -132,17 +129,17 @@ impl Run {
         let yaw = self.player.yaw;
         let across = (at[0] - foe.x) * libm::cos(yaw) + (at[2] - foe.z) * libm::sin(yaw);
         let height = at[1] - self.rifle_origin(foe);
-        let (zone, fall) = reaction(foe, gun, yaw - facing(foe), across, height);
+        let (zone, falls) = reaction(foe, gun, yaw - facing(foe), across, height);
         // A precision shot must actually intersect the head. The assisted edge of the
-        // silhouette cannot turn a high miss into a headshot.
+        // silhouette cannot turn a high miss into a headshot. A Major's helmet takes the first.
         let damage = if zone == 0 && height <= foe.kind.size() {
-            foe.hp
+            if foe.rank < Rank::Major { foe.hp } else { power * 3. }
         } else if zone == 3 || zone == 4 {
             power * 0.8
         } else {
             power
         };
-        self.soldier_damage(index, damage, zone, fall, at, true);
+        self.soldier_damage(index, damage, zone, falls, at, true);
     }
 
     pub(crate) fn soldier_damage(
@@ -150,7 +147,7 @@ impl Run {
         index: usize,
         damage: f64,
         zone: usize,
-        fall: &'static str,
+        falls: &[&'static str],
         at: [f64; 3],
         player_hit: bool,
     ) {
@@ -166,7 +163,7 @@ impl Run {
             if let Some(gun) = &mut foe.rifle {
                 gun.facing = bearing;
             }
-            foe.fallout.fall = Some(fall);
+            foe.fallout.fall = Some(self.falls.next(falls, foe.id));
             if player_hit {
                 self.kill(index);
             } else {
@@ -202,8 +199,8 @@ impl Run {
             return;
         }
         let direct = distance < if source == Blast::Local { 1.36 } else { 1.95 };
-        let fall = if direct { "gib" } else { "blast" };
-        self.soldier_damage(index, damage, 2, fall, at, source != Blast::Fletcher);
+        let falls: &[_] = if direct { &["gib"] } else { &["blast", "cross"] };
+        self.soldier_damage(index, damage, 2, falls, at, source != Blast::Fletcher);
     }
 
     pub(crate) fn advance_injury(&mut self, foe: &mut Enemy) {

@@ -58,7 +58,7 @@ test('a storm planet’s lightning strikes every few seconds, never fast enough 
   const op = { ...region, province: provinces.find(({ terrain }) => terrain === 'storm')! };
   const strokes = (time: number) => {
     let made = 0;
-    const g: Pick<G, 'cam' | 'tri' | 'streak'> = { cam: view, tri() {}, streak: () => void made++ };
+    const g: Pick<G, 'cam' | 'tri' | 'quad'> = { cam: view, tri() {}, quad: () => void made++ };
     drift(g as G, op, time, forecast(op, view, time, 1));
     return made;
   };

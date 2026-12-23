@@ -9,6 +9,7 @@ use crate::Run;
 use crate::haul::SLOTS;
 use crate::json::Writer;
 use crate::maths::{hypot, max};
+use crate::rank::Rank;
 use crate::tables::{Kind as Enemy, STORES};
 use alloc::vec::Vec;
 
@@ -150,12 +151,21 @@ impl Run {
         let Some(chapter) = self.encounter() else { return };
         self.profile.claims_for(self.stage.mission);
         let foe = &self.host[index];
+        if foe.rank == Rank::Lesser {
+            return;
+        }
         let Some(sequence) = foe.id.checked_sub(self.loot.offset + 1).filter(|&n| n < SLOTS / 4) else { return };
         let base = chapter * SLOTS + sequence * 4;
         let from = [foe.x, foe.z];
-        for item in roll::items(&self.profile.alias, &self.stage, base, foe.kind).into_iter().flatten() {
+        for mut item in
+            roll::items(&self.profile.alias, &self.stage, base, foe.kind, foe.pays_light()).into_iter().flatten()
+        {
             if self.loot.drops.len() >= MAX_DROPS || self.profile.claimed(item.id) {
                 continue;
+            }
+            // A Major is worth two Minors, as in No Shores.
+            if (Rank::Major..Rank::Boss).contains(&foe.rank) && item.kind == Kind::Credits {
+                item.count *= 2;
             }
             let side = if foe.kind == Enemy::Bulwark {
                 [0., -1.08, 1.08][(item.id - base) as usize]

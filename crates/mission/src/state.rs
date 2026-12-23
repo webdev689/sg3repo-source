@@ -69,6 +69,7 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     if foe.lift != 0. {
         out.number("lift", foe.lift);
     }
+    out.text("rank", foe.rank.name());
     out.number("hp", foe.hp);
     out.number("full", foe.full);
     out.text("status", foe.status.name());
@@ -171,7 +172,7 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     maybe(out, "downYaw", foe.down_yaw);
     if let Some(rifle) = &foe.rifle {
         out.open("rifle", "{");
-        rifle.write(out);
+        rifle.write(foe, out);
         out.close("}");
     }
     if foe.kind == crate::tables::Kind::Soldier {

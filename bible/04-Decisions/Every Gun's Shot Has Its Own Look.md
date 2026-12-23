@@ -9,6 +9,9 @@ The owner, once Barrage's reload was right:
 
 > "Much better. Now do a comprehensive detailed pass on muzzle firing effects and tracers for all weapons"
 
+The tracers went the same day: [[The Player's Guns Show No Tracers]]. The flashes, the light and the strikes stand, and
+what is said of a trail below no longer holds.
+
 It carries on [[Shooting Kicks, Slick and Crunchy, and Stargrim Leans on Ranged Combat]].
 
 ## What it settles

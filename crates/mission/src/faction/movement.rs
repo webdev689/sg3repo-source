@@ -4,6 +4,7 @@
 use super::{RAISE_RANGE, Rifle};
 use crate::maths::{clamp, hypot, max};
 use crate::parts::{Enemy, Status};
+use crate::rank::Class;
 use crate::run::Run;
 
 pub(crate) const RADIUS: f64 = 0.32;
@@ -91,12 +92,12 @@ impl Run {
         } else {
             // In sight or not, a gunner who knows where the player is keeps a firing distance from that place: out of
             // sight he does not march onto it, and a step into cover does not turn him back out of it.
-            let reach = if flank {
-                12.
-            } else if foe.id.is_multiple_of(4) {
-                22.
-            } else {
-                16.
+            let reach = match gun.class {
+                Class::Heavy => 12.,
+                Class::Scout => 31.,
+                Class::Light if flank => 12.,
+                Class::Light if foe.id.is_multiple_of(4) => 22.,
+                Class::Light => 16.,
             };
             let advance = if dist < reach * 0.61 {
                 -2.8
@@ -191,7 +192,7 @@ impl Run {
         } else if self.stage.strafe {
             STRAFE_PACE
         } else {
-            WALK_PACE
+            WALK_PACE * gun.class.issue().pace
         };
         let scale = run * dt / max(1., hypot(&[dx, dz]));
         let old = (foe.x, foe.z);

@@ -5,7 +5,7 @@ import { deckLevel, type Ramps } from '../wreck/incline.ts';
 import { height } from '../field/ground.ts';
 import { depthOf } from './fragments.ts';
 import { field, run } from './frame.ts';
-import { hypot } from './shared.ts';
+import { clamp, hypot } from './shared.ts';
 
 /** The ground's own height: a mission's at a point, and nought in the wreck and the yard. */
 export const grade = (x: number, z: number) => field?.height(x, z) ?? 0;
@@ -17,6 +17,15 @@ export const craterDepth = (x: number, z: number) => depthOf(run.craters, x, z);
 
 /** What the open ground adds to a height over it: its own, less any crater. */
 export const relief = (x: number, z: number) => grade(x, z) - craterDepth(x, z);
+
+/** How far the ground is drawn over its own level at `x`, `z`: up on the yard's transmat pad, or down in a crater. The
+ *  pad runs out past its lip, so that a mark laid across it never dips under its steps. */
+export const groundAt = (x: number, z: number) =>
+  (field ? 0 : 0.12 * clamp(2 * (2.75 - hypot(x, z + 101)))) || relief(x, z);
+
+/** How high a soldier's picture lies: over any blood, and over all the ground it covers. A crater only digs down, so
+ *  the highest is the soil it left alone, and near the pad the pad. */
+export const lying = (x: number, z: number) => grade(x, z) + (!field && hypot(x, z + 101) < 4 ? 0.12 : 0) + 0.046;
 
 /** Whether a height on the ground at `z` is in the open: the yard starts where the wreck's bow ends. */
 export const inOpen = (z: number) => !!field || z < -85;

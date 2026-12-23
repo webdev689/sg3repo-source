@@ -16,6 +16,12 @@ export async function artBytes(name: ArtName): Promise<ArrayBuffer> {
   return (await fetched(name)).arrayBuffer();
 }
 
+/** The deflated file `name` of the art, its bytes unpacked. */
+export async function inflated(name: ArtName): Promise<ArrayBuffer> {
+  const stream = new Blob([await artBytes(name)]).stream();
+  return new Response(stream.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+}
+
 /** The table `name` of the art, parsed. */
 export async function artTable<T>(name: ArtName): Promise<T> {
   return (await (await fetched(name)).json()) as T;

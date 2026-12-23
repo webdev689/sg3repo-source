@@ -303,7 +303,7 @@ impl Run {
                 self.blast_soldier(index, distance, crate::casualty::Blast::Strike);
             } else if standing {
                 let before = foe.hp;
-                let height = foe.lift + foe.kind.size() * 0.78 - self.crater_depth(foe.x, foe.z);
+                let height = foe.lift + foe.size() * 0.78 - self.crater_depth(foe.x, foe.z);
                 let at = [foe.x, height, foe.z];
                 self.kill(index);
                 self.report_damage(index, before, at, None);

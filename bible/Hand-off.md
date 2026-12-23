@@ -44,14 +44,17 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Carrying someone is always in third person, and nothing switches the view**
   ([[Carrying Someone Is Always in Third Person]]). Every gun's flash burns on its own barrel, from the hip and down
   the sights ([[The Armory and the Honorblade]]).
+- **Enemies come in six ranks, and soldiers are Light, Heavy or Scout** ([[The Enemies]]): the relay battle is a horde
+  of 128, every shot is warned of by a line, a soldier who is reached draws his Honorblade, and no two gunned down in a
+  row fall the same way.
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
   ([[The Long Guns Get Human Arms, Shaded by Claude]]). Barrage is loaded low on the screen, round by round
   ([[Barrage Is Loaded Low, Round by Round]]).
-- **Every gun's shot has its own flash, trail, light and strike** ([[Every Gun's Shot Has Its Own Look]]). The sniper
-  scopes blur the world around them, and first person sees wider
-  ([[Sniper Scopes Blur the World Around Them, and First Person Sees Wider]]).
+- **Every gun's shot has its own flash, light and strike** ([[Every Gun's Shot Has Its Own Look]]), and the player's
+  show no tracer ([[The Player's Guns Show No Tracers]]). The sniper scopes blur the world around them, and first person
+  sees wider ([[Sniper Scopes Blur the World Around Them, and First Person Sees Wider]]).
 - **Players see each other in Sol Court**, up to 16 in a city and another city when one fills ([[The Shared City]]), and
   each plays their own story in a room of their own, so no one is turned away for others playing ([[The Server]]). What
   the audit of 23 December left is under that note's Limits.
@@ -77,6 +80,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the crew console, the modules kept in the commander's file and drawn, the hangar's own vehicles, and ordnance. The
   crew console needs the roster, gear and mastery in the room, which keeps none of them yet; what each unlock gives and
   costs is in [[What the Vessel Unlocks and Upgrades]].
+- **The Meerkat, a one-person tank in three types** ([[The Meerkat Comes in Three Types, One for Each Gun]],
+  [[The Meerkat Is Slower Than the Panther and Keeps Its Size]]), and the Panther, both
+  [[Vehicles Are Only Seen From Outside|only seen from outside]]: the owner tries them on private pages on claude.ai,
+  which hold their source too. Neither can be driven in the game yet. [[What the Meerkat Still Needs Settled]] has what
+  the game already answers, what has to be built, and what is the owner's to say, first where players first drive it.
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
@@ -148,7 +156,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
 - Hale's carry seen from outside, and every gun's flash on its barrel: tested offline, the guns drawn in a browser
   outside the game.
-- Soldiers falling with Blood effects off: drawn by the game's own code in a browser, not yet in play.
+- Soldiers falling with Blood effects off, and the ranked soldiers and Lattice, their aim lines, blades and looks: drawn
+  by the game's own code in a browser, not yet in play. The relay's horde on a phone or a real graphics card, how hard
+  it is for a person (the scripted pilot wins it), and the memory its art takes.
 - The Boost gauge and the damage numbers: tried in that same browser only, a touch screen imitated, and not with a
   controller, a blade, a grenade or online.
 - The captions and the deck's HUD: tried in that same browser only. The jump and Boost Pack that leave on the press
@@ -184,6 +194,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Waits on the owner
 
+- Hearing a sound for a soldier taking aim. Until then the line warns without one.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).

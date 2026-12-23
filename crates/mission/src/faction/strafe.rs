@@ -53,8 +53,17 @@ impl Run {
                     score = range;
                 }
             }
-            // All three waves together have 46 men. Even if a larger
-            // section arrives, never assign the same round twice.
+            // Never aim the same round twice. In a crowd larger than the rounds, the rest fall to the nearest one's
+            // blast.
+            if best.is_none() {
+                let gap = |at: [f64; 2]| hypot(&[at[0] - foe.x, at[1] - foe.z]);
+                foe.kill_at = (0..SHOTS)
+                    .filter(|slot| PANTHERS.iter().all(|(taken, _)| taken != slot))
+                    .filter_map(|slot| self.fletcher[slot].map(|at| (slot, gap(at))))
+                    .min_by(|(_, a), (_, b)| a.total_cmp(b))
+                    .map(|(slot, _)| landing(slot));
+                continue;
+            }
             foe.kill_at = best.map(landing);
             if let Some(slot) = best {
                 self.fletcher[slot] = Some(point(foe));
@@ -69,7 +78,8 @@ impl Run {
             let slot = libm::round(((at - 1.55) * RATE - 0.14) * 2.) as usize;
             // Track a moving rifleman until muzzle release. The scar must not
             // slide after impact, including when that body rotates out of the pool.
-            if t < at - 0.64 / RATE {
+            let owner = !self.host[..index].iter().any(|other| other.kill_at == foe.kill_at);
+            if t < at - 0.64 / RATE && owner {
                 self.fletcher[slot] = Some(point(foe));
             } else if t >= at {
                 let (x, z) = (foe.x, foe.z);

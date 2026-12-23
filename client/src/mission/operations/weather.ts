@@ -2,6 +2,7 @@ import { SKY_WORLDS } from '../../platform/skyCatalog.ts';
 import { cl, sm, tau } from '../field/kit.ts';
 import type { Camera, G, Point } from '../render/g.ts';
 import { tone } from './ecology.ts';
+import { normal, ribbon } from '../scene/ribbon.ts';
 import { random, windAt } from './land.ts';
 import { cast } from './provinces.ts';
 import type { Operation } from './layout.ts';
@@ -75,14 +76,16 @@ function stroke(g: G, seed: number, t: number, light: number) {
     heading = r() * tau,
     out = 230 + 170 * r();
   let from: Point = [near(g.cam.x) + Math.cos(heading) * out, g.cam.y + 240, near(g.cam.z) + Math.sin(heading) * out];
+  const bolt = (p: Point, q: Point, wide: number) =>
+    ribbon(g, p, q, normal(g, p, q), -wide * light, wide * light, '#e6ecff');
   const steps = 11,
     drop = (from[1] + 8) / steps;
   for (let i = 0; i < steps; i++) {
     const to: Point = [from[0] + (r() - 0.5) * 34, from[1] - drop, from[2] + (r() - 0.5) * 34];
-    g.streak(from, to, 1.5, 1.5, 0xc6d2ff, light);
+    bolt(from, to, 0.8);
     if (i > 2 && r() < 0.34) {
       const tip: Point = [to[0] + (r() - 0.5) * 90, to[1] - drop * 1.4, to[2] + (r() - 0.5) * 90];
-      g.streak(to, tip, 0.9, 0.3, 0xc6d2ff, light * 0.6, 0);
+      bolt(to, tip, 0.4);
     }
     from = to;
   }

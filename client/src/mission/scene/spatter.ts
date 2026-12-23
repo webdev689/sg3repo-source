@@ -9,22 +9,22 @@ import { Hostiles } from './elsewhere.ts';
 import { flickerGround, dryTime, surfaceFor, type Cut } from './trauma.ts';
 import { g, outside, prefs, run } from './frame.ts';
 import { groundStamp } from './effects.ts';
-import { onRing, relief, standing } from './level.ts';
-import { clamp, cos, ease, enemySize, max, min, pi, sin } from './shared.ts';
+import { groundAt, standing } from './level.ts';
+import { clamp, cos, ease, enemySize, max, min, pi, sin, stature } from './shared.ts';
 
 function visible(p: Spot, radius: number) {
   const x = p.x - g.cam.x,
     z = p.z - g.cam.z;
   return x * x + z * z < radius * radius && x * sin(g.cam.yaw) - z * cos(g.cam.yaw) > -2;
 }
-function deck(p: Spot) {
-  return outside() && onRing(p.x, p.z) ? 0.125 : 0.026;
+/** How far blood lies over the ground, metres. */
+const film = 0.026;
+function ground(p: Spot) {
+  return outside() ? groundAt(p.x, p.z) : standing(run.ramps, p.x, p.z);
 }
-function floor(p: Spot) {
-  return deck(p) + (outside() ? relief(p.x, p.z) : standing(run.ramps, p.x, p.z));
-}
+const floor = (p: Spot) => film + ground(p);
 function lay(c: Picture, p: Spot, size: number, yaw = 0, rise = 0) {
-  groundStamp(c, p.x, deck(p) + rise, p.z, c.width * size, c.height * size * 1.55, yaw, outside());
+  groundStamp(c, p.x, film + rise, p.z, c.width * size, c.height * size * 1.55, yaw, outside());
 }
 
 // A vertical sheet along the original tangent, never a spray that turns with the camera.
@@ -120,7 +120,7 @@ export function stagger(e: Host, y: number, raw: Picture) {
     if (lethal && bug) y += push * 0.33;
     if (prefs.blood !== false && !lethal && visible(e, 18))
       picture = e.flicker
-        ? scarred(g, raw, wound.sites, run.t, (enemySize.husk * 112) / 96, 24 / 112)
+        ? scarred(g, raw, wound.sites, run.t, (stature(e) * enemySize.husk * 112) / 96, 24 / 112)
         : scarred(g, raw, wound.sites, run.t, enemySize[e.kind], Hostiles.foot[e.kind]);
   }
   if (prefs.blood !== false && lethal && elapsed >= ground && visible(e, 25)) {
@@ -150,8 +150,8 @@ export function severedPart(
   const lateral = offset + flight.across;
   const x = pose.x + lateral * cos(yaw) + flight.forward * sin(yaw);
   const z = pose.z + lateral * sin(yaw) - flight.forward * cos(yaw);
-  const base = floor({ x, z }) - deck({ x, z });
-  const y = base + flight.lift + (pose.y - (floor(e) - deck(e))) * (1 - ease(e.age / 0.48));
+  const base = ground({ x, z });
+  const y = base + flight.lift + (pose.y - ground(e)) * (1 - ease(e.age / 0.48));
   const radius = (kind === 'skitter' ? 0.52 : 0.4) * (1 - 0.4 * flight.lift);
   groundStamp(Hostiles.contactPatch(), x, 0.018, z, radius, radius * 0.54, yaw, outside());
   g.sprite(

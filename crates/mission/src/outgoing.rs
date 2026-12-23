@@ -5,17 +5,18 @@ use crate::parts::Enemy;
 use crate::tables::Kind;
 use crate::{Event, Run};
 
-fn armory_full(foe: &Enemy) -> f64 {
+/// The armory's points in one point of an enemy's health, whatever its rank.
+fn points(foe: &Enemy) -> f64 {
     match foe.kind {
-        Kind::Skitter => 48.,
-        Kind::Bulwark => 950.,
-        Kind::Husk if foe.flicker.is_some() => 144.,
-        Kind::Soldier | Kind::Husk => 100.,
+        Kind::Skitter => 24.,
+        Kind::Bulwark => 950. / foe.base(),
+        Kind::Husk => 20.,
+        Kind::Soldier => 100. / 3.,
     }
 }
 
 pub(crate) fn mission_damage(foe: &Enemy, damage: f64) -> f64 {
-    foe.full * (damage / armory_full(foe))
+    damage / points(foe)
 }
 
 impl Run {
@@ -34,7 +35,7 @@ impl Run {
         } else {
             "hit"
         };
-        let amount = loss / foe.full * armory_full(foe);
+        let amount = loss * points(foe);
         let [x, y, z] = at;
         self.events.push(Event::Damage { id: foe.id, born: self.t, x, y, z, amount, result });
     }

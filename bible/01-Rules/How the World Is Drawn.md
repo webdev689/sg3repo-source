@@ -46,7 +46,8 @@ matching rule to each part. A named exception covers only that use.
 |---|---|
 | Terrain, buildings, corridors, cover, wrecks | Model the walkable and blocking shape. Model ledges, rails, door openings, breakable sections and large fragments. Put seams, wear and shallow cracks in the material. |
 | Consoles, doors, crates, transfer pads | Model the housing and moving parts. Fix the display, labels and markings to their surfaces. A prompt can be an overlay. |
-| Vessels, shuttles, aircraft and vehicles | Use hull models for flight, warp, orbit, docking and ground travel. Model interiors and working controls. Only a distant, unreachable background convoy may use matched directional views such as the Panther's 24 angles. |
+| Vessels, shuttles and aircraft | Use hull models for flight, warp, orbit and docking. Model interiors and working controls. |
+| Vehicles | Use hull models. Model the wheels or tracks, the turret and its guns, hatches and lamps, and no interior: a vehicle is [[Vehicles Are Only Seen From Outside\|only seen from outside]]. Only a distant, unreachable background convoy may use matched directional views such as the Panther's 24 angles. |
 | Trees, vegetation, crystal and flesh | Model substantial trunks, branches, pods, spikes and any cover. Use fixed crossed cutouts for dense leaves and upright billboards for small, nonblocking growth. Anchor them at their roots. |
 | Impacts and damage | Use surface decals for scorch, stains, blood pools and tracks. Move or remove them with their surface. Give real holes, craters and broken cover a changed shape. |
 | Smoke, spray, sparks and fire | Use depth-tested cards or particles. Anchor flashes and exhaust to their emitters. Beams join their world endpoints. Additive light never writes depth. |

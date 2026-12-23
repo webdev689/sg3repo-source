@@ -40,7 +40,6 @@ function render(phase: Phase | null, age = 0, steady = false, z = 430, step: Ste
     light: (...args) => {
       lights.push(args);
     },
-    streak() {},
     glow: (...args) => {
       glows.push(args);
     },

@@ -3,6 +3,7 @@
 use crate::Run;
 use crate::flicker::Flicker;
 use crate::parts::{Enemy, Stain};
+use crate::rank::Rank;
 use crate::tables::Kind;
 
 impl Enemy {
@@ -15,9 +16,8 @@ impl Run {
     pub(crate) fn stage_specimen(&mut self) {
         let index = self.spawn(Kind::Husk, 11., 143., 0.);
         let foe = &mut self.host[index];
-        foe.hp = 7.2;
-        foe.full = foe.hp;
         foe.flicker = Some(Flicker::new(foe.id ^ 0xa831_f5b3, true));
+        self.promote(index, Rank::Minor);
     }
 
     pub(crate) fn specimen_contact(&mut self) {
@@ -38,9 +38,9 @@ impl Run {
         let before = foe.hp;
         foe.hurt = 0.16;
         if let Some(flicker) = &mut foe.flicker {
-            foe.hp -= damage * flicker.multiplier() + if flicker.rupture() { 0.4 } else { 0. };
+            foe.hp -= damage * flicker.multiplier() + if flicker.rupture(foe.rank) { 0.4 } else { 0. };
             if foe.hp > 0. {
-                let cue = if flicker.hit() { "flickerStun" } else { "flickerHurt" };
+                let cue = if flicker.hit(foe.rank) { "flickerStun" } else { "flickerHurt" };
                 let (x, z) = (foe.x, foe.z);
                 self.enemy_sound(cue, x, z);
             }
@@ -52,7 +52,7 @@ impl Run {
 
     pub(crate) fn lattice_down(&mut self, index: usize) {
         let foe = &mut self.host[index];
-        let (kind, x, z, lift) = (foe.kind, foe.x, foe.z, foe.lift);
+        let (kind, size, x, z, lift) = (foe.kind, foe.size(), foe.x, foe.z, foe.lift);
         let cue = if let Some(flicker) = &mut foe.flicker {
             flicker.die();
             "flickerDeath"
@@ -63,6 +63,6 @@ impl Run {
         };
         self.enemy_sound(cue, x, z);
         self.stain(x, z, Stain::Ichor, if kind == Kind::Husk { 1.02 } else { 0.58 });
-        self.burst([x, lift + kind.size() * 0.38, z], "#b43827", 14, 3.0);
+        self.burst([x, lift + size * 0.38, z], "#b43827", 14, 3.0);
     }
 }

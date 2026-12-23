@@ -3,20 +3,9 @@
 import { wrapMap, newCanvas, paper } from '../keel/ink.ts';
 import { createYard } from '../keel/yard.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
-import { enemySize, mix } from '../scene/shared.ts';
+import { enemySize } from '../scene/shared.ts';
 import { ironView, recoilPixels, type Pulse } from './kick.ts';
-import {
-  arrivalOf,
-  breadth,
-  exposure,
-  hot,
-  impactSparks,
-  lookOf,
-  motes,
-  pathAt,
-  spreadOf,
-  type Look,
-} from './shotProjection.ts';
+import { arrivalOf, impactSparks, lookOf, type Look } from './shotProjection.ts';
 import { ignition, muzzle } from './pose.ts';
 import type { WeaponState } from './guns.ts';
 
@@ -161,42 +150,19 @@ function target(ctx: Context, shots: readonly Pulse[], look: Look, t: number, ph
 // The lane is painted on a flat canvas, `lens` pixels to a metre a metre away.
 const lens = 380;
 function projectile(ctx: Context, state: WeaponState, shot: Pulse, look: Look, age: number, x: number, y: number) {
-  const arrival = arrivalOf(shot),
-    col = look.color,
+  const col = look.color,
     aimed = state.aim > 0.5;
-  const { head, tail, level } = exposure(shot, look, age, arrival);
-  if (age >= 0 && level > 0) {
+  const burn = 0.083 * Math.sqrt(look.punch);
+  if (!state.steady && age < burn) {
     const [px, py] = muzzle(ignition(state));
     const view = ironView(aimed, 432, state.gun, state.armory);
-    const burn = 0.083 * Math.sqrt(look.punch);
     for (const barrel of look.barrels) {
       const [bx, by] = barrel[aimed ? 1 : 0];
-      const startX = 384 + (px + 4 * bx - 384) * view.scale,
-        startY = view.y + (py + 4 * by) * view.scale;
-      if (!state.steady && age < burn)
-        light(ctx, startX, startY, 70 + 45 * look.punch, col, 0.5 * (1 - age / burn) ** 2);
-      for (const [right, up] of spreadOf(shot, look)) {
-        const k = lens / shot.distance;
-        const at = (u: number): [number, number] => [mix(startX, x + right * k, u), mix(startY, y - up * k, u)];
-        ctx.save();
-        ctx.globalAlpha = level;
-        const line = (weight: number, colour: string) =>
-          beam(ctx, ...at(tail), ...at(head), weight * look.width, colour);
-        line(14, col + '4a');
-        line(6, col);
-        line(2, hot);
-        ctx.restore();
-        if (state.steady) continue;
-        for (const [u, fallen, size, power] of motes(shot, look, age, arrival)) {
-          const [mx, my] = at(u);
-          const away = Math.max(0.55, pathAt(shot.distance, u) * shot.distance);
-          const radius = (breadth(look, away) * size * lens) / away;
-          light(ctx, mx, my + (fallen * lens) / away, radius, col, Math.min(1, 1.6 * power));
-        }
-      }
+      const at = [384 + (px + 4 * bx - 384) * view.scale, view.y + (py + 4 * by) * view.scale] as const;
+      light(ctx, ...at, 70 + 45 * look.punch, col, 0.5 * (1 - age / burn) ** 2);
     }
   }
-  const impact = age - arrival;
+  const impact = age - arrivalOf(shot);
   if (impact < 0 || impact >= 0.3) return;
   if (impact < 0.12)
     light(ctx, x, y, 78 * Math.sqrt(look.punch), col, (state.steady ? 0.2 : 0.82) * (1 - impact / 0.12));

@@ -18,10 +18,24 @@ export interface Volley {
   readonly finish: number;
 }
 
+/** How strong an enemy is, weakest first (`crates/mission/src/rank.rs`). */
+export type Rank = 'lesser' | 'minor' | 'major' | 'elite' | 'miniboss' | 'boss';
+/** The soldiers any faction fields: a carbine, a heavy carbine, a marksman's rifle. */
+export type SoldierClass = 'light' | 'heavy' | 'scout';
+
 /** The relay encounter adds these to the actor, without expanding the wreck roster. */
 export interface SoldierState {
   /** Ballistics from the simulation. Never re-aim a fired round to follow the camera. */
   rifle?: {
+    class: SoldierClass;
+    /** Whose armour, helmets and gun he wears. */
+    faction: 'Crimson' | 'Dorset' | 'Jovian' | 'Saturnian';
+    /** The Honorblade is out, from the first frame of its warning. */
+    blade: boolean;
+    /** How far the warning before a shot has run, 0 to 1. */
+    charge: number;
+    /** The warning's line has stopped following the player. */
+    locked: boolean;
     aim: [number, number, number];
     tracer: [number, number, number];
     fired: number | null;
@@ -50,6 +64,9 @@ export interface SoldierState {
     | 'crawl'
     | 'clutch'
     | 'sky';
+  /** Which of a quick fall's three takes he plays, and whether it is turned left for right. */
+  take?: number;
+  mirror?: boolean;
   limp?: boolean;
   finishSide?: -1 | 1;
   finishAt?: number;
@@ -78,6 +95,7 @@ export interface MissionEnemy extends SoldierState {
   readonly flicker?: FlickerState;
   readonly wounds?: readonly { readonly born: number; readonly j: number }[];
   readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier';
+  readonly rank: Rank;
   readonly x: number;
   readonly z: number;
   readonly id: number;

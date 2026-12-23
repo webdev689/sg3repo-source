@@ -1,7 +1,8 @@
 // A finish starts at the exact hit cell, even halfway through a drag or an outstretched hand.
 // Use the kit's body mask and the room's joint tracks. Gear already in flight keeps its own clock.
 import type { SoldierState } from '../../rules/enemies.ts';
-import type { Dorset, Pose } from './aftermathPack.ts';
+import type { Falls } from './aftermathLook.ts';
+import type { Pose } from './aftermathPack.ts';
 
 interface Point {
   x: number;
@@ -104,7 +105,7 @@ function movement(joints: Point[], actor: SoldierState, tick: number, blood: boo
 }
 
 /** The finishing shot's fall. Without `blood` the body comes down whole. */
-export function interrupt(pack: Dorset, p: Pose, actor: SoldierState, out: Uint32Array, blood: boolean) {
+export function interrupt(pack: Falls, p: Pose, actor: SoldierState, out: Uint32Array, blood: boolean) {
   if (p.elapsed === 0 && p.index === p.background) {
     pack.copy(p.index, out);
     return;

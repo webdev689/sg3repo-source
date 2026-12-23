@@ -67,7 +67,7 @@ fn the_archive_cannot_require_a_kill_two_corners_behind_you() {
     rig.ticks(120, IDLE);
     assert_eq!(rig.log.count("flickerFire"), 1);
     rig.at_archive();
-    assert_eq!(rig.run.host.len(), 10);
+    assert_eq!(rig.run.host.len(), 16);
     assert!(rig.run.host.iter().all(|enemy| enemy.flicker.is_none()));
     assert_eq!(rig.run.kills, 0);
     assert_eq!(rig.log.count("flickerDeath"), 0);

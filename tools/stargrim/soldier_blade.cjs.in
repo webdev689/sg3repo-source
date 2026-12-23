@@ -1,0 +1,131 @@
+// A soldier's Honorblade: twelve poses of the Deaths kit's own armoured body, in the facings of its other strips.
+// The blade leaves the left hip, goes up behind the head and is held there as the warning, then comes down across.
+// The kit has no swing of its own. Axes are the kit's: x to the wearer's left, y down, z forward, in native pixels.
+'use strict';
+const rigs = require('./Source/rig.cjs');
+const bank = require('./Source/load.cjs').load();
+const guns = require('./guns.cjs');
+const { hypot, max, min, abs, sqrt, cos, sin, round, PI } = Math;
+
+const add = (p, q, k = 1) => p.map((v, i) => v + q[i] * k);
+const dot = (p, q) => p.reduce((sum, v, i) => sum + v * q[i], 0);
+const lerp = (p, q, k) => add(p, add(q, p, -1), k);
+const unit = (p) => p.map((v) => v / max(1e-8, hypot(...p)));
+const across = (n, v) => unit(add(v, n, -dot(v, n)));
+
+// Two links from `a` towards `b`, bending on `guide`'s side: the joint, then the end.
+function reach(a, b, guide, upper, lower) {
+  const v = add(b, a, -1),
+    n = unit(v);
+  const d = min(upper + lower - 0.01, max(abs(upper - lower) + 0.02, hypot(...v)));
+  const m = (upper * upper - lower * lower + d * d) / (2 * d);
+  return [add(add(a, n, m), across(n, guide), sqrt(max(0, upper * upper - m * m))), add(a, n, d)];
+}
+
+const LENGTH = 26;
+// Hip height, lean, roll, shoulder twist, sword hand, blade, free hand, right and left foot, how much blade is out,
+// and whether it cuts the air on the way here.
+const POSES = [
+  [43.6, 0.1, -0.02, -0.35, [5.5, 41, 6], [0.25, 0.45, -0.9], [9, 41, 6], -2, 4, 0],
+  [44.2, 0.14, -0.03, -0.45, [4, 38, 9], [0.35, 0.35, -0.85], [9.5, 41, 5], -3, 5, 0.55],
+  [44.4, 0.1, 0, -0.2, [-4, 34, 13], [0.75, -0.15, 0.6], [9.5, 38, 7], -4, 5, 1],
+  [44.2, 0, 0.03, 0.25, [-10, 26, 10], [0.3, -0.8, 0.5], [9, 33, 11], -5, 6, 1],
+  [44.2, -0.08, 0.05, 0.55, [-11.5, 17, 4], [-0.35, -0.5, -0.8], [7, 29, 15], -6, 6, 1],
+  [44.8, -0.12, 0.06, 0.7, [-11.5, 14, 0], [-0.3, -0.35, -0.9], [6, 28, 16], -6, 6, 1],
+  [45.2, -0.14, 0.06, 0.78, [-11.5, 13.5, -1], [-0.25, -0.28, -0.95], [6, 28, 16], -6, 6, 1],
+  [46, 0.05, 0.03, 0.45, [-8, 23, 11], [-0.05, -0.76, 0.62], [8, 33, 12], -6, 8, 1],
+  [47.6, 0.32, -0.05, -0.35, [-1, 29, 17], [0.35, -0.15, 0.95], [11, 38, 3], -8, 10, 1, true],
+  [48.6, 0.42, -0.1, -0.75, [7, 42, 11], [0.75, 0.62, 0.2], [12, 39, -2], -9, 10, 1, true],
+  [47.6, 0.34, -0.08, -0.65, [8, 42, 9], [0.8, 0.55, -0.1], [12, 40, -1], -8, 9, 1],
+  [45, 0.18, -0.03, -0.3, [2, 38, 11], [0.6, 0.1, 0.75], [10, 39, 5], -5, 6, 1],
+];
+
+function stance([hy, lean, roll, twist, sword, , free, right, left], d) {
+  const yaw = (d * PI) / 4;
+  const chest = [16 * roll, hy - 16 * cos(lean), 16 * sin(lean)];
+  const limbs = [-1, 1].map((r) => {
+    // Bring the far boot in on a diagonal, where the pair would otherwise overlap.
+    const stride = (r < 0 ? right : left) * (cos(yaw) * sin(yaw) * r > 0.2 ? 0.6 : 1);
+    const B = [r * 5.9, 67.08, stride];
+    const [K] = reach([4.05 * r, hy, 0], B, [r * 0.22, 0, 1], 12.11, 12.11);
+    const shoulder = add(chest, [r * 8.31 * cos(twist), -0.35, -r * 8.31 * sin(twist)]);
+    const guide = r < 0 ? [-0.8, 0.5, -0.3] : [0.6, 0.9, -0.2];
+    const [E, hand] = reach(shoulder, r < 0 ? sword : free, guide, 8.19, 12.35);
+    return { B, K, footAngle: 0, shoulder, E, P: lerp(E, hand, 0.693), hand };
+  });
+  return { yaw, hy, hz: 0, lean, roll, tuck: 0.05, ground: 0, drop: 0, dx: 0, dy: 0, limbs };
+}
+
+const ink = (hex) => parseInt('ff' + hex.slice(4) + hex.slice(2, 4) + hex.slice(0, 2), 16) >>> 0;
+// Dorset's steel and light, as the player's own Honorblade wears them.
+const [grip, wrap, dark, steel, bright] = ['10121c', '3b2d52', '303442', '878e9b', 'cad0d4'].map(ink);
+const [light, pale] = ['bd94ff', 'e6d6ff'].map(ink);
+
+/** `look` is the body's appearance and `gun` the rifle slung on its back. Paints one facing of one pose, and says where
+ * the blade's tip is in it. */
+module.exports = function swing(look, gun) {
+  const body = rigs[look.faction](bank[look.faction], look);
+  const rifle = guns[gun];
+  return (f, d) => {
+    const pose = POSES[f];
+    const m = stance(pose, d);
+    const worn = body(m, d, 0, 0).frame;
+    const frame = worn.slice();
+    const near = new Float32Array(frame.length).fill(-Infinity);
+    const C = cos(m.yaw),
+      S = sin(m.yaw);
+    const depth = (p) => p[2] * C - p[0] * S;
+    // Something behind the body shows only past its outline.
+    function put(p, colour, front) {
+      const z = depth(p),
+        x = round(48 + C * p[0] + S * p[2]),
+        y = round(p[1] + z * 0.14);
+      if (x < 0 || x > 95 || y < 0 || y > 79) return;
+      const at = y * 96 + x;
+      if (z < near[at] || (!front && worn[at])) return;
+      near[at] = z;
+      frame[at] = colour;
+    }
+
+    // The rifle rides across his back, stock at the right hip.
+    const spine = [0, m.hy - 10 * cos(m.lean), 10 * sin(m.lean) - 7.5];
+    const along = unit([0.62, 0.75, -0.05]),
+      up = unit([0.75, -0.62, 0]);
+    for (const mesh of [rifle.body, rifle.loaded])
+      for (let n = 0; n < mesh.length; n += 4) {
+        const p = add(add(add(spine, along, mesh[n] - 10), up, mesh[n + 1]), [0, 0, 1], mesh[n + 2]);
+        put(p, mesh[n + 3], C < 0.35 && p[1] > 26);
+      }
+
+    const out = pose[9];
+    const hand = m.limbs[0].hand,
+      blade = unit(pose[5]),
+      flat = across(blade, [0, 0.3, 1]);
+    const end = add(hand, blade, LENGTH * out);
+    const tip = [48 + C * end[0] + S * end[2], end[1] + depth(end) * 0.14].map((v) => max(0, round(v)));
+    if (!out) return { frame, tip };
+    const front = depth(hand) > -1.5;
+    for (let s = -4; s <= LENGTH * out; s += 0.33) {
+      const guard = s >= 1 && s < 2;
+      const half = guard ? 2 : s < 1 ? 0 : s > LENGTH * 0.9 ? 0.4 : 1;
+      for (let e = -half; e <= half; e += 0.5) {
+        const shine = s > LENGTH * 0.45 && s < LENGTH * 0.6 ? bright : steel;
+        const metal = e > 0.4 ? light : e < -0.4 ? dark : shine;
+        put(add(add(hand, blade, s), flat, e), s < -3 ? wrap : s < 1 ? grip : guard ? steel : metal, front);
+      }
+    }
+    if (!pose[10]) return { frame, tip };
+    // The edge's path from the pose before, thinning out behind it.
+    const from = stance(POSES[f - 1], d).limbs[0].hand,
+      back = unit(POSES[f - 1][5]);
+    for (let a = 0; a < 1; a += 0.012) {
+      const root = lerp(from, hand, a),
+        way = unit(lerp(back, blade, a));
+      const thin = a > 0.6 ? 1 : a > 0.3 ? 2 : 3;
+      for (let s = LENGTH - 2 - 4 * a; s <= LENGTH + 1; s += 0.5)
+        if ((round(a * 83) + round(s * 2)) % thin === 0) put(add(root, way, s), s > LENGTH - 1 ? pale : light, true);
+    }
+    return { frame, tip };
+  };
+};
+module.exports.FRAMES = POSES.length;

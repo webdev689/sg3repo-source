@@ -207,7 +207,7 @@ impl Run {
             if foe.phased() || foe.hp <= 0.0 && foe.kind != Kind::Soldier || foe.t < 0.0 || foe.kind == Kind::Bulwark {
                 continue;
             }
-            let height = foe.lift + foe.kind.size() * 0.78 - self.crater_depth(foe.x, foe.z);
+            let height = foe.lift + foe.size() * 0.78 - self.crater_depth(foe.x, foe.z);
             let gap = hypot(&[flying.x - foe.x, flying.z - foe.z, max(0.0, flying.y - height)]);
             let damage = libm::ceil(8.0 * unit((4.8 - gap) / 4.1));
             if damage == 0.0 || damage.is_nan() {

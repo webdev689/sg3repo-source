@@ -27,7 +27,7 @@ fn the_opening_gives_control_back_before_the_first_shot_and_bounds_the_firing_li
     for story in [false, true] {
         let mut rig = section();
         rig.run.options.story = story;
-        assert_eq!(rig.run.host.len(), 10);
+        assert_eq!(rig.run.host.len(), 16);
         assert!(rig.run.host.iter().all(|foe| foe.kind == Kind::Soldier && foe.rifle.is_some()));
         rig.ticks(195, IDLE);
         assert_eq!(rig.log.count("dorsetShot"), 0);
@@ -41,7 +41,8 @@ fn the_opening_gives_control_back_before_the_first_shot_and_bounds_the_firing_li
                 assert_eq!(rig.run.cover_at(foe.x, foe.z), 0., "rifleman {} crossed a panel", foe.id);
             }
         }
-        assert_eq!(peak, if story { 1 } else { 2 });
+        // Two rifles and one Scout, or a single gun in the story.
+        assert_eq!(peak, if story { 1 } else { 3 });
         assert!(rig.log.count("dorsetShot") > 3);
         assert!(rig.run.player.hp < 100.);
         assert!(!rig.run.dead);
@@ -130,7 +131,7 @@ fn the_magazine_empties_before_the_reload_and_the_section_cannot_fire_during_fle
 fn the_relay_dead_survive_the_stage_change_and_only_settled_bodies_behind_the_camera_retire() {
     let mut rig = section();
     rig.run.host.clear();
-    for i in 0..17 {
+    for i in 0..31 {
         let index = rig.run.spawn(Kind::Soldier, 0., if i == 0 { -124. } else { -91. }, 0.);
         let foe = &mut rig.run.host[index];
         foe.hp = 0.;
@@ -142,10 +143,10 @@ fn the_relay_dead_survive_the_stage_change_and_only_settled_bodies_behind_the_ca
     let first = rig.run.host[0].id;
     let recent = rig.run.host[1].id;
     rig.enter(Step::Siege);
-    assert_eq!(rig.run.host.len(), 17 + 9);
+    assert_eq!(rig.run.host.len(), 31 + 20);
     rig.ticks(10, IDLE);
     let dead: Vec<_> = rig.run.host.iter().filter(|foe| foe.hp <= 0.).map(|foe| foe.id).collect();
-    assert_eq!(dead.len(), 15);
+    assert_eq!(dead.len(), 29);
     assert!(dead.contains(&first) && dead.contains(&recent));
 }
 
@@ -156,7 +157,7 @@ fn checkpoint_retry_restores_guards_and_both_routes_without_inheriting_the_old_t
     rig.run.dead = true;
     rig.act(&Act::Retry { flip_damage: false });
     assert_eq!(rig.run.step, Step::Pad);
-    assert_eq!(rig.run.host.len(), 10);
+    assert_eq!(rig.run.host.len(), 16);
     assert_eq!(rig.run.route.alerted, [false; 2]);
     assert!(rig.run.host.iter().all(|foe| !foe.wind && foe.rifle.unwrap().fired.is_none()));
     for (x, z) in [(-36., -114.), (34., -129.)] {
@@ -164,7 +165,7 @@ fn checkpoint_retry_restores_guards_and_both_routes_without_inheriting_the_old_t
         rig.command(Command::Use);
         rig.command(Command::Use);
     }
-    assert_eq!(rig.run.host.len(), 22);
+    assert_eq!(rig.run.host.len(), 40);
     assert!(rig.run.host.iter().all(|foe| foe.kind == Kind::Soldier));
     assert_eq!(rig.log.count("skitter"), 0);
 }
@@ -183,7 +184,7 @@ fn each_starter_can_reach_extraction_after_the_surface_checkpoint() {
             let _ = pilot.run.drain();
         }
         assert_eq!(pilot.run.step, Step::Extract, "stranded with {gun:?}");
-        assert_eq!(pilot.run.kills, 68, "unresolved soldiers with {gun:?}");
+        assert_eq!(pilot.run.kills, 128, "unresolved soldiers with {gun:?}");
         assert!(pilot.run.host.iter().all(|foe| foe.kind == Kind::Soldier && foe.hp <= 0.));
     }
 }
@@ -202,20 +203,23 @@ fn fletcher_hits_the_panthers_and_every_runner_even_with_all_three_waves_alive()
         rig.tick(IDLE);
     }
     assert_eq!(rig.run.step, Step::Strafe);
-    assert_eq!(rig.run.host.len(), 46);
+    assert_eq!(rig.run.host.len(), 88);
     let mut fixed = [None; 60];
     fixed[0] = Some([0., -147.]);
     fixed[7] = Some([-10., -149.]);
     fixed[14] = Some([10., -149.]);
     let mut slots = fixed.map(|target| target.is_some());
+    let mut doubled = 0;
     for foe in &rig.run.host {
         let time = foe.kill_at.expect("a scheduled impact");
         let slot = ((time - 1.55) * 20.8 - 0.28).round() as usize;
-        assert!(!slots[slot]);
+        doubled += usize::from(slots[slot]);
         slots[slot] = true;
         assert!(rig.run.fletcher[slot].is_some());
         assert!((time - (1.55 + (0.14 + slot as f64 * 0.5) / 10.4)).abs() < 1e-12);
     }
+    // 57 rounds have a runner each. The 31 beyond them share the nearest round's blast.
+    assert_eq!(doubled, 88 - 57);
     let start = rig.run.t;
     for _ in 0..6 * 60 {
         rig.tick(IDLE);
@@ -227,7 +231,7 @@ fn fletcher_hits_the_panthers_and_every_runner_even_with_all_three_waves_alive()
             }
         }
     }
-    assert_eq!(rig.run.kills, 46);
+    assert_eq!(rig.run.kills, 88);
     for foe in &rig.run.host {
         let delay = foe.down_at.unwrap() - start - foe.kill_at.unwrap();
         assert!((0.0..=1. / 60. + 1e-8).contains(&delay));
@@ -250,7 +254,7 @@ fn an_oversized_formation_cannot_steal_a_round_from_the_lead_panther() {
         rig.run.spawn(Kind::Soldier, f64::from(i) - 29., -125., 0.);
     }
     rig.enter(Step::Strafe);
-    assert_eq!(rig.run.host.iter().filter(|foe| foe.kill_at.is_some()).count(), 57);
+    assert_eq!(rig.run.host.iter().filter(|foe| foe.kill_at.is_some()).count(), 58);
     assert!(rig.run.fletcher.iter().all(Option::is_some));
     assert_eq!(rig.run.fletcher[0], Some([0., -147.]));
 }
@@ -260,7 +264,7 @@ fn an_occupied_gate_changes_before_first_sight_and_never_after() {
     let mut rig = section();
     rig.run.host.clear();
     rig.enter(Step::Siege);
-    for i in 0..9 {
+    for i in 0..20 {
         let enemy = &rig.run.host[i];
         assert!(enemy.t < 0.);
         // A player who boosted to the entry lane after the wave was scheduled.
@@ -300,7 +304,7 @@ fn the_last_files_do_not_enter_on_top_of_an_earlier_rifleman() {
                 }
             }
         }
-        assert_eq!(arrivals, 23);
+        assert_eq!(arrivals, 40);
     }
 }
 
@@ -325,7 +329,7 @@ fn the_same_sentries_wait_through_the_exit_shot_or_a_skip() {
         rig.start(Step::Exit);
         rig.run.enter(Step::Emerge);
         let before = rig.run.host.clone();
-        assert_eq!(before.len(), 10);
+        assert_eq!(before.len(), 16);
         assert!(
             before.iter().all(|guard| guard.kind == Kind::Soldier && guard.status == Status::Idle && guard.t >= 0.)
         );
@@ -341,10 +345,10 @@ fn the_same_sentries_wait_through_the_exit_shot_or_a_skip() {
 }
 
 #[test]
-fn contact_breaks_the_lock_and_the_whole_warning_plays_before_a_fresh_burst() {
+fn contact_breaks_the_lock_for_the_blade_and_the_whole_warning_plays_before_a_fresh_burst() {
     let mut rig = section();
     rig.run.host.clear();
-    rig.run.player.z = -112.;
+    rig.run.player.z = -109.;
     let id = rig.run.spawn(Kind::Soldier, 0., -114., 0.);
     rig.run.host[id].cool = 0.;
     rig.until(0.25, IDLE, |run| run.host[0].wind);
@@ -353,8 +357,11 @@ fn contact_breaks_the_lock_and_the_whole_warning_plays_before_a_fresh_burst() {
     rig.tick(IDLE);
     assert!(!rig.run.host[0].wind);
     assert_eq!(rig.log.count("dorsetShot"), 0);
-    rig.until(2., IDLE, |run| run.host[0].wind);
-    assert!(rig.run.near(rig.run.host[0].x, rig.run.host[0].z) >= 1.85);
+    rig.until(0.25, IDLE, |run| run.host[0].rifle.unwrap().blade);
+    // Out of the blade's reach, he raises the rifle again.
+    rig.run.player.z = -100.;
+    rig.until(4., IDLE, |run| run.host[0].wind && !run.host[0].rifle.unwrap().blade);
+    assert_eq!(rig.run.player.hp, 100.);
     rig.ticks(40, IDLE);
     assert_eq!(rig.log.count("dorsetShot"), 0);
     rig.ticks(2, IDLE);
@@ -371,17 +378,19 @@ fn a_pack_landing_forces_clearance_in_open_ground_against_panels_and_in_corners(
         (rig.run.player.x, rig.run.player.z) = (px, pz);
         let id = rig.run.spawn(Kind::Soldier, x, z, 0.);
         rig.run.host[id].cool = 0.;
-        for _ in 0..90 {
+        for _ in 0..240 {
+            rig.run.player.hp = 100.;
             rig.tick(IDLE);
             let guard = &rig.run.host[0];
             assert_eq!(rig.run.cover_at(guard.x, guard.z), 0.);
             assert!((-43.6..=43.6).contains(&guard.x) && (-140.6..=-89.4).contains(&guard.z));
-            if guard.wind {
+            if guard.wind && !guard.rifle.unwrap().blade {
                 assert!(rig.run.near(guard.x, guard.z) >= 1.85);
                 break;
             }
         }
-        assert!(rig.run.host[0].wind, "guard trapped at ({x}, {z})");
+        let guard = &rig.run.host[0];
+        assert!(guard.wind && !guard.rifle.unwrap().blade, "guard trapped at ({x}, {z})");
         assert_eq!(rig.log.count("dorsetShot"), 0);
     }
 }

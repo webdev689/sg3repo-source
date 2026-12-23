@@ -9,6 +9,7 @@ import type { Gun, Step } from '../run.ts';
 import { gold, ink, rect, red, text, white } from './draw.ts';
 import { drawUtilityEffect } from '../arms/utilityEffects.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
+import { drawPlates, platesOf } from './plates.ts';
 import { Arms } from './elsewhere.ts';
 import { drawFieldArms } from './fieldArms.ts';
 import { compactRange } from './compactRange.ts';
@@ -87,6 +88,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const { pending, current, ready, waypoints, live, boss } = navigation(run, target, !!profile.drill);
   const meter = s === 'boss' && boss;
   damageFilm();
+  drawPlates(ctx, platesOf(run, g, edge, !!profile.drill));
   damageNumbers(!!meter);
   drawFieldArms(state, orbitalWrist);
   feedback();

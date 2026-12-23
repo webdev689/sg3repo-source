@@ -54,11 +54,18 @@ const wet = ['#260f1e', '#470f20', '#781427', '#a41b29', '#ce2a2d', '#f3573a', '
 
 // Use the rig's own painted silhouette, keeping untouched shared cels immutable.
 // A hit reopens the same side of a wound. Only the first twelve wet ticks change its run.
-export function scarred(g: G, source: Picture, sites: Cut[], time: number, h: number, foot: number) {
+export function scarred(
+  g: G,
+  source: Picture,
+  sites: Cut[],
+  time: number,
+  h: number,
+  foot: number,
+  cel = exposure(source),
+) {
   const last = sites.at(-1)!;
   const tick = Math.min(12, Math.floor((time - last.born) * 20));
   const previous = wounds.get(last);
-  const cel = exposure(source);
   if (previous && previous.source === source && previous.tick === tick && previous.cel === cel) return previous.painted;
   const painted = previous?.painted ?? new OffscreenCanvas(source.width, source.height);
   const b = painted.getContext('2d')!;

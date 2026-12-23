@@ -49,6 +49,7 @@ fn attack_clock(phase: u32, age: f64) -> f64 {
     ramp * CONTACT
 }
 
+mod bite;
 pub mod mesh;
 pub(crate) mod navigation;
 pub(crate) mod routing;
@@ -256,7 +257,7 @@ impl Run {
                             self.smash_cover(x, z);
                         }
                     } else if within_reach {
-                        self.harm(foe.x, foe.z, harm(bug));
+                        self.harm(foe.x, foe.z, foe.rank.might() * harm(bug));
                     }
                 }
             }
@@ -280,10 +281,7 @@ impl Run {
         let obstructed = dist < 1.5 && blocked(self, foe) || bug && dist < 1.1 && melee_panel(self, foe).is_some();
         let can_strike = !obstructed && (!bug || within_reach);
         if can_strike && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && !self.stage.strafe {
-            foe.status = Status::Attack;
-            foe.dealt = false;
-            foe.age = 0.0;
-            self.enemy_sound(if bug { "skitter" } else { "husk" }, foe.x, foe.z);
+            self.bite(foe, bug);
         } else if (obstructed || dist > if bug { 0.78 } else { 1.05 }) && !self.stage.stand_down {
             let mut speed = self.pace(foe, bug);
             let flank = if bug && dist > 3.0 {

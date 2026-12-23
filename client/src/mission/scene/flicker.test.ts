@@ -69,7 +69,6 @@ function scene() {
     cam: { x: 8.6, y: 4.03, z: 149.3, yaw: 0, pitch: 0 },
     quad: (...args) => quads.push(args),
     light: (...args) => lights.push(args),
-    streak() {},
     glow: (...args) => glows.push(args),
     rod: (...args) => rods.push(args),
     tri: (...args) => facets.push(args),
