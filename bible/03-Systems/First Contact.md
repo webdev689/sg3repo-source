@@ -35,6 +35,7 @@ code:
   - client/src/mission/wreck/walkOssuary.ts
   - client/src/mission/wreck/walkGrowth.ts
   - client/src/mission/wreck/walkMarks.ts
+  - client/src/mission/wreck/walkShapes.ts
   - client/src/mission/wreck/walkStamps.ts
   - client/src/mission/wreck/ductMount.ts
   - client/src/mission/scene/echoes.ts
@@ -82,10 +83,10 @@ Between the landmarks each passage has its own set pieces ([[The Intro Gets a Fu
 
 | Passage | What the player walks past |
 | --- | --- |
-| Triage | The ward as its last shift left it: a telephone off its hook, a rack one stretcher short, a tag board, drips, seats with a foil blanket, a cut stretcher on its hoist, a stripped dispensary, and hands that climb to a vent. |
-| Pumps | Plant that still runs: gauges, valves, levers, a joint that vents, a patched pipe that drips, a pool, a chained impeller, and the feeds to the power bay. |
-| Quarantine | A wash arch, a rack one suit short, two cells welded shut and pushed at from inside, torn sheeting, and the first of the growth. |
-| Ossuary | Lamps, burial drawers, hanging cloths and a wall of candles. Past the torn roof the growth covers the walls, with a pulse that runs to the vault and a door burst from inside. |
+| Triage | The ward as its last shift left it: a bed's curtain torn off its rings, a telephone off its hook, a rack one stretcher short, a tag board, drips, seats with a foil blanket, three X-rays of one chest that end full of growth, a cut stretcher on its hoist, a stripped dispensary, hands that climb to a vent, and two beds dragged off the hatch they had barred. |
+| Pumps | Plant that still runs: gauges, valves, levers, a joint that vents, sight glasses that trade their water, a patched pipe that drips, a tool board with three tools back in place, the plant's diagram lighting the way to the power bay, a pool, a chained impeller, and the feeds. |
+| Quarantine | A wash arch, a rack one suit short, a warning sign half scrubbed off with the bucket left under it, two cells welded shut and pushed at from inside, an isolator whose gloves breathe outward, torn sheeting, the first of the growth, and a rack of samples with one burst. |
+| Ossuary | Lamps, burial drawers with one never pushed home, hanging cloths, a wall of names whose last column stops partway, and a wall of candles. Past the torn roof, helmets set down in a row with one lamp still lit; then the growth covers the walls, with a pulse that runs to the vault and a door torn open from inside. |
 
 **Search Four's trail** runs through all four: the squad's number and an arrow on the wall, a light stick under each.
 They stand at Z 416, 263, 84 and 40, and get worse the deeper they go: the third is wiped by a hand, and the last was
@@ -103,6 +104,7 @@ Rules for a new piece:
 - Nothing is solid: the room owns collision. `wreck/duct.test.ts` keeps every piece, still or moving, out of the space
   the pilot's camera reaches. Only falling water and grit pass through it.
 - It hangs on the frames of `wreck/ductMount.ts`, on one flat stretch between two ribs, never across a crease.
+- What hangs, sags or bulges is a `loft` or a `dent` of `wreck/walkShapes.ts`, never a flat board.
 - What moves takes its time from `walkLife`, which holds it at rest with reduced motion. No lamp flashes more than
   three times in a second (`wreck/walk.test.ts`).
 - One point light shows at a time, so a piece's own light stays clear of the fault lights and the rooms'.

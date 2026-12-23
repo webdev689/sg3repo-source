@@ -1,16 +1,18 @@
 // The Ossuary's long walk: lamps kept at its door, the ship's dead filed in the wall, cloth hung under the crown, the
-// search team's last mark, and from the torn deck on, growth that beats toward the vault.
+// search team's last mark, the names of the dead, a row of helmets, and from the torn deck on, growth that beats toward
+// the vault.
 import type { G, Point } from '../render/g.ts';
 import { section } from '../passages.ts';
 import { spike } from './crystal.ts';
 import { along, crown, deckMark, fitting, mount, over } from './ductMount.ts';
 import { bone, brass, mark, plate } from './insignia.ts';
-import { black, copper, dark, edge, iron, rope, seed, steel, warm, wire } from './kit.ts';
+import { black, copper, dark, edge, iron, rope, seed, steel, tint, warm, wire } from './kit.ts';
 import { stamp } from './stamps.ts';
 import { pulse, vein } from './walkGrowth.ts';
 import { markLife, searchMark } from './walkMarks.ts';
 import type { Life, Piece } from './walk.ts';
-import { gouge, puddle } from './walkStamps.ts';
+import { loft } from './walkShapes.ts';
+import { gouge, names, puddle } from './walkStamps.ts';
 
 interface Flame {
   readonly z: number;
@@ -79,7 +81,9 @@ function candles(g: G, z: number, side: number, wide: number, set: ReturnType<ty
     bar(lamp.u, lamp.foot, 0.14, lamp.u, lamp.y, 0.14, 0.036, c, 6);
     bar(lamp.u, lamp.foot, 0.14, lamp.u, lamp.foot + 0.016, 0.14, 0.06, '#9c8867', 7);
     bar(lamp.u, lamp.y, 0.14, lamp.u, lamp.y + 0.025, 0.14, 0.006, black, 3);
-    // Smoke has been climbing this paint for a long time.
+    // Wax over the shelf's lip, and smoke that has been climbing this paint for a long time.
+    if (i % 2 === 0)
+      bar(lamp.u + 0.03, lamp.foot, 0.235, lamp.u + 0.03, lamp.foot - 0.07 - (i % 5) * 0.03, 0.238, 0.014, c, 5);
     sheet(lamp.u, lamp.y + 0.26, 0.05, 0.34, 0.012, '#1d2028');
   }
 }
@@ -109,11 +113,26 @@ function niches(g: G) {
         const open = side > 0 ? i === 1 && j === 1 : i === 0 && j === 0;
         slab(u, y, 1.06, 0.84, 0.08, i === j ? '#51483d' : '#475059');
         if (open) {
-          // Drawn out a hand's width, and nothing in it but the cloth.
+          // Drawn out a hand's width, and never pushed home.
           sheet(u, y, 0.92, 0.7, 0.084, black);
-          slab(u, y - 0.29, 0.88, 0.07, 0.22, iron);
-          g.tri(at(u - 0.36, y - 0.25, 0.1), at(u + 0.2, y - 0.25, 0.22), at(u - 0.1, y - 0.02, 0.1), '#6a6553');
-          g.tri(at(u + 0.2, y - 0.25, 0.22), at(u + 0.38, y - 0.25, 0.1), at(u - 0.1, y - 0.02, 0.1), '#57523f');
+          slab(u, y - 0.31, 0.88, 0.05, 0.235, iron);
+          // Feet first, wrapped and tied. Whoever drew it out folded the cloth back over.
+          for (const k of [-0.115, 0.115])
+            loft(
+              g,
+              at,
+              [
+                [u + k * 0.86, y - 0.02, 0.13, 0.035, 0.03],
+                [u + k * 0.9, y - 0.05, 0.13, 0.075, 0.07],
+                [u + k, y - 0.13, 0.12, 0.105, 0.1],
+                [u + k * 1.25, y - 0.23, 0.115, 0.13, 0.105],
+                [u + k * 1.9, y - 0.285, 0.11, 0.2, 0.11],
+              ],
+              k < 0 ? '#6f6751' : '#645d49',
+              10,
+            );
+          for (const h of [0.15, 0.2]) bar(u - 0.24, y - h, 0.19, u + 0.24, y - h + 0.02, 0.19, 0.012, '#3f3024', 4);
+          sheet(u + 0.02, y - 0.22, 0.05, 0.08, 0.232, bone);
           continue;
         }
         slab(u, y, 0.88, 0.66, 0.12, i === j ? '#6b5a43' : plate);
@@ -208,11 +227,20 @@ function burst(g: G) {
   slab(0, 1.72, 2.3, 3.16, 0.07, iron);
   sheet(0, 1.66, 1.82, 2.86, 0.074, '#0a0d14');
   for (const k of [-1, 1]) {
-    bar(k * 1.0, 0.1, 0.12, k * 1.0, 3.2, 0.12, 0.075, brass, 6);
+    bar(k * 1.0, 0.1, 0.12, k * 1.0, 3.2, 0.12, 0.06, '#6b563f', 6);
     // Each leaf folded back against its own hinge.
     const leaf = (y: number, f: number, d: number) => at(k * (0.93 - f), y, d);
-    g.quad(leaf(0.2, 0, 0.12), leaf(3.02, 0, 0.12), leaf(2.72, 0.42, 0.24), leaf(0.42, 0.34, 0.25), plate);
-    g.tri(leaf(2.72, 0.42, 0.24), leaf(1.64, 0.66, 0.2), leaf(0.42, 0.34, 0.25), edge);
+    // The free edge tore rather than bent, in teeth as long as a hand.
+    const torn = seed(290 + k);
+    const lip = Array.from({ length: 12 }, (_, i) => {
+      const y = 0.3 + (i * 2.6) / 11;
+      return leaf(y, 0.3 + 0.24 * Math.sin((i * Math.PI) / 11) + (i % 2 ? 0.13 : 0) * torn(), 0.2 + 0.04 * torn());
+    });
+    for (let i = 1; i < 12; i++) {
+      const [y0, y1] = [0.2 + ((i - 1) * 2.82) / 11, 0.2 + (i * 2.82) / 11];
+      g.quad(leaf(y0, 0, 0.12), leaf(y1, 0, 0.12), lip[i]!, lip[i - 1]!, i % 3 ? plate : tint(plate, 0.86));
+      g.rod(lip[i - 1]!, lip[i]!, 0.012, edge, 4);
+    }
     for (const y of [0.6, 1.66, 2.72]) bar(k * 0.94, y - 0.1, 0.14, k * 0.94, y + 0.1, 0.14, 0.05, steel, 6);
   }
   slab(0, 3.25, 2.36, 0.16, 0.17, dark);
@@ -226,13 +254,59 @@ function burst(g: G) {
   }
 }
 
+const namesZ = 36,
+  helmetZ = -4;
+
+/** The names of the drawers' dead, and of the ones there was no drawer for. */
+function roll(g: G) {
+  const { sheet, slab, bar } = fitting(g, mount(namesZ, 1));
+  slab(0, 1.92, 3.3, 2.06, 0.06, iron);
+  sheet(0, 1.92, 3.14, 1.83, 0.064, names());
+  slab(0, 3.02, 2.2, 0.09, 0.2, dark);
+  sheet(0, 2.97, 2.06, 0.03, 0.203, warm);
+  slab(0, 0.84, 3.3, 0.07, 0.24, '#4a3b2c');
+  // The tool it was cut with, under the last name.
+  bar(1.02, 0.9, 0.15, 1.24, 0.9, 0.19, 0.016, steel, 5);
+  bar(1.24, 0.9, 0.19, 1.36, 0.9, 0.21, 0.026, '#7a5b3a', 6);
+}
+
+const helmets = [-2.3, -1.62, -0.95, -0.27, 0.42, 1.78];
+
+/** Helmets set down along the wall, one gap in the row, all of them facing the way the growth came. */
+function row(g: G) {
+  const at = mount(helmetZ, -1);
+  const { sheet, bar } = fitting(g, at);
+  for (const [i, u] of helmets.entries()) {
+    const c = ['#5d6c74', '#6d5c46', '#4f5f69'][i % 3]!;
+    loft(
+      g,
+      at,
+      [
+        [u, 0.36, 0.24, 0.05, 0.05],
+        [u, 0.33, 0.24, 0.115, 0.12],
+        [u, 0.23, 0.24, 0.155, 0.165],
+        [u, 0.1, 0.24, 0.15, 0.16],
+        [u, 0.03, 0.24, 0.12, 0.13],
+      ],
+      c,
+      10,
+    );
+    sheet(u, 0.2, 0.2, 0.1, 0.412, i === 3 ? '#0d141a' : '#24424c');
+    sheet(u - 0.04, 0.225, 0.07, 0.02, 0.415, i === 3 ? steel : '#7fa3a6');
+    bar(u + 0.15, 0.25, 0.27, u + 0.15, 0.25, 0.36, 0.024, dark, 6);
+    if (i % 2) sheet(u, 0.31, 0.03, 0.05, 0.36, copper);
+  }
+}
+
 export const ossuary: readonly Piece[] = [
   { z: 60, draw: threshold },
   { z: 47.9, draw: niches },
   { z: 45, draw: hangers },
   { z: 39.6, draw: last },
+  { z: namesZ, draw: roll },
   { z: 31.9, draw: (g) => candles(g, 31.9, 1, 2.6, wall) },
   { z: 31.4, draw: (g) => deckMark(g, puddle(1), 1.7, 31.4, 0.9, 0.7, 0.4) },
+  { z: helmetZ, draw: row },
   { z: -8, draw: (g) => growth(g, -5, -18) },
   { z: -20, draw: (g) => growth(g, -18, -32) },
   { z: -28.2, draw: burst },
@@ -264,6 +338,14 @@ export const ossuaryLife: Life = (g, t, far, steady) => {
     g.tile(stamp(id), p(-0.56, h, 0), p(0.56, h, 0), p(0.56, 3.4, sway), p(-0.56, 3.4, sway * 0.7));
   }
   markLife(g, 39.6, 1, 0.42, t);
+  if (Math.abs(g.cam.z - namesZ) < 15) g.glow(...mount(namesZ, 1)(0, 2.7, 0.24), 1.9, warm, 0.2);
+  // One helmet's lamp has not run down.
+  if (Math.abs(g.cam.z - helmetZ) < 17) {
+    const low = 0.5 + 0.12 * Math.sin(t * 1.9) * Math.sin(t * 0.6);
+    const at = mount(helmetZ, -1);
+    g.glow(...at(helmets[5]! + 0.15, 0.25, 0.4), 0.4, warm, low);
+    g.glow(...at(helmets[5]! + 0.15, 0.2, 0.75), 1.5, warm, 0.3 * low);
+  }
   if (g.cam.z > 14) return;
   const beat = steady ? 0.62 : (t % (period * 3)) / (period * 3);
   for (const [side, z0, z1, y, r, id] of course)

@@ -1,6 +1,8 @@
 // What the sound bench (bench.ts) plays and measure.ts measures: the opening film's score, and the game's own score
 // told what the game tells it, at the rules' own cadences: a walking step every 0.46 s and a running one every 0.31 s
 // (crates/mission/src/tick.rs), and the Crimson's round every 0.32 s and its reload (crates/mission/src/tables.rs).
+import { caption, spanFor } from '../../client/src/platform/directions.ts';
+import { SOUNDS } from '../../client/src/platform/soundSheet.ts';
 
 /** What a moment tells the game's score, by its commands (`ScoreCommand`, client/src/platform/messages.ts): of the
  *  rescue, the phase its pose has come to, which the bench places. */
@@ -18,7 +20,13 @@ export type Told =
   | { readonly kind: 'home'; readonly action: 'transmit' | 'stop' | number }
   | {
       readonly kind: 'blurb';
-      readonly line: { speaker: string; text: string; duration: number; channel: 'near' | 'radio' | 'recording' };
+      readonly line: {
+        speaker: string;
+        text: string;
+        script?: string;
+        duration: number;
+        channel: 'near' | 'radio' | 'recording';
+      };
     }
   | {
       readonly kind: 'aftermath';
@@ -47,6 +55,11 @@ const say = (speaker: string, channel: 'near' | 'radio' | 'recording', text: str
   kind: 'blurb',
   line: { speaker, channel, text, duration },
 });
+/** A recorder's line as its script has it, its sounds between stars (client/src/mission/dialogue.ts). */
+const play = (speaker: string, script: string): Told => ({
+  kind: 'blurb',
+  line: { speaker, channel: 'recording', script, text: caption(script), duration: spanFor(script, 'Four', 0, true) },
+});
 const fall = (actor: number, take: string, x: number, z: number): Told => ({
   kind: 'aftermath',
   cue: { actor, take, direction: 0, at: [x, z], gain: take === 'wound' ? 0.29 : 0.56 },
@@ -66,6 +79,49 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   pumps: { seconds: 24, at: [[0, cue('pumps')]] },
   quarantine: { seconds: 24, at: [[0, cue('quarantine')]] },
   walk: { seconds: 20, at: [[0, cue('wreck')], ...every('step', 2, 20, 0.46)] },
+  // Out on the flats: a walk, a run, a run under fire and one soldier's steps close by, over the wind and the music.
+  outside: {
+    seconds: 20,
+    at: [
+      [0, cue('sky')],
+      ...every('step', 1.5, 7, 0.46),
+      ...every('step', 7, 16, 0.31),
+      ...every('plasma', 11, 14, 0.32),
+      ...every('foe.soldierStep', 16.5, 19, 0.46),
+    ],
+  },
+  // Three jumps into the boost: the jets fire just after the feet leave and the feet land 1.1 s after that
+  // (crates/mission/src/traversal/flight.rs), the last landing hard.
+  boost: {
+    seconds: 14,
+    at: [
+      [0, cue('sky')],
+      ...every('step', 1, 2.2, 0.31),
+      ...[2.5, 6, 9.5].flatMap((from): [number, Told][] => [
+        [from, effect('boot')],
+        [from + 0.2, effect('dash')],
+        [from + 1.3, effect('landing')],
+        ...every('step', from + 1.7, from + 3.1, 0.31),
+      ]),
+    ],
+  },
+  // The two recorders with a creature on them, each picked up in the quiet of the wreck.
+  recorder: {
+    seconds: 22,
+    at: [
+      [0, cue('signal')],
+      [1.5, effect('tag1')],
+      [
+        2.2,
+        play(
+          'Iles',
+          'Reyes? I don’t want to die in here. Please, I don’t want to *Lattice screeching and human scream*',
+        ),
+      ],
+      [12, effect('tag3')],
+      [12.7, play('Reyes', '*static* Seek us. *screeching*')],
+    ],
+  },
   // Each of the four rooms for longer than its music, a take of 19 or 38 s, to hear what is left after it.
   survey: { seconds: 45, at: [[0, cue('survey')]], flyover: true },
   gallery: { seconds: 45, at: [[0, cue('wreck')]] },
@@ -254,43 +310,37 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   bulwark: {
     seconds: 46,
     at: [
-      [0, cue('hunt')],
-      [9.7, cue('bulwark')],
-      [9.7, effect('awakening')],
-      [10.82, effect('roar')],
-      [13, effect('bwWindup')],
-      [14, effect('bwSlam')],
-      ...every('plasma', 16, 26, 0.32),
-      [27, effect('bwDeath')],
-      [31.4, cue('release')],
+      [0, cue('signal')],
+      [3, cue('bulwark')],
+      [3, effect('awakening')],
+      [4.12, effect('roar')],
+      ...every('foe.bulwarkStep', 7, 9.5, 1.1),
+      [10, foe('bwWindup', 0, -9)],
+      [11.4, foe('bwSlam', 0, -5)],
+      ...every('plasma', 13, 18, 0.32),
+      ...every('bwHit', 13.05, 18, 0.32),
+      [18.1, foe('bwCrack', 0, -8)],
+      [18.6, foe('bwOpen', 0, -8)],
+      [18.7, foe('bwRage', 0, -8)],
+      [22, foe('bwSeed', 0, -8)],
+      [24, foe('bwHatch', -3, -6)],
+      [24.6, foe('husk', -3, -5)],
+      [26, foe('bwWindup', 0, -8)],
+      [27.4, foe('bwSlam', 0, -4)],
+      ...every('plasma', 29, 32, 0.32),
+      ...every('bwHit', 29.05, 32, 0.32),
+      [32.4, effect('bwDeath')],
+      [37, cue('release')],
     ],
   },
 };
 
-/** Each effect the rules and the score name, but the soldiers' falls and Fletcher's pass, which play by their own
- *  paths in `siege`: each heard alone, as the rules ask it, for this long. Of each fitted gun its first frame, whose
- *  takes its second plays faster, and of the blade one maker's. */
-export const EFFECT_SECONDS = 4;
-// prettier-ignore
-const GUNS = [
-  'Claret', 'Sanguine', 'Rouge', 'Insurgent', 'Carmine', 'Horizon', 'Firmament', 'Oracle', 'Warden', 'Undertow',
-  'Furrow', 'Thresher', 'Solstice', 'Sickle', 'Equinox', 'Sentry', 'Barrage', 'Longwatch', 'Breacher', 'Marshal',
-];
-// prettier-ignore
-export const EFFECTS: readonly string[] = [
-  ...GUNS.flatMap((gun) => [`fire${gun}0`, `reload${gun}0`]),
-  'alarm', 'auto', 'awakening', 'beaconDraw', 'beaconDrop', 'beaconLock', 'beam', 'bladeAerialCrimson',
-  'bladeDrawCrimson', 'bladeHeavyCrimson', 'bladeImpactCrimson', 'bladeLight1Crimson', 'bladeLight2Crimson',
-  'bladeLight3Crimson', 'bladeQuickCrimson', 'bladeSheatheCrimson', 'bladeSprintCrimson', 'blast', 'blindTap',
-  'boot', 'buzz', 'bwCrack', 'bwDeath', 'bwDeathR', 'bwHatch', 'bwHit', 'bwOpen', 'bwRage', 'bwSeed', 'bwSlam',
-  'bwWindup', 'clear', 'click', 'cloth', 'comm', 'convoy', 'court.hold', 'court.step', 'court.ward', 'crack',
-  'dash', 'deploy', 'doorBreak', 'doorHit1', 'doorHit2', 'doorHit3', 'doorHit4', 'doorHit5', 'doorRush',
-  'dorsetReload', 'dorsetShot', 'down', 'ductLeft', 'ductRight', 'equip', 'fight.defeat', 'fight.low', 'fight.near',
-  'fight.pick', 'fight.ready', 'flesh', 'flickerCharge', 'flickerDeath', 'flickerFire', 'flickerHurt',
-  'flickerIdle', 'flickerShift', 'flickerStun', 'flyby', 'foe.bulwarkStep', 'foe.huskStep', 'foe.skitterRun',
-  'foe.soldierStep', 'fragBurst', 'fragDraw', 'fragHit', 'fragRelease', 'gate', 'gatling', 'gun', 'hatchDrag',
-  'heal', 'hit', 'hullFlex', 'husk', 'landing', 'lock', 'looseGlass', 'loot.land', 'magout', 'move.crouch',
-  'nestRustle', 'plasma', 'reloadCrimson', 'reloadDorset', 'reloadGatling', 'reloadJovian', 'reloadSaturnian',
-  'ricochet', 'rise', 'roar', 'rupture', 'scrape', 'skitter', 'skitterDown', 'step', 'supply', 'tag1', 'tag2',
-  'tag3', 'throw', 'transmat', 'trauma', 'ventEast', 'ventWest', 'weak', 'wireSnap',
-];
+/** Each sound of the sheet, heard alone for this long, but those that play by a path of their own: the soldiers' falls
+ *  and Fletcher's pass in `siege`, the flight's in `survey`, the field tools' and the menus'. Of each fitted gun its
+ *  first frame, whose takes its second plays faster, and of the blade one maker's. */
+export const EFFECT_SECONDS = 6;
+const ELSEWHERE = /^(?:utility\.|menu\.|court\.(?:buy|refuse)$|(?:soldierFall|panthers|strafe|survey)$)/;
+/** What the game asks for the sheet's sound `name` by. */
+export const asked = (name: string): string =>
+  SOUNDS[name]!.recording ? name : name.startsWith('blade') ? name + 'Crimson' : name + '0';
+export const EFFECTS: readonly string[] = Object.keys(SOUNDS).filter((name) => !ELSEWHERE.test(name));

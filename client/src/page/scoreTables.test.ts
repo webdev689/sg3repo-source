@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Contacts, floorPassed, interrupts, MOST_VOICES, trimOf, VARIATION, victim, Wobble } from './scoreTables.ts';
+import { MUSIC, ROOMS, SOUNDS, soundOf } from '../platform/soundSheet.ts';
+import { Contacts, floorPassed, interrupts, MOST_VOICES, victim, Wobble } from './scoreTables.ts';
 
 test("the pitch's wobble comes from the reference's own generator, seeded 564074, the same every run", () => {
   const wobble = new Wobble();
@@ -11,54 +12,43 @@ test("the pitch's wobble comes from the reference's own generator, seeded 564074
   );
 });
 
-test("each foot alternates sides on deck and dirt, and every other contact plays the v3 mix's own take", () => {
+test('each foot alternates sides on deck and dirt, and only a sound with one of its own is another outside', () => {
   const contacts = new Contacts();
-  assert.deepEqual(contacts.next('step', 'flats'), ['orbit.dust', -0.16]);
-  assert.deepEqual(contacts.next('gatling', 'flats'), ['orbit.gatling', 0]);
-  assert.deepEqual(contacts.next('step', 'vault'), ['orbit.metal', 0.16]);
-  assert.deepEqual(contacts.next('magout', 'vault'), ['magout', 0]);
-  assert.deepEqual(contacts.next('step', 'gallery'), ['orbit.metal', -0.16]);
-  for (const name of ['dash', 'rupture', 'ricochet', 'reloadDorset'])
-    assert.deepEqual(contacts.next(name, 'vault'), ['orbit.' + name, 0]);
+  assert.deepEqual(contacts.next('step', 'flats'), ['step.flats', -0.16]);
+  assert.deepEqual(contacts.next('gatling', 'flats'), ['gatling', 0]);
+  assert.deepEqual(contacts.next('step', 'vault'), ['step', 0.16]);
+  for (const name of ['boot', 'landing', 'cloth', 'scrape']) assert.deepEqual(contacts.next(name, 'flats'), [name, 0]);
+  assert.deepEqual(contacts.next('foe.soldierStep', 'flats'), ['foe.soldierStep.flats', 0]);
+  assert.deepEqual(contacts.next('step', 'gallery'), ['step', -0.16]);
 });
 
-test('traversal uses shared recordings without advancing gait or masking the next contact', () => {
-  const contacts = new Contacts();
-  const last = new Map<string, number>();
-  assert.deepEqual(contacts.next('step', 'gallery'), ['orbit.metal', -0.16]);
-  for (const name of ['boot', 'landing', 'cloth', 'scrape']) {
-    assert.equal(floorPassed(last, name, 1), true);
-    assert.equal(floorPassed(last, name, 1.08), false);
-    assert.equal(floorPassed(last, name, 1.3), true);
-    assert.deepEqual(contacts.next(name, 'gallery'), [name, 0]);
-    assert.deepEqual(contacts.next(name, 'flats'), [name, 0]);
-  }
-  assert.deepEqual(contacts.next('step', 'flats'), ['orbit.dust', 0.16]);
-});
-
-test("a gun's two frames share its reload's trim, and a name with none plays at its level", () => {
-  assert.equal(trimOf('reloadHorizon0'), trimOf('reloadHorizon1'));
-  assert.ok(trimOf('reloadUndertow1') < trimOf('reloadHorizon1'));
-  assert.ok(trimOf('reloadCrimson') < 1);
-  assert.equal(trimOf('reloadClaret0'), 1);
-  assert.equal(trimOf('reload'), 1);
-  assert.equal(trimOf('bladeDrawJovian'), trimOf('bladeSheatheCrimson'));
-  assert.ok(trimOf('bladeDrawJovian') < trimOf('bladeHeavyJovian'));
+test("a fitted gun's two frames share its line of the sheet, and a blade's makers theirs", () => {
+  assert.equal(soundOf('reloadHorizon0'), SOUNDS['reloadHorizon']);
+  assert.equal(soundOf('reloadHorizon1'), SOUNDS['reloadHorizon']);
+  assert.equal(soundOf('reloadCrimson'), SOUNDS['reloadCrimson'], 'a starter is no blade');
+  assert.equal(soundOf('bladeDrawJovian'), SOUNDS['bladeDraw']);
+  assert.equal(soundOf('doorHit1'), SOUNDS['doorHit1'], 'nor is a number of its own a frame');
+  assert.equal(soundOf('constructor').recording, undefined);
 });
 
 test('timed actions use a fixed playback speed', () => {
-  for (const id of [
-    'rise',
-    'strafe',
-    'beaconLock',
-    'reloadDorset',
-    'reloadJovian',
-    'reloadGatling',
-    'reloadCrimson',
-    'reloadSaturnian',
-  ]) {
-    assert.equal(VARIATION[id] ?? 0, 0, id);
+  for (const id of ['rise', 'strafe', 'beaconLock', ...Object.keys(SOUNDS).filter((name) => name.startsWith('reload'))])
+    assert.equal(soundOf(id).stray, undefined, id);
+});
+
+test('each cue plays in a room of the sheet, and each sound is cut only by sounds of it', () => {
+  for (const [name, { room, level, plays, area }] of Object.entries(MUSIC)) {
+    assert.ok(ROOMS[room], name);
+    assert.ok(plays === 'room' || level !== undefined, name);
+    if (area) assert.ok(MUSIC[area] && !MUSIC[area].fight, name);
   }
+  const names = Object.keys(SOUNDS);
+  for (const [name, { stoppedBy = [] }] of Object.entries(SOUNDS))
+    for (const cut of stoppedBy)
+      assert.ok(
+        cut.endsWith('*') ? names.some((each) => each.startsWith(cut.slice(0, -1))) : cut in SOUNDS,
+        `${name}: ${cut}`,
+      );
 });
 
 test('an effect sounds again only once its floor has passed, the default floor where it has none', () => {

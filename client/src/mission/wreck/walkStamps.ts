@@ -1,7 +1,8 @@
 // What people left on the walls of the long walk, each painted once on a canvas the renderer cuts out by its alpha:
-// the search team's sprayed marks, hands, scratches, the ward's cross and tag board, and standing water.
+// the search team's sprayed marks, hands, scratches, the ward's cross, films and tag board, the plant's boards, the
+// warning, the names and standing water.
 import { bone, brass, verdigris } from './insignia.ts';
-import { black, cold, dark, edge, iron, seed, steel, tint } from './kit.ts';
+import { black, dark, edge, iron, seed, steel, tint } from './kit.ts';
 import { tiles } from './skins.ts';
 
 type Paint = (x: number, y: number, w: number, h: number, c: string) => void;
@@ -192,10 +193,10 @@ export const tagBoard = () =>
     for (let i = 0; i < 60; i++) rect(random() * 126, random() * 70, 1 + random() * 3, 1, i % 3 ? '#1b2931' : edge);
   });
 
-/** Water standing on the plates, its edge ragged and one lamp caught in it. */
+/** Water standing on the plates: no edge but where it thins out, and a lamp's long reflection broken up in it. */
 export const puddle = (id: number) =>
   painted('walk-puddle-' + (id % 2), 96, 64, (rect, random) => {
-    const wobble = Array.from({ length: 24 }, () => 0.78 + random() * 0.22);
+    const wobble = Array.from({ length: 24 }, () => 0.7 + random() * 0.3);
     for (let y = 0; y < 64; y++)
       for (let x = 0; x < 96; x++) {
         const a = Math.atan2((y - 32) / 32, (x - 48) / 48) + Math.PI;
@@ -203,12 +204,211 @@ export const puddle = (id: number) =>
           i = Math.floor(f) % 24;
         const limit = wobble[i]! + (wobble[(i + 1) % 24]! - wobble[i]!) * (f - Math.floor(f));
         const r = Math.hypot((x - 48) / 48, (y - 32) / 32) / limit;
-        if (r > 1) continue;
-        rect(x, y, 1, 1, r > 0.93 ? '#0c151d' : r > 0.86 ? '#22323c' : '#16242e');
+        if (r > 1 || (r > 0.84 && random() < (r - 0.84) * 6)) continue;
+        // The ceiling's ribs lie across it, bent by the ripple.
+        const rib = Math.sin(y * 0.52 + 1.4 * Math.sin(x * 0.09 + id)) > 0.55;
+        rect(x, y, 1, 1, r > 0.84 ? '#263843' : rib ? '#2f4753' : '#22343f');
       }
-    for (let i = 0; i < 5; i++)
-      rect(30 + id * 9 + random() * 7, 22 + i * 3, 18 - Math.abs(2 - i) * 4, 1, i === 2 ? cold : '#4b6b74');
-    for (let i = 0; i < 12; i++) rect(16 + random() * 60, 14 + random() * 36, 2 + random() * 5, 1, '#2b404b');
+    // A long lamp overhead, laid down in broken bands.
+    for (let y = 14; y < 50; y += 2) {
+      const wide = 15 * Math.sin((Math.PI * (y - 12)) / 40) * (0.6 + 0.4 * Math.sin(y * 1.7 + id));
+      if (wide > 2)
+        rect(44 + id * 8 - wide / 2 + 1.5 * Math.sin(y * 0.5), y, wide, 1, y > 24 && y < 38 ? '#6f9aa1' : '#41606b');
+    }
+  });
+
+/** An X-ray on the ward's light box: `id` 0 a clean chest, 1 with something small in it, 2 when it was not small. */
+export const film = (id: 0 | 1 | 2) =>
+  painted('walk-film-' + id, 64, 80, (rect, random) => {
+    rect(0, 0, 64, 80, '#0c1a24');
+    const bone = ['#7fa9ae', '#93bdbf', '#6b959d'];
+    for (let y = 6; y < 74; y += 1)
+      rect(30 + (y % 5 === 0 ? 1 : 0), y, 4, y % 5 === 4 ? 0 : 1, y % 5 ? bone[0]! : bone[2]!);
+    for (const side of [-1, 1]) {
+      stroke(rect, random, [32 + side * 3, 13, 32 + side * 24, 9], 2.4, bone, 0.05);
+      for (let i = 0; i < 8; i++)
+        for (let k = 0; k < 26; k++) {
+          const a = k / 25;
+          rect(
+            32 + side * (3 + 21 * Math.sin(a * 2.3)),
+            17 + i * 6.2 + a * a * 11 - Math.sin(a * 3) * 3,
+            2,
+            1.4,
+            bone[k % 3]!,
+          );
+        }
+    }
+    // The heart's shadow, and what lies against it.
+    for (let i = 0; i < 260; i++) rect(33 + random() * 13, 34 + random() * 17, 2, 1, '#28444f');
+    const shards = [0, 7, 34][id]!;
+    for (let i = 0; i < shards; i++) {
+      const a = random() * 6.3,
+        long = id === 1 ? 3 + random() * 4 : 6 + random() * 19;
+      const x = 40 + (id === 2 ? random() * 8 - 4 : 0),
+        y = 42;
+      stroke(rect, random, [x, y, x + Math.cos(a) * long, y + Math.sin(a) * long], id === 1 ? 1.4 : 2, [
+        '#eafaf6',
+        '#c8ece8',
+      ]);
+    }
+    rect(3, 73, 13, 3, '#c8ece8');
+    if (id === 2) stroke(rect, random, [22, 22, 56, 60], 1.4, ['#d8574a'], 0.04);
+  });
+
+/** Boards dragged across a deck in one heavy pull, bright where they bit. */
+export const drag = () =>
+  painted('walk-drag', 48, 128, (rect, random) => {
+    for (const x of [6, 11, 35, 41]) {
+      let u = x;
+      for (let y = random() * 14; y < 122 - random() * 18; y++) {
+        u += (random() - 0.5) * 0.7;
+        if (random() > 0.16) rect(u, y, 1 + random() * 1.6, 1, random() > 0.4 ? edge : steel);
+        if (random() > 0.7) rect(u + 2, y, 1, 1, black);
+      }
+    }
+  });
+
+/** The sign for what was kept here, as tall as a door, with half of it scrubbed at and given up on. */
+export const isoMark = () =>
+  painted('walk-iso', 128, 128, (rect, random) => {
+    for (let y = 0; y < 128; y += 2)
+      for (let x = 0; x < 128; x += 2) {
+        const u = x - 63,
+          v = y - 66;
+        const r = Math.hypot(u, v);
+        let on = false;
+        for (let k = 0; k < 3; k++) {
+          const a = -Math.PI / 2 + (k * 2 * Math.PI) / 3;
+          const d = Math.hypot(u - Math.cos(a) * 28, v - Math.sin(a) * 28);
+          const out = u * Math.cos(a) + v * Math.sin(a),
+            off = Math.abs(u * Math.sin(a) - v * Math.cos(a));
+          // Each horn is a crescent, thickest at the middle and open at its outer end.
+          const thick = 11 - Math.max(0, out - 12) * 0.2;
+          if (d < 27 && d > 27 - thick && !(out > 36 && off < 12)) on = true;
+        }
+        if (r < 6) on = false;
+        // The ring that ties the three together, cut clear of them.
+        if (r > 23 && r < 29) on = true;
+        if (!on) continue;
+        // Scrubbed in circles from one side, thinner with every pass.
+        const pass = Math.hypot(u - 40, v - 26);
+        const wear = pass < 34 ? 0.5 + 0.3 * Math.sin(pass * 0.9) : 0.06;
+        if (random() < wear) continue;
+        rect(x, y, 2, 2, tint(brass, (pass < 34 ? 0.7 : 0.96) + random() * 0.22));
+      }
+    for (let i = 0; i < 16; i++) {
+      const x = 74 + random() * 44;
+      stroke(rect, random, [x, 88 + random() * 10, x + 1, 100 + random() * 27], 1, ['#6b5738', '#57482f'], 0.35);
+    }
+  });
+
+/** Painted shapes that show which tool goes where. */
+export const toolShadows = () =>
+  painted('walk-tools', 128, 64, (rect, random) => {
+    const c = ['#9aa58f', '#8b9782'];
+    const line = (...at: [number, number, number, number, number]) =>
+      stroke(rect, random, [at[0], at[1], at[2], at[3]], at[4], c, 0.03);
+    for (const [x, long] of [
+      [10, 34],
+      [22, 27],
+      [33, 21],
+    ] as const) {
+      line(x, 16, x, 14 + long, 4);
+      line(x - 3, 8, x - 3, 14, 3);
+      line(x + 3, 8, x + 3, 14, 3);
+    }
+    line(50, 14, 50, 50, 3.4);
+    line(44, 11, 57, 11, 7);
+    line(68, 8, 68, 46, 3);
+    line(68, 12, 80, 12, 3);
+    line(80, 12, 80, 46, 3);
+    line(98, 10, 91, 50, 4);
+    line(92, 10, 99, 50, 4);
+    line(114, 10, 114, 28, 9);
+    line(114, 28, 114, 54, 3);
+  });
+
+/** Where the lamps sit on the ship's diagram, in its own 160 by 72, along the way the power takes. */
+export const mimicPath = [
+  [14, 52],
+  [38, 52],
+  [38, 28],
+  [66, 28],
+  [92, 28],
+  [92, 48],
+  [120, 48],
+  [146, 48],
+] as const;
+
+/** The plant's diagram: tanks, pumps, valves and the lines between them. */
+export const mimic = () =>
+  painted('walk-mimic', 160, 72, (rect, random) => {
+    rect(0, 0, 160, 72, '#101a22');
+    rect(2, 2, 156, 68, '#1b2a33');
+    for (let x = 8; x < 156; x += 8) rect(x, 3, 1, 66, '#1f303a');
+    const pipe = (points: readonly (readonly [number, number])[], c: string) => {
+      for (let i = 1; i < points.length; i++) stroke(rect, random, [...points[i - 1]!, ...points[i]!], 2, [c], 0);
+    };
+    pipe(
+      [
+        [14, 14],
+        [66, 14],
+        [66, 60],
+        [110, 60],
+      ],
+      '#3f7076',
+    );
+    pipe(
+      [
+        [24, 62],
+        [24, 40],
+        [120, 40],
+        [120, 14],
+        [150, 14],
+      ],
+      '#4a5f68',
+    );
+    pipe(mimicPath, brass);
+    for (const [x, y] of [
+      [14, 14],
+      [110, 60],
+      [150, 14],
+      [24, 62],
+    ] as const) {
+      rect(x - 6, y - 5, 12, 10, '#0c141a');
+      rect(x - 5, y - 4, 10, 8, '#35505b');
+      rect(x - 5, y - 4, 10, 3 + random() * 4, '#1a2a32');
+    }
+    for (const [x, y] of mimicPath) {
+      rect(x - 4, y - 4, 8, 8, '#0c141a');
+      rect(x - 3, y - 3, 6, 6, '#2b3a40');
+      rect(x - 5, y + 6, 4 + random() * 7, 1, '#7f9a9c');
+    }
+  });
+
+/** Names cut in rows, a hand's work each. The rows stop partway down the last column. */
+export const names = () =>
+  painted('walk-names', 192, 112, (rect, random) => {
+    rect(0, 0, 192, 112, '#232832');
+    for (let i = 0; i < 260; i++)
+      rect(random() * 190, random() * 110, 2 + random() * 5, 1, i % 2 ? '#1e222b' : '#292f3a');
+    for (let col = 0; col < 5; col++)
+      for (let row = 0; row < 20; row++) {
+        const x = 7 + col * 37,
+          y = 6 + row * 5.1;
+        if (col === 4 && row > 7) continue;
+        // The ones cut last are cut shallower.
+        const late = col === 4 || (col === 3 && row > 11);
+        const c = late ? '#66593f' : '#94795a';
+        let u = x;
+        for (let k = 0; k < 2 + Math.floor(random() * 2) && u < x + 24; k++) {
+          const wide = 4 + random() * 9;
+          rect(u, y, wide, 2, c);
+          // Bites out of the bar, above and below, leave it reading as letters.
+          for (let i = 1; i < wide; i += 2) rect(u + i, y + (random() > 0.5 ? 1 : 0), 1, 1, '#232832');
+          u += Math.round(wide) + 2;
+        }
+      }
   });
 
 /** Yellow tape, its printed bars half gone. */

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stargrim sound board</title>
+    <meta
+      name="claude:search"
+      content="A sound board for a game. You play a scene, swap a sound for another recording, set its volume, play it again and save your picks. It looks like a night-dark tape deck with gold marks: a level trace runs under each scene, with a list of sounds below it. Also called a sound mixer or an audio picker."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700&family=Space+Grotesk:wght@700&display=swap"
+    />
+    <link rel="stylesheet" href="./board.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Sound board</h1>
+      <p>Play a scene. Pick what sounds right. Save, then tell Claude.</p>
+    </header>
+    <nav id="tabs" class="scroll" aria-label="Scenes"></nav>
+    <main>
+      <section id="stage" aria-label="The scene">
+        <div class="lead">
+          <button id="play" type="button">Play scene</button>
+          <div>
+            <h2 id="title"></h2>
+            <p id="about"></p>
+          </div>
+        </div>
+        <div id="tape">
+          <canvas id="trace" aria-hidden="true"></canvas>
+          <ol id="marks"></ol>
+        </div>
+        <fieldset id="which">
+          <legend>Hear it</legend>
+          <label><input type="radio" name="which" value="mine" id="which-mine" checked /> With my picks</label>
+          <label><input type="radio" name="which" value="now" id="which-now" /> As the game is</label>
+        </fieldset>
+        <p id="status" role="status"></p>
+      </section>
+      <label id="find" hidden>Find a sound <input id="search" type="search" autocomplete="off" /></label>
+      <div id="rows"></div>
+    </main>
+    <footer>
+      <p id="count" role="status"></p>
+      <button id="undo" type="button">Undo</button>
+      <button id="save" type="button" class="gold">Save</button>
+    </footer>
+    <script type="module" src="./board.ts"></script>
+  </body>
+</html>

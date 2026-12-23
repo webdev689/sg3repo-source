@@ -33,5 +33,6 @@ sound again?", the owner:
 | Each measured by its peak, its loudness, its loudness each second, and an effect by its loudest 50 ms | The loudest 50 ms is how a hit is levelled already ([[Picking Sounds on Freesound]]) |
 | CI also fails when anything reaches full scale, or an effect is silent | A clip or a lost sound is never meant |
 
-Links: [[Changing a Sound]], [[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']],
+Links: [[Changing a Sound]], [[The Owner Sets the Game's Sounds by Ear on a Sound Board]],
+[[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']],
 [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]

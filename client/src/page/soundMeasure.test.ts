@@ -29,15 +29,14 @@ test('a loud and a quiet recording of one footstep play alike', () => {
   assert.ok(Math.abs(heard(loud) - heard(quiet)) < 1e-6);
 });
 
-test("a hard landing plays 17.5 dB under a shot, and a beacon's drop of the same take as loud as one", () => {
+test("a sound plays at the sheet's level: a step under a shot, a landing under both", () => {
   const samples = new Float32Array(RATE / 4).fill(0.4);
   for (const buffer of [bufferOf(samples), bufferOf(samples, samples)]) {
-    const gain = (name: string) => effectGain(name, { buffer, gain: 0.55, route: 1 }, false);
-    const shot = gain('auto');
-    assert.ok(Math.abs(20 * Math.log10(gain('landing') / shot) + 17.5) < 0.01);
-    assert.ok(Math.abs(gain('step') / shot - 2 / 9) < 1e-9);
-    assert.equal(gain('boot'), shot);
-    assert.equal(gain('beaconDrop'), shot);
+    const gain = (name: string) => 20 * Math.log10(effectGain(name, { buffer, gain: 0.55, route: 1 }));
+    assert.ok(Math.abs(gain('landing') - gain('auto') + 17.5) < 0.01);
+    assert.ok(Math.abs(gain('step') - gain('auto') + 13.07) < 0.01);
+    assert.ok(Math.abs(gain('boot') - gain('auto')) < 1e-9);
+    assert.ok(Math.abs(gain('beaconDrop') - gain('auto')) < 1e-9, "a beacon's drop, of the landing's take");
   }
 });
 

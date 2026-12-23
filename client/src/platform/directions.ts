@@ -1,5 +1,5 @@
 // A single timeline drives the transcript, live captions, facial animation and page audio.
-import { dialogueTakes, type Take } from './dialogueTakes.ts';
+import { RECORDED, type Take } from './soundSheet.ts';
 type Hit = { id: Take; at: number; level: number };
 type Part = { kind: 'speech' | 'name' | 'fx'; text: string; span: number; hits?: Hit[] };
 export type Beat = Part & { start: number; seconds: number };
@@ -70,7 +70,7 @@ export function resolveFx(x: string): Part | null {
     names.push(effect.label);
     for (const h of effect.hits) hits.push({ ...h, at: h.at + i * 0.18 });
   }
-  const span = Math.max(...hits.map((h) => dialogueTakes[h.id].seconds + h.at));
+  const span = Math.max(...hits.map((h) => RECORDED[h.id].seconds + h.at));
   return { kind: 'fx', text: '[' + names.join(' · ') + ']', hits, span };
 }
 export const actorToken = /\{(?:call|player)\}/g;

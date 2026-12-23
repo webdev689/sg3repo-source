@@ -1,5 +1,7 @@
 // The menus' own sounds: a move, a panel opening or closing, a change of clothes, a purchase. The game's audio is
 // suspended while its menu is open, so these play on a second context, which sleeps between them.
+import type { ArtName } from '../platform/art.ts';
+import { soundOf } from '../platform/soundSheet.ts';
 import { type LoadAudio, fetchAudio } from './audioBank.ts';
 import { effectGain } from './soundMeasure.ts';
 
@@ -40,7 +42,7 @@ export class PanelSound {
     const audio = this.audio;
     let take = this.takes.get(cue);
     if (!take) {
-      take = this.load(`freesound/${cue}`).then((bytes) => audio.decodeAudioData(bytes));
+      take = this.load(`freesound/${soundOf(cue).recording}` as ArtName).then((bytes) => audio.decodeAudioData(bytes));
       this.takes.set(cue, take);
       take.catch(() => this.takes.delete(cue));
     }
@@ -51,7 +53,7 @@ export class PanelSound {
         const source = audio.createBufferSource();
         const level = audio.createGain();
         source.buffer = buffer;
-        level.gain.value = effectGain(cue, { buffer, gain: 1 }, false) * volume;
+        level.gain.value = effectGain(cue, { buffer, gain: 1 }) * volume;
         source.connect(level).connect(audio.destination);
         this.playing++;
         source.onended = () => {

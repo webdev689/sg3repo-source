@@ -5,7 +5,15 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "tsBuildInfoFile": "./node_modules/.tmp/page.tsbuildinfo"
   },
-  "include": ["client/src/page", "client/src/platform", "site/panel", "tools/sound/bench.ts", "tools/survey/*.ts"],
+  "include": [
+    "client/src/page",
+    "client/src/platform",
+    "site/panel",
+    "tools/sound/bench.ts",
+    "tools/sound/tell.ts",
+    "tools/sound/board",
+    "tools/survey/*.ts"
+  ],
   "exclude": [
     "client/**/*.test.ts",
     "site/panel/*.test.ts",

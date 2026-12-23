@@ -1,6 +1,7 @@
 // An enemy's sound is heard from where the enemy stands, as No Shores places its world's (its listener.ts and
 // worldSounds.ts): the sound stays at its point, and the ear moves and turns with the player's head while it plays.
 import type { Ear, Spot } from '../platform/messages.ts';
+import { soundOf } from '../platform/soundSheet.ts';
 import { contactPan, isContact } from './contactSound.ts';
 
 /** How near a sound is heard whole, metres, and half as loud at twice that: a body's as No Shores' blows, and the
@@ -8,7 +9,6 @@ import { contactPan, isContact } from './contactSound.ts';
  *  Bulwark's footsteps, and a soldier's fall, as far off as the soldier is shot. */
 const NEAR_M = 4;
 const FAR_M = 16;
-const CARRIES = /^(bw|crack|door|dorset|flicker|roar|soldierFall|vent)/;
 
 /** What the effect `name` plays through at `t`: a point in the world, or a fixed `side`, from -1, left, to 1. */
 export function place(
@@ -22,7 +22,7 @@ export function place(
     const panner = audio.createPanner();
     panner.panningModel = 'equalpower';
     panner.distanceModel = 'inverse';
-    panner.refDistance = CARRIES.test(name) ? FAR_M : NEAR_M;
+    panner.refDistance = soundOf(name).far ? FAR_M : NEAR_M;
     [panner.positionX.value, panner.positionZ.value] = spot;
     return panner;
   }

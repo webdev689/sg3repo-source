@@ -48,7 +48,7 @@ export class AssaultSound {
         if (voice.effect !== name) continue;
         if (alive && src.buffer === buffer && Math.abs(t - voice.start - age) <= 0.095) {
           voice.pan?.setTargetAtTime(side, t, 0.036);
-          voice.gain.gain.setTargetAtTime(effectGain(name, { ...source, buffer, gain }, true), t, 0.036);
+          voice.gain.gain.setTargetAtTime(effectGain(name, { ...source, buffer, gain }), t, 0.036);
           playing = true;
         } else {
           release(voice, t, 0.033);

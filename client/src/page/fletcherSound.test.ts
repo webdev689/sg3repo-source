@@ -69,8 +69,8 @@ function loader(hull: Promise<ArrayBuffer>): LoadAudio {
       return manifest({
         revision: 3,
         sequences: {},
-        slots: { sole: { gain: 1, file: 'audio-v3/score' } },
-        routes: { 'orbit.metal': { slot: 'sole' }, 'orbit.strafe': { slot: 'sole' } },
+        slots: { metalstep: { gain: 1, file: 'audio-v3/score' } },
+        routes: { 'orbit.strafe': { slot: 'metalstep' } },
       });
     return new ArrayBuffer(1);
   };
@@ -84,7 +84,7 @@ test('a stalled hull index cannot delay footsteps, and the pass is assembled onl
   const bank = new AudioBank(audio, loader(held));
   const ready = bank.warm();
   await new Promise<void>((resolve) => setImmediate(resolve));
-  assert.ok(bank.peek('orbit.metal'));
+  assert.ok(bank.peek('metalstep'));
   assert.equal(bank.peek('orbit.strafe'), undefined);
   finish(manifest({ revision: 15, slots: {}, routes: {}, sequences: {} }));
   await ready;
@@ -92,11 +92,11 @@ test('a stalled hull index cannot delay footsteps, and the pass is assembled onl
   assert.equal(first?.buffer.duration, 6.3);
   assert.equal(first, second);
   assert.equal(bank.peek('orbit.strafe'), first);
-  assert.notEqual(first?.buffer, bank.peek('orbit.metal')?.buffer);
+  assert.notEqual(first?.buffer, bank.peek('metalstep')?.buffer);
 });
 
 test('a bad secondary manifest reports its own failure while leaving main effects primed', async () => {
   const bank = new AudioBank(audio, loader(Promise.resolve(manifest({ revision: 0 }))));
   await assert.rejects(bank.warm(), /studio\/index/);
-  assert.ok(bank.peek('orbit.metal'));
+  assert.ok(bank.peek('metalstep'));
 });
