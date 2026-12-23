@@ -46,6 +46,8 @@ export interface Field {
 export interface Frame {
   /** Sol Court has its own transfer into orbit, including the reveal. */
   courtArrival?: boolean;
+  /** How long the vessel in service has shown its hull behind its registry, seconds, in place of its deck. */
+  refit?: number | undefined;
   wrist?: Wrist;
   orbitalsOpen?: boolean;
   orbitalWrist?: number;

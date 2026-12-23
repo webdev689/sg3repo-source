@@ -248,6 +248,7 @@ export function menuOf(
         recruit: fieldIdentity(profile).name,
         name: profile.intro?.vessel || DEFAULT_VESSEL,
         livery: profile.intro?.livery ?? 0,
+        ...(stageOf(run.step).screen === 'hub' && { orbit: profile.planet }),
       };
     case 'create':
       return {

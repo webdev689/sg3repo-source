@@ -7,7 +7,8 @@ import { BRIDGE_Z } from '../platform/vessel.ts';
 import { controls, hear } from './controls.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { type ConsoleView, GalaxyRoute } from './galaxyRoute.ts';
-import { atTable, chartLens, chartPane, galaxyButton, hitsGlass } from './galaxyTable.ts';
+import { stationButton } from './deckStation.ts';
+import { atTable, chartLens, chartPane, hitsGlass } from './galaxyTable.ts';
 import { fileOf, key, padOf, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Layers } from './layers.ts';
@@ -146,7 +147,7 @@ test('the original console keys and touch prompt are local to the table, never t
   shell.made(runAt('orbit', { profile: ship(), p: player }), []);
   frame(key('e', true, true));
   assert(!route.active);
-  const box = galaxyButton(REF_SCREEN);
+  const box = stationButton(REF_SCREEN);
   assert(frame(pointer('down', 'touch', box.x + 20, box.y + 20), pointer('up', 'touch', box.x + 20, box.y + 20)));
   assert(route.full);
   frame(key('Escape'));
@@ -322,7 +323,7 @@ test('only an upright commander facing the glass from the passage edge can opera
 test('the prompt, shortcuts, pad, glass and touch button all follow the commander, not the lens at the front', async () => {
   const { route, shell, frame, platform, logs } = table(true);
   await route.prepare();
-  const box = galaxyButton(REF_SCREEN);
+  const box = stationButton(REF_SCREEN);
   const label: string[] = [];
   const noop = () => undefined;
   const ctx = {

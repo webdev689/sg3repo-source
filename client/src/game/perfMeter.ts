@@ -1,7 +1,7 @@
 // What the game's frames cost, measured as they run, for the readout the page's address asks for with `?perf`: the
 // time between frames and its worst, the game's own work in each, and the GPU's where the device has a clock
 // (`GpuTimer`). Without `?perf` no meter is made, and nothing is measured or sent.
-import type { PerfSaid } from '../platform/messages.ts';
+import type { PerfSaid } from '../platform/perf.ts';
 import type { FrameMeter } from './frames.ts';
 
 /** Frames each readout is averaged over: about 2 s at 60 frames a second. */

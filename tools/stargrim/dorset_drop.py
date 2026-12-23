@@ -40,13 +40,14 @@ const bank = require('./Source/load.cjs').load();
 const short = require('./Sheets/Dorset/manifest.json');
 const long = require('./Expansion/Dorset/manifest.json');
 const make = create(bank[3],short.appearance);
+const gore = process.argv[2] === 'blood';
 async function play(){
-  for(const id of process.argv.slice(2)) {
+  for(const id of process.argv.slice(3)) {
     const rapid = !!short.clips[id];
     const {side,seed,zone,frames=40} = (rapid ? short:long).clips[id];
     const actors = Array.from({length:8}, (_,d)=>rapid
-      ? make({id,d,seed,side,gore:true})
-      : createRange(bank,{...long.appearance,d,side,seed,gore:true}));
+      ? make({id,d,seed,side,gore})
+      : createRange(bank,{...long.appearance,d,side,seed,gore}));
     for(let i=0;i<frames;i++) for(const actor of actors) {
       if(!rapid) {
         if(i>1)actor.step();
@@ -93,11 +94,15 @@ def prepare(stage, folder):
     (folder / "render.cjs").write_text(RENDER, encoding="utf8")
 
 
-def frames(stage, reactions):
-    """Stream the native RGBA cells one at a time. Never retain the entire 978 MiB sheet."""
+def frames(stage, reactions, gore=True):
+    """Stream the native RGBA cells one at a time. Never retain the entire 978 MiB sheet.
+
+    Without `gore` the kit's own painter keeps the body whole and sheds no blood.
+    """
     with TemporaryDirectory() as temp:
         prepare(stage, Path(temp))
-        args = ["node", "--permission", f"--allow-fs-read={temp}", "render.cjs", *reactions]
+        args = ["node", "--permission", f"--allow-fs-read={temp}", "render.cjs",
+                "blood" if gore else "clean", *reactions]
         with subprocess.Popen(args, cwd=temp, stdout=subprocess.PIPE) as renderer:
             count = 0
             while frame := renderer.stdout.read(256*128*4):

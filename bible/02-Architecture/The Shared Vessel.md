@@ -20,7 +20,8 @@ the two are never joined at once.
 - The deck is the leader's: its name on the plate, on the hull's lettering and in the menus, its colours and its
   Foundry's mark. A card says whose vessel it is, once each time a member comes aboard.
 - Social in the pause menu lists who is aboard.
-- The deck itself is the same in every vessel. The galaxy chart is each player's own.
+- The deck itself is the same in every vessel. The galaxy chart is each player's own. The large screen that renames and
+  paints a vessel is its leader's alone ([[The Vessel's Stations]]).
 
 ## How it works
 

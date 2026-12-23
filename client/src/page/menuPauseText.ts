@@ -265,7 +265,12 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
           'Limit rendering to 30 frames per second.',
           prefs.saver,
         ) +
-        settingToggle('blood', 'Blood effects', 'Show combat wounds, spray and blood trails.', prefs.blood !== false) +
+        settingToggle(
+          'blood',
+          'Blood effects',
+          'Show combat wounds, lost limbs, spray and blood trails.',
+          prefs.blood !== false,
+        ) +
         settingSlider(
           'damageFlash',
           'Damage flash',

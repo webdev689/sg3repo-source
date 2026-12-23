@@ -1,11 +1,11 @@
 // Deaths v2 uses a 256 × 128 full cell at pivot 128,96. The rifle, travelling body, fragments
 // and deposits are already in the cell. The same 60 native pixels as the standing Dorset equal 1.85 m.
-import { artBytes } from '../fetch.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
 import { bloodCel } from './blood.ts';
-import { Dorset, pose, type Pose } from './aftermathPack.ts';
+import { pose, type Dorset, type Pose } from './aftermathPack.ts';
 import { interrupt } from './aftermathFinish.ts';
+import { FallSet } from './aftermathSet.ts';
 
 const scale = 1.85 / 60;
 interface Cell {
@@ -13,19 +13,17 @@ interface Cell {
   drift: number;
 }
 const cache = new Map<string, Cell>();
-let pack: Dorset | undefined;
+const falls = new FallSet();
 let scratch: ImageData | undefined;
 // The 68-strong detachment can never reference more than 68 cells in a draw.
 // Recycle only older slots. Discarding the canvas itself would make the GPU
 // keep a new texture per exposure for ten seconds, even after cache eviction.
 const capacity = 72;
 
-export async function loadAftermath() {
-  const bytes = await artBytes('mission/aftermath/dorset');
-  const stream = new Response(bytes).body!;
-  pack = new Dorset(await new Response(stream.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
-  cache.clear();
-}
+/** Loads the soldiers' falls as the player's blood setting has them. */
+export const loadAftermath = (blood: boolean) => falls.load(blood);
+/** Follows the setting, each frame a soldier is drawn. */
+export const followBlood = (blood: boolean) => falls.follow(blood);
 
 // Project the contact under the travelled boots, knees or torso. A detached
 // weapon or a blood trail should never drag the shadow across the landing.
@@ -43,9 +41,11 @@ function contact(rgba: Uint32Array) {
   return weight ? sum / weight : 0;
 }
 
-function cell(g: G, data: Dorset, e: Host, p: Pose, blood: boolean): Cell {
+function cell(g: G, data: Dorset, set: boolean, e: Host, p: Pose, blood: boolean): Cell {
   const key =
-    p.elapsed < 0 ? String(p.index) : [p.index, p.background, p.elapsed, e.finishZone, e.finishSide, blood].join('/');
+    p.elapsed < 0
+      ? `${p.index}/${set}`
+      : [p.index, p.background, p.elapsed, e.finishZone, e.finishSide, set, blood].join('/');
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key);
@@ -64,7 +64,7 @@ function cell(g: G, data: Dorset, e: Host, p: Pose, blood: boolean): Cell {
   const rgba = new Uint32Array(image.data.buffer);
   rgba.fill(0);
   if (p.elapsed < 0) data.copy(p.index, rgba);
-  else interrupt(data, p, e, rgba);
+  else interrupt(data, p, e, rgba, blood);
   ctx.putImageData(image, 0, 0);
   if (blood && p.elapsed >= 0 && p.elapsed < 16) {
     const side = e.finishSide === 1 ? 0 : 1;
@@ -101,13 +101,13 @@ function shadow(): OffscreenCanvas {
   return (shade = stamp);
 }
 
-/** A single pose sample per frame, independent of client render rate and player position; the shot's spray with it
- * where `blood` is shown. */
+/** A single pose sample per frame, independent of client render rate and player position; the shot's spray
+ * and any limb it takes off with it where `blood` is shown. */
 export function drawAftermath(g: G, e: Host, y: number, dir: number, blood: boolean) {
-  if (!pack) throw Error('Dorset reactions are still loading');
+  if (!falls.shown) throw Error('Dorset reactions are still loading');
   const p = pose(e, dir);
   const floor = y + 0.018;
-  const { ink, drift } = cell(g, pack, e, p, blood);
+  const { ink, drift } = cell(g, falls.shown.pack, falls.shown.blood, e, p, blood);
   const cx = e.x + drift * scale * Math.cos(g.cam.yaw);
   const cz = e.z + drift * scale * Math.sin(g.cam.yaw);
   const w = e.fall === 'gib' ? 0.32 : 0.35 + Math.min(1, e.age * 1.45) * 0.32;

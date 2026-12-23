@@ -9,7 +9,6 @@ import {
   type DiscordCame,
   type FilmSaid,
   type MenuSaid,
-  type PerfSaid,
   type Prefs,
   type Start,
   type ToGame,
@@ -17,6 +16,7 @@ import {
   unhandled,
   type View,
 } from '../platform/messages.ts';
+import type { PerfSaid } from '../platform/perf.ts';
 import type { Platform, Store } from '../platform/platform.ts';
 import type { Line } from '../platform/words.ts';
 import { factions } from '../platform/portrait/config.ts';

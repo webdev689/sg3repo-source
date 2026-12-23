@@ -1,7 +1,7 @@
 // The performance readout, shown when the page's address asks for it with `?perf`: what the game's frames cost, as
 // the game's thread measures them, and how many faults the page has heard. It is for whoever tunes the game, so it is
 // written on the page rather than drawn: it costs the game's drawing nothing. Without `?perf` it is never made.
-import type { PerfSaid } from '../platform/messages.ts';
+import type { PerfSaid } from '../platform/perf.ts';
 
 const tenths = (milliseconds: number): string => milliseconds.toFixed(1);
 

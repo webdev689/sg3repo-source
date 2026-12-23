@@ -46,7 +46,7 @@ def pack(frames, extra=b""):
     return zlib.compress(b"DOR2" + struct.pack("<II", count, len(extra)) + extra + table + refs + pixels, 6)
 
 
-def frames(stage):
+def frames(stage, gore=True):
     for folder, clips in (("Sheets", SHORT), ("Expansion", LONG)):
         base = stage / "aftermath/Deaths" / folder / "Dorset"
         manifest = json.loads((base / "manifest.json").read_bytes())
@@ -57,7 +57,7 @@ def frames(stage):
             expected = 40 if folder == "Sheets" else (120,138,116,124)[LONG.index(name)]
             if manifest["clips"][name].get("frames", manifest.get("frames")) != expected:
                 raise ValueError("Dorset reaction timing changed")
-    yield from dorset_drop.frames(stage, [*SHORT, *LONG])
+    yield from dorset_drop.frames(stage, [*SHORT, *LONG], gore)
 
 
 def anchors():
@@ -102,4 +102,9 @@ def masks(stage):
 
 
 def derive(stage):
-    return {"dorset.bin": pack(frames(stage), anchors() + masks(stage))}
+    joints = anchors() + masks(stage)
+    return {
+        "dorset.bin": pack(frames(stage), joints),
+        # The falls with the blood effects off. The follow-up hits meet the same joints.
+        "dorset-clean.bin": pack(frames(stage, gore=False), joints),
+    }

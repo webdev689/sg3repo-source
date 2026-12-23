@@ -8,6 +8,7 @@ import type { EnvoyMenu } from './envoys.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
 import type { Outcome } from './outcome.ts';
+import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from './starfarer.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
 import type { Line } from './words.ts';
@@ -136,23 +137,6 @@ export type ScoreCommand =
   | { readonly kind: 'aftermath'; readonly cue: FallSound | 'prepare' | null }
   | { readonly kind: 'pause'; readonly paused: boolean }
   | ({ readonly kind: 'volume'; readonly level: number } & MixLevels);
-
-/** The link to the room as the game measures it: its smoothed lag and how much that strays, milliseconds. */
-export interface LinkSaid {
-  readonly lagMs: number;
-  readonly strayMs: number;
-}
-
-/** What the game's frames cost, averaged over the readout's last frames: the time between frames and its worst, the
- *  game's own work in each, and the GPU's, or null where the device has no clock to time it. Milliseconds. With them,
- *  the link to the room. */
-export interface PerfSaid {
-  readonly frameMs: number;
-  readonly worstMs: number;
-  readonly cpuMs: number;
-  readonly gpuMs: number | null;
-  readonly link?: LinkSaid;
-}
 
 // User gains live after source trim and below master. Omitted channels play at full level.
 export interface MixLevels {
@@ -328,8 +312,15 @@ export type Menu =
   /** Registration: whether progress can be kept in this browser. */
   /** `discord`: Discord keeps the account already, so its callsign alone is asked. */
   | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean; readonly discord: boolean }
-  /** Registry values are provisional until the player commissions the ship. */
-  | { readonly kind: 'commission'; readonly recruit: string; readonly name: string; readonly livery: number }
+  /** Registry values are provisional until the player commissions the ship, or, over the deck of one in service round
+   *  the planet `orbit`, saves them. */
+  | {
+      readonly kind: 'commission';
+      readonly recruit: string;
+      readonly name: string;
+      readonly livery: number;
+      readonly orbit?: string;
+    }
   /** Character creation: each option of the crew's look, by its name, in the order its rows are shown. */
   | {
       readonly kind: 'create';

@@ -1,6 +1,8 @@
 // Maps controls, menus and sound hooks to the mission clock. Input is read in controls.ts,
 // and the room applies each change to the run on the next tick.
 import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
+import { bodySound } from './bodySound.ts';
+import { DeckRegistry } from './deckRegistry.ts';
 import { creationChoice, needsFoundry } from './foundry.ts';
 import { ActQueue } from './actQueue.ts';
 import { BladeInput, Interaction, WheelGesture } from './controls.ts';
@@ -54,6 +56,7 @@ export class Shell {
     },
   );
   readonly commanders: CommanderSelect;
+  readonly registry = new DeckRegistry(this);
   route: Route | '' = '';
   padMode = false;
   readonly wrist = new Wrist();
@@ -87,7 +90,7 @@ export class Shell {
   look: [number, number] | null = null;
   private readonly acts = new ActQueue();
   /** What the open form changed and the run has not yet taken. */
-  private edits: Partial<Pick<MissionFile, 'look' | 'origin' | 'path' | 'intro'>> = {};
+  edits: Partial<Pick<MissionFile, 'look' | 'origin' | 'path' | 'intro'>> = {};
   private skipLabel: SkipLabel = 'scene';
   private practiceShown: { shown: boolean; pad: boolean } | null = null;
   private wantLock = false;
@@ -125,7 +128,8 @@ export class Shell {
   /** `playable()`: a step the player moves in, not paused or down. */
   playable(): boolean {
     const run = this.run;
-    return !!run && this.route !== 'foundry' && stageOf(run.step).play && !this.paused && !run.dead;
+    const form = this.route === 'foundry' || this.route === 'commission';
+    return !!run && !form && stageOf(run.step).play && !this.paused && !run.dead;
   }
   /** What the mission asks of the page where the run is now. */
   get stage(): MissionStage | undefined {
@@ -182,6 +186,8 @@ export class Shell {
     if (cue && !run.dead && !run.paused) this.effect(cue);
     this.run = note === run.note ? run : { ...run, note };
     if (this.route === 'foundry' && run.profile.pledge) this.closeMenu();
+    // The run has what a form closed over the deck confirmed.
+    if (!this.route) this.edits = {};
     const change = this.music.update(run);
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
@@ -358,7 +364,9 @@ export class Shell {
       case 'backHistory':
       case 'signPledge':
       case 'confirmHistory': {
-        const change = creationChoice(choice, profile, stageOf(run.step).form, this.route === 'foundry');
+        const refit = this.registry.age !== undefined;
+        const form = refit ? 'commission' : stageOf(run.step).form;
+        const change = creationChoice(choice, profile, form, this.route === 'foundry');
         if (!change) return;
         if ('open' in change) return this.openMenu(change.open);
         if ('preview' in change) {
@@ -368,6 +376,7 @@ export class Shell {
         if (choice.kind === 'confirmLook') turn(0);
         this.act(change.act);
         if (choice.kind === 'confirmHistory') this.sound();
+        if (refit) this.closeMenu();
         return;
       }
       case 'armory':
@@ -396,6 +405,7 @@ export class Shell {
         return;
       case 'resume':
         if (this.route === 'paused') this.togglePause();
+        else this.registry.leave();
         return;
       case 'saveTitle':
       case 'switchCommander':
@@ -448,7 +458,7 @@ export class Shell {
     this.out.menus({ kind: 'practice', ...now });
   }
 
-  private openMenu(kind: Opened, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
+  openMenu(kind: Opened, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
     const run = this.run;
     const profile = this.profile;
     if (!run || !profile) return;
@@ -469,7 +479,7 @@ export class Shell {
     if (actor) this.out.pauseActor(profile);
   }
 
-  private closeMenu(): void {
+  closeMenu(): void {
     if (!this.route) return;
     if (this.route === 'commanders') this.commanders.closed();
     this.route = '';
@@ -510,21 +520,8 @@ export class Shell {
   /** What the run said, as its hooks were answered. */
   private hook(event: MissionEvent): void {
     switch (event.kind) {
-      case 'fx': {
-        // The rules share two event names across traversal. Use the pose on this tick so
-        // only a boost fires the pack and a ledge grab precedes the later foot plant.
-        const motion = this.run?.p.motion;
-        if (event.voice === 'dash' && motion?.kind === 'slide') return this.effect(event.name, event.pan, 'scrape');
-        if (event.voice === 'step' && motion) {
-          if (motion.kind === 'jump') return this.effect(event.name, event.pan, 'boot');
-          if (motion.kind === 'ground' && motion.impact > 0.27) return this.effect(event.name, event.pan, 'landing');
-          if ((motion.kind === 'climb' || motion.kind === 'mantle') && motion.tick <= 2)
-            return this.effect(event.name, event.pan, 'cloth');
-        }
-        if (event.voice?.startsWith('blade'))
-          return this.effect(event.voice + (this.run?.profile.starter || 'Crimson'), event.pan);
-        return this.effect(event.name, event.pan, event.voice, event.at);
-      }
+      case 'fx':
+        return this.effect(...bodySound(event, this.run));
       case 'scene':
         return this.show(event.step, event.prev);
       case 'announce':

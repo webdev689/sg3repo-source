@@ -256,7 +256,7 @@ personal fire and their own support strikes. Service points follow the existing 
   ([[Help Prompts and Waypoints Match the Interface]]).
 - **The compass's waypoints** (`scene/compassPin.ts`) differ by shape as well as color: solid for the nearest station,
   hollow for the other, framed when tracked, an exclamation mark for a threat, a target for a place with no number.
-- **The galaxy table** opens the Conquest WebGPU 2.1 chart in the same worker. The
+- **The galaxy table**, one of [[The Vessel's Stations]], opens the Conquest WebGPU 2.1 chart in the same worker. The
   mission sets vessel access. The meeting shows the glass, and free movement on the cleared deck
   enables the controls at the long edge facing the passage. Stand within the width of the glass,
   at most 2 m from that edge, facing within 45 degrees of its center. The prompt and all inputs
@@ -331,9 +331,11 @@ personal fire and their own support strikes. Service points follow the existing 
   one of sixteen Deaths v2 motions in eight directions at 20 Hz. A second hit during a long reaction uses
   the moving joints from `tools/stargrim/dorset-impact.tsv`. It can end the reaction once, while the Sentry
   follows its original throw. The mission owns settled drips. The renderer handles wounds and wet boot prints.
-  The page follows the motion clock for positional sounds: the kit's own mix of each fall, with the owner's
-  recordings laid in for its bodies, knees, hands, dragging and drips. Death of the local player resets the encounter
-  when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.
+  With Blood effects off, the kit's own bloodless drawing of each fall plays instead, a file fetched only then, and a
+  finishing shot takes no limb ([[With Blood Effects Off, Soldiers Fall Whole]]).
+  A fall's sound is the owner's pick, played from the body
+  ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]). Death of the local player resets
+  the encounter when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.
 - **The wreck** (`mission/wreck/`), Deep Reach's interior: cached batches chosen by depth, with the lamps, sparks,
   vents, embers and motes each frame, and its panels painted once on 2D canvases. Held call for call and pixel for
   pixel until #56, which added each passage's landmark: the surgical island, the pump well and its bridge, the

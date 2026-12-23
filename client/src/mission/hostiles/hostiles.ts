@@ -8,7 +8,6 @@ import { LatticeBank, type Resident, type Source } from './lattice.ts';
 import { artBytes, artPicture, artTable } from '../fetch.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import { loadSoldiers } from './soldier.ts';
-import { loadAftermath } from './aftermath.ts';
 import { loadBlood } from './blood.ts';
 import { indexAt, type Anim } from './anim.ts';
 
@@ -125,7 +124,6 @@ async function load(): Promise<void> {
     loadFlickerArt(),
     loadBlood(),
     loadSoldiers(),
-    loadAftermath(),
     ...decode(images, PAGES),
     ...decode(fightImages, FIGHT),
   ]);
