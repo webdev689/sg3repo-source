@@ -296,3 +296,24 @@ fn a_field_save_and_retry_never_double_credit_the_same_mission_encounter() {
     run.mount(file, Step::Survivors);
     assert_eq!(run.profile.intro.unwrap().kills, 1);
 }
+
+#[test]
+fn ammo_waits_for_a_spent_reserve_and_is_neither_claimed_nor_saved() {
+    let mut run = campaign(Step::Breach);
+    let ammo = Item { id: 23, kind: Kind::Ammo, tier: 0, count: 1 };
+    let (x, z) = (run.player.x, run.player.z);
+    run.loot.drops.push(Pickup { item: ammo, from: [x, z], at: [x, 0., z], born: run.t - LAND });
+    run.sweep_loot();
+    assert_eq!(run.loot.drops.len(), 1, "no fitted primary takes it");
+    run.profile.armory = crate::armory::Loadout::new(Gun::Dorset, 0, 0);
+    run.issue_primary(Gun::Dorset);
+    run.sweep_loot();
+    assert_eq!(run.loot.drops.len(), 1, "a full reserve leaves it");
+    run.shoot();
+    let before = run.clone();
+    run.sweep_loot();
+    assert!(run.loot.drops.is_empty());
+    assert_eq!(run.loot.receipts[0].item, ammo);
+    assert_eq!(run.rounds(Gun::Dorset), before.rounds(Gun::Dorset), "the magazine still needs its reload");
+    assert_eq!((&run.saved, &run.profile), (&before.saved, &before.profile));
+}

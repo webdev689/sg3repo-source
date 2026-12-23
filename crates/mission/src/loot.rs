@@ -19,6 +19,8 @@ const REACH: f64 = 1.5;
 const LIFETIME: f64 = 120.;
 const RECEIPT_SECONDS: f64 = 6.;
 const COMBINE: f64 = 4.5;
+/// The share of a full reserve one ammo drop holds.
+const AMMO: u32 = crate::armory::SUPPLY / 4;
 // Even if every one of the yard's 22 defenders and all 46 siege attackers
 // dropped a separate item, nobody could displace a prior reward.
 const MAX_DROPS: usize = 72;
@@ -31,6 +33,8 @@ pub(crate) enum Kind {
     Credits,
     Alloy,
     Medkit,
+    /// Rounds for the fitted primary, taken straight into its reserve.
+    Ammo,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,6 +54,7 @@ impl Item {
                 Kind::Credits => "credits",
                 Kind::Alloy => "alloy",
                 Kind::Medkit => "medkit",
+                Kind::Ammo => "ammo",
             },
         );
         out.whole("tier", self.tier);
@@ -160,7 +165,8 @@ impl Run {
         for mut item in
             roll::items(&self.profile.alias, &self.stage, base, foe.kind, foe.pays_light()).into_iter().flatten()
         {
-            if self.loot.drops.len() >= MAX_DROPS || self.profile.claimed(item.id) {
+            let unfit = item.kind == Kind::Ammo && self.profile.armory.is_none();
+            if unfit || self.loot.drops.len() >= MAX_DROPS || self.profile.claimed(item.id) {
                 continue;
             }
             // A Major is worth two Minors, as in No Shores.
@@ -278,10 +284,18 @@ impl Run {
                 return true;
             }
             let Item { id, kind, tier, count } = drop.item;
-            if !self.profile.collect(id, kind, tier, count) {
+            if kind == Kind::Ammo {
+                // A retry refills the gun, so ammo is neither claimed nor saved. A full reserve leaves it lying.
+                let rounds = self.resupply_primary(AMMO);
+                if rounds == 0 {
+                    return true;
+                }
+                drop.item.count = rounds;
+            } else if self.profile.collect(id, kind, tier, count) {
+                changed = true;
+            } else {
                 return true;
             }
-            changed = true;
             self.loot.receipt(drop.item, self.t);
             false
         });

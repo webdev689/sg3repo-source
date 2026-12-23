@@ -357,7 +357,7 @@ fn a_partial_burst_cannot_overdraw_or_refill_before_a_real_reload() {
     assert_eq!(run.firearm.supply, 0);
     assert_eq!(run.action, Action::Idle);
     assert_eq!(run.events.iter().filter(|event| matches!(event, Event::Fx { name: "fireHorizon1", .. })).count(), 2);
-    run.resupply_primary();
+    run.resupply_primary(crate::armory::SUPPLY);
     assert_eq!(run.firearm.total(kit), kit.stats().capacity);
     assert_eq!(run.firearm.rounds(kit), 0);
     run.step_by(DT, &Held::default());
