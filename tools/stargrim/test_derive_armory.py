@@ -147,16 +147,16 @@ class ArmoryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "hands"):
                 fit(hands)
 
-    def test_barrage_is_loaded_by_the_pinned_baker(self):
-        def bake(folder, pins, command):
+    def test_barrage_and_the_crimson_flashes_are_drawn_by_the_pinned_bakers(self):
+        def bake(folder, pins, *commands):
             self.assertEqual(pins, derive_armory.PINS)
-            script, atlas, out = command
-            self.assertTrue(script.is_file())
-            self.assertEqual({atlas.parent, out.parent}, {folder})
-            out.write_bytes(atlas.read_bytes() + b" reloaded")
+            for script, before, after in commands:
+                self.assertTrue(script.is_file())
+                self.assertEqual({before.parent, after.parent}, {folder})
+                after.write_bytes(before.read_bytes() + script.stem.encode())
 
         with patch.object(derive_armory.render_env, "run", side_effect=bake):
-            self.assertEqual(derive_armory.load_barrage(b"atlas"), b"atlas reloaded")
+            self.assertEqual(derive_armory.redraw(b"atlas "), b"atlas bake_barragebake_crimson")
 
     @unittest.skipUnless(find_spec("numpy") and find_spec("PIL"), "the baker's own environment has them")
     def test_barrages_hand_keeps_its_grip_and_stays_low(self):
@@ -174,6 +174,27 @@ class ArmoryTest(unittest.TestCase):
             hand = baker.hand_at(cel, poses)
             halfway = (hand.wrist + hand.elbow)[1] / 2 + baker.SINK[cel]
             self.assertGreater(halfway, 108, cel)
+
+    @unittest.skipUnless(find_spec("numpy") and find_spec("PIL"), "the baker's own environment has them")
+    def test_a_crimson_flash_burns_on_its_muzzle_and_leaves_the_sight_as_it_was(self):
+        import numpy as np
+        if __package__:
+            from . import bake_crimson as baker
+        else:
+            import bake_crimson as baker
+        pane, steel = (90, 120, 140, 16), (40, 50, 60, 255)
+        rest = np.zeros((baker.H, baker.W, 4), np.uint8)
+        rest[30:90, 60:130], rest[64:, 94:98] = pane, steel
+        for name, (_, (x, y, bore), _, _, _) in baker.GUNS.items():
+            burst = baker.flash(name, 0, x, y)
+            self.assertEqual(burst[y, x].tolist(), [*baker.FLAME[-1], 255], name)
+            lit = [int((baker.flash(name, tick, x, y)[..., 3] == 255).sum()) for tick in range(len(baker.LIFE))]
+            self.assertGreater(lit[1], 6 * lit[-1], name)  # it burns out
+            old = baker.flash(name, 1, 96, bore, aimed=True)
+            old[old[..., 3] < 255] = 0
+            fired = np.where(rest[..., 3:] < 180, baker.over(rest, old), rest)
+            self.assertTrue((fired != rest).any(), name)
+            np.testing.assert_array_equal(baker.cleared(fired, rest), rest, name)
 
     def test_inventory_includes_every_sight_and_no_sheet_data(self):
         actors = set(actor_armory.keys())

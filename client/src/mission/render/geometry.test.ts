@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from './g.ts';
-import { FLOATS, basis, box, bucket, face, glow, group, pack, project, rgb, rod, zoom } from './geometry.ts';
+import { FLOATS, basis, box, bucket, face, glow, group, pack, project, rgb, rod, streak, zoom } from './geometry.ts';
 
 /** The vertices of `floats`, each as its position, colour and texture coordinate. */
 function vertices(floats: readonly number[]) {
@@ -164,6 +164,21 @@ test('every shape sees at least all of the 16∶9 view: a wider one more at the 
   for (const [width, height, x, y] of shapes) {
     near(project(cam, m, across, 0, -10, width, height).x, x, `the right edge on ${width}×${height}`);
     near(project(cam, m, 0, up, -10, width, height).y, y, `the top edge on ${width}×${height}`);
+  }
+});
+
+test('a streak faces the eye, tapers from end to end and fades along its length', () => {
+  const out: number[] = [];
+  streak(out, [0, 0, 5], [0, 0, 0], [4, 0, 0], 1, 0.5, '#ffffff', 1, 0.25);
+  const corners = vertices(out);
+  assert.equal(corners.length, 6);
+  for (const { p, c, st } of corners) {
+    const far = p[0] === 4;
+    near(Math.abs(p[1]!), far ? 0.5 : 1, 'its half-width');
+    near(p[2]!, 0, 'its flat face is to the eye');
+    near(c[0]!, far ? 0.25 : 1, 'its light');
+    assert.equal(st[0], 0.5, 'it is a glow along its middle column');
+    assert.equal(st[1], corners[0]!.p[1]! > 0 === p[1]! > 0 ? 0 : 1);
   }
 });
 

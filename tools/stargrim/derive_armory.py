@@ -61,13 +61,14 @@ def fit_hands(data, pack):
     return json.dumps(art, separators=(",", ":")).encode()
 
 
-def load_barrage(data):
-    """The atlas with Barrage's reload drawn anew on each of its three sights."""
+def redraw(data):
+    """The atlas with Barrage's reload and the Crimson long guns' flashes drawn anew."""
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
-        atlas, out = folder / "atlas.json", folder / "out.json"
+        atlas, loaded, out = (folder / name for name in ("atlas.json", "loaded.json", "out.json"))
         atlas.write_bytes(data)
-        render_env.run(folder, PINS, (Path(__file__).with_name("bake_barrage.py"), atlas, out))
+        barrage, crimson = (Path(__file__).with_name(f"bake_{name}.py") for name in ("barrage", "crimson"))
+        render_env.run(folder, PINS, (barrage, atlas, loaded), (crimson, loaded, out))
         return out.read_bytes()
 
 
@@ -94,5 +95,5 @@ def files(html):
 def derive(stage):
     html = (stage / SOURCE).read_bytes()
     out = {**files(html), **actor_armory.files(html)}
-    out["firearms.json"] = load_barrage(fit_hands(out["firearms.json"], (stage / HANDS).read_bytes()))
+    out["firearms.json"] = redraw(fit_hands(out["firearms.json"], (stage / HANDS).read_bytes()))
     return out

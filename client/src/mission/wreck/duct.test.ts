@@ -91,6 +91,7 @@ test('no solid face enters the pilot camera between any two cross sections', () 
     end() {},
     light() {},
     dirty() {},
+    streak() {},
     glow() {},
     model() {},
     sprite() {},

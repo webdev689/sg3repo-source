@@ -296,6 +296,34 @@ export function glow(
   sheet(out, f(-1, 1), f(1, 1), f(1, -1), f(-1, -1), [red * intensity, green * intensity, blue * intensity]);
 }
 
+/** A line of light from `p`, `near` to each side, to `q`, `far` to each side, its flat face to the eye at `eye`, its
+ *  colour scaled by `from` at `p` and by `to` at `q`. It is a glow drawn out along its middle column, so it is bright
+ *  down the line and soft across it. */
+export function streak(
+  out: number[],
+  eye: Point,
+  p: Point,
+  q: Point,
+  near: number,
+  far: number,
+  color: Colour,
+  from = 1,
+  to = from,
+): void {
+  const side = norm(cross(sub(q, p), sub(eye, p)));
+  const off = (o: Point, r: number): Point => [o[0] + side[0] * r, o[1] + side[1] * r, o[2] + side[2] * r];
+  const [red, green, blue] = rgb(color);
+  const first: Rgb = [red * from, green * from, blue * from],
+    last: Rgb = [red * to, green * to, blue * to];
+  const [a, b, c, d] = [off(p, near), off(q, far), off(q, -far), off(p, -near)];
+  v(out, a, first, 0.5, 0);
+  v(out, b, last, 0.5, 0);
+  v(out, c, last, 0.5, 1);
+  v(out, a, first, 0.5, 0);
+  v(out, c, last, 0.5, 1);
+  v(out, d, first, 0.5, 1);
+}
+
 /** A batch packed for the GPU: its specs in drawing order, and its `count` floats at the start of `data`. */
 export interface Packed {
   readonly specs: readonly Spec[];

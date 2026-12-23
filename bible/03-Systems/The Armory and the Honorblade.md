@@ -26,12 +26,15 @@ code:
   - client/src/mission/arms/handgunKick.ts
   - client/src/mission/arms/kick.ts
   - client/src/mission/arms/reload.ts
+  - client/src/mission/arms/shotProjection.ts
+  - client/src/mission/arms/shotProjection.test.ts
   - client/src/mission/arms/sightFlash.ts
   - client/src/mission/scene/camera.ts
   - client/src/mission/scene/camera.test.ts
   - client/src/mission/scene/damageNumbers.ts
   - client/src/game/damageNumbers.test.ts
   - client/src/mission/scene/feedback.ts
+  - client/src/mission/scene/weaponFire.ts
   - client/src/mission/arms/blade.ts
   - client/src/mission/arms/blade.test.ts
   - client/src/mission/arms/bladeAtlas.ts
@@ -44,6 +47,7 @@ code:
   - client/src/mission/crew/outfit.test.ts
   - client/src/mission/crew/uniform.ts
   - tools/stargrim/bake_barrage.py
+  - tools/stargrim/bake_crimson.py
   - tools/stargrim/barrage_hand.py
   - tools/stargrim/derive_armory.py
   - tools/stargrim/test_derive_armory.py
@@ -96,7 +100,13 @@ with the Honorblade.
   muzzle and bore. The Jovian hip flashes sit off their muzzles in the art, and the aimed art of the Jovian and
   Saturnian long guns and the Breacher shows no flash or one off the bore. `muzzleFlash.ts` finds the core of each
   flash and puts the gun's own hip flash on the bore, behind the glass, the post and the reticle. A Saturnian beam
-  runs straight ahead down the sights, so only its burst shows. The other guns' art already lines up.
+  runs straight ahead down the sights, so only its burst shows. The other guns' art already lines up. Every other shot
+  turns the Crimson and Jovian hip flash over about its barrel.
+- **Each gun's shot has its own look** ([[Every Gun's Shot Has Its Own Look]]). `shotProjection.ts` gives it from the
+  foundry, the class and the model: its colour, width and weight, how long it hangs, its pellets and its barrels. The
+  field (`weaponFire.ts`) and the Foundry's range (`foundryReelRange.ts`) both draw from it. A trail is a soft line of
+  light that faces the eye (`streak` in `render/geometry.ts`), measured along the screen because the eye stands behind
+  the gun. It leaves the barrel where it stood at ignition (`ignition` in `pose.ts`), before the kick.
 - **The player's outfit** comes from the same Commander rig before and after pickup. The R5, HipFire and Traversal
   exports record each pose's joints and mark the visible cloth. The game fits the saved outfit to those joints,
   preserving the hands, weapon, muzzle and effects. Background soldiers retain their foundry uniforms.
@@ -142,10 +152,12 @@ with the Honorblade.
   one, for every frame, with the gun painted back in beside its thinner thumb. It refuses a pack that misses a view, a
   tone or a frame. The bionic hand draws nothing over the gun ([[The Long Guns Get Human Arms, Shaded by Claude]]).
   `bake_barrage.py` then draws Barrage's reload over its own cels in the pinned environment: one jointed solid gives
-  the bionic hand and all six skins, the belt and the bolt's handle, for each sight and each count of rounds. In first
-  person only the fitted sight's pages are decoded, from one file. The third-person actors wait for a mission
-  with a second player ([[The Armed Soldier Stays, for Other Players to See]]). The commander's hands and the utility
-  slot's pictures that fail are asked for again the same way.
+  the bionic hand and all six skins, the belt and the bolt's handle, for each sight and each count of rounds.
+  `bake_crimson.py` takes the four Crimson long guns' painted flashes out of their cels and draws finer ones, behind the
+  gun at the hip and behind the glass and the post down the sights. In first person only the fitted sight's pages are
+  decoded, from one file. The third-person actors wait for a mission with a second player
+  ([[The Armed Soldier Stays, for Other Players to See]]). The commander's hands and the utility slot's pictures
+  that fail are asked for again the same way.
 
 ## Limits
 
