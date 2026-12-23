@@ -1,10 +1,16 @@
 //! A region owns its panels independently of the current mission order. Submit
-//! the generated geometry once in stable order. The host owns this instance in
-//! a room. A single-user survey owns a separate instance in the mission Wasm.
-use super::{BLAST_RADIUS, Bounds, Panel, Pit, SMASH_RADIUS, SOUND, blast_force, dig, failed};
+//! the generated geometry once in stable order. A run holds its mission's on its
+//! land. A single-user survey owns a separate instance in the mission Wasm.
+use super::{BLAST_RADIUS, Bounds, GRENADE, Panel, Pit, SMASH_RADIUS, SOUND, blast_force, dig, failed};
 use crate::json::{Text, Writer};
-use crate::maths::{clamp, hypot, max};
-use alloc::{string::String, vec::Vec};
+use crate::maths::{clamp, hypot, max, min};
+use alloc::{collections::BTreeMap, string::String, vec::Vec};
+
+/// Parts are looked up by squares this wide, in metres.
+const SQUARE: f64 = 16.;
+fn square(at: f64) -> i32 {
+    libm::floor(at / SQUARE) as i32
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -19,8 +25,8 @@ pub enum Action {
     Ram,
 }
 
-#[derive(Clone, Copy, Debug)]
-struct Part {
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Part {
     centre: [f64; 3],
     axis: [f64; 2],
     bounds: Bounds,
@@ -34,6 +40,51 @@ impl Part {
     }
     fn local(self, [x, y, z]: [f64; 3]) -> [f64; 3] {
         self.rotate([x - self.centre[0], y - self.centre[1] + self.bounds.high * 0.5, z - self.centre[2]])
+    }
+    pub(crate) fn base(self) -> f64 {
+        self.centre[1] - self.bounds.high * 0.5
+    }
+    pub(crate) fn top(self) -> f64 {
+        self.centre[1] + self.bounds.high * 0.5
+    }
+    /// Half its extent from its centre to a corner, seen from above.
+    pub(crate) fn reach(self) -> f64 {
+        hypot(&[self.bounds.wx, self.bounds.wz])
+    }
+    /// Its box about its own centre, as high as its top stands above zero, with that centre and its axis.
+    pub(crate) fn face(self) -> (Bounds, [f64; 2], [f64; 2]) {
+        (Bounds { high: self.top(), ..self.bounds }, [self.centre[0], self.centre[2]], self.axis)
+    }
+    /// Whether a disc of radius `pad` about a point meets its footprint.
+    pub(crate) fn over(self, x: f64, z: f64, pad: f64) -> bool {
+        let [x, _, z] = self.local([x, 0., z]);
+        let (a, b) = (max(0., x.abs() - self.bounds.wx), max(0., z.abs() - self.bounds.wz));
+        a * a + b * b < pad * pad || a == 0. && b == 0.
+    }
+    /// A grenade off its sides, its top or, where it hangs over open ground, its underside.
+    fn bounce(self, at: &mut [f64; 3], speed: &mut [f64; 3]) -> f64 {
+        let (mut here, mut way) = (self.local(*at), self.rotate(*speed));
+        let [x, y, z] = here;
+        let side = min(self.bounds.wx - x.abs(), self.bounds.wz - z.abs()) + GRENADE;
+        if y <= -GRENADE || side <= 0. {
+            return 0.;
+        }
+        let impact = if way[1] > 0. && y + GRENADE < min(side, self.bounds.high - y) {
+            let impact = way[1];
+            here[1] = -GRENADE;
+            way[1] *= -0.48;
+            impact
+        } else {
+            self.bounds.bounce(&mut here, &mut way)
+        };
+        let [cos, sin] = self.axis;
+        *at = [
+            self.centre[0] + here[0] * cos + here[2] * sin,
+            self.base() + here[1],
+            self.centre[2] + here[2] * cos - here[0] * sin,
+        ];
+        *speed = [way[0] * cos + way[2] * sin, way[1], way[2] * cos - way[0] * sin];
+        impact
     }
     fn hit(self, from: [f64; 3], dir: [f64; 3], end: f64) -> Option<f64> {
         if self.state.hp == 0 {
@@ -65,9 +116,13 @@ impl Part {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Field {
     parts: Vec<Part>,
+    /// The parts over each square of ground, in the order they were registered.
+    squares: BTreeMap<(i32, i32), Vec<u16>>,
+    /// The parts broken so far, in the order they broke.
+    broken: Vec<u16>,
     pits: Vec<Pit>,
     rows: Vec<usize>,
     contact: Option<(usize, [f64; 3])>,
@@ -86,22 +141,69 @@ impl Field {
         if kind == Kind::Rail && self.rows.last().is_none_or(|i| self.parts.len() >= i + 4) {
             self.rows.push(self.parts.len());
         }
-        self.parts.push(Part {
+        let part = Part {
             centre,
             axis: [libm::cos(yaw), libm::sin(yaw)],
             kind,
             bounds: Bounds { x: 0., z: 0., wx: width * 0.5, wz: depth * 0.5, high },
             state: SOUND,
-        });
+        };
+        let ([x, _, z], reach, id) = (centre, part.reach(), self.parts.len() as u16);
+        for column in square(x - reach)..=square(x + reach) {
+            for row in square(z - reach)..=square(z + reach) {
+                self.squares.entry((column, row)).or_default().push(id);
+            }
+        }
+        self.parts.push(part);
         true
+    }
+    /// The parts that stand within `reach` of a point, seen from above. One over two squares comes twice.
+    pub(crate) fn around(&self, x: f64, z: f64, reach: f64) -> impl Iterator<Item = Part> + '_ {
+        (square(x - reach)..=square(x + reach))
+            .flat_map(move |column| (square(z - reach)..=square(z + reach)).map(move |row| (column, row)))
+            .filter_map(|at| self.squares.get(&at))
+            .flatten()
+            .map(|&id| self.parts[usize::from(id)])
+            .filter(move |part| part.state.hp > 0 && part.over(x, z, reach))
+    }
+    /// The footprints of the parts broken since there were `count`, each by its centre and reach.
+    pub(crate) fn broken_since(&self, count: usize) -> impl Iterator<Item = [f64; 3]> + '_ {
+        self.broken.iter().skip(count).map(|&id| {
+            let part = self.parts[usize::from(id)];
+            [part.centre[0], part.centre[2], part.reach()]
+        })
+    }
+    pub(crate) fn broken(&self) -> usize {
+        self.broken.len()
+    }
+    /// A grenade's sweep against every part it touches: the hardest knock it took.
+    pub(crate) fn bounce(&self, at: &mut [f64; 3], speed: &mut [f64; 3]) -> f64 {
+        let [x, _, z] = *at;
+        self.around(x, z, GRENADE).map(|part| part.bounce(at, speed)).fold(0., max)
     }
     #[must_use]
     pub fn nearest(&self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<(usize, f64)> {
-        let mut hit = None;
-        for (id, part) in self.parts.iter().enumerate() {
-            if let Some(t) = part.hit(from, dir, end) {
-                end = t;
-                hit = Some((id, t));
+        let mut hit: Option<(usize, f64)> = None;
+        let ([x, _, z], [dx, _, dz], limit) = (from, dir, end);
+        for column in square(min(x, x + dx * limit))..=square(max(x, x + dx * limit)) {
+            // The stretch of the ray over this column of squares, and the rows it crosses there.
+            let (mut start, mut stop) = (0., limit);
+            if dx.abs() > 1e-9 {
+                let (a, b) = ((f64::from(column) * SQUARE - x) / dx, (f64::from(column + 1) * SQUARE - x) / dx);
+                (start, stop) = (max(0., min(a, b)), min(limit, max(a, b)));
+            }
+            let (a, b) = (z + dz * start, z + dz * stop);
+            for row in square(min(a, b) - 0.01)..=square(max(a, b) + 0.01) {
+                for &id in self.squares.get(&(column, row)).into_iter().flatten() {
+                    let id = usize::from(id);
+                    // Parts that meet the ray at one point go to the last registered, whichever square comes first.
+                    if let Some(t) = self.parts[id].hit(from, dir, end)
+                        && hit.is_none_or(|(other, best)| t < best || id > other)
+                    {
+                        end = t;
+                        hit = Some((id, t));
+                    }
+                }
             }
         }
         hit
@@ -109,12 +211,8 @@ impl Field {
     /// A capsule's horizontal disc against the same oriented boxes used for firing.
     #[must_use]
     pub fn blocked(&self, feet: [f64; 3], radius: f64, high: f64) -> bool {
-        self.parts.iter().any(|part| {
-            let [x, y, z] = part.local(feet);
-            let a = max(0., x.abs() - part.bounds.wx);
-            let b = max(0., z.abs() - part.bounds.wz);
-            part.state.hp > 0 && y < part.bounds.high && y + high > 0. && a * a + b * b < radius * radius
-        })
+        let [x, y, z] = feet;
+        self.around(x, z, radius).any(|part| y < part.top() && y + high > part.base())
     }
     /// Limit the ray to the first soil, pavement or water intersection supplied
     /// by the region. A direct hit on a shell never drills through to the rear.
@@ -139,48 +237,95 @@ impl Field {
         self.contact = first.map(|(id, _)| (id, hit));
         if action != Action::Shot {
             let radius = if action == Action::Blast { BLAST_RADIUS } else { SMASH_RADIUS };
-            // Decide exposure before mutating neighbours. A surviving wall
-            // between this hit and a second row screens it from the blast.
             let source = core::array::from_fn(|i| hit[i] - dir[i] * 0.025);
-            let mut exposed = Vec::new();
-            for (id, part) in self.parts.iter().enumerate() {
-                if part.kind == Kind::Shell || part.state.hp == 0 || first.is_some_and(|(other, _)| id == other) {
-                    continue;
-                }
-                let gap = part.gap(hit);
-                if gap > radius {
-                    continue;
-                }
-                let line: [f64; 3] = core::array::from_fn(|i| part.centre[i] - source[i]);
-                // Stop just before the shared edge of touching pieces.
-                if self.nearest(source, part.to_surface(source), 1. - 1e-7).is_some_and(|(other, _)| other != id) {
-                    continue;
-                }
-                let norm = max(0.01, hypot(&line));
-                exposed.push((id, blast_force(gap, radius), [line[0] / norm, line[2] / norm]));
-            }
-            for (id, force, towards) in exposed {
-                self.parts[id].strike(force, at, towards, y);
-            }
+            self.pressure(hit, source, radius, first.map(|(id, _)| id), at);
             if first.is_none() && excavate && action == Action::Blast {
                 dig(&mut self.pits, x, z, 0., 1.);
             }
         }
         if let Some((id, _)) = first {
             let force = if action == Action::Shot { 1 } else { 4 };
-            self.parts[id].strike(force, at, [dir[0], dir[2]], y);
+            self.strike(id, force, at, [dir[0], dir[2]], y);
         }
-        for &i in &self.rows {
+        self.rest_rails(at);
+        true
+    }
+    /// A round that meets a breakable part first: where, and whether it broke. A shell or nothing is none of its.
+    pub(crate) fn shoot(
+        &mut self,
+        from: [f64; 3],
+        dir: [f64; 3],
+        end: f64,
+        force: u8,
+        at: f64,
+    ) -> Option<([f64; 3], bool)> {
+        let (id, length) = self.nearest(from, dir, end)?;
+        if self.parts[id].kind == Kind::Shell {
+            return None;
+        }
+        let hit = core::array::from_fn(|i| from[i] + dir[i] * length);
+        self.contact = Some((id, hit));
+        self.strike(id, force, at, [dir[0], dir[2]], hit[1]);
+        let broke = self.parts[id].state.hp == 0;
+        self.rest_rails(at);
+        Some((hit, broke))
+    }
+    /// A blast in the open. The nearest point of each part it reached, and whether that part broke.
+    pub(crate) fn blast(&mut self, source: [f64; 3], radius: f64, at: f64) -> Vec<([f64; 3], bool)> {
+        let struck = self.pressure(source, source, radius, None, at);
+        self.rest_rails(at);
+        let met = |id: usize| {
+            let (part, [x, y, z]) = (self.parts[id], source);
+            let [dx, dy, dz] = part.to_surface(source);
+            ([x + dx, y + dy, z + dz], part.state.hp == 0)
+        };
+        struck.into_iter().map(met).collect()
+    }
+    /// Decide exposure before mutating neighbours. A surviving wall between a hit and a second row screens that row
+    /// from the blast. `direct` is the part already struck.
+    fn pressure(&mut self, hit: [f64; 3], source: [f64; 3], radius: f64, direct: Option<usize>, at: f64) -> Vec<usize> {
+        let mut exposed = Vec::new();
+        for (id, part) in self.parts.iter().enumerate() {
+            if part.kind == Kind::Shell || part.state.hp == 0 || direct == Some(id) {
+                continue;
+            }
+            let gap = part.gap(hit);
+            if gap > radius {
+                continue;
+            }
+            let line: [f64; 3] = core::array::from_fn(|i| part.centre[i] - source[i]);
+            // Stop just before the shared edge of touching pieces.
+            if self.nearest(source, part.to_surface(source), 1. - 1e-7).is_some_and(|(other, _)| other != id) {
+                continue;
+            }
+            let norm = max(0.01, hypot(&line));
+            exposed.push((id, blast_force(gap, radius), [line[0] / norm, line[2] / norm]));
+        }
+        for &(id, force, towards) in &exposed {
+            self.strike(id, force, at, towards, hit[1]);
+        }
+        exposed.into_iter().map(|(id, ..)| id).collect()
+    }
+    fn strike(&mut self, id: usize, force: u8, at: f64, dir: [f64; 2], y: f64) {
+        let stood = self.parts[id].state.hp > 0;
+        self.parts[id].strike(force, at, dir, y);
+        if stood && self.parts[id].state.hp == 0 {
+            self.broken.push(id as u16);
+        }
+    }
+    /// A row of rails falls once both its bearings have.
+    fn rest_rails(&mut self, at: f64) {
+        for row in 0..self.rows.len() {
+            let i = self.rows[row];
             if i + 3 < self.parts.len()
                 && self.parts[i..i + 4].iter().all(|part| part.kind == Kind::Rail)
                 && failed(self.parts[i].state, self.parts[i + 3].state)
             {
-                for part in &mut self.parts[i + 1..i + 3] {
-                    part.strike(4, at, [0., 0.], part.centre[1] - part.bounds.high * 0.5 + 0.25);
+                for id in [i + 1, i + 2] {
+                    self.strike(id, 4, at, [0., 0.], self.parts[id].base() + 0.25);
                 }
             }
         }
-        true
     }
     /// A sparse snapshot. Unlisted parts retain their initial four hit points.
     #[must_use]
@@ -188,6 +333,22 @@ impl Field {
         let mut text = Text::default();
         let mut out = Writer::new(&mut text);
         out.open("", "{");
+        self.write(&mut out);
+        out.open("craters", "[");
+        for pit in &self.pits {
+            out.open("", "{");
+            out.number("x", pit.x);
+            out.number("z", pit.z);
+            out.number("radius", pit.radius);
+            out.number("depth", pit.depth);
+            out.close("}");
+        }
+        out.close("]");
+        out.close("}");
+        text.0
+    }
+    /// The last part struck and every part no longer whole.
+    pub(crate) fn write(&self, out: &mut Writer<'_>) {
         if let Some((id, [x, y, z])) = self.contact {
             out.open("contact", "{");
             out.whole("id", u32::try_from(id).unwrap_or_default());
@@ -216,18 +377,6 @@ impl Field {
             out.close("}");
         }
         out.close("]");
-        out.open("craters", "[");
-        for pit in &self.pits {
-            out.open("", "{");
-            out.number("x", pit.x);
-            out.number("z", pit.z);
-            out.number("radius", pit.radius);
-            out.number("depth", pit.depth);
-            out.close("}");
-        }
-        out.close("]");
-        out.close("}");
-        text.0
     }
 }
 

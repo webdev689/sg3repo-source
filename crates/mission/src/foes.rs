@@ -304,14 +304,9 @@ impl Run {
             if self.stage.strafe {
                 speed *= 0.42;
             }
-            let gallery = !self.outside() && foe.brood_id.is_none();
-            let detour = gallery && navigation::detour(self, foe.x, foe.z, bug);
-            let (dx, dz) = if detour {
-                self.route_direction(foe.x, foe.z)
-                    .unwrap_or_else(|| field.get_or_insert_with(|| Field::to(self, me.x, me.z)).pursuit(foe.x, foe.z))
-            } else {
-                (vx, vz)
-            };
+            let walled = (!self.outside() || self.land.is_some()) && foe.brood_id.is_none();
+            let detour = walled && navigation::detour(self, foe.x, foe.z, bug);
+            let (dx, dz) = if detour { self.way_round(foe.x, foe.z, field).unwrap_or((vx, vz)) } else { (vx, vz) };
             let flank = if detour { 0. } else { flank };
             let (mut sx, mut sz) = (dx * speed - dz * flank, dz * speed + dx * flank);
             let nose = (foe.x + sx * 0.27 / speed, foe.z + sz * 0.27 / speed);
@@ -356,10 +351,10 @@ impl Run {
                 foe.x = me.x - vx * floor;
                 foe.z = me.z - vz * floor;
             }
-            if !gallery && self.cover_at(foe.x, foe.z) > 0.0 {
+            if !walled && self.cover_at(foe.x, foe.z) > 0.0 {
                 (foe.x, foe.z) = (self.host[index].x, self.host[index].z);
             }
-            if gallery {
+            if walled {
                 let old = &self.host[index];
                 let clear = |x, z| navigation::free(self, x, z) && self.cover_at(x, z) == 0.;
                 if !clear(foe.x, foe.z) {
@@ -371,7 +366,7 @@ impl Run {
                         (foe.x, foe.z) = (old.x, old.z);
                     }
                 }
-                foe.lift = navigation::footing(foe.x, foe.z);
+                foe.lift = self.footing(foe.x, foe.z);
             }
             if foe.brood_id.is_some() {
                 foe.x = clamp(foe.x, -7.14, 7.14);

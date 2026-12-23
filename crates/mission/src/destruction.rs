@@ -1,10 +1,11 @@
 //! The salvage barricades use the Panther range's separate bearing, panel, scar and excavation rules.
 //! Only gameplay geometry enters the fingerprint. The renderer reconstructs flying chips from the hit.
+use crate::frag::RADIUS as GRENADE;
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min};
 use crate::parts::Frag;
 use crate::run::Run;
-use alloc::vec::Vec;
+use alloc::{vec, vec::Vec};
 
 pub mod field;
 pub const BLAST_RADIUS: f64 = 4.3;
@@ -64,26 +65,25 @@ pub(crate) struct Bounds {
     pub(crate) high: f64,
 }
 impl Bounds {
-    pub(crate) fn bounce(self, flying: &mut Frag) -> f64 {
-        let ax = self.wx + 0.08 - (flying.x - self.x).abs();
-        let az = self.wz + 0.08 - (flying.z - self.z).abs();
-        let ay = self.high + 0.08 - flying.y;
+    pub(crate) fn bounce(self, at: &mut [f64; 3], speed: &mut [f64; 3]) -> f64 {
+        let [x, y, z] = *at;
+        let ax = self.wx + GRENADE - (x - self.x).abs();
+        let az = self.wz + GRENADE - (z - self.z).abs();
+        let ay = self.high + GRENADE - y;
         if ax <= 0. || az <= 0. || ay <= 0. {
             return 0.;
         }
-        let (pos, velocity, offset) = if ay < ax && ay < az {
-            (&mut flying.y, &mut flying.vy, ay)
+        let (axis, offset) = if ay < ax && ay < az {
+            (1, ay)
         } else if ax < az {
-            let distance = if flying.x < self.x { -ax } else { ax };
-            (&mut flying.x, &mut flying.vx, distance)
+            (0, if x < self.x { -ax } else { ax })
         } else {
-            let distance = if flying.z < self.z { -az } else { az };
-            (&mut flying.z, &mut flying.vz, distance)
+            (2, if z < self.z { -az } else { az })
         };
-        *pos += offset;
-        if *velocity * offset < 0. {
-            let impact = velocity.abs();
-            *velocity *= -0.48;
+        at[axis] += offset;
+        if speed[axis] * offset < 0. {
+            let impact = speed[axis].abs();
+            speed[axis] *= -0.48;
             return impact;
         }
         0.
@@ -136,15 +136,20 @@ pub(crate) struct Pit {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Damage {
-    panels: [Panel; COUNT],
+    /// The opening's, by their place in `ROWS`. None on a mission's own ground.
+    panels: Vec<Panel>,
     craters: Vec<Pit>,
 }
 impl Default for Damage {
     fn default() -> Self {
-        Self { panels: [SOUND; COUNT], craters: Vec::new() }
+        Self { panels: vec![SOUND; COUNT], craters: Vec::new() }
     }
 }
 impl Damage {
+    /// Ground with none of the opening's panels on it.
+    pub(crate) const fn bare() -> Self {
+        Self { panels: Vec::new(), craters: Vec::new() }
+    }
     /// Excavation footprints for invalidating navigation. Only `Run::crater_depth` samples the resulting grade.
     pub(crate) fn craters(&self) -> &[Pit] {
         &self.craters
@@ -221,6 +226,9 @@ impl Run {
     #[must_use]
     pub fn cover_at(&self, x: f64, z: f64) -> f64 {
         let mut height = 0.;
+        if self.damage.panels.is_empty() {
+            return height;
+        }
         for (row, (cx, cz)) in ROWS.iter().enumerate() {
             if (x - cx).abs() > 1.93 || (z - cz).abs() > 1.93 {
                 continue;
@@ -248,6 +256,9 @@ impl Run {
     // A shot looking down into a pit can travel past the original plane. Step to the first
     // rising rim before refining the hit so we never jump to a deeper pit behind it.
     pub(crate) fn soil_range(&self, [x, y, z]: [f64; 3], [dx, dy, dz]: [f64; 3]) -> f64 {
+        if let Some(land) = &self.land {
+            return self.land_range(land, [x, y, z], [dx, dy, dz]);
+        }
         if dy >= -0.01 {
             return f64::INFINITY;
         }
@@ -280,11 +291,15 @@ impl Run {
         panel.strike(force, self.t, dir, height, b.high);
         let broken = panel.hp == 0;
         let scar = panel.scar;
-        self.burst([b.x, scar, b.z], "#ffb955", if broken { 12 } else { 4 }, if broken { 4.3 } else { 2.6 });
-        self.panned(if broken { "crack" } else { "ricochet" }, self.pan(b.x, b.z));
+        self.splinter([b.x, scar, b.z], broken);
+    }
+    /// What is seen and heard of a solid struck, and of one broken.
+    pub(crate) fn splinter(&mut self, [x, y, z]: [f64; 3], broken: bool) {
+        self.burst([x, y, z], "#ffb955", if broken { 12 } else { 4 }, if broken { 4.3 } else { 2.6 });
+        self.panned(if broken { "crack" } else { "ricochet" }, self.pan(x, z));
     }
     fn supports(&mut self) {
-        for row in 0..ROWS.len() {
+        for row in 0..self.damage.panels.len() / 4 {
             let i = row * 4;
             if failed(self.damage.panels[i], self.damage.panels[i + 3]) {
                 for id in [i + 1, i + 2] {
@@ -294,6 +309,9 @@ impl Run {
         }
     }
     pub(crate) fn shoot_cover(&mut self, from: [f64; 3], dir: [f64; 3], end: f64, force: u8) -> Option<[f64; 3]> {
+        if self.land.is_some() {
+            return self.shoot_land(from, dir, end, force);
+        }
         let (id, distance) = self.damage.nearest(from, dir, end)?;
         let hit = [from[0] + distance * dir[0], from[1] + distance * dir[1], from[2] + distance * dir[2]];
         self.strike_panel(id, force, [dir[0], dir[2]], hit[1]);
@@ -304,6 +322,9 @@ impl Run {
         self.shatter(x, z, 1.1, SMASH_RADIUS);
     }
     fn shatter(&mut self, x: f64, z: f64, y: f64, radius: f64) {
+        if self.land.is_some() {
+            return self.blast_land([x, y, z], radius);
+        }
         for id in 0..COUNT {
             let b = Bounds::at(id);
             if self.damage.panels[id].hp == 0 || (b.x - x).abs() > radius || (b.z - z).abs() > radius {
@@ -324,10 +345,18 @@ impl Run {
         self.excavate(x, z, y, 1.);
     }
     pub(crate) fn strike_ground(&mut self, x: f64, z: f64, radius: f64) {
-        self.shatter(x, z, 0., radius);
-        self.excavate(x, z, 0., 1.55);
+        let y = self.grade(x, z);
+        self.shatter(x, z, y, radius);
+        self.excavate(x, z, y, 1.55);
     }
     fn excavate(&mut self, x: f64, z: f64, y: f64, scale: f64) {
+        if let Some(land) = &self.land {
+            let y = y - land.height(x, z);
+            if y < 1.75 && land.digs(x, z) {
+                dig(&mut self.damage.craters, x, z, y, scale);
+            }
+            return;
+        }
         // Never undermine the induction pad or the exit. Overlapping cuts meet at the deeper surface.
         if z < -89. && y < 1.75 && hypot(&[x, z + 101.]) > 5.2 {
             dig(&mut self.damage.craters, x, z, y, scale);
@@ -335,15 +364,10 @@ impl Run {
     }
     // Sweep each 5 ms grenade substep, reflecting only the velocity component into a face.
     pub(crate) fn bounce_panel(&self, flying: &mut Frag) -> f64 {
-        let mut impact = 0.;
-        for id in 0..COUNT {
-            let b = Bounds::at(id);
-            if self.damage.panels[id].hp == 0 {
-                continue;
-            }
-            impact = max(impact, b.bounce(flying));
-        }
-        impact
+        flying.met(|at, speed| {
+            let standing = self.damage.panels.iter().enumerate().filter(|(_, panel)| panel.hp > 0);
+            standing.map(|(id, _)| Bounds::at(id).bounce(at, speed)).fold(0., max)
+        })
     }
 }
 

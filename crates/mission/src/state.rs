@@ -245,6 +245,9 @@ impl Run {
         out.open("", "{");
         out.text("step", self.step.name());
         self.write_rack(out);
+        if let Some(land) = &self.land {
+            land.write(out);
+        }
         out.number("t", self.t);
         out.number("age", self.age);
         out.number("furthestZ", self.furthest_z);

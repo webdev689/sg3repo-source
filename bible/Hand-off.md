@@ -93,9 +93,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
   taken from for the rest, but not all of it ([[Soldiers Go Down by the Vessel's Transmat Pads]]). What comes before
   the transmat takes after Helldivers 2 in Stargrim's own style
   ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]). The survey's page has those screens and
-  plays a prototype of each mission, on small rules of its own. Next: put it on the game's own rules, which already
-  have the orbital support and the rest ([[Operations]] lists them); then how the hold feels to play, what is held,
-  the jobs in the open, the enemies and the names
+  plays a prototype of each mission, on small rules of its own.
+- **Build Operations' missions in the game** ([[Operations Are Built in the Game Itself Now]]). Done: the shared rules
+  stand on a mission's own ground (`crates/mission/src/land.rs`). Next, in this order: the hold as a mission in those
+  rules; the page that draws and plays it; the way in from the vessel's pads; the squad screen on the player's own
+  roster and Company; the mission in the open; then the room. Nothing in the live game opens one until the owner says.
+  Then ask how the hold feels to play, what is held, the jobs in the open, the enemies and the names
   ([[Operations' Names and Mission Types]]).
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`

@@ -3,6 +3,7 @@
 
 use crate::events::Command;
 use crate::json::Writer;
+use crate::land::BODY;
 use crate::maths::{angle, clamp, ease, hypot, max, min, mix};
 use crate::parts::Action;
 use crate::run::Run;
@@ -170,6 +171,14 @@ impl Run {
     /// The protective footprint applies only to obstacles. The continuous deck below is
     /// sampled under the centre of the stance, so approaching a slope never counts as a lip.
     pub(crate) fn support(&self, x: f64, z: f64) -> f64 {
+        self.support_from(x, z, self.player.motion.height)
+    }
+
+    /// What is under a body whose soles are at `feet`. Only a mission's own ground has solids to walk beneath.
+    fn support_from(&self, x: f64, z: f64, feet: f64) -> f64 {
+        if let Some(land) = &self.land {
+            return land.top(x, z, RADIUS, feet + BODY);
+        }
         let mut highest = self.wall_at(x, z, RADIUS);
         for (dx, dz) in STANCE {
             highest = max(highest, self.cover_at(x + dx, z + dz));
@@ -186,7 +195,10 @@ impl Run {
             .max_by(|a, b| a.high.total_cmp(&b.high))
     }
 
-    fn surface(&self, x: f64, z: f64) -> f64 {
+    fn surface(&self, x: f64, z: f64, feet: f64) -> f64 {
+        if let Some(land) = &self.land {
+            return land.top(x, z, 0., feet + BODY);
+        }
         max(self.cover_at(x, z), self.wall_at(x, z, 0.))
     }
 
@@ -340,12 +352,13 @@ impl Run {
     /// `run` is the sprint held and allowed, low or not.
     pub(crate) fn begin_traversal(&mut self, run: bool, pressing: Option<[f64; 2]>, strength: f64) {
         let yaw = self.player.yaw;
+        let floor = self.floor(self.player.x, self.player.z);
         let movement = &mut self.player.motion;
         let running = run && !movement.low;
         if movement.kind == Travel::Ground {
             // Honor ground contact before a first-tick jump, including a start on an incline.
             if !self.profile.drill {
-                movement.height = max(movement.height, crate::maze::deck(self.player.x, self.player.z));
+                movement.height = max(movement.height, floor);
             }
         }
         let jump = core::mem::take(&mut movement.jump);
@@ -438,8 +451,15 @@ impl Run {
         let z = if self.support(x, z) <= movement.height + 0.08 { z } else { pilot.z };
         self.bound(x, z);
         let (x, z) = (self.player.x, self.player.z);
-        let floor = if self.profile.drill { 0. } else { max(self.support(x, z), crate::maze::deck(x, z)) };
-        let cap = self.flight_cap(z);
+        let mut floor = if self.profile.drill { 0. } else { max(self.support(x, z), self.floor(x, z)) };
+        let mut cap = self.flight_cap(z);
+        if let Some(land) = &self.land {
+            // Whoever a solid has caught inside it is never lifted onto its roof.
+            if floor > movement.height + 0.5 {
+                floor = land.height(x, z);
+            }
+            cap = land.ceiling(x, z, RADIUS, movement.height) - BODY;
+        }
         let movement = &mut self.player.motion;
         if matches!(movement.kind, Travel::Ground | Travel::Slide) && movement.height > floor + 0.16 {
             movement.kind = Travel::Fall;

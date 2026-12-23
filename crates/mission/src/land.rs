@@ -1,0 +1,304 @@
+//! A mission's own ground, in place of the opening's wreck and yard: how high it stands, where a body can walk, the
+//! solids on it and the edge the squad keeps within. The page and the room's host each make it from the mission's
+//! seed and hand it over as whole numbers, so both runs stand on the same ground to the bit. The run holds it, and
+//! every shared system asks the run, never which map it is on. Metres, x east, z south, y up from the region's zero.
+
+use crate::destruction::field::{Field, Kind};
+use crate::json::Writer;
+use crate::maths::{clamp, hypot, max, min};
+use crate::run::Run;
+use alloc::vec::Vec;
+
+/// The form `Land::read` takes.
+pub const FORM: i32 = 1;
+/// From the soles to the crown of a standing soldier.
+pub(crate) const BODY: f64 = 1.8;
+/// A rise a creature steps up without a climb, such as a curb.
+const STEP: f64 = 0.35;
+/// How far a round and a creature's look carry.
+const FAR: f64 = 60.;
+/// No one stands on this: a mountainside, or water over the knees.
+const CLOSED: u8 = 1;
+/// A blast digs no crater here.
+const PAVED: u8 = 2;
+
+/// A mission's ground.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Land {
+    west: f64,
+    north: f64,
+    /// Metres between two samples.
+    step: f64,
+    across: usize,
+    along: usize,
+    /// Centimetres, west to east and north to south.
+    heights: Vec<i16>,
+    flags: Vec<u8>,
+    /// The mission's edge: the way out over each side, `[x, z]`, and how far that way the squad may go.
+    sides: Vec<[f64; 3]>,
+    pub(crate) field: Field,
+    print: u32,
+}
+
+/// Little-endian whole numbers, one after another.
+struct Reader<'a>(&'a [u8]);
+impl<'a> Reader<'a> {
+    fn bytes(&mut self, count: usize) -> Option<&'a [u8]> {
+        let (taken, rest) = self.0.split_at_checked(count)?;
+        self.0 = rest;
+        Some(taken)
+    }
+    fn whole(&mut self) -> Option<i32> {
+        Some(i32::from_le_bytes(self.bytes(4)?.try_into().ok()?))
+    }
+    /// A count between two limits.
+    fn count(&mut self, least: usize, most: usize) -> Option<usize> {
+        usize::try_from(self.whole()?).ok().filter(|count| (least..=most).contains(count))
+    }
+    /// Millimetres, or a millionth of a radian or so: thousandths of `unit`.
+    fn part(&mut self, unit: f64) -> Option<f64> {
+        Some(f64::from(self.whole()?) * unit)
+    }
+}
+
+const MILLI: f64 = 0.001;
+const MICRO: f64 = 0.000_001;
+
+impl Land {
+    /// The ground `bytes` describe, or nothing where they are not one. Whole numbers of four bytes: the form, the
+    /// west and north corner and the step in millimetres, and the samples across and along; then each sample's height
+    /// in centimetres, two bytes; then a byte of flags for each, 1 where no one stands and 2 where a blast digs no
+    /// crater; then the count of the edge's sides, each the bearing out over it in millionths of a radian and how far
+    /// that way it lies in millimetres; then the count of solids, each its kind, its centre and size in millimetres
+    /// and its turn in millionths of a radian. A row of four rails comes bearings first and last.
+    #[must_use]
+    pub fn read(bytes: &[u8]) -> Option<Self> {
+        let mut from = Reader(bytes);
+        if from.whole()? != FORM {
+            return None;
+        }
+        let [west, north, step] = [from.part(MILLI)?, from.part(MILLI)?, from.part(MILLI)?];
+        let (across, along) = (from.count(2, 2049)?, from.count(2, 2049)?);
+        if !(0.25..=8.).contains(&step) {
+            return None;
+        }
+        let samples = across * along;
+        let heights = from.bytes(samples * 2)?.chunks_exact(2).map(|pair| i16::from_le_bytes([pair[0], pair[1]]));
+        let heights = heights.collect();
+        let flags = from.bytes(samples)?.to_vec();
+        let mut sides = Vec::new();
+        for _ in 0..from.count(3, 64)? {
+            let (bearing, reach) = (from.part(MICRO)?, from.part(MILLI)?);
+            sides.push([libm::sin(bearing), -libm::cos(bearing), reach]);
+        }
+        let mut field = Field::default();
+        for _ in 0..from.count(0, 4096)? {
+            let kind = match from.whole()? {
+                0 => Kind::Shell,
+                1 => Kind::Bay,
+                2 => Kind::Rail,
+                _ => return None,
+            };
+            let mut metres = || from.part(MILLI);
+            let centre = [metres()?, metres()?, metres()?];
+            let size = [metres()?, metres()?, metres()?];
+            if !field.register(centre, size, from.part(MICRO)?, kind) {
+                return None;
+            }
+        }
+        // FNV-1a over the bytes: two runs on other ground never agree.
+        let print =
+            bytes.iter().fold(0x811c_9dc5_u32, |print, &byte| (print ^ u32::from(byte)).wrapping_mul(16_777_619));
+        from.0.is_empty().then_some(Self { west, north, step, across, along, heights, flags, sides, field, print })
+    }
+
+    /// The ground's corners, west, north, east and south.
+    pub(crate) fn corners(&self) -> [f64; 4] {
+        let [east, south] = [self.across, self.along].map(|count| (count - 1) as f64 * self.step);
+        [self.west, self.north, self.west + east, self.north + south]
+    }
+
+    fn sample(&self, column: usize, row: usize) -> f64 {
+        f64::from(self.heights[row * self.across + column]) * 0.01
+    }
+
+    /// The square a point is over: how far over it the point is, and the heights of its north and south corners.
+    fn over(&self, x: f64, z: f64) -> [[f64; 2]; 3] {
+        let along = |at: f64, count: usize| {
+            let at = clamp(at / self.step, 0., (count - 1) as f64);
+            let cell = (at as usize).min(count - 2);
+            (cell, at - cell as f64)
+        };
+        let (column, east) = along(x - self.west, self.across);
+        let (row, south) = along(z - self.north, self.along);
+        let corners = |row| [self.sample(column, row), self.sample(column + 1, row)];
+        [[east, south], corners(row), corners(row + 1)]
+    }
+
+    /// How high the ground stands, before any crater.
+    #[must_use]
+    pub fn height(&self, x: f64, z: f64) -> f64 {
+        let [[east, south], near, far] = self.over(x, z);
+        let row = |[a, b]: [f64; 2]| a * (1. - east) + b * east;
+        row(near) * (1. - south) + row(far) * south
+    }
+
+    /// How steeply it rises to the east and to the south.
+    pub(crate) fn slope(&self, x: f64, z: f64) -> [f64; 2] {
+        let [[east, south], near, far] = self.over(x, z);
+        let rise = |[a, b]: [f64; 2]| b - a;
+        let row = |[a, b]: [f64; 2]| a * (1. - east) + b * east;
+        [(rise(near) * (1. - south) + rise(far) * south) / self.step, (row(far) - row(near)) / self.step]
+    }
+
+    fn flagged(&self, x: f64, z: f64, flag: u8) -> bool {
+        let nearest = |at: f64, count: usize| clamp(at / self.step + 0.5, 0., (count - 1) as f64) as usize;
+        let at = nearest(z - self.north, self.along) * self.across + nearest(x - self.west, self.across);
+        self.flags[at] & flag != 0
+    }
+
+    /// Whether a body can stand here as far as the ground goes: on the map, and neither too steep nor too deep.
+    #[must_use]
+    pub fn open(&self, x: f64, z: f64) -> bool {
+        let [west, north, east, south] = self.corners();
+        (west..=east).contains(&x) && (north..=south).contains(&z) && !self.flagged(x, z, CLOSED)
+    }
+
+    /// Whether a blast leaves a crater here.
+    pub(crate) fn digs(&self, x: f64, z: f64) -> bool {
+        !self.flagged(x, z, PAVED)
+    }
+
+    /// A step as far as the mission's edge and the ground let the squad go, along either where it cannot go on.
+    pub(crate) fn walk(&self, from: [f64; 2], x: f64, z: f64) -> (f64, f64) {
+        let (mut x, mut z) = (x, z);
+        for [dx, dz, reach] in &self.sides {
+            let over = x * dx + z * dz - reach;
+            if over > 0. {
+                (x, z) = (x - dx * over, z - dz * over);
+            }
+        }
+        let [old_x, old_z] = from;
+        // Whoever stands on closed ground already may walk off it.
+        if self.open(x, z) || !self.open(old_x, old_z) {
+            (x, z)
+        } else if self.open(x, old_z) {
+            (x, old_z)
+        } else if self.open(old_x, z) {
+            (old_x, z)
+        } else {
+            (old_x, old_z)
+        }
+    }
+
+    /// The highest top under a body of radius `pad`, of the solids that begin below its head.
+    pub(crate) fn top(&self, x: f64, z: f64, pad: f64, head: f64) -> f64 {
+        let under = self.field.around(x, z, pad).filter(|part| part.base() < head - 1e-6);
+        under.map(super::destruction::field::Part::top).fold(f64::NEG_INFINITY, max)
+    }
+
+    /// The lowest underside over a body whose soles are at `feet`.
+    pub(crate) fn ceiling(&self, x: f64, z: f64, pad: f64, feet: f64) -> f64 {
+        let over = self.field.around(x, z, pad).filter(|part| part.base() > feet + 1.);
+        over.map(super::destruction::field::Part::base).fold(f64::INFINITY, min)
+    }
+
+    /// Whether a creature of radius `pad` has room to stand here.
+    pub(crate) fn free(&self, x: f64, z: f64, pad: f64) -> bool {
+        self.open(x, z) && !self.field.blocked([x, self.height(x, z) + STEP, z], pad, BODY - STEP)
+    }
+
+    /// Whether a creature `pad` wide can walk straight from one point to another.
+    pub(crate) fn straight(&self, [x, z]: [f64; 2], [tx, tz]: [f64; 2], pad: f64) -> bool {
+        let span = hypot(&[tx - x, tz - z]);
+        if span < 0.01 {
+            return true;
+        }
+        let paces = max(1., libm::ceil(span / self.step));
+        let mut at = 1.;
+        while at <= paces {
+            let t = at / paces;
+            if !self.open(x + (tx - x) * t, z + (tz - z) * t) {
+                return false;
+            }
+            at += 1.;
+        }
+        // Both shoulders clear at the knee and the chest.
+        let (a, b) = (self.height(x, z), self.height(tx, tz));
+        let (dx, dz) = ((tz - z) / span * pad, (x - tx) / span * pad);
+        [(-1., 0.5), (1., 0.5), (-1., 1.3), (1., 1.3)].into_iter().all(|(side, up)| {
+            let from = [x + dx * side, a + up, z + dz * side];
+            self.field.nearest(from, [tx - x, b - a, tz - z], 1.).is_none()
+        })
+    }
+
+    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+        out.open("land", "{");
+        out.whole("print", self.print);
+        self.field.write(out);
+        out.close("}");
+    }
+}
+
+impl Run {
+    /// Puts the run on a mission's own ground. None of the opening's walls, panels, stores or craters are on it.
+    pub fn stand_on(&mut self, land: Land) {
+        self.damage = crate::destruction::Damage::bare();
+        self.routing = None;
+        self.land = Some(alloc::boxed::Box::new(land));
+    }
+
+    /// The floor under a body, before any crater and leaving out every solid on it.
+    pub(crate) fn floor(&self, x: f64, z: f64) -> f64 {
+        self.land.as_ref().map_or_else(|| crate::maze::deck(x, z), |land| land.height(x, z))
+    }
+
+    /// Where the open ground's own zero is: a mission's ground at a point, and nought in the opening's yard.
+    pub(crate) fn grade(&self, x: f64, z: f64) -> f64 {
+        self.land.as_ref().map_or(0., |land| land.height(x, z))
+    }
+
+    /// How far along a ray the ground is, in lengths of `dir`, craters and all.
+    pub(crate) fn land_range(&self, land: &Land, from: [f64; 3], dir: [f64; 3]) -> f64 {
+        let unit = 1. / max(1e-9, hypot(&dir));
+        let over = |metres: f64| {
+            let [x, y, z]: [f64; 3] = core::array::from_fn(|i| from[i] + dir[i] * unit * metres);
+            y - land.height(x, z) + self.crater_depth(x, z)
+        };
+        let (mut near, mut gap) = (0., over(0.));
+        while near < FAR {
+            // No ground anyone stands on rises faster than this closes on it. A cliff is met within a quarter metre.
+            let far = near + clamp(gap / 3., 0.25, 4.);
+            gap = over(far);
+            if gap <= 0. {
+                let (mut above, mut below) = (near, far);
+                for _ in 0..12 {
+                    let middle = (above + below) * 0.5;
+                    if over(middle) > 0. {
+                        above = middle;
+                    } else {
+                        below = middle;
+                    }
+                }
+                return below * unit;
+            }
+            near = far;
+        }
+        f64::INFINITY
+    }
+
+    /// A round into the mission's own ground: where it met a breakable solid, if it did.
+    pub(crate) fn shoot_land(&mut self, from: [f64; 3], dir: [f64; 3], end: f64, force: u8) -> Option<[f64; 3]> {
+        let (hit, broke) = self.land.as_mut()?.field.shoot(from, dir, end, force, self.t)?;
+        self.splinter(hit, broke);
+        Some(hit)
+    }
+
+    /// A blast on it.
+    pub(crate) fn blast_land(&mut self, from: [f64; 3], radius: f64) {
+        let Some(land) = &mut self.land else { return };
+        for (at, broke) in land.field.blast(from, radius, self.t) {
+            self.splinter(at, broke);
+        }
+    }
+}

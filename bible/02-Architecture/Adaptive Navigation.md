@@ -53,6 +53,13 @@ Stargrim builds a walkable surface inside the mission rules. It uses the same ti
    `check_stage` on each state of a gate. Both return specific missing, blocked or disconnected endpoints.
    `survey` and `position` use the caller's sight test and squad reservations to score reachable cover and flanks.
 
+## A mission's own ground
+
+A run that stands on a `Land` ([[Operations]]) routes its husks and skitterlings over it. `Country` (`foes/mesh.rs`)
+answers whether a cell is open by asking the land itself, so solids turned at any angle need no colliders. Cells are
+half a metre. The working set reaches 72 m about the player; a creature further off comes straight on, as one does
+while a route is still being found. A broken part and a new crater mark their own area dirty.
+
 ## The Hollow Orbit
 
 - The wreck reads the lane, incline, traversable sills, live doors and intact panels. The yard tracks barricades

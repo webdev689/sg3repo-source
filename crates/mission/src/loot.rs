@@ -168,7 +168,9 @@ impl Run {
     }
 
     fn loot_floor(&self, x: f64, z: f64) -> f64 {
-        if !self.outside() {
+        if let Some(land) = &self.land {
+            land.height(x, z) - self.crater_depth(x, z)
+        } else if !self.outside() {
             max(crate::maze::deck(x, z), self.wall_at(x, z, 0.))
         } else if hypot(&[x, z + 101.]) < 1.83 {
             0.122 // Upper face of the transmat disc, also used by support.ts.
@@ -202,7 +204,7 @@ impl Run {
                     || ((padded(ax, az) || padded(bx, bz)) && (same_side(ax, bx, wx) || same_side(az, bz, wz)))
             })
             && STORES.iter().all(|store| {
-                if !store.cell || store.out != self.outside() || self.is_used(store.id) {
+                if !store.cell || !self.stocked(store) {
                     return true;
                 }
                 let (dx, dz) = (store.x - x, store.z - z);
@@ -222,7 +224,9 @@ impl Run {
         for (along, across) in [(forward, side), (forward, 0.), (forward * 0.5, side * 0.5), (0.38, 0.)] {
             let tx = x + ux * along + uz * across;
             let tz = z + uz * along - ux * across;
-            let inside = if self.outside() {
+            let inside = if let Some(land) = &self.land {
+                land.free(tx, tz, 0.25)
+            } else if self.outside() {
                 tx.abs() <= 44. && (-141.0..=-89.0).contains(&tz)
             } else {
                 let (low, high) = crate::passages::edges(tz, 0.25);

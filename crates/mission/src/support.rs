@@ -148,7 +148,14 @@ impl Run {
         let mut distance = clamp(20. + 24. * libm::sin(me.pitch), 4., 32.);
         while distance > 0. {
             let (x, z) = (me.x + distance * dx, me.z + distance * dz);
-            if x.abs() <= APRON_HALF_WIDTH && (APRON_FAR..=apron_limit(x)).contains(&z) {
+            if let Some(land) = &self.land {
+                // Within the squad's own edge and open to the sky. Supplies need room to stand.
+                let room = if slot == STRIKE { 0.1 } else { 0.65 };
+                let reached = land.walk([me.x, me.z], x, z) == (x, z) && land.free(x, z, room);
+                if reached && land.ceiling(x, z, room, land.height(x, z)) == f64::INFINITY {
+                    return [x, z];
+                }
+            } else if x.abs() <= APRON_HALF_WIDTH && (APRON_FAR..=apron_limit(x)).contains(&z) {
                 let clear = || {
                     !self
                         .damage
@@ -282,7 +289,7 @@ impl Run {
         let distance = self.near(x, z);
         self.panned("fragBurst", self.pan(x, z));
         self.shake = max(self.shake, 0.85 * (1. - unit(distance / 42.)));
-        self.burst([x, 0.2, z], "#ff9642", 40, 9.8);
+        self.burst([x, self.grade(x, z) + 0.2, z], "#ff9642", 40, 9.8);
         self.stain(x, z, Stain::Scorch, 3.8);
         self.strike_ground(x, z, STRIKE_RADIUS);
         for index in 0..self.host.len() {

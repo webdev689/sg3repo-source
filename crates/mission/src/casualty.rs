@@ -103,7 +103,7 @@ impl Run {
     /// covers the soil. A shot through a moving joint uses that joint's deck.
     pub(crate) fn rifle_floor(&self, x: f64, z: f64) -> f64 {
         let dz = z + 101.;
-        if x * x + dz * dz < 1.83 * 1.83 { 0.121 } else { -self.crater_depth(x, z) }
+        if self.land.is_none() && x * x + dz * dz < 1.83 * 1.83 { 0.121 } else { -self.crater_depth(x, z) }
     }
 
     pub(crate) fn rifle_origin(&self, foe: &Enemy) -> f64 {

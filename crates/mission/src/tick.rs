@@ -234,7 +234,7 @@ impl Run {
     /// The stores in a fight: a medical cartridge mends whoever stands on it, and a cell is walked around.
     fn stores(&mut self) {
         for store in STORES {
-            if store.out != self.outside() || self.is_used(store.id) {
+            if !self.stocked(&store) {
                 continue;
             }
             let dist = self.near(store.x, store.z);

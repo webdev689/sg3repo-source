@@ -26,6 +26,22 @@ pub(crate) fn wall(pos: &mut f64, vel: &mut f64, lo: f64, hi: f64, impulse: &mut
     }
 }
 
+impl Frag {
+    /// Its place and speed handed to what it may bounce off, which answers how hard it did.
+    pub(crate) fn met(&mut self, mut bounce: impl FnMut(&mut [f64; 3], &mut [f64; 3]) -> f64) -> f64 {
+        let (mut at, mut speed) = ([self.x, self.y, self.z], [self.vx, self.vy, self.vz]);
+        let impact = bounce(&mut at, &mut speed);
+        [self.x, self.y, self.z] = at;
+        [self.vx, self.vy, self.vz] = speed;
+        impact
+    }
+}
+
+/// A velocity over the ground turned so that its first part runs along `way`, a unit direction, and back again.
+fn turned([x, z]: [f64; 2], [along, across]: [f64; 2]) -> [f64; 2] {
+    [x * along + z * across, z * along - x * across]
+}
+
 impl Run {
     /// `handOrigin(hand, yaw, pitch)`: where in the world a point of the hand's overlay stands, through the view.
     #[must_use]
@@ -99,10 +115,15 @@ impl Run {
         }
         impulse = max(impulse, self.bounce_panel(flying));
         let (ground, slope, longitudinal) = self.frag_ground(flying);
+        // A hillside rises any way. Work along the way it does, then turn back.
+        let hill = self.land.as_ref().map(|land| land.slope(flying.x, flying.z));
+        let slope = hill.map_or(slope, |rise| hypot(&rise));
+        let uphill = hill.filter(|_| slope > 1e-6).map(|[x, z]| [x / slope, z / slope]);
         let scale = libm::sqrt(1. + slope * slope);
         let mut floor = ground + RADIUS * scale;
         for store in STORES {
-            if !store.cell || store.out != flying.out || self.is_used(store.id) || flying.y > 1.39 + RADIUS {
+            let off = self.land.is_some() || store.out != flying.out || self.is_used(store.id);
+            if !store.cell || off || flying.y > 1.39 + RADIUS {
                 continue;
             }
             let (dx, dz) = (flying.x - store.x, flying.z - store.z);
@@ -132,6 +153,9 @@ impl Run {
             if longitudinal {
                 core::mem::swap(&mut flying.vx, &mut flying.vz);
             }
+            if let Some(way) = uphill {
+                [flying.vx, flying.vz] = turned([flying.vx, flying.vz], way);
+            }
             let inward = (slope * flying.vx - flying.vy) / scale;
             if inward >= 0. {
                 impulse = max(impulse, inward);
@@ -146,6 +170,9 @@ impl Run {
                     flying.vx = 0.0;
                     flying.vz = 0.0;
                 }
+            }
+            if let Some([along, across]) = uphill {
+                [flying.vx, flying.vz] = turned([flying.vx, flying.vz], [along, -across]);
             }
             if longitudinal {
                 core::mem::swap(&mut flying.vx, &mut flying.vz);
@@ -170,7 +197,7 @@ impl Run {
         self.blast_cover(flying.x, flying.z, flying.y);
         self.panned("fragBurst", self.pan(flying.x, flying.z));
         self.shake = max(self.shake, 0.52 * (1.0 - unit(dist / 24.0)));
-        if flying.y - crate::maze::deck(flying.x, flying.z) < 1.5 {
+        if flying.y - self.floor(flying.x, flying.z) < 1.5 {
             self.stain(flying.x, flying.z, Stain::Scorch, 1.29);
         }
         let before = self.kills;

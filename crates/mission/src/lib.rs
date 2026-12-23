@@ -27,6 +27,7 @@ mod frag;
 pub mod haul;
 mod intro_actions;
 pub mod json;
+pub mod land;
 mod loot;
 pub mod maths;
 pub mod maze;

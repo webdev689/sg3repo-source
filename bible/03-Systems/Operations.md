@@ -5,6 +5,7 @@ code:
   - client/src/mission/operations
   - client/src/mission/render/fieldShadows.ts
   - crates/mission/src/destruction/field.rs
+  - crates/mission/src/land.rs
   - crates/mission-wasm/src/field.rs
   - tools/survey
 ---
@@ -140,13 +141,19 @@ in the hold, how many creatures come, supplies, and the return after four second
 their pace in the opening, since in the open a walking soldier leaves them behind. A difficulty only changes how long
 the way out takes to arrive.
 
+**Being moved into the game** ([[Operations Are Built in the Game Itself Now]]). `Land` (`crates/mission/src/land.rs`)
+is a mission's own ground for the shared rules: its heights in centimetres, where no one can stand, where a blast digs,
+the mission's edge and its solids, read from one run of whole numbers so that the page and the room stand on the same
+ground to the bit. `Run::stand_on` puts a run on it. Movement, climbing, rounds, blasts, craters, frags, loot, orbital
+support, and the husks' and skitterlings' pathing then ask it instead of the opening's map, and none of the opening's
+walls, panels or stores is there. `crates/mission/tests/land.rs` holds each to it, and the opening's own agreement is
+unchanged. The riflemen, the Flicker and the Bulwark still keep to the opening's rooms.
+
 **Not connected yet**, though the game has each and it carries over
 ([[The Intro Stays Contained, and Its Systems Carry Over]], [[Stargrim Reuse Law]]): `Skirmish` is the prototype's own
 small rules, not `crates/mission`. So it lacks the wrist's orbital support, frags, the Armory's weapons and the
 Honorblade, jump, slide, climb and the boost pack, loot, revives, the Flicker and the riflemen, their pathing
 ([[Adaptive Navigation]]), sound and a controller. The squad screen reads neither the player's roster nor their Company.
-The shared rules still take their floors, walls and edges from the opening's own map (`maze.rs`, `passages.rs`,
-`bounds.rs`), so they need to take a mission's own ground before a region can use them.
 
 A soldier played by the program, who never stops to look round, takes about 7 minutes in the open, and 5 to 12 over 29
 regions. A person takes longer. Running straight across takes about 2.6 minutes with the opening's stamina. The hold

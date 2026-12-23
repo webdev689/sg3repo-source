@@ -95,6 +95,7 @@ impl Run {
         self.routing = None;
         self.yard_route_until = 0.;
         self.damage = crate::destruction::Damage::default();
+        self.land = None;
         self.breach_at = matches!(stage, Step::Survivors | Step::Vault | Step::Exit).then_some(0.0);
         self.turbine_at = self.breach_at.map(|_| self.t - crate::maze::BRIDGE_TIME);
         self.fall_at = None;
