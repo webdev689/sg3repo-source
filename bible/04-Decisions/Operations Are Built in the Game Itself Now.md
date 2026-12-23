@@ -26,7 +26,9 @@ prototype on the game's own systems next.
 
 ## Not settled
 
-- When players may first go on one of these missions. Until the owner says so, nothing in the live game opens one.
+- When players may first go on one of these missions. Until the owner says so, nothing in the game leads to one. It is
+  live, but only at its own address. Claude asked whether to merge it that way, and the owner answered "Merge 188
+  hidden".
 - Everything the prototype's notes call a stand-in. It is still one when it moves into the game.
 
 Links: [[Operations]], [[The First Smaller Mission Is to Hold a Place]],
