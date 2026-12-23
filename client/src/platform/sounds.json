@@ -85,13 +85,12 @@
       },
       "trauma": {
         "use": "You go down hurt",
-        "recording": "breath",
-        "level": 4.82,
+        "recording": "trauma",
+        "level": 3.82,
         "gap": 3.8,
         "rank": 6,
         "ducks": 2.34,
-        "heard": -20,
-        "hits": 0.2
+        "heard": -21
       },
       "hit": {
         "use": "You are hit",
@@ -104,7 +103,7 @@
         "heard": -26.4,
         "lasts": 0.3
       },
-      "heal": { "use": "A medpatch heals you", "recording": "heal", "level": 2.88, "heard": -22.1 },
+      "heal": { "use": "A medpatch heals you", "recording": "heal.patch", "level": 2.88, "heard": -22.1 },
       "fight.near": {
         "use": "A bullet passing close by you",
         "recording": "fight.near",
@@ -164,7 +163,7 @@
       },
       "gatling": {
         "use": "The Gatling firing",
-        "recording": "rotary",
+        "recording": "gatling",
         "level": 3.3,
         "stray": 0.067,
         "rank": 2,
@@ -182,7 +181,7 @@
       "fireOracle": { "use": "The Oracle's shot", "level": 4.82, "heard": -27.8 },
       "fireWarden": { "use": "The Warden's shot", "level": 4.82, "heard": -27.7 },
       "fireUndertow": { "use": "The Undertow's shot", "level": 4.82, "heard": -23.4 },
-      "fireFurrow": { "use": "The Furrow's shot", "level": 4.82, "heard": -31.1 },
+      "fireFurrow": { "use": "The Furrow's shot", "level": 4.82, "heard": -31.1, "recording": "fire.furrow" },
       "fireThresher": { "use": "The Thresher's shot", "level": 4.82, "heard": -27.5 },
       "fireSolstice": { "use": "The Solstice's shot", "level": 4.82, "heard": -27.5 },
       "fireSickle": { "use": "The Sickle's shot", "level": 4.82, "heard": -27 },
@@ -352,7 +351,7 @@
         "level": 4.64,
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
         "heard": -21.5,
-        "hits": 0.25
+        "recording": "reload.marshal"
       }
     },
     "Your blade": {
@@ -394,7 +393,7 @@
       },
       "fragBurst": {
         "use": "A grenade going off",
-        "recording": "blast",
+        "recording": "fragBurst",
         "level": 4.82,
         "gap": 0.063,
         "rank": 7,
@@ -420,7 +419,7 @@
       },
       "beaconLock": {
         "use": "The beacon locks on",
-        "recording": "confirm",
+        "recording": "beacon.lock",
         "level": 4.82,
         "gap": 0.46,
         "rank": 5,
@@ -439,7 +438,7 @@
       },
       "supply": {
         "use": "Ammo or supplies taken",
-        "recording": "heal",
+        "recording": "supply",
         "level": 1.97,
         "gap": 0.34,
         "rank": 4,
@@ -460,8 +459,8 @@
         "rank": 4,
         "heard": -29.6
       },
-      "utility.start": { "use": "The repair tool starts and runs", "level": 1.21 },
-      "utility.stop": { "use": "The repair tool stops", "level": 1.21 },
+      "utility.start": { "use": "The repair tool starts and runs", "level": -0.79, "recording": "utility.start" },
+      "utility.stop": { "use": "The repair tool stops", "level": 1.21, "recording": "utility.stop" },
       "utility.unclip": { "use": "The ammo crate unclipped", "level": 4.82 },
       "utility.supply": { "use": "The ammo crate gives ammo", "level": 1.97 },
       "utility.ready": { "use": "The ammo crate is ready", "level": 4.82 }
@@ -496,7 +495,7 @@
       },
       "weak": {
         "use": "A shot on a weak spot",
-        "recording": "shield",
+        "recording": "weak",
         "level": 4.82,
         "gap": 0.18,
         "lifts": true,
@@ -504,7 +503,7 @@
       },
       "rupture": {
         "use": "A barrel or pipe bursting",
-        "recording": "blast",
+        "recording": "rupture",
         "level": 4.19,
         "gap": 0.055,
         "stray": 0.041,
@@ -515,7 +514,7 @@
       },
       "blast": {
         "use": "An explosion",
-        "recording": "blast",
+        "recording": "blast.near",
         "level": 4.82,
         "stray": 0.12,
         "lifts": true,
@@ -534,7 +533,7 @@
     "Lattice enemies": {
       "husk": {
         "use": "A Husk growls",
-        "recording": "growl",
+        "recording": "husk.growl",
         "level": 4.82,
         "gap": 0.5,
         "stray": 0.13,
@@ -543,17 +542,16 @@
       },
       "skitter": {
         "use": "A Skitterling cries",
-        "recording": "shriek",
+        "recording": "skitter.cry",
         "level": -5.18,
         "gap": 0.37,
         "stray": 0.11,
         "lifts": true,
-        "heard": -27.2,
-        "hits": 0.25
+        "heard": -27.2
       },
       "foe.huskCall": {
         "use": "A Husk calling as it comes",
-        "recording": "growl",
+        "recording": "husk.call",
         "level": -4,
         "gap": 1.2,
         "stray": 0.1,
@@ -561,7 +559,7 @@
       },
       "foe.huskHurt": {
         "use": "A Husk crying out as it is shot",
-        "recording": "growl",
+        "recording": "husk.hurt",
         "level": -1,
         "gap": 0.45,
         "stray": 0.1,
@@ -569,32 +567,36 @@
       },
       "foe.skitterCall": {
         "use": "A Skitterling chattering as it comes",
-        "recording": "shriek",
-        "level": -13,
+        "recording": "skitter.call",
+        "level": -11,
         "gap": 1.1,
         "stray": 0.1,
-        "heard": -35,
-        "hits": 0.25
+        "heard": -33
       },
       "foe.skitterHurt": {
         "use": "A Skitterling crying out as it is shot",
-        "recording": "shriek",
+        "recording": "skitter.hurt",
         "level": -9,
         "gap": 0.4,
         "stray": 0.1,
-        "heard": -31,
-        "hits": 0.25
+        "heard": -31
       },
       "skitterDown": {
         "use": "A Skitterling dies",
-        "recording": "shriek",
+        "recording": "skitter.down",
         "level": -5.18,
         "gap": 0.14,
         "stray": 0.096,
-        "heard": -27.2,
-        "hits": 0.25
+        "heard": -27.2
       },
-      "down": { "use": "A Husk dies", "recording": "death", "level": 4.82, "gap": 0.26, "stray": 0.16, "heard": -20.8 },
+      "down": {
+        "use": "A Husk dies",
+        "recording": "husk.down",
+        "level": 4.82,
+        "gap": 0.26,
+        "stray": 0.16,
+        "heard": -20.8
+      },
       "foe.huskStep": {
         "use": "A Husk's footstep",
         "recording": "foe.huskStep",
@@ -606,7 +608,7 @@
       },
       "foe.skitterRun": {
         "use": "A Skitterling's legs running",
-        "recording": "foe.skitterRun",
+        "recording": "skitter.run",
         "level": -6.66,
         "gap": 0.24,
         "stray": 0.12,
@@ -614,28 +616,26 @@
       },
       "flickerIdle": {
         "use": "A Flicker listening",
-        "recording": "orbit.flickerIdle",
+        "recording": "flickerIdle",
         "level": 0.67,
         "gap": 1.36,
         "rank": 2,
         "far": true,
         "stoppedBy": ["flickerCharge", "flickerDeath"],
-        "heard": -27.2,
-        "hits": 0.35
+        "heard": -27.2
       },
       "flickerCharge": {
         "use": "A Flicker locking on to you: the warning to dodge",
-        "recording": "orbit.flickerCharge",
+        "recording": "flickerCharge",
         "level": 4.82,
         "rank": 5,
         "far": true,
         "stoppedBy": ["flickerFire", "flickerStun", "flickerDeath"],
-        "heard": -24.1,
-        "hits": 0.65
+        "heard": -24.1
       },
       "flickerFire": {
         "use": "A Flicker firing",
-        "recording": "orbit.flickerFire",
+        "recording": "flickerFire",
         "level": 4.82,
         "rank": 5,
         "far": true,
@@ -644,7 +644,7 @@
       },
       "flickerShift": {
         "use": "A Flicker blinking away",
-        "recording": "orbit.flickerShift",
+        "recording": "flickerShift",
         "level": 4.82,
         "gap": 0.48,
         "rank": 4,
@@ -750,7 +750,7 @@
       },
       "bwOpen": {
         "use": "The boss's core opens",
-        "recording": "shield",
+        "recording": "bwOpen",
         "level": 5.16,
         "gap": 0.2,
         "rank": 6,
@@ -769,7 +769,7 @@
       },
       "bwSeed": {
         "use": "The boss seeds its brood",
-        "recording": "alert",
+        "recording": "bwSeed",
         "level": 4.82,
         "gap": 0.82,
         "lifts": true,
@@ -856,7 +856,13 @@
         "heard": -46,
         "lasts": 0.3
       },
-      "soldierFall": { "use": "An enemy soldier falling", "level": 4.82, "rank": 1, "far": true }
+      "soldierFall": {
+        "use": "An enemy soldier falling",
+        "level": 4.82,
+        "rank": 1,
+        "far": true,
+        "recording": "soldierFall"
+      }
     },
     "The wreck": {
       "ductLeft": {
@@ -1023,7 +1029,14 @@
         "heard": -34.2,
         "hits": 0.25
       },
-      "alarm": { "use": "The alarm", "recording": "alarm", "level": 0.81, "gap": 0.7, "rank": 4, "heard": -21.4 },
+      "alarm": {
+        "use": "The alarm",
+        "recording": "alarm.wreck",
+        "level": -7.19,
+        "gap": 0.7,
+        "rank": 4,
+        "heard": -29.4
+      },
       "tag1": {
         "use": "Iles's tag picked up",
         "recording": "radio",
@@ -1070,14 +1083,7 @@
         "rank": 5,
         "heard": -22.1
       },
-      "buzz": {
-        "use": "The visor wakes",
-        "recording": "alert",
-        "level": 4.82,
-        "gap": 0.6,
-        "ducks": 0.67,
-        "heard": -27
-      },
+      "buzz": { "use": "The visor wakes", "recording": "buzz", "level": 4.82, "gap": 0.6, "ducks": 0.67, "heard": -27 },
       "comm": {
         "use": "The radio opening",
         "recording": "radio",
@@ -1107,7 +1113,7 @@
       },
       "clear": {
         "use": "The area is clear",
-        "recording": "confirm",
+        "recording": "clear",
         "level": 4.82,
         "gap": 0.75,
         "rank": 5,
@@ -1172,15 +1178,15 @@
       "seconds": 0.75,
       "level": -5.9
     },
-    "click": { "use": "A radio click", "recording": "click", "seconds": 0.087, "level": -10.46 },
+    "click": { "use": "A radio click", "recording": "dialogue.click", "seconds": 0.087, "level": -10.46 },
     "door": { "use": "A door", "recording": "door", "seconds": 1.13, "level": -6.74 },
     "impact": { "use": "A blow on a door", "recording": "hull.doorHit1", "seconds": 0.76, "level": -7.13 },
     "breach": { "use": "A door breaking", "recording": "hull.doorBreak", "seconds": 1.46, "level": -5.68 },
     "hum": { "use": "A hum", "recording": "hum", "seconds": 1.85, "level": -13.15 },
-    "breath": { "use": "Breathing", "recording": "breath", "seconds": 1.85, "level": -7.54 },
+    "breath": { "use": "Breathing", "recording": "dialogue.breath", "seconds": 1.85, "level": -14.54 },
     "gun": { "use": "A gunshot", "recording": "orbit.gun", "seconds": 0.88, "level": -5.85 },
-    "blast": { "use": "An explosion", "recording": "orbit.blast", "seconds": 1.85, "level": -5.68 },
-    "alarm": { "use": "An alarm", "recording": "alarm", "seconds": 1.14, "level": -9.63 },
+    "blast": { "use": "An explosion", "recording": "dialogue.blast", "seconds": 1.85, "level": -5.68 },
+    "alarm": { "use": "An alarm", "recording": "dialogue.alarm", "seconds": 1.14, "level": -9.63 },
     "step": { "use": "A footstep", "recording": "metalstep", "seconds": 0.42, "level": -8.64 },
     "transmat": { "use": "A transmat", "recording": "orbit.transmat", "seconds": 1.9, "level": -7.13 },
     "ricochet": { "use": "A ricochet", "recording": "orbit.ricochet", "seconds": 0.51, "level": -8.87 },
@@ -1188,12 +1194,12 @@
     "glass": { "use": "Glass breaking", "recording": "glass", "seconds": 1.25, "level": -7.33 },
     "rumble": { "use": "A rumble", "recording": "rumble", "seconds": 1.6, "level": -9.37 },
     "hurt": { "use": "A cry of pain", "recording": "pain", "seconds": 0.36, "level": -7.54 },
-    "vent": { "use": "A vent opening", "recording": "vent", "seconds": 0.82, "level": -7.33 },
-    "crash": { "use": "A crash", "recording": "crash", "seconds": 1.7, "level": -6.02 },
+    "vent": { "use": "A vent opening", "recording": "dialogue.vent", "seconds": 0.82, "level": -7.33 },
+    "crash": { "use": "A crash", "recording": "dialogue.crash", "seconds": 1.7, "level": -3.02 },
     "warp": { "use": "A warp", "recording": "warp", "seconds": 1.89, "level": -7.74 },
-    "husk": { "use": "A Husk", "recording": "orbit.husk", "seconds": 0.63, "level": -7.96 },
+    "husk": { "use": "A Husk", "recording": "dialogue.husk", "seconds": 0.63, "level": -7.96 },
     "skitter": { "use": "A Skitterling", "recording": "orbit.skitter", "seconds": 0.38, "level": -7.96 },
-    "growl": { "use": "A growl", "recording": "growl", "seconds": 1.46, "level": -6.94 },
+    "growl": { "use": "A growl", "recording": "dialogue.growl", "seconds": 1.46, "level": -6.94 },
     "flyby": { "use": "A ship passing", "recording": "flyby", "seconds": 1.85, "level": -7.54 },
     "radio": { "use": "A radio chirp", "recording": "radio", "seconds": 0.33, "level": -9.9 }
   },
@@ -1235,7 +1241,8 @@
       "fight": true,
       "area": "signal",
       "inside": true,
-      "plays": "area"
+      "piece": "album/hunt",
+      "level": -11.9
     },
     "bulwark": {
       "use": "The boss fight",
