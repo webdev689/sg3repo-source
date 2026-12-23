@@ -73,7 +73,9 @@ export class SortieView {
         grade: damage.grade,
         blocked: (x: number, y: number, z: number) => region.height(x, z) < -0.5 || damage.blocked(x, y, z),
       };
-      this.sortie = new Sortie(plan, (from, to) => walkEye(met, from, { ...to, y: 0, yaw: 0, pitch: 0 }));
+      this.sortie = new Sortie(plan, (from, to) =>
+        walkEye(met, plan.ground.steep, from, { ...to, y: 0, yaw: 0, pitch: 0 }),
+      );
       this.damage = damage;
       this.lag = 100;
       this.aim = 0;

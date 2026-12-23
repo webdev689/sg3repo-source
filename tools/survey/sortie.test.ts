@@ -38,7 +38,7 @@ test('a mission is played from the landing to the way out, which opens only when
 
 test('the way out leaves on its own clock, without a soldier who is not in its circle', () => {
   const plan = planSortie(first, 3, 600),
-    sortie = new Sortie(landAt(plan, plan.exit), slide(plan.ground));
+    sortie = new Sortie({ ...plan, landing: plan.exit }, slide(plan.ground));
   const offer = () => sortie.use;
   assert.ok(!offer(), 'locked while a job is left');
   sortie.creatures = [];
@@ -69,4 +69,23 @@ test('a soldier who goes down drops the cell there and is back at a safe place',
   assert.ok(task.at !== 'hands' && distance(task.at, sortie.me) < 1);
   for (let t = 0; t < 4.2; t += 1 / 20) sortie.step(1 / 20, still);
   assert.ok(sortie.down <= 0 && sortie.me.hp > 60);
+});
+
+test('a soldier who runs at a mountain is stopped at its foot and told why', () => {
+  const high = ground(1),
+    plan = planSortie(high, 3, 800),
+    { x, z } = plan.landing,
+    foot = Array.from({ length: 72 }, (_, k) => (k * Math.PI) / 36).find((yaw) =>
+      [20, 26, 32].every((d) => high.steep(x + d * Math.sin(yaw), z - d * Math.cos(yaw))),
+    );
+  assert.ok(foot !== undefined, 'a mountain stands by the landing');
+  const sortie = new Sortie(plan, slide(high)),
+    told = new Set<string>();
+  for (let t = 0; t < 30; t += 1 / 20) {
+    sortie.creatures = [];
+    sortie.step(1 / 20, { ...still, ahead: 1, run: true, yaw: foot });
+    told.add(sortie.notice.text);
+    assert.ok(!high.steep(sortie.me.x, sortie.me.z));
+  }
+  assert.ok(told.has('Too steep to climb.'));
 });

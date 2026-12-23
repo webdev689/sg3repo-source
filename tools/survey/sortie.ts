@@ -229,10 +229,7 @@ export class Sortie {
     const [sin, cos] = [Math.sin(me.yaw), Math.cos(me.yaw)],
       over = Math.max(1, mag),
       [x, z] = [(input.right * cos + input.ahead * sin) / over, (input.right * sin - input.ahead * cos) / over],
-      // Past a rise of 7 in 10 a climb slows, so a cliff is a wall in all but name and nobody is ever stuck under one.
-      rise = this.ground.floor(me.x + x, me.z + z) - this.ground.floor(me.x, me.z),
-      climb = Math.min(1, Math.max(0.12, 1 - (rise - 0.7) * 1.3)),
-      pace = (running ? 6.25 : input.aim ? 2.32 : 3.95) * climb,
+      pace = running ? 6.25 : input.aim ? 2.32 : 3.95,
       ease = 1 - Math.exp(-dt * 15);
     me.vx += (x * pace - me.vx) * ease;
     me.vz += (z * pace - me.vz) * ease;
@@ -244,6 +241,8 @@ export class Sortie {
       if (this.t - this.notice.at > 3) this.say('The edge of the mission.');
     }
     const at = this.walk(me, to);
+    if (this.ground.steep(to.x, to.z) && distance(at, me) < distance(to, me) * 0.3 && this.t - this.notice.at > 3)
+      this.say('Too steep to climb.');
     this.ran += distance(at, me);
     me.x = at.x;
     me.z = at.z;

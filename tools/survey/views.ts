@@ -207,12 +207,19 @@ export function shot(op: Deployment, key: string, u = 0): Camera {
     : clear([x, Math.max(site.y + 26 - u * 12, land(x, z) + 17), z], to, 0.93);
 }
 
-/** A walker's next eye: stepped along the volumes a shot meets, sliding along a wall, on the ground as it is cut. */
-export function walkEye(damage: Pick<FieldDamage, 'blocked' | 'grade'>, from: XZ, eye: Camera): Camera {
+/** A walker's next eye: stepped along the volumes a shot meets, sliding along a wall or the foot of a mountain, on the
+ * ground as it is cut. Who starts on a mountain can walk off it. */
+export function walkEye(
+  damage: Pick<FieldDamage, 'blocked' | 'grade'>,
+  steep: (x: number, z: number) => boolean,
+  from: XZ,
+  eye: Camera,
+): Camera {
   let { x, z } = from;
   const steps = Math.max(1, Math.ceil(Math.hypot(eye.x - x, eye.z - z) / 0.16)),
     [dx, dz] = [(eye.x - x) / steps, (eye.z - z) / steps];
-  const open = (a: number, b: number) => !damage.blocked(a, damage.grade(a, b) + 0.04, b);
+  const open = (a: number, b: number) =>
+    !damage.blocked(a, damage.grade(a, b) + 0.04, b) && (!steep(a, b) || steep(x, z));
   for (let i = 0; i < steps; i++) {
     if (open(x + dx, z + dz)) {
       x += dx;

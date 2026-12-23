@@ -6,6 +6,7 @@ import { flora, panthers, rgba, species } from '../../client/src/mission/field/k
 import { deploy, type Deployment } from '../../client/src/mission/operations/deployments.ts';
 import { paintField } from '../../client/src/mission/operations/ecology.ts';
 import { FieldDamage, fieldRay } from '../../client/src/mission/operations/fieldDamage.ts';
+import { footing } from '../../client/src/mission/operations/footing.ts';
 import { drawGallery } from '../../client/src/mission/operations/gallery.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion, type Region } from '../../client/src/mission/operations/regions.ts';
@@ -27,6 +28,7 @@ interface Survey {
   key: string;
   region: Region;
   damage: FieldDamage;
+  steep: (x: number, z: number) => boolean;
   paint: ReturnType<typeof paintField>;
 }
 interface Order {
@@ -95,9 +97,15 @@ async function draw(ask: Draw, { canvas, engine, device, pen, sorties }: Stage) 
   const key = [ask.world, ask.seed, ask.shape, ask.extent].join('/');
   if (survey?.key !== key) {
     const region = generateRegion(provinces[ask.world]!, ask.seed, ask.shape, ask.extent);
-    survey = { key, region, paint: paintField(region), damage: new FieldDamage(region, engine) };
+    survey = {
+      key,
+      region,
+      paint: paintField(region),
+      damage: new FieldDamage(region, engine),
+      steep: footing(region),
+    };
   }
-  const { region, damage, paint } = survey,
+  const { region, damage, paint, steep } = survey,
     brief = [key, ask.mode, ask.missionSeed].join('_');
   if (order?.key !== brief) {
     const site = deploy(region, ask.mode, ask.missionSeed);
@@ -106,7 +114,8 @@ async function draw(ask: Draw, { canvas, engine, device, pen, sorties }: Stage) 
   const { site } = order,
     below = ask.view === 'gallery';
   let cam = ask.mission ? sorties.step(ask.mission, region, damage) : (ask.cam ?? shot(site, ask.view, ask.along));
-  if (ask.walk && ask.cam && !ask.mission) cam = walkEye(damage, last?.epoch === ask.epoch ? last.cam : cam, cam);
+  if (ask.walk && ask.cam && !ask.mission)
+    cam = walkEye(damage, steep, last?.epoch === ask.epoch ? last.cam : cam, cam);
   last = { cam, epoch: ask.epoch };
   let feedback = '';
   if (ask.hit?.kind === 'restore') {

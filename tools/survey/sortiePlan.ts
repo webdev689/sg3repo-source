@@ -1,6 +1,7 @@
 // The mission prototype's plan: a circle of a region, with its jobs, its extras, its way out and where the squad lands,
 // from a seed. A stand-in until the owner says what the jobs are: nothing here ships with the game.
 import { fieldParts, type FieldPart } from '../../client/src/mission/operations/fieldDamage.ts';
+import { footing, pace } from '../../client/src/mission/operations/footing.ts';
 import { distance, random, type XZ } from '../../client/src/mission/operations/land.ts';
 import { orders } from '../../client/src/mission/operations/provinces.ts';
 import { landmarkNames, type Region } from '../../client/src/mission/operations/regions.ts';
@@ -28,18 +29,20 @@ export interface Plan {
   /** The cells a soldier can reach from the landing. */
   reach: Flow;
 }
-export const cell = 2;
+export const cell = pace;
 const wade = -0.5,
   bucket = 16;
 
-/** What a body meets in a region: its land, its water and the walls that stand when a mission starts. */
+/** What a body meets in a region: its mountains, its water and the walls that stand when a mission starts. */
 export class Ground {
   readonly region: Region;
+  readonly steep: (x: number, z: number) => boolean;
   private readonly walls = new Map<string, FieldPart[]>();
   private readonly walks = new Map<number, boolean>();
 
   constructor(region: Region) {
     this.region = region;
+    this.steep = footing(region);
     for (const part of fieldParts(region)) {
       const far = Math.hypot(part.w, part.d) / 2 + 1,
         at = (v: number) => Math.floor(v / bucket);
@@ -64,10 +67,30 @@ export class Ground {
       return across * across + deep * deep < r * r;
     });
   }
-  /** Whether a body of radius `r` cannot stand here: a wall, or water over its knees. */
+  /** Whether a body of radius `r` cannot stand here: a wall, a mountainside, or water over its knees. */
   blocked(x: number, z: number, r = 0.38) {
     const y = this.region.height(x, z);
-    return y < wade || this.meets(x, z, r, y + 0.35, y + 1.7);
+    return y < wade || this.steep(x, z) || this.meets(x, z, r, y + 0.35, y + 1.7);
+  }
+  /** Whether the ground is level for three metres round a point. */
+  level(at: XZ) {
+    const y = this.region.height(at.x, at.z);
+    return (
+      y > 0.4 &&
+      around.every(([i, j]) => {
+        const [x, z] = [at.x + i * 3, at.z + j * 3];
+        return !this.blocked(x, z, 0.6) && Math.abs(this.region.height(x, z) - y) < 1.1;
+      })
+    );
+  }
+  /** Whether a squad can land here: level ground with no mountainside within 16 m, and no higher than the mission's own
+   * places, so never on top of a mountain. */
+  lands(at: XZ, places: XZ[]) {
+    if (this.floor(at.x, at.z) > Math.max(...places.map(({ x, z }) => this.floor(x, z))) + 5) return false;
+    for (let k = 0; k < 16; k++)
+      for (const r of [8, 16])
+        if (this.steep(at.x + r * Math.sin((k * Math.PI) / 8), at.z + r * Math.cos((k * Math.PI) / 8))) return false;
+    return this.level(at);
   }
   /** Whether nothing stands between two eyes. */
   clear(a: Eye, b: Eye) {
@@ -163,13 +186,8 @@ const around = [
 function stand(ground: Ground, at: XZ, from: number, to: number): XZ | undefined {
   for (let r = from; r <= to; r += 3)
     for (let k = 0; k < 12; k++) {
-      const spot = { x: at.x + r * Math.sin((k * Math.PI) / 6), z: at.z + r * Math.cos((k * Math.PI) / 6) },
-        y = ground.region.height(spot.x, spot.z);
-      const level = around.every(([i, j]) => {
-        const [x, z] = [spot.x + i * 3, spot.z + j * 3];
-        return !ground.blocked(x, z, 0.6) && Math.abs(ground.region.height(x, z) - y) < 1.1;
-      });
-      if (level && y > 0.4) return spot;
+      const spot = { x: at.x + r * Math.sin((k * Math.PI) / 6), z: at.z + r * Math.cos((k * Math.PI) / 6) };
+      if (ground.level(spot)) return spot;
       if (!r) break;
     }
   return undefined;
@@ -242,7 +260,7 @@ export function planSortie(ground: Ground, seed: number, width: number, spots = 
       if (spot && land.far(spot.x, spot.z) >= 0) here.push({ name: 'Roadside stop', ...spot });
     }
     if (here.length < 5) continue;
-    const landing = shore(land, here, centre, radius);
+    const landing = shore(ground, land, here, centre, radius);
     if (!landing) continue;
     const exit = here.reduce((a, b) => (distance(b, landing) > distance(a, landing) ? b : a)),
       rest = shuffled(
@@ -260,25 +278,26 @@ export function planSortie(ground: Ground, seed: number, width: number, spots = 
   }
   throw new Error(`No mission of ${width} m fits region ${region.seed}`);
 }
-/** Ground by the circle's edge as far as can be from every place. */
-function shore(land: Flow, spots: Spot[], centre: XZ, radius: number): XZ | undefined {
+/** Landing ground by the circle's edge, as far as can be from every place. */
+function shore(ground: Ground, land: Flow, spots: Spot[], centre: XZ, radius: number): XZ | undefined {
   let best: XZ | undefined,
     most = 40;
-  for (const out of [18, 40, 70])
+  for (const out of [18, 40, 70, 110])
     for (let k = 0; k < 48; k++) {
       const [sin, cos] = [Math.sin((k * Math.PI) / 24), Math.cos((k * Math.PI) / 24)],
         at = { x: centre.x + (radius - out) * sin, z: centre.z + (radius - out) * cos };
       const near = Math.min(...spots.map((spot) => distance(spot, at)));
-      if (near > most && land.far(at.x, at.z) >= 0) [best, most] = [at, near];
+      if (near > most && land.far(at.x, at.z) >= 0 && ground.lands(at, spots)) [best, most] = [at, near];
     }
   return best;
 }
-/** The plan with the squad landing where it was asked to, or as near as it can. */
+/** The plan with the squad landing where it was asked to, or on the nearest ground that will do. */
 export function landAt(plan: Plan, at: XZ): Plan {
-  for (let r = 0; r < 30; r += 2)
-    for (let k = 0; k < (r ? 16 : 1); k++) {
-      const landing = { x: at.x + r * Math.sin((k * Math.PI) / 8), z: at.z + r * Math.cos((k * Math.PI) / 8) };
-      if (plan.reach.far(landing.x, landing.z) >= 0) return { ...plan, landing };
+  const places = [...plan.jobs, ...plan.extras, plan.exit];
+  for (let r = 0; r < plan.radius; r += 4)
+    for (let k = 0; k < (r ? 24 : 1); k++) {
+      const landing = { x: at.x + r * Math.sin((k * Math.PI) / 12), z: at.z + r * Math.cos((k * Math.PI) / 12) };
+      if (plan.reach.far(landing.x, landing.z) >= 0 && plan.ground.lands(landing, places)) return { ...plan, landing };
     }
   return plan;
 }

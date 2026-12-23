@@ -77,9 +77,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
   item texts still name the Hollow Orbit's places.
 - **Talk with the owner about Operations' gameplay**, one question at a time. Decided: an open area has set jobs, like
-  Helldivers ([[Open Areas Have Set Jobs, Like Helldivers]]). Being tried: a mission on foot in a
-  circle about 800 m across, in the survey's page ([[A Mission Is Tried on Foot, 800 m Across]]). Next: the owner's word
-  on its size, then the jobs, the enemies and the names ([[Operations' Names and Mission Types]]).
+  Helldivers ([[Open Areas Have Set Jobs, Like Helldivers]]). Being tried: a mission on foot in a circle about 800 m
+  across, in the survey's page ([[A Mission Is Tried on Foot, 800 m Across]]), with mountains shut
+  ([[Mountains Cannot Be Climbed or Landed On]]). Next: the owner's word on its size, then the jobs, the enemies and
+  the names ([[Operations' Names and Mission Types]]).
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`
   still ask that way ([[Running the Checks]]).

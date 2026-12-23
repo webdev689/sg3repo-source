@@ -155,7 +155,7 @@ test('a walker stops at the wall and at a house, and passes through the breach',
   d.reset();
   const across = (k: number) => ({ x: x + Math.sin(yaw) * k, y, z: z + Math.cos(yaw) * k, yaw, pitch: 0 });
   const crossed = () => {
-    const eye = walkEye(d, across(6), across(-6)),
+    const eye = walkEye(d, () => false, across(6), across(-6)),
       [a, b] = [local(eye.x, eye.z), local(across(-6).x, across(-6).z)];
     return Math.hypot(a.x - b.x, a.z - b.z) < 0.01;
   };
@@ -164,6 +164,11 @@ test('a walker stops at the wall and at a house, and passes through the breach',
   assert.ok(crossed());
   const town = make(generateRegion(provinces[0], 7314)),
     home = town.parts.find((b) => b.id.startsWith('village-lot'))!,
-    inside = walkEye(town, { ...across(0), x: home.x + 16, z: home.z }, { ...across(0), x: home.x, z: home.z });
+    inside = walkEye(
+      town,
+      () => false,
+      { ...across(0), x: home.x + 16, z: home.z },
+      { ...across(0), x: home.x, z: home.z },
+    );
   assert.ok(Math.hypot(inside.x - home.x, inside.z - home.z) > 2);
 });

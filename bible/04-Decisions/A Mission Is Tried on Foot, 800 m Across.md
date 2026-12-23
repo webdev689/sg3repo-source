@@ -21,4 +21,4 @@ about 800 m across, on foot, the owner was asked whether that sounded right or s
   prototype's are stand-ins, and keeping any of them is a new decision.
 
 Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]], [[Operations' Names and Mission Types]],
-[[Game Design]]
+[[Game Design]], [[Mountains Cannot Be Climbed or Landed On]]

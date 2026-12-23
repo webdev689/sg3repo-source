@@ -78,6 +78,13 @@ and the survey's cameras all read that one plan, so a wall that is drawn is a wa
 A town has the same split (`townPlan.ts`, drawn by `hamlets.ts` and `homes.ts`): lanes, a square, a hall, a water tower,
 and homes with gardens. An overrun one is broken towards its heart.
 
+## Where a soldier can walk
+
+`footing(region)` (`footing.ts`) says whether a point is a mountainside, in 2 m squares: steeper than 0.85 rise over run
+and taller than a 3 m bank. Mountains are shut to whoever is on foot, and no squad lands on one; roads and footpaths go
+through ([[Mountains Cannot Be Climbed or Landed On]]). The survey's walk and the mission prototype both keep to it, and
+the land turns to bare rock at about the same slope.
+
 ## What breaks
 
 The mission's own rules decide it, in Rust, built with the `operations` feature (`destruction/field.rs`). Each wall bay
@@ -100,7 +107,8 @@ The survey's page can play one mission, to try its size with ([[A Mission Is Tri
 it ships.
 
 - `planSortie(ground, seed, width)` (`tools/survey/sortiePlan.ts`) picks a circle with at least five places in it, all
-  of them on ground a soldier can reach from the landing: three jobs, up to two extras and the way out.
+  of them on ground a soldier can reach from the landing: three jobs, up to two extras and the way out. A landing asked
+  for on a mountain moves to the nearest level ground off it.
 - `Sortie` (`sortie.ts`) is its rules, for one soldier. Pace, stamina, the Claret, the creatures' health and strikes and
   the way out's 45 and 15 seconds are the game's and [[Game Design]]'s own figures.
 - `SortieView` (`sortieView.ts`) draws it with the game's own creatures, hands, vitals, compass and prompts.
@@ -110,13 +118,13 @@ it ships.
 after four seconds down. The creatures move at twice their pace in the opening, since in the open a walking soldier
 leaves them behind. It has no sound, no throwables, no call-ins, no controller and no squad.
 
-A soldier played by the program, who never stops to look round, was timed on ten regions:
+A soldier played by the program, who never stops to look round, was timed on 14 regions:
 
 | Across | Middle | Range |
 | --- | --- | --- |
-| 600 m | 7.0 min | 5.0 to 8.3 |
-| 800 m | 8.0 min | 4.6 to 8.7 |
-| 1,200 m | 10.9 min | 5.5 to 14.4 |
+| 600 m | 6.6 min | 5.1 to 8.2 |
+| 800 m | 7.9 min | 5.4 to 12.0 |
+| 1,200 m | 11.9 min | 8.0 to 18.1 |
 
 A person takes longer. Running straight across 800 m takes about 2.6 minutes with the opening's stamina.
 
@@ -137,7 +145,7 @@ A person takes longer. Running straight across 800 m takes about 2.6 minutes wit
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Buildings have no insides, but for the receiving bay.
 - Only the mission prototype's soldier and creatures walk here, over a 2 m grid from the same parts the painters read.
-  Vehicles and climbing need that plan too.
+  Vehicles need that plan too.
 
 ## Where the city's ideas come from
 
