@@ -53,7 +53,8 @@ No Shores' link from the browser to its room, online or alone, with the player's
 - Everything of No Shores' game the rooms carry beside a walking body: fights, gear, ships, the sea, characters,
   guilds, quests and the rest, with their messages. They come with the parts that need them.
 - Rooms chosen by name or difficulty in the address, test rooms, and the room's opening work alone (a navmesh baked,
-  a sea laid): Stargrim has one placeholder room ([[Which Rooms a Player Can Join]]).
+  a sea laid): Stargrim has one placeholder room
+  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - Sign-in on the page, and the accounts' other asks: they come with [[Accounts]]' open questions.
 - The extra ticks a slow frame makes up on foot.
 - Snapshots, their smoothing, and corrections eased on screen.
