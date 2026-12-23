@@ -479,3 +479,6 @@ pub const LOOK_OPTIONS: [(&str, u32); 7] =
     [("face", 4), ("skin", 6), ("hair", 6), ("beard", 6), ("color", 6), ("headset", 4), ("outfit", 5)];
 /// `Crew.defaults`, in the same order.
 pub const LOOK_DEFAULTS: [u32; 7] = [0, 2, 1, 1, 1, 0, 4];
+
+/// The outfit a commander starts in: the officer's uniform, put on as the ring takes the soldier aboard.
+pub const OFFICER: u32 = 0;

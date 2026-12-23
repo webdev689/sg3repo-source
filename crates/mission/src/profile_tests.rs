@@ -107,10 +107,11 @@ fn the_origin_the_path_and_the_look_are_numbers_cut_to_their_bounds() {
     }
     let looks = [
         (r#"{"headset":0,"outfit":4}"#, r#""headset":0,"outfit":4}"#),
-        (r#"{"headset":2,"outfit":1}"#, r#""headset":2,"outfit":1}"#),
-        (r#"{"headset":3,"outfit":3}"#, r#""headset":3,"outfit":2}"#),
+        // A file from when every outfit was free may name another than the one its commander started in.
+        (r#"{"headset":2,"outfit":1}"#, r#""headset":2,"outfit":4}"#),
+        (r#"{"headset":3,"outfit":3}"#, r#""headset":3,"outfit":4}"#),
         (r#"{"skin":9999,"hair":"2","eyes":-1}"#, r#""look":{"face":0,"skin":5,"hair":2,"beard":0,"#),
-        ("null", r#""look":{"face":0,"skin":0,"hair":0,"beard":0,"color":0,"headset":0,"outfit":0}"#),
+        ("null", r#""look":{"face":0,"skin":0,"hair":0,"beard":0,"color":0,"headset":0,"outfit":4}"#),
         (r#"{"skin":1.7}"#, r#""look":{"face":0,"skin":1,"hair":0,"#),
     ];
     for (look, kept) in looks {

@@ -17,7 +17,7 @@ import { actionWords, equippedRoster, groupHeading, groupList, playerDetails } f
 import { commanderTitles, noTitle, type TitleList } from '../platform/commanderCareer.ts';
 import { bannerIds, bannerChoice, design, fabric, type BannerBook } from './commanderBanner.ts';
 import { options, style } from '../platform/portrait/look.ts';
-import { nextPiece } from './commanderWardrobe.ts';
+import { nextHeadwear } from './commanderWardrobe.ts';
 import { faces } from '../platform/fonts.ts';
 import { starfarerRecord, type Starfarer } from '../platform/starfarer.ts';
 import type { Readings } from './starfarerCard.ts';
@@ -194,15 +194,13 @@ function wireBanners(root: HTMLElement, book?: BannerBook) {
 function wireWardrobe(root: HTMLElement, look: Look, dress: (outfit: number, headset: number) => boolean) {
   const current = style(look);
   for (const button of root.querySelectorAll<HTMLButtonElement>('button[data-dress]')) {
-    const field = button.dataset['dress'] === 'outfit' ? 'outfit' : 'headset';
     button.onclick = () => {
-      const next = nextPiece(field, current[field], button.dataset['step'] === '1' ? 1 : -1);
-      const change = { ...current, [field]: next };
-      if (!dress(change.outfit, change.headset)) return;
-      current[field] = next;
-      root.querySelector(`[data-piece="${field}"]`)!.textContent = options[field][next]!;
+      const headset = nextHeadwear(current.headset, button.dataset['step'] === '1' ? 1 : -1);
+      if (!dress(current.outfit, headset)) return;
+      current.headset = headset;
+      root.querySelector('[data-piece="headset"]')!.textContent = options.headset[headset]!;
       for (const target of root.querySelectorAll<HTMLCanvasElement>('[data-command-face]'))
-        drawCommanderFace(target, { ...look, outfit: change.outfit, headset: change.headset }).catch(blank);
+        drawCommanderFace(target, { ...look, outfit: current.outfit, headset }).catch(blank);
     };
   }
 }

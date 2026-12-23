@@ -230,8 +230,8 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     home.step(shell, 1, []);
     assert.equal(home.showsHome, true);
     assert.equal(home.transferAge, -1);
-    home.step(shell, 0, [], [{ kind: 'wardrobe', owner: profile.alias, outfit: 2, headset: 2 }]);
-    assert.deepEqual(shell.take(), { acts: [{ wardrobe: { outfit: 2, headset: 2 } }] });
+    home.step(shell, 0, [], [{ kind: 'wardrobe', owner: profile.alias, outfit: 1, headset: 2 }]);
+    assert.deepEqual(shell.take(), { acts: [{ wardrobe: { outfit: 1, headset: 2 } }] });
     home.step(shell, 0, [key('p')]);
     home.step(shell, 0, [], [{ kind: 'saveTitle' }]);
     assert.equal(home.active, false);

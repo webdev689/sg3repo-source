@@ -6,21 +6,22 @@ mod common;
 
 use common::{IDLE, Log, PLAIN, Rig, SEED, file, ticks};
 use mission::parts::Action;
-use mission::tables::{Gun, LOOK_DEFAULTS, Step};
+use mission::tables::{Gun, LOOK_DEFAULTS, LOOK_OPTIONS, Step};
 use mission::{Act, Command, Held, Input, Profile, Run};
 
 #[test]
-fn wardrobe_changes_only_outfit_and_headwear_and_persists_on_boarding() {
+fn wardrobe_changes_only_headwear_and_persists_on_boarding() {
     let mut rig = Rig::kestrel(PLAIN);
     rig.start(Step::Breach);
     rig.act(&Act::Pause);
     let mut expected = rig.run.profile.clone();
-    for (outfit, headset) in [(0, 1), (1, 2), (2, 3), (4, 0)] {
-        let edit = Act::Wardrobe { outfit, headset };
+    let worn = expected.look[6];
+    for headset in [1, 2, 3, 0] {
+        let edit = Act::Wardrobe { outfit: worn, headset };
         let saves = rig.log.saves.len();
         rig.act(&edit);
         rig.act(&edit);
-        expected.look[5..].copy_from_slice(&[headset, outfit]);
+        expected.look[5] = headset;
         assert_eq!(rig.log.saves.len(), saves + 1);
         assert_eq!(rig.log.last_save(), expected);
         assert_eq!(rig.run.profile, expected);
@@ -30,24 +31,29 @@ fn wardrobe_changes_only_outfit_and_headwear_and_persists_on_boarding() {
     rig.act(&Act::Pause);
     rig.enter(Step::Meeting);
     rig.act(&Act::Command(Command::Skip));
-    rig.act(&Act::Wardrobe { outfit: 2, headset: 2 });
+    rig.act(&Act::Wardrobe { outfit: worn, headset: 2 });
     rig.act(&Act::BoardVessel);
     assert_eq!(rig.run.step, Step::Orbit);
-    assert_eq!(rig.run.profile.look[5..], [2, 2]);
-    rig.act(&Act::Wardrobe { outfit: 1, headset: 3 });
-    assert_eq!(rig.log.last_save().look[5..], [3, 1]);
+    assert_eq!(rig.run.profile.look[5..], [2, worn]);
+    rig.act(&Act::Wardrobe { outfit: worn, headset: 3 });
+    assert_eq!(rig.log.last_save().look[5..], [3, worn]);
+    // Any other outfit is not theirs to wear.
+    for outfit in (0..LOOK_OPTIONS[6].1).filter(|outfit| *outfit != worn) {
+        rig.act(&Act::Wardrobe { outfit, headset: 1 });
+        assert_eq!(rig.run.profile.look[5..], [3, worn]);
+    }
 }
 
 #[test]
 fn wardrobe_cannot_alter_identity_creation_practice_or_active_combat() {
-    let edit = Act::Wardrobe { outfit: 2, headset: 1 };
+    let edit = Act::Wardrobe { outfit: LOOK_DEFAULTS[6], headset: 1 };
     let mut rig = Rig::kestrel(PLAIN);
     rig.start(Step::Breach);
     let original = rig.run.profile.look;
     rig.act(&edit);
     assert_eq!(rig.run.profile.look, original);
     rig.act(&Act::Pause);
-    for invalid in [Act::Wardrobe { outfit: 3, headset: 1 }, Act::Wardrobe { outfit: 1, headset: 4 }] {
+    for invalid in [Act::Wardrobe { outfit: 3, headset: 1 }, Act::Wardrobe { outfit: LOOK_DEFAULTS[6], headset: 4 }] {
         rig.act(&invalid);
         assert_eq!(rig.run.profile.look, original);
     }

@@ -4,7 +4,7 @@
 use crate::haul::Haul;
 use crate::json::{Text, Value, Writer};
 use crate::maths::clamp;
-use crate::tables::{FACTION_KEYS, Gun, LOOK_DEFAULTS, LOOK_OPTIONS, Step};
+use crate::tables::{FACTION_KEYS, Gun, LOOK_DEFAULTS, LOOK_OPTIONS, OFFICER, Step};
 use alloc::borrow::ToOwned;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -288,10 +288,6 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     for ((name, count), value) in LOOK_OPTIONS.iter().zip(&mut file.look) {
         *value = bounded(raw.get("look").and_then(|look| look.get(name)), count - 1);
     }
-    // Retired dress index 3 still resolves to Envoy. Index 4 is the militia set.
-    if file.look[6] == 3 {
-        file.look[6] = 2;
-    }
     if let Some(planet) = raw.get("planet").and_then(Value::text).filter(|planet| valid_planet(planet)) {
         planet.clone_into(&mut file.planet);
     }
@@ -310,6 +306,10 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
         file.intro = Some(Intro::read(value, file.armory)?);
     }
     file.save = crate::steps::resume_file(save, &file)?;
+    // The one outfit they have: the soldier's, then the officer's once the ring takes them aboard. A file from when
+    // every outfit was free may name another.
+    // shortcut: no file says which outfits were bought, until the shops sell to online players.
+    file.look[6] = if file.intro.is_some() && crate::steps::officer(file.save) { OFFICER } else { LOOK_DEFAULTS[6] };
     // Only a confirmed, extracted commander can carry a pledge. Old saves
     // have null or no key and can register once from orbit. A damaged mark
     // cannot silently unlock another choice.

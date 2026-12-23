@@ -36,13 +36,21 @@ async function opened(files: (string | null)[], username: string | null = 'Marin
 test("a file says its commander's name, look, checkpoint and tags; one the rules would not resume says none", () => {
   assert.deepEqual(commanderOf(JSON_OF('Kestrel')), {
     alias: 'Kestrel',
-    look: LOOK,
+    look: { ...LOOK, outfit: 4 },
     save: 'breach',
     tags: 3,
     cleared: false,
   });
   const intro = { seed: 9, vessel: '', livery: 0, commander: false };
   assert.deepEqual(commanderOf(JSON.stringify(fileOf({ alias: 'Kestrel', save: 'breach', intro })))?.intro, intro);
+  // Dressed as they started, whatever a file from when every outfit was free names: the soldier, then the officer.
+  const met = { ...intro, vessel: 'Moth', commander: true };
+  for (const [save, outfit] of [
+    ['breach', 4],
+    ['boarding', 0],
+    ['orbit', 0],
+  ] as const)
+    assert.equal(commanderOf(JSON.stringify(fileOf({ save, intro: met })))?.look.outfit, outfit, save);
   for (const file of [null, 'null', '{broken', '7', '{}', '{"alias":"a","save":"breach","look":{}}'])
     assert.equal(commanderOf(file), null, String(file));
   assert.equal(commanderOf(JSON.stringify({ ...fileOf(), save: 'toString' })), null);

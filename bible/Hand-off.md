@@ -72,10 +72,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made again
   ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: what Sol Court
   plays, and whether the boss's roar, slam and steps should be several recordings too.
-- **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for
-  the HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters,
-  online players can only inspect. Until the room pairs helpers with casualties, `rules::recovery` lets one helper
-  hold two recoveries.
+- **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for the
+  HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters, online
+  players can only inspect. The owner is settling what Credits are for before online buying is built, and a bought
+  outfit then has to open in the wardrobe ([[A Commander Starts With One Outfit, and No Other Is Unlocked]]). Until the
+  room pairs helpers with casualties, `rules::recovery` lets one helper hold two recoveries.
 - **What the field utilities still need from the room**: a stock of Ammo Crates and machines the Repair Tool can mend;
   then the slot carries them too.
 - **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.

@@ -194,25 +194,25 @@ test('field pause cannot edit an unrevealed commander, commission early or repla
   assert.deepEqual(shell.take(), { acts: ['pause'] });
 });
 
-test('the paused Commander changes outfits without changing the identity, pose or deployment', () => {
+test('the paused Commander changes headwear without changing the identity, pose or deployment', () => {
   const { shell, said, asked } = shellAt('breach', { context: 'deployment' });
-  const edit = { kind: 'wardrobe', outfit: 2, headset: 3 } as const;
+  const edit = { kind: 'wardrobe', outfit: LOOK.outfit, headset: 3 } as const;
   shell.choose(edit);
   assert.deepEqual(shell.take(), {});
   shell.togglePause();
   const last = said.at(-1);
   assert.ok(last?.kind === 'menu' && last.menu?.kind === 'paused' && last.menu.canDress);
-  for (const outfit of [-1, 3, 1.2, 5]) shell.choose({ ...edit, outfit });
+  for (const outfit of [-1, 0, 2, 3, 4, 1.2, 5]) shell.choose({ ...edit, outfit });
   shell.choose({ ...edit, headset: 4 });
   assert.deepEqual(shell.profile?.look, LOOK);
-  shell.choose({ ...edit, outfit: 4 });
+  shell.choose({ ...edit, headset: 2 });
   shell.choose(edit);
   assert.equal(asked.at(-1), 'actor');
-  assert.deepEqual(shell.profile?.look, { ...LOOK, outfit: 2, headset: 3 });
+  assert.deepEqual(shell.profile?.look, { ...LOOK, headset: 3 });
   assert.deepEqual(shell.run?.profile.look, LOOK);
   shell.choose({ kind: 'turnCommander', direction: 1 });
-  assert.deepEqual(shell.take(), { acts: ['pause', { wardrobe: { outfit: 2, headset: 3 } }] });
-  const profile = fileOf({ look: { ...LOOK, outfit: 2, headset: 3 } });
+  assert.deepEqual(shell.take(), { acts: ['pause', { wardrobe: { outfit: LOOK.outfit, headset: 3 } }] });
+  const profile = fileOf({ look: { ...LOOK, headset: 3 } });
   shell.stepped(runAt('breach', { context: 'deployment', profile, paused: true }), []);
   shell.choose(edit);
   assert.equal(shell.route, 'paused');
@@ -221,7 +221,7 @@ test('the paused Commander changes outfits without changing the identity, pose o
 });
 
 test('only the matching local crew can relay wardrobe changes to a cleared campaign', () => {
-  const edit = { kind: 'wardrobe', owner: 'Kestrel', outfit: 4, headset: 0 } as const;
+  const edit = { kind: 'wardrobe', owner: 'Kestrel', outfit: LOOK.outfit, headset: 0 } as const;
   const profile = fileOf({ cleared: true, save: 'orbit' });
   for (const step of ['orbit', 'meeting'] as const) {
     const state = { profile, paused: step === 'meeting', age: 10 };
@@ -229,7 +229,7 @@ test('only the matching local crew can relay wardrobe changes to a cleared campa
     shell.choose({ ...edit, owner: 'Another' });
     assert.deepEqual(shell.take(), {});
     shell.choose(edit);
-    assert.deepEqual(shell.take(), { acts: [{ wardrobe: { outfit: 4, headset: 0 } }] });
+    assert.deepEqual(shell.take(), { acts: [{ wardrobe: { outfit: LOOK.outfit, headset: 0 } }] });
     const hosted = shellAt(step, state).shell;
     hosted.choose(edit);
     assert.deepEqual(hosted.take(), {});

@@ -5,6 +5,7 @@ import { SLOTS } from '../../../shared/rooms/roomNames.ts';
 import type { KeptCommanders } from '../net/commanders.ts';
 import { type Choice, type CommanderSaid, type Commanders, COMMANDERS_DOWN } from '../platform/messages.ts';
 import { phases } from '../platform/introStage.ts';
+import { defaults } from '../platform/portrait/look.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import type { Shell } from './shell.ts';
 import type { ShellOut } from './shellOut.ts';
@@ -14,6 +15,9 @@ const CALLSIGN = /^[A-Za-z0-9_-]{3,18}$/;
 
 /** The opening of a commander from before there was one: they have been met. */
 const MET = { seed: 0, vessel: '', livery: 0, commander: true } as const;
+
+/** The checkpoints past the ring, where a commander wears the officer's uniform (`officer`, `steps.rs`). */
+const officer: readonly string[] = ['commission', 'boarding', 'create', 'history', 'orbit'];
 
 /** What a slot's file says of its commander, or null for none: a file the rules would not resume is none. */
 export function commanderOf(file: string | null): CommanderSaid | null {
@@ -26,7 +30,9 @@ export function commanderOf(file: string | null): CommanderSaid | null {
   if (typeof read !== 'object' || read === null) return null;
   const { alias, look, save, tags = 0, cleared, intro } = read;
   if (typeof alias !== 'string' || !CALLSIGN.test(alias) || !save || !Object.hasOwn(phases, save) || !look) return null;
-  return { alias, look, save, tags, cleared: !!cleared, ...(intro && { intro }) };
+  // The one outfit they have, as the rules read it: a file from when every outfit was free may name another.
+  const outfit = intro && officer.includes(save) ? 0 : defaults.outfit;
+  return { alias, look: { ...look, outfit }, save, tags, cleared: !!cleared, ...(intro && { intro }) };
 }
 
 export class CommanderSelect {

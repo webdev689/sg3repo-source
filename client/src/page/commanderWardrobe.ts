@@ -1,19 +1,14 @@
-// The two clothing selectors from Pause v2 Appearance. Body, portrait and saved
-// clothing indices all belong to the same Commander. No identity edits here.
+// The clothing from Pause v2 Appearance: the one outfit the Commander has, and the headwear they turn. Body, portrait
+// and saved clothing indices all belong to the same Commander. No identity edits here.
 import type { TitleList } from '../platform/commanderCareer.ts';
 import { titlePicker } from './commanderProgress.ts';
 import { options, style } from '../platform/portrait/look.ts';
 import type { Look } from '../platform/messages.ts';
 
-type Clothing = 'outfit' | 'headset';
 const pieces = ['outfit', 'headset'] as const;
-function choices(field: Clothing) {
-  const values = options[field];
-  return values.map((_entry, i) => i).filter((i) => values.indexOf(values[i]!) === i);
-}
-export function nextPiece(field: Clothing, selected: number, step: -1 | 1) {
-  const ids = choices(field);
-  return ids[(ids.indexOf(style({ [field]: selected })[field]) + ids.length + step) % ids.length]!;
+export function nextHeadwear(selected: number, step: -1 | 1) {
+  const { length } = options.headset;
+  return (style({ headset: selected }).headset + length + step) % length;
 }
 export function dressingRoom(look: Look, editable: boolean, titles?: TitleList) {
   const current = style(look);
@@ -22,7 +17,7 @@ export function dressingRoom(look: Look, editable: boolean, titles?: TitleList) 
    .map((field) => {
      const title = field === 'outfit' ? 'Outfit' : 'Headwear';
      const arrow = (step: number) =>
-       editable
+       editable && field === 'headset'
          ? `<button aria-label="${step === -1 ? 'Previous' : 'Next'} ${title.toLowerCase()}" type="button" data-dress="${field}" data-step="${step}"></button>`
          : '';
      return `<div class="ccChoice"><small>${title}</small>${arrow(-1)}<output data-piece="${field}">${options[field][current[field]]}</output>${arrow(1)}</div>`;
