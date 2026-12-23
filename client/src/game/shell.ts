@@ -463,8 +463,7 @@ export class Shell {
   }
 
   openMenu(kind: Opened, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
-    const run = this.run;
-    const profile = this.profile;
+    const { run, profile } = this;
     if (!run || !profile) return;
     const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable, localCrew: this.localCrew };
     const menu =
