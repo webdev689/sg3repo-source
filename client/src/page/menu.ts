@@ -526,7 +526,7 @@ export class Menus implements Panel {
   }
 
   /** M mutes on menus, U also mutes in pause. Escape and P close the pause
-   *  menu, and Escape leaves a policy. */
+   *  menu, and Escape leaves a policy or a registry that may be left. */
   private action(key: string): void {
     const paused = this.route === 'paused';
     if (key === 'escape' && this.commanders) return this.commanders.back();
@@ -538,6 +538,7 @@ export class Menus implements Panel {
       if (paused) this.keep();
     } else if (paused && resumeKey(this, key)) this.resume();
     else if (key === 'escape' && this.route === 'policy') this.page.getElementById('backPolicy')?.click();
+    else if (key === 'escape' && this.route === 'commission') this.page.getElementById('cancel')?.click();
   }
 
   /** A key pressed anywhere while a menu is open, as the reference's game hears it: kept from the game. */

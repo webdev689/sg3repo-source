@@ -322,8 +322,15 @@ export type Menu =
   /** Registration: whether progress can be kept in this browser. */
   /** `discord`: Discord keeps the account already, so its callsign alone is asked. */
   | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean; readonly discord: boolean }
-  /** Registry values are provisional until the player commissions the ship. */
-  | { readonly kind: 'commission'; readonly recruit: string; readonly name: string; readonly livery: number }
+  /** Registry values are provisional until the player commissions the ship, or, over the deck of one in service round
+   *  the planet `orbit`, saves them. */
+  | {
+      readonly kind: 'commission';
+      readonly recruit: string;
+      readonly name: string;
+      readonly livery: number;
+      readonly orbit?: string;
+    }
   /** Character creation: each option of the crew's look, by its name, in the order its rows are shown. */
   | {
       readonly kind: 'create';

@@ -62,7 +62,7 @@ test('one aboard their leader’s vessel flies its name, colours and Foundry, an
   const { company, boards, drawn } = deck('Ben');
   await boards(HERON);
   const { alias, pledge, intro } = company.fly(mine) as unknown as typeof PROFILE;
-  assert.deepEqual([alias, pledge], ['Wren', 'Jovian']);
+  assert.deepEqual([alias, pledge, company.guest], ['Wren', 'Jovian', true]);
   assert.deepEqual(intro, { commander: true, vessel: 'Night Heron', livery: 3 });
   assert.equal(company.over({ vesselName: 'Iron Vow' } as Paused).vesselName, 'Night Heron');
   const { place, location, game } = company.roster(mine)!;
@@ -103,7 +103,7 @@ test('the leader’s own stays theirs, as does a member’s while the leader has
   ] as const) {
     const { company, boards } = deck(leader);
     await boards(vessel);
-    assert.equal(company.fly(mine), mine);
+    assert.deepEqual([company.fly(mine), company.guest], [mine, false]);
     assert.deepEqual(
       company.roster(mine)!.game.map(({ name }) => name),
       ['Wren', 'Harrow'],

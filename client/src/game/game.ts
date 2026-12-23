@@ -46,6 +46,7 @@ import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming } from './homecoming.ts';
 import { GalaxyRoute } from './galaxyRoute.ts';
 import { HomeRoute } from './homeRoute.ts';
+import { Operations } from './operations.ts';
 import { OrbitShips } from './orbitShips.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
@@ -156,6 +157,7 @@ export async function runGame(
       : null;
   const orbit = company && accounts && new OrbitShips(accounts, slot, realClock);
   addEventListener('online', () => [link, court, company].forEach((room) => room?.networkBack()));
+  const operations = new Operations(platform, ARMORY, () => !company?.guest);
   const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court, stamps));
   let portraitAt = '';
   let actorRequest = 0;
@@ -347,7 +349,8 @@ export async function runGame(
             navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);
             if (navigating) home.leaveDeckInput();
             else {
-              hear(shell, galaxy.deckEvents, platform.view, now / 1000);
+              const left = operations.step(shell, screen, galaxy.deckEvents, choices.length > 0);
+              hear(shell, left, platform.view, now / 1000);
               for (const choice of choices) shell.choose(choice);
             }
           } else galaxy.stop();
@@ -446,20 +449,24 @@ export async function runGame(
             saved,
             frozen: false,
             courtArrival,
+            refit: shell.registry.age,
             poster,
             video: filmOf(platform.film, poster),
             bridge: layers.bridge,
             aboard: company?.aboard,
             screen,
           });
-          if (shown.deckCamera) galaxy.lens(shown.deckCamera);
-          if (company && company.aboardOf !== null && !shell.wrist.active && !shell.orbitalsOpen) {
+          if (shown.deckCamera) operations.lens(galaxy.lens(shown.deckCamera));
+          if (company && company.aboardOf !== null && shown.deckCamera && !shell.wrist.active && !shell.orbitalsOpen) {
             const { touchMode: touch, padMode } = shell;
             const cards = deckCards(screen, { touch, padMode }, platform.view);
             company.names(layers.ctx, screen, touch, cards, (eye) => orbit?.names(eye) ?? []);
           }
           home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile);
-          if (!home.active) galaxy.deckPrompt(layers.ctx, screen, shell);
+          if (!home.active) {
+            galaxy.deckPrompt(layers.ctx, screen, shell);
+            operations.deckPrompt(layers.ctx, screen, shell, galaxy.shipIcon);
+          }
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
           if (shown.portrait) shell.portrait();

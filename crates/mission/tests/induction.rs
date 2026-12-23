@@ -193,6 +193,36 @@ fn every_hull_color_and_pattern_survives_input_and_save_restoration() {
 }
 
 #[test]
+fn a_vessel_in_service_takes_a_new_name_and_paint_in_orbit_and_nothing_else_changes() {
+    let mut rig = before_pledge();
+    rig.act(&Act::Pledge { origin: 8, path: 5, foundry: 3 });
+    rig.command(Command::Skip);
+    resume(&mut rig, Step::Orbit);
+    let refit = |name: &str, livery| Act::Commission { name: name.into(), livery };
+    let mut expected = rig.run.profile.clone();
+    let intro = expected.intro.as_mut().unwrap();
+    assert_eq!((intro.vessel.as_str(), intro.livery), ("Lodestar", 25));
+    (intro.vessel, intro.livery) = ("Far Meridian".into(), 30);
+    let saves = rig.log.saves.len();
+    rig.act(&refit(" Far Meridian ", 30));
+    assert_eq!((rig.run.step, &rig.run.profile), (Step::Orbit, &expected));
+    assert_eq!(rig.log.saves.len(), saves + 1);
+    assert_eq!(rig.log.last_save(), expected);
+    // The same registry again, and one the form would refuse, write nothing.
+    for act in [refit("Far Meridian", 30), refit("Ab", 1), refit("Lodestar", 48), refit("Two  Spaces", 1)] {
+        rig.act(&act);
+        assert_eq!((rig.run.step, &rig.run.profile), (Step::Orbit, &expected));
+    }
+    assert_eq!(rig.log.saves.len(), saves + 1);
+    resume(&mut rig, Step::Orbit);
+    assert_eq!(rig.run.profile, expected);
+    // A commander from before the registry gains no recruit by it.
+    rig.run.profile.intro = None;
+    rig.act(&refit("Lodestar", 1));
+    assert!(rig.run.profile.intro.is_none());
+}
+
+#[test]
 fn malformed_registrations_and_impossible_save_combinations_do_not_open_the_bridge() {
     for invalid in [
         r#"{"name":"Ab","livery":1}"#,

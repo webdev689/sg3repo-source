@@ -18,7 +18,8 @@ import type { Conquest } from './conquest.ts';
 import type { Atlas } from './conquestPaint.ts';
 import type { Campaign, Topology } from './conquestTypes.ts';
 import { GalaxyPad } from './galaxyPad.ts';
-import { atTable, chartLens, chartPane, GlassTap, tablePrompt } from './galaxyTable.ts';
+import { deckFree, GlassTap, stationPrompt } from './deckStation.ts';
+import { atTable, chartLens, chartPane, hitsGlass, tablePlate } from './galaxyTable.ts';
 import type { Layers } from './layers.ts';
 import type { Shell } from './shell.ts';
 
@@ -179,17 +180,7 @@ export class GalaxyRoute {
   }
 
   private canUse(shell: Shell) {
-    const run = shell.run;
-    return (
-      !this.hidden &&
-      !!run &&
-      vesselAccess(run) === 'command' &&
-      !run.dead &&
-      !shell.paused &&
-      !shell.route &&
-      !shell.wrist.active &&
-      shell.playable()
-    );
+    return !this.hidden && deckFree(shell);
   }
 
   // The rendered look can lead the next fixed step by one input sample.
@@ -252,7 +243,13 @@ export class GalaxyRoute {
         this.tap.clear();
         return false;
       }
-      const { next, open } = this.tap.read(events, this.size, screen, this.camera, shell.locked);
+      const { next, open } = this.tap.read(
+        events,
+        this.size,
+        screen,
+        (x, y) => !!this.camera && hitsGlass(this.camera, screen, x, y),
+        shell.locked,
+      );
       this.deckEvents = next;
       const key = events.some(
         (event) => event.kind === 'key' && event.down && !event.repeat && ['e', 'm'].includes(event.key.toLowerCase()),
@@ -306,9 +303,8 @@ export class GalaxyRoute {
 
   deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell) {
     if (this.active || !this.canUse(shell) || !this.atConsole(shell)) return;
-    const mode = shell.touchMode ? 'touch' : shell.padMode ? 'pad' : 'keys';
-    const label = this.failed ? 'RETRY MAP' : this.queued ? 'OPENING…' : 'GALAXY MAP';
-    tablePrompt(ctx, screen, mode, label, this.signal, this.size);
+    const plate = tablePlate(this.failed ? 'RETRY MAP' : this.queued ? 'OPENING…' : undefined);
+    stationPrompt(ctx, screen, shell, plate, this.signal, this.size);
   }
 
   /** The same chart fills the projected pane and the native display. Only a
@@ -354,14 +350,7 @@ export class GalaxyRoute {
     if (this.progress < 0.19) {
       ctx.save();
       ctx.globalAlpha = 1 - ease(this.progress / 0.19);
-      tablePrompt(
-        ctx,
-        screen,
-        shell.touchMode ? 'touch' : shell.padMode ? 'pad' : 'keys',
-        'GALAXY MAP',
-        this.signal,
-        this.size,
-      );
+      stationPrompt(ctx, screen, shell, tablePlate(), this.signal, this.size);
       ctx.restore();
     }
     return true;

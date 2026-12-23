@@ -581,6 +581,33 @@ test('only the commissioning form previews hull colors and commits a single vali
   assert.equal(shell.profile?.starter, 'Crimson');
 });
 
+test('a vessel in service is renamed and painted from its deck, or left as it was', () => {
+  const intro = { seed: 742, vessel: 'Night Watch', livery: 5, commander: true };
+  const profile = fileOf({ intro, cleared: true, save: 'orbit', pledge: 'Dorset' });
+  const { shell } = shellAt('orbit', { profile });
+  shell.choose({ kind: 'commission', name: 'Early', livery: 1 });
+  assert.deepEqual([shell.take(), shell.registry.age], [{}, undefined], 'the deck alone takes no registry');
+  shell.registry.open();
+  shell.stepped(runAt('orbit', { profile, t: 5 }), []);
+  assert.equal(shell.registry.age, 2);
+  shell.choose({ kind: 'livery', vessel: 'Far Meridian', livery: 30 });
+  assert.deepEqual(shell.profile?.intro, { ...intro, vessel: 'Far Meridian', livery: 30 });
+  shell.choose({ kind: 'resume' });
+  assert.deepEqual([shell.route, shell.registry.age, shell.profile?.intro], ['', undefined, intro]);
+  assert.deepEqual(shell.take(), {});
+  shell.registry.open();
+  shell.choose({ kind: 'livery', vessel: 'Far Meridian', livery: 30 });
+  shell.choose({ kind: 'commission', name: 'Ab', livery: 30 });
+  assert.equal(shell.route, 'commission', 'a refused name keeps the registry open');
+  shell.choose({ kind: 'commission', name: 'Far Meridian', livery: 30 });
+  assert.equal(shell.route, '');
+  assert.equal(shell.profile?.intro?.vessel, 'Far Meridian', 'the old name never shows again before the room has it');
+  assert.deepEqual(shell.take(), { acts: [{ commission: { name: 'Far Meridian', livery: 30 } }] });
+  const kept = { ...profile, intro: { ...intro, vessel: 'Far Meridian', livery: 30 } };
+  shell.stepped(runAt('orbit', { profile: kept }), []);
+  assert.deepEqual(shell.profile, kept);
+});
+
 test('the old wreck record keeps its weapon issue for a campaign predating the registry', () => {
   const { shell, said } = shellAt('eyes');
   shell.stepped(runAt('history'), [scene('history', 'eyes')]);

@@ -68,7 +68,7 @@ function choose(
 
 /** Always offer a first name and alternatives for players using a pad without a keyboard. */
 export function openCommission(menus: Menus, menu: Extract<Menu, { kind: 'commission' }>): void {
-  menus.panel.innerHTML = forms.commissionCard(menu.recruit);
+  menus.panel.innerHTML = forms.commissionCard(menu.recruit, menu.orbit);
   const input = menus.part<HTMLInputElement>('hullName');
   const registry = menus.part<HTMLFormElement>('registry');
   const { color, pattern } = splitLivery(menu.livery);
@@ -117,6 +117,11 @@ export function openCommission(menus: Menus, menu: Extract<Menu, { kind: 'commis
     clearTimeout(pending);
     menus.choose({ kind: 'commission', name, livery: code() });
   };
+  if (menu.orbit)
+    menus.click('cancel', () => {
+      clearTimeout(pending);
+      menus.choose({ kind: 'resume' });
+    });
 }
 
 export function openCreate(menus: Menus, menu: Extract<Menu, { kind: 'create' }>): void {
