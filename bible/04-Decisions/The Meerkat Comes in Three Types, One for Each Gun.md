@@ -35,4 +35,5 @@ Each is the owner's to change.
 | Its guns' damage and their heat or reload | The trial's own, to try it with |
 
 Links: [[Game Design]], [[The Meerkat Is Slower Than the Panther and Keeps Its Size]],
-[[Vehicles Are Only Seen From Outside]], [[What the Vessel Unlocks and Upgrades]]
+[[Vehicles Are Only Seen From Outside]], [[Vehicles Come Down From Orbit as the Meerkat Does]],
+[[What the Vessel Unlocks and Upgrades]]

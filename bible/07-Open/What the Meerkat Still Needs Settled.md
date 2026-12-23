@@ -7,7 +7,9 @@ status: open
 **Where do players first drive a Meerkat, and what can stop it?**
 
 The owner settled what it is ([[The Meerkat Comes in Three Types, One for Each Gun]]) and how it drives
-([[The Meerkat Is Slower Than the Panther and Keeps Its Size]]). Still to say:
+([[The Meerkat Is Slower Than the Panther and Keeps Its Size]]), and approved it. These wait until every piece of
+ordnance is developed, when the owner talks integration through
+([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
 - **Where players first drive it**: the relay yard in the intro, a practice ground, or the first mission after the
   intro. The yard is the only place that calls support outdoors today. It is 88 by 52 metres; the walk to the relay has
@@ -23,7 +25,7 @@ The owner settled what it is ([[The Meerkat Comes in Three Types, One for Each G
 | Question | Answer |
 | --- | --- |
 | What a type costs to bring | One of the commander's four support slots, picked before deployment. A vehicle has charges and no cooldown, and each vessel counts its own ([[Game Design]]). That each type is an option of its own is Claude's reading of "all 3 as their own types" |
-| How it is called down | From the wrist, with the beacon, as every support is: it lands 2.39 seconds after the throw begins (`crates/mission/src/support.rs`) |
+| How it is called down | From the wrist, with the beacon, as every support is, and [[Vehicles Come Down From Orbit as the Meerkat Does\|in its drop frame]] |
 | Who can use it | Anyone in the squad: delivered equipment is shared ([[Game Design]]) |
 | What enemies do about it | They already aim at the player's place, and every hit on the player goes through one rule (`Run::harm`), where the tank can take it first |
 | How it is mended | With the Repair Tool. Its rule already takes a vehicle (`crates/mission/src/utilities.rs`), and nothing in the field uses it yet |
@@ -32,7 +34,7 @@ The owner settled what it is ([[The Meerkat Comes in Three Types, One for Each G
 
 - **Its driving, in the rules.** The trial's is written for the page alone. The room and the page must both step it and
   agree to the bit ([[Prediction]], [[The Rules Agree to the Bit]]), with the intro's fingerprint as it was.
-- **Its call-down**: charges for each type, and a landing place clear for a body wider than a crate's.
+- **Its call-down**: charges for each type, the drop frame, and a landing place clear for a body wider than a crate's.
 - **Its controls.** What a tick holds already carries the move, the look, aim and fire, and a tick's acts are JSON, so
   choosing a type and climbing in or out need no new message ([[Messages]]).
 - **Its camera**, from outside, as a carry's is (`client/src/mission/scene/perspective.ts`).

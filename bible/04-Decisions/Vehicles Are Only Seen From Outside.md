@@ -25,4 +25,5 @@ Each is the owner's to change.
 | The vessel and the shuttles, which players walk about in | Not vehicles here. They stay in first person |
 
 Links: [[How the World Is Drawn]], [[Carrying Someone Is Always in Third Person]],
-[[The Meerkat Comes in Three Types, One for Each Gun]], [[Checking the Stargrim Builds]]
+[[The Meerkat Comes in Three Types, One for Each Gun]], [[Vehicles Come Down From Orbit as the Meerkat Does]],
+[[Checking the Stargrim Builds]]
