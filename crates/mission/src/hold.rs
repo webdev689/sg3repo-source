@@ -439,9 +439,10 @@ impl Hold {
             let inside = run.near(self.exit.x, self.exit.z) <= CIRCLE;
             self.outcome = Some(if inside { Outcome::Out } else { Outcome::Left });
         }
-        if self.outcome.is_some() {
+        if self.outcome.is_some() && !run.stage.stand_down {
             run.stage.play = false;
             run.stage.stand_down = true;
+            run.finish();
         }
         run.host.retain(|foe| foe.hp > 0. || foe.down_at.is_none_or(|at| run.t - at < LIES));
     }
@@ -458,6 +459,7 @@ impl Hold {
         );
         out.number("t", self.t);
         out.number("clock", self.clock);
+        out.number("span", if self.phase == Phase::Ready { READY } else { RUNS });
         let struck = |out: &mut Writer<'_>, key: &str, at: Option<f64>| match at {
             Some(at) => out.number(key, at),
             None => out.null(key),
@@ -523,6 +525,7 @@ impl Run {
         self.reset_player(z, x);
         self.player.yaw = yaw;
         self.player.motion.height = self.floor(x, z);
+        self.player.y += self.player.motion.height;
         self.furthest_z = z;
         self.frags = 2;
         self.gun = self.profile.starter;

@@ -4,7 +4,8 @@ import { BOOST_RISE, GRAVITY } from '../../../../generated/messages/ts/flight.ts
 import { TICK_HZ } from '../../../../generated/messages/ts/rules.ts';
 import type { Host, Player, Run } from '../run.ts';
 import { angle, atan2, clamp, hypot } from './shared.ts';
-import { depthOf } from './destruction.ts';
+import { depthOf } from './fragments.ts';
+import { grade, onRing } from './level.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 type Confirm = 'guard' | 'hit' | 'kill' | 'weak' | 'break' | '';
@@ -109,7 +110,7 @@ export function rifleLanes({
     if (remaining <= 0) continue;
     // A low slide and a boost can pass entirely underneath or above a fixed burst.
     // Use the same eye-to-body interval as the room, over the live crater surface.
-    const muzzle = 1.438 + (hypot(e.x, e.z + 101) < 1.83 ? 0.121 : -depthOf(craters, e.x, e.z));
+    const muzzle = 1.438 + (onRing(e.x, e.z) ? 0.121 : grade(e.x, e.z) - depthOf(craters, e.x, e.z));
     const along = (dx * ax + dz * az) / (range * range);
     const height = (shot: number) => muzzle + along * (rifle.aim[1] - muzzle + shot * 0.105 - 0.08);
     if (height(sent) >= p.y + 0.18 || height(sent + remaining - 1) < p.y - (p.motion?.low ? 0.82 : 1.58)) continue;

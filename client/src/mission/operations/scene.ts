@@ -8,7 +8,7 @@ import { panthers, withFieldSeed } from '../field/kit.ts';
 import type { Camera, FieldG } from '../render/g.ts';
 import { backdrop, earthOf, groundTile, paintField } from './ecology.ts';
 import { dressDeployment, isDeployment } from './deployments.ts';
-import type { FieldDamage } from './fieldDamage.ts';
+import type { FieldWear } from './fieldDamage.ts';
 import { cityScene } from './cityScene.ts';
 import { drawLandmark, drawYardAt } from './settlements.ts';
 import { gridLink, plotDetail, isRegion, snowShed } from './districts.ts';
@@ -17,7 +17,7 @@ import { paving, trailMarkers } from './lanes.ts';
 import type { Operation } from './layout.ts';
 import { drawSite } from './sites.ts';
 
-export function operationScene(op: Operation, paint = paintField(op), damage?: FieldDamage) {
+export function operationScene(op: Operation, paint = paintField(op), damage?: FieldWear) {
   const { extent, count } = gridOf(op);
   const revision = op.province.id + '-' + op.seed + (isRegion(op) ? '-' + op.shape + '-' + op.radius : '');
   const chunk = 32,

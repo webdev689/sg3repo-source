@@ -11,7 +11,7 @@ import type { planRoute } from '../../client/src/mission/operations/route.ts';
 import { siteFrame } from '../../client/src/mission/operations/siteKit.ts';
 import type { Camera, Point } from '../../client/src/mission/render/g.ts';
 import { cityKeys, cityLabels, cityShot, heldKeys } from './cityViews.ts';
-import { heldPlace } from './holdPlan.ts';
+import { heldPlace } from '../../client/src/mission/operations/holdPlan.ts';
 
 type Spot = XZ & { y: number };
 

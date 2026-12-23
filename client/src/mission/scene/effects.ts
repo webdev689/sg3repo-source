@@ -7,10 +7,10 @@ import type { Picture, Point } from '../render/g.ts';
 import { discharges } from './weaponFire.ts';
 import type { Host, Shock, Volley } from '../run.ts';
 import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
-import { craterDepth } from './destruction.ts';
 import { gold, ice, red } from './draw.ts';
 import { Hostiles } from './elsewhere.ts';
-import { g, outside, prefs, profile, run } from './frame.ts';
+import { field, g, outside, prefs, profile, run } from './frame.ts';
+import { inOpen, onRing, relief } from './level.ts';
 import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
 import { warningFloor } from './warning.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
@@ -22,7 +22,7 @@ export function groundStamp(c: Picture, x: number, y: number, z: number, w: numb
   // Only subdivide decals that overlap uneven ground. Their height is deck-relative.
   const radius = hypot(w, d) * 0.5;
   const uneven = soil
-    ? run.craters.some((pit) => hypot(x - pit.x, z - pit.z) < pit.radius + radius)
+    ? !!field || run.craters.some((pit) => hypot(x - pit.x, z - pit.z) < pit.radius + radius)
     : (!profile.drill && deckLevel(run.ramps, x, z) > 0) ||
       run.ramps?.some(
         (face) => x + radius >= face.x0 && x - radius <= face.x1 && z + radius >= face.z0 && z - radius <= face.z1,
@@ -34,7 +34,7 @@ export function groundStamp(c: Picture, x: number, y: number, z: number, w: numb
         dz = d * (v - 0.5);
       const sx = x + dx * cos(a) - dz * sin(a),
         sz = z + dx * sin(a) + dz * cos(a);
-      return [sx, y + (soil ? -craterDepth(sx, sz) : deckLevel(run.ramps, sx, sz)), sz];
+      return [sx, y + (soil ? relief(sx, sz) : deckLevel(run.ramps, sx, sz)), sz];
     };
     for (let j = 0; j < parts; j++)
       for (let i = 0; i < parts; i++) {
@@ -60,7 +60,7 @@ export function floorDamage() {
     // as a fallback when the body has left the roster, and for pods and ruptures.
     if (k === 'ichor' && run.host.some((e) => e.hp <= 0 && e.kind !== 'bulwark' && e.x === m.x && e.z === m.z))
       continue;
-    const human = k === 'seep' && m.z < -85;
+    const human = k === 'seep' && inOpen(m.z);
     const c = floorStamp('floor' + (human ? 'blood' : k) + (m.seed & 3), 56, 56, (b) => {
       const blood = k === 'ichor' || k === 'seep',
         split = k === 'fracture';
@@ -92,18 +92,40 @@ export function floorDamage() {
     // Additional droplets re-wet the same stain. Resetting its age should
     // never shrink the visible footprint back to half of its current radius.
     const k2 = m.radius * (human ? 1 : 0.5 + 0.5 * ease((run.t - m.born) * 3));
-    const h = outside() && hypot(m.x, m.z + 101) < 1.83 ? 0.125 : 0.023;
+    const h = outside() && onRing(m.x, m.z) ? 0.125 : 0.023;
     groundStamp(c, m.x, h + Math.abs(m.seed % 13) * 0.00051, m.z, k2 * 2, k2 * 1.68, m.seed, outside());
   }
 }
-// Rotor, shoe plates and articulated induction pylons. Three independent charge sectors.
-/** The pad at (0, -101), at the mission's time `t`. */
+/** A transmat pad: where its middle stands, how far its poles are up and its ring is charged, whether it takes whoever
+ *  stands on it, and how far into the light they are. */
+export interface Pad {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly rise: number;
+  readonly charge: number;
+  readonly active: boolean;
+  readonly on: boolean;
+  readonly leaving: number;
+}
+/** The yard's pad, at the mission's time `t`. */
 export function inductionPad(t: number) {
   const s = run.step,
-    active = ['siege', 'strafe', 'extract', 'transit'].includes(s),
-    on = s === 'extract' || s === 'transit';
-  const q = active ? (s === 'siege' ? clamp(run.age / 23) : 1) : 0,
-    rise = active ? (s === 'siege' ? ease(run.age / 1.22) : 1) : 0;
+    active = ['siege', 'strafe', 'extract', 'transit'].includes(s);
+  transmatPad(t, {
+    x: 0,
+    y: 0,
+    z: -101,
+    active,
+    on: s === 'extract' || s === 'transit',
+    charge: active ? (s === 'siege' ? clamp(run.age / 23) : 1) : 0,
+    rise: active ? (s === 'siege' ? ease(run.age / 1.22) : 1) : 0,
+    leaving: s === 'transit' ? ease(run.age / 1.92) : 0,
+  });
+}
+// Rotor, shoe plates and articulated induction pylons. Three independent charge sectors.
+export function transmatPad(t: number, pad: Pad) {
+  const { x, y, z, rise, active, on, charge: q } = pad;
   const deck = floorStamp('disc', 272, 272, (b) => {
     const pix = (x: number, y: number, w: number, h: number, c: string) => {
       b.fillStyle = c;
@@ -152,22 +174,22 @@ export function inductionPad(t: number) {
       b.restore();
     }
   });
-  g.cache('inductor', () => {
+  const metal = () => {
     for (let j = 0; j < 3; j++)
       g.rod(
-        [0, 0.004 + 0.036 * j, -101],
-        [0, 0.041 + 0.036 * j, -101],
+        [x, y + 0.004 + 0.036 * j, z],
+        [x, y + 0.041 + 0.036 * j, z],
         2.35 - j * 0.18,
         ['#24232a', '#3a4d5c', '#172636'][j]!,
         24,
       );
-    groundStamp(deck, 0, 0.118, -101, 4.06, 4.06);
-    ring(0, 0.146, -101, 0.46, '#5e8590', 20, 0.03);
-    ring(0, 0.108, -101, 2.07, '#93aeac', 36, 0.019);
+    groundStamp(deck, x, y + 0.118, z, 4.06, 4.06);
+    ring(x, y + 0.146, z, 0.46, '#5e8590', 20, 0.03);
+    ring(x, y + 0.108, z, 2.07, '#93aeac', 36, 0.019);
     for (let i = 0; i < 12; i++) {
       const a = (i * pi) / 6 + pi / 12;
-      const shoe = (r: number, y: number, w: number, h: number, d: number, col: string, dx = 0) =>
-        g.box(r * sin(a) + dx * cos(a), y, -101 + r * cos(a) - dx * sin(a), w, h, d, col, a);
+      const shoe = (r: number, up: number, w: number, h: number, d: number, col: string, dx = 0) =>
+        g.box(x + r * sin(a) + dx * cos(a), y + up, z + r * cos(a) - dx * sin(a), w, h, d, col, a);
       shoe(2.15, 0.11, 0.91, 0.12, 0.32, '#263442');
       shoe(2.15, 0.19, 0.76, 0.04, 0.24, '#4c606b');
       for (let k = -1; k <= 1; k++) shoe(2.16, 0.215, 0.116, 0.03, 0.18, k === 0 ? '#a87e48' : '#19222e', k * 0.196);
@@ -183,16 +205,17 @@ export function inductionPad(t: number) {
       }
       for (let j = 0; j < 3; j++) shoe(2.108, 0.342 + j * 0.072, 0.29, 0.032, 0.034, '#52616a');
     }
-  });
+  };
+  g.cache('inductor', metal, [x, y, z].join());
   for (let i = 0; i < 4; i++) {
     const a = (i * pi) / 2 + pi / 4;
     const p = (l: number, h: number, u = 0): [number, number, number] => [
-      sin(a) * l + u * cos(a),
-      h,
-      -101 + cos(a) * l - u * sin(a),
+      x + sin(a) * l + u * cos(a),
+      y + h,
+      z + cos(a) * l - u * sin(a),
     ];
-    const pole = (l: number, y: number, w: number, h: number, d: number, col: string, dx = 0) =>
-      g.box(...p(l, y, dx), w, h, d, col, a);
+    const pole = (l: number, up: number, w: number, h: number, d: number, col: string, dx = 0) =>
+      g.box(...p(l, up, dx), w, h, d, col, a);
     const top = 0.89 + rise * 0.65,
       hue = on ? '#c3ffff' : '#69cbd5';
     for (const s of [-1, 1]) {
@@ -209,7 +232,7 @@ export function inductionPad(t: number) {
   for (let j = 0; j < n; j++) {
     const a = (j * 2 * pi) / n,
       b = a + 0.134;
-    const l = (a: number, y = 0.151, r = 1.68): [number, number, number] => [r * cos(a), y, -101 + r * sin(a)];
+    const l = (a: number, up = 0.151, r = 1.68): [number, number, number] => [x + r * cos(a), y + up, z + r * sin(a)];
     const color = j / n < q ? ice : active ? '#374853' : '#568d99';
     g.rod(l(a), l(b), 0.035, color, 4);
     if (active && j / n < q) {
@@ -221,25 +244,25 @@ export function inductionPad(t: number) {
   if (active) {
     for (let j = 0; j < 4; j++) {
       const a = t * 1.15 + (j * pi) / 2;
-      g.glow(cos(a) * 0.67, 0.24, -101 + sin(a) * 0.67, 0.68, ice, 0.42 + q * 0.3);
+      g.glow(x + cos(a) * 0.67, y + 0.24, z + sin(a) * 0.67, 0.68, ice, 0.42 + q * 0.3);
     }
     if (on)
       for (let j = 0; j < 3; j++) {
         const f = (t * 0.46 + j / 3) % 1;
-        ring(0, 0.16 + f * 2.8, -101, 1.78 - 0.18 * sin(pi * f), ['#4da3ab', '#88ced3', '#539ea8'][j]!, 32, 0.011);
+        ring(x, y + 0.16 + f * 2.8, z, 1.78 - 0.18 * sin(pi * f), ['#4da3ab', '#88ced3', '#539ea8'][j]!, 32, 0.011);
       }
   }
-  g.glow(0, 0.34, -101, 2.7, ice, 0.34 + q * 0.38);
-  if (s === 'transit') {
-    const a = ease(run.age / 1.92);
+  g.glow(x, y + 0.34, z, 2.7, ice, 0.34 + q * 0.38);
+  if (pad.leaving) {
+    const a = pad.leaving;
     for (let j = 0; j < 28; j++) {
       const u = j * 2.4,
         r = 1.88 - a * 1.69;
-      const x = r * sin(u),
-        z = -101 + r * cos(u);
-      g.rod([x, 0, z], [x, 0.12 + 5 * a, z], 0.015 + 0.03 * a, ice, 4);
+      const east = x + r * sin(u),
+        south = z + r * cos(u);
+      g.rod([east, y, south], [east, y + 0.12 + 5 * a, south], 0.015 + 0.03 * a, ice, 4);
     }
-    g.light(0, 1, -101, ice, a * 1.3, 6);
+    g.light(x, y + 1, z, ice, a * 1.3, 6);
   }
 }
 // Physical lock reticles and the actual track volume use a shared end cap.

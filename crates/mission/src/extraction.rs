@@ -77,6 +77,7 @@ impl Transmitter {
             },
         );
         out.number("clock", self.clock);
+        out.number("span", if self.phase == Phase::Arriving { self.arrival } else { EVACUATION });
         out.close("}");
     }
 }

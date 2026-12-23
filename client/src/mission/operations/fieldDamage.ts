@@ -1,5 +1,5 @@
-// The region supplies positions, the mission WebAssembly instance owns contacts,
-// support collapse and cuts. Order changes keep the same area's damage.
+// The region supplies positions, the rules own contacts, support collapse and cuts. Order changes keep the same
+// area's damage.
 import { basis, zoom } from '../render/geometry.ts';
 import type { G, Camera, Point, Colour } from '../render/g.ts';
 import { depthOf } from '../scene/fragments.ts';
@@ -13,7 +13,11 @@ type Geometry = { id: string; x: number; y: number; z: number; w: number; h: num
 export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay'; paint: Colour };
 type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
 export type Cut = { x: number; z: number; depth: number; radius: number };
-type Snapshot = { contact?: { id: number; x: number; y: number; z: number }; parts: Changed[]; craters: Cut[] };
+export type Snapshot = {
+  contact?: { id: number; x: number; y: number; z: number };
+  parts: readonly Changed[];
+  craters: Cut[];
+};
 type Door = {
   memory: WebAssembly.Memory;
   field_clear(): void;
@@ -24,6 +28,8 @@ type Door = {
   release(at: number, length: number): void;
 };
 export type Strike = 'shot' | 'blast' | 'ram';
+/** The numbers the rules know each kind of solid by. */
+export const solidKind = { shell: 0, bay: 1, rail: 2 } as const;
 
 export function fieldParts(op: Region): FieldPart[] {
   const pieces: FieldPart[] = [];
@@ -105,29 +111,33 @@ export function fieldRay(camera: Camera, width: number, height: number, u = 0.5,
   return [vec[0]! / n, vec[1]! / n, vec[2]! / n];
 }
 
-export class FieldDamage {
-  readonly parts: FieldPart[];
+/** Whether a blast digs a crater at a point: open soil, clear of roads, sites and whatever is built. */
+export function digs(op: Region, x: number, z: number) {
+  if (Math.max(Math.abs(x), Math.abs(z)) > op.radius - 4 || op.height(x, z) < 0.65 || op.roadDistance(x, z) < 10)
+    return false;
+  if (op.sites.some((s) => Math.hypot(s.x - x, s.z - z) < 37)) return false;
+  if (op.landmarks.some((s) => gapTo(s, x, z) < (s.city ? 1 : 3))) return false;
+  if (op.outskirts.some((s) => gapTo(s, x, z) < 3)) return false;
+  return true;
+}
+
+/** What `parts` of a region and its soil have lost, as it is drawn. The rules own what breaks: `take` hears it. */
+export class FieldWear {
+  readonly parts: readonly FieldPart[];
   readonly region: Region;
-  private readonly door: Door;
-  private readonly changed = new Map<string, Changed>();
-  private readonly effects = new Map<number, { e: ImpactArt; at: number }>();
+  protected readonly changed = new Map<string, Changed>();
+  protected readonly effects = new Map<number, { e: ImpactArt; at: number }>();
   private readonly tiles = new Map<number, string>();
-  private readonly railRows: FieldPart[];
-  private groundEffects: { e: ImpactArt; at: number }[] = [];
+  private readonly railRows: readonly FieldPart[];
+  protected groundEffects: { e: ImpactArt; at: number }[] = [];
   craters: Cut[] = [];
   version = 0;
-  constructor(region: Region, engine: WebAssembly.Instance) {
+  constructor(region: Region, parts: readonly FieldPart[] = fieldParts(region)) {
     this.region = region;
-    this.parts = fieldParts(region);
+    this.parts = parts;
     this.railRows = this.parts.filter((p) => p.kind === 'rail');
-    this.door = engine.exports as unknown as Door;
-    this.reset();
   }
   reset() {
-    this.door.field_clear();
-    for (const p of this.parts)
-      if (!this.door.field_part(p.x, p.y, p.z, p.w, p.h, p.d, p.yaw, p.kind === 'shell' ? 0 : p.kind === 'bay' ? 1 : 2))
-        throw new Error('Unsupported operation geometry ' + p.id);
     this.effects.clear();
     this.tiles.clear();
     this.changed.clear();
@@ -136,37 +146,12 @@ export class FieldDamage {
     this.version++;
   }
   hp = (id: string) => this.changed.get(id)?.hp ?? 4;
-  get broken() {
-    return [...this.changed.values()].filter((h) => h.hp === 0).length;
-  }
-  getScars() {
-    return [...this.changed.values()];
-  }
-  get state() {
-    return {
-      broken: this.broken,
-      cuts: this.craters.length,
-      damaged: this.changed.size - this.broken,
-      version: this.version,
-    };
-  }
-  blocked(x: number, feet: number, z: number, r = 0.38, h = 1.79) {
-    return !!this.door.field_blocked(x, feet, z, r, h);
-  }
   grade = (x: number, z: number) => this.region.height(x, z) - depthOf(this.craters, x, z);
   tileKey(id: number) {
     return this.tiles.get(id) ?? '';
   }
-  private sync(time: number) {
-    const answer = this.door.field_state(),
-      ptr = Number(answer >> 32n),
-      size = Number(answer & 0xffffffffn);
-    let snap: Snapshot;
-    try {
-      snap = JSON.parse(new TextDecoder().decode(new Uint8Array(this.door.memory.buffer, ptr, size))) as Snapshot;
-    } finally {
-      this.door.release(ptr, size);
-    }
+  /** The damage as the rules have it at `time`. */
+  take(snap: Snapshot, time: number) {
     for (const hit of snap.parts) {
       const part = this.parts[hit.id]!,
         prev = this.changed.get(part.id);
@@ -192,77 +177,6 @@ export class FieldDamage {
         }
     }
     this.version++;
-  }
-  private soil(x: number, z: number) {
-    const op = this.region;
-    if (Math.max(Math.abs(x), Math.abs(z)) > op.radius - 4 || op.height(x, z) < 0.65 || op.roadDistance(x, z) < 10)
-      return false;
-    if (op.sites.some((s) => Math.hypot(s.x - x, s.z - z) < 37)) return false;
-    if (op.landmarks.some((s) => gapTo(s, x, z) < (s.city ? 1 : 3))) return false;
-    if (op.outskirts.some((s) => gapTo(s, x, z) < 3)) return false;
-    return true;
-  }
-  fire(cam: Pick<Camera, 'x' | 'y' | 'z'>, dir: Point, action: Strike, time: number) {
-    const origin: Point = [cam.x, cam.y, cam.z];
-    const point = (n: number): Point => [cam.x + dir[0] * n, cam.y + dir[1] * n, cam.z + dir[2] * n];
-    const clear = (n: number) => {
-      const [x, y, z] = point(n);
-      return y - Math.max(0, this.grade(x, z));
-    };
-    const reach = action === 'ram' ? 3.25 : 900;
-    let end = reach,
-      soil = false;
-    for (let t = 0.3; t <= reach; t += 0.45)
-      if (clear(t) <= 0) {
-        let a = Math.max(0, t - 0.45),
-          b = t;
-        for (let i = 0; i < 14; i++) {
-          const v = (a + b) / 2;
-          if (clear(v) > 0) a = v;
-          else b = v;
-        }
-        end = b;
-        const [x, , z] = point(b);
-        soil = this.soil(x, z);
-        break;
-      }
-    const prior = this.craters.length;
-    if (
-      !this.door.field_fire(
-        ...origin,
-        ...dir,
-        end,
-        action === 'shot' ? 0 : action === 'blast' ? 1 : 2,
-        time,
-        Number(soil),
-      )
-    )
-      return 'No damage';
-    const last = this.effects.size;
-    this.sync(time);
-    if (this.craters.length > prior) {
-      const [x, y, z] = point(end);
-      this.groundEffects.push({
-        at: time,
-        e: {
-          x,
-          y,
-          z,
-          h: 0.28,
-          w: 1.5,
-          d: 0.6,
-          yaw: 0,
-          seed: prior + 11,
-          dx: dir[0],
-          dz: dir[2],
-          paint: 0x69503e,
-          broken: true,
-        },
-      });
-      return 'Ground strike';
-    }
-    if ([...this.effects.values()].some((v) => v.at === time && v.e.broken)) return 'Breached';
-    return this.effects.size !== last || [...this.changed.values()].some((v) => v.at === time) ? 'Hit' : 'No change';
   }
   draw(
     g: G,
@@ -318,5 +232,114 @@ export class FieldDamage {
     for (const { e, at } of this.groundEffects) {
       if (Math.hypot(e.x - g.cam.x, e.z - g.cam.z) < 390) drawImpact(g, e, time - at, this.grade, steady);
     }
+  }
+}
+
+/** The survey page's own damage: contacts, support collapse and cuts by a mission WebAssembly instance of its own. */
+export class FieldDamage extends FieldWear {
+  private readonly door: Door;
+  constructor(region: Region, engine: WebAssembly.Instance) {
+    super(region);
+    this.door = engine.exports as unknown as Door;
+    this.reset();
+  }
+  override reset() {
+    this.door.field_clear();
+    for (const p of this.parts)
+      if (!this.door.field_part(p.x, p.y, p.z, p.w, p.h, p.d, p.yaw, solidKind[p.kind]))
+        throw new Error('Unsupported operation geometry ' + p.id);
+    super.reset();
+  }
+  get broken() {
+    return [...this.changed.values()].filter((h) => h.hp === 0).length;
+  }
+  getScars() {
+    return [...this.changed.values()];
+  }
+  get state() {
+    return {
+      broken: this.broken,
+      cuts: this.craters.length,
+      damaged: this.changed.size - this.broken,
+      version: this.version,
+    };
+  }
+  blocked(x: number, feet: number, z: number, r = 0.38, h = 1.79) {
+    return !!this.door.field_blocked(x, feet, z, r, h);
+  }
+  private sync(time: number) {
+    const answer = this.door.field_state(),
+      ptr = Number(answer >> 32n),
+      size = Number(answer & 0xffffffffn);
+    try {
+      this.take(
+        JSON.parse(new TextDecoder().decode(new Uint8Array(this.door.memory.buffer, ptr, size))) as Snapshot,
+        time,
+      );
+    } finally {
+      this.door.release(ptr, size);
+    }
+  }
+  fire(cam: Pick<Camera, 'x' | 'y' | 'z'>, dir: Point, action: Strike, time: number) {
+    const origin: Point = [cam.x, cam.y, cam.z];
+    const point = (n: number): Point => [cam.x + dir[0] * n, cam.y + dir[1] * n, cam.z + dir[2] * n];
+    const clear = (n: number) => {
+      const [x, y, z] = point(n);
+      return y - Math.max(0, this.grade(x, z));
+    };
+    const reach = action === 'ram' ? 3.25 : 900;
+    let end = reach,
+      soil = false;
+    for (let t = 0.3; t <= reach; t += 0.45)
+      if (clear(t) <= 0) {
+        let a = Math.max(0, t - 0.45),
+          b = t;
+        for (let i = 0; i < 14; i++) {
+          const v = (a + b) / 2;
+          if (clear(v) > 0) a = v;
+          else b = v;
+        }
+        end = b;
+        const [x, , z] = point(b);
+        soil = digs(this.region, x, z);
+        break;
+      }
+    const prior = this.craters.length;
+    if (
+      !this.door.field_fire(
+        ...origin,
+        ...dir,
+        end,
+        action === 'shot' ? 0 : action === 'blast' ? 1 : 2,
+        time,
+        Number(soil),
+      )
+    )
+      return 'No damage';
+    const last = this.effects.size;
+    this.sync(time);
+    if (this.craters.length > prior) {
+      const [x, y, z] = point(end);
+      this.groundEffects.push({
+        at: time,
+        e: {
+          x,
+          y,
+          z,
+          h: 0.28,
+          w: 1.5,
+          d: 0.6,
+          yaw: 0,
+          seed: prior + 11,
+          dx: dir[0],
+          dz: dir[2],
+          paint: 0x69503e,
+          broken: true,
+        },
+      });
+      return 'Ground strike';
+    }
+    if ([...this.effects.values()].some((v) => v.at === time && v.e.broken)) return 'Breached';
+    return this.effects.size !== last || [...this.changed.values()].some((v) => v.at === time) ? 'Hit' : 'No change';
   }
 }

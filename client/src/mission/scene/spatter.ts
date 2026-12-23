@@ -1,6 +1,5 @@
 // The scale of a wound is in the target's native pixels. A droplet inherits the
 // point of release and shot direction, even if either body turns or walks away.
-import { deckLevel } from '../wreck/incline.ts';
 import type { Picture, Point } from '../render/g.ts';
 import { bloodCel, scarred } from '../hostiles/blood.ts';
 import { bladeFlight } from '../hostiles/sever.ts';
@@ -10,8 +9,8 @@ import { Hostiles } from './elsewhere.ts';
 import { flickerGround, dryTime, surfaceFor, type Cut } from './trauma.ts';
 import { g, outside, prefs, run } from './frame.ts';
 import { groundStamp } from './effects.ts';
-import { craterDepth } from './destruction.ts';
-import { clamp, cos, ease, enemySize, hypot, max, min, pi, sin } from './shared.ts';
+import { onRing, relief, standing } from './level.ts';
+import { clamp, cos, ease, enemySize, max, min, pi, sin } from './shared.ts';
 
 function visible(p: Spot, radius: number) {
   const x = p.x - g.cam.x,
@@ -19,10 +18,10 @@ function visible(p: Spot, radius: number) {
   return x * x + z * z < radius * radius && x * sin(g.cam.yaw) - z * cos(g.cam.yaw) > -2;
 }
 function deck(p: Spot) {
-  return outside() && hypot(p.x, p.z + 101) < 1.83 ? 0.125 : 0.026;
+  return outside() && onRing(p.x, p.z) ? 0.125 : 0.026;
 }
 function floor(p: Spot) {
-  return deck(p) + (outside() ? -craterDepth(p.x, p.z) : deckLevel(run.ramps ?? [], p.x, p.z));
+  return deck(p) + (outside() ? relief(p.x, p.z) : standing(run.ramps, p.x, p.z));
 }
 function lay(c: Picture, p: Spot, size: number, yaw = 0, rise = 0) {
   groundStamp(c, p.x, deck(p) + rise, p.z, c.width * size, c.height * size * 1.55, yaw, outside());

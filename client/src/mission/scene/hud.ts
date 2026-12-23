@@ -6,7 +6,7 @@ import { besideFallen, replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
 import type { Gun, Step } from '../run.ts';
-import { gold, ice, ink, rect, red, text, white } from './draw.ts';
+import { gold, ink, rect, red, text, white } from './draw.ts';
 import { drawUtilityEffect } from '../arms/utilityEffects.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { Arms } from './elsewhere.ts';
@@ -25,6 +25,8 @@ import { ARMORY, iconAtlas } from '../arms/sheets.ts';
 import { drawOrbitals } from './quickOrbitals.ts';
 import { drawGear } from './gear.ts';
 import { traversalHud } from './traversal.ts';
+import { strip } from './strip.ts';
+import { holdHint, holdStrips } from './holdHud.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
@@ -70,30 +72,6 @@ function mark(x: number, y: number, z: number, open: boolean) {
   text(d + ' M', dx, dy + 11, 9, white, 'center');
   ctx.restore();
 }
-// Keep bearings on the rails, clear of the rifle sights and touch controls.
-function needle(x: number, y: number, bearing: number, scale = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  ctx.beginPath();
-  ctx.arc(0, 0, 12, 0, pi * 2);
-  ctx.fillStyle = '#04111cc9';
-  ctx.fill();
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = '#a0cece8c';
-  ctx.stroke();
-  ctx.rotate(bearing);
-  ctx.beginPath();
-  ctx.moveTo(0, -9);
-  ctx.lineTo(-5, 6);
-  ctx.lineTo(0, 3.5);
-  ctx.lineTo(5, 6);
-  ctx.closePath();
-  ctx.fillStyle = gold;
-  ctx.fill();
-  ctx.restore();
-}
-
 /** The HUD of the steps the player moves in. */
 export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orbitalsOpen)) {
   const phase = rescueStep(run);
@@ -129,20 +107,18 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
         : s === 'strafe'
           ? 'FLETCHER / RING IN'
           : 'WAVE 0' + run.wave + ' / FLETCHER IN';
-    ctx.save();
-    ctx.translate(384 + (edge.l + edge.r) * 0.5, edge.t + 36);
-    rect(-98, 0, 196, 17, '#081320d9');
-    if (road !== null) needle(-86, 8, road, 0.63);
-    text(label, road !== null ? -74 : -91, 11, 9, ice);
-    text(seconds + ' S', 92, 11, 9, white, 'right', 'Space');
-    rect(-96, 15, 192, 1, '#363f42');
-    rect(-96, 15, 192 * progress, 1, ice);
-    if (s === 'siege') for (const at of [10, 21]) rect(-96 + 192 * fieldClock('siege', at).progress, 14, 1, 3, ink);
-    ctx.restore();
-  }
+    strip(
+      label,
+      seconds + ' S',
+      progress,
+      s === 'siege' ? [10, 21].map((at) => fieldClock('siege', at).progress) : [],
+      road,
+    );
+  } else if (run.hold) holdStrips(run.hold);
   drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, iconAtlas.small);
   // Nothing below can be done by a soldier who has fallen.
   if (run.dead) return;
+  const holdPrompt = run.hold && holdHint(run, use);
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
   const climb = run.p.motion?.ledge !== 0 && obstacle;
@@ -174,6 +150,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   }
   if (collecting) {
     hint(use + '   Resupply · Health + frags');
+  } else if (holdPrompt) {
+    hint(...holdPrompt);
   } else if (activeFrag || (profile.drill && (run.frag?.age ?? NaN) < 2.42)) {
     // Leave the centre clear for the release, throw and first impact.
   } else if (profile.drill && (s === 'throw' || s === 'heavy') && !ready) {

@@ -1,5 +1,6 @@
 import { amber, cap, cut, glow, marker, muted, night, paper } from './watchInk.ts';
 import { yardPlan } from './yardPlan.ts';
+import { fieldPlan, fieldView } from './fieldPlan.ts';
 import { heading } from './compass.ts';
 import { orders, type Stop } from './watchOrders.ts';
 import { rescueStep } from './rescueGuide.ts';
@@ -8,7 +9,7 @@ import { rescueStep } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
 import { projection, type Wrist } from '../wrist.ts';
 import { rect, text, white, ice, gold, red } from './draw.ts';
-import { ctx, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
+import { ctx, field, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { wristActor } from './wristArt.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
 import { bays, ringRadius, ringZ } from './guidance.ts';
@@ -54,7 +55,11 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
   const { p } = run,
     yard = outside();
   const phase = rescueStep(run);
-  const project = phase ? compartment(p, w.zoom) : view(p.x, p.z, w.zoom, yard, !!profile.drill);
+  const project = field
+    ? fieldView(p.x, p.z, w.zoom)
+    : phase
+      ? compartment(p, w.zoom)
+      : view(p.x, p.z, w.zoom, yard, !!profile.drill);
   const { scale, cx, cz, across, down, gutter } = project;
   function block(x: number, z: number, width: number, depth: number, color: string, line = '') {
     const a = across(x - width / 2),
@@ -81,7 +86,8 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
   const px = across(p.x),
     py = down(p.z);
 
-  if (yard) {
+  if (field) fieldPlan(project);
+  else if (yard) {
     yardPlan(project);
     disc(across(0), down(ringZ), ringRadius(run.step) * scale, '#568fff25');
     disc(across(0), down(ringZ), ringRadius(run.step) * scale, blue, true);
@@ -119,9 +125,10 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       );
     }
   }
-  for (let i = Math.floor((cx - 203 / scale) / 5) * 5; i <= cx + 203 / scale; i += 5)
+  const grid = field ? (w.zoom ? 10 : 50) : 5;
+  for (let i = Math.floor((cx - 203 / scale) / grid) * grid; i <= cx + 203 / scale; i += grid)
     rect(across(i), 74, 0.6, 222, '#8cdeef22');
-  for (let i = Math.floor((cz - 114 / scale) / 5) * 5; i <= cz + 114 / scale; i += 5)
+  for (let i = Math.floor((cz - 114 / scale) / grid) * grid; i <= cz + 114 / scale; i += grid)
     rect(60, down(i), 406, 0.6, '#8cdeef22');
   for (const c of profile.drill ? [] : run.cover)
     if (c.hp > 0) block(c.x, c.z, c.side ? 0.68 : 0.96, c.side ? 0.96 : 0.68, '#88a7b3');
@@ -163,7 +170,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     disc(across(flight.x), down(flight.z), scale * (strike ? strikeRadius : 2.8), strike ? red : mint, true);
   }
   for (const s of stores)
-    if (!profile.drill && s.out === yard && s.type === 'aid' && run.used[s.id] === undefined) {
+    if (!profile.drill && !field && s.out === yard && s.type === 'aid' && run.used[s.id] === undefined) {
       const x = across(s.x),
         y = down(s.z);
       aid(x, y);
@@ -269,7 +276,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     text(String(heading(p.yaw)).padStart(3, '0') + '°', 101, 228, 13, white, 'center', 'Space');
   }
 
-  const metres = phase ? 1 : 5;
+  const metres = phase ? 1 : grid;
   const bar = w.zoom ? 68 : 66;
   if (!w.zoom) rect(62, 274, metres * scale + 36, 20, '#091726ef');
   rect(bar, 285, metres * scale, 1, muted);
@@ -300,9 +307,11 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       : ['CONDUIT']
     : stageOf(run.step).uphill
       ? ['UPHILL']
-      : yard
-        ? ['AID', 'TRANSMAT', 'DORSET']
-        : ['CLIMB', 'SEAL', 'TAG', 'AID', 'HOSTILE'];
+      : field
+        ? ['TRANSMAT', 'HOSTILE']
+        : yard
+          ? ['AID', 'TRANSMAT', 'DORSET']
+          : ['CLIMB', 'SEAL', 'TAG', 'AID', 'HOSTILE'];
   let left = 57;
   for (const key of ['YOU', 'ROUTE', ...legend]) {
     if (key === 'HOSTILE' || key === 'DORSET') threat(left, 298);

@@ -8,7 +8,7 @@ import { generateRegion } from '../../client/src/mission/operations/regions.ts';
 import { planRoute } from '../../client/src/mission/operations/route.ts';
 import { drawMap } from './chart.ts';
 import { cityKeys } from './cityViews.ts';
-import { planHold } from './holdPlan.ts';
+import { planHold } from '../../client/src/mission/operations/holdPlan.ts';
 import { notes } from './notes.ts';
 import { checkRegion } from './regionCheck.ts';
 import { roadCamera, shot, subject, title, viewKeys } from './views.ts';

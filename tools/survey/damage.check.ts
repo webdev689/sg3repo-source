@@ -11,7 +11,7 @@ import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion, type Region } from '../../client/src/mission/operations/regions.ts';
 import type { FieldG } from '../../client/src/mission/render/g.ts';
 import { basis, project } from '../../client/src/mission/render/geometry.ts';
-import { planHold } from './holdPlan.ts';
+import { planHold } from '../../client/src/mission/operations/holdPlan.ts';
 import { shot, walkEye } from './views.ts';
 import { deploy } from '../../client/src/mission/operations/deployments.ts';
 

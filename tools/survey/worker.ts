@@ -13,7 +13,7 @@ import { generateRegion, type Region } from '../../client/src/mission/operations
 import { forecast, operationScene } from '../../client/src/mission/operations/scene.ts';
 import type { Camera, FieldG, Picture } from '../../client/src/mission/render/g.ts';
 import { renderer } from '../../client/src/mission/render/renderer.ts';
-import { planHold } from './holdPlan.ts';
+import { planHold } from '../../client/src/mission/operations/holdPlan.ts';
 import type { Answer, Ask, Draw, ScanAsk, Sheet } from './messages.ts';
 import { scanner } from './scan.ts';
 import { SortieView } from './sortieView.ts';

@@ -35,11 +35,12 @@ export const phases: Readonly<Record<string, string>> = {
   boarding: 'vessel',
   meeting: 'aftermath',
   orbit: 'vessel',
+  operation: 'sky',
 };
 
 /** The steps the player moves in. */
 export const manual =
-  'search throw inbound heavy breach survivors vault boss exit pad siege strafe extract orbit'.split(' ');
+  'search throw inbound heavy breach survivors vault boss exit pad siege strafe extract orbit operation'.split(' ');
 
 /** The films' lengths, seconds. */
 export const reels: Readonly<Record<string, number>> = {
@@ -65,10 +66,11 @@ export const combatSteps: readonly string[] = [
   'siege',
   'strafe',
   'extract',
+  'operation',
 ];
 
 /** The steps a frag may be thrown in. */
-export const fragSteps: readonly string[] = ['breach', 'survivors', 'vault', 'boss', 'pad', 'siege'];
+export const fragSteps: readonly string[] = ['breach', 'survivors', 'vault', 'boss', 'pad', 'siege', 'operation'];
 
 const one = (step: string, ...steps: string[]) => steps.includes(step);
 
@@ -96,11 +98,11 @@ function stageAt(step: string): MissionStage {
     wardrobe: manual.includes(step) || one(step, 'radio', 'awaken', 'emerge', 'meeting'),
     combat: combatSteps.includes(step),
     frags: fragSteps.includes(step),
-    outside: one(step, 'emerge', 'pad', 'siege', 'strafe', 'extract', 'transit'),
+    outside: one(step, 'emerge', 'pad', 'siege', 'strafe', 'extract', 'transit', 'operation'),
     heavy: step === 'throw',
     heavyInbound: step === 'inbound',
     heavyLanded: step === 'heavy',
-    fieldSupport: one(step, 'pad', 'siege'),
+    fieldSupport: one(step, 'pad', 'siege', 'operation'),
     relay: step === 'breach',
     riflemen: one(step, 'pad', 'siege'),
     strafe: step === 'strafe',

@@ -3,7 +3,7 @@
 import type { Stand } from './holdPlan.ts';
 import { fieldParts, type FieldPart } from '../../client/src/mission/operations/fieldDamage.ts';
 import { footing, pace } from '../../client/src/mission/operations/footing.ts';
-import { distance, random, type XZ } from '../../client/src/mission/operations/land.ts';
+import { distance, random, shuffled, type XZ } from '../../client/src/mission/operations/land.ts';
 import { orders } from '../../client/src/mission/operations/provinces.ts';
 import { landmarkNames, type Region } from '../../client/src/mission/operations/regions.ts';
 
@@ -226,11 +226,6 @@ export function spotsOf(ground: Ground): Spot[] {
   }
   for (const yard of outskirts) add(`${capital(yard.kind)} yard`, yard, 0, yard.radius);
   return found;
-}
-
-export function shuffled<T>(from: readonly T[], r: () => number): T[] {
-  const deck = from.map((item) => [r(), item] as const);
-  return deck.sort((a, b) => a[0] - b[0]).map(([, item]) => item);
 }
 
 /** A mission. The same region and seed always make the same one. */

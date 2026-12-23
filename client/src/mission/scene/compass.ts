@@ -7,6 +7,7 @@ import type { Ctx } from './frame.ts';
 import type { Edges } from './screen.ts';
 import { angle, clamp } from './shared.ts';
 import { firstContact } from './contactHud.ts';
+import { holdPins } from './holdHud.ts';
 import { launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transit } from './guidance.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { passage, routeLength, transitTurn } from './passage.ts';
@@ -41,6 +42,10 @@ export function navigation(run: Run, target = -1, drill = false) {
   let ready = false;
   const result = () => ({ pending, current, ready, waypoints, live, boss });
   if (rescueStep(run) || firstContact(run) || run.dead || s === 'orbit') return result();
+  if (run.hold) {
+    waypoints.push(...holdPins(run));
+    return result();
+  }
 
   const add = (x: number, z: number, id = 0, focus = false, progress = 0, through = false) => {
     const path: [number, number][] = drill ? [[x, z]] : passage(run, x, z);

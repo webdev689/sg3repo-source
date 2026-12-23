@@ -41,7 +41,7 @@ export function relayCard(person: Starfarer, data: Snapshot, touch: boolean): st
  </style>
  <div id="panel" class="view-paused">
  <div id="pause" role="dialog" aria-modal="true" aria-label="Stargrim pause menu">
- ${pauseHeader('Relay', time, touch ? '' : 'Esc', view.banner)}
+ ${pauseHeader('Raum <b>/</b> Relay', time, touch ? '' : 'Esc', view.banner)}
  <nav aria-label="Pause menu"><button class="pTab" id="pauseTab0" data-do="starfarer" aria-controls="pauseView0" aria-current="page">${symbol(0)} Starfarer</button><button class="pTab" id="pauseTab1" aria-controls="pauseView1">${symbol(2)} Commander</button><button class="pTab" id="pauseTab2" aria-controls="pauseView2">${symbol(1)} Social</button><button class="pTab" id="sfOptions" aria-controls="pauseView3">${symbol(3)} Settings</button></nav>
  <section id="pauseView0" role="tabpanel" aria-labelledby="pauseTab0" tabindex="0">
  ${starfarerPanel(person, data)}

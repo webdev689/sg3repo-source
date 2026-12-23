@@ -15,7 +15,7 @@ import { choice, find, lit, options, press, say, show } from './dom.ts';
 import { Hands } from './hands.ts';
 import type { Answer, Ask, Assets, Draw, Extent, Frame, Hit, ScanAsk } from './messages.ts';
 import { notes } from './notes.ts';
-import { heldPlace, planHold } from './holdPlan.ts';
+import { heldPlace, planHold } from '../../client/src/mission/operations/holdPlan.ts';
 import { landingSeed } from './landings.ts';
 import { Deployment, type Pick } from './deployment.ts';
 import { opening, portrait, shapeOf } from './portrait.ts';

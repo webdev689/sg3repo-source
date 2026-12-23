@@ -4,7 +4,8 @@ import type { Region } from '../../client/src/mission/operations/regions.ts';
 import { find, press, say, show } from './dom.ts';
 import type { Hands } from './hands.ts';
 import { rules } from './hold.ts';
-import { heldPlace, planMission } from './holdPlan.ts';
+import { heldPlace } from '../../client/src/mission/operations/holdPlan.ts';
+import { planMission } from './holdPlan.ts';
 import type { MissionAsk, MissionFrame } from './messages.ts';
 import { facing, Ground, landAt, spotsOf, type Job, type Plan, type Spot } from './sortiePlan.ts';
 

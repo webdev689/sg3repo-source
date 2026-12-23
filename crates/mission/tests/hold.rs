@@ -209,16 +209,19 @@ fn the_machine_finished_the_way_out_can_be_called_and_goes_with_whoever_is_in_it
         assert_eq!((text(&rig, "phase").as_deref(), phase(&rig).as_str()), (Some("done"), "ready"));
         rig.ticks(ticks(1.1), USE);
         assert_eq!(phase(&rig), "arriving");
+        let whole = |rig: &Rig| number(hold(rig).get("exit").expect("a way out"), "span");
+        assert_eq!(whole(&rig), 45.);
         // It counts on whether or not anyone waits.
         stand(&mut rig, 0., 60., 0.);
         swept(&mut rig, 45.);
-        assert_eq!(phase(&rig), "closing");
+        assert_eq!((phase(&rig).as_str(), whole(&rig)), ("closing", 15.));
         if inside {
             stand(&mut rig, EXIT[0] + 6., EXIT[1], 0.);
         }
         swept(&mut rig, 15.1);
         assert_eq!(text(&rig, "outcome").as_deref(), Some(outcome));
         assert!(!rig.run.stage.play);
+        assert_eq!(rig.log.finished, 1, "the end was not said once");
     }
 }
 

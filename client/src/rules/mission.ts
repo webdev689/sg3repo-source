@@ -235,9 +235,10 @@ export interface HoldGate {
 /** A mission to hold a place (`hold.rs`), while the run is on one. */
 export interface HoldState {
   readonly phase: 'ready' | 'held' | 'done';
-  /** Seconds into the mission, and left of its phase. */
+  /** Seconds into the mission, left of its phase, and the whole of that phase. */
   readonly t: number;
   readonly clock: number;
+  readonly span: number;
   readonly core: {
     readonly x: number;
     readonly z: number;
@@ -251,7 +252,9 @@ export interface HoldState {
     readonly z: number;
     readonly radius: number;
     readonly phase: 'locked' | 'ready' | 'arriving' | 'closing' | 'gone';
+    /** Seconds left of its arrival or its stay, and the whole of either. */
     readonly clock: number;
+    readonly span: number;
   };
   readonly waves: number;
   /** What use does where the player stands: how long it has been held, and how long it takes. */
@@ -278,6 +281,8 @@ export interface LandState {
 export interface MissionState {
   readonly land?: LandState;
   readonly hold?: HoldState;
+  /** What blasts have dug out of the open ground. */
+  readonly craters?: { x: number; z: number; radius: number; depth: number }[];
   readonly rack?: RackState;
   readonly blade?: BladeState;
   readonly armory?: ArmoryState;
@@ -553,8 +558,8 @@ export function missionFrom(module: WebAssembly.Module): Mission {
       if (ticked !== 0) throw new Error(`mission.wasm refused a tick: ${TICKED[ticked] ?? String(ticked)}`);
     },
     deploy(land, orders) {
-      const deployed = lent(land, (at, length) =>
-        lent(orders, (ordersAt, ordersLength) => exports.mission_deploy(at, length, ordersAt, ordersLength)),
+      const deployed = lent(land, (landAt, landLength) =>
+        lent(orders, (ordersAt, ordersLength) => exports.mission_deploy(landAt, landLength, ordersAt, ordersLength)),
       );
       if (deployed !== 0) throw new Error(`mission.wasm refused to deploy: ${DEPLOYED[deployed] ?? String(deployed)}`);
     },

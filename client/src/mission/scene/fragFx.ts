@@ -1,7 +1,8 @@
 // The frag's world effects (`frag-fx.js`): its sparks on each impact, its smoke, and its burst.
 // All phases sample age in seconds. No persistent emitter, shared PRNG or
 // simulation mutation: pausing, replay seeking and slow motion agree.
-import { deckLevel, type Ramps } from '../wreck/incline.ts';
+import type { Ramps } from '../wreck/incline.ts';
+import { standing } from './level.ts';
 import type { Point } from '../render/g.ts';
 import { g } from './frame.ts';
 import { clamp, cos, ease, max, min, pi, sin } from './shared.ts';
@@ -27,14 +28,14 @@ export function fragBurstFX(
   // The first captured exposure includes 24 ms of expansion. Ease back
   // onto the simulation clock after the flash, before any steel lands.
   const t = age + 0.024 * (1 - clamp(age / 0.16)) ** 2,
-    deck = deckLevel(ramps, x, z),
+    deck = standing(ramps, x, z),
     ground = y - deck < 0.45;
   const rand = (i: number) => hashFloat(7159 + seed * 197 + i),
     base = rand(0) * 2 * pi;
   const p = (a: number, r: number, h: number, relative = false): [number, number, number] => {
     const u = x + cos(a) * r,
       v = z + sin(a) * r,
-      level = deckLevel(ramps, u, v);
+      level = standing(ramps, u, v);
     return [u, max(level + 0.024, relative ? level + h : h), v];
   };
   // Keep large, nearly clipped quads from filling the viewport if a player

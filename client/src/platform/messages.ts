@@ -224,6 +224,8 @@ export interface Fallen {
 export interface Paused {
   /** Presentation route for this visit. Older snapshots have no deployment authority. */
   readonly context?: 'intro' | 'city' | 'vessel' | 'deployment';
+  /** Where a mission other than the intro is. */
+  readonly place?: string;
   /** Open the equipped weapon's effects on a direct HUD tap. */
   readonly inspectBuffs?: boolean;
   readonly kind: 'paused';
@@ -346,6 +348,13 @@ export type Menu =
   | Paused
   /** The step a retry returns to. */
   | { readonly kind: 'defeat'; readonly respawn: string }
+  /** A mission to hold a place, over: how, the machine's health in hundredths, and how long it took. */
+  | {
+      readonly kind: 'outcome';
+      readonly how: 'out' | 'left' | 'lost' | 'down';
+      readonly machine: number;
+      readonly seconds: number;
+    }
   | {
       readonly kind: 'complete';
       readonly tags: number;
@@ -545,7 +554,7 @@ export type MenuSaid =
   | { readonly kind: 'loading'; readonly loading: Loading | null }
   /** The title, or the player takes the controls, in the throw drill, aboard the vessel or on Raum: the canvas is
    *  named for it, and focused as the player takes the controls, as the reference does. */
-  | { readonly kind: 'playing'; readonly where: 'title' | 'drill' | 'orbit' | 'raum' | 'court' }
+  | { readonly kind: 'playing'; readonly where: 'title' | 'drill' | 'orbit' | 'raum' | 'mission' | 'court' }
   /** The pointer over the canvas, as the step has it. */
   | { readonly kind: 'cursor'; readonly cursor: 'pointer' | 'crosshair' | 'default' };
 

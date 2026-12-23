@@ -85,6 +85,12 @@ impl Run {
 
     /// The start of any mission but the intro, whose own script plays it from here.
     pub(crate) fn start_operation(&mut self) {
+        // A run made for the mission is still at the title, its player's file not yet resumed.
+        if self.step == Step::Title
+            && let Some(saved) = self.saved.as_ref().and_then(Profile::normalized)
+        {
+            self.profile = saved;
+        }
         self.start(Step::Operation);
     }
 

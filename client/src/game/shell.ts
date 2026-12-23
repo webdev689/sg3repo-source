@@ -19,7 +19,7 @@ import { pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
 import type { Choice, Commanders, Menu, Prefs, SkipLabel, Spot } from '../platform/messages.ts';
 import type { MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
-import { canDress, packAction, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
+import { canDress, packAction, playedAt, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { EarTrack } from './earTrack.ts';
 import { FallTrack } from './fallTrack.ts';
 import { MomentTrack } from './momentTrack.ts';
@@ -34,6 +34,8 @@ import { SpeechTrack } from './speechTrack.ts';
 import type { ShellOut } from './shellOut.ts';
 
 type Route = Menu['kind'];
+/** What the shell opens by name: the commander screen opens itself, and a mission's end stands in for a defeat. */
+type Opened = Exclude<Route, 'commanders' | 'outcome'>;
 
 export class Shell {
   private dialogue = new OrbitDialogue();
@@ -445,11 +447,10 @@ export class Shell {
     this.out.menus({ kind: 'practice', ...now });
   }
 
-  private openMenu(kind: Exclude<Route, 'commanders'>, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
+  private openMenu(kind: Opened, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
     const run = this.run;
     const profile = this.profile;
     if (!run || !profile) return;
-    this.route = kind;
     const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable, localCrew: this.localCrew };
     const menu =
       kind === 'paused'
@@ -459,6 +460,7 @@ export class Shell {
             online: !!this.out.account,
             discord: this.commanders.discord,
           });
+    this.route = menu.kind;
     const actor = menu.kind === 'paused' && menu.context !== 'intro';
     if (kind === 'create' || actor) turn(0);
     if (kind === 'create' || kind === 'history') this.out.portrait(profile, run.t);
@@ -571,8 +573,7 @@ export class Shell {
     else if (stage.firstFilm) this.out.film(false);
     else if (stage.handsSeen) this.out.arms(this.profile ? fieldIdentity(this.profile).look.skin : 2);
     if (stage.play && !stageOf(prev).play) {
-      const where = this.profile?.drill ? 'drill' : stage.screen === 'hub' ? 'orbit' : 'raum';
-      this.out.menus({ kind: 'playing', where });
+      this.out.menus({ kind: 'playing', where: playedAt(this.run) });
       if (stage.screen === 'hub' && this.profile && needsFoundry(this.profile)) {
         this.release();
         this.openMenu('foundry');

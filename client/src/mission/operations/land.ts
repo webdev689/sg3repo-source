@@ -17,6 +17,11 @@ export function random(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/** The same items in an order `r` gives. */
+export function shuffled<T>(from: readonly T[], r: () => number): T[] {
+  const deck = from.map((item) => [r(), item] as const);
+  return deck.sort((a, b) => a[0] - b[0]).map(([, item]) => item);
+}
 export function noise(seed: number) {
   function hash(x: number, z: number, s: number) {
     let t = Math.imul(x ^ seed, 0x1f123bb5) ^ Math.imul(z, 0x5f356495) ^ s;
