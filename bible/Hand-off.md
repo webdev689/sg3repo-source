@@ -79,10 +79,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   item texts still name the Hollow Orbit's places.
 - **Talk with the owner about Operations' gameplay**, one question at a time. Decided: an open area has set jobs, like
   Helldivers ([[Open Areas Have Set Jobs, Like Helldivers]]), a mission is 800 m across
-  ([[A Mission Is 800 m Across]]), smaller ones are inside a built place
+  ([[A Mission Is 800 m Across]]), smaller ones are inside a built place about 200 m across
   ([[Smaller Missions Are Contained to a Built Place]]), and mountains are shut
-  ([[Mountains Cannot Be Climbed or Landed On]]). The survey's page plays a prototype of it. Next: how big a smaller
-  mission's place is, the jobs, then the enemies and the names ([[Operations' Names and Mission Types]]).
+  ([[Mountains Cannot Be Climbed or Landed On]]). The survey's page plays a prototype of it. Next: what the squad does
+  in each, then the enemies and the names ([[Operations' Names and Mission Types]]).
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`
   still ask that way ([[Running the Checks]]).

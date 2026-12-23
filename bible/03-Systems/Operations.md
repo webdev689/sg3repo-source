@@ -104,7 +104,8 @@ picks an anchor, an area, the weather's seed and sometimes a closed road. A squa
 ## The mission prototype
 
 The survey's page can play one mission in the open, 800 m across ([[A Mission Is 800 m Across]]). Nothing of it ships.
-Smaller missions, inside a built place, are not made yet ([[Smaller Missions Are Contained to a Built Place]]).
+Smaller missions, inside a built place about 200 m across, are not made yet
+([[Smaller Missions Are Contained to a Built Place]]).
 
 - `planSortie(ground, seed)` (`tools/survey/sortiePlan.ts`) picks a circle with at least five places in it, all
   of them on ground a soldier can reach from the landing: three jobs, up to two extras and the way out. A landing asked

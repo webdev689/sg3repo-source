@@ -10,14 +10,20 @@ stuff. I wanna lock in the smaller missions size", and then:
 
 > "So the smaller missions are contained to structure areas if that makes sense. Like helldivers"
 
+Asked whether such a place should be about 200 m across, Claude's pick, beside work sites of about 85 m, settlements of
+about 135 m and city districts of about 125 to 210 m:
+
+> "About 200 m"
+
 ## What it settles
 
 - There are smaller missions beside the 800 m ones.
 - A smaller mission takes place inside a built place, not in a smaller circle of open land.
+- That place is about 200 m across.
 
 ## Not settled
 
-- How big such a place is, which places they are, and what the squad does there.
+- Which places they are, and what the squad does there.
 
 Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]], [[A Mission Is 800 m Across]],
 [[Operations' Names and Mission Types]]
