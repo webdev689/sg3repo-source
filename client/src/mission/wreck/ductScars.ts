@@ -1,12 +1,12 @@
 // Locations correspond to the six types of structural noise in passages.rs.
 // Each cue belongs to a physical surface seen a step past the trigger.
 // A second walk past the damage never replays an impact.
-import type { G, Point } from '../render/g.ts';
-import { section, runs } from '../passages.ts';
+import type { G } from '../render/g.ts';
+import { section } from '../passages.ts';
+import { fitting, flat, mount } from './ductMount.ts';
 import { spike } from './crystal.ts';
 import { plate, brass, verdigris } from './insignia.ts';
 import { black, cold, copper, dark, edge, iron, steel, warm, seed, wire, TAU } from './kit.ts';
-import { stamp } from './stamps.ts';
 
 const sources = [
   [417, -1, 'hullFlex'],
@@ -29,57 +29,14 @@ const sources = [
 
 // Avoid bridging a crease in the wall with a single flat panel. Keep the
 // nominal speaker just in front and mount behind it on the same flat.
-function plane(at: number) {
-  const z = at - 1.4;
-  for (const run of runs)
-    for (let i = 1; i < run.length; i++) {
-      const high = run[i - 1]!.z,
-        low = run[i]!.z;
-      if (z <= high && z > low) return Math.max(low + 1.21, Math.min(high - 1.21, z));
-    }
-  return z;
-}
-// Horizontal follows the local wall on an incline. Positive depth is always inboard.
-function mount(z: number, s: number) {
-  const v = section(z)!;
-  const w = section(z - 0.25)!;
-  const tangent = 4 * (v.x - w.x + s * (v.r - w.r));
-  const scale = 1 / Math.hypot(1, tangent);
-  // A steep diagonal projects a cabinet into the approach to the turn.
-  // Limit its depth there, including its grille and all the inset details.
-  const depth = Math.min(1, 1.8 * scale);
-  return (u: number, y: number, d: number): Point => {
-    const t = u * s * scale;
-    return [v.x + s * (v.r - d * depth) + t * tangent, v.y + y + 4 * t * (v.y - w.y), z + t];
-  };
-}
+const plane = (at: number) => flat(at - 1.4, 1.21);
 
 function cabinet(g: G, [z, s, kind]: (typeof sources)[number]) {
   const center = plane(z);
   const v = section(center)!;
   const at = mount(center, s);
   const random = seed(z * 449);
-  const sheet = (x: number, y: number, w: number, h: number, d: number, tone: string | number) => {
-    const a = at(x - w * 0.5, y + h * 0.5, d),
-      b = at(x + w * 0.5, y + h * 0.5, d),
-      c = at(x + w * 0.5, y - h * 0.5, d),
-      p = at(x - w * 0.5, y - h * 0.5, d);
-    if (typeof tone === 'number') g.tile(stamp(tone), a, b, c, p);
-    else g.quad(a, b, c, p, tone);
-  };
-  const plateEdge = (x: number, y: number, w: number, h: number, d: number, c: string) => {
-    sheet(x, y, w, h, d, c);
-    for (const i of [-1, 1]) {
-      const u = x + (i * w) / 2,
-        h0 = y - h / 2,
-        h1 = y + h / 2;
-      g.quad(at(u, h0, 0), at(u, h0, d), at(u, h1, d), at(u, h1, 0), dark);
-      const r = y + (i * h) / 2,
-        l = x - w / 2,
-        t = x + w / 2;
-      g.quad(at(l, r, 0), at(l, r, d), at(t, r, d), at(t, r, 0), i === 1 ? steel : black);
-    }
-  };
+  const { sheet, slab } = fitting(g, at);
   const dropout = (h: number, d: number, color: string) => {
     const a = at(0, h, d);
     for (let i = 0; i < 12; i++) {
@@ -119,7 +76,7 @@ function cabinet(g: G, [z, s, kind]: (typeof sources)[number]) {
     return;
   }
   if (kind === 'wireSnap') {
-    plateEdge(0, 2.15, 1.01, 1.72, 0.099, black);
+    slab(0, 2.15, 1.01, 1.72, 0.099, black);
     sheet(0, 2.29, 0.92, 1.32, 0.114, 11);
     sheet(0, 1.42, 0.91, 0.09, 0.115, 12);
     for (let k = 0; k < 4; k++) {
@@ -135,7 +92,7 @@ function cabinet(g: G, [z, s, kind]: (typeof sources)[number]) {
     return;
   }
   if (kind === 'looseGlass') {
-    plateEdge(0, 1.76, 1.67, 1.71, 0.119, black);
+    slab(0, 1.76, 1.67, 1.71, 0.119, black);
     sheet(0, 1.76, 1.54, 1.59, 0.125, edge);
     sheet(0, 1.76, 1.37, 1.44, 0.131, '#193241');
     sheet(0, 1.76, 1.3, 1.37, 0.134, 10);
@@ -154,7 +111,7 @@ function cabinet(g: G, [z, s, kind]: (typeof sources)[number]) {
   const shutter = kind === 'hatchDrag';
   const top = grille ? 2.84 : 1.58;
   const h = grille ? 1.22 : 2.49;
-  plateEdge(0, top, 1.66, h, 0.129, iron);
+  slab(0, top, 1.66, h, 0.129, iron);
   sheet(0, top, 1.54, h - 0.12, 0.133, black);
   if (grille) {
     sheet(0, top, 1.41, 0.87, 0.138, 1);

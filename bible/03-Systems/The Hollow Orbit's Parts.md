@@ -339,7 +339,8 @@ personal fire and their own support strikes. Service points follow the existing 
   vents, embers and motes each frame, and its panels painted once on 2D canvases. Held call for call and pixel for
   pixel until #56, which added each passage's landmark: the surgical island, the pump well and its bridge, the
   occupied isolation tank, and the Ossuary's torn roof with a cargo rack that falls through it
-  (`mission/wreck/compartments.ts`, `mission/wreck/turbine.ts`, `mission/scene/echoes.ts`).
+  (`mission/wreck/compartments.ts`, `mission/wreck/turbine.ts`, `mission/scene/echoes.ts`). The set pieces between the
+  landmarks, the squad's marks and the growth are `mission/wreck/walk.ts` and the files it names ([[First Contact]]).
 - **The crew** (`mission/crew/`): the comms portrait, the figure and the officer's close-up, painted on 2D canvases in
   the game's thread, every clock counted at 16 Hz. Held pixel for pixel.
 - **The score** plays the owner's 66 takes of the v3 mix
