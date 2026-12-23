@@ -1,5 +1,6 @@
-// Triage's long walk, berth to intake: the ward as its last shift left it. Stretchers still racked, a tag board, drips
-// on their rail, seats with a blanket, a stretcher hanging cut on its hoist, and the hands that climbed to a vent.
+// Triage's long walk, berth to intake: the ward as its last shift left it. A bed's curtain, stretchers still racked, a
+// tag board, drips on their rail, seats with a blanket, one chest on three films, a stretcher hanging cut on its hoist,
+// the hands that climbed to a vent, and the beds that had barred the hatch.
 import type { G, Point } from '../render/g.ts';
 import { section } from '../passages.ts';
 import { along, crown, deckMark, fitting, mount, mural, over } from './ductMount.ts';
@@ -7,7 +8,7 @@ import { brass, plate, verdigris } from './insignia.ts';
 import { black, cold, copper, dark, edge, iron, roomLight, seed, steel, warm, wire } from './kit.ts';
 import type { Life, Piece } from './walk.ts';
 import { markLife, searchMark } from './walkMarks.ts';
-import { hand, tagBoard, tagColour, tally, wardCross } from './walkStamps.ts';
+import { drag, film, hand, tagBoard, tagColour, tally, wardCross } from './walkStamps.ts';
 
 const canvas = '#5b6760',
   strap = '#633f39',
@@ -16,7 +17,10 @@ const canvas = '#5b6760',
 const phoneZ = 399.4,
   hoistZ = 335.2,
   lockerZ = 331.03,
-  seatZ = 352.4;
+  seatZ = 352.4,
+  curtainZ = 408.2,
+  filmZ = 343.5,
+  bedZ = 308.2;
 
 /** The ship's telephone, off its hook. The handset hangs live, in `triageLife`. */
 function phone(g: G) {
@@ -225,24 +229,119 @@ function count(g: G) {
   bar(0.56, 0.42, 0.05, 0.72, 0.4, 0.05, 0.014, steel, 4);
 }
 
+/** The rail of a bed's curtain, some of its rings let go. The cloth hangs live, in `triageLife`. */
+function rail(g: G) {
+  const { slab, bar } = fitting(g, mount(curtainZ, 1));
+  bar(-1.62, 2.98, 0.13, 1.62, 2.98, 0.13, 0.026, steel, 6);
+  for (const u of [-1.6, 0, 1.6]) bar(u, 2.98, 0.13, u, 3.06, 0, 0.02, iron, 5);
+  slab(1.36, 1.5, 0.42, 0.6, 0.05, dark);
+  slab(1.36, 1.5, 0.34, 0.5, 0.06, '#c9c3ad');
+  for (let i = 0; i < 6; i++) slab(1.34, 1.66 - i * 0.065, 0.22 - (i % 3) * 0.05, 0.012, 0.064, black);
+}
+
+/** The curtain of the first bed, drawn halfway and torn down from there on. */
+function curtain(g: G, t: number) {
+  const at = mount(curtainZ, 1);
+  const n = 17;
+  const rows = [2.94, 2.2, 1.5, 1.05, 0.42];
+  const p = (i: number, j: number): Point => {
+    // Past the last whole ring the cloth's own weight pulls its edge down.
+    const fallen = Math.max(0, i - 12) * 0.2,
+      loose = j / 4;
+    const u = -1.56 + i * 0.128 + loose * (0.03 * Math.sin(t * 0.8 + i * 0.35) - fallen * 0.25);
+    const d = 0.125 + 0.055 * Math.sin(i * 1.85) + loose * 0.022 * Math.sin(t * 0.8 + i * 0.5);
+    return at(u, rows[j]! - fallen * (1 - loose * 0.35), d);
+  };
+  const cloth = ['#8fa9a2', '#6d8883', '#a3b9b0', '#5f7a77'];
+  for (let i = 0; i < n - 1; i++)
+    for (let j = 0; j < 4; j++) {
+      // It soaked up from the hem, highest where somebody held on.
+      const stained = j > [4, 3, 3, 2, 1, 2, 3][i - 5]!;
+      g.quad(
+        p(i, j),
+        p(i + 1, j),
+        p(i + 1, j + 1),
+        p(i, j + 1),
+        stained ? (i % 2 ? '#6b4340' : '#573534') : cloth[i % 4]!,
+      );
+    }
+  for (let i = 0; i < 13; i += 2) g.rod(p(i, 0), at(-1.56 + i * 0.128, 3, 0.13), 0.009, edge, 4);
+}
+
+/** Three films left up, taken of one chest on three days. */
+function lightBox(g: G) {
+  const at = mount(filmZ, -1);
+  const { sheet, slab, bar } = fitting(g, at);
+  slab(0, 1.94, 2.62, 1.12, 0.09, iron);
+  slab(0, 1.32, 2.62, 0.05, 0.16, steel);
+  slab(0, 2.54, 2.62, 0.08, 0.14, dark);
+  for (const [i, u] of [-0.83, 0, 0.83].entries()) {
+    sheet(u, 1.94, 0.74, 0.96, 0.094, i === 0 ? '#3b5a62' : '#b9e6e2');
+    bar(u - 0.1, 2.44, 0.11, u + 0.1, 2.44, 0.11, 0.022, edge, 5);
+    // The last was clipped up in a hurry.
+    const turn = i === 2 ? 0.07 : 0;
+    const p = (x: number, y: number) =>
+      at(u + x * Math.cos(turn) - y * Math.sin(turn), 1.93 + x * Math.sin(turn) + y * Math.cos(turn), 0.1);
+    g.tile(film(i as 0 | 1 | 2), p(-0.31, 0.41), p(0.31, 0.41), p(0.31, -0.41), p(-0.31, -0.41));
+  }
+  bar(0.5, 1.37, 0.12, 0.66, 1.37, 0.14, 0.012, '#c8463a', 5);
+}
+
+/** Two beds stood on end. They were across the hatch once, and somebody pulled them off it again. */
+function beds(g: G) {
+  const at = mount(bedZ, 1);
+  for (const [u0, turn, d] of [
+    [-0.72, 0.03, 0.1],
+    [0.42, -0.16, 0.13],
+  ] as const) {
+    const p = (x: number, y: number, out = 0) =>
+      at(u0 + x * Math.cos(turn) - y * Math.sin(turn), 0.06 + x * Math.sin(turn) + y * Math.cos(turn), d + out);
+    const w = 0.44,
+      h = 2.12;
+    for (const x of [-w, w]) g.rod(p(x, 0), p(x, h), 0.034, '#7d8f94', 6);
+    for (const y of [0.02, h]) g.rod(p(-w, y), p(w, y), 0.034, '#7d8f94', 6);
+    for (let i = 1; i < 8; i++) g.rod(p(-w, (h * i) / 8), p(w, (h * i) / 8 + (i % 3) * 0.02), 0.012, iron, 4);
+    for (const x of [-0.2, 0.06, 0.27]) g.rod(p(x, 0.02), p(x + 0.03, h), 0.01, iron, 4);
+    for (const x of [-w, w]) g.rod(p(x, 0.18), p(x, 0.18, 0.08), 0.045, black, 7);
+  }
+  // A mattress still strapped into the first, split along its seam.
+  const { slab, sheet, bar } = fitting(g, at);
+  slab(-0.74, 1.2, 0.74, 1.5, 0.16, '#6f7a70', 0.09);
+  for (const y of [0.8, 1.55]) sheet(-0.74, y, 0.82, 0.07, 0.165, strap);
+  sheet(-0.6, 1.22, 0.05, 0.62, 0.164, '#c9bd95');
+  bar(-0.3, 1.86, 0.17, 0.3, 1.6, 0.17, 0.02, strap, 4);
+  deckMark(g, drag(), 0.45, 305.2, 1, 3.2, 0.16);
+}
+
 export const triage: readonly Piece[] = [
   { z: 416, draw: (g) => searchMark(g, 416, 1, 0) },
+  { z: curtainZ, draw: rail },
   { z: phoneZ, draw: phone },
   { z: 364.4, draw: litters },
   { z: 364.6, draw: board },
   { z: 360, draw: dripRail },
   { z: seatZ, draw: seats },
+  { z: filmZ, draw: lightBox },
   { z: hoistZ, draw: hoist },
   { z: lockerZ, draw: ward },
   { z: 323, draw: climb },
   { z: 312.9, draw: count },
+  { z: bedZ, draw: beds },
   { z: 338.5, draw: (g) => deckMark(g, hand(1), 0.9, 338.5, 0.24, 0.34, 1.1) },
 ];
 
-/** The handset on its cord, the drips, and the hoisted stretcher, still turning on its chains. */
+/** The curtain, the handset on its cord, the films' lamps, the drips, and the hoisted stretcher, still turning on its
+ *  chains. */
 export const triageLife: Life = (g, t) => {
   const near = (z: number, r: number) => Math.abs(g.cam.z - z) < r;
   markLife(g, 416, 1, 1, t);
+  if (near(curtainZ, 15)) curtain(g, t);
+  if (near(filmZ, 14)) {
+    const at = mount(filmZ, -1);
+    // The middle tube is failing slowly. The last burns as steady as the day it was switched on.
+    g.glow(...at(0, 1.94, 0.2), 1.25, cold, 0.2 + 0.07 * Math.sin(t * 2.6) * Math.sin(t * 0.9));
+    g.glow(...at(0.83, 1.94, 0.2), 1.35, cold, 0.34);
+  }
   if (near(phoneZ, 13)) {
     const at = mount(phoneZ, -1);
     const a = 0.13 * Math.sin(t * 1.7),
