@@ -7,7 +7,7 @@ import { factions } from '../../../shared/crew/portrait.ts';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import type { RecruitStore } from '../../../shared/crew/recruitSave.ts';
 import { restoreInspection } from './inspect.ts';
-import { checkCrew } from './commanderCrew.ts';
+import { checkCrew } from '../../../shared/crew/commanderCrew.ts';
 import { type Catalog, fetchCatalog } from './fieldArmory.ts';
 import { type Briefing, type FoundryView, foundryPanel } from './foundryPanel.ts';
 import { drawStarfarer } from './starfarerArt.ts';

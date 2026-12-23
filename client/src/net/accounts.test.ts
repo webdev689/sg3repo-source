@@ -384,3 +384,22 @@ test("a player's ties are read, or changed by an ask, and a refusal comes back i
   answer = () => new Response(null, { status: 503 });
   await assert.rejects(link.social(), SignInDown);
 });
+
+test("a commander's crew is asked for by slot with the session, and a refusal without it says only why", async () => {
+  const bodies: unknown[] = [];
+  let answer = Response.json({ crew: 'the crew', refused: null });
+  const ask = ((_url: string, init?: RequestInit) => {
+    bodies.push(JSON.parse(init!.body as string));
+    return Promise.resolve(answer);
+  }) as typeof fetch;
+  const link = new AccountLink(ORIGIN, memoryStore(new Map([[`session@${ORIGIN}`, token('b')]])), ask);
+  const order = { desk: 'market', id: 'black', order: { revision: '1', key: 'throwable/Frag' } } as const;
+  assert.deepEqual(await link.crew(2, order), { crew: 'the crew', refused: null });
+  answer = Response.json({ crew: null, refused: 'Sign with a foundry first.' });
+  assert.deepEqual(await link.crew(2), { crew: null, refused: 'Sign with a foundry first.' });
+  answer = Response.json({ error: 'Not in Sol Court.' }, { status: 409 });
+  assert.deepEqual(await link.crew(2), { refused: 'Not in Sol Court.' });
+  assert.deepEqual(bodies, [{ slot: 2, order }, { slot: 2 }, { slot: 2 }]);
+  answer = new Response('', { status: 502 });
+  await assert.rejects(link.crew(2), SignInDown);
+});

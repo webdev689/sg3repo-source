@@ -55,7 +55,7 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
 #envoy .mkSplit .sfMeters{gap:.65em 1em}
 #envoy .mkSealed{padding:2.1em 0 1.9em}
 #envoy .mkSealed>h3{font-size:2.25em;color:var(--gold)}
-#envoy .mkSealed p,#envoy .mkLoading{font-size:1.25em;line-height:1.4;color:#d0dde3;padding:.77em 0 1.44em}
+#envoy .mkSealed p{font-size:1.25em;line-height:1.4;color:#d0dde3;padding:.77em 0 1.44em}
 #envoy .mkSealed ul{margin:0;padding:0;list-style:none;display:grid;gap:.69em}
 #envoy .mkSealed li{display:flex;align-items:center;gap:1.15em;padding:.66em 1.28em;background:var(--plate);border-left:.18em solid var(--light);box-shadow:var(--raised)}
 #envoy .mkSealed svg{height:4.15em;width:4.15em}

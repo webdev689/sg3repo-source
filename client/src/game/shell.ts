@@ -141,8 +141,7 @@ export class Shell {
   }
   /** Paint the commander's portrait with pending edits applied. */
   portrait(): void {
-    const profile = this.profile;
-    if (profile && this.run) this.out.portrait(profile, this.run.t);
+    if (this.profile && this.run) this.out.portrait(this.profile, this.run.t);
   }
   /** What the next tick applies besides the controls: the look and the acts. Taken once. */
   take(): Pick<MissionInput, 'look' | 'acts' | 'fire' | 'aim' | 'interact'> {
@@ -437,6 +436,7 @@ export class Shell {
         return;
       case 'envoy': // Only HomeRoute can own the active conversation, and only FriendsDesk asks of other players.
       case 'social':
+      case 'crew': // CrewDesk asks the accounts.
     }
   }
 

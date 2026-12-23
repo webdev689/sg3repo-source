@@ -1,7 +1,5 @@
 import { AccountPart } from './accountPart.ts';
 import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
-import type { ArmoryChoice } from '../platform/armory.ts';
-import { fetchCatalog, fitting, nextOption, picture } from './fieldArmory.ts';
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
 import type { Choice, Loading, Menu, MenuSaid, Paused, Prefs, ToGame } from '../platform/messages.ts';
 import {
@@ -32,12 +30,14 @@ import {
   resumeKey,
   TAB_COUNT,
 } from './menuKeys.ts';
+import { wireArmory } from './armoryPanel.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import { commandRecord } from '../../../shared/crew/commandRecord.ts';
 import { localCrew, selectedStarfarer } from '../../../shared/crew/starfarer.ts';
 import { titleList } from './commanderProgress.ts';
 import { soloRoster } from '../platform/social.ts';
 import { SocialDesk } from './socialDesk.ts';
+import { type CrewBook, CrewBooks, type CrewReader } from './crewBook.ts';
 import { personalBanner } from './commanderBanner.ts';
 import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
@@ -91,7 +91,10 @@ export class Menus implements Panel {
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
   private readonly social = new SocialDesk((choice) => this.choose(choice));
+  private readonly crews = new CrewBooks((choice) => this.choose(choice));
   private roster: ReturnType<typeof wireSocial> | null = null;
+  /** Stops the open pause menu from following the crew. */
+  private unwatch: (() => void) | null = null;
   firstPauseTab: number = TAB_COUNT - 1;
   private readonly figures = new PauseFigures();
   /** The title's commander screen, while it is open. */
@@ -187,6 +190,8 @@ export class Menus implements Panel {
       case 'roster':
       case 'socialAnswer':
         return this.social.heard(said);
+      case 'crew':
+        return this.crews.heard(said);
       case 'account':
         this.account?.heard(said.account, said.done);
         return;
@@ -267,6 +272,11 @@ export class Menus implements Panel {
     return commanderStorage(this.storage, this.slot)();
   }
 
+  /** The crew of the commander played, wherever it is kept. */
+  crewBook(who: CrewReader): CrewBook {
+    return this.crews.book(who, this.slot, () => this.commanderKept());
+  }
+
   pauseSelect(index: number, focus = true): void {
     const first = this.firstPauseTab;
     const count = TAB_COUNT - first;
@@ -333,7 +343,8 @@ export class Menus implements Panel {
   private letGo(): void {
     this.foundry?.dispose();
     this.roster?.dispose();
-    this.foundry = this.roster = this.commanders = this.refused = this.account = null;
+    this.unwatch?.();
+    this.foundry = this.roster = this.commanders = this.refused = this.account = this.unwatch = null;
   }
   /** Opens `kind`, in place of any menu open. */
   open(menu: Menu | { readonly kind: 'clear' }): void {
@@ -468,10 +479,25 @@ export class Menus implements Panel {
     this.app?.fill();
   }
 
+  /** Draws the open pause menu again as the crew is now, unless something is inspected over it. */
+  private redraw(): void {
+    if (!this.paused || this.panel.querySelector('dialog[open]')) return;
+    const { pauseTab } = this;
+    const held = this.page.activeElement?.id;
+    this.settingGroup = this.part('pauseView3').dataset['category'] ?? 'audio';
+    this.open({ ...this.paused, openSocial: false, inspectBuffs: false });
+    this.pauseSelect(pauseTab, false);
+    if (held) this.page.getElementById(held)?.focus({ preventScroll: true });
+  }
+
   private openCrew(run: Paused): void {
     const context = pauseContext(run);
     const kept = () => this.commanderKept();
-    const crew = run.localCrew ? localCrew(kept, run.alias) : null;
+    const book = this.crewBook({ ...run, localCrew: !run.online });
+    const crew = localCrew(book.open, run.alias);
+    this.unwatch = book.watch(() => this.redraw());
+    // The accounts may have paid the crew since the page last read it.
+    book.ask().catch(() => undefined);
     const lead = context === 'deployment' ? (run.soldier ?? (crew ? selectedStarfarer(crew, run.alias) : null)) : null;
     const command = crew ? commandRecord(crew, run.alias) : null;
     const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
@@ -561,40 +587,4 @@ export class Menus implements Panel {
     if (target.matches?.('button') && ['enter', ' '].includes(key)) return;
     if (!event.repeat) this.action(key);
   }
-}
-
-// Extend the original inspection dialog so focus, escape and pad navigation stay with the pause menu.
-export function wireArmory(
-  root: HTMLElement,
-  dialog: HTMLDialogElement,
-  gun: NonNullable<Paused['primary']>,
-  available: boolean,
-  equip: (selection: ArmoryChoice) => void,
-) {
-  const foundry = gun.foundry;
-  if (!foundry) return;
-  const box = dialog.querySelector<HTMLElement>('.sfIssued')!;
-  void fetchCatalog().then(
-    (book) => {
-      if (!dialog.isConnected) return;
-      root.style.setProperty('--field-icon', picture(book, gun.name, gun.armory?.sight ?? 0));
-      if (!available) {
-        box.querySelector('p')!.textContent = 'Finish your current action and sheathe the blade to change weapons.';
-        return;
-      }
-      function update(selection: ArmoryChoice, focus?: number) {
-        box.innerHTML = fitting(book, selection, gun.armory);
-        const buttons = box.querySelectorAll('button');
-        buttons.forEach((button, index) => {
-          button.onclick = () =>
-            index === buttons.length - 1 ? equip(selection) : update(nextOption(book, selection, index), index);
-        });
-        if (focus !== undefined) buttons[focus]?.focus({ preventScroll: true });
-      }
-      update(gun.armory ?? { foundry, variant: 0, sight: 0 });
-    },
-    () => {
-      box.querySelector('p')!.textContent = 'The weapons did not load: reopen the inventory to retry.';
-    },
-  );
 }

@@ -7,6 +7,7 @@
 import { COURT, RUN, VESSEL, runRoom, slotOf, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import { commanders, deleteCommander } from './commanders.ts';
 import { companyOf, leave } from './companies.ts';
+import { crew } from './crews.ts';
 import type { Db } from './database.ts';
 import { type DiscordApp, callback, finishDiscord, startDiscord } from './discord.ts';
 import { HEADERS, bodyOf, json, refused, shown } from './http.ts';
@@ -165,6 +166,8 @@ export const ROUTES: readonly Route[] = [
     limits: [{ kind: 'delete', by: 'account', most: 60, window: HOUR }],
     answer: deleteCommander,
   },
+  // Asked as a counter or the Commander ID opens and for each order there: nothing here is counted in the database.
+  { method: 'POST', path: '/v1/crew', auth: 'live', atCloudflare: 'tokens', limits: [], answer: crew },
   {
     method: 'POST',
     path: '/v1/register',

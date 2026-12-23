@@ -3,17 +3,21 @@ import { test } from 'node:test';
 import { commandRecord } from './commandRecord.ts';
 import { districts } from './districts.ts';
 import { factions, starfarerHead } from './portrait.ts';
-import { browseRecruitBoard, recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
+import { inspectRecruitBoard, recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
 import { newRoster, type Roster } from './recruitRoster.ts';
 import { crewKeys, localCrew, selectedStarfarer, starfarerApplicant, starfarerRecord } from './starfarer.ts';
 
+/** A hall as a commander with no crew finds it. */
+const browse = (commander: string, faction: RecruitFaction, now: number) =>
+  inspectRecruitBoard(() => ({ getItem: () => null, setItem: () => undefined }), commander, faction, now);
 const commander = 'Mercer';
 const { primary, legacy } = crewKeys(commander);
 const midnight = Date.UTC(2026, 11, 21);
 const day = 86400000;
 
 function storage() {
-  const data = new Map<string, string>();
+  // A new crew has no Credits: this one has earned some to spend.
+  const data = new Map([[legacy, JSON.stringify({ ...newRoster(commander), credits: 400 })]]);
   const open = () => ({
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => {
@@ -60,7 +64,7 @@ test('Sol Court applicants retain the published seed streams, statements, portra
 test('a Starfarer rolls one to four traits, each count about as often and never two of a kind', () => {
   const counts = [0, 0, 0, 0];
   for (let index = 0; index < 100; index++)
-    for (const person of browseRecruitBoard('Commander ' + index, 'Dorset', midnight).candidates) {
+    for (const person of browse('Commander ' + index, 'Dorset', midnight).candidates) {
       counts[person.traits.length - 1]!++;
       assert.equal(new Set(person.traits.map((trait) => trait.id[0])).size, person.traits.length);
     }
@@ -69,11 +73,12 @@ test('a Starfarer rolls one to four traits, each count about as often and never 
 
 test('visiting every envoy leaves the account alone and presents six distinct records until midnight UTC', () => {
   const { data, show } = storage();
+  data.clear();
   const first = new Set<string>();
   for (const faction of factions) {
     const today = show(undefined, midnight + day - 1, faction);
-    const tomorrow = browseRecruitBoard(commander, faction, midnight + day);
-    assert.deepEqual(today, browseRecruitBoard(commander, faction, midnight));
+    const tomorrow = browse(commander, faction, midnight + day);
+    assert.deepEqual(today, browse(commander, faction, midnight));
     assert.equal(today.pledge, null);
     assert.equal(today.faction, faction);
     assert.equal(today.resetsAt, midnight + day);

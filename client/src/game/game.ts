@@ -1,4 +1,5 @@
 import { AccountDesk, accountsFailed } from './accountDesk.ts';
+import { CrewDesk } from './crewDesk.ts';
 import { FriendsDesk } from './friendsDesk.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
 // The Hollow Orbit, once its thread has a device: booted as ChatGPT's `boot()` boots it (every part ready, the fonts,
@@ -245,6 +246,7 @@ export async function runGame(
       leave: (to) => platform.leave(to),
       left: (words) => shell.commanders.again(words),
     });
+  const crew = accounts && new CrewDesk(accounts, (said) => platform.menus(said));
   const friends =
     social &&
     new FriendsDesk(social, {
@@ -344,7 +346,11 @@ export async function runGame(
     warmUp(world, () => shell.run?.step);
   });
 
-  const enlist = crewUpdates(platform);
+  // Online the accounts keep the crew, and the page has it from them; alone the page keeps it.
+  const enlist = crewUpdates((owner, slot) => {
+    if (crew) crew.ask(slot);
+    else platform.menus({ kind: 'enlist', slot, owner });
+  });
   const previews = new FoundryPlayer(device, layers.bridge.format, platform.sound);
   let steps = new FixedStep();
   let last: number | null = null;
@@ -375,7 +381,8 @@ export async function runGame(
         const wasRaised = shell.wrist.active || shell.orbitalsOpen || orbitalWrist > 0;
         const events = platform.takeInput();
         const said = platform.takeChoices();
-        const choices = friends?.take(said) ?? said;
+        const asked = friends?.take(said) ?? said;
+        const choices = crew?.take(asked, commanders.slot) ?? asked;
         const visiting = home.active;
         let navigating = false;
         if (visiting) {
@@ -450,7 +457,7 @@ export async function runGame(
       beforeDraw: () => platform.sound.flush(),
       draw: () => {
         const run = shell.run;
-        if (shell.localCrew) enlist(run?.profile, commanders.slot);
+        enlist(run?.profile, commanders.slot);
         previews.draw(
           shell.route === 'foundry' ? platform.foundryFilm : null,
           last ?? 0,

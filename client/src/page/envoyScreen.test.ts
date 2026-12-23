@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import type { Choice } from '../platform/messages.ts';
+import type { CrewBook } from './crewBook.ts';
 import { envoyScreen } from './envoyScreen.ts';
 
 /** An element of the stand-in page: each selector finds one of its own, a control in view. */
@@ -12,6 +13,7 @@ class Piece extends EventTarget {
   readonly offsetWidth = 10;
   readonly isConnected = true;
   private readonly found = new Map<string, Piece[]>();
+  innerHTML = '';
   setAttribute = () => undefined;
   toggleAttribute = () => undefined;
   readonly within: Piece[] = [];
@@ -64,6 +66,13 @@ const desk: EnvoyMenu = {
   steady: true,
 };
 
+/** The book of a commander with no crew yet. */
+const blank: CrewBook = {
+  open: () => ({ getItem: () => null, setItem: () => assert.fail('a desk writes no crew itself') }),
+  ask: () => Promise.resolve(),
+  watch: () => () => undefined,
+};
+
 /** A key pressed with the focus on no control, as a click on empty space leaves it; whether the game heard it too. */
 function press(key: string): boolean {
   page.activeElement = page.body;
@@ -77,7 +86,7 @@ test("a desk's keys work with the focus on no control, as after a click on empty
   const screen = envoyScreen(
     (choice) => chosen.push(choice),
     () => undefined,
-    () => ({ getItem: () => null, setItem: () => undefined }),
+    () => blank,
   );
   screen.show(desk);
   const controls = page.body.within[0]!.querySelectorAll('button:enabled:not([tabindex="-1"])');
@@ -94,4 +103,34 @@ test("a desk's keys work with the focus on no control, as after a click on empty
   screen.show(null);
   assert.equal(press('Escape'), true, 'the game has its keys back');
   assert.equal(chosen.length, 1);
+});
+
+test('a desk opened before the accounts said the crew waits for it, then shows it, and says why where it cannot', async () => {
+  let crew: CrewBook['open'] = () => assert.fail('not said yet');
+  let answer = { done: () => undefined as void, failed: (_why: Error) => undefined as void };
+  const updates = new Set<() => void>();
+  const book: CrewBook = {
+    open: () => crew(),
+    ask: () => new Promise((done, failed) => (answer = { done, failed })),
+    watch: (update) => {
+      updates.add(update);
+      return () => updates.delete(update);
+    },
+  };
+  const screen = envoyScreen(
+    () => undefined,
+    () => undefined,
+    () => book,
+  );
+  screen.show(desk);
+  const listing = () => page.body.within[0]!.querySelector('#evBoard')!.innerHTML;
+  assert.match(listing(), /Checking the crew records/);
+  answer.failed(Error('down'));
+  await new Promise(setImmediate);
+  assert.match(listing(), /evRetry/);
+  crew = blank.open;
+  for (const update of updates) update();
+  assert.match(listing(), /class="evTile"/);
+  screen.show(null);
+  assert.equal(updates.size, 0, 'a desk left no longer follows the crew');
 });

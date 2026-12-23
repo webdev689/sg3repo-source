@@ -8,7 +8,7 @@ import { Film } from './film.ts';
 import { hearPageFaults, PageHost } from './host.ts';
 import { hearInput, PadReader, padsNow } from './input.ts';
 import { commanderStorage } from './commanderStorage.ts';
-import { syncCrew } from './commanderCrew.ts';
+import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
 import { envoyScreen } from './envoyScreen.ts';
 import { Menus } from './menu.ts';
 import type { Notice } from './notice.ts';
@@ -37,7 +37,7 @@ export function play(
   const envoy = envoyScreen(
     (choice) => host.post({ kind: 'choice', choice }),
     (cue) => sound.panel(cue),
-    () => menus.commanderKept(),
+    (data) => menus.crewBook({ ...data, alias: data.commander }),
   );
   const host: PageHost = new PageHost({
     game,
@@ -62,9 +62,7 @@ export function play(
         if (said.kind === 'enlist') {
           const result = syncCrew(
             commanderStorage(() => localStorage, said.slot),
-            said.alias,
-            said.faction,
-            said.survivor,
+            said.owner,
           );
           if (result.error) menus.heard({ kind: 'announce', text: result.error });
           return;
