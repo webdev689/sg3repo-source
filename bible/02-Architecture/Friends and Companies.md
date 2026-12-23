@@ -38,10 +38,13 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
   stands, and `POST /v1/social/ask` does one act and answers the same. The page reads it every half minute as it plays
   and after each ask, so an ask reaches the other player within that. A read is also how the accounts know a player is
   playing: one not heard from for 100 seconds is offline.
-- **A block is never told.** An ask or an invite of one who blocks the asker is answered as sent, and reaches no one.
-  A block ends the friendship and the invites between the two, and keeps the one blocked out of a Company with them.
-- **Limits**: 100 friends and requests a player, four in a Company, invites that stand ten minutes, and a member gone
-  from the game ten minutes is let go. Each is counted in the statement that writes, so two asks at once cannot pass it.
+- **A block is never told.** An ask or an invite of one who blocks the asker is kept and reads to them as any other, and
+  the one who blocks is never shown it. Unblocked in time, it is. A block ends the friendship and the invites between
+  the two, and keeps the one blocked out of a Company with them.
+- **Limits**: 100 friends and requests of their own a player, the newest 100 who wait on them shown, four in a Company,
+  invites that stand ten minutes, or until their sender leads no longer, and a member gone from the game ten minutes is
+  let go. A leader who deletes their account hands the Company on, as one who leaves does. Each is counted in the
+  statement that writes, so two asks at once cannot pass it.
 - **Where players are.** Each copy of the city tells the accounts who is in it as they come and go and once a minute,
   and that word lasts two and a half minutes. A ticket for the city then names the copy to try first: the friend's one
   the player asked for, else the one they dropped out of, else where most of their Company are, else their friends.

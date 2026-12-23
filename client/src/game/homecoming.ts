@@ -19,6 +19,7 @@ import { Photograph, photoFrame } from './photograph.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
 import { CourtCrowd } from './courtCrowd.ts';
 import type { City, Person } from '../gpu/raumData.ts';
+import type { Stamps } from '../gpu/gpuTimer.ts';
 import { raumDraw } from '../gpu/raumDraw.ts';
 import { approach, fade, lens, type View } from '../gpu/raumPath.ts';
 import { HOME_TIMING, type HomeFrame } from './homeInput.ts';
@@ -177,10 +178,10 @@ export interface CourtPresence {
   frame(still: boolean): void;
   leave(): void;
 }
-export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence) {
+export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence, stamps?: Stamps) {
   const actors = new CourtActors();
   const plates = new CommanderPlates();
-  const [scene, samples, art] = await Promise.all([raumDraw(device), courtSamples(Date.now()), insignia()]);
+  const [scene, samples, art] = await Promise.all([raumDraw(device, stamps), courtSamples(Date.now()), insignia()]);
   // Only a display sample. Rendering the advertised uniform never changes the commander's saved look.
   function exhibit(selection: typeof samples) {
     const outfit =

@@ -4,7 +4,7 @@
 import { type Line, WORDS } from '../platform/words.ts';
 
 /** How long news stays, milliseconds. */
-const NEWS_MS = 9000;
+export const NEWS_MS = 9000;
 
 /** Where a line stands, across the page's foot; and news, in a card in the menus' colours under the compass. */
 const AT_FOOT = { top: '', bottom: '0', width: '', maxWidth: '', margin: '0', border: '' };
@@ -22,6 +22,10 @@ const NEWS = {
 export class Notice {
   private readonly line: HTMLParagraphElement;
   private shown: Line | null = null;
+  /** The news up now, and what waits for it, or for a line, to go. */
+  private told: string | null = null;
+  private waiting: string[] = [];
+  private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(page: Document) {
     const line = page.createElement('p');
@@ -45,18 +49,28 @@ export class Notice {
   /** Shows and announces `line`, in place of any before it. */
   show(line: Line): void {
     this.shown = line;
+    // News it cuts short is told again once it is gone.
+    if (this.told !== null) this.waiting.unshift(this.told);
+    this.told = null;
     this.put(WORDS[line]);
   }
 
-  /** Shows and announces `text` for a while in a card clear of the game's own words, or takes it away where there is
-   *  none; nothing while a line is up, as what stops the game is never hidden by news. */
+  /** Shows and announces `text` for a while in a card clear of the game's own words, once any news before it has had
+   *  its while and no line is up, as what stops the game is never hidden by news. No text takes all of it away. */
   news(text: string): void {
-    if (this.shown) return;
-    if (!text) return this.empty();
-    this.put(text);
+    if (text) this.waiting.push(text);
+    else [this.waiting, this.told] = [[], null];
+    if (!this.shown && this.told === null) this.next();
+  }
+
+  private next(): void {
+    clearTimeout(this.timer);
+    this.told = this.waiting.shift() ?? null;
+    if (this.told === null) return this.empty();
+    this.put(this.told);
     Object.assign(this.line.style, NEWS);
-    setTimeout(() => {
-      if (!this.shown && this.line.textContent === text) this.empty();
+    this.timer = setTimeout(() => {
+      if (!this.shown) this.next();
     }, NEWS_MS);
   }
 
@@ -64,7 +78,7 @@ export class Notice {
   clear(line: Line): void {
     if (this.shown !== line) return;
     this.shown = null;
-    this.empty();
+    this.next();
   }
 
   private put(text: string): void {

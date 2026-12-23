@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WORDS } from '../platform/words.ts';
-import { Notice } from './notice.ts';
+import { NEWS_MS, Notice } from './notice.ts';
 
 /** Just enough of a document for the notice: the one element it makes, its attributes, and what the page holds. */
 function pageForNotice() {
@@ -53,4 +53,23 @@ test('news is shown a while, never over a line that says what stops the game', (
   context.mock.timers.tick(60_000);
   notice.news('Sol wants to be friends');
   assert.equal(line.textContent, WORDS.rejoining);
+  notice.clear('rejoining');
+  assert.equal(line.textContent, 'Rey wants to be friends', 'what the line cut short is told once it is gone');
+  context.mock.timers.tick(NEWS_MS);
+  assert.equal(line.textContent, 'Sol wants to be friends', 'then what came under it');
+});
+
+test('news that comes while other news is up waits its turn, and none is left once the menu tells it', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { page, line } = pageForNotice();
+  const notice = new Notice(page);
+  notice.news('Rey wants to be friends');
+  notice.news('Aboard Ben’s vessel, Night Heron.');
+  assert.equal(line.textContent, 'Rey wants to be friends');
+  context.mock.timers.tick(NEWS_MS);
+  assert.equal(line.textContent, 'Aboard Ben’s vessel, Night Heron.');
+  notice.news('Sol wants to be friends');
+  notice.news('');
+  context.mock.timers.tick(60_000);
+  assert.equal(line.textContent, '');
 });

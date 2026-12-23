@@ -12,9 +12,9 @@ pages' policies were refusing, or the owner should switch them off in Cloudflare
 
 ## What it settles
 
-- **Every page on stargrim.com runs the analytics script Cloudflare puts in it.** The website's, the launcher's and the
-  panel's policies let it load from `static.cloudflareinsights.com` and report to the page's own address, as
-  Cloudflare's docs ask. The game at `/play/` has no such policy, so it ran there already.
+- **Every page on stargrim.com runs the analytics script Cloudflare puts in it.** Each page's
+  policy lets it load from `static.cloudflareinsights.com` and report to the page's own address, as Cloudflare's docs
+  ask.
 - **The privacy policy says so**: Cloudflare, which hosts Stargrim, counts visits to its pages with Cloudflare Web
   Analytics.
 

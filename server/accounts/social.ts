@@ -7,13 +7,15 @@
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { INVITE_MS, companyOf, decline, invite, join, keepPresent, lead, leave, remove } from './companies.ts';
 import type { Db } from './database.ts';
-import { NO_ONE, type Refusal, accountNamed, befriend, block, unblock, unfriend } from './friends.ts';
+import { FRIENDS_MOST, NO_ONE, type Refusal, accountNamed, befriend, block, unblock, unfriend } from './friends.ts';
 import { bodyOf, json, refused } from './http.ts';
 import type { Asked } from './routes.ts';
 import type { Session } from './sessions.ts';
 
 /** How long a player counts as playing after their game last asked: three of its asks. */
 export const PLAYING_MS = 100_000;
+/** How old a player's last ask grows before it is written again: every other one of the game's, as each is a row. */
+const SEEN_AGAIN_MS = 45_000;
 
 /** A player's row as the read finds them: `city` is 1 in a city with a place left, 0 in a full one, null in none. */
 interface Row {
@@ -39,8 +41,10 @@ const shown = ({ name, online, city }: Row) => ({
 /** All of it for account `own`, whose username is `username`. */
 async function socialOf(database: Db, own: string, username: string, now: number) {
   await database
-    .prepare('INSERT INTO seen (account_id, seen_at) VALUES (?1, ?2) ON CONFLICT DO UPDATE SET seen_at = ?2')
-    .bind(own, now)
+    .prepare(
+      'INSERT INTO seen (account_id, seen_at) VALUES (?1, ?2) ON CONFLICT DO UPDATE SET seen_at = ?2 WHERE seen_at <= ?3',
+    )
+    .bind(own, now, now - SEEN_AGAIN_MS)
     .run();
   await keepPresent(database, own, now);
   const company = await companyOf(database, own);
@@ -55,12 +59,17 @@ async function socialOf(database: Db, own: string, username: string, now: number
     people<{ accepted: number; mine: number }>(
       `SELECT people.*, friends.accepted, friends.asker_id = ?1 AS mine FROM (${PERSON}) AS people
        JOIN friends ON people.id = CASE WHEN friends.asker_id = ?1 THEN friends.asked_id ELSE friends.asker_id END
-       WHERE friends.asker_id = ?1 OR friends.asked_id = ?1 ORDER BY people.name COLLATE NOCASE`,
+       WHERE friends.asker_id = ?1 OR (friends.asked_id = ?1 AND friends.accepted = 1) OR friends.rowid IN (
+         SELECT rowid FROM friends WHERE asked_id = ?1 AND accepted = 0
+         AND asker_id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?1)
+         ORDER BY created_at DESC LIMIT ${FRIENDS_MOST})
+       ORDER BY people.name COLLATE NOCASE`,
     ),
     people<{ mine: number }>(
       `SELECT people.*, sent.from_id = ?1 AS mine FROM (${PERSON}) AS people
        JOIN company_invites AS sent ON people.id = CASE WHEN sent.from_id = ?1 THEN sent.to_id ELSE sent.from_id END
-       WHERE (sent.from_id = ?1 OR sent.to_id = ?1) AND sent.created_at >= ?4 ORDER BY sent.created_at DESC`,
+       WHERE (sent.from_id = ?1 OR sent.to_id = ?1) AND sent.created_at >= ?4
+       AND (sent.from_id = ?1 OR sent.from_id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?1)) ORDER BY sent.created_at DESC`,
       now - INVITE_MS,
     ),
     company

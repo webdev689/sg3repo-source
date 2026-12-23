@@ -315,6 +315,7 @@ export const TAGS_SHAPE: BotModule = {
       label: 'Tags',
       max: 100,
       default: [],
+      unique: 'name',
       of: {
         type: 'group',
         label: 'Tag',

@@ -52,11 +52,11 @@ sh ~/.claude/skills/impeccable/scripts/impeccable telemetry off >/dev/null 2>&1 
 # headroom-ai needs a newer PyYAML than Debian's, which pip cannot uninstall
 pip install --break-system-packages -q --ignore-installed PyYAML==6.0.3
 pip install --break-system-packages -q "headroom-ai[mcp,proxy]==0.44.0" &&   # [mcp] pins mcp<2; mcp 2.x breaks headroom mcp serve
- headroom mcp install --agent claude
+ headroom mcp install --agent claude --proxy-url http://127.0.0.1:8786
 # headroom_compress only shrinks output when Headroom's local proxy runs (else it stores the text uncompressed, "router:noop").
-# 127.0.0.1 only, upload beacon off. JSON/structured output compresses; plain-text compression needs huggingface.co (blocked).
-curl -s --noproxy '*' --max-time 2 http://127.0.0.1:8787/health >/dev/null || \
-  (HEADROOM_BEACON=off nohup headroom proxy --host 127.0.0.1 --port 8787 --no-subscription-tracking >/tmp/headroom-proxy.log 2>&1 &)
+# 127.0.0.1 only, on a port of its own (8787, its default, is the rooms'), upload beacon off. JSON/structured output compresses; plain-text compression needs huggingface.co (blocked).
+curl -s --noproxy '*' --max-time 2 http://127.0.0.1:8786/health >/dev/null || \
+  (HEADROOM_BEACON=off nohup headroom proxy --host 127.0.0.1 --port 8786 --no-subscription-tracking >/tmp/headroom-proxy.log 2>&1 &)
 pip install --break-system-packages -q graphifyy==0.9.111 && graphify install --platform claude
 # user scope: without --scope it landed in local scope for the cwd only, invisible to threads in the local clone and workers
 python3 -c "
