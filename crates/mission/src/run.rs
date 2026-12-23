@@ -94,6 +94,8 @@ pub struct Run {
     /// The Medpatch in hand, and when the last one healed.
     pub patch: Option<crate::utilities::PatchUse>,
     pub patched: f64,
+    /// The recovery only a recruit with Second Wind has.
+    pub(crate) wind: crate::second_wind::SecondWind,
     pub chain: u32,
     pub last_kill: f64,
     pub frag: Option<Frag>,
@@ -124,7 +126,6 @@ const fn player_at(x: f64, z: f64) -> Player {
         pitch: -0.045,
         hp: 100.0,
         lag: 100.0,
-        regen: 0.0,
         stam: 100.0,
         vx: 0.0,
         vz: 0.0,
@@ -203,6 +204,7 @@ impl Run {
             amount: None,
             patch: None,
             patched: -5.0,
+            wind: crate::second_wind::SecondWind::default(),
             chain: 0,
             last_kill: -5.0,
             frag: None,
@@ -435,7 +437,7 @@ impl Run {
         let me = self.player;
         let before = me.hp;
         self.player.hp = max(0.0, me.hp - amt * if self.options.story { 0.45 } else { 1.0 });
-        self.player.regen = 3.2;
+        self.wind.stir();
         self.hurt = 1.0;
         self.shake = max(self.shake, 0.14);
         // Keep the strike's world bearing so that it still points at the source after a rapid turn.

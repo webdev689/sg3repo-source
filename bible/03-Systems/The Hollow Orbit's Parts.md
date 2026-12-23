@@ -84,6 +84,7 @@ code:
   - client/src/game/homeRoute.ts
   - crates/mission/src/commands.rs
   - crates/mission/src/tick.rs
+  - crates/mission/src/second_wind.rs
   - crates/mission/src/script.rs
   - crates/mission/src/bounds.rs
   - client/src/page/menu.ts
@@ -188,6 +189,9 @@ personal fire and their own support strikes. Service points follow the existing 
   fingertips and casts a contact shadow on both arms. The close view samples the same rig at
   three times the resolution on each axis, preserving every original centre pixel. Setting him
   down reverses the pickup before the hands withdraw. Reduced motion holds the resting walk pose.
+- **Health** comes back on its own only for a recruit who rolled Second Wind
+  ([[Only Second Wind Gives Health Back on Its Own]]). The room rolls that trait from the recruit's saved
+  seed just as the page does (`second_wind.rs`), and a test on each side holds both to one list of seeds.
 - **The player camera** starts in first person. V, D-pad down or the camera button switches the view
   for the session. In third person, aiming brings the lens in over the right shoulder. The reticle
   converges on the room's line of fire. The room still owns the hit. The camera retracts against
@@ -201,8 +205,8 @@ personal fire and their own support strikes. Service points follow the existing 
   Both moves start at frame 5, the one that leaves the ground, so the feet rise on the tick
   after the press; v5's crouch before it is not played ([[Jumping Is Instant]]). On level ground
   a jump lands at 17 and a boost at 26. A second tap switches to the boost track from the current
-  height. The room keeps the
-  11 m unsteered boost reach. Actual ground contact starts each move's own recovery.
+  height. Fired from the deck the pack carries 11 m unsteered, and at the top of a jump 12.9 m.
+  Actual ground contact starts each move's own recovery.
   The body, pack, hands, horizon and wind read the same frame in `arms/jump.ts`.
   The room's flight samples also drive the low-wave warning. Regenerate the passive pack
   with the rack bake from `Stargrim-Traversal-v5.zip` for all 24 jump poses.

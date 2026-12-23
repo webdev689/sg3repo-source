@@ -14,6 +14,8 @@ export interface PromptLook {
   /** 14 where the prompt is the only thing on the screen's foot. */
   size?: 12 | 14;
   tone?: string;
+  /** On a plate of the caller's own. */
+  bare?: boolean;
   /** The key only leads to the action: walk there first. */
   quiet?: boolean;
   /** A figure after the words. */
@@ -49,7 +51,7 @@ function arrow(ctx: Ctx, x: number, y: number, heading: number, tone: string) {
 }
 
 export function drawPrompt(ctx: Ctx, line: string, look: PromptLook) {
-  const { center, left, right, top, touch, size = 12, quiet, reading, heading, progress } = look;
+  const { center, left, right, top, touch, size = 12, bare, quiet, reading, heading, progress } = look;
   const steps = promptParts(line);
   const tone = look.tone ?? (steps.some((step) => step.key) ? C.teal : C.gold);
   const pen = fieldPen(ctx, { glyphs: {} });
@@ -118,8 +120,10 @@ export function drawPrompt(ctx: Ctx, line: string, look: PromptLook) {
   const x = Math.round(Math.max(left + span / 2, Math.min(right - span / 2, center)) - span / 2);
   ctx.translate(x, Math.round(top + (plate * (1 - fit)) / 2));
   ctx.scale(fit, fit);
-  pen.bevel(0, 0, width, plate + (progress === undefined ? 0 : 4), 5, C.ink, C.glass, true);
-  pen.box(6, 1, 21, 1, tone);
+  if (!bare) {
+    pen.bevel(0, 0, width, plate + (progress === undefined ? 0 : 4), 5, C.ink, C.glass, true);
+    pen.box(6, 1, 21, 1, tone);
+  }
   let at = 0;
   for (const run of runs) {
     run.paint(at + run.gap);

@@ -286,7 +286,6 @@ impl Run {
             ("pitch", me.pitch),
             ("hp", me.hp),
             ("lag", me.lag),
-            ("regen", me.regen),
             ("stam", me.stam),
             ("vx", me.vx),
             ("vz", me.vz),

@@ -173,7 +173,6 @@ test('the arms are drawn from the run as ChatGPT built it', () => {
         pitch: -0.05,
         hp: 80,
         lag: 90,
-        regen: 0,
         stam: 70,
         vx: 0,
         vz: 0,

@@ -71,3 +71,10 @@ test('the reading follows the words, and the rail fills by the progress', () => 
   const [track, bar] = fills.slice(-2);
   assert.equal(bar![2], track![2]! * 0.45);
 });
+
+test('on a card of its own a prompt draws no second plate', () => {
+  const [plated, bare] = [drawn('Walk forward'), drawn('Walk forward', { bare: true })];
+  assert.deepEqual(bare.words, plated.words);
+  assert.ok(plated.fills.length > 0);
+  assert.equal(bare.fills.length, 0);
+});

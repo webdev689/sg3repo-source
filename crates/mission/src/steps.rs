@@ -102,6 +102,7 @@ impl Run {
         self.chain = 0;
         self.last_kill = -5.0;
         self.repair = -5.0;
+        self.wind = crate::second_wind::SecondWind::default();
         self.marks.clear();
         self.clear_brood();
         self.trace = None;
@@ -354,7 +355,6 @@ impl Run {
         }
         if next == Step::Exit {
             self.player.hp = 100.0;
-            self.player.regen = 0.0;
             self.note = None;
             self.alarm = 0.0;
             self.shock = None;
@@ -385,7 +385,6 @@ impl Run {
             if self.action != Action::Throw {
                 self.action = Action::Idle;
             }
-            self.player.regen = 0.0;
             self.wave = 1;
             self.wave(1);
             self.venn("Transmat charging. Keep moving.", 4.0);

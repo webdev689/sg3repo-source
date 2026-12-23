@@ -229,7 +229,7 @@ export class CommanderPanel {
     const { panel, menu } = this;
     const commander = menu.slots?.[menu.chosen];
     const figure = commander ? JSON.stringify([menu.chosen, commander.alias, commander.look, commander.intro]) : '';
-    const drawn = figure === this.shown.figure ? panel.querySelector('.pauseActor') : null;
+    const drawn = figure && figure === this.shown.figure ? panel.querySelector('.pauseActor') : null;
     this.shown = { html, figure };
     panel.innerHTML = html;
     if (drawn) panel.querySelector('.pauseActor')?.replaceWith(drawn);
