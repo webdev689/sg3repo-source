@@ -27,6 +27,7 @@ code:
   - client/src/mission/recovery.ts
   - client/src/mission/hostiles/soldier.ts
   - client/src/mission/hostiles/aftermath.ts
+  - client/src/mission/hostiles/lying.test.ts
   - client/src/game/fallTrack.ts
   - client/src/game/momentTrack.ts
   - client/src/game/earTrack.ts
@@ -215,7 +216,7 @@ personal fire and their own support strikes. Service points follow the existing 
   ([[The Armed Soldier Stays, for Other Players to See]]). Nothing draws it yet: no mission holds a second player.
   It uses the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
   Ready, hip and shoulder fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle
-  coordinates. The room determines the shot and the tracer ends at that hit. The player's head, skin and outfit
+  coordinates. The room determines the shot. The player's head, skin and outfit
   follow the same pose while the equipped weapon loads and after it arrives. Traversal v5 supplies the low stance,
   crouch walk, slide ([[The Slide Carries Farther and Eases Down]]), jump, boost and ledge
   animations. For Sentry and Furrow, which came after Traversal v5, the bake passes its movement into the matching
@@ -333,6 +334,8 @@ personal fire and their own support strikes. Service points follow the existing 
   The renderer handles wounds and wet boot prints. With Blood effects off, the kit's own bloodless drawing of each fall
   plays instead, a file fetched only then, and a finishing shot takes no limb
   ([[With Blood Effects Off, Soldiers Fall Whole]]).
+  A soldier's picture lies over his blood and over the highest ground it covers, a crater's rim or the transmat's pad,
+  while his shadow and the blood follow the ground itself (`lying` and `groundAt` in `scene/destruction.ts`).
   A fall's sound is the owner's pick, played from the body
   ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]). Death of the local player resets
   the encounter when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.

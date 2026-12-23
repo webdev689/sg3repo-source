@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { guns } from '../arms/guns.ts';
+import { noteShot } from '../arms/kick.ts';
+import type { Point } from '../render/g.ts';
+import type { Gun, Particle } from '../run.ts';
+import { setFrame, type Frame } from './frame.ts';
+import { REF_SCREEN } from './screen.ts';
+import { discharges } from './weaponFire.ts';
+
+// The clips come with the art; this one stands in for them.
+const still = { ms: [1000], columns: 1, durationMs: 1000, loop: false, recoilPx: [[0, 0]] as [number, number][] };
+for (const gun of Object.values(guns)) gun.clips = { Fire: still, AimFire: still };
+
+const p = { x: 0, y: 1.6, z: -100, yaw: 0, pitch: 0, hp: 100, stam: 100, bob: 0, lag: 100 };
+const hit = { x: 0, y: 1.2, z: -120 };
+
+/** Where the shot's light is drawn `age` seconds after it left, by a player looking down the lane. */
+function lit(kind: Gun, age: number): Point[] {
+  const drawn: Point[] = [];
+  const at = (...[x, y, z]: number[]) => void drawn.push([x!, y!, z!]);
+  const line = (from: Point, to: Point) => void drawn.push(from, to);
+  const trace = { ...hit, born: 30, beam: kind === 'Saturnian', kind, impact: true, organic: false };
+  const fx: Particle[] = [];
+  noteShot([], fx, { t: 30, trace, p }, false);
+  setFrame({
+    run: { t: 30 + age, step: 'siege', p, gun: kind, aim: 0, action: 'fire', act: age, ammo: {}, fx, trace, walls: [] },
+    prefs: { steady: false },
+    profile: { look: { skin: 2 } },
+    g: { cam: { ...p }, glow: at, light: at, box: at, rod: line },
+    screen: REF_SCREEN,
+  } as unknown as Frame);
+  discharges();
+  return drawn;
+}
+
+test("a player's shot lights the muzzle and the hit, and nothing on its way between them", () => {
+  for (const kind of ['Crimson', 'Jovian', 'Saturnian', 'Dorset', 'Gatling'] as const) {
+    let [muzzle, struck] = [0, 0];
+    for (let age = 0; age < 0.6; age += 1 / 120)
+      for (const [x, y, z] of lit(kind, age)) {
+        if (Math.hypot(x - p.x, y - p.y, z - p.z) < 1) muzzle++;
+        else if (Math.hypot(x - hit.x, y - hit.y, z - hit.z) < 3) struck++;
+        else assert.fail(`${kind} draws a tracer at ${z.toFixed(1)}, ${age.toFixed(3)} s after the shot`);
+      }
+    assert.ok(muzzle > 0 && struck > 0, `${kind}: ${muzzle} at the muzzle, ${struck} at the hit`);
+  }
+});

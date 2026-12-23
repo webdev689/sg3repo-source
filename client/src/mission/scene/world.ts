@@ -241,7 +241,7 @@ export function paintWorld(c: Camera) {
       if (e.hp <= 0) {
         drawAftermath(g, e, y, soldierDirection(c.yaw, e.rifle?.facing ?? pi), blood);
       } else if (e.rifle) {
-        Hostiles.shadow(g, 'soldier', x, y, z, enemySize.soldier);
+        groundStamp(Hostiles.contactPatch(), x, 0.018, z, 0.74, 0.614, c.yaw, true);
         const wounds = blood ? surfaceFor(run.fx)?.wounds.get(e.id)?.sites : undefined;
         drawSoldier(g, e, e.rifle, t, y + 0.018, prefs.steady, wounds, patrol);
       }

@@ -2,6 +2,8 @@
 // and deposits are already in the cell. The same 60 native pixels as the standing Dorset equal 1.85 m.
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
+import { lying } from '../scene/destruction.ts';
+import { groundStamp } from '../scene/effects.ts';
 import { bloodCel } from './blood.ts';
 import { interrupt } from './aftermathFinish.ts';
 import { dressed } from './aftermathLook.ts';
@@ -98,14 +100,12 @@ function shadow(): OffscreenCanvas {
  * and any limb it takes off with it where `blood` is shown. */
 export function drawAftermath(g: G, e: Host, y: number, dir: number, blood: boolean) {
   if (!falls.shown) throw Error('Dorset reactions are still loading');
-  const floor = y + 0.018;
   const { ink, note: drift } = cell(g, falls.shown, e, dir, blood);
   const cx = e.x + drift * scale * Math.cos(g.cam.yaw);
   const cz = e.z + drift * scale * Math.sin(g.cam.yaw);
   const w = e.fall === 'gib' ? 0.32 : 0.35 + Math.min(1, e.age * 1.45) * 0.32;
-  const d = w * 0.68;
-  g.tile(shadow(), [cx - w, floor, cz - d], [cx + w, floor, cz - d], [cx + w, floor, cz + d], [cx - w, floor, cz + d]);
-  g.sprite(ink, e.x, floor - 32 * scale, e.z, 256 * scale, 128 * scale, floor + 0.004);
+  groundStamp(shadow(), cx, 0.018, cz, 2 * w, 1.36 * w, 0, true);
+  g.sprite(ink, e.x, y + 0.018 - 32 * scale, e.z, 256 * scale, 128 * scale, lying(e.x, e.z));
 }
 
 /** Each drop continues from its world-space release point even if the shooter turns. The

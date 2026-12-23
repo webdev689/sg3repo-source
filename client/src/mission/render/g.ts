@@ -83,9 +83,6 @@ export interface G {
    *  where the eye's ray meets the deck, so claws reaching toward the camera stay in front of the floor. */
   sprite(canvas: Picture, x: number, y: number, z: number, w: number, h: number, deck?: number): void;
   glow(x: number, y: number, z: number, r: number, color: Colour, intensity?: number): void;
-  /** A soft line of light that faces the eye: `near` metres to each side and `from` as bright at `p`, `far` and `to`
-   *  at `q`. */
-  streak(p: Point, q: Point, near: number, far: number, color: Colour, from?: number, to?: number): void;
   /** Draws the frame. */
   end(): void;
 }

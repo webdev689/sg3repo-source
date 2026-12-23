@@ -10,22 +10,22 @@ import { Hostiles } from './elsewhere.ts';
 import { flickerGround, dryTime, surfaceFor, type Cut } from './trauma.ts';
 import { g, outside, prefs, run } from './frame.ts';
 import { groundStamp } from './effects.ts';
-import { craterDepth } from './destruction.ts';
-import { clamp, cos, ease, enemySize, hypot, max, min, pi, sin, stature } from './shared.ts';
+import { groundAt } from './destruction.ts';
+import { clamp, cos, ease, enemySize, max, min, pi, sin, stature } from './shared.ts';
 
 function visible(p: Spot, radius: number) {
   const x = p.x - g.cam.x,
     z = p.z - g.cam.z;
   return x * x + z * z < radius * radius && x * sin(g.cam.yaw) - z * cos(g.cam.yaw) > -2;
 }
-function deck(p: Spot) {
-  return outside() && hypot(p.x, p.z + 101) < 1.83 ? 0.125 : 0.026;
+/** How far blood lies over the ground, metres. */
+const film = 0.026;
+function ground(p: Spot) {
+  return outside() ? groundAt(p.x, p.z) : deckLevel(run.ramps ?? [], p.x, p.z);
 }
-function floor(p: Spot) {
-  return deck(p) + (outside() ? -craterDepth(p.x, p.z) : deckLevel(run.ramps ?? [], p.x, p.z));
-}
+const floor = (p: Spot) => film + ground(p);
 function lay(c: Picture, p: Spot, size: number, yaw = 0, rise = 0) {
-  groundStamp(c, p.x, deck(p) + rise, p.z, c.width * size, c.height * size * 1.55, yaw, outside());
+  groundStamp(c, p.x, film + rise, p.z, c.width * size, c.height * size * 1.55, yaw, outside());
 }
 
 // A vertical sheet along the original tangent, never a spray that turns with the camera.
@@ -151,8 +151,8 @@ export function severedPart(
   const lateral = offset + flight.across;
   const x = pose.x + lateral * cos(yaw) + flight.forward * sin(yaw);
   const z = pose.z + lateral * sin(yaw) - flight.forward * cos(yaw);
-  const base = floor({ x, z }) - deck({ x, z });
-  const y = base + flight.lift + (pose.y - (floor(e) - deck(e))) * (1 - ease(e.age / 0.48));
+  const base = ground({ x, z });
+  const y = base + flight.lift + (pose.y - ground(e)) * (1 - ease(e.age / 0.48));
   const radius = (kind === 'skitter' ? 0.52 : 0.4) * (1 - 0.4 * flight.lift);
   groundStamp(Hostiles.contactPatch(), x, 0.018, z, radius, radius * 0.54, yaw, outside());
   g.sprite(

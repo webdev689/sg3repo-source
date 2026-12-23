@@ -52,9 +52,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
   ([[The Long Guns Get Human Arms, Shaded by Claude]]). Barrage is loaded low on the screen, round by round
   ([[Barrage Is Loaded Low, Round by Round]]).
-- **Every gun's shot has its own flash, trail, light and strike** ([[Every Gun's Shot Has Its Own Look]]). The sniper
-  scopes blur the world around them, and first person sees wider
-  ([[Sniper Scopes Blur the World Around Them, and First Person Sees Wider]]).
+- **Every gun's shot has its own flash, light and strike** ([[Every Gun's Shot Has Its Own Look]]), and the player's
+  show no tracer ([[The Player's Guns Show No Tracers]]). The sniper scopes blur the world around them, and first person
+  sees wider ([[Sniper Scopes Blur the World Around Them, and First Person Sees Wider]]).
 - **Players see each other in Sol Court**, up to 16 in a city and another city when one fills ([[The Shared City]]), and
   each plays their own story in a room of their own, so no one is turned away for others playing ([[The Server]]). What
   the audit of 23 December left is under that note's Limits.
