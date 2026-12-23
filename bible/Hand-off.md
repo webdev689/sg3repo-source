@@ -79,8 +79,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   costs is in [[What the Vessel Unlocks and Upgrades]].
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
-  and chooses what is developed next. Neither can be driven in the game yet. How they go in is talked through once all
-  are developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to be built,
+  and chose airstrikes next, starting with Strike ([[Airstrikes Are Developed Next, Starting With Strike]]). Strike's
+  private page is up for the owner to try; still the owner's to say: how it arrives, its size and harm, and whether it
+  takes the Kinetic strike's place. None of these is in the game yet. How they go in is talked through once all are
+  developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to be built,
   and [[Vehicles Come Down From Orbit as the Meerkat Does]].
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
