@@ -98,7 +98,6 @@ test('the held tool follows the shared weapon and traversal offsets until braced
     draw(idle, { ...state, motion: { ...motion, kind: 'boost', tick: 15 } }).images[0]!.shifts[1],
     [11, 21],
   );
-  assert.equal(draw(idle, { ...state, outsideView: true }).images.length, 0);
   for (const kind of ['mantle', 'climb'] as const)
     assert.equal(draw(idle, { ...state, motion: { ...motion, kind } }).images.length, 0);
 });

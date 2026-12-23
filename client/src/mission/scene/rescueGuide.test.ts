@@ -107,21 +107,6 @@ test('a fresh search points at Hale, then back and left to safe ground', () => {
   assert.ok(mark && mark.y < 211 + edge.b);
 });
 
-test('the carry pin clears the close passenger without changing the horizontal bearing', () => {
-  const point = { x: 383, y: 271, k: 180, depth: 2 };
-  for (const touch of [true, false]) {
-    const normal = rescueMarker(point, edge, touch)!;
-    const close = rescueMarker(point, edge, touch, true)!;
-    assert.equal(normal.y, 271);
-    assert.equal(close.x, normal.x);
-    assert.ok(close.y >= edge.t + 160 && close.y + 12 < edge.h / 2);
-    // Keep tracking the actual shelter until Hale would cover the arrow.
-    const high = { ...point, y: 154 };
-    assert.equal(rescueMarker(high, edge, touch, true)?.y, high.y);
-    assert.equal(rescueMarker({ ...point, depth: -1 }, edge, touch, true), null);
-  }
-});
-
 test('each prompt and its touch hit area agree on range and input device', () => {
   for (const [phase, site, range, action] of [
     ['find', fallen, 1.65, 'Carry Hale'],

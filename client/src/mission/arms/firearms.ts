@@ -4,6 +4,7 @@ import { atlas, lookup, pages, selectView, type Tile, type Firearm } from './fir
 import { equip, firing, frame, type Firing } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { gripPin, breech, handguns } from './handgunKick.ts';
+import { hipFlash } from './muzzleFlash.ts';
 import { applyFlash } from './sightFlash.ts';
 import { grip } from './traversal.ts';
 export { firearmIcon } from './firearmAtlas.ts';
@@ -91,7 +92,8 @@ function local(ctx: Context, v: Firearm, hand: number, f: Firing) {
       dy += y;
       body = special ?? body;
       eject = casing;
-      part(ctx, flash, dx, dy);
+      const [u, w] = hipFlash(f.weapon, tick);
+      part(ctx, flash, dx + u, dy + w);
     }
     part(ctx, body, dx, dy, rounds);
     if (layer) part(ctx, moving ? layer.fire[tick] : layer.held, dx, dy);

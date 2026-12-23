@@ -53,7 +53,6 @@ export function rangeTake(book: Catalog, foundry: Foundry, variant: number): Tak
       const born = start + i * interval;
       shots.push({
         born,
-        start: born,
         seed: Math.round(born * 60),
         kind: foundry,
         beam: foundry === 'Saturnian',
@@ -72,9 +71,9 @@ export function rangeTake(book: Catalog, foundry: Foundry, variant: number): Tak
 
 export function rangeFrame({ armory, shots }: Take, seconds: number, steady: boolean) {
   const time = Number.isFinite(seconds) ? Math.max(seconds, 0) % duration : 0;
-  const lastIndex = shots.findLastIndex((shot) => shot.start <= time);
+  const lastIndex = shots.findLastIndex((shot) => shot.born <= time);
   const last = shots[lastIndex];
-  const shot = last ? time - last.start : -1;
+  const shot = last ? time - last.born : -1;
   const loading = time >= unload && time < unload + armory.reload;
   const ready = time >= unload + armory.reload;
   const rounds = ready ? armory.mag : armory.mag - (lastIndex + 1);
@@ -98,9 +97,9 @@ export function rangeFrame({ armory, shots }: Take, seconds: number, steady: boo
  * missed rounds would produce a single loud volley during the wrong pose. */
 export function rangeReport({ armory, shots }: Take, after: number, seconds: number) {
   const cycle = Math.floor(seconds / duration);
-  const shot = shots.findLast((pulse) => cycle * duration + pulse.start <= seconds);
+  const shot = shots.findLast((pulse) => cycle * duration + pulse.born <= seconds);
   if (!shot) return;
-  const at = cycle * duration + shot.start;
+  const at = cycle * duration + shot.born;
   if (at <= after || seconds - at > 0.07) return;
   return { voice: 'fire' + armory.weapon + (armory.variant % 2), at };
 }

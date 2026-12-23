@@ -4,7 +4,8 @@ import type { Clip, Firearm } from './firearmAtlas.ts';
 import type { ArmoryState } from '../../platform/armory.ts';
 import type { WeaponState } from './guns.ts';
 import { guns } from './guns.ts';
-import { aimedPort, longwatch } from './sightFlash.ts';
+import { barrels } from './barrels.ts';
+import { aimedPort } from './sightFlash.ts';
 import { handguns } from './handgunKick.ts';
 import { reloadTime } from './reload.ts';
 import { usesJumpGrip } from './jump.ts';
@@ -143,71 +144,6 @@ export function handgunPort(f: Firing): Point | undefined {
   const [x, y] = f.arc?.port ?? gun.tip;
   return [x + f.dx, y + f.dy];
 }
-
-// Barrel registration in the 192 × 108 R5 cels. The projectile starts just
-// inside the painted muzzle, behind the flash. Dorset bakes its translation
-// directly into the body tiles, where the other foundries use frame offsets.
-const barrels: Record<string, [number, number, number, Point[]?]> = {
-  Claret: [110, 68, 59],
-  Sanguine: [111, 70, 59],
-  Rouge: [109, 68, 60],
-  Insurgent: [112, 71, 59],
-  Horizon: [110, 68, 57],
-  Firmament: [108, 67, 57],
-  Oracle: [105, 65, 56],
-  Warden: [108, 68, 57],
-  Furrow: [110, 68, 59],
-  Thresher: [111, 67, 59],
-  Solstice: [107, 65, 59],
-  Sickle: [110, 68, 59],
-  Sentry: [
-    110,
-    68,
-    58,
-    [
-      [0, -1],
-      [2, -3],
-      [2, -2],
-      [1, -2],
-      [1, -1],
-      [0, -1],
-      [0, 0],
-      [0, 1],
-    ],
-  ],
-  Barrage: [
-    111,
-    70,
-    58,
-    [
-      [0, -1],
-      [1, -2],
-      [1, -3],
-      [1, -2],
-      [1, -1],
-      [1, -1],
-      [0, -1],
-      [0, 0],
-      [0, 1],
-    ],
-  ],
-  Longwatch: longwatch,
-  Breacher: [
-    110,
-    68,
-    58,
-    [
-      [0, -2],
-      [1, -5],
-      [1, -6],
-      [1, -5],
-      [1, -4],
-      [1, -2],
-      [0, -1],
-      [1, 1],
-    ],
-  ],
-};
 
 export function firearmPort(f: Firing, view: Firearm): Point | undefined {
   const barrel = barrels[f.weapon];

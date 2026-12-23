@@ -30,17 +30,11 @@ test('releasing the control returns to a silent prompt without playing the loss 
   assert.equal(d.read(scene('loss', 5.1), false).note, null);
 });
 
-test('carrying uses the same heading as the controls and steady mode removes the blast kick', () => {
+test('the set-down leads into the blast’s first frame and steady mode removes its kick', () => {
   const camera = (phase: RescueState['phase'], age: number, steady: boolean) =>
     rescueCamera(scene(phase, age) as unknown as Run, steady);
-  const lift = camera('lift', 2.1, false)!;
-  const shoulder = camera('carry', 0, false)!;
-  for (const key of ['x', 'y', 'z', 'yaw', 'pitch', 'fov'] as const) assert.equal(lift[key], shoulder[key]);
-  const turning = scene('carry', 1.1) as unknown as Run;
-  turning.p.yaw = -2.3;
-  turning.p.pitch = -0.42;
-  assert.equal(rescueCamera(turning, false)?.yaw, -2.3);
-  assert.equal(rescueCamera(turning, true)?.pitch, -0.42);
+  for (const phase of ['lift', 'carry'] as const) assert.equal(camera(phase, 1, false), undefined);
+  assert.deepEqual(camera('lower', 1.4, false), camera('blast', 0, false));
   assert.deepEqual(camera('blast', 0.43, true), camera('blast', 0.6, true));
   assert.notDeepEqual(camera('blast', 0.43, false), camera('blast', 0.6, false));
 });

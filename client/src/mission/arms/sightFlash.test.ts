@@ -1,41 +1,30 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aimedPort, registerFlash } from './sightFlash.ts';
+import { aimedPort, aperture } from './sightFlash.ts';
 import { firing, firearmPort } from './firearmMotion.ts';
 import type { Firearm } from './firearmAtlas.ts';
 
 const patch = () => new Uint8ClampedArray(96 * 80 * 4);
 const pos = (x: number, y: number) => ((y - 24) * 96 + x - 48) * 4;
 const get = (p: Uint8ClampedArray, x: number, y: number) => [...p.subarray(pos(x, y), pos(x, y) + 4)];
-const empty = [0, 0, 0, 0];
 const hot = [255, 251, 234, 255];
 const dot = [255, 70, 25, 255];
 
-test('only the long scope takes Longwatch rim reflections. The first two native flashes stay behind the post', () => {
+test('the first two native Longwatch flashes turn down the bore behind the post, and the hip cel keeps its own', () => {
   const idle = patch(),
-    source = patch();
-  source.set(hot, pos(108, 65));
-  source.set(hot, pos(105, 65));
-  const rim = [255, 229, 158, 255];
-  for (const sight of [0, 1, 2, 3]) {
-    const image = patch();
-    image.set(rim, pos(52, 62));
-    image.set(rim, pos(94, 100));
-    image.set(dot, pos(96, 58));
-    idle.set(dot, pos(96, 58));
-    const original = image.slice();
-    registerFlash('Longwatch', sight, 0, image, idle, source);
-    if (sight === 3) assert.deepEqual(image, original);
-    else {
-      assert.deepEqual(get(image, 52, 62), empty);
-      assert.deepEqual(get(image, 94, 100), empty);
-      assert.deepEqual(get(image, 96, 58), dot);
-      assert.deepEqual(get(image, 94, 57), hot);
-      registerFlash('Longwatch', sight, 2, original, idle, source);
-      assert.deepEqual(get(original, 94, 57), empty);
-    }
-  }
-  assert.deepEqual(get(source, 108, 65), hot);
+    hip = patch();
+  hip.set(hot, pos(108, 65));
+  hip.set(hot, pos(105, 65));
+  hip.set([120, 130, 140, 255], pos(104, 65));
+  idle.set(dot, pos(96, 58));
+  const aimed = idle.slice();
+  aperture(aimed, hip, 0);
+  assert.deepEqual(get(aimed, 96, 58), dot);
+  assert.deepEqual(get(aimed, 94, 57), hot);
+  assert.deepEqual(get(hip, 108, 65), hot);
+  let lit = 0;
+  for (let i = 3; i < aimed.length; i += 4) if (aimed[i]) lit++;
+  assert.equal(lit, 2, 'the metal beside the flash stays at the hip');
 });
 
 test('Longwatch lifts the post and bore together on the original shot clock, with a fixed 2.25× lens', () => {
@@ -143,23 +132,4 @@ test('a raised sight and its moving post register the actual tracer in normal an
   assert.deepEqual(aimedPort('Solstice', 3, 2, 59), [96, 59]);
   assert.deepEqual(aimedPort('Solstice', 1, 2, 59), [97, 56]);
   assert.deepEqual(aimedPort('Thresher', 0, 3, 59), [95, 56]);
-});
-
-test('Jovian spray and the Breacher flash move once, with no copy left behind or spill across the reticle', () => {
-  for (const [weapon, sight, tick, x, y] of [
-    ['Oracle', 2, 1, 93, 49],
-    ['Breacher', 0, 0, 89, 61],
-  ] as const) {
-    const image = patch(),
-      idle = patch();
-    image.set(hot, pos(x, y));
-    image.set(hot, pos(x + 1, y));
-    idle.set(dot, pos(97, weapon === 'Oracle' ? 60 : 59));
-    image.set(dot, pos(97, 59));
-    registerFlash(weapon, sight, tick, image, idle);
-    assert.deepEqual(get(image, x, y), empty);
-    assert.deepEqual(get(image, 96, 59), hot);
-    assert.deepEqual(get(image, 97, 59), dot);
-    assert.deepEqual(get(image, 99, 69), empty);
-  }
 });

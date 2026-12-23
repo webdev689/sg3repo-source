@@ -2,7 +2,6 @@
 // floating icon.
 import type { ArmoryState } from '../../platform/armory.ts';
 import type { G } from '../render/g.ts';
-import { warmActor } from '../crew/actorPose.ts';
 import { firearmIcon, selectView } from './firearmAtlas.ts';
 import { equip } from './firearmMotion.ts';
 import { guns } from './guns.ts';
@@ -17,7 +16,6 @@ function carrier(gun: string, armory?: ArmoryState) {
   const name = arm?.weapon ?? guns[gun]?.name;
   if (!name || gun === 'Gatling') return pickups[gun];
   const sight = arm?.sight ?? 0;
-  warmActor(gun, arm);
   selectView(name, sight);
   return mountedIcon(name, sight) ?? pickups[gun];
 }

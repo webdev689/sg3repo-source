@@ -5,7 +5,7 @@ import type { Consumable } from './consumable.ts';
 import type { Edges } from '../scene/screen.ts';
 
 type Surface = OffscreenCanvasRenderingContext2D;
-type View = { steady?: boolean; damageFlash?: number; outsideView?: boolean };
+type View = { steady?: boolean; damageFlash?: number };
 /** The simulation time of a successful grant, in seconds. */
 export type UtilityConfirmation = { kind: Consumable['kind']; at: number };
 
@@ -16,7 +16,7 @@ export function drawUtilityEffect(
   source: UtilityConfirmation | null,
   prefs: View = {},
 ) {
-  if (!source || prefs.outsideView || run.dead || run.p.hp <= 0) return false;
+  if (!source || run.dead || run.p.hp <= 0) return false;
   const age = run.t - source.at;
   const strength = clamp(prefs.damageFlash ?? 1);
   if (!(age > 0 && age < 0.68) || !strength) return false;

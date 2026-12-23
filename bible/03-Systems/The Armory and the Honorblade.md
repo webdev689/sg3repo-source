@@ -19,6 +19,9 @@ code:
   - client/src/mission/arms/firearms.ts
   - client/src/mission/arms/firearmAtlas.ts
   - client/src/mission/arms/firearmMotion.ts
+  - client/src/mission/arms/barrels.ts
+  - client/src/mission/arms/muzzleFlash.ts
+  - client/src/mission/arms/muzzleFlash.test.ts
   - client/src/mission/arms/firearmMotion.test.ts
   - client/src/mission/arms/handgunKick.ts
   - client/src/mission/arms/kick.ts
@@ -86,6 +89,11 @@ with the Honorblade.
 - **Aimed fire** registers the tracer and light to the fitted barrel as the sights move. The Longwatch's
   lower rim reflection belongs only to its long scope. Local corrections run as the active sight is decoded,
   leaving the shared Armory sheets intact.
+- **A muzzle flash burns on its own barrel**, from the hip and down the sights alike. `barrels.ts` holds each long gun's
+  muzzle and bore. The Jovian hip flashes sit off their muzzles in the art, and the aimed art of the Jovian and
+  Saturnian long guns and the Breacher shows no flash or one off the bore. `muzzleFlash.ts` finds the core of each
+  flash and puts the gun's own hip flash on the bore, behind the glass, the post and the reticle. A Saturnian beam
+  runs straight ahead down the sights, so only its burst shows. The other guns' art already lines up.
 - **The player's outfit** comes from the same Commander rig before and after pickup. The R5, HipFire and Traversal
   exports record each pose's joints and mark the visible cloth. The game fits the saved outfit to those joints,
   preserving the hands, weapon, muzzle and effects. Background soldiers retain their foundry uniforms.
@@ -125,10 +133,10 @@ with the Honorblade.
   separates the affected part on the existing death frames and lands it on the deck. Turning the camera
   leaves the direction of the strike intact. Flickers keep their shatter and the Bulwark keeps its armour.
 - **The art** comes from the `armory` pack, volume 13 on the handoff's release: `derive_armory.py` and its Node and
-  Python companions bake the weapons, icons, sights, cues, blade and third-person actors into `derived/armory/`,
-  which the art Worker serves. In first person only the fitted sight's pages are decoded, from one file; in third
-  person only its actor is fetched, and one that fails to download is asked for again after 5 s, the usual pose drawn
-  meanwhile. The commander's hands and the utility slot's pictures that fail are asked for again the same way.
+  Python companions bake the weapons, icons, sights, cues, blade and third-person actors into `derived/armory/`, which
+  the art Worker serves. In first person only the fitted sight's pages are decoded, from one file. The third-person
+  actors have no caller ([[Carrying Someone Is Always in Third Person]]). The commander's hands and the utility slot's
+  pictures that fail are asked for again the same way.
 
 ## Limits
 

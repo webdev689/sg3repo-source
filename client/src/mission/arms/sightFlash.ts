@@ -1,23 +1,10 @@
 // Registration of the front post in Armory v13 R5. The first frame of the Jovian
 // and Saturnian clips is a blank exposure. The opaque scopes have a fixed eye.
 import type { Firearm, GunAtlas, Tile } from './firearmAtlas.ts';
+import { barrels } from './barrels.ts';
+import { aimFlash, cel, clearFlash, hasBurst } from './muzzleFlash.ts';
 
 type Point = [number, number];
-export const longwatch: [number, number, number, Point[]] = [
-  108,
-  66,
-  58,
-  [
-    [0, -1],
-    [2, -5],
-    [2, -7],
-    [1, -5],
-    [1, -3],
-    [1, -2],
-    [0, -1],
-    [0, 1],
-  ],
-];
 const rest: Point = [0, 0];
 // Solstice and Longwatch use the same rigid lift. Longwatch starts on
 // ignition, while Solstice leads with a blank cel.
@@ -66,9 +53,8 @@ const rgb = (data: Uint8ClampedArray, i: number) => (data[4 * i]! << 16) | (data
 const alpha = (data: Uint8ClampedArray, i: number) => data[4 * i + 3]!;
 const words = (data: Uint8ClampedArray) => new Uint32Array(data.buffer, data.byteOffset, data.byteLength / 4);
 
-// Breacher uses a single flash offset seven pixels left on all three sights.
-// Its palette differs under the two coated lenses. Leave metal, smoke from the
-// action, ejected shells and the front blade in their original positions.
+// The Dorset flash is painted into the gun's own cels, so its colours tell it from the metal, the smoke, the ejected
+// shells and the front blade. The two coated lenses tint them.
 const flare = new Set([
   0xffe9a4, 0xe46226, 0xffc962, 0xfffbea, 0xff9639, 0xf9e4a2, 0xdf6229, 0xf9c563, 0xf9f5e6, 0xf9943b, 0xf9e3a2,
   0xdf6128, 0xf9c462, 0xf9f5e5, 0xf9933b,
@@ -76,9 +62,9 @@ const flare = new Set([
 // R5 gives Longwatch a reflected rim in place of any frontal flash. For its
 // open sights turn the first two hip-fire exposures down the bore. The post,
 // reticle and glass frame stay in front. Preserve the recorded 20 ms spacing.
-function aperture(data: Uint8ClampedArray, source: Uint8ClampedArray, tick: number) {
-  const [x, y, bore, frames] = longwatch;
-  const [dx, dy] = frames[tick]!;
+export function aperture(data: Uint8ClampedArray, source: Uint8ClampedArray, tick: number) {
+  const [x, y, bore, frames] = barrels.Longwatch!;
+  const [dx, dy] = frames![tick]!;
   const dst = words(data),
     src = words(source);
   for (let row = -18; row <= 2; row++)
@@ -91,68 +77,7 @@ function aperture(data: Uint8ClampedArray, source: Uint8ClampedArray, tick: numb
       if (alpha(data, j) < 100) dst[j] = src[i]!;
     }
 }
-// Measured origin of the first luminous cel relative to the barrel. The
-// taller sights expose more of the Jovian cap. Its leading edge masks the
-// bottom of the flash. The two smaller frames have no spray behind glass.
-function displacement(weapon: string, sight: number, tick: number): Point | undefined {
-  switch (weapon) {
-    case 'Oracle':
-      return [3, sight ? 10 : 7];
-    case 'Warden':
-      return [1, sight ? 8 : 5];
-    case 'Horizon':
-      return sight ? undefined : [tick === 2 ? 0 : 1, 9];
-    case 'Firmament':
-      return sight ? undefined : [tick === 2 ? 1 : 0, 9];
-    case 'Breacher':
-      return [7, -2];
-    default:
-      return;
-  }
-}
-export function registerFlash(
-  weapon: string,
-  sight: number,
-  tick: number,
-  data: Uint8ClampedArray,
-  idle: Uint8ClampedArray,
-  source?: Uint8ClampedArray,
-) {
-  if (weapon === 'Longwatch') {
-    if (sight !== 3 && tick >= 0) {
-      data.set(idle);
-      if (source && tick < 2) aperture(data, source, tick);
-    }
-    return;
-  }
-  const shift = displacement(weapon, sight, tick);
-  if (!shift) return;
-  const [x, y] = post(weapon, sight, tick);
-  const travel = x + y * width;
-  const raw = words(data),
-    background = words(idle);
-  const moved = shift[0] + shift[1] * width;
-  const moving: number[] = [];
-  // A Jovian lens and the entire receiver share an integer shift. Subtract
-  // that exact rest cel to separate only luminous pixels behind the front post.
-  for (let row = 30; row < 68; row++)
-    for (let col = 76; col < 116; col++) {
-      const i = at(col, row),
-        behind = i - travel;
-      if (alpha(data, i) < 210) continue;
-      if (weapon === 'Breacher') {
-        if (col < 80 || col > 104 || row < 48 || !flare.has(rgb(data, i))) continue;
-      } else if (alpha(idle, behind) >= 180) continue;
-      moving.push(i, raw[i]!);
-      raw[i] = background[behind]!;
-    }
-  for (let j = 0; j < moving.length; j += 2) {
-    const i = moving[j]!;
-    if (alpha(idle, i - travel + moved) < 180) raw[i + moved] = moving[j + 1]!;
-  }
-}
-
-const patches = new Map<Tile, OffscreenCanvas>();
+const patches = new Map<Tile, { canvas: OffscreenCanvas; x: number; y: number }>();
 type Read = (tile: Tile, x?: number, y?: number, w?: number, h?: number) => OffscreenCanvasRenderingContext2D;
 
 // The Longwatch ready sheets include the three poses of the spent case.
@@ -181,7 +106,8 @@ function prepareLongwatch(view: Firearm, sight: number, read: Read) {
     let image = idle;
     if (tick < 2 && hip) {
       image = ctx.createImageData(width, rows);
-      registerFlash('Longwatch', sight, tick, image.data, idle.data, read(hip).getImageData(0, 0, width, height).data);
+      image.data.set(idle.data);
+      aperture(image.data, read(hip).getImageData(0, 0, width, height).data, tick);
     }
     ctx.putImageData(image, dx, dy);
     // Continue the bottom edge in perspective only where the lift exposes
@@ -198,7 +124,7 @@ function prepareLongwatch(view: Firearm, sight: number, read: Read) {
       surface.putImageData(casing, 0, 0);
       ctx.drawImage(surface.canvas, outX - left, outY - top);
     }
-    patches.set(view.aim.cells[tick]!, canvas);
+    patches.set(view.aim.cells[tick]!, { canvas, x: left, y: top });
   }
 }
 export function prepareFlashes(
@@ -210,30 +136,50 @@ export function prepareFlashes(
 ) {
   patches.clear();
   const watch = weapon === 'Longwatch' && sight !== 3;
-  if (!watch && !displacement(weapon, sight, 1)) return;
+  // Solstice's long scope is opaque and shows its own shot.
+  if (!watch && (!hasBurst(weapon) || (weapon === 'Solstice' && sight === 3))) return;
   function read(tile: Tile, l = left, t = top, w = width, h = height) {
     const [id, x, y] = tile;
-    const [page, u, v] = art.at[id]!;
+    const [page, u, v, W, H] = art.at[id]!;
     const c = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!;
-    c.drawImage(pages.get(page)!, u + l - x, v + t - y, w, h, 0, 0, w, h);
+    c.drawImage(pages.get(page)!, u, v, W, H, x - l, y - t, W, H);
     return c;
   }
   if (watch) return prepareLongwatch(view, sight, read);
-  const idle = read(view.rest.cells[0]!).getImageData(0, 0, width, height).data;
-  const first = weapon === 'Breacher' ? 0 : 1;
-  for (let i = first; i < first + 3; i++) {
-    const tile = view.aim.cells[i]!;
-    const c = read(tile);
-    const pixels = c.getImageData(0, 0, width, height);
-    registerFlash(weapon, sight, i, pixels.data, idle);
-    c.putImageData(pixels, 0, 0);
-    patches.set(tile, c.canvas);
+  const whole = (tile: Tile) => read(tile, 0, 0, cel.width, cel.height).getImageData(0, 0, cel.width, cel.height);
+  const idle = whole(view.rest.cells[0]!).data;
+  for (const [tick, tile] of view.aim.cells.entries()) {
+    const frame = view.fire.frames[tick];
+    // Breacher's flash lasts three cels of a clip whose every cel is the whole gun.
+    const baked = weapon === 'Breacher' && tick < 3 ? frame?.[4] : undefined;
+    const source = baked ?? frame?.[2];
+    if (!tile || !source) continue;
+    const image = whole(tile),
+      hip = whole(source).data;
+    const bore = aimedPort(weapon, sight, tick, barrels[weapon]![2]);
+    if (baked) {
+      for (let i = 0; i < hip.length / 4; i++) if (!flare.has(rgb(hip, i))) hip[4 * i + 3] = 0;
+      // The climbing sight uncovers painted flash on both sides of its post that the resting one would cover.
+      for (let v = 0; v <= 9; v++)
+        for (let u = -16; u <= 16; u++) {
+          const i = (bore[1] + v) * cel.width + bore[0] + u;
+          if (Math.abs(u) > 3 && flare.has(rgb(image.data, i))) image.data[4 * i + 3] = 0;
+        }
+    }
+    // The arms and feeds beside the other receivers move on their own.
+    clearFlash(image.data, idle, post(weapon, sight, tick), (i, x, y) =>
+      baked ? flare.has(rgb(image.data, i)) : y - bore[1] <= 9 || Math.abs(x - bore[0]) <= 20,
+    );
+    aimFlash(weapon, tick, image.data, hip, bore);
+    const canvas = new OffscreenCanvas(cel.width, cel.height);
+    canvas.getContext('2d')!.putImageData(image, 0, 0);
+    patches.set(tile, { canvas, x: 0, y: 0 });
   }
 }
 export function applyFlash(c: OffscreenCanvasRenderingContext2D, tile: Tile) {
   const patch = patches.get(tile);
   if (patch) {
-    c.clearRect(left, top, patch.width, patch.height);
-    c.drawImage(patch, left, top);
+    c.clearRect(patch.x, patch.y, patch.canvas.width, patch.canvas.height);
+    c.drawImage(patch.canvas, patch.x, patch.y);
   }
 }

@@ -40,7 +40,7 @@ export function drawConsumable(
   edge: Edges,
 ) {
   const move = state.motion?.kind;
-  if (state.outsideView || move === 'climb' || move === 'mantle') return false;
+  if (move === 'climb' || move === 'mantle') return false;
   const hand = state.tone ?? state.skin;
   if (carry.kind === 'medkit' && (hand === 'Bionic' || hand === 6)) return false;
   const track = tracks[carry.phase];

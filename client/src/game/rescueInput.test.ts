@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MISSION_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
-import { setFrame, type Frame } from '../mission/scene/frame.ts';
-import { edges, REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
+import type { Camera } from '../mission/render/g.ts';
+import type { Run } from '../mission/run.ts';
+import { outsideView, setFrame, type Frame } from '../mission/scene/frame.ts';
+import { missionView } from '../mission/scene/perspective.ts';
+import { rescueCamera } from '../mission/scene/rescueCamera.ts';
+import { REF_SCREEN } from '../mission/scene/screen.ts';
+import { angle } from '../mission/scene/shared.ts';
 import { spot, touchButtons } from '../mission/scene/touch.ts';
-import { viewControl } from '../mission/scene/viewControl.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { missionFrom } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
@@ -84,129 +88,60 @@ const downPad = (held: boolean): Pad => {
   return { standard: true, pressed, buttons: pressed.map(Number), axes: [] };
 };
 
-test('V and D-pad down switch once per press through lift, carry and set-down, never during the blast', () => {
-  const { shell, send, tick, walk, phase } = start();
-  assert.equal(shell.thirdPerson, false);
-  walk(35, 0, 1);
-  send(key(true), key(false));
-  tick();
-  assert.equal(phase(), 'lift');
-  send(cameraKey, { ...cameraKey, repeat: true }, { ...cameraKey, down: false });
-  assert.equal(shell.thirdPerson, true);
-  assert.deepEqual(shell.take(), {});
-  walk(130);
-  assert.equal(phase(), 'carry');
-  assert.equal(tick(downPad(true)).acts, undefined);
-  tick(downPad(true));
-  assert.equal(shell.thirdPerson, false);
-  tick(downPad(false));
-  walk(130, -1, -1);
-  send(key(true), key(false));
-  tick();
-  assert.equal(phase(), 'lower');
-  tick(downPad(true));
-  assert.equal(shell.thirdPerson, true);
-  walk(135);
-  assert.equal(phase(), 'blast');
-  send(cameraKey);
-  assert.equal(shell.thirdPerson, true);
-});
-
-test('camera switches preserve held sights and input focus stays with the wrist, pause and cutaways', () => {
+test('V and D-pad down change nothing in the field, the bay or on deck', () => {
   const { shell, send } = start();
-  const playing = { ...shell.run!, step: 'breach' as const, rescue: null, gun: 'Crimson' as const };
-  shell.run = playing;
-  const toggle = () => send(cameraKey, { ...cameraKey, down: false });
-  send({ ...cameraKey, key: 'k', code: 'KeyK' });
-  toggle();
-  assert.equal(controls(shell, null).aim, true);
-  assert.equal(shell.thirdPerson, true);
-  assert.deepEqual(shell.take(), {});
-  shell.wristKey('m');
-  assert.equal(shell.wrist.active, true);
-  toggle();
-  controls(shell, downPad(true));
-  assert.equal(shell.thirdPerson, true);
-  shell.wrist.reset();
-  shell.togglePause();
-  toggle();
-  controls(shell, downPad(false));
-  controls(shell, downPad(true));
-  assert.equal(shell.thirdPerson, true);
-  shell.togglePause();
-  controls(shell, downPad(true));
-  assert.equal(shell.thirdPerson, true);
-  shell.run = { ...playing, step: 'meeting' };
-  toggle();
-  assert.equal(shell.thirdPerson, true);
-  shell.run = { ...playing, step: 'orbit' };
-  toggle();
-  assert.equal(shell.thirdPerson, false);
-});
-
-test('an unlocked camera click never fires and a locked shot never changes the view', () => {
-  const { shell, send } = start();
-  shell.run = { ...shell.run!, step: 'breach', rescue: null, gun: 'Crimson' };
-  setFrame({ run: shell.run, screen: REF_SCREEN, touchMode: false, padMode: false } as unknown as Frame);
-  const click = { kind: 'pointer', phase: 'down', id: 1, type: 'mouse', button: 0, x: 727, y: 69 } as const;
-  send(click, { ...click, phase: 'up' });
-  assert.equal(shell.thirdPerson, true);
-  assert.deepEqual(shell.take(), {});
-  send({ kind: 'lock', held: true }, click, { ...click, phase: 'up' });
-  assert.equal(shell.thirdPerson, true);
-  assert.deepEqual(shell.take(), { fire: true });
-});
-
-test('the camera tap stays inside the safe area and leaves an independent Use hold intact', () => {
-  const { shell, send, tick, phase } = bay();
-  const [x, y] = spot(touchButtons().find((button) => button[4] === 'e')!);
-  const use = { kind: 'pointer', phase: 'down', id: 1, type: 'touch', button: 0, x, y } as const;
-  send(use);
-  assert.equal(tick().interact, true);
-  for (const size of [
-    { width: 1280, height: 720, ratio: 2 },
-    { width: 1024, height: 768, ratio: 1 },
-    { width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] as const },
-    { width: 3440, height: 1440, ratio: 1 },
-  ]) {
-    const screen = screenOf(size);
-    const edge = edges(screen);
-    const labels: string[] = [];
-    let centerX = 0,
-      centerY = 0;
-    const ctx = {
-      save() {},
-      restore() {},
-      strokeRect() {},
-      fillRect() {},
-      beginPath() {},
-      arc() {},
-      fill() {},
-      translate(x: number, y: number) {
-        centerX = x;
-        centerY = y;
-      },
-      fillText(text: string) {
-        labels.push(text);
-      },
-    };
-    setFrame({ run: shell.run, screen, touchMode: true, ctx } as unknown as Frame);
-    const previous: boolean = shell.thirdPerson;
-    viewControl(previous);
-    assert.deepEqual(labels, [previous ? '3P' : '1P']);
-    assert.ok(centerX + 29 <= 711 + edge.r && centerY - 26 >= 56 + edge.t);
-    const tap = {
-      ...use,
-      id: 2,
-      x: (centerX * size.width) / screen.width / size.ratio,
-      y: (centerY * size.height) / screen.height / size.ratio,
-    };
-    hear(shell, [tap, { ...tap, phase: 'up' }], size);
-    assert.equal(shell.thirdPerson, !previous);
-    assert.equal(shell.touches.size, 1);
-    assert.equal(tick().interact, true);
-    assert.equal(phase(), 'revive');
+  const field = { ...shell.run!, step: 'breach' as const, rescue: null, gun: 'Crimson' as const };
+  for (const run of [shell.run!, field, { ...field, step: 'orbit' as const, gun: null }]) {
+    shell.run = run;
+    send(cameraKey, { ...cameraKey, down: false });
+    controls(shell, downPad(true));
+    controls(shell, downPad(false));
+    assert.deepEqual(shell.take(), {});
+    assert.equal(shell.route, '');
   }
+});
+
+test('the whole carry is seen from outside, and the lens never jumps from the lift to the blast', () => {
+  const { shell, send, tick, walk, phase } = start();
+  const world = {};
+  let last: Camera | undefined;
+  let outside = 0;
+  function look() {
+    const run = shell.run!;
+    const frame = { run, prefs: { steady: false }, profile: {}, g: world, screen: REF_SCREEN } as unknown as Frame;
+    setFrame(frame);
+    const lens = missionView(rescueCamera(run as unknown as Run, false) ?? run.p, frame);
+    const moved = last ? Math.hypot(lens.x - last.x, lens.y - last.y, lens.z - last.z) : 0;
+    const turned = last ? Math.abs(angle(lens.yaw - last.yaw)) : 0;
+    assert.ok(moved < 0.5 && turned < 0.2, `${phase()} at ${run.rescue?.age} moved ${moved}, turned ${turned}`);
+    last = { ...lens };
+    outside = outsideView ? outside + 1 : 0;
+  }
+  const play = (ticks: number, x = 0, z = 0) => {
+    for (let i = 0; i < ticks; i++) {
+      walk(1, x, z);
+      look();
+    }
+  };
+  const use = () => {
+    send(key(true), key(false));
+    tick();
+    look();
+  };
+  play(35, 0, 1);
+  assert.deepEqual([phase(), outsideView], ['find', false]);
+  use();
+  play(24);
+  assert.deepEqual([phase(), outsideView], ['lift', true]);
+  outside = 0;
+  play(101);
+  play(130, -1, -1);
+  use();
+  assert.equal(phase(), 'lower');
+  play(112);
+  assert.deepEqual([phase(), outside], ['lower', 101 + 130 + 1 + 112], 'outside for every frame of the carry');
+  play(3);
+  assert.deepEqual([phase(), outsideView], ['blast', false]);
 });
 
 test('E is a continuous hold. A quick tap, repeated keydown or blur cannot lock it on', () => {

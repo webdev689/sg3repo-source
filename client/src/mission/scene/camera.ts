@@ -2,7 +2,7 @@
 // the beacon's cast, the frag's wrist and shoulder, the recoil and the aim's zoom.
 import { surveyTime } from '../field/survey.ts';
 import { scopeZoom } from '../arms/firearms.ts';
-import { impulse, recoilLens, recoilPixels, shotsFor, sustained } from '../arms/kick.ts';
+import { recoilLens, recoilPixels, shotsFor } from '../arms/kick.ts';
 import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
 import { rescueCamera } from './rescueCamera.ts';
@@ -40,7 +40,7 @@ export function glide(points: readonly Stop[], f: number): Camera {
 }
 
 /** The camera of this frame. */
-export function camera(): Camera & { shoulder?: Camera } {
+export function camera(): Camera {
   const { step: s, p, t, age: u, aim, shake, gun } = run;
   const stable = prefs.steady;
   const deck = profile?.intro && onDeck(s);
@@ -122,15 +122,5 @@ export function camera(): Camera & { shoulder?: Camera } {
   const floor = max(0, (gun === 'Gatling' ? 0.073 : 0.05) - 1.28 * (t - last.born));
   const impact = Math.abs(shake - floor) < 1e-6 ? 0 : bump;
   const lens = recoilLens(eye.pitch + impact * 0.65, fov, recoilPixels(state, shots, t, strength));
-  const view = { ...eye, yaw: eye.yaw + impact + lens.yaw, pitch: lens.pitch };
-  if (sustained(state)) return view;
-  const kick = impulse(state, fov, shots, t);
-  return {
-    ...view,
-    shoulder: {
-      ...eye,
-      yaw: eye.yaw + bump + strength * kick.yaw,
-      pitch: eye.pitch + bump * 0.65 + strength * kick.pitch,
-    },
-  };
+  return { ...eye, yaw: eye.yaw + impact + lens.yaw, pitch: lens.pitch };
 }

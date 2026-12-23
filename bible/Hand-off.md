@@ -41,6 +41,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Connection]], [[The Game Thread]]).
 - **ChatGPT's Boost gauge and damage numbers** ([[The Hollow Orbit's Parts]], [[The Armory and the Honorblade]]): the
   fitted pack's charge above the weapons, and what each hit dealt, with its own switch in Settings.
+- **Carrying someone is always in third person, and nothing switches the view**
+  ([[Carrying Someone Is Always in Third Person]]). Every gun's flash burns on its own barrel, from the hip and down
+  the sights ([[The Armory and the Honorblade]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **Players see each other in Sol Court**, up to 16 in a city and another city when one fills ([[The Shared City]]), and
   each plays their own story in a room of their own, so no one is turned away for others playing ([[The Server]]). What
@@ -102,6 +105,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
+- Hale's carry seen from outside, and every gun's flash on its barrel: tested offline, the guns drawn in a browser
+  outside the game.
 - The Boost gauge and the damage numbers: tried in that same browser only, a touch screen imitated, and not with a
   controller, a blade, a grenade or online.
 - The captions and the deck's HUD: tried in that same browser only. The jump and Boost Pack that leave on the press
@@ -146,7 +151,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Kept on purpose
 
 - ChatGPT's unused pieces, until the owner says otherwise: Starfarer's relay form, the weapon inspection, two pause
-  fonts, the crew's old atlas, the seals sheet and test-only pause text.
+  fonts, the crew's old atlas, the seals sheet and test-only pause text. So is the armed soldier seen from outside
+  (`crew/fieldPlayer.ts` and what only it uses), which a squad mission could draw.
 - The art rows a Freesound pick replaces, so a dropped pick falls back.
 - The desktop build's 8 advisories in minimatch and plist, which only its packaging reads and no safe update fixes yet.
 - The bot counting sign-in starts in each isolate, not across them; old desktop releases in the bucket; and the falls'

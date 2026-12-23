@@ -110,7 +110,7 @@ test('deck pause interrupts a departure on the last frame with P, Escape, Start 
       shell.touchMode = true;
       painted(shell);
       assert.deepEqual(touchButtons(), []);
-      const { pause } = deckControls(REF_SCREEN, { touch: true, padMode: false, thirdPerson: false }, VIEW).strip;
+      const { pause } = deckControls(REF_SCREEN, { touch: true, padMode: false }, VIEW).strip;
       step(0.25, pointer('down', 'touch', pause.x + pause.w / 2, pause.y + pause.h / 2));
     } else step(0.25, key(control));
     assert.equal(transfers(), 0, control);

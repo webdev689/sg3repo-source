@@ -433,7 +433,6 @@ export async function runGame(
             ctx: layers.ctx,
             g: world,
             wrist: shell.wrist,
-            thirdPerson: shell.thirdPerson,
             orbitalsOpen: shell.orbitalsOpen,
             orbitalWrist,
             touchMode: shell.touchMode,

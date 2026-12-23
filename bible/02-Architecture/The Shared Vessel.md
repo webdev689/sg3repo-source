@@ -49,5 +49,4 @@ the two are never joined at once.
 - A Company made or changed by another player is heard of within half a minute ([[Friends and Companies]]).
 - Two members can be shown on the same spot as they come aboard, if others have come and gone since. Either steps out
   of it by walking off.
-- In third person the player's own figure is drawn over a member who stands between it and the camera.
 - Tried with one real page among scripted players on one machine, not between two homes.

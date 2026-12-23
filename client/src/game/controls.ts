@@ -16,7 +16,6 @@ import {
 } from '../mission/scene/gear.ts';
 import { orbitalHit } from '../mission/scene/quickOrbitals.ts';
 import { coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
-import { onViewControl } from '../mission/scene/viewControl.ts';
 import { abs, clamp, hypot } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
@@ -244,7 +243,6 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
     return;
   }
   const directly = shell.touchMode || (!shell.locked && event.button === 0);
-  if (directly && !shell.orbitalsOpen && onViewControl(x, y, shell.touchMode)) return shell.action('v');
   if (directly && stage.screen !== 'hub') {
     if (rescueStep(run)) {
       const [openX, openY] = rescueOpener(edge);
@@ -438,7 +436,6 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       }
       if (tap(4)) shell.action(' ');
       if (tap(11)) shell.action('c');
-      if (tap(13)) shell.action('v');
       if (tap(9)) shell.togglePause();
     }
     shell.bindings = [...pad.pressed];
