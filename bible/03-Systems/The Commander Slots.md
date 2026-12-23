@@ -32,10 +32,11 @@ The title opens a screen of four commanders, and the player chooses who to play
   once. Any other is set first and the room joined again, and the crossing begins as the room's welcome brings their
   file. The run's own last save is shown over the accounts' list, which may not hold it yet, in the slot the run was
   made of and no other.
-- **The screen answers at once.** Delete and Play say they are under way as they are pressed, not when the game's
-  thread hears them. A deleted commander's slot is empty as soon as they are gone, and nothing starts until the room,
-  which may still hold them, has been joined again. A delete left before its answer, or never answered, counts as one
-  all the same, and the slots are not read again until it is settled.
+- **The screen answers at once.** Delete and Play say they are under way as they are pressed, not when the game's thread
+  hears them. A deleted commander's slot is empty as soon as they are gone, and nothing starts until the room, which may
+  still hold them, has been joined again. The screen stays up meanwhile with its slots as read, and draws again only
+  what changed, so a delete never makes it blink. A delete left before its answer, or never answered, counts as one all
+  the same, and the slots are not read again until it is settled.
 - **Each slot has its own file.** `savedGame(slot)` names it: the first slot's is the name every commander had before
   the slots, so theirs is there. Online the accounts keep the four and the ticket names the slot ([[Accounts]]); alone
   the browser's store keeps them.

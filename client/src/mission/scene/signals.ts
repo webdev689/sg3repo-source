@@ -1,6 +1,6 @@
 // Aiming indicators and wounds all use the simulation clock. A pause, seek, or repeated
 // frame must never apply an extra hit or restart a flash.
-import { BOOST_RISE, GRAVITY, JUMP_SPEED, TAKEOFF } from '../../../../generated/messages/ts/flight.ts';
+import { BOOST_RISE, GRAVITY } from '../../../../generated/messages/ts/flight.ts';
 import { TICK_HZ } from '../../../../generated/messages/ts/rules.ts';
 import type { Host, Player, Run } from '../run.ts';
 import { angle, atan2, clamp, hypot } from './shared.ts';
@@ -56,9 +56,6 @@ export function feetAt(p: Player, seconds: number): number {
     height += BOOST_RISE[until]! - BOOST_RISE[m.tick]!;
     ticks -= until - m.tick;
     velocity = (BOOST_RISE[end]! - BOOST_RISE[end - 1]!) * TICK_HZ;
-  } else if (m.kind === 'jump' && m.tick < TAKEOFF) {
-    ticks = Math.max(0, ticks - (TAKEOFF - m.tick));
-    velocity = JUMP_SPEED;
   }
   const dt = ticks / TICK_HZ;
   return Math.max(0, height + dt * (velocity - 0.5 * GRAVITY * dt));

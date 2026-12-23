@@ -3,10 +3,12 @@
 use crate::maths::{ease, mix};
 use crate::tick::DT;
 
-pub const TAKEOFF: u32 = 5 * 3;
+/// The tick a jump and a boost start at: v5's frame that leaves the ground. The crouch before it is never played, so
+/// the feet leave as the press is heard.
+pub(super) const TAKEOFF: u32 = 5 * 3;
 pub const BOOST_CONTACT: u32 = 26 * 3;
 pub const GRAVITY: f64 = 70. / 3.;
-pub const JUMP_SPEED: f64 = 7.;
+pub(super) const JUMP_SPEED: f64 = 7.;
 const KEYS: [[f64; 3]; 12] = [
     [4., 0., 0.],
     [5., 0., 0.],
@@ -56,7 +58,7 @@ impl super::Motion {
     // Isolate the pack's thrust from steering. The stick can still trim the trajectory, but neutral
     // input no longer applies air drag to the authored acceleration and braking a second time.
     pub(crate) fn boost_velocity(&self, vx: f64, vz: f64, accel: f64) -> (f64, f64) {
-        if self.kind != super::Travel::Boost || self.tick < TAKEOFF {
+        if self.kind != super::Travel::Boost {
             return (vx, vz);
         }
         if self.tick == TAKEOFF {
@@ -69,12 +71,8 @@ impl super::Motion {
     pub(super) fn advance_flight(&mut self, floor: f64) {
         use super::Travel;
         if self.kind != Travel::Fall {
-            if self.tick < TAKEOFF {
-                self.height = floor;
-                return;
-            }
             if self.tick == TAKEOFF {
-                // Follow an uphill stance through the final planted tick without losing midair height.
+                // Start from an uphill stance without losing midair height.
                 self.height = crate::maths::max(self.height, floor);
                 self.velocity = if self.kind == Travel::Jump { JUMP_SPEED } else { 0. };
                 return;

@@ -101,14 +101,16 @@ function open(menu: Partial<Commanders> = {}) {
   const chosen: Choice[] = [];
   const buttons = new Map<string, Record<string, unknown>>();
   let html = '';
+  let written = 0;
   const element = {
     ownerDocument: { activeElement: null as { id: string } | null },
     hasAttribute: () => false,
     get innerHTML() {
       return html;
     },
-    set innerHTML(written: string) {
-      html = written;
+    set innerHTML(markup: string) {
+      html = markup;
+      written++;
       buttons.clear();
     },
     querySelectorAll: () => [],
@@ -131,7 +133,8 @@ function open(menu: Partial<Commanders> = {}) {
     chosen.push(choice),
   );
   const press = (id: string) => (element.querySelector(`#${id}`)?.['onclick'] as () => void)();
-  return { panel, chosen, press, html: () => html, focused: () => element.ownerDocument.activeElement?.id };
+  const focused = () => element.ownerDocument.activeElement?.id;
+  return { panel, chosen, press, html: () => html, focused, written: () => written };
 }
 
 test('Delete held to its end is answered on the screen at once, by a Mac keyboard too', () => {
@@ -144,6 +147,19 @@ test('Delete held to its end is answered on the screen at once, by a Mac keyboar
     assert.match(html(), /Deleting…/);
     assert.equal(html().match(/id="cm(?:Play|Delete)"[^>]* disabled/g)?.length, 2, 'nothing is pressed meanwhile');
   }
+});
+
+test("the game's answer to what the screen says already draws nothing again", () => {
+  const { panel, html, written } = open();
+  panel.key({ type: 'keydown', key: 'Delete' } as KeyboardEvent);
+  panel.frame(0, false, false);
+  panel.frame(DELETE_MS, false, false);
+  assert.equal(written(), 2);
+  panel.update({ ...MENU, busy: 'deleting' });
+  assert.equal(written(), 2);
+  panel.update({ ...MENU, slots: [null, null, null, null] });
+  assert.equal(written(), 3);
+  assert.match(html(), /New commander/);
 });
 
 test("Delete let go where the page cannot hear it, in another window or under a Mac's Command, deletes no one", () => {

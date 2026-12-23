@@ -61,20 +61,30 @@ export class CommanderSelect {
     return this.joining ?? (this.shell.route === 'commanders' ? 'choose' : null);
   }
 
-  /** Opens the screen, asking what the slots keep. */
+  /** Whether the screen open now is the one a room joined again opens: closed meanwhile, it would blink. */
+  get stays(): boolean {
+    return this.shell.route === 'commanders' && this.next === 'choose' && this.shell.stage?.screen === 'title';
+  }
+
+  /** Opens the screen, asking what the slots keep. Open already, as the room is joined again, it goes on showing them
+   *  and what it waits for until they are read, so nothing blinks. */
   open(): void {
-    this.kept = null;
+    if (this.shell.route !== 'commanders') this.kept = null;
+    const again = this.kept !== null;
     // A delete still on its way is waited for, or the slots would show who it is about to take.
     this.read(
       this.removed.then(() => this.out.commanders.list()),
-      'reading',
-      (kept) => (this.chosen = kept.last),
+      this.busy ?? 'reading',
+      (kept) => {
+        if (!kept) this.kept = null;
+        else if (!again) this.chosen = kept.last;
+      },
     );
   }
 
   /** The room was joined, and the run made of the slot it was asked for. */
   made(): void {
-    this.runs = this.out.commanders.slot;
+    [this.runs, this.joining] = [this.out.commanders.slot, null];
   }
 
   /** The screen closed, for the title or for a run made again. */
@@ -108,7 +118,7 @@ export class CommanderSelect {
 
   /** This browser is a new guest's, as `note` says why: the room is joined again as it, and the screen opens. */
   again(note: string): void {
-    [this.username, this.discord] = [null, false];
+    [this.username, this.discord, this.kept] = [null, false, null];
     [this.joining, this.note] = ['choose', note];
     this.out.rejoin();
   }
@@ -150,8 +160,8 @@ export class CommanderSelect {
       if (slot === this.runs) this.runs = null;
     };
     this.removed = removing.then(forget, forget);
-    this.read(removing, 'deleting', () => {
-      if (slot !== this.out.commanders.slot) return;
+    this.read(removing, 'deleting', (kept) => {
+      if (!kept || slot !== this.out.commanders.slot) return;
       // The room still holds the deleted commander's file: it is joined again, and the screen opens on what is left.
       // Until then nothing starts, or it would be the deleted commander's run.
       [this.joining, this.busy] = ['choose', 'deleting'];
@@ -159,8 +169,12 @@ export class CommanderSelect {
     });
   }
 
-  /** Shows the screen `busy` with an ask of the files, then what they answered, or that they did not. */
-  private read(asking: Promise<KeptCommanders>, busy: Commanders['busy'], then: (kept: KeptCommanders) => void): void {
+  /** Shows the screen `busy` with an ask of the files, then what they answered, or that they did not (null). */
+  private read(
+    asking: Promise<KeptCommanders>,
+    busy: Commanders['busy'],
+    then: (kept: KeptCommanders | null) => void,
+  ): void {
     const asked = ++this.asked;
     [this.busy, this.refused] = [busy, null];
     this.show();
@@ -176,7 +190,11 @@ export class CommanderSelect {
           [this.kept, this.username, this.discord] = [kept, kept.username, kept.discord];
           then(kept);
         }),
-      () => answered(() => (this.refused = COMMANDERS_DOWN)),
+      () =>
+        answered(() => {
+          this.refused = COMMANDERS_DOWN;
+          then(null);
+        }),
     );
   }
 

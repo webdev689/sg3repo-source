@@ -8,6 +8,7 @@ import { courtSamples } from './courtSamples.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 import { insignia } from '../mission/insignia.ts';
 import { drawCaption } from '../mission/scene/dialogueHud.ts';
+import { drawPrompt } from '../mission/scene/prompt.ts';
 import { street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
 import { clear, cityGuide, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
@@ -384,16 +385,13 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     } else if (near && frame.city) {
       conversationPrompt(ctx, w, frame.city, frame, art, near, signal);
     } else if (t > 59.95 && near) {
-      const key = frame.touch ? 'TAP' : frame.padMode ? 'A' : 'E';
-      const text = key + '    /    SPEAK WITH ' + near.name.toUpperCase();
+      const key = frame.touch ? 'Tap' : frame.padMode ? 'A' : 'E';
+      const scale = Math.max(1, h / 620);
+      const [right, top] = [w / scale - 12, h / scale - 52];
       ctx.save();
-      ctx.font = '11px DM, monospace';
-      ctx.textAlign = 'center';
-      const halfWidth = ctx.measureText(text).width * 0.5 + 13;
-      ctx.fillStyle = '#081322df';
-      ctx.fillRect(w / 2 - halfWidth, h - 52, 2 * halfWidth, 26);
-      ctx.fillStyle = '#bbe5e2';
-      ctx.fillText(text, w / 2, h - 35);
+      ctx.scale(scale, scale);
+      const place = { center: w / scale / 2, left: 12, right, top, touch: frame.touch };
+      drawPrompt(ctx, key + '   Speak with ' + near.name, place);
       ctx.restore();
     }
   }

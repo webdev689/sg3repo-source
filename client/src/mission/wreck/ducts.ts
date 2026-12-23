@@ -7,12 +7,13 @@ import { black, dark, edge, iron, copper, steel, warm, cold, wire, seed } from '
 import { abyss, brass, plate } from './insignia.ts';
 import { skin } from './skins.ts';
 import { stamp } from './stamps.ts';
+import { crown } from './ductMount.ts';
 import { scars, faultLights } from './ductScars.ts';
 import { circuits, lintel, marks } from './ductTrim.ts';
 import { recess, liveBay } from './ductBays.ts';
+import { walkLife, walkPieces } from './walk.ts';
 
 const sides = [-1, 1];
-const crown = (s: Stop) => Math.min(4.83, 4.21 + Math.max(0, s.r - 1.3) * 0.34);
 function upright(v: Stop, sign: number, depth: number, height: number): Point {
   return [v.x + sign * (v.r - depth), v.y + height, v.z];
 }
@@ -156,6 +157,7 @@ function span(g: G, a: Stop, b: Stop, id: number, j: number, n: number) {
     prev = next;
   }
   scars(g, a.z, b.z);
+  walkPieces(g, id, a.z, b.z);
   if (bay) {
     marks(g, id, a);
     for (const side of sides) recess(g, a, b, side, id);
@@ -179,7 +181,7 @@ function span(g: G, a: Stop, b: Stop, id: number, j: number, n: number) {
   }
 }
 
-/** Corridor meshes are immutable. No map, materials or visibility depend on elapsed time. */
+/** Corridor meshes are immutable. Only the long walk's moving pieces and the lamps depend on elapsed time. */
 export function ducts(g: G, t: number, steady: boolean, furthestZ = 430) {
   faultLights(g, t, steady, furthestZ);
   for (const [id, run] of runs.entries()) {
@@ -191,6 +193,7 @@ export function ducts(g: G, t: number, steady: boolean, furthestZ = 430) {
       g.cache('dr-walk-' + id + '-' + j, () => span(g, a, b, id, j, run.length - 1));
       if (cutout(a, b) && Math.abs(g.cam.z - a.z) < 20) liveBay(g, a, b, id, t, steady);
     }
+    walkLife(g, id, t, furthestZ, steady);
     const start = Math.ceil((Math.max(g.cam.z - 18, run[run.length - 1]!.z) - 6) / 12);
     const end = Math.floor((Math.min(g.cam.z + 18, run[0]!.z) - 6) / 12);
     for (let k = start; k <= end; k++) {
