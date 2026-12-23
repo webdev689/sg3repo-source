@@ -157,8 +157,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Kept on purpose
 
 - ChatGPT's unused pieces, until the owner says otherwise: Starfarer's relay form, the weapon inspection, two pause
-  fonts, the crew's old atlas, the seals sheet and test-only pause text. So is the armed soldier seen from outside
-  (`crew/fieldPlayer.ts` and what only it uses).
+  fonts, the crew's old atlas, the seals sheet and test-only pause text.
+- The armed soldier seen from outside (`crew/fieldPlayer.ts` and what only it uses), which nothing draws until a mission
+  holds a second player ([[The Armed Soldier Stays, for Other Players to See]]).
 - The routes' unused parts, `crates/mission/src/navigation/planning.rs` and `polygons.rs`, which ChatGPT made with
   [[Adaptive Navigation]].
 - The art rows a Freesound pick replaces, so a dropped pick falls back.

@@ -138,9 +138,9 @@ with the Honorblade.
   `derive_armory.py` adds the `long-gun-hands` pack, volume 15: a hand in each of the six skin tones over the steel
   one, for every frame, with the gun painted back in beside its thinner thumb. It refuses a pack that misses a view, a
   tone or a frame. The bionic hand draws nothing over the gun ([[The Long Guns Get Human Arms, Shaded by Claude]]). In
-  first person only the fitted sight's pages are decoded, from one file. The third-person actors have no caller
-  ([[Carrying Someone Is Always in Third Person]]). The commander's hands and the utility slot's pictures that fail
-  are asked for again the same way.
+  first person only the fitted sight's pages are decoded, from one file. The third-person actors wait for a mission
+  with a second player ([[The Armed Soldier Stays, for Other Players to See]]). The commander's hands and the utility
+  slot's pictures that fail are asked for again the same way.
 
 ## Limits
 
