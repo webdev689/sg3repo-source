@@ -87,11 +87,12 @@ class Hand:
         up = unit(np.cross(arm, (0, 0, 1.)))
         up = up if up[1] < 0 else -up
         middle = wrist + (elbow - wrist) * .34
-        out = [("arm", elbow, middle, 10.6, 9.2), ("arm", middle, wrist - self.along * 2, 9.2, 6.6)]
-        out += [("arm", middle + self.side * 2 * k, wrist + self.side * 3 * k, 7.6, 5.7) for k in (-1, 1)]
-        out += [
-            ("arm", wrist + arm * 14 + up * 1.6 + (0, 0, 1.), wrist + arm * 70 + up * 2.4 + (0, 0, 1.), 6., 11.2),
-            ("arm", wrist + arm * 5.5 - up * 3.4 + (0, 0, 2.4), wrist + arm * 8 - up * 3.4 + (0, 0, 2.2), 3.5, 3.2),
+        out = [("arm", elbow, middle, 9.6, 8.), ("arm", middle, wrist - self.along * 2, 8., 5.3)]
+        out += [("arm", middle + self.side * 2 * k, wrist + self.side * 2.7 * k, 6.6, 4.7) for k in (-1, 1)]
+        out += [  # the muscle on top, the cord of the thumb's side and the bone that stands up at the wrist
+            ("arm", wrist + arm * 16 + up * 2.2 + (0, 0, 1.), wrist + arm * 70 + up * 3. + (0, 0, 1.), 4.6, 9.6),
+            ("arm", wrist + arm * 2 - up * 1.2 + (0, 0, 4.), wrist + arm * 40 - up * 1.8 + (0, 0, 5.4), 1.9, 4.4),
+            ("arm", wrist + arm * 6.5 + up * 3.7 + (0, 0, 1.2), wrist + arm * 8.5 + up * 3.7 + (0, 0, 1.), 2.7, 2.4),
         ]
         for finger, (a, b, c) in KNUCKLE.items():
             thin = 3.4 if finger == "pinky" else 3.9
@@ -224,82 +225,100 @@ class Drawn:
     def nail_side(self, part):
         return self.hand.back if part != "thumb" else unit(self.hand.back * .75 + self.hand.side * .65)
 
+    def lay(self, name):
+        """Where the samples of one finger lie: past each joint, and round it from its top."""
+        joint, top = self.hand.joints[name], self.nail_side(name)
+        end = unit(joint[3] - joint[2])
+        top = unit(top - end * (top @ end))
+        past = [(self.p - joint[k]) @ unit(joint[k + 1] - joint[k - 1]) for k in (1, 2)]
+        return past, (self.p - joint[3]) @ end, self.n @ top, self.n @ np.cross(end, top)
+
     def in_skin(self):
         p, n, hand = self.p, self.n, self.hand
-        v = 1.6 + 12.6 * np.clip(self.facing * .86 + .14, 0, 1) ** 1.12 * (.42 + .58 * self.open)
-        v += 1.5 * np.clip(n @ unit((.6, .7, .1)), 0, 1) * (1 - self.lit)  # light the gun sends back
-        v *= 1 - .66 * self.closed ** 1.1
-        back = n @ hand.back
-        for part, (_, radius) in BONES.items():
-            on, joint = self.part == part, hand.joints[part]
-            outer = step(.05, .6, n @ (hand.back if part != "thumb" else unit(hand.side * .6 + hand.back * .8)))
-            for k in (1, 2):  # the knuckle standing up, the folds on either side of it, the crease within
-                q = (p - joint[k]) @ unit(joint[k + 1] - joint[k - 1])
-                v += on * (outer * (.9 * ridge(q, .7) - 1.5 * (ridge(q - 1.1, .42) + ridge(q + 1.1, .42)))
-                           - 2.3 * step(.1, .6, -back) * ridge(q, .5))
-            end = unit(joint[3] - joint[2])
-            q, top = (p - joint[3]) @ end, self.nail_side(part)
-            top = unit(top - end * (top @ end))
-            c, r = n @ top, radius[3]
-            plate = on & (q > -2.9) & (q < r * .72) & (c > .42)
-            rim = on & ~plate & (q > -3.5) & (q < r * .95) & (c > .26)
-            v += plate * (1.7 + .8 * step(.1, -.5, n @ np.cross(end, top))) - rim * 2.1
-        palm = self.part == "palm"
-        for finger in FINGERS:  # a cord to each knuckle
-            a, b = hand.at(4, KNUCKLE[finger][1] * .35, 0), hand.joints[finger][0]
-            line = unit(b - a)
-            along = (p - a) @ line
-            side = (p - a - along[:, None] * line) @ np.cross(line, hand.back)
-            cord = ridge(side, .75) - .8 * ridge(np.abs(side) - 1.9, .8)
-            v += palm * step(4, 14, along) * step(.2, .8, back) * cord
-            v += (back > .2) * .55 * np.clip(np.exp(-(((p - b) ** 2).sum(-1) - 9) / 9), 0, 1)
-        q = (p - hand.wrist) @ hand.along
-        folds = ridge(q + .6, .5) + .6 * ridge(q + 3, .5)
-        v -= 1.5 * np.isin(self.part, ("palm", "arm")) * folds * step(-.1, .5, .35 - back)
-        on, x, y = self.part == "arm", self.up_arm, (p - hand.wrist) @ self.across
-        for c, w in ((-.6, .6), (-2.7, .55)):
-            cord = .75 * ridge(y - c - .02 * x, w) - .85 * ridge(y - c - 1.35 - .02 * x, w)
-            v += on * cord * step(26, 6, x) * step(0, 3, x)
-        v += on * .55 * np.sin(x * .33 + 1.3 * np.sin(y * .42)) * np.sin(y * .5 + .7) * step(4, 14, x)
-        return np.clip(v, 0, 15)
+        sky, back = .5 + .5 * (n @ unit((-.25, -.9, .35))), n @ hand.back
+        glint = np.clip(n @ GLINT, 0, 1)
+        v = 1.5 + 3.1 * sky * (.45 + .55 * self.open) + 6.3 * self.lit ** 1.15 * (.3 + .7 * self.open)
+        v -= (self.part == "arm") * 1.3 * self.lit ** 2
+        v += 2.5 * np.clip(n @ unit((.62, .68, .3)), 0, 1)  # light the gun sends back
+        v += 2.1 * glint ** 9 * self.open
+        v *= 1 - .62 * self.closed ** 1.1
+        a, b, c = ((p - hand.wrist) @ way for way in (hand.along, hand.side, hand.back))
+        for name, (_, radius) in BONES.items():
+            on, (past, q, top, turn) = self.part == name, self.lay(name)
+            outer = step(.0, .5, top)
+            for k, bend in enumerate(past):  # the knuckle, the folds of skin over it and the crease inside
+                v += on * outer * (1.3 * ridge(bend, .8) - 1.9 * ridge(bend - 1.4, .45) - 1.6 * ridge(bend + 1.4, .45))
+                v -= on * 2.6 * step(.2, .6, -top) * ridge(bend, .55)
+            v -= on * .9 * ridge(turn - .62, .16) * step(-7, -3, q)  # the plane down the finger's side
+            plate = on & (q > -2.7) & (q < radius[3] * .7) & (top > .45)
+            rim = on & ~plate & (q > -3.6) & (q < radius[3]) & (top > .2)
+            v = np.where(plate, np.maximum(v, 8.) + 1.7 - 1.5 * ridge(q + 2.6, .5), np.where(rim, v * .66, v))
+        palm, arm = self.part == "palm", self.part == "arm"
+        for finger in FINGERS:  # a cord to each knuckle, and the hollow beside it
+            knuckle = hand.joints[finger][0]
+            root = hand.at(3, KNUCKLE[finger][1] * .4, 0)
+            line = unit(knuckle - root)
+            along = (p - root) @ line
+            side = (p - root - along[:, None] * line) @ np.cross(line, hand.back)
+            v += palm * step(2, 9, along) * step(.1, .6, back) * (1.5 * ridge(side, .8) - 1.5 * ridge(side - 2.1, .9))
+            v += (back > .1) * 1.4 * np.clip(np.exp(-(((p - knuckle) ** 2).sum(-1) - 9) / 7), 0, 1)
+        # The palm: the thumb's mound, the heel, the folds between them and the pads under the fingers.
+        inner = palm * step(.1, .5, -back)
+        v += inner * .9
+        v += inner * (2.6 * ridge(b - 5.2 + .12 * a, 2.2) + 1.8 * ridge(b + 5.5, 2.) + 1.6 * ridge(a - 19.5, 2.2))
+        for fold in (b - 1.6 - .012 * (a - 8) ** 2, a - 15.2 + .35 * b, a - 11.6 + .5 * b):
+            v -= inner * 2.3 * ridge(fold, .6)
+        folds = 1.8 * ridge(a + .4, .6) + 1.2 * ridge(a + 3, .5)
+        v -= np.isin(self.part, ("palm", "arm")) * step(-.1, .4, -back) * folds
+        # The forearm: its muscle and two cords, each with its shaded side, and the bone at the wrist.
+        x, y = self.up_arm, (p - hand.wrist) @ self.across
+        run = arm * step(1, 7, x)
+        for at, lean, wide, much in ((2.6, .10, 1.1, 1.3), (-.9, .05, .8, 1.5), (-3.9, .03, .8, 1.2)):
+            off = y - at - lean * x
+            v += run * much * (ridge(off, wide) - 1.15 * ridge(off + 1.75 * wide, wide))
+        # The skin itself, streaked along the limb and held to it, so that it never swims.
+        limb, girth = np.where(arm, -x, a), np.where(arm, y, b)
+        grain = np.sin(girth * 2.3 + 1.2 * np.sin(limb * .31)) * np.sin(limb * .52 + girth * .9)
+        v += (arm | palm) * .7 * grain
+        return np.clip(7 + (v - 6.4) * 1.28, 0, 15)
 
     def in_steel(self):
         p, n, hand, part = self.p, self.n, self.hand, self.part
-        glint = np.clip(n @ GLINT, 0, 1)
-        v = 1.3 + 6.4 * self.lit * (.35 + .65 * self.open) * (1 - .7 * self.closed)
-        v += 11.5 * glint ** 7 * np.clip(self.open + .25, 0, 1) * (1 - .45 * self.closed)
-        v += 1.6 * np.clip(n @ unit((.7, .7, .1)), 0, 1) ** 3
+        sky, glint = .5 + .5 * (n @ unit((-.2, -.95, .25))), np.clip(n @ GLINT, 0, 1)
+        under = np.clip(n @ unit((.6, .72, .25)), 0, 1)
+        v = 2.4 + 3.6 * sky ** 1.5 * (.5 + .5 * self.open) + 1.2 * self.lit * self.open
+        v += 9. * glint ** np.where(self.part == "arm", 60, 22) * np.clip(self.open + .35, 0, 1) + 5. * under ** 5
+        v *= 1 - .6 * self.closed
         for name in BONES:
-            on, joint, top = part == name, hand.joints[name], self.nail_side(name)
-            for k in (1, 2):  # a gap at each joint, and the lit lip of the plate past it
-                q = (p - joint[k]) @ unit(joint[k + 1] - joint[k - 1])
-                v = np.where(on, v * (1 - .82 * ridge(q, .62)) + 2.2 * ridge(q - 1.35, .5) * (self.lit > .25), v)
-            q = (p - joint[3]) @ unit(joint[3] - joint[2])
-            seam = np.abs(np.abs(n @ np.cross(unit(joint[1] - joint[0]), top)) - .62) < .1
-            v = np.where(on & (np.abs(q + 3.4) < .5), v * .55, v)
-            v = np.where(on & seam & (n @ top > .1), v * .6, v)
-        palm, a, b = part == "palm", (p - hand.wrist) @ hand.along, (p - hand.wrist) @ hand.side
-        outer = palm & (n @ hand.back > .15)
-        v = np.where(outer & ((np.abs(a - 8.5 - .25 * b) < .45) | (np.abs(a - 17 - .1 * b) < .4)), v * .42, v)
+            on, (past, q, top, turn) = part == name, self.lay(name)
+            for bend in past:  # a gap at each joint, and the lit lip of the plate past it
+                v = np.where(on, v * (1 - .86 * ridge(bend, .7)) + 2.6 * ridge(bend - 1.5, .5) * (self.lit > .2), v)
+            v = np.where(on & (np.abs(q + 3.2) < .5), v * .45, v)
+            v = np.where(on & (np.abs(np.abs(turn) - .66) < .1) & (top > .05), v * .55, v)
+        palm, arm = part == "palm", part == "arm"
+        a, b, c = ((p - hand.wrist) @ way for way in (hand.along, hand.side, hand.back))
+        outer = palm & (n @ hand.back > .1)
+        for gap in (a - 8.5 - .25 * b, a - 17 - .1 * b):
+            v = np.where(outer & (np.abs(gap) < .5), v * .35, v)
         for finger in FINGERS[:3]:
             seam = (KNUCKLE[finger][1] - 1.98) * (.35 + .65 * a / 24)
-            v = np.where(outer & (a > 9) & (np.abs(b - seam) < .42), v * .45, v)
-        for x, y in ((12.5, 3.), (5., -2.)):  # bolts
-            d = (a - x) ** 2 + (b - y) ** 2
-            v = np.where(outer & (d < .9), 14., np.where(outer & (d < 2.6), v * .4, v))
-        v = np.where(palm & ~outer & (np.abs((a + .5 * b) % 4.2 - 2.1) < .42), v * .55, v)
-        arm, x, turn = part == "arm", self.up_arm, n @ self.across  # a ribbed cuff, then plates in two rows
-        v = np.where(arm & (x < 14), np.where(np.abs(x % 3.1 - 1.55) < .62, v * .42, v * .9 + 1), v)
-        v = np.where(arm & (np.abs(x - 14.3) < .7), 1., v)
-        v = np.where(arm & (np.abs(x - 1.2) < .7), v * .35, v)
-        plate, upper, under = arm & (x >= 15), turn > .12, turn < -.42
-        q = np.where(upper, x - 15, x - 10.6) % 11.5
-        tone = np.where(upper, 10.4 + 4.6 * glint ** 5 - .14 * q, 3.4 + 4.2 * self.lit - .1 * q)
-        tone = np.where(under, 1.2 + 1.5 * np.clip(-.42 - turn, 0, 1), tone * np.where(self.open < .5, .7, 1.))
-        v = np.where(plate, tone, v)
-        v = np.where(plate & ((q < .8) | (np.abs(turn - .12) < .06) | (np.abs(turn + .42) < .05)), 1.8, v)
-        v = np.where(plate & (q >= .8) & (q < 1.7) & ~under, v + 1.6, v)
-        return np.clip(v, 0, 15)
+            v = np.where(outer & (a > 9) & (np.abs(b - seam) < .5), v * .4, v)
+        # Under the hand, ribs that let the palm close, and one smooth plate over the thumb's mound.
+        inner, q, edge = palm & ~outer, (a + .45 * b) % 5.2, b - 2.4 + .1 * a
+        ribs, mound = inner & (edge < -.5), inner & (edge > .5)
+        v = np.where(ribs, np.where(q < 1.2, v * .4, v * 1.1 + 2.2 * (q < 2.4)), v)
+        v = np.where(inner & ~ribs & ~mound, v * .35, v)
+        v += mound * 6. * np.clip(n @ unit(GLINT + hand.side * .5), 0, 1) ** 14 * self.open
+        x, y = self.up_arm, (p - hand.wrist) @ self.across
+        for ring in (1.2, 5.):  # the wrist's two rings, then long plates and the rod that turns the hand
+            v = np.where(arm & (np.abs(x - ring) < .75), v * .3, v)
+        plates = arm & (x > 7.5)
+        v = np.where(plates & (np.abs(y + 1.2 + .02 * x) < 2.1), 1.6, v)
+        v = np.where(plates & (np.abs(y + .9 + .02 * x) < .9), 3.5 + 5.5 * (np.abs(x % 13 - 6) > 1.1) * self.open, v)
+        for seam in (14., 30., 46.):
+            v = np.where(plates & (y > 1) & (np.abs(x + .5 * y - seam) < .7), v * .3, v)
+            v = np.where(plates & (y < -3.4) & (np.abs(x - .4 * y - seam + 5) < .7), v * .35, v)
+        return np.clip(6 + (v - 5.) * 1.3, 0, 15.5)
 
 
 # ---- what the hand holds ---------------------------------------------------------------------------------------------
@@ -418,11 +437,14 @@ def flatten(view, drawn, lip):
     depth[drawn.window][drawn.hit] = drawn.p[:, 2]
     kind[(depth >= z) & (depth > -900)] = 3
     z = np.maximum(z, depth)
-    behind = np.zeros(z.shape, bool)  # a dark line where one form passes behind another
+    # A dark line where one form passes behind another, and round the hand, where the light side keeps more of its tone.
+    behind, rim = np.zeros(z.shape, bool), np.ones(z.shape)
     for far in (SS, SS // 2):
         for dy, dx in ((far, 0), (-far, 0), (0, far), (0, -far)):
             other = np.roll(z, (dy, dx), (0, 1))
             behind |= (other > -900) & (z > -900) & (other - z > 1.7)
+            if far == SS:
+                rim[(z - other > 3) & (z > -900)] = np.where(dy + dx > 0, .74, .58)
     share = np.array([pixels(kind == k).mean((1, 3)) for k in range(4)])
     most, solid = share.argmax(0), share.sum(0) > .45
     out, skin = np.zeros((H, W, 4), np.uint8), np.full((H, W), -1)
@@ -439,7 +461,8 @@ def flatten(view, drawn, lip):
     for finish in ("steel", "skin"):
         full = np.zeros(z.shape)
         full[drawn.window][drawn.hit] = getattr(drawn, finish)
-        index = tones(3, np.where(behind, np.maximum(full * .58 - .3, 0), full), 15)[m]
+        edge = np.where(behind, .5, rim) if finish == "skin" else np.where(behind, .4, rim ** 1.7)
+        index = tones(3, full * edge, 15)[m]
         if finish == "steel":
             out[m, :3], out[m, 3] = STEEL[index], 255
         else:

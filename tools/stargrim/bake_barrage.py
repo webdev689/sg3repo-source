@@ -4,6 +4,7 @@ by round, lays it in the feed and racks the bolt, all low on the screen, and the
 The gun, the box and the grip are ChatGPT's own cels; `barrage_hand.py` draws the reaching hand, its belt and the bolt.
 derive_armory runs this in the pinned environment: bake_barrage.py atlas.json out.json"""
 import base64
+from functools import cache
 import io
 import json
 from multiprocessing import Pool
@@ -25,8 +26,8 @@ PACE = {**{c: 26 for c in (9, 10, 11)}, **{c: 28 for c in range(19, 25)}, **{c: 
 CELS, MS = 56, [PACE.get(c, 37) for c in range(56)]
 
 # ---- the motion ------------------------------------------------------------------------------------------------------
-CLOSED = ((46, 50, 24), (64, 70, 38), (74, 76, 40), (80, 78, 42))
-OPEN = ((30, 36, 16), (56, 62, 34), (66, 70, 38), (72, 72, 40))
+CLOSED = ((46, 50, 24), (52, 56, 28), (60, 62, 32), (68, 68, 36))
+OPEN = ((30, 36, 16), (36, 40, 20), (43, 46, 24), (50, 52, 28))
 LOOSE = ((18, 26, 14), (24, 32, 18), (30, 38, 20), (34, 40, 22))
 HOOKED = ((48, 84, 40), (56, 88, 44), (64, 90, 46), (72, 90, 46))
 FIST = ((62, 88, 46), (70, 92, 48), (76, 94, 48), (80, 94, 48))
@@ -39,9 +40,10 @@ POSES = {
     26: ("tip", (111, 74.5, 4), (.80, -.58, -.12), (-.40, -.45, .80), OPEN, APART),
     28: ("tip", (112.5, 73.5, 3), (.80, -.58, -.12), (-.42, -.46, .78), CLOSED, PINCH),
     30: ("tip", (110.5, 67, 5), (.80, -.58, -.12), (-.42, -.46, .78), CLOSED, PINCH),
-    33: ("tip", (106.5, 57, 8), (.78, -.60, -.10), (-.44, -.44, .78), CLOSED, PINCH),
-    35: ("tip", (106.5, 52.5, 9), (.80, -.58, -.08), (-.46, -.42, .78), CLOSED, PINCH),
-    38: ("tip", (115.5, 56.5, 5), (.86, -.50, -.10), (-.44, -.50, .75), CLOSED, PINCH),
+    33: ("tip", (105, 57, 8), (.78, -.60, -.10), (-.44, -.44, .78), CLOSED, PINCH),
+    35: ("tip", (101.5, 52, 9), (.80, -.58, -.08), (-.46, -.42, .78), CLOSED, PINCH),
+    37: ("tip", (109.5, 52.5, 7), (.84, -.54, -.09), (-.45, -.46, .77), CLOSED, PINCH),
+    38: ("tip", (115, 55.5, 5), (.86, -.50, -.10), (-.44, -.50, .75), CLOSED, PINCH),
     39: ("tip", (117, 59.5, 3), (.87, -.48, -.12), (-.44, -.52, .74), CLOSED, PINCH),
     41: ("tip", (109, 58, 6), (.84, -.52, -.14), (-.38, -.56, .74), OPEN, APART),
     43: ("hook", (99.5, 57.6, 2), (.80, -.44, -.40), (-.36, -.50, .78), HOOKED, (4, 5, 5)),
@@ -52,7 +54,7 @@ POSES = {
 }
 
 
-def settle(by, at, along, side, bends, thumb, elbow=(-40, 60, 9)):
+def settle(by, at, along, side, bends, thumb, elbow=(-29, 67, 9)):
     """A pose as numbers that can be run together with another's."""
     trial = Hand((0, 0, 0), along, side, (0, 0, 0), bends)
     index = trial.joints["index"]
@@ -99,8 +101,6 @@ CLEAN = {
          (29, -7, -3)),
     37: ((36, 0, 0), (38, 0, 0), (35, 0, 0), (34, 0, 1), (33, 0, 4), (32, -1, 7), (31, -4, 7), (30, -5, -3),
          (29, -7, -4)),
-    42: ((41, 0, 0), (43, -1, -1), (40, 0, 0), (44, -1, -1), (39, 0, 0), (45, -1, 1), (46, 0, 7), (47, -2, 7),
-         (48, -6, -5), (49, -7, 1), (50, -7, 3), (52, -7, 7)),
     49: ((48, 1, -2), (50, -1, 1), (47, 3, -4), (51, -7, 1), (46, 4, -7), (45, -6, -7)),
 }
 # Cel, down, right.
@@ -111,8 +111,9 @@ BOX = {12: (17, 14, -6), 13: (18, 8, -3), 14: (19, 3, 0), 15: (19, 0, 2), 16: (2
 BESIDE = {8: (0, 1), 17: (1, -3), 18: (1, -3), 19: (0, -3), 20: (0, -3)}  # how far the bare gun of 12 moved in each
 RISE = {21: (30, 34, 2), 22: (30, 25, 2), 23: (31, 17, 1), 24: (32, 9, 0), 25: (35, 3, 0), 26: (36, -1, 0),
         27: (37, -1, 0), 28: (37, 1, 0), 29: (37, 1, 0)}
-RACK = {40: (0, 1, 1), 43: (0, 0, 0), 44: (0, 0, 0), 45: (4, 0, 1), 46: (9, 1, 2), 47: (13, 2, 3), 48: (0, -2, -3),
-        49: (0, -1, -2)}  # the handle's pull, and the gun's jolt
+PULL = {43: 0, 44: 0, 45: 4, 46: 9, 47: 13}  # how far back the hand has the bolt
+JOLT = {40: (1, 1), 45: (0, 1), 46: (1, 2), 47: (2, 3), 48: (-2, -3), 49: (-1, -2)}  # and what that does to the gun
+FED = np.array((123.4, 62.6, -3.))  # where the last round lies once the belt is in the feed
 # The gun stays low while the hand works, so the forearm is off the screen: rows down, for the gun and hand together.
 SINK = {21: 2, 22: 8, 23: 14, 24: 20, 25: 24, 26: 27, 27: 27, **{c: 26 for c in range(28, 48)},
         33: 27, 34: 28, 35: 29, 36: 29, 37: 28, 38: 27, 48: 22, 49: 15, 50: 7}
@@ -189,6 +190,7 @@ class Gun:
         beside = np.any([np.roll(self.arms[i], (y, x), (0, 1)) for y in range(-2, 3) for x in range(-2, 3)], 0)
         return self.arms[i] | grey & beside
 
+    @cache
     def clean(self, i):
         out, hidden = self.cels[i].copy(), self.arm(i)
         out[hidden] = 0
@@ -243,28 +245,34 @@ def low(c, gun):
 def before(c, drawn, key):
     """(what stands before the gun in cel `c`, its skin, whether the last round has left the box)."""
     view, lip, last = View(), None, False
-    if 28 <= c < 40:
-        _, down, right = RISE.get(c, (37, 0, 0))
+    if 28 <= c < 50:
+        down, right = placed(c)[1:]
+        held = drawn.hand.tip + HELD * 5.4 if c < 40 else FED + (right, down, 0)
         count = key if key < FULL else 16
-        rounds = strand(down, right, drawn.hand.tip + HELD * 5.4, count, 1.5 - .35 * drawn.pull)
+        rounds = strand(down, right, held, count, 1.5 - .35 * drawn.pull if c < 40 else 1.)
         last = len(rounds) == count
         belt(view, rounds, drawn.solids, key - len(rounds) + 40)
         lip = (LIP[0] + right, LIP[1] + down, LIP[2])
-    elif 43 <= c < 50:
-        bolt(view, handle(*RACK[c]), drawn.solids)
+    if c in PULL:
+        bolt(view, handle(PULL[c], *placed(c)[1:]), drawn.solids)
     return *flatten(view, drawn, lip), last
+
+
+def placed(c):
+    """(the cel whose gun cel `c` shows, how far it is moved down and right)."""
+    if c < 40:
+        return RISE.get(c, (37, 0, 0))
+    down, right = JOLT.get(c, (0, 0))
+    return 37, down + 1, right
 
 
 def behind(c, gun):
     """The gun in cel `c`, up from its dip."""
-    if c < 40:
-        plate, down, right = RISE.get(c, (37, 0, 0))
-        return moved(gun.clean(plate), down, right, True)
     if c == 50:
         return gun.clean(49)
-    pull, down, right = RACK.get(c, (0, 0, 0))
-    out = gun.clean(42)
-    return moved(unbolted(out, pull) if c >= 43 else out, down, right, True)
+    plate, down, right = placed(c)
+    out = gun.clean(plate)
+    return moved(unbolted(out, PULL[c]) if c in PULL else out, down, right, True)
 
 
 # ---- into the atlas --------------------------------------------------------------------------------------------------
@@ -334,7 +342,7 @@ def reach(c):
     drawn = Drawn(hand_at(c, poses))
     if c > min(poses):  # the belt trails the hand that swings it
         drawn.pull = float(drawn.hand.tip[0] - hand_at(c - 1, poses).tip[0])
-    return c, (drawn.shadow, {key: before(c, drawn, key) for key in (range(10) if 28 <= c < 40 else (FULL,))})
+    return c, (drawn.shadow, {key: before(c, drawn, key) for key in (range(10) if 28 <= c < 50 else (FULL,))})
 
 
 def draw(data):
