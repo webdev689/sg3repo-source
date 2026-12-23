@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import type { Paused } from '../platform/messages.ts';
 import type { Starfarer } from '../platform/starfarer.ts';
 import { factionGlyph } from './starfarerArt.ts';
-import { nextHeadwear } from './commanderWardrobe.ts';
 import { readPrefs } from './menu.ts';
 import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { STYLE } from './menuLook.ts';
@@ -758,19 +757,11 @@ test('the Commander ID uses the authored wardrobe and both menus share the persi
     assert.equal(html.match(/class="pHerald"/g)?.length, 1);
     assert.match(html, /Oathwing banner[\s\S]*<nav/);
     const credential = html.split('<dialog id="ccCard"')[1]?.split('</dialog>')[0] ?? '';
-    assert.match(credential, /Militia fatigues/);
-    assert.match(credential, /Headwear/);
-    // They have the one outfit, so only the headwear turns.
-    assert.deepEqual(credential.match(/data-dress="\w+"/g), ['data-dress="headset"', 'data-dress="headset"']);
+    assert.match(credential, /Militia fatigues[\s\S]*Headwear/);
+    assert.equal(credential.match(/data-wear="outfit"/g)?.length, 4);
     assert.equal(credential.match(/data-glyph=/g)?.length, 16);
-    assert.doesNotMatch(pauseView(html, 0), /ccDressing|ccGlyphs|data-dress/);
+    assert.doesNotMatch(pauseView(html, 0), /ccDressing|ccGlyphs|data-wear/);
   }
-  assert.doesNotMatch(
-    pausedCard(deployedAt('pad', { commanderLook: look, canDress: false }), freshPrefs(false)),
-    /data-dress=/,
-  );
-  assert.equal(nextHeadwear(0, -1), 3);
-  assert.equal(nextHeadwear(3, 1), 0);
 });
 
 test('Relay binds both carried supplies to one inspector and leaves empty slots alone', () => {

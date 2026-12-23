@@ -6,22 +6,28 @@ mod common;
 
 use common::{IDLE, Log, PLAIN, Rig, SEED, file, ticks};
 use mission::parts::Action;
-use mission::tables::{Gun, LOOK_DEFAULTS, LOOK_OPTIONS, Step};
+use mission::tables::{Gun, LOOK_DEFAULTS, Step};
 use mission::{Act, Command, Held, Input, Profile, Run};
 
 #[test]
-fn wardrobe_changes_only_headwear_and_persists_on_boarding() {
+fn wardrobe_changes_only_among_what_was_bought_and_persists_on_boarding() {
     let mut rig = Rig::kestrel(PLAIN);
     rig.start(Step::Breach);
     rig.act(&Act::Pause);
+    let started = rig.run.profile.look;
+    for (outfit, headset) in [(0, 0), (1, 0), (2, 0), (4, 1), (4, 2), (4, 3)] {
+        rig.act(&Act::Wardrobe { outfit, headset });
+        assert_eq!(rig.run.profile.look, started, "nothing is bought yet");
+    }
+    // Every hat, and the flight jacket.
+    rig.run.profile.bought = [0b1110, 0b10];
     let mut expected = rig.run.profile.clone();
-    let worn = expected.look[6];
-    for headset in [1, 2, 3, 0] {
-        let edit = Act::Wardrobe { outfit: worn, headset };
+    for (outfit, headset) in [(4, 1), (1, 2), (1, 3), (4, 0)] {
+        let edit = Act::Wardrobe { outfit, headset };
         let saves = rig.log.saves.len();
         rig.act(&edit);
         rig.act(&edit);
-        expected.look[5] = headset;
+        expected.look[5..].copy_from_slice(&[headset, outfit]);
         assert_eq!(rig.log.saves.len(), saves + 1);
         assert_eq!(rig.log.last_save(), expected);
         assert_eq!(rig.run.profile, expected);
@@ -31,16 +37,15 @@ fn wardrobe_changes_only_headwear_and_persists_on_boarding() {
     rig.act(&Act::Pause);
     rig.enter(Step::Meeting);
     rig.act(&Act::Command(Command::Skip));
-    rig.act(&Act::Wardrobe { outfit: worn, headset: 2 });
+    rig.act(&Act::Wardrobe { outfit: 1, headset: 2 });
     rig.act(&Act::BoardVessel);
     assert_eq!(rig.run.step, Step::Orbit);
-    assert_eq!(rig.run.profile.look[5..], [2, worn]);
-    rig.act(&Act::Wardrobe { outfit: worn, headset: 3 });
-    assert_eq!(rig.log.last_save().look[5..], [3, worn]);
-    // Any other outfit is not theirs to wear.
-    for outfit in (0..LOOK_OPTIONS[6].1).filter(|outfit| *outfit != worn) {
+    assert_eq!(rig.run.profile.look[5..], [2, 1]);
+    rig.act(&Act::Wardrobe { outfit: 4, headset: 3 });
+    assert_eq!(rig.log.last_save().look[5..], [3, 4]);
+    for outfit in [0, 2] {
         rig.act(&Act::Wardrobe { outfit, headset: 1 });
-        assert_eq!(rig.run.profile.look[5..], [3, worn]);
+        assert_eq!(rig.run.profile.look[5..], [3, 4], "not bought");
     }
 }
 

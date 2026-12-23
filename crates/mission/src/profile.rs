@@ -146,6 +146,9 @@ pub struct Profile {
     pub vault_frags: Option<u32>,
     /// The boost pack fitted by an orbital call, including legacy fitted packs.
     pub boost_pack: bool,
+    /// What the commander bought to wear besides what they start with: headwear, then outfits, as the look's last two
+    /// parts index them, a bit each.
+    pub bought: [u32; 2],
     /// Personal equipment and supplies, kept separate until extraction.
     pub haul: Haul,
 }
@@ -175,6 +178,7 @@ impl Profile {
             steel: None,
             vault_frags: None,
             boost_pack: false,
+            bought: [0; 2],
             haul: Haul::default(),
         }
     }
@@ -182,6 +186,21 @@ impl Profile {
     /// Recruits wear the unmarked field kit throughout the wreck, including on legacy survey saves.
     pub(crate) fn recruit_kit(&mut self) {
         self.look[5..].copy_from_slice(&LOOK_DEFAULTS[5..]);
+    }
+
+    /// Whether they have this headwear: no hat, or one they bought.
+    pub(crate) fn has_headwear(&self, piece: u32) -> bool {
+        piece == 0 || (self.bought[0] >> piece) & 1 == 1
+    }
+
+    /// Whether they have this outfit: the one they start in, or one they bought.
+    pub(crate) fn has_outfit(&self, piece: u32) -> bool {
+        piece == self.uniform() || (self.bought[1] >> piece) & 1 == 1
+    }
+
+    /// The outfit they start in: the soldier's, then the officer's once the ring takes them aboard.
+    fn uniform(&self) -> u32 {
+        if self.intro.is_some() && crate::steps::officer(self.save) { OFFICER } else { LOOK_DEFAULTS[6] }
     }
 
     /// The file as JSON, as `JSON.stringify` writes the reference's object: its keys in the order they were made.
@@ -243,6 +262,13 @@ impl Profile {
         }
         if self.boost_pack {
             out.flag("boostPack", true);
+        }
+        if self.bought != [0; 2] {
+            out.open("wardrobe", "{");
+            for ((name, _), pieces) in LOOK_OPTIONS[5..].iter().zip(self.bought) {
+                out.whole(name, pieces);
+            }
+            out.close("}");
         }
         if let Some(frags) = self.vault_frags {
             out.whole("vaultFrags", frags);
@@ -306,10 +332,17 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
         file.intro = Some(Intro::read(value, file.armory)?);
     }
     file.save = crate::steps::resume_file(save, &file)?;
-    // The one outfit they have: the soldier's, then the officer's once the ring takes them aboard. A file from when
-    // every outfit was free may name another.
-    // shortcut: no file says which outfits were bought, until the shops sell to online players.
-    file.look[6] = if file.intro.is_some() && crate::steps::officer(file.save) { OFFICER } else { LOOK_DEFAULTS[6] };
+    for ((name, count), pieces) in LOOK_OPTIONS[5..].iter().zip(&mut file.bought) {
+        let kept = raw.get("wardrobe").and_then(|wardrobe| wardrobe.get(name)).and_then(unsigned);
+        *pieces = kept.unwrap_or(0) & ((1 << count) - 1);
+    }
+    // A file from when every piece was free may name one its commander does not have.
+    if !file.has_headwear(file.look[5]) {
+        file.look[5] = 0;
+    }
+    if !file.has_outfit(file.look[6]) {
+        file.look[6] = file.uniform();
+    }
     // Only a confirmed, extracted commander can carry a pledge. Old saves
     // have null or no key and can register once from orbit. A damaged mark
     // cannot silently unlock another choice.

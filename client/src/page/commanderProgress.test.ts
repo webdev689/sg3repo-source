@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commanderTitles, noTitle, levelReading } from '../platform/commanderCareer.ts';
-import { commanderExperience, titleList, titlePicker, titleCaption } from './commanderProgress.ts';
+import { commanderExperience, titleList, titleCaption } from './commanderProgress.ts';
+import { dressingRoom } from './commanderWardrobe.ts';
 import { personalBanner, bannerChoice, bannerIds, collection, pauseHeader } from './commanderBanner.ts';
 test('Oathwing is the starter. Only the owner’s granted preset IDs can replace it.', () => {
   const values = new Map<string, string>();
@@ -66,14 +67,18 @@ test('Title selection stays with its Commander and never grants a locked or revo
     setItem: (key: string, value: string) => values.set(key, value),
   });
   const initial = titleList('Sol', undefined, storage);
-  assert.match(titlePicker(initial), /No title/);
-  assert.equal(titlePicker(initial).match(/disabled/g)?.length, 2);
+  const rack = (list: typeof initial) =>
+    dressingRoom({}, true, { outfit: [4], headset: [0] }, list).split('data-rack="title"')[1]!;
+  assert.match(rack(initial), /data-title="6" aria-pressed="true" aria-label="No title">/);
+  assert.equal(rack(initial).match(/ · Locked" disabled/g)?.length, 6);
   const sol = titleList('Sol', [4, 0, 4, -1, 80, 3.4], storage);
   assert.deepEqual(sol.ids, [noTitle, 0, 4]);
   sol.select(1);
   assert.equal(sol.current, noTitle);
   sol.select(0);
   assert.match(titleCaption(sol), /Of the Last Fleet/);
+  assert.match(rack(sol), /data-title="0" aria-pressed="true" aria-label="Of the Last Fleet">/);
+  assert.equal(rack(sol).match(/ disabled/g)?.length, 4);
   assert.equal(titleList('Sol', [0], storage).current, 0);
   assert.equal(titleList('Sol', [4], storage).current, noTitle);
   assert.equal(titleList('Tor', [0, 4], storage).current, noTitle);

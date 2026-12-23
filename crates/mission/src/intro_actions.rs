@@ -118,11 +118,11 @@ impl Run {
             }
             Act::Wardrobe { outfit, headset }
                 if self.can_dress()
-                    && *outfit == self.profile.look[6]
-                    && *headset < LOOK_OPTIONS[5].1
-                    && *headset != self.profile.look[5] =>
+                    && self.profile.has_outfit(*outfit)
+                    && self.profile.has_headwear(*headset)
+                    && self.profile.look[5..] != [*headset, *outfit] =>
             {
-                self.profile.look[5] = *headset;
+                self.profile.look[5..].copy_from_slice(&[*headset, *outfit]);
                 self.save();
             }
             Act::Pledge { origin, path, foundry } => self.pledge(*origin, *path, *foundry),
