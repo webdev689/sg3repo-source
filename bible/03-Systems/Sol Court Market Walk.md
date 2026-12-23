@@ -227,9 +227,9 @@ traits, completed mission and personal kills. Their first assignment aboard give
 and a squad place at no charge. Changing the selected applicant leaves that berth alone.
 Older campaigns without a returning soldier retain their original pledge. Existing rosters keep their crew.
 
-Use Recruit to spend 100 Credits or redeem an existing offer or replacement. A new crew starts with 400 Credits
-and eight berths. Each new Starfarer receives field equipment and fills an open squad slot, or joins
-the reserve when four are assigned.
+Use Recruit to spend 100 Credits or redeem an existing offer or replacement. A new crew starts with no Credits
+([[A New Commander Starts With No Credits]]) and eight berths. Each new Starfarer receives field equipment and
+fills an open squad slot, or joins the reserve when four are assigned.
 The portraits, traits, service record and birthplace use the same projections and ID as the mission menu.
 Each new arrival rolls one to four traits, at most one of each kind ([[A Starfarer Rolls One to Four Traits]]).
 

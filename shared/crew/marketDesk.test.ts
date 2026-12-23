@@ -21,7 +21,8 @@ function order(board: MarketBoard, slot = 0) {
 }
 
 function setup() {
-  const records = new Map<string, string>();
+  // A new crew has no Credits: this one has earned some to spend.
+  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits: 400 })]]);
   let count = 0;
   const open = () => ({
     getItem: (key: string) => records.get(key) ?? null,
@@ -143,7 +144,7 @@ test('the Armory rechecks pledge, daily frame, availability and funds at checkou
 });
 test('legacy public weapon receipts survive but cannot influence the current foundry or unlock any shelf', () => {
   const { records, pledge, show, saved, buy } = setup();
-  const old = newRoster(owner);
+  const old = { ...newRoster(owner), credits: 400 };
   old.market = {
     version: 1,
     patches: 1,
@@ -215,7 +216,7 @@ test('medical patches stack without changing a deployed soldier or granting a re
 
 test('only a paid, validated glyph reaches this commander’s banner collection, and the outfit is permanent', () => {
   const { show, buy, records, saved } = setup();
-  const legacySave = { ...newRoster(owner), commanderNote: 'Kept' };
+  const legacySave = { ...newRoster(owner), credits: 400, commanderNote: 'Kept' };
   records.set(legacy, JSON.stringify(legacySave));
   const list = show('tailor');
   assert.deepEqual(
@@ -269,12 +270,12 @@ test('stale confirmations, device time errors, write failures and concurrent tra
       ),
     /save/,
   );
-  assert.equal(records.size, 0);
+  assert.deepEqual([...records.keys()], [legacy]);
   let reads = 0;
   assert.throws(
     () =>
       marketDesk(
-        () => ({ ...open(), getItem: (key) => (key === primary && ++reads === 2 ? 'changed' : null) }),
+        () => ({ ...open(), getItem: (key) => (key === primary && ++reads === 2 ? 'changed' : open().getItem(key)) }),
         owner,
         'convenience',
         0,

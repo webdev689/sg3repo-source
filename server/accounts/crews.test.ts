@@ -17,7 +17,7 @@ const file: CommanderFile = {
   pledge: 'Jovian',
   soldierServicePoints: 14,
   intro: { seed: 9, kills: 3 },
-  haul: { bank: { credits: 26 } },
+  haul: { bank: { credits: 426 } },
 };
 const wallet = (body: unknown) => (JSON.parse(body as string) as Roster).credits;
 
@@ -59,10 +59,10 @@ test('a commander has a crew from their foundry on: their survivor aboard, and w
   await save(file);
   const { crew: first } = (await crew()).body;
   const { faction, soldiers, squad, credits } = JSON.parse(first as string) as Roster;
-  assert.deepEqual([faction, soldiers.length, squad.length, credits], ['Jovian', 1, 1, economy.start + 26]);
+  assert.deepEqual([faction, soldiers.length, squad.length, credits], ['Jovian', 1, 1, economy.start + 426]);
   assert.deepEqual((await crew()).body, { crew: first, refused: null }, 'read again as it was kept');
-  await save({ ...file, haul: { bank: { credits: 90 } } });
-  assert.equal(wallet((await crew()).body['crew']), economy.start + 90);
+  await save({ ...file, haul: { bank: { credits: 490 } } });
+  assert.equal(wallet((await crew()).body['crew']), economy.start + 490);
 });
 
 test('a hire and a purchase are paid from the one wallet, and the same one sent twice is paid once', async () => {
@@ -111,5 +111,5 @@ test("a crew goes with its commander, whose slot's next one starts with none of 
   assert.deepEqual((await crew()).body, { crew: null, refused: null });
   assert.equal((await crew(undefined, 1)).body['crew'], other);
   await save(file);
-  assert.equal(wallet((await crew()).body['crew']), economy.start + 26);
+  assert.equal(wallet((await crew()).body['crew']), economy.start + 426);
 });

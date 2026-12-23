@@ -13,7 +13,7 @@ const file: CommanderFile = {
   pledge: 'Jovian',
   soldierServicePoints: 14,
   intro: { seed: 9, kills: 3 },
-  haul: { bank: { credits: 26 } },
+  haul: { bank: { credits: 426 } },
 };
 const owner = crewOwner(file)!;
 const now = 20_000 * 86_400_000;
@@ -30,7 +30,7 @@ function crew() {
 
 test("a crew takes its commander's name, foundry, survivor and Credits earned from their file", () => {
   assert.deepEqual(owner, {
-    ...{ alias: 'Mariner', faction: 'Jovian', earned: 26 },
+    ...{ alias: 'Mariner', faction: 'Jovian', earned: 426 },
     survivor: { seed: 9, points: 14, kills: 3 },
   });
   assert.deepEqual(crewOwner({ alias: 'Mariner', pledge: 'Dorset' }), {

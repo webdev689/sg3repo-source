@@ -16,7 +16,8 @@ const midnight = Date.UTC(2026, 11, 21);
 const day = 86400000;
 
 function storage() {
-  const data = new Map<string, string>();
+  // A new crew has no Credits: this one has earned some to spend.
+  const data = new Map([[legacy, JSON.stringify({ ...newRoster(commander), credits: 400 })]]);
   const open = () => ({
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => {
@@ -72,6 +73,7 @@ test('a Starfarer rolls one to four traits, each count about as often and never 
 
 test('visiting every envoy leaves the account alone and presents six distinct records until midnight UTC', () => {
   const { data, show } = storage();
+  data.clear();
   const first = new Set<string>();
   for (const faction of factions) {
     const today = show(undefined, midnight + day - 1, faction);
