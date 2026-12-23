@@ -18,10 +18,8 @@ export const GAUSSIAN = {
   ],
 } as const;
 
-/** The scene: each vertex placed from the camera's basis, and each pixel's
- *  colour and light written to two targets. */
-export const KEEL_SCENE = /* wgsl */ `
-${SURFACE}${SLOTS}${HULL_PAINT}
+/** The camera, and where on the picture a place in the ship falls, for all that is drawn into the scene's pass. */
+export const DECK_VIEW = /* wgsl */ `
 struct View {
   eye: vec3f,
   atmospheric: f32,
@@ -31,6 +29,22 @@ struct View {
   focal: vec2f,
 }
 @group(0) @binding(0) var<uniform> view: View;
+
+fn clipOf(position: vec3f) -> vec4f {
+  let n: f32 = 0.05;
+  let f: f32 = 120.0;
+  let v = position - view.eye;
+  let z = dot(v, view.forwardDir);
+  let xy = vec2f(dot(v, view.rightDir), dot(v, view.upDir)) * view.focal;
+  let depth = ((f + n) * z - 2.0 * f * n) / (f - n);
+  return vec4f(xy.x, -xy.y, (depth + z) * 0.5, z);
+}
+`;
+
+/** The scene: each vertex placed from the camera's basis, and each pixel's
+ *  colour and light written to two targets. */
+export const KEEL_SCENE = /* wgsl */ `
+${SURFACE}${SLOTS}${HULL_PAINT}${DECK_VIEW}
 @group(0) @binding(1) var atlas: texture_2d<f32>;
 @group(0) @binding(2) var blended: sampler;
 @group(0) @binding(3) var slots: texture_2d<u32>;
@@ -44,13 +58,7 @@ struct Placed {
 }
 
 @vertex fn place(@location(0) position: vec3f, @location(1) texUV: vec2f, @location(2) lighting: vec4f) -> Placed {
-  let n: f32 = 0.05;
-  let f: f32 = 120.0;
-  let v = position - view.eye;
-  let z = dot(v, view.forwardDir);
-  let xy = vec2f(dot(v, view.rightDir), dot(v, view.upDir)) * view.focal;
-  let depth = ((f + n) * z - 2.0 * f * n) / (f - n);
-  return Placed(vec4f(xy.x, -xy.y, (depth + z) * 0.5, z), texUV, lighting, texUV, position);
+  return Placed(clipOf(position), texUV, lighting, texUV, position);
 }
 
 struct Lit {

@@ -3,11 +3,13 @@
 // colour and a light target with depth, four samples a pixel, takes the light to quarter resolution, blurs it both
 // ways and composites the two into the texture it is given.
 import { prepareBridge } from '../../gpu/bridge.ts';
+import type { CourtFigure } from '../../gpu/courtFigures.ts';
 import { mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES, slotsOf } from '../../gpu/surface.ts';
 import type { Slot } from './pixels.ts';
 import { BUFFER_USAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
+import { prepareAboard } from './aboard.ts';
 import { culled, type DeckCamera, type Group, shown, type Tiers, VERTEX, viewOf } from './frame.ts';
 import { KEEL_BLUR, KEEL_COMPOSITE, KEEL_REDUCE, KEEL_SCENE } from './shaders.ts';
 
@@ -25,8 +27,14 @@ export interface Ship {
   updates?: readonly { x: number; y: number; image: ImageData }[];
 }
 
-/** Draws `scene` from `cam`, fitted out as `state`, into `target`, at the target's size. */
-export type Draw = (scene: Ship, cam: DeckCamera, state: Tiers, target: GPUTexture) => void;
+/** Draws `scene` from `cam`, fitted out as `state`, into `target`, at the target's size, with `aboard` on its deck. */
+export type Draw = (
+  scene: Ship,
+  cam: DeckCamera,
+  state: Tiers,
+  target: GPUTexture,
+  aboard?: readonly CourtFigure[],
+) => void;
 
 /** What a ship keeps on the GPU: its vertices, its atlas, and their camera binding. */
 interface Held {
@@ -77,7 +85,10 @@ export async function gpuRenderer(
   const reduce = device.createShaderModule({ code: KEEL_REDUCE });
   const gaussian = device.createShaderModule({ code: KEEL_BLUR });
   const composite = device.createShaderModule({ code: KEEL_COMPOSITE });
-  const [scenePass, down, blur, finish, bridge, mipmaps] = await Promise.all([
+  const uniform = (size: number) =>
+    device.createBuffer({ size, usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination });
+  const [plainView, acrossStep, downStep] = [uniform(VIEW_BYTES), uniform(8), uniform(8)];
+  const [scenePass, down, blur, finish, bridge, mipmaps, company] = await Promise.all([
     device.createRenderPipelineAsync({
       layout: 'auto',
       vertex: { module: surface, entryPoint: 'place', buffers: [VERTEX] },
@@ -91,12 +102,10 @@ export async function gpuRenderer(
     covered(composite, 'finish', format),
     prepareBridge(device, COLOUR, pane),
     mipmapper(device, COLOUR),
+    prepareAboard(device, COLOUR, plainView),
   ]);
   const filtered = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const blended = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
-  const uniform = (size: number) =>
-    device.createBuffer({ size, usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination });
-  const [plainView, acrossStep, downStep] = [uniform(VIEW_BYTES), uniform(8), uniform(8)];
   const texture = (width: number, height: number, fmt: GPUTextureFormat = COLOUR, sampleCount = 1) =>
     device.createTexture({
       size: { width, height },
@@ -205,7 +214,7 @@ export async function gpuRenderer(
     run.draw(3);
     run.end();
   }
-  return function draw(scene, cam, state, target) {
+  return function draw(scene, cam, state, target, aboard = []) {
     const w = target.width,
       h = target.height;
     if (!w || !h) return;
@@ -237,6 +246,7 @@ export async function gpuRenderer(
       run.draw(g.count, 1, g.first);
     }
     if (!scene.ext && cam.orbit) bridge(run, view, item.atlas, scene.paint, cam.orbit.time, cam.orbit.planet);
+    if (!scene.ext) company(run, aboard);
     run.end();
     pass(encoder, ping, down, targets.reduce);
     pass(encoder, pong, blur, targets.across);

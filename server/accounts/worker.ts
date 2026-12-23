@@ -5,6 +5,7 @@ import { type LinkedCommander, linkedCommander, linkedPledges } from './linked.t
 import { type Present, stay } from './places.ts';
 import { keepSave, loadSave } from './saves.ts';
 import { type Redeemed, redeem } from './tickets.ts';
+import { aboard } from './vessels.ts';
 
 /** The bindings `wrangler.jsonc` declares. */
 interface Env {
@@ -20,8 +21,8 @@ interface Env {
 
 /**
  * For the rooms alone, reached through their service binding and never from the web: whose a join ticket is, each
- * account's saves, and who is in which copy of the city. The rooms trust its answers, and it trusts the rooms, as the
- * binding is the only way in.
+ * account's saves, who is in which copy of the city, and who may be aboard a Company's vessel. The rooms trust its
+ * answers, and it trusts the rooms, as the binding is the only way in.
  */
 export class ForRooms extends WorkerEntrypoint<Env> {
   redeem(ticket: string, room: string): Promise<Redeemed | null> {
@@ -38,6 +39,10 @@ export class ForRooms extends WorkerEntrypoint<Env> {
 
   stay(copy: number, people: Present[], landed: string[]): Promise<string[]> {
     return stay(this.env.DB, copy, people, landed, Date.now());
+  }
+
+  aboard(company: string, people: Present[]): ReturnType<typeof aboard> {
+    return aboard(this.env.DB, company, people);
   }
 }
 

@@ -2,6 +2,7 @@
 // file and settings, the 2D layer and the world's renderer, and how the player is playing. `setFrame` binds them for
 // the frame, and every scene module reads them by the names the reference gives them, so each line still reads as
 // the line it came from. The run's own questions (`near`, `outside`, `readTag`) are asked here, of the bound run.
+import type { Aboard } from '../keel/keel.ts';
 import type { Wrist } from '../wrist.ts';
 import type { G } from '../render/g.ts';
 import type { Prefs, Profile, Run } from '../run.ts';
@@ -58,6 +59,8 @@ export interface Frame {
   video: Film;
   /** The Keel's picture, the screen's size, which the reference drew on its own `#bridge` canvas. */
   bridge: GPUTexture;
+  /** The others on its deck, while the player's Company is aboard. */
+  aboard?: Aboard | undefined;
   /** The screen the frame is drawn for. */
   screen: Screen;
 }
@@ -80,12 +83,13 @@ export let frozen = false;
 export let poster: ImageBitmap;
 export let video: Film;
 export let bridge: GPUTexture;
+export let aboard: Aboard | undefined;
 /** Where what the reference drew by each edge sits on this frame's screen, and its size. */
 export let edge: Edges = edges(REF_SCREEN);
 
 /** Binds `frame` for what is drawn next. */
 export function setFrame(frame: Frame): void {
-  ({ run, profile, prefs, ctx, g, touchMode, padMode, touches, saved, frozen, poster, video, bridge } = frame);
+  ({ run, profile, prefs, ctx, g, touchMode, padMode, touches, saved, frozen, poster, video, bridge, aboard } = frame);
   outsideView = false;
   edge = edges(frame.screen);
 }

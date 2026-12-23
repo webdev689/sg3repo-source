@@ -1,0 +1,204 @@
+// The player's Company aboard one vessel, its leader's. While the player stands on the deck they join the Company's
+// room: the others who are aboard walk there too, and the deck flies the leader's name, colours and Foundry in place of
+// the player's own. The deck they walk stays their own run's, the same in every vessel.
+import type { Clock } from '../../../shared/rooms/clock.ts';
+import type { CourtFigure } from '../gpu/courtFigures.ts';
+import type { View } from '../gpu/raumPath.ts';
+import { type Camera, deckBlocks } from '../mission/keel/keel.ts';
+import { basis } from '../mission/render/geometry.ts';
+import type { Profile } from '../mission/run.ts';
+import { deckClearance } from '../mission/scene/cameraClearance.ts';
+import type { Screen } from '../mission/scene/screen.ts';
+import type { Dial } from '../net/channels.ts';
+import { CourtLink } from '../net/courtLink.ts';
+import type { SocialLink } from '../net/socialLink.ts';
+import type { Flown } from '../net/wire.ts';
+import type { Paused } from '../platform/messages.ts';
+import type { SocialSnapshot } from '../platform/social.ts';
+import { BRIDGE_MOUTH } from '../platform/vessel.ts';
+import { vesselName } from '../platform/vesselName.ts';
+import { CommanderPlates } from './commanderPlates.ts';
+import { CourtActors } from './courtActors.ts';
+import { courtRoster } from './courtRoster.ts';
+
+type Friends = Pick<SocialLink, 'ties' | 'read'>;
+
+interface Place {
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+}
+
+/** Where orbit sets every commander down (`steps.rs`), and four places on the bridge in view ahead of it. */
+export const LANDING = { x: 0, z: -6.15 };
+const AHEAD = [
+  [-1.2, -8.2],
+  [1.2, -8.2],
+  [-2.6, -9],
+  [2.6, -9],
+] as const;
+/** How far from the landing a commander is seen where they stand, metres. */
+const WALKED_OFF = 3;
+/** How long after their last step a commander is still walking, milliseconds: past the gap between two ticks. */
+const STRIDE_MS = 100;
+/** How near another's head a wall may cut the way to it, metres: the sight's own width, and theirs. */
+const BESIDE = 0.6;
+
+/** Where player `number`, standing at `place`, is seen: ahead of the landing until they walk off it, so those who board
+ *  together see each other, as no one is drawn in the very place the player stands. */
+export function seenAt(place: Place, number: number): Place {
+  const [x, z] = AHEAD[number % AHEAD.length]!;
+  const still = Math.max(0, 1 - Math.hypot(place.x - LANDING.x, place.z - LANDING.z) / WALKED_OFF);
+  return { x: place.x + (x - LANDING.x) * still, z: place.z + (z - LANDING.z) * still, yaw: place.yaw };
+}
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** Whether no wall hides the head at `head` from `eye`. The bridge is open, its table lower than anyone's head, so only
+ *  the way outside it is asked about. */
+export function inSight(eye: Point, head: Point): boolean {
+  const outside = (from: Point, toward: Point): Point => {
+    if (from.z >= BRIDGE_MOUTH) return from;
+    const part = (BRIDGE_MOUTH - from.z) / (toward.z - from.z);
+    return { x: from.x + (toward.x - from.x) * part, y: from.y + (toward.y - from.y) * part, z: BRIDGE_MOUTH };
+  };
+  if (Math.max(eye.z, head.z) <= BRIDGE_MOUTH) return true;
+  const [from, till] = [outside(eye, head), outside(head, eye)];
+  const far = Math.hypot(till.x - from.x, till.y - from.y, till.z - from.z);
+  return (1 - deckClearance(from, till, deckBlocks())) * far < BESIDE;
+}
+
+/** `profile` as the commander stands aboard the vessel `flown`. */
+export const hosted = (profile: Profile, flown: Flown): Profile =>
+  ({
+    ...profile,
+    pledge: flown.pledge,
+    // A commander from before the vessels were named has no registry of their own to lay it over.
+    intro: { ...(profile.intro ?? { commander: true }), vessel: flown.name, livery: flown.livery },
+  }) as Profile;
+
+export class DeckCompany {
+  private readonly link: CourtLink;
+  private readonly clock: Clock;
+  private readonly social: Friends;
+  private readonly actors = new CourtActors();
+  private readonly plates = new CommanderPlates();
+  /** Who leads the Company whose vessel this is, null alone, and the vessel, kept while they go down to the city. */
+  private leader: string | null = null;
+  private flown: Flown | null = null;
+  /** Where the player stands on the deck, or null off it, and when they last moved. */
+  private stood: Place | null = null;
+  private movedAt = -Infinity;
+  /** The player was in the Company's room as of the last frame. */
+  private joined = false;
+  /** The vessel has been named to the player since they came aboard. */
+  private named = false;
+  /** The others as the last picture has them. */
+  private seen: { readonly view: View; readonly figures: ReturnType<CourtActors['figures']> } | null = null;
+
+  constructor(dial: Dial, clock: Clock, social: Friends) {
+    [this.link, this.clock, this.social] = [new CourtLink(dial, clock), clock, social];
+  }
+
+  /** Each frame: where the commander stands on the deck, in what `look`, `still` behind a menu; `place` null off it. */
+  frame(place: Place | null, look: Profile['look'], still: boolean): void {
+    const company = this.social.ties?.company ?? null;
+    const leader = company && (company.leader ?? '');
+    if (leader !== this.leader) {
+      this.link.leave();
+      [this.leader, this.flown, this.named] = [leader, null, false];
+    }
+    const before = this.stood;
+    this.stood = leader === null ? null : place;
+    if (!this.stood) {
+      if (before) this.link.leave();
+      [this.named, this.joined] = [false, false];
+      return;
+    }
+    const now = this.clock.now();
+    if (before && (before.x !== this.stood.x || before.z !== this.stood.z)) this.movedAt = now;
+    const walking = now - this.movedAt < STRIDE_MS;
+    this.link.stands({ ...seenAt(this.stood, Number(this.link.selfId)), walking, look });
+    this.link.frame(still);
+    this.flown = this.link.vessel ?? this.flown;
+    // The room let the player go, or the link dropped: whether they are still in the Company is read now, as its
+    // vessel is theirs to see only while they are.
+    if (this.joined && !this.link.selfId) this.social.read();
+    this.joined = !!this.link.selfId;
+  }
+
+  /** The time others walk by, seconds: the page's, as in the city, so they do where the player's view is steadied. */
+  private get seconds(): number {
+    return this.clock.now() / 1000;
+  }
+
+  networkBack(): void {
+    this.link.networkBack();
+  }
+
+  /** The leader's vessel, where the player is aboard one not their own. */
+  private get host(): Flown | null {
+    return this.stood && this.leader !== this.social.ties?.username ? this.flown : null;
+  }
+
+  /** `profile` with the vessel the commander is aboard for its own. */
+  fly(profile: Profile): Profile {
+    return this.host ? hosted(profile, this.host) : profile;
+  }
+
+  /** The pause menu opened on the deck, naming the vessel they are aboard. */
+  over(menu: Paused): Paused {
+    return this.host ? { ...menu, vesselName: this.name(this.host) } : menu;
+  }
+
+  /** Whose vessel this is, in words, once each time the player comes aboard one not their own. */
+  arrival(): string | null {
+    const host = this.host;
+    if (!host || this.named) return null;
+    this.named = true;
+    return `Aboard ${this.leader}’s vessel, ${this.name(host)}.`;
+  }
+
+  private readonly name = (flown: Flown): string => vesselName({ vessel: flown.name });
+
+  /** Who is aboard, for the menu open over the deck; null off it, or alone. */
+  roster(profile: Profile | null): SocialSnapshot | null {
+    if (!this.stood || !profile) return null;
+    return courtRoster(profile.alias, this.link, 'orbit', vesselName(this.fly(profile).intro));
+  }
+
+  /** The others as the camera sees them, for the deck to draw. */
+  readonly aboard = (camera: Camera, aspect: number): readonly CourtFigure[] => {
+    const people = this.stood ? this.link.roster() : [];
+    const { R, U, F } = basis(camera);
+    const view: View = {
+      eye: [camera.x, camera.y, camera.z],
+      right: [...R],
+      up: [...U],
+      front: [...F],
+      fov: camera.fov,
+      hull: null,
+      shuttle: null,
+    };
+    const figures = this.actors.figures(people, this.link.selfId, this.seconds, view.eye, view, aspect);
+    this.seen = { view, figures };
+    return figures;
+  };
+
+  /** Names over the others in the last picture, those no wall hides. */
+  names(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, touch: boolean): void {
+    if (!this.stood || !this.seen) return;
+    const { view, figures } = this.seen;
+    const [x, y, z] = view.eye;
+    const clear = figures.filter((figure) => inSight({ x, y, z }, { x: figure.x, y: 1.6, z: figure.z }));
+    const people = clear.map(({ person }) => person);
+    this.plates.draw(ctx, screen.width, screen.height, view, [], people, this.link.selfId, this.seconds, {
+      safe: screen.safe,
+      touch,
+    });
+  }
+}

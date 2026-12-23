@@ -4,8 +4,9 @@
  * every route to what its entry declares, so no answer repeats a check.
  */
 
-import { COURT, RUN, runRoom, slotOf } from '../../shared/rooms/roomNames.ts';
+import { COURT, RUN, VESSEL, runRoom, slotOf, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import { commanders, deleteCommander } from './commanders.ts';
+import { companyOf } from './companies.ts';
 import type { Db } from './database.ts';
 import { type DiscordApp, callback, finishDiscord, startDiscord } from './discord.ts';
 import { HEADERS, bodyOf, json, refused, shown } from './http.ts';
@@ -104,10 +105,17 @@ async function deleteAccount({ request, deps }: Asked, session: Session): Promis
 async function ticket({ request, deps, now }: Asked, session: Session): Promise<Response> {
   const asked = await bodyOf(request);
   const named = asked?.['room'];
-  // A player's own room is joined by the name the accounts give it here, and no other player's by any.
-  if (typeof named !== 'string' || !ROOM.test(named) || named.startsWith(runRoom('')))
+  // A player's own room and their Company's vessel are joined by the names the accounts give them here, and no other
+  // player's by any.
+  if (
+    typeof named !== 'string' ||
+    !ROOM.test(named) ||
+    [runRoom(''), vesselRoom('')].some((own) => named.startsWith(own))
+  )
     return refused(400, 'Name the room to join.');
-  const room = named === RUN ? runRoom(session.account) : named;
+  const company = named === VESSEL ? await companyOf(deps.database, session.account) : null;
+  if (named === VESSEL && !company) return refused(403, 'You are not in a Company.');
+  const room = named === RUN ? runRoom(session.account) : company ? vesselRoom(company.id) : named;
   // A page from before the slots names none: it plays the first.
   const slot = slotOf(asked?.['slot'] ?? 0);
   if (slot === null) return refused(400, 'Name the commander to join with.');

@@ -141,10 +141,10 @@ export class RoomHost {
     return this.sockets.size < places && near < PLACEHOLDER_PLACES_PER_NETWORK;
   }
 
-  /** Who plays here now: each account, and the network it plays from. */
-  playing(): { readonly account: string; readonly network: string }[] {
-    return [...this.sockets.values()].flatMap(({ state, commander: { account }, network }) =>
-      state === 'playing' ? [{ account, network }] : [],
+  /** Who plays here now: each account, the network it plays from, and the slot of its commander. */
+  playing(): { readonly account: string; readonly network: string; readonly slot: number }[] {
+    return [...this.sockets.values()].flatMap(({ state, commander: { account, slot }, network }) =>
+      state === 'playing' ? [{ account, network, slot }] : [],
     );
   }
 

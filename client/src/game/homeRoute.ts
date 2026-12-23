@@ -7,6 +7,7 @@ import type { InputEvent } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import type { Platform } from '../platform/platform.ts';
+import type { Profile } from '../mission/run.ts';
 import { vesselAccess } from './vesselAccess.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
@@ -530,6 +531,7 @@ export class HomeRoute {
     shell: Shell,
     signal: Signal,
     shipIcon?: OffscreenCanvas,
+    aboard?: Profile,
   ): void {
     const run = shell.run;
     if (!run || !this.onDeck(shell)) return;
@@ -542,7 +544,7 @@ export class HomeRoute {
       ctx,
       screen,
       signal,
-      { p: player, profile: run.profile, age: run.age },
+      { p: player, profile: aboard ?? run.profile, age: run.age },
       this.deckMode(shell),
       hold,
       this.platform.view,

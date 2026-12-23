@@ -19,7 +19,7 @@ async function city<Name extends string>(...names: Name[]) {
     made.ask('POST', '/v1/social/ask', { body: { ask: asked, name: whom }, token: tokens[name] });
   /** Copy `copy` says these are in it, those of `landed` just come. */
   const says = async (copy: number, there: readonly Name[], landed: readonly Name[] = there, network = '') => {
-    const people = there.map((name) => ({ account: ids[name], network: network || name }));
+    const people = there.map((name) => ({ account: ids[name], network: network || name, slot: 0 }));
     const gone = await stay(
       deps.database,
       copy,

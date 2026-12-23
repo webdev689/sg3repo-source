@@ -11,7 +11,7 @@ function copy() {
   let waiting: { done: (gone: string[]) => void; fail: (why: Error) => void } | null = null;
   const changed = attendance({
     clock,
-    there: () => [...there].map((account) => ({ account, network: 'home' })),
+    there: () => [...there].map((account) => ({ account, network: 'home', slot: 0 })),
     tell: (people, landed) => {
       told.push([people.map(({ account }) => account), landed]);
       return new Promise((done, fail) => (waiting = { done, fail }));
