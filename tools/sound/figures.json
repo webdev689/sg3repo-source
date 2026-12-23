@@ -1,5 +1,5 @@
 {
-  "fingerprint": "1d22b1a1",
+  "fingerprint": "057cd059",
   "art": [
     "audio-v3/cave",
     "audio-v3/drill",
@@ -796,8 +796,8 @@
         "peak": -6.6,
         "loudest": -22,
         "hits": 0.3,
-        "lasts": 1.6,
-        "heard": -23.5
+        "lasts": 1.65,
+        "heard": -23.2
       },
       "reloadLongwatch": {
         "peak": -8.1,
