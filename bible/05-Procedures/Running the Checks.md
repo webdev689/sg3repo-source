@@ -50,7 +50,8 @@ it passes ([[Deploying]]).
   client's code for its value, and naga, the WGSL front end wgpu builds on, validates it. A call it cannot read is a
   failure, never passed over, and so is a bitwise operator beside another unparenthesised, which naga accepts and
   Chrome's Tint refuses.
-- `npm run crawl`: the moving pixels ([[GPU Drawing]]). The game's own renderers draw the passage, the bridge, the wreck
+- `npm run crawl`: the moving pixels ([[GPU Drawing]]). The game's own renderers draw the passage, the bridge with
+  others' vessels in its windows, the wreck
   with a figure in it, Sol Court, the galaxy chart and a person of the 2D layer in a headless Chrome, the eye moving by
   an eighth of a pixel at a time. It fails where more of a scene pops than `LIMITS` in `tools/crawl/run.ts` allows, a
   pop being a change of more than 72 of 255 in one step, or where a scene is one flat colour, as nothing of it drew.

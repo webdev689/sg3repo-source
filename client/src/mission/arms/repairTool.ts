@@ -113,7 +113,7 @@ export function drawRepairTool(
   view: RepairView,
   tone: number,
 ): void {
-  if (s.outsideView || s.motion?.kind === 'mantle' || s.motion?.kind === 'climb') return;
+  if (s.motion?.kind === 'mantle' || s.motion?.kind === 'climb') return;
   const b = ease(view.braced),
     lift = 1 - b;
   const [u, v] = fieldOffset(s);

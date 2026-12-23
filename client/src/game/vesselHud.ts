@@ -4,7 +4,7 @@ import { C, type Signal } from '../mission/arms/painter.ts';
 import { DECK_SECTIONS, deckSection } from '../mission/keel/sections.ts';
 import { drawCompass } from '../mission/scene/compass.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
-import { fieldCell, gearPlate } from '../mission/scene/gear.ts';
+import { gearPlate } from '../mission/scene/gear.ts';
 import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
 import { edges, REF_SCREEN, type Screen } from '../mission/scene/screen.ts';
 import type { View } from '../platform/messages.ts';
@@ -12,7 +12,7 @@ import { chartLabel } from '../platform/skyCatalog.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
 import { vesselName } from '../platform/vesselName.ts';
 import { hubActions, hubCommands, label } from './courtControls.ts';
-import { courtStrip } from './courtDirectory.ts';
+import { type Box, courtStrip } from './courtDirectory.ts';
 import { locationLabel } from './courtHud.ts';
 import { atTable } from './galaxyTable.ts';
 
@@ -20,7 +20,6 @@ type Ink = OffscreenCanvasRenderingContext2D;
 interface Mode {
   touch: boolean;
   padMode: boolean;
-  thirdPerson: boolean;
 }
 interface Deck {
   p: Parameters<typeof atTable>[0];
@@ -43,10 +42,9 @@ export function deckView(screen: Screen, display?: View): View {
 }
 
 export function deckControls(screen: Screen, mode: Mode, display?: View) {
-  const { touch, padMode, thirdPerson } = mode;
+  const { touch, padMode } = mode;
   const view = deckView(screen, display);
-  const camera = fieldCell(touch ? '' : padMode ? 'D-PAD DOWN' : 'V', thirdPerson ? 'VIEW 3P' : 'VIEW 1P', C.ice);
-  const strip = hubCommands(view, touch, padMode, camera);
+  const strip = hubCommands(view, touch, padMode);
   const layout = courtStrip(view);
   const { left, top, w, scale } = layout;
   const tab = orbitalTabSize(touch);
@@ -55,6 +53,23 @@ export function deckControls(screen: Screen, mode: Mode, display?: View) {
   const ratio = screen.width / view.width;
   const hit = { ...travel, y: top + 3 / ratio, h: Math.max(44, 53 / ratio, travel.h + 12 * scale) };
   return { layout, strip, travel, hit, ratio };
+}
+
+/** How wide the location's card is, in the units it is drawn in. */
+const cardWidth = ({ plate, scale }: ReturnType<typeof courtStrip>) => Math.min(171, Math.floor(plate.w / scale) + 8);
+
+/** What the deck's screen has along its top, which names in the windows keep clear of, in the screen's own pixels: the
+ *  location, the compass, the marker under it, and the way down to the city. */
+export function deckCards(screen: Screen, mode: Mode, display?: View): Box[] {
+  const { layout, travel, ratio } = deckControls(screen, mode, display);
+  const { plate, left, w, scale, tapeY, zoom } = layout;
+  const middle = left + w / 2;
+  return [
+    { x: plate.x, y: plate.y + plate.h / 2 - 18 * scale, w: cardWidth(layout) * scale, h: 41 * scale },
+    { x: middle - 136 * zoom, y: tapeY + 12 * zoom, w: 272 * zoom, h: 19 * zoom },
+    { x: middle - 60 * zoom, y: tapeY + 33 * zoom, w: 120 * zoom, h: 20 * zoom },
+    travel,
+  ].map(({ x, y, w: wide, h: high }) => ({ x: x * ratio, y: y * ratio, w: wide * ratio, h: high * ratio }));
 }
 
 export function vesselHud(
@@ -79,7 +94,7 @@ export function vesselHud(
   ctx.save();
   ctx.translate(plate.x, plate.y + plate.h / 2 - 18 * scale);
   ctx.scale(scale, scale);
-  const width = Math.min(171, Math.floor(plate.w / scale) + 8);
+  const width = cardWidth(layout);
   const pen = locationLabel(ctx, signal, width, zone, ship, C.gold);
   gearPlate(pen, 0, 0, 36, 36, C.gold);
   if (shipIcon) ctx.drawImage(shipIcon, 6, 6);

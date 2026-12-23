@@ -70,16 +70,13 @@ export function rescueBearing(player: Point & { yaw: number }, target: Point) {
   return angle(Math.atan2(target.x - player.x, player.z - target.z) - player.yaw);
 }
 
-export function rescueMarker(point: Projected, edge: Edges, touch: boolean, cradled = false) {
+export function rescueMarker(point: Projected, edge: Edges, touch: boolean) {
   const left = edge.l + 36,
     right = 732 + edge.r;
   const top = edge.t + 114,
     bottom = 335 + edge.b;
   if (point.depth <= 0.05 || point.x < left || point.x > right || point.y < top || point.y > bottom) return null;
-  // Follow the shelter down to the edge of the clear view, keeping the
-  // chevron above Hale's highest shoulder throughout a full stride.
-  const limit = cradled ? Math.min(bottom, edge.h - 232) : bottom;
   // Keep a floating guide out of the lower thumb zones on short displays.
   const y = touch && (point.x < 162 + edge.l || point.x > 554 + edge.r) ? Math.min(point.y, 192 + edge.b) : point.y;
-  return { x: Math.round(point.x), y: Math.round(clamp(y, top, Math.max(top, limit))) };
+  return { x: Math.round(point.x), y: Math.round(clamp(y, top, bottom)) };
 }

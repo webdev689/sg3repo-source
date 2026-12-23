@@ -120,8 +120,8 @@ function lane() {
 }
 
 function target(ctx: Context, shots: readonly Pulse[], t: number, phase: number, steady: boolean) {
-  const shot = shots.findLast((a) => t >= a.start + arrivalOf(a));
-  const hit = shot ? t - shot.start - arrivalOf(shot) : 99;
+  const shot = shots.findLast((a) => t >= a.born + arrivalOf(a));
+  const hit = shot ? t - shot.born - arrivalOf(shot) : 99;
   const moving = hit < 0.16 && !steady;
   // Three complete 1.6s idle cycles keep the original Husk's stance
   // continuous when the clip rolls back to the first frame.
@@ -201,7 +201,7 @@ export function drawRange(
   target(ctx, shots, t, phase, !!state.steady);
   ctx.restore();
   for (const shot of shots) {
-    const age = t - shot.start;
+    const age = t - shot.born;
     if (age >= 0 && age < 0.36) projectile(ctx, state, shot, age, x + 384, y + 216);
   }
 }

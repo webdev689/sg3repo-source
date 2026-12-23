@@ -45,7 +45,7 @@ function mark(x: number, y: number, z: number, open: boolean) {
     armed: Boolean(run.gun && (run.host.length || run.aim > 0.5)),
     hostile: true,
   });
-  // The expanded Orbital list covers the camera shortcut and the upper-right corner.
+  // The expanded Orbital list covers the upper-right corner.
   const Y = open && X > 535 + edge.r ? Math.max(projected, (touchMode ? 148 : 116) + edge.t) : projected;
   ctx.save();
   const feed = !run.dead && stageOf(run.step).screen !== 'hub' && run.loot?.receipts;
@@ -105,7 +105,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const activeFrag = run.action === 'frag' || (run.frag && run.frag.age < fragClock.fuse);
   const state = weaponState();
   const collecting = run.support?.crate?.near;
-  if (run.utilityConfirmation && !state.outsideView) drawUtilityEffect(ctx, edge, run, run.utilityConfirmation, prefs);
+  if (run.utilityConfirmation) drawUtilityEffect(ctx, edge, run, run.utilityConfirmation, prefs);
   const { pending, current, ready, waypoints, live, boss } = navigation(run, target, !!profile.drill);
   const meter = s === 'boss' && boss;
   damageFilm();

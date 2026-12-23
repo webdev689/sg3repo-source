@@ -318,7 +318,7 @@ export class GalaxyRoute {
     stamps: Stamps,
     shell: Shell,
     screen: Screen,
-    foreground?: (lens: Camera) => void,
+    foreground?: () => void,
     registry?: Registry,
     aboard?: Aboard,
   ) {
@@ -348,7 +348,7 @@ export class GalaxyRoute {
     if (foreground && this.progress < 0.28) {
       ctx.save();
       ctx.globalAlpha = 1 - ease(this.progress / 0.28);
-      foreground(lens);
+      foreground();
       ctx.restore();
     }
     if (this.progress < 0.19) {

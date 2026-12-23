@@ -17,7 +17,7 @@ import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { FACTION_NAMES } from '../../shared/armory.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
-import { blocked, reserved } from '../accounts/names.ts';
+import { callsignOf } from '../accounts/names.ts';
 import type { Vessel } from '../accounts/vessels.ts';
 
 /** How many times a second the city says who is there, as often as a page says where it is. */
@@ -28,7 +28,6 @@ const MESSAGE_MOST = 512;
 const EDGE = 100;
 /** How many parts a look has, and more choices than any of them has. */
 const [LOOK_PARTS, CHOICES] = [7, 32];
-const CALLSIGN = /^[A-Za-z0-9_-]{3,18}$/;
 
 interface Here {
   /** When, by their page's clock, which the pages that draw them glide them along. */
@@ -60,9 +59,8 @@ function visitorOf(saved: string | null, account: string | null): Visitor {
     // A file that is no JSON names no one.
   }
   const { alias, pledge } = file;
-  const readable = typeof alias === 'string' && CALLSIGN.test(alias) && !blocked(alias) && !reserved(alias);
   const pledged = typeof pledge === 'string' && Object.hasOwn(FACTION_NAMES, pledge);
-  return { account, name: readable ? alias : 'Commander', pledge: pledged ? pledge : null, here: null, said: 0 };
+  return { account, name: callsignOf(alias), pledge: pledged ? pledge : null, here: null, said: 0 };
 }
 
 /** Where a page says its commander is, or null for bytes that say nothing an honest page would. */

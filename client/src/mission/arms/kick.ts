@@ -4,7 +4,7 @@ import { equip } from './firearmMotion.ts';
 import { handguns } from './handgunKick.ts';
 import { guns, type WeaponState } from './guns.ts';
 import type { Particle, Trace } from '../run.ts';
-import { cycle, frame, ports } from './pose.ts';
+import { cycle, frame } from './pose.ts';
 
 type Shot = Pick<WeaponState, 'armory' | 'gun' | 'age' | 'action' | 'ammo' | 'aim' | 'steady'>;
 
@@ -23,12 +23,7 @@ export function shotClock(s: Shot) {
   return { elapsed: Math.max(0, t - fire.atMs / 1000), offset: clip.sceneOffset?.[cel], cel };
 }
 
-export type Pulse = Trace & { start: number; seed: number; yaw: number; distance: number };
-/** The first-person R5 sheets skip their blank ignition frame, including
- * on the original starter guns. Other views keep their authored delay. */
-export function ignition(shot: Pulse, firstPerson: boolean) {
-  return firstPerson && shot.kind !== 'Gatling' ? shot.born : shot.start;
-}
+export type Pulse = Trace & { seed: number; yaw: number; distance: number };
 
 const history = new WeakMap<Particle[], Pulse[]>();
 const empty: readonly Pulse[] = [];
@@ -41,7 +36,6 @@ export function noteShot(
   next: Particle[],
   s: {
     t: number;
-    armory?: WeaponState['armory'];
     trace: Trace | null;
     p: { x: number; y: number; z: number; yaw: number };
   },
@@ -54,14 +48,11 @@ export function noteShot(
   }
   let shots = !clear && history.get(previous);
   if (!shots || (shots.at(-1)?.born ?? -1) > a.born) shots = [];
-  while (shots.length && s.t - shots[0]!.start > 3.1) shots.shift();
+  while (shots.length && s.t - shots[0]!.born > 3.1) shots.shift();
   if (shots.at(-1)?.born !== a.born && s.t - a.born < 0.25) {
     const p = s.p;
-    // The selected R5 action skips its blank pre-ignition frame in clock().
-    const start = a.born + (equip(a.kind, s.armory) ? 0 : ports[a.kind]!.lead);
     shots.push({
       ...a,
-      start,
       seed: Math.round(a.born * 60),
       yaw: p.yaw,
       distance: Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z),
@@ -80,13 +71,13 @@ function stray(seed: number, frame: number, axis: number) {
   return (((mixed >>> 0) % 2001) - 1000) / 1000;
 }
 
-export function kickOf(shots: readonly Pulse[], time: number, aim: number, firstPerson = false) {
+export function kickOf(shots: readonly Pulse[], time: number, aim: number) {
   let pitch = 0,
     yaw = 0,
     bloom = 0;
   for (let j = shots.length - 1; j >= 0; j--) {
     const shot = shots[j]!;
-    const age = time - ignition(shot, firstPerson);
+    const age = time - shot.born;
     if (age < 0) continue;
     if (age > 0.8) break;
     const phase = age * 25,
@@ -105,17 +96,6 @@ export function kickOf(shots: readonly Pulse[], time: number, aim: number, first
 // Single-shot camera transfer, unchanged from the Foundry range.
 const EYE = 0.85;
 
-/** The spring turns the eye. The authored offset moves scenery beneath it
- * in native 192 by 108 texels, independent of field of view. */
-export function impulse(s: Shot, fov: number, shots: readonly Pulse[], time: number) {
-  if (s.steady) return { pitch: 0, yaw: 0 };
-  const at = equip(s.gun, s.armory) ? undefined : shotClock(s);
-  const [x, y] = at?.offset ?? [0, 0];
-  const pixel = Math.tan(fov * 0.5) / 54;
-  const kick = kickOf(shots, time, s.aim);
-  return { pitch: EYE * (kick.pitch - Math.atan(y * pixel)), yaw: EYE * (kick.yaw - Math.atan(x * pixel)) };
-}
-
 type ViewShot = Pick<Shot, 'aim' | 'steady' | 'armory'> & { gun?: Shot['gun'] };
 
 /** The fitted rifles (auto and burst), both machine guns and the orbital rotary
@@ -132,7 +112,7 @@ function burstLift(s: ViewShot, shots: readonly Pulse[], time: number) {
   let pressure = 0;
   for (let i = shots.length - 1; i >= 0; i--) {
     const shot = shots[i]!;
-    const age = time - ignition(shot, true);
+    const age = time - shot.born;
     if (age < 0) continue;
     if (age > 0.46 || shot.kind !== s.gun) break;
     const phase = age / 0.056;
@@ -146,7 +126,7 @@ function burstLift(s: ViewShot, shots: readonly Pulse[], time: number) {
 export function recoilPixels(s: ViewShot, shots: readonly Pulse[], time: number, shake = 1) {
   if (s.steady || shake === 0) return { x: 0, y: 0 };
   if (sustained(s)) return { x: 0, y: Math.round(shake * burstLift(s, shots, time)) };
-  const kick = kickOf(shots, time, s.aim, true);
+  const kick = kickOf(shots, time, s.aim);
   return { x: Math.round(380 * shake * (EYE * kick.yaw)), y: Math.round(380 * shake * (EYE * kick.pitch)) };
 }
 

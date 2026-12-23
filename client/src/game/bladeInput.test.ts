@@ -57,7 +57,6 @@ test('B is the one melee attack: single presses, view and utility left alone, no
   const { shell } = shellAt('breach');
   hear(shell, [key('B'), key('B', true, true), key('z'), key('l'), key('n'), key('v'), key('f')], VIEW);
   assert.deepEqual(shell.take(), { acts: ['quick', 'blade'] });
-  assert.equal(shell.thirdPerson, true);
   shell.run = runAt('breach', { blade });
   hear(shell, [key('b'), key('l'), key('n'), key('z')], VIEW);
   assert.deepEqual(shell.take(), { acts: ['quick', 'blade'] });

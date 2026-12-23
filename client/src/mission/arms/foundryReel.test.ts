@@ -9,7 +9,7 @@ import { factionKeys } from '../scene/shared.ts';
 import { prepareView, type Firearm, type GunAtlas } from './firearmAtlas.ts';
 import { firearmPort, firing } from './firearmMotion.ts';
 import { rangeFrame, rangeReport, rangeTake } from './foundryReel.ts';
-import { impulse } from './kick.ts';
+import { recoilPixels } from './kick.ts';
 import { arrivalOf, exposure, impactSparks } from './shotProjection.ts';
 
 const book = {
@@ -48,10 +48,10 @@ test('three-round presses preserve the fitted burst timing and respect steady ca
   const take = rangeTake(book, 'Jovian', 1)!;
   assert.equal(take.shots.length, 6);
   assert.equal(take.armory.interval, 60 / 350 / 2.25);
-  assert.equal(take.shots[2]!.start, 0.42 + 2 * take.armory.interval);
+  assert.equal(take.shots[2]!.born, 0.42 + 2 * take.armory.interval);
   const at = (steady: boolean) => rangeFrame(take, 0.46, steady).state;
-  assert.ok(impulse(at(false), 1.04, take.shots, 0.46).pitch > 0);
-  assert.deepEqual(impulse(at(true), 1.04, take.shots, 0.46), { pitch: 0, yaw: 0 });
+  assert.ok(recoilPixels(at(false), take.shots, 0.46).y > 0);
+  assert.deepEqual(recoilPixels(at(true), take.shots, 0.46), { x: 0, y: 0 });
 });
 
 test('reports follow visible shots once per loop, without catch-up after stalls', () => {
@@ -68,7 +68,7 @@ test('reports follow visible shots once per loop, without catch-up after stalls'
     }
     assert.deepEqual(
       events,
-      [0, 5.5].flatMap((cycle) => take.shots.map((shot) => cycle + shot.start)),
+      [0, 5.5].flatMap((cycle) => take.shots.map((shot) => cycle + shot.born)),
     );
   }
 });
@@ -112,7 +112,7 @@ function compareShots(
       const armory = live.armory!;
       if (armory.shot === 0) fired++;
       const shot = take.shots[(aim ? count : 0) + fired - 1]!;
-      const seconds = shot.start + armory.shot;
+      const seconds = shot.born + armory.shot;
       const field = firing(
         {
           gun: live.gun,
@@ -173,7 +173,7 @@ test('every staged take matches the room loadout and has time to fire, recover a
       prepareView(view);
       compareShots(room, take, view);
       assert.ok(armory.mag >= shots.length);
-      assert.ok(shots.at(-1)!.start + armory.interval <= 2.6);
+      assert.ok(shots.at(-1)!.born + armory.interval <= 2.6);
       const ready = rangeFrame(take, 5.4, false).state;
       assert.equal(ready.action, 'idle');
       assert.equal(ready.ammo, armory.mag);

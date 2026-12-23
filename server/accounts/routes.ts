@@ -15,6 +15,7 @@ import { changePassword, proven } from './password.ts';
 import { hashOf } from './secrets.ts';
 import { copyFor } from './places.ts';
 import { type Session, endSession, newSession } from './sessions.ts';
+import { askOrbit } from './orbit.ts';
 import { login, register } from './signIn.ts';
 import { social, socialAsk } from './social.ts';
 import { ROOM, newTicket } from './tickets.ts';
@@ -257,6 +258,7 @@ export const ROUTES: readonly Route[] = [
   },
   // Asked every half minute by each game played, so nothing here is counted in the database.
   { method: 'POST', path: '/v1/social', auth: 'live', atCloudflare: 'tokens', limits: [], answer: social },
+  { method: 'POST', path: '/v1/orbit', auth: 'live', atCloudflare: 'tokens', limits: [], answer: askOrbit },
   {
     method: 'POST',
     path: '/v1/social/ask',

@@ -17,17 +17,16 @@ async function inflate(name: ArtName) {
   const stream = new Blob([await artBytes(name)]).stream().pipeThrough(new DecompressionStream('deflate'));
   return new Response(stream).arrayBuffer();
 }
-async function loadAtlases() {
-  const [field, movement] = await Promise.all([
-    inflate('mission/crew/field'),
-    inflate('mission/crew/travel'),
-    loadActorIndex(),
-  ]);
-  combat = fieldAtlas(field);
-  travel = travelAtlas(movement);
+async function loadField() {
+  combat = fieldAtlas(await inflate('mission/crew/field'));
 }
 export function loadCombat() {
-  return (pending ??= loadAtlases());
+  return (pending ??= loadField());
+}
+/** What a soldier drawn from the player's own run needs besides: the travel clips and the fitted actors' index. */
+export async function loadTravel() {
+  const [movement] = await Promise.all([inflate('mission/crew/travel'), loadActorIndex(), loadCombat()]);
+  travel = travelAtlas(movement);
 }
 
 export function frameAt(ms: readonly number[], age: number) {

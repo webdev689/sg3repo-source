@@ -10,7 +10,7 @@ import { chartShip } from './galaxyRoute.ts';
 import { galaxyButton, GlassTap } from './galaxyTable.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { fileOf, key, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
-import { deckControls } from './vesselHud.ts';
+import { deckCards, deckControls } from './vesselHud.ts';
 
 const screens = [
   { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] },
@@ -20,9 +20,9 @@ const screens = [
   { width: 3440, height: 1440, ratio: 1, safe: [0, 0, 0, 0] },
 ] as const;
 const modes = [
-  { touch: false, padMode: false, thirdPerson: false },
-  { touch: false, padMode: true, thirdPerson: true },
-  { touch: true, padMode: false, thirdPerson: true },
+  { touch: false, padMode: false },
+  { touch: false, padMode: true },
+  { touch: true, padMode: false },
 ];
 const profile = fileOf({
   cleared: true,
@@ -99,7 +99,7 @@ test('deck location, controls and moving glass use the live file, section, held 
     assert.ok(drawn.includes(profile.intro!.vessel.toUpperCase()));
     assert.ok(drawn.includes('SOL COURTHOLDN'));
     assert.ok(drawn.includes('GALAXY MAP'));
-    assert.ok(drawn.includes('VVIEW 1PPPAUSE'));
+    assert.ok(drawn.includes('PPAUSE') && !drawn.includes('VIEW'));
     assert.ok(words.includes(DECK_SECTIONS[i]!.toUpperCase()));
     assert.ok(words.includes(profile.alias));
     assert.ok(words.includes('KEEL / RAUM ORBIT'));
@@ -123,25 +123,25 @@ test('deck location, controls and moving glass use the live file, section, held 
   assert.deepEqual(words, []);
 });
 
-test('camera, pause, glass and transfer use separate safe targets in the same layout as Sol Court', () => {
+test('pause, glass and transfer use separate safe targets in the same layout as Sol Court', () => {
   for (const view of screens)
     for (const mode of modes) {
       const { shell, home } = walk(view);
       const screen = screenOf(view);
       const { strip, hit, ratio } = deckControls(screen, mode, view);
-      const { pause, primary } = strip;
+      const { pause } = strip;
       const court = courtCommands(view, mode.touch, mode.padMode);
-      assert.ok(Math.abs(pause.w - court.pause.w) < 1);
-      assert.ok(Math.abs(pause.x - court.pause.x) < 1);
+      assert.ok(Math.abs(pause.x + pause.w - court.pause.x - court.pause.w) < 1);
+      assert.ok(pause.w >= court.pause.w && pause.w < court.pause.w + 4 * strip.scale);
       const table = galaxyButton(screen, view);
       const map = { x: table.x / ratio, y: table.y / ratio, w: table.w / ratio, h: table.h / ratio };
       const [top, right, bottom, left] = view.safe;
-      for (const box of [pause, primary, hit, map]) {
+      for (const box of [pause, hit, map]) {
         assert.ok(box.x >= left && box.x + box.w <= view.width / view.ratio - right + 1);
         assert.ok(box.y >= top && box.y + box.h <= view.height / view.ratio - bottom + 1);
         assert.ok(box.h >= 44 && box.w >= 44);
       }
-      assert.ok(map.x + map.w <= primary.x || map.y + map.h <= primary.y);
+      assert.ok(map.x + map.w <= pause.x || map.y + map.h <= pause.y);
       const type = mode.touch ? 'touch' : 'mouse';
       const press = (box: Box, phase: 'down' | 'up' = 'down') =>
         pointer(phase, type, box.x + box.w / 2, box.y + box.h / 2);
@@ -149,12 +149,23 @@ test('camera, pause, glass and transfer use separate safe targets in the same la
       assert.equal(tap.open, mode.touch ? 'touch' : 'keys');
       shell.touchMode = mode.touch;
       shell.padMode = mode.padMode;
-      shell.thirdPerson = mode.thirdPerson;
-      assert.deepEqual(home.deckInput(shell, screen, 0, [press(primary)]), []);
-      assert.equal(shell.thirdPerson, !mode.thirdPerson);
-      const now = deckControls(screen, { ...mode, padMode: false }, view);
-      assert.deepEqual(home.deckInput(shell, screen, 0, [press(now.strip.pause)]), []);
+      assert.deepEqual(home.deckInput(shell, screen, 0, [press(pause)]), []);
       assert.equal(shell.route, 'paused');
       assert.equal(home.active, false);
+    }
+});
+
+test('the cards names keep clear of are along the top of every screen, inside it, and none over another', () => {
+  for (const view of screens)
+    for (const mode of modes) {
+      const screen = screenOf(view);
+      const cards = deckCards(screen, mode, view);
+      for (const [index, { x, y, w, h }] of cards.entries()) {
+        assert.ok(x >= 0 && y >= 0 && x + w <= screen.width + 1 && y + h < screen.height / 2, `${view.width} ${index}`);
+        for (const other of cards.slice(index + 1)) {
+          const apart = x + w <= other.x || other.x + other.w <= x || y + h <= other.y || other.y + other.h <= y;
+          assert.ok(apart, `${view.width}: ${JSON.stringify([cards[index], other])}`);
+        }
+      }
     }
 });

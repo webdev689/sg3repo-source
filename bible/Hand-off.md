@@ -41,6 +41,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   second tab ([[The Connection]], [[The Game Thread]]).
 - **ChatGPT's Boost gauge and damage numbers** ([[The Hollow Orbit's Parts]], [[The Armory and the Honorblade]]): the
   fitted pack's charge above the weapons, and what each hit dealt, with its own switch in Settings.
+- **Carrying someone is always in third person, and nothing switches the view**
+  ([[Carrying Someone Is Always in Third Person]]). Every gun's flash burns on its own barrel, from the hip and down
+  the sights ([[The Armory and the Honorblade]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
   ([[The Long Guns Get Human Arms, Shaded by Claude]]).
@@ -52,6 +55,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   in the same copy, a dropped player finds their own again, and no one connection fills every copy.
 - **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
   ([[Only a Company Boards Its Leader's Vessel]]).
+- **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
+  windows, in their own colours and under their names.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
 - **Operations, a study of whole regions, is in the repository but not in the game** ([[Operations]]): six worlds, eight
@@ -61,8 +66,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Next
 
 - **Playing together, what is left**: missions of up to four as they are made
-  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]), and a planet's orbit of 50, once
-  measured to run smoothly ([[Up to 50 Players See Each Other in a Planet's Orbit]]).
+  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[The Owner Sets the Game's Sounds by Ear on a Sound Board]],
   [[Using the Sound Board]]): a private page on claude.ai, titled Stargrim sound board, with the footsteps outside, the
   boss, the recorders, the boost and the combat music to choose, and every other sound's volume. Once the owner has
@@ -103,8 +107,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
-- Two people in Sol Court or aboard one vessel from two homes: tried with one real page among scripted players on one
-  machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
+- Two people in Sol Court, aboard one vessel or in orbit, from two homes: tried with one real page among scripted
+  players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the enemies' footsteps, the heartbeat, the close rounds, and Sol Court's and the
   menus' sounds, measured and tested offline only; the levelled effects
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's new
@@ -119,6 +123,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
+- Hale's carry seen from outside, and every gun's flash on its barrel: tested offline, the guns drawn in a browser
+  outside the game.
 - The Boost gauge and the damage numbers: tried in that same browser only, a touch screen imitated, and not with a
   controller, a blade, a grenade or online.
 - The captions and the deck's HUD: tried in that same browser only. The jump and Boost Pack that leave on the press
@@ -169,6 +175,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - ChatGPT's unused pieces, until the owner says otherwise: Starfarer's relay form, the weapon inspection, two pause
   fonts, the crew's old atlas, the seals sheet and test-only pause text.
+- The armed soldier seen from outside (`crew/fieldPlayer.ts` and what only it uses), which nothing draws until a mission
+  holds a second player ([[The Armed Soldier Stays, for Other Players to See]]).
 - The routes' unused parts, `crates/mission/src/navigation/planning.rs` and `polygons.rs`, which ChatGPT made with
   [[Adaptive Navigation]].
 - The art rows a Freesound pick replaces, so a dropped pick falls back.

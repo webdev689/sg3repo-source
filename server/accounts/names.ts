@@ -119,6 +119,11 @@ export function reserved(name: string): boolean {
   });
 }
 
+const CALLSIGN = /^[A-Za-z0-9_-]{3,18}$/;
+/** A commander's callsign as their file has it, or 'Commander' where it is none that strangers may read. */
+export const callsignOf = (alias: unknown): string =>
+  typeof alias === 'string' && CALLSIGN.test(alias) && !blocked(alias) && !reserved(alias) ? alias : 'Commander';
+
 /** Why a username is refused, in words for the player, or null when others may read it. */
 export function usernameRefusal(name: string): string | null {
   if (!USERNAME.test(name)) return 'Use 3 to 20 letters, digits or underscores, starting with a letter.';

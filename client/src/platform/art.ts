@@ -69,8 +69,6 @@ export const ART = {
   'mission/crew/rack': ['derived/rack/boost.png', 'f8b9fbe1ba5edd84af73cb676b1baf3c7323d489ab82d7c10be777f53cae56e3', 164310],
   'mission/crew/travel': ['derived/travel/travel.bin', 'b3a27966d82f43e6c2caae1907b2cb8a5a51dfbc410bfd4819bf495475fd543c', 12118938],
   'mission/crew/field': ['derived/field/field.bin', '3e66c3c81c88565557c330a1831331be0f4b70535b9e385c73c563f1539c89bf', 9883299],
-  'mission/arms/palms': ['derived/palms/palms.png', 'acb9923a4620382322ec592dde770ad13bb76320b8fec9f41a2e0ac22af1a8a0', 21468],
-  'mission/crew/wrists': ['derived/rescue/wrists.json', 'bedbfd8af28590b63358d2daf1361d582f4e610477eee8a6fd5ce0b362ddd195', 1347],
   'mission/crew/cradle': ['derived/rescue/cradle.png', 'd42f4137c5603bb3a47facb04df060df4b7f0a4038ff9bfcab0d0d02a3f512ec', 284261],
   'mission/field/fireteams': ['derived/raum/fireteams.png', '8cab3c6db2a5fa4cddd67043564b7896f0e158415395deed2e499aa0b1920240', 657458],
   'mission/traversal/boost-wind': ['motion/Shared/Traversal/Assets/FirstSheets/Boost-Wind.png', 'ad40035713bb6483a4167bd4823cef2acc4cd837f2e4eacf35ac872899147797', 6729],

@@ -26,13 +26,13 @@ Keel contains Raum, Tern, Juniper and Aurum. Only Raum's one rocky moon resolves
 surface sky. There is no neighbouring planet disc. The ringed world Aurum belongs elsewhere in Keel. Its
 rings never belong to Raum's moon. In orbit the primary itself can fill the view.
 
-The mission sky and the flight use the same seeded lunar shader and reference direction. The panorama's
-upper band contains dusk and clouds. Its alpha stores transmission from 128 to 255. The star, terrain, storm
-and noise bands remain independent. The field lays moving ash over the moon. The city uses the cloud mask
-and fades the sunset at night. The Iron Vow's windows use the commander's camera and saved planet.
-The bridge draws the Conquest globe below the ship. The same sky catalog supplies the moons and visible
-siblings beyond its limb. The star field alone covers an unknown orbit. The lighting and cloud motion
-are visual effects. There is no running orbital clock.
+The mission sky and the flight use the same seeded lunar shader and reference direction. The panorama's upper band
+contains dusk and clouds. Its alpha stores transmission from 128 to 255. The star, terrain, storm and noise bands remain
+independent. The field lays moving ash over the moon. The city uses the cloud mask and fades the sunset at night. The
+Iron Vow's windows use the commander's camera and saved planet. The bridge draws the Conquest globe below the ship. The
+same sky catalog supplies the moons and visible siblings beyond its limb. Other players' vessels hang in front of it
+([[The Shared Orbit]]). The star field alone covers an unknown orbit. The lighting and cloud motion are visual effects.
+There is no running orbital clock.
 
 ## Chart and regions
 

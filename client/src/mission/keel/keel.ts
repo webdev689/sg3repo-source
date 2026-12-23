@@ -16,6 +16,7 @@ import { adaptMaterials } from './adapter.ts';
 import { type DeckCamera, type Group, inflate, joinedDeck, look, widened } from './frame.ts';
 import { paper, rgb } from './ink.ts';
 import { drawSheet, type Index, makeMaterials, type Materials } from './pixels.ts';
+import { type Neighbour, type Neighbours, sitting } from './neighbours.ts';
 import { type Draw, gpuRenderer, type Ship } from './renderer.ts';
 
 /** A ship's parts besides its vertices, as `assets/keel.js` carries them. */
@@ -55,7 +56,9 @@ const state = { bays: 1, drives: 1, bridge: 1 };
 
 let badges: Awaited<ReturnType<typeof insignia>> = [];
 let carrier: { source: Scene; image: ImageData } | undefined;
-let inside: Scene | undefined, exterior: Scene | undefined, draw: Draw | undefined;
+let inside: Scene | undefined, exterior: Scene | undefined, draw: Draw | undefined, sky: Neighbours | undefined;
+/** The other players' vessels around the planet, for the deck's windows. */
+let others: readonly Neighbour[] = [];
 
 /** Same deck furniture footprints as the room's deck_blocks.rs, already loaded with the mesh. */
 export function deckBlocks() {
@@ -157,7 +160,7 @@ export const Keel = {
     carrier = undefined;
     const map = deck.atlas.tiles['screenMap'];
     if (!map) throw new Error('The vessel has no galaxy table pane');
-    draw = await gpuRenderer(device, format, map, stamps);
+    ({ draw, neighbours: sky } = await gpuRenderer(device, format, map, stamps));
     inside = paintScene(joinedDeck(deck));
     exterior = paintScene(hull);
   },
@@ -173,9 +176,21 @@ export const Keel = {
     return carrier.image;
   },
 
-  /** Draws the deck from the game's camera `c` into `target`, with the pilot's current orbit and who else is aboard. */
+  /** Has the deck's windows show `ships` from now on, and answers which of them the last picture showed, by id. */
+  around(ships: readonly Neighbour[]): ReadonlySet<string> {
+    others = ships;
+    return sky?.seen ?? new Set();
+  },
+
+  /** Draws the deck from the game's camera `c` into `target`, with the pilot's current orbit, the vessels in it and who
+   *  else is aboard. */
   show(c: Camera, t: number, target: GPUTexture, planet: string, profile?: Registry, aboard?: Aboard): void {
     const [deck, , paint] = drawn();
+    sky?.sit(others, (ship, picture) => {
+      const { vessel, livery, pledge } = ship;
+      exterior = fitted(drawn()[1], { intro: { vessel, livery }, pledge });
+      paint(exterior, sitting(ship), state, picture);
+    });
     const wide = (2 * Math.atan((Math.tan(c.fov * 0.5) * 16) / 9) * 180) / Math.PI;
     const hfov = widened(wide, target.width, target.height);
     inside = fitted(deck, profile);
@@ -185,6 +200,7 @@ export const Keel = {
       state,
       target,
       aboard?.(c, target.width / target.height),
+      others,
     );
   },
 

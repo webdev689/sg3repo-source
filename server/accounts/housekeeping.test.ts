@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
 import { INVITE_MS } from './companies.ts';
 import { DISCORD_MS } from './discord.ts';
 import { GUESTS_SWEPT_MOST, sweep } from './housekeeping.ts';
 import { HOUR } from './limits.ts';
+import { ORBIT_MS, orbit } from './orbit.ts';
 import { PLACE_MS, stay } from './places.ts';
+import { keepSave } from './saves.ts';
 import { LAPSED, SESSION_IDLE_MS } from './sessions.ts';
 import { TICKET_MS } from './tickets.ts';
 
@@ -42,6 +45,18 @@ test('an invitation that ran out and a place in the city no copy says is held ar
   assert.deepEqual([await rows('company_invites'), await rows('places')], [1, 1]);
   await sweep(deps.database, clock.now + INVITE_MS + 1);
   assert.deepEqual([await rows('company_invites'), await rows('places')], [0, 0]);
+});
+
+test('a vessel no longer said to be round a planet is swept', async () => {
+  const { clock, deps, named, rows } = accounts();
+  await named('Mariner');
+  const { id } = (await deps.database.prepare('SELECT id FROM accounts').first<{ id: string }>())!;
+  await keepSave(deps.database, id, savedGame(0), '{"cleared":true}', clock.now);
+  await orbit(deps.database, id, 0, clock.now);
+  await sweep(deps.database, clock.now + ORBIT_MS - 1);
+  assert.equal(await rows('orbits'), 1);
+  await sweep(deps.database, clock.now + ORBIT_MS);
+  assert.equal(await rows('orbits'), 0);
 });
 
 test("a named account's lapsed session is kept by the sweep, so the browser that comes back is told it lapsed", async () => {
