@@ -541,7 +541,8 @@ export class Score {
       // is cut short, and the sky's theme, starting over after a skirmish, for the battle's next bar line.
       const film = name === 'survey' || name === 'wreck';
       const cut = !repairing && (film || ['release', 'sky', 'title', 'bulwark', 'arrival', 'vessel'].includes(name));
-      const wait = !cut || film ? 0 : name === 'sky' && this.current === 'siege' ? BAR : BEAT;
+      const beat = MUSIC[this.current]?.beat ?? BEAT;
+      const wait = !cut || film ? 0 : name === 'sky' && this.current === 'siege' ? BAR : beat;
       if (this.epoch !== null && wait) this.epoch += Math.ceil((earliest - this.epoch) / wait) * wait;
       else if (this.epoch === null || cut) this.epoch = earliest;
       // A passage's piece plays from its first bar, so it waits for the bar line of the music it follows.

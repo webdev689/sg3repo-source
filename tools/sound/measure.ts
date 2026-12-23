@@ -14,7 +14,8 @@ import { openBench } from './openBench.ts';
 const FIGURES = join(import.meta.dirname, 'figures.json');
 const [mp3s] = process.argv.slice(2);
 
-const { page, close } = await openBench();
+const { pages, close } = await openBench();
+const page = pages[0]!;
 
 const names = [...Object.keys(MOMENTS), 'effects'];
 const measured: Record<string, unknown> = {};

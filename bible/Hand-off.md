@@ -60,9 +60,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   measured to run smoothly ([[Up to 50 Players See Each Other in a Planet's Orbit]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]]), and the
-  music is back to the first album's ([[The Game's Music Goes Back to the First Album]]). Still the owner's to say:
-  whether fights in the wreck play "Search detail", what the Iron Vow and Sol Court play, and other sounds for the
-  boss's core opening and the boss releasing its brood.
+  music is back to the first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made
+  again ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: the 50
+  sounds under the board's **New choices**, whether fights in the wreck play "Search detail", and what Sol Court plays.
 - **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for
   the HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters,
   online players can only inspect. Until the room pairs helpers with casualties, `rules::recovery` lets one helper

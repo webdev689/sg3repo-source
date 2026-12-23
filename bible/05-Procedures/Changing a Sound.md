@@ -38,6 +38,8 @@ sounds and measures the same on any machine, in about two minutes for all of the
 - **homeward**: the flight, the vessel, Sol Court on foot and the deck again, 64 s.
 - **brink**: close to death among the Lattice, with the steps, close rounds, heartbeat and fall the client hears from
   the run's own state (`game/momentTrack.ts`), 18 s.
+- **lattice**: a Husk, a Skitterling and then a pack coming, calling, attacking, hurt and dying, 27 s.
+- **flicker**: one Flicker listening, charging, firing, blinking away, hurt, stunned and shattering, 10 s.
 - **ambush**, **passage**, **flats**: one music giving way to another, 34 to 52 s: a fight in the wreck and the quiet
   after it, the same from the pumps' own piece, and the sky and two skirmishes.
 - **bulwark**: the boss from its waking to its death, with each of its own sounds at the rules' own times, 46 s.
@@ -47,8 +49,8 @@ sounds and measures the same on any machine, in about two minutes for all of the
   29 s.
 - **effects**: each effect the rules send and each of the client's own moments, alone, 4 s each: but the soldiers'
   falls and Fletcher's pass, which `siege` plays, and the menus' own (`page/panelSound.ts`). Of each fitted gun, its
-  first frame; of the blade, one maker's. Each starts a second in: before that the mixer is still rising to the
-  player's levels, and a sound measures up to 5 dB low.
+  first frame; of the blade, one maker's. A sound of several takes is measured once for each. Each starts a second in:
+  before that the mixer is still rising to the player's levels, and a sound measures up to 5 dB low.
 
 It writes `tools/sound/figures.json`: each one's peak, its loudness and its loudness each second, and each effect's
 peak and loudest 50 ms, all in dBFS; and, given a folder, an MP3 of each. Of each effect it also writes what the ear

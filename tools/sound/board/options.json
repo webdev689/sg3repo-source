@@ -11,6 +11,1927 @@
           "set": { "piece": "album/hunt", "level": -11.9 }
         }
       ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["blast"],
+      "query": "grenade explosion",
+      "options": [
+        {
+          "id": "blast.near.397691",
+          "words": "A close blast with a hard crack and falling dirt",
+          "freesound": 397691,
+          "title": "Explosion.wav",
+          "author": "morganpurkis",
+          "cut": [0, 1.9],
+          "mono": true,
+          "gain": -6.8,
+          "fade": 0.35,
+          "set": { "recording": "blast.near.397691", "level": 0.92 }
+        },
+        {
+          "id": "blast.near.516914",
+          "words": "A deep blast that rolls away",
+          "freesound": 516914,
+          "title": "Explosion, Medium Blast",
+          "author": "Kinoton",
+          "cut": [0.309, 2],
+          "mono": true,
+          "gain": -5.6,
+          "fade": 0.6,
+          "set": { "recording": "blast.near.516914", "level": 8.52 }
+        },
+        {
+          "id": "blast.near.232398",
+          "words": "A short, dry blast",
+          "freesound": 232398,
+          "title": "Explosion.wav",
+          "author": "cejordi84",
+          "cut": [0, 1.3],
+          "mono": true,
+          "gain": -7.8,
+          "fade": 0.4,
+          "set": { "recording": "blast.near.232398", "level": 6.82 }
+        },
+        {
+          "id": "blast.near.132929",
+          "words": "A heavy blast with rubble coming down",
+          "freesound": 132929,
+          "title": "Explosion and Rubble/Debris",
+          "author": "deleted_user_1887925",
+          "cut": [0, 2],
+          "mono": true,
+          "gain": -6.8,
+          "fade": 0.6,
+          "set": { "recording": "blast.near.132929", "level": 5.52 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["fragBurst"],
+      "query": "explosion close",
+      "options": [
+        {
+          "id": "fragBurst.388329",
+          "words": "A sharp, close blast",
+          "freesound": 388329,
+          "title": "Explosion.wav",
+          "author": "morganpurkis",
+          "cut": [0, 1.8],
+          "mono": true,
+          "gain": -6,
+          "fade": 0.5,
+          "set": { "recording": "fragBurst.388329", "level": 2.42 }
+        },
+        {
+          "id": "fragBurst.528258",
+          "words": "A missile’s blast, deep and full",
+          "freesound": 528258,
+          "title": "Missile Blast 1",
+          "author": "magnuswaker",
+          "cut": [0.014, 1.8],
+          "mono": true,
+          "gain": -0.6,
+          "fade": 0.6,
+          "set": { "recording": "fragBurst.528258", "level": 5.52 }
+        },
+        {
+          "id": "fragBurst.587887",
+          "words": "A tight blast, like one in a room",
+          "freesound": 587887,
+          "title": "Explosion in a can",
+          "author": "SamsterBirdies",
+          "cut": [0, 1],
+          "mono": true,
+          "gain": -5.9,
+          "fade": 0.3,
+          "set": { "recording": "fragBurst.587887", "level": 4.02 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["rupture"],
+      "query": "metal explosion",
+      "options": [
+        {
+          "id": "rupture.587887",
+          "words": "A blast inside metal",
+          "freesound": 587887,
+          "title": "Explosion in a can",
+          "author": "SamsterBirdies",
+          "cut": [0, 1],
+          "mono": true,
+          "gain": -5.9,
+          "fade": 0.3,
+          "pace": 0.85,
+          "set": { "recording": "rupture.587887", "level": 3.39 }
+        },
+        {
+          "id": "rupture.209772",
+          "words": "A hollow metal boom",
+          "freesound": 209772,
+          "title": "Metal Boom",
+          "author": "Johnnyfarmer",
+          "cut": [0.244, 1.081],
+          "mono": true,
+          "gain": -2.6,
+          "fade": 0.4,
+          "set": { "recording": "rupture.209772", "level": 6.39 }
+        },
+        {
+          "id": "rupture.184651",
+          "words": "A deep cannon thump",
+          "freesound": 184651,
+          "title": "Cannon5.wav",
+          "author": "Isaac200000",
+          "cut": [0, 1.1],
+          "mono": true,
+          "gain": -6.5,
+          "fade": 0.4,
+          "set": { "recording": "rupture.184651", "level": 10.99 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["gatling"],
+      "query": "machine gun single shot",
+      "options": [
+        {
+          "id": "gatling.122103",
+          "words": "A heavy gun, bright and hard",
+          "freesound": 122103,
+          "title": "dshk_01.wav",
+          "author": "greatmganga",
+          "cut": [0.014, 0.17],
+          "mono": true,
+          "gain": -2.4,
+          "fade": 0.05,
+          "set": { "recording": "gatling.122103", "lifts": true, "level": -0.5 }
+        },
+        {
+          "id": "gatling.500304",
+          "words": "A heavy gun with more thump",
+          "freesound": 500304,
+          "title": "Minigun Fire",
+          "author": "Bratish",
+          "cut": [0, 0.18],
+          "mono": true,
+          "gain": -5.9,
+          "fade": 0.06,
+          "set": { "recording": "gatling.500304", "lifts": true, "level": -0.4 }
+        },
+        {
+          "id": "gatling.212607",
+          "words": "A drier, lighter gun",
+          "freesound": 212607,
+          "title": "Machine Gun 002 - single shot.ogg",
+          "author": "pgi",
+          "cut": [0, 0.18],
+          "mono": true,
+          "gain": -6.6,
+          "fade": 0.06,
+          "set": { "recording": "gatling.212607", "lifts": true, "level": 1.7 }
+        },
+        {
+          "id": "gatling.212601",
+          "words": "A deep minigun round",
+          "freesound": 212601,
+          "title": "Machine Gun 001 - single shot.ogg",
+          "author": "pgi",
+          "cut": [0, 0.18],
+          "mono": true,
+          "gain": -6.5,
+          "fade": 0.06,
+          "set": { "recording": "gatling.212601", "lifts": true, "level": 3.7 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["alarm"],
+      "query": "sci-fi alarm",
+      "options": [
+        {
+          "id": "alarm.wreck.559476",
+          "words": "A soft, slow ship alarm",
+          "freesound": 559476,
+          "title": "Sci-Fi Alarm",
+          "author": "Daleonfire",
+          "cut": [0.289, 1.6],
+          "mono": true,
+          "gain": 10.7,
+          "fade": 0.3,
+          "set": { "recording": "alarm.wreck.559476", "level": 3.71, "hits": 0.2 }
+        },
+        {
+          "id": "alarm.wreck.882938",
+          "words": "A quick ship alarm",
+          "freesound": 882938,
+          "title": "Spaceship Alarm",
+          "author": "Qvantor",
+          "cut": [0, 1.5],
+          "mono": true,
+          "gain": 6,
+          "fade": 0.2,
+          "set": { "recording": "alarm.wreck.882938", "level": 4.41 }
+        },
+        {
+          "id": "alarm.wreck.882931",
+          "words": "A rising warning whoop",
+          "freesound": 882931,
+          "title": "Evacuation Alarm Whoop",
+          "author": "Qvantor",
+          "cut": [0, 1.6],
+          "mono": true,
+          "gain": 6.1,
+          "fade": 0.3,
+          "set": { "recording": "alarm.wreck.882931", "level": 2.21 }
+        },
+        {
+          "id": "alarm.wreck.832414",
+          "words": "A plain factory buzzer",
+          "freesound": 832414,
+          "title": "Factory Warning Buzzer",
+          "author": "qubodup",
+          "cut": [0, 1.5],
+          "mono": true,
+          "gain": -2.7,
+          "fade": 0.4,
+          "set": { "recording": "alarm.wreck.832414", "level": -0.09 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["fight.pick"],
+      "query": "interface click futuristic",
+      "options": [
+        {
+          "id": "fight.pick.702805",
+          "words": "A soft, bright blip",
+          "freesound": 702805,
+          "title": "Futuristic Inspect Sound, UI, or In-Game Notification.wav",
+          "author": "LilMati",
+          "cut": [0, 0.3],
+          "mono": true,
+          "gain": 12.2,
+          "fade": 0.1,
+          "set": { "recording": "fight.pick.702805", "level": -12.16 }
+        },
+        {
+          "id": "fight.pick.575543",
+          "words": "A tiny glassy tick",
+          "freesound": 575543,
+          "title": "menu move6",
+          "author": "Tissman",
+          "cut": [0, 0.08],
+          "mono": true,
+          "gain": -6.1,
+          "fade": 0.03,
+          "set": { "recording": "fight.pick.575543", "level": -8.16 }
+        },
+        {
+          "id": "fight.pick.886113",
+          "words": "A low, soft click",
+          "freesound": 886113,
+          "title": "Sci-Fi UI Click - Titanium Radar Detent",
+          "author": "oddwaveaudio",
+          "cut": [0, 0.145],
+          "mono": true,
+          "gain": -2.8,
+          "fade": 0.05,
+          "set": { "recording": "fight.pick.886113", "level": -5.06 }
+        },
+        {
+          "id": "fight.pick.577464",
+          "words": "A light tap with a short ring",
+          "freesound": 577464,
+          "title": "User Interaction Reverb SFX",
+          "author": "steaq",
+          "cut": [0.134, 0.3],
+          "mono": true,
+          "gain": 15.3,
+          "fade": 0.15,
+          "set": { "recording": "fight.pick.577464", "level": -5.66 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["flickerCharge"],
+      "query": "laser charging",
+      "options": [
+        {
+          "id": "flickerCharge.592573",
+          "words": "A harsh energy build-up",
+          "freesound": 592573,
+          "title": "Laser Charge Up (Stronger)",
+          "author": "magnuswaker",
+          "cut": [0, 1.09],
+          "mono": true,
+          "gain": 0.5,
+          "fade": 0.05,
+          "set": { "recording": "flickerCharge.592573", "level": 0.12 }
+        },
+        {
+          "id": "flickerCharge.168986",
+          "words": "A clean tone that climbs",
+          "freesound": 168986,
+          "title": "Charging laser",
+          "author": "lavik89",
+          "cut": [0.3, 1.12],
+          "mono": true,
+          "gain": -1,
+          "fade": 0.06,
+          "set": { "recording": "flickerCharge.168986", "level": 0.12 }
+        },
+        {
+          "id": "flickerCharge.843330",
+          "words": "A deep power-up",
+          "freesound": 843330,
+          "title": "Power_Up",
+          "author": "gulfstreamav",
+          "cut": [0.104, 1.12],
+          "mono": true,
+          "gain": 2.4,
+          "fade": 0.06,
+          "set": { "recording": "flickerCharge.843330", "level": 5.72, "hits": 0.3 }
+        },
+        {
+          "id": "flickerCharge.558679",
+          "words": "A smooth, rising hum",
+          "freesound": 558679,
+          "title": "Sci-Fi Charge Up.wav",
+          "author": "Hemplock",
+          "cut": [0, 1.15],
+          "mono": true,
+          "gain": 1.8,
+          "fade": 0.06,
+          "set": { "recording": "flickerCharge.558679", "level": 3.92, "hits": 0.25 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["flickerStun"],
+      "query": "stun electric",
+      "options": [
+        {
+          "id": "flickerStun.403252",
+          "words": "A crackling shock",
+          "freesound": 403252,
+          "title": "Taser/High Voltage discharge",
+          "author": "The_Chemical_Workshop",
+          "cut": [0.764, 0.326],
+          "mono": true,
+          "gain": -2.4,
+          "fade": 0.1,
+          "set": { "recording": "flickerStun.403252", "level": 4.82 }
+        },
+        {
+          "id": "flickerStun.375908",
+          "words": "A breaking-up signal",
+          "freesound": 375908,
+          "title": "Riff Malfunction 10.wav",
+          "author": "Glitchedtones",
+          "cut": [0, 0.515],
+          "mono": true,
+          "gain": -1.4,
+          "fade": 0.08,
+          "set": { "recording": "flickerStun.375908", "level": 0.62 }
+        },
+        {
+          "id": "flickerStun.384132",
+          "words": "A burst of broken static",
+          "freesound": 384132,
+          "title": "Malfunction Static",
+          "author": "dotY21",
+          "cut": [0, 0.6],
+          "mono": true,
+          "gain": 4.2,
+          "fade": 0.12,
+          "set": { "recording": "flickerStun.384132", "level": 2.92 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["flickerDeath"],
+      "query": "glass shatter",
+      "options": [
+        {
+          "id": "flickerDeath.453499",
+          "words": "A glass tube bursting",
+          "freesound": 453499,
+          "title": "neon tube smash explode shatter glass debris.flac",
+          "author": "kyles",
+          "cut": [1.054, 1.201],
+          "mono": true,
+          "gain": -2.5,
+          "fade": 0.4,
+          "set": { "recording": "flickerDeath.453499", "level": 5.22 }
+        },
+        {
+          "id": "flickerDeath.541601",
+          "words": "A chandelier shattering",
+          "freesound": 541601,
+          "title": "Shattering Chandelier.mp3",
+          "author": "matt_ratz",
+          "cut": [0.019, 1.4],
+          "mono": true,
+          "gain": -7.9,
+          "fade": 0.3,
+          "set": { "recording": "flickerDeath.541601", "level": -0.98 }
+        },
+        {
+          "id": "flickerDeath.758207",
+          "words": "A glass panel breaking",
+          "freesound": 758207,
+          "title": "Glass panel shattering",
+          "author": "LukaCafuka",
+          "cut": [0.019, 0.896],
+          "mono": true,
+          "gain": -3.9,
+          "fade": 0.3,
+          "set": { "recording": "flickerDeath.758207", "level": 4.82 }
+        },
+        {
+          "id": "flickerDeath.558969",
+          "words": "A glass burst with a pop",
+          "freesound": 558969,
+          "title": "Fluorescent Lightbulb Break.wav",
+          "author": "sandb1ns",
+          "cut": [0, 0.685],
+          "mono": true,
+          "gain": -5.5,
+          "fade": 0.3,
+          "set": { "recording": "flickerDeath.558969", "level": 9.92 }
+        }
+      ]
+    },
+    {
+      "kind": "recorded",
+      "names": ["alarm"],
+      "query": "sci-fi alarm",
+      "options": [
+        {
+          "id": "dialogue.alarm.559476",
+          "words": "A soft, slow ship alarm",
+          "freesound": 559476,
+          "title": "Sci-Fi Alarm",
+          "author": "Daleonfire",
+          "cut": [0.289, 1.15],
+          "mono": true,
+          "gain": 10.7,
+          "fade": 0.2,
+          "set": { "recording": "dialogue.alarm.559476", "seconds": 1.15, "level": 0.77 }
+        },
+        {
+          "id": "dialogue.alarm.882938",
+          "words": "A quick ship alarm",
+          "freesound": 882938,
+          "title": "Spaceship Alarm",
+          "author": "Qvantor",
+          "cut": [0, 1.15],
+          "mono": true,
+          "gain": 6,
+          "fade": 0.15,
+          "set": { "recording": "dialogue.alarm.882938", "seconds": 1.15, "level": -0.73 }
+        },
+        {
+          "id": "dialogue.alarm.609838",
+          "words": "A low, dull horn",
+          "freesound": 609838,
+          "title": "Klaxon 5",
+          "author": "SieuAmThanh",
+          "cut": [0, 1.15],
+          "mono": true,
+          "gain": -3.4,
+          "fade": 0.2,
+          "set": { "recording": "dialogue.alarm.609838", "seconds": 1.15, "level": 1.97 }
+        }
+      ]
+    },
+    {
+      "kind": "recorded",
+      "names": ["blast"],
+      "query": "explosion debris",
+      "options": [
+        {
+          "id": "dialogue.blast.132929",
+          "words": "A heavy blast with rubble coming down",
+          "freesound": 132929,
+          "title": "Explosion and Rubble/Debris",
+          "author": "deleted_user_1887925",
+          "cut": [0, 1.85],
+          "mono": true,
+          "gain": -6.8,
+          "fade": 0.5,
+          "set": { "recording": "dialogue.blast.132929", "seconds": 1.85, "level": -5.08 }
+        },
+        {
+          "id": "dialogue.blast.264031",
+          "words": "A far-off, low blast",
+          "freesound": 264031,
+          "title": "low mid afar explosion 1.wav",
+          "author": "Logicogonist",
+          "cut": [0, 1.85],
+          "mono": true,
+          "gain": -4.3,
+          "fade": 0.6,
+          "set": { "recording": "dialogue.blast.264031", "seconds": 1.85, "level": -3.88 }
+        },
+        {
+          "id": "dialogue.blast.516914",
+          "words": "A deep blast that rolls away",
+          "freesound": 516914,
+          "title": "Explosion, Medium Blast",
+          "author": "Kinoton",
+          "cut": [0.309, 1.85],
+          "mono": true,
+          "gain": -5.6,
+          "fade": 0.6,
+          "set": { "recording": "dialogue.blast.516914", "seconds": 1.85, "level": -1.88 }
+        }
+      ]
+    },
+    {
+      "kind": "recorded",
+      "names": ["breath"],
+      "query": "scared breathing",
+      "options": [
+        {
+          "id": "dialogue.breath.554906",
+          "words": "A frightened man, breathing in the cold",
+          "freesound": 554906,
+          "title": "Male_Breath_Scared_Frozen_Loop_Stereo.wav",
+          "author": "Nox_Sound",
+          "cut": [0.139, 1.8],
+          "mono": true,
+          "gain": 15.2,
+          "fade": 0.2,
+          "set": { "recording": "dialogue.breath.554906", "seconds": 1.8, "level": -2.44 }
+        },
+        {
+          "id": "dialogue.breath.614568",
+          "words": "Quick, panicked breaths",
+          "freesound": 614568,
+          "title": "Panicked breath .mp3",
+          "author": "hannahbelle144",
+          "cut": [0.364, 1.85],
+          "mono": true,
+          "gain": 12,
+          "fade": 0.2,
+          "set": { "recording": "dialogue.breath.614568", "seconds": 1.85, "level": -3.74 }
+        },
+        {
+          "id": "dialogue.breath.718626",
+          "words": "Breathing inside a gas mask",
+          "freesound": 718626,
+          "title": "Gas mask breathing",
+          "author": "JoMungus",
+          "cut": [0, 1.85],
+          "mono": true,
+          "gain": 16.2,
+          "fade": 0.2,
+          "set": { "recording": "dialogue.breath.718626", "seconds": 1.85, "level": 0.46 }
+        },
+        {
+          "id": "dialogue.breath.419095",
+          "words": "One long, shaky breath",
+          "freesound": 419095,
+          "title": "Scared Breath",
+          "author": "mmasonghi",
+          "cut": [0.184, 1.85],
+          "mono": true,
+          "gain": 15.8,
+          "fade": 0.4,
+          "set": { "recording": "dialogue.breath.419095", "seconds": 1.85, "level": -5.94 }
+        }
+      ]
+    },
+    {
+      "kind": "recorded",
+      "names": ["click"],
+      "query": "radio click",
+      "options": [
+        {
+          "id": "dialogue.click.512948",
+          "words": "A soft radio switch",
+          "freesound": 512948,
+          "title": "Radio Switch On 1",
+          "author": "miaglen",
+          "cut": [0, 0.142],
+          "mono": true,
+          "gain": 20.8,
+          "fade": 0.04,
+          "set": { "recording": "dialogue.click.512948", "seconds": 0.14, "level": 1.64 }
+        },
+        {
+          "id": "dialogue.click.482028",
+          "words": "A sharp radio click",
+          "freesound": 482028,
+          "title": "Radio Click",
+          "author": "iwanPlays",
+          "cut": [0, 0.049],
+          "mono": true,
+          "gain": -1.9,
+          "fade": 0.02,
+          "set": { "recording": "dialogue.click.482028", "seconds": 0.05, "level": 7.64 }
+        },
+        {
+          "id": "dialogue.click.477706",
+          "words": "A small button press",
+          "freesound": 477706,
+          "title": "Digital Radio Rack Unit Button Snap 3_1",
+          "author": "Joao_Janz",
+          "cut": [0, 0.055],
+          "mono": true,
+          "gain": 3.9,
+          "fade": 0.02,
+          "set": { "recording": "dialogue.click.477706", "seconds": 0.06, "level": 6.04 }
+        },
+        {
+          "id": "dialogue.click.275631",
+          "words": "A tape machine’s button",
+          "freesound": 275631,
+          "title": "Tape machine button press metal",
+          "author": "hanneswannerberger",
+          "cut": [0.524, 0.2],
+          "mono": true,
+          "gain": -0.9,
+          "fade": 0.06,
+          "set": { "recording": "dialogue.click.275631", "seconds": 0.2, "level": -0.86 }
+        }
+      ]
+    },
+    {
+      "kind": "recorded",
+      "names": ["hum"],
+      "query": "spaceship engine hum",
+      "options": [
+        {
+          "id": "dialogue.hum.261135",
+          "words": "A steady machine hum",
+          "freesound": 261135,
+          "title": "Vending Machines - Hum 2.wav",
+          "author": "portwain",
+          "cut": [2, 1.85],
+          "mono": true,
+          "gain": 17.3,
+          "fade": 0.3,
+          "set": { "recording": "dialogue.hum.261135", "seconds": 1.85, "level": -9.75 }
+        },
+        {
+          "id": "dialogue.hum.861970",
+          "words": "A low engine",
+          "freesound": 861970,
+          "title": "Retro 1930 Space Ship Engine Loop 2",
+          "author": "qubodup",
+          "cut": [0, 1.85],
+          "mono": true,
+          "gain": 1.9,
+          "fade": 0.3,
+          "set": { "recording": "dialogue.hum.861970", "seconds": 1.85, "level": -9.55 }
+        },
+        {
+          "id": "dialogue.hum.111626",
+          "words": "A rough electric hum",
+          "freesound": 111626,
+          "title": "machine hum1.wav",
+          "author": "kiefspoon",
+          "cut": [2, 1.85],
+          "mono": true,
+          "gain": 25.3,
+          "fade": 0.3,
+          "set": { "recording": "dialogue.hum.111626", "seconds": 1.85, "level": -6.75 }
+        }
+      ]
+    },
+    {
+      "kind": "recorded",
+      "names": ["vent"],
+      "query": "steam release",
+      "options": [
+        {
+          "id": "dialogue.vent.234782",
+          "words": "A burst of steam",
+          "freesound": 234782,
+          "title": "Steam/hiss",
+          "author": "wubitog",
+          "cut": [0.124, 0.85],
+          "mono": true,
+          "gain": -5.8,
+          "fade": 0.25,
+          "set": { "recording": "dialogue.vent.234782", "seconds": 0.85, "level": -2.13 }
+        },
+        {
+          "id": "dialogue.vent.520071",
+          "words": "A steam valve with weight",
+          "freesound": 520071,
+          "title": "Steam_trap_short_burst.wav",
+          "author": "Engineer_815",
+          "cut": [0.369, 0.9],
+          "mono": true,
+          "gain": -2.1,
+          "fade": 0.3,
+          "set": { "recording": "dialogue.vent.520071", "seconds": 0.9, "level": -2.43 }
+        },
+        {
+          "id": "dialogue.vent.398077",
+          "words": "A soft rush of air",
+          "freesound": 398077,
+          "title": "Steam.wav",
+          "author": "SukritSen",
+          "cut": [0.9, 0.9],
+          "mono": true,
+          "gain": 7.8,
+          "fade": 0.35,
+          "set": { "recording": "dialogue.vent.398077", "seconds": 0.9, "level": -3.43 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["flickerIdle"],
+      "query": "eerie creaking",
+      "options": [
+        {
+          "id": "flickerIdle.378249",
+          "words": "An eerie, slow creak",
+          "freesound": 378249,
+          "title": "Asoada eerie movement creaking waterphone.wav",
+          "author": "CawawaC",
+          "cut": [0.3, 1.35],
+          "mono": true,
+          "gain": -2.3,
+          "fade": 0.3,
+          "others": [
+            {
+              "freesound": 378249,
+              "title": "Asoada eerie movement creaking waterphone.wav",
+              "author": "CawawaC",
+              "cut": [4, 1.35],
+              "mono": true,
+              "gain": 2.6,
+              "fade": 0.3
+            }
+          ],
+          "set": { "recording": "flickerIdle.378249", "level": -0.63, "takes": [0, 1.7], "hits": 0.3 }
+        },
+        {
+          "id": "flickerIdle.677451",
+          "words": "A thin, glassy whistle",
+          "freesound": 677451,
+          "title": "magical whistle",
+          "author": "sounagix",
+          "cut": [3.2, 1.35],
+          "mono": true,
+          "gain": -1.8,
+          "fade": 0.4,
+          "set": { "recording": "flickerIdle.677451", "level": -4.13, "hits": 0.3 }
+        },
+        {
+          "id": "flickerIdle.803044",
+          "words": "A low alien murmur",
+          "freesound": 803044,
+          "title": "Creature Monster Alien Vocal FX.wav",
+          "author": "CVLTIV8R",
+          "cut": [3.059, 1.35],
+          "mono": true,
+          "gain": -2.2,
+          "fade": 0.3,
+          "set": { "recording": "flickerIdle.803044", "level": -0.23, "hits": 0.35 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["flickerFire"],
+      "query": "energy shot",
+      "options": [
+        {
+          "id": "flickerFire.370203",
+          "words": "A hard, clean energy bolt",
+          "freesound": 370203,
+          "title": "shield guard",
+          "author": "nekoninja",
+          "cut": [0, 0.49],
+          "mono": true,
+          "gain": -5.8,
+          "fade": 0.3,
+          "set": { "recording": "flickerFire.370203", "level": 9.22 }
+        },
+        {
+          "id": "flickerFire.850829",
+          "words": "A heavy blaster",
+          "freesound": 850829,
+          "title": "Sci-Fi LMG Concept",
+          "author": "Heretic4522",
+          "cut": [0, 0.7],
+          "mono": true,
+          "gain": -4.5,
+          "fade": 0.3,
+          "set": { "recording": "flickerFire.850829", "level": 2.12 }
+        },
+        {
+          "id": "flickerFire.720112",
+          "words": "A dark burst of force",
+          "freesound": 720112,
+          "title": "Teleport_Cast",
+          "author": "BaggoNotes",
+          "cut": [0, 0.655],
+          "mono": true,
+          "gain": -2.3,
+          "fade": 0.3,
+          "set": { "recording": "flickerFire.720112", "level": 7.22 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["flickerHurt"],
+      "query": "ice crack",
+      "options": [
+        {
+          "id": "flickerHurt.422633",
+          "words": "Glass cracking",
+          "freesound": 422633,
+          "title": "Break something (ice/glass/...)",
+          "author": "Aurelon",
+          "cut": [0.269, 0.376],
+          "mono": true,
+          "gain": -6.1,
+          "fade": 0.12,
+          "others": [
+            {
+              "freesound": 825803,
+              "title": "Glass Bottle Shatter",
+              "author": "decadylan",
+              "cut": [0.429, 0.381],
+              "mono": true,
+              "gain": -1.8,
+              "fade": 0.12
+            }
+          ],
+          "set": { "recording": "flickerHurt.422633", "level": 2.02, "takes": [0, -0.3] }
+        },
+        {
+          "id": "flickerHurt.719973",
+          "words": "Ice breaking",
+          "freesound": 719973,
+          "title": "ICEBrk_Break04_InMotionAudio_FREESampleSunday",
+          "author": "InMotionAudio",
+          "cut": [0.014, 0.42],
+          "mono": true,
+          "gain": -5.6,
+          "fade": 0.1,
+          "set": { "recording": "flickerHurt.719973", "level": -0.08 }
+        },
+        {
+          "id": "flickerHurt.733887",
+          "words": "A bright metal ring",
+          "freesound": 733887,
+          "title": "Sword Impact",
+          "author": "velcronator",
+          "cut": [0, 0.4],
+          "mono": true,
+          "gain": -4.9,
+          "fade": 0.15,
+          "set": { "recording": "flickerHurt.733887", "level": 0.52 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["bwHit"],
+      "query": "metal hit",
+      "options": [
+        {
+          "id": "bwHit.581596",
+          "words": "A bright hit on a metal plate",
+          "freesound": 581596,
+          "title": "Metal drop Streetsign 1",
+          "author": "SamsterBirdies",
+          "cut": [0.014, 0.36],
+          "mono": true,
+          "gain": 0.8,
+          "fade": 0.2,
+          "set": { "recording": "bwHit.581596", "level": -4.39 }
+        },
+        {
+          "id": "bwHit.530209",
+          "words": "Rubble hitting a tank",
+          "freesound": 530209,
+          "title": "Debris Falling on Tank 1.wav",
+          "author": "Richard27",
+          "cut": [0.044, 0.34],
+          "mono": true,
+          "gain": -5.8,
+          "fade": 0.15,
+          "others": [
+            {
+              "freesound": 530209,
+              "title": "Debris Falling on Tank 1.wav",
+              "author": "Richard27",
+              "cut": [0.444, 0.34],
+              "mono": true,
+              "gain": -4.4,
+              "fade": 0.15
+            },
+            {
+              "freesound": 530209,
+              "title": "Debris Falling on Tank 1.wav",
+              "author": "Richard27",
+              "cut": [0.969, 0.34],
+              "mono": true,
+              "gain": -5.2,
+              "fade": 0.15
+            }
+          ],
+          "set": { "recording": "bwHit.530209", "level": -4.79, "takes": [0, 2.7, -0.4] }
+        },
+        {
+          "id": "bwHit.608685",
+          "words": "A heavy clang that breaks up",
+          "freesound": 608685,
+          "title": "Wham n Shatter",
+          "author": "eben-frostey",
+          "cut": [0, 0.36],
+          "mono": true,
+          "gain": -5.1,
+          "fade": 0.15,
+          "set": { "recording": "bwHit.608685", "level": -4.19 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["bwRage"],
+      "query": "monster scream",
+      "options": [
+        {
+          "id": "bwRage.220014",
+          "words": "A short, furious scream",
+          "freesound": 220014,
+          "title": "Short Monster Scream",
+          "author": "djani00",
+          "cut": [0.449, 1.4],
+          "mono": true,
+          "gain": -0.1,
+          "fade": 0.4,
+          "set": { "recording": "bwRage.220014", "level": 0.84 }
+        },
+        {
+          "id": "bwRage.728101",
+          "words": "A bear’s roar",
+          "freesound": 728101,
+          "title": "(LOUD) synthetic bear growl",
+          "author": "Piddipop",
+          "cut": [0.639, 1.4],
+          "mono": true,
+          "gain": -7.2,
+          "fade": 0.4,
+          "set": { "recording": "bwRage.728101", "level": 6.44 }
+        },
+        {
+          "id": "bwRage.803950",
+          "words": "A deep alien bellow",
+          "freesound": 803950,
+          "title": "Creature Monster Alien Vocal FX (part 2)-069.wav",
+          "author": "CVLTIV8R",
+          "cut": [0, 1.5],
+          "mono": true,
+          "gain": -3.1,
+          "fade": 0.5,
+          "set": { "recording": "bwRage.803950", "level": 3.44 }
+        },
+        {
+          "id": "bwRage.563688",
+          "words": "A dragon’s roar",
+          "freesound": 563688,
+          "title": "Dragon quick roar) mammel.wav",
+          "author": "J.R.Mythical",
+          "cut": [0.75, 1.4],
+          "mono": true,
+          "gain": -1.7,
+          "fade": 0.4,
+          "set": { "recording": "bwRage.563688", "level": -0.96 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["bwOpen"],
+      "query": "flesh rip",
+      "options": [
+        {
+          "id": "bwOpen.530995",
+          "words": "Flesh torn open",
+          "freesound": 530995,
+          "title": "Bite into flesh",
+          "author": "surrogatemedia",
+          "cut": [0.464, 0.9],
+          "mono": true,
+          "gain": 6.1,
+          "fade": 0.3,
+          "set": { "recording": "bwOpen.530995", "level": 8.76 }
+        },
+        {
+          "id": "bwOpen.385965",
+          "words": "A wet crunch and a rip",
+          "freesound": 385965,
+          "title": "Long Wet Pepper Crunch with Rip.wav",
+          "author": "minituffy",
+          "cut": [0.944, 0.8],
+          "mono": true,
+          "gain": -0.1,
+          "fade": 0.3,
+          "set": { "recording": "bwOpen.385965", "level": 10.36 }
+        },
+        {
+          "id": "bwOpen.144159",
+          "words": "Bone breaking",
+          "freesound": 144159,
+          "title": "BreakingNeck.wav",
+          "author": "cinevid",
+          "cut": [0.264, 0.346],
+          "mono": true,
+          "gain": -4.2,
+          "fade": 0.15,
+          "set": { "recording": "bwOpen.144159", "level": 2.26 }
+        },
+        {
+          "id": "bwOpen.522159",
+          "words": "A wet, heavy spill",
+          "freesound": 522159,
+          "title": "Gutsy Spillage 1",
+          "author": "magnuswaker",
+          "cut": [0, 0.6],
+          "mono": true,
+          "gain": -5.8,
+          "fade": 0.2,
+          "set": { "recording": "bwOpen.522159", "level": 1.46 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["bwSeed"],
+      "query": "slime splat",
+      "options": [
+        {
+          "id": "bwSeed.751338",
+          "words": "A quick, wet burst of slime",
+          "freesound": 751338,
+          "title": "Slime Attack 1",
+          "author": "qubodup",
+          "cut": [0, 0.3],
+          "mono": true,
+          "gain": -5.7,
+          "fade": 0.1,
+          "set": { "recording": "bwSeed.751338", "level": 2.92 }
+        },
+        {
+          "id": "bwSeed.55234",
+          "words": "A big, wet splat",
+          "freesound": 55234,
+          "title": "Splattt.mp3",
+          "author": "SlykMrByches",
+          "cut": [0.004, 0.7],
+          "mono": true,
+          "gain": -3.8,
+          "fade": 0.25,
+          "set": { "recording": "bwSeed.55234", "level": -1.88 }
+        },
+        {
+          "id": "bwSeed.530995",
+          "words": "A wet squelch",
+          "freesound": 530995,
+          "title": "Bite into flesh",
+          "author": "surrogatemedia",
+          "cut": [3.68, 0.3],
+          "mono": true,
+          "gain": 18.9,
+          "fade": 0.1,
+          "set": { "recording": "bwSeed.530995", "level": 7.62 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["reloadMarshal"],
+      "query": "revolver reload",
+      "options": [
+        {
+          "id": "reload.marshal.240698",
+          "words": "A revolver cocked, crisp and light",
+          "freesound": 240698,
+          "title": "Revolver Cocking.wav",
+          "author": "ajoyce86",
+          "cut": [0.334, 1.601],
+          "mono": true,
+          "gain": -8.5,
+          "fade": 0.2,
+          "set": { "recording": "reload.marshal.240698", "level": 7.44 }
+        },
+        {
+          "id": "reload.marshal.722902",
+          "words": "A revolver opened, loaded and shut",
+          "freesound": 722902,
+          "title": "Revolver Reload Break 2",
+          "author": "tkane0512",
+          "cut": [0.174, 2.216],
+          "mono": true,
+          "gain": 1.8,
+          "fade": 0.2,
+          "pace": 1.25,
+          "set": { "recording": "reload.marshal.722902", "level": 20.34 }
+        },
+        {
+          "id": "reload.marshal.177863",
+          "words": "A slow, clean revolver reload",
+          "freesound": 177863,
+          "title": "Clean Revolver Reload",
+          "author": "Dredile",
+          "cut": [0.749, 2.551],
+          "mono": true,
+          "gain": -5.1,
+          "fade": 0.2,
+          "pace": 1.3,
+          "set": { "recording": "reload.marshal.177863", "level": 4.64 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["fireFurrow"],
+      "query": "energy gun",
+      "options": [
+        {
+          "id": "fire.furrow.850829",
+          "words": "A heavy blaster, cut short",
+          "freesound": 850829,
+          "title": "Sci-Fi LMG Concept",
+          "author": "Heretic4522",
+          "cut": [0, 0.3],
+          "mono": true,
+          "gain": -4.5,
+          "fade": 0.15,
+          "set": { "recording": "fire.furrow.850829", "level": -2.98 }
+        },
+        {
+          "id": "fire.furrow.531861",
+          "words": "A deep, hard blaster",
+          "freesound": 531861,
+          "title": "ScifiHeavyBlasterShot.wav",
+          "author": "SuperPhat",
+          "cut": [0.134, 0.3],
+          "mono": true,
+          "gain": -5.5,
+          "fade": 0.15,
+          "set": { "recording": "fire.furrow.531861", "level": -1.08 }
+        },
+        {
+          "id": "fire.furrow.702000",
+          "words": "A bright, buzzing blaster",
+          "freesound": 702000,
+          "title": "Heavy blaster shot 05",
+          "author": "xkeril",
+          "cut": [0, 0.3],
+          "mono": true,
+          "gain": 1.8,
+          "fade": 0.12,
+          "set": { "recording": "fire.furrow.702000", "level": -4.88 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["heal"],
+      "query": "health pickup",
+      "options": [
+        {
+          "id": "heal.patch.204318",
+          "words": "A soft, rising chime",
+          "freesound": 204318,
+          "title": "Pick-up Health",
+          "author": "juancamiloorjuela",
+          "cut": [0, 0.975],
+          "mono": true,
+          "gain": 7,
+          "fade": 0.4,
+          "set": { "recording": "heal.patch.204318", "level": 3.88 }
+        },
+        {
+          "id": "heal.patch.530488",
+          "words": "A quick, warm sweep",
+          "freesound": 530488,
+          "title": "Heal Up",
+          "author": "Rickplayer",
+          "cut": [0.039, 0.514],
+          "mono": true,
+          "gain": 3.8,
+          "fade": 0.2,
+          "set": { "recording": "heal.patch.530488", "level": 5.28 }
+        },
+        {
+          "id": "heal.patch.471834",
+          "words": "A small, low blip",
+          "freesound": 471834,
+          "title": "Health Pickup",
+          "author": "KeshaFilm",
+          "cut": [0.109, 0.391],
+          "mono": true,
+          "gain": -2.2,
+          "fade": 0.2,
+          "set": { "recording": "heal.patch.471834", "level": 11.98 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["supply"],
+      "query": "ammo pickup",
+      "options": [
+        {
+          "id": "supply.653032",
+          "words": "Ammo taken from a box",
+          "freesound": 653032,
+          "title": "pickup_ammo.wav",
+          "author": "BBBBilly",
+          "cut": [0.029, 0.686],
+          "mono": true,
+          "gain": 4.1,
+          "fade": 0.15,
+          "set": { "recording": "supply.653032", "level": 6.57 }
+        },
+        {
+          "id": "supply.386698",
+          "words": "A metal box opening",
+          "freesound": 386698,
+          "title": "ammo box opening.wav",
+          "author": "tommy_mooney",
+          "cut": [0.489, 0.226],
+          "mono": true,
+          "gain": 0.5,
+          "fade": 0.1,
+          "set": { "recording": "supply.386698", "level": 7.27 }
+        },
+        {
+          "id": "supply.363170",
+          "words": "A quick, clean pickup",
+          "freesound": 363170,
+          "title": "Pickup_Ammo_Shock.wav",
+          "author": "runningmind",
+          "cut": [0, 0.391],
+          "mono": true,
+          "gain": -1.1,
+          "fade": 0.12,
+          "set": { "recording": "supply.363170", "level": 4.87 }
+        },
+        {
+          "id": "supply.855601",
+          "words": "A cardboard box of rounds",
+          "freesound": 855601,
+          "title": "Putting .300 Winchester Magnum Box Magazine into Sniper Rifle",
+          "author": "qubodup",
+          "cut": [0.074, 1.069],
+          "mono": true,
+          "gain": 2,
+          "fade": 0.2,
+          "set": { "recording": "supply.855601", "level": 7.17 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["beaconLock"],
+      "query": "lock on beep",
+      "options": [
+        {
+          "id": "beacon.lock.883522",
+          "words": "Quick beeps, then a steady tone",
+          "freesound": 883522,
+          "title": "Target Acquired Lock Beeps",
+          "author": "Qvantor",
+          "cut": [0, 0.75],
+          "mono": true,
+          "gain": 10.4,
+          "fade": 0.1,
+          "set": { "recording": "beacon.lock.883522", "level": -1.18 }
+        },
+        {
+          "id": "beacon.lock.842282",
+          "words": "One short radio beep",
+          "freesound": 842282,
+          "title": "Roger_beep_rus",
+          "author": "stano458",
+          "cut": [0, 0.35],
+          "mono": true,
+          "gain": 11.8,
+          "fade": 0.06,
+          "set": { "recording": "beacon.lock.842282", "level": 1.52 }
+        },
+        {
+          "id": "beacon.lock.878254",
+          "words": "A bright double tap",
+          "freesound": 878254,
+          "title": "UI Toast Notification",
+          "author": "Qvantor",
+          "cut": [0, 0.225],
+          "mono": true,
+          "gain": -0.3,
+          "fade": 0.12,
+          "set": { "recording": "beacon.lock.878254", "level": 6.02 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["clear"],
+      "query": "objective complete",
+      "options": [
+        {
+          "id": "clear.879783",
+          "words": "A clear, single chime",
+          "freesound": 879783,
+          "title": "Notification Ding",
+          "author": "Qvantor",
+          "cut": [0, 0.615],
+          "mono": true,
+          "gain": 5.4,
+          "fade": 0.4,
+          "set": { "recording": "clear.879783", "level": 4.52 }
+        },
+        {
+          "id": "clear.320432",
+          "words": "A low, steady tone of success",
+          "freesound": 320432,
+          "title": "ObjectiveComplete.wav",
+          "author": "n_audioman",
+          "cut": [0, 1.075],
+          "mono": true,
+          "gain": 5.9,
+          "fade": 0.4,
+          "set": { "recording": "clear.320432", "level": 5.52 }
+        },
+        {
+          "id": "clear.878620",
+          "words": "A quick run of bright notes",
+          "freesound": 878620,
+          "title": "XP Gain",
+          "author": "Qvantor",
+          "cut": [0, 0.93],
+          "mono": true,
+          "gain": 0.3,
+          "fade": 0.3,
+          "set": { "recording": "clear.878620", "level": 1.32 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["beaconDrop"],
+      "query": "heavy metal impact",
+      "options": [
+        {
+          "id": "beacon.drop.703248",
+          "words": "Heavy wreckage crashing down",
+          "freesound": 703248,
+          "title": "Fall debris (crash)",
+          "author": "xkeril",
+          "cut": [0, 1.5],
+          "mono": true,
+          "gain": 3.6,
+          "fade": 0.6,
+          "set": { "recording": "beacon.drop.703248", "level": -1.08 }
+        },
+        {
+          "id": "beacon.drop.703247",
+          "words": "A deep crash with falling debris",
+          "freesound": 703247,
+          "title": "Big falling debris (crash)",
+          "author": "xkeril",
+          "cut": [0.004, 1.5],
+          "mono": true,
+          "gain": -2.1,
+          "fade": 0.6,
+          "set": { "recording": "beacon.drop.703247", "level": -0.08 }
+        },
+        {
+          "id": "beacon.drop.626811",
+          "words": "A quick metal clatter",
+          "freesound": 626811,
+          "title": "Heavy metal clatter.wav",
+          "author": "EntoClash",
+          "cut": [0.019, 0.511],
+          "mono": true,
+          "gain": -2.6,
+          "fade": 0.2,
+          "set": { "recording": "beacon.drop.626811", "level": 5.52 }
+        },
+        {
+          "id": "beacon.drop.669714",
+          "words": "A huge, dull impact",
+          "freesound": 669714,
+          "title": "single big impact, large creature jumping down.wav",
+          "author": "vestibule-door",
+          "cut": [0.099, 0.826],
+          "mono": true,
+          "gain": 5.5,
+          "fade": 0.3,
+          "set": { "recording": "beacon.drop.669714", "level": 7.32 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["fight.ready"],
+      "query": "power on",
+      "options": [
+        {
+          "id": "fight.ready.881267",
+          "words": "A weapon powering on",
+          "freesound": 881267,
+          "title": "Weapon Power On Ready",
+          "author": "Qvantor",
+          "cut": [0, 0.755],
+          "mono": true,
+          "gain": 7.2,
+          "fade": 0.3,
+          "set": { "recording": "fight.ready.881267", "level": -3.92 }
+        },
+        {
+          "id": "fight.ready.881265",
+          "words": "A quick charge, then ready",
+          "freesound": 881265,
+          "title": "Quick Charge Ready",
+          "author": "Qvantor",
+          "cut": [0, 0.765],
+          "mono": true,
+          "gain": 6.1,
+          "fade": 0.3,
+          "set": { "recording": "fight.ready.881265", "level": -5.92 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["buzz"],
+      "query": "visor power on",
+      "options": [
+        {
+          "id": "buzz.446456",
+          "words": "A deep visor hum coming on",
+          "freesound": 446456,
+          "title": "36-Visor.wav",
+          "author": "UsuarioLeal",
+          "cut": [0.364, 0.9],
+          "mono": true,
+          "gain": 20.3,
+          "fade": 0.4,
+          "set": { "recording": "buzz.446456", "level": 14.42 }
+        },
+        {
+          "id": "buzz.431901",
+          "words": "Small, busy computer beeps",
+          "freesound": 431901,
+          "title": "SciFi, Beeping Technology 02.wav",
+          "author": "LilMati",
+          "cut": [0, 0.5],
+          "mono": true,
+          "gain": 0,
+          "fade": 0.15,
+          "set": { "recording": "buzz.431901", "level": -2.68 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["trauma"],
+      "query": "gasp",
+      "options": [
+        {
+          "id": "trauma.419095",
+          "words": "One long, shaky breath",
+          "freesound": 419095,
+          "title": "Scared Breath",
+          "author": "mmasonghi",
+          "cut": [0.254, 1.5],
+          "mono": true,
+          "gain": 15.8,
+          "fade": 0.5,
+          "set": { "recording": "trauma.419095", "level": 4.02 }
+        },
+        {
+          "id": "trauma.554906",
+          "words": "A frightened man’s gasps",
+          "freesound": 554906,
+          "title": "Male_Breath_Scared_Frozen_Loop_Stereo.wav",
+          "author": "Nox_Sound",
+          "cut": [2.374, 0.616],
+          "mono": true,
+          "gain": 14.2,
+          "fade": 0.2,
+          "set": { "recording": "trauma.554906", "level": 5.72 }
+        },
+        {
+          "id": "trauma.844097",
+          "words": "Hard, fast breathing",
+          "freesound": 844097,
+          "title": "heavy_breathing_female",
+          "author": "perspektywa_tn",
+          "cut": [0.674, 1.5],
+          "mono": true,
+          "gain": -5.8,
+          "fade": 0.4,
+          "set": { "recording": "trauma.844097", "level": 6.62, "hits": 0.2 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["weak"],
+      "query": "headshot",
+      "options": [
+        {
+          "id": "weak.624163",
+          "words": "A sharp crack of ice",
+          "freesound": 624163,
+          "title": "ice_cracking_01.flac",
+          "author": "wwstudioswastaken",
+          "cut": [0.024, 0.25],
+          "mono": true,
+          "gain": -2.2,
+          "fade": 0.12,
+          "set": { "recording": "weak.624163", "level": 5.02 }
+        },
+        {
+          "id": "weak.192146",
+          "words": "A crunch of bone",
+          "freesound": 192146,
+          "title": "Bone Crunch Fast.wav",
+          "author": "BrassKnucklesFilms",
+          "cut": [0.129, 0.3],
+          "mono": true,
+          "gain": -2.8,
+          "fade": 0.12,
+          "set": { "recording": "weak.192146", "level": 4.02 }
+        },
+        {
+          "id": "weak.660769",
+          "words": "A short, wet hit",
+          "freesound": 660769,
+          "title": "Headshot sound",
+          "author": "MadPanCake",
+          "cut": [0, 0.195],
+          "mono": true,
+          "gain": -6.6,
+          "fade": 0.08,
+          "set": { "recording": "weak.660769", "level": 6.92 }
+        },
+        {
+          "id": "weak.399183",
+          "words": "A heavy, solid blow",
+          "freesound": 399183,
+          "title": "Major punch",
+          "author": "janbezouska",
+          "cut": [0.099, 0.196],
+          "mono": true,
+          "gain": -6.8,
+          "fade": 0.1,
+          "set": { "recording": "weak.399183", "level": 6.42 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["utility.start"],
+      "query": "electric screwdriver",
+      "options": [
+        {
+          "id": "utility.start.386384",
+          "words": "A gas torch",
+          "freesound": 386384,
+          "title": "Torch - Gas flow",
+          "author": "ldezem",
+          "cut": [0.12, 0.75],
+          "mono": true,
+          "gain": 6.3,
+          "loop": 0.12,
+          "set": { "recording": "utility.start.386384", "level": -0.99 }
+        },
+        {
+          "id": "utility.start.649320",
+          "words": "A small electric driver",
+          "freesound": 649320,
+          "title": "Screwdriver_electric 011.wav",
+          "author": "snapssound",
+          "cut": [1.5, 2.4],
+          "mono": true,
+          "gain": 4.4,
+          "loop": 0.25,
+          "set": { "recording": "utility.start.649320", "level": -2.99 }
+        },
+        {
+          "id": "utility.start.733482",
+          "words": "A welding torch",
+          "freesound": 733482,
+          "title": "Acetylene Torch",
+          "author": "C-V",
+          "cut": [2, 1.8],
+          "mono": true,
+          "gain": -1.9,
+          "loop": 0.25,
+          "set": { "recording": "utility.start.733482", "level": -2.29 }
+        },
+        {
+          "id": "utility.start.766332",
+          "words": "A bigger electric driver",
+          "freesound": 766332,
+          "title": "OBJScrewD_Pushing a botton to activate the electris screwdriver_KearaP_OWI",
+          "author": "241051",
+          "cut": [3, 3],
+          "mono": true,
+          "gain": 8.4,
+          "loop": 0.3,
+          "set": { "recording": "utility.start.766332", "level": -2.99 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["utility.stop"],
+      "query": "electric screwdriver",
+      "options": [
+        {
+          "id": "utility.stop.386384",
+          "words": "A gas torch going out",
+          "freesound": 386384,
+          "title": "Torch - Gas flow",
+          "author": "ldezem",
+          "cut": [0.75, 0.6],
+          "mono": true,
+          "gain": 9,
+          "fade": 0.4,
+          "set": { "recording": "utility.stop.386384", "level": -0.29 }
+        },
+        {
+          "id": "utility.stop.649320",
+          "words": "A small driver running down",
+          "freesound": 649320,
+          "title": "Screwdriver_electric 011.wav",
+          "author": "snapssound",
+          "cut": [4, 0.7],
+          "mono": true,
+          "gain": 1.7,
+          "fade": 0.3,
+          "set": { "recording": "utility.stop.649320", "level": -6.39 }
+        },
+        {
+          "id": "utility.stop.733482",
+          "words": "A welding torch going out",
+          "freesound": 733482,
+          "title": "Acetylene Torch",
+          "author": "C-V",
+          "cut": [3.8, 0.75],
+          "mono": true,
+          "gain": 1.8,
+          "fade": 0.3,
+          "set": { "recording": "utility.stop.733482", "level": -5.09 }
+        }
+      ]
+    },
+    {
+      "kind": "sounds",
+      "names": ["soldierFall"],
+      "query": "body fall",
+      "options": [
+        {
+          "id": "soldierFall.504626",
+          "words": "Heavy bodies on dirt",
+          "freesound": 504626,
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "cut": [0.404, 0.871],
+          "mono": true,
+          "gain": -2.3,
+          "fade": 0.3,
+          "others": [
+            {
+              "freesound": 417994,
+              "title": "Body fall.wav",
+              "author": "DylanTheFish",
+              "cut": [0.249, 0.756],
+              "mono": true,
+              "gain": -4.5,
+              "fade": 0.3
+            },
+            {
+              "freesound": 395331,
+              "title": "Body falling on the ground 1",
+              "author": "ihitokage",
+              "cut": [0.064, 0.611],
+              "mono": true,
+              "gain": -2.8,
+              "fade": 0.2
+            }
+          ],
+          "set": { "recording": "soldierFall.504626", "level": 3.62, "takes": [0, 3.3, 1.2], "hits": 0.2 }
+        },
+        {
+          "id": "soldierFall.502553",
+          "words": "Lighter falls with a scuff",
+          "freesound": 502553,
+          "title": "goblin-fall.mp3",
+          "author": "Kneeling",
+          "cut": [0.109, 0.621],
+          "mono": true,
+          "gain": -6,
+          "fade": 0.2,
+          "others": [
+            {
+              "freesound": 447922,
+              "title": "Thud / Falling on wooden floor / Snapping, breaking neck",
+              "author": "Breviceps",
+              "cut": [0.064, 0.281],
+              "mono": true,
+              "gain": -7.9,
+              "fade": 0.12
+            }
+          ],
+          "set": { "recording": "soldierFall.502553", "level": 2.62, "takes": [0, 1.7] }
+        },
+        {
+          "id": "soldierFall.264062",
+          "words": "A fall with a grunt",
+          "freesound": 264062,
+          "title": "Melee Weapon hit with male moan & body fall ",
+          "author": "Paul368",
+          "cut": [0.074, 1.1],
+          "mono": true,
+          "gain": -5,
+          "fade": 0.3,
+          "set": { "recording": "soldierFall.264062", "level": 0.62 }
+        }
+      ]
+    },
+    {
+      "kind": "recorded",
+      "names": ["crash"],
+      "query": "debris crash",
+      "options": [
+        {
+          "id": "dialogue.crash.703248",
+          "words": "Heavy wreckage crashing down",
+          "freesound": 703248,
+          "title": "Fall debris (crash)",
+          "author": "xkeril",
+          "cut": [0, 1.7],
+          "mono": true,
+          "gain": 3.6,
+          "fade": 0.6,
+          "set": { "recording": "dialogue.crash.703248", "seconds": 1.7, "level": -4.32 }
+        },
+        {
+          "id": "dialogue.crash.703247",
+          "words": "A deep crash with falling debris",
+          "freesound": 703247,
+          "title": "Big falling debris (crash)",
+          "author": "xkeril",
+          "cut": [0.004, 1.7],
+          "mono": true,
+          "gain": -2.1,
+          "fade": 0.6,
+          "set": { "recording": "dialogue.crash.703247", "seconds": 1.7, "level": -4.82 }
+        },
+        {
+          "id": "dialogue.crash.530209",
+          "words": "Rubble hitting a tank",
+          "freesound": 530209,
+          "title": "Debris Falling on Tank 1.wav",
+          "author": "Richard27",
+          "cut": [0.044, 1.5],
+          "mono": true,
+          "gain": -5.8,
+          "fade": 0.3,
+          "set": { "recording": "dialogue.crash.530209", "seconds": 1.5, "level": -10.52 }
+        }
+      ]
+    },
+    {
+      "kind": "recorded",
+      "names": ["growl"],
+      "query": "beast growl",
+      "options": [
+        {
+          "id": "dialogue.growl.639448",
+          "words": "A dinosaur’s snarl",
+          "freesound": 639448,
+          "title": "Dinosaur Snarl",
+          "author": "LaurenPonder",
+          "cut": [0.094, 1.5],
+          "mono": true,
+          "gain": 31.2,
+          "fade": 0.4,
+          "set": { "recording": "dialogue.growl.639448", "seconds": 1.5, "level": -1.04 }
+        },
+        {
+          "id": "dialogue.growl.132874",
+          "words": "A short, deep roar",
+          "freesound": 132874,
+          "title": "Monster Short Roar.wav",
+          "author": "ecfike",
+          "cut": [0.129, 1.173],
+          "mono": true,
+          "gain": -3.6,
+          "fade": 0.3,
+          "set": { "recording": "dialogue.growl.132874", "seconds": 1.17, "level": -1.44 }
+        },
+        {
+          "id": "dialogue.growl.345732",
+          "words": "A growl with an echo",
+          "freesound": 345732,
+          "title": "Deep Growl Echo 1.wav",
+          "author": "noahpardo",
+          "cut": [0.539, 1.231],
+          "mono": true,
+          "gain": -4.2,
+          "fade": 0.4,
+          "set": { "recording": "dialogue.growl.345732", "seconds": 1.23, "level": -1.74 }
+        },
+        {
+          "id": "dialogue.growl.389653",
+          "words": "A low, close growl",
+          "freesound": 389653,
+          "title": "growl 9.wav",
+          "author": "_stubb",
+          "cut": [0.129, 0.831],
+          "mono": true,
+          "gain": 20.9,
+          "fade": 0.2,
+          "set": { "recording": "dialogue.growl.389653", "seconds": 0.83, "level": -0.44 }
+        }
+      ]
+    },
+    {
+      "kind": "recorded",
+      "names": ["scream"],
+      "query": "scream",
+      "options": [
+        {
+          "id": "dialogue.scream.547964",
+          "words": "A woman’s scream",
+          "freesound": 547964,
+          "title": "Panic-stricken screaming #2",
+          "author": "Klangkobold",
+          "cut": [0.014, 1.211],
+          "mono": true,
+          "gain": -2.8,
+          "fade": 0.25,
+          "set": { "recording": "dialogue.scream.547964", "seconds": 1.21, "level": -3.3 }
+        },
+        {
+          "id": "dialogue.scream.243382",
+          "words": "A man’s scream",
+          "freesound": 243382,
+          "title": "human male scream 5",
+          "author": "JohnsonBrandEditing",
+          "cut": [0.074, 1.3],
+          "mono": true,
+          "gain": 10.5,
+          "fade": 0.4,
+          "set": { "recording": "dialogue.scream.243382", "seconds": 1.3, "level": -0.8 }
+        },
+        {
+          "id": "dialogue.scream.618193",
+          "words": "A short scream, cut off",
+          "freesound": 618193,
+          "title": "Woman Screaming.wav",
+          "author": "JalynCatbtg",
+          "cut": [0.174, 0.991],
+          "mono": true,
+          "gain": -3.8,
+          "fade": 0.2,
+          "set": { "recording": "dialogue.scream.618193", "seconds": 0.99, "level": -1.6 }
+        },
+        {
+          "id": "dialogue.scream.609973",
+          "words": "A scream further away",
+          "freesound": 609973,
+          "title": "woman scream.wav",
+          "author": "starnezio",
+          "cut": [0.189, 1.211],
+          "mono": true,
+          "gain": 6.3,
+          "fade": 0.3,
+          "set": { "recording": "dialogue.scream.609973", "seconds": 1.21, "level": -1.7 }
+        }
+      ]
     }
   ]
 }

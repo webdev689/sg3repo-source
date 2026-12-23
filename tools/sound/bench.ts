@@ -1,13 +1,14 @@
 // The sound bench, opened in a browser by measure.ts: each moment of moments.ts played by the game's own score, or
 // the opening film's, on an offline clock, so it sounds and measures the same on any machine and as fast as it can.
 // The clock stops at each command and goes on once all the command asked for is fetched and decoded.
-import { fetchAudio, type LoadAudio } from '../../client/src/page/audioBank.ts';
+import { AudioBank, fetchAudio, type LoadAudio } from '../../client/src/page/audioBank.ts';
+import { DialogueEffects } from '../../client/src/page/dialogueEffects.ts';
 import { A_END, A_START } from '../../client/src/page/openingClock.ts';
 import { openingScore, scoreLevel } from '../../client/src/page/openingScore.ts';
 import { Score, type ScoreAudio } from '../../client/src/page/score.ts';
 import { ART, type ArtName } from '../../client/src/platform/art.ts';
 import { defaultVolume } from '../../client/src/platform/preferences.ts';
-import { SOUNDS, type Sound } from '../../client/src/platform/soundSheet.ts';
+import { SOUNDS, type Sound, type Take } from '../../client/src/platform/soundSheet.ts';
 import { heardOf, type Heard } from './heard.ts';
 import { asked, EFFECT_SECONDS, MOMENTS, onlyTake, TAKES } from './moments.ts';
 import { saidIn, tell, type Said } from './tell.ts';
@@ -129,7 +130,13 @@ async function instead<Made>(name: string, line: Sound, work: () => Promise<Made
 /** The sound `name` alone, once the mixer has settled, and how the ear hears it. */
 async function alone(name: string) {
   const audio = clock(EFFECT_SECONDS);
-  const failed = await scored(audio, [[SETTLED, { kind: 'fx', voice: asked(name), pan: 0 }]]);
+  const fall: Said = {
+    kind: 'aftermath',
+    cue: { actor: 1, take: 'chest', direction: 0, at: [0, -5], gain: 0.56 },
+  };
+  const failed = await scored(audio, [
+    [SETTLED, name === 'soldierFall' ? fall : { kind: 'fx', voice: asked(name), pan: 0 }],
+  ]);
   const pcm = await audio.startRendering();
   if (failed()) throw Error(`${name}: ${failed()}`);
   return { pcm, found: heardOf([pcm.getChannelData(0), pcm.getChannelData(1)], SETTLED) };
@@ -145,24 +152,30 @@ async function fit(name: string, bytes: string, set: Partial<Sound>) {
   const kept = { ...now };
   // The old recording's speed and takes go with it.
   for (const gone of ['rate', 'takes']) delete (kept as Record<string, unknown>)[gone];
+  // One the sheet gives no loudness is held to what plays now.
+  const wanted = now.heard ?? (await alone(name)).found.heard;
   let level = now.level;
   for (let pass = 0; ; pass++) {
     const { found } = await instead(name, { ...kept, ...set, level }, () => alone(name));
-    const off = now.heard! - found.heard;
+    const off = wanted - found.heard;
     if (pass === 3 || Math.abs(off) < 0.2) return { level: Math.round(level * 100) / 100, ...found };
     level += off;
   }
 }
 
-/** How loud, long and quick a recording is by itself, one of the art or `bytes` in base 64: a recorder's sounds play
- *  at their own level under its voice, so an option is matched to the one it stands in for. */
-async function itself(file: ArtName, bytes?: string) {
+/** How loud, long and quick a recording is by itself, a `take` of the recorders', a file of the art or `bytes` in base
+ *  64: a recorder's sounds play at their own level under its voice, so an option is matched to the one it stands in
+ *  for. */
+async function itself({ take, file, bytes }: { take?: Take; file?: ArtName; bytes?: string }) {
   const audio = clock(1);
-  const read = bytes ? Uint8Array.from(atob(bytes), (letter) => letter.charCodeAt(0)).buffer : await load(file);
-  const pcm = await audio.decodeAudioData(read);
+  const pcm = take
+    ? await new DialogueEffects(audio, audio.destination, new AudioBank(audio, load), load).clip(take)
+    : await audio.decodeAudioData(
+        file ? await load(file) : Uint8Array.from(atob(bytes!), (letter) => letter.charCodeAt(0)).buffer,
+      );
   const side = new Float32Array(pcm.length + RATE);
   side.set(pcm.getChannelData(0));
-  return { ...heardOf([side]), seconds: pcm.duration };
+  return { ...heardOf([side]), seconds: pcm.duration, loudest: loudestOf(pcm) };
 }
 
 /** The last moment rendered, kept for its sound to be read in parts. */

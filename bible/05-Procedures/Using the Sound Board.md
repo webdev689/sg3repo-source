@@ -27,6 +27,7 @@ and each room. The game plays from it and the board reads it, so a setting is in
 |---|---|
 | `use` | What the player hears it for; the board's name for it |
 | `recording` | The take it plays |
+| `takes` | Where it has several, how much over `level` each plays, dB: the recording's own, then `<recording>.2` and on. Each plays once in a new order, then round again |
 | `level` | Louder or quieter than the levelling rule puts it, dB |
 | `rate`, `stray` | Its speed, and how far each play may stray from it |
 | `gap` | The least time between two of it, seconds |
@@ -37,11 +38,12 @@ and each room. The game plays from it and the board reads it, so a setting is in
 
 ## The page
 
-Six scenes, each a moment of `tools/sound/moments.ts` with its marks and its sounds (`scenes.ts`), and **Every sound**,
-the whole sheet by group. A scene plays through the game's own score on the page's speakers (`stage.ts`), told what
-happens as the bench tells it (`tell.ts`). Each row plays its sound alone, offers other recordings where there are any
-(`options.json`), and sets its volume. A row can also ask for others, with a note. **Save** writes each changed row to
-the page's database, in `picks`.
+Its first tab is **New choices**, each sound that has something to pick, while there is any. Then eight scenes, each a
+moment of `tools/sound/moments.ts` with its marks and its sounds (`scenes.ts`), and **Every sound**, the whole sheet
+by group. A scene plays through the game's own score on the page's speakers (`stage.ts`), told what happens as the
+bench tells it (`tell.ts`). Each row plays its sound alone, every take of it in turn, offers other recordings where
+there are any (`options.json`), and sets its volume. A row can also ask for others, with a note. **Save** writes each
+changed row to the page's database, in `picks`.
 
 ## Building it
 
@@ -51,6 +53,9 @@ the workflow's own `cut`, finds the level at which the ear hears it as loud as t
 `options.json`, and makes the folder to send to claude.ai. claude.ai serves a page no FLAC and no pack, so those go as
 text. The page declares `db`. Republish it after any change to the sheet or the options, with only the files that
 changed.
+
+An option with `others` has several takes, each a cut of its own, of the same recording or another by the same voice.
+The board fits each to one loudness. One whose cut has a `loop` runs on, as the repair tool's does until it stops.
 
 To offer others: add cues for the search to `cues.json` on the branch, run the workflow with `only`, choose from its
 report, add each to `options.json` with its cut and plain words, and take the search's cues out again before the merge.

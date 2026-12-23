@@ -3,7 +3,7 @@
 // game.
 import { element } from '../../../site/panel/dom.ts';
 import { ART } from '../../../client/src/platform/art.ts';
-import { MUSIC, RECORDED, ROOMS, SOUNDS, takesOf, type Sound } from '../../../client/src/platform/soundSheet.ts';
+import { MUSIC, RECORDED, ROOMS, SOUNDS, type Sound } from '../../../client/src/platform/soundSheet.ts';
 import sheet from '../../../client/src/platform/sounds.json' with { type: 'json' };
 import { MOMENTS } from '../moments.ts';
 import { asItIs, chosen, keyOf, namesOf, OFFERS, offerFor, servedAs, settingOf, untouched } from './choices.ts';
@@ -24,13 +24,11 @@ const game = Object.fromEntries(
   Object.entries(live).map(([kind, table]) => [kind, structuredClone({ ...table })]),
 ) as Record<Kind, Table>;
 
-for (const { kind, options } of OFFERS)
-  for (const { id, set } of kind === 'music' ? [] : options) {
-    const line = { use: '', level: 0, ...(set as Partial<Sound>), recording: id };
-    register(takesOf(line));
-    // A score reads every recording its sheet names before it plays, so a pick is heard at once.
-    live.sounds['option ' + id] = line;
-  }
+const recordings = OFFERS.flatMap(({ kind, options }) => (kind === 'music' ? [] : options));
+register(recordings);
+// A score reads every recording its sheet names before it plays, so a pick is heard at once.
+for (const { id, set } of recordings)
+  live.sounds['option ' + id] = { use: '', level: 0, ...(set as Partial<Sound>), recording: id };
 const stage = new Stage((name) => {
   const [from, hash] = ART[name];
   return hash ? servedAs(from, hash) : from;
@@ -228,7 +226,7 @@ function rowOf(kind: Kind, name: string): HTMLElement {
         ? 'The sound in the game today'
         : game.music[name]!['plays']
           ? 'No fight music in the game today: the area’s own plays on'
-          : 'The fight music in the game today',
+          : 'The music in the game today',
     ]);
     now.addEventListener('click', () => {
       change(kind, name, { option: '' });
@@ -276,17 +274,26 @@ const GROUPS: readonly (readonly [string, Kind, readonly string[]])[] = [
 /** The sounds a row of another sound sets too. */
 const paired = new Set(OFFERS.flatMap(({ kind, names }) => names.slice(1).map((name) => keyOf(kind, name))));
 
+/** The tabs that are lists: every sound with something new to pick, while there is any, and every sound. */
+const LISTS = [
+  ...(OFFERS.length ? [['new', 'New choices', 'Each sound that has something new to pick, by itself.'] as const] : []),
+  ['all', 'Every sound', 'Each sound in the game, by itself. Open a group or find one by name.'],
+] as const;
+const TABS = [...LISTS.slice(0, -1), ...SCENES.map(({ id, title }) => [id, title] as const), ...LISTS.slice(-1)];
+
 function show(): void {
   stop();
-  const id = location.hash.slice(1);
-  scene = id === 'all' ? null : (SCENES.find((each) => each.id === id) ?? SCENES[0]!);
+  const asked = location.hash.slice(1);
+  const id = TABS.some(([tab]) => tab === asked) ? asked : TABS[0]![0];
+  scene = SCENES.find((each) => each.id === id) ?? null;
+  const list = LISTS.find(([each]) => each === id);
   for (const tab of get('tabs').children)
-    tab.toggleAttribute('aria-current', (tab as HTMLAnchorElement).hash === '#' + (scene?.id ?? 'all'));
+    tab.toggleAttribute('aria-current', (tab as HTMLAnchorElement).hash === '#' + id);
   get('stage').hidden = false;
   for (const part of ['play', 'tape', 'which']) get(part).hidden = !scene;
-  get('find').hidden = !!scene;
-  get('title').textContent = scene?.title ?? 'Every sound';
-  get('about').textContent = scene?.about ?? 'Each sound in the game, by itself. Open a group or find one by name.';
+  get('find').hidden = id !== 'all';
+  get('title').textContent = scene?.title ?? list![1];
+  get('about').textContent = scene?.about ?? list![2];
   const rows: (readonly [Kind, string])[] = [];
   if (scene) {
     rows.push(...scene.rows);
@@ -304,10 +311,11 @@ function show(): void {
     );
     get('rows').replaceChildren(...rows.map(([kind, name]) => rowOf(kind, name)));
   } else {
-    const groups = GROUPS.map(([title, kind, names]) => {
-      const own = names.filter((name) => !paired.has(keyOf(kind, name)));
+    const groups = GROUPS.flatMap(([title, kind, names]) => {
+      const own = names.filter((name) => !paired.has(keyOf(kind, name)) && (id === 'all' || offerFor(kind, name)));
+      if (!own.length) return [];
       rows.push(...own.map((name) => [kind, name] as const));
-      return element('details', {}, [
+      return element('details', id === 'all' ? {} : { open: '' }, [
         element('summary', {}, [title]),
         element(
           'div',
@@ -317,7 +325,7 @@ function show(): void {
       ]);
     });
     get('rows').replaceChildren(...groups);
-    find();
+    if (id === 'all') find();
   }
   for (const [kind, name] of rows) mark(kind, name);
   draw();
@@ -444,9 +452,7 @@ async function open(): Promise<void> {
   );
 }
 
-get('tabs').append(
-  ...[...SCENES, { id: 'all', title: 'Every sound' }].map(({ id, title }) => element('a', { href: '#' + id }, [title])),
-);
+get('tabs').append(...TABS.map(([id, title]) => element('a', { href: '#' + id }, [title])));
 get('play').addEventListener('click', () => {
   if (scene) play('', (begun, over) => stage.play(scene!.moment, begun, over));
 });

@@ -94,6 +94,8 @@ export interface Cue {
   readonly inside?: boolean;
   /** Its crossfade, seconds, where a cut has its own timing. */
   readonly fade?: number;
+  /** The seconds from one of its beats to the next, where it does not keep the score's own time. */
+  readonly beat?: number;
 }
 export const MUSIC = bare<Cue>(sheet.music);
 

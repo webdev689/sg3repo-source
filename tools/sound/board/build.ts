@@ -3,19 +3,20 @@
 // recording it plays, ready to publish from the folder.
 //
 //   STARGRIM_REFERENCE=<staged builds> node tools/sound/board/build.ts <Freesound's downloads> <page's folder>
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
 import { format, resolveConfig } from 'prettier';
 import { build } from 'vite';
 import { ART, type ArtName } from '../../../client/src/platform/art.ts';
 import { RECORDED, SOUNDS, type Take } from '../../../client/src/platform/soundSheet.ts';
 import type { Heard } from '../heard.ts';
-import { openBench } from '../openBench.ts';
-import { servedAs, type Cut, type Offer, type Option } from './choices.ts';
+import { openBench, type Page } from '../openBench.ts';
+import { servedAs, takesIn, type Offer, type Option } from './choices.ts';
 
-const [downloads, out] = process.argv.slice(2);
+const [downloads = '', out = ''] = process.argv.slice(2);
 if (!downloads || !out) throw Error('usage: node tools/sound/board/build.ts <downloads> <page folder>');
 const ROOT = resolve(import.meta.dirname, '../../..');
 const STAGED = resolve(process.env['STARGRIM_REFERENCE'] ?? join(ROOT, '../sg3-reference'));
@@ -32,8 +33,13 @@ const LEFT_OUT = new Set<string>(['opening/score']);
 const PACKED = new Set(['mission/arms/cues', 'mission/aftermath/foley', 'mission/flicker/voice']);
 const isSound = (name: string, from: string) =>
   /\.(?:mp3|ogg|wav|flac)$/.test(from) || /^(?:audio-v3|studio)\//.test(name) || PACKED.has(name);
+/** How a recording measures by itself. */
+type Alone = Heard & { seconds: number; loudest: number };
+/** The take of the repair tool each of its sounds stands in for: its start runs on in a loop. */
+const TOOL: Readonly<Record<string, string>> = { 'utility.start': 'run', 'utility.stop': 'stop' };
 /** Later than this a sound is off its moment, unless the sheet says so (tools/sound/figures.test.ts). */
 const AT_ONCE = 0.15;
+const run = promisify(execFile);
 const cents = (value: number) => Math.round(value * 100) / 100;
 
 const list = JSON.parse(readFileSync(LIST, 'utf8')) as { about: string; offers: (Offer & { options: Option[] })[] };
@@ -41,64 +47,76 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'art'), { recursive: true });
 mkdirSync(join(out, 'options'));
 
-const { page, close } = await openBench();
-for (const { kind, names, options } of list.offers) {
-  if (kind === 'music') continue;
-  const name = names[0]!;
-  for (const [place, option] of options.entries()) {
-    const { id, again, others = [] } = option;
-    const takes = [option, ...others].map((take: Cut, index) => {
-      const { freesound, cut, mono, gain, fade, pace } = take;
-      // One the game has already is cut from the game's own file, already turned up as its cue asks.
-      const source = again
-        ? join(STAGED, ART[`freesound/${again}` as ArtName][0])
-        : globSync(`${downloads}/*/${freesound}.mp3`)[0];
-      if (!source) throw Error(`${id}: ${freesound} is in no download of ${downloads}`);
-      const file = join(out, 'options', `${id}${index ? `.${index + 1}` : ''}.mp3`);
-      const recipe = JSON.stringify({ cut, mono, gain: gain ?? 0, fade, pace });
-      execFileSync('python3', ['-I', '-c', CUT, FREESOUND, recipe, source, file]);
-      return readFileSync(file).toString('base64');
-    });
-    let set: Record<string, unknown> = { ...option.set, recording: id };
-    if (kind === 'recorded') {
-      const now = RECORDED[name as Take];
-      const own = JSON.stringify(`freesound/${now.recording}`);
-      const [was, made] = [
-        await page.evaluate<Heard>(`bench.itself(${own})`),
-        await page.evaluate<Heard & { seconds: number }>(`bench.itself('', ${JSON.stringify(takes[0])})`),
-      ];
-      set = { ...set, seconds: cents(made.seconds), level: cents(now.level + was.heard - made.heard) };
-      console.log(id, set, `lasts ${made.lasts}`);
-    } else {
-      delete set['takes'];
-      const fits: (Heard & { level: number })[] = [];
-      for (const bytes of takes) {
-        const asked = [name, bytes, set].map((each) => JSON.stringify(each)).join(', ');
-        fits.push(await page.evaluate(`bench.fit(${asked})`));
-      }
-      delete set['hits'];
-      const { level } = fits[0]!;
-      const hits = Math.max(...fits.map((fit) => fit.hits));
-      set = {
-        ...set,
-        level,
-        ...(others.length && { takes: fits.map((fit) => cents(fit.level - level)) }),
-        ...(hits > AT_ONCE && { hits: Math.ceil(hits * 20) / 20 }),
-      };
-      const most = SOUNDS[name]!.lasts ?? Infinity;
-      const wanted = SOUNDS[name]!.heard!;
-      for (const { hits, lasts, heard } of fits)
-        console.log(
-          id,
-          `hits ${hits} lasts ${lasts} heard ${heard}`,
-          lasts > most ? `TOO LONG: ${most}` : '',
-          Math.abs(heard - wanted) > 1 ? `NOT AS LOUD: ${wanted}` : '',
-        );
-      console.log(id, set);
-    }
-    options[place] = { ...option, set };
+/** Cuts an option of the sound `name` into the page's folder and fits it on the bench of `page`. */
+async function fitted(page: Page, kind: Offer['kind'], name: string, option: Option): Promise<Option> {
+  const { id, again, others = [] } = option;
+  const takes: string[] = [];
+  for (const { cut: take, file: from } of takesIn(option)) {
+    const { freesound, cut, mono, gain, fade, pace, loop } = take;
+    // One the game has already is cut from the game's own file, already turned up as its cue asks.
+    const source = again
+      ? join(STAGED, ART[`freesound/${again}` as ArtName][0])
+      : globSync(`${downloads}/*/${freesound}.mp3`)[0];
+    if (!source) throw Error(`${id}: ${freesound} is in no download of ${downloads}`);
+    const file = join(out, from);
+    const recipe = JSON.stringify({ cut, mono, gain: gain ?? 0, fade, pace, loop });
+    await run('python3', ['-I', '-c', CUT, FREESOUND, recipe, source, file]);
+    takes.push(readFileSync(file).toString('base64'));
   }
+  let set: Record<string, unknown> = { ...option.set, recording: id };
+  const tool = name.startsWith('utility.');
+  if (kind === 'recorded' || tool) {
+    // The tool's own takes are the field utilities', and the game levels each by its loudest moment.
+    const now = tool ? SOUNDS[name]! : RECORDED[name as Take];
+    const [was, made] = (await Promise.all(
+      [tool ? { file: 'mission/utility/' + TOOL[name] } : { take: name }, { bytes: takes[0] }].map((from) =>
+        page.evaluate<Alone>(`bench.itself(${JSON.stringify(from)})`),
+      ),
+    )) as [Alone, Alone];
+    const over = tool ? made.loudest - was.loudest : 0;
+    const level = cents(now.level + was.heard - made.heard + over);
+    set = tool ? { ...set, level } : { ...set, seconds: cents(made.seconds), level };
+    console.log(id, set, `lasts ${made.lasts}`);
+  } else {
+    delete set['takes'];
+    const fits: (Heard & { level: number })[] = [];
+    for (const bytes of takes) {
+      const asked = [name, bytes, set].map((each) => JSON.stringify(each)).join(', ');
+      fits.push(await page.evaluate(`bench.fit(${asked})`));
+    }
+    delete set['hits'];
+    const { level } = fits[0]!;
+    const hits = Math.max(...fits.map((fit) => fit.hits));
+    set = {
+      ...set,
+      level,
+      ...(others.length && { takes: fits.map((fit) => cents(fit.level - level)) }),
+      ...(hits > AT_ONCE && { hits: Math.ceil(hits * 20) / 20 }),
+    };
+    const most = SOUNDS[name]!.lasts ?? Infinity;
+    const wanted = SOUNDS[name]!.heard ?? fits[0]!.heard;
+    for (const { hits, lasts, heard } of fits)
+      console.log(
+        id,
+        `hits ${hits} lasts ${lasts} heard ${heard}`,
+        lasts > most ? `TOO LONG: ${most}` : '',
+        Math.abs(heard - wanted) > 1 ? `NOT AS LOUD: ${wanted}` : '',
+      );
+    console.log(id, set);
+  }
+  return { ...option, set };
 }
+
+const { pages, close } = await openBench(availableParallelism());
+const waiting = list.offers.flatMap(({ kind, names, options }) =>
+  kind === 'music' ? [] : options.map((option, place) => ({ kind, name: names[0]!, option, options, place })),
+);
+await Promise.all(
+  pages.map(async (page) => {
+    for (let next = waiting.shift(); next; next = waiting.shift())
+      next.options[next.place] = await fitted(page, next.kind, next.name, next.option);
+  }),
+);
 await close();
 const layout = { ...(await resolveConfig(LIST)), filepath: LIST };
 writeFileSync(LIST, await format(JSON.stringify(list), layout));

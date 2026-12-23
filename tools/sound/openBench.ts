@@ -21,26 +21,31 @@ interface Playwright {
 
 const ROOT = join(import.meta.dirname, '../..');
 
-export async function openBench(): Promise<{ page: Page; close: () => Promise<void> }> {
+/** Opens `count` pages, each with a bench of its own, for work done side by side. */
+export async function openBench(count = 1): Promise<{ pages: Page[]; close: () => Promise<void> }> {
   const server = await createServer({ configFile: join(ROOT, 'vite.config.ts'), logLevel: 'warn' });
   await server.listen();
   const base = server.resolvedUrls?.local[0];
   if (!base) throw Error('the dev server gave no address');
   const { chromium } = createRequire(import.meta.url)('playwright') as Playwright;
   const browser = await chromium.launch();
-  const page = await browser.newPage();
-  page.on('pageerror', (error) => console.error(error));
   const bench = `${base}sound-bench/`;
-  await page.route(bench, (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: `<script type="module" src="/@fs${ROOT}/tools/sound/bench.ts"></script>`,
-    }),
-  );
-  await page.goto(bench);
-  await page.waitForFunction('globalThis.bench', undefined, { timeout: 60_000 });
+  const pages: Page[] = [];
+  while (pages.length < count) {
+    const page = await browser.newPage();
+    page.on('pageerror', (error) => console.error(error));
+    await page.route(bench, (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<script type="module" src="/@fs${ROOT}/tools/sound/bench.ts"></script>`,
+      }),
+    );
+    await page.goto(bench);
+    await page.waitForFunction('globalThis.bench', undefined, { timeout: 60_000 });
+    pages.push(page);
+  }
   return {
-    page,
+    pages,
     close: async () => {
       await browser.close();
       await server.close();

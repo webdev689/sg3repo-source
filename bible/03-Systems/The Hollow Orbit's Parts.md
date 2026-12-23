@@ -357,8 +357,8 @@ personal fire and their own support strikes. Service points follow the existing 
   The opening's film plays The fifth light, from the opening's own pack. The opening and descent keep their picture
   clocks.
   Boarding the Iron Vow and its free deck play the vessel's own theme, `music/vessel`, made as the game is deployed
-  ([[The Vessel Has Its Own Theme, and Every Sound Is Checked]]). Every other change of music waits for the next beat
-  of the music it ends.
+  ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Every other change of music waits for the
+  next beat of the music it ends.
   The flight over Raum is the owner's pick of ChatGPT's change
   ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]):
   its room is the studio's 25.6-second outdoor recording, through a 620 Hz low-pass filter that takes out its
@@ -373,9 +373,10 @@ personal fire and their own support strikes. Service points follow the existing 
   `page/scoreMixer.ts`); the music and the loops keep their takes' levels. Mono takes play 3 dB up, to make up for
   what the centred panner takes. The sounds the owner picked on Freesound ([[Picking Sounds on Freesound]]) play in
   place of their takes, as `freesound/<cue>` from the art's table.
-  - What no rule sends a sound for is heard from the run's own state in the client: enemies' steps, a round passing
-    close, low health, the fall, a crouch, orbital calls and landing loot (`game/momentTrack.ts`). The menus' sounds
-    play on a context of their own, as pause suspends the game's (`page/panelSound.ts`).
+  - What no rule sends a sound for is heard from the run's own state in the client: enemies' steps, calls and
+    cries, a round passing close, low health, the fall, a crouch, orbital calls and landing loot
+    (`game/momentTrack.ts`). The menus' sounds play on a context of their own, as pause suspends the game's
+    (`page/panelSound.ts`).
   - An enemy's sound plays from where the enemy stands, and the ear follows the player's place and look while it does
     ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]]): the rules say it `at` a point
     (`Run::enemy_sound`), `game/earTrack.ts` tells the ear and `page/placedSound.ts` places both. A soldier's fall

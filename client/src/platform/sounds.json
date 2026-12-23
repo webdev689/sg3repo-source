@@ -1262,7 +1262,7 @@
       "area": "sky"
     },
     "arrival": { "use": "The ride home", "room": "bridge", "piece": "album/arrival", "level": -9.36 },
-    "vessel": { "use": "Aboard the Iron Vow", "room": "bridge", "piece": "music/vessel", "level": -11.76 },
+    "vessel": { "use": "Aboard the Iron Vow", "room": "bridge", "piece": "music/vessel", "level": -11.76, "beat": 0.8 },
     "aftermath": { "use": "Meeting Venn aboard", "room": "bridge", "piece": "album/aftermath", "level": -10.27 }
   },
   "rooms": {

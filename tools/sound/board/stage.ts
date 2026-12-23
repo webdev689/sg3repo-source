@@ -10,7 +10,7 @@ import { defaultVolume } from '../../../client/src/platform/preferences.ts';
 import { MUSIC, SOUNDS } from '../../../client/src/platform/soundSheet.ts';
 import { asked, MOMENTS } from '../moments.ts';
 import { saidIn, tell, type Said } from '../tell.ts';
-import type { Kind } from './choices.ts';
+import { takesIn, type Kind, type Option } from './choices.ts';
 
 /** One play: its score, and the gain all it sounds goes through. */
 interface Run {
@@ -257,14 +257,12 @@ export class Stage {
       return [[[0, { kind: 'cue', name: 'only the room' }]], 12];
     }
     if (name === 'soldierFall') {
-      const cue = { actor: 1, take: 'chest', direction: 0, at: [0, -5], gain: 0.56 } as const;
-      return [
-        [
-          [0, { kind: 'aftermath', cue: 'prepare' }],
-          [0.1, { kind: 'aftermath', cue }],
-        ],
-        4,
-      ];
+      const { takes = [0] } = SOUNDS[name]!;
+      const falls = [...takes.keys()].map((take): [number, Said] => [
+        0.1 + take * APART,
+        { kind: 'aftermath', cue: { actor: take, take: 'chest', direction: 0, at: [0, -5], gain: 0.56 } },
+      ]);
+      return [[[0, { kind: 'aftermath', cue: 'prepare' }], ...falls], takes.length * APART + 2];
     }
     // Each of its takes, one after another.
     const { takes = [0], gap = 0 } = SOUNDS[name]!;
@@ -299,6 +297,7 @@ export class Stage {
 }
 
 /** Has the board's recordings beside the game's, by the names its options give them: files with no hash. */
-export function register(ids: readonly string[]): void {
-  for (const id of ids) (ART as Record<string, unknown>)[`freesound/${id}`] = [`options/${id}.mp3`, '', 0];
+export function register(options: readonly Option[]): void {
+  for (const { id, file } of options.flatMap(takesIn))
+    (ART as Record<string, unknown>)[`freesound/${id}`] = [file, '', 0];
 }

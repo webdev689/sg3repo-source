@@ -22,6 +22,8 @@ export interface Cut {
   readonly gain?: number;
   readonly fade?: number;
   readonly pace?: number;
+  /** The seconds a loop's end takes to run into its start; without it, it plays once. */
+  readonly loop?: number;
 }
 /** Something the board offers in a sound's place: a recording, or for music what plays. */
 export interface Option extends Cut {
@@ -42,6 +44,13 @@ export interface Offer {
   readonly options: readonly Option[];
 }
 export const OFFERS = options.offers as readonly Offer[];
+
+/** Each take of an option: the recording's name, its cut, and its file beside the page. An MP3 would gap a loop. */
+export const takesIn = (option: Option) =>
+  [option, ...(option.others ?? [])].map((cut: Cut, index) => {
+    const id = `${option.id}${index ? `.${index + 1}` : ''}`;
+    return { id, cut, file: `options/${id}.${cut.loop ? 'wav' : 'mp3'}` };
+  });
 
 /** The owner's pick for one row of the board, as the page's database keeps it. */
 export interface Pick {

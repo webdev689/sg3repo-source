@@ -53,6 +53,7 @@ function cueOf(id: string, option: Cut, again: string, use: string, query: strin
     ...(whole?.['highpass'] ? { highpass: whole['highpass'] } : {}),
     ...(gain ? { gain } : {}),
     ...(option.fade ? { fade: option.fade } : {}),
+    ...(option.loop ? { loop: option.loop } : {}),
     ...(slowed !== 1 ? { pace: slowed } : {}),
   };
 }
