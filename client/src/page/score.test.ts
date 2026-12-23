@@ -37,11 +37,11 @@ test('aliases share one decode, inherit final levels once and respect intentiona
 test("a sound the owner picked on Freesound plays its own file, decoded once for the mix's aliases of it", async () => {
   const { audio, load, files, decoded } = studio();
   const bank = new AudioBank(audio, load);
-  const [own, alias] = await Promise.all(['gritstep', 'orbit.dust'].map((id) => bank.buffer(id)));
+  const [own, alias] = await Promise.all(['heal', 'orbit.heal'].map((id) => bank.buffer(id)));
   assert.equal(own?.buffer, alias?.buffer);
   assert.equal(own?.gain, 1);
-  assert.equal(alias?.gain, mix.slots.gritstep.gain);
-  assert.deepEqual(decoded, ['freesound/gritstep']);
+  assert.equal(alias?.gain, mix.slots.heal.gain);
+  assert.deepEqual(decoded, ['freesound/heal']);
   assert.ok(!files.includes('audio-v3/effects'), 'the take it replaces is not read');
 });
 
@@ -100,7 +100,7 @@ test("warm-up readies the v3 effects, the owner's picks in their place and the h
     new Set(files.filter((file) => !file.startsWith('freesound/'))),
     new Set(['audio-v3/index', 'studio/index', 'audio-v3/effects']),
   );
-  assert.ok(bank.peek('fight.near') && bank.peek('gritstep'));
+  assert.ok(bank.peek('fight.near') && bank.peek('step.flats'));
   assert.ok(!files.some((file) => file.startsWith('freesound/menu.')), 'the menus play on their own context');
   assert.equal(await bank.buffer('hull.unknown'), undefined);
 });
@@ -163,7 +163,7 @@ test('shared takes keep phase, the battle loop lifts on action and plays on into
   assert.equal(vault.stopTime, undefined);
   assert.equal(hunt.stopTime, undefined);
   score.fx('roar');
-  assert.equal(voices.at(-1)?.playbackRate.value, 0.68);
+  assert.equal(voices.at(-1)?.buffer?.file, 'freesound/roar');
   score.fx('awakeCut');
   assert.ok(voices.at(-1)?.stopTime);
 });
@@ -231,12 +231,12 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   score.cue('survey');
   await score.ready();
   score.fx('step');
-  assert.equal(voices.at(-1)?.buffer?.file, 'freesound/gritstep');
+  assert.equal(voices.at(-1)?.buffer?.file, 'freesound/step.flats');
   assert.equal(voices.at(-1)?.next?.pan.value, 0.16);
   await settle();
   assert.deepEqual(
     voices
-      .filter((src) => ['effects:metalstep', 'freesound/gritstep'].includes(src.buffer?.file ?? ''))
+      .filter((src) => ['effects:metalstep', 'freesound/step.flats'].includes(src.buffer?.file ?? ''))
       .map((src) => src.startTime),
     [1.004, 1.314],
   );
@@ -254,7 +254,7 @@ test('a boss death cancels pending seeding and only high-priority sounds tolerat
   await settle();
   assert.deepEqual(
     voices.map((src) => src.buffer?.file),
-    ['effects:blast'],
+    ['freesound/bwDeath'],
   );
   assert.equal(voices[0]?.startTime, context.currentTime + 0.002);
 });
@@ -512,14 +512,14 @@ test('a muted speaker retains both recording effects on the dry bus, with pause,
   assert.equal(cry?.next?.next?.next, noise?.next?.next?.next);
   assert.equal(noise?.buffer?.file, 'freesound/dialogue.static');
   assert.equal(noise.startTime, speech?.startTime);
-  assert.ok(Math.abs(cry.startTime! - (1 + 4.6 - 0.76)) < 1e-8);
+  assert.ok(Math.abs(cry.startTime! - (1 + 4.6 - 0.75)) < 1e-8);
   score.pause(true);
   score.pause(false);
   assert.equal(voices.length, 3);
   context.currentTime += 0.4;
   score.blurb(null, 0);
   assert.ok(cry.stopTime! < cry.startTime!);
-  score.blurb(recording, 4.04);
+  score.blurb(recording, 4.05);
   await settle();
   assert.equal(voices.length, 5);
   assert.equal(voices.at(-1)?.buffer?.file, 'freesound/dialogue.screech');

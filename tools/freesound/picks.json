@@ -13,6 +13,20 @@
     "mono": true,
     "gain": 2.4
   },
+  "freesound/awakening": {
+    "freesound": 276577,
+    "name": "Dragons Dying Breath",
+    "author": "MickBoere",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/MickBoere/sounds/276577/",
+    "cut": [
+      1.35,
+      2.6
+    ],
+    "mono": true,
+    "fade": 0.7
+  },
   "freesound/blade.draw": {
     "freesound": 417035,
     "name": "Quick Sword Draw.mp3",
@@ -136,19 +150,66 @@
     ],
     "mono": true
   },
-  "freesound/boost": {
-    "freesound": 763148,
-    "name": "jumpjet",
-    "author": "insanity54",
+  "freesound/bwDeath": {
+    "freesound": 734841,
+    "name": "dyingBeast",
+    "author": "QuantumFellow",
     "licence": "CC0",
     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "page": "https://freesound.org/people/insanity54/sounds/763148/",
+    "page": "https://freesound.org/people/QuantumFellow/sounds/734841/",
     "cut": [
-      0.0,
-      3.21
+      0,
+      3.4
     ],
     "mono": true,
-    "gain": -0.6
+    "gain": 4,
+    "fade": 0.8
+  },
+  "freesound/bwRage": {
+    "freesound": 135746,
+    "name": "Monster Bellow 9.wav",
+    "author": "ecfike",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/ecfike/sounds/135746/",
+    "cut": [
+      0.06,
+      0.75
+    ],
+    "mono": true,
+    "pace": 0.75,
+    "gain": 5,
+    "fade": 0.15
+  },
+  "freesound/bwSlam": {
+    "freesound": 522099,
+    "name": "Concrete SMASH 2",
+    "author": "magnuswaker",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/magnuswaker/sounds/522099/",
+    "cut": [
+      0,
+      1.2
+    ],
+    "mono": true,
+    "fade": 0.3
+  },
+  "freesound/bwWindup": {
+    "freesound": 442817,
+    "name": "Goblin Growl",
+    "author": "qubodup",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/qubodup/sounds/442817/",
+    "cut": [
+      0,
+      0.77
+    ],
+    "mono": true,
+    "pace": 0.8,
+    "gain": 4,
+    "fade": 0.1
   },
   "freesound/confirm": {
     "freesound": 542044,
@@ -264,47 +325,63 @@
     "mono": true,
     "gain": -1.8
   },
-  "freesound/dialogue.lattice": {
-    "freesound": 789680,
-    "name": "Haunted 1",
-    "author": "DavidKronberg",
+  "freesound/dash": {
+    "freesound": 763148,
+    "name": "jumpjet",
+    "author": "insanity54",
     "licence": "CC0",
     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "page": "https://freesound.org/people/DavidKronberg/sounds/789680/",
+    "page": "https://freesound.org/people/insanity54/sounds/763148/",
     "cut": [
-      0.02,
-      1.3
+      0,
+      1.1
     ],
     "mono": true,
-    "gain": -2.2
+    "gain": -0.6,
+    "fade": 0.35
+  },
+  "freesound/dialogue.lattice": {
+    "freesound": 631985,
+    "name": "Snarling Alien",
+    "author": "el_boss",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/el_boss/sounds/631985/",
+    "cut": [
+      2.02,
+      1.03
+    ],
+    "mono": true,
+    "fade": 0.2
   },
   "freesound/dialogue.scream": {
-    "freesound": 445008,
-    "name": "Man Scream1.wav",
-    "author": "Yu_De",
+    "freesound": 615839,
+    "name": "Muffled scream MWP.wav",
+    "author": "zajichavez",
     "licence": "CC0",
     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "page": "https://freesound.org/people/Yu_De/sounds/445008/",
+    "page": "https://freesound.org/people/zajichavez/sounds/615839/",
     "cut": [
-      0.07,
-      1.58
+      0.05,
+      1.25
     ],
     "mono": true,
-    "gain": -7.5
+    "gain": 2,
+    "fade": 0.15
   },
   "freesound/dialogue.screech": {
-    "freesound": 876253,
-    "name": "Monster Screech Thing",
-    "author": "gettinsomegamesounds",
+    "freesound": 708641,
+    "name": "Dinosaur call",
+    "author": "Alessandrobraz",
     "licence": "CC0",
     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "page": "https://freesound.org/people/gettinsomegamesounds/sounds/876253/",
+    "page": "https://freesound.org/people/Alessandrobraz/sounds/708641/",
     "cut": [
-      0.09,
-      0.76
+      0.27,
+      0.75
     ],
     "mono": true,
-    "gain": 5.5
+    "fade": 0.15
   },
   "freesound/dialogue.static": {
     "freesound": 235431,
@@ -459,20 +536,6 @@
     ],
     "mono": true,
     "gain": 5.1
-  },
-  "freesound/gritstep": {
-    "freesound": 828864,
-    "name": "gravel scrape",
-    "author": "wjb_88",
-    "licence": "CC0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "page": "https://freesound.org/people/wjb_88/sounds/828864/",
-    "cut": [
-      0.0,
-      0.49
-    ],
-    "mono": true,
-    "gain": 20.7
   },
   "freesound/heal": {
     "freesound": 841989,
@@ -745,6 +808,22 @@
     "mono": true,
     "gain": -1.5
   },
+  "freesound/landing.hard": {
+    "freesound": 223153,
+    "name": "dirt/gravel footstep 4",
+    "author": "Yoyodaman234",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Yoyodaman234/sounds/223153/",
+    "cut": [
+      0,
+      0.4
+    ],
+    "mono": true,
+    "pace": 0.8,
+    "gain": 8,
+    "fade": 0.15
+  },
   "freesound/loot.land": {
     "freesound": 743234,
     "name": "Dropping Metal Item",
@@ -983,6 +1062,20 @@
     "gain": -12.0,
     "fade": 0.5
   },
+  "freesound/roar": {
+    "freesound": 429083,
+    "name": "Big Roar.wav",
+    "author": "AnusProductions",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/AnusProductions/sounds/429083/",
+    "cut": [
+      0.08,
+      2.8
+    ],
+    "mono": true,
+    "fade": 0.4
+  },
   "freesound/rock": {
     "freesound": 567250,
     "name": "Dropping Rocks",
@@ -1066,6 +1159,21 @@
       2.29
     ],
     "mono": true
+  },
+  "freesound/step.flats": {
+    "freesound": 370367,
+    "name": "Step On Dirt",
+    "author": "LilMati",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/LilMati/sounds/370367/",
+    "cut": [
+      0.1,
+      0.19
+    ],
+    "mono": true,
+    "gain": 10,
+    "fade": 0.06
   },
   "freesound/survey.room": {
     "freesound": 645305,

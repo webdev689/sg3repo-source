@@ -13,7 +13,7 @@ export const mix = {
     vent: { gain: 0.15, offset: 80, size: 8 },
     growl: { gain: 0.79, offset: 8, size: 8 },
     metalstep: { gain: 0.27, offset: 16, size: 8 },
-    gritstep: { gain: 0.26, offset: 24, size: 8 },
+    heal: { gain: 0.26, offset: 24, size: 8 },
     alert: { gain: 0.64, offset: 32, size: 8 },
     blast: { gain: 0.67, offset: 40, size: 8 },
     magout: { gain: 0.37, offset: 48, size: 8 },
@@ -32,7 +32,7 @@ export const mix = {
   routes: {
     'orbit.auto': { slot: 'ballistic' },
     'orbit.gatling': { slot: 'rotary' },
-    'orbit.dust': { slot: 'gritstep' },
+    'orbit.heal': { slot: 'heal' },
     'orbit.score.title.0': { slot: 'score' },
     ...Object.fromEntries(phrases.map((cue) => ['orbit.score.' + cue + '.0', { slot: cue }])),
     'orbit.score.hunt.0': { slot: 'battle' },

@@ -1191,22 +1191,15 @@
     "hunt": {
       "use": "A fight in the wreck",
       "room": "vault",
+      "level": -8.21,
       "fight": true,
       "area": "signal",
-      "inside": true,
-      "plays": "area"
+      "inside": true
     },
     "bulwark": { "use": "The boss fight", "room": "vault", "level": -7.95, "fight": true, "area": "signal" },
     "release": { "use": "After the boss, on the way out", "room": "vault", "level": -6.25, "fade": 0.29 },
     "sky": { "use": "Out on the flats", "room": "flats", "level": -5.84, "fade": 0.36 },
-    "siege": {
-      "use": "A fight on the flats",
-      "room": "flats",
-      "level": -9.68,
-      "fight": true,
-      "area": "sky",
-      "piece": "battle"
-    },
+    "siege": { "use": "A fight on the flats", "room": "flats", "level": -8.08, "fight": true, "area": "sky" },
     "arrival": { "use": "The ride home", "room": "bridge", "level": -6.04 },
     "vessel": { "use": "Aboard the Iron Vow", "room": "bridge", "level": -11.76 },
     "aftermath": { "use": "Meeting Venn aboard", "room": "bridge", "level": -6.25 }

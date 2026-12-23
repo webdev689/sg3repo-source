@@ -51,12 +51,29 @@ test('every offer can be taken into the game, and changes no sound but its own',
 });
 
 test('a recording cut again is cut from its whole, where the game cut it from', () => {
-  const { files } = take([pick({ ...asItIs('sounds', 'step.flats'), option: 'step.flats.828864' })], FILES, {});
-  const [old, made] = [cuesOf(FILES.cues).find(({ id }) => id === 'gritstep')!, cuesOf(files.cues).at(-1)!];
-  assert.equal(made.id, 'step.flats');
-  assert.deepEqual(made.cut, [old.cut![0]! + 0.24, 0.22]);
+  const again = {
+    kind: 'sounds',
+    names: ['landing'],
+    query: 'landing',
+    options: [
+      {
+        id: 'landing.short.223153',
+        words: 'The same landing, cut short',
+        freesound: 223153,
+        cut: [0.1, 0.2],
+        again: 'landing.hard',
+        set: { recording: 'landing.short.223153', level: -10 },
+      },
+    ],
+  };
+  const files = { ...FILES, options: JSON.stringify({ offers: [again] }) };
+  const taken = take([pick({ ...asItIs('sounds', 'landing'), option: 'landing.short.223153' })], files, {});
+  const [old, made] = [cuesOf(FILES.cues).find(({ id }) => id === 'landing.hard')!, cuesOf(taken.files.cues).at(-1)!];
+  assert.equal(made.id, 'landing.short');
+  assert.deepEqual(old.cut, [0, 0.4]);
+  assert.deepEqual(made.cut, [0.08, 0.16], 'at the pace the whole plays at, 0.8');
   assert.equal(made.gain, old.gain);
-  assert.ok(!cuesOf(files.cues).some(({ id }) => id === 'gritstep'));
+  assert.ok(!cuesOf(taken.files.cues).some(({ id }) => id === 'landing.hard'));
 });
 
 test('a volume alone moves the level and how loud it must be heard', () => {
