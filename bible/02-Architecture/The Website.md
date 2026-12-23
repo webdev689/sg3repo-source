@@ -30,6 +30,9 @@ gameplay, its universe, its factions and its media, and says where its developme
   [[Game Design]] and the [[Hand-off]]; the design's author appendix stays off it.
 - **Its foot links the Discord bot's panel** at `/panel/`, a page of its own ([[The Discord Bot]]).
 - **Its Download part, in the nav, offers the desktop app** for each platform at `/download/` ([[The Desktop App]]).
+- **Over HTTPS alone** (`server/site/https.ts`, `_headers`): an address asked for over HTTP is sent to the same one over
+  HTTPS, and a browser told so asks over HTTPS for a year. A browser gives a page sent over HTTP no WebGPU, which the
+  game draws with. Each page's request reaches the Worker before its assets, or the asset would answer first.
 - **From No Shores**: `robots.txt`, the sitemap, and a policy that lets the page reach nothing but its own files
   ([[What No Shores Already Has Comes Over Whole, Without Asking]]) and Cloudflare's analytics
   ([[Stargrim Counts Its Visits With Cloudflare Web Analytics]]).

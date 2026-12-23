@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PadReader } from './input.ts';
-import { menuPad, PadEdges, type Panel, recordKeys, stopFrom, tabFrom } from './menuKeys.ts';
+import { menuPad, PadEdges, type Panel, recordKeys, recordMove, stopFrom, tabFrom } from './menuKeys.ts';
 
 test('Up and Down wrap round the stops and, from none, reach the end they point to; Left and Right reach the first', () => {
   assert.equal(stopFrom(2, 1, 3, false), 0);
@@ -330,6 +330,17 @@ test('a controller enters the active settings group and can return without passi
   assert.equal(active(), 'volume');
   menuPad(menu, (button) => button === 12);
   assert.equal(active(), 'stPick-audio');
+});
+
+test('Up and Down, keys or pad, scroll the open policy, whose one button is at its foot', () => {
+  const { menu } = menuOn('policy');
+  const card = { scrollTop: 0, clientHeight: 100 };
+  const back = { offsetWidth: 1, offsetHeight: 1, tabIndex: 0, getAttribute: () => null, hasAttribute: () => false };
+  Object.assign(menu.panel, { querySelector: () => card, querySelectorAll: () => [back] });
+  recordMove(menu, 'ArrowDown');
+  assert.equal(card.scrollTop, 78);
+  recordMove(menu, 'ArrowUp', true);
+  assert.equal(card.scrollTop, 0);
 });
 
 test('the registry keeps the caret and IME keys, while vertical arrows reach the same stops as the pad', () => {

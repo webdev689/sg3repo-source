@@ -53,7 +53,8 @@ export function openAccount(menus: Menus, asked: Extract<Menu, { kind: 'account'
       menus.route = 'account';
       menus.part(tos ? 'tos' : 'privacy').focus();
     });
-    menus.part('backPolicy').focus();
+    // The button is at its foot: the policy opens at its first line.
+    menus.part('backPolicy').focus({ preventScroll: true });
   };
   menus.click('switchAccount', () => {
     openAccount(menus, asked, !returning);

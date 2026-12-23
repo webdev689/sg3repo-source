@@ -9,7 +9,7 @@ import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import type { MissionEnemy, Volley } from './enemies.ts';
 import { exportsUnlike, takeOut } from '../../../shared/doors.ts';
 
-/** A step of the mission, in the order the campaign plays them. */
+/** A step of the mission, in the order the rules list them. */
 export type Step =
   | 'title'
   | 'crossing'
@@ -42,7 +42,7 @@ export type Step =
   | 'meeting'
   | 'orbit';
 
-/** A gun: the four a history issues, and the heavy one the beacon brings. */
+/** A gun: the four on the wreck's wall, one a Foundry, and the heavy one the beacon brings. */
 export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | 'Gatling';
 
 /** New expeditions keep the deployed soldier separate from the account and its commander. */

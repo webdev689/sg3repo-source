@@ -71,7 +71,9 @@ export async function leaderboardPage(view: PanelView, guildId: string): Promise
   let offset = 0;
   const more = button('More', () => void load());
   async function load(): Promise<void> {
+    more.disabled = true;
     const answer = await view.api.call<Board>('GET', `/v1/public/levels/${guildId}?offset=${offset}`);
+    more.disabled = false;
     if (!view.stands(asked)) return;
     if (!answer.ok) {
       note.textContent = answer.body.message ?? 'This leaderboard is not public.';

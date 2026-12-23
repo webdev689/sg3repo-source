@@ -24,7 +24,8 @@ status: in force
 
 ## What it settles
 
-- The game is called Stargrim: a shared space action RPG, in one solar system of the Andromeda galaxy.
+- The game is called Stargrim: a shared space action RPG, in one solar system of the Andromeda galaxy. The genre has
+  since given way to [[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]].
 - Other solar systems wait until much later in development; their scope is not decided.
 - It uses a refined progression model adapted from No Shores, alongside other elements still to be announced.
 - No Shores' toolsets, rules and performance work come over, refined.

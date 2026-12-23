@@ -73,6 +73,25 @@ test('invites: counts never read, or read before the module was last turned on, 
   assert.deepEqual(joins(), [{ user_id: OTHER, code: 'xyz' }], 'counts read since are');
 });
 
+test('invites: raid mode reads and posts nothing for each joiner, and trusts no count from before it', async () => {
+  const bot = await standEngagement({ invites: { channel: REPORTS } }, [invitesModule]);
+  let [asked, uses] = [0, 3];
+  const read = () => (asked++, Response.json([{ code: 'abc', uses, inviter: { id: MOD } }]));
+  bot.world.state.extra = [['GET', /^\/guilds\/\d+\/invites$/, read]];
+  const join = (userId: string) =>
+    bot.send('GUILD_MEMBER_ADD', { guild_id: GUILD, user: { id: userId, username: 'someone' }, roles: [] });
+  await join(TARGET);
+  bot.database.raw
+    .prepare('INSERT INTO raid_mode (guild_id, started_at, until_s, prior_level) VALUES (?, 1, 9999999999, -1)')
+    .run(GUILD);
+  [asked, uses] = [0, 4];
+  await join(MEMBER);
+  assert.deepEqual([asked, bot.world.posts(REPORTS).length], [0, 0]);
+  bot.database.raw.prepare('DELETE FROM raid_mode').run();
+  await join(OTHER);
+  assert.equal(countOf(bot.database, 'SELECT COUNT(*) AS count FROM invite_joins'), 0, 'the raider’s use is no one’s');
+});
+
 test('invites: a join that more than one invite could explain is credited to no one', async () => {
   const bot = await standEngagement({ invites: {} }, [invitesModule]);
   let invites = [

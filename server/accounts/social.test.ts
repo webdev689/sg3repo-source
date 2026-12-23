@@ -108,6 +108,25 @@ test('a list full of friends and own asks takes no more, and strangers asking do
   assert.equal(await Cal.ask('request', 'Ben'), 'Their list is full.');
 });
 
+test('a player is shown the newest hundred who wait on them, however many ask', async () => {
+  const { Ada, deps } = await world('Ada');
+  const { database } = deps;
+  const ada = await database.prepare("SELECT id FROM accounts WHERE username = 'Ada'").first<{ id: string }>();
+  for (let index = 0; index <= FRIENDS_MOST; index++) {
+    const name = `asker${index}`;
+    await database
+      .prepare('INSERT INTO accounts (id, username, username_key, created_at) VALUES (?1, ?1, ?1, 0)')
+      .bind(name)
+      .run();
+    await database
+      .prepare('INSERT INTO friends (asker_id, asked_id, created_at) VALUES (?1, ?2, ?3)')
+      .bind(name, ada!.id, index)
+      .run();
+  }
+  const { asking } = await Ada.read();
+  assert.deepEqual([asking.length, asking.includes('asker0')], [FRIENDS_MOST, false]);
+});
+
 test('a block ends what is between two players, and what the blocked one asks after never reaches them', async () => {
   const { Ada, Ben } = await world('Ada', 'Ben');
   await Ada.ask('request', 'Ben');
@@ -118,7 +137,9 @@ test('a block ends what is between two players, and what the blocked one asks af
   assert.deepEqual([friends, invites, blocked], [[], [], ['Ben']]);
   assert.deepEqual([await Ben.ask('request', 'Ada'), await Ben.ask('invite', 'Ada')], [null, null], 'as if sent');
   assert.deepEqual([(await Ada.read()).asking, (await Ada.read()).invites], [[], []]);
-  assert.deepEqual((await Ben.read()).blocked, [], 'and the one blocked is never told');
+  const told = await Ben.read();
+  assert.deepEqual([told.blocked, told.asked, told.invited], [[], ['Ada'], ['Ada']], 'as any ask reads to its sender');
+  assert.equal(await Ben.ask('request', 'Ada'), 'Already asked.', 'as any ask made twice');
   assert.equal(await Ada.ask('request', 'Ben'), 'Unblock them first.');
   assert.equal(await Ada.ask('invite', 'Ben'), 'Unblock them first.');
   await Ada.ask('unblock', 'Ben');
@@ -147,6 +168,15 @@ test('a Company holds four, joined by its leader’s invite, and its lead passes
   assert.equal((await Ada.read()).company?.leader, 'Ada', 'the longest there leads once the leader leaves');
   await Ben.ask('leave');
   assert.equal((await Ada.read()).company, null, 'no Company of one');
+});
+
+test('only the leader’s invite lets anyone in: one sent before the lead was handed on has run out', async () => {
+  const { Ada, Ben, Cal } = await world('Ada', 'Ben', 'Cal');
+  await Ada.ask('invite', 'Ben');
+  await Ben.ask('accept', 'Ada');
+  await Ada.ask('invite', 'Cal');
+  await Ada.ask('lead', 'Ben');
+  assert.equal(await Cal.ask('accept', 'Ada'), 'That invitation has run out.');
 });
 
 test('two who take the last place at once leave a Company of four, and the other in their own', async () => {
@@ -193,6 +223,20 @@ test('a Company lets go of a member away from the game ten minutes, never the on
   assert.deepEqual(names((await Ada.read()).company?.members ?? []), ['Ben']);
   clock.now += 1;
   assert.equal((await Ada.read()).company, null);
+});
+
+test('a leader who deletes their account hands the Company on, and no Company of one is left', async () => {
+  const { Ada, Ben, Cal, ask, rows, clock } = await world('Ada', 'Ben', 'Cal');
+  const gone = (token: string) => ask('POST', '/v1/account/delete', { body: { password: 'long enough' }, token });
+  for (const name of ['Ben', 'Cal']) await Ada.ask('invite', name);
+  for (const player of [Ben, Cal]) {
+    clock.now += 1000;
+    await player.ask('accept', 'Ada');
+  }
+  await gone(Ada.token);
+  assert.equal((await Cal.read()).company?.leader, 'Ben', 'the longest there leads');
+  await gone(Cal.token);
+  assert.deepEqual([(await Ben.read()).company, await rows('companies')], [null, 0]);
 });
 
 test('an account deleted leaves its friends’ lists and its Company', async () => {

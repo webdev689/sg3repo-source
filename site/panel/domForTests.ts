@@ -61,6 +61,7 @@ export class FakeElement {
     for (const listener of this.listeners[event.type] ?? []) void listener(event);
   }
   click(): void {
+    if (this.disabled) return;
     this.dispatchEvent({ type: 'click', preventDefault: () => {} });
   }
   focus(): void {

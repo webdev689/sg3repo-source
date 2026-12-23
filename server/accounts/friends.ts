@@ -1,12 +1,13 @@
 /**
  * Friends: a player with a username asks another by theirs, who accepts or declines, and either may end it after. A
  * pair is one row whichever asked, so an ask that crosses one already made accepts it. And blocking, which ends what is
- * between two players and lets nothing the one blocked asks reach the other, who is never told.
+ * between two players and hides what the one blocked asks from the other. The one blocked is never told: their ask is
+ * kept and reads to them as any other.
  */
 
 import type { Db } from './database.ts';
 
-/** The most friends and asks one player keeps at once, and the most asks a player's list takes. */
+/** The most friends and asks of their own one player keeps at once, and the most asks waiting on them it shows. */
 export const FRIENDS_MOST = 100;
 
 /** What an ask came to: null once done, else why not, in words for the player. */
@@ -42,9 +43,7 @@ export async function blocks(database: Db, blocker: string, blocked: string): Pr
 
 /** Asks `them` to be friends, or accepts their own ask that waits. */
 export async function befriend(database: Db, own: string, them: string, now: number): Promise<Refusal> {
-  // An ask of one who blocks the asker is answered as made, and never reaches them; one blocked must be unblocked.
   if (await blocks(database, own, them)) return 'Unblock them first.';
-  if (await blocks(database, them, own)) return null;
   // Theirs was counted as they made it; the friend it makes must fit the acceptor's list, judged in the one statement
   // that accepts, so two at once cannot both pass it.
   const acceptTheirs = () =>

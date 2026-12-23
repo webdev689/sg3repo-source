@@ -211,8 +211,8 @@ personal fire and their own support strikes. Service points follow the existing 
   The jets light during thrust. The timer rounds the room's remaining charge ticks up to
   the next tenth of a second. An amber lightning bolt beside LOW means the soldier lacks
   stamina for the jump and boost, or for the boost alone in midair (`scene/boostGauge.ts`).
-- **The armed soldier seen from outside** has no caller while the pilot fires only in first person. It is kept for
-  squads. It uses the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
+- **The armed soldier seen from outside** has no caller, as the pilot fires only in first person. It is kept
+  until the owner says otherwise. It uses the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
   Ready, hip and shoulder fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle
   coordinates. The room determines the shot and the tracer ends at that hit. The player's head, skin and outfit
   follow the same pose while the equipped weapon loads and after it arrives. Traversal v5 supplies the low stance,
@@ -452,8 +452,8 @@ See [[Sol Court Market Walk]] for the shift assignments, counter bindings, daily
 
 Online, the other commanders in the city stand and walk in it on the crew rig, each under a plate with their name and
 level (`game/commanderPlates.ts`, `game/courtActors.ts`, `gpu/courtFigures.ts`, `gpu/courtSight.ts`), as the room says
-([[The Shared City]]). A title shows once the room keeps one. Built but not yet shown: the route to each district
-(`game/courtGuide.ts`), whose `guide()` nothing in the game calls.
+([[The Shared City]]). A title shows once the room keeps one. The route to each district (`game/courtGuide.ts`) leads
+the compass's pin ([[Sol Court Market Walk]]).
 
 The first flight shows the commissioned vessel's name, colors, pattern and confirmed insignia on the
 orbital carrier. The separate Kestrel shuttle takes the commander down to Arrivals automatically.

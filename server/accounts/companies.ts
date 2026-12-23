@@ -15,6 +15,7 @@ export const INVITE_MS = 10 * 60_000;
 export const AWAY_MS = 10 * 60_000;
 
 const COMPANY_FULL = `A Company holds ${COMPANY_MOST}.`;
+const RUN_OUT = 'That invitation has run out.';
 const NOT_IN = 'Not in your Company.';
 const NOT_LEADER = "Only your Company's leader can do that.";
 
@@ -118,8 +119,6 @@ export async function invite(database: Db, own: string, them: string, now: numbe
   if (mine && mine.leader !== own) return "Only your Company's leader can invite.";
   if (mine?.members.includes(them)) return 'Already in your Company.';
   if ((mine?.members.length ?? 1) >= COMPANY_MOST) return COMPANY_FULL;
-  // An invite to one who blocks the inviter is answered as sent, and never reaches them.
-  if (await blocks(database, them, own)) return null;
   await database
     .prepare(
       `INSERT INTO company_invites (from_id, to_id, created_at) VALUES (?1, ?2, ?3)
@@ -148,8 +147,10 @@ export async function join(database: Db, own: string, them: string, now: number)
     .prepare('DELETE FROM company_invites WHERE from_id = ?1 AND to_id = ?2 RETURNING created_at')
     .bind(them, own)
     .first<{ created_at: number }>();
-  if (!taken || taken.created_at < now - INVITE_MS) return 'That invitation has run out.';
+  if (!taken || taken.created_at < now - INVITE_MS) return RUN_OUT;
   const theirs = await companyOf(database, them);
+  // Only its leader lets anyone in: one sent before the lead was handed on has run out.
+  if (theirs && theirs.leader !== them) return RUN_OUT;
   // Said as one closed to them, so it tells no one they are blocked.
   if (await blockedAmong(database, own, theirs?.members ?? [them])) return 'That Company is closed to you.';
   return (await enter(database, own, them, now)) ? null : COMPANY_FULL;

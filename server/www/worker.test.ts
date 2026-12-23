@@ -7,7 +7,7 @@ test('www sends every address to the same path and query on the bare domain, for
   const answer = toBareDomain(new Request('https://www.stargrim.com/play/?opening=off#x'));
   assert.equal(answer.status, 301);
   assert.equal(answer.headers.get('location'), 'https://stargrim.com/play/?opening=off#x');
-  assert.equal(toBareDomain(new Request('https://www.stargrim.com/')).headers.get('location'), 'https://stargrim.com/');
+  assert.equal(toBareDomain(new Request('http://www.stargrim.com/')).headers.get('location'), 'https://stargrim.com/');
 });
 
 test('the deploy puts the rooms right after the page they let in, and www and the Pages project after both', () => {

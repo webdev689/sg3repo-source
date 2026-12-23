@@ -55,21 +55,21 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 |---|---|---|---|
 | `GET /v1/health` | anyone | none | `{ ok, commit, discord }`: the commit a deploy stamped (empty locally), and whether Discord sign-in is set up |
 | `POST /v1/guest` | anyone | Cloudflare's 10 a minute per address first, shared with sign-ins; then 10 an hour per network, 500 an hour everywhere | A new guest and its session |
-| `GET /v1/me` | a live session | Cloudflare's 60 a minute per address | The account: its id, its username (null for a guest), whether Discord is linked, whether it has a password, and whether it asks for it |
-| `POST /v1/register` | a live guest | Cloudflare's 60 a minute per address first; then 10 an hour per account, 60 per address, 120 per network | The guest takes a username and password, converted in place; one linked to Discord may take the username alone |
+| `GET /v1/me` | a live session | Cloudflare's 240 a minute per address | The account: its id, its username (null for a guest), whether Discord is linked, whether it has a password, and whether it asks for it |
+| `POST /v1/register` | a live guest | Cloudflare's 240 a minute per address first; then 10 an hour per account, 60 per address, 120 per network | The guest takes a username and password, converted in place; one linked to Discord may take the username alone |
 | `POST /v1/login` | anyone | Cloudflare's 10 a minute per address first; then 20 per address, 40 per network, 10 per name per network, 100 per name, each in 10 minutes | A new session |
-| `POST /v1/logout` | a session token | Cloudflare's 60 a minute per address | Ends that session |
-| `POST /v1/logout/everywhere` | a live session | Cloudflare's 60 a minute per address | Ends every session of the account; a plain guest is refused, as it could not come back |
-| `POST /v1/password` | a live session | Cloudflare's 60 a minute per address first; then 10 in 10 minutes per account, shared by every ask that shows a password | Sets or changes the password, and ends every other session |
+| `POST /v1/logout` | a session token | Cloudflare's 240 a minute per address | Ends that session |
+| `POST /v1/logout/everywhere` | a live session | Cloudflare's 240 a minute per address | Ends every session of the account; a plain guest is refused, as it could not come back |
+| `POST /v1/password` | a live session | Cloudflare's 240 a minute per address first; then 10 in 10 minutes per account, shared by every ask that shows a password | Sets or changes the password, and ends every other session |
 | `POST /v1/account/delete` | a live session | the same | Deletes the account and all it keeps |
 | `POST /v1/discord/start` | a live session | the same | Where to send the page for Discord, and the nonce it keeps |
 | `GET /v1/discord/callback` | anyone | Cloudflare's 10 a minute per address first; then 20 in 10 minutes per address | Discord sends the player here, and this sends them back to the page |
-| `POST /v1/discord/finish` | a live session | Cloudflare's 60 a minute per address | Links Discord, or answers a session for the account it is linked to |
-| `POST /v1/ticket` | a live session | Cloudflare's 60 a minute per address first; then 600 an hour per account, above two tabs' tries at a full room (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none), and for the city the copy to ask first |
-| `POST /v1/social` | a live session | Cloudflare's 60 a minute per address | The player's friends, Company, requests, invites and blocks ([[Friends and Companies]]) |
-| `POST /v1/social/ask` | a live session | Cloudflare's 60 a minute per address first; then 60 an hour per account | Asks one thing of another player, or leaves the Company, and answers the same |
-| `GET /v1/commanders` | a live session | Cloudflare's 60 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
-| `POST /v1/commanders/delete` | a live session | Cloudflare's 60 a minute per address first; then 60 an hour per account | Deletes the commander in one slot, and answers what is left |
+| `POST /v1/discord/finish` | a live session | Cloudflare's 240 a minute per address | Links Discord, or answers a session for the account it is linked to |
+| `POST /v1/ticket` | a live session | Cloudflare's 240 a minute per address first; then 600 an hour per account, above two tabs' tries at a full room (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none), and for the city the copy to ask first |
+| `POST /v1/social` | a live session | Cloudflare's 240 a minute per address | The player's friends, Company, requests, invites and blocks ([[Friends and Companies]]) |
+| `POST /v1/social/ask` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Asks one thing of another player, or leaves the Company, and answers the same |
+| `GET /v1/commanders` | a live session | Cloudflare's 240 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
+| `POST /v1/commanders/delete` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Deletes the commander in one slot, and answers what is left |
 
 - **Sessions.** A token is 256 random bits, sent only as `Authorization: Bearer <64 hex>`, never a cookie or in the
   address, and kept only as its SHA-256, so a copy of the database signs no one in. A named account's session lapses
@@ -118,7 +118,7 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
   account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.
   Sign-in and a new guest, and every route that reads a session token, are counted first by address by one of
-  Cloudflare's rate limit bindings (`SIGN_INS`, `TOKENS`), then all of them by network by a third (`NETWORKS`, 120 a
+  Cloudflare's rate limit bindings (`SIGN_INS`, `TOKENS`), then all of them by network by a third (`NETWORKS`, 480 a
   minute), before the database or a hash is reached, so floods and made-up tokens cost the database nothing past those
   counts, from one address or from the many /64s of one /48. A refusal says how long to wait, in words and in
   `Retry-After`, which the game's page may read (`Access-Control-Expose-Headers`). The numbers are tunables.

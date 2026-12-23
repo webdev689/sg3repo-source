@@ -18,7 +18,7 @@ rooms and sends anyone playing back to their last checkpoint:
 
 - **Claude merges each of its pull requests into `main` once `cargo xtask check` passes in CI on its head**, and the
   deploy that follows goes live, without asking the owner each time.
-- **The live game updates with every change**, though each update empties the rooms.
+- **The live game updates with every change**, though each update empties the rooms. Sign-in goes live with it.
 - **Game design still goes to the owner**: a choice that is theirs is asked, one question at a time, as before.
 
 ## Claude's calls

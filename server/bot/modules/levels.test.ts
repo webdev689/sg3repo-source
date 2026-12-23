@@ -149,6 +149,10 @@ test('levels: the panel gives and takes, a reward role only by someone who could
   assert.deepEqual(asked, [['900000000000000077']]);
   assert.equal(rowOf(bot, 'xp').xp, 0, 'nothing given');
   await give(bot.context, GUILD, { user: TARGET, amount: 500 }, actorOf(), config);
+  for (const act of [give, reset]) {
+    const kept = await act(bot.context, GUILD, { user: TARGET, amount: -500 }, actorOf(refuse), config);
+    assert.equal(kept.ok, false, 'nor is one taken by someone who could not');
+  }
   assert.equal(rowOf(bot, 'level').level, 3, '500 is past 100 + 155 + 220');
   const said = bot.posts(TEXT_CHANNEL).filter((post) => /level 3/.test(textOf(post.content ?? '')));
   assert.equal(said.length, 0, 'a panel grant is not announced');

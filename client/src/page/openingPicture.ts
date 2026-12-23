@@ -32,7 +32,10 @@ export async function openPicture(canvas: HTMLCanvasElement): Promise<Picture | 
   const device = adapter && (await inTime(adapter.requestDevice(), late('requestDevice')));
   // The DOM's types name no WebGPU context for an element's canvas, only for one handed off.
   const context = canvas.getContext('webgpu') as GPUCanvasContext | null;
-  if (!device || !context) return null;
+  if (!device || !context) {
+    device?.destroy();
+    return null;
+  }
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device, format, alphaMode: 'opaque' });
   const unwatch = watchCanvas(canvas, (view) => {
