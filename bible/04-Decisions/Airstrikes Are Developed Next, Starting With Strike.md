@@ -21,8 +21,8 @@ Asked which ordnance to develop after the Panther and the Meerkat:
 
 ## Claude's calls
 
-Each is the owner's to change. They are what Strike's private page on claude.ai was first built with, for the owner to
-try, and none is approved yet.
+Each is the owner's to change. They are what Strike's private page on claude.ai was built with. The owner played it and
+wants all of it in the game.
 
 | Call | Value |
 | --- | --- |
@@ -32,9 +32,11 @@ try, and none is approved yet.
 | The harm | 30 inside 6 metres, which kills a Husk or a Skitterling, falling to 2 at the ring |
 | The player | 100 inside 6 metres, which downs them, falling to 10 at the ring. Squadmates are not on the page |
 | What it leaves | A crater 1.5 metres deep, burnt ground, and light cover in the ring broken |
-| How it arrives | Two to choose between: a round from orbit, or a bomb the Fletcher drops. The blast is the same |
+| How it arrives | It had a round from orbit too. The owner chose the Fletcher: [[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]] |
 
 The Kinetic strike the game has now is smaller: 8 metres, 2.39 seconds after the throw, and it kills nearly everything
-inside (`crates/mission/src/support.rs`). Whether Strike takes its place is the owner's to say.
+inside (`crates/mission/src/support.rs`). Whether Strike takes its place is the owner's to say
+([[What Strike Still Needs Settled]]).
 
-Links: [[Each Ordnance Is Developed Before Any Is Integrated]], [[Game Design]], [[Hand-off]]
+Links: [[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
+[[Each Ordnance Is Developed Before Any Is Integrated]], [[Game Design]], [[Hand-off]]
