@@ -34,18 +34,21 @@ export function roomOf(url: string): string | null {
   return name !== undefined && (name === COURT || RUN_ROOM.test(name)) ? name : null;
 }
 
-/** What a copy of the city with no place left answers, for the next to be asked. */
+/** What a copy of the city with no place for the player answers, for the next to be asked. */
 export const COPY_FULL = 503;
 /** The most copies of the city there are: 32 hold 512 commanders.
  *  shortcut: a join asks each full copy in turn, so past a few dozen copies one object should count their places. */
 const COPIES_MOST = 32;
 
 /** The answer to a join of the city from its first copy with a place, so commanders meet rather than spread out; null
- *  when none has one. */
+ *  when none has one. A copy that fails is passed over, so one that is down does not close the city. */
 export async function joinCopy(ask: (copy: string) => Promise<Response>): Promise<Response | null> {
   for (let copy = 1; copy <= COPIES_MOST; copy++) {
-    const answer = await ask(`${COURT}-${copy}`);
-    if (answer.status !== COPY_FULL) return answer;
+    const answer = await ask(`${COURT}-${copy}`).catch((error: unknown) => {
+      console.error('A copy of the city did not answer:', error);
+      return null;
+    });
+    if (answer && answer.status !== COPY_FULL) return answer;
   }
   return null;
 }
@@ -74,8 +77,10 @@ export async function front(request: Request, settings: FrontSettings): Promise<
   const room = roomOf(request.url);
   if (room === null) return { refuse: CLOSES.unknownRoom };
   const address = addressOf(request);
+  // The city's joins are counted apart, so a home whose pages keep asking for it still joins its own stories.
+  const apart = room === COURT ? `${COURT} ` : '';
   const counted =
-    (await settings.JOINS.limit({ key: addressKey(address) })).success &&
-    (await settings.NETWORK_JOINS.limit({ key: networkKey(address) })).success;
+    (await settings.JOINS.limit({ key: apart + addressKey(address) })).success &&
+    (await settings.NETWORK_JOINS.limit({ key: apart + networkKey(address) })).success;
   return counted ? { room } : { refuse: CLOSES.crowded };
 }

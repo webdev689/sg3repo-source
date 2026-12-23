@@ -75,6 +75,11 @@ export class CourtLink {
     this.connection.send(walkBytes({ ...this.here, when: now, walking: this.here.walking && !still }));
   }
 
+  /** The page's network came back: join the city again now rather than at the next wait's end. */
+  networkBack(): void {
+    this.connection?.networkBack();
+  }
+
   /** The commander left the city. */
   leave(): void {
     this.connection?.close();

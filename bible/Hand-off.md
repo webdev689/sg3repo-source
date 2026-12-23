@@ -43,7 +43,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   fitted pack's charge above the weapons, and what each hit dealt, with its own switch in Settings.
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **Players see each other in Sol Court**, up to 16 in a city and another city when one fills ([[The Shared City]]), and
-  each plays their own story in a room of their own, so no one is turned away for others playing ([[The Server]]).
+  each plays their own story in a room of their own, so no one is turned away for others playing ([[The Server]]). An
+  audit of it on 23 December is fixed in main; what it left is under that note's Limits.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
 
@@ -52,7 +53,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Playing together, the vessel next**: four aboard one vessel, then missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]), and a planet's orbit of 50, once
   measured to run smoothly ([[Up to 50 Players See Each Other in a Planet's Orbit]]). Friends need a way to meet in one
-  city first: No Shores' groups and invites come over for it ([[Porting from No Shores]]).
+  city first: No Shores' groups and invites come over for it ([[Porting from No Shores]]). With them, one object should
+  know who is in which copy of the city: a dropped player then finds their own again, and no one fills every copy.
 - **The owner picks sounds on the sound board** ([[The Owner Sets the Game's Sounds by Ear on a Sound Board]],
   [[Using the Sound Board]]): a private page on claude.ai, titled Stargrim sound board, with the footsteps outside, the
   boss, the recorders, the boost and the combat music to choose, and every other sound's volume. Once the owner has

@@ -13,8 +13,8 @@ import type { Env } from './worker.ts';
  * One room online: a Durable Object for each room's name, holding the room in its memory alone and its players'
  * sockets beside it. Sockets are accepted the standard way, not to hibernate: a room ticks while anyone plays, which
  * keeps it awake, and with no one in there is no socket to keep. The Worker has already turned away every join no room
- * would take; a copy of the city with no place left says so, for the Worker to ask the next. Each player's file is
- * loaded from the accounts as they join, and each file their run saves is kept there.
+ * would take; a copy of the city with no place left, or none for the player's network, says so, for the Worker to ask
+ * the next. Each player's file is loaded from the accounts as they join, and each file their run saves is kept there.
  */
 export class RoomObject extends DurableObject<Env> {
   /** Made at the first join, so an object asked for without one holds no WebAssembly. */
@@ -22,8 +22,9 @@ export class RoomObject extends DurableObject<Env> {
 
   override fetch(request: Request): Response {
     const name = roomOf(request.url) ?? '';
-    // Judged on the sockets held, those still signing in too, so two who join at once do not both take the last place.
-    if (name === COURT && (this.host?.held ?? 0) >= COURT_PLACES) return new Response(null, { status: COPY_FULL });
+    const network = networkKey(addressOf(request));
+    if (name === COURT && this.host?.takes(network, COURT_PLACES) === false)
+      return new Response(null, { status: COPY_FULL });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = 'arraybuffer';
@@ -45,7 +46,7 @@ export class RoomObject extends DurableObject<Env> {
     server.addEventListener('message', (event) => host.message(socket, event.data));
     server.addEventListener('close', () => host.closed(socket));
     server.addEventListener('error', () => host.closed(socket));
-    host.open(socket, networkKey(addressOf(request)));
+    host.open(socket, network);
     return new Response(null, { status: 101, webSocket: client });
   }
 }

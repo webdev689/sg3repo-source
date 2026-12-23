@@ -63,3 +63,18 @@ test('one whose words stop stands where the last put them', () => {
   }
   assert.equal(x, 2000 * PACE);
 });
+
+test('legs move while the body does, and stand with it, also when the link is lost mid-walk', () => {
+  for (const lost of [false, true]) {
+    const glide = new Glide();
+    const drawn: { x: number; walking: boolean }[] = [];
+    for (let now = 0; now < 8000; now += FRAME_MS) {
+      const when = Math.min(lost ? 4050 : Infinity, Math.floor(now / 105) * 105);
+      const walked = Math.min(when, 4000);
+      drawn.push(glide.follow({ when, x: walked * PACE, z: 0, yaw: 0, walking: lost || when < 4000 }, FRAME_MS));
+    }
+    const odd = drawn.slice(1).filter(({ x, walking }, frame) => walking !== x > drawn[frame]!.x).length;
+    assert.ok(odd <= (lost ? 26 : 2), `${odd} frames out of step, link lost: ${lost}`);
+    assert.equal(drawn.at(-1)?.walking, false);
+  }
+});

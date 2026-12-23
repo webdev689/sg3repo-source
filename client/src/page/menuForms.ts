@@ -404,6 +404,11 @@ export function wireSocial(
   const unsubscribe = host?.subscribe?.(refresh);
   return {
     refresh,
+    /** The game says who is here now, in place of who was as the menu opened. */
+    told: (now: SocialSnapshot) => {
+      fallback = now;
+      refresh();
+    },
     dispose: () => {
       disposed = true;
       unsubscribe?.();

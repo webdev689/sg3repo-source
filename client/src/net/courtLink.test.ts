@@ -125,3 +125,20 @@ test('a room that ends leaves the city walked alone, and is not asked again on t
   await settled();
   assert.deepEqual([dials.length, court.selfId, court.roster()], [1, '', []]);
 });
+
+test('one let go as away joins the city again as they walk on', async () => {
+  const { dials, drawn } = await visit();
+  dials[0]!.heard.message(welcome(3));
+  dials[0]!.heard.closed(CLOSES.away.code, CLOSES.away.reason);
+  assert.equal(dials.length, 1);
+  drawn(200);
+  assert.equal(dials.length, 2);
+});
+
+test("the network coming back joins the city again before the wait's end", async () => {
+  const { court, dials } = await visit();
+  dials[0]!.heard.message(welcome(3));
+  dials[0]!.heard.closed(1006, '');
+  court.networkBack();
+  assert.equal(dials.length, 2);
+});
