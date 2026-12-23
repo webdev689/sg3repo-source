@@ -3118,6 +3118,38 @@
             }
           ],
           "set": { "recording": "bwSlam.522099", "level": 8.63, "takes": [0, 0.1, -4.2] }
+        },
+        {
+          "id": "bwSlam.522099b",
+          "words": "Your slam and two with falling rubble",
+          "freesound": 522099,
+          "title": "Concrete SMASH 2",
+          "author": "magnuswaker",
+          "cut": [0, 1.2],
+          "mono": true,
+          "gain": -5.5,
+          "fade": 0.3,
+          "others": [
+            {
+              "freesound": 132929,
+              "title": "Explosion and Rubble/Debris",
+              "author": "deleted_user_1887925",
+              "cut": [0, 1.4],
+              "mono": true,
+              "gain": -6.8,
+              "fade": 0.4
+            },
+            {
+              "freesound": 703248,
+              "title": "Fall debris (crash)",
+              "author": "xkeril",
+              "cut": [0, 1.4],
+              "mono": true,
+              "gain": 3.6,
+              "fade": 0.5
+            }
+          ],
+          "set": { "recording": "bwSlam.522099b", "level": 8.63, "takes": [0, -5.7, -8.3] }
         }
       ]
     },
@@ -3141,7 +3173,7 @@
               "freesound": 813053,
               "title": "Big robot footstep 002",
               "author": "AudioPapkin",
-              "cut": [0.134, 1],
+              "cut": [0.259, 0.996],
               "mono": true,
               "gain": -5.6,
               "fade": 0.3
@@ -3150,7 +3182,7 @@
               "freesound": 813054,
               "title": "Big robot footstep 003",
               "author": "AudioPapkin",
-              "cut": [0.209, 1],
+              "cut": [0.349, 1],
               "mono": true,
               "gain": -5.3,
               "fade": 0.3
@@ -3159,7 +3191,7 @@
               "freesound": 813055,
               "title": "Big robot footstep 004",
               "author": "AudioPapkin",
-              "cut": [0.239, 1],
+              "cut": [0.55, 1],
               "mono": true,
               "gain": -5.1,
               "fade": 0.3
@@ -3168,7 +3200,7 @@
               "freesound": 815039,
               "title": "Big robot footstep 005",
               "author": "AudioPapkin",
-              "cut": [0.424, 1],
+              "cut": [0.794, 0.736],
               "mono": true,
               "gain": -5.4,
               "fade": 0.3
@@ -3177,9 +3209,64 @@
           "set": {
             "recording": "foe.bulwarkStep.813056",
             "level": 4.82,
-            "takes": [0, -0.3, -2.1, 0, -0.7],
-            "hits": 0.65
+            "takes": [0, -0.3, -2.1, -1.6, -0.6],
+            "hits": 0.4
           }
+        }
+      ]
+    },
+    {
+      "kind": "recorded",
+      "names": ["husk"],
+      "query": "monster snarl",
+      "options": [
+        {
+          "id": "dialogue.husk.443405",
+          "words": "A heavy beast’s snarl",
+          "freesound": 443405,
+          "title": "monster-snarl-5.ogg",
+          "author": "Darsycho",
+          "cut": [13.079, 0.95],
+          "mono": true,
+          "gain": -4.1,
+          "fade": 0.25,
+          "set": { "recording": "dialogue.husk.443405", "seconds": 0.95, "level": -5.36 }
+        },
+        {
+          "id": "dialogue.husk.213509",
+          "words": "A rotting man’s rasp",
+          "freesound": 213509,
+          "title": "Zombie Attack",
+          "author": "soykevin",
+          "cut": [3.559, 0.9],
+          "mono": true,
+          "gain": -5.6,
+          "fade": 0.2,
+          "set": { "recording": "dialogue.husk.213509", "seconds": 0.9, "level": -0.46 }
+        },
+        {
+          "id": "dialogue.husk.315775",
+          "words": "A dragon’s low growl",
+          "freesound": 315775,
+          "title": "dragon growl short idle 1.aiff",
+          "author": "bevibeldesign",
+          "cut": [0.489, 0.95],
+          "mono": true,
+          "gain": -2.7,
+          "fade": 0.25,
+          "set": { "recording": "dialogue.husk.315775", "seconds": 0.95, "level": -2.86 }
+        },
+        {
+          "id": "dialogue.husk.671190",
+          "words": "A deep, dying groan",
+          "freesound": 671190,
+          "title": "Monster Death Noises",
+          "author": "EwanPenman11",
+          "cut": [1.629, 0.95],
+          "mono": true,
+          "gain": 6.1,
+          "fade": 0.3,
+          "set": { "recording": "dialogue.husk.671190", "seconds": 0.95, "level": -3.56 }
         }
       ]
     }
