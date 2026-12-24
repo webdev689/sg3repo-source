@@ -104,8 +104,8 @@ export async function crew({ request, deps, now }: Asked, session: Session): Pro
   const wanted = asked?.['order'];
   const order = wanted === undefined ? null : orderOf(wanted);
   if (wanted !== undefined && !order) return refused(400, 'Say what to ask of the crew.');
-  // A counter serves those in the city alone, as the city's room says who they are.
-  if (order && !(await inCity(deps.database, session.account, now)))
+  // A counter serves those in the city alone, as the city's room says who they are. Gear is handed out aboard.
+  if (order && order.desk !== 'gear' && !(await inCity(deps.database, session.account, now)))
     return refused(409, 'Sol Court does not have you on its list yet: try again in a moment.');
   return json(await crewOf(deps.database, session.account, slot, now, order));
 }

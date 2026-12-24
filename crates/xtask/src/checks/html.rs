@@ -30,6 +30,8 @@ const BRIDGE: &[&str] = &[
     // while the city continues drawing. Both need native focus, keyboard navigation and screen reader output.
     "client/src/page/inspect.ts",
     "client/src/page/envoyScreen.ts",
+    // The vessel's crew console, open on that same menu: its rows of Starfarers and weapons, and the press that equips.
+    "client/src/page/consoleDesk.ts",
     "client/src/page/armoryPanel.ts",
     "client/src/page/menuKeys.ts",
     "client/src/page/menuLook.ts",

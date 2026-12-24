@@ -65,6 +65,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   in the same copy, a dropped player finds their own again, and no one connection fills every copy.
 - **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
   ([[Only a Company Boards Its Leader's Vessel]]).
+- **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and the stores, and equips
+  a Starfarer ([[The Vessel's Stations]]).
 - **The large screen by the hangar renames and paints the vessel** in orbit ([[The Vessel's Stations]],
   [[The Vessel's Console Holds the Crew, and Its Screen the Ship]]).
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
@@ -79,9 +81,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Next
 
 - **The vessel's console and screen, what is left** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]):
-  the crew console, the modules kept in the commander's file and drawn, the hangar's own vehicles, and ordnance. The
-  crew console reads the crew the accounts now keep; mastery is kept nowhere yet. What each unlock gives and costs is
-  in [[What the Vessel Unlocks and Upgrades]].
+  missions that issue the weapon a Starfarer was handed at the crew console, commander mastery, the modules kept in the
+  commander's file and drawn, the hangar's own vehicles, and ordnance. What each unlock gives and costs is in
+  [[What the Vessel Unlocks and Upgrades]].
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
   and chooses what is developed next. Neither can be driven in the game yet. How they go in is talked through once all
@@ -152,6 +154,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   local rooms and accounts. Not yet with a pad or a finger, or at the Armory and the Tailor.
 - An ammo case dropped by an enemy in the intro ([[Enemies in the Intro Rarely Drop Ammo]]), picked up in play: tested
   offline, its picture drawn outside the game.
+- The crew console: opened with the key, a weapon equipped and one traded in a local browser on a software GPU, with
+  local rooms and accounts, at a desktop's and a phone's sizes. Not with a real pad or finger, or live.
 - The large screen by the hangar with a real pad, online or beside a Company: keys and a finger were tried in a local
   browser on a software GPU.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but

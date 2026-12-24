@@ -47,7 +47,7 @@ function sealed() {
  </section>`;
 }
 
-function art(item: MarketItem, book?: Catalog) {
+export function art(item: MarketItem, book?: Catalog) {
   switch (item.kind) {
     case 'weapon':
       return `<i class="mkGun" aria-hidden="true" style="background-image:${picture(book!, item.name, 0)}"></i>`;
@@ -108,7 +108,7 @@ function artBox(item: MarketItem, book?: Catalog) {
 export function inspectorPrefix(item: MarketItem) {
   return item.kind === 'weapon' ? 'sfGun' : stackable(item) ? 'sfItem' : 'sf';
 }
-function inspector(offer: MarketOffer, book?: Catalog) {
+export function inspector(offer: MarketOffer, book?: Catalog) {
   const { item, owned, price, weapon } = offer;
   if (item.kind === 'weapon' && book) {
     const frame = book.types[item.variant]!,
