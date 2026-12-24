@@ -1,5 +1,5 @@
 {
-  "fingerprint": "fff357b6",
+  "fingerprint": "bff22630",
   "art": [
     "album/arrival",
     "album/bulwark",
@@ -115,6 +115,7 @@
     "freesound/rescue.cable",
     "freesound/rescue.debris",
     "freesound/roar",
+    "freesound/rock",
     "freesound/rupture",
     "freesound/scrape",
     "freesound/shot.Breacher",
@@ -164,6 +165,33 @@
     "studio/index"
   ],
   "moments": {
+    "yard": {
+      "peak": -7,
+      "rms": -26.7,
+      "curve": [
+        -35.1, -33, -27.6, -26.2, -28.7, -30.6, -26.8, -27.5, -27.3, -27.3, -23.4, -22.8, -25.1, -25.1, -26.8, -26.5,
+        -26.1, -26.1, -26.4, -26.9, -26.8, -26.4, -30, -30
+      ]
+    },
+    "chase": {
+      "peak": -6.5,
+      "rms": -27.2,
+      "curve": [
+        -32.2, -30.6, -29.9, -28.9, -23.3, -22.7, -22.6, -23.8, -29.6, -29.6, -27.5, -29.8, -29.9, -30.4, -28.9, -30.8,
+        -29.2, -29.9, -26.2, -30.1, -28.7, -29.9, -29.2, -30.5, -27.8, -26, -22.3, -23.1, -23.1, -25.9, -28.4, -29.3,
+        -30, -30.1, -24, -27.9, -30.3, -28.5, -29.8, -29.5, -26.4, -29.2, -29.7, -29.6, -30.2, -31.3
+      ]
+    },
+    "axis": {
+      "peak": -4.6,
+      "rms": -25.2,
+      "curve": [
+        -33.5, -31.9, -31.6, -28.5, -29.2, -26.9, -29, -31.2, -30.7, -29.1, -27.7, -28.5, -28.9, -29.1, -30.1, -29.1,
+        -28.6, -22, -22.2, -22.3, -30.2, -33.1, -29.3, -22.2, -21.1, -21.1, -21.7, -22.4, -23.4, -20.7, -19.9, -23,
+        -17.5, -24.3, -21.8, -20, -23.7, -26.8, -31.6, -33.5, -35.3, -33.6, -31.6, -34.6, -34.8, -36.6, -35.3, -35.7,
+        -31.6, -33.2, -28.5, -25.5
+      ]
+    },
     "opening": {
       "peak": -12.4,
       "rms": -30.2,
@@ -326,10 +354,10 @@
       "curve": [-36.1, -29.8, -30.3, -30, -30.9, -27.8, -24.8, -31.4, -25.4, -25.2, -27.1, -24.5, -30.5, -30.7]
     },
     "siege": {
-      "peak": -13.2,
+      "peak": -13.3,
       "rms": -29.8,
       "curve": [
-        -37.3, -34.4, -27.9, -26.8, -27.2, -27.4, -30.4, -30.1, -30.2, -28.6, -28, -29.4, -27.2, -27.4, -28, -28.6,
+        -37.3, -34.4, -27.9, -26.8, -27.3, -27.6, -31.3, -30.1, -30.2, -28.6, -28, -29.4, -27.2, -27.4, -28, -28.6,
         -26.3, -29.3, -25.3, -28.2, -33.3, -32.2, -31.3, -31, -31.3, -32.2, -33.4, -33.4, -32.4, -30, -31.3, -32.1,
         -32.6, -32, -33.1, -30.7, -32.3, -32.9, -33.7, -34.8
       ]
@@ -1698,6 +1726,258 @@
         "hits": 0.02,
         "lasts": 0.17,
         "heard": -25.6
+      },
+      "drive.motor": {
+        "peak": -20.1,
+        "loudest": -32.8,
+        "hits": 0.06,
+        "lasts": 4.1,
+        "heard": -31
+      },
+      "drive.ground": {
+        "peak": -22.1,
+        "loudest": -34.4,
+        "hits": 0.08,
+        "lasts": 4.48,
+        "heard": -34
+      },
+      "drive.brake": {
+        "peak": -19.4,
+        "loudest": -29.6,
+        "hits": 0.27,
+        "lasts": 1.8,
+        "heard": -29
+      },
+      "engineStart": {
+        "peak": -13.1,
+        "loudest": -25.8,
+        "hits": 0.06,
+        "lasts": 4.1,
+        "heard": -24
+      },
+      "engineFails": {
+        "peak": -17.3,
+        "loudest": -26.4,
+        "hits": 0.03,
+        "lasts": 0.65,
+        "heard": -22
+      },
+      "board": {
+        "peak": -16.3,
+        "loudest": -24.4,
+        "hits": 0.11,
+        "lasts": 1.13,
+        "heard": -25
+      },
+      "turretShot": {
+        "peak": -15.7,
+        "loudest": -24,
+        "hits": 0.02,
+        "lasts": 0.56,
+        "heard": -26.5
+      },
+      "turretHot": {
+        "peak": -17.9,
+        "loudest": -27,
+        "hits": 0.02,
+        "lasts": 0.46,
+        "heard": -23.5
+      },
+      "hullHit": {
+        "peak": -14.6,
+        "loudest": -24.4,
+        "hits": 0.02,
+        "lasts": 0.27,
+        "heard": -29.8
+      },
+      "hullGuard": {
+        "peak": -21.6,
+        "loudest": -30.1,
+        "hits": 0.08,
+        "lasts": 0.44,
+        "heard": -31.5
+      },
+      "spoiled": {
+        "peak": -10.9,
+        "loudest": -18,
+        "hits": 0.02,
+        "lasts": 1.43,
+        "heard": -23.5
+      },
+      "wreck": {
+        "peak": -10,
+        "loudest": -18.5,
+        "hits": 0.02,
+        "lasts": 2.02,
+        "heard": -20.5
+      },
+      "shellBurst": {
+        "peak": -13.2,
+        "loudest": -22.1,
+        "hits": 0.02,
+        "lasts": 1.76,
+        "heard": -20.5
+      },
+      "dropCall": {
+        "peak": -14.1,
+        "loudest": -22.5,
+        "hits": 0.87,
+        "lasts": 2.74,
+        "heard": -23
+      },
+      "dropLand": {
+        "peak": -7.2,
+        "loudest": -14.7,
+        "hits": 0.03,
+        "lasts": 1.03,
+        "heard": -20.1
+      },
+      "tankWake": {
+        "peak": -13.8,
+        "loudest": -20.6,
+        "hits": 0.09,
+        "lasts": 3.26,
+        "heard": -23
+      },
+      "ram": {
+        "peak": -8.4,
+        "loudest": -16.4,
+        "hits": 0.02,
+        "lasts": 2.08,
+        "heard": -21.5
+      },
+      "raiderRev": {
+        "peak": -19.2,
+        "loudest": -30.1,
+        "hits": 0.21,
+        "lasts": 1.34,
+        "heard": -28
+      },
+      "raiderLay": {
+        "peak": -21.6,
+        "loudest": -26.6,
+        "hits": 0.03,
+        "lasts": 0.45,
+        "heard": -25.5
+      },
+      "tankLay": {
+        "peak": -10.3,
+        "loudest": -21.3,
+        "hits": 0.33,
+        "lasts": 1.43,
+        "heard": -23
+      },
+      "raiderShot": {
+        "peak": -19.5,
+        "loudest": -25.7,
+        "hits": 0.02,
+        "lasts": 0.41,
+        "heard": -28.5
+      },
+      "cannon": {
+        "peak": -11.1,
+        "loudest": -17.4,
+        "hits": 0.03,
+        "lasts": 0.87,
+        "heard": -20
+      },
+      "breechShut": {
+        "peak": -14.2,
+        "loudest": -24,
+        "hits": 0.02,
+        "lasts": 0.39,
+        "heard": -26
+      },
+      "arrive": {
+        "peak": -16.2,
+        "loudest": -25.6,
+        "hits": 0.03,
+        "lasts": 1.57,
+        "heard": -25
+      },
+      "allyShot": {
+        "peak": -21.3,
+        "loudest": -29.6,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -32.7
+      },
+      "ring.wake": {
+        "peak": -20.7,
+        "loudest": -29.7,
+        "hits": 0.08,
+        "lasts": 0.83,
+        "heard": -28
+      },
+      "ring.hold": {
+        "peak": -25.8,
+        "loudest": -34.4,
+        "hits": 0.02,
+        "lasts": 5,
+        "heard": -33
+      },
+      "axis.wake": {
+        "peak": -10.4,
+        "loudest": -19.7,
+        "hits": 0.43,
+        "lasts": 3.68,
+        "heard": -22
+      },
+      "axis.open": {
+        "peak": -12.8,
+        "loudest": -21.2,
+        "hits": 0.32,
+        "lasts": 5,
+        "heard": -20.5
+      },
+      "axis.charge": {
+        "peak": -7.8,
+        "loudest": -18.9,
+        "hits": 0.77,
+        "lasts": 2.95,
+        "heard": -20
+      },
+      "axis.strike": {
+        "peak": -5.1,
+        "loudest": -14,
+        "hits": 0.03,
+        "lasts": 3.31,
+        "heard": -16.6
+      },
+      "axis.crystal": {
+        "peak": -11.2,
+        "loudest": -24.2,
+        "hits": 0.11,
+        "lasts": 1.37,
+        "heard": -24
+      },
+      "axis.flesh": {
+        "peak": -13.9,
+        "loudest": -19.6,
+        "hits": 0.06,
+        "lasts": 1.2,
+        "heard": -22
+      },
+      "axis.deep": {
+        "peak": -16.8,
+        "loudest": -25.2,
+        "hits": 0.03,
+        "lasts": 5,
+        "heard": -24
+      },
+      "axis.throat": {
+        "peak": -17,
+        "loudest": -24.5,
+        "hits": 0.02,
+        "lasts": 5,
+        "heard": -25
+      },
+      "axis.wave": {
+        "peak": -6.2,
+        "loudest": -16.2,
+        "hits": 0.03,
+        "lasts": 4.54,
+        "heard": -18
       },
       "flyby": {
         "peak": -13.4,

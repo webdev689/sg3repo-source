@@ -28,19 +28,21 @@ ordnance is developed, when the owner talks integration through
 | How it is called down | From the wrist, with the beacon, as every support is, and [[Vehicles Come Down From Orbit as the Meerkat Does\|in its drop frame]] |
 | Who can use it | Anyone in the squad: delivered equipment is shared ([[Game Design]]) |
 | What enemies do about it | They already aim at the player's place, and every hit on the player goes through one rule (`Run::harm`), where the tank can take it first |
-| How it is mended | With the Repair Tool. Its rule already takes a vehicle (`crates/mission/src/utilities.rs`), and nothing in the field uses it yet |
+| How it is mended | With the Repair Tool. It mends any vehicle in the field ([[Vehicles]]), as it does the Panther in the intro |
 
 ## What has to be built
 
-- **Its driving, in the rules.** The trial's is written for the page alone. The room and the page must both step it and
-  agree to the bit ([[Prediction]], [[The Rules Agree to the Bit]]), with the intro's fingerprint as it was.
-- **Its call-down**: charges for each type, the drop frame, and a landing place clear for a body wider than a crate's.
+Its driving, its picture, its drop frame and its sounds are in the game, and the Cannon type fights in the intro
+([[Vehicles]]). For a player to have one:
+
+- **Getting in and driving**: the rules drive it from the same `Controls` a player's sticks would give, and nothing yet
+  gives them.
+- **Its call-down**: charges for each type, and a landing place clear for a body wider than a crate's.
+- **The Autocannon and the Launcher**: their guns in the rules.
 - **Its controls.** What a tick holds already carries the move, the look, aim and fire, and a tick's acts are JSON, so
   choosing a type and climbing in or out need no new message ([[Messages]]).
-- **Its camera**, from outside, as a carry's is (`client/src/mission/scene/perspective.ts`).
-- **Its picture**, along the Panther's path (`client/src/mission/field/pantherRig.ts`). The renderer draws a repeated
-  part in one batch, which the track's 140 shoes need.
+- **Its camera** for a driver, from outside. The one over the Panther's turret is in the rules (`pursuit.rs`).
 - **Its places on the wrist's menu and the HUD**: each type's name and charges, its hull, and its gun's heat or reload.
-- **Its sounds**, as recordings from the sound board ([[Using the Sound Board]]). The trial's are placeholders.
+- **Its sounds**, if the owner wants others than the recordings it has now ([[Using the Sound Board]]).
 - **The loadout screen** before deployment, which nothing has yet: the intro hands out its own four.
 - **Seeing a squadmate's**: each player's run is still their own ([[The Room]]), so this waits for missions of four.
