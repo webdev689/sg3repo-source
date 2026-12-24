@@ -175,7 +175,7 @@ impl Run {
     }
 
     pub(super) fn prepare_routes(&mut self) {
-        // On a mission's own ground whoever is after a soldier goes by the way to that one (`way_to_prey`).
+        // On a mission's own ground whoever is after a soldier goes by the way to that one (`throng.rs`).
         if self.land.is_some() {
             return self.chart();
         }

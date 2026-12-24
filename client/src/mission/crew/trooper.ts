@@ -3,6 +3,7 @@
 import { starfarerLook } from '../../../../shared/crew/portrait.ts';
 import { guns } from '../arms/guns.ts';
 import type { G, Point } from '../render/g.ts';
+import { repainted } from '../render/repainted.ts';
 import type { Gun, Run } from '../run.ts';
 import { cos, ease, sin } from '../scene/shared.ts';
 import { skins, rig } from './atlas.ts';
@@ -11,7 +12,6 @@ import { fieldFrame, scale } from './fieldPose.ts';
 import { style, type Look } from './look.ts';
 import { height, nativeHead, pivot, wardrobe, width } from './native.ts';
 import { dressing } from './outfit.ts';
-import { canvas } from './pen.ts';
 import { character } from './uniform.ts';
 
 /** Where a soldier stands and what they are doing. `yaw` is the way they face, 0 to -z; `walked` is in metres. */
@@ -35,7 +35,7 @@ export const recruitLook = (seed: number, faction: string): Look =>
 
 /** The picture of one soldier, redrawn only when their pose changes. */
 export function trooper(look: Look, gun: Gun) {
-  const image = canvas(width, height),
+  const image = repainted(width, height),
     pen = image.getContext('2d')!,
     pixels = pen.createImageData(width, height),
     native = new Uint32Array(pixels.data.buffer),

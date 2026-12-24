@@ -8,9 +8,10 @@ use crate::json::Writer;
 use crate::land::Land;
 use crate::maths::{Random, hypot, max, mix};
 use crate::operation::{Hands, Outcome, write_moment, write_outcome};
+use crate::parts::Status;
 use crate::run::Run;
+use crate::sortie::level::LEVELS as HORDE;
 use crate::squad::SEATS;
-use crate::tables::Kind;
 use crate::whole::Reader;
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
@@ -23,20 +24,25 @@ pub const FORM: i32 = 1;
 const READY: f64 = 60.;
 const RUNS: f64 = 300.;
 /// What the machine and a gate take before they fall.
-const MACHINE: f64 = 1000.;
+const MACHINE: f64 = 1500.;
 const GATE: f64 = 420.;
 /// How many come first and last, and the seconds from a wave to the next, first and last.
-const COUNTS: [f64; 2] = [6., 16.];
+const COUNTS: [f64; 2] = [11., 27.];
 const GAPS: [f64; 2] = [24., 15.];
 /// What each difficulty makes of those counts, Easy to Grim, and the most creatures alive at once.
-const LEVELS: [(f64, usize); 5] = [(0.6, 20), (1., 34), (1.3, 38), (1.65, 42), (2., 46)];
+const LEVELS: [(f64, usize); 5] = [(0.6, 34), (1.05, 48), (1.5, 60), (1.95, 68), (2.5, 72)];
+/// How many strike the machine at once, and how many one gate. The rest press in behind them.
+const STRIKERS: [usize; 2] = [5, 4];
+/// How far apart those of a wave start, metres, and the seconds until any there was no room for try again.
+const WIDE: f64 = 12.;
+const AGAIN: f64 = 2.;
 /// How many times the squad can bring one of its own back, by difficulty.
 pub(crate) const REVIVES: [u32; 5] = [3, 3, 2, 2, 2];
 /// Seconds a wave is called before it is there.
 const WARNING: f64 = 5.;
 /// Once the machine has finished: how many come at a time, and the seconds between.
-const PRESS: f64 = 6.;
-const PRESS_GAP: f64 = 13.;
+const PRESS: f64 = 10.;
+const PRESS_GAP: f64 = 10.;
 /// How far beyond its gate a wave starts, metres, and how much further it may.
 const OUT: f64 = 50.;
 const OUT_MORE: f64 = 12.;
@@ -260,6 +266,12 @@ impl Hold {
         }
     }
 
+    /// Whether one more can strike at it.
+    pub(crate) fn opening(&self, run: &Run, after: Quarry) -> bool {
+        let striking = |foe: &&crate::parts::Enemy| foe.after == after && foe.status == Status::Attack && foe.hp > 0.;
+        run.host.iter().filter(striking).count() < STRIKERS[usize::from(after != Quarry::Core)]
+    }
+
     /// Where a creature heads for it.
     pub(crate) fn toward(&self, run: &Run, after: Quarry, x: f64, z: f64) -> [f64; 2] {
         match (after, &run.land) {
@@ -374,15 +386,20 @@ impl Hold {
             let wave = self.waves.remove(due);
             let gates = wave.gates.into_iter().flatten().count() as u32;
             for id in wave.gates.into_iter().flatten() {
-                self.come(run, id, wave.count.div_ceil(gates));
+                let whole = wave.count.div_ceil(gates);
+                let rest = whole - self.come(run, id, whole);
+                if rest > 0 {
+                    let gates = [Some(id), None];
+                    self.waves.push(Wave { at: self.t + AGAIN, gates, count: rest, called: true });
+                }
             }
         }
     }
 
-    /// A group beyond a gate, one husk to two skitterlings.
-    fn come(&mut self, run: &mut Run, id: usize, count: u32) {
-        let alive = run.host.iter().filter(|foe| foe.hp > 0.).count();
-        let count = (count as usize).min(LEVELS[self.level].1.saturating_sub(alive));
+    /// A group beyond a gate, as far as there is room for them: how many came.
+    fn come(&mut self, run: &mut Run, id: usize, count: u32) -> u32 {
+        let alive = run.host.iter().filter(|foe| foe.hp > 0.).count() as u32;
+        let count = count.min((LEVELS[self.level].1 as u32).saturating_sub(alive));
         let gate = self.gates[id];
         let off = OUT + self.random.draw() * OUT_MORE;
         let (x, z) = (gate.x + gate.out[0] * off, gate.z + gate.out[1] * off);
@@ -391,16 +408,20 @@ impl Hold {
             if made == count {
                 break;
             }
-            let (turn, far) = (self.random.draw() * TAU, 1. + self.random.draw() * 8.);
+            let (turn, far) = (self.random.draw() * TAU, 1. + self.random.draw() * WIDE);
             let (x, z) = (x + far * libm::sin(turn), z + far * libm::cos(turn));
             if !run.land.as_ref().is_some_and(|land| land.free(x, z, 0.4) && land.reaches(x, z)) {
                 continue;
             }
-            let at = run.spawn(if made % 3 == 0 { Kind::Husk } else { Kind::Skitter }, x, z, 0.);
-            // Nobody has seen a soldier yet.
-            run.host[at].lost = 99.;
+            let (kind, rank) = HORDE[self.level].recruit(made, self.random.draw());
+            run.hatch(kind, rank, x, z, 0.);
+            if let Some(foe) = run.host.last_mut() {
+                // Nobody has seen a soldier yet.
+                foe.lost = 99.;
+            }
             made += 1;
         }
+        made
     }
 
     pub(crate) fn tick(&mut self, run: &mut Run, dt: f64) {

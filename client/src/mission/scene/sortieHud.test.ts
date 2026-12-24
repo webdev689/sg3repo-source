@@ -70,8 +70,13 @@ test('whoever calls for more comes before any job, and only while they live', ()
     caller = { id: 7, hp: 20, x: 10, z: 0 };
   assert.equal(sortiePins(at(0, 0, calling, [caller]))[0]!.threat, 'contact');
   assert.equal(sortiePins(at(0, 0, calling, [{ ...caller, hp: 0 }]))[0]!.threat, undefined);
-  const out = state({ breach: { x: 0, z: 20, left: 6, span: 8 } });
-  assert.equal(sortiePins(at(0, 0, out))[0]!.threat, 'contact');
+  const mouths = [
+    { x: 0, z: 40 },
+    { x: 0, z: 20 },
+  ];
+  const [first, next] = sortiePins(at(0, 0, state({ breach: { left: 6, span: 8, below: 21, mouths } })));
+  assert.deepEqual([first!.threat, first!.distance], ['contact', 20], 'the nearest of its mouths');
+  assert.equal(next!.threat, undefined, 'and only that one');
 });
 
 test('with every job done the way out is the only place to go, and over, there is none', () => {

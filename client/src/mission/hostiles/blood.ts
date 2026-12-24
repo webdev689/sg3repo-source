@@ -3,6 +3,7 @@
 import { exposure } from './lattice.ts';
 import { artPicture } from '../fetch.ts';
 import type { G, Picture } from '../render/g.ts';
+import { repainted } from '../render/repainted.ts';
 import type { Cut } from '../scene/trauma.ts';
 
 const sheets = {
@@ -67,7 +68,7 @@ export function scarred(
   const tick = Math.min(12, Math.floor((time - last.born) * 20));
   const previous = wounds.get(last);
   if (previous && previous.source === source && previous.tick === tick && previous.cel === cel) return previous.painted;
-  const painted = previous?.painted ?? new OffscreenCanvas(source.width, source.height);
+  const painted = previous?.painted ?? repainted(source.width, source.height);
   const b = painted.getContext('2d')!;
   b.clearRect(0, 0, source.width, source.height);
   b.drawImage(source, 0, 0);

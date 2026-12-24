@@ -17,6 +17,10 @@ export type Prompt = [string, Pick<PromptLook, 'progress' | 'reading'>?];
 
 export const far = ({ p }: Seen, { x, z }: Place) => Math.hypot(x - p.x, z - p.z);
 
+/** The one of `places` nearest a point as it is flown. There is always one. */
+export const nearest = (from: Place, places: readonly Place[]): Place =>
+  places.reduce((one, other) => (far({ p: from }, other) < far({ p: from }, one) ? other : one));
+
 /** The way on foot, where the ground knows one: both instruments tell its length. */
 const way = ({ p }: Seen, to: Place): [number, number][] => field?.route?.(p, to) ?? [[to.x, to.z]];
 

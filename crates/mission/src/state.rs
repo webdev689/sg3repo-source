@@ -45,7 +45,7 @@ fn volley(out: &mut Writer<'_>, volley: &Volley) {
     out.number("finish", volley.finish);
 }
 
-fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
+fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
     out.open("", "{");
     out.text("kind", foe.kind.name());
     if let Some(flicker) = &foe.flicker {
@@ -68,6 +68,9 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     }
     if foe.lift != 0. {
         out.number("lift", foe.lift);
+    }
+    if sunk > 0. {
+        out.number("sunk", sunk);
     }
     out.text("rank", foe.rank.name());
     out.number("hp", foe.hp);
@@ -332,7 +335,7 @@ impl Run {
         out.close("}");
         out.open("host", "[");
         for foe in &self.host {
-            enemy(out, foe);
+            enemy(out, foe, self.sunk(foe));
         }
         out.close("]");
         if !self.fletcher.is_empty() {

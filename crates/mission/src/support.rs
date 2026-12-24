@@ -129,7 +129,9 @@ impl Run {
         [
             // The practice range offers the heavy weapon's drop again once the first has landed.
             self.stage.heavy || self.profile.drill && self.stage.heavy_landed,
-            field && delay[1] == 0. && (support.supplies.is_none() || support.had(self.seat)),
+            // On a mission's land a crate left behind would keep a soldier from ever calling another, so a new one
+            // takes its place.
+            field && delay[1] == 0. && (support.supplies.is_none() || support.had(self.seat) || self.land.is_some()),
             field && delay[2] == 0. && support.strikes > 0,
             !self.profile.boost_pack && !self.profile.practice && !self.profile.drill && (field || self.in_relay()),
         ]

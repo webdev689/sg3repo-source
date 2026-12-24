@@ -1,6 +1,7 @@
 // Painted cells on a fixed number of canvases, the one shown longest ago painted over first. Discarding the canvas
 // itself would make the GPU keep a new texture per exposure for ten seconds, even after its cell is gone.
 import type { G, Picture } from '../render/g.ts';
+import { repainted } from '../render/repainted.ts';
 
 export interface Cel<Note> {
   readonly ink: Picture;
@@ -40,7 +41,7 @@ export class Cels<Note> {
       ink = last.ink;
       this.kept.delete(oldest);
       g.dirty(ink);
-    } else ink = new OffscreenCanvas(this.width, this.height);
+    } else ink = repainted(this.width, this.height);
     const ctx = ink.getContext('2d')!;
     const image = (this.scratch ??= ctx.createImageData(this.width, this.height));
     const pixels = new Uint32Array(image.data.buffer);

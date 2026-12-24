@@ -1,10 +1,10 @@
 //! Everyone who walks an open mission, in bands that know what any of them knows: a camp's own, who keep about it; a
 //! patrol, on its way from a camp to where a soldier was; and a pack that comes for one. A band that has made a
-//! soldier out hunts, looks where it last saw them, then goes back to what it was about. One of a hunting band can
-//! call for more, and whoever kills or staggers it first stops the call.
+//! soldier out hunts, looks where it last saw them, then goes back to what it was about.
 
+use super::level::HUSK;
 use super::{Exit, Job, Sortie, State, apart};
-use crate::json::Writer;
+use crate::foes::throng::RUSH;
 use crate::maths::{clamp, max};
 use crate::parts::{Action, Enemy, Status};
 use crate::rank::Rank;
@@ -36,18 +36,15 @@ const MARCH: [f64; 2] = [100., 150.];
 const RAID: [f64; 2] = [46., 85.];
 /// Past this no one keeps a band that is not a camp's, metres.
 const GONE: f64 = 200.;
-/// Seconds a call takes, from it to the breach, and that all of them take to climb out.
-const CALLS: f64 = 2.8;
-const BREACHES: f64 = 8.;
-const CLIMBS: f64 = 3.5;
-/// How often one band tries to call, and the seconds from one try to the next.
-const TRIES: u8 = 2;
-const RALLIES: f64 = 8.;
 /// How much sooner a patrol comes near a camp or a job that draws them, near the way out once every job is done, and
 /// with no camp left to send one.
 const DRAWN: f64 = 0.5;
-const LEAVING: f64 = 3.;
+const LEAVING: f64 = 5.4;
 const QUIET: f64 = 0.4;
+/// Commanders further apart than this each draw patrols of their own, metres.
+const PARTED: f64 = 75.;
+/// How many who know of no soldier there may be besides those who do: the camps' own, and patrols on their way.
+const CALM: usize = 40;
 
 /// What one of a band is about.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -91,14 +88,14 @@ pub(super) struct Band {
     seen_at: f64,
     heard_at: f64,
     /// When it made one out after not knowing of any.
-    roused: f64,
+    pub(super) roused: f64,
     /// It came for a soldier and always knows where they are.
-    sent: bool,
+    pub(super) sent: bool,
     trail: Vec<[f64; 2]>,
     number: u32,
     planned: f64,
-    tries: u8,
-    rallies: f64,
+    pub(super) tries: u8,
+    pub(super) rallies: f64,
 }
 
 impl Band {
@@ -129,6 +126,11 @@ impl Band {
         self.sent || t - max(self.seen_at, self.heard_at) < SEARCHES
     }
 
+    /// One that has been called to a soldier, and calls no one itself.
+    pub(super) fn called(at: [f64; 2], t: f64) -> Self {
+        Self { sent: true, tries: u8::MAX, roused: t, ..Self::new(at) }
+    }
+
     fn sight(&mut self, t: f64, at: [f64; 2]) {
         if !self.wary(t) {
             self.roused = t;
@@ -137,46 +139,28 @@ impl Band {
     }
 }
 
-/// One of them calls for more: who, and the seconds until it is heard.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Call {
-    id: u32,
-    band: usize,
-    left: f64,
-}
-
-/// Where those who heard come up, the seconds until they do, and whether they have.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Breach {
-    x: f64,
-    z: f64,
-    left: f64,
-    open: bool,
-}
-
 impl Sortie {
-    /// How many more there is room for.
+    /// How many more there is room for: those who are after a soldier count first, and whoever only stands about or
+    /// passes by hardly keeps them out.
     pub(super) fn room(&self, run: &Run) -> u32 {
-        let alive = run.host.iter().filter(|foe| foe.hp > 0. && foe.kind != Kind::Nest).count();
-        self.rules().most.saturating_sub(alive) as u32
+        let (mut all, mut after) = (0, 0);
+        for foe in run.host.iter().filter(|foe| foe.hp > 0. && foe.kind != Kind::Nest) {
+            all += 1;
+            after += usize::from(foe.roam.is_some_and(|roam| self.bands[roam.band].wary(self.t)));
+        }
+        let most = self.rules().most;
+        most.saturating_sub(after).min((most + CALM).saturating_sub(all)) as u32
     }
 
-    /// The `n`th of a band, there after `delay` seconds: one husk to two skitterlings, some of the husks Flickers.
+    /// The `n`th of a band, there after `delay` seconds: skitterlings ahead of a husk, some of the husks Flickers.
     pub(super) fn recruit(&mut self, run: &mut Run, band: usize, [x, z]: [f64; 2], n: u32, delay: f64) {
         let rules = self.rules();
-        let (kind, rank) = (self.random.draw(), self.random.draw());
-        if !n.is_multiple_of(3) {
-            let rank = if rank < rules.lessers { Rank::Lesser } else { Rank::Minor };
-            run.hatch(Kind::Skitter, rank, x, z, delay);
-        } else if kind < rules.flickers * 3. {
-            run.hatch_flicker(if rank < rules.majors { Rank::Major } else { Rank::Minor }, x, z, delay);
+        let flicker = self.random.draw() < rules.flickers * f64::from(HUSK);
+        let (kind, rank) = rules.recruit(n, self.random.draw());
+        if flicker && kind == Kind::Husk {
+            run.hatch_flicker(rank.max(Rank::Minor), x, z, delay);
         } else {
-            let rank = match rank {
-                roll if roll < rules.majors => Rank::Major,
-                roll if roll > 1. - rules.lessers => Rank::Lesser,
-                _ => Rank::Minor,
-            };
-            run.hatch(Kind::Husk, rank, x, z, delay);
+            run.hatch(kind, rank, x, z, delay);
         }
         if let Some(foe) = run.host.last_mut() {
             foe.roam = Some(Roam::new(band));
@@ -192,23 +176,30 @@ impl Sortie {
         true
     }
 
-    /// A new band of `count` about a point, in the place of one long gone if there is any.
-    fn muster(&mut self, run: &mut Run, at: [f64; 2], count: u32, band: Band) -> usize {
-        let id = (self.camps.len()..self.bands.len()).find(|&id| self.bands[id].count == 0).unwrap_or(self.bands.len());
+    /// Forms a band, in the place of one long gone if there is any.
+    pub(super) fn form(&mut self, band: Band) -> usize {
+        let pours = self.breach.as_ref().map(|breach| breach.band);
+        let gone = |&id: &usize| self.bands[id].count == 0 && Some(id) != pours;
+        let id = (self.camps.len()..self.bands.len()).find(gone).unwrap_or(self.bands.len());
         // Whoever still walks by the old one's trail would take the new one's for it.
         let number = self.bands.get(id).map_or(1, |old| old.number + 1);
-        let band = Band { count, number, ..band };
+        let band = Band { number, ..band };
         if id == self.bands.len() {
             self.bands.push(band);
         } else {
             self.bands[id] = band;
         }
+        id
+    }
+
+    /// A new band of `count` about a point, as far as there is room for them.
+    fn muster(&mut self, run: &mut Run, at: [f64; 2], count: u32, band: Band) {
+        let id = self.form(Band { count, ..band });
         for n in 0..count.min(self.room(run)) {
-            let Some(land) = run.land.as_ref() else { return id };
-            let spot = self.beside(land, at, 0.5, 6.).unwrap_or(at);
+            let Some(land) = run.land.as_ref() else { return };
+            let spot = self.beside(land, at, 0.5, 9.).unwrap_or(at);
             self.recruit(run, id, spot, n, 0.);
         }
-        id
     }
 
     /// What one of a band does now. `roam` is what it is about, for it to keep.
@@ -267,9 +258,9 @@ impl Sortie {
             roam.leg += 1;
         }
         // Each keeps to its own side of the trail.
-        let side = |n: u32| f64::from(n % 3) * 1.2 - 1.2;
+        let side = |n: u32| f64::from(n % 5) * 1.1 - 2.2;
         band.trail.get(roam.leg).map_or(Lead::Stand, |[x, z]| {
-            Lead::Walk([x + side(foe.id), z + side(foe.id / 3)], if wary { 0.95 } else { 0.5 })
+            Lead::Walk([x + side(foe.id), z + side(foe.id / 5)], if wary { RUSH } else { 0.5 })
         })
     }
 
@@ -364,10 +355,10 @@ impl Sortie {
             self.raids.remove(due);
             let me = run.any_commander(|| self.random.draw());
             if let Some(at) = self.cover(run, me, RAID, None).filter(|_| self.room(run) > 0) {
-                self.muster(run, at, rules.pack + 1, Band { sent: true, roused: self.t, ..Band::new(at) });
+                self.muster(run, at, rules.pack, Band::called(at, self.t));
             }
         }
-        self.patrol -= dt * self.pressure(run) / rules.patrol;
+        self.patrol -= dt * self.pressure(run) * f64::from(run.parties(PARTED)) / rules.patrol;
         if self.patrol > 0. {
             return;
         }
@@ -405,94 +396,6 @@ impl Sortie {
         let band = Band { next: next.into_iter().collect(), ..Band::new(me) };
         self.muster(run, at, self.rules().pack, band);
         true
-    }
-
-    /// The call being made, the breach it opens, and who calls next.
-    pub(super) fn tend_calls(&mut self, run: &mut Run, dt: f64) {
-        self.wait = max(0., self.wait - dt);
-        if let Some(mut breach) = self.breach {
-            breach.left -= dt;
-            if breach.left <= 0. && !breach.open {
-                breach.open = true;
-                self.answer(run, [breach.x, breach.z]);
-            }
-            self.breach = (breach.left > -CLIMBS).then_some(breach);
-        }
-        if let Some(mut call) = self.call {
-            call.left -= dt;
-            let caller = run.host.iter().find(|foe| foe.id == call.id && foe.hp > 0.);
-            let steady = caller.filter(|foe| foe.stagger.is_none_or(|at| run.t - at > 0.48));
-            let Some(at) = steady.map(|foe| [foe.x, foe.z]) else {
-                self.bands[call.band].rallies = self.t + RALLIES;
-                self.call = None;
-                return;
-            };
-            if call.left > 0. {
-                self.call = Some(call);
-                return;
-            }
-            self.call = None;
-            self.wait = self.rules().wait;
-            let spot = run.land.as_ref().and_then(|land| self.beside(land, at, 4., 14.));
-            let [x, z] = spot.unwrap_or(at);
-            self.breach = Some(Breach { x, z, left: BREACHES, open: false });
-            run.sound_at("alarm", x, z);
-            return;
-        }
-        if self.wait > 0. || self.breach.is_some() || self.outcome.is_some() {
-            return;
-        }
-        let t = self.t;
-        let caller = run.host.iter().find_map(|foe| {
-            let roam = foe.roam?;
-            let band = &self.bands[roam.band];
-            let able = foe.hp > 0. && foe.t > 0.5 && foe.kind == Kind::Husk && foe.flicker.is_none();
-            let free = foe.status != Status::Attack
-                && (8.0..60.).contains(&apart(run.nearest_soldier([foe.x, foe.z]), [foe.x, foe.z]));
-            let due = band.hunts(t) && !band.sent && band.tries < TRIES && t > max(band.roused + 1.6, band.rallies);
-            (able && free && due).then_some(Call { id: foe.id, band: roam.band, left: CALLS })
-        });
-        if let Some(call) = caller {
-            self.bands[call.band].tries += 1;
-            self.call = Some(call);
-            if let Some(foe) = run.host.iter().find(|foe| foe.id == call.id) {
-                let (x, z) = (foe.x, foe.z);
-                run.enemy_sound("bwWindup", x, z);
-            }
-        }
-    }
-
-    /// Those who heard climb out one after another, and know where the soldier is.
-    fn answer(&mut self, run: &mut Run, at: [f64; 2]) {
-        let count = self.rules().called.min(self.room(run));
-        let before = run.host.len();
-        self.muster(run, at, count, Band { sent: true, tries: TRIES, roused: self.t, ..Band::new(at) });
-        for (n, foe) in run.host[before..].iter_mut().enumerate() {
-            foe.t = -CLIMBS * n as f64 / f64::from(count.max(1));
-            foe.appearance = 0.;
-        }
-        run.enemy_sound("bwSlam", at[0], at[1]);
-    }
-
-    pub(super) fn write_calls(&self, out: &mut Writer<'_>) {
-        if let Some(call) = self.call {
-            out.open("call", "{");
-            out.whole("id", call.id);
-            out.number("left", call.left);
-            out.number("span", CALLS);
-            out.close("}");
-        } else {
-            out.null("call");
-        }
-        if let Some(breach) = self.breach {
-            out.open("breach", "{");
-            for (key, value) in [("x", breach.x), ("z", breach.z), ("left", breach.left), ("span", BREACHES)] {
-                out.number(key, value);
-            }
-            out.close("}");
-        } else {
-            out.null("breach");
-        }
     }
 }
 

@@ -8,6 +8,7 @@ import { g, near, prefs, run } from './frame.ts';
 import { grade } from './level.ts';
 import { groundRing, machine, wayOut } from './missionParts.ts';
 import { drawCamp } from './nests.ts';
+import { nearest, type Place } from './wayHud.ts';
 import { clamp, cos, ease, pi, sin } from './shared.ts';
 import { caseBody } from './support.ts';
 
@@ -82,13 +83,11 @@ function caller({ call }: SortieState, t: number) {
   g.light(foe.x, y, foe.z, red, 0.5, 7);
 }
 
-/** Where those it called come up: the ground cracks for as long as they take, then throws them out. */
-function breach({ breach: at }: SortieState, t: number) {
-  if (!at) return;
-  const { x, z } = at,
-    y = grade(x, z),
-    open = at.left <= 0,
-    part = open ? 1 : clamp(1 - at.left / at.span),
+/** One place those it called come up: the ground cracks for as long as they take, then throws them out. */
+function mouth({ x, z }: Place, { left, span }: NonNullable<SortieState['breach']>, t: number) {
+  const y = grade(x, z),
+    open = left <= 0,
+    part = open ? 1 : clamp(1 - left / span),
     reach = 1.2 + 4.4 * ease(part);
   groundRing(x, z, reach + 0.6, red, !open, 0.05);
   for (let n = 0; n < 11; n++) {
@@ -105,7 +104,15 @@ function breach({ breach: at }: SortieState, t: number) {
   }
   const beat = prefs.steady ? 0.6 : 0.5 + 0.4 * sin(t * (4 + 14 * part));
   g.glow(x, y + 0.4, z, 2 + 3 * part, '#ff3d2e', open ? 0.9 : beat * (0.4 + 0.6 * part));
-  g.light(x, y + 1, z, red, 0.25 + 0.5 * part, 12);
+}
+
+/** Every mouth of a breach. A frame has one point light, so the nearest has it. */
+function breach({ breach: at }: SortieState, t: number) {
+  if (!at) return;
+  for (const place of at.mouths) if (near(place.x, place.z) < seen) mouth(place, at, t);
+  const { x, z } = nearest(run.p, at.mouths),
+    part = clamp(1 - at.left / at.span);
+  g.light(x, grade(x, z) + 1, z, red, 0.25 + 0.5 * part, 12);
 }
 
 /** All of it, at the mission's time. */

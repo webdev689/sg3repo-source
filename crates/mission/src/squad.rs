@@ -327,12 +327,10 @@ impl Run {
         let _ = core::iter::once(me).chain(mates).any(|(pad, at)| land.chart(pad, at));
     }
 
-    /// The way round to whoever of the squad an enemy is after, from near them.
-    pub(crate) fn way_to_prey(&self, x: f64, z: f64) -> Option<(f64, f64)> {
+    /// The next point of the way round to whoever of the squad an enemy is after, from near them.
+    pub(crate) fn way_by(&self, x: f64, z: f64) -> Option<[f64; 2]> {
         let pad = |squad: &Squad| self.double().map_or(squad.me, |at| squad.mates[at].slot);
-        let [tx, tz] = self.land.as_ref()?.way_to(self.squad.as_deref().map_or(0, pad), [x, z])?;
-        let span = max(0.001, apart([x, z], [tx, tz]));
-        Some(((tx - x) / span, (tz - z) / span))
+        self.land.as_ref()?.way_to(self.squad.as_deref().map_or(0, pad), [x, z])
     }
 
     /// Where squadmates fired from this tick.

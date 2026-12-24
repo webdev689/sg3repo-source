@@ -8,6 +8,7 @@ use mission::hold::{FORM, Hold};
 use mission::json::{Value, parse};
 use mission::land::Land;
 use mission::operation::Operation;
+use mission::parts::Status;
 use mission::tables::{Kind, Step};
 use mission::{Command, Held};
 
@@ -16,6 +17,8 @@ const WALL: f64 = 80.;
 const KEEP: f64 = 30.;
 /// The way out, between the two walls.
 const EXIT: [f64; 2] = [60., 60.];
+/// What the machine takes.
+const MACHINE: f64 = 1500.;
 const USE: Held = Held { interact: true, ..IDLE };
 
 /// Each side of a square wall in two halves, with the gate's opening between them.
@@ -154,7 +157,7 @@ fn more_come_the_harder_the_mission_is() {
         rig.run.host.len()
     };
     let counts = [0, 1, 2, 3, 4].map(first);
-    assert_eq!(counts[1], 6, "Normal is what every other number here was tried at");
+    assert_eq!(counts[1], 12, "Normal is what every other number here was tried at");
     assert!(counts.windows(2).all(|two| two[0] < two[1]), "{counts:?}");
 }
 
@@ -201,7 +204,24 @@ fn a_shut_gate_holds_them_until_they_break_it() {
     assert!(rig.run.host.iter().all(|foe| foe.z > KEEP), "one is through the bars");
     rig.ticks(ticks(40.), IDLE);
     assert_eq!(gate(&rig, 6).0, "broken");
-    assert!(machine(&rig) < 1000., "they never went on to the machine");
+    assert!(machine(&rig) < MACHINE, "they never went on to the machine");
+}
+
+#[test]
+fn a_crowd_strikes_the_machine_five_at_a_time() {
+    let mut rig = deployed(4);
+    stand(&mut rig, -70., -70., 0.);
+    for n in 0..24 {
+        let turn = f64::from(n) * core::f64::consts::TAU / 24.;
+        rig.run.spawn(Kind::Husk, 6. * libm::sin(turn), 6. * libm::cos(turn), 0.);
+    }
+    let mut most = 0;
+    for _ in 0..ticks(10.) {
+        rig.tick(IDLE);
+        most = most.max(rig.run.host.iter().filter(|foe| foe.status == Status::Attack).count());
+    }
+    assert_eq!(most, 5);
+    assert!(machine(&rig) < MACHINE);
 }
 
 #[test]
@@ -210,7 +230,7 @@ fn a_creature_turns_on_the_soldier_it_sees() {
     stand(&mut rig, 0., 20., core::f64::consts::PI);
     rig.run.spawn(Kind::Husk, 4., 27., 0.);
     rig.until(8., IDLE, |run| run.player.hp < 100.);
-    assert!((machine(&rig) - 1000.).abs() < 1e-9);
+    assert!((machine(&rig) - MACHINE).abs() < 1e-9);
 }
 
 #[test]

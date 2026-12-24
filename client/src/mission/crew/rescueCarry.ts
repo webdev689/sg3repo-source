@@ -5,6 +5,7 @@ import { basis } from '../render/geometry.ts';
 import { facing } from '../field/fronts.ts';
 import { bay, pairedAction, releaseWeight, takeWeight, type CarryAction, type Point } from '../recovery.ts';
 import type { G, Picture } from '../render/g.ts';
+import { repainted } from '../render/repainted.ts';
 import type { Look, Run } from '../run.ts';
 import { clamp, cos, ease, hypot, mix, sin } from '../scene/shared.ts';
 import { deckLevel } from '../wreck/incline.ts';
@@ -205,7 +206,7 @@ function contactShadow() {
 }
 
 function actor(sheet: Uint32Array) {
-  const picture = new OffscreenCanvas(width, height);
+  const picture = repainted(width, height);
   const ctx = picture.getContext('2d')!;
   const pixels = ctx.createImageData(width, height);
   const dst = new Uint32Array(pixels.data.buffer);

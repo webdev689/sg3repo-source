@@ -60,8 +60,12 @@ function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
     for (const nest of camp.nests) campMark(ctx, across(nest.x), down(nest.z), { size: 'light' }, 1, nest.left <= 0);
   }
   if (breach) {
+    const reach = Math.max(5, 5.6 * scale);
     ctx.beginPath();
-    ctx.arc(across(breach.x), down(breach.z), Math.max(5, 5.6 * scale), 0, Math.PI * 2);
+    for (const { x, z } of breach.mouths) {
+      ctx.moveTo(across(x) + reach, down(z));
+      ctx.arc(across(x), down(z), reach, 0, Math.PI * 2);
+    }
     ctx.lineWidth = 2;
     ctx.strokeStyle = red;
     const { globalAlpha } = ctx;

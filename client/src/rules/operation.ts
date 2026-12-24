@@ -86,8 +86,14 @@ export interface SortieState {
   readonly hunted: boolean;
   /** The one that calls for more, by its place in `host`'s ids, and the seconds until it is heard. */
   readonly call: { readonly id: number; readonly left: number; readonly span: number } | null;
-  /** Where those it called come up. */
-  readonly breach: (Point & { readonly left: number; readonly span: number }) | null;
+  /** The ground open under those it called: the seconds until it is, below nought those since, how many are still down
+   *  there, and every place they come up. */
+  readonly breach: {
+    readonly left: number;
+    readonly span: number;
+    readonly below: number;
+    readonly mouths: readonly Point[];
+  } | null;
   readonly use: {
     readonly does: 'start' | 'lift' | 'load' | 'put' | 'open' | 'call';
     readonly held: number;
