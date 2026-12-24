@@ -1,10 +1,14 @@
 // A mission the player goes down to, played beside the campaign: a run of the same rules on ground of its own. The
 // campaign's run waits where it was, and nothing the soldier does down here is written to the player's file.
 import type { FieldG } from '../mission/render/g.ts';
-import { HoldField } from '../mission/operations/holdField.ts';
-import { holdGround, type HoldGround } from '../mission/operations/holdGround.ts';
+import { MissionField } from '../mission/operations/missionField.ts';
+import type { MissionGround } from '../mission/operations/missionGround.ts';
+import { holdGround } from '../mission/operations/holdGround.ts';
 import { landing, type Landing } from '../mission/operations/landings.ts';
 import { provinces } from '../mission/operations/provinces.ts';
+import { generateRegion } from '../mission/operations/regions.ts';
+import { sortieGround } from '../mission/operations/sortieGround.ts';
+import { difficulties, firstDrop, planSortie, type SortiePlan } from '../mission/operations/sortiePlan.ts';
 import type { Mission, MissionEvent, MissionInput, MissionOptions } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
 
@@ -15,18 +19,31 @@ export interface Step {
   readonly odds?: number;
 }
 
-/** A place to hold: a planet, and the seed of the land there. */
-type Held = Pick<Landing, 'province' | 'seed'>;
-/** The place a page's address asks a mission to hold (`?operation=hold`), while nothing in the game leads to one:
- *  one of the galaxy map's (`&at=cairn/stone-choir`), a seed's (`&seed=3`), or any. */
-export function askedHold(search: string): Held | undefined {
-  const asked = new URLSearchParams(search);
-  if (asked.get('operation') !== 'hold') return undefined;
+/** A mission to go on: its land, and either a place there to hold or open country at a difficulty, 0 to 4. */
+export interface Place extends Omit<Landing, 'shape'>, Partial<Pick<Landing, 'shape'>> {
+  readonly level?: number;
+}
+/** The mission a page's address asks for: a place to hold (`?operation=hold`) or open country (`?operation=open`, at
+ *  `&level=2`). Its land is one of the galaxy map's places (`&at=cairn/stone-choir`), a seed's (`&seed=3`), or any. */
+export function askedMission(search: string): Place | undefined {
+  const asked = new URLSearchParams(search),
+    kind = asked.get('operation');
+  if (kind !== 'hold' && kind !== 'open') return undefined;
+  const open = kind === 'open' && {
+    level: Math.min(difficulties.length - 1, Math.max(0, Number(asked.get('level')) | 0)),
+  };
   const named = landing(asked.get('at') ?? '');
-  if (named) return named;
+  if (named) return { ...named, ...open };
   const given = Number(asked.get('seed') ?? NaN),
     seed = Number.isInteger(given) && given >= 0 && given < 2 ** 31 ? given : Math.floor(Math.random() * 2 ** 31);
-  return { province: provinces[seed % provinces.length]!, seed };
+  return { province: provinces[seed % provinces.length]!, seed, ...open };
+}
+
+/** The ground of a mission nobody chose a landing on. */
+function groundOf({ province, seed, shape, level }: Place): MissionGround {
+  if (level === undefined) return holdGround(province, seed);
+  const plan = planSortie(generateRegion(province, seed, shape), seed, level);
+  return sortieGround(plan, seed, firstDrop(plan));
 }
 
 /** A soldier for a player whose file has none yet. */
@@ -34,19 +51,20 @@ const recruit = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Crimson' 
 
 export class Deployment {
   readonly pen: FieldG;
-  readonly field: HoldField;
+  readonly field: MissionField;
   private readonly rules: Mission;
-  private readonly ground: HoldGround;
+  private readonly ground: MissionGround & { readonly plan?: SortiePlan };
   private readonly file: unknown;
   private readonly seed: number;
   private tries = 0;
 
-  /** The mission at a place to hold, for the soldier of `file`. Building its ground holds the thread for a second. */
-  constructor(rules: Mission, pen: FieldG, { province, seed }: Held, file: unknown) {
+  /** The mission at `place`, for the soldier of `file`, on ground already planned or else made here, which holds the
+   *  thread for a second. */
+  constructor(rules: Mission, pen: FieldG, place: Place, file: unknown, ground: MissionGround = groundOf(place)) {
     const starter = file && typeof file === 'object' && 'starter' in file && file.starter;
-    [this.rules, this.pen, this.seed, this.file] = [rules, pen, seed, starter ? file : recruit];
-    this.ground = holdGround(province, seed);
-    this.field = new HoldField(pen, this.ground);
+    [this.rules, this.pen, this.seed, this.file] = [rules, pen, place.seed, starter ? file : recruit];
+    this.ground = ground;
+    this.field = new MissionField(pen, this.ground);
   }
 
   /** Puts the soldier down at the start, each time against other odds. */

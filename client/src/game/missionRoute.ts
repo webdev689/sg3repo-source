@@ -4,9 +4,8 @@ import { Passage } from '../gpu/passage.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Mission } from '../rules/mission.ts';
-import { Deployment } from './deployment.ts';
-
-type Place = ConstructorParameters<typeof Deployment>[2];
+import type { MissionGround } from '../mission/operations/missionGround.ts';
+import { Deployment, type Place } from './deployment.ts';
 
 export class MissionRoute {
   /** The mission the player is on. */
@@ -44,10 +43,10 @@ export class MissionRoute {
     );
   }
 
-  /** Puts the soldier of `file` down at `place`. Building its ground holds the thread for a second. */
-  begin(place: Place, file: unknown) {
+  /** Puts the soldier of `file` down at `place`, on ground already planned or made here. */
+  begin(place: Place, file: unknown, ground?: MissionGround) {
     if (!this.kit) throw new Error('no mission is loaded');
-    return (this.mission = new Deployment(...this.kit, place, file));
+    return (this.mission = new Deployment(...this.kit, place, file, ground));
   }
 
   /** Crosses to what `swap` shows, which it is called to bring once the screen is covered. */

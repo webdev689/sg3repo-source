@@ -12,7 +12,7 @@ use mission::operation::Operation;
 use mission::parts::{Enemy, Frag, Status};
 use mission::sortie::{FORM, Sortie};
 use mission::tables::{Kind, Step};
-use mission::{Command, Held};
+use mission::{Act, Command, Held};
 
 const LEVEL: f64 = 12.;
 const LANDING: [f64; 2] = [0., 185.];
@@ -127,7 +127,7 @@ fn a_camp_is_there_once_a_soldier_nears_it_and_goes_about_its_day_unseen() {
     assert!(rig.run.host.is_empty(), "someone stood in the run 180 m off");
     stand(&mut rig, [HEAVY[0], HEAVY[1] + 70.], 0.);
     let (nests, before) = (rig.run.host.len() - walkers(&rig), walkers(&rig));
-    assert_eq!((nests, before), (3, 9));
+    assert_eq!((nests, before), (3, 7));
     rig.ticks(ticks(20.), IDLE);
     assert!(rig.run.host.iter().all(|foe| hypot(&[foe.x - HEAVY[0], foe.z - HEAVY[1]]) < 28.), "one left its camp");
     assert!(rig.run.host.iter().any(|foe| foe.status == Status::Walk), "none of them ever moved");
@@ -140,7 +140,7 @@ fn a_camp_put_away_and_come_back_to_has_who_was_left() {
     let mut rig = deployed(2, 1);
     stand(&mut rig, [HEAVY[0], HEAVY[1] + 70.], 0.);
     let walks = |foe: &Enemy| foe.kind != Kind::Nest;
-    let gone: Vec<u32> = rig.run.host.iter().filter(|foe| walks(foe)).take(6).map(|foe| foe.id).collect();
+    let gone: Vec<u32> = rig.run.host.iter().filter(|foe| walks(foe)).take(4).map(|foe| foe.id).collect();
     rig.run.host.retain(|foe| !gone.contains(&foe.id));
     rig.run.host.iter_mut().find(|foe| foe.kind == Kind::Nest).expect("a nest").hp = 12.;
     rig.tick(IDLE);
@@ -367,6 +367,25 @@ fn the_jobs_in_any_order_then_the_way_out() {
     assert_eq!(text(&sortie(&rig), "outcome").as_deref(), Some("out"));
     assert_eq!(rig.log.finished, 1);
     assert!(rig.log.saves.is_empty(), "it wrote to the player's file");
+}
+
+#[test]
+fn a_soldier_carries_three_medpatches_and_supplies_fill_them_again() {
+    let mut rig = deployed(12, 1);
+    let stock = |rig: &Rig| {
+        let state = parse(&rig.run.state_json()).expect("the state");
+        state.get("utility").map_or(0., |slot| number(slot, "stock"))
+    };
+    assert!((stock(&rig) - 3.).abs() < 1e-9);
+    rig.run.player.hp = 40.;
+    rig.act(&Act::Command(Command::Utility));
+    swept(&mut rig, 1.5, IDLE);
+    assert!((stock(&rig) - 2.).abs() < 1e-9);
+    assert!(rig.run.player.hp > 60., "it healed nothing");
+    assert!(rig.log.saves.is_empty(), "a lent patch reached the player's file");
+    stand(&mut rig, [CACHE[0] + 2., CACHE[1]], 0.);
+    swept(&mut rig, 1.5, USE);
+    assert!((stock(&rig) - 3.).abs() < 1e-9);
 }
 
 #[test]

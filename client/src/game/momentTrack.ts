@@ -11,8 +11,8 @@ type Send = (voice: string, pan: number, gain: number) => void;
 type Run = Pick<MissionState, 't' | 'step' | 'dead' | 'paused' | 'p' | 'host' | 'support' | 'loot' | 'incoming'>;
 
 /** For each enemy: its footstep, how far it goes to each, metres, and how far off it is heard at half its level. A
- *  skitterling's is one run of many legs. */
-const FEET: Readonly<Record<MissionEnemy['kind'], readonly [voice: string, stride: number, half: number]>> = {
+ *  skitterling's is one run of many legs, and a nest has none. */
+const FEET: Partial<Record<MissionEnemy['kind'], readonly [voice: string, stride: number, half: number]>> = {
   soldier: ['foe.soldierStep', 1.3, 5],
   husk: ['foe.huskStep', 0.8, 4],
   skitter: ['foe.skitterRun', 1.4, 4],
@@ -85,11 +85,12 @@ export class MomentTrack {
     for (const foe of run.host) {
       const was = last.host.find((other) => other.id === foe.id);
       // A Flicker walks on nothing, and has its own voice.
-      if (!was || foe.hp <= 0 || foe.t < 0 || foe.flicker) {
+      const feet = FEET[foe.kind];
+      if (!feet || !was || foe.hp <= 0 || foe.t < 0 || foe.flicker) {
         this.walked.delete(foe.id);
         continue;
       }
-      const [voice, stride, half] = FEET[foe.kind];
+      const [voice, stride, half] = feet;
       const walked = (this.walked.get(foe.id) ?? 0) + Math.hypot(foe.x - was.x, foe.z - was.z);
       this.walked.set(foe.id, walked % stride);
       const distance = Math.hypot(foe.x - run.p.x, foe.z - run.p.z);

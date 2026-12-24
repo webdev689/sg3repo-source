@@ -11,6 +11,8 @@ use crate::run::Run;
 use crate::sortie::Sortie;
 use alloc::boxed::Box;
 
+/// The most Medpatches of a grade in a stack.
+const STACK: u32 = 3;
 /// Seconds a body lies before it is gone.
 const LIES: f64 = 12.;
 
@@ -124,11 +126,19 @@ impl Run {
         self.player.y += self.player.motion.height;
         self.furthest_z = z;
         self.frags = 2;
+        self.issue_patches();
         self.gun = self.profile.starter;
         if let Some(starter) = self.profile.starter {
             self.issue_primary(starter);
         }
         self.operation = Some(Box::new(operation));
+    }
+
+    /// Every soldier on a mission carries at least one stack of the plainest Medpatch, and supplies fill it again. A
+    /// mission writes nothing to the player's file, so what is lent here is never kept.
+    pub(crate) fn issue_patches(&mut self) {
+        let [common, ..] = &mut self.profile.haul.field.medkit;
+        *common = (*common).max(STACK);
     }
 
     /// Lends the mission the run it is on.

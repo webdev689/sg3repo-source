@@ -26,6 +26,7 @@ import { drawPickups, drawWristPickups } from './pickups.ts';
 import { hud } from './hud.ts';
 import { orbitalLayout } from './quickOrbitals.ts';
 import { abs, clamp, ease, lostTeam } from './shared.ts';
+import { missionOf } from './missionHud.ts';
 import { touchHud } from './touch.ts';
 import { Vault } from './vault.ts';
 import { paintWorld } from './world.ts';
@@ -118,7 +119,7 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
       center,
       size,
       compact: stage.boss,
-      anchor: edge.t + (stage.boss ? 119 : run.hold ? 75 : 56),
+      anchor: edge.t + (stage.boss ? 119 : missionOf(run) ? 75 : 56),
       above: false,
     };
   }

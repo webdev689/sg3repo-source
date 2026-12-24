@@ -226,6 +226,7 @@ impl Step {
             keep_ordnance: matches!(self, Self::Throw | Self::Breach),
             strafe: matches!(self, Self::Strafe),
             brisk: matches!(self, Self::Operation),
+            lent: matches!(self, Self::Operation),
             stand_down: matches!(self, Self::Extract),
             brood: matches!(self, Self::Boss),
             in_person: matches!(self, Self::Meeting | Self::Boarding),

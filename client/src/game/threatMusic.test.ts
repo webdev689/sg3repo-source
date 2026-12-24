@@ -138,3 +138,15 @@ test('a mission to hold a place keeps the open sky while it is set up, then figh
   assert.equal(music.update(held(60, 'held')), 'siege');
   assert.equal(music.update(held(360, 'done')), undefined);
 });
+
+test('open country is quiet until something is after the soldier, and the last stand is not', () => {
+  const music = new ThreatMusic();
+  const out = (t: number, hunted: boolean, phase = 'locked') =>
+    state(t, { step: 'operation', sortie: { hunted, exit: { phase } } as NonNullable<MissionState['sortie']> });
+  music.update(out(0, false));
+  assert.equal(music.scene('operation'), 'sky');
+  assert.equal(music.update(out(20, true)), 'siege');
+  assert.equal(music.update(out(50, false)), 'sky');
+  assert.equal(music.update(out(300, false, 'ready')), undefined);
+  assert.equal(music.update(out(310, false, 'arriving')), 'siege');
+});

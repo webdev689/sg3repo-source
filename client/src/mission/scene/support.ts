@@ -110,7 +110,7 @@ function footprint(x: number, z: number, kinetic: boolean, age: number) {
 
 // A pressure case and four sprung outriggers. Both the lid and all four sides carry
 // the trauma cross, so a drop stays identifiable from a high jump or from behind.
-function caseBody(x: number, y: number, z: number, jet: number, open: number) {
+export function caseBody(x: number, y: number, z: number, jet: number, open: number) {
   const frame = '#172530',
     body = '#30645f',
     rail = '#81989a',

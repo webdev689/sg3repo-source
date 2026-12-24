@@ -27,7 +27,7 @@ import { drawOrbitals } from './quickOrbitals.ts';
 import { drawGear } from './gear.ts';
 import { traversalHud } from './traversal.ts';
 import { strip } from './strip.ts';
-import { holdHint, holdStrips } from './holdHud.ts';
+import { missionHint, missionOf, missionStrips } from './missionHud.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
@@ -116,11 +116,11 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
       s === 'siege' ? [10, 21].map((at) => fieldClock('siege', at).progress) : [],
       road,
     );
-  } else if (run.hold) holdStrips(run.hold);
+  } else if (missionOf(run)) missionStrips(run);
   drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, iconAtlas.small);
   // Nothing below can be done by a soldier who has fallen.
   if (run.dead) return;
-  const holdPrompt = run.hold && holdHint(run, use);
+  const missionPrompt = missionOf(run) && missionHint(run, use);
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
   const climb = run.p.motion?.ledge !== 0 && obstacle;
@@ -152,8 +152,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   }
   if (collecting) {
     hint(use + '   Resupply · Health + frags');
-  } else if (holdPrompt) {
-    hint(...holdPrompt);
+  } else if (missionPrompt) {
+    hint(...missionPrompt);
   } else if (activeFrag || (profile.drill && (run.frag?.age ?? NaN) < 2.42)) {
     // Leave the centre clear for the release, throw and first impact.
   } else if (profile.drill && (s === 'throw' || s === 'heavy') && !ready) {
@@ -228,6 +228,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     !['boss', 'strafe', 'siege'].includes(s) &&
     (s !== 'pad' || !pending.length) &&
     live.length &&
+    // Over open country nobody is given away before they are seen.
+    !run.sortie &&
     !waypoints.some((w) => w.threat)
   ) {
     const close = live.filter((e) => e.t > 0).sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];

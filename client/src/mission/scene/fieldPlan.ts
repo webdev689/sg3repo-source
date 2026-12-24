@@ -1,14 +1,29 @@
-// The wrist map's plan of a mission's own ground: what stands on it now, and a held place's gates, machine and way out.
+// The wrist map's plan of a mission's own ground: what stands on it now, with a held place's gates or an open mission's
+// camps and jobs, and the way out.
+import type { SortieState, WayOut } from '../../rules/operation.ts';
+import { campMark } from '../operations/groundChart.ts';
 import { gold, ice, red, rect } from './draw.ts';
-import { ctx, field, run } from './frame.ts';
+import { ctx, field, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
+import { tasksLeft } from './sortieTasks.ts';
+import { marker, muted } from './watchInk.ts';
 
 type Project = ReturnType<typeof view>;
 
-/** Round the player: near enough to steer by, or the whole of a place 200 m across. */
+/** How far round the soldier the wrist tells who and what is there, over open country, metres. */
+export const scan = 60;
+
+/** Round the player: near enough to steer by, or the whole of a place 200 m across or a mission's 800 m. */
 export function fieldView(x: number, z: number, zoom: boolean): Project {
-  const scale = zoom ? 3.72 : 1,
-    [cx, cz] = zoom || !run.hold ? [x, z] : [run.hold.core.x, run.hold.core.z],
+  const chart = field?.chart,
+    scale = zoom ? 3.72 : chart ? 0.27 : 1,
+    [cx, cz] = zoom
+      ? [x, z]
+      : chart
+        ? [chart.west + chart.metres / 2, chart.north + chart.metres / 2]
+        : run.hold
+          ? [run.hold.core.x, run.hold.core.z]
+          : [x, z],
     gutter = zoom ? 84 : 0;
   return {
     scale,
@@ -20,11 +35,75 @@ export function fieldView(x: number, z: number, zoom: boolean): Project {
   };
 }
 
-export function fieldPlan({ across, down, scale }: Project) {
-  if (!field) return;
-  ctx.save();
+/** The pad out, never so small that it is lost on the map of a whole mission. */
+function wayOut({ x, z, radius, phase }: WayOut, { across, down, scale }: Project) {
+  ctx.beginPath();
+  ctx.arc(across(x), down(z), Math.max(5, radius * scale), 0, Math.PI * 2);
+  ctx.lineWidth = phase === 'locked' ? 1 : 2;
+  ctx.fillStyle = '#568fff25';
+  ctx.fill();
+  ctx.strokeStyle = '#77a8ff';
+  ctx.stroke();
+}
+
+function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
+  const { across, down, scale } = project,
+    whole = scale < 1;
+  for (const camp of camps) {
+    const fallen = camp.cleared !== null;
+    if (whole || camp.size === 'post' || fallen) {
+      campMark(ctx, across(camp.x), down(camp.z), camp, whole ? 0.62 : 1, fallen);
+      continue;
+    }
+    // Close to, each nest is marked where it stands.
+    for (const nest of camp.nests) campMark(ctx, across(nest.x), down(nest.z), { size: 'light' }, 1, nest.left <= 0);
+  }
+  if (breach) {
+    ctx.beginPath();
+    ctx.arc(across(breach.x), down(breach.z), Math.max(5, 5.6 * scale), 0, Math.PI * 2);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = red;
+    const { globalAlpha } = ctx;
+    ctx.globalAlpha *= prefs.steady ? 1 : 0.65 + 0.35 * Math.sin(t * 9);
+    ctx.stroke();
+    ctx.globalAlpha = globalAlpha;
+  }
+  wayOut(exit, project);
+  ctx.beginPath();
+  ctx.arc(across(run.p.x), down(run.p.z), scan * scale, 0, Math.PI * 2);
   ctx.lineWidth = 0.8;
-  for (const [i, { x, z, w, d, yaw }] of field.solids.entries()) {
+  ctx.strokeStyle = '#7bebdf55';
+  ctx.stroke();
+  for (const { job, id, at } of tasksLeft({ ...run, sortie: run.sortie! })) {
+    if (job.task === 'carry' && !job.held) {
+      // Where the cell goes, tied to it.
+      ctx.beginPath();
+      ctx.setLineDash([2, 3]);
+      ctx.moveTo(across(at.x), down(at.z));
+      ctx.lineTo(across(job.to.x), down(job.to.z));
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = muted;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeRect(across(job.to.x) - 3.5, down(job.to.z) - 3.5, 7, 7);
+    }
+    marker(across(at.x), down(at.z), id, false, muted);
+  }
+}
+
+export function fieldPlan(project: Project) {
+  if (!field) return;
+  const { across, down, scale } = project,
+    { chart } = field;
+  ctx.save();
+  if (chart) {
+    const side = chart.metres * scale;
+    ctx.drawImage(chart.picture, across(chart.west), down(chart.north), side, side);
+  }
+  ctx.lineWidth = 0.8;
+  // The picture of a whole mission has its buildings already.
+  const near = !chart || scale > 1 ? field.solids : [];
+  for (const [i, { x, z, w, d, yaw }] of near.entries()) {
     const [u, v] = [across(x), down(z)],
       far = (Math.hypot(w, d) / 2) * scale;
     if (u < 60 - far || u > 466 + far || v < 74 - far || v > 296 + far || !field.stands(i)) continue;
@@ -60,14 +139,8 @@ export function fieldPlan({ across, down, scale }: Project) {
       ctx.stroke();
     }
     ctx.setLineDash([]);
-    const { exit } = hold;
-    ctx.beginPath();
-    ctx.arc(across(exit.x), down(exit.z), exit.radius * scale, 0, Math.PI * 2);
-    ctx.lineWidth = 1;
-    ctx.fillStyle = '#568fff25';
-    ctx.fill();
-    ctx.strokeStyle = '#77a8ff';
-    ctx.stroke();
+    wayOut(hold.exit, project);
   }
+  if (run.sortie) sortiePlan(run.sortie, project);
   ctx.restore();
 }

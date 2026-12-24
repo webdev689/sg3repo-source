@@ -287,6 +287,9 @@ impl Run {
             me.hp = min(100., me.hp + 40.);
             me.lag = max(me.lag, me.hp);
         }
+        if self.stage.lent {
+            self.issue_patches();
+        }
         self.panned("supply", self.pan(x, z));
     }
 

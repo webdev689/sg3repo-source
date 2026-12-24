@@ -1,23 +1,38 @@
-// The ground a mission to hold a place is drawn on, over the whole region it is in, with what the rules say it lost.
-import type { LandState, MissionState } from '../../rules/mission.ts';
+// The ground a mission is drawn on, over the whole region it is in, with what the rules say it lost.
+import type { MissionState } from '../../rules/mission.ts';
+import type { LandState } from '../../rules/operation.ts';
 import type { FieldG } from '../render/g.ts';
 import type { Field } from '../scene/frame.ts';
 import { paintField } from './ecology.ts';
 import { FieldWear, type Cut } from './fieldDamage.ts';
-import type { HoldGround } from './holdGround.ts';
+import { groundChart } from './groundChart.ts';
+import type { MissionGround } from './missionGround.ts';
 import { operationScene } from './scene.ts';
+import type { SortiePlan } from './sortiePlan.ts';
+import { Ways } from './ways.ts';
 
-export class HoldField implements Field {
+export class MissionField implements Field {
   private readonly g: FieldG;
   private readonly wear: FieldWear;
   private readonly scene: ReturnType<typeof operationScene>;
   private seen: LandState['parts'] = [];
   private pits: Cut[] = [];
 
-  constructor(g: FieldG, { region, parts }: HoldGround) {
-    this.g = g;
+  private readonly plan: SortiePlan | undefined;
+  readonly route?: Ways['between'];
+
+  constructor(g: FieldG, { region, parts, plan }: MissionGround & { readonly plan?: SortiePlan }) {
+    [this.g, this.plan] = [g, plan];
+    if (plan) {
+      const ways = new Ways(plan.ground);
+      this.route = (from, to) => ways.between(from, to);
+    }
     this.wear = new FieldWear(region, parts);
     this.scene = operationScene(region, paintField(region), this.wear);
+  }
+
+  get chart() {
+    return this.plan && groundChart(this.plan.ground);
   }
 
   get solids() {

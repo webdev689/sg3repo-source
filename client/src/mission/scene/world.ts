@@ -24,6 +24,7 @@ import { Arms, Crew, Hostiles, Raum, Wreck } from './elsewhere.ts';
 import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { field, g, outside, outsideView, prefs, profile, run } from './frame.ts';
 import { drawHold } from './holdWorld.ts';
+import { drawSortie } from './sortieWorld.ts';
 
 import { bulwarkPose, bulwarkTime, cos, ease, enemySize, fragClock, hypot, pi, sin } from './shared.ts';
 import { brokenShell, broodNest } from './brood.ts';
@@ -144,6 +145,7 @@ export function paintWorld(c: Camera) {
   if (field) {
     field.draw(c, run.t, prefs.steady, () => {
       drawHold();
+      drawSortie();
       fieldDrop();
       presence(c, true);
     });
@@ -238,7 +240,8 @@ function presence(c: Camera, exterior: boolean) {
       const x = e.x + (e.id % 2 ? 1 : -1) * q * 0.39;
       g.sprite(wisp(2), x, 0.026 + 0.13 * q + relief(e.x, e.z), e.z, puff * 1.84, puff * 0.55);
     }
-    if (!contactVisible(e)) continue;
+    // A nest is drawn with its camp, which knows of it with nobody near.
+    if (e.kind === 'nest' || !contactVisible(e)) continue;
     if (e.flicker) {
       drawFlicker(g, e, prefs.steady, stagger);
       continue;

@@ -90,6 +90,25 @@ test('compass wraps north and separates coincident targets while preserving thei
     assert.ok(pins(0, edge).some((m) => m.turn === direction && m.x === direction * 122));
   }
 });
+test('three places behind one another each keep a readable pin, in order, wherever they lie', () => {
+  const rad = Math.PI / 180,
+    three = [3, 1, 2].map((id) => ({ id, bearing: (60 + id) * rad, distance: 9, focus: id === 1, progress: 0 }));
+  for (const turn of [0, 60, 61.5, 160, 200, 300]) {
+    const at = pins(turn * rad, three).map(({ x }) => x);
+    assert.ok(
+      at.every((x) => Math.abs(x) <= 122) && at[1]! - at[0]! >= 18 && at[2]! - at[1]! >= 18,
+      `${turn}: ${at.join()}`,
+    );
+  }
+  assert.deepEqual(
+    pins(62 * rad, three).map(({ id, x }) => [id, x]),
+    [
+      [1, -18],
+      [2, 0],
+      [3, 18],
+    ],
+  );
+});
 test('an interior compass pin leads around a bulkhead, using the next traversable point', () => {
   const run = yard();
   run.step = 'breach';

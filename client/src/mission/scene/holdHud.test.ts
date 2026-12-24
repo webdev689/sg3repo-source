@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { HoldGate, HoldState } from '../../rules/mission.ts';
+import type { HoldGate, HoldState } from '../../rules/operation.ts';
 import { holdHint, holdOrders, holdPins } from './holdHud.ts';
 
 const gate = (x: number, z: number, diff: Partial<HoldGate> = {}): HoldGate => ({

@@ -317,6 +317,10 @@ impl Run {
 
     /// `hooks.save(profile)`, which the shell also keeps as its saved file unless it is practice.
     pub(crate) fn save(&mut self) {
+        // What a soldier keeps of a mission is not settled. Until it is, one changes nothing in the player's file.
+        if self.stage.lent {
+            return;
+        }
         self.events.push(Event::Save { profile: self.profile.json() });
         if !self.profile.practice {
             self.saved = self.profile.normalized();

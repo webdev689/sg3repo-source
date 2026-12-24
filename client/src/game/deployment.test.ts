@@ -22,7 +22,7 @@ globalThis.OffscreenCanvas = class {
   readonly getContext = () => stroke(this);
 } as unknown as typeof OffscreenCanvas;
 const { menuOf } = await import('./menuState.ts');
-const { askedHold, Deployment } = await import('./deployment.ts');
+const { askedMission, Deployment } = await import('./deployment.ts');
 const { landing } = await import('../mission/operations/landings.ts');
 
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
@@ -31,7 +31,7 @@ const FILE = { version: 3, alias: 'Mercer', save: 'pad', starter: 'Dorset' };
 const pen = {} as FieldG;
 
 const landed = (file: unknown = FILE) => {
-  const mission = new Deployment(missionFrom(MODULE), pen, askedHold('?operation=hold&seed=7031')!, file);
+  const mission = new Deployment(missionFrom(MODULE), pen, askedMission('?operation=hold&seed=7031')!, file);
   return { mission, first: mission.land(OPTIONS) };
 };
 
@@ -45,13 +45,32 @@ function until(mission: Sortie, input: MissionInput, done: (step: NonNullable<Re
 }
 
 test('an address asks for a hold by a place of the galaxy map or by a whole seed', () => {
-  assert.equal(askedHold('?operation=hold&seed=7031')!.seed, 7031);
-  assert.deepEqual(askedHold('?operation=hold&at=cairn/stone-choir&seed=1'), landing('cairn/stone-choir'));
-  assert.equal(askedHold('?operation=hold&at=aurum/crown-spar&seed=9')!.seed, 9, 'a gas giant has no ground');
-  assert.equal(askedHold('?operation=other&seed=7031'), undefined);
-  assert.equal(askedHold(''), undefined);
+  assert.equal(askedMission('?operation=hold&seed=7031')!.seed, 7031);
+  assert.deepEqual(askedMission('?operation=hold&at=cairn/stone-choir&seed=1'), landing('cairn/stone-choir'));
+  assert.equal(askedMission('?operation=hold&at=aurum/crown-spar&seed=9')!.seed, 9, 'a gas giant has no ground');
+  assert.equal(askedMission('?operation=other&seed=7031'), undefined);
+  assert.equal(askedMission(''), undefined);
   for (const odd of ['?operation=hold', '?operation=hold&seed=-1', '?operation=hold&seed=one'])
-    assert.ok(Number.isInteger(askedHold(odd)!.seed), odd);
+    assert.ok(Number.isInteger(askedMission(odd)!.seed), odd);
+});
+
+test('an address asks for open country at a difficulty, and never at one there is not', () => {
+  const level = (search: string) => askedMission('?operation=open&at=juniper/sower-fen' + search)!.level;
+  assert.deepEqual(['&level=3', '', '&level=9', '&level=-2', '&level=x'].map(level), [3, 0, 4, 0, 0]);
+  assert.equal(askedMission('?operation=hold&level=2&seed=1')!.level, undefined);
+});
+
+test('an open mission lands the soldier on its quietest ground, and its end counts the jobs done', () => {
+  const mission = new Deployment(missionFrom(MODULE), pen, askedMission('?operation=open&at=juniper/sower-fen')!, FILE),
+    { run } = mission.land(OPTIONS);
+  assert.equal(run.sortie!.jobs.length, 3);
+  assert.equal(run.sortie!.hunted, false);
+  const [machine] = run.sortie!.jobs;
+  assert.ok(mission.field.route!(run.p, machine!).length > 0, 'nothing leads to the machine');
+  const ended = { ...run, sortie: { ...run.sortie!, outcome: 'down' as const } };
+  assert.deepEqual(menuOf({} as Kit, 'defeat', ended, run.profile, { storable: true, online: false, discord: false }), {
+    ...{ kind: 'outcome', how: 'down', jobs: [0, 3], seconds: run.sortie!.t },
+  });
 });
 
 test('the soldier of the file lands as deployed, and a player with none lands armed all the same', () => {

@@ -30,11 +30,20 @@ export const earth: Record<Terrain, { bare: number; trail: number; shore: number
   crystal: { bare: 0x68594a, trail: 0x916649, shore: 0x655342, berm: 0x716047 },
   storm: { bare: 0x4f5361, trail: 0x6a6c7c, shore: 0x4b5268, berm: 0x5b5f6d },
 };
+/** Where the ground is trodden or built on, sample by sample: nothing loose lies or grows there. */
+export function worn(op: Operation) {
+  const { count, extent } = gridOf(op),
+    wear = isRegion(op) ? op.reserved.slice() : new Uint8Array(op.heights.length);
+  for (const line of op.trails)
+    for (const v of line) wear[Math.round((v.x + extent) / step) + count * Math.round((v.z + extent) / step)] = 1;
+  return wear;
+}
+
 export function paintField(op: Operation) {
   const { count, extent } = gridOf(op);
   const { heights: h, land, province: p } = op;
   const albedo = new Uint32Array(h.length);
-  const wear = isRegion(op) ? op.reserved.slice() : new Uint8Array(h.length);
+  const wear = worn(op);
   const mask = zones(op);
   const yards = isRegion(op) ? [...op.landmarks.filter((h) => h.kind !== 'platform'), ...op.outskirts] : [];
   const farm = isRegion(op) ? op.landmarks.find((h) => h.kind === 'village') : undefined;
@@ -56,8 +65,6 @@ export function paintField(op: Operation) {
   const shore = land.formation === 'Lava branches' ? earth.cinder.shore : coast,
     beds = bed === undefined ? p.land[4] : cast(p, bed),
     thicket = cast(p, 0x30483b);
-  for (const line of op.trails)
-    for (const v of line) wear[Math.round((v.x + extent) / step) + count * Math.round((v.z + extent) / step)] = 1;
   for (let j = 0; j < count; j++)
     for (let i = 0; i < count; i++) {
       const idx = i + j * count,

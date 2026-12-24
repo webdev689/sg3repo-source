@@ -2,6 +2,7 @@
 import type { MissionState } from '../rules/mission.ts';
 import { rescueFree, rescueStep } from './scene/rescueGuide.ts';
 import { unbriefed } from './scene/guidance.ts';
+import { tasksLeft } from './scene/sortieTasks.ts';
 import type { Edges } from './scene/screen.ts';
 import { stageOf } from '../platform/introStage.ts';
 
@@ -132,6 +133,13 @@ export class Wrist {
       return true;
     }
     if (key !== 'up' && key !== 'focusA' && key !== 'down' && key !== 'focusB') return false;
+    if (run.sortie) {
+      const task = tasksLeft({ ...run, sortie: run.sortie }, this.target)[key === 'up' || key === 'focusA' ? 0 : 1];
+      if (!task) return false;
+      this.tap = 0;
+      this.target = this.target === task.id - 1 ? -1 : task.id - 1;
+      return true;
+    }
     if (run.sites?.length !== 2 || unbriefed(run.step, run.furthestZ ?? run.p.z)) return false;
     const i = key === 'up' || key === 'focusA' ? 0 : 1;
     if (run.sites[i]?.linked) return false;

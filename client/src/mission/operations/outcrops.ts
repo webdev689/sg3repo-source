@@ -18,6 +18,8 @@ export function outcrops(
   range: number,
   id: number,
   distant = false,
+  /** Told of each boulder too large to step over, as the box it fills. */
+  boulder?: (rock: { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number }) => void,
 ) {
   const { count, extent } = gridOf(op);
   const r = random(id * 2731 + op.seed);
@@ -77,6 +79,7 @@ export function outcrops(
       const base = ice ? cast(p, 0x475864) : p.land[3],
         cap = ice ? cast(p, 0xd4dde3) : coal ? 0x443534 : p.land[4];
       const phase = tilt + r() * 0.57;
+      boulder?.({ x: x + (top * lean) / 2, y: y + top / 2, z, w: width * 1.7, h: top, d: depth * 1.7, yaw: 0 });
       const ring = layers.map((f, j) =>
         Array.from({ length: n }, (_, v): Point => {
           const a = (v * tau) / n + phase,

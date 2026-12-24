@@ -45,7 +45,7 @@ import type { Platform } from '../platform/platform.ts';
 import { loadMission, type MissionInput, type MissionOptions } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
 import { DeckCompany } from './deckCompany.ts';
-import { askedHold, type Step } from './deployment.ts';
+import { askedMission, type Step } from './deployment.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming } from './homecoming.ts';
@@ -134,11 +134,11 @@ export async function runGame(
     throw error;
   });
 
-  const hold = askedHold(platform.search);
+  const bound = askedMission(platform.search);
   const missions = new MissionRoute(platform, () =>
     Promise.all([loadMission(), renderer(device, () => layers.world, stamps, true)]),
   );
-  if (hold) await missions.prepare();
+  if (bound) await missions.prepare();
   const place = placeOf(platform.search);
   const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
   // Before the room is joined: a sign-in with Discord says whose commanders it is joined with.
@@ -342,7 +342,7 @@ export async function runGame(
   let started = false;
   link.onStart(({ saved, seed, options }) => {
     // The opening's start, as the title's, is for a commander to be chosen, but for a mission the address asked for.
-    const next = started ? shell.next : platform.begun && hold === undefined ? 'choose' : null;
+    const next = started ? shell.next : platform.begun && bound === undefined ? 'choose' : null;
     // Joined as whoever this browser is now.
     social?.read();
     let file: unknown = null;
@@ -376,8 +376,8 @@ export async function runGame(
     else if (next) shell.begin();
     if (started) return;
     started = shell.initialized = true;
-    if (hold && missions.state === 'ready') {
-      const first = missions.begin(hold, file).land(handed);
+    if (bound && missions.state === 'ready') {
+      const first = missions.begin(bound, file).land(handed);
       landed(first, first.odds);
     }
     platform.menus({ kind: 'loading', loading: null });

@@ -2,6 +2,7 @@
 // file and settings, the 2D layer and the world's renderer, and how the player is playing. `setFrame` binds them for
 // the frame, and every scene module reads them by the names the reference gives them, so each line still reads as
 // the line it came from. The run's own questions (`near`, `outside`, `readTag`) are asked here, of the bound run.
+import type { GroundChart } from '../operations/groundChart.ts';
 import type { Aboard } from '../keel/keel.ts';
 import type { Wrist } from '../wrist.ts';
 import type { Camera, G } from '../render/g.ts';
@@ -31,6 +32,8 @@ export interface Film {
  *  `setTransform(2,0,0,2,0,0)`, smoothing off. */
 export type Ctx = OffscreenCanvasRenderingContext2D;
 
+type Place = { readonly x: number; readonly z: number };
+
 /** A mission's own ground, in place of the wreck and the yard. */
 export interface Field {
   height(x: number, z: number): number;
@@ -38,6 +41,10 @@ export interface Field {
   readonly solids: readonly Readonly<Record<'x' | 'z' | 'w' | 'd' | 'yaw', number>>[];
   /** Whether the solid at `index` still stands. */
   stands(index: number): boolean;
+  /** Open country from above, for the wrist map: a held place's walls are map enough. */
+  readonly chart?: GroundChart | undefined;
+  /** The corners of the way on foot between two points, over open country. */
+  route?(from: Place, to: Place): [x: number, z: number][];
   /** Draws it from `cam` at the mission's time `t`, with `also` standing on it. */
   draw(cam: Camera, t: number, steady: boolean, also: () => void): void;
 }

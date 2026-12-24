@@ -12,6 +12,7 @@ import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { pauseContext, type Deployment } from '../platform/missionAccess.ts';
 import { tagAction } from '../mission/records.ts';
+import { missionOf } from '../mission/scene/missionHud.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
@@ -21,7 +22,7 @@ import { wardrobeOf } from '../platform/wardrobe.ts';
 
 /** Where the player plays, as the canvas's name says it. */
 export function playedAt(run: FieldRun | null) {
-  if (run?.hold) return 'mission';
+  if (run && missionOf(run)) return 'mission';
   if (run?.profile.drill) return 'drill';
   return run && stageOf(run.step).screen === 'hub' ? 'orbit' : 'raum';
 }
@@ -185,7 +186,7 @@ export function pausedOf(
     live: live.length,
     linked,
     ...(intake && { intake }),
-    ...(run.hold && { place: 'Walled place' }),
+    ...(missionOf(run) && { place: run.hold ? 'Walled place' : 'Open country' }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
     mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
@@ -235,6 +236,10 @@ export function menuOf(
   if (run.hold?.outcome) {
     const { outcome: how, core, t: seconds } = run.hold;
     return { kind: 'outcome', how, machine: Math.ceil((core.hp / core.full) * 100), seconds };
+  }
+  if (run.sortie?.outcome) {
+    const { outcome: how, jobs, t: seconds } = run.sortie;
+    return { kind: 'outcome', how, jobs: [jobs.filter(({ state }) => state === 'done').length, jobs.length], seconds };
   }
   switch (kind) {
     case 'foundry':

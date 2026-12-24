@@ -10,3 +10,11 @@ test("each end of a mission says which it was, the machine's state and the time,
   assert.match(card('out'), /Machine 48% · 7:05/);
   assert.match(card('down'), /id="retry" class="primary".*id="finish"/);
 });
+
+test('an open mission says how many of its jobs were done in place of the machine', () => {
+  const card = (how: 'out' | 'left' | 'down', done: number) =>
+    outcomeCard({ kind: 'outcome', how, jobs: [done, 3], seconds: 61 });
+  assert.match(card('out', 3), /dialogTitle">Mission complete<.*Jobs 3\/3 · 1:01/s);
+  assert.match(card('left', 3), /Every job is done, but the transmat left without you/);
+  assert.match(card('down', 1), /dialogTitle">Soldier down<.*Jobs 1\/3/s);
+});

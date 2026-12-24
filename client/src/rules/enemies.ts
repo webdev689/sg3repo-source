@@ -94,7 +94,7 @@ export interface MissionEnemy extends SoldierState {
   readonly bladeCut?: BladeCut;
   readonly flicker?: FlickerState;
   readonly wounds?: readonly { readonly born: number; readonly j: number }[];
-  readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier';
+  readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier' | 'nest';
   readonly rank: Rank;
   readonly x: number;
   readonly z: number;

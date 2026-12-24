@@ -7,7 +7,7 @@ import type { Ctx } from './frame.ts';
 import type { Edges } from './screen.ts';
 import { angle, clamp } from './shared.ts';
 import { firstContact } from './contactHud.ts';
-import { holdPins } from './holdHud.ts';
+import { missionOf, missionPins } from './missionHud.ts';
 import { launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transit } from './guidance.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { passage, routeLength, transitTurn } from './passage.ts';
@@ -42,8 +42,8 @@ export function navigation(run: Run, target = -1, drill = false) {
   let ready = false;
   const result = () => ({ pending, current, ready, waypoints, live, boss });
   if (rescueStep(run) || firstContact(run) || run.dead || s === 'orbit') return result();
-  if (run.hold) {
-    waypoints.push(...holdPins(run));
+  if (missionOf(run)) {
+    waypoints.push(...missionPins(run, target));
     return result();
   }
 
@@ -119,12 +119,19 @@ export function pins(yaw: number, waypoints: readonly Waypoint[]) {
       return { ...point, stem, x: stem, turn: Math.abs(offset) > extent ? Math.sign(offset) : 0 };
     })
     .sort((a, b) => a.stem - b.stem || a.turn - b.turn || a.id - b.id);
-  // Two stations can share the same doorway. Keep the pair centered on that
+  // Places can share the same doorway or lie one behind another. Keep those centered on their
   // bearing until they part, reserving the outside edge for the turn cue.
-  const [a, b] = marks;
-  if (a && b && b.x - a.x < spacing) {
-    a.x = clamp(Math.round((a.stem + b.stem - spacing) / 2), -span, span - spacing);
-    b.x = a.x + spacing;
+  const crowds: (typeof marks)[] = [];
+  for (const mark of marks) {
+    let crowd = [mark];
+    for (let left; (left = crowds.at(-1)) && crowd[0]!.x - left.at(-1)!.x < spacing; crowds.pop()) {
+      crowd = [...left, ...crowd];
+      const wide = spacing * (crowd.length - 1),
+        middle = crowd.reduce((sum, { stem }) => sum + stem, 0) / crowd.length,
+        first = clamp(Math.round(middle - wide / 2), -span, span - wide);
+      crowd.forEach((each, i) => (each.x = first + i * spacing));
+    }
+    crowds.push(crowd);
   }
   return marks;
 }

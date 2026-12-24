@@ -2,7 +2,8 @@ import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { ArmoryState, BladeState } from '../platform/armory.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { BladeCut, FlickerState, Rank, SoldierState } from '../rules/enemies.ts';
-import type { HoldState, IntroFile, LandState, MissionState, RackState, RescueState } from '../rules/mission.ts';
+import type { IntroFile, MissionState, RackState, RescueState } from '../rules/mission.ts';
+import type { HoldState, LandState, SortieState } from '../rules/operation.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
 // one part the rules do not make: they send a burst, and the page makes its particles (`scene/burst.ts`).
@@ -53,7 +54,7 @@ export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | 'Gatling';
 export type Action = 'idle' | 'fire' | 'reload' | 'equip' | 'throw' | 'frag';
 
 /** A hostile's kind; `fallen` is a lost team member's body, drawn but never spawned. */
-export type Kind = 'skitter' | 'husk' | 'bulwark' | 'fallen' | 'soldier';
+export type Kind = 'skitter' | 'husk' | 'bulwark' | 'fallen' | 'soldier' | 'nest';
 
 /** The player: where they stand and look, and their health and stamina. */
 export interface Player {
@@ -299,6 +300,7 @@ export interface Run {
   rack?: RackState;
   land?: LandState;
   hold?: HoldState;
+  sortie?: SortieState;
   /** Scoped to the controlled actor, independent of the roster and inspected stack. */
   readonly utility?: FieldUtility;
   readonly utilityConfirmation?: UtilityConfirmation;

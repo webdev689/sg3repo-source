@@ -17,7 +17,7 @@ export const ease = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 export const factionKeys = ['Crimson', 'Jovian', 'Saturnian', 'Dorset'] as const;
 
 /** Each kind's height, metres. */
-export const enemySize = { soldier: 1.85, skitter: 1.2, husk: 2.35, bulwark: 4.6, fallen: 1.5 };
+export const enemySize = { soldier: 1.85, skitter: 1.2, husk: 2.35, bulwark: 4.6, fallen: 1.5, nest: 1.5 };
 
 /** How many times its kind's height one stands: a Miniboss is a quarter larger (`crates/mission/src/rank.rs`). */
 export const stature = (e: Pick<Host, 'rank'>) => (e.rank === 'miniboss' ? 1.25 : 1);
