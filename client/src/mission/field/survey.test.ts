@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { basis, project } from '../render/geometry.ts';
 import { survey } from './survey.ts';
-import { fronts, combatant, facing, hipSocket } from './fronts.ts';
+import type { FieldAtlas } from '../crew/fieldAtlas.ts';
+import type { G, Picture } from '../render/g.ts';
+import { fronts, combatant, facing, hipSocket, firefight } from './fronts.ts';
 import { height } from './ground.ts';
 import { airframe } from './conflict.ts';
 
@@ -132,5 +134,40 @@ test('the four fireteams trigger on their own exposure and project the planted h
         }
       }
     }
+  }
+});
+
+test('every firefight casts its active weapon and stride over the terrain, with a separate contact at its boots', () => {
+  const atlas = {} as Picture;
+  const rows: Parameters<G['tile']>[] = [];
+  const light: Parameters<G['cast']>[] = [];
+  const boots: Parameters<G['contact']>[] = [];
+  const g = {
+    cam: { yaw: 0.5 },
+    project: () => ({ depth: 5, k: 12 }),
+    tile: (...args: Parameters<G['tile']>) => rows.push(args),
+    cast: (...args: Parameters<G['cast']>) => light.push(args),
+    contact: (...args: Parameters<G['contact']>) => boots.push(args),
+    glow() {},
+    rod() {},
+  } as unknown as G;
+  firefight(g, atlas, 1.2, { socket: () => [42, 38] } as unknown as FieldAtlas);
+  assert.equal(
+    light.length,
+    fronts.reduce((n, f) => n + f.units, 0),
+  );
+  assert.equal(boots.length, light.length);
+  for (const [i, [page, x, y, z, , , uv]] of light.entries()) {
+    assert.equal(page, atlas);
+    assert.ok(uv && uv !== 'fall');
+    const crop = rows[i]![5]!;
+    assert.equal(uv[0], crop[0]);
+    assert.equal(uv[2], crop[2]);
+    assert.equal(Math.floor(uv[1] * 4), Math.floor(crop[1] * 4));
+    assert.equal(y, rows[i]![3][1]);
+    const [a, b, c, , , , sole] = boots[i]!;
+    assert.deepEqual([a, b, c], [x, height(x, z) + 0.021, z]);
+    assert.equal(sole?.[0], atlas);
+    assert.equal(sole?.[2], crop[1] * 32 * 80 + 72);
   }
 });

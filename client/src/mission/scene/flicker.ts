@@ -325,6 +325,7 @@ export function drawFlicker(
   // actual deck contact, independent of the ordinary Husk death variant.
   const age = dead ? e.age - flickerGround(e) + Hostiles.groundAt('husk', e.id) : 0;
   Hostiles.shadow(g, 'husk', x, y, z, tall, dead, dead ? 'death' : null, age, e.id);
+  g.cast(cel.picture, x, y - 24 * unit, z, 160 * unit, 112 * unit);
   g.sprite(picture, x, y - 24 * unit, z, 160 * unit, 112 * unit, dead ? y + 0.046 : undefined);
 
   if (clip === 'shift') {

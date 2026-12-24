@@ -1,9 +1,14 @@
 // Background soldiers are the same native 96×80 cells used by the player rig. Rows are the eight
 // facings of each team, columns the ready pose, ten shot cels, then twelve 80 ms walking steps.
+import { RAUM_MOON } from '../../platform/skyCatalog.ts';
 import type { FieldAtlas } from '../crew/fieldAtlas.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import { height } from './ground.ts';
 import { atan2, cos, floor, lerpPoint, min, round, sin, tau, type V } from './kit.ts';
+
+// From the sun down to the deck, in the same convention as the lens.
+// Use the current stride and action viewed from here even as the camera turns.
+export const lightYaw = atan2(-RAUM_MOON.sun[0], RAUM_MOON.sun[2]);
 
 export const fronts = [
   // The survey flies low over this line. The same purple Dorset armour
@@ -94,13 +99,14 @@ export function firefight(g: G, atlas: Picture, t: number, rig: FieldAtlas) {
           (cel + 1) / 23,
           (row + 1) / 32,
         ]);
-        g.quad(
-          [x - 0.41, y + 0.025, z - 0.18],
-          [x + 0.4, y + 0.025, z - 0.18],
-          [x + 0.52, y + 0.025, z + 0.12],
-          [x - 0.35, y + 0.025, z + 0.12],
-          '#28252b',
-        );
+        const litRow = team * 8 + facing(target.x - x, target.z - z, lightYaw);
+        g.cast(atlas, x, y - 8 * unit, z, 96 * unit, 80 * unit, [
+          cel / 23,
+          litRow / 32,
+          (cel + 1) / 23,
+          (litRow + 1) / 32,
+        ]);
+        g.contact(x, y + 0.021, z, 21 * unit, 0.29, 1, [atlas, cel * 96 + 48, row * 80 + 72]);
       }
       if (shot < 0 || shot > 0.37) continue;
       const hit: V = [target.x, height(target.x, target.z) + 0.86, target.z];

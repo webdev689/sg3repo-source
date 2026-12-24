@@ -29,6 +29,8 @@ export function room(g: G, shift: number): G {
     rod: (p, q, ...args) => g.rod(translate(p), translate(q), ...args),
     tile: (canvas, p, q, r, s, uv) => g.tile(canvas, translate(p), translate(q), translate(r), translate(s), uv),
     sprite: (canvas, x, y, z, ...args) => g.sprite(canvas, x, y, z + shift, ...args),
+    cast: (canvas, x, y, z, ...args) => g.cast(canvas, x, y, z + shift, ...args),
+    contact: (x, y, z, ...args) => g.contact(x, y, z + shift, ...args),
     glow: (x, y, z, ...args) => g.glow(x, y, z + shift, ...args),
   };
 }

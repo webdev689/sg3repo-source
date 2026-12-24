@@ -19,14 +19,16 @@ export interface Basis {
 export interface Bucket {
   readonly plain: number[];
   readonly glow: number[];
+  readonly contact: Map<Picture | null, number[]>;
+  readonly cast: Map<Picture, number[]>;
   readonly sprite: Map<Picture, number[]>;
   readonly tile: Map<Picture, number[]>;
   /** Poses alone. The mesh's own vertices live outside the frame and its batches. */
   models?: Map<Model, number[]>;
 }
 
-/** What the shader does with a run of vertices: 0 plain, 1 tile, 2 sprite, 5 glow (4, the sky, is never packed). */
-export type Mode = 0 | 1 | 2 | 5;
+/** Vertex modes: 0 plain, 1 tile, 2 sprite, 3 contact, 5 glow, 7 caster. The sky is never packed. */
+export type Mode = 0 | 1 | 2 | 3 | 5 | 7;
 
 /** One draw of a batch: its mode, its picture, and its first vertex and count. */
 export interface Spec {
@@ -160,7 +162,7 @@ export function modelVisible(mesh: Model, planes: Plane[], row: number[], at: nu
 
 /** An empty bucket. */
 export function bucket(): Bucket {
-  return { plain: [], glow: [], sprite: new Map(), tile: new Map() };
+  return { plain: [], glow: [], contact: new Map(), cast: new Map(), sprite: new Map(), tile: new Map() };
 }
 
 /** Group the vertices of one picture or the poses of one model together. */
@@ -337,7 +339,9 @@ export function pack(o: Bucket, spare: Float32Array | null = null): Packed {
   add(0, null, o.plain);
   for (const [c, a] of o.tile) add(1, c, a);
   for (const [c, a] of o.sprite) add(2, c, a);
+  for (const [c, a] of o.contact) add(3, c, a);
   add(5, null, o.glow);
+  for (const [c, a] of o.cast) add(7, c, a);
   const data =
     spare && spare.length >= count ? spare : new Float32Array(spare ? Math.max(count, spare.length * 2) : count);
   let at = 0;

@@ -23,6 +23,14 @@ export const relief = (x: number, z: number) => grade(x, z) - craterDepth(x, z);
 export const groundAt = (x: number, z: number) =>
   (field ? 0 : 0.12 * clamp(2 * (2.75 - hypot(x, z + 101)))) || relief(x, z);
 
+/** `groundAt`, where the open ground is uneven within `radius` of a mark laid on it. */
+export const rising = (x: number, z: number, radius: number) =>
+  field ||
+  hypot(x, z + 101) < 2.75 + radius ||
+  run.craters.some((pit) => hypot(x - pit.x, z - pit.z) < pit.radius + radius)
+    ? groundAt
+    : undefined;
+
 /** How high a soldier's picture lies: over any blood, and over all the ground it covers. A crater only digs down, so
  *  the highest is the soil it left alone, and near the pad the pad. */
 export const lying = (x: number, z: number) => grade(x, z) + (!field && hypot(x, z + 101) < 4 ? 0.12 : 0) + 0.046;
