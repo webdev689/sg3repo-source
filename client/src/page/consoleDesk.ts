@@ -90,6 +90,8 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
     void carry({ desk: 'mastery', order: { revision: board.revision, variant: chosen.variant } }, () => {
       board = read();
       present('gun');
+      // Another full bar is claimed by the same button.
+      listing.querySelector<HTMLElement>('#cnMaster:enabled')?.focus({ preventScroll: true });
       sound('court.buy');
       notify(`${name} mastery is now level ${chosen.mastery.level + 1}.`);
     });
