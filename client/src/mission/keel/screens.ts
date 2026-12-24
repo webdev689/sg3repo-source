@@ -93,7 +93,7 @@ export function screenShip(
   for (const [x, y, a, b, tier] of [
     [151, 39, 118, 18, bridge],
     [113, 88, 74, 112, bays],
-    [212, 60, 229, 26, drives],
+    [212, 60, 233, 94, drives],
   ] as const) {
     const dy = b < y ? -1 : 1,
       dx = a < x ? -1 : 1;

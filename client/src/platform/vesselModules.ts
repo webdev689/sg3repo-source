@@ -12,9 +12,9 @@ export const modules = [
     name: 'Bays',
     opens: 'vehicles and equipment',
     adds: [
-      'A cargo bay under the hull, and a second tug in the hangar.',
-      'A second cargo bay toward the bow, and a hoist over the rover’s berth.',
-      'A third cargo bay toward the drives, and another tug between the berths.',
+      'A cargo bay under the hull, and a tug with its hoist in the hangar.',
+      'A second cargo bay toward the bow, and a hoist for the rover.',
+      'A third cargo bay toward the drives, and a second tug.',
     ],
   },
   {
