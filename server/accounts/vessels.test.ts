@@ -67,7 +67,11 @@ test('one who is not in the Company, or no longer, is let go from its vessel', a
 test('the vessel is that of the commander its leader has aboard, else the one they played last', async () => {
   const { keep, play, says } = await company();
   assert.equal((await says(['Ben', 0])).vessel, null, 'they have none');
-  await keep('Ada', 0, file('Night Heron', 3, 'Jovian', true, { modules: 5, ordnance: { panther: 2, meerkatCannon: 1 } }));
+  await keep(
+    'Ada',
+    0,
+    file('Night Heron', 3, 'Jovian', true, { modules: 5, ordnance: { panther: 2, meerkatCannon: 1 } }),
+  );
   await keep('Ada', 2, file('Grey Tern', 1));
   await keep('Ada', 3, file('Unflown', 1, null, false));
   await keep('Ben', 0, file('Not This One', 2));

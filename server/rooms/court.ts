@@ -138,7 +138,7 @@ export function openCourtDoor(places = COURT_PLACES, vessel: () => Vessel | null
         whose &&
         Ship.createVessel(
           builder,
-          ...[builder.createString(whose.name), whose.livery, mark, whose.modules, whose.hangar] as const,
+          ...([builder.createString(whose.name), whose.livery, mark, whose.modules, whose.hangar] as const),
         );
       People.startPeople(builder);
       People.addPeople(builder, all);
