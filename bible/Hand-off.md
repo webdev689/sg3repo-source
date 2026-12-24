@@ -105,7 +105,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   alone refills ordnance weapons, and the Flamethrower are on one private page, and the owner approved the Flamethrower
   ([[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
   [[What the Flamethrower Still Needs Settled]]). The Lobber, a grenade launcher, came next: it is on its own private
-  page and the owner has yet to say how it plays ([[The Lobber Is an Ordnance Weapon, in Full Detail]],
+  page, approved but for which fuse it keeps ([[The Lobber Is an Ordnance Weapon, in Full Detail]],
   [[What the Lobber Still Needs Settled]]). The owner had both weapons gone over from outside, and every later one
   follows [[Weapon Perspective]]. The Panther and the Meerkat are in the intro's finale, though no player calls one down
   or drives one yet; none of the others is in the game. How they go in is talked through once all are developed:

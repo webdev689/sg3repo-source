@@ -23,7 +23,12 @@ Asked for the next piece of ordnance, once the Flamethrower was locked in:
   the owner said, meaning third person and the Lobber.
 - Only the Ordnance Pack refills it ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
 
-It is on its own private page, and the owner has yet to say how it plays.
+With both weapons redrawn on the soldier and the Lobber's aimed view put right, the owner approved the result:
+
+> "Much better. Lock it in"
+
+That locks the Lobber as it stands on its private page on 24 December. The page has both fuses, and whether it keeps
+both is still the owner's to say ([[What the Lobber Still Needs Settled]]).
 
 ## Every detail, moment by moment
 

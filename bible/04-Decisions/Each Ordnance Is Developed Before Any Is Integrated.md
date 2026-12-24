@@ -25,7 +25,7 @@ The kinds are the [[Game Design]]'s.
 | Kind | Developed |
 | --- | --- |
 | Supply drops | Field supplies, in the game |
-| Equipment drops | The Gatling and the Boost Pack, in the game. The Flamethrower, approved, and the Ordnance Pack are on their private page, and the Lobber is on its own |
+| Equipment drops | The Gatling and the Boost Pack, in the game. The Flamethrower, approved, and the Ordnance Pack are on their private page, and the Lobber, approved too, is on its own |
 | Airstrikes | The Kinetic strike, in the game. Strike and Strafe, both the Fletcher's, are on their private pages |
 | Vehicles | The Panther and the Meerkat's three types, on their private pages; the Panther and the Meerkat Cannon in the game too, in the intro ([[Vehicles]]) |
 | Heavy orbital support | None yet |
