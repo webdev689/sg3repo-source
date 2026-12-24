@@ -1,0 +1,83 @@
+// The vessel's armory as the crew console hands it out: every gun the crew owns and who carries it. A gun moves with
+// its own level, perks and upgrades. Nothing here is paid for.
+import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
+import { roll } from './recruitIdentity.ts';
+import type { RecruitFaction, Roster } from './recruitRoster.ts';
+import { recruitFile, type RecruitStore } from './recruitSave.ts';
+import { starfarerRecord, type Starfarer } from './starfarer.ts';
+
+export interface GearOrder {
+  readonly revision: string;
+  /** The Starfarer to arm, and the gun they are to carry. */
+  readonly id: string;
+  readonly gun: string;
+}
+export interface CrewGun {
+  readonly id: string;
+  readonly variant: number;
+  /** The Starfarer who carries it, or none. */
+  readonly carrier: string | null;
+  readonly weapon?: MarketWeapon;
+}
+export interface GearBoard {
+  readonly pledge: RecruitFaction | null;
+  readonly berths: number;
+  /** Those aboard, the squad first. */
+  readonly crew: readonly Starfarer[];
+  readonly guns: readonly CrewGun[];
+  readonly stores: { readonly frags: number; readonly patches: number };
+  readonly revision: string;
+}
+const stale = 'The crew’s gear changed. Review it and choose again.';
+
+const aboard = ({ soldiers }: Roster) =>
+  soldiers.filter((person) => person.status === 'active' || person.status === 'loan');
+/** A loan's gun goes back to the faction with them, so it is no one else's to carry. */
+const armory = ({ guns }: Roster) => guns.filter((gun) => gun['lost'] === false && !gun['loan']);
+
+function board(crew: Roster): GearBoard {
+  const people = aboard(crew);
+  const place = ({ id }: { id: string }) => (crew.squad.indexOf(id) + 5) % 5;
+  const sorted = [...people].sort((first, second) => place(first) - place(second));
+  return {
+    pledge: crew.faction,
+    berths: crew.berths,
+    crew: sorted.flatMap((person) => starfarerRecord(person, crew.commander) ?? []),
+    guns: armory(crew).map((gun) => {
+      const weapon = gunRecord(gun);
+      const carrier = people.find((person) => person.weapon === gun.id)?.id ?? null;
+      return { id: gun.id, variant: gun['type'] as number, carrier, ...(weapon && { weapon }) };
+    }),
+    stores: { frags: crew.market?.frags ?? 0, patches: crew.market?.patches ?? 0 },
+    revision: String(roll(JSON.stringify([crew.guns, people, crew.squad, crew.market]))),
+  };
+}
+
+/** What the commander's crew has aboard, or null for one with no crew, after `order` where one is given: the gun goes
+ *  to its Starfarer, and whoever carried it takes the one they had. */
+export function gearDesk(open: () => RecruitStore, commander: string, order?: GearOrder): GearBoard | null {
+  const file = recruitFile(open, commander);
+  const { crew } = file;
+  if (!crew) return null;
+  const shown = board(crew);
+  if (!order) return shown;
+  if (order.revision !== shown.revision) throw Error(stale);
+  const person = crew.soldiers.find(({ id, status }) => id === order.id && status === 'active');
+  if (!person) throw Error('Only your own Starfarers can be equipped.');
+  const gun = armory(crew).find(({ id }) => id === order.gun);
+  if (!gun) throw Error('That weapon is not in your armory.');
+  if (person.weapon === gun.id) return shown;
+  const other = crew.soldiers.find(({ weapon }) => weapon === gun.id);
+  const former = crew.guns.find(({ id }) => id === person.weapon);
+  const issue = (copy: typeof gun, to: typeof person) => {
+    to.weapon = copy.id;
+    copy.history.unshift('Assigned to ' + to.name + ' “' + to.call + '”.');
+  };
+  if (other) {
+    other.weapon = '';
+    if (former) issue(former, other);
+  }
+  issue(gun, person);
+  file.write(crew);
+  return board(crew);
+}

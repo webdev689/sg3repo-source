@@ -21,8 +21,9 @@ Stargrim, the owner's game. Everything about it is in the Obsidian vault `bible/
 - **Done means `cargo xtask check` passes in CI on the pull request's head**
   (`bible/05-Procedures/Running the Checks.md`). Before a push, run `cargo xtask repo` and the tests of what changed;
   the toolkit's push guard refuses a push whose quick checks fail.
-- **A pull request for each change.** Claude merges it into `main` once CI passes on its head, without asking
-  (`bible/04-Decisions/Claude Merges and Deploys Without Asking.md`).
+- **A pull request for each change.** Claude merges it into `main` once CI passes on its head with the latest `main` in
+  it, without asking (`bible/04-Decisions/Claude Merges and Deploys Without Asking.md`). If `main` has moved, bring it
+  into the branch and let CI pass again first.
 - **Verify before claiming.** Say "tested offline" or "tested live"; reproduce a cause before stating it, else call it
   unchecked.
 - **The repository is public.** No keys, tokens or personal details in any file or commit; keys live only in the

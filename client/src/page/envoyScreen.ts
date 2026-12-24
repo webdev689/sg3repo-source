@@ -13,6 +13,8 @@ import { factions } from '../../../shared/crew/portrait.ts';
 import { inspectRecruitBoard, type RecruitBoard } from '../../../shared/crew/recruitDesk.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import type { PanelCue } from './panelSound.ts';
+import { consoleDesk } from './consoleDesk.ts';
+import { consoleStage, consoleStyle } from './consolePanel.ts';
 import type { CrewBook } from './crewBook.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 import { inspect } from './inspect.ts';
@@ -39,9 +41,10 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   else root.dataset['faction'] = faction;
   root.toggleAttribute('data-steady', data.steady);
   root.toggleAttribute('data-large-captions', !!data.largeCaptions);
-  root.innerHTML = envoyStage(data);
+  root.toggleAttribute('data-console', !!data.console);
+  root.innerHTML = data.console ? consoleStage(data) : envoyStage(data);
   const style = document.createElement('style');
-  style.textContent = envoyStyle + (counter ? marketStyle : '');
+  style.textContent = envoyStyle + (counter || data.console ? marketStyle : '') + (data.console ? consoleStyle : '');
   root.append(style);
   const stage = document.getElementById('stage') ?? document.body;
   const origin = document.activeElement;
@@ -74,12 +77,14 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     choose({ kind: 'envoy', action: 'leave' });
   }
   get('#evExit').onclick = leave;
-  get('#evTalk').onclick = () => {
-    if (!data.lines.length) return;
-    line = (line + 1) % dialogue.lines.length;
-    get('#evTalk').innerHTML = greeting(dialogue, line);
-    choose({ kind: 'envoy', action: 'next' });
-  };
+  const talk = root.querySelector<HTMLButtonElement>('#evTalk');
+  if (talk)
+    talk.onclick = () => {
+      if (!data.lines.length) return;
+      line = (line + 1) % dialogue.lines.length;
+      talk.innerHTML = greeting(dialogue, line);
+      choose({ kind: 'envoy', action: 'next' });
+    };
   function clock() {
     if (board) get('time').textContent = deskTime(board.resetsAt, Date.now());
   }
@@ -115,13 +120,16 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       if (message) notify(message);
     } catch (error) {
       board = undefined;
-      access.textContent = '';
-      openModal()?.close();
-      listing.innerHTML = '<p class="evProblem" role="alert"></p><button type="button" id="evRetry">Retry</button>';
-      get('.evProblem').textContent = error instanceof Error ? error.message : 'Crew records unavailable.';
-      get('#evRetry').onclick = start;
-      get('#evExit').focus();
+      fail(error);
     }
+  }
+  function fail(error: unknown) {
+    access.textContent = '';
+    openModal()?.close();
+    listing.innerHTML = '<p class="evProblem" role="alert"></p><button type="button" id="evRetry">Retry</button>';
+    get('.evProblem').textContent = error instanceof Error ? error.message : 'Crew records unavailable.';
+    get('#evRetry').onclick = start;
+    get('#evRetry').focus();
   }
   function commit(action: DeskAction) {
     if (board?.pledge !== faction) return;
@@ -349,6 +357,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
             })
             .catch((error) => {
               loading = false;
+              stock = undefined;
               if (root.isConnected) fail(error);
             });
           return;
@@ -372,17 +381,9 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
         present(Math.max(0, prior));
         if (message) notify(message);
       } catch (error) {
+        stock = undefined;
         fail(error);
       }
-    }
-    function fail(error: unknown) {
-      stock = undefined;
-      access.textContent = '';
-      openModal()?.close();
-      listing.innerHTML = '<p class="evProblem" role="alert"></p><button id="evRetry" type="button">Retry</button>';
-      get('.evProblem').textContent = error instanceof Error ? error.message : 'Stock unavailable.';
-      get('#evRetry').onclick = start;
-      get('#evRetry').focus();
     }
     let loading = false;
     return {
@@ -400,7 +401,10 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       },
     };
   }
-  const shop = counter ? marketCounter(counter) : undefined;
+  const closeModal = () => openModal()?.close();
+  const shop = counter
+    ? marketCounter(counter)
+    : data.console && consoleDesk({ root, listing, data, crew, sound, notify, closeModal, carry, fail });
   function refresh() {
     if (shop) return shop.refresh();
     if (!board) return;

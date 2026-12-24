@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CrewOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner, type CommanderFile } from '../../shared/crew/crewOwner.ts';
+import { gearDesk } from '../../shared/crew/gearDesk.ts';
 import { marketKey } from '../../shared/crew/market.ts';
 import { marketDesk } from '../../shared/crew/marketDesk.ts';
 import { inspectRecruitBoard } from '../../shared/crew/recruitDesk.ts';
@@ -50,7 +51,12 @@ async function world(kept: CommanderFile | null = file) {
     const shop = marketDesk(page(body), 'Mariner', counter, made.clock.now);
     return { desk: 'market', id: counter, order: { revision: shop.revision, key: marketKey(shop.items[0]!.item) } };
   };
-  return { ...made, id, token, save, arrive, crew, hiring, buying };
+  /** Arms the first aboard with the second's gun. */
+  const arming = (body: unknown): CrewOrder => {
+    const { revision, crew: people, guns } = gearDesk(page(body), 'Mariner')!;
+    return { desk: 'gear', order: { revision, id: people[0]!.id, gun: guns[1]!.id } };
+  };
+  return { ...made, id, token, save, arrive, crew, hiring, buying, arming };
 }
 
 test('a commander has a crew from their foundry on: their survivor aboard, and what their missions paid', async () => {
@@ -99,6 +105,19 @@ test('a page sets no price: free offers it was not given, and orders from outsid
   assert.equal((await crew()).body['crew'], before);
   for (const bad of [null, 'hire', { desk: 'recruit' }]) assert.equal((await crew(bad)).status, 400);
   for (const slot of [undefined, 4, '0']) assert.equal((await crew(undefined, slot ?? null)).status, 400);
+});
+
+test('gear is handed out aboard, outside the city, and never made', async () => {
+  const { crew, hiring, arming, clock } = await world();
+  const two = (await crew(hiring((await crew()).body['crew']))).body['crew'];
+  clock.now += PLACE_MS;
+  const { crew: armed, refused } = (await crew(arming(two))).body;
+  assert.equal(refused, null);
+  const carried = (body: unknown) => (JSON.parse(body as string) as Roster).soldiers.map(({ weapon }) => weapon);
+  assert.deepEqual(carried(armed), carried(two).reverse());
+  assert.equal(wallet(armed), wallet(two));
+  const nothing = { desk: 'gear', order: { revision: '', id: 's1-1' } };
+  assert.equal((await crew(nothing)).status, 400);
 });
 
 test("a crew goes with its commander, whose slot's next one starts with none of it", async () => {

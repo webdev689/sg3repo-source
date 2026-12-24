@@ -13,11 +13,11 @@ export const icon = (path: string) =>
 export const coin = lootIcon({ kind: 'credits', tier: 0 });
 const pin = icon('M11 3l10 10M13 5l-6 5-3 1 9 9 1-3 5-6M8 16l-6 6');
 export const clock = icon('M4 3v3h3M5 6a9 9 0 1 1-2 10M12 7v6l3 1');
-const location = icon('M12 21C9 17 5 13 5 9a7 7 0 0 1 14 0c0 4-4 8-7 12ZM10 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0');
+export const location = icon('M12 21C9 17 5 13 5 9a7 7 0 0 1 14 0c0 4-4 8-7 12ZM10 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0');
 const plus = icon('M12 5v14M5 12h14');
 export const chevron = icon('m8 5 7 7-7 7');
 export const tick = icon('M4 12l5 5L20 6');
-const back = icon('M20 12H4m7-7-7 7 7 7');
+export const back = icon('M20 12H4m7-7-7 7 7 7');
 
 export function deskTime(resetsAt: number, now: number) {
   const seconds = Math.max(0, Math.ceil((resetsAt - now) / 1000));
