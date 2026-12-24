@@ -33,7 +33,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and pause shows only the tabs a place needs. The vessel's deck now wears the same HUD, and every spoken line, in the
   field, on film or in the street, uses one caption panel ([[First Contact]]).
 - **ChatGPT's field utilities, and a utility slot that heals** ([[Utilities and Throwables Have Three Grades]],
-  [[The Utility Slot Uses a Medpatch]]): F, D-pad left or the slot raises the Medpatch the room picks.
+  [[The Utility Slot Uses a Medpatch]]): F, D-pad left or the slot raises the Medpatch the room picks,
+  over a gun or the drawn blade.
 - **No scene's pixels crawl as the eye moves**: the vessel, its bridge, the wreck, Raum, Sol Court, the galaxy chart,
   the people and the hands, held by a check in CI ([[GPU Drawing]], [[Running the Checks]]).
 - **The three audits of 21 and 22 December and the whole audit of the 23rd are fixed in main**: the rules, the client,

@@ -14,10 +14,18 @@ rooms and sends anyone playing back to their last checkpoint:
 
 > "Every change"
 
+On 23 December, two changes that each passed alone had failed the checks together on `main` and stopped its deploy.
+Asked whether to add a rule to check a pull request with the latest `main` before merging it, at the cost of another
+round of checks whenever `main` has moved:
+
+> "Yes"
+
 ## What it settles
 
 - **Claude merges each of its pull requests into `main` once `cargo xtask check` passes in CI on its head**, and the
   deploy that follows goes live, without asking the owner each time.
+- **CI passes with the latest `main` in the branch.** If `main` has moved, it is brought in and the checks run again
+  before the merge.
 - **The live game updates with every change**, though each update empties the rooms. Sign-in goes live with it.
 - **Game design still goes to the owner**: a choice that is theirs is asked, one question at a time, as before.
 
