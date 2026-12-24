@@ -79,6 +79,15 @@ test('a fallen player is told who is coming, who is on them, and nothing over th
   );
 });
 
+test('somebody alone who is down is told when a soldier of the army beside them comes, and no more', () => {
+  const alone = (state: Fall, medics: number[] = []) =>
+    ({ ...sent(), squad: { ...sent().squad!, fall: state, mates: [] }, conquest: { medics } }) as unknown as Run;
+  assert.deepEqual(squadHint(alone(fall('down', null)), 'E'), ['You are down']);
+  assert.deepEqual(squadHint(alone(fall('down', null), [0]), 'E'), ['You are down · An ally is coming']);
+  assert.equal(squadHint(alone(fall('revive', null), [0]), 'E')?.[0], 'An ally is reviving you');
+  assert.equal(squadHint({ ...alone(fall('down', null)), squad: { ...sent().squad!, mates: [] } }, 'E'), undefined);
+});
+
 test('the compass points at whoever is down with nobody on them', () => {
   const run = sent([null, fall('down', null), fall('revive', 3), null]);
   const pins = squadPins(run);

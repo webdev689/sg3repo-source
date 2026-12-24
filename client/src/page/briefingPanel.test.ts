@@ -87,6 +87,33 @@ test('a mission is of the kinds its front has, whose bar and clock are above the
   assert.equal(ordersPanel('open', 1, undefined).match(/data-do="kind:/g)!.length, 3, 'alone, every kind');
 });
 
+test('a fight for posts lists them by letter, and only a post of their own side is one to land by', () => {
+  const post = (letter: string, x: number, holder: 'ours' | 'theirs' | null) => ({
+    ...{ letter, name: `Yard <${letter}>`, x, z: 0, holder },
+  });
+  const field: BriefMap = {
+    ...{ ...map, kind: 'conquest', camps: [], jobs: [] },
+    posts: [post('A', -200, 'ours'), post('B', -100, 'ours'), post('C', 0, null), post('D', 150, 'theirs')],
+  };
+  const orders = ordersPanel('conquest', 2, field);
+  assert.deepEqual(
+    [...orders.matchAll(/data-do="post:(\d)"/g)].map(([, n]) => n),
+    ['0', '1'],
+  );
+  assert.match(orders, /Your posts<\/dt><dd>2<.*Open posts<\/dt><dd>1<.*Enemy posts<\/dt><dd>1</s);
+  assert.match(orders, /Yard &lt;C&gt;<\/b><small>Nobody has it</);
+  assert.doesNotMatch(ordersPanel('conquest', 2, field, { leads: false }), /data-do="post/, 'their leader picks it');
+  const drop: BriefDrop = {
+    ...{ x: -110, z: 0, post: 1, asked: { x: 40, z: 0 }, moved: 150 },
+    why: 'You land by a post your side holds',
+  };
+  const { title, moved, rows } = landingRead(field, drop);
+  assert.deepEqual(
+    [title, moved, rows[0]],
+    ['You land by post B', 'You land by a post your side holds. Moved 150 m.', ['Enemy post', '260 m']],
+  );
+});
+
 test('the last button says what it does at each step, and counts down', () => {
   assert.deepEqual(footWords(0, undefined, false), ['Squad', '']);
   assert.deepEqual(footWords(0, undefined, true)[1], 'Pick a point on the map to land there.');

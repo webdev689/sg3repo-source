@@ -19,6 +19,15 @@ test('an open mission says how many of its jobs were done in place of the machin
   assert.match(card('down', 1), /dialogTitle">Soldier down<.*Jobs 1\/3/s);
 });
 
+test('a fight for posts says who has them, and what each army had left', () => {
+  const card = (how: 'out' | 'left' | 'lost' | 'down', left: readonly [number, number]) =>
+    outcomeCard({ kind: 'outcome', how, posts: [3, 5], left, seconds: 61 });
+  assert.match(card('out', [41, 0]), /dialogTitle">Field won<.*Posts 3\/5 · Yours 41 · Enemy 0 · 1:01/s);
+  assert.match(card('left', [41, 0]), /The field was won, but the transmat left without you/);
+  assert.match(card('lost', [0, 12]), /dialogTitle">Field lost<.*Your army has nobody left to send/s);
+  assert.match(card('down', [9, 12]), /dialogTitle">Soldier down</);
+});
+
 test("a Company's mission is not gone on again by one of them: there is only the way back to the vessel", () => {
   const card = outcomeCard({ kind: 'outcome', how: 'out', machine: 90, seconds: 300, shared: true });
   assert.doesNotMatch(card, /id="retry"/);

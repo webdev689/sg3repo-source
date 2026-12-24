@@ -40,8 +40,8 @@ it for the other missions.
 
 | | Easy | Normal | Hard | Brutal | Grim |
 | --- | --- | --- | --- | --- | --- |
-| The squad's side's reinforcements | 110 | 110 | 105 | 100 | 95 |
-| The enemy's | 90 | 130 | 150 | 170 | 190 |
+| The squad's side's reinforcements | 110 | 110 | 105 | 98 | 96 |
+| The enemy's | 90 | 130 | 150 | 182 | 186 |
 | Of them on the field at once | 12 | 16 | 18 | 20 | 22 |
 | Who aim at the squad together | 2 | 3 | 3 | 4 | 4 |
 | The rearguard | 8 | 12 | 16 | 20 | 24 |
@@ -87,7 +87,17 @@ the ways between, lays the lane and sets the way out off by itself. Every region
 
 ## Limits
 
-- The balance is Claude's, from battles played by a stand-in (`conquest/tests/stand_in.rs`), never by hand.
+- The balance is Claude's, from battles played by a stand-in (`conquest/tests/stand_in.rs`), never by hand. Below is
+  the share a player of fair aim won, of 12 to 24 played each way. One takes 4 to 10 minutes. With nobody playing, the
+  army alone wins on Easy and hardly ever past it.
+
+| | Easy | Normal | Hard | Brutal | Grim |
+| --- | --- | --- | --- | --- | --- |
+| Attacking, a squad of four | All | 92% | 92% | 69% | 56% |
+| Defending, a squad of four | All | All | 92% | 81% | 44% |
+| Attacking, alone | All | 92% | 83% | 69% | 25% |
+| Defending, alone | All | 96% | 71% | 75% | GRIMALONE |
+
 - Squadmates do not shoot at vehicles, and the map cannot be opened from a gun.
 - The Autocannon and Launcher types of the Meerkat are not in it
   ([[The Meerkat Comes in Three Types, One for Each Gun]]).

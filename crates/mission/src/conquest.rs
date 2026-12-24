@@ -89,8 +89,8 @@ const LEVELS: [Level; 5] = [
     Level { strength: [110., 90.], most: [12, 12], aims: 2, press: 0, rear: 8 },
     Level { strength: [110., 130.], most: [12, 16], aims: 3, press: 1, rear: 12 },
     Level { strength: [105., 150.], most: [12, 18], aims: 3, press: 2, rear: 16 },
-    Level { strength: [100., 170.], most: [12, 20], aims: 4, press: 2, rear: 20 },
-    Level { strength: [95., 190.], most: [12, 22], aims: 4, press: 3, rear: 24 },
+    Level { strength: [98., 182.], most: [12, 20], aims: 4, press: 2, rear: 20 },
+    Level { strength: [96., 186.], most: [12, 22], aims: 4, press: 3, rear: 24 },
 ];
 
 /// What E does.

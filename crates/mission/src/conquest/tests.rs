@@ -313,6 +313,19 @@ fn the_mission_is_lost_with_the_last_of_our_own() {
 }
 
 #[test]
+fn no_two_soldiers_of_the_two_armies_are_the_same_one_to_the_page() {
+    let mut run = begun();
+    for _ in 0..60 {
+        ticks(&mut run, 60, Held::default());
+        let mut ids: Vec<u32> = conquest(&run).friends.iter().chain(&run.host).map(|foe| foe.id).collect();
+        let many = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), many);
+    }
+}
+
+#[test]
 fn the_same_orders_play_the_same_fight() {
     let play = || {
         let mut run = begun();
