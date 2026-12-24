@@ -94,14 +94,23 @@ const menu: BriefingMenu = {
   ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, frags: 2, patches: 3, steady: false, touch: false },
   soldier: { name: 'Bram Li', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
-  ...{ commander: 'Mariner', localCrew: true, shared: false },
+  ...{ commander: 'Mariner', localCrew: true, shared: false, gathered: false },
 };
 const drop: BriefDrop = { x: 0, z: 0, asked: { x: 0, z: 0 }, moved: 0 };
 function mapOf(more: Partial<BriefMap> = {}) {
   let closed = 0;
   const map: BriefMap = {
     ...{ kind: 'open', level: 1, picture: { close: () => void closed++ } as ImageBitmap, west: -400, north: -400 },
-    ...{ metres: 800, middle: { x: 0, z: 0 }, reach: 394, gates: [], exit: { x: 0, z: 200 }, arrival: 45, camps: [] },
+    ...{
+      metres: 800,
+      middle: { x: 0, z: 0 },
+      reach: 394,
+      gates: [],
+      posts: [],
+      exit: { x: 0, z: 200 },
+      arrival: 45,
+      camps: [],
+    },
     jobs: [{ task: 'machine', name: 'Mill', x: 30, z: 40 }],
     ...more,
   };

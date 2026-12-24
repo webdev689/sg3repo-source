@@ -4,16 +4,19 @@
 //! one of the squadmates still standing.
 
 use super::mind::LADEN;
-use super::{FRESH, HEARS, Mate, Order, Squad, WAKES, apart};
+use super::{FRESH, HEARS, MOST, Mate, Order, Squad, WAKES, apart};
 use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
 use crate::json::Writer;
 use crate::maths::{max, min};
 use crate::operation::Operation;
 use crate::parts::Action;
 use crate::run::Run;
+use alloc::vec::Vec;
 use core::mem::swap;
 use rules::recovery::{Event, Helper, LIFT_TICKS, REACH, REVIVE_TICKS, Recovery, State, Treatment};
 
+/// Whose hands are on somebody who are none of the squad's: a soldier's of the army beside them.
+const MEDIC: u32 = MOST as u32 + 1;
 /// How much further than a straight line a way is taken to be, when they work out whether there is time for it.
 const ROUND: f64 = 1.35;
 /// How fast one of them runs for somebody, metres a second.
@@ -114,6 +117,16 @@ impl Squad {
             || self.mates.iter().any(|mate| mate.up() && mate.errand == Some(slot))
     }
 
+    /// Whoever lies with nobody of the squad on them or on their way, and where.
+    pub(super) fn untended(&self, run: &Run) -> Vec<(u32, [f64; 2])> {
+        let ours = |slot: u32| {
+            self.fall(slot).is_some_and(|fall| fall.helper().is_some_and(|id| id != MEDIC))
+                || self.mates.iter().any(|mate| mate.up() && mate.errand == Some(slot))
+        };
+        let lies = |&slot: &u32| self.fall(slot).is_some() && !ours(slot);
+        (0..MEDIC).filter(lies).filter_map(|slot| Some((slot, self.place(run, slot)?))).collect()
+    }
+
     /// Whether another commander is there and on their feet.
     fn others_stand(&self) -> bool {
         self.mates.iter().any(|mate| mate.up() && self.played(mate))
@@ -185,11 +198,15 @@ impl Squad {
     pub(super) fn tend(&mut self, run: &mut Run) {
         let hands = core::mem::take(&mut self.hands);
         // A player's hands, and nothing for a squadmate's.
-        let of = |id: u32| hands[id as usize];
+        let of = |id: u32| hands.get(id as usize).copied().flatten();
         for slot in 0..4 {
             let Some(mut fall) = self.fall(slot).copied() else { continue };
             let Some(place) = self.place(run, slot) else { continue };
-            let gap = |squad: &Self, id: u32| squad.place(run, id).map_or(f64::INFINITY, |at| apart(at, place));
+            let medic = if self.last_stand() { None } else { run.medic(slot) };
+            let gap = |squad: &Self, id: u32| {
+                let at = if id == MEDIC { medic } else { squad.place(run, id) };
+                at.map_or(f64::INFINITY, |at| apart(at, place))
+            };
             let sent = self.mates.iter().find(|mate| mate.up() && mate.errand == Some(slot)).map(|mate| mate.slot);
             let up = |squad: &Self, id: u32| squad.fall(id).is_none() && squad.place(run, id).is_some();
             let helper = match fall.state() {
@@ -213,7 +230,8 @@ impl Squad {
                     let theirs = sent.filter(|&id| gap(self, id) <= REACH);
                     // Whoever has begun goes on with it, and a player comes before a squadmate.
                     let first = fall.helper().filter(|&id| pressed(id) || Some(id) == theirs);
-                    first.or_else(|| (0..4).find(|&id| pressed(id))).or(theirs)
+                    let ours = first.or_else(|| (0..4).find(|&id| pressed(id))).or(theirs);
+                    ours.or_else(|| (gap(self, MEDIC) <= REACH).then_some(MEDIC))
                 }
             };
             if let Some(id) = helper
@@ -302,7 +320,7 @@ impl Squad {
     /// Back on their feet, with the enemy off them for a moment.
     fn raise(&mut self, run: &mut Run, slot: u32, by: Option<u32>) {
         self.release(slot);
-        for id in by.into_iter().chain([slot]) {
+        for id in by.into_iter().chain([slot]).filter(|&id| id != MEDIC) {
             self.spent[id as usize] = true;
         }
         let until = run.t + FRESH;
@@ -403,7 +421,7 @@ impl Run {
         self.ammo.retain(|(gun, _)| !gun.ordnance());
         self.heavy = crate::ordnance::heavy::Heavy::default();
         self.outfit(theirs);
-        self.frags = 2;
+        self.frags = self.supplies.frags();
         self.incoming.clear();
         (self.hurt, self.trace, self.aim) = (0., None, 0.);
         self.pose(Action::Equip);

@@ -169,8 +169,8 @@ impl Sortie {
         for n in 0..guards.min(self.room(run).max(1)) {
             let Some(land) = run.land.as_ref() else { return };
             // Nobody comes to be on top of a squad that landed in their midst.
-            let spot =
-                (0..6).find_map(|_| self.beside(land, at, 1.5, radius).filter(|&[x, z]| run.nearest(x, z) > 10.));
+            let spot = (0..6)
+                .find_map(|_| land.beside(&mut self.random, at, 1.5, radius).filter(|&[x, z]| run.nearest(x, z) > 10.));
             let Some(spot) = spot else { continue };
             self.recruit(run, id, spot, n, 0.);
             self.camps[id].kept -= 1;
@@ -225,7 +225,7 @@ impl Sortie {
         run.enemy_sound("bwHatch", x, z);
         for n in 0..rules.clutch.min(room) {
             let Some(land) = &run.land else { return };
-            if let Some(spot) = self.beside(land, [x, z], 1.4, 3.4) {
+            if let Some(spot) = land.beside(&mut self.random, [x, z], 1.4, 3.4) {
                 self.recruit(run, id, spot, n, 0.01);
             }
         }

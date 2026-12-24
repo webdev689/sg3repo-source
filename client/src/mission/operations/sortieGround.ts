@@ -14,6 +14,14 @@ export interface SortieGround extends MissionGround {
   readonly drop: XZ;
 }
 
+/** The edge of a mission over open country, as `Samples.land` takes it. */
+export const roundEdge = (centre: XZ) =>
+  Array.from({ length: sides }, (_, n) => {
+    const turn = (n * 2 * Math.PI) / sides,
+      way = { x: Math.sin(turn), z: -Math.cos(turn) };
+    return [turn, way.x * centre.x + way.z * centre.z + edge] as const;
+  });
+
 /** The mission a squad lands on at `drop`. */
 export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGround {
   const { region, parts, ground, centre, level, jobs, camps, caches, exit } = plan,
@@ -35,10 +43,5 @@ export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGr
     else out.whole(2).point(job).point(job.to);
   out.whole(caches.length);
   for (const cache of caches) out.point(cache);
-  const round = Array.from({ length: sides }, (_, n) => {
-    const turn = (n * 2 * Math.PI) / sides,
-      way = { x: Math.sin(turn), z: -Math.cos(turn) };
-    return [turn, way.x * centre.x + way.z * centre.z + edge] as const;
-  });
-  return { region, parts, plan, drop, facing, land: ground.land(round, parts), orders: out.done() };
+  return { region, parts, plan, drop, facing, land: ground.land(roundEdge(centre), parts), orders: out.done() };
 }

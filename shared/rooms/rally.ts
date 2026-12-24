@@ -6,6 +6,8 @@ import { limbs } from '../crew/medical.ts';
 import { rankForService, rankNames, trainingSlots } from '../crew/serviceRank.ts';
 import type { FieldEffect, FieldRecord } from '../crew/fieldSources.ts';
 import { crewLabel, crewRow, fieldWords, isTrait, type Starfarer } from '../crew/starfarer.ts';
+import type { Barred, Cause } from '../war/cause.ts';
+import { hasGround, type Holder } from '../war/galaxy.ts';
 
 /** How many go down on one mission at most, each from a pad of their own. */
 export const PADS = 4;
@@ -15,8 +17,9 @@ export const SAY_MOST = 8192;
 /** The most effects of missions past anybody has at once (`advanceEffects`). */
 const EFFECTS_MOST = 2;
 
-/** Open country 800 m across, or a walled place to hold. */
-export type MissionKind = 'open' | 'hold';
+/** Open country 800 m across, a walled place to hold, or command posts to take from another faction. */
+export type MissionKind = 'open' | 'hold' | 'conquest';
+const KINDS: readonly unknown[] = ['open', 'hold', 'conquest'] satisfies MissionKind[];
 export interface Spot {
   readonly x: number;
   readonly z: number;
@@ -34,6 +37,19 @@ export interface Flight {
 export interface Planned extends Flight {
   readonly day: number;
   readonly won: number;
+  /** What it is flown for; null on a page that plays alone, where nothing is. */
+  readonly cause: Cause | null;
+}
+/** What a mission that came home did to its front. */
+export interface Told {
+  /** Which of the room's missions it was, and where. */
+  readonly number: number;
+  readonly at: string;
+  /** How far it moved the front's bar, and where that is now: 1 is the attackers', 0 the defenders'. */
+  readonly moved: number;
+  readonly bar: number;
+  /** Whoever has the region, where this settled it. */
+  readonly settled: Holder | undefined;
 }
 /** What the rules are given of a mission's ground. */
 export interface FlownGround {
@@ -71,6 +87,8 @@ export interface Say {
   readonly brought: readonly Piece[];
   /** The mission they would go on, which the room heeds from whoever leads. */
   readonly flight: Flight | null;
+  /** They have paused, which stops a mission only they are on. */
+  readonly holds: boolean;
   /** The mission they are on, the mark of the ground they have for it, empty until they have, and the first tick of it
    *  they are to be told of. */
   readonly down: { readonly mission: number; readonly ground: string; readonly from: number } | null;
@@ -119,8 +137,10 @@ export interface Rally {
   /** Seconds until they go down, once everyone is ready. */
   readonly count: number | null;
   readonly start: Start | null;
-  /** The mission chosen could not be begun. */
-  readonly refused: boolean;
+  /** Why the mission chosen cannot be begun: the rules have none there, or the war has none for them. */
+  readonly refused: 'ground' | Barred | null;
+  /** What the last mission did for the war, once the accounts have counted it. */
+  readonly told: Told | null;
 }
 
 /** Whose each pad is, by the commanders' order: the first pads are their own, and they fill those left over in turn,
@@ -190,12 +210,11 @@ const metres = (value: unknown): value is number => typeof value === 'number' &&
 const spotOf = (value: unknown): Spot | null =>
   crewRow(value) && metres(value['x']) && metres(value['z']) ? { x: value['x'], z: value['z'] } : null;
 
-/** The room holds the name of the place to the map's own (`isPlace`). */
 function flightOf(value: unknown): Flight | null {
   if (!crewRow(value)) return null;
   const { at, kind, level, drop } = value;
-  if (typeof at !== 'string' || at.length > 64 || (kind !== 'open' && kind !== 'hold') || !whole(level, 4)) return null;
-  return { at, kind, level, drop: spotOf(drop) };
+  if (typeof at !== 'string' || !hasGround(at) || !KINDS.includes(kind) || !whole(level, 4)) return null;
+  return { at, kind: kind as MissionKind, level, drop: spotOf(drop) };
 }
 
 function pieceOf(value: unknown): Piece | undefined {
@@ -226,7 +245,8 @@ export function sayOf(json: string): Say | null {
     landed = { mission, ground, from };
   }
   return {
-    ...{ ready: said['ready'] === true, squad: squad as Soldier[], brought: brought as Piece[] },
+    ...{ ready: said['ready'] === true, holds: said['holds'] === true },
+    ...{ squad: squad as Soldier[], brought: brought as Piece[] },
     ...{ flight: flightOf(said['flight']), down: landed },
   };
 }

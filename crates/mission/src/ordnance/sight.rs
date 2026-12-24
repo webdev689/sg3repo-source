@@ -40,7 +40,7 @@ impl Run {
         let land = self.land.as_ref()?;
         let solid = land.field.nearest(from, way, limit);
         let near = solid.map_or(limit, |(_, far)| far);
-        let soil = self.land_reach(land, from, way, near);
+        let soil = self.land_range(land, from, way, near);
         if soil < near {
             return Some(Met { far: soil, at: along(from, way, soil), solid: None });
         }

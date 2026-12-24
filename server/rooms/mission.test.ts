@@ -1,18 +1,24 @@
-import { isPlace, makeGround } from '#ground';
+import { makeGround } from '#ground';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CompanyPage } from '../../shared/rooms/companyForTests.ts';
-import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
+import { type CompanyDoor, openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
 import { type Flight, type MakeGround, type Say, type Soldier, markOf, padsOf } from '../../shared/rooms/rally.ts';
 import { PLACEHOLDER_AWAY_MS } from '../../shared/rooms/roomHost.ts';
 import { ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
+import { perksOf } from '../../shared/war/perks.ts';
+import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
+import type { Result, War } from '../../shared/war/war.ts';
 import { openMissionDoor } from './mission.ts';
 
 const HOLD: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, drop: null };
+/** Where no ground can be made. */
+const BARREN = 'tern/cold-harbor';
 const made = new Map<string, ReturnType<MakeGround>>();
 /** Every page and the room make a mission's ground themselves; here each is made once. */
 const ground: MakeGround = (planned) => {
+  if (planned.at === BARREN) return null;
   const key = JSON.stringify(planned);
   if (!made.has(key)) made.set(key, makeGround(planned));
   return made.get(key)!;
@@ -29,14 +35,28 @@ const FILES = {
   odd: { alias: 'x', starter: 'Jovian', pledge: 5, armory: 'none', haul: [], look: 7, intro: 'no' },
 };
 
+/** The Lattice comes for where every mission here is, which anyone may meet. */
+const WAR = warWith({ region: HOLD.at, attacker: 'Lattice', defender: 'Jovian' });
+const CAUSE = { front: HOUR_NOW, sides: null };
+
 /** The pads of a Company Ada leads, under the rooms' own host. */
 function pads() {
   const saves = new SavesForTests();
   for (const [account, file] of Object.entries(FILES)) saves.files.set(account, JSON.stringify(file));
-  let day = 20_000;
+  let day = 20_000,
+    war: War | null = WAR;
+  const counted: Result[] = [];
+  let ending: ReturnType<CompanyDoor['ended']> = null;
   const door = openMissionDoor({
-    open: openCompanyDoor.bind(null, ROOM_WASM),
-    ...{ ground, isPlace, leader: () => 'ada', today: () => day, seed: () => 4242 },
+    open: (...parts) => {
+      const door = openCompanyDoor(ROOM_WASM, ...parts);
+      return door && { ...door, ended: () => ending ?? door.ended() };
+    },
+    ...{ ground, leader: () => 'ada', today: () => day, seed: () => 4242, war: () => war },
+    count: (result) => {
+      counted.push(result);
+      return Promise.resolve({ moved: -0.12, bar: 0.38 });
+    },
   });
   const signIn = (account: string) => Promise.resolve({ account, name: account, slot: 0 });
   const { host, clock, restarts } = hosted(signIn, door, saves);
@@ -64,7 +84,12 @@ function pads() {
     page.leaves();
     pages.splice(pages.indexOf(page), 1);
   };
-  return { arrives, pass, gone, restarts, tomorrow: () => (day += 1) };
+  return {
+    ...{ arrives, pass, gone, restarts, counted },
+    tomorrow: () => (day += 1),
+    wages: (next: War | null) => (war = next),
+    ends: (how: typeof ending) => (ending = how),
+  };
 }
 
 /** Two of a Company on a mission together, both on its ground. */
@@ -96,7 +121,7 @@ test('a Company sees who is at the pads, and the mission is the one whoever lead
   ada.says({ flight: HOLD });
   pass(0.1);
   for (const page of [ada, ben]) {
-    assert.deepEqual(page.rally!.planned, { ...HOLD, day: 20_000, won: 0 });
+    assert.deepEqual(page.rally!.planned, { ...HOLD, day: 20_000, won: 0, cause: CAUSE });
     assert.deepEqual(
       page.rally!.commanders.map(({ account, name, pledge, ready }) => ({ account, name, pledge, ready })),
       [
@@ -331,16 +356,79 @@ test('a page is not taken for away at the pads, or on a mission that has yet to 
 });
 
 test('what is no word of a page’s is no message, and a mission that cannot be made is refused', async () => {
-  const { arrives, pass } = pads();
+  const { arrives, pass, wages } = pads();
+  wages(warWith({ region: BARREN, attacker: 'Lattice', defender: 'Jovian' }, WAR.fronts[0]!));
   const ada = await arrives('ada', { ready: true });
   for (const place of ['nowhere/at-all', 'juniper/any words at all', 'aurum/amber-fall', 'juniper']) {
     ada.says({ flight: { ...HOLD, at: place } });
     pass(0.1);
     assert.deepEqual([ada.rally!.planned, ada.rally!.start, ada.rally!.count], [null, null, null], place);
   }
+  ada.says({ flight: { ...HOLD, at: BARREN } });
+  pass(3.2);
+  assert.deepEqual([ada.rally!.refused, ada.rally!.start, ada.rally!.count], ['ground', null, null]);
   ada.says({ flight: HOLD });
   pass(3.2);
   assert.ok(ada.rally!.start);
   ada.says({ squad: [soldier('A'.repeat(200))] });
   assert.notEqual(ada.closed, null);
+});
+
+test('nobody goes down where there is no front, nor to one that is not theirs, and it is theirs once it is', async () => {
+  const { arrives, pass, wages } = pads();
+  wages(null);
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  pass(4);
+  assert.deepEqual([ada.rally!.refused, ada.rally!.start], ['quiet', null], 'the war is not known yet');
+  wages(WAR);
+  pass(3.2);
+  assert.deepEqual([ada.rally!.refused, ada.rally!.start?.planned.cause], [null, CAUSE]);
+  const between = pads();
+  between.wages(warWith({ region: HOLD.at, attacker: 'Jovian', defender: 'Dorset' }));
+  const flight: Flight = { ...HOLD, kind: 'conquest' };
+  const lead = await between.arrives('ada', { flight });
+  between.pass(0.1);
+  assert.deepEqual([lead.rally!.refused, lead.rally!.planned?.cause?.sides?.theirs], [null, 'Dorset']);
+  // Ben is pledged to nobody.
+  const ben = await between.arrives('ben');
+  between.pass(0.1);
+  assert.equal(lead.rally!.refused, 'sides');
+  between.gone(ben);
+  between.pass(0.1);
+  assert.equal(lead.rally!.refused, null);
+});
+
+test('a mission whose work was done is counted once, and everyone is told what it did', async () => {
+  for (const [how, out] of [
+    ['out', true],
+    ['left', false],
+  ] as const) {
+    const { ada, ben, pass, ends, counted } = await together();
+    pass(1);
+    ends(how);
+    pass(6);
+    await settled();
+    pass(0.1);
+    const [{ id, ...result } = { id: '' }, ...more] = counted;
+    assert.deepEqual([more, id.endsWith('-1')], [[], true]);
+    assert.deepEqual(result, { region: HOLD.at, opened: HOUR_NOW, level: 1, out, pledges: ['Jovian'] });
+    for (const page of [ada, ben])
+      assert.deepEqual(page.rally!.told, { number: 1, at: HOLD.at, moved: -0.12, bar: 0.38 });
+  }
+  const { ada, pass, ends, counted } = await together();
+  pass(1);
+  ends('lost');
+  pass(6);
+  assert.deepEqual([counted, ada.rally!.told], [[], null], 'one that was lost does nothing');
+});
+
+test('a mission is flown on the front it was begun for, and its squad has what its planets send', async () => {
+  const { ada, pass, wages, ends, counted } = await together();
+  const { perks } = JSON.parse(ada.rally!.start!.manifest) as { perks: string[] };
+  assert.deepEqual(perks, perksOf(WAR, ['Jovian']));
+  wages(warWith());
+  pass(1);
+  ends('out');
+  pass(1);
+  assert.equal(counted[0]!.opened, HOUR_NOW, 'the front closed while they were down');
 });

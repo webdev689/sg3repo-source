@@ -1,0 +1,342 @@
+//! The vehicles of a fight for ground, on the tests' own land and lane.
+use super::super::tests::{POSTS, begun, change, conquest, deployed, land, orders, quiet, stand, ticks};
+use super::*;
+use crate::events::Held;
+use crate::extraction::Phase as Exit;
+use crate::parts::HitKind;
+
+const USE: Held = Held { x: 0., z: 0., turn: 0., tilt: 0., sprint: false, aim: false, fire: false, interact: true };
+const FIRE: Held = Held { fire: true, interact: false, ..USE };
+const FAR: [f64; 2] = [-300., -300.];
+
+/// A quiet field with one vehicle on it, down and running, and the squad's one soldier well out of the way.
+fn with(frame: Frame, side: Side, along: f64) -> (Run, u32) {
+    let mut run = begun();
+    stand(&mut run, FAR);
+    let id = send(&mut run, frame, side, along);
+    (run, id)
+}
+
+fn send(run: &mut Run, frame: Frame, side: Side, along: f64) -> u32 {
+    change(run, |fight, run| {
+        fight.armour.pool = None;
+        fight.armour.falls.push(Fall { frame, side, along, at: run.t });
+    });
+    quiet(run, LANDS + LEAVES + 0.1, Held::default());
+    run.vehicles.last().expect("a vehicle").id
+}
+
+fn car(run: &Run, id: u32) -> Vehicle {
+    *run.vehicle(id).expect("the vehicle")
+}
+
+fn crew(run: &Run, id: u32) -> Crew {
+    *conquest(run).armour.crews.iter().find(|crew| crew.id == id).expect("a crew")
+}
+
+/// The player at the vehicle's gun.
+fn manned(run: &mut Run, id: u32) {
+    let hull = car(run, id);
+    let [x, _, z] = hull.point([hull.frame.size()[0] + 0.8, 0., 0.]);
+    stand(run, [x, z]);
+    quiet(run, 0.6, USE);
+    assert_eq!(run.gunner.map(|gunner| gunner.car), Some(id), "E takes the gun");
+    quiet(run, 0.1, Held::default());
+}
+
+/// Turns the player's look onto a point as the page would.
+fn look_at(run: &mut Run, at: [f64; 3]) {
+    let eye = run.gunner.map_or([run.player.x, run.player.y, run.player.z], |gunner| gunner.sights.eye);
+    let line: [f64; 3] = core::array::from_fn(|i| at[i] - eye[i]);
+    run.player.yaw = libm::atan2(line[0], -line[2]);
+    run.player.pitch = libm::atan2(line[1], hypot(&[line[0], line[2]]));
+}
+
+#[test]
+fn whoever_holds_the_motor_pool_has_a_panther_sent_and_another_once_it_is_lost() {
+    let mut run = begun();
+    stand(&mut run, FAR);
+    let pool = conquest(&run).armour.pool.expect("a post by the lane");
+    quiet(&mut run, FIRST + 5., Held::default());
+    assert!(run.vehicles.is_empty(), "nobody holds it yet");
+    change(&mut run, |fight, _| fight.posts[pool.post] = super::super::Post::new(POSTS[pool.post].0, Some(Side::Ours)));
+    quiet(&mut run, FIRST + LANDS + 0.2, Held::default());
+    let [panther] = run.vehicles[..] else { panic!("one Panther, not {}", run.vehicles.len()) };
+    assert_eq!((panther.frame, panther.side, panther.hostile), (Frame::Panther, Some(run_colours(&run)[0]), false));
+    quiet(&mut run, AGAIN + 5., Held::default());
+    assert_eq!(run.vehicles.len(), 1, "one at a time");
+    let before = conquest(&run).armies[0].strength;
+    change(&mut run, |_, run| run.vehicles[0].hp = 0.);
+    quiet(&mut run, 0.1, Held::default());
+    assert!(!run.vehicles[0].alive());
+    assert!(before - conquest(&run).armies[0].strength >= costs(Frame::Panther), "it costs its army");
+    quiet(&mut run, BURNS + 1., Held::default());
+    assert!(run.vehicles.is_empty(), "the wreck is cleared");
+    quiet(&mut run, AGAIN - BURNS + LANDS, Held::default());
+    assert_eq!(run.vehicles.len(), 1, "and another comes");
+}
+
+fn run_colours(run: &Run) -> [crate::tables::Gun; 2] {
+    conquest(run).colours
+}
+
+#[test]
+fn an_army_at_half_its_strength_sends_its_meerkat_once_but_never_theirs_on_the_first_difficulty() {
+    for (level, theirs) in [(0, 0), (1, 1)] {
+        let mut run = deployed(&mut land(5), &orders(7, level, true));
+        ticks(&mut run, 1, Held::default());
+        stand(&mut run, FAR);
+        change(&mut run, |fight, _| {
+            for army in &mut fight.armies {
+                army.strength *= 0.49;
+            }
+        });
+        quiet(&mut run, LANDS + 0.2, Held::default());
+        let count = |run: &Run, hostile: bool| {
+            run.vehicles.iter().filter(|car| car.frame == Frame::Meerkat && car.hostile == hostile).count()
+        };
+        assert_eq!((count(&run, false), count(&run, true)), (1, theirs), "difficulty {level}");
+        change(&mut run, |_, run| run.vehicles.iter_mut().for_each(|car| car.hp = 0.));
+        quiet(&mut run, BURNS + 5., Held::default());
+        assert!(run.vehicles.iter().all(|car| car.frame == Frame::Panther), "each goes once");
+    }
+}
+
+#[test]
+fn a_meerkat_comes_down_clear_of_a_vehicle_at_its_end_of_the_lane() {
+    let (run, _) = with(Frame::Panther, Side::Ours, 20.);
+    let long = conquest(&run).armour.lane.as_ref().expect("a lane").long();
+    let (mut run, id) = with(Frame::Panther, Side::Ours, long - END);
+    stand(&mut run, FAR);
+    change(&mut run, |fight, _| fight.armies[1].strength *= 0.49);
+    quiet(&mut run, LANDS + 0.2, Held::default());
+    let tank = run.vehicles.iter().find(|car| car.frame == Frame::Meerkat).expect("a tank");
+    let here = car(&run, id);
+    assert!(apart([tank.x, tank.z], [here.x, here.z]) > 16., "room between the two");
+}
+
+#[test]
+fn a_driver_goes_on_to_the_next_post_that_is_not_theirs_and_stops_short_of_it() {
+    let (mut run, id) = with(Frame::Panther, Side::Ours, 20.);
+    let (mut fastest, mut last) = (0., car(&run, id));
+    let mut most = 0.;
+    for _ in 0..60 * 60 {
+        quiet(&mut run, 1. / 60., Held::default());
+        let now = car(&run, id);
+        fastest = max(fastest, now.motion.speed);
+        most = max(most, apart([last.x, last.z], [now.x, now.z]) * 60.);
+        assert!((now.y - run.floor(now.x, now.z)).abs() < 1.2, "on the ground");
+        assert!(now.motion.slip == 0. && now.motion.pitch.abs() < 0.7 && now.motion.roll.abs() < 0.7);
+        last = now;
+    }
+    assert!((5.0..=paces(Frame::Panther)[0] + 0.1).contains(&fastest), "{fastest}");
+    assert!(most < 11., "it never jumps along the lane: {most}");
+    let fight = conquest(&run);
+    let open = fight.posts.iter().zip(&fight.armour.stops).filter(|(post, _)| post.holder != Some(Side::Ours));
+    let near = open.filter_map(|(_, stop)| *stop).map(|stop| (stop - crew(&run, id).along).abs()).fold(f64::MAX, min);
+    assert!((SHORT - 2.0..SHORT + 2.).contains(&near), "it waits {near} m off the post");
+    assert!(last.motion.speed.abs() < 0.2);
+}
+
+#[test]
+fn a_vehicle_of_the_squads_side_stops_for_the_squad_and_pushes_nobody_into_the_ground() {
+    let (mut run, id) = with(Frame::Panther, Side::Ours, 20.);
+    let ahead = car(&run, id).point([0., 0., -16.]);
+    stand(&mut run, [ahead[0], ahead[2]]);
+    quiet(&mut run, 8., Held::default());
+    let hull = car(&run, id);
+    assert!(hull.gap(run.player.x, run.player.z) > 0.6, "it stops short");
+    assert!(hull.motion.speed.abs() < 0.3);
+    assert_eq!(run.player.hp, 100.);
+}
+
+#[test]
+fn an_enemy_vehicle_at_speed_knocks_a_soldier_aside_and_hurts_them_once() {
+    let (mut run, id) = with(Frame::Panther, Side::Theirs, 300.);
+    let mut hurt = 0.;
+    for _ in 0..60 * 20 {
+        let hull = car(&run, id);
+        let ahead = hull.point([0.2, 0., -5.]);
+        if hull.motion.speed > 7. && hurt == 0. {
+            stand(&mut run, [ahead[0], ahead[2]]);
+            let height = run.floor(ahead[0], ahead[2]);
+            run.player.motion = crate::traversal::Motion::standing(height);
+            for _ in 0..90 {
+                change(&mut run, |fight, run| {
+                    fight.friends.clear();
+                    run.host.clear();
+                    fight.armour.crews[0].cool = 9.;
+                });
+                ticks(&mut run, 1, Held::default());
+            }
+            hurt = 100. - run.player.hp;
+            assert!(!car(&run, id).covers(run.player.x, run.player.z, 0.2), "out of its way");
+        }
+        quiet(&mut run, 1. / 60., Held::default());
+    }
+    assert_eq!(hurt, KNOCKS, "once");
+}
+
+#[test]
+fn a_panther_warns_before_it_fires_and_somebody_running_across_its_aim_is_missed() {
+    let mut taken = [0.; 2];
+    for runs in [false, true] {
+        let (mut run, id) = with(Frame::Panther, Side::Theirs, 250.);
+        let hull = car(&run, id);
+        let land = run.land.clone().expect("a land");
+        // A place in the open that its gun can see.
+        let eye = hull.gun().0;
+        let open = (0..36).map(|n| f64::from(n) * 0.17).find_map(|turn| {
+            let (x, z) = (hull.x + 26. * libm::sin(turn), hull.z - 26. * libm::cos(turn));
+            let sees = |k: f64| {
+                let (x, z) = (x + k * libm::cos(turn), z + k * libm::sin(turn));
+                land.free(x, z, 0.5) && land.sees(eye, [x, land.height(x, z) + 1.2, z])
+            };
+            (-9..=9).all(|k| sees(f64::from(k))).then_some(([x, z], turn))
+        });
+        let ([x, z], turn) = open.expect("open ground");
+        let mut warned = 0.;
+        for tick in 0..60 * 14 {
+            // To and fro at a jog.
+            let side = if runs { (libm::fmod(f64::from(tick) / 60. * 4.4, 36.) - 18.).abs() - 9. } else { 0. };
+            let at = [x + side * libm::cos(turn), z + side * libm::sin(turn)];
+            stand(&mut run, at);
+            run.player.y = land.height(at[0], at[1]) + 1.61;
+            change(&mut run, |fight, run| {
+                fight.friends.clear();
+                run.host.clear();
+            });
+            run.player.hp = 100.;
+            ticks(&mut run, 1, Held::default());
+            if crew(&run, id).duty == Duty::Warn {
+                warned += 1. / 60.;
+            }
+            if run.player.hp < 100. {
+                assert!(warned > 0.9, "not before its warning");
+                taken[usize::from(runs)] += 100. - run.player.hp;
+            }
+        }
+    }
+    assert!(taken[0] > 60., "standing still is punished: {taken:?}");
+    assert!(taken[1] < taken[0] * 0.55, "running is not: {taken:?}");
+}
+
+#[test]
+fn a_meerkats_shell_goes_where_whoever_it_is_after_was_and_its_breech_is_open_after() {
+    let (mut run, id) = with(Frame::Meerkat, Side::Theirs, 250.);
+    assert_eq!(car(&run, id).plate, SHUT);
+    let target = send(&mut run, Frame::Panther, Side::Ours, 215.);
+    let mut opened = false;
+    let before = car(&run, target).hp;
+    for _ in 0..60 * 12 {
+        quiet(&mut run, 1. / 60., Held::default());
+        if crew(&run, id).duty == Duty::Open {
+            opened = true;
+            assert_eq!(car(&run, id).plate, 1., "open to a round");
+        }
+        if car(&run, target).hp < before - 40. {
+            break;
+        }
+    }
+    assert!(opened, "it fired");
+    assert!(car(&run, target).hp < before - 40., "and hit what stood still");
+}
+
+#[test]
+fn a_commander_takes_a_gun_drives_and_gets_out_beside_it() {
+    let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
+    manned(&mut run, id);
+    let from = crew(&run, id).along;
+    quiet(&mut run, 3., Held { z: 1., interact: false, ..USE });
+    assert!(crew(&run, id).along > from + 12., "W drives it on");
+    quiet(&mut run, 3., Held { z: -1., interact: false, ..USE });
+    let here = crew(&run, id).along;
+    quiet(&mut run, 2., Held { z: -1., interact: false, ..USE });
+    assert!(crew(&run, id).along < here - 5., "and S back");
+    quiet(&mut run, 2., Held::default());
+    assert!(car(&run, id).motion.speed.abs() < 0.1, "it stands when nobody drives");
+    let hull = car(&run, id);
+    assert!(apart([run.player.x, run.player.z], [hull.x, hull.z]) < 1.);
+    run.command(crate::Command::Frag);
+    assert_eq!(run.action, crate::parts::Action::Idle, "nothing but the gun");
+    quiet(&mut run, 0.6, USE);
+    assert!(run.gunner.is_none(), "E gets out");
+    let gap = hull.gap(run.player.x, run.player.z);
+    assert!((0.4..2.).contains(&gap), "beside it: {gap}");
+    assert!((run.player.y - run.floor(run.player.x, run.player.z) - 1.61).abs() < 0.05, "on their feet");
+}
+
+#[test]
+fn a_turret_cuts_soldiers_down_and_wears_a_hull() {
+    let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
+    let foe = send(&mut run, Frame::Panther, Side::Theirs, 52.);
+    manned(&mut run, id);
+    let before = car(&run, foe).hp;
+    for _ in 0..60 * 3 {
+        let hull = car(&run, foe);
+        look_at(&mut run, [hull.x, hull.y + 1.2, hull.z]);
+        quiet(&mut run, 1. / 60., FIRE);
+    }
+    assert!(car(&run, foe).hp < before - 25., "{} of {before}", car(&run, foe).hp);
+    assert_ne!(run.hit_kind, HitKind::None);
+    let kills = run.kills;
+    let place = car(&run, id).point([0., 0., -14.]);
+    change(&mut run, |fight, run| {
+        run.vehicles.retain(|car| car.id == id);
+        fight.armour.crews.retain(|crew| crew.id == id);
+        run.host.clear();
+        let at = run.enlist(crate::rank::Class::Light, crate::rank::Rank::Minor, place[0], place[2], 0.);
+        run.host[at].march = Some(super::super::March::new(Side::Theirs, 0, run.host[at].id));
+    });
+    for _ in 0..60 * 3 {
+        let foe = [run.host[0].x, run.host[0].lift + 1.1, run.host[0].z];
+        look_at(&mut run, foe);
+        run.player.hp = 100.;
+        change(&mut run, |fight, _| fight.armies.iter_mut().for_each(super::super::army::Army::rest));
+        ticks(&mut run, 1, FIRE);
+    }
+    assert_eq!(run.kills, kills + 1);
+}
+
+#[test]
+fn a_commander_in_a_vehicle_that_is_destroyed_is_thrown_out_hurt_and_alive() {
+    let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
+    manned(&mut run, id);
+    run.harm(0., 0., 60.);
+    assert_eq!(run.player.hp, 100., "the hull takes what hits them");
+    run.player.hp = 30.;
+    change(&mut run, |fight, run| {
+        run.batter_hull(id, 500., [0., 0.], true);
+        fight.bury(run);
+    });
+    assert!(run.gunner.is_none() && !run.fallen());
+    assert!((run.player.hp - LEFT).abs() < 1e-9);
+}
+
+#[test]
+fn a_rifle_a_frag_and_a_strike_wear_an_enemys_hull_and_never_their_own_sides() {
+    for (side, harmed) in [(Side::Theirs, true), (Side::Ours, false)] {
+        let (mut run, id) = with(Frame::Panther, side, 40.);
+        let full = car(&run, id).hp;
+        let hull = car(&run, id);
+        let [x, _, z] = hull.point([9., 0., 0.]);
+        stand(&mut run, [x, z]);
+        run.player.y = run.floor(x, z) + 1.61;
+        look_at(&mut run, [hull.x, hull.y + 1.2, hull.z]);
+        run.act = 9.;
+        run.shoot();
+        assert_eq!(car(&run, id).hp < full, harmed, "a round");
+        let after = car(&run, id).hp;
+        run.blast_hulls([hull.x, hull.y + 0.3, hull.z], 4.8, 130.);
+        assert_eq!(car(&run, id).hp < after - 100., harmed, "a blast");
+    }
+}
+
+#[test]
+fn a_beaten_army_leaves_only_wrecks() {
+    let (mut run, id) = with(Frame::Panther, Side::Theirs, 250.);
+    change(&mut run, |fight, _| fight.armies[1].strength = 0.);
+    ticks(&mut run, 2, Held::default());
+    assert_eq!(conquest(&run).exit.phase, Exit::Ready);
+    assert!(!car(&run, id).alive());
+}

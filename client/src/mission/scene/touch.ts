@@ -9,6 +9,7 @@ import { offeredMount } from './intake.ts';
 import { missionOf } from './missionHud.ts';
 import { canCall, landedNear } from './supportCue.ts';
 import { replaySite } from '../records.ts';
+import { mountOf } from '../mount.ts';
 import { handsFull } from '../squad.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
@@ -26,6 +27,8 @@ export type Button = [string, number, number, number, string];
 /** Whether the Ordnance Pack has a refill the weapon in hand can take. */
 export const canRefill = ({ gun, heavy, ammo, blade }: Pick<Run, 'gun' | 'heavy' | 'ammo' | 'blade'>) =>
   isHeavy(gun) && !blade?.drawn && !!heavy?.pack && ((heavy.spares ?? 0) < 2 || ammo[gun] === 0);
+/** Whether the player only shoots, from a vehicle somebody else drives. */
+export const drivenFor = (state: Parameters<typeof mountOf>[0]) => !!state.pursuit && !!mountOf(state);
 
 /** The buttons of this moment. */
 export const touchButtons = (): Button[] => {
@@ -39,7 +42,12 @@ export const touchButtons = (): Button[] => {
     if (phase === 'revive' || rescueStop(phase, run.p)?.ready) arr.push(['USE', 624, 248, 26, 'e']);
     return arr;
   }
-  if (stageOf(run.step).mounted) return [...arr, ['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']];
+  if (mountOf(run)) {
+    arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']);
+    // Nobody gets out in the middle of a chase.
+    if (!run.pursuit) arr.push(['OUT', 624, 248, 26, 'e']);
+    return arr;
+  }
   // With somebody in their arms or under their hands a soldier has one thing to do; on the ground, none.
   if (handsFull(run)) {
     if (run.squad?.aid) arr.push(['USE', 624, 248, 26, 'e']);
@@ -104,7 +112,7 @@ export function touchHud() {
     ctx.stroke();
     if (t) text(t, x, y + 3.5, 10.5, white, 'center', 'Space');
   };
-  if (run.squad?.fall || stageOf(run.step).mounted ? false : !phase || rescueCanMove(phase)) {
+  if (run.squad?.fall || drivenFor(run) ? false : !phase || rescueCanMove(phase)) {
     const a = Array.from(touches.values()).find((t) => t.k === 'move'),
       x = a ? a.x : 80 + edge.l,
       y = a ? a.y : 269 + edge.b;

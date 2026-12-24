@@ -10,7 +10,9 @@ import { type ConsoleView, GalaxyRoute } from './galaxyRoute.ts';
 import { stationButton } from './deckStation.ts';
 import { atTable, chartLens, chartPane, hitsGlass } from './galaxyTable.ts';
 import { fileOf, key, padOf, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
+import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
+import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import type { Layers } from './layers.ts';
 
 const lens = { x: 0, y: 1.61, z: BRIDGE_Z + 2.68, yaw: 0, pitch: -0.29, fov: 1.04 };
@@ -22,7 +24,13 @@ function table(steady = false) {
   shell.prefs = { ...shell.prefs, steady };
   const logs: string[] = [];
   const received: InputEvent[] = [];
-  const platform = { view: VIEW, pad: null as Pad | null, menus() {}, sound: { score() {} } };
+  const news: string[] = [];
+  const platform = {
+    ...{ view: VIEW, pad: null as Pad | null, sound: { score() {} } },
+    menus: (said: MenuSaid) => {
+      if (said.kind === 'news') news.push(said.text);
+    },
+  };
   const home = new HomeRoute(platform as unknown as Platform, () =>
     Promise.resolve({ canBoard: () => true, draw() {} }),
   );
@@ -30,6 +38,7 @@ function table(steady = false) {
   const view: ConsoleView = {
     landing: undefined,
     course: undefined,
+    tell: (theater) => (theater ? ['The Axis came to Nacre.'] : []),
     open(planet) {
       logs.push('open ' + planet);
     },
@@ -71,6 +80,7 @@ function table(steady = false) {
   };
   return {
     route,
+    news,
     frame,
     home,
     shell,
@@ -403,4 +413,19 @@ test('a held tap or loading request cannot be carried out of the front position 
   assert(!frame(pointer('up', 'touch', 384, 189)));
   assert.deepEqual(logs, []);
   assert(frame(key('e')));
+});
+
+test('the deck hears what is new of the war, unless the map is up to show it', async () => {
+  const { route, news, frame, wait } = table();
+  const theater = { war: warWith(), hour: HOUR_NOW, pledge: null };
+  route.tell(theater);
+  assert.deepEqual(news, [], 'nothing before the chart is there');
+  await route.prepare();
+  route.tell(theater);
+  assert.deepEqual(news.splice(0), ['The Axis came to Nacre.']);
+  frame(key('e'));
+  wait();
+  assert.ok(route.active);
+  route.tell(theater);
+  assert.deepEqual(news, []);
 });

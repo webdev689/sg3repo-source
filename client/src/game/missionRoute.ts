@@ -49,7 +49,7 @@ export class MissionRoute {
   }
 
   /** Puts the soldier of `file` down at `place`, on ground already planned or made here. */
-  begin(place: Place, file: unknown, ground = groundOf(place), squad?: readonly Goer[]) {
+  begin(place: Place, file: unknown, ground = groundOf(place, file), squad?: readonly Goer[]) {
     return this.play((rules) => alone(rules, place, file, squad), ground);
   }
 

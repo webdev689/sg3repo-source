@@ -11,8 +11,9 @@ import { missionOf } from '../mission/scene/missionHud.ts';
 import { bladeAvailable, fieldStrip, stripTarget, gearVisible, equipmentTarget } from '../mission/scene/gear.ts';
 import { orbitalHit } from '../mission/scene/quickOrbitals.ts';
 import { squadHit, successors } from '../mission/scene/squadHud.ts';
-import { coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
+import { drivenFor, coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
 import { abs, clamp, hypot } from '../mission/scene/shared.ts';
+import { mountOf } from '../mission/mount.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { inMission } from '../platform/missionAccess.ts';
@@ -254,7 +255,7 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
     return;
   }
   const directly = shell.touchMode || (!shell.locked && event.button === 0);
-  if (directly && stage.screen !== 'hub' && !stage.mounted) {
+  if (directly && stage.screen !== 'hub' && !mountOf(run)) {
     if (rescueStep(run)) {
       const [openX, openY] = rescueOpener(edge);
       if (Math.abs(x - openX) < 52 && Math.abs(y - openY) < 21) return shell.wristKey('m');
@@ -338,7 +339,7 @@ function fingerDown(shell: Shell, id: number, x: number, y: number): void {
     const [across, down] = spot(one);
     return hypot(across - x, down - y) < one[3] + 4;
   });
-  const k = button ? button[4] : steers(x) && !(shell.run && stageOf(shell.run.step).mounted) ? 'move' : 'turn';
+  const k = button ? button[4] : steers(x) && !(shell.run && drivenFor(shell.run)) ? 'move' : 'turn';
   if (k === 'pause') return shell.togglePause();
   if (k === 'q') {
     if (!shell.quick.active && shell.run?.support?.selected) {
@@ -397,7 +398,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   if (!pad?.pressed[0]) shell.interaction.release('pad');
   // The ship's deck has its own input handoff and no field support, and neither has a turret.
   const stage = stageOf(run.step);
-  const quick = stage.screen === 'hub' || stage.mounted ? null : shell.quick;
+  const quick = stage.screen === 'hub' || mountOf(run) ? null : shell.quick;
   if (pad) {
     const axis = (i: number) => stick(pad.axes[i] || 0);
     const b = (i: number) => !!pad.pressed[i],

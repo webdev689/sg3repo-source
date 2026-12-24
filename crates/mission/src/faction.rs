@@ -3,6 +3,7 @@
 
 use crate::json::Writer;
 use crate::maths::{hypot, max, min, unit};
+use crate::operation::Operation;
 use crate::parts::{Enemy, Status};
 use crate::rank::{Class, Rank};
 use crate::run::Run;
@@ -13,9 +14,9 @@ mod movement;
 mod strafe;
 mod swing;
 
-pub(crate) use movement::{RADIUS, STRAFE_PACE, WALK_PACE};
+pub(crate) use movement::{RADIUS, SPACING, STRAFE_PACE, WALK_PACE};
 
-const MUZZLE: f64 = 1.42;
+pub(crate) const MUZZLE: f64 = 1.42;
 // A shoulder-fired rifle needs working space. Give the guard a wider margin to
 // raise it again so crossing the inner limit cannot flicker the warning.
 const BREAK_RANGE: f64 = 1.12;
@@ -115,6 +116,34 @@ impl Rifle {
         out.number("guard", self.guard);
     }
 
+    /// What his gun sounds like from where he stands.
+    pub(crate) const fn report(&self) -> &'static str {
+        match self.faction {
+            Gun::Crimson => "crimsonShot",
+            Gun::Jovian => "jovianShot",
+            Gun::Saturnian => "saturnianShot",
+            _ => "dorsetShot",
+        }
+    }
+
+    /// A round gone at a soldier of another army, and how long until the next. `luck` is 0 to 1.
+    pub(crate) fn spend(&mut self, foe: &mut Enemy, luck: f64) {
+        let issue = self.class.issue();
+        self.rounds = self.rounds.saturating_sub(1);
+        self.burst += 1;
+        self.reloading = self.rounds == 0;
+        foe.cool = if self.reloading {
+            issue.reload + 0.14
+        } else if self.burst >= issue.burst {
+            issue.ready + issue.rest * (0.7 + 0.8 * luck)
+        } else {
+            issue.interval
+        };
+        if self.reloading || self.burst >= issue.burst {
+            self.burst = 0;
+        }
+    }
+
     /// Whatever he was about to do is off, a raised blade with it: the next one gives its whole warning again.
     pub(crate) fn lower(&mut self, foe: &mut Enemy, recovery: f64) {
         self.blade = false;
@@ -150,7 +179,13 @@ impl Run {
     }
 
     pub(crate) fn rifle_sight(&self, from: [f64; 3], to: [f64; 3]) -> bool {
-        self.field_hit(from, delta(from, to), 1.).is_none()
+        let open = self.land.as_ref().is_none_or(|land| land.sees(from, to));
+        open && self.field_hit(from, delta(from, to), 1.).is_none()
+    }
+
+    /// Whether a rifleman can take a step to here.
+    fn rifle_stands(&self, x: f64, z: f64) -> bool {
+        self.land.as_ref().map_or_else(|| !self.apron_blocked(x, z, RADIUS), |land| land.free(x, z, RADIUS))
     }
 
     fn ally_in_lane(&self, id: u32, from: [f64; 3], ray: [f64; 3], end: f64) -> bool {
@@ -178,7 +213,11 @@ impl Run {
     /// its numbers: two rifles for a section, three for the largest, and one Scout beside them.
     fn opening(&self, class: Class) -> bool {
         let soldiers = || self.host.iter().filter(|peer| peer.kind == Kind::Soldier && peer.hp > 0. && peer.t >= 0.);
-        let most = if class == Class::Scout { 1 } else { (2 + soldiers().count() / 30).min(3) };
+        let most = match self.operation.as_deref() {
+            _ if class == Class::Scout => 1,
+            Some(Operation::Conquest(conquest)) => conquest.aims(),
+            _ => (2 + soldiers().count() / 30).min(3),
+        };
         let mut locks = 0;
         for peer in soldiers().filter(|peer| peer.status == Status::Attack) {
             let Some(gun) = peer.rifle.filter(|gun| !gun.blade) else { continue };
@@ -230,7 +269,7 @@ impl Run {
         }
         gun.tracer = core::array::from_fn(|i| muzzle[i] + ray[i] * impact);
         gun.fired = Some(self.t);
-        self.enemy_sound("dorsetShot", foe.x, foe.z);
+        self.enemy_sound(gun.report(), foe.x, foe.z);
         if hit && wall.is_none() && soil >= t {
             self.harm(foe.x, foe.z, issue.damage * foe.rank.might());
         } else if impact < end {
@@ -254,9 +293,27 @@ impl Run {
         foe.rifle = Some(gun);
     }
 
+    /// Whether a rifleman is still loading a fresh magazine.
+    pub(crate) fn reloads(&mut self, foe: &Enemy, gun: &mut Rifle, dt: f64) -> bool {
+        if !gun.reloading {
+            return false;
+        }
+        // It seats two thirds of the way through, in every class's hands.
+        let issue = gun.class.issue();
+        let latch = issue.reload * 0.32;
+        if foe.cool <= latch && foe.cool + dt > latch {
+            self.enemy_sound("dorsetReload", foe.x, foe.z);
+        }
+        gun.reloading = foe.cool > 0.;
+        if !gun.reloading {
+            gun.rounds = issue.mag;
+        }
+        gun.reloading
+    }
+
     fn drill(&mut self, foe: &mut Enemy, gun: &mut Rifle, dt: f64) {
         let issue = gun.class.issue();
-        if foe.t < dt && foe.appearance < 1. {
+        if foe.t < dt && foe.appearance < 1. && foe.march.is_none() {
             self.gate(foe);
             gun.think = 0.;
         }
@@ -269,17 +326,8 @@ impl Run {
             gun.reloading = false;
             return self.scatter_from_strafe(foe, gun, dt);
         }
-        if gun.reloading {
-            // The fresh magazine seats two thirds of the way through, in every class's hands.
-            let latch = issue.reload * 0.32;
-            if foe.cool <= latch && foe.cool + dt > latch {
-                self.enemy_sound("dorsetReload", foe.x, foe.z);
-            }
-            if foe.cool > 0. {
-                return;
-            }
-            gun.rounds = issue.mag;
-            gun.reloading = false;
+        if self.reloads(foe, gun, dt) {
+            return;
         }
         // A round past the shoulder does not turn a Major aside; one that lands does.
         if foe.hurt > 0. || foe.rank < Rank::Major && self.near_miss(foe) {
@@ -287,6 +335,13 @@ impl Run {
             gun.think = 0.;
         }
         let me = self.player;
+        // With none of the squad on their feet there is nobody to aim at.
+        if me.hp <= 0. && foe.march.is_some() {
+            if foe.status == Status::Attack {
+                gun.lower(foe, 0.48);
+            }
+            return self.march(foe, gun, dt);
+        }
         let chest = [me.x, me.y - if me.motion.low { 0.22 } else { 0.35 }, me.z];
         let muzzle = [foe.x, MUZZLE + self.rifle_origin(foe), foe.z];
         if gun.blade {
@@ -320,7 +375,12 @@ impl Run {
             gun.think = 0.17 + 0.018 * f64::from(foe.id % 5);
             let dist = self.near(foe.x, foe.z);
             let visible = dist < issue.sight && self.rifle_sight(muzzle, chest);
+            let marched = foe.march.is_some();
+            if let Some(march) = &mut foe.march {
+                march.saw(visible.then_some([me.x, me.z]));
+            }
             if visible
+                && foe.march.is_none_or(|march| march.prefers(dist))
                 && (RAISE_RANGE..issue.range).contains(&dist)
                 && foe.cool <= 0.
                 && gun.suppressed <= 0.
@@ -329,6 +389,10 @@ impl Run {
             {
                 gun.aim = chest;
                 gun.facing = libm::atan2(me.x - foe.x, foe.z - me.z);
+                if marched {
+                    // A burst at another army's man is not this one.
+                    gun.burst = 0;
+                }
                 foe.status = Status::Attack;
                 foe.round += 1;
                 foe.wind = true;
@@ -336,9 +400,15 @@ impl Run {
                 foe.age = 0.;
                 return;
             }
-            self.choose_course(foe, gun, visible);
+            if !marched {
+                self.choose_course(foe, gun, visible);
+            }
         }
-        self.rifle_move(foe, gun, dt);
+        if foe.march.is_some() {
+            self.march(foe, gun, dt);
+        } else {
+            self.rifle_move(foe, gun, dt);
+        }
     }
 }
 

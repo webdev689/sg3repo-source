@@ -1,4 +1,16 @@
-import { survey, type Bounds, type ChartState, type Paint, type World, type XY } from './conquestTypes.ts';
+import {
+  assaults,
+  axisOver,
+  clashColor,
+  clashMark,
+  emblem,
+  holdingsBar,
+  type Spot,
+  warOver,
+} from './conquestFronts.ts';
+import { allegiance, type Bounds, type ChartState, type Paint, type World, type XY } from './conquestTypes.ts';
+import { groundBits, standing } from './conquestWar.ts';
+import { holderColor } from './frontWords.ts';
 
 const GOLD = '#ffd28a';
 const HOVER = '#a8deff';
@@ -163,11 +175,15 @@ function drawSystem(paint: Paint, state: ChartState, box: Bounds): void {
   for (const width of [2, 6, 12]) paint.line(starX - size * 3.4, starY, starX + size * 3.4, starY, halo + '12', width);
   paint.sun(starX, starY, size, palette, state.time);
   const font = compact ? 12 : min(24, max(15, w * 0.021));
-  for (const [i, world] of worlds.entries()) {
-    const node = nodes[i];
-    if (!node) continue;
-    const [planetX, planetY] = node;
-    const radius = round(min(w * 0.067, h * 0.096) * ([0.68, 1.08, 0.81, 0.94][i] ?? 1) * state.zoom);
+  const spots = worlds.slice(0, nodes.length).map((world, i): Spot => {
+    const globe = round(min(w * 0.067, h * 0.096) * ([0.68, 1.08, 0.81, 0.94][i] ?? 1) * state.zoom);
+    return { world, known: standing(state.theater, world.id), x: nodes[i]![0], y: nodes[i]![1], globe, mini: false };
+  });
+  // An attack from another system comes in from the nearest side of this one, under the planets and their names.
+  const edge = ({ x: planetX, y: planetY }: Spot): XY =>
+    planetX > x + w / 2 ? [x + w + 8, planetY - h * 0.12] : [planetX + w * 0.05, y - 8];
+  if (state.theater) assaults(paint, state.time, spots, edge);
+  for (const [i, { world, known, x: planetX, y: planetY, globe: radius }] of spots.entries()) {
     const id = 'planet-' + world.id,
       selected = world.id === state.world.id,
       hover = id === state.hover;
@@ -175,7 +191,10 @@ function drawSystem(paint: Paint, state: ChartState, box: Bounds): void {
     paint.planet(world, planetX, planetY, radius, lon, 0.1, state.time);
     if (selected || hover)
       bracket(paint, planetX, planetY, radius + (compact ? 5 : 9) + sin(state.time * 1.7), selected ? GOLD : HOVER);
-    if (world.id === state.at?.id) paint.image('icon-ship', planetX + radius, planetY - radius, 15, 15, '#93e7ea');
+    // A front's mark has the right of its planet.
+    const side = known?.fights.length ? -1 : 1;
+    if (world.id === state.at?.id)
+      paint.image('icon-ship', planetX + side * radius, planetY - radius, 15, 15, '#93e7ea');
     const label = world.name.toUpperCase();
     const captionW = min(w * 0.28, paint.width(label, font, 'display') + 14);
     const captionH = font + (compact ? 5 : 8);
@@ -193,11 +212,14 @@ function drawSystem(paint: Paint, state: ChartState, box: Bounds): void {
     );
     if (selected) paint.rect(planetX - captionW / 2, top + captionH - 2, captionW, 2, GOLD);
     if (!compact) {
-      const status = survey(world);
-      const backing = paint.width(status, 12, 'mono') + 12;
-      paint.rect(planetX - backing / 2, top + captionH, backing, 19, '#04101cdb');
-      paint.text(status, planetX, top + captionH + 9, 12, '#ceddec', 'mono', 'center');
-    }
+      const status = allegiance(state, world);
+      const backing = max(paint.width(status, 12, 'mono') + 12, known ? 84 : 0);
+      const tint = known?.holder ? holderColor(known.holder) : '#ceddec';
+      paint.rect(planetX - backing / 2, top + captionH, backing, known ? 28 : 19, '#04101cdb');
+      paint.text(status, planetX, top + captionH + 9, 12, tint, 'mono', 'center');
+      if (known)
+        holdingsBar(paint, known, { x: planetX - backing / 2 + 5, y: top + captionH + 19, w: backing - 10, h: 5 });
+    } else if (known) holdingsBar(paint, known, { x: planetX - 24, y: top + captionH + 2, w: 48, h: 4 });
     const half = max(18, captionW / 2, radius + 4);
     paint.hit(
       id,
@@ -207,6 +229,7 @@ function drawSystem(paint: Paint, state: ChartState, box: Bounds): void {
       top + captionH + (compact ? 0 : 19) - planetY + max(radius + 5, 19),
     );
   }
+  if (state.theater) warOver(paint, { layer: 'terrain', time: state.time }, spots, w * 0.5);
 }
 
 const overlaps = (a: Bounds, b: Bounds) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -220,6 +243,11 @@ function drawSurface(paint: Paint, state: ChartState, box: Bounds): void {
   );
   const compact = w < 520 || h < 390;
   const sites = state.world.regions;
+  // The Axis hangs beside the planet, over its shoulder.
+  if (standing(state.theater, state.world.id)?.axis) {
+    const size = min(w * 0.045, h * 0.075);
+    axisOver(paint, box.x + w * 0.88, box.y + (compact ? 44 : 64) + size * 5, size, state.time, false);
+  }
   paint.planet(
     state.world,
     x,
@@ -229,7 +257,9 @@ function drawSurface(paint: Paint, state: ChartState, box: Bounds): void {
     state.lat,
     state.time,
     state.borders && sites.length ? state.site + 1 : 0,
+    groundBits(state.theater, state.world.id),
   );
+  const known = standing(state.theater, state.world.id);
   if (!sites.length) {
     const [deltaX, deltaY, depth] = project({ lon: 0, lat: 0.487 }, state);
     if (depth > 0.075) {
@@ -301,19 +331,26 @@ function drawSurface(paint: Paint, state: ChartState, box: Bounds): void {
     const id = 'site-' + i,
       selected = i === state.site,
       hover = id === state.hover;
-    const color = selected ? GOLD : hover ? HOVER : '#91a6bc';
+    const holder = known?.regions[i],
+      fight = known?.fights.find(({ front }) => front.region === sites[i]!.id);
+    const color = selected ? GOLD : hover ? HOVER : holder ? holderColor(holder) : '#91a6bc';
     if (selected) bracket(paint, markX, markY, compact ? 18 : 22, GOLD);
     paint.rect(markX - half, markY - half, half * 2, half * 2, color);
     paint.rect(markX - half + 2, markY - half + 2, half * 2 - 4, half * 2 - 4, '#071320f2');
-    paint.text(
-      String(i + 1).padStart(2, '0'),
-      markX,
-      markY,
-      compact ? 12 : 14,
-      selected ? '#fff9d8' : color,
-      'mono',
-      'center',
-    );
+    // Whose it is, or its number where nobody's or where no war is told.
+    if (holder) emblem(paint, holder, markX, markY, half * 1.5);
+    else
+      paint.text(
+        String(i + 1).padStart(2, '0'),
+        markX,
+        markY,
+        compact ? 12 : 14,
+        selected ? '#fff9d8' : color,
+        'mono',
+        'center',
+      );
+    if (fight)
+      clashMark(paint, fight.clash, clashColor(fight), markX - half, markY - half - 2, compact ? 7 : 9, state.time);
     paint.hit(id, markX - 18, markY - 18, 36, 36);
   }
 }

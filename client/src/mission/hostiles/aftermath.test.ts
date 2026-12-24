@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SoldierState } from '../../rules/enemies.ts';
-import { Dorset, pose } from './aftermathPack.ts';
+import { FallPack, pose } from './aftermathPack.ts';
 import { interrupt } from './aftermathFinish.ts';
 
 test('each reaction begins on impact and permanently holds its last cell in all eight facings', () => {
@@ -76,7 +76,7 @@ function fixture() {
   index.fill(2, first + 1);
   index.fill(3, first + 9);
   new Uint32Array(out, refs).set([65536 + pixel, 0, 65536 + 20122, 1, 65536 + 20122, 1, 0xffee0000, 0xffcccccc]);
-  return { pack: new Dorset(out), pixel };
+  return { pack: new FallPack(out), pixel };
 }
 
 test('sparse spans, interpolation, interruption and deterministic replay agree on actor identity', () => {
@@ -97,7 +97,7 @@ test('sparse spans, interpolation, interruption and deterministic replay agree o
   assert.deepEqual(out, again);
   const next = pose({ fall: 'reach', age: 0.1 }, 0);
   assert.deepEqual(pack.anchors(next)[0], { x: 130, y: 44 });
-  assert.throws(() => new Dorset(new ArrayBuffer(12)), /Deaths v2/);
+  assert.throws(() => new FallPack(new ArrayBuffer(12)), /Deaths v2/);
 });
 
 test('with blood effects off a finishing shot drops the body whole', () => {

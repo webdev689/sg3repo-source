@@ -1,6 +1,7 @@
 // What is heard for as long as it lasts: every running vehicle's motor and the ground under it, from where the player
 // is, and in the Axis's film the ring and the Axis, whose own moments are told here too, on the film's clock.
 import { axisHeld, axisMoments, axisSteps, rolledTo } from '../mission/scene/axisSound.ts';
+import { mountOf } from '../mission/mount.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
@@ -9,7 +10,8 @@ import type { VehicleState } from '../rules/vehicles.ts';
 import { strikeBeds } from './strikeTrack.ts';
 
 type Run = Pick<MissionState, 'step' | 'age' | 'dead' | 'paused' | 'p' | 'vehicles' | 'pursuit' | 'tool'> &
-  Parameters<typeof strikeBeds>[0];
+  Parameters<typeof strikeBeds>[0] &
+  Parameters<typeof mountOf>[0];
 type Ear = Readonly<Record<'x' | 'z' | 'yaw', number>>;
 
 /** Each frame's own motor and ground: how fast its recording runs, idling and flat out, and how fast its tyres' or
@@ -78,7 +80,7 @@ export class HeldTrack {
     const sounds = run.dead
       ? []
       : [
-          ...cars.flatMap((car) => motorOf(car, run.p, car.id === chase?.ride)),
+          ...cars.flatMap((car) => motorOf(car, run.p, car.id === mountOf(run)?.id)),
           ...(film ? axisHeld(run.age) : []),
           ...(run.brought ? strikeBeds(run) : []),
         ];

@@ -462,45 +462,6 @@ impl Sortie {
         write_outcome(out, run.dead, self.outcome);
         out.close("}");
     }
-
-    /// Ground between `near` and `far` metres from a soldier for `width` metres of them to come up on, out of sight
-    /// if there is any: a dozen looks for that, then the furthest there was. `toward` keeps them to one side.
-    fn cover(&mut self, run: &Run, me: [f64; 3], [near, far]: [f64; 2], toward: Option<[f64; 2]>) -> Option<[f64; 2]> {
-        let land = run.land.as_ref()?;
-        let ahead = toward.map(|[x, z]| libm::atan2(x - me[0], z - me[2]));
-        let (mut best, mut most, mut looks) = (None, 0., 0);
-        for _ in 0..90 {
-            let turn = (self.random.draw() - 0.5) * core::f64::consts::TAU;
-            // Half a turn either way, or a quarter of one about the side they come from.
-            let bearing = ahead.map_or(turn, |ahead| ahead + turn * 0.25);
-            let out = near + (far - near) * self.random.draw();
-            let (x, z) = (me[0] + out * libm::sin(bearing), me[2] + out * libm::cos(bearing));
-            let free = land.free(x, z, 0.6) && land.reaches(x, z);
-            if !free || !run.vacant(near * 0.6, |by, on| apart([by, on], [x, z])) {
-                continue;
-            }
-            if !land.sees(me, [x, land.height(x, z) + 1.6, z]) {
-                return Some([x, z]);
-            }
-            if out > most {
-                (best, most) = (Some([x, z]), out);
-            }
-            looks += 1;
-            if looks > 12 {
-                break;
-            }
-        }
-        best
-    }
-
-    /// Ground within `far` metres of a place that a creature can stand on, and get to.
-    fn beside(&mut self, land: &Land, [x, z]: [f64; 2], near: f64, far: f64) -> Option<[f64; 2]> {
-        (0..40).find_map(|_| {
-            let (turn, out) = (self.random.draw() * core::f64::consts::TAU, near + (far - near) * self.random.draw());
-            let at = [x + out * libm::sin(turn), z + out * libm::cos(turn)];
-            (land.free(at[0], at[1], 0.4) && land.reaches(at[0], at[1])).then_some(at)
-        })
-    }
 }
 
 fn apart([x, z]: [f64; 2], [tx, tz]: [f64; 2]) -> f64 {

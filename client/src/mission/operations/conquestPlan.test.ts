@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import type { Sides } from '../../../../shared/war/cause.ts';
+import { missionFrom } from '../../rules/mission.ts';
+import { conquestGround } from './conquestGround.ts';
+import { fromLine, landsBy, planConquest, postRadius, type ConquestPlan } from './conquestPlan.ts';
+import { distance, type XZ } from './land.ts';
+import { landing } from './landings.ts';
+import { generateRegion } from './regions.ts';
+import { edge } from './sortiePlan.ts';
+import { length, Ways } from './ways.ts';
+
+const MODULE = new WebAssembly.Module(
+  readFileSync(new URL('../../../../generated/wasm/mission.wasm', import.meta.url)),
+);
+const FILE = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Crimson' };
+/** A region of the galaxy map in each of four unlike landforms, each between other sides at another difficulty. */
+const PLACES: readonly (readonly [at: string, level: number, sides: Sides])[] = [
+  ['juniper/sower-fen', 0, { ours: 'Crimson', theirs: 'Dorset', attacks: true, garrison: null }],
+  ['rusk/cinder-cone', 1, { ours: 'Jovian', theirs: 'Saturnian', attacks: false, garrison: 'ours' }],
+  ['nacre/breakwater', 3, { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: 'theirs' }],
+  ['thorn/needle-field', 4, { ours: 'Saturnian', theirs: 'Jovian', attacks: false, garrison: null }],
+];
+const planned = ([at, level, sides]: (typeof PLACES)[number]) => {
+  const { province, seed, shape } = landing(at)!;
+  return planConquest(generateRegion(province, seed, shape), seed, level, sides);
+};
+const made = PLACES.map((place) => ({ at: place[0], place, plan: planned(place) }));
+
+/** What the rules hold of a fight's first tick, for a squad that asked to land at a point. */
+function landed(plan: ConquestPlan, asked: XZ | null) {
+  const ground = conquestGround(plan, 5, asked),
+    mission = missionFrom(MODULE);
+  mission.make(FILE, { assist: false, story: false, steady: false }, 5);
+  mission.deploy(ground.land, ground.orders);
+  mission.tick();
+  return { ground, run: mission.state()! };
+}
+
+test('the rules take the fight of each kind of land, between the sides and over the posts the plan names', () => {
+  for (const { at, plan } of made) {
+    const { ground, run } = landed(plan, null),
+      { ours, theirs, attacks, level, posts, armies } = run.conquest!;
+    assert.deepEqual([ours, theirs, attacks], [plan.sides.ours, plan.sides.theirs, plan.sides.attacks], at);
+    assert.equal(level, plan.level);
+    assert.deepEqual(
+      posts.map(({ holder }) => holder),
+      plan.posts.map(({ holder }) => holder),
+      at,
+    );
+    for (const [n, post] of posts.entries()) assert.ok(distance(post, plan.posts[n]!) < 0.1, `${at}: post moved`);
+    assert.ok(distance(run.p, ground.drop) < 0.1, `${at}: moved`);
+    assert.ok(Math.abs(run.p.motion!.height - plan.region.height(run.p.x, run.p.z)) < 0.1, `${at}: off the ground`);
+    assert.ok(armies.every(({ strength, full }) => full > 0 && full - strength < 0.1));
+  }
+});
+
+test('the side that holds the planet has more to spend there', () => {
+  const [, ours, theirs] = made.map(({ plan }) => landed(plan, null).run.conquest!.armies.map(({ full }) => full));
+  const without = made.map(({ plan }) =>
+    landed({ ...plan, sides: { ...plan.sides, garrison: null } }, null).run.conquest!.armies.map(({ full }) => full),
+  );
+  assert.deepEqual([ours![0]! - without[1]![0]!, ours![1]! - without[1]![1]!], [20, 0]);
+  assert.deepEqual([theirs![0]! - without[2]![0]!, theirs![1]! - without[2]![1]!], [0, 20]);
+});
+
+test('five posts stand apart on the field, each with a way to the next, and the way out is off by itself', () => {
+  for (const { at, plan } of made) {
+    const { posts, exit, centre, ground, landings } = plan,
+      ways = new Ways(ground);
+    assert.equal(posts.length, 5);
+    for (const [n, post] of posts.entries()) {
+      assert.ok(distance(post, centre) < edge, at);
+      assert.ok(distance(post, exit) > 60, `${at}: the way out is at a post`);
+      for (const other of posts.slice(n + 1)) assert.ok(distance(post, other) >= 95, `${at}: two posts as one`);
+      assert.ok(distance(landings[n]!, post) < postRadius + 17, `${at}: lands far from the post`);
+      const next = posts[n + 1] ?? exit,
+        way = length(post, ways.between(post, next));
+      assert.ok(way > 0 && way < distance(post, next) * 3, `${at}: no way on from post ${n}`);
+    }
+  }
+});
+
+test('every post has something to fight from, and none of it stands in the way of the vehicles or a landing', () => {
+  let lanes = 0;
+  for (const { at, plan } of made) {
+    const cover = plan.parts.filter(({ id }) => id.startsWith('cover'));
+    for (const post of plan.posts)
+      assert.ok(cover.filter((part) => distance(part, post) < postRadius + 4).length >= 3, `${at}: a bare post`);
+    for (const part of cover) {
+      assert.ok(distance(part, plan.exit) > 6, `${at}: on the way out`);
+      for (const spot of plan.landings) assert.ok(distance(part, spot) > 2.4, `${at}: where the squad lands`);
+      if (plan.lane.length) assert.ok(fromLine(plan.lane, part) > 4.4, `${at}: in the lane`);
+    }
+    if (!plan.lane.length) continue;
+    lanes++;
+    assert.ok(plan.posts.filter((post) => fromLine(plan.lane, post) < 30).length >= 3, `${at}: a lane to nowhere`);
+  }
+  assert.ok(lanes >= 2, 'vehicles have nowhere to go');
+});
+
+test('the squad lands by the post it asked for among those its side holds, or by the furthest forward', () => {
+  const { plan } = made[1]!,
+    [first, second, third] = plan.posts;
+  assert.deepEqual(
+    plan.posts.map(({ holder }) => holder),
+    ['ours', 'ours', null, null, 'theirs'],
+  );
+  assert.equal(landsBy(plan, null).post, 1);
+  assert.equal(landsBy(plan, first!).post, 0);
+  assert.equal(landsBy(plan, second!).post, 1);
+  assert.ok(landsBy(plan, third!).post < 2, 'not by one nobody has');
+  assert.ok(distance(landed(plan, first!).run.p, plan.landings[0]!) < 0.1);
+});
+
+test('the same region, seed and sides make the same fight to the byte', () => {
+  const { place, plan } = made[0]!,
+    bytes = ({ land, orders }: ReturnType<typeof conquestGround>) => [Buffer.from(land), Buffer.from(orders)];
+  assert.deepEqual(bytes(conquestGround(planned(place), 5, null)), bytes(conquestGround(plan, 5, null)));
+});

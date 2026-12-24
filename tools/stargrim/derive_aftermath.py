@@ -1,11 +1,14 @@
-"""Eight directions of the full Dorset reaction strips at their original 20 Hz.
+"""Eight directions of the full reaction strips at their original 20 Hz, of every faction's soldiers.
 
 The source sheets decode to just under a GiB. Store only inked spans, sharing identical spans
 of the rig, released rifle, stains and debris across cells. One frame can be decoded independently
 without retaining a page in GPU memory. No palette reduction or resampling.
+
+Dorset's falls come in three takes, and the others', who are met far less, in one. All fall by Dorset's own joints.
 """
 
 from concurrent.futures import ProcessPoolExecutor
+from itertools import product
 import json
 from pathlib import Path
 import re
@@ -13,7 +16,7 @@ import struct
 import zlib
 
 from derive_raum import scanlines
-import dorset_drop
+import soldier_kit
 from span_pack import INK, pack, spans
 
 PACKS = ("aftermath", "master")
@@ -39,7 +42,7 @@ def dressed(base, frame):
     return runs
 
 
-def frames(stage, gore=True):
+def checked(stage):
     for folder, clips in (("Sheets", SHORT), ("Expansion", LONG)):
         base = stage / "aftermath/Deaths" / folder / "Dorset"
         manifest = json.loads((base / "manifest.json").read_bytes())
@@ -50,7 +53,6 @@ def frames(stage, gore=True):
             expected = 40 if folder == "Sheets" else (120,138,116,124)[LONG.index(name)]
             if manifest["clips"][name].get("frames", manifest.get("frames")) != expected:
                 raise ValueError("Dorset reaction timing changed")
-    yield from dorset_drop.frames(stage, [*SHORT, *LONG], gore)
 
 
 def anchors():
@@ -95,32 +97,39 @@ def masks(stage):
 
 
 def ranked(job):
-    """One fall in one take: the kit's own soldier's runs, then what each look changes of them."""
-    stage, gore, clip, take = job
-    worn = [None, *dorset_drop.looks()]
-    drawn = zip(*(dorset_drop.frames(stage, [clip], gore, look, take) for look in worn), strict=True)
+    """One fall in one take: the pack's own soldier's runs, then what each look changes of them."""
+    stage, faction, gore, clip, take = job
+    worn = [own(faction), *soldier_kit.looks(faction)]
+    drawn = zip(*(soldier_kit.frames(stage, [clip], gore, look, take) for look in worn), strict=True)
     cells = [[spans(base), *(dressed(base, frame) for frame in frames)] for base, *frames in drawn]
     return list(zip(*cells, strict=True))
 
 
-def ranks(stage, gore, pool):
-    """The kit's own soldier in the later takes, then what each look changes in every take."""
-    jobs = [(stage, gore, clip, take) for take in range(TAKES) for clip in (SHORT if take else [*SHORT, *LONG])]
-    falls = list(zip(jobs, pool.map(ranked, jobs), strict=True))
-    for look in range(1 + len(dorset_drop.looks())):
-        for (_, _, _, take), cells in falls:
+def own(faction):
+    """Who a pack's falls show ahead of their looks: the kit's own soldier with a Sentry, or a faction's first look."""
+    return None if faction == "Dorset" else soldier_kit.looks(faction)[0]
+
+
+def ranks(falls, looks):
+    """The pack's own soldier in the later takes, then what each look changes in every take."""
+    for look in range(1 + looks):
+        for (*_, take), cells in falls:
             if look or take:
                 yield from cells[look]
 
 
 def derive(stage):
     joints = anchors() + masks(stage)
-    files = {
-        "dorset.bin": pack(map(spans, frames(stage)), joints),
-        # The falls with the blood effects off. The follow-up hits meet the same joints.
-        "dorset-clean.bin": pack(map(spans, frames(stage, gore=False)), joints),
-    }
+    checked(stage)
+    files = {}
     with ProcessPoolExecutor() as pool:
-        files["dorset-ranks.bin"] = pack(ranks(stage, True, pool))
-        files["dorset-ranks-clean.bin"] = pack(ranks(stage, False, pool))
+        for faction, gore in product(soldier_kit.FACTIONS, (True, False)):
+            jobs = [(stage, faction, gore, clip, take) for take in range(TAKES if faction == "Dorset" else 1)
+                    for clip in (SHORT if take else [*SHORT, *LONG])]
+            falls = list(zip(jobs, pool.map(ranked, jobs), strict=True))
+            name, kind = faction.lower(), "" if gore else "-clean"
+            first = (cell for (*_, take), cells in falls if not take for cell in cells[0])
+            # The follow-up hits meet the same joints with the blood effects off.
+            files[f"{name}{kind}.bin"] = pack(first, joints)
+            files[f"{name}-ranks{kind}.bin"] = pack(ranks(falls, len(soldier_kit.looks(faction))))
     return files

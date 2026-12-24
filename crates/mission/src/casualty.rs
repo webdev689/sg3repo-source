@@ -142,6 +142,15 @@ impl Run {
         self.soldier_damage(index, damage, zone, falls, at, true);
     }
 
+    /// A round from a soldier on the squad's side of the field, or at one of them: a hit, and a fall, that is nobody's
+    /// on the squad, so it never reads as the player's streak or mark.
+    pub(crate) fn struck_by_army(&mut self, id: u32, damage: f64, falls: &[&'static str], at: [f64; 3]) {
+        let Some(index) = self.host.iter().position(|foe| foe.id == id && foe.hp > 0.) else { return };
+        let (chain, last, kills, kind) = (self.chain, self.last_kill, self.kills, self.hit_kind);
+        self.soldier_damage(index, damage, 2, falls, at, false);
+        (self.chain, self.last_kill, self.kills, self.hit_kind) = (chain, last, kills, kind);
+    }
+
     pub(crate) fn soldier_damage(
         &mut self,
         index: usize,

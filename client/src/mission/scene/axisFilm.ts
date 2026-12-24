@@ -94,11 +94,8 @@ export function drawAxis(c: Camera, chase: PursuitState) {
       if (since < 0) drawVehicle(g, at, t, steady, floor);
       continue;
     }
-    const mount = drawVehicle(g, at, t, steady, floor, undefined, [
-      mix(0.98, 1.15, k),
-      mix(1.02, 0.5, k),
-      mix(0.98, 0.52, k),
-    ]);
+    const coat = [mix(0.98, 1.15, k), mix(1.02, 0.5, k), mix(0.98, 0.52, k)] as const;
+    const mount = drawVehicle(g, at, t, steady, floor, undefined, { coat });
     crust((across, back, up) => mount.hull(across, up, back), k);
   }
 

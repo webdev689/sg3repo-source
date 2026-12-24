@@ -18,8 +18,13 @@ import {
   SAY_MOST,
   type Say,
   type Start,
+  type Told,
 } from '../../shared/rooms/rally.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
+import { type Barred, type Cause, causeOf } from '../../shared/war/cause.ts';
+import { perksOf } from '../../shared/war/perks.ts';
+import type { Result, War } from '../../shared/war/war.ts';
+import type { Counted } from '../accounts/war.ts';
 import { callsignOf } from '../accounts/names.ts';
 import {
   clean,
@@ -63,10 +68,11 @@ export interface MissionRoom {
   /** Starts the mission of a manifest on its ground; null where the rules refuse it. */
   readonly open: (ground: FlownGround, manifest: string, seed: number) => CompanyDoor | null;
   readonly ground: MakeGround;
-  /** Whether the galaxy map has a landing site by this name. */
-  readonly isPlace: (at: string) => boolean;
   /** The account that leads the Company, null until it is known. */
   readonly leader: () => string | null;
+  /** The war as the accounts last told of it, null until they have, and has them count a mission for it. */
+  readonly war: () => War | null;
+  readonly count: (result: Result) => Promise<Counted>;
   /** The day it is, by which a landing site's mission changes. */
   readonly today?: () => number;
   readonly seed?: () => number;
@@ -100,6 +106,8 @@ interface Flown {
   readonly door: CompanyDoor;
   /** Whose each seat is, by account: they may leave and come back to it. */
   readonly seats: readonly string[];
+  /** The factions of those who went down. */
+  readonly pledges: readonly Foundry[];
   /** What was taken lately, a stretch for each time the pages were told, by its first tick. */
   readonly recent: { readonly first: number; readonly taken: Uint8Array }[];
   /** Ticks it has had, and as of when the pages were last told. */
@@ -109,15 +117,18 @@ interface Flown {
   waited: number;
   deserted: number;
   over: number;
-  won: boolean;
+  ended: ReturnType<CompanyDoor['ended']>;
 }
 
+/** How often the accounts are asked to count a mission, as one of theirs may be starting over. */
+const COUNTED_TRIES = 3;
+
 const EMPTY: Uint8Array = new Uint8Array();
-const NOTHING: Say = { ready: false, squad: [], brought: [], flight: null, down: null };
+const NOTHING: Say = { ready: false, holds: false, squad: [], brought: [], flight: null, down: null };
 
 /** Opens the pads of a Company with nobody at them. */
 export function openMissionDoor(parts: MissionRoom): RoomDoor {
-  const { open, ground, isPlace, leader } = parts,
+  const { open, ground, leader, war } = parts,
     today = parts.today ?? (() => Math.floor(Date.now() / 86_400_000)),
     seed = parts.seed ?? (() => crypto.getRandomValues(new Uint32Array(1))[0]!);
   const there = new Map<number, Commander>();
@@ -126,6 +137,8 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     missions = 0;
   /** The missions won here, each of which leaves its landing site with another. */
   let won = 0;
+  /** The war `planned` was last held against. */
+  let against: War | null = null;
   let planned: Planned | null = null,
     /** Whoever leads, while they are at the pads: nobody goes down without them. */
     led: Commander | undefined;
@@ -134,7 +147,10 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
   /** Ticks everyone at the pads has been ready with somebody yet to come back. */
   let late = 0;
   let flown: Flown | null = null,
-    refused = false;
+    refused: 'ground' | Barred | null = null,
+    told: Told | null = null;
+  /** This room's own name for its missions, which no other's have. */
+  const named = crypto.randomUUID();
 
   /** Those at the pads, whoever leads first and the rest as they came. */
   function atPads(): Commander[] {
@@ -142,6 +158,8 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
       first = all.find(({ account }) => account === leader());
     return first ? [first, ...all.filter((each) => each !== first)] : all;
   }
+  /** The factions of those who would go down. */
+  const pledges = () => atPads().map(({ pledge }) => pledge);
   const leads = () => atPads().find(({ account }) => account === leader());
   const news = () => {
     for (const each of there.values()) each.owedRally = true;
@@ -156,24 +174,29 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
       ...{ player, account: username, name, pledge, ready: say.ready, down: !!say.down, squad: say.squad },
     }));
     return {
-      ...{ player: commander.player, seat: seat < 0 ? null : seat, commanders, led: !!led, planned, refused },
+      ...{ player: commander.player, seat: seat < 0 ? null : seat, commanders, led: !!led, planned, refused, told },
       ...{ count: count === null ? null : Math.ceil(count / TICK_HZ), start: flown?.start ?? null },
     };
   }
 
   /** The mission whoever leads has chosen, by what they said last: where they have said none, the one there was. */
   function plan() {
-    const first = leads();
+    const fought = war(),
+      first = leads();
+    against = fought;
     if (led !== first) news();
     led = first;
     const asked: Flight | null = first?.say.flight ?? null;
-    // Everyone is shown the name of the place, so it is one of the map's.
-    if (!asked || !isPlace(asked.at)) return;
+    if (!asked) return;
     const same = !!planned && (['at', 'kind', 'level'] as const).every((key) => planned![key] === asked[key]);
+    const cause = fought ? causeOf(fought, asked.at, asked.kind, pledges()) : 'quiet',
+      barred = typeof cause === 'string' ? cause : null;
     // A mission chosen before midnight is the one they fly.
-    const next = { ...asked, day: same ? planned!.day : today(), won };
-    if (JSON.stringify(next) === JSON.stringify(planned)) return;
-    [planned, refused] = [next, false];
+    const next = { ...asked, day: same ? planned!.day : today(), won, cause: barred ? null : (cause as Cause) };
+    // One the rules refused is not tried again until another is chosen.
+    const still = refused === 'ground' && same ? refused : barred;
+    if (JSON.stringify(next) === JSON.stringify(planned) && still === refused) return;
+    [planned, refused] = [next, still];
     calm();
     news();
   }
@@ -199,6 +222,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
       })),
       mates: mates.map(({ seat, gun }) => ({ owner: seat, kit: gun })),
       soldiers: [...own, ...mates].map(({ field }) => field),
+      perks: perksOf(war()!, pledges()),
     });
     return { all, manifest, soldiers: [...own, ...mates] };
   };
@@ -213,16 +237,18 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     news();
     // Nobody is ready any more, whatever came of it.
     for (const each of all) each.say = { ...each.say, ready: false };
-    refused = !door;
+    refused = door ? null : 'ground';
     if (!made || !door) return;
     const start: Start = {
       ...{ number: ++missions, planned: planned!, seed: drawn, manifest, ground: markOf(made), soldiers },
       names: all.map(({ name }) => name),
     };
     const seats = all.map(({ account }) => account);
+    told = null;
     flown = {
       ...{ start, ground: made, door, seats, recent: [], clock: 0, told: 0 },
-      ...{ begun: false, waited: 0, deserted: 0, over: 0, won: false },
+      ...{ pledges: pledges().filter((pledge) => pledge !== null) },
+      ...{ begun: false, waited: 0, deserted: 0, over: 0, ended: null },
     };
   }
 
@@ -238,16 +264,34 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     const patience = unheard ? DESERTED * TICK_HZ : 1;
     flight.begun ||= company.every(landed) || ++flight.waited >= LANDS * TICK_HZ;
     if (!flight.begun) return;
+    // Nobody else is kept waiting.
+    if (flight.seats.length === 1 && company[0] && landed(company[0]) && company[0].say.holds) return;
     flight.clock = flight.door.tick();
     const ended = flight.door.ended();
-    if (ended !== null) [flight.won, flight.over] = [ended, flight.over + 1];
+    if (ended !== null) [flight.ended, flight.over] = [ended, flight.over + 1];
+    if (flight.over === 1 && ended !== 'lost') void counts(flight);
     flight.deserted = company.some(bound) ? 0 : flight.deserted + 1;
     if (flight.over < ENDS * TICK_HZ && flight.deserted < patience) return;
     flown = null;
     for (const each of there.values()) [each.next, each.owedGround, each.grounds] = [0, false, 0];
     // Another mission waits where they won this one.
-    if (flight.won && planned) planned = { ...planned, won: ++won, drop: null };
+    if (flight.ended === 'out' && planned) planned = { ...planned, won: ++won, drop: null };
     news();
+  }
+
+  /** Has the war count a mission whose work was done, and tells everyone what it did. */
+  async function counts({ start: { number, planned }, pledges, ended }: Flown) {
+    const { at, level, cause } = planned;
+    if (!cause) return;
+    const result = { id: `${named}-${number}`, region: at, opened: cause.front, level, out: ended === 'out', pledges };
+    for (let tries = 0; tries < COUNTED_TRIES; tries++)
+      try {
+        const { moved, bar, settled } = await parts.count(result);
+        told = { number, at, moved, bar, settled };
+        return news();
+      } catch (error) {
+        console.error('A mission was not counted for the war:', error);
+      }
   }
 
   function muster() {
@@ -330,22 +374,25 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
         return landed(commander) ? flown!.door.hear(seatOf(commander), heard) : ANSWER.taken;
       }
       commander.heard += SAID_FOR;
-      const was = JSON.stringify(commander.say),
+      const was = commander.say,
         before = landed(commander);
       const say = (commander.say = { ...heard, squad: heard.squad.map(clean) });
-      if (JSON.stringify(say) === was) return ANSWER.taken;
+      if (JSON.stringify(say) === JSON.stringify(was)) return ANSWER.taken;
+      const moved = JSON.stringify(say.down) !== JSON.stringify(was.down);
       // Back at the pads by their own choice.
       if (before && !bound(commander)) flown!.door.leave(seatOf(commander));
-      commander.next = landed(commander) ? say.down!.from || 1 : 0;
-      commander.owedGround = bound(commander) && say.down?.ground !== '' && !commander.next;
+      if (moved) {
+        commander.next = landed(commander) ? say.down!.from || 1 : 0;
+        commander.owedGround = bound(commander) && say.down?.ground !== '' && !commander.next;
+      }
       plan();
       news();
       return ANSWER.taken;
     },
     received: (player) => there.get(player)?.heard ?? 0,
     tick: () => {
-      // The accounts may have said who leads since the last.
-      if (led !== leads()) plan();
+      // The accounts may have said who leads, or how the war stands, since the last.
+      if (led !== leads() || against !== war()) plan();
       if (flown) fly(flown);
       muster();
       if (++ticks % TOLD_EVERY) return false;

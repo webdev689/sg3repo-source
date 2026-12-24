@@ -45,6 +45,8 @@ pub struct Run {
     pub(crate) squad: Option<alloc::boxed::Box<crate::squad::Squad>>,
     /// Which commander the player is, where several are on a mission: their seat, or 0.
     pub(crate) seat: usize,
+    /// The vehicle whose gun they have, on open ground.
+    pub(crate) gunner: Option<crate::vehicle::gunner::Gunner>,
     /// The vehicles on the field, and the running fight the player is in from the turret of one.
     pub vehicles: Vec<crate::vehicle::Vehicle>,
     pub pursuit: Option<alloc::boxed::Box<crate::pursuit::Pursuit>>,
@@ -103,6 +105,8 @@ pub struct Run {
     pub works: crate::ordnance::Works,
     /// What of it the player's own soldier feels.
     pub(crate) brunt: crate::ordnance::body::Brunt,
+    /// What the planets of the squad's factions send down with it.
+    pub(crate) supplies: crate::supplies::Supplies,
     pub thrown: Option<Thrown>,
     pub respawn: Step,
     pub aim: f64,
@@ -225,6 +229,7 @@ impl Run {
             operation: None,
             squad: None,
             seat: 0,
+            gunner: None,
             vehicles: Vec::new(),
             pursuit: None,
             allies: Vec::new(),
@@ -240,6 +245,7 @@ impl Run {
             support: crate::support::Support::default(),
             works: crate::ordnance::Works::default(),
             brunt: crate::ordnance::body::Brunt::default(),
+            supplies: crate::supplies::Supplies::default(),
             thrown: None,
             respawn: crate::steps::FIRST_RESPAWN,
             aim: 0.0,
@@ -429,6 +435,7 @@ impl Run {
             after: crate::foes::siege::Quarry::Player,
             prey: 0,
             roam: None,
+            march: None,
             lost: 0.0,
             course: crate::foes::throng::Course::default(),
             mask: 0,
@@ -504,9 +511,23 @@ impl Run {
         self.stage.outside
     }
 
+    /// Shows the player where a blow came from, and how much it took.
+    pub(crate) fn felt(&mut self, [x, z]: [f64; 2], loss: f64) {
+        let me = self.player;
+        // Keep the strike's world bearing so that it still points at the source after a rapid turn.
+        let bearing = libm::atan2(x - me.x, me.z - z);
+        self.from = Some(angle(bearing - me.yaw));
+        self.incoming.retain(|injury| self.t - injury.born < 0.65);
+        if self.incoming.len() == 6 {
+            self.incoming.remove(0);
+        }
+        self.incoming.push(Injury { born: self.t, bearing, loss });
+    }
+
     /// `hurt(e, amt)`: damage from something at `(x, z)`, with the direction it came from.
     pub(crate) fn harm(&mut self, x: f64, z: f64, amt: f64) {
-        if self.player.hp <= 0.0 || self.harm_mate(amt) {
+        // A vehicle's hull takes what hits whoever is in it.
+        if self.player.hp <= 0.0 || self.harm_mate(amt) || self.gunner.is_some() {
             return;
         }
         let me = self.player;
@@ -515,16 +536,9 @@ impl Run {
         self.wind.stir();
         self.hurt = 1.0;
         self.shake = max(self.shake, 0.14);
-        // Keep the strike's world bearing so that it still points at the source after a rapid turn.
-        let bearing = libm::atan2(x - me.x, me.z - z);
-        self.from = Some(angle(bearing - me.yaw));
-        self.incoming.retain(|injury| self.t - injury.born < 0.65);
-        if self.incoming.len() == 6 {
-            self.incoming.remove(0);
-        }
         let loss = before - self.player.hp;
+        self.felt([x, z], loss);
         self.service.damage += loss;
-        self.incoming.push(Injury { born: self.t, bearing, loss });
         self.panned("hit", self.pan(x, z));
         if !self.badly_hurt(before) && self.badly_hurt(self.player.hp) {
             self.sound("trauma");

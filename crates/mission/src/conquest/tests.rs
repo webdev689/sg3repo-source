@@ -1,0 +1,345 @@
+//! A fight for posts, on 800 m of the tests' own rolling ground: `tests/stand_in.rs` plays whole ones.
+use super::*;
+use crate::events::Held;
+use crate::land::ground::{self, Bytes, Ground, Solid};
+use crate::operation::Operation;
+use crate::profile::Profile;
+use crate::squad::Kits;
+use crate::{Input, Options};
+
+mod stand_in;
+
+pub(super) const LANDING: [f64; 2] = [0., 330.];
+pub(super) const POSTS: [([f64; 2], i32); 5] =
+    [([20., 240.], 1), ([-130., 120.], 0), ([140., 90.], 0), ([-90., -60.], 2), ([80., -110.], 2)];
+/// The vehicles' lane past them all.
+pub(super) const LANE: [[f64; 2]; 4] = [[30., 250.], [150., 100.], [70., -100.], [-80., -70.]];
+
+/// Rolling ground 800 m across, with walls to fight from all over it and more at each post.
+pub(super) fn land(seed: u32) -> Land {
+    let mut random = Random { state: seed };
+    let mut solids: Vec<Solid> = Vec::new();
+    let height = |x: f64, z: f64| 14. + 3. * libm::sin(x / 41.) + 2.5 * libm::cos(z / 37.);
+    let mut wall = |x: f64, z: f64, random: &mut Random| {
+        let (wide, high) = (2. + random.draw() * 5., 1. + random.draw() * 1.4);
+        solids.push((0, [x, height(x, z) - 0.3, z], [wide, high + 0.3, 0.9], random.draw() * core::f64::consts::PI));
+    };
+    for ([x, z], _) in POSTS {
+        for n in 0..9 {
+            let turn = f64::from(n) * 0.698 + random.draw() * 0.3;
+            let out = 6.5 + random.draw() * 8.;
+            wall(x + out * libm::sin(turn), z + out * libm::cos(turn), &mut random);
+        }
+    }
+    for _ in 0..420 {
+        let at = [0; 2].map(|_| (random.draw() - 0.5) * 760.);
+        if POSTS.iter().all(|&(post, _)| apart(post, at) > 18.)
+            && apart(LANDING, at) > 8.
+            && apart([0., -300.], at) > 12.
+        {
+            wall(at[0], at[1], &mut random);
+        }
+    }
+    let bytes = ground::bytes(&Ground {
+        west: -400,
+        north: -400,
+        side: 801,
+        height: &height,
+        flags: &|_, _| 0,
+        sides: &[(0., 394.), (90., 394.), (180., 394.), (270., 394.)],
+        solids: &solids,
+    });
+    Land::read(&bytes).expect("a ground")
+}
+
+pub(super) fn orders(seed: i32, level: i32, attacks: bool) -> Vec<u8> {
+    let mut out = Bytes::default();
+    for value in [FORM, seed, 90, level, 1, 3, i32::from(attacks), 0] {
+        out.whole(value);
+    }
+    let point = |out: &mut Bytes, [x, z]: [f64; 2]| {
+        out.metres(x);
+        out.metres(z);
+    };
+    point(&mut out, LANDING);
+    out.turn(0.);
+    point(&mut out, [0., -300.]);
+    out.whole(POSTS.len() as i32);
+    for (n, (at, holder)) in POSTS.into_iter().enumerate() {
+        point(&mut out, at);
+        out.whole(if attacks { holder } else { [1, 1, 0, 0, 2][n] });
+    }
+    out.whole(LANE.len() as i32);
+    for at in LANE {
+        point(&mut out, at);
+    }
+    out.0
+}
+
+pub(super) fn deployed(land: &mut Land, orders: &[u8]) -> Run {
+    let mut file = Profile::new_file();
+    file.alias = "Kestrel".into();
+    file.starter = Some(Gun::Jovian);
+    let mut run = Run::new(file, None, Options::default(), 1847);
+    let operation = Operation::read(orders, land).expect("a fight");
+    run.deploy(land.clone(), operation);
+    run
+}
+
+pub(super) fn conquest(run: &Run) -> &Conquest {
+    let Some(Operation::Conquest(conquest)) = run.operation.as_deref() else { panic!("no fight") };
+    conquest
+}
+
+pub(super) fn change(run: &mut Run, with: impl FnOnce(&mut Conquest, &mut Run)) {
+    run.with_operation(|operation, run| {
+        let Operation::Conquest(conquest) = operation else { panic!("no fight") };
+        with(conquest, run);
+    });
+}
+
+/// A fight on its first tick, attacking on Normal.
+pub(super) fn begun() -> Run {
+    let mut run = deployed(&mut land(5), &orders(7, 1, true));
+    ticks(&mut run, 1, Held::default());
+    run
+}
+
+pub(super) fn ticks(run: &mut Run, count: usize, held: Held) {
+    for _ in 0..count {
+        run.tick(&Input { held, look: None, acts: Vec::new() });
+        let _ = run.drain();
+    }
+}
+
+/// Ticks with neither army on the field and nobody sent to it.
+pub(super) fn quiet(run: &mut Run, seconds: f64, held: Held) {
+    for _ in 0..(seconds * 60.) as usize {
+        change(run, |fight, run| {
+            fight.friends.clear();
+            run.host.clear();
+            fight.armies.iter_mut().for_each(Army::rest);
+        });
+        run.player.hp = 100.;
+        ticks(run, 1, held);
+    }
+}
+
+pub(super) fn stand(run: &mut Run, [x, z]: [f64; 2]) {
+    (run.player.x, run.player.z) = (x, z);
+}
+
+const USE: Held = Held { x: 0., z: 0., turn: 0., tilt: 0., sprint: false, aim: false, fire: false, interact: true };
+
+#[test]
+fn orders_that_do_not_fit_the_ground_are_refused() {
+    let mut land = land(5);
+    let good = orders(7, 1, true);
+    let mut reads = |change: &dyn Fn(&mut Vec<u8>)| {
+        let mut bytes = good.clone();
+        change(&mut bytes);
+        Operation::read(&bytes, &mut land).is_some()
+    };
+    let whole =
+        |bytes: &mut Vec<u8>, at: usize, value: i32| bytes[at * 4..at * 4 + 4].copy_from_slice(&value.to_le_bytes());
+    assert!(reads(&|_| {}));
+    assert!(!reads(&|bytes| whole(bytes, 5, 1)), "a faction does not fight itself");
+    assert!(!reads(&|bytes| whole(bytes, 3, 5)), "there are five difficulties");
+    assert!(!reads(&|bytes| whole(bytes, 14, 900_000)), "a post off the ground");
+    assert!(!reads(&|bytes| bytes.truncate(good.len() - 4)));
+    assert!(!reads(&|bytes| bytes.push(0)));
+}
+
+#[test]
+fn both_armies_start_on_the_posts_they_hold_in_their_own_colours() {
+    let run = begun();
+    let fight = conquest(&run);
+    for (side, gun, count) in [(Side::Ours, Gun::Jovian, 12), (Side::Theirs, Gun::Dorset, 16)] {
+        let all: Vec<_> = fight.soldiers(&run, side).collect();
+        assert_eq!(all.len(), count);
+        for foe in all {
+            assert_eq!(foe.rifle.expect("a rifle").faction, gun);
+            let held = fight.posts.iter().filter(|post| post.holder == Some(side));
+            assert!(held.into_iter().any(|post| apart(post.at, [foe.x, foe.z]) < 10.));
+        }
+    }
+    assert_eq!(fight.armies.each_ref().map(|army| libm::ceil(army.strength)), [110., 130.]);
+}
+
+#[test]
+fn the_garrison_of_whoever_has_the_planet_makes_its_army_larger() {
+    let mut bytes = orders(7, 1, true);
+    bytes[28..32].copy_from_slice(&2_i32.to_le_bytes());
+    let run = deployed(&mut land(5), &bytes);
+    assert_eq!(conquest(&run).armies.each_ref().map(|army| army.strength), [110., 130. + GARRISON]);
+}
+
+#[test]
+fn standing_in_a_circle_takes_a_post_and_leaving_it_half_taken_gives_it_back() {
+    let mut run = begun();
+    let (nobodys, theirs) = (POSTS[1].0, POSTS[3].0);
+    stand(&mut run, nobodys);
+    quiet(&mut run, 6., Held::default());
+    assert_eq!(conquest(&run).posts[1].holder, None);
+    quiet(&mut run, 2., Held::default());
+    assert_eq!(conquest(&run).posts[1].holder, Some(Side::Ours), "it took over 8 s");
+    stand(&mut run, theirs);
+    quiet(&mut run, 4., Held::default());
+    assert!(conquest(&run).posts[3].slips());
+    stand(&mut run, LANDING);
+    quiet(&mut run, 20., Held::default());
+    assert!(!conquest(&run).posts[3].slips() && conquest(&run).posts[3].holder == Some(Side::Theirs));
+    stand(&mut run, theirs);
+    quiet(&mut run, 8., Held::default());
+    assert_eq!(conquest(&run).posts[3].holder, None, "it is nobody's before it is ours");
+    quiet(&mut run, 8., Held::default());
+    assert_eq!(conquest(&run).posts[3].holder, Some(Side::Ours));
+}
+
+#[test]
+fn as_many_of_each_side_in_a_circle_leave_a_post_as_it_is() {
+    let mut post = Post::new([0., 0.], None);
+    for _ in 0..600 {
+        assert!(!post.tend([3., 3.], 0., 1. / 60.));
+    }
+    assert_eq!(post, Post::new([0., 0.], None));
+    let takes = |crowd: f64| {
+        let mut post = Post::new([0., 0.], None);
+        (1_u32..).find(|_| post.tend([crowd, 0.], 0., 1. / 60.)).expect("taken")
+    };
+    assert!(takes(1.).abs_diff(600) < 2 && takes(4.).abs_diff(300) < 2, "four are twice as quick as one");
+}
+
+#[test]
+fn every_soldier_lost_is_one_less_to_send() {
+    let mut run = begun();
+    change(&mut run, |fight, run| {
+        for foe in run.host.iter_mut().take(3).chain(fight.friends.iter_mut().take(2)) {
+            foe.hp = 0.;
+            foe.down_at = Some(run.t);
+        }
+    });
+    ticks(&mut run, 2, Held::default());
+    let strength = conquest(&run).armies.each_ref().map(|army| army.strength);
+    assert!((107.9..108.).contains(&strength[0]) && strength[1] == 127., "{strength:?}");
+}
+
+#[test]
+fn the_armies_wound_each_other_and_none_of_it_is_the_players() {
+    let mut run = begun();
+    for _ in 0..60 * 80 {
+        run.player.hp = 100.;
+        ticks(&mut run, 1, Held::default());
+    }
+    let strength = conquest(&run).armies.each_ref().map(|army| army.strength);
+    assert!(strength[0] < 104. && strength[1] < 129., "{strength:?}");
+    assert_eq!((run.kills, run.chain), (0, 0));
+}
+
+#[test]
+fn a_broken_army_leaves_and_the_way_out_is_fought_for() {
+    let mut run = begun();
+    change(&mut run, |fight, _| fight.armies[1].strength = 0.5);
+    let dies = |run: &mut Run| {
+        run.host[0].hp = 0.;
+        run.host[0].down_at = Some(run.t);
+    };
+    assert_eq!(conquest(&run).exit.phase, Exit::Locked);
+    dies(&mut run);
+    ticks(&mut run, 2, Held::default());
+    assert!(conquest(&run).won.is_some());
+    assert_eq!(conquest(&run).exit.phase, Exit::Ready);
+    ticks(&mut run, 200, Held::default());
+    assert_eq!(conquest(&run).soldiers(&run, Side::Theirs).count(), 0, "they have all been pulled out");
+    stand(&mut run, [0., -299.]);
+    ticks(&mut run, 70, USE);
+    assert_eq!(conquest(&run).exit.phase, Exit::Arriving);
+    let mut rear = 0;
+    for _ in 0..60 * 60 {
+        run.player.hp = 100.;
+        stand(&mut run, [0., -299.]);
+        ticks(&mut run, 1, Held::default());
+        rear = rear.max(conquest(&run).soldiers(&run, Side::Theirs).count());
+    }
+    assert!(rear >= 4, "a rearguard comes after the squad");
+    for _ in 0..60 * 90 {
+        run.player.hp = 100.;
+        stand(&mut run, [0., -300.]);
+        ticks(&mut run, 1, Held::default());
+    }
+    assert_eq!(run.ended(), Some(Outcome::Out));
+}
+
+#[test]
+fn a_side_that_holds_every_post_for_long_enough_has_the_field() {
+    let mut run = begun();
+    change(&mut run, |fight, _| fight.posts.iter_mut().for_each(|post| *post = Post::new(post.at, Some(Side::Ours))));
+    quiet(&mut run, SWEEP - 1., Held::default());
+    assert!(conquest(&run).won.is_none());
+    quiet(&mut run, 1.5, Held::default());
+    assert!(conquest(&run).won.is_some());
+}
+
+#[test]
+fn an_ally_brings_back_a_soldier_who_went_down_alone_while_a_revive_is_left() {
+    let mut run = begun();
+    run.muster(&Kits::default());
+    ticks(&mut run, 1, Held::default());
+    for left in (0..4).rev() {
+        run.harm(0., 0., 1000.);
+        assert!(run.fallen() && run.ended().is_none(), "the army beside them fights on");
+        let up = (0..60 * 40).find(|_| {
+            ticks(&mut run, 1, Held::default());
+            !run.fallen()
+        });
+        assert!(up.is_some_and(|after| after > 170), "it takes an ally the three seconds it takes anybody: {up:?}");
+        assert_eq!(run.medic(0), None, "he goes back to the fight");
+        assert_eq!(run.squad.as_ref().expect("a squad").left(), left);
+        ticks(&mut run, 200, Held::default());
+    }
+    run.harm(0., 0., 1000.);
+    assert_eq!(run.ended(), Some(Outcome::Lost), "with none left, the first fall is the last");
+}
+
+#[test]
+fn the_mission_is_lost_with_the_last_of_our_own() {
+    let mut run = begun();
+    change(&mut run, |fight, _| {
+        fight.armies[0].strength = 0.5;
+        fight.friends[0].hp = 0.;
+    });
+    ticks(&mut run, 2, Held::default());
+    assert_eq!(run.ended(), Some(Outcome::Lost));
+}
+
+#[test]
+fn the_same_orders_play_the_same_fight() {
+    let play = || {
+        let mut run = begun();
+        ticks(&mut run, 60 * 15, Held { z: 1., fire: true, ..Held::default() });
+        run
+    };
+    assert!(play() == play());
+}
+
+#[test]
+fn a_side_goes_for_the_next_post_however_far_apart_they_are() {
+    for wide in [1., 1.6] {
+        let mut ground = land(5);
+        let mut run = deployed(&mut ground, &orders(7, 1, false));
+        ticks(&mut run, 1, Held::default());
+        change(&mut run, |fight, run| {
+            let land = run.land.as_deref().expect("a land");
+            for (post, (at, _)) in fight.posts.iter_mut().zip(POSTS) {
+                post.at = at.map(|along| along * wide);
+            }
+            fight.roads = fight.posts.iter().map(|post| land.road(post.at, land.step * 1.5)).collect();
+        });
+        ticks(&mut run, 60 * 8, Held::default());
+        let fight = conquest(&run);
+        for side in Side::BOTH {
+            let goes = |section: usize| fight.posts[fight.bound(side, section).0].holder != Some(side);
+            assert!((0..3).any(goes), "{} stay in, {wide} times as wide", side.name());
+        }
+    }
+}

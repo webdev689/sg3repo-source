@@ -1,17 +1,17 @@
 //! The soldiers who go down with the player, by the design's squad rules: up to three of the player's own roster, each
-//! with a body, a gun and an order. Here is who they are, and what happens to one who is hurt.
-//! `mind.rs` moves them, `arms.rs` fires for them, `aid.rs` picks up whoever falls and `prey.rs` says whom an enemy
-//! goes for.
+//! with a body, a gun and an order. Here is who they are, and what happens to one who is hurt. `mind.rs` moves them,
+//! `arms.rs` fires for them, `fall.rs` is one of them going down, `aid.rs` picks them up and `prey.rs` says whom an
+//! enemy goes for.
 //!
 //! An enemy knows one soldier: `run.player`. While one is after a squadmate that squadmate stands in the player's place
 //! (`stand_in`), so whatever finds, chases and strikes the player does the same to them, by the same rules.
 
+use crate::Command;
 use crate::armory::Loadout;
 use crate::maths::{Random, hypot, max, min, mix};
 use crate::parts::{Action, Player, Trace};
 use crate::run::Run;
 use crate::soldier::Soldier;
-use crate::{Command, Event};
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use rules::recovery::Recovery;
@@ -19,7 +19,9 @@ use rules::recovery::Recovery;
 mod aid;
 mod arms;
 mod company;
+mod fall;
 mod mind;
+mod mounts;
 mod prey;
 mod state;
 
@@ -43,8 +45,6 @@ const POINTED: f64 = 0.16;
 const HEARS: f64 = 30.;
 /// Seconds a line one of them says is shown.
 const SAYS: f64 = 2.4;
-/// Every soldier's Medpatches to start with.
-const PATCHES: u32 = 3;
 
 /// What the player last told a squadmate.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -99,7 +99,7 @@ pub(crate) struct Mate {
 }
 
 impl Mate {
-    fn new(slot: u32, kit: Loadout, soldier: Soldier, mut body: Player) -> Self {
+    fn new(slot: u32, kit: Loadout, soldier: Soldier, mut body: Player, patches: u32) -> Self {
         body.rest(soldier);
         Self {
             slot,
@@ -112,7 +112,7 @@ impl Mate {
             order: Order::Follow,
             errand: None,
             rounds: kit.arms().mag,
-            patches: PATCHES,
+            patches,
             kills: 0,
             action: Action::Idle,
             act: 0.,
@@ -164,6 +164,8 @@ pub struct Squad {
     owners: [usize; MOST + 1],
     /// What several commanders on one mission have besides.
     company: Option<Company>,
+    /// An army fights beside them, which sees to whoever is down: the mission goes on with none of them standing.
+    backed: bool,
     /// Revives the squad has left, and how many the mission gave.
     charges: u32,
     given: u32,
@@ -193,6 +195,11 @@ impl Squad {
     /// No revive is left: whoever is down stays down.
     const fn last_stand(&self) -> bool {
         self.charges == 0
+    }
+
+    #[cfg(test)]
+    pub(crate) const fn left(&self) -> u32 {
+        self.charges
     }
 }
 
@@ -239,10 +246,11 @@ impl Run {
                 let mut body = Player { x, z, ..me };
                 body.motion.height = land.height(x, z);
                 body.y = 1.61 + body.motion.height;
-                Mate::new(n as u32 + 1, kit, soldiers.get(n).copied().unwrap_or_default(), body)
+                let soldier = soldiers.get(n).copied().unwrap_or_default();
+                Mate::new(n as u32 + 1, kit, soldier, body, self.supplies.patches())
             })
             .collect();
-        let charges = operation.revives();
+        let charges = operation.revives() + self.supplies.revives();
         self.squad = Some(Box::new(Squad {
             mates,
             me: 0,
@@ -251,6 +259,7 @@ impl Run {
             out: false,
             owners: [0; MOST + 1],
             company: None,
+            backed: false,
             charges,
             given: charges,
             stand_in: None,
@@ -278,7 +287,7 @@ impl Run {
     }
 
     /// Everyone on the mission, down or not: where they are and whether they stand. Whoever is not there is far off.
-    fn soldiers(&self) -> [([f64; 2], bool); MOST + 1] {
+    pub(crate) fn soldiers(&self) -> [([f64; 2], bool); MOST + 1] {
         let mut all = [([f64::MAX; 2], false); MOST + 1];
         all[0] = ([self.player.x, self.player.z], !self.fallen() && !self.dead);
         if let Some(squad) = &self.squad {
@@ -297,6 +306,11 @@ impl Run {
     /// Whether a soldier on their feet is within `far` metres of a place.
     pub(crate) fn guarded(&self, x: f64, z: f64, far: f64) -> bool {
         self.soldiers().iter().any(|&(at, up)| up && apart(at, [x, z]) < far)
+    }
+
+    /// How many of the squad on their feet are.
+    pub(crate) fn standing_within(&self, x: f64, z: f64, far: f64) -> u8 {
+        self.soldiers().iter().map(|&(at, up)| u8::from(up && apart(at, [x, z]) < far)).sum()
     }
 
     /// Whether nobody stands or lies within `far` metres of a place that `gap` measures to.
@@ -404,46 +418,6 @@ impl Run {
         true
     }
 
-    /// A squadmate goes down where they stand, and lets go of whoever they were helping.
-    fn drop_mate(&mut self, at: usize) {
-        let t = self.t;
-        let Some(squad) = &mut self.squad else { return };
-        let mate = &mut squad.mates[at];
-        mate.fall = Some(Recovery::down());
-        (mate.errand, mate.action, mate.act, mate.aim) = (None, Action::Idle, 0., 0.);
-        (mate.body.vx, mate.body.vz, mate.sprint) = (0., 0., false);
-        let (slot, x, z) = (mate.slot, mate.body.x, mate.body.z);
-        squad.say(t, slot, "down");
-        self.enemy_sound("down", x, z);
-        if self.soldiers().iter().all(|(_, up)| !up) {
-            self.wipe();
-        }
-    }
-
-    /// The player's soldier is hurt to nothing: they go down, and with nobody left on their feet the mission is over.
-    pub(crate) fn drop_player(&mut self) {
-        self.blade = crate::blade::Blade::default();
-        let t = self.t;
-        match self.squad.as_mut().filter(|squad| squad.mates.iter().any(Mate::up)) {
-            Some(squad) => {
-                squad.down = Some(Recovery::down());
-                squad.say(t, squad.me, "down");
-                self.cancel_burst();
-                self.patch = None;
-                self.service.owed = false;
-                self.pose(Action::Idle);
-                (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
-                self.lay_down();
-            }
-            None => self.wipe(),
-        }
-    }
-
-    fn wipe(&mut self) {
-        self.dead = true;
-        self.events.push(Event::Defeat);
-    }
-
     /// Whether what is happening is a squadmate's doing, for whatever is counted or shown as the player's.
     pub(crate) fn mates_doing(&self) -> bool {
         self.squad.as_ref().is_some_and(|squad| squad.acting.is_some())
@@ -465,10 +439,10 @@ impl Run {
 
     /// Fills the Medpatches of everyone near enough to be handed some.
     pub(crate) fn share_patches(&mut self) {
-        let me = [self.player.x, self.player.z];
+        let (me, patches) = ([self.player.x, self.player.z], self.supplies.patches());
         let mates = self.squad.iter_mut().flat_map(|squad| &mut squad.mates);
         for mate in mates.filter(|mate| mate.own.is_none() && apart(mate.at(), me) < HEARS) {
-            mate.patches = PATCHES;
+            mate.patches = patches;
         }
     }
 

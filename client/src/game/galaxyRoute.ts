@@ -18,13 +18,14 @@ import { vesselAccess } from './vesselAccess.ts';
 import type { Conquest } from './conquest.ts';
 import type { Atlas } from './conquestPaint.ts';
 import type { Campaign, Topology } from './conquestTypes.ts';
+import type { Theater } from './conquestWar.ts';
 import { GalaxyPad } from './galaxyPad.ts';
 import { deckFree, GlassTap, stationPrompt } from './deckStation.ts';
 import { atTable, chartLens, chartPane, hitsGlass, tablePlate } from './galaxyTable.ts';
 import type { Layers } from './layers.ts';
 import type { Shell } from './shell.ts';
 
-export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass' | 'landing' | 'course'>;
+export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass' | 'landing' | 'course' | 'tell'>;
 interface Chart {
   ship?: OffscreenCanvas;
   map: ConsoleView;
@@ -130,6 +131,13 @@ export class GalaxyRoute {
   }
   get full() {
     return this.progress === 1;
+  }
+
+  /** What the war is, each frame on deck, or null where none is heard. What is new in it the deck hears, unless the map
+   *  is up to show it. */
+  tell(theater: Theater | null) {
+    const news = this.chart?.map.tell(theater) ?? [];
+    if (!this.active) for (const text of news) this.platform.menus({ kind: 'news', text });
   }
 
   /** Load only when the ship is relevant. A failed optional fetch leaves the deck playable. */

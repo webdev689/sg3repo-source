@@ -225,7 +225,7 @@ impl Sortie {
         let id = self.form(Band { count, ..band });
         for n in 0..count.min(self.room(run)) {
             let Some(land) = run.land.as_ref() else { return };
-            let spot = self.beside(land, at, 0.5, 9.).unwrap_or(at);
+            let spot = land.beside(&mut self.random, at, 0.5, 9.).unwrap_or(at);
             self.recruit(run, id, spot, n, 0.);
         }
     }
@@ -316,7 +316,7 @@ impl Sortie {
         roam.stuck = 0.;
         roam.rests = self.t + 1.5 + self.random.draw() * 6.;
         let next = run.land.as_ref().and_then(|land| {
-            let next = self.beside(land, home, 1., radius)?;
+            let next = land.beside(&mut self.random, home, 1., radius)?;
             land.straight(at, next, 0.4).then_some(next)
         });
         roam.goal = next.unwrap_or(at);
@@ -428,7 +428,7 @@ impl Sortie {
         while let Some(due) = self.raids.iter().position(|&at| at <= self.t) {
             self.raids.remove(due);
             let me = run.any_commander(|| self.random.draw());
-            if let Some(at) = self.cover(run, me, RAID, None).filter(|_| self.room(run) > 0) {
+            if let Some(at) = run.cover(&mut self.random, me, RAID, None).filter(|_| self.room(run) > 0) {
                 self.muster(run, at, rules.pack, Band::called(at, self.t));
             }
         }
@@ -459,7 +459,7 @@ impl Sortie {
         let living: Vec<_> = self.camps.iter().filter(|camp| camp.lives()).map(|camp| [camp.x, camp.z]).collect();
         let from = living.get((self.random.draw() * living.len() as f64) as usize).copied();
         let me = run.any_commander(|| self.random.draw());
-        let Some(at) = self.cover(run, me, MARCH, from) else { return false };
+        let Some(at) = run.cover(&mut self.random, me, MARCH, from) else { return false };
         let me = [me[0], me[2]];
         let on = |past: f64| [me[0] + (me[0] - at[0]) * past, me[1] + (me[1] - at[1]) * past];
         // As far beyond them as it can still walk.

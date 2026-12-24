@@ -117,22 +117,23 @@ impl Calls {
         if until - now > 1e-8 { until - now } else { 0. }
     }
 
-    pub(crate) fn spend(&mut self, piece: u32, now: f64) {
+    /// Called, with the `share` of its wait that a faction's planets leave.
+    pub(crate) fn spend(&mut self, piece: u32, now: f64, share: f64) {
         let at = piece as usize - 1;
         self.used[at] += 1;
         let (Limit::Wait(wait) | Limit::Uses(_, wait) | Limit::Passes(_, wait)) = limit(piece);
-        self.ready[at] = now + wait;
+        self.ready[at] = now + wait * share;
         // The jet goes to rearm by itself once nothing it was brought for is left.
         let passes = |piece: &u32| matches!(limit(*piece), Limit::Passes(..)) && *piece > BOOST;
         if passes(&piece) && self.brought.iter().filter(|piece| passes(piece)).all(|piece| self.left(*piece) == Some(0))
         {
-            self.rearm(now);
+            self.rearm(now, share);
         }
     }
 
     /// Sends the jet away: both its strikes come back full.
-    fn rearm(&mut self, now: f64) {
-        self.armed = now + REARM;
+    fn rearm(&mut self, now: f64, share: f64) {
+        self.armed = now + REARM * share;
         for piece in [ARTILLERY, STRAFE] {
             self.used[piece as usize - 1] = 0;
             self.ready[piece as usize - 1] = 0.;
@@ -201,7 +202,7 @@ impl Run {
         if self.brings() && matches!(limit(piece), Limit::Passes(..)) && piece > BOOST {
             let calls = &mut self.support.calls;
             if calls.brought.contains(&piece) && calls.left(piece) == Some(0) && calls.armed <= self.t {
-                calls.rearm(self.t);
+                calls.rearm(self.t, self.supplies.wait());
                 self.sound("equip");
                 return;
             }

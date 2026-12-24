@@ -5,7 +5,7 @@ import type { FieldSoldier } from '../../../shared/fieldSoldier.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { BladeCut, FlickerState, Rank, SoldierState, Well } from '../rules/enemies.ts';
 import type { IntroFile, MissionState, RackState, RescueState } from '../rules/mission.ts';
-import type { HoldState, LandState, SortieState } from '../rules/operation.ts';
+import type { ConquestState, HoldState, LandState, SortieState } from '../rules/operation.ts';
 import type { Crater, HeavyGun, OrdealState, OrdnanceState } from '../rules/ordnance.ts';
 import type { Company, SquadState } from '../rules/squad.ts';
 import type { MotorState } from '../rules/vehicles.ts';
@@ -312,6 +312,8 @@ export interface Run extends MotorState, OrdnanceState {
   land?: LandState;
   hold?: HoldState;
   sortie?: SortieState;
+  conquest?: ConquestState<Host>;
+  readonly supplies?: readonly string[];
   /** The soldiers of a mission, the player's own among them. */
   squad?: SquadState;
   /** Who is on each pad of a mission, by the places its rules give them. */

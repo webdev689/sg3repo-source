@@ -493,16 +493,15 @@ export class Menus implements Panel {
 
   private openCrew(run: Paused): void {
     const context = pauseContext(run);
-    const kept = () => this.commanderKept();
     const book = this.crewBook({ ...run, localCrew: !run.online });
     const crew = localCrew(book.open, run.alias);
     this.unwatch = book.watch(() => this.redraw());
     // The accounts may have paid the crew since the page last read it.
     book.ask().catch(() => undefined);
     const lead = context === 'deployment' ? (run.soldier ?? (crew ? selectedStarfarer(crew, run.alias) : null)) : null;
-    const command = crew ? commandRecord(crew, run.alias) : null;
+    const [command, said] = [crew ? commandRecord(crew, run.alias) : null, crewSaid(book.open)];
     const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
-    const banner = personalBanner(run.alias, grants, kept);
+    const banner = personalBanner(run.alias, grants, () => this.commanderKept());
     // The card keeps what the commander puts on, as it may be drawn again before the game's next word.
     const wear = (choice: Choice, worn: Partial<Paused>) => {
       this.choose(choice);
@@ -511,7 +510,6 @@ export class Menus implements Panel {
     const titles = titleList(run.commanderProgress?.level, run.title, (title) =>
       wear({ kind: 'wearTitle', title }, { title }),
     );
-    const said = crewSaid(book.open);
     this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles, said);
     if (!run.anonymous)
       wireCommander(

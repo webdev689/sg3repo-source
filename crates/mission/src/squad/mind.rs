@@ -2,7 +2,7 @@
 //! to themselves, and whom they face. They go by the ways the creatures do, at the paces a soldier has.
 
 use super::arms::Shot;
-use super::{FRESH, Mate, Order, PATCHES, RISES, Squad, apart};
+use super::{FRESH, Mate, Order, RISES, Squad, apart};
 use crate::extraction::{CIRCLE, Phase as Exit};
 use crate::foes::navigation::{MARGIN, RADIUS};
 use crate::json::Writer;
@@ -312,7 +312,7 @@ impl Squad {
         let near = target.is_some_and(|index| apart(mate.at(), [run.host[index].x, run.host[index].z]) < 9.);
         let due = mate.body.hp < if near { BADLY } else { HURT } && !mate.soldier.bionic_arm();
         if due && mate.patches > 0 && mate.action == Action::Idle {
-            mate.patches = mate.patches.min(PATCHES) - 1;
+            mate.patches = mate.patches.min(run.supplies.patches()) - 1;
             mate.mind.mending = Some(0.);
         }
     }

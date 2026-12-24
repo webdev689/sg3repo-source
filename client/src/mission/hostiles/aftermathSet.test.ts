@@ -26,7 +26,7 @@ function server(down = 0) {
   const asked: string[] = [];
   mock.method(globalThis, 'fetch', (url: string) => {
     asked.push(url);
-    const file = [dressed, dressedClean].includes(url) ? empty(rankCells, 0) : empty(7824, joints);
+    const file = [dressed, dressedClean].includes(url) ? empty(rankCells(3), 0) : empty(7824, joints);
     return Promise.resolve(down-- > 0 ? new Response(null, { status: 503 }) : new Response(file));
   });
   return asked;
@@ -48,7 +48,7 @@ afterEach(() => mock.restoreAll());
 
 test('only the set the blood setting asks for is fetched', async () => {
   const asked = server();
-  const falls = new FallSet();
+  const falls = new FallSet('Dorset');
   await falls.load(false);
   assert.equal(falls.shown?.blood, false);
   assert.deepEqual(asked, [clean]);
@@ -58,7 +58,7 @@ test('only the set the blood setting asks for is fetched', async () => {
 
 test('a setting changed in a mission fetches the other set once, and the falls keep playing until it is in', async () => {
   const asked = server();
-  const falls = new FallSet();
+  const falls = new FallSet('Dorset');
   await falls.load(true);
   falls.follow(false);
   falls.follow(false);
@@ -69,7 +69,7 @@ test('a setting changed in a mission fetches the other set once, and the falls k
 
 test('blood switched off waits for neither the looks still on their way nor a failed try at them', async () => {
   const asked = server();
-  const falls = new FallSet();
+  const falls = new FallSet('Dorset');
   await falls.load(true);
   const answer = globalThis.fetch;
   mock.method(globalThis, 'fetch', (url: string) => {
@@ -83,7 +83,7 @@ test('blood switched off waits for neither the looks still on their way nor a fa
   await comesIn(falls, false);
   assert.deepEqual(asked, [bloody, dressed, clean]);
 
-  const second = new FallSet();
+  const second = new FallSet('Dorset');
   server();
   await second.load(true);
   server(1);
@@ -97,7 +97,7 @@ test('a set that fails to load is asked for again after a wait', async () => {
   let now = 1000;
   mock.method(performance, 'now', () => now);
   const asked = server(1);
-  const falls = new FallSet();
+  const falls = new FallSet('Dorset');
   await assert.rejects(falls.load(true), /503/);
   await falls.load(true);
   server(1);

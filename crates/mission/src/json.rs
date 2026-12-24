@@ -327,6 +327,15 @@ impl<'sink> Writer<'sink> {
         self.sink.raw(if value { "true" } else { "false" });
     }
 
+    /// Some numbers in a row.
+    pub fn list(&mut self, key: &str, values: &[f64]) {
+        self.open(key, "[");
+        for &value in values {
+            self.number("", value);
+        }
+        self.close("]");
+    }
+
     pub fn null(&mut self, key: &str) {
         self.lead(key);
         self.sink.raw("null");
