@@ -437,16 +437,14 @@ export async function runGame(
           } else galaxy.stop();
         }
         const deck = home.active ? null : commandDeck(shell.run);
-        if (deck) {
-          const { planet } = company?.fly(deck.profile) ?? deck.profile;
-          galaxy.berth = { planet, guest: !!company?.guest };
-          const leaves = warp.frame(company?.aboardOf ?? '', planet, elapsed, shell.prefs.steady);
-          // shortcut: the transmat's own sound, until the owner picks one for the warp.
-          if (leaves) platform.sound.score({ kind: 'home', action: 'transmit' });
-        } else warp.frame(null, '', elapsed, shell.prefs.steady);
+        const { planet } = (deck && company?.fly(deck.profile)) ?? deck?.profile ?? { planet: '' };
+        if (deck) galaxy.berth = { planet, guest: !!company?.guest };
+        // shortcut: the transmat's own sound, until the owner picks one for the warp.
+        if (warp.frame(deck ? (company?.aboardOf ?? '') : null, planet, elapsed, shell.prefs.steady))
+          platform.sound.score({ kind: 'home', action: 'transmit' });
         Keel.warp(warp.streaks);
         if (friends && shell.run) {
-          const free = !shell.route && transfer < 0 && home.canVisit(shell);
+          const free = !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
           const { p, profile } = shell.run;
           company?.frame(
@@ -516,18 +514,7 @@ export async function runGame(
         const profile = flown && { ...flown, ...(warp.active && { planet: warp.outside }) };
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
-          if (
-            galaxy.draw(
-              layers,
-              stamps,
-              shell,
-              screen,
-              deckForeground,
-              profile ?? undefined,
-              profile?.planet,
-              company?.aboard,
-            )
-          ) {
+          if (galaxy.draw(layers, stamps, shell, screen, deckForeground, profile ?? undefined, company?.aboard)) {
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
             return;
           }

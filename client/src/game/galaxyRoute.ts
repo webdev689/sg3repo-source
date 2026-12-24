@@ -334,8 +334,7 @@ export class GalaxyRoute {
     shell: Shell,
     screen: Screen,
     foreground?: () => void,
-    registry?: Registry,
-    planet = this.berth.planet,
+    registry?: Registry & { readonly planet?: string },
     aboard?: Aboard,
   ) {
     const run = shell.run;
@@ -357,6 +356,7 @@ export class GalaxyRoute {
     const lens = chartLens(eye, this.progress);
     this.registry = registry;
     const time = shell.prefs.steady ? 0 : run.t;
+    const planet = registry?.planet ?? this.berth.planet;
     Keel.show(lens, time, layers.bridge, planet, registry ?? run.profile, aboard);
     layers.draw({ screenHidden: true, bridgeHidden: false }, stamps);
     const pane = chartPane(eye, lens, screen, this.progress);
