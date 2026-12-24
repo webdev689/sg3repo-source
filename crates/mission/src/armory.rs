@@ -41,7 +41,7 @@ const VARIANTS: [Variant; 10] = [
 
 // Exact shares of each capacity and magazine. A sight or weapon swap never awards a round, nor loses one
 // on the way back through a smaller magazine. The two banks include their partial, unusable last round.
-const SUPPLY: u32 = 6000;
+pub(crate) const SUPPLY: u32 = 6000;
 const MAGAZINE: u32 = 720;
 
 #[derive(Clone, Copy)]
@@ -207,14 +207,17 @@ impl Run {
         self.load(starter, self.arms(starter).mag);
     }
 
-    pub(crate) fn resupply_primary(&mut self) {
-        let Some(kit) = self.profile.armory else { return };
+    /// Adds `share` of `SUPPLY` to the fitted primary's reserve, and says how many rounds it took.
+    pub(crate) fn resupply_primary(&mut self, share: u32) -> u32 {
+        let Some(kit) = self.profile.armory else { return 0 };
+        let before = self.firearm.total(kit);
         // A delivery adds to reserves. It cannot retroactively fill an empty chamber or cool a vent.
         if kit.foundry != Gun::Crimson {
             let loaded = self.firearm.total(kit) * (MAGAZINE / kit.stats().mag);
             self.firearm.magazine = self.firearm.magazine.min(loaded);
         }
-        self.firearm.supply = SUPPLY;
+        self.firearm.supply = (self.firearm.supply + share).min(SUPPLY);
+        self.firearm.total(kit) - before
     }
 
     fn needs_ammo(&self, gun: Gun) -> bool {

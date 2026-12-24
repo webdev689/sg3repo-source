@@ -3,7 +3,7 @@ import { artAt } from './art.ts';
 import { supplyTier } from './supplyGrades.ts';
 
 import type { LootLabel } from '../../../shared/loot.ts';
-export type { CommandBank, LootBalance, LootHaul, LootItem, LootKind } from '../../../shared/loot.ts';
+export type { CommandBank, DropKind, LootBalance, LootHaul, LootItem, LootKind } from '../../../shared/loot.ts';
 export { lootName, lootTier } from '../../../shared/loot.ts';
 
 export const currencies = ['credits', 'alloy', 'shards'] as const;
@@ -12,6 +12,7 @@ export function lootColor(item: LootLabel): string {
   if (item.kind === 'credits') return '#ffd085';
   if (item.kind === 'alloy') return '#aed3df';
   if (item.kind === 'shards') return '#90ebd7';
+  if (item.kind === 'ammo') return '#ff9a3c';
   return colors[supplyTier(item.tier)]!;
 }
 
@@ -37,6 +38,12 @@ export const lootDies: Record<LootLabel['kind'], readonly string[]> = {
     'M3 2H21L23 4V20L21 22H3L1 20V4Z',
     'M3 4H21V6H3Z M3 8H5V17H3Z M19 8H21V17H19Z M3 19H21V20H3Z M10 7H14V11H17V14H14V17H10V14H7V11H10Z',
     'M3 4H21V5H3Z M10 7H14V11H17V12H7V11H10Z',
+  ],
+  // The Ammo Crate's lid over its three rounds.
+  ammo: [
+    'M1 2H23V8H22V20L20 22H4L2 20V8H1Z',
+    'M2 3H22V6H2Z M7 9 8.5 12V18H5.5V12Z M12 9 13.5 12V18H10.5V12Z M17 9 18.5 12V18H15.5V12Z M4 19H20V20H4Z',
+    'M2 3H22V4H2Z M7 9 7.5 12H5.5Z M12 9 12.5 12H10.5Z M17 9 17.5 12H15.5Z',
   ],
 };
 
