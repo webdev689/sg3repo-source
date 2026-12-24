@@ -279,7 +279,7 @@ impl Run {
         let share = tank.hp / tank.frame.hull();
         if self.wave == 0 && (share <= 0.66 || self.age > LATE) && tank.alive() {
             self.wave = 1;
-            for lane in [-3.6, 3.6] {
+            for lane in [-4.5, 4.5] {
                 self.join_chase(Frame::Panther, Some(Gun::Dorset), OUT_OF_SIGHT, lane);
             }
             self.com("It called two Panthers in!".into(), 3., "Moss");

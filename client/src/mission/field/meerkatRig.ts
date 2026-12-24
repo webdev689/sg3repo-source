@@ -4,10 +4,11 @@ import { artAt } from '../../platform/art.ts';
 import type { G, Model, Picture, Point } from '../render/g.ts';
 import { armour } from './armour.ts';
 import { cos, hypot, atan2, type V } from './kit.ts';
-import { beltPath, gauge } from './meerkatGauge.ts';
+import { beltPath, gauge, SCALE } from './meerkatGauge.ts';
 import { bank, compose, decodeVehicle, move, place, tilt, turn, type Axes } from './pantherRig.ts';
 
-/** The three trades of the tank, each by the gun it carries: the muzzle ahead of the ring, and how far it recoils. */
+/** The three trades of the tank, each by the gun it carries: the muzzle ahead of the ring, and how far it recoils, in
+ *  the model's metres. */
 const guns = {
   auto: { muzzle: [0, 1.5, -1.8], recoil: 0.085 },
   cannon: { muzzle: [0, 1.5, -2.02], recoil: 0.3 },
@@ -56,7 +57,8 @@ for (const [i, [f, y]] of corners.entries()) {
 }
 const length = round.at(-1)!;
 
-/** Each shoe of a belt that has run `far` metres: how far forward and up it lies, and the way it faces. */
+/** Each shoe of a belt that has run `far` of the model's metres: how far forward and up it lies, and the way it
+ *  faces. */
 export function shoes(far: number): [number, number, number][] {
   const step = length / SHOES;
   const start = ((far % step) + step) % step;
@@ -93,14 +95,20 @@ export interface MeerkatPose {
   wrecked?: boolean;
 }
 
+const grown: Axes = [
+  [SCALE, 0, 0],
+  [0, SCALE, 0],
+  [0, 0, SCALE],
+];
 const paint: Point = [1.22, 1.18, 1.12];
 const scorched: Point = [0.53, 0.44, 0.4];
 const { ring, joint: trunnion, track, belt, hub, wheel, stations, sprocket, idler } = gauge;
 
-/** Draws the tank as posed, and answers with where its hull, its gun and its muzzle have come to. */
+/** Draws the tank as posed, and answers with where its hull, its gun and its muzzle have come to. Its places and axes
+ *  are the model's, `SCALE` times as long in the field. */
 export function mountMeerkat(g: G, rig: MeerkatRig, a: MeerkatPose) {
   const { arms = 'cannon', wrecked = false, tint = wrecked ? scorched : paint } = a;
-  const body = compose(turn(a.yaw), compose(tilt(a.pitch), bank(a.roll)));
+  const body = compose(grown, compose(turn(a.yaw), compose(tilt(a.pitch), bank(a.roll))));
   const base: Point = [a.x, a.y, a.z];
   const hull = (u: number, v: number, w: number) => move(body, [u, v, w], base);
   // The contact shadow lies between the shoes' lower faces and the ground.
@@ -113,8 +121,8 @@ export function mountMeerkat(g: G, rig: MeerkatRig, a: MeerkatPose) {
   );
   place(g, rig.hull, body, base, tint);
   for (const [side, far, rim, cog, tail] of [
-    [-1, a.left, rig.wheelL, rig.sprocketL, rig.idlerL],
-    [1, a.right, rig.wheelR, rig.sprocketR, rig.idlerR],
+    [-1, a.left / SCALE, rig.wheelL, rig.sprocketL, rig.idlerL],
+    [1, a.right / SCALE, rig.wheelR, rig.sprocketR, rig.idlerR],
   ] as const) {
     const x = side * track;
     const spin = (mesh: Model, f: number, y: number, r: number, own = f) =>

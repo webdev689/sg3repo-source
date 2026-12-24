@@ -232,8 +232,9 @@ export function menuOf(
   kind: Exclude<Menu['kind'], 'paused' | 'commanders' | 'outcome'>,
   run: MissionState,
   profile: MissionFile,
-  { storable, online, discord }: { readonly storable: boolean; readonly online: boolean; readonly discord: boolean },
+  how: Pick<Played, 'storable' | 'touch' | 'pad'> & { readonly online: boolean; readonly discord: boolean },
 ): Menu {
+  const { storable, online, discord, touch, pad } = how;
   if (run.hold?.outcome) {
     const { outcome: how, core, t: seconds } = run.hold;
     return { kind: 'outcome', how, machine: Math.ceil((core.hp / core.full) * 100), seconds };
@@ -249,8 +250,16 @@ export function menuOf(
         recruit: fieldIdentity(profile).name,
         name: profile.intro?.vessel || DEFAULT_VESSEL,
         livery: profile.intro?.livery ?? 0,
-        ...(stageOf(run.step).screen === 'hub' && { orbit: profile.planet }),
       };
+    case 'operations': {
+      const { planet, intro, haul } = profile;
+      const { credits = 0, alloy = 0, shards = 0 } = haul?.bank ?? {};
+      return {
+        ...{ kind, planet, name: vesselName(intro), livery: intro?.livery ?? 0 },
+        ...{ modules: intro?.modules ?? 0, ordnance: intro?.ordnance ?? {} },
+        ...{ bank: { credits, alloy, shards }, touch, pad },
+      };
+    }
     case 'create':
       return {
         kind,

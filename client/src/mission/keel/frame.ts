@@ -12,7 +12,7 @@ export interface Group {
 }
 
 /** The tier each module slot (`bays`, `drives`, `bridge`) carries. */
-export type Tiers = Readonly<Record<string, unknown>>;
+export type Tiers = Readonly<Record<string, number>>;
 
 /** A camera on the Keel: its eye, its yaw and pitch (radians), and its horizontal field of view (degrees). */
 export interface DeckCamera {
@@ -43,8 +43,13 @@ export function inflate(stream: ReadableStream<BufferSource>): Promise<ArrayBuff
   return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
-/** Whether the ship carries `g`: fixed, or its slot's tier. */
-export const shown = (g: Group, state: Tiers): boolean => g.slot === 'fixed' || state[g.slot] === g.tier;
+/** Whether the ship carries `g`: fixed, or fitted at its slot's level. What a basic slot shows goes with its first
+ *  upgrade, and each level keeps what the ones before it added. */
+export function shown(g: Group, state: Tiers): boolean {
+  if (g.slot === 'fixed') return true;
+  const level = state[g.slot] ?? 0;
+  return g.tier === 0 ? level === 0 : level >= g.tier;
+}
 
 /** Whether `g` is left out from `cam` on a picture `aspect` wide: from the command bay looking forward, at a field of
  *  view no wider than 110°, nothing outside the command zone can be seen. */

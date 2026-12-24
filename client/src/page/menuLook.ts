@@ -6,6 +6,7 @@
 // 16∶9 box, its menus sized as that box sized them.
 import { foundryStyle } from './foundryStyle.ts';
 import { commanderScreenStyle } from './commanderScreenStyle.ts';
+import { operationsStyle } from './operationsStyle.ts';
 import { pauseStyle } from './pauseStyle.ts';
 import { artAt } from '../platform/art.ts';
 
@@ -88,7 +89,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 #registry .chips i{width:calc(100% - max(6px,.7cqw));height:3cqw}
 #registry .chips button[aria-pressed=true] i{outline:max(2px,.16cqw) solid var(--gold);outline-offset:max(1px,.13cqw)}
 #registry .choice output{color:var(--gold)}
-#registry :is(#go,#cancel){margin-top:1.9cqw}
+#registry #go{margin-top:1.9cqw}
 #registry [aria-invalid=true]{border-color:#ffa387}
 #brief strong,.badge em{overflow-wrap:anywhere}
 .view-account p.note{padding-top:.92cqw;margin-top:1.05cqw;border-top:1px solid var(--line)}
@@ -274,7 +275,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.creator .chips button{min-height:38px}
  #panel.creator #registry .chips i{min-height:35px}
  #panel.creator #registry .set{margin-top:3.5cqw}
- #panel.creator #registry :is(#go,#cancel){margin-top:3cqw}
+ #panel.creator #registry #go{margin-top:3cqw}
 }
 @media(orientation:portrait) and (min-height:calc(56.25vw + 590px)) and (max-width:450px){
  #panel.creator #registry .at-livery .chips{grid-template-columns:repeat(6,1fr);row-gap:5px}
@@ -330,7 +331,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.creator .fieldKit{margin-top:4px;padding-block:2px}
  #panel.creator .tail{margin-top:6px}
  #panel.creator #memory{min-height:0}
- #panel.creator #registry :is(.set,#go,#cancel){margin-top:6px}
+ #panel.creator #registry :is(.set,#go){margin-top:6px}
  #panel.creator #registry .note{margin:5px 0 0}
  #panel.view-commission .card{padding-block:5px}
  #panel.view-commission:has(#err:not(:empty)) .badge{display:none}
@@ -385,4 +386,5 @@ export const STYLE =
   FILLED +
   pauseStyle +
   commanderScreenStyle +
+  operationsStyle +
   foundryStyle;

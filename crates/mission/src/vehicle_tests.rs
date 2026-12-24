@@ -75,6 +75,18 @@ fn a_round_meets_the_hull_the_turret_and_nothing_beside_them() {
 }
 
 #[test]
+fn the_tank_is_larger_than_the_panther_all_round_and_its_gun_stands_clear_of_its_hull() {
+    let (scout, tank) = (car(Frame::Panther), car(Frame::Meerkat));
+    let top = |car: &Vehicle| car.frame.mount().joint[1] + car.frame.mount().house[1];
+    for (ours, theirs) in tank.frame.size().into_iter().zip(scout.frame.size()) {
+        assert!(ours > theirs, "{ours} against {theirs}");
+    }
+    assert!(top(&tank) > top(&scout));
+    assert!(tank.intercept([0., top(&tank) - 0.1, -20.], [0., 0., 1.], 40.).is_some(), "its turret takes a round");
+    assert!(tank.muzzle()[2] < -tank.frame.size()[2], "its muzzle is ahead of its nose");
+}
+
+#[test]
 fn a_hot_gun_locks_and_works_again_once_it_cools() {
     let mut car = car(Frame::Panther);
     let mut rounds = 0;

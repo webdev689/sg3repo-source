@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Choice, Commanders, CommanderSaid } from '../platform/messages.ts';
 import { design } from './commanderBanner.ts';
-import { CommanderPanel, commanderScreen, DELETE_MS, Hold, placeOf } from './commanderScreen.ts';
+import { CommanderPanel, commanderScreen, placeOf } from './commanderScreen.ts';
+import { DELETE_MS, Hold } from './hold.ts';
 
 const KESTREL: CommanderSaid = { alias: 'Kestrel', look: {}, save: 'breach', tags: 5, cleared: false };
 const MENU: Commanders = {

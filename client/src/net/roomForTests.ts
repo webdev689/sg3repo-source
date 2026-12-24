@@ -16,7 +16,7 @@ export const welcome = (player: number) =>
 export const people = (
   when: number,
   there: readonly { player: number; name: string; account?: string; pledge?: string; x: number }[],
-  vessel?: { name: string; livery: number; pledge?: string },
+  vessel?: { name: string; livery: number; pledge?: string; modules?: number },
 ) =>
   sent(FromRoomBody.People, (builder) => {
     const each = there.map(({ player, name, account, pledge, x }) => {
@@ -27,7 +27,8 @@ export const people = (
     });
     const all = People.createPeopleVector(builder, each);
     const mark = vessel?.pledge ? builder.createString(vessel.pledge) : 0;
-    const flown = vessel && Vessel.createVessel(builder, builder.createString(vessel.name), vessel.livery, mark);
+    const { livery = 0, modules = 0 } = vessel ?? {};
+    const flown = vessel && Vessel.createVessel(builder, builder.createString(vessel.name), livery, mark, modules);
     People.startPeople(builder);
     People.addPeople(builder, all);
     if (flown) People.addVessel(builder, flown);

@@ -6,14 +6,16 @@ status: open
 
 **What does each unlock and upgrade aboard the vessel give, and what does it cost?**
 
-The owner settled where each is done ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]). Still to say:
+The owner settled where each is done ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]), that Alloy
+buys modules, each opening ranks for its own kind of ordnance, and left the levels, the ranks and the prices to Claude
+([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
+Still to say:
 
-- **Ordnance**: which support options are unlocked, which are upgraded and into what. The mission has the Gatling,
-  Field supplies, the Kinetic strike and the Boost Pack. The [[Game Design]] has upgrades unlock new options, add
-  support slots, shorten cooldowns and add charges, and leaves which does what open.
-- **The vessel's modules**: which of those the bridge, the bays and the drives each bring once upgraded, and whether
-  there are more modules. The prototype has two of each: the first, and one upgraded.
-- **Costs**: which currencies or resources pay for each, and how fast the price rises (the [[Game Design]]'s Q27).
+- **Ordnance in development**: whether each piece is issued or unlocked, and what its ranks give, as each goes into the
+  game ([[Each Ordnance Is Developed Before Any Is Integrated]]). The Gatling and the Boost pack have one rank until
+  then.
+- **Where Alloy comes from after the opening**, which pays it once for each commander, about 8 to 28. Every module and
+  every rank on sale costs 132 between them, so missions have to pay the rest.
 - **The hangar's vehicles**: which vehicles a commander can have, and how they get one. The prototype shows a six-wheel
   rover and a cargo tug.
 - **Commander mastery**: what leveling it up at the console asks of the player. The [[Game Design]] has one mastery

@@ -1,9 +1,10 @@
 // What the Repair Tool reaches, as the rules measure it (`repairs.rs`), and the road out of the relay's yard: the
 // tool, the disabled Panther and the crew who climb aboard it.
+import { SCALE } from './field/meerkatGauge.ts';
 import type { MotorState, VehicleState } from '../rules/vehicles.ts';
 
 /** Half a hull's width and length, and how near it the tool works, metres. */
-const half = { panther: [1.3, 2.52], meerkat: [1.1, 1.75] } as const;
+const half = { panther: [1.3, 2.52], meerkat: [1.1 * SCALE, 1.75 * SCALE] } as const;
 const REACH = 2.1;
 
 /** Where the Repair Tool lands, on the far side of the ring (`TOOL` in `finale.rs`). */

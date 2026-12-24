@@ -4,6 +4,7 @@
 use crate::haul::Haul;
 use crate::json::{Text, Value, Writer};
 use crate::maths::clamp;
+use crate::refit::Refit;
 use crate::tables::{FACTION_KEYS, Gun, LOOK_DEFAULTS, LOOK_OPTIONS, OFFICER, Step};
 use alloc::borrow::ToOwned;
 use alloc::string::String;
@@ -22,6 +23,8 @@ pub struct Intro {
     pub seed: u32,
     pub vessel: String,
     pub livery: u32,
+    /// The levels of the vessel's modules and the ranks of its ordnance.
+    pub refit: Refit,
     pub commander: bool,
     /// Confirmed field kills credited to this recruit.
     pub kills: u32,
@@ -39,6 +42,7 @@ impl Intro {
             seed,
             vessel: String::new(),
             livery: 0,
+            refit: Refit::default(),
             commander: false,
             kills: 0,
             intake_open: false,
@@ -58,7 +62,8 @@ impl Intro {
             return None;
         }
         let livery = crate::events::whole(value.get("livery"), MAX_LIVERY)?;
-        if vessel.is_empty() && livery != 0 {
+        let refit = Refit::read(value)?;
+        if vessel.is_empty() && (livery, refit) != (0, Refit::default()) {
             return None;
         }
         let &Value::Bool(commander) = value.get("commander")? else { return None };
@@ -71,8 +76,9 @@ impl Intro {
             Some(slot) => Some(crate::events::whole(Some(slot), 9)?),
             None => None,
         };
+        let vessel = vessel.into();
         let mut intro =
-            Self { seed, vessel: vessel.into(), livery, commander, kills, intake_open, rack, rack_fits: Vec::new() };
+            Self { seed, vessel, livery, refit, commander, kills, intake_open, rack, rack_fits: Vec::new() };
         intro.restore_rack(value.get("rackFits"), held)?;
         Some(intro)
     }
@@ -82,6 +88,7 @@ impl Intro {
         out.whole("seed", self.seed);
         out.text("vessel", &self.vessel);
         out.whole("livery", self.livery);
+        self.refit.write(out);
         out.flag("commander", self.commander);
         if self.kills > 0 {
             out.whole("kills", self.kills);

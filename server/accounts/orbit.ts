@@ -23,6 +23,7 @@ interface Neighbour {
   readonly name: string;
   readonly livery: number;
   readonly pledge: string | null;
+  readonly modules: number;
   readonly crew: { readonly account: string | null; readonly name: string }[];
 }
 
@@ -46,7 +47,7 @@ export async function orbit(
   // shortcut: friends are not brought to one copy, until more than one copy fills.
   await database
     .prepare(
-      `INSERT INTO orbits (account_id, ship, planet, copy, place, callsign, vessel, livery, pledge, until)
+      `INSERT INTO orbits (account_id, ship, planet, copy, place, callsign, vessel, livery, pledge, until, modules)
        WITH RECURSIVE near AS (SELECT account_id = ?1 AS own, ship, copy, place FROM orbits
            WHERE planet = ?3 AND until > ?8),
          held AS (SELECT copy, place FROM near WHERE ship = ?2 AND NOT EXISTS (SELECT 1 FROM near AS other
@@ -57,22 +58,22 @@ export async function orbit(
            (SELECT max(copy) + 1 FROM near), 0)),
          spots (place) AS (SELECT 0 UNION ALL SELECT place + 1 FROM spots WHERE place < ${ORBIT_PLACES - 1})
        SELECT ?1, ?2, ?3, copy, coalesce((SELECT place FROM held), (SELECT min(place) FROM spots
-         WHERE place NOT IN (SELECT place FROM near WHERE near.copy = room.copy AND NOT own))), ?4, ?5, ?6, ?7, ?9
+         WHERE place NOT IN (SELECT place FROM near WHERE near.copy = room.copy AND NOT own))), ?4, ?5, ?6, ?7, ?9, ?11
        FROM room WHERE true
        ON CONFLICT (account_id) DO UPDATE SET ship = excluded.ship, planet = excluded.planet, copy = excluded.copy,
          place = excluded.place, callsign = excluded.callsign, vessel = excluded.vessel, livery = excluded.livery,
-         pledge = excluded.pledge, until = excluded.until
-       WHERE until < ?10 OR (ship, planet, callsign, vessel, livery, pledge)
-         IS NOT (excluded.ship, excluded.planet, excluded.callsign, excluded.vessel, excluded.livery, excluded.pledge)`,
+         pledge = excluded.pledge, until = excluded.until, modules = excluded.modules
+       WHERE until < ?10 OR (ship, planet, callsign, vessel, livery, pledge, modules) IS NOT (excluded.ship,
+         excluded.planet, excluded.callsign, excluded.vessel, excluded.livery, excluded.pledge, excluded.modules)`,
     )
     .bind(
       ...[account, ship, planet, own.callsign, vessel.name, vessel.livery, vessel.pledge],
-      ...[now, now + ORBIT_MS, now + AGAIN_MS],
+      ...[now, now + ORBIT_MS, now + AGAIN_MS, vessel.modules],
     )
     .run();
   const { results } = await database
     .prepare(
-      `SELECT ship, place, callsign, vessel, livery, pledge, username AS account FROM orbits
+      `SELECT ship, place, callsign, vessel, livery, pledge, modules, username AS account FROM orbits
        JOIN accounts ON accounts.id = account_id WHERE until > ?2
        AND (planet, copy) = (SELECT planet, copy FROM orbits WHERE account_id = ?1)
        ORDER BY place, account_id = ship DESC, account_id`,
@@ -80,7 +81,7 @@ export async function orbit(
     .bind(account, now)
     .all<
       Record<'ship' | 'callsign' | 'vessel', string> &
-        Record<'place' | 'livery', number> &
+        Record<'place' | 'livery' | 'modules', number> &
         Record<'pledge' | 'account', string | null>
     >();
   const ships = new Map<string, Neighbour>();
@@ -88,8 +89,8 @@ export async function orbit(
     const known = ships.get(row.ship);
     const crew = known?.crew ?? [];
     crew.push({ account: row.account, name: row.callsign });
-    if (!known)
-      ships.set(row.ship, { place: row.place, name: row.vessel, livery: row.livery, pledge: row.pledge, crew });
+    const { place, vessel: name, livery, pledge, modules } = row;
+    if (!known) ships.set(row.ship, { place, name, livery, pledge, modules, crew });
   }
   const place = ships.get(ship)?.place ?? 0;
   ships.delete(ship);

@@ -20,6 +20,7 @@ export interface Neighbour {
   readonly heading: number;
   readonly vessel: string;
   readonly livery: number;
+  readonly modules: number;
   readonly pledge: RecruitFaction | null;
 }
 
@@ -92,7 +93,7 @@ interface Kept {
 }
 
 const far = ({ at }: Neighbour) => Math.hypot(...at);
-const fitOf = ({ vessel, livery, pledge }: Neighbour) => `${vessel}/${livery}/${pledge}`;
+const fitOf = ({ vessel, livery, modules, pledge }: Neighbour) => `${vessel}/${livery}/${modules}/${pledge}`;
 
 /** The vessels a deck's sky holds, drawn into passes whose two targets are `scene`, seen by the scene's `view`, from
  *  pictures of `format`. */
