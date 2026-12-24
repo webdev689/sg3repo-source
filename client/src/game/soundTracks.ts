@@ -1,0 +1,41 @@
+// The sounds that follow the run's own state, where the rules name no effect for them: each track reads every tick and
+// says what it hears.
+import type { ScoreCommand } from '../platform/messages.ts';
+import type { FieldRun } from './menuState.ts';
+import { EarTrack } from './earTrack.ts';
+import { FallTrack } from './fallTrack.ts';
+import { HeldTrack } from './heldTrack.ts';
+import { MomentTrack } from './momentTrack.ts';
+import { PantherTrack } from './pantherTrack.ts';
+import { RescueTrack } from './rescueTrack.ts';
+import { SurveyTrack } from './surveyTrack.ts';
+
+export class SoundTracks {
+  private readonly send: (command: ScoreCommand) => void;
+  private readonly ear = new EarTrack((ear) => this.send({ kind: 'ear', ear }));
+  private readonly falls = new FallTrack((run) => this.ear.open(run));
+  private readonly moments = new MomentTrack();
+  private readonly held = new HeldTrack((command) => this.send(command));
+  private readonly rescue = new RescueTrack((cue) => this.send(cue));
+  private readonly survey = new SurveyTrack((command) => this.send(command));
+  private readonly panthers = new PantherTrack((cue) => this.send(cue));
+
+  constructor(send: (command: ScoreCommand) => void) {
+    this.send = send;
+  }
+
+  /** A sound begins at a place in the world: the page is told where the player hears it from as they turn. */
+  open(run: FieldRun): void {
+    this.ear.open(run);
+  }
+
+  follow(run: FieldRun, steady: boolean): void {
+    this.falls.follow(run, (cue) => this.send({ kind: 'aftermath', cue }));
+    this.moments.follow(run, (voice, pan, gain) => this.send({ kind: 'fx', voice, pan, gain }));
+    this.held.follow(run);
+    this.survey.follow(run, steady);
+    this.panthers.follow(run);
+    this.ear.follow(run);
+    this.rescue.follow(run);
+  }
+}

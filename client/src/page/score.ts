@@ -1,7 +1,15 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
 import { watchReport, type FoundryReport } from './foundrySound.ts';
 // The mission and the game share the page's context, mixer, studio masters and voice budget.
-import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand, Spot } from '../platform/messages.ts';
+import type {
+  BlurbLine,
+  FallSound,
+  HeldSound,
+  MixLevels,
+  RescueSound,
+  ScoreCommand,
+  Spot,
+} from '../platform/messages.ts';
 import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
 import type { Buses, Effect, Loop } from './scoreMixer.ts';
 import { RescueMix, rescueClips } from './rescueMix.ts';
@@ -10,10 +18,12 @@ import { AssaultSound } from './assaultSound.ts';
 import { DialogueEffects } from './dialogueEffects.ts';
 import { BlurbPlayer } from './blurb.ts';
 import { place } from './placedSound.ts';
+import { HeldSounds } from './heldSound.ts';
 import { HomeScore } from './homeScore.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
 import { effectGain } from './soundMeasure.ts';
 import { gainOf, MUSIC, ROOMS, soundOf, takesOf } from '../platform/soundSheet.ts';
+import { UtilitySound } from './utilitySound.ts';
 import { Contacts, BAR, BEAT, MOST_VOICES, Takes, Wobble, floorPassed, interrupts, victim } from './scoreTables.ts';
 
 /** The hostile patrol, Panthers and airstrike, which fade out on a field reset. The player's shots and reload travel
@@ -80,6 +90,8 @@ export class Score {
   private incomplete = false;
   private duckUntil = 0;
   private readonly kit = new ArmorySound();
+  private readonly lasting = new HeldSounds();
+  private tools: UtilitySound | null = null;
   private readonly load: LoadAudio;
 
   constructor(load: LoadAudio = fetchAudio) {
@@ -222,6 +234,11 @@ export class Score {
     if (this.target === 'survey' && this.audio && this.buses && this.bank && !this.paused)
       playSurvey(this.audio, this.bank, this.buses.roomBus, this.active, cues);
   }
+  /** What goes on now: engines, the road, the Axis. */
+  held(sounds: readonly HeldSound[]): void {
+    if (this.audio && this.buses && this.bank && !this.paused)
+      this.lasting.follow(this.audio, this.bank, this.buses.motors, sounds);
+  }
   /** Keep both stereo takes on the clock through the last frame of Fletcher's pass. */
   panthers(offset: number | null, pan: number, rear = false): void {
     if (offset === null) return this.cut((effect) => effect === 'panthers' || effect === 'strafe', 0.054);
@@ -256,6 +273,12 @@ export class Score {
     }
     if (name === 'holdCut') return this.cut((effect) => effect === 'court.hold', 0.05);
     if (this.paused || (!film && !floorPassed(this.last, name, t))) return;
+    if (name === 'utility.start' || name === 'utility.stop') {
+      this.tools ??= new UtilitySound(audio, buses, this.load);
+      return void this.tools.trigger(name === 'utility.start' ? 'start' : 'stop').catch((error: unknown) => {
+        this.failure = String(error);
+      });
+    }
     if (!film) {
       this.cut((effect) => interrupts(name, effect), 0.041);
       // A reload interrupts the one before it, never itself: its own mark is what lets its parts play.

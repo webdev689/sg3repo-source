@@ -1,0 +1,146 @@
+// The approved Meerkat, on the Panther's paint sheet. Its road wheels, sprockets, idlers and every shoe of both belts
+// follow the ground each track has run; the turret turns on its ring, the gun tilts in it and the barrel recoils.
+import { artAt } from '../../platform/art.ts';
+import type { G, Model, Picture, Point } from '../render/g.ts';
+import { armour } from './armour.ts';
+import { cos, hypot, atan2, type V } from './kit.ts';
+import { beltPath, gauge } from './meerkatGauge.ts';
+import { bank, compose, decodeVehicle, move, place, tilt, turn, type Axes } from './pantherRig.ts';
+
+/** The three trades of the tank, each by the gun it carries: the muzzle ahead of the ring, and how far it recoils. */
+const guns = {
+  auto: { muzzle: [0, 1.5, -1.8], recoil: 0.085 },
+  cannon: { muzzle: [0, 1.5, -2.02], recoil: 0.3 },
+  launcher: { muzzle: [0, 1.5, -1.12], recoil: 0.12 },
+} as const;
+export type MeerkatGun = keyof typeof guns;
+
+const parts = [
+  'hull',
+  'turret',
+  'wheelL',
+  'wheelR',
+  'sprocketL',
+  'sprocketR',
+  'idlerL',
+  'idlerR',
+  'link',
+  'autoKit',
+  'autoMount',
+  'autoGun',
+  'cannonKit',
+  'cannonMount',
+  'cannonGun',
+  'launcherKit',
+  'launcherMount',
+  'launcherGun',
+] as const;
+export type MeerkatRig = Record<(typeof parts)[number], Model>;
+
+export const decodeMeerkat = (data: ArrayBuffer, texture: Picture): MeerkatRig =>
+  decodeVehicle('Meerkat', 0x4d4b5431, parts, data, texture);
+
+export async function loadMeerkat(): Promise<MeerkatRig> {
+  const [texture, hull] = await Promise.all([armour(), fetch(artAt('mission/field/meerkat'))]);
+  if (!hull.ok) throw new Error('Meerkat exterior missing');
+  return decodeMeerkat(await hull.arrayBuffer(), texture);
+}
+
+/** The shoes on each belt, and the belt's corners with how far round it each one lies. */
+export const SHOES = 70;
+const corners = beltPath();
+const round = [0];
+for (const [i, [f, y]] of corners.entries()) {
+  const [u, v] = corners[(i + 1) % corners.length]!;
+  round.push(round[i]! + hypot(u - f, v - y));
+}
+const length = round.at(-1)!;
+
+/** Each shoe of a belt that has run `far` metres: how far forward and up it lies, and the way it faces. */
+export function shoes(far: number): [number, number, number][] {
+  const step = length / SHOES;
+  const start = ((far % step) + step) % step;
+  let i = 0;
+  return Array.from({ length: SHOES }, (_, k) => {
+    const at = start + k * step;
+    while (i < corners.length - 1 && round[i + 1]! < at) i++;
+    const [f, y] = corners[i]!;
+    const [u, v] = corners[(i + 1) % corners.length]!;
+    const t = (at - round[i]!) / (round[i + 1]! - round[i]!);
+    return [f + (u - f) * t, y + (v - y) * t, atan2(v - y, u - f)];
+  });
+}
+
+export interface MeerkatPose {
+  /** The middle of the tank on the ground, metres. */
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  roll: number;
+  /** Metres each track has run. */
+  left: number;
+  right: number;
+  /** The turret's turn from the hull, and the gun's tilt. */
+  turret: number;
+  gun: number;
+  /** How far back the barrel is thrown, 0 to 1. */
+  kick: number;
+  arms?: MeerkatGun;
+  tint?: Point;
+  /** Burnt out: scorched, its turret off the ring and its gun down. */
+  wrecked?: boolean;
+}
+
+const paint: Point = [1.22, 1.18, 1.12];
+const scorched: Point = [0.53, 0.44, 0.4];
+const { ring, joint: trunnion, track, belt, hub, wheel, stations, sprocket, idler } = gauge;
+
+/** Draws the tank as posed, and answers with where its hull, its gun and its muzzle have come to. */
+export function mountMeerkat(g: G, rig: MeerkatRig, a: MeerkatPose) {
+  const { arms = 'cannon', wrecked = false, tint = wrecked ? scorched : paint } = a;
+  const body = compose(turn(a.yaw), compose(tilt(a.pitch), bank(a.roll)));
+  const base: Point = [a.x, a.y, a.z];
+  const hull = (u: number, v: number, w: number) => move(body, [u, v, w], base);
+  // The contact shadow lies between the shoes' lower faces and the ground.
+  g.quad(
+    hull(-1.05, 0.008, -1.42),
+    hull(1.05, 0.008, -1.42),
+    hull(1.05, 0.008, 1.42),
+    hull(-1.05, 0.008, 1.42),
+    '#251e20',
+  );
+  place(g, rig.hull, body, base, tint);
+  for (const [side, far, rim, cog, tail] of [
+    [-1, a.left, rig.wheelL, rig.sprocketL, rig.idlerL],
+    [1, a.right, rig.wheelR, rig.sprocketR, rig.idlerR],
+  ] as const) {
+    const x = side * track;
+    const spin = (mesh: Model, f: number, y: number, r: number, own = f) =>
+      place(g, mesh, compose(body, tilt(-far / (r + belt / 2))), hull(x, y, -f), tint, [x, y, -own]);
+    // One wheel, baked amidships, stands at all five stations.
+    for (const f of stations) spin(rim, f, hub, wheel, 0);
+    spin(cog, ...sprocket);
+    spin(tail, ...idler);
+    for (const [f, y, way] of shoes(far)) {
+      // A shoe's plate was baked facing up, so it darkens as the belt turns it under.
+      const shade = 0.66 + 0.34 * cos(way);
+      const tone: Point = [tint[0] * shade, tint[1] * shade, tint[2] * shade];
+      place(g, rig.link, compose(body, tilt(way)), hull(x, y, -f), tone);
+    }
+  }
+  const lean = wrecked ? compose(tilt(-0.06), bank(0.1)) : undefined;
+  const mount = lean ? compose(body, lean) : body;
+  const traverse = compose(mount, turn(a.turret));
+  const pivot = hull(ring[0], ring[1] + (wrecked ? 0.05 : 0), ring[2]);
+  place(g, rig.turret, traverse, pivot, tint, ring);
+  place(g, rig[`${arms}Kit`], traverse, pivot, tint, ring);
+  const joint = move(traverse, [0, trunnion[1] - ring[1], trunnion[2] - ring[2]], pivot);
+  const gun: Axes = compose(traverse, tilt(wrecked ? -0.16 : a.gun));
+  const { muzzle, recoil } = guns[arms];
+  place(g, rig[`${arms}Mount`], gun, joint, tint, trunnion);
+  place(g, rig[`${arms}Gun`], gun, move(gun, [0, 0, recoil * a.kick], joint), tint, trunnion);
+  const end: V = move(gun, [0, muzzle[1] - trunnion[1], muzzle[2] - trunnion[2]], joint);
+  return { hull, gun, joint, muzzle: end };
+}

@@ -40,6 +40,13 @@ pub struct Run {
     pub land: Option<alloc::boxed::Box<crate::land::Land>>,
     /// The mission there, where it is to hold a place.
     pub(crate) hold: Option<alloc::boxed::Box<crate::hold::Hold>>,
+    /// The vehicles on the field, and the running fight the player is in from the turret of one.
+    pub vehicles: Vec<crate::vehicle::Vehicle>,
+    pub pursuit: Option<alloc::boxed::Box<crate::pursuit::Pursuit>>,
+    /// The soldiers on the player's side.
+    pub allies: Vec<crate::allies::Ally>,
+    /// The Repair Tool, once the player carries one.
+    pub tool: Option<crate::repairs::Carried>,
     pub profile: Profile,
     /// The shell's `saved`: the last file saved, normalized, which the crossing resumes. Practice never touches it.
     pub saved: Option<Profile>,
@@ -188,6 +195,10 @@ impl Run {
             damage: crate::destruction::Damage::default(),
             land: None,
             hold: None,
+            vehicles: Vec::new(),
+            pursuit: None,
+            allies: Vec::new(),
+            tool: None,
             paused: false,
             marks: Vec::new(),
             discharge: None,

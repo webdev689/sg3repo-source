@@ -54,6 +54,8 @@ test("a file says its commander's name, look, checkpoint and tags; one the rules
   for (const file of [null, 'null', '{broken', '7', '{}', '{"alias":"a","save":"breach","look":{}}'])
     assert.equal(commanderOf(file), null, String(file));
   assert.equal(commanderOf(JSON.stringify({ ...fileOf(), save: 'toString' })), null);
+  // One kept at the intro's old ending resumes at the cut ring: its slot must not look empty.
+  assert.equal(commanderOf(JSON.stringify({ ...fileOf(), save: 'extract' }))?.save, 'repair');
 });
 
 test('the title start shows the four slots, whose they are, and the chosen commander dressed', async () => {

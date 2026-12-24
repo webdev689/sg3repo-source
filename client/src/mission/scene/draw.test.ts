@@ -20,7 +20,7 @@ function title(width: number, height: number) {
     drawImage: (_: unknown, ...at: number[]) => copies.push(at),
     fillRect: (...at: number[]) => fills.push(at),
   };
-  setFrame({ ctx, screen: { width, height, safe: [0, 0, 0, 0] } } as unknown as Frame);
+  setFrame({ ctx, run: {}, screen: { width, height, safe: [0, 0, 0, 0] } } as unknown as Frame);
   const box = titleBox();
   surround({} as CanvasImageSource, box);
   return { box, copies, fills };

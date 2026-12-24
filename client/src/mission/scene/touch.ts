@@ -20,7 +20,7 @@ import { stageOf } from '../../platform/introStage.ts';
 export type Button = [string, number, number, number, string];
 
 /** The buttons of this moment. */
-export const touchButtons = () => {
+export const touchButtons = (): Button[] => {
   const arr: Button[] = [['II', 733, 79, 18, 'pause']];
   const phase = run && rescueStep(run);
   // A lift, set-down or blast hides the movement controls; Pause stays, as Esc and Start still pause then.
@@ -31,6 +31,7 @@ export const touchButtons = () => {
     if (phase === 'revive' || rescueStop(phase, run.p)?.ready) arr.push(['USE', 624, 248, 26, 'e']);
     return arr;
   }
+  if (stageOf(run.step).mounted) return [...arr, ['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']];
   const movement = run.p.motion;
   const ledge = movement?.ledge ?? 0;
   const boost = profile.boostPack && boostState(run) === 'armed';
@@ -84,7 +85,7 @@ export function touchHud() {
     ctx.stroke();
     if (t) text(t, x, y + 3.5, 10.5, white, 'center', 'Space');
   };
-  if (!phase || rescueCanMove(phase)) {
+  if (stageOf(run.step).mounted ? false : !phase || rescueCanMove(phase)) {
     const a = Array.from(touches.values()).find((t) => t.k === 'move'),
       x = a ? a.x : 80 + edge.l,
       y = a ? a.y : 269 + edge.b;

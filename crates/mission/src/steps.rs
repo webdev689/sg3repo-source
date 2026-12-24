@@ -18,6 +18,8 @@ pub(crate) const NEW_FILE: Step = Step::Survey;
 
 /// The checkpoint a save names, if it names one.
 pub(crate) fn saved_at(name: &str) -> Option<Step> {
+    // Before the finale, the ring itself took the player home from here.
+    let name = if name == "extract" { "repair" } else { name };
     Step::named(name).filter(|step| CHECKPOINTS.contains(step))
 }
 
@@ -58,7 +60,7 @@ fn resumed(save: Step, cleared: bool, armed: bool) -> Step {
 
 /// Whether a file saved at `save` was saved in the field, where its haul holds what it carried.
 pub(crate) fn in_field(save: Step) -> bool {
-    save.combat() || save == Step::Search
+    save.combat() || matches!(save, Step::Search | Step::Axis)
 }
 
 /// Whether an expedition saved at `save` is past the ring, its commander in the officer's uniform.
@@ -113,6 +115,10 @@ impl Run {
         self.damage = crate::destruction::Damage::default();
         self.land = None;
         self.hold = None;
+        self.vehicles.clear();
+        self.pursuit = None;
+        self.allies.clear();
+        self.tool = None;
         self.breach_at = matches!(stage, Step::Survivors | Step::Vault | Step::Exit).then_some(0.0);
         self.turbine_at = self.breach_at.map(|_| self.t - crate::maze::BRIDGE_TIME);
         self.fall_at = None;
@@ -151,7 +157,7 @@ impl Run {
             Step::Vault => -49.0,
             Step::Exit => -72.0,
             Step::Pad => -89.0,
-            Step::Extract => -98.0,
+            Step::Repair => -98.0,
             Step::Orbit => -6.15,
             _ => 0.0,
         };
@@ -171,7 +177,7 @@ impl Run {
                     self.gun = Some(Gun::Gatling);
                 }
             }
-            if matches!(stage, Step::Exit | Step::Pad | Step::Extract) {
+            if matches!(stage, Step::Exit | Step::Pad | Step::Repair) {
                 self.door = 1.0;
             }
         }
@@ -207,25 +213,33 @@ impl Run {
     /// `enter(next)`.
     pub fn enter(&mut self, next: Step) {
         let prev = self.step;
+        let watched = prev.reel().is_some_and(|reel| self.age >= reel);
         // The first two scouts carry over from Search into Breach. A Breach
         // checkpoint recreates both in the same first group of four vent runners.
         // A continuous approach already spawned the perimeter during Emerge.
         // A direct Pad resume spawns it here. Both must use the same slots.
-        if matches!(next, Step::Survivors | Step::Vault | Step::Emerge) || next == Step::Pad && prev != Step::Emerge {
+        if matches!(next, Step::Survivors | Step::Vault | Step::Emerge | Step::Repair)
+            || next == Step::Pad && prev != Step::Emerge
+        {
             self.loot.recount(self.n);
         }
-        if matches!(next, Step::Throw | Step::Emerge | Step::Transit | Step::Orbit) {
+        if matches!(next, Step::Throw | Step::Emerge | Step::Chase | Step::Transit | Step::Orbit) {
             self.loot.clear();
         }
         if !next.manual() {
             self.cancel_burst();
             self.blade = crate::blade::Blade::default();
         }
-        if !matches!(next, Step::Pad | Step::Siege) {
+        if !matches!(next, Step::Pad | Step::Siege | Step::Repair) {
             self.disarm();
         }
         if next == Step::Transit {
             self.support.supplies = None;
+        }
+        // The road is drawn until the ring has taken the player off it.
+        if prev == Step::Transit {
+            self.vehicles.clear();
+            self.pursuit = None;
         }
         self.step = next;
         self.stage = next.stage();
@@ -234,8 +248,8 @@ impl Run {
             self.stage.frags = true;
             self.stage.spares_player = true;
         }
-        if expedition && next == Step::Transit && prev == Step::Extract {
-            // The ring accepted the soldier. A disconnect during the flash must
+        if expedition && next == Step::Transit && prev == Step::Axis {
+            // The ring took the soldier. A disconnect during the flash must
             // resume at the registry with the haul secured exactly once.
             self.profile.secure_haul();
             self.profile.look[5..].copy_from_slice(&[0, OFFICER]);
@@ -413,14 +427,15 @@ impl Run {
             self.sound("strafe");
             self.venn("Fletcher’s on them. Get back to the ring.", 4.0);
         }
-        if next == Step::Extract {
-            self.sound("clear");
-            self.player.hp = 100.0;
-            self.venn("The ring is live. Step inside.", 5.0);
-            self.sound("deploy");
+        if matches!(next, Step::Emerge | Step::Pad) {
+            self.leave_panther();
         }
+        self.enter_finale(next);
         if next == Step::Transit {
-            self.sound("transmat");
+            // A film watched to its end has sounded it.
+            if !(watched && prev == Step::Axis) {
+                self.sound("transmat");
+            }
             self.note = None;
             self.gun = None;
         }
@@ -466,6 +481,7 @@ impl Run {
             Step::Eyes => Step::History,
             Step::Radio => Step::Search,
             Step::Emerge => Step::Pad,
+            Step::Axis => Step::Transit,
             _ => return,
         };
         self.enter(next);
