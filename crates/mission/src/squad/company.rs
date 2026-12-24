@@ -52,6 +52,7 @@ macro_rules! own {
 
 own! {
     seat: usize,
+    gunner: Option<crate::vehicle::gunner::Gunner>,
     soldier: crate::soldier::Soldier,
     service: crate::soldier::Service,
     well: Option<crate::foes::well::Well>,
@@ -440,6 +441,7 @@ impl Run {
         if self.dead {
             return;
         }
+        self.leave_gun();
         self.wear_off();
         self.advance_beacon(DT, prev);
         if self.frag.is_some() {

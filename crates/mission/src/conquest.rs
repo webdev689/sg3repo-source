@@ -1,7 +1,8 @@
 //! A fight for ground, by the shape Star Wars Battlefront gives one: command posts to take and hold, an army on each
 //! side with only so many reinforcements, and the squad beside its own. Holding more posts drains the other side's.
 //! A side with nobody left to send breaks, and one that holds every post for long enough wins at once. Then the way
-//! out, with a rearguard after it. `post.rs` is a post, `army.rs` who is sent where and `march.rs` what a soldier does.
+//! out, with a rearguard after it. `post.rs` is a post, `army.rs` who is sent where, `march.rs` what a soldier does and
+//! `armour.rs` the vehicles.
 //! Every number here is Claude's, under the owner's leave.
 
 use crate::extraction::{CIRCLE as RING, Phase as Exit, Transmitter};
@@ -17,10 +18,14 @@ use crate::whole::Reader;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+mod armour;
 mod army;
+mod crew;
+mod lane;
 mod march;
 mod post;
 
+use armour::Armour;
 use army::Army;
 pub(crate) use march::March;
 use post::Post;
@@ -42,6 +47,8 @@ const REAR: [f64; 2] = [48., 85.];
 /// From how near the way out is called, metres, and the seconds that takes.
 const REACH: f64 = 3.6;
 const CALLS: f64 = 1.;
+/// Seconds it takes to get to a vehicle's gun, and to get out again.
+const MANS: f64 = 0.4;
 
 /// Whose. The squad's own army is always the first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,8 +93,14 @@ const LEVELS: [Level; 5] = [
     Level { strength: [95., 190.], most: [12, 22], aims: 4, press: 3, rear: 24 },
 ];
 
+/// What E does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Call;
+enum Use {
+    Call,
+    /// Takes the gun of the vehicle of this number.
+    Man(u32),
+    Leave,
+}
 
 /// The mission as it stands.
 #[derive(Clone, Debug, PartialEq)]
@@ -102,15 +115,14 @@ pub struct Conquest {
     posts: Vec<Post>,
     /// The way to each post, by its place in the list, and last to the way out.
     roads: Arc<[Road]>,
-    /// The way for vehicles from the squad's end of the field to the other: its corners, or none.
-    lane: Arc<[[f64; 2]]>,
     armies: [Army; 2],
+    armour: Armour,
     /// The squad's side of the field: soldiers as the enemy's are, on the other side.
     friends: Vec<Enemy>,
     pub(crate) exit: Transmitter,
     random: Random,
     /// Each commander's, by seat.
-    hands: [Hands<Call>; SEATS],
+    hands: [Hands<Use>; SEATS],
     /// When the field was won.
     won: Option<f64>,
     /// How many of the rearguard are still to come, and when the next of them do.
@@ -158,6 +170,8 @@ impl Conquest {
         if !reached([landing[0], landing[1]]) || !places.iter().all(|&at| reached(at)) {
             return None;
         }
+        let at: Vec<_> = posts.iter().map(|post| post.at).collect();
+        let armour = Armour::new(&lane, &at, level > 0);
         let rules = &LEVELS[level];
         let armies = Side::BOTH.map(|side| {
             let more = if garrison == Some(side) { GARRISON } else { 0. };
@@ -171,8 +185,8 @@ impl Conquest {
             attacks,
             posts,
             roads: places.into_iter().map(|at| land.road(at, land.step * 1.5)).collect(),
-            lane: lane.into(),
             armies,
+            armour,
             friends: Vec::new(),
             exit: Transmitter::new(exit[0], exit[1], arrival),
             random: Random { state: seed },
@@ -189,19 +203,35 @@ impl Conquest {
         LEVELS[self.level].aims
     }
 
-    /// Whether E calls the way out where the player stands.
-    fn offers(&self, run: &Run) -> Option<(Call, f64)> {
-        let free = self.outcome.is_none() && !run.occupied() && !run.attends();
-        let calls = free && self.exit.phase == Exit::Ready && run.near(self.exit.x, self.exit.z) < REACH;
-        calls.then_some((Call, CALLS))
+    /// What E does where the player is, and the seconds it takes: out of a vehicle, a call for the way out, or a
+    /// vehicle's gun.
+    fn offers(&self, run: &Run) -> Option<(Use, f64)> {
+        if self.outcome.is_some() {
+            return None;
+        }
+        if run.gunner.is_some() {
+            return Some((Use::Leave, MANS));
+        }
+        if run.occupied() || run.attends() {
+            return None;
+        }
+        if self.exit.phase == Exit::Ready && run.near(self.exit.x, self.exit.z) < REACH {
+            return Some((Use::Call, CALLS));
+        }
+        Some((Use::Man(self.mount(run)?), MANS))
     }
 
     pub(crate) fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
         let mut hands = self.hands[run.seat];
-        if hands.work(held, || self.offers(run), dt).is_some() {
-            self.exit.call();
-            self.next = self.t + 4.;
-            run.cue("signal");
+        match hands.work(held, || self.offers(run), dt) {
+            Some(Use::Call) => {
+                self.exit.call();
+                self.next = self.t + 4.;
+                run.cue("signal");
+            }
+            Some(Use::Man(id)) => run.take_gun(id),
+            Some(Use::Leave) => run.leave_gun(),
+            None => {}
         }
         self.hands[run.seat] = hands;
     }
@@ -214,6 +244,7 @@ impl Conquest {
         run.back(self.outcome.is_none() && self.armies[0].strength > 0.);
         self.send_medics(run);
         self.friends_act(run, dt);
+        self.armour_acts(run, dt);
         self.count(run);
         self.tend_posts(run, dt);
         self.command(run, dt);
@@ -278,6 +309,7 @@ impl Conquest {
         if beaten(Side::Theirs) {
             self.won = Some(self.t);
             self.exit.unlock();
+            self.scuttle(run, Side::Theirs);
             run.cue("heal");
             for foe in run.host.iter_mut().filter(|foe| foe.hp > 0.) {
                 if let Some(march) = &mut foe.march {
@@ -320,7 +352,13 @@ impl Conquest {
         self.exit.write(out);
         // Whether the squad is in the fight, for the music.
         out.flag("hunted", self.soldiers(run, Side::Theirs).any(|foe| run.nearest(foe.x, foe.z) < 60.));
-        self.hands[run.seat].write(out, self.offers(run), |_| "call");
+        self.hands[run.seat].write(out, self.offers(run), |what| match what {
+            Use::Call => "call",
+            Use::Man(_) => "man",
+            Use::Leave => "leave",
+        });
+        self.armour.write(out, run, self.colours);
+        run.write_gunner(out);
         write_outcome(out, run.dead, self.outcome);
         out.close("}");
     }

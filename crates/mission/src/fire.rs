@@ -8,6 +8,7 @@ use crate::maths::{angle, clamp, ease, hypot, max, min, mix, unit};
 use crate::parts::{Action, Echo, Enemy, HitKind, Player, Pod, Rage, Stain, Status, Trace, Wound};
 use crate::run::Run;
 use crate::tables::{BULWARK_ASPECT, Gun, Kind, LOCK, STORES, Store};
+use crate::vehicle::gunner::HEALTH;
 
 /// What a shot would strike of an enemy or a pod: how deep along the look, the Bulwark's organ, whether armour turns
 /// it, and where it lands, where the target's pose fixes that.
@@ -270,6 +271,11 @@ impl Run {
             return;
         }
         let Some((struck, best)) = best else {
+            let light = if gun == Gun::Gatling { 1.5 } else { 2.0 };
+            let points = shot.map_or(light * HEALTH, |shot| shot.weight(dist));
+            if self.shoot_hull(ray, dist, points, [x, y, z]) {
+                return;
+            }
             if impact {
                 if dist < 24.0 {
                     self.sound_at("ricochet", x, z);

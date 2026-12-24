@@ -322,7 +322,7 @@ impl Conquest {
         let free = |turn: f64| {
             let (sin, cos) = (libm::sin(turn), libm::cos(turn));
             let to = [at[0] + (dx * cos - dz * sin) * step, at[1] + (dx * sin + dz * cos) * step];
-            land.free(to[0], to[1], RADIUS).then_some(to)
+            (land.free(to[0], to[1], RADIUS) && Self::off_hulls(run, to)).then_some(to)
         };
         let round = TURNS.iter().flat_map(|turn| [turn * march.turn, -turn * march.turn]);
         let to = round.filter_map(free).next().unwrap_or(at);

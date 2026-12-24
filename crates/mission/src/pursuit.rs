@@ -7,25 +7,16 @@ pub(crate) mod raider;
 use crate::events::{Event, Held};
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, mix};
-use crate::parts::{Action, HitKind};
+use crate::parts::HitKind;
 use crate::run::Run;
 use crate::vehicle::drive::Controls;
 use crate::vehicle::road::Road;
+use crate::vehicle::turret::{REACH, Sights};
 use crate::vehicle::{Contact, Frame, Vehicle};
 use alloc::vec::Vec;
 use raider::{Duty, Raider};
 
-/// How far the camera hangs behind the turret, and beside and above it, from the hip and down the sights.
-const BOOM: [f64; 2] = [7.2, 4.9];
-const SHOULDER: [f64; 2] = [0.8, 1.3];
-const ABOVE: [f64; 2] = [3.15, 3.25];
-/// The camera looks from a little above the way the gun does.
-const TIP: f64 = 0.055;
-const DOWN: f64 = -0.52;
-const UP: f64 = 0.8;
-
-/// How far a round carries, and what it takes off a hull.
-const REACH: f64 = 130.;
+/// What a round takes off a hull.
 const ROUND: f64 = 8.5;
 /// A round bites less past this far out, down to a share of itself at the end of its reach.
 const NEAR: f64 = 34.;
@@ -78,12 +69,7 @@ pub struct Pursuit {
     pub ride: u32,
     pub(crate) pace: f64,
     lane: f64,
-    /// The camera, how far it has closed to the sights, and the point its middle looks at.
-    pub eye: [f64; 3],
-    close: f64,
-    pub(crate) target: [f64; 3],
-    /// The one the crosshair is on.
-    marked: Option<u32>,
+    pub(crate) sights: Sights,
     pub(crate) raiders: Vec<Raider>,
     shells: Vec<Shell>,
     pub(crate) fall: Option<Fall>,
@@ -100,10 +86,7 @@ impl Pursuit {
             ride,
             pace,
             lane: 0.,
-            eye: [0.; 3],
-            close: 0.,
-            target: [0.; 3],
-            marked: None,
+            sights: Sights::new(Frame::Panther),
             raiders: Vec::new(),
             shells: Vec::new(),
             fall: None,
@@ -112,37 +95,12 @@ impl Pursuit {
         }
     }
 
-    /// The boom the camera hangs on: its length, how far beside and over the hull it starts, and how far under the
-    /// look it runs.
-    fn boom(&self) -> [f64; 4] {
-        [
-            mix(BOOM[0], BOOM[1], self.close),
-            mix(SHOULDER[0], SHOULDER[1], self.close),
-            mix(ABOVE[0], ABOVE[1], self.close),
-            TIP,
-        ]
-    }
-
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
-        fn place(out: &mut Writer<'_>, key: &str, at: &[f64]) {
-            out.open(key, "[");
-            for value in at {
-                out.number("", *value);
-            }
-            out.close("]");
-        }
         out.open("pursuit", "{");
         self.road.write(out);
         out.whole("ride", self.ride);
         out.number("pace", self.pace);
-        place(out, "boom", &self.boom());
-        place(out, "tilt", &[DOWN, UP]);
-        out.number("close", self.close);
-        place(out, "target", &self.target);
-        match self.marked {
-            Some(id) => out.whole("marked", id),
-            None => out.null("marked"),
-        }
+        self.sights.write(out);
         out.open("raiders", "[");
         for raider in &self.raiders {
             raider.write(out);
@@ -151,8 +109,8 @@ impl Pursuit {
         out.open("shells", "[");
         for shell in &self.shells {
             out.open("", "{");
-            place(out, "from", &shell.from);
-            place(out, "to", &shell.to);
+            out.list("from", &shell.from);
+            out.list("to", &shell.to);
             out.number("born", shell.born);
             out.number("lands", shell.lands);
             out.close("}");
@@ -174,12 +132,6 @@ impl Pursuit {
         out.number("due", self.due);
         out.close("}");
     }
-}
-
-/// The way a heading and a tilt look.
-fn way(yaw: f64, pitch: f64) -> [f64; 3] {
-    let out = libm::cos(pitch);
-    [libm::sin(yaw) * out, libm::sin(pitch), -libm::cos(yaw) * out]
 }
 
 fn away(from: [f64; 3], to: [f64; 3]) -> f64 {
@@ -214,16 +166,6 @@ impl Run {
         me.lag = mix(me.lag, me.hp, min(1., dt * 3.));
     }
 
-    fn look_about(&mut self, held: &Held, dt: f64) {
-        let slow = if held.aim { 0.55 } else { 1. };
-        let me = &mut self.player;
-        me.yaw = crate::maths::angle(me.yaw + held.turn * dt * 2.2 * slow);
-        me.pitch = clamp(me.pitch + held.tilt * dt * 1.62 * slow, DOWN, UP);
-        self.aim = mix(self.aim, if held.aim { 1. } else { 0. }, 1. - libm::exp(-dt * 9.));
-        self.sprint = false;
-        self.action = Action::Idle;
-    }
-
     /// The driver holds the middle of the road and weaves a little when shot at.
     fn drive_on(&mut self, chase: &mut Pursuit, dt: f64) {
         let shot_at = self.t - chase.hurt_at < 2.5;
@@ -241,26 +183,16 @@ impl Run {
     /// and a round goes where the barrel truly points.
     fn gunner(&mut self, chase: &mut Pursuit, held: &Held, dt: f64) {
         let Some(ride) = self.vehicle(chase.ride).copied() else { return };
-        chase.close = self.aim;
-        let [arm, side, high, tip] = chase.boom();
-        let (yaw, pitch) = (self.player.yaw, self.player.pitch);
-        let (sin, cos) = (libm::sin(yaw), libm::cos(yaw));
-        let back = way(yaw, pitch - tip);
-        let pivot = [ride.x + cos * side, ride.y + high, ride.z + sin * side];
-        let mut eye: [f64; 3] = core::array::from_fn(|i| pivot[i] - back[i] * arm);
-        eye[1] = max(eye[1], chase.road.y(eye[2]) + 0.55);
-        chase.eye = eye;
+        let road = chase.road;
+        let [start, look] = chase.sights.hang(&ride, [self.player.yaw, self.player.pitch], self.aim, |_, z| road.y(z));
+        let eye = chase.sights.eye;
         (self.player.x, self.player.y, self.player.z) = (eye[0], eye[1], eye[2]);
-        let look = way(yaw, pitch);
-        chase.marked = None;
-        // What the camera sees past its own vehicle.
-        let start: [f64; 3] = core::array::from_fn(|i| eye[i] + look[i] * (arm + 1.4));
         let mut at = self.first_hit(chase, start, look).map_or(REACH, |(id, contact)| {
-            chase.marked = Some(id);
+            chase.sights.marked = Some(id);
             contact.at
         });
         let mut aim: [f64; 3] = core::array::from_fn(|i| start[i] + look[i] * at);
-        if chase.marked.is_none() {
+        if chase.sights.marked.is_none() {
             // The ground, near enough: the road's own height where the look comes down to it.
             for step in 1..=65 {
                 let far = f64::from(step) * 2.;
@@ -274,11 +206,11 @@ impl Run {
             if self.options.assist
                 && let Some((id, middle)) = self.near_look(chase, eye, look)
             {
-                chase.marked = Some(id);
+                chase.sights.marked = Some(id);
                 aim = middle;
             }
         }
-        chase.target = aim;
+        chase.sights.target = aim;
         let (now, mut fired) = (self.t, None);
         if let Some(car) = self.car(chase.ride) {
             car.cycle(dt);
@@ -348,7 +280,7 @@ impl Run {
         let Some(car) = self.vehicles.iter_mut().find(|car| car.id == id) else { return };
         let (share, spoiled) = raider.struck(car, contact);
         let before = car.hp;
-        let spent = clamp((away(chase.eye, at) - NEAR) / (REACH - NEAR), 0., 1.);
+        let spent = clamp((away(chase.sights.eye, at) - NEAR) / (REACH - NEAR), 0., 1.);
         car.hp = max(0., car.hp - ROUND * share * mix(1., SPENT, spent));
         car.struck = Some(self.t);
         let (car, loss, dead) = (*car, before - car.hp, car.hp <= 0.);
@@ -376,7 +308,7 @@ impl Run {
             let (tank, muzzle) = (car.frame == Frame::Meerkat, car.muzzle());
             self.enemy_sound("spoiled", at[0], at[2]);
             if tank && !dead {
-                let eye = chase.eye;
+                let eye = chase.sights.eye;
                 self.wild_shot(chase, muzzle, eye);
             }
         }

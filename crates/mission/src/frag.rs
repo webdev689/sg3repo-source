@@ -12,6 +12,8 @@ use alloc::vec::Vec;
 const STEP: f64 = 0.005;
 /// A frag's radius, metres.
 pub(crate) const RADIUS: f64 = 0.08;
+/// What one takes of a vehicle's hull at the middle of its blast.
+const HULL: f64 = 130.;
 
 /// `wall(pos, vel, lo, hi)`: held between `lo` and `hi`, bouncing back off either at half its speed, near enough.
 pub(crate) fn wall(pos: &mut f64, vel: &mut f64, lo: f64, hi: f64, impulse: &mut f64) {
@@ -203,6 +205,7 @@ impl Run {
         if flying.y - self.floor(flying.x, flying.z) < 1.5 {
             self.stain(flying.x, flying.z, Stain::Scorch, 1.29);
         }
+        self.blast_hulls(center, 4.8, HULL);
         let before = self.kills;
         // The weak points, and enemies not yet come, are beyond the splash.
         for index in 0..self.host.len() {

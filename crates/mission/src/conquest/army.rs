@@ -78,6 +78,11 @@ impl Army {
         self.wave = WAVE;
     }
 
+    /// Whether no more than a share of what it could lose is left.
+    pub(super) fn worn(&self, share: f64) -> bool {
+        self.strength <= self.full * share
+    }
+
     pub(super) fn write(&self, out: &mut Writer<'_>, sweep: f64) {
         out.open("", "{");
         out.number("strength", self.strength);

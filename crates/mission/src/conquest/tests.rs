@@ -76,7 +76,7 @@ pub(super) fn orders(seed: i32, level: i32, attacks: bool) -> Vec<u8> {
     out.0
 }
 
-fn deployed(land: &mut Land, orders: &[u8]) -> Run {
+pub(super) fn deployed(land: &mut Land, orders: &[u8]) -> Run {
     let mut file = Profile::new_file();
     file.alias = "Kestrel".into();
     file.starter = Some(Gun::Jovian);
@@ -86,12 +86,12 @@ fn deployed(land: &mut Land, orders: &[u8]) -> Run {
     run
 }
 
-fn conquest(run: &Run) -> &Conquest {
+pub(super) fn conquest(run: &Run) -> &Conquest {
     let Some(Operation::Conquest(conquest)) = run.operation.as_deref() else { panic!("no fight") };
     conquest
 }
 
-fn change(run: &mut Run, with: impl FnOnce(&mut Conquest, &mut Run)) {
+pub(super) fn change(run: &mut Run, with: impl FnOnce(&mut Conquest, &mut Run)) {
     run.with_operation(|operation, run| {
         let Operation::Conquest(conquest) = operation else { panic!("no fight") };
         with(conquest, run);
@@ -99,13 +99,13 @@ fn change(run: &mut Run, with: impl FnOnce(&mut Conquest, &mut Run)) {
 }
 
 /// A fight on its first tick, attacking on Normal.
-fn begun() -> Run {
+pub(super) fn begun() -> Run {
     let mut run = deployed(&mut land(5), &orders(7, 1, true));
     ticks(&mut run, 1, Held::default());
     run
 }
 
-fn ticks(run: &mut Run, count: usize, held: Held) {
+pub(super) fn ticks(run: &mut Run, count: usize, held: Held) {
     for _ in 0..count {
         run.tick(&Input { held, look: None, acts: Vec::new() });
         let _ = run.drain();
@@ -113,7 +113,7 @@ fn ticks(run: &mut Run, count: usize, held: Held) {
 }
 
 /// Ticks with neither army on the field and nobody sent to it.
-fn quiet(run: &mut Run, seconds: f64, held: Held) {
+pub(super) fn quiet(run: &mut Run, seconds: f64, held: Held) {
     for _ in 0..(seconds * 60.) as usize {
         change(run, |fight, run| {
             fight.friends.clear();
@@ -125,7 +125,7 @@ fn quiet(run: &mut Run, seconds: f64, held: Held) {
     }
 }
 
-fn stand(run: &mut Run, [x, z]: [f64; 2]) {
+pub(super) fn stand(run: &mut Run, [x, z]: [f64; 2]) {
     (run.player.x, run.player.z) = (x, z);
 }
 

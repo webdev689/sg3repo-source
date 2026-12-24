@@ -19,6 +19,8 @@ pub const BOOST: u32 = 4;
 /// The optional service link in the west breaker bay, mirrored in the wrist chart.
 pub const RELAY: [f64; 2] = [-8.5, 196.];
 pub const STRIKE_RADIUS: f64 = 8.;
+/// What one takes of a vehicle's hull at the middle of its blast.
+const HULL: f64 = 340.;
 const RELEASE_AT: f64 = 0.66;
 const LOCK_AT: f64 = 1.39;
 const IMPACT_AT: f64 = 2.39;
@@ -395,6 +397,7 @@ impl Run {
         self.burst([x, self.grade(x, z) + 0.2, z], "#ff9642", 40, 9.8);
         self.stain(x, z, Stain::Scorch, 3.8);
         self.strike_ground(x, z, STRIKE_RADIUS);
+        self.blast_hulls([x, self.grade(x, z), z], STRIKE_RADIUS, HULL);
         for index in 0..self.host.len() {
             let foe = &self.host[index];
             let distance = hypot(&[x - foe.x, z - foe.z]);

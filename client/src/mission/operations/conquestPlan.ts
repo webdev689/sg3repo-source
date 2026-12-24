@@ -50,8 +50,11 @@ const winding = 2.1;
  *  or fall, metres. */
 const reach = 14,
   steep = 2.6;
-/** How near the lane anything is put up, and how far it is from the way out and where the squad lands. */
-const clearOf = { lane: 5, exit: 9, landing: 5, row: 5.5 };
+/** How near the lane anything is put up, and how far it is from the way out and where the squad lands; and how far the
+ *  lane keeps from a post's flag and from the way out. */
+const clearOf = { lane: 5, exit: 9, landing: 5, row: 5.5, flag: 7 };
+/** The most steps a lane is made of, as `crates/mission/src/conquest.rs` takes one. */
+const steps = 380;
 
 /** The part of the ground within a post's circle that a soldier can stand on. */
 function room(ground: OpenGround, at: XZ) {
@@ -151,7 +154,7 @@ function fill(region: Region, centre: XZ, r: () => number) {
     return by.reduce<XZ | undefined>((a, b) => (a && distance(a, from) >= distance(b, from) ? a : b), undefined);
   });
   if (!exit || landings.some((at) => !at)) return undefined;
-  const lane = laneOf(ground, places),
+  const lane = laneOf(ground, places, exit),
     keeps = { lane, exit, landings: landings as XZ[] },
     cover = coverOf(ground, places, keeps, r);
   for (const part of cover) ground.block(part);
@@ -174,9 +177,11 @@ function drives(ground: OpenGround, id: number) {
 }
 
 /** The way a Meerkat can take past as many of the posts as it can get to, in order, as near each as there is room. */
-function laneOf(ground: OpenGround, places: readonly XZ[]): XZ[] {
-  // 1 where it can drive, and from 3 on, the number of the stretch that can all be got to.
-  const wide = ground.room.map((room, id) => Number(room === 2 && drives(ground, id)));
+function laneOf(ground: OpenGround, places: readonly XZ[], exit: XZ): XZ[] {
+  // 1 where it can drive, and from 3 on, the number of the stretch that can all be got to. It keeps off the flags.
+  const flags = [...places, exit],
+    off = (id: number) => flags.every((flag) => distance(ground.place(id), flag) > clearOf.flag);
+  const wide = ground.room.map((room, id) => Number(room === 2 && off(id) && drives(ground, id)));
   const by = (at: XZ, mark: number) => {
     const middle = ground.near(at);
     let [best, least] = [-1, reach + 0.5];
@@ -201,7 +206,30 @@ function laneOf(ground: OpenGround, places: readonly XZ[]): XZ[] {
       wide.map((of) => (of === mark ? 2 : 0)),
     ),
     stops = best.map((id) => ground.place(id));
-  return [stops[0]!, ...stops.slice(1).flatMap((to, n) => ways.between(stops[n]!, to).map(([x, z]) => ({ x, z })))];
+  const corners = [
+    stops[0]!,
+    ...stops.slice(1).flatMap((to, n) => ways.between(stops[n]!, to).map(([x, z]) => ({ x, z }))),
+  ];
+  return eased(corners, (at) => wide[ground.near(at)] === mark);
+}
+
+/** A line with its corners rounded off, wherever that leaves it on ground it `can` take. */
+function eased(corners: readonly XZ[], can: (at: XZ) => boolean): XZ[] {
+  const step = Math.max(3, length(corners[0]!, corners.slice(1).map(({ x, z }) => [x, z])) / steps);
+  const line = [corners[0]!];
+  for (const [n, to] of corners.slice(1).entries()) {
+    const from = corners[n]!,
+      parts = Math.max(1, Math.round(distance(from, to) / step));
+    for (let k = 1; k <= parts; k++)
+      line.push({ x: from.x + ((to.x - from.x) * k) / parts, z: from.z + ((to.z - from.z) * k) / parts });
+  }
+  for (let pass = 0; pass < 8; pass++)
+    for (let n = 1; n < line.length - 1; n++) {
+      const [a, b, c] = [line[n - 1]!, line[n]!, line[n + 1]!],
+        at = { x: (a.x + 2 * b.x + c.x) / 4, z: (a.z + 2 * b.z + c.z) / 4 };
+      if (can(at)) line[n] = at;
+    }
+  return line;
 }
 
 /** Metres from a point to a line of others. */

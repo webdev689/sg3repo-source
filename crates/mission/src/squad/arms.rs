@@ -203,7 +203,7 @@ impl Run {
     fn flies(&self, from: [f64; 3], by: [f64; 3]) -> ([f64; 3], bool) {
         let dir: [f64; 3] = core::array::from_fn(|i| by[i] - from[i]);
         let most = 60. / max(0.01, hypot(&dir));
-        let ground = self.land.as_ref().map_or(most, |land| self.land_range(land, from, dir));
+        let ground = self.land.as_ref().map_or(most, |land| self.land_range(land, from, dir, crate::land::FAR));
         let end = min(ground, self.wall_hit(from, dir, min(ground, most)).unwrap_or(most));
         (core::array::from_fn(|i| from[i] + dir[i] * min(end, most)), end < most)
     }
