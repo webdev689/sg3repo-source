@@ -49,6 +49,10 @@ export const ordnance: readonly Ordnance[] = [
     about: 'Burns a crowd up close, and the ground they have to cross.',
   },
   {
+    ...{ ...inWork, id: 'lobber', name: 'Lobber', kind: 'equipment' },
+    about: 'A six-shot grenade launcher. It breaks up a group behind cover.',
+  },
+  {
     ...{ ...inWork, id: 'pack', name: 'Ordnance pack', kind: 'equipment' },
     about: 'The only way to refill an ordnance weapon in the field.',
   },

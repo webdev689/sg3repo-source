@@ -18,10 +18,15 @@ Asked next how many upgrades each part of the ship has, the owner left what rema
 > "Another session is working on all the ordiences. I want you to build this how in full, take autonomy, and come back
 > only when this is perfection. Make the best decisions"
 
+Told that the Lobber, a grenade launcher still in development, was not on the screen's list of ordnance:
+
+> "Add the lobber also."
+
 ## What it settles
 
 - The large screen by the hangar takes after it, for all it holds: the ship, the ordnance and the modules
   ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]).
+- The Lobber is on its list, under equipment, as in development.
 
 ## Claude's calls
 
