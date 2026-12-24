@@ -2,9 +2,9 @@
 // on it and who goes. What the player picks comes back as choices.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import type { MissionKind } from '../../../shared/rooms/rally.ts';
 
-/** Open country 800 m across, or a walled place to hold. */
-export type MissionKind = 'open' | 'hold';
+export type { MissionKind };
 
 interface Point {
   readonly x: number;

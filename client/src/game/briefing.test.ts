@@ -5,7 +5,8 @@ import type { MissionGround } from '../mission/operations/missionGround.ts';
 import type { BriefingChoice, BriefingSaid } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { MenuSaid } from '../platform/messages.ts';
-import { Briefing, missionSeed } from './briefing.ts';
+import { missionSeed } from '../mission/operations/missionAt.ts';
+import { Briefing } from './briefing.ts';
 import type { Place } from './deployment.ts';
 import { fileOf, KIT, padOf, runAt, shellAt } from './shellForTests.ts';
 

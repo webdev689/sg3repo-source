@@ -1,14 +1,13 @@
 // The briefing a transmat pad opens: which mission is flown from the landing site the chart has set, how hard it is and
 // where on its ground the squad lands. The page shows it (`page/briefingScreen.ts`); the ground is made here, where the
 // mission itself is played, so the map is of the very ground they land on.
-import { generateRegion, type Region } from '../mission/operations/regions.ts';
 import { arrivals } from '../platform/difficulty.ts';
 import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
-import { holdGround, holdWithin, type HoldGround } from '../mission/operations/holdGround.ts';
-import { type Landing, landing } from '../mission/operations/landings.ts';
+import { holdWithin, type HoldGround } from '../mission/operations/holdGround.ts';
+import { landing } from '../mission/operations/landings.ts';
+import { groundFor, survey, type Surveyed } from '../mission/operations/missionAt.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
-import { sortieGround } from '../mission/operations/sortieGround.ts';
-import { campRadius, dropAt, edge, firstDrop, planSortie, type SortiePlan } from '../mission/operations/sortiePlan.ts';
+import { campRadius, dropAt, edge, firstDrop } from '../mission/operations/sortiePlan.ts';
 import type { BriefDrop, BriefingChoice, BriefingSaid, BriefMap, Goer, MissionKind } from '../platform/briefing.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { Choice } from '../platform/messages.ts';
@@ -19,9 +18,6 @@ import type { Kit } from './menuState.ts';
 import type { Shell } from './shell.ts';
 
 type Site = NonNullable<ConsoleView['landing']>;
-type Made =
-  | { readonly kind: 'open'; readonly level: number; readonly seed: number; readonly plan: SortiePlan }
-  | { readonly kind: 'hold'; readonly level: number; readonly seed: number; readonly ground: HoldGround };
 type Mapped = Omit<BriefMap, 'picture'>;
 
 /** How far round a walled place its map shows, metres past the mission's edge. */
@@ -29,12 +25,7 @@ const rim = 14;
 /** Two of the plainest frags and a stack of Medpatches, which every mission lends (`operation.rs`). */
 const issue = { frags: 2, patches: 3 };
 
-/** A mission's own seed at a landing site: another each day (UTC), and once one there is won. */
-export function missionSeed(site: Pick<Landing, 'seed'>, day: number, won: number) {
-  return (Math.imul(site.seed ^ Math.imul(day + 1, 0x9e3779b1), 0x85ebca6b) ^ Math.imul(won + 1, 0xc2b2ae35)) >>> 1;
-}
-
-function openMap({ plan, level }: Extract<Made, { kind: 'open' }>): [Mapped, GroundChart] {
+function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped, GroundChart] {
   const { ground, parts, centre, camps, jobs, exit } = plan,
     chart = groundChart(ground, ground.within, parts);
   return [
@@ -54,7 +45,7 @@ function openMap({ plan, level }: Extract<Made, { kind: 'open' }>): [Mapped, Gro
   ];
 }
 
-function holdMap({ ground, level }: Extract<Made, { kind: 'hold' }>): [Mapped, GroundChart] {
+function holdMap({ ground, level }: Extract<Surveyed, { kind: 'hold' }>): [Mapped, GroundChart] {
   const { samples, parts, hold, place } = ground,
     chart = groundChart(samples, holdWithin(hold), parts);
   return [
@@ -82,8 +73,7 @@ export class Briefing {
   /** What was last picked, kept from one briefing to the next. */
   private kind: MissionKind = 'open';
   private level = 1;
-  private region: { readonly at: string; readonly of: Region } | undefined;
-  private made: Made | undefined;
+  private made: Surveyed | undefined;
   /** Another mission is wanted than the one made. */
   private asked = false;
   private drop: BriefDrop | undefined;
@@ -119,21 +109,12 @@ export class Briefing {
     });
   }
 
-  /** The ground of the mission asked for. It holds the thread for a second at most, behind the open briefing. */
-  private make(site: Site) {
-    const { kind, level } = this,
-      land = landing(site.at)!;
-    if (kind === 'hold') return { kind, level, seed: land.seed, ground: holdGround(land.province, land.seed, level) };
-    if (this.region?.at !== site.at)
-      this.region = { at: site.at, of: generateRegion(land.province, land.seed, land.shape) };
-    const seed = missionSeed(land, this.today(), this.won);
-    return { kind, level, seed, plan: planSortie(this.region.of, seed, level) };
-  }
-
   private show(site: Site) {
     [this.asked, this.made] = [false, undefined];
     try {
-      const made = (this.made = this.make(site)),
+      // It holds the thread for a second at most, behind the open briefing.
+      const { kind, level, won } = this,
+        made = (this.made = survey({ at: site.at, kind, level, day: this.today(), won })),
         [map, chart] = made.kind === 'open' ? openMap(made) : holdMap(made),
         drop = (this.drop =
           made.kind === 'open' ? firstDrop(made.plan) : { ...landed(made.ground), moved: 0, fixed: true });
@@ -175,17 +156,12 @@ export class Briefing {
     return true;
   }
 
-  private descend(made: Made, drop: BriefDrop, squad: readonly Goer[]) {
+  private descend(made: Surveyed, drop: BriefDrop, squad: readonly Goer[]) {
     const { kind, level, seed } = made,
       site = this.site!,
       { province, shape } = landing(site.at)!;
     this.leave();
-    this.down(
-      { province, shape, kind, level, seed },
-      made.kind === 'open' ? sortieGround(made.plan, seed, drop) : made.ground,
-      site,
-      squad,
-    );
+    this.down({ province, shape, kind, level, seed }, groundFor(made, drop.asked), site, squad);
   }
 
   leave(): void {

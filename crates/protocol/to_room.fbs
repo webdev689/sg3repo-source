@@ -75,7 +75,7 @@ table Walk {
 }
 
 // What a commander at their Company's transmat pads would have, a few times a second and as it changes: JSON, `Say` in
-// `shared/rooms/briefing.ts`.
+// `shared/rooms/rally.ts`.
 table Say {
   json: string;
 }

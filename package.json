@@ -6,6 +6,12 @@
   "engines": {
     "node": ">=22.19.0"
   },
+  "imports": {
+    "#ground": {
+      "types": "./server/rooms/ground.d.ts",
+      "default": "./client/src/mission/operations/missionAt.ts"
+    }
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

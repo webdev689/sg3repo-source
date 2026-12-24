@@ -52,8 +52,8 @@ table People {
   vessel: Vessel;
 }
 
-// The Company at its pads and the mission it is on, as either changes: JSON, `Muster` in `shared/rooms/briefing.ts`.
-table Muster {
+// The Company at its pads and the mission it is on, as either changes: JSON, `Rally` in `shared/rooms/rally.ts`.
+table Rally {
   json: string;
 }
 
@@ -79,7 +79,7 @@ union FromRoomBody {
   Welcome,
   Stepped,
   People,
-  Muster,
+  Rally,
   Ground,
   Frames,
 }
