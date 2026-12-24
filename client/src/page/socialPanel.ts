@@ -1,5 +1,5 @@
 // Commander ID and every account banner share the original Pause v2 art.
-import { commanderTitles, noTitle, type TitleList } from '../platform/commanderCareer.ts';
+import { commanderTitles, noTitle, type TitleList } from '../../../shared/crew/commanderCareer.ts';
 import { fabric, presetId, bannerChoice, type BannerBook } from './commanderBanner.ts';
 import { crest } from './menuText.ts';
 import { line, symbol } from './pauseInventory.ts';

@@ -1,11 +1,12 @@
 import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
-import type { CommanderProgress } from './commanderCareer.ts';
+import type { CommanderProgress } from '../../../shared/crew/commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
 import type { CrewAsk, CrewSaid, Enlist } from './crewSaid.ts';
 import type { DesktopAsk } from './desktop.ts';
 import type { FoundryMenu, FoundryFilm } from './foundry.ts';
 import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { EnvoyMenu } from './envoys.ts';
+import type { ServiceReadings } from './fieldSoldier.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
 import type { OperationsMenu, RefitChoice, ShipWindow } from './operations.ts';
@@ -214,7 +215,7 @@ export interface Fallen {
 }
 
 /** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
-export interface Paused {
+export interface Paused extends Partial<ServiceReadings> {
   /** Presentation route for this visit. Older snapshots have no deployment authority. */
   readonly context?: 'intro' | 'city' | 'vessel' | 'deployment';
   /** Where a mission other than the intro is. */
@@ -248,8 +249,9 @@ export interface Paused {
   readonly wardrobe?: Wardrobe;
   /** Award IDs from completed feats. An absent grant list means starter only. */
   readonly earnedGlyphs?: readonly number[];
-  readonly earnedTitles?: readonly number[];
+  /** The commander's level, and the title they chose by its number, 0 for none, which it may not have earned. */
   readonly commanderProgress?: CommanderProgress;
+  readonly title?: number;
   /** The checkpoint the profile is saved at. */
   readonly save: string;
   readonly storable: boolean;
@@ -367,6 +369,9 @@ export interface CommanderSaid {
   /** The step their file resumes at. */
   readonly save: string;
   readonly cleared: boolean;
+  /** What their missions have earned them, and the title they chose, 0 for none. */
+  readonly level: number;
+  readonly title: number;
   /** Their opening as a Starfarer, with the ship they named: none in a file from before it. */
   readonly intro?: {
     readonly seed: number;
@@ -455,6 +460,7 @@ export type Choice =
       readonly owner?: string;
       readonly trying?: boolean;
     }
+  | { readonly kind: 'wearTitle'; readonly title: number }
   | { readonly kind: 'confirmLook' }
   /** The history as it changed, each time it changes. */
   | { readonly kind: 'history'; readonly origin: number; readonly path: number }

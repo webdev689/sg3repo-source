@@ -8,6 +8,7 @@ code:
   - client/src/game/crewConsole.ts#CrewConsole
   - client/src/page/consoleDesk.ts#consoleDesk
   - shared/crew/gearDesk.ts#gearDesk
+  - shared/crew/mastery.ts#masteryOf
   - client/src/game/galaxyTable.ts#atTable
   - client/src/game/refit.ts#Refit
   - client/src/game/shipPainter.ts#ShipPainter
@@ -58,6 +59,12 @@ What the commander can walk up to and use on their vessel's deck
   account ([[Accounts]]). A spare weapon leaves the old one in the armory. A weapon another Starfarer carries is traded
   for the one its new carrier had, so no one is left without. Nothing is paid.
 - A Starfarer on loan keeps the faction's own gear, and a lost weapon is not shown.
+- **Recovery, training, the last mission and the memorial** are here too ([[The Crew Between Missions]]).
+- **The commander's level** shows under the currencies, with the experience toward the next one.
+- **Mastery** ([[Commander Mastery and Levels Grow With Each Mission]]). Under the weapon chosen is how well the
+  commander knows its model: its level of ten, the experience toward the next, and what it gives every copy. A full bar
+  is claimed there for its Credits. `mastery.ts` holds the rules, the accounts run the same ones online, and it is
+  claimed aboard, outside the city, as gear is handed out.
 
 ## The large screen
 
@@ -89,8 +96,8 @@ the commander's currencies stay along the top.
   ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
 - The file keeps them as `intro.modules`, two bits each, and leaves it out while all are basic.
 - Everyone who sees the vessel sees its levels ([[The Shared Orbit]]), and they are aboard too: a second drive coupling
-  in Operations, tugs and a hoist in the hangar, and marks on the large screen's schematic. What the player walks into
-  is the same. `fitOut` makes the second and third levels of copies of the ship's own parts.
+  in Operations, a hoist over each lift and more stores in the hangar, and marks on the large screen's schematic. What
+  the player walks into is the same. `fitOut` makes the second and third levels of copies of the ship's own parts.
 
 ### Ordnance
 
@@ -110,15 +117,30 @@ the commander's currencies stay along the top.
 
 - **To add a piece of ordnance**: give it a row in `ORDNANCE` (`refit.rs`) with its module, whether it is issued and
   its highest rank, and the same ranks in `platform/ordnance.ts`. The list, the prices, the purchase and the file take
-  it from there. Tests hold the two together.
+  it from there. Tests hold the two together. A vehicle unlocked this way then stands in the hangar by itself.
+
+## The hangar
+
+- **It holds the commander's own vehicles** ([[The Hangar Holds the Vehicles a Commander Owns]]): the Panther on the
+  starboard lift, and one Meerkat on the port one. A lift with no vehicle is empty, with its marking on the floor. No
+  one owns a vehicle yet.
+- `hangar.ts` in `shared/crew` reads them from the ranks in the file, as one small number: the Panther's bit, and
+  which Meerkat. The accounts send that number with the vessel's name and paint, and the leader's room passes it on, so
+  a visitor sees the leader's vehicles. The ranks themselves are not sent.
+- `parked.ts` in the vessel's drawing poses each vehicle with the rig a mission drives it by, at rest, and makes one
+  still model of both in the deck's own vertices, which the deck's pass draws. Their art loads only for a vessel that
+  has one, and the hangar is drawn without them until then.
+- The camouflage on their sheet takes the livery's color and keeps its light and dark. The rest of the sheet stays.
+- Nobody walks in the hangar: the player looks down from the rail. So the vehicles stop no one.
 
 ## Limits
 
 - The weapon handed over at the console is kept, but a mission does not issue it yet: the room does not read the crew's
   gear.
-- Commander mastery is not on the console: nothing earns or spends it, and what a level asks is the owner's to say
-  ([[What the Vessel Unlocks and Upgrades]]). Armor and helmets do not exist in the game yet, and there is one kind of
-  throwable and one of utility, so only weapons are chosen.
+- Nothing earns mastery until missions pay, as the intro teaches no gun
+  ([[Commander Mastery and Levels Grow With Each Mission]]).
+- Armor and helmets do not exist in the game yet, and there is one kind of throwable and one of utility, so only weapons
+  are chosen.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
 - The Gatling and the Boost pack have one rank, so the bays open none on sale yet, and the screen says so.

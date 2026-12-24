@@ -3,26 +3,31 @@
  * asks here who of those in it may stay, and whose colours it flies.
  */
 
+import { careerOf } from '../../shared/crew/commanderCareer.ts';
+import { hangarOf } from '../../shared/crew/hangar.ts';
 import { SLOTS, savedGame } from '../../shared/rooms/roomNames.ts';
 import type { Db } from './database.ts';
 import { blocked, callsignOf, reserved } from './names.ts';
 import type { Present } from './places.ts';
 
 /** A commander's vessel as their file has it: its name, empty where others should not read it, its livery's code, the
- *  Foundry whose mark it wears, and the levels of its modules, two bits each. */
+ *  Foundry whose mark it wears, the levels of its modules, two bits each, and the vehicles in its hangar, as
+ *  `hangarOf` numbers them. */
 export interface Vessel {
   readonly name: string;
   readonly livery: number;
   readonly pledge: string | null;
   readonly modules: number;
+  readonly hangar: number;
 }
 
 /** The livery of a vessel from before they were painted: no paint's code, so every page shows its bare steel. */
 export const UNPAINTED = -1;
 
-/** What others see of a commander who has a vessel: their callsign, the planet they are at, and the vessel. */
+/** What others see of a commander who has a vessel: their callsign, their level, the planet they are at and it. */
 export interface Commander {
   readonly callsign: string;
+  readonly level: number;
   readonly planet: string;
   readonly vessel: Vessel;
 }
@@ -35,25 +40,29 @@ export async function commanderOf(database: Db, account: string, slot?: number):
     .prepare(
       `SELECT json_extract(body, '$.alias') AS alias, json_extract(body, '$.planet') AS planet,
          json_extract(body, '$.intro.vessel') AS name, json_extract(body, '$.intro.livery') AS livery,
-         json_extract(body, '$.pledge') AS pledge, json_extract(body, '$.intro.modules') AS modules
+         json_extract(body, '$.pledge') AS pledge, json_extract(body, '$.intro.modules') AS modules,
+         json_extract(body, '$.haul.bank.credits') AS earned, json_extract(body, '$.intro.ordnance') AS ranks
        FROM saves WHERE account_id = ?1 AND game IN (SELECT value FROM json_each(?2))
        AND json_extract(body, '$.cleared') = 1 ORDER BY saved_at DESC LIMIT 1`,
     )
     .bind(account, JSON.stringify(slots.map(savedGame)))
     .first<
-      Record<'alias' | 'planet' | 'name' | 'pledge', string | null> & Record<'livery' | 'modules', number | null>
+      Record<'alias' | 'planet' | 'name' | 'pledge' | 'ranks', string | null> &
+        Record<'livery' | 'modules' | 'earned', number | null>
     >();
   if (!row) return null;
   // A file from before the vessels were named has none: its page flies the Iron Vow, as a name of null has it here.
   const name = row.name ?? 'Iron Vow';
   return {
     callsign: callsignOf(row.alias),
+    level: careerOf(row.earned ?? 0).level,
     planet: row.planet ?? 'Raum',
     vessel: {
       name: blocked(name) || reserved(name) ? '' : name,
       livery: row.livery ?? UNPAINTED,
       pledge: row.pledge,
       modules: row.modules ?? 0,
+      hangar: hangarOf(JSON.parse(row.ranks ?? 'null')),
     },
   };
 }

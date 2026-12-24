@@ -11,6 +11,11 @@ use core::f64::consts::PI;
 
 /// A tick's length, seconds: the game's tick, at which the reference's own tests step it too.
 pub const DT: f64 = rules::TICK_SECONDS;
+/// Seconds a change of weapon takes.
+pub(crate) const EQUIP: f64 = 0.20;
+/// How fast a soldier walks, and walks with another on their back, metres a second.
+pub(crate) const WALK: f64 = 3.95;
+pub(crate) const CARRY: f64 = 1.65;
 
 impl Run {
     /// One tick: the acts in order; then the look the page left the player at, where the shell lets it look; then
@@ -40,7 +45,7 @@ impl Run {
         let prev = self.age;
         self.t += dt;
         self.age += dt;
-        self.act += dt;
+        self.act += dt * self.quickness();
         let (t, step) = (self.age, self.step);
         if self.note.as_ref().is_some_and(|note| note.end < self.t) {
             self.note = None;
@@ -85,7 +90,7 @@ impl Run {
         self.hold_beacon();
         self.reloading(true);
         let interval = self.gun.map_or(f64::NAN, |gun| self.arms(gun).interval);
-        let done = self.action == Action::Equip && self.act >= 0.20
+        let done = self.action == Action::Equip && self.act >= EQUIP
             || self.action == Action::Fire && self.act >= interval
             || self.action == Action::Throw && self.act >= 1.18;
         if done {
@@ -104,13 +109,17 @@ impl Run {
         }
         self.advance_blade(held);
         self.advance_patch();
-        if !self.blade.active()
-            && self.patch.is_none()
-            && (held.fire || self.armory_due())
-            && !self.player.motion.climbing()
+        // A press while the gun still comes up out of a sprint waits for it.
+        let fire = held.fire || core::mem::take(&mut self.service.owed);
+        if !self.blade.active() && self.patch.is_none() && (fire || self.armory_due()) && !self.player.motion.climbing()
         {
-            self.shoot();
+            if self.t + 1e-6 < self.service.up {
+                self.service.owed = fire;
+            } else {
+                self.shoot();
+            }
         }
+        self.tend_well(dt);
         self.advance_corridor(dt);
         self.signal_contact(prev);
         self.pursue(dt);
@@ -165,7 +174,8 @@ impl Run {
             && me.stam > 1.0
             && df > 0.35
             && !aiming
-            && !held.fire;
+            && !held.fire
+            && !self.service.owed;
         let (sin, cos) = (libm::sin(me.yaw), libm::cos(me.yaw));
         let (east, south) = (dx * cos + df * sin, dx * sin - df * cos);
         // The controls have already applied the dead zone. Even a slow walk aims a jump and its hint.
@@ -174,31 +184,31 @@ impl Run {
         let me = self.player;
         let ground = me.motion.kind == Travel::Ground;
         let run = run && ground && !me.motion.low;
-        let drain = if !ground {
-            0.0
-        } else if run {
-            -13.0
-        } else {
-            12.0
-        };
+        let breath = if ground { self.breath(run) } else { 0.0 };
+        let most = self.soldier.max_stamina();
+        let laden = self.soldier.carrying();
         let interval = self.gun.map_or(f64::NAN, |gun| self.arms(gun).interval);
         let me = &mut self.player;
-        me.stam = clamp(me.stam + dt * drain, 0.0, 100.0);
+        me.stam = clamp(me.stam + dt * breath, 0.0, most);
         if me.stam < 1.0 {
             me.tired = true;
         }
         if me.stam > 21.0 {
             me.tired = false;
         }
-        self.sprint = run;
+        let ran = core::mem::replace(&mut self.sprint, run);
+        self.stand(dt, mag > 0., aiming, ran);
+        let raise = 17.0 / self.aim_time();
         if !(self.action == Action::Fire && self.act < interval) {
             let busy = matches!(self.action, Action::Reload | Action::Equip | Action::Throw | Action::Frag)
                 || self.patch.is_some();
-            let raised = if aiming && self.gun.is_some() && !busy && !me.motion.climbing() { 1.0 } else { 0.0 };
-            self.aim = mix(self.aim, raised, 1.0 - libm::exp(-dt * 17.0));
+            let raised =
+                if aiming && self.gun.is_some() && !busy && !self.player.motion.climbing() { 1.0 } else { 0.0 };
+            self.aim = mix(self.aim, raised, 1.0 - libm::exp(-dt * raise));
         }
+        let me = &mut self.player;
         let top = if carrying {
-            1.65
+            laden
         } else if me.motion.low {
             1.84
         } else if run {
@@ -206,7 +216,7 @@ impl Run {
         } else if aiming {
             2.32
         } else {
-            3.95
+            WALK
         };
         let pace = top / max(1.0, mag);
         let grip = match me.motion.kind {
@@ -251,14 +261,12 @@ impl Run {
                 continue;
             }
             let dist = self.near(store.x, store.z);
+            let missing = self.soldier.max_hp() - self.player.hp;
             let me = &mut self.player;
             if !store.cell {
-                if me.motion.height < 0.8 && me.hp < 99.99 && dist < 1.27 {
+                if me.motion.height < 0.8 && missing > 0.01 && dist < 1.27 {
                     self.used[store.id] = Some(self.t);
-                    self.repair = self.t;
-                    self.amount = Some(libm::ceil(min(40.0, 100.0 - me.hp)));
-                    me.hp = min(100.0, me.hp + 40.0);
-                    me.lag = max(me.lag, me.hp);
+                    self.restore(self.soldier.cartridge());
                     self.panned("supply", self.pan(store.x, store.z));
                 }
             } else if me.motion.height < 1.4 && dist < 0.565 {

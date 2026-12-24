@@ -1,13 +1,17 @@
 // The crew console as the player works it: a Starfarer and a weapon chosen, and the weapon handed to them.
 import { type GearBoard, gearDesk } from '../../../shared/crew/gearDesk.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
+import { type Quarters, quarters, type QuartersOrder } from '../../../shared/crew/quarters.ts';
 import { localCrew } from '../../../shared/crew/starfarer.ts';
+import { drills } from '../../../shared/crew/training.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
-import { consoleBoard, gunName, noOneAboard } from './consolePanel.ts';
+import { consoleBoard, gunName, modelOf, noOneAboard } from './consolePanel.ts';
 import type { CrewBook } from './crewBook.ts';
 import { type Catalog, fetchCatalog } from './fieldArmory.ts';
+import { deskTime } from './envoyPanel.ts';
 import { inspect } from './inspect.ts';
 import type { PanelCue } from './panelSound.ts';
+import { pressed, resting } from './quartersPanel.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 
 /** What the console works with of the screen it is open on (`envoyScreen.ts`). */
@@ -25,18 +29,35 @@ export interface Desk {
   readonly fail: (error: unknown) => void;
 }
 
+type Unrevised = QuartersOrder extends infer Each
+  ? Each extends QuartersOrder
+    ? Omit<Each, 'revision'>
+    : never
+  : never;
+
 export function consoleDesk({ root, listing, data, crew, sound, notify, closeModal, carry, fail }: Desk) {
   let board: GearBoard | null = null;
+  let life: Quarters | null = null;
+  /** Who was off duty as the board was drawn. */
+  let off = '';
   let book: Catalog | undefined;
   let loading = false;
+  let drawn = false;
   let [who, gun] = ['', ''];
-  const read = () => gearDesk(crew.open, data.commander);
+  const read = () => {
+    board = gearDesk(crew.open, data.commander);
+    life = quarters(crew.open, data.commander);
+  };
+  const resters = () => (life?.bunks ?? []).flatMap((bunk) => (resting(bunk, Date.now()) ? [bunk.id] : [])).join();
   const leave = () => root.querySelector<HTMLElement>('#evExit')!.focus({ preventScroll: true });
   const carried = (id: string) => board?.guns.find(({ carrier }) => carrier === id)?.id;
 
-  function present(focus?: 'who' | 'gun') {
-    if (!board || !book) return;
-    listing.innerHTML = consoleBoard(data, localCrew(crew.open, data.commander), board, book, who, gun);
+  /** Draws the board, with the focus on what `focus` finds in it. */
+  function present(focus = '') {
+    if (!board || !life || !book) return;
+    off = resters();
+    const view = { crew: localCrew(crew.open, data.commander), board, life, now: Date.now(), who, gun };
+    listing.innerHTML = consoleBoard(data, view, book);
     const draw = (canvas: HTMLCanvasElement, id: string) => {
       const person = board!.crew.find((each) => each.id === id)!;
       void drawStarfarer(canvas, person, 'portrait').catch(() => (canvas.hidden = true));
@@ -49,7 +70,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
     for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-gun]'))
       button.onclick = () => {
         gun = button.dataset['gun']!;
-        present('gun');
+        present(chosen('gun'));
       };
     const photo = listing.querySelector<HTMLCanvasElement>('#sfCard canvas');
     if (photo) {
@@ -59,12 +80,45 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
     if (gun) inspect(root, '#sfGun');
     const equip = listing.querySelector<HTMLButtonElement>('#cnEquip');
     if (equip) equip.onclick = hand;
-    if (focus) listing.querySelector<HTMLElement>(`[data-${focus}][aria-pressed=true]`)?.focus({ preventScroll: true });
+    const master = listing.querySelector<HTMLButtonElement>('#cnMaster');
+    if (master) master.onclick = raise;
+    const bunk = life.bunks.find(({ id }) => id === who);
+    for (const drill of drills) {
+      const button = listing.querySelector<HTMLButtonElement>(`[data-drill=${drill}]`);
+      if (button && bunk)
+        button.onclick = () => {
+          const kept = pressed(bunk, drill);
+          const said = kept.includes(drill) ? `learned ${drill}` : `set ${drill} aside`;
+          live({ kind: 'train', id: who, drills: kept }, `[data-drill=${drill}]`, said);
+        };
+    }
+    for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-mentor]')) {
+      const mentor = button.dataset['mentor']!;
+      const said = mentor ? `trains with ${button.textContent}` : 'trains alone';
+      button.onclick = () => live({ kind: 'mentor', id: who, mentor }, `[data-mentor="${mentor}"]`, said);
+    }
+    for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-fallen]')) {
+      const { fallen, author } = button.dataset;
+      button.onclick = () => live({ kind: 'reply', id: author!, fallen: fallen! }, '#sfOpen', 'left a reply');
+    }
+    if (focus) listing.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+  }
+  const chosen = (row: 'who' | 'gun') => `[data-${row}][aria-pressed=true]`;
+  /** Does an order of the quarters, then says what its Starfarer did, with the focus left on `focus`. */
+  function live(order: Unrevised, focus: string, said: string) {
+    if (!board) return;
+    const person = board.crew.find(({ id }) => id === order.id)!;
+    void carry({ desk: 'quarters', order: { ...order, revision: board.revision } }, () => {
+      read();
+      present(focus);
+      sound('menu.wear');
+      notify(`${person.call} ${said}.`);
+    });
   }
   function choose(id: string) {
     who = id;
     gun = carried(id) ?? gun;
-    present('who');
+    present(chosen('who'));
   }
   function hand() {
     if (!board || !book) return;
@@ -75,17 +129,31 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
       board.guns.find(({ id }) => id === gun)!,
     );
     void carry({ desk: 'gear', order: { revision: board.revision, id: who, gun } }, () => {
-      board = read();
-      present('gun');
+      read();
+      present(chosen('gun'));
       sound('menu.wear');
       notify(`${person.call} carries the ${weapon}.`);
+    });
+  }
+  function raise() {
+    if (!board || !book) return;
+    const model = board.guns.find(({ id }) => id === gun)!;
+    const { name } = modelOf(board, book, model);
+    void carry({ desk: 'mastery', order: { revision: board.revision, variant: model.variant } }, () => {
+      read();
+      present(chosen('gun'));
+      // Another full bar is claimed by the same button.
+      listing.querySelector<HTMLElement>('#cnMaster:enabled')?.focus({ preventScroll: true });
+      sound('court.buy');
+      notify(`${name} mastery is now level ${model.mastery.level + 1}.`);
     });
   }
   function update(message = '') {
     if (!root.isConnected || loading) return;
     try {
-      const fresh = read();
-      if (!fresh?.pledge) {
+      const shown = board?.revision;
+      read();
+      if (!board?.pledge) {
         listing.innerHTML = noOneAboard;
         return leave();
       }
@@ -99,22 +167,29 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
           .then(() => update(), fail);
         return;
       }
-      if (fresh.revision === board?.revision) return;
+      if (drawn && board.revision === shown) return;
       closeModal();
-      board = fresh;
-      if (!fresh.crew.some(({ id }) => id === who)) who = fresh.crew[0]?.id ?? '';
-      if (!fresh.guns.some(({ id }) => id === gun)) gun = carried(who) ?? fresh.guns[0]?.id ?? '';
-      present('who');
+      if (!board.crew.some(({ id }) => id === who)) who = board.crew[0]?.id ?? '';
+      if (!board.guns.some(({ id }) => id === gun)) gun = carried(who) ?? board.guns[0]?.id ?? '';
+      present(chosen('who'));
+      drawn = true;
       if (!who) leave();
       if (message) notify(message);
     } catch (error) {
-      board = null;
+      [board, drawn] = [null, false];
       fail(error);
     }
   }
   return {
     update,
-    refresh: () => undefined,
+    /** Each second: the time until the chosen Starfarer is back, and the board anew as someone is. */
+    refresh() {
+      if (!drawn || root.querySelector('dialog[open]')) return;
+      if (resters() !== off)
+        return present(document.activeElement?.hasAttribute('data-gun') ? chosen('gun') : chosen('who'));
+      for (const timer of listing.querySelectorAll<HTMLElement>('[data-until]'))
+        timer.textContent = deskTime(Number(timer.dataset['until']), Date.now());
+    },
     /** Along the row the focus is in: the weapons', or the Starfarers'. */
     cycle(direction: number) {
       if (!board) return false;
@@ -126,7 +201,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
       if (!guns) choose(next);
       else {
         gun = next;
-        present('gun');
+        present(chosen('gun'));
       }
       return true;
     },

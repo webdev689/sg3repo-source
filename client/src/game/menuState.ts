@@ -11,6 +11,7 @@ import { caption } from '../platform/directions.ts';
 import { tagLines } from '../mission/dialogue.ts';
 import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import { serviceReadings } from '../platform/fieldSoldier.ts';
 import { debriefed, pauseContext, type Deployment } from '../platform/missionAccess.ts';
 import { tagAction } from '../mission/records.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
@@ -19,6 +20,7 @@ import { yardGuide } from '../mission/repairs.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
 import { factionKeys, lostTeam } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
+import { careerOf, noTitle } from '../../../shared/crew/commanderCareer.ts';
 import { wardrobeOf } from '../platform/wardrobe.ts';
 
 /** Where the player plays, as the canvas's name says it. */
@@ -171,6 +173,8 @@ export function pausedOf(
     ...(anonymous && { anonymous }),
     ...(commander &&
       !anonymous && { commanderLook: { ...profile.look }, wardrobe: wardrobeOf(profile), canDress: canDress(run) }),
+    ...(commander &&
+      !anonymous && { commanderProgress: careerOf(bank?.credits ?? 0), title: profile.title ?? noTitle }),
     ...(commander && !anonymous && profile.pledge && { pledge: profile.pledge }),
     ...(field && member.soldier && { soldier: member.soldier, fieldTeam: 'Search Four' }),
     save: profile.save,
@@ -215,6 +219,7 @@ export function pausedOf(
     stamina: run.p.stam,
     tired: run.p.tired,
     ...(field && {
+      ...serviceReadings(run),
       hurt: run.hurt,
       aim: run.aim,
       dead: Number(run.dead),

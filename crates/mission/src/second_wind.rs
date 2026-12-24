@@ -1,11 +1,10 @@
 //! Second Wind, the one trait that gives health back on its own. Every other Starfarer is healed by a cartridge, a
 //! Medpatch or the mission.
+use crate::json::Writer;
 use crate::maths::min;
 use crate::parts::Action;
-use crate::profile::Profile;
 use crate::run::Run;
-use alloc::format;
-use alloc::string::String;
+use crate::soldier::Mark;
 
 /// The health it works below and up to.
 const CEILING: f64 = 50.0;
@@ -28,32 +27,14 @@ impl SecondWind {
     pub(crate) const fn stir(&mut self) {
         self.quiet = 0.0;
     }
-}
 
-/// The page's own `roll(...)` (`shared/crew/recruitIdentity.ts`), before it divides by 2³².
-fn roll(key: &str) -> u32 {
-    let mut hash = 2_166_136_261_u32;
-    for byte in key.bytes() {
-        hash = (hash ^ u32::from(byte)).wrapping_mul(16_777_619);
+    /// The seconds before it begins, and the health it has left to give.
+    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+        out.open("wind", "{");
+        out.number("wait", crate::maths::max(0., QUIET - self.quiet));
+        out.number("left", MOST - self.given);
+        out.close("}");
     }
-    hash = (hash ^ (hash >> 16)).wrapping_mul(0x7feb_352d);
-    hash = (hash ^ (hash >> 15)).wrapping_mul(0x846c_a68b);
-    hash ^ (hash >> 16)
-}
-
-/// Whether the opening recruit of `seed` rolled Second Wind, `C6`, as the page's `openingRecruit` draws their traits.
-fn rolled(seed: u32) -> bool {
-    let part = |rest: &str| -> String { format!(r#"["[\"The Hollow Orbit\",{seed}]",{rest}]"#) };
-    let among = |rest: &str, count: u64| (u64::from(roll(&part(rest))) * count) >> 32;
-    let own = roll(&part(r#""trait","C""#));
-    let before = [r#""trait","H""#, r#""trait","F""#, r#""trait","T""#];
-    let place = before.into_iter().filter(|kind| roll(&part(kind)) <= own).count() as u64;
-    place <= among(r#""traits""#, 4) && among(r#""C""#, 6) == 5
-}
-
-/// Whether the soldier this file deploys has Second Wind. A practice deploys no recruit.
-fn holds(profile: &Profile) -> bool {
-    !profile.practice && !profile.drill && profile.intro.as_ref().is_some_and(|intro| rolled(intro.seed))
 }
 
 impl Run {
@@ -65,12 +46,13 @@ impl Run {
             return;
         }
         self.wind.quiet += dt;
-        if self.wind.quiet < QUIET || self.wind.given >= MOST || !holds(&self.profile) {
+        if self.wind.quiet < QUIET || self.wind.given >= MOST || !self.soldier.has(Mark::C6) {
             return;
         }
         let gain = min(dt * RATE, min(CEILING - self.player.hp, MOST - self.wind.given));
         self.player.hp += gain;
         self.wind.given += gain;
+        self.service.healed += gain;
     }
 }
 

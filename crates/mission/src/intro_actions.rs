@@ -113,6 +113,7 @@ impl Run {
                 alias.clone_into(&mut self.profile.alias);
                 self.random.draw();
                 self.profile.intro = Some(crate::profile::Intro::new(self.random.state));
+                self.soldier = crate::soldier::Soldier::of(&self.profile);
                 self.checkpoint(Step::Survey);
                 self.enter(Step::Survey);
             }
@@ -148,6 +149,12 @@ impl Run {
                     && self.profile.look[5..] != [*headset, *outfit] =>
             {
                 self.profile.look[5..].copy_from_slice(&[*headset, *outfit]);
+                self.save();
+            }
+            Act::WearTitle { title }
+                if self.profile.cleared && !self.profile.practice && self.profile.title != *title =>
+            {
+                self.profile.title = *title;
                 self.save();
             }
             Act::Pledge { origin, path, foundry } => self.pledge(*origin, *path, *foundry),

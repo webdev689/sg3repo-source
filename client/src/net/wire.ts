@@ -55,6 +55,8 @@ const LOOK = ['face', 'skin', 'hair', 'beard', 'color', 'headset', 'outfit'] as 
 /** Where the player's commander walks in a place they share, and what they wear. */
 export interface Here extends Walked {
   readonly look: Look;
+  /** The title they wear, by its number (`commanderCareer.ts`), 0 for none. */
+  readonly title: number;
 }
 
 /** A commander the room says is in a shared place: their player's number, the username of their account (null for a
@@ -64,14 +66,16 @@ export interface Person extends Here {
   readonly account: string | null;
   readonly name: string;
   readonly pledge: string | null;
+  readonly level: number;
 }
 
 /** The vessel a Company is aboard: its name, empty where others should not read it, its livery, its upgraded modules,
- *  and the Foundry whose mark it wears. */
+ *  the vehicles in its hangar and the Foundry whose mark it wears. */
 export interface Flown {
   readonly name: string;
   readonly livery: number;
   readonly modules: number;
+  readonly hangar: number;
   readonly pledge: Foundry | null;
 }
 
@@ -144,13 +148,13 @@ export function inputsBytes(inputs: readonly Sent[]): Uint8Array<ArrayBuffer> {
 }
 
 /** Where the player's commander is in the place they share. */
-export function walkBytes({ when, x, z, yaw, walking, look }: Here): Uint8Array<ArrayBuffer> {
+export function walkBytes({ when, x, z, yaw, walking, look, title }: Here): Uint8Array<ArrayBuffer> {
   const builder = new Builder(128);
   const worn = Walk.createLookVector(
     builder,
     LOOK.map((part) => look[part]),
   );
-  const body = Walk.createWalk(builder, when, x, z, yaw, walking, worn);
+  const body = Walk.createWalk(builder, when, x, z, yaw, walking, worn, title);
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Walk, body));
   return builder.asUint8Array().slice();
 }
@@ -171,12 +175,17 @@ function peopleOf(message: FromRoom): Everyone | null {
       z: person.z(),
       yaw: person.yaw(),
       walking: person.walking(),
+      level: person.level(),
+      title: person.title(),
       look,
     };
   });
   const vessel = read.vessel();
   const pledge = factions.find((foundry) => foundry === vessel?.pledge()) ?? null;
-  const flown = vessel && { name: vessel.name() ?? '', livery: vessel.livery(), modules: vessel.modules(), pledge };
+  const flown = vessel && {
+    ...{ name: vessel.name() ?? '', livery: vessel.livery(), modules: vessel.modules(), hangar: vessel.hangar() },
+    pledge,
+  };
   return { kind: 'people', people, vessel: flown };
 }
 

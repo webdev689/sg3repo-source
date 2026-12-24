@@ -8,6 +8,8 @@ import { cos, sin, type V } from './kit.ts';
 const parts = ['hull', 'turret', 'barrel', 'fl', 'fr', 'rl', 'rr'] as const;
 type Part = (typeof parts)[number];
 export type PantherRig = Record<Part, Model>;
+/** The light of a lamp's or a display's own vertices, which no other vertex of a vehicle has. */
+export const LAMP = 1.08;
 
 /** A packed vehicle's moving parts, each a model of its own on the one `texture`. */
 export function decodeVehicle<P extends string>(
@@ -40,7 +42,7 @@ export function decodeVehicle<P extends string>(
         vertices[j + 4] = 0.205 * f;
         vertices[j + 5] = 0.245 * f;
       } else {
-        for (let k = 0; k < 3; k++) vertices[j + 3 + k] = kind === 1 ? 1.08 : view.getUint8(pos + 10 + k) / 115;
+        for (let k = 0; k < 3; k++) vertices[j + 3 + k] = kind === 1 ? LAMP : view.getUint8(pos + 10 + k) / 115;
         vertices[j + 6] = view.getUint16(pos + 6, true) / 65535;
         vertices[j + 7] = view.getUint16(pos + 8, true) / 65535;
       }
@@ -60,6 +62,8 @@ export async function loadPanther(): Promise<PantherRig> {
   return decodePanther(await hull.arrayBuffer(), texture);
 }
 
+/** What a vehicle draws itself with: the field's renderer, or whatever makes a still model of it. */
+export type Drawer = Pick<G, 'model' | 'quad'>;
 export type Axes = readonly [Point, Point, Point];
 const origin: Point = [0, 0, 0];
 export function turn(a: number): Axes {
@@ -100,7 +104,7 @@ export function move(m: Axes, v: Point, base: Point = origin): V {
 export function compose(a: Axes, b: Axes): Axes {
   return [move(a, b[0]), move(a, b[1]), move(a, b[2])];
 }
-export function place(g: G, mesh: Model, axes: Axes, where: Point, tint: Point, pivot: Point = origin) {
+export function place(g: Drawer, mesh: Model, axes: Axes, where: Point, tint: Point, pivot: Point = origin) {
   const shift = move(axes, pivot);
   g.model(mesh, ...axes, [where[0] - shift[0], where[1] - shift[1], where[2] - shift[2]], tint);
 }

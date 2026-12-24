@@ -50,17 +50,20 @@ test('two players round a planet are told of each other, as their files have the
   const say = (token: string, body: object = { slot: 0 }) => ask('POST', '/v1/orbit', { token, body });
   assert.deepEqual((await say(ada.token)).body, { place: 0, ships: [] });
   const heron = { place: 0, name: 'Night Heron', livery: 3, pledge: 'Jovian', modules: 0 };
-  const crew = [{ account: 'Ada', name: 'Kestrel' }];
+  const crew = [{ account: 'Ada', name: 'Kestrel', level: 1 }];
   assert.deepEqual((await say(guest.token)).body, { place: 1, ships: [{ ...heron, crew }] });
   const rook = { place: 1, name: 'Rook', livery: 5, pledge: null, modules: 0 };
-  const vesper = [{ account: null, name: 'Vesper' }];
+  const vesper = [{ account: null, name: 'Vesper', level: 1 }];
   assert.deepEqual((await say(ada.token)).body, { place: 0, ships: [{ ...rook, crew: vesper }] });
-  // A module bought since shows at once, though the vessel is there already.
+  // A module bought and a level earned since show at once, though the vessel is there already.
   const intro = { vessel: 'Rook', livery: 5, modules: 6 };
-  await keep(guest.id, file('Vesper', 'Rook', 5, { intro }));
+  await keep(guest.id, file('Vesper', 'Rook', 5, { intro, haul: { bank: { credits: 435 } } }));
   clock.now += 1;
   await say(guest.token);
-  assert.deepEqual((await say(ada.token)).body, { place: 0, ships: [{ ...rook, modules: 6, crew: vesper }] });
+  assert.deepEqual((await say(ada.token)).body, {
+    place: 0,
+    ships: [{ ...rook, modules: 6, crew: [{ ...vesper[0], level: 4 }] }],
+  });
   assert.equal((await say(ada.token, { slot: 9 })).status, 400);
   assert.equal((await say('not a token')).status, 401);
 });
@@ -74,7 +77,7 @@ test('a commander with no vessel yet is round no planet, and others see only nam
   await seen(rude.id);
   const cal = await player('Cal', file('Cal', 'Rook'), '198.51.100.3');
   const { ships } = await orbit(database, cal.id, 0, clock.now);
-  assert.deepEqual([ships[0]?.name, ships[0]?.crew], ['', [{ account: 'Ben', name: 'Commander' }]]);
+  assert.deepEqual([ships[0]?.name, ships[0]?.crew], ['', [{ account: 'Ben', name: 'Commander', level: 1 }]]);
 });
 
 test('a vessel keeps its place while its player says so, and one gone leaves it to the next', async () => {

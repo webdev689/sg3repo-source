@@ -62,7 +62,7 @@ export function inputsBytes(inputs: readonly PageInput[]): Uint8Array {
   return builder.asUint8Array().slice();
 }
 
-/** Where a page says its commander walks, wearing `look`. */
+/** Where a page says its commander walks, wearing `look` and `title`. */
 export function walkBytes({
   when = 0,
   x = 0,
@@ -70,9 +70,10 @@ export function walkBytes({
   yaw = 0,
   walking = false,
   look = [0, 2, 1, 1, 1, 0, 4],
+  title = 0,
 } = {}): Uint8Array {
   const builder = new Builder(128);
-  const body = Walk.createWalk(builder, when, x, z, yaw, walking, Walk.createLookVector(builder, look));
+  const body = Walk.createWalk(builder, when, x, z, yaw, walking, Walk.createLookVector(builder, look), title);
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Walk, body));
   return builder.asUint8Array().slice();
 }
@@ -88,6 +89,8 @@ export interface PersonRead {
   readonly z: number;
   readonly walking: boolean;
   readonly look: number[];
+  readonly level: number;
+  readonly title: number;
 }
 
 /** The vessel a Company is aboard, as its room says it. */
@@ -96,6 +99,7 @@ interface VesselRead {
   readonly livery: number;
   readonly pledge: string | null;
   readonly modules: number;
+  readonly hangar: number;
 }
 
 function peopleOf(message: FromRoom): { people: PersonRead[]; vessel: VesselRead | null } {
@@ -107,12 +111,14 @@ function peopleOf(message: FromRoom): { people: PersonRead[]; vessel: VesselRead
     livery: flown.livery(),
     pledge: flown.pledge(),
     modules: flown.modules(),
+    hangar: flown.hangar(),
   };
   const there = Array.from({ length: people.peopleLength() }, (_none, index) => {
     const person = people.people(index)!;
     const [player, account, name, pledge] = [person.player(), person.account(), person.name(), person.pledge()];
     const look = [...(person.lookArray() ?? [])];
-    return { player, account, name, pledge, x: person.x(), z: person.z(), walking: person.walking(), look };
+    const [x, z, walking, level, title] = [person.x(), person.z(), person.walking(), person.level(), person.title()];
+    return { player, account, name, pledge, x, z, walking, look, level, title };
   });
   return { people: there, vessel };
 }

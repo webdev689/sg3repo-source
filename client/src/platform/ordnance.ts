@@ -64,10 +64,21 @@ export const ordnance: readonly Ordnance[] = [
     ...{ ...inWork, id: 'pack', name: 'Ordnance pack', kind: 'equipment' },
     about: 'The only way to refill an ordnance weapon in the field.',
   },
-  { ...inWork, id: 'panther', name: 'Panther', kind: 'vehicles', about: 'A fast armored vehicle.' },
   {
-    ...{ ...inWork, id: 'meerkat', name: 'Meerkat', kind: 'vehicles' },
-    about: 'A tank for one. It carries an autocannon, a cannon or a launcher.',
+    ...{ ...inWork, id: 'panther', name: 'Panther', kind: 'vehicles' },
+    about: 'A fast armored vehicle. Once you own it, it stands in your hangar.',
+  },
+  {
+    ...{ ...inWork, id: 'meerkatAuto', name: 'Meerkat Autocannon', kind: 'vehicles' },
+    about: 'A tank for one, with an autocannon. The hangar shows your highest-ranked Meerkat.',
+  },
+  {
+    ...{ ...inWork, id: 'meerkatCannon', name: 'Meerkat Cannon', kind: 'vehicles' },
+    about: 'A tank for one, with a cannon. The hangar shows your highest-ranked Meerkat.',
+  },
+  {
+    ...{ ...inWork, id: 'meerkatLauncher', name: 'Meerkat Launcher', kind: 'vehicles' },
+    about: 'A tank for one, with a launcher. The hangar shows your highest-ranked Meerkat.',
   },
   {
     ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: '#93e4b5', issued: 1 },
@@ -85,27 +96,27 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{ id: 'artillery', name: 'Artillery strike', kind: 'airstrikes', tint: hot, issued: 0 },
+    ...{ id: 'artillery', name: 'Artillery Strike', kind: 'airstrikes', tint: hot, issued: 0 },
     about: 'The Fletcher flies in low and drops one heavy bomb.',
     ranks: [{ passes: 1, rearm }],
   },
   {
-    ...{ id: 'strafe', name: 'Strafing run', kind: 'airstrikes', tint: hot, issued: 0 },
+    ...{ id: 'strafe', name: 'Strafing Run', kind: 'airstrikes', tint: hot, issued: 0 },
     about: 'The Fletcher rakes a strip of ground with its two guns.',
     ranks: [{ passes: 4, wait: 15, rearm }],
   },
   {
-    ...{ id: 'beam', name: 'Tactical beam', kind: 'airstrikes', tint: '#86e6f5', issued: 0 },
-    about: 'Your vessel burns the ground for eight seconds and follows the enemies near it.',
+    ...{ id: 'beam', name: 'Tactical Beam', kind: 'airstrikes', tint: '#86e6f5', issued: 0 },
+    about: 'Your own vessel burns the ground from orbit and hunts the enemies near it.',
     ranks: [{ wait: 300, calls: 3 }],
   },
   {
-    ...{ id: 'barrage', name: 'Orbital barrage', kind: 'orbital', tint: hot, issued: 0 },
+    ...{ id: 'barrage', name: 'Orbital Barrage', kind: 'orbital', tint: hot, issued: 0 },
     about: 'Fifteen shells from your vessel, scattered over a wide ring.',
     ranks: [{ wait: 240 }],
   },
   {
-    ...{ id: 'walking', name: 'Walking barrage', kind: 'orbital', tint: hot, issued: 0 },
+    ...{ id: 'walking', name: 'Walking Barrage', kind: 'orbital', tint: hot, issued: 0 },
     about: 'Fifteen shells from your vessel. Each salvo lands farther from you.',
     ranks: [{ wait: 240 }],
   },

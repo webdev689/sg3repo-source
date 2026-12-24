@@ -131,6 +131,10 @@ export interface WeaponState {
   hud?: boolean;
   hp?: number;
   lagHp?: number;
+  maxHp?: number;
+  maxStamina?: number;
+  /** Whoever carries the gun keeps count, and it runs low. */
+  counted?: boolean;
   stamina?: number;
   tired?: boolean;
   orbitalWrist?: number;

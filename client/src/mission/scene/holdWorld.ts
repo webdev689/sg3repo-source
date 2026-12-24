@@ -1,7 +1,7 @@
 // What a mission to hold a place adds to its ground: the machine inside, the bars in its gates and the transmat pad
 // out.
 // Plain shapes for the machine and the bars: what either looks like is the owner's to say.
-import type { HoldGate, HoldState } from '../../rules/mission.ts';
+import type { HoldGate, HoldState } from '../../rules/operation.ts';
 import type { Point } from '../render/g.ts';
 import { gold, ice, red } from './draw.ts';
 import { transmatPad } from './effects.ts';

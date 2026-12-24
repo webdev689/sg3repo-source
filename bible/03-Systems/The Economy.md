@@ -6,6 +6,7 @@ code:
   - crates/mission/src/refit.rs
   - shared/crew/commanderCrew.ts
   - shared/crew/marketDesk.ts
+  - shared/crew/mastery.ts
   - shared/crew/recruitRoster.ts
 ---
 # The Economy
@@ -17,7 +18,7 @@ game, and every number for it, is in [[Missions Pay as Helldivers 2's Do]].
 
 | What | Where it comes from | What takes it |
 |---|---|---|
-| Credits | Enemies in the intro, and nothing else | Recruits, weapons, outfits, banner glyphs, Frags and Medpatches in Sol Court |
+| Credits | Enemies in the intro, and nothing else | Recruits, weapons, outfits, banner glyphs, Frags and Medpatches in Sol Court, and weapon mastery aboard |
 | Alloy | Nothing until missions are in ([[Alloy Is Found Only on Missions, by Hand]]) | The vessel's modules, and unlocking and ranking up ordnance |
 | Shards | Nothing | Nothing |
 | Medpatches | Enemies in the intro, and the Convenience counter | Those found in the intro heal there. Nothing takes the rest |
@@ -34,13 +35,14 @@ game, and every number for it, is in [[Missions Pay as Helldivers 2's Do]].
 | Bought | Credits | On sale in all |
 |---|---|---|
 | A recruit, with their weapon and gear | 100 | 7 berths beside the survivor's |
-| A weapon | 100 | 9 of the foundry's 10, 4 a day: the survivor's own is the tenth |
+| A weapon | 100 | 9 of the foundry's 10, 4 a day: the survivor's own is the tenth. One left behind on a mission can be bought again |
 | An outfit | 75 | 2 |
 | A banner glyph | 50 | 15 |
 | A Frag or a Medpatch | 15 | No limit |
 
-One of everything that lasts, with every berth filled, costs 2,500 Credits. Every module and every rank on sale costs
-132 Alloy ([[The Vessel's Stations]]).
+One of everything that lasts, with every berth filled, costs 2,500 Credits. Mastering a weapon model costs 550 more over
+its ten levels, or 5,500 for all ten models ([[Commander Mastery and Levels Grow With Each Mission]]). Every module and
+every rank on sale costs 132 Alloy ([[The Vessel's Stations]]).
 
 ### What the intro pays
 

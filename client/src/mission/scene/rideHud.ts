@@ -1,5 +1,6 @@
 // The readings of a player in a vehicle's turret: the crosshair and where the barrel truly points, the hull and the
 // heat, and who is about to fire.
+import { fullHealth } from '../../platform/fieldSoldier.ts';
 import type { PursuitState, RaiderState, VehicleState } from '../../rules/vehicles.ts';
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
 import { C } from '../arms/painter.ts';
@@ -184,7 +185,7 @@ function hull({ turret }: VehicleState) {
     fieldLayout(edge),
     {
       hp: run.p.hp,
-      maxHp: 100,
+      maxHp: fullHealth(run),
       lagHp: run.p.lag ?? run.p.hp,
       hurt: run.hurt,
       stamina: 100 * (1 - clamp(turret.heat)),

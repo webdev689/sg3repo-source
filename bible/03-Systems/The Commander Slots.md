@@ -19,7 +19,8 @@ The title opens a screen of four commanders, and the player chooses who to play
 
 - **The screen** (`commanderScreen.ts`) is the pause menu's own frame, profile, plates and banner glyphs, by
   [[Stargrim UI Consistency Law]]. The chosen commander reads as in the pause menu: title over callsign, the hangar
-  with them as they are dressed, then the checkpoint, in the pause menu's words. Down the side each
+  with them as they are dressed, then the checkpoint, in the pause menu's words, and their level
+  ([[Commander Mastery and Levels Grow With Each Mission]]). Down the side each
   slot flies its commander's banner glyph under its number and place; an empty one offers a new commander. The head
   says whose they are: the account's username, a guest, or this device. Play is the teal of Resume, and each button
   names its key. No slot is marked while the four are unread.
@@ -40,9 +41,10 @@ The title opens a screen of four commanders, and the player chooses who to play
 - **Each slot has its own file.** `savedGame(slot)` names it: the first slot's is the name every commander had before
   the slots, so theirs is there. Online the accounts keep the four and the ticket names the slot ([[Accounts]]); alone
   the browser's store keeps them.
-- **Each slot has its own banner glyph, title and crew** in the browser, though an account's commanders share a
-  callsign: `commanderStorage` gives each slot past the first keys of its own. A deleted commander's go with them, and
-  a new one starts with none.
+- **Each slot has its own banner glyph and crew** in the browser, though an account's commanders share a callsign:
+  `commanderStorage` gives each slot past the first keys of its own. A deleted commander's go with them, and a new one
+  starts with none. The title they wear is in their file, and their level is read from it
+  ([[Commander Mastery and Levels Grow With Each Mission]]).
 - **Each account has its own four.** Signing in to another account joins the room again and opens the screen on that
   account's commanders; the guest's stay the guest's. Signing out, or deleting the account, opens it on a new guest's
   ([[Accounts]]).

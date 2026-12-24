@@ -1,13 +1,15 @@
 // What a commander may ask at Sol Court's counters and at their vessel's console, done where their crew is kept: on the
 // page for one who plays alone, in the accounts online. Both run the same desks.
 import type { CrewOwner } from './crewOwner.ts';
-import { gearDesk, type GearOrder } from './gearDesk.ts';
+import { claimMastery, gearDesk, type GearOrder, type MasteryOrder } from './gearDesk.ts';
 import { counters, type MarketId } from './market.ts';
 import { marketDesk, type MarketOrder } from './marketDesk.ts';
 import { factions } from './portrait.ts';
+import { quarters, type QuartersOrder } from './quarters.ts';
 import { recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
 import type { RecruitStore } from './recruitSave.ts';
 import { crewRow as row } from './starfarer.ts';
+import { drills } from './training.ts';
 
 export type CrewOrder =
   | {
@@ -16,7 +18,9 @@ export type CrewOrder =
       readonly action: Exclude<RecruitAction, { kind: 'pledge' }>;
     }
   | { readonly desk: 'market'; readonly id: MarketId; readonly order: MarketOrder }
-  | { readonly desk: 'gear'; readonly order: GearOrder };
+  | { readonly desk: 'gear'; readonly order: GearOrder }
+  | { readonly desk: 'mastery'; readonly order: MasteryOrder }
+  | { readonly desk: 'quarters'; readonly order: QuartersOrder };
 
 /** Does `order`. Throws why not, in words for the player. */
 export function runOrder(
@@ -27,7 +31,19 @@ export function runOrder(
 ): void {
   if (order.desk === 'market') marketDesk(open, alias, order.id, now, order.order);
   else if (order.desk === 'gear') gearDesk(open, alias, order.order);
+  else if (order.desk === 'mastery') claimMastery(open, alias, order.order);
+  else if (order.desk === 'quarters') quarters(open, alias, order.order);
   else recruitDesk(open, alias, order.faction, now, order.action, survivor);
+}
+
+function quartersOrder(order: Record<string, unknown>): QuartersOrder | null {
+  const { kind, revision, id, mentor, fallen, drills: asked } = order;
+  if (typeof revision !== 'string' || typeof id !== 'string') return null;
+  if (kind === 'mentor' && typeof mentor === 'string') return { kind, revision, id, mentor };
+  if (kind === 'reply' && typeof fallen === 'string') return { kind, revision, id, fallen };
+  if (kind !== 'train' || !Array.isArray(asked) || asked.length > drills.length) return null;
+  const chosen = asked.flatMap((each) => drills.find((drill) => drill === each) ?? []);
+  return chosen.length === asked.length ? { kind, revision, id, drills: chosen } : null;
 }
 
 /** The order `raw` is, or null where it is none. */
@@ -45,6 +61,16 @@ export function orderOf(raw: unknown): CrewOrder | null {
     const { revision, id, gun } = order;
     const named = typeof revision === 'string' && typeof id === 'string' && typeof gun === 'string';
     return named ? { desk, order: { revision, id, gun } } : null;
+  }
+  if (desk === 'mastery') {
+    if (!row(order)) return null;
+    const { revision, variant } = order;
+    const known = typeof variant === 'number' && Number.isInteger(variant) && variant >= 0 && variant < 10;
+    return typeof revision === 'string' && known ? { desk, order: { revision, variant } } : null;
+  }
+  if (desk === 'quarters') {
+    const wanted = row(order) && quartersOrder(order);
+    return wanted ? { desk, order: wanted } : null;
   }
   const faction = factions.find((each) => each === asked);
   if (desk !== 'recruit' || !faction || !row(action)) return null;

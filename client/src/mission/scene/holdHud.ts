@@ -1,6 +1,6 @@
 // What the player is told of a mission to hold a place: its clock, the machine and the gates, where to go, and what
 // use does here. The words are stand-ins.
-import type { HoldGate, HoldState } from '../../rules/mission.ts';
+import type { HoldGate, HoldState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { ctx, edge } from './frame.ts';
 import { gold, ice, rect, red, text, white } from './draw.ts';

@@ -233,6 +233,11 @@ pub enum Act {
         outfit: u32,
         headset: u32,
     },
+    /// Wear a title on the Commander ID, 0 for none. Whoever shows it reads whether it is earned
+    /// (`shared/crew/commanderCareer.ts`).
+    WearTitle {
+        title: u32,
+    },
     /// The history form's way back to the look, with the origin and path it shows, which it has already written.
     EditLook {
         origin: u32,
@@ -294,7 +299,8 @@ impl Input {
     /// Input in `json` is `{x, z, turn, tilt, sprint, aim, fire, interact, look: [yaw, pitch], acts: [...]}`, every
     /// field optional. An act is a command's name, one of `begin`, `boardVessel`, `practiceVault`, `throwDrill`,
     /// `steel` and `pause`, or a keyed object `{"account": alias}`, `{"look": {face, ...}}`,
-    /// `{"armory": {foundry, variant, sight}}`, `{"wardrobe": {outfit, headset}}`, `{"history": {origin,
+    /// `{"armory": {foundry, variant, sight}}`, `{"wardrobe": {outfit, headset}}`, `{"wearTitle": title}`,
+    /// `{"history": {origin,
     /// path}}`, `{"editLook": {origin, path}}`, `{"pledge": {origin, path, foundry}}`, `{"retry": flip}`,
     /// `{"options": {assist, story, steady}}` or
     /// `{"title": save}`. A number that is not finite reads as 0; anything else unknown is refused whole.
@@ -420,6 +426,7 @@ fn act(value: &Value) -> Option<Act> {
             }
             Act::Wardrobe { outfit, headset }
         }
+        "wearTitle" => Act::WearTitle { title: whole(Some(inner), 255)? },
         "pledge" => {
             let Value::Object(fields) = inner else { return None };
             if fields.len() != 3 {

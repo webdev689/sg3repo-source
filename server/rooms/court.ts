@@ -1,7 +1,8 @@
 // Sol Court, or the vessel a Company is aboard, as a room its commanders share: it says ten times a second who is there
 // and where their pages last said they walk, and aboard whose vessel it is. It steps no run and keeps no file, as each
-// player's own room does both. A callsign and a Foundry come from the commander's file; where they walk and what they
-// wear are their page's word, held to what an honest page sends: they change nothing but how one is drawn.
+// player's own room does both. A callsign, a Foundry and a level come from the commander's file; where they walk and
+// what they wear are their page's word, held to what an honest page sends: they change nothing but how one is drawn. A
+// title they have not earned is not shown.
 
 import { Builder, ByteBuffer } from 'flatbuffers';
 import {
@@ -17,6 +18,7 @@ import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { FACTION_NAMES } from '../../shared/armory.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
+import { careerOf, titleWorn } from '../../shared/crew/commanderCareer.ts';
 import { callsignOf } from '../accounts/names.ts';
 import type { Vessel } from '../accounts/vessels.ts';
 
@@ -37,6 +39,8 @@ interface Here {
   readonly yaw: number;
   readonly walking: boolean;
   readonly look: Uint8Array;
+  /** The title they chose, which they may not have earned. */
+  readonly title: number;
 }
 
 interface Visitor {
@@ -44,6 +48,8 @@ interface Visitor {
   readonly account: string | null;
   readonly name: string;
   readonly pledge: string | null;
+  /** What their missions have earned them, as they came in. */
+  readonly level: number;
   /** Where they said they are last, or null until they have. */
   here: Here | null;
   /** How many times they have. */
@@ -52,15 +58,17 @@ interface Visitor {
 
 /** A visitor as their file has them, whose callsign strangers may read. */
 function visitorOf(saved: string | null, account: string | null): Visitor {
-  let file: { readonly alias?: unknown; readonly pledge?: unknown } = {};
+  let file: { readonly alias?: unknown; readonly pledge?: unknown; readonly haul?: { bank?: { credits?: unknown } } } =
+    {};
   try {
     file = (JSON.parse(saved ?? 'null') ?? {}) as typeof file;
   } catch {
     // A file that is no JSON names no one.
   }
-  const { alias, pledge } = file;
+  const { alias, pledge, haul } = file;
+  const { level } = careerOf(Number(haul?.bank?.credits ?? 0));
   const pledged = typeof pledge === 'string' && Object.hasOwn(FACTION_NAMES, pledge);
-  return { account, name: callsignOf(alias), pledge: pledged ? pledge : null, here: null, said: 0 };
+  return { account, name: callsignOf(alias), pledge: pledged ? pledge : null, level, here: null, said: 0 };
 }
 
 /** Where a page says its commander is, or null for bytes that say nothing an honest page would. */
@@ -74,7 +82,7 @@ function hereOf(bytes: Uint8Array): Here | null {
     const [x, z, yaw, look] = [walk.x(), walk.z(), walk.yaw(), walk.lookArray()];
     if (!(Math.abs(x) <= EDGE && Math.abs(z) <= EDGE) || !Number.isFinite(yaw)) return null;
     if (look?.length !== LOOK_PARTS || look.some((part) => part >= CHOICES)) return null;
-    return { when: walk.when(), x, z, yaw, walking: walk.walking(), look: look.slice() };
+    return { when: walk.when(), x, z, yaw, walking: walk.walking(), look: look.slice(), title: walk.title() };
   } catch {
     // flatc's TypeScript reads without a verifier: what it throws on is no message.
     return null;
@@ -113,18 +121,25 @@ export function openCourtDoor(places = COURT_PLACES, vessel: () => Vessel | null
     // Everyone hears the same bytes, so they are made once a tick.
     tick: () => {
       const builder = new Builder(1024);
-      const there = [...visitors].flatMap(([player, { account, name, pledge, here }]) => {
+      const there = [...visitors].flatMap(([player, { account, name, pledge, level, here }]) => {
         if (!here) return [];
         const said = (text: string | null) => (text === null ? 0 : builder.createString(text));
         const [called, pledged, named] = [said(name), said(pledge), said(account)];
         const look = Person.createLookVector(builder, here.look);
         const { when, x, z, yaw, walking } = here;
-        return [Person.createPerson(builder, player, called, pledged, when, x, z, yaw, walking, look, named)];
+        const title = titleWorn(here.title, level);
+        return [
+          Person.createPerson(builder, player, called, pledged, when, x, z, yaw, walking, look, named, level, title),
+        ];
       });
       const [all, whose] = [People.createPeopleVector(builder, there), vessel()];
       const mark = whose?.pledge ? builder.createString(whose.pledge) : 0;
       const flown =
-        whose && Ship.createVessel(builder, builder.createString(whose.name), whose.livery, mark, whose.modules);
+        whose &&
+        Ship.createVessel(
+          builder,
+          ...([builder.createString(whose.name), whose.livery, mark, whose.modules, whose.hangar] as const),
+        );
       People.startPeople(builder);
       People.addPeople(builder, all);
       if (flown) People.addVessel(builder, flown);

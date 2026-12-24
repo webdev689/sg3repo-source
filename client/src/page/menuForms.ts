@@ -13,7 +13,7 @@ import {
   type SocialHost,
 } from '../platform/social.ts';
 import { actionWords, equippedRoster, groupHeading, groupList, playerDetails } from './socialPanel.ts';
-import { commanderTitles, noTitle, type TitleList } from '../platform/commanderCareer.ts';
+import { commanderTitles, noTitle, type TitleList } from '../../../shared/crew/commanderCareer.ts';
 import { bannerIds, bannerChoice, design, fabric, type BannerBook } from './commanderBanner.ts';
 import { options, style } from '../../../shared/crew/look.ts';
 import { pieceNote } from './commanderWardrobe.ts';

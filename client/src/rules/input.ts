@@ -38,6 +38,7 @@ export type MissionAct =
   | { readonly account: string }
   | { readonly look: Readonly<Record<LookPart, number>> }
   | { readonly wardrobe: { readonly outfit: number; readonly headset: number } }
+  | { readonly wearTitle: number }
   | { readonly commission: { readonly name: string; readonly livery: number } }
   | { readonly module: { readonly module: number; readonly level: number } }
   | { readonly ordnance: { readonly id: string; readonly rank: number } }

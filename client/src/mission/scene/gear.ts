@@ -2,6 +2,7 @@
 import { fieldArt } from '../arms/fieldUtility.ts';
 import { gearPosition, gearRow, keycap, type InputMode as Mode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
+import { patchable } from '../../platform/fieldSoldier.ts';
 import { inMission, pauseContext, type Deployment } from '../../platform/missionAccess.ts';
 import type { Profile, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
@@ -45,7 +46,7 @@ export function equipment(run: State, file: File) {
     // The utility slot names its key where it opens the pack, and wherever a patch would heal.
     inspect:
       pauseContext(run, file) === 'deployment' ||
-      (stock > 0 && run.p.hp < 100 && run.utility?.item.kind !== 'repairTool'),
+      (stock > 0 && patchable(run) && run.utility?.item.kind !== 'repairTool'),
     stock,
     stowed: !!run.blade?.drawn,
     frags: file.drill ? Infinity : run.frags,

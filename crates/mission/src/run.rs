@@ -10,6 +10,7 @@ use crate::parts::{
 };
 use crate::profile::Profile;
 use crate::rank::{Class, Rank};
+use crate::soldier::{Service, Soldier};
 use crate::tables::{Gun, Kind, Step};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -47,6 +48,9 @@ pub struct Run {
     pub allies: Vec<crate::allies::Ally>,
     /// The Repair Tool, once the player carries one.
     pub tool: Option<crate::repairs::Carried>,
+    /// Who the player is, and how this deployment has gone for them.
+    pub(crate) soldier: Soldier,
+    pub(crate) service: Service,
     pub profile: Profile,
     /// The shell's `saved`: the last file saved, normalized, which the crossing resumes. Practice never touches it.
     pub saved: Option<Profile>,
@@ -63,6 +67,8 @@ pub struct Run {
     pub gun: Option<Gun>,
     pub(crate) firearm: crate::armory::Firearm,
     pub(crate) blade: crate::blade::Blade,
+    /// The well the last chain of kills opened.
+    pub(crate) well: Option<crate::foes::well::Well>,
     pub player: Player,
     pub host: Vec<Enemy>,
     /// Paired Fletcher barrels, one position per retargeted shot. Retain the impacts after the bodies leave view.
@@ -132,17 +138,17 @@ pub struct Run {
     pub(crate) events: Vec<Event>,
 }
 
-/// The player a checkpoint or a scene sets down at `(x, z)`.
-const fn player_at(x: f64, z: f64) -> Player {
+/// The player a checkpoint or a scene sets down at `(x, z)`, unhurt and rested.
+fn player_at(x: f64, z: f64, soldier: Soldier) -> Player {
     Player {
         x,
         z,
         y: 1.61,
         yaw: 0.0,
         pitch: -0.045,
-        hp: 100.0,
-        lag: 100.0,
-        stam: 100.0,
+        hp: soldier.max_hp(),
+        lag: soldier.max_hp(),
+        stam: soldier.max_stamina(),
         vx: 0.0,
         vz: 0.0,
         bob: 0.0,
@@ -157,7 +163,10 @@ impl Run {
     #[must_use]
     pub fn new(profile: Profile, saved: Option<Profile>, options: Options, seed: u32) -> Self {
         let frags = if profile.drill { 2 } else { 0 };
+        let soldier = Soldier::of(&profile);
         let mut run = Self {
+            soldier,
+            service: Service::default(),
             profile,
             saved,
             options,
@@ -171,7 +180,8 @@ impl Run {
             gun: None,
             firearm: crate::armory::Firearm::default(),
             blade: crate::blade::Blade::default(),
-            player: player_at(0.0, 0.0),
+            well: None,
+            player: player_at(0.0, 0.0, soldier),
             host: Vec::new(),
             fletcher: Vec::new(),
             note: None,
@@ -264,7 +274,7 @@ impl Run {
 
     /// `resetPlayer(z, x)`.
     pub(crate) fn reset_player(&mut self, z: f64, x: f64) {
-        self.player = player_at(x, z);
+        self.player = player_at(x, z, self.soldier);
         self.blade = crate::blade::Blade::default();
         self.shake = 0.0;
         self.hurt = 0.0;
@@ -476,13 +486,16 @@ impl Run {
         if self.incoming.len() == 6 {
             self.incoming.remove(0);
         }
-        self.incoming.push(Injury { born: self.t, bearing, loss: before - self.player.hp });
+        let loss = before - self.player.hp;
+        self.service.damage += loss;
+        self.incoming.push(Injury { born: self.t, bearing, loss });
         self.panned("hit", self.pan(x, z));
-        if before >= 35.0 && self.player.hp < 35.0 {
+        if !self.badly_hurt(before) && self.badly_hurt(self.player.hp) {
             self.sound("trauma");
         }
         if self.player.hp == 0.0 {
             self.dead = true;
+            self.service.downs += 1;
             self.blade = crate::blade::Blade::default();
             self.events.push(Event::Defeat);
         }

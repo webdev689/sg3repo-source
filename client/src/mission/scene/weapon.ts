@@ -1,6 +1,6 @@
 // What the first-person arms are drawn from each frame (`paint.js` `weaponState`), as ChatGPT's build gives it to
 // `Arms.draw` and `Arms.muzzle`.
-import { fieldIdentity } from '../../platform/fieldIdentity.ts';
+import { handOf } from '../../platform/fieldIdentity.ts';
 import { kickOf, shotsFor } from '../arms/kick.ts';
 import type { Projected } from '../render/g.ts';
 import type { Gun, Run } from '../run.ts';
@@ -36,6 +36,10 @@ export interface WeaponState {
   stamina: number;
   tired?: boolean;
   lagHp: number;
+  maxHp?: number;
+  maxStamina?: number;
+  /** Whoever carries the gun keeps count, and it runs low. */
+  counted?: boolean;
   secondary: Gun | '' | null;
   secondaryAmmo: number;
   hurt: number;
@@ -70,12 +74,14 @@ export function weaponState(): WeaponState {
     hit: run.hit,
     fatal: run.hitKind === 'kill',
     steady: prefs.steady,
-    tone: profile.steel && profile.drill ? 'Bionic' : fieldIdentity(profile).look.skin,
+    tone: handOf(run, profile),
     ordnance: run.ordnance,
     hud: true,
     stamina: p.stam,
     ...(p.tired !== undefined ? { tired: p.tired } : {}),
     lagHp: p.lag,
+    ...(run.soldier && { maxHp: run.soldier.maxHp, maxStamina: run.soldier.maxStamina }),
+    ...(run.soldier?.supply !== undefined && { counted: true }),
     secondary: other,
     secondaryAmmo: ammo[other as Gun] || 0,
     hurt: run.hurt,

@@ -112,6 +112,7 @@ fn act_json(act: &Act) -> String {
         Act::Wardrobe { outfit, headset } => {
             named("wardrobe", format!("{{\"outfit\":{outfit},\"headset\":{headset}}}"))
         }
+        Act::WearTitle { title } => named("wearTitle", title.to_string()),
         Act::EditLook { origin, path } => named("editLook", pair(*origin, *path)),
         Act::History { origin, path } => named("history", pair(*origin, *path)),
         Act::Pledge { origin, path, foundry } => {

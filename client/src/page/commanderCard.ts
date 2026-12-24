@@ -1,5 +1,5 @@
 // Personal history comes from the campaign. The roster supplies only settled command records.
-import type { CommanderProgress, TitleList } from '../platform/commanderCareer.ts';
+import type { CommanderProgress, TitleList } from '../../../shared/crew/commanderCareer.ts';
 import { commanderExperience, titleCaption } from './commanderProgress.ts';
 import { collection, type BannerBook } from './commanderBanner.ts';
 import { dressingRoom } from './commanderWardrobe.ts';
@@ -99,7 +99,7 @@ function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFacti
     <div class="sfProgress" role="meter" aria-label="Starfarer roster slots used" aria-valuemin="0" aria-valuemax="${berths}" aria-valuenow="${active}">${Array.from({ length: berths }, (_slot, index) => (index < active ? '<i class="filled"></i>' : '<i></i>')).join('')}</div></div>`;
   return `${line('Command record', balances(data, bank))}
     <div class="ccPlate">${banner(allegiance(faction), 'Allegiance', faction)}
-    <div class="ccMetrics">${metric('Missions', reports.length)}${metric('Victories', data.wins)}${metric('Squad kills', data.kills)}${metric('Rescues', data.rescues)}</div>
+    <div class="ccMetrics">${metric('Missions', data.missions)}${metric('Victories', data.wins)}${metric('Squad kills', data.kills)}${metric('Rescues', data.rescues)}</div>
     ${roster}</div>
     ${line('Latest mission')}
     <div class="ccLatest">${
@@ -149,6 +149,7 @@ export function commanderDialogs(view: CommandView) {
   const { profile, record } = view;
   const faction = profile?.pledge ?? record?.faction;
   const list = record?.reports ?? [];
+  const flown = record?.missions ?? 0;
   // A look on its own says only what is worn.
   const worn = style(profile?.look);
   const wardrobe = profile?.wardrobe ?? { outfit: [worn.outfit], headset: [...new Set([0, worn.headset])] };
@@ -169,7 +170,7 @@ export function commanderDialogs(view: CommandView) {
   const log = list.length
     ? `<dialog id="ccLogCard" aria-labelledby="ccLogTitle">
    ${inspectionTitle('ccLog', 'Mission reports', mark('chart'))}
-   <div class="ccArchive">${list.map((entry, i) => reportCard(entry, list.length - i)).join('')}</div></dialog>`
+   <div class="ccArchive">${list.map((entry, i) => reportCard(entry, flown - i)).join('')}</div></dialog>`
     : '';
   return identity + log;
 }
