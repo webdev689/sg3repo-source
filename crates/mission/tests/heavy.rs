@@ -221,6 +221,25 @@ fn the_fuel_burns_what_it_reaches_about_twenty_metres_off() {
 }
 
 #[test]
+fn fuel_underfoot_sets_the_player_alight_and_they_burn_on_a_little_after() {
+    let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, 1]);
+    take(&mut rig, FLAMETHROWER);
+    let alight = |rig: &Rig| state(rig).get("fire").and_then(|fire| fire.get("alight")?.number()).unwrap_or(0.);
+    rig.run.player.pitch = -1.35;
+    while alight(&rig) < 0.5 {
+        rig.tick(FIRE);
+    }
+    let start = rig.run.player.hp;
+    // The last of the pressure goes well away from their feet.
+    (rig.run.player.x, rig.run.player.z, rig.run.player.pitch) = (12., 40., 0.3);
+    let left = alight(&rig);
+    hold(&mut rig, IDLE, 1.6 + 0.3);
+    assert!(alight(&rig) <= 0.);
+    let lost = start - rig.run.player.hp;
+    // What the fuel itself had done is told a quarter of a second late.
+    assert!((left * 9. ..left * 9. + 6.).contains(&lost), "burned {lost} in {left}");
+}
+#[test]
 fn a_weapon_taken_replaces_the_one_carried_and_keeps_the_pack() {
     let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, 1]);
     take(&mut rig, PACK);

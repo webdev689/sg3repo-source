@@ -15,6 +15,9 @@ const DRAG: f64 = 0.34;
 const LIFE: f64 = 1.55;
 /// The harm of one glob's touch. The rest comes from burning.
 const TOUCH: f64 = 0.075;
+/// What burning does to the player a second, and the longest they go on once out of it.
+const ABLAZE: f64 = 9.;
+const STILL: f64 = 1.6;
 /// The most places that burn at once.
 const MOST: usize = 160;
 const MOUTH: f64 = 0.09;
@@ -60,6 +63,8 @@ pub(crate) struct Fire {
     singed: f64,
     from: [f64; 2],
     told: f64,
+    /// How long the player themselves still burns.
+    pub(crate) alight: f64,
 }
 
 impl Default for Fire {
@@ -73,6 +78,7 @@ impl Default for Fire {
             singed: 0.,
             from: [0.; 2],
             told: 0.,
+            alight: 0.,
         }
     }
 }
@@ -85,10 +91,13 @@ impl Fire {
     }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
-        if self.globs.is_empty() && self.patches.is_empty() {
+        if self.globs.is_empty() && self.patches.is_empty() && self.alight <= 0. {
             return;
         }
         out.open("fire", "{");
+        if self.alight > 0. {
+            out.number("alight", self.alight);
+        }
         out.open("globs", "[");
         for glob in &self.globs {
             out.open("", "[");
@@ -215,8 +224,20 @@ impl Run {
 
     /// Heat on the player, told a few times a second.
     pub(crate) fn singe(&mut self, harm: f64, from: [f64; 2]) {
-        self.works.fire.singed += harm;
-        self.works.fire.from = from;
+        let fire = &mut self.works.fire;
+        fire.singed += harm;
+        fire.from = from;
+    }
+
+    /// Fuel that burns on the player, or under them, sets them alight.
+    fn light_player(&mut self, harm: f64, from: [f64; 2]) {
+        self.singe(harm, from);
+        self.works.fire.alight = min(STILL, self.works.fire.alight + 0.16);
+    }
+
+    /// What burns and bites the player sets them alight too.
+    pub(crate) fn catch_fire(&mut self) {
+        self.works.fire.alight = max(self.works.fire.alight, 1.1);
     }
 
     fn glob(&mut self, glob: &mut Glob, dt: f64) -> bool {
@@ -253,7 +274,7 @@ impl Run {
         let foot = me.motion.height - self.crater_depth(me.x, me.z);
         // What came back off a wall finds the player who stands too close.
         if glob.loose && age > 0.05 && hypot(&[x - me.x, z - me.z]) < 0.5 && y > foot && y < foot + 1.75 {
-            self.singe(1.6, [x, z]);
+            self.light_player(1.6, [x, z]);
             return false;
         }
         if let Some(met) = met {
@@ -370,7 +391,15 @@ impl Run {
         for index in 0..self.host.len() {
             self.settle_harm(index);
         }
+        let (dead, me) = (self.dead, self.player);
         let fire = &mut self.works.fire;
+        if dead {
+            fire.alight = 0.;
+        } else if fire.alight > 0. {
+            fire.alight = max(0., fire.alight - dt);
+            fire.singed += ABLAZE * dt;
+            fire.from = [me.x, me.z];
+        }
         if fire.singed > 0. && self.t - fire.told >= 0.25 {
             let ([x, z], harm) = (fire.from, core::mem::take(&mut fire.singed));
             fire.told = self.t;
@@ -394,7 +423,7 @@ impl Run {
         let me = self.player;
         let foot = me.motion.height - self.crater_depth(me.x, me.z);
         if (foot - y).abs() < 1.1 && hypot(&[me.x - x, me.z - z]) < 0.62 {
-            self.singe(0.95 * patch.heat, [x, z]);
+            self.light_player(0.95 * patch.heat, [x, z]);
         }
     }
 

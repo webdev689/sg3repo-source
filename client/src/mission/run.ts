@@ -5,7 +5,7 @@ import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { BladeCut, FlickerState, Rank, SoldierState, Well } from '../rules/enemies.ts';
 import type { HoldState, LandState } from '../rules/operation.ts';
 import type { IntroFile, MissionState, RackState, RescueState } from '../rules/mission.ts';
-import type { Crater, OrdealState, OrdnanceState } from '../rules/ordnance.ts';
+import type { Crater, HeavyGun, OrdealState, OrdnanceState } from '../rules/ordnance.ts';
 import type { MotorState } from '../rules/vehicles.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
@@ -54,10 +54,10 @@ export type Step =
   | 'operation';
 
 /** A gun, by its key in the armoury. */
-export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | 'Gatling';
+export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | HeavyGun;
 
 /** What the hands are doing. */
-export type Action = 'idle' | 'fire' | 'reload' | 'equip' | 'throw' | 'frag';
+export type Action = 'idle' | 'fire' | 'reload' | 'equip' | 'throw' | 'frag' | 'fill';
 
 /** A hostile's kind; `fallen` is a lost team member's body, drawn but never spawned. */
 export type Kind = 'skitter' | 'husk' | 'bulwark' | 'fallen' | 'soldier';
