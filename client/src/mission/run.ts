@@ -4,7 +4,7 @@ import type { ArmoryState, BladeState } from '../platform/armory.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { BladeCut, FlickerState, Rank, SoldierState } from '../rules/enemies.ts';
 import type { IntroFile, MissionState, RackState, RescueState } from '../rules/mission.ts';
-import type { HoldState, LandState, SortieState } from '../rules/operation.ts';
+import type { ConquestState, HoldState, LandState, SortieState } from '../rules/operation.ts';
 import type { Company, SquadState } from '../rules/squad.ts';
 import type { MotorState } from '../rules/vehicles.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
@@ -307,6 +307,8 @@ export interface Run extends MotorState {
   land?: LandState;
   hold?: HoldState;
   sortie?: SortieState;
+  conquest?: ConquestState<Host>;
+  readonly supplies?: readonly string[];
   /** The soldiers of a mission, the player's own among them. */
   squad?: SquadState;
   /** Who is on each pad of a mission, by the places its rules give them. */

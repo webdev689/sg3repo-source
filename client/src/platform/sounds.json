@@ -831,11 +831,44 @@
     },
     "Soldiers": {
       "dorsetShot": {
-        "use": "An enemy soldier's shot",
+        "use": "A Dorset soldier's shot",
         "recording": "ballistic",
         "level": -1.56,
         "gap": 0.065,
         "stray": 0.025,
+        "rank": 1,
+        "lifts": true,
+        "far": true,
+        "heard": -32.7
+      },
+      "crimsonShot": {
+        "use": "A Crimson soldier's shot",
+        "recording": "plasma",
+        "level": -1.53,
+        "gap": 0.065,
+        "stray": 0.025,
+        "rank": 1,
+        "lifts": true,
+        "far": true,
+        "heard": -32.7
+      },
+      "jovianShot": {
+        "use": "A Jovian soldier's shot",
+        "recording": "laser",
+        "level": -1.58,
+        "gap": 0.065,
+        "stray": 0.033,
+        "rank": 1,
+        "lifts": true,
+        "far": true,
+        "heard": -32.7
+      },
+      "saturnianShot": {
+        "use": "A Saturnian soldier's shot",
+        "recording": "cannon",
+        "level": -3.98,
+        "gap": 0.065,
+        "stray": 0.027,
         "rank": 1,
         "lifts": true,
         "far": true,
