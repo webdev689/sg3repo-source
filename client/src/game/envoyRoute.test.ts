@@ -24,7 +24,7 @@ async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, market
     alias: 'Heron',
     ...(seed !== undefined && { intro: { seed, livery: 1, vessel: 'Silent Horizon', commander: true, kills: 17 } }),
   });
-  const { shell, said, asked } = shellAt(step, { paused: first, age: 10, profile }, online);
+  const { shell, said, asked } = shellAt(step, { paused: first, age: 18.5, profile }, online);
   const messages: (EnvoyMenu | null)[] = [];
   const locks: boolean[] = [];
   const paints: string[] = [];

@@ -9,32 +9,31 @@ type Cue = readonly [at: number, until: number, duration: number, who: string, t
 
 const passages: Partial<Record<Step, readonly Cue[]>> = {
   search: [
-    [402, 389, 3.3, 'You', 'Iles? Two clicks if you can hear me.'],
-    [359, 347, 3.1, 'Venn', 'Your set’s working. I can hear you breathing.'],
-    [342, 334, 2.5, 'You', 'Somebody cut their way off that stretcher.'],
-    [331, 322, 1.6, 'Venn', 'Good. Keep looking.'],
-    [briefingZ.search, 291, 2.55, 'Venn', 'Rifle by the hatch. Take it.'],
+    [402, 389, 3.3, 'You', 'Iles? Do you copy? Leading the recruit your way.'],
+    [359, 347, 2.4, 'Venn', 'Still nothing. Stay focused.'],
+    [342, 334, 1.9, 'You', 'What happened here?'],
+    [331, 322, 2, 'Venn', 'Your guess is as good as mine.'],
   ],
   breach: [
-    [269, 262, 2.3, 'You', 'That’s our paint. They came through here.'],
+    [269, 262, 2.3, 'You', 'They marked the way. They must be nearby.'],
     [258, 254, 1.7, 'Venn', 'Then stay on it.'],
     [briefingZ.breach, 189, 4.55, 'Venn', 'Two breakers are blocking our path. Check your codex.'],
   ],
   survivors: [
-    [176, 172, 2.3, 'You', 'Somebody thought a suit would help.'],
-    [briefingZ.survivors, 62, 4.5, 'Venn', 'Two recorders. Stay close. The east one moves.'],
+    [176, 172, 3.1, 'You', 'Seems like they were capturing them? Studying them?'],
+    [briefingZ.survivors, 62, 3.4, 'Venn', 'Our men. Collect their black boxes.'],
   ],
 };
 
 const approachSeal: readonly Cue[] = [
-  ...passages.search!.slice(0, -1),
+  ...passages.search!,
   [briefingZ.intake, 307, 2.85, 'Venn', 'Hatch is buckled. See that cracked weld?'],
 ];
 
 const afterArchive: readonly Cue[] = [
-  [57, 50, 2.3, 'You', 'These lamps are still burning.'],
-  [47, 40, 1.7, 'Venn', 'Leave them be.'],
-  [-16, -33, 4.1, 'Venn', 'Movement in the vault. Stop short of the pressure ring.'],
+  [57, 50, 1.9, 'You', 'What are the Lattice?'],
+  [47, 40, 2.5, 'Venn', 'Transformed amalgamations. Abominations.'],
+  [-16, -33, 3.2, 'Venn', 'Something is up ahead. Take it slow.'],
 ];
 
 export class PassageDialogue {

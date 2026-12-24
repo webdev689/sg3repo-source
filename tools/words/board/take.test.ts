@@ -73,7 +73,7 @@ test('a line of the rules is read with who says it and for how long, however its
 test('the board lists every line where it stands, with who says it and for how long', () => {
   const lines = boardLines(root);
   assert.equal(new Set(lines.map(({ file, place }) => file + place)).size, lines.length, 'each place is listed once');
-  const call = lines.find(({ text }) => text.startsWith('Search Four, come in. {call}'));
+  const call = lines.find(({ text }) => text.startsWith('{call}, do you read?'));
   assert.deepEqual([call?.who, call?.seconds, call?.area], ['Venn', 3.75, 'Mission dialogue']);
   assert.equal(lines.find(({ text }) => text === 'Then stay on it.')?.seconds, 1.7);
   assert.ok(!lines.some(({ text, area }) => text === 'Venn' && area === 'Mission dialogue'), 'a speaker is no line');
@@ -97,28 +97,29 @@ test('the mission’s dialogue runs in the order it plays, each line in its mome
   assert.deepEqual(unheard, [], 'these name no line of the game now');
   const said = lines.map(({ text }) => text);
   const played = [
-    'Command, Search Four. We found a way in.',
-    'Reyes, it’s turning on its own.',
-    'Search Four, come in. {call}, do you read?',
-    'Hale? Hey. Can you hear me?',
-    'Iles? Two clicks if you can hear me.',
+    'Commander, Search Four. We found a way in.',
+    'Back up. Back up! It’s turning on its own.',
+    '{call}, do you read? Search Four contact is lost.',
+    'Commander, Hale is in here with me.',
+    'I really tried. He’s gone.',
+    'Iles? Do you copy? Leading the recruit your way.',
     'Hatch is buckled. See that cracked weld?',
     'Skitterlings! Watch the vents.',
     'Then stay on it.',
-    'Not much is known about the Lattice. Don’t worry though, they won’t infect you.',
-    'Power’s back. Take the center passage.',
-    'Flicker! Sidestep when the line goes solid.',
-    'Both shoulders. Hit the amber growths.',
-    'Dorset rifles! Get behind cover.',
-    'Guns on the ring!',
-    'At ease, {call}. I heard you trying to bring Hale back.',
+    'Not much is known about the Lattice. Don’t worry, though. They won’t infect you.',
+    'Clear the way and keep moving.',
+    'On your six! That’s a Flicker.',
+    'Take it down! Target its weak points.',
+    'I have reinforcements prepping for transmat.',
+    'That’ll keep them down.',
+    'We move forward, and we remember the fallen.',
   ].map((text) => said.indexOf(text));
   assert.ok(!played.includes(-1));
   assert.deepEqual(
     played,
     [...played].sort((one, two) => one - two),
   );
-  assert.equal(lines.find(({ text }) => text.startsWith('Venn, Search Four.'))?.when, 'Old saves only');
+  assert.equal(lines.find(({ text }) => text === 'One down. One to go.')?.when, 'First relay');
 });
 
 test('an edit goes to every place that says its words, and one whose words are gone is reported', () => {

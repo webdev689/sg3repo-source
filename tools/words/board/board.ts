@@ -7,8 +7,7 @@ import { fastest, kindOnce, remarksOn, tidy, type Edit, type Line } from './edit
 const EDITED = 'Your edits';
 /** What a part of the game needs said about it. */
 const ABOUT: Readonly<Record<string, string>> = {
-  'Mission dialogue':
-    'In the order a player hears it. A sound goes between asterisks, as in *static*. A line marked Old saves only is not heard in a new game.',
+  'Mission dialogue': 'In the order a player hears it. A sound goes between asterisks, as in *static*.',
   'Practice and backup lines':
     'Heard in practice, by a screen reader or not at all. What the mission says is in Mission dialogue.',
 };

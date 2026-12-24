@@ -7,7 +7,7 @@ import { orbitalGuide } from './pauseInventory.ts';
 
 /** The objective the pause menu names, and what it says of it. */
 export function pauseObjective(run: Paused): readonly [string, string] {
-  const { live, mask, recover, linked } = run;
+  const { live, mask, linked } = run;
   if (run.rescue) {
     const { order, action, hint } = run.rescue;
     return [plain(order), plain(hint ? action + ' ' + hint : action)];
@@ -29,14 +29,10 @@ export function pauseObjective(run: Paused): readonly [string, string] {
     if (live) return ['Clear the area', 'Eliminate the remaining Lattice before moving on.'];
     if (run.step === 'breach')
       return ['Enter the archive', 'Follow the amber diamond back to the central passage and through the open lock.'];
-    if (run.step === 'survivors')
-      return [
-        'Reach the drop zone',
-        'Follow the diamond back to the central passage. Recover any team tags you want before calling in support.',
-      ];
+    if (run.step === 'survivors') return ['Reach the drop zone', 'Follow the diamond back to the central passage.'];
   }
   // The pause objective, wrist and radio reveal each destination on approach.
-  if (!linked && run.furthestZ !== undefined && (!recover || run.tags & (1 << (recover.id - 1)))) {
+  if (!linked && run.furthestZ !== undefined) {
     if (run.step === 'search' && run.furthestZ > (run.intake ? briefingZ.intake : briefingZ.search))
       return ['Reach the intake', 'Follow the lower passage. Check ' + map + ' at the turns.'];
     if (run.step === 'breach' && run.furthestZ > briefingZ.breach)
@@ -44,7 +40,7 @@ export function pauseObjective(run: Paused): readonly [string, string] {
         ? ['Survive first contact', 'Watch the vents and keep a clear line of retreat.']
         : ['Reach the power deck', 'Follow the passage beyond the broken door.'];
     if (run.step === 'survivors' && run.furthestZ > briefingZ.survivors)
-      return ['Reach the archive', 'Follow the passage beyond the power lock. Look for the team’s tags.'];
+      return ['Reach the archive', 'Follow the passage beyond the power lock.'];
   }
   if (run.intake) {
     const { order, action, hint } = run.intake;
@@ -111,19 +107,12 @@ export function pauseObjective(run: Paused): readonly [string, string] {
     boarding: ['Report to the bridge', 'Your commander is waiting aboard ' + vessel + '.'],
     meeting: [
       run.vesselName ? 'Debrief Search Four' : 'Report to Venn',
-      'Review the recovered tags aboard ' + vessel + '.',
+      'Your commander is waiting aboard ' + vessel + '.',
     ],
     orbit: ['Aboard ' + vessel, 'Walk the command bay. Your search on Raum is complete.'],
   };
   if (run.drill && ['heavy', 'throw'].includes(run.step))
     return ['Throw drill', `Frags are unlimited. ${call} Repeat after pickup.`];
-  if (recover && !(run.tags & (1 << (recover.id - 1))) && !live)
-    return [
-      'Recover a team tag',
-      'Interact beside ' +
-        plain(recover.name) +
-        ' to save the tag. Step away and interact again to play the recording.',
-    ];
   return (Object.hasOwn(what, run.step) && what[run.step]) || ['The Hollow Orbit', 'Follow the signal.'];
 }
 

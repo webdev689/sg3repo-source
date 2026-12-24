@@ -12,19 +12,10 @@ interface Part {
   readonly when?: string;
 }
 
-/** A file made before the intro did keeps its own few lines. Every file made since plays the others. */
-const OLD = 'Old saves only';
 const Venn = { who: 'Venn' };
 
 export const STORY: readonly (readonly [string, readonly Part[]])[] = [
-  [
-    'Search Four finds the wreck',
-    [
-      { from: 'dialogue/expedition.survey' },
-      { from: 'dialogue/scenes.survey', nth: [1], when: OLD },
-      { from: 'dialogue/scenes.survey', nth: [2, 3, 4] },
-    ],
-  ],
+  ['Search Four finds the wreck', [{ from: 'dialogue/scenes.survey' }]],
   ['The hatch opens', [{ from: 'dialogue/scenes.descent' }]],
   ['You wake, and the commander calls', [{ from: 'dialogue/scenes.radio' }]],
   [
@@ -36,18 +27,12 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
       { from: 'rescueDialogue/rescueLines.lower' },
       { from: 'rescueDialogue/rescueLines.blast' },
       { from: 'rescueDialogue/rescueLines.revive' },
-      { from: 'rescueDialogue/rescueLine.text', who: 'You' },
-      { from: 'rescueDialogue/rescueLines.loss', nth: [1], when: OLD },
-      { from: 'rescueDialogue/rescueLines.loss', nth: [2] },
+      { from: 'rescueDialogue/rescueLines.loss' },
     ],
   ],
   [
     'The walk to the sealed intake',
-    [
-      { from: 'passageDialogue/passages.search', nth: [1, 2, 3, 4] },
-      { from: 'passageDialogue/approachSeal' },
-      { from: 'passageDialogue/passages.search', nth: [5], when: OLD },
-    ],
+    [{ from: 'passageDialogue/passages.search' }, { from: 'passageDialogue/approachSeal' }],
   ],
   ['First contact', [{ from: 'dialogue/scenes.breach' }]],
   [
@@ -57,8 +42,7 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
       { from: 'dialogue/tagLines', nth: [1], who: 'Iles', when: 'Iles’s tag' },
       { from: 'passageDialogue/passages.breach', nth: [3] },
       { from: 'dialogue/breakerTalk' },
-      { from: 'dialogue/breakerCall', nth: [1], ...Venn, when: 'Both, enemies left' },
-      { from: 'dialogue/breakerCall', nth: [2], ...Venn, when: 'Both, passage clear' },
+      { from: 'dialogue/breakersUp' },
     ],
   ],
   [
@@ -77,8 +61,7 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
   [
     'Calling in the Gatling',
     [
-      { from: 'dialogue/OrbitDialogue.read.throw.text', nth: [2], ...Venn },
-      { from: 'dialogue/OrbitDialogue.read.throw.text', nth: [1], who: 'Gatling' },
+      { from: 'dialogue/OrbitDialogue.read.throw.text', ...Venn },
       { from: 'dialogue/OrbitDialogue.read.inbound' },
       { from: 'dialogue/OrbitDialogue.read.heavy' },
     ],
@@ -91,34 +74,18 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
       { from: 'dialogue/OrbitDialogue.read.boss.text', ...Venn },
     ],
   ],
-  [
-    'Out of the wreck',
-    [
-      { from: 'dialogue/scenes.exit' },
-      { from: 'dialogue/expedition.emerge' },
-      { from: 'dialogue/scenes.emerge', when: OLD },
-    ],
-  ],
+  ['Out of the wreck', [{ from: 'dialogue/scenes.exit' }, { from: 'dialogue/scenes.emerge' }]],
   [
     'The relay yard',
     [
       { from: 'dialogue/scenes.pad' },
-      { from: 'support/advance_beacon', who: 'Suit', when: 'Boost pack called in' },
-      { from: 'dialogue/yardCall', nth: [3], ...Venn, when: 'West first' },
-      { from: 'dialogue/yardCall', nth: [4], ...Venn, when: 'East first' },
-      { from: 'dialogue/yardCall', nth: [1], ...Venn, when: 'Both, riflemen left' },
+      { from: 'dialogue/yardCall', nth: [1], ...Venn, when: 'First relay' },
+      { from: 'dialogue/yardCall', nth: [2], ...Venn, when: 'Both, riflemen left' },
       { from: 'dialogue/OrbitDialogue.read.text', ...Venn, when: 'Riflemen cleared' },
-      { from: 'dialogue/yardCall', nth: [2], ...Venn, when: 'Both, yard clear' },
+      { from: 'dialogue/yardCall', nth: [3], ...Venn, when: 'Both, yard clear' },
     ],
   ],
-  [
-    'Holding the transmat',
-    [
-      { from: 'dialogue/scenes.siege' },
-      { from: 'dialogue/scenes.strafe', when: 'Away from the ring' },
-      { from: 'dialogue/OrbitDialogue.read.strafe', when: 'At the ring' },
-    ],
-  ],
+  ['Holding the transmat', [{ from: 'dialogue/scenes.siege' }, { from: 'dialogue/scenes.strafe' }]],
   [
     'Mending the Panther',
     [
@@ -142,22 +109,11 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
   ],
   ['The Meerkat', [{ from: 'finale/enter_finale', nth: [3] }, { from: 'finale/tank_beats' }]],
   ['The second ring', [{ from: 'finale/' }]],
-  [
-    'The debrief on the Iron Vow',
-    [
-      { from: 'dialogue/cinematic.meeting' },
-      { from: 'dialogue/debrief', when: OLD },
-      { from: 'dialogue/reports', nth: [1], ...Venn, when: 'No tags' },
-      { from: 'dialogue/reports', nth: [2, 3, 5], ...Venn, when: 'One tag' },
-      { from: 'dialogue/reports', nth: [4, 6, 7], ...Venn, when: 'Two tags' },
-      { from: 'dialogue/reports', nth: [8], ...Venn, when: 'All three tags' },
-    ],
-  ],
+  ['The debrief on the Iron Vow', [{ from: 'dialogue/scenes.meeting' }]],
   [
     'Names on the captions',
     [
       { from: 'dialogue/OrbitDialogue.read.speaker' },
-      { from: 'dialogue/OrbitDialogue.read.throw.who' },
       { from: 'dialogue/OrbitDialogue.read.alias' },
       { from: 'dialogue/OrbitDialogue.read.label' },
     ],

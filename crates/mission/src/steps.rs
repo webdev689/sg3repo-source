@@ -383,7 +383,7 @@ impl Run {
                 self.enemy_sound("roar", 0.0, -70.0);
                 self.shake = 0.18;
             }
-            self.venn("Both shoulders. Hit the amber growths.", 3.12);
+            self.venn("Take it down! Target its weak points.", 3.12);
         }
         if next == Step::Exit {
             self.player.hp = 100.0;
@@ -425,7 +425,7 @@ impl Run {
         if next == Step::Strafe {
             self.assign_fletcher();
             self.sound("strafe");
-            self.venn("Fletcher’s on them. Get back to the ring.", 4.0);
+            self.venn("Haha! Fletcher inbound!", 4.0);
         }
         if matches!(next, Step::Emerge | Step::Pad) {
             self.leave_panther();
@@ -442,14 +442,6 @@ impl Run {
         if next == Step::Meeting {
             self.note = None;
             self.reset_player(-10.2, -3.25);
-            self.venn(
-                if expedition {
-                    "I heard you on the channel. You did everything you could for Hale."
-                } else {
-                    "Easy. Let me get a look at you."
-                },
-                4.0,
-            );
             if prev == Step::Transit {
                 self.profile.secure_haul();
             }
@@ -506,7 +498,7 @@ impl Run {
         self.paused = true;
         if self.step == Step::Meeting {
             self.note = None;
-            self.age = max(self.age, 10.0);
+            self.age = max(self.age, self.step.reel().unwrap_or_default());
         }
     }
 
@@ -514,7 +506,7 @@ impl Run {
     /// else does. Its menu offers no pause.
     #[must_use]
     pub fn debriefed(&self) -> bool {
-        self.step == Step::Meeting && self.age >= 10.0
+        self.step == Step::Meeting && self.step.reel().is_some_and(|reel| self.age >= reel)
     }
 
     /// The shell's `playable()`: a step the player plays, neither paused nor down.

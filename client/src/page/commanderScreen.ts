@@ -22,7 +22,7 @@ import { bannerChoice, fabric, personalBanner } from './commanderBanner.ts';
 import { titleCaption } from './commanderProgress.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import { Hold, letSlide } from './hold.ts';
-import { recordActions, stampMask } from './menuText.ts';
+import { recordActions } from './menuText.ts';
 import { symbol } from './pauseInventory.ts';
 import { plainText } from './starfarerService.ts';
 
@@ -71,7 +71,7 @@ export function commanderScreen(menu: Commanders, glyphs: Glyphs, steady: boolea
     ? [
         titleCaption(),
         plainText(nameOf(commander)),
-        `<div><small>Checkpoint</small><h3>${recordActions[commander.save] ?? plainText(placeOf(commander))}</h3></div><div><small>Team tags</small><h3>${stampMask(commander.tags)} / 3</h3></div>`,
+        `<div><small>Checkpoint</small><h3>${recordActions[commander.save] ?? plainText(placeOf(commander))}</h3></div>`,
       ]
     : menu.slots
       ? [`Slot ${menu.chosen + 1}`, 'New commander', `<p>${NEW_COMMANDER}</p>`]

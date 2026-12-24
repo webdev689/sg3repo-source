@@ -49,7 +49,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     },
   } as unknown as Platform;
   const shell = {
-    run: { step, paused: step === 'meeting', age: 10, profile: { cleared: true, save: 'orbit' } },
+    run: { step, paused: step === 'meeting', age: 18.5, profile: { cleared: true, save: 'orbit' } },
     get paused(): boolean {
       return !!shell.run?.paused;
     },
@@ -178,7 +178,7 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
   for (const step of ['meeting', 'orbit'] as const) {
     const first = step === 'meeting';
     const profile = fileOf({ cleared: true, save: 'orbit', wardrobe: { headset: 0b100, outfit: 0b10 } });
-    const { shell, said } = shellAt(step, { age: 10, paused: first, profile }, false);
+    const { shell, said } = shellAt(step, { age: 18.5, paused: first, profile }, false);
     const platform = { view: VIEW, pad: null, menus() {}, sound: { score() {} } } as unknown as Platform;
     const visitor = { id: '7', account: 'Rey', name: 'Peregrine', level: 23, glyph: 3, title: 'Vanguard' };
     const heard: string[] = [];
@@ -245,7 +245,7 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
   }
 });
 test('one who transmits up leaves the shared city at once, before the crossing covers the view', async () => {
-  const { shell } = shellAt('orbit', { age: 10, profile: fileOf({ cleared: true, save: 'orbit' }) }, false);
+  const { shell } = shellAt('orbit', { age: 18.5, profile: fileOf({ cleared: true, save: 'orbit' }) }, false);
   const platform = { view: VIEW, pad: null, menus() {}, lock() {}, sound: { score() {} } } as unknown as Platform;
   let left = 0;
   const presence = { selfId: '1', roster: () => [], stands: () => {}, frame: () => {}, leave: () => void left++ };

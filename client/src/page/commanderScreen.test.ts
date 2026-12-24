@@ -5,7 +5,7 @@ import { design } from './commanderBanner.ts';
 import { CommanderPanel, commanderScreen, placeOf } from './commanderScreen.ts';
 import { DELETE_MS, Hold } from './hold.ts';
 
-const KESTREL: CommanderSaid = { alias: 'Kestrel', look: {}, save: 'breach', tags: 5, cleared: false };
+const KESTREL: CommanderSaid = { alias: 'Kestrel', look: {}, save: 'breach', cleared: false };
 const MENU: Commanders = {
   kind: 'commanders',
   online: true,
@@ -32,10 +32,7 @@ test("the four slots show as banner glyphs in the pause menu's frame, the chosen
 });
 
 test("the chosen commander reads as the pause menu's profile does: title over name, then the same record", () => {
-  assert.match(
-    screen(),
-    /<h4>.*Commander.*<\/h4><h2>Kestrel<\/h2>[\s\S]*Checkpoint<\/small><h3>The passage<[\s\S]*2 \/ 3/,
-  );
+  assert.match(screen(), /<h4>.*Commander.*<\/h4><h2>Kestrel<\/h2>[\s\S]*Checkpoint<\/small><h3>The passage</);
   const home = screen({ chosen: 2 });
   assert.match(home, /Checkpoint<\/small><h3>Orbit</, "the checkpoint is the pause menu's word for it");
   assert.match(home, /Slot 3 <b>\/<\/b> Iron Vow/, 'the slot says the ship');

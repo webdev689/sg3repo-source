@@ -25,12 +25,12 @@ export function commanderOf(file: string | null): CommanderSaid | null {
     return null;
   }
   if (typeof read !== 'object' || read === null) return null;
-  const { alias, look, tags = 0, cleared, intro, wardrobe } = read;
+  const { alias, look, cleared, intro, wardrobe } = read;
   // One kept before the finale has the old ending's name, as `saved_at` in the rules' `steps.rs` reads it.
   const save = (read.save as string) === 'extract' ? 'repair' : read.save;
   if (typeof alias !== 'string' || !CALLSIGN.test(alias) || !save || !Object.hasOwn(phases, save) || !look) return null;
   const worn = lookOf({ save, look, ...(intro && { intro }), ...(wardrobe && { wardrobe }) });
-  return { alias, look: worn, save, tags, cleared: !!cleared, ...(intro && { intro }) };
+  return { alias, look: worn, save, cleared: !!cleared, ...(intro && { intro }) };
 }
 
 export class CommanderSelect {
