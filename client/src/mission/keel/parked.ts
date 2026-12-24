@@ -3,7 +3,7 @@
 import { parkedIn } from '../../../../shared/crew/hangar.ts';
 import type { liveryOf } from '../../platform/liveries.ts';
 import { hubs } from '../field/pantherDrive.ts';
-import { mountMeerkat } from '../field/meerkatRig.ts';
+import { mountMeerkat, PAINT } from '../field/meerkatRig.ts';
 import { type Drawer, LAMP, turn } from '../field/pantherRig.ts';
 import type { Point } from '../render/g.ts';
 import { loadMotors, motors } from '../vehicles/motorPool.ts';
@@ -71,33 +71,38 @@ export function park(hangar: number, rigs = motors): Parts {
       mountPanther(
         pen,
         rigs.panther,
-        { ...rest, x: LIFT.x, gunYaw: 0, gunPitch: 0, sag: 0, loose: false, tint: [1.22, 1.18, 1.12] },
+        { ...rest, x: LIFT.x, gunYaw: 0, gunPitch: 0, sag: 0, loose: false, tint: PAINT },
         (index) => ({ x: LIFT.x - hubs[index]![1], z: LIFT.z - hubs[index]![2], steer: 0, travel: 0 }),
         () => LIFT.y,
       );
     if (meerkat)
       mountMeerkat(pen, rigs.meerkat, {
-        ...{ ...rest, x: -LIFT.x, z: LIFT.z - BACK, left: 0, right: 0, turret: 0, gun: 0, kick: 0, arms: meerkat },
+        ...rest,
+        ...{ x: -LIFT.x, z: LIFT.z - BACK, left: 0, right: 0, turret: 0, gun: 0, kick: 0, arms: meerkat },
       });
   });
   const group: Group = { name: 'Parked', slot: 'fixed', tier: 0, zone: 'bay', first: 0, count: 0 };
   return { buffer, groups: [{ ...group, count: buffer.byteLength / VERTEX_BYTES }] };
 }
 
-/** The vehicles' sheet with its armor in `paint`: the camouflage keeps its light and dark, and nothing else changes. */
-export function painted(paint: string): ImageData {
-  const sheet = motors.panther.hull.texture;
-  const image = paper(sheet).getImageData(0, 0, sheet.width, sheet.height);
+/** Paints the armor on the vehicles' `image`: the camouflage keeps its light and dark, and nothing else changes. */
+export function coat(image: Pick<ImageData, 'data' | 'width'>, paint: string): void {
   const [left, top, width, height] = ARMOR;
   const [red = 0, green = 0, blue = 0] = rgb(paint);
   const { data } = image;
   for (let y = top; y < top + height; y++)
-    for (let at = (y * sheet.width + left) * 4, end = at + width * 4; at < end; at += 4) {
+    for (let at = (y * image.width + left) * 4, end = at + width * 4; at < end; at += 4) {
       const light = (0.3 * data[at]! + 0.59 * data[at + 1]! + 0.11 * data[at + 2]!) / ARMOR_LIGHT;
       data[at] = data[at]! + COAT * (red * light - data[at]!);
       data[at + 1] = data[at + 1]! + COAT * (green * light - data[at + 1]!);
       data[at + 2] = data[at + 2]! + COAT * (blue * light - data[at + 2]!);
     }
+}
+
+function painted(paint: string): ImageData {
+  const sheet = motors.panther.hull.texture;
+  const image = paper(sheet).getImageData(0, 0, sheet.width, sheet.height);
+  coat(image, paint);
   return image;
 }
 

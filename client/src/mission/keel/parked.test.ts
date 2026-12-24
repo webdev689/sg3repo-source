@@ -7,7 +7,7 @@ import { decodeMeerkat } from '../field/meerkatRig.ts';
 import { decodePanther, LAMP } from '../field/pantherRig.ts';
 import type { Model, Picture, Point } from '../render/g.ts';
 import { VERTEX_BYTES } from './frame.ts';
-import { park, still } from './parked.ts';
+import { coat, park, still } from './parked.ts';
 
 /** One vertex of a still model: its place, its place on the sheet, its light and how far it glows. */
 function vertex(buffer: ArrayBuffer, index: number) {
@@ -37,6 +37,23 @@ test('a still model keeps where each part is put, dims its light to the hangarâ€
   assert.deepEqual(vertex(buffer, 1), { place: [10, 0, 0], sheet: [0, 0], light: [255, 255, 255], glow: 255 });
   assert.deepEqual(vertex(buffer, 4).place, [1, 0, 1], 'a shadow is two triangles');
   assert.deepEqual(vertex(buffer, 4).light, [112, 0, 0]);
+});
+
+test('the livery goes on the camouflage alone, dark where it was dark', () => {
+  const width = 1024;
+  const data = new Uint8ClampedArray(width * width * 4).fill(88);
+  const at = (across: number, down: number) => (down * width + across) * 4;
+  data.fill(44, at(10, 700), at(11, 700));
+  coat({ data, width }, '#c80000');
+  const ink = (across: number, down: number) => [...data.subarray(at(across, down), at(across, down) + 4)];
+  assert.deepEqual(ink(9, 700), [166, 26, 26, 88]);
+  assert.deepEqual(ink(10, 700), [83, 13, 13, 44]);
+  for (const [across, down] of [
+    [9, 552],
+    [9, 990],
+    [1000, 700],
+  ] as const)
+    assert.deepEqual(ink(across, down), [88, 88, 88, 88], `${across}, ${down} is not armor`);
 });
 
 const stage = process.env.STARGRIM_REFERENCE;

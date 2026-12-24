@@ -100,14 +100,14 @@ const grown: Axes = [
   [0, SCALE, 0],
   [0, 0, SCALE],
 ];
-const paint: Point = [1.22, 1.18, 1.12];
+export const PAINT: Point = [1.22, 1.18, 1.12];
 const scorched: Point = [0.53, 0.44, 0.4];
 const { ring, joint: trunnion, track, belt, hub, wheel, stations, sprocket, idler } = gauge;
 
 /** Draws the tank as posed, and answers with where its hull, its gun and its muzzle have come to. Its places and axes
  *  are the model's, `SCALE` times as long in the field. */
 export function mountMeerkat(g: Drawer, rig: MeerkatRig, a: MeerkatPose) {
-  const { arms = 'cannon', wrecked = false, tint = wrecked ? scorched : paint } = a;
+  const { arms = 'cannon', wrecked = false, tint = wrecked ? scorched : PAINT } = a;
   const body = compose(grown, compose(turn(a.yaw), compose(tilt(a.pitch), bank(a.roll))));
   const base: Point = [a.x, a.y, a.z];
   const hull = (u: number, v: number, w: number) => move(body, [u, v, w], base);
