@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { frontTitle, longAgo, newsWords, stateWords, timeLeft } from './frontWords.ts';
+import { frontTitle, longAgo, newsWords, stateWords, timeLeft, toldWords } from './frontWords.ts';
 
 test('a front, a planet and what has happened are each said in a plain line', () => {
   assert.equal(frontTitle({ attacker: 'Crimson', defender: 'Dorset' }), 'Crimson attacks Dorset');
@@ -20,8 +20,21 @@ test('a front, a planet and what has happened are each said in a plain line', ()
     newsWords({ ...news, what: 'held', place: '' }, 'Henge Line'),
     'Crimson held Henge Line against the Lattice.',
   );
+  assert.equal(
+    newsWords({ ...news, what: 'saved', place: '' }, 'Henge Line'),
+    'Crimson saved Henge Line from the Lattice, and holds it now.',
+  );
   assert.equal(newsWords({ ...news, what: 'arrived', place: '' }, 'Nacre'), 'The Axis came to Nacre.');
   assert.equal(newsWords({ ...news, what: 'repelled', place: '' }, 'Nacre'), 'The Axis was driven off Nacre.');
+});
+
+test('a squad is told what its mission did, that its front had closed, or that it could not be counted', () => {
+  const told = { number: 1, at: 'briar/walled-garden', moved: -0.06, bar: 0.38, settled: undefined };
+  const words = (change: object) => toldWords({ ...told, ...change }, { front: 1, sides: null }, 'Walled Garden');
+  assert.equal(words({}), 'Front moved 6% your way. You hold 62%.');
+  assert.equal(words({ moved: 0 }), 'The front closed before your mission ended.');
+  assert.equal(words({ moved: null }), 'The war could not be reached, so your mission did not count.');
+  assert.equal(words({ settled: 'Jovian' }), 'Walled Garden is now held by Jovian.');
 });
 
 test('time is told as a clock across a room is read', () => {

@@ -45,8 +45,9 @@ export interface Told {
   /** Which of the room's missions it was, and where. */
   readonly number: number;
   readonly at: string;
-  /** How far it moved the front's bar, and where that is now: 1 is the attackers', 0 the defenders'. */
-  readonly moved: number;
+  /** How far it moved the front's bar, null where the accounts could not be reached to count it, and where the bar is
+   *  now: 1 is the attackers', 0 the defenders'. */
+  readonly moved: number | null;
   readonly bar: number;
   /** Whoever has the region, where this settled it. */
   readonly settled: Holder | undefined;

@@ -5,7 +5,7 @@ import { CompanyPage } from '../../shared/rooms/companyForTests.ts';
 import { type CompanyDoor, openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
 import { type Flight, type MakeGround, type Say, type Soldier, markOf, padsOf } from '../../shared/rooms/rally.ts';
-import { PLACEHOLDER_AWAY_MS } from '../../shared/rooms/roomHost.ts';
+import { PLACEHOLDER_AWAY_MS, WAITS_MS } from '../../shared/rooms/roomHost.ts';
 import { ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
 import { perksOf } from '../../shared/war/perks.ts';
 import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
@@ -46,17 +46,21 @@ function pads() {
   let day = 20_000,
     war: War | null = WAR;
   const counted: Result[] = [];
-  let ending: ReturnType<CompanyDoor['ended']> = null;
+  let ending: ReturnType<CompanyDoor['ended']> = null,
+    stepped = 0,
+    deaf = 0;
   const door = openMissionDoor({
     open: (...parts) => {
       const door = openCompanyDoor(ROOM_WASM, ...parts);
-      return door && { ...door, ended: () => ending ?? door.ended() };
+      return door && { ...door, tick: () => (stepped = door.tick()), ended: () => ending ?? door.ended() };
     },
     ...{ ground, leader: () => 'ada', today: () => day, seed: () => 4242, war: () => war },
     count: (result) => {
+      if (deaf-- > 0) return Promise.reject(new Error('the accounts are starting over'));
       counted.push(result);
       return Promise.resolve({ moved: -0.12, bar: 0.38 });
     },
+    after: (...asked) => clock.after(...asked),
   });
   const signIn = (account: string) => Promise.resolve({ account, name: account, slot: 0 });
   const { host, clock, restarts } = hosted(signIn, door, saves);
@@ -85,7 +89,11 @@ function pads() {
     pages.splice(pages.indexOf(page), 1);
   };
   return {
-    ...{ arrives, pass, gone, restarts, counted },
+    ...{ arrives, pass, gone, restarts, counted, clock },
+    /** Ticks the mission has had. */
+    stepped: () => stepped,
+    /** The accounts cannot be reached the next `times`. */
+    deafens: (times: number) => (deaf = times),
     tomorrow: () => (day += 1),
     wages: (next: War | null) => (war = next),
     ends: (how: typeof ending) => (ending = how),
@@ -431,4 +439,86 @@ test('a mission is flown on the front it was begun for, and its squad has what i
   ends('out');
   pass(1);
   assert.equal(counted[0]!.opened, HOUR_NOW, 'the front closed while they were down');
+});
+
+test('a page that names no mission does not get its Company past a front that closed or takes sides', async () => {
+  const { arrives, pass, wages } = pads();
+  const ada = await arrives('ada', { flight: HOLD });
+  pass(0.1);
+  ada.says({ flight: null, ready: true });
+  wages(warWith());
+  pass(4);
+  assert.deepEqual([ada.rally!.refused, ada.rally!.start], ['quiet', null]);
+  const between = pads();
+  between.wages(warWith({ region: HOLD.at, attacker: 'Jovian', defender: 'Dorset' }));
+  const lead = await between.arrives('ada', { flight: { ...HOLD, kind: 'conquest' } });
+  between.pass(0.1);
+  lead.says({ flight: null, ready: true });
+  await between.arrives('ben', { ready: true });
+  between.pass(4);
+  assert.deepEqual([lead.rally!.refused, lead.rally!.start], ['sides', null]);
+});
+
+test('a mission is counted though the accounts are starting over, and its squad is told where it never is', async () => {
+  const { ada, pass, ends, counted, deafens } = await together();
+  const waits = async (seconds: number) => {
+    for (let second = 0; second < seconds; second++) {
+      pass(1);
+      await settled();
+    }
+  };
+  deafens(4);
+  ends('out');
+  await waits(10);
+  assert.deepEqual([counted.length, ada.rally!.told], [0, null]);
+  await waits(10);
+  assert.deepEqual([counted.length, ada.rally!.told?.moved], [1, -0.12]);
+  const other = await together();
+  other.deafens(Infinity);
+  other.ends('out');
+  for (let second = 0; second < 70; second++) {
+    other.pass(1);
+    await settled();
+  }
+  assert.deepEqual([other.counted.length, other.ada.rally!.told?.moved], [0, null]);
+});
+
+/** Ada on a mission by herself, which her page has said is to wait. */
+async function waiting() {
+  const company = pads();
+  const ada = await company.arrives('ada', { flight: HOLD, ready: true });
+  company.pass(3.2);
+  ada.lands();
+  company.pass(1);
+  ada.says({ holds: true });
+  company.pass(0.1);
+  return { ...company, ada };
+}
+
+test('a mission waits for the one commander on it while they are gone, and goes on once they are back', async () => {
+  const { ada, pass, gone, arrives, stepped, clock } = await waiting();
+  const since = stepped();
+  gone(ada);
+  assert.equal(clock.waiting, 1, 'a timer keeps the room in memory');
+  clock.advance(WAITS_MS - 1000);
+  const back = await arrives('ada');
+  back.takesOver(ada);
+  back.follows();
+  pass(2);
+  assert.equal(stepped(), since, 'their page has yet to say that it goes on');
+  back.says({ holds: false });
+  pass(1);
+  assert.ok(stepped() > since + 50 && started(back) === 1, `${stepped()} after ${since}`);
+});
+
+test('a mission that waits for one who is gone keeps nobody else from the pads for good', async () => {
+  const { ada, gone, arrives, pass, clock } = await waiting();
+  gone(ada);
+  const ben = await arrives('ben');
+  pass(30);
+  assert.equal(started(ben), 1);
+  pass(32);
+  assert.equal(started(ben), null);
+  gone(ben);
+  assert.equal(clock.waiting, 0, 'and nothing is kept any more');
 });

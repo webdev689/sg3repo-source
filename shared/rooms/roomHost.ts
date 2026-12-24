@@ -82,6 +82,10 @@ export const PLACEHOLDER_AWAY_MS = 30_000;
  *  behind the clock for good. */
 export const CATCH_UP_MOST = 6;
 
+/** How long a room nobody plays in keeps what one of them is to come back to (`RoomDoor.waits`), milliseconds. An
+ *  object of Cloudflare's stays in memory while a timer of its own is waiting, and is let go a minute or two after. */
+export const WAITS_MS = 10 * 60_000;
+
 /** The longest wait before a file that could not be kept is tried again, milliseconds, after waits of 1 and 2 seconds:
  *  within `HELLO_WAIT_MS`, so a player who joins again as the accounts come back waits for their file, not for
  *  another join. */
@@ -130,6 +134,7 @@ export class RoomHost {
   /** Each account's files being kept: a join loads only once they are. */
   private readonly keeping = new Map<string, Keeping>();
   private stopTicking: (() => void) | null = null;
+  private stopWaiting: () => void = () => undefined;
   private broken = false;
 
   constructor(door: RoomDoor, hosting: Hosting) {
@@ -290,6 +295,7 @@ export class RoomHost {
   /** Ticks the room as its clock says, at most `CATCH_UP_MOST` ticks a fire, and answers when answers are due. */
   private startTicking(): void {
     if (this.stopTicking) return;
+    this.stopWaiting();
     const { clock } = this.hosting;
     const tickMs = 1000 / this.door.tickHz;
     let started = clock.now();
@@ -433,6 +439,8 @@ export class RoomHost {
     if (![...this.sockets.values()].some((other) => other.state === 'playing')) {
       this.stopTicking?.();
       this.stopTicking = null;
+      this.stopWaiting();
+      if (this.call(() => this.door.waits?.())) this.stopWaiting = this.hosting.clock.after(WAITS_MS, () => undefined);
     }
   }
 

@@ -96,7 +96,11 @@ test('a mission counts once, on the front it was flown on, and for half with nob
     first = mission(front, ['Dorset']);
   const once = report(war, first);
   assert.ok(once.moved < 0, 'the Lattice is pushed back');
-  assert.deepEqual(report(once.war, first), { war: once.war, moved: 0 });
+  assert.deepEqual(
+    report(once.war, first),
+    { war: once.war, moved: once.moved },
+    'told twice, it is answered the same',
+  );
   assert.equal(report(war, mission(front, ['Dorset'], { opened: front.opened - 1 })).moved, 0);
   assert.equal(report(war, mission(front, ['Dorset'], { region: 'raum/sol-court' })).moved, 0);
   const left = report(war, mission(front, ['Dorset'], { out: false }));
@@ -126,6 +130,30 @@ test('a region nobody defends falls to the Lattice in a day, and any faction may
     holder,
     'its holders did their share',
   );
+  const news = (after: War) => after.news.map(({ what, by: whose, from }) => [what, whose, from])[0];
+  assert.deepEqual(news(carry(war, front, [other])), ['saved', other, holder], 'its holders are told who has it now');
+  assert.deepEqual(news(carry(war, front, [holder])), ['held', holder, 'Lattice']);
+  // Commanders of no faction may, for those who have it.
+  assert.deepEqual(news(carry(war, front, [])), ['held', holder, 'Lattice']);
+  const contest = find(war, 'contest');
+  assert.equal(report(war, mission(contest, [])).moved, 0);
+});
+
+test('a place half taken back that everybody leaves is given up on, unless it comes free by itself', () => {
+  let war = begin(START);
+  const front = find(war, 'reclaim');
+  while (still(war, front)!.bar < 0.5) war = report(war, mission(front, ['Jovian'])).war;
+  const free = step(war, START + 240);
+  assert.equal(still(free, front), undefined);
+  assert.ok(
+    FACTIONS.some((faction) => faction === holderOf(free, front.region)),
+    'the Lattice is spread thin',
+  );
+  const thin = { ...war, held: war.held.replace(/L/g, 'C') },
+    late = START + 8 + 72;
+  assert.ok(still(step(thin, late - 1), front));
+  assert.equal(still(step(thin, late), front), undefined);
+  assert.equal(holderOf(step(thin, late), front.region), front.defender === 'Lattice' ? 'Crimson' : null);
 });
 
 test('what is won back from the Lattice goes to the faction that did the most for it', () => {
@@ -175,6 +203,20 @@ test('the Axis comes on a Friday evening for one planet, and goes when its regio
   war = step(war, war.hour + 1);
   assert.equal(war.axis, null);
   assert.equal(war.news.find(({ what }) => what === 'repelled')?.place, planet);
+});
+
+test('the Axis comes every Friday however much the Lattice has, and is not driven off by losing to it', () => {
+  let war = begin(START),
+    came = 0,
+    driven = 0;
+  for (let hour = 1; hour <= 52 * 168; hour++) {
+    war = step(war, START + hour);
+    const now = war.news.filter(({ at: when }) => when === war.hour).map(({ what }) => what);
+    came += Number(now.includes('arrived'));
+    driven += Number(now.includes('repelled'));
+    assert.ok(holdings(war).get('Lattice')! * 3 <= 164, `the Lattice has ${holdings(war).get('Lattice')}`);
+  }
+  assert.deepEqual([came, driven], [52, 0], 'nobody was there to drive it off');
 });
 
 test('a year nobody plays leaves every faction its land and the Lattice at bay', () => {

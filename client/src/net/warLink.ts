@@ -29,15 +29,17 @@ export class WarLink {
   war: Reported | null = null;
   private readonly accounts: Pick<AccountLink, 'war'>;
   private readonly clock: Clock;
+  private readonly today: () => number;
   private askedAt = -Infinity;
 
-  constructor(accounts: Pick<AccountLink, 'war'>, clock: Clock) {
-    [this.accounts, this.clock] = [accounts, clock];
+  constructor(accounts: Pick<AccountLink, 'war'>, clock: Clock, today = Date.now) {
+    [this.accounts, this.clock, this.today] = [accounts, clock, today];
   }
 
-  /** The hour it is by the war's own clock, with the part of it gone, for what is left of a front. */
+  /** The hour it is by the war's own clock, with the part of it gone, for what is left of a front. It is the day's
+   *  time and not the page's own clock, which starts with the page. */
   get hour(): number {
-    return Math.max(this.war?.hour ?? 0, this.clock.now() / 3_600_000);
+    return Math.max(this.war?.hour ?? 0, this.today() / 3_600_000);
   }
 
   /** What is known of it is out of date: asked again at the next frame on deck. */

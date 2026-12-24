@@ -88,8 +88,9 @@ export class SquadLink {
     if (turns.length && this.followed) this.connection?.send(turnsBytes(turns));
   }
 
-  /** The player has paused, or goes on: a mission only they are on waits for them. */
+  /** The player has paused, or goes on: a mission only they are on waits for them, also while the link is lost. */
   holds(set: boolean): void {
+    if (set === this.say.holds) return;
     this.say = { ...this.say, holds: set };
     this.speak();
   }
@@ -126,7 +127,8 @@ export class SquadLink {
   private follows(): void {
     const { start, rules, ground } = this.flown!;
     this.followed = false;
-    this.say = { ...SILENT, down: { mission: start.number, ground: markOf(ground!), from: rules!.wants() } };
+    const down = { mission: start.number, ground: markOf(ground!), from: rules!.wants() };
+    this.say = { ...SILENT, holds: this.say.holds, down };
     this.told = '';
     this.speak();
   }

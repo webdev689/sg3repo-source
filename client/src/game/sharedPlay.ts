@@ -34,9 +34,9 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
       return start.seed;
     },
     tick({ acts = [], ...held }) {
-      const was = menu;
       for (const act of acts) if (act === 'pause') menu = !menu;
-      if (only && menu !== was) link.holds(menu);
+      // Each tick, as a page that was hidden had the mission wait before the menu opened.
+      link.holds(only && menu);
       const rest = acts.filter((act) => act !== 'pause');
       if (only && menu && !rest.length) return;
       link.tick(menu ? { acts: rest } : { ...held, acts: rest });

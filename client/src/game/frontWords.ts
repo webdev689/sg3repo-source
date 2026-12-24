@@ -54,6 +54,7 @@ export function newsWords({ what, by: winner, from }: News, place: string): stri
   if (what === 'arrived') return `The Axis came to ${place}.`;
   if (what === 'repelled') return `The Axis was driven off ${place}.`;
   const who = winner === 'Lattice' ? 'The Lattice' : holderName(winner);
+  if (what === 'saved') return `${who} saved ${place} from the Lattice, and holds it now.`;
   if (what === 'held') return `${who} held ${place} against ${named(from)}.`;
   return `${who} took ${place}${from === null ? '' : ` from ${named(from)}`}.`;
 }
@@ -66,6 +67,7 @@ const hundredths = (part: number) => {
 /** What a mission did, for the end of it: how much further the front is the squad's way. */
 export function toldWords({ moved, bar, settled }: Told, cause: Cause | null, site: string): string {
   if (settled !== undefined) return `${site} is now held by ${settled ?? 'nobody'}.`;
+  if (moved === null) return 'The war could not be reached, so your mission did not count.';
   if (!moved) return 'The front closed before your mission ended.';
   // The Lattice's attack is met by pushing it back, as a defense is.
   const attacks = cause?.sides ? cause.sides.attacks : moved > 0;

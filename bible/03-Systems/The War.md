@@ -40,14 +40,20 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
 | A faction attacks another | Commanders of those two, each for their own | [[Conquest]] | 48 h, or the bar full or empty |
 | The Lattice comes for a region | Anyone, together | Hold a place, open country | 48 h, or the bar full or empty |
 | The Axis stands over a planet | Anyone, together | As above, at three of its regions | 72 h, or the bar full or empty |
-| A lost region to take back | Anyone, together | Open country, hold a place | The bar full, or 72 h with nobody there |
+| A lost region to take back | Anyone, together | Open country, hold a place | The bar full, or 72 h with nobody there unless it is coming free |
 
 - **The bar** runs from 0, beaten off, to 1, taken. A fight between factions starts in the middle, nearer 0 on a planet
   its defender controls and nearer still on one they dominate.
 - **An attack comes from next door**: another region of the planet, or a planet it borders on the chart.
-- **Nobody there**: the Lattice takes a region in about 24 hours. Between two factions the smaller gains a little. What
+- **Nobody there**: the Lattice takes a region in about 24 hours, and one mission holds it where it is for up to 8.
+  Between two factions the smaller gains a little. What
   the Lattice holds comes free by itself only while it has more than 18% of the ground.
-- **Who gets a saved region**: its holder, if they did a fifth of the work, else whoever did the most.
+- **Who gets a saved region**: its holder, if they did a fifth of the work, else whoever did the most. Commanders of no
+  faction may fight the Lattice too, and count for nobody.
+- **The Axis comes every Friday**, however much the Lattice has. It is driven off if it got no more than one of the
+  three regions it came for.
+- **The Lattice comes for no more by itself** once it has 30% of the ground. With what the Axis takes it has never had
+  over a third in a simulated year, whether nobody played or a thousand missions a day were flown.
 
 ## What a mission is worth
 

@@ -54,7 +54,7 @@ Each is in the game ([[The War]], [[Conquest]]), and the owner's to change.
 | How long one lasts | 48 hours, or until its bar is full or empty | Whoever plays only on evenings still has two of them |
 | One mission | At least a tenth of a bar for one on Normal while few play, and never more than a quarter | It always tells, and no one squad settles a front |
 | The Axis | Comes to a planet every Friday at 18:00 UTC, for three regions at once, for three days | One evening a week everyone has the same enemy |
-| A region left to the Lattice | Is lost in about a day, and held where it is for 8 hours by one mission there | Nobody has to be there every hour |
+| A region left to the Lattice | Is lost in about a day, and held where it is for up to 8 hours by one mission there | Nobody has to be there every hour |
 | The Lattice's strength | Hardens as it loses ground and tires as it gains, and it never has over a third of the map | It can neither win the war nor be driven out of it |
 | A small faction | Its missions count for up to four times as much, and nobody is attacked in their last eight regions | The largest cannot roll over the rest |
 | What a planet gives | One small thing by its land, once however many like it a faction has | Land is worth having, and twice as much makes no one twice as strong |

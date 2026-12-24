@@ -12,6 +12,22 @@ const planned = { at: 'briar/walled-garden', kind: 'conquest', level: 1, drop: n
 const sides = { ours: 'Saturnian', theirs: 'Jovian', attacks: false, garrison: 'ours' } as const;
 const came = { number: 3, at: planned.at, moved: -0.06, bar: 0.38, settled: undefined };
 
+test('a page that is hidden on a mission has its room wait at once, as it draws no frame to pause in', () => {
+  const held: boolean[] = [];
+  const parts = {
+    ...{ platform: { menus: () => undefined }, shell: shellAt('orbit').shell, guns: KIT.guns, war: null },
+    squad: { rally: null, line: null, frame: () => undefined, holds: (set: boolean) => void held.push(set) },
+  };
+  const trip = new Expedition(parts as unknown as ConstructorParameters<typeof Expedition>[0]);
+  trip.shown(true);
+  assert.deepEqual(held, [], 'there is none to wait');
+  trip.route.mission = { play: { company: { seat: 0, names: ['Harrow'], owners: [0] } } } as never;
+  trip.shown(false);
+  assert.deepEqual(held, []);
+  trip.shown(true);
+  assert.deepEqual(held, [true]);
+});
+
 test('what a mission did to its front is told once, however often the room says it, and the war is asked after', () => {
   const said: MenuSaid[] = [];
   const squad = { rally: null as Rally | null, line: null, frame: () => undefined };

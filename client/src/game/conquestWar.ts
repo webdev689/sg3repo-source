@@ -121,7 +121,7 @@ export function tidings(was: Reported, { war, pledge }: Theater): readonly News[
   return war.news
     .filter(({ at: hour, place, what }) => !heard.has(`${hour} ${place} ${what}`))
     .filter(({ what, by: winner, from }) =>
-      what === 'took' ? pledge !== null && (winner === pledge || from === pledge) : what !== 'held',
+      what === 'took' || what === 'saved' ? pledge !== null && (winner === pledge || from === pledge) : what !== 'held',
     )
     .slice(0, 2);
 }

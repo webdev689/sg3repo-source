@@ -97,13 +97,18 @@ async function pads(alone = false) {
       if (tick % 10 === 0) await settled();
     }
   };
+  /** Lets `seconds` pass with no page drawn. */
+  const idle = async (seconds: number) => {
+    for (let tick = 0; tick < seconds * 60; tick++) clock.advance(STEP_MS);
+    await settled();
+  };
   const ada = page('ada'),
     ben = alone ? ada : page('ben');
   const musters = ({ link }: Page, ready: boolean) =>
     link.musters({ ready, squad: [soldier('One')], brought: [], flight: link === ada.link ? flight : null });
   for (const each of pages) musters(each, false);
   await pass(0.5);
-  return { ada, ben, pass, musters };
+  return { ada, ben, pass, idle, musters };
 }
 
 /** Both on the mission, a second in. */
@@ -231,8 +236,9 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
   assert.ok(Math.abs(stands() - from) > 1);
 });
 
-test('a mission nobody else is on waits while its player pauses, and goes on where it was', async () => {
-  const { ada, pass, musters } = await pads(true);
+/** Ada on a mission by herself, played as the game does. */
+async function alone() {
+  const { ada, pass, idle, musters } = await pads(true);
   musters(ada, true);
   await pass(3.3);
   const start = ada.link.rally!.start!;
@@ -242,6 +248,11 @@ test('a mission nobody else is on waits while its player pauses, and goes on whe
   play.land(land as MissionGround, { assist: false, story: false, steady: false });
   ada.play = play;
   await pass(2);
+  return { ada, play, pass, idle };
+}
+
+test('a mission nobody else is on waits while its player pauses, and goes on where it was', async () => {
+  const { ada, play, pass } = await alone();
   play.tick({ acts: ['pause'] });
   await pass(0.5);
   const since = play.state().t;
@@ -252,4 +263,30 @@ test('a mission nobody else is on waits while its player pauses, and goes on whe
   const from = play.state().p.z;
   await pass(2);
   assert.ok(play.state().t > since + 1.5 && Math.abs(play.state().p.z - from) > 2, `${play.state().t} after ${since}`);
+});
+
+test('it waits as well while the link is lost, and for a page that is hidden until it is shown', async () => {
+  const { ada, play, pass, idle } = await alone();
+  const time = () => play.state().t,
+    /** Goes on, and a second later the mission is a second on, not further. */
+    resumes = async (from: number) => {
+      play.tick({ acts: ['pause'] });
+      await pass(1);
+      assert.ok(time() > from + 0.5 && time() < from + 1.5, `${time()} after ${from}`);
+    };
+  play.tick({ acts: ['pause'] });
+  await pass(0.5);
+  const since = time();
+  ada.net.drop();
+  await pass(10);
+  assert.deepEqual([ada.net.joins, ada.link.state], [2, 'joined']);
+  await resumes(since);
+  const hidden = time();
+  // The game says so as the page hides (`Expedition.shown`), and then draws no frame until it is shown.
+  ada.link.holds(true);
+  await idle(300);
+  play.tick({ acts: ['pause'] });
+  await pass(5);
+  assert.deepEqual([ada.net.joins, ada.link.state], [3, 'joined'], 'let go as away, and back');
+  await resumes(hidden);
 });

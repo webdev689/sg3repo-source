@@ -132,8 +132,11 @@ export class Expedition {
     orbit.frame(company && company.flies, prefs.steady, false, { pen: mission.pen, facing: mission.field.facing });
   }
 
+  /** The page was hidden or shown. A hidden one draws no frame, so the room is told at once to wait for the player. */
   shown(hidden: boolean) {
-    if (hidden) this.briefing.hidden(this.parts.shell);
+    if (!hidden) return;
+    this.briefing.hidden(this.parts.shell);
+    if (this.mission?.play.company) this.parts.squad?.holds(true);
   }
 
   /** Off any mission and out of the briefing at once: another commander is played. */

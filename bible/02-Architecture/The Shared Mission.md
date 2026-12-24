@@ -35,7 +35,9 @@ and every page plays the same.
 - **In Last Stand** a commander goes on at once as one of their own crew. Another's crew is theirs to take after 4 s,
   the time its own commander has to choose. The soldier of a commander who is away is anyone's to take.
 - **Alone and signed in**, a mission is a room's as well, for a Company of one, so that what comes of it can count for
-  [[The War]]. Its commander's pause stops it. Signed out, a mission is the page's own and counts for nothing.
+  [[The War]]. Signed out, a mission is the page's own and counts for nothing.
+- **A pause stops a mission nobody else is on**, and so does hiding the page. It goes on where it was: once the pause
+  ends, once a lost link is back, or once the page is shown again, for 10 minutes after the room last heard of it.
 
 ## How it works
 
@@ -71,8 +73,11 @@ and every page plays the same.
   the sky show, are put to what the room's run holds of their soldier (`sharedPlay.ts`).
 - **The end.** A mission waits up to 10 s for every page to be on its ground, goes on 4 s past its end, and ends after
   60 s with nobody there. The room keeps no file: nothing done on one is saved
-  ([[Operations' Names and Mission Types]]). What it did for the war is sent to the accounts, tried three times, and
-  every page is told how far its front moved.
+  ([[Operations' Names and Mission Types]]). What it did for the war is sent to the accounts, tried for a minute while
+  they cannot be reached, and every page is told how far its front moved or that it did not count.
+- **One that waits** has no ticks. The page says `holds` as it pauses or is hidden, and the room lets a hidden one go
+  after 30 s as it does any other. With nobody there the room's host keeps one timer (`WAITS_MS`), which is what keeps
+  a room of Cloudflare's in memory. Somebody else at the pads meanwhile waits 60 s for it at most.
 - **What a mission is for** is the room's to say (`shared/war/cause.ts`). It asks the accounts for the war, refuses a
   landing where there is no front or a squad with a commander who has no side there, and puts the front, the sides and
   what the commanders' planets send into the mission's start.
@@ -89,6 +94,7 @@ and every page plays the same.
   the crew the accounts keep: a changed page could claim a better gun or drill than its commander owns, or a higher
   rank of ordnance than they bought. That must be compared before a mission pays anything
   ([[Missions Pay as Helldivers 2's Do]]).
+- A room of Cloudflare's that starts over, as when the game is deployed, loses the mission it has.
 - Making a mission's ground holds the room for about a second, at the pads, before anyone is down.
 - A soldier shown to others is a guess for as long as their turns take to arrive. No shot is judged by where its target
   stood on the shooter's screen: the room's run alone says what was hit.
