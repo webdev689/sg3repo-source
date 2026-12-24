@@ -3,7 +3,7 @@ type: game
 ---
 # Stargrim | Game design
 
-**Revision 0.72 · December 16, 2026 · Internal design and story reference**
+**Revision 0.73 · December 24, 2026 · Internal design and story reference**
 
 Humanity continued to advance after the loss of Sol. In Andromeda, you command a vessel, pledge to one of four factions
 and choose where to send your soldiers. On the ground you play one of them. A single survivor can finish the mission.
@@ -449,7 +449,7 @@ during a mission.
 | Supply drops | Yes | No |
 | Equipment drops | Yes | No |
 | Airstrikes | Yes | Yes |
-| Vehicles | No | Yes |
+| Vehicles | Yes | Yes |
 | Heavy orbital support | No | Yes |
 
 An option with both limits becomes available again only when its cooldown ends and at least one charge remains. The
@@ -794,6 +794,7 @@ lost, the replacement would develop its own history under the mastery rule in se
 | 0.70 | 2026-12-16 | Resolved Q46. Each soldier starts with three randomly assigned traits in addition to their core personality. |
 | 0.71 | 2026-12-16 | Confirmed that each soldier keeps their core personality and all three traits for life. Experiences can produce separate short-term and long-term effects. |
 | 0.72 | 2026-12-16 | Commanders can see each candidate’s core personality and all three traits before recruitment. |
+| 0.73 | 2026-12-24 | Vehicles have a cooldown as well as limited charges. |
 
 
 ## Author appendix · Internal spoilers

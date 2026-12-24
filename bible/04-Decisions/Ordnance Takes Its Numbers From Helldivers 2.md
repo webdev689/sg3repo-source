@@ -18,6 +18,14 @@ full, the owner answered for all of it:
 - The Artillery Strike and the Strafing Run come in passes close together. Then the Fletcher leaves to rearm, and comes
   back with all of them.
 
+The [[Game Design]] gave a vehicle a set number in a mission and no wait between. Asked whether the Meerkat and the
+Panther should have a wait too, as Helldivers 2's vehicles do, 3 in a mission and 7 minutes apart:
+
+> "Yes"
+
+- A vehicle can be called 3 times in a mission, with 7 minutes between. The Game Design's table says so since revision
+  0.73.
+
 ## How often each can be called
 
 These are Claude's calls, each the owner's to change. Each piece takes the figures of the one in Helldivers 2 most like
@@ -33,14 +41,14 @@ them.
 | Gatling, Flamethrower and Lobber | Support weapons: 8 minutes apart, as many as wanted | The same |
 | Ordnance Pack | Supply Pack: 8 minutes apart, as many as wanted, 4 boxes in each | The same, with the four refills it already had |
 | Boost Pack | Jump Pack: 8 minutes apart, as many as wanted | The same |
+| Panther, and each type of Meerkat | One-person walkers: 3 in a mission, 7 minutes apart | The same, by the owner's word. Each type is an option of its own, so each counts its own |
 
 Each vessel counts its own, as the Game Design has it: one player's call never starts another's wait.
 
 ## Where a piece differs
 
-- **Vehicles.** Helldivers 2 has a wait on every one: 7 minutes and 3 in a mission for its walkers, 8 minutes for its
-  car and 13 for its tank, both without limit. The Game Design gives a vehicle a set number and no wait. Which it is to
-  be is the owner's, and is in [[What the Meerkat Still Needs Settled]].
+- **Vehicles.** All of them take the walkers' limits. Helldivers 2's car and tank have none on their number, and wait 8
+  and 13 minutes.
 - **What the owner has already played.** These keep the figures they had on their pages, and Helldivers 2's are here to
   be weighed against them:
 
