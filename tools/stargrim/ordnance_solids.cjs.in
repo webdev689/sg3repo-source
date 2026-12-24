@@ -1,0 +1,203 @@
+// The workshop the ordnance weapons are modelled in: solids in metres, +z out of the muzzle, +y up, +x to the right,
+// marched into cels of the game's own 192 by 108 grid. Each part answers how near it is and what it is made of.
+const { abs, atan2, cos, floor, max, min, PI, pow, round, sign, sin, sqrt } = Math;
+const [STEEL, PLATE, COPPER, AMBER, RUBBER, GLASS, HOT, DIAL, BRASS, CYAN, SKIN] = Array(11).keys();
+// Paint is the fraction of the material's number: above it a dark line, below it a bright one.
+const DARK = 0.3, LIGHT = -0.3;
+const W = 192;
+// The nearest solid so far, and its material.
+let D = 9, K = 0;
+const put = (d, k) => { if (!(D < d)) { D = d; K = k; } };
+const cut = (d) => { D = max(D, -d); };
+const clamp = (v, a, b) => max(a, min(b, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const fract = (v) => v - floor(v);
+const len2 = (a, b) => sqrt(a * a + b * b);
+const len3 = (a, b, c) => sqrt(a * a + b * b + c * c);
+const rounded = (a, b) => min(max(a, b), 0) + len2(max(a, 0), max(b, 0));
+const span = (z, a, b) => abs(z - (a + b) * 0.5) - (b - a) * 0.5;
+const rodz = (x, y, z, r, a, b) => rounded(len2(x, y) - r, span(z, a, b));
+const ringz = (x, y, z, r, w, a, b) => rounded(abs(len2(x, y) - r) - w, span(z, a, b));
+const conez = (x, y, z, r0, r1, a, b) =>
+  rounded((len2(x, y) - mix(r0, r1, clamp((z - a) / (b - a), 0, 1))) * 0.92, span(z, a, b));
+const hexz = (x, y, z, r, a, b) =>
+  max(max(abs(x) * 0.866 + abs(y) * 0.5, abs(y)) - r, span(z, a, b));
+function box(x, y, z, bx, by, bz, r) {
+  const a = abs(x) - bx + r, b = abs(y) - by + r, c = abs(z) - bz + r;
+  return len3(max(a, 0), max(b, 0), max(c, 0)) + min(max(a, b, c), 0) - r;
+}
+// How far off a rod's line, and how far along it the nearest point lies.
+let ALONG = 0;
+function rod(x, y, z, ax, ay, az, bx, by, bz) {
+  const vx = bx - ax, vy = by - ay, vz = bz - az, v = vx * vx + vy * vy + vz * vz;
+  const t = clamp(((x - ax) * vx + (y - ay) * vy + (z - az) * vz) / v, 0, 1);
+  ALONG = t * sqrt(v);
+  return len3(x - ax - vx * t, y - ay - vy * t, z - az - vz * t);
+}
+const limb = (x, y, z, ax, ay, az, bx, by, bz, r) => rod(x, y, z, ax, ay, az, bx, by, bz) - r;
+// A closed outline of flat [x, y] pairs, drawn out along z.
+function prism(x, y, z, v, a, b) {
+  const n = v.length;
+  let d = (x - v[0]) ** 2 + (y - v[1]) ** 2, s = 1;
+  for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+    const ex = v[j] - v[i], ey = v[j + 1] - v[i + 1], wx = x - v[i], wy = y - v[i + 1];
+    const t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1);
+    d = min(d, (wx - ex * t) ** 2 + (wy - ey * t) ** 2);
+    const p = y >= v[i + 1], q = y < v[j + 1], r = ex * wy > ey * wx;
+    if (p === q && q === r) s = -s;
+  }
+  return rounded(s * sqrt(d), span(z, a, b));
+}
+// A coiled hose along a curve through three points. COIL is below zero in the gaps between its turns.
+let COIL = 0;
+const hoses = new Map();
+function hose(x, y, z, points, r, ribs) {
+  let line = hoses.get(points);
+  if (!line) {
+    line = Array.from({ length: 15 }, (_, i) => [0, 1, 2].map((k) => {
+      const t = i / 14, [a, b, c] = [points[k], points[3 + k], points[6 + k]];
+      return mix(mix(a, b, t), mix(b, c, t), t);
+    }));
+    hoses.set(points, line);
+  }
+  let best = 9, at = 0;
+  for (let i = 1; i < 15; i++) {
+    const p = line[i - 1], q = line[i];
+    const d = rod(x, y, z, p[0], p[1], p[2], q[0], q[1], q[2]);
+    if (d < best) {
+      best = d;
+      at = (i - 1 + ALONG / max(len3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), 1e-5)) / 14;
+    }
+  }
+  COIL = cos(at * ribs * 6.2832);
+  const s = clamp((COIL + 0.3) / 0.7, 0, 1);
+  return (best - r - r * 0.12 * s * s * (3 - 2 * s)) * 0.8;
+}
+
+// A yaw to the right, then a pitch up, then a roll. Its columns are the part's own axes.
+function turned([yaw, pitch, roll]) {
+  const [a, b, c, d, e, f] = [cos(yaw), sin(yaw), cos(pitch), sin(pitch), cos(roll), sin(roll)];
+  return [
+    a * e - b * d * f, c * f, -b * e - a * d * f,
+    -a * f - b * d * e, c * e, b * f - a * d * e,
+    b * c, d, a * c,
+  ];
+}
+// A view: `solid(x, y, z)` puts what stands at a point of the camera's space, `focus` and `middle` are its lens in the
+// grid's pixels, `flat` the same for a side view without perspective, and `fire` where the light of the fire is.
+// `gauge(material, x, y, z)` marks how far along a dial, a glass or a hot lip the point lies.
+function render({ solid, gauge, rows = 122, flat = 0, middle = [96, 54], fire = [0.1, 0.05, 1.6] }) {
+  const FOCUS = 200, sun = len3(0.5, 0.74, 0.42), LX = -0.5 / sun, LY = 0.74 / sun, LZ = -0.42 / sun;
+  const map = (x, y, z) => { D = 9; K = 0; solid(x, y, z); return D; };
+  const field = Array(W * 4 * rows * 4).fill(null);
+  for (let Y = 0; Y < rows * 4; Y++) for (let X = 0; X < W * 4; X++) {
+    const u = (X + 0.5) / 4 - middle[0], v = (Y + 0.5) / 4 - middle[1];
+    let ox = 0, oy = 0, oz = 0, dx = 0, dy = 0, dz = 1, t = 0.16, hit = false;
+    if (flat) [ox, oy, oz, t] = [u / flat, -v / flat, -1.5, 0.5];
+    else {
+      const l = len3(u / FOCUS, v / FOCUS, 1);
+      [dx, dy, dz] = [u / FOCUS / l, -v / FOCUS / l, 1 / l];
+    }
+    for (let i = 0; i < 110 && t <= 3; i++) {
+      if (map(ox + dx * t, oy + dy * t, oz + dz * t) < 0.0006) { hit = true; break; }
+      t += D * 0.86;
+    }
+    if (!hit) continue;
+    const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t, k = floor(K + 0.5), paint = K - k, e = 0.0009;
+    const n1 = map(x + e, y - e, z - e), n2 = map(x - e, y - e, z + e);
+    const n3 = map(x - e, y + e, z - e), n4 = map(x + e, y + e, z + e);
+    let nx = n1 - n2 - n3 + n4, ny = -n1 - n2 + n3 + n4, nz = -n1 + n2 - n3 + n4;
+    const nl = len3(nx, ny, nz) || 1;
+    [nx, ny, nz] = [nx / nl, ny / nl, nz / nl];
+    let ao = 0, shade = 1;
+    for (let i = 1; i < 5; i++) {
+      const r = 0.011 * i * i * 0.6 + 0.006;
+      ao += (r - map(x + nx * r, y + ny * r, z + nz * r)) / r * 0.25;
+    }
+    ao = clamp(1 - ao * 1.05, 0, 1);
+    for (let i = 0, s = 0.012; i < 18; i++) {
+      const d = map(x + nx * 0.003 + LX * s, y + ny * 0.003 + LY * s, z + nz * 0.003 + LZ * s);
+      shade = min(shade, 9 * d / s + 0.15);
+      s += clamp(d, 0.008, 0.05);
+      if (shade < 0.05 || s > 0.5) break;
+    }
+    shade = clamp(shade, 0, 1);
+    let [hx, hy, hz] = [LX - dx, LY - dy, LZ - dz];
+    const hl = len3(hx, hy, hz), facing = max(nx * LX + ny * LY + nz * LZ, 0), sky = 0.5 + 0.5 * ny;
+    const gloss = pow(max((nx * hx + ny * hy + nz * hz) / hl, 0), k === RUBBER ? 8 : 26);
+    // The plain shade of the plate only. Its lines are drawn afterwards, a pixel wide.
+    let tone = 0.085 + 0.15 * sky * ao + 0.44 * facing * shade * (0.4 + 0.6 * ao)
+      + 0.4 * gloss * shade * (k === RUBBER ? 0.3 : 1);
+    tone *= mix(0.42, 1, ao);
+    if (paint > 0.1) tone *= 0.36;
+    if (paint < -0.1) tone = tone * 1.25 + 0.13;
+    if (k === STEEL) tone *= 0.66;
+    if (k === PLATE) tone *= 0.74;
+    if (k === COPPER || k === BRASS) tone *= 0.8;
+    if (k === HOT) tone = tone * 0.9 + 0.05;
+    if (k === AMBER) tone = tone * 0.95 + (paint > 0.1 ? 0 : 0.14);
+    if (k === DIAL) tone = 0.72;
+    if (k === CYAN) tone = 0.86;
+    let [fx, fy, fz] = [fire[0] - x, fire[1] - y, fire[2] - z];
+    const far = len3(fx, fy, fz);
+    const warm = (max((nx * fx + ny * fy + nz * fz) / far, 0) * 0.85 + 0.15) * ao / (1 + far * far * 5);
+    field[Y * W * 4 + X] = [k, clamp(tone, 0, 1), gauge?.(k, x, y, z) ?? 0, warm, t, nx, ny];
+  }
+  return lines(cels(field, rows, flat, middle, FOCUS, [LX, LY, LZ]), rows, flat);
+}
+// Down from sixteen samples to one of the grid's pixels: what most of them are, and those ones' own shade.
+function cels(field, rows, flat, middle, focus) {
+  const out = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < W; x++) {
+    const kinds = {};
+    let n = 0;
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+      const q = field[(y * 4 + j) * W * 4 + x * 4 + i];
+      if (q) { n++; (kinds[q[0]] ??= []).push(q); }
+    }
+    if (n < 8) { out.push(null); continue; }
+    const [k, list] = Object.entries(kinds).sort((p, q) => q[1].length - p[1].length)[0];
+    const shades = list.map((q) => q[1]).sort((p, q) => p - q);
+    const mean = (f) => list.reduce((p, q) => p + f(q), 0) / list.length;
+    let N = [mean((q) => q[5]), mean((q) => q[6]), -mean((q) => sqrt(max(0, 1 - q[5] ** 2 - q[6] ** 2)))];
+    const l = len3(...N) || 1, z = mean((q) => q[4]), u = x + 0.5 - middle[0], v = y + 0.5 - middle[1];
+    N = N.map((c) => c / l);
+    const P = flat ? [u / flat, -v / flat, z] : [u / focus * z, -v / focus * z, z];
+    out.push({
+      k: +k, tone: shades[shades.length >> 1] * 0.7 + mean((q) => q[1]) * 0.3, gauge: mean((q) => q[2]),
+      warm: mean((q) => q[3]), z, N, P, light: N[0] * -0.5 + N[1] * 0.74 + N[2] * -0.42,
+    });
+  }
+  return out;
+}
+// The lines, each a pixel wide: bright where a plate turns toward the light, dark where two meet and where one passes
+// behind another, and near black round the whole.
+function lines(cel, rows, flat) {
+  const grit = (x, y) => { const s = sin(x * 127.1 + y * 311.7) * 43758.5453; return s - floor(s); };
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const strength = [1, 1, 0.8, 0.8, 0.8, 0.8, 0.75, 0, 0.7, 0.8];
+  return cel.map((q, i) => {
+    if (!q || q.k === DIAL) return q;
+    const x = i % W, y = i / W | 0;
+    let up = 0, down = 1, edge = false;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const X = x + dx, Y = y + dy;
+      if (X < 0 || Y < 0 || X >= W || Y >= rows) continue;
+      const e = cel[Y * W + X];
+      if (!e) { edge = true; continue; }
+      const step = 0.012 + 0.03 * q.z * (flat ? 0.4 : 1);
+      if (q.z - e.z > step) { down = min(down, 0.55); continue; }
+      if (e.z - q.z > step) { up = max(up, 0.3 * max(0, q.light + 0.25)); continue; }
+      const c = dot(q.N, e.N);
+      if (c > 0.93) continue;
+      const bend = dot(q.N.map((n, j) => n - e.N[j]), q.P.map((p, j) => p - e.P[j]));
+      if (bend > 0) {
+        const lit = max(0, 0.12 + (q.light + e.light) * 0.55 + 0.25 * q.N[1]);
+        if (q.light >= e.light) up = max(up, min(1, (1 - c) * 2.2) * 0.56 * lit);
+      } else if (q.light <= e.light) down = min(down, 0.6);
+    }
+    const far = !flat && q.z > 0.8 && q.k !== HOT ? 0.5 : 1;
+    const tone = q.tone * down + up * strength[q.k] * (0.62 + 0.55 * grit(x, y)) * far;
+    return { ...q, tone: edge ? min(tone * 0.4, 0.12) : tone };
+  });
+}

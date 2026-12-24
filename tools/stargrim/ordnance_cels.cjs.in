@@ -1,0 +1,184 @@
+// The ordnance weapons from outside, at the soldier's own scale and on the Gatling's grips. Each bore runs through the
+// rig's own muzzle point, so its fire leaves the middle of it. They are a rifle's size and a rifle's metal: the game's
+// navy steel broken up pixel by pixel, and colour only in dabs.
+const ORDNANCE = ((name) => {
+  const { max, min, abs, ceil, floor, hypot, round, sqrt } = Math;
+  const BRASS = { A: '40250b', D: '70430f', E: 'a16718', G: 'c38d33', H: 'efb24c', I: 'efb24c', J: 'fbd37e',
+    K: '552518', L: '8f4a26', M: 'c47a4c', S: '5a3c22', T: '956436', U: 'cfa563' };
+  const GUNS = {
+    Flamethrower: {
+      // How many of his pixels long it is from the shoulder, and its colours beside the steel.
+      long: 28,
+      paint: { ...BRASS, P: '1a263a', Q: '35445f', R: '5f7397', V: 'd8cfae', W: 'a02a22' },
+      // The fuel tank, from its side to its end: steel, a strap, and the window on the fuel.
+      loads: [
+        ['.......', '.......', '.12321.', '1243210', '2HG1431', '1GE0320', '0110210', '.00000.', '.......'],
+        ['......', '......', '.1221.', '124310', '2HG131', '1GE020', '011010', '.0000.', '......'],
+        ['.....', '.....', '.121.', '12420', '2HG21', '1GE10', '01100', '.000.', '.....'],
+        ['.....', '.....', '.121.', '13210', '12H10', '11G10', '01100', '.000.', '.....'],
+      ],
+      spent: { J: '1', H: '1', G: '0', E: '0' },
+      // Eight steady frames of a burn.
+      kick: [0.3, 0.44, 0.36, 0.5, 0.32, 0.46, 0.34, 0.42], spin: 1,
+      // The tank hangs clear of his arm, and the front hand is ahead of it.
+      seat: (L) => [round(4 + L * 0.18), round(4 + L * 0.36)],
+      fore: 0.47, under: 2, wide: 23,
+      // Side on, then turned a quarter toward or away: hose and dial, receiver, slotted jacket, neck, bell.
+      side: [
+        '..133431.....................',
+        '.3.....23....................',
+        '34UT5443454................44',
+        '43TS33433324535444354...44433',
+        '32122112321303303303245433321',
+        '21H1H1H122121121121121M322210',
+        '11E1E1E111010010010011L211110',
+        '011001001000000000000...00000',
+        '.0000000000................00',
+      ],
+      turned: [
+        '..1331...............',
+        '.3...23..............',
+        '3UT54445...........44',
+        '4TS334324353544..4443',
+        '321222313303303443332',
+        '21H1H1212112112M32221',
+        '11E1E1101001001L21110',
+        '011001000000000..0000',
+        '.0000000...........00',
+      ],
+      // End on, the hose and the dial are behind him.
+      crown: 2, bore: 3, rim: (v) => (v < 0 ? '4' : v < 2 ? '2' : '1'),
+      face: (q, t, v, loaded) =>
+        q > 0.8 ? (t < -1 ? '4' : t < 1 ? '2' : '0') : q > 0.5 ? (v > 0 ? 'K' : '1') : loaded && q < 0.15 ? 'G' : '0',
+    },
+    Lobber: {
+      long: 26,
+      paint: { ...BRASS, P: '2b8f96', Q: '49cfd6' },
+      // The drum, from its side to its end: fluted steel, and the brass of the rounds showing at its back.
+      loads: [
+        ['........', '.133432.', '14021031', 'U3143142', 'T2132131', 'S1021020', '.011010.', '..0000..', '........'],
+        ['.......', '.13332.', '1402131', 'U314242', 'T213131', 'S102020', '.01100.', '..000..', '.......'],
+        ['.....', '.1332', '14021', 'U3142', 'T2131', 'S1020', '.0110', '..00.', '.....'],
+        ['......', '.1331.', '14U231', '1T01T2', '01S010', '.1U11.', '..00..', '......', '......'],
+      ],
+      spent: { U: '1', T: '1', S: '0' },
+      // One shot is eight frames of kick dying away.
+      kick: [1, 1.15, 0.9, 0.66, 0.42, 0.26, 0.12, 0.04], spin: 0,
+      seat: (L) => [round(min(9, 4 + L * 0.142)), round(min(15, 4 + L * 0.33))],
+      fore: 0.6, under: 3, wide: 22,
+      // Side on, then turned a quarter: folded sight and strap, sleeve, barrel, amber ring, collar.
+      side: [
+        '........343................',
+        '.3544445444454.............',
+        '43333333333333521.....Q.454',
+        '322222222222211413554544343',
+        '22H1H1111111110302333H33202',
+        '11E1E1110000000201222G22121',
+        '0110010.......0100111D11010',
+        '.00000........0000000000010',
+        '........................000',
+      ],
+      turned: [
+        '......34............',
+        '.354445445..........',
+        '433333333352...Q.454',
+        '32222222211435454343',
+        '22H1H1111103233H3202',
+        '11E1E1100002122G2121',
+        '01100.....01011D1010',
+        '.000......0000000010',
+        '.................000',
+      ],
+      crown: 0, bore: 2, rim: (v) => (v < 0 ? '4' : v < 1 ? '2' : '1'),
+      face: (q, t, v, loaded) => (q > 0.8 ? (t < -1 ? '5' : t < 1 ? '3' : '1') : loaded && q < 0.2 ? 'T' : '0'),
+    },
+  };
+  const gun = GUNS[name], FACE = 3;
+  const inks = new WeakMap();
+  // The steel the rig paints with, and beside it this gun's own colours.
+  function paint(steel) {
+    if (!inks.has(steel)) {
+      const ink = [...steel];
+      for (const [key, hex] of Object.entries(gun.paint)) {
+        const v = parseInt(hex, 16);
+        ink[key] = ((255 << 24) | ((v & 255) << 16) | (v & 65280) | (v >> 16)) >>> 0;
+      }
+      inks.set(steel, ink);
+    }
+    return inks.get(steel);
+  }
+  // What hangs under it, seen from its side to its end, and with nothing left in it.
+  const load = (shape, full) =>
+    full ? gun.loads[shape] : gun.loads[shape].map((row) => row.replace(/[A-Z]/g, (c) => gun.spent[c] ?? c));
+
+  // Lay the drawing along the barrel. Turned away it is shorter, so it is read from the drawing made for that turn; a
+  // step longer or shorter than either reads the nearest column. The first row is `top` above the bore.
+  function along(rows, top, L, X, Y, Z, dot) {
+    const n = rows[0].length - 1;
+    for (let i = 0; i <= L; i++) {
+      const c = round((i * n) / max(L, 1));
+      for (let j = 0; j < rows.length; j++) if (rows[j][c] !== '.') dot(X(i), Y(i) + top + j, rows[j][c], Z(i) + 0.05);
+    }
+  }
+  function show(d, dir, L, turn, loaded, X, Y, Z, dot) {
+    // How far it is turned toward or away from the eye: a circle side on is a line, and face on it is round.
+    const squint = sqrt(max(0, 1 - (turn / 37) ** 2));
+    // The shoulder stock: a pad and two dark struts, the light showing between them.
+    const n = max(2, round((4 * L) / gun.long));
+    for (let i = -n; i < 0; i++)
+      [...(i === -n ? '.01110' : n > 3 && i === 1 - n ? '043210' : '03.010')].forEach((c, j) =>
+        dot(X(i), Y(i) - 3 + j, c, Z(i)));
+    const crown = d === 4 ? gun.crown : 0, rows = L > gun.wide ? gun.side : gun.turned;
+    along(rows.slice(crown), crown - 5, L, X, Y, Z, dot);
+    // From behind, only the far edge of the muzzle shows past the metal: two columns, the first of them the lit rim.
+    if (d > 2 && d < 6) {
+      const step = X(L) - X(L - 1) || 1, wide = round(gun.bore * squint * 0.7);
+      for (let k = 1; k <= wide; k++) {
+        const h = k === wide && wide > 1 ? gun.bore - 1 : gun.bore;
+        for (let v = -h; v <= h; v++) {
+          const c = v === h ? '0' : k === wide ? (v === -h ? '3' : '1') : gun.rim(v);
+          dot(X(L) + step * k, Y(L) + v, c, Z(L) - 0.2);
+        }
+      }
+    }
+    // Toward the eye, the whole of it does.
+    if (d === 0 || d === 1 || d === 7) {
+      const rx = max(1, FACE * squint);
+      for (let v = -FACE; v <= FACE; v++) for (let u = -ceil(rx + 0.5); u <= ceil(rx + 0.5); u++) {
+        const q = hypot(u / (rx + 0.45), v / (FACE + 0.45));
+        if (q > 1 || (rx < 1.6 && abs(v) === FACE)) continue;
+        dot(X(L) + u, Y(L) + v, gun.face(q, u * dir * 0.35 + v, v, loaded), Z(L) + 1.4);
+      }
+    }
+    // Fore grip, under the front hand.
+    const g = round(L * gun.fore);
+    for (let i = 0; i < 2; i++)
+      [...(i ? '210' : '310')].forEach((c, j) => dot(X(g + i), Y(g + i) + gun.under + j, c, Z(g + i)));
+  }
+
+  // Slung on the back, muzzle up beside the helmet: across it from in front and behind, steeper from a quarter, and
+  // upright on edge from the side.
+  function mount({ x, y, d, lean }, dot) {
+    const dir = d < 2 || d === 7 ? -1 : 1, edge = d === 2 || d === 6, across = d % 4 === 0;
+    const rows = gun.turned, n = rows[0].length - 1, L = across ? n : 24, half = L >> 1;
+    const [seat] = gun.seat(L);
+    const put = (i, j, c) => {
+      const up = i - half, v = j - 4;
+      const [u, w] = across ? [up, v - up] : [edge ? v : round(up * 0.45) + v, -up];
+      dot(x + dir * u - round(w * lean), y + w, c, 1);
+    };
+    for (let i = 0; i <= L; i++) for (let j = edge ? 2 : 0; j < (edge ? 7 : rows.length); j++) {
+      const c = rows[j][round((i * n) / L)];
+      if (c !== '.') put(i, j, c);
+    }
+    if (edge) return;
+    const cel = load(across ? 0 : 1, true), wide = cel[0].length >> 1;
+    cel.forEach((row, j) => [...row].forEach((c, i) => {
+      const u = across ? seat - half : round((seat - half) * 0.45), w = across ? 4 - (seat - half) : half - seat;
+      if (c !== '.') dot(x + dir * (u + (across ? 0 : 4) + i - wide) - round(w * lean), y + w + j - 4, c, 1);
+    }));
+  }
+  return { ...gun, paint, load, show, mount };
+})(process.argv[3]);
+// Where he looks: the gun tilts as he does, by the sine of it.
+let LOOK = 0;

@@ -1,0 +1,279 @@
+// The held weapons' pictures: each view of the model, the hands the game's own Gatling and Sanguine are held with, and
+// where both lie on every frame of the Gatling's clips. All of it is one page of numbers, three bytes a pixel: what it
+// is and how bright, how far along its glass or dial, and how lit by fire, whose lowest bit says it stands in front of
+// the hand. The client gives them their colours (`mission/arms/ordnance.ts`).
+const { inflateSync } = require('node:zlib');
+const RAMP = [
+  '050911 101624 202937 354154 505e71 707f93 9ba7b7 c4cbd0', // steel, the Gatling's own
+  '070c15 141b2a 293343 415063 5e6d81 7f8ea2 acb7c5 d3dade',
+  '140a0c 2f1514 552518 7f3f24 aa6236 d08e57 ecba85 ffe3b8',
+  '1c1008 40250b 70430f a16718 d08b28 efb24c fbd37e fff0b8',
+  '04050a 0b0e16 151a25 232a38 353e4e 4b5667 687486 8f9bab',
+  '060d12 0e1a21 182a33 28414b 43606a 6b8992 a2bbc0 dcecec',
+  '0b0a10 1d1719 382a28 5a4238 82614c a98462 cfae88 f1dcba',
+  '2b2922 58533f 8a8163 b5ab86 d3caa4 e9e2c4 f6f1dc ffffff',
+  '1c1210 3f281b 6e4627 9a6a35 c39447 e0bb62 f3da90 fff3c6',
+  '0a2329 124049 1d6a74 2fa0a8 49cfd6 7ff0f0 c9f4f3 ffffff',
+].map((row) => row.split(' '));
+const STEELS = [0x10, 0x17, 0x1e, 0x25, 0x2f, 0x38, 0x42, 0x4f, 0x5d, 0x6a, 0x7c, 0x8d, 0x9f, 0xb2, 0xc6, 0xd9];
+const CLIPS = { Idle: 6, Walk: 8, AimWalk: 8, ADS: 1, Fire: 40, AimFire: 40, Reload: 68, Raise: 10, Lower: 8,
+  Sprint: 8 };
+
+// --- The game's own sheets ---
+function picture(encoded) {
+  const png = Buffer.from(encoded, 'base64'), chunks = [], w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+  if (png[24] !== 8 || (png[25] !== 6 && png[25] !== 3)) throw Error('Expected an 8-bit sheet');
+  let palette, alpha;
+  for (let at = 8; at < png.length;) {
+    const n = png.readUInt32BE(at), tag = png.toString('ascii', at + 4, at + 8), body = png.subarray(at + 8, at + 8 + n);
+    if (tag === 'IDAT') chunks.push(body);
+    if (tag === 'PLTE') palette = body;
+    if (tag === 'tRNS') alpha = body;
+    at += n + 12;
+  }
+  const rows = inflateSync(Buffer.concat(chunks)), wide = png[25] === 6 ? 4 : 1, stride = w * wide;
+  const bytes = new Uint8Array(h * stride);
+  for (let i = 0, src = 0; i < bytes.length;) {
+    const filter = rows[src++];
+    for (let x = 0; x < stride; ++x, ++i) {
+      const a = x >= wide ? bytes[i - wide] : 0, b = bytes[i - stride] || 0;
+      const c = x >= wide ? bytes[i - stride - wide] || 0 : 0;
+      const da = abs(b - c), db = abs(a - c), dc = abs(a + b - 2 * c), paeth = da <= db && da <= dc ? a : db <= dc ? b : c;
+      bytes[i] = rows[src++] + [0, a, b, (a + b) >> 1, paeth][filter];
+    }
+  }
+  // A pixel's colour, or -1 where it is clear.
+  return { w, h, at(x, y) {
+    const i = (y * w + x) * wide;
+    if (wide === 4) return bytes[i + 3] ? (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2] : -1;
+    const p = bytes[i];
+    return (alpha?.[p] ?? 255) ? (palette[p * 3] << 16) | (palette[p * 3 + 1] << 8) | palette[p * 3 + 2] : -1;
+  } };
+}
+const channel = (c) => [c >> 16, (c >> 8) & 255, c & 255];
+const nearest = (c, ramp) => {
+  const [r, g, b] = channel(c), far = ramp.map((q) => {
+    const [x, y, z] = channel(q);
+    return abs(x - r) + abs(y - g) + abs(z - b);
+  });
+  return far.indexOf(min(...far));
+};
+
+// --- Each view of both weapons and the pack ---
+// Where the gun stands before the eye, and where its tank or drum sits on it.
+const SEAT = [-0.014, -0.045, 0.415], AXLE = [0, -0.0455, 0.2], LENS = 200;
+const FLAME = { hip: [0.104, -0.115, 0.326], sight: [0.1, -0.108, 0.27] }, LOB = [0.108, -0.076, 0.326];
+// What stands nearer than the fore grip's back is drawn over the hand.
+const HAND = 0.326 + 0.345, FAR = 9;
+const SIDE = { at: [-0.275, 0, 0], turn: [PI / 2, 0, 0], flat: 112, middle: [78, 30], fire: [2, 1, -2] };
+const into = (m, x, y, z) => [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z];
+// Whatever else is there already stays where it is nearer.
+function also(solid) {
+  const d = D, k = K;
+  D = 9; K = 0;
+  solid();
+  if (d < D) { D = d; K = k; }
+}
+function view({ gun, load, at = [0, 0, 0], turn = [0, 0, 0], seat, spin = [0, 0, 0], ...lens }) {
+  const M = turned(turn), S = turned(spin);
+  const placed = (x, y, z) => into(M, x - at[0], y - at[1], z - at[2]);
+  // The tank or the drum: on the gun where it is seated, or loose before the eye.
+  const held = (x, y, z) => {
+    const q = gun ? placed(x, y, z) : [x, y, z];
+    return into(S, q[0] - seat[0], q[1] - seat[1], q[2] - seat[2]);
+  };
+  return render({
+    ...lens,
+    solid(x, y, z) {
+      if (gun) {
+        const g = placed(x, y, z), b = gun.near(...g);
+        if (b > 0.06) put(b, 0);
+        else gun.solid(...g);
+      }
+      if (load) also(() => {
+        const t = held(x, y, z), b = load.near(...t);
+        if (b > 0.05) put(b, 0);
+        else load.solid(...t);
+      });
+    },
+    gauge: (k, x, y, z) => (gun?.gauge ?? load.gauge)(k, gun ? placed(x, y, z) : null, load ? held(x, y, z) : null),
+  });
+}
+const TANK = {
+  near: (x, y, z) => len3(x, y, z) - 0.19, solid: fuelTank,
+  gauge: (k, _, t) => (k === GLASS ? clamp((t[2] + 0.032) / 0.1, 0, 1) : 0),
+};
+const TORCH = {
+  near: (x, y, z) => box(x, y - 0.02, z - 0.22, 0.14, 0.2, 0.78, 0), solid: flamethrower,
+  gauge(k, [x, y, z]) {
+    if (k === GLASS) return clamp(z / 0.15, 0, 1);
+    if (k === RUBBER && z > 0.5 && z < 0.76 && len2(x, y) < 0.027) return clamp((z - 0.38) / 0.45, 0, 1);
+    return k === HOT ? clamp((z - 0.735) / 0.15, 0, 1) : 0;
+  },
+};
+const drum = (at) => ({
+  near: (x, y, z) => len3(x, y, z - 0.06) - 0.12, solid: (x, y, z) => grenadeDrum(x, y, z, at),
+  // Which of the six chambers a round's head is in.
+  gauge(k, _, [x, y]) {
+    if (k !== GLASS) return 0;
+    const c = cos(at * STEP), s = sin(at * STEP), n = floor(atan2(c * x + s * y, c * y - s * x) / STEP + 0.5) + 6;
+    return (n % 6 + 0.5) / 6;
+  },
+});
+const LAUNCHER = (at) => ({
+  near: (x, y, z) => box(x, y, z - 0.26, 0.15, 0.2, 0.62, 0), solid: lobber,
+  gauge: (k, g, t) => (k === HOT ? clamp((g[2] - 0.8) / 0.05, 0, 1) : t ? drum(at).gauge(k, g, t) : 0),
+});
+// The Ordnance Pack, worn on the back: a hard frame with a spine, and four charges racked two by two.
+const PACK = {
+  near: (x, y, z) => len3(x, y, z) - 0.42,
+  gauge: (k, [x, y]) => (k === GLASS ? (floor((x + 0.17) / 0.17) + 2 * floor((y + 0.2) / 0.2) + 0.5) / 4 : 0),
+  solid(x, y, z) {
+    put(max(box(x, y, z, 0.2, 0.27, 0.075, 0.035), abs(x) * 0.78 + abs(y) * 0.62 - 0.262), PLATE);
+    cut(box(x, y + 0.005, z + 0.085, 0.165, 0.205, 0.03, 0.012));
+    for (let i = 0; i < 4; i++) {
+      const u = x - (i % 2 - 0.5) * 0.163, v = y - ((i >> 1) - 0.5) * 0.205 + 0.005, w = z + 0.075;
+      put(rodz(u, w, v, 0.064, -0.084, 0.084) - 0.006, STEEL);
+      put(ringz(u, w, v, 0.0705, 0.004, 0.048, 0.07), AMBER);
+      put(ringz(u, w, v, 0.0705, 0.0045, -0.088, -0.066), PLATE);
+      put(rodz(u, w, v, 0.03, 0.08, 0.1) - 0.003, BRASS);
+      // The light on each: full while there is a charge in it.
+      put(box(u, v + 0.022, w + 0.071, 0.021, 0.0145, 0.006, 0.003), GLASS);
+      put(box(u, v + 0.022, w + 0.066, 0.0285, 0.0215, 0.006, 0.003), STEEL);
+    }
+    put(box(x, y + 0.005, z + 0.085, 0.011, 0.205, 0.026, 0.004), STEEL);
+    put(box(x, y + 0.005, z + 0.085, 0.165, 0.01, 0.026, 0.004), STEEL);
+    // Grab handle, feed line and shoulder hooks.
+    put(limb(x, y, z, -0.07, 0.265, -0.01, -0.055, 0.325, -0.01, 0.0125), RUBBER);
+    put(limb(x, y, z, -0.055, 0.325, -0.01, 0.055, 0.325, -0.01, 0.0125), RUBBER);
+    put(limb(x, y, z, 0.055, 0.325, -0.01, 0.07, 0.265, -0.01, 0.0125), RUBBER);
+    put(hose(x, y, z, LINE, 0.0165, 11), RUBBER);
+    put(box(x - 0.198, y + 0.2, z + 0.05, 0.028, 0.024, 0.026, 0.006), BRASS);
+    put(box(x + 0.198, y - 0.1, z + 0.02, 0.014, 0.075, 0.035, 0.006), STEEL);
+    put(box(x, y + 0.268, z + 0.03, 0.12, 0.018, 0.045, 0.008), RUBBER);
+    for (let i = 0; i < 4; i++)
+      put(len3(x - (i % 2 - 0.5) * 0.35, y - ((i >> 1) - 0.5) * 0.35, z + 0.076) - 0.0085, BRASS);
+  },
+};
+const LINE = [0.17, 0.17, -0.03, 0.31, 0.2, -0.06, 0.215, -0.2, -0.05];
+
+// The tank in the hand, turning as it comes away and as the new one goes home.
+const TANK_TURNS = [[-0.14, 0.08, 0], [-0.3, 0.12, 0.25], [-0.5, 0.2, 0.55], [-0.7, 0.26, 0.8], [-0.62, 0.24, 0.62],
+  [-0.42, 0.16, 0.35], [-0.24, 0.1, 0.12]];
+// The drum in the hand, each where it is in the world: seated, then coming away to the left, its front swinging right as
+// the hand turns it. Middle of its face on the grid, how far off, then yaw, pitch and roll.
+const DRUM_TURNS = [[137.06, 100.2, 0.526, 0, 0, 0], [122, 98, 0.54, 0.1, 0.02, 0.12], [104, 94, 0.56, 0.22, 0.05, 0.28],
+  [80, 90, 0.59, 0.36, 0.09, 0.45], [62, 94, 0.61, 0.48, 0.12, 0.62], [50, 108, 0.61, 0.55, 0.08, 0.75]];
+// A picture of numbers, cropped by its place on the grid when it is packed.
+const ROWS = 122;
+function page(cel, flat) {
+  return cel.map((q) => q && {
+    red: q.k * 16 + min(15, floor(pow(max(0, +q.tone.toFixed(3) * 1.18), 0.86) * 8.4 * 2)),
+    green: floor(q.gauge * 255), blue: min(254, floor(q.warm * 127) * 2) + (flat || q.z < HAND ? 1 : 0),
+  });
+}
+const same = (p, q) => p === q || (!!p && !!q && p.red === q.red && p.green === q.green && p.blue === q.blue);
+function views() {
+  const out = {};
+  const add = (name, spec) => { out[name] = page(view(spec), !!spec.flat); };
+  add('torch', { gun: TORCH, load: TANK, at: FLAME.hip, seat: SEAT });
+  add('torchBare', { gun: TORCH, at: FLAME.hip });
+  add('torchSight', { gun: TORCH, load: TANK, at: FLAME.sight, seat: SEAT });
+  TANK_TURNS.forEach((spin, i) => add('tank' + i, { load: TANK, seat: [0, 0, 0.75], spin, fire: [0.4, 0.3, 1.2] }));
+  add('torchSide', { gun: TORCH, load: TANK, seat: SEAT, ...SIDE });
+  for (let i = 0; i < 6; i++) add('lob' + (i || ''), { gun: LAUNCHER(i / 6), load: drum(i / 6), at: LOB, seat: AXLE });
+  add('lobBare', { gun: LAUNCHER(0), at: LOB });
+  DRUM_TURNS.forEach(([x, y, z, ...spin], i) =>
+    add('drum' + i, { load: drum(0), seat: [(x - 96) / LENS * z, (54 - y) / LENS * z, z], spin }));
+  // What of the gun covers the drum in the hand: all that is nearer than its face, and all that covers it when seated.
+  const bare = view({ gun: LAUNCHER(0), at: LOB }), face = LOB[2] + AXLE[2];
+  out.lobFront = out.lobBare.map((q, i) =>
+    q && ((bare[i] && bare[i].z < face) || (out.drum0[i] && same(q, out.lob[i]))) ? q : null);
+  for (let i = 0; i < 6; i++) out['lobSight' + (i || '')] = page(aimed(i, ROWS).map((q) => q && { ...q, z: FAR }));
+  add('lobSide', { gun: LAUNCHER(0), load: drum(0), seat: AXLE, ...SIDE });
+  add('pack', { gun: PACK, at: [0, -0.02, 0], turn: [0.34, -0.12, 0], flat: 120, middle: [48, 50], fire: [2, 1, -2] });
+  // A turn of the drum is kept as the patch that differs from the drum at rest.
+  for (const name of ['lob', 'lobSight']) for (let i = 1; i < 6; i++) {
+    const [x, y, w, h] = bounds(out[name + i].map((q, j) => !same(q, out[name][j])));
+    out[name + i] = out[name + i].map((q, j) => {
+      const u = j % W - x, v = floor(j / W) - y;
+      return u >= 0 && u < w && v >= 0 && v < h ? q : null;
+    });
+  }
+  return out;
+}
+function bounds(cel) {
+  let [x0, y0, x1, y1] = [W, cel.length / W, -1, -1];
+  cel.forEach((q, i) => {
+    if (!q) return;
+    const x = i % W, y = floor(i / W);
+    [x0, y0, x1, y1] = [min(x0, x), min(y0, y), max(x1, x), max(y1, y)];
+  });
+  return [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
+}
+
+// --- The hands ---
+// A hand is rows of skin steps, -1 where it is not, and the steel hand's own steps on the same outline.
+function hands({ skin, steel, columns, colours, aim }) {
+  const sheet = (set, clip) => (set[clip] = typeof set[clip] === 'string' ? picture(set[clip]) : set[clip]);
+  const cel = (clip, i) => {
+    const p = sheet(skin, clip), q = sheet(steel, clip), n = columns[clip], x = 192 * (i % n), y = 108 * floor(i / n);
+    const gun = new Int32Array(192 * 108), hand = new Int16Array(192 * 108).fill(-1);
+    for (let j = 0; j < 192 * 108; j++) {
+      const u = x + j % 192, v = y + floor(j / 192), c = p.at(u, v), step = colours.indexOf(c);
+      if (step >= 0) hand[j] = step | (nearest(q.at(u, v), STEELS) << 4);
+      else if (c >= 0) gun[j] = channel(c).reduce((a, b) => a + b);
+    }
+    return { gun, hand };
+  };
+  // Where the gun lies on a frame, against the same frame of it at rest.
+  const lie = (gun, rest, [y0, y1], down) => {
+    let best = null;
+    for (let dy = -8; dy < down; dy++) for (let dx = -14; dx < 16; dx++) {
+      const h = min(108 - y0 - dy, y1 - y0), w = min(192 - 128 - dx, 48);
+      if (h < 8) continue;
+      let sum = 0, n = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const r = rest[(y0 + y) * 192 + 128 + x];
+        if (r) { n++; sum += abs(r - gun[(y0 + dy + y) * 192 + 128 + dx + x]); }
+      }
+      if (!best || sum / n < best[0] - 1e-9) best = [sum / n, dx, dy];
+    }
+    return best;
+  };
+  const drawn = [], known = new Map();
+  function keep(hand) {
+    const rows = Array.from({ length: 108 }, (_, y) => [...hand.slice(y * 192, y * 192 + 192)]);
+    const middle = (row) => { const on = row.flatMap((s, x) => (s >= 0 ? [x] : [])); return on.reduce((a, b) => a + b, 0) / on.length; };
+    // A forearm that runs off the bottom is carried on along its own slant, so a kick never shows its end.
+    if (rows[107].some((s) => s >= 0)) {
+      const lean = rows[99].some((s) => s >= 0) ? clamp((middle(rows[107]) - middle(rows[99])) / 8, -1, 1) : 0;
+      for (let y = 108; y < ROWS; y++) {
+        const t = lean * (y - 107), k = abs(t % 1) === 0.5 ? 2 * round(t / 2) : round(t);
+        rows.push(rows[107].map((_, x) => rows[107][x - k] ?? -1));
+      }
+    }
+    const [x, y, w, h] = bounds(rows.flat().map((s) => s >= 0));
+    if (w < 1) return [-1, 0, 0];
+    const cut = rows.slice(y, y + h).map((row) => row.slice(x, x + w)), key = w + '/' + cut.join();
+    if (!known.has(key)) { known.set(key, drawn.length); drawn.push(cut); }
+    return [known.get(key), x, y];
+  }
+  const rest = cel('Reload', 30).gun, sighted = cel('ADS', 0).gun, moves = {};
+  for (const [clip, n] of Object.entries(CLIPS)) moves[clip] = Array.from({ length: n }, (_, i) => {
+    const { gun, hand } = cel(clip, i), low = clip === 'ADS' || clip.startsWith('Aim');
+    if (!gun.some((v) => v)) return [0, 99, -1, 0, 0];
+    const [, dx, dy] = lie(gun, low ? sighted : rest, [low ? 50 : 56, low ? 74 : 76], /Raise|Lower|Sprint/.test(clip) ? 46 : 9);
+    return [dy > 30 ? 1 : dx, dy, ...keep(hand)];
+  });
+  // Under the Lobber's ladder the arm is the one the game draws under the Sanguine's sights, moved in to meet this gun.
+  const arm = new Int16Array(192 * 108).fill(-1), p = picture(aim.hands), q = picture(aim.body);
+  const [, u, v, w, h] = aim.hand.box, [, bu, bv] = aim.gun.box;
+  for (let j = 0; j < w * h; j++) {
+    const x = j % w, y = floor(j / w), X = aim.hand.at[0] + x, Y = aim.hand.at[1] + y, c = p.at(u + x, v + y);
+    if (c < 0 || X + 10 >= 192 || Y + 3 >= 108) continue;
+    const under = q.at(bu + X - aim.gun.at[0], bv + Y - aim.gun.at[1]);
+    arm[(Y + 3) * 192 + X + 10] = nearest(c, colours) | (nearest(max(0, under), STEELS) << 4);
+  }
+  return { moves, arm: [0, 0, ...keep(arm)], drawn };
+}
