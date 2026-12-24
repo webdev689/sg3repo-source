@@ -82,6 +82,6 @@ export class CrewConsole extends WallStation {
   }
 
   deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell) {
-    this.invite(ctx, screen, shell, { label: 'CREW', detail: 'STARFARERS AND STORES', symbol: squad });
+    this.invite(ctx, screen, shell, { label: 'CREW', detail: 'VESSEL STORES', symbol: squad });
   }
 }
