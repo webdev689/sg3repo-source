@@ -4,9 +4,11 @@ import {
   lastCommanderLevel,
   levelReading,
   noTitle,
+  titlesAt,
+  titleWorn,
   type CommanderProgress,
   type TitleList,
-} from '../platform/commanderCareer.ts';
+} from '../../../shared/crew/commanderCareer.ts';
 
 export function titleCaption(list?: TitleList) {
   const id = list?.current ?? noTitle;
@@ -41,38 +43,15 @@ export function commanderExperience(input?: CommanderProgress, paper = false) {
  <div class="sfProgress" role="progressbar" aria-label="Commander experience" aria-valuemin="${first}" aria-valuemax="${max}" ${reading}>${bar}</div></div>`;
 }
 
-/** Where a commander's title is kept. */
-export const titleKey = (owner: string): string => 'stargrim.title.v2.' + encodeURIComponent(owner);
-
-// A local preference never confers ownership. Recheck against the host's list
-// before restoring or displaying a selection, including on a shared device.
-export function titleList(
-  owner: string,
-  earned?: readonly number[],
-  storage: () => Pick<Storage, 'getItem' | 'setItem'> = () => localStorage,
-): TitleList {
-  const ids = [noTitle];
-  if (owner && Array.isArray(earned)) for (let id = 0; id < noTitle; id++) if (earned.includes(id)) ids.push(id);
-  const key = titleKey(owner);
-  let selected = noTitle;
-  if (ids.length > 1)
-    try {
-      const item = storage().getItem(key);
-      if (item && ids.includes(Number(item)) && String(Number(item)) === item) selected = Number(item);
-    } catch {
-      /* Private mode may disallow preferences. */
-    }
+/** The titles a commander of `level` may wear, `chosen` the one they do, and `wear` told of another. */
+export function titleList(level = firstCommanderLevel, chosen?: number, wear?: (title: number) => void): TitleList {
   const list: TitleList = {
-    ids,
-    current: selected,
+    ids: titlesAt(level),
+    current: titleWorn(chosen, level),
     select: (id) => {
-      if (!ids.includes(id)) return;
+      if (id === list.current || !list.ids.includes(id)) return;
       list.current = id;
-      try {
-        storage().setItem(key, String(id));
-      } catch {
-        /* Keep it for this menu. */
-      }
+      wear?.(id);
     },
   };
   return list;

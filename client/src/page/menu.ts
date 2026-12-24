@@ -495,17 +495,23 @@ export class Menus implements Panel {
 
   private openCrew(run: Paused): void {
     const context = pauseContext(run);
-    const kept = () => this.commanderKept();
     const book = this.crewBook({ ...run, localCrew: !run.online });
     const crew = localCrew(book.open, run.alias);
     this.unwatch = book.watch(() => this.redraw());
     // The accounts may have paid the crew since the page last read it.
     book.ask().catch(() => undefined);
     const lead = context === 'deployment' ? (run.soldier ?? (crew ? selectedStarfarer(crew, run.alias) : null)) : null;
-    const command = crew ? commandRecord(crew, run.alias) : null;
+    const [command, said] = [crew ? commandRecord(crew, run.alias) : null, crewSaid(book.open)];
     const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
-    const [banner, titles] = [personalBanner(run.alias, grants, kept), titleList(run.alias, run.earnedTitles, kept)];
-    const said = crewSaid(book.open);
+    const banner = personalBanner(run.alias, grants, () => this.commanderKept());
+    // The card keeps what the commander puts on, as it may be drawn again before the game's next word.
+    const wear = (choice: Choice, worn: Partial<Paused>) => {
+      this.choose(choice);
+      if (this.paused) this.paused = { ...this.paused, ...worn };
+    };
+    const titles = titleList(run.commanderProgress?.level, run.title, (title) =>
+      wear({ kind: 'wearTitle', title }, { title }),
+    );
     this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles, said);
     if (!run.anonymous)
       wireCommander(
@@ -515,8 +521,8 @@ export class Menus implements Panel {
         titles,
         run.canDress
           ? (outfit, headset, trying) => {
-              this.choose({ kind: 'wardrobe', outfit, headset, trying });
-              if (!trying) this.paused = { ...run, commanderLook: { ...run.commanderLook, outfit, headset } };
+              const commanderLook = { ...run.commanderLook, outfit, headset };
+              wear({ kind: 'wardrobe', outfit, headset, trying }, trying ? {} : { commanderLook });
             }
           : undefined,
       );

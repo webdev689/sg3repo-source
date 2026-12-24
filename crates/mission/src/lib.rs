@@ -55,6 +55,7 @@ pub mod route;
 pub mod run;
 mod script;
 mod second_wind;
+pub mod soldier;
 pub mod sortie;
 mod specimen;
 pub mod squad;

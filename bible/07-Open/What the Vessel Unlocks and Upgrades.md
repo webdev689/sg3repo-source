@@ -17,7 +17,3 @@ Still to say:
 - **The Alloy on a mission** ([[Alloy Is Found Only on Missions, by Hand]]): what it looks like, and where it lies.
   Claude suggests a few cases for each mission, away from the shortest way through. How much there is and who gets it
   are settled ([[Missions Pay as Helldivers 2's Do]]).
-- **The hangar's vehicles**: which vehicles a commander can have, and how they get one. The prototype shows a six-wheel
-  rover and a cargo tug.
-- **Commander mastery**: what leveling it up at the console asks of the player. The [[Game Design]] has one mastery
-  track per weapon model, which makes a replacement of that model progress faster; how much faster is its Q24.

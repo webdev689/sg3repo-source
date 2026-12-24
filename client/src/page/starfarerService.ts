@@ -1,20 +1,15 @@
 // The record in the pause panel and the expanded ID share the same evidence.
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { serviceProgress, trainingSlots } from '../../../shared/crew/serviceRank.ts';
+import type { ServiceReadings } from '../platform/fieldSoldier.ts';
 import type { PortraitCondition } from './starfarerArt.ts';
 
 export const plainText = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-export interface Readings extends PortraitCondition {
+export interface Readings extends PortraitCondition, Partial<ServiceReadings> {
   readonly fieldTeam?: string;
-  stamina: number;
-  maxStamina?: number;
-  lowHp?: boolean;
-  damage?: number;
-  healed?: number;
-  downs?: number;
-  wind?: string;
+  readonly stamina: number;
 }
 
 /** Each segment is one service point in the current grade. Promotions settle at debrief. */

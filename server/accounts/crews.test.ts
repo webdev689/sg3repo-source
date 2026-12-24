@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CrewOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner, type CommanderFile } from '../../shared/crew/crewOwner.ts';
 import { gearDesk } from '../../shared/crew/gearDesk.ts';
 import { marketKey } from '../../shared/crew/market.ts';
 import { marketDesk } from '../../shared/crew/marketDesk.ts';
+import { diagnose, HEALS } from '../../shared/crew/medical.ts';
+import { quarters } from '../../shared/crew/quarters.ts';
 import { inspectRecruitBoard } from '../../shared/crew/recruitDesk.ts';
 import { economy, type Roster } from '../../shared/crew/recruitRoster.ts';
+import { SORTIES_MOST, sortieOf } from '../../shared/crew/sortie.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
@@ -107,6 +111,28 @@ test('a page sets no price: free offers it was not given, and orders from outsid
   for (const slot of [undefined, 4, '0']) assert.equal((await crew(undefined, slot ?? null)).status, 400);
 });
 
+test('a level of mastery is claimed aboard, outside the city, and paid for once', async () => {
+  const { crew, clock, save } = await world();
+  const first = (await crew()).body['crew'];
+  clock.now += PLACE_MS + 1;
+  const page = (body: unknown) => () => ({ getItem: () => body as string, setItem: () => undefined });
+  const claim = (body: unknown): CrewOrder => {
+    const { revision, guns } = gearDesk(page(body), 'Mariner')!;
+    return { desk: 'mastery', order: { revision, variant: guns[0]!.variant } };
+  };
+  assert.match(String((await crew(claim(first))).body['refused']), /needs 100 more XP/, 'the opening teaches none');
+  await save({ ...file, haul: { bank: { credits: 426 + 130 } } });
+  const paid = (await crew()).body['crew'];
+  const order = claim(paid);
+  const { status, body } = await crew(order);
+  assert.deepEqual([status, body['refused'], wallet(body['crew'])], [200, null, wallet(paid) - 10]);
+  assert.deepEqual(gearDesk(page(body['crew']), 'Mariner')!.guns[0]!.mastery, { level: 1, xp: 30 });
+  const again = (await crew(order)).body;
+  assert.match(String(again['refused']), /changed/, 'the same one sent twice');
+  assert.equal(again['crew'], body['crew']);
+  assert.match(String((await crew(claim(body['crew']))).body['refused']), /needs 170 more XP/);
+});
+
 test('gear is handed out aboard, outside the city, and never made', async () => {
   const { crew, hiring, arming, clock } = await world();
   const two = (await crew(hiring((await crew()).body['crew']))).body['crew'];
@@ -118,6 +144,53 @@ test('gear is handed out aboard, outside the city, and never made', async () => 
   assert.equal(wallet(armed), wallet(two));
   const nothing = { desk: 'gear', order: { revision: '', id: 's1-1' } };
   assert.equal((await crew(nothing)).status, 400);
+});
+
+test('what a file says of a mission is settled once, and a drill is learned aboard, outside the city', async () => {
+  const { crew, save, clock } = await world();
+  const page = (body: unknown) => () => ({ getItem: () => body as string, setItem: () => undefined });
+  const [lead] = (JSON.parse((await crew()).body['crew'] as string) as Roster).soldiers;
+  clock.now += PLACE_MS + 1;
+  const { id, call, name } = lead!;
+  const who = { id, call, name, status: 'carried', maxHp: 100, damage: 140, downs: 1, kills: 2, rescued: [] } as const;
+  const sent = { ...who, lastStand: false, cause: 'fire', site: '' };
+  const mission = Array.from({ length: 500 }, (_none, each) => `m${each}`).find(
+    (each) => diagnose(sent, [], each).outcome === 'injured',
+  )!;
+  const sortie = { ...{ id: mission, at: clock.now, place: 'Relay', objective: 'Clear the route' } };
+  await save({ ...file, sorties: [{ ...sortie, primary: true, credits: 0, team: [sent] }] });
+  const settled = (await crew()).body['crew'];
+  const [bunk] = quarters(page(settled), 'Mariner')!.bunks;
+  assert.deepEqual([bunk!.injury, bunk!.recoveryUntil], ['Burn', clock.now + HEALS]);
+  assert.equal((await crew()).body['crew'], settled, 'read again, nothing more');
+  assert.ok(bunk!.slots > 0);
+  const { revision } = gearDesk(page(settled), 'Mariner')!;
+  const order: CrewOrder = { desk: 'quarters', order: { kind: 'train', revision, id, drills: ['Movement'] } };
+  const { status, body } = await crew(order);
+  assert.deepEqual([status, body['refused']], [200, null]);
+  assert.deepEqual(quarters(page(body['crew']), 'Mariner')!.bunks[0]!.drills, ['Movement']);
+  assert.match(String((await crew(order)).body['refused']), /changed/, 'the same one sent twice');
+  assert.equal((await crew({ desk: 'quarters', order: { ...order.order, drills: ['Rest'] } })).status, 400);
+});
+
+test('the most missions a file keeps, with four in each, are no more than the rules carry in a save', () => {
+  const ids = ['a', 'b', 'c', 'd'].map((each) => each.repeat(13));
+  const words = { call: 'W'.repeat(12), name: 'N'.repeat(24), cause: 'C'.repeat(20), site: 'right leg' };
+  const counts = { status: 'standing', maxHp: 110, damage: 2340.25, downs: 9, kills: 1888, lastStand: false };
+  const team = ids.map((id) => ({
+    id,
+    ...words,
+    ...counts,
+    limb: 'right leg',
+    rescued: ids.filter((one) => one !== id),
+  }));
+  const told = { place: 'P'.repeat(32), objective: 'O'.repeat(48), primary: true, credits: 9999 };
+  const one = { id: 'm'.repeat(24), at: 1_766_600_000_000, ...told, team };
+  assert.ok(sortieOf(one));
+  const most = JSON.stringify(Array.from({ length: SORTIES_MOST }, () => one));
+  const rules = readFileSync(new URL('../../crates/mission/src/profile.rs', import.meta.url), 'utf8');
+  const carried = Number(/SORTIES_MOST: usize = ([\d_]+)/.exec(rules)![1]!.replaceAll('_', ''));
+  assert.ok(most.length <= carried, `${most.length} bytes of ${carried}`);
 });
 
 test("a crew goes with its commander, whose slot's next one starts with none of it", async () => {

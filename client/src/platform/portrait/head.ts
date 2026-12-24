@@ -281,7 +281,7 @@ function cap(r: Rect, id: number) {
 
 /** The returned canvas belongs to this look. Copy it before requesting another pose of the same look. */
 export function portrait(config: Config, time = 0, talking = false, spoken?: number, condition?: Condition) {
-  const wound = injury(condition?.p.hp ?? 100);
+  const wound = condition ? injury(condition.p.hp, condition.soldier?.maxHp) : null;
   const mood = condition ? portraitMood(condition) : 'ready';
   const o = style(config),
     t = Math.max(0, Math.floor(time * 16) / 16);

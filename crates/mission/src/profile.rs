@@ -156,9 +156,16 @@ pub struct Profile {
     /// What the commander bought to wear besides what they start with: headwear, then outfits, as the look's last two
     /// parts index them, a bit each.
     pub bought: [u32; 2],
+    /// The title the commander chose to wear, by its number, 0 for none.
+    pub title: u32,
     /// Personal equipment and supplies, kept separate until extraction.
     pub haul: Haul,
+    /// The last missions they flew, as the JSON whoever ran them wrote: their crew alone reads it. Empty for none.
+    pub sorties: String,
 }
+
+/// The most of `sorties` a file keeps, in bytes, so that it stays within the 12 KB an account holds.
+pub(crate) const SORTIES_MOST: usize = 4_500;
 
 impl Profile {
     /// `newFile()`.
@@ -186,7 +193,9 @@ impl Profile {
             vault_frags: None,
             boost_pack: false,
             bought: [0; 2],
+            title: 0,
             haul: Haul::default(),
+            sorties: String::new(),
         }
     }
 
@@ -277,6 +286,9 @@ impl Profile {
             }
             out.close("}");
         }
+        if self.title != 0 {
+            out.whole("title", self.title);
+        }
         if let Some(frags) = self.vault_frags {
             out.whole("vaultFrags", frags);
         }
@@ -284,6 +296,9 @@ impl Profile {
             out.whole("soldierServicePoints", self.soldier_service_points);
         }
         self.haul.write(out);
+        if !self.sorties.is_empty() {
+            out.copy("sorties", &self.sorties);
+        }
         out.close("}");
     }
 }
@@ -343,6 +358,7 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
         let kept = raw.get("wardrobe").and_then(|wardrobe| wardrobe.get(name)).and_then(unsigned);
         *pieces = kept.unwrap_or(0) & ((1 << count) - 1);
     }
+    file.title = bounded(raw.get("title"), 255);
     // A file from when every piece was free may name one its commander does not have.
     if !file.has_headwear(file.look[5]) {
         file.look[5] = 0;
@@ -361,6 +377,13 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     }
     if let Some(haul) = raw.get("haul") {
         file.haul = Haul::read(haul, crate::steps::in_field(file.save));
+    }
+    if let Some(flown @ Value::Array(_)) = raw.get("sorties") {
+        let mut text = Text::default();
+        Writer::new(&mut text).value("", flown);
+        if text.0.len() <= SORTIES_MOST {
+            file.sorties = text.0;
+        }
     }
     Some(file)
 }

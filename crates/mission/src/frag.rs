@@ -77,7 +77,10 @@ impl Run {
         let across = -((x - me.x) * libm::cos(yaw) + (z - me.z) * libm::sin(yaw));
         let vx = along * libm::sin(yaw) + across * libm::cos(yaw) + me.vx * 0.23;
         let vz = -along * libm::cos(yaw) + across * libm::sin(yaw) + me.vz * 0.23;
-        let born = t - self.act + FRAG_RELEASE_AT;
+        // The tick that finds the hand open is a little past the moment it opened.
+        let late = (self.act - FRAG_RELEASE_AT) / self.quickness();
+        self.act = FRAG_RELEASE_AT + late;
+        let born = t - late;
         self.frag = Some(Frag {
             x,
             y,

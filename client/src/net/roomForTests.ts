@@ -15,21 +15,29 @@ export const welcome = (player: number) =>
 /** The room's word that these are there, all at `when` by their own clocks, and whose `vessel` it is. */
 export const people = (
   when: number,
-  there: readonly { player: number; name: string; account?: string; pledge?: string; x: number }[],
-  vessel?: { name: string; livery: number; pledge?: string; modules?: number; planet?: string },
+  there: readonly {
+    player: number;
+    name: string;
+    account?: string;
+    pledge?: string;
+    x: number;
+    level?: number;
+    title?: number;
+  }[],
+  vessel?: { name: string; livery: number; pledge?: string; modules?: number; hangar?: number; planet?: string },
 ) =>
   sent(FromRoomBody.People, (builder) => {
-    const each = there.map(({ player, name, account, pledge, x }) => {
+    const each = there.map(({ player, name, account, pledge, x, level = 1, title = 0 }) => {
       const username = account ? builder.createString(account) : 0;
       const [called, pledged] = [builder.createString(name), pledge ? builder.createString(pledge) : 0];
       const look = Person.createLookVector(builder, [1, 0, 2, 0, 3, 1, 4]);
-      return Person.createPerson(builder, player, called, pledged, when, x, 5, 0, true, look, username);
+      return Person.createPerson(builder, player, called, pledged, when, x, 5, 0, true, look, username, level, title);
     });
     const all = People.createPeopleVector(builder, each);
     const mark = vessel?.pledge ? builder.createString(vessel.pledge) : 0;
     const [ship, planet] = [vessel?.name ?? '', vessel?.planet ?? 'Raum'].map((text) => builder.createString(text));
-    const { livery = 0, modules = 0 } = vessel ?? {};
-    const flown = vessel && Vessel.createVessel(builder, ship!, livery, mark, modules, planet!);
+    const { livery = 0, modules = 0, hangar = 0 } = vessel ?? {};
+    const flown = vessel && Vessel.createVessel(builder, ship!, livery, mark, modules, hangar, planet!);
     People.startPeople(builder);
     People.addPeople(builder, all);
     if (flown) People.addVessel(builder, flown);

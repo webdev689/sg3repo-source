@@ -56,6 +56,26 @@ test('the recruits who hold Second Wind are the ones the rules let regain health
   assert.deepEqual(held, [9, 18, 40, 43, 50, 60, 75, 78, 95, 116, 127, 135, 139, 165, 177, 195]);
 });
 
+test('the rules draw the same traits for an opening recruit as the page shows', () => {
+  // `soldier_tests.rs` holds the same list.
+  const drawn: [number, string][] = [
+    [1, 'C3'],
+    [2, 'T6 C4'],
+    [3, 'F4 T2 C1'],
+    [4, 'F4 C5'],
+    [5, 'H4 F3 T2 C1'],
+    [6, 'F5 C5'],
+    [7, 'F6 T1 C4'],
+    [42, 'F5'],
+    [77777, 'H1 T5'],
+    [4294967285, 'H4 F5 T5 C6'],
+  ];
+  for (const [seed, ids] of drawn) {
+    const { soldier } = fieldIdentity({ ...pilot, intro: { seed } });
+    assert.equal(soldier?.traits.map((trait) => trait.id).join(' '), ids);
+  }
+});
+
 test('only personal eliminations travel with the field ID across pauses and retries', () => {
   const initial = fieldIdentity(pilot);
   const seen = (kills: number) => fieldIdentity({ ...pilot, intro: { seed: pilot.intro.seed, kills } });

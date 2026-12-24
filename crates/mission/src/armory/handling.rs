@@ -1,8 +1,9 @@
 //! The R5 range's trigger, charge, ballistics and foundry rules, stepped by the mission's fixed clock.
 
+use super::perks::Perk;
 use super::{Firearm, Loadout, MAGAZINE, SUPPLY};
 use crate::maths::{max, min, unit};
-use crate::parts::{Action, Status};
+use crate::parts::Action;
 use crate::run::Run;
 use crate::tables::{Gun, Kind};
 use crate::tick::DT;
@@ -15,6 +16,9 @@ pub(crate) struct Shot {
     aimed: bool,
     previous: u32,
     streak: u32,
+    /// Weak points hit in a row before it, and what it does against its frame's own damage.
+    precise: u32,
+    bite: f64,
 }
 
 impl Firearm {
@@ -32,13 +36,14 @@ impl Firearm {
 
     /// Deadlines stay anchored to the preceding deadline, including the two follow-up shots of a burst.
     /// A delayed press after an idle period starts a fresh clock rather than banking missed shots.
-    fn trigger(&mut self, kit: Loadout, now: f64) -> bool {
+    fn trigger(&mut self, kit: Loadout, now: f64, rate: f64) -> bool {
+        let interval = kit.arms().interval / rate;
         if self.queue > 0 {
             if now + 1e-6 < self.next_round {
                 return false;
             }
             self.queue -= 1;
-            self.next_round += kit.arms().interval;
+            self.next_round += interval;
         } else {
             let available = self.rounds(kit).min(self.total(kit));
             if !self.ready(now) || available == 0 {
@@ -46,9 +51,9 @@ impl Firearm {
             }
             let start = if now - self.next >= DT { now } else { self.next };
             let burst = if kit.variant == 1 { 3 } else { 1 };
-            self.next = start + 60. * f64::from(burst) / f64::from(kit.stats().rpm);
+            self.next = start + 60. * f64::from(burst) / (f64::from(kit.stats().rpm) * rate);
             self.queue = burst.min(available) - 1;
-            self.next_round = start + kit.arms().interval;
+            self.next_round = start + interval;
         }
         self.supply -= SUPPLY / kit.stats().capacity;
         self.magazine -= MAGAZINE / kit.stats().mag;
@@ -100,8 +105,12 @@ impl Run {
             self.armory_reload(kit.foundry);
             return None;
         }
+        let steadiness = self.steadiness(self.aim > 0.5);
+        let ([poise, settle], bite, rate) = (self.poise(kit), self.power(kit), self.rate(kit));
         let state = &mut self.firearm;
-        if !state.trigger(kit, self.t) {
+        // The first shot out of a sprint is due as the gun comes up, not at the tick that finds it up.
+        state.next = max(state.next, self.service.up);
+        if !state.trigger(kit, self.t, rate) {
             return None;
         }
         let pressure = if kit.foundry == Gun::Jovian { state.pressure(kit, self.t) } else { 0. };
@@ -109,16 +118,23 @@ impl Run {
         let moving = self.player.vx.abs() + self.player.vz.abs() > 0.05;
         let elapsed = state.shot.map_or(0., |at| self.t - at);
         let recoil = max(0., state.recoil - elapsed * 2.2);
-        let spread =
-            (if aimed { 0.35 } else { 1. }) * (1. + recoil) * (if moving { 1.28 } else { 1. }) * (1. - 0.45 * pressure);
+        let spread = (if aimed { 0.35 } else { 1. })
+            * (1. + recoil)
+            * (if moving { 1.28 } else { 1. })
+            * (1. - 0.45 * pressure)
+            * steadiness
+            * poise;
         let shot = Shot {
             kit,
             spread,
             aimed,
             previous: state.target,
             streak: if self.t < state.until { state.resonance } else { 0 },
+            precise: state.edge.precise,
+            bite,
         };
-        state.recoil = min(1.8, recoil + 0.36 * (1. - 0.35 * pressure));
+        state.edge.precise = 0;
+        state.recoil = min(1.8, recoil + 0.36 * self.soldier.recoil() * settle * (1. - 0.35 * pressure));
         state.resonance = 0;
         state.shot = Some(self.t);
         state.fired_current = true;
@@ -148,6 +164,9 @@ impl Run {
         if hits == 0 {
             return None;
         }
+        if critical > 0 && self.perk(Perk::Deadeye) {
+            self.firearm.edge.precise = (shot.precise + 1).min(4);
+        }
         let foe = &mut self.host[index];
         let mut scale = 1. - 0.65 * unit(relative - 1.);
         if shot.kit.foundry == Gun::Saturnian {
@@ -164,19 +183,20 @@ impl Run {
             && foe.stagger.is_none_or(|at| self.t - at >= 1.75)
         {
             foe.stagger = Some(self.t);
-            if foe.status == Status::Attack {
-                if let Some(mut rifle) = foe.rifle {
-                    rifle.lower(foe, 0.);
-                    foe.rifle = Some(rifle);
-                } else {
-                    foe.status = Status::Idle;
-                    foe.age = 0.;
-                    foe.wind = false;
-                    foe.dealt = false;
-                }
-            }
+            foe.interrupt();
         }
         let power = f64::from(stats.damage) * (f64::from(hits) + 0.5 * f64::from(critical)) / f64::from(pellets);
-        Some(power * scale)
+        Some(power * scale * shot.bite)
+    }
+
+    /// A round of the fitted primary lands on `index` with `power` of the armory's points left.
+    pub(crate) fn armory_strike(&mut self, index: usize, gun: Gun, power: f64, part: Option<usize>, at: [f64; 3]) {
+        let foe = &self.host[index];
+        let (stood, x, z) = (foe.hp > 0., foe.x, foe.z);
+        let dmg = crate::outgoing::mission_damage(foe, power * self.executes(index));
+        self.bullet_hit(index, gun, dmg, part, at);
+        if stood && self.host[index].hp <= 0. {
+            self.direct_kill(x, z);
+        }
     }
 }

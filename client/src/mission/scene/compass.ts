@@ -27,6 +27,8 @@ export interface Waypoint {
   threat?: 'boss' | 'contact';
   /** One of the squad is down there. */
   aid?: boolean;
+  /** The nearest known rounds, for whoever keeps count. */
+  supply?: boolean;
 }
 
 const degrees = 180 / Math.PI;
@@ -36,6 +38,15 @@ const half = 136;
 const span = half - 14;
 const spacing = 18;
 const extent = 94;
+
+/** Whoever keeps count is shown the nearest known rounds once theirs run low. */
+function supply({ p, soldier, dead }: Run): Waypoint[] {
+  if (!soldier?.supply || dead) return [];
+  const [x, z] = soldier.supply;
+  const [dx, dz] = [x - p.x, p.z - z];
+  const distance = Math.ceil(Math.hypot(dx, dz));
+  return [{ id: 0, focus: false, progress: 0, supply: true, bearing: Math.atan2(dx, dz), distance }];
+}
 
 export function navigation(run: Run, target = -1, drill = false) {
   const { step: s, p, sites, thrown, age } = run;
@@ -48,7 +59,7 @@ export function navigation(run: Run, target = -1, drill = false) {
   const clear = !live.length;
   const waypoints: Waypoint[] = [];
   let ready = false;
-  const result = () => ({ pending, current, ready, waypoints, live, boss });
+  const result = () => ({ pending, current, ready, waypoints: [...waypoints, ...supply(run)], live, boss });
   if (rescueStep(run) || firstContact(run) || run.dead || s === 'orbit') return result();
   if (missionOf(run)) {
     waypoints.push(...missionPins(run, target), ...squadPins(run));
@@ -151,7 +162,7 @@ export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly
   const center = Math.round(384 + (e.l + e.r) / 2);
   const room = Math.min(center - 231 - e.l, 546 + e.r - center);
   const marks = pins(yaw, waypoints);
-  const nearest = Math.min(...marks.map((mark) => mark.distance));
+  const nearest = Math.min(...marks.map((mark) => (mark.supply ? Infinity : mark.distance)));
   ctx.save();
   ctx.translate(center, e.t);
   ctx.scale(clamp(room / half, 0.5, 1), 1);
@@ -191,14 +202,24 @@ export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly
   ctx.globalAlpha = 1;
   // The sight index and each pin stay within one 20-pixel band.
   let sight = white;
-  for (const { x, stem, turn, id, letter, side, focus, threat, aid, distance } of marks) {
-    const tone = letter ? inkOf(side ?? null) : threat ? '#ff7769' : aid ? white : focus ? '#85f8db' : amber;
+  for (const { x, stem, turn, id, letter, side, focus, threat, aid, supply: rounds, distance } of marks) {
+    const tone = letter
+      ? inkOf(side ?? null)
+      : threat
+        ? '#ff7769'
+        : aid
+          ? white
+          : rounds
+            ? '#9edaff'
+            : focus
+              ? '#85f8db'
+              : amber;
     // The tail stands on the true bearing, also where two pins have parted.
     if (!turn) fill(stem, 29, 1, 3, tone);
     if (Math.abs(stem) < 2) sight = tone;
     compassPin(ctx, x, 22, tone, {
       ...{ id: letter ?? id, framed: focus, threat: !!threat, aid: !!aid },
-      hollow: !focus && !aid && (letter ? side !== 'ours' : distance > nearest),
+      hollow: !focus && !aid && !rounds && (letter ? side !== 'ours' : distance > nearest),
     });
     if (turn && x === turn * span) {
       for (let y = -3; y <= 3; y++) fill(x + turn * (13 - Math.abs(y)) - 1, 22 + y, 2, 1, tone);

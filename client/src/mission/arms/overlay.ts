@@ -186,7 +186,8 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
   const gun = panelGun(s.gun, s.armory),
     alt = panelGun(s.secondary, s.armory),
     age = s.age || 0,
-    hp = clamp(s.hp ?? 100, 0, 100);
+    { maxHp = 100, maxStamina = 100 } = s,
+    hp = clamp(s.hp ?? maxHp, 0, maxHp);
   const shooting = s.action === 'fire' && age < (gun?.interval || 0.32);
   const aim = !s.blade && s.aim > 0.5 && s.action !== 'reload' && s.action !== 'throw' && s.action !== 'frag';
   const l: Layout = pilot
@@ -231,10 +232,11 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
     stowed: !!s.blade,
     time: (s.time || 0) * 1000,
     hp,
-    maxHp: 100,
-    lagHp: clamp(s.lagHp ?? hp, 0, 100),
-    stamina: clamp(s.stamina ?? 100, 0, 100),
-    maxStamina: 100,
+    maxHp,
+    lagHp: clamp(s.lagHp ?? hp, 0, maxHp),
+    stamina: clamp(s.stamina ?? maxStamina, 0, maxStamina),
+    maxStamina,
+    counted: !!s.counted,
     exhausted: s.tired ?? s.stamina === 0,
     slots: heavy ? [other, active] : [active, other],
     slot: +heavy,

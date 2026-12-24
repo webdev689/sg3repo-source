@@ -22,6 +22,8 @@ import type { City, Person } from '../gpu/raumData.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import { raumDraw } from '../gpu/raumDraw.ts';
 import { approach, fade, lens, type View } from '../gpu/raumPath.ts';
+import type { Here } from '../net/wire.ts';
+import { noTitle } from '../../../shared/crew/commanderCareer.ts';
 import { HOME_TIMING, type HomeFrame } from './homeInput.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
@@ -173,7 +175,7 @@ export interface CourtPresence {
   readonly selfId: string;
   roster(): Parameters<CourtActors['figures']>[0];
   /** Where the commander is, each frame drawn from their landing until they leave. */
-  stands(here: { x: number; z: number; yaw: number; walking: boolean; look: NonNullable<HomeFrame['look']> }): void;
+  stands(here: Omit<Here, 'when'>): void;
   /** Each frame of the visit, where the commander stands `still` behind a menu. */
   frame(still: boolean): void;
   leave(): void;
@@ -262,7 +264,14 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     }
     if (t >= HOME_TIMING.skip && frame.departure === undefined && frame.look) {
       const { x, z, yaw } = player;
-      presence?.stands({ x, z, yaw, walking: x !== before.x || z !== before.z, look: frame.look });
+      presence?.stands({
+        x,
+        z,
+        yaw,
+        walking: x !== before.x || z !== before.z,
+        look: frame.look,
+        title: frame.title ?? noTitle,
+      });
     }
     const people = crowd.sample(t, scene.sight, awake ? player : undefined);
     const near = people

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { hangarOf } from '../../../shared/crew/hangar.ts';
 import { ordnance, ordnanceKinds, RANK_ALLOY, rankOf } from './ordnance.ts';
 import { LEVEL_ALLOY, levelsOf, tiersOf, withLevel } from './vesselModules.ts';
 
@@ -58,4 +59,13 @@ test('a file’s levels are read two bits each, and a rank never past what there
     ),
     0,
   );
+});
+
+test('every vehicle on the list has its own place in the hangar, and nothing else has one', () => {
+  const parked = ordnance.filter(({ id }) => hangarOf({ [id]: 1 }));
+  assert.deepEqual(
+    parked,
+    ordnance.filter(({ kind }) => kind === 'vehicles'),
+  );
+  assert.equal(new Set(parked.map(({ id }) => hangarOf({ [id]: 1 }))).size, parked.length);
 });

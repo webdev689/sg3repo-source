@@ -380,12 +380,8 @@ impl Run {
     pub(crate) fn resupply(&mut self, x: f64, z: f64) {
         self.resupply_primary(crate::armory::SUPPLY);
         self.frags = self.supplies.frags();
-        let me = &mut self.player;
-        if me.hp < 100. {
-            self.repair = self.t;
-            self.amount = Some(libm::ceil(min(40., 100. - me.hp)));
-            me.hp = min(100., me.hp + 40.);
-            me.lag = max(me.lag, me.hp);
+        if self.wounded() {
+            self.restore(self.soldier.cartridge());
         }
         if self.stage.lent {
             self.issue_patches();

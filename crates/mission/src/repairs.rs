@@ -11,9 +11,8 @@ use crate::utilities::{Contact, Mechanical, RepairTool};
 
 /// From how near a hull it reaches, metres.
 pub(crate) const REACH: f64 = 2.1;
-/// Seconds the cutter spins up before it mends, and the ticks they are.
+/// Seconds the cutter spins up before it mends.
 const BRACE: f64 = 0.35;
-const BRACED: u32 = 21;
 /// The share of a hull it mends in a second.
 const RATE: f64 = 0.055;
 /// Seconds it stays in the hand once the hold ends.
@@ -52,12 +51,13 @@ impl Carried {
         self.working || self.rest < LOWERS
     }
 
-    fn turn(&mut self, working: bool) {
+    /// A tick of the hand, `brace` seconds of which it takes to spin up.
+    fn turn(&mut self, working: bool, brace: f64) {
         if working {
             self.advance = if self.working { self.advance + DT } else { DT };
             self.rest = 0.;
             self.spin += DT * (0.35 + 2.17 * ease(self.advance / 0.33));
-            self.braced = unit(self.braced + DT / BRACE);
+            self.braced = unit(self.braced + DT / brace);
         } else {
             self.rest = if self.working { DT } else { self.rest + DT };
             let left = max(0., 1. - self.rest / 0.36);
@@ -93,13 +93,15 @@ impl Run {
             Contact { target: Mechanical::Vehicle(car.id), hp: &mut car.hp, max_hp }
         });
         let full = contact.as_ref().map_or(0., |contact| contact.max_hp);
-        let _ = carried.tool.tick(self, contact, BRACED, full * RATE);
+        let brace = BRACE * self.soldier.utility_time();
+        let ticks = libm::round(brace / DT) as u32;
+        let _ = carried.tool.tick(self, contact, ticks, full * RATE / self.soldier.repair_time());
         self.vehicles = cars;
         let was = carried.working;
         if target.is_some() {
             carried.target = target;
         }
-        carried.turn(target.is_some());
+        carried.turn(target.is_some(), brace);
         if was != carried.working {
             self.sound(if was { "utility.stop" } else { "utility.start" });
         }
@@ -113,7 +115,7 @@ impl Run {
     /// True when it wrote.
     pub(crate) fn write_tool(&self, out: &mut Writer<'_>) -> bool {
         let Some(carried) = self.tool else { return false };
-        let heals = self.player.hp < 100. && self.profile.haul.field.medkit.iter().any(|&count| count > 0);
+        let heals = self.wounded() && !self.steel() && self.profile.haul.field.medkit.iter().any(|&count| count > 0);
         if !carried.raised() && (heals || self.patch.is_some()) {
             return false;
         }

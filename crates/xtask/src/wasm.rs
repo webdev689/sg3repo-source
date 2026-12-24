@@ -11,7 +11,7 @@ use std::process::Command;
 /// change that drags in formatting or panics' messages shows at once. The room's holds the mission's rules, as it
 /// steps each player's run. Both hold the missions', some 55 KB of them, a Company's on one, some 80 KB, and the
 /// vehicles', some 45 KB.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 900_000), ("mission-wasm", "mission", 900_000)];
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 950_000), ("mission-wasm", "mission", 950_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

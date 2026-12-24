@@ -52,6 +52,9 @@ macro_rules! own {
 
 own! {
     seat: usize,
+    soldier: crate::soldier::Soldier,
+    service: crate::soldier::Service,
+    well: Option<crate::foes::well::Well>,
     profile: Profile,
     options: Options,
     act: f64,
@@ -422,7 +425,7 @@ impl Run {
             }
         }
         self.look_to(input.look);
-        self.act += DT;
+        self.act += DT * self.quickness();
         self.wear_off();
         let held = &self.burdened(&input.held);
         self.motion(DT, held);
@@ -442,6 +445,7 @@ impl Run {
         if self.frag.is_some() {
             self.update_frag();
         }
+        self.tend_well(DT);
         self.carry_noise();
     }
 

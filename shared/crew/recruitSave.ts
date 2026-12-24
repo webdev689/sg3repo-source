@@ -1,6 +1,7 @@
 // The local portable save stays in the commander's original Studio slot. Check
 // every relationship the desk uses before allowing a write, including loans.
 import { commandRecord } from './commandRecord.ts';
+import { masteryLevels } from './mastery.ts';
 import { presetId } from './marketBanners.ts';
 import { factions } from './portrait.ts';
 import { defaults, style } from './look.ts';
@@ -118,6 +119,9 @@ function validate(crew: Roster, commander: string) {
   check(
     row(crew.mastery) &&
       Object.values(crew.mastery).every((value) => !invalidCount(value)) &&
+      (crew.mastered === undefined ||
+        (row(crew.mastered) &&
+          Object.values(crew.mastered).every((level) => !invalidCount(level, masteryLevels.length)))) &&
       Array.isArray(crew.guns) &&
       Array.isArray(crew.candidates) &&
       Array.isArray(crew.squad),
@@ -174,6 +178,12 @@ function decode(raw: string, commander: string): Roster {
       check(typeof value !== 'number' || Number.isFinite(value));
       return value;
     }) as Roster;
+    // What the debrief fills in, for a crew file from before it.
+    crew.memorial ??= [];
+    for (const person of crew.soldiers) {
+      person.memories ??= [];
+      person.injuries ??= {};
+    }
     validate(crew, commander);
     return crew;
   } catch {

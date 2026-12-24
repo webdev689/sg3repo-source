@@ -158,6 +158,7 @@ test('a crew may have no weapon salvage or zero closed operations', () => {
     active: 0,
     berths: 8,
     reports: [],
+    missions: 0,
     wins: 0,
     kills: 0,
     rescues: 0,

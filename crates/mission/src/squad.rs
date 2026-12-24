@@ -272,7 +272,7 @@ impl Run {
     }
 
     /// Everyone on the mission, down or not: where they are and whether they stand. Whoever is not there is far off.
-    fn soldiers(&self) -> [([f64; 2], bool); MOST + 1] {
+    pub(crate) fn soldiers(&self) -> [([f64; 2], bool); MOST + 1] {
         let mut all = [([f64::MAX; 2], false); MOST + 1];
         all[0] = ([self.player.x, self.player.z], !self.fallen() && !self.dead);
         if let Some(squad) = &self.squad {

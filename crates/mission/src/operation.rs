@@ -228,6 +228,7 @@ impl Run {
     }
 
     pub(crate) fn work_operation(&mut self, held: bool, dt: f64) {
+        let dt = dt / self.soldier.repair_time();
         self.with_operation(|operation, run| match operation {
             Operation::Hold(hold) => hold.work(run, held, dt),
             Operation::Sortie(sortie) => sortie.work(run, held, dt),

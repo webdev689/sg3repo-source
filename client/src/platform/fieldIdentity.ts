@@ -4,6 +4,7 @@ import { starfarerLook } from '../../../shared/crew/portrait.ts';
 import { style, type Field } from '../../../shared/crew/look.ts';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
+import type { FieldSoldier } from '../../../shared/fieldSoldier.ts';
 
 interface Pilot {
   readonly alias: string;
@@ -14,6 +15,8 @@ interface Pilot {
   readonly drill?: boolean;
   /** Who the player is on a mission. */
   readonly pilot?: Starfarer;
+  /** The drill's own trial of a bionic hand. */
+  readonly steel?: boolean;
 }
 
 interface FieldIdentity {
@@ -21,6 +24,12 @@ interface FieldIdentity {
   readonly call: string;
   readonly look: Pilot['look'];
   readonly soldier: Starfarer | null;
+}
+
+/** The hand on the gun: metal for whoever has a bionic arm, else of the soldier's skin. */
+export function handOf(run: { readonly soldier?: FieldSoldier }, profile: Pilot) {
+  if (run.soldier?.bionicArm || (profile.steel && profile.drill)) return 'Bionic';
+  return fieldIdentity(profile).look.skin;
 }
 
 // Several render passes need the same member each frame. The room can send
