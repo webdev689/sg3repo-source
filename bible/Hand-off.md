@@ -86,6 +86,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and paint the vessel, rank up its ordnance, and upgrade its bays, drives and bridge in three levels each, for Alloy
   ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]). It, the console, the market and the saves
   were audited on 24 December, and what was found is fixed.
+- **The hangar shows the vehicles its commander owns**, in the vessel's paint, to visitors too
+  ([[The Hangar Holds the Vehicles a Commander Owns]]). No one can unlock one yet, so both lifts are empty.
 - **What a commander earns and spends is measured and written down** ([[The Economy]]): the intro pays about 435
   Credits, and nothing pays after it until missions do, as [[Missions Pay as Helldivers 2's Do]] settles.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
@@ -101,9 +103,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **The vessel's console and screen, what is left**
   ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]): missions that issue the weapon a Starfarer was
-  handed at the crew console, and the hangar's own vehicles
-  ([[What the Vessel Unlocks and Upgrades]]). Each new piece of ordnance takes a row in the rules and one on the screen
-  ([[The Vessel's Stations]]).
+  handed at the crew console. Each new piece of ordnance takes a row in the rules and one on the screen
+  ([[The Vessel's Stations]]). A vehicle's row also puts it in the hangar.
 - **What missions pay** ([[Missions Pay as Helldivers 2's Do]]), once missions are in the game: Credits by difficulty,
   Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change. It must say who went,
   so the guns that went are the ones that learn (`trainSquad` in `shared/crew/mastery.ts`).
@@ -205,6 +206,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   local rooms and accounts, at a desktop's and a phone's sizes. Not with a real pad or finger, or live.
 - Weapon mastery claimed and a level title worn: in a local browser on a software GPU with local rooms and accounts,
   with pay a mission would bring written into the file by hand.
+- The Panther and each Meerkat in the hangar: drawn there by the game's own code on a software GPU, in eight liveries
+  and at each level of the bays, with vehicles no player can own yet. A visitor's view of them is tested offline.
 - The large screen by the hangar with a real pad, a real phone or a real graphics card: the mouse, the keys and
   a scripted pad were tried in a local browser on a software GPU, at nine sizes.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but

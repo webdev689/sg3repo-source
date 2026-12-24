@@ -1,4 +1,3 @@
-import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
 // The Keel, The Hollow Orbit's ship scenes: the account screen's ship, the close broadside, and the deck
 // the meeting and the orbit play on (`src/deck.js`, the tail of ChatGPT's vendored Keel Yard in `assets/keel.js`).
 // The deck and the hull come from the art; both atlases are painted here, on the game's thread, and each picture is
@@ -6,19 +5,22 @@ import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
 import type { CourtFigure } from '../../gpu/courtFigures.ts';
 import type { Stamps } from '../../gpu/gpuTimer.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
+import { hangarOf, parkedIn } from '../../../../shared/crew/hangar.ts';
 import { factions } from '../../../../shared/crew/portrait.ts';
+import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
 import { insignia } from '../insignia.ts';
 import { markings, type Pattern } from './markings.ts';
 import { liveryOf, patternOf } from '../../platform/liveries.ts';
 import { tiersOf } from '../../platform/vesselModules.ts';
 import { vesselName } from '../../platform/vesselName.ts';
 import { crossing } from './crossing.ts';
-import { deckFittings, fitOut, hullFittings } from './fittings.ts';
+import { deckFittings, emptied, fitOut, hullFittings } from './fittings.ts';
 import { adaptMaterials } from './adapter.ts';
 import { type DeckCamera, type Group, inflate, joinedDeck, look, widened } from './frame.ts';
 import { paper, rgb } from './ink.ts';
 import { drawSheet, type Index, makeMaterials, type Materials } from './pixels.ts';
 import { type Neighbour, type Neighbours, sitting } from './neighbours.ts';
+import { Parked } from './parked.ts';
 import { type Draw, gpuRenderer, type Ship } from './renderer.ts';
 
 /** A ship's parts besides its vertices, as `assets/keel.js` carries them. */
@@ -35,7 +37,14 @@ interface Parts {
 type Scene = Parts & Ship & { palette: string; pattern: Pattern; pledge: RecruitFaction | null; modules: number };
 export interface Registry {
   readonly pledge?: RecruitFaction | null;
-  readonly intro?: { readonly vessel: string; readonly livery: number; readonly modules?: number };
+  readonly intro?: {
+    readonly vessel: string;
+    readonly livery: number;
+    readonly modules?: number;
+    /** The ranks of its ordnance, whose vehicles stand in the hangar; or, of a leader's vessel, the hangar itself. */
+    readonly ordnance?: unknown;
+    readonly hangar?: number;
+  };
 }
 
 /** A camera of the game's: its eye, yaw and pitch, and its vertical field of view, radians. */
@@ -59,6 +68,7 @@ let carrier: { source: Scene; image: ImageData } | undefined;
 let inside: Scene | undefined, exterior: Scene | undefined, draw: Draw | undefined, sky: Neighbours | undefined;
 /** The other players' vessels around the planet, for the deck's windows. */
 let others: readonly Neighbour[] = [];
+const parked = new Parked();
 
 /** Same deck furniture footprints as the room's deck_blocks.rs, already loaded with the mesh. */
 export function deckBlocks() {
@@ -163,7 +173,7 @@ export const Keel = {
     const map = deck.atlas.tiles['screenMap'];
     if (!map) throw new Error('The vessel has no galaxy table pane');
     ({ draw, neighbours: sky } = await gpuRenderer(device, format, map, stamps));
-    inside = paintScene(fitOut(joinedDeck(deck), deckFittings));
+    inside = paintScene(emptied(fitOut(joinedDeck(deck), deckFittings)));
     exterior = paintScene(fitOut(hull, hullFittings));
   },
 
@@ -196,13 +206,16 @@ export const Keel = {
     const wide = (2 * Math.atan((Math.tan(c.fov * 0.5) * 16) / 9) * 180) / Math.PI;
     const hfov = widened(wide, target.width, target.height);
     inside = fitted(deck, profile);
+    const hangar = profile?.intro?.hangar ?? hangarOf(profile?.intro?.ordnance);
+    const { panther, meerkat } = parkedIn(hangar);
     paint(
       inside,
       { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, orbit: { time: t, planet } },
-      tiersOf(inside.modules),
+      { ...tiersOf(inside.modules), starboard: panther ? 1 : 0, port: meerkat ? 1 : 0 },
       target,
       aboard?.(c, target.width / target.height),
       others,
+      parked.of(hangar, liveryOf(profile?.intro?.livery)),
     );
   },
 

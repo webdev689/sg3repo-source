@@ -56,7 +56,8 @@ The owner may change any of them.
 
 ## Where it stands
 
-- The hangar draws the vehicles a commander's file says they have, for them and for those who visit.
+- The hangar draws the vehicles a commander's file says they have, for them and for those who visit
+  ([[The Vessel's Stations]]).
 - Nobody has one yet. All four are in development on the large screen until every piece of ordnance is developed
   ([[Each Ordnance Is Developed Before Any Is Integrated]]). Driving them, their call-down, and the damage they take
   are in [[What the Meerkat Still Needs Settled]].

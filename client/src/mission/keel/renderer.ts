@@ -28,8 +28,8 @@ export interface Ship {
   updates?: readonly { x: number; y: number; image: ImageData }[];
 }
 
-/** Draws `scene` from `cam`, fitted out as `state`, into `target`, at the target's size, with `aboard` on its deck and
- *  `ships` out of its windows. */
+/** Draws `scene` from `cam`, fitted out as `state`, into `target`, at the target's size, with `aboard` on its deck,
+ *  `ships` out of its windows and the vehicles `parked` in its hangar. */
 export type Draw = (
   scene: Ship,
   cam: DeckCamera,
@@ -37,6 +37,7 @@ export type Draw = (
   target: GPUTexture,
   aboard?: readonly CourtFigure[],
   ships?: readonly Neighbour[],
+  parked?: Ship,
 ) => void;
 
 /** What a ship keeps on the GPU: its vertices, its atlas, and their camera binding. */
@@ -231,7 +232,7 @@ export async function gpuRenderer(
     run.draw(3);
     run.end();
   }
-  const draw: Draw = (scene, cam, state, target, aboard = [], ships = []) => {
+  const draw: Draw = (scene, cam, state, target, aboard = [], ships = [], parked = undefined) => {
     const w = target.width,
       h = target.height;
     if (!w || !h) return;
@@ -256,12 +257,15 @@ export async function gpuRenderer(
     });
     if (cam.preview) run.setViewport(0, h / 4, w / 2, h / 2, 0, 1);
     run.setPipeline(scenePass);
-    run.setVertexBuffer(0, item.vbo);
-    run.setBindGroup(0, item.plain);
-    for (const g of scene.groups) {
-      if (!shown(g, state)) continue;
-      if (culled(g, cam, w / h)) continue;
-      run.draw(g.count, 1, g.first);
+    for (const ship of parked ? [scene, parked] : [scene]) {
+      const { vbo, plain } = bindScene(ship);
+      run.setVertexBuffer(0, vbo);
+      run.setBindGroup(0, plain);
+      for (const g of ship.groups) {
+        if (!shown(g, state)) continue;
+        if (culled(g, cam, w / h)) continue;
+        run.draw(g.count, 1, g.first);
+      }
     }
     if (!scene.ext && cam.orbit) bridge(run, view, item.atlas, scene.paint, cam.orbit.time, cam.orbit.planet);
     if (!scene.ext) {
