@@ -69,6 +69,11 @@ So each currency has one job: Credits for the crew and its kit, Alloy for the ve
 
 A Normal mission is worth one recruit or one weapon, so a Starfarer who dies for good is one mission's pay to replace.
 
+The test program that plays the open-country mission wins it in about 7 minutes on Normal and 10 on Grim, and in a squad
+of four wins a third of its Grim missions. So the Credits and the Alloy above are each about two hours of its play, and
+the looks about five and a half. A person will take longer. Once people have played missions, set the prices again from
+how long they take.
+
 ## When it starts
 
 None of this is in the game yet. All of it goes in together once missions are, so nobody is asked for Shards before any
