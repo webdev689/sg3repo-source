@@ -55,13 +55,9 @@ impl Land {
             if looked > WIDEST {
                 return None;
             }
-            for (dx, dz, price) in STEPS {
-                let Some(next) = self.step_from(at, dx, dz).filter(|&next| way.open(next)) else { continue };
-                // A diagonal needs both of the samples it passes between.
-                let sides = [self.step_from(at, dx, 0), self.step_from(at, 0, dz)];
-                if dx != 0 && dz != 0 && !sides.into_iter().all(|side| side.is_some_and(|side| way.open(side))) {
-                    continue;
-                }
+            let taken = STEPS.into_iter().enumerate().filter(|&(step, _)| way.leads(at, step));
+            for (_, (dx, dz, price)) in taken {
+                let Some(next) = self.step_from(at, dx, dz) else { continue };
                 let total = cost[at] + price;
                 if total < cost[next] {
                     cost[next] = total;

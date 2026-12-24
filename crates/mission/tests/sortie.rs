@@ -2,7 +2,7 @@
 //! machine, a cell to carry and nests to break, and the way out to the north.
 mod common;
 
-use common::ground::{self, Bytes, Ground};
+use common::ground::{self, Bytes, Ground, Solid};
 use common::{FIRE, IDLE, PLAIN, Rig, ticks};
 use mission::flicker::Flicker;
 use mission::json::{Value, parse};
@@ -27,6 +27,9 @@ const EXIT: [f64; 2] = [0., -180.];
 const USE: Held = Held { interact: true, ..IDLE };
 
 fn land() -> Land {
+    walled(&[])
+}
+fn walled(solids: &[Solid]) -> Land {
     let bytes = ground::bytes(&Ground {
         west: -200,
         north: -200,
@@ -34,7 +37,7 @@ fn land() -> Land {
         height: &|_, _| LEVEL,
         flags: &|_, _| 0,
         sides: &[(0., 196.), (90., 196.), (180., 196.), (270., 196.)],
-        solids: &[],
+        solids,
     });
     Land::read(&bytes).expect("a ground")
 }
@@ -477,4 +480,16 @@ fn a_flicker_aims_shifts_and_strikes_on_open_ground() {
     assert!(rig.log.count("flickerFire") > 1, "it never fired");
     assert!(rig.log.count("flickerShift") > 0 && furthest < 1.5, "it never shifted, or leapt: {furthest}");
     assert!(rig.log.count("hit") > 0, "it struck no one standing still");
+}
+
+#[test]
+fn nothing_is_asked_for_inside_a_wall_thinner_than_the_ground_is_known_to() {
+    // Four plates a hand thick round the cell, each halfway between two samples of the ground.
+    let [x, z] = CELL;
+    let plate = |dx: f64, dz: f64, turn: f64| (0, [x + dx, LEVEL, z + dz], [9.2, 3., 0.12], turn);
+    let across = core::f64::consts::FRAC_PI_2;
+    let plates = [plate(0., 4.5, 0.), plate(0., -4.5, 0.), plate(4.5, 0., across), plate(-4.5, 0., across)];
+    let read = |solids: &[Solid]| Operation::read(&orders(7, 1), &mut walled(solids)).is_some();
+    assert!(read(&plates[..3]), "the side left open is a way in");
+    assert!(!read(&plates), "a cell nobody can get to");
 }

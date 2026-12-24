@@ -1,6 +1,6 @@
 //! What each difficulty changes of an open mission, for a soldier alone. Stand-ins, every one the owner's to decide:
 //! they start from what players have measured of Helldivers 2, and were brought down until a plain program that plays
-//! alone wins most of Normal, half of Hard and little of Brutal. Grim is for a squad.
+//! alone, with no cover and no support, wins over half of Normal and a fifth of Hard. Brutal and Grim are for a squad.
 
 /// Easy to Grim.
 pub(crate) const LEVELS: [Level; 5] = [

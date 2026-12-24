@@ -81,17 +81,22 @@ export class Ways {
     const { ground } = this,
       next = ground.step(id, i, j),
       walks = (at: number) => at >= 0 && ground.room[at] === 2;
-    return walks(next) && (!i || !j || (walks(ground.step(id, i, 0)) && walks(ground.step(id, 0, j)))) ? next : -1;
+    if (!walks(next) || !ground.clear(id, i, j)) return -1;
+    return !i || !j || (walks(ground.step(id, i, 0)) && walks(ground.step(id, 0, j))) ? next : -1;
   }
 
   /** Whether a body can walk straight from one sample to another. */
   private clear(from: number, to: number) {
     const { ground } = this,
       [a, b] = [ground.place(from), ground.place(to)],
-      parts = Math.ceil(distance(a, b) / 0.25);
-    for (let n = 1; n < parts; n++) {
-      const at = { x: a.x + ((b.x - a.x) * n) / parts, z: a.z + ((b.z - a.z) * n) / parts };
-      if (ground.room[ground.near(at)] !== 2) return false;
+      parts = Math.ceil(distance(a, b) / 0.25),
+      { side } = ground;
+    let last = from;
+    for (let n = 1; n <= parts; n++) {
+      const at = ground.near({ x: a.x + ((b.x - a.x) * n) / parts, z: a.z + ((b.z - a.z) * n) / parts }),
+        [i, j] = [(at % side) - (last % side), Math.floor(at / side) - Math.floor(last / side)];
+      if ((i || j) && this.go(last, i, j) < 0) return false;
+      last = at;
     }
     return true;
   }

@@ -81,36 +81,64 @@ export class OpenGround extends Samples {
   readonly centre: XZ;
   /** 1 where a body has room to stand, and 2 where it can also be reached from the mission's own places. */
   readonly room: Uint8Array;
+  /** Where something solid stands between two samples: 1 is on the way to the next one east, 2 to the next south. */
+  private readonly parted: Uint8Array;
 
   constructor(region: Region, centre: XZ, parts: readonly FieldPart[]) {
     super(region, centre, radius);
     this.centre = centre;
-    this.room = new Uint8Array(this.side * this.side);
+    [this.room, this.parted] = [new Uint8Array(this.side * this.side), new Uint8Array(this.side * this.side)];
     for (let id = 0; id < this.room.length; id++)
       this.room[id] = Number(!this.shut[id] && distance(this.place(id), centre) < edge - 2);
     for (const part of parts) this.block(part);
   }
   /** Metres from the mission's edge, inside it. */
   readonly within = (x: number, z: number) => edge - Math.hypot(x - this.centre.x, z - this.centre.z);
-  /** The samples a solid leaves no room on. */
+  /** The samples a solid leaves no room on, and those it parts: a wall can be thinner than two are apart. */
   private block({ x, y, z, w, h, d, yaw }: FieldPart) {
-    const far = Math.hypot(w, d) / 2 + body,
+    const far = Math.hypot(w, d) / 2 + body + pitch,
       [cos, sin] = [Math.cos(yaw), Math.sin(yaw)],
       low = this.near({ x: Math.max(this.west, x - far), z: Math.max(this.north, z - far) });
     if (low < 0) return;
+    const meets = (u: number, v: number, foot: number) => {
+      if (y + h / 2 < foot + shin || y - h / 2 > foot + head) return false;
+      const [dx, dz] = [u - x, v - z],
+        along = Math.max(0, Math.abs(dx * cos - dz * sin) - w / 2),
+        deep = Math.max(0, Math.abs(dx * sin + dz * cos) - d / 2);
+      return along * along + deep * deep < body * body;
+    };
     const wide = Math.ceil((2 * far) / pitch) + 1;
     for (let j = 0; j <= wide; j++)
       for (let i = 0; i <= wide; i++) {
         const id = this.step(low, i, j);
         if (id < 0 || !this.room[id]) continue;
-        const foot = this.heights[id]!;
-        if (y + h / 2 < foot + shin || y - h / 2 > foot + head) continue;
         const at = this.place(id),
-          [dx, dz] = [at.x - x, at.z - z],
-          along = Math.max(0, Math.abs(dx * cos - dz * sin) - w / 2),
-          deep = Math.max(0, Math.abs(dx * sin + dz * cos) - d / 2);
-        if (along * along + deep * deep < body * body) this.room[id] = 0;
+          foot = this.heights[id]!;
+        if (meets(at.x, at.z, foot)) this.room[id] = 0;
+        // Points no further apart than a body is wide.
+        else
+          for (const [east, south, way] of [
+            [1, 0, 1],
+            [0, 1, 2],
+          ] as const) {
+            const next = this.step(id, east, south);
+            if (next < 0 || !this.room[next]) continue;
+            for (const t of [1 / 3, 2 / 3])
+              if (meets(at.x + east * pitch * t, at.z + south * pitch * t, foot + (this.heights[next]! - foot) * t))
+                this.parted[id]! |= way;
+          }
       }
+  }
+  /** Whether nothing solid stands between a sample and one of the eight round it. */
+  clear(id: number, east: number, south: number): boolean {
+    if (east && south) {
+      const [side, other] = [this.step(id, east, 0), this.step(id, 0, south)];
+      return (
+        this.clear(id, east, 0) && this.clear(side, 0, south) && this.clear(id, 0, south) && this.clear(other, east, 0)
+      );
+    }
+    const low = east + south > 0 ? id : this.step(id, east, south);
+    return low >= 0 && !(this.parted[low]! & (east ? 1 : 2));
   }
   /** The sample some steps east and south of one, or -1 off the square. */
   step(id: number, east: number, south: number) {
@@ -129,7 +157,7 @@ export class OpenGround extends Samples {
         [0, -1],
       ] as const) {
         const next = this.step(id, i, j);
-        if (next < 0 || this.room[next] !== from) continue;
+        if (next < 0 || this.room[next] !== from || !this.clear(id, i, j)) continue;
         this.room[next] = mark;
         queue.push(next);
       }
@@ -140,7 +168,7 @@ export class OpenGround extends Samples {
     let [low, high] = [Infinity, -Infinity];
     for (const [i, j] of round) {
       const next = this.step(id, i, j);
-      if (next < 0 || !this.room[next]) return false;
+      if (next < 0 || !this.room[next] || this.parted[next]) return false;
       low = Math.min(low, this.heights[next]!);
       high = Math.max(high, this.heights[next]!);
     }
@@ -155,7 +183,9 @@ export class OpenGround extends Samples {
     if (this.room[id] !== 2) return 'Cut off';
     if (this.heights[id]! > top + above) return 'Too high';
     if (this.flat(id)) return undefined;
-    return round.some(([i, j]) => this.shut[this.step(id, i, j)] === 1) ? 'Mountainside' : 'Uneven';
+    const about = round.map(([i, j]) => this.step(id, i, j));
+    if (about.some((next) => this.shut[next] === 1)) return 'Mountainside';
+    return about.some((next) => !this.shut[next] && (!this.room[next] || this.parted[next])) ? 'Built up' : 'Uneven';
   }
 }
 

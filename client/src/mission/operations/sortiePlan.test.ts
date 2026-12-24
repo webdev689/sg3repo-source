@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { missionFrom } from '../../rules/mission.ts';
+import type { FieldPart } from './fieldDamage.ts';
 import { chartPixels } from './groundChart.ts';
 import { distance } from './land.ts';
 import { landing } from './landings.ts';
 import { generateRegion } from './regions.ts';
 import { sortieGround } from './sortieGround.ts';
 import { difficulties } from '../../platform/difficulty.ts';
-import { campRadius, dropAt, edge, firstDrop, planSortie, sizes, type SortiePlan } from './sortiePlan.ts';
+import { campRadius, dropAt, edge, firstDrop, OpenGround, planSortie, sizes, type SortiePlan } from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
 
 const MODULE = new WebAssembly.Module(
@@ -158,3 +159,35 @@ test('the map shows ground nobody can stand on by its pattern, not only by a dar
     }
   assert.ok(all > 10 && hatched / all > 0.95, `${hatched} of ${all}`);
 });
+
+test('nobody lands, walks or is led inside a wall thinner than two samples are apart', () => {
+  const { region, centre, ground, exit } = made[0]!.plan,
+    // The first open place with room for the walls round it.
+    at = ground.place(ground.room.findIndex((room, id) => room === 2 && ground.flat(id) && open(ground, id))),
+    plate = (x: number, z: number, yaw: number): FieldPart => ({
+      ...{ id: 'plate', kind: 'shell', paint: 0, x: at.x + x, z: at.z + z, y: region.height(at.x + x, at.z + z) },
+      ...{ w: 14.2, h: 9, d: 0.12, yaw },
+    }),
+    plates = [plate(0, 7, 0), plate(0, -7, 0), plate(7, 0, Math.PI / 2), plate(-7, 0, Math.PI / 2)];
+  for (const [walls, inside] of [
+    [plates.slice(1), true],
+    [plates, false],
+  ] as const) {
+    const shut = new OpenGround(region, centre, walls),
+      here = shut.near(at);
+    shut.flood(shut.near(exit), 1, 2);
+    assert.equal(shut.room[here] === 2, inside, `${walls.length} walls`);
+    assert.equal(shut.refuses(here, Infinity), inside ? undefined : 'Cut off');
+    // Astride a wall there is nowhere to set four soldiers down, though every sample has room.
+    assert.equal(shut.refuses(shut.near({ x: at.x, z: at.z - 8 }), Infinity), 'Built up');
+    // The way in from the walled north is by the open south.
+    if (inside) assert.ok(length(at, new Ways(shut).between(at, { x: at.x, z: at.z - 10 })) > 24);
+  }
+});
+
+/** Whether a sample has nothing but open, walkable ground for 14 m each way. */
+function open(ground: OpenGround, id: number) {
+  for (let j = -7; j <= 7; j++)
+    for (let i = -7; i <= 7; i++) if (ground.room[ground.step(id, i, j)] !== 2) return false;
+  return true;
+}
