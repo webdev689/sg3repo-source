@@ -98,8 +98,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[What Strafe Still Needs Settled]]). The owner then moved on to what the player carries: the Ordnance Pack, which
   alone refills ordnance weapons, and the Flamethrower are on one private page, and the owner approved the Flamethrower
   ([[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
-  [[What the Flamethrower Still Needs Settled]]). None of these is in the game yet. How they go in is talked through
-  once all are developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to
+  [[What the Flamethrower Still Needs Settled]]). The Lobber, a grenade launcher, came next: it is on its own private
+  page and the owner has yet to say how it plays ([[The Lobber Is an Ordnance Weapon, in Full Detail]],
+  [[What the Lobber Still Needs Settled]]). None of these is in the game yet. How they go in is talked through once
+  all are developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to
   be built for it, and [[Vehicles Come Down From Orbit as the Meerkat Does]].
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
