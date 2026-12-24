@@ -35,8 +35,8 @@ impl Run {
             && (self.step.manual() || matches!(self.step, Step::Radio | Step::Awaken | Step::Emerge | Step::Meeting))
     }
 
-    /// The commander is on the deck of their vessel in service.
-    fn serving(&self) -> bool {
+    /// The commander is in orbit aboard a vessel in service, whose registry is open to them.
+    pub(crate) fn serving(&self) -> bool {
         self.step == Step::Orbit
             && self.profile.cleared
             && self.profile.save == Step::Orbit
@@ -122,6 +122,8 @@ impl Run {
                 (*world).clone_into(&mut self.profile.planet);
                 self.save();
             }
+            Act::Module { module, level } => self.buy_level(*module, *level),
+            Act::Ordnance { ordnance, rank } => self.buy_rank(*ordnance, *rank),
             Act::Look { look } if self.step == Step::Create => {
                 // Only appearance is editable. Ignore equipment keys from old clients too.
                 if look[..5].iter().zip(LOOK_OPTIONS).any(|(&part, (_, count))| part >= count) {

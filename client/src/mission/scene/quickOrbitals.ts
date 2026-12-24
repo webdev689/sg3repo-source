@@ -8,6 +8,7 @@ import { handsFull } from '../squad.ts';
 import type { Edges } from './screen.ts';
 import { fieldCalls } from './supportCue.ts';
 import { stageOf } from '../../platform/introStage.ts';
+import { ordnance, ordnanceIcon } from '../../platform/ordnance.ts';
 
 type Kit = Pick<Profile, 'practice' | 'drill' | 'boostPack'>;
 type State = Pick<Run, 'step' | 'support' | 'blade'> & { profile: Kit; squad?: Run['squad'] | undefined };
@@ -25,13 +26,11 @@ export function orbitalSlots({ step, profile, support, blade, squad }: State): r
   return [];
 }
 
-export const boostTint = '#82ccfa';
-const specs = [
-  ['GATLING', C.gold],
-  ['FIELD SUPPLIES', '#93e4b5'],
-  ['KINETIC STRIKE', '#ff987a'],
-  ['BOOST PACK', boostTint],
-] as const;
+/** The wrist's slots, in the order the rules number them: each one's id, its name and its colour. */
+const specs = ['gatling', 'supply', 'strike', 'boost'].map((slot) => {
+  const { id, name, tint } = ordnance.find((piece) => piece.id === slot)!;
+  return [id, name.toUpperCase(), tint] as const;
+});
 const buttons = ['A', 'B', 'X', 'Y'];
 export function orbitalTabSize(touch: boolean) {
   return { width: touch ? 103 : 129, height: touch ? 29 : 23 };
@@ -79,39 +78,6 @@ export function orbitalStatus(run: State, slot: number) {
   if (!s.available[slot - 1] || s.flight) return 'WAIT';
   if (s.selected === slot) return 'ARMED';
   return slot === 3 ? 'X' + s.strikes : '';
-}
-
-export function payload(p: Painter, slot: number, x: number, y: number, c: string) {
-  const { box, line } = p;
-  if (slot === 2) {
-    box(x, y + 2, 16, 3, C.blue);
-    box(x + 1, y + 5, 14, 8, '#425866');
-    for (const i of [2, 12]) box(x + i, y + 2, 2, 11, '#8699a1');
-    box(x + 5, y + 8, 6, 2, c);
-    box(x + 7, y + 6, 2, 6, c);
-  } else if (slot === 3) {
-    for (const i of [0, 5, 10]) {
-      line(x + i, y + 9, x + i + 4, y + 1, c);
-      line(x + i + 1, y + 9, x + i + 5, y + 1, c);
-      box(x + i, y + 9, 3, 1, c);
-    }
-    box(x, y + 12, 13, 1, C.cloud);
-    box(x + 4, y + 11, 6, 1, C.hot);
-  } else boostIcon(p, x, y, c);
-}
-
-/** The same twin jets identify the pack in Orbitals and above the weapon. */
-export function boostIcon(p: Painter, x: number, y: number, c: string) {
-  const { box, mask } = p;
-  box(x + 5, y + 1, 6, 9, '#647689');
-  box(x + 6, y + 2, 4, 7, '#293643');
-  mask(x + 6, y + 2, ['.##.', '#..#', '....', '.##.', '#..#'], c);
-  for (const i of [0, 11]) {
-    box(x + i + 1, y + 2, 3, 8, C.blue);
-    box(x + i, y + 7, 5, 2, c);
-    box(x + i + 1, y + 11, 3, 1, c);
-    box(x + i + 2, y + 13, 1, 1, c);
-  }
 }
 
 const shut = ['##...##', '.##.##.', '..###..', '...#...'],
@@ -187,7 +153,7 @@ export function drawOrbitals(
   if (open) {
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i]!,
-        [name, color] = specs[slot - 1]!;
+        [id, name, color] = specs[slot - 1]!;
       const enabled = !!run.support?.available[slot - 1] && !busy;
       const status = orbitalStatus(state, slot);
       const tint = enabled ? color : C.blue;
@@ -205,7 +171,7 @@ export function drawOrbitals(
         box(right - 11, mid - 2, 4, 4, tint);
         continue;
       }
-      payload(p, slot, left + (touch ? 8 : 24), mid - 7, tint);
+      ordnanceIcon(p, id, left + (touch ? 8 : 24), mid - 7, tint);
       text(name, left + (touch ? 31 : 45), mid - 3, enabled ? C.ice : C.blue);
       if (status) {
         const room = touch ? 40 : 160 - 45 - name.length * 6 - 8;

@@ -95,6 +95,11 @@ fn act_json(act: &Act) -> String {
             named("commission", format!(r#"{{"name":"{escaped}","livery":{livery}}}"#))
         }
         Act::Warp { world } => named("warp", format!("\"{world}\"")),
+        Act::Module { module, level } => named("module", format!(r#"{{"module":{module},"level":{level}}}"#)),
+        Act::Ordnance { ordnance, rank } => {
+            let id = mission::refit::ORDNANCE[*ordnance].id;
+            named("ordnance", format!(r#"{{"id":"{id}","rank":{rank}}}"#))
+        }
         Act::Look { look } => {
             let parts: Vec<String> =
                 LOOK_OPTIONS.iter().zip(look).map(|((key, _), part)| format!("\"{key}\":{part}")).collect();

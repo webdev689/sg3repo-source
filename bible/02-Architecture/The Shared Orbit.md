@@ -18,8 +18,8 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
 - The other vessels hang in the bridge's windows, each with its own name, colours and Foundry's mark. Over each stands
   its commander's name, with the vessel's name above it; a Company aboard one vessel is one ship, its leader's, under as
   many of their names as fit, the leader's first.
-- Each is the commander's own ship: the name, the paint, its pattern and the mark they registered. The hull's shape is
-  the same for all, as the game has one. A vessel from before they were painted is bare steel, as its commander sees it.
+- Each is the commander's own ship: the name, the paint, its pattern, the mark they registered and the modules they
+  upgraded ([[The Vessel's Stations]]). A vessel from before they were painted is bare steel, as its commander sees it.
 - One who arrives flies in from afar, and one who leaves flies off the same way, five seconds each. In the steady view
   a vessel is there or gone at once, and none drifts.
 - On the way to another planet no other vessel is seen ([[A Vessel Warps to a Planet Before It Can Be Used]]).

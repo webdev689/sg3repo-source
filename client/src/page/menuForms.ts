@@ -1,4 +1,3 @@
-import { liveryOf, liveryCode, splitLivery } from '../platform/liveries.ts';
 import { portableItems } from './itemInspection.ts';
 import { inspect, itemInspector } from './inspect.ts';
 import { reading, fill } from './settingsPanel.ts';
@@ -23,7 +22,6 @@ import { starfarerRecord, type Starfarer } from '../../../shared/crew/starfarer.
 import type { Readings } from './starfarerCard.ts';
 import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
 import { relayCard, type Snapshot } from './starfarerRelay.ts';
-import { hullLettering, NAME_LIMIT, vesselError, nextVessel } from '../platform/vesselName.ts';
 import type { Look, Menu } from '../platform/messages.ts';
 import type { Piece } from '../platform/wardrobe.ts';
 import type { Menus } from './menu.ts';
@@ -34,7 +32,7 @@ const blank = () => undefined;
 
 /** One selector's control: its arrows and swatches move `config[key]` through `list`; `shown` shows what it chose,
  *  each time, and `changed` tells the game, each time the player changes it. The update it does, to call again. */
-function choose(
+export function choose(
   menus: Menus,
   key: string,
   list: readonly string[],
@@ -65,64 +63,6 @@ function choose(
       });
   update(false);
   return update;
-}
-
-/** Always offer a first name and alternatives for players using a pad without a keyboard. */
-export function openCommission(menus: Menus, menu: Extract<Menu, { kind: 'commission' }>): void {
-  menus.panel.innerHTML = forms.commissionCard(menu.recruit, menu.orbit);
-  const input = menus.part<HTMLInputElement>('hullName');
-  const registry = menus.part<HTMLFormElement>('registry');
-  const { color, pattern } = splitLivery(menu.livery);
-  const config = { livery: color, pattern };
-  const code = () => liveryCode(config.livery, config.pattern);
-  let pending: ReturnType<typeof setTimeout> | undefined;
-  const tell = () => {
-    clearTimeout(pending);
-    if (input.isConnected) menus.choose({ kind: 'livery', livery: code(), vessel: hullLettering(input.value) });
-  };
-  const tint = () => {
-    const { paint, stripe } = liveryOf(code());
-    registry.style.setProperty('--hull', paint);
-    registry.style.setProperty('--trim', stripe);
-  };
-  choose(menus, 'livery', forms.paintNames, config, tint, tell);
-  choose(menus, 'pattern', forms.patternNames, config, blank, tell);
-  const update = () => {
-    menus.part('counter').textContent = input.value.length + ' / ' + NAME_LIMIT;
-    menus.part('err').textContent = '';
-    input.removeAttribute('aria-invalid');
-  };
-  input.value = menu.name;
-  update();
-  tell();
-  input.oninput = () => {
-    update();
-    clearTimeout(pending);
-    pending = setTimeout(tell, 150);
-  };
-  menus.click('suggest', () => {
-    input.value = nextVessel(input.value);
-    update();
-    tell();
-  });
-  registry.onsubmit = (event) => {
-    event.preventDefault();
-    const name = hullLettering(input.value);
-    const error = vesselError(name);
-    if (error) {
-      menus.part('err').textContent = error;
-      input.setAttribute('aria-invalid', 'true');
-      input.focus();
-      return;
-    }
-    clearTimeout(pending);
-    menus.choose({ kind: 'commission', name, livery: code() });
-  };
-  if (menu.orbit)
-    menus.click('cancel', () => {
-      clearTimeout(pending);
-      menus.choose({ kind: 'resume' });
-    });
 }
 
 export function openCreate(menus: Menus, menu: Extract<Menu, { kind: 'create' }>): void {

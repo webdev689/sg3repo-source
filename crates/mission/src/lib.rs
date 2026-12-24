@@ -47,6 +47,7 @@ pub mod poses;
 pub mod profile;
 pub mod pursuit;
 pub mod rank;
+pub mod refit;
 pub mod repairs;
 pub mod rescue;
 pub mod route;

@@ -1,6 +1,7 @@
 // Stand-ins for the art the crawl check draws with. None of the art is in git, and none is needed: what crawls is how a
 // picture is read, not which picture it is, and these have harder edges than any of it. The sizes are the art's own,
 // where a shader counts on them.
+import { deckFittings, hullFittings } from '../../client/src/mission/keel/fittings.ts';
 import { ART, artAt, type ArtName } from '../../client/src/platform/art.ts';
 
 type Point = readonly [number, number, number];
@@ -119,7 +120,13 @@ function passage() {
 const parts = (ext: boolean) => ({
   ext,
   name: 'IRON VOW',
-  groups: [{ name: 'Passage', zone: 'passage', slot: 'fixed', tier: 0, first: 0, count: passage().count }],
+  groups: [
+    { name: 'Passage', zone: 'passage', slot: 'fixed', tier: 0, first: 0, count: passage().count },
+    // The parts the modules' higher levels are copies of. The ship drawn here is basic, so it shows none of them.
+    ...(ext ? hullFittings : deckFittings).map(({ from, slot }) => ({
+      ...{ name: from, zone: 'passage', slot, tier: 1, first: 0, count: 3 },
+    })),
+  ],
   blocks: [],
   fields: [],
   atlas: {

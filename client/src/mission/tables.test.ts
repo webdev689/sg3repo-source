@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fragRelease, guns, release } from './arms/guns.ts';
+import { SCALE } from './field/meerkatGauge.ts';
 import { carapace } from './scene/bulwark.ts';
 import { issues, REACH, STRIKE, swing } from './hostiles/soldierIssue.ts';
 import { bulwarkTime, enemySize, fragClock, stature, stores } from './scene/shared.ts';
@@ -61,6 +62,10 @@ test("the Bulwark's strike, death cues, shell and health are the room's", () => 
   assert.deepEqual(constant('foes.rs', 'BULWARK_HEALTH'), [shoulder, shoulder, core]);
 });
 
+test('the Meerkat is drawn as large as the rules make it', () => {
+  assert.equal(SCALE, one('vehicle.rs', 'MEERKAT_SCALE'));
+});
+
 test("the stores stand where the room's do", () => {
   const theirs = [...rust('tables.rs').matchAll(/store\(([-\d.]+), ([-\d.]+), (\d+), (true|false)\)/g)].map(
     ([, x, z, id, cell]) => ({ x: Number(x), z: Number(z), id: Number(id), type: cell === 'true' ? 'cell' : 'aid' }),
@@ -107,7 +112,8 @@ test("an orbital's call, strike and cooldowns are the room's", () => {
   ]);
   assert.equal(strikeRadius, one('support.rs', 'STRIKE_RADIUS'));
   // Quick calls display the live room countdown, with no duplicate client timing table.
-  const cooldown = constant('support.rs', 'COOLDOWN');
+  const [supply, strike] = ['SUPPLY_WAIT', 'STRIKE_WAIT'].map((name) => constant('refit.rs', name)[0]!);
+  const cooldown = [0, supply!, strike!, 0];
   const run = {
     step: 'pad' as const,
     profile: { boostPack: false, practice: false, drill: false },

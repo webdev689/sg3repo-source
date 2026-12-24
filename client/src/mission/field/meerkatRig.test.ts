@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { G, Model, Picture, Point } from '../render/g.ts';
-import { gauge } from './meerkatGauge.ts';
+import { gauge, SCALE } from './meerkatGauge.ts';
 import { SHOES, decodeMeerkat, mountMeerkat, shoes, type MeerkatPose, type MeerkatRig } from './meerkatRig.ts';
 import { move, type Axes } from './pantherRig.ts';
 
@@ -89,19 +89,21 @@ test('each track turns its own wheels, whose rims meet the ground without slippi
     assert.equal(wheels.length, gauge.stations.length);
     for (const [i, { axes, at }] of wheels.entries()) {
       const x = mesh === rig.wheelL ? -gauge.track : gauge.track;
+      const back = still.z - gauge.stations[i]! * SCALE;
       // The hub is where the belt expects it, and the tread under it moves back as far as the track has run.
-      close(move(axes, [x, gauge.hub, 0], at), [still.x + x, still.y + gauge.hub, still.z - gauge.stations[i]!]);
+      close(move(axes, [x, gauge.hub, 0], at), [still.x + x * SCALE, still.y + gauge.hub * SCALE, back]);
       const tread = move(axes, [x, gauge.hub - gauge.wheel - gauge.belt / 2, 0], at);
-      assert.ok(Math.abs(tread[2] - (still.z - gauge.stations[i]!) - run) < 1e-5);
+      assert.ok(Math.abs(tread[2] - back - run) < 1e-5);
     }
   }
 });
 
 test('the gun turns with the turret, rises, recoils along its own barrel and answers with its muzzle', () => {
   const ahead = drawn({}).tank;
-  close(ahead.muzzle, [still.x, still.y + 1.5, still.z - 2.02]);
+  close(ahead.muzzle, [still.x, still.y + 1.5 * SCALE, still.z - 2.02 * SCALE]);
   const right = drawn({ turret: Math.PI / 2 }).tank;
-  close(right.muzzle, [still.x + 2.02 + gauge.ring[2], still.y + 1.5, still.z + gauge.ring[2]]);
+  const ring = gauge.ring[2] * SCALE;
+  close(right.muzzle, [still.x + 2.02 * SCALE + ring, still.y + 1.5 * SCALE, still.z + ring]);
   const up = drawn({ gun: 0.5 });
   assert.ok(up.tank.muzzle[1] > ahead.muzzle[1] + 0.7);
   const back = drawn({ gun: 0.5, kick: 1 });

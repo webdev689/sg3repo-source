@@ -62,6 +62,7 @@ import { roomLines } from './roomLines.ts';
 import { Shell } from './shell.ts';
 import { crewUpdates } from './foundry.ts';
 import { FoundryPlayer } from './foundryPlayer.ts';
+import { ShipPainter } from './shipPainter.ts';
 import { shipProfiles } from './shipProfiles.ts';
 import { sparked } from './sparks.ts';
 import { commandDeck } from './vesselAccess.ts';
@@ -390,6 +391,7 @@ export async function runGame(
     else platform.menus({ kind: 'enlist', slot, owner });
   });
   const previews = new FoundryPlayer(device, layers.bridge.format, platform.sound);
+  const vessel = new ShipPainter(device, layers.bridge.format);
   let steps = new FixedStep();
   let last: number | null = null;
   let painting = false;
@@ -505,7 +507,8 @@ export async function runGame(
           orbitalWrist = advanceOrbitalWrist(orbitalWrist, seconds, shell.orbitalsOpen, current, shell.prefs.steady);
         }
         painting =
-          visiting || plays || (wasRaised && shell.paused) || (!!shell.run && !shell.paused && !shell.run.dead);
+          !vessel.holds(shell.refit.open) &&
+          (visiting || plays || (wasRaised && shell.paused) || (!!shell.run && !shell.paused && !shell.run.dead));
       },
       beforeDraw: () => platform.sound.flush(),
       draw: () => {
@@ -520,6 +523,8 @@ export async function runGame(
         const { profile: own, saved } = shipProfiles(shell, platform, commanders.slot);
         const flown = own && (company?.fly(own) ?? own);
         const profile = flown && { ...flown, ...(warp.active && { planet: warp.outside }) };
+        const window = shell.refit.open ? platform.shipWindow : null;
+        vessel.draw(window, shell.refit.shown, own?.pledge ?? null, last ?? 0, shell.prefs.steady);
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
           if (galaxy.draw(layers, stamps, shell, screen, deckForeground, profile ?? undefined, company?.aboard)) {
@@ -552,7 +557,6 @@ export async function runGame(
             saved,
             frozen: false,
             courtArrival,
-            refit: shell.registry.age,
             poster,
             video: filmOf(platform.film, poster),
             bridge: layers.bridge,

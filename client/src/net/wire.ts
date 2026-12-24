@@ -66,11 +66,12 @@ export interface Person extends Here {
   readonly pledge: string | null;
 }
 
-/** The vessel a Company is aboard: its name, empty where others should not read it, its livery, and the Foundry whose
- *  mark it wears, and the planet it is at. */
+/** The vessel a Company is aboard: its name, empty where others should not read it, its livery, its upgraded modules,
+ *  the Foundry whose mark it wears, and the planet it is at. */
 export interface Flown {
   readonly name: string;
   readonly livery: number;
+  readonly modules: number;
   readonly pledge: Foundry | null;
   readonly planet: string;
 }
@@ -177,7 +178,7 @@ function peopleOf(message: FromRoom): Everyone | null {
   const vessel = read.vessel();
   const pledge = factions.find((foundry) => foundry === vessel?.pledge()) ?? null;
   const flown = vessel && {
-    ...{ name: vessel.name() ?? '', livery: vessel.livery(), pledge },
+    ...{ name: vessel.name() ?? '', livery: vessel.livery(), modules: vessel.modules(), pledge },
     planet: vessel.planet() ?? 'Raum',
   };
   return { kind: 'people', people, vessel: flown };

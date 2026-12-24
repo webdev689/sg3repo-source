@@ -80,7 +80,10 @@ export const hosted = (profile: Profile, flown: Flown): Profile =>
     pledge: flown.pledge,
     planet: flown.planet,
     // A commander from before the vessels were named has no registry of their own to lay it over.
-    intro: { ...(profile.intro ?? { commander: true }), vessel: flown.name, livery: flown.livery },
+    intro: {
+      ...(profile.intro ?? { commander: true }),
+      ...{ vessel: flown.name, livery: flown.livery, modules: flown.modules },
+    },
   }) as Profile;
 
 export class DeckCompany {

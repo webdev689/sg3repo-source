@@ -44,21 +44,23 @@ function sky() {
 }
 
 test('two players round a planet are told of each other, as their files have them', async () => {
-  const { ask, player } = sky();
+  const { ask, player, keep, clock } = sky();
   const ada = await player('Ada', file('Kestrel', 'Night Heron', 3, { pledge: 'Jovian' }));
   const guest = await player(null, file('Vesper', 'Rook', 5), '198.51.100.2');
   const say = (token: string, body: object = { slot: 0 }) => ask('POST', '/v1/orbit', { token, body });
   assert.deepEqual((await say(ada.token)).body, { place: 0, ships: [] });
-  assert.deepEqual((await say(guest.token)).body, {
-    place: 1,
-    ships: [
-      { place: 0, name: 'Night Heron', livery: 3, pledge: 'Jovian', crew: [{ account: 'Ada', name: 'Kestrel' }] },
-    ],
-  });
-  assert.deepEqual((await say(ada.token)).body, {
-    place: 0,
-    ships: [{ place: 1, name: 'Rook', livery: 5, pledge: null, crew: [{ account: null, name: 'Vesper' }] }],
-  });
+  const heron = { place: 0, name: 'Night Heron', livery: 3, pledge: 'Jovian', modules: 0 };
+  const crew = [{ account: 'Ada', name: 'Kestrel' }];
+  assert.deepEqual((await say(guest.token)).body, { place: 1, ships: [{ ...heron, crew }] });
+  const rook = { place: 1, name: 'Rook', livery: 5, pledge: null, modules: 0 };
+  const vesper = [{ account: null, name: 'Vesper' }];
+  assert.deepEqual((await say(ada.token)).body, { place: 0, ships: [{ ...rook, crew: vesper }] });
+  // A module bought since shows at once, though the vessel is there already.
+  const intro = { vessel: 'Rook', livery: 5, modules: 6 };
+  await keep(guest.id, file('Vesper', 'Rook', 5, { intro }));
+  clock.now += 1;
+  await say(guest.token);
+  assert.deepEqual((await say(ada.token)).body, { place: 0, ships: [{ ...rook, modules: 6, crew: vesper }] });
   assert.equal((await say(ada.token, { slot: 9 })).status, 400);
   assert.equal((await say('not a token')).status, 401);
 });

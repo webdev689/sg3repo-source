@@ -88,7 +88,8 @@ test('an open mission lands the soldier on its quietest ground, and its end coun
   const [machine] = run.sortie!.jobs;
   assert.ok(mission.field.route!(run.p, machine!).length > 0, 'nothing leads to the machine');
   const ended = { ...run, sortie: { ...run.sortie!, outcome: 'down' as const } };
-  assert.deepEqual(menuOf({} as Kit, 'defeat', ended, run.profile, { storable: true, online: false, discord: false }), {
+  const how = { storable: true, touch: false, pad: false, online: false, discord: false };
+  assert.deepEqual(menuOf({} as Kit, 'defeat', ended, run.profile, how), {
     ...{ kind: 'outcome', how: 'down', jobs: [0, 3], seconds: run.sortie!.t },
   });
 });
@@ -100,6 +101,8 @@ test('the soldier of the file lands as deployed, and a player with none lands ar
   assert.equal(run.profile.alias, 'Mercer');
   assert.equal(landed({ version: 3, alias: 'New', save: 'survey', starter: '' }).first.run.gun, 'Crimson');
 });
+
+const PLAYED = { storable: true, online: false, discord: false, touch: false, pad: false };
 
 test('a soldier who falls can go again on whole ground, and leaving ends it', () => {
   const { mission, first } = landed();
@@ -113,7 +116,7 @@ test('a soldier who falls can go again on whole ground, and leaving ends it', ()
     events.every(({ kind }) => kind !== 'save'),
     'it wrote to the file',
   );
-  const menu = menuOf({} as Kit, 'defeat', run, run.profile, { storable: true, online: false, discord: false });
+  const menu = menuOf({} as Kit, 'defeat', run, run.profile, PLAYED);
   assert.deepEqual(menu, { kind: 'outcome', how: 'down', machine: 100, seconds: run.hold!.t });
   const again = mission.tick({ acts: [{ retry: false }] })!;
   assert.notEqual(again.odds, first.odds);

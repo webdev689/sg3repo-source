@@ -13,7 +13,7 @@ import { handsFull } from '../squad.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
 import { boostState } from './boostGauge.ts';
-import { boostTint } from './quickOrbitals.ts';
+import { boostTint } from '../../platform/ordnance.ts';
 import { strikeLabel, throwEnabled } from './gear.ts';
 import { clamp, pi } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';

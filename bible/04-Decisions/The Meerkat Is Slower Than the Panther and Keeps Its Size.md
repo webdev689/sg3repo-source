@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-23
-status: in force
+status: replaced
 ---
 # The Meerkat Is Slower Than the Panther and Keeps Its Size
+
+Replaced by [[The Meerkat Is Slower Than the Panther and Larger Than It]], which keeps everything here but the size.
 
 After trying the three types and the Panther on their private pages:
 

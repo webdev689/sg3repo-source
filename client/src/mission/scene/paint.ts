@@ -204,18 +204,17 @@ function locationCard(title: string, detail: string, age: number, end: number) {
 export function paint(frame: Frame): Shown {
   setFrame(frame);
   const s = run.step,
-    u = frame.refit ?? run.age,
+    u = run.age,
     t = run.t;
   ctx.clearRect(0, 0, edge.w, edge.h);
   const bridgeScene = profile.intro && onDeck(s);
-  const refit = frame.refit !== undefined;
-  const commission = refit || stageOf(s).form === 'commission';
+  const commission = stageOf(s).form === 'commission';
   const deck = !!bridgeScene || commission || s === 'meeting' || s === 'orbit' || s === 'account';
   const shown: Shown = {
     crossing: s === 'crossing' && !prefs.steady,
     bridgeHidden: !deck && (s !== 'crossing' || prefs.steady),
     screenHidden: deck || s === 'title' || s === 'crossing',
-    cursor: s === 'title' ? 'pointer' : stageOf(s).play && !refit ? 'crosshair' : 'default',
+    cursor: s === 'title' ? 'pointer' : stageOf(s).play ? 'crosshair' : 'default',
     portrait: false,
   };
   if (s === 'title' || s === 'crossing') {
@@ -226,7 +225,7 @@ export function paint(frame: Frame): Shown {
     Keel.ship(commission ? (prefs.steady ? 1.2 : u) : t, commission);
     vignette();
     fade(0.15);
-    fade(1 - u * 2, commission && !refit ? '#daf5eb' : undefined);
+    fade(1 - u * 2, commission ? '#daf5eb' : undefined);
     return shown;
   }
   const c = missionView(camera(), frame);

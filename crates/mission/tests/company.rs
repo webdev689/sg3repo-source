@@ -9,7 +9,7 @@ use mission::json::{Value, parse};
 use mission::maths::hypot;
 use mission::operation::Operation;
 use mission::squad::{Commander, Kits, Manifest, SEATS};
-use mission::tables::{Gun, Kind};
+use mission::tables::{Gun, Kind, Step};
 use mission::{Act, Command, Event, Held, Input, Profile, Run};
 
 const USE: Held = Held { interact: true, ..IDLE };
@@ -190,6 +190,30 @@ fn a_company_of_one_plays_as_that_commander_would_alone() {
         fell |= alone.player.hp < 100.;
     }
     assert!(fought && fell, "nothing was put to the test");
+}
+
+#[test]
+fn each_calls_down_what_their_own_vessel_was_bought() {
+    let mut land = land(&[]);
+    let operation = Operation::read(&orders(1), &mut land).expect("a sortie");
+    let saved = Profile {
+        cleared: true,
+        save: Step::Orbit,
+        armory: Loadout::new(Gun::Crimson, 0, 0),
+        ..file("Kestrel", Some(Gun::Crimson))
+    }
+    .json();
+    let commander = |strike: u32| {
+        let refit = format!(r#""modules":48,"ordnance":{{"strike":{strike}}}"#);
+        let intro = format!(r#"{{"seed":7,"vessel":"Night Heron","livery":3,"rack":0,{refit},"commander":true}}"#);
+        let saved = format!(r#"{{"intro":{intro},{}"#, saved.strip_prefix('{').expect("an object"));
+        let options = r#"{"assist":false,"story":false,"steady":false}"#;
+        format!(r#"{{"saved":{saved},"options":{options},"kit":null}}"#)
+    };
+    let words = format!(r#"{{"commanders":[{},{}],"mates":[]}}"#, commander(1), commander(4));
+    let manifest = Manifest::read(words.as_bytes()).expect("two commanders");
+    let mut run = Run::company(land, operation, &manifest, SEED).expect("a Company");
+    assert_eq!([0, 1].map(|seat| run.seen_by(seat, |run| run.support.strikes)), [2, 3]);
 }
 
 #[test]

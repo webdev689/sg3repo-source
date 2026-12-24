@@ -2,7 +2,7 @@
 // signing out here or everywhere, and deleting the account, held as a commander's deletion is. It asks the accounts
 // as it is opened, and says their refusals in their own words.
 import type { AccountAsk, AccountSaid, Choice } from '../platform/messages.ts';
-import { Hold } from './commanderScreen.ts';
+import { Hold, letSlide } from './hold.ts';
 import { plainText as plain } from './starfarerService.ts';
 
 /** What the section says while an ask is answered. */
@@ -205,7 +205,10 @@ export class AccountPart {
     const button = this.find('acDelete');
     if (!button) return;
     const letGo = () => this.holding.clear();
-    button.onpointerdown = () => this.holding.add('pointer');
+    button.onpointerdown = (event) => {
+      letSlide(event);
+      this.holding.add('pointer');
+    };
     button.onpointerup = button.onpointerleave = button.onpointercancel = button.onblur = button.onkeyup = letGo;
     button.oncontextmenu = (event) => event.preventDefault();
     button.onkeydown = (event) => {

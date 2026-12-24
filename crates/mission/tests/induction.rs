@@ -3,6 +3,7 @@ mod common;
 
 use common::{IDLE, Log, PLAIN, Rig, SEED};
 use mission::profile::normalize;
+use mission::refit::{LEVEL_ALLOY, RANK_ALLOY, Refit};
 use mission::{Act, Command, Held, Input, Profile, Run, Step};
 
 #[test]
@@ -227,6 +228,118 @@ fn a_vessel_in_service_takes_a_new_name_and_paint_in_orbit_and_nothing_else_chan
     rig.run.profile.intro = None;
     rig.act(&refit("Lodestar", 1));
     assert!(rig.run.profile.intro.is_none());
+}
+
+/// A commander in orbit aboard their vessel, with `alloy` banked.
+fn in_orbit(alloy: u32) -> Rig {
+    let mut rig = before_pledge();
+    rig.act(&Act::Pledge { origin: 8, path: 5, foundry: 3 });
+    rig.command(Command::Skip);
+    resume(&mut rig, Step::Orbit);
+    rig.run.profile.haul.bank.alloy = alloy;
+    rig
+}
+
+fn refit(rig: &Rig) -> Refit {
+    rig.run.profile.intro.as_ref().expect("a commissioned vessel").refit
+}
+
+#[test]
+fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_alloy() {
+    const SUPPLY: usize = 1;
+    const STRIKE: usize = 2;
+    let mut early = before_pledge();
+    early.run.profile.haul.bank.alloy = 40;
+    early.act(&Act::Module { module: 0, level: 1 });
+    assert_eq!(refit(&early), Refit::default(), "only in orbit");
+    let mut rig = in_orbit(100);
+    let mut expected = rig.run.profile.clone();
+    let mut saves = rig.log.saves.len();
+    let level = |module, level| Act::Module { module, level };
+    let rank = |ordnance, rank| Act::Ordnance { ordnance, rank };
+    for (act, price) in [
+        // No rank before its module, no level or rank out of its order, none twice, and none there is not.
+        (rank(SUPPLY, 2), None),
+        (level(1, 2), None),
+        (level(1, 1), Some(LEVEL_ALLOY[0])),
+        (level(1, 1), None),
+        (rank(STRIKE, 2), None),
+        (rank(SUPPLY, 3), None),
+        (rank(SUPPLY, 2), Some(RANK_ALLOY[1])),
+        (rank(SUPPLY, 2), None),
+        (rank(SUPPLY, 3), None),
+        (level(1, 2), Some(LEVEL_ALLOY[1])),
+        (level(1, 3), Some(LEVEL_ALLOY[2])),
+        (level(1, 4), None),
+        (rank(SUPPLY, 3), Some(RANK_ALLOY[2])),
+        (rank(SUPPLY, 4), Some(RANK_ALLOY[3])),
+        (rank(SUPPLY, 5), None),
+        (level(0, 1), Some(LEVEL_ALLOY[0])),
+        (rank(0, 2), None),
+        (level(3, 1), None),
+        (rank(4, 1), None),
+    ] {
+        rig.act(&act);
+        let fitted = &mut expected.intro.as_mut().unwrap().refit;
+        if let Some(price) = price {
+            match act {
+                Act::Module { module, level } => fitted.levels[module] = level,
+                Act::Ordnance { ordnance, rank } => fitted.ranks[ordnance] = rank,
+                _ => unreachable!(),
+            }
+            expected.haul.bank.alloy -= price;
+            saves += 1;
+            assert_eq!(rig.log.last_save(), expected);
+        }
+        assert_eq!((rig.run.step, &rig.run.profile, rig.log.saves.len()), (Step::Orbit, &expected, saves), "{act:?}");
+    }
+    resume(&mut rig, Step::Orbit);
+    assert_eq!(rig.run.profile, expected);
+    // One Alloy short buys nothing, and a commander from before the registry has no vessel to fit.
+    let mut short = in_orbit(LEVEL_ALLOY[0] - 1);
+    short.act(&Act::Module { module: 1, level: 1 });
+    assert_eq!((refit(&short), short.run.profile.haul.bank.alloy), (Refit::default(), LEVEL_ALLOY[0] - 1));
+    let mut old = in_orbit(40);
+    old.run.profile.intro = None;
+    old.act(&Act::Module { module: 1, level: 1 });
+    assert_eq!(old.run.profile.haul.bank.alloy, 40);
+}
+
+#[test]
+fn a_vessel_keeps_its_levels_and_ranks_and_one_from_before_them_is_basic() {
+    let mut rig = before_pledge();
+    rig.act(&Act::Pledge { origin: 8, path: 5, foundry: 3 });
+    rig.command(Command::Skip);
+    let json = rig.log.last_save().json();
+    assert!(!json.contains("modules") && !json.contains("ordnance"));
+    let read = |extra: &str| {
+        let file = json.replace("\"livery\":25", &format!("\"livery\":25,{extra}"));
+        normalize(&mission::json::parse(&file).unwrap()).map(|file| file.intro.unwrap().refit)
+    };
+    for (modules, levels) in [(0, [0, 0, 0]), (1, [1, 0, 0]), (4, [0, 1, 0]), (54, [2, 1, 3]), (63, [3, 3, 3])] {
+        let fitted = read(&format!("\"modules\":{modules}")).unwrap();
+        assert_eq!((fitted.levels, fitted.modules()), (levels, modules));
+    }
+    assert_eq!(["64", "-1", "1.5", "null"].map(|modules| read(&format!("\"modules\":{modules}"))), [None; 4]);
+    // A rank there is not on sale is the nearest that is, and ordnance the rules do not know is left out.
+    let ranks = |ranks: &str| read(&format!("\"ordnance\":{ranks}")).unwrap().ranks;
+    assert_eq!(ranks(r#"{"supply":3,"strike":4}"#), [1, 3, 4, 1]);
+    assert_eq!(ranks(r#"{"supply":0,"strike":9,"gatling":4,"panther":2}"#), [1; 4]);
+    let mut unnamed = extract().run.profile;
+    unnamed.intro.as_mut().unwrap().refit.levels[0] = 1;
+    assert!(unnamed.normalized().is_none());
+    for (message, act) in [
+        (r#"{"module":{"module":2,"level":3}}"#, Some(Act::Module { module: 2, level: 3 })),
+        (r#"{"module":{"module":3,"level":1}}"#, None),
+        (r#"{"module":{"module":0,"level":4}}"#, None),
+        (r#"{"module":0}"#, None),
+        (r#"{"ordnance":{"id":"strike","rank":2}}"#, Some(Act::Ordnance { ordnance: 2, rank: 2 })),
+        (r#"{"ordnance":{"id":"panther","rank":1}}"#, None),
+        (r#"{"ordnance":{"id":"strike","rank":5}}"#, None),
+    ] {
+        let message = mission::json::parse(&format!(r#"{{"acts":[{message}]}}"#)).unwrap();
+        assert_eq!(Input::from_json(&message).map(|input| input.acts), act.map(|act| vec![act]));
+    }
 }
 
 #[test]

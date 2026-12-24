@@ -54,7 +54,8 @@ the first that does ([[The Intro's Finale]]).
 - **Its look**: `motorPool.ts` loads both hulls once, and `vehicle.ts` draws one as the rules posed it: springs, wheels
   or belts, lamps, dust, damage and wreck. A hull is blacker the more it is beaten. The Panther's hull is the approved
   v13 exterior. No pack holds the Meerkat, so `derive_meerkat.py` models it again from its page's source
-  ([[Checking the Stargrim Builds]]).
+  ([[Checking the Stargrim Builds]]). It is drawn 1.8 times its model's size, as the rules measure it (`MEERKAT_SCALE`,
+  [[The Meerkat Is Slower Than the Panther and Larger Than It]]).
 - **Its sound**: `heldTrack.ts` tells the page each tick which motors run and how hard; `heldSound.ts` plays each for as
   long as it is named, on a loop with no seam. A sound left out fades, so none is ever left running.
 

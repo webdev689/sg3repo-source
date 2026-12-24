@@ -66,6 +66,7 @@ function menuOn(route: string, tab = 0) {
     pauseTab: tab,
     firstPauseTab: 0,
     pauseSelect: (index) => done.push(`tab ${index}`),
+    turnOperations: (step) => done.push(`turn ${step}`),
     back: () => done.push('back'),
     resume: () => done.push('resume'),
     changed: (control) => done.push(`changed ${control.value}`),
@@ -73,7 +74,7 @@ function menuOn(route: string, tab = 0) {
   return { menu, done, attributes, volume };
 }
 
-test("a pad's B and Start go back, and LB and RB turn only the pause menu's tabs, showing the focus as a pad's", () => {
+test("a pad's B and Start go back, and LB and RB turn only the tabs of the pause menu and the large screen, showing the focus as a pad's", () => {
   for (const button of [1, 9]) {
     const { menu, done } = menuOn('create');
     menuPad(menu, (asked) => asked === button);
@@ -88,6 +89,10 @@ test("a pad's B and Start go back, and LB and RB turn only the pause menu's tabs
   menuPad(history.menu, (asked) => asked === 5);
   assert.deepEqual(history.done, []);
   assert.ok(!history.attributes.has('data-pad'));
+  const screen = menuOn('operations', 2);
+  menuPad(screen.menu, (asked) => asked === 5);
+  press(screen.menu, 'q');
+  assert.deepEqual(screen.done, ['turn 1', 'turn -1']);
 });
 
 /** A key pressed in the menu, and whether it was kept from the page. */

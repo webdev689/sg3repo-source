@@ -5,7 +5,14 @@ import { settled } from '../../../shared/rooms/hostForTests.ts';
 import { OrbitLink, orbitOf } from './orbitLink.ts';
 import { READ_MS } from './socialLink.ts';
 
-const ROOK = { place: 4, name: 'Rook', livery: 2, pledge: 'Jovian', crew: [{ account: 'Ben', name: 'Harrow' }] };
+const ROOK = {
+  place: 4,
+  name: 'Rook',
+  livery: 2,
+  modules: 3,
+  pledge: 'Jovian',
+  crew: [{ account: 'Ben', name: 'Harrow' }],
+};
 
 test('the accounts’ answer is taken with nothing of another shape in it, and one vessel to a place', () => {
   const ships = [

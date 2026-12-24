@@ -59,7 +59,7 @@ fn enough_hits_on_its_turret_spoil_the_shot() {
     }
     assert_eq!(now(&run), Duty::Warn, "its hull is not its gun");
     for _ in 0..5 {
-        hit(&mut run, id, 1.6);
+        hit(&mut run, id, Frame::Meerkat.size()[1] + 0.2);
     }
     assert_eq!(now(&run), Duty::Open);
     let hp = run.player.hp;
