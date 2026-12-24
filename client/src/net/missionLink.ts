@@ -66,6 +66,9 @@ class Link implements MissionLink {
   /** The last number given since the welcome, and the inputs sent the room has not answered for, oldest first. */
   private sequence = 0;
   private unanswered: Sent[] = [];
+  /** The number of the last input that asked something, past any where it could not be sent, and the last answered. */
+  private asked = 0;
+  private heard = 0;
 
   constructor(dial: Dial, options: MissionOptions, said: Said, clock: Clock) {
     [this.options, this.clock] = [options, clock];
@@ -87,7 +90,7 @@ class Link implements MissionLink {
   }
 
   get settled(): boolean {
-    return !this.unanswered.some(({ input }) => input.acts?.length);
+    return this.asked <= this.heard;
   }
 
   onStart(started: (start: MissionStart) => void): void {
@@ -98,6 +101,7 @@ class Link implements MissionLink {
   ticked(input: MissionInput, fingerprint: bigint): void {
     this.connection.played();
     for (const act of input.acts ?? []) if (typeof act === 'object' && 'options' in act) this.options = act.options;
+    if (input.acts?.length) this.asked = this.connection.canSend ? this.sequence + 1 : Infinity;
     if (!this.connection.canSend) return this.connection.lose();
     const sent: Sent = { sequence: ++this.sequence, fingerprint, input };
     this.unanswered = [...this.unanswered.slice(1 - INPUTS_MOST), sent];
@@ -118,7 +122,7 @@ class Link implements MissionLink {
   }
 
   private welcomed(welcome: Welcome, options: MissionOptions): void {
-    [this.sequence, this.unanswered] = [0, []];
+    [this.sequence, this.unanswered, this.asked, this.heard] = [0, [], 0, 0];
     this.measure.clear();
     this.pace.clear();
     this.options = options;
@@ -129,6 +133,7 @@ class Link implements MissionLink {
   private answered(stepped: Stepped): void {
     const lag = this.measure.answer(stepped.sequence, this.clock.now());
     if (lag !== null) this.pace.answered(lag);
+    this.heard = stepped.sequence;
     this.unanswered = this.unanswered.filter(({ sequence }) => sequence > stepped.sequence);
   }
 }

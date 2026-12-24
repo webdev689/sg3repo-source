@@ -197,7 +197,8 @@ and ownership. A second submission of the same receipt cannot charge the crew ag
 The crew's armory takes every frame of the pledged foundry, its handguns among them. Those purchases become unassigned
 guns with serials, and a handgun bought before the armory took them becomes one at the crew's next purchase or change.
 Older purchases from other foundries stay on their receipts. A Frag or a Medpatch is confirmed with a line that no
-mission draws on them yet ([[The Economy]]). Legacy purchases from the former public rack stay readable. Purchased
+mission draws on them yet. Once missions pay, supplies are bought once and looks cost Shards
+([[Missions Pay as Helldivers 2's Do]]). Legacy purchases from the former public rack stay readable. Purchased
 glyphs join the Commander picker alongside existing awards. A commander has the outfit they start with
 ([[A Commander Starts With One Outfit, and No Other Is Unlocked]]), no headwear
 ([[Headwear Is N-A Until Some Is Purchased]]), and what their saved file's `wardrobe` says they bought. The rules
