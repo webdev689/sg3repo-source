@@ -59,11 +59,6 @@ function movement(run: StripState, file: File) {
   return file.boostPack && boostState(run) === 'armed' ? 'BOOST' : '';
 }
 
-// A pack on the back or already in flight leaves room only for a quick cut.
-export function canDraw(file: File, support: StripState['support']) {
-  return !file.boostPack && support?.flight?.slot !== 4;
-}
-
 /** The blade's own keys belong on the strip: a soldier in the field whose hands are not on someone. */
 function bladeCarried(run: BladeState) {
   const stage = stageOf(run.step);
@@ -154,7 +149,7 @@ export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, or
       add(toggle, 'SHEATHE', C.gold, 'z', off);
     } else {
       add(touch ? '' : 'B', 'QUICK CUT', C.gold, 'b', off);
-      if (canDraw(file, run.support)) add(toggle, 'DRAW BLADE', C.gold, 'z', off);
+      add(toggle, 'DRAW BLADE', C.gold, 'z', off);
     }
   }
   if (touch) add('', 'WRIST MAP', C.teal, 'm');

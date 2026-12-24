@@ -299,11 +299,12 @@ fn unentered_rear_armoured_and_occluded_targets_are_protected() {
 }
 
 #[test]
-fn pack_reserves_slot_but_keeps_the_quick_cut() {
+fn a_boost_pack_leaves_the_blade_whole_and_a_reload_holds_it_back() {
     let mut run = range();
     run.profile.boost_pack = true;
     run.command(Command::Blade);
-    assert!(!run.blade.active());
+    assert!(run.blade.drawn);
+    run.blade = Blade::default();
     run.pose(Action::Reload);
     run.command(Command::Quick);
     assert!(!run.blade.active());
