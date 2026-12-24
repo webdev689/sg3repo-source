@@ -45,7 +45,10 @@ function start() {
       arms() {},
     },
     { ...options, volume: 0.78, sens: 1, saver: false },
-    { guns: { Crimson: gun, Jovian: gun, Dorset: gun, Saturnian: gun, Gatling: gun }, options: { outfit: [] } },
+    {
+      guns: { Crimson: gun, Jovian: gun, Dorset: gun, Saturnian: gun, Gatling: gun, Flamethrower: gun, Lobber: gun },
+      options: { outfit: [] },
+    },
   );
   shell.made(mission.state()!, []);
   shell.initialized = true;

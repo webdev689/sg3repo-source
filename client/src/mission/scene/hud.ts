@@ -22,6 +22,9 @@ import { ctx, edge, g, near, padMode, prefs, profile, readTag, run, touchMode } 
 import { angle, atan2, fragClock, pi } from './shared.ts';
 import { passageHint } from './passage.ts';
 import { supportHud } from './supportHud.ts';
+import { landedNames } from './landed.ts';
+import { landedNear } from './supportCue.ts';
+import { heavyHint } from './heavyHint.ts';
 import { Vault } from './vault.ts';
 import { intakeHint, swapAction } from './intake.ts';
 import { weaponState } from './weapon.ts';
@@ -103,6 +106,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen);
   traversalHud();
   supportHud(orbitalsOpen, orbitalWrist);
+  if (run.brought) landedNames();
   const use = touchMode ? 'Use' : padMode ? 'A' : 'E';
   if (meter) Vault.meter(meter);
   if (!run.dead) drawCompass(ctx, edge, p.yaw, waypoints);
@@ -138,7 +142,10 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const swapGun = swapAction(run.rack, touchMode, padMode);
   const nearby = (s === 'breach' || s === 'survivors' || s === 'vault') && besideFallen(run);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
-  if (collecting && !handsFull(run)) {
+  const waiting = handsFull(run) ? undefined : landedNear(run);
+  if (waiting) {
+    hint(use + '   Take the ' + waiting);
+  } else if (collecting && !handsFull(run)) {
     hint(use + '   Resupply · Health + frags');
   } else if (missionPrompt) {
     hint(...missionPrompt);
@@ -209,6 +216,10 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     );
   else if (s === 'strafe' && near(0, ringZ) < ringRadius(s)) hint('Wait for the ring to light');
   else if (defended && t >= 7 && t < 12 && !run.note && run.aim < 0.5) hint('Amber brackets · Sidestep the burst');
+  else if (run.brought && !run.note) {
+    const tip = heavyHint(run, mode);
+    if (tip) hint(tip);
+  }
   // Only use the direction cue for a hostile not already identified on the compass.
   if (
     s !== 'search' &&

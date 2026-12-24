@@ -84,7 +84,7 @@ SEPARATE = (
     "derived/field/", "derived/rack/", "derived/travel/",
     "derived/rescue/", "derived/soldier/", "derived/aftermath/",
     "vehicle/", "field-utilities/", "derived/panther/", "derived/meerkat/", "derived/armory/", "derived/bridge/",
-    "derived/chart/",
+    "derived/ordnance/", "derived/chart/",
     "derived/lattice/", "derived/flicker/", "derived/flicker_voice/", "derived/vessel/",
     "derived/opening/",
 )

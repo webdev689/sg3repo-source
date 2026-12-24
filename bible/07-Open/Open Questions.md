@@ -13,8 +13,7 @@ The game's own open questions are in section 7 of the [[Game Design]].
 - [[What the Vessel Unlocks and Upgrades]]
 - [[What the Meerkat Still Needs Settled]]
 - [[What the Strikes Still Need Settled]]
-- [[What the Flamethrower Still Needs Settled]]
-- [[What the Lobber Still Needs Settled]]
+- [[What the Ordnance Weapons Still Need Settled]]
 
 ## Accounts
 

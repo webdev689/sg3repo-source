@@ -7,7 +7,7 @@
 import { rescueCanMove, rescueStep, rescueStop } from './rescueGuide.ts';
 import { offeredMount } from './intake.ts';
 import { missionOf } from './missionHud.ts';
-import { canCall } from './supportCue.ts';
+import { canCall, landedNear } from './supportCue.ts';
 import { replaySite } from '../records.ts';
 import { handsFull } from '../squad.ts';
 import { text, white } from './draw.ts';
@@ -17,9 +17,15 @@ import { boostTint } from '../../platform/ordnance.ts';
 import { strikeLabel, throwEnabled } from './gear.ts';
 import { clamp, pi } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
+import { carriedHeavy, isHeavy } from '../../rules/ordnance.ts';
+import type { Run } from '../run.ts';
 
 /** A button: its label, centre, radius, and the key it presses. */
 export type Button = [string, number, number, number, string];
+
+/** Whether the Ordnance Pack has a refill the weapon in hand can take. */
+export const canRefill = ({ gun, heavy, ammo, blade }: Pick<Run, 'gun' | 'heavy' | 'ammo' | 'blade'>) =>
+  isHeavy(gun) && !blade?.drawn && !!heavy?.pack && ((heavy.spares ?? 0) < 2 || ammo[gun] === 0);
 
 /** The buttons of this moment. */
 export const touchButtons = (): Button[] => {
@@ -46,7 +52,9 @@ export const touchButtons = (): Button[] => {
   arr.push([jump, 609, 302, 25, ' '], [movement?.low ? 'STAND' : run.sprint ? 'SLIDE' : 'LOW', 538, 351, 22, 'c']);
   if (run.blade?.drawn) arr.push([strikeLabel(run), 689, 302, 31, 'fire']);
   else if (run.gun) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim'], ['R', 639, 353, 20, 'r']);
-  if (!run.blade?.drawn && (run.ammo.Gatling ?? null) !== null) arr.push(['SWAP', 589, 351, 20, 'x']);
+  if (!run.blade?.drawn && carriedHeavy(run.ammo)) arr.push(['SWAP', 589, 351, 20, 'x']);
+  if (canRefill(run)) arr.push(['FILL', 556, 289, 22, 't']);
+  if (run.brought && run.gun === 'Lobber' && !run.blade?.drawn) arr.push(['FUSE', 564, 235, 22, 'v']);
   const cast =
     !run.blade?.drawn &&
     canCall(run.step, !!profile.drill, run.support) &&
@@ -62,7 +70,8 @@ export const touchButtons = (): Button[] => {
   // with Throw. Show Use only when the room has selected a reachable mount.
   const stage = stageOf(run.step);
   const place = offeredMount(run.rack) || (stage.usePlace && !(stage.rescue && run.rack));
-  if (readTag() || replaySite(run) || run.support?.crate?.near || missionOf(run)?.use || run.squad?.aid || place)
+  const near = run.support?.crate?.near || landedNear(run);
+  if (readTag() || replaySite(run) || near || missionOf(run)?.use || run.squad?.aid || place)
     arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 240, 26, 'e']);
   return arr;
 };
@@ -83,7 +92,8 @@ export function touchHud() {
   const disk = (x: number, y: number, r: number, t: string) => {
     const ready =
       (t === 'CAST' && run.ordnance === 'ready') ||
-      (t === 'USE' && (!!phase || !!offeredMount(run.rack) || !!missionOf(run)?.use || !!run.squad?.aid)) ||
+      (t === 'USE' &&
+        (!!phase || !!offeredMount(run.rack) || !!landedNear(run) || !!missionOf(run)?.use || !!run.squad?.aid)) ||
       (t === 'THROW' && run.rack?.broken === -1);
     ctx.fillStyle = t === 'BOOST' ? '#133858e8' : ready ? '#124347de' : 'rgba(7,17,26,.6)';
     ctx.strokeStyle = t === 'BOOST' ? boostTint : ready ? '#79f2d6' : '#c2d7cdad';

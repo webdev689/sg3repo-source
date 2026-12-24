@@ -150,8 +150,9 @@ impl Run {
     pub(crate) fn shoot(&mut self) {
         let Some(gun) = self.gun else { return };
         let arms = self.arms(gun);
-        let busy = matches!(self.action, Action::Throw | Action::Frag | Action::Reload | Action::Equip);
-        if busy || self.dead {
+        let busy = !matches!(self.action, Action::Idle | Action::Fire);
+        // Fuel and grenades have rules of their own (`ordnance/heavy.rs`).
+        if busy || self.dead || matches!(gun, Gun::Flamethrower | Gun::Lobber) {
             return;
         }
         let shot = if let Some(kit) = self.equipped(gun) {

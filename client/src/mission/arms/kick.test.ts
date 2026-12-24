@@ -108,5 +108,10 @@ test('iron sights stay on the central ray with bottom coverage through tablet an
     assert.equal(view.y + 216 * view.scale, Math.round(h / 2));
     assert.ok(view.y + 432 * view.scale >= h);
     assert.equal(ironView(false, h, 'Dorset').y, h - 432);
+    // A jet runs down its barrel to the reticle from the hip as well, and nothing jumps as the gun comes up.
+    for (const gun of ['Flamethrower', 'Lobber']) {
+      assert.deepEqual(ironView(false, h, gun), ironView(true, h, gun));
+      assert.equal(ironView(false, h, gun).y + 216 * ironView(false, h, gun).scale, Math.round(h / 2));
+    }
   }
 });

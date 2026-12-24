@@ -1,0 +1,323 @@
+//! The ordnance weapons: how one is taken from the link it came down in, the spare magazines it brings, and the
+//! Ordnance Pack, which is all that fills those again. What each weapon fires is in `flamer.rs`, `lobber.rs` and,
+//! for the Gatling, `fire.rs`.
+
+use super::flamer::Jet;
+use super::lobber::Drum;
+use super::{FLAMETHROWER, LOBBER, PACK};
+use crate::json::Writer;
+use crate::maths::max;
+use crate::parts::Action;
+use crate::run::Run;
+use crate::support::GATLING;
+use crate::tables::Gun;
+
+/// The full magazines a weapon brings beside the one in it, and the times a pack fills those again.
+const SPARES: u32 = 2;
+const REFILLS: u32 = 4;
+/// Seconds the hands take to fill them from the pack.
+const FILL: f64 = 1.25;
+/// When, in a change of tank or drum, the old one is unlocked, is out of the hand, and the new one locks.
+const OFF: f64 = 0.64;
+const AWAY: f64 = 1.12;
+/// How near the player stands to take what a link brought, and the seconds it takes to draw it.
+const REACH: f64 = 2.9;
+const DRAWN: f64 = 1.55;
+
+/// What a link set down and nobody has taken yet.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Landed {
+    pub piece: u32,
+    pub at: [f64; 2],
+    /// When its link opened, on the run's clock.
+    pub born: f64,
+}
+
+/// What the player has for the ordnance weapon they carry.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Heavy {
+    spares: u32,
+    /// The refills left in the Ordnance Pack on their back, or none worn.
+    pack: Option<u32>,
+    /// How far a change of magazine has been told of.
+    told: u32,
+    /// A refill found the weapon empty, so a change of magazine follows it.
+    owed: bool,
+    /// The trigger has been held since it last did something.
+    pub(crate) held: bool,
+    pub(crate) jet: Jet,
+    pub(crate) drum: Drum,
+}
+
+impl Gun {
+    /// The weapon a piece of ordnance brings.
+    pub(crate) const fn brought_by(piece: u32) -> Option<Self> {
+        match piece {
+            GATLING => Some(Self::Gatling),
+            FLAMETHROWER => Some(Self::Flamethrower),
+            LOBBER => Some(Self::Lobber),
+            _ => None,
+        }
+    }
+
+    pub(crate) const fn ordnance(self) -> bool {
+        matches!(self, Self::Gatling | Self::Flamethrower | Self::Lobber)
+    }
+}
+
+/// Whether a piece comes down in a link and waits there to be taken.
+pub(crate) const fn waits(piece: u32) -> bool {
+    piece == PACK || Gun::brought_by(piece).is_some()
+}
+
+impl Heavy {
+    /// Nobody holds the trigger any more.
+    pub(crate) fn rest(&mut self) {
+        (self.jet, self.held, self.owed) = (Jet::default(), false, false);
+    }
+
+    /// What the others see of it: the pack on the commander's back, and the fire they throw.
+    pub(crate) fn write_worn(&self, out: &mut Writer<'_>, gun: Option<Gun>) {
+        let burns = gun == Some(Gun::Flamethrower);
+        if !burns && self.pack.is_none() {
+            return;
+        }
+        out.open("heavy", "{");
+        if let Some(left) = self.pack {
+            out.whole("pack", left);
+        }
+        if burns {
+            self.jet.write(out);
+        }
+        out.close("}");
+    }
+}
+
+impl Run {
+    /// The ordnance weapon carried.
+    pub(crate) fn carried(&self) -> Option<Gun> {
+        self.ammo.iter().map(|(gun, _)| *gun).find(|gun| gun.ordnance())
+    }
+
+    /// The nearest thing a link brought within reach.
+    fn landed_near(&self) -> Option<usize> {
+        let far = |landed: &Landed| self.near(landed.at[0], landed.at[1]);
+        let ready = |landed: &Landed| self.t - landed.born > DRAWN && far(landed) < REACH;
+        let near = self.works.landed.iter().enumerate().filter(|(_, landed)| ready(landed));
+        near.min_by(|(_, one), (_, two)| far(one).total_cmp(&far(two))).map(|(index, _)| index)
+    }
+
+    /// Takes what a link brought: a weapon in place of the one carried, or the pack onto the back.
+    pub(crate) fn take_landed(&mut self) -> bool {
+        let Some(index) = self.landed_near() else { return false };
+        let landed = self.works.landed.remove(index);
+        self.cancel_burst();
+        if let Some(gun) = Gun::brought_by(landed.piece) {
+            self.blade = crate::blade::Blade::default();
+            self.ammo.retain(|(held, _)| !held.ordnance());
+            self.load(gun, gun.arms().mag);
+            self.gun = Some(gun);
+            self.heavy = Heavy { spares: SPARES, pack: self.heavy.pack, ..Heavy::default() };
+            self.sound("equip");
+        } else {
+            self.heavy.pack = Some(REFILLS);
+            self.sound("packOn");
+        }
+        self.pose(Action::Equip);
+        true
+    }
+
+    /// Whether the hands are free for the weapon's own business.
+    pub(crate) fn heavy_ready(&self) -> bool {
+        let firing = self.action == Action::Fire && self.gun == Some(Gun::Flamethrower);
+        (self.action == Action::Idle || firing) && self.patch.is_none()
+    }
+
+    /// Starts a change of magazine. Whether the weapon had a spare for it.
+    pub(crate) fn change_magazine(&mut self, gun: Gun) -> bool {
+        if !self.heavy_ready() || self.rounds(gun).is_some_and(|rounds| rounds >= gun.arms().mag) {
+            return false;
+        }
+        if self.heavy.spares == 0 {
+            self.sound("dryClick");
+            self.advise(if self.pack_left() {
+                "Refill from the Ordnance Pack."
+            } else {
+                "Call the Ordnance Pack for more."
+            });
+            return false;
+        }
+        self.heavy.told = 0;
+        self.pose(Action::Reload);
+        if gun == Gun::Gatling {
+            self.sound("magout");
+        }
+        true
+    }
+
+    /// One press fills every spare from the pack.
+    pub(crate) fn refill(&mut self) {
+        let Some(gun) = self.gun.filter(|gun| gun.ordnance() && self.brings()) else { return };
+        if !self.heavy_ready() {
+            return;
+        }
+        match self.heavy.pack {
+            None => self.advise("You have no Ordnance Pack yet."),
+            Some(0) => self.advise("The Ordnance Pack is empty. Call another."),
+            Some(_) if self.heavy.spares >= SPARES && self.rounds(gun) != Some(0) => {
+                self.advise("Your spares are full.");
+            }
+            Some(_) => {
+                self.sprint = false;
+                self.pose(Action::Fill);
+                self.sound("packFill");
+            }
+        }
+    }
+
+    /// Whether no full magazine is left, and whether the pack can fill more.
+    pub(crate) fn spent_spares(&self) -> bool {
+        self.heavy.spares == 0
+    }
+
+    pub(crate) fn pack_left(&self) -> bool {
+        self.heavy.pack.is_some_and(|left| left > 0)
+    }
+
+    pub(crate) fn advise(&mut self, text: &str) {
+        self.com(text.into(), 2.6, "Visor");
+    }
+
+    /// The change of magazine of a weapon brought to a mission: the old one goes, a spare comes home, the hands are
+    /// free. What was left in the old one is lost.
+    pub(crate) fn changing(&mut self, gun: Gun, finishing: bool) {
+        let arms = gun.arms();
+        let stages = [OFF, if gun == Gun::Gatling { arms.commit } else { AWAY }, arms.commit];
+        while stages.get(self.heavy.told as usize).is_some_and(|&at| self.act >= at) {
+            self.heavy.told += 1;
+            match self.heavy.told {
+                1 => self.unlatched(gun),
+                2 => self.load(gun, 0),
+                _ => {
+                    self.load(gun, arms.mag);
+                    self.heavy.spares = self.heavy.spares.saturating_sub(1);
+                    self.heavy.drum.fill();
+                    self.sound(arms.reload_fx);
+                }
+            }
+        }
+        if finishing && self.act >= arms.reload {
+            self.pose(Action::Idle);
+        }
+    }
+
+    fn unlatched(&mut self, gun: Gun) {
+        match gun {
+            Gun::Flamethrower => self.sound("flameUnlatch"),
+            Gun::Lobber => self.sound("lobUnlatch"),
+            _ => {}
+        }
+    }
+
+    /// One tick of the weapon in the hand, and of the last of the fuel once it is put away.
+    pub(crate) fn advance_heavy(&mut self, dt: f64, trigger: bool) {
+        if !self.brings() {
+            return;
+        }
+        if self.action == Action::Fill && self.act >= FILL {
+            self.heavy.pack = self.heavy.pack.map(|left| left.saturating_sub(1));
+            self.heavy.spares = SPARES;
+            self.heavy.owed = self.gun.and_then(|gun| self.rounds(gun)) == Some(0);
+            self.pose(Action::Equip);
+            self.sound("packFilled");
+            self.advise(match self.heavy.pack {
+                Some(1) => "Spares filled. One refill left.",
+                Some(2) => "Spares filled. Two refills left.",
+                Some(3) => "Spares filled. Three refills left.",
+                _ => "Spares filled. The pack is empty.",
+            });
+        }
+        if self.heavy.owed && self.action == Action::Idle {
+            self.heavy.owed = false;
+            if let Some(gun) = self.gun.filter(|gun| gun.ordnance()) {
+                self.change_magazine(gun);
+            }
+        }
+        let trigger = trigger && !self.blade.active() && self.patch.is_none() && !self.player.motion.climbing();
+        self.burn_fuel(dt, trigger && self.gun == Some(Gun::Flamethrower));
+        self.work_drum(trigger && self.gun == Some(Gun::Lobber));
+        self.heavy.held &= trigger;
+    }
+
+    /// Whether the weapon in the hand is firing, so that the player cannot run with it.
+    pub(crate) fn heavy_firing(&self) -> bool {
+        self.heavy.jet.burning() || self.drum_turning()
+    }
+
+    /// Where a weapon's muzzle is in the world: metres right of the eye, over it and ahead of it, at the hip and aimed.
+    pub(crate) fn muzzle_of(&self, hip: [f64; 3], aimed: [f64; 3]) -> [f64; 3] {
+        let me = &self.player;
+        let [side, up, ahead]: [f64; 3] = core::array::from_fn(|i| crate::maths::mix(hip[i], aimed[i], self.aim));
+        let (sin, cos) = (libm::sin(me.pitch), libm::cos(me.pitch));
+        let forward = ahead * cos - up * sin;
+        let from = [me.x, me.y, me.z];
+        let at = [
+            me.x + forward * libm::sin(me.yaw) + side * libm::cos(me.yaw),
+            me.y + ahead * sin + up * cos,
+            me.z - forward * libm::cos(me.yaw) + side * libm::sin(me.yaw),
+        ];
+        // Pressed against a wall, it leaves on this side of it.
+        let (way, far) = (core::array::from_fn(|i| at[i] - from[i]), crate::maths::hypot(&[side, up, ahead]));
+        let way = super::sight::unit_of(way);
+        match self.met(from, way, far + 0.16) {
+            Some(met) => super::sight::along(from, way, max(0.15, met.far - 0.16)),
+            None => at,
+        }
+    }
+
+    /// Which way the player looks, one metre long.
+    pub(crate) fn looking(&self) -> [f64; 3] {
+        let me = &self.player;
+        let flat = libm::cos(me.pitch);
+        [libm::sin(me.yaw) * flat, libm::sin(me.pitch), -libm::cos(me.yaw) * flat]
+    }
+
+    pub(crate) fn write_heavy(&self, out: &mut Writer<'_>) {
+        if !self.brings() {
+            return;
+        }
+        if !self.works.landed.is_empty() {
+            let near = self.landed_near();
+            out.open("landed", "[");
+            for (index, landed) in self.works.landed.iter().enumerate() {
+                out.open("", "{");
+                out.whole("slot", landed.piece);
+                out.number("x", landed.at[0]);
+                out.number("z", landed.at[1]);
+                out.number("born", landed.born);
+                out.flag("near", near == Some(index));
+                out.close("}");
+            }
+            out.close("]");
+        }
+        self.write_lobs(out);
+        let gun = self.carried();
+        if gun.is_none() && self.heavy.pack.is_none() {
+            return;
+        }
+        out.open("heavy", "{");
+        if let Some(left) = self.heavy.pack {
+            out.whole("pack", left);
+        }
+        if let Some(gun) = gun {
+            out.whole("spares", self.heavy.spares);
+            if gun == Gun::Flamethrower {
+                self.heavy.jet.write(out);
+            } else if gun == Gun::Lobber {
+                self.heavy.drum.write(out);
+            }
+        }
+        out.close("}");
+        self.write_ahead(out);
+    }
+}

@@ -35,7 +35,7 @@ impl Solid {
 }
 
 impl Run {
-    pub(super) fn feet(&self) -> f64 {
+    pub(crate) fn feet(&self) -> f64 {
         let me = self.player;
         let floor = if self.outside() {
             let above = me.motion.height - self.grade(me.x, me.z);

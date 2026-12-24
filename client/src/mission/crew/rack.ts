@@ -4,7 +4,8 @@ import { artPicture } from '../fetch.ts';
 import type { Gun } from '../run.ts';
 import type { Pen } from './pen.ts';
 
-const faction: Record<Gun, number> = { Crimson: 0, Gatling: 0, Jovian: 1, Saturnian: 2, Dorset: 3 };
+/** Whose way of holding a gun the mount follows. An ordnance weapon is held as the first is. */
+const faction: Partial<Record<Gun, number>> = { Jovian: 1, Saturnian: 2, Dorset: 3 };
 const jumpStart = 30;
 const rows = jumpStart + 24;
 let sheet: ImageBitmap;
@@ -41,7 +42,7 @@ export function rack(
   const gait = clip.toLowerCase();
   if (gait === 'boost') return;
   const row = rackRow(gait, index);
-  const column = (gun ? faction[gun] : 0) * 8 + dir;
+  const column = ((gun && faction[gun]) ?? 0) * 8 + dir;
   // The passive overlay was masked against the gait's neutral head. An
   // aimed or recoiling soldier ducks into the top of that mask. Respect
   // the exact visible pixels of that action before writing the pack.

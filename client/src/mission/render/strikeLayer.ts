@@ -13,6 +13,7 @@ import {
   DUST_SHADER,
   FLAME_FLOATS,
   FLAME_SHADER,
+  JET_SHADER,
   HULL_SHADER,
   SKY_FLOATS,
   SKY_SHADER,
@@ -65,6 +66,8 @@ export interface StrikeLayer {
   readonly shards: Cards;
   readonly dust: Cards;
   readonly flames: Cards;
+  /** The lengths of a flamethrower's jet, and how many of the flames lie behind it. */
+  readonly jet: Cards & { behind: number };
   readonly sky: Cards;
   /** The uniform, by the places in `STRIKE_AT`. */
   readonly uniform: Float32Array;
@@ -90,6 +93,8 @@ export interface StrikePasses extends StrikeLayer {
   went(body: Went): number;
   /** Uploads the frame's cards, once they are all in. */
   upload(): void;
+  /** Gathers a jet's heat for a frame of this shape, before the world's own pass. */
+  heat(encoder: GPUCommandEncoder, group: GPUBindGroup, wide: number, high: number): void;
   /** The frame's hot air, if it has any. */
   hot(): Float32Array | undefined;
   /** Draws the vessel, behind everything on the ground, and says whether it did: it binds groups of its own. */
@@ -97,6 +102,11 @@ export interface StrikePasses extends StrikeLayer {
   /** Draws the rest, over what is on the ground, and empties the batches. */
   over(pass: GPURenderPassEncoder): void;
 }
+
+/** A jet's picture is so many pixels high, and holds its heat and how near it is. */
+const JET_ROWS = 240;
+const JET_FORMAT = 'rg16float';
+const HOTTEST: GPUBlendComponent = { operation: 'max', srcFactor: 'one', dstFactor: 'one' };
 
 const BLEND: GPUBlendState = {
   color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
@@ -124,7 +134,18 @@ export async function strikeLayer(
       { binding: 2, visibility: SHADER_STAGE.fragment, sampler: {} },
     ],
   });
-  const made = (module: GPUShaderModule, name: string, sizes: readonly number[], solid = false) => {
+  const jetLayout = device.createBindGroupLayout({
+    entries: [{ binding: 0, visibility: SHADER_STAGE.fragment, texture: { sampleType: 'unfilterable-float' } }],
+  });
+  /** A pipeline of `name`'s entry points: solid shards, blended cards, or a jet's heat, which has a pass of its own. */
+  const made = (
+    module: GPUShaderModule,
+    name: string,
+    sizes: readonly number[],
+    kind: 'solid' | 'cards' | 'heat' = 'cards',
+    more: readonly GPUBindGroupLayout[] = [],
+  ) => {
+    const [solid, heat] = [kind === 'solid', kind === 'heat'];
     let offset = 0;
     const attributes = sizes.map((size, shaderLocation) => {
       const at = offset;
@@ -132,9 +153,7 @@ export async function strikeLayer(
       return { shaderLocation, offset: at, format: size === 3 ? ('float32x3' as const) : ('float32x4' as const) };
     });
     return device.createRenderPipelineAsync({
-      layout: device.createPipelineLayout({
-        bindGroupLayouts: sizes.length ? [frame, layout] : [frame, layout, hullLayout],
-      }),
+      layout: device.createPipelineLayout({ bindGroupLayouts: [frame, layout, ...more] }),
       vertex: {
         module,
         entryPoint: name + '_vertex',
@@ -143,20 +162,29 @@ export async function strikeLayer(
       fragment: {
         module,
         entryPoint: name + '_fragment',
-        targets: [{ format, ...(!solid && { blend: BLEND }) }],
+        targets: [
+          heat
+            ? { format: JET_FORMAT, blend: { color: HOTTEST, alpha: HOTTEST } }
+            : { format, ...(!solid && { blend: BLEND }) },
+        ],
       },
       primitive: { topology: solid ? 'triangle-list' : 'triangle-strip', cullMode: 'none' },
-      multisample: { count: SAMPLES },
-      depthStencil: { format: depth, depthWriteEnabled: solid, depthCompare: 'greater-equal' },
+      ...(!heat && {
+        multisample: { count: SAMPLES },
+        depthStencil: { format: depth, depthWriteEnabled: solid, depthCompare: 'greater-equal' },
+      }),
     });
   };
   const debris = device.createShaderModule({ code: DUST_SHADER });
-  const [shard, dust, flame, sky, hull, mipmaps] = await Promise.all([
-    made(debris, 'shard', [3, 3, 3, 4, 3], true),
+  const burning = device.createShaderModule({ code: JET_SHADER });
+  const [shard, dust, flame, sky, hull, heat, laid, mipmaps] = await Promise.all([
+    made(debris, 'shard', [3, 3, 3, 4, 3], 'solid'),
     made(debris, 'dust', [3, 3, 3, 4, 3]),
     made(device.createShaderModule({ code: FLAME_SHADER }), 'flame', [3, 4, 4]),
     made(device.createShaderModule({ code: SKY_SHADER }), 'sky', [3, 3, 3, 4, 4]),
-    made(device.createShaderModule({ code: HULL_SHADER }), 'hull', []),
+    made(device.createShaderModule({ code: HULL_SHADER }), 'hull', [], 'cards', [hullLayout]),
+    made(burning, 'heat', [3, 4, 4], 'heat'),
+    made(burning, 'jet', [], 'cards', [jetLayout]),
     mipmapper(device, 'rgba8unorm'),
   ]);
 
@@ -184,7 +212,10 @@ export async function strikeLayer(
     { cards: new Cards(DUST_FLOATS, 9000), pipeline: dust, corners: 4 },
     { cards: new Cards(FLAME_FLOATS, 2600), pipeline: flame, corners: 4 },
     { cards: new Cards(SKY_FLOATS, 400), pipeline: sky, corners: 4 },
+    { cards: new Cards(FLAME_FLOATS, 700), pipeline: heat, corners: 4 },
   ].map((batch) => ({ ...batch, buffer: null as GPUBuffer | null }));
+  /** The jet's small picture, made again when the screen's shape changes. */
+  let small: { wide: number; view: GPUTextureView; group: GPUBindGroup; texture: GPUTexture } | null = null;
   const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
   let ship: GPUBindGroup | null = null;
 
@@ -204,7 +235,14 @@ export async function strikeLayer(
     return texture.createView();
   }
 
-  const [shards, clouds, flames, streaks] = batches.map(({ cards }) => cards) as [Cards, Cards, Cards, Cards];
+  const [shards, clouds, flames, streaks, lengths] = batches.map(({ cards }) => cards) as [
+    Cards,
+    Cards,
+    Cards,
+    Cards,
+    Cards,
+  ];
+  const jet = Object.assign(lengths, { behind: 0 });
   /** The ground as it is with no strike on it: no scorch, and the full light of day. */
   function rest(): void {
     uniform.fill(0);
@@ -222,6 +260,7 @@ export async function strikeLayer(
     dust: clouds,
     flames,
     sky: streaks,
+    jet,
     uniform,
     scars,
     shown: false,
@@ -274,6 +313,31 @@ export async function strikeLayer(
         device.queue.writeBuffer(batch.buffer, 0, cards.data, 0, cards.count * cards.floats);
       }
     },
+    heat(encoder, frameGroup, width, height) {
+      const { buffer } = batches.at(-1)!;
+      if (!jet.count || !buffer) return;
+      const wide = Math.ceil((JET_ROWS * width) / height);
+      if (small?.wide !== wide) {
+        small?.texture.destroy();
+        const texture = device.createTexture({
+          size: [wide, JET_ROWS],
+          format: JET_FORMAT,
+          usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.renderAttachment,
+        });
+        const view = texture.createView();
+        const entries = [{ binding: 0, resource: view }];
+        small = { wide, texture, view, group: device.createBindGroup({ layout: jetLayout, entries }) };
+      }
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [{ view: small.view, loadOp: 'clear', clearValue: [0, 0, 0, 0], storeOp: 'store' }],
+      });
+      pass.setPipeline(heat);
+      pass.setBindGroup(0, frameGroup);
+      pass.setBindGroup(1, group);
+      pass.setVertexBuffer(0, buffer);
+      pass.draw(4, jet.count);
+      pass.end();
+    },
     behind(pass) {
       if (!sailing || !ship) return false;
       pass.setPipeline(hull);
@@ -285,10 +349,22 @@ export async function strikeLayer(
     over(pass) {
       pass.setBindGroup(1, group);
       for (const { cards, buffer, pipeline, corners } of batches) {
-        if (!cards.count || !buffer) continue;
-        pass.setPipeline(pipeline);
-        pass.setVertexBuffer(0, buffer);
-        pass.draw(corners, cards.count);
+        // The jet goes in among the flames, over those behind it.
+        const parted = cards === flames && jet.count > 0;
+        const first = parted ? Math.min(jet.behind, cards.count) : cards.count;
+        const some = (from: number, to: number) => {
+          if (cards === jet || to <= from || !buffer) return;
+          pass.setPipeline(pipeline);
+          pass.setVertexBuffer(0, buffer);
+          pass.draw(corners, to - from, 0, from);
+        };
+        some(0, first);
+        if (parted && small) {
+          pass.setPipeline(laid);
+          pass.setBindGroup(2, small.group);
+          pass.draw(4);
+        }
+        some(first, cards.count);
         cards.count = 0;
       }
     },

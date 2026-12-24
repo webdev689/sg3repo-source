@@ -2,51 +2,14 @@
 //! creatures round its beacon, against the figures the owner approved on its trial page.
 mod common;
 
-use common::ground::{self, Ground, Solid};
-use common::{IDLE, PLAIN, Rig, ticks};
-use mission::json::{Value, parse};
-use mission::land::Land;
+use common::deployed::{LEVEL, at, creature, deployed, state, wait};
+use common::{IDLE, Rig, ticks};
+use mission::json::Value;
 use mission::ordnance::{ARTILLERY, BARRAGE, BEAM, RAILCANNON, REARM, STRAFE, WALKING};
 use mission::parts::{Action, Ordnance};
-use mission::stage::Stage;
 use mission::tables::Kind;
 use mission::{Act, Command, Held, Input};
 
-const LEVEL: f64 = 30.;
-
-/// The player 20 m south of where a level throw lands, facing north, with these four pieces brought.
-fn deployed(solids: &[Solid], brought: [u32; 4]) -> Rig {
-    let bytes = ground::bytes(&Ground {
-        west: -160,
-        north: -160,
-        side: 321,
-        height: &|_, _| LEVEL,
-        flags: &|_, _| 0,
-        sides: &[(0., 80.), (90., 80.), (180., 80.), (270., 80.)],
-        solids,
-    });
-    let mut rig = Rig::kestrel(PLAIN);
-    rig.run.stage =
-        Stage { play: true, combat: true, outside: true, field_support: true, mission: 1, ..Stage::default() };
-    let mut land = Land::read(&bytes).expect("a ground");
-    land.lead(0., 40., 2.);
-    rig.run.stand_on(land);
-    rig.run.support.calls.brought = brought;
-    let me = &mut rig.run.player;
-    (me.x, me.z, me.yaw, me.pitch) = (0., 40., 0., 0.);
-    me.motion.height = LEVEL;
-    rig.tick(IDLE);
-    rig
-}
-
-fn state(rig: &Rig) -> Value {
-    parse(&rig.run.state_json()).expect("JSON")
-}
-fn wait(rig: &mut Rig, seconds: f64) {
-    for _ in 0..ticks(seconds) {
-        rig.tick(IDLE);
-    }
-}
 /// Throws a piece where the player looks, and says whether it went.
 fn call(rig: &mut Rig, piece: u32) -> bool {
     rig.act(&Act::Call { piece });
@@ -58,20 +21,9 @@ fn call(rig: &mut Rig, piece: u32) -> bool {
     }
     thrown
 }
-/// A creature that has already come, by its number.
-fn creature(rig: &mut Rig, kind: Kind, x: f64, z: f64) -> u32 {
-    rig.run.spawn(kind, x, z, 0.);
-    let foe = rig.run.host.last_mut().expect("a creature");
-    (foe.lift, foe.t, foe.appearance) = (LEVEL, 1., 1.);
-    foe.id
-}
 fn standing(rig: &Rig, id: u32) -> bool {
     rig.run.host.iter().any(|foe| foe.id == id && foe.hp > 0.)
 }
-fn at(rig: &Rig, what: &str) -> Vec<([f64; 3], f64)> {
-    rig.log.ordnance.iter().filter(|(said, ..)| *said == what).map(|(_, at, born)| (*at, *born)).collect()
-}
-
 #[test]
 fn each_piece_waits_as_long_as_helldivers_has_it_wait() {
     let mut rig = deployed(&[], [BARRAGE, WALKING, RAILCANNON, BEAM]);

@@ -4,6 +4,7 @@ import { equip } from './firearmMotion.ts';
 import { handguns } from './handgunKick.ts';
 import { guns, type WeaponState } from './guns.ts';
 import type { Particle, Trace } from '../run.ts';
+import { isOwn } from './ordnanceArt.ts';
 import { cycle, frame } from './pose.ts';
 
 type Shot = Pick<WeaponState, 'armory' | 'gun' | 'age' | 'action' | 'ammo' | 'aim' | 'steady'>;
@@ -150,7 +151,9 @@ export function recoilLens(pitch: number, fov: number, offset: { x: number; y: n
  * sights to the centre of every aspect ratio with whole raster texels. Never
  * translate the hand, muzzle or reservoir separately. */
 export function ironView(aim: boolean, h: number, gun: string | null, armory?: WeaponState['armory']) {
-  if (!aim || guns[gun!]?.type !== 'rifle') return { scale: 1, y: h - 432 };
+  // A jet leaves along its barrel, and a ladder's marks say where a grenade lands: both weapons stand by the middle
+  // of the view, from the hip as well, so that their lines run to the reticle on every shape of screen.
+  if (!isOwn(gun) && (!aim || guns[gun!]?.type !== 'rifle')) return { scale: 1, y: h - 432 };
   const arm = equip(gun, armory);
   const mark = arm ? (handguns[arm.weapon]?.mark ?? 54) : 54;
   // The four pistol sights sit lower on their original cels. Align their

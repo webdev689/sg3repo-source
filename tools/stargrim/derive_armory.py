@@ -76,6 +76,12 @@ def redraw(data):
         return out.read_bytes()
 
 
+def long_guns(stage):
+    """The finished atlas of the guns in the hand."""
+    drawn = firearms((stage / SOURCE).read_bytes())["firearms.json"]
+    return redraw(fit_hands(drawn, (stage / HANDS).read_bytes()))
+
+
 def files(html):
     if sha256(html).hexdigest() != DIGEST:
         raise ValueError("expected Armory v13 R5")
@@ -98,6 +104,4 @@ def files(html):
 
 def derive(stage):
     html = (stage / SOURCE).read_bytes()
-    out = {**files(html), **actor_armory.files(html)}
-    out["firearms.json"] = redraw(fit_hands(out["firearms.json"], (stage / HANDS).read_bytes()))
-    return out
+    return {**files(html), **actor_armory.files(html), "firearms.json": long_guns(stage)}

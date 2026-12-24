@@ -1,12 +1,16 @@
 //! Every piece of ordnance a commander can bring down to a mission's own ground, beside the four the opening issues:
 //! how far it is thrown, how often it can be called, and what is on its way or at work. Each piece's own rules are in
-//! a file of its own under `ordnance/`. The figures are Helldivers 2's, as the owner's decisions record them.
+//! a file of its own under `ordnance/`; the weapons brought down share `heavy.rs`. The figures are Helldivers 2's,
+//! as the owner's decisions record them.
 
 pub(crate) mod beam;
 pub(crate) mod blast;
 pub(crate) mod body;
 pub(crate) mod fire;
+pub(crate) mod flamer;
 pub(crate) mod guns;
+pub(crate) mod heavy;
+pub(crate) mod lobber;
 pub(crate) mod sight;
 pub(crate) mod sky;
 
@@ -17,6 +21,7 @@ use crate::refit::ORDNANCE;
 use crate::run::Run;
 use crate::support::{BOOST, GATLING};
 use alloc::vec::Vec;
+pub use heavy::Landed;
 
 /// The pieces' numbers go on from the wrist's four (`support.rs`), in the order of `refit::ORDNANCE`.
 pub const ARTILLERY: u32 = 5;
@@ -25,6 +30,9 @@ pub const BEAM: u32 = 7;
 pub const BARRAGE: u32 = 8;
 pub const WALKING: u32 = 9;
 pub const RAILCANNON: u32 = 10;
+pub const FLAMETHROWER: u32 = 11;
+pub const LOBBER: u32 = 12;
+pub const PACK: u32 = 13;
 pub const PIECES: usize = ORDNANCE.len();
 /// What a commander brings before they choose: what the vessel is issued.
 pub const ISSUED: [u32; 4] = [1, 2, 3, 4];
@@ -137,6 +145,11 @@ impl Calls {
 pub struct Works {
     pub strikes: Vec<Strike>,
     pub(crate) fire: fire::Fire,
+    pub(crate) lobs: Vec<lobber::Lob>,
+    /// Numbers the grenades.
+    pub(crate) serial: u32,
+    /// The weapons and packs a link has set down, for whichever commander takes them.
+    pub landed: Vec<Landed>,
     /// What went off since the last tick, where, and how far it is heard, for whoever listens on a mission.
     pub(crate) noises: Vec<([f64; 2], f64)>,
 }
@@ -177,9 +190,7 @@ impl Run {
     /// Whether a piece can be called now, as far as its own limits go.
     pub(crate) fn offers_piece(&self, piece: u32) -> bool {
         let calls = &self.support.calls;
-        // shortcut: no weapon lands on a mission's ground yet, until its pod does.
         self.brings()
-            && piece != GATLING
             && calls.brought.contains(&piece)
             && calls.wait(piece, self.t) == 0.
             && calls.left(piece) != Some(0)
@@ -247,6 +258,7 @@ impl Run {
                 self.works.strikes.push(strike);
             }
         }
+        self.fly_lobs();
         self.burn_ground(dt);
         for seat in 0..self.seats() {
             self.as_commander(seat, |run| run.bear(dt));
@@ -300,7 +312,8 @@ impl Run {
             out.close("}");
         }
         out.close("]");
-        self.works.fire.write(out);
+        self.works.fire.write(out, self.brunt.alight);
+        self.write_heavy(out);
     }
 
     /// The beacon's hand is free again once a piece has taken over from it.

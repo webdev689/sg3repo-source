@@ -527,6 +527,7 @@ export async function renderer(
         }
         light.end();
       }
+      strikes?.heat(encoder, frameGroup, screen.width, screen.height);
       const timed = stamps();
       const pass = encoder.beginRenderPass({
         ...(timed && { timestampWrites: timed }),

@@ -23,6 +23,8 @@ pub enum Action {
     Equip,
     Throw,
     Frag,
+    /// Filling an ordnance weapon's spares from the pack.
+    Fill,
 }
 
 impl Action {
@@ -35,6 +37,7 @@ impl Action {
             Self::Equip => "equip",
             Self::Throw => "throw",
             Self::Frag => "frag",
+            Self::Fill => "fill",
         }
     }
 }

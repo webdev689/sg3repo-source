@@ -163,7 +163,9 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   assert.match(page({ ordnance: 'ready' }), /Throw armed beacon<\/th><td>Q<.*D-pad up/);
   const mission = page({ ordnance: 'ready', brought: [7, 8, 2, 6] });
   assert.match(mission, /Aim the call<\/th><td>Keep holding the number<.*Let go \/ Right-click<.*Let go \/ LT/);
-  assert.doesNotMatch(mission, /Throw armed beacon/);
+  assert.doesNotMatch(mission, /Throw armed beacon|Refill ordnance|Grenades hit/);
+  const armed = page({ brought: [12, 13] });
+  assert.match(armed, /Refill ordnance<\/th><td>T<\/td><td>D-pad down<.*Grenades hit \/ bounce<\/th><td>V</);
   assert.match(keys, /id="app"/);
   assert.match(keys, /Use Medpatch \/ Inspect Utility<\/th><td>F<\/td><td>D-pad left</);
   assert.match(keys, /Call the boost pack at the west relay/);

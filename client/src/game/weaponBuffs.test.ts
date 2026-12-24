@@ -17,7 +17,10 @@ const snapshot: WeaponEffectSnapshot = {
   effects: [{ name: 'Momentum', value: 'Reduced spread', tag: 'Active', icon: 'pulse', ms: 1200 }],
 };
 const gun = { name: 'Claret', icon: 5, mag: 24, feed: 'Fused rounds' };
-const kit = { guns: { Crimson: gun, Jovian: gun, Dorset: gun, Saturnian: gun, Gatling: gun }, options: { outfit: [] } };
+const kit = {
+  guns: { Crimson: gun, Jovian: gun, Dorset: gun, Saturnian: gun, Gatling: gun, Flamethrower: gun, Lobber: gun },
+  options: { outfit: [] },
+};
 const played = { touch: false, pad: false, storable: true };
 const options = { assist: true, steady: false, story: false };
 
