@@ -42,6 +42,10 @@ muzzle, along the first of the shot, and on to what is aimed at.
    barrel. The arm comes in low on the left, behind the gun. It is a drawing of its own, and never the hip picture with
    a sight stood beside it. The Gatling and the Flamethrower have no sight, so they stay at the side.
 7. **The shot comes up from behind the sight**, in the middle, and nothing of the gun stands in the sight's window.
+8. **A hand holds what it carries.** Through a reload the fingertips hook over the magazine's rim and the thumb lies
+   across its near face, as on the Gatling. One path moves both: the hand is placed from the magazine's own drawing, so
+   neither can drift from the other. The magazine starts and ends exactly where the gun carries it, and the gun's nearer
+   parts cover it as it slides out.
 
 ## On the soldier
 
@@ -69,6 +73,8 @@ muzzle, along the first of the shot, and on to what is aimed at.
    shot is never bent: only its picture is.
 9. **The gun tilts with the aim.** Looking up or down past about 11 degrees, he holds it about 17 degrees up or down.
 10. **Nothing is written over him.** A label that would cover him or his gun is left out.
+11. **He holds a magazine by the rim nearest his arm**, about 7 pixels back from its middle, so it shows past his fist.
+    Held through its middle, it is hidden by the hand or looks like his sleeve.
 
 ## Why
 
@@ -89,6 +95,7 @@ The checks are in the source kept beside each weapon's private page, and a new w
 | `check/vanish.py` | The straight edges of the gun in the hand | At rest at least half run to the reticle, and they meet within 8 pixels of it. Of the game's guns the Sanguine has 65 in 100, one pixel off. Hoses and dials spoil the count, so an aimed Flamethrower is judged by eye |
 | `check/outside.cjs` | The finished picture of the soldier, from behind, the side and the front, level, up and down, at the hip and aimed | He is seen within 1.5 degrees of a drawn side, the shot starts within a pixel of the middle of the muzzle, and a stream leaves within 12 degrees of the barrel |
 | `check/metal.py` | The gun on the soldier, aimed and side on, beside the five the game draws there: the 24 columns back from the muzzle, his hands left out | It has at most a tenth more metal than the biggest rifle, reaches no further than the longest, has its middle tone among theirs, and is at most a tenth brass, amber or glass |
+| `check/hold.py`, the Lobber's | The hand and the drum in every picture of the reload | The fingertips reach 1 to 16 pixels past the drum's rim, the hand covers 2 to 40 hundredths of the drum, neither jumps, and the drum leaves and meets the gun within 2 pixels of its seat |
 | `check/sink.cjs`, the Lobber's | Where shots really come down, aimed over level ground | Each rung of the ladder is within a pixel of its distance |
 
 Then look: beside the game's own guns on the soldier at the same size, and in the hand on a phone held both ways, a
