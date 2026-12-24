@@ -1,5 +1,5 @@
 // A single key, button or touch press after the controls have resolved the input device.
-import { bladeAvailable, canDraw } from '../mission/scene/gear.ts';
+import { bladeAvailable } from '../mission/scene/gear.ts';
 import type { OrbitDialogue } from '../mission/dialogue.ts';
 import { withVolume } from '../platform/preferences.ts';
 import type { WristKey } from '../mission/wrist.ts';
@@ -92,9 +92,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
   if (key === 'b' || key === 'z') {
     if (!bladeAvailable(run)) return;
     // B is the one melee attack: the room picks a quick cut, the chain's next strike, a lunge or a plunge.
-    if (key === 'b') return shell.act('quick');
-    if (run.blade?.drawn || canDraw(run.profile, run.support)) shell.act('blade');
-    return;
+    return shell.act(key === 'b' ? 'quick' : 'blade');
   }
   const command = KEYED[key];
   if (run.blade?.drawn && command !== 'use' && command !== 'jump' && command !== 'crouch') return;
