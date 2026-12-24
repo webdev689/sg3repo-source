@@ -40,9 +40,10 @@ The title opens a screen of four commanders, and the player chooses who to play
 - **Each slot has its own file.** `savedGame(slot)` names it: the first slot's is the name every commander had before
   the slots, so theirs is there. Online the accounts keep the four and the ticket names the slot ([[Accounts]]); alone
   the browser's store keeps them.
-- **Each slot has its own banner glyph, title and crew** in the browser, though an account's commanders share a
-  callsign: `commanderStorage` gives each slot past the first keys of its own. A deleted commander's go with them, and
-  a new one starts with none.
+- **Each slot has its own banner glyph and crew** in the browser, though an account's commanders share a callsign:
+  `commanderStorage` gives each slot past the first keys of its own. A deleted commander's go with them, and a new one
+  starts with none. The title they wear is in their file, and their level is read from it
+  ([[Commander Mastery and Levels Grow With Each Mission]]).
 - **Each account has its own four.** Signing in to another account joins the room again and opens the screen on that
   account's commanders; the guest's stay the guest's. Signing out, or deleting the account, opens it on a new guest's
   ([[Accounts]]).

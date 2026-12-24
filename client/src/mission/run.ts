@@ -439,6 +439,8 @@ export interface Profile {
   tags: number;
   alias: string;
   look: Look;
+  /** The title they chose, by its number in `shared/crew/commanderCareer.ts`; none is left out. */
+  title?: number;
   origin: number;
   path: number;
   starter: Gun | '';

@@ -4,8 +4,9 @@ import { lootTier } from '../loot.ts';
 import type { MarketItem } from './market.ts';
 import { portableFrame, standardRoll, type Roster } from './recruitRoster.ts';
 
-const cap = 20;
-const perLevel = 100;
+/** The last level of a gun, and the experience each level asks. */
+export const gunLevels = 20;
+export const gunXp = 100;
 const stats = ['damage', 'rpm', 'range', 'reload', 'mag', 'capacity'] as const;
 type Stat = (typeof stats)[number];
 type Points = Partial<Record<Stat, number>>;
@@ -66,7 +67,7 @@ export function gunRecord(
 ): MarketWeapon | undefined {
   const { id, level, xp, rarity: tier, perks: roll } = gun;
   const upgrades = points(gun.upgrades);
-  if (!upgrades || !integer(level, cap) || !level || !integer(xp, perLevel - 1) || !integer(tier, 4)) return;
+  if (!upgrades || !integer(level, gunLevels) || !level || !integer(xp, gunXp - 1) || !integer(tier, 4)) return;
   if (!Array.isArray(roll) || roll.length !== tier || new Set(roll).size !== tier) return;
   const perks: MarketWeapon['perks'][number][] = [];
   let allowSpecial = gun.f === 'Crimson' && tier >= 2;
@@ -84,16 +85,16 @@ export function gunRecord(
       text,
       level: unlock,
       active: level >= unlock,
-      remaining: Math.max(0, (unlock - level) * perLevel - xp),
+      remaining: Math.max(0, (unlock - level) * gunXp - xp),
     });
   }
   return {
     source: id ? 'owned' : 'issue',
     id,
     level,
-    cap,
+    cap: gunLevels,
     xp,
-    perLevel,
+    perLevel: gunXp,
     tier,
     rarity: lootTier(tier),
     perks,

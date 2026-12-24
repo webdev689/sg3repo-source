@@ -76,6 +76,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Only a Company Boards Its Leader's Vessel]]).
 - **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and the stores, and equips
   a Starfarer ([[The Vessel's Stations]]).
+- **Commanders have levels and titles, and master their weapons**
+  ([[Commander Mastery and Levels Grow With Each Mission]]): the level comes from all that missions have paid, a title
+  every five levels is worn from the Commander ID, others see both in the city, and mastery is claimed at the crew
+  console. Only the intro pays until missions do, and it teaches no gun.
 - **A gun wears its rarity's border in the menus, and portraits have bigger pixels**
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **The large screen by the hangar is the ship's whole management** ([[The Vessel's Stations]]): three tabs that rename
@@ -97,11 +101,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **The vessel's console and screen, what is left**
   ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]): missions that issue the weapon a Starfarer was
-  handed at the crew console, commander mastery, and the hangar's own vehicles
+  handed at the crew console, and the hangar's own vehicles
   ([[What the Vessel Unlocks and Upgrades]]). Each new piece of ordnance takes a row in the rules and one on the screen
   ([[The Vessel's Stations]]).
 - **What missions pay** ([[Missions Pay as Helldivers 2's Do]]), once missions are in the game: Credits by difficulty,
-  Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change.
+  Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change. It must say who went,
+  so the guns that went are the ones that learn (`trainSquad` in `shared/crew/mastery.ts`).
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
   and chose airstrikes next, starting with the Artillery Strike
@@ -198,6 +203,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   offline, its picture drawn outside the game.
 - The crew console: opened with the key, a weapon equipped and one traded in a local browser on a software GPU, with
   local rooms and accounts, at a desktop's and a phone's sizes. Not with a real pad or finger, or live.
+- Weapon mastery claimed and a level title worn: in a local browser on a software GPU with local rooms and accounts,
+  with pay a mission would bring written into the file by hand.
 - The large screen by the hangar with a real pad, a real phone or a real graphics card: the mouse, the keys and
   a scripted pad were tried in a local browser on a software GPU, at nine sizes.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
@@ -250,7 +257,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Hearing a sound for a soldier taking aim. Until then the line warns without one.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
-  now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
+  now rolls one to four ([[A Starfarer Rolls One to Four Traits]]). Its Q24, how much faster mastery makes a
+  replacement, is answered ([[Commander Mastery and Levels Grow With Each Mission]]).
 - **Cloudflare's paid plan**, before many play: the free one pays for about 9 hours of play a day in all
   ([[The Server]]).
 - The codex's "Climb the rail" once only the west breaker is left: its wording.

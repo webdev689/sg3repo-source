@@ -15,15 +15,23 @@ export const welcome = (player: number) =>
 /** The room's word that these are there, all at `when` by their own clocks, and whose `vessel` it is. */
 export const people = (
   when: number,
-  there: readonly { player: number; name: string; account?: string; pledge?: string; x: number }[],
+  there: readonly {
+    player: number;
+    name: string;
+    account?: string;
+    pledge?: string;
+    x: number;
+    level?: number;
+    title?: number;
+  }[],
   vessel?: { name: string; livery: number; pledge?: string; modules?: number },
 ) =>
   sent(FromRoomBody.People, (builder) => {
-    const each = there.map(({ player, name, account, pledge, x }) => {
+    const each = there.map(({ player, name, account, pledge, x, level = 1, title = 0 }) => {
       const username = account ? builder.createString(account) : 0;
       const [called, pledged] = [builder.createString(name), pledge ? builder.createString(pledge) : 0];
       const look = Person.createLookVector(builder, [1, 0, 2, 0, 3, 1, 4]);
-      return Person.createPerson(builder, player, called, pledged, when, x, 5, 0, true, look, username);
+      return Person.createPerson(builder, player, called, pledged, when, x, 5, 0, true, look, username, level, title);
     });
     const all = People.createPeopleVector(builder, each);
     const mark = vessel?.pledge ? builder.createString(vessel.pledge) : 0;

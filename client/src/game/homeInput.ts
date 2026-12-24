@@ -27,6 +27,7 @@ export interface HomeFrame {
   readonly departure?: number;
   /** The recruit's saved uniform and appearance. Standalone reviews may omit this. */
   readonly look?: MissionFile['look'];
+  readonly title?: number | undefined;
   /** The same live hull registration as the bridge and the crossing. */
   readonly registry?: Registry;
   /** The worker owns speech. Standalone film previews can run without a score. */

@@ -71,7 +71,10 @@ export interface Roster {
   gunSerial?: number;
   serial: number;
   reports: unknown[];
+  /** The experience the squad's missions ever gave each weapon model, by foundry and frame, and the levels of mastery
+   *  claimed for it (`mastery.ts`). */
   mastery: Record<string, number>;
+  mastered?: Record<string, number>;
   memorial: unknown[];
   recruitDay?: number;
   market?: PersonalMarket;

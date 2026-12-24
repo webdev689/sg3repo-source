@@ -39,7 +39,7 @@ function deck(leader: string | null) {
   const company = new DeckCompany(dial, clock, social);
   const drawn = async (place: { x: number; z: number; yaw: number } | null = { ...LANDING, yaw: 0 }) => {
     clock.advance(17);
-    company.frame(place, mine.look, false);
+    company.frame(place, mine, false);
     await settled();
   };
   const boards = async (vessel?: typeof HERON) => {
