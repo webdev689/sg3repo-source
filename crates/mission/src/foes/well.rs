@@ -29,6 +29,18 @@ pub(crate) struct Well {
     next: f64,
 }
 
+impl Well {
+    pub(crate) fn write(self, out: &mut Writer<'_>) {
+        out.open("well", "{");
+        for (key, value) in [("x", self.x), ("z", self.z), ("born", self.born), ("next", self.next), ("radius", REACH)]
+        {
+            out.number(key, value);
+        }
+        out.number("until", self.born + LASTS);
+        out.close("}");
+    }
+}
+
 impl Run {
     pub(crate) fn open_well(&mut self, x: f64, z: f64) {
         self.well = Some(Well { x, z, born: self.t, next: self.t + EVERY });
@@ -100,14 +112,9 @@ impl Run {
     }
 
     pub(crate) fn write_well(&self, out: &mut Writer<'_>) {
-        let Some(well) = self.well else { return };
-        out.open("well", "{");
-        for (key, value) in [("x", well.x), ("z", well.z), ("born", well.born), ("next", well.next), ("radius", REACH)]
-        {
-            out.number(key, value);
+        if let Some(well) = self.well {
+            well.write(out);
         }
-        out.number("until", well.born + LASTS);
-        out.close("}");
     }
 }
 

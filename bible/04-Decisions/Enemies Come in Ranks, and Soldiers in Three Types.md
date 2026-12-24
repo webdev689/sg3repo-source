@@ -64,4 +64,5 @@ Shown a design for it and asked whether the Scout should be a sniper or a flanke
 | No new sound | The owner hears each first ([[A Sound Change Is Heard Before It Ships, and Its Loudness Is Measured]]) |
 
 Links: [[The Enemies]], [[Enemy Ranks]], [[The Hollow Orbit's Parts]],
-[[Riflemen Hold Their Distance Instead of Overwhelming the Player]]
+[[Riflemen Hold Their Distance Instead of Overwhelming the Player]],
+[[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]

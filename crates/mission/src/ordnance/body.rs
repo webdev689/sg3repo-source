@@ -12,6 +12,9 @@ use crate::tables::Kind;
 pub(crate) const BURN: f64 = 1.;
 /// How long one thrown and still alive takes to find its feet.
 const DAZED: f64 = 0.55;
+/// What burning does to a soldier a second, and the longest they go on once out of it.
+const ABLAZE: f64 = 9.;
+const STILL: f64 = 1.6;
 
 /// Through the air: its speed, how high over the ground it is, and how it turns.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -19,6 +22,36 @@ pub struct Toss {
     speed: [f64; 3],
     up: f64,
     spin: f64,
+}
+
+/// What strikes do to a commander's own soldier: a blast's push over the ground, metres a second, and harm from heat
+/// that is not yet settled, where it came from and when some last was.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Brunt {
+    shove: [f64; 2],
+    singed: f64,
+    from: [f64; 2],
+    told: f64,
+    /// How long they themselves still burn.
+    pub(super) alight: f64,
+}
+impl Brunt {
+    pub(crate) fn push(&mut self, x: f64, z: f64) {
+        self.shove = [self.shove[0] + x, self.shove[1] + z];
+    }
+    /// Heat, told a few times a second.
+    pub(crate) fn singe(&mut self, harm: f64, from: [f64; 2]) {
+        (self.singed, self.from) = (self.singed + harm, from);
+    }
+    /// Fuel that burns on them, or under them, sets them alight.
+    pub(crate) fn light(&mut self, harm: f64, from: [f64; 2]) {
+        self.singe(harm, from);
+        self.alight = min(STILL, self.alight + 0.16);
+    }
+    /// What burns and bites them does too.
+    pub(crate) fn catch_fire(&mut self) {
+        self.alight = max(self.alight, 1.1);
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -34,9 +67,10 @@ pub struct Ordeal {
     pub gone: Option<(f64, bool)>,
     /// When a thrown one last found the ground.
     dazed: Option<f64>,
-    /// Harm from heat not yet settled, and when some last was.
+    /// Harm from heat not yet settled, when some last was, and the seat of whoever's fire it is.
     pub(crate) owed: f64,
     pub(crate) told: f64,
+    pub(crate) by: usize,
 }
 
 impl Ordeal {
@@ -191,11 +225,22 @@ impl Run {
         }
     }
 
-    /// The player slides on a blast's push, which dies off faster on the ground than in the air.
-    pub(crate) fn shoved(&mut self, dt: f64) {
-        let [x, z] = self.works.shove;
+    /// A tick of what the player's own soldier has of it. They slide on a blast's push, which dies off faster on the
+    /// ground than in the air.
+    pub(crate) fn bear(&mut self, dt: f64) {
+        if self.fallen() || self.dead {
+            self.brunt.alight = 0.;
+        } else if self.brunt.alight > 0. {
+            self.brunt.alight = max(0., self.brunt.alight - dt);
+            self.brunt.singe(ABLAZE * dt, [self.player.x, self.player.z]);
+        }
+        let Brunt { shove: [x, z], singed, from, told, .. } = self.brunt;
+        if singed > 0. && self.t - told >= 0.25 {
+            (self.brunt.singed, self.brunt.told) = (0., self.t);
+            self.harm(from[0], from[1], singed);
+        }
         if hypot(&[x, z]) < 0.05 {
-            self.works.shove = [0.; 2];
+            self.brunt.shove = [0.; 2];
             return;
         }
         let me = self.player;
@@ -203,6 +248,6 @@ impl Run {
             self.bound(me.x + x * dt, me.z + z * dt);
         }
         let drag = libm::exp(-dt * if me.motion.grounded() { 6. } else { 0.8 });
-        self.works.shove = [x * drag, z * drag];
+        self.brunt.shove = [x * drag, z * drag];
     }
 }

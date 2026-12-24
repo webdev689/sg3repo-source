@@ -10,7 +10,6 @@ use super::{HUSK_PACE, SKITTER_PACE, SKITTER_SURGE};
 use crate::bounds::{APRON_FAR, APRON_HALF_WIDTH, apron_limit};
 use crate::deck;
 use crate::destruction::Pit;
-use crate::land::Land;
 use crate::navigation::{Agent, Block, Bounds, Collider, Stream, Terrain};
 use crate::passages::edges;
 use crate::run::Run;
@@ -128,46 +127,6 @@ impl Terrain for Apron<'_> {
     fn stands_in_cell(&self, x: f64, y: f64, cell_size: f64) -> bool {
         self.stands_at(x, y)
             && !self.0.vehicles.iter().any(|car| car.covers(x, y, cell_size * core::f64::consts::FRAC_1_SQRT_2))
-    }
-}
-
-/// A creature in the open, whose way need not be judged as finely as in a gallery.
-pub(super) const RANGER: Agent = Agent { cell_size: 0.5, ..AGENT };
-
-/// A mission's own ground, solids and all: they stand at any angle, so a cell is open or shut as a body finds it.
-#[derive(Clone, Copy, Debug)]
-pub struct Country<'a>(pub &'a Run, pub &'a Land);
-
-impl Terrain for Country<'_> {
-    fn height_at(&self, x: f64, y: f64) -> f64 {
-        self.1.height(x, y) - self.0.crater_depth(x, y)
-    }
-
-    fn stands_at(&self, x: f64, y: f64) -> bool {
-        self.1.passable(x, y, 0.05)
-    }
-
-    fn stands_in_cell(&self, x: f64, y: f64, cell_size: f64) -> bool {
-        self.1.passable(x, y, cell_size * core::f64::consts::FRAC_1_SQRT_2)
-    }
-}
-
-/// What has changed on it since the last tick: the parts broken and the craters dug.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct LandChanges {
-    broken: usize,
-    pits: Vec<Pit>,
-}
-
-impl LandChanges {
-    pub(super) fn sync(&mut self, run: &Run, land: &Land, stream: &mut Stream) {
-        let around =
-            |[x, z, reach]: [f64; 3]| Bounds { min_x: x - reach, min_y: z - reach, max_x: x + reach, max_y: z + reach };
-        for part in land.field.broken_since(self.broken) {
-            stream.dirty(around(part));
-        }
-        self.broken = land.field.broken();
-        dirty_pits(&mut self.pits, run.damage.craters(), stream);
     }
 }
 

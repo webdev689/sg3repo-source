@@ -37,10 +37,10 @@ export const STRIKE_AT = {
   /** What each body a strike has reached went through: how far it has charred, whether it burns, how much of it is
    *  left, 1 to 0, and how far it has turned over. */
   bodies: 200,
-  /** The way the newest of a flamethrower's jet flies. */
+  /** The way the newest fuel of each commander's Flamethrower flies, by their seat. */
   along: 296,
 } as const;
-export const STRIKE_FLOATS = 300;
+export const STRIKE_FLOATS = 312;
 /** How many of each the ground can show at once. */
 export const MOST = { fires: 8, lands: 8, blasts: 3, scorch: 6, marks: 4, bodies: 24 } as const;
 
@@ -58,7 +58,7 @@ struct Strikes {
   fires: array<vec4f,8>, lands: array<vec4f,8>, rims: array<vec4f,2>, blasts: array<vec4f,3>, scorch: array<vec4f,6>,
   decks: array<vec4f,3>, beam: vec4f, beamUp: vec4f, marks: array<vec4f,4>, zones: array<vec4f,4>, close: vec4f,
   salvo: vec4f, shock: vec4f, hullAt: vec4f, hullX: vec4f, hullY: vec4f, misc: vec4f, scars: vec4f, craft: vec4f,
-  way: vec4f, bodies: array<vec4f,24>, along: vec4f,
+  way: vec4f, bodies: array<vec4f,24>, along: array<vec4f,4>,
 }
 @group(${group}) @binding(0) var<uniform> strikes: Strikes;
 @group(${group}) @binding(1) var scarred: texture_2d<f32>;`;

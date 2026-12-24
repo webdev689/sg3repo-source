@@ -164,11 +164,12 @@ struct Heat {
   @location(1) off: vec3f,
   @location(2) @interpolate(flat) look: vec4f,
   @location(3) @interpolate(flat) half: vec2f,
+  @location(4) @interpolate(flat) along: vec3f,
 }
 @vertex fn heat_vertex(@builtin(vertex_index) id: u32, @location(0) at: vec3f, @location(1) shape: vec4f, @location(2) look: vec4f) -> Heat {
   let e=corner(id)*shape.xy*.5; let c=cos(shape.z); let s=sin(shape.z);
   let off=frame.R*(c*e.x-s*e.y)+frame.U*(s*e.x+c*e.y); let p=at+off;
-  return Heat(clip(p+normalize(frame.eye-p)*min(.9,shape.y*.7)),e,off,look,shape.xy*.5);
+  return Heat(clip(p+normalize(frame.eye-p)*min(.9,shape.y*.7)),e,off,look,shape.xy*.5,strikes.along[u32(shape.w)].xyz);
 }
 fn rand3(x: vec3f) -> f32 { var p=fract(x*vec3f(.1031,.1130,.0973)); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 fn field3(x: vec3f) -> f32 {
@@ -182,7 +183,7 @@ fn field3(x: vec3f) -> f32 {
   let L=at.look; let h=at.half;
   let e=length(vec2f(max(abs(at.st.x)-max(h.x-h.y,0.),0.),at.st.y))/h.y; if(e>1.){discard;}
   // Long streaks lie in the jet's own cone, so they too run to the sight. With age they roll up into billows.
-  let old=smoothstep(.12,.62,L.y); let far=dot(at.off,strikes.along.xyz); let out=(at.off-strikes.along.xyz*far)/h.y;
+  let old=smoothstep(.12,.62,L.y); let far=dot(at.off,at.along); let out=(at.off-at.along*far)/h.y;
   let p=vec3f(mix(out.xz+out.y*vec2f(.9,-.6),vec2f(at.st.y/h.y,0.),smoothstep(.12,.4,L.z)),L.w+far);
   let n=field3(vec3f(p.xy*2.3+40.,p.z*mix(.55,1.5,old)))*.62+field3(vec3f(p.xy*4.7+70.,p.z*mix(1.3,3.6,old)))*.38;
   return vec4f(max(0.,L.x*(1.24-e*e*mix(.7,.96,old))+(n-.5)*mix(1.35,1.5,old)),at.position.z,0.,1.);

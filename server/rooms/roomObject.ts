@@ -1,6 +1,8 @@
+import { isPlace, makeGround } from '#ground';
 import { DurableObject } from 'cloudflare:workers';
 import room from '../../generated/wasm/room.wasm';
 import { realClock } from '../../shared/rooms/clock.ts';
+import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { openRoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { KEEP_APART_MS, PLACEHOLDER_AWAY_MS, RoomHost, type Saves, type Socket } from '../../shared/rooms/roomHost.ts';
 import { COURT, COURT_PLACES, savedGame } from '../../shared/rooms/roomNames.ts';
@@ -8,10 +10,11 @@ import { CLOSES } from '../../shared/rooms/closes.ts';
 import { addressOf, networkKey } from '../accounts/address.ts';
 import { COMPANY_MOST } from '../accounts/companies.ts';
 import type { Present } from '../accounts/places.ts';
-import type { Vessel } from '../accounts/vessels.ts';
+import type { Flown } from '../accounts/vessels.ts';
 import { attendance } from './attendance.ts';
 import { openCourtDoor } from './court.ts';
-import { COPY_FULL, companyAboard, copyAsked, roomOf } from './front.ts';
+import { COPY_FULL, companyIn, copyAsked, roomOf } from './front.ts';
+import { openMissionDoor } from './mission.ts';
 import type { Env } from './worker.ts';
 
 /**
@@ -19,14 +22,15 @@ import type { Env } from './worker.ts';
  * sockets beside it. Sockets are accepted the standard way, not to hibernate: a room ticks while anyone plays, which
  * keeps it awake, and with no one in there is no socket to keep. The Worker has already turned away every join no room
  * would take; a copy of the city with no place left says so, for the Worker to ask the next. A shared place tells the
- * accounts who is in it, and a vessel hears whose it is. Each player's file comes from the accounts, and each file
- * their run saves is kept there.
+ * accounts who is in it, and a Company's own hears whose vessel it is and who leads. Each player's file comes from the
+ * accounts, and each file their run saves is kept there.
  */
 export class RoomObject extends DurableObject<Env> {
   /** Made at the first join, so an object asked for without one holds no WebAssembly. */
   private host: RoomHost | null = null;
-  /** The vessel a Company is aboard here, once the accounts have said. */
-  private vessel: Vessel | null = null;
+  /** The vessel a Company is aboard here, and the account that leads them, once the accounts have said. */
+  private vessel: Flown | null = null;
+  private leader: string | null = null;
 
   override fetch(request: Request): Response {
     const name = roomOf(request.url) ?? '';
@@ -43,23 +47,27 @@ export class RoomObject extends DurableObject<Env> {
       load: ({ account, slot }) => accounts.loadSave(account, savedGame(slot)),
       keep: ({ account, slot }, file, first) => accounts.keepSave(account, savedGame(slot), file, first),
     };
-    const company = companyAboard(name);
+    const own = companyIn(name);
     const boarded = async (people: Present[], whose: string): Promise<string[]> => {
-      const { gone, vessel } = await accounts.aboard(whose, people);
-      this.vessel = vessel;
+      const { gone, vessel, leader } = await accounts.aboard(whose, people);
+      [this.vessel, this.leader] = [vessel, leader];
       return gone;
     };
     const door = () => {
-      if (company) return openCourtDoor(COMPANY_MOST, () => this.vessel);
+      if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
+      if (own) {
+        const open = openCompanyDoor.bind(null, room);
+        return openMissionDoor({ open, ground: makeGround, isPlace, leader: () => this.leader });
+      }
       return name === COURT ? openCourtDoor() : openRoomDoor(room);
     };
     this.host ??= new RoomHost(door(), {
       clock: realClock,
-      ...((company || name === COURT) && {
+      ...((own || name === COURT) && {
         changed: attendance({
           clock: realClock,
           there: () => this.host?.playing() ?? [],
-          tell: (people, landed) => (company ? boarded(people, company) : accounts.stay(copy, people, landed)),
+          tell: (people, landed) => (own ? boarded(people, own.company) : accounts.stay(copy, people, landed)),
           // A close the page does not join again after, as it would only be let go again.
           letGo: (gone) => this.host?.letGo(gone, CLOSES.elsewhere),
         }),

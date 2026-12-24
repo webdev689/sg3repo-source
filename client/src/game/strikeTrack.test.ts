@@ -125,6 +125,9 @@ test('the beam and the fires are held for as long as they burn, duller from furt
     ['beam', 'beamGround'],
   );
   assert.ok(near[0]!.gain > far[0]!.gain && near[0]!.cut! > far[0]!.cut!);
+  const both = [40, 3].map((foot, seed) => ({ ...work(PIECE.beam, 5, { foot: [0, 0, -foot] }), seed }));
+  const several = strikeBeds(runAt('operation', { brought: [], works: both }));
+  assert.deepEqual(several, near, 'of several beams the nearest is held');
   const patch = (z: number) => [0, 0, z, 0, 0, 0, 0, 1];
   const [one, many] = [beds(0, [patch(-2)]), beds(0, [patch(-2), patch(-3), patch(-4)])];
   assert.deepEqual([one[0]!.voice, many.length], ['fire.ground', 1], 'all the fires are one sound');

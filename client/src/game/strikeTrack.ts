@@ -1,6 +1,6 @@
 // What a commander's strikes sound like from where the player stands: each at the moment the rules say it happens, or
 // at the time of its call a thing is due, and those that go on for as long as they burn.
-import { BOMB, FALL, PASS, PIECE, callClock, cased } from '../mission/ordnance/clock.ts';
+import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased } from '../mission/ordnance/clock.ts';
 import { HeavyTrack, heavyBeds, type HeavyRun } from './heavyTrack.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import { LESS, type HeldSound, type StrikeSound } from '../platform/strikeSounds.ts';
@@ -52,10 +52,11 @@ function locked(work: StrikeWork, run: Run): StrikeSound[] {
   }
 }
 
-/** What one thing the rules say happened sounds like. */
-/** Whether a Flamethrower was brought: a strike's own fire has its own sounds. */
-const burns = ({ brought }: HeavyRun) => brought?.some(({ slot }) => slot === PIECE.flamethrower);
+/** Whether anyone brought a Flamethrower: a strike's own fire has its own sounds. */
+const burns = ({ brought, squad }: HeavyRun) =>
+  brought?.some(({ slot }) => slot === PIECE.flamethrower) || squad?.mates.some(({ gun }) => gun === 'Flamethrower');
 
+/** What one thing the rules say happened sounds like. */
 function happened({ what, x, z, size, on }: OrdnanceEvent, run: Run): StrikeSound[] {
   const place = heardAt(run.p, x, z);
   switch (what) {
@@ -117,10 +118,10 @@ function happened({ what, x, z, size, on }: OrdnanceEvent, run: Run): StrikeSoun
 /** A share from 0 to 1 that a place always gives. */
 const share = (place: number) => Math.abs(Math.sin(place * 12.9898));
 
-/** What burns now, for as long as it does: the beam, the ground under it, and the fires round the player. */
+/** What burns now, for as long as it does: the nearest beam, the ground under it, and the fires round the player. */
 export function strikeBeds(run: Pick<Run, 'p' | 'host' | 'works' | 'fire'> & HeavyRun): HeldSound[] {
-  const beds: HeldSound[] = heavyBeds(run);
-  const foot = run.works?.find(({ slot, foot: stands }) => slot === PIECE.beam && stands)?.foot;
+  const beds: HeldSound[] = heavyBeds(run, (x, z) => heardAt(run.p, x, z));
+  const foot = beamBy(run.works, run.p);
   if (foot) {
     const { far, pan } = heardAt(run.p, foot[0], foot[2]);
     beds.push(
@@ -194,7 +195,7 @@ export class StrikeTrack {
 
   /** Something the beam cut through comes down. A blast's own debris is in its sound. */
   private fell(run: Run, say: (sound: StrikeSound) => void): void {
-    const foot = run.works?.find(({ slot, foot: stands }) => slot === PIECE.beam && stands)?.foot;
+    const foot = beamBy(run.works, run.p);
     if (!foot) return;
     const place = heardAt(run.p, foot[0], foot[2]);
     say({ voice: 'strike.rubble', ...place, after: DROPS, gain: 0.7 * LESS.beam, gap: 0.12 });

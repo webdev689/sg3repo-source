@@ -9,6 +9,7 @@ use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::parts::{Action, HitKind, Stain};
 use crate::run::Run;
+use crate::sortie::bands::FRAG;
 use crate::tables::{FRAG_FUSE, Gun, Kind};
 use alloc::vec::Vec;
 
@@ -60,6 +61,8 @@ impl Drum {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Lob {
     id: u32,
+    /// The seat of the commander who fired it.
+    by: usize,
     at: [f64; 3],
     speed: [f64; 3],
     born: f64,
@@ -104,9 +107,8 @@ impl Run {
         self.advise(if bounce { "Bounces first, then goes off." } else { "Goes off when it hits." });
     }
 
-    /// One tick of the drum and of every grenade in the air.
+    /// One tick of the drum.
     pub(crate) fn work_drum(&mut self, trigger: bool) {
-        self.fly_lobs();
         if self.drum_turning() && !self.heavy.drum.turned && self.act >= TURNS {
             self.heavy.drum.turned = true;
             self.sound("lobTurn");
@@ -130,6 +132,7 @@ impl Run {
                 self.works.serial += 1;
                 self.works.lobs.push(Lob {
                     id: self.works.serial,
+                    by: self.seat,
                     at,
                     speed,
                     born: self.t,
@@ -159,17 +162,22 @@ impl Run {
         (from, way.map(|part| part * SPEED))
     }
 
-    fn fly_lobs(&mut self) {
+    /// One tick of every grenade in the air, each in the turn of whoever fired it.
+    pub(crate) fn fly_lobs(&mut self) {
         for mut lob in core::mem::take(&mut self.works.lobs) {
             let ticks = libm::floor((self.t - lob.born) * 200. + 1e-8);
-            let mut burst = None;
-            while burst.is_none() && f64::from(lob.ticks) < ticks {
-                lob.ticks += 1;
-                burst = self.lob_step(&mut lob);
-            }
-            match burst {
-                Some(burst) => self.lob_bursts(burst),
-                None => self.works.lobs.push(lob),
+            let flies = self.as_commander(lob.by, |run| {
+                while f64::from(lob.ticks) < ticks {
+                    lob.ticks += 1;
+                    if let Some(burst) = run.lob_step(&mut lob) {
+                        run.lob_bursts(burst);
+                        return false;
+                    }
+                }
+                true
+            });
+            if flies {
+                self.works.lobs.push(lob);
             }
         }
     }
@@ -284,8 +292,7 @@ impl Run {
         let from = [x, y + 0.12, z];
         let stuff = burst.met.as_ref().map_or("soil", |met| self.stuff_of(met));
         self.happened("lob", at, burst.way, stuff, 1.);
-        let off = self.near(x, z);
-        self.shake = max(self.shake, 0.52 * (1. - unit(off / 24.)));
+        self.works.noises.push(([x, z], FRAG));
         let before = self.kills;
         for index in 0..self.host.len() {
             let foe = &self.host[index];
@@ -299,12 +306,17 @@ impl Run {
             if harm == 0. || !seen(0.75) && !seen(0.3) {
                 continue;
             }
+            if foe.kind == Kind::Nest {
+                self.pound(index, harm);
+                continue;
+            }
             self.lob_throws(index, harm, at, 1. - unit(far / REACH));
         }
         if self.kills > before {
             self.hit_kind = HitKind::Kill;
         }
         self.lob_hurts(from, at);
+        self.others_too(|run| run.lob_hurts(from, at));
         // The world is cut last, so that what it breaks has sheltered what stood behind it.
         if burst.met.is_some_and(|met| met.solid.is_some()) {
             self.shoot_land(along(burst.at, burst.line, -0.1), burst.line, 0.6, 4);
@@ -356,8 +368,10 @@ impl Run {
         self.pound(index, harm);
     }
 
+    /// What one does to a player near it, whoever fired it.
     fn lob_hurts(&mut self, from: [f64; 3], [x, y, z]: [f64; 3]) {
         let me = self.player;
+        self.shake = max(self.shake, 0.52 * (1. - unit(self.near(x, z) / 24.)));
         let foot = self.feet();
         let far = max(0., hypot(&[me.x - x, y - clamp(y, foot + 0.1, foot + 1.7), me.z - z]) - 0.3);
         let hurt = libm::ceil(HURT * unit(1. - far / DANGER));
@@ -368,8 +382,7 @@ impl Run {
         let near = unit(1. - far / DANGER);
         let flat = max(0.5, hypot(&[me.x - x, me.z - z]));
         let speed = (1.5 + 4.5 * near) / flat;
-        self.works.shove[0] += (me.x - x) * speed;
-        self.works.shove[1] += (me.z - z) * speed;
+        self.brunt.push((me.x - x) * speed, (me.z - z) * speed);
         self.player.motion.thrown(1. + 2.4 * near);
         self.harm(x, z, hurt);
     }
@@ -409,6 +422,10 @@ impl Run {
             }
             out.close("]");
         }
+    }
+
+    /// Where a shot fired now would strike, for the sight of the Lobber in the hand.
+    pub(super) fn write_ahead(&self, out: &mut Writer<'_>) {
         if self.gun != Some(Gun::Lobber) {
             return;
         }

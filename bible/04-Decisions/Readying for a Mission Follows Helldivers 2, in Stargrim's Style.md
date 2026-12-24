@@ -18,28 +18,39 @@ with and without the mission's map. They were answering the first prototype that
 - Choosing a planet and an area, seeing the squad and readying up before the transmat take after Helldivers 2.
 - They are made in Stargrim's own established style ([[Stargrim UI Consistency Law]]), not Helldivers 2's.
 
-## Not settled
+## Settled since
 
-- What a difficulty changes, past what the [[Game Design]] says of it.
-- What the squad sees while one of them is not ready.
+Recruits wear the soldiers' own heads in the menus, on the pads, the character select and in the pause menu. The owner
+asked "Why do they recruits have eyes?", then "Kinda curious why youre not utilizing the soldier sprite heads", and
+answered yes to putting them on. A portrait keeps its eyes.
 
-The game already settles three things this note first listed here. Support is called in from the wrist and lands by
+What the squad sees while one of them is not ready is among Claude's calls in
+[[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]].
+
+The game already settles three things this note first listed as open. Support is called in from the wrist and lands by
 beacon ([[The Hollow Orbit's Parts]]), and that carries over to every mission
 ([[The Intro Stays Contained, and Its Systems Carry Over]]). Other players join through a Company of up to four
 ([[Friends and Companies]]). A soldier carries the five slots of the [[Game Design]].
 
 ## Claude's calls
 
-Each is in the prototype only ([[Operations]]), and the owner's to change.
+Each is in the game ([[Operations]]), and the owner's to change. The first prototype's own screens are gone.
 
 | What | Call | Why |
 | --- | --- | --- |
-| The order | Planet, briefing, squad, then the transmat | It is the order the pictures show, with the [[Game Design]]'s words |
-| The planet | The live galaxy map's own globe, with its regions on it | The game already has one, so nothing new is drawn |
-| The briefing | The mission's own ground as a round map; a tap on it chooses where to arrive | Helldivers 2 does the same, and the place is the one played |
-| The squad | Four cards, one for each transmat pad. Three are AI soldiers, and any can be changed or removed | The vessel has four pads. The prototype reads neither the player's own roster nor their Company yet |
-| Orbital support | One row under the squad with the game's own four, not yet usable in the prototype | The [[Game Design]] gives it to the commander, not to a soldier |
+| The order | The galaxy map, a transmat pad, the briefing, the squad, then the transmat | It is the order the pictures show, walked through on the owner's own vessel |
+| The planet and area | The live galaxy map, with its landing sites on the globe | The game already has one ([[Landing Sites Are Picked on the Planet, Not From a List]]) |
+| The briefing | The mission's own ground as a round map; a press on it chooses where to land | Helldivers 2 does the same, and the place is the one played |
+| Which mission | Every site has both: open country and a walled place | Neither is worth more than the other yet |
+| Its look | The pause menu's panels, type and colors | [[Stargrim UI Consistency Law]] |
+| The squad | Four cards, one for each transmat pad, filled from the crew's own squad, with the whole crew in a row beneath | The [[Game Design]] sends one to four of the player's own soldiers, and the crew console already says who is in the squad |
+| Who is who | Whoever is on the first pad is the player. That pad must have somebody on it | The commander never goes down, and it says who the player is before they go |
+| Changing it | Press a pad, then somebody in the row: they take it, or the two swap. A second press takes them off | It is one press more than Helldivers 2's, for four soldiers and not one |
+| A recruit's full figure | The soldier's own head goes on their faction's uniform, not on the plain field gear, and the uniform's bare arms and neck take the skin of that face | The uniform is how a menu tells the factions apart |
+| Who cannot go | Somebody recovering or without a weapon is dimmed and says why. Nobody takes their pad unasked | A choice made for the player would go unseen |
+| Keeping it | The pads are kept while the vessel is boarded, and the crew's own squad is left as it was | A squad for one mission is not the squad |
 | Ready up | A count of three that can be called off | It gives time to change one's mind |
-| Difficulty | The five names, each only changing how long the way out takes to arrive | It is all the [[Game Design]] gives numbers for that the prototype has |
+| Difficulty | The [[Game Design]]'s five names, Normal first | What each changes is in [[Drop Points and Enemy Spawns Follow Helldivers 2]] |
 
-Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]]
+Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]],
+[[Drop Points and Enemy Spawns Follow Helldivers 2]]

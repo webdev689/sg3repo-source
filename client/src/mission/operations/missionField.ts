@@ -1,0 +1,85 @@
+// The ground a mission is drawn on, over the whole region it is in, with what the rules say it lost.
+import type { MissionState } from '../../rules/mission.ts';
+import type { LandState } from '../../rules/operation.ts';
+import type { FieldG } from '../render/g.ts';
+import type { Profile } from '../run.ts';
+import type { Field } from '../scene/frame.ts';
+import { paintField } from './ecology.ts';
+import { FieldWear, type Cut } from './fieldDamage.ts';
+import { groundChart } from './groundChart.ts';
+import type { XZ } from './land.ts';
+import type { MissionGround } from './missionGround.ts';
+import { operationScene } from './scene.ts';
+import type { SortieGround } from './sortieGround.ts';
+import type { SortiePlan } from './sortiePlan.ts';
+import { type Way, Ways } from './ways.ts';
+
+/** Samples of the ground a new way is looked for over in one frame, some 3 ms of it. */
+const looked = 6000;
+/** Whether a crater is as it was: a second blast in its place deepens it. */
+const sameCut = (a: Cut, b: Cut) =>
+  a.x === b.x && a.z === b.z && a.depth === b.depth && a.radius === b.radius && a.tx === b.tx && a.tz === b.tz;
+
+export class MissionField implements Field {
+  private readonly g: FieldG;
+  private readonly wear: FieldWear;
+  private readonly scene: ReturnType<typeof operationScene>;
+  private seen: LandState['parts'] = [];
+  private pits: Cut[] = [];
+
+  private readonly plan: SortiePlan | undefined;
+  readonly route?: (from: XZ, to: XZ) => Way;
+  readonly facing: number;
+  home?: Profile;
+
+  constructor(g: FieldG, { region, parts, plan, drop, facing }: MissionGround & Partial<SortieGround>) {
+    [this.g, this.plan, this.facing] = [g, plan, facing];
+    if (plan) {
+      const ways = new Ways(plan.ground);
+      this.route = (from, to) => ways.between(from, to, looked);
+    }
+    this.wear = new FieldWear(region, parts);
+    this.scene = operationScene(region, paintField(region), this.wear, drop && [drop]);
+  }
+
+  get chart() {
+    return this.plan && groundChart(this.plan.ground, this.plan.ground.within, this.plan.parts);
+  }
+
+  get solids() {
+    return this.wear.parts;
+  }
+
+  stands(index: number) {
+    return this.wear.hp(this.wear.parts[index]!.id) > 0;
+  }
+
+  height(x: number, z: number) {
+    return this.wear.region.height(x, z);
+  }
+
+  /** Whole again, as the soldier lands on it. */
+  reset() {
+    this.wear.reset();
+    [this.seen, this.pits] = [[], []];
+  }
+
+  /** The ground as `run` has it now. */
+  follow({ land, craters = [], t }: MissionState) {
+    if (!land) return;
+    const { parts } = land;
+    if (
+      parts.length === this.seen.length &&
+      craters.length === this.pits.length &&
+      craters.every((pit, i) => sameCut(pit, this.pits[i]!)) &&
+      parts.every((part, i) => part.id === this.seen[i]!.id && part.hp === this.seen[i]!.hp)
+    )
+      return;
+    [this.seen, this.pits] = [parts, craters];
+    this.wear.take({ ...land, craters }, t);
+  }
+
+  draw(...[cam, t, steady, also]: Parameters<Field['draw']>) {
+    this.scene(this.g, cam, t, undefined, undefined, false, t, steady, also);
+  }
+}

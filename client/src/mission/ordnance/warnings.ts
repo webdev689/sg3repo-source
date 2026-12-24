@@ -4,7 +4,7 @@ import { BOMB, FIRES, OPENS, PASS, PIECE, callClock, strikes } from './clock.ts'
 import type { StrikeWork } from '../../rules/ordnance.ts';
 import { MOST, STRIKE_AT, ZONE } from '../render/strikeGround.ts';
 import type { Run } from '../run.ts';
-import { add, along, type Brush, clamp, cos, floor, mix, norm, sin, sub, type V } from './kit.ts';
+import { add, along, type Brush, clamp, cos, floor, hypot, mix, norm, sin, sub, type V } from './kit.ts';
 
 /** How each is marked on the ground, and how far it reaches from the beacon. */
 export const REACH: Readonly<Record<number, readonly [zone: number, reach: number]>> = {
@@ -56,11 +56,13 @@ function working(work: StrikeWork): Mark | null {
 
 /** Every call there is to warn of: the one being aimed, the one in the air and those at work. */
 export function marked(run: Run, ground: (x: number, z: number) => number): Mark[] {
-  const out: Mark[] = [];
-  for (const work of run.works ?? []) {
-    const mark = working(work);
-    if (mark) out.push(mark);
-  }
+  const { x, z } = run.p;
+  const far = ({ at }: Mark) => hypot(at[0] - x, at[2] - z);
+  // shortcut: a Company can have more at work than the four the ground's shader takes; the nearest are marked.
+  const out = (run.works ?? [])
+    .flatMap((work) => working(work) ?? [])
+    .sort((a, b) => far(b) - far(a))
+    .slice(-MOST.marks);
   const { selected = 0, target, flight } = run.support ?? {};
   const spot = flight ?? target;
   const slot = flight?.slot ?? selected;

@@ -5,7 +5,6 @@ import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { CourtFigure } from '../gpu/courtFigures.ts';
 import type { View } from '../gpu/raumPath.ts';
 import { type Camera, deckBlocks } from '../mission/keel/keel.ts';
-import { basis } from '../mission/render/geometry.ts';
 import { noTitle } from '../../../shared/crew/commanderCareer.ts';
 import type { Profile } from '../mission/run.ts';
 import type { MissionFile } from '../rules/mission.ts';
@@ -19,7 +18,7 @@ import type { Paused } from '../platform/messages.ts';
 import { type SocialPlayer, type SocialSnapshot, soloRoster } from '../platform/social.ts';
 import { BRIDGE_MOUTH } from '../platform/vessel.ts';
 import { vesselName } from '../platform/vesselName.ts';
-import { type CommanderPresence, CommanderPlates } from './commanderPlates.ts';
+import { type CommanderPresence, CommanderPlates, viewOf } from './commanderPlates.ts';
 import { CourtActors } from './courtActors.ts';
 import type { Box } from './courtDirectory.ts';
 import { courtRoster } from './courtRoster.ts';
@@ -80,6 +79,7 @@ export const hosted = (profile: Profile, flown: Flown): Profile =>
   ({
     ...profile,
     pledge: flown.pledge,
+    planet: flown.planet,
     // A commander from before the vessels were named has no registry of their own to lay it over.
     intro: {
       ...(profile.intro ?? { commander: true }),
@@ -158,6 +158,11 @@ export class DeckCompany {
     return this.stood && this.leader !== this.social.ties?.username ? this.flown : null;
   }
 
+  /** The player is in a Company, and so aboard its leader's vessel. */
+  get gathered(): boolean {
+    return this.leader !== null;
+  }
+
   /** The player is aboard a vessel not their own. */
   get guest(): boolean {
     return this.host !== null;
@@ -166,6 +171,12 @@ export class DeckCompany {
   /** `profile` with the vessel the commander is aboard for its own. */
   fly(profile: Profile): Profile {
     return this.host ? hosted(profile, this.host) : profile;
+  }
+
+  /** `profile` with the vessel the commander went down to a mission from for its own. */
+  below(profile: Profile): Profile {
+    const guest = this.leader !== null && this.leader !== this.social.ties?.username;
+    return guest && this.flown ? hosted(profile, this.flown) : profile;
   }
 
   /** The pause menu opened on the deck, naming the vessel they are aboard. */
@@ -183,16 +194,22 @@ export class DeckCompany {
 
   private readonly name = (flown: Flown): string => vesselName({ vessel: flown.name });
 
-  /** Whose vessel the player is on the deck of: their Company's leader's, '' for their own, or null off it. */
+  /** Whose vessel is the player's to go back to: their Company's leader's, or '' for their own. */
+  get flies(): string {
+    return this.leader ?? '';
+  }
+
+  /** Whose vessel the player is on the deck of, or null off it. */
   get aboardOf(): string | null {
-    return this.onDeck ? (this.leader ?? '') : null;
+    return this.onDeck ? this.flies : null;
   }
 
   /** Who is aboard, for the menu open over the deck, and in `others`, the vessels round the planet: the player alone in
    *  no Company; null off it. */
   roster(profile: Profile | null, others: readonly SocialPlayer[] = []): SocialSnapshot | null {
     if (!this.onDeck || !profile) return null;
-    const where = others.length ? profile.planet : vesselName(this.fly(profile).intro);
+    const flown = this.fly(profile);
+    const where = others.length ? flown.planet : vesselName(flown.intro);
     const here = this.stood
       ? courtRoster(profile.alias, this.link, 'orbit', where)
       : soloRoster(profile.alias, 'orbit', where);
@@ -202,16 +219,7 @@ export class DeckCompany {
   /** The others as the camera sees them, for the deck to draw. */
   readonly aboard = (camera: Camera, aspect: number): readonly CourtFigure[] => {
     const people = this.stood ? this.link.roster() : [];
-    const { R, U, F } = basis(camera);
-    const view: View = {
-      eye: [camera.x, camera.y, camera.z],
-      right: [...R],
-      up: [...U],
-      front: [...F],
-      fov: camera.fov,
-      hull: null,
-      shuttle: null,
-    };
+    const view = viewOf(camera);
     const figures = this.actors.figures(people, this.link.selfId, this.seconds, view.eye, view, aspect);
     this.seen = { view, figures };
     return figures;

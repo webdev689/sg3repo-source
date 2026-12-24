@@ -6,6 +6,8 @@ code:
   - client/src/net/orbitLink.ts#OrbitLink
   - client/src/game/orbitShips.ts#OrbitShips
   - client/src/mission/keel/neighbours.ts#Neighbours
+  - client/src/mission/keel/hullPictures.ts#HullPictures
+  - client/src/mission/render/overhead.ts#overhead
 ---
 # The Shared Orbit
 
@@ -22,6 +24,11 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
   upgraded ([[The Vessel's Stations]]). A vessel from before they were painted is bare steel, as its commander sees it.
 - One who arrives flies in from afar, and one who leaves flies off the same way, five seconds each. In the steady view
   a vessel is there or gone at once, and none drifts.
+- **On a mission** they hang in the sky all round, below the squad's own, which is the largest and high up where its
+  strikes come from ([[Everyone's Vessel Shows in the Sky Over a Mission]], [[Ordnance]]). The ground, walls and
+  towers hide them, and cloud and storm only thin them. The one the player looks at has its name over it, where
+  nothing on the ground is in the way.
+- On the way to another planet no other vessel is seen ([[A Vessel Warps to a Planet Before It Can Be Used]]).
 - On the way to Sol Court and back the windows keep the vessels they had.
 - Social in the pause menu lists everyone around the planet, each under their vessel's name, to add as a friend or
   invite to a Company ([[Friends and Companies]]).
@@ -30,8 +37,9 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
 ## How it works
 
 - **There is no room.** Nothing in orbit moves by a player's hand, so a page only asks the accounts who is there: as
-  its commander comes on deck, every half minute while they stay, and at once when the commander or the vessel they
-  are aboard changes (`POST /v1/orbit`, [[Accounts]]).
+  its commander comes on deck, every half minute while they stay or are on a mission below, and at once when the
+  commander or the vessel they are aboard changes, or that vessel has warped to another planet (`POST /v1/orbit`,
+  [[Accounts]]).
 - **A place each.** One statement gives a vessel the lowest free place, 0 to 49, in the first copy of the planet's orbit
   with room, and it keeps that place for as long as anyone aboard says so. A fifty-first player opens another copy, and
   one who leaves a Company stays in the copy they were in. A Company is never parted, so its members may take a copy
@@ -45,6 +53,9 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
 - **Drawing them.** Each vessel is drawn once, as the hull is anywhere else, into a picture of its own, and the deck's
   pass hangs the pictures in its sky ([[GPU Drawing]]). A picture belongs to where the vessel hangs, so one that comes
   to hang elsewhere is drawn anew, from its other side. So fifty cost little more than one ([[Performance]]).
+- **Over a mission** (`overhead`) the same pictures hang where `ahead` places them for the whole squad alike. They are
+  drawn after the sky and before the ground, through the sky's own clouds. A picture costs about 35 ms of this machine's
+  processor, so on a mission the page rests ten times as long as one took before the next, and the nearest come first.
 - **Names** show only over a vessel the windows show some of, which the graphics card counts, and keep clear of the
   location, the compass and the way to Sol Court. Where two would run into each other the nearer vessel has its name,
   and the farthest few have none.

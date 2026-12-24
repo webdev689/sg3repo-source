@@ -54,6 +54,8 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     ([[The Shared City]]).
   - `vessel-<Company>`: the leader's vessel, which up to four of a Company share. The accounts name it in the ticket
     they give a member for `vessel` ([[The Shared Vessel]]).
+  - `mission-<Company>`: the pads and the mission of a Company, its own four at most, by a ticket for `mission` given
+    the same way ([[The Shared Mission]]).
 - **A room's object** (`roomObject.ts`) is a Durable Object on SQLite, declared by `exports` in `wrangler.jsonc`. It
   holds the room in its memory alone and keeps nothing in storage. Its WebAssembly is made at the first join. Sockets
   are accepted the standard way, not to hibernate: a room ticks while anyone plays, which keeps it awake, and with no
@@ -143,13 +145,13 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 
 ## Limits
 
-- A mission has no shared room yet. An orbit needs none ([[The Shared Orbit]]).
+- An orbit needs no room ([[The Shared Orbit]]).
 - A room keeps nothing: a deploy or a reset empties it, and its players join again.
 - Cloudflare counts joins in each of its locations apart, so the 20 and the 60 a minute are near, not exact; the 4
   places and 8 sockets a network holds in each room hold whatever the location.
 - Players who share one connection, as at a home, a school or an office, share its 4 places in a room
   ([[Players Who Share a Connection]]).
-- **Cloudflare's free plan** pays for about 9 hours of play a day, all players' added up: a room's object is charged for
-  each second it is awake, and the bot's Gateway object, awake all day, takes most of the day's allowance. The paid plan
-  is the owner's to choose before many play.
+- **Cloudflare charges a room's object for each second it is awake**, and the bot's Gateway object is awake all day. The
+  owner has said the account is on the paid plan; the free one would pay for about 9 hours of play a day, all players'
+  added up.
 - Each push to main deploys the rooms, with `PAGES` set to the game's pages ([[Deploying]]).

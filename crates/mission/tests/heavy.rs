@@ -26,14 +26,14 @@ fn take(rig: &mut Rig, piece: u32) {
     rig.tick(IDLE);
     rig.command(Command::Ordnance);
     hold(rig, IDLE, 1.39 + 0.35 + 1.5);
-    let landed = rig.run.support.landed.first().copied().expect("a link brought it");
+    let landed = rig.run.works.landed.first().copied().expect("a link brought it");
     assert_eq!(landed.piece, piece);
     (rig.run.player.x, rig.run.player.z) = (landed.at[0], landed.at[1] + 1.);
     rig.command(Command::Use);
-    assert_eq!(rig.run.support.landed.len(), 1, "not before the link has drawn it");
+    assert_eq!(rig.run.works.landed.len(), 1, "not before the link has drawn it");
     hold(rig, IDLE, 0.15);
     rig.command(Command::Use);
-    assert_eq!(rig.run.support.landed.len(), 0);
+    assert_eq!(rig.run.works.landed.len(), 0);
     (rig.run.player.x, rig.run.player.z) = (0., 40.);
     hold(rig, IDLE, 0.4);
     assert_eq!(rig.run.action, Action::Idle);

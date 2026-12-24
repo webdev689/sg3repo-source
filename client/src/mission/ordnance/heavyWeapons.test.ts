@@ -92,9 +92,9 @@ test('the jet runs unbroken from the nozzle, and its pieces never stand apart', 
   const time = 1;
   const globs = Array.from({ length: 24 }, (_, i) => {
     const age = (24 - i) / 44;
-    return [0.2, 1.5, -0.6 - 26 * age, 0, 0, -26, time - age, 0.3, 1, 1, 0];
+    return [0.2, 1.5, -0.6 - 26 * age, 0, 0, -26, time - age, 0.3, 1, 1, 0, 0];
   });
-  stream(layer, globs, time, { at: [0.2, 1.45, -0.6], way: [0, 0, -1], press: 1 }, () => undefined);
+  stream(layer, globs, time, 0, { at: [0.2, 1.45, -0.6], way: [0, 0, -1], press: 1 }, () => undefined);
   const body = Array.from({ length: jet.count }, (_, i) => [...data.slice(i * 11, i * 11 + 11)]);
   const near = body.filter(([, , z]) => z! > -1.2);
   assert.ok(near.length && Math.max(...near.map(([, , z]) => z!)) > -0.75, 'it begins at the nozzle');

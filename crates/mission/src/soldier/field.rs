@@ -39,6 +39,17 @@ pub(crate) struct Service {
 }
 
 impl Service {
+    /// Their hands were on a squadmate, and take up the gun again.
+    pub(crate) fn aided(&mut self, soldier: Soldier, now: f64) {
+        let first = !core::mem::replace(&mut self.aided, true);
+        self.up = now + UP * soldier.aid_ready(first);
+    }
+
+    /// The same deployment, gone on with as another soldier.
+    pub(crate) fn handed_over(&self) -> Self {
+        Self { damage: self.damage, healed: self.healed, downs: self.downs, ..Self::default() }
+    }
+
     fn stand(&mut self, dt: f64, moving: bool, low: bool, running: bool, aim: bool) {
         let aiming = aim && !running;
         if aiming && !self.aiming {
@@ -62,11 +73,17 @@ impl Service {
 }
 
 impl Run {
-    /// Who else is on their feet near the player.
-    pub(crate) fn company(&self) -> Company {
-        let near = |ally: &crate::allies::Ally| self.near(ally.x, ally.z);
-        let nearest = self.allies.iter().filter(|ally| ally.t >= 0.).map(near).fold(f64::INFINITY, min);
-        Company { nearest, anybody: nearest }
+    /// Who else is near the player, on their feet or not.
+    pub(crate) fn beside(&self) -> Company {
+        let allies = self.allies.iter().filter(|ally| ally.t >= 0.).map(|ally| ([ally.x, ally.z], true));
+        let alone = Company { nearest: f64::INFINITY, anybody: f64::INFINITY };
+        allies.chain(self.squadmates()).fold(alone, |company, ([x, z], up)| {
+            let far = self.near(x, z);
+            Company {
+                nearest: if up { min(company.nearest, far) } else { company.nearest },
+                anybody: min(company.anybody, far),
+            }
+        })
     }
 
     /// The clocks of how the player stands and moves, for a tick that may have ended a sprint.
@@ -74,15 +91,14 @@ impl Run {
         let low = self.player.motion.low;
         self.service.stand(dt, moving, low, self.sprint, aim);
         if ran && !self.sprint {
-            self.service.up = self.t + UP * self.soldier.sprint_ready(self.company());
+            self.service.up = self.t + UP * self.soldier.sprint_ready(self.beside());
         }
     }
 
     /// The player has seen a squadmate through: brought back, or set down somewhere safe.
     pub(crate) fn aided(&mut self, revived: bool) {
         self.firearm.aided(self.t, revived);
-        let first = !core::mem::replace(&mut self.service.aided, true);
-        self.service.up = self.t + UP * self.soldier.aid_ready(first);
+        self.service.aided(self.soldier, self.t);
     }
 
     /// What the sprint takes from stamina a second, or the rest gives it.
@@ -90,7 +106,7 @@ impl Run {
         if sprint {
             -self.soldier.sprint_cost(self.profile.boost_pack || self.carried().is_some())
         } else {
-            self.soldier.stamina_regen(self.company())
+            self.soldier.stamina_regen(self.beside())
         }
     }
 
@@ -186,8 +202,8 @@ impl Run {
 }
 
 impl Soldier {
-    /// How fast a soldier walks with another on their back.
-    pub(crate) fn carrying(self) -> f64 {
-        crate::tick::WALK - (crate::tick::WALK - crate::tick::CARRY) * self.carry_penalty()
+    /// How fast a soldier walks with another on their back, where anybody would at `pace`.
+    pub(crate) fn carrying(self, pace: f64) -> f64 {
+        crate::tick::WALK - (crate::tick::WALK - pace) * self.carry_penalty()
     }
 }

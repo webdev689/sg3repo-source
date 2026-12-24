@@ -109,6 +109,15 @@ impl Motion {
         matches!(self.kind, Travel::Mantle | Travel::Climb)
     }
 
+    /// A body that only walks: its feet at `height`, stooping while `low`.
+    pub(crate) fn walk(&mut self, height: f64, low: bool) {
+        (self.height, self.low) = (height, low);
+        self.crouch = mix(self.crouch, f64::from(u8::from(low)), 0.18);
+    }
+    /// How far down it has stooped, 0 to 1.
+    pub(crate) const fn stoop(&self) -> f64 {
+        self.crouch
+    }
     /// The tick of its clip that `tick` ticks into a climb or a landing are; any other movement keeps the game's.
     fn frame(&self, tick: u32) -> u32 {
         if self.climbing() || self.landing.is_some() { (f64::from(tick) * self.pace + 1e-9) as u32 } else { tick }

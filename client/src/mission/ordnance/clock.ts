@@ -1,6 +1,7 @@
 // When each call does what it does, on the clock of its throw. The picture, the readout and the sound all read it here;
 // the rules say the same (`crates/mission/src/ordnance`).
 import { GUN_RUN } from '../../platform/strikeSounds.ts';
+import type { StrikeWork } from '../../rules/ordnance.ts';
 import type { V } from './kit.ts';
 
 /** The hand lets go, the beacon locks, and what the intro calls down arrives. */
@@ -38,6 +39,13 @@ export const SHELLS = 3;
 export const EVERY: Readonly<Record<number, number>> = { [PIECE.barrage]: 4.5, [PIECE.walking]: 5 };
 /** The seconds a shell takes to come down. */
 export const FALL = 1.15;
+
+/** Where the beam burning nearest a place stands: a Company can have several down at once. */
+export function beamBy(works: readonly StrikeWork[] | undefined, { x, z }: { x: number; z: number }) {
+  const feet = (works ?? []).flatMap(({ slot, foot }) => (slot === PIECE.beam && foot ? [foot] : []));
+  const far = ([east, , south]: (typeof feet)[number]) => Math.hypot(east - x, south - z);
+  return feet.sort((a, b) => far(a) - far(b))[0];
+}
 
 /** Where empty cases have come down since they were last heard: the gun run's, and a grenade's `whole` one. */
 export const cased: { at: V; whole: boolean }[] = [];

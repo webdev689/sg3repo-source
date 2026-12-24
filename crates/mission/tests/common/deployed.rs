@@ -23,7 +23,9 @@ pub fn deployed(solids: &[Solid], brought: [u32; 4]) -> Rig {
     let mut rig = Rig::kestrel(PLAIN);
     rig.run.stage =
         Stage { play: true, combat: true, outside: true, field_support: true, mission: 1, ..Stage::default() };
-    rig.run.stand_on(Land::read(&bytes).expect("a ground"));
+    let mut land = Land::read(&bytes).expect("a ground");
+    land.lead(0., 40., 2.);
+    rig.run.stand_on(land);
     rig.run.support.calls.brought = brought;
     let me = &mut rig.run.player;
     (me.x, me.z, me.yaw, me.pitch) = (0., 40., 0., 0.);

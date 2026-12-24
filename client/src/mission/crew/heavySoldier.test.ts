@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { ART } from '../../platform/art.ts';
+import { ART, artAt } from '../../platform/art.ts';
 import type { Run } from '../run.ts';
 import { fieldFrame, scale } from './fieldPose.ts';
 import { heavyAtlas, heavyPose, heavyTravel, holdSample, type Hold } from './heavySoldier.ts';
@@ -44,6 +44,18 @@ test('the drawn gun tilts a step at a time, and does not flicker between two', (
   assert.equal(looks(0.15, up).tilt, 1, 'a little lower is not enough to turn it back');
   assert.equal(looks(0.1, up).tilt, 0);
   assert.equal(looks(-0.9).tilt, -1);
+});
+
+test('the first soldier seen with one has their pictures fetched', (context) => {
+  const asked: string[] = [];
+  context.mock.method(globalThis, 'fetch', (url: string) => {
+    asked.push(url);
+    return new Promise(() => undefined);
+  });
+  const run = at({});
+  for (let frame = 0; frame < 3; frame++) assert.equal(heavyPose(fieldFrame(run, 0, false), run, false), undefined);
+  const files = (['soldier', 'travel'] as const).map((name) => artAt(`mission/ordnance/${name}`));
+  assert.deepEqual(asked, files, 'once, and not again while they come');
 });
 
 const stage = process.env['STARGRIM_REFERENCE'];

@@ -1,0 +1,146 @@
+// The player's squad where they are on a mission's ground: on their feet, on one knee over somebody, on the ground
+// themselves, and in one another's arms, with what they fire. The rules say where each is and what they do.
+import { memberIdentity } from '../../platform/fieldIdentity.ts';
+import type { Squadmate } from '../../rules/squad.ts';
+import { actor } from '../crew/body.ts';
+import { rig } from '../crew/atlas.ts';
+import { fieldActor, muzzleOf } from '../crew/fieldPlayer.ts';
+import { plantedFeet, scale } from '../crew/fieldPose.ts';
+import { height, pivot, width } from '../crew/native.ts';
+import { recovery } from '../crew/recovery.ts';
+import { carryPose, drawPair, pronePose } from '../crew/rescueCarry.ts';
+import { rifleTrail } from '../hostiles/soldier.ts';
+import type { Treatment } from '../recovery.ts';
+import type { Picture } from '../render/g.ts';
+import type { Look, Run } from '../run.ts';
+import { carries, type Carry } from '../squad.ts';
+import { g, outsideView, prefs, run } from './frame.ts';
+import { craterDepth, lying, relief, rising } from './level.ts';
+import { clamp, ease, max } from './shared.ts';
+
+/** The seconds one of them takes to go down, and to get up again: the rules keep them where they are meanwhile. */
+const falls = 0.55;
+const rises = 0.85;
+/** Under this much of the way up they lie. The wake-up takes them from the ground to their feet from there. */
+const flat = 0.16;
+const upright = 1.94;
+const sole = 21 * scale;
+/** The squad's rounds are cold light: what comes the other way burns amber. */
+const tracer = '#a9efe4';
+
+/** One soldier's own pictures, and when they last went down or got up. */
+class Figure {
+  readonly stands = fieldActor();
+  private readonly lies = actor();
+  private shown = '';
+  private down = false;
+  private turned = -Infinity;
+  private seen = 0;
+
+  /** How far they are up, 0 on the ground and 1 on their feet. */
+  up(down: boolean, t: number, steady: boolean) {
+    if (t < this.seen || this.seen < t - 1) [this.down, this.turned] = [down, -Infinity];
+    this.seen = t;
+    if (down !== this.down) [this.down, this.turned] = [down, t];
+    const f = steady ? 1 : clamp((t - this.turned) / (down ? falls : rises));
+    return down ? 1 - ease(f) : ease(f);
+  }
+
+  /** Their picture on the way to the ground, or from it. */
+  rising(look: Look, up: number) {
+    // The wake-up was drawn at 16 frames a second.
+    const at = Math.round(((up - flat) / (1 - flat)) * upright * 16) / 16;
+    const key = JSON.stringify([look, at]);
+    const picture = this.lies(look, 'idle', 0, 0, recovery(rig.bones.idle[0]![0]!, at));
+    if (key !== this.shown) g.dirty(picture);
+    this.shown = key;
+    return picture;
+  }
+}
+const figures = new Map<number, Figure>();
+function figureOf(slot: number) {
+  let figure = figures.get(slot);
+  if (!figure) figures.set(slot, (figure = new Figure()));
+  return figure;
+}
+
+const lookOf = (slot: number) => {
+  const member = run.members?.[slot];
+  return member && memberIdentity(member).look;
+};
+
+/** A picture of the crew's rig with its boots at `x`, `base`, `z`. */
+function place(picture: Picture, x: number, base: number, z: number, afoot: boolean) {
+  const fine = picture.width / width;
+  const wide = width * scale,
+    tall = height * scale,
+    y = base + (pivot[1] - height + 1) * scale;
+  if (afoot) g.contact(x, 0.018, z, sole, 0.29, 1, [picture, pivot[0] * fine, pivot[1] * fine], rising(x, z, sole));
+  else g.contact(x, 0.018, z, 0.54, 0.3, 0.6, undefined, rising(x, z, 0.54));
+  g.cast(picture, x, y, z, wide, tall);
+  g.sprite(picture, x, y, z, wide, tall, max(base + 0.026, lying(x, z)));
+}
+
+/** What moves the player's own soldier moves a squadmate's picture as well. */
+function asRun(mate: Squadmate): Run {
+  const { blade, heavy, ...rest } = run;
+  void [blade, heavy];
+  const { p, gun, armory, action, act, aim, sprint, trace } = mate;
+  const own = { ...(mate.blade && { blade: mate.blade }), ...(mate.heavy && { heavy: mate.heavy }) };
+  const { most, ...body } = p;
+  void most;
+  return { ...rest, ...own, p: { ...run.p, ...body }, gun, armory, action, act, aim, sprint, trace } as Run;
+}
+
+function standing(mate: Squadmate, look: Look, aid: Treatment | undefined) {
+  const state = asRun(mate),
+    { p, trace } = state,
+    { steady } = prefs;
+  const { x, z } = plantedFeet(state, aid);
+  const above = (p.motion?.height ?? relief(p.x, p.z)) - craterDepth(p.x, p.z);
+  const kind = p.motion?.kind ?? 'ground';
+  const afoot = kind === 'ground' || kind === 'slide';
+  const base = afoot ? max(relief(x, z), above) : above;
+  place(figureOf(mate.slot).stands(state, look, steady, false, g.cam.yaw, g, aid), x, base + 0.018, z, afoot);
+  const age = trace ? run.t - trace.born : Infinity;
+  if (!trace || age >= 0.19) return;
+  const muzzle = muzzleOf(state, base + 0.018, g.cam.yaw, steady);
+  if (muzzle) rifleTrail(g, muzzle, [trace.x, trace.y, trace.z], age, steady, muzzle, tracer);
+}
+
+function pair({ by, slot, action, carrier, lying: at }: Carry) {
+  const look = lookOf(by);
+  // Whoever is in the player's own arms is out of their sight until the lens stands back.
+  const paired = by !== run.squad!.me || outsideView;
+  const pose = carryPose(action, carrier, at, g.cam.yaw, paired);
+  if (look && pose) drawPair(g, by, pose, look, relief(pose.x, pose.z), 0, lookOf(slot), rising(pose.x, pose.z, 1.14));
+}
+
+/** Whether a place is far enough behind the lens that not even its shadow shows. */
+const behind = (x: number, z: number) => g.project(x, relief(x, z) + 1, z).depth < -10;
+
+/** The squad, but for the player's own soldier, whom only a carry shows. */
+export function drawSquad() {
+  const { squad, t } = run;
+  if (!squad) return;
+  const held = carries(run),
+    busy = new Set(held.flatMap(({ by, slot }) => [by, slot]));
+  for (const carry of held) if (!behind(carry.carrier.x, carry.carrier.z)) pair(carry);
+  const lain = [{ fall: squad.fall, p: run.p }, ...squad.mates];
+  for (const mate of squad.mates) {
+    const { slot, p, fall } = mate,
+      look = lookOf(slot);
+    const up = figureOf(slot).up(!!fall, t, prefs.steady);
+    if (!look || busy.has(slot) || behind(p.x, p.z)) continue;
+    if (up < flat) {
+      drawPair(g, slot, pronePose(p, t + slot), look, relief(p.x, p.z), 0, look, rising(p.x, p.z, 1));
+      continue;
+    }
+    if (up < 1) {
+      place(figureOf(slot).rising(look, up), p.x, relief(p.x, p.z) + 0.018, p.z, false);
+      continue;
+    }
+    const patient = lain.find((one) => one.fall?.by === slot && one.fall.state === 'revive');
+    standing(mate, look, patient && { target: patient.p, age: patient.fall!.age });
+  }
+}

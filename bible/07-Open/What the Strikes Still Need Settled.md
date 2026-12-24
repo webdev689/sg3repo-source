@@ -18,7 +18,8 @@ answer. Each answer below is Claude's, and the owner's to change:
 | A soldier | A blast or a round throws and kills one as a grenade does |
 | Roads and yards | A strike burns and breaks them, and digs only open soil |
 | Enemies of a higher rank | They have more health and take the same harm, so one may live through a shell |
-| Squadmates | Nobody else is on a mission yet. The one who called it is hurt |
+| Squadmates | A strike hurts every commander on the mission, the one who called it too. Squadmates nobody plays are spared |
+| A nest | Every strike harms it. It is never thrown, set alight or picked by the Railcannon |
 
 Still to be measured: what the strikes cost to draw on a real phone, with `?perf` ([[Performance]]).
 

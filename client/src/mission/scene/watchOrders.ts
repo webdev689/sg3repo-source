@@ -3,7 +3,7 @@ import { intakeGuide, swapAction } from './intake.ts';
 import { recorder } from './recorder.ts';
 import { rescueGuide, rescueStep, rescueStop } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
-import { holdOrders } from './holdHud.ts';
+import { missionOf, missionTasks } from './missionHud.ts';
 import { near, padMode, profile, run, touchMode } from './frame.ts';
 import { passage, routeLength } from './passage.ts';
 import { launchZ, powerExit, relayGuard, rifleZ, ringZ, transmatGuide, transit } from './guidance.ts';
@@ -19,6 +19,8 @@ export type Stop = {
   path: Point[];
   distance: number;
   hostile?: boolean;
+  /** Its number on every map, where that is not its place in this list. */
+  mark?: number;
 };
 
 function stop(x: number, z: number, title: string, hint: string, done = false): Stop {
@@ -28,14 +30,14 @@ function stop(x: number, z: number, title: string, hint: string, done = false): 
 }
 export type Orders = [string, Stop[], string, string];
 
-export function orders(): Orders {
-  const route = missionOrders();
+export function orders(tracked = -1): Orders {
+  const route = missionOrders(tracked);
   const swap = swapAction(run.rack, touchMode, padMode);
   // Keep the next objective and its map route. Only the contextual instruction changes.
   return swap ? [route[0], route[1], swap, 'Your primary returns to its mount.'] : route;
 }
 
-function missionOrders(): Orders {
+function missionOrders(tracked: number): Orders {
   const phase = rescueStep(run);
   if (phase) {
     const { order, action, hint } = rescueGuide(phase, touchMode, padMode);
@@ -43,7 +45,7 @@ function missionOrders(): Orders {
     const stops: Stop[] = target ? [{ ...target, path: [[target.x, target.z]], done: false }] : [];
     return [order, stops, action, hint];
   }
-  if (run.hold) return holdOrders(run, touchMode ? 'Use' : padMode ? 'A' : 'E');
+  if (missionOf(run)) return missionTasks(run, touchMode ? 'Use' : padMode ? 'A' : 'E', tracked);
   const { step, sites, host, thrown } = run;
   const live = host.filter((h) => h.hp > 0 && h.t >= 0),
     enemy = live.sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];

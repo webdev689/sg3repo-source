@@ -59,35 +59,36 @@ export async function decodeActor(key: string, part: Blob) {
   return combatBank(await new Response(stream).arrayBuffer(), [key], actions);
 }
 
-// Serialize requests to bound working memory when a player cycles through
-// variants quickly. The most recent selection always wins. One that fails is
-// asked for again after a pause, the usual combat pose drawn until it loads.
-let selected = '',
-  loading = false,
+/** The views kept, a squad's: the one drawn longest ago makes room for another. */
+const most = 4;
+const kept = new Map<string, ActorBank>();
+// One request at a time bounds working memory. A view that fails is asked for again after a pause, the usual combat
+// pose drawn until it loads.
+let loading = false,
   retryAt = 0;
-let active: { key: string; atlas: ActorBank } | undefined;
 
-async function decodeSelection() {
+async function decode(key: string) {
   loading = true;
   try {
-    while (selected !== active?.key) {
-      const key = selected;
-      const span = index?.get(key);
-      if (!span) throw Error('Unknown R5 actor ' + key);
-      const part = await slice(span);
-      if (key !== selected) continue;
-      active = { key, atlas: await decodeActor(key, part) };
-    }
+    const span = index?.get(key);
+    if (!span) throw Error('Unknown R5 actor ' + key);
+    const atlas = await decodeActor(key, await slice(span));
+    if (kept.size >= most) kept.delete(kept.keys().next().value!);
+    kept.set(key, atlas);
   } finally {
     loading = false;
   }
 }
 
 export function actorBank(key: string) {
-  selected = key;
-  if (active?.key === key) return active.atlas;
+  const atlas = kept.get(key);
+  if (atlas) {
+    kept.delete(key);
+    kept.set(key, atlas);
+    return atlas;
+  }
   if (index && !loading && performance.now() >= retryAt)
-    void decodeSelection().catch((cause: unknown) => {
+    void decode(key).catch((cause: unknown) => {
       retryAt = performance.now() + retryMs;
       console.warn('Could not load ' + key + ' actor:', cause);
     });

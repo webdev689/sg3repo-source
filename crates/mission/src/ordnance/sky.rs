@@ -7,6 +7,7 @@ use super::blast::{ARTILLERY, girth, height};
 use super::sight::{Met, along, dot, meets, unit_of};
 use crate::json::Writer;
 use crate::maths::{Random, clamp, hypot, max, min};
+use crate::parts::Player;
 use crate::run::Run;
 use crate::tables::Kind;
 use alloc::vec::Vec;
@@ -178,7 +179,7 @@ impl Run {
         let mut best: Option<(usize, f64)> = None;
         if !index.is_multiple_of(3) {
             for (at, foe) in self.host.iter().enumerate() {
-                if foe.hp <= 0. || foe.phased() || foe.t < 0. {
+                if foe.hp <= 0. || foe.phased() || foe.t < 0. || foe.kind == Kind::Nest {
                     continue;
                 }
                 let [along, across] = pass.lane(foe.x, foe.z);
@@ -195,11 +196,11 @@ impl Run {
         if let Some((at, _)) = best {
             let foe = &self.host[at];
             let to = [loose() * 0.55, loose() * 0.3, loose() * 0.55];
-            let me = self.player;
-            let gap = max(0.5, self.near(foe.x, foe.z));
-            // It leads what is walking at you.
+            let [px, pz] = self.prey_at(foe);
+            let gap = max(0.5, hypot(&[px - foe.x, pz - foe.z]));
+            // It leads what is walking at a soldier.
             let lead = if foe.kind == Kind::Skitter { 0.64 } else { 0.42 };
-            let (dx, dz) = ((me.x - foe.x) / gap * lead, (me.z - foe.z) / gap * lead);
+            let (dx, dz) = ((px - foe.x) / gap * lead, (pz - foe.z) / gap * lead);
             let id = foe.id;
             let aim = [
                 foe.x + dx + to[0],
@@ -238,21 +239,23 @@ impl Run {
             let shot = self.strafe_shot(pass, pass.next);
             if pass.next == 0 {
                 self.happened("guns", shot.at, shot.way, "sky", 0.);
+                self.loud(pass.from[0], pass.from[2]);
             }
             pass.next += 1;
             pass.shots.push(shot);
         }
         let mut shots = core::mem::take(&mut pass.shots);
-        shots.retain_mut(|shot| self.strafe_fly(shot, clock, dt));
+        let there = self.standing();
+        shots.retain_mut(|shot| self.strafe_fly(shot, clock, dt, &there));
         pass.shots = shots;
         clock < FIRING + 5.
     }
 
-    fn strafe_fly(&mut self, shot: &mut Shot, clock: f64, dt: f64) -> bool {
+    fn strafe_fly(&mut self, shot: &mut Shot, clock: f64, dt: f64, there: &[(usize, Player)]) -> bool {
         let step = SPEED * min(dt, max(0., clock - f64::from(shot.index) / RATE));
         let mut reach = min(step, shot.left);
         let mut done = shot.left <= step && shot.met.is_some();
-        let (mut struck, mut mine) = (None, false);
+        let (mut struck, mut mine) = (None, None);
         for (index, foe) in self.host.iter().enumerate() {
             if foe.hp <= 0. && foe.ordeal.toss.is_none() || foe.phased() || foe.t < 0. || foe.ordeal.gone.is_some() {
                 continue;
@@ -263,17 +266,18 @@ impl Run {
                 (reach, struck, done) = (far, Some(index), true);
             }
         }
-        let me = self.player;
-        let foot = [me.x, me.motion.height - self.crater_depth(me.x, me.z), me.z];
-        if let Some(far) = meets(shot.at, shot.way, foot, 0.38, 1.77, reach) {
-            (reach, struck, mine, done) = (far, None, true, true);
+        for (seat, me) in there {
+            let foot = [me.x, me.motion.height - self.crater_depth(me.x, me.z), me.z];
+            if let Some(far) = meets(shot.at, shot.way, foot, 0.38, 1.77, reach) {
+                (reach, struck, mine, done) = (far, None, Some(*seat), true);
+            }
         }
         shot.at = along(shot.at, shot.way, reach);
         shot.left -= reach;
         if !done {
             return shot.left > 0.;
         }
-        self.strafe_land(shot, struck, mine);
+        self.strafe_land(shot, struck, mine, there);
         false
     }
 
@@ -287,6 +291,9 @@ impl Run {
         }
         if foe.kind == Kind::Bulwark {
             return;
+        }
+        if foe.kind == Kind::Nest {
+            return self.pound(index, harm);
         }
         let hard = min(1., harm / 5.);
         let [a, b] = [self.random.draw(), self.random.draw()];
@@ -305,7 +312,7 @@ impl Run {
         self.pound(index, harm);
     }
 
-    fn strafe_land(&mut self, shot: &Shot, struck: Option<usize>, mine: bool) {
+    fn strafe_land(&mut self, shot: &Shot, struck: Option<usize>, mine: Option<usize>, there: &[(usize, Player)]) {
         let [x, y, z] = shot.at;
         if let Some(index) = struck {
             self.round_in(index, DIRECT, shot.way, crate::casualty::Blast::Strike);
@@ -325,15 +332,18 @@ impl Run {
                 self.round_in(index, SHARD * (1. - far / SPLASH), way, crate::casualty::Blast::Strike);
             }
         }
-        let me = self.player;
-        let foot = me.motion.height - self.crater_depth(me.x, me.z);
-        let far = hypot(&[me.x - x, me.z - z, max(max(0., y - foot - 1.77), foot - y)]);
-        if mine || far < SPLASH {
-            self.works.shove[0] += shot.way[0] * 2.4;
-            self.works.shove[1] += shot.way[2] * 2.4;
-            self.harm(x - shot.way[0], z - shot.way[2], if mine { 34. } else { 12. * (1. - far / SPLASH) });
+        for &(seat, me) in there {
+            let foot = me.motion.height - self.crater_depth(me.x, me.z);
+            let far = hypot(&[me.x - x, me.z - z, max(max(0., y - foot - 1.77), foot - y)]);
+            let hurt = if mine == Some(seat) { 34. } else { 12. * (1. - far / SPLASH) };
+            if hurt > 0. {
+                self.as_commander(seat, |run| {
+                    run.brunt.push(shot.way[0] * 2.4, shot.way[2] * 2.4);
+                    run.harm(x - shot.way[0], z - shot.way[2], hurt);
+                });
+            }
         }
-        let Some(met) = shot.met.filter(|_| struck.is_none() && !mine) else { return };
+        let Some(met) = shot.met.filter(|_| struck.is_none() && mine.is_none()) else { return };
         let (face, on) = (self.facing_of(&met), self.stuff_of(&met));
         if met.solid.is_some() {
             self.shoot_land(along(shot.at, shot.way, -0.5), shot.way, 1.5, 1);

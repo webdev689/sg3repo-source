@@ -1,7 +1,8 @@
 // The Conquest WebGPU 2.1 window shader, using the same terrain, lamp and
 // cloud tiles as the chart. The local catalog supplies the star and satellites.
-// The Keel only uses the orbital view, so transit and territory ink stay out. Whatever is finer than a screen pixel
-// here widens to one and dims as it does, or shows its mean: left finer, it winks as the world turns and the eye moves.
+// The Keel uses the orbital view and the transit's streaks, so territory ink stays out. Whatever is finer than a screen
+// pixel here widens to one and dims as it does, or shows its mean: left finer, it winks as the world turns and the eye
+// moves. The streaks are not held to that: they are moving light for under four seconds.
 import { WORLD_TILES } from './conquestWorlds.ts';
 
 export const BRIDGE_SKY = /* wgsl */ `
@@ -84,6 +85,31 @@ fn orbSpace(ray: vec3f, view: Pixel, time: f32) -> vec3f {
 
 // The step from one pixel's ray to the next, across and down.
 struct Pixel { across: vec3f, down: vec3f }
+
+// The streaks of a vessel under way, drawn out from dead ahead.
+fn orbWarp(ray: vec3f, view: Pixel, time: f32) -> vec3f {
+  let distance = length(ray.xy);
+  let angle = select(atan2(ray.x, ray.y), select(0.0, orbTau * 0.5, ray.y < 0.0), ray.x == 0.0);
+  let theta = angle / orbTau + 0.5;
+  let along = log2(max(0.001, 1.0 - ray.z));
+  let blue = vec3f(0.17, 0.52, 1.0);
+  var light = vec3f(0.0);
+  for (var i = 0; i < 2; i++) {
+    let azimuth = theta * (192.0 + 394.0 * f32(i));
+    let seed = orbRandom(vec2f(floor(azimuth), f32(i) + 62.0));
+    let width = abs(fract(azimuth) - 0.20 - 0.6 * seed.x) * distance;
+    let phase = fract(seed.z * 41.0 + along * 0.37 - time * (0.65 + seed.y));
+    let streak = smoothstep(0.58, 0.98, phase) * (1.0 - smoothstep(0.98, 1.0, phase));
+    let trail = max(0.0, 1.0 - width * 11.0) + 0.19 * exp2(-4.5 * width);
+    let hue = mix(blue, vec3f(0.98, 0.95, 0.94), seed.z * seed.z);
+    light += streak * trail * hue * (0.42 + 1.32 * seed.z);
+  }
+  let depth = exp2(-7.0 * (1.0 + ray.z));
+  let core = vec3f(0.93, 1.0, 1.0) * exp2(-45.0 * distance);
+  let reach = 74.0 / max(0.03, distance);
+  let cloud = orbField(Spot(ray.xy * reach + time * 3.0, view.across.xy * reach, view.down.xy * reach));
+  return 0.8 * ((0.76 + 0.42 * depth) * light + core + blue * (0.1 + 0.72 * depth * (0.5 + cloud)));
+}
 
 // One planetary rotation is one horizontal unit. Keeping the high-frequency
 // layers in this frame avoids stretching the ground at the sides of a globe.

@@ -1,0 +1,60 @@
+// Which of an open mission's jobs are left, and in what order the compass and the wrist show them. A job keeps its
+// number from the landing map to the end.
+import type { SortieJob, SortieState } from '../../rules/operation.ts';
+
+export type Place = { readonly x: number; readonly z: number };
+export type On = { readonly p: Place; readonly sortie: SortieState };
+export interface Task {
+  readonly job: SortieJob;
+  readonly id: number;
+  readonly at: Place;
+}
+
+/** The rest of the squad, as a job asks after them. */
+export interface Crewed {
+  readonly squad?:
+    | {
+        readonly fall: unknown;
+        readonly mates: readonly { readonly p: Place; readonly fall: unknown; readonly out?: boolean }[];
+      }
+    | null
+    | undefined;
+}
+type Carry = Extract<SortieJob, { task: 'carry' }>;
+/** Whether anyone has the cell in their hands. */
+export const lifted = ({ held, by }: Carry) => held || by !== undefined;
+/** Whether one of the squad on their feet is by a machine, which runs only then. */
+export const tended = (run: { readonly p: Place } & Crewed, machine: Extract<SortieJob, { task: 'machine' }>) =>
+  [
+    ...(run.squad?.fall ? [] : [run.p]),
+    ...(run.squad?.mates ?? []).filter(({ fall, out }) => !fall && !out).map(({ p }) => p),
+  ].some(({ x, z }) => Math.hypot(x - machine.x, z - machine.z) < machine.beside);
+
+const far = ({ p }: On, { x, z }: Place) => Math.hypot(x - p.x, z - p.z);
+
+/** Where a job wants the player now: the cell, where it goes, or the nearest nest that stands. */
+function placeOf(run: On, job: SortieJob): Place {
+  if (job.task === 'carry') return lifted(job) ? job.to : job.cell;
+  if (job.task !== 'nest') return job;
+  const left = run.sortie.camps[job.camp]!.nests.filter((nest) => nest.left > 0);
+  return left.reduce<Place>((a, b) => (a !== job && far(run, a) <= far(run, b) ? a : b), job);
+}
+
+/** The jobs still to do. The one tracked, by its place in the mission's, comes first and the others follow by number,
+ *  so that every one can be come to. With none tracked, the one in hand comes first and then the nearest. */
+export function tasksLeft(run: On, tracked = -1): Task[] {
+  const { jobs } = run.sortie,
+    left = jobs
+      .map((job, id) => ({ job, id: id + 1, at: placeOf(run, job) }))
+      .filter(({ job }) => job.state !== 'done');
+  if (tracks(run, tracked)) {
+    const turn = ({ id }: Task) => (id - 1 - tracked + jobs.length) % jobs.length;
+    return left.sort((a, b) => turn(a) - turn(b));
+  }
+  const busy = ({ job }: Task) => Number(job.state === 'running' || (job.task === 'carry' && job.held));
+  return left.sort((a, b) => busy(b) - busy(a) || far(run, a.at) - far(run, b.at));
+}
+
+/** Whether the job tracked is still to do. */
+export const tracks = ({ sortie }: Pick<On, 'sortie'>, tracked: number) =>
+  tracked >= 0 && !!sortie.jobs[tracked] && sortie.jobs[tracked].state !== 'done';

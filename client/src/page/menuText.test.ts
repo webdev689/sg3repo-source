@@ -172,6 +172,9 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   assert.match(page({ touch: true }), /Call orbital<\/th><td>Orbitals \/ item/);
   assert.match(page({ touch: true }), /Pause.*Boost in air/);
   assert.doesNotMatch(page({ drill: true }), /boost pack/i);
+  assert.doesNotMatch(keys, /squad/i, 'nobody to order');
+  assert.match(page({ squad: true }), /Order the squad<\/th><td>Hold T \+ number<.*Hold ↓ \+ face button/);
+  assert.match(page({ squad: true, touch: true }), /Order the squad<\/th><td>Squad \/ order/);
 });
 
 test('the pack follows the displayed orbital order, manual casts and active deliveries', () => {
@@ -255,7 +258,7 @@ test('a shared orbit checkpoint names the right hub and shows the current contro
     assert.match(pauseView(html, 1), city ? /<h2>Sol Court<\/h2>/ : /<h2>Iron Vow<\/h2>/);
     const bindings = pauseView(html, 3);
     assert.match(bindings, /Pause \/ Resume<\/th><td>P \/ Esc<\/td><td>Start<\/td>/);
-    assert.match(bindings, city ? /Board vessel<\/th><td>Hold N/ : /Return to Sol Court<\/th><td>Hold N/);
+    assert.match(bindings, city ? /Board vessel<\/th><td>Hold N/ : /Sol Court, at Raum<\/th><td>Hold N/);
     assert.doesNotMatch(bindings, /Social<\/th>|Starfarer|Inspect Utility/);
     const touch = pauseView(page(true), 3);
     assert.match(touch, /Pause \/ Resume<\/th><td>Pause \/ Resume<\/td><td>Start/);

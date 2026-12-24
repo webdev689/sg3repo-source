@@ -107,6 +107,7 @@ pub(crate) const fn girth(kind: Kind) -> f64 {
         Kind::Skitter => 0.36,
         Kind::Bulwark => 1.6,
         Kind::Husk | Kind::Soldier => 0.42,
+        Kind::Nest => 0.9,
     }
 }
 /// How tall it stands to a round.
@@ -116,8 +117,12 @@ pub(crate) const fn height(kind: Kind) -> f64 {
         Kind::Bulwark => 4.,
         Kind::Husk => 1.9,
         Kind::Soldier => 1.8,
+        Kind::Nest => 1.4,
     }
 }
+/// How far a blast is heard, and the guns of a jet's pass, metres.
+const HEARD: f64 = 95.;
+
 pub(crate) const fn mass(kind: Kind) -> f64 {
     if matches!(kind, Kind::Skitter) { 0.62 } else { 1. }
 }
@@ -137,14 +142,25 @@ impl Run {
             self.damage.dig_pit(Pit { x, z, radius: wide, depth: deep, lip, to: None });
         }
         self.stain(x, z, Stain::Scorch, wide * 0.9);
+        self.loud(x, z);
+        self.feel_charge(x, z, charge);
+        self.others_too(|run| run.feel_charge(x, z, charge));
+    }
+
+    /// Everything within earshot hears it.
+    pub(crate) fn loud(&mut self, x: f64, z: f64) {
+        self.works.noises.push(([x, z], HEARD));
+    }
+
+    /// What a charge does to a player near it, whoever called it.
+    fn feel_charge(&mut self, x: f64, z: f64, charge: &Charge) {
         let off = self.near(x, z);
         self.shake = max(self.shake, charge.shake[0] * (1. - unit(off / charge.shake[1])));
         if off < charge.push {
             let (near, gap) = (1. - off / charge.push, max(0.5, off));
             let [dx, dz] = [(self.player.x - x) / gap, (self.player.z - z) / gap];
             let speed = charge.shove[0] + charge.shove[1] * near;
-            self.works.shove[0] += dx * speed;
-            self.works.shove[1] += dz * speed;
+            self.brunt.push(dx * speed, dz * speed);
             self.player.motion.thrown(charge.lift[0] + charge.lift[1] * near);
             let hurt = charge.hurt(off);
             if hurt > 0. {
@@ -167,6 +183,11 @@ impl Run {
             }
             let (kind, stood) = (foe.kind, foe.hp > 0.);
             let harm = charge.harm(far);
+            if kind == Kind::Nest {
+                // It stands where it was dug, whatever becomes of it.
+                self.pound(index, harm);
+                continue;
+            }
             if kind == Kind::Soldier {
                 if harm > 0. {
                     self.splash_soldier(index, far, harm, Source::Strike);
@@ -202,7 +223,7 @@ impl Run {
     /// Harm from a piece of ordnance to a creature that is not a soldier, reported and settled as the player's own.
     pub(crate) fn pound(&mut self, index: usize, harm: f64) {
         let foe = &self.host[index];
-        if foe.hp <= 0. {
+        if foe.hp <= 0. || harm <= 0. {
             return;
         }
         let at = [foe.x, foe.lift + foe.ordeal.up() + foe.size() * 0.78 - self.crater_depth(foe.x, foe.z), foe.z];

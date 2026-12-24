@@ -1,8 +1,11 @@
-// A carry is always seen from outside. The lens leaves the pilot's eyes on the lift, follows behind the pair, and is
-// back in them for the blast. It never feeds back into movement, heading or room messages.
+// A carry is always seen from outside, on a mission whichever of the two the player is. The lens leaves the pilot's
+// eyes on the lift, follows behind the pair, and is back in them for the blast. It never feeds back into movement,
+// heading or room messages.
 import { EYE_FOV, basis } from '../render/geometry.ts';
 import type { Camera } from '../render/g.ts';
-import { cameraClearance } from './cameraClearance.ts';
+import type { Run } from '../run.ts';
+import { ownCarry } from '../squad.ts';
+import { cameraClearance, groundClearance } from './cameraClearance.ts';
 import { type Frame, setOutsideView } from './frame.ts';
 import { bay, bayCarry, liftSeconds, lowerSeconds, type CarryAction, type Point } from '../recovery.ts';
 import { abs, angle, clamp, ease, hypot, mix, pi } from './shared.ts';
@@ -36,6 +39,17 @@ export function carryPivot(p: Camera, { phase, age }: CarryAction, anchor: Point
     };
   }
   return p;
+}
+
+/** The carry the lens follows, and the point between the pair it turns about. */
+function subject(run: Run): { action: CarryAction; root: Camera } | undefined {
+  const action = bayCarry(run);
+  if (action) return { action, root: carryPivot(run.p, action, action.phase === 'lift' ? bay.fallen : bay.safe) };
+  const own = ownCarry(run);
+  if (!own) return undefined;
+  const { x, z } = own.action.phase === 'lift' ? own.lying : own.carrier;
+  const { yaw, pitch } = run.p;
+  return { action: own.action, root: { x, z, y: (own.carrier.motion?.height ?? 0) + 1.61, yaw, pitch } };
 }
 
 /** How far the lens is out of the pilot's eyes, 0 to 1. Reduced motion cuts instead. */
@@ -106,19 +120,20 @@ export class CarryCamera {
   private distance = Infinity;
   private swing = 0;
 
-  view(eye: Camera, frame: Frame, clearance = cameraClearance): Camera {
+  view(eye: Camera, frame: Frame, among?: typeof cameraClearance): Camera {
     const { run, prefs, profile } = frame;
-    const action = bayCarry(run);
-    if (!action) {
+    const seen = subject(run);
+    if (!seen) {
       this.last = undefined;
       this.outside = false;
       return eye;
     }
+    const { action, root } = seen,
+      clearance = among ?? (frame.field ? groundClearance(frame.field, root) : cameraClearance);
     const elapsed = this.last === undefined ? Infinity : run.t - this.last;
     const reset = elapsed < 0 || elapsed > 0.5;
     this.last = run.t;
 
-    const root = carryPivot(run.p, action, action.phase === 'lift' ? bay.fallen : bay.safe);
     const reachOf = (swing: number) => {
       const { yaw, dx, dy, dz } = arm(root, swing);
       const end = { x: root.x + dx, y: root.y + dy, z: root.z + dz };

@@ -6,8 +6,10 @@
 // Action buttons keep their own pointer ids so looking and firing can overlap.
 import { rescueCanMove, rescueStep, rescueStop } from './rescueGuide.ts';
 import { offeredMount } from './intake.ts';
+import { missionOf } from './missionHud.ts';
 import { canCall, landedNear } from './supportCue.ts';
 import { replaySite } from '../records.ts';
+import { handsFull } from '../squad.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
 import { boostState } from './boostGauge.ts';
@@ -38,6 +40,11 @@ export const touchButtons = (): Button[] => {
     return arr;
   }
   if (stageOf(run.step).mounted) return [...arr, ['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']];
+  // With somebody in their arms or under their hands a soldier has one thing to do; on the ground, none.
+  if (handsFull(run)) {
+    if (run.squad?.aid) arr.push(['USE', 624, 248, 26, 'e']);
+    return arr;
+  }
   const movement = run.p.motion;
   const ledge = movement?.ledge ?? 0;
   const boost = profile.boostPack && boostState(run) === 'armed';
@@ -63,7 +70,8 @@ export const touchButtons = (): Button[] => {
   // with Throw. Show Use only when the room has selected a reachable mount.
   const stage = stageOf(run.step);
   const place = offeredMount(run.rack) || (stage.usePlace && !(stage.rescue && run.rack));
-  if (readTag() || replaySite(run) || run.support?.crate?.near || landedNear(run) || run.hold?.use || place)
+  const near = run.support?.crate?.near || landedNear(run);
+  if (readTag() || replaySite(run) || near || missionOf(run)?.use || run.squad?.aid || place)
     arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 240, 26, 'e']);
   return arr;
 };
@@ -84,7 +92,8 @@ export function touchHud() {
   const disk = (x: number, y: number, r: number, t: string) => {
     const ready =
       (t === 'CAST' && run.ordnance === 'ready') ||
-      (t === 'USE' && (!!phase || !!offeredMount(run.rack) || !!landedNear(run) || !!run.hold?.use)) ||
+      (t === 'USE' &&
+        (!!phase || !!offeredMount(run.rack) || !!landedNear(run) || !!missionOf(run)?.use || !!run.squad?.aid)) ||
       (t === 'THROW' && run.rack?.broken === -1);
     ctx.fillStyle = t === 'BOOST' ? '#133858e8' : ready ? '#124347de' : 'rgba(7,17,26,.6)';
     ctx.strokeStyle = t === 'BOOST' ? boostTint : ready ? '#79f2d6' : '#c2d7cdad';
@@ -95,7 +104,7 @@ export function touchHud() {
     ctx.stroke();
     if (t) text(t, x, y + 3.5, 10.5, white, 'center', 'Space');
   };
-  if (stageOf(run.step).mounted ? false : !phase || rescueCanMove(phase)) {
+  if (run.squad?.fall || stageOf(run.step).mounted ? false : !phase || rescueCanMove(phase)) {
     const a = Array.from(touches.values()).find((t) => t.k === 'move'),
       x = a ? a.x : 80 + edge.l,
       y = a ? a.y : 269 + edge.b;

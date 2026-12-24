@@ -2,7 +2,7 @@
 // and to the shoulder to aim, tilted up or down with the sight. Baked by `ordnance_soldier.py` on the Gatling's grip.
 import { isOwn, type OwnGun } from '../arms/ordnanceArt.ts';
 import { guns } from '../arms/guns.ts';
-import { inflated } from '../fetch.ts';
+import { inflated, retryMs } from '../fetch.ts';
 import type { Run } from '../run.ts';
 import { clamp } from '../scene/shared.ts';
 import { frameAt } from './combat.ts';
@@ -27,13 +27,20 @@ export const heavyAtlas = (data: ArrayBuffer): HeavyAtlas => combatBank(data, ar
 export const heavyTravel = (data: ArrayBuffer): TravelAtlas => travelAtlas(data, armed, 2);
 
 let atlases: readonly [HeavyAtlas, TravelAtlas] | undefined;
-let pending: Promise<void> | undefined;
-/** What a soldier seen with either needs: only a mission that brings one, and shows one, loads it. */
-export function loadHeavySoldier(): Promise<void> {
-  const art = [inflated('mission/ordnance/soldier'), inflated('mission/ordnance/travel')];
-  return (pending ??= Promise.all(art).then(([standing, moving]) => {
-    atlases = [heavyAtlas(standing!), heavyTravel(moving!)];
-  }));
+let again = 0;
+/** What a soldier seen with either needs: asked for as a mission first shows one, and undefined until it is here. */
+export function heavySoldier() {
+  if (!atlases && performance.now() >= again) {
+    again = Infinity;
+    Promise.all([inflated('mission/ordnance/soldier'), inflated('mission/ordnance/travel')]).then(
+      ([standing, moving]) => (atlases = [heavyAtlas(standing), heavyTravel(moving)]),
+      (cause: unknown) => {
+        again = performance.now() + retryMs;
+        console.warn('Could not load the soldier with an ordnance weapon:', cause);
+      },
+    );
+  }
+  return atlases;
 }
 
 type Snapshot = Pick<Run, 't' | 'gun' | 'action' | 'act' | 'aim' | 'heavy'> & { p: Pick<Run['p'], 'pitch'> };
@@ -70,9 +77,11 @@ export function holdSample(run: Snapshot, last?: Hold): Hold {
 }
 
 /** How the soldier stands and holds it: undefined with any other gun, or before the art is there. */
-export function heavyPose(f: FieldFrame, run: Run, steady: boolean, hold = holdSample(run), art = atlases) {
+export function heavyPose(f: FieldFrame, run: Run, steady: boolean, hold = holdSample(run), given?: typeof atlases) {
   const { gun } = f;
-  if (!isOwn(gun) || !art) return;
+  if (!isOwn(gun)) return;
+  const art = given ?? heavySoldier();
+  if (!art) return;
   const [atlas, travel] = art;
   const low = travelPose(travel, f, run, steady);
   if (low) return { ...low, travel };

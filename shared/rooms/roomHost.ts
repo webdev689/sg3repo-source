@@ -248,7 +248,7 @@ export class RoomHost {
       if (!older) break;
       this.dismiss(older, CLOSES.elsewhere);
     }
-    const player = this.call(() => this.door.join(hello.options, saved, signed.name ?? null));
+    const player = this.call(() => this.door.join(hello.options, saved, signed.name ?? null, signed.account));
     if (player === undefined) return;
     if (player === 0) return this.dismiss(socket, CLOSES.full);
     held.stopWaiting();

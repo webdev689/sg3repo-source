@@ -55,12 +55,15 @@ fn every_mark_does_what_the_page_says_of_it() {
     reads("H6", -15, one(Mark::H6).sprint_ready(ALONE), 1.);
     reads("H6", -15, one(Mark::H6).switch_ready(), 1.);
     reads("H6", 10, one(Mark::H6).recoil(), 1.);
+    reads("F1", -10, one(Mark::F1).revive_time(), 1.);
     reads("F2", -25, one(Mark::F2).carry_penalty(), 1.);
     reads("F3", -12, one(Mark::F3).mantle_time(), 1.);
     reads("F4", -12, one(Mark::F4).throw_time(), 1.);
+    reads("F5", 15, one(Mark::F5).search_speed(), 1.);
     reads("F6", -12, one(Mark::F6).repair_time(), 1.);
     reads("T1", 10, one(Mark::T1).stamina_regen(BESIDE), 12.);
     reads("T2", 8, one(Mark::T2).stamina_regen(AWAY), 12.);
+    reads("T3", -15, one(Mark::T3).heard(), 1.);
     reads("T4", -10, one(Mark::T4).aim_time(true), 1.);
     reads("T5", -8, one(Mark::T5).sprint_cost(false), 13.);
     reads("C3", 15, one(Mark::C3).stamina_regen(BETWEEN), 12.);
@@ -69,6 +72,7 @@ fn every_mark_does_what_the_page_says_of_it() {
     reads("E1", -20, one(Mark::E1).carry_penalty(), 1.);
     reads("E2", 8, one(Mark::E2).sprint_ready(AWAY), 1.);
     reads("E3", 6, one(Mark::E3).sprint_cost(false), 13.);
+    reads("E3", -10, one(Mark::E3).heard(), 1.);
     reads("E5", -12, one(Mark::E5).aid_ready(true), 1.);
     reads("E6", 10, one(Mark::E6).stamina_regen(ALONE), 12.);
     reads("B1", -20, one(Mark::B1).carry_penalty(), 1.);
@@ -83,7 +87,8 @@ fn every_mark_does_what_the_page_says_of_it() {
         reads(id, points, soldier.sprint_cost(false), 13.);
         assert_eq!(soldier.sprint_ready(ALONE), 1.);
     }
-    for drill in [one(Mark::Equipment).utility_time(), one(Mark::Movement).landing_time()] {
+    let lifts = one(Mark::Rescue).lift_time();
+    for drill in [lifts, one(Mark::Equipment).utility_time(), one(Mark::Movement).landing_time()] {
         assert!((drill - 0.9).abs() < 1e-9);
     }
     for id in ["Equipment", "Movement"] {
@@ -289,8 +294,8 @@ fn whoever_keeps_count_is_shown_the_nearest_rounds_once_they_run_low() {
 
 #[test]
 fn a_load_slows_a_bearer_less() {
-    assert_eq!(Soldier::default().carrying(), CARRY);
-    assert!((one(Mark::F2).carrying() - (WALK - (WALK - CARRY) * 0.75)).abs() < 1e-9);
+    assert_eq!(Soldier::default().carrying(CARRY), CARRY);
+    assert!((one(Mark::F2).carrying(CARRY) - (WALK - (WALK - CARRY) * 0.75)).abs() < 1e-9);
 }
 
 #[test]

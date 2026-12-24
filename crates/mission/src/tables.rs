@@ -260,6 +260,7 @@ impl Step {
             keep_ordnance: matches!(self, Self::Throw | Self::Breach),
             strafe: matches!(self, Self::Strafe),
             brisk: matches!(self, Self::Operation),
+            lent: matches!(self, Self::Operation),
             stand_down: false,
             mounted: matches!(self, Self::Chase | Self::Tank),
             brood: matches!(self, Self::Boss),
@@ -302,6 +303,13 @@ pub enum Gun {
     Flamethrower,
     Lobber,
 }
+
+/// The planets on the galaxy map, as a commander's file names the one their vessel is at. A vessel warps to any.
+pub const WORLDS: [&str; 36] = [
+    "Raum", "Tern", "Juniper", "Aurum", "Rusk", "Nacre", "Thorn", "Kestrel", "Parch", "Sylva", "Cress", "Flint",
+    "Anvil", "Brindle", "Ferro", "Vitria", "Suture", "Marl", "Castor", "Calyx", "Bastion", "Orra", "Spar", "Oxbow",
+    "Cairn", "Vigil", "Eidolon", "Briar", "Ember", "Mire", "Moth", "Umbra", "Chime", "Lark", "Fallow", "Farwatch",
+];
 
 /// `factionKeys`: the starter guns, by path.
 pub const FACTION_KEYS: [Gun; 4] = [Gun::Crimson, Gun::Jovian, Gun::Saturnian, Gun::Dorset];
@@ -410,6 +418,8 @@ pub enum Kind {
     Husk,
     Bulwark,
     Soldier,
+    /// What a camp's creatures hatch from. It stays where it is.
+    Nest,
 }
 
 impl Kind {
@@ -421,6 +431,7 @@ impl Kind {
             Self::Husk => "husk",
             Self::Soldier => "soldier",
             Self::Bulwark => "bulwark",
+            Self::Nest => "nest",
         }
     }
 
@@ -432,6 +443,7 @@ impl Kind {
             Self::Husk => 2.35,
             Self::Soldier => 1.85,
             Self::Bulwark => 4.6,
+            Self::Nest => 1.5,
         }
     }
 }

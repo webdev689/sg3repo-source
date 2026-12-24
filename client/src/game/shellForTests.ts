@@ -12,7 +12,7 @@ import { Shell } from './shell.ts';
 export const PREFS: Prefs = { steady: false, assist: true, story: false, volume: 0.78, sens: 1, saver: false };
 export const LOOK = { face: 0, skin: 2, hair: 1, beard: 1, color: 1, headset: 1, outfit: 1 };
 const GUN = { name: 'Claret', icon: 5, mag: 24, feed: 'Fused rounds' };
-const KIT = {
+export const KIT = {
   guns: {
     Crimson: GUN,
     Jovian: GUN,

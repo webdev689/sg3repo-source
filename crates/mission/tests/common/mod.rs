@@ -3,6 +3,7 @@
 #![allow(dead_code, reason = "each test file uses some of these")]
 
 pub mod deployed;
+pub mod field;
 pub mod ground;
 
 use mission::json::parse;

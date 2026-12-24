@@ -57,7 +57,7 @@ test('a link is heard to open and what it brought to settle, once each; a weapon
 
 test('the Flamethrower roars while it burns, and hisses while it can', () => {
   const beds = (fields: object) =>
-    heavyBeds(when(1, { brought: [], ammo: { Flamethrower: 100 }, heavy: { spares: 1 }, ...fields })).map(
+    heavyBeds(when(1, { brought: [], ammo: { Flamethrower: 100 }, heavy: { spares: 1 }, ...fields }), near).map(
       ({ id }) => id,
     );
   assert.deepEqual(beds({}), ['pilot']);
@@ -67,4 +67,28 @@ test('the Flamethrower roars while it burns, and hisses while it can', () => {
   assert.deepEqual(beds({ action: 'reload', act: 2.3 }), ['pilot'], 'the new one is lit');
   assert.deepEqual(beds({ blade: { drawn: true } }), []);
   assert.deepEqual(beds({ gun: 'Lobber' }), []);
+});
+
+test('what another commander holds is heard from where they stand, by its own sounds, and only the nearest roars', () => {
+  const place = (x: number) => ({ far: x, pan: x > 5 ? 1 : 0 });
+  const mate = (gun: string, x: number, press?: number) => ({ gun, p: { x, z: 0 }, heavy: { press, pack: 2 } });
+  const squad = { mates: [mate('Flamethrower', 4, 1), mate('Flamethrower', 9, 1), mate('Lobber', 20)] };
+  const run = when(1, { gun: 'Crimson', squad });
+  const fills = (x: number) =>
+    new HeavyTrack()
+      .heard(run, run, [{ ...says('packFill'), at: [x, 0] }], place)
+      .map(({ voice, far }) => [voice, far]);
+  assert.deepEqual(
+    [...fills(4), ...fills(20)],
+    [
+      ['flame.fill', 4],
+      ['lobber.fill', 20],
+    ],
+  );
+  const beds = heavyBeds(run, place);
+  assert.deepEqual(
+    beds.map(({ id, pan }) => [id, pan]),
+    [['flameNear', 0]],
+  );
+  assert.ok(beds[0]!.gain < 1.05);
 });

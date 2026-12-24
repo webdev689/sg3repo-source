@@ -46,7 +46,8 @@ export function nozzle(): Nozzle | undefined {
   const focus = (edge.h * zoom(edge.w, edge.h)[1] * scale) / (8 * ironView(aimed, edge.h, run.gun).scale);
   let far = ((port.deep * focus) / LENS) * long;
   // Pressed against a wall, the rules let the fuel go on this side of it.
-  const [gx, gy, gz, vx, vy, vz, born] = run.fire?.globs.findLast((glob) => !glob[10]) ?? [];
+  const seat = run.company?.seat ?? 0;
+  const [gx, gy, gz, vx, vy, vz, born] = run.fire?.globs.findLast((glob) => !glob[10] && glob[11] === seat) ?? [];
   if (born !== undefined && run.t - born < 0.06) {
     const back = run.t - born;
     const start = hypot(gx! - vx! * back - run.p.x, gy! - vy! * back - run.p.y, gz! - vz! * back - run.p.z);

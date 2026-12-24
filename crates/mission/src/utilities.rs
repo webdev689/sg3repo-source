@@ -43,6 +43,13 @@ pub struct PatchUse {
     healed: bool,
 }
 
+impl PatchUse {
+    /// The seconds of its clips it is through at `t`, which one who drilled with it goes through sooner.
+    pub(crate) fn age(self, soldier: crate::soldier::Soldier, t: f64) -> f64 {
+        (t - self.since) / soldier.utility_time()
+    }
+}
+
 impl Run {
     pub(crate) fn utility_ready(&self) -> bool {
         self.stage.play
@@ -109,11 +116,6 @@ impl Run {
         self.patch = Some(PatchUse { grade, since: self.t, healed: false });
     }
 
-    /// The seconds of its clips a patch in hand is through, which one who drilled with it goes through sooner.
-    fn patch_age(&self, patch: PatchUse) -> f64 {
-        (self.t - patch.since) / self.soldier.utility_time()
-    }
-
     /// A patch in hand heals once, half a second into its use, and is put away if the soldier can no longer use it.
     pub(crate) fn advance_patch(&mut self) {
         let Some(patch) = self.patch else { return };
@@ -121,7 +123,7 @@ impl Run {
             self.patch = None;
             return;
         }
-        let age = self.patch_age(patch);
+        let age = patch.age(self.soldier, self.t);
         if !patch.healed && age >= RAISE + f64::from(USE_TICKS) * DT {
             if !self.use_medpatch(patch.grade) {
                 self.patch = None;
@@ -152,7 +154,7 @@ impl Run {
             let grade = next.map_or(lowest, |grade| grade as usize);
             out.whole("grade", u32::try_from(grade).unwrap_or(0));
             let (phase, ms) = match self.patch {
-                Some(patch) => match self.patch_age(patch) {
+                Some(patch) => match patch.age(self.soldier, self.t) {
                     age if age < RAISE => ("enter", age),
                     age => ("use", age - RAISE),
                 },

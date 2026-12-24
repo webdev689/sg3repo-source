@@ -12,7 +12,7 @@ const FUEL = { speed: 26, fall: 7.4, over: 0.55, meet: 13 } as const;
 /** Two pieces further apart than this in time were not one squeeze of the trigger. */
 const JOINED = 0.07;
 
-/** The nozzle in the hands: where it stands in the world, the way it points, and the pressure behind it. */
+/** The nozzle in the player's hands: where it stands in the world, the way it points, and the pressure behind it. */
 export interface Nozzle {
   at: V;
   way: V;
@@ -31,17 +31,19 @@ function stray(age: number): number {
 /** How wide a piece itself is, for what falls and smokes off it. */
 const girth = (age: number) => 0.09 + 0.62 * (1 - exp(-age * 2.6));
 
-/** Lays `globs`' jet into the layer, and what peels, drips and smokes off it into `put`'s batch. */
+/** Lays the jet of the commander at `seat` into the layer, and what peels, drips and smokes off it into `put`'s
+ *  batch. */
 export function stream(
   layer: StrikeLayer,
   globs: readonly (readonly number[])[],
   time: number,
+  seat: number,
   nozzle: Nozzle | undefined,
   put: Flames['put'],
 ): void {
   const { jet, uniform } = layer;
   const { eye, right, up, ahead } = layer.view;
-  const flying = globs.filter((g) => !g[10]);
+  const flying = globs.filter((g) => !g[10] && g[11] === seat);
   const newest = flying.at(-1);
   if (nozzle) {
     const [x, y, z] = [0, 1, 2].map((i) => nozzle.at[i]! + 0.1 * nozzle.way[i]!) as unknown as V;
@@ -49,7 +51,7 @@ export function stream(
     put(x, y, z, size, size, 0, 'bloom', 0.6, 1);
   }
   if (!newest) return;
-  uniform.set(norm([newest[3]!, newest[4]!, newest[5]!]), STRIKE_AT.along);
+  uniform.set(norm([newest[3]!, newest[4]!, newest[5]!]), STRIKE_AT.along + seat * 4);
   if (nozzle && time - newest[6]! < 0.06) {
     const [, , , vx, vy, vz, , seed, , push] = newest;
     flying.push([...nozzle.at, vx!, vy!, vz!, time, seed!, 1, push!, 0]);
@@ -87,7 +89,7 @@ export function stream(
       ];
       if (dot([at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]], ahead) < 0.12) continue;
       const heat = 0.91 - 0.4 * (1 - exp(-max(0, age - 0.1) * 3));
-      lay(...at, w + (span / count) * side * 1.2, w, turn, 0, heat, age, side, (since * FUEL.speed) % 4096);
+      lay(...at, w + (span / count) * side * 1.2, w, turn, seat, heat, age, side, (since * FUEL.speed) % 4096);
     }
     // Flame peels off the top of it, burning drops fall from it, and past the first metres it trails soot.
     const s = girth(old);
@@ -95,7 +97,7 @@ export function stream(
       const w = thick(old) * mix(0.42, 0.7, side) * min(1, (1.1 - old) * 3);
       const top = y - stray(old) + (thick(old) * 0.3 + old * old * 1.7) * mix(0.1, 1, side);
       const [u, v] = [x + sin(seed * 9) * s * 0.5, z + cos(seed * 7) * s * 0.5];
-      lay(u, top, v, w, w, 0, 0, 0.86 - old * 0.42, max(0.4, old), 0, (born * FUEL.speed) % 4096);
+      lay(u, top, v, w, w, 0, seat, 0.86 - old * 0.42, max(0.4, old), 0, (born * FUEL.speed) % 4096);
     }
     if (old > 0.18 && Math.trunc(seed * 13) % 3 === 0) {
       const t = old - 0.18;

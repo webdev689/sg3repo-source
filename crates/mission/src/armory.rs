@@ -83,7 +83,7 @@ impl Loadout {
         }
     }
 
-    pub(crate) fn new(foundry: Gun, variant: u32, sight: u32) -> Option<Self> {
+    pub fn new(foundry: Gun, variant: u32, sight: u32) -> Option<Self> {
         (!foundry.ordnance() && sight < Self::sight_count(foundry, variant)).then_some(Self {
             foundry,
             variant,
@@ -121,7 +121,19 @@ impl Loadout {
         VARIANTS[self.variant as usize]
     }
 
-    fn arms(self) -> Arms {
+    pub(crate) const fn foundry(self) -> Gun {
+        self.foundry
+    }
+
+    /// The metres it is made for, and what one round of it does there, in the armory's points.
+    pub(crate) fn reach(self) -> f64 {
+        f64::from(self.stats().range)
+    }
+    pub(crate) fn power(self) -> f64 {
+        f64::from(self.stats().damage)
+    }
+
+    pub(crate) fn arms(self) -> Arms {
         let stats = self.stats();
         let index = (self.variant % 2) as usize;
         let model = self.model();
@@ -139,6 +151,21 @@ impl Loadout {
         out.text("foundry", self.foundry.name());
         out.whole("variant", self.variant);
         out.whole("sight", self.sight);
+    }
+
+    /// The gun in a squadmate's hands, by the names the player's own is written with: `rounds` in it, and the seconds
+    /// since its last shot, or less than nothing where there was none.
+    pub(crate) fn write_issued(self, out: &mut Writer<'_>, rounds: u32, shot: f64) {
+        let arms = self.arms();
+        out.open("armory", "{");
+        self.write(out);
+        out.text("weapon", self.model().name);
+        out.whole("mag", arms.mag);
+        out.whole("rounds", rounds);
+        for (name, value) in [("interval", arms.interval), ("reload", arms.reload), ("shot", shot)] {
+            out.number(name, value);
+        }
+        out.close("}");
     }
 
     /// The same gun, whatever is on it.

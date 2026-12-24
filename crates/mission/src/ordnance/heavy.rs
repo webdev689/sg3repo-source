@@ -11,7 +11,6 @@ use crate::parts::Action;
 use crate::run::Run;
 use crate::support::GATLING;
 use crate::tables::Gun;
-use alloc::vec::Vec;
 
 /// The full magazines a weapon brings beside the one in it, and the times a pack fills those again.
 const SPARES: u32 = 2;
@@ -71,6 +70,29 @@ pub(crate) const fn waits(piece: u32) -> bool {
     piece == PACK || Gun::brought_by(piece).is_some()
 }
 
+impl Heavy {
+    /// Nobody holds the trigger any more.
+    pub(crate) fn rest(&mut self) {
+        (self.jet, self.held, self.owed) = (Jet::default(), false, false);
+    }
+
+    /// What the others see of it: the pack on the commander's back, and the fire they throw.
+    pub(crate) fn write_worn(&self, out: &mut Writer<'_>, gun: Option<Gun>) {
+        let burns = gun == Some(Gun::Flamethrower);
+        if !burns && self.pack.is_none() {
+            return;
+        }
+        out.open("heavy", "{");
+        if let Some(left) = self.pack {
+            out.whole("pack", left);
+        }
+        if burns {
+            self.jet.write(out);
+        }
+        out.close("}");
+    }
+}
+
 impl Run {
     /// The ordnance weapon carried.
     pub(crate) fn carried(&self) -> Option<Gun> {
@@ -81,14 +103,14 @@ impl Run {
     fn landed_near(&self) -> Option<usize> {
         let far = |landed: &Landed| self.near(landed.at[0], landed.at[1]);
         let ready = |landed: &Landed| self.t - landed.born > DRAWN && far(landed) < REACH;
-        let near = self.support.landed.iter().enumerate().filter(|(_, landed)| ready(landed));
+        let near = self.works.landed.iter().enumerate().filter(|(_, landed)| ready(landed));
         near.min_by(|(_, one), (_, two)| far(one).total_cmp(&far(two))).map(|(index, _)| index)
     }
 
     /// Takes what a link brought: a weapon in place of the one carried, or the pack onto the back.
     pub(crate) fn take_landed(&mut self) -> bool {
         let Some(index) = self.landed_near() else { return false };
-        let landed = self.support.landed.remove(index);
+        let landed = self.works.landed.remove(index);
         self.cancel_burst();
         if let Some(gun) = Gun::brought_by(landed.piece) {
             self.blade = crate::blade::Blade::default();
@@ -264,10 +286,10 @@ impl Run {
         if !self.brings() {
             return;
         }
-        if !self.support.landed.is_empty() {
+        if !self.works.landed.is_empty() {
             let near = self.landed_near();
             out.open("landed", "[");
-            for (index, landed) in self.support.landed.iter().enumerate() {
+            for (index, landed) in self.works.landed.iter().enumerate() {
                 out.open("", "{");
                 out.whole("slot", landed.piece);
                 out.number("x", landed.at[0]);
@@ -278,6 +300,7 @@ impl Run {
             }
             out.close("]");
         }
+        self.write_lobs(out);
         let gun = self.carried();
         if gun.is_none() && self.heavy.pack.is_none() {
             return;
@@ -295,9 +318,6 @@ impl Run {
             }
         }
         out.close("}");
-        self.write_lobs(out);
+        self.write_ahead(out);
     }
 }
-
-/// What a link has brought, the oldest first.
-pub(crate) type Waiting = Vec<Landed>;

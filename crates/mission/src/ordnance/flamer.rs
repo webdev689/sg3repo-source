@@ -104,7 +104,7 @@ impl Run {
         let speed = SPEED * (0.5 + 0.5 * push) * (0.96 + 0.08 * self.draw_fire());
         let own = [me.vx, 0., me.vz];
         let speed = core::array::from_fn(|i| way[i] * speed + own[i]);
-        self.works.fire.emit(from, speed, push, false, self.t);
+        self.works.fire.emit(from, speed, push, false, self.t, self.seat);
     }
 }
 

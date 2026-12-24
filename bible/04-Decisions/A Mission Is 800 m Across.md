@@ -22,4 +22,4 @@ Claude recommended 800 m over 600 and 1,200 m, and asked whether to lock it in:
 - How a squad gets about besides on foot.
 
 Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]], [[Mountains Cannot Be Climbed or Landed On]],
-[[Operations' Names and Mission Types]], [[Game Design]]
+[[Operations' Names and Mission Types]], [[Drop Points and Enemy Spawns Follow Helldivers 2]], [[Game Design]]

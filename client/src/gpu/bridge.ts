@@ -143,6 +143,7 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     paint: readonly number[],
     time: number,
     planet: string,
+    streaks: number,
   ) {
     const projected = chartGlass.get(device);
     const source = projected ?? chart;
@@ -168,6 +169,7 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     }
     data[24] = time;
     data.set(paint, 28 + bodies * 8);
+    data[31 + bodies * 8] = streaks;
     device.queue.writeBuffer(uniform, 0, data);
     pass.setPipeline(room);
     pass.setVertexBuffer(0, geometry);

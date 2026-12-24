@@ -315,7 +315,7 @@ export function drawFlicker(
   const [clip, u] = pose(e, f);
   const dir = facing(sin(f.yaw), cos(f.yaw), g.cam.yaw);
   const cel = readFrame(e.id, clip, u, dir, g);
-  const base = e.lift ?? 0;
+  const base = (e.lift ?? 0) - (e.sunk ?? 0) * tall * 0.45;
   const { x, y, z, picture } = stagger?.(e, base, cel.picture) ?? { x: e.x, y: base, z: e.z, picture: cel.picture };
   const body: Point = [x, y, z],
     axis = right(g.cam.yaw);

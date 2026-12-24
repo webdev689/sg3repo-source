@@ -62,21 +62,23 @@ export interface Plate {
   readonly label: string;
   readonly detail: string;
   readonly symbol: (pen: Painter, ctx: OffscreenCanvasRenderingContext2D) => void;
+  /** What the key does there, `OPEN` where it is not said; none where it does nothing yet. */
+  readonly action?: string;
 }
 
 export function stationPrompt(
   ctx: OffscreenCanvasRenderingContext2D,
   screen: Screen,
   { touchMode: touch, padMode }: Pick<Shell, 'touchMode' | 'padMode'>,
-  { label, detail, symbol }: Plate,
+  { label, detail, symbol, action = 'OPEN' }: Plate,
   signal: Signal,
   view?: View,
 ) {
   const { x, y, w, h } = stationButton(screen, view);
   const scale = h / 48;
-  const cells = [fieldCell(touch ? '' : padMode ? 'A' : 'E', touch ? 'TAP' : 'OPEN', C.ice)];
-  const action = stripWidth(cells);
-  const panel = Math.round(w / scale) - action - 3;
+  const cells = action ? [fieldCell(touch ? '' : padMode ? 'A' : 'E', touch ? 'TAP' : action, C.ice)] : [];
+  const strip = cells.length ? stripWidth(cells) : 0;
+  const panel = Math.round(w / scale) - (strip && strip + 3);
   ctx.save();
   ctx.translate(x, y + h / 2 - 18 * scale);
   ctx.scale(scale, scale);
@@ -86,8 +88,10 @@ export function stationPrompt(
   ctx.translate(6, 6);
   symbol(pen, ctx);
   ctx.restore();
-  ctx.translate(panel + 3, touch ? 4 : 6);
-  drawFieldStrip(pen, { cells, width: action, height: touch ? 29 : 24 });
+  if (strip) {
+    ctx.translate(panel + 3, touch ? 4 : 6);
+    drawFieldStrip(pen, { cells, width: strip, height: touch ? 29 : 24 });
+  }
   ctx.restore();
 }
 

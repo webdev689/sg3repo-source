@@ -45,6 +45,10 @@ impl Run {
             if other == index || peer.hp <= 0.0 || peer.t <= 0.0 {
                 continue;
             }
+            // Most of a crowd is nowhere near.
+            if (foe.x - peer.x).abs() >= 0.91 || (foe.z - peer.z).abs() >= 0.91 {
+                continue;
+            }
             let gap = hypot(&[foe.x - peer.x, foe.z - peer.z]);
             if gap > 0.001 && gap < 0.91 {
                 let push = min(dt * 2.0, (0.91 - gap) / 2.0) / gap; // More bounces a pressing crowd every tick.

@@ -13,4 +13,5 @@ Offered up to 50 players around one planet, once it is tested to run smoothly, o
 
 - Up to 50 players see each other in orbit around one planet.
 
-Links: [[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]], [[The Server]]
+Links: [[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]], [[The Server]],
+[[Everyone's Vessel Shows in the Sky Over a Mission]]

@@ -1,0 +1,133 @@
+// The ground of a mission as the rules are given it: a square of a region's land, what is solid on it and the mission's
+// edge, in the whole numbers `land.rs` reads. The page and a room each make it from the mission's seed, so both stand
+// on the same ground to the bit.
+import { digs, fieldParts, solidKind, type FieldPart } from './fieldDamage.ts';
+import { footing } from './footing.ts';
+import type { XZ } from './land.ts';
+import type { Region } from './regions.ts';
+import { structures } from './structures.ts';
+
+const form = 1;
+/** Metres between two samples of the ground: a creature's way round a corner needs them this near. */
+export const pitch = 2;
+/** Water deeper than this, metres, is not walked through. */
+const wade = 0.5;
+
+/** What a mission is played on, and what the rules are given of it. */
+export interface MissionGround {
+  /** The way the squad faces as it lands. */
+  readonly facing: number;
+  readonly region: Region;
+  /** The solids, in the order the rules number them. */
+  readonly parts: readonly FieldPart[];
+  readonly land: Uint8Array;
+  readonly orders: Uint8Array;
+}
+
+/** Little-endian numbers, one after another. */
+export class Bytes {
+  private readonly bytes: number[] = [];
+  /** Whole numbers of four bytes. */
+  whole(...values: number[]) {
+    for (const value of values)
+      for (let shift = 0; shift < 32; shift += 8) this.bytes.push((Math.round(value) >> shift) & 255);
+    return this;
+  }
+  metres(...values: number[]) {
+    return this.whole(...values.map((value) => value * 1000));
+  }
+  point({ x, z }: XZ) {
+    return this.metres(x, z);
+  }
+  turn(radians: number) {
+    return this.whole(radians * 1e6);
+  }
+  centimetres(metres: number) {
+    const value = Math.max(-32768, Math.min(32767, Math.round(metres * 100)));
+    this.bytes.push(value & 255, (value >> 8) & 255);
+  }
+  byte(value: number) {
+    this.bytes.push(value);
+  }
+  done() {
+    return Uint8Array.from(this.bytes);
+  }
+}
+
+/** The way a vector points, clockwise from north. */
+export const bearing = ({ x, z }: XZ) => Math.atan2(x, -z);
+
+/** A square of a region's land, a sample every `pitch` metres each way. */
+export class Samples {
+  readonly region: Region;
+  readonly west: number;
+  readonly north: number;
+  readonly side: number;
+  readonly heights: Float64Array;
+  /** Where nobody stands: 1 is a mountainside, and 2 is water over the knees. */
+  readonly shut: Uint8Array;
+
+  /** The square `reach` metres each way round a point, or as near it as the region's own edge allows. */
+  constructor(region: Region, at: XZ, reach: number) {
+    const furthest = region.radius - reach,
+      corner = (v: number) => Math.min(furthest, Math.max(-furthest, Math.round(v / pitch) * pitch)) - reach,
+      steep = footing(region);
+    [this.region, this.west, this.north] = [region, corner(at.x), corner(at.z)];
+    this.side = (2 * reach) / pitch + 1;
+    this.heights = new Float64Array(this.side * this.side);
+    this.shut = new Uint8Array(this.side * this.side);
+    for (let id = 0; id < this.heights.length; id++) {
+      const { x, z } = this.place(id);
+      this.heights[id] = region.height(x, z);
+      this.shut[id] = this.heights[id]! < -wade ? 2 : Number(steep(x, z));
+    }
+  }
+  place(id: number): XZ {
+    return { x: this.west + (id % this.side) * pitch, z: this.north + Math.floor(id / this.side) * pitch };
+  }
+  /** The sample nearest a point, or -1 off the square. */
+  near({ x, z }: XZ) {
+    const [i, j] = [Math.round((x - this.west) / pitch), Math.round((z - this.north) / pitch)];
+    return Math.min(i, j) < 0 || Math.max(i, j) >= this.side ? -1 : j * this.side + i;
+  }
+
+  /** The ground the rules read: `sides` are the mission's edge, each the way out over it and how far that is. */
+  land(sides: readonly (readonly [number, number])[], parts: readonly FieldPart[]) {
+    const out = new Bytes();
+    out.whole(form).metres(this.west, this.north, pitch).whole(this.side, this.side);
+    for (const height of this.heights) out.centimetres(height);
+    for (let id = 0; id < this.shut.length; id++) {
+      const { x, z } = this.place(id);
+      out.byte(Number(this.shut[id]! > 0) + 2 * Number(!digs(this.region, x, z)));
+    }
+    out.whole(sides.length);
+    for (const [turn, far] of sides) out.turn(turn).metres(far);
+    out.whole(parts.length);
+    for (const { kind, x, y, z, w, h, d, yaw } of parts) out.whole(solidKind[kind]).metres(x, y, z, w, h, d).turn(yaw);
+    return out.done();
+  }
+}
+
+const everything = new WeakMap<Region, readonly FieldPart[]>();
+/** All that is solid in a region: what can be broken and the city first, then what stands in open country. */
+function solidsOf(region: Region) {
+  const known = everything.get(region);
+  if (known) return known;
+  const open = structures(region).flatMap(({ of, stands }) =>
+      stands.map((stand, i): FieldPart => ({ ...stand, id: `${of}-stand-${i}`, kind: 'shell', paint: 0x858581 })),
+    ),
+    solids = [...fieldParts(region), ...open];
+  everything.set(region, solids);
+  return solids;
+}
+
+/** What stands on a mission's part of a region, a row of four rails by its first. */
+export function partsWithin(region: Region, within: (at: XZ) => boolean): FieldPart[] {
+  let rails = 0,
+    row = false;
+  return solidsOf(region).filter((part) => {
+    if (part.kind !== 'rail') return within(part);
+    if (rails++ % 4 === 0) row = within(part);
+    return row;
+  });
+}

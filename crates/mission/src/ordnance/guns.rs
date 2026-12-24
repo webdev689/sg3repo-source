@@ -8,6 +8,7 @@ use super::{LOCK, RAILCANNON, TOLD, WALKING};
 use crate::json::Writer;
 use crate::maths::{Random, hypot, min};
 use crate::run::Run;
+use crate::tables::Kind;
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
 
@@ -116,7 +117,7 @@ impl Run {
         let mut best: Option<(usize, f64)> = None;
         for (index, foe) in self.host.iter().enumerate() {
             let far = hypot(&[foe.x - x, foe.z - z]);
-            if foe.hp <= 0. || foe.phased() || foe.t < 0. || far > reach {
+            if foe.hp <= 0. || foe.phased() || foe.t < 0. || far > reach || foe.kind == Kind::Nest {
                 continue;
             }
             let worth = foe.full * 100. - far;
@@ -148,7 +149,7 @@ impl Run {
             let index = held.or_else(|| self.biggest(strike[0], strike[1], reach));
             let id = index.map(|index| self.host[index].id);
             if id.is_some() && id != salvo.target {
-                self.panned("orbAim", self.pan(strike[0], strike[1]));
+                self.sound_at("orbAim", strike[0], strike[1]);
             }
             salvo.target = id;
             if let Some(index) = index {

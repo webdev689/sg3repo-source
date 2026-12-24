@@ -21,11 +21,12 @@ pub struct CrateRule {
 const DOOR: &str = "a WebAssembly door hands raw memory between JavaScript and Rust";
 
 /// Every crate of the workspace. The rules reach nothing, the mission nothing but software maths and the rules, and the
-/// room nothing but the mission and the rules, so each runs the same anywhere; only xtask, the tools, runs commands,
-/// and it never reaches the protocol.
+/// room and the Company nothing but the mission and the rules, so each runs the same anywhere; only xtask, the tools,
+/// runs commands, and it never reaches the protocol.
 pub const CRATES: &[CrateRule] = &[
     CrateRule { name: "rules", workspace: &[], outside: &[], unsafe_code: None, no_std: true },
     CrateRule { name: "room", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: false },
+    CrateRule { name: "company", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: false },
     CrateRule {
         name: "protocol",
         workspace: &["mission", "room", "rules"],
@@ -36,7 +37,7 @@ pub const CRATES: &[CrateRule] = &[
     CrateRule { name: "door", workspace: &[], outside: &[], unsafe_code: Some(DOOR), no_std: false },
     CrateRule {
         name: "room-wasm",
-        workspace: &["door", "protocol", "room", "rules"],
+        workspace: &["company", "door", "protocol", "room", "rules"],
         outside: &[],
         unsafe_code: Some(DOOR),
         no_std: false,
@@ -44,7 +45,7 @@ pub const CRATES: &[CrateRule] = &[
     CrateRule { name: "mission", workspace: &["rules"], outside: &["libm"], unsafe_code: None, no_std: true },
     CrateRule {
         name: "mission-wasm",
-        workspace: &["door", "mission"],
+        workspace: &["company", "door", "mission"],
         outside: &[],
         unsafe_code: Some(DOOR),
         no_std: false,

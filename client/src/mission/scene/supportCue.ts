@@ -1,6 +1,7 @@
 import { callClock } from '../ordnance/clock.ts';
 import type { Run, Step } from '../run.ts';
 import { stageOf } from '../../platform/introStage.ts';
+import { handsOf } from '../squad.ts';
 import { pieceOf } from '../../platform/ordnance.ts';
 
 export const strikeRadius = 8;
@@ -12,13 +13,15 @@ export const canCall = (step: Step, drill: boolean, support: Run['support']) =>
   fieldCalls(step) ||
   (stageOf(step).relay && (support?.available[3] || support?.selected === 4));
 
-type Playback = Pick<Run, 'step' | 'age' | 'ordnance' | 'p' | 'support'>;
+type Playback = Pick<Run, 'step' | 'age' | 'ordnance' | 'p' | 'support' | 'squad'>;
 
 /** Keep the target and warning until resolution, even when a wave or an objective
- * changes. A planted beacon stays in one place as the player runs out of its circle. */
+ * changes. A planted beacon stays in one place as the player runs out of its circle, whichever commander threw it. */
 export function supportCue(run: Playback) {
   const s = run.support;
-  const flight = s?.flight;
+  const calls = handsOf(run).flatMap(({ flight }) => flight ?? []);
+  const flight =
+    calls.find(({ slot, x, z }) => slot === 3 && Math.hypot(x - run.p.x, z - run.p.z) < strikeRadius) ?? s?.flight;
   const elapsed = flight?.age ?? (stageOf(run.step).heavyInbound ? run.age : null);
   const slot = flight?.slot ?? (elapsed !== null ? 1 : s?.selected || (run.ordnance === 'ready' ? 1 : 0));
   const target = flight ?? s?.target;

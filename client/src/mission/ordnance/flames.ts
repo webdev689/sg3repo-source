@@ -202,11 +202,14 @@ export class Flames {
     bodies: readonly Alight[],
     time: number,
     steady: boolean,
+    own: number,
     nozzle: Nozzle | undefined,
   ): void {
     this.count = 0;
-    stream(this.layer, fire?.globs ?? [], time, nozzle, this.put);
-    for (const g of fire?.globs ?? []) {
+    const globs = fire?.globs ?? [];
+    for (const seat of new Set([own, ...globs.map((glob) => glob[11] ?? 0)]))
+      stream(this.layer, globs, time, seat, seat === own ? nozzle : undefined, this.put);
+    for (const g of globs) {
       const [x = 0, y = 0, z = 0, , , , born = 0, seed = 0, , push = 0, loose = 0] = g;
       if (!loose) continue;
       const age = time - born;

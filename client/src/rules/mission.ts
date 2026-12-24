@@ -7,12 +7,14 @@ import type { ArmoryChoice, ArmoryState, BladeState, Foundry } from '../../../sh
 
 import type { FieldSoldier } from '../../../shared/fieldSoldier.ts';
 import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { MissionEnemy, Volley, Well } from './enemies.ts';
-import type { HoldState, LandState } from './operation.ts';
+import type { HoldState, LandState, SortieState } from './operation.ts';
 import type { MissionInput } from './input.ts';
 import type { Crater, HeavyGun, OrdnanceEvent, OrdnanceState } from './ordnance.ts';
+import type { Kits, SquadState } from './squad.ts';
+import { inputJson, missionWasm } from './missionWasm.ts';
 import type { MotorState } from './vehicles.ts';
-import { exportsUnlike, takeOut } from '../../../shared/doors.ts';
 
 /** A step of the mission, in the order the rules list them. */
 export type Step =
@@ -119,6 +121,8 @@ export interface MissionFile {
   readonly steel?: boolean;
   readonly vaultFrags?: number;
   readonly boostPack?: boolean;
+  /** Who the player is on a mission, which the page says of its own run: no file keeps it. */
+  readonly pilot?: Starfarer;
   /** The headwear and outfits bought, a bit each: absent before the first. */
   readonly wardrobe?: Readonly<Record<'headset' | 'outfit', number>>;
   /** The title the commander chose, by its number (`commanderCareer.ts`): absent for none. */
@@ -180,6 +184,9 @@ export interface RescueState {
 export interface MissionState extends MotorState, OrdnanceState {
   readonly land?: LandState;
   readonly hold?: HoldState;
+  readonly sortie?: SortieState;
+  /** The soldiers of a mission, the player's own among them. */
+  readonly squad?: SquadState;
   /** What blasts have dug out of the open ground. */
   readonly craters?: Crater[];
   readonly rack?: RackState;
@@ -300,6 +307,8 @@ export interface MissionState extends MotorState, OrdnanceState {
     flight: null | { slot: number; age: number; x: number; z: number };
     /** The landed supply crate; `near` once it is in the player's reach. */
     crate: null | { x: number; z: number; near: boolean };
+    /** The others that lie there for the player, where more than one commander calls them. */
+    crates?: readonly { readonly x: number; readonly z: number }[];
     target: null | { x: number; z: number; covered?: true };
     impact: null | { slot: 2 | 3 | 4; x: number; z: number; age: number };
   };
@@ -367,8 +376,9 @@ export interface Mission {
    *  module refuses it, keeping the run before. */
   make(saved: unknown, options: MissionOptions, seed: number): void;
   /** Puts the run's player down on a mission's own ground, `land`, to hold the place `orders` give, both the whole
-   *  numbers `land.rs` and `hold.rs` read. Throws if they are not a mission, the run as it was. */
-  deploy(land: Uint8Array, orders: Uint8Array): void;
+   *  numbers `land.rs` and `hold.rs` read, with the squad of `kits` beside them or alone. Throws if they are not a
+   *  mission, the run as it was. */
+  deploy(land: Uint8Array, orders: Uint8Array, kits?: Kits): void;
   /** Steps the run a tick of 1/60 s with `input`. Throws, the run not stepped, if there is no run or the module
    *  refuses the input. */
   tick(input?: MissionInput): void;
@@ -384,83 +394,27 @@ export interface Mission {
   agreement(): bigint;
 }
 
-/** The module's exports, as the mission is called. */
-interface Exports {
-  readonly memory: WebAssembly.Memory;
-  reserve(length: number): number;
-  release(address: number, length: number): void;
-  mission_make(address: number, length: number): number;
-  mission_tick(address: number, length: number): number;
-  mission_deploy(land: number, landLength: number, orders: number, ordersLength: number): number;
-  mission_events(): bigint;
-  mission_state(): bigint;
-  mission_profile(): bigint;
-  mission_fingerprint(): bigint;
-  mission_agreement(): bigint;
-}
-
-/** Every export the module must have, and no other, each with its kind: the compiler holds it to `Exports`. */
-const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
-  memory: 'memory',
-  reserve: 'function',
-  release: 'function',
-  mission_make: 'function',
-  mission_tick: 'function',
-  mission_deploy: 'function',
-  mission_events: 'function',
-  mission_state: 'function',
-  mission_profile: 'function',
-  mission_fingerprint: 'function',
-  mission_agreement: 'function',
-};
-
 /** What a make and a tick answer, by their numbers. */
 const MADE = ['made', 'not a start', 'busy'];
 const DEPLOYED = ['deployed', 'no run', 'not a mission'];
 const TICKED = ['ticked', 'no run', 'not an input', 'busy'];
 
-/** `value`, or 0 where it is a number that is not finite. */
-const finiteOr0 = (value: unknown): unknown => (typeof value === 'number' && !Number.isFinite(value) ? 0 : value);
-
 /** The mission of the compiled `mission-wasm` module. Throws if the module is not its door: other exports. */
 export function missionFrom(module: WebAssembly.Module): Mission {
-  const problems = exportsUnlike(module, KINDS);
-  if (problems.length > 0) throw new Error(`mission.wasm is not the mission's door: it ${problems.join(', ')}`);
-  const exports = new WebAssembly.Instance(module, {}).exports as unknown as Exports;
-  /** Hands `bytes` to `call` in memory reserved for the call: the call's answer. */
-  const lent = (bytes: Uint8Array, call: (address: number, length: number) => number): number => {
-    const address = exports.reserve(bytes.length);
-    try {
-      new Uint8Array(exports.memory.buffer, address, bytes.length).set(bytes);
-      return call(address, bytes.length);
-    } finally {
-      exports.release(address, bytes.length);
-    }
-  };
-  /** Hands `value` to `call` as JSON, each value through `kept`. */
-  const handed = (
-    value: unknown,
-    call: (address: number, length: number) => number,
-    kept: (value: unknown) => unknown = (same) => same,
-  ): number => lent(new TextEncoder().encode(JSON.stringify(value, (_key, each: unknown) => kept(each))), call);
-  /** What an export handed over, parsed. */
-  const read = (packed: bigint): unknown => JSON.parse(new TextDecoder().decode(takeOut(exports, packed)));
+  const { exports, lent, handed, read } = missionWasm(module);
   return {
     make(saved, options, seed) {
       const made = handed({ saved, options, seed }, (address, length) => exports.mission_make(address, length));
       if (made !== 0) throw new Error(`mission.wasm refused the run: ${MADE[made] ?? String(made)}`);
     },
     tick(input = {}) {
-      // A number that is not finite reads as 0, as the rules read it; JSON would make it a null they refuse. A look
-      // with one is no look, as the room reads it.
-      const { look, ...rest } = input;
-      const taken = look?.every(Number.isFinite) === false ? rest : input;
-      const ticked = handed(taken, (address, length) => exports.mission_tick(address, length), finiteOr0);
+      const ticked = lent(inputJson(input), (address, length) => exports.mission_tick(address, length));
       if (ticked !== 0) throw new Error(`mission.wasm refused a tick: ${TICKED[ticked] ?? String(ticked)}`);
     },
-    deploy(land, orders) {
-      const deployed = lent(land, (landAt, landLength) =>
-        lent(orders, (ordersAt, ordersLength) => exports.mission_deploy(landAt, landLength, ordersAt, ordersLength)),
+    deploy(land, orders, kits) {
+      const squad = kits ? new TextEncoder().encode(JSON.stringify(kits)) : new Uint8Array();
+      const deployed = lent(land, (...ground) =>
+        lent(orders, (...sent) => lent(squad, (...guns) => exports.mission_deploy(...ground, ...sent, ...guns))),
       );
       if (deployed !== 0) throw new Error(`mission.wasm refused to deploy: ${DEPLOYED[deployed] ?? String(deployed)}`);
     },
@@ -475,13 +429,13 @@ export function missionFrom(module: WebAssembly.Module): Mission {
 /** The mission's module did not download or compile: the connection's doing, or a cache's, not the module's. */
 export class MissionNotLoaded extends Error {}
 
-/** The mission, fetched and compiled as the page starts. Throws `MissionNotLoaded` where the module does not download
- *  or compile. */
-export async function loadMission(): Promise<Mission> {
-  const module = await WebAssembly.compileStreaming(
-    fetch(new URL('../../../generated/wasm/mission.wasm', import.meta.url)),
-  ).catch((error: unknown) => {
-    throw new MissionNotLoaded(`mission.wasm did not load: ${String(error)}`);
-  });
-  return missionFrom(module);
-}
+/** The mission's module, fetched and compiled. Throws `MissionNotLoaded` where it does not download or compile. */
+export const loadModule = (): Promise<WebAssembly.Module> =>
+  WebAssembly.compileStreaming(fetch(new URL('../../../generated/wasm/mission.wasm', import.meta.url))).catch(
+    (error: unknown) => {
+      throw new MissionNotLoaded(`mission.wasm did not load: ${String(error)}`);
+    },
+  );
+
+/** The mission, loaded as the page starts. */
+export const loadMission = async (): Promise<Mission> => missionFrom(await loadModule());

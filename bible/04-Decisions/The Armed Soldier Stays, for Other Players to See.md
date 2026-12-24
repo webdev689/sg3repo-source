@@ -12,7 +12,8 @@ Asked whether to keep or delete ChatGPT's armed soldier, drawn for shooting in t
 
 ## What it settles
 
-- The armed soldier stays in the game's code and art: it is how other players see an armed player.
+- The armed soldier stays in the game's code and art: it is how other players see an armed player. The squadmates of a
+  mission are drawn with it too ([[Operations]]).
 
 Links: [[The Hollow Orbit's Parts]], [[The Armory and the Honorblade]],
 [[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]

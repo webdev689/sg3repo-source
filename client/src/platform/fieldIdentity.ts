@@ -15,6 +15,8 @@ interface Pilot {
   readonly drill?: boolean;
   /** The drill's own trial of a bionic hand. */
   readonly steel?: boolean;
+  /** Who the player is on a mission. */
+  readonly pilot?: Starfarer;
 }
 
 interface FieldIdentity {
@@ -34,7 +36,19 @@ export function handOf(run: { readonly soldier?: FieldSoldier }, profile: Pilot)
 // a fresh profile object at every tick, so cache by identity, not reference.
 let last: { seed: number; owner: string; points: number; identity: FieldIdentity } | undefined;
 
+/** A soldier of the crew as they are drawn, the same object for the same record. */
+const members = new WeakMap<Starfarer, FieldIdentity>();
+export function memberIdentity(soldier: Starfarer): FieldIdentity {
+  let member = members.get(soldier);
+  if (!member) {
+    const { name, call, seed, faction } = soldier;
+    members.set(soldier, (member = { name, call, look: style(starfarerLook(seed, faction)), soldier }));
+  }
+  return member;
+}
+
 export function fieldIdentity(profile: Pilot): FieldIdentity {
+  if (profile.pilot) return memberIdentity(profile.pilot);
   const { intro, alias, look, soldierServicePoints: points = 0 } = profile;
   if (!intro || !alias || profile.practice || profile.drill) return { name: alias, call: alias, look, soldier: null };
   const { seed, kills = 0 } = intro;

@@ -136,6 +136,41 @@ fn landAt(world: vec3f, normal: vec3f, lit: vec3f, slope: f32, span: f32) -> vec
 ${shadows ? STRIKE_GROUND : ''}
 fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
 
+/** The grain of the upper sky, and the clouds under it: how far the storm has come there, how thick they are and how
+ *  much of the sky they hide. */
+fn grainAt(ray: vec3f) -> f32 {
+  let u=ray.xz/max(.065,ray.y+.08)*vec2f(1.75,3.);
+  return cloud(u)*.53+cloud(u*2.6)*.28+cloud(u*7.)*.12+cloud(u*18.)*.07;
+}
+struct Clouds { front: f32, thick: f32, cover: f32 }
+fn cloudsAt(ray: vec3f, grain: f32) -> Clouds {
+  let front=stormAt(frame.eye.xz+ray.xz*min(910.,226./max(.17,ray.y)));
+  let skyUV=ray.xz/max(.075,ray.y+.09);
+  let drift=skyUV*vec2f(1.35,2.7)-frame.skyTime*frame.wave.xy*.009;
+  let thick=cloud(drift+grain)*.53+cloud(drift*2.45)*.26+cloud(drift*5.)*.13+cloud(drift*11.)*.08;
+  return Clouds(front,thick,smoothstep(.46-.2*front,.77-.2*front,thick)*smoothstep(-.03,.24,ray.y));
+}
+
+// A vessel in orbit: a picture square to the eye, behind everything.
+struct Hung { @builtin(position) position: vec4f, @location(0) uv: vec2f, @location(1) way: vec3f }
+@vertex fn overhead_vertex(@builtin(vertex_index) id: u32, @location(0) at: vec3f, @location(1) half: f32) -> Hung {
+  let corner=array(vec2f(-1.),vec2f(1.,-1.),vec2f(1.),vec2f(-1.),vec2f(1.),vec2f(-1.,1.))[id];
+  let ahead=normalize(at); let across=normalize(cross(ahead,vec3f(0.,1.,0.)));
+  let way=at+half*(across*corner.x+cross(across,ahead)*corner.y*.5);
+  let far=dot(way,frame.F);
+  return Hung(vec4f(dot(way,frame.R)*frame.scale*.5625*frame.zoomX,dot(way,frame.U)*frame.scale*frame.zoomY,.000001*far,far),
+    vec2f(corner.x,-corner.y)*.5+.5,way);
+}
+// The sky behind shows through it as the air between has its color, and it is never lost in a cloud or a storm.
+@fragment fn overhead_fragment(hung: Hung) -> @location(0) vec4f {
+  let ink=textureSample(tex,blended,hung.uv);
+  let ray=normalize(hung.way);
+  let clouds=cloudsAt(ray,grainAt(ray));
+  // The ground below lights the side it shows.
+  let lit=ink.rgb*1.35+frame.haze*ink.a*.12;
+  return vec4f(lit,ink.a)*max(.62,(1.-.4*clouds.cover)*(1.-.3*clouds.front));
+}
+
 struct Lit { @location(0) color: vec4f, @builtin(sample_mask) covered: u32 }
 const WHOLE: u32 = 15u;
 
@@ -168,8 +203,7 @@ const WHOLE: u32 = 15u;
   let rayStep=fwidth(ray);raySpan=max(rayStep.x,max(rayStep.y,rayStep.z));
   var c=mix(haze,zenith,smoothstep(-.055,.78,ray.y));
   if(day>.5){
-   let u=ray.xz/max(.065,ray.y+.08)*vec2f(1.75,3.);
-   let noise=cloud(u)*.53+cloud(u*2.6)*.28+cloud(u*7.)*.12+cloud(u*18.)*.07;
+   let noise=grainAt(ray);
    c+=smoothstep(.1,.35,ray.y)*(.18*vec3f(.95,.77,.62)*smoothstep(.4,.63,noise)-.06*smoothstep(.62,.7,noise));
    let sun=length(ray-moonSun);
    c+=vec3f(.59,.4,.21)*(.62*exp(-sun*3.2)+.85*exp(-sun*13.)+1.-smoothstep(.046,.05,sun));
@@ -177,12 +211,9 @@ const WHOLE: u32 = 15u;
      ${RAUM_SKY}
    }else{
      let cloudPoint=eye.xz+ray.xz*min(910.,226./max(.17,ray.y));
-     let front=stormAt(cloudPoint);
-     let skyUV=ray.xz/max(.075,ray.y+.09);
-     let drift=skyUV*vec2f(1.35,2.7)-skyTime*frame.wave.xy*.009;
-     let a=cloud(drift+noise)*.53+cloud(drift*2.45)*.26+cloud(drift*5.)*.13+cloud(drift*11.)*.08;
-     let cover=smoothstep(.46-.2*front,.77-.2*front,a)*smoothstep(-.03,.24,ray.y);
-     let light=clamp(.18+noise*.9+(1.-a)*.2-.38*front,.08,1.);
+     let clouds=cloudsAt(ray,noise);
+     let front=clouds.front; let cover=clouds.cover;
+     let light=clamp(.18+noise*.9+(1.-clouds.thick)*.2-.38*front,.08,1.);
      let cld=mix(zenith*.64,haze*1.11,light);
      c=mix(c,cld,cover*.94);
      let clarity=(1.-cover)*(.8-.52*front);

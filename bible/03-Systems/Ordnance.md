@@ -80,11 +80,26 @@ Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordn
   The gun stands by the middle of the screen on every shape of it, so its barrel always runs to the reticle.
 - **The jet** (`stream.ts`) begins at the nozzle in the hand and is one body, made of the rules' own drops of fuel.
   **The ladder sight** (`scene/heavySight.ts`) runs the rules' own flight ahead, so its bead is where a grenade lands.
-- **The soldier the others see** with either weapon is in `crew/heavySoldier.ts`, and nothing draws him yet
-  ([[The Armed Soldier Stays, for Other Players to See]]).
+- **The soldier the others see** with either weapon is in `crew/heavySoldier.ts`, and the pack on his back in
+  `crew/ordnancePack.ts` ([[The Armed Soldier Stays, for Other Players to See]]).
 - **The art is baked** by `tools/stargrim/derive_ordnance.py` and `ordnance_soldier.py` from the pages' own models, with
   the hands and the soldier cut from the game's sheets.
 - **The sounds** are on the sheet in the group "Ordnance weapons".
+
+## With others on a mission
+
+- **Each commander has their own four pieces**, at the ranks their own vessel was bought, with their own waits. A
+  Company's strikes work side by side: two beams burn at once.
+- **What a link brings lies there for whoever takes it first**, whoever called it. A weapon stays with its commander
+  until another takes its place. In Last Stand it is left behind with the soldier who had it.
+- **The others see and hear a commander's weapon**: it is in their soldier's hands and the pack on their back, each
+  jet of fire is its own, and its sounds come from where they stand.
+- **Everyone sees and hears every strike.** The other commanders have its marks, its warning to get clear and the name
+  of the vessel it comes from. Only the one who called it has its readout.
+- **A strike, a grenade or a fire hurts every commander alike**, the caller too. Squadmates nobody plays are spared.
+- **Nests** are harmed by all of them, and never thrown or set alight. The beam seeks one only once nothing else is
+  near, and the Railcannon passes over them.
+- **The horde hears a strike** from 95 m. A camp whose guards are not there yet, past 170 m, does not.
 
 ## How it is made
 
@@ -96,6 +111,8 @@ Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordn
   the sound.
 - **The sounds** are on the sheet, in the group "Airstrikes and orbital fire" ([[Changing a Sound]]), and are loaded
   only on a mission whose commander brought a strike.
+- **In a Company** the room is told the pieces each commander brings as they stand at the pads (`Say.brought`), and a
+  call crosses with their turn (`crates/company/src/turn.rs`). See [[The Shared Mission]].
 - With shaking and flashing turned down there is no shimmer, no flash and no shake, and the beam does not flicker.
 
 ## Adding a piece

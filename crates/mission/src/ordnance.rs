@@ -21,6 +21,7 @@ use crate::refit::ORDNANCE;
 use crate::run::Run;
 use crate::support::{BOOST, GATLING};
 use alloc::vec::Vec;
+pub use heavy::Landed;
 
 /// The pieces' numbers go on from the wrist's four (`support.rs`), in the order of `refit::ORDNANCE`.
 pub const ARTILLERY: u32 = 5;
@@ -147,14 +148,18 @@ pub struct Works {
     pub(crate) lobs: Vec<lobber::Lob>,
     /// Numbers the grenades.
     pub(crate) serial: u32,
-    /// A blast's push on the player, over the ground, metres a second.
-    pub(crate) shove: [f64; 2],
+    /// The weapons and packs a link has set down, for whichever commander takes them.
+    pub landed: Vec<Landed>,
+    /// What went off since the last tick, where, and how far it is heard, for whoever listens on a mission.
+    pub(crate) noises: Vec<([f64; 2], f64)>,
 }
 
 /// One strike on its way or at work.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Strike {
     pub piece: u32,
+    /// The seat of the commander who called it.
+    pub(crate) by: usize,
     /// Seconds since its beacon left the hand.
     pub age: f64,
     pub at: [f64; 3],
@@ -214,7 +219,8 @@ impl Run {
             BEAM => Work::Beam(alloc::boxed::Box::new(beam::Beam::over(at))),
             _ => Work::Guns(guns::Salvo::planned(piece, at, yaw, seed)),
         };
-        self.works.strikes.push(Strike { piece, age, at, yaw, seed, hurt: Vec::new(), killed: 0, work });
+        let by = self.seat;
+        self.works.strikes.push(Strike { piece, by, age, at, yaw, seed, hurt: Vec::new(), killed: 0, work });
     }
 
     fn seed_piece(&mut self) -> u32 {
@@ -223,20 +229,21 @@ impl Run {
         random.state
     }
 
-    /// One tick of everything at work.
+    /// One tick of everything at work, each strike in the turn of whoever called it.
     pub(crate) fn advance_works(&mut self, dt: f64) {
         if self.land.is_none() {
             return;
         }
+        self.works.noises.clear();
         for mut strike in core::mem::take(&mut self.works.strikes) {
             strike.age += dt;
             let stood: Vec<(u32, f64)> = self.host.iter().map(|foe| (foe.id, foe.hp)).collect();
-            let on = match &mut strike.work {
-                Work::Artillery => self.artillery(strike.age, dt, strike.at),
-                Work::Strafe(pass) => self.strafe(pass, strike.age, dt),
-                Work::Beam(beam) => self.beam(beam, strike.age, dt),
-                Work::Guns(salvo) => self.salvo(salvo, strike.piece, strike.age),
-            };
+            let on = self.as_commander(strike.by, |run| match &mut strike.work {
+                Work::Artillery => run.artillery(strike.age, dt, strike.at),
+                Work::Strafe(pass) => run.strafe(pass, strike.age, dt),
+                Work::Beam(beam) => run.beam(beam, strike.age, dt),
+                Work::Guns(salvo) => run.salvo(salvo, strike.piece, strike.age),
+            });
             for (foe, (id, hp)) in self.host.iter().zip(stood) {
                 if foe.id == id && foe.hp < hp && hp > 0. {
                     strike.hurt.retain(|one| *one != id);
@@ -251,8 +258,11 @@ impl Run {
                 self.works.strikes.push(strike);
             }
         }
+        self.fly_lobs();
         self.burn_ground(dt);
-        self.shoved(dt);
+        for seat in 0..self.seats() {
+            self.as_commander(seat, |run| run.bear(dt));
+        }
     }
 
     /// The wrist's own words for the pieces brought, and what is at work, while there is any of it to tell.
@@ -282,6 +292,9 @@ impl Run {
         for strike in &self.works.strikes {
             out.open("", "{");
             out.whole("slot", strike.piece);
+            if strike.by != self.seat {
+                out.flag("anothers", true);
+            }
             out.number("age", strike.age);
             for (key, value) in ["x", "y", "z"].into_iter().zip(strike.at) {
                 out.number(key, value);
@@ -299,7 +312,7 @@ impl Run {
             out.close("}");
         }
         out.close("]");
-        self.works.fire.write(out);
+        self.works.fire.write(out, self.brunt.alight);
         self.write_heavy(out);
     }
 

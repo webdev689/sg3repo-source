@@ -6,6 +6,7 @@ import type { HeavyHands } from '../arms/guns.ts';
 import type { Projected } from '../render/g.ts';
 import { carriedHeavy, isHeavy } from '../../rules/ordnance.ts';
 import type { Gun, Run } from '../run.ts';
+import { handsFull } from '../squad.ts';
 import { edge, g, prefs, profile, run } from './frame.ts';
 import { heavyHands } from './heavySight.ts';
 import { pi } from './shared.ts';
@@ -54,14 +55,16 @@ export interface WeaponState {
 
 /** The arms' state this frame. */
 export function weaponState(): WeaponState {
-  const { gun, p, ammo } = run;
+  const { p, ammo } = run,
+    full = handsFull(run),
+    gun = full ? null : run.gun;
   const movement = p.motion;
   const reach = movement?.kind === 'mantle' || movement?.kind === 'climb';
   const other = isHeavy(gun) ? (run.armory?.foundry ?? profile.starter) : (carriedHeavy(ammo) ?? null);
   const heavy = heavyHands(run, edge);
   return {
     ...(run.armory ? { armory: run.armory } : {}),
-    ...(run.blade ? { blade: run.blade } : {}),
+    ...(run.blade && !full ? { blade: run.blade } : {}),
     ...(run.trace ? { bloom: kickOf(shotsFor(run.fx), run.t, run.aim).bloom } : {}),
     ...(movement ? { motion: movement } : {}),
     ...(reach && movement.to ? { gripPoint: g.project(...movement.to) } : {}),

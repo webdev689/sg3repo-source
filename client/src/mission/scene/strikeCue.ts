@@ -150,14 +150,15 @@ export function wayOut(
 /** Whether a creature can be aimed at: it stands, and has come out. */
 export const standing = ({ hp, appearance }: Pick<Host, 'hp' | 'appearance'>) => hp > 0 && appearance > 0;
 
-/** The one the railcannon would take from `at`: the one with the most health there, and the nearest of those. */
+/** The one the railcannon would take from `at`: the one with the most health there, and the nearest of those. It passes
+ *  over a nest, as the rules do. */
 export function biggest(host: readonly Host[], at: { readonly x: number; readonly z: number }, reach: number) {
   let best: Host | null = null;
   let most = -Infinity;
   for (const foe of host) {
     const far = hypot(foe.x - at.x, foe.z - at.z);
     const worth = foe.full * 100 - far;
-    if (!standing(foe) || far > reach || worth <= most) continue;
+    if (!standing(foe) || foe.kind === 'nest' || far > reach || worth <= most) continue;
     [best, most] = [foe, worth];
   }
   return best;

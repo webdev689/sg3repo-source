@@ -2,6 +2,7 @@
 // and the ring that closes on the suit as a pack goes on.
 import { pieceOf } from '../../platform/ordnance.ts';
 import { ordnanceArt, ordnanceIcon, packPicture } from '../arms/ordnanceArt.ts';
+import { heavySoldier } from '../crew/heavySoldier.ts';
 import { PIECE } from '../ordnance/clock.ts';
 import { rect, text, white } from './draw.ts';
 import { Arms } from './elsewhere.ts';
@@ -28,6 +29,8 @@ let [refills, worn] = [0, -Infinity];
 export function drawLanded(): void {
   const { t, p } = run;
   if (run.brought?.some(({ slot }) => OWN.includes(slot))) ordnanceArt();
+  // Whoever takes one is seen with it.
+  if (run.squad && run.landed?.length) heavySoldier();
   for (const { slot, x, z, born } of run.landed ?? []) {
     const { id } = pieceOf(slot)!;
     const brought = () => ({ name: id, art: pictureOf(id), ground: soil(x, z) });
