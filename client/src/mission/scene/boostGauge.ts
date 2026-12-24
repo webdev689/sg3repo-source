@@ -4,7 +4,7 @@ import { fieldLayout, fieldRail, gearRow, staminaIcon } from '../arms/hud.ts';
 import { C, type Painter } from '../arms/painter.ts';
 import { aboveWeapons, fieldBuffs } from '../arms/weaponBuffs.ts';
 import type { Run } from '../run.ts';
-import { boostIcon, boostTint } from './quickOrbitals.ts';
+import { boostIcon, boostTint } from '../../platform/ordnance.ts';
 import type { Edges } from './screen.ts';
 
 type Pack = Pick<Run, 'p' | 'action'>;

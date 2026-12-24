@@ -45,12 +45,11 @@ test("a ship's gzipped buffer comes back whole", async () => {
   assert.deepEqual(new Uint8Array(await inflate(stream)), bytes);
 });
 
-test('a group is drawn when it is fixed or its slot carries its tier', () => {
-  const state = { bays: 1, drives: 2 };
+test('a basic part goes with the first level fitted, and each level keeps what the ones before it added', () => {
+  const state = { bays: 1, drives: 3 };
+  const tiers = (slot: string) => [0, 1, 2, 3].filter((tier) => shown(group({ slot, tier }), state));
+  assert.deepEqual([tiers('bays'), tiers('drives'), tiers('bridge')], [[1], [1, 2, 3], [0]]);
   assert.ok(shown(group({}), state));
-  assert.ok(shown(group({ slot: 'bays', tier: 1 }), state));
-  assert.ok(!shown(group({ slot: 'drives', tier: 1 }), state));
-  assert.ok(!shown(group({ slot: 'bridge', tier: 1 }), state));
 });
 
 test('from the command bay looking forward, only the command zone is drawn', () => {

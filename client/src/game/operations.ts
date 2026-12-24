@@ -1,4 +1,4 @@
-// The great screen of Operations, before the hangar rail: where the commander opens their own vessel's registry.
+// The great screen of Operations, before the hangar rail: where the commander sees to their own vessel.
 import type { Signal } from '../mission/arms/painter.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import type { Platform } from '../platform/platform.ts';
@@ -16,12 +16,12 @@ export class Operations extends WallStation {
   constructor(platform: Pick<Platform, 'pad' | 'view'>, signal: Signal, own: () => boolean) {
     super(platform, signal, operationsWall, {
       ready: (shell) => !!shell.run!.profile.intro && own(),
-      open: (shell) => shell.registry.open(),
+      open: (shell) => shell.refit.enter(),
     });
   }
 
   deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell, ship?: OffscreenCanvas) {
     const symbol = () => ship && ctx.drawImage(ship, 0, 0);
-    this.invite(ctx, screen, shell, { label: 'OPERATIONS', detail: 'VESSEL REGISTRY', symbol });
+    this.invite(ctx, screen, shell, { label: 'OPERATIONS', detail: 'VESSEL UPGRADES', symbol });
   }
 }

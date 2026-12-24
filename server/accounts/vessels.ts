@@ -9,7 +9,7 @@ import { blocked, callsignOf, reserved } from './names.ts';
 import type { Present } from './places.ts';
 
 /** A commander's vessel as their file has it: its name, empty where others should not read it, its livery's code, the
- *  Foundry whose mark it wears, and the modules it has upgraded, one bit each. */
+ *  Foundry whose mark it wears, and the levels of its modules, two bits each. */
 export interface Vessel {
   readonly name: string;
   readonly livery: number;

@@ -40,6 +40,7 @@ pub mod passages;
 pub mod poses;
 pub mod profile;
 pub mod rank;
+pub mod refit;
 pub mod rescue;
 pub mod route;
 pub mod run;

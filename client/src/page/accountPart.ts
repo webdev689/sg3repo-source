@@ -2,7 +2,7 @@
 // signing out here or everywhere, and deleting the account, held as a commander's deletion is. It asks the accounts
 // as it is opened, and says their refusals in their own words.
 import type { AccountAsk, AccountSaid, Choice } from '../platform/messages.ts';
-import { Hold } from './commanderScreen.ts';
+import { Hold } from './hold.ts';
 import { plainText as plain } from './starfarerService.ts';
 
 /** What the section says while an ask is answered. */

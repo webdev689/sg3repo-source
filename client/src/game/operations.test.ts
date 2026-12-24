@@ -1,7 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { REF_SCREEN } from '../mission/scene/screen.ts';
-import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { controls, hear } from './controls.ts';
 import { stationButton } from './deckStation.ts';
@@ -9,7 +8,7 @@ import { Operations, operationsWall } from './operations.ts';
 import { fileOf, key, padOf, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
 import { atWall, hitsWall } from './wallStation.ts';
 
-const intro = { vessel: 'Night Watch', seed: 1, livery: 3, modules: 5, commander: true };
+const intro = { vessel: 'Night Watch', seed: 1, livery: 3, modules: 5, ordnance: { supply: 2 }, commander: true };
 const stock = { credits: 0, alloy: 12, plate: [0, 0, 0, 0, 0], medkit: [0, 0, 0, 0, 0] } as const;
 const haul = { bank: stock, field: { ...stock, alloy: 3 } };
 const ship = () => fileOf({ cleared: true, save: 'orbit', planet: 'Raum', intro, haul });
@@ -68,7 +67,7 @@ test('a press reaches the glass only through its own four edges', () => {
   assert(!hitsWall(operationsWall, lens, REF_SCREEN, -1, y));
 });
 
-test('use, the pad, the glass and the prompt all open the registry over the deck', () => {
+test('use, the pad, the glass and the prompt all open the large screen over the deck', () => {
   const box = stationButton(REF_SCREEN, VIEW);
   const [across, down] = [VIEW.width / REF_SCREEN.width / VIEW.ratio, VIEW.height / REF_SCREEN.height / VIEW.ratio];
   const button = { x: (box.x + box.w / 2) * across, y: (box.y + box.h / 2) * down };
@@ -89,21 +88,21 @@ test('use, the pad, the glass and the prompt all open the registry over the deck
     const { shell, said, prompt } = opened;
     assert(prompt());
     open(opened);
-    assert.equal(shell.route, 'commission', String(index));
+    assert.equal(shell.route, 'operations', String(index));
     assert.deepEqual(said.at(-1), {
       kind: 'menu',
       menu: {
-        ...{ kind: 'commission', recruit: fieldIdentity(ship()).name, name: 'Night Watch', livery: 3 },
-        orbit: { planet: 'Raum', modules: 5, alloy: 12 },
+        ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 3, modules: 5, ordnance: { supply: 2 } },
+        ...{ bank: { credits: 0, alloy: 12, shards: 0 }, touch: index > 1, pad: index === 1 },
       },
       prefs: shell.prefs,
     });
     assert(!prompt() && !shell.playable());
-    assert.deepEqual(shell.take(), {}, 'opening the registry asks nothing of the room');
+    assert.deepEqual(shell.take(), {}, 'opening it asks nothing of the room');
   }
 });
 
-test('another’s vessel, one from before the registry and a commander elsewhere have no registry to open', () => {
+test('another’s vessel, one from before the registry and a commander elsewhere have no large screen to open', () => {
   const legacy = fileOf({ cleared: true, save: 'orbit' });
   for (const { shell, frame, prompt } of [
     deck({ own: false }),

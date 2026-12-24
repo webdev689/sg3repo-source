@@ -107,7 +107,8 @@ test("an orbital's call, strike and cooldowns are the room's", () => {
   ]);
   assert.equal(strikeRadius, one('support.rs', 'STRIKE_RADIUS'));
   // Quick calls display the live room countdown, with no duplicate client timing table.
-  const cooldown = constant('support.rs', 'COOLDOWN');
+  const [supply, strike] = ['SUPPLY_WAIT', 'STRIKE_WAIT'].map((name) => constant('refit.rs', name)[0]!);
+  const cooldown = [0, supply!, strike!, 0];
   const run = {
     step: 'pad' as const,
     profile: { boostPack: false, practice: false, drill: false },

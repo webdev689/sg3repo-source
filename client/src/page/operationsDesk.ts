@@ -1,0 +1,336 @@
+// The vessel's large screen as the player works it: its tabs, what is picked in each, the ship shown as it would be,
+// and the button held to buy. What the vessel has is the game's, which says it again as the rules change it.
+import type { OperationsMenu, ShipWindow } from '../platform/operations.ts';
+import { ordnance, ordnanceIcon } from '../platform/ordnance.ts';
+import { painter } from '../platform/portrait/painter.ts';
+import { LEVELS, levelsOf, modules, withLevel } from '../platform/vesselModules.ts';
+import { Hold } from './hold.ts';
+import type { Menus } from './menu.ts';
+import {
+  heading,
+  moduleDetail,
+  moduleList,
+  moduleOffer,
+  operationsFrame,
+  ordnanceDetail,
+  ordnanceList,
+  ordnanceOffer,
+  ordnancePicture,
+  type Offer,
+  type Picked,
+  tabs,
+  vesselDetail,
+  vesselForm,
+} from './operationsPanel.ts';
+import { wireRegistry } from './registryForm.ts';
+
+const [VESSEL, ORDNANCE, MODULES] = [0, 1, 2];
+/** How long the button is held to buy, and how long the game has to answer, milliseconds. */
+export const BUY_MS = 700;
+const ANSWER_MS = 6000;
+/** The most pixels across that the ship is drawn at. */
+const WIDEST = 1440;
+
+const HOLD_ON = 'Hold until the bar fills.';
+const UNANSWERED = 'Nothing changed, so try once more.';
+const UNSAVED = 'Leave again to drop your unsaved changes.';
+
+/** What the pad's A and the Enter key work: a row of a list, or the button that buys what it shows. */
+const AIMED = '.opRow,#opBuy';
+
+export class OperationsDesk {
+  private menu: OperationsMenu;
+  private tab = VESSEL;
+  private picked: Picked;
+  /** The name and paint as the player tries them. */
+  private tried: { readonly vessel: string; readonly livery: number };
+  private readonly buying = new Hold(BUY_MS);
+  private readonly holding = new Set<'pointer' | 'key' | 'pad'>();
+  /** What was just asked of the game, until it answers. */
+  private asked: { readonly said: string; readonly at: number } | null = null;
+  private leaving = false;
+  private share = 0;
+  private readonly menus: Menus;
+  private readonly send: (window: ShipWindow | Omit<ShipWindow, 'canvas'> | null, moved?: Transferable[]) => void;
+  private readonly watch: ResizeObserver;
+
+  constructor(menus: Menus, menu: OperationsMenu, send: OperationsDesk['send']) {
+    [this.menus, this.menu, this.send] = [menus, menu, send];
+    this.tried = { vessel: menu.name, livery: menu.livery };
+    const module = Math.max(
+      0,
+      levelsOf(menu.modules).findIndex((level) => level < LEVELS.length),
+    );
+    const level = Math.min(LEVELS.length, levelsOf(menu.modules)[module]! + 1);
+    const best = ordnance.find((piece) => ordnanceOffer(menu, piece).ready) ?? ordnance[0]!;
+    this.picked = { module, level, ordnance: best.id };
+    menus.panel.innerHTML = operationsFrame(menu, menus.prefs.steady);
+    this.wire();
+    this.watch = this.openWindow(menus.part<HTMLCanvasElement>('opShip'));
+    this.head();
+    this.turnTo(VESSEL);
+  }
+
+  /** The vessel and the money as the game has them now. */
+  update(menu: OperationsMenu): void {
+    const before = this.menu;
+    this.menu = menu;
+    const saved = menu.name === this.tried.vessel && menu.livery === this.tried.livery;
+    this.head();
+    this.fill();
+    const paid = JSON.stringify([before.modules, before.ordnance]) !== JSON.stringify([menu.modules, menu.ordnance]);
+    if (this.asked && (this.tab === VESSEL ? saved : paid)) {
+      const { said } = this.asked;
+      this.asked = null;
+      this.say(said);
+    }
+  }
+
+  /** The tab `step` along from the one open, round from the last to the first. */
+  turn(step: number): void {
+    this.turnTo((this.tab + step + tabs.length) % tabs.length);
+    this.menus.part('opTab' + this.tab).focus();
+  }
+
+  /** Leaves the screen; with a name or paint not saved, says so first. */
+  back(): void {
+    if (this.unsaved() && !this.leaving) {
+      if (this.tab !== VESSEL) this.turnTo(VESSEL);
+      this.leaving = true;
+      this.say(UNSAVED);
+      this.menus.part('opSave').focus();
+    } else this.menus.choose({ kind: 'resume' });
+  }
+
+  /** Each page frame at `now`: the pad's A, `padDown` as it goes down and `padHeld` while it is, and the hold. */
+  frame(now: number, padDown: boolean, padHeld: boolean): void {
+    const { activeElement } = this.menus.page;
+    if (padDown && activeElement?.matches(AIMED)) this.holding.add('pad');
+    if (!padHeld) this.holding.delete('pad');
+    if (this.asked && now - this.asked.at > ANSWER_MS) {
+      this.asked = null;
+      this.fill();
+      this.say(UNANSWERED);
+    }
+    const button = this.menus.panel.querySelector<HTMLElement>('#opBuy');
+    const { share, done } = this.buying.hold(this.holding.size > 0 && !this.asked && !!this.offer()?.ready, now);
+    if (share !== this.share) button?.style.setProperty('--held', String(share));
+    if (this.share > 0 && share === 0 && !done) this.say(HOLD_ON);
+    this.share = share;
+    if (done) this.buy(now);
+  }
+
+  /** Lets go of the button: another window has the player, and hears what they let go of. */
+  letGo(): void {
+    this.holding.clear();
+  }
+
+  dispose(): void {
+    this.watch.disconnect();
+    this.send(null);
+  }
+
+  private unsaved(): boolean {
+    return this.tried.vessel !== this.menu.name || this.tried.livery !== this.menu.livery;
+  }
+
+  /** What can be bought of what is picked on the open tab. */
+  private offer(): Offer | null {
+    const { menu, picked, tab } = this;
+    if (tab === MODULES) return moduleOffer(menu, picked.module, picked.level);
+    return tab === ORDNANCE ? ordnanceOffer(menu, this.piece()) : null;
+  }
+
+  private piece() {
+    return ordnance.find(({ id }) => id === this.picked.ordnance)!;
+  }
+
+  private buy(now: number): void {
+    const { module, level, ordnance: id } = this.picked;
+    if (this.tab === MODULES) {
+      this.asked = { said: `${modules[module]!.name} ${LEVELS[level - 1]} is fitted.`, at: now };
+      this.menus.choose({ kind: 'module', module, level });
+    } else {
+      const piece = this.piece();
+      const rank = (this.menu.ordnance[id] ?? piece.issued) + 1;
+      this.asked = { said: `${piece.name} is now rank ${rank}.`, at: now };
+      this.menus.choose({ kind: 'ordnance', id, rank });
+    }
+  }
+
+  private say(words: string): void {
+    const line = this.menus.panel.querySelector('#opSaid');
+    if (line) line.textContent = words;
+  }
+
+  /** Has the game show the ship as it is tried: with the level picked, on the modules' tab. */
+  private tell(): void {
+    const { tab, picked, tried, menu } = this;
+    const { module, level } = picked;
+    const fitted = levelsOf(menu.modules)[module]!;
+    this.menus.choose({
+      ...{ kind: 'refit', ...tried },
+      part: tab === MODULES ? modules[module]!.id : 'ship',
+      modules: tab === MODULES ? withLevel(menu.modules, module, Math.max(fitted, level)) : menu.modules,
+    });
+  }
+
+  private head(): void {
+    const held = this.menus.page.activeElement?.id === 'opLeave';
+    this.menus.panel.querySelector('header')!.innerHTML = heading(this.menu);
+    this.menus.click('opLeave', () => this.back());
+    if (held) this.menus.part('opLeave').focus();
+  }
+
+  private turnTo(tab: number): void {
+    this.tab = tab;
+    this.leaving = false;
+    this.holding.clear();
+    const { menus } = this;
+    for (const index of tabs.keys()) {
+      const each = menus.part('opTab' + index);
+      each.setAttribute('aria-selected', String(index === tab));
+      each.tabIndex = index === tab ? 0 : -1;
+    }
+    const view = menus.part('opView');
+    view.setAttribute('aria-labelledby', 'opTab' + tab);
+    view.dataset['tab'] = tabs[tab]!.toLowerCase();
+    menus.part('opShip').hidden = tab === ORDNANCE;
+    menus.part('opGear').hidden = tab !== ORDNANCE;
+    const list = menus.part('opList');
+    list.scrollTop = 0;
+    if (tab === VESSEL) {
+      list.innerHTML = vesselForm;
+      const { vessel: name, livery } = this.tried;
+      wireRegistry(
+        menus,
+        { name, livery },
+        (vessel, paint) => {
+          this.tried = { vessel, livery: paint };
+          this.leaving = false;
+          this.fill();
+          this.tell();
+        },
+        (vessel, paint) => this.save(vessel, paint),
+      );
+    } else {
+      this.fill();
+      this.tell();
+      list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  private save(name: string, livery: number): void {
+    this.tried = { vessel: name, livery };
+    if (!this.unsaved() || this.asked) return;
+    this.asked = { said: 'Your vessel is saved.', at: performance.now() };
+    this.menus.choose({ kind: 'commission', name, livery });
+  }
+
+  /** Writes the open tab's list and details as they are now, the focus kept on the same control. */
+  private fill(): void {
+    const { menus, menu, picked, tab, tried } = this;
+    const held = menus.page.activeElement?.id;
+    const inside = menus.part('opView').contains(menus.page.activeElement);
+    if (tab !== VESSEL) menus.part('opList').innerHTML = (tab === MODULES ? moduleList : ordnanceList)(menu, picked);
+    if (tab === ORDNANCE) menus.part('opGear').innerHTML = ordnancePicture(this.piece());
+    menus.part('opDetail').innerHTML =
+      tab === MODULES
+        ? moduleDetail(menu, picked)
+        : tab === ORDNANCE
+          ? ordnanceDetail(menu, this.piece())
+          : vesselDetail(menu, tried.vessel, tried.livery, this.unsaved());
+    this.share = 0;
+    for (const canvas of menus.panel.querySelectorAll<HTMLCanvasElement>('canvas[data-icon]')) draw(canvas);
+    if (!inside || !held || menus.page.activeElement?.id === held) return;
+    // A button that sold the last of something is gone, so the focus goes to what it sold.
+    const kept = menus.page.getElementById(held) ?? menus.panel.querySelector<HTMLElement>('.opRow[aria-pressed=true]');
+    kept?.focus({ preventScroll: true });
+  }
+
+  private pick(button: HTMLElement): void {
+    const { module, level, ordnance: id } = button.dataset;
+    const { picked } = this;
+    const next = id ? { ...picked, ordnance: id } : { ...picked, module: Number(module), level: Number(level) };
+    if (JSON.stringify(next) === JSON.stringify(picked)) return;
+    this.picked = next;
+    this.holding.clear();
+    this.fill();
+    this.tell();
+  }
+
+  private wire(): void {
+    const { menus } = this;
+    for (const index of tabs.keys())
+      menus.click('opTab' + index, () => {
+        this.turnTo(index);
+        menus.part('opTab' + index).focus();
+      });
+    const view = menus.part('opView');
+    const aimed = (event: Event) => (event.target as Element).closest<HTMLElement>(AIMED);
+    // The keys and the pad pick a row as they reach it, and a press as it lands.
+    view.addEventListener('focusin', (event) => {
+      const row = aimed(event);
+      if (row?.matches('.opRow')) this.pick(row);
+    });
+    view.addEventListener('click', (event) => {
+      const button = aimed(event);
+      if (!button) return;
+      if (button.id !== 'opBuy') {
+        menus.choose({ kind: 'click' });
+        // Safari focuses no button that is pressed.
+        this.pick(button);
+        menus.page.getElementById(button.id)?.focus({ preventScroll: true });
+      } else if (event.isTrusted && !event.detail && !this.asked && this.offer()?.ready) {
+        // A screen reader presses a button whole, with no way to hold it. A key's own press never comes this far.
+        this.buy(performance.now());
+      }
+    });
+    view.addEventListener('pointerdown', (event) => {
+      if (event.button === 0 && aimed(event)?.id === 'opBuy') this.holding.add('pointer');
+    });
+    const letGo = () => this.holding.delete('pointer');
+    view.addEventListener('pointerup', letGo);
+    view.addEventListener('pointercancel', letGo);
+    view.addEventListener('pointerout', (event) => {
+      const button = aimed(event);
+      if (button?.id === 'opBuy' && !button.contains(event.relatedTarget as Node | null)) letGo();
+    });
+    view.addEventListener('contextmenu', (event) => aimed(event) && event.preventDefault());
+    for (const type of ['keydown', 'keyup'] as const)
+      view.addEventListener(type, (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (type === 'keyup') this.holding.delete('key');
+        if (!aimed(event)) return;
+        event.preventDefault();
+        if (type === 'keydown' && !event.repeat) this.holding.add('key');
+      });
+    view.addEventListener('focusout', () => this.holding.delete('key'));
+  }
+
+  /** Hands the ship's canvas to the game, and its size each time the page lays it out anew: none while it is hidden. */
+  private openWindow(canvas: HTMLCanvasElement): ResizeObserver {
+    const view = this.menus.page.defaultView ?? window;
+    const size = () => {
+      const { width, height } = canvas.getBoundingClientRect();
+      const scale = Math.min(view.devicePixelRatio, WIDEST / Math.max(1, width));
+      return { width: Math.round(width * scale), height: Math.round(height * scale) };
+    };
+    const drawn = canvas.transferControlToOffscreen();
+    this.send({ canvas: drawn, ...size() }, [drawn]);
+    const watch = new ResizeObserver(() => this.send(size()));
+    watch.observe(canvas);
+    return watch;
+  }
+}
+
+/** A piece of ordnance's icon, as the call menu draws it in play. */
+function draw(canvas: HTMLCanvasElement): void {
+  const pen = canvas.getContext('2d')!;
+  const { id, tint } = ordnance.find((piece) => piece.id === canvas.dataset['icon'])!;
+  const rect = (x: number, y: number, width: number, height: number, ink: string) => {
+    pen.fillStyle = ink;
+    pen.fillRect(x, y, width, height);
+  };
+  ordnanceIcon(painter({ rect, icon: () => undefined }, { glyphs: {} }), id, 1, 1, tint);
+}

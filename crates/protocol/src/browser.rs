@@ -94,7 +94,11 @@ fn act_json(act: &Act) -> String {
             let escaped = name.replace('\\', "\\\\").replace('"', "\\\"");
             named("commission", format!(r#"{{"name":"{escaped}","livery":{livery}}}"#))
         }
-        Act::Module { module } => named("module", module.to_string()),
+        Act::Module { module, level } => named("module", format!(r#"{{"module":{module},"level":{level}}}"#)),
+        Act::Ordnance { ordnance, rank } => {
+            let id = mission::refit::ORDNANCE[*ordnance].id;
+            named("ordnance", format!(r#"{{"id":"{id}","rank":{rank}}}"#))
+        }
         Act::Look { look } => {
             let parts: Vec<String> =
                 LOOK_OPTIONS.iter().zip(look).map(|((key, _), part)| format!("\"{key}\":{part}")).collect();

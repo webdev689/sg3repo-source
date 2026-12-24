@@ -13,6 +13,7 @@ import { liveryOf, patternOf } from '../../platform/liveries.ts';
 import { tiersOf } from '../../platform/vesselModules.ts';
 import { vesselName } from '../../platform/vesselName.ts';
 import { crossing } from './crossing.ts';
+import { deckFittings, fitOut, hullFittings } from './fittings.ts';
 import { adaptMaterials } from './adapter.ts';
 import { type DeckCamera, type Group, inflate, joinedDeck, look, widened } from './frame.ts';
 import { paper, rgb } from './ink.ts';
@@ -162,8 +163,8 @@ export const Keel = {
     const map = deck.atlas.tiles['screenMap'];
     if (!map) throw new Error('The vessel has no galaxy table pane');
     ({ draw, neighbours: sky } = await gpuRenderer(device, format, map, stamps));
-    inside = paintScene(joinedDeck(deck));
-    exterior = paintScene(hull);
+    inside = paintScene(fitOut(joinedDeck(deck), deckFittings));
+    exterior = paintScene(fitOut(hull, hullFittings));
   },
 
   /** One immutable snapshot per fit, even when the yard has already drawn the ship. */
@@ -203,6 +204,13 @@ export const Keel = {
       aboard?.(c, target.width / target.height),
       others,
     );
+  },
+
+  /** The hull as the large screen's window looks at it. */
+  inspect(camera: DeckCamera, target: GPUTexture, profile: Registry): void {
+    const [, hull, paint] = drawn();
+    exterior = fitted(hull, profile);
+    paint(exterior, camera, tiersOf(exterior.modules), target);
   },
 
   cross(time: number, target: GPUTexture, profile?: Registry): void {

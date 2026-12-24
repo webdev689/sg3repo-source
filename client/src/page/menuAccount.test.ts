@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { liveries, liveryCode, patterns } from '../platform/liveries.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { Menus } from './menu.ts';
-import { openCommission } from './menuForms.ts';
+import { openCommission } from './registryForm.ts';
 import { hullLettering, nextVessel, validVesselName, vesselError, vesselName } from '../platform/vesselName.ts';
 import { test } from 'node:test';
 import { openAccount } from './menuAccount.ts';
@@ -204,16 +204,6 @@ test('the ship registry offers a text entry, a keyboard-free suggestion, indepen
   for (const { name } of patterns) assert.ok(registry.includes('aria-label="' + name + '"'));
 });
 
-test('a vessel in service has its registry opened by the planet it is round, and may be left as it is', () => {
-  const registry = commissionCard('Mara', { planet: 'Ember <1>', modules: 0, alloy: 0 });
-  assert.match(registry, /Ember &lt;1&gt; orbit/);
-  assert.match(registry, /Your vessel/);
-  assert.match(registry, /type="button" id="cancel">Cancel/);
-  assert.match(registry, /type="submit"[^>]*id="go">Save changes/);
-  assert.doesNotMatch(registry, /safely aboard|Commission vessel|A pledge adds/);
-  assert.doesNotMatch(commissionCard('Mara'), /id="cancel"/);
-});
-
 test('swatches, arrows and submission preserve both halves of a saved livery', () => {
   const choices: Choice[] = [];
   const clicks = new Map<string, () => void>();
@@ -243,7 +233,7 @@ test('swatches, arrows and submission preserve both halves of a saved livery', (
   openCommission(menus, { kind: 'commission', recruit: 'Mara', name, livery: 47 });
   const check = (color: number, pattern: number) => {
     const scheme = liveries[color]!;
-    assert.deepEqual(choices.at(-1), { kind: 'livery', vessel: name, livery: liveryCode(color, pattern), modules: 0 });
+    assert.deepEqual(choices.at(-1), { kind: 'livery', vessel: name, livery: liveryCode(color, pattern) });
     assert.equal(outputs.vlivery.textContent, scheme.name);
     assert.equal(outputs.vpattern.textContent, patterns[pattern]!.name);
     assert.deepEqual(pressed, new Set(['pick-livery' + color, 'pick-pattern' + pattern]));

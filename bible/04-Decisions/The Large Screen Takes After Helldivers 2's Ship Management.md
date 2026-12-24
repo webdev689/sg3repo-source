@@ -13,6 +13,11 @@ What the picture shows: three tabs, for the ship, its call-ins and its modules; 
 on the left the modules in named groups, each with a count, bought ones ticked and later ones locked; on the right the
 chosen module's picture, what it is, what it does, which call-ins it is for, its price, and a button held to buy it.
 
+Asked next how many upgrades each part of the ship has, the owner left what remained to Claude:
+
+> "Another session is working on all the ordiences. I want you to build this how in full, take autonomy, and come back
+> only when this is perfection. Make the best decisions"
+
 ## What it settles
 
 - The large screen by the hangar takes after it, for all it holds: the ship, the ordnance and the modules
@@ -22,6 +27,9 @@ chosen module's picture, what it is, what it does, which call-ins it is for, its
 
 | Call | Why |
 |---|---|
+| Three tabs: Vessel, Ordnance and Modules | The owner's three uses of the screen |
+| The picture is the player's own ship, with the level picked already on it | The player sees what they pay for first |
+| Buying is held, and saving a name or paint is one press | Alloy cannot be got back, and a name can |
 | It is made in Stargrim's own style, not Helldivers 2's | It is what the owner asked of the last Helldivers reference ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]) |
 
 What each group holds is in [[What the Vessel Unlocks and Upgrades]].

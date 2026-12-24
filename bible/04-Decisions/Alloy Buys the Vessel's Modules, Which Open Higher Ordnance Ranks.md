@@ -29,16 +29,26 @@ below put to them:
 - A module lets the player buy more of those ranks, for its own kind of ordnance only.
 - Ordnance is unlocked the same way, at the large screen.
 
+Asked how many upgrades each part of the ship has:
+
+> "Another session is working on all the ordiences. I want you to build this how in full, take autonomy, and come back
+> only when this is perfection. Make the best decisions"
+
 ## Claude's calls
 
 The owner may change any of them.
 
 | Call | Why |
 |---|---|
-| Each module is bought once and costs 8 Alloy | The opening is the only place that pays Alloy today. The scripted pilot, who does not search it, banked 8, and one who picks up every drop would bank about 28 |
+| Each module has three levels, bought in order for 6, 12 and 18 Alloy | Three give a player something to work toward. The opening pays about 8 Alloy to one who does not search it: a level, and the rank it opens |
+| Level I opens rank 2, level II rank 3 and level III rank 4 | One rule for every kind |
+| Ranks 2, 3 and 4 cost 2, 4 and 6 Alloy | The module is the large purchase, and its ranks the small ones |
+| Unlocking a piece of ordnance costs 8 Alloy and needs no module | The owner has modules open ranks, and Alloy unlock ordnance |
+| The four the opening hands out are every commander's at rank 1 | Nothing a player has already used is taken away |
+| Ranks shorten Field supplies' wait, and the Kinetic strike's wait and its number of calls | The [[Game Design]] has upgrades shorten cooldowns and add charges |
+| The Gatling and the Boost pack have one rank for now | What a rank gives them is for the ordnance's own development |
+| Ordnance still in development is listed, and cannot be bought | The player sees what the modules are for |
 | Every vessel starts with all three basic, those already in service too | An upgrade that is drawn before it is bought is no upgrade |
-| Choosing a module shows it on the hull, and a second press buys it | The player sees what they pay for first |
-| The large screen says that higher ordnance ranks come in a later update | They are not in the game yet, and the player pays now |
 
 What it leaves open is in [[What the Vessel Unlocks and Upgrades]].
 

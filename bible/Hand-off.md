@@ -71,8 +71,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   a Starfarer ([[The Vessel's Stations]]).
 - **A gun wears its rarity's border in the menus, and portraits have bigger pixels**
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
-- **The large screen by the hangar renames and paints the vessel** in orbit, and upgrades its bays, drives and bridge
-  for Alloy ([[The Vessel's Stations]], [[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
+- **The large screen by the hangar is the ship's whole management** ([[The Vessel's Stations]]): three tabs that rename
+  and paint the vessel, rank up its ordnance, and upgrade its bays, drives and bridge in three levels each, for Alloy
+  ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -86,8 +87,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **The vessel's console and screen, what is left**
   ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]): missions that issue the weapon a Starfarer was
-  handed at the crew console, commander mastery, the hangar's own vehicles, and ordnance with its ranks, which each
-  module opens for its own kind. What each unlock gives and costs is in [[What the Vessel Unlocks and Upgrades]].
+  handed at the crew console, commander mastery, the hangar's own vehicles, and missions that pay Alloy
+  ([[What the Vessel Unlocks and Upgrades]]). Each new piece of ordnance takes a row in the rules and one on the
+  screen ([[The Vessel's Stations]]).
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
   and chose airstrikes next, starting with Strike ([[Airstrikes Are Developed Next, Starting With Strike]]). Strike is
@@ -168,8 +170,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   offline, its picture drawn outside the game.
 - The crew console: opened with the key, a weapon equipped and one traded in a local browser on a software GPU, with
   local rooms and accounts, at a desktop's and a phone's sizes. Not with a real pad or finger, or live.
-- The large screen by the hangar, its modules too, with a real pad, online or beside a Company: keys and a finger were
-  tried in a local browser on a software GPU.
+- The large screen by the hangar with a real pad, a real phone or a real graphics card: the mouse, the keys and
+  a scripted pad were tried in a local browser on a software GPU, at nine sizes.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:

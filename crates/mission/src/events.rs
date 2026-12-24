@@ -4,7 +4,8 @@
 
 use crate::json::{Value, Writer};
 use crate::parts::Options;
-use crate::profile::{MAX_LIVERY, MAX_ORIGIN, MAX_PATH, MODULES};
+use crate::profile::{MAX_LIVERY, MAX_ORIGIN, MAX_PATH};
+use crate::refit::{LEVEL_ALLOY, MODULES, ORDNANCE, RANK_ALLOY};
 use crate::tables::{Gun, LOOK_OPTIONS, Step};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -185,9 +186,15 @@ pub enum Act {
         name: String,
         livery: u32,
     },
-    /// Upgrade one of the vessel's modules.
+    /// Buy a module of the vessel its next level.
     Module {
-        module: u32,
+        module: usize,
+        level: u32,
+    },
+    /// Unlock a piece of ordnance, by its place in the rules' list, or buy its next rank.
+    Ordnance {
+        ordnance: usize,
+        rank: u32,
     },
     /// The look confirmed.
     Look {
@@ -346,7 +353,15 @@ fn act(value: &Value) -> Option<Act> {
             }
             Act::Commission { name: name.into(), livery: whole(inner.get("livery"), MAX_LIVERY)? }
         }
-        "module" => Act::Module { module: whole(Some(inner), MODULES - 1)? },
+        "module" => {
+            let module = whole(inner.get("module"), MODULES as u32 - 1)? as usize;
+            Act::Module { module, level: whole(inner.get("level"), LEVEL_ALLOY.len() as u32)? }
+        }
+        "ordnance" => {
+            let id = inner.get("id")?.text()?;
+            let ordnance = ORDNANCE.iter().position(|ordnance| ordnance.id == id)?;
+            Act::Ordnance { ordnance, rank: whole(inner.get("rank"), RANK_ALLOY.len() as u32)? }
+        }
         "account" => Act::Account { alias: inner.text()?.into() },
         "look" => {
             let mut look = [0; 7];

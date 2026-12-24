@@ -6,7 +6,7 @@ import { inMission, pauseContext, type Deployment } from '../../platform/mission
 import type { Profile, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
 import { boostState, drawBoostGauge } from './boostGauge.ts';
-import { boostTint } from './quickOrbitals.ts';
+import { boostTint } from '../../platform/ordnance.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { fragClock } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';

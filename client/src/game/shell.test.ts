@@ -591,11 +591,11 @@ test('only the commissioning form previews hull colors and commits a single vali
     prefs: PREFS,
   });
   for (let livery = 0; livery < 48; livery++) {
-    shell.choose({ kind: 'livery', vessel: 'Night Watch', livery, modules: 0 });
+    shell.choose({ kind: 'livery', vessel: 'Night Watch', livery });
     assert.equal(shell.profile?.intro?.livery, livery);
   }
   for (const livery of [-1, 3.5, 48, NaN]) {
-    shell.choose({ kind: 'livery', vessel: 'Wrong Ship', livery, modules: 0 });
+    shell.choose({ kind: 'livery', vessel: 'Wrong Ship', livery });
     shell.choose({ kind: 'commission', name: 'Wrong Ship', livery });
   }
   assert.equal(shell.profile?.intro?.livery, 47);
@@ -608,7 +608,7 @@ test('only the commissioning form previews hull colors and commits a single vali
   const home = fileOf({ intro: { ...intro, vessel: 'Night Watch', livery: 47 } });
   shell.stepped(runAt('boarding', { profile: home }), [scene('boarding', 'commission')]);
   assert.equal(shell.route, '');
-  shell.choose({ kind: 'livery', vessel: 'Night Watch', livery: 1, modules: 0 });
+  shell.choose({ kind: 'livery', vessel: 'Night Watch', livery: 1 });
   assert.equal(shell.profile?.intro?.livery, 47);
   shell.stepped(runAt('create', { profile: home }), [scene('create', 'boarding')]);
   const appearance = said.at(-1);

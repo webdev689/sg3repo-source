@@ -1,0 +1,40 @@
+// What passes between the vessel's large screen on the page and the game behind it.
+import type { CommandBank } from '../../../shared/loot.ts';
+import type { ShipPart } from './vesselModules.ts';
+
+/** The large screen open over the deck: the ship and its ordnance as the commander's file has them, and what they have
+ *  to spend. Said again as any of it changes. */
+export interface OperationsMenu {
+  readonly kind: 'operations';
+  readonly planet: string;
+  readonly name: string;
+  readonly livery: number;
+  /** The levels of its modules, two bits each (`vesselModules.ts`). */
+  readonly modules: number;
+  /** The rank bought of each piece of ordnance, by its id: one still as it was issued is not in it. */
+  readonly ordnance: Readonly<Record<string, number>>;
+  readonly bank: CommandBank;
+  readonly touch: boolean;
+  readonly pad: boolean;
+}
+
+/** The ship as the player tries it on the screen, and the part of it they look at. Nothing of it is saved. */
+export interface ShipShown {
+  readonly part: ShipPart;
+  readonly livery: number;
+  readonly vessel: string;
+  readonly modules: number;
+}
+
+/** What the player does there, besides saving a name and paint, which is a commissioning. */
+export type RefitChoice =
+  | ({ readonly kind: 'refit' } & ShipShown)
+  | { readonly kind: 'module'; readonly module: number; readonly level: number }
+  | { readonly kind: 'ordnance'; readonly id: string; readonly rank: number };
+
+/** The page's window on the ship, which the game draws into, at the size the page shows it, in device pixels. */
+export interface ShipWindow {
+  readonly canvas: OffscreenCanvas;
+  readonly width: number;
+  readonly height: number;
+}

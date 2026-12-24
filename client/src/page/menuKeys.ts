@@ -24,6 +24,8 @@ export interface Panel {
   readonly prefs?: { readonly restoreVolume?: number };
   /** Shows the pause menu's tab `index`, round from the last to the first, its button focused. */
   pauseSelect(index: number): void;
+  /** Turns to the next or the previous tab of the vessel's large screen. */
+  turnOperations?(step: number): void;
   /** The way back from the open menu: Escape, or a pad's B or Start. */
   back(): void;
   /** Closes the pause menu. */
@@ -44,8 +46,11 @@ export function pauseStart(run: Paused) {
 export function resumeKey(menu: Panel, key: string) {
   return key === 'escape' || key === 'p' || (key === 'i' && menu.firstPauseTab === 0);
 }
+/** The menus with tabs that Q and E, a pad's bumpers and the arrows on a tab turn through. */
+const TABBED = ['paused', 'operations'];
 function changeTab(menu: Panel, step: number) {
-  if (menu.firstPauseTab !== TAB_COUNT - 1) menu.pauseSelect(menu.pauseTab + step);
+  if (menu.route === 'operations') menu.turnOperations?.(step);
+  else if (menu.firstPauseTab !== TAB_COUNT - 1) menu.pauseSelect(menu.pauseTab + step);
 }
 
 /** What the arrows, Tab and the pad stop at in `panel`, shown: with `simple`, one stop per field, as each selector's
@@ -104,6 +109,9 @@ function moveInPack(list: HTMLElement[], index: number, grid: HTMLElement, step:
   recordFocus(list[stopFrom(step < 0 ? first : last, step, list.length, false)]);
 }
 
+/** Where the large screen's list is entered: the row picked, or the vessel's name. */
+const PICKED = '.opRow[aria-pressed=true],#hullName';
+
 /** An arrow, `key`, in the record: from the pad where `pad`. */
 export function recordMove(menu: Panel, key: string, pad = false): void {
   const list = recordNodes(menu.panel, true);
@@ -114,12 +122,15 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
   const i = control ? list.indexOf(control) : -1;
   const step = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1;
   if (
-    menu.route === 'paused' &&
+    TABBED.includes(menu.route) &&
     control?.getAttribute?.('role') === 'tab' &&
     (key === 'ArrowLeft' || key === 'ArrowRight')
   ) {
     changeTab(menu, step);
     return;
+  }
+  if (menu.route === 'operations' && key === 'ArrowDown' && control?.getAttribute?.('role') === 'tab') {
+    return recordFocus(menu.panel.querySelector<HTMLElement>(PICKED) ?? undefined);
   }
   // Enter a group's first setting directly from the rail. Returning from its
   // first control must land on the same group, even after the table scrolls.
@@ -162,6 +173,10 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
   if (row) {
     row.querySelector<HTMLElement>(step < 0 ? '[data-side=prev]' : '[data-side=next]')?.click();
     return;
+  }
+  // Across the large screen: from a row of its list to the button that buys it, and back.
+  if (menu.route === 'operations') {
+    return recordFocus(menu.panel.querySelector<HTMLElement>(step > 0 ? '#opBuy,#opSave' : PICKED) ?? undefined);
   }
   const slider = control as HTMLInputElement | null;
   if (slider?.type === 'range') {
@@ -295,7 +310,7 @@ export function menuPad(menu: Panel, tap: (button: number) => boolean): void {
     }
     return;
   }
-  if (menu.route === 'paused' && (tap(4) || tap(5))) {
+  if (TABBED.includes(menu.route) && (tap(4) || tap(5))) {
     panel.setAttribute('data-pad', '');
     changeTab(menu, tap(4) ? -1 : 1);
     return;
@@ -363,7 +378,7 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
     if (!event.repeat) flipMute(menu);
     return;
   }
-  if (paused && ['q', 'Q', 'e', 'E'].includes(key)) {
+  if (TABBED.includes(menu.route) && !typing && ['q', 'Q', 'e', 'E'].includes(key)) {
     stop();
     if (!event.repeat) changeTab(menu, key.toLowerCase() === 'q' ? -1 : 1);
     return;

@@ -2,7 +2,7 @@
 // and the room applies each change to the run on the next tick.
 import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { bodySound } from './bodySound.ts';
-import { DeckRegistry } from './deckRegistry.ts';
+import { Refit } from './refit.ts';
 import { creationChoice, needsFoundry } from './foundry.ts';
 import { ActQueue } from './actQueue.ts';
 import { BladeInput, Interaction, WheelGesture } from './controls.ts';
@@ -56,7 +56,7 @@ export class Shell {
     },
   );
   readonly commanders: CommanderSelect;
-  readonly registry = new DeckRegistry(this);
+  readonly refit = new Refit(this);
   route: Route | '' = '';
   padMode = false;
   readonly wrist = new Wrist();
@@ -128,7 +128,7 @@ export class Shell {
   /** `playable()`: a step the player moves in, not paused or down. */
   playable(): boolean {
     const run = this.run;
-    const form = this.route === 'foundry' || this.route === 'commission';
+    const form = this.route === 'foundry' || this.refit.open;
     return !!run && !form && stageOf(run.step).play && !this.paused && !run.dead;
   }
   /** What the mission asks of the page where the run is now. */
@@ -185,8 +185,7 @@ export class Shell {
     if (cue && !run.dead && !run.paused) this.effect(cue);
     this.run = note === run.note ? run : { ...run, note };
     if (this.route === 'foundry' && run.profile.pledge) this.closeMenu();
-    // The run has what a form closed over the deck confirmed.
-    if (!this.route) this.edits = {};
+    this.refit.follow();
     const change = this.music.update(run);
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
@@ -356,9 +355,12 @@ export class Shell {
         return this.commanders.account(choice.alias, choice.password, choice.kind === 'signIn');
       case 'account':
         return this.out.askAccount?.(choice.ask);
+      case 'refit':
+      case 'module':
+      case 'ordnance':
+        return this.refit.heard(choice);
       case 'commission':
       case 'livery':
-      case 'module':
       case 'look':
       case 'confirmLook':
       case 'history':
@@ -366,8 +368,8 @@ export class Shell {
       case 'backHistory':
       case 'signPledge':
       case 'confirmHistory': {
-        const refit = this.registry.age !== undefined;
-        const form = refit ? 'commission' : stageOf(run.step).form;
+        if (choice.kind === 'commission' && this.refit.open) return this.refit.heard(choice);
+        const { form } = stageOf(run.step);
         const change = creationChoice(choice, profile, form, this.route === 'foundry');
         if (!change) return;
         if ('open' in change) return this.openMenu(change.open);
@@ -378,8 +380,6 @@ export class Shell {
         if (choice.kind === 'confirmLook') turn(0);
         this.act(change.act);
         if (choice.kind === 'confirmHistory') this.sound();
-        // The registry stays open over a module bought there: the hull shows it already.
-        if (refit && choice.kind !== 'module') this.closeMenu();
         return;
       }
       case 'armory':
@@ -408,7 +408,7 @@ export class Shell {
         return;
       case 'resume':
         if (this.route === 'paused') this.togglePause();
-        else this.registry.leave();
+        else this.refit.leave();
         return;
       case 'saveTitle':
       case 'switchCommander':
@@ -470,7 +470,7 @@ export class Shell {
       kind === 'paused'
         ? pausedOf(this.kit, run, profile, played, focus, court)
         : menuOf(this.kit, kind, run, profile, {
-            storable: this.storable,
+            ...played,
             online: !!this.out.account,
             discord: this.commanders.discord,
           });

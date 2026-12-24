@@ -1,6 +1,6 @@
 //! Commands and menu confirmations are accepted only from the scene that owns them.
 use crate::parts::Action;
-use crate::profile::{MAX_LIVERY, MAX_ORIGIN, MAX_PATH, MODULE_ALLOY, MODULES, Profile, valid_alias};
+use crate::profile::{MAX_LIVERY, MAX_ORIGIN, MAX_PATH, Profile, valid_alias};
 use crate::tables::{Gun, LOOK_OPTIONS, Step};
 use crate::{Act, Run};
 use alloc::borrow::ToOwned;
@@ -36,26 +36,12 @@ impl Run {
     }
 
     /// The commander is in orbit aboard a vessel in service, whose registry is open to them.
-    fn serving(&self) -> bool {
+    pub(crate) fn serving(&self) -> bool {
         self.step == Step::Orbit
             && self.profile.cleared
             && self.profile.save == Step::Orbit
             && !self.profile.practice
             && !self.dead
-    }
-
-    /// Upgrades a module of the vessel in service, once each, with the commander's banked Alloy.
-    fn upgrade(&mut self, module: u32) {
-        if !self.serving() || module >= MODULES {
-            return;
-        }
-        let Some(intro) = &mut self.profile.intro else { return };
-        let Some(left) = self.profile.haul.bank.alloy.checked_sub(MODULE_ALLOY) else { return };
-        if intro.modules & 1 << module == 0 {
-            intro.modules |= 1 << module;
-            self.profile.haul.bank.alloy = left;
-            self.save();
-        }
     }
 
     /// The vessel's registry: its commissioning, or, in orbit, a new name or paint for the vessel in service.
@@ -131,7 +117,8 @@ impl Run {
                 self.enter(Step::Survey);
             }
             Act::Commission { name, livery } => self.commission(name.trim(), *livery),
-            Act::Module { module } => self.upgrade(*module),
+            Act::Module { module, level } => self.buy_level(*module, *level),
+            Act::Ordnance { ordnance, rank } => self.buy_rank(*ordnance, *rank),
             Act::Look { look } if self.step == Step::Create => {
                 // Only appearance is editable. Ignore equipment keys from old clients too.
                 if look[..5].iter().zip(LOOK_OPTIONS).any(|(&part, (_, count))| part >= count) {

@@ -6,6 +6,7 @@
 // 16∶9 box, its menus sized as that box sized them.
 import { foundryStyle } from './foundryStyle.ts';
 import { commanderScreenStyle } from './commanderScreenStyle.ts';
+import { operationsStyle } from './operationsStyle.ts';
 import { pauseStyle } from './pauseStyle.ts';
 import { artAt } from '../platform/art.ts';
 
@@ -88,18 +89,8 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 #registry .chips i{width:calc(100% - max(6px,.7cqw));height:3cqw}
 #registry .chips button[aria-pressed=true] i{outline:max(2px,.16cqw) solid var(--gold);outline-offset:max(1px,.13cqw)}
 #registry .choice output{color:var(--gold)}
-#registry :is(#go,#cancel){margin-top:1.9cqw}
+#registry #go{margin-top:1.9cqw}
 #registry [aria-invalid=true]{border-color:#ffa387}
-.pages{margin-bottom:1cqw}
-.pages h1{margin:0}
-.module{display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;gap:.4cqw 1cqw;width:100%;min-height:6.4cqw;padding:.6cqw 1.1cqw;border:0;border-top:.12cqw solid var(--line);background:none;text-align:left;text-transform:none;letter-spacing:0}
-.module b{font:max(14px,1.52cqw) Space;color:var(--fg)}
-.module span{grid-area:2/1;font:max(11px,1.28cqw)/1.2 DM;color:#bdc7d1}
-.module em{grid-area:1/2/3/3;font:normal max(12px,1.4cqw) DM;color:var(--gold)}
-.module[aria-pressed=true]{background-color:#172836;box-shadow:inset .32cqw 0 var(--gold)}
-#refit b#alloyHeld{color:var(--gold)}
-#refit .primary:disabled{background-color:#2a3441;color:#9fb0bd;cursor:default;box-shadow:none}
-#refit .primary:disabled:is(:before,:after){display:none}
 #brief strong,.badge em{overflow-wrap:anywhere}
 .view-account p.note{padding-top:.92cqw;margin-top:1.05cqw;border-top:1px solid var(--line)}
 .view-account #signup .note:last-child{margin-bottom:0}
@@ -284,7 +275,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.creator .chips button{min-height:38px}
  #panel.creator #registry .chips i{min-height:35px}
  #panel.creator #registry .set{margin-top:3.5cqw}
- #panel.creator #registry :is(#go,#cancel){margin-top:3cqw}
+ #panel.creator #registry #go{margin-top:3cqw}
 }
 @media(orientation:portrait) and (min-height:calc(56.25vw + 590px)) and (max-width:450px){
  #panel.creator #registry .at-livery .chips{grid-template-columns:repeat(6,1fr);row-gap:5px}
@@ -340,7 +331,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.creator .fieldKit{margin-top:4px;padding-block:2px}
  #panel.creator .tail{margin-top:6px}
  #panel.creator #memory{min-height:0}
- #panel.creator #registry :is(.set,#go,#cancel){margin-top:6px}
+ #panel.creator #registry :is(.set,#go){margin-top:6px}
  #panel.creator #registry .note{margin:5px 0 0}
  #panel.view-commission .card{padding-block:5px}
  #panel.view-commission:has(#err:not(:empty)) .badge{display:none}
@@ -395,4 +386,5 @@ export const STYLE =
   FILLED +
   pauseStyle +
   commanderScreenStyle +
+  operationsStyle +
   foundryStyle;
