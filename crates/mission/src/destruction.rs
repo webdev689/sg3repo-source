@@ -433,6 +433,7 @@ impl Run {
 
 #[cfg(test)]
 mod tests {
+    use super::Pit;
     use crate::tables::Step;
     use crate::{Profile, Run};
 
@@ -484,5 +485,28 @@ mod tests {
         assert!((range - 2.).abs() < 0.0002);
         assert_eq!(run.soil_range([0., 1.64, -99.], [0., -1., -1.]), 1.64);
         assert_eq!(run.cover_at(16., -108.), 0.);
+    }
+    /// `destruction.test.ts` holds the drawn ground to the same figures.
+    #[test]
+    fn a_bombs_crater_and_a_furrow_are_as_deep_as_they_are_drawn() {
+        let mut run = new_run();
+        run.damage.craters = alloc::vec![
+            Pit { x: 10., z: -20., radius: 4., depth: 1.1, lip: 0.4, to: None },
+            Pit { x: 13., z: -23., radius: 0.8, depth: 0.3, lip: 0.12, to: Some([19., -31.]) },
+            Pit::small(6., -20., 2., 0.36),
+        ];
+        let drawn = [
+            (10., -20., 1.1),
+            (14.3, -20., -0.399_586_9),
+            (13.2, -23.2, 0.298_356_1),
+            (16., -27., 0.3),
+            (16.8, -26.4, -0.019_478_7),
+            (6.4, -20.3, 0.316_406_2),
+            (40., 0., 0.),
+        ];
+        for (x, z, depth) in drawn {
+            let dug = run.crater_depth(x, z);
+            assert!((dug - depth).abs() < 1e-6, "{dug} at {x}, {z}");
+        }
     }
 }

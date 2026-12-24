@@ -61,8 +61,7 @@ Each vessel counts its own, as the Game Design has it: one player's call never s
 | A Lobber drum | 6 rounds, two spares | 10 rounds, two spares |
 
 - **What the game already has.** The Kinetic strike waits 20 seconds and Field supplies 18, against 80 seconds and 3
-  minutes in Helldivers 2. The intro is timed around the short waits, so they stay until integration is talked through.
-  None of the figures above is in the game yet.
+  minutes in Helldivers 2. The intro is timed around the short waits, so they stay.
 
 Helldivers 2's ship upgrades are a reference for the ranks in
 [[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]: one more pass before a rearm, half the wait

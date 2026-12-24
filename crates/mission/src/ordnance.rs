@@ -175,7 +175,9 @@ impl Run {
     /// Whether a piece can be called now, as far as its own limits go.
     pub(crate) fn offers_piece(&self, piece: u32) -> bool {
         let calls = &self.support.calls;
+        // shortcut: no weapon lands on a mission's ground yet, until its pod does.
         self.brings()
+            && piece != GATLING
             && calls.brought.contains(&piece)
             && calls.wait(piece, self.t) == 0.
             && calls.left(piece) != Some(0)

@@ -8,6 +8,24 @@ test('overlapping blasts stop at basal rock, slope smoothly up to undisturbed so
   assert.equal(depthOf([cut], -5, -96), 0);
   assert.equal(depthOf([cut], -6, -96), 0.36 * 0.75 * 0.75);
 });
+// The rules' own test in `destruction.rs` has the same three cuts and figures.
+test('a bomb’s crater and a furrow are drawn as deep as the rules dig them', () => {
+  const cuts = [
+    { x: 10, z: -20, radius: 4, depth: 1.1, lip: 0.4 },
+    { x: 13, z: -23, tx: 19, tz: -31, radius: 0.8, depth: 0.3, lip: 0.12 },
+    { x: 6, z: -20, radius: 2, depth: 0.36 },
+  ];
+  const dug = [
+    [10, -20, 1.1],
+    [14.3, -20, -0.3995869],
+    [13.2, -23.2, 0.2983561],
+    [16, -27, 0.3],
+    [16.8, -26.4, -0.0194787],
+    [6.4, -20.3, 0.3164062],
+    [40, 0, 0],
+  ] as const;
+  for (const [x, z, depth] of dug) assert.ok(Math.abs(depthOf(cuts, x, z) - depth) < 1e-6, `${x}, ${z}`);
+});
 test('a loose plate keeps its final resting place even with a long gap between frames', () => {
   const start = debrisAt(1, 3, 0),
     after = debrisAt(1, 3, 3);

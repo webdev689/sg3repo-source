@@ -44,7 +44,7 @@ played it and wants all of it in the game.
 
 The Kinetic strike the game has now is smaller: 8 metres, 2.39 seconds after the throw, and it kills nearly everything
 inside (`crates/mission/src/support.rs`). Whether the Artillery Strike takes its place is the owner's to say
-([[What the Artillery Strike Still Needs Settled]]).
+([[What the Strikes Still Need Settled]]).
 
 Links: [[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
 [[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]],

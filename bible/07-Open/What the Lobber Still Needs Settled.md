@@ -21,7 +21,7 @@ How often it and the Ordnance Pack can be called is in [[Ordnance Takes Its Numb
 | Part | Where |
 | --- | --- |
 | A grenade that flies, bounces and goes off, in the rules | The frag: `crates/mission/src/frag.rs`. The Lobber's keeps its 5 ms step, its fall and its fuse |
-| A blast that walls stop, and that breaks what stands near | `crates/mission/src/frag.rs`, `crates/mission/src/destruction.rs`, and the craters the Artillery Strike uses ([[What the Artillery Strike Still Needs Settled]]) |
+| A blast that walls stop, and that breaks what stands near | `crates/mission/src/frag.rs`, `crates/mission/src/destruction.rs`, and the craters the Artillery Strike uses ([[Ordnance]]) |
 | An ordnance weapon in its own slot, called down and taken | The Gatling: `crates/mission/src/tables.rs`, `crates/mission/src/support.rs`. The page's gun uses its hands, its clips and its reload's timing |
 | The delivery link | `client/src/mission/scene/transmat.ts`: the page draws it with this code |
 | The soldier the others see | `tools/stargrim/derive_field.py` draws him with each gun, and `client/src/mission/crew/` shows him |

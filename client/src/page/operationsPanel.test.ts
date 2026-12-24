@@ -98,3 +98,15 @@ test('the frame and its head carry the vessel’s name and planet as text, and t
   assert.deepEqual([workedBy(MENU), workedBy({ ...MENU, touch: true, pad: true })], ['keys', 'touch']);
   assert.match(frame, /data-reduced-motion/);
 });
+
+test('a piece that is owned can be put in any of the four places, and one that is not says to unlock it', () => {
+  const own = { ...MENU, ordnance: { beam: 1 }, brought: ['gatling', 'beam', 'strike', 'boost'] };
+  const beam = ordnanceDetail(own, piece('beam'));
+  assert.equal(beam.match(/class="opBring"/g)?.length, 4);
+  assert.match(beam, /id="opBring1" data-place="1" aria-pressed="true" aria-label="Place 2, Tactical Beam">/);
+  assert.match(beam, /aria-label="Place 1, [^"]*\. Put Tactical Beam here"/);
+  assert.match(beam, /3 calls/);
+  const locked = ordnanceDetail(own, piece('railcannon'));
+  assert.equal(locked.match(/class="opBring"[^>]*aria-disabled="true"/g)?.length, 4);
+  assert.match(locked, /Unlock it to bring it/);
+});

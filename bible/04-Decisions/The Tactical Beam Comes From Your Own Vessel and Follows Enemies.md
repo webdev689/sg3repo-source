@@ -72,9 +72,9 @@ Each is the owner's to change. They are what the Tactical Beam's private page on
 | Against the others | The Artillery Strike hits one place hard, at once. The Strafing Run clears a straight lane. The Beam is slower to kill a crowd, but it goes to them |
 | The reference | The page as it stands on 24 December, its source beside it |
 
-What the game has of this already and what has to be built is in [[What the Tactical Beam Still Needs Settled]].
+It is in the game ([[Ordnance]]). What that left to choose is in [[What the Strikes Still Need Settled]].
 
 Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
 [[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
 [[Each Ordnance Is Developed Before Any Is Integrated]], [[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]],
-[[What the Tactical Beam Still Needs Settled]]
+[[What the Strikes Still Need Settled]]

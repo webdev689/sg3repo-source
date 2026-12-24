@@ -66,9 +66,9 @@ Each is the owner's to change. They are what the Strafing Run's private page on 
 | Against the Artillery Strike | The Artillery Strike is one blast that also breaks cover. The Strafing Run is long and thin, and cover stops its rounds until it breaks |
 | The reference | The page as it stands on 24 December, its source beside it |
 
-What the game has of this already and what has to be built is in [[What the Strafing Run Still Needs Settled]].
+It is in the game ([[Ordnance]]). What that left to choose is in [[What the Strikes Still Need Settled]].
 
 Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
 [[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
 [[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
-[[Each Ordnance Is Developed Before Any Is Integrated]], [[What the Strafing Run Still Needs Settled]]
+[[Each Ordnance Is Developed Before Any Is Integrated]], [[What the Strikes Still Need Settled]]
