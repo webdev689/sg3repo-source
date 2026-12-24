@@ -7,6 +7,7 @@ import type { ArmoryChoice, ArmoryState, BladeState, Foundry } from '../../../sh
 
 import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import type { MissionEnemy, Volley } from './enemies.ts';
+import type { MotorState } from './vehicles.ts';
 import { exportsUnlike, takeOut } from '../../../shared/doors.ts';
 
 /** A step of the mission, in the order the rules list them. */
@@ -35,7 +36,10 @@ export type Step =
   | 'pad'
   | 'siege'
   | 'strafe'
-  | 'extract'
+  | 'repair'
+  | 'chase'
+  | 'tank'
+  | 'axis'
   | 'transit'
   | 'commission'
   | 'boarding'
@@ -286,7 +290,7 @@ export interface LandState {
   }[];
 }
 
-export interface MissionState {
+export interface MissionState extends MotorState {
   readonly land?: LandState;
   readonly hold?: HoldState;
   /** What blasts have dug out of the open ground. */

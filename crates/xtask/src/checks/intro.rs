@@ -9,11 +9,11 @@ use super::size::is_test_file;
 
 /// The intro's own files. In the rules: the table of its steps, its script and the moments the script plays, its
 /// map (the wreck's walls and passages, and where the player may stand), its objectives (the buses, the recorders and
-/// the relays), its scripted fights and rescue (the first contact and the first recovery), and the scripted pilot
-/// that flies it. On the page: the table of its steps, its objectives, its dialogue and its score, its map's orders and
-/// guidance, its props (the wreck's, the stations' and the vault's), its first contact, its first recovery, and the
-/// sound of its opening flight and of its siege.
-const INTRO: [&str; 35] = [
+/// the relays), its scripted fights and rescue (the first contact and the first recovery), its finale, and the
+/// scripted pilot that flies it. On the page: the table of its steps, its objectives, its dialogue and its score, its
+/// map's orders and guidance, its props (the wreck's, the stations' and the vault's), its first contact, its first
+/// recovery, its last film, and the sound of its opening flight and of its siege.
+const INTRO: [&str; 37] = [
     "crates/mission/src/tables.rs",
     "crates/mission/src/steps.rs",
     "crates/mission/src/intro_actions.rs",
@@ -24,7 +24,9 @@ const INTRO: [&str; 35] = [
     "crates/mission/src/route.rs",
     "crates/mission/src/contact.rs",
     "crates/mission/src/rescue.rs",
+    "crates/mission/src/finale.rs",
     "crates/mission/src/agreement.rs",
+    "crates/mission/src/agreement/finale.rs",
     "client/src/rules/mission.ts",
     "client/src/platform/introStage.ts",
     "client/src/page/introObjective.ts",

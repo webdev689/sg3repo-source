@@ -144,7 +144,8 @@ function cropped(farm: XZ & { angle: number; seed: number }, x: number, z: numbe
 }
 
 /** One corner of open ground, lit by the slope of the land round it, so no triangle shows an edge of its own. */
-function soil(colour: number, dx: number, dz: number, shade = 1): Soil {
+/** Ground of `colour` on this slope, lit, with how bare it is and how squarely it faces the sun. */
+export function soil(colour: number, dx: number, dz: number, shade = 1): Soil {
   const l = Math.hypot(dx, 1, dz),
     [nx, ny, nz] = [-dx / l, 1 / l, -dz / l];
   const k = (0.76 + ny * 0.32 + Math.abs(nz) * 0.13 + Math.abs(nx * 0.14 + nz * 0.11 + ny * 0.05)) * shade;

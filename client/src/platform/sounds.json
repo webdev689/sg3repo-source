@@ -1082,6 +1082,346 @@
         "heard": -25.6
       }
     },
+    "Vehicles": {
+      "drive.motor": {
+        "use": "A vehicle's motor, for as long as it runs",
+        "recording": "panther.drive",
+        "level": -5.48,
+        "heard": -31
+      },
+      "drive.ground": {
+        "use": "The road under a moving vehicle",
+        "recording": "panther.tyres",
+        "level": -6.28,
+        "heard": -34
+      },
+      "drive.brake": {
+        "use": "A vehicle braking to a stop",
+        "recording": "panther.skid",
+        "rate": 0.86,
+        "level": -2.58,
+        "gap": 1,
+        "rank": 3,
+        "heard": -29,
+        "hits": 0.35
+      },
+      "engineStart": {
+        "use": "The Panther you mended starts",
+        "recording": "panther.cockpit",
+        "level": 5.62,
+        "gap": 2,
+        "rank": 5,
+        "ducks": 0.6,
+        "far": true,
+        "heard": -24
+      },
+      "engineFails": {
+        "use": "Your Panther loses power",
+        "recording": "vent",
+        "rate": 0.7,
+        "level": 0.12,
+        "gap": 2,
+        "rank": 6,
+        "ducks": 0.7,
+        "heard": -22
+      },
+      "board": {
+        "use": "Climbing into or out of the Panther",
+        "recording": "panther.door",
+        "level": 2.72,
+        "gap": 0.8,
+        "rank": 4,
+        "heard": -25
+      },
+      "turretShot": {
+        "use": "Your turret firing",
+        "recording": "heavy",
+        "rate": 1.12,
+        "level": 4.02,
+        "stray": 0.035,
+        "rank": 3,
+        "lifts": true,
+        "heard": -26.5
+      },
+      "turretHot": {
+        "use": "Your turret overheats",
+        "recording": "vent",
+        "level": -0.68,
+        "gap": 0.6,
+        "rank": 5,
+        "heard": -23.5
+      },
+      "hullHit": {
+        "use": "Your rounds on a vehicle",
+        "recording": "panther.hit.steel",
+        "level": 4.82,
+        "gap": 0.06,
+        "stray": 0.09,
+        "rank": 1,
+        "lifts": true,
+        "far": true,
+        "heard": -30
+      },
+      "hullGuard": {
+        "use": "Your rounds glancing off closed armor",
+        "recording": "ricochet",
+        "level": -3.18,
+        "gap": 0.07,
+        "stray": 0.1,
+        "rank": 1,
+        "far": true,
+        "heard": -31.5
+      },
+      "spoiled": {
+        "use": "You stop a vehicle before it fires",
+        "recording": "panther.collapse",
+        "rate": 1.2,
+        "level": 9.62,
+        "gap": 0.3,
+        "rank": 5,
+        "lifts": true,
+        "far": true,
+        "heard": -23.5
+      },
+      "wreck": {
+        "use": "A vehicle destroyed",
+        "recording": "blast.near",
+        "rate": 0.86,
+        "level": 8.22,
+        "gap": 0.12,
+        "rank": 7,
+        "lifts": true,
+        "ducks": 0.7,
+        "far": true,
+        "heard": -20.5
+      },
+      "shellBurst": {
+        "use": "A tank shell landing near you",
+        "recording": "fragBurst",
+        "rate": 0.9,
+        "level": 5.12,
+        "gap": 0.12,
+        "rank": 6,
+        "lifts": true,
+        "ducks": 0.4,
+        "far": true,
+        "heard": -20.5
+      },
+      "dropCall": {
+        "use": "A vehicle falling from orbit",
+        "recording": "flyby",
+        "rate": 1.2,
+        "level": 3.92,
+        "gap": 2,
+        "rank": 5,
+        "far": true,
+        "heard": -23,
+        "hits": 1
+      },
+      "dropLand": {
+        "use": "It lands",
+        "recording": "bwSlam",
+        "level": 13.72,
+        "gap": 1,
+        "rank": 7,
+        "lifts": true,
+        "ducks": 0.8,
+        "far": true,
+        "heard": -20
+      },
+      "tankWake": {
+        "use": "The Meerkat starts up",
+        "recording": "hull.hatchDrag",
+        "rate": 0.8,
+        "level": 6.42,
+        "gap": 2,
+        "rank": 5,
+        "far": true,
+        "heard": -23
+      },
+      "ram": {
+        "use": "A Panther rams yours",
+        "recording": "panther.ram.generic",
+        "level": 11.42,
+        "gap": 0.4,
+        "rank": 6,
+        "lifts": true,
+        "ducks": 0.4,
+        "far": true,
+        "heard": -21.5
+      },
+      "raiderRev": {
+        "use": "A Panther comes at you",
+        "recording": "panther.skid",
+        "rate": 1.15,
+        "level": -2.38,
+        "gap": 0.8,
+        "rank": 3,
+        "far": true,
+        "heard": -28,
+        "hits": 0.3
+      },
+      "raiderLay": {
+        "use": "A Panther's gun has you: about to fire",
+        "recording": "beacon.lock",
+        "rate": 0.8,
+        "level": -0.68,
+        "gap": 0.3,
+        "rank": 5,
+        "far": true,
+        "heard": -25.5
+      },
+      "tankLay": {
+        "use": "The Meerkat's cannon has you: about to fire",
+        "recording": "flickerCharge",
+        "rate": 0.8,
+        "level": 7.22,
+        "gap": 0.6,
+        "rank": 6,
+        "far": true,
+        "stoppedBy": ["spoiled", "wreck", "cannon"],
+        "heard": -23,
+        "hits": 0.45
+      },
+      "raiderShot": {
+        "use": "A Panther's gun firing at you",
+        "recording": "panther.shell",
+        "rate": 1.5,
+        "level": 1.12,
+        "gap": 0.06,
+        "stray": 0.05,
+        "rank": 2,
+        "lifts": true,
+        "far": true,
+        "heard": -28.5
+      },
+      "cannon": {
+        "use": "The Meerkat's cannon",
+        "recording": "panther.shell",
+        "rate": 0.72,
+        "level": 8.62,
+        "gap": 0.4,
+        "rank": 7,
+        "lifts": true,
+        "ducks": 0.6,
+        "far": true,
+        "heard": -20
+      },
+      "breechShut": {
+        "use": "The Meerkat's breech shuts",
+        "recording": "hull.doorHit2",
+        "level": 2.92,
+        "gap": 0.4,
+        "rank": 4,
+        "far": true,
+        "heard": -26
+      },
+      "arrive": {
+        "use": "A recruit comes through the ring",
+        "recording": "warp",
+        "rate": 1.3,
+        "level": 1.52,
+        "gap": 0.2,
+        "rank": 4,
+        "far": true,
+        "heard": -25
+      },
+      "allyShot": {
+        "use": "A recruit firing",
+        "recording": "ballistic",
+        "level": -1.58,
+        "gap": 0.065,
+        "stray": 0.04,
+        "rank": 1,
+        "lifts": true,
+        "far": true,
+        "heard": -32.7
+      }
+    },
+    "The Axis": {
+      "ring.wake": {
+        "use": "The transmat ring powering up",
+        "recording": "panther.relay",
+        "rate": 0.72,
+        "level": -3.48,
+        "gap": 0.4,
+        "rank": 4,
+        "heard": -28
+      },
+      "ring.hold": {
+        "use": "The ring's hum while it holds",
+        "recording": "hum",
+        "rate": 1.5,
+        "level": -6.48,
+        "heard": -33
+      },
+      "axis.wake": {
+        "use": "The sky opens",
+        "recording": "awakening",
+        "rate": 0.7,
+        "level": 8.52,
+        "gap": 4,
+        "rank": 7,
+        "heard": -22,
+        "hits": 0.55
+      },
+      "axis.open": {
+        "use": "The Axis opens",
+        "recording": "roar",
+        "rate": 0.42,
+        "level": 4.82,
+        "gap": 4,
+        "rank": 8,
+        "heard": -20.5,
+        "hits": 0.45
+      },
+      "axis.charge": {
+        "use": "The Axis gathers itself to strike",
+        "recording": "flickerCharge",
+        "rate": 0.38,
+        "level": 11.22,
+        "gap": 4,
+        "rank": 8,
+        "heard": -20,
+        "hits": 0.9
+      },
+      "axis.strike": {
+        "use": "The Axis strikes, heard across the land",
+        "recording": "blast.near",
+        "rate": 0.5,
+        "level": 13.42,
+        "gap": 4,
+        "rank": 8,
+        "heard": -16.5
+      },
+      "axis.crystal": {
+        "use": "The ground turning to crystal",
+        "recording": "hull.looseGlass",
+        "rate": 0.7,
+        "level": 3.82,
+        "gap": 0.2,
+        "rank": 6,
+        "heard": -24
+      },
+      "axis.flesh": {
+        "use": "The ground turning to flesh",
+        "recording": "rupture",
+        "rate": 0.62,
+        "level": 6.62,
+        "gap": 0.2,
+        "rank": 7,
+        "heard": -22
+      },
+      "axis.deep": { "use": "The Axis overhead", "recording": "hum", "level": 2.72, "heard": -24 },
+      "axis.throat": { "use": "The Axis's voice", "recording": "thruster", "rate": 0.5, "level": 1.92, "heard": -25 },
+      "axis.wave": {
+        "use": "Its wave crossing the land",
+        "recording": "rock",
+        "rate": 0.8,
+        "level": 11.22,
+        "heard": -18
+      }
+    },
     "The film, the flats and the ride home": {
       "flyby": {
         "use": "A ship passing in the opening crossing",
@@ -1285,6 +1625,14 @@
       "level": -13.6,
       "fight": true
     },
+    "meerkat": {
+      "use": "The Meerkat on your tail",
+      "room": "flats",
+      "piece": "album/bulwark",
+      "level": -13.4,
+      "fight": true
+    },
+    "axis": { "use": "The Axis overhead: no music, only the wind", "room": "flats", "plays": "room", "fade": 1.6 },
     "arrival": { "use": "The ride home", "room": "bridge", "piece": "album/arrival", "level": -9.36 },
     "vessel": { "use": "Aboard the Iron Vow", "room": "bridge", "piece": "music/vessel", "level": -11.76, "beat": 0.8 },
     "aftermath": { "use": "Meeting Venn aboard", "room": "bridge", "piece": "album/aftermath", "level": -10.27 }

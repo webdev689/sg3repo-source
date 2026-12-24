@@ -27,6 +27,7 @@ import { hud } from './hud.ts';
 import { orbitalLayout } from './quickOrbitals.ts';
 import { abs, clamp, ease, lostTeam } from './shared.ts';
 import { touchHud } from './touch.ts';
+import { axisFades } from './axisFilm.ts';
 import { Vault } from './vault.ts';
 import { paintWorld } from './world.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -118,7 +119,7 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
       center,
       size,
       compact: stage.boss,
-      anchor: edge.t + (stage.boss ? 119 : run.hold ? 75 : 56),
+      anchor: edge.t + (stage.boss ? 119 : run.hold || stage.mounted ? 75 : 56),
       above: false,
     };
   }
@@ -251,7 +252,7 @@ export function paint(frame: Frame): Shown {
     if (bridgeScene) fade(1 - ease(u / 0.32));
     else fade(1 - u * 0.79, '#daf5eb');
   }
-  if (s === 'survey' || s === 'descent' || s === 'wake' || s === 'emerge' || stageOf(s).inPerson) {
+  if (s === 'survey' || s === 'descent' || s === 'wake' || s === 'emerge' || s === 'axis' || stageOf(s).inPerson) {
     rect(0, 0, edge.w, 23, '#04080c');
     rect(0, edge.h - 23, edge.w, 23, '#04080c');
   }
@@ -281,6 +282,9 @@ export function paint(frame: Frame): Shown {
   }
   if (s === 'history' && !bridgeScene) fade(0.38);
   if (s === 'emerge') fade(1 - ease(u / 2.72), '#fff6df');
+  // Everyone climbs aboard in the dark.
+  if (s === 'chase') fade(1 - u / 0.8);
+  if (s === 'axis') axisFades(u);
   if (s === 'transit') fade(ease(u / 2), '#daf5eb');
   if (s === 'awaken') Vault.intro(u);
   if (s === 'exit' && run.host[0]?.kind === 'bulwark' && u < 1.2) Vault.meter(run.host[0], 1, u);

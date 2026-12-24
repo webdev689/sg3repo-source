@@ -54,9 +54,8 @@ fn only_successful_extraction_deposits_the_haul_and_boarding_does_not_repeat_it(
     assert!(file.collect(11, Kind::Credits, 0, 19));
     assert!(file.collect(12, Kind::Alloy, 0, 3));
     let mut run = Run::new(file, None, Options::default(), 7);
-    run.start(Step::Extract);
-    run.player.z = -101.0;
-    run.command(Command::Use);
+    run.start(Step::Axis);
+    run.command(Command::Skip);
     assert_eq!(run.step, Step::Transit);
     assert_eq!(run.saved.as_ref().unwrap().haul.bank.credits, 26);
     run.step_by(2.35, &Held::default());

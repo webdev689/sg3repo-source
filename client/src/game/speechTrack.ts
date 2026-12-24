@@ -9,6 +9,8 @@ import { stageOf } from '../platform/introStage.ts';
 type Command = Extract<ScoreCommand, { kind: 'blurb' }>;
 
 const team = ['Iles', 'Okafor', 'Reyes'];
+/** The soldiers sent down, who speak from beside the player. */
+const recruits = ['Kovac', 'Adair', 'Moss'];
 
 /** Keep a speaker's voice across radio calls, recovered tags and recorder labels. */
 function voice(run: MissionState, caption: Performed): BlurbLine | null {
@@ -23,7 +25,7 @@ function voice(run: MissionState, caption: Performed): BlurbLine | null {
     return speaker ? { ...words, speaker, channel: 'recording' } : null;
   }
   if (who === 'Venn' && stageOf(run.step).inPerson) return { ...words, speaker: who, channel: 'near' };
-  if (who === 'You') return { ...words, speaker: who, channel: 'near' };
+  if (who === 'You' || recruits.includes(who)) return { ...words, speaker: who, channel: 'near' };
   // Search Team 04 only speaks live before the channel goes dead.
   if (who === 'Venn' || (stageOf(run.step).squadRadio && team.includes(who)))
     return { ...words, speaker: who, channel: 'radio' };

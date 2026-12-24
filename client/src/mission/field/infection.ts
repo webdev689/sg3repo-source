@@ -5,9 +5,13 @@ import { height } from './ground.ts';
 import { crystal } from './terrain.ts';
 import { abs, cos, R, sin, vein, type V } from './kit.ts';
 
+/** Flesh's four faces: dark and wet, and the paler cords through it. */
+export const scab = ['#411326', '#842233', '#5c162b', '#270f1a'],
+  marrow = ['#a46b58', '#c58c68', '#773d35', '#461924'];
+
 // Split tendrils use connected rings. The three exposed faces alternate
 // iron-black outer bark, a blood-red inner surface and an ivory seam.
-function tendril(g: G, points: readonly Point[], r: number, palette: readonly Colour[]): void {
+export function tendril(g: G, points: readonly Point[], r: number, palette: readonly Colour[]): void {
   let last: V[] | undefined;
   for (let i = 0; i < points.length; i++) {
     const [x, y, z] = points[i]!,
@@ -25,8 +29,6 @@ function tendril(g: G, points: readonly Point[], r: number, palette: readonly Co
 }
 /** The growth over the stalks, along the keel split, through the rupture and at the torsion fracture. */
 export function infection(g: G): void {
-  const scab = ['#411326', '#842233', '#5c162b', '#270f1a'],
-    marrow = ['#a46b58', '#c58c68', '#773d35', '#461924'];
   for (const [x, z, r] of [
     [-64, -223, 14],
     [81, -235, 10],

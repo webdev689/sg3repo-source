@@ -226,11 +226,12 @@ impl Run {
     #[must_use]
     pub fn wall_hit(&self, from: [f64; 3], dir: [f64; 3], end: f64) -> Option<f64> {
         if let Some(land) = &self.land {
-            return land.field.nearest(from, dir, end).map(|(_, length)| length);
+            let solid = land.field.nearest(from, dir, end).map(|(_, length)| length);
+            return self.hull_hit(from, dir, solid.unwrap_or(end)).or(solid);
         }
         let stop = from[2] + dir[2] * end;
         if from[2] < -48. && stop < -48. || self.profile.drill {
-            return None;
+            return self.hull_hit(from, dir, end);
         }
         let mut closest = grade::intercept(from, dir, end);
         if let Some(t) = crate::passages::intercept(from, dir, closest.unwrap_or(end)) {

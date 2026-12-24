@@ -80,7 +80,10 @@ export const recordActions: Readonly<Record<string, string>> = {
   vault: 'The vault',
   exit: 'Outer lock',
   pad: 'Transmat defense',
-  extract: 'Extraction',
+  repair: 'Panther repair',
+  chase: 'The road',
+  tank: 'The Meerkat',
+  axis: 'The second ring',
   orbit: 'Orbit',
 };
 

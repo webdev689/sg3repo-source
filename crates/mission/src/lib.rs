@@ -8,6 +8,7 @@
 extern crate alloc;
 
 pub mod agreement;
+pub mod allies;
 pub mod armory;
 mod blade;
 mod bounds;
@@ -21,6 +22,7 @@ pub mod destruction;
 pub mod events;
 mod extraction;
 mod faction;
+mod finale;
 pub mod fire;
 pub mod flicker;
 pub mod foes;
@@ -39,8 +41,10 @@ pub mod parts;
 pub mod passages;
 pub mod poses;
 pub mod profile;
+pub mod pursuit;
 pub mod rank;
 pub mod refit;
+pub mod repairs;
 pub mod rescue;
 pub mod route;
 pub mod run;
@@ -55,6 +59,7 @@ pub mod tables;
 pub mod tick;
 pub mod traversal;
 pub mod utilities;
+pub mod vehicle;
 mod whole;
 
 pub use events::{Act, Command, Event, Held, Input};

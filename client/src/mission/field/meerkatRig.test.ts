@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { G, Model, Picture, Point } from '../render/g.ts';
+import { gauge } from './meerkatGauge.ts';
+import { SHOES, decodeMeerkat, mountMeerkat, shoes, type MeerkatPose, type MeerkatRig } from './meerkatRig.ts';
+import { move, type Axes } from './pantherRig.ts';
+
+const names = ['hull', 'turret', 'wheelL', 'wheelR', 'sprocketL', 'sprocketR', 'idlerL', 'idlerR', 'link'].concat(
+  ['auto', 'cannon', 'launcher'].flatMap((gun) => ['Kit', 'Mount', 'Gun'].map((part) => gun + part)),
+);
+const rig = Object.fromEntries(names.map((name) => [name, {}])) as MeerkatRig;
+const still: MeerkatPose = {
+  x: 5,
+  y: 2,
+  z: -9,
+  yaw: 0,
+  pitch: 0,
+  roll: 0,
+  left: 0,
+  right: 0,
+  turret: 0,
+  gun: 0,
+  kick: 0,
+};
+
+interface Drawn {
+  axes: Axes;
+  at: Point;
+  tint: Point;
+}
+function drawn(pose: Partial<MeerkatPose>) {
+  const models = new Map<Model, Drawn[]>();
+  const g = {
+    model(mesh: Model, x: Point, y: Point, z: Point, at: Point, tint: Point) {
+      models.set(mesh, [...(models.get(mesh) ?? []), { axes: [x, y, z], at, tint }]);
+    },
+    quad() {},
+  } as unknown as G;
+  const tank = mountMeerkat(g, rig, { ...still, ...pose });
+  return { models, tank };
+}
+const close = (a: Point, b: Point, slack = 1e-9) =>
+  assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < slack, `${String(a)} is not ${String(b)}`);
+
+test('the loader separates the eighteen moving parts on one texture and refuses a damaged mesh', () => {
+  const picture = {} as Picture;
+  const data = new ArrayBuffer(80 + 14 + names.length * 6);
+  const v = new DataView(data);
+  v.setUint32(0, 0x4d4b5431);
+  v.setUint32(4, 1, true);
+  for (let i = 0; i < names.length; i++) v.setUint32(8 + i * 4, 3, true);
+  v.setInt16(80, 8600, true);
+  const meshes = decodeMeerkat(data, picture);
+  assert.deepEqual(Object.keys(meshes), names);
+  for (const mesh of Object.values(meshes)) {
+    assert.equal(mesh.texture, picture);
+    assert.ok(Math.abs(mesh.vertices[0]! - gauge.track) < 1e-6);
+  }
+  v.setUint16(94, 1, true);
+  assert.throws(() => decodeMeerkat(data, picture), /index/);
+  assert.throws(() => decodeMeerkat(data.slice(0, 60), picture), /Meerkat/);
+});
+
+test('the shoes lie evenly round the belt, and those on the ground stand still as the tank rolls forward', () => {
+  const at = shoes(0);
+  assert.equal(at.length, SHOES);
+  const gaps = at.map(([f, y], i) => Math.hypot(f - at[(i + 1) % SHOES]![0], y - at[(i + 1) % SHOES]![1]));
+  // A chord is a little shorter than the bend it spans, never longer than the pitch.
+  assert.ok(Math.max(...gaps) < 0.1082 && Math.min(...gaps) > 0.1);
+  assert.ok(Math.min(...at.map(([, y]) => y)) > 0.02, 'no shoe is driven into the ground');
+  const under = shoes(0.03).filter(([f, y], i) => at[i]![1] < 0.026 && y < 0.026 && Math.abs(f) < 1);
+  assert.ok(under.length > 15);
+  for (const [i, [f, y]] of shoes(0.03).entries()) {
+    if (at[i]![1] < 0.026 && y < 0.026 && Math.abs(at[i]![0]) < 1) assert.ok(Math.abs(at[i]![0] - f - 0.03) < 1e-9);
+  }
+  for (const [i, shoe] of shoes(-0.02).entries())
+    close(shoe, shoes(-0.02 + SHOES * 40 * (7.570761353554268 / SHOES))[i]!);
+});
+
+test('each track turns its own wheels, whose rims meet the ground without slipping', () => {
+  const far = 0.01;
+  const { models } = drawn({ right: far });
+  assert.equal(models.get(rig.link)?.length, SHOES * 2);
+  for (const [mesh, run] of [
+    [rig.wheelL, 0],
+    [rig.wheelR, far],
+  ] as const) {
+    const wheels = models.get(mesh)!;
+    assert.equal(wheels.length, gauge.stations.length);
+    for (const [i, { axes, at }] of wheels.entries()) {
+      const x = mesh === rig.wheelL ? -gauge.track : gauge.track;
+      // The hub is where the belt expects it, and the tread under it moves back as far as the track has run.
+      close(move(axes, [x, gauge.hub, 0], at), [still.x + x, still.y + gauge.hub, still.z - gauge.stations[i]!]);
+      const tread = move(axes, [x, gauge.hub - gauge.wheel - gauge.belt / 2, 0], at);
+      assert.ok(Math.abs(tread[2] - (still.z - gauge.stations[i]!) - run) < 1e-5);
+    }
+  }
+});
+
+test('the gun turns with the turret, rises, recoils along its own barrel and answers with its muzzle', () => {
+  const ahead = drawn({}).tank;
+  close(ahead.muzzle, [still.x, still.y + 1.5, still.z - 2.02]);
+  const right = drawn({ turret: Math.PI / 2 }).tank;
+  close(right.muzzle, [still.x + 2.02 + gauge.ring[2], still.y + 1.5, still.z + gauge.ring[2]]);
+  const up = drawn({ gun: 0.5 });
+  assert.ok(up.tank.muzzle[1] > ahead.muzzle[1] + 0.7);
+  const back = drawn({ gun: 0.5, kick: 1 });
+  const [rest, thrown] = [up, back].map(({ models }) => models.get(rig.cannonGun)![0]!.at) as [Point, Point];
+  close(thrown, move(up.tank.gun, [0, 0, 0.3], rest));
+  assert.deepEqual(back.models.get(rig.cannonMount), up.models.get(rig.cannonMount));
+});
+
+test('each trade carries its own fittings alone, and a wreck is scorched with its gun down', () => {
+  for (const arms of ['auto', 'cannon', 'launcher'] as const) {
+    const { models } = drawn({ arms });
+    const fitted = names.filter((name) => /Kit|Mount|Gun/.test(name) && models.has(rig[name as keyof MeerkatRig]));
+    assert.deepEqual(fitted, [`${arms}Kit`, `${arms}Mount`, `${arms}Gun`]);
+  }
+  const whole = drawn({}).models.get(rig.hull)![0]!.tint;
+  const { models, tank } = drawn({ wrecked: true, gun: 0.4 });
+  assert.ok(models.get(rig.hull)![0]!.tint[0] < whole[0] / 2);
+  assert.ok(tank.muzzle[1] < tank.joint[1]);
+  assert.deepEqual(drawn({ tint: [1, 0, 0] }).models.get(rig.turret)![0]!.tint, [1, 0, 0]);
+});

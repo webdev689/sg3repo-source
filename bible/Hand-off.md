@@ -25,6 +25,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[Sol Court Market Walk]]), with [[Adaptive Navigation]], [[The Armory and the Honorblade]], the interface UI 01 to
   09, Hale's rescue and the relay battle. The wreck's four long walks have their own set pieces, the lost squad's trail
   and new lines ([[The Intro Gets a Full Pass, as Claude's Own]]).
+- **The intro's finale** ([[The Intro's Finale]]): after the relay fight the player mends a Panther with three recruits,
+  works its turret against Dorset's Panthers and a Meerkat, and is the only one the ring brings home from the Axis. It
+  runs on [[Vehicles]], shared rules that any mission can use.
 - **Four commander slots, chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, pledge,
   title and banner glyph. [[Foundry Pledges Belong to Commander Creation]]. The opening's film always plays
   ([[The Opening Film Always Plays]]).
@@ -100,9 +103,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[What Strafe Still Needs Settled]]). The owner then moved on to what the player carries: the Ordnance Pack, which
   alone refills ordnance weapons, and the Flamethrower are on one private page for the owner to try
   ([[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
-  [[What the Flamethrower Still Needs Settled]]). None of these is in the game yet. How they go in is talked through
-  once all are developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to
-  be built for it, and [[Vehicles Come Down From Orbit as the Meerkat Does]].
+  [[What the Flamethrower Still Needs Settled]]). The Panther and the Meerkat are in the intro's finale, though no
+  player calls one down or drives one yet; none of the others is in the game. How they go in is talked through once all
+  are developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to be built
+  for it, and [[Vehicles Come Down From Orbit as the Meerkat Does]].
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
@@ -116,8 +120,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   recruit and sell online, where a bought outfit opens the next time the player joins. The Tailor sells no headwear yet
   ([[Headwear Is N-A Until Some Is Purchased]]). Until the room pairs helpers with casualties, `rules::recovery` lets
   one helper hold two recoveries.
-- **What the field utilities still need from the room**: a stock of Ammo Crates and machines the Repair Tool can mend;
-  then the slot carries them too.
+- **What the field utilities still need from the room**: a stock of Ammo Crates; then the slot carries them too.
 - **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
   item texts still name the Hollow Orbit's places.
@@ -152,6 +155,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
+- The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
+  and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its 36
+  new sounds, which are measured and not yet heard by the owner.
 - Two people in Sol Court, aboard one vessel or in orbit, from two homes: tried with real pages and scripted
   players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the

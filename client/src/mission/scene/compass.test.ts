@@ -203,10 +203,9 @@ test('a staged relay guard holds back the transmat bearing without disclosing a 
   assert.equal(navigation(run).ready, true);
   run.step = 'strafe';
   assert.equal(navigation(run).ready, false);
-  run.step = 'extract';
-  assert.equal(navigation(run).ready, false);
-  run.p.x = 2.3;
-  assert.equal(navigation(run).ready, true);
+  // In the yard the pin is on what the repair needs next: the ring's tool, and then the Panther it mends.
+  run.step = 'repair';
+  assert.equal(navigation(run).waypoints.length, 1);
 });
 
 test('the rescue map replaces the intake compass until the helper is free', () => {

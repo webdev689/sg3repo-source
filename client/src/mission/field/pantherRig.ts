@@ -2,26 +2,35 @@
 // original light bake. Wheels, traversing mount and barrel use separate poses.
 import { artAt } from '../../platform/art.ts';
 import type { G, Model, Picture, Point } from '../render/g.ts';
-import { cos, rgba, sin, type V } from './kit.ts';
+import { armour } from './armour.ts';
+import { cos, sin, type V } from './kit.ts';
 
 const parts = ['hull', 'turret', 'barrel', 'fl', 'fr', 'rl', 'rr'] as const;
 type Part = (typeof parts)[number];
 export type PantherRig = Record<Part, Model>;
 
-export function decodePanther(data: ArrayBuffer, texture: Picture): PantherRig {
+/** A packed vehicle's moving parts, each a model of its own on the one `texture`. */
+export function decodeVehicle<P extends string>(
+  name: string,
+  mark: number,
+  parts: readonly P[],
+  data: ArrayBuffer,
+  texture: Picture,
+): Record<P, Model> {
   const view = new DataView(data);
-  if (data.byteLength < 36 || view.getUint32(0) !== 0x504e3133) throw new Error('Expected Panther v13');
+  const head = 8 + parts.length * 4;
+  if (data.byteLength < head || view.getUint32(0) !== mark) throw new Error('Expected ' + name);
   const count = view.getUint32(4, true);
-  let at = 36 + count * 14;
-  const rig = {} as PantherRig;
+  let at = head + count * 14;
+  const rig = {} as Record<P, Model>;
   for (const [i, id] of parts.entries()) {
     const n = view.getUint32(8 + i * 4, true);
-    if (!n || n % 3 || at + n * 2 > data.byteLength) throw new Error('Invalid Panther ' + id);
+    if (!n || n % 3 || at + n * 2 > data.byteLength) throw new Error('Invalid ' + name + ' ' + id);
     const vertices = new Float32Array(n * 8);
     for (let j = 0; j < vertices.length; j += 8, at += 2) {
       const ix = view.getUint16(at, true);
-      if (ix >= count) throw new Error('Invalid Panther index');
-      const pos = 36 + ix * 14;
+      if (ix >= count) throw new Error('Invalid ' + name + ' index');
+      const pos = head + ix * 14;
       const kind = view.getUint8(pos + 13);
       for (let k = 0; k < 3; k++) vertices[j + k] = view.getInt16(pos + 2 * k, true) * 0.0001;
       if (kind === 2) {
@@ -38,22 +47,17 @@ export function decodePanther(data: ArrayBuffer, texture: Picture): PantherRig {
     }
     rig[id] = { vertices, texture };
   }
-  if (at !== data.byteLength) throw new Error('Unexpected Panther data');
+  if (at !== data.byteLength) throw new Error('Unexpected ' + name + ' data');
   return rig;
 }
 
+export const decodePanther = (data: ArrayBuffer, texture: Picture): PantherRig =>
+  decodeVehicle('Panther v13', 0x504e3133, parts, data, texture);
+
 export async function loadPanther(): Promise<PantherRig> {
-  const [skin, hull] = await Promise.all([fetch(artAt('mission/field/armour')), fetch(artAt('mission/field/panther'))]);
-  if (!skin.ok || !hull.ok) throw new Error('Panther exterior missing');
-  const [image, data] = await Promise.all([skin.blob().then((blob) => createImageBitmap(blob)), hull.arrayBuffer()]);
-  const texture = rgba(image.width, image.height);
-  const ctx = texture.getContext('2d')!;
-  ctx.drawImage(image, 0, 0);
-  image.close();
-  // The untouched border texel lets the glazing share the body pass.
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 1, 1);
-  return decodePanther(data, texture);
+  const [texture, hull] = await Promise.all([armour(), fetch(artAt('mission/field/panther'))]);
+  if (!hull.ok) throw new Error('Panther exterior missing');
+  return decodePanther(await hull.arrayBuffer(), texture);
 }
 
 export type Axes = readonly [Point, Point, Point];

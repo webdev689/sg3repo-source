@@ -171,19 +171,19 @@ fn checkpoint_retry_restores_guards_and_both_routes_without_inheriting_the_old_t
 }
 
 #[test]
-fn each_starter_can_reach_extraction_after_the_surface_checkpoint() {
+fn each_starter_can_clear_the_yard_after_the_surface_checkpoint() {
     for gun in FACTION_KEYS {
         let mut pilot = Pilot::new();
         pilot.run.profile.starter = Some(gun);
         pilot.run.start(Step::Pad);
         for _ in 0..180 * 60 {
-            if pilot.run.step == Step::Extract || pilot.run.dead {
+            if pilot.run.step == Step::Repair || pilot.run.dead {
                 break;
             }
             assert!(pilot.fly());
             let _ = pilot.run.drain();
         }
-        assert_eq!(pilot.run.step, Step::Extract, "stranded with {gun:?}");
+        assert_eq!(pilot.run.step, Step::Repair, "stranded with {gun:?}");
         assert_eq!(pilot.run.kills, 128, "unresolved soldiers with {gun:?}");
         assert!(pilot.run.host.iter().all(|foe| foe.kind == Kind::Soldier && foe.hp <= 0.));
     }
@@ -240,7 +240,7 @@ fn fletcher_hits_the_panthers_and_every_runner_even_with_all_three_waves_alive()
     assert!(state.contains(r#""fall":"gib""#));
     assert!(state.contains(r#""fall":"blast""#));
     rig.ticks(120, IDLE);
-    assert_eq!(rig.run.step, Step::Extract);
+    assert_eq!(rig.run.step, Step::Repair);
     assert_eq!(rig.run.fletcher.as_slice(), &fixed);
     rig.start(Step::Pad);
     assert!(rig.run.fletcher.is_empty());

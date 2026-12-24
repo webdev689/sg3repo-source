@@ -66,8 +66,16 @@ fn extract() -> Rig {
     .expect("valid extract checkpoint");
     let soldier = normalize(&raw).expect("valid extract checkpoint");
     let mut rig = Rig { run: Run::new(soldier, None, PLAIN, SEED), log: Log::default() };
-    rig.start(Step::Extract);
+    assert_eq!(rig.run.profile.save, Step::Repair, "a save from when the ring itself went home");
+    rig.start(Step::Axis);
     rig
+}
+
+/// The film of the Axis ends as its last frame would end it: in the ring's flash.
+fn go_home(rig: &mut Rig) {
+    assert_eq!(rig.run.step, Step::Axis);
+    rig.command(Command::Skip);
+    assert_eq!(rig.run.step, Step::Transit);
 }
 
 fn resume(rig: &mut Rig, step: Step) {
@@ -85,14 +93,10 @@ fn resume(rig: &mut Rig, step: Step) {
 #[test]
 fn losing_the_connection_during_the_transmit_flash_resumes_at_registration() {
     let mut rig = extract();
-    rig.command(Command::Use);
-    assert_eq!(rig.run.step, Step::Extract, "activation outside the ring");
     let on_pad = rig.log.last_save();
     assert_eq!(on_pad.haul.bank.credits, 20);
     assert_eq!(on_pad.haul.field.credits, 17);
-    rig.run.player.z = -101.;
-    rig.command(Command::Use);
-    assert_eq!(rig.run.step, Step::Transit);
+    go_home(&mut rig);
     let committed = rig.log.last_save();
     assert_eq!(committed.save, Step::Commission);
     assert_eq!(committed.haul.bank.credits, 37);
@@ -110,9 +114,7 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
     let gun = rig.run.profile.armory;
     rig.act(&vessel);
     assert!(rig.run.profile.intro.as_ref().expect("expedition").vessel.is_empty());
-    rig.run.player.z = -101.;
-    rig.command(Command::Use);
-    assert_eq!(rig.run.step, Step::Transit);
+    go_home(&mut rig);
     let committed = rig.log.saves.len();
     rig.until(2.5, IDLE, |run| run.step == Step::Commission);
     assert_eq!(rig.log.saves.len(), committed);
@@ -182,8 +184,7 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
 #[test]
 fn every_hull_color_and_pattern_survives_input_and_save_restoration() {
     let mut rig = extract();
-    rig.run.player.z = -101.;
-    rig.command(Command::Use);
+    go_home(&mut rig);
     rig.until(2.5, IDLE, |run| run.step == Step::Commission);
     rig.act(&Act::Commission { name: "Moth".into(), livery: 0 });
     let mut file = rig.log.last_save();
@@ -420,8 +421,7 @@ fn pledge_input(fields: &str) -> Option<Input> {
 
 fn before_pledge() -> Rig {
     let mut rig = extract();
-    rig.run.player.z = -101.;
-    rig.command(Command::Use);
+    go_home(&mut rig);
     rig.until(2.5, IDLE, |run| run.step == Step::Commission);
     rig.act(&Act::Commission { name: "Lodestar".into(), livery: 25 });
     rig.command(Command::Skip);

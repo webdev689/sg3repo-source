@@ -61,11 +61,10 @@ export function sector(z: number, drill: boolean) {
  * During Fletcher's pass guide the player to that same circle without
  * prompting a Use command that commands.rs would ignore. */
 export const ringZ = -101;
-export const ringRadius = (step: Step) => (step === 'strafe' || step === 'extract' ? 2.38 : 3.45);
-export function ringOrder(step: Step, distance: number, recovery = false) {
+export const ringRadius = (step: Step) => (step === 'strafe' ? 2.38 : 3.45);
+export function ringOrder(step: Step, distance: number) {
   const inside = distance < ringRadius(step);
   if (step === 'strafe') return inside ? 'Hold at the ring' : 'Return to the ring';
-  if (step === 'extract') return inside ? (recovery ? 'Transmit to orbit' : 'Board Iron Vow') : 'Step into the ring';
   return step === 'siege' ? 'Defend the transmat' : 'Power the transmat';
 }
 
@@ -100,17 +99,12 @@ export function roadCall(age: number, p: { x: number; z: number; yaw: number }) 
 /** Freeze the same instruction on the wrist and in the pause snapshot.
  * Crossing the inner ring changes the verb, never the strike countdown. */
 export function transmatGuide(
-  {
-    step,
-    age,
-    p,
-    profile,
-  }: { profile?: { intro?: unknown }; step: Step; age: number; p: { x: number; z: number; yaw: number } },
+  { step, age, p }: { step: Step; age: number; p: { x: number; z: number; yaw: number } },
   touch: boolean,
   pad: boolean,
 ) {
   const distance = Math.hypot(p.x, p.z - ringZ);
-  const order = ringOrder(step, distance, !!profile?.intro);
+  const order = ringOrder(step, distance);
   const inside = distance < ringRadius(step);
   if (step === 'siege')
     return { order, action: roadCall(age, p), hint: 'Fletcher in ' + fieldClock(step, age).seconds + ' s.' };
@@ -121,8 +115,7 @@ export function transmatGuide(
       hint: 'Ring live in ' + fieldClock(step, age).seconds + ' s.',
     };
   const key = touch ? 'Tap Use' : pad ? 'Press A' : 'Press E';
-  const action =
-    key + (step === 'extract' ? (profile?.intro ? ' to transmit.' : ' to board Iron Vow.') : ' to start charging.');
+  const action = key + ' to start charging.';
   return { order, action: inside ? action : 'Move into the blue ring.', hint: inside ? '' : action };
 }
 

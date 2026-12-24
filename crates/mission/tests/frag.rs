@@ -284,7 +284,9 @@ fn a_frag_released_into_a_fatal_hit_leaves_nothing_live_at_the_checkpoint() {
 
 #[test]
 fn no_frag_is_drawn_where_the_step_forbids_it() {
-    for blocked in [Step::Title, Step::Search, Step::Throw, Step::Awaken, Step::Exit, Step::Extract, Step::Orbit] {
+    for blocked in
+        [Step::Title, Step::Search, Step::Throw, Step::Awaken, Step::Exit, Step::Chase, Step::Axis, Step::Orbit]
+    {
         let mut rig = start(Step::Breach, None);
         rig.run.step = blocked;
         rig.run.stage = blocked.stage();

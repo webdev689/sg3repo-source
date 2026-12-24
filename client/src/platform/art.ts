@@ -99,6 +99,7 @@ export const ART = {
   'fonts/dm-mono-licence': ['opening/fonts/OFL-DMMono.txt', '2bada5ea45c3c63b7f1ea1f88ce9672c9e4f0c42b2c3b7378949084fe55a3066', 4484],
   'mission/field/herbarium': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/field/herbarium.png', '4929142b59a64269c5554e863241e8460644c3daebfb2b2d52a81ca4735fae5b', 185738],
   'mission/field/armour': ['vehicle/valley/assets/truck/panther.png', '66274b6a5d6068611a3ed8e3e4cd6f296969322532b71fabc713a5744f29b98d', 384510],
+  'mission/field/meerkat': ['derived/meerkat/exterior.bin', 'cbac8d9838b4a3eb6c7235a1be0a927642450579cf8d8803fb2892064c9ee1fd', 642820],
   'mission/field/panther': ['derived/panther/exterior.bin', '419581b1f5ba993316ab5c35ddcc18a519e00f84abd0383b095fc0409ad8a750', 830246],
   'mission/field/convoy': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/field/convoy.png', 'bb46aa687fff70570dcc1709765aef4e6a17effc48684f5d294a17f280fc4029', 227210],
   'mission/crew/native': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/crew/native.png', '9996c4426a450715cfd0d1a83d24db0cecb5ad14a4b450a7cf17804f8499e2e9', 80926],
