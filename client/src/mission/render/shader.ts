@@ -5,6 +5,8 @@
 // `gl_FragCoord` counts it, where WebGPU counts from the top. On a screen of another shape than 16∶9 the projection
 // is narrowed by `zoomX` and `zoomY` (`zoom` in `geometry.ts`), and the sky's rays widened to match; both are 1 at
 // 16∶9.
+import { ACTOR_SHADOW } from '../../gpu/actorShadow.ts';
+import { MISSION_CONTACT, MISSION_SHADOW } from '../../gpu/missionShadow.ts';
 import { receiveLight } from './fieldShadows.ts';
 import { LUNAR_SKY } from '../../gpu/celestial.ts';
 import { SURFACE } from '../../gpu/surface.ts';
@@ -47,6 +49,7 @@ export const AT = {
   gallery: 59,
   sunX: 60,
   sunZ: 61,
+  hasActors: 62,
 } as const;
 
 /** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`) and every
@@ -69,13 +72,14 @@ struct Frame {
   seedA: vec3f, lightning: f32,
   seedB: vec3f, holdWeather: f32,
   wave: vec3f, gallery:f32,
-  sunX:f32,sunZ:f32,
+  sunX:f32,sunZ:f32,hasActors:f32,
 }
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var blended: sampler;
 override mode: i32;
-${shadows ? receiveLight : ''}
+${ACTOR_SHADOW}${MISSION_CONTACT}
+${shadows ? receiveLight : MISSION_SHADOW}
 
 struct Varyings {
   @builtin(position) position: vec4f,
@@ -191,6 +195,7 @@ const WHOLE: u32 = 15u;
  let skyTime=frame.skyTime; let farZ=frame.farZ; let scale=frame.scale; let day=frame.day; let vault=frame.vault;
  let pigment=at.pigment; let uv=at.uv; let world=at.world;
  // The metres one screen pixel spans here: a pattern finer than that fades to its mean, or it crawls as the eye moves.
+ let face=cross(dpdx(world),dpdy(world)); let onGround=abs(face.y)>.15*length(face);
  let fw=fwidth(world); let span=max(fw.x,max(fw.y,fw.z));
  var faceUp=0.; var normal=vec3f(0.,1.,0.);
  // What a plain field face is made of. FINISH in geometry.ts names these.
@@ -245,6 +250,7 @@ const WHOLE: u32 = 15u;
  }
  let dist=length(world-eye);
  let a=min(1.,dist/farZ); var fog=smoothstep(.015,1.,a)*.9+.1*a;
+ if(mode==3){return Lit(vec4f(0.,0.,0.,footShade((uv-.5)*2.,pigment)*(1.-fog)),WHOLE);}
  if(mode==5){let l=length(uv-.5)*2.;let e=pow(max(0.,1.-l),3.);return Lit(vec4f(pigment*e*(1.-fog),1.),WHOLE);}
  var col=pigment;var covered=WHOLE;var opacity=1.;
  if(mode>0){
@@ -421,6 +427,18 @@ const WHOLE: u32 = 15u;
    // A lamp carries through haze that hides the wall behind it.
    if(shining){fog*=.7;}
  }
+${
+  shadows
+    ? ''
+    : `
+ // The field's uninjured soldiers and its terrain both use tiles.
+ // Exclude upright cutouts from receiving their own silhouette.
+ if(frame.hasActors>.5 && (mode==0 || mode==6 || (mode==1 && onGround))){
+   // The far side of a crate is dark already: only a face the light reaches can lose it.
+   let toEye=face*sign(dot(face,eye-world))/max(.0000000001,length(face));
+   col=mix(col,col*castShade(world),smoothstep(-.06,.1,dot(toEye,keyDirection())));
+ }`
+}
  if(flashRange>0.){
   let delta=(world-flashPoint)/flashRange;
   let q=max(0.,1.-dot(delta,delta));col+=flashTint*q*q*(.33+col);

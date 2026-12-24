@@ -9,8 +9,8 @@ import type { Host, Shock, Volley } from '../run.ts';
 import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
 import { gold, ice, red } from './draw.ts';
 import { Hostiles } from './elsewhere.ts';
-import { field, g, outside, prefs, profile, run } from './frame.ts';
-import { groundAt, inOpen } from './level.ts';
+import { g, outside, prefs, profile, run } from './frame.ts';
+import { groundAt, inOpen, rising } from './level.ts';
 import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
 import { warningFloor } from './warning.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
@@ -22,9 +22,7 @@ export function groundStamp(c: Picture, x: number, y: number, z: number, w: numb
   // Only subdivide decals that overlap uneven ground. Their height is deck-relative.
   const radius = hypot(w, d) * 0.5;
   const uneven = soil
-    ? !!field ||
-      hypot(x, z + 101) < 2.75 + radius ||
-      run.craters.some((pit) => hypot(x - pit.x, z - pit.z) < pit.radius + radius)
+    ? rising(x, z, radius)
     : (!profile.drill && deckLevel(run.ramps, x, z) > 0) ||
       run.ramps?.some(
         (face) => x + radius >= face.x0 && x - radius <= face.x1 && z + radius >= face.z0 && z - radius <= face.z1,

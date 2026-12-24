@@ -136,8 +136,9 @@ with the Honorblade.
   the strip on touch. Sheathed it is a quick cut; drawn, a plunge in the air, a lunge at a sprint, else the chain's next
   strike (cross, return, rising, then the heavy). The field strip shows B with what it will do now, and **Z** (hold B
   on a pad) draws or sheathes. Drawn, the fire button strikes the same way and chains while held. Touch uses the strip's
-  hit areas and buttons that follow what the player can do. With a boost pack on, only the quick cut is left. **F**
-  stays Utility.
+  hit areas and buttons that follow what the player can do. While a press must wait, through a reload, a weapon switch,
+  a throw, a climb or a sheathe, the two keys stay in place, dimmed. With a boost pack on, only the quick cut is left.
+  **F** stays Utility, and heals with the blade drawn ([[The Utility Slot Uses a Medpatch]]).
   Attacks are drawn on a 15 fps clock ([[Melee Attacks Look Choppier]]), `held()` in `bladeAtlas.ts`.
   In first person the swing crosses at 9/16 of the screen height. The spark waits for the room's hit and
   the first held contact pose. The sight, the room's aim and the resting grip stay in place.

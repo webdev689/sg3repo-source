@@ -28,6 +28,8 @@ function draw(age: number, steady = false, step: Step = 'breach', host: Host[] =
     lights: Point[] = [];
   let fractures = 0;
   const g: G = {
+    cast() {},
+    contact() {},
     cam: { x: 0, y: 1.6, z: -5.8, yaw: 0, pitch: 0 },
     cache(_key, paint) {
       paint();

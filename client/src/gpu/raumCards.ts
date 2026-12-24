@@ -1,14 +1,18 @@
 import { COURT_LIMIT, courtFrustum, type PlacedFigure } from './courtFigures.ts';
-import { hemRow, sitting, seatPanels, residentPixel, type ActorCut, type SeatPanel } from './courtSeat.ts';
+import { hemRow, sitting, seatPanels, residentPixel, type ActorCut } from './courtSeat.ts';
 import { wake } from './raumWake.ts';
 import { localPoint, pair, position, resident, type City, type Rect, type ResidentFrame } from './raumData.ts';
 import { diff, dot, plus, scaled, type Pose, type V, type View } from './raumPath.ts';
 
-// Preserve the full city budget alongside the body and two shadow quads per commander.
-export const CARD_LIMIT = 5000 + 3 * COURT_LIMIT;
+// Preserve the full city budget alongside the body and one contact quad per commander.
+export const CARD_LIMIT = 5000 + 2 * COURT_LIMIT;
 const white: V = [1, 1, 1],
   sky: V = [0, 1, 0],
   full: Rect = [-1, -1, 2, 2];
+/** An upright card's normal, along `axis`. It has no rise of its own: that holds how far along the axis the body
+ *  stands, so each cropped strip can turn toward the sun around the same pair of boots. */
+const facingEye = (axis: V, pivot: V): V => [-axis[2], dot(pivot, axis), axis[0]];
+
 export function residentFrame(data: City['cutData'], style: number, action: string, dir: number, t: number) {
   const clips = data.clips[style]!;
   let key = data.aliases[action] ?? action;
@@ -82,9 +86,9 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
   const copper = plants.filter((plant) => plant.copper);
   function quad(a: V, b: V, third: V, fourth: V, region: Rect, mat: number, colour = white, normal = sky) {
     const [left, top, w, h] = region;
-    // Residents and their shadows use one grey multiplier. Carry their strip's first and
-    // last columns, then rows, in the free channels: its neighbours on the sheet touch it.
-    const strip = mat === 14 || mat === 18;
+    // Residents use one grey multiplier. Carry their strip's first and last columns, then
+    // rows, in the free channels: its neighbours on the sheet touch it.
+    const strip = mat === 14;
     const ends = (start: number, length: number, size: number) =>
       Math.round(start * size) * 4096 + Math.round((start + length) * size) - 1;
     const green = strip ? ends(left, w, atlasWidth) : colour[1];
@@ -196,14 +200,24 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         (ahead < limit + 1.3 && Math.abs(dot(direction, cam.right)) < 1.15)
       );
     };
+    // Cast the body range itself.
     const cut = k / 12;
+    const cell: ActorCut = [0, 0, 48, 64, 24, 64];
+    const contacts: { origin: V; axis: V; size: number; strength: number; layer: number; sole: ActorCut }[] = [];
     if (subject) {
       const axis: V = [right[0], 0, right[2]];
       const origin = subject.at;
-      card(plus(origin, [0, 0.932, 0]), scaled(axis, 0.699), [0, 0.932, 0], [0, 0, 1, 1], 25);
+      contacts.push({ origin, axis, size: 1.864 / 64, strength: subject.formed, layer: 0, sole: cell });
+      card(
+        plus(origin, [0, 0.932, 0]),
+        scaled(axis, 0.699),
+        [0, 0.932, 0],
+        [0, 0, 1, 1],
+        25,
+        white,
+        facingEye(axis, origin),
+      );
     }
-    // Reuse the exact visible frame for the projected shadow, including a conversation override.
-    const residents: { x: number; z: number; pose: number; seated?: SeatPanel[] }[] = [];
     if (ground) {
       const people = crowd ?? city.people.map((person) => ({ person, pose: resident(person, t) }));
       for (const { person: npc, pose: a } of people) {
@@ -213,10 +227,10 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         const alongX = eye[0] - (seat?.hip[0] ?? a.x),
           alongZ = eye[2] - (seat?.hip[2] ?? a.z),
           distance = Math.hypot(alongX, alongZ);
-        if (distance < 0.55 || -alongX * front[0] - alongZ * front[2] < -1.1) continue;
+        // An offscreen walker can still shade the pavement ahead of the camera.
+        if (distance < 0.55 || -alongX * front[0] - alongZ * front[2] < -4.5) continue;
         const axis: V = [alongZ / distance, 0, -alongX / distance];
         const dir = Math.round(((a.yaw - Math.atan2(alongX, alongZ)) * 4) / Math.PI);
-        const scale = residentPixel;
         const talk = npc.id === speaking;
         const pose = residentFrame(
           city.cutData,
@@ -225,103 +239,75 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
           talk ? 0 : dir,
           talk ? t - conversationStart : a.age,
         );
+        const texels = ([x, y, w, h]: ActorCut): Rect => [
+          x / atlasWidth,
+          y / atlasHeight,
+          w / atlasWidth,
+          h / atlasHeight,
+        ];
+        const origin: V = [a.x, 0.021, a.z];
+        const cuts: ActorCut[] = [];
+        crop(city.cutData, pose, (strip) => cuts.push(strip));
+        // The strip that reaches the floor holds both boots, seated or standing.
+        for (const sole of cuts)
+          if (sole[5] <= sole[3] + 1)
+            contacts.push({ origin, axis, size: residentPixel, strength: 1, layer: -1, sole });
         if (seat) {
-          const cuts: ActorCut[] = [];
-          crop(city.cutData, pose, (cut) => cuts.push(cut));
           const [frontCut, sideCut] = trousers.get(outfit)!;
-          const seated = seatPanels(seat, axis, cuts, frontCut, sideCut, eye);
-          residents.push({ x: a.x, z: a.z, pose, seated });
-          for (const {
-            centre,
-            across,
-            up,
-            shade,
-            texels: [x, y, w, h],
-          } of seated) {
-            card(
-              centre,
-              across,
-              up,
-              [x / atlasWidth, y / atlasHeight, w / atlasWidth, h / atlasHeight],
-              14,
-              shade === undefined || shade === 1 ? white : [shade, shade, shade],
-              [alongX / distance, 0, alongZ / distance],
-            );
+          for (const panel of seatPanels(seat, axis, cuts, frontCut, sideCut, eye)) {
+            const { centre, across, up, shade = 1 } = panel;
+            const [, , w, , pivotX, pivotY] = panel.texels;
+            // A strip of the body turns about its own middle line, and a piece of cloth about its centre.
+            const hub = pivotY ? plus(centre, scaled(axis, (pivotX - w * 0.5) * residentPixel)) : centre;
+            card(centre, across, up, texels(panel.texels), 14, [shade, shade, shade], facingEye(axis, hub));
           }
           continue;
         }
-        residents.push({ x: a.x, z: a.z, pose });
-        crop(city.cutData, pose, ([x, y, w, h, pivotX, pivotY]) => {
-          const region: Rect = [x / atlasWidth, y / atlasHeight, w / atlasWidth, h / atlasHeight];
-          const centre = plus([a.x, 0.021 + (pivotY - h * 0.5) * scale, a.z], scaled(axis, (w * 0.5 - pivotX) * scale));
-          card(centre, scaled(axis, w * scale * 0.5), [0, h * scale * 0.5, 0], region, 14, white, [
-            alongX / distance,
-            0,
-            alongZ / distance,
-          ]);
-        });
+        for (const strip of cuts) {
+          const [, , w, h, pivotX, pivotY] = strip;
+          const centre = plus(origin, scaled(axis, (w * 0.5 - pivotX) * residentPixel));
+          centre[1] += (pivotY - h * 0.5) * residentPixel;
+          card(
+            centre,
+            scaled(axis, w * residentPixel * 0.5),
+            [0, h * residentPixel * 0.5, 0],
+            texels(strip),
+            14,
+            white,
+            facingEye(axis, origin),
+          );
+        }
       }
     }
     // A full 48×64 cell with the boot pivot at floor height. Material 33 carries its array layer in red.
-    const visible = players.filter(({ x, z }) => {
-      const alongX = x - eye[0],
-        alongZ = z - eye[2];
-      return alongX * front[0] + alongZ * front[2] >= -1.1 && Math.hypot(alongX, alongZ) > 0.55;
-    });
-    for (const { x, z, layer } of visible) {
+    for (const { x, z, layer } of players) {
       const alongX = eye[0] - x,
         alongZ = eye[2] - z;
       const distance = Math.hypot(alongX, alongZ);
-      const normal: V = [alongX / distance, 0, alongZ / distance];
-      const axis: V = [normal[2], 0, -normal[0]];
-      card([x, 1, z], scaled(axis, 0.735), [0, 0.98, 0], [0, 0, 1, 1], 33, [layer, 0, 0], normal);
+      if (distance <= 0.55 || -alongX * front[0] - alongZ * front[2] < -1.1) continue;
+      const axis: V = [alongZ / distance, 0, -alongX / distance];
+      const origin: V = [x, 0.02, z];
+      contacts.push({ origin, axis, size: 1.96 / 64, strength: 1, layer, sole: cell });
+      const normal = facingEye(axis, origin);
+      card(plus(origin, [0, 0.98, 0]), scaled(axis, 0.735), [0, 0.98, 0], [0, 0, 1, 1], 33, [layer, 0, 0], normal);
     }
     const solid = k / 12;
-    for (const { x, z, layer } of visible) {
-      const shadow: V = [0.44, 0, 0.69];
-      card([x, 0.042, z], [0.53, 0, 0], [0, 0, 0.29], full, 15, [0.52, 0, 0]);
-      card(plus([x, 0.037, z], shadow), [0.54, 0, -0.24], shadow, [0, 0, 1, 1], 34, [layer, 0, 0]);
-    }
-    if (subject) {
-      const { at, formed } = subject;
-      card(plus(at, [0, 0.021, 0]), [0.54, 0, 0], [0, 0, 0.28], full, 15, [0.76 * formed, 0, 0]);
-      const axis: V = [0.54, 0, -0.24],
-        shadow: V = [0.44, 0, 0.69];
-      card(plus(at, plus(shadow, [0, 0.026, 0])), axis, shadow, [0, 0, 1, 1], 26);
+    // Only the soft contact remains a decal. Sample the bottom of the very same
+    // boot strip across the camera-facing axis. Store its pixel bounds and layer
+    // in the unused normal so a lifted foot cannot sample a neighbouring sprite.
+    for (const { origin, axis, size, strength, layer, sole } of contacts) {
+      const [x, y, w, h, pivotX, pivotY] = sole;
+      card(
+        plus(origin, [0, 0.001, 0]),
+        scaled(axis, 21 * size),
+        [-axis[2] * 0.27, 0, axis[0] * 0.27],
+        full,
+        15,
+        [pivotY > h ? strength * 0.7 : strength, x + pivotX, y + h - 1],
+        [x, x + w, layer],
+      );
     }
     if (ground) {
-      for (const a of residents) {
-        card([a.x, 0.042, a.z], [0.53, 0, 0], [0, 0, 0.29], full, 15, [0.52, 0, 0]);
-        if (a.seated) {
-          const project = ([x, y, z]: V): V => [x + (0.021 * y) / residentPixel, 0, z + (0.036 * y) / residentPixel];
-          for (const {
-            centre,
-            across,
-            up,
-            texels: [x, y, w, h],
-          } of a.seated)
-            card(
-              plus(project(centre), [0, 0.037, 0]),
-              project(across),
-              project(up),
-              [x / atlasWidth, y / atlasHeight, w / atlasWidth, h / atlasHeight],
-              18,
-            );
-          continue;
-        }
-        crop(city.cutData, a.pose, ([x, y, w, h, pivotX, pivotY]) => {
-          const axis: V = [0.025, 0, -0.014],
-            sun: V = [0.021, 0, 0.036];
-          const centre = plus([a.x, 0.037, a.z], plus(scaled(axis, w * 0.5 - pivotX), scaled(sun, pivotY - h * 0.5)));
-          card(
-            centre,
-            scaled(axis, w * 0.5),
-            scaled(sun, h * 0.5),
-            [x / atlasWidth, y / atlasHeight, w / atlasWidth, h / atlasHeight],
-            18,
-          );
-        });
-      }
       for (const { x, z, w, h, region } of copper)
         if (inFrame(x + 0.38 * h, 0.043, z + 0.63 * h, 0.5 * w + 0.74 * h, 0)) {
           card([x + 0.38 * h, 0.043, z + 0.63 * h], [0.43 * w, 0, -0.245 * w], [0.38 * h, 0, 0.63 * h], region, 24);

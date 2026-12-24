@@ -86,6 +86,8 @@ test('no solid face enters the pilot camera between any two cross sections', () 
     return triangles;
   };
   const g: G = {
+    cast() {},
+    contact() {},
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
     begin() {},
     end() {},

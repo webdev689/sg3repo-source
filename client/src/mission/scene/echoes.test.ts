@@ -35,6 +35,8 @@ function glimpse(z: number, { far = z, t = 1, steady = false } = {}) {
     glow: (...args: unknown[]) => void seen.glows.push([args[0], args[1], args[2], args[3], args[5]] as number[]),
     tile: () => void seen.hands++,
     sprite() {},
+    cast() {},
+    contact() {},
   } as unknown as G;
   echoes(g, { t, p: { z }, furthestZ: far } as unknown as Run, steady);
   return seen;
