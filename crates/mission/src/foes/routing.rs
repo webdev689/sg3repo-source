@@ -248,7 +248,8 @@ impl Run {
         } else {
             mesh::at(x, z)
         };
-        let mut cell = map.cell(feet)?;
+        // Against the side of a vehicle a soldier's centre can be off the map by less than a cell or two.
+        let mut cell = map.cell(feet).or_else(|| yard.then(|| standing(map, feet, 0.75)).flatten())?;
         // A finished, current search with no route means hold. Missing data can use the coarse fallback.
         let (flow, panel) = if let Some(cost) = flow.cost(map, cell) {
             if cost == 0 && cache.panel.is_some() {

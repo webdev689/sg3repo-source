@@ -59,6 +59,16 @@ impl Run {
         }
     }
 
+    /// A last file over the far fence, while the player's hands are full.
+    pub(crate) fn probe(&mut self) {
+        for i in 0..9_u8 {
+            let x = [-14., 6., -3., 15., 1., -8., 11., -19., 20.][usize::from(i)];
+            let (class, rank) = recruit(i.into(), 1);
+            let index = self.enlist(class, rank, x, -138.5 + f64::from(i % 3), LEAD + f64::from(i) * 0.45);
+            self.host[index].cool = 1.4 + f64::from(i) * 0.2;
+        }
+    }
+
     /// The player can boost across the apron while later pairs are waiting to enter.
     /// Choose their gate on the first visible tick, never after a rifleman has appeared.
     pub(super) fn gate(&self, foe: &mut Enemy) {

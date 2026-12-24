@@ -1,0 +1,411 @@
+// MEERKAT. One soldier, two tracks, one gun. Metres, Y up, forward is -Z. The approved trial's model, built from the
+// Panther workshop's solids. `meerkat_bake.cjs.in` goes before it, with those solids, the gauge G and the belt.
+function tank(g){
+ const P=Math.PI,S=[-1,1],tau=2*P
+ const {box,bevel:B,beam,cyl,panel,text,submit}=g
+ const avg=p=>mul(p.reduce(add),1/p.length)
+ // group(name, exported part, panel id for wear, bake layer)
+ const group=(name,part='hull',surface=0,layer=0)=>g.group(name,{part,surface,layer})
+ function shell(a,b,m,cap=m){
+   const c=avg(a.concat(b))
+   const face=(p,t)=>{if(dot(sub(avg(p),c),normal(p))<0)p=p.slice().reverse();submit(p,t,null,1)}
+   if(cap){face(a,cap);face(b,cap)}
+   a.forEach((u,i)=>{const j=(i+1)%a.length;face([u,a[j],b[j],b[i]],m)})
+ }
+ const skin=(x,X,p,m,cap=m)=>shell(...[x,X].map(s=>p.map(([z,y])=>[s,y,z])),m,cap)
+ // Sections run front to back. Each is the right half, from the keel up.
+ function loft(sections,mats,front,back){
+   const rings=sections.map(([z,pts])=>[...pts.map(([x,y])=>[x,y,z]),...pts.slice().reverse().map(([x,y])=>[-x,y,z])])
+   const n=sections[0][1].length,side=i=>i<n-1?mats[i]:i===n-1?mats[n-1]:i<2*n-1?mats[2*n-2-i]:mats[n]
+   for(let k=1;k<rings.length;k++){
+     const a=rings[k-1],b=rings[k],c=avg(a.concat(b))
+     for(let i=0;i<2*n;i++){
+       const j=(i+1)%(2*n)
+       let p=[a[i],a[j],b[j],b[i]]
+       if(dot(sub(avg(p),c),normal(p))<0)p.reverse()
+       submit(p,side(i),null,1)
+     }
+   }
+   for(const [r,m,d] of [[rings[0],front,-1],[rings.at(-1),back,1]]){
+     if(!m)continue
+     submit(normal(r)[2]*d<0?r.slice().reverse():r,m,null,1)
+   }
+ }
+ const bolt=(x,y,z,ax='x',r=.013,m='steel')=>cyl(x,y,z,r,.012,m,ax,6)
+ const paint='scout',edge='scoutL'
+
+ // ---------------------------------------------------------------- hull
+ group('Hull','hull',1)
+ // The tub hangs between the tracks and carries the running gear.
+ skin(-.61,.61,[[-1.24,.36],[1.24,.36],[1.53,.62],[1.53,.95],[-1.36,.95],[-1.36,.52]],'dark')
+ B(0,.35,0,.86,.05,2.1,.06,'alloy','y')
+ for(const s of S){
+   B(s*.625,.47,-.02,.05,.17,2.62,.03,'dark','x')
+   for(let i=0;i<9;i++)bolt(s*.655,.47,-1.12+i*.28,'x',.016)
+   B(s*.63,.80,0,.06,.09,2.3,.03,'paint3','x')
+ }
+ group('Upper','hull',1)
+ loft([
+   [-1.56,[[.60,.875],[1.03,.90],[1.02,.945],[.93,.985]]],
+   [-.90,[[.60,.92],[1.055,.935],[1.04,1.105],[.88,1.26]]],
+   [1.20,[[.60,.92],[1.055,.935],[1.04,1.105],[.88,1.26]]],
+   [1.55,[[.60,.90],[1.04,.935],[1.01,1.065],[.86,1.17]]]
+ ],['dark',edge,edge,paint,'dark'],edge,paint)
+ // Weld seams and the break line between the armour plates.
+ for(const s of S){
+   beam([s*.885,1.262,-.90],[s*.885,1.262,1.20],.011,'dark',5)
+   beam([s*.935,.989,-1.555],[s*.885,1.262,-.90],.011,'dark',5)
+   for(let i=0;i<6;i++)bolt(s*1.052,1.02,-.70+i*.36,'x',.015)
+ }
+ group('Nose','hull',5)
+ // Wedge nose between the sprockets, with two recovery eyes.
+ skin(-.60,.60,[[-1.245,.355],[-1.60,.655],[-1.60,.885],[-1.555,.985],[-1.30,.985],[-1.20,.42]],paint,edge)
+ for(const s of S){
+   B(s*.36,.62,-1.605,.10,.17,.05,.022,'dark')
+   beam([s*.36-.045,.60,-1.64],[s*.36+.045,.60,-1.64],.024,'orange',6)
+   beam([s*.36-.045,.60,-1.64],[s*.36-.045,.67,-1.60],.018,'steel',6)
+   beam([s*.36+.045,.60,-1.64],[s*.36+.045,.67,-1.60],.018,'steel',6)
+ }
+ B(0,.79,-1.612,.34,.115,.03,.02,'black')
+ text('07',0,.79,-1.632,.15,.078,'mark',P)
+ for(const x of [-.52,-.18,.18,.52])bolt(x,.90,-1.606,'z',.014)
+ group('Glacis','hull',3)
+ // Spare shoes and a splash rail across the sloped front plate.
+ const slope=Math.atan2(.275,.66),onGlacis=(x,d,h=0)=>[x,.985+d*Math.sin(slope)+h*Math.cos(slope),-1.56+d*Math.cos(slope)-h*Math.sin(slope)]
+ const plate=(x,d,h,w,t,l,m,c=.01)=>B(...onGlacis(x,d,h),w,t,l,c,m,'y',0,-slope)
+ plate(0,.545,.03,1.30,.045,.05,'alloy')
+ for(let i=0;i<3;i++){
+   const d=.135+i*.115
+   plate(-.36,d,.025,.34,.034,.088,'dark')
+   plate(-.36,d,.046,.30,.016,.03,'steel')
+   for(const s of S)plate(-.36+s*.165,d,.03,.026,.044,.104,'alloy',.006)
+ }
+ for(const d of [.07,.425])plate(-.36,d,.028,.42,.03,.022,'orange',.005)
+ // The driver's escape hatch and its two dogs.
+ plate(.34,.27,.018,.46,.03,.36,edge,.05)
+ plate(.34,.27,.036,.38,.012,.28,paint,.04)
+ for(const s of S)plate(.34+s*.15,.27,.052,.035,.03,.10,'steel',.008)
+ for(const [x,d] of [[.07,.06],[.61,.06],[.07,.48],[.61,.48],[-.62,.06],[-.62,.48]])cyl(...onGlacis(x,d,.012),.014,.02,'steel','y',6)
+ group('Fenders','hull',4)
+ for(const s of S){
+   // Hinged front flap, then a rubber one hanging behind the idler.
+   shell([[s*.68,.925,-1.555],[s*1.05,.925,-1.555],[s*1.05,.895,-1.555],[s*.68,.895,-1.555]],
+     [[s*.70,.80,-1.80],[s*1.04,.80,-1.80],[s*1.04,.775,-1.79],[s*.70,.775,-1.79]],paint,edge)
+   for(const x of [.76,.97])beam([s*x,.935,-1.60],[s*x,.935,-1.51],.016,'steel',6)
+   skin(s*.69,s*1.04,[[1.555,.915],[1.60,.905],[1.735,.665],[1.70,.655],[1.565,.86]],'rubber')
+   box(s*.865,.905,1.575,.35,.03,.035,'alloy')
+   // Headlamp pod under a bent guard.
+   B(s*.80,1.075,-1.36,.25,.145,.17,.03,'dark')
+   B(s*.80,1.08,-1.448,.215,.112,.02,.022,'black')
+   panel(s*.755,1.08,-1.4595,.105,.082,'white',P);panel(s*.875,1.08,-1.4595,.055,.082,'amber',P)
+   for(const x of [.665,.935]){
+     beam([s*x,.99,-1.51],[s*x,1.175,-1.49],.013,'steel',5);beam([s*x,1.175,-1.49],[s*x,1.165,-1.29],.013,'steel',5)
+   }
+   beam([s*.665,1.175,-1.49],[s*.935,1.175,-1.49],.013,'steel',5)
+ }
+ group('Skirts','hull',2)
+ for(const s of S){
+   // Three bolt-on skirts, cut away to clear the sprocket and the idler.
+   const rows=[[[-1.13,.93],[-.41,.93],[-.41,.50],[-.93,.50],[-1.13,.66]],
+     [[-.37,.93],[.39,.93],[.39,.50],[-.37,.50]],[[.43,.93],[1.15,.93],[1.15,.68],[.95,.50],[.43,.50]]]
+   for(const row of rows){
+     skin(s*1.066,s*1.092,row,paint,paint)
+     const zs=row.map(p=>p[0]),a=Math.min(...zs),b=Math.max(...zs)
+     B(s*1.094,.905,(a+b)/2,.014,.036,b-a-.04,.005,edge,'x')
+     for(const z of [a+.09,b-.09]){
+       B(s*1.06,.945,z,.05,.09,.075,.012,'alloy','x');bolt(s*1.104,.905,z,'x',.017,'orange')
+     }
+     box(s*1.094,.525,(a<-1?-.67:b>1?.69:.01),.008,.022,b-a-(a<-1||b>1?.24:.06),'dark')
+   }
+   text('MEERKAT',s*1.096,.725,s*.01,.62,.098,'mark',s*P/2)
+   text('07',s*1.096,.72,s<0?-.62:.68,.235,.15,'mark',s*P/2)
+   for(let i=0;i<3;i++)box(s*1.096,.72,(s<0?.55:-.88)+i*.085,.006,.15,.036,'mark',0,-s*.42)
+   // Rungs up to the deck.
+   for(const y of [1.035,1.14]){
+     beam([s*(1.06-(y-1.035)*.8),y,.84],[s*(1.06-(y-1.035)*.8),y,1.06],.013,'orange',6)
+   }
+ }
+ group('Deck','hull',7)
+ // Engine deck: two louvred intakes, a filler cap and the lifting eyes.
+ for(const s of S){
+   B(s*.45,1.268,1.02,.56,.022,.40,.03,'dark','y')
+   panel(s*.45,1.281,1.02,.48,.32,'grid',0,-P/2)
+   for(let i=0;i<4;i++)box(s*.45,1.292,.89+i*.085,.48,.014,.035,'alloy',0,-.42)
+   for(const [x,z] of [[.80,-.84],[.80,1.17]]){
+     B(s*x,1.285,z,.05,.05,.075,.014,'steel','x')
+   }
+ }
+ B(0,1.272,1.08,.22,.03,.24,.03,edge,'y');cyl(0,1.29,1.08,.055,.03,'orange','y',10)
+ // Pioneer tools strapped down the right side, tow cable down the left.
+ beam([.80,1.285,-.68],[.80,1.285,.34],.018,'leather',7)
+ B(.80,1.29,-.80,.13,.022,.22,.045,'steel','y')
+ beam([.72,1.283,-.62],[.72,1.283,.42],.013,'steel',6);B(.72,1.288,.45,.045,.03,.10,.012,'steel','y')
+ for(const z of [-.40,.18]){B(.76,1.295,z,.18,.03,.035,.008,'web','y')}
+ const rope=[[-.72,-.72],[-.80,-.80],[-.845,-.66],[-.83,-.2],[-.845,.3],[-.82,.68],[-.745,.76],[-.69,.66],[-.71,.2],[-.69,-.3],[-.71,-.62]]
+ for(let i=1;i<rope.length;i++)beam([rope[i-1][0],1.283,rope[i-1][1]],[rope[i][0],1.283,rope[i][1]],.017,'steel',6)
+ for(const z of [-.42,.40])B(-.765,1.30,z,.21,.024,.035,.006,'orange','y')
+ group('Tail','hull',6)
+ // Rear plate, twin exhausts under heat shields, lamps and the tow hitch.
+ skin(-.60,.60,[[1.24,.36],[1.535,.62],[1.56,.62],[1.56,.90],[1.53,.90]],paint,edge)
+ for(const s of S){
+   B(s*.72,1.02,1.60,.46,.135,.12,.035,'dark')
+   panel(s*.72,1.02,1.6615,.40,.09,'grid')
+   cyl(s*.93,1.03,1.70,.043,.14,'steel','z',10);cyl(s*.93,1.03,1.773,.032,.01,'black','z',10)
+   B(s*.86,1.145,1.555,.20,.062,.05,.014,'black')
+   panel(s*.82,1.145,1.5815,.085,.042,'tail');panel(s*.915,1.145,1.5815,.05,.042,'amber')
+   B(s*.37,.72,1.575,.085,.16,.05,.02,'dark')
+   beam([s*.37-.04,.70,1.62],[s*.37+.04,.70,1.62],.022,'orange',6)
+ }
+ // A jerry can and a tool bin in a tubular rack.
+ B(-.20,1.045,1.625,.30,.26,.13,.03,'red');B(-.20,1.185,1.625,.16,.03,.045,.01,'black')
+ beam([-.31,.95,1.695],[-.09,1.14,1.695],.009,'dark',5);beam([-.31,1.14,1.695],[-.09,.95,1.695],.009,'dark',5)
+ B(.17,1.03,1.625,.34,.22,.14,.02,edge);B(.17,1.10,1.70,.06,.05,.02,.01,'steel')
+ for(const y of [.915,1.09])beam([-.40,y,1.71],[.38,y,1.71],.011,'steel',6)
+ for(const x of [-.40,.38])beam([x,.905,1.56],[x,.905,1.715],.011,'steel',6)
+ text('07',.17,1.0,1.6975,.13,.072,'mark')
+
+ // ------------------------------------------------------- running gear
+ const turnBolts=(x,y,z,s,r,n,u,size,m)=>{for(let i=0;i<n;i++){const a=(i+.5)*tau/n;cyl(x+s*u,y+r*Math.cos(a),z+r*Math.sin(a),size,.014,m,'x',6)}}
+ function lathe(x,y,z,s,profile,n=16){
+   const at=(u,r,a)=>[x+s*u,y+r*Math.cos(a),z+r*Math.sin(a)]
+   for(let i=0;i<n;i++){
+     const a=i*tau/n,b=(i+1)*tau/n
+     for(let j=1;j<profile.length;j++){
+       const [u,r,m]=profile[j-1],[v,q]=profile[j]
+       const f=[at(u,r,a),at(v,q,a),at(v,q,b),at(u,r,b)]
+       submit(s<0?f.reverse():f,m,null,1)
+     }
+   }
+ }
+ for(const [k,s] of S.entries()){
+   const x=s*G.track,side='LR'[k]
+   G.stations.forEach((f,i)=>{
+     const y=G.hub,z=-f
+     group('Wheel'+side+i,i===2?'wheel'+side:'',8)
+     // Twin dished rims with the guide-horn gap between their rubber tyres.
+     lathe(x,y,z,s,[[.150,.001,'orange'],[.150,.036,'dark'],[.132,.040,'alloy'],[.132,.080,'dark'],[.098,.092,paint],[.106,.158,edge],
+       [.150,.176,'dark'],[.150,.188,'rubber'],[.156,.200,'rubber'],[.146,.235,'tread'],[.046,.235,'rubber'],[.040,.180,'dark'],[.030,.10,'dark'],
+       [-.030,.10,'dark'],[-.040,.180,'rubber'],[-.046,.235,'tread'],[-.146,.235,'rubber'],[-.150,.188,'dark'],[-.12,.14,'dark'],[-.12,.001]])
+     turnBolts(x,y,z,s,.063,6,.136,.011,'steel')
+     // Lightening holes make the spin readable at speed.
+     for(let j=0;j<5;j++){
+       const a=j*tau/5;cyl(x+s*.104,y+.125*Math.cos(a),z+.125*Math.sin(a),.021,.012,'black','x',8)
+     }
+     group('Arm'+side+i,'hull',9)
+     const pz=z-G.arm[0],py=G.arm[1]
+     cyl(s*.66,py,pz,.062,.10,'dark','x',10);cyl(s*.70,py,pz,.036,.03,'steel','x',8)
+     beam([s*.675,py,pz],[s*.675,y,z],.046,'dark',6,.036);cyl(s*.70,y,z,.042,.10,'steel','x',8)
+   })
+   const [sf,sy,sr]=G.sprocket,[df,dy,dr]=G.idler
+   group('Sprocket'+side,'sprocket'+side,8)
+   lathe(x,sy,-sf,s,[[.165,.001,'orange'],[.165,.045,'dark'],[.14,.05,'alloy'],[.14,.105,paint],[.115,.12,edge],[.115,sr-.022,'steel'],[.085,sr-.022,'dark'],
+     [.075,.13,'dark'],[-.075,.13,'steel'],[-.085,sr-.022,'steel'],[-.115,sr-.022,'dark'],[-.115,.001]],14)
+   turnBolts(x,sy,-sf,s,.078,7,.145,.012,'steel')
+   for(let i=0;i<12;i++)for(const u of S){
+     const a=i*tau/12,b=x+u*.10
+     shell(...[-.012,.012].map(d=>[[-.075,sr-.03],[.075,sr-.03],[.034,sr+.022],[-.034,sr+.022]].map(([t,r])=>
+       [b+d,sy+r*Math.cos(a)-t*Math.sin(a),-sf+r*Math.sin(a)+t*Math.cos(a)])),'steel')
+   }
+   for(let i=0;i<7;i++){const a=(i+.5)*tau/7;cyl(x+s*.118,sy+.15*Math.cos(a),-sf+.15*Math.sin(a),.02,.012,'black','x',8)}
+   group('Idler'+side,'idler'+side,8)
+   lathe(x,dy,-df,s,[[.145,.001,'orange'],[.145,.034,'dark'],[.13,.038,'alloy'],[.13,.07,'dark'],[.10,.08,paint],[.10,.135,edge],
+     [.14,.150,'dark'],[.145,dr-.012,'steel'],[.13,dr,'steel'],[.045,dr,'dark'],[.04,.12,'dark'],[-.04,.12,'dark'],[-.045,dr,'steel'],[-.14,dr,'dark'],[-.12,.001]],14)
+   for(let j=0;j<6;j++){const a=j*tau/6;cyl(x+s*.104,dy+.108*Math.cos(a),-df+.108*Math.sin(a),.022,.012,'black','x',8)}
+   group('Rollers'+side,'hull',8)
+   for(const [f,y,r] of G.rollers){
+     cyl(x,y,-f,r,.24,'rubber','x',12);cyl(x+s*.125,y,-f,r*.6,.02,'steel','x',10);cyl(s*.68,y,-f,.03,.14,'dark','x',8)
+   }
+   // Final drive and the idler's tension crank reach out from the tub.
+   cyl(s*.70,sy,-sf,.10,.18,'dark','x',12);cyl(s*.68,dy,-df,.075,.14,'dark','x',10)
+   beam([s*.64,dy,-df],[s*.64,.60,-df-.24],.045,'alloy',6)
+ }
+
+ // One shoe, baked clear of the hull. X across, Y away from the wheels, Z along.
+ const L=[30,0,0],w=G.shoe
+ group('Link','link',14)
+ B(L[0],0,0,w-.05,.030,.092,.010,'dark','y')
+ for(const s of S){
+   B(L[0]+s*.088,.021,.004,.150,.024,.066,.010,'rubber','y')
+   box(L[0]+s*(w/2-.017),0,.0,.030,.042,.104,'alloy')
+   cyl(L[0]+s*(w/2-.017),0,.047,.013,.036,'steel','x',6)
+ }
+ box(L[0],.026,-.034,w-.07,.022,.014,'steel')
+ shell([[-.030,-.014,-.026],[.030,-.014,-.026],[.030,-.014,.026],[-.030,-.014,.026]].map(p=>add(p,L)),
+   [[-.012,-.078,-.012],[.012,-.078,-.012],[.012,-.078,.012],[-.012,-.078,.012]].map(p=>add(p,L)),'steel')
+ // The same loop in place, only to cast its shadow on the hull and wheels.
+ group('Shadow','',0)
+ const at=beltPath()
+ for(const s of S)for(let i=0;i<at.length;i++){
+   const [a,b]=at[i],[c,d]=at[(i+1)%at.length],x=s*G.track
+   submit([[x-w/2,b,-a],[x+w/2,b,-a],[x+w/2,d,-c],[x-w/2,d,-c]],'dark',null,2)
+ }
+
+ // ------------------------------------------------------------- turret
+ const [,ry,rz]=G.ring,[,jy,jz]=G.joint
+ group('Turret','turret',10)
+ cyl(0,1.288,rz,.60,.05,'dark','y',20);cyl(0,1.312,rz,.55,.03,'steel','y',20)
+ loft([
+   [-.44,[[.30,1.335],[.44,1.375],[.42,1.62],[.29,1.745]]],
+   [-.16,[[.44,1.325],[.60,1.385],[.555,1.745],[.40,1.935]]],
+   [.66,[[.44,1.325],[.61,1.385],[.565,1.745],[.42,1.955]]],
+   [.96,[[.32,1.36],[.47,1.42],[.44,1.70],[.32,1.835]]]
+ ],['dark',paint,edge,paint,'dark'],paint,paint)
+ for(const s of S){
+   // Spaced cheek and flank armour on stand-offs.
+   shell([[s*.475,1.375,-.40],[s*.650,1.375,-.10],[s*.610,1.70,-.10],[s*.445,1.62,-.41]],
+     [[s*.440,1.385,-.385],[s*.615,1.385,-.085],[s*.575,1.69,-.085],[s*.41,1.61,-.395]],paint,edge)
+   for(const [z,l] of [[.12,.34],[.49,.34]]){
+     shell([[s*.660,1.40,z-l/2],[s*.660,1.40,z+l/2],[s*.618,1.71,z+l/2],[s*.618,1.71,z-l/2]],
+       [[s*.632,1.395,z-l/2],[s*.632,1.395,z+l/2],[s*.590,1.705,z+l/2],[s*.590,1.705,z-l/2]],paint,edge)
+     for(const [u,y] of [[-.13,1.44],[.13,1.44],[-.13,1.67],[.13,1.67]])bolt(s*(.858-y*.137),y,z+u,'x',.012,'steel')
+   }
+   text('07',s*.646,1.55,s<0?.13:.12,.21,.125,'mark',s*P/2,0,0)
+   // Three smoke tubes a side, fanned outward.
+   B(s*.50,1.80,-.17,.13,.05,.17,.015,'dark')
+   for(let i=0;i<3;i++){
+     const z=-.22+i*.062,a=[s*.49,1.815,z],d=[s*(.09+i*.055),.07,-.12+i*.035]
+     beam(a,add(a,d),.028,'alloy',8);beam(add(a,mul(d,.97)),add(a,mul(d,1.02)),.021,'black',8)
+   }
+   // Grab rails.
+   beam([s*.44,1.955,.22],[s*.44,1.955,.56],.012,'steel',6)
+   for(const z of [.22,.56])beam([s*.44,1.955,z],[s*.445,1.90,z],.012,'steel',6)
+ }
+ // Gun port: a deep collar that the mantlet elevates inside.
+ B(0,jy,-.455,.44,.31,.07,.05,'dark');B(0,jy,-.485,.36,.25,.03,.04,'black')
+ for(const x of [-.185,.185])for(const y of [1.40,1.60])bolt(x,y,-.494,'z',.016)
+ // Cupola ring with six vision blocks round the hatch.
+ cyl(0,1.955,.42,.305,.05,'dark','y',16);cyl(0,1.982,.42,.265,.016,'black','y',16)
+ for(let i=0;i<6;i++){
+   const a=(-75+i*30)*P/180,x=.335*Math.sin(a),z=.42-.335*Math.cos(a)
+   B(x,1.985,z,.105,.066,.065,.014,'black','z',-a)
+   panel(x+.0335*Math.sin(a),1.988,z-.0335*Math.cos(a),.08,.036,'lens',P-a)
+ }
+ // Bustle rack and the whip aerial. Each type loads the rack its own way.
+ for(const y of [1.46,1.62])beam([-.42,y,1.19],[.42,y,1.19],.011,'steel',6)
+ for(const s of S)for(const y of [1.46,1.62])beam([s*.42,y,1.19],[s*.40,y,.94],.011,'steel',6)
+ for(const x of [-.42,-.14,.14,.42])beam([x,1.45,1.19],[x,1.63,1.19],.009,'steel',5)
+ cyl(-.34,1.86,.86,.034,.09,'dark','y',8)
+ beam([-.34,1.90,.86],[-.345,2.32,.90],.009,'black',5,.006);beam([-.345,2.32,.90],[-.36,2.72,.96],.006,'black',5,.003)
+ // The neck the sight head turns on.
+ cyl(0,1.955,G.head[2],.115,.05,'dark','y',12);cyl(0,2.0,G.head[2],.075,.10,'alloy','y',12)
+
+ // Sight head. Two lenses in dark patches, the way a meerkat wears them.
+ const [,hy,hz]=G.head
+ group('Head','turret',10)
+ cyl(0,hy-.085,hz,.098,.03,'dark','y',12)
+ shell([[-.185,hy-.085,hz-.115],[.185,hy-.085,hz-.115],[.225,hy+.01,hz-.125],[.175,hy+.105,hz-.085],[-.175,hy+.105,hz-.085],[-.225,hy+.01,hz-.125]],
+   [[-.15,hy-.085,hz+.125],[.15,hy-.085,hz+.125],[.185,hy+.0,hz+.14],[.13,hy+.085,hz+.115],[-.13,hy+.085,hz+.115],[-.185,hy+.0,hz+.14]],paint,edge)
+ for(const s of S){
+   const x=s*.112,y=hy+.005,z=hz-.125
+   shell([[-.092,-.058],[.02,-.072],[.088,-.032],[.092,.036],[.022,.072],[-.066,.054]].map(([u,v])=>[x+s*u,y+v,z-.012]),
+     [[-.092,-.058],[.02,-.072],[.088,-.032],[.092,.036],[.022,.072],[-.066,.054]].map(([u,v])=>[x+s*u,y+v,z+.03]),'black')
+   cyl(x,y,z-.028,.056,.05,'dark','z',12);cyl(x,y,z-.056,.047,.008,'steel','z',12)
+   cyl(x,y,z-.060,.041,.008,'black','z',12);cyl(x,y,z-.063,.034,.008,'mint','z',10);cyl(x,y,z-.066,.021,.008,'lens','z',8)
+   // Round ears: the two antenna pods.
+   cyl(s*.205,hy+.075,hz+.02,.046,.032,'dark','x',10);cyl(s*.222,hy+.075,hz+.02,.028,.012,'orange','x',8)
+   beam([s*.205,hy+.11,hz+.02],[s*.215,hy+.255,hz+.05],.006,'black',5,.003)
+ }
+ // Range-finder snout and a brow that keeps the sun off the glass.
+ B(0,hy-.035,hz-.145,.062,.062,.075,.014,'dark');panel(0,hy-.032,hz-.1835,.036,.028,'red',P)
+ shell([[-.20,hy+.082,hz-.10],[.20,hy+.082,hz-.10],[.17,hy+.066,hz-.205],[-.17,hy+.066,hz-.205]],
+   [[-.20,hy+.094,hz-.10],[.20,hy+.094,hz-.10],[.17,hy+.076,hz-.205],[-.17,hy+.076,hz-.205]],edge)
+ cyl(0,hy+.11,hz+.03,.035,.03,'dark','y',8)
+
+ // The hatch lid, hinged at its back edge.
+ const [,ly,lz]=G.hatch
+ group('Hatch','turret',10)
+ cyl(0,ly+.032,lz-.265,.262,.036,paint,'y',16);cyl(0,ly+.054,lz-.265,.20,.012,edge,'y',14)
+ cyl(0,ly+.012,lz-.265,.225,.006,'cloth','y',14)
+ beam([-.09,ly+.085,lz-.30],[.09,ly+.085,lz-.30],.011,'orange',6)
+ for(const s of S){beam([s*.09,ly+.085,lz-.30],[s*.09,ly+.05,lz-.30],.011,'orange',6);B(s*.10,ly+.03,lz,.06,.05,.09,.012,'steel','x')}
+
+ // ------------------------------------------------------------- types
+ // One tank, three trades. Each turret carries what its own gun needs, so the
+ // type reads from the outline before the barrel does.
+ // Autocannon: one great belt box, its feed chute, and brass going out the far side.
+ group('AutoKit','autoKit',10,1)
+ B(.815,1.575,.33,.25,.36,.56,.03,'paint2','z');B(.815,1.775,.33,.27,.045,.58,.015,edge,'y')
+ for(const z of [.13,.33,.53])box(.944,1.565,z,.012,.29,.035,'dark')
+ for(const z of [.19,.47]){box(.945,1.745,z,.02,.075,.05,'steel');box(.957,1.77,z,.008,.018,.034,'orange')}
+ beam([.70,1.41,.12],[.70,1.41,.54],.022,'steel',6);beam([.815,1.80,.20],[.815,1.80,.46],.012,'orange',6)
+ for(const z of [.20,.46])beam([.815,1.775,z],[.815,1.80,z],.010,'orange',5)
+ // The chute: flat links laid along a curve from the box to the breech.
+ const route=[[.815,1.60,.06],[.83,1.62,-.30],[.60,1.60,-.62],[.235,1.525,-.505]]
+ const along=t=>[0,1,2].map(k=>(1-t)**3*route[0][k]+3*(1-t)**2*t*route[1][k]+3*(1-t)*t*t*route[2][k]+t**3*route[3][k])
+ for(let i=0;i<15;i++){
+   const q=along((i+.5)/15),a=along(i/15),b=along((i+1)/15)
+   B(...q,.034,.115,.058,.008,i%2?'steel':'dark','y',Math.atan2(b[0]-a[0],b[2]-a[2])+P/2)
+ }
+ B(.235,1.525,-.475,.075,.15,.09,.012,'dark')
+ B(-.69,1.50,.02,.10,.17,.20,.02,'dark');box(-.742,1.50,.02,.006,.115,.145,'black')
+ shell([[-.74,1.60,-.08],[-.74,1.60,.12],[-.84,1.50,.12],[-.84,1.50,-.08]],[[-.735,1.588,-.08],[-.735,1.588,.12],[-.828,1.488,.12],[-.828,1.488,-.08]],'steel')
+ cyl(-.06,1.555,1.07,.082,.62,'cloth','x',10);for(const x of [-.26,.14])cyl(x,1.555,1.07,.087,.035,'web','x',10)
+ B(.33,1.54,1.07,.15,.17,.20,.015,'paint2');box(.33,1.60,1.174,.09,.03,.004,'orange')
+
+ // Cannon: arrowhead armour to take the return fire, and a blow-off shell bin.
+ group('CannonKit','cannonKit',10,2)
+ for(const s of S){
+   const lo=[[.225,1.355,-.93],[.655,1.375,-.44],[.655,1.375,-.30],[.225,1.355,-.60]],hi=[[.225,1.66,-.86],[.60,1.73,-.42],[.60,1.73,-.28],[.225,1.70,-.56]]
+   shell(lo.map(([x,y,z])=>[s*x,y,z]),hi.map(([x,y,z])=>[s*x,y,z]),paint,edge)
+   for(const [t,y] of [[.18,1.44],[.82,1.46],[.18,1.61],[.82,1.66]])bolt(s*(.225+.43*t-.02*(y-1.44)),y,-.945+.49*t+(y-1.44)*.20,'z',.017)
+   beam([s*.33,1.708,-.66],[s*.47,1.730,-.50],.012,'steel',6)
+   // Spare shoes hung on the cheek, the way crews always have.
+   for(let i=0;i<3;i++){B(s*.690,1.555,.10+i*.215,.045,.27,.185,.012,'dark','x');for(const y of [1.475,1.555,1.635])box(s*.716,y,.10+i*.215,.012,.03,.165,'steel')}
+ }
+ B(0,1.665,1.145,.90,.34,.42,.045,paint,'z');B(0,1.835,1.145,.84,.022,.36,.01,edge,'y')
+ for(const x of [-.27,0,.27]){B(x,1.852,1.145,.225,.02,.28,.008,'plate','y');for(const z of [1.03,1.26])bolt(x,1.866,z,'y',.012)}
+ for(const s of S){B(s*.20,1.665,1.362,.34,.25,.02,.02,edge,'z');box(s*.20,1.665,1.378,.14,.03,.018,'steel');box(s*.20,1.735,1.374,.20,.022,.008,'orange')}
+ // Launcher: fat shells standing in open racks on both flanks.
+ group('LauncherKit','launcherKit',10,3)
+ for(const s of S){
+   B(s*.775,1.385,.36,.20,.03,.76,.01,'dark','y');for(const y of [1.50,1.62])beam([s*.872,y,-.01],[s*.872,y,.73],.010,'steel',6)
+   for(const z of [-.01,.73])for(const y of [1.50,1.62])beam([s*.872,y,z],[s*.655,y,z],.010,'steel',6)
+   for(let i=0;i<5;i++){
+     const z=.07+i*.145,x=s*.775
+     cyl(x,1.50,z,.058,.20,i===3?'alloy':'paint2','y',10);cyl(x,1.41,z,.061,.03,'steel','y',10)
+     cyl(x,1.625,z,.058,.05,'orange','y',10,.047);cyl(x,1.672,z,.047,.05,'steel','y',10,.018)
+   }
+   box(s*.886,1.56,.36,.008,.05,.24,'mark')
+ }
+ for(const s of S){B(s*.215,1.545,1.075,.38,.20,.22,.018,'paint2');box(s*.215,1.60,1.188,.22,.03,.006,'orange');box(s*.215,1.535,1.188,.05,.05,.012,'steel')}
+ cyl(0,1.715,1.05,.066,.74,'cloth','x',10);for(const x of [-.25,.25])cyl(x,1.715,1.05,.070,.03,'web','x',10)
+
+ // --------------------------------------------------------------- guns
+ const mantlet=layer=>{
+   B(0,jy,-.50,.30,.20,.16,.045,edge);B(0,jy,-.585,.22,.155,.05,.04,paint)
+   for(const s of S)B(s*.125,jy,-.50,.03,.24,.12,.012,'dark','x')
+   // Coaxial lamp under the trunnion.
+   cyl(.105,jy-.065,-.60,.028,.05,'dark','z',10);cyl(.105,jy-.065,-.627,.021,.006,'white','z',10)
+ }
+ const ringed=(z,r,l,m='steel',n=12)=>cyl(0,jy,z,r,l,m,'z',n)
+ group('AutoMount','autoMount',10,1);mantlet()
+ group('AutoGun','autoGun',10,1)
+ ringed(-.70,.058,.20,'dark');ringed(-.82,.066,.045,'alloy')
+ ringed(-1.03,.047,.38,'black')
+ for(let i=0;i<5;i++)ringed(-.88-i*.075,.053,.022,'alloy')
+ ringed(-1.38,.027,.62,'steel',10);ringed(-1.24,.036,.03,'dark')
+ ringed(-1.70,.043,.17,'dark',10)
+ for(const z of [-1.655,-1.70,-1.745])for(const s of S)box(s*.041,jy,z,.012,.034,.018,'black')
+ ringed(-1.789,.030,.012,'steel',10);ringed(-1.7955,.018,.006,'black',8)
+ for(const s of S)beam([s*.062,jy-.045,-.60],[s*.062,jy-.045,-.93],.014,'steel',6)
+ group('CannonMount','cannonMount',10,2);mantlet()
+ group('CannonGun','cannonGun',10,2)
+ ringed(-.68,.092,.16,'dark',14);ringed(-.775,.100,.035,'alloy',14)
+ ringed(-1.06,.066,.56,paint,14);ringed(-1.36,.090,.20,edge,14)
+ for(const z of [-1.262,-1.458])ringed(z,.094,.016,'dark',14)
+ ringed(-1.60,.060,.30,paint,14);ringed(-1.745,.064,.016,'dark',14)
+ for(const z of [-.90,-1.06,-1.20])ringed(z,.070,.014,'dark',14)
+ // Two-chamber muzzle brake.
+ ringed(-1.79,.052,.08,'steel',12);ringed(-1.845,.086,.040,'dark',12);ringed(-1.925,.086,.040,'dark',12);ringed(-1.99,.080,.045,'dark',12)
+ ringed(-1.90,.045,.20,'steel',12);ringed(-2.014,.038,.006,'black',10)
+ for(const s of S)B(s*.0,jy+s*.078,-1.91,.05,.016,.19,.004,'dark','y')
+ group('LauncherMount','launcherMount',10,3);mantlet()
+ shell([[-.29,jy-.13,-.615],[.29,jy-.13,-.615],[.33,jy+.05,-.60],[.24,jy+.235,-.55],[-.24,jy+.235,-.55],[-.33,jy+.05,-.60]],
+   [[-.29,jy-.13,-.592],[.29,jy-.13,-.592],[.33,jy+.05,-.577],[.24,jy+.235,-.527],[-.24,jy+.235,-.527],[-.33,jy+.05,-.577]],paint,edge)
+ for(const s of S)for(const [x,y,z] of [[.25,-.08,-.622],[.28,.04,-.608],[.21,.19,-.571]])bolt(s*x,jy+y,z,'z',.014)
+ group('LauncherGun','launcherGun',10,3)
+ ringed(-.72,.150,.17,'dark',12)
+ for(let i=0;i<6;i++){const a=(i+.5)*tau/6;cyl(.108*Math.sin(a),jy+.108*Math.cos(a),-.72,.046,.185,i%2?'alloy':'steel','z',10);cyl(.108*Math.sin(a),jy+.108*Math.cos(a),-.815,.036,.006,'orange','z',8)}
+ ringed(-.92,.078,.25,paint,14);ringed(-1.06,.088,.10,'dark',14);ringed(-1.114,.076,.008,'steel',14);ringed(-1.119,.060,.006,'black',12)
+ for(const z of [-.85,-.91,-.97])ringed(z,.084,.018,'alloy',14)
+}

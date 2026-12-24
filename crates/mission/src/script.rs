@@ -45,6 +45,9 @@ impl Run {
                 self.com("No voices. Just that low hum the salvage crews talk about.".into(), 2.72, "Sound");
             }
         }
+        if step == Step::Axis {
+            self.axis_lines(t, prev);
+        }
         if step == Step::Awaken {
             // Any smoke left ages on as the entrance camera takes over.
             if self.frag.is_some() {
@@ -94,7 +97,8 @@ impl Run {
         true
     }
 
-    /// The places a press of `use` moves the story on: the starting weapon, the Gatling's drop, the pad and the ship.
+    /// The places a press of `use` moves the story on: the starting weapon, the Gatling's drop, the pad and the
+    /// Panther.
     pub(crate) fn use_place(&mut self) {
         let thrown = self.thrown.map(|thrown| self.near(thrown.x, thrown.z));
         if self.step == Step::Search {
@@ -123,8 +127,8 @@ impl Run {
             self.enter(if self.profile.drill { Step::Throw } else { Step::Vault });
         } else if self.step == Step::Pad && self.route_clear() && self.near(0.0, -101.0) < 3.45 {
             self.enter(Step::Siege);
-        } else if self.step == Step::Extract && self.near(0.0, -101.0) < 2.38 {
-            self.enter(Step::Transit);
+        } else if self.step == Step::Repair {
+            self.use_in_yard();
         }
     }
 
@@ -170,9 +174,10 @@ impl Run {
         if step == Step::Strafe {
             self.advance_fletcher(t);
             if t >= 6.3 {
-                self.enter(Step::Extract);
+                self.enter(Step::Repair);
             }
         }
+        self.finale_end(step, t, prev);
     }
 
     /// Venn's question at the debrief, by how many tags came home.

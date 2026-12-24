@@ -14,6 +14,7 @@ use crate::land::Land;
 use crate::navigation::{Agent, Block, Bounds, Collider, Stream, Terrain};
 use crate::passages::edges;
 use crate::run::Run;
+use crate::vehicle::Vehicle;
 use alloc::vec::Vec;
 
 /// A gallery foe: a husk's radius and pace, a skitterling's surge as its run, and steps and slopes enough to walk a
@@ -105,7 +106,8 @@ impl Terrain for Vessel {
     }
 }
 
-/// The relay yard. Read excavation from this run, including the deepest surviving pit at an overlap.
+/// The relay yard. Read excavation from this run, including the deepest surviving pit at an overlap, and nobody
+/// stands inside a vehicle parked there.
 #[derive(Clone, Copy, Debug)]
 pub struct Apron<'a>(pub &'a Run);
 
@@ -118,7 +120,14 @@ impl Terrain for Apron<'_> {
     }
 
     fn stands_at(&self, x: f64, y: f64) -> bool {
-        x.abs() <= APRON_HALF_WIDTH && (APRON_FAR..=apron_limit(x)).contains(&y)
+        x.abs() <= APRON_HALF_WIDTH
+            && (APRON_FAR..=apron_limit(x)).contains(&y)
+            && !self.0.vehicles.iter().any(|car| car.covers(x, y, 0.05))
+    }
+
+    fn stands_in_cell(&self, x: f64, y: f64, cell_size: f64) -> bool {
+        self.stands_at(x, y)
+            && !self.0.vehicles.iter().any(|car| car.covers(x, y, cell_size * core::f64::consts::FRAC_1_SQRT_2))
     }
 }
 
@@ -180,6 +189,7 @@ fn panels(run: &Run) -> impl Iterator<Item = Collider> + '_ {
 pub struct ApronChanges {
     pits: Vec<Pit>,
     panels: Vec<Collider>,
+    parked: Vec<Bounds>,
 }
 
 impl ApronChanges {
@@ -189,6 +199,11 @@ impl ApronChanges {
         self.panels.clear();
         self.panels.extend(panels(run));
         stream.sync(&self.panels);
+        let parked: Vec<Bounds> = run.vehicles.iter().map(Vehicle::ground).collect();
+        if parked != self.parked {
+            self.parked.iter().chain(&parked).for_each(|&around| stream.dirty(around));
+            self.parked = parked;
+        }
         dirty_pits(&mut self.pits, run.damage.craters(), stream);
     }
 }

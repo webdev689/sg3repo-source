@@ -1,0 +1,182 @@
+'use strict'
+// Feed to node --input-type=commonjs - GEOMETRY SHEET_JSON GAUGE OUT, with `meerkat.cjs.in` after it.
+// The Panther workshop makes the solids and names the tiles of its paint sheet. This finds each face its place on
+// that sheet, bakes the workshop's light (its `bake.cpp`) into the corners, and packs one mesh a moving part.
+const fs = require('node:fs')
+const [geometry, sheet, gaugeFile, out] = process.argv.slice(2)
+const { normal, dot, sub, add, mul, cross, unit, createScene } = require(geometry)
+const { gauge: G, beltPath, stencils } = require(gaugeFile)
+const { width, height, uv: tiles } = JSON.parse(fs.readFileSync(sheet, 'utf8'))
+for (const [word, [x, y, w, h]] of Object.entries(stencils))
+  tiles['mark_' + word] = [x / width, y / height, w / width, h / height]
+const guns = ['auto', 'cannon', 'launcher']
+const PARTS = ['hull', 'turret', 'wheelL', 'wheelR', 'sprocketL', 'sprocketR', 'idlerL', 'idlerR', 'link',
+  ...guns.flatMap((gun) => ['Kit', 'Mount', 'Gun'].map((k) => gun + k))]
+
+const { abs, max, min, sin, cos, sqrt, hypot } = Math
+const clamp = (v) => max(0, min(1, v))
+// The camouflage unfolds over the whole hull, and what moves on it has its own patch of the sheet.
+function camouflage(points, name) {
+  const moving = /^(Turret|Head|Hatch|Cannon|Auto|Launcher)/.test(name)
+  return points.map(([x, y, z]) => {
+    const drop = (moving ? 2 : 1.26) - y
+    const over = clamp(max(0, abs(z) - (moving ? 0.5 : 1.2)) / 0.4)
+    const a = z + (moving ? 0.5 : 0) + Math.sign(z) * over * drop * 0.6
+    const b = x + max(-1, min(1, x / (moving ? 0.42 : 0.88))) * drop + (moving ? 0.7 : 0)
+    const at = [0.5 + (a * 64) / 496, 0.5 + (b * 64) / 432]
+    if (at.some((v) => v < 0 || v > 1)) throw Error('Off the camouflage at ' + [x, y, z] + ' in ' + name)
+    return at
+  })
+}
+// Any other face is cut from its tile at the tile's own scale, a metre across, from a place its position picks.
+function cut(points, n) {
+  const flat = n.map(abs)
+  const m = flat.indexOf(max(...flat))
+  const [u, v] = [m === 0 ? 2 : 0, m === 1 ? 2 : 1]
+  const along = (axis, sign, start) => {
+    const values = points.map((p) => p[axis] * sign)
+    const low = min(...values)
+    const extent = max(...values) - low
+    const ratio = min(1, 0.995 / max(0.0001, extent))
+    const base = (1 - extent * ratio) * (0.5 + 0.49 * sin(low * 87 + start))
+    return values.map((value) => (value - low) * ratio + base)
+  }
+  const [across, down] = [along(u, 1, points[0][v] * 5), along(v, m === 1 ? 1 : -1, points[0][u] * 7)]
+  return points.map((_, i) => [across[i], down[i]])
+}
+
+// Every solid shades every other but the three guns' fittings, which only shade their own.
+const solids = []
+let boxes, kids
+function solid(a, b, c, layer) {
+  const mid = mul(add(add(a, b), c), 1 / 3)
+  const low = a.map((v, i) => min(v, b[i], c[i]))
+  solids.push({ a, b: sub(b, a), c: sub(c, a), low, high: a.map((v, i) => max(v, b[i], c[i])), mid, layer })
+}
+function tree() {
+  boxes = []
+  kids = []
+  const split = (from, to) => {
+    const id = kids.length
+    const row = solids.slice(from, to)
+    const least = (key, pick) => [0, 1, 2].map((i) => row.reduce((v, s) => pick(v, s[key][i]), row[0][key][i]))
+    boxes.push(...least('low', min), ...least('high', max))
+    kids.push([from, to, 0, 0])
+    if (to - from <= 6) return id
+    const spread = sub(least('mid', max), least('mid', min))
+    const axis = spread.indexOf(max(...spread))
+    row.sort((p, q) => p.mid[axis] - q.mid[axis]).forEach((s, i) => (solids[from + i] = s))
+    const half = (from + to) >> 1
+    kids[id][2] = split(from, half)
+    kids[id][3] = split(half, to)
+    return id
+  }
+  split(0, solids.length)
+  boxes = Float64Array.from(boxes)
+}
+const stack = new Int32Array(64)
+function blocked(px, py, pz, dx, dy, dz, reach, layer) {
+  const [ix, iy, iz] = [1 / (dx || 1e-18), 1 / (dy || 1e-18), 1 / (dz || 1e-18)]
+  let count = 1
+  stack[0] = 0
+  while (count) {
+    const id = stack[--count]
+    const x0 = (boxes[id * 6] - px) * ix, x1 = (boxes[id * 6 + 3] - px) * ix
+    const y0 = (boxes[id * 6 + 1] - py) * iy, y1 = (boxes[id * 6 + 4] - py) * iy
+    const z0 = (boxes[id * 6 + 2] - pz) * iz, z1 = (boxes[id * 6 + 5] - pz) * iz
+    const enter = max(0, min(x0, x1), min(y0, y1), min(z0, z1))
+    if (enter > min(reach, max(x0, x1), max(y0, y1), max(z0, z1))) continue
+    const [from, to, left, right] = kids[id]
+    if (left) {
+      stack[count++] = right
+      stack[count++] = left
+      continue
+    }
+    for (let i = from; i < to; i++) {
+      const s = solids[i]
+      if (s.layer && s.layer !== layer) continue
+      const [ax, ay, az] = s.a, [bx, by, bz] = s.b, [cx, cy, cz] = s.c
+      const hx = dy * cz - dz * cy, hy = dz * cx - dx * cz, hz = dx * cy - dy * cx
+      const det = bx * hx + by * hy + bz * hz
+      if (abs(det) < 1e-8) continue
+      const sx = px - ax, sy = py - ay, sz = pz - az
+      const u = (sx * hx + sy * hy + sz * hz) / det
+      if (u < 0 || u > 1) continue
+      const qx = sy * bz - sz * by, qy = sz * bx - sx * bz, qz = sx * by - sy * bx
+      const v = (dx * qx + dy * qy + dz * qz) / det
+      if (v < 0 || u + v > 1) continue
+      const t = (qx * cx + qy * cy + qz * cz) / det
+      if (t > 0.0018 && t < reach) return true
+    }
+  }
+  return false
+}
+const [sun, edge, fill] = [[-0.49, 0.82, -0.59], [0.31, 0.45, 0.96], [0.95, 0.28, -0.24]].map(unit)
+const RAYS = 24
+function light(point, n, layer) {
+  const from = add(point, mul(n, 0.0025))
+  const u = unit(cross(abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n))
+  const v = cross(n, u)
+  let shut = 0
+  for (let i = 0; i < RAYS; i++) {
+    const z = (i + 0.5) / RAYS
+    const [lift, r, angle] = [sqrt(z), sqrt(1 - z), i * 2.399963]
+    const [a, b] = [r * cos(angle), r * sin(angle)]
+    const way = [0, 1, 2].map((k) => n[k] * lift + u[k] * a + v[k] * b)
+    if (blocked(...from, ...way, 0.055 * (1 + (i % 5) ** 2), layer)) shut += 1 / RAYS
+  }
+  const lamp = (way, dim) => {
+    const k = max(0, dot(n, way))
+    return k > 0 && blocked(...from, ...way, 4, layer) ? k * dim : k
+  }
+  const [k, r, f] = [lamp(sun, 0.41), lamp(edge, 0.52), max(0, dot(n, fill))]
+  return [[0.567, 0.682, 0.438, 0.23], [0.591, 0.642, 0.493, 0.215], [0.624, 0.574, 0.524, 0.197]].map(
+    ([sky, a, b, c]) => min(1.55, (sky * (0.975 + 0.21 * n[1]) + a * k + b * r + c * f) * (1 - 0.748 * shut)),
+  )
+}
+
+const { scene, zone } = createScene({ tiles, letter: (word, m) => m + '_' + word })
+tank(zone('meerkat'))
+const faces = []
+for (const { name, slot, faces: list } of scene.groups) {
+  for (const { p, m, uv, side } of list) {
+    if ((m !== 'mint' && m !== 'white') || side !== 0)
+      for (let i = 2; i < p.length; i++) solid(p[0], p[i - 1], p[i], slot.layer)
+    if (slot.part) faces.push({ name, part: slot.part, layer: slot.layer, p, m, uv })
+  }
+}
+tree()
+const batches = Object.fromEntries(PARTS.map((part) => [part, []]))
+const vertices = []
+const known = new Map()
+for (const { name, part, layer, p, m, uv } of faces) {
+  const n = normal(p)
+  const middle = mul(p.reduce(add), 1 / p.length)
+  const spots = m === 'scout' || m === 'scoutL' ? camouflage(p, name) : uv || cut(p, n)
+  const [left, top, w, h] = tiles[m]
+  const lamp = /^(white|amber|mint|tail)$/.test(m)
+  const corners = p.map((q, i) => {
+    const inward = sub(middle, q)
+    // Sampled just inside the face, or a corner would lie in its neighbour's shade.
+    const spot = add(q, mul(inward, min(0.21, 0.022 / (hypot(...inward) + 1e-5))))
+    const tone = lamp ? [1, 1, 1] : m.includes('_') ? [0.89, 0.884, 0.85] : light(spot, n, layer)
+    // The shoe is modelled clear of the hull. The sight head stands a fifth larger on its neck.
+    const at = part === 'link' ? sub(q, [30, 0, 0]) : name === 'Head' ? add(G.head, mul(sub(q, G.head), 1.2)) : q
+    const row = Buffer.alloc(14)
+    at.forEach((v, k) => row.writeInt16LE(Math.round(v * 10000), 2 * k))
+    row.writeUInt16LE(Math.round((left + w * (0.0006 + 0.9988 * spots[i][0])) * 65535), 6)
+    row.writeUInt16LE(Math.round((top + h * (0.0006 + 0.9988 * spots[i][1])) * 65535), 8)
+    tone.forEach((v, k) => (row[10 + k] = Math.round(v * 128)))
+    row[13] = Number(lamp)
+    const key = row.toString('latin1')
+    if (!known.has(key)) known.set(key, vertices.push(row) - 1)
+    return known.get(key)
+  })
+  for (let i = 2; i < p.length; i++)
+    if (hypot(...normal([p[0], p[i - 1], p[i]])) >= 0.99) batches[part].push(corners[0], corners[i - 1], corners[i])
+}
+if (vertices.length > 65535) throw Error('Too many corners for two-byte indices')
+const counts = Uint32Array.of(vertices.length, ...PARTS.map((part) => batches[part].length))
+const indices = Uint16Array.from(PARTS.flatMap((part) => batches[part]))
+fs.writeFileSync(out, Buffer.concat([Buffer.from('MKT1'), Buffer.from(counts.buffer), ...vertices,
+  Buffer.from(indices.buffer)]))

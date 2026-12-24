@@ -55,10 +55,19 @@ impl Run {
         self.shake = max(0.0, self.shake - dt * 1.28);
         self.hit = max(0.0, self.hit - dt * 5.2);
         self.hurt = max(0.0, self.hurt - dt * 1.54);
+        if self.stage.mounted {
+            self.ride(held, dt);
+            if !self.dead {
+                self.script_end(step, t, prev);
+            }
+            return;
+        }
         if !self.rescue_locked() {
             self.motion(dt, held);
         }
         self.work_hold(held.interact, dt);
+        self.mend(held);
+        self.allies_act(dt);
         self.rescue_tick(held.interact);
         if self.rescuing() {
             return;

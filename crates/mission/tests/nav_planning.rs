@@ -240,9 +240,10 @@ fn the_yard_spawn_and_perimeter_can_reach_both_relays_in_either_order_then_the_e
         let issues = validate(&map, &Travel::default(), &starts, &relays, ring);
         assert!(issues.is_empty(), "yard with {relays:?} from {starts:?}: {issues:?}");
     }
-    // Exercise the mission's own interaction to confirm that the navigation goal is an actual exit.
-    rig.start(Step::Extract);
+    // Exercise the mission's own interaction to confirm that the navigation goal is a place the player reaches.
+    rig.start(Step::Repair);
+    rig.ticks(6 * 60, mission::Held::default());
     (rig.run.player.x, rig.run.player.z) = (ring[0], ring[1]);
     rig.command(Command::Use);
-    assert_eq!(rig.run.step, Step::Transit);
+    assert!(rig.run.tool.is_some());
 }

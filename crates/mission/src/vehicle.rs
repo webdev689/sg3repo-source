@@ -1,0 +1,360 @@
+//! The vehicles any mission can field: what each frame is built like, where its hull and turret are, what a round
+//! does to it, and how it stands in the way of whoever is on foot. `drive.rs` moves them, for a player or a driver.
+//! Metres, with a vehicle at yaw 0 facing -z, its centre on the ground between its wheels.
+
+pub(crate) mod drive;
+pub(crate) mod road;
+
+use crate::json::Writer;
+use crate::maths::{angle, clamp, hypot, max, min};
+use crate::navigation::Bounds;
+use crate::run::Run;
+use crate::tables::Gun;
+
+/// The frames, each with the numbers of its own approved trial.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Frame {
+    /// The scout car: four wheels, 87 km/h and a rotary gun on its roof.
+    Panther,
+    /// The one-seat tank: two belts, 40 km/h and a cannon.
+    Meerkat,
+}
+
+/// The gun a frame's turret carries.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Mount {
+    /// Where the turret turns and the gun tilts, from the vehicle's centre: across, up and back.
+    pub ring: [f64; 3],
+    pub joint: [f64; 3],
+    /// From the joint to the muzzle.
+    pub barrel: f64,
+    /// Radians a second the turret turns and the gun tilts, and how far down and up it tilts.
+    pub traverse: f64,
+    pub tilt: f64,
+    pub low: f64,
+    pub high: f64,
+    /// Seconds between rounds, the heat each adds, how much a second cools, and where a hot gun works again.
+    pub gap: f64,
+    pub heat: f64,
+    pub cool: f64,
+    pub ready: f64,
+}
+
+impl Frame {
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Panther => "panther",
+            Self::Meerkat => "meerkat",
+        }
+    }
+
+    /// What it takes before it is a wreck.
+    #[must_use]
+    pub const fn hull(self) -> f64 {
+        match self {
+            Self::Panther => 100.,
+            Self::Meerkat => 760.,
+        }
+    }
+
+    /// Half its width, its height without the turret, and half its length.
+    #[must_use]
+    pub const fn size(self) -> [f64; 3] {
+        match self {
+            Self::Panther => [1.3, 2.18, 2.52],
+            Self::Meerkat => [1.1, 1.35, 1.75],
+        }
+    }
+
+    pub(crate) const fn mount(self) -> Mount {
+        match self {
+            Self::Panther => Mount {
+                ring: [0., 2.22, 0.303],
+                joint: [0., 2.519, -0.293],
+                barrel: 1.62,
+                traverse: 5.2,
+                tilt: 4.2,
+                low: -0.32,
+                high: 1.04,
+                gap: 0.135,
+                heat: 0.15,
+                cool: 0.44,
+                ready: 0.45,
+            },
+            Self::Meerkat => Mount {
+                ring: [0., 1.3, 0.22],
+                joint: [0., 1.5, -0.36],
+                barrel: 1.7,
+                traverse: 2.35,
+                tilt: 1.5,
+                low: -0.16,
+                high: 0.55,
+                gap: 2.1,
+                heat: 0.,
+                cool: 1.,
+                ready: 0.,
+            },
+        }
+    }
+}
+
+/// A turret: where it points in the world, and its gun.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Turret {
+    pub yaw: f64,
+    pub pitch: f64,
+    /// 0 cold to 1, where the gun locks until it has cooled.
+    pub heat: f64,
+    pub locked: bool,
+    /// Seconds until it can fire again.
+    pub wait: f64,
+    pub fired: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Vehicle {
+    pub id: u32,
+    pub frame: Frame,
+    /// Whose colours it wears.
+    pub side: Option<Gun>,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub yaw: f64,
+    pub hp: f64,
+    /// The engine turns over: its lights are on and it can drive.
+    pub running: bool,
+    pub turret: Turret,
+    pub motion: drive::Motion,
+    /// When a round last hit it, and when it was destroyed.
+    pub struck: Option<f64>,
+    pub wrecked: Option<f64>,
+}
+
+/// What a round met on a vehicle, and how far along its flight, in the ray's own lengths.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Contact {
+    pub at: f64,
+    /// Along the hull, from -1 at the tail to 1 at the nose, and how high.
+    pub along: f64,
+    pub high: f64,
+}
+
+impl Vehicle {
+    #[must_use]
+    pub fn new(id: u32, frame: Frame, side: Option<Gun>, [x, y, z]: [f64; 3], yaw: f64) -> Self {
+        Self {
+            id,
+            frame,
+            side,
+            x,
+            y,
+            z,
+            yaw,
+            hp: frame.hull(),
+            running: true,
+            turret: Turret { yaw, ..Turret::default() },
+            motion: drive::Motion::default(),
+            struck: None,
+            wrecked: None,
+        }
+    }
+
+    #[must_use]
+    pub fn alive(&self) -> bool {
+        self.wrecked.is_none()
+    }
+
+    /// A point given across, up and back from its centre, in the world.
+    pub(crate) fn point(&self, [across, up, back]: [f64; 3]) -> [f64; 3] {
+        let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
+        [self.x + across * cos - back * sin, self.y + up, self.z + across * sin + back * cos]
+    }
+
+    /// A point of the world, across and ahead of its centre.
+    pub(crate) fn local(&self, x: f64, z: f64) -> [f64; 2] {
+        let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
+        let (dx, dz) = (x - self.x, z - self.z);
+        [dx * cos + dz * sin, dx * sin - dz * cos]
+    }
+
+    /// Where the gun tilts, and the way it points.
+    pub(crate) fn gun(&self) -> ([f64; 3], [f64; 3]) {
+        let mount = self.frame.mount();
+        let ring = self.point(mount.ring);
+        let (sin, cos) = (libm::sin(self.turret.yaw), libm::cos(self.turret.yaw));
+        let (up, out) = (libm::sin(self.turret.pitch), libm::cos(self.turret.pitch));
+        let ahead = mount.ring[2] - mount.joint[2];
+        let joint = [ring[0] + ahead * sin, ring[1] + mount.joint[1] - mount.ring[1], ring[2] - ahead * cos];
+        (joint, [sin * out, up, -cos * out])
+    }
+
+    pub(crate) fn muzzle(&self) -> [f64; 3] {
+        let (joint, way) = self.gun();
+        core::array::from_fn(|i| joint[i] + way[i] * self.frame.mount().barrel)
+    }
+
+    /// Turns the turret and tilts the gun toward a point of the world for a moment. Returns how far off it still is.
+    pub(crate) fn aim(&mut self, at: [f64; 3], dt: f64) -> f64 {
+        let mount = self.frame.mount();
+        let (joint, _) = self.gun();
+        let ring = self.point(mount.ring);
+        let (dx, dz) = (at[0] - ring[0], at[2] - ring[2]);
+        let yaw = libm::atan2(dx, -dz);
+        let far = max(0.5, hypot(&[at[0] - joint[0], at[2] - joint[2]]));
+        let pitch = clamp(libm::atan2(at[1] - joint[1], far), mount.low, mount.high);
+        let off = angle(yaw - self.turret.yaw);
+        self.turret.yaw = angle(self.turret.yaw + clamp(off, -mount.traverse * dt, mount.traverse * dt));
+        let rise = pitch - self.turret.pitch;
+        self.turret.pitch += clamp(rise, -mount.tilt * dt, mount.tilt * dt);
+        hypot(&[angle(yaw - self.turret.yaw), pitch - self.turret.pitch])
+    }
+
+    /// The gun cools and readies its next round.
+    pub(crate) fn cycle(&mut self, dt: f64) {
+        let mount = self.frame.mount();
+        self.turret.wait = max(0., self.turret.wait - dt);
+        self.turret.heat = max(0., self.turret.heat - mount.cool * dt);
+        if self.turret.heat <= mount.ready {
+            self.turret.locked = false;
+        }
+    }
+
+    /// Fires a round if the gun is ready: true when one left the barrel.
+    pub(crate) fn fire(&mut self, now: f64) -> bool {
+        let mount = self.frame.mount();
+        let gun = &mut self.turret;
+        if gun.locked || gun.wait > 0. {
+            return false;
+        }
+        gun.wait = mount.gap;
+        gun.fired = Some(now);
+        gun.heat = min(1., gun.heat + mount.heat);
+        gun.locked = mount.heat > 0. && gun.heat > 0.97;
+        true
+    }
+
+    /// Where a ray first meets the hull or the turret on it, within `end` of its own lengths.
+    pub(crate) fn intercept(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<Contact> {
+        let [half, high, long] = self.frame.size();
+        let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
+        let origin = self.local(from[0], from[2]);
+        let way = [ray[0] * cos + ray[2] * sin, ray[0] * sin - ray[2] * cos];
+        let start = [origin[0], from[1] - self.y, origin[1]];
+        let step = [way[0], ray[1], way[1]];
+        let mount = self.frame.mount();
+        let hull = [[-half, half], [0.12, high], [-long, long]];
+        let top = [[-0.62, 0.62], [high, mount.joint[1] + 0.42], [-mount.ring[2] - 0.8, -mount.ring[2] + 0.8]];
+        let mut best = None;
+        for shape in [hull, top] {
+            let (mut near, mut far) = (0.0_f64, best.unwrap_or(end));
+            let mut open = true;
+            for axis in 0..3 {
+                let [low, high] = shape[axis];
+                if step[axis].abs() < 1e-9 {
+                    open &= (low..=high).contains(&start[axis]);
+                    continue;
+                }
+                let (a, b) = ((low - start[axis]) / step[axis], (high - start[axis]) / step[axis]);
+                near = max(near, min(a, b));
+                far = min(far, max(a, b));
+            }
+            if open && near <= far {
+                best = Some(near);
+            }
+        }
+        best.map(|at| Contact { at, along: (start[2] + step[2] * at) / long, high: start[1] + step[1] * at })
+    }
+
+    /// Whether a body of `radius` at a place on the ground is inside the hull's footprint.
+    pub(crate) fn covers(&self, x: f64, z: f64, radius: f64) -> bool {
+        let [half, _, long] = self.frame.size();
+        let [across, ahead] = self.local(x, z);
+        across.abs() < half + radius && ahead.abs() < long + radius
+    }
+
+    /// The part of the map it stands on, whichever way it faces.
+    pub(crate) fn ground(&self) -> Bounds {
+        let [half, _, long] = self.frame.size();
+        let (sin, cos) = (libm::sin(self.yaw).abs(), libm::cos(self.yaw).abs());
+        let (wide, deep) = (half * cos + long * sin, half * sin + long * cos);
+        Bounds { min_x: self.x - wide, min_y: self.z - deep, max_x: self.x + wide, max_y: self.z + deep }
+    }
+
+    /// Metres from a place on the ground to the nearest side of the hull.
+    #[must_use]
+    pub fn gap(&self, x: f64, z: f64) -> f64 {
+        let [half, _, long] = self.frame.size();
+        let [across, ahead] = self.local(x, z);
+        hypot(&[max(0., across.abs() - half), max(0., ahead.abs() - long)])
+    }
+
+    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+        out.open("", "{");
+        out.whole("id", self.id);
+        out.text("frame", self.frame.name());
+        match self.side {
+            Some(side) => out.text("side", side.name()),
+            None => out.null("side"),
+        }
+        for (key, value) in [("x", self.x), ("y", self.y), ("z", self.z), ("yaw", self.yaw), ("hp", self.hp)] {
+            out.number(key, value);
+        }
+        out.number("full", self.frame.hull());
+        out.flag("running", self.running);
+        self.motion.write(out);
+        out.open("turret", "{");
+        for (key, value) in [("yaw", self.turret.yaw), ("pitch", self.turret.pitch), ("heat", self.turret.heat)] {
+            out.number(key, value);
+        }
+        out.flag("locked", self.turret.locked);
+        out.number("wait", self.turret.wait);
+        maybe(out, "fired", self.turret.fired);
+        out.close("}");
+        maybe(out, "struck", self.struck);
+        maybe(out, "wrecked", self.wrecked);
+        out.close("}");
+    }
+}
+
+fn maybe(out: &mut Writer<'_>, key: &str, value: Option<f64>) {
+    match value {
+        Some(value) => out.number(key, value),
+        None => out.null(key),
+    }
+}
+
+impl Run {
+    /// The height a vehicle's hull adds where a body of `radius` stands, for whoever is on foot beside it.
+    pub(crate) fn hull_at(&self, x: f64, z: f64, radius: f64) -> f64 {
+        let over = |car: &&Vehicle| car.covers(x, z, radius);
+        self.vehicles.iter().filter(over).fold(0., |high, car| max(high, car.frame.size()[1]))
+    }
+
+    /// Where a round first meets a vehicle, in its own lengths.
+    pub(crate) fn hull_hit(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<f64> {
+        let hit = |car: &Vehicle| car.intercept(from, ray, end).map(|contact| contact.at);
+        self.vehicles.iter().filter_map(hit).min_by(f64::total_cmp)
+    }
+
+    #[must_use]
+    pub fn vehicle(&self, id: u32) -> Option<&Vehicle> {
+        self.vehicles.iter().find(|car| car.id == id)
+    }
+
+    pub(crate) fn write_vehicles(&self, out: &mut Writer<'_>) {
+        if self.vehicles.is_empty() {
+            return;
+        }
+        out.open("vehicles", "[");
+        for car in &self.vehicles {
+            car.write(out);
+        }
+        out.close("]");
+    }
+}
+
+#[cfg(test)]
+#[path = "vehicle_tests.rs"]
+mod tests;
