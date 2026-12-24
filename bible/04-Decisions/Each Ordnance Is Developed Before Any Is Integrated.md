@@ -21,7 +21,7 @@ The kinds are the [[Game Design]]'s.
 | Kind | Developed |
 | --- | --- |
 | Supply drops | Field supplies, in the game |
-| Equipment drops | The Gatling and the Boost Pack, in the game |
+| Equipment drops | The Gatling and the Boost Pack, in the game. The Flamethrower and the Ordnance Pack are on their private page |
 | Airstrikes | The Kinetic strike, in the game. Strike and Strafe, both the Fletcher's, are on their private pages |
 | Vehicles | The Panther and the Meerkat's three types, on their private pages |
 | Heavy orbital support | None yet |
@@ -37,6 +37,7 @@ Each is the owner's to change.
 
 Links: [[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
 [[Strafe Is the Second Airstrike, a Rapid Gun Run]],
+[[The Flamethrower Is an Ordnance Weapon, in Full Detail]], [[Only the Ordnance Pack Refills Ordnance Weapons]],
 [[Airstrikes Are Developed Next, Starting With Strike]], [[The Meerkat Comes in Three Types, One for Each Gun]],
 [[The Meerkat Is Slower Than the Panther and Keeps Its Size]], [[Vehicles Are Only Seen From Outside]],
 [[Vehicles Come Down From Orbit as the Meerkat Does]], [[What the Meerkat Still Needs Settled]]

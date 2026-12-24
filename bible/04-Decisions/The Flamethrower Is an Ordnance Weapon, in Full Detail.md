@@ -1,0 +1,65 @@
+---
+type: decision
+date: 2026-12-24
+status: in force
+---
+# The Flamethrower Is an Ordnance Weapon, in Full Detail
+
+After the airstrikes, naming what comes next:
+
+> "Next ordience weapon is the Flamethrower"
+
+## What it settles
+
+- The Flamethrower is an ordnance weapon, as the Gatling is, and is developed now.
+- Ammo packs and drops do nothing for it. The Ordnance Pack does
+  ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
+
+## Every detail, moment by moment
+
+This is the list to check the game's Flamethrower against when it goes in, as Strike and Strafe have theirs
+([[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]]).
+
+| Moment | What the player sees | What the player hears |
+| --- | --- | --- |
+| It arrives | The delivery link draws it in the air, and it turns there until it is taken | The link |
+| In the hand | The Gatling's own hands and grip on a new gun: a copper barrel with a flared nozzle, a hose over the top, brass valves, a round tank under it and a dial that reads the fuel. A small pilot light burns under the nozzle and leans as the player walks | The pilot light, faintly |
+| The trigger goes down | The pilot light catches the fuel, and the stream grows out of the nozzle | A rushing start |
+| While it burns | A thick stream that starts narrow and white, swells, turns orange and red, and falls in an arc. It lights the ground, the walls, the enemies and the gun itself. The air over it shimmers, and black smoke rises off the end | One deep steady roar |
+| Where it lands | The fuel sticks and burns. It pools, runs downhill, and drips down a wall to burn at its foot | Fire crackling, from where it is |
+| On an enemy | It catches. Flames climb the body, glowing cracks spread over it, and it goes black as it burns | It catching, and its cry |
+| A burning Husk | It keeps coming, a little slower, and sets the player alight if it bites | |
+| A burning Skitterling | It runs wild, faster, and sets fire to whatever it touches | |
+| When one dies | It drops where it stood, still burning, then crumbles to ash and embers. In seven seconds it is gone | Its cry |
+| The trigger comes up | The stream drops away and the last fuel burns out at the nozzle, which glows and cools | A hiss |
+| A tank running low | The stream coughs and the dial shakes in the red | The roar breaking up |
+| Changing the tank | The left hand twists the tank off, drops it, brings a full one up and locks it. The dial swings back to full | A latch, then a heavier one |
+| Nothing left | The trigger clicks, and the player is told to refill or to call the Ordnance Pack | A click |
+| Too close | Fuel splashes back off a wall in the player's face. Standing in fire, or being bitten by a burning Husk, sets the player alight: flames lick the edges of the view | A sizzle, and the player's pain |
+| What stays | Black scorched ground with embers that fade | |
+
+At night the fire is the light: everything near it is lit orange and its shadowed side stays dark. It holds in slow
+motion, and with the shaking and flashing turned down the light is steady.
+
+## Claude's calls
+
+Each is the owner's to change. They are what the Flamethrower's private page on claude.ai was built with.
+
+| Call | Value |
+| --- | --- |
+| Reach | About 20 metres |
+| A tank | 8 seconds of fire. It leaves with one in the gun and two spares |
+| Changing it | 2.72 seconds, the Gatling's own reload. What was left in the old tank is lost |
+| The harm | Burning does 1 a second, and the stream adds to it. A Husk has 5 and a Skitterling 2. Most of the killing is the burning, not the stream |
+| A touch of it | A Husk caught by the edge of the stream goes out before it dies |
+| Fire spreading | A burning body can light another that touches it |
+| The player | 9 a second while alight, plus the fire they stand in |
+| Buildings | They hold. Fire scorches them and does not break them |
+| Against the Gatling | The Gatling kills one at a time, far off. The Flamethrower kills a crowd, close up, and keeps burning the ground they have to cross |
+| Its look | The Gatling's hands and metal, the game's pixel grid, and the fire drawn as pixel fire in the world, hidden by what stands in front of it |
+| The reference | The page as it stands on 24 December, its source beside it |
+
+What the game has of this already and what has to be built is in [[What the Flamethrower Still Needs Settled]].
+
+Links: [[Each Ordnance Is Developed Before Any Is Integrated]], [[Every Gun's Shot Has Its Own Look]],
+[[Only the Ordnance Pack Refills Ordnance Weapons]], [[What the Flamethrower Still Needs Settled]]

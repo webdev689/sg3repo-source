@@ -88,9 +88,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]] is the list to check against, and
   [[What Strike Still Needs Settled]] what has to be built). Strafe, the second airstrike, is on its own private page
   and the owner has yet to say how it plays ([[Strafe Is the Second Airstrike, a Rapid Gun Run]],
-  [[What Strafe Still Needs Settled]]). None of these is in the game yet. How they go in is talked through once all are
-  developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to be built for it,
-  and [[Vehicles Come Down From Orbit as the Meerkat Does]].
+  [[What Strafe Still Needs Settled]]). The owner then moved on to what the player carries: the Ordnance Pack, which
+  alone refills ordnance weapons, and the Flamethrower are on one private page for the owner to try
+  ([[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
+  [[What the Flamethrower Still Needs Settled]]). None of these is in the game yet. How they go in is talked through
+  once all are developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to
+  be built for it, and [[Vehicles Come Down From Orbit as the Meerkat Does]].
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was

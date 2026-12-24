@@ -14,6 +14,7 @@ The game's own open questions are in section 7 of the [[Game Design]].
 - [[What the Meerkat Still Needs Settled]]
 - [[What Strike Still Needs Settled]]
 - [[What Strafe Still Needs Settled]]
+- [[What the Flamethrower Still Needs Settled]]
 
 ## Accounts
 
