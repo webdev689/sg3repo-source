@@ -19,6 +19,7 @@ import {
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 13, modules: 0, ordnance: {} },
   ...{ bank: { credits: 1240, alloy: 8, shards: 0 }, touch: false, pad: false },
+  ...{ commander: 'Rook', online: false, settled: true },
 };
 const piece = (id: string) => ordnance.find((each) => each.id === id)!;
 const PICKED = { module: 1, level: 1, ordnance: 'supply' };
@@ -44,7 +45,7 @@ test('a rank is offered once its own module opens it, and nothing is sold that i
   assert.equal(ordnanceOffer(drives, piece('strike')).said, 'Fit Bridge I in Modules first.');
   assert.equal(ordnanceOffer({ ...drives, ordnance: { supply: 2 } }, piece('supply')).word, 'Needs Drives II');
   for (const [id, word] of [
-    ['gatling', 'Highest rank'],
+    ['gatling', 'Rank 1'],
     ['meerkat', 'In development'],
   ] as const) {
     const all = { ...MENU, modules: 63, bank: { ...MENU.bank, alloy: 99 } };
@@ -86,8 +87,9 @@ test('what a module opens and what a rank gives are said beside the price and th
 
 test('the frame and its head carry the vessel’s name and planet as text, and the whole of the commander’s money', () => {
   const menu = { ...MENU, name: 'A <b>', planet: 'Ember <1>' };
-  assert.match(heading(menu), /A &lt;b&gt;.*Ember &lt;1&gt; orbit.*1,240.*Credits.*8.*Alloy.*0.*Shards/);
-  assert.match(heading(menu), /id="opLeave"><kbd><span>Esc<\/span><span>B<\/span><\/kbd>Leave/);
+  const head = heading(menu, { credits: 1240, alloy: 8, shards: 0 });
+  assert.match(head, /A &lt;b&gt;.*Ember &lt;1&gt; orbit.*1,240.*Credits.*8.*Alloy.*0.*Shards/);
+  assert.match(head, /id="opLeave"><kbd><span>Esc<\/span><span>B<\/span><\/kbd>Leave/);
   assert.match(vesselDetail(menu, 'C <i>', 13, true), /C &lt;i&gt;.*Cobalt paint, Bands pattern\..*Not saved/);
   assert.match(vesselDetail(menu, 'A', 13, false), /id="opSave" aria-disabled="true"/);
   const frame = operationsFrame({ ...menu, pad: true }, true);

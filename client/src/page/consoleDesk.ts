@@ -3,7 +3,7 @@ import { type GearBoard, gearDesk } from '../../../shared/crew/gearDesk.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { localCrew } from '../../../shared/crew/starfarer.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
-import { consoleBoard, gunName } from './consolePanel.ts';
+import { consoleBoard, gunName, noOneAboard } from './consolePanel.ts';
 import type { CrewBook } from './crewBook.ts';
 import { type Catalog, fetchCatalog } from './fieldArmory.ts';
 import { inspect } from './inspect.ts';
@@ -31,6 +31,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
   let loading = false;
   let [who, gun] = ['', ''];
   const read = () => gearDesk(crew.open, data.commander);
+  const leave = () => root.querySelector<HTMLElement>('#evExit')!.focus({ preventScroll: true });
   const carried = (id: string) => board?.guns.find(({ carrier }) => carrier === id)?.id;
 
   function present(focus?: 'who' | 'gun') {
@@ -84,13 +85,14 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
     if (!root.isConnected || loading) return;
     try {
       const fresh = read();
-      if (!fresh?.crew.length) {
-        listing.innerHTML = '<p class="evLoading">No Starfarers aboard. Recruit them in Sol Court.</p>';
-        return;
+      if (!fresh?.pledge) {
+        listing.innerHTML = noOneAboard;
+        return leave();
       }
       if (!book) {
         loading = true;
         listing.innerHTML = '<p class="evLoading" role="status">Checking the armory…</p>';
+        leave();
         void fetchCatalog()
           .then((catalog) => (book = catalog))
           .finally(() => (loading = false))
@@ -100,9 +102,10 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
       if (fresh.revision === board?.revision) return;
       closeModal();
       board = fresh;
-      if (!fresh.crew.some(({ id }) => id === who)) who = fresh.crew[0]!.id;
+      if (!fresh.crew.some(({ id }) => id === who)) who = fresh.crew[0]?.id ?? '';
       if (!fresh.guns.some(({ id }) => id === gun)) gun = carried(who) ?? fresh.guns[0]?.id ?? '';
       present('who');
+      if (!who) leave();
       if (message) notify(message);
     } catch (error) {
       board = null;
@@ -118,7 +121,8 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
       const guns = document.activeElement?.hasAttribute('data-gun');
       const row = guns ? board.guns : board.crew;
       const place = row.findIndex(({ id }) => id === (guns ? gun : who));
-      const next = row[(place + direction + row.length) % row.length]!.id;
+      const next = row[(place + direction + row.length) % row.length]?.id;
+      if (!next) return false;
       if (!guns) choose(next);
       else {
         gun = next;

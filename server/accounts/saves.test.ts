@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accounts } from './accountsForTests.ts';
-import { SAVE_MOST, keepSave, loadSave } from './saves.ts';
+import { SAVE_MOST, deleteSave, keepSave, loadSave } from './saves.ts';
 
 /** A world with one guest's account id. */
 async function world() {
@@ -34,5 +34,16 @@ test('a save past its bound, not JSON, under a bad name or for no account is ref
   assert.equal(await keepSave(deps.database, account, 'game', '{not json', clock.now), false);
   assert.equal(await keepSave(deps.database, account, 'Bad Name', '{}', clock.now), false);
   assert.equal(await keepSave(deps.database, 'no-such-account', 'game', '{}', clock.now), false);
+  assert.equal(await loadSave(deps.database, account, 'game', clock.now), null);
+});
+
+test('a room still playing a commander the player deleted cannot bring the save back, and only a first save makes one', async () => {
+  const { deps, account, clock } = await world();
+  const keep = (body: string, first: boolean) => keepSave(deps.database, account, 'game', body, clock.now, first);
+  assert.equal(await keep('"new"', true), true);
+  assert.equal(await keep('"played on"', false), true);
+  assert.equal(await loadSave(deps.database, account, 'game', clock.now), '"played on"');
+  await deleteSave(deps.database, account, 'game');
+  assert.equal(await keep('"back again"', false), false);
   assert.equal(await loadSave(deps.database, account, 'game', clock.now), null);
 });

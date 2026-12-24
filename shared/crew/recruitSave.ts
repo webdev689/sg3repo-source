@@ -95,7 +95,9 @@ function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][n
     const key = item.foundry + '/' + item.variant;
     check(!seen.has(key));
     seen.add(key);
-    if (portableFrame(crew, item.foundry, item.variant)) {
+    // A handgun bought before the armory took them has no gun until the crew is next written (`storePurchases`).
+    const owed = item.variant > 7 && item.gun === undefined;
+    if (portableFrame(crew, item.foundry, item.variant) && !owed) {
       const copy = item.gun ? guns.get(item.gun) : undefined;
       check(copy && !copy.loan && !copy.loanTo && copy.f === item.foundry && copy.type === item.variant);
     } else check(item.gun === undefined);
@@ -138,7 +140,7 @@ function validate(crew: Roster, commander: string) {
     check(
       gun.f === crew.faction &&
         gun.owner === crew.commander &&
-        !invalidCount(gun.type, 7) &&
+        !invalidCount(gun.type, 9) &&
         typeof gun.standard === 'boolean' &&
         typeof gun.lost === 'boolean' &&
         Array.isArray(gun.history) &&

@@ -320,3 +320,40 @@ test('a hidden tab whose room was lost does not take the room from the tab the p
   assert.deepEqual(playedIn.said, [null], 'never closed as in another tab');
   assert.equal(left.channels.length, 1);
 });
+
+test('an act is settled once the room has answered for it, and plain steps keep nothing waiting', async () => {
+  const { host, clock } = hosted();
+  const page = player(host, clock);
+  await play(clock, 5, [page]);
+  assert.equal(page.link.settled, true);
+  page.tick({ acts: ['begin'] });
+  assert.equal(page.link.settled, false);
+  for (let tick = 0; tick < 5; tick++) {
+    page.tick({ x: 1 });
+    clock.advance(1000 / 60);
+    await settled();
+  }
+  assert.equal(page.link.settled, true);
+});
+
+test('an act the room never heard stays unsettled, however long the silence, until the next welcome', async () => {
+  const { host, clock } = hosted();
+  let silent = false;
+  const muted = (channel: Channel): Channel => ({
+    send: (bytes) => (silent ? undefined : channel.send(bytes)),
+    close: () => channel.close(),
+  });
+  const page = player(host, clock, 'mover', dialInto(host, { account: 'mover' }, muted));
+  await play(clock, 30, [page]);
+  silent = true;
+  page.tick({ acts: ['begin'] });
+  await play(clock, 30, [page]);
+  assert.equal(page.link.settled, false, 'past the inputs that are sent again');
+  silent = false;
+  page.heard[0]?.closed(1006, '');
+  page.tick({ acts: ['begin'] });
+  assert.equal(page.link.settled, false, 'asked while the room is lost');
+  await play(clock, 90, [page]);
+  assert.equal(page.starts.length, 2, 'joined again');
+  assert.equal(page.link.settled, true);
+});

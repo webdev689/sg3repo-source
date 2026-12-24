@@ -94,6 +94,7 @@ test('use, the pad, the glass and the prompt all open the large screen over the 
       menu: {
         ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 3, modules: 5, ordnance: { supply: 2 } },
         ...{ bank: { credits: 0, alloy: 12, shards: 0 }, touch: index > 1, pad: index === 1 },
+        ...{ commander: 'Kestrel', online: true, settled: true },
       },
       prefs: shell.prefs,
     });

@@ -153,10 +153,10 @@ staff and the Commander and Starfarer rigs separate.
 
 ## Inspection across the city and field
 
-Use the Starfarer weapon inspector at the Armory. Keep the same art, stat bars, intrinsic, XP track and
-perk rows. The receipt identifies the purchased serial. Without a receipt, only a single matching owned
-copy can supply progress. A fresh issue shows starting stats. Unlinked copies and collection handguns
-show no invented XP. Field ammunition and temporary effects stay in the deployment view.
+Use the Starfarer weapon inspector at the Armory. Keep the same art, stat bars, intrinsic, XP track and perk rows. The
+receipt identifies the purchased serial. Without a receipt, only a single matching owned copy can supply progress. A
+fresh issue shows starting stats. Unlinked copies show no invented XP. Field ammunition and temporary effects stay in
+the deployment view.
 
 Use the shared item inspector for supplies. Register new supplies in `platform/itemFacts.ts` with the
 correct artwork, stats and field notes for each simulation. Keep buying separate from inspection.
@@ -194,16 +194,18 @@ Provisional prices in Credits are 100 per weapon variant, 75 per outfit, 50 per 
 Frag or Medpatch. Inspection creates no record. Confirming rechecks the commander, stock, pledge, balance
 and ownership. A second submission of the same receipt cannot charge the crew again.
 
-The portable Studio crew supports eight frame variants from the pledged foundry. Those purchases become
-unassigned guns with serials. Handguns and older purchases from other foundries remain in the personal
-collection. Legacy purchases from the former public rack stay readable. Purchased glyphs join the
-Commander picker alongside existing awards. A commander has the outfit they start with
+The crew's armory takes every frame of the pledged foundry, its handguns among them. Those purchases become unassigned
+guns with serials, and a handgun bought before the armory took them becomes one at the crew's next purchase or change.
+Older purchases from other foundries stay on their receipts. A Frag or a Medpatch is confirmed with a line that no
+mission draws on them yet. Once missions pay, supplies are bought once and looks cost Shards
+([[Missions Pay as Helldivers 2's Do]]). Legacy purchases from the former public rack stay readable. Purchased
+glyphs join the Commander picker alongside existing awards. A commander has the outfit they start with
 ([[A Commander Starts With One Outfit, and No Other Is Unlocked]]), no headwear
-([[Headwear Is N-A Until Some Is Purchased]]), and what their saved file's `wardrobe` says they bought. The rules refuse
-any other piece. The accounts add the outfits a crew bought as they load its commander's save (`dressed`, `crews.ts`),
-so one can be worn from the next time the player joins; played alone, a bought outfit still opens nothing. The Tailor
-does not sell the two uniforms a commander is issued, nor headwear.
-`page/commanderWardrobe.ts` draws the Commander ID's racks. A locked piece can be tried on, never worn.
+([[Headwear Is N-A Until Some Is Purchased]]), and what their saved file's `wardrobe` says they bought. The rules
+refuse any other piece. The accounts add the outfits a crew bought as they load its commander's save (`dressed`,
+`crews.ts`), so one can be worn from the next time the player joins; played alone, a bought outfit still opens
+nothing. The Tailor does not sell the two uniforms a commander is issued, nor headwear. `page/commanderWardrobe.ts`
+draws the Commander ID's racks. A locked piece can be tried on, never worn.
 
 Up to 16 players walk the city together ([[The Shared City]]).
 

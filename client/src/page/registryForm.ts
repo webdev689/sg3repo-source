@@ -8,13 +8,13 @@ import * as forms from './menuText.ts';
 
 /** Works a vessel's registry form, in the open panel: `tried` hears its name and paint each time they change, and
  *  `entered` a name that passes. Always offer a first name and alternatives for players using a pad without a
- *  keyboard. */
+ *  keyboard. Answers what to call before the form goes, for `tried` to hear the last letters typed. */
 export function wireRegistry(
   menus: Menus,
   now: { readonly name: string; readonly livery: number },
   tried: (vessel: string, livery: number) => void,
   entered: (name: string, livery: number) => void,
-): void {
+): () => void {
   const input = menus.part<HTMLInputElement>('hullName');
   const registry = menus.part<HTMLFormElement>('registry');
   const { color, pattern } = splitLivery(now.livery);
@@ -23,6 +23,7 @@ export function wireRegistry(
   let pending: ReturnType<typeof setTimeout> | undefined;
   const tell = () => {
     clearTimeout(pending);
+    pending = undefined;
     if (input.isConnected) tried(hullLettering(input.value), code());
   };
   const tint = () => {
@@ -62,6 +63,9 @@ export function wireRegistry(
     }
     clearTimeout(pending);
     entered(name, code());
+  };
+  return () => {
+    if (pending !== undefined) tell();
   };
 }
 
