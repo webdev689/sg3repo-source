@@ -7,15 +7,18 @@ import { Cels } from './cels.ts';
 import { beginSoldiers, LOOKS, looks, soldierLook } from './soldierLooks.ts';
 import { CLEAR, Spans } from './spans.ts';
 
-test("each class wears the looks its rows of the bake's table hold", () => {
-  const table = readFileSync(new URL('../../../../tools/stargrim/dorset-looks.tsv', import.meta.url), 'utf8');
+test("each class of every army wears the looks its rows of the bake's table hold", () => {
+  const table = readFileSync(new URL('../../../../tools/stargrim/soldier-looks.tsv', import.meta.url), 'utf8');
   const rows = table.trim().split('\n').slice(1);
-  assert.equal(rows.length, LOOKS);
-  for (const [kind, worn] of Object.entries(looks))
-    assert.deepEqual(
-      rows.flatMap((row, i) => (row.split('\t')[1]!.toLowerCase() === kind ? [i] : [])),
-      worn,
-    );
+  for (const army of ['Crimson', 'Jovian', 'Saturnian', 'Dorset']) {
+    const own = rows.map((row) => row.split('\t')).filter(([faction]) => faction === army);
+    assert.equal(own.length, LOOKS);
+    for (const [kind, worn] of Object.entries(looks))
+      assert.deepEqual(
+        own.flatMap((row, i) => (row[2]!.toLowerCase() === kind ? [i] : [])),
+        worn,
+      );
+  }
 });
 
 test('a run deals its looks evenly, keeps each soldier in his own, and another run deals them afresh', () => {

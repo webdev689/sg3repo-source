@@ -19,10 +19,10 @@ code:
   - client/src/mission/scene/plates.ts
   - tools/stargrim/derive_soldier.py
   - tools/stargrim/derive_aftermath.py
-  - tools/stargrim/dorset_drop.py
+  - tools/stargrim/soldier_kit.py
   - tools/stargrim/span_pack.py
   - tools/stargrim/soldier_blade.cjs.in
-  - tools/stargrim/dorset-looks.tsv
+  - tools/stargrim/soldier-looks.tsv
 ---
 # The Enemies
 
@@ -68,10 +68,10 @@ chance (`ammo_drops` in `stage.rs`).
   and a shotgun's stagger any rank's: the next swing gives its whole warning again.
 - **At once**, two rifles aim, three once 30 soldiers stand, with one Scout and two blades beside them. On the story
   difficulty it is one gun and one blade.
-- **Looks.** Six in Dorset's armour, a helmet, skin and hair each: three Light, two Heavy, one Scout
-  (`dorset-looks.tsv`). The run's seed and the soldier's number choose one, and he keeps it as he falls.
-- **Factions.** Each soldier carries his faction. Only Dorset's art is made. Another faction needs its rows in the
-  looks' table, its bake, and a detachment that names it.
+- **Looks.** Six in each faction's armour, a helmet, skin and hair each: three Light, two Heavy, one Scout
+  (`soldier-looks.tsv`). The run's seed and the soldier's number choose one, and he keeps it as he falls.
+- **Factions.** Each soldier carries his faction, and wears its armour and carries its guns: the owner's packs hold all
+  four, and each has its own bake. They stand, fire, fall and swing to one clock, so the rules are the same for all.
 
 ### Deaths
 

@@ -34,7 +34,8 @@ def garments(source: bytes) -> bytes:
     return source.replace(b"{frame[j]=prop.frame[j]", b"{outfit.cloth[j]=0;frame[j]=prop.frame[j]")
 
 
-def program(stage: Path) -> bytes:
+def actions(stage: Path) -> bytes:
+    """The hip-fire renderer with its native non-shooting actions to be asked for as well."""
     source = (stage / SOURCE).read_bytes()
     if sha256(source).hexdigest() != SHA256:
         raise ValueError("Expected the original HipFire renderer in the 1.84.0 master")
@@ -50,7 +51,11 @@ def program(stage: Path) -> bytes:
     )
     source = source.replace(b"a=0,moving=false}){", b"a=0,moving=false,clip}){")
     source = source.replace(b"return render(f,dir,step,h,a,moving)", b"return render(f,dir,step,h,a,moving,clip)")
-    source = source.replace(b"names,weapons,create,ease}", b"names,weapons,create,ease,flat}")
+    return source.replace(b"names,weapons,create,ease}", b"names,weapons,create,ease,flat}")
+
+
+def program(stage: Path) -> bytes:
+    source = actions(stage)
     # Keep the depth-sorted head transform, substituting source coordinates only
     # in the index pass. The Commander caps reach one row above the helmets.
     # Bare passes retain the collar and forearms underneath shorter cuts.

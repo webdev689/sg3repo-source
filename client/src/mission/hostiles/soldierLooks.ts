@@ -2,7 +2,7 @@
 import type { SoldierClass, SoldierState } from '../../rules/enemies.ts';
 import { mix } from './appearance.ts';
 
-/** Each class's rows in `tools/stargrim/dorset-looks.tsv`, the order every pack of soldiers keeps. */
+/** Each class's rows in `tools/stargrim/soldier-looks.tsv`, the order every pack of soldiers keeps. */
 export const looks: Readonly<Record<SoldierClass, readonly number[]>> = { light: [0, 1, 2], heavy: [3, 4], scout: [5] };
 export const LOOKS = 6;
 let run = 0;
