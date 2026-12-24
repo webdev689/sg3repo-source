@@ -136,20 +136,19 @@ test('controller B resolves once, on early release or after a hold. Cancellation
   assert.deepEqual(shell.take(), { fire: true });
 });
 
-test('a boost pack leaves quick cut available with no draw prompt or controller hold delay', () => {
+test('a boost pack takes nothing from the blade: the same keys, and Z or a held B draws it', () => {
   const profile = fileOf({ boostPack: true });
   const { shell } = shellAt('breach', { profile });
-  const strip = fieldStrip(shell.run!, profile, edge, 'pad');
   assert.deepEqual(
-    strip.cells.map((cell) => cell.key),
-    ['B', 'VIEW', 'START'],
+    fieldStrip(shell.run!, profile, edge, 'pad').cells.map((cell) => cell.key),
+    ['B', 'HOLD B', 'VIEW', 'START'],
   );
   hear(shell, [key('z')], VIEW);
-  assert.deepEqual(shell.take(), {});
+  assert.deepEqual(shell.take(), { acts: ['blade'] });
   controls(shell, padOf([1]));
-  assert.deepEqual(shell.take(), { acts: ['quick'] });
-  controls(shell, padOf());
-  assert.deepEqual(shell.take(), {});
+  shell.run = { ...shell.run!, t: shell.run!.t + 0.3 };
+  controls(shell, padOf([1]));
+  assert.deepEqual(shell.take(), { acts: ['blade'] });
 });
 
 test('touch hits match the painted strip and strike buttons on phone, tablet and wide displays', () => {
