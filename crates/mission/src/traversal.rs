@@ -106,6 +106,16 @@ impl Motion {
         matches!(self.kind, Travel::Mantle | Travel::Climb)
     }
 
+    /// A body that only walks: its feet at `height`, stooping while `low`.
+    pub(crate) fn walk(&mut self, height: f64, low: bool) {
+        (self.height, self.low) = (height, low);
+        self.crouch = mix(self.crouch, f64::from(u8::from(low)), 0.18);
+    }
+    /// How far down it has stooped, 0 to 1.
+    pub(crate) const fn stoop(&self) -> f64 {
+        self.crouch
+    }
+
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
         out.open("motion", "{");
         out.text("kind", self.kind.name());

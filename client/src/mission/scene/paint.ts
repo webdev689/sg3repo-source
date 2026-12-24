@@ -26,6 +26,7 @@ import { drawPickups, drawWristPickups } from './pickups.ts';
 import { hud } from './hud.ts';
 import { orbitalLayout } from './quickOrbitals.ts';
 import { abs, clamp, ease, lostTeam } from './shared.ts';
+import { missionOf } from './missionHud.ts';
 import { touchHud } from './touch.ts';
 import { axisFades } from './axisFilm.ts';
 import { Vault } from './vault.ts';
@@ -119,7 +120,7 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
       center,
       size,
       compact: stage.boss,
-      anchor: edge.t + (stage.boss ? 119 : run.hold || stage.mounted ? 75 : 56),
+      anchor: edge.t + (stage.boss ? 119 : missionOf(run) || stage.mounted ? 75 : 56),
       above: false,
     };
   }
@@ -296,7 +297,7 @@ export function paint(frame: Frame): Shown {
     return shown;
   }
   if (stageOf(s).play) {
-    hud(frame.wrist?.tracked(run), frame.orbitalsOpen, frame.orbitalWrist);
+    hud(frame.wrist?.tracked(run), frame.orbitalsOpen, frame.orbitalWrist, frame.ordersOpen);
     if (run.loot && !run.dead && s !== 'orbit')
       drawPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
     if (touchMode) touchHud();

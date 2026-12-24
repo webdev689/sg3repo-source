@@ -7,7 +7,7 @@ import { inflateSync } from 'node:zlib';
 import { ART } from '../../platform/art.ts';
 import { style, type Ramp } from './look.ts';
 import { nativeHead, validateRig, wardrobe, type Rig } from './native.ts';
-import { carryPose, pronePose, rescueCell, rescuePose } from './rescueCarry.ts';
+import { carryPose, pronePose, rescueCell, rescuePose, reskin } from './rescueCarry.ts';
 
 type State = Parameters<typeof rescuePose>[0];
 type Phase = NonNullable<State['rescue']>['phase'];
@@ -127,4 +127,17 @@ test('in first person the deck and hands exchange Hale once in each direction', 
   assert.equal(deck('lower', 1.16), undefined);
   assert.deepEqual(deck('lower', 1.17), pose('aid', 0));
   assert.deepEqual(deck('revive', 1.2), pose('aid', 0));
+});
+
+test('a fallen squadmate keeps their own skin, and the kit keeps the colors it was painted in', () => {
+  const ink = (hex: number) => (0xff000000 | ((hex & 255) << 16) | (hex & 0xff00) | (hex >> 16)) >>> 0;
+  const [arm, shaded, trousers, buckle] = [ink(0xe19864), ink(0xbc7c4e), ink(0x654535), ink(0xc58b48)];
+  const his = ['#130901', '#412612', '#83542f', '#865731', '#ac7043', '#c98c5a', '#f1a46c'] as const;
+  const dark = ['#080504', '#1f130f', '#3a241b', '#3c261c', '#52372a', '#694739', '#856352'] as const;
+  for (const kit of [trousers, buckle, 0]) assert.equal(reskin(kit, his, dark), kit);
+  const [light, shade] = [reskin(arm, his, dark), reskin(shaded, his, dark)].map((pixel) => pixel & 255);
+  assert.ok(light! > 0x69 && light! < 0x85, 'between the same two shades of the other skin');
+  assert.ok(shade! < light! && shade! > 0x52, 'the shading stays');
+  assert.equal(reskin(arm, his, dark) >>> 24, 255);
+  assert.equal(reskin(ink(0xf1a46c), his, his), ink(0xf1a46c));
 });

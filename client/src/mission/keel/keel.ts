@@ -59,6 +59,8 @@ let carrier: { source: Scene; image: ImageData } | undefined;
 let inside: Scene | undefined, exterior: Scene | undefined, draw: Draw | undefined, sky: Neighbours | undefined;
 /** The other players' vessels around the planet, for the deck's windows. */
 let others: readonly Neighbour[] = [];
+/** How much of the deck's windows the streaks of a vessel under way have, 0 to 1. */
+let streaks = 0;
 
 /** Same deck furniture footprints as the room's deck_blocks.rs, already loaded with the mesh. */
 export function deckBlocks() {
@@ -184,6 +186,11 @@ export const Keel = {
     return sky?.seen ?? new Set();
   },
 
+  /** Has the deck's windows show `share` of the vessel under way from now on, 0 to 1. */
+  warp(share: number): void {
+    streaks = share;
+  },
+
   /** Draws the deck from the game's camera `c` into `target`, with the pilot's current orbit, the vessels in it and who
    *  else is aboard. */
   show(c: Camera, t: number, target: GPUTexture, planet: string, profile?: Registry, aboard?: Aboard): void {
@@ -198,7 +205,7 @@ export const Keel = {
     inside = fitted(deck, profile);
     paint(
       inside,
-      { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, orbit: { time: t, planet } },
+      { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, orbit: { time: t, planet, streaks } },
       tiersOf(inside.modules),
       target,
       aboard?.(c, target.width / target.height),

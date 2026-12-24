@@ -38,8 +38,12 @@ pub struct Run {
     pub damage: crate::destruction::Damage,
     /// The ground of a mission that has its own. The opening has none and stands on its wreck, its yard and its deck.
     pub land: Option<alloc::boxed::Box<crate::land::Land>>,
-    /// The mission there, where it is to hold a place.
-    pub(crate) hold: Option<alloc::boxed::Box<crate::hold::Hold>>,
+    /// The mission there.
+    pub(crate) operation: Option<alloc::boxed::Box<crate::operation::Operation>>,
+    /// The squadmates there, where the player has any.
+    pub(crate) squad: Option<alloc::boxed::Box<crate::squad::Squad>>,
+    /// Which commander the player is, where several are on a mission: their seat, or 0.
+    pub(crate) seat: usize,
     /// The vehicles on the field, and the running fight the player is in from the turret of one.
     pub vehicles: Vec<crate::vehicle::Vehicle>,
     pub pursuit: Option<alloc::boxed::Box<crate::pursuit::Pursuit>>,
@@ -194,7 +198,9 @@ impl Run {
             routing: None,
             damage: crate::destruction::Damage::default(),
             land: None,
-            hold: None,
+            operation: None,
+            squad: None,
+            seat: 0,
             vehicles: Vec::new(),
             pursuit: None,
             allies: Vec::new(),
@@ -302,7 +308,17 @@ impl Run {
     /// `pan(e)`: how far left or right of the look a point on the ground is, for a sound.
     #[must_use]
     pub fn pan(&self, x: f64, z: f64) -> f64 {
-        libm::sin(libm::atan2(x - self.player.x, self.player.z - z) - self.player.yaw) * 0.8
+        let me = self.listener();
+        libm::sin(libm::atan2(x - me.x, me.z - z) - me.yaw) * 0.8
+    }
+
+    /// Something heard from its place, as an enemy is, on a mission's own ground. In the opening it only has a side.
+    pub(crate) fn sound_at(&mut self, name: &'static str, x: f64, z: f64) {
+        if self.land.is_some() {
+            self.enemy_sound(name, x, z);
+        } else {
+            self.panned(name, self.pan(x, z));
+        }
     }
 
     /// `near(x, z)`: how far the player stands from a point.
@@ -328,6 +344,10 @@ impl Run {
 
     /// `hooks.save(profile)`, which the shell also keeps as its saved file unless it is practice.
     pub(crate) fn save(&mut self) {
+        // What a soldier keeps of a mission is not settled. Until it is, one changes nothing in the player's file.
+        if self.stage.lent {
+            return;
+        }
         self.events.push(Event::Save { profile: self.profile.json() });
         if !self.profile.practice {
             self.saved = self.profile.normalized();
@@ -381,6 +401,8 @@ impl Run {
             hurt: 0.0,
             cool: if kind == Kind::Bulwark { 1.72 } else { 0.6 },
             after: crate::foes::siege::Quarry::Player,
+            prey: 0,
+            roam: None,
             lost: 0.0,
             mask: 0,
             parts: if kind == Kind::Bulwark { crate::foes::BULWARK_HEALTH } else { [6.0, 6.0, 9.0] },
@@ -456,7 +478,7 @@ impl Run {
 
     /// `hurt(e, amt)`: damage from something at `(x, z)`, with the direction it came from.
     pub(crate) fn harm(&mut self, x: f64, z: f64, amt: f64) {
-        if self.player.hp <= 0.0 {
+        if self.player.hp <= 0.0 || self.harm_mate(amt) {
             return;
         }
         let me = self.player;
@@ -478,9 +500,7 @@ impl Run {
             self.sound("trauma");
         }
         if self.player.hp == 0.0 {
-            self.dead = true;
-            self.blade = crate::blade::Blade::default();
-            self.events.push(Event::Defeat);
+            self.drop_player();
         }
     }
 }

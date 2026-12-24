@@ -24,6 +24,7 @@ import type { MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '
 import { canDress, packAction, playedAt, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { wardrobeAct } from './pauseChoices.ts';
 import { QuickCall, type Caller } from './quickCall.ts';
+import { SquadCall } from './squadCall.ts';
 import { shellAction } from './shellAction.ts';
 import { ThreatMusic } from './threatMusic.ts';
 import { SoundTracks } from './soundTracks.ts';
@@ -51,6 +52,7 @@ export class Shell {
   padMode = false;
   readonly wrist = new Wrist();
   readonly quick = new QuickCall();
+  readonly orders = new SquadCall();
   readonly wheel = new WheelGesture();
   get orbitalsOpen() {
     return this.quick.open;
@@ -85,7 +87,7 @@ export class Shell {
   private practiceShown: { shown: boolean; pad: boolean } | null = null;
   private wantLock = false;
   /** The player left the campaign to choose another commander: the title opens the commander screen as it shows. */
-  private switching = false;
+  switching = false;
   readonly out: ShellOut;
   private readonly kit: Kit;
 
@@ -157,7 +159,6 @@ export class Shell {
     this.dialogue = new OrbitDialogue();
     this.music = new ThreatMusic();
     this.wrist.reset();
-    this.quick.reset();
     this.acts.clear();
     [this.look, this.edits] = [null, {}];
     if (!this.commanders.stays) this.closeMenu();
@@ -193,10 +194,8 @@ export class Shell {
   resetInput(): void {
     this.interaction.clear();
     this.bladeInput.clear();
-    this.quick.reset();
-    this.pressed.clear();
-    this.keyOf.clear();
-    this.touches.clear();
+    for (const chord of [this.quick, this.orders]) chord.reset();
+    for (const down of [this.pressed, this.keyOf, this.touches]) down.clear();
     this.triggerTap = this.zoom = this.held = false;
     this.cursor = null;
   }
@@ -417,11 +416,11 @@ export class Shell {
       case 'practice':
         return this.practice(choice.drill);
       case 'pointer':
-        [this.padMode, this.touchMode] = [false, choice.touch];
-        return;
-      case 'envoy': // Only HomeRoute can own the active conversation, and only FriendsDesk asks of other players.
+        return void ([this.padMode, this.touchMode] = [false, choice.touch]);
+      case 'envoy': // Each of these is heard by its own desk alone.
       case 'social':
-      case 'crew': // CrewDesk asks the accounts.
+      case 'crew':
+      case 'briefing':
     }
   }
 

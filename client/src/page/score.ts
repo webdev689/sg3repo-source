@@ -1,15 +1,8 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
 import { watchReport, type FoundryReport } from './foundrySound.ts';
 // The mission and the game share the page's context, mixer, studio masters and voice budget.
-import type {
-  BlurbLine,
-  FallSound,
-  HeldSound,
-  MixLevels,
-  RescueSound,
-  ScoreCommand,
-  Spot,
-} from '../platform/messages.ts';
+import type { BlurbLine, MixLevels, ScoreCommand, Spot } from '../platform/messages.ts';
+import type { FallSound, HeldSound, RescueSound } from '../platform/soundSaid.ts';
 import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
 import type { Buses, Effect, Loop } from './scoreMixer.ts';
 import { RescueMix, rescueClips } from './rescueMix.ts';

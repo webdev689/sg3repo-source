@@ -4,13 +4,15 @@
 //! it is handed over as. The module imports nothing, so an empty import object loads it.
 #![allow(unsafe_code, reason = "the WebAssembly door hands raw memory between JavaScript and Rust")]
 
+mod company;
 #[cfg(feature = "operations")]
 mod field;
 
-use mission::hold::Hold;
 use mission::json::{Text, Value, Writer, parse};
 use mission::land::Land;
+use mission::operation::Operation;
 use mission::profile::normalize;
+use mission::squad::Kits;
 use mission::{Input, Options, Run};
 use std::cell::RefCell;
 
@@ -50,7 +52,8 @@ pub enum Deployed {
     /// The run is on the mission's ground, at its start.
     Deployed = 0,
     NoRun = 1,
-    /// The bytes are not a ground (`Land::read`), or not a mission that fits it (`Hold::read`); nothing changed.
+    /// The bytes are not a ground (`Land::read`), a mission that fits it (`Operation::read`) or a squad's guns
+    /// (`Kits::read`); nothing changed.
     NotAMission = 2,
 }
 
@@ -104,12 +107,16 @@ pub fn tick(bytes: &[u8]) -> Ticked {
     ticked.unwrap_or(Ticked::Busy)
 }
 
-/// Puts the run's player down on the ground `land` holds, to hold the place `orders` give. The file, the settings and
-/// the generators carry over.
-pub fn deploy(land: &[u8], orders: &[u8]) -> Deployed {
-    let Some(mut land) = Land::read(land) else { return Deployed::NotAMission };
-    let Some(hold) = Hold::read(orders, &mut land) else { return Deployed::NotAMission };
-    with_run(|run| run.deploy(land, hold)).map_or(Deployed::NoRun, |()| Deployed::Deployed)
+/// Puts the run's player down on the ground `land` holds, on the mission `orders` give, with the squad `kits` names
+/// beside them. The file, the settings and the generators carry over.
+pub fn deploy(land: &[u8], orders: &[u8], kits: &[u8]) -> Deployed {
+    let (Some(mut land), Some(kits)) = (Land::read(land), Kits::read(kits)) else { return Deployed::NotAMission };
+    let Some(operation) = Operation::read(orders, &mut land) else { return Deployed::NotAMission };
+    let down = |run: &mut Run| {
+        run.deploy(land, operation);
+        run.muster(&kits);
+    };
+    with_run(down).map_or(Deployed::NoRun, |()| Deployed::Deployed)
 }
 
 /// What the run answers to `read`, or nothing without one.
@@ -182,7 +189,7 @@ pub unsafe extern "C" fn mission_tick(address: *const u8, length: usize) -> u32 
 }
 
 /// Deploys the run on the ground at `land`, `land_length` bytes long, with the orders at `orders`, `orders_length`
-/// bytes long (`deploy`): a `Deployed` as its number.
+/// bytes long, and the squad's guns at `kits`, `kits_length` bytes long (`deploy`): a `Deployed` as its number.
 ///
 /// # Safety
 /// Each address must point at as many bytes as its length says, which `reserve` handed out and nothing writes during
@@ -193,10 +200,14 @@ pub unsafe extern "C" fn mission_deploy(
     land_length: usize,
     orders: *const u8,
     orders_length: usize,
+    kits: *const u8,
+    kits_length: usize,
 ) -> u32 {
-    // SAFETY: the caller's promise is `door::bytes_at`'s, for both.
-    let (land, orders) = unsafe { (door::bytes_at(land, land_length), door::bytes_at(orders, orders_length)) };
-    deploy(land, orders) as u32
+    // SAFETY: the caller's promise is `door::bytes_at`'s, for all three.
+    let (land, orders, kits) = unsafe {
+        (door::bytes_at(land, land_length), door::bytes_at(orders, orders_length), door::bytes_at(kits, kits_length))
+    };
+    deploy(land, orders, kits) as u32
 }
 
 /// The events drained (`events`), handed over.

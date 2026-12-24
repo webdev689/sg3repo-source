@@ -1,6 +1,6 @@
 // Deaths v2 plays impact on cel 1. Send each wound, fall or interrupted fall just once,
 // even while the soldier and their final pose remain on the field for thousands of ticks.
-import type { FallSound } from '../platform/messages.ts';
+import type { FallSound } from '../platform/soundSaid.ts';
 import type { MissionState } from '../rules/mission.ts';
 import { stageOf } from '../platform/introStage.ts';
 

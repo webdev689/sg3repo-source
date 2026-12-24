@@ -6,6 +6,9 @@
 #![cfg_attr(not(test), no_std)]
 
 extern crate alloc;
+/// So that this crate's own tests can use what `tests/common` makes.
+#[cfg(test)]
+extern crate self as mission;
 
 pub mod agreement;
 pub mod allies;
@@ -36,6 +39,7 @@ mod loot;
 pub mod maths;
 pub mod maze;
 pub mod navigation;
+pub mod operation;
 mod outgoing;
 pub mod parts;
 pub mod passages;
@@ -50,7 +54,9 @@ pub mod route;
 pub mod run;
 mod script;
 mod second_wind;
+pub mod sortie;
 mod specimen;
+pub mod squad;
 pub mod stage;
 mod state;
 mod steps;

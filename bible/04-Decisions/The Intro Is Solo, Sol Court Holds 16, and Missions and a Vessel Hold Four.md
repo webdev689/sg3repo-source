@@ -28,5 +28,30 @@ only the missions after it:
 - In a planet's orbit, players only see each other. The owner then set how many
   ([[Up to 50 Players See Each Other in a Planet's Orbit]]).
 
-Links: [[The Server]], [[Sol Court Market Walk]], [[The Intro Stays Contained, and Its Systems Carry Over]],
+## Claude's calls
+
+How a mission of up to four works was handed over while the first ones were made
+([[Drop Points and Enemy Spawns Follow Helldivers 2]]):
+
+> "Take autonomy, be as detailed as possible and make the best decisions. Push this to its limit"
+
+The [[Game Design]] already says who brings the squad's AI soldiers, whose orders they take, what is shared and what
+Last Stand is. The rest is below. Each is in the game ([[The Shared Mission]]), and the owner's to change.
+
+| What | Call | Why |
+| --- | --- | --- |
+| Who goes together | The player's Company, from its leader's pads | It is already who walks the vessel together |
+| Who chooses the mission | Whoever leads, and nobody goes down without them | The vessel and its landing site are theirs |
+| Two players and one AI soldier | Each has a spare pad of their own, and either may fill theirs | The design lets either volunteer, and nobody has to settle it |
+| A mission changed once some are ready | Everyone readies again | Nobody lands somewhere they did not see |
+| Somebody not ready | The others see who they wait for, by name | It is the first thing anyone would ask |
+| The pause menu | The mission goes on behind it | One player's menu must not stop the other three |
+| Weapons in the field | Each keeps the one they came with | A menu open in a live fight is no place to refit |
+| Somebody who drops out | Their soldier fights on as a squadmate, and they come back to it | The squad does not lose a soldier to a bad link |
+| Whose orders a soldier takes while its commander is away | Nobody's: it acts for itself | The design says no commander takes over another's crew |
+| Another's AI soldier in Last Stand | Theirs to choose first, for 4 s | The design gives them priority but no time |
+| At the end | Everyone returns to the vessel, and whoever leads chooses the next | One player cannot start it again for all |
+
+Links: [[The Shared Mission]], [[Operations]], [[The Server]], [[Sol Court Market Walk]],
+[[The Intro Stays Contained, and Its Systems Carry Over]],
 [[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]

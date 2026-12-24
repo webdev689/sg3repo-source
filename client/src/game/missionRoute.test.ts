@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { TRANSFER } from '../gpu/passage.ts';
+import type { FieldG } from '../mission/render/g.ts';
+import type { MenuSaid, ScoreCommand } from '../platform/messages.ts';
+import type { Mission } from '../rules/mission.ts';
+import { MissionRoute } from './missionRoute.ts';
+
+function route(load = () => Promise.resolve<[Mission, FieldG]>([{} as Mission, {} as FieldG])) {
+  const said: MenuSaid[] = [];
+  const score: ScoreCommand[] = [];
+  const platform = {
+    menus: (message: MenuSaid) => void said.push(message),
+    sound: { score: (command: ScoreCommand) => void score.push(command) },
+  } as unknown as ConstructorParameters<typeof MissionRoute>[0];
+  return { missions: new MissionRoute(platform, load), said, score };
+}
+
+test('the old view stays until the scan covers it, then the new one shows and the scan clears', () => {
+  const { missions, score, said } = route();
+  let swaps = 0;
+  missions.cross('Down.', () => swaps++);
+  missions.cross('Again.', () => (swaps += 10));
+  assert.equal(score.length, 1);
+  assert.deepEqual(said, [{ kind: 'announce', text: 'Down.' }]);
+  missions.step(TRANSFER.cover - 0.1);
+  assert.equal(missions.state, 'crossing');
+  assert.equal(swaps, 0);
+  missions.step(0.1);
+  assert.equal(swaps, 1);
+  assert.notEqual(missions.state, 'crossing');
+  assert.ok(missions.age >= TRANSFER.cover);
+  missions.step(TRANSFER.end);
+  assert.equal(missions.age, -1);
+  missions.cross('Back.', () => swaps++);
+  missions.step(TRANSFER.cover);
+  assert.equal(swaps, 2);
+});
+
+test('a crossing stopped half way never brings what it was crossing to', () => {
+  const { missions } = route();
+  missions.cross('Down.', () => assert.fail('it came'));
+  missions.stop();
+  missions.step(TRANSFER.end);
+  assert.equal(missions.age, -1);
+});
+
+test('what a mission needs is loaded once, and again after a failure', async () => {
+  let loads = 0;
+  const { missions, said } = route(() => {
+    loads++;
+    return loads === 1 ? Promise.reject(Error('offline')) : Promise.resolve([{} as Mission, {} as FieldG]);
+  });
+  assert.equal(missions.state, 'none');
+  const first = missions.prepare();
+  void missions.prepare();
+  assert.equal(missions.state, 'loading');
+  await first;
+  assert.equal(missions.state, 'failed');
+  assert.equal(said.length, 1);
+  await missions.prepare();
+  assert.equal(missions.state, 'ready');
+  await missions.prepare();
+  assert.equal(loads, 2);
+});

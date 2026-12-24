@@ -42,6 +42,7 @@ import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.t
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import { AppPart } from './menuDesktop.ts';
+import { firstOf } from './menuFirst.ts';
 import { openOutcome } from './menuOutcome.ts';
 import { openCommission } from './registryForm.ts';
 import { OperationsDesk } from './operationsDesk.ts';
@@ -50,15 +51,6 @@ import { pausedCard } from './menuPauseText.ts';
 import { SKIP, PLAYING, clearCard, covering, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
 export { readPrefs };
-
-/** The control each menu focuses as it opens; the others focus their card. */
-const FIRST: Readonly<Record<string, string>> = {
-  paused: 'continue',
-  clear: 'keep',
-  complete: 'finish',
-  defeat: 'retry',
-  outcome: 'retry',
-};
 
 export class Menus implements Panel {
   route = '';
@@ -166,7 +158,7 @@ export class Menus implements Panel {
     }
   }
   /** What the game said. */
-  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'enlist' | 'news' }>): void {
+  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'briefing' | 'enlist' | 'news' }>): void {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;
@@ -445,7 +437,7 @@ export class Menus implements Panel {
       const buffs = panel.querySelector<HTMLButtonElement>('#inspectBuffs');
       if (buffs) return recordFocus(buffs);
     }
-    const first = menu.kind === 'complete' && !menu.practice ? 'board' : FIRST[kind];
+    const first = firstOf(menu);
     if (first) this.part(first).focus();
     else (panel.firstChild as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
@@ -541,7 +533,9 @@ export class Menus implements Panel {
       if (lead) wireStarfarer(this.part('pause'), lead, run);
       if (run.primary && !run.rescue) {
         const root = this.part('pause');
-        wireArmory(root, wireWeapon(root), run.primary, run.canOperate, (selection) =>
+        const busy = run.canOperate ? null : 'Finish your current action and sheathe the blade to change weapons.',
+          refused = run.shared ? 'On a Company mission you keep the weapon you came with.' : busy;
+        wireArmory(root, wireWeapon(root), run.primary, refused, (selection) =>
           this.choose({ kind: 'armory', selection }),
         );
       }

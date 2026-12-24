@@ -63,9 +63,10 @@ export class OrbitShips {
   }
 
   /** Each frame: aboard whose vessel the player is on deck, or null off it, and whether their view is `steady`, in
-   *  which nothing drifts and each vessel is there or gone at once. */
-  frame(aboard: string | null, steady: boolean): void {
-    this.link.frame(aboard);
+   *  which nothing drifts and each vessel is there or gone at once. None is round a vessel `away` between planets. */
+  frame(aboard: string | null, steady: boolean, away = false): void {
+    if (away) this.link.leave();
+    else this.link.frame(aboard);
     const now = this.clock.now();
     const flown = (now - this.drawnAt) / FLIGHT_MS;
     this.drawnAt = now;

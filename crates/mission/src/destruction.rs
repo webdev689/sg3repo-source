@@ -297,7 +297,7 @@ impl Run {
     /// What is seen and heard of a solid struck, and of one broken.
     pub(crate) fn splinter(&mut self, [x, y, z]: [f64; 3], broken: bool) {
         self.burst([x, y, z], "#ffb955", if broken { 12 } else { 4 }, if broken { 4.3 } else { 2.6 });
-        self.panned(if broken { "crack" } else { "ricochet" }, self.pan(x, z));
+        self.sound_at(if broken { "crack" } else { "ricochet" }, x, z);
     }
     fn supports(&mut self) {
         for row in 0..self.damage.panels.len() / 4 {

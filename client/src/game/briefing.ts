@@ -1,0 +1,319 @@
+// The briefing a transmat pad opens: which mission is flown from the landing site the chart has set, how hard it is and
+// where on its ground the squad lands. The page shows it (`page/briefingScreen.ts`); the ground is made here, where the
+// mission itself is played, so the map is of the very ground they land on. In a Company whoever leads chooses, and the
+// rest have the same mission from its room (`net/squadLink.ts`).
+import type { Planned, Rally } from '../../../shared/rooms/rally.ts';
+import { arrivals } from '../platform/difficulty.ts';
+import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
+import { holdWithin, type HoldGround } from '../mission/operations/holdGround.ts';
+import { landing, siteAt } from '../mission/operations/landings.ts';
+import { groundFor, survey, type Surveyed } from '../mission/operations/missionAt.ts';
+import { campRadius, dropAt, edge, firstDrop, type SortiePlan } from '../mission/operations/sortiePlan.ts';
+import type { BriefDrop, BriefingChoice, BriefingSaid, BriefMap, Goer, MissionKind } from '../platform/briefing.ts';
+import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import type { Choice } from '../platform/messages.ts';
+import type { Platform } from '../platform/platform.ts';
+import type { SquadLink } from '../net/squadLink.ts';
+import { companyOf, soldiersOf } from './briefingCompany.ts';
+import type { Deployment } from './deployment.ts';
+import type { ConsoleView } from './galaxyRoute.ts';
+import type { Kit } from './menuState.ts';
+import type { MissionRoute } from './missionRoute.ts';
+import { together } from './sharedPlay.ts';
+import type { Shell } from './shell.ts';
+
+type Site = NonNullable<ConsoleView['landing']>;
+type Mapped = Omit<BriefMap, 'picture'>;
+type Named = Omit<Planned, 'drop'>;
+/** The Company's room, as the briefing uses it. */
+type Room = Pick<SquadLink, 'rally' | 'musters' | 'bound' | 'lands' | 'tick' | 'leave'>;
+/** Puts the squad down on a mission, with what a mission is played with and the player's file. */
+export type Begin = (route: Pick<MissionRoute, 'begin' | 'play'>, file: unknown) => Deployment;
+
+/** How far round a walled place its map shows, metres past the mission's edge. */
+const rim = 14;
+/** Two of the plainest frags and a stack of Medpatches, which every mission lends (`operation.rs`). */
+const issue = { frags: 2, patches: 3 };
+
+function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped, GroundChart] {
+  const { ground, parts, centre, camps, jobs, exit } = plan,
+    chart = groundChart(ground, ground.within, parts);
+  return [
+    {
+      ...{ kind: 'open', level, west: chart.west, north: chart.north, metres: chart.metres },
+      ...{ middle: centre, reach: edge, gates: [], exit, arrival: arrivals[level]! },
+      camps: camps.map(({ x, z, size }) => ({ x, z, size, reach: campRadius[size] })),
+      jobs: jobs.map((job) => {
+        const { task, name, x, z } = job;
+        if (task === 'carry') return { task, name, x, z, to: job.to };
+        if (task === 'machine') return { task, name, x, z };
+        const { nests, size } = camps[job.camp]!;
+        return { task, name, x, z, nests: nests.length, size };
+      }),
+    },
+    chart,
+  ];
+}
+
+function holdMap({ ground, level }: Extract<Surveyed, { kind: 'hold' }>): [Mapped, GroundChart] {
+  const { samples, parts, hold, place } = ground,
+    chart = groundChart(samples, holdWithin(hold), parts);
+  return [
+    {
+      ...{ kind: 'hold', level, west: chart.west, north: chart.north, metres: chart.metres },
+      ...{ middle: { x: place.x, z: place.z }, camps: [], gates: hold.gates, exit: hold.exit },
+      reach: Math.max(...hold.gates.map(({ x, z }) => Math.hypot(x - place.x, z - place.z))) + rim,
+      jobs: [{ task: 'hold', name: 'Walled place', ...hold.core }],
+      arrival: arrivals[level]!,
+    },
+    chart,
+  ];
+}
+
+const same = (one: Named | undefined, other: Named) =>
+  !!one && (['at', 'kind', 'level', 'day', 'won'] as const).every((key) => one[key] === other[key]);
+
+export class Briefing {
+  /** Whether the player is at the briefing, on the page's screen. */
+  active = false;
+  /** How many missions the squad has come back from with the work done, this visit. */
+  won = 0;
+  private readonly page: Pick<Platform, 'menus' | 'pad'>;
+  private readonly guns: Kit['guns'];
+  private readonly company: () => Room | null;
+  private readonly down: (to: Site, begin: Begin) => void;
+  private readonly today: () => number;
+  private site: Site | undefined;
+  /** What was last picked, kept from one briefing to the next. */
+  private kind: MissionKind = 'open';
+  private level = 1;
+  /** The mission the map is of, and what was made of it, nothing where that failed. */
+  private named: Named | undefined;
+  private made: Surveyed | undefined;
+  /** Another mission is wanted than the one made. */
+  private asked = false;
+  private drop: BriefDrop | undefined;
+  /** The point somebody chose to land on; where the squad lands is the nearest it can to that. */
+  private chosen: Planned['drop'] = null;
+  /** The Company's room while the player is at its pads, what it last said, who the player stands on theirs, and
+   *  whether they are ready. */
+  private squad: Room | null = null;
+  private heard: Rally | null | undefined;
+  private goers: readonly Goer[] = [];
+  private ready = false;
+  private led: boolean | undefined;
+
+  constructor(
+    page: Pick<Platform, 'menus' | 'pad'>,
+    guns: Kit['guns'],
+    company: Briefing['company'],
+    down: Briefing['down'],
+    today = () => Math.floor(Date.now() / 86_400_000),
+  ) {
+    [this.page, this.guns, this.company, this.down, this.today] = [page, guns, company, down, today];
+  }
+
+  private say(said: BriefingSaid | null) {
+    this.page.menus({ kind: 'briefing', said });
+  }
+
+  /** Opens it for the landing site set, which in a Company only whoever leads needs. */
+  open(shell: Shell, site?: Site) {
+    const { profile } = shell.run!,
+      { name, call, soldier } = fieldIdentity(profile),
+      gun = this.guns[profile.starter || 'Crimson'],
+      fit = profile.armory;
+    shell.release();
+    [this.active, this.site, this.named, this.asked] = [true, site, undefined, true];
+    [this.drop, this.chosen, this.led] = [undefined, null, undefined];
+    [this.squad, this.heard, this.goers, this.ready] = [this.company(), undefined, [], false];
+    this.say({
+      open: {
+        ...{ shared: !!this.squad, world: site?.world ?? '', site: site?.site ?? '' },
+        ...{ kind: this.kind, level: this.level, ...issue },
+        gun: { name: gun.name, icon: gun.icon, ...(fit && { fit }) },
+        soldier: { name, call, record: soldier },
+        ...{ commander: profile.alias, localCrew: shell.localCrew },
+        ...{ steady: shell.prefs.steady, touch: shell.touchMode },
+      },
+    });
+    this.stands(shell);
+  }
+
+  /** Makes the ground of a mission and shows it, with the landing on it where one is chosen. */
+  private show(named: Named) {
+    [this.asked, this.named, this.made] = [false, named, undefined];
+    try {
+      // It holds the thread for a second at most, behind the open briefing.
+      const made = (this.made = survey(named)),
+        [map, chart] = made.kind === 'open' ? openMap(made) : holdMap(made);
+      this.drop = made.kind === 'hold' ? landed(made.ground) : this.landing(made.plan);
+      createImageBitmap(chart.picture).then(
+        // One asked for since has its own map on the way.
+        (picture) =>
+          this.active && this.made === made
+            ? this.say({ map: { ...map, picture }, drop: this.drop! })
+            : picture.close(),
+        () => this.active && this.say({ failed: 'The map did not load. Choose the mission again.' }),
+      );
+    } catch {
+      this.say({ failed: 'No landing here today. Choose the walled place, or another landing site.' });
+    }
+  }
+
+  /** Whether the briefing still has the player, who may have left it or gone down among `choices`. */
+  holds(shell: Shell, choices: readonly Choice[]): boolean {
+    // The button that leaves it does nothing on the deck.
+    shell.bindings = this.page.pad?.pressed ?? [];
+    if (this.squad !== this.company()) return this.moved(shell);
+    let aim: Extract<BriefingChoice, { x: number }> | undefined,
+      told = false;
+    for (const choice of choices) {
+      if (choice.kind !== 'briefing') continue;
+      const { asked } = choice,
+        open = this.made?.kind === 'open' ? this.made : undefined;
+      if (asked.action === 'leave') return this.gone(shell);
+      if (asked.action === 'mission') {
+        [this.kind, this.level, this.asked, this.chosen] = [asked.mission, asked.level, true, null];
+        // One that failed is made again.
+        [this.named, this.heard, this.ready, told] = [undefined, undefined, false, true];
+      } else if (asked.action === 'aim') aim = asked;
+      else if (asked.action === 'drop' && open && this.leads) {
+        this.chosen = { x: asked.x, z: asked.z };
+        this.say({ drop: (this.drop = this.landing(open.plan)) });
+        told = true;
+      } else if (asked.action === 'stand') {
+        [this.goers, this.ready] = [asked.squad, asked.ready && !this.squad?.rally?.start];
+        told = true;
+      } else if (asked.action === 'rejoin' && this.squad?.rally?.start)
+        return this.follows(this.squad, this.squad.rally);
+      else if (asked.action === 'go' && !this.squad && !this.asked && this.made && this.drop) {
+        this.descend(this.made, this.drop, asked.squad);
+        return false;
+      }
+    }
+    if (told) this.stands(shell);
+    if (this.squad) {
+      if (!this.musters(shell, this.squad)) return false;
+    } else if (this.asked) {
+      const { kind, level, won } = this;
+      this.show({ at: this.site!.at, kind, level, day: this.today(), won });
+    }
+    if (aim && this.made?.kind === 'open') this.say({ aim: dropAt(this.made.plan, aim) });
+    return true;
+  }
+
+  /** Whether the mission is the player's to choose: always alone, and in a Company theirs who leads it. */
+  private get leads() {
+    const { squad } = this,
+      rally = squad?.rally;
+    return !squad || (!!rally?.led && rally.commanders[0]?.player === rally.player);
+  }
+
+  private landing(plan: SortiePlan): BriefDrop {
+    return this.chosen ? dropAt(plan, this.chosen) : firstDrop(plan);
+  }
+
+  /** Tells the Company's room who stands on the player's pads, and, of whoever leads, the mission they choose. */
+  private stands(shell: Shell) {
+    const { squad, site, kind, level, chosen: drop, ready, goers } = this,
+      chooses = site && (!squad?.rally || this.leads);
+    squad?.musters({
+      ...{ ready, squad: soldiersOf(goers, shell.run!.profile) },
+      flight: chooses ? { at: site.at, kind, level, drop } : null,
+    });
+  }
+
+  /** Goes by what the Company's room says; false once the player is on their way down with the rest. */
+  private musters(shell: Shell, squad: Room): boolean {
+    const { rally } = squad;
+    if (rally === this.heard) return true;
+    this.heard = rally;
+    const planned = rally?.planned,
+      { leads, site } = this;
+    if (rally && this.led !== leads) {
+      this.led = leads;
+      this.stands(shell);
+    }
+    // What whoever leads has just picked is shown once the room has it, as the rest are told of it.
+    const mine = { at: site?.at, kind: this.kind, level: this.level };
+    const picking =
+      leads && this.asked && !!site && (['at', 'kind', 'level'] as const).some((key) => planned?.[key] !== mine[key]);
+    const another = !!planned && !picking && !same(this.named, planned);
+    // Nobody is held to a mission they have not seen.
+    const unseen = this.ready && another && !!this.named;
+    if (unseen || (this.ready && rally?.refused)) {
+      this.ready = false;
+      this.stands(shell);
+    }
+    if (rally?.start && rally.seat !== null && this.ready) return this.follows(squad, rally);
+    this.say({ company: companyOf(rally, this.ready, unseen) });
+    if (!planned || picking) return true;
+    const moved = !leads && JSON.stringify(planned.drop) !== JSON.stringify(this.chosen);
+    // The rest go by the mission as it is, and one of them who comes to lead goes on from it.
+    if (!leads)
+      [this.site, this.kind, this.level, this.chosen] = [siteAt(planned.at), planned.kind, planned.level, planned.drop];
+    if (another) this.show(planned);
+    else if (moved && this.made?.kind === 'open') this.say({ drop: (this.drop = this.landing(this.made.plan)) });
+    return true;
+  }
+
+  private descend(made: Surveyed, drop: BriefDrop, squad: readonly Goer[]) {
+    const { kind, level, seed } = made,
+      site = this.site!,
+      { province, shape } = landing(site.at)!;
+    this.leave();
+    this.down(site, (route, file) =>
+      route.begin({ province, shape, kind, level, seed }, file, groundFor(made, drop.asked), squad),
+    );
+  }
+
+  /** Down with the Company, or after it, to the mission its room has begun. */
+  private follows(squad: Room, { start, seat }: Rally): false {
+    const { planned } = start!,
+      made = this.made && same(this.named, planned) ? this.made : undefined;
+    squad.bound(start!);
+    this.squad = null;
+    this.leave();
+    this.down(siteAt(planned.at), (route) =>
+      route.play(
+        (_rules, shared) => together(squad, shared!, start!, seat!),
+        groundFor(made ?? survey(planned), planned.drop),
+      ),
+    );
+    return false;
+  }
+
+  /** The player has joined a Company or left theirs: the pads are others. */
+  private moved(shell: Shell): boolean {
+    const { site } = this;
+    this.leave();
+    if (!site && !this.company()) return this.gone(shell);
+    this.open(shell, site);
+    return true;
+  }
+
+  /** Nobody goes down while they look away. */
+  hidden(shell: Shell) {
+    if (!this.ready) return;
+    this.ready = false;
+    this.stands(shell);
+  }
+
+  private gone(shell: Shell): false {
+    this.leave();
+    shell.handBack();
+    return false;
+  }
+
+  leave(): void {
+    if (this.active) this.say(null);
+    this.squad?.leave();
+    [this.active, this.squad] = [false, null];
+  }
+}
+
+/** A walled place has its own landing, by its machine. */
+const landed = ({ hold: { landing: spot } }: HoldGround): BriefDrop => ({
+  ...{ x: spot.x, z: spot.z, asked: { x: spot.x, z: spot.z }, moved: 0, fixed: true },
+});

@@ -1,0 +1,267 @@
+// The landing map on a briefing's canvas: the mission's own ground from above, everything the enemy holds on it, the
+// jobs, the way out and where the squad lands. Each mark has a shape of its own as well as a color.
+import { campMark } from '../platform/campMark.ts';
+import type { BriefDrop, BriefMap } from '../platform/briefing.ts';
+import { kit } from '../platform/kitSurface.ts';
+
+type Pen = CanvasRenderingContext2D;
+interface Point {
+  readonly x: number;
+  readonly z: number;
+}
+const night = '#06121e',
+  amber = '#ffd082',
+  way = '#8fb8ff',
+  warn = '#ff766a',
+  { ice, text: paper } = kit;
+/** How far past a place's guards they see a soldier in the open, metres (`bands.rs`), and how far shots carry. */
+export const sees = 30,
+  hears = 48;
+
+/** Whether the squad lands far enough from the point asked for to say so: the ground is known every 4 m. */
+export const shifted = ({ why, moved }: BriefDrop) => !!why && moved >= 8;
+
+/** Where a point of the ground is on a map `size` pixels across, and back. */
+export function onMap({ middle, reach }: Pick<BriefMap, 'middle' | 'reach'>, size: number) {
+  const scale = size / (2 * reach);
+  return {
+    scale,
+    across: (x: number) => (x - middle.x + reach) * scale,
+    down: (z: number) => (z - middle.z + reach) * scale,
+    ground: (left: number, top: number): Point => ({
+      x: middle.x - reach + left / scale,
+      z: middle.z - reach + top / scale,
+    }),
+  };
+}
+
+function ring(pen: Pen, x: number, y: number, radius: number, ink: string, width: number, dash: number[] = []) {
+  pen.beginPath();
+  pen.setLineDash(dash);
+  pen.arc(x, y, radius, 0, Math.PI * 2);
+  pen.strokeStyle = ink;
+  pen.lineWidth = width;
+  pen.stroke();
+  pen.setLineDash([]);
+}
+function line(
+  pen: Pen,
+  points: readonly (readonly [number, number])[],
+  ink: string,
+  width: number,
+  dash: number[] = [],
+) {
+  pen.beginPath();
+  pen.setLineDash(dash);
+  for (const [n, [x, y]] of points.entries()) pen[n ? 'lineTo' : 'moveTo'](x, y);
+  pen.strokeStyle = ink;
+  pen.lineWidth = width;
+  pen.stroke();
+  pen.setLineDash([]);
+}
+
+/** Where the squad lands: a pad with a chevron coming down on it. */
+export function landMark(pen: Pen, x: number, y: number, k: number, ink: string = ice) {
+  pen.beginPath();
+  pen.arc(x, y, 8.5 * k, 0, Math.PI * 2);
+  pen.fillStyle = `${night}d8`;
+  pen.fill();
+  ring(pen, x, y, 8.5 * k, night, 4 * k);
+  ring(pen, x, y, 8.5 * k, ink, 2 * k);
+  for (const rise of [3.6, -0.6])
+    line(
+      pen,
+      [
+        [x - 3.6 * k, y - rise * k],
+        [x, y + (3.4 - rise) * k],
+        [x + 3.6 * k, y - rise * k],
+      ],
+      ink,
+      1.8 * k,
+    );
+}
+/** A job by its number, as the compass and the wrist mark it. */
+export function jobMark(pen: Pen, x: number, y: number, number: string, k: number, lit = false) {
+  pen.save();
+  pen.translate(x, y);
+  pen.rotate(Math.PI / 4);
+  const half = 7.5 * k;
+  pen.fillStyle = lit ? amber : night;
+  pen.fillRect(-half, -half, half * 2, half * 2);
+  pen.strokeStyle = lit ? paper : amber;
+  pen.lineWidth = 1.5 * k;
+  pen.strokeRect(-half, -half, half * 2, half * 2);
+  pen.rotate(-Math.PI / 4);
+  pen.fillStyle = lit ? night : amber;
+  pen.font = `600 ${11.5 * k}px Space, sans-serif`;
+  pen.textAlign = 'center';
+  pen.fillText(number, 0, 4 * k);
+  pen.restore();
+}
+/** The way out: a pad with a chevron going up from it. */
+export function exitMark(pen: Pen, x: number, y: number, k: number) {
+  pen.beginPath();
+  pen.arc(x, y, 7 * k, 0, Math.PI * 2);
+  pen.fillStyle = way;
+  pen.fill();
+  ring(pen, x, y, 7 * k, night, 1.4 * k);
+  line(
+    pen,
+    [
+      [x - 3.4 * k, y + 1.8 * k],
+      [x, y - 2.4 * k],
+      [x + 3.4 * k, y + 1.8 * k],
+    ],
+    night,
+    2 * k,
+  );
+}
+/** A gate's bars from above, and outside an outer one the way they come in by. */
+export function gateMark(pen: Pen, x: number, y: number, turn: number, inner: boolean, half: number, k: number) {
+  const [outX, outY] = [Math.sin(turn), -Math.cos(turn)];
+  line(
+    pen,
+    [
+      [x - outY * half, y + outX * half],
+      [x + outY * half, y - outX * half],
+    ],
+    inner ? ice : paper,
+    3 * k,
+  );
+  if (inner) return;
+  const [tipX, tipY] = [x + outX * 7 * k, y + outY * 7 * k];
+  pen.beginPath();
+  pen.moveTo(tipX, tipY);
+  for (const side of [1, -1])
+    pen.lineTo(tipX + outX * 9 * k - outY * 5 * k * side, tipY + outY * 9 * k + outX * 5 * k * side);
+  pen.closePath();
+  pen.fillStyle = warn;
+  pen.fill();
+}
+
+export interface Shown {
+  readonly map: BriefMap;
+  readonly drop: BriefDrop;
+  /** Where the pointer is over the map. */
+  readonly aim?: BriefDrop | undefined;
+  /** The job looked at, by its place in the map's. */
+  readonly job?: number | undefined;
+}
+
+/** Paints the map `size` pixels across, `dense` of them to one of the page's. */
+export function paintMap(pen: Pen, { map, drop, aim, job: lit }: Shown, size: number, dense: number) {
+  const { reach, camps, jobs, gates, exit, picture, west, north, metres, kind } = map,
+    { scale, across, down } = onMap(map, size),
+    // The marks keep to a size that can be read, and shrink a little on a small map.
+    k = dense * Math.max(0.78, Math.min(1.5, size / dense / 560)),
+    mid = size / 2;
+  pen.clearRect(0, 0, size, size);
+  pen.save();
+  if (kind === 'open') {
+    pen.beginPath();
+    pen.arc(mid, mid, mid - dense, 0, Math.PI * 2);
+    pen.clip();
+  }
+  pen.imageSmoothingQuality = 'high';
+  pen.drawImage(picture, across(west), down(north), metres * scale, metres * scale);
+  const step = kind === 'open' ? 100 : 50;
+  for (let n = -Math.floor(reach / step); n <= reach / step; n++) {
+    const place = mid + n * step * scale;
+    line(
+      pen,
+      [
+        [place, 0],
+        [place, size],
+      ],
+      kit.grid,
+      dense,
+    );
+    line(
+      pen,
+      [
+        [0, place],
+        [size, place],
+      ],
+      kit.grid,
+      dense,
+    );
+  }
+  pen.restore();
+  if (kind === 'open') ring(pen, mid, mid, mid - dense, `${ice}a0`, 1.5 * dense);
+
+  for (const spot of aim ? [drop, aim] : [drop]) {
+    const camp = spot.camp === undefined ? undefined : camps[spot.camp];
+    if (camp && spot.near! < 170)
+      ring(pen, across(camp.x), down(camp.z), (camp.reach + sees) * scale, `${warn}b0`, 1.2 * dense, [4 * k, 4 * k]);
+  }
+  for (const camp of camps) campMark(pen, across(camp.x), down(camp.z), camp, k);
+  for (const { x, z, turn, inner } of gates) gateMark(pen, across(x), down(z), turn, inner, 6 * scale, k);
+  exitMark(pen, across(exit.x), down(exit.z), k);
+  for (const job of jobs) {
+    if (job.task !== 'carry') continue;
+    const [x, y] = [across(job.to.x), down(job.to.z)];
+    line(pen, [[across(job.x), down(job.z)], [x, y]], `${amber}b0`, 1.3 * dense, [3 * k, 4 * k]); // prettier-ignore
+    pen.fillStyle = night;
+    pen.fillRect(x - 4.5 * k, y - 4.5 * k, 9 * k, 9 * k);
+    pen.strokeStyle = amber;
+    pen.lineWidth = 1.5 * k;
+    pen.strokeRect(x - 4.5 * k, y - 4.5 * k, 9 * k, 9 * k);
+  }
+  for (const [n, job] of jobs.entries())
+    jobMark(pen, across(job.x), down(job.z), String(n + 1), n === lit ? k * 1.25 : k, n === lit);
+
+  let [landX, landY] = [across(drop.x), down(drop.z)];
+  // A squad that lands beside a job is marked clear of its number.
+  for (const { x, z } of jobs) {
+    const [aside, below] = [landX - across(x), landY - down(z)],
+      far = Math.hypot(aside, below);
+    if (!far || far >= 20 * k) continue;
+    const out = (20 * k) / far - 1;
+    [landX, landY] = [landX + aside * out, landY + below * out];
+  }
+  if (shifted(drop)) moved(pen, across(drop.asked.x), down(drop.asked.z), landX, landY, k);
+  landMark(pen, landX, landY, k * 1.2);
+  if (aim) {
+    const [x, y] = [across(aim.x), down(aim.z)];
+    if (shifted(aim)) moved(pen, across(aim.asked.x), down(aim.asked.z), x, y, k);
+    pen.save();
+    pen.globalAlpha = 0.8;
+    ring(pen, x, y, 9 * k, paper, 1.5 * k, [3 * k, 2.6 * k]);
+    pen.restore();
+  }
+
+  // North, and how far a hundred metres is, in the corners a round map leaves.
+  pen.fillStyle = paper;
+  pen.font = `500 ${11 * k}px DM, monospace`;
+  pen.textAlign = 'center';
+  pen.fillText('N', size - 14 * k, 13 * k);
+  pen.beginPath();
+  pen.moveTo(size - 14 * k, 17 * k);
+  pen.lineTo(size - 9 * k, 28 * k);
+  pen.lineTo(size - 14 * k, 25 * k);
+  pen.lineTo(size - 19 * k, 28 * k);
+  pen.closePath();
+  pen.fillStyle = ice;
+  pen.fill();
+  const long = step * scale,
+    base = size - 6 * k;
+  const foot = base - 5 * k,
+    end = 2 * k + long;
+  line(pen, [[2 * k, foot], [2 * k, base], [end, base], [end, foot]], paper, 1.4 * dense); // prettier-ignore
+  pen.fillStyle = paper;
+  pen.textAlign = 'left';
+  pen.fillText(`${step} m`, 2 * k, base - 9 * k);
+}
+
+/** A cross on the point asked for, and a line of dots to where the squad comes down in place of it. */
+function moved(pen: Pen, fromX: number, fromY: number, x: number, y: number, k: number) {
+  line(pen, [[fromX, fromY], [x, y]], amber, 1.6 * k, [1.6 * k, 3.4 * k]); // prettier-ignore
+  const half = 4 * k;
+  for (const [ink, width] of [
+    [night, 4],
+    [amber, 2],
+  ] as const)
+    // prettier-ignore
+    for (const side of [1, -1])
+      line(pen, [[fromX - half, fromY - half * side], [fromX + half, fromY + half * side]], ink, width * k);
+}

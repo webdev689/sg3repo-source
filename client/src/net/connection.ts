@@ -11,6 +11,7 @@ import { CLOSES } from '../../../shared/rooms/closes.ts';
 import type { Line } from '../platform/words.ts';
 import type { MissionOptions } from '../rules/mission.ts';
 import { type Channel, type Dial, Unreached } from './channels.ts';
+import type { Grounded, Rallying, Taken } from './squadWire.ts';
 import { type Everyone, type Stepped, type Welcome, readFromRoom } from './wire.ts';
 
 /** How long the room may say nothing before its channel is taken for dead and let go, milliseconds, from the moment
@@ -82,6 +83,8 @@ export interface Told {
   stepped?(stepped: Stepped): void;
   /** Who is in the shared place joined, ten times a second. */
   people?(everyone: Everyone): void;
+  /** What the room of a Company's mission says. */
+  squad?(said: Rallying | Grounded | Taken): void;
   /** The settings the player's run is made with now, for the hello of each join. */
   options(): MissionOptions;
   /** The line the player reads about the room now, or null once there is nothing to say. `ends` where no room plays
@@ -204,8 +207,10 @@ export class Connection {
     const message = readFromRoom(bytes);
     if (message?.kind === 'welcome') return this.welcome(message);
     if (!this.welcomed) return;
-    if (message?.kind === 'stepped') this.told.stepped?.(message);
-    if (message?.kind === 'people') this.told.people?.(message);
+    if (!message) return;
+    if (message.kind === 'stepped') this.told.stepped?.(message);
+    else if (message.kind === 'people') this.told.people?.(message);
+    else this.told.squad?.(message);
   }
 
   private welcome(welcome: Welcome): void {

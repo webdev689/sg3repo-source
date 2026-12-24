@@ -1,6 +1,6 @@
 // Project the passing escort, road and battle into the same ambience bus as the flats.
 // Each keeps its own place through a pause or a late join, independent of the music.
-import type { SurveyCue } from '../platform/messages.ts';
+import type { SurveyCue } from '../platform/soundSaid.ts';
 import type { AudioBank } from './audioBank.ts';
 import { gainOn, link, release, type Effect } from './scoreMixer.ts';
 import { MOST_VOICES } from './scoreTables.ts';

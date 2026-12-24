@@ -412,7 +412,7 @@ export const PLAYING = {
   title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
   drill: 'Throw drill. Hold Q and press 1 to call the Gatling. G for frag, H for hands, P for menu.',
   orbit:
-    'Aboard your vessel in orbit. P opens the pause menu. Hold N, Y on a controller, or the Sol Court button to return there.',
+    'Aboard your vessel in orbit. P opens the pause menu. At Raum, hold N, Y on a controller, or the Sol Court button to go there.',
   court:
     'Sol Court on Raum. Tab or View opens the city directory. P, Esc or Start opens the pause menu. Hold N, Y on a controller, or the Vessel button to board your vessel.',
   mission:

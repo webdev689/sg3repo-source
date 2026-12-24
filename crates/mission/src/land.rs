@@ -8,9 +8,17 @@ use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min};
 use crate::run::Run;
 use crate::whole::Reader;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-pub(crate) mod way;
+#[cfg(test)]
+#[path = "../tests/common/ground.rs"]
+mod ground;
+mod near;
+mod trail;
+mod way;
+
+pub(crate) use near::REACH as LEADS;
 
 /// The form `Land::read` takes.
 pub const FORM: i32 = 1;
@@ -35,11 +43,14 @@ pub struct Land {
     across: usize,
     along: usize,
     /// Centimetres, west to east and north to south.
-    heights: Vec<i16>,
-    flags: Vec<u8>,
+    heights: Arc<[i16]>,
+    flags: Arc<[u8]>,
     /// The mission's edge: the way out over each side, `[x, z]`, and how far that way the squad may go.
     sides: Vec<[f64; 3]>,
     pub(crate) field: Field,
+    /// The way to the mission's own place, and to each soldier on it by pad.
+    way: Arc<way::Way>,
+    nears: [Option<Arc<near::Near>>; 4],
     print: u32,
 }
 
@@ -64,7 +75,7 @@ impl Land {
         let samples = across * along;
         let heights = from.bytes(samples * 2)?.chunks_exact(2).map(|pair| i16::from_le_bytes([pair[0], pair[1]]));
         let heights = heights.collect();
-        let flags = from.bytes(samples)?.to_vec();
+        let flags = from.bytes(samples)?.into();
         let mut sides = Vec::new();
         for _ in 0..from.count(3, 64)? {
             let (bearing, reach) = (from.turn()?, from.metres()?);
@@ -87,7 +98,20 @@ impl Land {
         // FNV-1a over the bytes: two runs on other ground never agree.
         let print =
             bytes.iter().fold(0x811c_9dc5_u32, |print, &byte| (print ^ u32::from(byte)).wrapping_mul(16_777_619));
-        from.0.is_empty().then_some(Self { west, north, step, across, along, heights, flags, sides, field, print })
+        from.0.is_empty().then_some(Self {
+            west,
+            north,
+            step,
+            across,
+            along,
+            heights,
+            flags,
+            sides,
+            field,
+            way: Arc::default(),
+            nears: [const { None }; 4],
+            print,
+        })
     }
 
     /// The ground's corners, west, north, east and south.
@@ -220,13 +244,8 @@ impl Land {
             }
             at += 1.;
         }
-        // Both shoulders clear at the knee and the chest.
-        let (a, b) = (self.height(x, z), self.height(tx, tz));
-        let (dx, dz) = ((tz - z) / span * pad, (x - tx) / span * pad);
-        [(-1., 0.5), (1., 0.5), (-1., 1.3), (1., 1.3)].into_iter().all(|(side, up)| {
-            let from = [x + dx * side, a + up, z + dz * side];
-            self.field.nearest(from, [tx - x, b - a, tz - z], 1.).is_none()
-        })
+        let shin = |t: f64| self.height(x + (tx - x) * t, z + (tz - z) * t) + STEP;
+        self.field.clear([x, z], [tx, tz], pad, BODY - STEP, shin)
     }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
@@ -286,7 +305,10 @@ impl Run {
 
     /// A round into the mission's own ground: where it met a breakable solid, if it did.
     pub(crate) fn shoot_land(&mut self, from: [f64; 3], dir: [f64; 3], end: f64, force: u8) -> Option<[f64; 3]> {
-        let (hit, broke) = self.land.as_mut()?.field.shoot(from, dir, end, force, self.t)?;
+        let land = self.land.as_mut()?;
+        let before = land.field.broken();
+        let (hit, broke) = land.field.shoot(from, dir, end, force, self.t)?;
+        land.reopen(before);
         self.splinter(hit, broke);
         Some(hit)
     }
@@ -294,7 +316,10 @@ impl Run {
     /// A blast on it.
     pub(crate) fn blast_land(&mut self, from: [f64; 3], radius: f64) {
         let Some(land) = &mut self.land else { return };
-        for (at, broke) in land.field.blast(from, radius, self.t) {
+        let before = land.field.broken();
+        let hits = land.field.blast(from, radius, self.t);
+        land.reopen(before);
+        for (at, broke) in hits {
             self.splinter(at, broke);
         }
     }

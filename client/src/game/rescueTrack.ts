@@ -1,4 +1,5 @@
-import type { RescueSound, ScoreCommand } from '../platform/messages.ts';
+import type { ScoreCommand } from '../platform/messages.ts';
+import type { RescueSound } from '../platform/soundSaid.ts';
 import type { MissionState } from '../rules/mission.ts';
 import { bay } from '../mission/recovery.ts';
 

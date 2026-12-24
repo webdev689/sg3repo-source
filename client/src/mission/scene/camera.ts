@@ -14,6 +14,7 @@ import { Raum } from './elsewhere.ts';
 import { bridgeView, onDeck } from './boarding.ts';
 import { edge, prefs, profile, run } from './frame.ts';
 import { clamp, ease, max, min, mix, pi, sin } from './shared.ts';
+import { stance } from '../squad.ts';
 import { Vault } from './vault.ts';
 
 /** The view that a sight's zoom magnifies, radians high. */
@@ -44,6 +45,19 @@ export function glide(points: readonly Stop[], f: number): Camera {
     return mix(v, b, ease(k)) + 0.5 * k * (1 - k) * ((b - a) * (1 - k) - (c - v) * k);
   }) as unknown as Stop;
   return { x, y, z, yaw, pitch, fov: 0.88 };
+}
+
+/** How far under a standing soldier's eye theirs is on the ground, and on one knee over somebody, metres. */
+const lows = { down: 1.15, kneels: 0.6, stands: 0 };
+let low = 0,
+  lowAt = 0;
+/** How far the player's eye is down by now: it gets there, and back up, in half a second. */
+function sunk(stable: boolean) {
+  const to = lows[stance(run)],
+    elapsed = run.t - lowAt;
+  lowAt = run.t;
+  low = stable || elapsed < 0 || elapsed > 0.5 ? to : low + (to - low) * (1 - Math.exp(-9 * elapsed));
+  return low;
 }
 
 /** The camera of this frame. */
@@ -120,6 +134,7 @@ export function camera(): Camera {
   };
   const eye = {
     ...p,
+    y: p.y - sunk(stable),
     z: ['eyes', 'radio', 'history'].includes(s) ? 430 : p.z,
     yaw: p.yaw + wrist,
     pitch: p.pitch + travel.pitch + cast + shoulder,

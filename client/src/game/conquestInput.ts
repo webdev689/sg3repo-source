@@ -1,6 +1,6 @@
 import { focusSite } from './conquestOrbit.ts';
 import { layout } from './conquestHud.ts';
-import type { ChartState, Campaign, Topology, World } from './conquestTypes.ts';
+import { groundSite, passage, type ChartState, type Campaign, type Topology, type World } from './conquestTypes.ts';
 import type { ChartEvent } from './conquestPointer.ts';
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -62,10 +62,14 @@ export class Navigation {
   constructor(state: ChartState) {
     this.state = state;
   }
+  /** Opens on the planet the vessel is at, or, over Raum, on every front. */
   resume() {
+    const { state } = this;
     this.closed = false;
     this.drag = null;
-    this.navigate(0);
+    delete state.course;
+    if (state.at?.regions.length) select(state, state.at);
+    this.navigate(state.at?.regions.length ? 3 : 0);
     this.state.yaw = this.turn = 0;
     this.state.overhead = this.tilt = 0;
   }
@@ -184,6 +188,13 @@ export class Navigation {
       else this.centre();
       return;
     }
+    if (id === 'land') {
+      const site = groundSite(state);
+      if (!site || state.at !== state.world) return;
+      state.landing = site;
+      this.closed = true;
+      return;
+    }
     if (id === 'return') {
       this.navigate(0);
       return;
@@ -198,7 +209,14 @@ export class Navigation {
       return;
     }
     if (id === 'inspect') {
-      if (state.level === 2) this.navigate(3);
+      if (state.level === 2 && passage(state) === 'inspect') this.navigate(3);
+      return;
+    }
+    if (id === 'warp') {
+      if (state.level !== 2 || passage(state) !== 'warp') return;
+      state.course = state.world.name;
+      delete state.landing;
+      this.closed = true;
       return;
     }
     if (id.startsWith('sector-')) {
@@ -221,6 +239,7 @@ export class Navigation {
         return;
       }
       select(state, world);
+      if (state.level === 3) this.navigate(2);
     }
     if (id.startsWith('site-') && state.world.regions[index]) {
       state.site = index;
@@ -277,7 +296,8 @@ export class Navigation {
       return;
     }
     const ids: Record<string, string> = {
-      enter: state.level <= 1 ? 'open-system' : state.level === 2 ? 'inspect' : 'return',
+      enter:
+        state.level <= 1 ? 'open-system' : state.level === 2 ? passage(state) : groundSite(state) ? 'land' : 'return',
       m: 'index',
       t: 'camera',
       home: 'center',

@@ -132,7 +132,11 @@ impl Run {
             let h = h + self.crater_depth(foe.x, foe.z) - foe.lift;
             let bug = foe.kind == Kind::Skitter;
             let extra = if assist { 0.085 + min(16.0, dist) * 0.025 } else { 0.0 };
-            let (wide, tall) = if bug { (0.49, 0.86) } else { (0.41 * foe.scale(), 1.88 * foe.scale()) };
+            let (wide, tall) = match foe.kind {
+                Kind::Nest => (0.9, 1.4),
+                Kind::Skitter => (0.49, 0.86),
+                _ => (0.41 * foe.scale(), 1.88 * foe.scale()),
+            };
             let lift = if assist && bug { 0.5 } else { 0.0 };
             let inside = x.abs() < wide + extra && h >= -0.08 - extra && h < tall + extra + lift;
             if inside {
@@ -233,7 +237,11 @@ impl Run {
         }
         let beam = gun == Gun::Saturnian;
         // Use the same nearest obstruction for impacts, targets and pressure cells.
-        let force = if gun == Gun::Gatling { 2 } else { 1 };
+        let force = match gun {
+            _ if self.guessed() => 0,
+            Gun::Gatling => 2,
+            _ => 1,
+        };
         if let Some([px, py, pz]) = self.shoot_cover([me.x, me.y, me.z], [sin, tan, -cos], dist, force) {
             self.trace =
                 Some(Trace { x: px, y: py, z: pz, born: self.t, beam, kind: gun, impact: true, organic: false });
@@ -242,6 +250,9 @@ impl Run {
         if let Some(cell) = cell {
             let (x, y, z) = (me.x + dist * sin, me.y + dist * tan, me.z - dist * cos);
             self.trace = Some(Trace { x, y, z, born: self.t, beam, kind: gun, impact: true, organic: false });
+            if self.guessed() {
+                return;
+            }
             let old = self.kills;
             self.rupture(cell);
             self.hit = 1.0;
@@ -255,10 +266,13 @@ impl Run {
         let impact = best.is_some() || dist < 59.99;
         let organic = best.is_some_and(|(_, struck)| !struck.shield);
         self.trace = Some(Trace { x, y, z, born: self.t, beam, kind: gun, impact, organic });
+        if self.guessed() {
+            return;
+        }
         let Some((struck, best)) = best else {
             if impact {
                 if dist < 24.0 {
-                    self.panned("ricochet", self.pan(x, z));
+                    self.sound_at("ricochet", x, z);
                 }
                 if y < self.grade(x, z) + 0.045 {
                     let radius = 0.155 + self.scatter.draw() * 0.07;
@@ -386,7 +400,8 @@ impl Run {
         (!blocked).then_some((index, next))
     }
 
-    fn bullet_hit(&mut self, index: usize, gun: Gun, dmg: f64, part: Option<usize>, at: [f64; 3]) {
+    pub(crate) fn bullet_hit(&mut self, index: usize, gun: Gun, dmg: f64, part: Option<usize>, at: [f64; 3]) {
+        self.host[index].prey = self.doer();
         let foe = &self.host[index];
         if foe.kind == Kind::Soldier {
             self.rifle_hit(index, gun, dmg, at);
@@ -404,7 +419,9 @@ impl Run {
         self.burst(at, "#e7472b", 8, 3.0);
         if self.host[index].hp <= 0.0 {
             self.kill(index);
-            self.hit_kind = HitKind::Kill;
+            if !self.mates_doing() {
+                self.hit_kind = HitKind::Kill;
+            }
         }
     }
 

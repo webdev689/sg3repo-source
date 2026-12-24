@@ -6,6 +6,8 @@
 //! them by.
 #![allow(unsafe_code, reason = "the WebAssembly door hands raw memory between JavaScript and Rust")]
 
+mod company;
+
 use protocol::{MESSAGE_MOST, PROTOCOL, ToRoom, Unread, options_from_bits, read_to_room, stepped_bytes, welcome_bytes};
 use room::{Options, PlayerId, Refused, Room};
 use std::cell::RefCell;

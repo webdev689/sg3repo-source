@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
+import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
+import type { Goer } from '../platform/briefing.ts';
+import { revives } from '../platform/difficulty.ts';
+import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { missionFrom, type MissionInput } from '../rules/mission.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import type { Deployment as Sortie } from './deployment.ts';
@@ -22,7 +27,7 @@ globalThis.OffscreenCanvas = class {
   readonly getContext = () => stroke(this);
 } as unknown as typeof OffscreenCanvas;
 const { menuOf } = await import('./menuState.ts');
-const { askedHold, Deployment } = await import('./deployment.ts');
+const { alone, askedMission, Deployment, groundOf } = await import('./deployment.ts');
 const { landing } = await import('../mission/operations/landings.ts');
 
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
@@ -30,10 +35,21 @@ const OPTIONS = { assist: false, story: false, steady: false };
 const FILE = { version: 3, alias: 'Mercer', save: 'pad', starter: 'Dorset' };
 const pen = {} as FieldG;
 
+/** The mission an address asks for, played alone with whoever goes down. */
+const flight = (search: string, file: unknown = FILE, goers: readonly Goer[] = []) => {
+  const place = askedMission(search)!;
+  return new Deployment(pen, alone(missionFrom(MODULE), place, file, goers), groundOf(place));
+};
 const landed = (file: unknown = FILE) => {
-  const mission = new Deployment(missionFrom(MODULE), pen, askedHold('?operation=hold&seed=7031')!, file);
+  const mission = flight('?operation=hold&seed=7031', file);
   return { mission, first: mission.land(OPTIONS) };
 };
+
+/** Three of a crew, as the briefing's page names them. */
+const squad: Goer[] = [0, 1, 2].map((variant) => {
+  const record = openingRecruit('Mercer', { seed: variant + 5, points: 0, kills: 0 });
+  return { record: starfarerRecord(record, 'Mercer')!, gun: { foundry: 'Jovian', variant: variant * 2, sight: 0 } };
+});
 
 /** Plays until `done`, or a tenth of an hour. */
 function until(mission: Sortie, input: MissionInput, done: (step: NonNullable<ReturnType<Sortie['tick']>>) => boolean) {
@@ -45,13 +61,37 @@ function until(mission: Sortie, input: MissionInput, done: (step: NonNullable<Re
 }
 
 test('an address asks for a hold by a place of the galaxy map or by a whole seed', () => {
-  assert.equal(askedHold('?operation=hold&seed=7031')!.seed, 7031);
-  assert.deepEqual(askedHold('?operation=hold&at=cairn/stone-choir&seed=1'), landing('cairn/stone-choir'));
-  assert.equal(askedHold('?operation=hold&at=aurum/crown-spar&seed=9')!.seed, 9, 'a gas giant has no ground');
-  assert.equal(askedHold('?operation=other&seed=7031'), undefined);
-  assert.equal(askedHold(''), undefined);
+  assert.equal(askedMission('?operation=hold&seed=7031')!.seed, 7031);
+  assert.deepEqual(askedMission('?operation=hold&at=cairn/stone-choir&seed=1'), {
+    ...landing('cairn/stone-choir')!,
+    ...{ kind: 'hold', level: 1 },
+  });
+  assert.equal(askedMission('?operation=hold&at=aurum/crown-spar&seed=9')!.seed, 9, 'a gas giant has no ground');
+  assert.equal(askedMission('?operation=other&seed=7031'), undefined);
+  assert.equal(askedMission(''), undefined);
   for (const odd of ['?operation=hold', '?operation=hold&seed=-1', '?operation=hold&seed=one'])
-    assert.ok(Number.isInteger(askedHold(odd)!.seed), odd);
+    assert.ok(Number.isInteger(askedMission(odd)!.seed), odd);
+});
+
+test('an address asks for a mission at a difficulty, and never at one there is not', () => {
+  for (const kind of ['open', 'hold']) {
+    const level = (search: string) => askedMission(`?operation=${kind}&at=juniper/sower-fen${search}`)!.level;
+    assert.deepEqual(['&level=3', '', '&level=9', '&level=-2', '&level=x'].map(level), [3, 1, 4, 0, 0]);
+  }
+});
+
+test('an open mission lands the soldier on its quietest ground, and its end counts the jobs done', () => {
+  const mission = flight('?operation=open&at=juniper/sower-fen'),
+    { run } = mission.land(OPTIONS);
+  assert.equal(run.sortie!.jobs.length, 3);
+  assert.equal(run.sortie!.hunted, false);
+  const [machine] = run.sortie!.jobs;
+  assert.ok(mission.field.route!(run.p, machine!).length > 0, 'nothing leads to the machine');
+  const ended = { ...run, sortie: { ...run.sortie!, outcome: 'down' as const } };
+  const how = { storable: true, touch: false, pad: false, online: false, discord: false, settled: true };
+  assert.deepEqual(menuOf({} as Kit, 'defeat', ended, run.profile, how), {
+    ...{ kind: 'outcome', how: 'down', jobs: [0, 3], seconds: run.sortie!.t },
+  });
 });
 
 test('the soldier of the file lands as deployed, and a player with none lands armed all the same', () => {
@@ -83,4 +123,37 @@ test('a soldier who falls can go again on whole ground, and leaving ends it', ()
   assert.equal(again.run.hold!.phase, 'ready');
   assert.equal(again.run.p.hp, 100);
   assert.equal(mission.tick({ acts: [{ title: false }] }), undefined);
+});
+
+test('a squad lands with the guns its pads named, the player as the first of it, and the revives the briefing says', () => {
+  for (const [search, kind] of [
+    ['?operation=open&at=juniper/sower-fen', 'open'],
+    ['?operation=hold&seed=7031', 'hold'],
+  ] as const)
+    for (const level of [0, 4]) {
+      const mission = flight(`${search}&level=${level}`, FILE, squad),
+        { run } = mission.land(OPTIONS);
+      assert.deepEqual([run.squad!.me, run.squad!.given], [0, revives[kind][level]]);
+      assert.deepEqual(
+        [run.armory!, ...run.squad!.mates.map(({ armory }) => armory)].map(({ foundry, variant }) => [
+          foundry,
+          variant,
+        ]),
+        squad.map(({ gun }) => [gun.foundry, gun.variant]),
+      );
+      assert.equal(fieldIdentity(run.profile).call, squad[0]!.record.call);
+      assert.equal(run.members!.length, 3);
+    }
+});
+
+test('the player who goes on as another in Last Stand is that soldier from then on', () => {
+  const mission = flight('?operation=hold&seed=7031&level=4', FILE, squad);
+  mission.land(OPTIONS);
+  // The player stands and does nothing: hurt until the shared revives are gone, and down once more.
+  const last = until(mission, {}, ({ run: { squad: now, hold } }) => !!hold!.outcome || (!now!.charges && !!now!.fall));
+  const stands = last.run.squad!.mates.find(({ fall }) => !fall)!;
+  assert.ok(stands, 'somebody is on their feet');
+  const { run } = mission.tick({ acts: [{ take: stands.slot }] })!;
+  assert.equal(run.squad!.me, stands.slot);
+  assert.equal(fieldIdentity(run.profile).soldier, squad[stands.slot]!.record);
 });

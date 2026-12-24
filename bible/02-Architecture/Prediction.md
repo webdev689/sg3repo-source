@@ -38,6 +38,7 @@ how the game reaches the room.
 
 ## Limits
 
-- The page predicts only its own run; nothing others do touches it.
+- The page predicts only its own run; nothing others do touches it. A mission a Company shares is predicted another way
+  ([[The Shared Mission]]).
 - A network whose answers come more than half the slack slower than at the join, for good, holds the page back a tick
   a second, a sixtieth of its speed, until it joins again.

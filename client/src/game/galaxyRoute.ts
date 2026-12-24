@@ -24,7 +24,7 @@ import { atTable, chartLens, chartPane, hitsGlass, tablePlate } from './galaxyTa
 import type { Layers } from './layers.ts';
 import type { Shell } from './shell.ts';
 
-export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass'>;
+export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass' | 'landing' | 'course'>;
 interface Chart {
   ship?: OffscreenCanvas;
   map: ConsoleView;
@@ -100,6 +100,8 @@ export class GalaxyRoute {
   private progress = 0;
   private last: number | null = null;
   deckEvents: readonly InputEvent[] = [];
+  /** The planet the vessel underfoot is at, and whether it is another's, whom it then waits on to go elsewhere. */
+  berth = { planet: 'Raum', guest: false };
 
   constructor(
     device: GPUDevice,
@@ -114,6 +116,11 @@ export class GalaxyRoute {
 
   get shipIcon() {
     return this.chart?.ship;
+  }
+
+  /** Where the next mission goes down, once the chart has set it. */
+  get landing() {
+    return this.chart?.map.landing;
   }
 
   get active() {
@@ -190,21 +197,27 @@ export class GalaxyRoute {
     return !!shell.run && !!facing && atTable(shell.run.p, facing);
   }
 
-  private change(shell: Shell, opening: boolean) {
+  private change(shell: Shell, opening: boolean, landing?: ConsoleView['landing']) {
     this.desired = opening;
     this.queued = false;
     this.tap.clear();
     this.pad.reset(shell.padMode);
     shell.release();
     shell.bindings = this.platform.pad?.pressed ?? [];
-    if (opening) this.chart!.map.open(shell.run!.profile.planet);
+    const course = opening ? undefined : this.chart?.map.course;
+    if (opening) this.chart!.map.open(this.berth.planet, this.berth.guest);
     else shell.handBack();
+    if (course) shell.act({ warp: course });
     shell.choose({ kind: 'click' });
     this.platform.menus({
       kind: 'announce',
       text: opening
         ? 'Galaxy map. B returns to the bridge.'
-        : vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.',
+        : course
+          ? `Warp to ${course}.`
+          : landing
+            ? `Landing site set: ${landing.world}, ${landing.site}. Go to a transmat pad.`
+            : vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.',
     });
   }
 
@@ -277,7 +290,10 @@ export class GalaxyRoute {
         const input = this.pad.read(events, pad, previous, dt, this.size);
         if (this.blur) input.unshift({ kind: 'blur' });
         this.blur = false;
-        if (this.chart!.map.step(now, this.size, input, shell.prefs.steady)) this.change(shell, false);
+        const { map } = this.chart!;
+        const before = map.landing;
+        if (map.step(now, this.size, input, shell.prefs.steady))
+          this.change(shell, false, map.landing === before ? undefined : map.landing);
       } else if (back) this.change(shell, false);
     }
     shell.bindings = pressed;
@@ -301,7 +317,7 @@ export class GalaxyRoute {
       if (!this.failed && !this.pending) this.warm();
       return;
     }
-    this.chart.map.glass(this.chart.glass, run.profile.planet, now, shell.prefs.steady);
+    this.chart.map.glass(this.chart.glass, this.berth.planet, now, shell.prefs.steady);
   }
 
   deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell) {
@@ -318,7 +334,7 @@ export class GalaxyRoute {
     shell: Shell,
     screen: Screen,
     foreground?: () => void,
-    registry?: Registry,
+    registry?: Registry & { readonly planet?: string },
     aboard?: Aboard,
   ) {
     const run = shell.run;
@@ -340,7 +356,8 @@ export class GalaxyRoute {
     const lens = chartLens(eye, this.progress);
     this.registry = registry;
     const time = shell.prefs.steady ? 0 : run.t;
-    Keel.show(lens, time, layers.bridge, run.profile.planet, registry ?? run.profile, aboard);
+    const planet = registry?.planet ?? this.berth.planet;
+    Keel.show(lens, time, layers.bridge, planet, registry ?? run.profile, aboard);
     layers.draw({ screenHidden: true, bridgeHidden: false }, stamps);
     const pane = chartPane(eye, lens, screen, this.progress);
     if (pane) focus.draw(layers.chart(stamps), pane, drawChart, stamps());

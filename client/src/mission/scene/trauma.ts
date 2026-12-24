@@ -6,10 +6,11 @@ import type { MissionState } from '../../rules/mission.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
 import { depthOf } from './destruction.ts';
 import type { Particle, Run, Spot, Trace } from '../run.ts';
+import { handsOf } from '../squad.ts';
 import { atan2, clamp, cos, hypot, max, min, pi, sin } from './shared.ts';
 
 type Sample = Pick<MissionState, 'p' | 'host' | 't' | 'trace' | 'frag' | 'support'> &
-  Partial<Pick<MissionState, 'ramps' | 'marks'>> & { craters?: Readonly<Run['craters']> };
+  Partial<Pick<MissionState, 'ramps' | 'marks' | 'squad'>> & { craters?: Readonly<Run['craters']> };
 export type Cut = Spot & {
   born: number;
   yaw: number;
@@ -73,8 +74,12 @@ function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
     lift = e.lift ?? 0,
     origin =
       lift + (soldier ? 0.018 + (onRing(e.x, e.z) ? 0.121 : grade(e.x, e.z) - depthOf(s.craters ?? [], e.x, e.z)) : 0),
-    impact = s.support?.impact,
-    blast = impact?.slot === 3 && impact.age < 0.1 ? impact : s.frag && s.frag.age >= 1.48 ? s.frag : null,
+    // Whichever commander's strike or Frag went off nearest.
+    [blast = null] = handsOf(s)
+      .flatMap(({ impact, frag }) =>
+        impact?.slot === 3 && impact.age < 0.1 ? impact : frag && frag.age >= 1.48 ? frag : [],
+      )
+      .sort((a, b) => hypot(a.x - e.x, a.z - e.z) - hypot(b.x - e.x, b.z - e.z)),
     yaw = e.bladeCut ? (e.downYaw ?? angleOf(e, s.p)) : shot ? s.p.yaw : angleOf(e, blast ?? s.p),
     h = shot ? shot.y - origin : bug ? 0.37 : 1.06,
     height = boss && shot ? shot.y : bug ? clamp(h, 0.22, 0.55) : clamp(h, 0.26, soldier ? 1.81 : 1.47),

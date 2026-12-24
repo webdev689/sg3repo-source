@@ -6,10 +6,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build, type Rolldown } from 'vite';
-import { pagesFor, type GunAtlas } from '../../client/src/mission/arms/firearmAtlas.ts';
-import { ART, artAt, type ArtName } from '../../client/src/platform/art.ts';
-import type { Assets } from './messages.ts';
-import { sheet } from './sheets.ts';
+import { ART, type ArtName } from '../../client/src/platform/art.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const here = (name: string) => join(root, 'tools/survey', name);
@@ -56,46 +53,12 @@ execFileSync(
 );
 execFileSync(process.execPath, ['--test', '--test-reporter=dot', here('damage.check.ts')], { stdio: 'inherit' });
 const base64 = (bytes: Buffer) => bytes.toString('base64');
-const faces = { Barlow: 'fonts/barlow', DM: 'fonts/dm-mono', Space: 'fonts/space-grotesk' } as const;
-/** The game's gun files cut down to the one rifle the mission prototype holds, and its hands. */
-function rifle(): Record<string, string> {
-  const guns = JSON.parse(art('mission/arms/firearms').toString()) as GunAtlas,
-    view = guns.views['Claret0']!,
-    used = pagesFor(guns, view),
-    arms = JSON.parse(art('mission/arms/armory').toString()) as { art: unknown[] };
-  const atlases = guns.atlases.map((page, i) => (used.has(i) ? page : ''));
-  const text = (table: unknown) => base64(Buffer.from(JSON.stringify(table)));
-  return {
-    [artAt('mission/arms/firearms')]: text({ ...guns, views: { Claret0: view }, atlases }),
-    [artAt('mission/arms/armory')]: text({ ...arms, art: arms.art.map(() => []) }),
-    [artAt('mission/arms/tone-2')]: '',
-    [artAt('mission/arms/beacon')]: base64(art('mission/arms/beacon')),
-    [artAt('mission/arms/clasp')]: base64(art('mission/arms/clasp')),
-  };
-}
-/** What the pause menu's look, its soldiers and the galaxy map fetch. */
-function menus(): Record<string, string> {
-  const plain: ArtName[] = [
-    ...(['pause/logo', 'pause/symbols', 'pause/items', 'pause/hangar', 'pause/starfarers'] as const),
-    ...(['pause/faction-0', 'pause/faction-1', 'pause/faction-2', 'pause/faction-3'] as const),
-    ...(['mission/menus/weapons', 'mission/utility/medpatch-icon', 'mission/keel/chart-scenario'] as const),
-    ...(['mission/keel/chart-hud', 'mission/keel/chart-atlas', 'mission/keel/worlds'] as const),
-  ];
-  return Object.fromEntries(plain.map((name) => [artAt(name), base64(art(name))]));
-}
-const creatures = JSON.parse(art('mission/hostiles/data').toString()) as Parameters<typeof sheet>[2];
-const assets: Assets = {
+const assets = {
   mission: base64(readFileSync(join(root, 'target/operations', wasm, 'release/mission_wasm.wasm'))),
   herbarium: base64(art('mission/field/herbarium')),
   convoy: base64(art('mission/field/convoy')),
-  creatures: {
-    husk: sheet('husk', art('mission/hostiles/husk'), creatures),
-    skitter: sheet('skitter', art('mission/hostiles/skitter'), creatures),
-  },
-  files: rifle(),
-  faces: { DM: base64(art(faces.DM)), Space: base64(art(faces.Space)) },
-  art: menus(),
 };
+const faces = { Barlow: 'fonts/barlow', DM: 'fonts/dm-mono', Space: 'fonts/space-grotesk' } as const;
 const fonts = Object.entries(faces).map(
   ([face, name]) => `@font-face{font-family:${face};src:url(data:font/woff2;base64,${base64(art(name))})}`,
 );

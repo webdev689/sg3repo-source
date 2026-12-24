@@ -1,0 +1,75 @@
+// The ground a mission is drawn on, over the whole region it is in, with what the rules say it lost.
+import type { MissionState } from '../../rules/mission.ts';
+import type { LandState } from '../../rules/operation.ts';
+import type { FieldG } from '../render/g.ts';
+import type { Field } from '../scene/frame.ts';
+import { paintField } from './ecology.ts';
+import { FieldWear, type Cut } from './fieldDamage.ts';
+import { groundChart } from './groundChart.ts';
+import type { MissionGround } from './missionGround.ts';
+import { operationScene } from './scene.ts';
+import type { SortieGround } from './sortieGround.ts';
+import type { SortiePlan } from './sortiePlan.ts';
+import { Ways } from './ways.ts';
+
+export class MissionField implements Field {
+  private readonly g: FieldG;
+  private readonly wear: FieldWear;
+  private readonly scene: ReturnType<typeof operationScene>;
+  private seen: LandState['parts'] = [];
+  private pits: Cut[] = [];
+
+  private readonly plan: SortiePlan | undefined;
+  readonly route?: Ways['between'];
+
+  constructor(g: FieldG, { region, parts, plan, drop }: MissionGround & Partial<SortieGround>) {
+    [this.g, this.plan] = [g, plan];
+    if (plan) {
+      const ways = new Ways(plan.ground);
+      this.route = (from, to) => ways.between(from, to);
+    }
+    this.wear = new FieldWear(region, parts);
+    this.scene = operationScene(region, paintField(region), this.wear, drop && [drop]);
+  }
+
+  get chart() {
+    return this.plan && groundChart(this.plan.ground, this.plan.ground.within, this.plan.parts);
+  }
+
+  get solids() {
+    return this.wear.parts;
+  }
+
+  stands(index: number) {
+    return this.wear.hp(this.wear.parts[index]!.id) > 0;
+  }
+
+  height(x: number, z: number) {
+    return this.wear.region.height(x, z);
+  }
+
+  /** Whole again, as the soldier lands on it. */
+  reset() {
+    this.wear.reset();
+    [this.seen, this.pits] = [[], []];
+  }
+
+  /** The ground as `run` has it now. */
+  follow({ land, craters = [], t }: MissionState) {
+    if (!land) return;
+    const { parts } = land;
+    if (
+      parts.length === this.seen.length &&
+      craters.length === this.pits.length &&
+      craters.at(-1)?.x === this.pits.at(-1)?.x &&
+      parts.every((part, i) => part.id === this.seen[i]!.id && part.hp === this.seen[i]!.hp)
+    )
+      return;
+    [this.seen, this.pits] = [parts, craters];
+    this.wear.take({ ...land, craters }, t);
+  }
+
+  draw(...[cam, t, steady, also]: Parameters<Field['draw']>) {
+    this.scene(this.g, cam, t, undefined, undefined, false, t, steady, also);
+  }
+}

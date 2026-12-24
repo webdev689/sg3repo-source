@@ -8,7 +8,8 @@ export function wireArmory(
   root: HTMLElement,
   dialog: HTMLDialogElement,
   gun: NonNullable<Paused['primary']>,
-  available: boolean,
+  /** Why no other can be fitted now, if none can. */
+  refused: string | null,
   equip: (selection: ArmoryChoice) => void,
 ) {
   const foundry = gun.foundry;
@@ -18,8 +19,8 @@ export function wireArmory(
     (book) => {
       if (!dialog.isConnected) return;
       root.style.setProperty('--field-icon', picture(book, gun.name, gun.armory?.sight ?? 0));
-      if (!available) {
-        box.querySelector('p')!.textContent = 'Finish your current action and sheathe the blade to change weapons.';
+      if (refused) {
+        box.querySelector('p')!.textContent = refused;
         return;
       }
       function update(selection: ArmoryChoice, focus?: number) {

@@ -80,7 +80,7 @@ impl Loadout {
         }
     }
 
-    pub(crate) fn new(foundry: Gun, variant: u32, sight: u32) -> Option<Self> {
+    pub fn new(foundry: Gun, variant: u32, sight: u32) -> Option<Self> {
         (foundry != Gun::Gatling && sight < Self::sight_count(foundry, variant)).then_some(Self {
             foundry,
             variant,
@@ -88,11 +88,13 @@ impl Loadout {
         })
     }
 
+    /// The choice a file keeps, which is of the gun its soldier started with.
     pub(crate) fn read(raw: &Value, starter: Option<Gun>) -> Option<Self> {
+        Self::parse(raw).filter(|kit| Some(kit.foundry) == starter)
+    }
+
+    pub(crate) fn parse(raw: &Value) -> Option<Self> {
         let foundry = Gun::starter(raw.get("foundry")?.text()?)?;
-        if Some(foundry) != starter {
-            return None;
-        }
         let variant = crate::events::whole(raw.get("variant"), 9)?;
         let sight = crate::events::whole(raw.get("sight"), 3).unwrap_or(0);
         Self::new(foundry, variant, sight).or_else(|| Self::new(foundry, variant, 0))
@@ -113,7 +115,19 @@ impl Loadout {
         VARIANTS[self.variant as usize]
     }
 
-    fn arms(self) -> Arms {
+    pub(crate) const fn foundry(self) -> Gun {
+        self.foundry
+    }
+
+    /// The metres it is made for, and what one round of it does there, in the armory's points.
+    pub(crate) fn reach(self) -> f64 {
+        f64::from(self.stats().range)
+    }
+    pub(crate) fn power(self) -> f64 {
+        f64::from(self.stats().damage)
+    }
+
+    pub(crate) fn arms(self) -> Arms {
         let stats = self.stats();
         let index = (self.variant % 2) as usize;
         let model = self.model();
@@ -131,6 +145,21 @@ impl Loadout {
         out.text("foundry", self.foundry.name());
         out.whole("variant", self.variant);
         out.whole("sight", self.sight);
+    }
+
+    /// The gun in a squadmate's hands, by the names the player's own is written with: `rounds` in it, and the seconds
+    /// since its last shot, or less than nothing where there was none.
+    pub(crate) fn write_issued(self, out: &mut Writer<'_>, rounds: u32, shot: f64) {
+        let arms = self.arms();
+        out.open("armory", "{");
+        self.write(out);
+        out.text("weapon", self.model().name);
+        out.whole("mag", arms.mag);
+        out.whole("rounds", rounds);
+        for (name, value) in [("interval", arms.interval), ("reload", arms.reload), ("shot", shot)] {
+            out.number(name, value);
+        }
+        out.close("}");
     }
 }
 

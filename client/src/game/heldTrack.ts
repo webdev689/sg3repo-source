@@ -2,7 +2,8 @@
 // is, and in the Axis's film the ring and the Axis, whose own moments are told here too, on the film's clock.
 import { axisHeld, axisMoments, axisSteps, rolledTo } from '../mission/scene/axisSound.ts';
 import { stageOf } from '../platform/introStage.ts';
-import type { HeldSound, ScoreCommand } from '../platform/messages.ts';
+import type { ScoreCommand } from '../platform/messages.ts';
+import type { HeldSound } from '../platform/soundSaid.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type { VehicleState } from '../rules/vehicles.ts';
 

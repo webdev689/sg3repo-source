@@ -3,7 +3,7 @@
 
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES, type Close } from '../../shared/rooms/closes.ts';
-import { COURT, runRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
+import { COURT, missionRoom, runRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import { addressKey, addressOf, networkKey } from '../accounts/address.ts';
 import type { Counter } from '../accounts/limits.ts';
 import { pageAllowed } from '../accounts/pages.ts';
@@ -25,9 +25,10 @@ export type Front = { readonly answer: Response } | { readonly refuse: Close } |
 
 const ROOM_PATH = /^\/room\/([^/]+)$/;
 
-/** A player's own room, named after their account, or their Company's vessel, named after it: a ticket for either is
- *  given to them alone. */
-const OWN_ROOM = new RegExp(`^(${runRoom('')}|${vesselRoom('')})([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$`);
+/** A player's own room, named after their account, or their Company's vessel or its mission, named after it: a ticket
+ *  for any is given to them alone. */
+const KINDS = [runRoom(''), vesselRoom(''), missionRoom('')].join('|');
+const OWN_ROOM = new RegExp(`^(${KINDS})([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$`);
 
 /** The room a request asks to join, by its address, `/room/<name>`, if it is one that exists. */
 export function roomOf(url: string): string | null {
@@ -35,10 +36,11 @@ export function roomOf(url: string): string | null {
   return name !== undefined && (name === COURT || OWN_ROOM.test(name)) ? name : null;
 }
 
-/** The Company whose vessel the room `name` is, or null for any other room. */
-export function companyAboard(name: string): string | null {
+/** The Company whose vessel, or whose mission, the room `name` is, or null for any other room. */
+export function companyIn(name: string): { readonly company: string; readonly place: 'vessel' | 'mission' } | null {
   const [, kind, company] = OWN_ROOM.exec(name) ?? [];
-  return kind === vesselRoom('') ? (company ?? null) : null;
+  if (company === undefined || kind === runRoom('')) return null;
+  return { company, place: kind === vesselRoom('') ? 'vessel' : 'mission' };
 }
 
 /** What a copy of the city with no place for the player answers, for the next to be asked. */
@@ -102,7 +104,7 @@ export async function front(request: Request, settings: FrontSettings): Promise<
   const address = addressOf(request);
   // Joins of the places players share are counted apart, so a home whose pages keep asking for them still joins its own
   // stories.
-  const apart = room === COURT || companyAboard(room) ? `${COURT} ` : '';
+  const apart = room === COURT || companyIn(room) ? `${COURT} ` : '';
   const counted =
     (await settings.JOINS.limit({ key: apart + addressKey(address) })).success &&
     (await settings.NETWORK_JOINS.limit({ key: apart + networkKey(address) })).success;

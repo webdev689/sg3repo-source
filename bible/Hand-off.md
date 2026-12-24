@@ -87,9 +87,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and what it left is under that note's Limits.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
-- **Operations, a study of whole regions, is in the repository but not in the game** ([[Operations]]): 31 planets,
-  eight formations, towns and a walled city of five wards, all from a seed, with walls and ground that break.
-  `npm run survey` opens it, and plays one mission there as a prototype.
+- **Operations' two missions are in the game** ([[Operations]]), on 31 planets, all from a seed: three jobs in open
+  country, and a walled place to hold. A vessel warps to a planet, a landing site is set on its globe, and a transmat
+  pad opens the briefing: the mission, five difficulties, a map with every guarded place on it to land by, and the
+  squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
+  Last Stand the player goes on as one of them. A Company of up to four briefs, readies and goes down to one mission
+  together ([[The Shared Mission]]). `npm run survey` opens the land alone.
 
 ## Next
 
@@ -122,8 +125,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the intro's finale, though no player calls one down or drives one yet; none of the others is in the game. How they go
   in is talked through once all are developed: [[What the Meerkat Still Needs Settled]] has what the game already
   answers and what has to be built for it, and [[Vehicles Come Down From Orbit as the Meerkat Does]].
-- **Playing together, what is left**: missions of up to four as they are made
-  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
@@ -136,7 +137,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Headwear Is N-A Until Some Is Purchased]]). Until the room pairs helpers with casualties, `rules::recovery` lets
   one helper hold two recoveries.
 - **What the field utilities still need from the room**: a stock of Ammo Crates; then the slot carries them too.
-- **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.
+- **What the galaxy map still needs from the room**: faction control, Lattice activity and deployment.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
   item texts still name the Hollow Orbit's places.
 - **Talk with the owner about Operations' gameplay**, one question at a time. Decided: an open area has set jobs, like
@@ -144,20 +145,14 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[A Mission Is 800 m Across]]), smaller ones are inside a built place about 200 m across
   ([[Smaller Missions Are Contained to a Built Place]]), and mountains are shut
   ([[Mountains Cannot Be Climbed or Landed On]]). The first smaller mission is to hold a place
-  ([[The First Smaller Mission Is to Hold a Place]]). Squads go down by the vessel's transmat pads, and Conquest may be
-  taken from for the rest, but not all of it ([[Soldiers Go Down by the Vessel's Transmat Pads]]). What comes before
-  the transmat takes after Helldivers 2 in Stargrim's own style
-  ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]). The survey's page has those screens and
-  plays a prototype of each mission, on small rules of its own.
-- **Build Operations' missions in the game** ([[Operations Are Built in the Game Itself Now]]). Done: the shared rules
-  stand on a mission's own ground, the hold is a mission in those rules, the page plays it at `?operation=hold`
-  ([[Operations]]), and it can be on any of the 31 planets with ground, at any of the galaxy map's 164 places there
-  ([[Every Planet With Ground Can Be Landed On]]). Next, in this order: the way in from the vessel's pads; the squad
-  screen on the player's own roster and Company; the mission in the open; then the room. Nothing in the live game
-  leads to one until the owner says, and pull request 188, which holds all of it, waits for the owner's yes. The
-  survey's own hold (`tools/survey/hold.ts` and what only it uses) goes once the owner can play the game's. Then ask
-  how the hold feels to play, what is held, the jobs in the open, the enemies, the names and what a mission on a gas
-  giant is ([[Operations' Names and Mission Types]]). The planets' weather has no sound yet.
+  ([[The First Smaller Mission Is to Hold a Place]]). Squads go down by the vessel's transmat pads
+  ([[Soldiers Go Down by the Vessel's Transmat Pads]]). Readying, landing and the enemies follow Helldivers 2
+  ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],
+  [[Drop Points and Enemy Spawns Follow Helldivers 2]]), where Claude's calls stand until the owner changes them. Still
+  the owner's: the jobs, who holds which planet, what a mission lets a soldier keep, the names, and what a mission on a
+  gas giant is ([[Operations' Names and Mission Types]]).
+- **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]): the planets' weather has no sound
+  yet, and a squadmate's words no voice.
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`
   still ask that way ([[Running the Checks]]).
@@ -173,8 +168,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
   and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its 36
   new sounds, which are measured and not yet heard by the owner.
-- Two people in Sol Court, aboard one vessel or in orbit, from two homes: tried with real pages and scripted
-  players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
+- Two people in Sol Court, aboard one vessel, in orbit or on a mission, from two homes: tried with real pages and
+  scripted players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the
   heartbeat, the close rounds, and Sol Court's and the menus' sounds, measured and tested offline only; the levelled
   effects ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's
@@ -232,7 +227,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   failed job run again, and the bot's in the Discord server.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
-- Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only.
+- Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. No person has
+  played a whole mission, alone or with a squad.
 - Discord sign-in and the faction roles against Discord itself: both were tried with a stand-in for it. The desktop app
   going to Discord and back is tested offline only.
 - The desktop app beyond Linux on SwiftShader. What one very large message costs a live room ([[The Server]]), and
@@ -244,8 +240,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
-- **Cloudflare's paid plan**, before many play: the free one pays for about 9 hours of play a day in all
-  ([[The Server]]).
 - The wrist map's "Climb the rail" once only the west breaker is left: its wording.
 - In Discord: removing the No Shores bot; adding the accounts' own address with `/v1/discord/callback` to the Stargrim
   app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off
@@ -258,8 +252,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - ChatGPT's unused pieces, until the owner says otherwise: Starfarer's relay form, the weapon inspection, two pause
   fonts, the crew's old atlas, the seals sheet and test-only pause text.
-- The armed soldier seen from outside (`crew/fieldPlayer.ts` and what only it uses), which nothing draws until a mission
-  holds a second player ([[The Armed Soldier Stays, for Other Players to See]]).
 - The routes' unused parts, `crates/mission/src/navigation/planning.rs` and `polygons.rs`, which ChatGPT made with
   [[Adaptive Navigation]].
 - The art rows a Freesound pick replaces, so a dropped pick falls back.

@@ -191,9 +191,21 @@ fn side_of(path: &str) -> Option<&'static str> {
     SIDES.into_iter().find(|side| *side == top)
 }
 
+/// The one part of the client the server runs, by the name `package.json` gives it: what makes a mission's ground,
+/// which the rooms and the pages must each make the same. Types of its own stand for it there, as the client's need a
+/// browser's.
+const GROUND: &str = "#ground";
+
+/// Where it may be named.
+const ROOMS: &str = "server/rooms/";
+
 /// An import from one side into the other, the server's code bundled into the page or the page's into a Worker, or
 /// from the shared code into either.
 fn crossing(path: &str, specifier: &str) -> Option<String> {
+    if specifier.starts_with('#') {
+        let theirs = specifier == GROUND && path.starts_with(ROOMS);
+        return (!theirs).then(|| format!("only the rooms import by such a name, and only \"{GROUND}\""));
+    }
     let other = side_of(&resolve(path, specifier)).filter(|_| specifier.starts_with('.'))?;
     if path.starts_with(SHARED) {
         return Some(format!("shared code may not import {other} code: the client and the server both import it"));

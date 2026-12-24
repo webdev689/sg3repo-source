@@ -1,17 +1,23 @@
 // Sol Court's roster and field ID use the same face, faction uniform and fitted limbs.
-import { load } from '../platform/portrait/atlas.ts';
+import { load, rig, skins } from '../platform/portrait/atlas.ts';
 import { badgeHeight, badgeWidth, badgeState, drawPortraitBadge } from '../platform/portrait/badge.ts';
+import { height as headHeight, nativeHead, wardrobe, width as headWidth } from '../platform/portrait/fieldHead.ts';
 import { portrait } from '../platform/portrait/head.ts';
 import { C, painter } from '../platform/portrait/painter.ts';
 import type { Condition } from '../platform/portrait/portraitMood.ts';
 import { rankForService } from '../../../shared/crew/serviceRank.ts';
-import { starfarerHead, starfarerLook, factions } from '../../../shared/crew/portrait.ts';
+import { starfarerLook, factions } from '../../../shared/crew/portrait.ts';
+import { style, type Ramp } from '../../../shared/crew/look.ts';
 import { artAt, fetchArt } from '../platform/art.ts';
 
 import { emblems } from '../platform/envoys.ts';
 
 const width = 52,
   height = 67;
+/** Where a soldier's own head cell lies on the figure, so its chin meets the collar. */
+export const headAt = [-22, -10] as const;
+/** Which of the crew's skin tones the uniforms' bare skin is painted in. */
+const uniformTone = 2;
 
 export function factionGlyph(faction: string): string {
   const emblem = emblems[factions.findIndex((name) => name === faction)];
@@ -33,6 +39,26 @@ export function* starfarerStrips(bytes: Uint8ClampedArray<ArrayBuffer>) {
       throw Error('Invalid Starfarer sprite crop');
     yield { style, x, y, w, h, rgba: bytes.subarray(i, end) };
     i = end;
+  }
+}
+
+const channels = (color: string) => [1, 3, 5].map((from) => parseInt(color.slice(from, from + 2), 16));
+
+/** The skin a uniform leaves bare, its neck and a Crimson's arms, is painted in one tone of the crew's, `drawn`. Each
+ *  texel on that ramp takes the same place on the recruit's own, `worn`; cloth is on neither. */
+export function toned(rgba: Uint8ClampedArray, drawn: Ramp, worn: Ramp): void {
+  const [from, onto] = [drawn.map(channels), worn.map(channels)];
+  for (let i = 0; i < rgba.length; i += 4) {
+    const red = rgba[i]!,
+      above = from.findIndex((color, index) => index > 1 && color[0]! >= red);
+    // Below the ramp's second color it is as dark as any seam.
+    if (!rgba[i + 3] || above < 0 || red < from[1]![0]! - 3) continue;
+    const [low, high] = [from[above - 1]!, from[above]!],
+      part = (red - low[0]!) / (high[0]! - low[0]!);
+    const along = (ramp: number[][], channel: number) =>
+      ramp[above - 1]![channel]! + part * (ramp[above]![channel]! - ramp[above - 1]![channel]!);
+    if ([1, 2].some((channel) => Math.abs(along(from, channel) - rgba[i + channel]!) > 10)) continue;
+    for (const channel of [0, 1, 2]) rgba[i + channel] = along(onto, channel);
   }
 }
 
@@ -134,7 +160,8 @@ function framePortrait(canvas: HTMLCanvasElement, identity: Parameters<typeof dr
   target.drawImage(badge, 0, 0);
 }
 
-/** Only the full figure uses the 52 × 67 Sol Court sprite. */
+/** Only the full figure uses the 52 × 67 Sol Court sprite, for its faction's uniform and fitted limbs. The head is the
+ *  recruit's own from the field. */
 export async function drawStarfarer(
   canvas: HTMLCanvasElement,
   soldier: Subject,
@@ -147,8 +174,11 @@ export async function drawStarfarer(
   const faction = factions.findIndex((name) => name === soldier.faction);
   const ctx = canvas.getContext('2d');
   if (!ctx || faction < 0) return;
-  const sheet = await spriteSheet();
-  const head = starfarerHead(soldier.seed, soldier.faction);
+  const [sheet] = await Promise.all([spriteSheet(), load()]);
+  const look = style(starfarerLook(soldier.seed, soldier.faction));
+  const texels = nativeHead(rig, wardrobe(look), 0);
+  const head = new OffscreenCanvas(headWidth, headHeight);
+  head.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(texels.buffer), headWidth, headHeight), 0, 0);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   const layer = (style: number, x: number, y: number, w: number, h: number, mirror = false) => {
@@ -160,8 +190,11 @@ export async function drawStarfarer(
     ctx.drawImage(sheet, (style % 8) * width + x, (style >> 3) * height + y, w, h, x, y, w, h);
     ctx.restore();
   };
-  layer(head, 0, 0, width, 15);
   layer(faction, 0, 15, width, height - 15);
+  const uniform = ctx.getImageData(0, 15, width, height - 15);
+  toned(uniform.data, skins[uniformTone]!, skins[look.skin]!);
+  ctx.putImageData(uniform, 0, 15);
+  ctx.drawImage(head, ...headAt);
   // The front-facing actor’s left is on screen right.
   for (const limb of soldier.bionics) {
     if (limb === 'left arm' || limb === 'right arm') layer(4, 34, 22, 7, 15, limb === 'right arm');

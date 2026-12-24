@@ -114,7 +114,7 @@ impl Run {
         self.yard_route_until = 0.;
         self.damage = crate::destruction::Damage::default();
         self.land = None;
-        self.hold = None;
+        self.operation = None;
         self.vehicles.clear();
         self.pursuit = None;
         self.allies.clear();

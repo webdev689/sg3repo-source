@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { savedGame, vesselRoom } from '../../shared/rooms/roomNames.ts';
+import { missionRoom, savedGame, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
 import { keepSave, loadSave } from './saves.ts';
 import { UNPAINTED, aboard } from './vessels.ts';
@@ -35,8 +35,9 @@ async function company() {
   /** The vessel's room says these are aboard, each with the commander in a slot. */
   const says = async (...there: [name: string, slot: number][]) => {
     const people = there.map(([name, slot]) => ({ account: ids[name]!, network: name, slot }));
-    const { gone, vessel } = await aboard(deps.database, id, people);
-    return { gone: Object.keys(ids).filter((name) => gone.includes(ids[name]!)), vessel };
+    const { gone, vessel, leader } = await aboard(deps.database, id, people);
+    const named = Object.keys(ids).find((name) => ids[name] === leader);
+    return { gone: Object.keys(ids).filter((name) => gone.includes(ids[name]!)), vessel, leader: named };
   };
   return { ask, id, ticket, keep, play, says };
 }
@@ -47,11 +48,13 @@ const file = (vessel: string, livery: number, pledge: string | null = null, clea
   intro: { vessel, livery, ...more },
 });
 
-test('only a Company is given a ticket for its vessel, and none names one', async () => {
+test('only a Company is given a ticket for its vessel or its mission, and none names one', async () => {
   const { ask, id, ticket } = await company();
   for (const name of ['Ada', 'Ben']) assert.deepEqual(await ticket(name), [200, vesselRoom(id)], name);
-  assert.deepEqual(await ticket('Cal'), [403, 'You are not in a Company.']);
-  assert.equal((await ticket('Ben', vesselRoom(id)))[0], 400);
+  assert.deepEqual(await ticket('Ben', 'mission'), [200, missionRoom(id)]);
+  for (const room of ['vessel', 'mission'])
+    assert.deepEqual(await ticket('Cal', room), [403, 'You are not in a Company.']);
+  for (const room of [vesselRoom(id), missionRoom(id)]) assert.equal((await ticket('Ben', room))[0], 400);
   await ask('Ben', 'leave', 'Ada');
   assert.equal((await ticket('Ben'))[0], 403);
 });
@@ -60,6 +63,7 @@ test('one who is not in the Company, or no longer, is let go from its vessel', a
   const { ask, says } = await company();
   assert.deepEqual((await says(['Ada', 0], ['Ben', 0])).gone, []);
   assert.deepEqual((await says(['Ada', 0], ['Cal', 0])).gone, ['Cal']);
+  assert.equal((await says(['Ben', 0])).leader, 'Ada', 'and who leads it is told, there or not');
   await ask('Ada', 'remove', 'Ben');
   assert.ok((await says(['Ada', 0], ['Ben', 0])).gone.includes('Ben'));
 });
@@ -71,9 +75,9 @@ test('the vessel is that of the commander its leader has aboard, else the one th
   await keep('Ada', 2, file('Grey Tern', 1));
   await keep('Ada', 3, file('Unflown', 1, null, false));
   await keep('Ben', 0, file('Not This One', 2));
-  const tern = { name: 'Grey Tern', livery: 1, pledge: null, modules: 0 };
+  const tern = { name: 'Grey Tern', livery: 1, pledge: null, modules: 0, planet: 'Raum' };
   assert.deepEqual((await says(['Ben', 0])).vessel, tern);
-  const heron = { name: 'Night Heron', livery: 3, pledge: 'Jovian', modules: 5 };
+  const heron = { name: 'Night Heron', livery: 3, pledge: 'Jovian', modules: 5, planet: 'Raum' };
   assert.deepEqual((await says(['Ada', 0], ['Ben', 0])).vessel, heron);
   await play('Ada', 0);
   assert.equal((await says(['Ben', 0])).vessel?.name, 'Night Heron', 'played, though not saved since');
@@ -82,7 +86,7 @@ test('the vessel is that of the commander its leader has aboard, else the one th
 test('a vessel from before they were named is the unpainted Iron Vow, and a name others should not read is none', async () => {
   const { keep, says } = await company();
   await keep('Ada', 0, { cleared: true, pledge: null });
-  const unnamed = { name: 'Iron Vow', livery: UNPAINTED, pledge: null, modules: 0 };
+  const unnamed = { name: 'Iron Vow', livery: UNPAINTED, pledge: null, modules: 0, planet: 'Raum' };
   assert.deepEqual((await says(['Ada', 0])).vessel, unnamed);
   for (const name of ['Fuck You', 'Stargrim Staff']) {
     await keep('Ada', 0, file(name, 2));

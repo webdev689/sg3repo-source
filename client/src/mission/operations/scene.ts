@@ -12,14 +12,28 @@ import type { FieldWear } from './fieldDamage.ts';
 import { cityScene } from './cityScene.ts';
 import { drawLandmark, drawYardAt } from './settlements.ts';
 import { gridLink, plotDetail, isRegion, snowShed } from './districts.ts';
-import { gridOf, step } from './land.ts';
+import { gridOf, step, type XZ } from './land.ts';
 import { paving, trailMarkers } from './lanes.ts';
 import type { Operation } from './layout.ts';
 import { drawSite } from './sites.ts';
 
-export function operationScene(op: Operation, paint = paintField(op), damage?: FieldWear) {
+/** Metres round where a squad lands that nothing grows, so that nobody comes down with their face in a tree. */
+const glade = 12;
+
+export function operationScene(
+  op: Operation,
+  paint = paintField(op),
+  damage?: FieldWear,
+  landings: readonly XZ[] = [],
+) {
   const { extent, count } = gridOf(op);
-  const revision = op.province.id + '-' + op.seed + (isRegion(op) ? '-' + op.shape + '-' + op.radius : '');
+  const ground = [op.province.id, op.seed, ...(isRegion(op) ? [op.shape, op.radius] : [])];
+  const revision = [...ground, ...landings.flatMap(({ x, z }) => [x, z])].join('-');
+  for (const { x, z } of landings)
+    for (let v = z - glade; v <= z + glade; v += step)
+      for (let u = x - glade; u <= x + glade; u += step)
+        if (Math.hypot(u - x, v - z) <= glade)
+          paint.wear[Math.round((u + extent) / step) + Math.round((v + extent) / step) * count] ||= 1;
   const chunk = 32,
     tiles = (count - 1) / chunk;
   const deploy = op.itinerary[0]!;

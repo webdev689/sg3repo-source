@@ -1,19 +1,17 @@
 //! A mission to hold a place: a minute to set up, a machine to keep standing until it has finished, then the way out.
 //! It runs on its own ground (`land.rs`) with every shared system as the intro has it, and its script is all here.
-//! What a soldier alone may do is the design's: the first time they go down, the mission is over.
 
 use crate::destruction::field::Kind as Solid;
 use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
 use crate::foes::siege::Quarry;
 use crate::json::Writer;
 use crate::land::Land;
-use crate::land::way::Way;
 use crate::maths::{Random, hypot, max, mix};
+use crate::operation::{Hands, Outcome, write_moment, write_outcome};
 use crate::run::Run;
+use crate::squad::SEATS;
 use crate::tables::Kind;
 use crate::whole::Reader;
-use alloc::boxed::Box;
-use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
 
@@ -30,12 +28,14 @@ const GATE: f64 = 420.;
 /// How many come first and last, and the seconds from a wave to the next, first and last.
 const COUNTS: [f64; 2] = [6., 16.];
 const GAPS: [f64; 2] = [24., 15.];
+/// What each difficulty makes of those counts, Easy to Grim, and the most creatures alive at once.
+const LEVELS: [(f64, usize); 5] = [(0.6, 20), (1., 34), (1.3, 38), (1.65, 42), (2., 46)];
+/// How many times the squad can bring one of its own back, by difficulty.
+pub(crate) const REVIVES: [u32; 5] = [3, 3, 2, 2, 2];
 /// Seconds a wave is called before it is there.
 const WARNING: f64 = 5.;
-/// The most creatures alive at once.
-const MOST: usize = 34;
 /// Once the machine has finished: how many come at a time, and the seconds between.
-const PRESS: u32 = 6;
+const PRESS: f64 = 6.;
 const PRESS_GAP: f64 = 13.;
 /// How far beyond its gate a wave starts, metres, and how much further it may.
 const OUT: f64 = 50.;
@@ -53,8 +53,6 @@ const REACH: f64 = 3.;
 const OPENS: f64 = 0.6;
 const SHUTS: f64 = 1.2;
 const CALLS: f64 = 1.;
-/// Seconds a body lies before it is gone.
-const LIES: f64 = 12.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Phase {
@@ -128,14 +126,6 @@ impl Use {
     }
 }
 
-/// How it ended: out with the machine finished, finished but left behind, or the machine broken.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Outcome {
-    Out,
-    Left,
-    Lost,
-}
-
 /// The mission as it stands.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Hold {
@@ -147,24 +137,23 @@ pub struct Hold {
     machine: f64,
     machine_struck: Option<f64>,
     gates: Vec<Gate>,
-    exit: Transmitter,
-    /// Where the squad lands, and the way they face.
-    landing: [f64; 3],
+    pub(crate) exit: Transmitter,
+    pub(crate) landing: [f64; 3],
+    /// Easy to Grim, 0 to 4.
+    pub(crate) level: usize,
     waves: Vec<Wave>,
-    way: Arc<Way>,
     random: Random,
-    using: Option<(Use, f64)>,
-    /// Whether E has been let go since it last did something.
-    let_go: bool,
-    outcome: Option<Outcome>,
+    /// Each commander's, by seat.
+    hands: [Hands<Use>; SEATS],
+    pub(crate) outcome: Option<Outcome>,
 }
 
 impl Hold {
     /// The mission `bytes` describe on this ground, with its machine and its gates put there, or nothing where they
-    /// do not fit it. Whole numbers of four bytes: the form, the seed and the seconds the way out takes to arrive;
-    /// then points in millimetres and turns in millionths of a radian, a turn clockwise from north: the landing with
-    /// the way it faces, the machine, the way out, and the count of gates, each with the way out through it and
-    /// whether it is an inner one.
+    /// do not fit it. Whole numbers of four bytes: the form, the seed, the seconds the way out takes to arrive and
+    /// the difficulty; then points in millimetres and turns in millionths of a radian, a turn clockwise from north:
+    /// the landing with the way it faces, the machine, the way out, and the count of gates, each with the way out
+    /// through it and whether it is an inner one.
     #[must_use]
     pub fn read(bytes: &[u8], land: &mut Land) -> Option<Self> {
         let mut from = Reader(bytes);
@@ -173,6 +162,7 @@ impl Hold {
         }
         let seed = from.whole()?.cast_unsigned();
         let arrival = f64::from(from.count(1, 600)?);
+        let level = from.count(0, 4)? as usize;
         let landing = [from.metres()?, from.metres()?, from.turn()?];
         let core = [from.metres()?, from.metres()?];
         let exit = [from.metres()?, from.metres()?];
@@ -197,8 +187,8 @@ impl Hold {
             return None;
         }
         // Wide enough that a sample of the ground falls beside the machine wherever it stands between them.
-        let way = Way::to(land, core[0], core[1], CORE + 1. + land.step);
-        let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && way.reaches(land, x, z);
+        land.lead(core[0], core[1], CORE + 1. + land.step);
+        let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && land.reaches(x, z);
         if !reached([landing[0], landing[1]]) || !reached(exit) {
             return None;
         }
@@ -212,11 +202,10 @@ impl Hold {
             gates,
             exit: Transmitter::new(exit[0], exit[1], arrival),
             landing,
+            level,
             waves: Vec::new(),
-            way: Arc::new(way),
             random: Random { state: seed },
-            using: None,
-            let_go: true,
+            hands: [Hands::empty(); SEATS],
             outcome: None,
         };
         hold.plan();
@@ -232,10 +221,15 @@ impl Hold {
             let one = self.outer(last);
             let two = (part > 0.5 && self.waves.len() % 2 == 1).then(|| self.outer(Some(one)));
             last = Some(one);
-            let count = libm::floor(mix(COUNTS[0], COUNTS[1], part) + 0.5) as u32;
+            let count = self.sized(mix(COUNTS[0], COUNTS[1], part));
             self.waves.push(Wave { at, gates: [last, two], count, called: false });
             at += mix(GAPS[0], GAPS[1], part);
         }
+    }
+
+    /// A count on Normal at this mission's difficulty.
+    fn sized(&self, count: f64) -> u32 {
+        libm::floor(count * LEVELS[self.level].0 + 0.5) as u32
     }
 
     /// One of the outer gates, other than `but`.
@@ -276,7 +270,7 @@ impl Hold {
                 let along = (dx * oz - dz * ox).clamp(0.5 - OPENING, OPENING - 0.5);
                 [gate.x + along * oz, gate.z - along * ox]
             }
-            (_, Some(land)) => self.way.ahead(land, x, z).unwrap_or(self.core),
+            (_, Some(land)) => land.toward(x, z).unwrap_or(self.core),
             _ => self.core,
         }
     }
@@ -287,7 +281,7 @@ impl Hold {
             Quarry::Core if self.outcome.is_none() => {
                 self.machine = max(0., self.machine - harm);
                 self.machine_struck = Some(self.t);
-                run.panned("ricochet", run.pan(self.core[0], self.core[1]));
+                run.sound_at("ricochet", self.core[0], self.core[1]);
                 if self.machine == 0. {
                     self.outcome = Some(Outcome::Lost);
                 }
@@ -304,7 +298,7 @@ impl Hold {
                         land.field.bar(solid, false);
                     }
                 }
-                run.panned(if broke { "crack" } else { "ricochet" }, run.pan(x, z));
+                run.sound_at(if broke { "crack" } else { "ricochet" }, x, z);
             }
             _ => {}
         }
@@ -313,7 +307,7 @@ impl Hold {
     /// What E does where the player stands.
     fn offers(&self, run: &Run) -> Option<Use> {
         let me = &run.player;
-        if self.outcome.is_some() || me.motion.climbing() || run.supplies_near().is_some() {
+        if self.outcome.is_some() || run.occupied() || run.attends() {
             return None;
         }
         if self.exit.phase == Exit::Ready && run.near(self.exit.x, self.exit.z) < REACH {
@@ -326,7 +320,7 @@ impl Hold {
         }
         // Nobody may be standing where the bars come down.
         let living = run.host.iter().filter(|foe| foe.hp > 0. && foe.t > 0.).map(|foe| [foe.x, foe.z]);
-        let clear = living.chain([[me.x, me.z]]).all(|[x, z]| gate.gap(x, z) > 0.6);
+        let clear = living.map(|[x, z]| gate.gap(x, z)).all(|gap| gap > 0.6) && run.vacant(0.6, |x, z| gate.gap(x, z));
         clear.then_some(Use::Shut(id))
     }
 
@@ -339,11 +333,11 @@ impl Hold {
                 if let Some(land) = &mut run.land {
                     land.field.bar(gate.solid, shut);
                 }
-                run.panned("gate", run.pan(gate.x, gate.z));
+                run.sound_at("gate", gate.x, gate.z);
             }
             Use::Call => {
                 self.exit.call();
-                run.sound("signal");
+                run.cue("signal");
                 // More come for as long as it takes.
                 self.press((self.exit.wait() / PRESS_GAP) as u32);
             }
@@ -355,27 +349,16 @@ impl Hold {
         for n in 0..count {
             let gate = self.outer(None);
             let at = self.t + 10. + f64::from(n) * PRESS_GAP;
-            self.waves.push(Wave { at, gates: [Some(gate), None], count: PRESS, called: false });
+            self.waves.push(Wave { at, gates: [Some(gate), None], count: self.sized(PRESS), called: false });
         }
     }
 
-    /// The controls held on what E does here.
-    fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
-        if !held {
-            (self.using, self.let_go) = (None, true);
-            return;
+    pub(crate) fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
+        let mut hands = self.hands[run.seat];
+        if let Some(what) = hands.work(held, || self.offers(run).map(|what| (what, what.seconds())), dt) {
+            self.act(run, what);
         }
-        let Some(what) = self.offers(run).filter(|_| self.let_go) else {
-            self.using = None;
-            return;
-        };
-        let spent = self.using.filter(|(before, _)| *before == what).map_or(0., |(_, spent)| spent) + dt;
-        if spent < what.seconds() {
-            self.using = Some((what, spent));
-            return;
-        }
-        (self.using, self.let_go) = (None, false);
-        self.act(run, what);
+        self.hands[run.seat] = hands;
     }
 
     /// The waves due, called and sent.
@@ -385,7 +368,7 @@ impl Hold {
             for id in wave.gates.into_iter().flatten() {
                 self.gates[id].called = Some(self.t);
             }
-            run.sound("alarm");
+            run.cue("alarm");
         }
         while let Some(due) = self.waves.iter().position(|wave| wave.at <= self.t) {
             let wave = self.waves.remove(due);
@@ -399,7 +382,7 @@ impl Hold {
     /// A group beyond a gate, one husk to two skitterlings.
     fn come(&mut self, run: &mut Run, id: usize, count: u32) {
         let alive = run.host.iter().filter(|foe| foe.hp > 0.).count();
-        let count = (count as usize).min(MOST.saturating_sub(alive));
+        let count = (count as usize).min(LEVELS[self.level].1.saturating_sub(alive));
         let gate = self.gates[id];
         let off = OUT + self.random.draw() * OUT_MORE;
         let (x, z) = (gate.x + gate.out[0] * off, gate.z + gate.out[1] * off);
@@ -410,7 +393,7 @@ impl Hold {
             }
             let (turn, far) = (self.random.draw() * TAU, 1. + self.random.draw() * 8.);
             let (x, z) = (x + far * libm::sin(turn), z + far * libm::cos(turn));
-            if !run.land.as_ref().is_some_and(|land| land.free(x, z, 0.4) && self.way.reaches(land, x, z)) {
+            if !run.land.as_ref().is_some_and(|land| land.free(x, z, 0.4) && land.reaches(x, z)) {
                 continue;
             }
             let at = run.spawn(if made % 3 == 0 { Kind::Husk } else { Kind::Skitter }, x, z, 0.);
@@ -420,7 +403,7 @@ impl Hold {
         }
     }
 
-    fn tick(&mut self, run: &mut Run, dt: f64) {
+    pub(crate) fn tick(&mut self, run: &mut Run, dt: f64) {
         self.t += dt;
         self.clock = max(0., self.clock - dt);
         if self.outcome.is_none() && self.clock == 0. {
@@ -429,7 +412,7 @@ impl Hold {
                 Phase::Held => {
                     self.phase = Phase::Done;
                     self.exit.unlock();
-                    run.sound("heal");
+                    run.cue("heal");
                     self.press(1);
                 }
                 Phase::Done => {}
@@ -437,18 +420,12 @@ impl Hold {
         }
         self.send(run);
         if self.exit.tick(dt) {
-            let inside = run.near(self.exit.x, self.exit.z) <= CIRCLE;
+            let inside = run.board(self.exit.x, self.exit.z, CIRCLE);
             self.outcome = Some(if inside { Outcome::Out } else { Outcome::Left });
         }
-        if self.outcome.is_some() && !run.stage.stand_down {
-            run.stage.play = false;
-            run.stage.stand_down = true;
-            run.finish();
-        }
-        run.host.retain(|foe| foe.hp > 0. || foe.down_at.is_none_or(|at| run.t - at < LIES));
     }
 
-    fn write(&self, out: &mut Writer<'_>, dead: bool, offer: Option<Use>) {
+    pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
         out.open("hold", "{");
         out.text(
             "phase",
@@ -461,16 +438,12 @@ impl Hold {
         out.number("t", self.t);
         out.number("clock", self.clock);
         out.number("span", if self.phase == Phase::Ready { READY } else { RUNS });
-        let struck = |out: &mut Writer<'_>, key: &str, at: Option<f64>| match at {
-            Some(at) => out.number(key, at),
-            None => out.null(key),
-        };
         out.open("core", "{");
         out.number("x", self.core[0]);
         out.number("z", self.core[1]);
         out.number("hp", self.machine);
         out.number("full", MACHINE);
-        struck(out, "struck", self.machine_struck);
+        write_moment(out, "struck", self.machine_struck);
         out.close("}");
         out.open("gates", "[");
         for gate in &self.gates {
@@ -489,70 +462,15 @@ impl Hold {
             );
             out.number("hp", gate.hp);
             out.number("full", GATE);
-            struck(out, "struck", gate.struck);
-            struck(out, "called", gate.called);
+            write_moment(out, "struck", gate.struck);
+            write_moment(out, "called", gate.called);
             out.close("}");
         }
         out.close("]");
         self.exit.write(out);
         out.whole("waves", self.waves.len() as u32);
-        if let Some(offer) = offer {
-            out.open("use", "{");
-            out.text("does", offer.name());
-            out.number("held", self.using.filter(|(what, _)| *what == offer).map_or(0., |(_, spent)| spent));
-            out.number("seconds", offer.seconds());
-            out.close("}");
-        } else {
-            out.null("use");
-        }
-        match (dead, self.outcome) {
-            // A soldier alone who goes down has nobody to bring them back.
-            (true, _) => out.text("outcome", "down"),
-            (_, Some(Outcome::Out)) => out.text("outcome", "out"),
-            (_, Some(Outcome::Left)) => out.text("outcome", "left"),
-            (_, Some(Outcome::Lost)) => out.text("outcome", "lost"),
-            _ => out.null("outcome"),
-        }
+        self.hands[run.seat].write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);
+        write_outcome(out, run.dead, self.outcome);
         out.close("}");
-    }
-}
-
-impl Run {
-    /// Puts the player down on a hold, with the kit their file gives them.
-    pub fn deploy(&mut self, land: Land, hold: Hold) {
-        self.start_operation();
-        self.stand_on(land);
-        let [x, z, yaw] = hold.landing;
-        self.reset_player(z, x);
-        self.player.yaw = yaw;
-        self.player.motion.height = self.floor(x, z);
-        self.player.y += self.player.motion.height;
-        self.furthest_z = z;
-        self.frags = 2;
-        self.gun = self.profile.starter;
-        if let Some(starter) = self.profile.starter {
-            self.issue_primary(starter);
-        }
-        self.hold = Some(Box::new(hold));
-    }
-
-    pub(crate) fn work_hold(&mut self, held: bool, dt: f64) {
-        if let Some(mut hold) = self.hold.take() {
-            hold.work(self, held, dt);
-            self.hold = Some(hold);
-        }
-    }
-
-    pub(crate) fn tick_hold(&mut self, dt: f64) {
-        if let Some(mut hold) = self.hold.take() {
-            hold.tick(self, dt);
-            self.hold = Some(hold);
-        }
-    }
-
-    pub(crate) fn write_hold(&self, out: &mut Writer<'_>) {
-        if let Some(hold) = &self.hold {
-            hold.write(out, self.dead, hold.offers(self));
-        }
     }
 }

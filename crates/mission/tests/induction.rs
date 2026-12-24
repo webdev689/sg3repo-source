@@ -536,3 +536,44 @@ fn an_existing_commander_without_a_pledge_can_bind_once_without_rewriting_histor
         }
     }
 }
+
+#[test]
+fn a_vessel_in_service_warps_to_another_planet_and_nothing_else_changes() {
+    let mut rig = before_pledge();
+    rig.act(&Act::Warp { world: "Kestrel" });
+    assert_eq!(rig.run.profile.planet, "Raum", "there is no vessel in service yet");
+    rig.act(&Act::Pledge { origin: 8, path: 5, foundry: 3 });
+    rig.command(Command::Skip);
+    resume(&mut rig, Step::Orbit);
+    let mut expected = rig.run.profile.clone();
+    expected.planet = "Kestrel".into();
+    let saves = rig.log.saves.len();
+    let warp =
+        |name: &str| Input::from_json(&mission::json::parse(&format!(r#"{{"acts":[{{"warp":"{name}"}}]}}"#)).unwrap());
+    for act in warp("Kestrel").unwrap().acts {
+        rig.act(&act);
+    }
+    assert_eq!((rig.run.step, &rig.run.profile), (Step::Orbit, &expected));
+    assert_eq!(rig.log.saves.len(), saves + 1);
+    assert_eq!(rig.log.last_save(), expected);
+    // Where it is already, it stays, and no other place is on the map.
+    rig.act(&Act::Warp { world: "Kestrel" });
+    assert_eq!(rig.log.saves.len(), saves + 1);
+    for name in ["Sol", "kestrel", ""] {
+        assert!(warp(name).is_none(), "{name}");
+    }
+}
+
+/// The page's galaxy map has these planets, with Raum, which has no regions.
+#[test]
+fn the_planets_are_the_galaxy_maps() {
+    let table = include_str!("../../../tools/stargrim/conquest-regions.tsv");
+    let mut listed: Vec<String> =
+        table.lines().skip(1).filter_map(|row| row.split('\t').nth(2)).map(str::to_owned).collect();
+    listed.push("raum".into());
+    listed.sort_unstable();
+    listed.dedup();
+    let mut known = mission::tables::WORLDS.map(str::to_ascii_lowercase).to_vec();
+    known.sort_unstable();
+    assert_eq!(known, listed);
+}

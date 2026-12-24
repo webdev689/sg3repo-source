@@ -75,8 +75,8 @@ page's `mission.wasm` to the room's run over the link's own messages ([[Predicti
 
 ## Limits
 
-- No lag compensation, and each run is its player's alone: the places players share are rooms of their own, with no run
-  ([[The Shared City]]).
+- No lag compensation, and each run is its player's alone. The places players share are rooms of their own, with no run
+  ([[The Shared City]]) or with one run for all ([[The Shared Mission]]).
 - `PLAYERS_MOST` is a placeholder.
 - A network that holds a page's inputs back for more than two seconds while the page plays on parts the runs, and the
   page joins again from its last save.

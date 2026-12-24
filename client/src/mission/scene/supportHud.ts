@@ -84,7 +84,7 @@ export function supportHud(open = false, orbitalWrist = 0) {
   const field = fieldCalls(run.step) || relay || s?.selected === 4;
   const cue = supportCue(run);
   const { target, elapsed, danger, slot, remaining } = cue;
-  const { crate, flight } = s ?? {};
+  const crate = s?.crate;
   if (target) marker(target.x, target.z, slot, false, open);
   else if (crate && !crate.near && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
   const inFlight = elapsed !== null;
@@ -109,9 +109,9 @@ export function supportHud(open = false, orbitalWrist = 0) {
   text(right, 106, 12.5, 9.5, tint, 'right');
   if (inFlight) rect(-113, 17, 228 * clamp(1 - remaining / callClock.impact), 2, tint);
   ctx.restore();
-  if (flight && danger) {
+  if (inFlight && target && danger) {
     // Stay visible if the player has turned away from the planted beacon.
-    const yaw = angle(atan2(flight.x - run.p.x, run.p.z - flight.z) - run.p.yaw);
+    const yaw = angle(atan2(target.x - run.p.x, run.p.z - target.z) - run.p.yaw);
     ctx.save();
     ctx.translate(384 + edge.x, 216 + edge.y);
     ctx.rotate(yaw);

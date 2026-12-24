@@ -78,6 +78,7 @@ export const hosted = (profile: Profile, flown: Flown): Profile =>
   ({
     ...profile,
     pledge: flown.pledge,
+    planet: flown.planet,
     // A commander from before the vessels were named has no registry of their own to lay it over.
     intro: {
       ...(profile.intro ?? { commander: true }),
@@ -151,6 +152,11 @@ export class DeckCompany {
     return this.stood && this.leader !== this.social.ties?.username ? this.flown : null;
   }
 
+  /** The player is in a Company, and so aboard its leader's vessel. */
+  get gathered(): boolean {
+    return this.leader !== null;
+  }
+
   /** The player is aboard a vessel not their own. */
   get guest(): boolean {
     return this.host !== null;
@@ -185,7 +191,8 @@ export class DeckCompany {
    *  no Company; null off it. */
   roster(profile: Profile | null, others: readonly SocialPlayer[] = []): SocialSnapshot | null {
     if (!this.onDeck || !profile) return null;
-    const where = others.length ? profile.planet : vesselName(this.fly(profile).intro);
+    const flown = this.fly(profile);
+    const where = others.length ? flown.planet : vesselName(flown.intro);
     const here = this.stood
       ? courtRoster(profile.alias, this.link, 'orbit', where)
       : soloRoster(profile.alias, 'orbit', where);

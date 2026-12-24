@@ -85,7 +85,9 @@ function panel(w: Wrist) {
   for (const x of [51, 680]) rect(x, 20, 37, 1.5, glow);
   rect(355, 346, 58, 1, glow);
   const zone = field
-    ? 'WALLED PLACE'
+    ? field.chart
+      ? 'OPEN COUNTRY'
+      : 'WALLED PLACE'
     : outside()
       ? RAUM_LOCATION + ' / OUTSKIRTS'
       : 'DEEP REACH / ' + sector(run.p.z, !!profile.drill);

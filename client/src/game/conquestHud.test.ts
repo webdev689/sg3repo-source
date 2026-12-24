@@ -97,21 +97,30 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
     render('EXPLORE VESPER', 'open-system');
     assert.equal(paint.pick(30, stage.y + 26), 'up');
     state.level = 2;
+    render('WARP TO NACRE', 'warp');
+    state.guest = true;
+    render('LEADER SETS THE COURSE', 'held');
+    [state.guest, state.at] = [false, state.world];
     render('INSPECT NACRE', 'inspect');
+    state.at = null;
     state.level = 3;
-    const last = briefScrollMax(paint, state, width, height);
-    const seen = new Set<string>();
-    for (let offset = 0; offset < last + 18; offset += 18) {
-      state.scroll = Math.min(last, offset);
+    // The sites are on the globe. The panel names the one picked and leads to its neighbors, round the far side too.
+    for (let site = 0; site < 7; site++) {
+      state.site = site;
       render('RETURN TO CHART', 'return');
-      for (let y = brief.y; y < height; y += 8) seen.add(paint.pick(brief.x + brief.w * 0.72, y));
+      assert.equal(briefScrollMax(paint, state, width, height), 0, width + 'x' + height);
+      assert.ok(labels.some(([text, , , , tint]) => text === 'Landing ' + site && tint === kit.gold));
+      const seen = new Set<string>();
+      for (let y = brief.y; y < height; y += 8)
+        for (let x = brief.x + 4; x < brief.x + brief.w; x += 8) seen.add(paint.pick(x, y));
+      const sites = [...seen].filter((id) => id.startsWith('site-')).sort();
+      assert.deepEqual(sites, ['site-' + ((site + 1) % 7), 'site-' + ((site + 6) % 7)].sort(), width + 'x' + height);
     }
-    for (let site = 0; site < 7; site++) assert.ok(seen.has('site-' + site), width + 'x' + height + ' site ' + site);
-    state.scroll = 0;
+    state.site = 3;
   }
 });
 
-test('the kit distinguishes active tabs and landing sites from unknown region control', () => {
+test('the kit distinguishes active tabs and the picked site from unknown region control', () => {
   const state = briefing();
   const { paint, labels } = chart(state);
   const gradients: Parameters<Paint['gradient']>[] = [];
@@ -140,14 +149,40 @@ test('the kit distinguishes active tabs and landing sites from unknown region co
     state.site = site;
     draw();
     label('Landing ' + site, 'signal', kit.gold);
-    label('Landing ' + (1 - site), 'signal', kit.text);
+    label(`SITE ${site + 1} OF 7`, 'mono', kit.muted);
     label('4 of 7 to hold', 'mono', kit.muted);
-    label('CONTROL UNAVAILABLE', 'mono', kit.muted);
     const top = label('REGION CONTROL', 'display', kit.text);
     const bottom = label('Crimson', 'signal', kit.text);
     const bars = gradients.filter(([x, y]) => x >= brief.x && y > top && y < bottom);
     assert.equal(bars.length, state.world.regions.length);
     assert.equal(new Set(bars.map(([, , , , a, b]) => a + b)).size, 1);
+  }
+});
+
+test('over ground the action sets the site, and the panel says in words which site is set', () => {
+  const state = briefing();
+  state.level = 3;
+  state.world = {
+    ...state.world,
+    regions: state.world.regions.map((region, index) => ({ ...region, id: 'nacre/' + index })),
+  };
+  const { paint, labels } = chart(state);
+  for (const [width, height] of screens) {
+    const draw = () => {
+      labels.length = 0;
+      paint.begin({ width, height, ratio: 1 }, layout(width, height).stage, 0);
+      drawHud(paint, state, width, height);
+      return labels.map(([text]) => text).filter((text) => text.startsWith('SITE '));
+    };
+    delete state.landing;
+    state.site = 0;
+    assert.deepEqual(draw(), ['SITE 1 OF 7']);
+    const { brief } = layout(width, height);
+    assert.equal(paint.pick(brief.x + brief.w * 0.72, height - 40), 'land', width + 'x' + height);
+    state.landing = { at: 'nacre/0', world: 'Nacre', site: 'Landing 0' };
+    assert.deepEqual(draw(), ['SITE 1 OF 7 / SET']);
+    state.site = 1;
+    assert.deepEqual(draw(), ['SITE 2 OF 7']);
   }
 });
 

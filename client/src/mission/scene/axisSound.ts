@@ -1,6 +1,6 @@
 // What the Axis's film sounds like at each second. Its flash is seen before it is heard: the blow and the wave take
 // their time over the land, and the wave's roar grows until it closes over the ring.
-import type { HeldSound } from '../../platform/messages.ts';
+import type { HeldSound } from '../../platform/soundSaid.ts';
 import type { VehicleState } from '../../rules/vehicles.ts';
 import { MARK, rolling, STRIKE, walkOf } from './axisClock.ts';
 import { clamp, ease } from './shared.ts';

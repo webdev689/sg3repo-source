@@ -16,6 +16,8 @@ use alloc::{vec, vec::Vec};
 /// Keep the balance tied to the three independent rails on the meter.
 pub const BULWARK_HEALTH: [f64; 3] = [33.0, 33.0, 54.0];
 
+/// A nest's. One frag on it is enough, or a magazine and more.
+pub(crate) const NEST_HEALTH: f64 = 24.;
 const BULWARK_ADVANCE: f64 = 2.8;
 const BULWARK_WOUND_GAIN: f64 = 0.27;
 
@@ -52,6 +54,7 @@ fn attack_clock(phase: u32, age: f64) -> f64 {
 mod bite;
 pub mod mesh;
 pub(crate) mod navigation;
+mod roam;
 pub(crate) mod routing;
 pub(crate) mod siege;
 mod steps;
@@ -131,7 +134,10 @@ impl Run {
         let mut field = None;
         for index in 0..self.host.len() {
             let mut enemy = self.host[index].clone();
+            self.choose_prey(&mut enemy);
+            self.stand_in(enemy.prey);
             self.move_enemy(index, &mut enemy, dt, &mut field);
+            self.stand_back();
             self.host[index] = enemy;
         }
         if self.outside() {
@@ -171,6 +177,9 @@ impl Run {
             }
             return;
         }
+        if foe.kind == Kind::Nest || !self.roused(index, foe, dt) {
+            return;
+        }
         if foe.flicker.is_some() {
             return self.advance_flicker(foe, dt);
         }
@@ -182,12 +191,12 @@ impl Run {
             return self.rifleman(foe, dt);
         }
         foe.after = self.quarry(foe, dt);
-        if foe.after != siege::Quarry::Player
-            && let Some(mut hold) = self.hold.take()
-        {
-            self.besiege(&mut hold, index, foe, dt);
-            self.hold = Some(hold);
-            return;
+        if foe.after != siege::Quarry::Player {
+            return self.with_operation(|operation, run| {
+                if let crate::operation::Operation::Hold(hold) = operation {
+                    run.besiege(hold, index, foe, dt);
+                }
+            });
         }
         let dist = max(0.01, self.near(foe.x, foe.z));
         let (vx, vz) = ((me.x - foe.x) / dist, (me.z - foe.z) / dist);
@@ -439,8 +448,10 @@ impl Run {
 
     pub(crate) fn kill(&mut self, index: usize) {
         if self.host[index].status != Status::Death {
-            self.unconfirmed_kills += 1;
-            self.drop_loot(index);
+            if !self.credit_mate() {
+                self.unconfirmed_kills += 1;
+            }
+            self.reward(index);
             self.fell(index);
         }
     }
@@ -448,9 +459,11 @@ impl Run {
     /// The scripted strafe shares the death effects but awards no personal drop.
     pub(crate) fn fell(&mut self, index: usize) {
         let t = self.t;
-        self.kills += 1;
-        self.chain = if t - self.last_kill < 1.24 { self.chain + 1 } else { 1 };
-        self.last_kill = t;
+        if !self.mates_doing() {
+            self.kills += 1;
+            self.chain = if t - self.last_kill < 1.24 { self.chain + 1 } else { 1 };
+            self.last_kill = t;
+        }
         let foe = &mut self.host[index];
         foe.status = Status::Death;
         foe.age = 0.0;

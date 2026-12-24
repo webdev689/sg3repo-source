@@ -52,7 +52,9 @@ fn on(solids: &[Solid], x: f64, z: f64, yaw: f64) -> Rig {
         mission: 1,
         ..Stage::default()
     };
-    rig.run.stand_on(Land::read(&bytes(solids)).expect("a ground"));
+    let mut land = Land::read(&bytes(solids)).expect("a ground");
+    land.lead(x, z, 2.);
+    rig.run.stand_on(land);
     rig.run.gun = Some(Gun::Crimson);
     rig.run.ammo.retain(|(gun, _)| *gun != Gun::Crimson);
     rig.run.ammo.push((Gun::Crimson, 240));

@@ -7,15 +7,19 @@ import { mendable } from '../mission/repairs.ts';
 import { rescueStep } from '../mission/scene/rescueGuide.ts';
 import { edge, padMode as drawnPad, touchMode as drawnTouch } from '../mission/scene/frame.ts';
 import { buffTiles, fieldBuffs } from '../mission/arms/weaponBuffs.ts';
+import { missionOf } from '../mission/scene/missionHud.ts';
 import { bladeAvailable, fieldStrip, stripTarget, gearVisible, equipmentTarget } from '../mission/scene/gear.ts';
 import { orbitalHit } from '../mission/scene/quickOrbitals.ts';
+import { squadHit, successors } from '../mission/scene/squadHud.ts';
 import { coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
 import { abs, clamp, hypot } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { inMission } from '../platform/missionAccess.ts';
 import type { View } from '../platform/messages.ts';
+import type { FieldRun } from './menuState.ts';
 import type { Shell } from './shell.ts';
+import { openOrders, pick } from './squadCall.ts';
 
 /** What the player holds through the next ticks, as `controls()` gives it. */
 export interface Held {
@@ -73,10 +77,10 @@ export class BladeInput {
     if (!run || !bladeAvailable(run)) return this.clear();
     if (pressed) this.start = run.t;
     if (this.start === null) return;
-    const held = run.t - this.start >= 0.26;
-    if (held || !down) {
+    const long = run.t - this.start >= 0.26;
+    if (long || !down) {
       this.start = null;
-      shell.action(held ? 'z' : 'b');
+      shell.action(long ? 'z' : 'b');
     }
   }
 
@@ -85,13 +89,18 @@ export class BladeInput {
   }
 }
 
-/** Whether Interact is held for its effect where the player is, and not pressed. */
-const holds = (run: Shell['run']) => !!run && (holdToRevive(run.rescue?.phase) || !!mendable(run));
+/** Whether Use is held for its effect here, and not pressed: over somebody down, at whatever a mission has to work, and
+ *  beside a hull to mend. */
+const held = (run: FieldRun) => holdToRevive(run.rescue?.phase) || !!missionOf(run) || !!mendable(run);
+
 function interaction(shell: Shell, source: Source) {
+  const { run } = shell;
   // A crate in reach is the next press, even beside a hull to mend.
-  if (holds(shell.run) && !shell.run?.support?.crate?.near && !shell.wrist.active && !shell.route && shell.playable()) {
-    shell.interaction.press(source);
-  } else shell.action('e');
+  const crate = run && !missionOf(run) && run.support?.crate?.near;
+  const holds = run && held(run) && !crate && !shell.wrist.active && !shell.route && shell.playable();
+  if (holds) shell.interaction.press(source);
+  // A mission has things that take one press as well, such as a supply crate.
+  if (!holds || missionOf(run)) shell.action('e');
 }
 
 type Pointer = Extract<InputEvent, { kind: 'pointer' }>;
@@ -159,8 +168,8 @@ export function hear(shell: Shell, events: readonly InputEvent[], view: View, ti
 function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: string): void {
   // AltGr or Option pressed mid-hold renames a key's later events ('€', '∑', 'Dead'): each stays the key it went
   // down as.
-  const held = shell.keyOf.get(code);
-  if (held !== undefined && (repeat || !down)) k = held;
+  const went = shell.keyOf.get(code);
+  if (went !== undefined && (repeat || !down)) k = went;
   if (!down) {
     shell.keyOf.delete(code);
     // macOS sends no keyup for a key let go while Cmd is down.
@@ -169,9 +178,11 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
       shell.pressed.clear();
       shell.keyOf.clear();
       shell.quick.release('key', true);
+      shell.orders.release('key');
     } else {
       shell.pressed.delete(k);
       if (k === 'q') shell.quick.release('key');
+      if (k === 't') shell.orders.release('key');
     }
     return;
   }
@@ -184,7 +195,7 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
   if (repeat) return;
   if (k === 'e') return interaction(shell, 'keyboard');
   // Sprinting with Shift changes the typed symbol, but not the physical row shortcut.
-  shell.action(shell.orbitalsOpen && /^Digit\d$/.test(code) ? code.slice(-1) : k);
+  shell.action((shell.orbitalsOpen || shell.orders.open) && /^Digit\d$/.test(code) ? code.slice(-1) : k);
 }
 
 function pointer(shell: Shell, event: Pointer, view: View): void {
@@ -241,6 +252,9 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
       const [openX, openY] = rescueOpener(edge);
       if (Math.abs(x - openX) < 52 && Math.abs(y - openY) < 21) return shell.wristKey('m');
     } else {
+      const place = squadHit(run, edge, x, y, drawnTouch, shell.orders.open);
+      if (place === 'tab') return openOrders(shell, 'tab');
+      if (place !== null) return pick(shell, place);
       const orbital = orbitalHit(run, edge, x, y, shell.touchMode, shell.orbitalsOpen);
       if (orbital === 'tab') return shell.beginOrbitals('tab');
       if (orbital !== null) return shell.quick.choose(run, orbital);
@@ -307,9 +321,9 @@ function look(shell: Shell, event: Move): void {
 }
 
 function fingerDown(shell: Shell, id: number, x: number, y: number): void {
-  const button = touchButtons().find((held) => {
-    const [across, down] = spot(held);
-    return hypot(across - x, down - y) < held[3] + 4;
+  const button = touchButtons().find((one) => {
+    const [across, down] = spot(one);
+    return hypot(across - x, down - y) < one[3] + 4;
   });
   const k = button ? button[4] : steers(x) && !(shell.run && stageOf(shell.run.step).mounted) ? 'move' : 'turn';
   if (k === 'pause') return shell.togglePause();
@@ -399,6 +413,8 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       }
       if (quick && tap(12)) shell.beginOrbitals('pad');
       if (!b(12)) quick?.release('pad');
+      if (tap(13)) openOrders(shell, 'pad');
+      if (!b(13)) shell.orders.release('pad');
       if (tap(14) && !quick?.active) {
         shell.action('f');
         if (shell.route) {
@@ -418,12 +434,17 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         if (b(7)) shell.waitForTrigger = true;
         for (let i = 0; i < 4; i++) if (tap(i)) quick.shortcut(run, i);
       } else {
-        shell.bladeInput.pad(shell, b(1), tap(1));
         input.fire ||= b(7) && !shell.waitForTrigger;
         if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
-        if (tap(0) && stage.screen !== 'hub') interaction(shell, 'pad');
-        if (tap(2)) shell.action('r');
-        if (tap(3) && stage.screen !== 'hub') shell.action('x');
+        if (shell.orders.active || successors(run.squad).length) {
+          shell.bladeInput.clear();
+          for (let i = 0; i < 4; i++) if (tap(i)) pick(shell, i);
+        } else {
+          shell.bladeInput.pad(shell, b(1), tap(1));
+          if (tap(0) && stage.screen !== 'hub') interaction(shell, 'pad');
+          if (tap(2)) shell.action('r');
+          if (tap(3) && stage.screen !== 'hub') shell.action('x');
+        }
         if (tap(5)) shell.action('g');
         if (shell.profile?.drill && tap(15)) shell.action('h');
       }
@@ -435,13 +456,14 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   } else {
     if (shell.bindings.length) shell.bladeInput.clear();
     quick?.release('pad', true);
+    shell.orders.release('pad');
     shell.bindings = [];
   }
   if (stage.screen === 'title') shell.practiceKeys(!shell.route);
   if (shell.wrist.active) return neutral();
   if (shell.touchMode) touchInput(shell, input);
   if (shell.interaction.held && shell.playable() && !shell.route) {
-    if (holds(run)) input.interact = true;
+    if (held(run)) input.interact = true;
     else shell.interaction.clear();
   }
   if (shell.prefs.invertY && input.tilt) input.tilt *= -1;

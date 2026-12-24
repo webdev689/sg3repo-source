@@ -165,7 +165,15 @@ export function rifleAim(g: G, from: Point, e: Host, gun: Rifle, t: number, stea
   g.glow(...from, size * 0.45 * focus, core, steady ? 0.8 : 1.6);
 }
 
-export function rifleTrail(g: G, origin: Point, end: Point, age: number, steady: boolean, flash = origin) {
+export function rifleTrail(
+  g: G,
+  origin: Point,
+  end: Point,
+  age: number,
+  steady: boolean,
+  flash = origin,
+  ink = '#ffc66d',
+) {
   if (age < 0 || age >= 0.19) return;
   if (age < 0.09) g.glow(...flash, steady ? 0.36 : 0.94, '#ffb251', (1 - age / 0.09) * (steady ? 0.48 : 1.35));
   const length = hypot(origin[0] - end[0], origin[1] - end[1], origin[2] - end[2]);
@@ -177,8 +185,8 @@ export function rifleTrail(g: G, origin: Point, end: Point, age: number, steady:
   const tip = lerpPoint(origin, end, to);
   const near = hypot(tip[0] - g.cam.x, tip[1] - g.cam.y, tip[2] - g.cam.z);
   const thick = clamp(near * 0.0016, 0.003, 0.022);
-  g.rod(lerpPoint(origin, end, from), tip, thick, '#ffc66d', 3);
-  if (!steady && near > 1.2) g.glow(...tip, 0.18, '#ffc66d', 0.48);
+  g.rod(lerpPoint(origin, end, from), tip, thick, ink, 3);
+  if (!steady && near > 1.2) g.glow(...tip, 0.18, ink, 0.48);
 }
 
 export function drawSoldier(

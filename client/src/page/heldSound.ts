@@ -1,7 +1,7 @@
 // The sounds that go on for as long as what makes them: an engine, the road under it, the Axis overhead. The game says
 // each tick which there are, how loud and how fast; each fades in where it is new, follows, and fades out once it is
 // left out, so none is ever left running.
-import type { HeldSound } from '../platform/messages.ts';
+import type { HeldSound } from '../platform/soundSaid.ts';
 import { soundOf } from '../platform/soundSheet.ts';
 import type { AudioBank, Sample } from './audioBank.ts';
 import { gainOn, link, release, type Voice } from './scoreMixer.ts';

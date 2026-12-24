@@ -1,0 +1,498 @@
+//! A Company on one mission: up to four commanders in one run, each with a soldier of their own.
+//!
+//! A run plays one player, `Run::player` and all that goes with them. Every other commander's soldier is one of the
+//! squad's `Mate`s, who carries what is theirs besides (`Own`). `Run::trade` puts one commander in another's place, so
+//! each in turn is the player, and every rule for a soldier alone is theirs as well. What nobody owns, the enemy, the
+//! mission and the ground, goes once a tick. The room and every page step the same run with the same inputs, so all of
+//! it comes out alike wherever it runs, whoever the page's own player is.
+
+use super::{MOST, Mate, Squad, apart};
+use crate::armory::Loadout;
+use crate::events::{Act, Input, options, whole};
+use crate::json::{Value, Writer, parse};
+use crate::land::Land;
+use crate::maths::{Random, max};
+use crate::operation::Operation;
+use crate::parts::Options;
+use crate::profile::{Profile, normalize};
+use crate::run::Run;
+use crate::tick::DT;
+use alloc::boxed::Box;
+use alloc::vec::Vec;
+use core::mem::swap;
+
+mod places;
+mod turns;
+
+pub use places::{Place, Whom};
+pub use turns::Word;
+
+/// The most commanders on a mission, each at a seat of their own from 0.
+pub const SEATS: usize = MOST + 1;
+
+macro_rules! own {
+    ($($field:ident: $kind:ty),+ $(,)?) => {
+        /// What of a run is one commander's alone, but for their soldier's body.
+        #[derive(Clone, Debug, PartialEq)]
+        pub(crate) struct Own { $(pub(crate) $field: $kind),+ }
+
+        impl Own {
+            fn of(run: Run) -> Self {
+                let Run { $($field),+, .. } = run;
+                Self { $($field),+ }
+            }
+
+            fn trade(&mut self, run: &mut Run) {
+                $(swap(&mut self.$field, &mut run.$field);)+
+            }
+        }
+    };
+}
+
+own! {
+    seat: usize,
+    profile: Profile,
+    options: Options,
+    act: f64,
+    action: crate::parts::Action,
+    ammo: Vec<(crate::tables::Gun, u32)>,
+    gun: Option<crate::tables::Gun>,
+    firearm: crate::armory::Firearm,
+    blade: crate::blade::Blade,
+    note: Option<crate::parts::Note>,
+    shake: f64,
+    hit: f64,
+    hurt: f64,
+    hit_kind: crate::parts::HitKind,
+    from: Option<f64>,
+    incoming: Vec<crate::run::Injury>,
+    trace: Option<crate::parts::Trace>,
+    sprint: bool,
+    ordnance: crate::parts::Ordnance,
+    support: crate::support::Support,
+    thrown: Option<crate::parts::Thrown>,
+    aim: f64,
+    recoil: f64,
+    walk: f64,
+    step_timer: f64,
+    kills: u32,
+    unconfirmed_kills: u32,
+    loot: crate::loot::Field,
+    repair: f64,
+    amount: Option<f64>,
+    patch: Option<crate::utilities::PatchUse>,
+    patched: f64,
+    wind: crate::second_wind::SecondWind,
+    chain: u32,
+    last_kill: f64,
+    frag: Option<crate::parts::Frag>,
+    frags: u32,
+    random: Random,
+    scatter: Random,
+}
+
+impl Own {
+    /// What the others see of a commander besides their soldier: whose it is, what they throw, what they called and the
+    /// patch or the blade in their hands.
+    pub(crate) fn write(&self, out: &mut Writer<'_>, t: f64) {
+        out.whole("seat", self.seat as u32);
+        self.support.write_calls(out);
+        match &self.thrown {
+            Some(thrown) => thrown.write(out),
+            None => out.null("thrown"),
+        }
+        match &self.frag {
+            Some(flying) => crate::state::frag(out, flying),
+            None => out.null("frag"),
+        }
+        match self.patch {
+            Some(patch) => out.number("patch", patch.age(t)),
+            None => out.null("patch"),
+        }
+        self.blade.write(out, t);
+    }
+}
+
+/// A commander as they go down: their file, their settings, and the gun of the soldier they chose, unless it is the
+/// one in the file.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Commander {
+    pub profile: Profile,
+    pub options: Options,
+    pub kit: Option<Loadout>,
+}
+
+/// Everyone who goes down: the commanders by seat, and then the squadmates, each with whose roster they are of.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Manifest {
+    pub commanders: Vec<Commander>,
+    pub mates: Vec<(usize, Loadout)>,
+}
+
+impl Manifest {
+    /// Who `{"commanders":[{"saved":…,"options":{…},"kit":…}],"mates":[{"owner":0,"kit":{…}}]}` names, a file and a
+    /// gun as an account keeps them, or nothing for anything else and for more than a mission takes.
+    #[must_use]
+    pub fn read(bytes: &[u8]) -> Option<Self> {
+        let said = parse(core::str::from_utf8(bytes).ok()?)?;
+        let (Some(Value::Array(commanders)), Some(Value::Array(mates))) = (said.get("commanders"), said.get("mates"))
+        else {
+            return None;
+        };
+        let commander = |raw: &Value| {
+            let kit = match raw.get("kit") {
+                None | Some(Value::Null) => None,
+                Some(kit) => Some(Loadout::parse(kit)?),
+            };
+            Some(Commander { profile: normalize(raw.get("saved")?)?, options: options(raw.get("options")?)?, kit })
+        };
+        let mate =
+            |raw: &Value| Some((whole(raw.get("owner"), SEATS as u32 - 1)? as usize, Loadout::parse(raw.get("kit")?)?));
+        let read = Self {
+            commanders: commanders.iter().map(commander).collect::<Option<_>>()?,
+            mates: mates.iter().map(mate).collect::<Option<_>>()?,
+        };
+        read.stands().then_some(read)
+    }
+
+    /// Whether a mission takes them: one commander at least, four soldiers at most, each squadmate somebody's.
+    fn stands(&self) -> bool {
+        let seats = self.commanders.len();
+        seats > 0 && seats + self.mates.len() <= SEATS && self.mates.iter().all(|&(owner, _)| owner < seats)
+    }
+}
+
+/// How long a soldier's own commander has to choose them in Last Stand before another may, seconds.
+const CHOOSES: f64 = 4.;
+
+/// What a Company has besides a squad: who sits where, whose turn it is, and what is kept until a tick's end.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Company {
+    /// How many commanders went down.
+    seats: usize,
+    /// Those whose page is gone for now. Their soldier goes on as a squadmate.
+    away: [bool; SEATS],
+    /// Whose turn it is, or nobody's.
+    turn: Option<usize>,
+    words: Vec<Word>,
+    /// What each did in their turn that carries, from where and how far.
+    noises: Vec<([f64; 2], f64)>,
+    /// When a commander last stood.
+    stood: f64,
+    /// Enemies killed this tick, by id, for every commander's own reward.
+    bodies: Vec<u32>,
+    /// The seat of the page whose guess this run is, of what the room has yet to say.
+    guess: Option<usize>,
+}
+
+impl Squad {
+    /// Whether a commander's page is gone for now.
+    fn is_away(&self, seat: usize) -> bool {
+        self.company.as_ref().is_some_and(|company| company.away[seat])
+    }
+
+    /// Whether the player leads this soldier: one of their own roster, or of a commander's who is away where the
+    /// player is the first who is not. A commander's own soldier is led by nobody while their page is there.
+    pub(super) fn leads(&self, seat: usize, mate: &Mate) -> bool {
+        if self.played(mate) {
+            return false;
+        }
+        let owner = self.owners[mate.slot as usize];
+        let first = (0..SEATS).find(|&seat| !self.is_away(seat));
+        owner == seat || self.is_away(owner) && first == Some(seat)
+    }
+
+    /// Whether another commander plays this soldier now.
+    pub(super) fn played(&self, mate: &Mate) -> bool {
+        mate.own.as_ref().is_some_and(|own| !self.is_away(own.seat))
+    }
+
+    /// Whether this soldier takes a commander's orders: one of the commander's own roster whom nobody plays. Those of
+    /// one who is away act for themselves.
+    pub(super) fn obeys(&self, seat: usize, mate: &Mate) -> bool {
+        mate.own.is_none() && self.owners[mate.slot as usize] == seat
+    }
+
+    /// How long until a commander may go on as this soldier in Last Stand: at once as one of their own roster, and as
+    /// another's once that one, if they are there, has had the time to choose. Nothing where they never can.
+    pub(super) fn held_for(&self, seat: usize, slot: u32, t: f64) -> Option<f64> {
+        self.mate(slot).filter(|mate| mate.up() && !self.played(mate))?;
+        let owner = self.owners[slot as usize];
+        let company = self.company.as_ref().filter(|_| owner != seat && !self.is_away(owner));
+        Some(company.map_or(0., |company| max(0., CHOOSES - (t - company.stood))))
+    }
+
+    /// What is theirs alone of every commander but the player.
+    pub(crate) fn commanders(&self) -> impl Iterator<Item = &Own> {
+        self.mates.iter().filter_map(|mate| mate.own.as_deref())
+    }
+
+    pub(crate) fn commanders_mut(&mut self) -> impl Iterator<Item = &mut Own> {
+        self.mates.iter_mut().filter_map(|mate| mate.own.as_deref_mut())
+    }
+}
+
+impl Run {
+    /// A Company's run, on its ground from the start, or nothing where the mission does not take them.
+    #[must_use]
+    pub fn company(land: Land, operation: Operation, manifest: &Manifest, seed: u32) -> Option<Self> {
+        let (first, others) = manifest.commanders.split_first().filter(|_| manifest.stands())?;
+        let mut run = Self::new(Profile::new_file(), Some(first.profile.clone()), first.options, seed);
+        run.deploy(land, operation);
+        let mut kits = Vec::new();
+        let mut owns = Vec::new();
+        for (at, commander) in others.iter().enumerate() {
+            let seat = at + 1;
+            // Their own two generators, so that nobody's shots depend on another's.
+            let seed = seed.wrapping_add(0x9e37_79b9_u32.wrapping_mul(seat as u32));
+            let mut theirs = Self::new(Profile::new_file(), Some(commander.profile.clone()), commander.options, seed);
+            theirs.start_operation();
+            theirs.equip();
+            if let Some(kit) = commander.kit {
+                theirs.outfit(kit);
+            }
+            theirs.seat = seat;
+            kits.push(theirs.kit()?);
+            owns.push(Own::of(theirs));
+        }
+        if let Some(kit) = first.kit {
+            run.outfit(kit);
+        }
+        kits.extend(manifest.mates.iter().map(|&(_, kit)| kit));
+        run.bring(&kits);
+        let squad = run.squad.as_mut()?;
+        for (at, own) in owns.into_iter().enumerate() {
+            squad.owners[at + 1] = own.seat;
+            squad.mates[at].own = Some(Box::new(own));
+        }
+        for (at, &(owner, _)) in manifest.mates.iter().enumerate() {
+            squad.owners[manifest.commanders.len() + at] = owner;
+        }
+        squad.company = Some(Company {
+            seats: manifest.commanders.len(),
+            away: [false; SEATS],
+            turn: None,
+            words: Vec::new(),
+            noises: Vec::new(),
+            stood: 0.,
+            bodies: Vec::new(),
+            guess: None,
+        });
+        Some(run)
+    }
+
+    /// Makes this run a page's guess of what the room has yet to say, where the shots of anyone else harm nothing: they
+    /// may never be fired.
+    pub fn guess_for(&mut self, seat: usize) {
+        if let Some(company) = self.squad.as_mut().and_then(|squad| squad.company.as_mut()) {
+            company.guess = Some(seat);
+        }
+    }
+
+    /// Whether what the player does now is only a guess of what another commander does.
+    pub(crate) fn guessed(&self) -> bool {
+        let company = self.squad.as_ref().and_then(|squad| squad.company.as_ref());
+        company.is_some_and(|company| company.guess.is_some_and(|seat| company.turn.is_some_and(|turn| turn != seat)))
+    }
+
+    /// The gun of the player's own soldier, for the others to see and for them to go on with as a squadmate.
+    pub(crate) fn kit(&self) -> Option<Loadout> {
+        self.profile.armory.or_else(|| Loadout::new(self.profile.starter?, 0, 0))
+    }
+
+    /// The pad of a commander's own soldier.
+    pub(crate) fn pad(&self, seat: usize) -> Option<u32> {
+        let squad = self.squad.as_ref()?;
+        Some(self.seated(seat).map_or(squad.me, |at| squad.mates[at].slot))
+    }
+
+    /// What was done since the last tick that carries, from where and how far.
+    pub(crate) fn noises(&mut self) -> Vec<([f64; 2], f64)> {
+        use crate::sortie::bands::{SHOT, noise};
+        let company = self.squad.as_mut().and_then(|squad| squad.company.as_mut());
+        let Some(mut noises) = company.map(|company| core::mem::take(&mut company.noises)) else {
+            // One player's squad makes one noise a tick, theirs before a squadmate's.
+            return noise(self).or_else(|| Some((self.mates_shots().next()?, SHOT))).into_iter().collect();
+        };
+        noises.extend(self.mates_shots().map(|from| (from, SHOT)));
+        noises
+    }
+
+    /// An enemy is dead, and every commander has a reward of their own from it.
+    pub(crate) fn reward(&mut self, index: usize) {
+        let id = self.host[index].id;
+        match self.squad.as_mut().and_then(|squad| squad.company.as_mut()) {
+            Some(company) => company.bodies.push(id),
+            None => self.drop_loot(index),
+        }
+    }
+
+    /// How many commanders went down, one of them the player.
+    pub(crate) fn seats(&self) -> usize {
+        self.squad.as_ref().and_then(|squad| squad.company.as_ref()).map_or(1, |company| company.seats)
+    }
+
+    /// How far the nearest commander's own soldier is from a place.
+    pub(crate) fn nearest(&self, x: f64, z: f64) -> f64 {
+        let squad = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.own.is_some());
+        squad.fold(self.near(x, z), |far, mate| crate::maths::min(far, apart(mate.at(), [x, z])))
+    }
+
+    /// The eye of a commander's own soldier, any of those on their feet, as `draw` has it.
+    pub(crate) fn any_commander(&self, draw: impl FnOnce() -> f64) -> [f64; 3] {
+        let mates = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.own.is_some() && mate.up());
+        let me = (!self.fallen()).then_some(&self.player);
+        let standing: Vec<_> =
+            me.into_iter().chain(mates.map(|mate| &mate.body)).map(|body| [body.x, body.y, body.z]).collect();
+        match standing.len() {
+            0 => [self.player.x, self.player.y, self.player.z],
+            1 => standing[0],
+            count => standing[((draw() * count as f64) as usize).min(count - 1)],
+        }
+    }
+
+    /// One tick of a Company: what each commander does, by seat, and nothing from one whose page is gone. The run is
+    /// left played from the place of the first who is there.
+    pub fn tick_company(&mut self, inputs: [Option<&Input>; SEATS]) {
+        if self.paused || self.dead {
+            return;
+        }
+        self.attend(inputs.map(|input| input.is_some()));
+        let prev = self.age;
+        self.t += DT;
+        self.age += DT;
+        self.end_shocks();
+        let seats = self.seats();
+        for (seat, input) in inputs.into_iter().enumerate().take(seats) {
+            self.as_commander(seat, |run| match input {
+                Some(input) => run.play(input, prev),
+                None => run.coast(prev),
+            });
+        }
+        for (seat, input) in inputs.into_iter().enumerate().take(seats) {
+            if let Some(input) = input.filter(|_| !self.dead) {
+                self.as_commander(seat, |run| run.lead_squad(input.held.interact, DT));
+            }
+        }
+        if !self.dead {
+            self.tend_squad();
+            // What befalls the one the run is played from is said to them. Whoever else it is stands in their place.
+            self.as_commander(self.seat, |run| run.pursue(DT));
+        }
+        let bodies = self.squad.as_mut().and_then(|squad| squad.company.as_mut());
+        let bodies = bodies.map(|company| core::mem::take(&mut company.bodies)).unwrap_or_default();
+        for seat in 0..if self.dead { 0 } else { seats } {
+            self.as_commander(seat, |run| {
+                for &id in &bodies {
+                    if let Some(index) = run.host.iter().position(|foe| foe.id == id) {
+                        run.drop_loot(index);
+                    }
+                }
+                run.recover(DT);
+            });
+        }
+        if !self.dead {
+            self.tick_operation(DT);
+        }
+        self.speak();
+        let t = self.t;
+        if let Some(squad) = &mut self.squad
+            && (squad.down.is_none() || squad.mates.iter().any(|mate| mate.up() && squad.played(mate)))
+            && let Some(company) = &mut squad.company
+        {
+            company.stood = t;
+        }
+    }
+
+    /// A commander's own turn: what they ask, where they look and what their soldier does of it.
+    fn play(&mut self, input: &Input, prev: f64) {
+        if self.dead {
+            return;
+        }
+        for act in &input.acts {
+            // Nothing else can be asked of a mission others are on: nobody stops it, leaves it or begins it again.
+            if matches!(act, Act::Command(_) | Act::Take { .. } | Act::Options(_)) {
+                self.act(act);
+            }
+        }
+        self.look_to(input.look);
+        self.act += DT;
+        self.wear_off();
+        let held = &self.burdened(&input.held);
+        self.motion(DT, held);
+        self.work_operation(held.interact, DT);
+        self.reloading(true);
+        self.fight(DT, prev, held);
+        self.carry_noise();
+    }
+
+    /// What goes on by itself for a commander who is away: what they threw and called flies and lands.
+    fn coast(&mut self, prev: f64) {
+        if self.dead {
+            return;
+        }
+        self.wear_off();
+        self.advance_beacon(DT, prev);
+        if self.frag.is_some() {
+            self.update_frag();
+        }
+        self.carry_noise();
+    }
+
+    /// What a commander was told, and what shook them, is over in its time.
+    fn wear_off(&mut self) {
+        self.note = self.note.take().filter(|note| note.end >= self.t);
+        self.settle(DT);
+    }
+
+    fn carry_noise(&mut self) {
+        let noise = crate::sortie::bands::noise(self);
+        if let Some(company) = self.squad.as_mut().and_then(|squad| squad.company.as_mut()) {
+            company.noises.extend(noise);
+        }
+    }
+
+    /// Who is there, by seat. The soldier of one who goes carries on as a squadmate until they are back.
+    fn attend(&mut self, all: [bool; SEATS]) {
+        for (seat, there) in all.into_iter().enumerate().take(self.seats()) {
+            let away = |run: &Self| run.squad.as_ref().and_then(|squad| Some(squad.company.as_ref()?.away[seat]));
+            if away(self) != Some(there) {
+                continue;
+            }
+            if !there {
+                self.as_commander(seat, Self::hands_off);
+            }
+            if seat == self.seat
+                && !there
+                && let Some(at) = (0..SEATS).filter(|&seat| all[seat]).find_map(|seat| self.seated(seat))
+            {
+                // The run is always played from the place of somebody who is there, if anybody is.
+                self.trade(at);
+            }
+            let at = self.seated(seat);
+            let Some(squad) = &mut self.squad else { return };
+            if let Some(company) = &mut squad.company {
+                company.away[seat] = !there;
+            }
+            if let Some(at) = at {
+                let mate = &mut squad.mates[at];
+                mate.change_hands();
+                if there && let Some(own) = &mut mate.own {
+                    // What their soldier did and used without them.
+                    (own.kills, own.profile.haul.field.medkit[0]) = (mate.kills, mate.patches);
+                }
+            }
+        }
+    }
+
+    /// Whoever has the seat holds nothing any more, for their soldier to go on without them.
+    fn hands_off(&mut self) {
+        self.blade = crate::blade::Blade::default();
+        self.cancel_burst();
+        self.patch = None;
+        self.disarm();
+        self.pose(crate::parts::Action::Idle);
+        (self.aim, self.sprint) = (0., false);
+        self.lay_down();
+    }
+}

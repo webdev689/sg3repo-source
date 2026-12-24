@@ -70,6 +70,38 @@ impl Part {
         let (a, b) = (max(0., x.abs() - self.bounds.wx), max(0., z.abs() - self.bounds.wz));
         a * a + b * b < pad * pad || a == 0. && b == 0.
     }
+    /// Where along a line, seen from above, a disc of radius `pad` meets its footprint: the first and last of it, from
+    /// nought to one. A disc that starts up against it may leave, or go along it.
+    fn swept(self, from: [f64; 2], to: [f64; 2], pad: f64) -> Option<[f64; 2]> {
+        let ([x, _, z], [tx, _, tz]) = (self.local([from[0], 0., from[1]]), self.local([to[0], 0., to[1]]));
+        let ([dx, dz], Bounds { wx, wz, .. }) = ([tx - x, tz - z], self.bounds);
+        let gap = |x: f64, z: f64| hypot(&[max(0., x.abs() - wx), max(0., z.abs() - wz)]);
+        let start = gap(x, z);
+        let pad = if start > 0. { min(pad, start - 1e-9) } else { pad };
+        // Over a box as much wider as the disc is, whose corners the disc rounds.
+        let over = |wx: f64, wz: f64| {
+            let mut span = [0., 1.];
+            for (at, way, half) in [(x, dx, wx), (z, dz, wz)] {
+                if way.abs() < 1e-9 {
+                    if at.abs() >= half {
+                        return None;
+                    }
+                    continue;
+                }
+                let (a, b) = ((-half - at) / way, (half - at) / way);
+                span = [max(span[0], min(a, b)), min(span[1], max(a, b))];
+            }
+            (span[0] < span[1]).then_some(span)
+        };
+        let span = over(wx + pad, wz + pad)?;
+        let length = dx * dx + dz * dz;
+        let rounds = |sx: f64, sz: f64| {
+            let t = clamp(((sx - x) * dx + (sz - z) * dz) / length, 0., 1.);
+            hypot(&[x + dx * t - sx, z + dz * t - sz]) < pad
+        };
+        let corner = || [(wx, wz), (-wx, wz), (wx, -wz), (-wx, -wz)].into_iter().any(|(sx, sz)| rounds(sx, sz));
+        (over(wx + pad, wz).is_some() || over(wx, wz + pad).is_some() || corner()).then_some(span)
+    }
     /// A grenade off its sides, its top or, where it hangs over open ground, its underside.
     fn bounce(self, at: &mut [f64; 3], speed: &mut [f64; 3]) -> f64 {
         let (mut here, mut way) = (self.local(*at), self.rotate(*speed));
@@ -197,32 +229,45 @@ impl Field {
         let [x, _, z] = *at;
         self.around(x, z, GRENADE).map(|part| part.bounce(at, speed)).fold(0., max)
     }
-    #[must_use]
-    pub fn nearest(&self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<(usize, f64)> {
-        let mut hit: Option<(usize, f64)> = None;
-        let ([x, _, z], [dx, _, dz], limit) = (from, dir, end);
-        for column in square(min(x, x + dx * limit))..=square(max(x, x + dx * limit)) {
-            // The stretch of the ray over this column of squares, and the rows it crosses there.
+    /// The parts over the squares within `pad` metres of a line, seen from above. One over two squares comes twice.
+    fn along(&self, [x, z]: [f64; 2], [dx, dz]: [f64; 2], limit: f64, pad: f64) -> impl Iterator<Item = usize> + '_ {
+        let columns = square(min(x, x + dx * limit) - pad)..=square(max(x, x + dx * limit) + pad);
+        let rows = move |column: i32| {
+            // The stretch of the line over this column of squares, and the rows it crosses there.
             let (mut start, mut stop) = (0., limit);
             if dx.abs() > 1e-9 {
-                let (a, b) = ((f64::from(column) * SQUARE - x) / dx, (f64::from(column + 1) * SQUARE - x) / dx);
+                let (left, right) = (f64::from(column) * SQUARE - pad, f64::from(column + 1) * SQUARE + pad);
+                let (a, b) = ((left - x) / dx, (right - x) / dx);
                 (start, stop) = (max(0., min(a, b)), min(limit, max(a, b)));
             }
             let (a, b) = (z + dz * start, z + dz * stop);
-            for row in square(min(a, b) - 0.01)..=square(max(a, b) + 0.01) {
-                for &id in self.squares.get(&(column, row)).into_iter().flatten() {
-                    let id = usize::from(id);
-                    // Parts that meet the ray at one point go to the last registered, whichever square comes first.
-                    if let Some(t) = self.parts[id].hit(from, dir, end)
-                        && hit.is_none_or(|(other, best)| t < best || id > other)
-                    {
-                        end = t;
-                        hit = Some((id, t));
-                    }
-                }
+            square(min(a, b) - 0.01 - pad)..=square(max(a, b) + 0.01 + pad)
+        };
+        let squares = columns.flat_map(move |column| rows(column).map(move |row| (column, row)));
+        squares.filter_map(|at| self.squares.get(&at)).flatten().map(|&id| usize::from(id))
+    }
+    #[must_use]
+    pub fn nearest(&self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<(usize, f64)> {
+        let mut hit: Option<(usize, f64)> = None;
+        for id in self.along([from[0], from[2]], [dir[0], dir[2]], end, 0.) {
+            // Parts that meet the ray at one point go to the last registered, whichever square comes first.
+            if let Some(t) = self.parts[id].hit(from, dir, end)
+                && hit.is_none_or(|(other, best)| t < best || id > other)
+            {
+                end = t;
+                hit = Some((id, t));
             }
         }
         hit
+    }
+    /// Whether a body of radius `pad` and `high` metres tall can go from one point to another with nothing in its way
+    /// but a gate, its soles as high as `feet` says so far along.
+    pub(crate) fn clear(&self, from: [f64; 2], to: [f64; 2], pad: f64, high: f64, feet: impl Fn(f64) -> f64) -> bool {
+        self.along(from, [to[0] - from[0], to[1] - from[1]], 1., pad).all(|id| {
+            let part = self.parts[id];
+            let meets = |[a, b]: [f64; 2]| part.spans(feet((a + b) * 0.5), high);
+            part.state.hp == 0 || part.gate() || !part.swept(from, to, pad).is_some_and(meets)
+        })
     }
     /// A capsule's horizontal disc against the same oriented boxes used for firing.
     #[must_use]

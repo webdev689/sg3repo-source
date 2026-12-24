@@ -28,12 +28,17 @@ export function actor() {
   };
 }
 
-const player = actor();
-const figure = canvas(48, 64),
-  paper = figure.getContext('2d')!;
-paper.imageSmoothingEnabled = false;
+/** The deck's own figure, drawn first when somebody is on the deck. */
+function stand() {
+  const figure = canvas(48, 64),
+    paper = figure.getContext('2d')!;
+  paper.imageSmoothingEnabled = false;
+  return { player: actor(), figure, paper };
+}
+let stood: ReturnType<typeof stand> | undefined;
 let held = '';
 export function body(config: Config, time = 0, action = 'idle') {
+  const { player, figure, paper } = (stood ??= stand());
   const rises = action === 'rise',
     frame = rises ? Math.floor(Math.max(0, time) * 16) : 0;
   const direction = rises ? 0 : facing;

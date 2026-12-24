@@ -225,6 +225,10 @@ pub struct Enemy {
     pub cool: f64,
     /// What it goes for, and the seconds since it last saw a soldier, in a mission with more to go for than one.
     pub after: crate::foes::siege::Quarry,
+    /// Which of the squad it goes for, by their pad.
+    pub(crate) prey: u32,
+    /// What it is about while it goes for nothing, in a mission over open country.
+    pub(crate) roam: Option<crate::sortie::Roam>,
     pub(crate) lost: f64,
     pub mask: u32,
     pub parts: [f64; 3],

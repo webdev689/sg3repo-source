@@ -42,6 +42,11 @@ impl Transmitter {
         (self.phase, self.clock) = (Phase::Arriving, self.arrival);
     }
 
+    /// Seconds left until it goes, once it is called.
+    pub(crate) fn left(&self) -> f64 {
+        self.clock + if self.phase == Phase::Arriving { EVACUATION } else { 0. }
+    }
+
     /// Seconds from the call until it goes.
     pub(crate) fn wait(&self) -> f64 {
         self.arrival + EVACUATION

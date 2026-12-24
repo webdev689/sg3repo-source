@@ -18,7 +18,7 @@ import { FACTION_NAMES } from '../../shared/armory.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { callsignOf } from '../accounts/names.ts';
-import type { Vessel } from '../accounts/vessels.ts';
+import type { Flown } from '../accounts/vessels.ts';
 
 /** How many times a second the city says who is there, as often as a page says where it is. */
 const COURT_HZ = 10;
@@ -87,7 +87,7 @@ function finished(builder: Builder, type: FromRoomBody, body: number): Uint8Arra
 }
 
 /** Opens a Sol Court with no one in it, or, of fewer `places`, a deck: `vessel` answers whose, once it is known. */
-export function openCourtDoor(places = COURT_PLACES, vessel: () => Vessel | null = () => null): RoomDoor {
+export function openCourtDoor(places = COURT_PLACES, vessel: () => Flown | null = () => null): RoomDoor {
   const visitors = new Map<number, Visitor>();
   let joins = 0;
   let people: Uint8Array = new Uint8Array();
@@ -123,8 +123,8 @@ export function openCourtDoor(places = COURT_PLACES, vessel: () => Vessel | null
       });
       const [all, whose] = [People.createPeopleVector(builder, there), vessel()];
       const mark = whose?.pledge ? builder.createString(whose.pledge) : 0;
-      const flown =
-        whose && Ship.createVessel(builder, builder.createString(whose.name), whose.livery, mark, whose.modules);
+      const [ship, planet] = whose ? [whose.name, whose.planet].map((text) => builder.createString(text)) : [0, 0];
+      const flown = whose && Ship.createVessel(builder, ship!, whose.livery, mark, whose.modules, planet!);
       People.startPeople(builder);
       People.addPeople(builder, all);
       if (flown) People.addVessel(builder, flown);

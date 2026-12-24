@@ -276,6 +276,21 @@ fn shared_code_imports_neither_side() {
 }
 
 #[test]
+fn only_the_rooms_name_the_ground() {
+    let ground = "import { makeGround } from '#ground';\n";
+    assert!(run("server/rooms/roomObject.ts", ground).is_empty());
+    let other = "import { x } from '#regions';\n";
+    for (path, text) in [
+        ("server/accounts/worker.ts", ground),
+        ("shared/rooms/roomHost.ts", ground),
+        ("client/src/game/game.ts", ground),
+        ("server/rooms/roomObject.ts", other),
+    ] {
+        assert_eq!(messages(path, text), ["only the rooms import by such a name, and only \"#ground\""], "{path}");
+    }
+}
+
+#[test]
 fn both_sides_import_the_shared_code() {
     assert!(
         run("server/rooms/roomObject.ts", "import { RoomHost } from '../../shared/rooms/roomHost.ts';\n").is_empty()

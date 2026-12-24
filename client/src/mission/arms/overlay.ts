@@ -275,7 +275,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
       if (engaged && age < gun.commit + 0.135 && !s.steady) box(l.end - l.hub + 6, y + 3, round(reload * w), 1, C.teal);
     }
     if (!s.blade) reticle(p, l, state);
-  } else {
+  } else if (hp > 0) {
     box(l.cx - 2, l.cy - 2, 5, 5, C.ink);
     box(l.cx - 1, l.cy - 1, 3, 3, C.ice);
   }

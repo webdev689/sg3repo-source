@@ -6,7 +6,7 @@ mod roll;
 mod tests;
 
 use crate::Run;
-use crate::haul::SLOTS;
+use crate::haul::{ENCOUNTERS, SLOTS};
 use crate::json::Writer;
 use crate::maths::{hypot, max};
 use crate::rank::Rank;
@@ -155,13 +155,21 @@ impl Run {
         if self.profile.practice || self.profile.drill || self.profile.cleared || self.profile.alias.is_empty() {
             return;
         }
-        let Some(chapter) = self.encounter() else { return };
+        let Some(mut chapter) = self.encounter() else { return };
         self.profile.claims_for(self.stage.mission);
         let foe = &self.host[index];
         if foe.rank == Rank::Lesser {
             return;
         }
-        let Some(sequence) = foe.id.checked_sub(self.loot.offset + 1).filter(|&n| n < SLOTS / 4) else { return };
+        let mut sequence = foe.id.saturating_sub(self.loot.offset + 1);
+        if self.operation.is_some() {
+            // Played once through, from no checkpoint, a mission may run on over every encounter's numbers.
+            chapter += sequence / (SLOTS / 4);
+            sequence %= SLOTS / 4;
+        }
+        if foe.id <= self.loot.offset || sequence >= SLOTS / 4 || chapter >= ENCOUNTERS as u32 {
+            return;
+        }
         let base = chapter * SLOTS + sequence * 4;
         let from = [foe.x, foe.z];
         for mut item in

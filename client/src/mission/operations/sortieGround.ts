@@ -1,0 +1,43 @@
+// A mission over open country as the rules are given it: the plan's ground, and the orders `sortie.rs` reads.
+import { arrivals } from '../../platform/difficulty.ts';
+import { distance, type XZ } from './land.ts';
+import { bearing, Bytes, type MissionGround } from './missionGround.ts';
+import { edge, sizes, type SortiePlan } from './sortiePlan.ts';
+
+const form = 2;
+/** The mission's edge is a circle, in as many sides as the rules take. */
+const sides = 64;
+
+export interface SortieGround extends MissionGround {
+  readonly plan: SortiePlan;
+  /** Where the squad lands. */
+  readonly drop: XZ;
+}
+
+/** The mission a squad lands on at `drop`. */
+export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGround {
+  const { region, parts, ground, centre, level, jobs, camps, caches, exit } = plan,
+    out = new Bytes();
+  out.whole(form, seed | 0, arrivals[level]!, level).point(drop);
+  // They face the nearest job.
+  const first = jobs.reduce((a, b) => (distance(b, drop) < distance(a, drop) ? b : a));
+  out.turn(bearing({ x: first.x - drop.x, z: first.z - drop.z })).point(exit);
+  out.whole(camps.length);
+  for (const { size, x, z, nests } of camps) {
+    out.whole(sizes.indexOf(size)).metres(x, z).whole(nests.length);
+    for (const nest of nests) out.point(nest);
+  }
+  out.whole(jobs.length);
+  for (const job of jobs)
+    if (job.task === 'machine') out.whole(0).point(job);
+    else if (job.task === 'nest') out.whole(1, job.camp);
+    else out.whole(2).point(job).point(job.to);
+  out.whole(caches.length);
+  for (const cache of caches) out.point(cache);
+  const round = Array.from({ length: sides }, (_, n) => {
+    const turn = (n * 2 * Math.PI) / sides,
+      way = { x: Math.sin(turn), z: -Math.cos(turn) };
+    return [turn, way.x * centre.x + way.z * centre.z + edge] as const;
+  });
+  return { region, parts, plan, drop, land: ground.land(round, parts), orders: out.done() };
+}
