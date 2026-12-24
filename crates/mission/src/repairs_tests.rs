@@ -1,5 +1,6 @@
 use super::*;
 use crate::tables::{Gun, Step};
+use crate::vehicle::Frame;
 use crate::{Options, Profile};
 
 fn working() -> Held {
@@ -31,7 +32,7 @@ fn it_mends_while_held_beside_a_damaged_machine_and_stops_when_let_go() {
     assert!(run.mendable().is_some());
     assert!(hold(&mut run, &working(), BRACED).abs() < 0.2, "the cutter has to spin up first");
     let second = hold(&mut run, &working(), 60);
-    assert!((second - 100. * RATE).abs() < 0.2, "{second} in a second");
+    assert!((second - Frame::Panther.hull() * RATE).abs() < 0.2, "{second} in a second");
     assert!(run.tool.unwrap().raised());
     assert!(hold(&mut run, &Held::default(), 60).abs() < 1e-9);
     assert!(!run.tool.unwrap().raised(), "put away again");
@@ -41,7 +42,7 @@ fn it_mends_while_held_beside_a_damaged_machine_and_stops_when_let_go() {
 fn it_never_mends_past_a_whole_hull_or_a_wreck_or_out_of_reach() {
     let mut run = beside(true);
     hold(&mut run, &working(), 60 * 30);
-    assert!((run.vehicles[0].hp - 100.).abs() < 1e-9);
+    assert!((run.vehicles[0].hp - Frame::Panther.hull()).abs() < 1e-9);
     assert!(run.mendable().is_none());
     let mut run = beside(true);
     run.vehicles[0].wrecked = Some(0.);

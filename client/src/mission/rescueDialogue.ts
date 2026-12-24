@@ -17,8 +17,8 @@ export const rescueLines: Partial<Record<RescueState['phase'], readonly Cue[]>> 
   // player can retry without restarting the call or hearing a failure cue.
   revive: [[1.23, 2.9, 'You', 'Stay with me, Ben.']],
   loss: [
-    [0.3, 2.05, 'You', 'We’re clear. Still no response.'],
-    [2.25, 3.8, 'You', 'I really tried. He’s gone.'],
+    [0.2, 2.1, 'You', 'We’re clear. Still no response.'],
+    [2.25, 3.85, 'You', 'I really tried. He’s gone.'],
     [4, 6.1, 'Venn', 'I know, kid. We gotta keep moving.'],
   ],
 };
