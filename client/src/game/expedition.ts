@@ -1,5 +1,6 @@
 // The missions the player goes on from the deck: the transmat pads and their briefing, the way down and back, and the
 // mission while they are on it, alone or with the Company they are in.
+import { careerOf } from '../../../shared/crew/commanderCareer.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
 import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
@@ -99,8 +100,7 @@ export class Expedition {
       ship = { vessel: vesselName(home.intro), livery, modules, pledge: home.pledge ?? null };
     orbit.frame(company && company.flies, prefs.steady, false, {
       pen: mission.pen,
-      facing: mission.field.facing,
-      ship,
+      ...{ facing: mission.field.facing, ship, level: careerOf(flown.haul?.bank?.credits ?? 0).level },
     });
   }
 

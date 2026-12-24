@@ -64,7 +64,7 @@ impl Mate {
     pub(super) fn handle(&mut self) {
         let arms = self.kit.arms();
         match self.action {
-            Action::Reload if self.act >= arms.reload => {
+            Action::Reload if self.act * self.soldier.reload_speed() >= arms.reload => {
                 self.rounds = arms.mag;
                 (self.action, self.act) = (Action::Idle, 0.);
             }
@@ -168,7 +168,8 @@ impl Squad {
         let chance = SURE
             * (1. - (1. - AT_RANGE) * unit(relative) - 0.5 * unit(relative - 1.))
             * if hypot(&[mate.body.vx, mate.body.vz]) > 0.6 { MOVING } else { 1. }
-            * if foe.kind == Kind::Skitter { SMALL } else { 1. };
+            * if foe.kind == Kind::Skitter { SMALL } else { 1. }
+            / mate.soldier.spread(true, false);
         let hit = foe.kind == Kind::Nest || self.random.draw() < chance;
         let (power, gun) = (mate.kit.power(), mate.kit.foundry());
         // A miss goes by on one side, and on to whatever stands behind.

@@ -126,7 +126,7 @@ export function fieldWeapon(data: GunReading) {
   return `<div class="sfWeapon${data.inspection ? ' sfLinked' : ''}" style="--grade:${gradeInk[data.inspection?.tier ?? 0]}">${bay(data.weapon, data.inspection, data.inspection?.family ?? '')}${readings(data)}</div>`;
 }
 
-function progress(label: string, now: number, max: number, message: string) {
+export function progress(label: string, now: number, max: number, message: string) {
   return `<div class="sfAdvance" role="progressbar" aria-label="${text(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}" aria-valuetext="${text(message)}"><i style="width:${width(now / max)}"></i></div>`;
 }
 function weaponLevel(gun: WeaponProgress) {

@@ -198,6 +198,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
         ...{ saved: flownFile(each.file), options: options(each.options), kit: own[seat]!.gun },
       })),
       mates: mates.map(({ seat, gun }) => ({ owner: seat, kit: gun })),
+      soldiers: [...own, ...mates].map(({ field }) => field),
     });
     return { all, manifest, soldiers: [...own, ...mates] };
   };

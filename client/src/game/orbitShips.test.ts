@@ -23,7 +23,7 @@ const ship = (place: number, name: string, more: object = {}) => ({
     livery: 1,
     modules: 0,
     pledge: null,
-    crew: [{ account: name, name: name.toUpperCase() }],
+    crew: [{ account: name, name: name.toUpperCase(), level: 12 }],
   },
   ...more,
 });
@@ -203,7 +203,7 @@ test('on a mission the squad’s own vessel hangs in the sky with everyone’s, 
     return ships.map(({ at }) => ({ at, half: REACH, picture: {} as GPUTexture }));
   };
   const pen = { overhead: (ships: readonly object[]) => void hung.push(ships.map(() => 'ship')) };
-  const below = { pen, facing: 1, ship: { vessel: 'Aster', livery: 4, modules: 2, pledge: null } };
+  const below = { pen, facing: 1, ship: { vessel: 'Aster', livery: 4, modules: 2, pledge: null }, level: 9 };
   const clock = new HandClock();
   let asked = 0;
   const told = { place: 7, ships: [ship(9, 'Ben'), ship(3, 'Cal')] };
@@ -242,7 +242,7 @@ test('on a mission the vessel looked at is named, one at a time, and not through
   const ships = [ship(1, 'Ben', { name: 'Rook' }), ship(2, 'Cal')];
   const orbit = new OrbitShips({ orbit: () => Promise.resolve({ place: 0, ships }) }, () => 0, clock);
   const ship0 = { vessel: 'Aster', livery: 4, modules: 2, pledge: null };
-  const below = { pen: { overhead() {} }, facing: 0, ship: ship0 };
+  const below = { pen: { overhead() {} }, facing: 0, ship: ship0, level: 9 };
   for (let n = 0; n < 2; n += 1) {
     orbit.frame('', true, false, below);
     await settled();
@@ -271,7 +271,7 @@ test('on a mission the vessel looked at is named, one at a time, and not through
     return said.join(' ');
   };
   assert.match(looking(overhead(1, 0)), /ROOK.*BEN/);
-  assert.match(looking(overhead(0, 0)), /YOUR VESSEL.*Aster/i);
+  assert.match(looking(overhead(0, 0)), /YOUR VESSEL.*Aster 9$/i);
   assert.equal(looking(overhead(1, 0), 0.3), '', 'looking elsewhere names none');
   hill = 400;
   assert.equal(looking(overhead(1, 0)), '');

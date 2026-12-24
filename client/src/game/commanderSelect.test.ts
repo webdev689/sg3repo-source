@@ -39,7 +39,13 @@ test("a file says its commander's name, look and checkpoint; one the rules would
     look: { ...LOOK, headset: 0, outfit: 4 },
     save: 'breach',
     cleared: false,
+    level: 1,
+    title: 0,
   });
+  const paid = { ...fileOf(), haul: { bank: { credits: 460 } }, title: 7 };
+  const { level, title } = commanderOf(JSON.stringify(paid))!;
+  assert.deepEqual([level, title], [5, 7]);
+  assert.equal(commanderOf(JSON.stringify({ ...fileOf(), haul: {} }))?.level, 1);
   const intro = { seed: 9, vessel: '', livery: 0, commander: false };
   assert.deepEqual(commanderOf(JSON.stringify(fileOf({ alias: 'Kestrel', save: 'breach', intro })))?.intro, intro);
   // Dressed as they started, whatever a file from when every piece was free names: the soldier, then the officer.

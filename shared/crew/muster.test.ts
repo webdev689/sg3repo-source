@@ -38,6 +38,16 @@ test('everyone aboard musters with the gun they carry, the squad’s first soldi
   );
 });
 
+test('a gun goes down with the perks its level has woken, and no others', () => {
+  const open = vessel(),
+    file = recruitFile(open, 'Mariner'),
+    [first] = file.crew!.soldiers,
+    gun = file.crew!.guns.find(({ id }) => id === first!.weapon)!;
+  Object.assign(gun, { rarity: 3, perks: ['Momentum', 'Deadeye', 'Entrenched'], level: 11 });
+  file.write(file.crew!);
+  assert.deepEqual(muster(open, 'Mariner', now)!.crew[0]!.gun?.perks, ['Momentum', 'Deadeye']);
+});
+
 test('a soldier who recovers, or has no gun, cannot go down until then', () => {
   const open = vessel(),
     file = recruitFile(open, 'Mariner'),

@@ -85,7 +85,7 @@ function spriteSheet(): Promise<OffscreenCanvas> {
 
 export interface PortraitCondition {
   hp: number;
-  maxHp?: number;
+  readonly maxHp?: number;
   tired?: boolean;
   time?: number;
   hurt?: number;
@@ -115,6 +115,7 @@ async function drawPhoto(canvas: HTMLCanvasElement, soldier: Subject, run: Portr
   } = run;
   const face = portrait(starfarerLook(soldier.seed, soldier.faction), time, false, undefined, {
     p: { hp, tired },
+    soldier: { maxHp },
     t: time,
     aim,
     dead,

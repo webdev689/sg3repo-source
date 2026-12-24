@@ -6,6 +6,7 @@
 //! mission and the ground, goes once a tick. The room and every page step the same run with the same inputs, so all of
 //! it comes out alike wherever it runs, whoever the page's own player is.
 
+use super::state::soldiers;
 use super::{MOST, Mate, Squad, apart};
 use crate::armory::Loadout;
 use crate::events::{Act, Input, options, whole};
@@ -16,6 +17,7 @@ use crate::operation::Operation;
 use crate::parts::Options;
 use crate::profile::{Profile, normalize};
 use crate::run::Run;
+use crate::soldier::Soldier;
 use crate::tick::DT;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
@@ -51,6 +53,7 @@ macro_rules! own {
 
 own! {
     seat: usize,
+    service: crate::soldier::Service,
     profile: Profile,
     options: Options,
     act: f64,
@@ -59,6 +62,7 @@ own! {
     gun: Option<crate::tables::Gun>,
     firearm: crate::armory::Firearm,
     blade: crate::blade::Blade,
+    well: Option<crate::foes::well::Well>,
     note: Option<crate::parts::Note>,
     shake: f64,
     hit: f64,
@@ -94,7 +98,7 @@ own! {
 impl Own {
     /// What the others see of a commander besides their soldier: whose it is, what they throw, what they called and the
     /// patch or the blade in their hands.
-    pub(crate) fn write(&self, out: &mut Writer<'_>, t: f64) {
+    pub(crate) fn write(&self, out: &mut Writer<'_>, soldier: Soldier, t: f64) {
         out.whole("seat", self.seat as u32);
         self.support.write_calls(out);
         match &self.thrown {
@@ -106,10 +110,13 @@ impl Own {
             None => out.null("frag"),
         }
         match self.patch {
-            Some(patch) => out.number("patch", patch.age(t)),
+            Some(patch) => out.number("patch", patch.age(soldier, t)),
             None => out.null("patch"),
         }
         self.blade.write(out, t);
+        if let Some(well) = self.well {
+            well.write(out);
+        }
     }
 }
 
@@ -127,6 +134,8 @@ pub struct Commander {
 pub struct Manifest {
     pub commanders: Vec<Commander>,
     pub mates: Vec<(usize, Loadout)>,
+    /// Who each of them is, in the same order. One it does not name is nobody in particular.
+    pub soldiers: Vec<Soldier>,
 }
 
 impl Manifest {
@@ -151,6 +160,7 @@ impl Manifest {
         let read = Self {
             commanders: commanders.iter().map(commander).collect::<Option<_>>()?,
             mates: mates.iter().map(mate).collect::<Option<_>>()?,
+            soldiers: soldiers(&said)?,
         };
         read.stands().then_some(read)
     }
@@ -259,7 +269,10 @@ impl Run {
             run.outfit(kit);
         }
         kits.extend(manifest.mates.iter().map(|&(_, kit)| kit));
-        run.bring(&kits);
+        if let Some(&soldier) = manifest.soldiers.first() {
+            run.embody(soldier);
+        }
+        run.bring(&kits, manifest.soldiers.get(1..).unwrap_or_default());
         let squad = run.squad.as_mut()?;
         for (at, own) in owns.into_iter().enumerate() {
             squad.owners[at + 1] = own.seat;
@@ -429,7 +442,7 @@ impl Run {
             }
         }
         self.look_to(input.look);
-        self.act += DT;
+        self.act += DT * self.quickness();
         self.wear_off();
         let held = &self.burdened(&input.held);
         self.motion(DT, held);
@@ -449,6 +462,7 @@ impl Run {
         if self.frag.is_some() {
             self.update_frag();
         }
+        self.tend_well(DT);
         self.carry_noise();
     }
 
@@ -514,6 +528,7 @@ impl Run {
         self.blade = crate::blade::Blade::default();
         self.cancel_burst();
         self.patch = None;
+        self.service.owed = false;
         self.disarm();
         self.pose(crate::parts::Action::Idle);
         (self.aim, self.sprint) = (0., false);

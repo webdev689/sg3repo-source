@@ -1,6 +1,7 @@
 use super::*;
 use crate::parts::Options;
-use crate::profile::Intro;
+use crate::profile::{Intro, Profile};
+use crate::soldier::Soldier;
 use crate::tables::Step;
 use crate::tick::DT;
 
@@ -18,6 +19,12 @@ fn wounded(seed: u32, hp: f64) -> Run {
     run
 }
 
+fn holds(seed: u32) -> bool {
+    let mut file = Profile::new_file();
+    file.intro = Some(Intro::new(seed));
+    Soldier::of(&file).has(Mark::C6)
+}
+
 fn rest(run: &mut Run, seconds: f64) {
     for _ in 0..(seconds / DT) as u32 {
         run.host.clear();
@@ -27,8 +34,8 @@ fn rest(run: &mut Run, seconds: f64) {
 
 #[test]
 fn the_rules_and_the_page_agree_on_who_holds_second_wind() {
-    assert_eq!((0..200).filter(|&seed| rolled(seed)).collect::<Vec<_>>(), HELD);
-    assert!(rolled(4_294_967_285) && !rolled(4_294_967_295));
+    assert_eq!((0..200).filter(|&seed| holds(seed)).collect::<Vec<_>>(), HELD);
+    assert!(holds(4_294_967_285) && !holds(4_294_967_295));
 }
 
 #[test]
@@ -39,11 +46,13 @@ fn no_other_soldier_regains_health_however_long_they_rest() {
         assert_eq!(run.player.hp, hp);
         let mut unknown = wounded(9, hp);
         unknown.profile.intro = None;
+        unknown.soldier = Soldier::of(&unknown.profile);
         rest(&mut unknown, 60.);
         assert_eq!(unknown.player.hp, hp);
     }
     let mut practice = wounded(9, 12.);
     practice.profile.practice = true;
+    practice.soldier = Soldier::of(&practice.profile);
     rest(&mut practice, 60.);
     assert_eq!(practice.player.hp, 12.);
 }

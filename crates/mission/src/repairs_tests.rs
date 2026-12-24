@@ -30,7 +30,7 @@ fn hold(run: &mut Run, held: &Held, ticks: u32) -> f64 {
 fn it_mends_while_held_beside_a_damaged_machine_and_stops_when_let_go() {
     let mut run = beside(true);
     assert!(run.mendable().is_some());
-    assert!(hold(&mut run, &working(), BRACED).abs() < 0.2, "the cutter has to spin up first");
+    assert!(hold(&mut run, &working(), 21).abs() < 0.2, "the cutter has to spin up first");
     let second = hold(&mut run, &working(), 60);
     assert!((second - Frame::Panther.hull() * RATE).abs() < 0.2, "{second} in a second");
     assert!(run.tool.unwrap().raised());

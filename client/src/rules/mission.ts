@@ -5,9 +5,10 @@ import type { ArmoryChoice, ArmoryState, BladeState, Foundry } from '../../../sh
 // names (`p.x`, `host[i].status`), and the file as the reference saves it. The module is held to the exports this
 // build was made with before anything runs it.
 
+import type { FieldSoldier } from '../../../shared/fieldSoldier.ts';
 import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import type { MissionEnemy, Volley } from './enemies.ts';
+import type { MissionEnemy, Volley, Well } from './enemies.ts';
 import type { HoldState, LandState, SortieState } from './operation.ts';
 import type { Kits, SquadState } from './squad.ts';
 import { inputJson, missionWasm } from './missionWasm.ts';
@@ -91,8 +92,7 @@ export interface MissionOptions {
   readonly steady: boolean;
 }
 
-/** The pilot's file, as the reference saves it. `practice`, `drill` and `steel` are on a practice file only, which is
- *  never kept; `vaultFrags` once the vault is reached. */
+/** The pilot's file. One of practice, never kept, has `practice`, `drill` and `steel`; `vaultFrags` is the vault's. */
 export interface MissionFile {
   readonly intro?: IntroFile;
   readonly rescueDone?: true;
@@ -121,6 +121,10 @@ export interface MissionFile {
   readonly pilot?: Starfarer;
   /** The headwear and outfits bought, a bit each: absent before the first. */
   readonly wardrobe?: Readonly<Record<'headset' | 'outfit', number>>;
+  /** The title the commander chose, by its number (`commanderCareer.ts`): absent for none. */
+  readonly title?: number;
+  /** The last missions flown (`shared/crew/sortie.ts`), which the crew alone reads: absent before the first. */
+  readonly sorties?: readonly unknown[];
 }
 
 /** A key's ask of the run. */
@@ -162,6 +166,7 @@ export type MissionAct =
   | { readonly account: string }
   | { readonly look: Readonly<Record<LookPart, number>> }
   | { readonly wardrobe: { readonly outfit: number; readonly headset: number } }
+  | { readonly wearTitle: number }
   | { readonly commission: { readonly name: string; readonly livery: number } }
   | { readonly warp: string }
   | { readonly module: { readonly module: number; readonly level: number } }
@@ -252,6 +257,8 @@ export interface MissionState extends MotorState {
   readonly rack?: RackState;
   readonly blade?: BladeState;
   readonly armory?: ArmoryState;
+  readonly soldier?: FieldSoldier;
+  readonly well?: Well;
   readonly rescue?: RescueState | null;
   readonly loot?: MissionLoot;
   readonly furthestZ?: number;

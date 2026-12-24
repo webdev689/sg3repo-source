@@ -59,6 +59,7 @@ pub(crate) mod routing;
 pub(crate) mod siege;
 mod steps;
 pub(crate) mod throng;
+pub(crate) mod well;
 use navigation::Field;
 use steps::{CONTACT_CLOSE, HUSK_PACE, HUSK_SWAY, RECOVER_CLOSE, SKITTER_PACE, SKITTER_SURGE, reach, rest};
 

@@ -238,7 +238,8 @@ impl Sortie {
         let far = run.near(foe.x, foe.z);
         let band = &mut self.bands[roam.band];
         roam.looks -= dt;
-        let mut noticed = foe.hurt > 0. || far < FEELS;
+        let feels = FEELS * if me.motion.low { run.soldier.heard() } else { 1. };
+        let mut noticed = foe.hurt > 0. || far < feels;
         if !noticed && roam.looks <= 0. {
             roam.looks = LOOKS;
             let reach = if band.wary(t) { HUNTS } else { SEES } * if me.motion.low { 0.5 } else { 1. };

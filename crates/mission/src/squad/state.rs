@@ -5,6 +5,7 @@ use super::{MOST, Mate};
 use crate::armory::Loadout;
 use crate::json::{Value, Writer, parse};
 use crate::run::Run;
+use crate::soldier::Soldier;
 use alloc::vec::Vec;
 use rules::recovery::{Recovery, State};
 
@@ -14,11 +15,25 @@ use rules::recovery::{Recovery, State};
 pub struct Kits {
     pub me: Option<Loadout>,
     pub mates: Vec<Loadout>,
+    /// Who each of them is, the player's own first. Without a word of the player, they are who their file has.
+    pub soldiers: Vec<Soldier>,
+}
+
+/// Those `"soldiers"` names, each as `Soldier::read` has one, or null for nobody in particular; none for no list.
+pub(super) fn soldiers(said: &Value) -> Option<Vec<Soldier>> {
+    match said.get("soldiers") {
+        None => Some(Vec::new()),
+        Some(Value::Array(all)) if all.len() <= MOST + 1 => all
+            .iter()
+            .map(|one| if *one == Value::Null { Some(Soldier::default()) } else { Soldier::read(one) })
+            .collect(),
+        Some(_) => None,
+    }
 }
 
 impl Kits {
-    /// The kits `{"me":…,"mates":[…]}` names, each as a file keeps the armory's choice; nobody's for no bytes at all,
-    /// and nothing for anything else.
+    /// The kits `{"me":…,"mates":[…],"soldiers":[…]}` names, each as a file keeps the armory's choice, with who has
+    /// them; nobody's for no bytes at all, and nothing for anything else.
     #[must_use]
     pub fn read(bytes: &[u8]) -> Option<Self> {
         if bytes.is_empty() {
@@ -31,7 +46,7 @@ impl Kits {
         };
         let Some(Value::Array(mates)) = said.get("mates") else { return None };
         let mates: Option<Vec<_>> = mates.iter().map(Loadout::parse).collect();
-        Some(Self { me, mates: mates.filter(|mates| mates.len() <= MOST)? })
+        Some(Self { me, mates: mates.filter(|mates| mates.len() <= MOST)?, soldiers: soldiers(&said)? })
     }
 }
 
@@ -107,6 +122,7 @@ impl Mate {
             ("pitch", me.pitch),
             ("hp", me.hp),
             ("lag", me.lag),
+            ("most", self.soldier.max_hp()),
             ("vx", me.vx),
             ("vz", me.vz),
             ("bob", me.bob),
@@ -141,7 +157,7 @@ impl Mate {
         }
         match &self.own {
             Some(own) => {
-                own.write(out, t);
+                own.write(out, self.soldier, t);
                 out.flag("away", away);
             }
             // What moves them next tick is part of what the page and a room must agree on.

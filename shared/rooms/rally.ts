@@ -2,13 +2,18 @@
 // JSON inside the messages `Say` and `Rally`. The room holds a page's word to these shapes before it heeds any of it.
 
 import { type ArmoryChoice, FACTION_NAMES, type Foundry } from '../armory.ts';
-import { rankForService, rankNames } from '../crew/serviceRank.ts';
-import { crewLabel, crewRow, type Starfarer } from '../crew/starfarer.ts';
+import { limbs } from '../crew/medical.ts';
+import { rankForService, rankNames, trainingSlots } from '../crew/serviceRank.ts';
+import type { FieldEffect, FieldRecord } from '../crew/fieldSources.ts';
+import { crewLabel, crewRow, fieldWords, isTrait, type Starfarer } from '../crew/starfarer.ts';
 
 /** How many go down on one mission at most, each from a pad of their own. */
 export const PADS = 4;
 /** The most bytes a page's word may have. */
-export const SAY_MOST = 4096;
+export const SAY_MOST = 8192;
+
+/** The most effects of missions past anybody has at once (`advanceEffects`). */
+const EFFECTS_MOST = 2;
 
 /** Open country 800 m across, or a walled place to hold. */
 export type MissionKind = 'open' | 'hold';
@@ -47,6 +52,8 @@ export interface Soldier {
   readonly seed: number;
   readonly points: number;
   readonly gun: ArmoryChoice | null;
+  /** What the rules go by of them; null for nobody in particular. */
+  readonly field: FieldRecord | null;
 }
 
 /** What a page says at the pads and on the mission, as it changes and once a second. */
@@ -127,9 +134,37 @@ const WORD = 0xffffffff;
 function gunOf(value: unknown): ArmoryChoice | null | undefined {
   if (value === null) return null;
   if (!crewRow(value)) return undefined;
-  const { foundry, variant, sight } = value;
+  const { foundry, variant, sight, perks = [] } = value;
   if (typeof foundry !== 'string' || !Object.hasOwn(FACTION_NAMES, foundry)) return undefined;
-  return whole(variant, 9) && whole(sight, 3) ? { foundry: foundry as Foundry, variant, sight } : undefined;
+  if (!whole(variant, 9) || !whole(sight, 3) || !few(perks, 4) || !perks.every(crewLabel)) return undefined;
+  return { foundry: foundry as Foundry, variant, sight, ...(perks.length && { perks }) };
+}
+
+/** A list of `most` at most, none of them twice. */
+const few = (value: unknown, most: number): value is unknown[] =>
+  Array.isArray(value) && value.length <= most && new Set(value).size === value.length;
+
+function effectOf(value: unknown): FieldEffect | undefined {
+  if (!crewRow(value)) return undefined;
+  const { id, remaining, limb } = value;
+  if (!crewLabel(id) || !whole(remaining, WORD) || (limb !== undefined && !crewLabel(limb))) return undefined;
+  return { id, remaining, ...(limb !== undefined && { limb }) };
+}
+
+/** Who somebody of so many service points says they are, held to what a Starfarer can be. */
+function fieldOf(value: unknown, points: number): FieldRecord | null | undefined {
+  if (value === null) return null;
+  if (!crewRow(value)) return undefined;
+  const { handling, skill, habit, conditioning, drills, bionics, effects } = value;
+  if (!isTrait(handling, 'H') || !isTrait(skill, 'F') || !isTrait(habit, 'T') || !isTrait(conditioning, 'C'))
+    return undefined;
+  if (!few(drills, trainingSlots(points)) || !drills.every(crewLabel)) return undefined;
+  if (!few(bionics, limbs.length) || !bionics.every((limb) => limbs.some((each) => each === limb))) return undefined;
+  if (!Array.isArray(effects) || effects.length > EFFECTS_MOST) return undefined;
+  const lasting = effects.map(effectOf);
+  if (lasting.includes(undefined)) return undefined;
+  const marks = { drills, bionics: bionics as string[], effects: lasting as FieldEffect[] };
+  return { handling, skill, habit, conditioning, ...marks };
 }
 
 function soldierOf(value: unknown): Soldier | undefined {
@@ -139,7 +174,8 @@ function soldierOf(value: unknown): Soldier | undefined {
   if (!crewLabel(name) || !crewLabel(call) || gun === undefined) return undefined;
   if (typeof faction !== 'string' || !Object.hasOwn(FACTION_NAMES, faction)) return undefined;
   if (!whole(seed, WORD) || !whole(points, WORD)) return undefined;
-  return { name, call, faction: faction as Foundry, seed, points, gun };
+  const field = fieldOf(value['field'], points);
+  return field === undefined ? undefined : { name, call, faction: faction as Foundry, seed, points, gun, field };
 }
 
 const metres = (value: unknown): value is number => typeof value === 'number' && Math.abs(value) < 1e4;
@@ -175,12 +211,13 @@ export function sayOf(json: string): Say | null {
   return { ready: said['ready'] === true, squad: squad as Soldier[], flight: flightOf(said['flight']), down: landed };
 }
 
-/** Another commander's soldier as the page's own are drawn and named: what the rest are not told of is left out. */
-export function toldOf({ name, call, faction, seed, points }: Soldier): Starfarer {
+/** A soldier of the Company as the page's own are drawn and named: what the rest are not told of is left out. */
+export function toldOf({ name, call, faction, seed, points, field }: Soldier): Starfarer {
+  const { traits, drills, effects } = field ? fieldWords(field) : { traits: [], drills: [], effects: [] };
   return {
     ...{ id: `told-${seed}`, name, call, faction, seed, points, rank: rankNames[rankForService(points)] },
     ...{ birthplace: '', job: '', personality: '', pack: '', utility: '', throwable: '' },
-    ...{ traits: [], bionics: [], drills: [], effects: [], injuries: [] },
+    ...{ traits, bionics: [...(field?.bionics ?? [])], drills, effects, injuries: [] },
     ...{ loan: false, missions: 0, kills: 0, rescues: 0 },
   };
 }

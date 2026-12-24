@@ -425,16 +425,14 @@ export class Menus implements Panel {
         break;
     }
     // Keep keyboard focus inside the active panel. Never open a touch keyboard on entry.
-    if (menu.kind === 'paused' && this.firstPauseTab === 0 && menu.focus === 'utility') {
-      const slot = panel.querySelector<HTMLElement>('#packGrid button[aria-pressed="true"]');
+    if (menu.kind === 'paused' && this.firstPauseTab === 0) {
+      const slot = menu.focus === 'utility' && panel.querySelector<HTMLElement>('#packGrid [aria-pressed="true"]');
       if (slot) {
         recordFocus(slot);
         this.part('itemInfo').parentElement?.scrollIntoView({ block: 'nearest' });
         return;
       }
-    }
-    if (menu.kind === 'paused' && this.firstPauseTab === 0 && menu.inspectBuffs) {
-      const buffs = panel.querySelector<HTMLButtonElement>('#inspectBuffs');
+      const buffs = menu.inspectBuffs && panel.querySelector<HTMLButtonElement>('#inspectBuffs');
       if (buffs) return recordFocus(buffs);
     }
     const first = firstOf(menu);
@@ -504,7 +502,15 @@ export class Menus implements Panel {
     const lead = context === 'deployment' ? (run.soldier ?? (crew ? selectedStarfarer(crew, run.alias) : null)) : null;
     const command = crew ? commandRecord(crew, run.alias) : null;
     const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
-    const [banner, titles] = [personalBanner(run.alias, grants, kept), titleList(run.alias, run.earnedTitles, kept)];
+    const banner = personalBanner(run.alias, grants, kept);
+    // The card keeps what the commander puts on, as it may be drawn again before the game's next word.
+    const wear = (choice: Choice, worn: Partial<Paused>) => {
+      this.choose(choice);
+      if (this.paused) this.paused = { ...this.paused, ...worn };
+    };
+    const titles = titleList(run.commanderProgress?.level, run.title, (title) =>
+      wear({ kind: 'wearTitle', title }, { title }),
+    );
     const said = crewSaid(book.open);
     this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles, said);
     if (!run.anonymous)
@@ -515,8 +521,8 @@ export class Menus implements Panel {
         titles,
         run.canDress
           ? (outfit, headset, trying) => {
-              this.choose({ kind: 'wardrobe', outfit, headset, trying });
-              if (!trying) this.paused = { ...run, commanderLook: { ...run.commanderLook, outfit, headset } };
+              const commanderLook = { ...run.commanderLook, outfit, headset };
+              wear({ kind: 'wardrobe', outfit, headset, trying }, trying ? {} : { commanderLook });
             }
           : undefined,
       );

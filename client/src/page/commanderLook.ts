@@ -1,16 +1,27 @@
 import { artAt } from '../platform/art.ts';
 
-// The profile shares the pause hangar, identity badge, segmented meter, buttons and paper credential.
-export const commanderLook = `
-#pause .ccProfile .ccXP{padding:.08em 1em .87em}
-#pause .ccProfile .ccXP span{color:var(--gold)}
+/** The commander's XP bar, as the pause menu and the vessel's console show it. */
+export const commanderXpStyle = `
 #pause .ccXP span{font:.92em var(--small);text-transform:uppercase;white-space:nowrap}
 #pause .ccXP .sfProgress{gap:.14em;height:.52em}
 #pause .ccXP .sfProgress .partial{background:linear-gradient(90deg,var(--xp) var(--partial),var(--unfilled) var(--partial))}
-#pause #ccCard .sfPaper .ccXP{margin-bottom:.36em}
 #pause .ccXP>div:first-child{display:flex;flex-wrap:wrap;row-gap:.25em}
 #pause .ccXP b{font-size:.82em}
 #pause .ccXP[data-state=pending] .sfProgress i:first-child{box-shadow:inset 2px 0 var(--xp)}
+`;
+
+// The profile shares the pause hangar, identity badge, segmented meter, buttons and paper credential.
+/** How a mission went: won, its primary objective done but nobody out, or failed. */
+export const missionResultStyle = `#pause .ccResult{display:inline-flex;align-items:center;gap:.48em;font:.86em var(--small);text-transform:uppercase;letter-spacing:.05em;color:var(--ice)}
+#pause .ccResult:before{content:'';width:.54em;height:.54em;background:currentColor;transform:rotate(45deg);box-shadow:0 0 .52em currentColor}
+#pause .ccResult.partial{color:var(--gold)}
+#pause .ccResult.failed{color:#ff958a}
+`;
+
+export const commanderLook = `${commanderXpStyle}
+#pause .ccProfile .ccXP{padding:.08em 1em .87em}
+#pause .ccProfile .ccXP span{color:var(--gold)}
+#pause #ccCard .sfPaper .ccXP{margin-bottom:.36em}
 #pause .ccProfile .pHead:has(canvas){cursor:pointer}
 #pause .ccProfile .pHead>.pSymbol{color:#829caf;height:2.1em}
 #pause .ccProfile .pHead h2{font-size:2.25em;overflow-wrap:anywhere;white-space:normal}
@@ -52,11 +63,7 @@ export const commanderLook = `
 #pause .ccLatest>div>div,#pause .ccEvent{display:flex;align-items:center;flex-wrap:wrap;gap:.4em 1.05em}
 #pause .ccLatest h3,#pause .ccEvent h3{font-size:1.72em;color:var(--text);text-shadow:0 .08em .08em #0009;overflow-wrap:anywhere}
 #pause .ccLatest p,#pause .ccReport p{font-size:1em;color:#c6d6de;margin-top:.28em;overflow-wrap:anywhere}
-#pause .ccResult{display:inline-flex;align-items:center;gap:.48em;font:.86em var(--small);text-transform:uppercase;letter-spacing:.05em;color:var(--ice)}
-#pause .ccResult:before{content:'';width:.54em;height:.54em;background:currentColor;transform:rotate(45deg);box-shadow:0 0 .52em currentColor}
-#pause .ccResult.partial{color:var(--gold)}
-#pause .ccResult.failed{color:#ff958a}
-#pause #ccLogOpen{flex:none}
+${missionResultStyle}#pause #ccLogOpen{flex:none}
 #pause #ccLogOpen svg{width:1.23em;flex:none}
 #pause .ccMission{padding:1.2em;display:flex;gap:1em;align-items:center;justify-content:space-between}
 #pause .ccMission h3{margin-top:.24em}

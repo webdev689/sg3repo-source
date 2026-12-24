@@ -56,10 +56,21 @@ export const ordnance: readonly Ordnance[] = [
     ...{ ...inWork, id: 'pack', name: 'Ordnance pack', kind: 'equipment' },
     about: 'The only way to refill an ordnance weapon in the field.',
   },
-  { ...inWork, id: 'panther', name: 'Panther', kind: 'vehicles', about: 'A fast armored vehicle.' },
   {
-    ...{ ...inWork, id: 'meerkat', name: 'Meerkat', kind: 'vehicles' },
-    about: 'A tank for one. It carries an autocannon, a cannon or a launcher.',
+    ...{ ...inWork, id: 'panther', name: 'Panther', kind: 'vehicles' },
+    about: 'A fast armored vehicle. Once you own it, it stands in your hangar.',
+  },
+  {
+    ...{ ...inWork, id: 'meerkatAuto', name: 'Meerkat Autocannon', kind: 'vehicles' },
+    about: 'A tank for one, with an autocannon. The hangar shows your highest-ranked Meerkat.',
+  },
+  {
+    ...{ ...inWork, id: 'meerkatCannon', name: 'Meerkat Cannon', kind: 'vehicles' },
+    about: 'A tank for one, with a cannon. The hangar shows your highest-ranked Meerkat.',
+  },
+  {
+    ...{ ...inWork, id: 'meerkatLauncher', name: 'Meerkat Launcher', kind: 'vehicles' },
+    about: 'A tank for one, with a launcher. The hangar shows your highest-ranked Meerkat.',
   },
   {
     ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: '#93e4b5', issued: 1 },
@@ -77,12 +88,16 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{ ...inWork, id: 'fletcher', name: 'Strike', kind: 'airstrikes' },
+    ...{ ...inWork, id: 'fletcher', name: 'Artillery Strike', kind: 'airstrikes' },
     about: 'The Fletcher flies in low and drops one heavy bomb.',
   },
   {
-    ...{ ...inWork, id: 'strafe', name: 'Strafe', kind: 'airstrikes' },
+    ...{ ...inWork, id: 'strafe', name: 'Strafing Run', kind: 'airstrikes' },
     about: 'The Fletcher rakes a strip of ground with its two guns.',
+  },
+  {
+    ...{ ...inWork, id: 'beam', name: 'Tactical Beam', kind: 'airstrikes' },
+    about: 'Your own vessel burns the ground from orbit and hunts the enemies near it.',
   },
 ];
 

@@ -7,6 +7,7 @@ use crate::run::Run;
 use crate::tables::{Arms, FACTION_KEYS, Gun};
 
 pub(crate) mod handling;
+mod perks;
 mod rack;
 #[cfg(test)]
 mod tests;
@@ -67,6 +68,8 @@ pub struct Loadout {
     foundry: Gun,
     variant: u32,
     sight: u32,
+    /// Only a copy of a crew's own has any.
+    perks: perks::Perks,
 }
 
 impl Loadout {
@@ -85,19 +88,22 @@ impl Loadout {
             foundry,
             variant,
             sight,
+            perks: perks::Perks::default(),
         })
     }
 
-    /// The choice a file keeps, which is of the gun its soldier started with.
+    /// The choice a file keeps, which is of the gun its soldier started with: a new one, with no perk to it.
     pub(crate) fn read(raw: &Value, starter: Option<Gun>) -> Option<Self> {
-        Self::parse(raw).filter(|kit| Some(kit.foundry) == starter)
+        let kit = Self::parse(raw).filter(|kit| Some(kit.foundry) == starter)?;
+        Some(Self { perks: perks::Perks::default(), ..kit })
     }
 
     pub(crate) fn parse(raw: &Value) -> Option<Self> {
         let foundry = Gun::starter(raw.get("foundry")?.text()?)?;
         let variant = crate::events::whole(raw.get("variant"), 9)?;
         let sight = crate::events::whole(raw.get("sight"), 3).unwrap_or(0);
-        Self::new(foundry, variant, sight).or_else(|| Self::new(foundry, variant, 0))
+        let kit = Self::new(foundry, variant, sight).or_else(|| Self::new(foundry, variant, 0))?;
+        Some(Self { perks: perks::Perks::read(raw.get("perks")), ..kit })
     }
 
     fn model(self) -> Model {
@@ -161,6 +167,11 @@ impl Loadout {
         }
         out.close("}");
     }
+
+    /// The same gun, whatever is on it.
+    fn same(self, other: Self) -> bool {
+        (self.foundry, self.variant) == (other.foundry, other.variant)
+    }
 }
 
 /// The exact ammunition shares and shot deadlines are part of the room fingerprint.
@@ -179,6 +190,7 @@ pub(crate) struct Firearm {
     resonance: u32,
     target: u32,
     until: f64,
+    edge: perks::Edge,
 }
 
 impl Default for Firearm {
@@ -196,6 +208,7 @@ impl Default for Firearm {
             resonance: 0,
             target: 0,
             until: 0.,
+            edge: perks::Edge::default(),
         }
     }
 }
@@ -247,6 +260,13 @@ impl Run {
         }
         self.firearm.supply = (self.firearm.supply + share).min(SUPPLY);
         self.firearm.total(kit) - before
+    }
+
+    /// The rounds left for `gun`, and all it can have: the fitted primary's reserve with them, any other's magazine.
+    pub(crate) fn supply_left(&self, gun: Gun) -> Option<(u32, u32)> {
+        let rounds = self.rounds(gun)?;
+        let fitted = self.equipped(gun).map(|kit| (self.firearm.total(kit), kit.stats().capacity));
+        Some(fitted.unwrap_or((rounds, gun.arms().mag)))
     }
 
     fn needs_ammo(&self, gun: Gun) -> bool {
@@ -305,7 +325,9 @@ impl Run {
     /// The menu can refit a recovered primary only while paused.
     pub(crate) fn fit(&mut self, kit: Loadout) {
         if self.paused && self.gun.is_some() && self.hands_free_for_primary() {
-            self.change_primary(kit);
+            // The fitter only knows the frame. A sight changed on the gun in hand leaves it the gun it was.
+            let held = self.profile.armory.filter(|held| held.same(kit));
+            self.change_primary(held.map_or(kit, |held| Loadout { sight: kit.sight, ..held }));
         }
     }
 
@@ -322,11 +344,12 @@ impl Run {
         if self.profile.armory.is_none() {
             self.firearm.magazine = rounds.min(prior.arms().mag) * (MAGAZINE / prior.arms().mag);
         }
-        if self.profile.armory.is_none_or(|old| (old.foundry, old.variant) != (kit.foundry, kit.variant)) {
+        if self.profile.armory.is_none_or(|old| !old.same(kit)) {
             // Change of frame ends the hit chain. The last shot still governs pressure,
             // recoil recovery and the next trigger deadline through a round trip.
             self.firearm.fired_current = false;
             self.firearm.resonance = 0;
+            self.firearm.edge = perks::Edge::default();
         }
         self.cancel_burst();
         self.ammo.retain(|(gun, _)| *gun != prior);
@@ -373,7 +396,7 @@ impl Run {
             ("interval", arms.interval),
             ("reload", arms.reload),
             ("commit", arms.commit),
-            ("heat", if crimson { 1. - f64::from(rounds) / f64::from(arms.mag) } else { 0. }),
+            ("heat", self.heat(kit)),
             ("pressure", state.pressure(kit, self.t)),
             ("shot", state.shot.filter(|_| state.fired_current).map_or(-1., |at| self.t - at)),
             ("next", state.next),
@@ -384,6 +407,7 @@ impl Run {
             out.number(name, value);
         }
         out.flag("pending", state.pending);
+        self.write_edge(kit, out);
         out.close("}");
     }
 }

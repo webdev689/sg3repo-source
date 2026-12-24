@@ -128,7 +128,7 @@ fn shards_belong_to_the_bank_and_never_drop_or_transfer_from_the_field() {
 }
 
 #[test]
-fn even_a_full_claim_map_round_trips_under_the_account_save_limit() {
+fn even_a_full_claim_map_and_the_most_missions_round_trip_under_the_account_save_limit() {
     let mut file = pilot();
     let full = Stock { credits: u32::MAX, alloy: u32::MAX, shards: 0, plate: [u32::MAX; 5], medkit: [u32::MAX; 5] };
     file.haul = Haul {
@@ -137,7 +137,9 @@ fn even_a_full_claim_map_round_trips_under_the_account_save_limit() {
         claims: vec![u32::MAX; WORDS],
         mission: u32::MAX,
     };
-    assert!(file.json().len() < 8192);
+    let missions = crate::profile::SORTIES_MOST;
+    file.sorties = format!(r#"["{}"]"#, "m".repeat(missions - 4));
+    assert!(file.json().len() < 12_288, "{} bytes", file.json().len());
     assert_eq!(file.normalized(), Some(file));
 }
 

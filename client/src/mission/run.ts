@@ -1,8 +1,9 @@
 import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { ArmoryState, BladeState } from '../platform/armory.ts';
+import type { FieldSoldier } from '../../../shared/fieldSoldier.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
-import type { BladeCut, FlickerState, Rank, SoldierState } from '../rules/enemies.ts';
+import type { BladeCut, FlickerState, Rank, SoldierState, Well } from '../rules/enemies.ts';
 import type { IntroFile, MissionState, RackState, RescueState } from '../rules/mission.ts';
 import type { HoldState, LandState, SortieState } from '../rules/operation.ts';
 import type { Company, SquadState } from '../rules/squad.ts';
@@ -320,6 +321,8 @@ export interface Run extends MotorState {
   readonly utilityConfirmation?: UtilityConfirmation;
   blade?: BladeState;
   armory?: ArmoryState;
+  readonly soldier?: FieldSoldier;
+  readonly well?: Well;
   rescue?: RescueState | null;
   readonly loot?: MissionLoot;
   step: Step;
@@ -451,6 +454,8 @@ export interface Profile {
   tags: number;
   alias: string;
   look: Look;
+  /** The title they chose, by its number in `shared/crew/commanderCareer.ts`; none is left out. */
+  title?: number;
   origin: number;
   path: number;
   starter: Gun | '';

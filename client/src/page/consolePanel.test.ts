@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
 import { gearDesk } from '../../../shared/crew/gearDesk.ts';
+import { quarters } from '../../../shared/crew/quarters.ts';
 import { marketKey } from '../../../shared/crew/market.ts';
 import { marketDesk } from '../../../shared/crew/marketDesk.ts';
 import { localCrew } from '../../../shared/crew/starfarer.ts';
@@ -33,7 +34,7 @@ function vessel() {
     const { revision, items } = marketDesk(open, 'Rook', id, now);
     marketDesk(open, 'Rook', id, now, { revision, key: marketKey(items.find(({ owned }) => !owned)!.item) });
   }
-  return { crew: localCrew(open, 'Rook'), board: gearDesk(open, 'Rook')! };
+  return { crew: localCrew(open, 'Rook'), board: gearDesk(open, 'Rook')!, life: quarters(open, 'Rook')!, now };
 }
 
 test('the console is the vessel’s own, named for it', () => {
@@ -45,10 +46,10 @@ test('the console is the vessel’s own, named for it', () => {
 
 test('it shows the currencies, who is aboard, who carries what, and the stores', { skip: !reference }, () => {
   const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
-  const { crew, board } = vessel();
+  const { board, ...rest } = vessel();
   const [lead] = board.crew;
   const [issued, spare] = board.guns;
-  const own = consoleBoard(data, crew, board, book, lead!.id, issued!.id);
+  const own = consoleBoard(data, { ...rest, board, who: lead!.id, gun: issued!.id }, book);
   assert.match(own, /<b>285<\/b> Credits/, 'the crew’s balance, not the bank’s');
   assert.match(own, /<b>12<\/b> Alloy/);
   assert.match(own, /Berths <b>1 \/ 8<\/b>/);
@@ -59,7 +60,11 @@ test('it shows the currencies, who is aboard, who carries what, and the stores',
   const framed = { ...issued!, weapon: { ...issued!.weapon!, tier: 4, rarity: 'Isotope' } };
   const unknown = { ...spare! };
   delete unknown.weapon;
-  const rolls = consoleBoard(data, crew, { ...board, guns: [framed, unknown] }, book, lead!.id, issued!.id);
+  const rolls = consoleBoard(
+    data,
+    { ...rest, board: { ...board, guns: [framed, unknown] }, who: lead!.id, gun: issued!.id },
+    book,
+  );
   const frames = rolls.match(/class="gunFrame" style="--grade:[^"]+/g);
   assert.deepEqual(
     new Set(frames),
@@ -68,17 +73,53 @@ test('it shows the currencies, who is aboard, who carries what, and the stores',
   );
   assert.match(rolls, />Isotope<\/b> · Level 1/, 'and its name, for who cannot tell the colours apart');
   assert.match(gunName(board, book, issued!), /^Sentry · /);
-  const other = consoleBoard(data, crew, board, book, lead!.id, spare!.id);
+  const other = consoleBoard(data, { ...rest, board, who: lead!.id, gun: spare!.id }, book);
   assert.match(other, new RegExp(`id="cnEquip" class="evPrimary">Equip ${lead!.call}`));
   assert.match(other, / · Spare<\/small>/);
 });
 
+test('it shows the commander’s level, and what the chosen weapon’s mastery asks', { skip: !reference }, () => {
+  const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
+  const { board, ...rest } = vessel();
+  const [lead] = board.crew;
+  const [issued] = board.guns;
+  const shown = (level: number, earned: number, bank = data.console!.bank!) =>
+    consoleBoard(
+      { ...data, console: { bank } },
+      {
+        ...rest,
+        board: { ...board, guns: [{ ...issued!, mastery: { level, xp: earned } }] },
+        who: lead!.id,
+        gun: issued!.id,
+      },
+      book,
+    );
+  const fresh = shown(0, 40);
+  assert.match(fresh, /Commander XP<\/small><b>\d+ \/ \d+ XP<\/b><span>Level 4 \/ 100/);
+  assert.match(fresh, /<b>40 \/ 100 XP<\/b>[\s\S]*Level 0 \/ 10<\/span><strong>60 XP to level 1</);
+  assert.match(fresh, /10% more XP for each level/);
+  assert.doesNotMatch(fresh, /cnMaster"/);
+  const full = shown(2, 310);
+  assert.match(
+    full,
+    /310 \/ 300 XP[\s\S]*aria-valuenow="300"[\s\S]*id="cnMaster" class="evPrimary"[^>]*>Raise mastery/,
+  );
+  assert.match(full, /<b>20% more XP<\/b>/);
+  const last = shown(10, 0);
+  assert.match(last, /<b>Mastered<\/b>[\s\S]*width:100%[\s\S]*Level 10 \/ 10/);
+  for (const html of [fresh, full, last]) assert.doesNotMatch(html, /undefined|NaN|Infinity/);
+});
+
 test('the stores add what missions brought home to what was bought, by grade', { skip: !reference }, () => {
   const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
-  const { crew, board } = vessel();
+  const { board, ...rest } = vessel();
   const bank = { credits: 400, alloy: 12, plate: [], medkit: [3, 2, 0, 1, 0] };
   const stocked = { ...board, stores: { frags: 1, patches: 2 } };
-  const shown = consoleBoard({ ...data, console: { bank } }, crew, stocked, book, board.crew[0]!.id, '');
+  const shown = consoleBoard(
+    { ...data, console: { bank } },
+    { ...rest, board: stocked, who: board.crew[0]!.id, gun: '' },
+    book,
+  );
   assert.match(shown, /Medpatch<\/b><strong>× 5/);
   assert.match(shown, /Medpatch <small[^>]*>Uncommon<\/small><\/b><strong>× 2/);
   assert.match(shown, /Medpatch <small[^>]*>Rare<\/small><\/b><strong>× 1/, 'the three highest are one, as in a pack');
@@ -89,8 +130,8 @@ test(
   { skip: !reference },
   () => {
     const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
-    const { crew, board } = vessel();
-    const shown = consoleBoard(data, crew, { ...board, crew: [] }, book, '', board.guns[0]!.id);
+    const { board, ...rest } = vessel();
+    const shown = consoleBoard(data, { ...rest, board: { ...board, crew: [] }, who: '', gun: board.guns[0]!.id }, book);
     assert.match(shown, /No Starfarers aboard\. Recruit them in Sol Court\./);
     assert.match(shown, /Berths <b>0 \/ 8.*[\s\S]*Frag grenade[\s\S]*Medpatch/);
     assert.doesNotMatch(shown, /undefined|NaN/);

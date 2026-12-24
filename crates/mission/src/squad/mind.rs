@@ -302,7 +302,7 @@ impl Squad {
         if let Some(age) = mate.mind.mending {
             let now = age + dt;
             if age < HEALS_AT && now >= HEALS_AT {
-                mate.body.hp = min(100., mate.body.hp + HEALS);
+                mate.body.hp = min(mate.soldier.max_hp(), mate.body.hp + HEALS);
                 let [x, z] = mate.at();
                 run.enemy_sound("heal", x, z);
             }
@@ -310,7 +310,7 @@ impl Squad {
             return;
         }
         let near = target.is_some_and(|index| apart(mate.at(), [run.host[index].x, run.host[index].z]) < 9.);
-        let due = mate.body.hp < if near { BADLY } else { HURT };
+        let due = mate.body.hp < if near { BADLY } else { HURT } && !mate.soldier.bionic_arm();
         if due && mate.patches > 0 && mate.action == Action::Idle {
             mate.patches = mate.patches.min(PATCHES) - 1;
             mate.mind.mending = Some(0.);
@@ -348,7 +348,7 @@ impl Squad {
             toward = self.mates[at].mind.steer;
             let hurry = goal.hurry && gap > 2.5 && self.mates[at].mind.mending.is_none();
             pace = if laden {
-                LADEN
+                self.mates[at].soldier.carrying(LADEN)
             } else if hurry {
                 RUN
             } else if run.player.motion.low && foe.is_none() {

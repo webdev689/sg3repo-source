@@ -1,9 +1,8 @@
 // The browser's storage as one commander sees it. What the page keeps for a commander here (their banner glyph, their
-// title, their crew) is keyed by callsign, and an account's four commanders share one, so past the first slot each
-// key is the slot's own. The first slot's keys are the ones every commander had before the slots.
+// crew) is keyed by callsign, and an account's four commanders share one, so past the first slot each key is the
+// slot's own. The first slot's keys are the ones every commander had before the slots.
 import { crewKeys } from '../../../shared/crew/starfarer.ts';
 import { bannerKey } from './commanderBanner.ts';
-import { titleKey } from './commanderProgress.ts';
 
 type Kept = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -26,7 +25,7 @@ export function forgetCommander(storage: () => Kept, alias: string): void {
   const { primary, legacy } = crewKeys(alias);
   try {
     const kept = storage();
-    for (const key of [bannerKey(alias), titleKey(alias), primary, primary + '.backup', legacy]) kept.removeItem(key);
+    for (const key of [bannerKey(alias), primary, primary + '.backup', legacy]) kept.removeItem(key);
   } catch {
     // Storage that is refused kept nothing.
   }

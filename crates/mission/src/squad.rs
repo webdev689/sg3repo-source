@@ -1,15 +1,16 @@
 //! The soldiers who go down with the player, by the design's squad rules: up to three of the player's own roster, each
-//! with a body, a gun and an order. Here is who they are, whom an enemy goes for, and what happens to one who is hurt.
-//! `mind.rs` moves them, `arms.rs` fires for them and `aid.rs` picks up whoever falls.
+//! with a body, a gun and an order. Here is who they are, and what happens to one who is hurt.
+//! `mind.rs` moves them, `arms.rs` fires for them, `aid.rs` picks up whoever falls and `prey.rs` says whom an enemy
+//! goes for.
 //!
 //! An enemy knows one soldier: `run.player`. While one is after a squadmate that squadmate stands in the player's place
 //! (`stand_in`), so whatever finds, chases and strikes the player does the same to them, by the same rules.
 
 use crate::armory::Loadout;
 use crate::maths::{Random, hypot, max, min, mix};
-use crate::parts::{Action, Enemy, Player, Status, Trace};
+use crate::parts::{Action, Player, Trace};
 use crate::run::Run;
-use crate::tables::Kind;
+use crate::soldier::Soldier;
 use crate::{Command, Event};
 use alloc::boxed::Box;
 use alloc::vec::Vec;
@@ -19,6 +20,7 @@ mod aid;
 mod arms;
 mod company;
 mod mind;
+mod prey;
 mod state;
 
 pub use company::{Commander, Manifest, Place, SEATS, Whom, Word};
@@ -36,8 +38,6 @@ pub const MOST: usize = 3;
 const WAKES: f64 = 50.;
 const FRESH: f64 = 2.5;
 const RISES: f64 = 0.85;
-/// How much nearer another soldier must be before an enemy leaves the one it is after.
-const KEEPS: f64 = 0.7;
 /// Within this turn of the player's look, and this near, an order is for one soldier alone, radians and metres.
 const POINTED: f64 = 0.16;
 const HEARS: f64 = 30.;
@@ -73,6 +73,8 @@ pub(crate) struct Mate {
     slot: u32,
     kit: Loadout,
     body: Player,
+    /// Who they are, which goes wherever the body does.
+    soldier: Soldier,
     /// Whether they lie on the ground, and what is being done about it.
     fall: Option<Recovery<u32>>,
     /// Until when the enemy leaves them alone.
@@ -97,11 +99,13 @@ pub(crate) struct Mate {
 }
 
 impl Mate {
-    fn new(slot: u32, kit: Loadout, body: Player) -> Self {
+    fn new(slot: u32, kit: Loadout, soldier: Soldier, mut body: Player) -> Self {
+        body.rest(soldier);
         Self {
             slot,
             kit,
             body,
+            soldier,
             fall: None,
             fresh: 0.,
             hurt: 0.,
@@ -202,7 +206,10 @@ impl Run {
         if let Some(kit) = kits.me {
             self.outfit(kit);
         }
-        self.bring(&kits.mates);
+        if let Some(&soldier) = kits.soldiers.first() {
+            self.embody(soldier);
+        }
+        self.bring(&kits.mates, kits.soldiers.get(1..).unwrap_or_default());
     }
 
     /// Puts a gun of the soldier's own in the player's hands, in place of the one their file gives them.
@@ -212,9 +219,15 @@ impl Run {
         self.issue_primary(gun);
     }
 
+    /// The player goes down as this soldier, unhurt and rested.
+    fn embody(&mut self, soldier: Soldier) {
+        self.soldier = soldier;
+        self.player.rest(soldier);
+    }
+
     /// Sends squadmates down beside the player, one with each of `kits`, with the revives the mission gives a squad.
     /// Nobody more than `MOST` goes, and none on a run with no mission. A player who goes alone is a squad of one.
-    fn bring(&mut self, kits: &[Loadout]) {
+    fn bring(&mut self, kits: &[Loadout], soldiers: &[Soldier]) {
         let (Some(land), Some(operation)) = (&self.land, &self.operation) else { return };
         let me = self.player;
         let mates: Vec<_> = kits
@@ -226,7 +239,7 @@ impl Run {
                 let mut body = Player { x, z, ..me };
                 body.motion.height = land.height(x, z);
                 body.y = 1.61 + body.motion.height;
-                Mate::new(n as u32 + 1, kit, body)
+                Mate::new(n as u32 + 1, kit, soldiers.get(n).copied().unwrap_or_default(), body)
             })
             .collect();
         let charges = operation.revives();
@@ -276,6 +289,11 @@ impl Run {
         all
     }
 
+    /// Everyone on the mission but the player: where they are and whether they stand.
+    pub(crate) fn squadmates(&self) -> impl Iterator<Item = ([f64; 2], bool)> {
+        self.squad.iter().flat_map(|squad| &squad.mates).map(|mate| (mate.at(), mate.up()))
+    }
+
     /// Whether a soldier on their feet is within `far` metres of a place.
     pub(crate) fn guarded(&self, x: f64, z: f64, far: f64) -> bool {
         self.soldiers().iter().any(|&(at, up)| up && apart(at, [x, z]) < far)
@@ -296,12 +314,6 @@ impl Run {
             }
         }
         nearest.1
-    }
-
-    /// Where whoever an enemy is after is.
-    pub(crate) fn prey_at(&self, foe: &Enemy) -> [f64; 2] {
-        let mate = self.squad.as_ref().and_then(|squad| squad.mate(foe.prey));
-        mate.map_or([self.player.x, self.player.z], Mate::at)
     }
 
     /// Who is in the circle as the way out goes, on their feet or not: whether any of them stands, without whom nobody
@@ -339,32 +351,6 @@ impl Run {
         self.squad.iter().flat_map(|squad| &squad.mates).filter(fired).map(Mate::at)
     }
 
-    /// Which soldier an enemy goes for: the one it was after, unless another is a good deal nearer. It never turns in
-    /// the middle of a strike, and lets the fallen lie.
-    pub(crate) fn choose_prey(&self, foe: &mut Enemy) {
-        let Some(squad) = &self.squad else { return };
-        if foe.hp <= 0. || foe.kind == Kind::Nest {
-            return;
-        }
-        let me = (squad.me, [self.player.x, self.player.z], squad.down.is_none(), squad.fresh);
-        let mates = squad.mates.iter().map(|mate| (mate.slot, mate.at(), mate.up(), mate.fresh));
-        let standing = core::iter::once(me).chain(mates).filter(|&(_, _, up, _)| up);
-        let busy = foe.status == Status::Attack || foe.flicker.as_ref().is_some_and(crate::flicker::Flicker::busy);
-        let mut best = (f64::INFINITY, squad.me);
-        for (slot, at, _, fresh) in standing {
-            if busy && slot == foe.prey {
-                return;
-            }
-            let far = apart(at, [foe.x, foe.z]) * if slot == foe.prey { KEEPS } else { 1. };
-            // Somebody just revived is the last anyone goes for.
-            let far = if fresh > self.t { far + 1000. } else { far };
-            if far < best.0 {
-                best = (far, slot);
-            }
-        }
-        foe.prey = best.1;
-    }
-
     /// Puts whoever has this pad in the player's place, until `stand_back`. The player stands in their own.
     pub(crate) fn stand_in(&mut self, slot: u32) {
         let Some(squad) = &mut self.squad else { return };
@@ -374,6 +360,7 @@ impl Run {
             && let Some(squad) = &mut self.squad
         {
             core::mem::swap(&mut self.player, &mut squad.mates[at].body);
+            core::mem::swap(&mut self.soldier, &mut squad.mates[at].soldier);
         }
     }
 
@@ -385,6 +372,7 @@ impl Run {
             return self.trade_back(at);
         }
         core::mem::swap(&mut self.player, &mut squad.mates[at].body);
+        core::mem::swap(&mut self.soldier, &mut squad.mates[at].soldier);
         if squad.mates[at].body.hp <= 0. {
             self.drop_mate(at);
         }
@@ -441,6 +429,7 @@ impl Run {
                 squad.say(t, squad.me, "down");
                 self.cancel_burst();
                 self.patch = None;
+                self.service.owed = false;
                 self.pose(Action::Idle);
                 (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
                 self.lay_down();

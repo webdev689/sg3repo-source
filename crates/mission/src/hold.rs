@@ -400,6 +400,7 @@ impl Hold {
 
     pub(crate) fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
         let mut hands = self.hands[run.seat];
+        let dt = dt / run.soldier.repair_time();
         if let Some(what) = hands.work(held, || self.offers(run).map(|what| (what, what.seconds())), dt) {
             self.act(run, what);
         }

@@ -457,11 +457,7 @@ export async function runGame(
           const free = !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
           const { p, profile } = shell.run;
-          company?.frame(
-            deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null,
-            profile.look,
-            !!shell.route,
-          );
+          company?.frame(deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null, profile, !!shell.route);
           const court = home.court(shell.profile?.alias ?? '');
           friends.frame(menu, court ?? company?.roster(shell.profile, orbit.crews()) ?? null);
           const aboard = free ? company?.arrival() : null;

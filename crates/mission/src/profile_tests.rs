@@ -33,6 +33,19 @@ fn a_new_file_is_the_references_to_the_key() {
 }
 
 #[test]
+fn the_missions_flown_are_kept_as_they_came_for_the_crew_to_read() {
+    let flown = r#"{"sorties":[{"id":"m1","at":1766600000000,"place":"A \"quiet\" hold","primary":true,"team":[{"id":"s1","damage":12.5,"limb":null,"rescued":[]}]}]}"#;
+    let kept = normalized(flown);
+    assert!(kept.ends_with(&flown[1..]), "{kept}");
+    let again = normalize(&parse(&kept).unwrap()).unwrap();
+    assert_eq!(again.json(), kept, "and again the next time it is kept");
+    let long = format!(r#"{{"sorties":["{}"]}}"#, "m".repeat(SORTIES_MOST));
+    for none in [r#"{"sorties":{}}"#, r#"{"sorties":"m1"}"#, r#"{"sorties":null}"#, &long] {
+        assert_eq!(normalized(none), normalized("{}"), "{none}");
+    }
+}
+
+#[test]
 fn soldier_service_survives_checkpoint_normalization_without_changing_legacy_files() {
     let legacy = NEW_FILE.replace(r#""alias":"""#, r#""alias":"Kestrel""#);
     assert_eq!(normalized("{}"), legacy);

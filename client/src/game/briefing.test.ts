@@ -45,7 +45,15 @@ class Room {
   tick = () => undefined;
   leave = () => void this.left++;
 }
-const soldier = { name: 'Bram Li', call: 'Slip', faction: 'Dorset', seed: 4, points: 0, gun: null } as const;
+const soldier = {
+  name: 'Bram Li',
+  call: 'Slip',
+  faction: 'Dorset',
+  seed: 4,
+  points: 0,
+  gun: null,
+  field: null,
+} as const;
 const mate = (player: number, more: Partial<Mustered> = {}): Mustered => ({
   ...{ player, account: null, name: `Pilot ${player}`, pledge: null, ready: false, down: false, squad: [soldier] },
   ...more,

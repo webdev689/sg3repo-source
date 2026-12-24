@@ -105,6 +105,14 @@ impl Use {
             Self::Put => 0.3,
         }
     }
+    /// How fast this soldier goes about it.
+    fn speed(self, soldier: crate::soldier::Soldier) -> f64 {
+        match self {
+            Self::Start(_) | Self::Load(_) | Self::Call => 1. / soldier.repair_time(),
+            Self::Open(_) => soldier.search_speed(),
+            Self::Lift(_) | Self::Put => 1.,
+        }
+    }
     const fn name(self) -> &'static str {
         match self {
             Self::Start(_) => "start",
@@ -338,7 +346,9 @@ impl Sortie {
             self.put_down(run);
         }
         let mut hands = self.hands[run.seat];
-        if let Some(what) = hands.work(held, || self.offers(run).map(|what| (what, what.seconds())), dt) {
+        let offered = held.then(|| self.offers(run)).flatten();
+        let dt = dt * offered.map_or(1., |what| what.speed(run.soldier));
+        if let Some(what) = hands.work(held, || offered.map(|what| (what, what.seconds())), dt) {
             self.act(run, what);
         }
         self.hands[run.seat] = hands;

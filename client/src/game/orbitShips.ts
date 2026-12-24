@@ -12,7 +12,6 @@ import { skyClear } from '../mission/scene/cameraClearance.ts';
 import type { Field } from '../mission/scene/frame.ts';
 import type { AccountLink } from '../net/accounts.ts';
 import { OrbitLink, type OrbitShip } from '../net/orbitLink.ts';
-import { firstCommanderLevel } from '../platform/commanderCareer.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { dot } from '../gpu/raumPath.ts';
 import type { SocialPlayer } from '../platform/social.ts';
@@ -61,11 +60,13 @@ export function overhead(ahead: number, facing: number): Pick<Neighbour, 'at' | 
   };
 }
 
-/** The mission the player is on: what draws it, the way they faced as they landed, and the vessel they left. */
+/** The mission the player is on: what draws it, the way they faced as they landed, the vessel they left and their own
+ *  level. */
 export interface Below {
   readonly pen: Pick<FieldG, 'overhead'>;
   readonly facing: number;
   readonly ship: Pick<Neighbour, 'vessel' | 'livery' | 'modules' | 'pledge'>;
+  readonly level: number;
 }
 
 /** A vessel in the sky: how much of its flight in it has made, 1 once in place, and whether it is leaving. */
@@ -83,6 +84,8 @@ export class OrbitShips {
   private own: number | null = null;
   private drawnAt = 0;
   private hung: readonly Neighbour[] = [];
+  /** The player's own level, over a mission. */
+  private level = 1;
   /** Those the last picture showed, by id. */
   private seen: ReadonlySet<string> = new Set();
   private readonly plates = new CommanderPlates();
@@ -122,6 +125,7 @@ export class OrbitShips {
       return;
     }
     const { vessel: name, ...fit } = below.ship;
+    this.level = below.level;
     this.hung = [hang(this.own ?? 0, { name, ...fit }, 1), ...this.hung];
     below.pen.overhead(Keel.aloft(this.hung));
   }
@@ -155,7 +159,7 @@ export class OrbitShips {
       const near = (8 + far * 0.16) / far;
       const name = ship.crew.map((each) => each.name).join(', ');
       return {
-        ...{ id, name, title: vesselName({ vessel: ship.name }), level: firstCommanderLevel },
+        ...{ id, name, title: vesselName({ vessel: ship.name }), level: ship.crew[0]!.level },
         ...{ x: eyeX + way[0] * near, y: eyeY + way[1] * near, z: eyeZ + way[2] * near },
       };
     });
@@ -177,12 +181,11 @@ export class OrbitShips {
     const people: CommanderPresence[] = [];
     if (nearest && off(nearest) < LOOKED_AT && skyClear(field, camera, nearest.at)) {
       const { id, at, vessel } = nearest;
-      const crew = this.shipOf(id)
-        ?.crew.map((each) => each.name)
-        .join(', ');
-      const [title, near] = [vesselName({ vessel }), 12 / Math.hypot(...at)];
+      const { crew } = this.shipOf(id) ?? {},
+        [title, near] = [vesselName({ vessel }), 12 / Math.hypot(...at)];
       people.push({
-        ...{ id, name: crew ?? title, title: crew ? title : 'YOUR VESSEL', level: firstCommanderLevel },
+        ...{ id, name: crew?.map((each) => each.name).join(', ') ?? title, title: crew ? title : 'YOUR VESSEL' },
+        level: crew?.[0]?.level ?? this.level,
         ...{ x: camera.x + at[0] * near, y: camera.y + (at[1] + OVER) * near, z: camera.z + at[2] * near },
       });
     }
@@ -199,8 +202,8 @@ export class OrbitShips {
    *  name. */
   crews(): SocialPlayer[] {
     return (this.link.orbit?.ships ?? []).flatMap(({ place, name: vessel, crew }) =>
-      crew.map(({ account, name }, index) => ({
-        ...{ name, level: firstCommanderLevel, title: vesselName({ vessel }), online: true },
+      crew.map(({ account, name, level }, index) => ({
+        ...{ name, level, title: vesselName({ vessel }), online: true },
         ...(account ? { id: `@${account}` } : { id: `#${SHIP}${place}-${index}`, guest: true }),
       })),
     );

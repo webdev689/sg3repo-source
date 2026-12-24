@@ -316,7 +316,7 @@ fn orders_that_do_not_fit_the_ground_are_refused() {
 #[test]
 fn a_squadmate_opens_a_shut_gate_to_whoever_is_down_beyond_it_and_no_other() {
     let mut rig = deployed(1);
-    rig.run.muster(&mission::squad::Kits { me: None, mates: common::field::kits(2) });
+    rig.run.muster(&mission::squad::Kits { mates: common::field::kits(2), ..Default::default() });
     for (x, z) in [(0., -KEEP - 1.5), (KEEP + 1.5, 0.), (-KEEP - 1.5, 0.), (0., KEEP + 1.5)] {
         stand(&mut rig, x, z, 0.);
         for _ in 0..ticks(1.6) {
@@ -357,7 +357,7 @@ fn a_squadmate_opens_a_shut_gate_to_whoever_is_down_beyond_it_and_no_other() {
 fn squadmates_wait_clear_of_a_gate_on_the_players_side_of_it() {
     for turn in 0..8 {
         let mut rig = deployed(1);
-        rig.run.muster(&mission::squad::Kits { me: None, mates: common::field::kits(3) });
+        rig.run.muster(&mission::squad::Kits { mates: common::field::kits(3), ..Default::default() });
         stand(&mut rig, 0., KEEP - 1.5, f64::from(turn) * core::f64::consts::FRAC_PI_4);
         swept(&mut rig, 5.);
         rig.ticks(ticks(1.3), USE);

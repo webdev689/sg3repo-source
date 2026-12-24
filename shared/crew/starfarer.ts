@@ -1,7 +1,8 @@
 // Sol Court's portable crew schema. This is a read-only projection, never a save.
 import { rankNames, rankForService } from './serviceRank.ts';
 
-import { fieldSources, hasFieldSource, personalities, type FieldEffect, type FieldSource } from './fieldSources.ts';
+import { fieldSources, hasFieldSource, personalities } from './fieldSources.ts';
+import type { FieldEffect, FieldRecord, FieldSource } from './fieldSources.ts';
 
 export type Trait = FieldSource;
 export type ActiveEffect = Trait & FieldEffect;
@@ -50,6 +51,35 @@ export function starfarerApplicant(soldier: unknown, owner: string): Starfarer |
   if (!row(soldier) || soldier.status !== 'candidate') return null;
   return serviceRecord(soldier, owner, []);
 }
+
+/** What a record holds, each with its words. */
+export function fieldWords(record: FieldRecord, sources: readonly Trait[] = []) {
+  const { handling, skill, habit, conditioning, drills, effects } = record;
+  // The same field calculator filters expired effects and resolves the affected limb.
+  const rows = fieldSources(record).map((entry) => sources.find((source) => source.id === entry.id) ?? entry);
+  return {
+    traits: rows.filter(({ id }) => [handling, skill, habit, conditioning].includes(id)),
+    drills: rows.filter(({ id }) => drills.includes(id)),
+    effects: rows.flatMap((entry) => {
+      const effect = effects.find(({ id }) => id === entry.id);
+      return effect ? [{ ...entry, ...effect }] : [];
+    }),
+  };
+}
+
+/** What a mission's rules go by of a soldier (`crates/mission/src/soldier.rs`). */
+export function fieldRecord({ traits, drills, effects, bionics }: Starfarer): FieldRecord {
+  const kind = (letter: string) => traits.find(({ id }) => id.startsWith(letter))?.id ?? '';
+  return {
+    ...{ handling: kind('H'), skill: kind('F'), habit: kind('T'), conditioning: kind('C'), bionics },
+    drills: drills.map(({ id }) => id),
+    effects: effects.map(({ id, remaining, limb }) => ({ id, remaining, ...(limb !== undefined && { limb }) })),
+  };
+}
+
+/** Whether a trait's code is one of its kind there is, or none. */
+export const isTrait = (code: unknown, kind: 'H' | 'F' | 'T' | 'C'): code is string =>
+  code === '' || (label(code) && code[0] === kind && hasFieldSource(code));
 
 function serviceRecord(soldier: Record<string, unknown>, owner: string, sources: readonly Trait[]): Starfarer | null {
   const {
@@ -100,7 +130,7 @@ function serviceRecord(soldier: Record<string, unknown>, owner: string, sources:
   const ids = categories.map((category) => soldier[category]);
   // An empty kind is one the Starfarer did not roll; everyone has at least one.
   const valid = (code: unknown, index: number): code is string =>
-    code === '' || (label(code) && code[0] === 'HFTC'[index] && hasFieldSource(code));
+    isTrait(code, (['H', 'F', 'T', 'C'] as const)[index]!);
   if (!ids.every(valid) || !ids.some(Boolean)) return null;
   const drills = Array.isArray(soldier.drills) ? soldier.drills.filter(label) : [];
   const effects: FieldEffect[] = [];
@@ -110,10 +140,8 @@ function serviceRecord(soldier: Record<string, unknown>, owner: string, sources:
       effects.push({ id: effect.id, remaining: effect.remaining, ...(label(effect.limb) && { limb: effect.limb }) });
     }
   const record = { handling: ids[0]!, skill: ids[1]!, habit: ids[2]!, conditioning: ids[3]!, bionics, drills, effects };
-  // The same field calculator filters expired effects and resolves the affected limb.
-  const rows = fieldSources(record).map((entry) => sources.find((source) => source.id === entry.id) ?? entry);
-  const traits = rows.filter((entry) => ids.includes(entry.id));
-  if (traits.length !== ids.filter(Boolean).length) return null;
+  const words = fieldWords(record, sources);
+  if (words.traits.length !== ids.filter(Boolean).length) return null;
   const injuries: InjuryEntry[] = [];
   if (row(soldier.injuries))
     for (const [title, total] of Object.entries(soldier.injuries)) {
@@ -130,13 +158,8 @@ function serviceRecord(soldier: Record<string, unknown>, owner: string, sources:
     rank,
     points,
     personality: personalities[Number(personality.slice(1)) - 1]!,
-    traits,
+    ...words,
     bionics: [...bionics],
-    drills: rows.filter((entry) => drills.includes(entry.id)),
-    effects: rows.flatMap((entry) => {
-      const effect = effects.find((value) => value.id === entry.id);
-      return effect ? [{ ...entry, ...effect }] : [];
-    }),
     injuries,
     loan: status === 'loan',
     missions,

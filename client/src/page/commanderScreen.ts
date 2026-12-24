@@ -19,7 +19,7 @@ import { localCrew } from '../../../shared/crew/starfarer.ts';
 import { artAt } from '../platform/art.ts';
 import { vesselName } from '../platform/vesselName.ts';
 import { bannerChoice, fabric, personalBanner } from './commanderBanner.ts';
-import { titleCaption } from './commanderProgress.ts';
+import { titleCaption, titleList } from './commanderProgress.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import { Hold, letSlide } from './hold.ts';
 import { recordActions } from './menuText.ts';
@@ -69,9 +69,9 @@ export function commanderScreen(menu: Commanders, glyphs: Glyphs, steady: boolea
   // The head and foot of the pause menu's own commander profile.
   const [caption, name, facts] = commander
     ? [
-        titleCaption(),
+        titleCaption(titleList(commander.level, commander.title)),
         plainText(nameOf(commander)),
-        `<div><small>Checkpoint</small><h3>${recordActions[commander.save] ?? plainText(placeOf(commander))}</h3></div>`,
+        `<div><small>Checkpoint</small><h3>${recordActions[commander.save] ?? plainText(placeOf(commander))}</h3></div>${commander.intro?.commander === false ? '' : `<div><small>Level</small><h3>${commander.level}</h3></div>`}`,
       ]
     : menu.slots
       ? [`Slot ${menu.chosen + 1}`, 'New commander', `<p>${NEW_COMMANDER}</p>`]

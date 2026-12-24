@@ -1,7 +1,10 @@
 // The room owns the commander's pledge. A crew is a separate, slot-scoped record: the page's where the commander
 // plays alone, the accounts' online. Read it during creation and enlist only after the room accepts the oath.
 import type { CrewOwner } from './crewOwner.ts';
+import { debrief } from './debrief.ts';
+import { trainSquad } from './mastery.ts';
 import { inspectRecruitBoard, recruitDesk, type RecruitFaction } from './recruitDesk.ts';
+import { aboard, keepManned } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
 
@@ -27,7 +30,7 @@ export function checkCrew(open: () => RecruitStore, commander: string): CrewChec
 /** Replaying the same verified profile must never grant a second gun, rotate the
  * board, revive a casualty, or replace an established roster from an earlier build. */
 export function syncCrew(open: () => RecruitStore, owner: CrewOwner, now = Date.now()): CrewCheck {
-  const { alias, faction, survivor, earned } = owner;
+  const { alias, faction, survivor } = owner;
   const saved = checkCrew(open, alias);
   if (saved.error) return saved;
   if (saved.faction && saved.faction !== faction)
@@ -39,19 +42,36 @@ export function syncCrew(open: () => RecruitStore, owner: CrewOwner, now = Date.
         return { faction: null, error: 'The crew changed: reopen this commander.' };
       if (!board.pledge) recruitDesk(open, alias, faction, now, { kind: 'pledge', revision: board.revision }, survivor);
     }
-    bankCredits(open, alias, earned);
+    settleMissions(open, owner, now);
     return { faction };
   } catch (error) {
     return failed(error);
   }
 }
 
-/** Pays the crew what the commander's missions earned since the last time, once: `earned` is all they ever paid. */
-function bankCredits(open: () => RecruitStore, alias: string, earned: number): void {
+/** Pays the crew what the commander's missions earned since the last time, once, trains the guns that went, and
+ *  settles what became of who carried them: `earned` is all they ever paid. */
+function settleMissions(open: () => RecruitStore, { alias, earned, sorties = [] }: CrewOwner, now: number): void {
   const file = recruitFile(open, alias);
   const { crew } = file;
-  if (!crew || earned <= (crew.banked ?? 0)) return;
-  crew.credits += earned - (crew.banked ?? 0);
-  crew.banked = earned;
-  file.write(crew);
+  if (!crew) return;
+  const { banked } = crew;
+  const pay = Math.max(0, earned - (banked ?? 0));
+  if (earned > (banked ?? -1)) {
+    crew.credits += pay;
+    crew.banked = earned;
+  }
+  let settled = false;
+  for (const sortie of sorties) {
+    const { credits, team } = sortie;
+    const went = team.map(({ id }) => id);
+    if (crew.reports.some(({ id }) => id === sortie.id) || !aboard(crew).some(({ id }) => went.includes(id))) continue;
+    // Before their debrief, as a gun left behind is gone after it.
+    trainSquad(crew, credits, went);
+    settled = debrief(crew, sortie, now) || settled;
+  }
+  // The first is the intro's, from before the foundry issued the crew its guns.
+  if (!settled && banked !== undefined && pay) trainSquad(crew, pay);
+  const manned = keepManned(crew, now);
+  if (settled || manned || crew.banked !== banked) file.write(crew);
 }

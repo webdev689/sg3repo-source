@@ -17,14 +17,15 @@ export const ORBIT_MS = 100_000;
 /** How near its end it is written again: every other one of the game's, as each is a row. */
 const AGAIN_MS = 60_000;
 
-/** A vessel others see: its place, how it looks, and who is aboard, each by their username (null for a guest). */
+/** A vessel others see: its place, how it looks, and who is aboard, each by their username (null for a guest), their
+ *  callsign and their level. */
 interface Neighbour {
   readonly place: number;
   readonly name: string;
   readonly livery: number;
   readonly pledge: string | null;
   readonly modules: number;
-  readonly crew: { readonly account: string | null; readonly name: string }[];
+  readonly crew: { readonly account: string | null; readonly name: string; readonly level: number }[];
 }
 
 /** Keeps that `account` is on the deck with the commander in `slot`, and answers the place their vessel has and the
@@ -47,7 +48,8 @@ export async function orbit(
   // shortcut: friends are not brought to one copy, until more than one copy fills.
   await database
     .prepare(
-      `INSERT INTO orbits (account_id, ship, planet, copy, place, callsign, vessel, livery, pledge, until, modules)
+      `INSERT INTO orbits (account_id, ship, planet, copy, place, callsign, vessel, livery, pledge, until, modules,
+         level)
        WITH RECURSIVE near AS (SELECT account_id = ?1 AS own, ship, copy, place FROM orbits
            WHERE planet = ?3 AND until > ?8),
          held AS (SELECT copy, place FROM near WHERE ship = ?2 AND NOT EXISTS (SELECT 1 FROM near AS other
@@ -58,22 +60,23 @@ export async function orbit(
            (SELECT max(copy) + 1 FROM near), 0)),
          spots (place) AS (SELECT 0 UNION ALL SELECT place + 1 FROM spots WHERE place < ${ORBIT_PLACES - 1})
        SELECT ?1, ?2, ?3, copy, coalesce((SELECT place FROM held), (SELECT min(place) FROM spots
-         WHERE place NOT IN (SELECT place FROM near WHERE near.copy = room.copy AND NOT own))), ?4, ?5, ?6, ?7, ?9, ?11
+         WHERE place NOT IN (SELECT place FROM near WHERE near.copy = room.copy AND NOT own))), ?4, ?5, ?6, ?7, ?9, ?11, ?12
        FROM room WHERE true
        ON CONFLICT (account_id) DO UPDATE SET ship = excluded.ship, planet = excluded.planet, copy = excluded.copy,
          place = excluded.place, callsign = excluded.callsign, vessel = excluded.vessel, livery = excluded.livery,
-         pledge = excluded.pledge, until = excluded.until, modules = excluded.modules
-       WHERE until < ?10 OR (ship, planet, callsign, vessel, livery, pledge, modules) IS NOT (excluded.ship,
-         excluded.planet, excluded.callsign, excluded.vessel, excluded.livery, excluded.pledge, excluded.modules)`,
+         pledge = excluded.pledge, until = excluded.until, modules = excluded.modules, level = excluded.level
+       WHERE until < ?10 OR (ship, planet, callsign, vessel, livery, pledge, modules, level) IS NOT (excluded.ship,
+         excluded.planet, excluded.callsign, excluded.vessel, excluded.livery, excluded.pledge, excluded.modules,
+         excluded.level)`,
     )
     .bind(
       ...[account, ship, planet, own.callsign, vessel.name, vessel.livery, vessel.pledge],
-      ...[now, now + ORBIT_MS, now + AGAIN_MS, vessel.modules],
+      ...[now, now + ORBIT_MS, now + AGAIN_MS, vessel.modules, own.level],
     )
     .run();
   const { results } = await database
     .prepare(
-      `SELECT ship, place, callsign, vessel, livery, pledge, modules, username AS account FROM orbits
+      `SELECT ship, place, callsign, vessel, livery, pledge, modules, level, username AS account FROM orbits
        JOIN accounts ON accounts.id = account_id WHERE until > ?2
        AND (planet, copy) = (SELECT planet, copy FROM orbits WHERE account_id = ?1)
        ORDER BY place, account_id = ship DESC, account_id`,
@@ -81,14 +84,14 @@ export async function orbit(
     .bind(account, now)
     .all<
       Record<'ship' | 'callsign' | 'vessel', string> &
-        Record<'place' | 'livery' | 'modules', number> &
+        Record<'place' | 'livery' | 'modules' | 'level', number> &
         Record<'pledge' | 'account', string | null>
     >();
   const ships = new Map<string, Neighbour>();
   for (const row of results) {
     const known = ships.get(row.ship);
     const crew = known?.crew ?? [];
-    crew.push({ account: row.account, name: row.callsign });
+    crew.push({ account: row.account, name: row.callsign, level: row.level });
     const { place, vessel: name, livery, pledge, modules } = row;
     if (!known) ships.set(row.ship, { place, name, livery, pledge, modules, crew });
   }

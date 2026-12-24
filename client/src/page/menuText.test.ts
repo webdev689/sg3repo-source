@@ -705,6 +705,7 @@ test('a deployment and Relay use the same Commander record and keep the field lo
     kills: 12,
     rescues: 1,
     wins: 1,
+    missions: 1,
     reports: [
       {
         objective: 'Retrieve <station>',

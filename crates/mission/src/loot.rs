@@ -98,6 +98,11 @@ impl Field {
         self.receipts.clear();
     }
 
+    /// Where rounds lie on the ground.
+    pub(crate) fn rounds(&self) -> impl Iterator<Item = [f64; 2]> {
+        self.drops.iter().filter(|drop| drop.item.kind == Kind::Ammo).map(|drop| [drop.at[0], drop.at[2]])
+    }
+
     fn receipt(&mut self, mut item: Item, at: f64) {
         if matches!(item.kind, Kind::Credits | Kind::Alloy)
             && let Some(index) = self

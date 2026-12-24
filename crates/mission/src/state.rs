@@ -333,6 +333,8 @@ impl Run {
         out.flag("tired", me.tired);
         me.motion.write(out);
         out.close("}");
+        self.write_soldier(out);
+        self.write_well(out);
         out.open("host", "[");
         for foe in &self.host {
             enemy(out, foe, self.sunk(foe));

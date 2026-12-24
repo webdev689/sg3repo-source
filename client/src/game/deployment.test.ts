@@ -80,6 +80,17 @@ test('an address asks for a mission at a difficulty, and never at one there is n
   }
 });
 
+test('a crew goes down as who they are, with what their guns have earned', () => {
+  const [first, second] = squad as [Goer, Goer];
+  const sturdy = openingRecruit('Mercer', { seed: 5, points: 0, kills: 0 });
+  Object.assign(sturdy, { handling: '', skill: '', habit: '', conditioning: 'C1', bionics: ['left arm'] });
+  const lead = { record: starfarerRecord(sturdy, 'Mercer')!, gun: { ...first.gun, perks: ['Momentum'] } };
+  const { run } = flight('?operation=hold&seed=7031', FILE, [lead, second]).land(OPTIONS);
+  assert.deepEqual([run.p.hp, run.soldier?.maxHp, run.soldier?.bionicArm], [110, 110, true]);
+  assert.deepEqual(run.armory?.perks, ['Momentum']);
+  assert.equal(run.squad!.mates.length, 1);
+});
+
 test('an open mission lands the soldier on its quietest ground, and its end counts the jobs done', () => {
   const mission = flight('?operation=open&at=juniper/sower-fen'),
     { run } = mission.land(OPTIONS);

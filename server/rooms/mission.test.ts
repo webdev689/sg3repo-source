@@ -20,7 +20,7 @@ const ground: MakeGround = (planned) => {
 
 const soldier = (name: string, change: Partial<Soldier> = {}): Soldier => ({
   ...{ name, call: 'Lark', faction: 'Jovian', seed: 7, points: 3 },
-  gun: { foundry: 'Jovian', variant: 2, sight: 0 },
+  ...{ gun: { foundry: 'Jovian', variant: 2, sight: 0 }, field: null },
   ...change,
 });
 const FILES = {
@@ -150,6 +150,23 @@ test('a mission takes the soldiers on each commander’s pads, and tells of a fi
   const { version, alias, save, starter, pledge } = FILES.ada;
   assert.deepEqual(commanders[0]!.saved, { version, alias, save, starter, pledge });
   assert.equal(mates.length, 2);
+});
+
+test('each soldier of a shared mission is who their commander said, with their own health and gun', async () => {
+  const { arrives, pass } = pads();
+  const field = { handling: '', skill: '', habit: '', conditioning: 'C1', drills: [], bionics: [], effects: [] };
+  const gun = { foundry: 'Jovian', variant: 2, sight: 0, perks: ['Momentum'] } as const;
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  await arrives('ben', { ready: true, squad: [soldier('Ben', { field, gun }), soldier('Moss', { field })] });
+  pass(3.2);
+  ada.lands();
+  pass(0.5);
+  const { p, soldier: own, squad } = ada.state();
+  assert.deepEqual([p.hp, own.maxHp], [100, 100]);
+  assert.deepEqual(
+    squad.mates.map((mate) => mate.p.most),
+    [110, 110],
+  );
 });
 
 test('two commanders play one mission, each seeing the other where they went', async () => {

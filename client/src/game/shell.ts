@@ -14,7 +14,8 @@ import { Wrist, type WristKey } from '../mission/wrist.ts';
 import { turn } from '../mission/crew/native.ts';
 import type { Finger } from '../mission/scene/frame.ts';
 import { angle, clamp } from '../mission/scene/shared.ts';
-import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import { fieldEffects } from '../platform/fieldEffects.ts';
+import { handOf } from '../platform/fieldIdentity.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { MissionStage } from '../platform/missionStage.ts';
@@ -175,7 +176,8 @@ export class Shell {
       : this.dialogue.read(run, this.wrist.active);
     const cue = pickupCue(run.loot, this.run?.loot, run.t);
     if (cue && !run.dead && !run.paused) this.effect(cue);
-    this.run = note === run.note ? run : { ...run, note };
+    const effects = run.weaponEffects ?? fieldEffects(run);
+    this.run = { ...run, note, ...(effects && { weaponEffects: effects }) };
     if (this.route === 'foundry' && run.profile.pledge) this.closeMenu();
     this.refit.follow();
     const change = this.music.update(run);
@@ -274,6 +276,11 @@ export class Shell {
     this.practiceKeys(true);
   }
 
+  /** The hand the arms are readied in. */
+  private hand() {
+    return this.profile ? handOf(this.run ?? {}, this.profile) : 2;
+  }
+
   /** `practiceVault()` and `practiceBeacon()`: the vault encounter, or the throw drill, from the title. */
   practice(drill: boolean): void {
     if (!this.initialized || this.stage?.screen !== 'title') return;
@@ -283,7 +290,7 @@ export class Shell {
     this.act(drill ? 'throwDrill' : 'practiceVault');
     if (!drill) return;
     // The drill's file wears a new file's look, as the title's does.
-    this.out.arms(this.profile ? fieldIdentity(this.profile).look.skin : 2);
+    this.out.arms(this.hand());
     this.announce(drillLine(this.padMode ? 'pad' : this.touchMode ? 'touch' : 'keys'));
   }
 
@@ -392,6 +399,9 @@ export class Shell {
         if (this.route === 'paused') this.out.pauseActor({ ...profile, look: { ...profile.look, outfit, headset } });
         return;
       }
+      case 'wearTitle':
+        if (this.route === 'paused' && profile.cleared) this.act({ wearTitle: choice.title });
+        return;
       case 'turnCommander':
         if (this.route !== 'create' && (this.route !== 'paused' || !canDress(run))) return;
         turn(choice.direction);
@@ -558,7 +568,7 @@ export class Shell {
     else if (stage.form === 'account' && this.commanders.callsign) this.act({ account: this.commanders.callsign });
     else if (stage.form) this.openMenu(stage.form);
     else if (stage.firstFilm) this.out.film(false);
-    else if (stage.handsSeen) this.out.arms(this.profile ? fieldIdentity(this.profile).look.skin : 2);
+    else if (stage.handsSeen) this.out.arms(this.hand());
     if (stage.play && !stageOf(prev).play) {
       this.out.menus({ kind: 'playing', where: playedAt(this.run) });
       if (stage.screen === 'hub' && this.profile && needsFoundry(this.profile)) {

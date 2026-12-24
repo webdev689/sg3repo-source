@@ -3,7 +3,7 @@
 
 use crate::Run;
 use crate::json::Writer;
-use crate::maths::{max, min};
+use crate::maths::min;
 use crate::parts::Action;
 use crate::tick::DT;
 
@@ -44,9 +44,9 @@ pub struct PatchUse {
 }
 
 impl PatchUse {
-    /// Seconds it has been in hand.
-    pub(crate) fn age(self, t: f64) -> f64 {
-        t - self.since
+    /// The seconds of its clips it is through at `t`, which one who drilled with it goes through sooner.
+    pub(crate) fn age(self, soldier: crate::soldier::Soldier, t: f64) -> f64 {
+        (t - self.since) / soldier.utility_time()
     }
 }
 
@@ -63,8 +63,8 @@ impl Run {
             && !matches!(self.action, Action::Throw | Action::Frag)
     }
 
-    fn patch_bin(&self, grade: Medpatch, bionic_arm: bool) -> Option<usize> {
-        if !self.utility_ready() || self.player.hp >= 100. || bionic_arm || self.profile.steel == Some(true) {
+    fn patch_bin(&self, grade: Medpatch) -> Option<usize> {
+        if !self.utility_ready() || !self.wounded() || self.steel() {
             return None;
         }
         // Older saves show the last three bins together. Spend from one actual bin, preserving the rest.
@@ -76,40 +76,36 @@ impl Run {
         bins.into_iter().find(|&bin| self.profile.haul.field.medkit[bin] > 0)
     }
 
-    /// Arm eligibility comes from the deployed soldier, independently of any menu selection.
+    /// Whether the arm takes one, and there is one to take, is the deployed soldier's, whatever a menu has chosen.
     #[must_use]
-    pub fn can_use_medpatch(&self, grade: Medpatch, bionic_arm: bool) -> bool {
-        self.patch_bin(grade, bionic_arm).is_some()
+    pub fn can_use_medpatch(&self, grade: Medpatch) -> bool {
+        self.patch_bin(grade).is_some()
     }
 
     /// A confirmed use writes the same recovery clock and rounded readout as a medical cartridge.
     #[must_use]
-    pub fn use_medpatch(&mut self, grade: Medpatch, bionic_arm: bool) -> bool {
-        let Some(bin) = self.patch_bin(grade, bionic_arm) else { return false };
-        let gain = min(100. * grade.share(), 100. - self.player.hp);
+    pub fn use_medpatch(&mut self, grade: Medpatch) -> bool {
+        let Some(bin) = self.patch_bin(grade) else { return false };
         self.profile.haul.field.medkit[bin] -= 1;
-        self.player.hp += gain;
-        self.player.lag = max(self.player.lag, self.player.hp);
-        self.repair = self.t;
-        self.amount = Some(libm::ceil(gain));
+        self.restore(self.soldier.max_hp() * grade.share());
         self.save();
         true
     }
 
     /// The smallest carried patch that fills the missing HP, else the largest one carried.
     fn next_patch(&self) -> Option<Medpatch> {
-        let carried = Medpatch::GRADES.into_iter().filter(|&grade| self.can_use_medpatch(grade, false));
+        let full = self.soldier.max_hp();
         let mut largest = None;
-        for grade in carried {
+        for grade in Medpatch::GRADES.into_iter().filter(|&grade| self.can_use_medpatch(grade)) {
             largest = Some(grade);
-            if 100. * grade.share() >= 100. - self.player.hp {
+            if full * grade.share() >= full - self.player.hp {
                 break;
             }
         }
         largest
     }
 
-    /// The utility slot's press: raise the patch the moment calls for. The rules know no bionic arm but the drill's.
+    /// The utility slot's press: raise the patch the moment calls for.
     pub(crate) fn start_patch(&mut self) {
         // A reload holds both hands, as the patch does.
         if self.patch.is_some() || self.action == Action::Reload {
@@ -127,9 +123,9 @@ impl Run {
             self.patch = None;
             return;
         }
-        let age = self.t - patch.since;
+        let age = patch.age(self.soldier, self.t);
         if !patch.healed && age >= RAISE + f64::from(USE_TICKS) * DT {
-            if !self.use_medpatch(patch.grade, false) {
+            if !self.use_medpatch(patch.grade) {
                 self.patch = None;
                 return;
             }
@@ -158,8 +154,10 @@ impl Run {
             let grade = next.map_or(lowest, |grade| grade as usize);
             out.whole("grade", u32::try_from(grade).unwrap_or(0));
             let (phase, ms) = match self.patch {
-                Some(patch) if self.t - patch.since < RAISE => ("enter", self.t - patch.since),
-                Some(patch) => ("use", self.t - patch.since - RAISE),
+                Some(patch) => match patch.age(self.soldier, self.t) {
+                    age if age < RAISE => ("enter", age),
+                    age => ("use", age - RAISE),
+                },
                 None => ("idle", 0.),
             };
             out.text("phase", phase);

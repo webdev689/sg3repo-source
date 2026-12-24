@@ -97,6 +97,11 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
   const mate = { id: '7', x: 0, z: -9, portrait: {} as OffscreenCanvas, revision: 1 };
   draw(scene, { ...cam, orbit: { planet: 'Raum', time: 7 } }, {}, target, [mate]);
   assert.deepEqual(draws, [9, bytes / 48, 3, 12], 'one aboard stands in the deck’s own pass, walls and all');
+  const lift = { ...passage, name: 'Parked', zone: 'bay' as const, slot: 'fixed' as const, count: 30 };
+  const parked = { ...scene, groups: [lift] };
+  draws.length = 0;
+  draw(scene, { ...cam, orbit: { planet: 'Raum', time: 7 } }, {}, target, [], [], parked);
+  assert.deepEqual(draws, [9, 30, bytes / 48, 3], 'the hangar’s vehicles are drawn with the deck they stand on');
   draws.length = 0;
   draw({ ...scene, ext: true }, cam, {}, target, [mate]);
   assert.deepEqual(draws, [9], 'and none on the hull');
@@ -131,7 +136,7 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
   assert.deepEqual(files.sort(), [mesh, artAt('mission/keel/bridge-atlas'), artAt('mission/keel/worlds')].sort());
   assert.deepEqual(
     frames.map((frame) => frame[25]),
-    [0, 5, -1, 0, 0],
+    [0, 5, -1, 0, 0, 0],
   );
   const first = frames[0]!;
   assert.ok(Math.abs(first[2]! - (cam.eye[2] - BRIDGE_Z)) < 1e-6);

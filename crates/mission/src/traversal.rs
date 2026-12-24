@@ -71,6 +71,8 @@ pub struct Motion {
     origin: [f64; 3],
     target: [f64; 3],
     charge_wait: u32,
+    /// How fast a climb and a landing go through their clips.
+    pace: f64,
     jump: bool,
     duck: bool,
 }
@@ -97,6 +99,7 @@ impl Motion {
         origin: [0.0; 3],
         target: [0.0; 3],
         charge_wait: 0,
+        pace: 1.0,
         jump: false,
         duck: false,
     };
@@ -115,11 +118,15 @@ impl Motion {
     pub(crate) const fn stoop(&self) -> f64 {
         self.crouch
     }
+    /// The tick of its clip that `tick` ticks into a climb or a landing are; any other movement keeps the game's.
+    fn frame(&self, tick: u32) -> u32 {
+        if self.climbing() || self.landing.is_some() { (f64::from(tick) * self.pace + 1e-9) as u32 } else { tick }
+    }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
         out.open("motion", "{");
         out.text("kind", self.kind.name());
-        out.whole("tick", self.tick);
+        out.whole("tick", self.frame(self.tick));
         if let Some(landing) = self.landing {
             out.text("landing", landing.name());
         }
@@ -228,6 +235,7 @@ impl Run {
         movement.tick = 0;
         movement.low = false;
         movement.armed = self.gun.is_some();
+        movement.pace = 1. / self.soldier.mantle_time();
         movement.origin = [pilot.x, movement.height, pilot.z];
         movement.target = destination;
         pilot.stam -= 12.0;
@@ -256,7 +264,7 @@ impl Run {
         let high = movement.kind == Travel::Climb;
         let ticks = if high { CLIMB } else { MANTLE };
         let plant = ticks - 6;
-        let elapsed = movement.tick + 1;
+        let (before, elapsed) = (movement.frame(movement.tick), movement.frame(movement.tick + 1));
         let progress = clamp(f64::from(elapsed) / f64::from(plant), 0., 1.);
         let rise = if high {
             track(
@@ -282,7 +290,7 @@ impl Run {
         let along = ease((progress - pull) / (1.0 - pull));
         self.bound(mix(ox, x, along), mix(oz, z, along));
         self.player.motion.height = mix(oy, y, rise);
-        if elapsed == plant {
+        if before < plant && elapsed >= plant {
             self.sound("step");
         }
         if elapsed >= ticks {
@@ -373,12 +381,13 @@ impl Run {
         }
         let jump = core::mem::take(&mut movement.jump);
         let duck = core::mem::take(&mut movement.duck);
-        movement.impact = max(0.0, movement.impact - DT * 4.7);
+        let settle = if movement.kind == Travel::Ground { movement.pace } else { 1. };
+        movement.impact = max(0.0, movement.impact - DT * 4.7 * settle);
         movement.charge_wait = movement.charge_wait.saturating_sub(1);
         if let Some(landing) = movement.landing {
             movement.tick += 1;
             let frames = if landing == Travel::Boost { 8 } else { 7 };
-            if movement.tick >= frames * 3 {
+            if movement.frame(movement.tick) >= frames * 3 {
                 movement.landing = None;
                 movement.tick = 0;
             }
@@ -470,6 +479,7 @@ impl Run {
             }
             cap = land.ceiling(x, z, RADIUS, movement.height) - BODY;
         }
+        let landing = self.soldier.landing_time();
         let movement = &mut self.player.motion;
         if matches!(movement.kind, Travel::Ground | Travel::Slide) && movement.height > floor + 0.16 {
             movement.kind = Travel::Fall;
@@ -489,6 +499,7 @@ impl Run {
             if movement.height <= floor + 1e-8 && (movement.velocity < 0.0 || movement.height < floor) {
                 movement.impact = clamp(-movement.velocity / JUMP_SPEED, 0., 1.);
                 movement.landing = (movement.kind != Travel::Fall).then_some(movement.kind);
+                movement.pace = 1. / landing;
                 movement.clipped = false;
                 movement.kind = Travel::Ground;
                 movement.tick = 0;

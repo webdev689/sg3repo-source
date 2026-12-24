@@ -22,7 +22,7 @@ const flight: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, drop: 
 const land = makeGround({ ...flight, day: 20_000, won: 0 })!;
 const soldier = (name: string): Soldier => ({
   ...{ name, call: 'Lark', faction: 'Jovian', seed: 7, points: 3 },
-  gun: { foundry: 'Jovian', variant: 2, sight: 0 },
+  ...{ gun: { foundry: 'Jovian', variant: 2, sight: 0 }, field: null },
 });
 
 interface Page {

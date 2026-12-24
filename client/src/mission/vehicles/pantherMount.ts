@@ -1,8 +1,8 @@
 // The Panther posed on whatever ground it stands on: the hull on its springs, each wheel at its own height, the turret
 // on its ring and the gun in it.
-import type { G, Point } from '../render/g.ts';
+import type { Point } from '../render/g.ts';
 import { hubs, tyreRadius } from '../field/pantherDrive.ts';
-import { bank, compose, move, place, tilt, turn, type PantherRig } from '../field/pantherRig.ts';
+import { bank, compose, type Drawer, move, place, tilt, turn, type PantherRig } from '../field/pantherRig.ts';
 import { cl, cos, max, sin, type V } from '../field/kit.ts';
 
 const socket: Point = [0, 2.22, 0.303];
@@ -34,7 +34,7 @@ export interface WheelPose {
 }
 
 export function mountPanther(
-  g: G,
+  g: Drawer,
   rig: PantherRig,
   a: PantherPose,
   wheel: (index: number) => WheelPose,

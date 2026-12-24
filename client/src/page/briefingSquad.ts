@@ -66,7 +66,7 @@ export function goersOf({ on }: Pads, { crew }: Muster, own?: ArmoryChoice): Goe
     if (!one || !one.gun) return [];
     const { gun, person } = one;
     const same = !spot && own?.foundry === gun.foundry && own.variant === gun.variant;
-    return [{ record: person, gun: same ? own : gun }];
+    return [{ record: person, gun: same ? { ...gun, sight: own.sight } : gun }];
   });
 }
 

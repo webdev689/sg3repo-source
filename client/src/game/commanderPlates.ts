@@ -1,4 +1,4 @@
-import { commanderLevel } from '../platform/commanderCareer.ts';
+import { commanderLevel } from '../../../shared/crew/commanderCareer.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 // Sol Court's live commanders. Residents, recruits and their levels never enter this list.
 import type { City } from '../gpu/raumData.ts';
