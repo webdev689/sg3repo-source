@@ -6,6 +6,7 @@ import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
 import { ART, fetchArt, type ArtName } from '../platform/art.ts';
 import { MUSIC, SOUNDS, takesOf } from '../platform/soundSheet.ts';
+import { STRIKE_SOUNDS } from '../platform/strikeSounds.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
 export async function fetchAudio(name: ArtName): Promise<ArrayBuffer> {
@@ -77,6 +78,8 @@ export const SURVEY_ROOM = 'survey.room';
 const OUTDOORS = 'orbit.room.flats';
 /** The recordings the sheet's sounds play. One the owner picked on Freesound is a file of its own. */
 const recordings = () => new Set(Object.values(SOUNDS).flatMap(takesOf));
+/** Those every player hears. A strike's own are fetched by a mission it can be called in (`strikeSound.ts`). */
+const everyones = () => Object.keys(SOUNDS).flatMap((name) => (STRIKE_SOUNDS.has(name) ? [] : takesOf(SOUNDS[name]!)));
 const pickOf = (id: string) => 'freesound/' + id;
 const picked = (id: string) => Object.hasOwn(ART, pickOf(id)) && recordings().has(id);
 /** The first sounds a run needs, whose recordings are readied before the long collapses, which would otherwise hold the
@@ -340,7 +343,7 @@ export class AudioBank {
       await Promise.all(Array.from({ length: 5 }, next));
     };
     const first = FIRST.flatMap((name) => takesOf(SOUNDS[name]!));
-    const all = [...new Set([...first, ...PASSED, ...recordings()])].filter((id) => !ELSEWHERE.test(id));
+    const all = [...new Set([...first, ...PASSED, ...everyones()])].filter((id) => !ELSEWHERE.test(id));
     const contact = (id: string) => id.startsWith('hull.');
     await fill(
       all.filter((id) => !contact(id)),

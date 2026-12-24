@@ -425,6 +425,9 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
  *  its second plays faster, and of the blade one maker's. */
 export const EFFECT_SECONDS = 6;
 const ELSEWHERE = /^(?:utility\.|menu\.|court\.(?:buy|refuse)$|(?:panthers|strafe|survey)$)/;
+/** The seconds a shell is heard coming in, and until the jet is overhead: the two sounds of a strike that lead up to
+ *  something. */
+export const STRIKE_AFTER: Readonly<Record<string, number>> = { 'strike.whistle': 1.15, 'strike.flyby': 1.68 };
 /** What the game asks for the sheet's sound `name` by. */
 export const asked = (name: string): string =>
   SOUNDS[name]!.recording ? name : name.startsWith('blade') ? name + 'Crimson' : name + '0';

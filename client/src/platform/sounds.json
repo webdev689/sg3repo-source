@@ -466,6 +466,143 @@
       "utility.supply": { "use": "The ammo crate gives ammo", "level": 1.97 },
       "utility.ready": { "use": "The ammo crate is ready", "level": 4.82 }
     },
+    "Airstrikes and orbital fire": {
+      "strike.bomb": {
+        "use": "The Artillery Strike's bomb goes off, all of it",
+        "level": -9.97
+      },
+      "strike.shell": {
+        "use": "One of the vessel's shells goes off, all of it",
+        "level": -9.97
+      },
+      "strike.slug": {
+        "use": "The Railcannon's slug hits, all of it",
+        "level": -9.97
+      },
+      "strike.near": {
+        "use": "Its crack",
+        "recording": "blast.near",
+        "level": 10.14
+      },
+      "strike.body": {
+        "use": "Its body",
+        "recording": "rescue.blast",
+        "level": 7.28
+      },
+      "strike.deep": {
+        "use": "Its weight",
+        "recording": "bwSlam",
+        "level": 14.99
+      },
+      "strike.burst": {
+        "use": "A bomb's casing bursting",
+        "recording": "rupture",
+        "level": 10.13
+      },
+      "strike.rubble": {
+        "use": "What a strike broke coming down",
+        "recording": "rescue.debris",
+        "level": -3.04
+      },
+      "strike.rock": {
+        "use": "Stone coming down after it",
+        "recording": "rock",
+        "level": 1.96
+      },
+      "strike.whistle": {
+        "use": "A shell coming in",
+        "level": -9.97
+      },
+      "strike.thud": {
+        "use": "Something heavy landing: a beacon, a body",
+        "recording": "landing.hard",
+        "level": -9.18
+      },
+      "strike.whine": {
+        "use": "A round glancing off",
+        "recording": "ricochet",
+        "level": -7.28
+      },
+      "strike.tick": {
+        "use": "The Railcannon turning to another enemy",
+        "recording": "beacon.lock",
+        "level": -7.08
+      },
+      "strike.flyby": {
+        "use": "The Fletcher passing over",
+        "recording": "orbit.flyby",
+        "level": -3.8
+      },
+      "strike.guns": {
+        "use": "The Fletcher's guns, from the jet",
+        "level": 4.06
+      },
+      "strike.hits": {
+        "use": "Its rounds landing",
+        "level": 5.48
+      },
+      "strike.ring": {
+        "use": "An empty case landing",
+        "level": -9.97
+      },
+      "beam.charge": {
+        "use": "The Tactical Beam charging in orbit",
+        "recording": "beam.charge",
+        "level": 2.91
+      },
+      "beam.slam": {
+        "use": "The beam strikes the ground",
+        "recording": "beam.slam",
+        "level": 14.03
+      },
+      "beam.loop": {
+        "use": "The beam, for as long as it burns",
+        "recording": "beam.loop",
+        "level": 0.79
+      },
+      "beam.burn": {
+        "use": "The ground under the beam",
+        "recording": "beam.burn",
+        "level": 5.9
+      },
+      "beam.stop": {
+        "use": "The beam stops",
+        "recording": "beam.stop",
+        "level": -0.17
+      },
+      "beam.cool": {
+        "use": "The ground it melted cracking as it cools",
+        "recording": "beam.cool",
+        "level": -8.94,
+        "takes": [0, -3.02, -2.79]
+      },
+      "vessel.gun": {
+        "use": "The vessel fires a shell",
+        "recording": "vessel.gun",
+        "level": -2.74
+      },
+      "vessel.rail": {
+        "use": "The Railcannon fires",
+        "recording": "vessel.rail",
+        "level": 11.81
+      },
+      "vessel.aim": {
+        "use": "The Railcannon finding its mark",
+        "recording": "vessel.aim",
+        "level": -3.68
+      },
+      "fire.catch": {
+        "use": "A creature burnt away",
+        "recording": "fire.catch",
+        "level": -2.03,
+        "takes": [0, 1.76, 0.02]
+      },
+      "fire.ground": {
+        "use": "Fires burning round the player",
+        "recording": "fire.ground",
+        "level": 1.24
+      }
+    },
     "Hits": {
       "flesh": {
         "use": "A shot hitting a body",

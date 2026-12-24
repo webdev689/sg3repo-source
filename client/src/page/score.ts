@@ -1,15 +1,7 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
 import { watchReport, type FoundryReport } from './foundrySound.ts';
 // The mission and the game share the page's context, mixer, studio masters and voice budget.
-import type {
-  BlurbLine,
-  FallSound,
-  HeldSound,
-  MixLevels,
-  RescueSound,
-  ScoreCommand,
-  Spot,
-} from '../platform/messages.ts';
+import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand, Spot } from '../platform/messages.ts';
 import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
 import type { Buses, Effect, Loop } from './scoreMixer.ts';
 import { RescueMix, rescueClips } from './rescueMix.ts';
@@ -19,6 +11,8 @@ import { DialogueEffects } from './dialogueEffects.ts';
 import { BlurbPlayer } from './blurb.ts';
 import { place } from './placedSound.ts';
 import { HeldSounds } from './heldSound.ts';
+import { StrikeSounds } from './strikeSound.ts';
+import type { HeldSound, StrikeSound } from '../platform/strikeSounds.ts';
 import { HomeScore } from './homeScore.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
 import { effectGain } from './soundMeasure.ts';
@@ -91,6 +85,7 @@ export class Score {
   private duckUntil = 0;
   private readonly kit = new ArmorySound();
   private readonly lasting = new HeldSounds();
+  private strikes: StrikeSounds | null = null;
   private tools: UtilitySound | null = null;
   private readonly load: LoadAudio;
 
@@ -156,6 +151,7 @@ export class Score {
     this.retryCueAt = Infinity;
     this.pending = Promise.resolve();
     this.generation++;
+    this.strike(null);
     this.cut(() => true, 0.12);
     this.last.clear();
     if (this.track) release(this.track, this.audio.currentTime, action === 0 ? 1.2 : 0.6);
@@ -176,6 +172,7 @@ export class Score {
     else if (this.audio) this.clips ??= rescueClips(this.audio, this.load);
     this.arrival?.stop();
     if (name === 'title' || name === 'identity' || (name === 'signal' && !MUSIC[this.target]?.inside)) {
+      this.strike(null);
       if (this.audio && this.duckUntil > this.audio.currentTime) this.restoreMusic(this.audio.currentTime);
       this.cut((effect) => !['click', 'buzz', 'comm'].includes(effect), 0.084);
       this.last.clear();
@@ -238,6 +235,17 @@ export class Score {
   held(sounds: readonly HeldSound[]): void {
     if (this.audio && this.buses && this.bank && !this.paused)
       this.lasting.follow(this.audio, this.bank, this.buses.motors, sounds);
+  }
+  /** A commander's strike: a sound of it, all of them readied, or none any more. */
+  strike(sound: StrikeSound | 'prepare' | null): void {
+    if (!sound) return this.strikes?.hush();
+    if (!this.audio || !this.buses || !this.bank) return;
+    this.strikes ??= new StrikeSounds(this.audio, this.buses, this.bank);
+    if (sound === 'prepare')
+      void this.strikes.prepare().catch((error: unknown) => {
+        this.failure = String(error);
+      });
+    else if (!this.paused) this.strikes.play(sound);
   }
   /** Keep both stereo takes on the clock through the last frame of Fletcher's pass. */
   panthers(offset: number | null, pan: number, rear = false): void {

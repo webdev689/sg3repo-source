@@ -13,7 +13,7 @@ import type { VehicleState } from '../../client/src/rules/vehicles.ts';
 import type { Moment, Told } from './moments.ts';
 
 /** A command told to the score: a moment's, or one of the game's own trackers'. */
-export type Said = Told | Extract<ScoreCommand, { kind: 'fx' | 'held' | 'survey' | 'panthers' }>;
+export type Said = Told | Extract<ScoreCommand, { kind: 'fx' | 'held' | 'survey' | 'panthers' | 'strike' }>;
 /** The survey shot's length, seconds, and the game's frames a second, at which it follows the camera. */
 const [SURVEY, FRAMES] = [21, 60];
 
@@ -45,6 +45,8 @@ export function tell(score: Score, audio: BaseAudioContext, command: Said): void
       return score.survey(command.cues);
     case 'held':
       return score.held(command.sounds);
+    case 'strike':
+      return score.strike(command.sound);
   }
 }
 
@@ -106,7 +108,7 @@ function onRoad(step: 'chase' | 'axis', seconds: number): [number, Said][] {
   const player = { x: 0, z: 0, yaw: 0 } as MissionState['p'];
   const pursuit = { ride: 1 } as NonNullable<MissionState['pursuit']>;
   for (let tick = 0; (age = tick / 15) < seconds; tick++)
-    track.follow({ step, age, dead: false, paused: false, p: player, vehicles: roads[step](age), pursuit });
+    track.follow({ step, age, dead: false, paused: false, p: player, host: [], vehicles: roads[step](age), pursuit });
   return said;
 }
 

@@ -1,5 +1,6 @@
 // The Fletcher as a strike flies it: over the beacon with its one bomb, or down a lane with its two guns turning to
 // each thing they hit. The same fighter as the intro's, on the strikes' own flight.
+import { GUN_RUN } from '../../platform/strikeSounds.ts';
 import { airframe, breechOf } from '../field/strike.ts';
 import type { G } from '../render/g.ts';
 import { add, along, type Brush, clamp, cos, cross, exp, heading, max, mul, norm, PI, sin, sub, UP } from './kit.ts';
@@ -90,7 +91,13 @@ export function drawJet(g: G, brush: Brush, craft: Craft, flicker: number): void
 }
 
 /** The Strafing Run on the same clock: when the guns open, how long they fire, and when the first round lands. */
-export const PASS = { opens: 2.6, fires: 156 / 65, lands: 2.6 + 0.36, long: 36, half: 3.5 } as const;
+export const PASS = {
+  opens: 2.6,
+  fires: GUN_RUN.rounds / GUN_RUN.rate,
+  lands: 2.6 + 0.36,
+  long: 36,
+  half: 3.5,
+} as const;
 export const strafer = ({ at, right, up, nose }: StrafingJet): Craft => ({ at, axes: [right, up, nose] });
 
 /** Where the breech of the gun on `side` is: -1 for the left. */

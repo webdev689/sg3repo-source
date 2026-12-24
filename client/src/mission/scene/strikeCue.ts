@@ -1,5 +1,6 @@
 // What a strike has to say on the screen: what it is doing and how far along it is, which way is clear of it, who it
 // can reach, and what it did once it is over.
+import { GUN_RUN } from '../../platform/strikeSounds.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
 import { BOMB, PASS } from '../ordnance/jet.ts';
 import { FIRES, OPENS, PIECE, strikes } from '../ordnance/warnings.ts';
@@ -8,7 +9,7 @@ import { callClock } from './supportCue.ts';
 
 /** How long the beam burns, and how many rounds a gun run fires. */
 const BURNS = 8;
-const ROUNDS = 156;
+const ROUNDS = GUN_RUN.rounds;
 /** How a barrage is fired: its salvos, the shells of each, a second apart, and the seconds from salvo to salvo. */
 const SALVOS = 5;
 const SHELLS = 3;
@@ -96,10 +97,10 @@ export function strikeResult(works: readonly StrikeWork[] | undefined): { said: 
   if (!work) return null;
   const { slot, killed = 0, hurt = 0 } = work;
   const hit = killed + hurt > 0;
-  if (slot === PIECE.artillery) return { said: deeds('KILLED', killed, hurt, 'NOTHING IN THE RING'), hit };
-  if (slot === PIECE.beam) return { said: deeds('BURNED', killed, hurt, 'NOTHING IN ITS REACH'), hit };
-  if (slot !== PIECE.strafe) return { said: deeds('KILLED', killed, hurt, 'NOTHING IN ITS REACH'), hit };
-  return { said: killed ? `${killed} KILLED` : hurt ? 'SOME HURT' : 'NOTHING IN THE LANE', hit };
+  if (slot === PIECE.artillery) return { said: deeds('KILLED', killed, hurt, 'Nothing in the ring'), hit };
+  if (slot === PIECE.beam) return { said: deeds('BURNED', killed, hurt, 'Nothing in its reach'), hit };
+  if (slot !== PIECE.strafe) return { said: deeds('KILLED', killed, hurt, 'Nothing in its reach'), hit };
+  return { said: killed ? `${killed} KILLED` : hurt ? 'SOME HURT' : 'Nothing in the lane', hit };
 }
 
 /** The way out of the harm that is coming, a direction over the ground, or null where the player is clear of it. */

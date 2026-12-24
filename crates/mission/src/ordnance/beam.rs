@@ -52,17 +52,7 @@ pub(crate) struct Beam {
 
 impl Beam {
     pub(crate) const fn over([x, _, z]: [f64; 3]) -> Self {
-        Self {
-            x,
-            z,
-            speed: [0.; 2],
-            target: None,
-            foot: None,
-            turn: 0.,
-            stay: 0.,
-            ticks: 0,
-            dug: None,
-        }
+        Self { x, z, speed: [0.; 2], target: None, foot: None, turn: 0., stay: 0., ticks: 0, dug: None }
     }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>) {

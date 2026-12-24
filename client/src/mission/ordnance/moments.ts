@@ -63,6 +63,8 @@ const EMBER: V = [1, 0.72, 0.36];
 /** How far round a shell and a slug the ground is thrown up, and how far their wave runs along it. */
 const LIP = { shell: 5, slug: 2.45 } as const;
 const WAVE = { shell: 18, slug: 10 } as const;
+/** Where the gun run's cases have come down since they were last heard. */
+export const cased: V[] = [];
 export const FALL = 1.15;
 export const FLASH = 0.22;
 export const WAKE = 2.6;
@@ -211,7 +213,10 @@ export class Moments {
     // Cases stream out behind the guns and lose the jet's speed on the way down.
     const [right, , nose] = craft.axes;
     const out = add(mul(nose, 11 + 6 * chance()), mul(right, side * (1.5 + 2 * chance())));
-    this.debris.brass(add(breechAt(craft, side), [0, -0.3, 0]), [out[0], -1 - 2 * chance(), out[2]], born);
+    const fall: V = [out[0], -1 - 2 * chance(), out[2]];
+    this.debris.brass(add(breechAt(craft, side), [0, -0.3, 0]), fall, born, (lands) => {
+      if (cased.length < 40) cased.push([...lands]);
+    });
   }
 
   private roundIn({ what, on, born }: OrdnanceEvent, at: V, way: V, work: StrikeWork | undefined): void {

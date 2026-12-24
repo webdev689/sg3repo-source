@@ -37,6 +37,7 @@ function fakeScore() {
     fx: (name, pan) => asked.push(['fx', name, pan]),
     survey: (cues) => asked.push(['survey', cues]),
     held: (sounds) => asked.push(['held', sounds]),
+    strike: (sound) => asked.push(['strike', sound]),
     panthers: (offset, pan) => asked.push(['panthers', offset, pan]),
     rescue: (cue) => asked.push(['rescue', cue]),
     aftermath: (cue) => asked.push(['aftermath', cue]),

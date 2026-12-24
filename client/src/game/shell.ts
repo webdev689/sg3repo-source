@@ -180,7 +180,7 @@ export class Shell {
     const change = this.music.update(run);
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
-    this.tracks.follow(this.run, this.prefs.steady);
+    this.tracks.follow(this.run, this.prefs.steady, events);
     this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && stageOf(run.step).play));
     if (say && !this.route) this.announce(say);
   }
@@ -344,6 +344,7 @@ export class Shell {
       case 'refit':
       case 'module':
       case 'ordnance':
+      case 'bring':
         return this.refit.heard(choice);
       case 'commission':
       case 'livery':
@@ -524,7 +525,8 @@ export class Shell {
       case 'damage':
       case 'burst':
       case 'clear':
-        return; // The room keeps the file; impact effects belong to the frame.
+      case 'ordnance':
+        return; // The room keeps the file; impact effects belong to the frame, and a strike's sounds to its track.
     }
   }
 
