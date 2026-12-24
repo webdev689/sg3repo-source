@@ -374,6 +374,9 @@ export interface CommanderSaid {
   /** The step their file resumes at. */
   readonly save: string;
   readonly cleared: boolean;
+  /** What their missions have earned them, and the title they chose, 0 for none. */
+  readonly level: number;
+  readonly title: number;
   /** Their opening as a Starfarer, with the ship they named: none in a file from before it. */
   readonly intro?: {
     readonly seed: number;
