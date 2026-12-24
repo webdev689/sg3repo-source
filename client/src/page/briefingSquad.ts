@@ -11,23 +11,13 @@ import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 import { difficulties, revives } from '../platform/difficulty.ts';
 import { lootIcon } from '../platform/loot.ts';
+import { sent } from '../platform/warWords.ts';
 import { own, type Spot } from './briefingCompany.ts';
 import { button, heading, kinds, type Reading } from './briefingPanel.ts';
 import { type Catalog, picture } from './fieldArmory.ts';
 import { factionGlyph, fragArt } from './starfarerArt.ts';
 import { plainText as text } from './starfarerService.ts';
 
-/** What a faction's planets send its squads, by the land they are: the planet, and what it is good for
- *  (`crates/mission/src/supplies.rs`). */
-export const sent: Readonly<Record<Perk, readonly [from: string, what: string]>> = {
-  spore: ['Spore worlds', '1 more shared revive'],
-  frost: ['Frost worlds', 'Orbital support 10% sooner'],
-  ocean: ['Ocean worlds', '1 more Medpatch each'],
-  desert: ['Desert worlds', 'Transmat 20% sooner'],
-  cinder: ['Cinder worlds', '1 more frag each'],
-  crystal: ['Crystal worlds', 'Map shows enemies to 90 m'],
-  storm: ['Storm worlds', '1 more kinetic strike each'],
-};
 /** The orbital support a mission has, in the order it is called. */
 const support = ['Gatling', 'Field supplies', 'Kinetic strike', 'Boost pack'];
 const SPOTS = 4;

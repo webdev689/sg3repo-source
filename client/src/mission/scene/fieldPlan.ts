@@ -2,6 +2,7 @@
 // camps and jobs, and the way out.
 import type { SortieState, WayOut } from '../../rules/operation.ts';
 import { campMark } from '../../platform/campMark.ts';
+import { inkOf, letters, postMark } from '../../platform/postMark.ts';
 import { gold, ice, red, rect } from './draw.ts';
 import { ctx, field, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
@@ -11,8 +12,10 @@ import { marker, muted } from './watchInk.ts';
 
 type Project = ReturnType<typeof view>;
 
-/** How far round the soldier the wrist tells who and what is there, over open country, metres. */
-export const scan = 60;
+/** How far round the soldier the wrist tells who and what is there, over open country, metres: further for a side that
+ *  has a crystal world. */
+export const scan = ({ supplies }: { readonly supplies?: readonly string[] | undefined }) =>
+  supplies?.includes('crystal') ? 90 : 60;
 
 /** Round the player: near enough to steer by, or the whole of a place 200 m across or a mission's 800 m. */
 export function fieldView(x: number, z: number, zoom: boolean): Project {
@@ -47,6 +50,37 @@ function wayOut({ x, z, radius, phase }: WayOut, { across, down, scale }: Projec
   ctx.stroke();
 }
 
+/** How far the wrist can tell who is there. */
+function scanned({ across, down, scale }: Project) {
+  ctx.beginPath();
+  ctx.arc(across(run.p.x), down(run.p.z), scan(run) * scale, 0, Math.PI * 2);
+  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = '#7bebdf55';
+  ctx.stroke();
+}
+
+/** The posts with the circles they are taken in, and every soldier who fights beside the squad. */
+function conquestPlan({ posts, friends, exit }: NonNullable<typeof run.conquest>, project: Project) {
+  const { across, down, scale } = project;
+  if (exit.phase !== 'locked') wayOut(exit, project);
+  scanned(project);
+  ctx.fillStyle = squadTint;
+  for (const { x, z, hp, t } of friends) {
+    if (hp <= 0 || t < 0) continue;
+    ctx.beginPath();
+    ctx.arc(across(x), down(z), scale > 1 ? 2.6 : 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const [n, post] of posts.entries()) {
+    const [x, y] = [across(post.x), down(post.z)];
+    ctx.beginPath();
+    ctx.arc(x, y, post.radius * scale, 0, Math.PI * 2);
+    [ctx.lineWidth, ctx.strokeStyle] = [1, inkOf(post.holder)];
+    ctx.stroke();
+    postMark(ctx, x, y, { ...post, letter: letters[n]! }, scale > 1 ? 0.95 : 0.7);
+  }
+}
+
 function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
   const { across, down, scale } = project,
     whole = scale < 1;
@@ -70,11 +104,7 @@ function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
     ctx.globalAlpha = globalAlpha;
   }
   wayOut(exit, project);
-  ctx.beginPath();
-  ctx.arc(across(run.p.x), down(run.p.z), scan * scale, 0, Math.PI * 2);
-  ctx.lineWidth = 0.8;
-  ctx.strokeStyle = '#7bebdf55';
-  ctx.stroke();
+  scanned(project);
   for (const { job, id, at } of tasksLeft({ ...run, sortie: run.sortie! })) {
     if (job.task === 'carry' && !job.held) {
       // Where the cell goes, tied to it.
@@ -170,6 +200,7 @@ export function fieldPlan(project: Project) {
     wayOut(hold.exit, project);
   }
   if (run.sortie) sortiePlan(run.sortie, project);
+  if (run.conquest) conquestPlan(run.conquest, project);
   squadPlan(project);
   ctx.restore();
 }

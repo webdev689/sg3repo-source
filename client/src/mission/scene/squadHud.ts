@@ -32,7 +32,9 @@ const barks: Record<SquadLine, string> = {
 const says = 2.4;
 const buttons = ['A', 'B', 'X', 'Y'];
 
-type Party = Pick<Run, 'squad' | 'members' | 'company'> & { readonly dead: number | boolean };
+type Party = Pick<Run, 'squad' | 'members' | 'company'> & {
+  readonly conquest?: { readonly medics: readonly number[] } | undefined;
+} & { readonly dead: number | boolean };
 /** The soldiers beside the player, on a mission they were not sent on alone. */
 const party = ({ squad, dead }: Party) => (squad?.mates.length && !dead ? squad : undefined);
 
@@ -228,7 +230,8 @@ const does = { revive: 'Revive', carry: 'Carry', lower: 'Set down' } as const;
 
 /** What use does for whoever lies in reach; or, for a fallen player, who is coming. */
 export function squadHint(run: Party, use: string): Prompt | undefined {
-  const squad = party(run);
+  // Somebody alone is only told of what the army beside them does for them.
+  const squad = party(run) ?? (run.squad?.fall ? run.squad : undefined);
   if (!squad) return;
   const { fall, aid, mates } = squad;
   if (fall) {
@@ -238,7 +241,9 @@ export function squadHint(run: Party, use: string): Prompt | undefined {
     if (helper && fall.state === 'revive')
       return [callOf(run, helper.slot) + ' · Reviving you', { progress: clamp(fall.age / reviveSeconds) }];
     if (helper) return [callOf(run, helper.slot) + ' · Carrying you'];
-    return [coming ? 'You are down · ' + callOf(run, coming.slot) + ' is coming' : 'You are down'];
+    if (fall.state === 'revive') return ['An ally is reviving you', { progress: clamp(fall.age / reviveSeconds) }];
+    const whose = coming ? callOf(run, coming.slot) : run.conquest?.medics.includes(squad.me) && 'An ally';
+    return [whose ? `You are down · ${whose} is coming` : 'You are down'];
   }
   if (!aid) return;
   const what = does[aid.does] + ' ' + callOf(run, aid.slot);

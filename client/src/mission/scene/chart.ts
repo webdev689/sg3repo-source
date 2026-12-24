@@ -15,7 +15,8 @@ import { handsOf } from '../squad.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
 import { bays, ringRadius, ringZ } from './guidance.ts';
 import { campMark } from '../../platform/campMark.ts';
-import { tracks } from './sortieTasks.ts';
+import { squadTint } from './squadHud.ts';
+import { tracking } from './missionHud.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
 import { stores } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -179,7 +180,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       aid(x, y);
     }
   for (const cache of run.sortie?.caches ?? [])
-    if (cache.opened === null && near(cache.x, cache.z) < scan) aid(across(cache.x), down(cache.z));
+    if (cache.opened === null && near(cache.x, cache.z) < scan(run)) aid(across(cache.x), down(cache.z));
   if (stageOf(run.step).relay && !firstContact(run)) {
     if (!profile.boostPack) {
       disc(across(relay.x), down(relay.z), 6, blue);
@@ -193,7 +194,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       h.hp > 0 &&
       h.contact !== 'scout' &&
       // Over open country only those near the soldier are known, and whoever gives itself away by calling.
-      (!run.sortie || (h.kind !== 'nest' && (near(h.x, h.z) < scan || h.id === run.sortie.call?.id)))
+      (!field?.chart || (h.kind !== 'nest' && (near(h.x, h.z) < scan(run) || h.id === run.sortie?.call?.id)))
     ) {
       const x = across(h.x),
         y = down(h.z);
@@ -315,7 +316,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     : stageOf(run.step).uphill
       ? ['UPHILL']
       : field
-        ? [...(run.sortie ? ['CAMP'] : []), 'TRANSMAT', 'HOSTILE']
+        ? [...(run.sortie ? ['CAMP'] : run.conquest ? ['ALLY'] : []), 'TRANSMAT', 'HOSTILE']
         : yard
           ? ['AID', 'TRANSMAT', 'DORSET']
           : ['CLIMB', 'SEAL', 'AID', 'HOSTILE'];
@@ -324,6 +325,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     if (key === 'HOSTILE' || key === 'DORSET') threat(left, 298);
     else if (key === 'AID') aid(left, 298);
     else if (key === 'CAMP') campMark(ctx, left, 299, { size: 'light' }, 0.62);
+    else if (key === 'ALLY') disc(left, 298, 2.6, squadTint);
     else if (key === 'TRANSMAT') disc(left, 298, 4, blue, true);
     else if (key === 'ROUTE') {
       rect(left - 6, 297, 5, 2, route);
@@ -339,7 +341,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       ctx.fill();
     } else rect(left - 3, 295, 6, 6, key === 'SEAL' || key === 'CONDUIT' ? red : ice);
     text(key, left + 9, 301.5, 9.4, muted);
-    left += key.length * 5.65 + (run.sortie ? 58 : legend.length > 3 ? 45 : 67);
+    left += key.length * 5.65 + (field?.chart ? 58 : legend.length > 3 ? 45 : 67);
   }
   ctx.restore();
 }
@@ -362,12 +364,13 @@ function guidance(label: string, x: number, y: number, color: string) {
 export function chart(w: Wrist) {
   const tracked = w.tracked(run);
   const [title, stops, action, hint] = orders(tracked);
-  // An open mission's jobs come in order, the one tracked first.
-  const { sortie } = run;
-  const pinned = sortie
-    ? stops.length === 2 && tracks({ sortie }, tracked)
+  // An open mission's jobs and a fight's posts come in order, the one tracked first.
+  const follows = tracking(run, tracked),
+    ordered = follows !== undefined;
+  const pinned = ordered
+    ? stops.length === 2 && follows
     : stops.length === 2 && tracked >= 0 && !!stops[tracked] && !stops[tracked].done;
-  const active = sortie
+  const active = ordered
     ? 0
     : pinned
       ? tracked
@@ -390,7 +393,7 @@ export function chart(w: Wrist) {
   const pair = stops.length === 2;
   const completed = stops.filter((s) => s.done).length;
   text(title, x + 3, 86, 16, paper, 'left', 'Space');
-  if (pair && !sortie) text(completed + ' / 2', right - 3, 86, 11.5, muted, 'right');
+  if (pair && !ordered) text(completed + ' / 2', right - 3, 86, 11.5, muted, 'right');
   stops.forEach((s, i) => {
     const y = projection.tasks + i * projection.taskHeight;
     const sel = i === active;

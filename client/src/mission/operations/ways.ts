@@ -20,12 +20,14 @@ const kept = 8;
 
 export class Ways {
   private readonly ground: OpenGround;
+  /** 2 wherever whoever goes there has room. */
+  private readonly room: OpenGround['room'];
   private readonly fields = new Map<number, Int32Array>();
   /** The last way found to each place, and the sample it set out from. */
   private readonly last = new Map<number, { from: number; way: Way }>();
 
-  constructor(ground: OpenGround) {
-    this.ground = ground;
+  constructor(ground: OpenGround, room = ground.room) {
+    [this.ground, this.room] = [ground, room];
   }
 
   /** The corners of the way between two points, the last of them where it goes; straight there if there is no way. */
@@ -62,14 +64,14 @@ export class Ways {
 
   /** The nearest sample to a point that can be walked on, within a few steps of it. */
   private open(at: XZ) {
-    const { ground } = this,
+    const { ground, room } = this,
       id = ground.near(at);
-    if (id < 0 || ground.room[id] === 2) return id;
+    if (id < 0 || room[id] === 2) return id;
     let [best, least] = [-1, Infinity];
     for (let j = -4; j <= 4; j++)
       for (let i = -4; i <= 4; i++) {
         const next = ground.step(id, i, j);
-        if (next < 0 || ground.room[next] !== 2) continue;
+        if (next < 0 || room[next] !== 2) continue;
         const far = distance(ground.place(next), at);
         if (far < least) [best, least] = [next, far];
       }
@@ -78,9 +80,9 @@ export class Ways {
 
   /** The sample a step away, or -1 where a body cannot go, or would have to squeeze past a corner. */
   private go(id: number, i: number, j: number) {
-    const { ground } = this,
+    const { ground, room } = this,
       next = ground.step(id, i, j),
-      walks = (at: number) => at >= 0 && ground.room[at] === 2;
+      walks = (at: number) => at >= 0 && room[at] === 2;
     if (!walks(next) || !ground.clear(id, i, j)) return -1;
     return !i || !j || (walks(ground.step(id, i, 0)) && walks(ground.step(id, 0, j))) ? next : -1;
   }

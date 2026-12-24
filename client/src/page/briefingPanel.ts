@@ -12,13 +12,14 @@ import type {
 } from '../platform/briefing.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { artAt } from '../platform/art.ts';
+import { missionNames } from '../platform/warWords.ts';
 import { hears, sees, shifted } from './briefingMap.ts';
 import { plainText as text } from './starfarerService.ts';
 
 export const kinds: Readonly<Record<MissionKind, readonly [name: string, size: string, words: string]>> = {
-  open: ['Open country', '800 m', 'Do every job, in any order. Then call the transmat and get out.'],
-  hold: ['Walled place', '200 m', 'Keep the machine standing until it finishes. Then get out.'],
-  conquest: ['Conquest', '800 m', 'Take the command posts and break their army. Then get out.'],
+  open: [missionNames.open, '800 m', 'Do every job, in any order. Then call the transmat and get out.'],
+  hold: [missionNames.hold, '200 m', 'Keep the machine standing until it finishes. Then get out.'],
+  conquest: [missionNames.conquest, '800 m', 'Take the command posts and break their army. Then get out.'],
 };
 const held: Readonly<Record<CampSize, string>> = {
   post: 'Guard post',
@@ -138,6 +139,11 @@ export function ordersPanel(
   const levels = difficulties.map((each, i) =>
     button(`level:${i}`, `<i aria-hidden="true">${'<u></u>'.repeat(i + 1)}</i><b>${each}</b>`, choice(i === level)),
   );
+  const posts = map?.posts.map(({ letter, name, holder }, i) => {
+    const whose = holder === 'ours' ? 'Yours' : holder === 'theirs' ? 'Enemy post' : 'Nobody has it';
+    const said = `<i class="brPost" data-holder="${holder ?? 'none'}" aria-hidden="true"><b>${letter}</b></i><span><b>${text(name)}</b><small>${whose}</small></span>`;
+    return `<li>${holder === 'ours' && leads ? button(`post:${i}`, said, `title="Land by post ${letter}"`) : `<div>${said}</div>`}</li>`;
+  });
   const jobs = map?.jobs.map((job, i) => {
     const [asks, where] = jobWords(job),
       open = map.kind === 'open' && leads;
@@ -148,7 +154,7 @@ export function ordersPanel(
  <p>${words}</p>
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  <dl${map ? '' : ' data-wait'}>${map ? facts(map) : ''}</dl>
- ${kind === 'conquest' ? '' : `${heading('Jobs')}<ol>${jobs?.join('') ?? ''}</ol>`}
+ ${heading(kind === 'conquest' ? 'Command posts' : 'Jobs')}<ol>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
  ${heading('Map key')}<div class="brKey">${marks[kind]
    .map(([mark, what]) => `<span><canvas data-mark="${mark}" aria-hidden="true"></canvas>${what}</span>`)
    .join('')}</div><p class="brNote">${notes[kind]}</p>`;
@@ -180,6 +186,14 @@ export function landingRead(map: BriefMap, drop: BriefDrop): Reading {
         exit,
       ],
     };
+  if (map.kind === 'conquest') {
+    const enemy = map.posts.filter(({ holder }) => holder === 'theirs').map((post) => between(post, drop));
+    return {
+      ...{ tone: 'clear', title: `You land by post ${map.posts[drop.post!]!.letter}` },
+      moved: shifted(drop) ? `${drop.why}. Moved ${metres(drop.moved)}.` : '',
+      rows: [['Enemy post', metres(Math.min(...enemy))], exit],
+    };
+  }
   const camp = drop.camp === undefined ? undefined : map.camps[drop.camp],
     gap = camp ? drop.near! - camp.reach : Infinity,
     far = map.jobs.map((job) => between(job, drop)),

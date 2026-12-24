@@ -93,6 +93,7 @@ function pad(room: Room | null = null, link: { war: Reported | null; hour: numbe
         },
         null,
       ),
+    () => Promise.resolve(),
     () => 20_000,
   );
   const ask = (...asked: BriefingChoice[]) =>

@@ -17,6 +17,11 @@ export type BriefJob = Point & { readonly name: string } & (
     | { readonly task: 'nest'; readonly nests: number; readonly size: CampSize }
     | { readonly task: 'carry'; readonly to: Point & { readonly name: string } }
   );
+export interface BriefPost extends Point {
+  readonly letter: string;
+  readonly name: string;
+  readonly holder: 'ours' | 'theirs' | null;
+}
 /** A mission as its map shows it. Every place the enemy holds is in `camps`: only those who walk are not. */
 export interface BriefMap {
   readonly kind: MissionKind;
@@ -33,7 +38,7 @@ export interface BriefMap {
   readonly camps: readonly (Point & { readonly size: CampSize; readonly reach: number })[];
   readonly gates: readonly (Point & { readonly turn: number; readonly inner: boolean })[];
   /** The command posts two factions fight for, and who has each as the squad lands. */
-  readonly posts: readonly (Point & { readonly name: string; readonly holder: 'ours' | 'theirs' | null })[];
+  readonly posts: readonly BriefPost[];
   readonly exit: Point;
   /** Seconds the way out takes to arrive. */
   readonly arrival: number;
@@ -47,6 +52,8 @@ export interface BriefDrop extends Point {
   /** The nearest place the enemy holds, among the map's, and the metres to its middle. */
   readonly camp?: number;
   readonly near?: number;
+  /** The post it is beside, among the map's. */
+  readonly post?: number;
   /** Nobody chose it, and nobody can. */
   readonly fixed?: boolean;
 }

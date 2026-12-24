@@ -4,11 +4,15 @@ import { ARMORY } from '../mission/arms/sheets.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
 import type { Told } from '../../../shared/rooms/rally.ts';
+import type { Sides } from '../../../shared/war/cause.ts';
+import { loadArmies } from '../mission/hostiles/armies.ts';
+import type { ConquestGround } from '../mission/operations/conquestGround.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { MissionInput, MissionOptions } from '../rules/mission.ts';
 import { siteAt } from '../mission/operations/landings.ts';
+import { missionOf } from '../mission/scene/missionHud.ts';
 import { Briefing } from './briefing.ts';
-import type { Place, Step } from './deployment.ts';
+import { groundOf, type Place, type Step } from './deployment.ts';
 import { toldWords } from './frontWords.ts';
 import type { ConsoleView } from './galaxyRoute.ts';
 import type { Kit as Guns } from './menuState.ts';
@@ -46,6 +50,10 @@ export class Expedition {
   /** The last mission whose part in the war the player was told of. */
   private told: Told | null = null;
 
+  /** Loads the soldiers of a fight's two sides. */
+  private readonly armies = ({ ours, theirs }: Sides) =>
+    loadArmies([ours, theirs], this.parts.shell.prefs.blood !== false);
+
   constructor(parts: Parts) {
     const { platform, shell, guns, load, landing, squad: room, leader, war } = parts;
     this.parts = parts;
@@ -63,6 +71,7 @@ export class Expedition {
           parts.landed(first, first.odds);
         });
       },
+      this.armies,
     );
     const bound = () => landing() ?? (leader() !== null ? 'company' : undefined);
     this.pads = new TransmatPads(platform, ARMORY, bound, this.route, () => this.briefing.open(shell, landing()));
@@ -75,7 +84,9 @@ export class Expedition {
 
   /** Straight down to a mission the page's address asks for. */
   goTo(place: Place, file: unknown, options: MissionOptions) {
-    const first = this.route.begin(place, file).land(options);
+    const ground = groundOf(place, file);
+    if ('conquest' in ground) void this.armies((ground as ConquestGround).conquest.sides);
+    const first = this.route.begin(place, file, ground).land(options);
     this.parts.landed(first, first.odds);
   }
 
@@ -118,7 +129,7 @@ export class Expedition {
 
   private get outcome() {
     const { run } = this.parts.shell;
-    return (run?.sortie ?? run?.hold)?.outcome;
+    return run && missionOf(run)?.outcome;
   }
 
   private returns(words: string) {

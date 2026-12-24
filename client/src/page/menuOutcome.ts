@@ -14,6 +14,12 @@ const open: Partial<typeof held> = {
   out: ['Extraction complete', 'Mission complete', 'Every job is done and you got out.'],
   left: ['Transmat gone', 'Left behind', 'Every job is done, but the transmat left without you.'],
 };
+/** A fight's for posts. */
+const fought: Partial<typeof held> = {
+  out: ['Extraction complete', 'Field won', 'The enemy broke and you got out.'],
+  left: ['Transmat gone', 'Left behind', 'The field was won, but the transmat left without you.'],
+  lost: ['Signal lost', 'Field lost', 'Your army has nobody left to send.'],
+};
 /** A Company's, the same way. */
 const together: Partial<typeof held> = { down: ['Signal lost', 'Squad down', 'Nobody was left standing.'] };
 
@@ -22,9 +28,14 @@ export const outcomeFirst = ({ shared }: Outcome) => (shared ? 'finish' : 'retry
 
 export function outcomeCard(outcome: Outcome): string {
   const { how, seconds, shared } = outcome,
-    jobs = 'jobs' in outcome,
-    [top, name, line] = (shared && together[how]) || (jobs && open[how]) || held[how],
-    said = jobs ? `Jobs ${outcome.jobs.join('/')}` : `Machine ${outcome.machine}%`,
+    kind = 'jobs' in outcome ? open : 'posts' in outcome ? fought : held,
+    [top, name, line] = (shared && together[how]) || kind[how] || held[how],
+    said =
+      'jobs' in outcome
+        ? `Jobs ${outcome.jobs.join('/')}`
+        : 'posts' in outcome
+          ? `Posts ${outcome.posts.join('/')} · Yours ${outcome.left[0]} · Enemy ${outcome.left[1]}`
+          : `Machine ${outcome.machine}%`,
     time = Math.floor(seconds);
   return card(
     badge(top, 'Operation') +

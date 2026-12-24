@@ -31,26 +31,28 @@ export type Strike = 'shot' | 'blast' | 'ram';
 /** The numbers the rules know each kind of solid by. */
 export const solidKind = { shell: 0, bay: 1, rail: 2 } as const;
 
+/** A barricade: four panels side by side, on ground that `floor` gives the height of. */
+export const barricade = (
+  name: string,
+  x: number,
+  floor: (x: number, z: number) => number,
+  z: number,
+  angle: number,
+): FieldPart[] =>
+  [0, 1, 2, 3].map((i) => {
+    const k = (i - 1.5) * 0.96,
+      h = i === 0 || i === 3 ? 1.8 : 1.2,
+      [u, v] = [x + k * Math.cos(angle), z + k * Math.sin(angle)];
+    return {
+      ...{ id: name + '-' + i, kind: 'rail', x: u, z: v, y: floor(u, v) + h / 2, w: 0.96, h, d: 0.68, yaw: -angle },
+      paint: i === 0 || i === 3 ? 0x605549 : 0x4a6160,
+    };
+  });
+
 export function fieldParts(op: Region): FieldPart[] {
   const pieces: FieldPart[] = [];
-  const row = (name: string, x: number, y: number, z: number, angle: number) => {
-    for (let i = 0; i < 4; i++) {
-      const k = (i - 1.5) * 0.96,
-        h = i === 0 || i === 3 ? 1.8 : 1.2;
-      pieces.push({
-        id: name + '-' + i,
-        kind: 'rail',
-        x: x + k * Math.cos(angle),
-        z: z + k * Math.sin(angle),
-        y: y + h / 2,
-        w: 0.96,
-        h,
-        d: 0.68,
-        yaw: -angle,
-        paint: i === 0 || i === 3 ? 0x605549 : 0x4a6160,
-      });
-    }
-  };
+  const row = (name: string, x: number, y: number, z: number, angle: number) =>
+    void pieces.push(...barricade(name, x, () => y, z, angle));
   const lots = (town: Town, h: Pick<Landmark, 'x' | 'y' | 'z' | 'angle' | 'seed'>, name: string) => {
     const { p, mirror } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
     town.lots.forEach(({ kind, x: u, z: v, spin }, i) => {

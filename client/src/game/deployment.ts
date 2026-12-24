@@ -7,11 +7,16 @@ import type { MissionGround } from '../mission/operations/missionGround.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { holdGround } from '../mission/operations/holdGround.ts';
 import { landing, type Landing } from '../mission/operations/landings.ts';
+import { conquestGround } from '../mission/operations/conquestGround.ts';
+import { planConquest } from '../mission/operations/conquestPlan.ts';
 import { provinces } from '../mission/operations/provinces.ts';
 import { generateRegion } from '../mission/operations/regions.ts';
 import { sortieGround, type SortieGround } from '../mission/operations/sortieGround.ts';
 import { firstDrop, planSortie } from '../mission/operations/sortiePlan.ts';
 import type { Goer, MissionKind } from '../platform/briefing.ts';
+import type { Foundry } from '../../../shared/armory.ts';
+import type { Sides } from '../../../shared/war/cause.ts';
+import { FACTIONS } from '../../../shared/war/war.ts';
 import type { Mission, MissionEvent, MissionInput, MissionOptions, MissionState } from '../rules/mission.ts';
 import type { Company } from '../rules/squad.ts';
 import type { FieldRun } from './menuState.ts';
@@ -23,21 +28,28 @@ export interface Step {
   readonly odds?: number;
 }
 
-/** A mission to go on: its land, whether it is a walled place there to hold or open country, and its difficulty,
- *  0 to 4.
- */
+/** A mission to go on: its land, what is to be done there, and its difficulty, 0 to 4. */
 export interface Place extends Omit<Landing, 'shape'>, Partial<Pick<Landing, 'shape'>> {
   readonly kind: MissionKind;
   readonly level: number;
 }
+
+/** The two sides of a fight for posts that no war is about, as a page that plays alone has it: the soldier's own
+ *  faction, come for ground of the next one's. */
+export function drill({ pledge, starter }: { pledge?: Foundry | null; starter?: Foundry | '' }): Sides {
+  const ours = pledge || starter || recruit.starter,
+    theirs = FACTIONS[(FACTIONS.indexOf(ours) + 3) % FACTIONS.length]!;
+  return { ours, theirs, attacks: true, garrison: null };
+}
+
 const normal = 1;
-/** The mission a page's address asks for: a place to hold (`?operation=hold`) or open country (`?operation=open`), at
- *  `&level=2` or on Normal. Its land is one of the galaxy map's places (`&at=cairn/stone-choir`), a seed's
- *  (`&seed=3`), or any. */
+/** The mission a page's address asks for: a place to hold (`?operation=hold`), open country (`?operation=open`) or a
+ *  fight for posts (`?operation=conquest`), at `&level=2` or on Normal. Its land is one of the galaxy map's places
+ *  (`&at=cairn/stone-choir`), a seed's (`&seed=3`), or any. */
 export function askedMission(search: string): Place | undefined {
   const asked = new URLSearchParams(search),
     kind = asked.get('operation');
-  if (kind !== 'hold' && kind !== 'open') return undefined;
+  if (kind !== 'hold' && kind !== 'open' && kind !== 'conquest') return undefined;
   const level = Math.min(difficulties.length - 1, Math.max(0, Number(asked.get('level') ?? normal) | 0));
   const named = landing(asked.get('at') ?? '');
   if (named) return { ...named, kind, level };
@@ -47,14 +59,16 @@ export function askedMission(search: string): Place | undefined {
 }
 
 /** The ground of a mission nobody chose a landing on, which takes a second to make. */
-export function groundOf({ province, seed, shape, kind, level }: Place): MissionGround {
+export function groundOf({ province, seed, shape, kind, level }: Place, file?: unknown): MissionGround {
   if (kind === 'hold') return holdGround(province, seed, level);
-  const plan = planSortie(generateRegion(province, seed, shape), seed, level);
+  const region = generateRegion(province, seed, shape);
+  if (kind === 'conquest') return conquestGround(planConquest(region, seed, level, drill(file ?? {})), seed, null);
+  const plan = planSortie(region, seed, level);
   return sortieGround(plan, seed, firstDrop(plan));
 }
 
 /** A soldier for a player whose file has none yet. */
-const recruit = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Crimson' };
+const recruit = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Crimson' } as const;
 
 /** What plays a mission's run: the page by itself, or with the room its Company shares it in. */
 export interface Play {

@@ -25,6 +25,7 @@ import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { field, g, outside, outsideView, prefs, profile, run } from './frame.ts';
 import { drawHold } from './holdWorld.ts';
 import { drawSortie } from './sortieWorld.ts';
+import { drawConquest } from './conquestWorld.ts';
 import { handsOf } from '../squad.ts';
 import { drawSquad } from './squadWorld.ts';
 
@@ -157,6 +158,7 @@ export function paintWorld(c: Camera) {
     field.draw(c, run.t, prefs.steady, () => {
       drawHold();
       drawSortie();
+      drawConquest();
       fieldDrop();
       drawSquad();
       presence(c, true);
@@ -244,6 +246,24 @@ function road(c: Camera, chase: PursuitState) {
     g.end();
   } else drawAxis(c, chase);
 }
+/** A faction's soldier, or his body, seen by a camera turned to `yaw`. */
+function trooper(e: Run['host'][number], yaw: number, patrol?: ReturnType<typeof patrolApproach>) {
+  // No Lattice emergence. Men enter at full height on the actual ground,
+  // with the same foot anchor through a shot, fall and subsequent hits.
+  const blood = prefs.blood !== false;
+  followBlood(blood, e.rifle?.faction ?? 'Dorset');
+  if (blood) drawBleeding(g, e, run.t);
+  const { x, z } = patrol ?? e;
+  // At Raum's low sun the shadow can reach the view from eight metres behind it.
+  if (g.project(x, 1, z).depth < -10) return;
+  const y = onRing(x, z) ? 0.121 : relief(x, z);
+  if (e.hp <= 0) {
+    drawAftermath(g, e, y, soldierDirection(yaw, e.rifle?.facing ?? pi), blood);
+  } else if (e.rifle) {
+    const wounds = blood ? surfaceFor(run.fx)?.wounds.get(e.id)?.sites : undefined;
+    drawSoldier(g, e, e.rifle, run.t, y + 0.018, prefs.steady, wounds, patrol);
+  }
+}
 /** What is on the ground seen from `c`, wherever it is: the stains, the loot, the creatures, the shots and the frag. */
 function presence(c: Camera, exterior: boolean) {
   const { step: s, t, age: u } = run;
@@ -271,22 +291,7 @@ function presence(c: Camera, exterior: boolean) {
       continue;
     }
     if (e.kind === 'soldier') {
-      // No Lattice emergence. Men enter at full height on the actual ground,
-      // with the same foot anchor through a shot, fall and subsequent hits.
-      const blood = prefs.blood !== false;
-      followBlood(blood);
-      if (blood) drawBleeding(g, e, t);
-      const patrol = s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined;
-      const { x, z } = patrol ?? e;
-      // At Raum's low sun the shadow can reach the view from eight metres behind it.
-      if (g.project(x, 1, z).depth < -10) continue;
-      const y = onRing(x, z) ? 0.121 : relief(x, z);
-      if (e.hp <= 0) {
-        drawAftermath(g, e, y, soldierDirection(c.yaw, e.rifle?.facing ?? pi), blood);
-      } else if (e.rifle) {
-        const wounds = blood ? surfaceFor(run.fx)?.wounds.get(e.id)?.sites : undefined;
-        drawSoldier(g, e, e.rifle, t, y + 0.018, prefs.steady, wounds, patrol);
-      }
+      trooper(e, c.yaw, s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined);
       continue;
     }
     const k = e.kind,
@@ -305,6 +310,8 @@ function presence(c: Camera, exterior: boolean) {
       creature(k, pose.act, pose.age, e.id, pose.x, e.z, y, pose.dir, e);
     }
   }
+  // Those who fight beside the squad are soldiers as the enemy's are.
+  for (const e of run.conquest?.friends ?? []) if (contactVisible(e)) trooper(e, c.yaw);
   for (const a of run.fx) fragment(a);
   damageAndLight();
   for (const { frag } of handsOf(run)) if (frag) thrownFrag(frag);

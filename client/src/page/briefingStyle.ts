@@ -1,5 +1,6 @@
 import { artAt } from '../platform/art.ts';
 import { kit } from '../platform/kitSurface.ts';
+import { sideInk } from '../platform/postMark.ts';
 import { panelInk } from './panelInk.ts';
 
 // The briefing's own layout, in the pause menu's plates, type and colors: the map beside the orders, the four pads, and
@@ -124,6 +125,10 @@ export const briefingStyle = `
 #briefing .brNumber b{transform:rotate(-45deg);color:#ffd082;font:600 1em/1 Space}
 #briefing ol button:is(:hover,:focus-visible) .brNumber{background:#ffd082}
 #briefing ol button:is(:hover,:focus-visible) .brNumber b{color:#06121e}
+#briefing .brPost{flex:none;display:grid;place-items:center;width:1.9em;height:2.1em;background:${sideInk.none};clip-path:polygon(0 6%,100% 6%,100% 94%,0 94%)}
+#briefing .brPost b{color:#06121e;font:600 1em/1 Space}
+#briefing .brPost[data-holder=ours]{background:${sideInk.ours};clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}
+#briefing .brPost[data-holder=theirs]{background:${sideInk.theirs};clip-path:polygon(50% 0,100% 38%,100% 100%,0 100%,0 38%)}
 #briefing .brKey{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5em,1fr));gap:.3em .8em}
 #briefing .brKey span{display:flex;align-items:center;gap:.55em;font-size:.94em}
 #briefing .brKey canvas{flex:none;width:1.6em;height:1.6em;border-radius:50%}

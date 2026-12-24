@@ -1,0 +1,279 @@
+// A fight for command posts: which 800 m of a region it is over, which of its places are the posts, and what has been
+// put up round them to fight from. By the shape Star Wars Battlefront gives one: each side starts from an end of the
+// field, with the ground between them nobody's. Every number here is Claude's, under the owner's leave.
+import type { Sides } from '../../../../shared/war/cause.ts';
+import { barricade, type FieldPart } from './fieldDamage.ts';
+import { distance, random, shuffled, type XZ } from './land.ts';
+import { bearing } from './missionGround.ts';
+import type { Region } from './regions.ts';
+import { circles, edge, openGround, spotsOf, type OpenGround, type Spot } from './sortiePlan.ts';
+import { length, Ways } from './ways.ts';
+
+export type Holder = 'ours' | 'theirs' | null;
+export interface Post extends Spot {
+  readonly holder: Holder;
+}
+export interface ConquestPlan {
+  readonly region: Region;
+  /** What stands on the region's own ground, then the barricades of the fight. */
+  readonly parts: readonly FieldPart[];
+  readonly ground: OpenGround;
+  readonly centre: XZ;
+  readonly level: number;
+  readonly sides: Sides;
+  /** From the squad's own end of the field to the other. */
+  readonly posts: readonly Post[];
+  /** Where the squad lands by each post, wherever that is held by its own side. */
+  readonly landings: readonly XZ[];
+  readonly exit: XZ;
+  /** The way for vehicles from the squad's end to the other, wide enough for a Meerkat; empty where there is none. */
+  readonly lane: readonly XZ[];
+}
+
+/** How far from its middle a post is fought for, as `post.rs` has it, metres. */
+export const postRadius = 12;
+/** Who has each post as the squad lands, from its own end: a side that attacks has less. */
+const held: Readonly<Record<'attacks' | 'defends', readonly Holder[]>> = {
+  attacks: ['ours', null, null, 'theirs', 'theirs'],
+  defends: ['ours', 'ours', null, null, 'theirs'],
+};
+const posts = 5;
+/** Metres between two posts at the least, and beyond which more is no better; how long a field is at the least, and
+ *  how long it is best. */
+const apart = [95, 135] as const,
+  long = [260, 400] as const;
+/** The part of a post's circle there has to be room to stand in. */
+const roomy = 0.62;
+/** How much further than it is straight the way between two posts may be, times. */
+const winding = 2.1;
+/** How far from a post its stop on the vehicles' lane may be, samples, and how much the ground under a vehicle may rise
+ *  or fall, metres. */
+const reach = 14,
+  steep = 2.6;
+/** How near the lane anything is put up, and how far it is from the way out and where the squad lands. */
+const clearOf = { lane: 5, exit: 9, landing: 5, row: 5.5 };
+
+/** The part of the ground within a post's circle that a soldier can stand on. */
+function room(ground: OpenGround, at: XZ) {
+  const middle = ground.near(at),
+    reach = postRadius / 2;
+  let [all, open] = [0, 0];
+  for (let j = -reach; j <= reach; j++)
+    for (let i = -reach; i <= reach; i++) {
+      if (Math.hypot(i, j) > reach) continue;
+      all++;
+      open += Number(ground.room[ground.step(middle, i, j)] === 2);
+    }
+  return open / all;
+}
+
+/** Every five of some places, best spread first. */
+function fives(spots: readonly Spot[]) {
+  const found: { five: readonly Spot[]; worth: number }[] = [],
+    gaps = spots.map((spot) => spots.map((other) => distance(spot, other)));
+  const pick = (from: number, five: readonly number[], near: number, far: number) => {
+    if (five.length === posts) {
+      if (far < long[0]) return;
+      const plain = five.reduce((sum, n) => sum + (dull[spots[n]!.name] ?? 0), 0);
+      const worth = Math.min(near, apart[1]) - 0.5 * Math.abs(far - long[1]) - plain;
+      found.push({ five: five.map((n) => spots[n]!), worth });
+      return;
+    }
+    for (let n = from; n < spots.length; n++) {
+      const to = five.map((other) => gaps[n]![other]!),
+        least = Math.min(near, ...to);
+      if (least >= apart[0]) pick(n + 1, [...five, n], least, Math.max(far, ...to));
+    }
+  };
+  pick(0, [], Infinity, 0);
+  return found.sort((a, b) => b.worth - a.worth).map(({ five }) => five);
+}
+
+/** What ground is called that is nobody's place, and what each is worth less than a place of its own. */
+const open = 'Open ground';
+const dull: Readonly<Record<string, number>> = { Roadside: 14, [open]: 24 };
+
+/** Five places in the order the fight runs over them, from one of the two that are furthest apart. */
+function inOrder(five: readonly Spot[], turned: boolean) {
+  let [from, to] = [five[0]!, five[1]!];
+  for (const a of five) for (const b of five) if (distance(a, b) > distance(from, to)) [from, to] = [a, b];
+  if (turned) [from, to] = [to, from];
+  const along = ({ x, z }: XZ) => (x - from.x) * (to.x - from.x) + (z - from.z) * (to.z - from.z);
+  return five.toSorted((a, b) => along(a) - along(b));
+}
+
+/** The fight `seed` makes of a region between two sides at a difficulty, 0 to 4. The same four make the same one. */
+export function planConquest(region: Region, seed: number, level: number, sides: Sides): ConquestPlan {
+  const r = random(seed ^ region.seed ^ 0x6c0e);
+  for (const centre of circles(region, r).slice(0, 12)) {
+    const field = fill(region, centre, r);
+    if (!field) continue;
+    const { places, ...rest } = field,
+      holders = held[sides.attacks ? 'attacks' : 'defends'];
+    return { ...rest, posts: places.map((spot, n) => ({ ...spot, holder: holders[n]! })), level, sides };
+  }
+  throw new Error(`No fight fits region ${region.seed}`);
+}
+
+function fill(region: Region, centre: XZ, r: () => number) {
+  const found = openGround(region, centre);
+  if (!found) return undefined;
+  const { parts, ground, stands } = found,
+    inside = stands.filter((at) => distance(at, centre) < edge - 34 && room(ground, at) >= roomy),
+    spots = spotsOf(region, centre, inside, r).slice(0, 13);
+  // Country with too few places of its own has some of its open ground fought for as well.
+  for (const at of shuffled(inside, r)) {
+    if (spots.length >= 13) break;
+    if (spots.every((spot) => distance(spot, at) > apart[0] + 10)) spots.push({ name: open, ...at });
+  }
+  const ways = new Ways(ground),
+    turned = r() < 0.5;
+  const walks = (order: readonly Spot[]) =>
+    order.slice(1).every((to, n) => length(order[n]!, ways.between(order[n]!, to)) < distance(order[n]!, to) * winding);
+  const places = fives(spots)
+    .slice(0, 8)
+    .map((five) => inOrder(five, turned))
+    .find(walks);
+  if (!places) return undefined;
+
+  // The way out is a run from the middle of the field, off by itself.
+  const middle = places[2]!,
+    alone = (at: XZ) => Math.min(...places.map((other) => distance(other, at))),
+    exits = stands.filter((at) => alone(at) > 62 && distance(at, centre) < edge - 30),
+    exit = exits.reduce<XZ | undefined>(
+      (a, b) => (a && Math.abs(distance(a, middle) - 120) <= Math.abs(distance(b, middle) - 120) ? a : b),
+      undefined,
+    );
+  // The squad comes down on the far side of its post from the other's end.
+  const landings = places.map((at, n) => {
+    const from = n > 2 ? places[0]! : places[4]!,
+      by = stands.filter((spot) => distance(spot, at) > 5 && distance(spot, at) < postRadius + 16);
+    return by.reduce<XZ | undefined>((a, b) => (a && distance(a, from) >= distance(b, from) ? a : b), undefined);
+  });
+  if (!exit || landings.some((at) => !at)) return undefined;
+  const lane = laneOf(ground, places),
+    keeps = { lane, exit, landings: landings as XZ[] },
+    cover = coverOf(ground, places, keeps, r);
+  for (const part of cover) ground.block(part);
+  for (let id = 0; id < ground.room.length; id++) if (ground.room[id] === 2) ground.room[id] = 1;
+  ground.flood(ground.near(places[0]!), 1, 2);
+  if (![...places, ...keeps.landings, exit].every((at) => ground.room[ground.near(at)] === 2)) return undefined;
+  return { region, centre, ground, parts: [...parts, ...cover], places, ...keeps };
+}
+
+/** Whether a Meerkat has room at a sample, on ground it can drive over. */
+function drives(ground: OpenGround, id: number) {
+  let [low, high] = [Infinity, -Infinity];
+  for (let j = -1; j <= 1; j++)
+    for (let i = -1; i <= 1; i++) {
+      const by = ground.step(id, i, j);
+      if (by < 0 || ground.room[by] !== 2 || !ground.clear(id, i, j)) return false;
+      [low, high] = [Math.min(low, ground.heights[by]!), Math.max(high, ground.heights[by]!)];
+    }
+  return high - low < steep;
+}
+
+/** The way a Meerkat can take past as many of the posts as it can get to, in order, as near each as there is room. */
+function laneOf(ground: OpenGround, places: readonly XZ[]): XZ[] {
+  // 1 where it can drive, and from 3 on, the number of the stretch that can all be got to.
+  const wide = ground.room.map((room, id) => Number(room === 2 && drives(ground, id)));
+  const by = (at: XZ, mark: number) => {
+    const middle = ground.near(at);
+    let [best, least] = [-1, reach + 0.5];
+    for (let j = -reach; j <= reach; j++)
+      for (let i = -reach; i <= reach; i++) {
+        const id = ground.step(middle, i, j),
+          far = Math.hypot(i, j);
+        if (id >= 0 && wide[id] === mark && far < least) [best, least] = [id, far];
+      }
+    return best;
+  };
+  let stretch = 2;
+  for (const place of places)
+    for (let id = by(place, 1); id >= 0 && stretch < 250; id = by(place, 1)) ground.flood(id, 1, ++stretch, wide);
+  const along = (mark: number) => places.flatMap((place) => (by(place, mark) < 0 ? [] : [by(place, mark)]));
+  let best: number[] = [];
+  let mark = 0;
+  for (let n = 3; n <= stretch; n++) if (along(n).length > best.length) [best, mark] = [along(n), n];
+  if (best.length < 3) return [];
+  const ways = new Ways(
+      ground,
+      wide.map((of) => (of === mark ? 2 : 0)),
+    ),
+    stops = best.map((id) => ground.place(id));
+  return [stops[0]!, ...stops.slice(1).flatMap((to, n) => ways.between(stops[n]!, to).map(([x, z]) => ({ x, z })))];
+}
+
+/** Metres from a point to a line of others. */
+export function fromLine(line: readonly XZ[], { x, z }: XZ) {
+  let least = Infinity;
+  for (const [n, to] of line.entries()) {
+    const from = line[Math.max(0, n - 1)]!,
+      [dx, dz] = [to.x - from.x, to.z - from.z],
+      t = Math.max(0, Math.min(1, ((x - from.x) * dx + (z - from.z) * dz) / (dx * dx + dz * dz || 1)));
+    least = Math.min(least, Math.hypot(from.x + dx * t - x, from.z + dz * t - z));
+  }
+  return least;
+}
+
+/** Barricades round every post, and along the ways between them. */
+function coverOf(
+  ground: OpenGround,
+  places: readonly XZ[],
+  { lane, exit, landings }: Pick<ConquestPlan, 'lane' | 'exit' | 'landings'>,
+  r: () => number,
+): FieldPart[] {
+  const rows: XZ[] = [],
+    found: FieldPart[] = [];
+  const floor = (x: number, z: number) => ground.region.height(x, z) - 0.035;
+  /** Puts one up where there is room, `angle` the way it runs from east to south. */
+  const put = (at: XZ, angle: number) => {
+    const ends = [-2.2, -1.1, 0, 1.1, 2.2].map((k) => ({
+        x: at.x + k * Math.cos(angle),
+        z: at.z + k * Math.sin(angle),
+      })),
+      heights = ends.map(({ x, z }) => floor(x, z));
+    const free =
+      ends.every((end) => ground.room[ground.near(end)] === 2) &&
+      Math.max(...heights) - Math.min(...heights) < 1.1 &&
+      rows.every((other) => distance(other, at) > clearOf.row) &&
+      distance(at, exit) > clearOf.exit &&
+      landings.every((other) => distance(other, at) > clearOf.landing) &&
+      (!lane.length || ends.every((end) => fromLine(lane, end) > clearOf.lane));
+    if (!free) return;
+    rows.push(at);
+    found.push(...barricade(`cover-${rows.length}`, at.x, floor, at.z, angle));
+  };
+  for (const { x, z } of places) {
+    const first = r() * Math.PI;
+    for (let n = 0; n < 8; n++) {
+      const turn = first + (n * Math.PI) / 4 + (r() - 0.5) * 0.4,
+        out = n % 2 ? 6 + r() * 2 : 10.5 + r() * 3;
+      put({ x: x + out * Math.sin(turn), z: z - out * Math.cos(turn) }, turn + (r() - 0.5) * 0.5);
+    }
+  }
+  for (const [n, from] of places.entries())
+    for (const to of places.slice(n + 1, n + 3)) {
+      const far = distance(from, to),
+        way = { x: (to.x - from.x) / far, z: (to.z - from.z) / far },
+        across = bearing(way);
+      for (let k = 24 + r() * 8; k < far - 22; k += 17 + r() * 8) {
+        const aside = (r() - 0.5) * 26;
+        put(
+          { x: from.x + way.x * k - way.z * aside, z: from.z + way.z * k + way.x * aside },
+          across + (r() - 0.5) * 0.9,
+        );
+      }
+    }
+  return found;
+}
+
+/** Which of its side's posts a squad that asked for a point lands by. */
+export function landsBy({ posts, landings }: ConquestPlan, asked: XZ | null) {
+  const own = posts.flatMap(({ holder }, n) => (holder === 'ours' ? [n] : []));
+  // The nearest to the other side, unless they say.
+  const by = asked
+    ? own.reduce((a, b) => (distance(posts[b]!, asked) < distance(posts[a]!, asked) ? b : a))
+    : own.at(-1)!;
+  return { ...landings[by]!, post: by };
+}

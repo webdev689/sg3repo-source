@@ -17,7 +17,7 @@ import { Arms } from './elsewhere.ts';
 import { drawFieldArms } from './fieldArms.ts';
 import { compactRange } from './compactRange.ts';
 import { drawPrompt, type PromptLook } from './prompt.ts';
-import { ctx, edge, g, near, padMode, prefs, profile, readTag, run, touchMode } from './frame.ts';
+import { ctx, edge, field, g, near, padMode, prefs, profile, readTag, run, touchMode } from './frame.ts';
 import { angle, atan2, fragClock, pi } from './shared.ts';
 import { passageHint } from './passage.ts';
 import { supportHud } from './supportHud.ts';
@@ -30,6 +30,7 @@ import { drawOrbitals } from './quickOrbitals.ts';
 import { drawGear } from './gear.ts';
 import { traversalHud } from './traversal.ts';
 import { strip } from './strip.ts';
+import { drawPosts } from './conquestHud.ts';
 import { missionHint, missionOf, missionStrips } from './missionHud.ts';
 import { drawMates, drawSquad, drawSuccessors, squadHint } from './squadHud.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -93,6 +94,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const meter = s === 'boss' && boss;
   damageFilm();
   drawPlates(ctx, platesOf(run, g, edge, !!profile.drill));
+  drawPosts();
   drawMates(run, (x, y, z, color) => mark(x, y, z, orbitalsOpen, color));
   damageNumbers(!!meter);
   drawFieldArms(state, orbitalWrist);
@@ -214,7 +216,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     (s !== 'pad' || !pending.length) &&
     live.length &&
     // Over open country nobody is given away before they are seen.
-    !run.sortie &&
+    !field?.chart &&
     !waypoints.some((w) => w.threat)
   ) {
     const close = live.filter((e) => e.t > 0).sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];

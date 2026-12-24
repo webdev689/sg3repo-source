@@ -16,10 +16,11 @@ import type {
 } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
+import { postMark } from '../platform/postMark.ts';
 import { companyCue, type Foot, leading, matesPanel, sharedFoot, spotsOf } from './briefingCompany.ts';
 import { landingDrive, letters, ways } from './briefingDrive.ts';
 import { focusAmong } from './briefingFocus.ts';
-import { postMark, exitMark, gateMark, jobMark, landMark, onMap, paintMap } from './briefingMap.ts';
+import { exitMark, gateMark, jobMark, landMark, onMap, paintMap } from './briefingMap.ts';
 import {
   backButton,
   briefStage,
@@ -316,6 +317,7 @@ function openBriefing(
       else if (what === 'kind') pick(which as MissionKind, level);
       else if (what === 'level') pick(kind, n);
       else if (what === 'job' && map) land(map.jobs[n]!);
+      else if (what === 'post' && map) land(map.posts[n]!);
       else if (what === 'pad' || what === 'who') stand(what === 'pad' ? { ...mine(), chosen: n } : put(mine(), which!));
     },
     { signal },
@@ -537,7 +539,7 @@ function keyMark(canvas: HTMLCanvasElement) {
   else if (mark === 'job') jobMark(...middle, '1', 1.9);
   else if (mark === 'exit') exitMark(...middle, 2.2);
   else if (mark === 'ours' || mark === 'theirs' || mark === 'neither')
-    postMark(...middle, mark === 'neither' ? null : mark, '', 2);
+    postMark(...middle, { letter: '', holder: mark === 'neither' ? null : mark }, 2);
   else if (mark === 'outer' || mark === 'inner')
     gateMark(pen, 24, mark === 'outer' ? 36 : 24, 0, mark === 'inner', 15, 1.7);
   else campMark(...middle, { size: mark as CampSize }, 1.7);
