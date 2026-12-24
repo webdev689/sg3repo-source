@@ -75,7 +75,7 @@ function masteryTrack({ level, xp }: Mastery, credits: number | null) {
   const count = next ? `${balance(xp)} / ${balance(next.xp)} XP` : 'Mastered';
   const left = next ? next.xp - xp : 0;
   const short = (credits ?? 0) < (next?.price ?? 0);
-  const goal = left > 0 ? `${left} XP to level ${level + 1}` : '';
+  const goal = left > 0 ? `${balance(left)} XP to level ${level + 1}` : '';
   const claim =
     next && !goal
       ? `<button type="button" id="cnMaster" class="evPrimary" aria-label="Raise mastery to level ${level + 1} for ${next.price} Credits"${short ? ' disabled' : ''}>${short ? 'Need' : 'Raise mastery'}<span>${coin} ${next.price}</span></button>`

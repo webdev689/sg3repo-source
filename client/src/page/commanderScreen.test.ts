@@ -5,7 +5,7 @@ import { design } from './commanderBanner.ts';
 import { CommanderPanel, commanderScreen, placeOf } from './commanderScreen.ts';
 import { DELETE_MS, Hold } from './hold.ts';
 
-const KESTREL: CommanderSaid = { alias: 'Kestrel', look: {}, save: 'breach', cleared: false };
+const KESTREL: CommanderSaid = { alias: 'Kestrel', look: {}, save: 'breach', cleared: false, level: 1, title: 0 };
 const MENU: Commanders = {
   kind: 'commanders',
   online: true,
@@ -35,6 +35,14 @@ test("the chosen commander reads as the pause menu's profile does: title over na
   assert.match(screen(), /<h4>.*Commander.*<\/h4><h2>Kestrel<\/h2>[\s\S]*Checkpoint<\/small><h3>The passage</);
   const home = screen({ chosen: 2 });
   assert.match(home, /Checkpoint<\/small><h3>Orbit</, "the checkpoint is the pause menu's word for it");
+  const known = { ...KESTREL, save: 'orbit', cleared: true, level: 5, title: 7 };
+  const worn = screen({ slots: [known, null, null, null] });
+  assert.match(
+    worn,
+    /<h4>.*Newly Sworn.*<\/h4>[\s\S]*Level<\/small><h3>5</,
+    'with the title they wear and their level',
+  );
+  assert.match(screen({ slots: [{ ...known, level: 4 }, null, null, null] }), /<h4>.*Commander.*<\/h4>/);
   assert.match(home, /Slot 3 <b>\/<\/b> Iron Vow/, 'the slot says the ship');
 });
 
