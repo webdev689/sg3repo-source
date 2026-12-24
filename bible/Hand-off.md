@@ -152,12 +152,16 @@ session's start reads them from GitHub, and each one's detail stays in it.
   live site.
 - Recruiting and buying online, live: one Starfarer and one Frag were bought in a local browser on a software GPU, with
   local rooms and accounts. Not yet with a pad or a finger, or at the Armory and the Tailor.
+- An ammo case dropped by an enemy in the intro ([[Enemies in the Intro Rarely Drop Ammo]]), picked up in play: tested
+  offline, its picture drawn outside the game.
 - The large screen by the hangar with a real pad, online or beside a Company: keys and a finger were tried in a local
   browser on a software GPU.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
+- Hale's quieter, recorded breathing ([[Hale's Breathing Is the Recorded Breath, and Quieter]]): measured and heard as
+  a clip, not in play.
 - Hale's carry seen from outside, every gun's flash on its barrel or under its optic, Barrage's level handle and the
   body on Triage's table: tested offline, drawn in a browser outside the game. The pointer handed back as a screen
   shuts, past its tests and a page of its own: in play, after an Escape above all.
@@ -199,7 +203,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Waits on the owner
 
-- Hale's breathing in the first room, which hisses: the owner hears it as it is and quieter, and picks.
 - Hearing a sound for a soldier taking aim. Until then the line warns without one.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game

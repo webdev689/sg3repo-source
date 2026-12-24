@@ -21,10 +21,12 @@ export interface LootHaul {
 export type CommandBank = Pick<LootBalance, 'credits' | 'alloy' | 'shards'>;
 
 export type LootKind = 'credits' | 'alloy' | 'medkit';
+/** What an enemy leaves on the ground: loot for the pack, or ammo, which goes straight into the primary's reserve. */
+export type DropKind = LootKind | 'ammo';
 
 /** An item as players read it: its kind, Shards with them though none lie in the field, and its rarity. */
-export type LootLabel = { readonly kind: LootKind | 'shards'; readonly tier: number };
-const names = { credits: 'Credits', alloy: 'Alloy', shards: 'Shards', medkit: 'Medpatch' };
+export type LootLabel = { readonly kind: DropKind | 'shards'; readonly tier: number };
+const names = { credits: 'Credits', alloy: 'Alloy', shards: 'Shards', medkit: 'Medpatch', ammo: 'Ammo' };
 const tiers = ['Common', 'Uncommon', 'Rare', 'Legendary', 'Isotope'];
 export const lootName = (item: LootLabel): string => names[item.kind];
 export const lootTier = (tier: number): string => tiers[tier] ?? tiers[0]!;
@@ -35,7 +37,8 @@ export interface LootItem {
   readonly count: number;
 }
 
-export interface FieldDrop extends LootItem {
+export interface FieldDrop extends Omit<LootItem, 'kind'> {
+  readonly kind: DropKind;
   readonly id: number;
   readonly x: number;
   readonly y: number;
@@ -45,7 +48,8 @@ export interface FieldDrop extends LootItem {
   readonly born: number;
 }
 
-export interface Receipt extends LootItem {
+export interface Receipt extends Omit<LootItem, 'kind'> {
+  readonly kind: DropKind;
   readonly id: number;
   readonly at: number;
 }

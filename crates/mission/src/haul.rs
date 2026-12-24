@@ -84,6 +84,8 @@ impl Stock {
             Kind::Credits => Some(&mut self.credits),
             Kind::Alloy => Some(&mut self.alloy),
             Kind::Medkit => self.medkit.get_mut(tier as usize),
+            // Ammo goes into the gun, never the pack.
+            Kind::Ammo => None,
         }
     }
 

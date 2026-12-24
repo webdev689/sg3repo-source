@@ -1,6 +1,6 @@
 // Receipts are a short, bounded part of the simulation snapshot. Drawing the same frame twice,
 // pausing or opening the map cannot grant an item or replay an acquisition.
-import { lootColor, lootDies, lootName, lootTier, type LootKind } from '../../platform/loot.ts';
+import { lootColor, lootDies, lootName, lootTier, type DropKind } from '../../platform/loot.ts';
 import { supplyTier } from '../../platform/supplyGrades.ts';
 import type { Receipt } from '../loot.ts';
 import { projection, unitOrigin } from '../wrist.ts';
@@ -10,7 +10,7 @@ import { ease } from './shared.ts';
 
 const life = 4.5;
 const fade = 0.4;
-const dies = new Map<LootKind, Path2D[]>();
+const dies = new Map<DropKind, Path2D[]>();
 const paper = '#f5f1e6';
 const brass = '#ffd085';
 
@@ -50,7 +50,7 @@ export function motion(age: number, steady: boolean, pinned = false) {
   };
 }
 
-export function drawStamp(ctx: Ctx, kind: LootKind, color: string, x: number, y: number, size: number) {
+export function drawStamp(ctx: Ctx, kind: DropKind, color: string, x: number, y: number, size: number) {
   let plates = dies.get(kind);
   if (!plates) {
     plates = lootDies[kind].map((path) => new Path2D(path));
@@ -77,7 +77,7 @@ function caption(ctx: Ctx, label: string, x: number, y: number, size: number, co
 function rowPaint(ctx: Ctx, item: Receipt, touch: boolean, flash: number) {
   const color = lootColor(item);
   const currency = item.kind === 'credits';
-  const stock = item.kind === 'alloy' || currency;
+  const stock = item.kind !== 'medkit';
   const compact = !touch && currency;
   const h = touch ? 26 : compact ? 21 : 30;
   const width = touch ? 142 : 170;

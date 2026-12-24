@@ -183,7 +183,8 @@ personal fire and their own support strikes. Service points follow the existing 
   The view stays under player control and the passage opens for movement as soon as the hold finishes.
   The scripted loss spends no shared charge and leaves the three recorder tags unchanged. Only the
   completed rescue persists as `rescueDone`. The same clock drives the two-person rig,
-  the aperture, the voices and the sound in the bay. The carrying atlas comes from the 1.84.0 master
+  the aperture, the voices and the sound in the bay, where Hale's breathing is a recording
+  ([[Hale's Breathing Is the Recorded Breath, and Quieter]]). The carrying atlas comes from the 1.84.0 master
   through `tools/stargrim/derive_rescue.py`.
 - **Carrying someone** is always seen from outside ([[Carrying Someone Is Always in Third Person]]). As the lift
   starts the lens leaves the pilot's eyes and settles behind the pair. As the set-down ends it comes back
