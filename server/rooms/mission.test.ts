@@ -64,7 +64,10 @@ function pads() {
     page.leaves();
     pages.splice(pages.indexOf(page), 1);
   };
-  return { arrives, pass, gone, restarts, tomorrow: () => (day += 1) };
+  /** What `account`'s missions ever paid, as their file has it when they next come. */
+  const pays = (account: keyof typeof FILES, credits: number) =>
+    saves.files.set(account, JSON.stringify({ ...FILES[account], haul: { bank: { credits } } }));
+  return { arrives, pass, gone, restarts, pays, tomorrow: () => (day += 1) };
 }
 
 /** Two of a Company on a mission together, both on its ground. */
@@ -105,6 +108,22 @@ test('a Company sees who is at the pads, and the mission is the one whoever lead
       ],
     );
   }
+});
+
+test('a mission is no harder than the level of whoever leads opens, whatever their page asks', async () => {
+  const { arrives, pass, pays } = pads();
+  const chosen = async (credits: number, level: number) => {
+    pays('ada', credits);
+    const ada = await arrives('ada', { flight: { ...HOLD, level } });
+    pass(0.1);
+    const { planned } = ada.rally!;
+    ada.leaves();
+    return planned!.level;
+  };
+  assert.deepEqual(
+    [await chosen(0, 4), await chosen(1260, 4), await chosen(3610, 4), await chosen(6960, 4), await chosen(6960, 0)],
+    [1, 2, 3, 4, 0],
+  );
 });
 
 test('they go down three seconds after everyone is ready, and one who thinks again stops it', async () => {
