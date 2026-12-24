@@ -58,7 +58,8 @@ export function slot(pool:Map<string,Slot>,o:object,w:number,h:number):Slot{
    v.pose=null
   }else{
    const c=canvas(w,h)
-   v={c,draw:c.getContext('2d')!,pose:null}
+   // Read back for its big pixels on each new pose (`coarse.ts`).
+   v={c,draw:c.getContext('2d',{willReadFrequently:true})!,pose:null}
   }
   pool.set(id,v)
  }

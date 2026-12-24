@@ -12,6 +12,7 @@ import { back, location, tick } from './envoyPanel.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { itemArt } from './itemInspection.ts';
 import { art, inspector } from './marketPanel.ts';
+import { gradeInk, rarityFrame } from './rarityFrame.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { identityCard, idIcon, plainText as text } from './starfarerCard.ts';
 import { mark } from './weaponInspection.ts';
@@ -85,7 +86,7 @@ export function consoleBoard(
       const carrier = each.carrier && people.get(each.carrier);
       const held = carrier ? text(carrier.call) : 'Spare';
       const { name, frame } = modelOf(board, book, each);
-      return `<button type="button" class="mkTile" data-gun="${each.id}" aria-label="${text(gunName(board, book, each))}, ${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${art(item(board, book, each), book)}<b>${text(name)}</b><small>${text(frame)} · ${held}</small></button>`;
+      return `<button type="button" class="mkTile" data-gun="${each.id}" aria-label="${text(gunName(board, book, each))}, ${each.weapon ? `${each.weapon.rarity}, ` : ''}${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${rarityFrame(each.weapon?.tier)}${art(item(board, book, each), book)}<b>${text(name)}</b><small>${text(frame)} · ${held}</small></button>`;
     })
     .join('');
   const stores = [
@@ -98,7 +99,10 @@ export function consoleBoard(
       return `<div class="cnStore">${itemArt(facts)}<b>${text(facts.name)}</b><strong>× ${count}</strong></div>`;
     })
     .join('');
-  const level = chosen?.weapon ? `Level ${chosen.weapon.level} / ${chosen.weapon.cap}` : 'Not recorded';
+  const roll = chosen?.weapon;
+  const level = roll
+    ? `<b style="color:${gradeInk[roll.tier]}">${roll.rarity}</b> · Level ${roll.level} / ${roll.cap}`
+    : 'Not recorded';
   const weapon = chosen
     ? `<div class="evActions"><div class="cnGun"><h3>${text(gunName(board, book, chosen))}</h3><small>${level}</small></div>
  ${person ? actions(person, chosen, people.get(chosen.carrier ?? '')) : ''}</div>
@@ -123,9 +127,11 @@ export const consoleStyle = `
 #envoy[data-console] .evName h3{font-size:2.1em}
 #envoy[data-console] :is(.evName,.cnGun,.mkTile) small{font:.95em var(--small);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 #envoy[data-console] .mkStrip{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em;margin-bottom:.7em}
+#envoy[data-console] .cnGun b{font-weight:inherit}
 #envoy[data-console] .mkTile{height:6.6em;grid-template-rows:minmax(0,1fr) auto auto}
 #envoy[data-console] .mkTile small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.88em}
 #envoy[data-console] .mkTile[aria-pressed=true] small{color:#f0dcb8}
+#envoy[data-console] .mkTile>.gunFrame{bottom:1.42em}
 #envoy[data-console] .evActions button{font:1.1em var(--small);min-height:2.9em;padding-inline:1.3em;letter-spacing:.04em}
 #envoy[data-console] .evActions{padding-bottom:.6em}
 #envoy .cnGun{margin-right:auto}

@@ -69,6 +69,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Only a Company Boards Its Leader's Vessel]]).
 - **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and the stores, and equips
   a Starfarer ([[The Vessel's Stations]]).
+- **A gun wears its rarity's border in the menus, and portraits have bigger pixels**
+  ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **The large screen by the hangar renames and paints the vessel** in orbit ([[The Vessel's Stations]],
   [[The Vessel's Console Holds the Crew, and Its Screen the Ship]]).
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
