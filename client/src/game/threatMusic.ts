@@ -1,11 +1,15 @@
 // The story controls films, the boss and the siege. Inside the wreck a nearby, exposed
 // threat can interrupt the exploration bed. Crossing a scene boundary needn't start a fight.
 import { runs } from '../mission/passages.ts';
+import { MARK } from '../mission/scene/axisClock.ts';
 import { phases } from '../platform/introStage.ts';
 import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState, Step } from '../rules/mission.ts';
 
-type Listener = Pick<MissionState, 't' | 'step' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed' | 'hold'> & {
+type Listener = Pick<
+  MissionState,
+  't' | 'step' | 'age' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed' | 'hold'
+> & {
   profile?: Pick<MissionState['profile'], 'intro'>;
 };
 const variable: readonly Step[] = ['breach', 'survivors', 'throw', 'inbound', 'heavy', 'vault'];
@@ -117,6 +121,8 @@ export class ThreatMusic {
       // The editor stays on the bridge. Continue the vessel's theme and its deck ambience.
       this.cue = 'vessel';
     } else if (run.profile?.intro && run.step === 'eyes') this.cue = 'wreck';
+    // The music stops as the sky goes dark, and nothing plays under the Axis.
+    else if (run.step === 'axis') this.cue = run.age < MARK.dims ? 'sky' : 'axis';
     else this.cue = run.step === 'search' ? atmosphere(run) : phases[run.step]!;
     return before && this.cue !== before ? this.cue : undefined;
   }

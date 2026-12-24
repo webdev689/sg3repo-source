@@ -487,7 +487,8 @@ test('Venn identifies the patrol before control, then keeps the last rush separa
   assert.match(read('siege', 21.3).say, /Guns on the ring/);
   assert.equal(read('siege', 22.9).note, null);
   assert.match(read('strafe', 0.3).say, /Fletcher.*ring/);
-  assert.match(read('extract', 0.1).say, /live/);
+  // From the cut ring on, the rules speak every line, as its beat comes round.
+  for (const step of ['repair', 'chase', 'tank', 'axis'] as const) assert.equal(read(step, 0.1).note, null);
 });
 
 test('an interrupted recorder can be replayed deliberately at its final position without relinking', () => {
@@ -528,17 +529,17 @@ test('the last breaker’s call knows whether the center is already clear', () =
   }
 });
 
-test('Fletcher and boarding use the inner ring at the start of the call without restarting on movement', () => {
-  for (const step of ['strafe', 'extract'] as const)
-    for (const x of [2.37, 2.38, 11]) {
-      const d = new OrbitDialogue();
-      const at = (age: number, xx: number) => d.read(sample(step, age, 0, 0, { p: { x: xx, z: -101 } }), false);
-      const first = at(0.4, x);
-      assert.match(first.say, x < 2.38 ? /Hold at the ring|I’ve got you/ : /back to the ring|Step in/);
-      const moved = at(1, x < 2.38 ? 10 : 0);
-      assert.equal(moved.say, '');
-      assert.equal(moved.note?.text, first.note?.text);
-    }
+test('Fletcher uses the inner ring at the start of the call without restarting on movement', () => {
+  const step = 'strafe';
+  for (const x of [2.37, 2.38, 11]) {
+    const d = new OrbitDialogue();
+    const at = (age: number, xx: number) => d.read(sample(step, age, 0, 0, { p: { x: xx, z: -101 } }), false);
+    const first = at(0.4, x);
+    assert.match(first.say, x < 2.38 ? /Hold at the ring|I’ve got you/ : /back to the ring|Step in/);
+    const moved = at(1, x < 2.38 ? 10 : 0);
+    assert.equal(moved.say, '');
+    assert.equal(moved.note?.text, first.note?.text);
+  }
 });
 
 test('a wrist interruption does not revive the same tag when the room changes', () => {

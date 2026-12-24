@@ -5,10 +5,27 @@ import { height } from './ground.ts';
 import { abs, cos, hypot, lerpPoint, PI, sin, sm, type V } from './kit.ts';
 import { wisp } from './paint.ts';
 
+/** What burns at (x, surface, z): smoke `h` metres high that shears to the east with altitude, over its fire. */
+export function plume(g: G, x: number, surface: number, z: number, h: number, t: number): void {
+  for (let i = 0; i < 17; i++) {
+    const u = ((t * 2.26) / h + i / 17) % 1,
+      r = (0.91 + 2.74 * u) * sm((1 - u) * 3.1) * h * 0.133;
+    if (r < 0.14) continue;
+    const a = x + u * u * h * 0.38 + sin(8 * u + t * 1.5) * r * 0.11,
+      c = z + u * h * 0.087 + cos(i * 7.3) * r * 0.17;
+    g.sprite(wisp(u < 0.42 ? 4 : u < 0.71 ? 1 : 2), a, surface + (u - 0.041) * h - r * 0.54, c, r * 1.17, r * 1.09);
+  }
+  if (h > 7) {
+    const flare = cos(9 * t + x) * 0.27;
+    g.glow(x, surface + h * 0.073, z, h * 0.39, '#ff7435', 1.63 + flare);
+    g.glow(x + h * 0.08, surface + h * 0.04, z + h * 0.041, h * 0.16, '#ffb05c', 1.14 - flare);
+  }
+}
+
 /** The plumes, low dust and cinders at clock `t`, seconds, kept off the camera. */
 export function drift(g: G, t: number): void {
   // A pair of burning positions beyond the aqueduct and a low-burning
-  // wreck behind the spine. Plumes shear to the east with altitude.
+  // wreck behind the spine.
   for (const [x, y, z, h] of [
     [20, 1, -198, 28],
     [-52, 1, -186, 26],
@@ -23,22 +40,8 @@ export function drift(g: G, t: number): void {
     [15, 11, -43, 9],
     [4, 20, 6, 21],
     [-7, 1, -172, 5],
-  ] as const) {
-    const surface = Math.max(y, height(x, z));
-    for (let i = 0; i < 17; i++) {
-      const u = ((t * 2.26) / h + i / 17) % 1,
-        r = (0.91 + 2.74 * u) * sm((1 - u) * 3.1) * h * 0.133;
-      if (r < 0.14) continue;
-      const a = x + u * u * h * 0.38 + sin(8 * u + t * 1.5) * r * 0.11,
-        c = z + u * h * 0.087 + cos(i * 7.3) * r * 0.17;
-      g.sprite(wisp(u < 0.42 ? 4 : u < 0.71 ? 1 : 2), a, surface + (u - 0.041) * h - r * 0.54, c, r * 1.17, r * 1.09);
-    }
-    if (h > 7) {
-      const flare = cos(9 * t + x) * 0.27;
-      g.glow(x, surface + h * 0.073, z, h * 0.39, '#ff7435', 1.63 + flare);
-      g.glow(x + h * 0.08, surface + h * 0.04, z + h * 0.041, h * 0.16, '#ffb05c', 1.14 - flare);
-    }
-  }
+  ] as const)
+    plume(g, x, Math.max(y, height(x, z)), z, h, t);
   for (let i = 0; i < 23; i++) {
     const u = (i * 0.4711 + t * 0.143) % 1,
       x = ((i % 6) - 3) * 13 + u * 27,

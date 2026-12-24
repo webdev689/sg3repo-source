@@ -3,6 +3,7 @@
 // tags.
 // Spatial effects receive the same world coordinates used by combat and interaction tests.
 import { deckLevel } from '../wreck/incline.ts';
+import { FINISH } from '../render/geometry.ts';
 import type { Picture, Point } from '../render/g.ts';
 import { discharges } from './weaponFire.ts';
 import type { Host, Shock, Volley } from '../run.ts';
@@ -110,18 +111,19 @@ export interface Pad {
 /** The yard's pad, at the mission's time `t`. */
 export function inductionPad(t: number) {
   const s = run.step,
-    active = ['siege', 'strafe', 'extract', 'transit'].includes(s);
+    active = s === 'siege' || s === 'strafe';
   transmatPad(t, {
     x: 0,
     y: 0,
     z: -101,
     active,
-    on: s === 'extract' || s === 'transit',
+    on: false,
     charge: active ? (s === 'siege' ? clamp(run.age / 23) : 1) : 0,
     rise: active ? (s === 'siege' ? ease(run.age / 1.22) : 1) : 0,
-    leaving: s === 'transit' ? ease(run.age / 1.92) : 0,
+    leaving: 0,
   });
 }
+const COLUMN = (FINISH.light << 24) | 0xa9f4f7;
 // Rotor, shoe plates and articulated induction pylons. Three independent charge sectors.
 export function transmatPad(t: number, pad: Pad) {
   const { x, y, z, rise, active, on, charge: q } = pad;
@@ -254,13 +256,14 @@ export function transmatPad(t: number, pad: Pad) {
   g.glow(x, y + 0.34, z, 2.7, ice, 0.34 + q * 0.38);
   if (pad.leaving) {
     const a = pad.leaving;
-    for (let j = 0; j < 28; j++) {
+    for (let j = 0; j < 44; j++) {
       const u = j * 2.4,
-        r = 1.88 - a * 1.69;
+        r = (1.88 - a * 1.5) * Math.sqrt((j + 1) / 44);
       const east = x + r * sin(u),
         south = z + r * cos(u);
-      g.rod([east, y, south], [east, y + 0.12 + 5 * a, south], 0.015 + 0.03 * a, ice, 4);
+      g.rod([east, y, south], [east, y + 0.12 + 14 * a * a, south], 0.008 + 0.017 * a, j % 3 ? COLUMN : '#ffffff', 4);
     }
+    for (let j = 0; j < 6; j++) g.glow(x, y + 0.6 + j * 1.5 * a, z, 0.7 + 1.5 * a, ice, 0.9 * a);
     g.light(x, y + 1, z, ice, a * 1.3, 6);
   }
 }

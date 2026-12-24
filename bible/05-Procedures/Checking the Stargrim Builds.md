@@ -236,6 +236,9 @@ each run 20 seconds. The English caption track belongs beside the web film. See 
 - **Panther.** Use v13 for the hull, the seats' places and the passenger's turret. Use Driving v6 for suspension,
   collisions, momentum and bounded deformation. Leave out both packs' cabin, hood and gun-sight views
   ([[Vehicles Are Only Seen From Outside]]). Earlier Valley previews illustrate their individual kits.
+- **Meerkat.** No pack holds the approved tank. `derive_meerkat.py` models it again with the Panther v13 workshop
+  and packs all three types onto the Panther's own paint sheet, where `armour.ts` paints its lettering. Its belt and
+  joints are in `meerkatGauge.ts`, which the page and the deriver share. The sheet's own faction paints are left out.
 - **Vessel and worlds.** Keep the Vessel v0.4 station IDs, glass screens and Keel Yard material slots.
   The station table includes one passive repeater. Raum visitors and Conquest regions, missions and scores
   are preview data. Use [[Architecture]] and [[The Room]] for shared state and authoritative game rules.

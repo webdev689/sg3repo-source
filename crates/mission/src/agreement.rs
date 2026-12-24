@@ -5,6 +5,7 @@
 //! checked by the mission's own test and through its WebAssembly door by the page's.
 
 mod dodge;
+mod finale;
 mod search;
 
 use crate::events::{Act, Command, Held, Input};
@@ -235,13 +236,7 @@ impl Pilot {
                 self.strafe(&mut held);
             }
             Step::Exit => held = self.drive(0.0, -86.0, true),
-            Step::Extract => {
-                if self.run.near(0.0, -101.0) < 1.3 {
-                    self.command(Command::Use);
-                } else {
-                    held = self.drive(0.0, -101.0, false);
-                }
-            }
+            Step::Repair | Step::Chase | Step::Tank => held = self.finish(step),
             _ => {}
         }
         let rounds = self.run.gun.and_then(|gun| self.run.rounds(gun));

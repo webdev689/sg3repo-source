@@ -13,7 +13,7 @@ use mission::{Act, Held, Run};
 use std::collections::BTreeSet;
 
 /// play.cjs's `beats`: every scene, in order.
-const BEATS: [&str; 28] = [
+const BEATS: [&str; 31] = [
     "crossing",
     "account",
     "survey",
@@ -35,7 +35,10 @@ const BEATS: [&str; 28] = [
     "pad",
     "siege",
     "strafe",
-    "extract",
+    "repair",
+    "chase",
+    "tank",
+    "axis",
     "transit",
     "commission",
     "boarding",
@@ -44,7 +47,7 @@ const BEATS: [&str; 28] = [
     "meeting",
 ];
 /// play.cjs's `saves`: each checkpoint saved, in the order first saved.
-const SAVES: [&str; 13] = [
+const SAVES: [&str; 16] = [
     "survey",
     "search",
     "breach",
@@ -52,7 +55,10 @@ const SAVES: [&str; 13] = [
     "vault",
     "exit",
     "pad",
-    "extract",
+    "repair",
+    "chase",
+    "tank",
+    "axis",
     "commission",
     "boarding",
     "create",
@@ -130,7 +136,7 @@ fn check(seen: &mut Seen, pilot: &Pilot, before: &Run) {
         }
         Step::Breach | Step::Survivors | Step::Siege => seen.peak_wave = seen.peak_wave.max(before.wave),
         Step::Strafe => seen.fletcher_kills += run.kills - before.kills,
-        Step::Extract => assert!(before.host.iter().all(|foe| foe.hp == 0.0)),
+        Step::Repair if run.step == Step::Chase => assert!(run.host.is_empty() && run.pursuit.is_some()),
         _ => {}
     }
     if matches!(step, Step::Breach | Step::Survivors) {
@@ -223,7 +229,8 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
     }
     assert_eq!(checkpoints, SAVES);
     let counts = ["throw", "weak", "strafe", "transmat"].map(|name| log.count(name));
-    assert_eq!(counts, [2, 3, 1, 1]); // Boost and Gatling each need a committed beacon.
+    // Boost and Gatling each need a committed beacon. The Axis's film, watched to its end, sounds the ring itself.
+    assert_eq!(counts, [2, 3, 1, 0]);
     assert_eq!(seen.peak_wave, 3);
     assert!(seen.fletcher_kills >= 23, "Fletcher must clear the final wave");
     let soldier = run.profile.intro.as_ref().expect("the returning Starfarer");

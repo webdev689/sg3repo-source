@@ -2,7 +2,7 @@
 // keeps it in the page's own database, for take.ts to put in the game.
 import { element } from '../../../site/panel/dom.ts';
 import { MOST, wordList, type Kind, type Term } from '../breaches.ts';
-import { fastest, remarksOn, tidy, type Edit, type Line } from './edits.ts';
+import { fastest, kindOnce, remarksOn, tidy, type Edit, type Line } from './edits.ts';
 
 const EDITED = 'Your edits';
 /** What a part of the game needs said about it. */
@@ -129,9 +129,10 @@ function editorOf(line: Line, edit: Edit | undefined): HTMLElement {
   const tell = () => {
     const to = tidy(words.value);
     const count = wordList(to).length;
-    const most = MOST[line.kind];
+    const kind = kindOnce(line, to);
+    const most = MOST[kind];
     // Past the most, a remark says so.
-    const held = line.kind && count <= most ? [element('li', { class: 'length' }, [`${count} of ${most} words`])] : [];
+    const held = kind && count <= most ? [element('li', { class: 'length' }, [`${count} of ${most} words`])] : [];
     const found = to === line.text ? [] : remarksOn(line, to, terms, quickest);
     remarks.replaceChildren(...held, ...found.map((each) => element('li', {}, [each])));
   };

@@ -3,6 +3,7 @@ import type { ArmoryState, BladeState } from '../platform/armory.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { BladeCut, FlickerState, Rank, SoldierState } from '../rules/enemies.ts';
 import type { HoldState, IntroFile, LandState, MissionState, RackState, RescueState } from '../rules/mission.ts';
+import type { MotorState } from '../rules/vehicles.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
 // one part the rules do not make: they send a burst, and the page makes its particles (`scene/burst.ts`).
@@ -38,7 +39,10 @@ export type Step =
   | 'pad'
   | 'siege'
   | 'strafe'
-  | 'extract'
+  | 'repair'
+  | 'chase'
+  | 'tank'
+  | 'axis'
   | 'transit'
   | 'commission'
   | 'boarding'
@@ -295,7 +299,7 @@ export interface Site {
 }
 
 /** The run, as the drawing reads it. */
-export interface Run {
+export interface Run extends MotorState {
   rack?: RackState;
   land?: LandState;
   hold?: HoldState;

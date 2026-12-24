@@ -45,12 +45,16 @@ const letters = (text: string) => text.replace(/\*[^*]*\*/g, '').length;
 export const fastest = (lines: readonly Line[]): number =>
   Math.max(0, ...lines.map(({ text, seconds, who }) => (seconds && who !== 'Sound' ? letters(text) / seconds : 0)));
 
+/** What a line is once it says `to`: a spoken line is a bark when it ends in a shout. */
+export const kindOnce = ({ kind }: Line, to: string): Kind =>
+  kind === 'line' || kind === 'bark' ? (to.endsWith('!') ? 'bark' : 'line') : kind;
+
 /** What the owner should know of an edit: the laws on text it breaks, a value it loses, a line too long for its time.
  *  None of it stops a save. */
 export function remarksOn(line: Line, to: string, terms: readonly Term[], quickest: number): string[] {
   if (!to) return ['Empty: Claude will take this line out of the game.'];
   const values = (text: string) => (text.match(/\{\w*\}/g) ?? []).sort().join();
-  const found = breaches({ text: to, kind: line.kind }, terms).map(
+  const found = breaches({ text: to, kind: kindOnce(line, to) }, terms).map(
     (each) => each.charAt(0).toUpperCase() + each.slice(1),
   );
   if (values(to) !== values(line.text)) found.push('Keep each {}: the game fills it in');

@@ -151,5 +151,7 @@ test('an edit is told what it breaks, loses or cannot be said in time', () => {
   assert.match(told('Get yourself over to {} now.').join(), /more time/);
   assert.match(told('Go to {} — now.').join(), /A dash/);
   assert.match(told('').join(), /take this line out/);
+  assert.match(told('Go to {} now. Run and never look back!').join(), /a bark holds 5/, 'a shout, once it ends as one');
+  assert.deepEqual(remarksOn({ ...line, kind: 'bark', text: 'Run!' }, 'Run now, and do not look back.', [], 10), []);
   assert.equal(tidy(' Don\'t  say "go". '), 'Don’t say “go”.');
 });

@@ -198,7 +198,7 @@ export function facade(which: number): OffscreenCanvas {
 // Indexed dither replaces transparency, preserving hard pixel edges for
 // smoke behind actors. The sheets are generated once, no network textures.
 const smoke = new Map<number, OffscreenCanvas>();
-/** One of the five 80×48 smoke sheets, painted on first use. */
+/** One of the six 80×48 smoke sheets, painted on first use. */
 export function wisp(index: number): OffscreenCanvas {
   if (smoke.has(index)) return smoke.get(index)!;
   const canvas = rgba(80, 48),
@@ -210,6 +210,8 @@ export function wisp(index: number): OffscreenCanvas {
     [116, 94, 77, 0.59],
     [178, 125, 86, 0.52],
     [32, 30, 33, 0.81],
+    // Dry dirt off a road.
+    [101, 90, 71, 0.62],
   ][index]! as [number, number, number, number];
   let v = 3412;
   const roll = (): number => (v = (Math.imul(v, 1664525) + 1013904223) >>> 0) / 4294967296;

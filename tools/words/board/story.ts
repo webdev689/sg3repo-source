@@ -117,10 +117,31 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
       { from: 'dialogue/scenes.siege' },
       { from: 'dialogue/scenes.strafe', when: 'Away from the ring' },
       { from: 'dialogue/OrbitDialogue.read.strafe', when: 'At the ring' },
-      { from: 'dialogue/scenes.extract', when: 'Away from the ring' },
-      { from: 'dialogue/OrbitDialogue.read.extract', when: 'At the ring' },
     ],
   ],
+  [
+    'Mending the Panther',
+    [
+      { from: 'finale/enter_finale', nth: [1] },
+      { from: 'finale/repair_beats', nth: [1] },
+      { from: 'finale/pick_up_tool' },
+      { from: 'finale/repair_beats', nth: [2, 3] },
+      { from: 'finale/repair_beats', nth: [4], when: 'Riflemen at the fence' },
+      { from: 'finale/repair_beats', nth: [5] },
+    ],
+  ],
+  [
+    'The chase',
+    [
+      { from: 'finale/enter_finale', nth: [2] },
+      { from: 'finale/chase_beats', nth: [1], who: 'Moss', when: 'One Panther' },
+      { from: 'finale/chase_beats', nth: [4], when: 'You have not fired yet' },
+      { from: 'finale/chase_beats', nth: [2], who: 'Moss', when: 'Two Panthers' },
+      { from: 'finale/chase_beats', nth: [3], who: 'Adair', when: 'Three Panthers' },
+    ],
+  ],
+  ['The Meerkat', [{ from: 'finale/enter_finale', nth: [3] }, { from: 'finale/tank_beats' }]],
+  ['The second ring', [{ from: 'finale/' }]],
   [
     'The debrief on the Iron Vow',
     [

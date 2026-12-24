@@ -61,7 +61,6 @@ const scenes: Partial<Record<Step, readonly Cue[]>> = {
     [21, 22.8, 'Venn', 'Guns on the ring!'],
   ],
   strafe: [[0.27, 3.8, 'Venn', 'Fletcher’s on them. Get back to the ring.']],
-  extract: [[0, 4.35, 'Venn', 'Ring’s live. Step in and key the transmat.']],
 };
 
 // The Venn performance and the tag reader share the 4.3 s mark. The last
@@ -187,8 +186,7 @@ export class OrbitDialogue {
       this.guarded = false;
       // A recorder command can span adjoining rooms. Keep an interrupted tag
       // muted until the original receipt expires, even on that boundary.
-      this.atRing =
-        (step === 'strafe' || step === 'extract') && !!run.p && Math.hypot(run.p.x, run.p.z - ringZ) < ringRadius(step);
+      this.atRing = step === 'strafe' && !!run.p && Math.hypot(run.p.x, run.p.z - ringZ) < ringRadius(step);
       this.mask = 0;
       this.passage = new PassageDialogue();
       this.copy = null;
@@ -267,6 +265,9 @@ export class OrbitDialogue {
     } else if (step === 'survivors' && note?.who === 'Venn' && run.host?.some((foe) => foe.flicker)) {
       // The gallery warning follows first contact, independent of passage briefings.
       if (t >= note.born && t < note.end) line = note;
+    } else if (step === 'repair' || step === 'chase' || step === 'tank' || step === 'axis') {
+      // From here the rules speak every line, as the beats they belong to come round.
+      line = note;
     } else if (step === 'boss') {
       if (note) {
         line = note.text === 'There! The chest is open.' ? { ...note, text: 'Chest’s open. Hit it now!' } : note;
@@ -299,8 +300,6 @@ export class OrbitDialogue {
       line = at(run, 1.2, 3.95, 'Venn', 'Through the ring. Keep the Gatling up.');
     } else if (this.atRing && step === 'strafe') {
       line = at(run, 0.27, 3.8, 'Venn', 'Fletcher’s overhead. Hold at the ring.');
-    } else if (this.atRing && step === 'extract') {
-      line = at(run, 0, 4.35, 'Venn', 'Ring’s live. Key the transmat. I’ve got you.');
     } else if (approach) {
       line = approach;
     } else {
@@ -354,5 +353,8 @@ export function originalCall(run: MissionState, event: MissionEvent): boolean {
   if (event.kind === 'announce' && event.text.startsWith('Visor · ')) return true;
   if (run.profile?.practice || run.profile?.drill) return false;
   if (event.kind === 'fx') return event.name === 'comm';
-  return event.kind === 'announce' && /^(?:Venn|Sound|Suit|N\. ILES|S\. OKAFOR|A\. REYES) · /.test(event.text);
+  return (
+    event.kind === 'announce' &&
+    /^(?:Venn|Kovac|Adair|Moss|Sound|Suit|N\. ILES|S\. OKAFOR|A\. REYES) · /.test(event.text)
+  );
 }

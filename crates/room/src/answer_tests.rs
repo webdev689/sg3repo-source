@@ -157,7 +157,7 @@ fn the_room_and_page_agree_on_hales_rescue_and_keep_the_completed_search() {
 #[test]
 fn only_the_extracting_pilots_save_receives_their_field_haul() {
     // A legacy save can contain a plate stack. Keep its data separate from every active pickup.
-    let saved = r#"{"version":3,"alias":"Kestrel","save":"extract","starter":"Crimson",
+    let saved = r#"{"version":3,"alias":"Kestrel","save":"axis","starter":"Crimson",
         "haul":{"bank":{"credits":15},"field":{"credits":22,"alloy":6,"plate":[0,0,1,0,0],"medkit":[0,1,0,0,0]},
         "claims":[1]}}"#;
     let (mut room, pilot, mut page) = alone(Some(saved));
@@ -166,10 +166,7 @@ fn only_the_extracting_pilots_save_receives_their_field_haul() {
     for _ in 0..300 {
         let input = match page.run.step {
             Step::Title => doing(&[Act::Begin]),
-            Step::Extract => mission::Input {
-                held: mission::Held { z: 1., ..mission::Held::default() },
-                ..doing(&[Act::Command(Command::Use)])
-            },
+            Step::Axis => doing(&[Act::Command(Command::Skip)]),
             Step::Meeting => break,
             _ => doing(&[]),
         };
