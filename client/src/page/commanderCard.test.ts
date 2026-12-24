@@ -57,3 +57,13 @@ test('an unverified background never creates membership and old local command re
   const hidden = pausedCard({ ...profile, pledge: 'Dorset', anonymous: true }, freshPrefs(false), false, null, crew);
   assert.doesNotMatch(hidden, /Dorset Consortium|ccCard|Starfarer roster/);
 });
+
+test('the Credits show as unknown until the accounts say the crew, never as all that was ever earned', () => {
+  const profile = pausedAt('orbit', { context: 'vessel', pledge: 'Dorset', online: true });
+  const empty = { credits: 0, alloy: 0, plate: [], medkit: [] };
+  const run = { ...profile, haul: { bank: { ...empty, credits: 426, alloy: 17 }, field: empty } };
+  const card = (said: boolean) => pausedCard(run, freshPrefs(false), false, null, null, undefined, undefined, said);
+  assert.match(card(true), /Credits <b>426/);
+  assert.match(card(false), /Credits <b><span aria-label="Unavailable">—/);
+  assert.match(card(false), /Alloy <b>17/);
+});

@@ -105,6 +105,7 @@ export function shellAt(step: Step, fields: Partial<FieldRun> = {}, online = tru
           },
       askAccount: ({ does }) => asked.push(`account ${does}`),
       rejoin: () => asked.push('rejoin'),
+      settled: () => true,
       land: () => asked.push('land'),
       arms: (skin) => asked.push(`arms ${skin}`),
     },

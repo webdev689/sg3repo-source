@@ -123,7 +123,10 @@ test('a file the accounts could not keep is tried again until they do, and a joi
   let down = true;
   let tries = 0;
   Object.assign(saves, {
-    keep: (whose: Signed, file: string) => (tries++, down ? Promise.reject(new Error('down')) : keep(whose, file)),
+    keep: (whose: Signed, file: string, first: boolean) => (
+      tries++,
+      down ? Promise.reject(new Error('down')) : keep(whose, file, first)
+    ),
   });
   const { host, clock } = hosted(undefined, undefined, saves);
   const page = await joined(host, '203.0.113.9', 'same');
@@ -200,4 +203,31 @@ test("each slot of an account has its own file: one commander's run is never mad
   assert.deepEqual(second.closed, CLOSES.elsewhere, 'one account still plays once in a room');
   assert.equal(first.welcome().saved, null);
   assert.deepEqual([...saves.files.keys()], ['same#1']);
+});
+
+test('a commander deleted while their room still plays them is not kept again', async (t) => {
+  t.mock.method(console, 'error', () => undefined);
+  const { door, saving } = savingDoor();
+  const saves = new SavesForTests();
+  const { host, clock } = hosted(undefined, door, saves);
+  const page = await joined(host, '203.0.113.9', 'same');
+  const save = async (file: string) => {
+    saving(file);
+    clock.advance(KEEP_APART_MS);
+    await settled();
+    clock.advance(KEEP_APART_MS);
+    await settled();
+  };
+  await save('"new"');
+  await save('"played on"');
+  assert.deepEqual([...saves.files.values()], ['"played on"']);
+  saves.files.clear();
+  await save('"back again"');
+  host.closed(page);
+  await settled();
+  assert.equal(saves.files.size, 0);
+  const anew = await joined(host, '203.0.113.9', 'same');
+  assert.equal(anew.welcome().saved, null);
+  await save('"another"');
+  assert.deepEqual([...saves.files.values()], ['"another"'], 'and the next in their place is');
 });

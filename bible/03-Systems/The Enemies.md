@@ -45,11 +45,13 @@ A rank scales a type from its Minor (`rank.rs`). The types come only in the rank
 | Boss | its own | ×1 | the vault's meter |
 
 A bar shows over an enemy within 6° of the sight, or hit in the last 6 seconds, up to 60 m and never through a wall.
-A Lesser drops nothing. A Major, Elite or Miniboss drops twice the credits.
+A Lesser drops nothing. A Major, Elite or Miniboss drops twice the credits. No enemy drops Alloy
+([[Alloy Is Found Only on Missions, by Hand]]).
 
 In the intro, a kill that would drop nothing leaves an ammo case 8 times in 100, so about one Light soldier in 22 and
-one Heavy in 57 does ([[Enemies in the Intro Rarely Drop Ammo]]). Walking over it adds a quarter of the primary's full
-reserve; with a full reserve it stays where it lies. A mission sets its own chance (`ammo_drops` in `stage.rs`).
+one Heavy in 57 does ([[Enemies in the Intro Rarely Drop Ammo]]). The kills that once left Alloy never do. Walking over
+it adds a quarter of the primary's full reserve; with a full reserve it stays where it lies. A mission sets its own
+chance (`ammo_drops` in `stage.rs`).
 
 ### Soldiers
 

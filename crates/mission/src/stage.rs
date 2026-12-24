@@ -19,7 +19,7 @@ pub struct Stage {
     /// The player's own frag spares them.
     pub spares_player: bool,
     /// Kills that drop a set kind of item, not a rolled one: by the kill's place in the checkpoint's order, the
-    /// lane of what it drops (0 credits, 1 alloy, 2 a chance of a medkit).
+    /// lane of what it drops (0 credits, 1 nothing, 2 a chance of a medkit).
     pub set_drops: &'static [(u32, usize)],
     /// Of a hundred kills that drop nothing else, how many leave ammo for the primary.
     pub ammo_drops: u32,

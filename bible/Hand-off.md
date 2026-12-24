@@ -77,7 +77,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **The large screen by the hangar is the ship's whole management** ([[The Vessel's Stations]]): three tabs that rename
   and paint the vessel, rank up its ordnance, and upgrade its bays, drives and bridge in three levels each, for Alloy
-  ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
+  ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]). It, the console, the market and the saves
+  were audited on 24 December, and what was found is fixed.
+- **What a commander earns and spends is measured and written down** ([[The Economy]]): the intro pays about 435
+  Credits, and nothing pays after it until missions do, as [[Missions Pay as Helldivers 2's Do]] settles.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -91,23 +94,33 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **The vessel's console and screen, what is left**
   ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]): missions that issue the weapon a Starfarer was
-  handed at the crew console, commander mastery, the hangar's own vehicles, and missions that pay Alloy
-  ([[What the Vessel Unlocks and Upgrades]]). Each new piece of ordnance takes a row in the rules and one on the
-  screen ([[The Vessel's Stations]]).
+  handed at the crew console, commander mastery, and the hangar's own vehicles
+  ([[What the Vessel Unlocks and Upgrades]]). Each new piece of ordnance takes a row in the rules and one on the screen
+  ([[The Vessel's Stations]]).
+- **What missions pay** ([[Missions Pay as Helldivers 2's Do]]), once missions are in the game: Credits by difficulty,
+  Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change.
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
-  and chose airstrikes next, starting with Strike ([[Airstrikes Are Developed Next, Starting With Strike]]). Strike is
-  on its private page, the Fletcher drops it, and every detail there goes into the game
-  ([[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]] is the list to check against, and
-  [[What Strike Still Needs Settled]] what has to be built). Strafe, the second airstrike, is on its own private page
-  and the owner has yet to say how it plays ([[Strafe Is the Second Airstrike, a Rapid Gun Run]],
-  [[What Strafe Still Needs Settled]]). The owner then moved on to what the player carries: the Ordnance Pack, which
-  alone refills ordnance weapons, and the Flamethrower are on one private page for the owner to try
+  and chose airstrikes next, starting with the Artillery Strike
+  ([[Airstrikes Are Developed Next, Starting With the Artillery Strike]]). The Artillery Strike is on its private page,
+  the Fletcher drops it, and every detail there goes into the game
+  ([[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]] is the list to check against, and
+  [[What the Artillery Strike Still Needs Settled]] what has to be built). The Strafing Run, the second airstrike, is on
+  its own private page and the owner has yet to say how it plays
+  ([[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]], [[What the Strafing Run Still Needs Settled]]). The
+  owner then moved on to what the player carries: the Ordnance Pack, which alone refills ordnance weapons, and the
+  Flamethrower are on one private page, and the owner approved the Flamethrower
   ([[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
-  [[What the Flamethrower Still Needs Settled]]). The Panther and the Meerkat are in the intro's finale, though no
-  player calls one down or drives one yet; none of the others is in the game. How they go in is talked through once all
-  are developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to be built
-  for it, and [[Vehicles Come Down From Orbit as the Meerkat Does]].
+  [[What the Flamethrower Still Needs Settled]]). The Lobber, a grenade launcher, came next: it is on its own private
+  page, approved with both its fuses, its reload since put right for the owner to see
+  ([[The Lobber Is an Ordnance Weapon, in Full Detail]], [[What the Lobber Still Needs Settled]]). The owner had both
+  weapons gone over from outside, and every later one follows [[Weapon Perspective]]. The Tactical Beam, the third
+  strike, fired by the player's own vessel, came after them: it is on its own private page for the owner to try
+  ([[The Tactical Beam Comes From Your Own Vessel and Follows Enemies]],
+  [[What the Tactical Beam Still Needs Settled]]). The Panther and the Meerkat are in
+  the intro's finale, though no player calls one down or drives one yet; none of the others is in the game. How they go
+  in is talked through once all are developed: [[What the Meerkat Still Needs Settled]] has what the game already
+  answers and what has to be built for it, and [[Vehicles Come Down From Orbit as the Meerkat Does]].
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was

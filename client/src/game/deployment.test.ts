@@ -62,7 +62,7 @@ test('the soldier of the file lands as deployed, and a player with none lands ar
   assert.equal(landed({ version: 3, alias: 'New', save: 'survey', starter: '' }).first.run.gun, 'Crimson');
 });
 
-const PLAYED = { storable: true, online: false, discord: false, touch: false, pad: false };
+const PLAYED = { storable: true, online: false, discord: false, settled: true, touch: false, pad: false };
 
 test('a soldier who falls can go again on whole ground, and leaving ends it', () => {
   const { mission, first } = landed();

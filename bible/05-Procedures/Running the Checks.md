@@ -52,14 +52,14 @@ it passes ([[Deploying]]).
   failure, never passed over, and so is a bitwise operator beside another unparenthesised, which naga accepts and
   Chrome's Tint refuses.
 - `npm run crawl`: the moving pixels ([[GPU Drawing]]). The game's own renderers draw the passage, the bridge with
-  others' vessels in its windows, the wreck with a figure in it, the finale's road before and after the Axis, Sol
-  Court, the galaxy chart and a person of the 2D layer in a headless Chrome, the eye moving by an eighth of a pixel at a
-  time. It fails where more of a scene pops than `LIMITS` in `tools/crawl/run.ts` allows, a
-  pop being a change of more than 72 of 255 in one step, or where a scene is one flat colour, as nothing of it drew.
-  Pictures of plates and seams stand in for the art, which is not in git, and Chrome's software GPU draws, so it takes
-  about 15 seconds and needs no graphics card. Each scene and its pops are left in `target/crawl/` as pictures. It
-  needs Chrome, found where it is usually installed or named in `CHROME`, and fails without it. A new renderer gets a
-  scene of its own.
+  others' vessels in its windows, the wreck with a figure in it, the end wall of each of its bays, the finale's road
+  before and after the Axis, Sol Court, the galaxy chart and a person of the 2D layer in a headless Chrome, the eye
+  moving by an eighth of a pixel at a time. It fails where more of a scene pops than `LIMITS` in `tools/crawl/run.ts`
+  allows, a pop being a change of more than 72 of 255 in one step, or where a scene is one flat colour, as nothing of
+  it drew. Pictures of plates and seams stand in for the art, which is not in git, and Chrome's software GPU draws, so
+  it takes about 15 seconds and needs no graphics card. Each scene and its pops are left in `target/crawl/` as
+  pictures. It needs Chrome, found where it is usually installed or named in `CHROME`, and fails without it. A new
+  renderer gets a scene of its own.
 - `cargo xtask decisions`: the owner's decisions over the files a change touches, read before making it. A changed
   file leads to each note whose `code:` names it, and that note to the decisions it links.
 

@@ -24,6 +24,8 @@ export interface ShellOut {
   askAccount?(ask: AccountAsk): void;
   /** Joins the room again, for the file of the account signed in to or the commander chosen. */
   rejoin(): void;
+  /** Whether the room has answered for all the player asked of it. */
+  settled(): boolean;
   /** Readies the first-person arms in the skin `skin`, by its number in the crew's skins, or the bionic hand. */
   arms(skin: number | 'Bionic'): void;
 }

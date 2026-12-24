@@ -16,6 +16,8 @@ owner talks integration through ([[Each Ordnance Is Developed Before Any Is Inte
 - **Squadmates**: whether it burns them as it burns the player.
 - **The Ordnance Pack**: how many can be called in a mission, whether it is worn with the Boost Pack or in its place,
   whether a squadmate can take a refill from it, and what one refill gives the Gatling.
+- **Guns that tilt**: whether every soldier's gun points up and down with their aim, as the Flamethrower's and the
+  Lobber's now do on their pages. In the game every gun stays level ([[Weapon Perspective]]).
 
 ## What the game already has
 
@@ -37,12 +39,13 @@ owner talks integration through ([[Each Ordnance Is Developed Before Any Is Inte
 - **Fuel, tanks and refills**: the Gatling has one magazine and no spares, so the rules have nowhere to keep them.
 - **The fire's look**: a jet whose pieces are merged into one body of heat before it is coloured, so no seams show,
   pixel fire that stands in the world, its light on everything near, the shimmer, the smoke, and the scorched ground
-  ([[What Strike Still Needs Settled]] needs the smoke and the scorch too).
+  ([[What the Artillery Strike Still Needs Settled]] needs the smoke and the scorch too).
 - **The soldier with it**: the Flamethrower as a sixth gun in `tools/stargrim/derive_field.py`, from the page's drawings
   in `model/soldier/`: a steady burn in place of the Gatling's burst, and a tank change he can walk through, which the
   Gatling does not have. `tools/stargrim/derive_travel.py` still has to draw him jumping, sliding, and with it slung on
   his back: the page keeps the plain carry for those. The Ordnance Pack goes beside the Boost Pack in
-  `client/src/mission/crew/rack.ts`.
+  `client/src/mission/crew/rack.ts`. The side he is drawn from, the barrel's line and the tilt are in
+  [[Weapon Perspective]].
 - **The barrel's line on a squarer screen.** On a screen narrower than 16∶9 the game stands a gun at the hip on the
   bottom edge (`ironView` in `client/src/mission/arms/kick.ts`), so its barrel points below the reticle. A rifle's shot
   does not show it, but a jet of fire does: it leaves to the right of the barrel. The Flamethrower has to stand so that

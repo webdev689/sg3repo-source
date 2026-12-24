@@ -257,11 +257,11 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 }
 @media(orientation:landscape) and (max-height:450px),(orientation:portrait) and (max-height:calc(56.25vw + 450px)){
  #panel.creator #registry .at-pattern{grid-template-columns:72px 38px 1fr 38px;min-height:44px}
- #registry .at-pattern>span{grid-area:1/1;align-self:end}
- #registry .at-pattern output{grid-area:2/1;align-self:start;text-align:left}
- #registry .at-pattern .l{grid-area:1/2/3/3}
- #registry .at-pattern .r{grid-area:1/4/3/5}
- #registry .at-pattern .chips{grid-area:1/3/3/4;margin:0}
+ #panel.creator #registry .at-pattern>span{grid-area:1/1;align-self:end}
+ #panel.creator #registry .at-pattern output{grid-area:2/1;align-self:start;text-align:left}
+ #panel.creator #registry .at-pattern .l{grid-area:1/2/3/3}
+ #panel.creator #registry .at-pattern .r{grid-area:1/4/3/5}
+ #panel.creator #registry .at-pattern .chips{grid-area:1/3/3/4;margin:0}
  #panel.view-commission .lead{margin-bottom:4px}
 }
 @media(orientation:portrait) and (min-height:760px) and (max-width:620px){

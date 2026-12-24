@@ -46,7 +46,7 @@ test('market stalls use the staffed conversation view and the Armory never prese
 
 test('the counter says where a purchase went, and when an outfit can be worn', () => {
   const board = browse('tailor', 0);
-  const [outfit, glyph] = board.items.map(({ item }) => bought(item, board));
+  const [outfit, glyph] = board.items.map(({ item }) => bought(item));
   assert.match(outfit!, /added to your wardrobe\. You can wear it the next time you play\.$/);
   assert.match(glyph!, /added to your banner collection\.$/);
 });
@@ -135,15 +135,14 @@ test(
           assert.match(details, /Sights/);
           assert.match(details, /class="sfIntrinsic"/);
           assert.doesNotMatch(details, /data-pay|id="mkBuy"|id="sfItemCard"/);
-          if (variant < 8) {
-            assert.match(details, /class="sfLevelTrack"/);
-            assert.match(details, /0 \/ 100 XP/);
-            assert.match(details, /Common weapons have no perk slots/);
-          } else assert.doesNotMatch(details, /sfLevelTrack|sfAdvance/);
+          assert.match(details, /class="sfLevelTrack"/);
+          assert.match(details, /0 \/ 100 XP/);
+          assert.match(details, /Common weapons have no perk slots/);
           assert.doesNotMatch(rack, /background-image:none/);
           const order = orderSummary('armory', offer, board, book);
           assert.ok(order.includes(name + ' · ' + book.types[variant]!.name));
-          assert.ok(order.includes(variant >= 8 ? 'personal collection' : 'crew armory'));
+          assert.ok(order.includes('crew armory'));
+          assert.doesNotMatch(order, /No mission draws/);
           seen.add(variant);
         }
       }

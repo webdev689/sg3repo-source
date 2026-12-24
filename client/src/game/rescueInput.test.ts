@@ -41,6 +41,7 @@ function start() {
       commanders: noCommanders,
       account: null,
       rejoin() {},
+      settled: () => true,
       arms() {},
     },
     { ...options, volume: 0.78, sens: 1, saver: false },

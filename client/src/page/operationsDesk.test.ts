@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
+import { marketKey } from '../../../shared/crew/market.ts';
+import { marketDesk } from '../../../shared/crew/marketDesk.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { OperationsMenu } from '../platform/operations.ts';
 import type { Menus } from './menu.ts';
@@ -8,6 +11,7 @@ import { BUY_MS, OperationsDesk } from './operationsDesk.ts';
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 5, modules: 0, ordnance: {} },
   ...{ bank: { credits: 0, alloy: 17, shards: 0 }, touch: false, pad: false },
+  ...{ commander: 'Rook', online: false, settled: true },
 };
 
 // Node has no such class.
@@ -16,8 +20,10 @@ const MENU: OperationsMenu = {
   disconnect() {}
 };
 
+const noCrew = () => ({ getItem: () => null, setItem() {} });
+
 /** The desk open over stand-ins for the parts of the page it asks for, each made the first time it is asked for. */
-function open(menu = MENU) {
+function open(menu = MENU, crew: () => Pick<Storage, 'getItem' | 'setItem'> = noCrew) {
   const chosen: Choice[] = [];
   const windows: unknown[] = [];
   const parts = new Map<string, Record<string, unknown>>();
@@ -48,8 +54,13 @@ function open(menu = MENU) {
   const menus = {
     ...{ page, part, prefs: { steady: true }, choose: (choice: Choice) => chosen.push(choice) },
     click: (id: string, act: () => void) => clicks.set(id, act),
+    crewBook: () => ({
+      ...{ open: crew, ask: () => Promise.resolve() },
+      watch: (heard: () => void) => ((heardCrew = heard), () => (heardCrew = undefined)),
+    }),
     panel: { querySelector: (asked: string) => part(asked.replace('#', '')), querySelectorAll: () => [] },
   } as unknown as Menus;
+  let heardCrew: (() => void) | undefined;
   const desk = new OperationsDesk(menus, menu, (window) => windows.push(window));
   const asked = () => chosen.filter(({ kind }) => !['refit', 'click'].includes(kind));
   const said = () => part('opSaid')['textContent'];
@@ -65,7 +76,7 @@ function open(menu = MENU) {
     part('hullName')['value'] = name;
     clicks.get('rlivery')!();
   };
-  return { desk, chosen, windows, asked, said, hold, type, part, clicks };
+  return { desk, chosen, windows, asked, said, hold, type, part, clicks, heard: () => heardCrew?.() };
 }
 test('the button buys once it is held to its end, once a hold, and answers when the game does', () => {
   const { desk, asked, said, hold } = open();
@@ -118,6 +129,7 @@ test('a purchase the game never answers is said, and what cannot be bought is ne
   assert.equal(lost.said(), 'Nothing changed, so try once more.');
   lost.desk.update({ ...MENU, modules: 1, bank: { ...MENU.bank, alloy: 11 } });
   assert.match(String(lost.part('opDetail')['innerHTML']), /Fitted/, 'and an answer that comes late is still shown');
+  assert.equal(lost.said(), 'Bays I is fitted.', 'and said');
   const poor = open({ ...MENU, bank: { ...MENU.bank, alloy: 5 } });
   poor.desk.turn(-1);
   poor.hold(0, BUY_MS * 2);
@@ -156,4 +168,57 @@ test('the ship is shown as it is tried, in a window handed over once and taken b
   assert.deepEqual(chosen.at(-1), { ...paint, part: 'bays', modules: 2 }, 'with the level picked, and the paint kept');
   desk.dispose();
   assert.deepEqual(windows, [{ canvas: 'canvas', width: 1440, height: 432 }, null]);
+});
+
+test('online, a purchase is fitted once the room has it, and one the room never got is said to be unsure', () => {
+  const { desk, said, hold } = open();
+  desk.turn(-1);
+  hold(0, BUY_MS);
+  const guessed = { ...MENU, modules: 1, bank: { ...MENU.bank, alloy: 11 } };
+  desk.update({ ...guessed, settled: false });
+  assert.doesNotMatch(String(said()), /fitted/, 'the game here only guesses it');
+  desk.frame(BUY_MS + 7000, false, false);
+  assert.equal(said(), 'The connection dropped, so this may not be saved.');
+  desk.update({ ...guessed, settled: true });
+  assert.equal(said(), 'Bays I is fitted.');
+});
+
+test('a name is unsaved from its first letter, however soon the player leaves', () => {
+  const { desk, part, asked, said } = open();
+  part('hullName')['value'] = 'Rook';
+  (part('hullName')['oninput'] as () => void)();
+  desk.back();
+  assert.deepEqual([asked(), said()], [[], 'Leave again to drop your unsaved changes.']);
+});
+
+test('the head shows the Credits left, a dash until the crew is known, and what the crew buys meanwhile', () => {
+  const kept = new Map<string, string>();
+  const bank = { credits: 426, alloy: 17, shards: 0 };
+  const crew = () => ({
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+  });
+  syncCrew(
+    crew,
+    { alias: 'Rook', faction: 'Dorset', earned: 426, survivor: { seed: 9, points: 14, kills: 3 } },
+    20_000 * 86_400_000,
+  );
+  let said = false;
+  const unsaid = () => {
+    if (said) return crew();
+    throw Error('not said yet');
+  };
+  const { desk, part, heard } = open({ ...MENU, online: true, bank }, unsaid);
+  const head = () => String(part('header')['innerHTML']);
+  assert.match(head(), /aria-label="Unavailable">—<\/span><\/b>\s*<small>Credits/);
+  assert.doesNotMatch(head(), /426/);
+  said = true;
+  heard();
+  assert.match(head(), /426/);
+  const { revision, items } = marketDesk(crew, 'Rook', 'armory', 20_000 * 86_400_000);
+  const key = marketKey(items.find(({ owned }) => !owned)!.item);
+  marketDesk(crew, 'Rook', 'armory', 20_000 * 86_400_000, { revision, key });
+  heard();
+  assert.match(head(), /326/, 'less what a gun cost');
+  desk.dispose();
 });

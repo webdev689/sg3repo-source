@@ -56,9 +56,9 @@ export class Refit {
 
   /** The parts of the file the screen shows, and what it is worked with. */
   private standing(): string {
-    const { run, padMode, touchMode } = this.shell;
+    const { run, padMode, touchMode, out } = this.shell;
     const { planet, intro, haul } = run!.profile;
-    return JSON.stringify([planet, intro, haul?.bank, padMode, touchMode]);
+    return JSON.stringify([planet, intro, haul?.bank, padMode, touchMode, out.settled()]);
   }
 
   private say(): void {

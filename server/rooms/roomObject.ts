@@ -41,7 +41,7 @@ export class RoomObject extends DurableObject<Env> {
     const accounts = this.env.ACCOUNTS;
     const saves: Saves = {
       load: ({ account, slot }) => accounts.loadSave(account, savedGame(slot)),
-      keep: ({ account, slot }, file) => accounts.keepSave(account, savedGame(slot), file),
+      keep: ({ account, slot }, file, first) => accounts.keepSave(account, savedGame(slot), file, first),
     };
     const company = companyAboard(name);
     const boarded = async (people: Present[], whose: string): Promise<string[]> => {
