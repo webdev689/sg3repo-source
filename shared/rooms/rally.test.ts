@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FieldRecord } from '../crew/fieldSources.ts';
-import { openingRecruit } from '../crew/recruitRoster.ts';
-import { fieldRecord, starfarerRecord } from '../crew/starfarer.ts';
 import { type Soldier, sayOf, toldOf } from './rally.ts';
 
 const field: FieldRecord = {
@@ -13,43 +11,22 @@ const soldier: Soldier = {
   ...{ name: 'Ada', call: 'Lark', faction: 'Jovian', seed: 7, points: 14, field },
   gun: { foundry: 'Jovian', variant: 2, sight: 0, perks: ['Momentum', 'Deadeye'] },
 };
-const say = (one: object) =>
-  sayOf(JSON.stringify({ ready: true, squad: [{ ...soldier, ...one }], brought: [], flight: null, down: null }));
-const heard = (change: object) => say({ field: { ...field, ...change } })?.squad[0]?.field;
+const say = (change: object = {}) =>
+  sayOf(JSON.stringify({ ready: true, squad: ['s1-1'], brought: [], flight: null, down: null, ...change }));
 
-test('a room hears who a soldier is and what their gun does, as their crew has them', () => {
-  assert.deepEqual(say({})?.squad, [soldier]);
-  assert.equal(say({ field: null })?.squad[0]?.field, null);
-  const recruit = starfarerRecord(openingRecruit('Mariner', { seed: 9, points: 0 }), 'Mariner')!;
-  assert.deepEqual(say({ field: fieldRecord(recruit) })?.squad[0]?.field, fieldRecord(recruit));
-});
-
-test('a page’s word that no Starfarer could be is refused whole', () => {
-  assert.equal(heard({ handling: 'C1' }), undefined, 'a trait of another kind');
-  assert.equal(heard({ conditioning: 'C9' }), undefined);
-  assert.equal(heard({ drills: ['Rescue', 'Movement'] }), undefined, 'more drills than the rank opens');
-  assert.equal(heard({ bionics: ['left arm', 'left arm'] }), undefined);
-  assert.equal(heard({ bionics: ['tail'] }), undefined);
-  assert.equal(heard({ effects: [1, 2, 3].map((n) => ({ id: `B${n}`, remaining: 1 })) }), undefined);
-  assert.equal(heard({ effects: [{ id: 'B1' }] }), undefined);
-  assert.equal(say({ gun: { ...soldier.gun, perks: ['Momentum', 'Momentum'] } }), null);
-  assert.equal(say({ gun: { ...soldier.gun, perks: 'Momentum' } }), null);
-  assert.equal(say({ field: undefined }), null, 'a page of an older build');
+test('a room hears who a commander names for their pads, and whether the mission waits for them', () => {
+  assert.deepEqual(say(), { ready: true, squad: ['s1-1'], brought: [], flight: null, down: null, paused: false });
+  assert.equal(say({ paused: true })?.paused, true);
+  assert.deepEqual(say({ squad: [] })?.squad, []);
+  for (const squad of [undefined, 's1-1', [7], [''], ['s1-1', 's1-1'], [soldier], ['a', 'b', 'c', 'd', 'e']])
+    assert.equal(say({ squad }), null, JSON.stringify(squad));
 });
 
 test('a room hears the four pieces a commander brings, and none that are not four', () => {
-  const four = ['beam', 'supply', 'strike', 'boost'].map((id) => ({ id, rank: 1 }));
-  const bring = (brought: unknown) =>
-    sayOf(JSON.stringify({ ready: true, squad: [], brought, flight: null, down: null }));
-  assert.deepEqual(bring(four)?.brought, four);
-  for (const odd of [
-    four.slice(1),
-    [...four, four[0]],
-    [...four.slice(1), { id: 'beam', rank: -1 }],
-    'beam',
-    undefined,
-  ])
-    assert.equal(bring(odd), null);
+  const four = ['beam', 'supply', 'strike', 'boost'];
+  assert.deepEqual(say({ brought: four })?.brought, four);
+  for (const brought of [four.slice(1), [...four, 'gatling'], ['beam', 'beam', 'strike', 'boost'], 'beam', undefined])
+    assert.equal(say({ brought }), null);
 });
 
 test('a soldier of the Company is told of with the words of what they have', () => {

@@ -36,6 +36,12 @@ new design.
 | With no one fit and no Credits to hire, the faction lends someone, who earns no rank | The approved build lends one to a crew with no one left, and a crew all off duty could not fly either. |
 | Drills are changed free, and a mentor chosen, at any time aboard | The approved build charges nothing and has no wait. |
 | The crew's file keeps 12 missions whole and the totals of the rest | It would grow without end. |
+| A commander alone plays their mission in a room too | Only the room's word can hurt, promote or lose a Starfarer; a page's could be changed. |
+| Leaving by the menu leaves your Starfarers behind, and the menu asks first | The [[Game Design]] prices being left behind, and quitting would otherwise save anyone from it. |
+| Your soldiers fight on for your Company when you leave, and what became of them counts as it ends | They may still be brought home. |
+| A lost link that nobody comes back from costs nobody anything | A dropped connection is not the player's choice. |
+| A mission that never began counts for nothing | Nobody had set foot on it. |
+| Where a hit landed is a roll | The rules do not say it, and the crew's injuries need it. |
 
 Left out, as the game has its own or has yet to decide them: the approved build's salvage and weapon upgrades, its free
 offers, and its pay ([[Commander Mastery and Levels Grow With Each Mission]], [[Missions Pay as Helldivers 2's Do]]).

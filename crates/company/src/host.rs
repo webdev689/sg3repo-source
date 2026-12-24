@@ -4,6 +4,7 @@
 use crate::PRINT_EVERY;
 use crate::turn::{Frame, Pen, Taken, Turn, turns};
 use alloc::collections::VecDeque;
+use alloc::string::String;
 use alloc::vec::Vec;
 use mission::land::Land;
 use mission::operation::Operation;
@@ -213,6 +214,12 @@ impl Host {
     #[must_use]
     pub fn ended(&self) -> Option<bool> {
         self.run.ended()
+    }
+
+    /// What it did to everyone on it (`Run::aftermath`).
+    #[must_use]
+    pub fn aftermath(&self) -> String {
+        self.run.aftermath()
     }
 }
 

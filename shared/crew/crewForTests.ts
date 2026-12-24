@@ -1,5 +1,5 @@
 // A crew of any size with nothing but its rules around it, and the missions it flies, for the tests of its desks.
-import { syncCrew } from './commanderCrew.ts';
+import { settleMission, syncCrew } from './commanderCrew.ts';
 import type { CrewOwner } from './crewOwner.ts';
 import { economy, type Roster } from './recruitRoster.ts';
 import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
@@ -19,7 +19,7 @@ export const sortie = (id: string, team: readonly Sent[], how: Partial<Sortie> =
   ...how,
 });
 
-/** Mariner's crew of `size`, on a page's storage: flown again with what their file says of their missions. */
+/** Mariner's crew of `size`, on a page's storage, and the missions they fly. */
 export function crewOf(size: number) {
   const kept = new Map<string, string>();
   const open = () => ({
@@ -46,7 +46,8 @@ export function crewOf(size: number) {
   };
   const fly = (sorties: readonly Sortie[], when = now) => {
     earned += sorties.reduce((sum, { credits }) => sum + credits, 0);
-    return syncCrew(open, { ...owner, earned, sorties }, when);
+    for (const each of sorties) settleMission(open, 'Mariner', each, when);
+    return syncCrew(open, { ...owner, earned }, when);
   };
   return { open, owner, crew, have, fly, kept };
 }

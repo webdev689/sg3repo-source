@@ -32,6 +32,7 @@ export interface Exports {
   company_news(): bigint;
   company_piece(from: number): bigint;
   company_ended(): number;
+  company_aftermath(): bigint;
 }
 
 /** Every export the module must have, and no other, each with its kind: the compiler holds it to `Exports`. */
@@ -59,6 +60,7 @@ const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
   company_news: 'function',
   company_piece: 'function',
   company_ended: 'function',
+  company_aftermath: 'function',
 };
 
 /** A new instance of the module, and how bytes are lent to it. */

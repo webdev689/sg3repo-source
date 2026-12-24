@@ -54,7 +54,8 @@ export interface Goer {
   readonly record: Starfarer;
   readonly gun: ArmoryChoice;
 }
-/** A Company at its pads, whoever chooses the mission first, and those still down on the last one at the end. */
+/** A Company at its pads, whoever chooses the mission first, and those still down on the last one at the end; or one
+ *  commander in none. */
 export interface BriefCompany {
   readonly mates: readonly {
     readonly name: string;
@@ -83,8 +84,9 @@ export interface BriefCompany {
   readonly flown: 'yours' | 'theirs' | null;
 }
 export interface BriefingMenu {
-  /** The player's Company musters here: what it does is told in `company`. */
+  /** A room begins the mission, which says how it stands in `company`, and whether it is the player's Company's. */
   readonly shared: boolean;
+  readonly gathered: boolean;
   /** Where the chart is set to land, empty where only whoever leads has chosen. */
   readonly world: string;
   readonly site: string;

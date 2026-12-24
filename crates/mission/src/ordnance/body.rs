@@ -6,6 +6,7 @@ use crate::json::Writer;
 use crate::maths::{hypot, max, min};
 use crate::parts::Enemy;
 use crate::run::Run;
+use crate::squad::Harm;
 use crate::tables::Kind;
 
 /// The harm a burning creature takes each second.
@@ -217,7 +218,7 @@ impl Run {
         let Brunt { shove: [x, z], singed, from, told } = self.brunt;
         if singed > 0. && self.t - told >= 0.25 {
             (self.brunt.singed, self.brunt.told) = (0., self.t);
-            self.harm(from[0], from[1], singed);
+            self.harm(from[0], from[1], singed, Harm::Fire);
         }
         if hypot(&[x, z]) < 0.05 {
             self.brunt.shove = [0.; 2];

@@ -26,7 +26,8 @@ interface Parts {
   readonly options: () => MissionOptions;
   /** The landing site set on the galaxy table's chart. */
   readonly landing: () => ConsoleView['landing'];
-  /** The Company's room, and whether the player is in a Company now, aboard its leader's vessel. */
+  /** The room their missions begin in, null with no server, and whether the player is in a Company now, aboard its
+   *  leader's vessel, whose room it is then. */
   readonly squad: SquadLink | null;
   readonly gathered: () => boolean;
   /** What the player reads of that room. */
@@ -45,9 +46,8 @@ export class Expedition {
   constructor(parts: Parts) {
     const { platform, shell, guns, load, landing, gathered } = parts;
     this.parts = parts;
-    const squad = () => (gathered() ? parts.squad : null);
     this.route = new MissionRoute(platform, load);
-    this.briefing = new Briefing(platform, guns, squad, ({ world, site }, begin) => {
+    this.briefing = new Briefing(platform, guns, parts, ({ world, site }, begin) => {
       shell.resetInput();
       shell.bindings = platform.pad?.pressed ?? [];
       this.route.cross(`Transmitting to ${world}, ${site}.`, () => {
@@ -55,7 +55,7 @@ export class Expedition {
         parts.landed(first, first.odds);
       });
     });
-    const bound = () => landing() ?? (squad() ? 'company' : undefined);
+    const bound = () => landing() ?? (gathered() ? 'company' : undefined);
     this.pads = new TransmatPads(platform, ARMORY, bound, this.route, () => this.briefing.open(shell, landing()));
   }
 
@@ -81,7 +81,7 @@ export class Expedition {
     return next;
   }
 
-  /** Each frame: the Company's room is heard as long as the player is at its pads or on its mission. */
+  /** Each frame: the room is heard as long as the player is at its pads or on its mission. */
   frame() {
     const { squad, line } = this.parts;
     squad?.frame();
@@ -100,7 +100,10 @@ export class Expedition {
   }
 
   shown(hidden: boolean) {
-    if (hidden) this.briefing.hidden(this.parts.shell);
+    if (!hidden) return;
+    this.briefing.hidden(this.parts.shell);
+    // No tick may come to say it while the page is hidden, and the next goes by the menu again.
+    if (this.mission?.play.company?.names.length === 1) this.parts.squad?.pauses(true);
   }
 
   /** Off any mission and out of the briefing at once: another commander is played. */

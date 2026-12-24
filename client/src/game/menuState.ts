@@ -202,6 +202,7 @@ export function pausedOf(
     ...(intake && { intake }),
     ...(missionOf(run) && { place: run.hold ? 'Walled place' : 'Open country' }),
     ...(run.company && { shared: true as const }),
+    ...(run.company?.names.length === 1 && { alone: true as const }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
     ...(stageOf(run.step).transmat === 'cut' && { transmat: yardGuide(run, played.touch, played.pad) }),

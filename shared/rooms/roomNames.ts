@@ -23,6 +23,8 @@ export const vesselRoom = (company: string): string => `${VESSEL}-${company}`;
  *  deck is. */
 export const MISSION = 'mission';
 export const missionRoom = (company: string): string => `${MISSION}-${company}`;
+/** The same for a commander in no Company, named after their account as their own run is. */
+export const soloRoom = (account: string): string => `solo-${account}`;
 
 /** The game a room keeps each commander's file for, as the accounts name it, and as the game's own store keys it when
  *  it plays alone: The Hollow Orbit, as its third version saves it. */

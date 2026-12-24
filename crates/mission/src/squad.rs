@@ -22,9 +22,12 @@ mod company;
 mod mind;
 mod prey;
 mod state;
+mod toll;
 
 pub use company::{Commander, Manifest, Place, SEATS, Whom, Word};
 pub use state::Kits;
+pub(crate) use toll::Harm;
+use toll::Toll;
 
 use aid::Hand;
 use company::{Company, Own};
@@ -178,6 +181,8 @@ pub struct Squad {
     heading: [f64; MOST + 1],
     /// Until when they shoot at whatever they see, not only at what comes at them.
     hot: f64,
+    /// What the mission did to each, by pad.
+    tolls: [Toll; MOST + 1],
     random: Random,
 }
 
@@ -260,6 +265,7 @@ impl Run {
             said: None,
             heading: [me.yaw; MOST + 1],
             hot: 0.,
+            tolls: [Toll::default(); MOST + 1],
             random: Random { state: self.random.state ^ 0x51ed_270b },
         }));
     }
@@ -414,6 +420,7 @@ impl Run {
         (mate.body.vx, mate.body.vz, mate.sprint) = (0., 0., false);
         let (slot, x, z) = (mate.slot, mate.body.x, mate.body.z);
         squad.say(t, slot, "down");
+        squad.downed(slot);
         self.enemy_sound("down", x, z);
         if self.soldiers().iter().all(|(_, up)| !up) {
             self.wipe();
@@ -424,6 +431,9 @@ impl Run {
     pub(crate) fn drop_player(&mut self) {
         self.blade = crate::blade::Blade::default();
         let t = self.t;
+        if let Some(squad) = &mut self.squad {
+            squad.downed(squad.me);
+        }
         match self.squad.as_mut().filter(|squad| squad.mates.iter().any(Mate::up)) {
             Some(squad) => {
                 squad.down = Some(Recovery::down());

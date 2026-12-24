@@ -1,5 +1,5 @@
 // What crosses between a Company's pages and the room of its mission, written and read, and what of a commander's
-// file and of their crew's names the others are told.
+// file and of their crew the others are told.
 
 import { Builder, ByteBuffer } from 'flatbuffers';
 import {
@@ -14,7 +14,8 @@ import {
 import { Say as Said, ToRoom, ToRoomBody, Turns } from '../../generated/messages/ts/to_room.ts';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
-import { type FlownGround, type Piece, type Rally, type Say, sayOf, type Soldier } from '../../shared/rooms/rally.ts';
+import type { Fit } from '../../shared/crew/muster.ts';
+import { type FlownGround, type Rally, type Say, sayOf, type Soldier } from '../../shared/rooms/rally.ts';
 import { blocked, callsignOf, reserved } from '../accounts/names.ts';
 
 /** The file of a commander who has none a mission can be made from. */
@@ -37,27 +38,48 @@ export function fileOf(saved: string | null): Record<string, unknown> {
 const isFoundry = (value: unknown): value is Foundry =>
   typeof value === 'string' && Object.hasOwn(FACTION_NAMES, value);
 
-/** The file the rules make a commander's soldier from, who brings these pieces: one they take whatever is in `file`. */
-export function flownFile(file: Record<string, unknown>, pieces: readonly Piece[]): Record<string, unknown> {
+const row = (value: unknown) => (value && typeof value === 'object' ? (value as Record<string, unknown>) : {});
+
+/** The file the rules make a commander's soldier from, who brings the ordnance `brought` names, each at the rank their
+ *  vessel has it: one the rules take whatever is in `file`. */
+export function flownFile(file: Record<string, unknown>, brought: readonly string[]): Record<string, unknown> {
   const { alias, starter, pledge } = file,
     armed = isFoundry(starter),
     foundry = armed ? starter : 'Crimson';
   const told = armed ? Object.fromEntries(TOLD.filter((key) => key in file).map((key) => [key, file[key]])) : {};
-  const ordnance = Object.fromEntries(pieces.map(({ id, rank }) => [id, rank]));
+  const ranks = row(row(file['intro'])['ordnance']),
+    ordnance = Object.fromEntries(brought.flatMap((id) => (Object.hasOwn(ranks, id) ? [[id, ranks[id]]] : [])));
   return {
     ...{ ...RECRUIT, ...told, starter: foundry, armory: { foundry, variant: 0, sight: 0 } },
     // Only a callsign strangers may read is told.
     ...(armed && typeof alias === 'string' && callsignOf(alias) === alias && { alias }),
     ...(armed && isFoundry(pledge) && { pledge }),
-    intro: { ...VESSEL, ordnance, brought: pieces.map(({ id }) => id) },
+    intro: { ...VESSEL, ordnance, brought },
   };
 }
 
-/** A soldier's name as others may read it. */
-export const clean = (soldier: Soldier): Soldier => {
+/** A soldier as others are told of them, by a name they may read. */
+export const clean = ({ name, call, faction, seed, points, gun, field }: Soldier): Soldier => {
   const fit = (text: string, otherwise: string) => (blocked(text) || reserved(text) ? otherwise : text);
-  return { ...soldier, name: fit(soldier.name, 'Starfarer'), call: fit(soldier.call, 'Trooper') };
+  return { name: fit(name, 'Starfarer'), call: fit(call, 'Trooper'), faction, seed, points, gun, field };
 };
+
+/** Who stands on the pads of a commander who names `chosen` of those of their crew who can go: whoever goes first where
+ *  they name none, and with no crew the soldier of their file. The first has the sight their file has on that gun. */
+export function standing(fit: readonly Fit[] | null, chosen: readonly string[], file: Record<string, unknown>): Fit[] {
+  const { alias, starter, armory } = file,
+    call = callsignOf(alias);
+  if (!fit) {
+    const faction = isFoundry(starter) ? starter : 'Crimson';
+    return [{ id: '', name: call, call, faction, seed: 0, points: 0, gun: null, field: null }];
+  }
+  const known = chosen.flatMap((id) => fit.find((one) => one.id === id) ?? []),
+    [own, ...mates] = known.length ? known : fit.slice(0, 1);
+  if (!own) return [];
+  const { foundry, variant, sight } = row(armory),
+    same = own.gun?.foundry === foundry && own.gun?.variant === variant && [1, 2, 3].includes(sight as number);
+  return [{ ...own, gun: own.gun && same ? { ...own.gun, sight: sight as number } : own.gun }, ...mates];
+}
 
 function finished(builder: Builder, type: FromRoomBody, body: number): Uint8Array {
   FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, type, body));

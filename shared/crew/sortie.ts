@@ -1,7 +1,6 @@
-// What a commander's missions did to the Starfarers who went, as their saved file says it. Whoever runs the mission
-// writes it there, as it writes what the mission paid. The crew's debrief reads it from there, once (`debrief.ts`).
-import { type Limb, limbs } from './medical.ts';
-import { crewLabel as label, crewRow as row } from './starfarer.ts';
+// What a commander's mission did to the Starfarers who went, as its room tells their crew once it is over
+// (`server/rooms/aftermath.ts`). The crew's debrief goes by it (`debrief.ts`).
+import type { Limb } from './medical.ts';
 
 /** How they got back: on their feet, carried aboard, or not at all. */
 export type Extraction = 'standing' | 'carried' | 'left';
@@ -38,42 +37,4 @@ export interface Sortie {
   /** The Credits it paid this commander. */
   readonly credits: number;
   readonly team: readonly Sent[];
-}
-
-/** The missions a file keeps, the newest last: as many as the rules carry in a save with four in each
- *  (`crates/mission/src/profile.rs`). The crew settles them at its next ask. */
-export const SORTIES_MOST = 3;
-
-const whole = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff;
-const amount = (value: unknown): value is number =>
-  typeof value === 'number' && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
-const word = (value: unknown) => (label(value) ? value.trim() : '');
-
-function sentOf(raw: unknown): Sent | null {
-  if (!row(raw)) return null;
-  const { id, call, name, status, maxHp, damage, downs, kills, rescued, lastStand, cause, site } = raw;
-  const how = (['standing', 'carried', 'left'] as const).find((each) => each === status);
-  if (!how || !label(id) || !label(call) || !label(name) || !amount(maxHp) || !maxHp) return null;
-  if (!amount(damage) || !whole(downs) || !whole(kills) || !Array.isArray(rescued)) return null;
-  const limb = limbs.find((each) => each === raw['limb']);
-  return {
-    ...{ id, call, name, status: how, maxHp, damage, downs, kills, lastStand: lastStand === true },
-    ...{ rescued: [...new Set(rescued.filter(label))], cause: word(cause), site: word(site), ...(limb && { limb }) },
-  };
-}
-
-/** The mission `raw` says, or null where it says none. */
-export function sortieOf(raw: unknown): Sortie | null {
-  if (!row(raw) || !Array.isArray(raw['team'])) return null;
-  const { id, at, place, objective, primary, credits } = raw;
-  const team = raw['team'].map(sentOf);
-  const ids = new Set(team.map((sent) => sent?.id));
-  if (!team.length || team.length > 4 || ids.size !== team.length) return null;
-  if (!label(id) || !amount(at) || !label(place) || !label(objective) || typeof primary !== 'boolean') return null;
-  if (!whole(credits)) return null;
-  const sent = team.flatMap((each) =>
-    each ? [{ ...each, rescued: each.rescued.filter((other) => other !== each.id && ids.has(other)) }] : [],
-  );
-  return sent.length === team.length ? { id, at, place, objective, primary, credits, team: sent } : null;
 }

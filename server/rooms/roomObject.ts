@@ -11,11 +11,16 @@ import { addressOf, networkKey } from '../accounts/address.ts';
 import { COMPANY_MOST } from '../accounts/companies.ts';
 import type { Present } from '../accounts/places.ts';
 import type { Flown } from '../accounts/vessels.ts';
+import { toldUntilDone } from './aftermath.ts';
 import { attendance } from './attendance.ts';
 import { openCourtDoor } from './court.ts';
-import { COPY_FULL, companyIn, copyAsked, roomOf } from './front.ts';
+import { COPY_FULL, companyIn, copyAsked, roomOf, soloIn } from './front.ts';
 import { openMissionDoor } from './mission.ts';
 import type { Env } from './worker.ts';
+
+/** How long the room of a commander's own mission waits for a page that is hidden, milliseconds: nobody else could use
+ *  the place, and the mission is paused. */
+const ALONE_AWAY_MS = 10 * 60_000;
 
 /**
  * One room online: a Durable Object for each room's name, holding the room in its memory alone and its players'
@@ -23,7 +28,7 @@ import type { Env } from './worker.ts';
  * keeps it awake, and with no one in there is no socket to keep. The Worker has already turned away every join no room
  * would take; a copy of the city with no place left says so, for the Worker to ask the next. A shared place tells the
  * accounts who is in it, and a Company's own hears whose vessel it is and who leads. Each player's file comes from the
- * accounts, and each file their run saves is kept there.
+ * accounts, and each file their run saves is kept there, as is what a mission did to their crew.
  */
 export class RoomObject extends DurableObject<Env> {
   /** Made at the first join, so an object asked for without one holds no WebAssembly. */
@@ -47,7 +52,8 @@ export class RoomObject extends DurableObject<Env> {
       load: ({ account, slot }) => accounts.loadSave(account, savedGame(slot)),
       keep: ({ account, slot }, file, first) => accounts.keepSave(account, savedGame(slot), file, first),
     };
-    const own = companyIn(name);
+    const own = companyIn(name),
+      alone = soloIn(name);
     const boarded = async (people: Present[], whose: string): Promise<string[]> => {
       const { gone, vessel, leader } = await accounts.aboard(whose, people);
       [this.vessel, this.leader] = [vessel, leader];
@@ -55,10 +61,13 @@ export class RoomObject extends DurableObject<Env> {
     };
     const door = () => {
       if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
-      if (own) {
-        const open = openCompanyDoor.bind(null, room);
-        return openMissionDoor({ open, ground: makeGround, isPlace, leader: () => this.leader });
-      }
+      if (own || alone)
+        return openMissionDoor({
+          ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, isPlace },
+          leader: () => alone ?? this.leader,
+          fitFor: (account, slot) => accounts.fitFor(account, slot),
+          flown: (account, slot, sortie) => toldUntilDone(realClock, () => accounts.flown(account, slot, sortie)),
+        });
       return name === COURT ? openCourtDoor() : openRoomDoor(room);
     };
     this.host ??= new RoomHost(door(), {
@@ -75,7 +84,7 @@ export class RoomObject extends DurableObject<Env> {
       signIn: (ticket) => accounts.redeem(ticket, name),
       saves,
       failed: () => this.ctx.abort('the room failed'),
-      awayMs: PLACEHOLDER_AWAY_MS,
+      awayMs: alone ? ALONE_AWAY_MS : PLACEHOLDER_AWAY_MS,
       keepApartMs: KEEP_APART_MS,
     });
     const host = this.host;

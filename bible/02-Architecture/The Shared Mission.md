@@ -8,6 +8,7 @@ code:
   - crates/company/src/turn.rs
   - crates/mission/src/squad/company.rs
   - server/rooms/mission.ts#openMissionDoor
+  - server/rooms/aftermath.ts
   - shared/rooms/rally.ts
   - client/src/net/squadLink.ts#SquadLink
   - client/src/rules/company.ts
@@ -34,19 +35,28 @@ and every page plays the same.
   from where the mission has got to; from the vessel, the pads offer to rejoin.
 - **In Last Stand** a commander goes on at once as one of their own crew. Another's crew is theirs to take after 4 s,
   the time its own commander has to choose. The soldier of a commander who is away is anyone's to take.
-- **Alone, or with no Company**, a mission is the page's own, as [[Operations]] has it.
+- **Alone, or with no Company**, a mission is played in a room of its own, begun from the pads by the same count of
+  three. The pause menu stops that one.
+- **Leaving from the pause menu** leaves the player's Starfarers behind, so the menu asks first. A lost link does not.
+- **At the end** the crew console has what became of each ([[The Crew Between Missions]]).
 
 ## How it works
 
-- **The room** is `mission-<Company>` (`server/rooms/mission.ts`), beside the vessel's and with the same ticket and
-  the same letting go of whoever left the Company ([[The Shared Vessel]], [[The Server]]). At the pads it takes each
-  page's word, a `Say`, and tells every page how the Company stands, a `Rally`. It holds a page's word to its shape
-  before it heeds any of it, and the names of soldiers are cleaned as usernames are.
-- **Each soldier's own file** goes with them: their faction, body, traits, drills, limbs, effects and rank, and the
-  perks of their weapon ([[Starfarers in the Field]]). The room refuses one nobody could have, such as more drills than
-  their rank has room for, and hands the rest to its run and to every page in one `Manifest`.
-- **The four pieces of ordnance each brings**, and their ranks, are told at the pads too. The room makes each
-  commander's file from what it was told and nothing else (`flownFile`), so it is always one the rules take.
+- **The room** is `mission-<Company>`, or `solo-<account>` for a commander in none (`server/rooms/mission.ts`), beside
+  the vessel's and with the same ticket and the same letting go of whoever left the Company ([[The Shared Vessel]],
+  [[The Server]]). At the pads it takes each page's word, a `Say`, and tells every page how the Company stands, a
+  `Rally`. It holds a page's word to its shape before it heeds any of it, and the names of soldiers are cleaned as
+  usernames are.
+- **A page says only which of its crew go.** The room asks the accounts who of that commander's crew is fit
+  (`ForRooms.fitFor`, [[Accounts]]) as they come, and again, at most every 5 s, while they name somebody else. So who
+  each is, their weapon, traits, drills, limbs, effects and rank are never a page's to say
+  ([[Starfarers in the Field]]). One `Manifest` hands them to the room's run and to every page's.
+- **The four pieces of ordnance each brings** are named at the pads too. Which are unlocked, and their ranks, come from
+  the commander's own save (`flownFile`).
+- **What the mission did** is the rules' own account of each soldier: how they got out, the damage, the times down, the
+  kills and whom they brought up (`squad/toll.rs`, `Run::aftermath`). As the mission ends the room tells each
+  commander's crew once (`aftermath.ts`, `ForRooms.flown`), and again after 1, 4, 15 and 60 s where the accounts do not
+  answer. The mission's name keeps it from counting twice.
 - **One run for four.** A run of the rules plays one player. The other commanders' soldiers are the squad's, each with
   what is theirs besides (`squad/company.rs`), and `Run::trade` puts each in the player's place for their turn of the
   tick. So every rule for a soldier alone is theirs too, and what nobody owns, the enemy and the jobs, goes once a tick.
@@ -69,8 +79,8 @@ and every page plays the same.
 - **A commander's own file** stays on their page: their name, vessel, colors, title and bank, which the pause menu and
   the sky show, are put to what the room's run holds of their soldier (`sharedPlay.ts`).
 - **The end.** A mission waits up to 10 s for every page to be on its ground, goes on 4 s past its end, and ends after
-  60 s with nobody there. The room keeps no file: nothing done on one is saved
-  ([[Operations' Names and Mission Types]]).
+  60 s with nobody there. Whoever left it for the pads has left their soldiers there, and hears what became of them as
+  it ends. One that ends because no link came back tells no crew anything, and nor does one that never began.
 
 ## Checked
 
@@ -80,10 +90,10 @@ and every page plays the same.
 
 ## Limits
 
-- **A crew is on its page's word.** The room holds a soldier's file to what is possible, and does not compare it with
-  the crew the accounts keep: a changed page could claim a better gun or drill than its commander owns, or a higher
-  rank of ordnance than they bought. That must be compared before a mission pays anything
-  ([[Missions Pay as Helldivers 2's Do]]).
+- **Closing the page instead of leaving** a lone mission, or one that everybody closes, spares the crew what it did to
+  them. A room cannot tell it from a lost link, and holds nobody to one.
+- A lone mission is given up once its page has said nothing for 10 minutes, as a phone's does while it is put away.
+- With no server, as `npm run dev` plays alone, the page runs the mission itself and the crew hears nothing of it.
 - Making a mission's ground holds the room for about a second, at the pads, before anyone is down.
 - A soldier shown to others is a guess for as long as their turns take to arrive. No shot is judged by where its target
   stood on the shooter's screen: the room's run alone says what was hit.

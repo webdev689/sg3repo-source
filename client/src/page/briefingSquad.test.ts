@@ -9,7 +9,7 @@ import { goersOf, kept, padsOf, planPanel, put, squadPanel, squadWords, within }
 
 const menu: BriefingMenu = {
   ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, frags: 2, patches: 3, steady: false, touch: false },
-  ...{ commander: 'Mariner', localCrew: true, shared: false },
+  ...{ commander: 'Mariner', localCrew: true, shared: false, gathered: false },
   soldier: { name: 'Bram <Li>', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
 };
@@ -143,9 +143,12 @@ test('the pads say who the Company waits for, and count down only once the room 
     ...{ mates, you: 1, led: true, ready: false, changed: false, count: null, refused: false, flown: null },
     plan: { world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1 },
   };
-  const foot = (more: Partial<BriefCompany> | null, step = 1) =>
-    sharedFoot(more && { ...base, ...more }, step, true, { squad: [true, '4 soldiers go down.'], fixed: false });
+  const foot = (more: Partial<BriefCompany> | null, step = 1, gathered = true) =>
+    sharedFoot(more && { ...base, ...more }, step, true, {
+      ...{ squad: [true, '4 soldiers go down.'], fixed: false, gathered },
+    });
   assert.deepEqual(foot(null), { act: 'Ready up', said: 'Joining your Company.', can: false });
+  assert.equal(foot(null, 1, false).said, 'Connecting.');
   assert.deepEqual(foot({}), { act: 'Ready up', said: '4 soldiers go down.', can: true });
   assert.equal(foot({}, 0).said, 'Kestrel chooses the mission.');
   assert.equal(foot({ you: 0 }, 0).said, 'Pick a point on the map to land there.');

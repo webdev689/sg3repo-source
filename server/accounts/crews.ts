@@ -4,11 +4,13 @@
  * writes the commander's save and this writes the crew, so neither overwrites the other.
  */
 
-import { syncCrew } from '../../shared/crew/commanderCrew.ts';
-import { type CrewOrder, orderOf, runOrder } from '../../shared/crew/crewOrder.ts';
-import { type CommanderFile, crewOwner } from '../../shared/crew/crewOwner.ts';
+import { settleMission, syncCrew } from '../../shared/crew/commanderCrew.ts';
+import { orderOf, runOrder } from '../../shared/crew/crewOrder.ts';
+import { type CommanderFile, type CrewOwner, crewOwner } from '../../shared/crew/crewOwner.ts';
+import { type Fit, fitOf, muster } from '../../shared/crew/muster.ts';
 import type { Roster } from '../../shared/crew/recruitRoster.ts';
-import { stale } from '../../shared/crew/recruitSave.ts';
+import { type RecruitStore, stale } from '../../shared/crew/recruitSave.ts';
+import type { Sortie } from '../../shared/crew/sortie.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
 import type { Db } from './database.ts';
@@ -40,14 +42,17 @@ async function keepCrew(database: Db, account: string, game: string, body: strin
   return kept.meta.changes > 0;
 }
 
+/** What is done with a crew as it is then, which throws in words why it is not. */
+type CrewAct = (open: () => RecruitStore, owner: CrewOwner) => void;
+
 /** The crew of the commander `account` has in `slot`, enlisted as their file first names a foundry and paid what their
- *  missions earned since, after doing `order` where one is given. */
-export async function crewOf(
+ *  missions earned since, after doing `act` where one is given. */
+async function crewOf(
   database: Db,
   account: string,
   slot: number,
   now: number,
-  order: CrewOrder | null = null,
+  act: CrewAct | null = null,
 ): Promise<CrewSaid> {
   const game = savedGame(slot);
   for (let tries = 0; tries < TRIES; tries++) {
@@ -60,7 +65,7 @@ export async function crewOf(
       .bind(account, game)
       .first<{ file: string; crew: string | null }>();
     const owner = row && crewOwner(JSON.parse(row.file) as CommanderFile);
-    if (!owner) return { crew: null, refused: order && 'This commander has no crew yet: sign with a foundry first.' };
+    if (!owner) return { crew: null, refused: act && 'This commander has no crew yet: sign with a foundry first.' };
     const { primary } = crewKeys(owner.alias);
     const kept = new Map(row.crew === null ? [] : [[primary, row.crew]]);
     const open = () => ({
@@ -68,9 +73,9 @@ export async function crewOf(
       setItem: (key: string, value: string) => void kept.set(key, value),
     });
     let why = syncCrew(open, owner, now).error ?? null;
-    if (why === null && order) {
+    if (why === null && act) {
       try {
-        runOrder(open, owner, order, now);
+        act(open, owner);
       } catch (error) {
         why = error instanceof Error ? error.message : 'Could not update your crew.';
       }
@@ -81,6 +86,22 @@ export async function crewOf(
     if (await keepCrew(database, account, game, crew, row.crew)) return { crew, refused: why };
   }
   return { crew: null, refused: stale };
+}
+
+/** Who of the crew of the commander `account` has in `slot` can go down on a mission now, those of its squad first;
+ *  null for a commander with none. */
+export async function fitFor(database: Db, account: string, slot: number, now: number): Promise<Fit[] | null> {
+  let fit: Fit[] | null = null;
+  await crewOf(database, account, slot, now, (open, { alias }) => (fit = fitOf(muster(open, alias, now))));
+  return fit;
+}
+
+/** Settles what `sortie` did to the crew of the commander `account` has in `slot`, once however often it is told:
+ *  whether that is done, or there is no crew to do it to. */
+export async function flown(database: Db, account: string, slot: number, sortie: Sortie, now: number) {
+  const settle: CrewAct = (open, { alias }) => settleMission(open, alias, sortie, now);
+  const { crew, refused: why } = await crewOf(database, account, slot, now, settle);
+  return why === null || (crew === null && why !== stale);
 }
 
 /** `save`, as `loadSave` gives it for `account` and `game`, with the outfits its commander's crew bought open. */
@@ -108,5 +129,6 @@ export async function crew({ request, deps, now }: Asked, session: Session): Pro
   const counter = order?.desk === 'market' || order?.desk === 'recruit';
   if (counter && !(await inCity(deps.database, session.account, now)))
     return refused(409, 'Sol Court does not have you on its list yet: try again in a moment.');
-  return json(await crewOf(deps.database, session.account, slot, now, order));
+  const act: CrewAct | null = order && ((open, owner) => runOrder(open, owner, order, now));
+  return json(await crewOf(deps.database, session.account, slot, now, act));
 }

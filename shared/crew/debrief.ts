@@ -53,8 +53,8 @@ export interface Fallen {
   reply?: string;
 }
 
-/** The reports a crew keeps, the newest first, and the lines of a Starfarer's record. A file's missions are fewer than
- *  the reports, so none is ever settled twice. */
+/** The reports a crew keeps, the newest first, by which none is settled twice, and the lines of a Starfarer's
+ *  record. */
 export const REPORTS_MOST = 12;
 const RECORD_MOST = 40;
 
@@ -220,10 +220,8 @@ function file(crew: Roster, report: Report) {
   crew.guns = crew.guns.filter(({ loanTo }) => !gone.has(loanTo as string));
 }
 
-/** Settles `sortie` with `crew`, once: whether it did. It is nothing to a crew that has settled it already, or that
- *  had no one there. */
-export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
-  if (crew.reports.some(({ id }) => id === sortie.id)) return false;
+/** Settles `sortie` with `crew`, some of whom went (`settleMission`, which does it once). */
+export function debrief(crew: Roster, sortie: Sortie, now: number): void {
   // Someone is off duty from the mission's end, however long after it their crew hears of it.
   const ended = Math.min(sortie.at, now);
   const people = new Map(aboard(crew).map((person) => [person.id, person]));
@@ -232,7 +230,6 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
     return { sent, person, found: diagnose(sent, person?.bionics ?? [], sortie.id) };
   });
   const own = team.filter((member): member is Member & { person: Applicant } => !!member.person);
-  if (!own.length) return false;
   const saved = hasten(crew, new Set(own.map(({ sent }) => sent.id)), ended);
   const results = own.map((member) => settle(crew, member, team, sortie, ended));
   remember(team, sortie);
@@ -250,5 +247,4 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   crew.squad.push(...reserves.slice(0, 4 - crew.squad.length));
   if (own.some(({ person, found }) => person.loan && found.injury)) returnLoan(crew, now);
   keepManned(crew, now);
-  return true;
 }

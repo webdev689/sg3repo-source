@@ -118,11 +118,12 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   `shared/rooms/roomNames.ts`): the room loads the one its ticket's slot names when a player joins, and keeps it each
   time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. The one loaded or kept
   last is the commander last played, whose vessel a Company is aboard and whose faction Discord shows. A save is JSON
-  of at most 12 KB under a game's name, and goes with its account.
+  of at most 8 KB under a game's name, and goes with its account.
 - **Crews.** Each commander's crew is a row of its own (`crews.ts`, `crews`): its Starfarers, their gear, the vessel's
   stores, what was bought and the Credits left. Only the accounts write it and only the room writes the save, so neither
   overwrites the other. A crew is made the first time it is asked for once the save names a Foundry, and is paid what
-  the commander's missions earned since, once. What became of whoever flew them is settled then too, once each
+  the commander's missions earned since, once. A mission's room asks who of it is fit to go down
+  (`ForRooms.fitFor`) and tells it what became of them (`ForRooms.flown`), which it settles once
   ([[The Crew Between Missions]]). The page says only what it wants (`shared/crew/crewOrder.ts`); the same desks as on
   a page that plays alone do it, at the accounts' clock and prices. Recruiting and buying are done only while a copy of
   [[The Shared City]] says the player is in it; equipping and training are done from the vessel. Of two orders at once

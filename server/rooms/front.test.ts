@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../shared/rooms/closes.ts';
-import { COURT, missionRoom, runRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
+import { COURT, missionRoom, runRoom, soloRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import type { Counter } from '../accounts/limits.ts';
-import { COPY_FULL, companyIn, copyAsked, front, joinCopy } from './front.ts';
+import { COPY_FULL, companyIn, copyAsked, front, joinCopy, soloIn } from './front.ts';
 
 /** A player's own room, as the accounts name it. */
 const UUID = '0b6c1f0e-5a2d-4c1b-9f43-7d0e2a9c8b11';
@@ -21,7 +21,7 @@ function join(path = `/room/${ROOM}?v=${PROTOCOL}`, headers: Record<string, stri
 }
 
 test('a join of a room that exists, from an allowed page on this build, goes to its room', async () => {
-  for (const room of [ROOM, COURT, vesselRoom(UUID)])
+  for (const room of [ROOM, COURT, vesselRoom(UUID), soloRoom(UUID)])
     assert.deepEqual(await front(join(`/room/${room}?v=${PROTOCOL}`), LOCAL), { room }, room);
 });
 
@@ -107,10 +107,12 @@ test('joins from one address past what Cloudflare counts are refused as crowded,
   assert.deepEqual([...counts.keys()], ['2001:db8:4c:1::/64', '2001:db8:4c:2::/64']);
 });
 
-test('the rooms of a Company’s own name it, and no other room does', () => {
+test('the rooms of a Company’s own name it, a commander’s own missions name them, and no other room does', () => {
   assert.deepEqual(companyIn(vesselRoom(UUID)), { company: UUID, place: 'vessel' });
   assert.deepEqual(companyIn(missionRoom(UUID)), { company: UUID, place: 'mission' });
-  for (const room of [ROOM, COURT, '', 'vessel-']) assert.equal(companyIn(room), null, room);
+  for (const room of [ROOM, COURT, '', 'vessel-', soloRoom(UUID)]) assert.equal(companyIn(room), null, room);
+  assert.equal(soloIn(soloRoom(UUID)), UUID);
+  for (const room of [ROOM, COURT, '', 'solo-', missionRoom(UUID)]) assert.equal(soloIn(room), null, room);
 });
 
 test('joins of the shared places are counted apart, so they never keep a home out of its own stories', async () => {
@@ -122,8 +124,9 @@ test('joins of the shared places are counted apart, so they never keep a home ou
   const from = (path: string) => front(join(path, { 'CF-Connecting-IP': '203.0.113.7' }), settings);
   assert.deepEqual(await from(`/room/court?v=${PROTOCOL}`), { refuse: CLOSES.crowded });
   assert.deepEqual(await from(`/room/${vesselRoom(UUID)}?v=${PROTOCOL}`), { refuse: CLOSES.crowded });
+  assert.deepEqual(await from(`/room/${soloRoom(UUID)}?v=${PROTOCOL}`), { refuse: CLOSES.crowded });
   assert.deepEqual(await from(`/room/${ROOM}?v=${PROTOCOL}`), { room: ROOM });
-  assert.deepEqual(keys, ['court 203.0.113.7', 'court 203.0.113.7', '203.0.113.7', '203.0.113.7']);
+  assert.deepEqual(keys, ['court 203.0.113.7', 'court 203.0.113.7', 'court 203.0.113.7', '203.0.113.7', '203.0.113.7']);
 });
 
 test('joins from the /64s of one IPv6 /48 past what Cloudflare counts by network are refused as crowded', async () => {

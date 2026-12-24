@@ -5,6 +5,7 @@ use crate::json::Writer;
 use crate::maths::{hypot, max, min};
 use crate::parts::{Enemy, Player, Spot, Status};
 use crate::rank::Rank;
+use crate::squad::Harm;
 
 mod shift;
 #[cfg(test)]
@@ -347,7 +348,7 @@ impl Flicker {
             self.ray = core::array::from_fn(|i| from[i] + length * self.direction[i]);
             if self.phase == Phase::Fire && !self.demo && !self.spent && touches(run, from, self.ray) {
                 self.spent = true;
-                run.harm(foe.x, foe.z, 25. * foe.rank.might());
+                run.harm(foe.x, foe.z, 25. * foe.rank.might(), Harm::Plasma);
             }
         }
     }

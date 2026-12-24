@@ -40,17 +40,21 @@ export interface Foot {
 const list = (names: readonly string[]) =>
   names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}` : names[0];
 
-/** How the Company's pads stand for the player at `step`: `shown` is whether the map of the mission is there, and
- *  `squad` what is said of who stands on the player's own pads. */
+/** How the pads stand for the player at `step`, with their Company or not: `shown` is whether the map of the mission is
+ *  there, and `squad` what is said of who stands on the player's own pads. */
 export function sharedFoot(
   company: BriefCompany | null | undefined,
   step: number,
   shown: boolean,
-  { squad: [stands, words], fixed }: { readonly squad: readonly [boolean, string]; readonly fixed: boolean },
+  {
+    squad: [stands, words],
+    fixed,
+    gathered,
+  }: { readonly squad: readonly [boolean, string]; readonly fixed: boolean; readonly gathered: boolean },
 ): Foot {
   const act = step ? 'Ready up' : 'Squad',
     held = (said: string): Foot => ({ act, said, can: !step && shown });
-  if (!company) return held('Joining your Company.');
+  if (!company) return held(gathered ? 'Joining your Company.' : 'Connecting.');
   const { mates, you, led, ready, plan, count, refused, flown } = company,
     leads = leading(company),
     first = mates[0]!.name;

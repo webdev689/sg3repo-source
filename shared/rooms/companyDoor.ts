@@ -2,9 +2,18 @@
 // WebAssembly of its own.
 
 import { takeOut } from '../doors.ts';
+import type { Sent } from '../crew/sortie.ts';
 import type { FlownGround } from './rally.ts';
 import { type Answer, answerOf } from './roomDoor.ts';
 import { roomWasm } from './roomWasm.ts';
+
+/** What a mission did to one who went, whom they saved by the pads those went down by. */
+type Toll = Omit<Sent, 'id' | 'call' | 'name' | 'site' | 'limb' | 'rescued'> & { readonly rescued: readonly number[] };
+/** What it did to everyone, by their pads, and whether its primary objective was done. */
+export interface Aftermath {
+  readonly primary: boolean;
+  readonly team: readonly Toll[];
+}
 
 export interface CompanyDoor {
   /** A commander's newest turns, by their seat. */
@@ -21,6 +30,8 @@ export interface CompanyDoor {
   piece(from: number): Uint8Array | null;
   /** Whether the squad came out with its work done, once the mission has ended. */
   ended(): boolean | null;
+  /** What it did to everyone on it, as if it ended now. */
+  aftermath(): Aftermath;
 }
 
 /** Opens the mission on `ground` for those `manifest` names (`squad::Manifest`); null where they make none. */
@@ -50,5 +61,6 @@ export function openCompanyDoor(
       return piece === 0n ? null : takeOut(exports, piece);
     },
     ended: () => [null, true, false][exports.company_ended()] ?? null,
+    aftermath: () => JSON.parse(new TextDecoder().decode(takeOut(exports, exports.company_aftermath()))) as Aftermath,
   };
 }

@@ -5,6 +5,7 @@
 use crate::maths::{clamp, hypot, max, min, round, unit};
 use crate::parts::{Action, Frag, Hit, Stain};
 use crate::run::Run;
+use crate::squad::Harm;
 use crate::tables::{FRAG_END, FRAG_FUSE, FRAG_RECOVER, FRAG_RELEASE, FRAG_RELEASE_AT, Hand, Kind, STORES};
 use alloc::vec::Vec;
 
@@ -263,7 +264,7 @@ impl Run {
             && !self.stage.spares_player
             && self.wall_hit(center, line, 1.).is_none()
         {
-            self.harm(flying.x, flying.z, libm::ceil(55.0 * (1.0 - danger / 3.75)));
+            self.harm(flying.x, flying.z, libm::ceil(55.0 * (1.0 - danger / 3.75)), Harm::Explosion);
         }
     }
 

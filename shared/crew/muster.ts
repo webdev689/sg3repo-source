@@ -1,11 +1,12 @@
 // Who of a commander's crew can go down on a mission: everyone aboard with the gun they carry, the crew's own squad
 // first, and why those cannot who cannot.
+import type { Soldier } from '../rooms/rally.ts';
 import type { ArmoryChoice } from '../armory.ts';
 import { gearDesk } from './gearDesk.ts';
 import { gunRecord } from './marketWeapon.ts';
 import type { Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
-import type { Starfarer } from './starfarer.ts';
+import { fieldRecord, type Starfarer } from './starfarer.ts';
 
 export interface Mustered {
   readonly person: Starfarer;
@@ -44,3 +45,16 @@ export function muster(open: () => RecruitStore, commander: string, now: number)
     }),
   };
 }
+
+/** One of them who can go, as their mission's room is told by the accounts: by their name in their crew's file. */
+export interface Fit extends Soldier {
+  readonly id: string;
+}
+export const fitOf = (all: Muster | null): Fit[] | null =>
+  all &&
+  all.crew.flatMap(({ person, gun, unfit }) => {
+    const { id, name, call, seed, points } = person;
+    return gun && !unfit
+      ? [{ id, name, call, faction: gun.foundry, seed, points, gun, field: fieldRecord(person) }]
+      : [];
+  });

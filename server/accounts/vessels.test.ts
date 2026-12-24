@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { missionRoom, savedGame, vesselRoom } from '../../shared/rooms/roomNames.ts';
+import { missionRoom, savedGame, soloRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
 import { keepSave, loadSave } from './saves.ts';
 import { UNPAINTED, aboard } from './vessels.ts';
@@ -39,7 +39,7 @@ async function company() {
     const named = Object.keys(ids).find((name) => ids[name] === leader);
     return { gone: Object.keys(ids).filter((name) => gone.includes(ids[name]!)), vessel, leader: named };
   };
-  return { ask, id, ticket, keep, play, says };
+  return { ask, id, ids, ticket, keep, play, says };
 }
 
 const file = (vessel: string, livery: number, pledge: string | null = null, cleared = true, more: object = {}) => ({
@@ -48,15 +48,17 @@ const file = (vessel: string, livery: number, pledge: string | null = null, clea
   intro: { vessel, livery, ...more },
 });
 
-test('only a Company is given a ticket for its vessel or its mission, and none names one', async () => {
-  const { ask, id, ticket } = await company();
+test('a Company’s tickets are for its vessel and its mission, one in none flies in their own, and none names one', async () => {
+  const { ask, id, ids, ticket } = await company();
   for (const name of ['Ada', 'Ben']) assert.deepEqual(await ticket(name), [200, vesselRoom(id)], name);
   assert.deepEqual(await ticket('Ben', 'mission'), [200, missionRoom(id)]);
-  for (const room of ['vessel', 'mission'])
-    assert.deepEqual(await ticket('Cal', room), [403, 'You are not in a Company.']);
-  for (const room of [vesselRoom(id), missionRoom(id)]) assert.equal((await ticket('Ben', room))[0], 400);
+  assert.deepEqual(await ticket('Cal'), [403, 'You are not in a Company.']);
+  assert.deepEqual(await ticket('Cal', 'mission'), [200, soloRoom(ids['Cal']!)]);
+  for (const room of [vesselRoom(id), missionRoom(id), soloRoom(ids['Ben']!)])
+    assert.equal((await ticket('Ben', room))[0], 400);
   await ask('Ben', 'leave', 'Ada');
   assert.equal((await ticket('Ben'))[0], 403);
+  assert.deepEqual(await ticket('Ben', 'mission'), [200, soloRoom(ids['Ben']!)]);
 });
 
 test('one who is not in the Company, or no longer, is let go from its vessel', async () => {

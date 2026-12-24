@@ -18,12 +18,12 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
 
 ## How a mission reaches the crew
 
-- **Whoever runs the mission writes what happened** into the commander's saved file as `sorties`, the newest last and
-  three at most (`sortie.ts`). Each says the place, the objective, the pay and, for each Starfarer who went, how they
-  got out, the damage they took, how often they went down, their kills and whom they rescued. The rules keep them as
-  they came in every save after (`profile.rs`).
-- **The crew settles each mission once**, by its name, the next time the crew is asked for (`syncCrew`). The accounts do
-  it online and the page does it when the commander plays alone, with the same code ([[Accounts]]).
+- **The room that ran the mission tells the accounts** as it ends ([[The Shared Mission]]): the place, the objective
+  and, for each Starfarer who went, how they got out, the damage they took, how often they went down, their kills and
+  whom they rescued (`sortie.ts`).
+- **The accounts settle it in the crew's file at once** (`settleMission`), once for each mission by its name
+  ([[Accounts]]). The crew console shows it the next time it is opened.
+- Where a hit landed is each soldier's own roll for the mission, as the rules do not say it.
 - Every roll comes from the soldier and the mission, so asking again never changes the answer.
 - A Company's other Starfarers count for what they did there. Each is settled by their own commander's crew.
 
@@ -64,7 +64,6 @@ The crew's file keeps the last 12 missions in full, and only the totals of those
 
 ## Limits
 
-- **No mission writes `sorties` yet**: the intro sends no hired Starfarer, and [[Operations]]' missions keep nothing of
-  what is done on them. Until one does, no one in the crew is hurt, promoted or lost.
-- Drills, mentors and the rest work now, for whoever has the rank.
+- The intro sends no hired Starfarer, so it changes nothing for the crew.
+- A mission pays nothing yet, so a Starfarer's gun gains no mastery on one ([[Missions Pay as Helldivers 2's Do]]).
 - A Starfarer off duty stays in the squad behind those who are fit, and cannot be put on a pad (`muster.ts`).

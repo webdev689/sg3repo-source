@@ -1,0 +1,45 @@
+// What the pause menu asks again before it does it: the settings put back as they were on a new device, or a mission
+// left that goes on without the player, which their Starfarers pay for.
+import type { Menus } from './menu.ts';
+import { badge, button, card, title } from './menuText.ts';
+
+/** The question, `leaves` being how the player would go on from the mission they leave, and whether alone. */
+export interface Asked {
+  readonly kind: 'clear';
+  readonly leaves?: { readonly to: 'saveTitle' | 'switchCommander'; readonly alone: boolean };
+}
+
+export function confirmCard({ leaves }: Asked): string {
+  const [about, name, line, does] = leaves
+    ? ([
+        'Mission',
+        'Leave the mission?',
+        leaves.alone
+          ? 'Your Starfarers are left behind. They can be hurt or killed, and their weapons are lost.'
+          : 'Your Starfarers fight on with the squad. What happens to them there still counts.',
+        'Leave',
+      ] as const)
+    : ([
+        'Device settings',
+        'Reset settings?',
+        'Restore the default settings on this device? Your game will stay paused.',
+        'Reset',
+      ] as const);
+  return card(
+    `${badge(about, 'Confirm')}${title(name)}<p>${line}</p><div class="row tail">` +
+      `${button('keep', 'Cancel', true)}${button('erase', does)}</div>`,
+  );
+}
+
+/** Asks it, and goes back to the settings at the control that asked. */
+export function openConfirm(menus: Menus, asked: Asked): void {
+  const { leaves } = asked;
+  menus.panel.innerHTML = confirmCard(asked);
+  menus.click('keep', () => menus.restoreSettings(!leaves ? 'clear' : leaves.to === 'saveTitle' ? 'return' : 'switch'));
+  menus.click('erase', () => {
+    if (leaves) return menus.choose({ kind: leaves.to });
+    menus.resetSettings();
+    // A device reset must not invoke the worker's return-to-title action.
+    menus.restoreSettings('clear');
+  });
+}

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CrewOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner, type CommanderFile } from '../../shared/crew/crewOwner.ts';
@@ -10,11 +9,10 @@ import { diagnose, HEALS } from '../../shared/crew/medical.ts';
 import { quarters } from '../../shared/crew/quarters.ts';
 import { inspectRecruitBoard } from '../../shared/crew/recruitDesk.ts';
 import { economy, type Roster } from '../../shared/crew/recruitRoster.ts';
-import { SORTIES_MOST, sortieOf } from '../../shared/crew/sortie.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
-import { dressed } from './crews.ts';
+import { dressed, fitFor, flown } from './crews.ts';
 import { PLACE_MS, stay } from './places.ts';
 import { keepSave } from './saves.ts';
 
@@ -146,23 +144,44 @@ test('gear is handed out aboard, outside the city, and never made', async () => 
   assert.equal((await crew(nothing)).status, 400);
 });
 
-test('what a file says of a mission is settled once, and a drill is learned aboard, outside the city', async () => {
-  const { crew, save, clock } = await world();
+test('a room is told who of a crew can go, with their guns, and nobody for a commander with none', async () => {
+  const { crew, deps, id, clock, hiring } = await world();
+  const fit = (slot = 0) => fitFor(deps.database, id, slot, clock.now);
+  const hired = (await crew(hiring((await crew()).body['crew']))).body['crew'] as string;
+  const { soldiers, squad } = JSON.parse(hired) as Roster;
+  const all = (await fit())!;
+  assert.deepEqual(
+    all.map((one) => one.id),
+    squad,
+  );
+  const [lead] = all;
+  assert.deepEqual([lead!.call, lead!.gun?.foundry], [soldiers[0]!.call, 'Jovian']);
+  assert.ok(lead!.field!.handling || lead!.field!.skill || lead!.field!.habit || lead!.field!.conditioning);
+  assert.equal(await fit(1), null);
+});
+
+test('a mission a room tells of is settled once, and whoever it hurt cannot go; then a drill is learned', async () => {
+  const { crew, deps, id: account, clock } = await world();
   const page = (body: unknown) => () => ({ getItem: () => body as string, setItem: () => undefined });
-  const [lead] = (JSON.parse((await crew()).body['crew'] as string) as Roster).soldiers;
+  const first = (await crew()).body['crew'] as string;
+  const [lead] = (JSON.parse(first) as Roster).soldiers;
   clock.now += PLACE_MS + 1;
   const { id, call, name } = lead!;
   const who = { id, call, name, status: 'carried', maxHp: 100, damage: 140, downs: 1, kills: 2, rescued: [] } as const;
-  const sent = { ...who, lastStand: false, cause: 'fire', site: '' };
+  const sent = { ...who, lastStand: false, cause: 'Fire', site: '' };
   const mission = Array.from({ length: 500 }, (_none, each) => `m${each}`).find(
     (each) => diagnose(sent, [], each).outcome === 'injured',
   )!;
-  const sortie = { ...{ id: mission, at: clock.now, place: 'Relay', objective: 'Clear the route' } };
-  await save({ ...file, sorties: [{ ...sortie, primary: true, credits: 0, team: [sent] }] });
+  const place = { at: clock.now, place: 'Relay', objective: 'Clear the route', primary: true, credits: 0 };
+  const tell = (slot = 0) => flown(deps.database, account, slot, { id: mission, ...place, team: [sent] }, clock.now);
+  assert.equal(await tell(), true);
   const settled = (await crew()).body['crew'];
   const [bunk] = quarters(page(settled), 'Mariner')!.bunks;
   assert.deepEqual([bunk!.injury, bunk!.recoveryUntil], ['Burn', clock.now + HEALS]);
-  assert.equal((await crew()).body['crew'], settled, 'read again, nothing more');
+  assert.ok(!(await fitFor(deps.database, account, 0, clock.now))!.some((one) => one.id === id));
+  assert.equal(await tell(), true, 'told again, it is done already');
+  assert.equal((await crew()).body['crew'], settled);
+  assert.equal(await tell(1), true, 'a commander with no crew has nothing to settle');
   assert.ok(bunk!.slots > 0);
   const { revision } = gearDesk(page(settled), 'Mariner')!;
   const order: CrewOrder = { desk: 'quarters', order: { kind: 'train', revision, id, drills: ['Movement'] } };
@@ -171,26 +190,6 @@ test('what a file says of a mission is settled once, and a drill is learned aboa
   assert.deepEqual(quarters(page(body['crew']), 'Mariner')!.bunks[0]!.drills, ['Movement']);
   assert.match(String((await crew(order)).body['refused']), /changed/, 'the same one sent twice');
   assert.equal((await crew({ desk: 'quarters', order: { ...order.order, drills: ['Rest'] } })).status, 400);
-});
-
-test('the most missions a file keeps, with four in each, are no more than the rules carry in a save', () => {
-  const ids = ['a', 'b', 'c', 'd'].map((each) => each.repeat(13));
-  const words = { call: 'W'.repeat(12), name: 'N'.repeat(24), cause: 'C'.repeat(20), site: 'right leg' };
-  const counts = { status: 'standing', maxHp: 110, damage: 2340.25, downs: 9, kills: 1888, lastStand: false };
-  const team = ids.map((id) => ({
-    id,
-    ...words,
-    ...counts,
-    limb: 'right leg',
-    rescued: ids.filter((one) => one !== id),
-  }));
-  const told = { place: 'P'.repeat(32), objective: 'O'.repeat(48), primary: true, credits: 9999 };
-  const one = { id: 'm'.repeat(24), at: 1_766_600_000_000, ...told, team };
-  assert.ok(sortieOf(one));
-  const most = JSON.stringify(Array.from({ length: SORTIES_MOST }, () => one));
-  const rules = readFileSync(new URL('../../crates/mission/src/profile.rs', import.meta.url), 'utf8');
-  const carried = Number(/SORTIES_MOST: usize = ([\d_]+)/.exec(rules)![1]!.replaceAll('_', ''));
-  assert.ok(most.length <= carried, `${most.length} bytes of ${carried}`);
 });
 
 test("a crew goes with its commander, whose slot's next one starts with none of it", async () => {

@@ -1,16 +1,17 @@
-// A mission a Company shares, as its page plays it: the run goes on in the Company's room whatever one player does, so
-// the pause menu only takes the player's hands off their soldier, and only leaving is leaving.
+// A mission its room runs, as a page plays it. With a Company it goes on whatever one player does, so the pause menu
+// only takes the player's hands off their soldier; for one who is on it alone it waits. Only leaving is leaving.
 import { type Start, toldOf } from '../../../shared/rooms/rally.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { SharedMission } from '../rules/company.ts';
 import type { MissionFile } from '../rules/mission.ts';
+import { ActQueue } from './actQueue.ts';
 import type { Play } from './deployment.ts';
 
 /** The most of the room's ticks a page may be behind by and still tell what happens in them: one brought back to a
  *  mission that went on without it runs through minutes of it in a moment. */
 const TOLD_MOST = 30;
 
-type Link = Pick<SquadLink, 'lands' | 'tick'>;
+type Link = Pick<SquadLink, 'lands' | 'tick' | 'pauses'>;
 
 /** The player's own file, with what their soldier went down with. The room is told who goes down, and not a commander's
  *  name, vessel, colors or bank, which the pause menu and the sky show. */
@@ -23,6 +24,8 @@ function filed(file: MissionFile | null, down: MissionFile): MissionFile {
 
 /** The mission the room began, played on `rules` for the commander at `seat`, whose own `file` is. */
 export function together(link: Link, rules: SharedMission, start: Start, seat: number, file: MissionFile | null): Play {
+  const alone = start.names.length === 1;
+  const asked = new ActQueue();
   let menu = false;
   return {
     members: start.soldiers.map(toldOf),
@@ -32,8 +35,13 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
       return start.seed;
     },
     tick({ acts = [], ...held }) {
-      for (const act of acts) if (act === 'pause') menu = !menu;
-      const rest = acts.filter((act) => act !== 'pause');
+      for (const act of acts)
+        if (act === 'pause') menu = !menu;
+        else asked.add(act);
+      if (alone) link.pauses(menu);
+      // What is asked of a mission that waits is done once it goes on.
+      if (alone && menu) return;
+      const rest = asked.take();
       link.tick(menu ? { acts: rest } : { ...held, acts: rest });
     },
     events() {

@@ -9,6 +9,7 @@ use crate::json::Writer;
 use crate::maths::{Random, clamp, hypot, max, min};
 use crate::parts::Player;
 use crate::run::Run;
+use crate::squad::Harm;
 use crate::tables::Kind;
 use alloc::vec::Vec;
 
@@ -339,7 +340,7 @@ impl Run {
             if hurt > 0. {
                 self.as_commander(seat, |run| {
                     run.brunt.push(shot.way[0] * 2.4, shot.way[2] * 2.4);
-                    run.harm(x - shot.way[0], z - shot.way[2], hurt);
+                    run.harm(x - shot.way[0], z - shot.way[2], hurt, Harm::Gunfire);
                 });
             }
         }

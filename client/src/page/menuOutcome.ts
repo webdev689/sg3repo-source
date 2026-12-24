@@ -14,10 +14,10 @@ const open: Partial<typeof held> = {
   out: ['Extraction complete', 'Mission complete', 'Every job is done and you got out.'],
   left: ['Transmat gone', 'Left behind', 'Every job is done, but the transmat left without you.'],
 };
-/** A Company's, the same way. */
+/** One its room ran, the same way. */
 const together: Partial<typeof held> = { down: ['Signal lost', 'Squad down', 'Nobody was left standing.'] };
 
-/** The button the card has the focus on: a Company's has no other, as only whoever leads chooses the next mission. */
+/** The button the card has the focus on: one its room ran has no other, as the next begins at the pads. */
 export const outcomeFirst = ({ shared }: Outcome) => (shared ? 'finish' : 'retry');
 
 export function outcomeCard(outcome: Outcome): string {
@@ -30,6 +30,7 @@ export function outcomeCard(outcome: Outcome): string {
     badge(top, 'Operation') +
       title(name) +
       `<p>${line}</p><p class="note">${said} · ${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}</p>` +
+      (shared ? '<p class="note">The crew console has the report.</p>' : '') +
       '<div class="row tail">' +
       (shared
         ? button('finish', 'Return to vessel', true)

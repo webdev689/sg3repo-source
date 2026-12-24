@@ -1,7 +1,7 @@
-// The player's Company at the transmat pads and on the mission it goes down to. At the pads the page says who stands on
-// the player's own and whether they are ready, and hears the same of the rest. On a mission it plays the run of it the
-// room gave everyone (`rules/company.ts`), telling the room each turn of its commander's and told what everyone did. A
-// link lost on the way is joined again, and the run goes on from where the room has it.
+// The player at the transmat pads, with their Company or alone, and on the mission they go down to. At the pads the
+// page says who stands on the player's own and whether they are ready, and hears the same of the rest. On a mission it
+// plays the run of it the room gave everyone (`rules/company.ts`), telling the room each turn of its commander's and
+// told what everyone did. A link lost on the way is joined again, and the run goes on from where the room has it.
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { type FlownGround, markOf, type Rally, type Say, type Start } from '../../../shared/rooms/rally.ts';
@@ -19,7 +19,7 @@ const SAY_MS = 1000;
 /** How many times a run that came out otherwise than the room's is begun again before the player is let go: a page that
  *  always makes something else of what everyone did would only start over for ever. */
 const AGAIN_MOST = 2;
-const SILENT: Say = { ready: false, squad: [], brought: [], flight: null, down: null };
+const SILENT: Say = { ready: false, squad: [], brought: [], flight: null, down: null, paused: false };
 
 /** How it stands with the room: heard, lost for now and being joined again, or done with the player's mission. */
 export type LinkState = 'joined' | 'rejoining' | 'over';
@@ -56,10 +56,10 @@ export class SquadLink {
   }
 
   /** The player is at the pads: joins the Company there, and says who stands on theirs, each time it is asked. */
-  musters(say: Omit<Say, 'down'>): void {
+  musters(say: Omit<Say, 'down' | 'paused'>): void {
     if (!this.connection) this.join();
     [this.flown, this.ended] = [null, false];
-    this.say = { ...say, down: null };
+    this.say = { ...SILENT, ...say };
     this.speak();
   }
 
@@ -88,6 +88,13 @@ export class SquadLink {
     if (turns.length && this.followed) this.connection?.send(turnsBytes(turns));
   }
 
+  /** The mission waits for the player, or goes on again: only one they are on alone does. */
+  pauses(paused: boolean): void {
+    if (this.say.paused === paused) return;
+    this.say = { ...this.say, paused };
+    this.speak();
+  }
+
   /** Each frame, at the pads and on the mission. */
   frame(): void {
     this.connection?.played();
@@ -102,8 +109,13 @@ export class SquadLink {
     this.connection?.networkBack();
   }
 
-  /** The player is neither at the pads nor on a mission any more. */
+  /** The player is neither at the pads nor on a mission any more, which the room is told: one who left is not waited
+   *  for, as one who lost the link is. */
   leave(): void {
+    if (this.flown) {
+      this.say = SILENT;
+      this.speak();
+    }
     this.connection?.close();
     [this.connection, this.flown, this.rally, this.line, this.say, this.told] = [null, null, null, null, SILENT, ''];
   }
@@ -120,7 +132,8 @@ export class SquadLink {
   private follows(): void {
     const { start, rules, ground } = this.flown!;
     this.followed = false;
-    this.say = { ...SILENT, down: { mission: start.number, ground: markOf(ground!), from: rules!.wants() } };
+    const { paused } = this.say;
+    this.say = { ...SILENT, down: { mission: start.number, ground: markOf(ground!), from: rules!.wants() }, paused };
     this.told = '';
     this.speak();
   }

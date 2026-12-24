@@ -1,7 +1,7 @@
 // The briefing a transmat pad opens: which mission is flown from the landing site the chart has set, how hard it is and
 // where on its ground the squad lands. The page shows it (`page/briefingScreen.ts`); the ground is made here, where the
-// mission itself is played, so the map is of the very ground they land on. In a Company whoever leads chooses, and the
-// rest have the same mission from its room (`net/squadLink.ts`).
+// mission itself is played, so the map is of the very ground they land on. Online its room begins the mission
+// (`net/squadLink.ts`): in a Company whoever leads chooses, and the rest have the same one from there.
 import type { Planned, Rally } from '../../../shared/rooms/rally.ts';
 import { arrivals } from '../platform/difficulty.ts';
 import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
@@ -11,11 +11,12 @@ import { groundFor, survey, type Surveyed } from '../mission/operations/missionA
 import { campRadius, dropAt, edge, firstDrop, type SortiePlan } from '../mission/operations/sortiePlan.ts';
 import type { BriefDrop, BriefingChoice, BriefingSaid, BriefMap, Goer, MissionKind } from '../platform/briefing.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import { issuedPieces } from '../platform/ordnance.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { MissionFile } from '../rules/mission.ts';
-import { broughtOf, companyOf, soldiersOf } from './briefingCompany.ts';
+import { companyOf } from './briefingCompany.ts';
 import type { Deployment } from './deployment.ts';
 import type { ConsoleView } from './galaxyRoute.ts';
 import type { Kit } from './menuState.ts';
@@ -26,8 +27,14 @@ import type { Shell } from './shell.ts';
 type Site = NonNullable<ConsoleView['landing']>;
 type Mapped = Omit<BriefMap, 'picture'>;
 type Named = Omit<Planned, 'drop'>;
-/** The Company's room, as the briefing uses it. */
-type Room = Pick<SquadLink, 'rally' | 'musters' | 'bound' | 'lands' | 'tick' | 'leave'>;
+/** The room missions begin in, as the briefing uses it. */
+type Room = Pick<SquadLink, 'rally' | 'musters' | 'bound' | 'lands' | 'tick' | 'pauses' | 'leave'>;
+/** That room, null on a page that plays alone with no server, and whether the player is in a Company, whose room it is
+ *  then. */
+interface Company {
+  readonly squad: Room | null;
+  readonly gathered: () => boolean;
+}
 /** Puts the squad down on a mission, with what a mission is played with and the player's file. */
 export type Begin = (route: Pick<MissionRoute, 'begin' | 'play'>, file: MissionFile | null) => Deployment;
 
@@ -80,7 +87,7 @@ export class Briefing {
   won = 0;
   private readonly page: Pick<Platform, 'menus' | 'pad'>;
   private readonly guns: Kit['guns'];
-  private readonly company: () => Room | null;
+  private readonly company: Company;
   private readonly down: (to: Site, begin: Begin) => void;
   private readonly today: () => number;
   private site: Site | undefined;
@@ -95,9 +102,10 @@ export class Briefing {
   private drop: BriefDrop | undefined;
   /** The point somebody chose to land on; where the squad lands is the nearest it can to that. */
   private chosen: Planned['drop'] = null;
-  /** The Company's room while the player is at its pads, what it last said, who the player stands on theirs, and
-   *  whether they are ready. */
+  /** The room while the player is at its pads, whether it is a Company's, what it last said, who the player stands on
+   *  theirs, and whether they are ready. */
   private squad: Room | null = null;
+  private gathered = false;
   private heard: Rally | null | undefined;
   private goers: readonly Goer[] = [];
   private ready = false;
@@ -126,10 +134,11 @@ export class Briefing {
     shell.release();
     [this.active, this.site, this.named, this.asked] = [true, site, undefined, true];
     [this.drop, this.chosen, this.led] = [undefined, null, undefined];
-    [this.squad, this.heard, this.goers, this.ready] = [this.company(), undefined, [], false];
+    [this.squad, this.gathered] = [this.company.squad, this.company.gathered()];
+    [this.heard, this.goers, this.ready] = [undefined, [], false];
     this.say({
       open: {
-        ...{ shared: !!this.squad, world: site?.world ?? '', site: site?.site ?? '' },
+        ...{ shared: !!this.squad, gathered: this.gathered, world: site?.world ?? '', site: site?.site ?? '' },
         ...{ kind: this.kind, level: this.level, ...issue },
         gun: { name: gun.name, icon: gun.icon, ...(fit && { fit }) },
         soldier: { name, call, record: soldier },
@@ -165,7 +174,7 @@ export class Briefing {
   holds(shell: Shell, choices: readonly Choice[]): boolean {
     // The button that leaves it does nothing on the deck.
     shell.bindings = this.page.pad?.pressed ?? [];
-    if (this.squad !== this.company()) return this.moved(shell);
+    if (this.gathered !== this.company.gathered()) return this.moved(shell);
     let aim: Extract<BriefingChoice, { x: number }> | undefined,
       told = false;
     for (const choice of choices) {
@@ -214,12 +223,13 @@ export class Briefing {
     return this.chosen ? dropAt(plan, this.chosen) : firstDrop(plan);
   }
 
-  /** Tells the Company's room who stands on the player's pads, and, of whoever leads, the mission they choose. */
+  /** Tells the room who stands on the player's pads, and, of whoever leads, the mission they choose. */
   private stands(shell: Shell) {
     const { squad, site, kind, level, chosen: drop, ready, goers } = this,
       chooses = site && (!squad?.rally || this.leads);
     squad?.musters({
-      ...{ ready, squad: soldiersOf(goers, shell.run!.profile), brought: broughtOf(shell.run!.profile) },
+      ...{ ready, squad: goers.map(({ record }) => record.id) },
+      brought: shell.run!.profile.intro?.brought ?? issuedPieces,
       flight: chooses ? { at: site.at, kind, level, drop } : null,
     });
   }
@@ -289,7 +299,7 @@ export class Briefing {
     const { site, led } = this;
     this.leave();
     // A site their leader set is not one their own vessel is at.
-    if (!this.company() && (!site || led === false)) return this.gone(shell);
+    if (!this.company.gathered() && (!site || led === false)) return this.gone(shell);
     this.open(shell, site);
     return true;
   }

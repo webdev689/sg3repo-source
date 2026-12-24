@@ -1,82 +1,9 @@
-import { isPlace, makeGround } from '#ground';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CompanyPage } from '../../shared/rooms/companyForTests.ts';
-import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
-import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
-import { type Flight, type MakeGround, type Say, type Soldier, markOf, padsOf } from '../../shared/rooms/rally.ts';
+import type { CompanyPage } from '../../shared/rooms/companyForTests.ts';
+import { markOf, padsOf } from '../../shared/rooms/rally.ts';
 import { PLACEHOLDER_AWAY_MS } from '../../shared/rooms/roomHost.ts';
-import { ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
-import { openMissionDoor } from './mission.ts';
-
-const HOLD: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, drop: null };
-const made = new Map<string, ReturnType<MakeGround>>();
-/** Every page and the room make a mission's ground themselves; here each is made once. */
-const ground: MakeGround = (planned) => {
-  const key = JSON.stringify(planned);
-  if (!made.has(key)) made.set(key, makeGround(planned));
-  return made.get(key)!;
-};
-
-const soldier = (name: string, change: Partial<Soldier> = {}): Soldier => ({
-  ...{ name, call: 'Lark', faction: 'Jovian', seed: 7, points: 3 },
-  ...{ gun: { foundry: 'Jovian', variant: 2, sight: 0 }, field: null },
-  ...change,
-});
-const FILES = {
-  ada: { version: 3, alias: 'Harrow', save: 'pad', starter: 'Jovian', pledge: 'Jovian', planet: 'Raum', tags: 6 },
-  ben: { version: 3, alias: 'Quill', save: 'pad', starter: 'Dorset' },
-  odd: { alias: 'x', starter: 'Jovian', pledge: 5, armory: 'none', haul: [], look: 7, intro: 'no' },
-};
-
-/** The pads of a Company Ada leads, under the rooms' own host. */
-function pads() {
-  const saves = new SavesForTests();
-  for (const [account, file] of Object.entries(FILES)) saves.files.set(account, JSON.stringify(file));
-  let day = 20_000;
-  const door = openMissionDoor({
-    open: openCompanyDoor.bind(null, ROOM_WASM),
-    ...{ ground, isPlace, leader: () => 'ada', today: () => day, seed: () => 4242 },
-  });
-  const signIn = (account: string) => Promise.resolve({ account, name: account, slot: 0 });
-  const { host, clock, restarts } = hosted(signIn, door, saves);
-  const pages: CompanyPage[] = [];
-  const arrives = async (name: string, change: Partial<Say> = {}) => {
-    const page = new CompanyPage(host, ground, name);
-    pages.push(page);
-    for (let turn = 0; turn < 20 && !page.rally; turn++) {
-      await settled();
-      clock.advance(STEP_MS);
-    }
-    page.says({ squad: [soldier(`${name}'s own`)], ...change });
-    return page;
-  };
-  let ticks = 0;
-  /** Lets `seconds` pass, in which every page plays and says once a second that it is there. */
-  const pass = (seconds: number, input: (page: CompanyPage) => object = () => ({})) => {
-    for (let tick = 0; tick < seconds * 60; tick++) {
-      if (++ticks % 60 === 0) for (const page of pages) page.says();
-      for (const page of pages) page.tick(input(page));
-      clock.advance(STEP_MS);
-    }
-  };
-  const gone = (page: CompanyPage) => {
-    page.leaves();
-    pages.splice(pages.indexOf(page), 1);
-  };
-  return { arrives, pass, gone, restarts, tomorrow: () => (day += 1) };
-}
-
-/** Two of a Company on a mission together, both on its ground. */
-async function together() {
-  const company = pads();
-  const ada = await company.arrives('ada', { flight: HOLD }),
-    ben = await company.arrives('ben');
-  for (const page of [ada, ben]) page.says({ ready: true });
-  company.pass(3.2);
-  for (const page of [ada, ben]) page.lands();
-  return { ...company, ada, ben };
-}
+import { FILES, HOLD, pads, soldier, together } from './missionForTests.ts';
 
 test('pads are filled by the commanders in turn, whoever leads first', () => {
   assert.deepEqual([1, 2, 3, 4].map(padsOf), [
@@ -134,8 +61,8 @@ test('they go down three seconds after everyone is ready, and one who thinks aga
 test('a mission takes the soldiers on each commander’s pads, and tells of a file only what it is made from', async () => {
   const { arrives, pass } = pads();
   const crew = [soldier('Ada'), soldier('Wren', { call: 'fuck you' }), soldier('One too many')];
-  const ada = await arrives('ada', { flight: HOLD, ready: true, squad: crew });
-  await arrives('ben', { ready: true, squad: [soldier('Ben', { gun: null }), soldier('Moss')] });
+  const ada = await arrives('ada', { flight: HOLD, ready: true, crew });
+  await arrives('ben', { ready: true, crew: [soldier('Ben', { gun: null }), soldier('Moss')] });
   pass(3.2);
   const { soldiers, manifest } = ada.rally!.start!;
   assert.deepEqual(
@@ -162,7 +89,7 @@ test('each soldier of a shared mission is who their commander said, with their o
   const field = { handling: '', skill: '', habit: '', conditioning: 'C1', drills: [], bionics: [], effects: [] };
   const gun = { foundry: 'Jovian', variant: 2, sight: 0, perks: ['Momentum'] } as const;
   const ada = await arrives('ada', { flight: HOLD, ready: true });
-  await arrives('ben', { ready: true, squad: [soldier('Ben', { field, gun }), soldier('Moss', { field })] });
+  await arrives('ben', { ready: true, crew: [soldier('Ben', { field, gun }), soldier('Moss', { field })] });
   pass(3.2);
   ada.lands();
   pass(0.5);
@@ -176,9 +103,8 @@ test('each soldier of a shared mission is who their commander said, with their o
 
 test('each commander goes down with the four pieces they brought, and a vessel’s own where they name others', async () => {
   const { arrives, pass } = pads();
-  const named = (...ids: string[]) => ids.map((id) => ({ id, rank: 1 }));
-  const ada = await arrives('ada', { flight: HOLD, ready: true, brought: named('beam', 'supply', 'barrage', 'boost') });
-  const ben = await arrives('ben', { ready: true, brought: named('beam', 'beam', 'nuke', 'boost') });
+  const ada = await arrives('ada', { flight: HOLD, ready: true, brought: ['beam', 'supply', 'barrage', 'boost'] });
+  const ben = await arrives('ben', { ready: true, brought: ['beam', 'moth', 'nuke', 'boost'] });
   pass(3.2);
   for (const page of [ada, ben]) page.lands();
   pass(0.5);
@@ -189,7 +115,7 @@ test('each commander goes down with the four pieces they brought, and a vessel�
 
 test('a strike one commander calls is seen at work by the others, as another’s', async () => {
   const { arrives, pass } = pads();
-  const brought = ['beam', 'supply', 'strike', 'boost'].map((id) => ({ id, rank: 1 }));
+  const brought = ['beam', 'supply', 'strike', 'boost'];
   const ada = await arrives('ada', { flight: HOLD, ready: true, brought });
   const ben = await arrives('ben', { ready: true });
   pass(3.2);
@@ -204,7 +130,7 @@ test('a strike one commander calls is seen at work by the others, as another’s
 test('a mission is made from whatever is in a commander’s file', async () => {
   const { arrives, pass } = pads();
   const ada = await arrives('ada', { flight: HOLD, ready: true });
-  await arrives('odd', { ready: true, squad: [soldier('Odd', { gun: null })] });
+  await arrives('odd', { ready: true, crew: [soldier('Odd', { gun: null })] });
   pass(3.2);
   ada.lands();
   assert.equal(ada.state().squad.mates.length, 1);
@@ -341,6 +267,6 @@ test('what is no word of a page’s is no message, and a mission that cannot be 
   ada.says({ flight: HOLD });
   pass(3.2);
   assert.ok(ada.rally!.start);
-  ada.says({ squad: [soldier('A'.repeat(200))] });
+  ada.says({ squad: ['A'.repeat(200)] });
   assert.notEqual(ada.closed, null);
 });

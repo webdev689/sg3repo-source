@@ -1,6 +1,6 @@
 // The briefing at a transmat pad, run on the page: its map, its keys, controller and touch, and the count before the
-// squad goes down. What the mission is, and where a soldier can land, is the game's to say (`game/briefing.ts`), and in
-// a Company so are the others at the pads and the count, which their room keeps for all of them.
+// squad goes down. What the mission is, and where a soldier can land, is the game's to say (`game/briefing.ts`), and so
+// are the others at the pads and the count where a room keeps them.
 import { type Muster, muster } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { campMark } from '../platform/campMark.ts';
@@ -145,7 +145,10 @@ function openBriefing(
       others = everyone(menu, aboard, mine(), all).filter((one, pad) => one && all[pad]!.mate).length,
       squad = squadWords(aboard, mine(), { first: numbersOf(all)[0]!, others }),
       fixed = !!drop?.fixed;
-    if (menu.shared) return sharedFoot(company && { ...company, ready: up }, step, ready, { squad, fixed });
+    if (menu.shared)
+      return sharedFoot(company && { ...company, ready: up }, step, ready, {
+        ...{ squad, fixed, gathered: menu.gathered },
+      });
     const [act, said] = footWords(step, clock, ready, { fixed, squad: squad[1] });
     return { act, said, can: ready && (!step || squad[0]), counting: clock !== undefined };
   }
@@ -176,10 +179,10 @@ function openBriefing(
     for (const mark of orders.querySelectorAll<HTMLCanvasElement>('[data-mark]')) keyMark(mark);
   }
   function crew() {
-    const { shared } = menu,
+    const { shared, gathered } = menu,
       set = shared ? up : clock !== undefined,
       row = squad.querySelector('.brCrew')?.scrollLeft;
-    fill(squad, squadPanel(menu, aboard, mine(), { spots: spots(), shared, ready: set, book }));
+    fill(squad, squadPanel(menu, aboard, mine(), { spots: spots(), shared: gathered, ready: set, book }));
     if (row) squad.querySelector('.brCrew')?.scrollTo({ left: row });
     plan();
     const stood = everyone(menu, aboard, mine(), spots());
@@ -211,7 +214,7 @@ function openBriefing(
     tell();
   }
   const goers = () => (aboard ? goersOf(mine(), aboard, menu.gun.fit) : []);
-  /** Tells a Company who stands on the player's pads, and whether they are ready. */
+  /** Tells the room who stands on the player's pads, and whether they are ready. */
   function tell(set = false) {
     up = set;
     if (menu.shared && aboard !== undefined) ask({ action: 'stand', squad: goers(), ready: up });

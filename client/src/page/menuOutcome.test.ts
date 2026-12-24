@@ -19,10 +19,11 @@ test('an open mission says how many of its jobs were done in place of the machin
   assert.match(card('down', 1), /dialogTitle">Soldier down<.*Jobs 1\/3/s);
 });
 
-test("a Company's mission is not gone on again by one of them: there is only the way back to the vessel", () => {
+test('a mission its room ran is not gone on again from its end: there is only the way back, and the crew’s report', () => {
   const card = outcomeCard({ kind: 'outcome', how: 'out', machine: 90, seconds: 300, shared: true });
   assert.doesNotMatch(card, /id="retry"/);
   assert.match(card, /id="finish" class="primary"[^>]*>Return to vessel</);
+  assert.match(card, /The crew console has the report/);
   const down = outcomeCard({ kind: 'outcome', how: 'down', jobs: [1, 3], seconds: 300, shared: true });
   assert.match(down, /dialogTitle">Squad down<.*Nobody was left standing/s);
 });

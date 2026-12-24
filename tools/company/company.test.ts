@@ -15,14 +15,16 @@ import { openMissionDoor } from '../../server/rooms/mission.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
 import { helloBytes } from '../../shared/rooms/pageForTests.ts';
-import type { Flight, FlownGround, Soldier } from '../../shared/rooms/rally.ts';
+import type { Fit } from '../../shared/crew/muster.ts';
+import type { Sortie } from '../../shared/crew/sortie.ts';
+import type { Flight, FlownGround } from '../../shared/rooms/rally.ts';
 import type { Socket } from '../../shared/rooms/roomHost.ts';
 import { MISSION_WASM, ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
 
 const flight: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, drop: null };
 const land = makeGround({ ...flight, day: 20_000, won: 0 })!;
-const soldier = (name: string): Soldier => ({
-  ...{ name, call: 'Lark', faction: 'Jovian', seed: 7, points: 3 },
+const soldier = (id: string): Fit => ({
+  ...{ id, name: 'One', call: 'Lark', faction: 'Jovian', seed: 7, points: 3 },
   ...{ gun: { foundry: 'Jovian', variant: 2, sight: 0 }, field: null },
 });
 
@@ -36,14 +38,17 @@ interface Page {
   play?: Play;
 }
 
-/** Ada, who leads, and Ben at their Company's pads. */
-async function pads() {
+/** Ada, who leads, and Ben at their Company's pads, or Ada alone at her own. */
+async function pads(alone = false) {
   const saves = new SavesForTests();
   for (const [account, alias] of Object.entries({ ada: 'Harrow', ben: 'Quill' }))
     saves.files.set(account, JSON.stringify({ version: 3, alias, save: 'pad', starter: 'Jovian' }));
+  const told: Sortie[] = [];
   const door = openMissionDoor({
     open: openCompanyDoor.bind(null, ROOM_WASM),
     ...{ ground: () => land, isPlace: () => true, leader: () => 'ada', today: () => 20_000, seed: () => 4242 },
+    fitFor: (account) => Promise.resolve([soldier(`${account}-0`)]),
+    flown: (_account, _slot, sortie) => void told.push(sortie),
   });
   const { host, clock } = hosted((account) => Promise.resolve({ account, name: account, slot: 0 }), door, saves);
   const pages: Page[] = [];
@@ -91,12 +96,18 @@ async function pads() {
       if (tick % 10 === 0) await settled();
     }
   };
-  const [ada, ben] = [page('ada'), page('ben')];
+  const ada = page('ada'),
+    ben = alone ? ada : page('ben');
   const musters = ({ link }: Page, ready: boolean) =>
-    link.musters({ ready, squad: [soldier('One')], brought: [], flight: link === ada.link ? flight : null });
+    link.musters({
+      ready,
+      squad: [link === ada.link ? 'ada-0' : 'ben-0'],
+      brought: [],
+      flight: link === ada.link ? flight : null,
+    });
   for (const each of pages) musters(each, false);
   await pass(0.5);
-  return { ada, ben, pass, musters };
+  return { ada, ben, pass, musters, told };
 }
 
 /** Both on the mission, a second in. */
@@ -222,4 +233,32 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
   await pass(1);
   assert.equal(play.state().paused, false);
   assert.ok(Math.abs(stands() - from) > 1);
+});
+
+test('a mission somebody is on alone waits while they are paused, and one they leave is told at once', async () => {
+  const { ada, pass, musters, told } = await pads(true);
+  musters(ada, true);
+  await pass(3.3);
+  const start = ada.link.rally!.start!;
+  ada.link.bound(start);
+  const play = shared(ada.link, ada.rules, start, 0, null);
+  play.land(land as MissionGround, { assist: false, story: false, steady: false });
+  ada.play = play;
+  await pass(1);
+  play.tick({ acts: ['pause', { options: { assist: true, story: false, steady: false } }] });
+  const { t: waits } = play.state();
+  await pass(70);
+  assert.deepEqual([play.state().t, play.state().paused, ada.link.state], [waits, true, 'joined']);
+  play.tick({ acts: ['pause'] });
+  await pass(1);
+  assert.ok(play.state().t > waits + 0.8 && play.state().options.assist, 'and it goes on with what was asked');
+  ada.link.pauses(true);
+  await pass(0.1);
+  assert.ok(play.state().t > waits + 0.9, 'a page that was hidden goes by its menu again');
+  assert.equal(told.length, 0);
+  ada.link.leave();
+  assert.deepEqual(
+    told.map(({ team }) => team.map(({ id, status }) => [id, status])),
+    [[['ada-0', 'left']]],
+  );
 });

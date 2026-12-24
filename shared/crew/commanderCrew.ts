@@ -6,6 +6,7 @@ import { trainSquad } from './mastery.ts';
 import { inspectRecruitBoard, recruitDesk, type RecruitFaction } from './recruitDesk.ts';
 import { aboard, keepManned } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
+import type { Sortie } from './sortie.ts';
 import { crewLabel } from './starfarer.ts';
 
 export interface CrewCheck {
@@ -42,16 +43,15 @@ export function syncCrew(open: () => RecruitStore, owner: CrewOwner, now = Date.
         return { faction: null, error: 'The crew changed: reopen this commander.' };
       if (!board.pledge) recruitDesk(open, alias, faction, now, { kind: 'pledge', revision: board.revision }, survivor);
     }
-    settleMissions(open, owner, now);
+    settlePay(open, owner, now);
     return { faction };
   } catch (error) {
     return failed(error);
   }
 }
 
-/** Pays the crew what the commander's missions earned since the last time, once, trains the guns that went, and
- *  settles what became of who carried them: `earned` is all they ever paid. */
-function settleMissions(open: () => RecruitStore, { alias, earned, sorties = [] }: CrewOwner, now: number): void {
+/** Pays the crew what the commander's missions earned since the last time, once: `earned` is all they ever paid. */
+function settlePay(open: () => RecruitStore, { alias, earned }: CrewOwner, now: number): void {
   const file = recruitFile(open, alias);
   const { crew } = file;
   if (!crew) return;
@@ -60,18 +60,27 @@ function settleMissions(open: () => RecruitStore, { alias, earned, sorties = [] 
   if (earned > (banked ?? -1)) {
     crew.credits += pay;
     crew.banked = earned;
+    // The first is the intro's, from before the foundry issued the crew its guns.
+    if (banked !== undefined) trainSquad(crew, pay);
   }
-  let settled = false;
-  for (const sortie of sorties) {
-    const { credits, team } = sortie;
-    const went = team.map(({ id }) => id);
-    if (crew.reports.some(({ id }) => id === sortie.id) || !aboard(crew).some(({ id }) => went.includes(id))) continue;
-    // Before their debrief, as a gun left behind is gone after it.
-    trainSquad(crew, credits, went);
-    settled = debrief(crew, sortie, now) || settled;
-  }
-  // The first is the intro's, from before the foundry issued the crew its guns.
-  if (!settled && banked !== undefined && pay) trainSquad(crew, pay);
   const manned = keepManned(crew, now);
-  if (settled || manned || crew.banked !== banked) file.write(crew);
+  if (manned || crew.banked !== banked) file.write(crew);
+}
+
+/** Settles, once, what `sortie` did to those of `commander`'s crew who went: what it paid, their guns' practice and
+ *  their debrief. */
+export function settleMission(open: () => RecruitStore, commander: string, sortie: Sortie, now: number): void {
+  const file = recruitFile(open, commander),
+    { crew } = file,
+    { credits, team } = sortie,
+    went = team.map(({ id }) => id);
+  if (!crew || crew.reports.some(({ id }) => id === sortie.id)) return;
+  if (!aboard(crew).some(({ id }) => went.includes(id))) return;
+  crew.credits += credits;
+  // The commander's file says it earned too.
+  crew.banked = (crew.banked ?? 0) + credits;
+  // Before their debrief, as a gun left behind is gone after it.
+  trainSquad(crew, credits, went);
+  debrief(crew, sortie, now);
+  file.write(crew);
 }

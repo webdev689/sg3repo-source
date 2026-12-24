@@ -4,6 +4,7 @@ use crate::json::parse;
 use crate::parts::{Action, Options};
 use crate::profile::Intro;
 use crate::run::Run;
+use crate::squad::Harm;
 use crate::tables::{Gun, Step};
 use crate::tick::{CARRY, DT, WALK};
 use crate::{Command, Held};
@@ -206,9 +207,9 @@ fn a_soldier_starts_with_their_own_health_and_stamina_and_heals_up_to_it() {
     run.restore(40.);
     run.restore(40.);
     assert_eq!((run.player.hp, run.amount, run.service.healed), (110., Some(10.), 50.));
-    run.harm(0., 0., 30.);
+    run.harm(0., 0., 30., Harm::Claws);
     assert_eq!((run.service.damage, run.service.downs), (30., 0));
-    run.harm(0., 0., 300.);
+    run.harm(0., 0., 300., Harm::Claws);
     assert_eq!((run.service.damage, run.service.downs), (110., 1));
 }
 

@@ -203,6 +203,8 @@ fn they_shoot_what_comes_for_the_squad_and_the_kill_is_theirs() {
     let kills: f64 = mates(&rig).iter().map(|mate| number(mate, "kills")).sum();
     assert!((kills - 3.).abs() < 1e-9);
     assert_eq!(rig.run.kills, 0);
+    let told: f64 = after_all(&rig)[1..].iter().map(|one| number(one, "kills")).sum();
+    assert!((told - 3.).abs() < 1e-9);
 }
 
 #[test]
@@ -383,6 +385,45 @@ fn once_the_way_out_is_called_they_carry_the_fallen_to_it_and_everyone_there_get
     assert!(got(&after));
     assert!(mates(&rig).iter().all(got), "{:?}", mates(&rig).iter().map(place).collect::<Vec<_>>());
     assert!(mates(&rig).iter().any(down), "somebody was carried");
+    // And that is what their crew hears: who came out on their feet, who over a shoulder, and whose shoulder it was.
+    let [first, second, third] = &after_all(&rig)[..] else { panic!("not all of them") };
+    assert_eq!([first, second, third].map(|one| text(one, "status")), ["carried", "standing", "standing"]);
+    // Each fall took the last point `fell` leaves them.
+    assert!(number(first, "downs") >= 2. && number(first, "damage") >= number(first, "downs"), "{first:?}");
+    assert_eq!(text(first, "cause"), "Claws");
+    let helped = |one: &Value| matches!(one.get("rescued"), Some(Value::Array(pads)) if pads == &[Value::Number(0.)]);
+    assert!(helped(second) || helped(third), "nobody is thanked for them");
+    assert!(!helped(first));
+    let whole = parse(&rig.run.aftermath()).expect("JSON");
+    assert!(matches!(whole.get("primary"), Some(Value::Bool(true))));
+}
+
+/// What the mission did to each of them, by pad.
+fn after_all(rig: &Rig) -> Vec<Value> {
+    let whole = parse(&rig.run.aftermath()).expect("JSON");
+    let Some(Value::Array(team)) = whole.get("team").cloned() else { panic!("no team") };
+    team
+}
+
+#[test]
+fn whoever_a_mission_ends_on_is_left_behind_and_the_last_on_their_feet_is_known() {
+    let mut rig = deployed(1);
+    quiet(&mut rig, 1., IDLE);
+    let fresh = after_all(&rig);
+    assert!(
+        fresh.iter().all(|one| number(one, "damage") + number(one, "downs") < 1e-9 && text(one, "cause").is_empty())
+    );
+    let [x, z] = place(&mates(&rig)[0]);
+    for (east, south) in [(0., -1.), (1., 0.), (-1., 0.)] {
+        husk(&mut rig, [x + east, z + south], 1e6);
+    }
+    assert!(until(&mut rig, 120., IDLE, |rig| rig.run.dead));
+    let team = after_all(&rig);
+    assert_eq!(team.iter().map(|one| text(one, "status")).collect::<Vec<_>>(), ["left", "left"]);
+    assert!(team.iter().all(|one| number(one, "downs") >= 1.));
+    let alone = |one: &Value| matches!(one.get("lastStand"), Some(Value::Bool(true)));
+    assert_eq!(team.iter().filter(|one| alone(one)).count(), 1);
+    assert!(matches!(parse(&rig.run.aftermath()).expect("JSON").get("primary"), Some(Value::Bool(false))));
 }
 
 #[test]

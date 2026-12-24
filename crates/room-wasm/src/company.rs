@@ -105,3 +105,9 @@ pub extern "C" fn company_piece(from: u32) -> u64 {
 pub extern "C" fn company_ended() -> u32 {
     with_host(|host| host.ended().map_or(0, |won| if won { 1 } else { 2 })).unwrap_or(0)
 }
+
+/// What the mission did to everyone on it (`Host::aftermath`), as JSON, handed over.
+#[unsafe(no_mangle)]
+pub extern "C" fn company_aftermath() -> u64 {
+    with_host(|host| host.aftermath().into_bytes()).map_or(0, door::hand_over)
+}

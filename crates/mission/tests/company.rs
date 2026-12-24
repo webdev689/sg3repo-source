@@ -319,6 +319,14 @@ fn whoever_is_down_is_brought_back_by_another_commander_for_one_of_the_shared_re
     }
     party.ticks(1., &[(1, WALK)]);
     assert!(gap(party.at(1), lies) > 1.5, "they are not back in their own hands");
+    let whole = parse(&party.run.aftermath()).expect("JSON");
+    let Some(Value::Array(team)) = whole.get("team") else { panic!("no team") };
+    let raised = |pad: usize| match team[pad].get("rescued") {
+        Some(Value::Array(pads)) => pads.iter().filter_map(Value::number).collect::<Vec<_>>(),
+        _ => panic!("no list"),
+    };
+    assert_eq!([0, 1, 2].map(raised), [vec![], vec![], vec![1.]]);
+    assert_eq!([0, 1, 2].map(|pad| number(&team[pad], "downs") as u32), [0, 1, 0]);
 }
 
 #[test]

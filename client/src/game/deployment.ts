@@ -1,5 +1,5 @@
 // A mission the player goes down to, played beside the campaign: a run of the same rules on ground of its own. The
-// campaign's run waits where it was, and nothing the soldier does down here is written to the player's file.
+// campaign's run waits where it was. With no server this page plays it alone, and the crew hears nothing of it.
 import { fieldRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import { MissionField } from '../mission/operations/missionField.ts';

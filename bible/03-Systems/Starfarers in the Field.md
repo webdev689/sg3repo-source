@@ -50,13 +50,14 @@ Every soldier on one of [[Operations]]' missions goes down as who they are, alon
 crew beside them, and each commander of a shared mission with theirs ([[The Shared Mission]]). The rules keep one
 soldier to each body, so whoever a player goes on as in Last Stand has their own.
 
-- `shared/crew/muster.ts` reads the crew, and `fieldRecord` (`shared/crew/starfarer.ts`) is what is sent of each.
+- `shared/crew/muster.ts` reads the crew, which the room asks the accounts for, and `fieldRecord`
+  (`shared/crew/starfarer.ts`) is what the rules are given of each.
 - First Responder and the Rescue drill shorten a revive and a lift, Quartermaster the opening of a camp's supplies.
   Light Footed and Careful Return let a soldier walk nearer to a guard in a crouch.
 - The intro's recruit has traits and no drills, limbs or perks.
 
 | What does less there | Why |
 | --- | --- |
-| The Scavenger perk | A supply crate fills the gun already |
+| The Scavenger perk | The one container there is, a camp's supplies, fills the gun already |
 | What is about stamina, Second Wind or a perk, for a squadmate nobody plays | They spend no stamina and heal by a rule of their own |
 | A weapon's bought upgrades | The rules do not read them on any mission yet |

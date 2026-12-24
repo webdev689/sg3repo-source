@@ -8,7 +8,7 @@ import type { Db } from './database.ts';
 
 /** The most a save holds, bytes of its JSON: a profile is a few hundred, and the most the rules ever write is under
  *  this (`crates/mission/src/haul_tests.rs`). */
-export const SAVE_MOST = 12_288;
+export const SAVE_MOST = 8192;
 /** A game's name, as the rooms give it. */
 export const GAME = /^[a-z0-9.-]{1,64}$/;
 

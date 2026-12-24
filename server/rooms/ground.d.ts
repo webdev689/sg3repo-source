@@ -5,3 +5,5 @@ import type { MakeGround } from '../../shared/rooms/rally.ts';
 export const makeGround: MakeGround;
 /** Whether the galaxy map has a landing site by this name. */
 export const isPlace: (at: string) => boolean;
+/** The names a landing site is shown by. */
+export const siteAt: (at: string) => { readonly world: string; readonly site: string };

@@ -1,6 +1,8 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { handle } from './api.ts';
-import { dressed } from './crews.ts';
+import type { Fit } from '../../shared/crew/muster.ts';
+import type { Sortie } from '../../shared/crew/sortie.ts';
+import { dressed, fitFor, flown } from './crews.ts';
 import { sweep } from './housekeeping.ts';
 import { type LinkedCommander, linkedCommander, linkedPledges } from './linked.ts';
 import { type Present, stay } from './places.ts';
@@ -22,8 +24,9 @@ interface Env {
 
 /**
  * For the rooms alone, reached through their service binding and never from the web: whose a join ticket is, each
- * account's saves, who is in which copy of the city, and who may be aboard a Company's vessel. The rooms trust its
- * answers, and it trusts the rooms, as the binding is the only way in.
+ * account's saves, who is in which copy of the city, who may be aboard a Company's vessel, and which of a crew can go
+ * on a mission and what it did to them. The rooms trust its answers, and it trusts the rooms, as the binding is the
+ * only way in.
  */
 export class ForRooms extends WorkerEntrypoint<Env> {
   redeem(ticket: string, room: string): Promise<Redeemed | null> {
@@ -45,6 +48,14 @@ export class ForRooms extends WorkerEntrypoint<Env> {
 
   aboard(company: string, people: Present[]): ReturnType<typeof aboard> {
     return aboard(this.env.DB, company, people);
+  }
+
+  fitFor(account: string, slot: number): Promise<Fit[] | null> {
+    return fitFor(this.env.DB, account, slot, Date.now());
+  }
+
+  flown(account: string, slot: number, sortie: Sortie): Promise<boolean> {
+    return flown(this.env.DB, account, slot, sortie, Date.now());
   }
 }
 

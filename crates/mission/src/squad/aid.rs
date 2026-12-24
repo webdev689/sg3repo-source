@@ -236,6 +236,7 @@ impl Squad {
             if let Some(kept) = self.fall_mut(slot) {
                 *kept = fall;
             }
+            self.borne(slot, &fall);
             let by = helper.map(|helper| helper.id);
             if matches!(fall.state(), State::Carry | State::Lower) || event == Some(Event::SetDown) {
                 self.bring(run, slot, by, f64::INFINITY);
@@ -244,6 +245,9 @@ impl Squad {
                 self.bring(run, id, Some(slot), CLOSES * crate::tick::DT);
             }
             if let Some(id) = by.filter(|_| matches!(event, Some(Event::Revived | Event::SetDown))) {
+                if event == Some(Event::Revived) {
+                    self.raised(slot, id);
+                }
                 self.aided(run, id, event == Some(Event::Revived));
             }
             match event {

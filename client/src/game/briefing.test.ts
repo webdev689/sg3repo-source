@@ -37,13 +37,14 @@ afterEach(() => {
 /** The room of a Company, whose word each test gives, and what it is told. */
 class Room {
   rally: Rally | null = null;
-  readonly told: Omit<Say, 'down'>[] = [];
+  readonly told: Omit<Say, 'down' | 'paused'>[] = [];
   readonly bounds: Start[] = [];
   left = 0;
-  musters = (say: Omit<Say, 'down'>) => void this.told.push(say);
+  musters = (say: Omit<Say, 'down' | 'paused'>) => void this.told.push(say);
   bound = (start: Start) => void this.bounds.push(start);
   lands = () => undefined;
   tick = () => undefined;
+  pauses = () => undefined;
   leave = () => void this.left++;
 }
 const soldier = {
@@ -66,7 +67,7 @@ const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<
 });
 
 function pad(room: Room | null = null) {
-  const company = { room };
+  const company = { squad: room, together: !!room, gathered: () => company.together };
   const said: (BriefingSaid | null)[] = [],
     gone: [Place, MissionGround][] = [],
     down: { to: { at: string }; made: Play; ground: MissionGround }[] = [],
@@ -78,7 +79,7 @@ function pad(room: Room | null = null) {
   const briefing = new Briefing(
     page,
     KIT.guns,
-    () => company.room,
+    company,
     (to, begin) =>
       begin(
         {
@@ -180,11 +181,8 @@ test('whoever leads a Company chooses its mission, and is shown it once the room
   briefing.open(shell, site);
   assert.ok(said[0] && 'open' in said[0] && said[0].open.shared);
   assert.deepEqual(room.told.at(-1)!.flight, { at: site.at, kind: 'open', level: 1, drop: null });
-  assert.equal(room.told.at(-1)!.squad[0]!.call, 'Kestrel', 'the soldier of the file stands there until the page says');
-  assert.deepEqual(
-    room.told.at(-1)!.brought.map(({ id, rank }) => [id, rank]),
-    [...issuedPieces].map((id) => [id, 1]),
-  );
+  assert.deepEqual(room.told.at(-1)!.squad, [], 'nobody is named until the page says');
+  assert.deepEqual(room.told.at(-1)!.brought, issuedPieces);
   ask();
   assert.deepEqual(said.slice(1), [{ company: null }], 'nothing is shown before the room is heard');
   room.rally = rallyOf(1, [mate(1)], { planned: null });
@@ -234,10 +232,11 @@ test('a guest whose Company ends is not left with the landing its leader set', (
     briefing.open(shell, stays ? site : undefined);
     room.rally = rallyOf(player, [mate(1), mate(2)]);
     ask();
-    company.room = null;
+    company.together = false;
     ask();
     ask();
     assert.equal(briefing.active, stays, `commander ${player}`);
+    assert.equal(room.left, 1, 'their Company’s room is left for their own');
   }
 });
 
