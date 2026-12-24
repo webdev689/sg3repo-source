@@ -63,20 +63,20 @@ export function still(draw: (pen: Drawer) => void): ArrayBuffer {
 }
 
 /** The vehicles of `hangar` (`hangarOf`) on their lifts. */
-function park(hangar: number): Parts {
+export function park(hangar: number, rigs = motors): Parts {
   const { panther, meerkat } = parkedIn(hangar);
   const rest = { y: LIFT.y, z: LIFT.z, yaw: Math.PI, pitch: 0, roll: 0 };
   const buffer = still((pen) => {
     if (panther)
       mountPanther(
         pen,
-        motors.panther,
+        rigs.panther,
         { ...rest, x: LIFT.x, gunYaw: 0, gunPitch: 0, sag: 0, loose: false, tint: [1.22, 1.18, 1.12] },
         (index) => ({ x: LIFT.x - hubs[index]![1], z: LIFT.z - hubs[index]![2], steer: 0, travel: 0 }),
         () => LIFT.y,
       );
     if (meerkat)
-      mountMeerkat(pen, motors.meerkat, {
+      mountMeerkat(pen, rigs.meerkat, {
         ...{ ...rest, x: -LIFT.x, z: LIFT.z - BACK, left: 0, right: 0, turret: 0, gun: 0, kick: 0, arms: meerkat },
       });
   });
@@ -85,7 +85,7 @@ function park(hangar: number): Parts {
 }
 
 /** The vehicles' sheet with its armor in `paint`: the camouflage keeps its light and dark, and nothing else changes. */
-function painted(paint: string): ImageData {
+export function painted(paint: string): ImageData {
   const sheet = motors.panther.hull.texture;
   const image = paper(sheet).getImageData(0, 0, sheet.width, sheet.height);
   const [left, top, width, height] = ARMOR;
