@@ -20,7 +20,7 @@ export interface DeckCamera {
   yaw: number;
   pitch: number;
   hfov: number;
-  orbit?: { time: number; planet: string };
+  orbit?: { time: number; planet: string; streaks?: number };
   /** Fit an exterior view to the left half of the registry. */
   preview?: boolean;
 }

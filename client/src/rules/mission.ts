@@ -146,6 +146,7 @@ export type MissionAct =
   | { readonly look: Readonly<Record<LookPart, number>> }
   | { readonly wardrobe: { readonly outfit: number; readonly headset: number } }
   | { readonly commission: { readonly name: string; readonly livery: number } }
+  | { readonly warp: string }
   | { readonly pledge: { readonly origin: number; readonly path: number; readonly foundry: number } }
   | { readonly history: { readonly origin: number; readonly path: number } }
   | { readonly editLook: { readonly origin: number; readonly path: number } }

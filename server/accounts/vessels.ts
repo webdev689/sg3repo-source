@@ -16,6 +16,11 @@ export interface Vessel {
   readonly pledge: string | null;
 }
 
+/** The vessel a Company is aboard, at its leader's planet. */
+export interface Flown extends Vessel {
+  readonly planet: string;
+}
+
 /** The livery of a vessel from before they were painted: no paint's code, so every page shows its bare steel. */
 export const UNPAINTED = -1;
 
@@ -60,7 +65,7 @@ export async function aboard(
   database: Db,
   company: string,
   people: readonly Present[],
-): Promise<{ gone: string[]; vessel: Vessel | null }> {
+): Promise<{ gone: string[]; vessel: Flown | null }> {
   const { results } = await database
     .prepare(
       `SELECT account_id AS member, leader_id AS leader FROM company_members
@@ -73,5 +78,6 @@ export async function aboard(
   const [first] = results;
   if (!first) return { gone, vessel: null };
   const there = people.find(({ account }) => account === first.leader)?.slot;
-  return { gone, vessel: (await commanderOf(database, first.leader, there))?.vessel ?? null };
+  const leader = await commanderOf(database, first.leader, there);
+  return { gone, vessel: leader && { ...leader.vessel, planet: leader.planet } };
 }

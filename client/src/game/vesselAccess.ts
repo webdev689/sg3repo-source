@@ -7,3 +7,7 @@ export function vesselAccess(run: Pick<MissionState, 'step' | 'profile'>) {
   if (screen === 'hub' && run.profile.cleared && !run.profile.practice) return 'command';
   return screen === 'debrief' || screen === 'hub' ? 'view' : null;
 }
+
+/** The commander's run, while they stand on the deck of a vessel in service. */
+export const commandDeck = <T extends MissionState>(run: T | null | undefined) =>
+  run && !run.dead && vesselAccess(run) === 'command' ? run : null;

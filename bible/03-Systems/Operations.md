@@ -21,8 +21,8 @@ code:
 
 Whole regions made from a seed: land, roads, towns, a city and the weather over them, for squads to come back to under
 different orders. The game plays one mission on them, to hold a place ([[Operations Are Built in the Game Itself Now]]).
-A commander sets a landing site on the galaxy map and goes down from a transmat pad ([[The Vessel's Stations]]). The
-rest is a place to look at and walk through.
+A commander warps to a planet, sets a landing site on the galaxy map and goes down from a transmat pad
+([[The Vessel's Stations]]). The rest is a place to look at and walk through.
 
 ## See it
 

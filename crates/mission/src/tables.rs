@@ -262,6 +262,13 @@ pub enum Gun {
     Gatling,
 }
 
+/// The planets on the galaxy map, as a commander's file names the one their vessel is at. A vessel warps to any.
+pub const WORLDS: [&str; 36] = [
+    "Raum", "Tern", "Juniper", "Aurum", "Rusk", "Nacre", "Thorn", "Kestrel", "Parch", "Sylva", "Cress", "Flint",
+    "Anvil", "Brindle", "Ferro", "Vitria", "Suture", "Marl", "Castor", "Calyx", "Bastion", "Orra", "Spar", "Oxbow",
+    "Cairn", "Vigil", "Eidolon", "Briar", "Ember", "Mire", "Moth", "Umbra", "Chime", "Lark", "Fallow", "Farwatch",
+];
+
 /// `factionKeys`: the starter guns, by path.
 pub const FACTION_KEYS: [Gun; 4] = [Gun::Crimson, Gun::Jovian, Gun::Saturnian, Gun::Dorset];
 

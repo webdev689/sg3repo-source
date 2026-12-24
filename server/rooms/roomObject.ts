@@ -8,7 +8,7 @@ import { CLOSES } from '../../shared/rooms/closes.ts';
 import { addressOf, networkKey } from '../accounts/address.ts';
 import { COMPANY_MOST } from '../accounts/companies.ts';
 import type { Present } from '../accounts/places.ts';
-import type { Vessel } from '../accounts/vessels.ts';
+import type { Flown } from '../accounts/vessels.ts';
 import { attendance } from './attendance.ts';
 import { openCourtDoor } from './court.ts';
 import { COPY_FULL, companyAboard, copyAsked, roomOf } from './front.ts';
@@ -26,7 +26,7 @@ export class RoomObject extends DurableObject<Env> {
   /** Made at the first join, so an object asked for without one holds no WebAssembly. */
   private host: RoomHost | null = null;
   /** The vessel a Company is aboard here, once the accounts have said. */
-  private vessel: Vessel | null = null;
+  private vessel: Flown | null = null;
 
   override fetch(request: Request): Response {
     const name = roomOf(request.url) ?? '';

@@ -71,8 +71,13 @@ test('the vessel is that of the commander its leader has aboard, else the one th
   await keep('Ada', 2, file('Grey Tern', 1));
   await keep('Ada', 3, file('Unflown', 1, null, false));
   await keep('Ben', 0, file('Not This One', 2));
-  assert.deepEqual((await says(['Ben', 0])).vessel, { name: 'Grey Tern', livery: 1, pledge: null });
-  assert.deepEqual((await says(['Ada', 0], ['Ben', 0])).vessel, { name: 'Night Heron', livery: 3, pledge: 'Jovian' });
+  assert.deepEqual((await says(['Ben', 0])).vessel, { name: 'Grey Tern', livery: 1, pledge: null, planet: 'Raum' });
+  assert.deepEqual((await says(['Ada', 0], ['Ben', 0])).vessel, {
+    name: 'Night Heron',
+    livery: 3,
+    pledge: 'Jovian',
+    planet: 'Raum',
+  });
   await play('Ada', 0);
   assert.equal((await says(['Ben', 0])).vessel?.name, 'Night Heron', 'played, though not saved since');
 });
@@ -80,7 +85,12 @@ test('the vessel is that of the commander its leader has aboard, else the one th
 test('a vessel from before they were named is the unpainted Iron Vow, and a name others should not read is none', async () => {
   const { keep, says } = await company();
   await keep('Ada', 0, { cleared: true, pledge: null });
-  assert.deepEqual((await says(['Ada', 0])).vessel, { name: 'Iron Vow', livery: UNPAINTED, pledge: null });
+  assert.deepEqual((await says(['Ada', 0])).vessel, {
+    name: 'Iron Vow',
+    livery: UNPAINTED,
+    pledge: null,
+    planet: 'Raum',
+  });
   for (const name of ['Fuck You', 'Stargrim Staff']) {
     await keep('Ada', 0, file(name, 2));
     assert.equal((await says(['Ada', 0])).vessel?.name, '', name);

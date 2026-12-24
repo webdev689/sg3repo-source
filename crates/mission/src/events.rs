@@ -185,6 +185,10 @@ pub enum Act {
         name: String,
         livery: u32,
     },
+    /// The vessel in service leaves for another planet of `WORLDS`.
+    Warp {
+        world: &'static str,
+    },
     /// The look confirmed.
     Look {
         look: [u32; 7],
@@ -343,6 +347,10 @@ fn act(value: &Value) -> Option<Act> {
             Act::Commission { name: name.into(), livery: whole(inner.get("livery"), MAX_LIVERY)? }
         }
         "account" => Act::Account { alias: inner.text()?.into() },
+        "warp" => {
+            let name = inner.text()?;
+            Act::Warp { world: crate::tables::WORLDS.into_iter().find(|world| *world == name)? }
+        }
         "look" => {
             let mut look = [0; 7];
             for ((key, count), part) in LOOK_OPTIONS.iter().zip(&mut look) {

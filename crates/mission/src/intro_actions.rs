@@ -35,13 +35,18 @@ impl Run {
             && (self.step.manual() || matches!(self.step, Step::Radio | Step::Awaken | Step::Emerge | Step::Meeting))
     }
 
-    /// The vessel's registry: its commissioning, or, in orbit, a new name or paint for the vessel in service.
-    fn commission(&mut self, name: &str, livery: u32) {
-        let serving = self.step == Step::Orbit
+    /// The commander is on the deck of their vessel in service.
+    fn serving(&self) -> bool {
+        self.step == Step::Orbit
             && self.profile.cleared
             && self.profile.save == Step::Orbit
             && !self.profile.practice
-            && !self.dead;
+            && !self.dead
+    }
+
+    /// The vessel's registry: its commissioning, or, in orbit, a new name or paint for the vessel in service.
+    fn commission(&mut self, name: &str, livery: u32) {
+        let serving = self.serving();
         if !(serving || self.step == Step::Commission) || livery > MAX_LIVERY || !crate::profile::valid_vessel(name) {
             return;
         }
@@ -112,6 +117,10 @@ impl Run {
                 self.enter(Step::Survey);
             }
             Act::Commission { name, livery } => self.commission(name.trim(), *livery),
+            Act::Warp { world } if self.serving() && self.profile.planet != *world => {
+                (*world).clone_into(&mut self.profile.planet);
+                self.save();
+            }
             Act::Look { look } if self.step == Step::Create => {
                 // Only appearance is editable. Ignore equipment keys from old clients too.
                 if look[..5].iter().zip(LOOK_OPTIONS).any(|(&part, (_, count))| part >= count) {

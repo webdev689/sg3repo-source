@@ -1,6 +1,6 @@
 // Logical-pixel HUD. The controls and their hit regions use the same measured bounds,
 // including the cropped rows in a scrolled briefing. Scene geometry lives in the chart.
-import { groundSite, survey, type Paint, type Bounds, type ChartState } from './conquestTypes.ts';
+import { groundSite, passage, survey, type Paint, type Bounds, type ChartState } from './conquestTypes.ts';
 
 import { heading, kit, metal, rack, rim } from './conquestSurface.ts';
 import { GOLD, MUTED, TEXT, WHITE, clamp, layout, mast, toolbar, button } from './conquestBars.ts';
@@ -341,14 +341,20 @@ function footer(paint: Paint, state: ChartState, metrics: Metrics) {
     );
   }
   const back = orbit && !groundSite(state);
-  const id = table ? 'open-system' : back ? 'return' : orbit ? 'land' : 'inspect';
+  const id = table ? 'open-system' : back ? 'return' : orbit ? 'land' : passage(state);
   const title = table
     ? 'Explore ' + state.system.name
     : back
       ? 'Return to chart'
       : orbit
         ? 'Set landing site'
-        : 'Inspect ' + state.world.name;
+        : id === 'inspect'
+          ? groundSite(state)
+            ? 'View landing sites'
+            : 'Inspect ' + state.world.name
+          : id === 'warp'
+            ? 'Warp to ' + state.world.name
+            : 'Leader sets the course';
   const hot = button(paint, state, id, x, y, column, buttonHeight);
   metal(paint, x, y, column, buttonHeight, 'action', hot);
   const size = tight ? 13 : small ? 14 : round(clamp(column * 0.047, 15, 20));

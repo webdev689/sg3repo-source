@@ -24,7 +24,7 @@ import { atTable, chartLens, chartPane, hitsGlass, tablePlate } from './galaxyTa
 import type { Layers } from './layers.ts';
 import type { Shell } from './shell.ts';
 
-export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass' | 'landing'>;
+export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass' | 'landing' | 'course'>;
 interface Chart {
   ship?: OffscreenCanvas;
   map: ConsoleView;
@@ -100,6 +100,8 @@ export class GalaxyRoute {
   private progress = 0;
   private last: number | null = null;
   deckEvents: readonly InputEvent[] = [];
+  /** The planet the vessel underfoot is at, and whether it is another's, whom it then waits on to go elsewhere. */
+  berth = { planet: 'Raum', guest: false };
 
   constructor(
     device: GPUDevice,
@@ -202,16 +204,20 @@ export class GalaxyRoute {
     this.pad.reset(shell.padMode);
     shell.release();
     shell.bindings = this.platform.pad?.pressed ?? [];
-    if (opening) this.chart!.map.open(shell.run!.profile.planet);
+    const course = opening ? undefined : this.chart?.map.course;
+    if (opening) this.chart!.map.open(this.berth.planet, this.berth.guest);
     else shell.handBack();
+    if (course) shell.act({ warp: course });
     shell.choose({ kind: 'click' });
     this.platform.menus({
       kind: 'announce',
       text: opening
         ? 'Galaxy map. B returns to the bridge.'
-        : landing
-          ? `Landing site set: ${landing.world}, ${landing.site}. Go to a transmat pad.`
-          : vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.',
+        : course
+          ? `Warp to ${course}.`
+          : landing
+            ? `Landing site set: ${landing.world}, ${landing.site}. Go to a transmat pad.`
+            : vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.',
     });
   }
 
@@ -311,7 +317,7 @@ export class GalaxyRoute {
       if (!this.failed && !this.pending) this.warm();
       return;
     }
-    this.chart.map.glass(this.chart.glass, run.profile.planet, now, shell.prefs.steady);
+    this.chart.map.glass(this.chart.glass, this.berth.planet, now, shell.prefs.steady);
   }
 
   deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell) {
@@ -329,6 +335,7 @@ export class GalaxyRoute {
     screen: Screen,
     foreground?: () => void,
     registry?: Registry,
+    planet = this.berth.planet,
     aboard?: Aboard,
   ) {
     const run = shell.run;
@@ -350,7 +357,7 @@ export class GalaxyRoute {
     const lens = chartLens(eye, this.progress);
     this.registry = registry;
     const time = shell.prefs.steady ? 0 : run.t;
-    Keel.show(lens, time, layers.bridge, run.profile.planet, registry ?? run.profile, aboard);
+    Keel.show(lens, time, layers.bridge, planet, registry ?? run.profile, aboard);
     layers.draw({ screenHidden: true, bridgeHidden: false }, stamps);
     const pane = chartPane(eye, lens, screen, this.progress);
     if (pane) focus.draw(layers.chart(stamps), pane, drawChart, stamps());

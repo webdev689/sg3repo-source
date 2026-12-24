@@ -58,6 +58,10 @@ export interface ChartState {
   system: System;
   sector: Sector;
   at: World | null;
+  /** The player is aboard a vessel not their own, which only its commander takes elsewhere. */
+  guest?: boolean;
+  /** The planet the vessel is to warp to, as the chart is closed for it. */
+  course?: string;
   /** The landing site the next mission goes down to, once one is set. */
   landing?: { readonly at: string; readonly world: string; readonly site: string };
   level: 0 | 1 | 2 | 3;
@@ -132,6 +136,11 @@ export interface Paint {
 export function survey(world: World) {
   const total = world.regions.length;
   return total ? total + ' regions' : 'Safe haven';
+}
+
+/** Where the action over a planet's system leads: into the planet the vessel is at, or to another. */
+export function passage({ at, world, guest }: ChartState): 'inspect' | 'warp' | 'held' {
+  return at === world ? 'inspect' : guest ? 'held' : 'warp';
 }
 
 /** The landing site in view, where its planet has ground to land on. */

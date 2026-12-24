@@ -61,9 +61,10 @@ import { FoundryPlayer } from './foundryPlayer.ts';
 import { shipProfiles } from './shipProfiles.ts';
 import { sparked } from './sparks.ts';
 import { TransmatPads } from './transmatPads.ts';
-import { vesselAccess } from './vesselAccess.ts';
+import { commandDeck } from './vesselAccess.ts';
 import { deckCards } from './vesselHud.ts';
 import { warmUp } from './warmUp.ts';
+import { Warp } from './warp.ts';
 
 /** The settings before the page says its own: the reference's. */
 const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: defaultVolume, sens: 1, saver: false };
@@ -169,6 +170,7 @@ export async function runGame(
       : null;
   const orbit = company && accounts && new OrbitShips(accounts, slot, realClock);
   addEventListener('online', () => [link, court, company].forEach((room) => room?.networkBack()));
+  const warp = new Warp();
   const operations = new Operations(platform, ARMORY, () => !company?.guest);
   const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court, stamps));
   let portraitAt = '';
@@ -434,17 +436,25 @@ export async function runGame(
             }
           } else galaxy.stop();
         }
+        const deck = home.active ? null : commandDeck(shell.run);
+        if (deck) {
+          const { planet } = company?.fly(deck.profile) ?? deck.profile;
+          galaxy.berth = { planet, guest: !!company?.guest };
+          const leaves = warp.frame(company?.aboardOf ?? '', planet, elapsed, shell.prefs.steady);
+          // shortcut: the transmat's own sound, until the owner picks one for the warp.
+          if (leaves) platform.sound.score({ kind: 'home', action: 'transmit' });
+        } else warp.frame(null, '', elapsed, shell.prefs.steady);
+        Keel.warp(warp.streaks);
         if (friends && shell.run) {
           const free = !shell.route && transfer < 0 && home.canVisit(shell);
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
-          const { p, step, profile, dead } = shell.run;
-          const deck = !home.active && !dead && stageOf(step).screen === 'hub' && vesselAccess(shell.run) === 'command';
+          const { p, profile } = shell.run;
           company?.frame(
             deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null,
             profile.look,
             !!shell.route,
           );
-          orbit?.frame(company?.aboardOf ?? null, shell.prefs.steady);
+          orbit?.frame(company?.aboardOf ?? null, shell.prefs.steady, warp.active);
           const court = home.court(shell.profile?.alias ?? '');
           friends.frame(menu, court ?? company?.roster(shell.profile, orbit?.crews()) ?? null);
           const aboard = free ? company?.arrival() : null;
@@ -502,10 +512,22 @@ export async function runGame(
           shell.prefs.shake,
         );
         const { profile: own, saved } = shipProfiles(shell, platform, commanders.slot);
-        const profile = own && (company?.fly(own) ?? own);
+        const flown = own && (company?.fly(own) ?? own);
+        const profile = flown && { ...flown, ...(warp.active && { planet: warp.outside }) };
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
-          if (galaxy.draw(layers, stamps, shell, screen, deckForeground, profile ?? undefined, company?.aboard)) {
+          if (
+            galaxy.draw(
+              layers,
+              stamps,
+              shell,
+              screen,
+              deckForeground,
+              profile ?? undefined,
+              profile?.planet,
+              company?.aboard,
+            )
+          ) {
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
             return;
           }

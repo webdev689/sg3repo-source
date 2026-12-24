@@ -29,6 +29,7 @@ function table(steady = false) {
   const pane = {} as GPUTexture;
   const view: ConsoleView = {
     landing: undefined,
+    course: undefined,
     open(planet) {
       logs.push('open ' + planet);
     },

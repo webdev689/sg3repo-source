@@ -94,6 +94,7 @@ fn act_json(act: &Act) -> String {
             let escaped = name.replace('\\', "\\\\").replace('"', "\\\"");
             named("commission", format!(r#"{{"name":"{escaped}","livery":{livery}}}"#))
         }
+        Act::Warp { world } => named("warp", format!("\"{world}\"")),
         Act::Look { look } => {
             let parts: Vec<String> =
                 LOOK_OPTIONS.iter().zip(look).map(|((key, _), part)| format!("\"{key}\":{part}")).collect();

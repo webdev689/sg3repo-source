@@ -5,7 +5,7 @@ import { SavesForTests, hosted, joined } from '../../shared/rooms/hostForTests.t
 import { inputsBytes, walkBytes } from '../../shared/rooms/pageForTests.ts';
 import { PLACEHOLDER_AWAY_MS } from '../../shared/rooms/roomHost.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
-import type { Vessel } from '../accounts/vessels.ts';
+import type { Flown } from '../accounts/vessels.ts';
 import { openCourtDoor } from './court.ts';
 
 /** A tick of the city's clock, and a little. */
@@ -134,7 +134,7 @@ test('the city holds as many as the owner set, and no more', async () => {
 });
 
 test('a deck holds as many as its door says, and names its vessel once that is known', async () => {
-  let vessel: Vessel | null = null;
+  let vessel: Flown | null = null;
   const { host, clock } = court(
     {},
     openCourtDoor(2, () => vessel),
@@ -145,7 +145,7 @@ test('a deck holds as many as its door says, and names its vessel once that is k
   clock.advance(TICK_MS);
   assert.equal(page.vessel(), null);
   for (const pledge of ['Jovian', null]) {
-    vessel = { name: 'Night Heron', livery: 3, pledge };
+    vessel = { name: 'Night Heron', livery: 3, pledge, planet: 'Kestrel' };
     clock.advance(TICK_MS);
     assert.deepEqual(page.vessel(), vessel);
   }

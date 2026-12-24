@@ -37,11 +37,12 @@ table Person {
 }
 
 // The vessel a Company is aboard, its leader's, as their file has it: its name (empty where others should not read
-// it), its livery's code, and the Foundry whose mark it wears (absent for none).
+// it), its livery's code, the Foundry whose mark it wears (absent for none), and the planet it is at.
 table Vessel {
   name: string;
   livery: uint;
   pledge: string;
+  planet: string;
 }
 
 // Everyone in a shared place who has said where they are, the player themselves too, ten times a second; and aboard,

@@ -263,7 +263,10 @@ export async function gpuRenderer(
       if (culled(g, cam, w / h)) continue;
       run.draw(g.count, 1, g.first);
     }
-    if (!scene.ext && cam.orbit) bridge(run, view, item.atlas, scene.paint, cam.orbit.time, cam.orbit.planet);
+    if (!scene.ext && cam.orbit) {
+      const { time, planet, streaks = 0 } = cam.orbit;
+      bridge(run, view, item.atlas, scene.paint, time, planet, streaks);
+    }
     if (!scene.ext) {
       neighbours.hang(run, ships);
       company(run, aboard);

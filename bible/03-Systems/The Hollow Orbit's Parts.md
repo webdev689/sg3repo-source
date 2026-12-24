@@ -275,9 +275,9 @@ personal fire and their own support strikes. Service points follow the existing 
   Closing the world index or map key restores the briefing at its previous scroll position.
   A planet's landing sites are on its globe, each in its own region, and the panel names the one picked
   ([[Landing Sites Are Picked on the Planet, Not From a List]]). Over a planet with ground the action sets that site
-  for the next mission and closes the chart; a transmat pad then goes down to it ([[The Vessel's Stations]]). The
-  other views are for inspection. A selected world may differ from the current orbit. Live faction control, Lattice
-  activity and travel need the room.
+  for the next mission and closes the chart; a transmat pad then goes down to it ([[The Vessel's Stations]]). A
+  planet's globe opens only where the vessel is: over another, the action warps there
+  ([[A Vessel Warps to a Planet Before It Can Be Used]]). Live faction control and Lattice activity need the room.
   The chart contains no local war simulation or fabricated results.
 - **One way to draw** (`mission/render/`). Every part draws through `G`, the reference's own calls (`tri`, `quad`,
   `box`, `rod`, `tile`, `sprite`, `glow`, `model`), over WebGPU in place of its WebGL 2: the same 32-byte vertex, the

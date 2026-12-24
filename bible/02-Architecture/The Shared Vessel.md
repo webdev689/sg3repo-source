@@ -19,6 +19,8 @@ the two are never joined at once.
 - Aboard, everyone in the player's Company who is aboard too walks the same deck, with their name and level over them.
 - The deck is the leader's: its name on the plate, on the hull's lettering and in the menus, its colours and its
   Foundry's mark. A card says whose vessel it is, once each time a member comes aboard.
+- The vessel is at its leader's planet, in the windows, on the plate and on the galaxy chart. Only the leader warps
+  it, and those aboard go along ([[A Vessel Warps to a Planet Before It Can Be Used]]).
 - Social in the pause menu lists who is aboard.
 - The deck itself is the same in every vessel. The galaxy chart is each player's own. The large screen that renames and
   paints a vessel is its leader's alone ([[The Vessel's Stations]]).
@@ -47,6 +49,7 @@ the two are never joined at once.
 
 ## Limits
 
+- Those aboard hear of the leader's warp when the room next asks the accounts, which is within a minute.
 - A Company made or changed by another player is heard of within half a minute ([[Friends and Companies]]).
 - Two members can be shown on the same spot as they come aboard, if others have come and gone since. Either steps out
   of it by walking off.

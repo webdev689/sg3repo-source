@@ -97,7 +97,12 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
     render('EXPLORE VESPER', 'open-system');
     assert.equal(paint.pick(30, stage.y + 26), 'up');
     state.level = 2;
+    render('WARP TO NACRE', 'warp');
+    state.guest = true;
+    render('LEADER SETS THE COURSE', 'held');
+    [state.guest, state.at] = [false, state.world];
     render('INSPECT NACRE', 'inspect');
+    state.at = null;
     state.level = 3;
     // The sites are on the globe. The panel names the one picked and leads to its neighbors, round the far side too.
     for (let site = 0; site < 7; site++) {

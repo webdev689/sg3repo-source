@@ -40,14 +40,21 @@ export class Conquest {
     return this.navigation.state.landing;
   }
 
+  /** The planet the chart was closed to warp to. */
+  get course() {
+    return this.navigation.state.course;
+  }
+
   private locate(planet: string) {
     const { state } = this.navigation;
     const id = planet.trim().toLowerCase();
     state.at = state.data.worlds.find((body) => body.id === id) ?? null;
+    if (!state.at?.regions.some((region) => region.id === state.landing?.at)) delete state.landing;
   }
 
-  open(planet: string) {
+  open(planet: string, guest = false) {
     this.locate(planet);
+    this.navigation.state.guest = guest;
     this.cursor = new ChartPointer();
     this.navigation.resume();
     this.last = null;

@@ -61,4 +61,10 @@ test('the orbit is asked for on deck, each half minute, and at once aboard anoth
   assert.deepEqual(link.orbit, { place: 3, ships: [] }, 'nor is one after the deck is left');
   link.frame('Ada');
   assert.equal(asks.length, 6, 'back on deck, it is asked for at once');
+  link.leave();
+  asks[5]!.answer({ place: 3, ships: [ROOK] });
+  await settled();
+  assert.equal(link.orbit, null, 'under way to another planet, none is round the vessel');
+  link.frame('Ada');
+  assert.equal(asks.length, 7, 'and there, it is asked for at once');
 });

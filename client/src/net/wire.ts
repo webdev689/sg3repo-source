@@ -66,11 +66,12 @@ export interface Person extends Here {
 }
 
 /** The vessel a Company is aboard: its name, empty where others should not read it, its livery, and the Foundry whose
- *  mark it wears. */
+ *  mark it wears, and the planet it is at. */
 export interface Flown {
   readonly name: string;
   readonly livery: number;
   readonly pledge: Foundry | null;
+  readonly planet: string;
 }
 
 /** Who is in a shared place, the player themselves too, and aboard, whose vessel it is, once the room knows. */
@@ -174,7 +175,11 @@ function peopleOf(message: FromRoom): Everyone | null {
   });
   const vessel = read.vessel();
   const pledge = factions.find((foundry) => foundry === vessel?.pledge()) ?? null;
-  return { kind: 'people', people, vessel: vessel && { name: vessel.name() ?? '', livery: vessel.livery(), pledge } };
+  const flown = vessel && {
+    ...{ name: vessel.name() ?? '', livery: vessel.livery(), pledge },
+    planet: vessel.planet() ?? 'Raum',
+  };
+  return { kind: 'people', people, vessel: flown };
 }
 
 function welcomeOf(message: FromRoom): Welcome | null {

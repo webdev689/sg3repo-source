@@ -44,6 +44,16 @@ What the commander can walk up to and use on their vessel's deck
   Leaving the mission, from its end card or the pause menu, comes back to the pad.
 - The site set lasts until the page is closed.
 
+## Warping to a planet
+
+- The galaxy table opens a planet only once the vessel is at it, and until then offers to warp there
+  ([[A Vessel Warps to a Planet Before It Can Be Used]]). The map closes for it.
+- The page sends the `warp` act with the planet's name. The rules take it on the deck of a vessel in service, from a
+  list of the map's 36 planets, and write the file.
+- `game/warp.ts` only follows the planet it is told, so a member aboard sees the leader's warp too: 3.65 seconds of
+  streaks in the windows (`gpu/bridgeSky.ts`), under which the planet outside changes. A steady view has no streaks.
+- No other vessel is seen on the way, and those round the new planet are asked for on arrival ([[The Shared Orbit]]).
+
 ## The registry in orbit
 
 - It is the form the vessel was commissioned with, over the same view of the hull, which wears each choice as it is

@@ -23,6 +23,7 @@ struct BridgeView {
   chart: vec4f,
   orbit: vec4f,
   bodies: array<Companion,6>,
+  // The deck's paint, and how far under way the vessel is.
   paint: vec4f,
 }
 @group(0) @binding(0) var<uniform> camera: BridgeView;
@@ -78,7 +79,12 @@ struct SkyVertex {
   let across = dpdx(ray);
   let down = dpdy(ray);
   raySpan = max(length(across),length(down));
-  let color = bridgeSky(ray,Pixel(across,down),i32(camera.orbit.y),camera.orbit.x,camera.orbit.z);
+  let view = Pixel(across,down);
+  let time = camera.orbit.x;
+  let jump = smoothstep(0.,.85,camera.paint.w);
+  var color = vec3f(0.);
+  if (jump < 1.) {color = bridgeSky(ray,view,i32(camera.orbit.y),time,camera.orbit.z);}
+  if (jump > 0.) {color = saturate(mix(color,orbSpace(ray,view,time)*(1.-.72*jump) + orbWarp(ray,view,time),jump));}
   return Output(vec4f(color,1.),vec4f(0.));
 }
 

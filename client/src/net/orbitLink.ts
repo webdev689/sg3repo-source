@@ -65,6 +65,11 @@ export class OrbitLink {
     [this.accounts, this.slot, this.clock] = [accounts, slot, clock];
   }
 
+  /** The vessel leaves for another planet: no one is round it, and who is round that one is asked anew. */
+  leave(): void {
+    [this.asked, this.orbit] = [null, null];
+  }
+
   /** Each frame: whose vessel the player is on the deck of, by name, or null off it. A page out of sight draws no
    *  frames, so its vessel is gone from the others' windows a while after. */
   frame(aboard: string | null): void {

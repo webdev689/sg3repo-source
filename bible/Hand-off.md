@@ -102,7 +102,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   one helper hold two recoveries.
 - **What the field utilities still need from the room**: a stock of Ammo Crates and machines the Repair Tool can mend;
   then the slot carries them too.
-- **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.
+- **What the galaxy map still needs from the room**: faction control, Lattice activity and deployment.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
   item texts still name the Hollow Orbit's places.
 - **Talk with the owner about Operations' gameplay**, one question at a time. Decided: an open area has set jobs, like
@@ -119,7 +119,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   stand on a mission's own ground, the hold is a mission in those rules, the page plays it at `?operation=hold`
   ([[Operations]]), and it can be on any of the 31 planets with ground, at any of the galaxy map's 164 places there
   ([[Every Planet With Ground Can Be Landed On]]). A landing site is set on the planet itself
-  ([[Landing Sites Are Picked on the Planet, Not From a List]]), and a transmat pad goes down to it
+  ([[Landing Sites Are Picked on the Planet, Not From a List]]) once the vessel has warped there
+  ([[A Vessel Warps to a Planet Before It Can Be Used]]), and a transmat pad goes down to it
   ([[The Vessel's Stations]]). Next, in this order: the squad screen on the player's own roster and Company, with the
   ready-up and the difficulty; the mission in the open; then the room. The survey's own hold and deployment screens
   (`tools/survey/hold.ts`, `deployment.ts` and what only they use) go as that squad screen comes in. Then ask how the
