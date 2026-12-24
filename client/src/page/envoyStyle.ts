@@ -100,7 +100,7 @@ export const envoyStyle = `
 #envoy .evActions p{font-size:1.04em;color:#a8bdc9}
 #envoy .evLoading{font-size:1.25em;line-height:1.4;color:#d0dde3;padding:.77em 0 1.44em}
 #envoy .evActions .evWarning,#envoy .evProblem{color:var(--gold);font-size:1.12em}
-#envoy .evActions button,#envoy .evConfirm button,#envoy #evRetry{white-space:nowrap;font:1.12em var(--small);text-transform:uppercase;min-height:3.15em;padding:0 1.3em;letter-spacing:.04em;box-shadow:var(--raised);flex:none}
+#envoy .evActions button,#envoy .cnMastery button,#envoy .evConfirm button,#envoy #evRetry{white-space:nowrap;font:1.12em var(--small);text-transform:uppercase;min-height:3.15em;padding:0 1.3em;letter-spacing:.04em;box-shadow:var(--raised);flex:none}
 #envoy button.evPrimary,#envoy .evConfirm button[data-pay]{background:linear-gradient(164deg,#215653,#143c3b);border-color:#62bdb1;color:#a0f8e3}
 #envoy .evPrimary span{display:flex;align-items:center;gap:.58em;border-left:1px solid #56958e;padding-left:1em;margin-left:.55em;color:var(--gold)}
 #envoy #evPin[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}

@@ -8,6 +8,7 @@ code:
   - client/src/game/crewConsole.ts#CrewConsole
   - client/src/page/consoleDesk.ts#consoleDesk
   - shared/crew/gearDesk.ts#gearDesk
+  - shared/crew/mastery.ts#masteryOf
   - client/src/game/galaxyTable.ts#atTable
   - client/src/game/refit.ts#Refit
   - client/src/game/shipPainter.ts#ShipPainter
@@ -58,6 +59,11 @@ What the commander can walk up to and use on their vessel's deck
   account ([[Accounts]]). A spare weapon leaves the old one in the armory. A weapon another Starfarer carries is traded
   for the one its new carrier had, so no one is left without. Nothing is paid.
 - A Starfarer on loan keeps the faction's own gear, and a lost weapon is not shown.
+- **The commander's level** shows under the currencies, with the experience toward the next one.
+- **Mastery** ([[Commander Mastery and Levels Grow With Each Mission]]). Under the weapon chosen is how well the
+  commander knows its model: its level of ten, the experience toward the next, and what it gives every copy. A full bar
+  is claimed there for its Credits. `mastery.ts` holds the rules, the accounts run the same ones online, and it is
+  claimed aboard, outside the city, as gear is handed out.
 
 ## The large screen
 
@@ -114,9 +120,11 @@ the commander's currencies stay along the top.
 
 - The weapon handed over at the console is kept, but a mission does not issue it yet: the room does not read the crew's
   gear.
-- Commander mastery is not on the console: nothing earns or spends it, and what a level asks is the owner's to say
-  ([[What the Vessel Unlocks and Upgrades]]). Armor and helmets do not exist in the game yet, and there is one kind of
-  throwable and one of utility, so only weapons are chosen.
+- Nothing earns mastery until missions pay, as the intro teaches no gun
+  ([[Commander Mastery and Levels Grow With Each Mission]]). Then the guns the squad carries as the pay arrives learn,
+  until a mission says who went.
+- Armor and helmets do not exist in the game yet, and there is one kind of throwable and one of utility, so only weapons
+  are chosen.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
 - The Gatling and the Boost pack have one rank, so the bays open none on sale yet, and the screen says so.

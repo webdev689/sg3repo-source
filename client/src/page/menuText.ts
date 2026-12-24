@@ -7,6 +7,15 @@ import { liveries, patterns } from '../platform/liveries.ts';
 import { DEFAULT_VESSEL, NAME_LIMIT } from '../platform/vesselName.ts';
 import { plainText } from './starfarerService.ts';
 
+/** The control each menu focuses as it opens; the others focus their card. */
+export const firstControls: Readonly<Record<string, string>> = {
+  paused: 'continue',
+  clear: 'keep',
+  complete: 'finish',
+  defeat: 'retry',
+  outcome: 'retry',
+};
+
 export const originList = [
   'Orphan · unknown',
   'Mercury',

@@ -1,6 +1,7 @@
 // The room owns the commander's pledge. A crew is a separate, slot-scoped record: the page's where the commander
 // plays alone, the accounts' online. Read it during creation and enlist only after the room accepts the oath.
 import type { CrewOwner } from './crewOwner.ts';
+import { trainSquad } from './mastery.ts';
 import { inspectRecruitBoard, recruitDesk, type RecruitFaction } from './recruitDesk.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
@@ -46,12 +47,16 @@ export function syncCrew(open: () => RecruitStore, owner: CrewOwner, now = Date.
   }
 }
 
-/** Pays the crew what the commander's missions earned since the last time, once: `earned` is all they ever paid. */
+/** Pays the crew what the commander's missions earned since the last time, once, and trains the guns that went:
+ *  `earned` is all they ever paid. */
 function bankCredits(open: () => RecruitStore, alias: string, earned: number): void {
   const file = recruitFile(open, alias);
   const { crew } = file;
-  if (!crew || earned <= (crew.banked ?? 0)) return;
-  crew.credits += earned - (crew.banked ?? 0);
+  if (!crew || earned <= (crew.banked ?? -1)) return;
+  const pay = earned - (crew.banked ?? 0);
+  crew.credits += pay;
+  // The first is the intro's, from before the foundry issued the crew its guns.
+  if (crew.banked !== undefined) trainSquad(crew, pay);
   crew.banked = earned;
   file.write(crew);
 }

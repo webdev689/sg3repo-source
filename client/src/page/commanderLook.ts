@@ -1,16 +1,20 @@
 import { artAt } from '../platform/art.ts';
 
-// The profile shares the pause hangar, identity badge, segmented meter, buttons and paper credential.
-export const commanderLook = `
-#pause .ccProfile .ccXP{padding:.08em 1em .87em}
-#pause .ccProfile .ccXP span{color:var(--gold)}
+/** The commander's XP bar, as the pause menu and the vessel's console show it. */
+export const commanderXpStyle = `
 #pause .ccXP span{font:.92em var(--small);text-transform:uppercase;white-space:nowrap}
 #pause .ccXP .sfProgress{gap:.14em;height:.52em}
 #pause .ccXP .sfProgress .partial{background:linear-gradient(90deg,var(--xp) var(--partial),var(--unfilled) var(--partial))}
-#pause #ccCard .sfPaper .ccXP{margin-bottom:.36em}
 #pause .ccXP>div:first-child{display:flex;flex-wrap:wrap;row-gap:.25em}
 #pause .ccXP b{font-size:.82em}
 #pause .ccXP[data-state=pending] .sfProgress i:first-child{box-shadow:inset 2px 0 var(--xp)}
+`;
+
+// The profile shares the pause hangar, identity badge, segmented meter, buttons and paper credential.
+export const commanderLook = `${commanderXpStyle}
+#pause .ccProfile .ccXP{padding:.08em 1em .87em}
+#pause .ccProfile .ccXP span{color:var(--gold)}
+#pause #ccCard .sfPaper .ccXP{margin-bottom:.36em}
 #pause .ccProfile .pHead:has(canvas){cursor:pointer}
 #pause .ccProfile .pHead>.pSymbol{color:#829caf;height:2.1em}
 #pause .ccProfile .pHead h2{font-size:2.25em;overflow-wrap:anywhere;white-space:normal}

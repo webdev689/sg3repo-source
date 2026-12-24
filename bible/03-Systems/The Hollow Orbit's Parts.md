@@ -460,10 +460,10 @@ With the four market sellers the scene has 66 people before the commander's part
 `game/courtCrowd.ts` samples each track once per frame for the actor, contact shadow and incidental speech.
 See [[Sol Court Market Walk]] for the shift assignments, counter bindings, daily display source and remaining room work.
 
-Online, the other commanders in the city stand and walk in it on the crew rig, each under a plate with their name and
-level (`game/commanderPlates.ts`, `game/courtActors.ts`, `gpu/courtFigures.ts`, `gpu/courtSight.ts`), as the room says
-([[The Shared City]]). A title shows once the room keeps one. The route to each district (`game/courtGuide.ts`) leads
-the compass's pin ([[Sol Court Market Walk]]).
+Online, the other commanders in the city stand and walk in it on the crew rig, each under a plate with their name,
+level and title (`game/commanderPlates.ts`, `game/courtActors.ts`, `gpu/courtFigures.ts`, `gpu/courtSight.ts`), as the
+room says ([[The Shared City]]). The route to each district (`game/courtGuide.ts`) leads the compass's pin
+([[Sol Court Market Walk]]).
 
 The first flight shows the commissioned vessel's name, colors, pattern and confirmed insignia on the
 orbital carrier. The separate Kestrel shuttle takes the commander down to Arrivals automatically.

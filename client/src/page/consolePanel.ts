@@ -1,7 +1,9 @@
 // What the vessel's crew console draws: the commander's currencies, the Starfarers aboard, the vessel's armory with who
 // carries each gun, and its stores.
+import { careerOf } from '../../../shared/crew/commanderCareer.ts';
 import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
 import type { CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
+import { type Mastery, masteryLevels } from '../../../shared/crew/mastery.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
@@ -10,14 +12,16 @@ import { itemFacts } from '../platform/itemFacts.ts';
 import { currencies, lootIcon, lootName, lootTier } from '../platform/loot.ts';
 import { medpatchCounts, supplyTiers } from '../platform/supplyGrades.ts';
 import { balance } from './commanderCard.ts';
-import { back, location, tick } from './envoyPanel.ts';
+import { commanderXpStyle } from './commanderLook.ts';
+import { commanderExperience } from './commanderProgress.ts';
+import { back, coin, location, tick } from './envoyPanel.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { itemArt } from './itemInspection.ts';
 import { art, inspector } from './marketPanel.ts';
 import { gradeInk, rarityFrame } from './rarityFrame.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { identityCard, idIcon, plainText as text } from './starfarerCard.ts';
-import { mark } from './weaponInspection.ts';
+import { mark, progress } from './weaponInspection.ts';
 
 export function consoleStage({ name, index }: EnvoyMenu) {
   const glyph = factionGlyph(factions[index]!);
@@ -31,7 +35,7 @@ export function consoleStage({ name, index }: EnvoyMenu) {
 }
 
 const rail = (title: string, note: string) => `<div class="evRail"><h3>${title}</h3><i></i><div>${note}</div></div>`;
-const modelOf = ({ pledge }: GearBoard, book: Catalog, { variant }: CrewGun) => ({
+export const modelOf = ({ pledge }: GearBoard, book: Catalog, { variant }: CrewGun) => ({
   name: book.founders[pledge!].arms[Math.floor(variant / 2)]!,
   frame: book.types[variant]!.name,
 });
@@ -63,6 +67,23 @@ function actions(person: Starfarer, gun: CrewGun, carrier: Starfarer | undefined
   if (person.loan) return `${inspect}<p class="evWarning">On loan with the faction’s own gear</p>`;
   const trade = carrier ? `Trade with ${text(carrier.call)}` : `Equip ${text(person.call)}`;
   return `${inspect}<button type="button" id="cnEquip" class="evPrimary">${trade}</button>`;
+}
+
+/** How well the commander knows a model, and what its next level asks; `credits` are what they have. */
+function masteryTrack({ level, xp }: Mastery, credits: number | null) {
+  const next = masteryLevels[level];
+  const count = next ? `${balance(xp)} / ${balance(next.xp)} XP` : 'Mastered';
+  const left = next ? next.xp - xp : 0;
+  const short = (credits ?? 0) < (next?.price ?? 0);
+  const goal = left > 0 ? `${balance(left)} XP to level ${level + 1}` : '';
+  const claim =
+    next && !goal
+      ? `<button type="button" id="cnMaster" class="evPrimary" aria-label="Raise mastery to level ${level + 1} for ${next.price} Credits"${short ? ' disabled' : ''}>${short ? 'Need' : 'Raise mastery'}<span>${coin} ${next.price}</span></button>`
+      : `<strong>${goal}</strong>`;
+  return `<div class="sfLevelTrack cnMastery"><div><h3>Mastery</h3><b>${count}</b></div>
+ ${progress('Mastery progress', next ? Math.min(xp, next.xp) : 1, next?.xp ?? 1, goal ? `${count}. ${goal}` : count)}
+ <div><span>Level ${level} / ${masteryLevels.length}</span>${claim}</div>
+ <p>Every copy of this weapon earns ${level ? `<b>${level * 10}% more XP</b>` : '10% more XP for each level'}. Mastery stays if a copy is lost.</p></div>`;
 }
 
 export const noOneAboard = '<p class="evLoading">No Starfarers aboard. Recruit them in Sol Court.</p>';
@@ -111,12 +132,15 @@ export function consoleBoard(
   const level = roll
     ? `<b style="color:${gradeInk[roll.tier]}">${roll.rarity}</b> · Level ${roll.level} / ${roll.cap}`
     : 'Not recorded';
+  const { credits } = commandFunds(commandRecord(crew, data.commander), data.console?.bank);
   const weapon = chosen
     ? `<div class="evActions"><div class="cnGun"><h3>${text(gunName(board, book, chosen))}</h3><small>${level}</small></div>
  ${person ? actions(person, chosen, people.get(chosen.carrier ?? '')) : ''}</div>
+ ${masteryTrack(chosen.mastery, credits)}
  ${inspector({ item: item(board, book, chosen), price: 0, owned: 1, ...(chosen.weapon && { weapon: chosen.weapon }) }, book)}`
     : '';
   return `<div class="evManifest">${funds(crew, data)}</div>
+ ${commanderExperience(careerOf(data.console?.bank?.credits ?? 0), true)}
  ${rail('Starfarers', `Berths <b>${board.crew.filter(({ loan }) => !loan).length} / ${board.berths}</b>`)}
  ${tiles ? `<div class="evStrip" role="group" aria-label="Starfarers">${tiles}</div>` : noOneAboard}
  ${person ? member(person) + identityCard(person) : ''}
@@ -125,7 +149,7 @@ export function consoleBoard(
  ${rail('Stores', '')}<div class="cnStores">${supplies}</div>`;
 }
 
-export const consoleStyle = `
+export const consoleStyle = `${commanderXpStyle.replaceAll('#pause', '#envoy')}
 #envoy[data-console] .evManifest{justify-content:space-between}
 #envoy[data-console] .evFunds{margin:0}
 #envoy[data-console] .evRail{padding:.5em 0 .7em}
@@ -140,10 +164,16 @@ export const consoleStyle = `
 #envoy[data-console] .mkTile small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.88em;letter-spacing:0}
 #envoy[data-console] .mkTile[aria-pressed=true] small{color:#f0dcb8}
 #envoy[data-console] .mkTile>.gunFrame{bottom:1.42em}
-#envoy[data-console] .evActions button{font:1.1em var(--small);min-height:2.9em;padding-inline:1.3em;letter-spacing:.04em}
+#envoy[data-console] :is(.evActions,.cnMastery) button{font:1.1em var(--small);min-height:2.9em;padding-inline:1.3em;letter-spacing:.04em}
 #envoy[data-console] .evActions{padding-bottom:.6em}
 #envoy .cnGun{margin-right:auto}
 #envoy .cnGun h3{font-size:1.72em;color:var(--gold);margin-bottom:.2em}
+#envoy .cnMastery{margin-bottom:.8em}
+#envoy .cnMastery>div:last-of-type{min-height:3.2em}
+#envoy .cnMastery button span{font:inherit;color:var(--gold)}
+#envoy .cnMastery p{margin:.3em 0 0;font-size:.94em;line-height:1.35;color:var(--muted)}
+#envoy .cnMastery p b{font:inherit;color:var(--ice)}
+#envoy .evManifest+.ccXP{padding:.2em 0 .7em}
 #envoy .cnStores{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
 #envoy .cnStore{display:flex;align-items:center;gap:.8em;padding:.5em 1em;background:var(--plate);border:1px solid #496078;box-shadow:var(--raised)}
 #envoy .cnStore svg{width:2.4em;height:2.4em}

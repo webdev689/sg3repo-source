@@ -2,6 +2,7 @@
 // each half minute they stay, which also keeps theirs in the others' windows. Vessels keep their places, so nothing
 // needs to be heard sooner.
 
+import { commanderLevel } from '../../../shared/crew/commanderCareer.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
@@ -16,8 +17,8 @@ export interface OrbitShip {
   readonly livery: number;
   readonly modules: number;
   readonly pledge: RecruitFaction | null;
-  /** Each by the username of their account, null for a guest, and their callsign. */
-  readonly crew: readonly { readonly account: string | null; readonly name: string }[];
+  /** Each by the username of their account, null for a guest, their callsign and their level. */
+  readonly crew: readonly { readonly account: string | null; readonly name: string; readonly level: number }[];
 }
 
 /** The place the player's own vessel has, and the others. */
@@ -33,11 +34,12 @@ function shipOf(raw: unknown): OrbitShip | null {
   const { place, name, livery, modules, pledge, crew } = (raw ?? {}) as Record<string, unknown>;
   if (!isPlace(place) || typeof name !== 'string' || typeof livery !== 'number' || !Array.isArray(crew)) return null;
   if (typeof modules !== 'number') return null;
-  const aboard = crew.flatMap((each: { account?: unknown; name?: unknown } | null) =>
-    typeof each?.name === 'string'
-      ? [{ account: typeof each.account === 'string' ? each.account : null, name: each.name }]
-      : [],
-  );
+  const aboard = crew.flatMap((each: { account?: unknown; name?: unknown; level?: unknown } | null) => {
+    if (typeof each?.name !== 'string') return [];
+    const { account, name, level } = each;
+    // Accounts of an older build say no level.
+    return [{ account: typeof account === 'string' ? account : null, name, level: commanderLevel(Number(level)) }];
+  });
   if (!aboard.length) return null;
   return { place, name, livery, modules, pledge: factions.find((each) => each === pledge) ?? null, crew: aboard };
 }

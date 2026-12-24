@@ -3,7 +3,7 @@ import { type GearBoard, gearDesk } from '../../../shared/crew/gearDesk.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { localCrew } from '../../../shared/crew/starfarer.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
-import { consoleBoard, gunName, noOneAboard } from './consolePanel.ts';
+import { consoleBoard, gunName, modelOf, noOneAboard } from './consolePanel.ts';
 import type { CrewBook } from './crewBook.ts';
 import { type Catalog, fetchCatalog } from './fieldArmory.ts';
 import { inspect } from './inspect.ts';
@@ -59,6 +59,8 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
     if (gun) inspect(root, '#sfGun');
     const equip = listing.querySelector<HTMLButtonElement>('#cnEquip');
     if (equip) equip.onclick = hand;
+    const master = listing.querySelector<HTMLButtonElement>('#cnMaster');
+    if (master) master.onclick = raise;
     if (focus) listing.querySelector<HTMLElement>(`[data-${focus}][aria-pressed=true]`)?.focus({ preventScroll: true });
   }
   function choose(id: string) {
@@ -79,6 +81,19 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
       present('gun');
       sound('menu.wear');
       notify(`${person.call} carries the ${weapon}.`);
+    });
+  }
+  function raise() {
+    if (!board || !book) return;
+    const chosen = board.guns.find(({ id }) => id === gun)!;
+    const { name } = modelOf(board, book, chosen);
+    void carry({ desk: 'mastery', order: { revision: board.revision, variant: chosen.variant } }, () => {
+      board = read();
+      present('gun');
+      // Another full bar is claimed by the same button.
+      listing.querySelector<HTMLElement>('#cnMaster:enabled')?.focus({ preventScroll: true });
+      sound('court.buy');
+      notify(`${name} mastery is now level ${chosen.mastery.level + 1}.`);
     });
   }
   function update(message = '') {

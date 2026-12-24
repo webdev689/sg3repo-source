@@ -3,7 +3,7 @@
 // place is the page's own all the while: with no room to reach, it is walked alone, and nothing is said of it.
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
-import { firstCommanderLevel } from '../platform/commanderCareer.ts';
+import { commanderTitles, noTitle } from '../../../shared/crew/commanderCareer.ts';
 import type { MissionOptions } from '../rules/mission.ts';
 import type { Dial } from './channels.ts';
 import { Connection } from './connection.ts';
@@ -19,12 +19,13 @@ const SAY_MS = 100;
 const OPTIONS: MissionOptions = { assist: false, story: false, steady: false };
 
 /** Another commander, as the city draws them and their name. */
-export interface Visitor extends Here {
+export interface Visitor extends Omit<Here, 'title'> {
   readonly id: string;
   /** Their account's username; null for a guest. */
   readonly account: string | null;
   readonly name: string;
-  /** Nothing earns a level yet, so every commander's is the first. */
+  /** The title they wear, as it reads; absent for none. */
+  readonly title?: string;
   readonly level: number;
   readonly faction?: 'crimson' | 'jovian' | 'saturnian' | 'dorset';
 }
@@ -112,13 +113,14 @@ export class CourtLink {
     const now = this.clock.now();
     const elapsed = now - this.drawnAt;
     this.drawnAt = now;
-    return this.others.map(({ person, glide }) => ({
+    return this.others.map(({ person: { title, ...person }, glide }) => ({
       ...glide.follow(person, elapsed),
       look: person.look,
       id: String(person.player),
       account: person.account,
       name: person.name,
-      level: firstCommanderLevel,
+      level: person.level,
+      ...(title !== noTitle && { title: commanderTitles[title] ?? '' }),
       ...(person.pledge && { faction: person.pledge.toLowerCase() as NonNullable<Visitor['faction']> }),
     }));
   }

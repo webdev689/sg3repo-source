@@ -20,11 +20,12 @@ room of their own ([[The Server]]): the city is a second room, joined on landing
 - **The room** (`server/rooms/court.ts`) is hosted by the same code as every other ([[The Server]]) behind the same
   door, in TypeScript, as it steps no run. Ten times a second it sends everyone in the city the same `People`: who is
   there and where their page last said they walk ([[Messages]]). It keeps no file.
-- **Who someone is** comes from their commander's file, loaded as they join: the callsign and the Foundry pledged to.
-  A callsign strangers should not read, by the checks usernames pass ([[Accounts]]), is shown as Commander.
+- **Who someone is** comes from their commander's file, loaded as they join: the callsign, the Foundry pledged to and
+  the level their missions have earned ([[Commander Mastery and Levels Grow With Each Mission]]). A
+  callsign strangers should not read, by the checks usernames pass ([[Accounts]]), is shown as Commander.
 - **Where they walk and what they wear** are their page's word (`Walk`), held to what an honest page sends: a place
-  near the city, a look of seven parts. A page that lies about either changes only how it is drawn, as nothing in the
-  city is won or lost by standing somewhere.
+  near the city, a look of seven parts and a title. A title they have not earned is not shown. A page that lies about
+  the rest changes only how it is drawn, as nothing in the city is won or lost by standing somewhere.
 - **Copies.** The Worker sends a join of the city to its first copy with a place, `court-1` then `court-2`, so players
   meet rather than spread out. A copy with 16 sockets, or with 4 from the player's own network, answers that it is
   full before the join is taken, and one that is down is passed over. There are at most 32 copies; past them a page is
@@ -44,14 +45,14 @@ room of their own ([[The Server]]): the city is a second room, joined on landing
 - **Drawing the others** (`net/glide.ts`). Each word of a walker carries their page's own time, and they are drawn
   along that, a word and a tenth of a second behind the newest, so they walk smoothly though the words come early, late
   or out of step with the room. Their legs move as long as they do, and stand once their words stop, each a little out
-  of step with the next. They wear their own look and carry their name and level ([[The Hollow Orbit's Parts]]), nearest
-  first within 60 metres; one nearer than 0.55 metres is not drawn, as they would fill the view. Players walk through
-  each other, and one who leaves is gone at once.
+  of step with the next. They wear their own look and carry their name, level and title
+  ([[The Hollow Orbit's Parts]]), nearest first within 60 metres; one nearer than 0.55 metres is not drawn, as they
+  would fill the view. Players walk through each other, and one who leaves is gone at once.
 - The pause menu's Social list names everyone in the city, near or far, and follows who comes and goes while it is open.
 
 ## Limits
 
-- Nothing earns a level or a title yet, so every commander shows level 1.
+- A commander's level is read from their file as they come in, so one earned while they are there shows the next time.
 - Players on one network hold at most 4 places in a copy; the next one lands in another
   ([[Players Who Share a Connection]]).
 - A player sent to a second city can be alone there, as nobody is moved once a place frees. They can join a friend's

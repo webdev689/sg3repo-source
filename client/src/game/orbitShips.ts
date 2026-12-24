@@ -7,7 +7,6 @@ import { Keel } from '../mission/keel/keel.ts';
 import { MIDDLE, type Neighbour } from '../mission/keel/neighbours.ts';
 import type { AccountLink } from '../net/accounts.ts';
 import { OrbitLink, type OrbitShip } from '../net/orbitLink.ts';
-import { firstCommanderLevel } from '../platform/commanderCareer.ts';
 import type { SocialPlayer } from '../platform/social.ts';
 import { vesselName } from '../platform/vesselName.ts';
 import type { CommanderPresence } from './commanderPlates.ts';
@@ -115,7 +114,7 @@ export class OrbitShips {
       const near = (8 + far * 0.16) / far;
       const name = ship.crew.map((each) => each.name).join(', ');
       return {
-        ...{ id, name, title: vesselName({ vessel: ship.name }), level: firstCommanderLevel },
+        ...{ id, name, title: vesselName({ vessel: ship.name }), level: ship.crew[0]!.level },
         ...{ x: eyeX + way[0] * near, y: eyeY + way[1] * near, z: eyeZ + way[2] * near },
       };
     });
@@ -125,8 +124,8 @@ export class OrbitShips {
    *  name. */
   crews(): SocialPlayer[] {
     return (this.link.orbit?.ships ?? []).flatMap(({ place, name: vessel, crew }) =>
-      crew.map(({ account, name }, index) => ({
-        ...{ name, level: firstCommanderLevel, title: vesselName({ vessel }), online: true },
+      crew.map(({ account, name, level }, index) => ({
+        ...{ name, level, title: vesselName({ vessel }), online: true },
         ...(account ? { id: `@${account}` } : { id: `#${SHIP}${place}-${index}`, guest: true }),
       })),
     );

@@ -1,6 +1,7 @@
 // The title's commander screen, on the game's side: which commander the player starts with. It asks what the slots
 // keep, shows them, and joins the room again as the commander chosen, whose own file the room then plays on from.
 // Each slot's file is its own, and so is each account's four: nothing here reads one for another.
+import { careerOf, noTitle } from '../../../shared/crew/commanderCareer.ts';
 import { SLOTS } from '../../../shared/rooms/roomNames.ts';
 import type { KeptCommanders } from '../net/commanders.ts';
 import { type Choice, type CommanderSaid, type Commanders, COMMANDERS_DOWN } from '../platform/messages.ts';
@@ -25,12 +26,13 @@ export function commanderOf(file: string | null): CommanderSaid | null {
     return null;
   }
   if (typeof read !== 'object' || read === null) return null;
-  const { alias, look, cleared, intro, wardrobe } = read;
+  const { alias, look, cleared, intro, wardrobe, haul, title = noTitle } = read;
   // One kept before the finale has the old ending's name, as `saved_at` in the rules' `steps.rs` reads it.
   const save = (read.save as string) === 'extract' ? 'repair' : read.save;
   if (typeof alias !== 'string' || !CALLSIGN.test(alias) || !save || !Object.hasOwn(phases, save) || !look) return null;
   const worn = lookOf({ save, look, ...(intro && { intro }), ...(wardrobe && { wardrobe }) });
-  return { alias, look: worn, save, cleared: !!cleared, ...(intro && { intro }) };
+  const { level } = careerOf((haul as { bank?: { credits?: number } } | undefined)?.bank?.credits ?? 0);
+  return { alias, look: worn, save, cleared: !!cleared, level, title, ...(intro && { intro }) };
 }
 
 export class CommanderSelect {

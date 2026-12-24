@@ -77,12 +77,16 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{ ...inWork, id: 'fletcher', name: 'Strike', kind: 'airstrikes' },
+    ...{ ...inWork, id: 'fletcher', name: 'Artillery Strike', kind: 'airstrikes' },
     about: 'The Fletcher flies in low and drops one heavy bomb.',
   },
   {
-    ...{ ...inWork, id: 'strafe', name: 'Strafe', kind: 'airstrikes' },
+    ...{ ...inWork, id: 'strafe', name: 'Strafing Run', kind: 'airstrikes' },
     about: 'The Fletcher rakes a strip of ground with its two guns.',
+  },
+  {
+    ...{ ...inWork, id: 'beam', name: 'Tactical Beam', kind: 'airstrikes' },
+    about: 'Your own vessel burns the ground from orbit and hunts the enemies near it.',
   },
 ];
 

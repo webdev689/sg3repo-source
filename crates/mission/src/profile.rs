@@ -156,6 +156,8 @@ pub struct Profile {
     /// What the commander bought to wear besides what they start with: headwear, then outfits, as the look's last two
     /// parts index them, a bit each.
     pub bought: [u32; 2],
+    /// The title the commander chose to wear, by its number, 0 for none.
+    pub title: u32,
     /// Personal equipment and supplies, kept separate until extraction.
     pub haul: Haul,
 }
@@ -186,6 +188,7 @@ impl Profile {
             vault_frags: None,
             boost_pack: false,
             bought: [0; 2],
+            title: 0,
             haul: Haul::default(),
         }
     }
@@ -277,6 +280,9 @@ impl Profile {
             }
             out.close("}");
         }
+        if self.title != 0 {
+            out.whole("title", self.title);
+        }
         if let Some(frags) = self.vault_frags {
             out.whole("vaultFrags", frags);
         }
@@ -343,6 +349,7 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
         let kept = raw.get("wardrobe").and_then(|wardrobe| wardrobe.get(name)).and_then(unsigned);
         *pieces = kept.unwrap_or(0) & ((1 << count) - 1);
     }
+    file.title = bounded(raw.get("title"), 255);
     // A file from when every piece was free may name one its commander does not have.
     if !file.has_headwear(file.look[5]) {
         file.look[5] = 0;

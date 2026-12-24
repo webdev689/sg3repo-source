@@ -1,7 +1,7 @@
 // The Commander ID's three choices, one rack open at a time under the figure: the outfits and the headwear, each on the
 // commander's own portrait, and the titles. What is locked shows a padlock, as the banner glyphs do; a locked outfit
 // can be tried on, never worn.
-import { commanderTitles, noTitle, type TitleList } from '../platform/commanderCareer.ts';
+import { commanderTitles, noTitle, titleLevel, type TitleList } from '../../../shared/crew/commanderCareer.ts';
 import { options, style } from '../../../shared/crew/look.ts';
 import type { Look } from '../platform/messages.ts';
 import type { Piece, Wardrobe } from '../platform/wardrobe.ts';
@@ -38,13 +38,17 @@ function rack(piece: Piece, label: string, look: Look, { owned, editable }: { ow
  <div class="ccNote" data-note="${piece}" aria-live="polite">${pieceNote(piece, worn, true)}</div>`;
 }
 
+const rank = (id: number) => (id === noTitle ? 0 : (titleLevel(id) ?? Infinity));
 function titles({ ids, current }: Pick<TitleList, 'ids' | 'current'>) {
-  const names = [noTitle, ...commanderTitles.keys()].slice(0, commanderTitles.length);
-  return `<div class="ccNames" role="group" aria-label="Titles">${names
+  // The titles a level gives come first, as the player earns them; those that wait for a feat, last.
+  const order = [...commanderTitles.keys()].sort((first, second) => rank(first) - rank(second));
+  return `<div class="ccNames" role="group" aria-label="Titles">${order
     .map((id) => {
       const has = ids.includes(id);
-      const name = commanderTitles[id]! + (has ? '' : ' · Locked');
-      return `<button type="button" data-title="${id}" aria-pressed="${id === current}" aria-label="${name}"${has ? '' : ' disabled'}>${commanderTitles[id]}</button>`;
+      const given = titleLevel(id);
+      const needs = given === null ? 'Locked' : `Level ${given}`;
+      const name = commanderTitles[id]! + (has ? '' : ` · ${needs}`);
+      return `<button type="button" data-title="${id}" aria-pressed="${id === current}" aria-label="${name}"${has ? '' : ' aria-disabled="true"'}>${commanderTitles[id]}${has || given === null ? '' : `<small>LV ${given}</small>`}</button>`;
     })
     .join('')}</div>`;
 }
@@ -66,7 +70,7 @@ export function dressingRoom(
  <div class="ccSlots" role="group" aria-label="Appearance">
  ${slot('outfit', 'Outfit', options.outfit[worn.outfit]!, count(owned.outfit.length, pieces('outfit').length))}
  ${slot('headset', 'Headwear', hats ? options.headset[worn.headset]! : 'N/A', hats ? count(owned.headset.length - 1, pieces('headset').length - 1) : '')}
- ${slot('title', 'Title', commanderTitles[list.current]!, count(list.ids.length - 1, noTitle))}</div>
+ ${slot('title', 'Title', commanderTitles[list.current]!, count(list.ids.length - 1, commanderTitles.length - 1))}</div>
  <div class="ccRacks">${panel('outfit', rack('outfit', 'Outfits', look, { owned, editable }))}
  ${hats ? panel('headset', rack('headset', 'Headwear', look, { owned, editable })) : ''}
  ${panel('title', titles(list))}</div></div>`;
@@ -101,12 +105,15 @@ export const wardrobeStyle = `
 #pause .ccNote p{grid-column:1/-1;margin:0;font-size:.94em;line-height:1.35;color:#c6d6de}
 #pause .ccState{font:.8em var(--small);letter-spacing:.05em;text-transform:uppercase;color:#84e2d2}
 #pause .ccState[data-locked]{color:#b3c5d4}
-#pause .ccNames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em;flex:1}
+/* As tall as the racks beside it, however many titles there are. */
+#pause .ccRacks>[data-rack=title]{position:relative;min-height:13.4em}
+#pause .ccNames{position:absolute;inset:.62em;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em;align-content:start;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#64818f #0a1523}
 #pause .ccNames button{position:relative;min-height:1.95em;padding:.2em 1.7em .2em .7em;justify-content:flex-start;text-align:left;font:.94em/1.15 Space;color:#f5f2df;box-shadow:var(--socket);background:#0a1523;border-color:#354759}
 #pause .ccNames button:first-child{grid-column:1/-1}
-#pause .ccNames button:disabled{opacity:1;color:#8fa5b5}
-#pause :is(.ccTiles [data-locked],.ccNames :disabled):after,#pause :is(.ccTiles [data-locked],.ccNames :disabled):before{content:'';position:absolute;right:.5em;bottom:.4em;width:.86em;height:.66em;background:#b3c5d4;border-radius:1px;box-shadow:0 0 0 1px #071422}
-#pause :is(.ccTiles [data-locked],.ccNames :disabled):before{right:.62em;bottom:.95em;width:.62em;height:.62em;box-sizing:border-box;border:.13em solid #b3c5d4;border-radius:50% 50% 0 0;background:none;box-shadow:none}
+#pause .ccNames [aria-disabled]{padding-right:.7em;color:#8fa5b5;cursor:default}
+#pause .ccNames small{margin-left:auto;padding-left:.5em;font:.86em var(--small);white-space:nowrap;color:#b3c5d4}
+#pause :is(.ccTiles [data-locked],.ccNames [aria-disabled]:not(:has(small))):after,#pause :is(.ccTiles [data-locked],.ccNames [aria-disabled]:not(:has(small))):before{content:'';position:absolute;right:.5em;bottom:.4em;width:.86em;height:.66em;background:#b3c5d4;border-radius:1px;box-shadow:0 0 0 1px #071422}
+#pause :is(.ccTiles [data-locked],.ccNames [aria-disabled]:not(:has(small))):before{right:.62em;bottom:.95em;width:.62em;height:.62em;box-sizing:border-box;border:.13em solid #b3c5d4;border-radius:50% 50% 0 0;background:none;box-shadow:none}
 @media(max-height:540px) and (min-width:591px) and (min-aspect-ratio:5/4){
  #pause #ccCard.ccPersonal{font-size:clamp(10px,min(1.64vw,2.64dvh),14px);width:min(95vw,61em);max-height:96dvh}
  #pause #ccCard .ccDressing .pDock{min-height:8.5em}

@@ -44,7 +44,8 @@ export function inspect(root: HTMLElement, prefix: string, surfaces?: string, fo
       controls[(index + controls.length + (event.key === 'ArrowUp' ? -1 : 1)) % controls.length]?.focus();
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      dialog.scrollTop += event.key === 'ArrowDown' ? 48 : -48;
+      const list = (event.target as HTMLElement).closest('.ccNames');
+      (list ?? dialog).scrollTop += event.key === 'ArrowDown' ? 48 : -48;
     }
     event.stopPropagation();
     if (event.key === 'Tab') {

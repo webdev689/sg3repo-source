@@ -21,7 +21,7 @@ const ship = (place: number, name: string, more: object = {}) => ({
     livery: 1,
     modules: 0,
     pledge: null,
-    crew: [{ account: name, name: name.toUpperCase() }],
+    crew: [{ account: name, name: name.toUpperCase(), level: 12 }],
   },
   ...more,
 });
