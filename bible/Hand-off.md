@@ -81,7 +81,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Operations' two missions are in the game** ([[Operations]]), on 31 planets, all from a seed: three jobs in open
   country, and a walled place to hold. A vessel warps to a planet, a landing site is set on its globe, and a transmat
   pad opens the briefing: the mission, five difficulties, a map with every guarded place on it to land by, and the
-  squad's pads. `npm run survey` opens the land alone.
+  squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
+  Last Stand the player goes on as one of them. `npm run survey` opens the land alone.
 
 ## Next
 
@@ -123,8 +124,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[Drop Points and Enemy Spawns Follow Helldivers 2]]), where Claude's calls stand until the owner changes them. Still
   the owner's: the jobs, who holds which planet, what a mission lets a soldier keep, the names, and what a mission on a
   gas giant is ([[Operations' Names and Mission Types]]).
-- **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]), in this order: soldiers of the
-  player's own roster on the other three pads, then a Company in one room. The planets' weather has no sound yet.
+- **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]): a Company in one room. The
+  planets' weather has no sound yet, and a squadmate's words no voice.
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`
   still ask that way ([[Running the Checks]]).
@@ -196,7 +197,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   failed job run again, and the bot's in the Discord server.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
-- Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only.
+- Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. No person has
+  played a whole mission, alone or with a squad.
 - Discord sign-in and the faction roles against Discord itself: both were tried with a stand-in for it. The desktop app
   going to Discord and back is tested offline only.
 - The desktop app beyond Linux on SwiftShader. What one very large message costs a live room ([[The Server]]), and
@@ -222,8 +224,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - ChatGPT's unused pieces, until the owner says otherwise: Starfarer's relay form, the weapon inspection, two pause
   fonts, the crew's old atlas, the seals sheet and test-only pause text.
-- The armed soldier seen from outside (`crew/fieldPlayer.ts` and what only it uses), which nothing draws until a mission
-  holds a second player ([[The Armed Soldier Stays, for Other Players to See]]).
 - The routes' unused parts, `crates/mission/src/navigation/planning.rs` and `polygons.rs`, which ChatGPT made with
   [[Adaptive Navigation]].
 - The art rows a Freesound pick replaces, so a dropped pick falls back.

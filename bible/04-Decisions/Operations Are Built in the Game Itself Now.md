@@ -21,8 +21,23 @@ prototype on the game's own systems next.
 |---|---|
 | The shared rules learn to stand on any mission's ground first | Every other system asks them for its floors and walls |
 | The hold is the first mission built this way | It is the one the owner chose to try first |
-| One player to begin with, then a Company of up to four | Players in one room do not see each other yet |
+| One player and their own soldiers to begin with, then a Company of up to four | Players in one room do not see each other yet |
 | The prototype's mission mode is gone from the survey's page | The game plays both missions, so its page only shows the land |
+
+The squad of the player's own soldiers follows the [[Game Design]]'s rules. What those leave open is Claude's call too,
+under the words in [[Drop Points and Enemy Spawns Follow Helldivers 2]]:
+
+| Call | Why |
+|---|---|
+| Orders are T held and a number, D-pad down and a face button, or the Squad tab | It is how support is called, one key over |
+| An order goes to all of them, or to the one the player looks at within 30 m | Both are wanted in a fight, and neither needs a menu |
+| Their rows stand under the player's own plate, with the shared revives beside the orders | What is asked first in a fight is who is down and what is left |
+| Shared revives from Easy to Grim: 3, 3, 2, 2 and 2 in the hold, 5, 4, 4, 3 and 3 in open country | Each mission sets its own by the design, whose 8, 6, 4, 2 and 1 are only proposed. The enemies already grow with the difficulty |
+| A squadmate's round hits less often than a player's would, and their ammunition never runs out | The player is to matter most, and nobody can see a squadmate's magazine |
+| A revived soldier stands with half their health and is left alone for 2.5 seconds | They would fall again at once |
+| Firing, throwing or striking sets down whoever is carried | A soldier with their arms full has no weapon to raise |
+| A squadmate's rounds leave a cold line, the enemy's an amber one | Which way a shot goes has to be read at a glance |
+| What they say is stand-in words, with no voice | The owner chooses the voices |
 
 ## Not settled
 

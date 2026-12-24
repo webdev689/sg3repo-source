@@ -38,7 +38,11 @@ Each is in the game ([[Operations]]), and the owner's to change. The first proto
 | The briefing | The mission's own ground as a round map; a press on it chooses where to land | Helldivers 2 does the same, and the place is the one played |
 | Which mission | Every site has both: open country and a walled place | Neither is worth more than the other yet |
 | Its look | The pause menu's panels, type and colors | [[Stargrim UI Consistency Law]] |
-| The squad | Four cards, one for each transmat pad. The player's own soldier stands on the first with what they carry, and the rest say they are empty | Nobody else can go down yet, and a card that looked filled would be a lie |
+| The squad | Four cards, one for each transmat pad, filled from the crew's own squad, with the whole crew in a row beneath | The [[Game Design]] sends one to four of the player's own soldiers, and the crew console already says who is in the squad |
+| Who is who | Whoever is on the first pad is the player. That pad must have somebody on it | The commander never goes down, and it says who the player is before they go |
+| Changing it | Press a pad, then somebody in the row: they take it, or the two swap. A second press takes them off | It is one press more than Helldivers 2's, for four soldiers and not one |
+| Who cannot go | Somebody recovering or without a weapon is dimmed and says why. Nobody takes their pad unasked | A choice made for the player would go unseen |
+| Keeping it | The pads are kept while the vessel is boarded, and the crew's own squad is left as it was | A squad for one mission is not the squad |
 | Ready up | A count of three that can be called off | It gives time to change one's mind |
 | Difficulty | The [[Game Design]]'s five names, Normal first | What each changes is in [[Drop Points and Enemy Spawns Follow Helldivers 2]] |
 

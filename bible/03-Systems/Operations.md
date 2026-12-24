@@ -145,8 +145,11 @@ its map.
 - **Every place the enemy guards is on the map**: a camp glows and has a spike for each nest, a guard post is a small
   ring. Under it stands what the landing means, by the very ranges the rules use: guards see you land within 30 m of a
   place's edge, hear your shots within 48 m, or none is near. `briefingPanel.test.ts` reads those two from the rules.
-- **Squad** has the four pads. The commander stands on the first with their gun, frags and Medpatches, and the others
-  are empty. Ready up counts three, which can be called off, and a hidden page calls it off too.
+- **Squad** has the four pads, filled from the crew's own squad (`shared/crew/muster.ts`, `briefingSquad.ts`). The
+  player goes down as whoever is on the first, and an empty pad there keeps Ready up shut. A press on a pad chooses it,
+  and one on somebody in the row beneath puts them on it, or swaps the two. Whoever recovers or has no weapon stays
+  aboard. A commander with no crew goes down as the soldier of their file, alone. Ready up counts three, which can be
+  called off, and a hidden page calls it off too.
 - A site's mission is the same all day, for anyone, until it is won (`missionSeed`).
 
 ## The two missions
@@ -185,6 +188,23 @@ each called five seconds ahead. They make for a machine that must stand for five
   and for the shut gate they meet (`foes/siege.rs`). One turns on a soldier it sees within 20 m or is shot by.
 - `holdWorld.ts` draws the machine, the bars and the way out; `holdHud.ts` has its strips, pins and prompts.
 
+**The squad** (`squad.rs`), by the [[Game Design]]'s sections 3 and 4.
+
+- **Up to three of the player's own crew** come down beside them, each with the weapon they hold aboard. They fire,
+  reload, heal themselves, give ground and keep out of each other's line (`squad/arms.rs`, `squad/mind.rs`), and the
+  enemy goes for whoever of the four it has reason to. An enemy still knows one soldier, `run.player`, so a squadmate it
+  is after stands in the player's place for its tick, and every rule of the opening holds for them unchanged.
+- **Four orders**, Follow, Hold Position, Regroup and Revive, to all of them or to the one the player looks at: T held
+  and a number, D-pad down and a face button, or the Squad tab by touch.
+- **Whoever falls** is revived in the shared recovery's time (`rules::recovery`) for one of the mission's shared
+  revives, by the player or a squadmate, or carried when none is left (`squad/aid.rs`). A carrier walks, fires nothing
+  and calls nothing in; firing sets the other down. Who is carried into the way out's circle is brought back.
+- **Last Stand**: with the player down and no revive left, the player goes on as a squadmate still standing, with that
+  soldier's weapon and the same support. With nobody standing the mission has failed.
+- **On the page**, `squadHud.ts` has the squad's rows, orders, names, marks and the choice in Last Stand, `squadCall.ts`
+  the keys, and `squadWorld.ts` draws them. The compass and the wrist's map show whoever is down with nobody on them.
+- Nothing grows where the squad lands (`scene.ts`).
+
 **Shared by both**
 
 - **The way out** (`extraction.rs`) is the design's transmitter sequence: locked until the work is done, called by
@@ -195,13 +215,19 @@ each called five seconds ahead. They make for a machine that must stand for five
 - `MissionField` (`missionField.ts`) draws the region round the soldier and follows what the rules broke.
 
 **Stand-ins, each the owner's to change**: the jobs, the machine, the gates that shut, who the enemies are, and every
-number: `sortie/level.rs` and `LEVELS` in `hold.rs` hold what a difficulty changes. A plain program that plays alone,
-with no cover and no support, got out of 25 of 33 missions in open country on Easy, 18 on Normal, 7 on Hard and none on
-Brutal or Grim, in 7 to 8 minutes each. No person has played them at those numbers yet.
+number: `sortie/level.rs` and `LEVELS` in `hold.rs` hold what a difficulty changes, and `squad/arms.rs` how well a
+squadmate shoots. A plain program that uses no cover and few of the calls played 33 missions in open country at each
+difficulty. No person has played them at those numbers yet.
 
-**Known limits.** One player, on the page: no room runs a mission yet. A wall broken later opens no new way for the
-creatures (`land/way.rs`). The camera's clearance and the Bulwark's effects still take the ground for level, as the
-opening's is. The riflemen keep to the opening's rooms.
+| Got out, of 33 | Easy | Normal | Hard | Brutal | Grim |
+|---|---|---|---|---|---|
+| Alone | 27 | 25 | 8 | 0 | 0 |
+| A squad of two | 31 | 27 | 19 | 1 | 1 |
+| A squad of four | 31 | 32 | 28 | 16 | 12 |
+
+**Known limits.** One player, on the page: no room runs a mission yet. A squadmate never throws a frag. A wall broken
+later opens no new way for the creatures (`land/way.rs`). The camera's clearance and the Bulwark's effects still take
+the ground for level, as the opening's is. The riflemen keep to the opening's rooms.
 
 ## How it is drawn
 
