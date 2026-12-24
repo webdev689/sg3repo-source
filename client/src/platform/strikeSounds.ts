@@ -30,7 +30,7 @@ export interface StrikeSound {
   readonly exact?: boolean;
 }
 
-const lines = Object.keys(sheet.sounds['Airstrikes and orbital fire']);
+const lines = [sheet.sounds['Airstrikes and orbital fire'], sheet.sounds['Ordnance weapons']].flatMap(Object.keys);
 /** The sounds only a mission with ordnance needs. */
 export const STRIKE_SOUNDS: ReadonlySet<string> = new Set(lines);
 

@@ -244,22 +244,23 @@ export function fieldDrop() {
   }
   if (crate) supplies(crate.x, crate.z, impact?.slot === 2 ? impact.age : 2);
   if (impact?.slot === 3) strike(impact.x, impact.z, impact.age);
-  if (impact?.slot === 4 && impact.age < 0.55) {
-    // The link collapses upward as the pack locks onto the suit. There is no case.
-    const { x, z, age } = impact;
-    const t = age / 0.55;
-    const h = soil(x, z) + 0.1 + (prefs.steady ? 0.4 : t * 1.65);
-    const r = prefs.steady ? 0.5 : 0.88 * (1 - t) + 0.06;
-    g.glow(x, h, z, 1.85, aqua, (prefs.steady ? 0.32 : 0.75) * (1 - t));
-    for (let i = 0; i < 12; i++) {
-      const a = (i * tau) / 12;
-      g.rod(
-        [x + r * cos(a), h, z + r * sin(a)],
-        [x + r * cos(a + 0.39), h, z + r * sin(a + 0.39)],
-        0.04 * (1 - t),
-        aqua,
-        4,
-      );
-    }
+  if (impact?.slot === 4) suitLock(impact.x, impact.z, impact.age / 0.55);
+}
+
+/** The link collapses upward as a pack locks onto the suit, `t` from 0 to 1. There is no case. */
+export function suitLock(x: number, z: number, t: number) {
+  if (t >= 1) return;
+  const h = soil(x, z) + 0.1 + (prefs.steady ? 0.4 : t * 1.65);
+  const r = prefs.steady ? 0.5 : 0.88 * (1 - t) + 0.06;
+  g.glow(x, h, z, 1.85, aqua, (prefs.steady ? 0.32 : 0.75) * (1 - t));
+  for (let i = 0; i < 12; i++) {
+    const a = (i * tau) / 12;
+    g.rod(
+      [x + r * cos(a), h, z + r * sin(a)],
+      [x + r * cos(a + 0.39), h, z + r * sin(a + 0.39)],
+      0.04 * (1 - t),
+      aqua,
+      4,
+    );
   }
 }

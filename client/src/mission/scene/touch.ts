@@ -6,7 +6,7 @@
 // Action buttons keep their own pointer ids so looking and firing can overlap.
 import { rescueCanMove, rescueStep, rescueStop } from './rescueGuide.ts';
 import { offeredMount } from './intake.ts';
-import { canCall } from './supportCue.ts';
+import { canCall, landedNear } from './supportCue.ts';
 import { replaySite } from '../records.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
@@ -63,7 +63,7 @@ export const touchButtons = (): Button[] => {
   // with Throw. Show Use only when the room has selected a reachable mount.
   const stage = stageOf(run.step);
   const place = offeredMount(run.rack) || (stage.usePlace && !(stage.rescue && run.rack));
-  if (readTag() || replaySite(run) || run.support?.crate?.near || run.hold?.use || place)
+  if (readTag() || replaySite(run) || run.support?.crate?.near || landedNear(run) || run.hold?.use || place)
     arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 240, 26, 'e']);
   return arr;
 };
@@ -84,7 +84,7 @@ export function touchHud() {
   const disk = (x: number, y: number, r: number, t: string) => {
     const ready =
       (t === 'CAST' && run.ordnance === 'ready') ||
-      (t === 'USE' && (!!phase || !!offeredMount(run.rack) || !!run.hold?.use)) ||
+      (t === 'USE' && (!!phase || !!offeredMount(run.rack) || !!landedNear(run) || !!run.hold?.use)) ||
       (t === 'THROW' && run.rack?.broken === -1);
     ctx.fillStyle = t === 'BOOST' ? '#133858e8' : ready ? '#124347de' : 'rgba(7,17,26,.6)';
     ctx.strokeStyle = t === 'BOOST' ? boostTint : ready ? '#79f2d6' : '#c2d7cdad';

@@ -63,6 +63,11 @@ export function trackOrdnance(events: readonly MissionEvent[], after: Pick<Missi
   if (waiting.length > 600) waiting.splice(0, waiting.length - 600);
 }
 
+/** When, after a link opens, what it brings is felt, and how hard. */
+const ARRIVES = [
+  [0, 0.2],
+  [0.95, 0.35],
+] as const;
 /** Metres off that hot air is still seen to move. */
 const SHIMMERS = 34;
 /** How long after it fell a burnt body starts to go. */
@@ -132,6 +137,10 @@ export class Strikes {
       const { x, y, z, yaw } = run.p;
       extra.push([x + sin(yaw) * 0.5, y - 0.5, z - Math.cos(yaw) * 0.5, 0.8 * min(1, run.fire.alight)]);
     }
+    // The link opens with a jolt, and what it brings settles with a heavier one.
+    for (const { x, z, born } of run.landed ?? [])
+      for (const [when, hard] of ARRIVES)
+        if (t >= born + when && t - dt < born + when) moments.kick([x, scene.soil(x, z), z], hard, t);
     extra.push(...moments.glints(t));
     const flash = Lobs.flash(run, comfort.steady);
     if (flash) extra.push(flash);

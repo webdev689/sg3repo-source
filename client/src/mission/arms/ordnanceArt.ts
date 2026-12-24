@@ -215,17 +215,19 @@ export function noise(x: number, y: number): number {
   return mix(mix(scatter(i, j), scatter(i + 1, j), u), mix(scatter(i, j + 1), scatter(i + 1, j + 1), u), v);
 }
 
-/** A still picture of one piece, as the link builds it: the pack with `charges` of its four refills left. */
-export function ordnancePiece(name: 'torchSide' | 'lobSide' | 'pack', charges = 4): OffscreenCanvas | undefined {
+const packs: (OffscreenCanvas | undefined)[] = [];
+/** The Ordnance Pack as the link builds it, a lamp lit for each of the `charges` of its four refills left. */
+export function packPicture(charges = 4): OffscreenCanvas | undefined {
   const art = ordnanceArt();
   if (!art) return;
-  const [, , w, h, ox, oy] = art.at[name]!;
-  const board = new Board(w, h);
-  // The Flamethrower's fuel, the backs of the Lobber's rounds, and the lamps of the pack's refills.
-  const { brass, amber } = MADE;
-  board.lay(art, name, -ox, -oy, (made, step, gauge, _x, _y, ink) => {
-    if (made !== MADE.glass || (name === 'pack' && Math.floor(gauge * 4) >= charges)) return;
-    ink.col = name === 'lobSide' ? art.ramp[brass]![step >> 1]! : art.ramp[amber]![Math.min(6, (step >> 1) + 1)]!;
+  return (packs[charges] ??= drawPack(art, charges));
+}
+function drawPack(art: OrdnanceArt, charges: number): OffscreenCanvas {
+  const [, , , , ox, oy] = art.at['pack']!;
+  const board = new Board(172, 75);
+  board.lay(art, 'pack', 58 - ox, -oy, (made, step, gauge, _x, _y, ink) => {
+    if (made === MADE.glass && Math.floor(gauge * 4) < charges)
+      ink.col = art.ramp[MADE.amber]![Math.min(6, (step >> 1) + 1)]!;
   });
-  return picture(board.out, w, h);
+  return picture(board.out, 172, 75);
 }

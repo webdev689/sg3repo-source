@@ -35,12 +35,15 @@ interface Chunk {
   joints: Int16Array;
 }
 
-function open(data: ArrayBuffer) {
+const kept = ['Free', 'Crimson', 'Dorset', 'Jovian', 'Saturnian', 'Gatling'] as const;
+const slung: readonly string[] = ['Crimson', 'Jovian', 'Gatling', 'Flamethrower', 'Lobber'];
+
+function open(data: ArrayBuffer, keys: readonly (Gun | 'Free')[]) {
   const view = new DataView(data);
   const decoder = new TextDecoder();
   const chunks = {} as Record<Gun | 'Free', Chunk>;
   let offset = 0;
-  for (const gun of ['Free', 'Crimson', 'Dorset', 'Jovian', 'Saturnian', 'Gatling'] as const) {
+  for (const gun of keys) {
     const header = view.getUint32(offset, true);
     const info = JSON.parse(decoder.decode(new Uint8Array(data, offset + 4, header - 4))) as {
       gun: string;
@@ -52,8 +55,7 @@ function open(data: ArrayBuffer) {
     };
     offset += header;
     let count = 0;
-    const handoff = gun === 'Crimson' || gun === 'Jovian' || gun === 'Gatling';
-    for (const action of gun === 'Free' ? motion : [...motion, ...combat, ...(handoff ? transfers : [])]) {
+    for (const action of gun === 'Free' ? motion : [...motion, ...combat, ...(slung.includes(gun) ? transfers : [])]) {
       const clip = info.clips[action];
       if (!clip || clip[0] !== count || !Number.isInteger(clip[1]) || clip[1] < 1)
         throw Error('Missing traversal clip');
@@ -80,8 +82,9 @@ function rgba(hex: string) {
   return 0xff000000 | ((colour & 255) << 16) | (colour & 65280) | (colour >> 16);
 }
 
-export function travelAtlas(data: ArrayBuffer): TravelAtlas {
-  const chunks = open(data);
+/** `ends` is how many ends of the gun each exposure begins with: the muzzle, and for some the near end too. */
+export function travelAtlas(data: ArrayBuffer, keys: readonly (Gun | 'Free')[] = kept, ends = 1): TravelAtlas {
+  const chunks = open(data, keys);
   function frame(chunk: Chunk, action: TravelAction, dir: number, index: number) {
     const clip = chunk.clips[action];
     if (
@@ -111,7 +114,8 @@ export function travelAtlas(data: ArrayBuffer): TravelAtlas {
       const { runs, palette, joints } = chunk;
       const id = frame(chunk, action, dir, index);
       let at = chunk.frames[id]!;
-      const muzzle = socket(runs[at++]!);
+      const muzzle = socket(runs[at]!);
+      at += ends;
       const pixels =
         dress?.(joints.subarray(id * travelWords, (id + 1) * travelWords), dir, false) ?? new Uint32Array(96 * 80);
       const tones = skin.map(rgba);

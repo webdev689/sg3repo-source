@@ -35,3 +35,9 @@ export function supportCue(run: Playback) {
   );
   return { elapsed, slot, target, distance, danger, remaining, detail, name, ready, wait };
 }
+
+/** What a link brought that is in reach to take, by name. */
+export const landedNear = ({ landed }: Pick<Run, 'landed'>): string | undefined => {
+  const piece = landed?.find(({ near }) => near);
+  return piece && pieceOf(piece.slot)?.name;
+};

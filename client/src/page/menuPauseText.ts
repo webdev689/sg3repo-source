@@ -14,6 +14,7 @@ import { cell, inventory, line, orbitalGuide, symbol } from './pauseInventory.ts
 import { missionRoute, pauseObjective } from './introObjective.ts';
 import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
 import { stageOf } from '../platform/introStage.ts';
+import { pieceOf } from '../platform/ordnance.ts';
 
 export { pauseTabs };
 
@@ -63,6 +64,8 @@ export function pauseBeacon(run: Paused): string {
     ' &nbsp; / &nbsp; Trauma kits restore up to 40 health.</div>'
   );
 }
+
+const brings = ({ brought }: Paused, id: string) => !!brought?.some((slot) => pieceOf(slot)?.id === id);
 
 /** The tags brought back, each with the last words on it. */
 const pauseDossier = (run: Paused): string =>
@@ -171,6 +174,8 @@ function pauseControls(run: Paused): string {
                     ? [['Throw armed beacon', 'Q', 'D-pad up', 'Cast']]
                     : []),
                 ...(run.drill ? [['Change hand', 'H', 'D-pad right', 'Hand']] : []),
+                ...(brings(run, 'pack') ? [['Refill ordnance', 'T', 'D-pad down', 'Fill']] : []),
+                ...(brings(run, 'lobber') ? [['Grenades hit / bounce', 'V', 'D-pad right', 'Fuse']] : []),
                 ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
                 ['Melee attack', 'B', 'Tap B', 'Quick cut / Strike'],
                 ...(run.boost === null

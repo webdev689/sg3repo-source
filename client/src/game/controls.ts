@@ -89,8 +89,10 @@ export class BladeInput {
 /** Whether Interact is held for its effect where the player is, and not pressed. */
 const holds = (run: Shell['run']) => !!run && (holdToRevive(run.rescue?.phase) || !!mendable(run));
 function interaction(shell: Shell, source: Source) {
-  // A crate in reach is the next press, even beside a hull to mend.
-  if (holds(shell.run) && !shell.run?.support?.crate?.near && !shell.wrist.active && !shell.route && shell.playable()) {
+  // A crate or a weapon in reach is the next press, even beside a hull to mend.
+  const { support, landed } = shell.run ?? {};
+  const taking = support?.crate?.near || landed?.some(({ near }) => near);
+  if (holds(shell.run) && !taking && !shell.wrist.active && !shell.route && shell.playable()) {
     shell.interaction.press(source);
   } else shell.action('e');
 }
