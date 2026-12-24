@@ -293,6 +293,8 @@ export interface Paused {
   /** The beacon's state: `ready`, `inbound`, `spent` or another. */
   readonly orbital?: number;
   readonly flightAge?: number;
+  /** The four pieces brought to this mission, as the rules number them. */
+  readonly brought?: readonly number[];
   readonly ordnance: string;
   readonly frags: number;
   /** The run's clocks: the step's age, the run's time, seconds. */

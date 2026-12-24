@@ -33,6 +33,30 @@ export function askedHold(search: string): Held | undefined {
 /** A soldier for a player whose file has none yet. */
 const recruit = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Crimson' };
 
+/** The pieces of ordnance a page's address asks to try in the mission (`&bring=beam,barrage,walking,railcannon`):
+ *  four, of any the vessel could unlock. */
+export function askedOrdnance(search: string): readonly string[] | undefined {
+  const asked = new URLSearchParams(search).get('bring')?.split(',');
+  return asked?.length === 4 ? asked : undefined;
+}
+/** A commander serving on a vessel, for a file whose own does not yet. */
+const serving = {
+  ...recruit,
+  save: 'orbit',
+  cleared: true,
+  armory: { foundry: 'Crimson', variant: 0, sight: 0 },
+  intro: { seed: 1, vessel: 'Iron Vow', livery: 0, commander: true, rack: 0 },
+};
+/** `file` with a vessel that has those pieces and brings them. */
+function supplied(
+  file: { starter?: unknown; intro?: Partial<typeof serving.intro> & { ordnance?: object } },
+  brought: readonly string[],
+) {
+  const soldier = file.intro?.commander ? file : serving;
+  const ordnance = { ...file.intro?.ordnance, ...Object.fromEntries(brought.map((id) => [id, 1])) };
+  return { ...soldier, intro: { ...soldier.intro, ordnance, brought } };
+}
+
 export class Deployment {
   readonly pen: FieldG;
   readonly field: HoldField;
@@ -43,9 +67,11 @@ export class Deployment {
   private tries = 0;
 
   /** The mission at a place to hold, for the soldier of `file`. Building its ground holds the thread for a second. */
-  constructor(rules: Mission, pen: FieldG, { province, seed }: Held, file: unknown) {
+  constructor(rules: Mission, pen: FieldG, { province, seed }: Held, file: unknown, bring?: readonly string[]) {
     const starter = file && typeof file === 'object' && 'starter' in file && file.starter;
-    [this.rules, this.pen, this.seed, this.file] = [rules, pen, seed, starter ? file : recruit];
+    const soldier = starter ? file : recruit;
+    [this.rules, this.pen, this.seed] = [rules, pen, seed];
+    this.file = bring ? supplied(soldier, bring) : soldier;
     this.ground = holdGround(province, seed);
     this.field = new HoldField(pen, this.ground);
   }

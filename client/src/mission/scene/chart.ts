@@ -12,6 +12,7 @@ import { rect, text, white, ice, gold, red } from './draw.ts';
 import { ctx, field, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { wristActor } from './wristArt.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
+import { wayOut } from './strikeCue.ts';
 import { bays, ringRadius, ringZ } from './guidance.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
 import { lostTeam, stores } from './shared.ts';
@@ -422,6 +423,11 @@ export function chart(w: Wrist) {
       text(cue.remaining.toFixed(1) + ' s', end - 10, 325, 11, paper, 'right');
       return;
     }
+  }
+  if (run.works?.some((work) => wayOut(work, run.p))) {
+    cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
+    text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
+    return;
   }
   if (pair) {
     const help = pinned

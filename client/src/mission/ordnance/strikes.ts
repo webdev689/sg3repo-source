@@ -1,0 +1,385 @@
+// The strikes a commander calls, as the player sees them, from the beacon in the hand to the last ember. The rules
+// say where each one is and what it did; this turns that into cards, light and marks on the ground, once a frame.
+import type { MissionEvent, MissionState } from '../../rules/mission.ts';
+import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
+import type { G } from '../render/g.ts';
+import type { StrikeLayer } from '../render/strikeLayer.ts';
+import { MOST, STRIKE_AT } from '../render/strikeGround.ts';
+import type { Host, Run } from '../run.ts';
+import type { Arms } from '../scene/elsewhere.ts';
+import type { Field } from '../scene/frame.ts';
+import { callClock } from '../scene/supportCue.ts';
+import type { Alight } from './flames.ts';
+import {
+  BOMB,
+  bomb,
+  bomber,
+  breechAt,
+  type Craft,
+  drawBomb,
+  drawGun,
+  drawJet,
+  GONE,
+  gun,
+  MUZZLE,
+  over,
+  PASS,
+  spin,
+  strafer,
+} from './jet.ts';
+import { add, along, Brush, clamp, exp, hypot, max, min, mix, mul, norm, rng, sin, sub, UP, type V } from './kit.ts';
+import { Lamps } from './lamps.ts';
+import { type Comfort, FALL, FLASH, Moments, WAKE } from './moments.ts';
+import { Scars } from './scars.ts';
+import { falling, ON_HULL, type Shaft, Sky, type Vessel, vesselOver } from './sky.ts';
+import { arc, FIRES, lay, marked, PIECE, shaft, standing } from './warnings.ts';
+
+const WHITE: V = [1, 0.86, 0.55];
+const HOT: V = [1, 0.36, 0.16];
+const BURNS = 8;
+const flicker = rng(77);
+
+/** What a frame of the strikes is drawn from. */
+export interface Scene {
+  g: G;
+  run: Run;
+  field: Field;
+  comfort: Comfort;
+  /** How high the ground stands, craters and all. */
+  soil: (x: number, z: number) => number;
+  /** Where a creature's feet are, and how it is built: how tall, how high its middle is taken, and how wide. */
+  body: (e: Host) => { y: number; tall: number; high: number; wide: number };
+  /** Draws the thrown beacon, as every call's lies. */
+  beacon: typeof Arms.beacon;
+}
+
+const waiting: OrdnanceEvent[] = [];
+/** Takes what the rules said happened in a tick. It is shown in the next frame. */
+export function trackOrdnance(events: readonly MissionEvent[], after: Pick<MissionState, 'works'>): void {
+  if (!after.works) return;
+  for (const event of events) if (event.kind === 'ordnance') waiting.push(event);
+  if (waiting.length > 600) waiting.splice(0, waiting.length - 600);
+}
+
+/** How long after it fell a burnt body starts to go. */
+const CRUMBLES = 4.4;
+
+export class Strikes {
+  private readonly layer: StrikeLayer;
+  private readonly brush: Brush;
+  private readonly lamps = new Lamps();
+  private readonly sky: Sky;
+  readonly moments: Moments;
+  private soil: Scene['soil'] = () => 0;
+  private last = -1;
+  /** The beam's tail, falling after it is cut. */
+  private tail: { at: V; born: number } | null = null;
+  private crossed = -1;
+  /** The burnt bodies whose last flakes are in the air. */
+  private readonly crumbled = new Set<number>();
+
+  constructor(layer: StrikeLayer) {
+    this.layer = layer;
+    this.brush = new Brush(layer);
+    const floor = (x: number, z: number) => this.soil(x, z);
+    this.moments = new Moments(this.brush, floor);
+    this.sky = new Sky(layer, floor);
+  }
+
+  /** How far the view is thrown, before the frame's camera is set. */
+  sway(run: Run, comfort: Comfort): readonly [number, number] {
+    this.moments.comfort = comfort;
+    return this.moments.sway(run.t, run.works?.find(({ slot, foot }) => slot === PIECE.beam && foot)?.foot);
+  }
+
+  /** Draws the frame. The layer already holds its eye. */
+  draw(scene: Scene): void {
+    const { run, field, comfort, soil } = scene;
+    const { moments, layer } = this;
+    const t = run.t;
+    this.soil = soil;
+    moments.field = field;
+    moments.comfort = comfort;
+    if (t < this.last - 0.5) this.reset();
+    const dt = clamp(t - this.last, 0, 0.1);
+    this.last = t;
+    const works = run.works ?? [];
+    const pass = works.find(({ jet }) => jet);
+    for (const event of waiting.splice(0)) {
+      if (event.born > t + 0.5) continue;
+      moments.take(event, pass);
+      if (event.what === 'beamOff') this.tail = { at: [event.x, event.y, event.z], born: event.born };
+    }
+    moments.pass(t, dt);
+    const [x, , z] = layer.view.eye;
+    moments.scars.follow(x, z);
+
+    const { uniform } = layer;
+    uniform.fill(0);
+    uniform.fill(-1, STRIKE_AT.scorch, STRIKE_AT.decks);
+    const vessel = vesselOver(layer.view.eye);
+    const alight = burning(run, scene);
+    const beam = this.beam(works, vessel, t, dt);
+    const extra = beam ? [...this.jets(scene, works, t), beam] : this.jets(scene, works, t);
+    const rail = this.vesselFire(scene, works, vessel, t);
+    this.warnings(scene, works, vessel, t);
+
+    const day = 1 - 0.2 * (uniform[STRIKE_AT.scars + 3]! || 0) - 0.25 * rail;
+    const lit = this.lamps.gather(run.fire, alight, extra, {
+      eye: layer.view.eye,
+      time: t,
+      dt,
+      steady: comfort.steady,
+    });
+    for (const [i, lamp] of lit.entries()) uniform.set([lamp[0], lamp[1], lamp[2], lamp[3] / 2], i * 4);
+    const blasts = [...moments.lamps(t)].sort((a, b) => b[3] - a[3]);
+    for (const [i, one] of blasts.slice(0, MOST.blasts).entries()) uniform.set(one, STRIKE_AT.blasts + i * 4);
+    for (const [i, { at, born }] of moments.scorch.entries()) uniform.set([...at, t - born], STRIKE_AT.scorch + i * 4);
+    if (moments.shock) {
+      const { at, born, fast, far, bright } = moments.shock;
+      const run = (t - born) * fast;
+      if (run < far) uniform.set([at[0], at[2], run, bright * (1 - run / far)], STRIKE_AT.shock);
+    }
+    uniform.set([...vessel.at, 0], STRIKE_AT.hullAt);
+    uniform.set([...vessel.right, ON_HULL.port[0]], STRIKE_AT.hullX);
+    uniform.set([...vessel.up, ON_HULL.port[1]], STRIKE_AT.hullY);
+    uniform[STRIKE_AT.misc] = comfort.steady ? 1 : 0;
+    uniform[STRIKE_AT.misc + 2] = t;
+    uniform[STRIKE_AT.misc + 3] = day;
+    uniform.set([...moments.scars.centre, Scars.reach], STRIKE_AT.scars);
+    layer.shown = true;
+
+    for (const { id, hp, x, z, kind, ordeal, downAt } of run.host) {
+      if (hp > 0 || !ordeal || ordeal.char <= 0.5 || ordeal.gone !== undefined) continue;
+      if (t - (downAt ?? t) < CRUMBLES || this.crumbled.has(id)) continue;
+      this.crumbled.add(id);
+      moments.flames.ash(x, soil(x, z), z, kind !== 'skitter', t);
+    }
+    moments.flames.breathe(run.fire, alight, dt, t);
+    moments.flames.draw(run.fire, alight, t, comfort.steady);
+    moments.draw(t);
+    moments.scars.upload();
+  }
+  private reset(): void {
+    this.moments.reset();
+    this.lamps.clear();
+    this.crumbled.clear();
+    this.tail = null;
+    this.crossed = -1;
+    waiting.length = 0;
+  }
+
+  /** The beacon, and what warns of each call. */
+  private warnings(
+    { g, run, soil, comfort, beacon }: Scene,
+    works: readonly StrikeWork[],
+    vessel: Vessel,
+    t: number,
+  ): void {
+    const marks = marked(run, soil);
+    lay(this.layer.uniform, marks);
+    const aimed = marks.find(({ state }) => state === 1);
+    if (aimed && !run.support?.flight) {
+      const { eye, right, ahead } = this.layer.view;
+      const palm = add(along(along(eye, ahead, 0.55), right, -0.2), [0, -0.1, 0]);
+      arc(this.brush, palm, aimed.at, t);
+    }
+    for (const work of works) {
+      if (!standing(work)) continue;
+      shaft(this.brush, work, vessel.at, t);
+      const { x, y, z, age, yaw } = work;
+      const thrown = { yaw, fromX: x, fromZ: z, x, z, pitch: 0, reach: 0, origin: [x, y, z] as const };
+      beacon(g, x, y + 0.098, z, t, 1, thrown, age - callClock.land, comfort.steady);
+    }
+  }
+
+  /** The Fletcher, on a strike or down a lane, with its shadow, its bomb and its guns. Says what light they make. */
+  private jets({ g, comfort }: Scene, works: readonly StrikeWork[], t: number) {
+    const lamps: (readonly [number, number, number, number])[] = [];
+    const { brush, moments } = this;
+    const shade = (craft: Craft, ground: number) => {
+      if (craft.at[1] - ground >= 70) return;
+      this.layer.uniform.set([...craft.at, 1], STRIKE_AT.craft);
+      this.layer.uniform.set(over(craft), STRIKE_AT.way);
+    };
+    for (const work of works) {
+      const spot: V = [work.x, work.y, work.z];
+      if (work.slot === PIECE.artillery) {
+        const [since, yaw] = [work.age - BOMB.over, work.yaw + 0.3];
+        if (since > GONE) continue;
+        const craft = bomber(spot, yaw, since);
+        drawJet(g, brush, craft, flicker());
+        shade(craft, spot[1]);
+        if (work.age < BOMB.hits && BOMB.hits - work.age < BOMB.falls) drawBomb(g, bomb(spot, yaw, work.age));
+        if (since > -0.05 && this.crossed !== work.seed) {
+          this.crossed = work.seed;
+          moments.kick(craft.at, 1.5, t);
+          for (let i = 0; i < 5; i++)
+            moments.debris.soil(add(spot, [(flicker() - 0.5) * 14, 0.1, (flicker() - 0.5) * 14]), t);
+        }
+      } else if (work.jet) {
+        const craft = strafer(work.jet);
+        const since = work.age - PASS.opens;
+        drawJet(g, brush, craft, flicker());
+        shade(craft, spot[1]);
+        if (hypot(craft.at[0] - spot[0], craft.at[2] - spot[2]) < 12 && this.crossed !== work.seed) {
+          this.crossed = work.seed;
+          moments.kick(craft.at, 1.3, t);
+        }
+        const firing = Moments.firing(work);
+        for (const side of [-1, 1]) {
+          const aim = side < 0 ? work.jet.left : work.jet.other;
+          const target = work.fired ? aim : norm(sub(spot, breechAt(craft, side)));
+          const { at, way } = gun(craft, target, side, since);
+          drawGun(g, at, way, spin(since, t));
+          const muzzle = along(at, way, MUZZLE + 0.1);
+          if (!firing) continue;
+          if (comfort.steady) moments.debris.flare(muzzle, 0.55, 0.45);
+          else if (t - moments.glint[side < 0 ? 0 : 1] < 0.021) moments.debris.flare(muzzle, 1.05, 1);
+        }
+        if (firing) {
+          const beat = 0.55 + 0.75 * exp(-(t - max(...moments.glint)) * 70);
+          lamps.push([craft.at[0], craft.at[1] - 1.5, craft.at[2], comfort.steady ? 0.6 : beat]);
+        }
+        this.tracers(work);
+      }
+    }
+    return lamps;
+  }
+  /** The gun run's rounds in the air. */
+  private tracers(work: StrikeWork): void {
+    const { eye } = this.layer.view;
+    for (const [x, y, z, dx, dy, dz] of work.shots ?? []) {
+      const [at, d]: [V, V] = [
+        [x, y, z],
+        [dx, dy, dz],
+      ];
+      const long = min(hypot(...sub(at, breechOfWork(work))), 15);
+      const w = max(0.05, hypot(...sub(at, eye)) * 0.0017);
+      this.brush.ribbon(along(at, d, -long), at, w * 0.5, w, WHITE, 1.25);
+      this.brush.ribbon(along(at, d, -long * 0.6), at, w * 1.5, w * 4.4, HOT, 0.42);
+    }
+  }
+
+  /** The Tactical Beam: the vessel charging, the beam itself and its tail. Says what light its foot makes. */
+  private beam(works: readonly StrikeWork[], vessel: Vessel, t: number, dt: number) {
+    const { sky, moments, layer, soil } = this;
+    const { steady } = moments.comfort;
+    const work = works.find(({ slot }) => slot === PIECE.beam);
+    let cast: Shaft | null = null;
+    let [live, flash] = [0, 0];
+    if (work?.foot) {
+      const age = work.age - FIRES;
+      const left = BURNS - age;
+      const shiver = steady ? 1 : 1 + 0.035 * sin(t * 31);
+      const wide = (1 + 0.65 * exp(-age * 5.5)) * shiver * (left < 0.35 ? mix(0.7, 1, clamp(left / 0.35)) : 1);
+      cast = { at: work.foot, from: 0, to: 1, wide, land: 1, stones: !steady };
+      live = 1;
+      flash = steady ? 1 : mix(1, 2.3, exp(-age * 7));
+      moments.burning(work.foot, !!work.solid, t, dt);
+    } else if (work && work.age < FIRES) {
+      const [near, charge] = [FIRES - work.age, clamp((work.age - callClock.land) / (FIRES - callClock.land))];
+      const at: V = [work.x, soil(work.x, work.z), work.z];
+      layer.uniform[STRIKE_AT.misc + 1] = charge;
+      if (near < 0.12) cast = { at, from: clamp(near / 0.12), to: 1, wide: 0.8, land: 0, stones: false };
+      else sky.sight(add(at, [0, 0.1, 0]), vessel.port, charge, t, steady);
+    } else if (this.tail) {
+      const k = clamp((t - this.tail.born) / 0.2);
+      if (k >= 1) this.tail = null;
+      else {
+        cast = { at: this.tail.at, from: 0, to: 1 - k * k, wide: 0.75, land: 1 - k, stones: false };
+        live = 1 - k;
+        flash = 1;
+      }
+    }
+    if (!cast) return null;
+    sky.beam(cast, vessel.port, t, steady);
+    if (cast.from > 0) return null;
+    layer.uniform.set([...cast.at, 0.72 * flash * live], STRIKE_AT.beam);
+    layer.uniform.set(norm(sub(vessel.port, cast.at)), STRIKE_AT.beamUp);
+    layer.uniform[STRIKE_AT.scars + 3] = live;
+    return [...along(cast.at, UP, 0.7), (steady ? 0.95 : 0.95 + 0.18 * sin(t * 37)) * cast.land] as const;
+  }
+
+  /** The vessel's guns: their flashes, the shells coming down and where each will land. Says how much of the sky a
+   *  slug still lights. */
+  private vesselFire({ run, soil, body }: Scene, works: readonly StrikeWork[], vessel: Vessel, t: number): number {
+    const { sky, moments, layer } = this;
+    const { uniform } = layer;
+    const [lands, rims] = [STRIKE_AT.lands, STRIKE_AT.rims];
+    let n = 0;
+    const land = (at: V, close: number, rim: number) => {
+      if (n >= MOST.lands) return;
+      uniform.set([...at, clamp(close, 0.01, 1)], lands + n * 4);
+      uniform[rims + n++] = rim;
+    };
+    for (const work of works) {
+      if (work.slot === PIECE.railcannon && work.rounds?.[0] && !work.rounds[0].foot) {
+        const { x, z, at } = work.rounds[0];
+        const charge = clamp((work.age - callClock.land) / (at - callClock.land));
+        const foe = run.host.find(({ id }) => id === work.target);
+        const spot: V = [x, soil(x, z), z];
+        uniform[STRIKE_AT.misc + 1] = max(uniform[STRIKE_AT.misc + 1]!, charge);
+        land(spot, 1 - charge, 2.5);
+        const middle = foe ? body(foe) : null;
+        const from: V = middle ? [x, middle.y + middle.high * 0.6, z] : spot;
+        sky.line(from, vessel.port, [0.03, 0.6], 2, 0.35 + 0.65 * charge, 0);
+      }
+      for (const { foot, at } of work.rounds ?? [])
+        if (foot && work.slot !== PIECE.railcannon) land(foot, (at - work.age) / FALL, 4);
+    }
+    for (const { foot, born, seed, gun, rail } of moments.falling) {
+      const age = t - born;
+      const from = rail ? vessel.port : vessel.decks[gun % 3]!;
+      if (age < FLASH && age >= 0) {
+        sky.muzzle(from, 1 - age / FLASH, seed);
+        if (!rail) uniform[STRIKE_AT.decks + (gun % 3) * 4 + 2] = 1 - age / FLASH;
+      }
+      const u = age / (rail ? 0.05 : FALL);
+      if (u < 0 || u >= 1) continue;
+      if (rail) sky.line(foot, vessel.port, [0.35, 3], 1, 1, seed);
+      else sky.line(...falling(from, foot, u), [0.42, 0.12], 0, 1, seed);
+    }
+    for (const [i, [x, y]] of ON_HULL.decks.entries()) uniform.set([x, y], STRIKE_AT.decks + i * 4);
+    let live = 0;
+    for (const { foot, landed, seed } of moments.wakes) {
+      const age = t - landed;
+      const k = 1 - age / WAKE;
+      sky.line(foot, vessel.port, [0.35 + 1.5 * (1 - k), 3 + 9 * (1 - k)], 1, k, seed);
+      const glow = max(0, 1 - age / 0.35);
+      if (!glow) continue;
+      live = max(live, glow);
+      if (glow > 0.3)
+        sky.beam({ at: foot, from: 0, to: 1, wide: 0.55 * glow, land: glow, stones: false }, vessel.port, t, true);
+      uniform.set([...foot, 2.6 * glow], STRIKE_AT.beam);
+      uniform.set(norm(sub(vessel.port, foot)), STRIKE_AT.beamUp);
+    }
+    return live;
+  }
+}
+
+const breechOfWork = ({ jet }: StrikeWork): V => (jet ? add(jet.at, mul(jet.up, -1)) : [0, 0, 0]);
+
+/** The bodies that burn, as the fire is drawn on them. */
+function burning(run: Run, { body }: Scene): Alight[] {
+  const out: Alight[] = [];
+  for (const e of run.host) {
+    const { ordeal } = e;
+    if (!ordeal || ordeal.burn <= 0 || ordeal.gone !== undefined) continue;
+    const { y, tall, high, wide } = body(e);
+    out.push({
+      id: e.id,
+      x: e.x,
+      y,
+      z: e.z,
+      burn: ordeal.burn,
+      lying: e.hp <= 0 && ordeal.up <= 0,
+      tall,
+      high,
+      body: wide,
+    });
+  }
+  return out;
+}
+/** How much brighter than the world the white of a blast is, 0 to 1: the display lays it over everything. */
+export const whiteOf = (strikes: Strikes | null): number => strikes?.moments.white ?? 0;

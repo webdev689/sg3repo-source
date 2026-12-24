@@ -6,35 +6,41 @@
 export const STRIKE_AT = {
   /** The fires near enough to matter: where each is and how bright. */
   fires: 0,
-  /** Where a round is about to land, and how much of its fall is left, 1 to 0. */
+  /** Where a round is about to land, and how much of its fall is left, 1 to 0. Then how wide each one's ring is. */
   lands: 32,
-  blasts: 48,
+  rims: 64,
+  blasts: 72,
   /** The scorch each great blast leaves, and its age: below zero for none. */
-  scorch: 60,
+  scorch: 84,
   /** The vessel's gun decks, on its picture, and how brightly each flashes. */
-  decks: 84,
-  beam: 96,
-  beamUp: 100,
-  /** Where the call is aimed: 1 while it is aimed, 2 once it is locked, 3 as the beam burns. */
-  mark: 104,
-  /** The warning's shape (`ZONE`), how far it reaches, and the way it runs. */
-  zone: 108,
-  shock: 112,
-  hullAt: 116,
-  hullX: 120,
-  hullY: 124,
-  /** The salvo falling, a landing ring's radius, the clock and the day's light. */
-  misc: 128,
-  /** Whether the picture is kept steady, how far the vessel has charged, whether it fires, and how far the warning
-   *  has run: below zero once the guns have started along their lane. */
-  more: 132,
-  /** The middle of the ground the scars are kept for, and how far they reach from it. */
-  scars: 136,
+  decks: 108,
+  beam: 120,
+  beamUp: 124,
+  /** Where each call is aimed: 1 while it is aimed, 2 once it is locked, 3 as the beam burns. */
+  marks: 128,
+  /** Each warning's shape (`ZONE`), how far it reaches, and the way it runs. */
+  zones: 144,
+  /** How far each warning has run: below zero once the guns have started along their lane. Then the salvo falling. */
+  close: 160,
+  salvo: 164,
+  shock: 168,
+  hullAt: 172,
+  hullX: 176,
+  hullY: 180,
+  /** Whether the picture is kept steady, how far the vessel has charged, the clock and the day's light. */
+  misc: 184,
+  /** The middle of the ground the scars are kept for, and how far they reach from it. Then whether the vessel fires. */
+  scars: 188,
   /** The jet, for its shadow, and the way it flies. */
-  craft: 140,
-  way: 144,
+  craft: 192,
+  way: 196,
+  /** What each body a strike has reached went through: how far it has charred, whether it burns, how much of it is
+   *  left, 1 to 0, and how far it has turned over. */
+  bodies: 200,
 } as const;
-export const STRIKE_FLOATS = 148;
+export const STRIKE_FLOATS = 296;
+/** How many of each the ground can show at once. */
+export const MOST = { fires: 8, lands: 8, blasts: 3, scorch: 6, marks: 4, bodies: 24 } as const;
 
 /** The shapes of a warning. */
 export const ZONE = { none: 0, ring: 1, walk: 2, rail: 3, artillery: 4, strafe: 5, beam: 6 } as const;
@@ -47,15 +53,32 @@ export const SCAR_FINE = 8;
 /** The uniform in WGSL, bound as `group`. */
 export const strikeUniform = (group: number) => /* wgsl */ `
 struct Strikes {
-  fires: array<vec4f,8>, lands: array<vec4f,4>, blasts: array<vec4f,3>, scorch: array<vec4f,6>, decks: array<vec4f,3>,
-  beam: vec4f, beamUp: vec4f, mark: vec4f, zone: vec4f, shock: vec4f, hullAt: vec4f, hullX: vec4f, hullY: vec4f,
-  misc: vec4f, more: vec4f, scars: vec4f, craft: vec4f, way: vec4f,
+  fires: array<vec4f,8>, lands: array<vec4f,8>, rims: array<vec4f,2>, blasts: array<vec4f,3>, scorch: array<vec4f,6>,
+  decks: array<vec4f,3>, beam: vec4f, beamUp: vec4f, marks: array<vec4f,4>, zones: array<vec4f,4>, close: vec4f,
+  salvo: vec4f, shock: vec4f, hullAt: vec4f, hullX: vec4f, hullY: vec4f, misc: vec4f, scars: vec4f, craft: vec4f,
+  way: vec4f, bodies: array<vec4f,24>,
 }
 @group(${group}) @binding(0) var<uniform> strikes: Strikes;
 @group(${group}) @binding(1) var scarred: texture_2d<f32>;`;
 
 /** What the world's shader calls. It has `hash` and `cloud` already. */
 export const STRIKE_GROUND = /* wgsl */ `${strikeUniform(3)}
+// A body thrown turns over about its middle.
+fn turned(reach: vec2f, high: f32, by: f32) -> vec2f {
+  let middle=vec2f(0.,high*.45); let q=reach-middle; let c=cos(by); let s=sin(by);
+  return middle+vec2f(q.x*c-q.y*s,q.x*s+q.y*c);
+}
+// A burnt body blackens, and what is burnt away goes a speck at a time: w is whether this one is still there.
+fn wentThrough(col: vec3f, uv: vec2f, went: vec4f) -> vec4f {
+  let there=select(0.,1.,went.z>=hash(floor(uv*96.)));
+  return vec4f(mix(col,vec3f(dot(col,vec3f(.3,.5,.2)))*vec3f(.3,.26,.25),went.x*.82),there);
+}
+// Its own red eyes glow on, its skin glows in cracks, and one going to ash glows where it goes.
+fn emberOf(col: vec3f, uv: vec2f, went: vec4f) -> vec3f {
+  let ember=max(col.r-max(col.g,col.b)*1.25,0.); let gone=hash(floor(uv*96.));
+  let crack=step(.86,hash(floor(uv*48.)+3.))*went.y;
+  return vec3f(1.,.27,.04)*ember*1.2*went.x*.82+vec3f(1.,.36,.07)*(crack*.9+step(went.z-.1,gone)*step(went.z,.99)*1.3);
+}
 fn away(p: vec3f, at: vec3f, r: f32) -> f32 { let d=p-at; return r/(r+dot(d,d)); }
 // The beam is a lamp as long as itself: each place is lit from the nearest point of it.
 fn beamLight(p: vec3f, N: vec3f) -> vec3f {
@@ -100,12 +123,12 @@ fn scarAt(q: vec2f) -> vec2f {
 // Ground that is lit, burnt, melted and dusted. N is the way it faces; level tells ground from a body standing on it.
 fn strikeLit(lit: vec3f, p: vec3f, N: vec3f, level: bool) -> vec3f {
   let day=strikes.misc.w; let clock=strikes.misc.z; let ray=normalize(p-frame.eye);
-  var col=lit*craftShade(p); let lamp=lamps(p,N);
+  var col=lit*craftShade(p)*mix(.4,1.,day); let lamp=lamps(p,N);
   col+=lamp*(.046+lit*.98);
   if(!level||N.y<.02){return col;}
   let grain=floor(p.xz*15.); let torn=(vec2f(hash(grain),hash(grain+37.))-.5)*.30;
   var scar=select(vec2f(0.),scarAt(p.xz),N.y>.25); let pool=scarAt(p.xz+torn);
-  if(pool.x>.9){scar=pool;}else if(scar.x>.9){scar.x=.86;}
+  if(pool.x>.9){scar=pool;}else if(scar.x>.9){scar.x=.8;}
   if(scar.x>.9){
     // Melted: it runs white, then yellow, orange and red, skins over, and is left as dark glass.
     let q=floor(p.xz*20.)/20.; let age=clock-scar.y; let odd=hash(floor(p.xz*13.));
@@ -128,7 +151,9 @@ fn strikeLit(lit: vec3f, p: vec3f, N: vec3f, level: bool) -> vec3f {
     let grit=hash(floor(p.xz*17.)); let burn=smoothstep(.16,.5,scar.x+(grit-.5)*.3);
     col=mix(col,vec3f(dot(col,vec3f(.3,.5,.2)))*vec3f(.25,.215,.205),burn*.84);
     let age=clock-scar.y;
-    let heat=select(0.,.5*exp(-age*1.3)+1.25*exp(-age*.21)*(.15+grit)*(.8+.2*sin(clock*2.3+grit*40.)),scar.x>.74&&grit>.42);
+    // A bullet's hole, at .86, is hotter than an ember and cools sooner.
+    let ember=select(0.,.5*exp(-age*1.3)+1.25*exp(-age*.21)*(.15+grit)*(.8+.2*sin(clock*2.3+grit*40.)),scar.x>.74&&grit>.42);
+    let heat=select(ember,1.5*exp(-age*2.6)+.95*exp(-age*.42)*(.35+.9*grit),scar.x>.83);
     if(heat>.24){col+=mix(vec3f(.72,.08,.012),vec3f(1.,.74,.36),smoothstep(.45,1.5,heat))*(floor(min(heat,1.6)*5.)/5.)*(.88+.12*sin(clock*7.+grit*40.));}
   }
   // A great blast leaves its ground burnt in rays, with embers cooling in the bowl.
@@ -153,15 +178,15 @@ const TAU=6.28319;
 fn dashes(d: f32, R: f32, px: f32, n: f32, an: f32, run: f32) -> f32 { return step(abs(d-R),px)*step(.42,fract(an*n+run)); }
 fn landing(p: vec3f, i: i32) -> f32 {
   let land=strikes.lands[i]; if(land.w<=0.||abs(p.y-land.y)>7.){return 0.;}
-  let d=length(floor((p.xz-land.xz)*22.+.5)/22.); let px=max(.06,frame_width(p)*.9); let R=strikes.misc.y; if(d>R+6.){return 0.;}
+  let d=length(floor((p.xz-land.xz)*22.+.5)/22.); let px=max(.06,frame_width(p)*.9); let R=strikes.rims[u32(i)/4u][u32(i)%4u]; if(d>R+6.){return 0.;}
   let run=mix(.3,R+5.,land.w);
   return step(abs(d-R),px+.03)*.9+step(abs(d-run),px+.05)*.95*step(d,R+5.)+step(d,R)*(.10+.10*(1.-land.w))+step(d,.18);
 }
 // How much ground a pixel spans here, so a thin line stays a line far off.
 fn frame_width(p: vec3f) -> f32 { return length(p-frame.eye)*2./(frame.height*frame.scale); }
 // The warning's strength and whether it is the red of a locked call. The edge is where the harm really ends.
-fn warned(p: vec3f) -> f32 {
-  let mark=strikes.mark; let zone=strikes.zone; let clock=strikes.misc.z; let close=strikes.more.w; let kind=i32(zone.x+.5);
+fn warned(p: vec3f, i: u32) -> f32 {
+  let mark=strikes.marks[i]; let zone=strikes.zones[i]; let clock=strikes.misc.z; let close=strikes.close[i]; let kind=i32(zone.x+.5);
   if(mark.w<.5||kind==0||abs(p.y-mark.y)>16.){return 0.;}
   let locked=mark.w>1.5; let still=select(0.,1.,locked); let q=floor((p.xz-mark.xz)*22.+.5)/22.; let d=length(q); let fw=frame_width(p);
   let an=atan2(q.y,q.x)/TAU; let pulse=.05*sin(clock*15.);
@@ -174,7 +199,7 @@ fn warned(p: vec3f) -> f32 {
     return b+still*step(fract(d/6.+clock*1.1),.10)*step(abs(fract(an*12.)-.5)*d*.5236,.32)*step(3.,d)*step(d,R)*.55;
   }
   if(kind==2){
-    let w=zone.zw; let ahead=dot(q,w); let side=dot(q,vec2f(-w.y,w.x)); let salvo=strikes.misc.x;
+    let w=zone.zw; let ahead=dot(q,w); let side=dot(q,vec2f(-w.y,w.x)); let salvo=strikes.salvo[i];
     if(ahead<-14.||ahead>114.||abs(side)>14.){return 0.;}
     var b=0.;
     for(var s=0;s<5;s++){
@@ -215,8 +240,10 @@ fn warned(p: vec3f) -> f32 {
 }
 // The warnings lie over the haze, so a call far off still reads.
 fn strikeWarned(col: vec3f, p: vec3f, fog: f32) -> vec3f {
-  var a=0.; for(var i=0;i<4;i++){a=max(a,landing(p,i));}
-  let b=warned(p); let tone=select(vec3f(1.,.325,.18),vec3f(1.,.792,.466),b>a&&strikes.mark.w<1.5);
-  return mix(col,tone*(1.02+.1*sin(strikes.misc.z*9.)),clamp(max(a,b),0.,1.)*(1.-fog*.6));
+  var red=0.; var gold=0.;
+  for(var i=0;i<8;i++){red=max(red,landing(p,i));}
+  for(var i=0u;i<4u;i++){let a=warned(p,i); if(strikes.marks[i].w<1.5){gold=max(gold,a);}else{red=max(red,a);}}
+  let tone=select(vec3f(1.,.325,.18),vec3f(1.,.792,.466),gold>red);
+  return mix(col,tone*(1.02+.1*sin(strikes.misc.z*9.)),clamp(max(red,gold),0.,1.)*(1.-fog*.6));
 }
 `;

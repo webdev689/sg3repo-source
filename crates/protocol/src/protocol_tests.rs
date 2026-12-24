@@ -30,6 +30,7 @@ fn inputs(first: u32, count: u32) -> Vec<Input> {
             Act::Ordnance { ordnance: 1, rank: 4 },
             Act::Wardrobe { outfit: 4, headset: 3 },
         ],
+        _ if n % 8 == 3 => vec![Act::Call { piece: 2 }, Act::Bring { place: 3, ordnance: 5 }],
         _ => vec![],
     };
     let tick = |n: u32| mission::Input {

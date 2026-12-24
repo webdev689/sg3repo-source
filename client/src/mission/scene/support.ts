@@ -10,6 +10,7 @@ import { soil } from './level.ts';
 import { clamp, cos, ease, hypot, max, mix, pi, sin } from './shared.ts';
 import { transmatFX } from './transmat.ts';
 import { callClock, strikeRadius } from './supportCue.ts';
+import { strikes } from '../ordnance/warnings.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 const aqua = '#69f6ed',
@@ -225,11 +226,12 @@ export function fieldDrop() {
   const s = run.support;
   if (!s) return;
   const { flight, crate, impact, target } = s;
-  if (target && !flight) footprint(target.x, target.z, s.selected === 3, -1);
+  // The vessel's and the jet's strikes warn in their own way (`ordnance/warnings.ts`).
+  if (target && !flight && !strikes(s.selected)) footprint(target.x, target.z, s.selected === 3, -1);
   if (flight) {
     const { slot, x, z, age } = flight;
     const left = max(0, callClock.impact - age);
-    footprint(x, z, slot === 3, age);
+    if (!strikes(slot)) footprint(x, z, slot === 3, age);
     if (run.thrown && age >= callClock.release) beacon(run.thrown, age, stageOf(run.step).relay);
     if (age >= callClock.land) {
       if (slot === 2) airDrop(x, z, left);

@@ -6,6 +6,7 @@ import { burst, expire, seeded } from '../mission/scene/burst.ts';
 import { trackDamage } from '../mission/scene/damageNumbers.ts';
 import { trackLattice } from '../mission/scene/latticeMotion.ts';
 import { stain } from '../mission/scene/trauma.ts';
+import { trackOrdnance } from '../mission/ordnance/strikes.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
 
@@ -40,6 +41,7 @@ export function sparked(
     trackLattice(sparks, now, after, cleared);
     stain(sparks, now, after, cleared);
     noteShot(sparks, now, after, cleared);
+    trackOrdnance(events, after);
   }
   return now;
 }

@@ -8,7 +8,10 @@ import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState } from '../rules/mission.ts';
 
 type Send = (voice: string, pan: number, gain: number) => void;
-type Run = Pick<MissionState, 't' | 'step' | 'dead' | 'paused' | 'p' | 'host' | 'support' | 'loot' | 'incoming'>;
+type Run = Pick<
+  MissionState,
+  't' | 'step' | 'dead' | 'paused' | 'p' | 'host' | 'support' | 'loot' | 'incoming' | 'brought'
+>;
 
 /** For each enemy: its footstep, how far it goes to each, metres, and how far off it is heard at half its level. A
  *  skitterling's is one run of many legs. */
@@ -72,6 +75,8 @@ export class MomentTrack {
     if (calls && before) {
       if (calls.selected && calls.selected !== before.selected) send('fight.pick', 0, 1);
       if (before.cooldown.some((wait, slot) => wait > 0 && calls.cooldown[slot] === 0)) send('fight.ready', 0, 1);
+      else if (last.brought?.some((piece, place) => !piece.ready && run.brought?.[place]?.ready))
+        send('fight.ready', 0, 1);
     }
     for (const drop of run.loot?.drops ?? []) {
       const lands = drop.born + flight;

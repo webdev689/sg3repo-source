@@ -18,6 +18,7 @@ import {
 
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 13, modules: 0, ordnance: {} },
+  brought: ['gatling', 'supply', 'strike', 'boost'],
   ...{ bank: { credits: 1240, alloy: 8, shards: 0 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
 };
@@ -63,7 +64,7 @@ test('each list marks what is had, what is next and what is shut, by more than i
   assert.match(row('drives-3'), /data-mark="locked".*18 Alloy.*Locked/);
   assert.match(list, /1 \/ 3/);
   const pieces = ordnanceList({ ...MENU, ordnance: { strike: 3 } }, PICKED);
-  assert.match(pieces, /id="op-strike"[^>]*data-mark="done".*?Rank 3/);
+  assert.match(pieces, /id="op-strike"[^>]*data-mark="done".*?Brought, 3/);
   assert.match(pieces, /id="op-panther"[^>]*data-mark="work".*?In development/);
   assert.equal(pieces.match(/class="opRow"/g)?.length, ordnance.length);
 });

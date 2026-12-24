@@ -1,7 +1,8 @@
 // A shortcut chooses one equipped payload. The mission validates the selection on its own tick
 // before a separate tick may throw it. Neither the selector nor a pending request pauses the run.
-import { orbitalSlots } from '../mission/scene/quickOrbitals.ts';
-import type { MissionCommand } from '../rules/input.ts';
+import { orbitalReady, orbitalSlots } from '../mission/scene/quickOrbitals.ts';
+import { pieceOf } from '../platform/ordnance.ts';
+import type { MissionAct } from '../rules/input.ts';
 import type { MissionState } from '../rules/mission.ts';
 
 const selections = ['selectGatling', 'selectSupply', 'selectStrike', 'selectBoost'] as const;
@@ -57,24 +58,25 @@ export class QuickCall {
   choose(run: MissionState, slot: number) {
     if (!this.open) return;
     this.armed = 0;
-    if (!run.support?.available[slot - 1] || run.support.flight || !orbitalSlots(run).includes(slot)) return;
+    if (!orbitalReady(run, slot) || run.support?.flight || !orbitalSlots(run).includes(slot)) return;
     this.pending = { slot, selection: 'send' };
     this.used = true;
     if (this.caller === 'tab') this.caller = null;
   }
 
   /** Called once per simulation tick, including multiple ticks in a single rendered frame. */
-  take(run: MissionState): MissionCommand | null {
+  take(run: MissionState): MissionAct | null {
     const call = this.pending;
     if (!call) return null;
     const { slot, selection } = call;
     const support = run.support;
-    if (!support?.available[slot - 1] || support.flight || !orbitalSlots(run).includes(slot)) {
+    if (!support || !orbitalReady(run, slot) || support.flight || !orbitalSlots(run).includes(slot)) {
       this.pending = null;
       return null;
     }
     if (selection === 'send') {
       call.selection = run.t;
+      if (run.brought) return { call: pieceOf(slot)!.id };
       return selections[slot - 1] ?? null;
     }
     if (selection !== 'armed' && run.t <= selection) return null;

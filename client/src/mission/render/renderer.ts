@@ -18,6 +18,7 @@ import {
   type Mode,
   type Spec,
   basis,
+  billboard,
   box,
   bucket,
   face,
@@ -346,8 +347,7 @@ export async function renderer(
       uniforms.set(m.R, AT.R);
       uniforms.set(m.U, AT.U);
       uniforms.set(m.F, AT.F);
-      uniforms.set([c.x, c.y, c.z], AT.eye);
-      uniforms[AT.scale] = m.scale;
+      uniforms.set([c.x, c.y, c.z, m.scale], AT.eye);
       uniforms[AT.farZ] = out ? 680 : 36;
       uniforms[AT.day] = out ? 1 : 0;
       uniforms.set(rgb(out ? '#dac19b' : '#1c2830'), AT.haze);
@@ -385,6 +385,7 @@ export async function renderer(
       }
       uniforms[AT.height] = screen.height;
       [uniforms[AT.zoomX], uniforms[AT.zoomY]] = zoom(screen.width, screen.height);
+      strikes?.see(c, m, 2 / (screen.height * m.scale * uniforms[AT.zoomY]!));
     },
     viewport: () => [screen.width, screen.height],
     project: (x, y, z) => project(g.cam, m, x, y, z, screen.width, screen.height),
@@ -435,25 +436,10 @@ export async function renderer(
       v(batch, r, WHITE, right, bottom);
       v(batch, s, WHITE, left, bottom);
     },
-    sprite(c, x, y, z, w, h, deck, sway) {
-      const a: Point = [x, y, z],
-        batch = group(b.sprite, c),
-        // A negative packed height flags flexible foliage without adding a second sprite batch.
-        size: Rgb = [w, sway && g.cam.atmosphere ? -h : h, 1];
-      sheet(batch, a, a, a, a, size);
-      if (deck === undefined || !(deck > y && deck < y + h && g.cam.y > deck)) return;
-      // The native camera sees the foremost claws below the billboard origin.
-      // Keep the original triangles to preserve every UV above the floor.
-      // Give the thin contact strip the depth of the ray/deck intersection.
-      // 1/t=(eyeY-worldY)/(eyeY-deck) is affine along Y. Same texture and draw.
-      const split = 1 - (deck - y) / h,
-        low: Rgb = [w, h, (g.cam.y - y) / (g.cam.y - deck)];
-      v(batch, a, size, 0, split);
-      v(batch, a, size, 1, split);
-      v(batch, a, low, 1, 1);
-      v(batch, a, size, 0, split);
-      v(batch, a, low, 1, 1);
-      v(batch, a, low, 0, 1);
+    sprite(c, x, y, z, w, h, deck, sway, went) {
+      // A negative packed height flags flexible foliage without adding a second sprite batch.
+      const size: Rgb = [w, sway && g.cam.atmosphere ? -h : h, 1];
+      billboard(group(b.sprite, c), [x, y, z], size, g.cam.y, deck, went && strikes?.went(went));
     },
     cast(c, x, y, z, w, h, uv) {
       const [l, t, r, d] = uv && uv !== 'fall' ? uv : [0, 0, 1, 1];

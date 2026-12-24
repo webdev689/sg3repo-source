@@ -367,7 +367,7 @@ export interface Run extends MotorState, OrdnanceState {
   }[];
   craters: Crater[];
   support?: {
-    selected: 0 | 1 | 2 | 3 | 4;
+    selected: number;
     available: boolean[];
     cooldown: number[];
     strikes: number;

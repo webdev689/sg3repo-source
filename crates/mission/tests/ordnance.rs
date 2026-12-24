@@ -202,7 +202,7 @@ fn the_barrages_fire_fifteen_shells_and_the_walking_one_goes_forward() {
         let from = rig.run.t;
         wait(&mut rig, 0.7);
         rig.run.player.z = 78.;
-        wait(&mut rig, 32.);
+        wait(&mut rig, 35.);
         let hits = at(&rig, "shellHit");
         assert_eq!(hits.len(), 15);
         assert!((hits[0].1 - from - first).abs() < 0.03, "{} {first}", hits[0].1 - from);

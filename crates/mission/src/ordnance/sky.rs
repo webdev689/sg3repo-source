@@ -2,6 +2,7 @@
 //! lane and its two guns walk it: every round flies on its own, and the first thing in its way takes it, whether a
 //! creature, cover, the soil or the player.
 
+use super::TOLD;
 use super::blast::{ARTILLERY, girth, height};
 use super::sight::{Met, along, dot, meets, unit_of};
 use crate::json::Writer;
@@ -137,7 +138,7 @@ impl Run {
             self.burst_charge(at, &ARTILLERY);
             self.happened("bomb", at, [0., 1., 0.], "soil", 0.);
         }
-        age < 6.5
+        age < HIT + 0.95 + TOLD
     }
 
     /// The lane starts just short of the beacon and runs away from whoever threw it.

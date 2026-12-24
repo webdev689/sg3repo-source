@@ -31,6 +31,8 @@ pub const ISSUED: [u32; 4] = [1, 2, 3, 4];
 
 /// The seconds from the throw to the beacon's lock, when a strike's own clock is already running.
 pub(crate) const LOCK: f64 = 1.39;
+/// How long a strike is told of once it is over: what it killed and hurt.
+const TOLD: f64 = 3.;
 const MINUTE: f64 = 60.;
 /// The Fletcher away to rearm, which fills every strike it flies.
 pub const REARM: f64 = 2.5 * MINUTE;
@@ -150,6 +152,9 @@ pub struct Strike {
     pub yaw: f64,
     /// Seeds what it does and what the page draws of it.
     pub seed: u32,
+    /// The creatures it has hurt that still stand, by number, and how many it killed.
+    hurt: Vec<u32>,
+    killed: u32,
     pub(crate) work: Work,
 }
 
@@ -199,7 +204,7 @@ impl Run {
             BEAM => Work::Beam(alloc::boxed::Box::new(beam::Beam::over(at))),
             _ => Work::Guns(guns::Salvo::planned(piece, at, yaw, seed)),
         };
-        self.works.strikes.push(Strike { piece, age, at, yaw, seed, work });
+        self.works.strikes.push(Strike { piece, age, at, yaw, seed, hurt: Vec::new(), killed: 0, work });
     }
 
     fn seed_piece(&mut self) -> u32 {
@@ -215,12 +220,23 @@ impl Run {
         }
         for mut strike in core::mem::take(&mut self.works.strikes) {
             strike.age += dt;
+            let stood: Vec<(u32, f64)> = self.host.iter().map(|foe| (foe.id, foe.hp)).collect();
             let on = match &mut strike.work {
                 Work::Artillery => self.artillery(strike.age, dt, strike.at),
                 Work::Strafe(pass) => self.strafe(pass, strike.age, dt),
                 Work::Beam(beam) => self.beam(beam, strike.age, dt),
-                Work::Guns(salvo) => self.salvo(salvo, strike.piece, strike.age, dt),
+                Work::Guns(salvo) => self.salvo(salvo, strike.piece, strike.age),
             };
+            for (foe, (id, hp)) in self.host.iter().zip(stood) {
+                if foe.id == id && foe.hp < hp && hp > 0. {
+                    strike.hurt.retain(|one| *one != id);
+                    if foe.hp <= 0. {
+                        strike.killed += 1;
+                    } else {
+                        strike.hurt.push(id);
+                    }
+                }
+            }
             if on {
                 self.works.strikes.push(strike);
             }
@@ -262,6 +278,8 @@ impl Run {
             }
             out.number("yaw", strike.yaw);
             out.whole("seed", strike.seed);
+            out.whole("killed", strike.killed);
+            out.whole("hurt", strike.hurt.len() as u32);
             match &strike.work {
                 Work::Artillery => {}
                 Work::Strafe(pass) => pass.write(out, strike.age),

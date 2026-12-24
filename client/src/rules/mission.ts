@@ -347,14 +347,14 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly sprint: boolean;
   readonly lastTag: number;
   readonly support?: {
-    selected: 0 | 1 | 2 | 3 | 4;
+    selected: number;
     available: boolean[];
     cooldown: number[];
     strikes: number;
     flight: null | { slot: number; age: number; x: number; z: number };
     /** The landed supply crate; `near` once it is in the player's reach. */
     crate: null | { x: number; z: number; near: boolean };
-    target: null | { x: number; z: number };
+    target: null | { x: number; z: number; covered?: true };
     impact: null | { slot: 2 | 3 | 4; x: number; z: number; age: number };
   };
   readonly ordnance: 'locked' | 'ready' | 'inbound' | 'spent';

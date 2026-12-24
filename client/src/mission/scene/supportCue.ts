@@ -1,5 +1,6 @@
 import type { Run, Step } from '../run.ts';
 import { stageOf } from '../../platform/introStage.ts';
+import { pieceOf } from '../../platform/ordnance.ts';
 
 // All four beacon types share the hand release, lock and arrival cadence.
 export const callClock = { release: 0.66, land: 1.39, impact: 2.39 } as const;
@@ -27,7 +28,7 @@ export function supportCue(run: Playback) {
   const remaining = elapsed === null ? 0 : Math.max(0, callClock.impact - elapsed);
   const detail =
     elapsed === null ? 'ARMED' : elapsed < callClock.release ? 'DRAW' : elapsed < callClock.land ? 'THROWN' : 'LOCK';
-  const name = slot === 4 ? 'BOOST PACK' : slot === 3 ? 'KINETIC STRIKE' : slot === 2 ? 'FIELD SUPPLIES' : 'GATLING';
+  const name = (pieceOf(slot) ?? pieceOf(1)!).name.toUpperCase();
   const ready = Number(!!s?.available[1]) + Number(!!s?.available[2]) + Number(!!s?.available[3]);
   const wait = Math.min(
     s?.crate ? Infinity : (s?.cooldown[1] ?? Infinity),

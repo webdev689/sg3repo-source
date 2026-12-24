@@ -40,8 +40,10 @@ struct Dust {
 }
 @vertex fn dust_vertex(@builtin(vertex_index) id: u32, @location(0) centre: vec3f, @location(1) axisX: vec3f,
   @location(2) axisY: vec3f, @location(3) tint: vec4f, @location(4) options: vec3f) -> Dust {
-  let uv=corner(id); let p=centre+axisX*uv.x+axisY*uv.y;
-  return Dust(clip(p),uv,p,tint,options);
+  let uv=corner(id); let p=centre+axisX*uv.x+axisY*uv.y; var at=clip(p);
+  // A mark on a wall lies just clear of it.
+  if(options.x>11.5){at.z+=.0009;}
+  return Dust(at,uv,p,tint,options);
 }
 // Two pyramids share an off-centre equator. Ring vertices are unequal, so the shards keep a wedge-like broken
 // silhouette when tumbling.
@@ -122,15 +124,32 @@ fn hot(t: f32) -> vec3f {
     if(f>.91){discard;}
     let heat=clamp((1.12-f*.99+n*.19)*k,0.,1.);
     rgb*=hot(heat); a*=.45+.54*smoothstep(.16,.8,heat); body=.87;
-  }else if(mode==10){
-    // A thin line of light, brightest down its middle: a beacon's arc and its marker.
-    a*=1.-.5*t; body=.25;
+  }else if(mode==10||mode==11){
+    // A ribbon of light, in seven steps, as wide at each end as seed and k say: a beacon's arc and its shaft, a
+    // tracer; or (11) an engine's jet, burning out along its way.
+    let core=1.-t/max(.0001,mix(seed,k,x)); if(core<=0.){discard;}
+    let lit=select(core*core*smoothstep(0.,.18,x),core*(1.-x)*(1.15+.25*sin(strikes.misc.z*71.+x*19.)),mode==11);
+    let step7=floor(lit*7.+.5)/7.; rgb=rgb*step7+vec3f(1.,.96,.86)*max(0.,step7-.62)*.9; body=0.;
+  }else if(mode==12){
+    // Soot where fire has clung to metal, stone and growth: black and ragged, its embers cooling. k is its age.
+    let q=(floor(uv*11.)+.5)/11.; let turn=atan2(q.y,q.x); let r=length(q)*(1.+.2*sin(turn*3.+seed)+.14*sin(turn*7.+seed*2.3));
+    let g=rand(floor(uv*11.)+seed); if(r>.98||(r>.55&&g<(r-.55)*1.9)){discard;}
+    let heat=select(0.,1.3*exp(-k*.3)*(.4+g),r<.6&&g>.72);
+    rgb=vec3f(.045,.038,.04)+mix(vec3f(.6,.07,.01),vec3f(1.,.6,.22),clamp(heat-.4,0.,1.))*floor(min(heat,1.4)*5.)/5.;
+    a=select(.6,.86,r<.5);
+  }else if(mode==13){
+    // A bullet hole in metal or stone: a torn dark mouth, a bright bitten rim, and a middle that cools.
+    let q=floor(uv*9.+.5)/9.; let turn=atan2(q.y,q.x); let r=length(q)*(1.+.2*sin(turn*5.+seed)+.12*sin(turn*3.+seed*2.3));
+    if(r>1.){discard;}
+    let heat=select(0.,1.5*exp(-k*2.6)+.8*exp(-k*.6)*step(r,.42),r<.6);
+    rgb=select(select(vec3f(.12,.11,.11),vec3f(.63,.62,.58),r<.6),vec3f(.03,.028,.03),r<.42);
+    rgb+=mix(vec3f(.7,.09,.01),vec3f(1.,.75,.4),clamp(heat-.4,0.,1.))*floor(min(heat,1.6)*5.)/5.; a=select(1.,.55,r>.6);
   }else{
     if(poly(uv)>.94){discard;}
     rgb*=select(.67,1.,uv.x+.4*uv.y>0.);
   }
   if(mode==0){rgb=mix(rgb,frame.haze,mist);}
-  a*=1.-mist*.39;
+  if(mode<10){a*=1.-mist*.39;}
   if(a<.009){discard;}
   return vec4f(rgb*a,body*a);
 }`;
@@ -228,7 +247,7 @@ fn half_px() -> f32 { return 1./(frame.height*frame.scale*frame.zoomY*.5); }
   return Streak(deep(p),vec2f(select(s,s*w,what==0),t),a,b,wide,k);
 }
 fn shaft(at: Streak) -> vec4f {
-  let clock=strikes.misc.z; let steady=strikes.more.x; let day=strikes.misc.w; let power=at.k.y; let off=at.st.x; let t=at.st.y;
+  let clock=strikes.misc.z; let steady=strikes.misc.x; let day=strikes.misc.w; let power=at.k.y; let off=at.st.x; let t=at.st.y;
   let y=t*length(at.b-at.a); let reach=length(mix(at.a,at.b,t)-frame.eye);
   let w=max(mix(at.wide.x,at.wide.y,t),reach*at.wide.w*half_px()); let near=1.-smoothstep(60.,170.,y);
   let beat=select(near,0.,steady>.5); let run=y*1.15+clock*58.;
@@ -252,7 +271,7 @@ fn shaft(at: Streak) -> vec4f {
 }
 // Where the beam lands: a white core, flat rays thrown out and up, and light that falls away in steps.
 fn footing(at: Streak) -> vec4f {
-  let q=floor(at.st*46.+.5)/46.; let r=length(q); let an=atan2(q.y,q.x); let tick=select(floor(strikes.misc.z*24.),0.,strikes.more.x>.5);
+  let q=floor(at.st*46.+.5)/46.; let r=length(q); let an=atan2(q.y,q.x); let tick=select(floor(strikes.misc.z*24.),0.,strikes.misc.x>.5);
   if(r>1.){discard;}
   let ray=rand(vec2f(floor(an*7.),tick)); let spike=ray*ray*.78+.16; var c=vec3f(0.); var veil=0.;
   if(r<.13){c=vec3f(1.);veil=1.;}else if(r<.20){c=vec3f(.86,1.,1.);veil=.8;}
@@ -306,7 +325,7 @@ struct Hull { @builtin(position) position: vec4f, @location(0) st: vec2f }
 }
 @fragment fn hull_fragment(at: Hull) -> @location(0) vec4f {
   let uv=at.st*vec2f(.5,-.5)+.5; let c=textureSample(ink,smoothed,uv); let l=textureSample(lamps,smoothed,uv);
-  let day=strikes.misc.w; let clock=strikes.misc.z*(1.-strikes.more.x); let charge=strikes.more.y; let live=strikes.more.z;
+  let day=strikes.misc.w; let clock=strikes.misc.z*(1.-strikes.misc.x); let charge=strikes.misc.y; let live=strikes.scars.w;
   // Day air lies over it. At night it is lit by the sun you cannot see.
   var body=mix(c.rgb*(1.42+.55*day),frame.haze*c.a,.10+.24*day);
   let far=length((at.st-vec2f(strikes.hullX.w,strikes.hullY.w))*vec2f(2.,1.)); let on=max(charge*.7,live);

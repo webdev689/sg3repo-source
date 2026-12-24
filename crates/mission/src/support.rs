@@ -6,7 +6,7 @@ use crate::bounds::{APRON_FAR, APRON_HALF_WIDTH, apron_limit};
 use crate::events::Command;
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, unit};
-use crate::ordnance::{Calls, reach, strikes};
+use crate::ordnance::{BEAM, Calls, reach, strikes};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
 use crate::refit::{STRIKE_WAIT, STRIKES, SUPPLY_WAIT};
 use crate::run::Run;
@@ -416,6 +416,8 @@ impl Run {
                 out.number("z", z);
                 if key == "crate" {
                     out.flag("near", self.supplies_near().is_some());
+                } else if support.selected == BEAM && self.beneath_vessel(x, z).1 {
+                    out.flag("covered", true);
                 }
                 out.close("}");
             } else {

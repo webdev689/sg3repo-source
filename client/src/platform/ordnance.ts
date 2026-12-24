@@ -1,5 +1,6 @@
 // The ordnance a vessel sends down, by kind: what each is, and what each of its ranks gives. The rules hold the same
 // numbers and sell the same ranks (`crates/mission/src/refit.rs`).
+import { broughtIcon } from './ordnanceIcons.ts';
 import { C, type Painter } from './portrait/painter.ts';
 
 /** What unlocking a piece of ordnance costs, Alloy, then each rank after its first. */
@@ -11,12 +12,16 @@ export const ordnanceKinds = [
   { id: 'vehicles', name: 'Vehicles', module: 0 },
   { id: 'supply', name: 'Supply drops', module: 1 },
   { id: 'airstrikes', name: 'Airstrikes', module: 2 },
+  { id: 'orbital', name: 'Heavy orbital support', module: 2 },
 ] as const;
 
-/** What a rank gives: the seconds between two calls, and the calls a mission allows, where the rank sets them. */
+/** What a rank gives: the seconds between two calls, and the calls a mission allows, where the rank sets them. A
+ *  strike the Fletcher flies has passes instead, and the seconds the jet then takes to rearm. */
 export interface Rank {
   readonly wait?: number;
   readonly calls?: number;
+  readonly passes?: number;
+  readonly rearm?: number;
 }
 
 export interface Ordnance {
@@ -33,6 +38,9 @@ export interface Ordnance {
 
 export const boostTint = '#82ccfa';
 const waiting = '#8fa3b5';
+const hot = '#ff987a';
+/** The Fletcher away to rearm, seconds. */
+const rearm = 150;
 const inWork = { tint: waiting, ranks: [], issued: 0 } as const;
 
 export const ordnance: readonly Ordnance[] = [
@@ -67,7 +75,7 @@ export const ordnance: readonly Ordnance[] = [
     ranks: [{ wait: 18 }, { wait: 15 }, { wait: 12 }, { wait: 9 }],
   },
   {
-    ...{ id: 'strike', name: 'Kinetic strike', kind: 'airstrikes', tint: '#ff987a', issued: 1 },
+    ...{ id: 'strike', name: 'Kinetic strike', kind: 'airstrikes', tint: hot, issued: 1 },
     about: 'Rods from orbit hit where the beacon lands. Stay out of the ring.',
     ranks: [
       { wait: 20, calls: 2 },
@@ -77,14 +85,43 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{ ...inWork, id: 'fletcher', name: 'Strike', kind: 'airstrikes' },
+    ...{ id: 'artillery', name: 'Artillery strike', kind: 'airstrikes', tint: hot, issued: 0 },
     about: 'The Fletcher flies in low and drops one heavy bomb.',
+    ranks: [{ passes: 1, rearm }],
   },
   {
-    ...{ ...inWork, id: 'strafe', name: 'Strafe', kind: 'airstrikes' },
+    ...{ id: 'strafe', name: 'Strafing run', kind: 'airstrikes', tint: hot, issued: 0 },
     about: 'The Fletcher rakes a strip of ground with its two guns.',
+    ranks: [{ passes: 4, wait: 15, rearm }],
+  },
+  {
+    ...{ id: 'beam', name: 'Tactical beam', kind: 'airstrikes', tint: '#86e6f5', issued: 0 },
+    about: 'Your vessel burns the ground for eight seconds and follows the enemies near it.',
+    ranks: [{ wait: 300, calls: 3 }],
+  },
+  {
+    ...{ id: 'barrage', name: 'Orbital barrage', kind: 'orbital', tint: hot, issued: 0 },
+    about: 'Fifteen shells from your vessel, scattered over a wide ring.',
+    ranks: [{ wait: 240 }],
+  },
+  {
+    ...{ id: 'walking', name: 'Walking barrage', kind: 'orbital', tint: hot, issued: 0 },
+    about: 'Fifteen shells from your vessel. Each salvo lands farther from you.',
+    ranks: [{ wait: 240 }],
+  },
+  {
+    ...{ id: 'railcannon', name: 'Railcannon', kind: 'orbital', tint: hot, issued: 0 },
+    about: 'One shot from your vessel at the biggest enemy near the beacon.',
+    ranks: [{ wait: 180 }],
   },
 ];
+
+/** What a commander brings to a mission before they choose. */
+export const issuedPieces = ['gatling', 'supply', 'strike', 'boost'] as const;
+/** The pieces in the order the rules number them, from 1. */
+const numbered = [...issuedPieces, ...['artillery', 'strafe', 'beam', 'barrage', 'walking', 'railcannon']];
+/** The piece the rules call by this number. */
+export const pieceOf = (slot: number): Ordnance | undefined => ordnance.find(({ id }) => id === numbered[slot - 1]);
 
 /** The rank a commander has `piece` at, from what their file says they bought. */
 export const rankOf = (piece: Ordnance, bought: Readonly<Record<string, number>> = {}): number =>
@@ -115,7 +152,7 @@ export function ordnanceIcon(pen: Painter, id: string, x: number, y: number, ink
     box(x + 4, y + 1, 4, 1, C.blue);
     box(x, y + 5, 2, 6, '#647689');
     box(x + 5, y + 10, 2, 3, '#647689');
-  } else for (const i of [2, 7, 12]) box(x + i, y + 6, 2, 2, ink);
+  } else if (!broughtIcon(pen, id, x, y, ink)) for (const i of [2, 7, 12]) box(x + i, y + 6, 2, 2, ink);
 }
 
 /** The same twin jets identify the pack in Orbitals and above the weapon. */

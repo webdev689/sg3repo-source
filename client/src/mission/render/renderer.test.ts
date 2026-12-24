@@ -30,6 +30,8 @@ type Step =
   | { readonly instances: number; readonly start: number; readonly count: number }
   | { readonly draw: number; readonly first: number };
 
+/** The frame's uniform, among the buffers `gpu` was asked for: the strikes make theirs first. */
+const frameOf = (gpu: ReturnType<typeof recordingDevice>) => gpu.buffers.find(({ size }) => size === FRAME_FLOATS * 4);
 /** A GPU that records what is asked of it: pipelines, buffers and their contents, textures, uploads, each frame pass's
  *  steps, the level each smaller-copy pass draws, samplers, and what each submit sent, in order. A bind group keeps
  *  the picture its texture last showed. */
@@ -138,7 +140,7 @@ async function made() {
   const gpu = recordingDevice();
   const g: G = await renderer(gpu.device, () => screen);
   // The uniform buffer is the first buffer made.
-  const frame = () => gpu.buffers[0]?.data ?? new Float32Array(0);
+  const frame = () => frameOf(gpu)?.data ?? new Float32Array(0);
   return { ...gpu, g, frame };
 }
 
@@ -479,7 +481,7 @@ test('each frame is drawn at the size its target has as it begins, the projectio
   const gpu = recordingDevice();
   let target = screen;
   const g = await renderer(gpu.device, () => target);
-  const at = (field: keyof typeof AT) => gpu.buffers[0]?.data[AT[field]] ?? NaN;
+  const at = (field: keyof typeof AT) => frameOf(gpu)?.data[AT[field]] ?? NaN;
   g.begin(CAM, true);
   g.end();
   assert.deepEqual([at('zoomX'), at('zoomY'), at('height')], [1, 1, 432], 'the reference at 16∶9');
@@ -703,7 +705,7 @@ test('the field light window stays fixed through head turns and selects distinct
   assert.equal(seen.length, 2);
   assert.equal(cast[0], seen[0]);
   assert.notEqual(cast[1], seen[1]);
-  const centre = () => gpu.buffers[0]!.data[AT.sunX]!;
+  const centre = () => frameOf(gpu)!.data[AT.sunX]!;
   const x = centre();
   assert.equal(paint(0.01, Math.PI).length, 1);
   assert.equal(centre(), x);

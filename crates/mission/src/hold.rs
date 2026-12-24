@@ -55,6 +55,8 @@ const SHUTS: f64 = 1.2;
 const CALLS: f64 = 1.;
 /// Seconds a body lies before it is gone.
 const LIES: f64 = 12.;
+/// How long one burnt black lies before it is ash on the wind.
+const ASH: f64 = 7.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Phase {
@@ -445,7 +447,10 @@ impl Hold {
             run.stage.stand_down = true;
             run.finish();
         }
-        run.host.retain(|foe| foe.hp > 0. || foe.down_at.is_none_or(|at| run.t - at < LIES));
+        run.host.retain(|foe| {
+            let lies = if foe.ordeal.char > 0.5 { ASH } else { LIES };
+            foe.hp > 0. || foe.down_at.is_none_or(|at| run.t - at < lies)
+        });
     }
 
     fn write(&self, out: &mut Writer<'_>, dead: bool, offer: Option<Use>) {

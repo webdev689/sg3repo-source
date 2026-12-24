@@ -14,6 +14,7 @@ import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { drawPlates, platesOf } from './plates.ts';
 import { Arms } from './elsewhere.ts';
 import { drawFieldArms } from './fieldArms.ts';
+import { strikeFlash } from './strikeScene.ts';
 import { compactRange } from './compactRange.ts';
 import { drawPrompt, type PromptLook } from './prompt.ts';
 import { ctx, edge, g, near, padMode, prefs, profile, readTag, run, touchMode } from './frame.ts';
@@ -94,6 +95,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   drawPlates(ctx, platesOf(run, g, edge, !!profile.drill));
   damageNumbers(!!meter);
   drawFieldArms(state, orbitalWrist);
+  strikeFlash();
   feedback();
   const mode = touchMode ? 'touch' : padMode ? 'pad' : 'keys';
   drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen);

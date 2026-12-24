@@ -60,14 +60,17 @@ fn stormAt(locationXZ: vec2f) -> f32 {
 }
 
 @vertex fn world_vertex(@location(0) pos: vec3f, @location(1) color: vec3f, @location(2) st: vec2f) -> Varyings {
-  var world=pos;
+  var world=pos; var uv=st; var slot=0.;
   if(mode==2){
+    ${shadows ? 'slot=floor(st.x*.5); uv.x-=2.*slot;' : ''}
     let plant=color.y<0. && frame.front>=0.;
     let size=select(color.y,-color.y,plant);
     // Grass shrinks at its root and is gone before its tile can shed it.
     let coverage=select(1.,1.-smoothstep(265.,365.,distance(pos.xz,frame.eye.xz)),plant&&size<3.401);
     let h=size*coverage;
-    world+=frame.R*(st.x-.5)*color.x*coverage+vec3f(0.,(1.-st.y)*h,0.);
+    var reach=vec2f((uv.x-.5)*color.x*coverage,(1.-uv.y)*h);
+    ${shadows ? 'if(slot>0.){reach=turned(reach,h,strikes.bodies[i32(slot)-1].w);}' : ''}
+    world+=frame.R*reach.x+vec3f(0.,reach.y,0.);
     if(plant && st.y<1.){
       let phase=dot(frame.wave.xy,pos.xz)*.091-frame.skyTime*1.58;
       let gust=.59+.24*sin(phase)+.17*sin(phase*2.4+pos.x*.38);
@@ -75,7 +78,9 @@ fn stormAt(locationXZ: vec2f) -> f32 {
       world+=vec3f(frame.wave.x,-.035,frame.wave.y)*bend;
     }
   }
-  return project_world(world,color,st);
+  var placed=project_world(world,color,uv);
+  ${shadows ? 'if(mode==2){placed.pigment=vec3f(slot);}' : ''}
+  return placed;
 }
 
 @vertex fn model_vertex(
@@ -200,7 +205,7 @@ const WHOLE: u32 = 15u;
  let a=min(1.,dist/farZ); var fog=smoothstep(.015,1.,a)*.9+.1*a;
  if(mode==3){return Lit(vec4f(0.,0.,0.,footShade((uv-.5)*2.,pigment)*(1.-fog)),WHOLE);}
  if(mode==5){let l=length(uv-.5)*2.;let e=pow(max(0.,1.-l),3.);return Lit(vec4f(pigment*e*(1.-fog),1.),WHOLE);}
- var col=pigment;var covered=WHOLE;var opacity=1.;
+ var col=pigment;var covered=WHOLE;var opacity=1.; var embers=vec3f(0.);
  if(mode>0){
   let ink=surfaceAt(tex,blended,uv,dpdx(uv),dpdy(uv),vec4f(0.,0.,vec2f(textureDimensions(tex))));
   covered=cutout(ink.a);
@@ -220,6 +225,7 @@ const WHOLE: u32 = 15u;
   }
   if(covered==0u){discard;}col=ink.rgb/ink.a;
   if(mode==6){col*=pigment;}
+  ${shadows ? 'if(mode==2&&pigment.x>.5){let went=wentThrough(col,uv,strikes.bodies[i32(pigment.x+.5)-1]);if(went.w<.5){discard;}col=went.xyz;embers=emberOf(ink.rgb/ink.a,uv,strikes.bodies[i32(pigment.x+.5)-1]);}' : ''}
  }else{
   if(frame.front>=0. || frame.gallery>.5){
     // A cavern's rock turns every way. A field wall is flat, so its grain lies along it instead of shearing across.
@@ -393,7 +399,7 @@ ${
 ${
   shadows
     ? ` // A body is a flat card: a strike lights it from every side.
- col=strikeLit(col,world,select(toEye,normalize(eye-world)*.6+vec3f(0.,.4,0.),mode==2),mode!=2 && !still);
+ col=strikeLit(col,world,select(toEye,normalize(eye-world)*.6+vec3f(0.,.4,0.),mode==2),mode!=2 && !still)+embers;
 `
     : ''
 } col=mix(col,haze,fog);

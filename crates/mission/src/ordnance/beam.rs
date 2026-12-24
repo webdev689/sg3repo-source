@@ -3,13 +3,12 @@
 
 use super::blast::{girth, height};
 use super::guns::SEE;
-use super::sight::along;
+use super::{TOLD, sight::along};
 use crate::destruction::Pit;
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min};
 use crate::run::Run;
 use crate::tables::Kind;
-use alloc::vec::Vec;
 
 pub(crate) const FIRES: f64 = 3.4;
 const BURNS: f64 = 8.;
@@ -49,8 +48,6 @@ pub(crate) struct Beam {
     ticks: u32,
     /// The last place it melted the soil, and how deep.
     dug: Option<([f64; 2], f64)>,
-    burned: Vec<u32>,
-    killed: u32,
 }
 
 impl Beam {
@@ -65,8 +62,6 @@ impl Beam {
             stay: 0.,
             ticks: 0,
             dug: None,
-            burned: Vec::new(),
-            killed: 0,
         }
     }
 
@@ -84,8 +79,6 @@ impl Beam {
         if let Some(target) = self.target {
             out.whole("target", target);
         }
-        out.whole("killed", self.killed);
-        out.whole("hurt", self.burned.len() as u32);
     }
 }
 
@@ -183,7 +176,7 @@ impl Run {
         beam.stay = if went < 0.4 * dt { beam.stay + dt } else { 0. };
     }
 
-    fn beam_burn(&mut self, beam: &mut Beam, foot: [f64; 3], dt: f64) {
+    fn beam_burn(&mut self, foot: [f64; 3], dt: f64) {
         for index in 0..self.host.len() {
             let foe = &self.host[index];
             if foe.phased() || foe.t < 0. || foe.kind == Kind::Bulwark || foe.ordeal.gone.is_some() {
@@ -194,7 +187,7 @@ impl Run {
             if far >= EDGE {
                 continue;
             }
-            let (id, stood) = (foe.id, foe.hp > 0.);
+            let stood = foe.hp > 0.;
             if far < CORE {
                 if stood {
                     self.host[index].ordeal.char = min(1., self.host[index].ordeal.char + dt * 7.);
@@ -206,12 +199,6 @@ impl Run {
                 }
             } else {
                 self.scorch(index, if stood { RIM * heat(far) * dt } else { 0. }, 2.8);
-            }
-            if stood && !beam.burned.contains(&id) {
-                beam.burned.push(id);
-            }
-            if stood && self.host[index].hp <= 0. {
-                beam.killed += 1;
             }
         }
         let me = self.player;
@@ -257,6 +244,13 @@ impl Run {
         if age < FIRES {
             return true;
         }
+        if age >= FIRES + BURNS {
+            if let Some((at, solid)) = beam.foot.take() {
+                beam.target = None;
+                self.happened("beamOff", at, SEE, if solid { "wall" } else { "soil" }, 0.);
+            }
+            return age < FIRES + BURNS + 0.7 + TOLD;
+        }
         if beam.foot.is_none() {
             let foot = self.beneath_vessel(beam.x, beam.z);
             beam.foot = Some(foot);
@@ -269,17 +263,11 @@ impl Run {
                 self.works.fire.emit([foot.0[0], foot.0[1] + 0.3, foot.0[2]], speed, 0.5, true, self.t);
             }
         }
-        if age >= FIRES + BURNS {
-            if let Some((at, solid)) = beam.foot {
-                self.happened("beamOff", at, SEE, if solid { "wall" } else { "soil" }, f64::from(beam.killed));
-            }
-            return false;
-        }
         self.beam_steer(beam, dt);
         let foot = self.beneath_vessel(beam.x, beam.z);
         beam.foot = Some(foot);
         let (at, solid) = foot;
-        self.beam_burn(beam, at, dt);
+        self.beam_burn(at, dt);
         if beam.ticks.is_multiple_of(6) {
             self.beam_cut(beam, at, solid);
         }

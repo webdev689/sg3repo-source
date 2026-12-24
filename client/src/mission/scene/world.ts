@@ -24,6 +24,7 @@ import { Arms, Crew, Hostiles, Raum, Wreck } from './elsewhere.ts';
 import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { field, g, outside, outsideView, prefs, profile, run } from './frame.ts';
 import { drawHold } from './holdWorld.ts';
+import { drawStrikes, ordealOf, swayed } from './strikeScene.ts';
 
 import { bulwarkPose, bulwarkTime, cos, ease, enemySize, fragClock, hypot, pi, sin } from './shared.ts';
 import { brokenShell, broodNest } from './brood.ts';
@@ -69,6 +70,7 @@ export function creature(
   const a = sliced?.body ?? Hostiles.frame(k, act, t, mask, dir, body ? g : undefined),
     h = enemySize[k];
   const posed = body ? stagger(body, y, a) : { x, y, z, picture: a };
+  const thrown = body?.ordeal?.up ?? 0;
   const airborne = body?.contact === 'vent' || body?.contact === 'scout';
   // A scout ducks into the housing beyond its nav centre. Keep the blood
   // reaction relative to the active body and project the shadow on the deck.
@@ -81,7 +83,7 @@ export function creature(
     x,
     airborne ? 0 : y,
     z,
-    airborne ? h * (1 - 0.42 * ease(y / 1.75)) : h,
+    h * (1 - 0.42 * ease((airborne ? y : thrown) / 1.75)),
     (act === 'death' || act === 'deathR') && t > (k === 'bulwark' ? bulwarkTime.shoulder : 0.67),
     act,
     t,
@@ -93,6 +95,7 @@ export function creature(
   if (grounded) bulwarkPads(Hostiles.contactsAt(act, t, mask), a, x, y, z, h);
   // Keep the authored contact pads and pools. Only the body can interrupt
   // the key light, including during a fall or a leap out of a vent.
+  y += thrown;
   g.cast(a, x, y - h * (Hostiles.foot[k] || 0), z, h * Hostiles.aspect[k], h);
   g.sprite(
     posed.picture,
@@ -101,7 +104,9 @@ export function creature(
     z,
     h * Hostiles.aspect[k],
     h,
-    grounded ? y + 0.125 : body && body.hp <= 0 ? y + 0.046 : undefined,
+    grounded ? y + 0.125 : body && body.hp <= 0 && !thrown ? y + 0.046 : undefined,
+    false,
+    body && ordealOf(body),
   );
   if (sliced && body && (k === 'husk' || k === 'skitter')) severedPart(k, body, sliced, posed);
 }
@@ -151,10 +156,12 @@ export function ring(x: number, y: number, z: number, r: number, col: Colour, n 
 /** The world seen from `c`. */
 export function paintWorld(c: Camera) {
   if (field) {
-    field.draw(c, run.t, prefs.steady, () => {
+    const eye = swayed(c);
+    field.draw(eye, run.t, prefs.steady, () => {
       drawHold();
       fieldDrop();
-      presence(c, true);
+      presence(eye, true);
+      drawStrikes();
     });
     return;
   }
@@ -259,7 +266,7 @@ function presence(c: Camera, exterior: boolean) {
       const x = e.x + (e.id % 2 ? 1 : -1) * q * 0.39;
       g.sprite(wisp(2), x, 0.026 + 0.13 * q + relief(e.x, e.z), e.z, puff * 1.84, puff * 0.55);
     }
-    if (!contactVisible(e)) continue;
+    if (!contactVisible(e) || ordealOf(e)?.[2] === 0) continue;
     if (e.flicker) {
       drawFlicker(g, e, prefs.steady, stagger);
       continue;

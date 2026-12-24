@@ -30,4 +30,5 @@ export const Keel = {
   // A resumed soldier has a zero placeholder until the player commissions a ship.
   cross: (t: number) => Yard.cross(t, bridge, saved?.intro?.vessel === '' ? undefined : (saved ?? undefined)),
   ship: (t: number, commission = false) => Yard.ship(t, bridge, profile, commission),
+  aloft: () => Yard.aloft(profile),
 };

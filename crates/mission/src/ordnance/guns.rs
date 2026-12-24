@@ -4,7 +4,7 @@
 
 use super::blast::{SHELL, SLUG};
 use super::sight::{along, unit_of};
-use super::{LOCK, RAILCANNON, WALKING};
+use super::{LOCK, RAILCANNON, TOLD, WALKING};
 use crate::json::Writer;
 use crate::maths::{Random, hypot, min};
 use crate::run::Run;
@@ -136,7 +136,7 @@ impl Run {
     }
 
     /// Whether the guns have more to fire or to follow.
-    pub(crate) fn salvo(&mut self, salvo: &mut Salvo, piece: u32, age: f64, dt: f64) -> bool {
+    pub(crate) fn salvo(&mut self, salvo: &mut Salvo, piece: u32, age: f64) -> bool {
         let rail = piece == RAILCANNON;
         let Order { first, reach, .. } = order(piece);
         if rail
@@ -173,6 +173,6 @@ impl Run {
             }
         }
         let last = salvo.rounds.last().map_or(0., |round| round.at);
-        age < last + 0.9 + dt
+        age < last + 0.1 + TOLD
     }
 }

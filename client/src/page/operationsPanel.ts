@@ -99,7 +99,9 @@ export function ordnanceList(menu: OperationsMenu, picked: Picked): string {
       const rows = pieces.map((piece) => {
         const rank = rankOf(piece, menu.ordnance);
         const mark = !piece.ranks.length ? 'work' : rank ? 'done' : 'open';
-        const note = !piece.ranks.length ? 'In development' : rank ? `Rank ${rank}` : `${RANK_ALLOY[0]} Alloy`;
+        const place = menu.brought.indexOf(piece.id) + 1;
+        const has = place ? `Brought, ${place}` : `Rank ${rank}`;
+        const note = !piece.ranks.length ? 'In development' : rank ? has : `${RANK_ALLOY[0]} Alloy`;
         const data = `id="op-${piece.id}" data-ordnance="${piece.id}"`;
         return row(data, piece.name, note, mark, picked.ordnance === piece.id, icon(piece.id));
       });
@@ -146,8 +148,35 @@ export function moduleDetail(menu: OperationsMenu, { module, level }: Picked): s
   );
 }
 
-const gives = ({ wait, calls }: Rank): string =>
-  [wait === undefined ? '' : `${wait} s wait`, calls === undefined ? '' : `${calls} calls`].filter(Boolean).join(', ');
+const lasts = (seconds: number): string => {
+  const [minutes, over] = [Math.floor(seconds / 60), seconds % 60];
+  return [minutes && `${minutes} min`, over && `${over} s`].filter(Boolean).join(' ');
+};
+const many = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : one === 'pass' ? 'es' : 's'}`;
+const gives = ({ wait, calls, passes, rearm }: Rank): string => {
+  if (passes !== undefined)
+    return `${many(passes, 'pass')}, ${wait ? `${lasts(wait)} apart, ` : ''}then ${lasts(rearm!)} to rearm`;
+  return [wait === undefined ? '' : `${lasts(wait)} wait`, calls === undefined ? '' : many(calls, 'call')]
+    .filter(Boolean)
+    .join(', ');
+};
+
+/** The four places the call menu keeps in a mission, and what is in each. A press puts `piece` there, and what it had
+ *  goes where `piece` was. */
+function places(menu: OperationsMenu, piece: Ordnance): string {
+  const has = rankOf(piece, menu.ordnance) > 0;
+  const each = menu.brought.map((id, place) => {
+    const there = ordnance.find((one) => one.id === id)!;
+    const here = id === piece.id;
+    return (
+      `<button type="button" class="opBring" id="opBring${place}" data-place="${place}" aria-pressed="${here}"` +
+      `${has ? '' : ' aria-disabled="true"'} aria-label="Place ${place + 1}, ${there.name}${here ? '' : `. Put ${piece.name} here`}">` +
+      `<b>${place + 1}</b>${icon(id)}<span>${there.name}</span></button>`
+    );
+  });
+  const said = has ? 'Pick a place to bring this in' : 'Unlock it to bring it';
+  return `<div class="opBrings" role="group" aria-label="Brought to a mission"><div class="opHead"><h4>Brought to a mission</h4><small>${said}</small></div>${each.join('')}</div>`;
+}
 
 export function ordnanceDetail(menu: OperationsMenu, piece: Ordnance): string {
   const { name, about, ranks } = piece;
@@ -171,6 +200,7 @@ export function ordnanceDetail(menu: OperationsMenu, piece: Ordnance): string {
   return (
     named(kind.name, name, about) +
     `<div class="opTwo">${box(ranks.length ? 'Ranks' : 'In development', now)}${box(rank < ranks.length ? `Rank ${rank + 1}` : 'Next rank', next)}</div>` +
+    places(menu, piece) +
     buying(ordnanceOffer(menu, piece), keycap('Enter', 'A'))
   );
 }

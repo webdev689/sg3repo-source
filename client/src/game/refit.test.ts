@@ -92,8 +92,11 @@ test('the rules sell every rank the screen offers, once its own module opens it,
         return ask({ kind: 'ordnance', id, rank });
       };
       assert.deepEqual(buy(price, opened).ranks, { [id]: rank });
-      const shut = withLevel(others, module, rank - 2);
-      assert.deepEqual(buy(price, shut).ranks, before, `${id} ${rank} needs its own module`);
+      // A first rank needs only the vessel.
+      if (rank > 1) {
+        const shut = withLevel(others, module, rank - 2);
+        assert.deepEqual(buy(price, shut).ranks, before, `${id} ${rank} needs its own module`);
+      }
       if (rank === issued + 1) {
         assert.equal(orbit(price, opened)({ kind: 'ordnance', id, rank }).alloy, 0);
         assert.deepEqual(orbit(price - 1, opened)({ kind: 'ordnance', id, rank }).ranks, {});

@@ -1,7 +1,7 @@
 // The Fletcher strafe pass, drawn from the strike clock: the fighter, its guns tracking the ground, its exhaust and
 // wing wash, and the impact track it leaves across the apron.
 import { pantherLine } from '../../platform/panthers.ts';
-import type { G } from '../render/g.ts';
+import type { G, Point } from '../render/g.ts';
 import type { Crater } from './apron.ts';
 import { burst } from './conflict.ts';
 import { cl, cos, floor, hypot, lerpPoint, max, min, sin, sm, tau, type V } from './kit.ts';
@@ -24,7 +24,7 @@ export function strikePoint(track: Track, side: number, index: number, depth: De
       : [11.3 * sin(index * 0.29) + side * 1.21, -120 + index * 0.53 + sin(index * 2.97) * 1.45]);
   return [x, 0.12 - depth(x, z), z];
 }
-type Place = (x: number, y: number, z: number) => V;
+export type Place = (x: number, y: number, z: number) => Point;
 
 const rate = 10.4;
 const flight = 0.64;
@@ -41,33 +41,18 @@ export function strikeTrail(muzzle: V, target: V, beat: number): [V, V] | null {
 
 // Autonomous Fletcher. Twin swept spars, paired slung rotary weapons,
 // a ventral rangefinder and two distinct exhaust throats. No canopy.
-/** The fighter `t` seconds into the strike, its guns and their shots. */
-export function fletcher(g: G, t: number, track: Track, depth: Depth, steady = false): void {
-  const ox = 11 - 2.32 * t,
-    oy = 18.6 + max(0, 3.38 - t) ** 2 * 2.76 + max(0, t - 4.28) ** 2 * 11,
-    oz = -101 + (t - 4.75) * 30;
-  const roll = -0.27 * cl(2.48 - t) + 0.45 * sm((t - 3.3) / 1.63);
-  const pitch = 0.17 * max(0, 3.4 - t) - 0.85 * sm((t - 4.1) / 1.6);
-  const C = cos(roll),
-    S = sin(roll),
-    V = cos(pitch),
-    U = sin(pitch);
-  function p(x: number, y: number, z: number): V {
-    const a = x * C - y * S,
-      b = x * S + y * C,
-      k = z * V + b * U;
-    return [ox + a - 0.077 * k, oy + b * V - z * U, oz + k + 0.077 * a];
-  }
-  const low = '#131d25',
-    high = '#505d61',
-    edge = '#828a82',
-    side = '#353e44',
-    warm = '#a64c32',
-    paint = '#d98c51',
-    cyan = '#acebdb';
+const low = '#131d25',
+  high = '#505d61',
+  edge = '#828a82',
+  side = '#353e44',
+  warm = '#a64c32',
+  paint = '#d98c51',
+  cyan = '#acebdb';
+/** The fighter itself, wherever `p` puts it: all of it but its guns, which turn by themselves. */
+export function airframe(g: G, p: Place): void {
   const bar = (a: V, b: V, r: number, c: string, n = 5): void => g.rod(p(...a), p(...b), r, c, n);
   const panel = (a: V, b: V, c: V, d: V, k: string): void => g.quad(p(...a), p(...b), p(...c), p(...d), k);
-  let old: V[] | undefined;
+  let old: Point[] | undefined;
   for (const [z, w, h, y] of [
     [-5, 0.78, 0.51, 0.04],
     [-3.93, 1.48, 0.93, 0.25],
@@ -165,9 +150,33 @@ export function fletcher(g: G, t: number, track: Track, depth: Depth, steady = f
     }
     // Training stripe on both sides of the stabilizer.
     panel(xy(2.74, -2.98, 1.21), xy(3.03, -3.4, 1.79), xy(3.06, -5.66, 1.72), xy(2.78, -5.51, 1.22), paint);
+  }
+}
+/** Where a gun hangs under a wing, on the airframe: `s` is -1 for the left. */
+export const breechOf = (s: number): V => [s * 2.42, -1, 0.27];
+
+/** The fighter `t` seconds into the strike, its guns and their shots. */
+export function fletcher(g: G, t: number, track: Track, depth: Depth, steady = false): void {
+  const ox = 11 - 2.32 * t,
+    oy = 18.6 + max(0, 3.38 - t) ** 2 * 2.76 + max(0, t - 4.28) ** 2 * 11,
+    oz = -101 + (t - 4.75) * 30;
+  const roll = -0.27 * cl(2.48 - t) + 0.45 * sm((t - 3.3) / 1.63);
+  const pitch = 0.17 * max(0, 3.4 - t) - 0.85 * sm((t - 4.1) / 1.6);
+  const C = cos(roll),
+    S = sin(roll),
+    V = cos(pitch),
+    U = sin(pitch);
+  function p(x: number, y: number, z: number): V {
+    const a = x * C - y * S,
+      b = x * S + y * C,
+      k = z * V + b * U;
+    return [ox + a - 0.077 * k, oy + b * V - z * U, oz + k + 0.077 * a];
+  }
+  airframe(g, p);
+  for (const s of [-1, 1]) {
     // Each gimbal follows the strike path. The final round points down
     // behind the nose instead of appearing through the model.
-    const breech = p(s * 2.42, -1, 0.27);
+    const breech = p(...breechOf(s));
     const target = (i: number): V => {
       const hit = strikePoint(track, s, i, depth);
       // Strike the crew compartment. Keep the ground scar at its base.
@@ -216,11 +225,11 @@ export function fletcher(g: G, t: number, track: Track, depth: Depth, steady = f
 function slipstream(g: G, p: Place, t: number): void {
   const thrust = 1 + 0.13 * sin(t * 61) + 0.06 * cos(t * 93);
   for (const s of [-1, 1]) {
-    const at = (x: number, y: number, z: number): V => p(s * x, y, z);
+    const at = (x: number, y: number, z: number): Point => p(s * x, y, z);
     for (let j = 0; j < 6; j++) {
       const a = (j * tau) / 6,
         b = a + tau / 6;
-      const start = (u: number): V => at(2.51 + 0.43 * cos(u), 0.16 + 0.43 * sin(u), -5.56);
+      const start = (u: number): Point => at(2.51 + 0.43 * cos(u), 0.16 + 0.43 * sin(u), -5.56);
       g.tri(start(a), start(b), at(2.51, 0.16, -10.2 * thrust), j % 2 ? '#bce8dd' : '#77b3ae');
     }
     const x = at(2.51, 0.18, -8.17);

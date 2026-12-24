@@ -4,7 +4,9 @@
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
-import { SCAR_SIDE, STRIKE_AT, STRIKE_FLOATS } from './strikeGround.ts';
+import type { Basis } from './geometry.ts';
+import type { Point } from './g.ts';
+import { MOST, SCAR_SIDE, STRIKE_AT, STRIKE_FLOATS } from './strikeGround.ts';
 import {
   DUST_FLOATS,
   DUST_SHADER,
@@ -40,8 +42,23 @@ export class Cards {
   }
 }
 
+/** Where the frame is seen from: the eye, the way its right, its top and its middle point, and how many metres a pixel
+ *  spans for each metre of depth. */
+export interface StrikeView {
+  readonly eye: Point;
+  readonly right: Point;
+  readonly up: Point;
+  readonly ahead: Point;
+  readonly pixel: number;
+}
+
+/** What a body went through: how far it has charred, whether it burns, how much of it is left, 1 to 0, and how far it
+ *  has turned over, radians. */
+export type Went = readonly [char: number, burns: number, left: number, turned: number];
+
 /** What a strike's picture is made of. */
 export interface StrikeLayer {
+  readonly view: StrikeView;
   /** Solid shards, which hide what is behind them; then smoke, dust, sparks and jets; what burns; and what comes from
    *  the sky. */
   readonly shards: Cards;
@@ -56,7 +73,7 @@ export interface StrikeLayer {
   scarred(top: number, rows: number): void;
   /** The vessel's pictures: its hull and its lit ports. Nothing is drawn of it until it has them. */
   vessel(hull: ImageBitmap, lamps: ImageBitmap): void;
-  /** Whether the vessel is in the sky this frame. */
+  /** Set each frame there are strikes to show: the vessel is in the sky, and the uniform is this frame's. */
   shown: boolean;
 }
 
@@ -64,6 +81,10 @@ export interface StrikeLayer {
 export interface StrikePasses extends StrikeLayer {
   readonly layout: GPUBindGroupLayout;
   readonly group: GPUBindGroup;
+  /** Takes the frame's eye. */
+  see(eye: { x: number; y: number; z: number }, basis: Basis, pixel: number): void;
+  /** Takes in what a body the frame draws went through, and says its place, from 1: 0 once there are too many. */
+  went(body: Went): number;
   /** Uploads the frame's cards, once they are all in. */
   upload(): void;
   /** Draws the vessel, behind everything on the ground, and says whether it did: it binds groups of its own. */
@@ -135,6 +156,7 @@ export async function strikeLayer(
   ]);
 
   const uniform = new Float32Array(STRIKE_FLOATS);
+  const reached = new Float32Array(MOST.bodies * 4);
   const uniforms = device.createBuffer({
     size: uniform.byteLength,
     usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
@@ -178,9 +200,17 @@ export async function strikeLayer(
   }
 
   const [shards, clouds, flames, streaks] = batches.map(({ cards }) => cards) as [Cards, Cards, Cards, Cards];
-  uniform.fill(-1, STRIKE_AT.scorch, STRIKE_AT.decks);
-  device.queue.writeBuffer(uniforms, 0, uniform);
-  const layer: StrikePasses = {
+  /** The ground as it is with no strike on it: no scorch, and the full light of day. */
+  function rest(): void {
+    uniform.fill(0);
+    uniform.fill(-1, STRIKE_AT.scorch, STRIKE_AT.decks);
+    uniform[STRIKE_AT.misc + 3] = 1;
+  }
+  rest();
+  let sailing = false;
+  let bodies = 0;
+  const layer: StrikePasses & { view: StrikeView } = {
+    view: { eye: [0, 0, 0], right: [1, 0, 0], up: [0, 1, 0], ahead: [0, 0, -1], pixel: 0.002 },
     layout,
     group,
     shards,
@@ -190,6 +220,9 @@ export async function strikeLayer(
     uniform,
     scars,
     shown: false,
+    see({ x, y, z }, { R, U, F }, pixel) {
+      layer.view = { eye: [x, y, z], right: R, up: U, ahead: F, pixel };
+    },
     scarred(top, rows) {
       device.queue.writeTexture(
         { texture: scarred, origin: [0, top] },
@@ -208,7 +241,17 @@ export async function strikeLayer(
         ],
       });
     },
+    went(body) {
+      if (bodies === MOST.bodies) return 0;
+      reached.set(body, bodies * 4);
+      return ++bodies;
+    },
     upload() {
+      sailing = layer.shown;
+      layer.shown = false;
+      if (!sailing) rest();
+      uniform.set(reached, STRIKE_AT.bodies);
+      bodies = 0;
       device.queue.writeBuffer(uniforms, 0, uniform);
       for (const batch of batches) {
         const { cards } = batch;
@@ -224,7 +267,7 @@ export async function strikeLayer(
       }
     },
     behind(pass) {
-      if (!layer.shown || !ship) return false;
+      if (!sailing || !ship) return false;
       pass.setPipeline(hull);
       pass.setBindGroup(1, group);
       pass.setBindGroup(2, ship);
