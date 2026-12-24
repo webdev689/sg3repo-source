@@ -1,6 +1,15 @@
 // What the briefing at a transmat pad says: the mission, its jobs and how hard it is, and how near the enemy the squad
 // lands. The map beside it is `briefingMap.ts`'s, and the pads are `briefingSquad.ts`'s.
-import type { BriefDrop, BriefingMenu, BriefJob, BriefMap, CampSize, MissionKind } from '../platform/briefing.ts';
+import type {
+  BriefDrop,
+  BriefFront,
+  BriefingMenu,
+  BriefJob,
+  BriefMap,
+  BriefWar,
+  CampSize,
+  MissionKind,
+} from '../platform/briefing.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { artAt } from '../platform/art.ts';
 import { hears, sees, shifted } from './briefingMap.ts';
@@ -9,6 +18,7 @@ import { plainText as text } from './starfarerService.ts';
 export const kinds: Readonly<Record<MissionKind, readonly [name: string, size: string, words: string]>> = {
   open: ['Open country', '800 m', 'Do every job, in any order. Then call the transmat and get out.'],
   hold: ['Walled place', '200 m', 'Keep the machine standing until it finishes. Then get out.'],
+  conquest: ['Conquest', '800 m', 'Take the command posts and break their army. Then get out.'],
 };
 const held: Readonly<Record<CampSize, string>> = {
   post: 'Guard post',
@@ -47,18 +57,25 @@ export function jobWords(job: BriefJob): [asks: string, where: string] {
 }
 
 /** How many of each place the enemy holds, and the wait for the way out: what a harder mission has more of. */
-function facts({ camps, gates, arrival, kind }: BriefMap): string {
-  const posts = camps.filter(({ size }) => size === 'post').length;
+function facts({ camps, gates, posts, arrival, kind }: BriefMap): string {
+  const guards = camps.filter(({ size }) => size === 'post').length;
+  const has = (whose: 'ours' | 'theirs' | null) => posts.filter(({ holder }) => holder === whose).length;
   const rows =
-    kind === 'open'
+    kind === 'conquest'
       ? [
-          ['Camps', camps.length - posts],
-          ['Guard posts', posts],
+          ['Your posts', has('ours')],
+          ['Open posts', has(null)],
+          ['Enemy posts', has('theirs')],
         ]
-      : [
-          ['Outer gates', gates.filter(({ inner }) => !inner).length],
-          ['Inner gates', gates.filter(({ inner }) => inner).length],
-        ];
+      : kind === 'open'
+        ? [
+            ['Camps', camps.length - guards],
+            ['Guard posts', guards],
+          ]
+        : [
+            ['Outer gates', gates.filter(({ inner }) => !inner).length],
+            ['Inner gates', gates.filter(({ inner }) => inner).length],
+          ];
   return [...rows, ['Transmat in', `${arrival} s`]]
     .map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`)
     .join('');
@@ -80,13 +97,42 @@ const marks: Readonly<Record<MissionKind, readonly (readonly [mark: string, what
     ['outer', 'Outer gate'],
     ['inner', 'Inner gate'],
   ],
+  conquest: [
+    ['land', 'You land'],
+    ['ours', 'Your post'],
+    ['neither', 'Open post'],
+    ['theirs', 'Enemy post'],
+    ['exit', 'Way out'],
+  ],
+};
+const notes: Readonly<Record<MissionKind, string>> = {
+  open: 'Every camp and guard post is marked. Patrols are not.',
+  hold: 'They come at the outer gates, from every side.',
+  conquest: 'Every soldier lost costs their side one. So does holding fewer posts.',
 };
 
+/** The front the mission is flown on: whose attack it is, how far it has got, and how long is left. */
+export function frontPanel({ title, sides: [attack, defense], bar, left }: BriefFront): string {
+  const side = ({ name, color, own }: typeof attack, how: string) =>
+    `<span style="--side:${color}"${own ? ' data-own' : ''}><b>${name}</b><small>${how}${own ? ', your side' : ''}</small></span>`;
+  const got = Math.round(bar * 100);
+  return `<section class="brFront"><header><b>${title}</b>${left === null ? '' : `<small>Closes in ${left}</small>`}</header>
+ <div class="brBar" role="img" aria-label="${attack.name} ${got}%, ${defense.name} ${100 - got}%" style="--got:${got}%;--on:${attack.color};--off:${defense.color}"><i></i></div>
+ <div class="brSides">${side(attack, 'Attacking')}${side(defense, 'Holding')}</div></section>`;
+}
+
 /** The orders beside the map. With no `map` yet, only what is picked, which is whoever `leads` to change. */
-export function ordersPanel(kind: MissionKind, level: number, map: BriefMap | undefined, leads = true): string {
+export function ordersPanel(
+  kind: MissionKind,
+  level: number,
+  map: BriefMap | undefined,
+  { leads = true, war }: { readonly leads?: boolean; readonly war?: BriefWar | undefined } = {},
+): string {
   const choice = (made: boolean) => `aria-pressed="${made}"${leads ? '' : ' disabled'}`;
   const [, , words] = kinds[kind];
-  const missions = (Object.keys(kinds) as MissionKind[]).map((each) =>
+  // With no war to go by, or no front there any more, whatever is flown there is for nothing.
+  const had = war ? (war.front?.kinds ?? [kind]) : (Object.keys(kinds) as MissionKind[]);
+  const missions = had.map((each) =>
     button(`kind:${each}`, `<b>${kinds[each][0]}</b><small>${kinds[each][1]}</small>`, choice(each === kind)),
   );
   const levels = difficulties.map((each, i) =>
@@ -98,18 +144,14 @@ export function ordersPanel(kind: MissionKind, level: number, map: BriefMap | un
     const said = `<i class="brNumber" aria-hidden="true"><b>${i + 1}</b></i><span><b>${asks}</b><small>${text(where)}</small></span>`;
     return `<li>${open ? button(`job:${i}`, said, `title="Land near this job"`) : `<div>${said}</div>`}</li>`;
   });
-  return `<div class="brKinds" role="group" aria-label="Mission">${missions.join('')}</div>
+  return `${war?.front ? frontPanel(war.front) : ''}<div class="brKinds" role="group" aria-label="Mission">${missions.join('')}</div>
  <p>${words}</p>
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  <dl${map ? '' : ' data-wait'}>${map ? facts(map) : ''}</dl>
- ${heading('Jobs')}<ol>${jobs?.join('') ?? ''}</ol>
+ ${kind === 'conquest' ? '' : `${heading('Jobs')}<ol>${jobs?.join('') ?? ''}</ol>`}
  ${heading('Map key')}<div class="brKey">${marks[kind]
    .map(([mark, what]) => `<span><canvas data-mark="${mark}" aria-hidden="true"></canvas>${what}</span>`)
-   .join('')}</div><p class="brNote">${
-   kind === 'open'
-     ? 'Every camp and guard post is marked. Patrols are not.'
-     : 'They come at the outer gates, from every side.'
- }</p>`;
+   .join('')}</div><p class="brNote">${notes[kind]}</p>`;
 }
 
 export type Tone = 'clear' | 'heard' | 'seen';

@@ -1,6 +1,6 @@
 // The war for the galaxy, as one value that only two things change: an hour going by (`step`) and a mission that comes
 // home (`report`). Both answer a new war and touch nothing else, so the accounts keep it in one row and a test can run
-// a year of it. Who may land where, and for whom, is `sorties.ts`; what a faction's planets give it, `perks.ts`.
+// a year of it. Who may land where, and for whom, is `cause.ts`; what a faction's planets give it, `perks.ts`.
 import type { Foundry } from '../armory.ts';
 import { FIRST_HOLDERS, hasGround, type Holder, PLANETS, planetOf, REGIONS } from './galaxy.ts';
 
@@ -24,6 +24,9 @@ export interface Front {
   /** What each faction's commanders did there, in influence. */
   readonly pushed: Tally;
 }
+
+/** Two factions fight there, and no other has a part in it. */
+export const isContest = ({ attacker }: Front): boolean => attacker !== 'Lattice' && attacker !== null;
 
 /** Something that happened, newest first. `by` is who has the region now, `from` who had it. */
 export interface News {
@@ -93,8 +96,9 @@ const CONTEST = 48;
 const INCURSION = 48;
 const STAND = 72;
 const REST = 36;
-/** Hours from one coming of the Axis to the next, and how many regions it goes for. */
-const COMES = 168;
+/** The Axis comes once a week, on Friday at 18:00 UTC (1970 began on a Thursday), and for how many regions. */
+const WEEK = 168;
+const COMES = 42;
 const GRASPS = 3;
 
 /** The share of the ground the Lattice hardens or tires toward, by how much an hour, and the most it ever has. */
@@ -138,11 +142,11 @@ const GROUND = REGIONS.filter(hasGround);
 export const holderOf = (war: Pick<War, 'held'>, region: string): Holder =>
   LETTERS[war.held[PLACES.get(region) ?? -1] ?? '-'] ?? null;
 
-/** The war as it began. */
+/** The war as it begins, with its first fronts open. */
 export function begin(hour: number): War {
   const held = REGIONS.map((region) => letterOf(FIRST_HOLDERS.get(region)!)).join('');
   const calm = { fronts: [], rests: {}, axis: null, news: [], counted: [] };
-  return { hour, held, ...calm, recent: none(), vigor: 1, struck: none() };
+  return muster({ hour, held, ...calm, recent: none(), vigor: 1, struck: none() });
 }
 
 /** How many regions with ground each holder has. */
@@ -288,27 +292,24 @@ function muster(war: War): War {
     GROUND.filter((region) => !now.fronts.some((front) => front.region === region) && !(now.rests[region]! > now.hour));
   const size = (now: War, holder: Holder) => holdings(now).get(holder) ?? 0;
   // Nobody is attacked in the last of their land.
-  const open_to = (now: War, region: string) => {
+  const attackable = (now: War, region: string) => {
     const holder = holderOf(now, region);
     return !!holder && holder !== 'Lattice' && size(now, holder) > REFUGE;
   };
   const near = (now: War, region: string, holder: Holder) =>
     beside(region).some((other) => holderOf(now, other) === holder);
 
-  if (war.hour % COMES === 0 && overrun(war) < MOST) war = arrive(war, draw());
+  if (war.hour % WEEK === COMES && overrun(war) < MOST) war = arrive(war, draw());
   const incursions = () => war.fronts.filter(({ attacker }) => attacker === 'Lattice').length;
   while (incursions() < each && overrun(war) < MOST) {
-    const open_ground = free(war).filter((region) => open_to(war, region));
-    const beside_it = open_ground.filter((region) => near(war, region, 'Lattice'));
-    const region = pick(
-      beside_it.length ? beside_it : open_ground,
-      (one) => size(war, holderOf(war, one)) ** 2,
-      draw(),
-    );
+    const ground = free(war).filter((region) => attackable(war, region));
+    const spreads = ground.filter((region) => near(war, region, 'Lattice'));
+    const region = pick(spreads.length ? spreads : ground, (one) => size(war, holderOf(war, one)) ** 2, draw());
     if (!region) break;
     war = open(war, region, 'Lattice', INCURSION);
   }
-  while (war.fronts.filter(({ attacker }) => attacker === null).length < each) {
+  // Where it has all it can take, there is more to take back.
+  while (war.fronts.filter(({ attacker }) => attacker === null || attacker === 'Lattice').length < 2 * each) {
     const lost = free(war).filter((region) => !holderOf(war, region) || holderOf(war, region) === 'Lattice');
     const reached = lost.filter((region) => FACTIONS.some((faction) => near(war, region, faction)));
     const region = pick(reached, (one) => (holderOf(war, one) ? 3 : 1), draw());
@@ -316,17 +317,14 @@ function muster(war: War): War {
     war = open(war, region, null, null);
   }
   const fights = (faction: Foundry) =>
-    war.fronts.filter(({ attacker, defender }) => {
-      const contest = attacker !== 'Lattice' && attacker !== null;
-      return contest && (attacker === faction || defender === faction);
-    }).length;
+    war.fronts.filter((front) => isContest(front) && [front.attacker, front.defender].includes(faction)).length;
   for (let turn = 0; turn < FACTIONS.length * each; turn++) {
     // Whoever has waited longest attacks, one that is at no front before one that is.
     const order = FACTIONS.filter((faction) => fights(faction) < each).sort((a, b) => war.struck[a] - war.struck[b]);
     const attacker = order[0];
     if (!attacker) break;
     const targets = free(war).filter(
-      (region) => open_to(war, region) && holderOf(war, region) !== attacker && near(war, region, attacker),
+      (region) => attackable(war, region) && holderOf(war, region) !== attacker && near(war, region, attacker),
     );
     const idle = targets.filter((region) => fights(holderOf(war, region) as Foundry) < each);
     const region = pick(idle.length ? idle : targets, (one) => size(war, holderOf(war, one)) ** 2, draw());
@@ -409,7 +407,7 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
   const front = war.fronts.find(({ region, opened }) => region === result.region && opened === result.opened);
   if (!front || !result.pledges.length || war.counted.includes(result.id)) return { war, moved: 0 };
   const due = shares(result);
-  const contest = front.attacker !== 'Lattice' && front.attacker !== null;
+  const contest = isContest(front);
   // Two factions at war never fly together, and the other two have no part in it.
   const [side] = result.pledges;
   const theirs = [front.attacker, front.defender].includes(side!) && result.pledges.every((pledge) => pledge === side);

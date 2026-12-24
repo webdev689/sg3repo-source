@@ -7,6 +7,8 @@ import type { BriefingChoice, BriefingSaid } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import { missionSeed } from '../mission/operations/missionAt.ts';
+import type { Reported } from '../net/warLink.ts';
+import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import { Briefing } from './briefing.ts';
 import type { Place, Play } from './deployment.ts';
 import { fileOf, KIT, padOf, runAt, shellAt } from './shellForTests.ts';
@@ -43,6 +45,7 @@ class Room {
   bound = (start: Start) => void this.bounds.push(start);
   lands = () => undefined;
   tick = () => undefined;
+  holds = () => undefined;
   leave = () => void this.left++;
 }
 const soldier = { name: 'Bram Li', call: 'Slip', faction: 'Dorset', seed: 4, points: 0, gun: null } as const;
@@ -50,14 +53,26 @@ const mate = (player: number, more: Partial<Mustered> = {}): Mustered => ({
   ...{ player, account: null, name: `Pilot ${player}`, pledge: null, ready: false, down: false, squad: [soldier] },
   ...more,
 });
-const planned: Planned = { ...{ at: site.at, kind: 'open', level: 2, drop: null, day: 20_000, won: 0 } };
+const planned: Planned = { ...{ at: site.at, kind: 'open', level: 2, drop: null, day: 20_000, won: 0, cause: null } };
 /** The Company as its room tells the commander `player` of it. */
 const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<Rally> = {}): Rally => ({
-  ...{ player, commanders, led: true, seat: null, planned, count: null, start: null, refused: false, ...more },
+  ...{
+    player,
+    commanders,
+    led: true,
+    seat: null,
+    planned,
+    count: null,
+    start: null,
+    refused: null,
+    told: null,
+    ...more,
+  },
 });
 
-function pad(room: Room | null = null) {
+function pad(room: Room | null = null, link: { war: Reported | null; hour: number } | null = null) {
   const said: (BriefingSaid | null)[] = [],
+    pads = { room, leader: room && ('Pilot 1' as string | null) },
     gone: [Place, MissionGround][] = [],
     down: { to: { at: string }; made: Play; ground: MissionGround }[] = [],
     page = {
@@ -68,7 +83,8 @@ function pad(room: Room | null = null) {
   const briefing = new Briefing(
     page,
     KIT.guns,
-    () => room,
+    () => pads,
+    link,
     (to, begin) =>
       begin(
         {
@@ -91,7 +107,7 @@ function pad(room: Room | null = null) {
     assert.ok('map' in last);
     return last;
   };
-  return { said, gone, down, page, shell, briefing, ask, map };
+  return { said, gone, down, page, shell, briefing, ask, map, pads };
 }
 
 test('the briefing opens at once, its map follows, and the squad goes down on that ground where it picked', async () => {
@@ -244,4 +260,52 @@ test('a Company goes down as its room begins the mission, on the ground of it, a
   briefing.open(shell);
   ask({ action: 'leave' });
   assert.equal(room.left, 1);
+});
+
+test('the briefing opens on a mission its front has, and tells how the front goes as it changes', () => {
+  const front = { region: site.at, attacker: 'Lattice', defender: 'Jovian' } as const;
+  const link = { war: warWith({ ...front, bar: 0.4 }) as Reported, hour: HOUR_NOW + 1 };
+  const { said, shell, briefing, ask } = pad(new Room(), link);
+  briefing.open(shell, site);
+  const [first] = said;
+  assert.ok(first && 'open' in first && first.open.war?.front);
+  const { kinds, bar, left, title, sides } = first.open.war.front;
+  assert.deepEqual([kinds, first.open.kind], [['hold', 'open'], 'open'], 'the kind last picked, where it has that');
+  assert.deepEqual([bar, left, title], [0.4, '47h 0m', 'The Lattice is taking it']);
+  assert.deepEqual(
+    sides.map(({ name, own }) => [name, own]),
+    [
+      ['Lattice', false],
+      ['Jovian', true],
+    ],
+  );
+  const wars = () => said.filter((each) => each && 'war' in each).length;
+  ask();
+  ask();
+  assert.equal(wars(), 0, 'nothing is said that has not changed');
+  link.war = warWith({ ...front, bar: 0.3 });
+  ask();
+  link.war = warWith();
+  ask();
+  assert.equal(wars(), 2);
+  const last = said.at(-1)!;
+  assert.ok('war' in last && last.war.front === null);
+  // Two factions have one kind of mission between them.
+  link.war = warWith({ region: site.at, attacker: 'Jovian', defender: 'Dorset' });
+  briefing.open(shell, site);
+  const again = said.findLast((each) => each && 'open' in each)!;
+  assert.ok('open' in again && again.open.kind === 'conquest');
+});
+
+test('one who joins a Company at the pads is taken to its own', () => {
+  const room = new Room(),
+    { said, shell, briefing, ask, pads } = pad(room);
+  pads.leader = null;
+  briefing.open(shell, site);
+  assert.ok(said[0] && 'open' in said[0] && said[0].open.shared && !said[0].open.gathered);
+  pads.leader = 'Pilot 1';
+  assert.equal(ask(), true);
+  assert.equal(room.left, 1, 'their own pads are left');
+  const again = said.at(-1)!;
+  assert.ok('open' in again && again.open.gathered);
 });

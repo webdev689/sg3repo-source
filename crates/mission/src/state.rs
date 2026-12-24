@@ -269,6 +269,7 @@ impl Run {
         if let Some(land) = &self.land {
             land.write(out);
         }
+        self.write_supplies(out);
         self.write_operation(out);
         self.write_squad(out);
         self.write_vehicles(out);

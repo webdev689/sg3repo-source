@@ -2,10 +2,14 @@
 // mission while they are on it, alone or with the Company they are in.
 import { ARMORY } from '../mission/arms/sheets.ts';
 import type { SquadLink } from '../net/squadLink.ts';
+import type { WarLink } from '../net/warLink.ts';
+import type { Told } from '../../../shared/rooms/rally.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { MissionInput, MissionOptions } from '../rules/mission.ts';
+import { siteAt } from '../mission/operations/landings.ts';
 import { Briefing } from './briefing.ts';
 import type { Place, Step } from './deployment.ts';
+import { toldWords } from './frontWords.ts';
 import type { ConsoleView } from './galaxyRoute.ts';
 import type { Kit as Guns } from './menuState.ts';
 import { MissionRoute, type Kit } from './missionRoute.ts';
@@ -22,9 +26,11 @@ interface Parts {
   readonly options: () => MissionOptions;
   /** The landing site set on the galaxy table's chart. */
   readonly landing: () => ConsoleView['landing'];
-  /** The Company's room, and whether the player is in a Company now, aboard its leader's vessel. */
+  /** The room every mission is flown in, a player in no Company by themselves; null for a page that plays alone. And
+   *  whoever leads the Company they are in, aboard whose vessel they are; null for one in none. */
   readonly squad: SquadLink | null;
-  readonly gathered: () => boolean;
+  readonly leader: () => string | null;
+  readonly war: WarLink | null;
   /** What the player reads of that room. */
   readonly line: (line: SquadLink['line']) => void;
   /** The first of a mission, against what odds, and the deck once more. */
@@ -37,21 +43,28 @@ export class Expedition {
   readonly briefing: Briefing;
   readonly pads: TransmatPads;
   private readonly parts: Parts;
+  /** The last mission whose part in the war the player was told of. */
+  private told: Told | null = null;
 
   constructor(parts: Parts) {
-    const { platform, shell, guns, load, landing, gathered } = parts;
+    const { platform, shell, guns, load, landing, squad: room, leader, war } = parts;
     this.parts = parts;
-    const squad = () => (gathered() ? parts.squad : null);
     this.route = new MissionRoute(platform, load);
-    this.briefing = new Briefing(platform, guns, squad, ({ world, site }, begin) => {
-      shell.resetInput();
-      shell.bindings = platform.pad?.pressed ?? [];
-      this.route.cross(`Transmitting to ${world}, ${site}.`, () => {
-        const first = begin(this.route, parts.file()).land(parts.options());
-        parts.landed(first, first.odds);
-      });
-    });
-    const bound = () => landing() ?? (squad() ? 'company' : undefined);
+    this.briefing = new Briefing(
+      platform,
+      guns,
+      () => ({ room, leader: leader() }),
+      war,
+      ({ world, site }, begin) => {
+        shell.resetInput();
+        shell.bindings = platform.pad?.pressed ?? [];
+        this.route.cross(`Transmitting to ${world}, ${site}.`, () => {
+          const first = begin(this.route, parts.file()).land(parts.options());
+          parts.landed(first, first.odds);
+        });
+      },
+    );
+    const bound = () => landing() ?? (leader() !== null ? 'company' : undefined);
     this.pads = new TransmatPads(platform, ARMORY, bound, this.route, () => this.briefing.open(shell, landing()));
   }
 
@@ -77,11 +90,19 @@ export class Expedition {
     return next;
   }
 
-  /** Each frame: the Company's room is heard as long as the player is at its pads or on its mission. */
-  frame() {
-    const { squad, line } = this.parts;
+  /** Each frame, with whether the player is on the deck, where the war is asked after: the room is heard as long as
+   *  they are at its pads or on its mission. */
+  frame(onDeck: boolean) {
+    const { squad, line, war } = this.parts;
+    war?.frame(onDeck);
     squad?.frame();
     line(squad?.line ?? null);
+    const { told = null, start = null } = squad?.rally ?? {};
+    if (!told || told === this.told) return;
+    this.told = told;
+    this.parts.war?.stale();
+    const flown = start?.number === told.number ? start.planned.cause : null;
+    this.parts.platform.menus({ kind: 'news', text: toldWords(told, flown, siteAt(told.at).site) });
   }
 
   shown(hidden: boolean) {

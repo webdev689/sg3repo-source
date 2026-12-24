@@ -4,7 +4,7 @@
 //! What a soldier alone may do is the design's: the first time they go down, the mission is over.
 
 use crate::events::Held;
-use crate::extraction::Transmitter;
+use crate::extraction::{Phase, Transmitter};
 use crate::hold::Hold;
 use crate::json::Writer;
 use crate::land::Land;
@@ -13,7 +13,7 @@ use crate::sortie::Sortie;
 use alloc::boxed::Box;
 
 /// The most Medpatches of a grade in a stack.
-const STACK: u32 = 3;
+pub(crate) const STACK: u32 = 3;
 /// Seconds a body lies before it is gone.
 const LIES: f64 = 12.;
 
@@ -25,7 +25,7 @@ pub enum Operation {
 
 /// How it ended: out with the work done, done but left behind, or what the squad held lost.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Outcome {
+pub enum Outcome {
     Out,
     Left,
     Lost,
@@ -96,6 +96,13 @@ impl Operation {
         }
     }
 
+    pub(crate) const fn exit_mut(&mut self) -> &mut Transmitter {
+        match self {
+            Self::Hold(hold) => &mut hold.exit,
+            Self::Sortie(sortie) => &mut sortie.exit,
+        }
+    }
+
     /// The revives the whole squad shares, by the mission's difficulty.
     pub(crate) const fn revives(&self) -> u32 {
         match self {
@@ -133,7 +140,7 @@ pub(crate) fn write_moment(out: &mut Writer<'_>, key: &str, at: Option<f64>) {
 
 impl Run {
     /// Puts the player down on a mission, with the kit their file gives them.
-    pub fn deploy(&mut self, land: Land, operation: Operation) {
+    pub fn deploy(&mut self, land: Land, mut operation: Operation) {
         self.start_operation();
         self.stand_on(land);
         let [x, z, yaw] = operation.landing();
@@ -143,12 +150,14 @@ impl Run {
         self.player.y += self.player.motion.height;
         self.furthest_z = z;
         self.equip();
+        operation.exit_mut().hasten(self.supplies.arrival());
         self.operation = Some(Box::new(operation));
     }
 
     /// The kit a soldier goes down with: the gun in the player's file, two frags and their Medpatches.
     pub(crate) fn equip(&mut self) {
-        self.frags = 2;
+        self.frags = self.supplies.frags();
+        self.support.strikes += self.supplies.strikes();
         self.issue_patches();
         self.gun = self.profile.starter;
         if let Some(starter) = self.profile.starter {
@@ -156,18 +165,19 @@ impl Run {
         }
     }
 
-    /// Whether the squad came out with its work done, once the mission has ended.
+    /// How the mission ended, once it has. A squad that dies with the way out open did what it was sent for.
     #[must_use]
-    pub fn ended(&self) -> Option<bool> {
-        let outcome = self.operation.as_ref()?.outcome();
-        if self.dead { Some(false) } else { outcome.map(|outcome| outcome == Outcome::Out) }
+    pub fn ended(&self) -> Option<Outcome> {
+        let operation = self.operation.as_ref()?;
+        let died = if operation.exit().phase == Phase::Locked { Outcome::Lost } else { Outcome::Left };
+        if self.dead { Some(died) } else { operation.outcome() }
     }
 
     /// Every soldier on a mission carries at least one stack of the plainest Medpatch, and supplies fill it again. A
     /// mission writes nothing to the player's file, so what is lent here is never kept.
     pub(crate) fn issue_patches(&mut self) {
         let [common, ..] = &mut self.profile.haul.field.medkit;
-        *common = (*common).max(STACK);
+        *common = (*common).max(self.supplies.patches());
     }
 
     /// Lends the mission the run it is on.

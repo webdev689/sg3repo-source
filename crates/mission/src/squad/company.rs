@@ -16,6 +16,7 @@ use crate::operation::Operation;
 use crate::parts::Options;
 use crate::profile::{Profile, normalize};
 use crate::run::Run;
+use crate::supplies::Supplies;
 use crate::tick::DT;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
@@ -127,11 +128,13 @@ pub struct Commander {
 pub struct Manifest {
     pub commanders: Vec<Commander>,
     pub mates: Vec<(usize, Loadout)>,
+    pub supplies: Supplies,
 }
 
 impl Manifest {
     /// Who `{"commanders":[{"saved":…,"options":{…},"kit":…}],"mates":[{"owner":0,"kit":{…}}]}` names, a file and a
-    /// gun as an account keeps them, or nothing for anything else and for more than a mission takes.
+    /// gun as an account keeps them, with what their planets send as `"perks"`, or nothing for anything else and for
+    /// more than a mission takes.
     #[must_use]
     pub fn read(bytes: &[u8]) -> Option<Self> {
         let said = parse(core::str::from_utf8(bytes).ok()?)?;
@@ -151,6 +154,7 @@ impl Manifest {
         let read = Self {
             commanders: commanders.iter().map(commander).collect::<Option<_>>()?,
             mates: mates.iter().map(mate).collect::<Option<_>>()?,
+            supplies: Supplies::read(said.get("perks"))?,
         };
         read.stands().then_some(read)
     }
@@ -238,6 +242,7 @@ impl Run {
     pub fn company(land: Land, operation: Operation, manifest: &Manifest, seed: u32) -> Option<Self> {
         let (first, others) = manifest.commanders.split_first().filter(|_| manifest.stands())?;
         let mut run = Self::new(Profile::new_file(), Some(first.profile.clone()), first.options, seed);
+        run.supplies = manifest.supplies;
         run.deploy(land, operation);
         let mut kits = Vec::new();
         let mut owns = Vec::new();
@@ -246,6 +251,7 @@ impl Run {
             // Their own two generators, so that nobody's shots depend on another's.
             let seed = seed.wrapping_add(0x9e37_79b9_u32.wrapping_mul(seat as u32));
             let mut theirs = Self::new(Profile::new_file(), Some(commander.profile.clone()), commander.options, seed);
+            theirs.supplies = manifest.supplies;
             theirs.start_operation();
             theirs.equip();
             if let Some(kit) = commander.kit {

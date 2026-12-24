@@ -19,7 +19,7 @@ import type { Choice } from '../platform/messages.ts';
 import { companyCue, type Foot, leading, matesPanel, sharedFoot, spotsOf } from './briefingCompany.ts';
 import { landingDrive, letters, ways } from './briefingDrive.ts';
 import { focusAmong } from './briefingFocus.ts';
-import { exitMark, gateMark, jobMark, landMark, onMap, paintMap } from './briefingMap.ts';
+import { postMark, exitMark, gateMark, jobMark, landMark, onMap, paintMap } from './briefingMap.ts';
 import {
   backButton,
   briefStage,
@@ -86,7 +86,7 @@ function openBriefing(
     closed = new AbortController(),
     { signal } = closed;
 
-  let { kind, level, world, site } = menu;
+  let { kind, level, world, site, war } = menu;
   let map: BriefMap | undefined, drop: BriefDrop | undefined, aim: BriefDrop | undefined, lit: number | undefined;
   /** The map shown is of the mission picked, which the game may still be making. */
   let ready = false,
@@ -139,7 +139,8 @@ function openBriefing(
       others = everyone(menu, aboard, mine(), all).filter((one, pad) => one && all[pad]!.mate).length,
       squad = squadWords(aboard, mine(), { first: numbersOf(all)[0]!, others }),
       fixed = !!drop?.fixed;
-    if (menu.shared) return sharedFoot(company && { ...company, ready: up }, step, ready, { squad, fixed });
+    if (menu.shared)
+      return sharedFoot(company && { ...company, ready: up }, step, ready, { squad, fixed, gathered: menu.gathered });
     const [act, said] = footWords(step, clock, ready, { fixed, squad: squad[1] });
     return { act, said, can: ready && (!step || squad[0]), counting: clock !== undefined };
   }
@@ -163,7 +164,7 @@ function openBriefing(
     if (aloud && map && drop) get('#brHeard').textContent = readAloud(landingRead(map, drop));
   }
   function brief() {
-    fill(orders, ordersPanel(kind, level, ready ? map : undefined, leads()));
+    fill(orders, ordersPanel(kind, level, ready ? map : undefined, { leads: leads(), war }));
     get('.brMap').toggleAttribute('data-wait', !ready);
     get('#brWait').textContent = failed ? 'No map' : ready ? '' : world ? 'Surveying the land' : 'No landing yet';
     canvas.toggleAttribute('data-fixed', !lands());
@@ -172,7 +173,10 @@ function openBriefing(
   function crew() {
     const { shared } = menu,
       set = shared ? up : clock !== undefined;
-    fill(squad, squadPanel(menu, aboard, mine(), { spots: spots(), shared, ready: set, book }));
+    fill(
+      squad,
+      squadPanel({ ...menu, ...(war && { war }) }, aboard, mine(), { spots: spots(), shared, ready: set, book }),
+    );
     plan();
     const stood = everyone(menu, aboard, mine(), spots());
     const draw = (canvas: HTMLCanvasElement, person: Starfarer | null | undefined, how: 'body' | 'portrait') =>
@@ -184,7 +188,7 @@ function openBriefing(
   }
   function plan() {
     const many = everyone(menu, aboard, mine(), spots()).filter(Boolean).length;
-    get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop), many);
+    get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop), many, war?.perks);
   }
   /** Reads the crew as it is now, and stands on the pads whoever stood there, or else its own squad. */
   function readCrew() {
@@ -472,6 +476,13 @@ function openBriefing(
     left: (): Left => ({ commander: menu.commander, on: pads.on }),
     heard(said: Exclude<BriefingSaid, { open: BriefingMenu }>) {
       if ('company' in said) return gather(said.company);
+      if ('war' in said) {
+        const sent = said.war.perks.join() !== war?.perks.join();
+        war = said.war;
+        brief();
+        if (step && sent) crew();
+        return;
+      }
       if ('failed' in said) [failed, ready] = [said.failed, false];
       else if ('map' in said) {
         // One picked since is still on its way.
@@ -525,6 +536,8 @@ function keyMark(canvas: HTMLCanvasElement) {
   if (mark === 'land') landMark(...middle, 2);
   else if (mark === 'job') jobMark(...middle, '1', 1.9);
   else if (mark === 'exit') exitMark(...middle, 2.2);
+  else if (mark === 'ours' || mark === 'theirs' || mark === 'neither')
+    postMark(...middle, mark === 'neither' ? null : mark, '', 2);
   else if (mark === 'outer' || mark === 'inner')
     gateMark(pen, 24, mark === 'outer' ? 36 : 24, 0, mark === 'inner', 15, 1.7);
   else campMark(...middle, { size: mark as CampSize }, 1.7);

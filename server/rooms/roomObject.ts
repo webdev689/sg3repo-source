@@ -10,6 +10,7 @@ import { CLOSES } from '../../shared/rooms/closes.ts';
 import { addressOf, networkKey } from '../accounts/address.ts';
 import { COMPANY_MOST } from '../accounts/companies.ts';
 import type { Present } from '../accounts/places.ts';
+import type { War } from '../../shared/war/war.ts';
 import type { Flown } from '../accounts/vessels.ts';
 import { attendance } from './attendance.ts';
 import { openCourtDoor } from './court.ts';
@@ -31,6 +32,8 @@ export class RoomObject extends DurableObject<Env> {
   /** The vessel a Company is aboard here, and the account that leads them, once the accounts have said. */
   private vessel: Flown | null = null;
   private leader: string | null = null;
+  /** The war as the accounts last told a mission's room of it. */
+  private war: War | null = null;
 
   override fetch(request: Request): Response {
     const name = roomOf(request.url) ?? '';
@@ -49,15 +52,21 @@ export class RoomObject extends DurableObject<Env> {
     };
     const own = companyIn(name);
     const boarded = async (people: Present[], whose: string): Promise<string[]> => {
-      const { gone, vessel, leader } = await accounts.aboard(whose, people);
-      [this.vessel, this.leader] = [vessel, leader];
+      const [{ gone, vessel, leader }, war] = await Promise.all([
+        accounts.aboard(whose, people),
+        own?.place === 'mission' ? accounts.war() : null,
+      ]);
+      [this.vessel, this.leader, this.war] = [vessel, leader, war];
       return gone;
     };
     const door = () => {
       if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
       if (own) {
         const open = openCompanyDoor.bind(null, room);
-        return openMissionDoor({ open, ground: makeGround, leader: () => this.leader });
+        return openMissionDoor({
+          ...{ open, ground: makeGround, leader: () => this.leader, war: () => this.war },
+          count: (result) => accounts.count(result),
+        });
       }
       return name === COURT ? openCourtDoor() : openRoomDoor(room);
     };

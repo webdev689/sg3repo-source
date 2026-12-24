@@ -100,11 +100,12 @@ impl Run {
     /// The seconds a slot waits once it is called.
     pub(crate) fn wait_after(&self, slot: u32) -> f64 {
         let step = self.rank_of(slot) as usize - 1;
-        match slot {
-            SUPPLY => SUPPLY_WAIT[step],
-            STRIKE => STRIKE_WAIT[step],
-            _ => 0.,
-        }
+        self.supplies.wait()
+            * match slot {
+                SUPPLY => SUPPLY_WAIT[step],
+                STRIKE => STRIKE_WAIT[step],
+                _ => 0.,
+            }
     }
 
     #[must_use]
@@ -379,7 +380,7 @@ impl Run {
     /// What a crate at a point holds: rounds, frags and a dressing.
     pub(crate) fn resupply(&mut self, x: f64, z: f64) {
         self.resupply_primary(crate::armory::SUPPLY);
-        self.frags = 2;
+        self.frags = self.supplies.frags();
         let me = &mut self.player;
         if me.hp < 100. {
             self.repair = self.t;

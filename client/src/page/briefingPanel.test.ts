@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import type { BriefDrop, BriefMap } from '../platform/briefing.ts';
+import type { BriefDrop, BriefFront, BriefMap } from '../platform/briefing.ts';
 import { hears, onMap, sees, shifted } from './briefingMap.ts';
 import { briefStage, footWords, jobWords, landingRead, ordersPanel, readAloud, readPanel } from './briefingPanel.ts';
 
 const map: BriefMap = {
   ...{ kind: 'open', level: 2, picture: {} as ImageBitmap, west: -400, north: -400, metres: 800 },
-  ...{ middle: { x: 0, z: 0 }, reach: 394, gates: [], exit: { x: 0, z: 200 }, arrival: 60 },
+  ...{ middle: { x: 0, z: 0 }, reach: 394, gates: [], posts: [], exit: { x: 0, z: 200 }, arrival: 60 },
   camps: [
     { x: 100, z: 0, size: 'heavy', reach: 22 },
     { x: -100, z: 0, size: 'post', reach: 8 },
@@ -65,6 +65,26 @@ test('the orders number the jobs as the map does, count every place held, and ta
   const hold: BriefMap = { ...map, kind: 'hold', camps: [], jobs: [{ task: 'hold', name: '', x: 0, z: 0 }] };
   assert.doesNotMatch(ordersPanel('hold', 0, hold), /data-do="job/, 'the landing by the machine is not picked');
   assert.match(briefStage({ world: '<b>', site: 'Fen' }), /&lt;b&gt;/);
+});
+
+test('a mission is of the kinds its front has, whose bar and clock are above them', () => {
+  const front: BriefFront = {
+    ...{ kinds: ['hold', 'open'], title: 'The Lattice is taking it', bar: 0.625, left: '3h 10m' },
+    sides: [
+      { name: 'Lattice', color: '#ff5f9a', own: false },
+      { name: 'Jovian', color: '#69baff', own: true },
+    ],
+  };
+  const orders = ordersPanel('hold', 1, undefined, { war: { front, perks: [] } });
+  assert.deepEqual(
+    [...orders.matchAll(/data-do="kind:(\w+)"/g)].map(([, kind]) => kind),
+    ['hold', 'open'],
+  );
+  assert.match(orders, /aria-label="Lattice 63%, Jovian 38%"|aria-label="Lattice 63%, Jovian 37%"/);
+  assert.match(orders, /Closes in 3h 10m.*Attacking<.*data-own.*Holding, your side</s);
+  const quiet = ordersPanel('open', 1, undefined, { war: { front: null, perks: [] } });
+  assert.equal(quiet.match(/data-do="kind:/g)!.length, 1);
+  assert.equal(ordersPanel('open', 1, undefined).match(/data-do="kind:/g)!.length, 3, 'alone, every kind');
 });
 
 test('the last button says what it does at each step, and counts down', () => {

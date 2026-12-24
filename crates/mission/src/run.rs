@@ -91,6 +91,8 @@ pub struct Run {
     pub last_tag: u32,
     pub ordnance: Ordnance,
     pub support: crate::support::Support,
+    /// What the planets of the squad's factions send down with it.
+    pub(crate) supplies: crate::supplies::Supplies,
     pub thrown: Option<Thrown>,
     pub respawn: Step,
     pub aim: f64,
@@ -214,6 +216,7 @@ impl Run {
             last_tag: 0,
             ordnance: Ordnance::Locked,
             support: crate::support::Support::default(),
+            supplies: crate::supplies::Supplies::default(),
             thrown: None,
             respawn: crate::steps::FIRST_RESPAWN,
             aim: 0.0,

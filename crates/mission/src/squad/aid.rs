@@ -368,7 +368,7 @@ impl Run {
         squad.heading[squad.me as usize] = self.player.yaw;
         self.ammo.retain(|(gun, _)| *gun != Gun::Gatling);
         self.outfit(theirs);
-        self.frags = 2;
+        self.frags = self.supplies.frags();
         self.incoming.clear();
         (self.hurt, self.trace, self.aim) = (0., None, 0.);
         self.pose(Action::Equip);

@@ -20,6 +20,7 @@ import { askOrbit } from './orbit.ts';
 import { login, register } from './signIn.ts';
 import { social, socialAsk } from './social.ts';
 import { ROOM, newTicket } from './tickets.ts';
+import { war } from './war.ts';
 
 /** What the API runs on: the database, the clock, Cloudflare's counts by address (of sign-ins and new guests, and of
  *  asks that show a token) and by network (of every ask either counts), the pages it lets in (`pageAllowed`), the
@@ -119,8 +120,9 @@ async function ticket({ request, deps, now }: Asked, session: Session): Promise<
     return refused(400, 'Name the room to join.');
   const theirs = named === VESSEL ? vesselRoom : named === MISSION ? missionRoom : null;
   const company = theirs && (await companyOf(deps.database, session.account));
-  if (theirs && !company) return refused(403, 'You are not in a Company.');
-  const room = named === RUN ? runRoom(session.account) : company ? theirs(company.id) : named;
+  if (named === VESSEL && !company) return refused(403, 'You are not in a Company.');
+  // One in no Company goes on missions as a Company of one, named after their account.
+  const room = named === RUN ? runRoom(session.account) : theirs ? theirs(company?.id ?? session.account) : named;
   // A page from before the slots names none: it plays the first.
   const slot = slotOf(asked?.['slot'] ?? 0);
   if (slot === null) return refused(400, 'Name the commander to join with.');
@@ -262,6 +264,8 @@ export const ROUTES: readonly Route[] = [
   },
   // Asked every half minute by each game played, so nothing here is counted in the database.
   { method: 'POST', path: '/v1/social', auth: 'live', atCloudflare: 'tokens', limits: [], answer: social },
+  // Asked each minute by each player on a vessel's deck.
+  { method: 'GET', path: '/v1/war', auth: 'live', atCloudflare: 'tokens', limits: [], answer: war },
   { method: 'POST', path: '/v1/orbit', auth: 'live', atCloudflare: 'tokens', limits: [], answer: askOrbit },
   {
     method: 'POST',

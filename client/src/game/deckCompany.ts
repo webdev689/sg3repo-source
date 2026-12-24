@@ -152,9 +152,9 @@ export class DeckCompany {
     return this.stood && this.leader !== this.social.ties?.username ? this.flown : null;
   }
 
-  /** The player is in a Company, and so aboard its leader's vessel. */
-  get gathered(): boolean {
-    return this.leader !== null;
+  /** Whoever leads the Company the player is in, and so whose vessel they are aboard; null for one in none. */
+  get leads(): string | null {
+    return this.leader;
   }
 
   /** The player is aboard a vessel not their own. */

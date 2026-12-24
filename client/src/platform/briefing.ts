@@ -2,7 +2,8 @@
 // on it and who goes. What the player picks comes back as choices.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import type { MissionKind, Soldier } from '../../../shared/rooms/rally.ts';
+import type { MissionKind, Rally, Soldier } from '../../../shared/rooms/rally.ts';
+import type { Perk } from '../../../shared/war/perks.ts';
 
 export type { MissionKind };
 
@@ -31,6 +32,8 @@ export interface BriefMap {
   readonly jobs: readonly BriefJob[];
   readonly camps: readonly (Point & { readonly size: CampSize; readonly reach: number })[];
   readonly gates: readonly (Point & { readonly turn: number; readonly inner: boolean })[];
+  /** The command posts two factions fight for, and who has each as the squad lands. */
+  readonly posts: readonly (Point & { readonly name: string; readonly holder: 'ours' | 'theirs' | null })[];
   readonly exit: Point;
   /** Seconds the way out takes to arrive. */
   readonly arrival: number;
@@ -75,14 +78,40 @@ export interface BriefCompany {
   } | null;
   /** Seconds until they go down, once all are ready. */
   readonly count: number | null;
-  /** The mission chosen could not be begun. */
-  readonly refused: boolean;
+  /** Why the mission chosen cannot be begun. */
+  readonly refused: Rally['refused'];
   /** Whose the mission under way is: one the player has a place on, or one the others went on without them. */
   readonly flown: 'yours' | 'theirs' | null;
 }
+/** The front a mission is flown on, as the war has it now. */
+export interface BriefFront {
+  /** The missions it has. */
+  readonly kinds: readonly MissionKind[];
+  readonly title: string;
+  /** The two sides, by name and color: whose attack it is, how far it has got (0 to 1), and whom it is against. */
+  readonly sides: readonly [attack: BriefSide, defense: BriefSide];
+  readonly bar: number;
+  /** Until it closes, where it does. */
+  readonly left: string | null;
+}
+interface BriefSide {
+  readonly name: string;
+  readonly color: string;
+  /** The player's own. */
+  readonly own: boolean;
+}
+/** What the war gives a mission: its front, null where there is none now, and what the squad's planets send. */
+export interface BriefWar {
+  readonly front: BriefFront | null;
+  readonly perks: readonly Perk[];
+}
 export interface BriefingMenu {
-  /** The player's Company musters here: what it does is told in `company`. */
+  /** A room holds the pads, which says how they stand in `company`: every mission's but one a page plays alone. */
   readonly shared: boolean;
+  /** The player is in a Company, whose missions are flown together. */
+  readonly gathered: boolean;
+  /** Undefined for a page with no war to go by, whose missions are for nothing. */
+  readonly war?: BriefWar;
   /** Where the chart is set to land, empty where only whoever leads has chosen. */
   readonly world: string;
   readonly site: string;
@@ -104,6 +133,7 @@ export interface BriefingMenu {
 export type BriefingSaid =
   | { readonly open: BriefingMenu }
   | { readonly company: BriefCompany | null }
+  | { readonly war: BriefWar }
   | { readonly map: BriefMap; readonly drop: BriefDrop }
   | { readonly aim: BriefDrop }
   | { readonly drop: BriefDrop }

@@ -9,6 +9,7 @@ use mission::json::{Value, parse};
 use mission::maths::hypot;
 use mission::operation::Operation;
 use mission::squad::{Commander, Kits, Manifest, SEATS};
+use mission::supplies::Supplies;
 use mission::tables::{Gun, Kind, Step};
 use mission::{Act, Command, Event, Held, Input, Profile, Run};
 
@@ -34,7 +35,7 @@ impl Party {
             kit: None,
         });
         let mates = mates.iter().copied().zip(kits(mates.len())).collect();
-        let manifest = Manifest { commanders: commanders.collect(), mates };
+        let manifest = Manifest { commanders: commanders.collect(), mates, supplies: Supplies::default() };
         let run = Run::company(land, operation, &manifest, SEED).expect("a Company");
         let mut party = Self { run, seats, here: [true; SEATS], heard: Default::default() };
         party.tick(&[]);
@@ -155,7 +156,13 @@ fn a_company_is_four_soldiers_at_most_and_every_squadmate_is_somebodys() {
         let commander = Commander { profile: file("Kestrel", Some(Gun::Crimson)), options: PLAIN, kit: None };
         let kit = Loadout::new(Gun::Dorset, 0, 0).expect("a gun");
         let mates = mates.iter().map(|&owner| (owner, kit)).collect();
-        Run::company(land, operation, &Manifest { commanders: vec![commander; seats], mates }, SEED).is_some()
+        Run::company(
+            land,
+            operation,
+            &Manifest { commanders: vec![commander; seats], mates, supplies: Supplies::default() },
+            SEED,
+        )
+        .is_some()
     };
     assert!(run(1, &[]) && run(1, &[0, 0, 0]) && run(2, &[0, 1]) && run(4, &[]));
     assert!(!run(0, &[]) && !run(0, &[0]) && !run(5, &[]) && !run(4, &[0]) && !run(2, &[0, 1, 1]) && !run(2, &[2]));
@@ -453,4 +460,40 @@ fn a_company_is_read_from_the_words_of_its_room() {
     ] {
         assert!(wrong.is_none());
     }
+}
+
+/// Each planet a squad's factions hold gives every one of its commanders something, and none of it is there without.
+#[test]
+fn what_their_planets_send_is_every_commanders() {
+    let words = |perks: &str| {
+        let saved = file("Kestrel", Some(Gun::Crimson)).json();
+        let one =
+            format!(r#"{{"saved":{saved},"options":{{"assist":false,"story":false,"steady":false}},"kit":null}}"#);
+        format!(r#"{{"commanders":[{one},{one}],"mates":[],"perks":[{perks}]}}"#)
+    };
+    let sent = |perks: &str| {
+        let mut land = land(&[]);
+        let operation = Operation::read(&orders(1), &mut land).expect("a sortie");
+        let manifest = Manifest::read(words(perks).as_bytes()).expect("a manifest");
+        Run::company(land, operation, &manifest, SEED).expect("a Company")
+    };
+    let kit = |run: &Run| {
+        let state = parse(&run.state_json()).expect("JSON");
+        let squad = state.get("squad").expect("a squad");
+        let mate = match squad.get("mates") {
+            Some(Value::Array(mates)) => &mates[0],
+            _ => panic!("the other commander"),
+        };
+        [
+            run.frags,
+            run.profile.haul.field.medkit[0],
+            run.support.strikes,
+            number(squad, "charges") as u32,
+            number(mate, "patches") as u32,
+        ]
+    };
+    let plain = kit(&sent(""));
+    assert_eq!(kit(&sent(r#""spore","ocean","cinder","storm""#)), plain.map(|each| each + 1));
+    assert_eq!(kit(&sent(r#""frost","desert","crystal""#)), plain, "these change waits and the map");
+    assert!(Manifest::read(words(r#""gas""#).as_bytes()).is_none(), "nobody lands on a gas giant");
 }

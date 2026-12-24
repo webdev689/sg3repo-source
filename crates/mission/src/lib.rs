@@ -60,6 +60,7 @@ pub mod squad;
 pub mod stage;
 mod state;
 mod steps;
+pub mod supplies;
 pub mod support;
 pub mod tables;
 pub mod tick;

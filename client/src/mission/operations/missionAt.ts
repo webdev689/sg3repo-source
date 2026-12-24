@@ -25,6 +25,7 @@ export function survey({ at, kind, level, day, won }: Omit<Planned, 'drop'>): Su
   const site = landing(at);
   if (!site) throw new Error(`nobody lands at ${at}`);
   const { province, shape } = site;
+  if (kind === 'conquest') throw new Error('nobody has command posts there');
   if (kind === 'hold') return { kind, level, seed: site.seed, ground: holdGround(province, site.seed, level) };
   if (last?.at !== at) last = { at, region: generateRegion(province, site.seed, shape) };
   const seed = missionSeed(site, day, won);

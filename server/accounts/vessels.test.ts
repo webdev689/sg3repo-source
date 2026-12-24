@@ -39,7 +39,7 @@ async function company() {
     const named = Object.keys(ids).find((name) => ids[name] === leader);
     return { gone: Object.keys(ids).filter((name) => gone.includes(ids[name]!)), vessel, leader: named };
   };
-  return { ask, id, ticket, keep, play, says };
+  return { ask, id, ids, ticket, keep, play, says, database: deps.database };
 }
 
 const file = (vessel: string, livery: number, pledge: string | null = null, cleared = true, more: object = {}) => ({
@@ -48,15 +48,25 @@ const file = (vessel: string, livery: number, pledge: string | null = null, clea
   intro: { vessel, livery, ...more },
 });
 
-test('only a Company is given a ticket for its vessel or its mission, and none names one', async () => {
-  const { ask, id, ticket } = await company();
+test('a Company has a vessel and a mission of its own, one in none has a mission, and nobody names either', async () => {
+  const { ask, id, ids, ticket } = await company();
   for (const name of ['Ada', 'Ben']) assert.deepEqual(await ticket(name), [200, vesselRoom(id)], name);
   assert.deepEqual(await ticket('Ben', 'mission'), [200, missionRoom(id)]);
-  for (const room of ['vessel', 'mission'])
-    assert.deepEqual(await ticket('Cal', room), [403, 'You are not in a Company.']);
+  assert.deepEqual(await ticket('Cal'), [403, 'You are not in a Company.']);
+  assert.deepEqual(await ticket('Cal', 'mission'), [200, missionRoom(ids['Cal']!)]);
   for (const room of [vesselRoom(id), missionRoom(id)]) assert.equal((await ticket('Ben', room))[0], 400);
   await ask('Ben', 'leave', 'Ada');
   assert.equal((await ticket('Ben'))[0], 403);
+});
+
+test('a player in no Company leads a mission of their own, which nobody else is on', async () => {
+  const { ask, ids, database } = await company();
+  const people = ['Cal', 'Ben'].map((name) => ({ account: ids[name]!, network: name, slot: 0 }));
+  const own = () => aboard(database, ids['Cal']!, people);
+  assert.deepEqual(await own(), { gone: [ids['Ben']], vessel: null, leader: ids['Cal'] });
+  await ask('Ada', 'invite', 'Cal');
+  await ask('Cal', 'accept', 'Ada');
+  assert.deepEqual((await own()).gone, [ids['Ben']], 'one who has joined a Company since finishes what they are on');
 });
 
 test('one who is not in the Company, or no longer, is let go from its vessel', async () => {

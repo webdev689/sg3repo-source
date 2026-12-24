@@ -6,7 +6,7 @@ use crate::turn::{Frame, Pen, Taken, Turn, turns};
 use alloc::collections::VecDeque;
 use alloc::vec::Vec;
 use mission::land::Land;
-use mission::operation::Operation;
+use mission::operation::{Operation, Outcome};
 use mission::squad::{Manifest, SEATS};
 use mission::{Input, Run};
 use rules::TICK_HZ;
@@ -209,9 +209,9 @@ impl Host {
         self.clock
     }
 
-    /// Whether the squad came out with its work done, once the mission has ended.
+    /// How the mission ended, once it has.
     #[must_use]
-    pub fn ended(&self) -> Option<bool> {
+    pub fn ended(&self) -> Option<Outcome> {
         self.run.ended()
     }
 }

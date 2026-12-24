@@ -13,8 +13,6 @@ import { sizeCanvas } from '../platform/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
 import { missionTransfer } from '../gpu/passage.ts';
-import { fieldIdentity } from '../platform/fieldIdentity.ts';
-import { inMission } from '../platform/missionAccess.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
@@ -24,7 +22,6 @@ import type { Particle, Run } from '../mission/run.ts';
 import { loadAftermath } from '../mission/hostiles/aftermath.ts';
 import { Arms, Crew, Hostiles, Raum } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
-import { silhouette } from '../mission/crew/silhouette.ts';
 import { loadTravel } from '../mission/crew/combat.ts';
 import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
 import { prepareWrist } from '../mission/scene/wristArt.ts';
@@ -38,6 +35,7 @@ import { CourtLink } from '../net/courtLink.ts';
 import { openMissionLink } from '../net/missionLink.ts';
 import { SocialLink } from '../net/socialLink.ts';
 import { SquadLink } from '../net/squadLink.ts';
+import { WarLink } from '../net/warLink.ts';
 import { artAt } from '../platform/art.ts';
 import { faces } from '../platform/fonts.ts';
 import { defaultVolume } from '../platform/preferences.ts';
@@ -54,6 +52,7 @@ import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming } from './homecoming.ts';
 import { GalaxyRoute } from './galaxyRoute.ts';
 import { HomeRoute } from './homeRoute.ts';
+import { menuPictures } from './menuPictures.ts';
 import { Operations } from './operations.ts';
 import { OrbitShips } from './orbitShips.ts';
 import { Layers, type Showing } from './layers.ts';
@@ -170,6 +169,7 @@ export async function runGame(
       ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
       : null;
   const orbit = company && accounts && new OrbitShips(accounts, slot, realClock);
+  const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock) : null;
   const squad =
     company && place.kind === 'online' && accounts
       ? new SquadLink(dialOnline(place.rooms, MISSION, accounts, slot), realClock, () => handed)
@@ -180,9 +180,7 @@ export async function runGame(
   const operations = new Operations(platform, ARMORY, own);
   const crewConsole = new CrewConsole(platform, ARMORY, own);
   const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court, stamps), warp);
-  let portraitAt = '';
-  let actorRequest = 0;
-  const shell = new Shell(
+  const shell: Shell = new Shell(
     {
       land: () => home.enter(shell),
       menus: (said) => {
@@ -202,34 +200,7 @@ export async function runGame(
       score: (command) => platform.sound.score(command),
       lock: (want) => platform.lock(want),
       film: (play) => platform.playFilm(play),
-      pauseActor: (profile) => {
-        // The menu can rotate faster than a bitmap transfer completes.
-        const request = ++actorRequest;
-        const send = (actor: OffscreenCanvas, soldier = false) =>
-          createImageBitmap(actor).then(
-            (picture) => {
-              if (request !== actorRequest || (shell.route !== 'paused' && shell.route !== 'commanders'))
-                picture.close();
-              else platform.menus({ kind: 'pauseActor', picture, soldier });
-            },
-            (error: unknown) => platform.fault(error),
-          );
-        const officer =
-          profile.intro?.commander === false ? silhouette(Crew.body(Crew.commander)) : Crew.body(profile.look);
-        void send(officer);
-        if (profile.intro && shell.run && inMission(shell.run.step, profile.practice, profile.drill))
-          void send(Crew.body(fieldIdentity(profile).look), true);
-      },
-      portrait: ({ look }, t) => {
-        // The crew paints a new portrait 16 times a second at most: one is sent each time it does.
-        const drawn = JSON.stringify(look) + Math.floor(t * 16);
-        if (drawn === portraitAt) return;
-        portraitAt = drawn;
-        createImageBitmap(Crew.portrait(look, t, false)).then(
-          (picture) => platform.menus({ kind: 'portrait', picture }),
-          (error: unknown) => platform.fault(error),
-        );
-      },
+      ...menuPictures(platform, () => shell),
       account: !accounts
         ? null
         : async (alias, password, returning) => {
@@ -291,7 +262,7 @@ export async function runGame(
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;
   const missions = new Expedition({
-    ...{ platform, shell, guns: Arms.guns, squad, landed, line: lines.mission },
+    ...{ platform, shell, guns: Arms.guns, squad, war, landed, line: lines.mission },
     load: async () => {
       const [rules, pen, shared] = await Promise.all([
         loadMission(),
@@ -304,7 +275,7 @@ export async function runGame(
     file: () => mission.profile(),
     options: () => optionsOf(shell.prefs),
     landing: () => galaxy.landing,
-    gathered: () => !!company?.gathered,
+    leader: () => company?.leads ?? null,
     left: () => {
       const back = mission.state()!;
       sparks = [];
@@ -469,7 +440,7 @@ export async function runGame(
           if (aboard) platform.menus({ kind: 'news', text: aboard });
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
-        missions.frame();
+        missions.frame(!!deck);
         missions.route.step(seconds);
         const run = shell.run;
         painting = false;

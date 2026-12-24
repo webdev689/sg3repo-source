@@ -94,6 +94,17 @@ export const briefingStyle = `
 
 #briefing #brOrders{display:flex;flex-direction:column;gap:.52em;overflow:auto;overscroll-behavior:contain;padding:var(--p);border:1px solid var(--line);background:#101c2a}
 #briefing #brOrders>*{flex:none}
+#briefing .brFront{display:grid;gap:.45em;padding:.6em .8em;border:1px solid var(--line);background:linear-gradient(90deg,#1b2d41,#142334)}
+#briefing .brFront header{height:auto;padding:0;background:none;justify-content:space-between;align-items:baseline}
+#briefing .brFront header b{font:1.35em/1.1 var(--title);text-transform:uppercase;letter-spacing:.02em}
+#briefing .brFront small{white-space:nowrap}
+#briefing .brBar{position:relative;height:.85em;background:linear-gradient(90deg,var(--on) var(--got),var(--off) 0);clip-path:polygon(.4em 0,100% 0,calc(100% - .4em) 100%,0 100%)}
+#briefing .brBar i{position:absolute;inset:0 auto 0 calc(var(--got) - 1.5px);width:3px;background:#06121e}
+#briefing .brSides{display:flex;justify-content:space-between;gap:1em}
+#briefing .brSides span:last-child{text-align:right}
+#briefing .brSides b{display:block;color:var(--side);font:1.1em/1.15 var(--small)}
+#briefing .brSides [data-own] b:before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.45em;background:var(--side);transform:rotate(45deg) translateY(-.08em)}
+#briefing .brPerks b{display:block}
 #briefing :is(.brKinds,.brLevels){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.45em}
 #briefing .brKinds button{justify-content:space-between;min-height:3em;text-align:left}
 #briefing .brKinds small{flex:none}

@@ -116,6 +116,35 @@ export function exitMark(pen: Pen, x: number, y: number, k: number) {
     2 * k,
   );
 }
+/** A command post by its letter: a shield, filled where the squad's side has it, crossed at the foot where the enemy
+ *  does, and empty where nobody has. */
+export function postMark(pen: Pen, x: number, y: number, holder: 'ours' | 'theirs' | null, letter: string, k: number) {
+  const ink = holder === 'ours' ? ice : holder === 'theirs' ? warn : paper;
+  pen.beginPath();
+  for (const [n, [aside, below]] of [
+    [-8, -8],
+    [8, -8],
+    [8, 3],
+    [0, 10],
+    [-8, 3],
+  ].entries())
+    // prettier-ignore
+    pen[n ? 'lineTo' : 'moveTo'](x + aside! * k, y + below! * k);
+  pen.closePath();
+  pen.fillStyle = holder === 'ours' ? ink : night;
+  pen.fill();
+  pen.strokeStyle = night;
+  pen.lineWidth = 4 * k;
+  pen.stroke();
+  pen.strokeStyle = ink;
+  pen.lineWidth = 2 * k;
+  pen.stroke();
+  if (holder === 'theirs') line(pen, [[x - 5 * k, y + 13 * k], [x + 5 * k, y + 13 * k]], ink, 2 * k); // prettier-ignore
+  pen.fillStyle = holder === 'ours' ? night : ink;
+  pen.font = `600 ${10.5 * k}px Space, sans-serif`;
+  pen.textAlign = 'center';
+  pen.fillText(letter, x, y + 3.6 * k);
+}
 /** A gate's bars from above, and outside an outer one the way they come in by. */
 export function gateMark(pen: Pen, x: number, y: number, turn: number, inner: boolean, half: number, k: number) {
   const [outX, outY] = [Math.sin(turn), -Math.cos(turn)];
@@ -150,7 +179,7 @@ export interface Shown {
 
 /** Paints the map `size` pixels across, `dense` of them to one of the page's. */
 export function paintMap(pen: Pen, { map, drop, aim, job: lit }: Shown, size: number, dense: number) {
-  const { reach, camps, jobs, gates, exit, picture, west, north, metres, kind } = map,
+  const { reach, camps, jobs, gates, posts, exit, picture, west, north, metres, kind } = map,
     { scale, across, down } = onMap(map, size),
     // The marks keep to a size that can be read, and shrink a little on a small map.
     k = dense * Math.max(0.78, Math.min(1.5, size / dense / 560)),
@@ -187,7 +216,7 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit }: Shown, size: nu
     );
   }
   pen.restore();
-  if (kind === 'open') ring(pen, mid, mid, mid - dense, `${ice}a0`, 1.5 * dense);
+  if (kind !== 'hold') ring(pen, mid, mid, mid - dense, `${ice}a0`, 1.5 * dense);
 
   for (const spot of aim ? [drop, aim] : [drop]) {
     const camp = spot.camp === undefined ? undefined : camps[spot.camp];
@@ -197,6 +226,7 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit }: Shown, size: nu
   for (const camp of camps) campMark(pen, across(camp.x), down(camp.z), camp, k);
   for (const { x, z, turn, inner } of gates) gateMark(pen, across(x), down(z), turn, inner, 6 * scale, k);
   exitMark(pen, across(exit.x), down(exit.z), k);
+  for (const { x, z, name, holder } of posts) postMark(pen, across(x), down(z), holder, name, k * 1.15);
   for (const job of jobs) {
     if (job.task !== 'carry') continue;
     const [x, y] = [across(job.to.x), down(job.to.z)];

@@ -43,8 +43,6 @@ const POINTED: f64 = 0.16;
 const HEARS: f64 = 30.;
 /// Seconds a line one of them says is shown.
 const SAYS: f64 = 2.4;
-/// Every soldier's Medpatches to start with.
-const PATCHES: u32 = 3;
 
 /// What the player last told a squadmate.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -97,7 +95,7 @@ pub(crate) struct Mate {
 }
 
 impl Mate {
-    fn new(slot: u32, kit: Loadout, body: Player) -> Self {
+    fn new(slot: u32, kit: Loadout, body: Player, patches: u32) -> Self {
         Self {
             slot,
             kit,
@@ -108,7 +106,7 @@ impl Mate {
             order: Order::Follow,
             errand: None,
             rounds: kit.arms().mag,
-            patches: PATCHES,
+            patches,
             kills: 0,
             action: Action::Idle,
             act: 0.,
@@ -226,10 +224,10 @@ impl Run {
                 let mut body = Player { x, z, ..me };
                 body.motion.height = land.height(x, z);
                 body.y = 1.61 + body.motion.height;
-                Mate::new(n as u32 + 1, kit, body)
+                Mate::new(n as u32 + 1, kit, body, self.supplies.patches())
             })
             .collect();
-        let charges = operation.revives();
+        let charges = operation.revives() + self.supplies.revives();
         self.squad = Some(Box::new(Squad {
             mates,
             me: 0,
@@ -476,10 +474,10 @@ impl Run {
 
     /// Fills the Medpatches of everyone near enough to be handed some.
     pub(crate) fn share_patches(&mut self) {
-        let me = [self.player.x, self.player.z];
+        let (me, patches) = ([self.player.x, self.player.z], self.supplies.patches());
         let mates = self.squad.iter_mut().flat_map(|squad| &mut squad.mates);
         for mate in mates.filter(|mate| mate.own.is_none() && apart(mate.at(), me) < HEARS) {
-            mate.patches = PATCHES;
+            mate.patches = patches;
         }
     }
 

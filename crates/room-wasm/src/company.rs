@@ -100,8 +100,9 @@ pub extern "C" fn company_piece(from: u32) -> u64 {
     with_host(|host| host.piece(from).map(<[u8]>::to_vec)).flatten().map_or(0, door::hand_over)
 }
 
-/// How the mission stands: 0 while it goes on, 1 once the squad is out with its work done, 2 once it ended otherwise.
+/// How the mission stands: 0 while it goes on, 1 once the squad is out with its work done, 2 once it did that and was
+/// left behind, 3 once it lost.
 #[unsafe(no_mangle)]
 pub extern "C" fn company_ended() -> u32 {
-    with_host(|host| host.ended().map_or(0, |won| if won { 1 } else { 2 })).unwrap_or(0)
+    with_host(|host| host.ended().map_or(0, |outcome| outcome as u32 + 1)).unwrap_or(0)
 }

@@ -37,20 +37,32 @@ export interface Foot {
   readonly counting?: boolean;
 }
 
+/** Why a mission cannot be begun, for whoever chose it. */
+const barred: Readonly<Record<NonNullable<BriefCompany['refused']>, string>> = {
+  ground: 'That mission did not start. Choose another.',
+  quiet: 'No fighting there now. Set a landing site on a front.',
+  sides: 'Only commanders pledged to one side of that front can fight there.',
+};
+
 const list = (names: readonly string[]) =>
   names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}` : names[0];
 
 /** How the Company's pads stand for the player at `step`: `shown` is whether the map of the mission is there, and
- *  `squad` what is said of who stands on the player's own pads. */
+ *  `squad` what is said of who stands on the player's own pads; one in no Company has them all to themselves, unless
+ *  `gathered`. */
 export function sharedFoot(
   company: BriefCompany | null | undefined,
   step: number,
   shown: boolean,
-  { squad: [stands, words], fixed }: { readonly squad: readonly [boolean, string]; readonly fixed: boolean },
+  {
+    squad: [stands, words],
+    fixed,
+    gathered = true,
+  }: { readonly squad: readonly [boolean, string]; readonly fixed: boolean; readonly gathered?: boolean },
 ): Foot {
   const act = step ? 'Ready up' : 'Squad',
     held = (said: string): Foot => ({ act, said, can: !step && shown });
-  if (!company) return held('Joining your Company.');
+  if (!company) return held(gathered ? 'Joining your Company.' : 'Reaching the front.');
   const { mates, you, led, ready, plan, count, refused, flown } = company,
     leads = leading(company),
     first = mates[0]!.name;
@@ -60,8 +72,7 @@ export function sharedFoot(
   if (!led && !ready) return held('Waiting for whoever leads your Company.');
   if (!plan)
     return held(leads ? 'Set a landing site at the galaxy table first.' : `Waiting for ${first} to choose a mission.`);
-  if (refused)
-    return held(leads ? 'That mission did not start. Choose another.' : `Waiting for ${first} to choose another.`);
+  if (refused) return held(leads ? barred[refused] : `Waiting for ${first} to choose another.`);
   if (!step) {
     const picks = shown && !fixed ? 'Pick a point on the map to land there.' : '';
     return { act, said: leads ? picks : `${first} chooses the mission.`, can: shown };

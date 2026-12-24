@@ -18,7 +18,7 @@ const SAY_MS = 1000;
 /** How many times a run that came out otherwise than the room's is begun again before the player is let go: a page that
  *  always makes something else of what everyone did would only start over for ever. */
 const AGAIN_MOST = 2;
-const SILENT: Say = { ready: false, squad: [], flight: null, down: null };
+const SILENT: Say = { ready: false, holds: false, squad: [], flight: null, down: null };
 
 /** How it stands with the room: heard, lost for now and being joined again, or done with the player's mission. */
 export type LinkState = 'joined' | 'rejoining' | 'over';
@@ -55,10 +55,10 @@ export class SquadLink {
   }
 
   /** The player is at the pads: joins the Company there, and says who stands on theirs, each time it is asked. */
-  musters(say: Omit<Say, 'down'>): void {
+  musters(say: Omit<Say, 'down' | 'holds'>): void {
     if (!this.connection) this.join();
     [this.flown, this.ended] = [null, false];
-    this.say = { ...say, down: null };
+    this.say = { ...SILENT, ...say };
     this.speak();
   }
 
@@ -85,6 +85,12 @@ export class SquadLink {
     const turns = rules.tick(input);
     // Before the room has said how far it has them, a turn sent would leave out those it missed.
     if (turns.length && this.followed) this.connection?.send(turnsBytes(turns));
+  }
+
+  /** The player has paused, or goes on: a mission only they are on waits for them. */
+  holds(set: boolean): void {
+    this.say = { ...this.say, holds: set };
+    this.speak();
   }
 
   /** Each frame, at the pads and on the mission. */
