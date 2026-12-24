@@ -1,0 +1,334 @@
+//! A fight for ground, by the shape Star Wars Battlefront gives one: command posts to take and hold, an army on each
+//! side with only so many reinforcements, and the squad beside its own. Holding more posts drains the other side's.
+//! A side with nobody left to send breaks, and one that holds every post for long enough wins at once. Then the way
+//! out, with a rearguard after it. `post.rs` is a post, `army.rs` who is sent where and `march.rs` what a soldier does.
+//! Every number here is Claude's, under the owner's leave.
+
+use crate::extraction::{CIRCLE as RING, Phase as Exit, Transmitter};
+use crate::json::Writer;
+use crate::land::{Land, Road};
+use crate::maths::{Random, hypot, max};
+use crate::operation::{Hands, Outcome, write_moment, write_outcome};
+use crate::parts::Enemy;
+use crate::run::Run;
+use crate::squad::SEATS;
+use crate::tables::{FACTION_KEYS, Gun};
+use crate::whole::Reader;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+
+mod army;
+mod march;
+mod post;
+
+use army::Army;
+pub(crate) use march::March;
+use post::Post;
+
+/// The form `Conquest::read` takes.
+pub const FORM: i32 = 3;
+
+/// How many times the squad can bring one of its own back, by difficulty.
+pub(crate) const REVIVES: [u32; 5] = [5, 4, 4, 3, 3];
+/// The reinforcements a side loses each second for every post the other holds more than it does.
+const DRAIN: f64 = 0.06;
+/// What the garrison of the side that has the planet adds to its reinforcements.
+const GARRISON: f64 = 20.;
+/// Seconds a side holds every post before the field is its own.
+const SWEEP: f64 = 20.;
+/// Seconds between two parts of the rearguard, and how far from the way out they come up, metres.
+const REAR_GAP: f64 = 11.;
+const REAR: [f64; 2] = [48., 85.];
+/// From how near the way out is called, metres, and the seconds that takes.
+const REACH: f64 = 3.6;
+const CALLS: f64 = 1.;
+
+/// Whose. The squad's own army is always the first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Side {
+    Ours,
+    Theirs,
+}
+
+impl Side {
+    const BOTH: [Self; 2] = [Self::Ours, Self::Theirs];
+    const fn other(self) -> Self {
+        match self {
+            Self::Ours => Self::Theirs,
+            Self::Theirs => Self::Ours,
+        }
+    }
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Ours => "ours",
+            Self::Theirs => "theirs",
+        }
+    }
+}
+
+/// What a difficulty changes.
+struct Level {
+    /// Each side's reinforcements, and how many of them fight at once.
+    strength: [f64; 2],
+    most: [u32; 2],
+    /// How many of theirs, Scouts apart, take aim at the squad together.
+    aims: usize,
+    /// How soon better men come (`rank::recruit`), and how many the rearguard is.
+    press: u32,
+    rear: u32,
+}
+
+const LEVELS: [Level; 5] = [
+    Level { strength: [110., 90.], most: [12, 12], aims: 2, press: 0, rear: 8 },
+    Level { strength: [110., 130.], most: [12, 16], aims: 3, press: 1, rear: 12 },
+    Level { strength: [105., 150.], most: [12, 18], aims: 3, press: 2, rear: 16 },
+    Level { strength: [100., 170.], most: [12, 20], aims: 4, press: 2, rear: 20 },
+    Level { strength: [95., 190.], most: [12, 22], aims: 4, press: 3, rear: 24 },
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Call;
+
+/// The mission as it stands.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Conquest {
+    /// Seconds into it.
+    t: f64,
+    pub(crate) level: usize,
+    pub(crate) landing: [f64; 3],
+    /// Whose colours each side wears, and whether the squad's is the one that attacks.
+    colours: [Gun; 2],
+    attacks: bool,
+    posts: Vec<Post>,
+    /// The way to each post, by its place in the list, and last to the way out.
+    roads: Arc<[Road]>,
+    /// The way for vehicles from the squad's end of the field to the other: its corners, or none.
+    lane: Arc<[[f64; 2]]>,
+    armies: [Army; 2],
+    /// The squad's side of the field: soldiers as the enemy's are, on the other side.
+    friends: Vec<Enemy>,
+    pub(crate) exit: Transmitter,
+    random: Random,
+    /// Each commander's, by seat.
+    hands: [Hands<Call>; SEATS],
+    /// When the field was won.
+    won: Option<f64>,
+    /// How many of the rearguard are still to come, and when the next of them do.
+    rear: u32,
+    next: f64,
+    pub(crate) outcome: Option<Outcome>,
+}
+
+impl Conquest {
+    /// The mission `bytes` describe on this ground, or nothing where they do not fit it. Whole numbers of four bytes:
+    /// the form, the seed, the seconds the way out takes to arrive, the difficulty from 0 to 4, the squad's faction and
+    /// the other side's by their place in `FACTION_KEYS`, 1 where the squad's side attacks, and who has the planet, 0
+    /// for neither, 1 for the squad's side and 2 for the other; then points in millimetres: the landing, with the way
+    /// it faces in millionths of a radian clockwise from north, and the way out; then the count of posts, each a point
+    /// and who holds it, as who has the planet; and the count of the corners of the vehicles' lane, each a point.
+    #[must_use]
+    pub fn read(bytes: &[u8], land: &mut Land) -> Option<Self> {
+        let mut from = Reader(bytes);
+        if from.whole()? != FORM {
+            return None;
+        }
+        let seed = from.whole()?.cast_unsigned();
+        let arrival = f64::from(from.count(1, 600)?);
+        let level = usize::from(from.count(0, 4)?);
+        let colours = [from.count(0, 3)?, from.count(0, 3)?].map(|at| FACTION_KEYS[usize::from(at)]);
+        let attacks = from.count(0, 1)? == 1;
+        let whose = |at: u16| [None, Some(Side::Ours), Some(Side::Theirs)][usize::from(at)];
+        let garrison = whose(from.count(0, 2)?);
+        let landing = [from.metres()?, from.metres()?, from.turn()?];
+        let exit = [from.metres()?, from.metres()?];
+        let mut posts = Vec::new();
+        for _ in 0..from.count(3, 7)? {
+            posts.push(Post::new([from.metres()?, from.metres()?], whose(from.count(0, 2)?)));
+        }
+        let mut lane = Vec::new();
+        for _ in 0..from.count(0, 400)? {
+            lane.push([from.metres()?, from.metres()?]);
+        }
+        if !from.0.is_empty() || colours[0] == colours[1] {
+            return None;
+        }
+        land.lead(landing[0], landing[1], land.step * 1.5);
+        let places: Vec<_> = posts.iter().map(|post| post.at).chain([exit]).collect();
+        let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && land.reaches(x, z);
+        if !reached([landing[0], landing[1]]) || !places.iter().all(|&at| reached(at)) {
+            return None;
+        }
+        let rules = &LEVELS[level];
+        let armies = Side::BOTH.map(|side| {
+            let more = if garrison == Some(side) { GARRISON } else { 0. };
+            Army::new(rules.strength[side as usize] + more, rules.most[side as usize])
+        });
+        Some(Self {
+            t: 0.,
+            level,
+            landing,
+            colours,
+            attacks,
+            posts,
+            roads: places.into_iter().map(|at| land.road(at, land.step * 1.5)).collect(),
+            lane: lane.into(),
+            armies,
+            friends: Vec::new(),
+            exit: Transmitter::new(exit[0], exit[1], arrival),
+            random: Random { state: seed },
+            hands: [Hands::empty(); SEATS],
+            won: None,
+            rear: rules.rear,
+            next: 0.,
+            outcome: None,
+        })
+    }
+
+    /// How many of the enemy, Scouts apart, may take aim at the squad together.
+    pub(crate) const fn aims(&self) -> usize {
+        LEVELS[self.level].aims
+    }
+
+    /// Whether E calls the way out where the player stands.
+    fn offers(&self, run: &Run) -> Option<(Call, f64)> {
+        let free = self.outcome.is_none() && !run.occupied() && !run.attends();
+        let calls = free && self.exit.phase == Exit::Ready && run.near(self.exit.x, self.exit.z) < REACH;
+        calls.then_some((Call, CALLS))
+    }
+
+    pub(crate) fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
+        let mut hands = self.hands[run.seat];
+        if hands.work(held, || self.offers(run), dt).is_some() {
+            self.exit.call();
+            self.next = self.t + 4.;
+            run.cue("signal");
+        }
+        self.hands[run.seat] = hands;
+    }
+
+    pub(crate) fn tick(&mut self, run: &mut Run, dt: f64) {
+        if self.t == 0. {
+            self.open(run);
+        }
+        self.t += dt;
+        run.back(self.outcome.is_none() && self.armies[0].strength > 0.);
+        self.send_medics(run);
+        self.friends_act(run, dt);
+        self.count(run);
+        self.tend_posts(run, dt);
+        self.command(run, dt);
+        self.settle(run, dt);
+        if self.exit.tick(dt) {
+            let inside = run.board(self.exit.x, self.exit.z, RING);
+            self.outcome = Some(if inside { Outcome::Out } else { Outcome::Left });
+        }
+    }
+
+    /// Who stands at each post, and what that makes of it.
+    fn tend_posts(&mut self, run: &mut Run, dt: f64) {
+        for id in 0..self.posts.len() {
+            let [x, z] = self.posts[id].at;
+            let [ours, theirs] = Side::BOTH.map(|side| self.around(run, side, [x, z], post::CIRCLE));
+            let squad = f64::from(run.standing_within(x, z, post::CIRCLE));
+            let post = &mut self.posts[id];
+            post.near = [ours, theirs];
+            if self.won.is_some() || !post.tend([ours + squad * post::SQUAD, theirs], self.t, dt) {
+                continue;
+            }
+            match post.holder {
+                // What is brought down with the first soldiers to hold it.
+                Some(Side::Ours) => {
+                    run.cue("signal");
+                    run.resupply(x, z);
+                }
+                Some(Side::Theirs) => run.cue("alarm"),
+                None => {}
+            }
+        }
+    }
+
+    /// How many of a side stand within `far` metres of a place.
+    fn around(&self, run: &Run, side: Side, at: [f64; 2], far: f64) -> f64 {
+        self.soldiers(run, side).filter(|foe| apart([foe.x, foe.z], at) < far).count() as f64
+    }
+
+    /// A side's soldiers on their feet.
+    fn soldiers<'a>(&'a self, run: &'a Run, side: Side) -> impl Iterator<Item = &'a Enemy> {
+        let all = match side {
+            Side::Ours => &self.friends,
+            Side::Theirs => &run.host,
+        };
+        all.iter().filter(|foe| foe.hp > 0. && foe.t >= 0.)
+    }
+
+    /// The reinforcements that go, and who has won by it.
+    fn settle(&mut self, run: &mut Run, dt: f64) {
+        if self.won.is_some() || self.outcome.is_some() {
+            return;
+        }
+        let held = Side::BOTH.map(|side| self.posts.iter().filter(|post| post.holder == Some(side)).count());
+        for side in Side::BOTH {
+            let (mine, others) = (held[side as usize], held[side.other() as usize]);
+            let army = &mut self.armies[side as usize];
+            army.strength = max(0., army.strength - DRAIN * others.saturating_sub(mine) as f64 * dt);
+            army.sweep = if mine == self.posts.len() { army.sweep + dt } else { 0. };
+        }
+        let beaten =
+            |side: Side| self.armies[side as usize].strength <= 0. || self.armies[side.other() as usize].sweep >= SWEEP;
+        if beaten(Side::Theirs) {
+            self.won = Some(self.t);
+            self.exit.unlock();
+            run.cue("heal");
+            for foe in run.host.iter_mut().filter(|foe| foe.hp > 0.) {
+                if let Some(march) = &mut foe.march {
+                    march.pull_out(self.t + 0.4 + self.random.draw() * 2.4);
+                }
+            }
+        } else if beaten(Side::Ours) {
+            self.outcome = Some(Outcome::Lost);
+        }
+    }
+
+    pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
+        out.open("conquest", "{");
+        out.number("t", self.t);
+        out.whole("level", self.level as u32);
+        out.text("ours", self.colours[0].name());
+        out.text("theirs", self.colours[1].name());
+        out.flag("attacks", self.attacks);
+        out.open("posts", "[");
+        for post in &self.posts {
+            post.write(out);
+        }
+        out.close("]");
+        out.open("armies", "[");
+        for army in &self.armies {
+            army.write(out, SWEEP);
+        }
+        out.close("]");
+        out.open("friends", "[");
+        for foe in &self.friends {
+            crate::state::enemy(out, foe);
+        }
+        out.close("]");
+        out.open("medics", "[");
+        for slot in self.patients() {
+            out.whole("", slot);
+        }
+        out.close("]");
+        write_moment(out, "won", self.won);
+        self.exit.write(out);
+        // Whether the squad is in the fight, for the music.
+        out.flag("hunted", self.soldiers(run, Side::Theirs).any(|foe| run.nearest(foe.x, foe.z) < 60.));
+        self.hands[run.seat].write(out, self.offers(run), |_| "call");
+        write_outcome(out, run.dead, self.outcome);
+        out.close("}");
+    }
+}
+
+fn apart([x, z]: [f64; 2], [tx, tz]: [f64; 2]) -> f64 {
+    hypot(&[x - tx, z - tz])
+}
+
+#[cfg(test)]
+mod tests;

@@ -69,9 +69,10 @@ impl Run {
             if gap > CLOSE {
                 let step = STEP * dt / gap;
                 let (x, z) = (foe.x + (me.x - foe.x) * step, foe.z + (me.z - foe.z) * step);
-                if !self.apron_blocked(x, z, super::RADIUS) {
+                if self.rifle_stands(x, z) {
                     gun.step += hypot(&[x - foe.x, z - foe.z]);
                     (foe.x, foe.z) = (x, z);
+                    foe.lift = if self.land.is_some() { self.footing(x, z) } else { foe.lift };
                 }
             }
         }

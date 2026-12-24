@@ -18,6 +18,7 @@ mod bounds;
 mod brood;
 mod casualty;
 mod commands;
+pub mod conquest;
 mod contact;
 pub mod deck;
 mod deck_blocks;

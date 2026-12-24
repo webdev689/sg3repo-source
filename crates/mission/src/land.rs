@@ -13,12 +13,14 @@ use alloc::vec::Vec;
 
 #[cfg(test)]
 #[path = "../tests/common/ground.rs"]
-mod ground;
+pub(crate) mod ground;
 mod near;
+mod spots;
 mod trail;
 mod way;
 
 pub(crate) use near::REACH as LEADS;
+pub(crate) use way::Road;
 
 /// The form `Land::read` takes.
 pub const FORM: i32 = 1;

@@ -1,0 +1,439 @@
+//! What one soldier of either army does: runs with his section by its road, fights from place to place on the way with
+//! whatever cover there is, and holds the post once he is there. The two armies fire on each other by chance, which is
+//! theirs alone. At the squad an enemy aims as every rifleman does, with the whole warning (`faction.rs`).
+
+use super::post::CIRCLE;
+use super::{Conquest, Side, apart};
+use crate::faction::{MUZZLE, RADIUS, Rifle, SPACING};
+use crate::land::Land;
+use crate::maths::{hypot, max, min, unit};
+use crate::operation::Operation;
+use crate::parts::{Enemy, Status};
+use crate::rank::Class;
+use crate::run::Run;
+use rules::recovery::REACH;
+
+/// A soldier's run, metres a second, and what a hurt leg leaves of it.
+const PACE: f64 = 4.5;
+const LIMP: f64 = 1.7;
+/// Seconds between two looks round.
+const LOOKS: f64 = 0.22;
+/// How many times as far off as the soldier he is shooting at one of the squad may be to be aimed at instead.
+const PREFERS: f64 = 2.;
+/// He keeps the one he shoots at until another is this much nearer.
+const KEEPS: f64 = 0.7;
+/// How far he goes from one place to the next in a fight, and the seconds he stays at each, metres and seconds.
+const BOUND: [f64; 2] = [3.5, 9.];
+const STAYS: [f64; 2] = [1.6, 3.2];
+/// Seconds he stands at a place of a post nobody is fighting for.
+const GUARDS: [f64; 2] = [3., 7.];
+/// How many places he looks at for the next.
+const PLACES: usize = 6;
+/// How a round of one army finds a soldier of the other: how often on the move and in the open at arm's length, what
+/// is left of that behind cover and at a runner, and the health it takes, by class.
+const LUCK: f64 = 0.24;
+const COVERED: f64 = 0.45;
+const RUNNING: f64 = 0.7;
+const fn round(class: Class) -> f64 {
+    match class {
+        Class::Light => 0.75,
+        Class::Heavy => 0.55,
+        Class::Scout => 3.,
+    }
+}
+/// How far aside he turns from what stands in his way, a step at a time, radians.
+const TURNS: [f64; 5] = [0., 0.45, 0.9, 1.35, 1.8];
+/// Where he is hit, from his soles.
+const CHEST: f64 = 1.2;
+/// How far before somebody on the ground he stops to see to them, metres, and how much quicker he is on his way.
+const KNEELS: f64 = 1.4;
+const HURRIES: f64 = 1.35;
+const CROUCH: f64 = 0.55;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct March {
+    side: Side,
+    pub(super) section: usize,
+    /// The soldier of the other army he shoots at, by number, and how far off they are.
+    mark: Option<u32>,
+    gap: f64,
+    /// Where he last looked and saw one of the squad.
+    squad: Option<[f64; 2]>,
+    looks: f64,
+    /// The place he is at or on his way to in a fight or about a post, and until when he stays.
+    spot: Option<[f64; 2]>,
+    rests: f64,
+    /// Seconds he has not got anywhere, and the side he goes round things by.
+    stuck: f64,
+    turn: f64,
+    /// Whether his side has counted him among the fallen.
+    counted: bool,
+    /// When he is pulled out, once his side has lost.
+    leaves: Option<f64>,
+    /// Whom of the squad he goes to bring back, by pad.
+    pub(super) patient: Option<u32>,
+    /// Whether his hands are on them.
+    tends: bool,
+}
+
+impl March {
+    pub(super) fn new(side: Side, section: usize, id: u32) -> Self {
+        Self {
+            side,
+            section,
+            mark: None,
+            gap: f64::INFINITY,
+            squad: None,
+            // They do not all look at once.
+            looks: LOOKS * f64::from(id % 8) / 8.,
+            spot: None,
+            rests: 0.,
+            stuck: 0.,
+            turn: if id.is_multiple_of(2) { 1. } else { -1. },
+            counted: false,
+            leaves: None,
+            patient: None,
+            tends: false,
+        }
+    }
+
+    /// Whether one of the squad `far` metres off is who he goes for, whoever else there is.
+    pub(crate) fn prefers(&self, far: f64) -> bool {
+        far < self.gap * PREFERS
+    }
+
+    /// What he has just seen of the squad.
+    pub(crate) fn saw(&mut self, at: Option<[f64; 2]>) {
+        self.squad = at;
+    }
+
+    /// True once, for one who has fallen.
+    pub(super) fn falls(&mut self) -> bool {
+        !core::mem::replace(&mut self.counted, true)
+    }
+
+    pub(crate) const fn tends(&self) -> bool {
+        self.tends
+    }
+
+    pub(super) fn pull_out(&mut self, at: f64) {
+        self.leaves = Some(at);
+    }
+}
+
+impl Conquest {
+    /// The squad's side's soldiers, as `pursue` has the enemy's, and whoever of the enemy's is pulled out.
+    pub(super) fn friends_act(&mut self, run: &mut Run, dt: f64) {
+        for index in 0..self.friends.len() {
+            let mut foe = self.friends[index].clone();
+            foe.t += dt;
+            foe.age += dt;
+            foe.hurt = max(0., foe.hurt - dt);
+            run.advance_injury(&mut foe);
+            foe.appearance = if foe.t < 0. { 0. } else { unit(foe.appearance + dt * 3.6) };
+            if foe.hp > 0.
+                && foe.t >= 0.
+                && let Some(mut gun) = foe.rifle
+            {
+                foe.cool -= dt;
+                gun.suppressed = max(if foe.hurt > 0. { 0.5 } else { 0. }, gun.suppressed - dt);
+                if !run.reloads(&foe, &mut gun, dt) {
+                    self.advance(run, &mut foe, &mut gun, dt);
+                }
+                foe.rifle = Some(gun);
+            }
+            self.friends[index] = foe;
+        }
+        let t = run.t;
+        self.friends.retain(|foe| foe.hp > 0. || foe.down_at.is_none_or(|at| t - at < crate::operation::LIES));
+        let now = self.t;
+        let gone = |foe: &Enemy| foe.hp > 0. && foe.march.and_then(|march| march.leaves).is_some_and(|at| at <= now);
+        while let Some(index) = run.host.iter().position(gone) {
+            let foe = run.host.remove(index);
+            run.burst([foe.x, foe.lift + 1., foe.z], "#9fd8ff", 14, 3.2);
+            run.sound_at("arrive", foe.x, foe.z);
+        }
+    }
+
+    /// A soldier's tick when he is not aiming at the squad.
+    fn advance(&mut self, run: &mut Run, foe: &mut Enemy, gun: &mut Rifle, dt: f64) {
+        let (Some(mut march), Some(land)) = (foe.march, run.land.as_deref()) else { return };
+        march.looks -= dt;
+        if march.looks <= 0. {
+            march.looks += LOOKS;
+            self.look(run, land, foe, gun.class, &mut march);
+            self.place(run, land, foe, &mut march);
+        }
+        if !self.walk(run, land, foe, gun, &mut march, dt) {
+            self.skirmish(run, foe, gun, march);
+        }
+        foe.march = Some(march);
+    }
+
+    /// Whom of the other army he shoots at: the nearest he can see.
+    fn look(&self, run: &Run, land: &Land, foe: &Enemy, class: Class, march: &mut March) {
+        let sight = class.issue().sight;
+        let mut near = [(sight, None); 3];
+        for other in self.soldiers(run, march.side.other()) {
+            let gap = apart([foe.x, foe.z], [other.x, other.z]) * if march.mark == Some(other.id) { KEEPS } else { 1. };
+            if let Some(at) = near.iter().position(|&(far, _)| gap < far) {
+                near[at..].rotate_right(1);
+                near[at] = (gap, Some(other));
+            }
+        }
+        let eye = [foe.x, foe.lift + MUZZLE, foe.z];
+        let seen = near.iter().filter_map(|&(_, other)| other).find(|other| {
+            // Whoever comes down is not there yet.
+            land.sees(eye, [other.x, other.lift + CHEST, other.z])
+        });
+        (march.mark, march.gap) =
+            seen.map_or((None, f64::INFINITY), |other| (Some(other.id), apart([foe.x, foe.z], [other.x, other.z])));
+    }
+
+    /// Where he goes next: from place to place in a fight, about the post he holds, or on by the road.
+    fn place(&mut self, run: &Run, land: &Land, foe: &Enemy, march: &mut March) {
+        let at = [foe.x, foe.z];
+        let (road, post, near) = self.bound(march.side, march.section);
+        let there = apart(at, post) < near;
+        if march.stuck > 0.7 {
+            (march.stuck, march.spot, march.turn) = (0., None, -march.turn);
+        }
+        if march.patient.is_some() {
+            march.spot = None;
+            return;
+        }
+        let mark = march.mark.and_then(|id| self.soldiers(run, march.side.other()).find(|other| other.id == id));
+        let against = mark.map(|other| [other.x, other.z]).or(march.squad);
+        let stands = march.spot.is_none_or(|spot| apart(at, spot) < 0.6);
+        if stands && (march.spot.is_none() || self.t > march.rests) {
+            let stays =
+                |random: &mut crate::maths::Random, [least, most]: [f64; 2]| least + (most - least) * random.draw();
+            if let Some(against) = against {
+                let spot = self.bounds(run, land, at, against, (road, post, there), march.side).unwrap_or(at);
+                march.spot = Some(spot);
+                march.rests = self.t + apart(at, spot) / PACE + stays(&mut self.random, STAYS);
+            } else if there {
+                let spot = land.beside(&mut self.random, post, 1., near * 0.9).filter(|&to| land.straight(at, to, 0.4));
+                march.spot = Some(spot.unwrap_or(at));
+                march.rests = self.t + spot.map_or(0., |to| apart(at, to)) / PACE + stays(&mut self.random, GUARDS);
+            }
+        }
+        if against.is_none() && !there {
+            march.spot = None;
+        }
+    }
+
+    /// The best of a few places a short run off: nearer to where he is bound, out of the enemy's way but not out of
+    /// his own sight of them, and with room.
+    fn bounds(
+        &mut self,
+        run: &Run,
+        land: &Land,
+        at: [f64; 2],
+        against: [f64; 2],
+        (road, post, there): (usize, [f64; 2], bool),
+        side: Side,
+    ) -> Option<[f64; 2]> {
+        let ahead = if there { None } else { land.along_road(&self.roads[road], at) }.unwrap_or(post);
+        let forward = libm::atan2(ahead[0] - at[0], ahead[1] - at[1]);
+        let muzzle = [against[0], land.height(against[0], against[1]) + MUZZLE, against[1]];
+        let mut best = (f64::NEG_INFINITY, None);
+        for _ in 0..PLACES {
+            let (turn, out) = (self.random.draw() - 0.5, BOUND[0] + (BOUND[1] - BOUND[0]) * self.random.draw());
+            let spot = if there {
+                let bearing = turn * core::f64::consts::TAU;
+                let out = CIRCLE * 0.85 * (out / BOUND[1]);
+                [post[0] + out * libm::sin(bearing), post[1] + out * libm::cos(bearing)]
+            } else {
+                [at[0] + out * libm::sin(forward + turn * 2.4), at[1] + out * libm::cos(forward + turn * 2.4)]
+            };
+            if !land.free(spot[0], spot[1], 0.4) || !land.straight(at, spot, 0.4) {
+                continue;
+            }
+            let ground = land.height(spot[0], spot[1]);
+            let covered = !land.sees(muzzle, [spot[0], ground + CROUCH, spot[1]]);
+            let sees = land.sees([spot[0], ground + MUZZLE, spot[1]], muzzle);
+            let taken = self.soldiers(run, side).any(|other| {
+                let march = other.march.and_then(|march| march.spot).unwrap_or([other.x, other.z]);
+                apart(march, spot) < SPACING * 1.4
+            });
+            let worth = self.random.draw() * 0.3
+                + if there { 0. } else { 0.6 * libm::cos(turn * 2.4) }
+                + if covered { 0.8 } else { 0. }
+                + if sees { 0.5 } else { 0. }
+                - if apart(spot, against) < 6. { 0.9 } else { 0. }
+                - if taken { 0.7 } else { 0. };
+            if worth > best.0 {
+                best = (worth, Some(spot));
+            }
+        }
+        best.1
+    }
+
+    /// A step on his way. False where he stands.
+    fn walk(&self, run: &Run, land: &Land, foe: &mut Enemy, gun: &mut Rifle, march: &mut March, dt: f64) -> bool {
+        let at = [foe.x, foe.z];
+        let (road, post, _) = self.bound(march.side, march.section);
+        let patient = march.patient.and_then(|slot| run.lies(slot).map(|lies| (slot, lies)));
+        march.tends = false;
+        let toward = match march.spot {
+            Some(spot) => spot,
+            None if let Some((slot, lies)) = patient => {
+                // He stops where they can see him, if there is room, and stays there however they turn.
+                let front = run.before(slot, lies, KNEELS).filter(|&to| land.straight(lies, to, RADIUS));
+                let (gap, stops) = (apart(at, lies), front.is_none_or(|to| apart(at, to) < 0.3));
+                if gap < REACH * 0.95 && (stops || foe.status == Status::Idle) {
+                    gun.facing = libm::atan2(lies[0] - at[0], at[1] - lies[1]);
+                    foe.status = Status::Idle;
+                    march.tends = true;
+                    return true;
+                }
+                if gap < 4. { front.unwrap_or(lies) } else { land.way_to(slot, at).unwrap_or(lies) }
+            }
+            // Each keeps to his own side of the road.
+            None => {
+                let [x, z] = land.along_road(&self.roads[road], at).unwrap_or(post);
+                let (side, gap) = (f64::from(foe.id % 5) * 0.8 - 1.6, max(0.01, apart(at, [x, z])));
+                [x - (z - at[1]) / gap * side, z + (x - at[0]) / gap * side]
+            }
+        };
+        let span = apart(at, toward);
+        if march.spot.is_some() && span < 0.5 || self.outcome.is_some() {
+            if foe.status != Status::Idle {
+                (foe.status, foe.age) = (Status::Idle, 0.);
+            }
+            return false;
+        }
+        let haste = if patient.is_some() { HURRIES } else { 1. };
+        let pace = if foe.fallout.limping() { LIMP } else { PACE * gun.class.issue().pace } * haste * dt;
+        let (mut dx, mut dz) = ((toward[0] - at[0]) / span, (toward[1] - at[1]) / span);
+        // A shoulder's width for whoever runs beside him, and for the squad.
+        let squad = if patient.is_some() { [f64::MAX; 2] } else { run.nearest_soldier(at) };
+        let beside = self.soldiers(run, march.side).filter(|other| other.id != foe.id).map(|other| [other.x, other.z]);
+        for [x, z] in beside.chain([squad]) {
+            let (ax, az) = (at[0] - x, at[1] - z);
+            let gap = hypot(&[ax, az]);
+            if gap < SPACING {
+                let push = 1.5 * (SPACING - gap) / max(0.05, gap);
+                (dx, dz) = (dx + ax * push, dz + az * push);
+            }
+        }
+        let step = min(pace, span) / max(0.01, hypot(&[dx, dz]));
+        let free = |turn: f64| {
+            let (sin, cos) = (libm::sin(turn), libm::cos(turn));
+            let to = [at[0] + (dx * cos - dz * sin) * step, at[1] + (dx * sin + dz * cos) * step];
+            land.free(to[0], to[1], RADIUS).then_some(to)
+        };
+        let round = TURNS.iter().flat_map(|turn| [turn * march.turn, -turn * march.turn]);
+        let to = round.filter_map(free).next().unwrap_or(at);
+        let went = apart(at, to);
+        let gained = span - apart(to, toward);
+        march.stuck = if gained < min(pace, span) * 0.25 { march.stuck + dt } else { max(0., march.stuck - dt) };
+        if went > 0. {
+            [foe.x, foe.z] = to;
+            foe.lift = land.height(to[0], to[1]);
+            gun.step += went;
+            gun.heading = libm::atan2(to[0] - at[0], at[1] - to[1]);
+            gun.facing = gun.heading;
+        }
+        if foe.status != Status::Walk {
+            (foe.status, foe.age) = (Status::Walk, 0.);
+        }
+        true
+    }
+
+    /// A round at whoever of the other army he has in sight.
+    fn skirmish(&mut self, run: &mut Run, foe: &mut Enemy, gun: &mut Rifle, march: March) {
+        let issue = gun.class.issue();
+        let mark = march.mark.and_then(|id| self.soldiers(run, march.side.other()).find(|other| other.id == id));
+        let Some(mark) = mark else { return };
+        let (id, to) = (mark.id, [mark.x, mark.lift + CHEST, mark.z]);
+        gun.facing = libm::atan2(to[0] - foe.x, foe.z - to[2]);
+        let gap = apart([foe.x, foe.z], [mark.x, mark.z]);
+        if foe.cool > 0. || gun.suppressed > 0. || gap > issue.range {
+            return;
+        }
+        let from = [foe.x, foe.lift + MUZZLE, foe.z];
+        let hidden = |land: &Land| !land.sees(from, [mark.x, mark.lift + CROUCH, mark.z]);
+        let odds = LUCK
+            * (1. - 0.6 * gap / issue.range)
+            * if mark.status == Status::Walk { RUNNING } else { 1. }
+            * if run.land.as_deref().is_some_and(hidden) { COVERED } else { 1. };
+        let (hits, wide) = (self.random.draw() < odds, self.random.draw() - 0.5);
+        let aside = if hits { 0. } else { wide * 2.6 + libm::copysign(0.35, wide) };
+        let [dx, dz] = [(to[0] - foe.x) / max(0.1, gap), (to[2] - foe.z) / max(0.1, gap)];
+        gun.tracer = [to[0] - dz * aside, to[1] + wide * 0.8, to[2] + dx * aside];
+        gun.fired = Some(run.t);
+        run.sound_at(gun.report(), foe.x, foe.z);
+        gun.spend(foe, self.random.draw());
+        if hits {
+            let damage = round(gun.class) * foe.rank.might();
+            let (all, at) = (&mut self.friends, gun.tracer);
+            // The rules of a soldier's wounds are written for the enemy's side of the field.
+            if march.side == Side::Theirs {
+                core::mem::swap(all, &mut run.host);
+            }
+            run.struck_by_army(id, damage, &["cross", "back", "chest", "gut", "clutch"], at);
+            if march.side == Side::Theirs {
+                core::mem::swap(all, &mut run.host);
+            }
+        }
+    }
+}
+
+impl Conquest {
+    /// Somebody of the squad's own army for each of the squad who lies with nobody to see to them.
+    pub(super) fn send_medics(&mut self, run: &Run) {
+        let lying = run.untended();
+        let patient = |foe: &Enemy| foe.march.and_then(|march| march.patient);
+        for foe in &mut self.friends {
+            if let Some(march) = &mut foe.march {
+                march.patient = march.patient.filter(|slot| foe.hp > 0. && lying.iter().any(|(id, _)| id == slot));
+            }
+        }
+        for (slot, at) in lying {
+            if self.friends.iter().any(|foe| patient(foe) == Some(slot)) {
+                continue;
+            }
+            let free = self.friends.iter_mut().filter(|foe| foe.hp > 0. && foe.t >= 0. && patient(foe).is_none());
+            let near = free.min_by(|a, b| apart([a.x, a.z], at).total_cmp(&apart([b.x, b.z], at)));
+            if let Some(march) = near.and_then(|foe| foe.march.as_mut()) {
+                march.patient = Some(slot);
+            }
+        }
+    }
+
+    /// Whom of the squad somebody is on their way to.
+    pub(super) fn patients(&self) -> impl Iterator<Item = u32> {
+        self.friends.iter().filter_map(|foe| foe.march?.patient)
+    }
+}
+
+impl Run {
+    /// Where the soldier is whom the army beside the squad has sent to whoever has this pad.
+    pub(crate) fn medic(&self, slot: u32) -> Option<[f64; 2]> {
+        let Some(Operation::Conquest(conquest)) = self.operation.as_deref() else { return None };
+        let sent = |foe: &&Enemy| foe.hp > 0. && foe.march.is_some_and(|march| march.patient == Some(slot));
+        conquest.friends.iter().find(sent).map(|foe| [foe.x, foe.z])
+    }
+
+    /// Where one of the squad is who lies with nobody of it to see to them.
+    fn lies(&self, slot: u32) -> Option<[f64; 2]> {
+        self.untended().into_iter().find_map(|(id, at)| (id == slot).then_some(at))
+    }
+
+    /// A place `far` metres before one of the squad, the way they look.
+    fn before(&self, slot: u32, [x, z]: [f64; 2], far: f64) -> Option<[f64; 2]> {
+        let yaw = self.gaze(slot)?;
+        Some([x + far * libm::sin(yaw), z - far * libm::cos(yaw)])
+    }
+
+    /// An enemy soldier of a Conquest mission who is not aiming at the squad goes on as his army has him.
+    pub(crate) fn march(&mut self, foe: &mut Enemy, gun: &mut Rifle, dt: f64) {
+        self.with_operation(|operation, run| {
+            if let Operation::Conquest(conquest) = operation {
+                conquest.advance(run, foe, gun, dt);
+            }
+        });
+    }
+}

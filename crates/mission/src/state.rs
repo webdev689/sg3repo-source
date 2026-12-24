@@ -45,7 +45,7 @@ fn volley(out: &mut Writer<'_>, volley: &Volley) {
     out.number("finish", volley.finish);
 }
 
-fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
+pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     out.open("", "{");
     out.text("kind", foe.kind.name());
     if let Some(flicker) = &foe.flicker {
@@ -74,6 +74,9 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     out.number("full", foe.full);
     out.text("status", foe.status.name());
     out.number("age", foe.age);
+    if foe.march.is_some_and(|march| march.tends()) {
+        out.flag("tends", true);
+    }
     out.number("hurt", foe.hurt);
     out.number("cool", foe.cool);
     out.whole("mask", foe.mask);

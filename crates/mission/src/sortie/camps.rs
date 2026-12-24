@@ -164,8 +164,8 @@ impl Sortie {
         for n in 0..guards {
             let Some(land) = run.land.as_ref() else { return };
             // Nobody comes to be on top of a squad that landed in their midst.
-            let spot =
-                (0..6).find_map(|_| self.beside(land, at, 1.5, radius).filter(|&[x, z]| run.nearest(x, z) > 10.));
+            let spot = (0..6)
+                .find_map(|_| land.beside(&mut self.random, at, 1.5, radius).filter(|&[x, z]| run.nearest(x, z) > 10.));
             let Some(spot) = spot else { continue };
             self.recruit(run, id, spot, n, 0.);
             if n == 0 && champion && self.champion(run) {
@@ -212,7 +212,7 @@ impl Sortie {
         self.camps[id].hatch = 0.;
         let pick = (self.random.draw() * standing as f64) as usize;
         let from = self.camps[id].nests.iter().filter(|nest| nest.left > 0.).nth(pick).map(|nest| [nest.x, nest.z]);
-        let spot = from.and_then(|from| self.beside(run.land.as_ref()?, from, 1.4, 2.8));
+        let spot = from.and_then(|from| run.land.as_ref()?.beside(&mut self.random, from, 1.4, 2.8));
         if let Some(spot) = spot {
             run.enemy_sound("bwHatch", spot[0], spot[1]);
             self.recruit(run, id, spot, 1, 0.01);

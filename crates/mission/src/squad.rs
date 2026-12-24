@@ -1,16 +1,16 @@
 //! The soldiers who go down with the player, by the design's squad rules: up to three of the player's own roster, each
 //! with a body, a gun and an order. Here is who they are, whom an enemy goes for, and what happens to one who is hurt.
-//! `mind.rs` moves them, `arms.rs` fires for them and `aid.rs` picks up whoever falls.
+//! `mind.rs` moves them, `arms.rs` fires for them, `fall.rs` is one of them going down and `aid.rs` picks them up.
 //!
 //! An enemy knows one soldier: `run.player`. While one is after a squadmate that squadmate stands in the player's place
 //! (`stand_in`), so whatever finds, chases and strikes the player does the same to them, by the same rules.
 
+use crate::Command;
 use crate::armory::Loadout;
 use crate::maths::{Random, hypot, max, min, mix};
 use crate::parts::{Action, Enemy, Player, Status, Trace};
 use crate::run::Run;
 use crate::tables::Kind;
-use crate::{Command, Event};
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use rules::recovery::Recovery;
@@ -18,6 +18,7 @@ use rules::recovery::Recovery;
 mod aid;
 mod arms;
 mod company;
+mod fall;
 mod mind;
 mod state;
 
@@ -158,6 +159,8 @@ pub struct Squad {
     owners: [usize; MOST + 1],
     /// What several commanders on one mission have besides.
     company: Option<Company>,
+    /// An army fights beside them, which sees to whoever is down: the mission goes on with none of them standing.
+    backed: bool,
     /// Revives the squad has left, and how many the mission gave.
     charges: u32,
     given: u32,
@@ -187,6 +190,11 @@ impl Squad {
     /// No revive is left: whoever is down stays down.
     const fn last_stand(&self) -> bool {
         self.charges == 0
+    }
+
+    #[cfg(test)]
+    pub(crate) const fn left(&self) -> u32 {
+        self.charges
     }
 }
 
@@ -236,6 +244,7 @@ impl Run {
             out: false,
             owners: [0; MOST + 1],
             company: None,
+            backed: false,
             charges,
             given: charges,
             stand_in: None,
@@ -277,6 +286,11 @@ impl Run {
     /// Whether a soldier on their feet is within `far` metres of a place.
     pub(crate) fn guarded(&self, x: f64, z: f64, far: f64) -> bool {
         self.soldiers().iter().any(|&(at, up)| up && apart(at, [x, z]) < far)
+    }
+
+    /// How many of the squad on their feet are.
+    pub(crate) fn standing_within(&self, x: f64, z: f64, far: f64) -> u8 {
+        self.soldiers().iter().map(|&(at, up)| u8::from(up && apart(at, [x, z]) < far)).sum()
     }
 
     /// Whether nobody stands or lies within `far` metres of a place that `gap` measures to.
@@ -413,44 +427,6 @@ impl Run {
         let (x, z) = (self.player.x, self.player.z);
         self.enemy_sound("flesh", x, z);
         true
-    }
-
-    /// A squadmate goes down where they stand, and lets go of whoever they were helping.
-    fn drop_mate(&mut self, at: usize) {
-        let t = self.t;
-        let Some(squad) = &mut self.squad else { return };
-        let mate = &mut squad.mates[at];
-        mate.fall = Some(Recovery::down());
-        (mate.errand, mate.action, mate.act, mate.aim) = (None, Action::Idle, 0., 0.);
-        (mate.body.vx, mate.body.vz, mate.sprint) = (0., 0., false);
-        let (slot, x, z) = (mate.slot, mate.body.x, mate.body.z);
-        squad.say(t, slot, "down");
-        self.enemy_sound("down", x, z);
-        if self.soldiers().iter().all(|(_, up)| !up) {
-            self.wipe();
-        }
-    }
-
-    /// The player's soldier is hurt to nothing: they go down, and with nobody left on their feet the mission is over.
-    pub(crate) fn drop_player(&mut self) {
-        self.blade = crate::blade::Blade::default();
-        let t = self.t;
-        match self.squad.as_mut().filter(|squad| squad.mates.iter().any(Mate::up)) {
-            Some(squad) => {
-                squad.down = Some(Recovery::down());
-                squad.say(t, squad.me, "down");
-                self.cancel_burst();
-                self.patch = None;
-                self.pose(Action::Idle);
-                (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
-            }
-            None => self.wipe(),
-        }
-    }
-
-    fn wipe(&mut self) {
-        self.dead = true;
-        self.events.push(Event::Defeat);
     }
 
     /// Whether what is happening is a squadmate's doing, for whatever is counted or shown as the player's.

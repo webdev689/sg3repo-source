@@ -1,8 +1,10 @@
-//! What the squad was sent down to do on a mission's own ground: hold a place (`hold.rs`) or sweep open country
-//! (`sortie.rs`). A run carries one at most and each keeps its script to itself. What both share is here: landing the
-//! player, E held on what it does where they stand, how it ends and what the page is told.
+//! What the squad was sent down to do on a mission's own ground: hold a place (`hold.rs`), sweep open country
+//! (`sortie.rs`) or take posts from another faction's army (`conquest.rs`). A run carries one at most and each keeps
+//! its script to itself. What they share is here: landing the player, E held on what it does where they stand, how it
+//! ends and what the page is told.
 //! What a soldier alone may do is the design's: the first time they go down, the mission is over.
 
+use crate::conquest::Conquest;
 use crate::events::Held;
 use crate::extraction::{Phase, Transmitter};
 use crate::hold::Hold;
@@ -15,12 +17,13 @@ use alloc::boxed::Box;
 /// The most Medpatches of a grade in a stack.
 pub(crate) const STACK: u32 = 3;
 /// Seconds a body lies before it is gone.
-const LIES: f64 = 12.;
+pub(crate) const LIES: f64 = 12.;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Operation {
     Hold(Hold),
     Sortie(Sortie),
+    Conquest(Conquest),
 }
 
 /// How it ended: out with the work done, done but left behind, or what the squad held lost.
@@ -77,7 +80,11 @@ impl Operation {
     /// Their first number says which kind it is.
     #[must_use]
     pub fn read(bytes: &[u8], land: &mut Land) -> Option<Self> {
-        Hold::read(bytes, land).map(Self::Hold).or_else(|| Sortie::read(bytes, land).map(Self::Sortie))
+        let sortie = |land: &mut Land| Sortie::read(bytes, land).map(Self::Sortie);
+        Hold::read(bytes, land)
+            .map(Self::Hold)
+            .or_else(|| sortie(land))
+            .or_else(|| Conquest::read(bytes, land).map(Self::Conquest))
     }
 
     /// Where the squad lands, and the way they face.
@@ -85,6 +92,7 @@ impl Operation {
         match self {
             Self::Hold(hold) => hold.landing,
             Self::Sortie(sortie) => sortie.landing,
+            Self::Conquest(conquest) => conquest.landing,
         }
     }
 
@@ -93,6 +101,7 @@ impl Operation {
         match self {
             Self::Hold(hold) => &hold.exit,
             Self::Sortie(sortie) => &sortie.exit,
+            Self::Conquest(conquest) => &conquest.exit,
         }
     }
 
@@ -100,6 +109,7 @@ impl Operation {
         match self {
             Self::Hold(hold) => &mut hold.exit,
             Self::Sortie(sortie) => &mut sortie.exit,
+            Self::Conquest(conquest) => &mut conquest.exit,
         }
     }
 
@@ -108,6 +118,7 @@ impl Operation {
         match self {
             Self::Hold(hold) => crate::hold::REVIVES[hold.level],
             Self::Sortie(sortie) => crate::sortie::REVIVES[sortie.level],
+            Self::Conquest(conquest) => crate::conquest::REVIVES[conquest.level],
         }
     }
 
@@ -115,6 +126,7 @@ impl Operation {
         match self {
             Self::Hold(hold) => hold.outcome,
             Self::Sortie(sortie) => sortie.outcome,
+            Self::Conquest(conquest) => conquest.outcome,
         }
     }
 }
@@ -219,6 +231,7 @@ impl Run {
         self.with_operation(|operation, run| match operation {
             Operation::Hold(hold) => hold.work(run, held, dt),
             Operation::Sortie(sortie) => sortie.work(run, held, dt),
+            Operation::Conquest(conquest) => conquest.work(run, held, dt),
         });
     }
 
@@ -227,6 +240,7 @@ impl Run {
             match operation {
                 Operation::Hold(hold) => hold.tick(run, dt),
                 Operation::Sortie(sortie) => sortie.tick(run, dt),
+                Operation::Conquest(conquest) => conquest.tick(run, dt),
             }
             if operation.outcome().is_some() && !run.stage.stand_down {
                 run.stage.play = false;
@@ -241,6 +255,7 @@ impl Run {
         match self.operation.as_deref() {
             Some(Operation::Hold(hold)) => hold.write(out, self),
             Some(Operation::Sortie(sortie)) => sortie.write(out, self),
+            Some(Operation::Conquest(conquest)) => conquest.write(out, self),
             None => {}
         }
     }

@@ -8,7 +8,7 @@ import type { ArmoryChoice, ArmoryState, BladeState, Foundry } from '../../../sh
 import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { MissionEnemy, Volley } from './enemies.ts';
-import type { HoldState, LandState, SortieState } from './operation.ts';
+import type { ConquestState, HoldState, LandState, SortieState } from './operation.ts';
 import type { Kits, SquadState } from './squad.ts';
 import { inputJson, missionWasm } from './missionWasm.ts';
 import type { MotorState } from './vehicles.ts';
@@ -245,6 +245,9 @@ export interface MissionState extends MotorState {
   readonly land?: LandState;
   readonly hold?: HoldState;
   readonly sortie?: SortieState;
+  readonly conquest?: ConquestState;
+  /** The worlds whose supplies the squad's side of the war has, on a mission (`supplies.rs`). */
+  readonly supplies?: readonly string[];
   /** The soldiers of a mission, the player's own among them. */
   readonly squad?: SquadState;
   /** What blasts have dug out of the open ground. */

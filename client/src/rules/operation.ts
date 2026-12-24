@@ -1,5 +1,6 @@
-// What the rules tell of a mission the player goes down to (`operation.rs`): a place to hold or open country, the way
-// out of either, and what its ground has lost.
+// What the rules tell of a mission the player goes down to (`operation.rs`): a place to hold, open country or a fight
+// for command posts, the way out of each, and what its ground has lost.
+import type { Army, MissionEnemy } from './enemies.ts';
 
 /** A gate of a place held: where it is, the way out through it, and its bars. The times are the hold's own clock. */
 export interface HoldGate {
@@ -93,6 +94,45 @@ export interface SortieState {
     readonly held: number;
     readonly seconds: number;
   } | null;
+  readonly outcome: Ending | null;
+}
+
+/** A command post: the circle it is taken in, who has it, and how far it is a side's: the squad's own at 1, the
+ *  enemy's at -1. */
+export interface ConquestPost extends Point {
+  readonly radius: number;
+  readonly holder: 'ours' | 'theirs' | null;
+  readonly hold: number;
+  /** How many soldiers of each side's army stand in it, the squad apart. */
+  readonly near: readonly [ours: number, theirs: number];
+  /** When it last changed hands. */
+  readonly changed: number | null;
+}
+/** What a side has left to send, of how many, and how far it is through the time it must hold every post to win. */
+export interface ConquestArmy {
+  readonly strength: number;
+  readonly full: number;
+  readonly sweep: number;
+}
+/** A fight for command posts (`conquest.rs`), while the run is on one. The enemy's soldiers are the run's `host`. */
+export interface ConquestState<Soldier = MissionEnemy> {
+  readonly t: number;
+  /** 0 for Easy to 4 for Grim. */
+  readonly level: number;
+  readonly ours: Army;
+  readonly theirs: Army;
+  readonly attacks: boolean;
+  readonly posts: readonly ConquestPost[];
+  readonly armies: readonly [ours: ConquestArmy, theirs: ConquestArmy];
+  /** The soldiers who fight beside the squad. */
+  readonly friends: readonly Soldier[];
+  /** Whom of the squad, by pad, one of those is on his way to or over, to bring them back. */
+  readonly medics: readonly number[];
+  /** When the field was won. */
+  readonly won: number | null;
+  readonly exit: WayOut;
+  readonly hunted: boolean;
+  readonly use: { readonly does: 'call'; readonly held: number; readonly seconds: number } | null;
   readonly outcome: Ending | null;
 }
 

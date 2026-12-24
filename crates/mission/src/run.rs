@@ -406,6 +406,7 @@ impl Run {
             after: crate::foes::siege::Quarry::Player,
             prey: 0,
             roam: None,
+            march: None,
             lost: 0.0,
             mask: 0,
             parts: if kind == Kind::Bulwark { crate::foes::BULWARK_HEALTH } else { [6.0, 6.0, 9.0] },
