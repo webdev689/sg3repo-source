@@ -18,6 +18,9 @@ Asked for the next piece of ordnance, once the Flamethrower was locked in:
   the barrel that belongs behind it, a shot that leaves down the middle of the barrel, an inventory picture of its own,
   and the soldier the other players see ([[The Flamethrower Is an Ordnance Weapon, in Full Detail]]). The owner then
   had both gone over from outside, and guidelines set: [[Weapon Perspective]].
+- Both were then made smaller on the soldier, in the metal of the game's own guns, and the Lobber's aimed view was
+  drawn again: "way too large", "dont make the color shading of established weapons" and "the robber ads is incorrect",
+  the owner said, meaning third person and the Lobber.
 - Only the Ordnance Pack refills it ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
 
 It is on its own private page, and the owner has yet to say how it plays.
@@ -30,7 +33,7 @@ This is the list to check the game's Lobber against when it goes in, as the Flam
 | --- | --- | --- |
 | It arrives | The delivery link draws it in the air, and it turns there until it is taken | The link |
 | In the hand | The Gatling's own hands and grip on a new gun, every long edge running to the reticle: a fat six-round drum with the brass heads of its rounds facing the player, a steel strap over it, a ribbed sleeve and a short, wide barrel with an amber ring and a copper lip. The drum's hub counts the rounds left, and a small screen on top reads the distance to what the player is looking at, in cyan. It turns red when that is too near for the grenade to go off on contact | |
-| Aiming | A ladder sight stands up around the reticle, with rungs for 10, 20, 30 and 40 metres. The rung for the distance looked at lights up, and a cyan bead shows where the grenade will come down. The player raises the bead onto the target | |
+| Aiming | The gun comes to the middle of the screen, seen from straight behind as the rifles are: a dark frame with the distance let into its top, the drum bulging out on either side, and the arm low on the left. A ladder sight stands up from it around the reticle, with rungs for 10, 20, 30 and 40 metres. The rung for the distance looked at lights up, and a cyan bead shows where the grenade will come down. The player raises the bead onto the target | |
 | It fires | A flash behind the muzzle and a round puff of grey smoke. The gun kicks up and back and settles. The round that was fired goes dark, then the drum turns a sixth and brings the next one up | A deep, hollow thump, then the drum's ratchet |
 | In the air | A copper-nosed grenade with an amber band, spinning as it flies. It falls in an arc the eye can follow, with a thin smoke trail | |
 | It goes off | A white flash, a ball of fire, black smoke, and dirt and stone thrown up and out that fall and lie there. The blast lights the ground, the walls, the enemies and the gun, and shakes the view the nearer it is | A heavy crack and a rumble, later and duller from far off |
@@ -42,7 +45,7 @@ This is the list to check the game's Lobber against when it goes in, as the Flam
 | The last round | The drum changes by itself if there is a spare | |
 | Nothing left | The trigger clicks, and the player is told to refill or to call the Ordnance Pack | A click |
 | In the inventory and the weapon panel | The gun from its side in the game's own frame, 128 by 56, and a small one of 64 by 28 drawn for its size. The panel shows six rounds, the spare drums, the pack's refills and the fuse | |
-| Seen by the others | The player's own soldier holds it from all eight sides, on the Gatling's grips: at rest, at the hip, at the shoulder, walking, running, firing, and changing the drum standing or walking, with the drum in his hand. The gun tilts up and down with where he aims. The flash is in the middle of the muzzle he holds, and the grenade leaves on down the barrel | |
+| Seen by the others | The player's own soldier holds it from all eight sides, on the Gatling's grips, the size of a rifle and in the rifles' dark steel: at rest, at the hip, at the shoulder, walking, running, firing, and changing the drum standing or walking, with the drum in his hand. The gun tilts up and down with where he aims. The flash is in the middle of the muzzle he holds, and the grenade leaves on down the barrel | |
 
 At night the blast lights the whole yard. It holds in slow motion. With the shaking and flashing turned down the view
 stays still, the flash is halved and the muzzle's light is left out.
