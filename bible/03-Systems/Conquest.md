@@ -1,6 +1,6 @@
 ---
 type: system
-status: planned
+status: live
 code:
   - crates/mission/src/conquest.rs
   - crates/mission/src/conquest

@@ -9,7 +9,7 @@ import { KIT, shellAt } from './shellForTests.ts';
 const { Expedition } = await import('./expedition.ts');
 
 const planned = { at: 'briar/walled-garden', kind: 'conquest', level: 1, drop: null, day: 20_000, won: 0 } as const;
-const sides = { ours: 'Saturnian', theirs: 'Jovian', attacks: false, garrison: 'Saturnian' } as const;
+const sides = { ours: 'Saturnian', theirs: 'Jovian', attacks: false, garrison: 'ours' } as const;
 const came = { number: 3, at: planned.at, moved: -0.06, bar: 0.38, settled: undefined };
 
 test('what a mission did to its front is told once, however often the room says it, and the war is asked after', () => {

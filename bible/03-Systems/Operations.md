@@ -1,6 +1,6 @@
 ---
 type: system
-status: planned
+status: live
 code:
   - client/src/mission/operations
   - client/src/mission/render/fieldShadows.ts

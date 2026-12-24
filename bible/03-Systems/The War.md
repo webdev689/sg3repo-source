@@ -1,6 +1,6 @@
 ---
 type: system
-status: planned
+status: live
 code:
   - shared/war
   - server/accounts/war.ts

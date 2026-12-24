@@ -9,6 +9,7 @@ import type { MenuSaid } from '../platform/messages.ts';
 import { issuedPieces } from '../platform/ordnance.ts';
 import { missionSeed } from '../mission/operations/missionAt.ts';
 import type { Reported } from '../net/warLink.ts';
+import type { Sides } from '../../../shared/war/cause.ts';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import { Briefing } from './briefing.ts';
 import type { Place, Play } from './deployment.ts';
@@ -79,7 +80,11 @@ const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<
   },
 });
 
-function pad(room: Room | null = null, link: { war: Reported | null; hour: number } | null = null) {
+function pad(
+  room: Room | null = null,
+  link: { war: Reported | null; hour: number } | null = null,
+  armies: (sides: Sides) => Promise<unknown> = () => Promise.resolve(),
+) {
   const said: (BriefingSaid | null)[] = [],
     pads = { room, leader: room && ('Pilot 1' as string | null) },
     gone: [Place, MissionGround][] = [],
@@ -102,7 +107,7 @@ function pad(room: Room | null = null, link: { war: Reported | null; hour: numbe
         },
         null,
       ),
-    () => Promise.resolve(),
+    armies,
     () => 20_000,
   );
   const ask = (...asked: BriefingChoice[]) =>
@@ -339,4 +344,54 @@ test('one who joins a Company at the pads is taken to its own', () => {
   assert.equal(room.left, 1, 'their own pads are left');
   const again = said.at(-1)!;
   assert.ok('open' in again && again.open.gathered);
+});
+
+test('a fight between factions is shown once its soldiers are there, by the posts a side holds, whichever side it is', async () => {
+  const at = 'calyx/battle-reef',
+    ours: Sides = { ours: 'Jovian', theirs: 'Dorset', attacks: true, garrison: 'theirs' },
+    fight = (sides: Sides): Planned => ({ ...planned, at, kind: 'conquest', cause: { front: 4, sides } }),
+    asked: [Sides, () => void][] = [];
+  const room = new Room(),
+    armies = (sides: Sides) => new Promise<void>((loaded) => void asked.push([sides, loaded])),
+    { said, shell, briefing, ask, map } = pad(room, null, armies),
+    maps = () => said.filter((each) => each && 'map' in each).length;
+  briefing.open(shell);
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: fight(ours) });
+  ask();
+  await new Promise(setImmediate);
+  assert.deepEqual(
+    [asked.map(([sides]) => sides), maps()],
+    [[ours], 0],
+    'nobody goes down before the armies are there',
+  );
+  asked[0]![1]();
+  const { map: shown, drop } = await map();
+  assert.equal(shown.kind, 'conquest');
+  assert.equal(shown.posts.map(({ letter }) => letter).join(''), 'ABCDE');
+  const held = shown.posts.filter(({ holder }) => holder === 'ours');
+  assert.equal(held.length, 1, 'an attacker starts with one post');
+  const from = (post: { x: number; z: number }, to: { x: number; z: number }) =>
+    Math.hypot(post.x - to.x, post.z - to.z);
+  assert.ok(from(held[0]!, drop) < 80, 'they land by it');
+  assert.equal(drop.moved, 0);
+
+  // A point by the enemy's post brings them to their own nearest, and says how far that is.
+  const enemy = shown.posts.find(({ holder }) => holder === 'theirs')!,
+    spot = { x: enemy.x, z: enemy.z };
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: { ...fight(ours), drop: spot } });
+  ask();
+  const moved = said.at(-1)!;
+  assert.ok('drop' in moved && moved.drop.moved > 90 && from(held[0]!, moved.drop) < 80);
+
+  // The same place from the other side is another fight.
+  const defends: Sides = { ...ours, ours: 'Dorset', theirs: 'Jovian', attacks: false, garrison: 'ours' };
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: fight(defends) });
+  ask();
+  assert.deepEqual(asked.at(-1)![0], defends);
+  asked.at(-1)![1]();
+  assert.equal(
+    (await map()).map.posts.filter(({ holder }) => holder === 'ours').length,
+    2,
+    'a defender starts with two',
+  );
 });
