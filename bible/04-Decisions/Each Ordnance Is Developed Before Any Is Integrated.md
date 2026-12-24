@@ -26,9 +26,9 @@ The kinds are the [[Game Design]]'s.
 | --- | --- |
 | Supply drops | Field supplies, in the game |
 | Equipment drops | The Gatling and the Boost Pack, in the game. The Flamethrower, approved, and the Ordnance Pack are on their private page, and the Lobber, approved too, is on its own |
-| Airstrikes | The Kinetic strike, in the game. The Artillery Strike and the Strafing Run, both the Fletcher's, are on their private pages |
+| Airstrikes | The Kinetic strike, in the game. The Artillery Strike and the Strafing Run, both the Fletcher's, are on their private pages. So is the Tactical Beam, the third strike, which the player's own vessel fires: whether it counts here or as heavy orbital support is open ([[What the Tactical Beam Still Needs Settled]]) |
 | Vehicles | The Panther and the Meerkat's three types, on their private pages; the Panther and the Meerkat Cannon in the game too, in the intro ([[Vehicles]]) |
-| Heavy orbital support | None yet |
+| Heavy orbital support | None yet, unless the Tactical Beam is one |
 
 ## Claude's calls
 
@@ -43,6 +43,7 @@ Links: [[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full 
 [[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]],
 [[The Flamethrower Is an Ordnance Weapon, in Full Detail]], [[The Lobber Is an Ordnance Weapon, in Full Detail]],
 [[Only the Ordnance Pack Refills Ordnance Weapons]],
+[[The Tactical Beam Comes From Your Own Vessel and Follows Enemies]],
 [[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
 [[The Meerkat Comes in Three Types, One for Each Gun]], [[The Meerkat Is Slower Than the Panther and Keeps Its Size]],
 [[Vehicles Are Only Seen From Outside]], [[Vehicles Come Down From Orbit as the Meerkat Does]],

@@ -14,6 +14,7 @@ The game's own open questions are in section 7 of the [[Game Design]].
 - [[What the Meerkat Still Needs Settled]]
 - [[What the Artillery Strike Still Needs Settled]]
 - [[What the Strafing Run Still Needs Settled]]
+- [[What the Tactical Beam Still Needs Settled]]
 - [[What the Flamethrower Still Needs Settled]]
 - [[What the Lobber Still Needs Settled]]
 
