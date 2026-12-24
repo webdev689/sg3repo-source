@@ -124,7 +124,8 @@ fn the_crew_mend_the_hull_after_a_quiet_moment_and_only_so_far() {
     assert!((run.player.hp - hurt).abs() < 1e-9);
     ride(&mut run, 30.);
     assert!((run.player.hp - PATCHED).abs() < 1e-6);
-    assert!((run.vehicles[0].hp - PATCHED).abs() < 1e-6, "one hull, one number");
+    let share = run.vehicles[0].hp / Frame::Panther.hull();
+    assert!((share - PATCHED / 100.).abs() < 1e-6, "one hull, one share");
 }
 
 #[test]

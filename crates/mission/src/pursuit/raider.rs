@@ -15,7 +15,7 @@ use alloc::vec::Vec;
 const WARN: f64 = 0.95;
 const BURST: u32 = 6;
 const BEAT: f64 = 0.14;
-const SCRATCH: f64 = 1.9;
+const SCRATCH: f64 = 1.6;
 const REST: f64 = 2.3;
 /// What puts its gunner off during the warning.
 const FLINCH: f64 = 25.;
@@ -83,6 +83,8 @@ pub(crate) struct Raider {
     bursts: u32,
     taken: f64,
     phase: usize,
+    /// Its open breech has been called out.
+    called: bool,
     /// Where its last round went.
     tracer: Option<[f64; 3]>,
 }
@@ -105,6 +107,7 @@ impl Raider {
             bursts: 0,
             taken: 0.,
             phase: 0,
+            called: false,
             tracer: None,
         }
     }
@@ -113,6 +116,11 @@ impl Raider {
         self.duty = duty;
         self.age = 0.;
         self.taken = 0.;
+    }
+
+    /// A tank's breech is open and nobody has called it out yet. Asking counts as calling it.
+    pub(crate) fn first_opening(&mut self) -> bool {
+        self.duty == Duty::Open && !core::mem::replace(&mut self.called, true)
     }
 
     fn warning(&self) -> f64 {
