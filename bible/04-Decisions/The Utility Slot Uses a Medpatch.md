@@ -23,6 +23,6 @@ room heals the soldier with it ([[Utilities and Throwables Have Three Grades]]).
 | It rises over a drawn Honorblade too, and the blade comes back up after it; only a strike, a draw or a sheathe under way is finished first | The owner's report on 24 December: "you cant heal with the melee out". |
 | A reload in hand is finished first: the key does nothing until then | Both hold both hands; the patch used to heal while the reload went on. |
 | At full health on a deployment, the key still opens the utility's inspection | Nothing to heal, and ChatGPT's inspection stays reachable from the slot. |
-| The slot carries the Medpatch alone for now. The Ammo Crate's and the Repair Tool's rules are in, but nothing in the campaign stocks a crate or offers a damaged machine yet | Their stock and targets are the room's still to come. |
+| The slot carries the Medpatch, and the Repair Tool while the player has one ([[The Intro's Finale]]). The Ammo Crate's rules are in, but nothing in the campaign stocks a crate yet | A crate's stock is the room's still to come. |
 
 Related: [[The Armory and the Honorblade]]

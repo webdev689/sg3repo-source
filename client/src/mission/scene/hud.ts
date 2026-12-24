@@ -1,4 +1,6 @@
 import { recorder } from './recorder.ts';
+import { yardGuide } from '../repairs.ts';
+import { rideHud } from './rideHud.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
 import { fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
@@ -78,13 +80,14 @@ function mark(x: number, y: number, z: number, open: boolean, color = red) {
 export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orbitalsOpen), ordersOpen = false) {
   const phase = rescueStep(run);
   if (phase) return rescueHud(phase);
+  if (run.pursuit) return rideHud(run.pursuit);
   const { step: s, age: t, p } = run;
   const defended = s === 'pad' && relayGuard(run.host);
   // The walkable deck shares Sol Court's controls and Signal plates in HomeRoute.
   if (stageOf(s).screen === 'hub') return;
   const activeFrag = run.action === 'frag' || (run.frag && run.frag.age < fragClock.fuse);
   const state = weaponState();
-  const collecting = run.support?.crate?.near;
+  const collecting = run.support?.crate?.near && !(run.utility?.item.kind === 'repairTool' && run.utility.held);
   if (run.utilityConfirmation) drawUtilityEffect(ctx, edge, run, run.utilityConfirmation, prefs);
   const { pending, current, ready, waypoints, live, boss } = navigation(run, target, !!profile.drill);
   const meter = s === 'boss' && boss;
@@ -125,6 +128,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   // Nothing below can be done by a soldier who has fallen.
   if (run.dead) return;
   const missionPrompt = missionOf(run) && (squadHint(run, use) ?? missionHint(run, use));
+  const yard = s === 'repair' ? yardGuide(run, touchMode, padMode) : undefined;
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
   const climb = run.p.motion?.ledge !== 0 && obstacle;
@@ -203,6 +207,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   else if (s === 'search' && run.rack && p.z <= briefingZ.intake) {
     const prompt = intakeHint(run, touchMode, padMode);
     if (prompt && !run.note) hint(prompt);
+  } else if (yard?.prompt) {
+    hint(yard.prompt, yard);
   } else if (ready)
     hint(
       use +
@@ -212,7 +218,6 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
             search: 'Take ' + (run.armory?.weapon ?? Arms.guns[profile.starter as Gun]?.name ?? 'weapon'),
             heavy: 'Equip Gatling',
             pad: 'Activate transmat',
-            extract: 'Return to vessel',
           } as Partial<Record<Step, string>>
         )[s],
     );

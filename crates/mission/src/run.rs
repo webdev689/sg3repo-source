@@ -44,6 +44,13 @@ pub struct Run {
     pub(crate) squad: Option<alloc::boxed::Box<crate::squad::Squad>>,
     /// Which commander the player is, where several are on a mission: their seat, or 0.
     pub(crate) seat: usize,
+    /// The vehicles on the field, and the running fight the player is in from the turret of one.
+    pub vehicles: Vec<crate::vehicle::Vehicle>,
+    pub pursuit: Option<alloc::boxed::Box<crate::pursuit::Pursuit>>,
+    /// The soldiers on the player's side.
+    pub allies: Vec<crate::allies::Ally>,
+    /// The Repair Tool, once the player carries one.
+    pub tool: Option<crate::repairs::Carried>,
     pub profile: Profile,
     /// The shell's `saved`: the last file saved, normalized, which the crossing resumes. Practice never touches it.
     pub saved: Option<Profile>,
@@ -194,6 +201,10 @@ impl Run {
             operation: None,
             squad: None,
             seat: 0,
+            vehicles: Vec::new(),
+            pursuit: None,
+            allies: Vec::new(),
+            tool: None,
             paused: false,
             marks: Vec::new(),
             discharge: None,

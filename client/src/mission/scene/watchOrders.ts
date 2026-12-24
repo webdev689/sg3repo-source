@@ -9,6 +9,7 @@ import { near, padMode, profile, run, touchMode } from './frame.ts';
 import { passage, routeLength } from './passage.ts';
 import { launchZ, powerExit, relayGuard, rifleZ, ringZ, transmatGuide, transit } from './guidance.ts';
 import { lostTeam } from './shared.ts';
+import { yardGuide } from '../repairs.ts';
 
 type Point = [number, number];
 export type Stop = {
@@ -219,6 +220,10 @@ function missionOrders(tracked: number): Orders {
       'Cross the central chamber.',
       'Follow the exit lights.',
     );
+  if (step === 'repair') {
+    const { order, stop: at, action, hint } = yardGuide(run, touchMode, padMode);
+    return one(order, at.x, at.z, at.title, at.hint, action, hint);
+  }
   const guide = transmatGuide(run, touchMode, padMode);
   return one(
     guide.order,

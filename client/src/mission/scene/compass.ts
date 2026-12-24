@@ -12,6 +12,7 @@ import { squadPins } from './squadHud.ts';
 import { launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transit } from './guidance.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { passage, routeLength, transitTurn } from './passage.ts';
+import { yardGuide } from '../repairs.ts';
 
 export interface Waypoint {
   bearing: number;
@@ -95,7 +96,10 @@ export function navigation(run: Run, target = -1, drill = false) {
   } else if (s === 'vault') add(0, -55);
   else if (s === 'boss' && boss) threat(boss, 'boss');
   else if (s === 'strafe') add(0, ringZ);
-  else if (s === 'extract' || s === 'siege' || (s === 'pad' && complete && !relayGuard(run.host))) {
+  else if (s === 'repair') {
+    const { stop } = yardGuide(run, false, false);
+    add(stop.x, stop.z);
+  } else if (s === 'siege' || (s === 'pad' && complete && !relayGuard(run.host))) {
     ready = s !== 'siege' && distance(0, ringZ) < ringRadius(s);
     add(0, ringZ);
   } else if (pending.length && (s === 'pad' || s === 'breach' || s === 'survivors')) {

@@ -36,6 +36,8 @@ sounds and measures the same on any machine, in about two minutes for all of the
 - **siege**: the relays under fire, with soldiers falling near and far, and the armour and Fletcher coming in, 40 s.
 - **voices**: Venn by radio over a fight, a teammate's recorder in the quiet, and Venn aboard, 34 s.
 - **homeward**: the flight, the vessel, Sol Court on foot and the deck again, 64 s.
+- **yard**, **chase**, **axis**: the intro's finale ([[The Intro's Finale]]): the Repair Tool and the Panther mended,
+  24 s; the road with its motors, a burst traded, a wreck and the Meerkat, 46 s; and the whole film of the Axis, 52 s.
 - **brink**: close to death among the Lattice, with the steps, close rounds, heartbeat and fall the client hears from
   the run's own state (`game/momentTrack.ts`), 18 s.
 - **lattice**: a Husk, a Skitterling and then a pack coming, calling, attacking, hurt and dying, 27 s.

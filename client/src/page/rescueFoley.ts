@@ -1,7 +1,7 @@
 // Dry prints for the opening bay, the owner's recordings laid in where a real thing sounds. All cue points are local
 // to the authoritative pose clock. A late join can start inside a gesture without scheduling a second impact. Keep
 // the seed and sample rate device independent.
-import type { RescueSound } from '../platform/messages.ts';
+import type { RescueSound } from '../platform/soundSaid.ts';
 import { type Clip, lay as layClip } from './clips.ts';
 
 export const rescueRate = 24000;

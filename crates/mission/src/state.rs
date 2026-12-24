@@ -271,6 +271,14 @@ impl Run {
         }
         self.write_operation(out);
         self.write_squad(out);
+        self.write_vehicles(out);
+        self.write_allies(out);
+        if let Some(pursuit) = &self.pursuit {
+            pursuit.write(out);
+        }
+        if self.tool.is_some() {
+            out.flag("tool", true);
+        }
         out.number("t", self.t);
         out.number("age", self.age);
         out.number("furthestZ", self.furthest_z);

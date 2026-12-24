@@ -193,7 +193,7 @@ impl Run {
         for (dx, dz) in STANCE {
             highest = max(highest, self.cover_at(x + dx, z + dz));
         }
-        highest
+        max(highest, self.hull_at(x, z, RADIUS))
     }
 
     /// One boot can still rest on the lip while the centre of the stance is over open ground.

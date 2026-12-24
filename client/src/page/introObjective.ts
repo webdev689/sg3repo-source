@@ -99,7 +99,15 @@ export function pauseObjective(run: Paused): readonly [string, string] {
       'Return to the ring',
       'Fletcher has the riflemen. Move back to the platform and wait for the ring to light.',
     ],
-    extract: ['Step into the ring', 'Move to the center of the platform and key the transmat.'],
+    chase: [
+      'Hold off the Panthers',
+      'Dorset is chasing you to the second ring. Shoot low, and stop the ones that take aim first.',
+    ],
+    tank: [
+      'Destroy the Meerkat',
+      'Its armor is closed until it fires. Shoot the open breech while the crew loads the next shell.',
+    ],
+    axis: ['Reach the second ring', 'Your commander has the ring charging.'],
     boarding: ['Report to the bridge', 'Your commander is waiting aboard ' + vessel + '.'],
     meeting: [
       run.vesselName ? 'Debrief Search Four' : 'Report to Venn',

@@ -1,0 +1,229 @@
+// A vehicle as the rules last posed it: its hull and running gear on the ground, its lamps, the dust it raises, what
+// its damage gives off and the wreck it leaves. Any mission's scene draws its vehicles through this.
+import type { RaiderState, VehicleState } from '../../rules/vehicles.ts';
+import { cl, cos, max, min, mix, PI, sin, sm, type V } from '../field/kit.ts';
+import { mountMeerkat } from '../field/meerkatRig.ts';
+import { wisp } from '../field/paint.ts';
+import { hubs } from '../field/pantherDrive.ts';
+import { move } from '../field/pantherRig.ts';
+import type { G, Point } from '../render/g.ts';
+import { motors } from './motorPool.ts';
+import { mountPanther } from './pantherMount.ts';
+import { shatter } from './wreckFire.ts';
+
+export type Floor = (x: number, z: number) => number;
+
+/** Dorset's sand and amber, the player's side in cold grey, and what fire leaves. */
+const DORSET: Point = [1.36, 1.14, 0.9];
+const OURS: Point = [0.98, 1.02, 0.98];
+const SCORCHED: Point = [0.5, 0.42, 0.39];
+
+/** A place across, up and back from a vehicle's middle, turned with it. */
+function beside(car: Pick<VehicleState, 'x' | 'z' | 'yaw'>, across: number, back: number): [number, number] {
+  return [car.x + across * cos(car.yaw) - back * sin(car.yaw), car.z + across * sin(car.yaw) + back * cos(car.yaw)];
+}
+
+/** The way a front wheel is turned at this speed, as the driveline turns it (`drive.rs`). */
+export const lock = (car: Pick<VehicleState, 'steer' | 'speed'>) =>
+  (car.steer * 0.48) / (1 + 0.00272 * car.speed * car.speed);
+
+function dust(g: G, car: VehicleState, t: number, floor: Floor) {
+  const pace = Math.abs(car.speed);
+  const tracks = car.frame === 'meerkat';
+  const force = cl((pace - 1.5) / 11) * (tracks ? 1.35 : 1) + 0.9 * car.skid;
+  if (force < 0.04) return;
+  const [half, tail] = tracks ? [0.86, 1.7] : [1.12, 2.1];
+  const n = tracks ? 26 : 22;
+  for (let j = 0; j < n; j++) {
+    const p = (t * 0.94 + j / n + car.id * 0.37) % 1;
+    const side = j % 2 ? 1 : -1;
+    // A puff stays where the wheel left it: the vehicle is that much farther on.
+    const back = tail + car.speed * p * 0.95;
+    const [x, z] = beside(car, side * (half + p * 1.5 + 0.24 * sin(j * 5.1)), back);
+    const w = (0.5 + p * 1.9) * force * sm((1 - p) * 2.1);
+    if (w < 0.05) continue;
+    g.sprite(wisp(5), x, floor(x, z) + 0.03 + p * 0.4, z, w * 1.6, w * 0.62);
+  }
+}
+
+/** What a beaten hull gives off before it goes: thin smoke at first, then black smoke and flame from its deck. */
+function ailing(g: G, car: VehicleState, deck: Point, t: number, steady: boolean) {
+  const hurt = 1 - car.hp / car.full;
+  if (hurt < 0.34) return;
+  const heavy = sm((hurt - 0.34) / 0.5);
+  for (let j = 0; j < 9; j++) {
+    const p = (t * 0.7 + j / 9) % 1;
+    const back = car.speed * p * 0.62;
+    const [dx, dz] = [-sin(car.yaw) * back, cos(car.yaw) * back];
+    const r = mix(0.5, 1.7, heavy) * (0.4 + 1.5 * p) * sm((1 - p) * 2.6);
+    const rise = p * mix(1.6, 3.4, heavy);
+    g.sprite(wisp(heavy > 0.45 ? 4 : 1), deck[0] + dx + 0.3 * sin(j * 2.4), deck[1] + rise, deck[2] + dz, r * 1.2, r);
+  }
+  if (heavy < 0.5) return;
+  for (let i = 0; i < 4; i++) {
+    const p = (t * 1.9 + i * 0.27) % 1;
+    const r = (1 - p) * 0.5 * heavy;
+    const [x, z] = [deck[0] + 0.42 * sin(i * 2.4) - sin(car.yaw) * p * 0.7, deck[2] + 0.42 * cos(i * 2.4)];
+    g.tri([x - r * 0.4, deck[1], z], [x + r * 0.4, deck[1], z + 0.1], [x, deck[1] + 0.3 + p * 1.2, z], '#ffb04a');
+    g.glow(x, deck[1] + 0.3 + p * 0.4, z, 1.5 * r, '#ff5924', steady ? 0.4 : 0.9);
+  }
+}
+
+/** A whip aerial with Dorset's pennant on it, streaming with the speed. */
+function pennant(g: G, foot: Point, car: VehicleState, t: number, steady: boolean) {
+  const lean = cl(Math.abs(car.speed) / 20) * 0.5;
+  const top: V = [foot[0] - sin(car.yaw) * lean, foot[1] + 1.75, foot[2] + cos(car.yaw) * lean];
+  g.rod(foot, top, 0.018, '#221d1b', 4);
+  let last: readonly [V, V] = [
+    [top[0], top[1], top[2]],
+    [top[0], top[1] - 0.42, top[2]],
+  ];
+  for (let i = 1; i <= 4; i++) {
+    const wave = steady ? 0 : sin(t * 13 - i * 1.4 + car.id) * 0.09 * i;
+    const x = top[0] - sin(car.yaw) * 0.3 * i + cos(car.yaw) * wave,
+      z = top[2] + cos(car.yaw) * 0.3 * i + sin(car.yaw) * wave;
+    const [high, low] = [top[1] - i * 0.03, top[1] - 0.42 + i * 0.068];
+    const next: readonly [V, V] = [
+      [x, high, z],
+      [x, low, z],
+    ];
+    g.quad(last[0], next[0], next[1], last[1], i === 2 ? '#2a2224' : '#e2963a');
+    last = next;
+  }
+}
+
+/** A round leaving the barrel: seconds since it did, and how big a gun. */
+function flash(g: G, at: Point, way: Point, age: number, size: number, steady: boolean) {
+  if (age < 0 || age > 0.075) return;
+  const e = 1 - age / 0.075;
+  const tip = (d: number, u: number): V => [at[0] + way[0] * d, at[1] + way[1] * d + u, at[2] + way[2] * d];
+  g.glow(...tip(0.2 * size, 0), 1.5 * size * e, '#ffb863', steady ? 0.7 : 1.7);
+  g.glow(...tip(0.1 * size, 0), 0.6 * size * e, '#fff1c9', steady ? 0.8 : 2);
+  if (steady) return;
+  g.tri(tip(0, 0.09 * size), tip(0, -0.09 * size), tip(1.3 * size * e, 0), '#ffe3a0');
+  g.tri(tip(0.2 * size, 0.4 * size * e), tip(0.1 * size, 0), tip(0.45 * size, 0), '#ffa94d');
+  g.tri(tip(0.2 * size, -0.36 * size * e), tip(0.1 * size, 0), tip(0.45 * size, 0), '#ffa94d');
+}
+
+/** Draws one vehicle at the mission's time `t` over `floor`. A raider also shows what it is about to do. `coat` is a
+ *  colour in place of its side's. */
+export function drawVehicle(
+  g: G,
+  car: VehicleState,
+  t: number,
+  steady: boolean,
+  floor: Floor,
+  raider?: Pick<RaiderState, 'duty' | 'charge'>,
+  coat?: Point,
+) {
+  const dead = car.wrecked !== null;
+  const age = dead ? t - car.wrecked : -1;
+  const lit = car.struck !== null && !dead ? 0.55 * cl(1 - (t - car.struck) / 0.11) : 0;
+  const paint = coat ?? (car.side ? DORSET : OURS);
+  // A beaten hull is blackened as far as it is beaten, so a repair can be seen to clean it.
+  const burnt = dead ? sm(age * 3) : 0.5 * cl(1 - car.hp / car.full);
+  const tint = paint.map((v, i) => mix(v, SCORCHED[i]!, burnt) * (1 + lit)) as unknown as Point;
+  const shot = car.turret.fired === null ? 9 : t - car.turret.fired;
+  const warm = raider?.duty === 'warn' ? raider.charge : raider?.duty === 'fire' ? 1 : 0;
+  if (car.frame === 'meerkat') {
+    const kick = shot < 0.05 ? shot / 0.05 : sm(1 - (shot - 0.05) / 0.85);
+    const mount = mountMeerkat(g, motors.meerkat, {
+      ...car,
+      turret: car.turret.yaw - car.yaw,
+      gun: car.turret.pitch,
+      kick: dead ? 0 : kick,
+      tint,
+      wrecked: dead,
+    });
+    if (dead) {
+      shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor);
+      return mount;
+    }
+    const way: Point = [-mount.gun[2][0], -mount.gun[2][1], -mount.gun[2][2]];
+    flash(g, mount.muzzle, way, shot, 2.6, steady);
+    dust(g, car, t, floor);
+    ailing(g, car, mount.hull(0, 1.32, 1.1), t, steady);
+    if (car.running)
+      for (const s of [-1, 1]) {
+        g.glow(...mount.hull(0.74 * s, 0.86, -1.72), 0.9, '#ffb45c', 0.9);
+        g.glow(...mount.hull(0.8 * s, 0.8, 1.72), 0.4, '#ff2d15', 0.6 + car.braking);
+      }
+    const eye = move(mount.gun, [0.3, 0.16, -0.3], mount.joint);
+    if (warm > 0) {
+      g.glow(...eye, 0.5 + 1.4 * warm, '#ff4326', 0.8 + 1.4 * warm);
+      g.glow(...mount.muzzle, 0.3 + 1.1 * warm, '#ffb04e', warm * (steady ? 0.9 : 1.2 + 0.4 * sin(t * 40)));
+    } else g.glow(...eye, 0.42, '#ff532a', 0.9);
+    if (raider?.duty === 'open') {
+      // The breech stands open behind the mantlet, still hot, with its gas pouring out.
+      const beat = steady ? 0.8 : 0.7 + 0.3 * sin(t * 17);
+      for (const s of [-1, 1]) {
+        const vent = move(mount.gun, [0.36 * s, 0.16, 0.06], mount.joint);
+        g.glow(...vent, 1.25, '#ff8a2c', 1.5 * beat);
+        g.glow(...vent, 0.5, '#fff0b8', 1.7 * beat);
+        for (let j = 0; j < 4; j++) {
+          const p = (t * 1.7 + j / 4 + (s > 0 ? 0.12 : 0)) % 1;
+          const w = (0.24 + p * 0.9) * sm((1 - p) * 3);
+          g.sprite(wisp(3), vent[0] + s * p * 0.5 * cos(car.yaw), vent[1] + p * 1.3, vent[2], w * 1.2, w);
+        }
+      }
+    }
+    return mount;
+  }
+  const settle = dead ? sm(age / 0.6) : 0;
+  const hop = dead ? 0.3 * sin(min(PI, age * 8)) * Math.exp(-age * 2) : 0;
+  const turn = lock(car);
+  const mount = mountPanther(
+    g,
+    motors.panther,
+    {
+      x: car.x,
+      y: car.y + hop - 0.11 * settle,
+      z: car.z,
+      yaw: car.yaw,
+      pitch: car.pitch - (dead ? 0.03 * settle : 0),
+      roll: car.roll + (dead ? (car.id % 2 ? 0.06 : -0.06) * settle : 0),
+      gunYaw: car.turret.yaw - car.yaw + (dead ? (car.id % 2 ? 1 : -0.8) * sm(age / 0.8) : 0),
+      gunPitch: mix(car.turret.pitch, car.id % 2 ? 0.5 : -0.12, settle),
+      sag: 0.16 * settle,
+      loose: dead,
+      tint,
+    },
+    (i) => {
+      const [, u, w] = hubs[i]!;
+      const [x, z] = beside(car, u, w);
+      return { x, z, steer: w < 0 ? turn : 0, travel: u < 0 ? car.left : car.right };
+    },
+    floor,
+  );
+  if (dead) {
+    shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor);
+    return { ...mount, muzzle: mount.joint };
+  }
+  const muzzle = move(mount.gun, [0, 0, -1.62], mount.joint);
+  const way: Point = [-mount.gun[2][0], -mount.gun[2][1], -mount.gun[2][2]];
+  // The gunner looks along their own barrels, so their flash is kept off the target.
+  flash(g, muzzle, way, shot, car.side ? 1 : 0.55, steady);
+  dust(g, car, t, floor);
+  ailing(g, car, mount.hull(0, 1.72, 1.9), t, steady);
+  if (car.side) pennant(g, mount.hull(-0.98, 1.86, 2.1), car, t, steady);
+  if (car.running) {
+    const beam = car.side ? '#ffc073' : '#cfe6ee';
+    for (const s of [-1, 1]) {
+      const head = mount.hull(0.953 * s, 1.14, -2.676);
+      g.glow(...head, 1.3, beam, car.side ? 0.95 : 0.5);
+      g.glow(...head, 0.5, car.side ? '#ffe2ac' : '#ffffff', car.side ? 1.14 : 0.8);
+      g.glow(...mount.hull(0.927 * s, 1.184, 2.535), 0.62 + car.braking * 0.7, '#ff2d15', 0.6 + car.braking);
+    }
+  }
+  if (car.side) {
+    const eye = move(mount.gun, [0.19, 0.12, -0.52], mount.joint);
+    g.glow(...eye, 0.7 + 1.5 * warm, '#ff4326', 1 + 1.3 * warm);
+    if (warm > 0) g.glow(...muzzle, 0.2 + 0.7 * warm, '#ffc06a', warm * 1.3);
+  } else if (car.turret.heat > 0.3) {
+    // The player's own barrels glow as they near their limit.
+    const heat = cl((car.turret.heat - 0.3) / 0.7);
+    for (const d of [0.5, 0.95, 1.4])
+      g.glow(...move(mount.gun, [0, 0, -d], mount.joint), 0.26 + 0.2 * heat, '#ff6a2c', heat * max(0.35, d / 1.4));
+  }
+  return { ...mount, muzzle };
+}

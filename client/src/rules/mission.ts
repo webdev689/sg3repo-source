@@ -11,6 +11,7 @@ import type { MissionEnemy, Volley } from './enemies.ts';
 import type { HoldState, LandState, SortieState } from './operation.ts';
 import type { Kits, SquadState } from './squad.ts';
 import { inputJson, missionWasm } from './missionWasm.ts';
+import type { MotorState } from './vehicles.ts';
 
 /** A step of the mission, in the order the rules list them. */
 export type Step =
@@ -38,7 +39,10 @@ export type Step =
   | 'pad'
   | 'siege'
   | 'strafe'
-  | 'extract'
+  | 'repair'
+  | 'chase'
+  | 'tank'
+  | 'axis'
   | 'transit'
   | 'commission'
   | 'boarding'
@@ -231,7 +235,7 @@ export interface RescueState {
   readonly age: number;
 }
 
-export interface MissionState {
+export interface MissionState extends MotorState {
   readonly land?: LandState;
   readonly hold?: HoldState;
   readonly sortie?: SortieState;

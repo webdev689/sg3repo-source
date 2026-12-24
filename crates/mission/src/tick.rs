@@ -55,11 +55,20 @@ impl Run {
             return;
         }
         self.settle(dt);
+        if self.stage.mounted {
+            self.ride(held, dt);
+            if !self.dead {
+                self.script_end(step, t, prev);
+            }
+            return;
+        }
         let held = &self.burdened(held);
         if !self.rescue_locked() {
             self.motion(dt, held);
         }
         self.work_operation(held.interact, dt);
+        self.mend(held);
+        self.allies_act(dt);
         self.rescue_tick(held.interact);
         if self.rescuing() {
             return;

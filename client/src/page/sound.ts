@@ -51,6 +51,7 @@ export type Scored = Pick<
   | 'cue'
   | 'fx'
   | 'survey'
+  | 'held'
   | 'panthers'
   | 'rescue'
   | 'aftermath'
@@ -165,6 +166,9 @@ export class SoundHost {
           break;
         case 'survey':
           this.score.survey(command.cues);
+          break;
+        case 'held':
+          this.score.held(command.sounds);
           break;
         case 'panthers':
           this.score.panthers(command.offset, command.pan, command.rear);

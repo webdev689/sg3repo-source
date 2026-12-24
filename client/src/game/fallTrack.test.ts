@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { FallSound } from '../platform/messages.ts';
+import type { FallSound } from '../platform/soundSaid.ts';
 import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState } from '../rules/mission.ts';
 import { FallTrack } from './fallTrack.ts';

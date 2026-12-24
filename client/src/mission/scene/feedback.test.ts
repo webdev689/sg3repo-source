@@ -249,14 +249,12 @@ test('the marksman threatens only his line, a long burst counts its last three a
   assert.equal(swipes(player, [{ ...blade, z: -63 }], () => false).length, 0);
 });
 
-test('Fletcher hands off to the boarding radius, distinct from the larger charging circle', () => {
+test('Fletcher hands off to the inner ring, distinct from the larger charging circle', () => {
   assert.equal(ringZ, -101);
   assert.equal(ringRadius('pad'), 3.45);
-  for (const step of ['strafe', 'extract'] as const) assert.equal(ringRadius(step), 2.38);
+  assert.equal(ringRadius('strafe'), 2.38);
   assert.equal(ringOrder('strafe', 2.38), 'Return to the ring');
   assert.equal(ringOrder('strafe', 2.37), 'Hold at the ring');
-  assert.equal(ringOrder('extract', 2.38), 'Step into the ring');
-  assert.equal(ringOrder('extract', 2.37), 'Board Iron Vow');
   assert.deepEqual(fieldClock('siege', 0), { progress: 0, seconds: '23' });
   assert.deepEqual(fieldClock('siege', 10), { progress: 10 / 23, seconds: '13' });
   assert.deepEqual(fieldClock('strafe', 0), { progress: 0, seconds: '6.3' });

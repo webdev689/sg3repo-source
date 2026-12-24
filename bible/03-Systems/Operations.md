@@ -248,7 +248,7 @@ opening's rooms.
 - Timed on a software GPU only, where a city street at 540 by 338 takes about 4 s to draw and the wall 6 s. The page's
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Buildings have no insides, but for the receiving bay.
-- Vehicles need a plan of the ground as soldiers and creatures have.
+- A vehicle ([[Vehicles]]) needs a plan of the ground as soldiers and creatures have.
 
 ## Where the city's ideas come from
 

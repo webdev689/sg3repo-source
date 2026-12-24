@@ -143,9 +143,10 @@ impl Run {
 
     /// The controlled soldier's slot, as the page's field HUD reads it, and the heal it confirmed.
     pub(crate) fn write_utility(&self, out: &mut Writer<'_>) {
+        let taken = self.write_tool(out);
         let bins = &self.profile.haul.field.medkit;
         let stock = bins.iter().sum::<u32>();
-        if stock > 0 || self.patch.is_some() {
+        if !taken && (stock > 0 || self.patch.is_some()) {
             out.open("utility", "{");
             out.flag("held", self.patch.is_some());
             out.whole("stock", stock);

@@ -220,6 +220,7 @@ impl Run {
     /// soldier's radius so a diagonal step cannot put a shoulder through a panel.
     pub(crate) fn apron_blocked(&self, x: f64, z: f64, radius: f64) -> bool {
         self.damage.rails().any(|b| b.z < -85. && (x - b.x).abs() < b.wx + radius && (z - b.z).abs() < b.wz + radius)
+            || self.vehicles.iter().any(|car| car.covers(x, z, radius))
     }
 
     /// Vertical cover at the sample, measured from grade. A moving body samples its own footprint.

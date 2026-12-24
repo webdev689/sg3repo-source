@@ -149,7 +149,7 @@ impl Run {
         self.damage.nearest(from, ray, wall.unwrap_or(end)).map(|(_, t)| t).or(wall)
     }
 
-    fn rifle_sight(&self, from: [f64; 3], to: [f64; 3]) -> bool {
+    pub(crate) fn rifle_sight(&self, from: [f64; 3], to: [f64; 3]) -> bool {
         self.field_hit(from, delta(from, to), 1.).is_none()
     }
 

@@ -121,7 +121,8 @@ without naming the uncreated commander.
 | Intake | Blast the weld, choose a primary and swap it at either wall. | Search remembers the blast. The last primary stays with the recruit. |
 | Pumps and archive | Survive the vents, restore power, meet the Flicker, copy both recordings and collect optional tags. | Breach and Survivors |
 | Vault | Call in the Gatling before crossing the pressure ring. Break the shoulders and destroy the exposed core. | Vault, then Exit |
-| Surface | Link the relays, hold the ring for Fletcher and transmit. | Pad and Extract |
+| Surface | Link the relays and hold the ring for Fletcher. | Pad |
+| The finale | Mend the Panther, take its turret, and stop Dorset's Panthers and the Meerkat ([[The Intro's Finale]]). | Repair, Chase, Tank, then Axis |
 | Recovery | Name the vessel and choose its colors and pattern. The ship already holds the secured supplies. | Commission |
 | Bridge | Follow the returning soldier across the chart table to the commander. | Boarding |
 | Command | Set the commander's appearance and background. Choose a Foundry, confirm the pledge and hear the debrief for the recovered tags. | Create, History, then Orbit |
@@ -301,9 +302,9 @@ personal fire and their own support strikes. Service points follow the existing 
   breaking a firing lane can spoil the shot. Both sides use the surviving pieces of each barricade.
   A close rush interrupts a burst inside 1.12 m and draws his Honorblade. The guard must disengage to 1.85 m to aim
   again. The exit film walks the sixteen guards to their starting positions without advancing their combat clocks.
-  Fletcher tracks the remaining shooters until muzzle release. Its strike points stay fixed through extraction.
-  One stereo pass follows all 60 releases and impacts. The HUD and wrist mark the inner boarding circle
-  during the flyover, then allow boarding when the ring is live.
+  Fletcher tracks the remaining shooters until muzzle release. Its strike points stay fixed for as long as the yard is
+  there. One stereo pass follows all 60 releases and impacts. The HUD and wrist mark the ring's inner circle during
+  the flyover. The fight cuts the ring's coils, and the finale begins ([[The Intro's Finale]]).
 - **The Flicker** is a ranged Husk ([[The Enemies]]). One, a Minor, waits by the specimen glass on the way to the
   archive. The first descent past the bend cues the commander. The Flicker fires a harmless shot at the glass, shifts
   across the aisle, then tracks the player. The player can shoot throughout the introduction. Three hits in one charge
@@ -394,6 +395,8 @@ personal fire and their own support strikes. Service points follow the existing 
     bends break the sightline. See `game/threatMusic.ts`.
   - At the relays a fight brings in Siege's loop, and 6.4 s of quiet the sky's theme again, from its first bar
     ([[The Sky's Music Starts Over After Each Skirmish, as Before]]).
+  - A motor, the ground under it and the Axis overhead are heard for as long as they last ([[Vehicles]]). The Meerkat's
+    fight plays the boss's music, and none plays once the sky goes dark ([[The Intro's Finale]]).
   - Seventeen contact sounds follow the wreck, ducts and door: the v3 mix has no takes for them, so they still come
     from the v15 studio (`studio/index`) until the owner's pass, but for the hull's flex and blind tap, now picks.
     Walking alternates feet on each surface's take. A jump, ledge grab, slide, hard landing and boost have separate

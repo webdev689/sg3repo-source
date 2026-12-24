@@ -43,6 +43,8 @@ pub struct Stage {
     pub lent: bool,
     /// The fight is over: the enemies hold their ground and stand down.
     pub stand_down: bool,
+    /// The player is in a vehicle's turret: nothing on foot runs, and the camera is the vehicle's.
+    pub mounted: bool,
     /// The boss calls its brood.
     pub brood: bool,
     /// The speakers are in the room, not on the radio.

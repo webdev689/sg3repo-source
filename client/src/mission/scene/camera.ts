@@ -6,7 +6,10 @@ import { recoilLens, recoilPixels, shotsFor } from '../arms/kick.ts';
 import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
 import { EYE_FOV } from '../render/geometry.ts';
+import { stageOf } from '../../platform/introStage.ts';
+import { axisCamera } from './axisFilm.ts';
 import { rescueCamera } from './rescueCamera.ts';
+import { rideCamera } from './rideCamera.ts';
 import { Raum } from './elsewhere.ts';
 import { bridgeView, onDeck } from './boarding.ts';
 import { edge, prefs, profile, run } from './frame.ts';
@@ -63,6 +66,8 @@ export function camera(): Camera {
   const stable = prefs.steady;
   const deck = profile?.intro && onDeck(s);
   if (deck) return bridgeView(deck, u, stable);
+  if (run.pursuit)
+    return stageOf(s).mounted ? rideCamera(run, run.pursuit, stable) : axisCamera(run, run.pursuit, stable);
   const rescue = rescueCamera(run, stable);
   if (rescue) return rescue;
   if (s === 'awaken') return Vault.camera(p, u, stable);

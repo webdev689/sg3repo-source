@@ -5,8 +5,9 @@
 import type { GroundChart } from '../operations/groundChart.ts';
 import type { Aboard } from '../keel/keel.ts';
 import type { Wrist } from '../wrist.ts';
-import type { Camera, G } from '../render/g.ts';
+import type { Camera, FieldG } from '../render/g.ts';
 import type { Prefs, Profile, Run } from '../run.ts';
+import type { RoadState } from '../../rules/vehicles.ts';
 import { edges, REF_SCREEN, type Edges, type Screen } from './screen.ts';
 import { tagAction } from '../records.ts';
 import { hypot } from './shared.ts';
@@ -66,7 +67,7 @@ export interface Frame {
   profile: Profile;
   prefs: Prefs;
   ctx: Ctx;
-  g: G;
+  g: FieldG;
   /** The last input was a finger, or a controller. */
   touchMode: boolean;
   padMode: boolean;
@@ -94,10 +95,12 @@ export function setOutsideView(value: boolean) {
 }
 export let run: Run;
 export let field: Field | undefined;
+/** The road the run drives, in a pursuit. */
+export let road: RoadState | undefined;
 export let profile: Profile;
 export let prefs: Prefs;
 export let ctx: Ctx;
-export let g: G;
+export let g: FieldG;
 export let touchMode = false;
 export let padMode = false;
 export let touches = new Map<number, Finger>();
@@ -114,6 +117,7 @@ export let edge: Edges = edges(REF_SCREEN);
 export function setFrame(frame: Frame): void {
   ({ run, field, profile, prefs, ctx, g, touchMode, padMode, touches, saved, frozen, poster, video, bridge, aboard } =
     frame);
+  road = run.pursuit?.road;
   outsideView = false;
   edge = edges(frame.screen);
 }

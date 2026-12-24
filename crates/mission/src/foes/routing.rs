@@ -43,9 +43,9 @@ fn approach(run: &Run, map: &TileMap, panel: Panel) -> Option<Flow> {
 // Clearance closes each cell whose footprint, the body radius rounded out to whole cells, touches a solid, so the
 // pilot can stand against a panel on a closed cell. Root on the nearest open cell within a radius and a cell. One
 // past the solid lies further than that. Scan in a fixed order so every machine picks the same cell.
-fn standing(map: &TileMap, [x, z, height]: [f64; 3]) -> Option<Cell> {
+fn standing(map: &TileMap, [x, z, height]: [f64; 3], extra: f64) -> Option<Cell> {
     let size = map.agent().cell_size;
-    let reach = map.agent().radius + size;
+    let reach = map.agent().radius + size + extra;
     let steps = libm::ceil(reach / size) as i32;
     let mut best: Option<(f64, Cell)> = None;
     for row in -steps..=steps {
@@ -122,7 +122,7 @@ impl Routes {
         let map = self.stream.map();
         let yard = matches!(self.ground, Ground::Yard(_));
         let panel = if !yard && run.player.motion.height > goal[2] { run.supporting_panel() } else { None };
-        let root = if panel.is_none() { map.cell(goal).or_else(|| standing(map, goal)) } else { None };
+        let root = if panel.is_none() { map.cell(goal).or_else(|| standing(map, goal, 0.)) } else { None };
         if self.stream.failed() != 0 {
             self.previous = None;
             self.flow = None;
@@ -223,7 +223,8 @@ impl Run {
         let flow = cache.flow.as_ref()?;
         let yard = matches!(cache.ground, Ground::Yard(_));
         let feet = if yard { [x, z, self.footing(x, z) - self.crater_depth(x, z)] } else { mesh::at(x, z) };
-        let mut cell = map.cell(feet)?;
+        // Against the side of a vehicle a soldier's centre can be off the map by less than a cell or two.
+        let mut cell = map.cell(feet).or_else(|| yard.then(|| standing(map, feet, 0.75)).flatten())?;
         // A finished, current search with no route means hold. Missing data can use the coarse fallback.
         let (flow, panel) = if let Some(cost) = flow.cost(map, cell) {
             if cost == 0 && cache.panel.is_some() {

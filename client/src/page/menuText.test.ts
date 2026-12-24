@@ -216,7 +216,7 @@ test('deployment pause starts with Starfarer and a practice run goes back to the
 test('intro, city and vessel ignore stale loadouts and expose only the available pause tabs', () => {
   const primary = { name: 'Rifle', icon: 3, mag: 20, feed: 'Rounds', ammo: 11, active: true, action: 'idle' };
   for (const state of [
-    ...['survey', 'wake', 'search', 'boss', 'extract', 'meeting', 'transit', 'orbit'].map((step) => pausedAt(step)),
+    ...['survey', 'wake', 'search', 'boss', 'chase', 'meeting', 'transit', 'orbit'].map((step) => pausedAt(step)),
     pausedAt('orbit', { context: 'vessel' }),
     pausedAt('boss', { context: 'intro' }),
     pausedAt('boss', { practice: true }),

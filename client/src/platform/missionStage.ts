@@ -62,8 +62,10 @@ export interface MissionStage {
   readonly uphill: boolean;
   /** A press of use at a place moves the mission on here. */
   readonly usePlace: boolean;
-  /** The way out: its ring is powered from here, or open. */
-  readonly transmat: 'power' | 'open' | null;
+  /** The way out: its ring is powered from here, open, or its coils are cut. */
+  readonly transmat: 'power' | 'open' | 'cut' | null;
+  /** The player is in a vehicle's turret: nothing on foot shows, and the camera is the vehicle's. */
+  readonly mounted: boolean;
   /** The speakers are in the room, not on the radio. */
   readonly inPerson: boolean;
   /** A film of a radio call, whose caption sits lower. */

@@ -17,6 +17,7 @@ import { tagAction } from '../mission/records.ts';
 import { missionOf } from '../mission/scene/missionHud.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
+import { yardGuide } from '../mission/repairs.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
 import { factionKeys, lostTeam } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
@@ -199,6 +200,7 @@ export function pausedOf(
     ...(run.company && { shared: true as const }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
+    ...(stageOf(run.step).transmat === 'cut' && { transmat: yardGuide(run, played.touch, played.pad) }),
     mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
     recover: recover && { id: recover.id, name: recover.name },
     wave: run.wave,

@@ -5,7 +5,7 @@
 
 use crate::stage::Stage;
 
-/// The intro's 30 steps, in the order logic.js's `phases` lists them, and the one every other mission is at.
+/// The intro's 33 steps, in the order they are played, and the one every other mission is at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Step {
     Title,
@@ -32,7 +32,14 @@ pub enum Step {
     Pad,
     Siege,
     Strafe,
-    Extract,
+    /// The ring is cut: a Repair Tool, a Panther to mend and recruits to help (`finale.rs`).
+    Repair,
+    /// In the Panther's turret, with Dorset's behind.
+    Chase,
+    /// The same road, with a Meerkat on it.
+    Tank,
+    /// The film of the Axis arriving.
+    Axis,
     Transit,
     Meeting,
     Orbit,
@@ -44,7 +51,7 @@ pub enum Step {
 
 impl Step {
     /// Every step, in order.
-    pub const ALL: [Self; 31] = [
+    pub const ALL: [Self; 34] = [
         Self::Title,
         Self::Crossing,
         Self::Account,
@@ -69,7 +76,10 @@ impl Step {
         Self::Pad,
         Self::Siege,
         Self::Strafe,
-        Self::Extract,
+        Self::Repair,
+        Self::Chase,
+        Self::Tank,
+        Self::Axis,
         Self::Transit,
         Self::Meeting,
         Self::Orbit,
@@ -106,7 +116,10 @@ impl Step {
             Self::Pad => "pad",
             Self::Siege => "siege",
             Self::Strafe => "strafe",
-            Self::Extract => "extract",
+            Self::Repair => "repair",
+            Self::Chase => "chase",
+            Self::Tank => "tank",
+            Self::Axis => "axis",
             Self::Transit => "transit",
             Self::Meeting => "meeting",
             Self::Orbit => "orbit",
@@ -139,7 +152,9 @@ impl Step {
                 | Self::Pad
                 | Self::Siege
                 | Self::Strafe
-                | Self::Extract
+                | Self::Repair
+                | Self::Chase
+                | Self::Tank
                 | Self::Orbit
                 | Self::Operation
         )
@@ -158,6 +173,7 @@ impl Step {
             Self::Emerge => Some(6.0),
             Self::Boarding => Some(6.2),
             Self::Meeting => Some(10.0),
+            Self::Axis => Some(52.0),
             _ => None,
         }
     }
@@ -181,7 +197,9 @@ impl Step {
                 | Self::Pad
                 | Self::Siege
                 | Self::Strafe
-                | Self::Extract
+                | Self::Repair
+                | Self::Chase
+                | Self::Tank
                 | Self::Operation
         )
     }
@@ -191,7 +209,14 @@ impl Step {
     pub const fn frag(self) -> bool {
         matches!(
             self,
-            Self::Breach | Self::Survivors | Self::Vault | Self::Boss | Self::Pad | Self::Siege | Self::Operation
+            Self::Breach
+                | Self::Survivors
+                | Self::Vault
+                | Self::Boss
+                | Self::Pad
+                | Self::Siege
+                | Self::Repair
+                | Self::Operation
         )
     }
 
@@ -200,7 +225,16 @@ impl Step {
     pub const fn outside(self) -> bool {
         matches!(
             self,
-            Self::Emerge | Self::Pad | Self::Siege | Self::Strafe | Self::Extract | Self::Transit | Self::Operation
+            Self::Emerge
+                | Self::Pad
+                | Self::Siege
+                | Self::Strafe
+                | Self::Repair
+                | Self::Chase
+                | Self::Tank
+                | Self::Axis
+                | Self::Transit
+                | Self::Operation
         )
     }
 
@@ -221,13 +255,14 @@ impl Step {
             heavy: matches!(self, Self::Throw),
             heavy_inbound: matches!(self, Self::Inbound),
             heavy_landed: matches!(self, Self::Heavy),
-            field_support: matches!(self, Self::Pad | Self::Siege | Self::Operation),
+            field_support: matches!(self, Self::Pad | Self::Siege | Self::Repair | Self::Operation),
             relay: matches!(self, Self::Breach),
             keep_ordnance: matches!(self, Self::Throw | Self::Breach),
             strafe: matches!(self, Self::Strafe),
             brisk: matches!(self, Self::Operation),
             lent: matches!(self, Self::Operation),
-            stand_down: matches!(self, Self::Extract),
+            stand_down: false,
+            mounted: matches!(self, Self::Chase | Self::Tank),
             brood: matches!(self, Self::Boss),
             in_person: matches!(self, Self::Meeting | Self::Boarding),
             mission: if matches!(self, Self::Operation) { 1 } else { 0 },
@@ -238,7 +273,7 @@ impl Step {
 const _: () = assert!(CHECKPOINTS.len() <= crate::haul::ENCOUNTERS, "the intro has more checkpoints than a save holds");
 
 /// `checkpoints`: where a save resumes, in order.
-pub const CHECKPOINTS: [Step; 13] = [
+pub const CHECKPOINTS: [Step; 16] = [
     Step::Survey,
     Step::Create,
     Step::History,
@@ -248,10 +283,13 @@ pub const CHECKPOINTS: [Step; 13] = [
     Step::Vault,
     Step::Exit,
     Step::Pad,
-    Step::Extract,
+    Step::Repair,
     Step::Orbit,
     Step::Commission,
     Step::Boarding,
+    Step::Chase,
+    Step::Tank,
+    Step::Axis,
 ];
 
 /// The five guns, by `Arms.guns`'s keys; the first four are `factionKeys`.

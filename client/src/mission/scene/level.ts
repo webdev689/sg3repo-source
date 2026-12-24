@@ -2,13 +2,14 @@
 // mission's own ground. The rules keep the same levels (`Run::floor` and `Run::grade`).
 import { stageOf } from '../../platform/introStage.ts';
 import { deckLevel, type Ramps } from '../wreck/incline.ts';
+import { roadY } from '../vehicles/road.ts';
 import { height } from '../field/ground.ts';
 import { depthOf } from './fragments.ts';
-import { field, run } from './frame.ts';
+import { field, road, run } from './frame.ts';
 import { clamp, hypot } from './shared.ts';
 
-/** The ground's own height: a mission's at a point, and nought in the wreck and the yard. */
-export const grade = (x: number, z: number) => field?.height(x, z) ?? 0;
+/** The ground's own height: a mission's at a point, a road's along it, and nought in the wreck and the yard. */
+export const grade = (x: number, z: number) => field?.height(x, z) ?? (road ? roadY(road, z) : 0);
 
 /** The wreck's deck or a mission's ground, before any crater. */
 export const standing = (ramps: Ramps | undefined, x: number, z: number) => grade(x, z) + deckLevel(ramps ?? [], x, z);

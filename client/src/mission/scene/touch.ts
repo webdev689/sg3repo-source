@@ -22,7 +22,7 @@ import { stageOf } from '../../platform/introStage.ts';
 export type Button = [string, number, number, number, string];
 
 /** The buttons of this moment. */
-export const touchButtons = () => {
+export const touchButtons = (): Button[] => {
   const arr: Button[] = [['II', 733, 79, 18, 'pause']];
   const phase = run && rescueStep(run);
   // A lift, set-down or blast hides the movement controls; Pause stays, as Esc and Start still pause then.
@@ -33,6 +33,7 @@ export const touchButtons = () => {
     if (phase === 'revive' || rescueStop(phase, run.p)?.ready) arr.push(['USE', 624, 248, 26, 'e']);
     return arr;
   }
+  if (stageOf(run.step).mounted) return [...arr, ['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']];
   // With somebody in their arms or under their hands a soldier has one thing to do; on the ground, none.
   if (handsFull(run)) {
     if (run.squad?.aid) arr.push(['USE', 624, 248, 26, 'e']);
@@ -91,7 +92,7 @@ export function touchHud() {
     ctx.stroke();
     if (t) text(t, x, y + 3.5, 10.5, white, 'center', 'Space');
   };
-  if (run.squad?.fall ? false : !phase || rescueCanMove(phase)) {
+  if (run.squad?.fall || stageOf(run.step).mounted ? false : !phase || rescueCanMove(phase)) {
     const a = Array.from(touches.values()).find((t) => t.k === 'move'),
       x = a ? a.x : 80 + edge.l,
       y = a ? a.y : 269 + edge.b;
