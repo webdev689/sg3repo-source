@@ -105,11 +105,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
   alone refills ordnance weapons, and the Flamethrower are on one private page, and the owner approved the Flamethrower
   ([[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
   [[What the Flamethrower Still Needs Settled]]). The Lobber, a grenade launcher, came next: it is on its own private
-  page, approved but for which fuse it keeps ([[The Lobber Is an Ordnance Weapon, in Full Detail]],
-  [[What the Lobber Still Needs Settled]]). The owner had both weapons gone over from outside, and every later one
-  follows [[Weapon Perspective]]. The Panther and the Meerkat are in the intro's finale, though no player calls one down
-  or drives one yet; none of the others is in the game. How they go in is talked through once all are developed:
-  [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to be built for it, and
+  page, approved with both its fuses, its reload since put right for the owner to see
+  ([[The Lobber Is an Ordnance Weapon, in Full Detail]], [[What the Lobber Still Needs Settled]]).
+  The owner had both weapons gone over from outside, and every later one follows [[Weapon Perspective]]. The Panther
+  and the Meerkat are in the intro's finale, though no player calls one down or drives one yet; none of the others is
+  in the game. How they go in is talked through once all are developed: [[What the Meerkat Still Needs Settled]] has
+  what the game already answers and what has to be built for it, and
   [[Vehicles Come Down From Orbit as the Meerkat Does]].
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).

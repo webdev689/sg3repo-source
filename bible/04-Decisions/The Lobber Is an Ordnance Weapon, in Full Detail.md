@@ -27,8 +27,14 @@ With both weapons redrawn on the soldier and the Lobber's aimed view put right, 
 
 > "Much better. Lock it in"
 
-That locks the Lobber as it stands on its private page on 24 December. The page has both fuses, and whether it keeps
-both is still the owner's to say ([[What the Lobber Still Needs Settled]]).
+That locks the Lobber as it stands on its private page on 24 December. The page has both fuses, on contact and bouncing
+first. Asked whether it should keep both or have just one, the owner left it as it is, and had one thing put right:
+
+> "Its fine as it. The reload seems off. Hand is holding it correctly"
+
+- It keeps both fuses, with the key that changes between them.
+- The hand holds the drum all through the reload. Claude took the last words to mean that it was not: the drum hung
+  above an open hand, and the soldier's sat on his wrist like a sleeve.
 
 ## Every detail, moment by moment
 
@@ -46,11 +52,11 @@ This is the list to check the game's Lobber against when it goes in, as the Flam
 | On what stands near | A direct hit smashes barrels, posts, signs and thin walls, and cracks what is beside them. Open ground is left with a crater, scorched black, with embers that fade | It breaking |
 | Too near | Under about six metres it has not armed: it thumps off what it meets, bounces and rolls, and goes off a second and a half later. The harm it does its own player falls off with distance, and it does not kill from full health | A dull thump |
 | The other fuse | One key changes it: the grenade bounces first, blinks amber faster and faster, and goes off after a second and a half. It goes round corners and into holes. The weapon panel says which fuse is set | A click, then each bounce |
-| Changing the drum | The left hand unlocks the drum and swings it out with its spent rounds dark, and the empty brass cases tumble out and lie on the ground. A full drum comes up and locks | A latch, the cases ringing as they land, a heavier latch |
+| Changing the drum | The left hand closes on the drum's rim, fingertips hooked over it and thumb across its face, and unlocks it. The drum slides out from behind the gun's frame with its spent rounds dark, its front swinging away as the hand turns it, and goes down out of sight. The empty brass cases tumble out and lie on the ground. A full drum comes up in the same grip and locks, and the hand opens and goes back under the barrel | A latch, the cases ringing as they land, a heavier latch |
 | The last round | The drum changes by itself if there is a spare | |
 | Nothing left | The trigger clicks, and the player is told to refill or to call the Ordnance Pack | A click |
 | In the inventory and the weapon panel | The gun from its side in the game's own frame, 128 by 56, and a small one of 64 by 28 drawn for its size. The panel shows six rounds, the spare drums, the pack's refills and the fuse | |
-| Seen by the others | The player's own soldier holds it from all eight sides, on the Gatling's grips, the size of a rifle and in the rifles' dark steel: at rest, at the hip, at the shoulder, walking, running, firing, and changing the drum standing or walking, with the drum in his hand. The gun tilts up and down with where he aims. The flash is in the middle of the muzzle he holds, and the grenade leaves on down the barrel | |
+| Seen by the others | The player's own soldier holds it from all eight sides, on the Gatling's grips, the size of a rifle and in the rifles' dark steel: at rest, at the hip, at the shoulder, walking, running, firing, and changing the drum standing or walking. He holds the drum by the rim nearest his arm, so all of it shows past his fist. The gun tilts up and down with where he aims. The flash is in the middle of the muzzle he holds, and the grenade leaves on down the barrel | |
 
 At night the blast lights the whole yard. It holds in slow motion. With the shaking and flashing turned down the view
 stays still, the flash is halved and the muzzle's light is left out.
@@ -66,7 +72,7 @@ Each is the owner's to change. They are what the Lobber's private page on claude
 | Changing the drum | 2.72 seconds, the Gatling's own reload. Rounds left in the old drum are lost |
 | The refill | The Ordnance Pack fills both spare drums at once, four times |
 | The grenade | 29 metres a second, and it falls as the frag does. On level ground it drops about 2.3 metres in the first 20 |
-| Its two fuses | On contact, which is how it arrives, or bouncing first, on the frag's own 1.48 seconds |
+| How its two fuses go | It arrives set to go off on contact. Bouncing first, it takes the frag's own 1.48 seconds |
 | When it arms | A fifth of a second after it leaves, about six metres out, as real launchers' grenades do further off |
 | The harm | Seven at the middle, nothing past 4.2 metres. A Husk, with 5, dies within about 2 metres and a Skitterling, with 2, within about 3. The frag does 8 |
 | The player | Up to 45 of their 100, and nothing past 3.4 metres |

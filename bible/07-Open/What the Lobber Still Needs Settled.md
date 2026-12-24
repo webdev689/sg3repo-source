@@ -4,10 +4,10 @@ status: open
 ---
 # What the Lobber Still Needs Settled
 
-**Should its grenades go off on contact, bounce first, or do both, as on its page?**
+**What does a grenade do to the tougher enemies, and does it hurt squadmates?**
 
-The owner settled what it is ([[The Lobber Is an Ordnance Weapon, in Full Detail]], which lists every detail). This one
-is for the page. These wait until the ordnance is developed, when the owner talks integration through
+The owner settled what it is, both of its fuses included ([[The Lobber Is an Ordnance Weapon, in Full Detail]], which
+lists every detail). These wait until the ordnance is developed, when the owner talks integration through
 ([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
 - **The tougher enemies**: what a grenade does to a Bulwark, a soldier with a shield, a Flicker or the boss. The page
