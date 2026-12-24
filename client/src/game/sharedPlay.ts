@@ -3,6 +3,7 @@
 import { type Start, toldOf } from '../../../shared/rooms/rally.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { SharedMission } from '../rules/company.ts';
+import type { MissionFile } from '../rules/mission.ts';
 import type { Play } from './deployment.ts';
 
 /** The most of the room's ticks a page may be behind by and still tell what happens in them: one brought back to a
@@ -11,8 +12,17 @@ const TOLD_MOST = 30;
 
 type Link = Pick<SquadLink, 'lands' | 'tick'>;
 
-/** The mission the room began, played on `rules` for the commander at `seat`. */
-export function together(link: Link, rules: SharedMission, start: Start, seat: number): Play {
+/** The player's own file, with what their soldier went down with. The room is told who goes down, and not a commander's
+ *  name, vessel, colors or bank, which the pause menu and the sky show. */
+function filed(file: MissionFile | null, down: MissionFile): MissionFile {
+  if (!file) return down;
+  const { starter, armory, haul } = down,
+    bank = file.haul?.bank;
+  return { ...file, starter, ...(armory && { armory }), ...(haul && { haul: { ...haul, ...(bank && { bank }) } }) };
+}
+
+/** The mission the room began, played on `rules` for the commander at `seat`, whose own `file` is. */
+export function together(link: Link, rules: SharedMission, start: Start, seat: number, file: MissionFile | null): Play {
   let menu = false;
   return {
     members: start.soldiers.map(toldOf),
@@ -30,6 +40,9 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
       const told = rules.events();
       return rules.behind() > TOLD_MOST ? [] : told;
     },
-    state: () => ({ ...rules.state()!, paused: menu }),
+    state() {
+      const state = rules.state()!;
+      return { ...state, profile: filed(file, state.profile), paused: menu };
+    },
   };
 }

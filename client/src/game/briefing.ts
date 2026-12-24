@@ -14,6 +14,7 @@ import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { SquadLink } from '../net/squadLink.ts';
+import type { MissionFile } from '../rules/mission.ts';
 import { companyOf, soldiersOf } from './briefingCompany.ts';
 import type { Deployment } from './deployment.ts';
 import type { ConsoleView } from './galaxyRoute.ts';
@@ -28,7 +29,7 @@ type Named = Omit<Planned, 'drop'>;
 /** The Company's room, as the briefing uses it. */
 type Room = Pick<SquadLink, 'rally' | 'musters' | 'bound' | 'lands' | 'tick' | 'leave'>;
 /** Puts the squad down on a mission, with what a mission is played with and the player's file. */
-export type Begin = (route: Pick<MissionRoute, 'begin' | 'play'>, file: unknown) => Deployment;
+export type Begin = (route: Pick<MissionRoute, 'begin' | 'play'>, file: MissionFile | null) => Deployment;
 
 /** How far round a walled place its map shows, metres past the mission's edge. */
 const rim = 14;
@@ -274,9 +275,9 @@ export class Briefing {
     squad.bound(start!);
     this.squad = null;
     this.leave();
-    this.down(siteAt(planned.at), (route) =>
+    this.down(siteAt(planned.at), (route, file) =>
       route.play(
-        (_rules, shared) => together(squad, shared!, start!, seat!),
+        (_rules, shared) => together(squad, shared!, start!, seat!, file),
         groundFor(made ?? survey(planned), planned.drop),
       ),
     );

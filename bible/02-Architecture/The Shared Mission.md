@@ -63,6 +63,8 @@ and every page plays the same.
 - **Who is away.** A commander not heard from holds on for 0.2 s, stands still to 2 s, and then their soldier acts as a
   squadmate until they are heard again. A little spare is kept of each one's turns against a link that bunches them,
   as few as it needs.
+- **A commander's own file** stays on their page: their name, vessel, colors, title and bank, which the pause menu and
+  the sky show, are put to what the room's run holds of their soldier (`sharedPlay.ts`).
 - **The end.** A mission waits up to 10 s for every page to be on its ground, goes on 4 s past its end, and ends after
   60 s with nobody there. The room keeps no file: nothing done on one is saved
   ([[Operations' Names and Mission Types]]).

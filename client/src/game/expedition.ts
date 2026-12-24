@@ -6,7 +6,7 @@ import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { Platform } from '../platform/platform.ts';
 import { vesselName } from '../platform/vesselName.ts';
-import type { MissionInput, MissionOptions } from '../rules/mission.ts';
+import type { MissionFile, MissionInput, MissionOptions } from '../rules/mission.ts';
 import { Briefing } from './briefing.ts';
 import type { DeckCompany } from './deckCompany.ts';
 import type { Place, Step } from './deployment.ts';
@@ -23,7 +23,7 @@ interface Parts {
   readonly guns: Guns['guns'];
   readonly load: () => Promise<Kit>;
   /** The player's file, whose soldier goes down where they have no crew. */
-  readonly file: () => unknown;
+  readonly file: () => MissionFile | null;
   readonly options: () => MissionOptions;
   /** The landing site set on the galaxy table's chart. */
   readonly landing: () => ConsoleView['landing'];

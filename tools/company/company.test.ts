@@ -10,6 +10,7 @@ import type { MissionGround } from '../../client/src/mission/operations/missionG
 import { SquadLink } from '../../client/src/net/squadLink.ts';
 import { companyFrom, type SharedMission } from '../../client/src/rules/company.ts';
 import type { MissionInput } from '../../client/src/rules/mission.ts';
+import { fileOf } from '../../client/src/game/shellForTests.ts';
 import { openMissionDoor } from '../../server/rooms/mission.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
@@ -190,12 +191,26 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
   const start = ben.link.rally!.start!;
   for (const { link } of [ada, ben]) link.bound(link.rally!.start!);
   await pass(0.5);
-  const play = shared(ben.link, ben.rules, start, 1);
+  const balance = { credits: 5000, alloy: 3, shards: 1, plate: [], medkit: [0, 0, 0, 0, 0] },
+    intro = { seed: 7, vessel: 'Lark', livery: 12, rack: 0, commander: true };
+  const file = fileOf({ alias: 'Quill', pledge: 'Jovian', intro, haul: { bank: balance, field: balance } });
+  const play = shared(ben.link, ben.rules, start, 1, file);
   assert.deepEqual(play.company, { seat: 1, names: ['Harrow', 'Quill'], owners: [0, 1] });
   ada.link.lands(ada.rules, land);
   assert.equal(play.land(land as MissionGround, { assist: false, story: false, steady: false }), 4242);
   ben.play = play;
   await pass(1);
+  const { profile } = play.state();
+  assert.deepEqual(
+    [profile.alias, profile.pledge, profile.intro, profile.haul?.bank],
+    ['Quill', 'Jovian', intro, balance],
+  );
+  assert.deepEqual(
+    profile.haul?.field.medkit,
+    [3, 0, 0, 0, 0],
+    'the Medpatches they were issued, and not those in the file',
+  );
+  assert.equal(profile.armory?.foundry, 'Jovian');
   const stands = () => play.state().p.z;
   play.tick({ acts: ['pause'] });
   const [from, since] = [stands(), play.state().t];
