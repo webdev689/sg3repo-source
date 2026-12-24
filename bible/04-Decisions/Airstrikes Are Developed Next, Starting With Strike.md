@@ -39,5 +39,5 @@ inside (`crates/mission/src/support.rs`). Whether Strike takes its place is the 
 ([[What Strike Still Needs Settled]]).
 
 Links: [[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
-[[Barrage Is the Second Airstrike, a Rapid Gun Run]],
+[[Strafe Is the Second Airstrike, a Rapid Gun Run]],
 [[Each Ordnance Is Developed Before Any Is Integrated]], [[Game Design]], [[Hand-off]]

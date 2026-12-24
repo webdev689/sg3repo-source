@@ -85,9 +85,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and chose airstrikes next, starting with Strike ([[Airstrikes Are Developed Next, Starting With Strike]]). Strike is
   on its private page, the Fletcher drops it, and every detail there goes into the game
   ([[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]] is the list to check against, and
-  [[What Strike Still Needs Settled]] what has to be built). Barrage, the second airstrike, is on its own private page
-  and the owner has yet to say how it plays ([[Barrage Is the Second Airstrike, a Rapid Gun Run]],
-  [[What Barrage Still Needs Settled]]). None of these is in the game yet. How they go in is talked through once all are
+  [[What Strike Still Needs Settled]] what has to be built). Strafe, the second airstrike, is on its own private page
+  and the owner has yet to say how it plays ([[Strafe Is the Second Airstrike, a Rapid Gun Run]],
+  [[What Strafe Still Needs Settled]]). None of these is in the game yet. How they go in is talked through once all are
   developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to be built for it,
   and [[Vehicles Come Down From Orbit as the Meerkat Does]].
 - **Playing together, what is left**: missions of up to four as they are made

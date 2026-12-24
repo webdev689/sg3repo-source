@@ -2,14 +2,12 @@
 type: question
 status: open
 ---
-# What Barrage Still Needs Settled
+# What Strafe Still Needs Settled
 
-**Does the airstrike keep its name, when one of Dorset's guns is already called Barrage?**
+**How often can Strafe be called, and what does it do to the tougher enemies?**
 
-The owner named the airstrike ([[Barrage Is the Second Airstrike, a Rapid Gun Run]]). The gun had the name first
-([[Barrage Is Loaded Low, Round by Round]]), and a player could carry both on one mission.
-
-These wait until the ordnance is developed, when the owner talks integration through
+The owner settled what it is and its name ([[Strafe Is the Second Airstrike, a Rapid Gun Run]], which lists every
+detail). These wait until the ordnance is developed, when the owner talks integration through
 ([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
 - **How many times it can be called** in a mission, and the wait between. The page has no limit and waits 6 seconds.
@@ -29,7 +27,7 @@ These wait until the ordnance is developed, when the owner talks integration thr
 ## What has to be built
 
 - **The gun run anywhere.** Today's pass is fixed: its line, its 60 impacts and its targets are written out ahead of
-  time. Barrage needs the Fletcher on any line over any ground, higher over a hill or a tower.
+  time. Strafe needs the Fletcher on any line over any ground, higher over a hill or a tower.
 - **Rounds that fly, in the rules.** Up to 18 are in the air at once, and each stops at the first thing it meets. The
   page and the room must agree to the bit ([[The Rules Agree to the Bit]]).
 - **Its scars.** The rules keep 24 craters at most, and one run digs over a hundred small holes. They need to be kept as
