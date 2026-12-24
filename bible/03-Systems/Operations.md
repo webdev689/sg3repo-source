@@ -237,17 +237,17 @@ each called five seconds ahead. They make for a machine that must stand for five
 
 **Stand-ins, each the owner's to change**: the jobs, the machine, the gates that shut, who the enemies are, and every
 number: `sortie/level.rs` and `LEVELS` in `hold.rs` hold what a difficulty changes, and `squad/arms.rs` how well a
-squadmate shoots. A plain program that uses no cover and few of the calls played 33 missions in open country and 15
-holds at each difficulty. Below is the share of them it won, and the enemies killed in a typical one. No person has
-played one through at those numbers yet.
+squadmate shoots. A plain program that uses no cover and none of the six strikes played 66 missions in open country and
+15 to 75 holds at each difficulty. Below is the share of them it won, and the enemies killed in a typical one. No person
+has played one through at those numbers yet.
 
 | | Easy | Normal | Hard | Brutal | Grim |
 |---|---|---|---|---|---|
-| Open country, alone | 91%, 134 killed | 70%, 227 | 24%, 305 | None, 250 | None in 15 played |
-| Open country, a squad of four | 94%, 131 | 97%, 223 | 88%, 386 | 42%, 438 | 15%, 471 |
-| The hold, alone | All, 172 | All, 301 | 87%, 454 | None, 449 | None, 424 |
+| Open country, alone | 91%, 134 killed | 71%, 227 | 21%, 305 | None, 250 | None in 48 played |
+| Open country, a squad of four | 94%, 131 | 97%, 223 | 89%, 386 | 44%, 438 | 9%, 471 |
+| The hold, alone | All, 172 | All, 301 | 83%, 454 | None, 449 | None, 424 |
 | The hold, a squad of two | All, 172 | All, 305 | 93%, 445 | 27%, 517 | 7%, 444 |
-| The hold, a squad of four | All, 174 | All, 307 | All, 443 | 87%, 563 | 40%, 650 |
+| The hold, a squad of four | All, 174 | All, 307 | All, 443 | 83%, 563 | 40%, 650 |
 
 One takes about 8 minutes on Easy, 9 on Normal, and 10 to 12 on the harder ones that are won. Most squads who fail on
 Grim have finished the jobs, and fall while they wait for the way out.
