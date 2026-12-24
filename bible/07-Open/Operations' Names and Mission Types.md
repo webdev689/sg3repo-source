@@ -15,5 +15,7 @@ shows them. Conquest gives every region three missions of its own, an open zone,
 live map leaves out ([[The Stargrim Builds' Proposals]]).
 
 An open area has set jobs, like Helldivers ([[Open Areas Have Set Jobs, Like Helldivers]]); which jobs is not decided.
-Three stand-ins are in the prototype ([[A Mission Is 800 m Across]]). The first smaller mission is to hold a place
-([[The First Smaller Mission Is to Hold a Place]]); what is held there, and against whom, is not decided.
+Three stand-ins are in the prototype ([[A Mission Is 800 m Across]]). Where a squad lands and how enemies come follow
+Helldivers 2 ([[Drop Points and Enemy Spawns Follow Helldivers 2]]); which enemies they are is not decided. The first
+smaller mission is to hold a place ([[The First Smaller Mission Is to Hold a Place]]); what is held there, and against
+whom, is not decided.

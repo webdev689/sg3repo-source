@@ -115,8 +115,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The First Smaller Mission Is to Hold a Place]]). Squads go down by the vessel's transmat pads, and Conquest may be
   taken from for the rest, but not all of it ([[Soldiers Go Down by the Vessel's Transmat Pads]]). What comes before
   the transmat takes after Helldivers 2 in Stargrim's own style
-  ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]). The survey's page has those screens and
-  plays a prototype of each mission, on small rules of its own.
+  ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]), and so do choosing where to land and how
+  enemies are placed and come ([[Drop Points and Enemy Spawns Follow Helldivers 2]]; not built). The survey's page has
+  the screens and plays a prototype of each mission, on small rules of its own.
 - **Build Operations' missions in the game** ([[Operations Are Built in the Game Itself Now]]). Done: the shared rules
   stand on a mission's own ground, the hold is a mission in those rules, the page plays it at `?operation=hold`
   ([[Operations]]), and it can be on any of the 31 planets with ground, at any of the galaxy map's 164 places there

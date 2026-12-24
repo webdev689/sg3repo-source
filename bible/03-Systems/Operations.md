@@ -119,7 +119,8 @@ The survey's damage is its own. In a room the server would hold it, and send it 
 
 `deploy(region, mode, missionSeed)` lays a mission's places and route over a region without changing the region. It
 picks an anchor, an area, the weather's seed and sometimes a closed road. A squad is to land with set jobs
-([[Open Areas Have Set Jobs, Like Helldivers]]); what the modes are to be is open
+([[Open Areas Have Set Jobs, Like Helldivers]]), at a spot chosen against the enemies already there
+([[Drop Points and Enemy Spawns Follow Helldivers 2]]); what the modes are to be is open
 ([[Operations' Names and Mission Types]]).
 
 ## The mission prototypes

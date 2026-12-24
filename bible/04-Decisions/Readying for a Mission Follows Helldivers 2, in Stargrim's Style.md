@@ -42,4 +42,5 @@ Each is in the prototype only ([[Operations]]), and the owner's to change.
 | Ready up | A count of three that can be called off | It gives time to change one's mind |
 | Difficulty | The five names, each only changing how long the way out takes to arrive | It is all the [[Game Design]] gives numbers for that the prototype has |
 
-Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]]
+Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]],
+[[Drop Points and Enemy Spawns Follow Helldivers 2]]
