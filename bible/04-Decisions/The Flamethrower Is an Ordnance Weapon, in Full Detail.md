@@ -46,7 +46,7 @@ With the fire down the middle of the barrel, the owner approved it:
 
 ## Every detail, moment by moment
 
-This is the list to check the game's Flamethrower against when it goes in, as the Artillery Strike and the Strafing Run
+This is the list the game's Flamethrower is checked against, as the Artillery Strike and the Strafing Run
 have theirs ([[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]]).
 
 | Moment | What the player sees | What the player hears |
@@ -94,9 +94,10 @@ Each is the owner's to change. They are what the Flamethrower's private page on 
 | Third person | On the page the player can look at himself from behind, from the side and from the front. That is for judging the picture: the game gains no such view, and the player still plays through his own eyes |
 | The reference | The page as it stands on 24 December, its source beside it |
 
-What the game has of this already and what has to be built is in [[What the Flamethrower Still Needs Settled]].
+It is in the game as this has it ([[Ordnance]]). What the page left open is in
+[[What the Ordnance Weapons Still Need Settled]].
 
 Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
 [[Each Ordnance Is Developed Before Any Is Integrated]], [[Every Gun's Shot Has Its Own Look]],
 [[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Armed Soldier Stays, for Other Players to See]],
-[[Weapon Perspective]], [[What the Flamethrower Still Needs Settled]]
+[[Weapon Perspective]], [[What the Ordnance Weapons Still Need Settled]]

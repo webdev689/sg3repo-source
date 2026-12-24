@@ -272,6 +272,9 @@ impl Run {
                         }
                     } else if within_reach {
                         self.harm(foe.x, foe.z, self.force(foe, bug));
+                        if foe.ordeal.burn > 0. {
+                            self.brunt.catch_fire();
+                        }
                     }
                 }
             }

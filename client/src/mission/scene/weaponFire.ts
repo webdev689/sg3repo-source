@@ -2,23 +2,59 @@
 // Light, shell sparks and cooling marks are purely visual, and nothing shows on the way.
 import { ironView, shotsFor, type Pulse } from '../arms/kick.ts';
 import { arrivalOf, impactSparks, lookOf, spreadOf, type Look } from '../arms/shotProjection.ts';
-import { ignition, muzzle } from '../arms/pose.ts';
+import { ordnancePort } from '../arms/ordnanceHeld.ts';
+import { ignition, muzzle, pose } from '../arms/pose.ts';
+import type { Nozzle } from '../ordnance/stream.ts';
 import { basis, zoom } from '../render/geometry.ts';
 import type { Camera, Point } from '../render/g.ts';
 import type { Gun, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
 import { edge, g, prefs, run } from './frame.ts';
-import { abs, hypot } from './shared.ts';
+import { abs, hypot, min } from './shared.ts';
 import { weaponState } from './weapon.ts';
 
-function portRay(c: Camera, e: Edges, point: readonly number[], aim: boolean, gun: Gun, armory?: Run['armory']): Point {
+/** How long the ordnance weapons' own lens is, in the pixels of their cel. */
+const LENS = 200;
+/** Fuel that leaves nearer the eye than this leaves a nozzle with a wall before it: the rules hold it further off. */
+const PRESSED = 0.45;
+
+/** The way from the eye through a point of the arms' view, as long as the step it takes ahead is one metre. */
+function portWay(c: Camera, e: Edges, point: readonly number[], aim: boolean, gun: Gun, armory?: Run['armory']): Point {
   const view = ironView(aim, e.h, gun, armory);
   const x = 384 + e.x + view.scale * (point[0]! - 384) - e.w / 2;
   const y = e.h / 2 - view.y - view.scale * point[1]!;
   const { R, U, F, scale } = basis(c);
   const k = 2 / (e.h * zoom(e.w, e.h)[1] * scale);
-  const at = (n: number) => 0.55 * (F[n]! + k * (x * R[n]! + y * U[n]!));
-  return [c.x + at(0), c.y + at(1), c.z + at(2)];
+  const at = (n: number) => F[n]! + k * (x * R[n]! + y * U[n]!);
+  return [at(0), at(1), at(2)];
+}
+
+/** The Flamethrower's nozzle in the world, while it burns. The gun is drawn through its own lens, `LENS` of its cel's
+ *  pixels long. The same rim, as wide and as far off the middle, stands nearer in the world's wider lens: there the
+ *  fire begins, on the barrel's lines and at its width. */
+export function nozzle(): Nozzle | undefined {
+  const press = run.heavy?.press ?? 0;
+  if (run.gun !== 'Flamethrower' || press <= 0.05) return;
+  const state = weaponState();
+  const aimed = run.aim > 0.5;
+  const port = ordnancePort(run.gun, aimed);
+  if (!port || !pose(state)) return;
+  const { cam } = g;
+  const { F, scale } = basis(cam);
+  const [x, y, z] = portWay(cam, edge, muzzle(state), aimed, run.gun);
+  const long = hypot(x, y, z);
+  const focus = (edge.h * zoom(edge.w, edge.h)[1] * scale) / (8 * ironView(aimed, edge.h, run.gun).scale);
+  let far = ((port.deep * focus) / LENS) * long;
+  // Pressed against a wall, the rules let the fuel go on this side of it.
+  const seat = run.company?.seat ?? 0;
+  const [gx, gy, gz, vx, vy, vz, born] = run.fire?.globs.findLast((glob) => !glob[10] && glob[11] === seat) ?? [];
+  if (born !== undefined && run.t - born < 0.06) {
+    const back = run.t - born;
+    const start = hypot(gx! - vx! * back - run.p.x, gy! - vy! * back - run.p.y, gz! - vz! * back - run.p.z);
+    if (start < PRESSED) far = min(far, start);
+  }
+  const share = far / long;
+  return { at: [cam.x + x * share, cam.y + y * share, cam.z + z * share], way: F, press };
 }
 
 // The gun's own cels carry the muzzle flash. Its light stays where the barrel stood at ignition: the kick that
@@ -30,7 +66,8 @@ function ignite(a: Pulse, look: Look, age: number) {
   const [x, y] = muzzle(ignition(weaponState()));
   const ports = look.barrels.map((barrel) => {
     const [dx, dy] = barrel[aimed ? 1 : 0];
-    return portRay(g.cam, edge, [x + 4 * dx, y + 4 * dy], aimed, a.kind, run.armory);
+    const way = portWay(g.cam, edge, [x + 4 * dx, y + 4 * dy], aimed, a.kind, run.armory);
+    return [g.cam.x + 0.55 * way[0], g.cam.y + 0.55 * way[1], g.cam.z + 0.55 * way[2]] as const;
   });
   const power = (1 - age / burn) ** 2;
   g.light(...ports[0]!, look.color, power * (0.6 + 0.5 * look.punch), 6 * Math.sqrt(look.punch));

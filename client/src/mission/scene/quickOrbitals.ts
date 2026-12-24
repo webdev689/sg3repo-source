@@ -181,7 +181,7 @@ export function drawOrbitals(
       bevel(left, start, 160, stride - 2, 3, C.ink, '#091420f5');
       box(left + 1, start + 4, 1, stride - 10, tint);
       if (!touch) keycap(p, pad ? buttons[i]! : String(i + 1), left + 5, mid - 5, enabled ? C.ice : C.blue);
-      if (slot === 1) {
+      if (slot === 1 && !run.brought) {
         const x = left + (touch ? 7 : 23);
         box(x, mid - 12, 64, 24, C.steel);
         p.icon(guns['Gatling']!.icon, x, mid - 14);

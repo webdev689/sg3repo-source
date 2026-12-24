@@ -5,6 +5,8 @@ import { equip, firearmPort, firing } from './firearmMotion.ts';
 import { guns, type Clip, type WeaponState } from './guns.ts';
 import { usesJumpGrip } from './jump.ts';
 import { grip, stow } from './traversal.ts';
+import { isOwn } from './ordnanceArt.ts';
+import { ordnanceMouth } from './ordnanceHeld.ts';
 import { reloadTime } from './reload.ts';
 
 /** The cel of `clip` at `t` seconds: a loop wraps, a one-shot holds its last cel. */
@@ -33,11 +35,14 @@ export function pose(s: WeaponState): [string, number] | null {
     if (age < 1.18) return ['Raise', age - 0.98];
   }
   if (s.action === 'equip' && age < 0.2) return ['Raise', age];
+  // Both hands go to the pack to fill the spares. The weapon comes back up as one is drawn.
+  if (s.action === 'fill') return age < 0.16 ? ['Lower', age] : null;
+  const own = isOwn(s.gun);
   if (s.action === 'reload') {
     const duration = equip(s.gun, s.armory)?.reload ?? gun.reload;
-    if (age < duration) return ['Reload', reloadTime(age, duration)];
+    if (age < duration) return ['Reload', own ? age : reloadTime(age, duration)];
   }
-  if (s.action === 'fire' && age < gun.interval) {
+  if (s.action === 'fire' && age < gun.interval && !own) {
     // Controller sends a fresh shot each 120 ms. Begin on the first live
     // Gatling exposure, alternating its nine recorded bore and flame poses.
     const t = cycle(s, age);
@@ -53,6 +58,7 @@ export function pose(s: WeaponState): [string, number] | null {
   }
   // A stopped shot settles on frame zero of the ready pose. No global timer
   // should switch the hand to an unrelated breathing frame at that boundary.
+  if (own) return [aim ? 'ADS' : 'Idle', s.time ?? 0];
   return [aim ? 'ADS' : 'Idle', s.action === 'idle' ? age : 0];
 }
 
@@ -106,6 +112,12 @@ export function ignition<S extends WeaponState>(s: S): S {
 
 /** The muzzle on the 768×432 view, four of its pixels to a cel pixel; the view's centre without a gun. */
 export function muzzle(s: WeaponState): [number, number] {
+  if (isOwn(s.gun)) {
+    const [clip, t] = pose(s) ?? ['Idle', 0];
+    const [x, y] = ordnanceMouth(s, clip, frame(guns[s.gun]!.clips[clip]!, t)) ?? [96, 54];
+    const [mx, my] = grip(s);
+    return [(x + mx) * 4, (y + my) * 4];
+  }
   const h = ports[s.gun!];
   if (!h) return [384, 216];
   const arm = equip(s.gun, s.armory);

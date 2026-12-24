@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { HeavyGun } from '../../rules/ordnance.ts';
 import type { Gun } from '../run.ts';
 import type { Pulse } from './kick.ts';
 import { ignition } from './pose.ts';
@@ -7,7 +8,7 @@ import { arrivalOf, impactSparks, lookOf, spreadOf } from './shotProjection.ts';
 
 const shot = (kind: Gun, distance = 40) =>
   ({ kind, distance, seed: 7, beam: kind === 'Saturnian' }) as unknown as Pulse;
-const look = (foundry: Exclude<Gun, 'Gatling'>, weapon: string, variant: number) =>
+const look = (foundry: Exclude<Gun, HeavyGun>, weapon: string, variant: number) =>
   lookOf(foundry, { foundry, weapon, variant });
 
 test('a shot burns the colour of its own flash, and its class sets its weight', () => {

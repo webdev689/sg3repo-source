@@ -2,10 +2,13 @@
 // `Arms.draw` and `Arms.muzzle`.
 import { handOf } from '../../platform/fieldIdentity.ts';
 import { kickOf, shotsFor } from '../arms/kick.ts';
+import type { HeavyHands } from '../arms/guns.ts';
 import type { Projected } from '../render/g.ts';
+import { carriedHeavy, isHeavy } from '../../rules/ordnance.ts';
 import type { Gun, Run } from '../run.ts';
 import { handsFull } from '../squad.ts';
-import { g, prefs, profile, run } from './frame.ts';
+import { edge, g, prefs, profile, run } from './frame.ts';
+import { heavyHands } from './heavySight.ts';
 import { pi } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
@@ -21,6 +24,9 @@ export interface WeaponState {
   yaw: number;
   ordnanceAge: number;
   gun: Gun | null;
+  heavy?: HeavyHands;
+  /** The seconds the player still burns. */
+  alight?: number;
   ammo: number;
   hp: number;
   time: number;
@@ -54,14 +60,16 @@ export function weaponState(): WeaponState {
     gun = full ? null : run.gun;
   const movement = p.motion;
   const reach = movement?.kind === 'mantle' || movement?.kind === 'climb';
-  const other =
-    gun === 'Gatling' ? (run.armory?.foundry ?? profile.starter) : (ammo.Gatling ?? null) !== null ? 'Gatling' : null;
+  const other = isHeavy(gun) ? (run.armory?.foundry ?? profile.starter) : (carriedHeavy(ammo) ?? null);
+  const heavy = heavyHands(run, edge);
   return {
     ...(run.armory ? { armory: run.armory } : {}),
     ...(run.blade && !full ? { blade: run.blade } : {}),
     ...(run.trace ? { bloom: kickOf(shotsFor(run.fx), run.t, run.aim).bloom } : {}),
     ...(movement ? { motion: movement } : {}),
     ...(reach && movement.to ? { gripPoint: g.project(...movement.to) } : {}),
+    ...(heavy ? { heavy } : {}),
+    ...(run.fire?.alight ? { alight: run.fire.alight } : {}),
     sprint: run.sprint,
     stepPhase: p.bob / (pi * 2),
     yaw: p.yaw,

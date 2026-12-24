@@ -3,7 +3,9 @@ import type { ArmoryState, BladeState } from '../../platform/armory.ts';
 // figures; the drawing reads them with each gun's clips, the sheets' timing, which come with the art.
 
 import type { Projected } from '../render/g.ts';
+import type { HeavyState } from '../../rules/ordnance.ts';
 import type { Player } from '../run.ts';
+import type { LobSight } from './lobber.ts';
 
 /** A clip of a weapon sheet: each cel's milliseconds, the sheet's columns, its length and whether it loops; the fire
  *  clips' recoil and events; the fluid gun's reservoir texels, `[texel, level, colour]` per cel. */
@@ -33,6 +35,25 @@ export interface Gun {
   commit: number;
   clips: Record<string, Clip>;
 }
+
+// The ordnance weapons go by the Gatling's own timing. Their pictures come from `ordnanceArt.ts`.
+const lasting = (ms: number[], loop = false): Clip => ({
+  ms,
+  columns: ms.length,
+  durationMs: ms.reduce((sum, one) => sum + one, 0),
+  loop,
+});
+const even = (count: number, ms: number) => Array<number>(count).fill(ms);
+const carried: Record<string, Clip> = {
+  Idle: lasting([360, 290, 320, 350, 330, 300], true),
+  Walk: lasting(even(8, 110), true),
+  AimWalk: lasting(even(8, 110), true),
+  ADS: lasting([100], true),
+  Reload: lasting(even(68, 40)),
+  Raise: lasting(even(10, 20)),
+  Lower: lasting(even(8, 20)),
+  Sprint: lasting(even(8, 80), true),
+};
 
 /** The guns, by their key. */
 export const guns: Record<string, Gun> = {
@@ -101,6 +122,32 @@ export const guns: Record<string, Gun> = {
     commit: 2.12,
     clips: {},
   },
+  Flamethrower: {
+    name: 'Flamethrower',
+    mag: 352,
+    interval: Infinity,
+    reload: 2.72,
+    fx: 'flameStart',
+    icon: 100,
+    feed: 'fuel',
+    zoom: 1,
+    type: 'flamethrower',
+    commit: 1.92,
+    clips: carried,
+  },
+  Lobber: {
+    name: 'Lobber',
+    mag: 6,
+    interval: 0.56,
+    reload: 2.72,
+    fx: 'lobFire',
+    icon: 101,
+    feed: 'grenades',
+    zoom: 1,
+    type: 'lobber',
+    commit: 1.92,
+    clips: carried,
+  },
 };
 
 /** Where the beacon leaves the hand: logical pixels of the 768×432 view, and its depth. */
@@ -108,6 +155,18 @@ export const release = { x: 328, y: 228, depth: 0.765 };
 
 /** Where the frag leaves the hand: logical pixels of the 768×432 view, and its depth. */
 export const fragRelease = { x: 490, y: 134, depth: 0.73 };
+
+/** What the hands show of an ordnance weapon beside its rounds. */
+export interface HeavyHands extends HeavyState {
+  /** How brightly fires near the hands light them, and how fast their owner goes sideways. */
+  lit: number;
+  lean: number;
+  sight?: LobSight | undefined;
+  /** The Lobber's marks under the reticle, for how far a shot has dropped, and whether one fired now would reach an
+   *  enemy. */
+  ticks?: readonly number[];
+  reach?: boolean;
+}
 
 /** The game's snapshot of the player's hands, as `Arms.draw` and `Arms.muzzle` read it. */
 export interface WeaponState {
@@ -117,6 +176,9 @@ export interface WeaponState {
   bloom?: number;
   gripPoint?: Projected;
   gun: string | null;
+  heavy?: HeavyHands;
+  /** The seconds the player still burns. */
+  alight?: number;
   action: string;
   aim: number;
   age?: number;

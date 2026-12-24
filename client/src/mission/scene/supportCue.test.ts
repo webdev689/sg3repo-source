@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Run, Step } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN, screenOf } from './screen.ts';
-import { supportCue } from './supportCue.ts';
+import { landedNear, supportCue } from './supportCue.ts';
 import { orbitalSlots } from './quickOrbitals.ts';
 import { spot, touchButtons } from './touch.ts';
 
@@ -186,6 +186,31 @@ test('the booster relay adds a quick call immediately and exposes CAST for an ar
   assert.equal(cue.detail, 'LOCK');
   assert.equal(cue.danger, false);
   assert.equal(cast(), undefined);
+});
+
+test('what a link brought is offered by name only in reach, and a finger is given the button to take it', () => {
+  const { run } = fixture('operation');
+  const at = (near: boolean) => [{ slot: 12, x: 0, z: -101, born: 2, near }];
+  Object.assign(run, { brought: [], landed: at(false) });
+  setFrame({ run, profile: {}, touches: new Map(), screen: REF_SCREEN } as unknown as Frame);
+  const offered = () => touchButtons().some(([label]) => label === 'USE');
+  assert.equal(landedNear(run), undefined);
+  assert.equal(offered(), false);
+  Object.assign(run, { landed: at(true) });
+  assert.equal(landedNear(run), 'Lobber');
+  assert.equal(offered(), true);
+});
+
+test('the pack’s refill and the Lobber’s fuse have buttons only while they do something', () => {
+  const { run } = fixture('operation');
+  setFrame({ run, profile: {}, touches: new Map(), screen: REF_SCREEN } as unknown as Frame);
+  const has = (...labels: string[]) => labels.map((label) => touchButtons().some(([one]) => one === label));
+  Object.assign(run, { brought: [], gun: 'Lobber', ammo: { Lobber: 6 }, heavy: { spares: 0, pack: 2 } });
+  assert.deepEqual(has('FILL', 'FUSE'), [true, true]);
+  Object.assign(run, { heavy: { spares: 0 } });
+  assert.deepEqual(has('FILL', 'FUSE'), [false, true]);
+  Object.assign(run, { gun: 'Flamethrower', ammo: { Flamethrower: 9 }, heavy: { spares: 1, pack: 1 } });
+  assert.deepEqual(has('FILL', 'FUSE'), [true, false]);
 });
 
 test('the player is told to get clear of a strike another commander called on them, and only of that', () => {

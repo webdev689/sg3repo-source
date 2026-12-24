@@ -7,7 +7,10 @@ import type { V } from './kit.ts';
 /** The hand lets go, the beacon locks, and what the intro calls down arrives. */
 export const callClock = { release: 0.66, land: 1.39, impact: 2.39 } as const;
 /** The pieces' places in the rules' own list (`ordnance.rs`). */
-export const PIECE = { artillery: 5, strafe: 6, beam: 7, barrage: 8, walking: 9, railcannon: 10 } as const;
+export const PIECE = {
+  ...{ artillery: 5, strafe: 6, beam: 7, barrage: 8, walking: 9, railcannon: 10 },
+  ...{ flamethrower: 11, lobber: 12, pack: 13 },
+} as const;
 /** Whether the strikes' own picture shows this piece, in place of the intro's marks on the ground. */
 export const strikes = (slot: number): boolean => slot >= PIECE.artillery && slot <= PIECE.railcannon;
 
@@ -44,5 +47,5 @@ export function beamBy(works: readonly StrikeWork[] | undefined, { x, z }: { x: 
   return feet.sort((a, b) => far(a) - far(b))[0];
 }
 
-/** Where the gun run's empty cases have come down since they were last heard. */
-export const cased: V[] = [];
+/** Where empty cases have come down since they were last heard: the gun run's, and a grenade's `whole` one. */
+export const cased: { at: V; whole: boolean }[] = [];

@@ -1,12 +1,13 @@
 // What a commander's strikes sound like from where the player stands: each at the moment the rules say it happens, or
 // at the time of its call a thing is due, and those that go on for as long as they burn.
 import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased } from '../mission/ordnance/clock.ts';
+import { HeavyTrack, heavyBeds, type HeavyRun } from './heavyTrack.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import { LESS, type HeldSound, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../rules/ordnance.ts';
 
-type Run = Pick<MissionState, 't' | 'dead' | 'paused' | 'p' | 'host' | 'brought' | 'works' | 'fire'>;
+type Run = Pick<MissionState, 't' | 'dead' | 'paused' | 'p' | 'host' | 'brought' | 'works' | 'fire'> & HeavyRun;
 /** The jet comes from this far behind the start of its lane, at this speed. */
 const COMES = { from: 84, speed: 62 } as const;
 /** Its guns are this far off however near its rounds land. */
@@ -51,8 +52,12 @@ function locked(work: StrikeWork, run: Run): StrikeSound[] {
   }
 }
 
+/** Whether anyone brought a Flamethrower: a strike's own fire has its own sounds. */
+const burns = ({ brought, squad }: HeavyRun) =>
+  brought?.some(({ slot }) => slot === PIECE.flamethrower) || squad?.mates.some(({ gun }) => gun === 'Flamethrower');
+
 /** What one thing the rules say happened sounds like. */
-function happened({ what, x, z, size }: OrdnanceEvent, run: Run): StrikeSound[] {
+function happened({ what, x, z, size, on }: OrdnanceEvent, run: Run): StrikeSound[] {
   const place = heardAt(run.p, x, z);
   switch (what) {
     case 'bomb':
@@ -85,6 +90,20 @@ function happened({ what, x, z, size }: OrdnanceEvent, run: Run): StrikeSound[] 
           gain: 0.9 - 0.12 * nth,
         })),
       ];
+    case 'lob':
+      return [{ voice: 'lobber.burst', ...place, gap: 0.03 }];
+    case 'lobBounce': {
+      const gain = Math.max(0.15, Math.min(1, size / 9));
+      return [{ voice: 'lobber.bounce', ...place, gain, rate: on === 'soil' ? 0.9 : 1.06, gap: 0.04 }];
+    }
+    case 'lobThump':
+      return [{ voice: 'lobber.thump', ...place }];
+    case 'splash':
+      // A jet's fuel hisses out where it strikes, and here and there where a drop of it falls.
+      if (!burns(run) || (on === 'loose' && share(x + z) > 0.3)) return [];
+      return [{ voice: 'flame.sear', ...place, gain: 0.55, gap: 0.16 }];
+    case 'lit':
+      return burns(run) ? [{ voice: 'fire.catch', ...place, gain: 0.8, gap: 0.08 }] : [];
     case 'ash':
       return [{ voice: 'fire.catch', ...place, gain: 0.8, gap: 0.1 }];
     case 'thud': {
@@ -100,8 +119,8 @@ function happened({ what, x, z, size }: OrdnanceEvent, run: Run): StrikeSound[] 
 const share = (place: number) => Math.abs(Math.sin(place * 12.9898));
 
 /** What burns now, for as long as it does: the nearest beam, the ground under it, and the fires round the player. */
-export function strikeBeds(run: Pick<Run, 'p' | 'host' | 'brought' | 'works' | 'fire'>): HeldSound[] {
-  const beds: HeldSound[] = [];
+export function strikeBeds(run: Pick<Run, 'p' | 'host' | 'works' | 'fire'> & HeavyRun): HeldSound[] {
+  const beds: HeldSound[] = heavyBeds(run, (x, z) => heardAt(run.p, x, z));
   const foot = beamBy(run.works, run.p);
   if (foot) {
     const { far, pan } = heardAt(run.p, foot[0], foot[2]);
@@ -140,6 +159,7 @@ export function strikeBeds(run: Pick<Run, 'p' | 'host' | 'brought' | 'works' | '
 
 export class StrikeTrack {
   private last: Run | null = null;
+  private readonly hands = new HeavyTrack();
   private readonly send: (command: ScoreCommand) => void;
 
   constructor(send: (command: ScoreCommand) => void) {
@@ -162,11 +182,15 @@ export class StrikeTrack {
       if (work.slot === PIECE.railcannon && was && work.target !== undefined && work.target !== was.target)
         say({ voice: 'strike.tick', far: 0, pan: 0, rate: 1.5, gap: 0.25 });
     }
+    this.hands.heard(run, last, events, (x, z) => heardAt(run.p, x, z)).forEach(say);
     for (const event of events) {
       if (event.kind === 'ordnance') happened(event, run).forEach(say);
       else if (event.kind === 'fx' && event.name === 'crack') this.fell(run, say);
     }
-    for (const [x, , z] of cases) say({ voice: 'strike.ring', ...heardAt(run.p, x, z) });
+    for (const { at, whole } of cases) {
+      const place = heardAt(run.p, at[0], at[2]);
+      say(whole ? { voice: 'lobber.case', ...place, gap: 0.06 } : { voice: 'strike.ring', ...place });
+    }
   }
 
   /** Something the beam cut through comes down. A blast's own debris is in its sound. */

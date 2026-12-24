@@ -49,6 +49,8 @@ export interface Moment {
   readonly road?: 'chase' | 'axis';
   /** A commander's calls too, one after another: the Fletcher's, or the vessel's (client/src/game/strikeTrack.ts). */
   readonly calls?: 'jets' | 'vessel';
+  /** An ordnance weapon called down, taken and used, with its pack after it (client/src/game/heavyTrack.ts). */
+  readonly weapon?: 'Flamethrower' | 'Lobber';
 }
 
 const cue = (name: string): Told => ({ kind: 'cue', name });
@@ -396,6 +398,8 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   },
   airstrikes: { seconds: 20, at: [[0, cue('signal')]], calls: 'jets' },
   orbital: { seconds: 60, at: [[0, cue('signal')]], calls: 'vessel' },
+  flamethrower: { seconds: 22, at: [[0, cue('signal')]], weapon: 'Flamethrower' },
+  lobber: { seconds: 22, at: [[0, cue('signal')]], weapon: 'Lobber' },
   bulwark: {
     seconds: 46,
     at: [
