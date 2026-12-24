@@ -4,6 +4,7 @@ import { handOf } from '../../platform/fieldIdentity.ts';
 import { kickOf, shotsFor } from '../arms/kick.ts';
 import type { Projected } from '../render/g.ts';
 import type { Gun, Run } from '../run.ts';
+import { handsFull } from '../squad.ts';
 import { g, prefs, profile, run } from './frame.ts';
 import { pi } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -48,14 +49,16 @@ export interface WeaponState {
 
 /** The arms' state this frame. */
 export function weaponState(): WeaponState {
-  const { gun, p, ammo } = run;
+  const { p, ammo } = run,
+    full = handsFull(run),
+    gun = full ? null : run.gun;
   const movement = p.motion;
   const reach = movement?.kind === 'mantle' || movement?.kind === 'climb';
   const other =
     gun === 'Gatling' ? (run.armory?.foundry ?? profile.starter) : (ammo.Gatling ?? null) !== null ? 'Gatling' : null;
   return {
     ...(run.armory ? { armory: run.armory } : {}),
-    ...(run.blade ? { blade: run.blade } : {}),
+    ...(run.blade && !full ? { blade: run.blade } : {}),
     ...(run.trace ? { bloom: kickOf(shotsFor(run.fx), run.t, run.aim).bloom } : {}),
     ...(movement ? { motion: movement } : {}),
     ...(reach && movement.to ? { gripPoint: g.project(...movement.to) } : {}),

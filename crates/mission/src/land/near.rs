@@ -1,0 +1,144 @@
+//! The way to a place that moves, from everywhere within reach of it: to one soldier, for the creatures after them and
+//! for the squadmates who keep by them. `Way` says beforehand which samples of the ground can be walked at all.
+
+use super::Land;
+use super::way::STEPS;
+use crate::foes::navigation::RADIUS;
+use alloc::collections::BinaryHeap;
+use alloc::sync::Arc;
+use alloc::vec;
+use alloc::vec::Vec;
+use core::cmp::Reverse;
+
+/// How far about the place it leads from, metres.
+pub(crate) const REACH: f64 = 40.;
+/// How far it may move before the way is worked out again, metres.
+const MOVED: f64 = 1.5;
+/// How many samples ahead it steers for, so that whoever follows it rounds a corner rather than turning at each.
+const AHEAD: usize = 3;
+/// A sample no one gets there from.
+const NONE: u32 = u32::MAX;
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Near {
+    /// The place, and how much of the ground had broken, as they were when this was worked out.
+    at: [f64; 2],
+    broken: usize,
+    /// The first column and row it covers, and how many of each.
+    left: usize,
+    top: usize,
+    wide: usize,
+    /// How far each of them is from the place, tenths of a sample.
+    cost: Vec<u32>,
+}
+
+impl Land {
+    /// Where a way to or from a place begins: the samples nearest to it that whoever is there could step to, not one
+    /// across a wall. Whoever stands on a roof, or in a corner no creature fits, is got to from beside them.
+    pub(super) fn doors(&self, at: [f64; 2]) -> Vec<usize> {
+        let root = self.nearest(at[0], at[1]);
+        let mut found = Vec::new();
+        for (far, steps) in (0..4).map(|far| (far, true)).chain((0..4).map(|far| (far, false))) {
+            let square = |n: usize| n.saturating_sub(far)..=n + far;
+            for row in square(root / self.across).filter(|&row| row < self.along) {
+                for column in square(root % self.across).filter(|&column| column < self.across) {
+                    let sample = row * self.across + column;
+                    if self.way.open(sample) && (!steps || self.straight(at, self.place(sample), RADIUS)) {
+                        found.push(sample);
+                    }
+                }
+            }
+            if !found.is_empty() {
+                break;
+            }
+        }
+        found
+    }
+
+    /// Keeps up the way to the soldier with this pad, who is at `at`. True where it had to be worked out again.
+    pub(crate) fn chart(&mut self, pad: u32, at: [f64; 2]) -> bool {
+        let old = self.nears.get(pad as usize);
+        let fresh = |near: &Near| near.broken == self.field.broken() && near.moved(at) <= MOVED;
+        if old.is_none_or(|near| near.as_deref().is_some_and(fresh)) {
+            return false;
+        }
+        self.nears[pad as usize] = Some(Arc::new(Near::to(self, at)));
+        true
+    }
+
+    /// Where to head for the soldier with this pad: for an enemy after them, or another who goes to them.
+    pub(crate) fn way_to(&self, pad: u32, [x, z]: [f64; 2]) -> Option<[f64; 2]> {
+        self.nears.get(pad as usize)?.as_ref()?.ahead(self, x, z)
+    }
+}
+
+impl Near {
+    fn to(land: &Land, at: [f64; 2]) -> Self {
+        let root = land.nearest(at[0], at[1]);
+        let out = (REACH / land.step) as usize;
+        let (left, top) = ((root % land.across).saturating_sub(out), (root / land.across).saturating_sub(out));
+        let wide = 2 * out + 1;
+        let mut near = Self { at, broken: land.field.broken(), left, top, wide, cost: vec![NONE; wide * wide] };
+        let mut heap = BinaryHeap::new();
+        for sample in land.doors(at) {
+            if let Some(slot) = near.slot(land, sample) {
+                near.cost[slot] = 0;
+                heap.push(Reverse((0, sample)));
+            }
+        }
+        while let Some(Reverse((spent, at))) = heap.pop() {
+            if near.slot(land, at).is_none_or(|slot| spent > near.cost[slot]) {
+                continue;
+            }
+            for (step, &(dx, dz, price)) in STEPS.iter().enumerate() {
+                // Walking the step backwards, as `Way` does.
+                let Some(from) = land.step_from(at, -dx, -dz).filter(|&from| land.way.leads(from, step)) else {
+                    continue;
+                };
+                let Some(slot) = near.slot(land, from) else { continue };
+                if spent + price < near.cost[slot] {
+                    near.cost[slot] = spent + price;
+                    heap.push(Reverse((spent + price, from)));
+                }
+            }
+        }
+        near
+    }
+
+    fn slot(&self, land: &Land, at: usize) -> Option<usize> {
+        let column = (at % land.across).checked_sub(self.left).filter(|&column| column < self.wide)?;
+        let row = (at / land.across).checked_sub(self.top).filter(|&row| row < self.wide)?;
+        Some(row * self.wide + column)
+    }
+
+    /// How far the place has moved since, metres.
+    fn moved(&self, [x, z]: [f64; 2]) -> f64 {
+        crate::maths::hypot(&[x - self.at[0], z - self.at[1]])
+    }
+
+    /// Where to head from here: the furthest of the next few samples that a body can walk straight to. Nothing where
+    /// it does not lead from here, or is there already.
+    fn ahead(&self, land: &Land, x: f64, z: f64) -> Option<[f64; 2]> {
+        let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot]);
+        let walks = |at: usize| land.straight([x, z], land.place(at), RADIUS);
+        let mut at = land.nearest(x, z);
+        if cost(at) == NONE || !walks(at) {
+            // Squeezed up to something solid: on to the best sample beside that it does not stand between.
+            let beside = STEPS.iter().filter_map(|&(dx, dz, _)| land.step_from(at, dx, dz));
+            let best = beside.filter(|&at| cost(at) != NONE && walks(at)).min_by_key(|&at| cost(at));
+            return best.map(|at| land.place(at));
+        }
+        let mut best = None;
+        for _ in 0..AHEAD {
+            let taken = STEPS.iter().enumerate().filter(|&(step, _)| land.way.leads(at, step));
+            let next = taken.filter_map(|(_, &(dx, dz, _))| land.step_from(at, dx, dz)).min_by_key(|&next| cost(next));
+            let Some(next) = next.filter(|&next| cost(next) < cost(at)) else { break };
+            // Round a corner no straight walk clears, by the sample before it.
+            if !walks(next) {
+                return Some(land.place(best.unwrap_or(at)));
+            }
+            (at, best) = (next, Some(next));
+        }
+        best.map(|at| land.place(at))
+    }
+}

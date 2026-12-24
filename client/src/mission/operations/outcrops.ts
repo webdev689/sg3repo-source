@@ -18,6 +18,10 @@ export function outcrops(
   range: number,
   id: number,
   distant = false,
+  /** Told of each boulder too large to step over, as the box it fills. */
+  boulder?: (rock: { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number }) => void,
+  /** Where no plant grows either. The rocks lie as they would without it. */
+  bare?: Uint8Array,
 ) {
   const { count, extent } = gridOf(op);
   const r = random(id * 2731 + op.seed);
@@ -27,13 +31,14 @@ export function outcrops(
     sand = p.terrain === 'desert',
     coal = p.terrain === 'cinder',
     struck = p.terrain === 'storm';
-  const plots = isRegion(op) ? op.landmarks : [];
+  const plots = isRegion(op) ? op.landmarks : [],
+    sample = (x: number, z: number) => Math.round((x + extent) / step) + Math.round((z + extent) / step) * count;
   const clear = (x: number, z: number, span: number) =>
     Math.max(Math.abs(x), Math.abs(z)) < extent &&
     op.roadDistance(x, z) > span + 8 &&
     !op.sites.some((t) => (x - t.x) ** 2 + (z - t.z) ** 2 < (29 + span) ** 2) &&
     !(span > 0 && plots.some((t) => gapTo(t, x, z) < span + 4)) &&
-    !wear[Math.round((x + extent) / step) + Math.round((z + extent) / step) * count];
+    !wear[sample(x, z)];
   for (let i = 0; i < (wet ? 11 : 8); i++) {
     const cx = x0 + range * r(),
       cz = z0 + range * r(),
@@ -51,7 +56,7 @@ export function outcrops(
           img = flora[slot],
           sp = species[slot]!;
         const h = sp.meters * (r() + 1.15) * (y < 8 ? 1.45 : 1);
-        if (img && (!distant || h >= 3.4))
+        if (img && (!distant || h >= 3.4) && !bare?.[sample(x, z)])
           g.sprite(img, x, y - 0.07, z, (h * sp.rect[2]) / sp.rect[3], h, undefined, true);
       }
       continue;
@@ -77,6 +82,7 @@ export function outcrops(
       const base = ice ? cast(p, 0x475864) : p.land[3],
         cap = ice ? cast(p, 0xd4dde3) : coal ? 0x443534 : p.land[4];
       const phase = tilt + r() * 0.57;
+      boulder?.({ x: x + (top * lean) / 2, y: y + top / 2, z, w: width * 1.7, h: top, d: depth * 1.7, yaw: 0 });
       const ring = layers.map((f, j) =>
         Array.from({ length: n }, (_, v): Point => {
           const a = (v * tau) / n + phase,

@@ -1,6 +1,7 @@
 import { survey, type Bounds, type ChartState, type Paint, type World, type XY } from './conquestTypes.ts';
 
 const GOLD = '#ffd28a';
+const HOVER = '#a8deff';
 const TAU = 2 * Math.PI;
 const { cos, sin, min, max, hypot, round } = Math;
 type Vector = readonly [number, number, number];
@@ -173,7 +174,7 @@ function drawSystem(paint: Paint, state: ChartState, box: Bounds): void {
     const lon = world.kind === 'raum' ? 0.06 * sin(state.time * 0.21) : 0.088 * state.time + i * 0.37;
     paint.planet(world, planetX, planetY, radius, lon, 0.1, state.time);
     if (selected || hover)
-      bracket(paint, planetX, planetY, radius + (compact ? 5 : 9) + sin(state.time * 1.7), selected ? GOLD : '#a8deff');
+      bracket(paint, planetX, planetY, radius + (compact ? 5 : 9) + sin(state.time * 1.7), selected ? GOLD : HOVER);
     if (world.id === state.at?.id) paint.image('icon-ship', planetX + radius, planetY - radius, 15, 15, '#93e7ea');
     const label = world.name.toUpperCase();
     const captionW = min(w * 0.28, paint.width(label, font, 'display') + 14);
@@ -207,6 +208,8 @@ function drawSystem(paint: Paint, state: ChartState, box: Bounds): void {
     );
   }
 }
+
+const overlaps = (a: Bounds, b: Bounds) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 function drawSurface(paint: Paint, state: ChartState, box: Bounds): void {
   const { w, h } = box;
@@ -253,11 +256,52 @@ function drawSurface(paint: Paint, state: ChartState, box: Bounds): void {
     .filter((pin) => pin.depth > 0.075)
     .sort((a, b) => Number(a.i === state.site) - Number(b.i === state.site) || a.depth - b.depth);
   const half = compact ? 12 : 15;
-  for (const pin of pins) {
+  // The nearest names are placed first, the selected one before them all. One with no room is left to its number.
+  const names: Bounds[] = [];
+  for (const pin of pins.toReversed()) {
     const { pointX: markX, pointY: markY, i } = pin,
+      id = 'site-' + i,
       selected = i === state.site,
-      site = sites[i]!;
-    const color = selected ? GOLD : '#91a6bc';
+      hover = id === state.hover,
+      set = sites[i]!.id === state.landing?.at;
+    if (compact && !selected) continue;
+    const size = compact ? 12 : 14;
+    const name = sites[i]!.name + (set ? ' / SET' : '');
+    const width = round(paint.width(name, size)) + 16,
+      high = compact ? 22 : 26;
+    const top = markY - high / 2;
+    const place = [
+      { x: markX + 25, y: top },
+      { x: markX - 25 - width, y: top },
+      { x: round(markX - width / 2), y: markY + 25 },
+      { x: round(markX - width / 2), y: markY - 25 - high },
+    ]
+      .map((corner): Bounds => ({ ...corner, w: width, h: high }))
+      .find(
+        (plate) =>
+          plate.x > box.x + 4 &&
+          plate.x + width < box.x + w - 4 &&
+          plate.y > box.y + (compact ? 44 : 64) &&
+          plate.y + high < box.y + h - (compact ? 44 : 64) &&
+          !names.some((other) => overlaps(plate, other)) &&
+          !pins.some(
+            (other) =>
+              other !== pin &&
+              overlaps(plate, { x: other.pointX - half, y: other.pointY - half, w: half * 2, h: half * 2 }),
+          ),
+      );
+    if (!place) continue;
+    names.push(place);
+    paint.rect(place.x, place.y, width, high, selected ? GOLD : hover ? HOVER : '#071320e0');
+    const ink = selected || hover ? '#201b18' : '#d5e7ef';
+    paint.text(name, place.x + width / 2, place.y + high / 2, size, ink, 'signal', 'center');
+    paint.hit(id, place.x, place.y, width, high);
+  }
+  for (const { pointX: markX, pointY: markY, i } of pins) {
+    const id = 'site-' + i,
+      selected = i === state.site,
+      hover = id === state.hover;
+    const color = selected ? GOLD : hover ? HOVER : '#91a6bc';
     if (selected) bracket(paint, markX, markY, compact ? 18 : 22, GOLD);
     paint.rect(markX - half, markY - half, half * 2, half * 2, color);
     paint.rect(markX - half + 2, markY - half + 2, half * 2 - 4, half * 2 - 4, '#071320f2');
@@ -270,27 +314,7 @@ function drawSurface(paint: Paint, state: ChartState, box: Bounds): void {
       'mono',
       'center',
     );
-    paint.hit('site-' + i, markX - 18, markY - 18, 36, 36);
-    if (!compact && selected) {
-      const width = paint.width(site.name, 14) + 16;
-      const left = [markX + 25, markX - 25 - width].find(
-        (start) =>
-          start > box.x + 4 &&
-          start + width < box.x + w - 4 &&
-          !pins.some(
-            (other) =>
-              other !== pin &&
-              Math.abs(other.pointY - markY) < 34 &&
-              other.pointX > start - 20 &&
-              other.pointX < start + width + 20,
-          ),
-      );
-      if (left !== undefined) {
-        paint.rect(left, markY - 13, width, 26, GOLD);
-        paint.text(site.name, left + width / 2, markY, 14, '#201b18', 'signal', 'center');
-        paint.hit('site-' + i, left, markY - 13, width, 26);
-      }
-    }
+    paint.hit(id, markX - 18, markY - 18, 36, 36);
   }
 }
 

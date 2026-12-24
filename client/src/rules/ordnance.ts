@@ -38,6 +38,8 @@ export interface OrbitalRound {
 /** A strike at work, from when its beacon left the hand. Which of the rest it has depends on its piece. */
 export interface StrikeWork {
   readonly slot: number;
+  /** Another commander of the Company called it. */
+  readonly anothers?: true;
   readonly age: number;
   readonly x: number;
   readonly y: number;

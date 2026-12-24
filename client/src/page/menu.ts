@@ -42,12 +42,13 @@ import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.t
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import { AppPart } from './menuDesktop.ts';
+import { firstOf } from './menuFirst.ts';
 import { openOutcome } from './menuOutcome.ts';
 import { openCommission } from './registryForm.ts';
 import { OperationsDesk } from './operationsDesk.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
-import { SKIP, PLAYING, clearCard, covering, completeCard, defeatCard, firstControls, freshPrefs } from './menuText.ts';
+import { SKIP, PLAYING, clearCard, covering, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
 export { readPrefs };
 
@@ -157,7 +158,7 @@ export class Menus implements Panel {
     }
   }
   /** What the game said. */
-  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'enlist' | 'news' }>): void {
+  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'briefing' | 'enlist' | 'news' }>): void {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;
@@ -424,19 +425,17 @@ export class Menus implements Panel {
         break;
     }
     // Keep keyboard focus inside the active panel. Never open a touch keyboard on entry.
-    if (menu.kind === 'paused' && this.firstPauseTab === 0 && menu.focus === 'utility') {
-      const slot = panel.querySelector<HTMLElement>('#packGrid button[aria-pressed="true"]');
+    if (menu.kind === 'paused' && this.firstPauseTab === 0) {
+      const slot = menu.focus === 'utility' && panel.querySelector<HTMLElement>('#packGrid [aria-pressed="true"]');
       if (slot) {
         recordFocus(slot);
         this.part('itemInfo').parentElement?.scrollIntoView({ block: 'nearest' });
         return;
       }
-    }
-    if (menu.kind === 'paused' && this.firstPauseTab === 0 && menu.inspectBuffs) {
-      const buffs = panel.querySelector<HTMLButtonElement>('#inspectBuffs');
+      const buffs = menu.inspectBuffs && panel.querySelector<HTMLButtonElement>('#inspectBuffs');
       if (buffs) return recordFocus(buffs);
     }
-    const first = menu.kind === 'complete' && !menu.practice ? 'board' : firstControls[kind];
+    const first = firstOf(menu);
     if (first) this.part(first).focus();
     else (panel.firstChild as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
@@ -540,7 +539,9 @@ export class Menus implements Panel {
       if (lead) wireStarfarer(this.part('pause'), lead, run);
       if (run.primary && !run.rescue) {
         const root = this.part('pause');
-        wireArmory(root, wireWeapon(root), run.primary, run.canOperate, (selection) =>
+        const busy = run.canOperate ? null : 'Finish your current action and sheathe the blade to change weapons.',
+          refused = run.shared ? 'On a Company mission you keep the weapon you came with.' : busy;
+        wireArmory(root, wireWeapon(root), run.primary, refused, (selection) =>
           this.choose({ kind: 'armory', selection }),
         );
       }

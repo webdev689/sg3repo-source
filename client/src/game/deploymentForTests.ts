@@ -1,5 +1,6 @@
 // A deployed mission in the real rules, for the tests.
 import type { FieldG } from '../mission/render/g.ts';
+import type { Goer } from '../platform/briefing.ts';
 import { missionFrom } from '../rules/mission.ts';
 
 // The soldiers' art is painted on canvases as it is read. Here every stroke does nothing.
@@ -17,16 +18,20 @@ globalThis.OffscreenCanvas = class {
   }
   readonly getContext = () => stroke(this);
 } as unknown as typeof OffscreenCanvas;
-const { askedHold, Deployment } = await import('./deployment.ts');
+const { alone, askedMission, Deployment, groundOf, supplied } = await import('./deployment.ts');
 
-const OPTIONS = { assist: false, story: false, steady: false };
+export const OPTIONS = { assist: false, story: false, steady: false };
 const FILE = { version: 3, alias: 'Mercer', save: 'pad', starter: 'Dorset' };
 const pen = {} as FieldG;
 
-/** The soldier of `file` landed in the rules of `module`, with the four pieces `brought` if there are any. */
-export function landed(module: WebAssembly.Module, file: unknown = FILE, brought?: readonly string[]) {
-  const rules = missionFrom(module);
-  const mission = new Deployment(rules, pen, askedHold('?operation=hold&seed=7031')!, file, brought);
+/** The mission an address asks for, in the rules of `module`, played alone with whoever goes down. */
+export function flight(module: WebAssembly.Module, search: string, file: unknown = FILE, goers: readonly Goer[] = []) {
+  const [rules, place] = [missionFrom(module), askedMission(search)!];
+  return { mission: new Deployment(pen, alone(rules, place, supplied(file, search), goers), groundOf(place)), rules };
+}
+/** The soldier of `file` landed there, with the four pieces `brought` if there are any. */
+export function landed(module: WebAssembly.Module, file: unknown = FILE, brought: readonly string[] = []) {
+  const { mission, rules } = flight(module, `?operation=hold&seed=7031&bring=${brought.join(',')}`, file);
   return { mission, first: mission.land(OPTIONS), rules };
 }
 /** The rules themselves, landed with the four pieces `brought`. */

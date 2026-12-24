@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { MissionState } from '../rules/mission.ts';
+import type { Host } from '../mission/run.ts';
 import { broughtMission } from './deploymentForTests.ts';
 import { controls, hear } from './controls.ts';
 import { edge } from '../mission/scene/frame.ts';
 import type { InputEvent } from '../platform/input.ts';
 import { orbitalLayout, orbitalSlots, orbitalStatus } from '../mission/scene/quickOrbitals.ts';
-import { settled, strikeCue, strikeResult, wayOut } from '../mission/scene/strikeCue.ts';
+import { biggest, settled, strikeCue, strikeResult, wayOut } from '../mission/scene/strikeCue.ts';
 import { touchButtons } from '../mission/scene/touch.ts';
 import { key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts';
 
@@ -122,6 +123,14 @@ test('a beacon held up as the game pauses is put away once it goes on', () => {
   tick(30);
   shell.resetInput();
   assert.deepEqual([tick().armed, tick(30).action], [0, 'idle']);
+});
+
+test('the railcannon’s aim shows the biggest creature near the beacon, and never a nest', () => {
+  const foe = (id: number, kind: string, x: number, full: number) =>
+    ({ id, kind, x, z: 0, hp: full, full, appearance: 1 }) as unknown as Host;
+  const host = [foe(1, 'nest', 1, 900), foe(2, 'husk', 3, 60), foe(3, 'skitter', 0, 20), foe(4, 'husk', 2, 60)];
+  assert.equal(biggest(host, { x: 0, z: 0 }, 10)?.id, 4);
+  assert.equal(biggest(host.slice(0, 1), { x: 0, z: 0 }, 10), null);
 });
 
 test('the readout says what a strike is doing from the aim to what it did, in the rules’ own time', () => {

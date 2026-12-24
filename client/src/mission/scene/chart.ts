@@ -1,6 +1,6 @@
 import { amber, cap, cut, glow, marker, muted, night, paper } from './watchInk.ts';
 import { yardPlan } from './yardPlan.ts';
-import { fieldPlan, fieldView } from './fieldPlan.ts';
+import { fieldPlan, fieldView, scan } from './fieldPlan.ts';
 import { heading } from './compass.ts';
 import { orders, type Stop } from './watchOrders.ts';
 import { rescueStep } from './rescueGuide.ts';
@@ -9,11 +9,14 @@ import { rescueStep } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
 import { projection, type Wrist } from '../wrist.ts';
 import { rect, text, white, ice, gold, red } from './draw.ts';
-import { ctx, field, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
+import { ctx, field, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { wristActor } from './wristArt.ts';
+import { handsOf } from '../squad.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
 import { wayOut } from './strikeCue.ts';
 import { bays, ringRadius, ringZ } from './guidance.ts';
+import { campMark } from '../../platform/campMark.ts';
+import { tracks } from './sortieTasks.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
 import { stores } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -126,7 +129,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       );
     }
   }
-  const grid = field ? (w.zoom ? 10 : 50) : 5;
+  const grid = field ? (w.zoom ? 10 : field.chart ? 100 : 50) : 5;
   for (let i = Math.floor((cx - 203 / scale) / grid) * grid; i <= cx + 203 / scale; i += grid)
     rect(across(i), 74, 0.6, 222, '#8cdeef22');
   for (let i = Math.floor((cz - 114 / scale) / grid) * grid; i <= cz + 114 / scale; i += grid)
@@ -157,15 +160,15 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  const cache = run.support?.crate;
-  if (yard && cache) {
+  const { crate, crates = [] } = run.support ?? {};
+  for (const cache of yard && crate ? [crate, ...crates] : []) {
     const u = across(cache.x),
       v = down(cache.z);
     rect(u - 6, v - 6, 12, 12, mint);
     text('+', u, v + 4, 13, '#091420', 'center', 'Space');
   }
-  const flight = run.support?.flight;
-  if (yard && flight) {
+  for (const { flight } of yard ? handsOf(run) : []) {
+    if (!flight) continue;
     const strike = flight.slot === 3;
     if (strike) disc(across(flight.x), down(flight.z), scale * strikeRadius, '#fa674727');
     disc(across(flight.x), down(flight.z), scale * (strike ? strikeRadius : 2.8), strike ? red : mint, true);
@@ -176,6 +179,8 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
         y = down(s.z);
       aid(x, y);
     }
+  for (const cache of run.sortie?.caches ?? [])
+    if (cache.opened === null && near(cache.x, cache.z) < scan) aid(across(cache.x), down(cache.z));
   const rounds = run.soldier?.supply;
   if (rounds) disc(across(rounds[0]), down(rounds[1]), 4, '#9edaff', true);
   if (stageOf(run.step).relay && !firstContact(run)) {
@@ -186,7 +191,13 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     if (run.walls.some((a) => a.kind === 'frag' && a.broken < 0)) disc(across(-17), down(bays[0].station), 3, gold);
   }
   for (const h of run.host)
-    if (h.t >= 0 && h.hp > 0 && h.contact !== 'scout') {
+    if (
+      h.t >= 0 &&
+      h.hp > 0 &&
+      h.contact !== 'scout' &&
+      // Over open country only those near the soldier are known, and whoever gives itself away by calling.
+      (!run.sortie || (h.kind !== 'nest' && (near(h.x, h.z) < scan || h.id === run.sortie.call?.id)))
+    ) {
       const x = across(h.x),
         y = down(h.z);
       if (h.rifle && h.status === 'attack') {
@@ -233,7 +244,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       if (i === active) disc(x, y, 11.5, route, true);
       return;
     }
-    marker(x, y, i + 1, i === active, s.done ? mint : i === active ? route : amber, s.done);
+    marker(x, y, s.mark ?? i + 1, i === active, s.done ? mint : i === active ? route : amber, s.done);
     if (stops.length === 2 && !s.done && w.progress >= 0.97 && w.raised)
       w.pins.push({ x: mapX + (x - 60) * fit, y: mapY + (y - 74) * fit, key: i === 0 ? 'focusA' : 'focusB' });
   });
@@ -307,7 +318,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     : stageOf(run.step).uphill
       ? ['UPHILL']
       : field
-        ? ['TRANSMAT', 'HOSTILE']
+        ? [...(run.sortie ? ['CAMP'] : []), 'TRANSMAT', 'HOSTILE']
         : yard
           ? ['AID', 'TRANSMAT', 'DORSET']
           : ['CLIMB', 'SEAL', 'AID', 'HOSTILE'];
@@ -315,6 +326,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
   for (const key of ['YOU', 'ROUTE', ...legend]) {
     if (key === 'HOSTILE' || key === 'DORSET') threat(left, 298);
     else if (key === 'AID') aid(left, 298);
+    else if (key === 'CAMP') campMark(ctx, left, 299, { size: 'light' }, 0.62);
     else if (key === 'TRANSMAT') disc(left, 298, 4, blue, true);
     else if (key === 'ROUTE') {
       rect(left - 6, 297, 5, 2, route);
@@ -330,7 +342,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       ctx.fill();
     } else rect(left - 3, 295, 6, 6, key === 'SEAL' || key === 'CONDUIT' ? red : ice);
     text(key, left + 9, 301.5, 9.4, muted);
-    left += key.length * 5.65 + (legend.length > 3 ? 45 : 67);
+    left += key.length * 5.65 + (legend.length > 3 ? 45 : run.sortie ? 58 : 67);
   }
   ctx.restore();
 }
@@ -351,15 +363,21 @@ function guidance(label: string, x: number, y: number, color: string) {
 }
 
 export function chart(w: Wrist) {
-  const [title, stops, action, hint] = orders();
   const tracked = w.tracked(run);
-  const pinned = stops.length === 2 && tracked >= 0 && !!stops[tracked] && !stops[tracked].done;
-  const active = pinned
-    ? tracked
-    : stops.reduce(
-        (best, s, i) => (!s.path.length || (best >= 0 && stops[best]!.distance <= s.distance) ? best : i),
-        -1,
-      );
+  const [title, stops, action, hint] = orders(tracked);
+  // An open mission's jobs come in order, the one tracked first.
+  const { sortie } = run;
+  const pinned = sortie
+    ? stops.length === 2 && tracks({ sortie }, tracked)
+    : stops.length === 2 && tracked >= 0 && !!stops[tracked] && !stops[tracked].done;
+  const active = sortie
+    ? 0
+    : pinned
+      ? tracked
+      : stops.reduce(
+          (best, s, i) => (!s.path.length || (best >= 0 && stops[best]!.distance <= s.distance) ? best : i),
+          -1,
+        );
 
   const phase = rescueStep(run);
   const route = phase === 'carry' || phase === 'aid' ? ice : pinned ? glow : amber;
@@ -375,13 +393,13 @@ export function chart(w: Wrist) {
   const pair = stops.length === 2;
   const completed = stops.filter((s) => s.done).length;
   text(title, x + 3, 86, 16, paper, 'left', 'Space');
-  if (pair) text(completed + ' / 2', right - 3, 86, 11.5, muted, 'right');
+  if (pair && !sortie) text(completed + ' / 2', right - 3, 86, 11.5, muted, 'right');
   stops.forEach((s, i) => {
     const y = projection.tasks + i * projection.taskHeight;
     const sel = i === active;
     const tone = s.done ? mint : sel ? route : amber;
     cut(x, y, width, projection.taskHeight - 6, 5, sel ? tone + '16' : '#101f31b8', sel ? tone + '89' : '#304858');
-    marker(x + 23, y + 29, i + 1, sel, tone, s.done);
+    marker(x + 23, y + 29, s.mark ?? i + 1, sel, tone, s.done);
     if (pair && !touchMode && !s.done) cap(i === 0 ? '↑' : '↓', right - 18, y + 19, sel ? tone : muted);
     text(s.title, x + 45, y + 24, 14, paper, 'left', 'Space');
     const detail =
@@ -413,14 +431,12 @@ export function chart(w: Wrist) {
     text('FIELD CARE', x + 3, label, 11, ice, 'left', 'Space');
     guidance(care, x + 3, label + 17, paper);
   }
-  if (run.support?.flight) {
-    const cue = supportCue(run);
-    if (cue.danger) {
-      cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
-      text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
-      text(cue.remaining.toFixed(1) + ' s', end - 10, 325, 11, paper, 'right');
-      return;
-    }
+  const cue = supportCue(run);
+  if (cue.danger && cue.elapsed !== null) {
+    cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
+    text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
+    text(cue.remaining.toFixed(1) + ' s', end - 10, 325, 11, paper, 'right');
+    return;
   }
   if (run.works?.some((work) => wayOut(work, run.p))) {
     cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');

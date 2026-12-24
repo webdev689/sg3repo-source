@@ -9,6 +9,7 @@ import { hearPageFaults, PageHost } from './host.ts';
 import { hearInput, PadReader, padsNow } from './input.ts';
 import { commanderStorage } from './commanderStorage.ts';
 import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
+import { briefingScreen } from './briefingScreen.ts';
 import { envoyScreen } from './envoyScreen.ts';
 import { Menus } from './menu.ts';
 import type { Notice } from './notice.ts';
@@ -39,6 +40,11 @@ export function play(
     (cue) => sound.panel(cue),
     (data) => menus.crewBook({ ...data, alias: data.commander }),
   );
+  const briefing = briefingScreen(
+    (choice) => host.post({ kind: 'choice', choice }),
+    (cue) => sound.panel(cue),
+    ({ commander: alias, localCrew }) => menus.crewBook({ alias, localCrew }),
+  );
   const host: PageHost = new PageHost({
     game,
     canvas: canvas.transferControlToOffscreen(),
@@ -68,6 +74,7 @@ export function play(
           return;
         }
         if (said.kind === 'envoy') return envoy.show(said.data);
+        if (said.kind === 'briefing') return briefing.show(said.said);
         if (said.kind === 'news') return notice.news(said.text);
         const was = menus.route;
         menus.heard(said);
@@ -79,7 +86,7 @@ export function play(
     perf: perfAsked(location.search) ? new PerfReadout(document) : null,
     pad: () => {
       const sample = pads.read(padsNow());
-      if (sample !== undefined) envoy.pad(sample);
+      if (sample !== undefined) for (const screen of [envoy, briefing]) screen.pad(sample);
       return sample;
     },
     reload: () => location.reload(),

@@ -115,7 +115,7 @@ impl Run {
         self.yard_route_until = 0.;
         self.damage = crate::destruction::Damage::default();
         self.land = None;
-        self.hold = None;
+        self.operation = None;
         self.vehicles.clear();
         self.pursuit = None;
         self.well = None;
@@ -144,6 +144,7 @@ impl Run {
         self.ordnance = Ordnance::Locked;
         self.support = crate::support::Support::at(self.rank_of(crate::support::STRIKE));
         self.works = crate::ordnance::Works::default();
+        self.brunt = crate::ordnance::body::Brunt::default();
         if let Some(intro) = &self.profile.intro {
             self.support.calls = crate::ordnance::Calls::bringing(intro.brought);
         }

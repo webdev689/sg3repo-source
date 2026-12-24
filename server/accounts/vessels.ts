@@ -21,6 +21,11 @@ export interface Vessel {
   readonly hangar: number;
 }
 
+/** The vessel a Company is aboard, at its leader's planet. */
+export interface Flown extends Vessel {
+  readonly planet: string;
+}
+
 /** The livery of a vessel from before they were painted: no paint's code, so every page shows its bare steel. */
 export const UNPAINTED = -1;
 
@@ -67,13 +72,14 @@ export async function commanderOf(database: Db, account: string, slot?: number):
   };
 }
 
-/** Whom of `people`, those in the vessel of `company`, to let go, as they are not in it; and the vessel: that of the
- *  commander its leader has aboard, else the one they played last, or null where they have none yet. */
+/** Whom of `people`, those in the vessel of `company` or on its mission, to let go, as they are not in it; who leads
+ *  it; and the vessel: that of the commander its leader has there, else the one they played last, or null where they
+ *  have none yet. */
 export async function aboard(
   database: Db,
   company: string,
   people: readonly Present[],
-): Promise<{ gone: string[]; vessel: Vessel | null }> {
+): Promise<{ gone: string[]; vessel: Flown | null; leader: string | null }> {
   const { results } = await database
     .prepare(
       `SELECT account_id AS member, leader_id AS leader FROM company_members
@@ -84,7 +90,8 @@ export async function aboard(
   const members = new Set(results.map(({ member }) => member));
   const gone = people.filter(({ account }) => !members.has(account)).map(({ account }) => account);
   const [first] = results;
-  if (!first) return { gone, vessel: null };
+  if (!first) return { gone, vessel: null, leader: null };
   const there = people.find(({ account }) => account === first.leader)?.slot;
-  return { gone, vessel: (await commanderOf(database, first.leader, there))?.vessel ?? null };
+  const leader = await commanderOf(database, first.leader, there);
+  return { gone, vessel: leader && { ...leader.vessel, planet: leader.planet }, leader: first.leader };
 }

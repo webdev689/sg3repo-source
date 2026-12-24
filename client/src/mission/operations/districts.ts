@@ -173,6 +173,7 @@ function conductors(g: G, op: Region, a: Head, b: Head) {
 
 export function plotDetail(g: G, op: Region, h: Landmark) {
   if (h.kind === 'platform' || h.city) return;
+  gateposts(g, op, h);
   const span = distance(h, h.access),
     c = Math.cos(h.angle),
     s = Math.sin(h.angle);
@@ -225,8 +226,11 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
       }
     }
   }
-  // Emblems, panels, roof equipment and foundations weather differently on each planet.
-  const { box, bar } = siteKit(g, h.x, h.y, h.z, h.angle, h.seed);
+}
+/** What stands at either side of the way in to a place, which is another thing on each kind of planet. */
+export function gateposts(g: G, op: Region, h: Landmark) {
+  const r = random(h.seed ^ 0x25911),
+    { box, bar } = siteKit(g, h.x, h.y, h.z, h.angle, h.seed);
   for (const side of [-1, 1]) {
     const x = side * 9,
       z = h.radius - 6;
@@ -260,6 +264,9 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
     }
   }
 }
+/** How high the rock over a tunnel reaches at one of its stations, and how far out from its middle it comes down. */
+export const crown = (passage: readonly Station[], j: number) => 10 + Math.min(j, passage.length - 1 - j) * 0.69;
+export const burrow = { wall: 8, brow: 5, foot: 25, root: -2 } as const;
 export function snowShed(g: G, passage: Station[]) {
   // Rockfall tunnel. The inner arch and broken stone cap are one structure
   // draped over the real carriageway. Both mouths remain open.
@@ -274,9 +281,8 @@ export function snowShed(g: G, passage: Station[]) {
     for (const side of [-1, 1]) {
       const p = (u: number, h: number) => at(i, side * u, h),
         q = (u: number, h: number) => at(i - 1, side * u, h);
-      const crown = (j: number) => 10 + Math.min(j, passage.length - 1 - j) * 0.69;
-      const top = crown(i),
-        prev = crown(i - 1);
+      const top = crown(passage, i),
+        prev = crown(passage, i - 1);
       // A painted band belongs to the lining. Split the face at both edges
       // so it never competes with a second wall for the same depth sample.
       g.quad(q(8, -2), p(8, -2), p(8, 0.88), q(8, 0.88), 0x303537);

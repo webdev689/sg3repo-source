@@ -87,7 +87,8 @@ export class Moments {
   private landings: Landing[] = [];
   private rounds: Round[] = [];
   private kicks: Kick[] = [];
-  private melted: [number, number, number] = [0, 0, -9];
+  /** Where each beam last melted the ground, and when, by its strike. */
+  private readonly melted = new Map<number, readonly [x: number, z: number, when: number]>();
   private spat = 0;
   private readonly brush: Brush;
   private readonly layer: StrikeLayer;
@@ -117,7 +118,7 @@ export class Moments {
     this.shock = null;
     this.white = this.spark[3] = 0;
     this.glint.fill(-9);
-    this.melted = [0, 0, -9];
+    this.melted.clear();
   }
 
   private far = (at: V) => hypot(...sub(at, this.layer.view.eye));
@@ -158,7 +159,6 @@ export class Moments {
         this.kick(at, 1.9, born);
         this.kick(at, 0.7, born, true);
         for (let i = 0; i < 5; i++) this.debris.soil(add(at, [cos(i * 1.26) * 0.8, 0.05, sin(i * 1.26) * 0.8]), born);
-        this.melted = [0, 0, -9];
         return;
       case 'beamOff':
         if (event.on === 'soil') this.scars.melt(at[0], at[2], 0.95, born, 3);
@@ -271,16 +271,16 @@ export class Moments {
     if (rail) scars.melt(at[0], at[2], 1, born, 3);
   }
 
-  /** The beam's foot for this frame: molten drops, and the ground running behind it. */
-  burning(at: V, solid: boolean, time: number, dt: number): void {
+  /** The foot of the beam of a strike, for this frame: molten drops, and the ground running behind it. */
+  burning(strike: number, at: V, solid: boolean, time: number, dt: number): void {
     // It spits by the sixtieth of a second, however long the frame.
     for (this.spat = min(this.spat + dt, 0.1); this.spat > 1 / 60; this.spat -= 1 / 60)
       this.flames.spit(at, time, 1 / 60);
     if (solid) return;
-    const [x, z, when] = this.melted;
+    const [x, z, when] = this.melted.get(strike) ?? [0, 0, -9];
     if (hypot(at[0] - x, at[2] - z) < 0.24 && time - when < 0.22) return;
     this.scars.melt(at[0], at[2], 0.72 + 0.1 * chance(), time, this.debris.next());
-    this.melted = [at[0], at[2], time];
+    this.melted.set(strike, [at[0], at[2], time]);
   }
 
   /** The lamps the great blasts and the last round make, brightest at once. */

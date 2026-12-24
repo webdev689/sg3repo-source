@@ -9,7 +9,7 @@ import { REACH } from '../ordnance/warnings.ts';
 import { vesselOver } from '../ordnance/sky.ts';
 import type { Host } from '../run.ts';
 import { white, rect, text } from './draw.ts';
-import { ctx, edge, g, near, prefs, profile, run, touchMode } from './frame.ts';
+import { ctx, edge, field, g, near, prefs, profile, run, touchMode } from './frame.ts';
 import { painter } from '../../platform/portrait/painter.ts';
 import { atan2, clamp, max, min, sin } from './shared.ts';
 import { soil } from './level.ts';
@@ -21,7 +21,9 @@ const HIGH = 31;
 
 /** Whether the strikes' readout has the strip, in place of the supplies' and the Kinetic strike's. */
 export const strikesRead = (): boolean =>
-  strikes(run.support?.flight?.slot ?? 0) || strikes(run.support?.selected ?? 0) || !!run.works?.length;
+  strikes(run.support?.flight?.slot ?? 0) || strikes(run.support?.selected ?? 0) || !!own().length;
+/** The strikes the player called, and not another of the Company. */
+const own = (): readonly StrikeWork[] => (run.works ?? []).filter(({ anothers }) => !anothers);
 
 const icons = painter(
   { rect: (x, y, w, h, colour) => rect(x, y, w, h, colour), icon: () => undefined },
@@ -30,7 +32,7 @@ const icons = painter(
 
 /** The vessel is shown for what comes from it, and the piece's own mark for what the jet flies. */
 function strip(): void {
-  const cue = strikeCue(run);
+  const cue = strikeCue({ ...run, works: own() });
   if (!cue) return;
   const { slot, state, left, full } = cue;
   const tone = cue.tone === 'red' ? red : gold;
@@ -133,13 +135,13 @@ function tag(): void {
   rect(x - 0.75, y, 1.5, 6, tone);
 }
 
-/** The vessel's name under it, when the player looks up at it. */
+/** The name of the vessel the squad came down from, under it, when the player looks up at it. */
 function name(): void {
   const vessel = vesselPicture();
   if (!vessel || !g.strikes) return;
   const { keel } = vesselOver(g.strikes.view.eye);
   const at = g.project(...keel);
-  const said = vesselName(profile.intro).toUpperCase();
+  const said = vesselName((field?.home ?? profile).intro).toUpperCase();
   const wide = said.length * 6.4 + 14;
   if (at.depth <= 0 || at.x < wide / 2 + 4 || at.x > 764 + edge.r - wide / 2 || at.y < 76 || at.y > 370 + edge.b)
     return;
@@ -187,14 +189,20 @@ function escape(works: readonly StrikeWork[], y: number): boolean {
   return true;
 }
 
-export function strikeHud(open: boolean, orbitalWrist: number): void {
+/** What the player reads of a strike anyone called, over whatever else the strip says: who it is after, and the way
+ *  out of it. Says whether it tells them to get clear. */
+export function strikeWarnings(): boolean {
   marks();
   name();
+  return escape(run.works ?? [], high());
+}
+const high = () => (touchMode ? 98 : 84) + edge.t;
+
+export function strikeHud(open: boolean, orbitalWrist: number, warned: boolean): void {
   if (!open) tag();
-  const y = (touchMode ? 98 : 84) + edge.t;
-  if (escape(run.works ?? [], y)) return void (orbitalWrist > 0.15 || strip());
-  const result = strikeResult(run.works);
-  if (result && !open) plate(result.said, y, result.hit ? gold : ice);
+  if (warned) return void (orbitalWrist > 0.15 || strip());
+  const result = strikeResult(own());
+  if (result && !open) plate(result.said, high(), result.hit ? gold : ice);
   // Keep the dial clear during the handoff.
   if (orbitalWrist <= 0.15) strip();
 }

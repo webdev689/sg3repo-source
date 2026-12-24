@@ -5,6 +5,7 @@ import { basis } from '../render/geometry.ts';
 import { facing } from '../field/fronts.ts';
 import { bay, pairedAction, releaseWeight, takeWeight, type CarryAction, type Point } from '../recovery.ts';
 import type { G, Picture } from '../render/g.ts';
+import { repainted } from '../render/repainted.ts';
 import type { Look, Run } from '../run.ts';
 import { clamp, cos, ease, hypot, mix, sin } from '../scene/shared.ts';
 import { deckLevel } from '../wreck/incline.ts';
@@ -27,6 +28,60 @@ export const loadedStep = (bob: number) => Math.floor(bob / (2.35 * 3 * unit)) %
 // The casualty lying alone, drawn close enough for the pilot's own eyes: the cradle's first two resting cells.
 const floor = { width: 96, height: 71 };
 const bodies: OffscreenCanvas[] = [];
+/** The skin the casualty was painted with. */
+const painted = 2;
+const channels = (tone: string) => [1, 3, 5].map((i) => parseInt(tone.slice(i, i + 2), 16));
+
+/** A casualty's pixel, painted on skin of the shades `from`, as it reads on `to`: bare skin alone is warm and this
+ *  strong, not his kit.
+ */
+export function reskin(pixel: number, from: Ramp, to: Ramp) {
+  const red = pixel & 255,
+    green = (pixel >> 8) & 255,
+    blue = (pixel >> 16) & 255;
+  const warm = (green - blue) / (red - blue);
+  if (!(green < red && blue < green && (red - blue) / red > 0.52 && warm > 0.3 && warm < 0.5)) return pixel;
+  // As far along the other skin's shades as this one is along his.
+  const shades = from.map((shade) => channels(shade)[0]!),
+    above = shades.findIndex((shade) => shade >= red);
+  const next = above < 0 ? shades.length - 1 : Math.max(1, above);
+  const along = clamp((red - shades[next - 1]!) / (shades[next]! - shades[next - 1]!));
+  const high = channels(to[next]!),
+    low = channels(to[next - 1]!);
+  const [r, g, b] = low.map((value, i) => Math.round(mix(value, high[i]!, along))) as [number, number, number];
+  return ((pixel & 0xff000000) | (b << 16) | (g << 8) | r) >>> 0;
+}
+
+/** Every color of his on each other skin, worked out once. */
+const tints = new Map<number, Map<number, number>>();
+function passengerSkin(pixel: number, tone: number) {
+  if (tone === painted || !pixel) return pixel;
+  let known = tints.get(tone);
+  if (!known) tints.set(tone, (known = new Map<number, number>()));
+  let tint = known.get(pixel);
+  if (tint === undefined) known.set(pixel, (tint = reskin(pixel, skins[painted]!, skins[tone]!)));
+  return tint;
+}
+
+/** The casualty lying as one of the squad, breathing out or in, by their skin. */
+const fallen = new Map<string, OffscreenCanvas>();
+function bodyOf(tone: number, breath: number) {
+  const plain = bodies[breath]!;
+  if (tone === painted) return plain;
+  const key = `${tone} ${breath}`;
+  let body = fallen.get(key);
+  if (!body) {
+    body = canvas(plain.width, plain.height);
+    const pen = body.getContext('2d')!;
+    pen.drawImage(plain, 0, 0);
+    const image = pen.getImageData(0, 0, plain.width, plain.height);
+    const pixels = new Uint32Array(image.data.buffer);
+    pixels.forEach((pixel, i) => (pixels[i] = passengerSkin(pixel, tone)));
+    pen.putImageData(image, 0, 0);
+    fallen.set(key, body);
+  }
+  return body;
+}
 async function loadBody() {
   const page = await artPicture('mission/crew/cradle');
   if (page.width !== 2304 || page.height !== 1440) throw Error('Incomplete cradle sprites');
@@ -111,7 +166,14 @@ function skinRamp(tones: Ramp) {
 
 /** Copy exactly one 96×80 cell. The passenger is already shaded by the shared rig.
  * A bare temple or a short haircut reveals the underlying kit instead of an empty hole. */
-export function rescueCell(sheet: Uint32Array, cell: number, dst: Uint32Array, head: Uint32Array, skin: Ramp) {
+export function rescueCell(
+  sheet: Uint32Array,
+  cell: number,
+  dst: Uint32Array,
+  head: Uint32Array,
+  skin: Ramp,
+  passenger = painted,
+) {
   const start = Math.floor(cell / 8) * height * pitch + (cell % 8) * width;
   const tones = skinRamp(skin);
   for (let y = 0; y < height; ++y) {
@@ -124,10 +186,12 @@ export function rescueCell(sheet: Uint32Array, cell: number, dst: Uint32Array, h
         : mask & 0xff0000
           ? head[(mask & 255) + width * ((mask >> 8) & 255)]
           : tones[mask & 255];
-      dst[y * width + x] = replacement || pixel;
+      dst[y * width + x] = replacement || passengerSkin(pixel, passenger);
     }
   }
 }
+
+type Rise = Parameters<G['contact']>[7];
 
 function contactShadow() {
   const canvas = new OffscreenCanvas(64, 24);
@@ -142,7 +206,7 @@ function contactShadow() {
 }
 
 function actor(sheet: Uint32Array) {
-  const picture = new OffscreenCanvas(width, height);
+  const picture = repainted(width, height);
   const ctx = picture.getContext('2d')!;
   const pixels = ctx.createImageData(width, height);
   const dst = new Uint32Array(pixels.data.buffer);
@@ -150,11 +214,14 @@ function actor(sheet: Uint32Array) {
   let last = -1,
     dressed = '';
   let heads: Uint32Array[] = [];
-  return (g: G, pose: Pose, look: Look, base: number, groundOffset: number) => {
+  return (g: G, pose: Pose, look: Look, base: number, groundOffset: number, passenger: number, rise?: Rise) => {
     const { x, z, cell, grounded } = pose;
     const ground = base + 0.012 + groundOffset;
+    // Where the ground rises and falls a shadow is laid along it.
+    const level = rise ? 0.018 : ground;
     if (cell >= prone) {
-      drawShadow(g, shade, x, ground, z, 1);
+      if (rise) g.contact(x, level, z, 0.98, 0.34, 0.72, undefined, rise);
+      else drawShadow(g, shade, x, ground, z, 1);
       // The close sprite lies back with the lens. The sole stays on the deck.
       const { R, U } = basis(g.cam);
       const corner = (side: number, up: number) => {
@@ -162,24 +229,24 @@ function actor(sheet: Uint32Array) {
         const rise = up * floor.height * unit;
         return [x + R[0] * across + U[0] * rise, ground + U[1] * rise, z + R[2] * across + U[2] * rise] as const;
       };
-      g.tile(bodies[Number(cell !== prone)]!, corner(-1, 1), corner(1, 1), corner(1, 0), corner(-1, 0));
+      g.tile(bodyOf(passenger, Number(cell !== prone)), corner(-1, 1), corner(1, 1), corner(1, 0), corner(-1, 0));
       return;
     }
     const kit = wardrobe(style(look));
-    const key = JSON.stringify(kit);
+    const key = JSON.stringify([kit, passenger]);
     if (key !== dressed) {
       heads = Array.from({ length: 8 }, (_, d) => nativeHead(rig, kit, d));
       dressed = key;
       last = -1;
     }
     if (cell !== last) {
-      rescueCell(sheet, cell, dst, heads[cell < stride ? 0 : cell % 8]!, skins[kit.tone]!);
+      rescueCell(sheet, cell, dst, heads[cell < stride ? 0 : cell % 8]!, skins[kit.tone]!, passenger);
       ctx.putImageData(pixels, 0, 0);
       g.dirty(picture);
       last = cell;
     }
-    if (cell >= stride && cell < prone) g.contact(x, ground, z, 21 * unit, 0.29, 1, [picture, ...pivot]);
-    else g.contact(x, ground, z, mix(0.53, 1.14, grounded), mix(0.29, 0.43, grounded), 0.68);
+    if (cell >= stride && cell < prone) g.contact(x, level, z, 21 * unit, 0.29, 1, [picture, ...pivot], rise);
+    else g.contact(x, level, z, mix(0.53, 1.14, grounded), mix(0.29, 0.43, grounded), 0.68, undefined, rise);
     // The passenger in a front-facing paired cell lies two pixels below the boot pivot.
     // Compensate until the lift begins so the free and paired poses agree on contact.
     const y = base + (pivot[1] - height + 1 + (cell < stride ? 2 * grounded : 0)) * unit;
@@ -199,7 +266,28 @@ function drawShadow(g: G, stamp: Picture, x: number, y: number, z: number, groun
   g.tile(stamp, corner(-w, -d), corner(w, -d), corner(w, d), corner(-w, d));
 }
 
-let paint: ReturnType<typeof actor> | undefined;
+let atlas: Uint32Array | undefined;
+/** Each carrier's own picture, by whatever tells them apart. */
+const pairs = new Map<number, ReturnType<typeof actor>>();
+
+const toneOf = (look: Look) => wardrobe(style(look)).tone;
+
+/** Draws `carrier` of `look` with `passenger` in their arms, their boots on ground at `base`; Hale is nobody's look. */
+export function drawPair(
+  g: G,
+  carrier: number,
+  pose: Pose,
+  look: Look,
+  base: number,
+  groundOffset = 0,
+  passenger?: Look,
+  rise?: Rise,
+) {
+  if (!atlas) return;
+  let paint = pairs.get(carrier);
+  if (!paint) pairs.set(carrier, (paint = actor(atlas)));
+  paint(g, pose, look, base, groundOffset, passenger ? toneOf(passenger) : painted, rise);
+}
 
 export async function loadRescueCarry(): Promise<void> {
   const [image] = await Promise.all([artPicture('mission/crew/carry'), load(), loadBody()]);
@@ -207,7 +295,7 @@ export async function loadRescueCarry(): Promise<void> {
     if (image.width !== pitch || image.height !== 35 * height) throw Error('Incomplete rescue atlas');
     const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
     ctx.drawImage(image, 0, 0);
-    paint = actor(new Uint32Array(ctx.getImageData(0, 0, image.width, image.height).data.buffer));
+    atlas = new Uint32Array(ctx.getImageData(0, 0, image.width, image.height).data.buffer);
   } finally {
     image.close();
   }
@@ -218,5 +306,5 @@ export function drawRescueCarry(g: G, run: Run, look: Look, paired = true) {
   if (!pose) return;
   // Keep the soles and contact shadow on the raised light strips even after the cross switches off.
   const strip = 0.033 * ease((1.35 - hypot(pose.x - bay.safe.x, pose.z - bay.safe.z)) / 0.6);
-  paint?.(g, pose, look, deckLevel(run.ramps, pose.x, pose.z), strip);
+  drawPair(g, 0, pose, look, deckLevel(run.ramps, pose.x, pose.z), strip);
 }

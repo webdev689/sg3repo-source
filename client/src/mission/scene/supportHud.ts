@@ -7,7 +7,7 @@ import { abs, angle, atan2, clamp, sin } from './shared.ts';
 import { feedBounds, feedVisible } from './pickups.ts';
 import { fieldCalls, supportCue } from './supportCue.ts';
 import { stageOf } from '../../platform/introStage.ts';
-import { strikeHud, strikesRead } from './strikeHud.ts';
+import { strikeHud, strikesRead, strikeWarnings } from './strikeHud.ts';
 
 const mint = '#79f2d6',
   hazard = '#ff8159';
@@ -83,15 +83,17 @@ function marker(x: number, z: number, slot: number, crate: boolean, open: boolea
 
 export function supportHud(open = false, orbitalWrist = 0) {
   const s = run.support;
-  const { crate, flight } = s ?? {};
-  if (strikesRead()) {
+  const crate = s?.crate;
+  const warned = strikeWarnings();
+  const cue = supportCue(run);
+  // Another commander's shell on its way to where the player stands is said before the player's own strike.
+  if (strikesRead() && !(cue.elapsed !== null && cue.danger)) {
     if (crate && !crate.near && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
-    strikeHud(open, orbitalWrist);
+    strikeHud(open, orbitalWrist, warned);
     return;
   }
   const relay = stageOf(run.step).relay && s?.available[3];
   const calls = fieldCalls(run.step) || relay || s?.selected === 4;
-  const cue = supportCue(run);
   const { target, elapsed, danger, slot, remaining } = cue;
   if (target) marker(target.x, target.z, slot, false, open);
   else if (crate && !crate.near && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
@@ -117,9 +119,9 @@ export function supportHud(open = false, orbitalWrist = 0) {
   text(right, 106, 12.5, 9.5, tint, 'right');
   if (inFlight) rect(-113, 17, 228 * clamp(1 - remaining / callClock.impact), 2, tint);
   ctx.restore();
-  if (flight && danger) {
+  if (inFlight && target && danger) {
     // Stay visible if the player has turned away from the planted beacon.
-    const yaw = angle(atan2(flight.x - run.p.x, run.p.z - flight.z) - run.p.yaw);
+    const yaw = angle(atan2(target.x - run.p.x, run.p.z - target.z) - run.p.yaw);
     ctx.save();
     ctx.translate(384 + edge.x, 216 + edge.y);
     ctx.rotate(yaw);

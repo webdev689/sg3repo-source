@@ -19,6 +19,11 @@ export const ORBIT_PLACES = 50;
 export const VESSEL = 'vessel';
 export const vesselRoom = (company: string): string => `${VESSEL}-${company}`;
 
+/** Where a Company musters at its transmat pads and the mission it goes down to is run, named after the Company as its
+ *  deck is. */
+export const MISSION = 'mission';
+export const missionRoom = (company: string): string => `${MISSION}-${company}`;
+
 /** The game a room keeps each commander's file for, as the accounts name it, and as the game's own store keys it when
  *  it plays alone: The Hollow Orbit, as its third version saves it. */
 const SAVED_GAME = 'hollow-orbit.3';

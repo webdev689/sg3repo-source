@@ -5,20 +5,24 @@ import { drawCompactGun, keycap, type InputMode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import type { BroughtPiece } from '../../rules/ordnance.ts';
 import type { Run, Profile } from '../run.ts';
+import { handsFull } from '../squad.ts';
 import type { Edges } from './screen.ts';
 import { fieldCalls } from './supportCue.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { ordnanceIcon, pieceOf } from '../../platform/ordnance.ts';
 
 type Kit = Pick<Profile, 'practice' | 'drill' | 'boostPack'>;
-type State = Pick<Run, 'step' | 'support' | 'blade' | 'brought' | 'works'> & { profile: Kit };
+type State = Pick<Run, 'step' | 'support' | 'blade' | 'brought' | 'works'> & {
+  profile: Kit;
+  squad?: Run['squad'] | undefined;
+};
 const gatling = [1] as const,
   relay = [4] as const,
   field = [2, 3, 4] as const,
   light = [2, 3] as const;
 
-export function orbitalSlots({ step, profile, support, blade, brought }: State): readonly number[] {
-  if (!support || blade?.drawn) return [];
+export function orbitalSlots({ step, profile, support, blade, brought, squad }: State): readonly number[] {
+  if (!support || blade?.drawn || handsFull({ squad })) return [];
   if (brought) return brought.map(({ slot }) => slot);
   const stage = stageOf(step);
   if (stage.heavy || stage.heavyInbound || (profile.drill && stage.heavyLanded)) return gatling;
@@ -92,6 +96,11 @@ const clock = (wait: number): string => {
   return seconds < 100 ? seconds + 'S' : Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 };
 
+const shut = ['##...##', '.##.##.', '..###..', '...#...'],
+  opened = shut.toReversed();
+/** The mark on a tab a finger opens and shuts. */
+export const chevron = (open: boolean) => (open ? opened : shut);
+
 /** The same compact orbital control handles the return to the vessel in Sol Court. */
 export function orbitalTab(
   p: Painter,
@@ -120,18 +129,12 @@ export function orbitalTab(
     text(casting || 'HOLD', right - (key ? 45 : 32), y - 3, casting ? C.gold : C.cloud);
     // What lets a held beacon go is the key that chose it.
     if (key && casting !== 'LET GO') keycap(p, key, right - 18, y - 5, accent);
-  } else
-    mask(
-      right - 18,
-      y - 1,
-      open ? ['...#...', '..###..', '.##.##.', '##...##'] : ['##...##', '.##.##.', '..###..', '...#...'],
-      accent,
-    );
+  } else mask(right - 18, y - 1, chevron(open), accent);
 }
 export function drawOrbitals(
   ctx: OffscreenCanvasRenderingContext2D,
   signal: Signal,
-  run: Pick<Run, 'step' | 'support' | 'dead' | 'blade' | 'brought' | 'works'>,
+  run: Pick<Run, 'step' | 'support' | 'dead' | 'blade' | 'brought' | 'works' | 'squad'>,
   profile: Kit,
   e: Edges,
   mode: InputMode,

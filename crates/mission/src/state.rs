@@ -3,7 +3,7 @@
 //! agree. One writer serves both.
 
 use crate::json::{Fingerprint, Text, Writer};
-use crate::parts::{Enemy, Frag, Pod, Volley};
+use crate::parts::{Enemy, Frag, Pod, Thrown, Volley};
 use crate::run::Run;
 use alloc::string::String;
 
@@ -16,7 +16,7 @@ fn maybe(out: &mut Writer<'_>, key: &str, value: Option<f64>) {
 }
 
 /// `[x, y, z]`.
-fn point(out: &mut Writer<'_>, key: &str, at: [f64; 3]) {
+pub(crate) fn point(out: &mut Writer<'_>, key: &str, at: [f64; 3]) {
     out.open(key, "[");
     for value in at {
         out.number("", value);
@@ -45,7 +45,7 @@ fn volley(out: &mut Writer<'_>, volley: &Volley) {
     out.number("finish", volley.finish);
 }
 
-fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
+fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
     out.open("", "{");
     out.text("kind", foe.kind.name());
     if let Some(flicker) = &foe.flicker {
@@ -68,6 +68,9 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     }
     if foe.lift != 0. {
         out.number("lift", foe.lift);
+    }
+    if sunk > 0. {
+        out.number("sunk", sunk);
     }
     out.text("rank", foe.rank.name());
     out.number("hp", foe.hp);
@@ -197,7 +200,7 @@ fn pod(out: &mut Writer<'_>, pod: &Pod) {
     out.close("}");
 }
 
-fn frag(out: &mut Writer<'_>, flying: &Frag) {
+pub(crate) fn frag(out: &mut Writer<'_>, flying: &Frag) {
     out.open("frag", "{");
     for (key, value) in
         [("x", flying.x), ("y", flying.y), ("z", flying.z), ("vx", flying.vx), ("vy", flying.vy), ("vz", flying.vz)]
@@ -226,6 +229,26 @@ fn frag(out: &mut Writer<'_>, flying: &Frag) {
     out.close("}");
 }
 
+impl Thrown {
+    /// A beacon in the air, or lying where it fell.
+    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+        out.open("thrown", "{");
+        point(out, "origin", self.origin);
+        for (key, value) in [
+            ("fromX", self.from_x),
+            ("fromZ", self.from_z),
+            ("x", self.x),
+            ("z", self.z),
+            ("yaw", self.yaw),
+            ("pitch", self.pitch),
+            ("reach", self.reach),
+        ] {
+            out.number(key, value);
+        }
+        out.close("}");
+    }
+}
+
 impl Run {
     /// The run's state as JSON, under logic.js's names.
     #[must_use]
@@ -250,7 +273,8 @@ impl Run {
         if let Some(land) = &self.land {
             land.write(out);
         }
-        self.write_hold(out);
+        self.write_operation(out);
+        self.write_squad(out);
         self.write_vehicles(out);
         self.write_allies(out);
         if let Some(pursuit) = &self.pursuit {
@@ -314,7 +338,7 @@ impl Run {
         self.write_well(out);
         out.open("host", "[");
         for foe in &self.host {
-            enemy(out, foe);
+            enemy(out, foe, self.sunk(foe));
         }
         out.close("]");
         if !self.fletcher.is_empty() {
@@ -417,18 +441,7 @@ impl Run {
             None => out.null("shock"),
         }
         match self.trace {
-            Some(trace) => {
-                out.open("trace", "{");
-                out.number("x", trace.x);
-                out.number("y", trace.y);
-                out.number("z", trace.z);
-                out.number("born", trace.born);
-                out.flag("beam", trace.beam);
-                out.text("kind", trace.kind.name());
-                out.flag("impact", trace.impact);
-                out.flag("organic", trace.organic);
-                out.close("}");
-            }
+            Some(trace) => trace.write(out),
             None => out.null("trace"),
         }
         out.flag("sprint", self.sprint);
@@ -437,22 +450,7 @@ impl Run {
         self.write_support(out);
         self.write_works(out);
         match self.thrown {
-            Some(thrown) => {
-                out.open("thrown", "{");
-                point(out, "origin", thrown.origin);
-                for (key, value) in [
-                    ("fromX", thrown.from_x),
-                    ("fromZ", thrown.from_z),
-                    ("x", thrown.x),
-                    ("z", thrown.z),
-                    ("yaw", thrown.yaw),
-                    ("pitch", thrown.pitch),
-                    ("reach", thrown.reach),
-                ] {
-                    out.number(key, value);
-                }
-                out.close("}");
-            }
+            Some(thrown) => thrown.write(out),
             None => out.null("thrown"),
         }
         out.text("respawn", self.respawn.name());
@@ -507,6 +505,21 @@ impl Run {
         }
         out.whole("random", self.random.state);
         out.whole("scatter", self.scatter.state);
+        out.close("}");
+    }
+}
+
+impl crate::parts::Trace {
+    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+        out.open("trace", "{");
+        out.number("x", self.x);
+        out.number("y", self.y);
+        out.number("z", self.z);
+        out.number("born", self.born);
+        out.flag("beam", self.beam);
+        out.text("kind", self.kind.name());
+        out.flag("impact", self.impact);
+        out.flag("organic", self.organic);
         out.close("}");
     }
 }

@@ -185,7 +185,7 @@ impl Run {
             let age = f64::from(flying.ticks) * STEP;
             flying.hits.push(Hit { x: flying.x, y: flying.y, z: flying.z, age, born: flying.born + age, impulse });
             if impulse > 1.1 {
-                self.panned("fragHit", self.pan(flying.x, flying.z));
+                self.sound_at("fragHit", flying.x, flying.z);
             }
         }
     }
@@ -198,7 +198,7 @@ impl Run {
         let dist = self.near(flying.x, flying.z);
         let center = [flying.x, flying.y, flying.z];
         self.blast_cover(flying.x, flying.z, flying.y);
-        self.panned("fragBurst", self.pan(flying.x, flying.z));
+        self.sound_at("fragBurst", flying.x, flying.z);
         self.shake = max(self.shake, 0.52 * (1.0 - unit(dist / 24.0)));
         if flying.y - self.floor(flying.x, flying.z) < 1.5 {
             self.stain(flying.x, flying.z, Stain::Scorch, 1.29);
@@ -230,6 +230,8 @@ impl Run {
                 }
                 continue;
             }
+            // What a frag is for: one that bursts at its foot ends a nest.
+            let damage = if foe.kind == Kind::Nest { damage * 4. } else { damage };
             self.lattice_hit(index, damage, [foe.x, height, foe.z]);
             let down = self.host[index].hp <= 0.0;
             self.hit = 1.0;
@@ -241,7 +243,19 @@ impl Run {
         if self.kills > before {
             self.hit_kind = crate::parts::HitKind::Kill;
         }
-        let danger = hypot(&[dist, max(0.0, flying.y - self.player.y)]);
+        self.caught(flying);
+        self.others_too(|run| {
+            run.shake = max(run.shake, 0.52 * (1.0 - unit(run.near(flying.x, flying.z) / 24.0)));
+            run.caught(flying);
+        });
+        // The pressure plate absorbs this detonation. Only subsequent shots and blasts can pass through it.
+        self.demolish(flying);
+    }
+
+    /// What a blast does to a player in its reach, whoever threw it.
+    fn caught(&mut self, flying: &Frag) {
+        let center = [flying.x, flying.y, flying.z];
+        let danger = hypot(&[self.near(flying.x, flying.z), max(0.0, flying.y - self.player.y)]);
         let me = &self.player;
         let line = [me.x - flying.x, me.y - flying.y, me.z - flying.z];
         if !self.profile.drill
@@ -251,8 +265,6 @@ impl Run {
         {
             self.harm(flying.x, flying.z, libm::ceil(55.0 * (1.0 - danger / 3.75)));
         }
-        // The pressure plate absorbs this detonation. Only subsequent shots and blasts can pass through it.
-        self.demolish(flying);
     }
 
     /// `updateFrag()`: the hand lets go and recovers on its clock; the frag in flight catches up to the run's time.

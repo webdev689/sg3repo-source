@@ -132,10 +132,15 @@ pub enum Command {
     Blade,
     Quick,
     Utility,
+    /// The four orders to the squad.
+    Follow,
+    HoldPosition,
+    Regroup,
+    Revive,
 }
 
 impl Command {
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 22] = [
         Self::Skip,
         Self::Frag,
         Self::Ordnance,
@@ -154,6 +159,10 @@ impl Command {
         Self::Blade,
         Self::Quick,
         Self::Utility,
+        Self::Follow,
+        Self::HoldPosition,
+        Self::Regroup,
+        Self::Revive,
     ];
 
     #[must_use]
@@ -177,6 +186,10 @@ impl Command {
             Self::Blade => "blade",
             Self::Quick => "quick",
             Self::Utility => "utility",
+            Self::Follow => "follow",
+            Self::HoldPosition => "holdPosition",
+            Self::Regroup => "regroup",
+            Self::Revive => "revive",
         }
     }
 }
@@ -198,6 +211,10 @@ pub enum Act {
     Commission {
         name: String,
         livery: u32,
+    },
+    /// The vessel in service leaves for another planet of `WORLDS`.
+    Warp {
+        world: &'static str,
     },
     /// Buy a module of the vessel its next level.
     Module {
@@ -253,6 +270,10 @@ pub enum Act {
     History {
         origin: u32,
         path: u32,
+    },
+    /// In Last Stand, go on as the squadmate of this pad.
+    Take {
+        slot: u32,
     },
     /// The title's vault practice and throw drill.
     PracticeVault,
@@ -350,6 +371,15 @@ pub(crate) fn whole(value: Option<&Value>, top: u32) -> Option<u32> {
     (0..=top).find(|whole| f64::from(*whole) == number)
 }
 
+/// A player's settings, or nothing where one of them is missing.
+pub(crate) fn options(value: &Value) -> Option<Options> {
+    Some(Options {
+        assist: flag(value.get("assist"))?,
+        story: flag(value.get("story"))?,
+        steady: flag(value.get("steady"))?,
+    })
+}
+
 fn flag(value: Option<&Value>) -> Option<bool> {
     if let Some(Value::Bool(flag)) = value { Some(*flag) } else { None }
 }
@@ -398,6 +428,11 @@ fn act(value: &Value) -> Option<Act> {
         "call" => Act::Call { piece: piece(inner)? as u32 + 1 },
         "bring" => Act::Bring { place: whole(inner.get("place"), 3)? as usize, ordnance: piece(inner.get("id")?)? },
         "account" => Act::Account { alias: inner.text()?.into() },
+        "warp" => {
+            let name = inner.text()?;
+            Act::Warp { world: crate::tables::WORLDS.into_iter().find(|world| *world == name)? }
+        }
+        "take" => Act::Take { slot: whole(Some(inner), 3)? },
         "look" => {
             let mut look = [0; 7];
             for ((key, count), part) in LOOK_OPTIONS.iter().zip(&mut look) {
@@ -444,11 +479,7 @@ fn act(value: &Value) -> Option<Act> {
             if name == "history" { Act::History { origin, path } } else { Act::EditLook { origin, path } }
         }
         "retry" => Act::Retry { flip_damage: flag(Some(inner))? },
-        "options" => Act::Options(Options {
-            assist: flag(inner.get("assist"))?,
-            story: flag(inner.get("story"))?,
-            steady: flag(inner.get("steady"))?,
-        }),
+        "options" => Act::Options(options(inner)?),
         "title" => Act::Title { save: flag(Some(inner))? },
         _ => return None,
     })

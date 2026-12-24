@@ -94,6 +94,7 @@ fn act_json(act: &Act) -> String {
             let escaped = name.replace('\\', "\\\\").replace('"', "\\\"");
             named("commission", format!(r#"{{"name":"{escaped}","livery":{livery}}}"#))
         }
+        Act::Warp { world } => named("warp", format!("\"{world}\"")),
         Act::Module { module, level } => named("module", format!(r#"{{"module":{module},"level":{level}}}"#)),
         Act::Ordnance { ordnance, rank } => {
             let id = mission::refit::ORDNANCE[*ordnance].id;
@@ -122,6 +123,7 @@ fn act_json(act: &Act) -> String {
         Act::Options(Options { assist, story, steady }) => {
             named("options", format!("{{\"assist\":{assist},\"story\":{story},\"steady\":{steady}}}"))
         }
+        Act::Take { slot } => named("take", slot.to_string()),
         Act::Title { save } => named("title", save.to_string()),
     }
 }

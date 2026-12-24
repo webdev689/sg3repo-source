@@ -19,7 +19,7 @@ function planet(id: string, system: string): World {
     regions:
       id === 'raum'
         ? []
-        : ['harbor', 'shoal', 'reef'].map((name, index) => ({
+        : ['cold-harbor', 'chain-ridge', 'south-cut'].map((name, index) => ({
             id: id + '/' + name,
             name,
             lon: index * 2,
@@ -95,32 +95,60 @@ test('Sector focus, repeated selection, direct lookup and arrow keys keep the fl
   assert.deepEqual(path(), [2, 'haven', 'vesper', 'tern', 'raum', '']);
 });
 
-test('Inspecting and rotating a remote world never changes orbit or admits orders', () => {
+test('a planet opens only once the vessel is at it, and until then the chart warps there', () => {
+  const { state, activate, navigation, keys, path } = chart();
+  activate('system-vesper', 'planet-tern', 'site-1', 'land');
+  assert.deepEqual([state.landing, navigation.closed], [undefined, false], 'nor can a site be set from afar');
+  activate('system-sable', 'planet-umbra', 'inspect');
+  assert.deepEqual(path(), [2, 'pale-veil', 'sable', 'umbra', 'raum', ''], 'a second press leaves it closed');
+  assert.equal(state.course, undefined);
+  state.landing = { at: 'tern/chain-ridge', world: 'tern', site: 'chain-ridge' };
+  activate('warp');
+  assert.equal(state.landing, undefined, 'a site set where it was is left behind');
+  assert.deepEqual([state.course, navigation.closed], [state.world.name, true]);
+  // The rules move the vessel. The chart opens again on the planet it came to.
+  state.at = state.world;
+  navigation.resume();
+  assert.deepEqual([state.course, navigation.closed], [undefined, false]);
+  assert.deepEqual(path(), [3, 'pale-veil', 'sable', 'umbra', 'umbra', '']);
+  // Another planet picked from there shows its system, not its sites.
+  activate('planet-tern');
+  assert.deepEqual(path().slice(0, 1), [2]);
+  assert.equal(state.world.id, 'tern');
+  // Aboard a leader's vessel, only the leader takes it elsewhere.
+  state.guest = true;
+  activate('warp');
+  keys('Enter');
+  assert.deepEqual([state.course, navigation.closed, state.level], [undefined, false, 2]);
+});
+
+test('Inspecting and rotating a planet never changes orbit or admits orders', () => {
   const { state, activate, navigation, keys, path } = chart();
   activate('system-sable');
   assert.deepEqual(path(), [2, 'pale-veil', 'sable', 'umbra', 'raum', '']);
+  state.at = state.world;
   activate('planet-umbra', 'site-2', 'overlay');
-  assert.deepEqual(path(), [3, 'pale-veil', 'sable', 'umbra', 'raum', '']);
+  assert.deepEqual(path(), [3, 'pale-veil', 'sable', 'umbra', 'umbra', '']);
   assert.equal(state.borders, false);
   assert.equal(state.site, 2);
   keys('ArrowRight');
   assert.equal(state.site, 0);
   activate('travel', 'plan', 'orders-launch', 'dir-reset', 'dir-confirm', 'faction', 'log');
   navigation.step(10);
-  assert.deepEqual(path(), [3, 'pale-veil', 'sable', 'umbra', 'raum', '']);
+  assert.deepEqual(path(), [3, 'pale-veil', 'sable', 'umbra', 'umbra', '']);
   assert.equal(navigation.closed, false);
   keys('Escape', 'Escape', 'Escape');
   assert.equal(navigation.closed, false);
   keys('Escape');
   assert.equal(navigation.closed, true);
 });
-test('The active world is independent of the inspected planet. Opening again keeps selection.', () => {
+test('Over Raum the chart opens on every front, and keeps the planet picked', () => {
   const { state, activate, navigation, keys } = chart();
   activate('position', 'inspect');
   assert.equal(state.world.id, 'raum');
-  keys('Enter', 'ArrowRight', 'Enter', 'Enter');
+  keys('Enter', 'ArrowRight', 'Enter');
   assert.equal(state.world.id, 'nacre');
-  assert.equal(state.level, 3);
+  assert.equal(state.level, 2);
   keys('b', 'ArrowRight');
   assert.equal(navigation.closed, true);
   assert.equal(state.site, 0);
@@ -138,6 +166,28 @@ test('The active world is independent of the inspected planet. Opening again kee
   assert.equal(navigation.closed, true);
 });
 
+test('a site on a planet with ground is set for the next mission, which closes the chart, by a press or by Enter', () => {
+  const { state, activate, navigation, keys } = chart();
+  state.at = state.data.worlds.find((world) => world.id === 'tern')!;
+  navigation.resume();
+  activate('site-1', 'land');
+  assert.deepEqual(state.landing, { at: 'tern/chain-ridge', world: 'tern', site: 'chain-ridge' });
+  assert.equal(navigation.closed, true);
+  navigation.resume();
+  activate('site-2');
+  assert.equal(state.landing?.at, 'tern/chain-ridge', 'looking at another site sets nothing');
+  keys('Enter');
+  assert.equal(state.landing.at, 'tern/south-cut');
+  assert.equal(navigation.closed, true);
+});
+test('a gas giant has no ground, so its sites are only looked at', () => {
+  const { state, activate, navigation, keys } = chart();
+  activate('system-sable', 'planet-umbra', 'site-2', 'land');
+  assert.equal(navigation.closed, false);
+  keys('Enter');
+  assert.equal(state.landing, undefined);
+  assert.equal(state.level < 3, true);
+});
 test('Dragging or losing focus cancels a tap. Both zoom limits return to a centered 1x view', () => {
   const { state, activate, input } = chart();
   const move = (x: number): ChartEvent => ({ kind: 'move', x, y: 340, dx: 0, dy: 0 });

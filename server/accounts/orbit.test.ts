@@ -68,6 +68,19 @@ test('two players round a planet are told of each other, as their files have the
   assert.equal((await say('not a token')).status, 401);
 });
 
+test('a vessel that warps is told of those round its new planet, and is gone from round the old one', async () => {
+  const { keep, player, seen } = sky();
+  const ada = await player('Ada', file('Kestrel', 'Night Heron'));
+  const ben = await player('Ben', file('Vesper', 'Rook'));
+  const cal = await player('Cal', file('Tern', 'Iron Vow', 0, { planet: 'Nacre' }));
+  for (const { id } of [ada, ben, cal]) await seen(id);
+  assert.deepEqual([await seen(ada.id), await seen(cal.id)], [{ 1: 'Rook' }, {}]);
+  await keep(ada.id, file('Kestrel', 'Night Heron', 0, { planet: 'Nacre' }));
+  assert.deepEqual(Object.values(await seen(ada.id)), ['Iron Vow']);
+  assert.deepEqual(Object.values(await seen(cal.id)), ['Night Heron']);
+  assert.deepEqual(await seen(ben.id), {});
+});
+
 test('a commander with no vessel yet is round no planet, and others see only names they may read', async () => {
   const { player, seen, rows, database, clock } = sky();
   const early = await player('Ada', file('Kestrel', 'Unflown', 0, { cleared: false }));

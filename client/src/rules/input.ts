@@ -22,7 +22,11 @@ export type MissionCommand =
   | 'crouch'
   | 'blade'
   | 'quick'
-  | 'utility';
+  | 'utility'
+  | 'follow'
+  | 'holdPosition'
+  | 'regroup'
+  | 'revive';
 
 /** What a tick applies before it steps, in order: a command, or what the shell's buttons and forms enter. Each is
  *  refused where the shell would not offer it. */
@@ -40,6 +44,7 @@ export type MissionAct =
   | { readonly wardrobe: { readonly outfit: number; readonly headset: number } }
   | { readonly wearTitle: number }
   | { readonly commission: { readonly name: string; readonly livery: number } }
+  | { readonly warp: string }
   | { readonly module: { readonly module: number; readonly level: number } }
   | { readonly ordnance: { readonly id: string; readonly rank: number } }
   /** Asks the vessel for one of the pieces brought, by its id. */
@@ -50,6 +55,8 @@ export type MissionAct =
   | { readonly history: { readonly origin: number; readonly path: number } }
   | { readonly editLook: { readonly origin: number; readonly path: number } }
   | { readonly retry: boolean }
+  /** The squadmate the player goes on as in Last Stand, by their pad. */
+  | { readonly take: number }
   | { readonly options: MissionOptions }
   | { readonly title: boolean };
 

@@ -21,6 +21,25 @@ pub struct Toss {
     spin: f64,
 }
 
+/// What strikes do to a commander's own soldier: a blast's push over the ground, metres a second, and harm from heat
+/// that is not yet settled, where it came from and when some last was.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Brunt {
+    shove: [f64; 2],
+    singed: f64,
+    from: [f64; 2],
+    told: f64,
+}
+impl Brunt {
+    pub(crate) fn push(&mut self, x: f64, z: f64) {
+        self.shove = [self.shove[0] + x, self.shove[1] + z];
+    }
+    /// Heat, told a few times a second.
+    pub(crate) fn singe(&mut self, harm: f64, from: [f64; 2]) {
+        (self.singed, self.from) = (self.singed + harm, from);
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Ordeal {
     pub toss: Option<Toss>,
@@ -34,9 +53,10 @@ pub struct Ordeal {
     pub gone: Option<(f64, bool)>,
     /// When a thrown one last found the ground.
     dazed: Option<f64>,
-    /// Harm from heat not yet settled, and when some last was.
+    /// Harm from heat not yet settled, when some last was, and the seat of whoever's fire it is.
     pub(crate) owed: f64,
     pub(crate) told: f64,
+    pub(crate) by: usize,
 }
 
 impl Ordeal {
@@ -191,11 +211,16 @@ impl Run {
         }
     }
 
-    /// The player slides on a blast's push, which dies off faster on the ground than in the air.
-    pub(crate) fn shoved(&mut self, dt: f64) {
-        let [x, z] = self.works.shove;
+    /// A tick of what the player's own soldier has of it. They slide on a blast's push, which dies off faster on the
+    /// ground than in the air.
+    pub(crate) fn bear(&mut self, dt: f64) {
+        let Brunt { shove: [x, z], singed, from, told } = self.brunt;
+        if singed > 0. && self.t - told >= 0.25 {
+            (self.brunt.singed, self.brunt.told) = (0., self.t);
+            self.harm(from[0], from[1], singed);
+        }
         if hypot(&[x, z]) < 0.05 {
-            self.works.shove = [0.; 2];
+            self.brunt.shove = [0.; 2];
             return;
         }
         let me = self.player;
@@ -203,6 +228,6 @@ impl Run {
             self.bound(me.x + x * dt, me.z + z * dt);
         }
         let drag = libm::exp(-dt * if me.motion.grounded() { 6. } else { 0.8 });
-        self.works.shove = [x * drag, z * drag];
+        self.brunt.shove = [x * drag, z * drag];
     }
 }

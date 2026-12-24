@@ -21,6 +21,8 @@ export interface ArmoryChoice {
   readonly foundry: Foundry;
   readonly variant: number;
   readonly sight: number;
+  /** The active perks of a crew's own gun. */
+  readonly perks?: readonly string[];
 }
 
 export interface ArmoryState extends ArmoryChoice {
@@ -45,8 +47,7 @@ export interface ArmoryState extends ArmoryChoice {
   readonly resonance?: number;
   readonly target?: number;
   readonly until?: number;
-  /** The active perks of a crew's own gun, and what each has going. */
-  readonly perks?: readonly string[];
+  /** What each of its perks has going. */
   readonly edge?: WeaponEdge;
 }
 

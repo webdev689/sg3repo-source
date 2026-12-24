@@ -39,6 +39,8 @@ pub struct Stage {
     pub strafe: bool,
     /// Husks and skitterlings come at twice their pace, for open ground that a walking soldier would leave them on.
     pub brisk: bool,
+    /// The kit is lent: supplies fill the soldier's Medpatches again, and nothing here is written to the player's file.
+    pub lent: bool,
     /// The fight is over: the enemies hold their ground and stand down.
     pub stand_down: bool,
     /// The player is in a vehicle's turret: nothing on foot runs, and the camera is the vehicle's.

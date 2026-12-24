@@ -20,12 +20,26 @@ import { camera } from './camera.ts';
 import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
 import { fade, gold, ice, rect, surround, text, titleBox, vignette, white } from './draw.ts';
 import { Crew, Keel } from './elsewhere.ts';
-import { ctx, edge, poster, prefs, profile, run, saved, setFrame, touchMode, video, type Frame } from './frame.ts';
+import {
+  ctx,
+  edge,
+  field,
+  poster,
+  prefs,
+  profile,
+  run,
+  saved,
+  setFrame,
+  touchMode,
+  video,
+  type Frame,
+} from './frame.ts';
 import { drawFieldUnit, rescueMapButton } from './fieldUnit.ts';
 import { drawPickups, drawWristPickups } from './pickups.ts';
 import { hud } from './hud.ts';
 import { orbitalLayout } from './quickOrbitals.ts';
 import { abs, clamp, ease, lostTeam } from './shared.ts';
+import { missionOf } from './missionHud.ts';
 import { touchHud } from './touch.ts';
 import { axisFades } from './axisFilm.ts';
 import { Vault } from './vault.ts';
@@ -42,6 +56,8 @@ export interface Shown {
   portrait: boolean;
   /** The exact orbit lens. */
   deckCamera?: Camera;
+  /** The lens of a mission's own ground. */
+  fieldCamera?: Camera;
 }
 
 /** The title's poster and film, the saved file's strip, and the crossing's fly-by of the Keel. */
@@ -119,7 +135,7 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
       center,
       size,
       compact: stage.boss,
-      anchor: edge.t + (stage.boss ? 119 : run.hold || stage.mounted ? 75 : 56),
+      anchor: edge.t + (stage.boss ? 119 : missionOf(run) || stage.mounted ? 75 : 56),
       above: false,
     };
   }
@@ -232,6 +248,7 @@ export function paint(frame: Frame): Shown {
   if (stageOf(s).screen === 'hub') shown.deckCamera = c;
   if (deck) Keel.show(c, t);
   else paintWorld(c);
+  if (field) shown.fieldCamera = c;
   rescuePaint();
   vignette(deck ? 0.52 : 0.61);
   if (bridgeScene === 'arrival' || bridgeScene === 'portrait') {
@@ -296,7 +313,7 @@ export function paint(frame: Frame): Shown {
     return shown;
   }
   if (stageOf(s).play) {
-    hud(frame.wrist?.tracked(run), frame.orbitalsOpen, frame.orbitalWrist);
+    hud(frame.wrist?.tracked(run), frame.orbitalsOpen, frame.orbitalWrist, frame.ordersOpen);
     if (run.loot && !run.dead && s !== 'orbit')
       drawPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
     if (touchMode) touchHud();

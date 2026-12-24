@@ -4,7 +4,7 @@
  * every route to what its entry declares, so no answer repeats a check.
  */
 
-import { COURT, RUN, VESSEL, runRoom, slotOf, vesselRoom } from '../../shared/rooms/roomNames.ts';
+import { COURT, MISSION, RUN, VESSEL, missionRoom, runRoom, slotOf, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import { commanders, deleteCommander } from './commanders.ts';
 import { companyOf, leave } from './companies.ts';
 import { crew } from './crews.ts';
@@ -109,17 +109,18 @@ async function deleteAccount({ request, deps }: Asked, session: Session): Promis
 async function ticket({ request, deps, now }: Asked, session: Session): Promise<Response> {
   const asked = await bodyOf(request);
   const named = asked?.['room'];
-  // A player's own room and their Company's vessel are joined by the names the accounts give them here, and no other
-  // player's by any.
+  // A player's own room and those of their Company, its vessel and its mission, are joined by the names the accounts
+  // give them here, and no other player's by any.
   if (
     typeof named !== 'string' ||
     !ROOM.test(named) ||
-    [runRoom(''), vesselRoom('')].some((own) => named.startsWith(own))
+    [runRoom(''), vesselRoom(''), missionRoom('')].some((own) => named.startsWith(own))
   )
     return refused(400, 'Name the room to join.');
-  const company = named === VESSEL ? await companyOf(deps.database, session.account) : null;
-  if (named === VESSEL && !company) return refused(403, 'You are not in a Company.');
-  const room = named === RUN ? runRoom(session.account) : company ? vesselRoom(company.id) : named;
+  const theirs = named === VESSEL ? vesselRoom : named === MISSION ? missionRoom : null;
+  const company = theirs && (await companyOf(deps.database, session.account));
+  if (theirs && !company) return refused(403, 'You are not in a Company.');
+  const room = named === RUN ? runRoom(session.account) : company ? theirs(company.id) : named;
   // A page from before the slots names none: it plays the first.
   const slot = slotOf(asked?.['slot'] ?? 0);
   if (slot === null) return refused(400, 'Name the commander to join with.');

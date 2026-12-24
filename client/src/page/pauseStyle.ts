@@ -42,6 +42,7 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 #pause .pPaused,#pause .pLocation,#pause time{display:flex;align-items:center;gap:.86em;text-transform:uppercase;font:1em var(--small);color:var(--muted);letter-spacing:.04em}
 #pause .pPaused{border-left:1px solid var(--line);padding-left:1.2em;margin-right:auto;gap:.54em;color:var(--gold)}
 #pause .pPaused:before{content:'';height:.85em;width:.23em;background:currentColor;box-shadow:.39em 0 currentColor;margin-right:.39em}
+#pause .pPaused[data-live]:before{width:.7em;margin:0;clip-path:polygon(0 0,100% 50%,0 100%);box-shadow:none}
 #pause header b{color:#5d7589}
 #pause time{color:var(--ice);font-size:1.1em}
 #pause :is(#continue,#cmPlay){padding:0 .95em;gap:.85em;min-height:2.34em;color:${kit.resumeText};background:${kit.resume};border:0;font:1.05em Space;letter-spacing:.02em;clip-path:polygon(0 0,100% 0,100% calc(100% - .45em),calc(100% - .45em) 100%,0 100%)}

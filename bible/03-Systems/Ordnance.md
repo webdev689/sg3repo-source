@@ -47,6 +47,17 @@ Before the first mission, the intro's own calls keep their one press.
 | Walking Barrage | Five salvos of three, each 25 m further from the player |
 | Railcannon | One shot at the biggest enemy within 30 m |
 
+## With others on a mission
+
+- **Each commander has their own four pieces**, at the ranks their own vessel was bought, with their own waits. A
+  Company's strikes work side by side: two beams burn at once.
+- **Everyone sees and hears every strike.** The other commanders have its marks, its warning to get clear and the name
+  of the vessel it comes from. Only the one who called it has its readout.
+- **A strike hurts every commander alike**, the caller too. Squadmates nobody plays are spared.
+- **Nests** are harmed by all of them, and never thrown or set alight. The beam seeks one only once nothing else is
+  near, and the Railcannon passes over them.
+- **The horde hears a strike** from 95 m. A camp whose guards are not there yet, past 170 m, does not.
+
 ## How it is made
 
 - **The rules decide it all**: where each round, shell and slug lands, whom it harms or throws, what it breaks, digs
@@ -57,6 +68,8 @@ Before the first mission, the intro's own calls keep their one press.
   the sound.
 - **The sounds** are on the sheet, in the group "Airstrikes and orbital fire" ([[Changing a Sound]]), and are loaded
   only on a mission whose commander brought a strike.
+- **In a Company** the room is told the pieces each commander brings as they stand at the pads (`Say.brought`), and a
+  call crosses with their turn (`crates/company/src/turn.rs`). See [[The Shared Mission]].
 - With shaking and flashing turned down there is no shimmer, no flash and no shake, and the beam does not flicker.
 
 ## Adding a piece

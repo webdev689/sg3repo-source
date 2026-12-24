@@ -10,6 +10,7 @@ description = "One room behind a small WebAssembly door that imports nothing: it
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+company = { path = "../company" }
 door = { path = "../door" }
 protocol = { path = "../protocol" }
 room = { path = "../room" }

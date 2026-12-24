@@ -10,6 +10,7 @@ description = "The Hollow Orbit's mission for the page and the rooms: one run, s
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+company = { path = "../company" }
 door = { path = "../door" }
 mission = { path = "../mission" }
 

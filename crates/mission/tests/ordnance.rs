@@ -28,7 +28,9 @@ fn deployed(solids: &[Solid], brought: [u32; 4]) -> Rig {
     let mut rig = Rig::kestrel(PLAIN);
     rig.run.stage =
         Stage { play: true, combat: true, outside: true, field_support: true, mission: 1, ..Stage::default() };
-    rig.run.stand_on(Land::read(&bytes).expect("a ground"));
+    let mut land = Land::read(&bytes).expect("a ground");
+    land.lead(0., 40., 2.);
+    rig.run.stand_on(land);
     rig.run.support.calls.brought = brought;
     let me = &mut rig.run.player;
     (me.x, me.z, me.yaw, me.pitch) = (0., 40., 0., 0.);
@@ -156,8 +158,8 @@ fn a_piece_not_brought_cannot_be_called() {
 #[test]
 fn the_bomb_lands_on_time_kills_what_is_near_and_throws_what_is_further_off() {
     let mut rig = deployed(&[], [ARTILLERY, 2, 3, 4]);
-    // They walk towards the player, a metre or two before it lands.
-    let [near, middle, out] = [1., 6.5, 17.].map(|far| creature(&mut rig, Kind::Husk, far, 18.));
+    // They come at a run, some eight metres before it lands.
+    let [near, middle, out] = [1., 7.5, 26.].map(|far| creature(&mut rig, Kind::Husk, far, 11.));
     assert!(call(&mut rig, ARTILLERY));
     let from = rig.run.t;
     wait(&mut rig, 3.3);
@@ -306,4 +308,20 @@ fn a_mission_with_strikes_in_it_steps_the_same_twice() {
         seen
     };
     assert_eq!(play(), play());
+}
+
+#[test]
+fn a_shell_ends_a_nest_where_it_stands_and_the_railcannon_leaves_it_be() {
+    let mut rig = deployed(&[], [ARTILLERY, RAILCANNON, 2, 3]);
+    let nest = creature(&mut rig, Kind::Nest, 1., 20.);
+    let find = |rig: &Rig| rig.run.host.iter().find(|foe| foe.id == nest).cloned().expect("the nest");
+    let husk = creature(&mut rig, Kind::Husk, 12., -4.);
+    assert!(call(&mut rig, RAILCANNON));
+    wait(&mut rig, 3.);
+    assert!(!standing(&rig, husk) && standing(&rig, nest));
+    assert!(call(&mut rig, ARTILLERY));
+    wait(&mut rig, 3.5);
+    let dead = find(&rig);
+    assert!(dead.hp <= 0. && dead.ordeal.toss.is_none() && dead.ordeal.gone.is_none(), "{dead:?}");
+    assert_eq!((dead.x, dead.z), (1., 20.));
 }

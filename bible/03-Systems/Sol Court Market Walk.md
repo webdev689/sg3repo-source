@@ -149,7 +149,8 @@ the belt, sliding boots or a detached knee.
 Only the civilian and market head strips select material 35. The actor atlas reserves RGB (56, 37, 39)
 for the civilian eye marks. `gpu/raumShaders.ts` uses the skin colour one texel above those marks. Check
 all directions and gestures when replacing the sheet. Keep goggles, helmets, face shields, envoys, uniformed
-staff and the Commander and Starfarer rigs separate.
+staff and the Commander and Starfarer rigs separate. A recruit's full figure in the menus wears the head they have on a
+mission (`platform/portrait/fieldHead.ts`), over their faction's uniform from this sheet (`page/starfarerArt.ts`).
 
 ## Inspection across the city and field
 

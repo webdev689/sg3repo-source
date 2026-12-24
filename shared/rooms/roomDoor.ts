@@ -1,9 +1,8 @@
-// The room's WebAssembly (`crates/room-wasm`), called as a host calls it: a message or a file is lent into the
-// module's memory and given back whatever happens, and an answer is copied out and given back. Memory is read through
-// a fresh view each time, as the module's memory may grow and move between two calls.
+// A room, called as its host calls it, and the one that runs each player's own campaign in WebAssembly.
 
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
-import { exportsUnlike, takeOut } from '../doors.ts';
+import { takeOut } from '../doors.ts';
+import { roomWasm } from './roomWasm.ts';
 
 /** What `room_input` answers, by the number the module gives it. */
 export const ANSWER = { taken: 0, notAMessage: 1, outOfOrder: 2, noSuchPlayer: 3, tooBig: 4, refused: 5 } as const;
@@ -12,48 +11,10 @@ export type Answer = (typeof ANSWER)[keyof typeof ANSWER];
 const ANSWERS: ReadonlySet<number> = new Set(Object.values(ANSWER));
 
 /** An answer from the module, which gives no number but these. */
-function answerOf(number: number): Answer {
+export function answerOf(number: number): Answer {
   if (!ANSWERS.has(number)) throw new Error(`room.wasm answered ${number}, which no answer is`);
   return number as Answer;
 }
-
-/** The module's exports, as the door calls them. */
-interface Exports {
-  readonly memory: WebAssembly.Memory;
-  reserve(length: number): number;
-  release(address: number, length: number): void;
-  room_open(seed: number): void;
-  room_join(options: number, address: number, length: number): number;
-  room_leave(player: number): number;
-  room_let_go(ticks: number): void;
-  room_input(player: number, address: number, length: number): number;
-  room_received(player: number): number;
-  room_tick(): number;
-  room_stepped_for(player: number): bigint;
-  room_disagreed(player: number): number;
-  room_kept(player: number): bigint;
-  room_welcome(player: number): bigint;
-  room_layout(): bigint;
-}
-
-/** Every export the module must have, and no other, each with its kind: the compiler holds it to `Exports`. */
-const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
-  memory: 'memory',
-  reserve: 'function',
-  release: 'function',
-  room_open: 'function',
-  room_join: 'function',
-  room_leave: 'function',
-  room_let_go: 'function',
-  room_input: 'function',
-  room_received: 'function',
-  room_tick: 'function',
-  room_stepped_for: 'function',
-  room_disagreed: 'function',
-  room_kept: 'function',
-  room_welcome: 'function',
-  room_layout: 'function',
-};
 
 /** One open room, in an instance of its own. */
 export interface RoomDoor {
@@ -63,8 +24,8 @@ export interface RoomDoor {
   readonly tickHz: number;
   /** A new player's number, or 0 when the room is full: their run made with the settings of `options` (a hello's
    *  flags) from `saved`, the JSON of the file their account saved last, or null for none. `name` is that account's
-   *  username, null for none, which a shared place says and a run has no use for. */
-  join(options: number, saved: string | null, name?: string | null): number;
+   *  username, null for none, and `account` the account, which a place that is shared has a use for. */
+  join(options: number, saved: string | null, name?: string | null, account?: string): number;
   /** Takes a player out: whether they were in. */
   leave(player: number): boolean;
   input(player: number, message: Uint8Array): Answer;
@@ -91,19 +52,7 @@ const drawnSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ??
 /** Opens a room in a new instance of the compiled `room-wasm` module, its runs' seeds drawn from `seed`. Throws if the
  *  module is not the one the door was written for: other exports, or another protocol than this build's. */
 export function openRoomDoor(module: WebAssembly.Module, seed = drawnSeed()): RoomDoor {
-  const problems = exportsUnlike(module, KINDS);
-  if (problems.length > 0) throw new Error(`room.wasm is not the room's door: it ${problems.join(', ')}`);
-  const exports = new WebAssembly.Instance(module, {}).exports as unknown as Exports;
-  /** Copies a message into the module, runs `use` on where it is, and gives the memory back. */
-  const lend = <T>(bytes: Uint8Array, use: (address: number) => T): T => {
-    const address = exports.reserve(bytes.length);
-    try {
-      new Uint8Array(exports.memory.buffer, address, bytes.length).set(bytes);
-      return use(address);
-    } finally {
-      exports.release(address, bytes.length);
-    }
-  };
+  const { exports, lend } = roomWasm(module);
   // The protocol, the most bytes a message may have, and the ticks a second, as little-endian 32-bit numbers.
   const layout = new DataView(takeOut(exports, exports.room_layout()).buffer);
   const protocol = layout.getUint32(0, true);

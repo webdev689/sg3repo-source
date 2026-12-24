@@ -96,6 +96,7 @@ impl Run {
     pub fn act(&mut self, act: &Act) {
         match act {
             Act::Command(command) => self.command(*command),
+            Act::Take { slot } if !self.paused => self.take_over(*slot),
             Act::Begin if self.step == Step::Title => self.enter(Step::Crossing),
             // Sol Court can only be reached here after the film has finished. Mount the
             // current commander's checkpoint without replaying the title or issuing a save.
@@ -118,10 +119,22 @@ impl Run {
                 self.enter(Step::Survey);
             }
             Act::Commission { name, livery } => self.commission(name.trim(), *livery),
+            Act::Warp { world } if self.serving() && self.profile.planet != *world => {
+                (*world).clone_into(&mut self.profile.planet);
+                self.save();
+            }
             Act::Module { module, level } => self.buy_level(*module, *level),
             Act::Ordnance { ordnance, rank } => self.buy_rank(*ordnance, *rank),
             Act::Bring { place, ordnance } => self.bring(*place, *ordnance),
-            Act::Call { piece } if !self.paused && !self.dead && self.stage.play && !self.stage.mounted => {
+            Act::Call { piece }
+                if !self.paused
+                    && !self.dead
+                    && self.stage.play
+                    && !self.stage.mounted
+                    && !self.rescuing()
+                    && !self.fallen()
+                    && !self.kneels() =>
+            {
                 self.call_piece(*piece);
             }
             Act::Look { look } if self.step == Step::Create => {

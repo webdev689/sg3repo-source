@@ -86,13 +86,15 @@ impl Run {
         max(0., near)
     }
 
-    /// The nearest living enemy to where it burns, one in the open before one at the player's side.
+    /// The nearest living enemy to where it burns: one in the open before one at a soldier's side, and a nest once
+    /// nothing else is there.
     fn beam_quarry(&self, beam: &Beam) -> Option<usize> {
         let far = |x: f64, z: f64| hypot(&[x - beam.x, z - beam.z]);
         let hunted = |foe: &crate::parts::Enemy| foe.hp > 0. && !foe.phased() && foe.t >= 0.;
         if let Some(id) = beam.target
             && let Some(index) = self.host.iter().position(|foe| foe.id == id)
             && hunted(&self.host[index])
+            && self.host[index].kind != Kind::Nest
             && far(self.host[index].x, self.host[index].z) <= SEEK + 4.
         {
             return Some(index);
@@ -100,7 +102,9 @@ impl Run {
         let mut best: Option<(usize, f64)> = None;
         for (index, foe) in self.host.iter().enumerate() {
             let off = far(foe.x, foe.z);
-            let worth = off + if self.near(foe.x, foe.z) < STAND { 4. } else { 0. };
+            let [x, z] = self.nearest_soldier([foe.x, foe.z]);
+            let beside = if hypot(&[x - foe.x, z - foe.z]) < STAND { 4. } else { 0. };
+            let worth = off + beside + if foe.kind == Kind::Nest { SEEK } else { 0. };
             if hunted(foe) && off < SEEK && best.is_none_or(|(_, least)| worth < least) {
                 best = Some((index, worth));
             }
@@ -111,12 +115,13 @@ impl Run {
     fn beam_steer(&mut self, beam: &mut Beam, dt: f64) {
         let quarry = self.beam_quarry(beam);
         beam.target = quarry.map(|index| self.host[index].id);
-        let me = self.player;
+        let me = self.soldier_by([beam.x, beam.z]);
         let foot = me.motion.height - self.crater_depth(me.x, me.z);
         let high = clamp(foot + 0.9 - self.soil(beam.x, beam.z), 0., 4.);
         let [lx, lz] = LEAN.map(|lean| lean * high);
         let mut way = if let Some(index) = quarry {
-            // One at the player's side it burns with its edge, from as near as it will come.
+            // One at a soldier's side it burns with its edge, from as near as it will come.
+            let me = self.soldier_by([self.host[index].x, self.host[index].z]);
             let (ox, oz) = (self.host[index].x - me.x, self.host[index].z - me.z);
             let out = max(1., STAND / max(0.01, hypot(&[ox, oz])));
             let near = if out > 1. { 1. } else { 0. };
@@ -128,7 +133,7 @@ impl Run {
             beam.turn += dt * 0.9;
             [0.8 * libm::cos(beam.turn * 2.1), 0.8 * libm::sin(beam.turn * 1.7)]
         };
-        // It goes round the player, not over them, measured where it passes their chest.
+        // It goes round a soldier, not over them, measured where it passes their chest.
         let (px, pz) = (beam.x + lx - me.x, beam.z + lz - me.z);
         let gap = max(0.01, hypot(&[px, pz]));
         if gap < STEER {
@@ -181,21 +186,23 @@ impl Run {
             if far < CORE {
                 if stood {
                     self.host[index].ordeal.char = min(1., self.host[index].ordeal.char + dt * 7.);
-                    self.sear(index, HARM * dt);
+                    self.sear(index, HARM * dt, self.seat);
                     self.settle_harm(index);
                 }
-                if self.host[index].hp <= 0. && self.host[index].kind != Kind::Soldier {
+                if self.host[index].hp <= 0. && !matches!(self.host[index].kind, Kind::Soldier | Kind::Nest) {
                     self.leave(index, true);
                 }
             } else {
-                self.scorch(index, if stood { RIM * heat(far) * dt } else { 0. }, 2.8);
+                self.scorch(index, if stood { RIM * heat(far) * dt } else { 0. }, 2.8, self.seat);
             }
         }
-        let me = self.player;
-        let at = [me.x, me.motion.height - self.crater_depth(me.x, me.z), me.z];
-        let far = Self::apart_from(foot, at, 1.7, 0.3);
-        if far < EDGE {
-            self.singe(if far < CORE { YOU } else { YOU_RIM * heat(far) } * dt, [foot[0], foot[2]]);
+        for (seat, me) in self.standing() {
+            let at = [me.x, me.motion.height - self.crater_depth(me.x, me.z), me.z];
+            let far = Self::apart_from(foot, at, 1.7, 0.3);
+            if far < EDGE {
+                let harm = if far < CORE { YOU } else { YOU_RIM * heat(far) } * dt;
+                self.as_commander(seat, |run| run.brunt.singe(harm, [foot[0], foot[2]]));
+            }
         }
     }
 
@@ -245,12 +252,16 @@ impl Run {
             let foot = self.beneath_vessel(beam.x, beam.z);
             beam.foot = Some(foot);
             self.happened("beamOn", foot.0, SEE, "sky", 0.);
-            self.shake = max(self.shake, 0.55 * max(0., 1. - self.near(beam.x, beam.z) / 40.));
+            self.loud(beam.x, beam.z);
+            let (x, z) = (beam.x, beam.z);
+            let feel = |run: &mut Self| run.shake = max(run.shake, 0.55 * max(0., 1. - run.near(x, z) / 40.));
+            feel(self);
+            self.others_too(feel);
             for i in 0..9 {
                 let a = f64::from(i) * 0.7;
                 let [out, along_z, up] = [self.draw_fire(), self.draw_fire(), self.draw_fire()];
                 let speed = [libm::cos(a) * 3. * (1. + out), 3. + 3. * up, libm::sin(a) * 3. * (1. + along_z)];
-                self.works.fire.emit([foot.0[0], foot.0[1] + 0.3, foot.0[2]], speed, 0.5, true, self.t);
+                self.works.fire.emit([foot.0[0], foot.0[1] + 0.3, foot.0[2]], speed, 0.5, true, self.t, self.seat);
             }
         }
         self.beam_steer(beam, dt);
@@ -267,7 +278,7 @@ impl Run {
             let (cos, sin) = (libm::cos(turn), libm::sin(turn));
             let from = [at[0] + cos * 0.6, at[1] + 0.25, at[2] + sin * 0.6];
             let up = 2.6 + 2.6 * self.draw_fire();
-            self.works.fire.emit(from, [cos * fast, up, sin * fast], 0.5, true, self.t);
+            self.works.fire.emit(from, [cos * fast, up, sin * fast], 0.5, true, self.t, self.seat);
         }
         // The melted soil behind it goes on burning at its sides.
         if !solid && self.draw_fire() < dt * 4.5 {
@@ -277,7 +288,7 @@ impl Run {
             let (x, z) = (at[0] - vz / n * side, at[2] + vx / n * side);
             let fuel = 0.7 + 0.7 * self.draw_fire();
             let y = self.soil(x, z);
-            self.soak([x, y, z], [0., 1., 0.], None, fuel, 0.7);
+            self.soak([x, y, z], [0., 1., 0.], None, fuel, 0.7, self.seat);
         }
         true
     }

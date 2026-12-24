@@ -71,6 +71,10 @@ test('a creature calls as it comes, each in its own time, and cries when hurt', 
   assert.deepEqual(names(tick(61.1, { host: pack({ hp: 5, flicker: {} }) })), [], 'a Flicker has its own voice');
   tick(62, { host: [foe('husk', 1, 0, -40)] });
   assert.deepEqual(names(tick(62.1, { host: [foe('husk', 1, 0, -40, { hp: 5 })] })), [], 'too far off to hear');
+  const crowd = (health: number) => [15, 4, 9].map((far, id) => foe('husk', id, 0, -far, { hp: health }));
+  tick(63, { host: crowd(9) });
+  const cries = tick(63.1, { host: crowd(5) });
+  assert.deepEqual(cries, [['foe.huskHurt', 0, 0.8]], 'a crowd hurt at once is one cry, the nearest one');
 });
 
 test('a round is heard where it passes close, and not one that hits, stops short or passes wide', () => {

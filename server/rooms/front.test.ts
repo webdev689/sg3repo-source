@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../shared/rooms/closes.ts';
-import { COURT, runRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
+import { COURT, missionRoom, runRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import type { Counter } from '../accounts/limits.ts';
-import { COPY_FULL, companyAboard, copyAsked, front, joinCopy } from './front.ts';
+import { COPY_FULL, companyIn, copyAsked, front, joinCopy } from './front.ts';
 
 /** A player's own room, as the accounts name it. */
 const UUID = '0b6c1f0e-5a2d-4c1b-9f43-7d0e2a9c8b11';
@@ -107,9 +107,10 @@ test('joins from one address past what Cloudflare counts are refused as crowded,
   assert.deepEqual([...counts.keys()], ['2001:db8:4c:1::/64', '2001:db8:4c:2::/64']);
 });
 
-test('a vessel’s room names its Company, and no other room does', () => {
-  assert.equal(companyAboard(vesselRoom(UUID)), UUID);
-  for (const room of [ROOM, COURT, '', 'vessel-']) assert.equal(companyAboard(room), null, room);
+test('the rooms of a Company’s own name it, and no other room does', () => {
+  assert.deepEqual(companyIn(vesselRoom(UUID)), { company: UUID, place: 'vessel' });
+  assert.deepEqual(companyIn(missionRoom(UUID)), { company: UUID, place: 'mission' });
+  for (const room of [ROOM, COURT, '', 'vessel-']) assert.equal(companyIn(room), null, room);
 });
 
 test('joins of the shared places are counted apart, so they never keep a home out of its own stories', async () => {

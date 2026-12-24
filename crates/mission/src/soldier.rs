@@ -280,6 +280,24 @@ impl Soldier {
         self.share(Mark::Movement, 0.9)
     }
 
+    pub(crate) fn revive_time(self) -> f64 {
+        self.share(Mark::F1, 0.9)
+    }
+
+    pub(crate) fn lift_time(self) -> f64 {
+        self.share(Mark::Rescue, 0.9)
+    }
+
+    /// How fast they go through a container.
+    pub(crate) fn search_speed(self) -> f64 {
+        hundredths(self.worth(Mark::F5, 15.), HANDLING)
+    }
+
+    /// How near an enemy must be to hear them, against anybody else, as they walk in a crouch.
+    pub(crate) fn heard(self) -> f64 {
+        self.share(Mark::T3, 0.85) * self.share(Mark::E3, 0.9)
+    }
+
     fn share(self, mark: Mark, share: f64) -> f64 {
         if self.has(mark) { share } else { 1. }
     }

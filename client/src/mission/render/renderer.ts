@@ -10,7 +10,8 @@ import { unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
 import { focuser } from './focus.ts';
-import type { Camera, FieldG, Model, Picture, Point } from './g.ts';
+import type { Camera, FieldG, Model, Overhead, Picture, Point } from './g.ts';
+import { overhead } from './overhead.ts';
 import {
   FLOATS,
   type Basis,
@@ -196,6 +197,16 @@ export async function renderer(
     entries: [{ binding: 0, resource: { buffer: frameBuffer } }],
   });
   const blended = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
+  const pictured = (texture: GPUTexture) =>
+    device.createBindGroup({
+      layout: pictureLayout,
+      entries: [
+        { binding: 0, resource: texture.createView() },
+        { binding: 1, resource: blended },
+      ],
+    });
+  let aloft: readonly Overhead[] = [];
+  const hang = outdoorStudy ? await overhead(device, module, layout, pictured, { format, depth: DEPTH }) : undefined;
   // A copy from a canvas is drawn into its texture, which WebGPU allows only into a render attachment.
   const shown = (width: number, height: number): Shown => {
     const texture = device.createTexture({
@@ -204,11 +215,7 @@ export async function renderer(
       format: 'rgba8unorm',
       usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment,
     });
-    const entries = [
-      { binding: 0, resource: texture.createView() },
-      { binding: 1, resource: blended },
-    ];
-    return { texture, group: device.createBindGroup({ layout: pictureLayout, entries }) };
+    return { texture, group: pictured(texture) };
   };
   // Draws with no picture still need one bound: they never read it.
   const blank = shown(1, 1).group;
@@ -476,6 +483,7 @@ export async function renderer(
         }
     },
     glow: (...shape) => glow(b.glow, m, ...shape),
+    overhead: (ships) => void (aloft = ships),
     end() {
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
       list.push(finish(b, false));
@@ -544,6 +552,7 @@ export async function renderer(
       if (strikes) pass.setBindGroup(3, strikes.group);
       pass.setPipeline(sky);
       pass.draw(3);
+      hang?.(pass, aloft);
       if (strikes?.behind(pass)) {
         pass.setBindGroup(1, blank);
         pass.setBindGroup(2, shadeGroup);

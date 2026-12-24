@@ -117,7 +117,7 @@ export interface Frag {
   age: number;
   yaw: number;
   pitch: number;
-  hits: { age: number }[];
+  hits: readonly { readonly age: number }[];
 }
 
 // The body's angular velocity decays following contact. Keep the split-off

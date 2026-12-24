@@ -3,7 +3,8 @@
 import { airframe, breachArc, convoyAt, groundBurst } from '../mission/field/conflict.ts';
 import { combatant, fronts } from '../mission/field/fronts.ts';
 import { survey, surveyTime } from '../mission/field/survey.ts';
-import type { ScoreCommand, SurveyCue } from '../platform/messages.ts';
+import type { ScoreCommand } from '../platform/messages.ts';
+import type { SurveyCue } from '../platform/soundSaid.ts';
 import type { MissionState } from '../rules/mission.ts';
 
 type Sender = (command: Extract<ScoreCommand, { kind: 'survey' }>) => void;

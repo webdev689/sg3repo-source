@@ -18,12 +18,15 @@ import { deckLevel } from '../wreck/incline.ts';
 import { contactScene, contactVisible, entryPose } from './scare.ts';
 import { fieldBlood, fragment, severedPart, stagger } from './spatter.ts';
 import { drawFlicker } from './flicker.ts';
-import type { Host, Kind } from '../run.ts';
+import type { Host, Kind, Run } from '../run.ts';
 import { aperture, embers, fieldSupplies } from './stage.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from './elsewhere.ts';
 import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { field, g, outside, outsideView, prefs, profile, run } from './frame.ts';
 import { drawHold } from './holdWorld.ts';
+import { drawSortie } from './sortieWorld.ts';
+import { handsOf } from '../squad.ts';
+import { drawSquad } from './squadWorld.ts';
 import { drawStrikes, ordealOf, swayed } from './strikeScene.ts';
 
 import { bulwarkPose, bulwarkTime, cos, ease, enemySize, fragClock, hypot, pi, sin } from './shared.ts';
@@ -159,7 +162,9 @@ export function paintWorld(c: Camera) {
     const eye = swayed(c);
     field.draw(eye, run.t, prefs.steady, () => {
       drawHold();
+      drawSortie();
       fieldDrop();
+      drawSquad();
       presence(eye, true);
       drawStrikes();
     });
@@ -266,7 +271,8 @@ function presence(c: Camera, exterior: boolean) {
       const x = e.x + (e.id % 2 ? 1 : -1) * q * 0.39;
       g.sprite(wisp(2), x, 0.026 + 0.13 * q + relief(e.x, e.z), e.z, puff * 1.84, puff * 0.55);
     }
-    if (!contactVisible(e) || ordealOf(e)?.[2] === 0) continue;
+    // A nest is drawn with its camp, which knows of it with nobody near.
+    if (e.kind === 'nest' || !contactVisible(e) || ordealOf(e)?.[2] === 0) continue;
     if (e.flicker) {
       drawFlicker(g, e, prefs.steady, stagger);
       continue;
@@ -294,6 +300,7 @@ function presence(c: Camera, exterior: boolean) {
       y =
         (e.lift ?? 0) -
         (e.contact ? 0 : (1 - ease(e.appearance)) * enemySize[k] * 0.85) -
+        (e.sunk ?? 0) * enemySize[k] * 0.45 -
         (exterior ? craterDepth(e.x, e.z) : 0);
     if (k === 'bulwark') {
       if (s === 'awaken') continue;
@@ -308,27 +315,29 @@ function presence(c: Camera, exterior: boolean) {
   }
   for (const a of run.fx) fragment(a);
   damageAndLight();
-  const f = run.frag;
-  if (f) {
-    // The drill's floor is level at 0, as its walls are drawn: the wreck's ramps are not under it.
-    const ramps = profile.drill ? [] : run.ramps;
-    if (f.age < fragClock.fuse) {
-      const { x, y, z } = f;
-      const floor = f.out ? (onRing(x, z) ? 0.141 : 0.024 + relief(x, z)) : 0.024;
-      const blot = floorStamp('fragshade', 32, 32, (b) => {
-        for (let j = 1; j < 32; j++)
-          for (let i = 1; i < 32; i++) {
-            const h = hypot(i - 16, j - 16);
-            if (h < 10 || (h < 15 && (i + j) % 2)) {
-              b.fillStyle = '#0b1118';
-              b.fillRect(i, j, 1, 1);
-            }
+  for (const { frag } of handsOf(run)) if (frag) thrownFrag(frag);
+}
+
+/** A Frag in the air or bursting, whoever threw it. */
+function thrownFrag(f: NonNullable<Run['frag']>) {
+  // The drill's floor is level at 0, as its walls are drawn: the wreck's ramps are not under it.
+  const ramps = profile.drill ? [] : run.ramps;
+  if (f.age < fragClock.fuse) {
+    const { x, y, z } = f;
+    const floor = f.out ? (onRing(x, z) ? 0.141 : 0.024 + relief(x, z)) : 0.024;
+    const blot = floorStamp('fragshade', 32, 32, (b) => {
+      for (let j = 1; j < 32; j++)
+        for (let i = 1; i < 32; i++) {
+          const h = hypot(i - 16, j - 16);
+          if (h < 10 || (h < 15 && (i + j) % 2)) {
+            b.fillStyle = '#0b1118';
+            b.fillRect(i, j, 1, 1);
           }
-      });
-      const clearance = Math.max(0, y - (f.out ? grade(x, z) : deckLevel(ramps, x, z)));
-      groundStamp(blot, x, floor, z, 0.23 + 0.08 * clearance, 0.21 + 0.054 * clearance);
-      Arms.fragWorld(g, f, prefs.steady);
-      for (const [j, q] of f.hits.entries()) fragImpactFX(q.x, q.y, q.z, t - q.born, prefs.steady, f.seed + 11 * j);
-    } else fragBurstFX(f.x, f.y, f.z, f.age - fragClock.fuse, prefs.steady, f.seed, ramps);
-  }
+        }
+    });
+    const clearance = Math.max(0, y - (f.out ? grade(x, z) : deckLevel(ramps, x, z)));
+    groundStamp(blot, x, floor, z, 0.23 + 0.08 * clearance, 0.21 + 0.054 * clearance);
+    Arms.fragWorld(g, f, prefs.steady);
+    for (const [j, q] of f.hits.entries()) fragImpactFX(q.x, q.y, q.z, run.t - q.born, prefs.steady, f.seed + 11 * j);
+  } else fragBurstFX(f.x, f.y, f.z, f.age - fragClock.fuse, prefs.steady, f.seed, ramps);
 }

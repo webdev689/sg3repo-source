@@ -2,7 +2,7 @@
 //! A pilot or shutter can still cut the move short after the mark appears.
 use super::{BEAM, Flicker, MUZZLE, PILOT, Phase, Point, RANGE, WAIT, sees, target};
 use crate::Run;
-use crate::foes::{area_dist, mesh::AGENT, navigation::footing};
+use crate::foes::{area_dist, mesh::AGENT};
 use crate::maths::{ease, hypot, max, min, mix};
 use crate::maze::Structure;
 use crate::parts::{Enemy, Spot};
@@ -18,6 +18,16 @@ const LONGEST: f64 = 7.75;
 const ENTRY: f64 = 161.;
 const EXIT: f64 = 127.;
 
+/// Whether another has the soldier this one is after in its sights. Over a mission's own ground a crowd's Flickers
+/// fire on one soldier in turn, and the next only once the last is done.
+fn aimed_at(run: &Run, foe: &Enemy) -> bool {
+    let fires = |hunt: &Flicker| matches!(hunt.phase, Phase::Charge | Phase::Fire | Phase::Recover);
+    run.land.is_some()
+        && run.host.iter().any(|peer| {
+            peer.hp > 0. && peer.id != foe.id && peer.prey == foe.prey && peer.flicker.as_ref().is_some_and(fires)
+        })
+}
+
 impl Flicker {
     fn open(&self, run: &Run, foe: &Enemy, to: Point, shift: bool) -> bool {
         let [x, y, z] = to;
@@ -31,7 +41,13 @@ impl Flicker {
         let start = Spot { x: foe.x, z: foe.z };
         let gap = area_dist(me.x, me.z, start, Spot { x, z });
         // If the pilot has already crowded the actor, allow a retreat but never a crossing.
-        if gap + 1e-9 < min(radius + PILOT, run.near(foe.x, foe.z)) || !(-53.0..=434.2).contains(&z) {
+        if gap + 1e-9 < min(radius + PILOT, run.near(foe.x, foe.z)) {
+            return false;
+        }
+        if let Some(land) = &run.land {
+            return land.free(x, z, radius) && land.straight([foe.x, foe.z], [x, z], radius);
+        }
+        if !(-53.0..=434.2).contains(&z) {
             return false;
         }
         for side in [-radius, radius] {
@@ -79,7 +95,7 @@ impl Flicker {
                 if !(3.0..=RANGE).contains(&gap) || distance < REACH && gap <= distance {
                     continue;
                 }
-                let to = [x, footing(x, z), z];
+                let to = [x, run.footing(x, z), z];
                 let muzzle = [x, to[1] + MUZZLE * foe.scale(), z];
                 if hypot(&super::difference(muzzle, me)) > RANGE
                     || !self.open(run, foe, to, true)
@@ -143,7 +159,7 @@ impl Flicker {
             }
             self.cooldown = 16;
         }
-        if visible && in_range && self.ready == 0 {
+        if visible && in_range && self.ready == 0 && !aimed_at(run, foe) {
             self.charge(run, from, me);
         } else if (visible && in_range && !close || !self.walk(run, foe, dt, close && visible))
             && self.phase != Phase::Idle
@@ -156,7 +172,7 @@ impl Flicker {
         let k = ease((f64::from(self.tick) - 4.) / 20.);
         let x = mix(self.from[0], self.to[0], k);
         let z = mix(self.from[2], self.to[2], k);
-        let y = footing(x, z);
+        let y = run.footing(x, z);
         let clear = self.open(run, foe, [x, y, z], true);
         if clear {
             (foe.x, foe.lift, foe.z) = (x, y, z);
@@ -192,7 +208,7 @@ impl Flicker {
             let angle = heading + f64::from(offset) * self.side() * PI / 8.;
             let x = foe.x + sin(angle) * stride;
             let z = foe.z + cos(angle) * stride;
-            let y = footing(x, z);
+            let y = run.footing(x, z);
             if !self.open(run, foe, [x, y, z], false) {
                 continue;
             }

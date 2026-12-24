@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { RescueSound } from '../platform/messages.ts';
+import type { RescueSound } from '../platform/soundSaid.ts';
 import { RescueTrack } from './rescueTrack.ts';
 
 function listen() {

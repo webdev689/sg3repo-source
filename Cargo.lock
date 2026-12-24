@@ -57,6 +57,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "company"
+version = "0.0.0"
+dependencies = [
+ "mission",
+ "rules",
+]
+
+[[package]]
 name = "crunchy"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -155,6 +163,7 @@ dependencies = [
 name = "mission-wasm"
 version = "0.0.0"
 dependencies = [
+ "company",
  "door",
  "mission",
 ]
@@ -252,6 +261,7 @@ dependencies = [
 name = "room-wasm"
 version = "0.0.0"
 dependencies = [
+ "company",
  "door",
  "mission",
  "protocol",

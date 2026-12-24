@@ -58,11 +58,22 @@ impl Run {
             "flickerDeath"
         } else if kind == Kind::Skitter {
             "skitterDown"
+        } else if kind == Kind::Nest {
+            "rupture"
         } else {
             "down"
         };
         self.enemy_sound(cue, x, z);
-        self.stain(x, z, Stain::Ichor, if kind == Kind::Husk { 1.02 } else { 0.58 });
-        self.burst([x, lift + size * 0.38, z], "#b43827", 14, 3.0);
+        self.stain(
+            x,
+            z,
+            Stain::Ichor,
+            match kind {
+                Kind::Nest => 2.2,
+                Kind::Husk => 1.02,
+                _ => 0.58,
+            },
+        );
+        self.burst([x, lift + size * 0.38, z], "#b43827", if kind == Kind::Nest { 40 } else { 14 }, 3.0);
     }
 }

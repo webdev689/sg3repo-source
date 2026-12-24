@@ -20,15 +20,17 @@ function current(): Strikes | null {
 }
 /** The vessel the shown picture is of, and the picture, which takes a moment to draw. */
 let portrait: { of: string; layer: StrikeLayer; hull: ImageBitmap | null } | null = null;
-/** The player's vessel over the mission, once it is drawn; drawn anew when it is another, or fitted otherwise. */
+/** The vessel the squad came down from, over the mission, once it is drawn; drawn anew when it is another, or fitted
+ *  otherwise. */
 export const vesselPicture = (): ImageBitmap | null => portrait?.hull ?? null;
 function hang(layer: StrikeLayer): void {
-  const { intro, pledge } = profile;
+  const home = field?.home ?? profile;
+  const { intro, pledge } = home;
   const of = JSON.stringify([intro?.vessel, intro?.livery, intro?.modules, pledge]);
   if (portrait?.of === of && portrait.layer === layer) return;
   const drawn: NonNullable<typeof portrait> = { of, layer, hull: null };
   portrait = drawn;
-  Keel.aloft().then(
+  Keel.aloft(home).then(
     ({ hull, lamps }) => {
       if (portrait !== drawn) return;
       layer.vessel(hull, lamps);
@@ -55,6 +57,7 @@ const BUILD: Record<Host['kind'], readonly [high: number, wide: number]> = {
   husk: [1.9, 0.42],
   fallen: [1.5, 0.42],
   bulwark: [4, 1.6],
+  nest: [1.4, 0.9],
 };
 /** Where a body's feet are, wherever a blast has thrown it. */
 export const bodyOf: Scene['body'] = (e: Host) => {
@@ -64,7 +67,8 @@ export const bodyOf: Scene['body'] = (e: Host) => {
   return { y: ground - risen + (e.ordeal?.up ?? 0), tall: enemySize[e.kind], high, wide };
 };
 
-/** How long a burnt body lies, the last of it crumbling, and how soon one torn apart is gone: `hold.rs` clears them. */
+/** How long a burnt body lies, the last of it crumbling, and how soon one torn apart is gone: `operation.rs` clears
+ *  them. */
 const [LIES, CRUMBLES, TORN] = [7, 3, 0.55];
 /** What a strike did to `e`, as its body shows it. */
 export function ordealOf({ ordeal, hp, downAt }: Host): Went | undefined {

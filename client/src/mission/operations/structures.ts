@@ -1,0 +1,216 @@
+// What stands at a region's places in open country, as solids. Each is made from the very shapes that draw it, so
+// nobody walks or shoots through a wall they can see, and nothing unseen stops them. Plants stop nobody.
+import { withFieldSeed } from '../field/kit.ts';
+import type { G, Point } from '../render/g.ts';
+import { FLOATS, box, rod } from '../render/geometry.ts';
+import { burrow, crown, gateposts, gridLink } from './districts.ts';
+import { worn } from './ecology.ts';
+import { escorts } from './escorts.ts';
+import { distance, gridOf, step } from './land.ts';
+import { outcrops } from './outcrops.ts';
+import type { Region } from './regions.ts';
+import { drawLandmark } from './settlements.ts';
+import { siteFrame } from './siteKit.ts';
+import { drawSite } from './sites.ts';
+import { drawYard } from './yards.ts';
+
+/** An upright box: its middle, its size, and its turn as `geometry.ts` turns one. */
+export type Stand = { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
+
+/** What a body walks over, and what it walks under, metres above the ground. */
+const over = 0.5,
+  under = 1.9;
+/** A pipe or a post thinner than this stops nobody, and a sheet is at least this thick. */
+const slight = 0.28,
+  sheet = 0.16;
+
+/** The upright box round what of a convex shape is at a body's height, or nothing where none is. */
+function hull(points: readonly Point[], foot: number): Stand | undefined {
+  const [low, high] = [foot + 0.1, foot + under],
+    at: [number, number][] = [];
+  for (const [i, [x, y, z]] of points.entries()) {
+    if (y >= low && y <= high) at.push([x, z]);
+    for (const [u, v, w] of points.slice(i + 1))
+      for (const cut of [low, high])
+        if ((y - cut) * (v - cut) < 0) {
+          const t = (cut - y) / (v - y);
+          at.push([x + t * (u - x), z + t * (w - z)]);
+        }
+  }
+  if (!at.length) return undefined;
+  // It is turned to its own longest line, which for a leaning pipe is the way it leans.
+  let [far, ux, uz] = [0, 1, 0];
+  for (const [i, [x, z]] of at.entries())
+    for (const [u, w] of at.slice(i + 1)) {
+      const long = Math.hypot(u - x, w - z);
+      if (long > far + 1e-6) [far, ux, uz] = [long, (u - x) / long, (w - z) / long];
+    }
+  const span = (values: number[]) => [Math.min(...values), Math.max(...values)] as const,
+    [west, east] = span(at.map(([x, z]) => x * ux + z * uz)),
+    [north, south] = span(at.map(([x, z]) => z * ux - x * uz)),
+    [bottom, top] = span(points.map(([, y]) => y)),
+    // What stands straight up is solid all the way: what leans, only where a body meets it.
+    wide = span(points.map(([x, , z]) => x * ux + z * uz)),
+    straight = wide[1] - wide[0] < east - west + 0.4,
+    [base, crown] = straight ? [bottom, top] : [Math.max(bottom, foot), Math.min(top, high)],
+    [along, across] = [(west + east) / 2, (north + south) / 2];
+  return {
+    x: along * ux - across * uz,
+    y: (base + crown) / 2,
+    z: along * uz + across * ux,
+    w: east - west,
+    h: crown - base,
+    d: south - north,
+    yaw: Math.atan2(-uz, ux),
+  };
+}
+
+/** The renderer's calls, kept as solids. */
+class Stands {
+  readonly found: Stand[] = [];
+  private readonly region: Region;
+  constructor(region: Region) {
+    this.region = region;
+  }
+  add(stand: Stand | undefined) {
+    if (!stand || Math.max(stand.w, stand.d) < slight) return;
+    const foot = this.region.height(stand.x, stand.z),
+      [base, top] = [stand.y - stand.h / 2 - foot, stand.y + stand.h / 2 - foot];
+    if (top <= over || base >= under) return;
+    const [w, h, d] = [stand.w, stand.h, stand.d].map((size) => Math.max(sheet, size)) as [number, number, number];
+    this.found.push({ ...stand, w, h, d });
+  }
+  private shape(points: readonly Point[]) {
+    const [x, , z] = points[0]!;
+    this.add(hull(points, this.region.height(x, z)));
+  }
+  /** The corners of what a maker of triangles made, each once. */
+  private made(triangles: readonly number[]) {
+    const corners = new Map<string, Point>();
+    for (let i = 0; i < triangles.length; i += FLOATS) {
+      const point: Point = [triangles[i]!, triangles[i + 1]!, triangles[i + 2]!];
+      corners.set(point.map((v) => v.toFixed(3)).join(), point);
+    }
+    this.shape([...corners.values()]);
+  }
+  readonly pen: Pick<G, 'box' | 'rod' | 'tri' | 'quad'> = {
+    box: (x, y, z, w, h, d, color, ry = 0, rx = 0, rz = 0) => {
+      if (!rx && !rz) return this.add({ x, y, z, w, h, d, yaw: ry });
+      const out: number[] = [];
+      box(out, x, y, z, w, h, d, color, ry, rx, rz);
+      this.made(out);
+    },
+    rod: (p, q, r, color, sides) => {
+      if (2 * r < slight && Math.hypot(q[0] - p[0], q[2] - p[2]) < slight) return;
+      const out: number[] = [];
+      rod(out, p, q, r, color, sides);
+      this.made(out);
+    },
+    tri: (p, q, r) => this.shape([p, q, r]),
+    quad: (p, q, r, s) => this.shape([p, q, r, s]),
+  };
+}
+
+/** Those of `stands` that no other holds whole, the largest first. */
+function outer(stands: readonly Stand[]): Stand[] {
+  const kept: Stand[] = [];
+  const inside = (a: Stand, b: Stand) => {
+    if (Math.hypot(a.x - b.x, a.z - b.z) > Math.hypot(b.w, b.d) / 2 + 0.2) return false;
+    if (Math.abs(a.y - b.y) + a.h / 2 > b.h / 2 + 0.3) return false;
+    const [co, si, bc, bs] = [Math.cos(a.yaw), Math.sin(a.yaw), Math.cos(b.yaw), Math.sin(b.yaw)];
+    return [-1, 1].every((i) =>
+      [-1, 1].every((j) => {
+        const [u, v] = [(i * a.w) / 2, (j * a.d) / 2],
+          [x, z] = [a.x + u * co + v * si - b.x, a.z - u * si + v * co - b.z];
+        return Math.abs(x * bc - z * bs) < b.w / 2 + 0.2 && Math.abs(x * bs + z * bc) < b.d / 2 + 0.2;
+      }),
+    );
+  };
+  for (const stand of [...stands].sort((a, b) => b.w * b.d * b.h - a.w * a.d * a.h))
+    if (!kept.some((other) => inside(stand, other))) kept.push(stand);
+  return kept;
+}
+
+/** The rock over a tunnel, from its lining out to where the hillside takes it in: a strip at a time, each as high as
+ *  the rock is there. The lining's own arch is over anybody's head. */
+function rockOver(region: Region, stands: Stands) {
+  const { tunnel } = region,
+    { wall, brow, foot, root } = burrow,
+    strips = 5,
+    wide = (foot - wall) / strips;
+  for (let i = 1; i < tunnel.length; i++) {
+    const [a, b] = [tunnel[i - 1]!, tunnel[i]!],
+      long = distance(a, b),
+      [ux, uz] = [(b.x - a.x) / long, (b.z - a.z) / long],
+      road = (a.y + b.y) / 2,
+      top = (crown(tunnel, i - 1) + crown(tunnel, i)) / 2;
+    for (const side of [-1, 1])
+      for (let n = 0; n < strips; n++) {
+        const out = wall + (n + 0.5) * wide,
+          [x, z] = [(a.x + b.x) / 2 + side * out * uz, (a.z + b.z) / 2 - side * out * ux],
+          high = road + root + ((foot - out) / (foot - brow)) * (top - root),
+          low = region.height(x, z) - 1;
+        // A little longer than the stretch, as the outside of a bend is.
+        stands.add({ x, y: (high + low) / 2, z, w: long * 1.3, h: high - low, d: wide, yaw: Math.atan2(-uz, ux) });
+      }
+  }
+}
+
+/** What stands at the region's open places and on its open ground, by what it belongs to. */
+export function structures(region: Region): { of: string; stands: Stand[] }[] {
+  const { terrain } = region.province,
+    all: { of: string; stands: Stand[] }[] = [];
+  const drawn = (of: string, paint: (g: G, stands: Stands) => void) => {
+    const stands = new Stands(region);
+    paint(stands.pen as G, stands);
+    all.push({ of, stands: outer(stands.found) });
+  };
+  for (const h of region.landmarks) {
+    // A city and a village have their own solids, by the building.
+    if (h.city || h.kind === 'village' || h.kind === 'overrun') continue;
+    drawn(h.kind, (g, stands) => {
+      drawLandmark(g, h.kind, h.x, h.y, h.z, h.angle, h.seed, terrain, h.radius);
+      if (h.kind !== 'convoy') return;
+      const { p, mirror } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
+      for (const [u, w, turn] of escorts) {
+        const [x, y, z] = p(u, 1, w);
+        stands.add({ x, y, z, w: 4.6, h: 2, d: 2, yaw: -(h.angle + Math.PI / 2 + turn * mirror) });
+      }
+    });
+  }
+  drawn('gatepost', (g) => {
+    for (const h of region.landmarks) if (h.kind !== 'platform' && !h.city) gateposts(g, region, h);
+  });
+  drawn('mast', (g) => gridLink(g, region));
+  if (region.tunnel.length) drawn('tunnel', (_, stands) => rockOver(region, stands));
+  region.sites.forEach((s) =>
+    drawn('site' + s.id, (g) => {
+      drawYard(g, s, region.seed + s.id, terrain);
+      drawSite(g, s.kind, s.x, s.y, s.z, s.angle, region.seed + s.id * 1111);
+    }),
+  );
+  const { extent, count } = gridOf(region),
+    chunk = 32,
+    tiles = (count - 1) / chunk,
+    wear = worn(region),
+    rocks = new Stands(region),
+    nothing = { sprite() {}, tri() {}, quad() {} } as unknown as G;
+  for (let id = 0; id < tiles * tiles; id++) {
+    const corner = (v: number) => v * chunk * step - extent;
+    withFieldSeed(region.seed + 19391 * id, () =>
+      outcrops(
+        nothing,
+        region,
+        wear,
+        corner(id % tiles),
+        corner(Math.floor(id / tiles)),
+        chunk * step,
+        id,
+        false,
+        (rock) => rocks.add(rock),
+      ),
+    );
+  }
+  all.push({ of: 'rock', stands: rocks.found });
+  return all;
+}

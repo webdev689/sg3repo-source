@@ -1,4 +1,4 @@
-import type { RescueSound } from '../platform/messages.ts';
+import type { RescueSound } from '../platform/soundSaid.ts';
 import type { LoadAudio } from './audioBank.ts';
 import { decodeClips } from './clips.ts';
 import { CLIPS, type Clips, printRescue, type Print, rescueRate } from './rescueFoley.ts';

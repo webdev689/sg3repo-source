@@ -1,0 +1,88 @@
+// The way down to a mission and back, under the same scan as the trip to Sol Court, and the mission while the player
+// is on it.
+import { Passage } from '../gpu/passage.ts';
+import type { FieldG } from '../mission/render/g.ts';
+import type { Goer } from '../platform/briefing.ts';
+import type { Platform } from '../platform/platform.ts';
+import type { SharedMission } from '../rules/company.ts';
+import type { Mission } from '../rules/mission.ts';
+import type { MissionGround } from '../mission/operations/missionGround.ts';
+import { alone, Deployment, groundOf, type Place, type Play } from './deployment.ts';
+
+/** What a mission is played with, which the opening's own cannot be, as each run keeps its own ground: its rules, its
+ *  pen, and, online, the rules of one a Company shares. */
+export type Kit = [rules: Mission, pen: FieldG, shared?: SharedMission];
+
+export class MissionRoute {
+  /** The mission the player is on. */
+  mission: Deployment | undefined;
+  /** How far into a crossing the screen is covered, as `Passage` counts it; under 0 for none. */
+  age = -1;
+  private readonly platform: Pick<Platform, 'sound' | 'menus'>;
+  private readonly load: () => Promise<Kit>;
+  private kit: Kit | undefined;
+  private loading: 'none' | 'loading' | 'failed' = 'none';
+  private passage = new Passage();
+  private clock = 0;
+  private crossing = false;
+
+  constructor(platform: Pick<Platform, 'sound' | 'menus'>, load: () => Promise<Kit>) {
+    [this.platform, this.load] = [platform, load];
+  }
+
+  /** `crossing` while the old view is still under the scan, when nothing the player does reaches it. */
+  get state() {
+    return this.crossing ? 'crossing' : this.kit ? 'ready' : this.loading;
+  }
+
+  /** Loads what a mission is played with, which a player who never goes on one does without. */
+  prepare(): Promise<void> {
+    if (this.kit || this.loading === 'loading') return Promise.resolve();
+    this.loading = 'loading';
+    return this.load().then(
+      (kit) => void (this.kit = kit),
+      () => {
+        this.loading = 'failed';
+        this.platform.menus({ kind: 'announce', text: 'The mission did not load. Interact again to retry.' });
+      },
+    );
+  }
+
+  /** Puts the soldier of `file` down at `place`, on ground already planned or made here. */
+  begin(place: Place, file: unknown, ground = groundOf(place), squad?: readonly Goer[]) {
+    return this.play((rules) => alone(rules, place, file, squad), ground);
+  }
+
+  /** Goes on a mission that `made` plays with a mission's rules. */
+  play(made: (rules: Mission, shared?: SharedMission) => Play, ground: MissionGround) {
+    if (!this.kit) throw new Error('no mission is loaded');
+    const [rules, pen, shared] = this.kit;
+    return (this.mission = new Deployment(pen, made(rules, shared), ground));
+  }
+
+  /** Crosses to what `swap` shows, which it is called to bring once the screen is covered. */
+  cross(text: string, swap: () => void) {
+    if (this.crossing) return;
+    this.crossing = true;
+    this.age = 0;
+    this.platform.sound.score({ kind: 'home', action: 'transmit' });
+    this.platform.menus({ kind: 'announce', text });
+    this.passage = new Passage();
+    this.passage.begin(this.clock, () => {
+      this.crossing = false;
+      swap();
+    });
+  }
+
+  step(elapsed: number) {
+    this.clock += elapsed;
+    if (this.age >= 0) this.age = this.passage.sample(this.clock);
+  }
+
+  /** Off any mission at once: another commander is played. */
+  stop() {
+    this.mission = undefined;
+    this.crossing = false;
+    this.age = -1;
+  }
+}

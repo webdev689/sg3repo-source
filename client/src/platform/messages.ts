@@ -1,4 +1,5 @@
 import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
+import type { BriefingChoice, BriefingSaid } from './briefing.ts';
 import type { CommanderProgress } from '../../../shared/crew/commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
 import type { CrewAsk, CrewSaid, Enlist } from './crewSaid.ts';
@@ -14,6 +15,7 @@ import type { Outcome } from './outcome.ts';
 import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
+import type { FallSound, RescueSound, SurveyCue } from './soundSaid.ts';
 import type { HeldSound, StrikeSound } from './strikeSounds.ts';
 import type { Line } from './words.ts';
 import type { WeaponEffect } from './weaponEffects.ts';
@@ -66,39 +68,6 @@ export interface BlurbLine {
   readonly duration: number;
   readonly channel: 'near' | 'radio' | 'recording';
   readonly beats?: readonly (readonly [number, number, string])[];
-}
-
-/** A single outdoor wound, fall or follow-up hit, using the same facing as the soldier. */
-export interface FallSound {
-  readonly actor: number;
-  readonly take: string;
-  readonly direction: number;
-  /** Where the soldier falls. */
-  readonly at: Spot;
-  readonly gain: number;
-}
-
-/** A source in the opening survey. Moving takes carry their current playback offset in seconds. */
-export interface SurveyCue {
-  readonly id:
-    | 'orbit.convoy'
-    | 'panther.drive'
-    | 'panther.tyres'
-    | 'orbit.blast'
-    | 'orbit.auto'
-    | 'orbit.plasma'
-    | 'hull.wireSnap';
-  readonly gain: number;
-  readonly pan: number;
-  readonly rate: number;
-  readonly offset?: number;
-}
-
-export interface RescueSound {
-  readonly phase: 'find' | 'lift' | 'carry' | 'lower' | 'blast' | 'aid' | 'revive' | 'loss';
-  readonly age: number;
-  readonly wire: { readonly pan: number; readonly gain: number };
-  readonly body: { readonly pan: number; readonly gain: number };
 }
 
 /** A point on the ground, [x, z], metres. */
@@ -220,6 +189,8 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly context?: 'intro' | 'city' | 'vessel' | 'deployment';
   /** Where a mission other than the intro is. */
   readonly place?: string;
+  /** The Company's mission, which goes on behind the menu. */
+  readonly shared?: true;
   /** Open the equipped weapon's effects on a direct HUD tap. */
   readonly inspectBuffs?: boolean;
   readonly kind: 'paused';
@@ -289,6 +260,8 @@ export interface Paused extends Partial<ServiceReadings> {
   /** The four pieces brought to this mission, as the rules number them. */
   readonly brought?: readonly number[];
   readonly ordnance: string;
+  /** Set when squadmates went down with the player, who can order them. */
+  readonly squad?: true;
   readonly frags: number;
   /** The run's clocks: the step's age, the run's time, seconds. */
   readonly age: number;
@@ -431,6 +404,7 @@ export type Loading =
 /** What the player chose in a menu, sent as the menu's control is used. */
 export type Choice =
   | { readonly kind: 'envoy'; readonly action: 'leave' | 'next' }
+  | { readonly kind: 'briefing'; readonly asked: BriefingChoice }
   | { readonly kind: 'armory'; readonly selection: ArmoryChoice }
   /** A menu's button was pressed: its click is heard, before what it chose. */
   | { readonly kind: 'click' }
@@ -531,6 +505,7 @@ export type MenuSaid =
   | Enlist
   | CrewSaid
   | { readonly kind: 'envoy'; readonly data: EnvoyMenu | null }
+  | { readonly kind: 'briefing'; readonly said: BriefingSaid | null }
   /** Opens `menu`, in place of any open, with the settings as the game has them; null closes the menu. */
   | { readonly kind: 'menu'; readonly menu: Menu | null; readonly prefs: Prefs }
   /** The recruit's portrait as the game last painted it, for the open menu's picture. */

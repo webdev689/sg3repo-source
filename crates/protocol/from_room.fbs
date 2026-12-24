@@ -41,12 +41,13 @@ table Person {
 
 // The vessel a Company is aboard, its leader's, as their file has it: its name (empty where others should not read
 // it), its livery's code, the Foundry whose mark it wears (absent for none), the levels of its modules, two bits
-// each, and the vehicles in its hangar, as `shared/crew/hangar.ts` numbers them.
+// each, the planet it is at, and the vehicles in its hangar, as `shared/crew/hangar.ts` numbers them.
 table Vessel {
   name: string;
   livery: uint;
   pledge: string;
   modules: uint;
+  planet: string;
   hangar: ubyte;
 }
 
@@ -57,10 +58,36 @@ table People {
   vessel: Vessel;
 }
 
+// The Company at its pads and the mission it is on, as either changes: JSON, `Rally` in `shared/rooms/rally.ts`.
+table Rally {
+  json: string;
+}
+
+// The ground of the Company's mission, for a page whose own came out otherwise: what `land.rs` and the mission read.
+table Ground {
+  land: [ubyte];
+  orders: [ubyte];
+}
+
+// A stretch of the turns the room took, as `crates/company` writes them.
+table Stretch {
+  bytes: [ubyte];
+}
+
+// What the room took since a page was last told, one stretch after another, and the number of the last turn of that
+// page's it has.
+table Frames {
+  received: uint;
+  stretches: [Stretch];
+}
+
 union FromRoomBody {
   Welcome,
   Stepped,
   People,
+  Rally,
+  Ground,
+  Frames,
 }
 
 table FromRoom {

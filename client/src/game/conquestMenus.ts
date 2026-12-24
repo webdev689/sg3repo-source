@@ -187,7 +187,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
     cursor = heading('Fronts', 'Andromeda', left, cursor, span);
     cursor =
       paragraph(
-        'Select a territory to read its briefing. Select it again to enter the system. The ship marker shows your current orbit.',
+        'Select a territory to read its briefing. Select it again to enter the system. The ship marker shows your current orbit. Warp to a planet to use its landing sites.',
         left,
         cursor,
         span,

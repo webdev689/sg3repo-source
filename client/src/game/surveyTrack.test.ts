@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { airframe, breachArc, convoyAt, groundBurst } from '../mission/field/conflict.ts';
 import { combatant, fronts } from '../mission/field/fronts.ts';
 import { survey, surveyTime } from '../mission/field/survey.ts';
-import type { SurveyCue } from '../platform/messages.ts';
+import type { SurveyCue } from '../platform/soundSaid.ts';
 import { runAt, scene, shellAt } from './shellForTests.ts';
 
 test('starting a new game follows the visible fire, escort, road, and breach in both camera modes', () => {

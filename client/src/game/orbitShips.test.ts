@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { settled } from '../../../shared/rooms/hostForTests.ts';
 import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
-import type { Neighbour } from '../mission/keel/neighbours.ts';
+import { type Neighbour, REACH } from '../mission/keel/hullPictures.ts';
+import type { Field } from '../mission/scene/frame.ts';
+import type { Screen } from '../mission/scene/screen.ts';
 import { READ_MS } from '../net/socialLink.ts';
 
 // The hull's art makes a canvas as it is read; nothing here is painted on one.
@@ -11,7 +13,8 @@ globalThis.OffscreenCanvas = class {
   readonly getContext = () => ({ createImageData: () => ({ data: [] }) });
 } as unknown as typeof OffscreenCanvas;
 const { Keel } = await import('../mission/keel/keel.ts');
-const { OrbitShips, formation } = await import('./orbitShips.ts');
+const { OrbitShips, formation, overhead } = await import('./orbitShips.ts');
+const { vesselOver } = await import('../mission/ordnance/sky.ts');
 
 const far = ({ at }: Pick<Neighbour, 'at'>) => Math.hypot(...at);
 const ship = (place: number, name: string, more: object = {}) => ({
@@ -167,4 +170,114 @@ test('names hang over the vessels the windows show, and the menu lists everyone 
       ['@Cal', 'CAL', "Cal's", undefined],
     ],
   );
+});
+
+/** How a vessel over a mission is seen: how far round, how high and half how wide, radians. */
+const seen = ({ at: [x, y, z] }: Pick<Neighbour, 'at'>) =>
+  [Math.atan2(x, -z), Math.atan2(y, Math.hypot(x, z)), Math.atan(REACH / Math.hypot(x, y, z))] as const;
+
+test('over a mission every vessel of a full orbit has the sky to itself, over the ground and in a level view', () => {
+  for (const facing of [0, 1.7, 3.9]) apart(facing);
+  const [[round], [turned]] = [seen(overhead(3, 0)), seen(overhead(3, 0.5))];
+  assert.ok(Math.abs(Math.sin(turned - round - 0.5)) < 1e-9, 'laid out from the way they landed facing');
+});
+/** The squad's own vessel, which hangs where its strikes come from however they landed, and everyone's after it. */
+function apart(facing: number): void {
+  const { at, right } = vesselOver([0, 0, 0]);
+  const own = [
+    Math.atan2(at[0], -at[2]),
+    Math.asin(at[1] / Math.hypot(...at)),
+    Math.hypot(...right) / Math.hypot(...at),
+  ];
+  const others = Array.from({ length: ORBIT_PLACES - 1 }, (_none, before) => seen(overhead(before + 1, facing)));
+  const all = [own as unknown as (typeof others)[number], ...others];
+  for (const [index, [round, up, half]] of all.entries()) {
+    if (index) assert.ok(up > 0.2 && up < 0.8, `${index}`);
+    for (const [aside, over, wide] of all.slice(0, index)) {
+      const turn = Math.abs(Math.atan2(Math.sin(round - aside), Math.cos(round - aside)));
+      // A picture is half as high as it is wide.
+      const apart = Math.hypot(turn * Math.cos((up + over) / 2), (up - over) * 2) / (half + wide);
+      assert.ok(apart > 1, `${index}: ${apart}`);
+    }
+  }
+  assert.ok(
+    others.every(([, , half]) => half < all[0]![2]),
+    'the squad’s own is the largest',
+  );
+}
+
+test('on a mission everyone’s vessel hangs in the sky, and alone there is none but the squad’s own', async () => {
+  const hung: string[][] = [];
+  const painted: Neighbour[][] = [];
+  Keel.overhead = (ships) => {
+    painted.push([...ships]);
+    return ships.map(({ at }) => ({ at, half: REACH, picture: {} as GPUTexture }));
+  };
+  const pen = { overhead: (ships: readonly object[]) => void hung.push(ships.map(() => 'ship')) };
+  const below = { pen, facing: 1 };
+  const clock = new HandClock();
+  let asked = 0;
+  const told = { place: 7, ships: [ship(9, 'Ben'), ship(3, 'Cal')] };
+  const orbit = new OrbitShips({ orbit: () => Promise.resolve((asked++, told)) }, () => 0, clock);
+  const frame = async (under: typeof below | null) => {
+    orbit.frame('', true, false, under);
+    await settled();
+  };
+  await frame(null);
+  await frame(below);
+  await frame(below);
+  assert.equal(asked, 1, 'going down asks nothing anew');
+  assert.deepEqual(
+    painted.at(-1)!.map(({ id, vessel, at }) => [id, vessel, at]),
+    [
+      ['sky-2', "Ben's", overhead(2, 1).at],
+      [`sky-${ORBIT_PLACES - 4}`, "Cal's", overhead(ORBIT_PLACES - 4, 1).at],
+    ],
+  );
+  assert.equal(hung.at(-1)!.length, 2);
+  clock.advance(READ_MS);
+  await frame(below);
+  assert.equal(asked, 2, 'the player stays in the others’ windows while they fight');
+  const alone = new OrbitShips(null, () => 0, clock);
+  alone.frame(null, false, false, below);
+  assert.deepEqual(painted.at(-1), []);
+});
+
+test('on a mission the vessel looked at is named, one at a time, and not through a hill', async () => {
+  Keel.overhead = () => [];
+  const clock = new HandClock();
+  const ships = [ship(1, 'Ben', { name: 'Rook' }), ship(2, 'Cal')];
+  const orbit = new OrbitShips({ orbit: () => Promise.resolve({ place: 0, ships }) }, () => 0, clock);
+  const below = { pen: { overhead() {} }, facing: 0 };
+  for (let n = 0; n < 2; n += 1) {
+    orbit.frame('', true, false, below);
+    await settled();
+  }
+  let hill = 0;
+  const field = { height: () => hill, solids: [], stands: () => true } as unknown as Field;
+  const looking = ({ at }: Pick<Neighbour, 'at'>, aside = 0) => {
+    const [round, up] = seen({ at });
+    const said: string[] = [];
+    const ctx = new Proxy<Record<string, unknown>>(
+      {},
+      {
+        get: (own, key) =>
+          key === 'measureText'
+            ? (text: string) => ({ width: text.length * 7 })
+            : key === 'fillText'
+              ? (text: string) => said.push(text)
+              : key === 'globalAlpha'
+                ? 1
+                : (own[String(key)] ?? (() => undefined)),
+        set: () => true,
+      },
+    ) as unknown as OffscreenCanvasRenderingContext2D;
+    const camera = { x: 5, y: 2, z: -3, yaw: round + aside, pitch: up };
+    orbit.nameOver(ctx, { width: 1280, height: 720, safe: [0, 0, 0, 0] } as unknown as Screen, false, camera, field);
+    return said.join(' ');
+  };
+  assert.match(looking(overhead(1, 0)), /ROOK.*BEN/);
+  assert.equal(looking(overhead(1, 0), 0.3), '', 'looking elsewhere names none');
+  hill = 400;
+  assert.equal(looking(overhead(1, 0)), '');
 });

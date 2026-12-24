@@ -1,19 +1,18 @@
-// One live actor for manual play. The first recovery's paired lift, carry
-// and set-down have their own two-person depth pass in rescueCarry.
+// A soldier seen from outside, moved by the same state that moves the player. The paired lift, carry and set-down
+// have their own two-person depth pass in rescueCarry.
 import { actorPose } from './actorPose.ts';
 import { bladeOutfit } from './bladeOutfit.ts';
 import { bladeSoldier, beltHilt } from '../arms/blade.ts';
-import type { Camera, G, Point } from '../render/g.ts';
+import type { G, Point } from '../render/g.ts';
+import { repainted } from '../render/repainted.ts';
 import type { Look, Run } from '../run.ts';
-import { depthOf } from '../scene/destruction.ts';
-import { cos, ease, hypot, sin } from '../scene/shared.ts';
-import { deckLevel } from '../wreck/incline.ts';
+import { cos, sin } from '../scene/shared.ts';
 import { rig, skins } from './atlas.ts';
 import { travelPose } from './travelPose.ts';
 import { combat, combatPose, sightSample, travel } from './combat.ts';
 import { fieldGear } from './fieldGear.ts';
-import { bay, type Treatment } from '../recovery.ts';
-import { fieldFrame, fieldPose, plantedFeet, scale } from './fieldPose.ts';
+import type { Treatment } from '../recovery.ts';
+import { fieldFrame, fieldPose, scale } from './fieldPose.ts';
 import { style } from './look.ts';
 import { height, pivot, wardrobe, width, nativeHead } from './native.ts';
 import { canvas } from './pen.ts';
@@ -21,7 +20,6 @@ import { dressing, type Dressing } from './outfit.ts';
 import { rack } from './rack.ts';
 import { character } from './uniform.ts';
 import { closeup } from './closeup.ts';
-import { stageOf } from '../../platform/introStage.ts';
 
 type SoldierPose = ReturnType<typeof actorPose> | ReturnType<typeof combatPose> | ReturnType<typeof travelPose>;
 
@@ -38,13 +36,14 @@ function soldierPose(
   );
 }
 
-function actor() {
+/** A soldier's picture, which each one drawn keeps their own of. */
+export function fieldActor() {
   const image = canvas(width * 2, height * 2);
   const pen = image.getContext('2d')!;
   const pixels = pen.createImageData(image.width, image.height);
   const dst = new Uint32Array(pixels.data.buffer);
   let heads: Uint32Array[] = [];
-  const deck = canvas(width, height);
+  const deck = repainted(width, height);
   const small = deck.getContext('2d')!;
   small.imageSmoothingEnabled = false;
   const spritePixels = small.createImageData(width, height);
@@ -149,84 +148,22 @@ function actor() {
   };
 }
 
-let render: ReturnType<typeof actor> | undefined;
-export function playerPicture(run: Run, look: Look, steady: boolean, boostPack: boolean, yaw: number) {
-  return (render ??= actor())(run, look, steady, boostPack, yaw);
-}
-
-function support({ p, ramps, craters, step }: Run, x = p.x, z = p.z, drill = false) {
-  const stage = stageOf(step);
-  const yard = stage.outside && stage.play;
-  // The drill's floor is level at 0: the wreck's ramps are not under it.
-  const deck = yard || drill ? 0 : deckLevel(ramps, p.x, p.z);
-  const depth = yard ? depthOf(craters, p.x, p.z) : 0;
-  const motion = p.motion;
-  const floor = deck - depth;
-  const base = (motion?.height ?? deck) - depth * (1 - ease((motion?.height ?? 0) / 0.75));
-  const grounded = !motion || motion.kind === 'ground' || motion.kind === 'slide';
-  const light = stage.rescue ? 0.033 * ease((1.35 - hypot(x - bay.safe.x, z - bay.safe.z)) / 0.6) : 0;
-  const grade = yard && hypot(p.x, p.z + 101) < 1.83 ? 0.125 : 0.016 + light;
-  return { base, contact: (grounded ? base : floor) + grade };
-}
-
 /** Anchor the tracer directly at the native rig's barrel texel. Only
  * the presentation starts there. The authoritative ray stays on the room hit. */
-export function socketPoint(
-  p: { x: number; z: number },
-  base: number,
-  yaw: number,
-  [x, y]: readonly [number, number],
-): Point {
+function socketPoint(p: { x: number; z: number }, base: number, yaw: number, [x, y]: readonly [number, number]): Point {
   const side = (x + 0.5 - pivot[0]) * scale;
   return [p.x + side * cos(yaw), base + (pivot[1] + 0.5 - y) * scale, p.z + side * sin(yaw)];
 }
-export function fieldMuzzle(run: Run, camera: Camera, steady = false): Point {
-  const { p } = run;
-  const f = fieldFrame(run, camera.yaw, steady);
-  const pose = soldierPose(f, run, steady);
-  if (!pose) return [p.x, p.y, p.z];
-  const muzzle =
+
+/** Where the mouth of the gun of a soldier whose boots are at `base` is, seen from `yaw`. */
+export function muzzleOf(run: Run, base: number, yaw: number, steady: boolean): Point | undefined {
+  const pose = soldierPose(fieldFrame(run, yaw, steady), run, steady);
+  if (!pose) return undefined;
+  const socket =
     'atlas' in pose
       ? pose.atlas.socket(pose.key, pose.clip, pose.dir, pose.step, pose.index)
       : 'step' in pose
         ? combat.socket(pose.gun, pose.clip, pose.dir, pose.step, pose.index)
         : travel.socket(pose.gun, pose.clip, pose.dir, pose.index);
-  return socketPoint(p, support(run).base, camera.yaw, muzzle);
-}
-
-function footprint() {
-  const image = canvas(48, 24);
-  const pen = image.getContext('2d')!;
-  pen.fillStyle = '#090e13';
-  for (let i = 0; i < 48; i++)
-    for (let j = 0; j < 24; j++) {
-      const d = ((i - 23.5) / 24) ** 2 + ((j - 11.5) / 12) ** 2;
-      if (d < 1 && d < ((i * 47 + j * 31 + i * j * 5) % 17) / 17) pen.fillRect(i, j, 1, 1);
-    }
-  return image;
-}
-let shadow: OffscreenCanvas | undefined;
-
-export function drawPlayer(
-  g: G,
-  run: Run,
-  look: Look,
-  steady: boolean,
-  boostPack = false,
-  aid?: Treatment,
-  steel = false,
-  drill = false,
-) {
-  const { x, z } = plantedFeet(run, aid);
-  const { base, contact } = support(run, x, z, drill);
-  const { yaw } = g.cam;
-  const picture = (render ??= actor())(run, look, steady, boostPack, yaw, g, aid, steel);
-  const span = 0.47 + 0.06 * ease(base - contact);
-  const corner = (s: number, d: number): Point => [
-    x + cos(yaw) * s * span - sin(yaw) * d * 0.25,
-    contact,
-    z + sin(yaw) * s * span + cos(yaw) * d * 0.25,
-  ];
-  g.tile((shadow ??= footprint()), corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1));
-  g.sprite(picture, x, base + (pivot[1] - height + 1) * scale, z, width * scale, height * scale, contact + 0.004);
+  return socketPoint(run.p, base, yaw, socket);
 }

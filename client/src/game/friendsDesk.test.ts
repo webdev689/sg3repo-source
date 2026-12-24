@@ -139,7 +139,7 @@ test('what the Social tab asks is done and answered, the refusal in words, and e
   await settled();
   const refusals = new Map(answers() as [number, string | null][]);
   assert.equal(refusals.get(3), 'No player has that username.');
-  assert.equal(refusals.get(4), 'Board your vessel first.');
+  assert.equal(refusals.get(4), 'Board your vessel at Raum first.');
   assert.ok(refusals.get(5));
 });
 

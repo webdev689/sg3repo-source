@@ -8,6 +8,7 @@ import { besideFallen, replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
 import type { Gun, Step } from '../run.ts';
+import { handsFull } from '../squad.ts';
 import { rect, red, text, white } from './draw.ts';
 import { drawUtilityEffect } from '../arms/utilityEffects.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
@@ -30,12 +31,12 @@ import { drawOrbitals } from './quickOrbitals.ts';
 import { drawGear } from './gear.ts';
 import { traversalHud } from './traversal.ts';
 import { strip } from './strip.ts';
-import { holdHint, holdStrips } from './holdHud.ts';
+import { missionHint, missionOf, missionStrips } from './missionHud.ts';
+import { drawMates, drawSquad, drawSuccessors, squadHint } from './squadHud.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
-function mark(x: number, y: number, z: number, open: boolean) {
-  const color = red;
+function mark(x: number, y: number, z: number, open: boolean, color = red) {
   const a = g.project(x, y, z),
     p = run.p,
     d = Math.ceil(near(x, z)),
@@ -77,7 +78,7 @@ function mark(x: number, y: number, z: number, open: boolean) {
   ctx.restore();
 }
 /** The HUD of the steps the player moves in. */
-export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orbitalsOpen)) {
+export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orbitalsOpen), ordersOpen = false) {
   const phase = rescueStep(run);
   if (phase) return rescueHud(phase);
   if (run.pursuit) return rideHud(run.pursuit);
@@ -93,6 +94,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const meter = s === 'boss' && boss;
   damageFilm();
   drawPlates(ctx, platesOf(run, g, edge, !!profile.drill));
+  drawMates(run, (x, y, z, color) => mark(x, y, z, orbitalsOpen, color));
   damageNumbers(!!meter);
   drawFieldArms(state, orbitalWrist);
   strikeFlash();
@@ -121,11 +123,13 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
       s === 'siege' ? [10, 21].map((at) => fieldClock('siege', at).progress) : [],
       road,
     );
-  } else if (run.hold) holdStrips(run.hold);
+  } else if (missionOf(run)) missionStrips(run);
   drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, iconAtlas.small);
+  drawSquad(ARMORY, run, mode, ordersOpen);
+  drawSuccessors(ARMORY, run, mode);
   // Nothing below can be done by a soldier who has fallen.
   if (run.dead) return;
-  const holdPrompt = run.hold && holdHint(run, use);
+  const missionPrompt = missionOf(run) && (squadHint(run, use) ?? missionHint(run, use));
   const yard = s === 'repair' ? yardGuide(run, touchMode, padMode) : undefined;
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
@@ -134,10 +138,10 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const swapGun = swapAction(run.rack, touchMode, padMode);
   const nearby = (s === 'breach' || s === 'survivors' || s === 'vault') && besideFallen(run);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
-  if (collecting) {
+  if (collecting && !handsFull(run)) {
     hint(use + '   Resupply · Health + frags');
-  } else if (holdPrompt) {
-    hint(...holdPrompt);
+  } else if (missionPrompt) {
+    hint(...missionPrompt);
   } else if (activeFrag || (profile.drill && (run.frag?.age ?? NaN) < 2.42)) {
     // Leave the centre clear for the release, throw and first impact.
   } else if (profile.drill && (s === 'throw' || s === 'heavy') && !ready) {
@@ -211,6 +215,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     !['boss', 'strafe', 'siege'].includes(s) &&
     (s !== 'pad' || !pending.length) &&
     live.length &&
+    // Over open country nobody is given away before they are seen.
+    !run.sortie &&
     !waypoints.some((w) => w.threat)
   ) {
     const close = live.filter((e) => e.t > 0).sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];

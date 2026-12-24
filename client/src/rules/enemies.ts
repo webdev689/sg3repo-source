@@ -105,7 +105,7 @@ export interface MissionEnemy extends SoldierState {
   readonly bladeCut?: BladeCut;
   readonly flicker?: FlickerState;
   readonly wounds?: readonly { readonly born: number; readonly j: number }[];
-  readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier';
+  readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier' | 'nest';
   readonly rank: Rank;
   readonly x: number;
   readonly z: number;
@@ -113,6 +113,8 @@ export interface MissionEnemy extends SoldierState {
   readonly t: number;
   readonly appearance: number;
   readonly lift?: number;
+  /** How far a mission's ground has taken its body, 0 to 1. */
+  readonly sunk?: number;
   /** What a strike did to it. */
   readonly ordeal?: OrdealState;
   readonly contact?: 'scout' | 'vent' | 'rush';

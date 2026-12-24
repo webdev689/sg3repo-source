@@ -7,7 +7,8 @@ import type { Ctx } from './frame.ts';
 import type { Edges } from './screen.ts';
 import { angle, clamp } from './shared.ts';
 import { firstContact } from './contactHud.ts';
-import { holdPins } from './holdHud.ts';
+import { missionOf, missionPins } from './missionHud.ts';
+import { squadPins } from './squadHud.ts';
 import { launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transit } from './guidance.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { passage, routeLength, transitTurn } from './passage.ts';
@@ -20,6 +21,8 @@ export interface Waypoint {
   focus: boolean;
   progress: number;
   threat?: 'boss' | 'contact';
+  /** One of the squad is down there. */
+  aid?: boolean;
   /** The nearest known rounds, for whoever keeps count. */
   supply?: boolean;
 }
@@ -54,8 +57,8 @@ export function navigation(run: Run, target = -1, drill = false) {
   let ready = false;
   const result = () => ({ pending, current, ready, waypoints: [...waypoints, ...supply(run)], live, boss });
   if (rescueStep(run) || firstContact(run) || run.dead || s === 'orbit') return result();
-  if (run.hold) {
-    waypoints.push(...holdPins(run));
+  if (missionOf(run)) {
+    waypoints.push(...missionPins(run, target), ...squadPins(run));
     return result();
   }
 
@@ -134,12 +137,19 @@ export function pins(yaw: number, waypoints: readonly Waypoint[]) {
       return { ...point, stem, x: stem, turn: Math.abs(offset) > extent ? Math.sign(offset) : 0 };
     })
     .sort((a, b) => a.stem - b.stem || a.turn - b.turn || a.id - b.id);
-  // Two stations can share the same doorway. Keep the pair centered on that
+  // Places can share the same doorway or lie one behind another. Keep those centered on their
   // bearing until they part, reserving the outside edge for the turn cue.
-  const [a, b] = marks;
-  if (a && b && b.x - a.x < spacing) {
-    a.x = clamp(Math.round((a.stem + b.stem - spacing) / 2), -span, span - spacing);
-    b.x = a.x + spacing;
+  const crowds: (typeof marks)[] = [];
+  for (const mark of marks) {
+    let crowd = [mark];
+    for (let left; (left = crowds.at(-1)) && crowd[0]!.x - left.at(-1)!.x < spacing; crowds.pop()) {
+      crowd = [...left, ...crowd];
+      const wide = spacing * (crowd.length - 1),
+        middle = crowd.reduce((sum, { stem }) => sum + stem, 0) / crowd.length,
+        first = clamp(Math.round(middle - wide / 2), -span, span - wide);
+      crowd.forEach((each, i) => (each.x = first + i * spacing));
+    }
+    crowds.push(crowd);
   }
   return marks;
 }
@@ -188,16 +198,14 @@ export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly
   ctx.globalAlpha = 1;
   // The sight index and each pin stay within one 20-pixel band.
   let sight = white;
-  for (const { x, stem, turn, id, focus, threat, supply: rounds, distance } of marks) {
-    const tone = threat ? '#ff7769' : rounds ? '#9edaff' : focus ? '#85f8db' : amber;
+  for (const { x, stem, turn, id, focus, threat, aid, supply: rounds, distance } of marks) {
+    const tone = threat ? '#ff7769' : aid ? white : rounds ? '#9edaff' : focus ? '#85f8db' : amber;
     // The tail stands on the true bearing, also where two pins have parted.
     if (!turn) fill(stem, 29, 1, 3, tone);
     if (Math.abs(stem) < 2) sight = tone;
     compassPin(ctx, x, 22, tone, {
-      id,
-      framed: focus,
-      threat: !!threat,
-      hollow: !focus && !rounds && distance > nearest,
+      ...{ id, framed: focus, threat: !!threat, aid: !!aid },
+      hollow: !focus && !aid && !rounds && distance > nearest,
     });
     if (turn && x === turn * span) {
       for (let y = -3; y <= 3; y++) fill(x + turn * (13 - Math.abs(y)) - 1, 22 + y, 2, 1, tone);
