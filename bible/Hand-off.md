@@ -149,6 +149,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   live site.
 - Recruiting and buying online, live: one Starfarer and one Frag were bought in a local browser on a software GPU, with
   local rooms and accounts. Not yet with a pad or a finger, or at the Armory and the Tailor.
+- An ammo case dropped by an enemy in the intro ([[Enemies in the Intro Rarely Drop Ammo]]), picked up in play: tested
+  offline, its picture drawn outside the game.
 - The large screen by the hangar with a real pad, online or beside a Company: keys and a finger were tried in a local
   browser on a software GPU.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
