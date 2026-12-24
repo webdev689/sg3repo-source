@@ -4,7 +4,7 @@ import { fileOf, runAt } from './shellForTests.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { RackState } from '../rules/mission.ts';
-import { OrbitDialogue, reports } from '../mission/dialogue.ts';
+import { debriefing, OrbitDialogue } from '../mission/dialogue.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
 
 const intro = { seed: 83544, livery: 0, vessel: '', commander: false };
@@ -17,16 +17,16 @@ test('the field channel uses the crew callsign, and the same soldier hears the r
   assert.notEqual(call, profile.alias);
   const read = (step: Parameters<typeof runAt>[0], age: number) =>
     channel.read(runAt(step, { profile, t: age, age }), false).say;
-  assert.match(read('survey', 2), /Command, Search Four/);
-  assert.match(read('descent', 8), /^Commander ·/);
+  assert.match(read('survey', 2), /Commander, Search Four/);
+  assert.match(read('descent', 11), /^Commander ·/);
   const radio = read('radio', 1);
   assert.ok(radio.includes(call));
   assert.doesNotMatch(radio, /Venn|Iron Vow|BridgeOfficer/);
   assert.match(read('emerge', 2), /Commander, are those ours/);
   assert.equal(read('boarding', 4), '');
   const report = read('meeting', 1);
-  assert.ok(report.includes(call) && report.includes('Hale'));
-  assert.equal(read('meeting', 5), 'Commander · ' + reports[0]);
+  assert.ok(report.startsWith('Commander · ') && report.includes(call));
+  assert.equal(read('meeting', 6), 'Commander · ' + debriefing[1]![3]);
 });
 
 test('the blocked route discloses no armory, including if the player idles or misses the seal', () => {

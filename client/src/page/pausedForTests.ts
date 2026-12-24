@@ -18,7 +18,6 @@ export function pausedAt(step: string, change: Partial<Paused> = {}): Paused {
     live: 0,
     linked: 0,
     mask: 0,
-    recover: null,
     wave: 1,
     note: null,
     primary: null,

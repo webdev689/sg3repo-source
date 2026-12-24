@@ -184,7 +184,7 @@ impl Run {
                 }
             }
             Rescue::Loss(age) => {
-                self.rescue = Some(if age + 1 == 324 { Rescue::start(true) } else { Rescue::Loss(age + 1) });
+                self.rescue = Some(if age + 1 == 372 { Rescue::start(true) } else { Rescue::Loss(age + 1) });
             }
             Rescue::Done(age) => self.rescue = Some(Rescue::Done(age.saturating_add(1))),
         }

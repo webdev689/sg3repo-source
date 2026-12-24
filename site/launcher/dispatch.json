@@ -61,7 +61,7 @@
         ],
         [
           "Search the lower decks",
-          "Check the fallen for team tags and recorders. Watch the floor near the red growths. Skitterlings can cross an open corridor in one leap.",
+          "Copy both recorders. Watch the floor near the red growths. Skitterlings can cross an open corridor in one leap.",
           "corridor.jpg"
         ],
         [
@@ -253,13 +253,7 @@
       "image": "vanguard.jpg",
       "lead": "Join Search Team 04 on Raum. Enter the frigate, find the others and make your way back to orbit.",
       "sections": [
-        [
-          "The lower decks",
-          [
-            "Answer Commander Venn. Recover your weapon and call for a Gatling with the beacon.",
-            "Look for amber lights near the fallen. Collect their team tags and play their recordings."
-          ]
-        ],
+        ["The lower decks", ["Answer Commander Venn. Recover your weapon and call for a Gatling with the beacon."]],
         [
           "The vault",
           ["The Bulwark now has a brood. Watch the smaller creatures while you aim at the two amber growths."]
