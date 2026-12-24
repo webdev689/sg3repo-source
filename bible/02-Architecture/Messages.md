@@ -28,11 +28,13 @@ A page built on another version is told at once, and reloads.
   and tilt, and sprint, aim, fire, interact and whether a look was given, as bits), and for any of them the acts it
   carries (the commands and the forms' entries), as JSON text of at most 256 bytes that must read as the mission's
   input; or, in a place players share, a `Walk`: when, where and which way the page has its commander, whether they
-  walk, and their look. The room's host redeems the ticket ([[The Server]]). `from_room.fbs` holds `FromRoom`: a
+  walk, and their look; or, with a Company at its pads, a `Say` (JSON) or its commander's newest `Turns`
+  ([[The Shared Mission]]). The room's host redeems the ticket ([[The Server]]). `from_room.fbs` holds `FromRoom`: a
   `Welcome` with the room's protocol, the player's number, its tick rate, the file the run resumes (JSON, or none) and
   the seed; `Stepped`, the newest input the room's run was stepped with and its fingerprint after it ([[The Room]]); or
   `People`, everyone in a shared place, each with their player's number, callsign, username, Foundry and last `Walk`
-  ([[The Shared City]]), and aboard a vessel its name, livery and Foundry ([[The Shared Vessel]]).
+  ([[The Shared City]]), and aboard a vessel its name, livery and Foundry ([[The Shared Vessel]]);
+  or, of a Company's mission, a `Rally` (JSON), its `Ground` or the `Frames` the room took.
 - Numbers cross as the page's run reads them: one absent as 0, a zero below zero as zero.
 - The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
   still read it. Tests hold them there with no code flatc made: the room reads a hello kept as bytes, and a welcome's

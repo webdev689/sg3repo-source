@@ -203,11 +203,11 @@ export class Briefing {
     return true;
   }
 
-  /** Whether the mission is the player's to choose: always alone, and in a Company theirs who is first at the pads. */
+  /** Whether the mission is the player's to choose: always alone, and in a Company theirs who leads it. */
   private get leads() {
     const { squad } = this,
       rally = squad?.rally;
-    return !squad || (!!rally && rally.commanders[0]?.player === rally.player);
+    return !squad || (!!rally?.led && rally.commanders[0]?.player === rally.player);
   }
 
   private landing(plan: SortiePlan): BriefDrop {
@@ -246,8 +246,8 @@ export class Briefing {
       this.ready = false;
       this.stands(shell);
     }
-    this.say({ company: companyOf(rally, this.ready, unseen) });
     if (rally?.start && rally.seat !== null && this.ready) return this.follows(squad, rally);
+    this.say({ company: companyOf(rally, this.ready, unseen) });
     if (!planned || picking) return true;
     const moved = !leads && JSON.stringify(planned.drop) !== JSON.stringify(this.chosen);
     // The rest go by the mission as it is, and one of them who comes to lead goes on from it.

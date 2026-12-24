@@ -57,6 +57,7 @@ Each part has its own note:
 - [[The Connection]]: how the game reaches its room, online or alone, signs in, and holds on to it.
 - [[The Shared City]]: how up to 16 players see each other in Sol Court.
 - [[The Shared Vessel]]: how a Company of up to four walks its leader's vessel.
+- [[The Shared Mission]]: how a Company of up to four plays one mission.
 - [[The Shared Orbit]]: how up to 50 players see each other's vessels around a planet.
 - [[Prediction]]: the player's own run played at once in the page, and held to the room's by its fingerprint.
 - [[The Art]]: the art, film and sound, out of Stargrim's own R2 bucket by the hash of each file's bytes.

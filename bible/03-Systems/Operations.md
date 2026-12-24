@@ -226,7 +226,9 @@ difficulty. No person has played them at those numbers yet.
 | A squad of two | 31 | 28 | 13 | 5 | 0 |
 | A squad of four | 32 | 32 | 32 | 16 | 11 |
 
-**Known limits.** One player, on the page: no room runs a mission yet. A squadmate never throws a frag. The camera's
+**Together.** A Company goes down to one mission in a room of its own ([[The Shared Mission]]).
+
+**Known limits.** A squadmate never throws a frag. The camera's
 clearance and the Bulwark's effects still take the ground for level, as the opening's is. The riflemen keep to the
 opening's rooms.
 

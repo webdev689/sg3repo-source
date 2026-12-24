@@ -98,6 +98,7 @@ test('in a Company each commander fills their own pads, the one with a place lef
     ...{
       mates: [lead, mariner],
       you: 1,
+      led: true,
       ready: false,
       changed: false,
       plan: null,
@@ -136,7 +137,7 @@ test('in a Company each commander fills their own pads, the one with a place lef
 test('the pads say who the Company waits for, and count down only once the room does', () => {
   const mates = ['Kestrel', 'Mariner', 'Rook', 'Tern'].map((name) => ({ name, ready: false, down: false, squad: [] }));
   const base: BriefCompany = {
-    ...{ mates, you: 1, ready: false, changed: false, count: null, refused: false, flown: null },
+    ...{ mates, you: 1, led: true, ready: false, changed: false, count: null, refused: false, flown: null },
     plan: { world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1 },
   };
   const foot = (more: Partial<BriefCompany> | null, step = 1) =>
@@ -158,6 +159,9 @@ test('the pads say who the Company waits for, and count down only once the room 
   );
   assert.equal(foot({ plan: null, you: 0 }).said, 'Set a landing site at the galaxy table first.');
   assert.equal(foot({ refused: true }).can, false);
+  const without = { you: 0, led: false };
+  assert.deepEqual([foot(without).can, foot(without).said], [false, 'Waiting for whoever leads your Company.']);
+  assert.equal(foot({ ...without, ready: true, mates: [mates[0]!] }).said, 'Waiting for whoever leads.');
   assert.deepEqual([foot({ flown: 'theirs' }).can, foot({ flown: 'yours' }).act], [false, 'Rejoin']);
   const panel = matesPanel({ ...base, mates: [mates[0]!, mates[1]!, { ...mates[2]!, down: true }], ready: true });
   assert.match(panel, /Kestrel.*Not ready.*data-ready.*You.*Ready.*Rook.*On the mission/s);

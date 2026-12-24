@@ -119,6 +119,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
   /** The missions won here, each of which leaves its landing site with another. */
   let won = 0;
   let planned: Planned | null = null,
+    /** Whoever leads, while they are at the pads: nobody goes down without them. */
     led: Commander | undefined;
   /** Ticks left before they go down. */
   let count: number | null = null;
@@ -128,9 +129,10 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
   /** Those at the pads, whoever leads first and the rest as they came. */
   function atPads(): Commander[] {
     const all = [...there.values()].filter(({ say }) => !say.down),
-      first = all.find(({ account }) => account === leader()) ?? all[0];
-    return first ? [first, ...all.filter((each) => each !== first)] : [];
+      first = all.find(({ account }) => account === leader());
+    return first ? [first, ...all.filter((each) => each !== first)] : all;
   }
+  const leads = () => atPads().find(({ account }) => account === leader());
   const news = () => {
     for (const each of there.values()) each.owedRally = true;
   };
@@ -144,14 +146,14 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
       ...{ player, account: username, name, pledge, ready: say.ready, down: !!say.down, squad: say.squad },
     }));
     return {
-      ...{ player: commander.player, seat: seat < 0 ? null : seat, commanders, planned, refused },
+      ...{ player: commander.player, seat: seat < 0 ? null : seat, commanders, led: !!led, planned, refused },
       ...{ count: count === null ? null : Math.ceil(count / TICK_HZ), start: flown?.start ?? null },
     };
   }
 
   /** The mission whoever leads has chosen, by what they said last: where they have said none, the one there was. */
   function plan() {
-    const [first] = atPads();
+    const first = leads();
     if (led !== first) news();
     led = first;
     const asked: Flight | null = first?.say.flight ?? null;
@@ -238,7 +240,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     const all = atPads();
     // One that the rules refused is not tried again until another is chosen.
     // Those still on their way back from the last are waited for.
-    const set = !!planned && !refused && !flown && all.length > 0 && all.length === there.size;
+    const set = !!led && !!planned && !refused && !flown && all.length === there.size;
     if (!set || !all.every(({ say }) => say.ready && say.squad.length > 0)) return calm();
     if (count === null) {
       count = COUNT * TICK_HZ;
@@ -326,7 +328,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     received: (player) => there.get(player)?.heard ?? 0,
     tick: () => {
       // The accounts may have said who leads since the last.
-      if (led !== atPads()[0]) plan();
+      if (led !== leads()) plan();
       if (flown) fly(flown);
       muster();
       if (++ticks % TOLD_EVERY) return false;

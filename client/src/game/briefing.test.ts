@@ -53,7 +53,7 @@ const mate = (player: number, more: Partial<Mustered> = {}): Mustered => ({
 const planned: Planned = { ...{ at: site.at, kind: 'open', level: 2, drop: null, day: 20_000, won: 0 } };
 /** The Company as its room tells the commander `player` of it. */
 const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<Rally> = {}): Rally => ({
-  ...{ player, commanders, seat: null, planned, count: null, start: null, refused: false, ...more },
+  ...{ player, commanders, led: true, seat: null, planned, count: null, start: null, refused: false, ...more },
 });
 
 function pad(room: Room | null = null) {
@@ -212,7 +212,7 @@ test('the rest of a Company see the mission as it is chosen, and are ready only 
 
 test('a Company goes down as its room begins the mission, on the ground of it, and one who left may go back', () => {
   const room = new Room(),
-    { down, shell, briefing, ask } = pad(room),
+    { said, down, shell, briefing, ask } = pad(room),
     start: Start = {
       ...{ number: 3, planned, seed: 9, manifest: '{}', ground: '', names: ['Pilot 1', 'Pilot 2'] },
       soldiers: [
@@ -227,6 +227,8 @@ test('a Company goes down as its room begins the mission, on the ground of it, a
   room.rally = rallyOf(2, [mate(1), mate(2)], { start, seat: 1 });
   assert.equal(ask(), false);
   assert.deepEqual([room.bounds, room.left, briefing.active], [[start], 0, false]);
+  const back = said.some((each) => each && 'company' in each && each.company?.flown);
+  assert.ok(!back, 'nobody is asked to rejoin what they are only now going down to');
   const [{ made, ground, to }] = down as [(typeof down)[0]];
   assert.equal(to.at, site.at);
   assert.ok(ground.land.length > 1000);

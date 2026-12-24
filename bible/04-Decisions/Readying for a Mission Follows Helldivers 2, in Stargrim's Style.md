@@ -18,11 +18,12 @@ with and without the mission's map. They were answering the first prototype that
 - Choosing a planet and an area, seeing the squad and readying up before the transmat take after Helldivers 2.
 - They are made in Stargrim's own established style ([[Stargrim UI Consistency Law]]), not Helldivers 2's.
 
-## Not settled
+## Settled since
 
-- What the squad sees while one of them is not ready, once more than one player goes down.
+What the squad sees while one of them is not ready is among Claude's calls in
+[[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]].
 
-The game already settles three things this note first listed here. Support is called in from the wrist and lands by
+The game already settles three things this note first listed as open. Support is called in from the wrist and lands by
 beacon ([[The Hollow Orbit's Parts]]), and that carries over to every mission
 ([[The Intro Stays Contained, and Its Systems Carry Over]]). Other players join through a Company of up to four
 ([[Friends and Companies]]). A soldier carries the five slots of the [[Game Design]].

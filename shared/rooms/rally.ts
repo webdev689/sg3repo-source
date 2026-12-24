@@ -97,6 +97,8 @@ export interface Rally {
   readonly seat: number | null;
   /** Who is in the room, whoever leads first. */
   readonly commanders: readonly Mustered[];
+  /** Whoever leads is at the pads, the first of them. Nobody goes down without them. */
+  readonly led: boolean;
   /** The mission whoever leads has chosen. */
   readonly planned: Planned | null;
   /** Seconds until they go down, once everyone is ready. */

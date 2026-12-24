@@ -14,9 +14,9 @@ use rules::TICK_HZ;
 /// The most turns kept waiting of one commander: two seconds of them, as a network may hold up.
 const WAITING_MOST: usize = 2 * TICK_HZ as usize;
 /// A commander not heard from goes on with what they last held this long, ticks, then stands, and then is away: their
-/// soldier is a squadmate until they are heard again.
+/// soldier is a squadmate until they are heard again: no sooner than their turns, held up on the way, may yet come.
 const HOLDS_ON: u32 = TICK_HZ / 5;
-const STANDS: u32 = TICK_HZ;
+const STANDS: u32 = 2 * TICK_HZ;
 /// How often the turns waiting are judged, ticks: whatever waited all that while only holds the commander back, but for
 /// a few that cover those that come a little late. That is one, one more each time none came in time, up to the most,
 /// and one fewer after a while in which they all did.

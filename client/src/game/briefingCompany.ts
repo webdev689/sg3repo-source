@@ -26,11 +26,11 @@ export function soldiersOf(goers: readonly Goer[], profile: MissionFile): Soldie
  *  room has said. */
 export function companyOf(rally: Rally | null, ready: boolean, changed: boolean): BriefCompany | null {
   if (!rally) return null;
-  const { commanders, player, planned, count, refused, start, seat } = rally;
+  const { commanders, led, player, planned, count, refused, start, seat } = rally;
   return {
     mates: commanders.map(({ name, ready: set, down, squad }) => ({ name, ready: set, down, squad })),
     you: commanders.findIndex((each) => each.player === player),
     plan: planned && { ...siteAt(planned.at), kind: planned.kind, level: planned.level },
-    ...{ ready, changed, count, refused, flown: start && (seat === null ? 'theirs' : 'yours') },
+    ...{ led, ready, changed, count, refused, flown: start && (seat === null ? 'theirs' : 'yours') },
   };
 }

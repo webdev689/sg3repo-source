@@ -63,6 +63,8 @@ export interface BriefCompany {
   /** Which of them the player is, and whether they have said they are ready. */
   readonly you: number;
   readonly ready: boolean;
+  /** Whoever leads is at the pads, the first of them: they choose the mission, and nobody goes without them. */
+  readonly led: boolean;
   /** The player was ready for another mission than this one. */
   readonly changed: boolean;
   readonly plan: {

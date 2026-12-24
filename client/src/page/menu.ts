@@ -43,7 +43,7 @@ import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.t
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import { AppPart } from './menuDesktop.ts';
-import { openOutcome } from './menuOutcome.ts';
+import { openOutcome, outcomeFirst } from './menuOutcome.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { SKIP, PLAYING, clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
@@ -64,7 +64,6 @@ const FIRST: Readonly<Record<string, string>> = {
   clear: 'keep',
   complete: 'finish',
   defeat: 'retry',
-  outcome: 'retry',
 };
 
 export class Menus implements Panel {
@@ -434,7 +433,8 @@ export class Menus implements Panel {
       const buffs = panel.querySelector<HTMLButtonElement>('#inspectBuffs');
       if (buffs) return recordFocus(buffs);
     }
-    const first = menu.kind === 'complete' && !menu.practice ? 'board' : FIRST[kind];
+    const own = menu.kind === 'outcome' ? outcomeFirst(menu) : FIRST[kind],
+      first = menu.kind === 'complete' && !menu.practice ? 'board' : own;
     if (first) this.part(first).focus();
     else (panel.firstChild as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
@@ -530,7 +530,9 @@ export class Menus implements Panel {
       if (lead) wireStarfarer(this.part('pause'), lead, run);
       if (run.primary && !run.rescue) {
         const root = this.part('pause');
-        wireArmory(root, wireWeapon(root), run.primary, run.canOperate, (selection) =>
+        const busy = run.canOperate ? null : 'Finish your current action and sheathe the blade to change weapons.',
+          refused = run.shared ? 'On a Company mission you keep the weapon you came with.' : busy;
+        wireArmory(root, wireWeapon(root), run.primary, refused, (selection) =>
           this.choose({ kind: 'armory', selection }),
         );
       }

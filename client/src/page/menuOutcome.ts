@@ -14,11 +14,16 @@ const open: Partial<typeof held> = {
   out: ['Extraction complete', 'Mission complete', 'Every job is done and you got out.'],
   left: ['Transmat gone', 'Left behind', 'Every job is done, but the transmat left without you.'],
 };
+/** A Company's, the same way. */
+const together: Partial<typeof held> = { down: ['Signal lost', 'Squad down', 'Nobody was left standing.'] };
+
+/** The button the card has the focus on: a Company's has no other, as only whoever leads chooses the next mission. */
+export const outcomeFirst = ({ shared }: Outcome) => (shared ? 'finish' : 'retry');
 
 export function outcomeCard(outcome: Outcome): string {
   const { how, seconds, shared } = outcome,
     jobs = 'jobs' in outcome,
-    [top, name, line] = (jobs && open[how]) || held[how],
+    [top, name, line] = (shared && together[how]) || (jobs && open[how]) || held[how],
     said = jobs ? `Jobs ${outcome.jobs.join('/')}` : `Machine ${outcome.machine}%`,
     time = Math.floor(seconds);
   return card(

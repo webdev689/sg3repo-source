@@ -53,7 +53,7 @@ export function fabric(id: number) {
 
 export function pauseHeader(location: string, time: string, key: string, book?: BannerBook, live = false) {
   return `<header class="pHerald">${fabric(bannerChoice(book))}
- <img src="${artAt('pause/logo')}" alt="Stargrim"><strong class="pPaused">${live ? 'Mission live' : 'Paused'}</strong>
+ <img src="${artAt('pause/logo')}" alt="Stargrim"><strong class="pPaused"${live ? ' data-live>Mission live' : '>Paused'}</strong>
  <span class="pLocation">${location}</span><time aria-label="Mission time">${time}</time>
  <button id="continue">Resume${key ? '<kbd>' + key + '</kbd>' : ''}</button></header>`;
 }

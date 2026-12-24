@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { outcomeCard } from './menuOutcome.ts';
+import { outcomeCard, outcomeFirst } from './menuOutcome.ts';
 
 test("each end of a mission says which it was, the machine's state and the time, with a way on and a way back", () => {
   const card = (how: 'out' | 'left' | 'lost' | 'down') =>
@@ -23,4 +23,13 @@ test("a Company's mission is not gone on again by one of them: there is only the
   const card = outcomeCard({ kind: 'outcome', how: 'out', machine: 90, seconds: 300, shared: true });
   assert.doesNotMatch(card, /id="retry"/);
   assert.match(card, /id="finish" class="primary"[^>]*>Return to vessel</);
+  const down = outcomeCard({ kind: 'outcome', how: 'down', jobs: [1, 3], seconds: 300, shared: true });
+  assert.match(down, /dialogTitle">Squad down<.*Nobody was left standing/s);
+});
+
+test('the button a card opens on is one that it has', () => {
+  for (const shared of [true, undefined]) {
+    const menu = { kind: 'outcome', how: 'down', machine: 0, seconds: 1, ...(shared && { shared }) } as const;
+    assert.match(outcomeCard(menu), new RegExp(`id="${outcomeFirst(menu)}" class="primary"`));
+  }
 });

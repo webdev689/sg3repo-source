@@ -140,7 +140,7 @@ export const briefingStyle = `
 #briefing .brDock canvas{height:86%;aspect-ratio:52/67;margin-bottom:2.2%;image-rendering:pixelated;filter:drop-shadow(2px 3px 0 #04071080)}
 #briefing .brState{position:absolute;left:0;top:0;padding:.35em .8em;font:.95em/1.2 var(--small);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:#08131fd9}
 #briefing [data-ready] .brState{color:#0d2429;background:var(--ice)}
-#briefing .brKit{flex:none;display:grid;grid-template-columns:minmax(0,1.7fr) 1fr 1fr;min-height:4.7em}
+#briefing .brKit{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;min-height:4.7em}
 #briefing .brKit>div{display:flex;align-items:center;gap:.5em;padding:.45em .8em;border-left:1px solid var(--line);flex-wrap:wrap;align-content:center}
 #briefing .brKit>div:first-child{border:0}
 #briefing .brKit b{font:1.2em/1.1 var(--small)}

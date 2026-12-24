@@ -26,6 +26,9 @@ export function spotsOf(company: BriefCompany | null | undefined): readonly Spot
   });
 }
 
+/** Whether the mission is the player's to choose, which it is until their Company's room is heard. */
+export const leading = (company: BriefCompany | null | undefined) => !company || (company.led && !company.you);
+
 /** What the button that goes on does, whether it can, and the line beside it. */
 export interface Foot {
   readonly act: string;
@@ -48,12 +51,13 @@ export function sharedFoot(
   const act = step ? 'Ready up' : 'Squad',
     held = (said: string): Foot => ({ act, said, can: !step && shown });
   if (!company) return held('Joining your Company.');
-  const { mates, you, ready, plan, count, refused, flown } = company,
-    leads = !you,
+  const { mates, you, led, ready, plan, count, refused, flown } = company,
+    leads = leading(company),
     first = mates[0]!.name;
   if (flown === 'yours') return { act: 'Rejoin', said: 'Your squad is still on the mission.', can: true };
   if (flown) return held('Your Company is on a mission. You go on the next one.');
   if (count !== null) return { act: 'Cancel', said: `Transmat in ${count}`, can: true, counting: true };
+  if (!led && !ready) return held('Waiting for whoever leads your Company.');
   if (!plan)
     return held(leads ? 'Set a landing site at the galaxy table first.' : `Waiting for ${first} to choose a mission.`);
   if (refused)
@@ -64,6 +68,7 @@ export function sharedFoot(
   }
   if (!ready) return { act, said: words, can: shown && stands };
   const late = mates.filter((mate, i) => i !== you && !mate.ready).map(({ name }) => name);
+  if (!led) late.unshift('whoever leads');
   return { act: 'Cancel', said: late.length ? `Waiting for ${list(late)!}.` : 'Everyone is ready.', can: true };
 }
 

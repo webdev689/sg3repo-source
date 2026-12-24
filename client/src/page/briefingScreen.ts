@@ -16,7 +16,7 @@ import type {
 } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
-import { companyCue, type Foot, matesPanel, sharedFoot, spotsOf } from './briefingCompany.ts';
+import { companyCue, type Foot, leading, matesPanel, sharedFoot, spotsOf } from './briefingCompany.ts';
 import { landingDrive, letters, ways } from './briefingDrive.ts';
 import { focusAmong } from './briefingFocus.ts';
 import { exitMark, gateMark, jobMark, landMark, onMap, paintMap } from './briefingMap.ts';
@@ -103,7 +103,7 @@ function openBriefing(
   let company: BriefCompany | null = null,
     up = false,
     notice = '';
-  const leads = () => !menu.shared || !company?.you,
+  const leads = () => !menu.shared || leading(company),
     spots = () => spotsOf(company),
     mine = () => within(pads, numbersOf(spots()).length),
     lands = () => leads() && !drop?.fixed;
@@ -165,7 +165,7 @@ function openBriefing(
   function brief() {
     fill(orders, ordersPanel(kind, level, ready ? map : undefined, leads()));
     get('.brMap').toggleAttribute('data-wait', !ready);
-    get('#brWait').textContent = failed ? 'No map' : ready ? '' : 'Surveying the land';
+    get('#brWait').textContent = failed ? 'No map' : ready ? '' : world ? 'Surveying the land' : 'No landing yet';
     canvas.toggleAttribute('data-fixed', !lands());
     for (const mark of orders.querySelectorAll<HTMLCanvasElement>('[data-mark]')) keyMark(mark);
   }

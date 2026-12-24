@@ -90,10 +90,8 @@ test('a Company sees who is at the pads, and the mission is the one whoever lead
   const { arrives, pass } = pads();
   const ben = await arrives('ben', { flight: { ...HOLD, level: 4 } });
   pass(0.1);
-  assert.equal(ben.rally!.planned!.level, 4, 'the first there stands in until whoever leads comes');
+  assert.deepEqual([ben.rally!.led, ben.rally!.planned], [false, null], 'the rest wait for whoever leads');
   const ada = await arrives('ada');
-  pass(0.1);
-  assert.equal(ada.rally!.planned!.level, 4, 'and what they chose stands until whoever leads chooses');
   ada.says({ flight: HOLD });
   pass(0.1);
   for (const page of [ada, ben]) {
@@ -122,8 +120,13 @@ test('they go down three seconds after everyone is ready, and one who thinks aga
   pass(2);
   assert.deepEqual([ada.rally!.count, ada.rally!.start], [null, null]);
   ben.says({ ready: true });
+  pass(1);
+  ada.leaves();
+  pass(5);
+  assert.deepEqual([ben.rally!.count, ben.rally!.start], [null, null], 'nobody goes without whoever leads');
+  const back = await arrives('ada', { flight: HOLD, ready: true });
   pass(3.2);
-  assert.deepEqual([ada.rally!.seat, ben.rally!.seat], [0, 1]);
+  assert.deepEqual([back.rally!.seat, ben.rally!.seat], [0, 1]);
   assert.deepEqual(ben.rally!.start!.names, ['Harrow', 'Quill']);
 });
 

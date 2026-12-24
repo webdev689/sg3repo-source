@@ -82,7 +82,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   country, and a walled place to hold. A vessel warps to a planet, a landing site is set on its globe, and a transmat
   pad opens the briefing: the mission, five difficulties, a map with every guarded place on it to land by, and the
   squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
-  Last Stand the player goes on as one of them. `npm run survey` opens the land alone.
+  Last Stand the player goes on as one of them. A Company of up to four briefs, readies and goes down to one mission
+  together ([[The Shared Mission]]). `npm run survey` opens the land alone.
 
 ## Next
 
@@ -95,8 +96,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and chooses what is developed next. Neither can be driven in the game yet. How they go in is talked through once all
   are developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to be built,
   and [[Vehicles Come Down From Orbit as the Meerkat Does]].
-- **Playing together, what is left**: missions of up to four as they are made
-  ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
@@ -124,8 +123,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[Drop Points and Enemy Spawns Follow Helldivers 2]]), where Claude's calls stand until the owner changes them. Still
   the owner's: the jobs, who holds which planet, what a mission lets a soldier keep, the names, and what a mission on a
   gas giant is ([[Operations' Names and Mission Types]]).
-- **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]): a Company in one room. The
-  planets' weather has no sound yet, and a squadmate's words no voice.
+- **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]): the planets' weather has no sound
+  yet, and a squadmate's words no voice.
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`
   still ask that way ([[Running the Checks]]).
@@ -138,8 +137,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
-- Two people in Sol Court, aboard one vessel or in orbit, from two homes: tried with real pages and scripted
-  players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
+- Two people in Sol Court, aboard one vessel, in orbit or on a mission, from two homes: tried with real pages and
+  scripted players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the
   heartbeat, the close rounds, and Sol Court's and the menus' sounds, measured and tested offline only; the levelled
   effects ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's
@@ -210,8 +209,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
-- **Cloudflare's paid plan**, before many play: the free one pays for about 9 hours of play a day in all
-  ([[The Server]]).
 - The wrist map's "Climb the rail" once only the west breaker is left: its wording.
 - In Discord: removing the No Shores bot; adding the accounts' own address with `/v1/discord/callback` to the Stargrim
   app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off
