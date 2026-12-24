@@ -141,8 +141,7 @@ export class Shell {
   }
   /** Paint the commander's portrait with pending edits applied. */
   portrait(): void {
-    const profile = this.profile;
-    if (profile && this.run) this.out.portrait(profile, this.run.t);
+    if (this.profile && this.run) this.out.portrait(this.profile, this.run.t);
   }
   /** What the next tick applies besides the controls: the look and the acts. Taken once. */
   take(): Pick<MissionInput, 'look' | 'acts' | 'fire' | 'aim' | 'interact'> {
@@ -464,8 +463,7 @@ export class Shell {
   }
 
   openMenu(kind: Opened, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
-    const run = this.run;
-    const profile = this.profile;
+    const { run, profile } = this;
     if (!run || !profile) return;
     const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable, localCrew: this.localCrew };
     const menu =
