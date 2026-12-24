@@ -2,6 +2,7 @@
 // its damage gives off and the wreck it leaves. Any mission's scene draws its vehicles through this.
 import type { RaiderState, VehicleState } from '../../rules/vehicles.ts';
 import { cl, cos, max, min, mix, PI, sin, sm, type V } from '../field/kit.ts';
+import { SCALE } from '../field/meerkatGauge.ts';
 import { mountMeerkat } from '../field/meerkatRig.ts';
 import { wisp } from '../field/paint.ts';
 import { hubs } from '../field/pantherDrive.ts';
@@ -32,7 +33,7 @@ function dust(g: G, car: VehicleState, t: number, floor: Floor) {
   const tracks = car.frame === 'meerkat';
   const force = cl((pace - 1.5) / 11) * (tracks ? 1.35 : 1) + 0.9 * car.skid;
   if (force < 0.04) return;
-  const [half, tail] = tracks ? [0.86, 1.7] : [1.12, 2.1];
+  const [half, tail] = tracks ? [0.86 * SCALE, 1.7 * SCALE] : [1.12, 2.1];
   const n = tracks ? 26 : 22;
   for (let j = 0; j < n; j++) {
     const p = (t * 0.94 + j / n + car.id * 0.37) % 1;
@@ -145,24 +146,24 @@ export function drawVehicle(
     ailing(g, car, mount.hull(0, 1.32, 1.1), t, steady);
     if (car.running)
       for (const s of [-1, 1]) {
-        g.glow(...mount.hull(0.74 * s, 0.86, -1.72), 0.9, '#ffb45c', 0.9);
-        g.glow(...mount.hull(0.8 * s, 0.8, 1.72), 0.4, '#ff2d15', 0.6 + car.braking);
+        g.glow(...mount.hull(0.74 * s, 0.86, -1.72), 0.9 * SCALE, '#ffb45c', 0.9);
+        g.glow(...mount.hull(0.8 * s, 0.8, 1.72), 0.4 * SCALE, '#ff2d15', 0.6 + car.braking);
       }
     const eye = move(mount.gun, [0.3, 0.16, -0.3], mount.joint);
     if (warm > 0) {
-      g.glow(...eye, 0.5 + 1.4 * warm, '#ff4326', 0.8 + 1.4 * warm);
-      g.glow(...mount.muzzle, 0.3 + 1.1 * warm, '#ffb04e', warm * (steady ? 0.9 : 1.2 + 0.4 * sin(t * 40)));
-    } else g.glow(...eye, 0.42, '#ff532a', 0.9);
+      g.glow(...eye, (0.5 + 1.4 * warm) * SCALE, '#ff4326', 0.8 + 1.4 * warm);
+      g.glow(...mount.muzzle, (0.3 + 1.1 * warm) * SCALE, '#ffb04e', warm * (steady ? 0.9 : 1.2 + 0.4 * sin(t * 40)));
+    } else g.glow(...eye, 0.42 * SCALE, '#ff532a', 0.9);
     if (raider?.duty === 'open') {
       // The breech stands open behind the mantlet, still hot, with its gas pouring out.
       const beat = steady ? 0.8 : 0.7 + 0.3 * sin(t * 17);
       for (const s of [-1, 1]) {
         const vent = move(mount.gun, [0.36 * s, 0.16, 0.06], mount.joint);
-        g.glow(...vent, 1.25, '#ff8a2c', 1.5 * beat);
-        g.glow(...vent, 0.5, '#fff0b8', 1.7 * beat);
+        g.glow(...vent, 1.25 * SCALE, '#ff8a2c', 1.5 * beat);
+        g.glow(...vent, 0.5 * SCALE, '#fff0b8', 1.7 * beat);
         for (let j = 0; j < 4; j++) {
           const p = (t * 1.7 + j / 4 + (s > 0 ? 0.12 : 0)) % 1;
-          const w = (0.24 + p * 0.9) * sm((1 - p) * 3);
+          const w = (0.24 + p * 0.9) * SCALE * sm((1 - p) * 3);
           g.sprite(wisp(3), vent[0] + s * p * 0.5 * cos(car.yaw), vent[1] + p * 1.3, vent[2], w * 1.2, w);
         }
       }

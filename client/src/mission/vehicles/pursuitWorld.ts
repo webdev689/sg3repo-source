@@ -5,6 +5,7 @@ import { RAUM_MOON } from '../../platform/skyCatalog.ts';
 import { burst, escort } from '../field/conflict.ts';
 import { plume } from '../field/drift.ts';
 import { cl, cos, hypot, lerpPoint, max, min, PI, sin, sm, type V } from '../field/kit.ts';
+import { SCALE } from '../field/meerkatGauge.ts';
 import { wisp } from '../field/paint.ts';
 import type { Camera, Colour, FieldG, G, Point } from '../render/g.ts';
 import type { Run } from '../run.ts';
@@ -153,7 +154,7 @@ export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camer
     if (age < 8) {
       const spot: Point = [x, roadY(road, z), z],
         yaw = roadYaw(road, z);
-      drawDrop(g, spot, yaw, age, t, steady);
+      drawDrop(g, spot, yaw, age, t, steady, frame === 'meerkat' ? SCALE : 1);
       const high = fallHeight(age);
       if (high !== undefined && age < LANDS)
         drawVehicle(g, falling({ frame, side }, spot, yaw, high), t, steady, floor);

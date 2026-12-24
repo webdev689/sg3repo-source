@@ -1,5 +1,9 @@
-// The Meerkat's running gear and joints, in metres, forward and up from its centre on the ground. The deriver bakes
-// the mesh against this same belt (`tools/stargrim/derive_meerkat.py`), so this file imports nothing.
+// The Meerkat's running gear and joints, in its model's metres, forward and up from its centre on the ground. The
+// deriver bakes the mesh against this same belt (`tools/stargrim/derive_meerkat.py`), so this file imports nothing.
+
+/** How many times its model's size the tank is drawn, as the rules have it (`vehicle.rs`). */
+export const SCALE = 1.8;
+
 export const gauge = {
   /** From the centre line to the middle of a track, and the width of its shoes. */
   track: 0.86,
