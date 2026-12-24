@@ -28,6 +28,8 @@ pub(crate) struct Mount {
     pub joint: [f64; 3],
     /// From the joint to the muzzle.
     pub barrel: f64,
+    /// Half the turret's width, how far it stands over the joint, and half its length.
+    pub house: [f64; 3],
     /// Radians a second the turret turns and the gun tilts, and how far down and up it tilts.
     pub traverse: f64,
     pub tilt: f64,
@@ -39,6 +41,9 @@ pub(crate) struct Mount {
     pub cool: f64,
     pub ready: f64,
 }
+
+/// How many times its model's size the Meerkat is. The page draws it as large (`meerkatGauge.ts`).
+pub(crate) const MEERKAT_SCALE: f64 = 1.8;
 
 impl Frame {
     #[must_use]
@@ -63,7 +68,7 @@ impl Frame {
     pub const fn size(self) -> [f64; 3] {
         match self {
             Self::Panther => [1.3, 2.18, 2.52],
-            Self::Meerkat => [1.1, 1.35, 1.75],
+            Self::Meerkat => [1.1 * MEERKAT_SCALE, 1.35 * MEERKAT_SCALE, 1.75 * MEERKAT_SCALE],
         }
     }
 
@@ -73,6 +78,7 @@ impl Frame {
                 ring: [0., 2.22, 0.303],
                 joint: [0., 2.519, -0.293],
                 barrel: 1.62,
+                house: [0.62, 0.42, 0.8],
                 traverse: 5.2,
                 tilt: 4.2,
                 low: -0.32,
@@ -83,9 +89,10 @@ impl Frame {
                 ready: 0.45,
             },
             Self::Meerkat => Mount {
-                ring: [0., 1.3, 0.22],
-                joint: [0., 1.5, -0.36],
-                barrel: 1.7,
+                ring: [0., 1.3 * MEERKAT_SCALE, 0.22 * MEERKAT_SCALE],
+                joint: [0., 1.5 * MEERKAT_SCALE, -0.36 * MEERKAT_SCALE],
+                barrel: 1.7 * MEERKAT_SCALE,
+                house: [0.62 * MEERKAT_SCALE, 0.42 * MEERKAT_SCALE, 0.8 * MEERKAT_SCALE],
                 traverse: 2.35,
                 tilt: 1.5,
                 low: -0.16,
@@ -245,7 +252,8 @@ impl Vehicle {
         let step = [way[0], ray[1], way[1]];
         let mount = self.frame.mount();
         let hull = [[-half, half], [0.12, high], [-long, long]];
-        let top = [[-0.62, 0.62], [high, mount.joint[1] + 0.42], [-mount.ring[2] - 0.8, -mount.ring[2] + 0.8]];
+        let ([wide, over, deep], ring) = (mount.house, -mount.ring[2]);
+        let top = [[-wide, wide], [high, mount.joint[1] + over], [ring - deep, ring + deep]];
         let mut best = None;
         for shape in [hull, top] {
             let (mut near, mut far) = (0.0_f64, best.unwrap_or(end));

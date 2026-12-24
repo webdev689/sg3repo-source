@@ -49,7 +49,7 @@ impl Pilot {
         let Some((_, car, shut)) = live.min_by(|a, b| a.0.total_cmp(&b.0)) else { return Held::default() };
         let (dx, dz) = (car.x - me.x, car.z - me.z);
         let far = hypot(&[dx, dz]);
-        let high = car.y + if car.frame == crate::vehicle::Frame::Meerkat { 1.6 } else { 0.9 };
+        let high = car.y + if car.frame == crate::vehicle::Frame::Meerkat { car.frame.size()[1] + 0.25 } else { 0.9 };
         let (a, b) = (angle(libm::atan2(dx, -dz) - me.yaw), libm::atan2(high - me.y, far) - me.pitch);
         let dt = crate::tick::DT;
         let heat = run.vehicle(chase.ride).map_or(1., |car| car.turret.heat);

@@ -38,7 +38,7 @@ const REELING: f64 = 3.6;
 const ARMOUR: f64 = 0.25;
 /// Below these shares of its hull it presses closer and shoots sooner. How far back it keeps in each.
 const PHASES: [f64; 2] = [0.66, 0.33];
-const TAIL: [f64; 3] = [20., 16., 12.];
+const TAIL: [f64; 3] = [21.4, 17.4, 13.4];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Duty {
@@ -173,23 +173,23 @@ impl Raider {
 
 /// The lane nearest the one wanted that passes whatever stands or drives in it. A wreck is seen from far enough off to
 /// steer round at speed. The metres a second to ease off by come with it, for whoever is on another's bumper.
-fn way_round(others: &[Vehicle], road: Road, [x, z]: [f64; 2], wanted: f64) -> [f64; 2] {
-    const APART: f64 = 3.;
+fn way_round(others: &[Vehicle], road: Road, [x, z]: [f64; 2], wide: f64, wanted: f64) -> [f64; 2] {
     let edge = road.half - 1.2;
     let (mut lane, mut eases) = (wanted, 0.);
     for car in others {
+        let apart = wide + car.frame.size()[0] + 0.4;
         let (ahead, theirs) = (z - car.z, car.x - road.x(car.z));
-        if car.alive() && (0.5..7.5).contains(&ahead) && (x - road.x(z) - theirs).abs() < APART {
+        if car.alive() && (0.5..7.5).contains(&ahead) && (x - road.x(z) - theirs).abs() < apart {
             eases = 5.;
         }
         let sight = if car.alive() { 8. } else { 36. };
-        if !(-3.5..sight).contains(&ahead) || (theirs - lane).abs() >= APART {
+        if !(-3.5..sight).contains(&ahead) || (theirs - lane).abs() >= apart {
             continue;
         }
         let side = if x - road.x(z) < theirs { -1. } else { 1. };
-        lane = theirs + side * APART;
+        lane = theirs + side * apart;
         if lane.abs() > edge {
-            lane = theirs - side * APART;
+            lane = theirs - side * apart;
         }
     }
     [lane, eases]
@@ -245,7 +245,7 @@ impl Run {
             Frame::Panther => 24.15,
             Frame::Meerkat => 11.2,
         };
-        let [lane, eases] = way_round(&others, road, [car.x, car.z], lane);
+        let [lane, eases] = way_round(&others, road, [car.x, car.z], car.frame.size()[0], lane);
         // Far back it gains faster than its engine could, to come from out of sight and still be in time.
         let gain = clamp((gap - 45.) * 0.5, 0., 27.) * dt;
         car.x += road.x(car.z - gain) - road.x(car.z);

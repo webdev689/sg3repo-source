@@ -2,7 +2,7 @@
 //! grip shared between speeding up and turning. The Panther steers its front wheels; the Meerkat outruns one belt with
 //! the other. A player's sticks and a driver of the rules' own give the same `Controls`.
 
-use super::{Frame, Vehicle};
+use super::{Frame, MEERKAT_SCALE, Vehicle};
 use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, min, mix};
 
@@ -10,7 +10,8 @@ use crate::maths::{angle, clamp, hypot, max, min, mix};
 const STEPS: u32 = 2;
 /// From the front axle to the back one.
 const WHEELBASE: f64 = 3.4;
-/// Half the Meerkat's track, and how far along a belt its five road wheels stand.
+/// Half the Meerkat's track, and how far along a belt its five road wheels stand, as its trial had them: it handles as
+/// it was approved to, whatever its size.
 const BELT: f64 = 0.86;
 const STATIONS: [f64; 5] = [1.04, 0.52, 0., -0.52, -1.04];
 
@@ -310,7 +311,7 @@ impl Vehicle {
         (motion.speed, motion.slip, motion.yaw_rate) = (ahead, side, yaw_rate);
         motion.skid = follow(motion.skid, min(1., pace * 0.16) * clamp(scrub, 0., 1.), 13., dt);
         // The belts run at their own speeds; the wheels all roll with the hull.
-        let lead = if belts { steer * min(2.55, 11.8 / max(3.2, pace)) * BELT * 0.72 } else { 0. };
+        let lead = if belts { steer * min(2.55, 11.8 / max(3.2, pace)) * BELT * MEERKAT_SCALE * 0.72 } else { 0. };
         motion.travel[0] += (ahead + lead) * dt;
         motion.travel[1] += (ahead - lead) * dt;
         // Weight goes back under power and out of a turn, against stiff springs.

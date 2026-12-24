@@ -4,6 +4,7 @@ import type { PursuitState, RaiderState, VehicleState } from '../../rules/vehicl
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
 import { C } from '../arms/painter.ts';
 import { ARMORY } from '../arms/sheets.ts';
+import { SCALE } from '../field/meerkatGauge.ts';
 import { drawCompass, type Waypoint } from './compass.ts';
 import { gold, ice, ink, rect, red, text, white } from './draw.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
@@ -21,8 +22,7 @@ const chasers = (chase: PursuitState) =>
 
 /** Corner brackets round a chaser: its hull, how far off it is, and how near it is to firing. */
 function bracket(car: VehicleState, raider: RaiderState, marked: boolean) {
-  const tall = car.frame === 'meerkat' ? 2 : 2.7,
-    wide = 1.5;
+  const [tall, wide] = car.frame === 'meerkat' ? [2 * SCALE, 2.2] : [2.7, 1.5];
   const mid = g.project(car.x, car.y + tall / 2, car.z);
   const far = hypot(car.x - g.cam.x, car.z - g.cam.z);
   if (mid.depth < 1 || mid.x < edge.l + 12 || mid.x > 756 + edge.r || mid.y < 30 || mid.y > edge.h - 20) {
@@ -77,7 +77,7 @@ function bracket(car: VehicleState, raider: RaiderState, marked: boolean) {
   ctx.restore();
   if (raider.duty !== 'open') return;
   // The way in: its breech.
-  const breech = g.project(car.x, car.y + 1.62, car.z);
+  const breech = g.project(car.x, car.y + 1.62 * SCALE, car.z);
   const beat = prefs.steady ? 0 : 2 * sin(run.t * 14);
   ctx.save();
   ctx.translate(breech.x, breech.y);

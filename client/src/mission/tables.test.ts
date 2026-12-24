@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fragRelease, guns, release } from './arms/guns.ts';
+import { SCALE } from './field/meerkatGauge.ts';
 import { carapace } from './scene/bulwark.ts';
 import { issues, REACH, STRIKE, swing } from './hostiles/soldierIssue.ts';
 import { bulwarkTime, enemySize, fragClock, stature, stores } from './scene/shared.ts';
@@ -59,6 +60,10 @@ test("the Bulwark's strike, death cues, shell and health are the room's", () => 
     .slice(1)
     .map(Number);
   assert.deepEqual(constant('foes.rs', 'BULWARK_HEALTH'), [shoulder, shoulder, core]);
+});
+
+test('the Meerkat is drawn as large as the rules make it', () => {
+  assert.equal(SCALE, one('vehicle.rs', 'MEERKAT_SCALE'));
 });
 
 test("the stores stand where the room's do", () => {
