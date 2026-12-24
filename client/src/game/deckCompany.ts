@@ -6,7 +6,9 @@ import type { CourtFigure } from '../gpu/courtFigures.ts';
 import type { View } from '../gpu/raumPath.ts';
 import { type Camera, deckBlocks } from '../mission/keel/keel.ts';
 import { basis } from '../mission/render/geometry.ts';
+import { noTitle } from '../../../shared/crew/commanderCareer.ts';
 import type { Profile } from '../mission/run.ts';
+import type { MissionFile } from '../rules/mission.ts';
 import { deckClearance } from '../mission/scene/cameraClearance.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import type { Dial } from '../net/channels.ts';
@@ -109,8 +111,8 @@ export class DeckCompany {
     [this.link, this.clock, this.social] = [new CourtLink(dial, clock), clock, social];
   }
 
-  /** Each frame: where the commander stands on the deck, in what `look`, `still` behind a menu; `place` null off it. */
-  frame(place: Place | null, look: Profile['look'], still: boolean): void {
+  /** Each frame: where the commander stands on the deck and as whom, `still` behind a menu; `place` null off it. */
+  frame(place: Place | null, who: Pick<MissionFile, 'look' | 'title'>, still: boolean): void {
     const company = this.social.ties?.company ?? null;
     const leader = company && (company.leader ?? '');
     if (leader !== this.leader) {
@@ -128,7 +130,12 @@ export class DeckCompany {
     const now = this.clock.now();
     if (before && (before.x !== this.stood.x || before.z !== this.stood.z)) this.movedAt = now;
     const walking = now - this.movedAt < STRIDE_MS;
-    this.link.stands({ ...seenAt(this.stood, Number(this.link.selfId)), walking, look });
+    this.link.stands({
+      ...seenAt(this.stood, Number(this.link.selfId)),
+      walking,
+      look: who.look,
+      title: who.title ?? noTitle,
+    });
     this.link.frame(still);
     this.flown = this.link.vessel ?? this.flown;
     // The room let the player go, or the link dropped: whether they are still in the Company is read now, as its

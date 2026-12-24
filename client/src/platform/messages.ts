@@ -1,5 +1,5 @@
 import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
-import type { CommanderProgress } from './commanderCareer.ts';
+import type { CommanderProgress } from '../../../shared/crew/commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
 import type { CrewAsk, CrewSaid, Enlist } from './crewSaid.ts';
 import type { DesktopAsk } from './desktop.ts';
@@ -255,8 +255,9 @@ export interface Paused {
   readonly wardrobe?: Wardrobe;
   /** Award IDs from completed feats. An absent grant list means starter only. */
   readonly earnedGlyphs?: readonly number[];
-  readonly earnedTitles?: readonly number[];
+  /** The commander's level, and the title they chose by its number, 0 for none, which it may not have earned. */
   readonly commanderProgress?: CommanderProgress;
+  readonly title?: number;
   /** The checkpoint the profile is saved at. */
   readonly save: string;
   readonly storable: boolean;
@@ -464,6 +465,7 @@ export type Choice =
       readonly owner?: string;
       readonly trying?: boolean;
     }
+  | { readonly kind: 'wearTitle'; readonly title: number }
   | { readonly kind: 'confirmLook' }
   /** The history as it changed, each time it changes. */
   | { readonly kind: 'history'; readonly origin: number; readonly path: number }

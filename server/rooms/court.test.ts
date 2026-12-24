@@ -25,7 +25,7 @@ function court(files: Record<string, unknown> = {}, door = openCourtDoor()) {
 
 test('commanders in the city see each other by the name and Foundry their files keep, where their pages walk them', async () => {
   const { host, clock } = court({
-    one: { alias: 'Kestrel', pledge: 'Jovian' },
+    one: { alias: 'Kestrel', pledge: 'Jovian', haul: { bank: { credits: 435 } } },
     two: { alias: 'Harrow', pledge: null },
   });
   const [first, second] = [await joined(host, 'a', 'one'), await joined(host, 'b', 'two')];
@@ -49,6 +49,8 @@ test('commanders in the city see each other by the name and Foundry their files 
       z: 18,
       walking: true,
       look,
+      level: 4,
+      title: 0,
     },
     {
       player: second.welcome().player,
@@ -59,6 +61,8 @@ test('commanders in the city see each other by the name and Foundry their files 
       z: 2,
       walking: false,
       look: [0, 2, 1, 1, 1, 0, 4],
+      level: 1,
+      title: 0,
     },
   ]);
   assert.deepEqual(second.people(), first.people());
@@ -95,6 +99,26 @@ test('a callsign others should not read, or none, is shown as Commander', async 
   assert.deepEqual(
     pages[0]?.people().map(({ name }) => name),
     Array.from({ length: 7 }, () => 'Commander'),
+  );
+});
+
+test('a commander wears the title their page says, if the missions they are paid for have earned it', async () => {
+  const paid = (credits: unknown) => ({ alias: 'Kestrel', haul: { bank: { credits } } });
+  const files = { one: paid(1260), two: paid(1260), three: paid(400), four: paid('all of it') };
+  const { host, clock } = court(files);
+  const pages = [];
+  for (const account of Object.keys(files)) pages.push(await joined(host, account, account));
+  // Two level titles, one of level 10 and one of 15, on commanders of levels 10, 10, 4 and 1.
+  for (const [index, title] of [8, 9, 8, 7].entries()) host.message(pages[index]!, walkBytes({ title }));
+  clock.advance(TICK_MS);
+  assert.deepEqual(
+    pages[0]?.people().map(({ level, title }) => [level, title]),
+    [
+      [10, 8],
+      [10, 0],
+      [4, 0],
+      [1, 0],
+    ],
   );
 });
 

@@ -386,6 +386,9 @@ export class Shell {
         if (this.route === 'paused') this.out.pauseActor({ ...profile, look: { ...profile.look, outfit, headset } });
         return;
       }
+      case 'wearTitle':
+        if (this.route === 'paused' && profile.cleared) this.act({ wearTitle: choice.title });
+        return;
       case 'turnCommander':
         if (this.route !== 'create' && (this.route !== 'paused' || !canDress(run))) return;
         turn(choice.direction);

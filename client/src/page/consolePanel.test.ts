@@ -73,6 +73,36 @@ test('it shows the currencies, who is aboard, who carries what, and the stores',
   assert.match(other, / · Spare<\/small>/);
 });
 
+test('it shows the commander’s level, and what the chosen weapon’s mastery asks', { skip: !reference }, () => {
+  const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
+  const { crew, board } = vessel();
+  const [lead] = board.crew;
+  const [issued] = board.guns;
+  const shown = (level: number, earned: number, bank = data.console!.bank!) =>
+    consoleBoard(
+      { ...data, console: { bank } },
+      crew,
+      { ...board, guns: [{ ...issued!, mastery: { level, xp: earned } }] },
+      book,
+      lead!.id,
+      issued!.id,
+    );
+  const fresh = shown(0, 40);
+  assert.match(fresh, /Commander XP<\/small><b>\d+ \/ \d+ XP<\/b><span>Level 4 \/ 100/);
+  assert.match(fresh, /<b>40 \/ 100 XP<\/b>[\s\S]*Level 0 \/ 10<\/span><strong>60 XP to level 1</);
+  assert.match(fresh, /10% more XP for each level/);
+  assert.doesNotMatch(fresh, /cnMaster"/);
+  const full = shown(2, 310);
+  assert.match(
+    full,
+    /310 \/ 300 XP[\s\S]*aria-valuenow="300"[\s\S]*id="cnMaster" class="evPrimary"[^>]*>Raise mastery/,
+  );
+  assert.match(full, /<b>20% more XP<\/b>/);
+  const last = shown(10, 0);
+  assert.match(last, /<b>Mastered<\/b>[\s\S]*width:100%[\s\S]*Level 10 \/ 10/);
+  for (const html of [fresh, full, last]) assert.doesNotMatch(html, /undefined|NaN|Infinity/);
+});
+
 test('the stores add what missions brought home to what was bought, by grade', { skip: !reference }, () => {
   const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
   const { crew, board } = vessel();

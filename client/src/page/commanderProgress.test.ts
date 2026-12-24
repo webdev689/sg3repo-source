@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { commanderTitles, noTitle, levelReading } from '../platform/commanderCareer.ts';
+import {
+  commanderTitles,
+  firstCommanderLevel,
+  noTitle,
+  levelReading,
+  type TitleList,
+} from '../../../shared/crew/commanderCareer.ts';
 import { commanderExperience, titleList, titleCaption } from './commanderProgress.ts';
 import { dressingRoom } from './commanderWardrobe.ts';
 import { personalBanner, bannerChoice, bannerIds, collection, pauseHeader } from './commanderBanner.ts';
@@ -60,37 +66,27 @@ test('Commander XP has its own level range and never interpolates missing XP thr
   assert.equal(levelReading({ level: 14, current: 399, required: 400 })?.level, 14);
 });
 
-test('Title selection stays with its Commander and never grants a locked or revoked title', () => {
-  const values = new Map<string, string>();
-  const storage = () => ({
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
-  const initial = titleList('Sol', undefined, storage);
-  const rack = (list: typeof initial) =>
+test('the title rack shows every title, those of the commander’s level to wear and the rest locked', () => {
+  const rack = (list: TitleList) =>
     dressingRoom({}, true, { outfit: [4], headset: [0] }, list).split('data-rack="title"')[1]!;
-  assert.match(rack(initial), /data-title="6" aria-pressed="true" aria-label="No title">/);
-  assert.equal(rack(initial).match(/ · Locked" disabled/g)?.length, 6);
-  const sol = titleList('Sol', [4, 0, 4, -1, 80, 3.4], storage);
-  assert.deepEqual(sol.ids, [noTitle, 0, 4]);
-  sol.select(1);
-  assert.equal(sol.current, noTitle);
-  sol.select(0);
-  assert.match(titleCaption(sol), /Of the Last Fleet/);
-  assert.match(rack(sol), /data-title="0" aria-pressed="true" aria-label="Of the Last Fleet">/);
-  assert.equal(rack(sol).match(/ disabled/g)?.length, 4);
-  assert.equal(titleList('Sol', [0], storage).current, 0);
-  assert.equal(titleList('Sol', [4], storage).current, noTitle);
-  assert.equal(titleList('Tor', [0, 4], storage).current, noTitle);
-  assert.deepEqual(commanderTitles, [
-    'Of the Last Fleet',
-    'First Light',
-    'Keeper of Sol',
-    'The Unbroken',
-    'Wayfarer',
-    'Lost in Orbit',
-    'No title',
-  ]);
-  sol.select(noTitle);
-  assert.equal(titleList('Sol', [4, 0], storage).current, noTitle);
+  const fresh = rack(titleList(firstCommanderLevel));
+  assert.equal(fresh.match(/data-title=/g)?.length, commanderTitles.length);
+  assert.match(fresh, /data-title="0" aria-pressed="true" aria-label="No title">/);
+  assert.equal(fresh.match(/ aria-disabled="true"/g)?.length, commanderTitles.length - 1);
+  assert.match(fresh, /aria-label="Newly Sworn · Level 5" aria-disabled="true">Newly Sworn<small>LV 5</);
+  assert.match(
+    fresh,
+    /aria-label="First Light · Locked" aria-disabled="true">First Light</,
+    'one a feat gives says no level',
+  );
+  assert.ok(fresh.indexOf('Stargrim') < fresh.indexOf('First Light'), 'and stands after those a level gives');
+  const worn: number[] = [];
+  const list = titleList(12, undefined, (title) => worn.push(title));
+  assert.deepEqual(list.ids, [noTitle, 7, 8]);
+  for (const id of [9, 1, noTitle, 8, 8]) list.select(id);
+  assert.deepEqual([list.current, worn], [8, [8]], 'only one they have, and only a change is told');
+  assert.match(titleCaption(list), /Deck Officer/);
+  assert.match(rack(list), /data-title="8" aria-pressed="true" aria-label="Deck Officer">/);
+  assert.equal(titleList(12, 8).current, 8);
+  assert.equal(titleList(9, 8).current, noTitle, 'one the level has not earned is not worn');
 });

@@ -1,5 +1,5 @@
 // Personal history comes from the campaign. The roster supplies only settled command records.
-import type { CommanderProgress, TitleList } from '../platform/commanderCareer.ts';
+import type { CommanderProgress, TitleList } from '../../../shared/crew/commanderCareer.ts';
 import { commanderExperience, titleCaption } from './commanderProgress.ts';
 import { collection, type BannerBook } from './commanderBanner.ts';
 import { dressingRoom } from './commanderWardrobe.ts';

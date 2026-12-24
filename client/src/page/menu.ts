@@ -47,18 +47,9 @@ import { openCommission } from './registryForm.ts';
 import { OperationsDesk } from './operationsDesk.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
-import { SKIP, PLAYING, clearCard, covering, completeCard, defeatCard, freshPrefs } from './menuText.ts';
+import { SKIP, PLAYING, clearCard, covering, completeCard, defeatCard, firstControls, freshPrefs } from './menuText.ts';
 
 export { readPrefs };
-
-/** The control each menu focuses as it opens; the others focus their card. */
-const FIRST: Readonly<Record<string, string>> = {
-  paused: 'continue',
-  clear: 'keep',
-  complete: 'finish',
-  defeat: 'retry',
-  outcome: 'retry',
-};
 
 export class Menus implements Panel {
   route = '';
@@ -445,7 +436,7 @@ export class Menus implements Panel {
       const buffs = panel.querySelector<HTMLButtonElement>('#inspectBuffs');
       if (buffs) return recordFocus(buffs);
     }
-    const first = menu.kind === 'complete' && !menu.practice ? 'board' : FIRST[kind];
+    const first = menu.kind === 'complete' && !menu.practice ? 'board' : firstControls[kind];
     if (first) this.part(first).focus();
     else (panel.firstChild as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
@@ -512,7 +503,15 @@ export class Menus implements Panel {
     const lead = context === 'deployment' ? (run.soldier ?? (crew ? selectedStarfarer(crew, run.alias) : null)) : null;
     const command = crew ? commandRecord(crew, run.alias) : null;
     const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
-    const [banner, titles] = [personalBanner(run.alias, grants, kept), titleList(run.alias, run.earnedTitles, kept)];
+    const banner = personalBanner(run.alias, grants, kept);
+    // The card keeps what the commander puts on, as it may be drawn again before the game's next word.
+    const wear = (choice: Choice, worn: Partial<Paused>) => {
+      this.choose(choice);
+      if (this.paused) this.paused = { ...this.paused, ...worn };
+    };
+    const titles = titleList(run.commanderProgress?.level, run.title, (title) =>
+      wear({ kind: 'wearTitle', title }, { title }),
+    );
     const said = crewSaid(book.open);
     this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles, said);
     if (!run.anonymous)
@@ -523,8 +522,8 @@ export class Menus implements Panel {
         titles,
         run.canDress
           ? (outfit, headset, trying) => {
-              this.choose({ kind: 'wardrobe', outfit, headset, trying });
-              if (!trying) this.paused = { ...run, commanderLook: { ...run.commanderLook, outfit, headset } };
+              const commanderLook = { ...run.commanderLook, outfit, headset };
+              wear({ kind: 'wardrobe', outfit, headset, trying }, trying ? {} : { commanderLook });
             }
           : undefined,
       );

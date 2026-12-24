@@ -1,6 +1,7 @@
 // The vessel's armory as the crew console hands it out: every gun the crew owns and who carries it. A gun moves with
-// its own level, perks and upgrades. Nothing here is paid for.
+// its own level, perks and upgrades, for nothing. A level of mastery is claimed here too, for Credits.
 import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
+import { type Mastery, masteryOf, raiseMastery } from './mastery.ts';
 import { roll } from './recruitIdentity.ts';
 import type { RecruitFaction, Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
@@ -18,6 +19,13 @@ export interface CrewGun {
   /** The Starfarer who carries it, or none. */
   readonly carrier: string | null;
   readonly weapon?: MarketWeapon;
+  /** How well the commander knows its model. */
+  readonly mastery: Mastery;
+}
+export interface MasteryOrder {
+  readonly revision: string;
+  /** The model whose next level to claim. */
+  readonly variant: number;
 }
 export interface GearBoard {
   readonly pledge: RecruitFaction | null;
@@ -48,10 +56,11 @@ function board(crew: Roster): GearBoard {
     guns: armory(crew).map((gun) => {
       const weapon = gunRecord(gun);
       const carrier = people.find((person) => person.weapon === gun.id)?.id ?? null;
-      return { id: gun.id, variant: gun['type'] as number, carrier, ...(weapon && { weapon }) };
+      const variant = gun['type'] as number;
+      return { id: gun.id, variant, carrier, mastery: masteryOf(crew, variant), ...(weapon && { weapon }) };
     }),
     stores: { frags: crew.market?.frags ?? 0, patches: crew.market?.patches ?? 0 },
-    revision: String(roll(JSON.stringify([crew.guns, people, crew.squad, crew.market]))),
+    revision: String(roll(JSON.stringify([crew.guns, people, crew.squad, crew.market, crew.mastery, crew.mastered]))),
   };
 }
 
@@ -81,6 +90,18 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
     if (former) issue(former, other);
   }
   issue(gun, person);
+  file.write(crew);
+  return board(crew);
+}
+
+/** Claims the next level of mastery for a model aboard, for its Credits. */
+export function claimMastery(open: () => RecruitStore, commander: string, { revision, variant }: MasteryOrder) {
+  const file = recruitFile(open, commander);
+  const { crew } = file;
+  if (!crew) return null;
+  if (revision !== board(crew).revision) throw Error(stale);
+  if (!armory(crew).some((gun) => gun['type'] === variant)) throw Error('That weapon is not in your armory.');
+  raiseMastery(crew, variant);
   file.write(crew);
   return board(crew);
 }

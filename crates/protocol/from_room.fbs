@@ -22,7 +22,8 @@ table Stepped {
 
 // A commander in a shared place: their player's number, the callsign and the Foundry pledged to in their file (absent
 // for none), and where their page last said they walk (`Walk`), at that page's own time. `account` is the username they
-// are asked to be friends by, absent for a guest.
+// are asked to be friends by, absent for a guest. `level` is what their missions have earned them, and `title` the one
+// they wear, both as `shared/crew/commanderCareer.ts` numbers them.
 table Person {
   player: uint;
   name: string;
@@ -34,6 +35,8 @@ table Person {
   walking: bool;
   look: [ubyte];
   account: string;
+  level: ubyte = 1;
+  title: ubyte;
 }
 
 // The vessel a Company is aboard, its leader's, as their file has it: its name (empty where others should not read

@@ -11,7 +11,7 @@ const ROOK = {
   livery: 2,
   modules: 3,
   pledge: 'Jovian',
-  crew: [{ account: 'Ben', name: 'Harrow' }],
+  crew: [{ account: 'Ben', name: 'Harrow', level: 12 }],
 };
 
 test('the accounts’ answer is taken with nothing of another shape in it, and one vessel to a place', () => {
@@ -26,7 +26,7 @@ test('the accounts’ answer is taken with nothing of another shape in it, and o
   ];
   assert.deepEqual(orbitOf({ place: 2, ships }), {
     place: 2,
-    ships: [ROOK, { ...ROOK, place: 7, pledge: null, crew: [{ account: null, name: 'Guest' }] }],
+    ships: [ROOK, { ...ROOK, place: 7, pledge: null, crew: [{ account: null, name: 'Guest', level: 1 }] }],
   });
   assert.deepEqual(orbitOf({ place: 'x', ships: 5 }), { place: 0, ships: [] });
 });

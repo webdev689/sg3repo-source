@@ -88,6 +88,28 @@ fn wardrobe_cannot_alter_identity_creation_practice_or_active_combat() {
     }
 }
 
+#[test]
+fn a_commander_home_wears_the_title_they_chose_until_they_take_it_off() {
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.start(Step::Breach);
+    rig.act(&Act::WearTitle { title: 7 });
+    assert_eq!(rig.run.profile.title, 0, "no commander is home yet");
+    rig.enter(Step::Meeting);
+    rig.act(&Act::Command(Command::Skip));
+    let saves = rig.log.saves.len();
+    for title in [7, 7, 26, 0] {
+        rig.act(&Act::WearTitle { title });
+        assert_eq!(rig.log.last_save().title, title);
+        assert_eq!(rig.run.saved.as_ref().map(|file| file.title), Some(title));
+    }
+    assert_eq!(rig.log.saves.len(), saves + 3, "the same title again writes nothing");
+    let said = |raw: &str| Input::from_json(&mission::json::parse(raw).unwrap());
+    assert!(said(r#"{"acts":[{"wearTitle":255}]}"#).is_some());
+    for bad in ["256", "-1", "1.5", "true", "{}"] {
+        assert!(said(&format!(r#"{{"acts":[{{"wearTitle":{bad}}}]}}"#)).is_none(), "{bad}");
+    }
+}
+
 /// A run at the title, with `saved` the file the crossing resumes.
 fn at_title(saved: Option<Profile>) -> Rig {
     let mut rig = Rig { run: Run::new(Profile::new_file(), saved, PLAIN, SEED), log: Log::default() };

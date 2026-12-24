@@ -1,0 +1,104 @@
+---
+type: decision
+date: 2026-12-24
+status: in force
+---
+# Commander Mastery and Levels Grow With Each Mission
+
+The owner wants commander mastery leveled up at the crew console
+([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]). Claude proposed how, after Helldivers 2 and the
+[[Game Design]], together with [[The Hangar Holds the Vehicles a Commander Owns]]. The owner wrote:
+
+> "Do both. Be as detailed as possible"
+
+## What it settles
+
+- **Earning mastery.** Each mission fills the mastery bar of the weapon models the squad carried.
+- **Leveling it up.** A full bar is claimed at the crew console, for some Credits. There are ten levels for each model.
+- **What a level gives.** Every copy of that model levels up 10% faster for each level, so at level 10 a replacement
+  for a lost gun levels twice as fast. This answers the Game Design's Q24.
+- **The commander's own level.** Missions raise it too, with a new title every five levels. Other players see both in
+  Sol Court. It locks nothing.
+
+## Claude's calls
+
+The owner may change any of them.
+
+### Experience
+
+| Call | Why |
+| --- | --- |
+| A mission gives as much experience as it pays Credits: 100 for a win on Normal, 320 on Grim ([[Missions Pay as Helldivers 2's Do]]) | One number to learn. In Helldivers 2 both climb with difficulty as well |
+| The commander's level, each gun carried and each model carried get all of it. It is not shared out | Bringing a squad costs a player nothing |
+| A model earns once for a mission, however many of the squad carried it | Four of the same gun is no faster than one |
+| The intro counts toward the commander's level, and toward no gun's | The guns of a foundry are issued after it |
+| Kills give none | Nothing is won by staying behind to farm |
+
+### A gun's own level
+
+It is the one the guns already show: 20 levels of 100 experience, with perks at 5, 10, 15 and 20
+([[Game Design]]). So a new gun reaches level 20 in 19 wins on Normal, or six on Grim. With its model's mastery at 10
+that is ten wins, or three.
+
+### Mastery, for each of a foundry's ten models
+
+| Level | Experience for it | Credits for it | Copies level faster by |
+| --- | --- | --- | --- |
+| 1 | 100 | 10 | 10% |
+| 2 | 200 | 20 | 20% |
+| 3 | 300 | 30 | 30% |
+| 4 | 400 | 40 | 40% |
+| 5 | 500 | 50 | 50% |
+| 6 | 600 | 60 | 60% |
+| 7 | 700 | 70 | 70% |
+| 8 | 800 | 80 | 80% |
+| 9 | 900 | 90 | 90% |
+| 10 | 1,000 | 100 | 100% |
+| All ten | 5,500 | 550 | |
+
+| Call | Why |
+| --- | --- |
+| The price is a tenth of the experience | A model that earned 5,500 Credits' worth of missions costs 550 of them |
+| Experience past a full bar is kept for the next level | Waiting to claim loses nothing |
+| A mission's experience uses the mastery claimed before it | What the console says before a mission is what the mission gives |
+| Mastery stays when a gun is lost, or whoever carried it dies | The Game Design's own rule |
+
+### The commander's level
+
+| Call | Why |
+| --- | --- |
+| 100 levels, as the Commander ID already shows | They came with the owner's own menu |
+| Level 2 takes 100 experience, and each level after takes 10 more than the one before | The first few come one a mission |
+| Level 10 takes 1,260 in all, level 50 takes 16,660, and level 100 takes 58,410 | Level 50 is 167 wins on Normal or 53 on Grim, and level 100 is 585 or 183 |
+| It opens nothing but titles | Helldivers 2 locks some gear by level. Here Alloy and Credits do that |
+
+### Titles
+
+One for every five levels. A commander wears any title they have, or none, chosen on the Commander ID.
+
+| Level | Title | Level | Title |
+| --- | --- | --- | --- |
+| 5 | Newly Sworn | 55 | Storm Rider |
+| 10 | Deck Officer | 60 | Iron Commodore |
+| 15 | Signal Keeper | 65 | Relay Breaker |
+| 20 | Orbit Runner | 70 | Void Marshal |
+| 25 | Wreck Diver | 75 | Last One Out |
+| 30 | Pathfinder | 80 | Fleet Admiral |
+| 35 | Gate Warden | 85 | Voice of the Fleet |
+| 40 | Night Watch | 90 | Warden of Raum |
+| 45 | Dust Walker | 95 | Master of Orbits |
+| 50 | Line Captain | 100 | Stargrim |
+
+The six titles the Commander ID had before stay locked, for feats the owner has yet to name: Of the Last Fleet, First
+Light, Keeper of Sol, The Unbroken, Wayfarer and Lost in Orbit.
+
+## Where it stands
+
+- The commander's level, its titles and what others see of them are in the game, from what each commander's missions
+  have paid them so far.
+- Mastery and the guns' levels are in the game too, and move with the first pay a mission brings. Only the intro pays
+  until the missions do ([[The Vessel's Stations]]).
+- A mission does not yet say who went, so the experience goes to the guns the squad carries as its pay arrives.
+- No fight feels a gun's level or its perks yet: the console and the counters only show them.
+
+Links: [[The Vessel's Stations]], [[The Economy]], [[The Shared City]], [[The Commander Slots]]

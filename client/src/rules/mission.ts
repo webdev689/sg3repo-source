@@ -88,8 +88,7 @@ export interface MissionOptions {
   readonly steady: boolean;
 }
 
-/** The pilot's file, as the reference saves it. `practice`, `drill` and `steel` are on a practice file only, which is
- *  never kept; `vaultFrags` once the vault is reached. */
+/** The pilot's file. One of practice, never kept, has `practice`, `drill` and `steel`; `vaultFrags` is the vault's. */
 export interface MissionFile {
   readonly intro?: IntroFile;
   readonly rescueDone?: true;
@@ -116,6 +115,8 @@ export interface MissionFile {
   readonly boostPack?: boolean;
   /** The headwear and outfits bought, a bit each: absent before the first. */
   readonly wardrobe?: Readonly<Record<'headset' | 'outfit', number>>;
+  /** The title the commander chose, by its number (`commanderCareer.ts`): absent for none. */
+  readonly title?: number;
 }
 
 /** A key's ask of the run. */
@@ -153,6 +154,7 @@ export type MissionAct =
   | { readonly account: string }
   | { readonly look: Readonly<Record<LookPart, number>> }
   | { readonly wardrobe: { readonly outfit: number; readonly headset: number } }
+  | { readonly wearTitle: number }
   | { readonly commission: { readonly name: string; readonly livery: number } }
   | { readonly module: { readonly module: number; readonly level: number } }
   | { readonly ordnance: { readonly id: string; readonly rank: number } }

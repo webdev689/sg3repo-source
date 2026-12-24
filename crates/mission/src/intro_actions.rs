@@ -146,6 +146,12 @@ impl Run {
                 self.profile.look[5..].copy_from_slice(&[*headset, *outfit]);
                 self.save();
             }
+            Act::WearTitle { title }
+                if self.profile.cleared && !self.profile.practice && self.profile.title != *title =>
+            {
+                self.profile.title = *title;
+                self.save();
+            }
             Act::Pledge { origin, path, foundry } => self.pledge(*origin, *path, *foundry),
             Act::EditLook { origin, path } | Act::History { origin, path }
                 if self.step == Step::History && *origin <= MAX_ORIGIN && *path <= MAX_PATH =>

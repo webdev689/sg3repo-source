@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { socialMore, socialOptions, socialView, soloRoster, type SocialPlayer } from '../platform/social.ts';
-import { noTitle } from '../platform/commanderCareer.ts';
+import { noTitle } from '../../../shared/crew/commanderCareer.ts';
 import { titleList } from './commanderProgress.ts';
 import { equippedRoster, groupList, groupHeading, playerDetails, socialPanel } from './socialPanel.ts';
 
@@ -10,21 +10,21 @@ const online: SocialPlayer = { id: '1', name: 'Kite', glyph: 12, online: true, l
 const offline: SocialPlayer = { ...online, id: '2', name: 'Corvus', online: false };
 
 test('Game and Union follow the equipped Commander, even when clearing a stale host title', () => {
-  const self = { id: home.selfId, name: 'Mercer', online: true, title: 'Lost in Orbit', glyph: 0 };
+  const self = { id: home.selfId, name: 'Mercer', online: true, title: 'Night Watch', glyph: 0 };
   const entry = { ...home, game: [self, online], union: [self, online] };
-  const titles = titleList('Mercer', [0], () => ({ getItem: () => null, setItem: () => {} }));
+  const titles = titleList(5);
   const banner = { earned: [7], selected: 7 };
-  titles.select(0);
+  titles.select(7);
   const dressed = equippedRoster(entry, banner, titles);
-  assert.match(groupList(dressed, 'game'), /Of the Last Fleet/);
+  assert.match(groupList(dressed, 'game'), /Newly Sworn/);
   titles.select(noTitle);
   const cleared = equippedRoster(entry, banner, titles);
-  assert.doesNotMatch(groupList(cleared, 'game'), /Lost in Orbit|Of the Last Fleet/);
+  assert.doesNotMatch(groupList(cleared, 'game'), /Night Watch|Newly Sworn/);
   for (const group of ['game', 'union'] as const) {
     assert.match(groupList(cleared, group), /Wyrm banner/);
     assert.equal(cleared[group]?.[1]?.glyph, online.glyph);
   }
-  assert.match(groupList(equippedRoster(entry), 'game'), /Lost in Orbit/);
+  assert.match(groupList(equippedRoster(entry), 'game'), /Night Watch/);
   assert.match(groupList(equippedRoster(entry), 'union'), /Oathwing banner/);
   assert.equal(equippedRoster(home, banner, titles).union, undefined);
 });

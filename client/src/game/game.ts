@@ -412,11 +412,7 @@ export async function runGame(
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
           const { p, step, profile, dead } = shell.run;
           const deck = !home.active && !dead && stageOf(step).screen === 'hub' && vesselAccess(shell.run) === 'command';
-          company?.frame(
-            deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null,
-            profile.look,
-            !!shell.route,
-          );
+          company?.frame(deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null, profile, !!shell.route);
           orbit?.frame(company?.aboardOf ?? null, shell.prefs.steady);
           const court = home.court(shell.profile?.alias ?? '');
           friends.frame(menu, court ?? company?.roster(shell.profile, orbit?.crews()) ?? null);
