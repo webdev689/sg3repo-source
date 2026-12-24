@@ -3,21 +3,23 @@
 import { guns } from '../arms/guns.ts';
 import { drawCompactGun, keycap, type InputMode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
+import type { BroughtPiece } from '../../rules/ordnance.ts';
 import type { Run, Profile } from '../run.ts';
 import type { Edges } from './screen.ts';
 import { fieldCalls } from './supportCue.ts';
 import { stageOf } from '../../platform/introStage.ts';
-import { ordnance, ordnanceIcon } from '../../platform/ordnance.ts';
+import { ordnanceIcon, pieceOf } from '../../platform/ordnance.ts';
 
 type Kit = Pick<Profile, 'practice' | 'drill' | 'boostPack'>;
-type State = Pick<Run, 'step' | 'support' | 'blade'> & { profile: Kit };
+type State = Pick<Run, 'step' | 'support' | 'blade' | 'brought' | 'works'> & { profile: Kit };
 const gatling = [1] as const,
   relay = [4] as const,
   field = [2, 3, 4] as const,
   light = [2, 3] as const;
 
-export function orbitalSlots({ step, profile, support, blade }: State): readonly number[] {
+export function orbitalSlots({ step, profile, support, blade, brought }: State): readonly number[] {
   if (!support || blade?.drawn) return [];
+  if (brought) return brought.map(({ slot }) => slot);
   const stage = stageOf(step);
   if (stage.heavy || stage.heavyInbound || (profile.drill && stage.heavyLanded)) return gatling;
   if (fieldCalls(step)) return profile.boostPack || profile.practice || profile.drill ? light : field;
@@ -25,11 +27,13 @@ export function orbitalSlots({ step, profile, support, blade }: State): readonly
   return [];
 }
 
-/** The wrist's slots, in the order the rules number them: each one's id, its name and its colour. */
-const specs = ['gatling', 'supply', 'strike', 'boost'].map((slot) => {
-  const { id, name, tint } = ordnance.find((piece) => piece.id === slot)!;
-  return [id, name.toUpperCase(), tint] as const;
-});
+/** Whether the wrist takes a call for `slot` now. One the Fletcher has no pass left for sends it to rearm. */
+export function orbitalReady({ support, brought }: Pick<Run, 'support' | 'brought'>, slot: number): boolean {
+  const piece = brought?.find((one) => one.slot === slot);
+  return piece ? piece.ready || rearms(piece) : !!support?.available[slot - 1];
+}
+const rearms = ({ away, left }: BroughtPiece) => away === false && left === 0;
+
 const buttons = ['A', 'B', 'X', 'Y'];
 export function orbitalTabSize(touch: boolean) {
   return { width: touch ? 103 : 129, height: touch ? 29 : 23 };
@@ -69,15 +73,24 @@ export function orbitalHit(
 export function orbitalStatus(run: State, slot: number) {
   const s = run.support;
   if (!s) return 'OFF';
+  const piece = run.brought?.find((one) => one.slot === slot);
   if (s.flight?.slot === slot || (slot === 1 && stageOf(run.step).heavyInbound)) return 'INBOUND';
   if (slot === 2 && s.crate) return 'DEPLOYED';
-  if (slot === 3 && s.strikes === 0) return 'EMPTY';
-  const wait = s.cooldown[slot - 1] ?? 0;
-  if (wait > 0) return Math.ceil(wait) + 'S';
-  if (!s.available[slot - 1] || s.flight) return 'WAIT';
+  if (piece?.away) return 'REARMS ' + clock(piece.wait);
+  if (piece && rearms(piece)) return 'REARM';
+  if (piece ? piece.left === 0 : slot === 3 && s.strikes === 0) return 'EMPTY';
+  const wait = piece?.wait ?? s.cooldown[slot - 1] ?? 0;
+  if (wait > 0) return clock(wait);
+  if (!orbitalReady(run, slot) || s.flight) return 'WAIT';
   if (s.selected === slot) return 'ARMED';
+  if (piece?.left !== undefined) return 'X' + piece.left;
   return slot === 3 ? 'X' + s.strikes : '';
 }
+/** A wait as the wrist says it: in seconds, or in minutes and seconds once it is long. */
+const clock = (wait: number): string => {
+  const seconds = Math.ceil(wait);
+  return seconds < 100 ? seconds + 'S' : Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+};
 
 /** The same compact orbital control handles the return to the vessel in Sol Court. */
 export function orbitalTab(
@@ -90,7 +103,7 @@ export function orbitalTab(
   title: 'VESSEL' | 'SOL COURT' | 'ORBITALS',
   key: string,
   open = false,
-  casting = false,
+  casting: 'CAST' | 'LET GO' | false = false,
 ) {
   const { box, text, bevel, mask } = p;
   const right = x + width,
@@ -104,8 +117,9 @@ export function orbitalTab(
   box(x + 18, y - 6, 3, 2, C.ice);
   text(title, x + 28, y - 3, C.ice);
   if (key || title !== 'ORBITALS') {
-    text(casting ? 'CAST' : 'HOLD', right - (key ? 45 : 32), y - 3, casting ? C.gold : C.cloud);
-    if (key) keycap(p, key, right - 18, y - 5, accent);
+    text(casting || 'HOLD', right - (key ? 45 : 32), y - 3, casting ? C.gold : C.cloud);
+    // What lets a held beacon go is the key that chose it.
+    if (key && casting !== 'LET GO') keycap(p, key, right - 18, y - 5, accent);
   } else
     mask(
       right - 18,
@@ -117,7 +131,7 @@ export function orbitalTab(
 export function drawOrbitals(
   ctx: OffscreenCanvasRenderingContext2D,
   signal: Signal,
-  run: Pick<Run, 'step' | 'support' | 'dead' | 'blade'>,
+  run: Pick<Run, 'step' | 'support' | 'dead' | 'blade' | 'brought' | 'works'>,
   profile: Kit,
   e: Edges,
   mode: InputMode,
@@ -125,7 +139,7 @@ export function drawOrbitals(
   icons: ImageBitmap | undefined,
 ) {
   if (run.dead || run.blade?.drawn) return;
-  const state = { step: run.step, profile, ...(run.support ? { support: run.support } : {}) };
+  const state = { ...run, profile };
   const slots = orbitalSlots(state);
   if (!slots.length) return;
   const touch = mode === 'touch',
@@ -145,16 +159,18 @@ export function drawOrbitals(
   const x = right - width;
   const armed = run.support?.selected;
   const busy = !!run.support?.flight || stageOf(run.step).heavyInbound;
-  const ready = slots.some((slot) => run.support?.available[slot - 1]);
+  const ready = slots.some((slot) => orbitalReady(run, slot));
+  const casting = !!armed && !open && (run.brought ? 'LET GO' : 'CAST');
   const accent = busy ? C.gold : ready ? C.teal : C.blue;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  orbitalTab(p, x, top, width, height, accent, 'ORBITALS', touch ? '' : pad ? '↑' : 'Q', open, !!armed && !open);
+  orbitalTab(p, x, top, width, height, accent, 'ORBITALS', touch ? '' : pad ? '↑' : 'Q', open, casting);
   if (open) {
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i]!,
-        [id, name, color] = specs[slot - 1]!;
-      const enabled = !!run.support?.available[slot - 1] && !busy;
+        { id, name: said, tint: color } = pieceOf(slot)!;
+      const name = said.toUpperCase();
+      const enabled = orbitalReady(run, slot) && !busy;
       const status = orbitalStatus(state, slot);
       const tint = enabled ? color : C.blue;
       const start = top + height + stride * i + 2,

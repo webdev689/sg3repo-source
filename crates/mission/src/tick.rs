@@ -87,6 +87,7 @@ impl Run {
         if self.discharge.is_some_and(|discharge| self.t - discharge.born > 1.7) {
             self.discharge = None;
         }
+        self.hold_beacon();
         self.reloading(true);
         let interval = self.gun.map_or(f64::NAN, |gun| self.arms(gun).interval);
         let done = self.action == Action::Equip && self.act >= EQUIP
@@ -96,6 +97,7 @@ impl Run {
             self.pose(Action::Idle);
         }
         self.advance_beacon(dt, prev);
+        self.advance_works(dt);
         if self.dead {
             return;
         }

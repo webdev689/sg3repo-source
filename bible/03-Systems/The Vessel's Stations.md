@@ -105,6 +105,8 @@ the commander's currencies stay along the top.
 - Rank 1 of the Gatling, the Boost pack, Field supplies and the Kinetic strike is issued to every commander. A piece
   that is not costs 8 Alloy to unlock; ranks 2, 3 and 4 cost 2, 4 and 6.
 - `intro.ordnance` in the file keeps only the ranks bought. A mission reads them as it starts.
+- **Four pieces go on a mission.** The four places under a piece's facts say which; pressing one puts the piece there.
+  The orbitals keep their order ([[Ordnance]]).
 
 | Rank | Field supplies | Kinetic strike |
 |---|---|---|

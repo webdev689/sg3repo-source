@@ -9,6 +9,8 @@ import type { FieldSoldier } from '../../../shared/fieldSoldier.ts';
 import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import type { MissionEnemy, Volley, Well } from './enemies.ts';
 import type { HoldState, LandState } from './operation.ts';
+import type { MissionInput } from './input.ts';
+import type { Crater, OrdnanceEvent, OrdnanceState } from './ordnance.ts';
 import type { MotorState } from './vehicles.ts';
 import { exportsUnlike, takeOut } from '../../../shared/doors.ts';
 
@@ -61,6 +63,8 @@ export interface IntroFile {
   readonly modules?: number;
   /** The rank bought of each piece of ordnance, by its id (`platform/ordnance.ts`): absent for none. */
   readonly ordnance?: Readonly<Record<string, number>>;
+  /** The four pieces its commander brings, by id: absent for the four every vessel is issued. */
+  readonly brought?: readonly string[];
   readonly commander: boolean;
   readonly kills?: number;
   /** An opened intake without a weapon choice resumes on the near side of the weld. */
@@ -123,69 +127,6 @@ export interface MissionFile {
   readonly sorties?: readonly unknown[];
 }
 
-/** A key's ask of the run. */
-export type MissionCommand =
-  | 'selectGatling'
-  | 'selectSupply'
-  | 'selectStrike'
-  | 'cancelOrbital'
-  | 'selectBoost'
-  | 'skip'
-  | 'frag'
-  | 'ordnance'
-  | 'use'
-  | 'reload'
-  | 'switch'
-  | 'primary'
-  | 'secondary'
-  | 'jump'
-  | 'crouch'
-  | 'blade'
-  | 'quick'
-  | 'utility';
-
-/** What a tick applies before it steps, in order: a command, or what the shell's buttons and forms enter. Each is
- *  refused where the shell would not offer it. */
-export type MissionAct =
-  | MissionCommand
-  | 'begin'
-  | 'boardVessel'
-  | 'practiceVault'
-  | 'throwDrill'
-  | 'steel'
-  | 'pause'
-  | { readonly armory: ArmoryChoice }
-  | { readonly account: string }
-  | { readonly look: Readonly<Record<LookPart, number>> }
-  | { readonly wardrobe: { readonly outfit: number; readonly headset: number } }
-  | { readonly wearTitle: number }
-  | { readonly commission: { readonly name: string; readonly livery: number } }
-  | { readonly module: { readonly module: number; readonly level: number } }
-  | { readonly ordnance: { readonly id: string; readonly rank: number } }
-  | { readonly pledge: { readonly origin: number; readonly path: number; readonly foundry: number } }
-  | { readonly history: { readonly origin: number; readonly path: number } }
-  | { readonly editLook: { readonly origin: number; readonly path: number } }
-  | { readonly retry: boolean }
-  | { readonly options: MissionOptions }
-  | { readonly title: boolean };
-
-/** What the player holds through a tick (moves and turns from -1 to 1, absent as 0), the look the mouse or a finger
- *  left the player at, as `[yaw, pitch]` radians, which the run takes where play is under way, and what it applies
- *  first. */
-export interface MissionInput {
-  readonly x?: number;
-  readonly z?: number;
-  readonly turn?: number;
-  readonly tilt?: number;
-  readonly sprint?: boolean;
-  readonly aim?: boolean;
-  readonly fire?: boolean;
-  /** Continuous input, separate from the one-shot Use command. */
-  readonly interact?: boolean;
-  readonly look?: readonly [number, number];
-  readonly acts?: readonly MissionAct[];
-}
-
 /** Something the run said, in the order logic.js calls its hooks: a sound (no voice plays nothing), a scene, a save
  *  (the file's JSON, to keep unless it is practice), a line for screen readers, the crossing's end, the debrief, a
  *  defeat, player damage at an impact, sparks for the page to make from their seed, and every spark gone. */
@@ -226,6 +167,7 @@ export type MissionEvent =
       readonly born: number;
       readonly seed: number;
     }
+  | OrdnanceEvent
   | { readonly kind: 'clear' };
 
 /** The run's state, every field logic.js's `r` holds that the pictures and the sounds read, under its names. `dead`
@@ -235,11 +177,11 @@ export interface RescueState {
   readonly age: number;
 }
 
-export interface MissionState extends MotorState {
+export interface MissionState extends MotorState, OrdnanceState {
   readonly land?: LandState;
   readonly hold?: HoldState;
   /** What blasts have dug out of the open ground. */
-  readonly craters?: { x: number; z: number; radius: number; depth: number }[];
+  readonly craters?: Crater[];
   readonly rack?: RackState;
   readonly blade?: BladeState;
   readonly armory?: ArmoryState;
@@ -351,14 +293,14 @@ export interface MissionState extends MotorState {
   readonly sprint: boolean;
   readonly lastTag: number;
   readonly support?: {
-    selected: 0 | 1 | 2 | 3 | 4;
+    selected: number;
     available: boolean[];
     cooldown: number[];
     strikes: number;
     flight: null | { slot: number; age: number; x: number; z: number };
     /** The landed supply crate; `near` once it is in the player's reach. */
     crate: null | { x: number; z: number; near: boolean };
-    target: null | { x: number; z: number };
+    target: null | { x: number; z: number; covered?: true };
     impact: null | { slot: 2 | 3 | 4; x: number; z: number; age: number };
   };
   readonly ordnance: 'locked' | 'ready' | 'inbound' | 'spent';

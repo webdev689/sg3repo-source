@@ -41,10 +41,11 @@ import { faces } from '../platform/fonts.ts';
 import { defaultVolume } from '../platform/preferences.ts';
 import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
-import { loadMission, type MissionInput, type MissionOptions } from '../rules/mission.ts';
+import type { MissionInput } from '../rules/input.ts';
+import { loadMission, type MissionOptions } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
 import { DeckCompany } from './deckCompany.ts';
-import { askedHold, Deployment, type Step } from './deployment.ts';
+import { askedHold, askedOrdnance, Deployment, type Step } from './deployment.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming } from './homecoming.ts';
@@ -344,7 +345,7 @@ export async function runGame(
     if (started) return;
     started = shell.initialized = true;
     if (ground && hold !== undefined) {
-      sortie = new Deployment(ground[0], ground[1], hold, file);
+      sortie = new Deployment(ground[0], ground[1], hold, file, askedOrdnance(platform.search));
       const first = sortie.land(handed);
       landed(first, first.odds);
     }
@@ -452,7 +453,7 @@ export async function runGame(
           !shell.playable()
         ) {
           orbitalWrist = 0;
-        } else if (!shell.quick.pendingCast) {
+        } else if (!shell.quick.pendingCast || current.action === 'throw') {
           orbitalWrist = advanceOrbitalWrist(orbitalWrist, seconds, shell.orbitalsOpen, current, shell.prefs.steady);
         }
         painting =

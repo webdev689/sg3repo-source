@@ -162,7 +162,14 @@ function pauseControls(run: Paused): string {
                     ]),
                 ['Frag grenade', 'G', 'RB', 'Throw'],
                 ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],
-                ...(run.ordnance === 'ready' ? [['Throw armed beacon', 'Q', 'D-pad up', 'Cast']] : []),
+                ...(run.brought
+                  ? [
+                      ['Aim the call', 'Keep holding the number', 'Keep holding the button', 'Slide'],
+                      ['Throw / Put away', 'Let go / Right-click', 'Let go / LT', 'Let go / Menu'],
+                    ]
+                  : run.ordnance === 'ready'
+                    ? [['Throw armed beacon', 'Q', 'D-pad up', 'Cast']]
+                    : []),
                 ...(run.drill ? [['Change hand', 'H', 'D-pad right', 'Hand']] : []),
                 ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
                 ['Melee attack', 'B', 'Tap B', 'Quick cut / Strike'],

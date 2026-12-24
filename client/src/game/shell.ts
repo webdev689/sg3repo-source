@@ -21,7 +21,8 @@ import type { MissionStage } from '../platform/missionStage.ts';
 import { debriefed, pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
 import type { Choice, Commanders, Menu, Prefs, SkipLabel, Spot } from '../platform/messages.ts';
-import type { MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
+import type { MissionAct, MissionInput } from '../rules/input.ts';
+import type { MissionEvent, MissionFile, Step } from '../rules/mission.ts';
 import { canDress, packAction, playedAt, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { wardrobeAct } from './pauseChoices.ts';
 import { QuickCall, type Caller } from './quickCall.ts';
@@ -181,7 +182,7 @@ export class Shell {
     const change = this.music.update(run);
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
-    this.tracks.follow(this.run, this.prefs.steady);
+    this.tracks.follow(this.run, this.prefs.steady, events);
     this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && stageOf(run.step).play));
     if (say && !this.route) this.announce(say);
   }
@@ -350,6 +351,7 @@ export class Shell {
       case 'refit':
       case 'module':
       case 'ordnance':
+      case 'bring':
         return this.refit.heard(choice);
       case 'commission':
       case 'livery':
@@ -533,7 +535,8 @@ export class Shell {
       case 'damage':
       case 'burst':
       case 'clear':
-        return; // The room keeps the file; impact effects belong to the frame.
+      case 'ordnance':
+        return; // The room keeps the file; impact effects belong to the frame, and a strike's sounds to its track.
     }
   }
 

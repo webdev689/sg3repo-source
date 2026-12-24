@@ -36,6 +36,7 @@ mod loot;
 pub mod maths;
 pub mod maze;
 pub mod navigation;
+pub mod ordnance;
 mod outgoing;
 pub mod parts;
 pub mod passages;

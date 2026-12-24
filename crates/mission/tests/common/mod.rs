@@ -23,6 +23,8 @@ pub struct Log {
     /// Each save, as the JSON it was written as.
     pub saves: Vec<String>,
     pub damage: Vec<(u32, f64, &'static str)>,
+    /// What pieces of ordnance did, each with its place and when.
+    pub ordnance: Vec<(&'static str, [f64; 3], f64)>,
     pub finished: u32,
     pub defeats: u32,
 }
@@ -41,6 +43,7 @@ impl Log {
                 Event::Finish => self.finished += 1,
                 Event::Defeat => self.defeats += 1,
                 Event::Damage { id, amount, result, .. } => self.damage.push((id, amount, result)),
+                Event::Ordnance { what, at, born, .. } => self.ordnance.push((what, at, born)),
                 Event::Announce { .. } | Event::Cross | Event::Burst { .. } | Event::Clear => {}
             }
         }

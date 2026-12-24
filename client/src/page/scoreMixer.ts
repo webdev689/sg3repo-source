@@ -28,6 +28,8 @@ export interface Loop extends Voice {
  *  rooms' loops. */
 export interface Buses {
   readonly master: GainNode;
+  /** Every bus's sum. */
+  readonly out: GainNode;
   readonly effects: GainNode;
   readonly music: GainNode;
   readonly dry: GainNode;
@@ -170,6 +172,7 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number,
   }
   return {
     master,
+    out,
     effects,
     music,
     dry,

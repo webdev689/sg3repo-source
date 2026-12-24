@@ -1,10 +1,13 @@
 // A single channel strip leaves the crosshair, captions, equipment and touch controls free.
+import { callClock } from '../ordnance/clock.ts';
 import { gold, rect, text, white } from './draw.ts';
-import { ctx, edge, g, near, prefs, run, touchMode } from './frame.ts';
+import { ctx, edge, field, g, near, prefs, run, touchMode } from './frame.ts';
+import { soil } from './level.ts';
 import { abs, angle, atan2, clamp, sin } from './shared.ts';
 import { feedBounds, feedVisible } from './pickups.ts';
-import { callClock, fieldCalls, supportCue } from './supportCue.ts';
+import { fieldCalls, supportCue } from './supportCue.ts';
 import { stageOf } from '../../platform/introStage.ts';
+import { strikeHud, strikesRead } from './strikeHud.ts';
 
 const mint = '#79f2d6',
   hazard = '#ff8159';
@@ -12,7 +15,7 @@ function marker(x: number, z: number, slot: number, crate: boolean, open: boolea
   const kinetic = slot === 3;
   const d = near(x, z);
   const tone = kinetic ? hazard : mint;
-  const p = g.project(x, crate ? 1.58 : 0.36, z);
+  const p = g.project(x, (field ? soil(x, z) : 0) + (crate ? 1.58 : 0.36), z);
   const receipts = feedVisible(run.loot?.receipts, run.t);
   const lane = feedBounds(edge, touchMode);
   // The label extends 43 pixels either side of the marker. Keep both the
@@ -80,16 +83,21 @@ function marker(x: number, z: number, slot: number, crate: boolean, open: boolea
 
 export function supportHud(open = false, orbitalWrist = 0) {
   const s = run.support;
+  const { crate, flight } = s ?? {};
+  if (strikesRead()) {
+    if (crate && !crate.near && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
+    strikeHud(open, orbitalWrist);
+    return;
+  }
   const relay = stageOf(run.step).relay && s?.available[3];
-  const field = fieldCalls(run.step) || relay || s?.selected === 4;
+  const calls = fieldCalls(run.step) || relay || s?.selected === 4;
   const cue = supportCue(run);
   const { target, elapsed, danger, slot, remaining } = cue;
-  const { crate, flight } = s ?? {};
   if (target) marker(target.x, target.z, slot, false, open);
   else if (crate && !crate.near && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
   const inFlight = elapsed !== null;
   // The orbital tab carries readiness and the cast key. Reserve this band for active targeting and flight warnings.
-  if (!inFlight && (!field || !s || !slot)) return;
+  if (!inFlight && (!calls || !s || !slot)) return;
   // Keep the dial clear during the handoff. Blast warnings always take priority.
   if (orbitalWrist > 0.15 && !danger) return;
   const tint = danger ? hazard : slot === 3 ? gold : mint;

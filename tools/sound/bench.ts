@@ -9,8 +9,9 @@ import { Score, type ScoreAudio } from '../../client/src/page/score.ts';
 import { ART, type ArtName } from '../../client/src/platform/art.ts';
 import { defaultVolume } from '../../client/src/platform/preferences.ts';
 import { SOUNDS, type Sound, type Take } from '../../client/src/platform/soundSheet.ts';
+import { STRIKE_SOUNDS } from '../../client/src/platform/strikeSounds.ts';
 import { heardOf, type Heard } from './heard.ts';
-import { asked, EFFECT_SECONDS, MOMENTS, onlyTake, TAKES } from './moments.ts';
+import { asked, EFFECT_SECONDS, MOMENTS, onlyTake, STRIKE_AFTER, TAKES } from './moments.ts';
 import { saidIn, tell, type Said } from './tell.ts';
 
 const RATE = 48_000;
@@ -134,8 +135,11 @@ async function alone(name: string) {
   const said: Said =
     name === 'soldierFall'
       ? { kind: 'aftermath', cue: { actor: 1, take: 'chest', direction: 0, at: [0, -5], gain: 0.56 } }
-      : { kind: 'fx', voice: asked(name), pan: 0 };
-  const failed = await scored(audio, [[SETTLED, said]]);
+      : STRIKE_SOUNDS.has(name)
+        ? { kind: 'strike', sound: { voice: name, far: 0, pan: 0, after: STRIKE_AFTER[name] ?? 0, exact: true } }
+        : { kind: 'fx', voice: asked(name), pan: 0 };
+  const ready: [number, Said][] = said.kind === 'strike' ? [[0, { kind: 'strike', sound: 'prepare' }]] : [];
+  const failed = await scored(audio, [...ready, [SETTLED, said]]);
   const pcm = await audio.startRendering();
   if (failed()) throw Error(`${name}: ${failed()}`);
   return { pcm, found: heardOf([pcm.getChannelData(0), pcm.getChannelData(1)], SETTLED) };

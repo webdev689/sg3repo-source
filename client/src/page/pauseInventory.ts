@@ -1,5 +1,6 @@
 import { carriedItem, itemDialog, type ItemReading } from './itemInspection.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
+import { pieceOf } from '../platform/ordnance.ts';
 // Inventory reads a single pause snapshot. Inspecting and sorting never alter the haul.
 import { pauseContext } from '../platform/missionAccess.ts';
 import { lootIcon, lootName } from '../platform/loot.ts';
@@ -82,6 +83,8 @@ function firearm(gun: GunCarried | null, support: boolean, canOperate: boolean):
 }
 
 /** Quick calls use the order displayed in the Orbitals shortcut. */
+/** What calls each of the four brought pieces on a pad. */
+const PAD = ['A', 'B', 'X', 'Y'];
 export function orbitalGuide(run: Paused) {
   const stage = stageOf(run.step);
   const field = stage.fieldSupport;
@@ -93,8 +96,7 @@ export function orbitalGuide(run: Paused) {
   const ready = run.ordnance === 'ready';
   const inbound = run.ordnance === 'inbound';
   const id = run.orbital || (gatling || stage.heavyInbound ? 1 : 0);
-  const name =
-    ['Orbital support', 'Gatling', 'Field supplies', 'Kinetic strike', 'Boost pack'][id] ?? 'Orbital support';
+  const name = pieceOf(id)?.name ?? 'Orbital support';
   const call = ready
     ? `Aim and tap ${control} to throw the Gatling beacon.`
     : run.touch
@@ -117,6 +119,10 @@ export function orbitalGuide(run: Paused) {
   } else if (ready) {
     status = `Armed · Tap ${control}`;
     detail = `${name} · Armed · Tap ${control} to throw.`;
+  } else if (run.brought) {
+    status = run.touch ? 'Tap Orbitals' : hold;
+    const pieces = run.brought.map((slot, place) => `${run.pad ? PAD[place] : place + 1} ${pieceOf(slot)!.name}`);
+    detail = run.touch ? 'Tap Orbitals, then choose a payload.' : `${hold} · ${pieces.join(' · ')}`;
   } else if (gatling || field) {
     status = run.touch ? 'Tap Orbitals' : hold;
     const pack = run.boost === null && !run.practice && !run.drill;

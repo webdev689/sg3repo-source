@@ -10,6 +10,7 @@ import { BUY_MS, OperationsDesk } from './operationsDesk.ts';
 
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 5, modules: 0, ordnance: {} },
+  brought: ['gatling', 'supply', 'strike', 'boost'],
   ...{ bank: { credits: 0, alloy: 17, shards: 0 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
 };

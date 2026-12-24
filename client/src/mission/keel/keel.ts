@@ -16,6 +16,7 @@ import { vesselName } from '../../platform/vesselName.ts';
 import { crossing } from './crossing.ts';
 import { deckFittings, emptied, fitOut, hullFittings } from './fittings.ts';
 import { adaptMaterials } from './adapter.ts';
+import { aloft, type Aloft } from './aloft.ts';
 import { type DeckCamera, type Group, inflate, joinedDeck, look, widened } from './frame.ts';
 import { paper, rgb } from './ink.ts';
 import { drawSheet, type Index, makeMaterials, type Materials } from './pixels.ts';
@@ -66,6 +67,7 @@ const makeKeel = adaptMaterials(makeMaterials, keelRecipe);
 let badges: Awaited<ReturnType<typeof insignia>> = [];
 let carrier: { source: Scene; image: ImageData } | undefined;
 let inside: Scene | undefined, exterior: Scene | undefined, draw: Draw | undefined, sky: Neighbours | undefined;
+let gpu: GPUDevice | undefined;
 /** The other players' vessels around the planet, for the deck's windows. */
 let others: readonly Neighbour[] = [];
 const parked = new Parked();
@@ -169,6 +171,7 @@ export const Keel = {
   async prepare(device: GPUDevice, format: GPUTextureFormat, stamps: Stamps): Promise<void> {
     const [deck, hull, marks] = await Promise.all([unpack('deck'), unpack('hull'), insignia()]);
     badges = marks;
+    gpu = device;
     carrier = undefined;
     const map = deck.atlas.tiles['screenMap'];
     if (!map) throw new Error('The vessel has no galaxy table pane');
@@ -224,6 +227,13 @@ export const Keel = {
     const [, hull, paint] = drawn();
     exterior = fitted(hull, profile);
     paint(exterior, camera, tiersOf(exterior.modules), target);
+  },
+
+  /** The hull as it hangs over the ground, with its lit ports, for a mission's sky. */
+  async aloft(profile: Registry): Promise<Aloft> {
+    const [, hull] = drawn();
+    exterior = fitted(hull, profile);
+    return aloft(gpu!, exterior, tiersOf(exterior.modules));
   },
 
   cross(time: number, target: GPUTexture, profile?: Registry): void {

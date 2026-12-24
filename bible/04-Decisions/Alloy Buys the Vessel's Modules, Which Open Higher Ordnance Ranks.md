@@ -53,5 +53,6 @@ The owner may change any of them.
 Where Alloy comes from is a decision of its own: [[Alloy Is Found Only on Missions, by Hand]]. What is left open is in
 [[What the Vessel Unlocks and Upgrades]].
 
-Links: [[The Vessel's Console Holds the Crew, and Its Screen the Ship]], [[The Vessel's Stations]],
+Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
+[[The Vessel's Console Holds the Crew, and Its Screen the Ship]], [[The Vessel's Stations]],
 [[Each Ordnance Is Developed Before Any Is Integrated]], [[Game Design]]

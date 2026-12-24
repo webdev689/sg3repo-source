@@ -193,7 +193,8 @@ fn a_strike_lands_on_the_ground_and_digs_only_where_it_can() {
         rig.tick(IDLE);
         rig.command(Command::Ordnance);
         assert_eq!(rig.run.ordnance, Ordnance::Inbound);
-        rig.ticks(143, IDLE);
+        // The hand has been up since the tick before the throw.
+        rig.ticks(142, IDLE);
         let target = rig.run.thrown.expect("the beacon");
         rig.run.spawn(Kind::Skitter, target.x, target.z, 0.);
         rig.until(5., IDLE, |run| run.kills == 1);

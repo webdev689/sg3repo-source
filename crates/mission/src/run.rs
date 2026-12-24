@@ -93,6 +93,8 @@ pub struct Run {
     pub last_tag: u32,
     pub ordnance: Ordnance,
     pub support: crate::support::Support,
+    /// The ordnance at work on a mission's ground, whoever called it.
+    pub works: crate::ordnance::Works,
     pub thrown: Option<Thrown>,
     pub respawn: Step,
     pub aim: f64,
@@ -218,6 +220,7 @@ impl Run {
             last_tag: 0,
             ordnance: Ordnance::Locked,
             support: crate::support::Support::default(),
+            works: crate::ordnance::Works::default(),
             thrown: None,
             respawn: crate::steps::FIRST_RESPAWN,
             aim: 0.0,
@@ -411,6 +414,7 @@ impl Run {
             wounds: Vec::new(),
             drops: Vec::new(),
             down_yaw: None,
+            ordeal: crate::ordnance::body::Ordeal::default(),
         });
         let index = self.host.len() - 1;
         self.promote(index, if kind == Kind::Bulwark { Rank::Boss } else { Rank::Minor });

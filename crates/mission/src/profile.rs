@@ -25,6 +25,8 @@ pub struct Intro {
     pub livery: u32,
     /// The levels of the vessel's modules and the ranks of its ordnance.
     pub refit: Refit,
+    /// The four pieces of ordnance brought to a mission, by `ordnance.rs`'s numbers.
+    pub brought: [u32; 4],
     pub commander: bool,
     /// Confirmed field kills credited to this recruit.
     pub kills: u32,
@@ -43,6 +45,7 @@ impl Intro {
             vessel: String::new(),
             livery: 0,
             refit: Refit::default(),
+            brought: crate::ordnance::ISSUED,
             commander: false,
             kills: 0,
             intake_open: false,
@@ -63,6 +66,7 @@ impl Intro {
         }
         let livery = crate::events::whole(value.get("livery"), MAX_LIVERY)?;
         let refit = Refit::read(value)?;
+        let brought = refit.read_brought(value.get("brought"));
         if vessel.is_empty() && (livery, refit) != (0, Refit::default()) {
             return None;
         }
@@ -78,7 +82,7 @@ impl Intro {
         };
         let vessel = vessel.into();
         let mut intro =
-            Self { seed, vessel, livery, refit, commander, kills, intake_open, rack, rack_fits: Vec::new() };
+            Self { seed, vessel, livery, refit, brought, commander, kills, intake_open, rack, rack_fits: Vec::new() };
         intro.restore_rack(value.get("rackFits"), held)?;
         Some(intro)
     }
@@ -89,6 +93,13 @@ impl Intro {
         out.text("vessel", &self.vessel);
         out.whole("livery", self.livery);
         self.refit.write(out);
+        if self.brought != crate::ordnance::ISSUED {
+            out.open("brought", "[");
+            for piece in self.brought {
+                out.text("", crate::refit::ORDNANCE[piece as usize - 1].id);
+            }
+            out.close("]");
+        }
         out.flag("commander", self.commander);
         if self.kills > 0 {
             out.whole("kills", self.kills);

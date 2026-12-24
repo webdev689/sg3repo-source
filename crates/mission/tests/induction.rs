@@ -3,7 +3,7 @@ mod common;
 
 use common::{IDLE, Log, PLAIN, Rig, SEED};
 use mission::profile::normalize;
-use mission::refit::{LEVEL_ALLOY, RANK_ALLOY, Refit};
+use mission::refit::{LEVEL_ALLOY, ORDNANCE, RANK_ALLOY, Refit};
 use mission::{Act, Command, Held, Input, Profile, Run, Step};
 
 #[test]
@@ -277,7 +277,7 @@ fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_a
         (level(0, 1), Some(LEVEL_ALLOY[0])),
         (rank(0, 2), None),
         (level(3, 1), None),
-        (rank(4, 1), None),
+        (rank(ORDNANCE.len(), 1), None),
     ] {
         rig.act(&act);
         let fitted = &mut expected.intro.as_mut().unwrap().refit;
@@ -306,6 +306,39 @@ fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_a
 }
 
 #[test]
+fn a_vessel_in_service_brings_the_four_pieces_its_commander_chooses() {
+    let mut rig = in_orbit(40);
+    let bring = |place, id| Act::Bring {
+        place,
+        ordnance: ORDNANCE.iter().position(|ordnance| ordnance.id == id).expect("a piece"),
+    };
+    let brought = |rig: &Rig| rig.run.profile.intro.as_ref().expect("a vessel").brought;
+    // One still to be unlocked stays home.
+    rig.act(&bring(0, "strafe"));
+    assert_eq!(brought(&rig), [1, 2, 3, 4]);
+    rig.act(&Act::Ordnance { ordnance: 5, rank: 1 });
+    rig.act(&bring(0, "strafe"));
+    assert_eq!(brought(&rig), [6, 2, 3, 4]);
+    // One already brought changes places with what is there.
+    rig.act(&bring(0, "boost"));
+    assert_eq!(brought(&rig), [4, 2, 3, 6]);
+    rig.act(&bring(4, "supply"));
+    let saved = rig.log.last_save();
+    assert_eq!(
+        (&saved, saved.json().contains(r#""brought":["boost","supply","strike","strafe"]"#)),
+        (&rig.run.profile, true)
+    );
+    let read = |ids: &str| {
+        let file = saved.json().replace(r#"["boost","supply","strike","strafe"]"#, ids);
+        normalize(&mission::json::parse(&file).unwrap()).unwrap().intro.unwrap().brought
+    };
+    // A list that names a piece twice, one the vessel has not, or too few of them is the issued four.
+    for ids in [r#"["boost","boost","strike","strafe"]"#, r#"["beam","supply","strike","strafe"]"#, r#"["boost"]"#] {
+        assert_eq!(read(ids), [1, 2, 3, 4], "{ids}");
+    }
+}
+
+#[test]
 fn a_vessel_keeps_its_levels_and_ranks_and_one_from_before_them_is_basic() {
     let mut rig = before_pledge();
     rig.act(&Act::Pledge { origin: 8, path: 5, foundry: 3 });
@@ -322,7 +355,7 @@ fn a_vessel_keeps_its_levels_and_ranks_and_one_from_before_them_is_basic() {
     }
     assert_eq!(["64", "-1", "1.5", "null"].map(|modules| read(&format!("\"modules\":{modules}"))), [None; 4]);
     // A rank there is not on sale is the nearest that is, and ordnance the rules do not know is left out.
-    let ranks = |ranks: &str| read(&format!("\"ordnance\":{ranks}")).unwrap().ranks;
+    let ranks = |ranks: &str| read(&format!("\"ordnance\":{ranks}")).unwrap().ranks[..4].to_vec();
     assert_eq!(ranks(r#"{"supply":3,"strike":4}"#), [1, 3, 4, 1]);
     assert_eq!(ranks(r#"{"supply":0,"strike":9,"gatling":4,"panther":2}"#), [1; 4]);
     let mut unnamed = extract().run.profile;

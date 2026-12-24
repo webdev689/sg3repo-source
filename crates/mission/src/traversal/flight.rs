@@ -68,6 +68,24 @@ impl super::Motion {
         (vx + thrust * self.target[0], vz + thrust * self.target[2])
     }
 
+    /// Whether the feet are on the ground.
+    pub(crate) fn grounded(&self) -> bool {
+        self.kind == super::Travel::Ground
+    }
+
+    /// Thrown off the ground by a blast.
+    pub(crate) fn thrown(&mut self, up: f64) {
+        if self.climbing() {
+            return;
+        }
+        self.kind = super::Travel::Fall;
+        self.landing = None;
+        self.tick = 0;
+        self.low = false;
+        self.velocity = crate::maths::max(self.velocity, up);
+        self.height += 0.08;
+    }
+
     pub(super) fn advance_flight(&mut self, floor: f64) {
         use super::Travel;
         if self.kind != Travel::Fall {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { HeldSound } from '../platform/messages.ts';
+import type { HeldSound } from '../platform/strikeSounds.ts';
 import { seamless } from './heldSound.ts';
 import { Score } from './score.ts';
 import { studio, testBuffer } from './scoreForTests.ts';

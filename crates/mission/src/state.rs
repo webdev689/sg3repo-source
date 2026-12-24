@@ -178,6 +178,7 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     if foe.kind == crate::tables::Kind::Soldier {
         foe.fallout.write(out);
     }
+    foe.ordeal.write(out);
     out.close("}");
 }
 
@@ -434,6 +435,7 @@ impl Run {
         out.whole("lastTag", self.last_tag);
         out.text("ordnance", self.ordnance.name());
         self.write_support(out);
+        self.write_works(out);
         match self.thrown {
             Some(thrown) => {
                 out.open("thrown", "{");

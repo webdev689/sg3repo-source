@@ -1,0 +1,89 @@
+// The strikes in the mission's frame: the shake they give the view, their picture on the ground, and the white of a
+// blast over everything.
+import { Strikes, type Scene } from '../ordnance/strikes.ts';
+import type { StrikeLayer, Went } from '../render/strikeLayer.ts';
+import type { Camera } from '../render/g.ts';
+import type { Host } from '../run.ts';
+import { fade } from './draw.ts';
+import { Arms, Keel } from './elsewhere.ts';
+import { field, g, prefs, profile, run } from './frame.ts';
+import { craterDepth, relief, soil } from './level.ts';
+import { clamp, ease, enemySize, max, min } from './shared.ts';
+
+let shown: { layer: StrikeLayer; strikes: Strikes } | null = null;
+/** The strikes of this frame, in a mission a commander brought ordnance to. */
+function current(): Strikes | null {
+  const layer = run.brought && g.strikes;
+  if (!layer) return null;
+  if (shown?.layer !== layer) shown = { layer, strikes: new Strikes(layer) };
+  return shown.strikes;
+}
+/** The vessel the shown picture is of, and the picture, which takes a moment to draw. */
+let portrait: { of: string; layer: StrikeLayer; hull: ImageBitmap | null } | null = null;
+/** The player's vessel over the mission, once it is drawn; drawn anew when it is another, or fitted otherwise. */
+export const vesselPicture = (): ImageBitmap | null => portrait?.hull ?? null;
+function hang(layer: StrikeLayer): void {
+  const { intro, pledge } = profile;
+  const of = JSON.stringify([intro?.vessel, intro?.livery, intro?.modules, pledge]);
+  if (portrait?.of === of && portrait.layer === layer) return;
+  const drawn: NonNullable<typeof portrait> = { of, layer, hull: null };
+  portrait = drawn;
+  Keel.aloft().then(
+    ({ hull, lamps }) => {
+      if (portrait !== drawn) return;
+      layer.vessel(hull, lamps);
+      drawn.hull = hull;
+    },
+    // The sky goes without it: nothing the player calls depends on the picture.
+    (error: unknown) => console.warn('The vessel could not be drawn over the mission', error),
+  );
+}
+
+const comfort = () => ({ steady: prefs.steady, shake: prefs.shake ?? 1 });
+
+/** The camera as the strikes shake it. The hands do not move with it. */
+export function swayed(c: Camera): Camera {
+  const sway = current()?.sway(run, comfort());
+  if (!sway || (!sway[0] && !sway[1])) return c;
+  return { ...c, pitch: c.pitch + sway[0], yaw: c.yaw + sway[1] };
+}
+
+/** How tall each kind stands to a strike, and half its width. */
+const BUILD: Record<Host['kind'], readonly [high: number, wide: number]> = {
+  soldier: [1.8, 0.42],
+  skitter: [0.75, 0.36],
+  husk: [1.9, 0.42],
+  fallen: [1.5, 0.42],
+  bulwark: [4, 1.6],
+};
+/** Where a body's feet are, wherever a blast has thrown it. */
+export const bodyOf: Scene['body'] = (e: Host) => {
+  const [high, wide] = BUILD[e.kind];
+  const risen = e.kind === 'soldier' || e.contact ? 0 : (1 - ease(e.appearance)) * enemySize[e.kind] * 0.85;
+  const ground = e.kind === 'soldier' ? relief(e.x, e.z) : (e.lift ?? 0) - craterDepth(e.x, e.z);
+  return { y: ground - risen + (e.ordeal?.up ?? 0), tall: enemySize[e.kind], high, wide };
+};
+
+/** How long a burnt body lies, the last of it crumbling, and how soon one torn apart is gone: `hold.rs` clears them. */
+const [LIES, CRUMBLES, TORN] = [7, 3, 0.55];
+/** What a strike did to `e`, as its body shows it. */
+export function ordealOf({ ordeal, hp, downAt }: Host): Went | undefined {
+  if (!ordeal) return undefined;
+  const { char, burn, tilt, gone } = ordeal;
+  let left = 1;
+  if (gone !== undefined) left = 1 - (run.t - gone) / TORN;
+  else if (hp <= 0 && char > 0.5) left = clamp((LIES - (run.t - (downAt ?? run.t))) / CRUMBLES) * 1.02;
+  return [char, min(1, burn), max(0, left), tilt];
+}
+
+export function drawStrikes(): void {
+  const strikes = field && current();
+  if (!field || !strikes) return;
+  hang(g.strikes!);
+  strikes.draw({ g, run, field, comfort: comfort(), soil, body: bodyOf, beacon: Arms.beacon });
+}
+/** The white of a blast, over the world and the hands. */
+export function strikeFlash(): void {
+  const strikes = current();
+  if (field && strikes && strikes.moments.white > 0.01) fade(strikes.moments.white, '#fff7e4');
+}

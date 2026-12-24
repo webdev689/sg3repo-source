@@ -166,6 +166,9 @@ impl Run {
         {
             return;
         }
+        if self.undergo(foe, dt) {
+            return;
+        }
         if foe.hp <= 0.0 || foe.t < 0.0 {
             if foe.t < 0.0 {
                 foe.appearance = 0.0;

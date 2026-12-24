@@ -13,6 +13,8 @@ export interface OperationsMenu {
   readonly modules: number;
   /** The rank bought of each piece of ordnance, by its id: one still as it was issued is not in it. */
   readonly ordnance: Readonly<Record<string, number>>;
+  /** The four pieces they bring to a mission, by id, in the order the call menu keeps. */
+  readonly brought: readonly string[];
   readonly commander: string;
   /** Whether the accounts keep their crew, whose Credits are what is left of the bank's. */
   readonly online: boolean;
@@ -35,7 +37,8 @@ export interface ShipShown {
 export type RefitChoice =
   | ({ readonly kind: 'refit' } & ShipShown)
   | { readonly kind: 'module'; readonly module: number; readonly level: number }
-  | { readonly kind: 'ordnance'; readonly id: string; readonly rank: number };
+  | { readonly kind: 'ordnance'; readonly id: string; readonly rank: number }
+  | { readonly kind: 'bring'; readonly place: number; readonly id: string };
 
 /** The page's window on the ship, which the game draws into, at the size the page shows it, in device pixels. */
 export interface ShipWindow {

@@ -8,73 +8,17 @@
 import { ACTOR_SHADOW } from '../../gpu/actorShadow.ts';
 import { MISSION_CONTACT, MISSION_SHADOW } from '../../gpu/missionShadow.ts';
 import { receiveLight } from './fieldShadows.ts';
+import { FRAME } from './frameUniform.ts';
 import { LUNAR_SKY } from '../../gpu/celestial.ts';
 import { SURFACE } from '../../gpu/surface.ts';
+import { STRIKE_GROUND } from './strikeGround.ts';
 import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
-
-/** The floats of the shader's `Frame`, as WGSL lays it out for a uniform. */
-export const FRAME_FLOATS = 64;
-
-/** Where each of `Frame`'s fields starts, in floats. */
-export const AT = {
-  eye: 0,
-  scale: 3,
-  R: 4,
-  farZ: 7,
-  U: 8,
-  day: 11,
-  F: 12,
-  skyTime: 15,
-  haze: 16,
-  flashRange: 19,
-  zenith: 20,
-  height: 23,
-  flashPoint: 24,
-  zoomX: 27,
-  flashTint: 28,
-  zoomY: 31,
-  vault: 32,
-  front: 35,
-  water: 36,
-  climate: 39,
-  first: 40,
-  sizeA: 43,
-  second: 44,
-  sizeB: 47,
-  seedA: 48,
-  lightning: 51,
-  seedB: 52,
-  holdWeather: 55,
-  wave: 56,
-  gallery: 59,
-  sunX: 60,
-  sunZ: 61,
-  hasActors: 62,
-} as const;
 
 /** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`) and every
  *  pixel (`world_fragment`). */
 export const worldShader = (shadows = false) => /* wgsl */ `
 ${LUNAR_SKY}${SURFACE}
-struct Frame {
-  eye: vec3f, scale: f32,
-  R: vec3f, farZ: f32,
-  U: vec3f, day: f32,
-  F: vec3f, skyTime: f32,
-  haze: vec3f, flashRange: f32,
-  zenith: vec3f, height: f32,
-  flashPoint: vec3f, zoomX: f32,
-  flashTint: vec3f, zoomY: f32,
-  vault: vec3f, front: f32,
-  water: vec3f, climate: f32,
-  first: vec3f, sizeA: f32,
-  second: vec3f, sizeB: f32,
-  seedA: vec3f, lightning: f32,
-  seedB: vec3f, holdWeather: f32,
-  wave: vec3f, gallery:f32,
-  sunX:f32,sunZ:f32,hasActors:f32,
-}
-@group(0) @binding(0) var<uniform> frame: Frame;
+${FRAME}
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var blended: sampler;
 override mode: i32;
@@ -116,14 +60,17 @@ fn stormAt(locationXZ: vec2f) -> f32 {
 }
 
 @vertex fn world_vertex(@location(0) pos: vec3f, @location(1) color: vec3f, @location(2) st: vec2f) -> Varyings {
-  var world=pos;
+  var world=pos; var uv=st; var slot=0.;
   if(mode==2){
+    ${shadows ? 'slot=floor(st.x*.5); uv.x-=2.*slot;' : ''}
     let plant=color.y<0. && frame.front>=0.;
     let size=select(color.y,-color.y,plant);
     // Grass shrinks at its root and is gone before its tile can shed it.
     let coverage=select(1.,1.-smoothstep(265.,365.,distance(pos.xz,frame.eye.xz)),plant&&size<3.401);
     let h=size*coverage;
-    world+=frame.R*(st.x-.5)*color.x*coverage+vec3f(0.,(1.-st.y)*h,0.);
+    var reach=vec2f((uv.x-.5)*color.x*coverage,(1.-uv.y)*h);
+    ${shadows ? 'if(slot>0.){reach=turned(reach,h,strikes.bodies[i32(slot)-1].w);}' : ''}
+    world+=frame.R*reach.x+vec3f(0.,reach.y,0.);
     if(plant && st.y<1.){
       let phase=dot(frame.wave.xy,pos.xz)*.091-frame.skyTime*1.58;
       let gust=.59+.24*sin(phase)+.17*sin(phase*2.4+pos.x*.38);
@@ -131,7 +78,9 @@ fn stormAt(locationXZ: vec2f) -> f32 {
       world+=vec3f(frame.wave.x,-.035,frame.wave.y)*bend;
     }
   }
-  return project_world(world,color,st);
+  var placed=project_world(world,color,uv);
+  ${shadows ? 'if(mode==2){placed.pigment=vec3f(slot);}' : ''}
+  return placed;
 }
 
 @vertex fn model_vertex(
@@ -184,6 +133,7 @@ fn landAt(world: vec3f, normal: vec3f, lit: vec3f, slope: f32, span: f32) -> vec
   }
   return col;
 }
+${shadows ? STRIKE_GROUND : ''}
 fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
 
 struct Lit { @location(0) color: vec4f, @builtin(sample_mask) covered: u32 }
@@ -255,7 +205,7 @@ const WHOLE: u32 = 15u;
  let a=min(1.,dist/farZ); var fog=smoothstep(.015,1.,a)*.9+.1*a;
  if(mode==3){return Lit(vec4f(0.,0.,0.,footShade((uv-.5)*2.,pigment)*(1.-fog)),WHOLE);}
  if(mode==5){let l=length(uv-.5)*2.;let e=pow(max(0.,1.-l),3.);return Lit(vec4f(pigment*e*(1.-fog),1.),WHOLE);}
- var col=pigment;var covered=WHOLE;var opacity=1.;
+ var col=pigment;var covered=WHOLE;var opacity=1.; var embers=vec3f(0.);
  if(mode>0){
   let ink=surfaceAt(tex,blended,uv,dpdx(uv),dpdy(uv),vec4f(0.,0.,vec2f(textureDimensions(tex))));
   covered=cutout(ink.a);
@@ -275,6 +225,7 @@ const WHOLE: u32 = 15u;
   }
   if(covered==0u){discard;}col=ink.rgb/ink.a;
   if(mode==6){col*=pigment;}
+  ${shadows ? 'if(mode==2&&pigment.x>.5){let went=wentThrough(col,uv,strikes.bodies[i32(pigment.x+.5)-1]);if(went.w<.5){discard;}col=went.xyz;embers=emberOf(ink.rgb/ink.a,uv,strikes.bodies[i32(pigment.x+.5)-1]);}' : ''}
  }else{
   if(frame.front>=0. || frame.gallery>.5){
     // A cavern's rock turns every way. A field wall is flat, so its grain lies along it instead of shearing across.
@@ -445,8 +396,14 @@ ${
   let delta=(world-flashPoint)/flashRange;
   let q=max(0.,1.-dot(delta,delta));col+=flashTint*q*q*(.33+col);
  }
- col=mix(col,haze,fog);
- if(vault.x>=0.){
+${
+  shadows
+    ? ` // A body is a flat card: a strike lights it from every side.
+ col=strikeLit(col,world,select(toEye,normalize(eye-world)*.6+vec3f(0.,.4,0.),mode==2),mode!=2 && !still)+embers;
+`
+    : ''
+} col=mix(col,haze,fog);
+${shadows ? ' if(mode!=2 && toEye.y>.25){col=strikeWarned(col,world,fog);}\n' : ''} if(vault.x>=0.){
   let emit=vault.y; let surge=vault.z;
   if(mode==2&&abs(world.z+70.)<2.95&&abs(world.x)<3.3){
    col*=mix(vec3f(.105,.145,.23),vec3f(1.),smoothstep(.01,.9,vault.x));

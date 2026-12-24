@@ -1,0 +1,302 @@
+//! Every piece of ordnance a commander can bring down to a mission's own ground, beside the four the opening issues:
+//! how far it is thrown, how often it can be called, and what is on its way or at work. Each piece's own rules are in
+//! a file of its own under `ordnance/`. The figures are Helldivers 2's, as the owner's decisions record them.
+
+pub(crate) mod beam;
+pub(crate) mod blast;
+pub(crate) mod body;
+pub(crate) mod fire;
+pub(crate) mod guns;
+pub(crate) mod sight;
+pub(crate) mod sky;
+
+use crate::json::Writer;
+use crate::maths::{Random, min};
+use crate::parts::Ordnance as Wrist;
+use crate::refit::ORDNANCE;
+use crate::run::Run;
+use crate::support::{BOOST, GATLING};
+use alloc::vec::Vec;
+
+/// The pieces' numbers go on from the wrist's four (`support.rs`), in the order of `refit::ORDNANCE`.
+pub const ARTILLERY: u32 = 5;
+pub const STRAFE: u32 = 6;
+pub const BEAM: u32 = 7;
+pub const BARRAGE: u32 = 8;
+pub const WALKING: u32 = 9;
+pub const RAILCANNON: u32 = 10;
+pub const PIECES: usize = ORDNANCE.len();
+/// What a commander brings before they choose: what the vessel is issued.
+pub const ISSUED: [u32; 4] = [1, 2, 3, 4];
+
+/// The seconds from the throw to the beacon's lock, when a strike's own clock is already running.
+pub(crate) const LOCK: f64 = 1.39;
+/// How long a strike is told of once it is over: what it killed and hurt.
+const TOLD: f64 = 3.;
+const MINUTE: f64 = 60.;
+/// The Fletcher away to rearm, which fills every strike it flies.
+pub const REARM: f64 = 2.5 * MINUTE;
+
+/// How often a piece can be called.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Limit {
+    /// As often as its wait allows.
+    Wait(f64),
+    /// So many a mission, and a wait between them.
+    Uses(u32, f64),
+    /// So many passes and a wait between them, until the Fletcher rearms.
+    Passes(u32, f64),
+}
+
+/// The limit of a piece, by its number. The supplies and the Kinetic strike keep the opening's own.
+#[must_use]
+pub const fn limit(piece: u32) -> Limit {
+    match piece {
+        ARTILLERY => Limit::Passes(1, 0.),
+        STRAFE => Limit::Passes(4, 15.),
+        BEAM => Limit::Uses(3, 5. * MINUTE),
+        BARRAGE | WALKING => Limit::Wait(4. * MINUTE),
+        RAILCANNON => Limit::Wait(3. * MINUTE),
+        _ => Limit::Wait(8. * MINUTE),
+    }
+}
+
+/// How near and how far a piece is thrown, metres.
+pub(crate) const fn reach(piece: u32) -> [f64; 2] {
+    if matches!(piece, BEAM | BARRAGE | WALKING | RAILCANNON) { [9., 44.] } else { [4., 32.] }
+}
+
+/// Whether what a piece brings strikes where its beacon lies, so that it needs no room to stand there.
+pub(crate) const fn strikes(piece: u32) -> bool {
+    matches!(piece, ARTILLERY..=RAILCANNON)
+}
+
+/// What one commander has left of each piece.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Calls {
+    /// The four pieces they brought.
+    pub brought: [u32; 4],
+    /// When each may be called again, on the run's clock.
+    ready: [f64; PIECES],
+    used: [u32; PIECES],
+    /// When the Fletcher is back.
+    armed: f64,
+}
+
+impl Default for Calls {
+    fn default() -> Self {
+        Self { brought: ISSUED, ready: [0.; PIECES], used: [0; PIECES], armed: 0. }
+    }
+}
+
+impl Calls {
+    pub(crate) fn bringing(brought: [u32; 4]) -> Self {
+        Self { brought, ..Self::default() }
+    }
+
+    fn left(&self, piece: u32) -> Option<u32> {
+        let used = self.used[piece as usize - 1];
+        match limit(piece) {
+            Limit::Uses(most, _) | Limit::Passes(most, _) => Some(most - min(f64::from(most), f64::from(used)) as u32),
+            Limit::Wait(_) => None,
+        }
+    }
+
+    /// The seconds until a piece may be called, however many are left.
+    fn wait(&self, piece: u32, now: f64) -> f64 {
+        let own = self.ready[piece as usize - 1];
+        let until = if matches!(limit(piece), Limit::Passes(..)) && self.armed > own { self.armed } else { own };
+        if until - now > 1e-8 { until - now } else { 0. }
+    }
+
+    pub(crate) fn spend(&mut self, piece: u32, now: f64) {
+        let at = piece as usize - 1;
+        self.used[at] += 1;
+        let (Limit::Wait(wait) | Limit::Uses(_, wait) | Limit::Passes(_, wait)) = limit(piece);
+        self.ready[at] = now + wait;
+        // The jet goes to rearm by itself once nothing it was brought for is left.
+        let passes = |piece: &u32| matches!(limit(*piece), Limit::Passes(..)) && *piece > BOOST;
+        if passes(&piece) && self.brought.iter().filter(|piece| passes(piece)).all(|piece| self.left(*piece) == Some(0))
+        {
+            self.rearm(now);
+        }
+    }
+
+    /// Sends the jet away: both its strikes come back full.
+    fn rearm(&mut self, now: f64) {
+        self.armed = now + REARM;
+        for piece in [ARTILLERY, STRAFE] {
+            self.used[piece as usize - 1] = 0;
+            self.ready[piece as usize - 1] = 0.;
+        }
+    }
+}
+
+/// What is at work on the ground, whoever called it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Works {
+    pub strikes: Vec<Strike>,
+    pub(crate) fire: fire::Fire,
+    /// A blast's push on the player, over the ground, metres a second.
+    pub(crate) shove: [f64; 2],
+}
+
+/// One strike on its way or at work.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Strike {
+    pub piece: u32,
+    /// Seconds since its beacon left the hand.
+    pub age: f64,
+    pub at: [f64; 3],
+    /// The bearing it was thrown along.
+    pub yaw: f64,
+    /// Seeds what it does and what the page draws of it.
+    pub seed: u32,
+    /// The creatures it has hurt that still stand, by number, and how many it killed.
+    hurt: Vec<u32>,
+    killed: u32,
+    pub(crate) work: Work,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Work {
+    Artillery,
+    Strafe(alloc::boxed::Box<sky::Pass>),
+    Beam(alloc::boxed::Box<beam::Beam>),
+    Guns(guns::Salvo),
+}
+
+impl Run {
+    /// Whether the wrist offers the pieces the commander brought, rather than what a step of the opening does.
+    pub(crate) fn brings(&self) -> bool {
+        self.land.is_some() && self.stage.field_support
+    }
+
+    /// Whether a piece can be called now, as far as its own limits go.
+    pub(crate) fn offers_piece(&self, piece: u32) -> bool {
+        let calls = &self.support.calls;
+        // shortcut: no weapon lands on a mission's ground yet, until its pod does.
+        self.brings()
+            && piece != GATLING
+            && calls.brought.contains(&piece)
+            && calls.wait(piece, self.t) == 0.
+            && calls.left(piece) != Some(0)
+    }
+
+    /// Asks for a piece by its number. Asking for a strike the jet has none left of sends it to rearm.
+    pub(crate) fn call_piece(&mut self, piece: u32) {
+        if self.brings() && matches!(limit(piece), Limit::Passes(..)) && piece > BOOST {
+            let calls = &mut self.support.calls;
+            if calls.brought.contains(&piece) && calls.left(piece) == Some(0) && calls.armed <= self.t {
+                calls.rearm(self.t);
+                self.sound("equip");
+                return;
+            }
+        }
+        self.select_support(piece);
+    }
+
+    /// The beacon has locked: the piece starts its own work.
+    pub(crate) fn begin_piece(&mut self, piece: u32, x: f64, z: f64, age: f64) {
+        let seed = self.seed_piece();
+        let (yaw, at) = (self.player.yaw, [x, self.floor_under(x, z, 24.), z]);
+        let work = match piece {
+            ARTILLERY => Work::Artillery,
+            STRAFE => Work::Strafe(alloc::boxed::Box::new(self.strafe_pass(at, yaw, seed))),
+            BEAM => Work::Beam(alloc::boxed::Box::new(beam::Beam::over(at))),
+            _ => Work::Guns(guns::Salvo::planned(piece, at, yaw, seed)),
+        };
+        self.works.strikes.push(Strike { piece, age, at, yaw, seed, hurt: Vec::new(), killed: 0, work });
+    }
+
+    fn seed_piece(&mut self) -> u32 {
+        let mut random = Random { state: self.scatter.state ^ (libm::round(self.t * 1000.) as u32) };
+        random.draw();
+        random.state
+    }
+
+    /// One tick of everything at work.
+    pub(crate) fn advance_works(&mut self, dt: f64) {
+        if self.land.is_none() {
+            return;
+        }
+        for mut strike in core::mem::take(&mut self.works.strikes) {
+            strike.age += dt;
+            let stood: Vec<(u32, f64)> = self.host.iter().map(|foe| (foe.id, foe.hp)).collect();
+            let on = match &mut strike.work {
+                Work::Artillery => self.artillery(strike.age, dt, strike.at),
+                Work::Strafe(pass) => self.strafe(pass, strike.age, dt),
+                Work::Beam(beam) => self.beam(beam, strike.age, dt),
+                Work::Guns(salvo) => self.salvo(salvo, strike.piece, strike.age),
+            };
+            for (foe, (id, hp)) in self.host.iter().zip(stood) {
+                if foe.id == id && foe.hp < hp && hp > 0. {
+                    strike.hurt.retain(|one| *one != id);
+                    if foe.hp <= 0. {
+                        strike.killed += 1;
+                    } else {
+                        strike.hurt.push(id);
+                    }
+                }
+            }
+            if on {
+                self.works.strikes.push(strike);
+            }
+        }
+        self.burn_ground(dt);
+        self.shoved(dt);
+    }
+
+    /// The wrist's own words for the pieces brought, and what is at work, while there is any of it to tell.
+    pub(crate) fn write_works(&self, out: &mut Writer<'_>) {
+        if !self.brings() {
+            return;
+        }
+        let calls = &self.support.calls;
+        out.open("brought", "[");
+        for piece in calls.brought {
+            let kept = !matches!(piece, GATLING..=BOOST) || piece == GATLING;
+            out.open("", "{");
+            out.whole("slot", piece);
+            out.text("id", ORDNANCE[piece as usize - 1].id);
+            out.flag("ready", self.can_select(piece));
+            out.number("wait", if kept { calls.wait(piece, self.t) } else { self.cooldowns()[piece as usize - 1] });
+            if let Some(left) = calls.left(piece).filter(|_| kept) {
+                out.whole("left", left);
+            }
+            if matches!(limit(piece), Limit::Passes(..)) && kept {
+                out.flag("away", calls.armed > self.t);
+            }
+            out.close("}");
+        }
+        out.close("]");
+        out.open("works", "[");
+        for strike in &self.works.strikes {
+            out.open("", "{");
+            out.whole("slot", strike.piece);
+            out.number("age", strike.age);
+            for (key, value) in ["x", "y", "z"].into_iter().zip(strike.at) {
+                out.number(key, value);
+            }
+            out.number("yaw", strike.yaw);
+            out.whole("seed", strike.seed);
+            out.whole("killed", strike.killed);
+            out.whole("hurt", strike.hurt.len() as u32);
+            match &strike.work {
+                Work::Artillery => {}
+                Work::Strafe(pass) => pass.write(out, strike.age),
+                Work::Beam(beam) => beam.write(out),
+                Work::Guns(salvo) => salvo.write(out),
+            }
+            out.close("}");
+        }
+        out.close("]");
+        self.works.fire.write(out);
+    }
+
+    /// The beacon's hand is free again once a piece has taken over from it.
+    pub(crate) fn handed_over(&mut self) {
+        self.thrown = None;
+        self.ordnance = Wrist::Spent;
+    }
+}
