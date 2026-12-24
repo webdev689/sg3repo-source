@@ -36,7 +36,8 @@ matching rule to each part. A named exception covers only that use.
   person use the registered pixel layers for hands, weapon, wheel grip and wrist. The gesture and item state
   agree in both views. For new long-gun Ready poses follow Ready Standard v1, Sanguine C, at 192 × 108 with
   both long edges converging on (96, 54). Keep approved poses, aimed sights and the reticle independent.
-  [[Weapon Perspective]] says how a held weapon and its shot line up in both views.
+  [[Weapon Perspective]] says how a held weapon and its shot line up in both views, and
+  [[How a Gun Is Drawn in Code]] how one made in code gets its detail.
 - **Off the body.** Model a thrown grenade, deployed beacon, mounted gun or physical weapon lying on a rack
   or on the ground. The floating pickup symbol above a carrier may use a billboard. The inventory uses its
   own side view. Each representation comes from the same item.

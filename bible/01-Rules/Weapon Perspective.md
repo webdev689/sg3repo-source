@@ -114,5 +114,6 @@ The pages do all of it. The game has these left, for when the ordnance goes in
 - **The tilt.** Every soldier's gun stays level wherever they aim. Whether they should all tilt is the owner's to say
   ([[What the Flamethrower Still Needs Settled]]).
 
-Links: [[How the World Is Drawn]], [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
-[[The Lobber Is an Ordnance Weapon, in Full Detail]], [[The Armed Soldier Stays, for Other Players to See]]
+Links: [[How the World Is Drawn]], [[How a Gun Is Drawn in Code]],
+[[The Flamethrower Is an Ordnance Weapon, in Full Detail]], [[The Lobber Is an Ordnance Weapon, in Full Detail]],
+[[The Armed Soldier Stays, for Other Players to See]]
