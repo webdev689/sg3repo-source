@@ -48,6 +48,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Enemies come in six ranks, and soldiers are Light, Heavy or Scout** ([[The Enemies]]): the relay battle is a horde
   of 128, every shot is warned of by a line, a soldier who is reached draws his Honorblade, and no two gunned down in a
   row fall the same way.
+- **People, soldiers and the Lattice cast real shadows**, ChatGPT's, from the sun outdoors and in Sol Court, and from
+  the lamps in the wreck and on the bridge ([[GPU Drawing]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand

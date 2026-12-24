@@ -56,30 +56,34 @@ const pad = -101;
 function drawn(x: number, z: number, paint: (g: Frame['g'], e: Host) => void) {
   const decks: number[] = [];
   const corners: Point[] = [];
+  const contacts: Parameters<Frame['g']['contact']>[] = [];
   const g = {
     cam: { x, y: 1.6, z: z + 8, yaw: 0, pitch: 0 },
     dirty() {},
+    cast() {},
+    contact: (...args: Parameters<Frame['g']['contact']>) => contacts.push(args),
     sprite: (...[, , , , , , deck]: Parameters<Frame['g']['sprite']>) => decks.push(deck!),
     tile: (...[, a, b, c, d]: Parameters<Frame['g']['tile']>) => corners.push(a, b, c, d),
   } as unknown as Frame['g'];
   const run = { t: 5, step: 'siege', ramps: [], craters: [pit] } as unknown as Run;
   setFrame({ run, prefs: {}, profile: {}, g, screen: REF_SCREEN } as unknown as Frame);
   paint(g, { id: 1, kind: 'soldier', x, z, hp: 0, age: 3, hurt: 0, fall: 'chest', status: 'idle' } as unknown as Host);
-  return { decks, corners };
+  return { decks, corners, contacts };
 }
+
+const rifle = {
+  class: 'light',
+  facing: 0,
+  aim: [0, 1, 0],
+  tracer: [0, 1, 0],
+  fired: null,
+} as unknown as Host['rifle'];
 
 /** The highest a mark of blood is laid over the ground, from `scene/spatter.ts`: a footprint's. */
 const blood = 0.026 + 0.009;
 const padTop = 0.118;
 
 test('a soldier lies over the blood and over all the ground his picture covers, whole or beside a crater', () => {
-  const rifle = {
-    class: 'light',
-    facing: 0,
-    aim: [0, 1, 0],
-    tracer: [0, 1, 0],
-    fired: null,
-  } as unknown as Host['rifle'];
   const gun = rifle!;
   for (const [x, z, ground] of [
     [20, -120, 0],
@@ -95,10 +99,20 @@ test('a soldier lies over the blood and over all the ground his picture covers, 
   }
 });
 
-test('his shadow follows the ground into a crater', () => {
-  const { corners } = drawn(pit.x, pit.z - 1.4, (g, e) => drawAftermath(g, e, -0.1, 0, true));
-  assert.ok(corners.length > 0);
-  for (const [x, y, z] of corners) assert.ok(Math.abs(y + depthOf([pit], x, z) - 0.018) < 1e-9, `${y} at ${x}, ${z}`);
+test('his contact shadow follows the ground into a crater, whole or fallen, and lies flat on level ground', () => {
+  for (const [z, uneven] of [
+    [pit.z - 1.4, true],
+    [pit.z - 9, false],
+  ] as const)
+    for (const paint of [
+      (g: Frame['g'], e: Host) => drawAftermath(g, e, -0.1, 0, true),
+      (g: Frame['g'], e: Host) => drawSoldier(g, { ...e, hp: 3 }, rifle!, 5, -0.082, true),
+    ]) {
+      const [[x, y, at, , , , , rise]] = drawn(pit.x, z, paint).contacts as [Parameters<Frame['g']['contact']>];
+      assert.equal(y, 0.018);
+      assert.equal(!!rise, uneven);
+      if (rise) assert.equal(rise(x, at), -depthOf([pit], x, at));
+    }
 });
 
 test("a mark laid across the pad's lip lies on the pad, on its steps and on the ground beside it", () => {

@@ -40,19 +40,73 @@ test('A conversation starts on its own clock and the shadow follows the same pos
   const cards = sprites(city, 128, 128);
   const cam = lens([0, 1.6, 3], 0, 0, 0, 1);
   function frames(t: number, start?: number) {
-    const { data } = cards(cam, t, new Map(), start === undefined ? '' : 'envoy', [], 16 / 9, start);
-    const drawn = [];
-    for (let k = 0; k < data.length; k += 12 * 6) {
-      const material = data[k + 11];
-      if (material === 14 || material === 18) drawn.push(data[k + 9]! * 128);
-    }
-    return drawn;
+    const { data, cut, solid, shadow } = cards(
+      cam,
+      t,
+      new Map(),
+      start === undefined ? '' : 'envoy',
+      [],
+      16 / 9,
+      start,
+    );
+    assert.equal(solid - cut, 6);
+    assert.equal(shadow - solid, 6);
+    assert.equal(data[cut * 12 + 11], 14);
+    assert.equal(data[solid * 12 + 11], 15);
+    // The caster is the body range, the contact samples that pose's last strip.
+    return [data[cut * 12 + 9]! * 128, data[solid * 12 + 7]];
   }
   assert.deepEqual(frames(77.75), [72, 72]);
   assert.deepEqual(frames(77.75, 77.75), [32, 32]);
   assert.deepEqual(frames(79, 77.75), [34, 34]);
   assert.deepEqual(frames(79.25), [72, 72]);
   assert.deepEqual(frames(79.5, 79.5), [32, 32]);
+});
+
+test('the sun pivot stays fixed around a resident as the camera turns or moves ahead of them', () => {
+  const city = {
+    flora: [],
+    movers: [],
+    glows: [],
+    cutData: cuts,
+    people: [{ id: 'reader', outfit: 0, track: [[2, -5, 0, 'idle', 0]] }],
+  } as unknown as City;
+  const cards = sprites(city, 128, 128);
+  for (let i = 0; i < 8; i++) {
+    const theta = (i * Math.PI) / 4;
+    const cam = lens([2 + Math.sin(theta) * 3, 1.6, -5 + Math.cos(theta) * 3], 0, 0, 0, 1);
+    const { data, cut, solid, shadow } = cards(cam, 80, new Map(), '');
+    assert.equal(solid - cut, 6);
+    assert.equal(shadow - solid, 6);
+    for (let vertex = cut; vertex < solid; vertex++) {
+      const start = vertex * 12;
+      // How far along the card the light finds each corner from the feet.
+      const [x, , z, toX, pivot, toZ] = data.subarray(start, start + 6) as unknown as number[];
+      const local = x! * toZ! - z! * toX! - pivot!;
+      const expected = (data[start + 9]! * 128 - (-i & 7) * 4) * (1.72 / 60);
+      assert.ok(Math.abs(local - expected) < 1e-6);
+    }
+  }
+});
+
+test('the arrival uses the forming body as its caster and fades its own contact in layer zero', () => {
+  const city = { flora: [], movers: [], glows: [], people: [] } as unknown as City;
+  const cards = sprites(city, 1, 1);
+  const cam = lens([2, 1.6, 0], 0, 0, 0, 1);
+  for (const formed of [0, 0.5, 1]) {
+    cam.figure = { at: [2, 0.032, -3], formed, energy: 1, portrait: {} as OffscreenCanvas };
+    const { data, cut, solid, shadow } = cards(cam, 53, new Map(), '');
+    assert.equal(solid - cut, 6);
+    assert.equal(shadow - solid, 6);
+    assert.equal(data[cut * 12 + 11], 25);
+    // Its feet stand two metres along a card that faces down z.
+    assert.deepEqual([...data.subarray(cut * 12 + 4, cut * 12 + 6)], [2, 1]);
+    assert.deepEqual([...data.subarray(solid * 12 + 3, solid * 12 + 9)], [0, 48, 0, formed, 24, 63]);
+  }
+  delete cam.figure;
+  const empty = cards(cam, 57, new Map(), '');
+  assert.equal(empty.cut, empty.solid);
+  assert.equal(empty.solid, empty.shadow);
 });
 
 const stage = process.env.STARGRIM_REFERENCE;
@@ -85,6 +139,7 @@ if (stage)
           const t = (((i % count) + 0.5) * period) / count;
           const pose = residentFrame(cutData, outfit, action, Math.floor(i / count), t);
           assert.equal(pose, list[i], label);
+          let boots = 0;
           for (let layer = 0; layer < 6; layer++) {
             const sample = poses.readUInt16LE(pose * 12 + layer * 2);
             if (layer === 0) assert.ok(sample, label);
@@ -94,13 +149,19 @@ if (stage)
             const w = samples[offset + 3]!,
               h = samples[offset + 4]!;
             assert.ok(w && h && (packed & 4095) + w <= width && (packed >> 12) + h <= height, label);
+            const pivotY = samples[offset + 6]! - 8;
+            if (pivotY <= h + 1) {
+              assert.ok(h >= 2 && Math.abs(pivotY - h) <= 1, label);
+              boots++;
+            }
           }
+          assert.equal(boots, 1, label);
         }
       }
     }
   });
 
-test('adjacent speaking strips and shadows keep their full UV spans and their own safe sampling rows', () => {
+test('adjacent speaking strips keep their full UV spans and their own safe sampling rows', () => {
   // A six-row face and a one-row collar meet at the same physical seam,
   // but their two source rectangles are separated by transparent space.
   const city = {
@@ -121,7 +182,7 @@ test('adjacent speaking strips and shadows keep their full UV spans and their ow
   const found = [];
   for (let start = 0; start < data.length; start += 72) {
     const material = data[start + 11];
-    if (material !== 14 && material !== 18) continue;
+    if (material !== 14) continue;
     const [left, first, last]: readonly [number, number, number] =
       found.length % 2 ? ([8, 12, 13] as const) : ([3, 2, 8] as const);
     found.push(material);
@@ -134,5 +195,5 @@ test('adjacent speaking strips and shadows keep their full UV spans and their ow
     }
     assert.deepEqual([Math.min(...rows), Math.max(...rows)], [first, last]);
   }
-  assert.deepEqual(found, [14, 14, 18, 18]);
+  assert.deepEqual(found, [14, 14]);
 });

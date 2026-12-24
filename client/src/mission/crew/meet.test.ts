@@ -5,6 +5,15 @@ import { basis, project } from '../render/geometry.ts';
 import { bridgeView } from '../scene/boarding.ts';
 import type { Pen } from './pen.ts';
 
+globalThis.OffscreenCanvas = class {
+  readonly getContext = () => ({
+    canvas: this,
+    createLinearGradient: () => ({ addColorStop() {} }),
+    drawImage() {},
+    fillRect() {},
+  });
+} as unknown as typeof OffscreenCanvas;
+
 // Use the real projection and cast, recording the two rig surfaces instead of allocating a GPU.
 registerHooks({
   resolve(specifier, context, next) {
@@ -12,7 +21,9 @@ registerHooks({
       specifier === './body.ts'
         ? 'export const actor=()=>(look,clip,index,direction)=>({look,clip,index,direction})'
         : specifier === './atlas.ts'
-          ? 'export const rig={timing:{idle:{frames:1,ms:1000},walk:{frames:12,ms:80,travelPx:36},salute:{frames:16,ms:90}}}'
+          ? 'const poses=Array(16).fill(Array(8).fill({limbs:[]}));' +
+            'export const rig={timing:{idle:{frames:1,ms:1000},walk:{frames:12,ms:80,travelPx:36},salute:{frames:16,ms:90}},' +
+            'bones:{idle:poses,walk:poses,salute:poses}}'
           : specifier === './silhouette.ts'
             ? 'export const silhouette=()=>({hidden:true})'
             : specifier === './even.ts'
@@ -58,7 +69,9 @@ test('the recruit stays on their mark through the editor when an ultrawide view 
     scale: blank,
     createRadialGradient: () => ({ addColorStop: blank }),
     fillRect: blank,
-    drawImage: (cell: object) => frames.push({ x, ...cell }),
+    transform: blank,
+    // A shadow is drawn before each of them, on a canvas of its own.
+    drawImage: (cell: object) => 'getContext' in cell || frames.push({ x, ...cell }),
   } as unknown as Pen;
   for (const preview of [false, true]) {
     const camera = bridgeView(preview ? 'portrait' : 'arrival', 6.2, false);
