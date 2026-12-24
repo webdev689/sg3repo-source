@@ -3,10 +3,10 @@ type: decision
 date: 2026-12-23
 status: in force
 ---
-# Strike Is the Fletcher's, and Goes Into the Game in Full Detail
+# The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail
 
-After playing Strike on its private page, and asked whether a round from orbit, the Fletcher's bomb or both should
-bring it:
+After playing the Artillery Strike on its private page, and asked whether a round from orbit, the Fletcher's bomb or
+both should bring it:
 
 > "Bro you're killing it haha. This is amazing"
 
@@ -15,12 +15,13 @@ bring it:
 
 ## What it settles
 
-- The Fletcher drops Strike. It is the game's own Fletcher, used again.
-- Strike goes into the game with every detail its page has. Nothing on the page is left behind as a prototype's.
+- The Fletcher drops the Artillery Strike. It is the game's own Fletcher, used again.
+- The Artillery Strike goes into the game with every detail its page has. Nothing on the page is left behind as a
+  prototype's.
 
 ## Every detail, moment by moment
 
-This is the list to check the game's Strike against when it goes in. Times are from letting go of the throw.
+This is the list to check the game's Artillery Strike against when it goes in. Times are from letting go of the throw.
 
 | Moment | What the player sees | What the player hears |
 | --- | --- | --- |
@@ -42,12 +43,12 @@ Each is the owner's to change.
 
 | Call | Value |
 | --- | --- |
-| The size, harm and timing | As the page has them, and as [[Airstrikes Are Developed Next, Starting With Strike]] lists them |
+| The size, harm and timing | As the page has them, and as [[Airstrikes Are Developed Next, Starting With the Artillery Strike]] lists them |
 | The reference | The page as it stands on 23 December without the round from orbit, its source beside it |
 | The Fletcher's sound | The game's own flyby recording, in place of the engine noise the page first made |
 | When it goes in | With the rest, once the ordnance is developed ([[Each Ordnance Is Developed Before Any Is Integrated]]) |
 
-What the game has of this already and what has to be built is in [[What Strike Still Needs Settled]].
+What the game has of this already and what has to be built is in [[What the Artillery Strike Still Needs Settled]].
 
-Links: [[Airstrikes Are Developed Next, Starting With Strike]],
-[[Each Ordnance Is Developed Before Any Is Integrated]], [[What Strike Still Needs Settled]]
+Links: [[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
+[[Each Ordnance Is Developed Before Any Is Integrated]], [[What the Artillery Strike Still Needs Settled]]

@@ -6,6 +6,7 @@
 use crate::maths::min;
 use crate::parts::Action;
 use crate::pursuit::Pursuit;
+use crate::pursuit::raider::Raider;
 use crate::repairs::Carried;
 use crate::run::Run;
 use crate::tables::{Gun, Step};
@@ -20,7 +21,7 @@ pub(crate) const TOOL: [f64; 2] = [0., -102.7];
 const PANTHER: [f64; 2] = [39.2, -103.6];
 const NOSE: f64 = 0.24;
 /// What the fight left of its hull.
-const LEFT: f64 = 12.;
+const LEFT: f64 = 0.12;
 /// The recruits, and the post each takes while the player works: the driver, the one who mends, and the lookout.
 const RECRUITS: [(&str, [f64; 2]); 3] = [("Kovac", [36.2, -108.4]), ("Adair", [35.4, -99.2]), ("Moss", [31.6, -104.6])];
 
@@ -78,7 +79,7 @@ impl Run {
         }
         let id = self.field(Frame::Panther, None, [PANTHER[0], 0., PANTHER[1]], NOSE);
         if let Some(car) = self.car(id) {
-            car.hp = LEFT;
+            car.hp = car.frame.hull() * LEFT;
             car.running = false;
             (car.turret.yaw, car.turret.pitch) = (NOSE + 0.9, -0.2);
         }
@@ -112,7 +113,7 @@ impl Run {
                 });
                 self.player.hp = 100.;
                 if let Some(car) = ride.and_then(|id| self.car(id)) {
-                    car.hp = 100.;
+                    car.hp = car.frame.hull();
                 }
                 self.sound("engineFails");
                 self.com("Patch blew! We’re losing power!".into(), 3.2, "Adair");
@@ -271,9 +272,13 @@ impl Run {
             }
             self.com("Drop frame, right behind us. That’s a Meerkat.".into(), 2.8, "Moss");
         }
-        // It lays its first shot as this is said, and its breech opens for the first time as it ends.
+        // It lays its first shot as this is said, and the lookout calls the moment its breech first opens.
         if at(6.4) {
             self.venn("Wait for it to fire. Its breech opens to load. Hit it then.", 5.4);
+        }
+        let mut chasing = self.pursuit.iter_mut().flat_map(|chase| &mut chase.raiders);
+        if chasing.any(Raider::first_opening) {
+            self.com("Breech open! Hit it now!".into(), 2.6, "Moss");
         }
         let Some(tank) = self.tank().copied() else { return };
         let share = tank.hp / tank.frame.hull();

@@ -52,10 +52,11 @@ Each is the owner's to change.
 | The recruits are Kovac, who drives, Adair, who mends, and Moss, the lookout. Enemies do not aim at them, so none can be lost in the yard | The yard |
 | The turret is seen from outside, over the roof. Aiming brings the view closer. The hull is the player's health, and Adair patches it to 72% after a few seconds without a hit | The chase |
 | Panthers come one, then two, then three. Each one's gun glows before it fires, and enough hits spoil the burst. Low shots, at the wheels, bite deeper. One that waits too long rams. They join from out of sight, drive round a wreck, and shoulder each other off | The chase |
+| The turret fires 24 rounds, three and a half seconds, before it locks, and a Panther close behind falls to 20 that hit. It was 11 rounds and 12, until a playtester found that it overheats "a bit quick" and that "cars die way too fast" | The chase and the tank |
 | A pack left alive brings the next after 48 seconds. A player who has not fired by 21 seconds is told to | The chase |
 | Fires and wrecked haulers line the road, so the war is seen to go on past the chase | The chase |
-| The patch on the engine blows, the Panther slows, and the Meerkat comes down in its drop frame. Its armour shuts between shots: hits on the turret spoil its aim, and its breech stands open after each shot. It calls two Panthers in | The tank |
-| The Meerkat is the Cannon type. Its hull takes 560 points, where a Panther's takes 100. Its shell takes 9 from the ride, and four or so hits on the turret spoil its aim | The tank |
+| The patch on the engine blows, the Panther slows, and the Meerkat comes down in its drop frame. Its armour shuts between shots: hits on the turret spoil its aim, and its breech stands open after each shot. Venn says so as it lays its first, and Moss calls the first opening, as the same playtester was unsure of it. It calls two Panthers in | The tank |
+| The Meerkat is the Cannon type. Its hull takes 680 points, where a Panther's takes 165. Its shell takes 9 from the ride, and four or so hits on the turret spoil its aim | The tank |
 | The fights are set so that a player who hits with half their shots wins in the normal game, and with a quarter in the story. A test holds both | The chase and the tank |
 | A defeat on the road shows the Panther go up in flames | The chase and the tank |
 | The film is 52 seconds, can be skipped, and holds each shot still under reduced motion | The film |

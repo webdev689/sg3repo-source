@@ -2,12 +2,12 @@
 type: question
 status: open
 ---
-# What Strafe Still Needs Settled
+# What the Strafing Run Still Needs Settled
 
-**How often can Strafe be called, and what does it do to the tougher enemies?**
+**How often can the Strafing Run be called, and what does it do to the tougher enemies?**
 
-The owner settled what it is and its name ([[Strafe Is the Second Airstrike, a Rapid Gun Run]], which lists every
-detail). These wait until the ordnance is developed, when the owner talks integration through
+The owner settled what it is and its name ([[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]], which lists
+every detail). These wait until the ordnance is developed, when the owner talks integration through
 ([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
 - **How many times it can be called** in a mission, and the wait between. The page has no limit and waits 6 seconds.
@@ -27,13 +27,13 @@ detail). These wait until the ordnance is developed, when the owner talks integr
 ## What has to be built
 
 - **The gun run anywhere.** Today's pass is fixed: its line, its 60 impacts and its targets are written out ahead of
-  time. Strafe needs the Fletcher on any line over any ground, higher over a hill or a tower.
+  time. The Strafing Run needs the Fletcher on any line over any ground, higher over a hill or a tower.
 - **Rounds that fly, in the rules.** Up to 18 are in the air at once, and each stops at the first thing it meets. The
   page and the room must agree to the bit ([[The Rules Agree to the Bit]]).
 - **Its scars.** The rules keep 24 craters at most, and one run digs over a hundred small holes. They need to be kept as
   one torn line, or fewer and wider.
 - **Marks on the ground** that glow, cool and stay, over any ground: the page keeps them in one map of the whole place.
 - **The lane**, laid over the ground's own shape, which fills and empties.
-- **What Strike needs too**: soft dust and smoke, broken pieces and creatures knocked back
-  ([[What Strike Still Needs Settled]]).
+- **What the Artillery Strike needs too**: soft dust and smoke, broken pieces and creatures knocked back
+  ([[What the Artillery Strike Still Needs Settled]]).
 - **Its cost on a phone**, measured with `?perf` on a real one ([[Performance]]). The page has not been timed on one.
