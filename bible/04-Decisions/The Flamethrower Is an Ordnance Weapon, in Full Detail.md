@@ -22,6 +22,10 @@ And of that pass:
 > "the fire doesnt come out correct perspectively, and the fire appears over the barrel. Also needs a better inventory
 > sprite and 3rd person intergration"
 
+And of the fire once it was redrawn:
+
+> "like the flame comes out offset to the right"
+
 ## What it settles
 
 - The Flamethrower is an ordnance weapon, as the Gatling is, and is developed now.
@@ -29,7 +33,7 @@ And of that pass:
   ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
 - In the hand it is drawn in the same perspective as every other long gun: Ready Standard v1, every long edge running
   to (96, 54) ([[How the World Is Drawn]]). The first picture's edges met at (76, 42).
-- Its fire keeps that perspective too, and never shows over the barrel.
+- Its fire keeps that perspective too, never shows over the barrel, and leaves down the middle of it.
 - It has an inventory picture of its own, better than the first, which was the model shrunk.
 - It is drawn in third person as well as in the hand, for the other players to see
   ([[The Armed Soldier Stays, for Other Players to See]]).
@@ -77,6 +81,7 @@ Each is the owner's to change. They are what the Flamethrower's private page on 
 | The player | 9 a second while alight, plus the fire they stand in |
 | Buildings | They hold. Fire scorches them and does not break them |
 | The view | The game's own: 103 degrees across, and closer by the step a gun without a scope gives. Firing lifts it two pixels at most, the Gatling's limit, and with the shaking turned down it holds still |
+| The gun on the screen | As high as the screen, so the barrel, the fire and the reticle share one line on every shape of screen. The fuel is sent up a little to come down on the reticle, and its first metres are drawn on the barrel's line |
 | The display | The game's weapon panel, rails, keys and three typefaces, and the Gatling's reticle, which opens as the gun burns |
 | Against the Gatling | The Gatling kills one at a time, far off. The Flamethrower kills a crowd, close up, and keeps burning the ground they have to cross |
 | Its look | The Gatling's hands and metal, aimed as well as at rest in the Ready Standard's perspective, one-pixel edge lines and a dark outline as the Foundry guns have, the game's pixel grid, and the fire drawn as pixel fire in the world, hidden by what stands in front of it |

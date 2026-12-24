@@ -43,6 +43,10 @@ owner talks integration through ([[Each Ordnance Is Developed Before Any Is Inte
   Gatling does not have. `tools/stargrim/derive_travel.py` still has to draw him jumping, sliding, and with it slung on
   his back: the page keeps the plain carry for those. The Ordnance Pack goes beside the Boost Pack in
   `client/src/mission/crew/rack.ts`.
+- **The barrel's line on a squarer screen.** On a screen narrower than 16∶9 the game stands a gun at the hip on the
+  bottom edge (`ironView` in `client/src/mission/arms/kick.ts`), so its barrel points below the reticle. A rifle's shot
+  does not show it, but a jet of fire does: it leaves to the right of the barrel. The Flamethrower has to stand so that
+  (96, 54) is the reticle.
 - **Its two inventory pictures**, from `model/icon/`, in the armory's sheet with the other guns'.
 - **Burnt enemies**: the blackening, the glowing cracks and the ash.
 - **Its sounds**: sixteen, cut from CC0 Freesound recordings and the game's own. The roar and the fire on the ground are
