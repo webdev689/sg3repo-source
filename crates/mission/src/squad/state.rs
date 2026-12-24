@@ -62,7 +62,7 @@ impl Run {
         squad.write_aid(out, self);
         out.open("mates", "[");
         for mate in &squad.mates {
-            mate.write(out, self.t);
+            mate.write(out, self.t, squad.held_for(self.seat, mate.slot, self.t));
         }
         out.close("]");
         out.close("}");
@@ -93,7 +93,7 @@ fn write_fall(out: &mut Writer<'_>, fall: Option<&Recovery<u32>>) {
 
 impl Mate {
     /// They as the page draws and lists them, their body and gun by the names the player's own go by.
-    fn write(&self, out: &mut Writer<'_>, t: f64) {
+    fn write(&self, out: &mut Writer<'_>, t: f64, held: Option<f64>) {
         out.open("", "{");
         out.whole("slot", self.slot);
         let me = &self.body;
@@ -130,12 +130,19 @@ impl Mate {
         out.whole("patches", self.patches);
         out.whole("kills", self.kills);
         out.flag("out", self.out);
+        // In a Company, how long another commander waits before they may take them over in Last Stand.
+        if let Some(held) = held.filter(|&held| held > 0.) {
+            out.number("held", held);
+        }
         match self.trace {
             Some(trace) => trace.write(out),
             None => out.null("trace"),
         }
-        // What moves them next tick is part of what the page and a room must agree on.
-        self.mind.write(out);
+        match &self.own {
+            Some(own) => own.write(out, t),
+            // What moves them next tick is part of what the page and a room must agree on.
+            None => self.mind.write(out),
+        }
         out.close("}");
     }
 }

@@ -17,12 +17,15 @@ use rules::recovery::Recovery;
 
 mod aid;
 mod arms;
+mod company;
 mod mind;
 mod state;
 
+pub use company::{Commander, Manifest, Place, SEATS, Whom, Word};
 pub use state::Kits;
 
-use aid::Aid;
+use aid::Hand;
+use company::{Company, Own};
 pub(crate) use mind::LADEN;
 use mind::Mind;
 
@@ -89,6 +92,8 @@ pub(crate) struct Mate {
     mind: Mind,
     /// They were in the circle when the way out went.
     out: bool,
+    /// What another commander has besides, whose own soldier this is.
+    own: Option<Box<Own>>,
 }
 
 impl Mate {
@@ -112,6 +117,7 @@ impl Mate {
             trace: None,
             mind: Mind::new(slot),
             out: false,
+            own: None,
         }
     }
 
@@ -121,6 +127,14 @@ impl Mate {
 
     const fn at(&self) -> [f64; 2] {
         [self.body.x, self.body.z]
+    }
+
+    /// Whoever had the soldier lets them go, or has them back: nothing they were about goes on.
+    fn change_hands(&mut self) {
+        (self.order, self.errand, self.trace) = (Order::Follow, None, None);
+        (self.action, self.act, self.aim, self.sprint) = (Action::Idle, 0., 0., false);
+        self.rounds = self.rounds.min(self.kit.arms().mag);
+        self.mind = Mind::new(self.slot);
     }
 }
 
@@ -142,16 +156,22 @@ pub struct Squad {
     fresh: f64,
     /// They were in the circle when the way out went.
     out: bool,
+    /// Whose roster each is of, by pad: a commander's seat.
+    owners: [usize; MOST + 1],
+    /// What several commanders on one mission have besides.
+    company: Option<Company>,
     /// Revives the squad has left, and how many the mission gave.
     charges: u32,
     given: u32,
     /// Who stands in the player's place, and whose shot is being worked out, by their place in `mates`.
     stand_in: Option<usize>,
     acting: Option<usize>,
-    aid: Aid,
+    /// What each player's hands are about, and whether E must be let go before it does more, by pad.
+    hands: [Option<Hand>; MOST + 1],
+    spent: [bool; MOST + 1],
     said: Option<Line>,
-    /// The way the player last walked, radians, which the others keep behind.
-    heading: f64,
+    /// The way each last walked, radians, by pad, which those they lead keep about.
+    heading: [f64; MOST + 1],
     /// Until when they shoot at whatever they see, not only at what comes at them.
     hot: f64,
     random: Random,
@@ -216,13 +236,16 @@ impl Run {
             down: None,
             fresh: 0.,
             out: false,
+            owners: [0; MOST + 1],
+            company: None,
             charges,
             given: charges,
             stand_in: None,
             acting: None,
-            aid: Aid::default(),
+            hands: [None; MOST + 1],
+            spent: [false; MOST + 1],
             said: None,
-            heading: me.yaw,
+            heading: [me.yaw; MOST + 1],
             hot: 0.,
             random: Random { state: self.random.state ^ 0x51ed_270b },
         }));
@@ -306,16 +329,16 @@ impl Run {
 
     /// The way round to whoever of the squad an enemy is after, from near them.
     pub(crate) fn way_to_prey(&self, x: f64, z: f64) -> Option<(f64, f64)> {
-        let pad = |squad: &Squad| squad.stand_in.map_or(squad.me, |at| squad.mates[at].slot);
+        let pad = |squad: &Squad| self.double().map_or(squad.me, |at| squad.mates[at].slot);
         let [tx, tz] = self.land.as_ref()?.way_to(self.squad.as_deref().map_or(0, pad), [x, z])?;
         let span = max(0.001, apart([x, z], [tx, tz]));
         Some(((tx - x) / span, (tz - z) / span))
     }
 
-    /// Where a squadmate fired from this tick, if one did.
-    pub(crate) fn mates_shot(&self) -> Option<[f64; 2]> {
-        let mut mates = self.squad.iter().flat_map(|squad| &squad.mates);
-        mates.find(|mate| mate.trace.is_some_and(|shot| shot.born >= self.t)).map(Mate::at)
+    /// Where squadmates fired from this tick.
+    fn mates_shots(&self) -> impl Iterator<Item = [f64; 2]> {
+        let fired = |mate: &&Mate| mate.trace.is_some_and(|shot| shot.born >= self.t);
+        self.squad.iter().flat_map(|squad| &squad.mates).filter(fired).map(Mate::at)
     }
 
     /// Which soldier an enemy goes for: the one it was after, unless another is a good deal nearer. It never turns in
@@ -347,9 +370,12 @@ impl Run {
     /// Puts whoever has this pad in the player's place, until `stand_back`. The player stands in their own.
     pub(crate) fn stand_in(&mut self, slot: u32) {
         let Some(squad) = &mut self.squad else { return };
-        if let Some(at) = squad.mates.iter().position(|mate| mate.slot == slot && mate.up()) {
+        let Some(at) = squad.mates.iter().position(|mate| mate.slot == slot && mate.up()) else { return };
+        squad.stand_in = Some(at);
+        if !self.trade_in(at)
+            && let Some(squad) = &mut self.squad
+        {
             core::mem::swap(&mut self.player, &mut squad.mates[at].body);
-            squad.stand_in = Some(at);
         }
     }
 
@@ -357,22 +383,31 @@ impl Run {
     pub(crate) fn stand_back(&mut self) {
         let Some(squad) = &mut self.squad else { return };
         let Some(at) = squad.stand_in.take() else { return };
+        if squad.mates[at].own.is_some() {
+            return self.trade_back(at);
+        }
         core::mem::swap(&mut self.player, &mut squad.mates[at].body);
         if squad.mates[at].body.hp <= 0. {
             self.drop_mate(at);
         }
     }
 
+    /// The squadmate who stands in the player's place, unless it is a commander, who is the player meanwhile.
+    fn double(&self) -> Option<usize> {
+        let squad = self.squad.as_ref()?;
+        squad.stand_in.filter(|&at| squad.mates[at].own.is_none())
+    }
+
     /// Where the player hears from, whoever stands in their place.
     pub(crate) fn listener(&self) -> &Player {
-        let own = self.squad.as_ref().and_then(|squad| Some(&squad.mates[squad.stand_in?].body));
+        let own = self.squad.as_ref().and_then(|squad| Some(&squad.mates[self.double()?].body));
         own.unwrap_or(&self.player)
     }
 
     /// Hurts the squadmate who stands in the player's place. False where it is the player who is there.
     pub(crate) fn harm_mate(&mut self, amount: f64) -> bool {
+        let Some(at) = self.double() else { return false };
         let Some(squad) = &mut self.squad else { return false };
-        let Some(at) = squad.stand_in else { return false };
         let eased = if self.options.story { 0.45 } else { 1. };
         self.player.hp = max(0., self.player.hp - amount * eased);
         squad.mates[at].hurt = 1.;
@@ -443,7 +478,7 @@ impl Run {
     pub(crate) fn share_patches(&mut self) {
         let me = [self.player.x, self.player.z];
         let mates = self.squad.iter_mut().flat_map(|squad| &mut squad.mates);
-        for mate in mates.filter(|mate| apart(mate.at(), me) < HEARS) {
+        for mate in mates.filter(|mate| mate.own.is_none() && apart(mate.at(), me) < HEARS) {
             mate.patches = PATCHES;
         }
     }
@@ -456,7 +491,9 @@ impl Run {
             crate::maths::angle(bearing - me.yaw).abs()
         };
         let squad = self.squad.as_ref()?;
-        let near = |mate: &&Mate| mate.up() && apart(mate.at(), [me.x, me.z]) < HEARS && off(mate) < POINTED;
+        let near = |mate: &&Mate| {
+            mate.up() && squad.obeys(self.seat, mate) && apart(mate.at(), [me.x, me.z]) < HEARS && off(mate) < POINTED
+        };
         squad.mates.iter().filter(near).min_by(|a, b| off(a).total_cmp(&off(b))).map(|mate| mate.slot)
     }
 
@@ -476,7 +513,11 @@ impl Run {
             }
             let t = run.t;
             let mut first = None;
-            for mate in squad.mates.iter_mut().filter(|mate| mate.up()) {
+            for at in 0..squad.mates.len() {
+                if !squad.mates[at].up() || !squad.obeys(run.seat, &squad.mates[at]) {
+                    continue;
+                }
+                let mate = &mut squad.mates[at];
                 if pointed.is_some_and(|slot| slot != mate.slot) {
                     continue;
                 }
@@ -500,10 +541,21 @@ impl Run {
 
     /// A tick of the squad: everyone thinks, moves and fires, then those on the ground are seen to.
     pub(crate) fn tick_squad(&mut self, held: bool, dt: f64) {
+        self.lead_squad(held, dt);
+        self.tend_squad();
+    }
+
+    /// Those on the ground are seen to, by whoever's hands are on them.
+    pub(crate) fn tend_squad(&mut self) {
+        self.with_squad(Squad::tend);
+    }
+
+    /// The tick of those the player leads, and what the player's own hands are about.
+    pub(crate) fn lead_squad(&mut self, held: bool, dt: f64) {
         let began = self.with_squad(|squad, run| {
             let me = &run.player;
             if hypot(&[me.vx, me.vz]) > 0.6 {
-                squad.heading = libm::atan2(me.vx, -me.vz);
+                squad.heading[squad.me as usize] = libm::atan2(me.vx, -me.vz);
             }
             squad.said = squad.said.filter(|line| run.t - line.born < SAYS);
             squad.alert(run);
@@ -512,6 +564,9 @@ impl Run {
         });
         for at in 0..began.unwrap_or(0) {
             let shot = self.with_squad(|squad, run| {
+                if !squad.leads(run.seat, &squad.mates[at]) {
+                    return None;
+                }
                 let mate = &mut squad.mates[at];
                 mate.hurt = max(0., mate.hurt - dt * 1.54);
                 mate.act += dt;
@@ -523,6 +578,6 @@ impl Run {
                 self.mate_shot(at, shot);
             }
         }
-        self.with_squad(|squad, run| squad.tend(run, held));
+        self.with_squad(|squad, run| squad.lay_hands(run, held));
     }
 }

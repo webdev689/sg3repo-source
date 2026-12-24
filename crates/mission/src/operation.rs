@@ -142,13 +142,25 @@ impl Run {
         self.player.motion.height = self.floor(x, z);
         self.player.y += self.player.motion.height;
         self.furthest_z = z;
+        self.equip();
+        self.operation = Some(Box::new(operation));
+    }
+
+    /// The kit a soldier goes down with: the gun in the player's file, two frags and their Medpatches.
+    pub(crate) fn equip(&mut self) {
         self.frags = 2;
         self.issue_patches();
         self.gun = self.profile.starter;
         if let Some(starter) = self.profile.starter {
             self.issue_primary(starter);
         }
-        self.operation = Some(Box::new(operation));
+    }
+
+    /// Whether the squad came out with its work done, once the mission has ended.
+    #[must_use]
+    pub fn ended(&self) -> Option<bool> {
+        let outcome = self.operation.as_ref()?.outcome();
+        if self.dead { Some(false) } else { outcome.map(|outcome| outcome == Outcome::Out) }
     }
 
     /// Every soldier on a mission carries at least one stack of the plainest Medpatch, and supplies fill it again. A
@@ -173,7 +185,16 @@ impl Run {
 
     /// Whether the player has a cell in their hands.
     pub(crate) fn laden(&self) -> bool {
-        matches!(self.operation.as_deref(), Some(Operation::Sortie(sortie)) if sortie.laden())
+        matches!(self.operation.as_deref(), Some(Operation::Sortie(sortie)) if sortie.laden(self.seat))
+    }
+
+    /// Puts down the cell in the player's hands, if there is one.
+    pub(crate) fn lay_down(&mut self) {
+        self.with_operation(|operation, run| {
+            if let Operation::Sortie(sortie) = operation {
+                sortie.put_down(run);
+            }
+        });
     }
 
     /// The controls as a soldier has them with their hands full, on one knee over another, or on the ground.

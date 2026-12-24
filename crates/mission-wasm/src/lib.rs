@@ -4,6 +4,7 @@
 //! it is handed over as. The module imports nothing, so an empty import object loads it.
 #![allow(unsafe_code, reason = "the WebAssembly door hands raw memory between JavaScript and Rust")]
 
+mod company;
 #[cfg(feature = "operations")]
 mod field;
 

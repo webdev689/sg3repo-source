@@ -74,10 +74,23 @@ table Walk {
   look: [ubyte];
 }
 
+// What a commander at their Company's transmat pads would have, a few times a second and as it changes: JSON, `Say` in
+// `shared/rooms/briefing.ts`.
+table Say {
+  json: string;
+}
+
+// The newest of a commander's turns on a mission with their Company, as `crates/company` writes them.
+table Turns {
+  bytes: [ubyte];
+}
+
 union ToRoomBody {
   Hello,
   Inputs,
   Walk,
+  Say,
+  Turns,
 }
 
 table ToRoom {

@@ -132,7 +132,7 @@ impl Sortie {
     pub(super) fn tend_camps(&mut self, run: &mut Run, dt: f64) {
         for id in 0..self.camps.len() {
             let camp = &self.camps[id];
-            let (far, held) = (run.near(camp.x, camp.z), camp.guards > 0 || camp.lives());
+            let (far, held) = (run.nearest(camp.x, camp.z), camp.guards > 0 || camp.lives());
             if !camp.awake {
                 if far < WAKES && held {
                     self.wake(run, id);
@@ -164,7 +164,8 @@ impl Sortie {
         for n in 0..guards {
             let Some(land) = run.land.as_ref() else { return };
             // Nobody comes to be on top of a squad that landed in their midst.
-            let spot = (0..6).find_map(|_| self.beside(land, at, 1.5, radius).filter(|&[x, z]| run.near(x, z) > 10.));
+            let spot =
+                (0..6).find_map(|_| self.beside(land, at, 1.5, radius).filter(|&[x, z]| run.nearest(x, z) > 10.));
             let Some(spot) = spot else { continue };
             self.recruit(run, id, spot, n, 0.);
             if n == 0 && champion && self.champion(run) {
@@ -196,12 +197,11 @@ impl Sortie {
         if camp.cleared.is_none() && standing == 0 && (fell || camp.guards == 0) {
             camp.cleared = Some(self.t);
             // What the nests sat on, unless a crate is waiting already.
-            if fell && run.support.supplies.is_none() {
-                run.support.supplies = Some([camp.x, camp.z]);
-                run.panned("beaconDrop", run.pan(camp.x, camp.z));
+            if fell && run.leave_crate([camp.x, camp.z]) {
+                run.sound_at("beaconDrop", camp.x, camp.z);
             }
         }
-        if !hunting || standing == 0 || run.near(camp.x, camp.z) > HATCHES {
+        if !hunting || standing == 0 || run.nearest(camp.x, camp.z) > HATCHES {
             return;
         }
         camp.hatch += dt * standing as f64;

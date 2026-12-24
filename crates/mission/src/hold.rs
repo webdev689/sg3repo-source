@@ -9,6 +9,7 @@ use crate::land::Land;
 use crate::maths::{Random, hypot, max, mix};
 use crate::operation::{Hands, Outcome, write_moment, write_outcome};
 use crate::run::Run;
+use crate::squad::SEATS;
 use crate::tables::Kind;
 use crate::whole::Reader;
 use alloc::vec::Vec;
@@ -142,7 +143,8 @@ pub struct Hold {
     pub(crate) level: usize,
     waves: Vec<Wave>,
     random: Random,
-    hands: Hands<Use>,
+    /// Each commander's, by seat.
+    hands: [Hands<Use>; SEATS],
     pub(crate) outcome: Option<Outcome>,
 }
 
@@ -203,7 +205,7 @@ impl Hold {
             level,
             waves: Vec::new(),
             random: Random { state: seed },
-            hands: Hands::empty(),
+            hands: [Hands::empty(); SEATS],
             outcome: None,
         };
         hold.plan();
@@ -279,7 +281,7 @@ impl Hold {
             Quarry::Core if self.outcome.is_none() => {
                 self.machine = max(0., self.machine - harm);
                 self.machine_struck = Some(self.t);
-                run.panned("ricochet", run.pan(self.core[0], self.core[1]));
+                run.sound_at("ricochet", self.core[0], self.core[1]);
                 if self.machine == 0. {
                     self.outcome = Some(Outcome::Lost);
                 }
@@ -296,7 +298,7 @@ impl Hold {
                         land.field.bar(solid, false);
                     }
                 }
-                run.panned(if broke { "crack" } else { "ricochet" }, run.pan(x, z));
+                run.sound_at(if broke { "crack" } else { "ricochet" }, x, z);
             }
             _ => {}
         }
@@ -331,11 +333,11 @@ impl Hold {
                 if let Some(land) = &mut run.land {
                     land.field.bar(gate.solid, shut);
                 }
-                run.panned("gate", run.pan(gate.x, gate.z));
+                run.sound_at("gate", gate.x, gate.z);
             }
             Use::Call => {
                 self.exit.call();
-                run.sound("signal");
+                run.cue("signal");
                 // More come for as long as it takes.
                 self.press((self.exit.wait() / PRESS_GAP) as u32);
             }
@@ -352,11 +354,11 @@ impl Hold {
     }
 
     pub(crate) fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
-        let mut hands = self.hands;
+        let mut hands = self.hands[run.seat];
         if let Some(what) = hands.work(held, || self.offers(run).map(|what| (what, what.seconds())), dt) {
             self.act(run, what);
         }
-        self.hands = hands;
+        self.hands[run.seat] = hands;
     }
 
     /// The waves due, called and sent.
@@ -366,7 +368,7 @@ impl Hold {
             for id in wave.gates.into_iter().flatten() {
                 self.gates[id].called = Some(self.t);
             }
-            run.sound("alarm");
+            run.cue("alarm");
         }
         while let Some(due) = self.waves.iter().position(|wave| wave.at <= self.t) {
             let wave = self.waves.remove(due);
@@ -410,7 +412,7 @@ impl Hold {
                 Phase::Held => {
                     self.phase = Phase::Done;
                     self.exit.unlock();
-                    run.sound("heal");
+                    run.cue("heal");
                     self.press(1);
                 }
                 Phase::Done => {}
@@ -467,7 +469,7 @@ impl Hold {
         out.close("]");
         self.exit.write(out);
         out.whole("waves", self.waves.len() as u32);
-        self.hands.write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);
+        self.hands[run.seat].write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);
         write_outcome(out, run.dead, self.outcome);
         out.close("}");
     }

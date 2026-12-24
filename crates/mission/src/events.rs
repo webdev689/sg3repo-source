@@ -332,6 +332,15 @@ pub(crate) fn whole(value: Option<&Value>, top: u32) -> Option<u32> {
     (0..=top).find(|whole| f64::from(*whole) == number)
 }
 
+/// A player's settings, or nothing where one of them is missing.
+pub(crate) fn options(value: &Value) -> Option<Options> {
+    Some(Options {
+        assist: flag(value.get("assist"))?,
+        story: flag(value.get("story"))?,
+        steady: flag(value.get("steady"))?,
+    })
+}
+
 fn flag(value: Option<&Value>) -> Option<bool> {
     if let Some(Value::Bool(flag)) = value { Some(*flag) } else { None }
 }
@@ -414,11 +423,7 @@ fn act(value: &Value) -> Option<Act> {
             if name == "history" { Act::History { origin, path } } else { Act::EditLook { origin, path } }
         }
         "retry" => Act::Retry { flip_damage: flag(Some(inner))? },
-        "options" => Act::Options(Options {
-            assist: flag(inner.get("assist"))?,
-            story: flag(inner.get("story"))?,
-            steady: flag(inner.get("steady"))?,
-        }),
+        "options" => Act::Options(options(inner)?),
         "title" => Act::Title { save: flag(Some(inner))? },
         _ => return None,
     })

@@ -9,6 +9,7 @@ use crate::maths::{clamp, hypot, max, min, unit};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
 use crate::run::Run;
 use crate::tables::{Kind, RELEASE, STORES};
+use alloc::vec::Vec;
 
 pub const GATLING: u32 = 1;
 pub const SUPPLY: u32 = 2;
@@ -37,13 +38,47 @@ pub struct Support {
     pub flight: Option<Flight>,
     pub impact: Option<Flight>,
     pub supplies: Option<[f64; 2]>,
+    /// Which commanders have had their share of what lies there, a bit each. It stays until all have.
+    shared: u8,
     selected_at: f64,
     expires: [f64; 4],
 }
 
 impl Default for Support {
     fn default() -> Self {
-        Self { selected: 0, strikes: 2, flight: None, impact: None, supplies: None, selected_at: 0., expires: [0.; 4] }
+        Self {
+            selected: 0,
+            strikes: 2,
+            flight: None,
+            impact: None,
+            supplies: None,
+            shared: 0,
+            selected_at: 0.,
+            expires: [0.; 4],
+        }
+    }
+}
+
+impl Support {
+    /// What was called and has yet to land, and what has just landed.
+    pub(crate) fn write_calls(&self, out: &mut Writer<'_>) {
+        for (key, event) in [("flight", self.flight), ("impact", self.impact)] {
+            if let Some(event) = event {
+                out.open(key, "{");
+                out.whole("slot", event.slot);
+                out.number("age", event.age);
+                out.number("x", event.x);
+                out.number("z", event.z);
+                out.close("}");
+            } else {
+                out.null(key);
+            }
+        }
+    }
+
+    /// Whether a commander has had their share of what lies there.
+    const fn had(&self, seat: usize) -> bool {
+        self.shared & 1 << seat != 0
     }
 }
 
@@ -70,7 +105,7 @@ impl Run {
         [
             // The practice range offers the heavy weapon's drop again once the first has landed.
             self.stage.heavy || self.profile.drill && self.stage.heavy_landed,
-            field && delay[1] == 0. && support.supplies.is_none(),
+            field && delay[1] == 0. && (support.supplies.is_none() || support.had(self.seat)),
             field && delay[2] == 0. && support.strikes > 0,
             !self.profile.boost_pack && !self.profile.practice && !self.profile.drill && (field || self.in_relay()),
         ]
@@ -234,13 +269,12 @@ impl Run {
             self.release_beacon();
         }
         let Some(thrown) = self.thrown else { return };
-        let pan = self.pan(thrown.x, thrown.z);
         if previous < LOCK_AT && age >= LOCK_AT {
-            self.panned("beaconLock", pan);
+            self.sound_at("beaconLock", thrown.x, thrown.z);
             self.shake = max(self.shake, 0.064);
         }
         if age >= IMPACT_AT {
-            self.panned("beaconDrop", pan);
+            self.sound_at("beaconDrop", thrown.x, thrown.z);
             if let Some(flight) = self.support.flight.take() {
                 self.thrown = None;
                 self.ordnance = Ordnance::Spent;
@@ -252,7 +286,7 @@ impl Run {
                     self.com("Boost pack online. Jump again in midair to ignite.".into(), 4.0, "Suit");
                     self.save();
                 } else if flight.slot == SUPPLY {
-                    self.support.supplies = Some([flight.x, flight.z]);
+                    (self.support.supplies, self.support.shared) = (Some([flight.x, flight.z]), 0);
                     self.shake = max(self.shake, 0.14);
                 } else {
                     self.kinetic_strike(flight.x, flight.z);
@@ -264,16 +298,57 @@ impl Run {
         }
     }
 
+    /// Every commander's support, the player's first.
+    fn every_support(&self) -> impl Iterator<Item = &Support> {
+        let others = self.squad.iter().flat_map(|squad| squad.commanders());
+        core::iter::once(&self.support).chain(others.map(|own| &own.support))
+    }
+
+    fn every_support_mut(&mut self) -> impl Iterator<Item = &mut Support> {
+        let others = self.squad.iter_mut().flat_map(|squad| squad.commanders_mut());
+        core::iter::once(&mut self.support).chain(others.map(|own| &mut own.support))
+    }
+
+    /// The supply crates the player has not had their share of, whoever called them, the nearest first.
+    fn crates(&self) -> Vec<[f64; 2]> {
+        let open = self.every_support().filter(|support| !support.had(self.seat));
+        let mut crates: Vec<_> = open.filter_map(|support| support.supplies).collect();
+        let far = |at: &[f64; 2]| self.near(at[0], at[1]);
+        let nearest = (0..crates.len()).min_by(|&a, &b| far(&crates[a]).total_cmp(&far(&crates[b])));
+        if let Some(nearest) = nearest {
+            crates.swap(0, nearest);
+        }
+        crates
+    }
+
     /// The supply crate, once the player can reach it to collect it.
     pub(crate) fn supplies_near(&self) -> Option<[f64; 2]> {
-        self.support.supplies.filter(|&[x, z]| self.outside() && self.near(x, z) < 2.8)
+        self.crates().first().copied().filter(|&[x, z]| self.outside() && self.near(x, z) < 2.8)
     }
 
     pub(crate) fn collect_supplies(&mut self) -> bool {
-        let Some([x, z]) = self.supplies_near() else { return false };
-        self.support.supplies = None;
-        self.resupply(x, z);
+        let Some(at) = self.supplies_near() else { return false };
+        let (seat, all) = (self.seat, (1 << self.seats()) - 1);
+        let mine = |support: &&mut Support| support.supplies == Some(at) && !support.had(seat);
+        let caller = self.every_support_mut().find(mine);
+        if let Some(support) = caller {
+            support.shared |= 1 << seat;
+            if support.shared == all {
+                (support.supplies, support.shared) = (None, 0);
+            }
+        }
+        self.resupply(at[0], at[1]);
         true
+    }
+
+    /// Leaves supplies at a place on the ground, unless what every commander called still lies somewhere.
+    pub(crate) fn leave_crate(&mut self, at: [f64; 2]) -> bool {
+        let free = self.every_support_mut().find(|support| support.supplies.is_none());
+        let left = free.is_some();
+        if let Some(support) = free {
+            (support.supplies, support.shared) = (Some(at), 0);
+        }
+        left
     }
 
     /// What a crate at a point holds: rounds, frags and a dressing.
@@ -291,13 +366,11 @@ impl Run {
             self.issue_patches();
             self.share_patches();
         }
-        self.panned("supply", self.pan(x, z));
+        self.sound_at("supply", x, z);
     }
 
     fn kinetic_strike(&mut self, x: f64, z: f64) {
-        let distance = self.near(x, z);
-        self.panned("fragBurst", self.pan(x, z));
-        self.shake = max(self.shake, 0.85 * (1. - unit(distance / 42.)));
+        self.sound_at("fragBurst", x, z);
         self.burst([x, self.grade(x, z) + 0.2, z], "#ff9642", 40, 9.8);
         self.stain(x, z, Stain::Scorch, 3.8);
         self.strike_ground(x, z, STRIKE_RADIUS);
@@ -322,6 +395,14 @@ impl Run {
                 self.hit_kind = HitKind::Kill;
             }
         }
+        self.feel_strike(x, z);
+        self.others_too(|run| run.feel_strike(x, z));
+    }
+
+    /// What a strike does to a player near it, whoever called it.
+    fn feel_strike(&mut self, x: f64, z: f64) {
+        let distance = self.near(x, z);
+        self.shake = max(self.shake, 0.85 * (1. - unit(distance / 42.)));
         if distance < STRIKE_RADIUS {
             self.harm(x, z, libm::ceil(65. * (1. - distance / STRIKE_RADIUS)));
         }
@@ -342,20 +423,10 @@ impl Run {
         }
         out.close("]");
         out.whole("strikes", support.strikes);
-        for (key, event) in [("flight", support.flight), ("impact", support.impact)] {
-            if let Some(event) = event {
-                out.open(key, "{");
-                out.whole("slot", event.slot);
-                out.number("age", event.age);
-                out.number("x", event.x);
-                out.number("z", event.z);
-                out.close("}");
-            } else {
-                out.null(key);
-            }
-        }
+        support.write_calls(out);
         let target = matches!(support.selected, SUPPLY | STRIKE | BOOST).then(|| self.field_target(support.selected));
-        for (key, point) in [("target", target), ("crate", support.supplies)] {
+        let crates = self.crates();
+        for (key, point) in [("target", target), ("crate", crates.first().copied())] {
             if let Some([x, z]) = point {
                 out.open(key, "{");
                 out.number("x", x);
@@ -367,6 +438,16 @@ impl Run {
             } else {
                 out.null(key);
             }
+        }
+        if crates.len() > 1 {
+            out.open("crates", "[");
+            for &[x, z] in &crates[1..] {
+                out.open("", "{");
+                out.number("x", x);
+                out.number("z", z);
+                out.close("}");
+            }
+            out.close("]");
         }
         out.close("}");
     }

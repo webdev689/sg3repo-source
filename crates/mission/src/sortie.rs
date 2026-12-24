@@ -11,10 +11,11 @@ use crate::maths::{Random, hypot, max};
 use crate::operation::{Hands, Outcome, write_moment, write_outcome};
 use crate::parts::Action;
 use crate::run::Run;
+use crate::squad::SEATS;
 use crate::whole::Reader;
 use alloc::vec::Vec;
 
-mod bands;
+pub(crate) mod bands;
 mod camps;
 mod level;
 
@@ -128,9 +129,10 @@ pub struct Sortie {
     /// Everyone who walks: each camp's own, by its place among them, then the patrols and the packs.
     bands: Vec<Band>,
     random: Random,
-    hands: Hands<Use>,
-    /// Whose cell is in the player's hands.
-    carrying: Option<usize>,
+    /// Each commander's, by seat.
+    hands: [Hands<Use>; SEATS],
+    /// Whose cell each has in their hands.
+    carrying: [Option<usize>; SEATS],
     /// The share of the wait for the next patrol still to go.
     patrol: f64,
     /// When the packs to come for the player do.
@@ -236,8 +238,8 @@ impl Sortie {
             caches,
             exit: Transmitter::new(exit[0], exit[1], arrival),
             random: Random { state: seed },
-            hands: Hands::empty(),
-            carrying: None,
+            hands: [Hands::empty(); SEATS],
+            carrying: [None; SEATS],
             patrol: 0.4,
             raids: Vec::new(),
             call: None,
@@ -251,9 +253,9 @@ impl Sortie {
         &LEVELS[self.level]
     }
 
-    /// Whether the player's hands are full: no running, and whatever else they do puts the cell down.
-    pub(crate) const fn laden(&self) -> bool {
-        self.carrying.is_some()
+    /// Whether a commander's hands are full: no running, and whatever else they do puts the cell down.
+    pub(crate) const fn laden(&self, seat: usize) -> bool {
+        self.carrying[seat].is_some()
     }
 
     /// What E does where the player stands.
@@ -262,7 +264,7 @@ impl Sortie {
         if self.outcome.is_some() || run.occupied() {
             return None;
         }
-        if let Some(id) = self.carrying {
+        if let Some(id) = self.carrying[run.seat] {
             let [x, z] = self.jobs[id].to;
             return Some(if near(x, z) { Use::Load(id) } else { Use::Put });
         }
@@ -270,9 +272,11 @@ impl Sortie {
         if run.attends() {
             return None;
         }
-        let job = self.jobs.iter().position(|job| {
+        let mut jobs = self.jobs.iter().enumerate();
+        let job = jobs.position(|(id, job)| {
             let [x, z] = if job.task == Task::Carry { job.cell } else { [job.x, job.z] };
-            job.state == State::Open && job.task != Task::Nest && near(x, z)
+            let free = job.state == State::Open && !self.carrying.contains(&Some(id));
+            free && job.task != Task::Nest && near(x, z)
         });
         if let Some(id) = job {
             return Some(if self.jobs[id].task == Task::Machine { Use::Start(id) } else { Use::Lift(id) });
@@ -287,15 +291,15 @@ impl Sortie {
         match what {
             Use::Start(id) => {
                 self.jobs[id].state = State::Running;
-                run.sound("signal");
+                run.cue("signal");
                 self.raids.extend(RAIDS.map(|at| self.t + at));
             }
             Use::Lift(id) => {
-                self.carrying = Some(id);
+                self.carrying[run.seat] = Some(id);
                 run.sound("equip");
             }
             Use::Load(id) => {
-                (self.carrying, self.jobs[id].cell) = (None, self.jobs[id].to);
+                (self.carrying[run.seat], self.jobs[id].cell) = (None, self.jobs[id].to);
                 self.finish(run, id);
             }
             Use::Put => self.put_down(run),
@@ -305,7 +309,7 @@ impl Sortie {
             }
             Use::Call => {
                 self.exit.call();
-                run.sound("signal");
+                run.cue("signal");
                 // More come for as long as it takes.
                 let packs = (self.exit.wait() / PRESS_GAP) as u32;
                 self.raids.extend((0..packs).map(|n| self.t + 6. + f64::from(n) * PRESS_GAP));
@@ -313,8 +317,8 @@ impl Sortie {
         }
     }
 
-    fn put_down(&mut self, run: &mut Run) {
-        if let Some(id) = self.carrying.take() {
+    pub(crate) fn put_down(&mut self, run: &mut Run) {
+        if let Some(id) = self.carrying[run.seat].take() {
             self.jobs[id].cell = [run.player.x, run.player.z];
             run.sound("equip");
         }
@@ -322,20 +326,22 @@ impl Sortie {
 
     /// The controls held on what E does here. Hands that fight have let the cell go first.
     pub(crate) fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
-        if self.laden() && (matches!(run.action, Action::Fire | Action::Throw | Action::Frag) || run.blade.active()) {
+        if self.laden(run.seat)
+            && (matches!(run.action, Action::Fire | Action::Throw | Action::Frag) || run.blade.active())
+        {
             self.put_down(run);
         }
-        let mut hands = self.hands;
+        let mut hands = self.hands[run.seat];
         if let Some(what) = hands.work(held, || self.offers(run).map(|what| (what, what.seconds())), dt) {
             self.act(run, what);
         }
-        self.hands = hands;
+        self.hands[run.seat] = hands;
     }
 
     /// A job is done, and with the last of them the way out is open.
     fn finish(&mut self, run: &mut Run, id: usize) {
         self.jobs[id].state = State::Done;
-        run.sound("heal");
+        run.cue("heal");
         if self.jobs.iter().all(|job| job.state == State::Done) {
             self.exit.unlock();
         }
@@ -410,7 +416,11 @@ impl Sortie {
                     point(out, x, z);
                     out.close("}");
                 }
-                out.flag("held", self.carrying == Some(id));
+                out.flag("held", self.carrying[run.seat] == Some(id));
+                let other = (0..SEATS).find(|&seat| seat != run.seat && self.carrying[seat] == Some(id));
+                if let Some(pad) = other.and_then(|seat| run.pad(seat)) {
+                    out.whole("by", pad);
+                }
             }
             out.close("}");
         }
@@ -432,30 +442,28 @@ impl Sortie {
         // Whether anyone is after the player, for the music.
         out.flag("hunted", self.bands.iter().any(|band| band.count > 0 && band.wary(self.t)));
         self.write_calls(out);
-        self.hands.write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);
+        self.hands[run.seat].write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);
         write_outcome(out, run.dead, self.outcome);
         out.close("}");
     }
 
-    /// Ground between `near` and `far` metres from the player for `width` metres of them to come up on, out of sight
+    /// Ground between `near` and `far` metres from a soldier for `width` metres of them to come up on, out of sight
     /// if there is any: a dozen looks for that, then the furthest there was. `toward` keeps them to one side.
-    fn cover(&mut self, run: &Run, [near, far]: [f64; 2], toward: Option<[f64; 2]>) -> Option<[f64; 2]> {
+    fn cover(&mut self, run: &Run, me: [f64; 3], [near, far]: [f64; 2], toward: Option<[f64; 2]>) -> Option<[f64; 2]> {
         let land = run.land.as_ref()?;
-        let me = &run.player;
-        let eye = [me.x, me.y, me.z];
-        let ahead = toward.map(|[x, z]| libm::atan2(x - me.x, z - me.z));
+        let ahead = toward.map(|[x, z]| libm::atan2(x - me[0], z - me[2]));
         let (mut best, mut most, mut looks) = (None, 0., 0);
         for _ in 0..90 {
             let turn = (self.random.draw() - 0.5) * core::f64::consts::TAU;
             // Half a turn either way, or a quarter of one about the side they come from.
             let bearing = ahead.map_or(turn, |ahead| ahead + turn * 0.25);
             let out = near + (far - near) * self.random.draw();
-            let (x, z) = (me.x + out * libm::sin(bearing), me.z + out * libm::cos(bearing));
+            let (x, z) = (me[0] + out * libm::sin(bearing), me[2] + out * libm::cos(bearing));
             let free = land.free(x, z, 0.6) && land.reaches(x, z);
             if !free || !run.vacant(near * 0.6, |by, on| apart([by, on], [x, z])) {
                 continue;
             }
-            if !land.sees(eye, [x, land.height(x, z) + 1.6, z]) {
+            if !land.sees(me, [x, land.height(x, z) + 1.6, z]) {
                 return Some([x, z]);
             }
             if out > most {

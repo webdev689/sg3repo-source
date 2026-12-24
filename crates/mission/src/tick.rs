@@ -19,7 +19,13 @@ impl Run {
         for act in &input.acts {
             self.act(act);
         }
-        if let Some((yaw, pitch)) = input.look
+        self.look_to(input.look);
+        self.step_by(DT, &input.held);
+    }
+
+    /// The look the page left the player at, where the shell lets it look.
+    pub(crate) fn look_to(&mut self, look: Option<(f64, f64)>) {
+        if let Some((yaw, pitch)) = look
             && self.playable()
             && !self.rescue_locked()
             && yaw.is_finite()
@@ -29,7 +35,6 @@ impl Run {
             self.player.yaw = if yaw.abs() > PI { angle(yaw) } else { yaw };
             self.player.pitch = clamp(pitch, -1.28, 1.26);
         }
-        self.step_by(DT, &input.held);
     }
 
     /// logic.js's `tick(dt, i)`.
@@ -42,19 +47,14 @@ impl Run {
         self.age += dt;
         self.act += dt;
         let (t, step) = (self.age, self.step);
-        if self.note.as_ref().is_some_and(|note| note.end < self.t) {
-            self.note = None;
-        }
+        self.note = self.note.take().filter(|note| note.end >= self.t);
         if self.script_start(dt, prev) {
             return;
         }
         if !self.stage.play {
             return;
         }
-        self.recoil = max(0.0, self.recoil - dt * 6.6);
-        self.shake = max(0.0, self.shake - dt * 1.28);
-        self.hit = max(0.0, self.hit - dt * 5.2);
-        self.hurt = max(0.0, self.hurt - dt * 1.54);
+        self.settle(dt);
         let held = &self.burdened(held);
         if !self.rescue_locked() {
             self.motion(dt, held);
@@ -68,38 +68,10 @@ impl Run {
         if self.stage.aboard {
             return;
         }
-        if self.shock.as_ref().is_some_and(|shock| self.t - shock.born > 1.42) {
-            self.shock = None;
-        }
-        if self.discharge.is_some_and(|discharge| self.t - discharge.born > 1.7) {
-            self.discharge = None;
-        }
+        self.end_shocks();
         self.reloading(true);
-        let interval = self.gun.map_or(f64::NAN, |gun| self.arms(gun).interval);
-        let done = self.action == Action::Equip && self.act >= 0.20
-            || self.action == Action::Fire && self.act >= interval
-            || self.action == Action::Throw && self.act >= 1.18;
-        if done {
-            self.pose(Action::Idle);
-        }
-        self.advance_beacon(dt, prev);
-        if self.dead {
+        if !self.fight(dt, prev, held) {
             return;
-        }
-        if self.action == Action::Frag || self.frag.is_some() {
-            self.update_frag();
-        }
-        if self.dead {
-            return;
-        }
-        self.advance_blade(held);
-        self.advance_patch();
-        if !self.blade.active()
-            && self.patch.is_none()
-            && (held.fire || self.armory_due())
-            && !self.player.motion.climbing()
-        {
-            self.shoot();
         }
         self.advance_corridor(dt);
         self.signal_contact(prev);
@@ -111,15 +83,65 @@ impl Run {
         if self.stage.brood {
             self.tend_brood();
         }
+        self.recover(dt);
+        self.patrol(dt);
+        self.script_end(step, t, prev);
+        self.tick_operation(dt);
+    }
+
+    /// What a cell and a Bulwark let off is over.
+    pub(crate) fn end_shocks(&mut self) {
+        self.shock = self.shock.take().filter(|shock| self.t - shock.born <= 1.42);
+        self.discharge = self.discharge.filter(|discharge| self.t - discharge.born <= 1.7);
+    }
+
+    /// What a shot, a blow and a blast do to the view wears off.
+    pub(crate) fn settle(&mut self, dt: f64) {
+        self.recoil = max(0.0, self.recoil - dt * 6.6);
+        self.shake = max(0.0, self.shake - dt * 1.28);
+        self.hit = max(0.0, self.hit - dt * 5.2);
+        self.hurt = max(0.0, self.hurt - dt * 1.54);
+    }
+
+    /// The player's hands: what they hold is thrown, fired or put away. False where it ended the run.
+    pub(crate) fn fight(&mut self, dt: f64, prev: f64, held: &Held) -> bool {
+        let interval = self.gun.map_or(f64::NAN, |gun| self.arms(gun).interval);
+        let done = self.action == Action::Equip && self.act >= 0.20
+            || self.action == Action::Fire && self.act >= interval
+            || self.action == Action::Throw && self.act >= 1.18;
+        if done {
+            self.pose(Action::Idle);
+        }
+        self.advance_beacon(dt, prev);
+        if self.dead {
+            return false;
+        }
+        if self.action == Action::Frag || self.frag.is_some() {
+            self.update_frag();
+        }
+        if self.dead {
+            return false;
+        }
+        self.advance_blade(held);
+        self.advance_patch();
+        if !self.blade.active()
+            && self.patch.is_none()
+            && (held.fire || self.armory_due())
+            && !self.player.motion.climbing()
+        {
+            self.shoot();
+        }
+        true
+    }
+
+    /// The breath a soldier gets back, what lies about them, and the health the page still shows.
+    pub(crate) fn recover(&mut self, dt: f64) {
         if !self.fallen() {
             self.catch_wind(dt);
             self.sweep_loot();
         }
         let me = &mut self.player;
         me.lag = mix(me.lag, me.hp, min(1.0, dt * 3.0));
-        self.patrol(dt);
-        self.script_end(step, t, prev);
-        self.tick_operation(dt);
     }
 
     /// The reload: the magazine full at its commit, and, `finishing`, the hands free at its end.
@@ -142,7 +164,7 @@ impl Run {
     }
 
     /// `motion(dt, i)`.
-    fn motion(&mut self, dt: f64, held: &Held) {
+    pub(crate) fn motion(&mut self, dt: f64, held: &Held) {
         // A passenger limits pace. Both perspectives still steer relative to the same player heading.
         let carrying = self.carrying();
         let hauling = self.hauls();

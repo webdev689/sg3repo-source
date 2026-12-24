@@ -52,10 +52,36 @@ table People {
   vessel: Vessel;
 }
 
+// The Company at its pads and the mission it is on, as either changes: JSON, `Muster` in `shared/rooms/briefing.ts`.
+table Muster {
+  json: string;
+}
+
+// The ground of the Company's mission, for a page whose own came out otherwise: what `land.rs` and the mission read.
+table Ground {
+  land: [ubyte];
+  orders: [ubyte];
+}
+
+// A stretch of the turns the room took, as `crates/company` writes them.
+table Stretch {
+  bytes: [ubyte];
+}
+
+// What the room took since a page was last told, one stretch after another, and the number of the last turn of that
+// page's it has.
+table Frames {
+  received: uint;
+  stretches: [Stretch];
+}
+
 union FromRoomBody {
   Welcome,
   Stepped,
   People,
+  Muster,
+  Ground,
+  Frames,
 }
 
 table FromRoom {

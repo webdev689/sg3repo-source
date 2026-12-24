@@ -143,6 +143,21 @@ pub(super) fn beside(land: &Land, me: [f64; 2], heading: f64, n: usize) -> Optio
 }
 
 impl Squad {
+    /// Whom one of them keeps by, by pad, and where that is: the player who leads them, or once that one is down the
+    /// nearest commander still standing.
+    fn leader(&self, run: &Run, at: usize) -> (u32, [f64; 2]) {
+        let from = self.mates[at].at();
+        let me = (self.me, [run.player.x, run.player.z]);
+        let others = self.mates.iter().filter(|mate| self.down.is_some() && mate.own.is_some() && mate.up());
+        let nearest = others.min_by(|a, b| apart(a.at(), from).total_cmp(&apart(b.at(), from)));
+        nearest.map_or(me, |mate| (mate.slot, mate.at()))
+    }
+
+    /// Which of those the player leads one is, from 0.
+    fn place_of(&self, run: &Run, at: usize) -> usize {
+        self.mates[..at].iter().filter(|mate| self.leads(run.seat, mate)).count()
+    }
+
     /// What their order, their errand and the way out make of this tick.
     fn goal(&mut self, run: &Run, at: usize) -> Goal {
         let exit = run.operation.as_deref().map(crate::operation::Operation::exit);
@@ -156,7 +171,7 @@ impl Squad {
             // To the way out once it is called. Until then they stay by the player with whoever they carry.
             return match called {
                 Some(exit) => Goal { at: ring(exit, 2.4), slack: 1.2, hurry: true, bent: true },
-                None => Goal { at: [run.player.x, run.player.z], slack: 3., hurry: false, bent: true },
+                None => Goal { at: self.leader(run, at).1, slack: 3., hurry: false, bent: true },
             };
         }
         if let Some(place) = self.mates[at].errand.and_then(|slot| self.place(run, slot)) {
@@ -166,14 +181,16 @@ impl Squad {
             // It goes in fifteen seconds, whatever they were told before.
             return Goal { at: ring(exit, CIRCLE * 0.45), slack: 1.6, hurry: true, bent: true };
         }
-        let me = [run.player.x, run.player.z];
+        let (pad, me) = self.leader(run, at);
         let gap = apart(self.mates[at].at(), me);
         match self.mates[at].order {
             Order::Hold(place) => Goal { at: place, slack: 0.9, hurry: false, bent: true },
             Order::Regroup if gap > 5. => Goal { at: me, slack: 4., hurry: true, bent: true },
             _ => {
                 self.mates[at].order = Order::Follow;
-                let spot = run.land.as_deref().and_then(|land| beside(land, me, self.heading, at));
+                let place = self.place_of(run, at);
+                let heading = self.heading[pad as usize];
+                let spot = run.land.as_deref().and_then(|land| beside(land, me, heading, place));
                 // With no room anywhere they keep near, and out of the player's face.
                 let (at, slack) = spot.map_or((me, 4.), |spot| (spot, 1.7));
                 Goal { at, slack, hurry: gap > RUNS, bent: false }
@@ -383,7 +400,8 @@ impl Squad {
 
     /// They turn to the enemy, or the way they go, or stand looking out from the squad.
     fn face(&mut self, run: &Run, at: usize, foe: Option<[f64; 2]>, speed: f64, dt: f64) {
-        let guard = self.heading + [0.9, -0.9, core::f64::consts::PI][at.min(2)];
+        let (place, pad) = (self.place_of(run, at), self.leader(run, at).0);
+        let guard = self.heading[pad as usize] + [0.9, -0.9, core::f64::consts::PI][place.min(2)];
         let mate = &mut self.mates[at];
         let me = &mut mate.body;
         let toward = |[x, z]: [f64; 2]| libm::atan2(x - me.x, me.z - z);

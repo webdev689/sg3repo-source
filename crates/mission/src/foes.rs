@@ -451,7 +451,7 @@ impl Run {
             if !self.credit_mate() {
                 self.unconfirmed_kills += 1;
             }
-            self.drop_loot(index);
+            self.reward(index);
             self.fell(index);
         }
     }

@@ -4,8 +4,7 @@
 //! one of the squadmates still standing.
 
 use super::mind::LADEN;
-use super::{FRESH, Mate, Order, Squad, WAKES, apart};
-use crate::armory::Loadout;
+use super::{FRESH, HEARS, Mate, Order, Squad, WAKES, apart};
 use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
 use crate::json::Writer;
 use crate::maths::{max, min};
@@ -23,11 +22,13 @@ const RUNS: f64 = 6.;
 /// How fast whoever lifts somebody steps in over them, metres a second.
 const CLOSES: f64 = 1.5;
 
-/// The player's own hands on somebody.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(super) struct Aid {
-    /// E has done what it does, and must be let go before it does more.
-    spent: bool,
+/// What a player's own hands are about in a tick: whom they could help and how, whether E is held, and whether they
+/// fight.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Hand {
+    offer: Option<(u32, Help)>,
+    held: bool,
+    fights: bool,
 }
 
 /// What E does for whoever lies in reach.
@@ -98,10 +99,12 @@ impl Squad {
         needs < exit.left()
     }
 
-    /// The squadmate with free hands who is nearest to a place.
-    fn free_hand(&self, to: [f64; 2]) -> Option<usize> {
-        let free =
-            |mate: &Mate| mate.up() && mate.errand.is_none() && !self.busy(mate.slot) && !self.carries(mate.slot);
+    /// The squadmate with free hands who is nearest to a place, of those a commander leads.
+    fn free_hand(&self, seat: usize, to: [f64; 2]) -> Option<usize> {
+        let free = |mate: &Mate| {
+            let idle = mate.up() && mate.errand.is_none() && !self.busy(mate.slot) && !self.carries(mate.slot);
+            idle && self.leads(seat, mate)
+        };
         let hands = self.mates.iter().enumerate().filter(|(_, mate)| free(mate));
         hands.min_by(|(_, a), (_, b)| apart(a.at(), to).total_cmp(&apart(b.at(), to))).map(|(at, _)| at)
     }
@@ -112,8 +115,14 @@ impl Squad {
             || self.mates.iter().any(|mate| mate.up() && mate.errand == Some(slot))
     }
 
-    /// Whom they go to without being told: the player's own soldier while a revive is left, and once the way out has
-    /// been called whoever there is time for.
+    /// Whether another commander is there and on their feet.
+    fn others_stand(&self) -> bool {
+        self.mates.iter().any(|mate| mate.up() && self.played(mate))
+    }
+
+    /// Whom they go to without being told: the player's own soldier, then another commander's near them, and once the
+    /// way out has been called whoever there is time for. With no revive left and nobody else to go on, the player goes
+    /// on as one of them instead.
     pub(super) fn muster(&mut self, run: &Run) {
         for at in 0..self.mates.len() {
             let gone = self.mates[at].errand.is_some_and(|slot| self.fall(slot).is_none());
@@ -124,13 +133,20 @@ impl Squad {
         }
         let exit = run.operation.as_deref().map(Operation::exit);
         let exit = exit.filter(|exit| matches!(exit.phase, Exit::Arriving | Exit::Closing));
-        for slot in 0..4 {
+        for n in 0..4 {
+            // Their own commander before anybody else's.
+            let slot = if self.company.is_some() { (self.me + n) % 4 } else { n };
             if self.fall(slot).is_none() || self.attended(slot) {
                 continue;
             }
             let Some(place) = self.place(run, slot) else { continue };
-            let Some(at) = self.free_hand(place) else { return };
-            let theirs = slot == self.me && !self.last_stand();
+            let Some(at) = self.free_hand(run.seat, place) else { return };
+            let near = |mate: &Mate| mate.own.is_some() && apart(self.mates[at].at(), place) < HEARS;
+            let theirs = if slot == self.me {
+                !self.last_stand() || self.others_stand()
+            } else {
+                self.mate(slot).is_some_and(near)
+            };
             let leaves = exit.is_some_and(|exit| {
                 apart(place, [exit.x, exit.z]) > CIRCLE * 0.8 && self.in_time(exit, self.mates[at].at(), place)
             });
@@ -148,7 +164,7 @@ impl Squad {
         let patient = lying.min_by(|a, b| apart(a.at(), me).total_cmp(&apart(b.at(), me)));
         let Some((slot, place)) = patient.map(|mate| (mate.slot, mate.at())) else { return };
         let chosen = pointed.and_then(|slot| self.mates.iter().position(|mate| mate.slot == slot && mate.up()));
-        let Some(at) = chosen.or_else(|| self.free_hand(place)) else { return };
+        let Some(at) = chosen.or_else(|| self.free_hand(run.seat, place)) else { return };
         let what = if self.last_stand() { "carrying" } else { "reviving" };
         let mate = &mut self.mates[at];
         mate.errand = Some(slot);
@@ -158,17 +174,22 @@ impl Squad {
         run.sound("comm");
     }
 
-    /// A tick over everyone on the ground.
-    pub(super) fn tend(&mut self, run: &mut Run, held: bool) {
-        self.aid.spent &= held;
-        let mine = self.offers(run);
-        let pressed = held && !self.aid.spent;
+    /// What the player's own hands are about this tick, for `tend` to act on once everyone's are known.
+    pub(super) fn lay_hands(&mut self, run: &Run, held: bool) {
+        let me = self.me as usize;
+        self.spent[me] &= held;
         let fights = matches!(run.action, Action::Fire | Action::Throw | Action::Frag) || run.blade.active();
+        self.hands[me] = Some(Hand { offer: self.offers(run), held, fights });
+    }
+
+    /// A tick over everyone on the ground.
+    pub(super) fn tend(&mut self, run: &mut Run) {
+        let hands = core::mem::take(&mut self.hands);
+        // A player's hands, and nothing for a squadmate's.
+        let of = |id: u32| hands[id as usize];
         for slot in 0..4 {
             let Some(mut fall) = self.fall(slot).copied() else { continue };
             let Some(place) = self.place(run, slot) else { continue };
-            let my_own = mine.filter(|(whom, _)| *whom == slot).map(|(_, help)| help);
-            let me = self.me;
             let gap = |squad: &Self, id: u32| squad.place(run, id).map_or(f64::INFINITY, |at| apart(at, place));
             let sent = self.mates.iter().find(|mate| mate.up() && mate.errand == Some(slot)).map(|mate| mate.slot);
             let up = |squad: &Self, id: u32| squad.fall(id).is_none() && squad.place(run, id).is_some();
@@ -176,31 +197,32 @@ impl Squad {
                 State::Lift | State::Carry | State::Lower => {
                     let holds = fall.helper().filter(|&id| up(self, id));
                     // Hands that fight have let them go first, and an order calls a squadmate off.
-                    if fall.state() == State::Carry {
-                        if holds == Some(me) && pressed && fall.lower(me) {
-                            self.aid.spent = true;
-                        } else if let Some(id) = holds.filter(|&id| id != me && sent != Some(id)) {
-                            fall.lower(id);
+                    if let Some(id) = holds.filter(|_| fall.state() == State::Carry) {
+                        let pressed = of(id).map(|hand| hand.held && !self.spent[id as usize]);
+                        if pressed.unwrap_or(sent != Some(id)) && fall.lower(id) && pressed.is_some() {
+                            self.spent[id as usize] = true;
                         }
                     }
-                    holds.filter(|&id| id != me || !fights || fall.state() != State::Carry)
+                    holds.filter(|&id| of(id).is_none_or(|hand| !hand.fights) || fall.state() != State::Carry)
                 }
                 State::Recovered => None,
                 State::Down | State::Revive => {
-                    let mine = (my_own.is_some() && pressed).then_some(me);
+                    let pressed = |id: u32| {
+                        let on_it = |hand: Hand| hand.held && hand.offer.is_some_and(|(whom, _)| whom == slot);
+                        of(id).is_some_and(on_it) && !self.spent[id as usize]
+                    };
                     let theirs = sent.filter(|&id| gap(self, id) <= REACH);
-                    // Whoever has begun goes on with it.
-                    let first = fall.helper().filter(|&id| Some(id) == mine || Some(id) == theirs);
-                    first.or(mine).or(theirs)
+                    // Whoever has begun goes on with it, and a player comes before a squadmate.
+                    let first = fall.helper().filter(|&id| pressed(id) || Some(id) == theirs);
+                    first.or_else(|| (0..4).find(|&id| pressed(id))).or(theirs)
                 }
             };
             if let Some(id) = helper
                 && self.last_stand()
                 && fall.state() == State::Down
                 && fall.lift(id, gap(self, id))
-                && id == me
             {
-                self.aid.spent = true;
+                self.spent[id as usize] = true;
             }
             let helper = helper.map(|id| Helper { id, distance: gap(self, id), holding: true });
             let event = fall.tick(helper, Treatment::Shared(&mut self.charges));
@@ -215,7 +237,7 @@ impl Squad {
                 self.bring(run, id, Some(slot), CLOSES * crate::tick::DT);
             }
             match event {
-                Some(Event::Revived) => self.raise(run, slot),
+                Some(Event::Revived) => self.raise(run, slot, by),
                 Some(Event::SetDown | Event::Dropped) => self.release(slot),
                 _ => {}
             }
@@ -247,11 +269,13 @@ impl Squad {
     }
 
     /// Back on their feet, with the enemy off them for a moment.
-    fn raise(&mut self, run: &mut Run, slot: u32) {
+    fn raise(&mut self, run: &mut Run, slot: u32, by: Option<u32>) {
         self.release(slot);
-        self.aid.spent = true;
+        for id in by.into_iter().chain([slot]) {
+            self.spent[id as usize] = true;
+        }
         let until = run.t + FRESH;
-        let mut place = None;
+        let place = self.place(run, slot);
         if slot == self.me {
             (self.down, self.fresh) = (None, until);
             (run.player.hp, run.player.lag) = (WAKES, WAKES);
@@ -260,12 +284,13 @@ impl Squad {
             (mate.fall, mate.fresh, mate.order) = (None, until, Order::Follow);
             (mate.body.hp, mate.body.lag) = (WAKES, WAKES);
             mate.mind.forget();
-            place = Some(mate.at());
+            if let Some(own) = &mut mate.own {
+                own.incoming.clear();
+            }
         }
         self.say(run.t, slot, "up");
-        match place {
-            Some([x, z]) => run.enemy_sound("heal", x, z),
-            None => run.sound("heal"),
+        if let Some([x, z]) = place {
+            run.enemy_sound("heal", x, z);
         }
     }
 
@@ -320,15 +345,19 @@ impl Run {
     /// Last Stand: with no revive left and their own soldier down, the player goes on as one still standing, with that
     /// soldier's own gun and Medpatches. The support is their vessel's, and stays as it was.
     pub(crate) fn take_over(&mut self, slot: u32) {
-        let Some(kit) = self.profile.armory.or_else(|| Loadout::new(self.profile.starter?, 0, 0)) else { return };
-        let Some(squad) = self.squad.as_mut().filter(|squad| squad.last_stand() && squad.down.is_some()) else {
+        let Some(kit) = self.kit() else { return };
+        let last =
+            |squad: &&mut alloc::boxed::Box<Squad>| squad.last_stand() && squad.down.is_some() && !squad.others_stand();
+        let Some(squad) = self.squad.as_mut().filter(last) else { return };
+        if squad.held_for(self.seat, slot, self.t) != Some(0.) {
             return;
-        };
-        let Some(mate) = squad.mates.iter_mut().find(|mate| mate.slot == slot && mate.up()) else { return };
+        }
+        let Some(mate) = squad.mates.iter_mut().find(|mate| mate.slot == slot) else { return };
         let theirs = core::mem::replace(&mut mate.kit, kit);
         swap(&mut self.player, &mut mate.body);
         swap(&mut squad.me, &mut mate.slot);
         swap(&mut squad.fresh, &mut mate.fresh);
+        squad.spent[squad.me as usize] = squad.spent[mate.slot as usize];
         swap(&mut self.kills, &mut mate.kills);
         swap(&mut self.profile.haul.field.medkit[0], &mut mate.patches);
         mate.fall = squad.down.take();
@@ -336,7 +365,7 @@ impl Run {
         (mate.trace, mate.sprint, mate.rounds) = (None, false, kit.arms().mag);
         mate.mind.forget();
         // Whoever carried or was going to somebody goes on doing so: they go by the pad, which each has kept.
-        squad.heading = self.player.yaw;
+        squad.heading[squad.me as usize] = self.player.yaw;
         self.ammo.retain(|(gun, _)| *gun != Gun::Gatling);
         self.outfit(theirs);
         self.frags = 2;

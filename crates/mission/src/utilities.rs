@@ -43,6 +43,13 @@ pub struct PatchUse {
     healed: bool,
 }
 
+impl PatchUse {
+    /// Seconds it has been in hand.
+    pub(crate) fn age(self, t: f64) -> f64 {
+        t - self.since
+    }
+}
+
 impl Run {
     pub(crate) fn utility_ready(&self) -> bool {
         self.stage.play

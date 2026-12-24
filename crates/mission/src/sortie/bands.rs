@@ -20,7 +20,7 @@ const FEELS: f64 = 6.;
 /// Seconds between two looks round.
 const LOOKS: f64 = 0.2;
 /// How far a shot, a frag and a strike are heard, metres.
-const SHOT: f64 = 48.;
+pub(crate) const SHOT: f64 = 48.;
 const FRAG: f64 = 65.;
 const STRIKE: f64 = 95.;
 /// Seconds a band goes on straight at a soldier it no longer sees, and then looks for them.
@@ -299,16 +299,14 @@ impl Sortie {
         for band in &mut self.bands {
             band.count = 0;
         }
-        let noise = noise(run);
+        let noises = run.noises();
         for foe in run.host.iter().filter(|foe| foe.hp > 0.) {
             let Some(roam) = foe.roam else { continue };
             let band = &mut self.bands[roam.band];
             if foe.hurt > 0. {
                 band.sight(t, run.prey_at(foe));
             }
-            if let Some((from, reach)) = noise
-                && apart([foe.x, foe.z], from) < reach
-            {
+            for &(from, _) in noises.iter().filter(|&&(from, reach)| apart([foe.x, foe.z], from) < reach) {
                 if !band.wary(t) {
                     band.roused = t;
                 }
@@ -364,7 +362,8 @@ impl Sortie {
         let rules = self.rules();
         while let Some(due) = self.raids.iter().position(|&at| at <= self.t) {
             self.raids.remove(due);
-            if let Some(at) = self.cover(run, RAID, None).filter(|_| self.room(run) > 0) {
+            let me = run.any_commander(|| self.random.draw());
+            if let Some(at) = self.cover(run, me, RAID, None).filter(|_| self.room(run) > 0) {
                 self.muster(run, at, rules.pack + 1, Band { sent: true, roused: self.t, ..Band::new(at) });
             }
         }
@@ -379,14 +378,14 @@ impl Sortie {
     /// How much sooner than its time the next patrol comes.
     fn pressure(&self, run: &Run) -> f64 {
         // All of it within 50 m, and none past 150.
-        let draws = |x: f64, z: f64| clamp((150. - run.near(x, z)) / 100., 0., 1.);
+        let draws = |x: f64, z: f64| clamp((150. - run.nearest(x, z)) / 100., 0., 1.);
         let camps = self.camps.iter().filter(|camp| camp.stirs()).map(|camp| draws(camp.x, camp.z));
         let jobs = self.jobs.iter().filter(|job| job.state == State::Running).map(|job| draws(job.x, job.z));
         let drawn = camps.chain(jobs).fold(0., max);
         let living = self.camps.iter().filter(|camp| camp.lives()).count() as f64;
         let all = self.camps.iter().filter(|camp| !camp.nests.is_empty()).count() as f64;
         let left = QUIET + (1. - QUIET) * living / max(1., all);
-        let leaving = self.exit.phase != Exit::Locked && run.near(self.exit.x, self.exit.z) < 250.;
+        let leaving = self.exit.phase != Exit::Locked && run.nearest(self.exit.x, self.exit.z) < 250.;
         (1. + DRAWN * drawn) * if leaving { LEAVING } else { left }
     }
 
@@ -394,8 +393,9 @@ impl Sortie {
     fn march(&mut self, run: &mut Run) -> bool {
         let living: Vec<_> = self.camps.iter().filter(|camp| camp.lives()).map(|camp| [camp.x, camp.z]).collect();
         let from = living.get((self.random.draw() * living.len() as f64) as usize).copied();
-        let Some(at) = self.cover(run, MARCH, from) else { return false };
-        let me = [run.player.x, run.player.z];
+        let me = run.any_commander(|| self.random.draw());
+        let Some(at) = self.cover(run, me, MARCH, from) else { return false };
+        let me = [me[0], me[2]];
         let on = |past: f64| [me[0] + (me[0] - at[0]) * past, me[1] + (me[1] - at[1]) * past];
         // As far beyond them as it can still walk.
         let next = [0.9, 0.6, 0.3]
@@ -436,7 +436,7 @@ impl Sortie {
             let spot = run.land.as_ref().and_then(|land| self.beside(land, at, 4., 14.));
             let [x, z] = spot.unwrap_or(at);
             self.breach = Some(Breach { x, z, left: BREACHES, open: false });
-            run.panned("alarm", run.pan(x, z));
+            run.sound_at("alarm", x, z);
             return;
         }
         if self.wait > 0. || self.breach.is_some() || self.outcome.is_some() {
@@ -496,8 +496,8 @@ impl Sortie {
     }
 }
 
-/// What the squad did this tick that carries, from where, and how far.
-fn noise(run: &Run) -> Option<([f64; 2], f64)> {
+/// What the player did this tick that carries, from where, and how far.
+pub(crate) fn noise(run: &Run) -> Option<([f64; 2], f64)> {
     let now = |age: f64| (0.0..crate::tick::DT * 1.5).contains(&age);
     if let Some(strike) = run.support.impact.filter(|strike| now(strike.age)) {
         return Some(([strike.x, strike.z], STRIKE));
@@ -505,6 +505,5 @@ fn noise(run: &Run) -> Option<([f64; 2], f64)> {
     if let Some(frag) = run.frag.as_ref().filter(|frag| now(frag.age - FRAG_FUSE)) {
         return Some(([frag.x, frag.z], FRAG));
     }
-    let mine = (run.action == Action::Fire && now(run.act)).then_some([run.player.x, run.player.z]);
-    mine.or_else(|| run.mates_shot()).map(|from| (from, SHOT))
+    (run.action == Action::Fire && now(run.act)).then_some(([run.player.x, run.player.z], SHOT))
 }

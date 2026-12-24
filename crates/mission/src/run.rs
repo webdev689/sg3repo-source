@@ -42,6 +42,8 @@ pub struct Run {
     pub(crate) operation: Option<alloc::boxed::Box<crate::operation::Operation>>,
     /// The squadmates there, where the player has any.
     pub(crate) squad: Option<alloc::boxed::Box<crate::squad::Squad>>,
+    /// Which commander the player is, where several are on a mission: their seat, or 0.
+    pub(crate) seat: usize,
     pub profile: Profile,
     /// The shell's `saved`: the last file saved, normalized, which the crossing resumes. Practice never touches it.
     pub saved: Option<Profile>,
@@ -191,6 +193,7 @@ impl Run {
             land: None,
             operation: None,
             squad: None,
+            seat: 0,
             paused: false,
             marks: Vec::new(),
             discharge: None,
@@ -296,6 +299,15 @@ impl Run {
     pub fn pan(&self, x: f64, z: f64) -> f64 {
         let me = self.listener();
         libm::sin(libm::atan2(x - me.x, me.z - z) - me.yaw) * 0.8
+    }
+
+    /// Something heard from its place, as an enemy is, on a mission's own ground. In the opening it only has a side.
+    pub(crate) fn sound_at(&mut self, name: &'static str, x: f64, z: f64) {
+        if self.land.is_some() {
+            self.enemy_sound(name, x, z);
+        } else {
+            self.panned(name, self.pan(x, z));
+        }
     }
 
     /// `near(x, z)`: how far the player stands from a point.

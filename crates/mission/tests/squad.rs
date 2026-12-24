@@ -2,70 +2,19 @@
 //! what becomes of whoever falls. On 400 m of the tests' own level ground, with nobody on it but whom a test puts.
 mod common;
 
-use common::ground::{self, Bytes, Ground, Solid};
+use common::field::{DOCK, EXIT, LANDING, kits, land, orders};
+use common::ground::Solid;
 use common::{FIRE, IDLE, PLAIN, Rig, ticks};
 use mission::armory::Loadout;
 use mission::json::{Value, parse};
-use mission::land::Land;
 use mission::maths::hypot;
 use mission::operation::Operation;
-use mission::sortie::FORM;
 use mission::squad::Kits;
 use mission::tables::{Gun, Kind};
 use mission::{Act, Command, Held};
 
-const LANDING: [f64; 2] = [0., 150.];
-const CAMP: [f64; 2] = [-150., -150.];
-const DOCK: [f64; 2] = [30., 150.];
-const EXIT: [f64; 2] = [0., 110.];
 const USE: Held = Held { interact: true, ..IDLE };
 const RUN: Held = Held { z: 1., sprint: true, ..IDLE };
-
-fn land(solids: &[Solid]) -> Land {
-    let bytes = ground::bytes(&Ground {
-        west: -200,
-        north: -200,
-        side: 401,
-        height: &|_, _| 12.,
-        flags: &|_, _| 0,
-        sides: &[(0., 196.), (90., 196.), (180., 196.), (270., 196.)],
-        solids,
-    });
-    Land::read(&bytes).expect("a ground")
-}
-
-/// One post far off, one cell to carry a few metres, and the way out to the north.
-fn orders(level: i32) -> Vec<u8> {
-    let mut out = Bytes::default();
-    for value in [FORM, 7, 45, level] {
-        out.whole(value);
-    }
-    let point = |out: &mut Bytes, [x, z]: [f64; 2]| {
-        out.metres(x);
-        out.metres(z);
-    };
-    point(&mut out, LANDING);
-    out.turn(0.);
-    point(&mut out, EXIT);
-    out.whole(1);
-    out.whole(0);
-    point(&mut out, CAMP);
-    out.whole(0);
-    out.whole(1);
-    out.whole(2);
-    point(&mut out, [LANDING[0] + 2., LANDING[1]]);
-    point(&mut out, DOCK);
-    out.whole(0);
-    out.0
-}
-
-fn kits(count: usize) -> Vec<Loadout> {
-    [(Gun::Dorset, 0), (Gun::Jovian, 2), (Gun::Crimson, 5)]
-        .into_iter()
-        .take(count)
-        .map(|(gun, variant)| Loadout::new(gun, variant, 0).expect("a gun"))
-        .collect()
-}
 
 fn walled(count: usize, level: i32, solids: &[Solid]) -> Rig {
     let mut rig = Rig::kestrel(PLAIN);
