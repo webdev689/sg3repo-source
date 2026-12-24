@@ -134,7 +134,10 @@ impl Run {
         let mut field = None;
         for index in 0..self.host.len() {
             let mut enemy = self.host[index].clone();
+            self.choose_prey(&mut enemy);
+            self.stand_in(enemy.prey);
             self.move_enemy(index, &mut enemy, dt, &mut field);
+            self.stand_back();
             self.host[index] = enemy;
         }
         if self.outside() {
@@ -445,7 +448,9 @@ impl Run {
 
     pub(crate) fn kill(&mut self, index: usize) {
         if self.host[index].status != Status::Death {
-            self.unconfirmed_kills += 1;
+            if !self.credit_mate() {
+                self.unconfirmed_kills += 1;
+            }
             self.drop_loot(index);
             self.fell(index);
         }
@@ -454,9 +459,11 @@ impl Run {
     /// The scripted strafe shares the death effects but awards no personal drop.
     pub(crate) fn fell(&mut self, index: usize) {
         let t = self.t;
-        self.kills += 1;
-        self.chain = if t - self.last_kill < 1.24 { self.chain + 1 } else { 1 };
-        self.last_kill = t;
+        if !self.mates_doing() {
+            self.kills += 1;
+            self.chain = if t - self.last_kill < 1.24 { self.chain + 1 } else { 1 };
+            self.last_kill = t;
+        }
         let foe = &mut self.host[index];
         foe.status = Status::Death;
         foe.age = 0.0;

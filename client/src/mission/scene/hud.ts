@@ -6,6 +6,7 @@ import { besideFallen, replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
 import type { Gun, Step } from '../run.ts';
+import { handsFull } from '../squad.ts';
 import { gold, ink, rect, red, text, white } from './draw.ts';
 import { drawUtilityEffect } from '../arms/utilityEffects.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
@@ -28,11 +29,11 @@ import { drawGear } from './gear.ts';
 import { traversalHud } from './traversal.ts';
 import { strip } from './strip.ts';
 import { missionHint, missionOf, missionStrips } from './missionHud.ts';
+import { drawMates, drawSquad, drawSuccessors, squadHint } from './squadHud.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
-function mark(x: number, y: number, z: number, open: boolean) {
-  const color = red;
+function mark(x: number, y: number, z: number, open: boolean, color = red) {
   const a = g.project(x, y, z),
     p = run.p,
     d = Math.ceil(near(x, z)),
@@ -74,7 +75,7 @@ function mark(x: number, y: number, z: number, open: boolean) {
   ctx.restore();
 }
 /** The HUD of the steps the player moves in. */
-export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orbitalsOpen)) {
+export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orbitalsOpen), ordersOpen = false) {
   const phase = rescueStep(run);
   if (phase) return rescueHud(phase);
   const { step: s, age: t, p } = run;
@@ -89,6 +90,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const meter = s === 'boss' && boss;
   damageFilm();
   drawPlates(ctx, platesOf(run, g, edge, !!profile.drill));
+  drawMates(run, (x, y, z, color) => mark(x, y, z, orbitalsOpen, color));
   damageNumbers(!!meter);
   drawFieldArms(state, orbitalWrist);
   feedback();
@@ -118,9 +120,11 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     );
   } else if (missionOf(run)) missionStrips(run);
   drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, iconAtlas.small);
+  drawSquad(ARMORY, run, mode, ordersOpen);
+  drawSuccessors(ARMORY, run, mode);
   // Nothing below can be done by a soldier who has fallen.
   if (run.dead) return;
-  const missionPrompt = missionOf(run) && missionHint(run, use);
+  const missionPrompt = missionOf(run) && (squadHint(run, use) ?? missionHint(run, use));
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
   const climb = run.p.motion?.ledge !== 0 && obstacle;
@@ -150,7 +154,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
       ctx.restore();
     }
   }
-  if (collecting) {
+  if (collecting && !handsFull(run)) {
     hint(use + '   Resupply · Health + frags');
   } else if (missionPrompt) {
     hint(...missionPrompt);

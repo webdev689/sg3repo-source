@@ -28,6 +28,8 @@ use level::{LEVELS, Level};
 /// The form `Sortie::read` takes.
 pub const FORM: i32 = 2;
 
+/// How many times the squad can bring one of its own back, by difficulty. A stand-in.
+pub(crate) const REVIVES: [u32; 5] = [5, 4, 4, 3, 3];
 /// Seconds a machine runs, and how near a soldier must stay for it to, metres.
 const RUNS: f64 = 60.;
 const BESIDE: f64 = 25.;
@@ -119,16 +121,16 @@ impl Use {
 pub struct Sortie {
     /// Seconds into it.
     t: f64,
-    level: usize,
+    pub(crate) level: usize,
     pub(crate) landing: [f64; 3],
     jobs: Vec<Job>,
     camps: Vec<Camp>,
     caches: Vec<Cache>,
-    exit: Transmitter,
+    pub(crate) exit: Transmitter,
     /// Everyone who walks: each camp's own, by its place among them, then the patrols and the packs.
     bands: Vec<Band>,
     /// What can be reached from where the squad landed.
-    way: Arc<Way>,
+    pub(crate) way: Arc<Way>,
     random: Random,
     hands: Hands<Use>,
     /// Whose cell is in the player's hands.
@@ -262,12 +264,16 @@ impl Sortie {
     /// What E does where the player stands.
     fn offers(&self, run: &Run) -> Option<Use> {
         let near = |x: f64, z: f64| run.near(x, z) < REACH;
-        if self.outcome.is_some() || run.player.motion.climbing() || run.supplies_near().is_some() {
+        if self.outcome.is_some() || run.occupied() {
             return None;
         }
         if let Some(id) = self.carrying {
             let [x, z] = self.jobs[id].to;
             return Some(if near(x, z) { Use::Load(id) } else { Use::Put });
+        }
+        // Whoever is down in reach comes first.
+        if run.attends() {
+            return None;
         }
         let job = self.jobs.iter().position(|job| {
             let [x, z] = if job.task == Task::Carry { job.cell } else { [job.x, job.z] };
@@ -348,8 +354,8 @@ impl Sortie {
             let done = match (job.task, job.state) {
                 (Task::Nest, State::Open) => self.camps[job.camp].cleared.is_some(),
                 (Task::Machine, State::Running) => {
-                    // It waits for whoever started it.
-                    if run.near(job.x, job.z) < BESIDE {
+                    // It waits for one of the squad to stay by it.
+                    if run.guarded(job.x, job.z, BESIDE) {
                         job.left = max(0., job.left - dt);
                     }
                     job.left == 0.
@@ -364,7 +370,7 @@ impl Sortie {
         self.tend_calls(run, dt);
         self.send(run, dt);
         if self.exit.tick(dt) {
-            let inside = run.near(self.exit.x, self.exit.z) <= CIRCLE;
+            let inside = run.board(self.exit.x, self.exit.z, CIRCLE);
             self.outcome = Some(if inside { Outcome::Out } else { Outcome::Left });
         }
     }
@@ -450,7 +456,8 @@ impl Sortie {
             let bearing = ahead.map_or(turn, |ahead| ahead + turn * 0.25);
             let out = near + (far - near) * self.random.draw();
             let (x, z) = (me.x + out * libm::sin(bearing), me.z + out * libm::cos(bearing));
-            if !land.free(x, z, 0.6) || !self.way.reaches(land, x, z) {
+            let free = land.free(x, z, 0.6) && self.way.reaches(land, x, z);
+            if !free || !run.vacant(near * 0.6, |by, on| apart([by, on], [x, z])) {
                 continue;
             }
             if !land.sees(eye, [x, land.height(x, z) + 1.6, z]) {

@@ -295,7 +295,6 @@ impl Sortie {
     /// What each band knows, and the trail it is on. One finds its trail anew in a tick, at most.
     pub(super) fn tend_bands(&mut self, run: &mut Run) {
         let t = self.t;
-        let me = [run.player.x, run.player.z];
         let mut leads: Vec<Option<[f64; 2]>> = alloc::vec![None; self.bands.len()];
         for band in &mut self.bands {
             band.count = 0;
@@ -305,7 +304,7 @@ impl Sortie {
             let Some(roam) = foe.roam else { continue };
             let band = &mut self.bands[roam.band];
             if foe.hurt > 0. {
-                band.sight(t, me);
+                band.sight(t, run.prey_at(foe));
             }
             if let Some((from, reach)) = noise
                 && apart([foe.x, foe.z], from) < reach
@@ -323,10 +322,14 @@ impl Sortie {
         // Whoever is nowhere near any more has gone.
         let camps = self.camps.len();
         let gone = |foe: &Enemy| foe.roam.is_some_and(|roam| roam.band >= camps);
-        run.host.retain(|foe| !gone(foe) || foe.hp <= 0. || apart([foe.x, foe.z], me) < GONE);
+        let far = |foe: &Enemy| apart(run.nearest_soldier([foe.x, foe.z]), [foe.x, foe.z]) >= GONE;
+        let left: Vec<u32> =
+            run.host.iter().filter(|foe| gone(foe) && foe.hp > 0. && far(foe)).map(|foe| foe.id).collect();
+        run.host.retain(|foe| !left.contains(&foe.id));
         let mut planned = false;
         for (id, lead) in leads.into_iter().enumerate() {
             let Some(at) = lead else { continue };
+            let me = run.nearest_soldier(at);
             if self.bands[id].sent {
                 self.bands[id].seen = me;
             }
@@ -444,7 +447,8 @@ impl Sortie {
             let roam = foe.roam?;
             let band = &self.bands[roam.band];
             let able = foe.hp > 0. && foe.t > 0.5 && foe.kind == Kind::Husk && foe.flicker.is_none();
-            let free = foe.status != Status::Attack && (8.0..60.).contains(&run.near(foe.x, foe.z));
+            let free = foe.status != Status::Attack
+                && (8.0..60.).contains(&apart(run.nearest_soldier([foe.x, foe.z]), [foe.x, foe.z]));
             let due = band.hunts(t) && !band.sent && band.tries < TRIES && t > max(band.roused + 1.6, band.rallies);
             (able && free && due).then_some(Call { id: foe.id, band: roam.band, left: CALLS })
         });
@@ -492,7 +496,7 @@ impl Sortie {
     }
 }
 
-/// What the player did this tick that carries, from where, and how far.
+/// What the squad did this tick that carries, from where, and how far.
 fn noise(run: &Run) -> Option<([f64; 2], f64)> {
     let now = |age: f64| (0.0..crate::tick::DT * 1.5).contains(&age);
     if let Some(strike) = run.support.impact.filter(|strike| now(strike.age)) {
@@ -501,5 +505,6 @@ fn noise(run: &Run) -> Option<([f64; 2], f64)> {
     if let Some(frag) = run.frag.as_ref().filter(|frag| now(frag.age - FRAG_FUSE)) {
         return Some(([frag.x, frag.z], FRAG));
     }
-    (run.action == Action::Fire && now(run.act)).then_some(([run.player.x, run.player.z], SHOT))
+    let mine = (run.action == Action::Fire && now(run.act)).then_some([run.player.x, run.player.z]);
+    mine.or_else(|| run.mates_shot()).map(|from| (from, SHOT))
 }

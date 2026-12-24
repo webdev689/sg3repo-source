@@ -25,6 +25,7 @@ import { loadAftermath } from '../mission/hostiles/aftermath.ts';
 import { Arms, Crew, Hostiles, Raum } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
 import { silhouette } from '../mission/crew/silhouette.ts';
+import { loadTravel } from '../mission/crew/combat.ts';
 import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
 import { prepareWrist } from '../mission/scene/wristArt.ts';
 import { deckForeground, paint } from '../mission/scene/paint.ts';
@@ -135,9 +136,14 @@ export async function runGame(
   });
 
   const bound = askedMission(platform.search);
-  const missions = new MissionRoute(platform, () =>
-    Promise.all([loadMission(), renderer(device, () => layers.world, stamps, true)]),
-  );
+  const missions = new MissionRoute(platform, async () => {
+    const [rules, pen] = await Promise.all([
+      loadMission(),
+      renderer(device, () => layers.world, stamps, true),
+      loadTravel(),
+    ]);
+    return [rules, pen];
+  });
   if (bound) await missions.prepare();
   const place = placeOf(platform.search);
   const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
@@ -284,11 +290,11 @@ export async function runGame(
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;
-  const briefing = new Briefing(platform, Arms.guns, (to, ground, { world: planet, site }) => {
+  const briefing = new Briefing(platform, Arms.guns, (to, ground, { world: planet, site }, squad) => {
     shell.resetInput();
     shell.bindings = platform.pad?.pressed ?? [];
     missions.cross(`Transmitting to ${planet}, ${site}.`, () => {
-      const first = missions.begin(to, mission.profile(), ground).land(optionsOf(shell.prefs));
+      const first = missions.begin(to, mission.profile(), ground, squad).land(optionsOf(shell.prefs));
       landed(first, first.odds);
     });
   });
@@ -412,7 +418,7 @@ export async function runGame(
         last = now;
         // Pausing from the wrist or quick tab must clear it behind inventory,
         // even though a paused room ordinarily keeps its last rendered frame.
-        const wasRaised = shell.wrist.active || shell.orbitalsOpen || orbitalWrist > 0;
+        const wasRaised = shell.wrist.active || shell.orbitalsOpen || shell.orders.open || orbitalWrist > 0;
         const events = platform.takeInput();
         const said = platform.takeChoices();
         const asked = friends?.take(said) ?? said;
@@ -539,6 +545,7 @@ export async function runGame(
             field: missions.mission?.field,
             wrist: shell.wrist,
             orbitalsOpen: shell.orbitalsOpen,
+            ordersOpen: shell.orders.open,
             orbitalWrist,
             touchMode: shell.touchMode,
             padMode: shell.padMode,

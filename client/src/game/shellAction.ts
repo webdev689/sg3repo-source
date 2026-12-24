@@ -8,6 +8,8 @@ import { inMission, pauseContext } from '../platform/missionAccess.ts';
 import type { MissionCommand } from '../rules/mission.ts';
 import type { Shell } from './shell.ts';
 import type { ShellOut } from './shellOut.ts';
+import { openOrders, pick } from './squadCall.ts';
+import { successors } from '../mission/scene/squadHud.ts';
 
 /** The keys' commands in play (`action`'s table). */
 const KEYED: Readonly<Record<string, MissionCommand>> = {
@@ -51,6 +53,9 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
       if (/^[0-9]$/.test(key)) return shell.quick.shortcut(run, Number(key) - 1);
       if (key !== ' ' && key !== 'c') return;
     }
+    if (key === 't') return openOrders(shell, 'key');
+    if (/^[1-4]$/.test(key) && (shell.orders.active || successors(run.squad).length))
+      return pick(shell, Number(key) - 1);
     // A closed or out-of-range tab must not turn a held chord into a weapon switch.
     if (shell.pressed.has('q') && (key === '1' || key === '2')) return;
     if (key === 'f') {

@@ -25,6 +25,7 @@ import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { field, g, outside, outsideView, prefs, profile, run } from './frame.ts';
 import { drawHold } from './holdWorld.ts';
 import { drawSortie } from './sortieWorld.ts';
+import { drawSquad } from './squadWorld.ts';
 
 import { bulwarkPose, bulwarkTime, cos, ease, enemySize, fragClock, hypot, pi, sin } from './shared.ts';
 import { brokenShell, broodNest } from './brood.ts';
@@ -150,6 +151,7 @@ export function paintWorld(c: Camera) {
       drawHold();
       drawSortie();
       fieldDrop();
+      drawSquad();
       presence(c, true);
     });
     return;

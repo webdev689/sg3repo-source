@@ -31,6 +31,8 @@ const COUNTS: [f64; 2] = [6., 16.];
 const GAPS: [f64; 2] = [24., 15.];
 /// What each difficulty makes of those counts, Easy to Grim, and the most creatures alive at once.
 const LEVELS: [(f64, usize); 5] = [(0.6, 20), (1., 34), (1.3, 38), (1.65, 42), (2., 46)];
+/// How many times the squad can bring one of its own back, by difficulty.
+pub(crate) const REVIVES: [u32; 5] = [3, 3, 2, 2, 2];
 /// Seconds a wave is called before it is there.
 const WARNING: f64 = 5.;
 /// Once the machine has finished: how many come at a time, and the seconds between.
@@ -136,12 +138,12 @@ pub struct Hold {
     machine: f64,
     machine_struck: Option<f64>,
     gates: Vec<Gate>,
-    exit: Transmitter,
+    pub(crate) exit: Transmitter,
     pub(crate) landing: [f64; 3],
     /// Easy to Grim, 0 to 4.
-    level: usize,
+    pub(crate) level: usize,
     waves: Vec<Wave>,
-    way: Arc<Way>,
+    pub(crate) way: Arc<Way>,
     random: Random,
     hands: Hands<Use>,
     pub(crate) outcome: Option<Outcome>,
@@ -307,7 +309,7 @@ impl Hold {
     /// What E does where the player stands.
     fn offers(&self, run: &Run) -> Option<Use> {
         let me = &run.player;
-        if self.outcome.is_some() || me.motion.climbing() || run.supplies_near().is_some() {
+        if self.outcome.is_some() || run.occupied() || run.attends() {
             return None;
         }
         if self.exit.phase == Exit::Ready && run.near(self.exit.x, self.exit.z) < REACH {
@@ -320,7 +322,7 @@ impl Hold {
         }
         // Nobody may be standing where the bars come down.
         let living = run.host.iter().filter(|foe| foe.hp > 0. && foe.t > 0.).map(|foe| [foe.x, foe.z]);
-        let clear = living.chain([[me.x, me.z]]).all(|[x, z]| gate.gap(x, z) > 0.6);
+        let clear = living.map(|[x, z]| gate.gap(x, z)).all(|gap| gap > 0.6) && run.vacant(0.6, |x, z| gate.gap(x, z));
         clear.then_some(Use::Shut(id))
     }
 
@@ -420,7 +422,7 @@ impl Hold {
         }
         self.send(run);
         if self.exit.tick(dt) {
-            let inside = run.near(self.exit.x, self.exit.z) <= CIRCLE;
+            let inside = run.board(self.exit.x, self.exit.z, CIRCLE);
             self.outcome = Some(if inside { Outcome::Out } else { Outcome::Left });
         }
     }

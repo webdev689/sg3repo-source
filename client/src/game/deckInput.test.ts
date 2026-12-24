@@ -9,6 +9,7 @@ import { touchButtons } from '../mission/scene/touch.ts';
 import { deckControls } from './vesselHud.ts';
 import { HomeRoute } from './homeRoute.ts';
 import type { Shell } from './shell.ts';
+import { SquadCall } from './squadCall.ts';
 import { BladeInput, controls, hear, Interaction } from './controls.ts';
 import { fileOf, key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts';
 
@@ -30,6 +31,7 @@ function deck() {
     keyOf: new Map(),
     interaction: new Interaction(),
     bladeInput: new BladeInput(),
+    orders: new SquadCall(),
     bindings: [],
     playable: () => true,
     action: (key: string) => actions.push(key),

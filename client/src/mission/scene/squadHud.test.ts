@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Fall, SquadState } from '../../rules/squad.ts';
+import type { Run } from '../run.ts';
+import { throwEnabled } from './gear.ts';
+import { orbitalSlots } from './quickOrbitals.ts';
+import { squadHint, squadHit, squadLayout, squadPins, successors } from './squadHud.ts';
+
+const edges = { l: 0, r: 0, t: 0, b: 0, x: 0, y: 0, w: 768, h: 432 };
+const fall = (state: Fall['state'], by: number | null, age = 1): Fall => ({ state, by, age });
+/** A squad of four, the player on the first pad, each fallen as told. */
+function sent(falls: (Fall | null)[] = [], more: Partial<SquadState> = {}) {
+  const mates = [1, 2, 3].map((slot) => {
+    const fallen = falls[slot] ?? null;
+    return { slot, p: { x: 10 * slot, z: 0 }, fall: fallen, out: false, errand: null };
+  });
+  const squad = { me: 0, fall: falls[0] ?? null, charges: 2, pointed: null, said: null, aid: null, mates, ...more };
+  return { p: { x: 0, z: 0, yaw: 0 }, dead: 0, step: 'operation', squad } as unknown as Run;
+}
+
+test('the tab and each order answer where they are drawn, on a phone and with a mouse', () => {
+  for (const touch of [false, true]) {
+    const at = squadLayout(edges, touch, 3),
+      run = sent(),
+      hit = (x: number, y: number, open = true) => squadHit(run, edges, x, y, touch, open);
+    assert.equal(hit(at.left + 4, at.tab + 4), 'tab');
+    assert.equal(hit(at.left + at.half + 8, at.tab + 4), null, 'the revives are only told');
+    const cells = [0, 1, 2, 3].map((n) =>
+      hit(at.left + 9 + (n % 2) * (at.half + 2), at.list + 5 + (n >> 1) * at.stride),
+    );
+    assert.deepEqual(cells, [0, 1, 2, 3]);
+    assert.equal(hit(at.left + 9, at.list + 5, false), null, 'a shut list takes no press');
+    assert.equal(hit(at.left + 9, at.list + 2 * at.stride), null);
+    if (touch) assert.ok(at.list + 2 * at.stride < 235, 'clear of the left thumb');
+  }
+  const alone = { ...sent(), squad: { ...sent().squad!, mates: [] } };
+  assert.equal(squadHit(alone, edges, 20, 80, false, true), null);
+});
+
+test('a soldier with their hands on somebody, or on the ground, has no throw and no call to make', () => {
+  const armed = (run: Run) => throwEnabled({ ...run, frags: 2 });
+  const support = { available: [false, true, true, true], cooldown: [0, 0, 0, 0] };
+  const calls = ({ squad }: Run) => orbitalSlots({ step: 'operation', profile: {}, squad, support } as never).length;
+  assert.ok(armed(sent()) && calls(sent()) > 0);
+  for (const run of [sent([null, fall('revive', 0)]), sent([null, fall('carry', 0)]), sent([fall('down', null)])]) {
+    assert.ok(!armed(run));
+    assert.equal(calls(run), 0);
+  }
+  assert.ok(armed(sent([null, fall('carry', 2)])), 'another of them carrying changes nothing');
+});
+
+test('the prompt says what use does for whoever is in reach, and how far along it is', () => {
+  const aid = (does: 'revive' | 'carry' | 'lower', held = 0, seconds = 0) => ({
+    aid: { does, slot: 2, held, seconds },
+  });
+  assert.deepEqual(squadHint(sent([], aid('revive', 1, 4)), 'E'), ['E   Hold · Revive Pad 3', { progress: 0.25 }]);
+  assert.deepEqual(squadHint(sent([], aid('carry')), 'A'), ['A   Carry Pad 3']);
+  assert.deepEqual(squadHint(sent([], aid('lower')), 'Use'), ['Use   Set down Pad 3']);
+  assert.equal(squadHint(sent(), 'E'), undefined);
+});
+
+test('a fallen player is told who is coming, who is on them, and nothing over the choice of Last Stand', () => {
+  assert.deepEqual(squadHint(sent([fall('down', null)]), 'E'), ['You are down']);
+  const coming = sent([fall('down', null)]);
+  Object.assign(coming.squad!.mates[1]!, { errand: 0 });
+  assert.deepEqual(squadHint(coming, 'E'), ['You are down · Pad 3 is coming']);
+  assert.equal(squadHint(sent([fall('revive', 1)]), 'E')?.[0], 'Pad 2 · Reviving you');
+  assert.equal(squadHint(sent([fall('carry', 3)]), 'E')?.[0], 'Pad 4 · Carrying you');
+  const last = sent([fall('down', null), null, fall('down', null)], { charges: 0 });
+  assert.equal(squadHint(last, 'E'), undefined);
+  assert.deepEqual(
+    successors(last.squad).map(({ slot }) => slot),
+    [1, 3],
+  );
+  assert.deepEqual(
+    successors(sent([null, fall('down', null)], { charges: 0 }).squad),
+    [],
+    'only once the player is down',
+  );
+});
+
+test('the compass points at whoever is down with nobody on them', () => {
+  const run = sent([null, fall('down', null), fall('revive', 3), null]);
+  const pins = squadPins(run);
+  assert.deepEqual(
+    pins.map(({ aid, distance }) => [aid, distance]),
+    [[true, 10]],
+  );
+});

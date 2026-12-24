@@ -110,7 +110,11 @@ export const briefingStyle = `
 
 #briefing .brSquad{grid-template-rows:minmax(0,1fr) auto}
 #briefing .brPads{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:var(--gap);min-height:0}
-#briefing .brPad{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);background:linear-gradient(106deg,#18293b,#101b2a)}
+#briefing .brPick{position:absolute;inset:0;z-index:2;min-height:0;border:0;background:none;box-shadow:none}
+#briefing .brPick:focus-visible{outline-offset:-3px}
+#briefing .brPad:has(.brPick:hover){border-color:#8ba2b3}
+#briefing .brPad[data-chosen]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+#briefing .brPad{position:relative;display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);background:linear-gradient(106deg,#18293b,#101b2a)}
 #briefing .brPad h4{font:.88em/1.3 var(--small);letter-spacing:.08em;color:var(--gold)}
 #briefing .brWho{flex:none;display:flex;align-items:center;gap:.85em;padding:.65em .95em}
 #briefing .brWho>span{flex:none;width:3em}
@@ -122,7 +126,7 @@ export const briefingStyle = `
  background:radial-gradient(ellipse at 50% 100%,#79ead64d,transparent 62%) bottom / 100% 34% no-repeat,linear-gradient(0deg,#79ead633,transparent 80%);clip-path:polygon(14% 0,86% 0,100% 100%,0 100%)}
 #briefing [data-ready] .brBeam{background:radial-gradient(ellipse at 50% 100%,#a9fff0a6,transparent 66%) bottom / 100% 40% no-repeat,linear-gradient(0deg,#79ead68c,#79ead61a);animation:brPulse 1s ease-in-out infinite}
 @keyframes brPulse{50%{filter:brightness(1.45)}}
-#briefing #brBody{height:86%;aspect-ratio:52/67;margin-bottom:2.2%;image-rendering:pixelated;filter:drop-shadow(2px 3px 0 #04071080)}
+#briefing .brDock canvas{height:86%;aspect-ratio:52/67;margin-bottom:2.2%;image-rendering:pixelated;filter:drop-shadow(2px 3px 0 #04071080)}
 #briefing .brState{position:absolute;left:0;top:0;padding:.35em .8em;font:.95em/1.2 var(--small);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:#08131fd9}
 #briefing [data-ready] .brState{color:#0d2429;background:var(--ice)}
 #briefing .brKit{flex:none;display:grid;grid-template-columns:minmax(0,1.7fr) 1fr 1fr;min-height:4.7em}
@@ -141,7 +145,17 @@ export const briefingStyle = `
 #briefing .brEmpty h4{position:absolute;left:.95em;top:.8em;color:#94aabc}
 #briefing .brEmpty i{width:4.6em;height:1.7em;border:2px solid #4d6478;border-radius:50%;box-shadow:0 0 0 .5em #0d182580,0 0 0 calc(.5em + 1px) #33475a}
 #briefing .brEmpty b{font:1.25em/1 var(--title);text-transform:uppercase;letter-spacing:.03em}
-#briefing .brSquad aside{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
+#briefing .brPad:not(.brYou) .brKit{grid-template-columns:minmax(0,1fr)}
+#briefing .brSquad aside{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr) minmax(0,1fr);gap:var(--g)}
+#briefing .brAboard p{margin-top:.5em}
+#briefing .brCrew{display:flex;gap:.45em;margin-top:.5em;padding:2px;overflow-x:auto;overscroll-behavior-x:contain}
+#briefing .brMate{flex:1 0 6em;max-width:8.5em;flex-direction:column;gap:0;padding:.2em;min-height:0;background:linear-gradient(#253846,#0f1c29)}
+#briefing .brMate canvas{width:100%;height:4em;object-fit:contain;image-rendering:pixelated}
+#briefing .brMate span{width:100%;text-align:center}
+#briefing .brMate :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#briefing .brMate b{font:1.15em/1.15 var(--title);text-transform:uppercase;letter-spacing:.03em}
+#briefing .brMate[data-on]{border-color:var(--ice);box-shadow:inset 0 0 0 1px var(--ice)}
+#briefing .brMate[data-on] small{color:var(--ice)}
 #briefing .brSquad ul{display:flex;flex-wrap:wrap;gap:.45em;margin-top:.5em}
 #briefing .brSquad li{padding:.35em .75em;border:1px solid var(--line);background:#14232f}
 #briefing li[data-tone]:before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.5em;background:var(--ice)}
@@ -166,7 +180,11 @@ export const briefingStyle = `
  #briefing .brStep{gap:.8em;padding:.7em var(--g)}
  #briefing footer{min-height:0;padding-block:.35em}
  #briefing #brRead{min-height:0}
- #briefing .brSquad aside{display:none}
+ #briefing .brSquad aside{grid-template-columns:minmax(0,1fr)}
+ #briefing .brSquad aside>:not(.brAboard),#briefing .brAboard .brLine{display:none}
+ #briefing .brMate{flex-direction:row;gap:.6em;max-width:14em;min-height:44px}
+ #briefing .brMate canvas{width:2.6em;height:2.6em}
+ #briefing .brMate span{text-align:left}
 }
 @media(max-aspect-ratio:1/1){
  #briefing{font-size:clamp(12px,3.1vw,20px)}
@@ -185,7 +203,9 @@ export const briefingStyle = `
  #briefing #brOrders{overflow:visible}
  #briefing .brPads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
  #briefing .brYou{grid-column:1/-1;height:max(24em,52dvh)}
- #briefing .brEmpty{height:6em;justify-content:flex-end;padding-bottom:1em}
+ #briefing .brPad:not(.brYou){height:max(15em,30dvh)}
+ #briefing .brPad:not(.brYou) .brWho>span,#briefing .brPad:not(.brYou) .brGun{display:none}
+ #briefing .brMate{flex:0 0 7em}
  #briefing .brEmpty i{display:none}
  #briefing .brSquad aside{display:grid;grid-template-columns:1fr}
 }

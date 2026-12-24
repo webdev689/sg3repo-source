@@ -112,6 +112,7 @@ fn act_json(act: &Act) -> String {
         Act::Options(Options { assist, story, steady }) => {
             named("options", format!("{{\"assist\":{assist},\"story\":{story},\"steady\":{steady}}}"))
         }
+        Act::Take { slot } => named("take", slot.to_string()),
         Act::Title { save } => named("title", save.to_string()),
     }
 }

@@ -58,12 +58,16 @@ impl Run {
     }
 
     /// The way round what stands between a creature and the player. While a route is still being found the galleries
-    /// give a coarse one; on a mission's own ground there is none yet, and the creature comes straight on.
+    /// give a coarse one, and a mission's own ground the way about its soldiers, as it does for whoever is after a
+    /// squadmate or finds no route.
     pub(super) fn way_round(&self, x: f64, z: f64, coarse: &mut Option<super::Field>) -> Option<(f64, f64)> {
+        if self.land.is_some() {
+            let route = if self.stood_in() { None } else { self.route_direction(x, z) };
+            return route.filter(|&way| way != (0., 0.)).or_else(|| self.way_to_prey(x, z));
+        }
         self.route_direction(x, z).or_else(|| {
             let me = &self.player;
-            let coarse = || coarse.get_or_insert_with(|| super::Field::to(self, me.x, me.z)).pursuit(x, z);
-            self.land.is_none().then(coarse)
+            Some(coarse.get_or_insert_with(|| super::Field::to(self, me.x, me.z)).pursuit(x, z))
         })
     }
 }

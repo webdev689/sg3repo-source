@@ -4,12 +4,15 @@
 //! What a soldier alone may do is the design's: the first time they go down, the mission is over.
 
 use crate::events::Held;
+use crate::extraction::Transmitter;
 use crate::hold::Hold;
 use crate::json::Writer;
 use crate::land::Land;
+use crate::land::way::Way;
 use crate::run::Run;
 use crate::sortie::Sortie;
 use alloc::boxed::Box;
+use alloc::sync::Arc;
 
 /// The most Medpatches of a grade in a stack.
 const STACK: u32 = 3;
@@ -87,6 +90,30 @@ impl Operation {
         }
     }
 
+    /// The way out.
+    pub(crate) const fn exit(&self) -> &Transmitter {
+        match self {
+            Self::Hold(hold) => &hold.exit,
+            Self::Sortie(sortie) => &sortie.exit,
+        }
+    }
+
+    /// Every way a body can walk on the mission's ground.
+    pub(crate) const fn way(&self) -> &Arc<Way> {
+        match self {
+            Self::Hold(hold) => &hold.way,
+            Self::Sortie(sortie) => &sortie.way,
+        }
+    }
+
+    /// The revives the whole squad shares, by the mission's difficulty.
+    pub(crate) const fn revives(&self) -> u32 {
+        match self {
+            Self::Hold(hold) => crate::hold::REVIVES[hold.level],
+            Self::Sortie(sortie) => crate::sortie::REVIVES[sortie.level],
+        }
+    }
+
     const fn outcome(&self) -> Option<Outcome> {
         match self {
             Self::Hold(hold) => hold.outcome,
@@ -149,10 +176,22 @@ impl Run {
         }
     }
 
-    /// The controls as a soldier with their hands full has them.
+    /// Whether the player can work nothing where they are: on the ground, up a wall, or with supplies at their feet.
+    pub(crate) fn occupied(&self) -> bool {
+        self.fallen() || self.player.motion.climbing() || self.supplies_near().is_some()
+    }
+
+    /// Whether the player has a cell in their hands.
+    pub(crate) fn laden(&self) -> bool {
+        matches!(self.operation.as_deref(), Some(Operation::Sortie(sortie)) if sortie.laden())
+    }
+
+    /// The controls as a soldier has them with their hands full, on one knee over another, or on the ground.
     pub(crate) fn burdened(&self, held: &Held) -> Held {
-        let laden = matches!(self.operation.as_deref(), Some(Operation::Sortie(sortie)) if sortie.laden());
-        Held { sprint: held.sprint && !laden, ..*held }
+        if self.fallen() || self.kneels() {
+            return Held { turn: held.turn, tilt: held.tilt, interact: held.interact, ..Held::default() };
+        }
+        Held { sprint: held.sprint && !self.laden() && !self.hauls(), ..*held }
     }
 
     pub(crate) fn work_operation(&mut self, held: bool, dt: f64) {

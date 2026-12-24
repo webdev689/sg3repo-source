@@ -1,0 +1,228 @@
+//! How a squadmate shoots: whom they pick, when they pull the trigger, and what comes of the round. The gun is their
+//! own, with the damage, the rate, the magazine and the reload the same gun has in the player's hands. Their aim is not
+//! the player's, and their ammunition never runs out.
+
+use super::{Mate, Squad, apart};
+use crate::foes::siege::Quarry;
+use crate::maths::{clamp, hypot, max, min, unit};
+use crate::parts::{Action, Enemy, Status, Trace};
+use crate::run::Run;
+use crate::tables::{Gun, Kind};
+use alloc::vec::Vec;
+
+/// How far one of them makes an enemy out, metres, and how many of the likeliest they look for at a time.
+const SEES: f64 = 42.;
+const LOOKS_FOR: usize = 4;
+/// Seconds from a new target to the first round at it.
+const SETTLES: f64 = 0.35;
+/// How far past its range a gun is still fired.
+const STRETCH: f64 = 1.6;
+/// The share of rounds that hit up close, and what of it is left at the gun's range, on the move and at a small mark.
+/// Stand-ins.
+const SURE: f64 = 0.4;
+const AT_RANGE: f64 = 0.35;
+const MOVING: f64 = 0.6;
+const SMALL: f64 = 0.85;
+/// The room a round leaves about anyone of the squad, metres.
+const CLEAR: f64 = 0.55;
+
+/// A round one of them fires: what it hits, if anything, with what, and where it ends.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Shot {
+    foe: Option<usize>,
+    power: f64,
+    at: [f64; 3],
+    impact: bool,
+}
+
+/// The middle of an enemy, where they aim.
+fn chest(foe: &Enemy) -> [f64; 3] {
+    [foe.x, foe.lift + foe.size() * if foe.kind == Kind::Nest { 0.45 } else { 0.6 }, foe.z]
+}
+
+/// Whether it comes for the squad, or for what they hold, of its own accord.
+fn comes(foe: &Enemy) -> bool {
+    foe.kind != Kind::Nest && (foe.roam.is_none() || foe.after == Quarry::Player)
+}
+
+impl Mate {
+    pub(super) fn eye(&self) -> [f64; 3] {
+        [self.body.x, self.body.y, self.body.z]
+    }
+
+    /// Whether their hands are free to shoot.
+    fn ready(&self) -> bool {
+        self.rounds > 0
+            && match self.action {
+                Action::Idle => true,
+                Action::Fire => self.act >= self.kit.arms().interval,
+                _ => false,
+            }
+    }
+
+    /// The reload and the shot in hand, as far as they have got.
+    pub(super) fn handle(&mut self) {
+        let arms = self.kit.arms();
+        match self.action {
+            Action::Reload if self.act >= arms.reload => {
+                self.rounds = arms.mag;
+                (self.action, self.act) = (Action::Idle, 0.);
+            }
+            Action::Fire if self.act >= max(arms.interval, 0.12) => (self.action, self.act) = (Action::Idle, 0.),
+            _ => {}
+        }
+    }
+
+    pub(super) fn reload(&mut self) {
+        if self.action != Action::Reload && self.rounds < self.kit.arms().mag {
+            (self.action, self.act) = (Action::Reload, 0.);
+        }
+    }
+}
+
+impl Squad {
+    /// Whether anything they may shoot at has come for them, for all of them to know.
+    pub(super) fn alert(&mut self, run: &Run) {
+        let near = |foe: &Enemy| self.mates.iter().any(|mate| apart(mate.at(), [foe.x, foe.z]) < 40.);
+        let coming = |foe: &&Enemy| foe.hp > 0. && foe.t > 0. && comes(foe) && near(foe);
+        let shot = run.action == Action::Fire && run.act < crate::tick::DT * 1.5;
+        if shot || run.host.iter().any(|foe| coming(&foe)) {
+            self.hot = max(self.hot, run.t + super::mind::ANGRY);
+        }
+    }
+
+    /// The enemy a squadmate shoots at: near before far, one at someone's throat first, and never one that has not
+    /// noticed the squad before the squad has begun.
+    pub(super) fn pick(&self, run: &Run, at: usize) -> Option<usize> {
+        let mate = &self.mates[at];
+        let hot = run.t < self.hot;
+        let mut likely: Vec<(f64, usize)> = Vec::new();
+        for (index, foe) in run.host.iter().enumerate() {
+            let far = apart(mate.at(), [foe.x, foe.z]);
+            let able = foe.hp > 0. && foe.t >= 0. && !foe.phased() && foe.appearance > 0.4;
+            if !able || far > SEES || !hot && !comes(foe) {
+                continue;
+            }
+            let others = self.mates.iter().filter(|other| other.slot != mate.slot);
+            let shared = others.filter(|other| other.mind.target == Some(foe.id)).count() as f64;
+            let weight = far
+                * if foe.status == Status::Attack { 0.5 } else { 1. }
+                * if mate.mind.target == Some(foe.id) { 0.7 } else { 1. }
+                * if foe.kind == Kind::Nest { 2.5 } else { 1. }
+                * (1. + 0.25 * shared);
+            likely.push((weight, index));
+        }
+        let land = run.land.as_ref()?;
+        for _ in 0..LOOKS_FOR.min(likely.len()) {
+            let mut best = 0;
+            for (n, one) in likely.iter().enumerate() {
+                if one.0 < likely[best].0 {
+                    best = n;
+                }
+            }
+            let (_, index) = likely.swap_remove(best);
+            if land.sees(mate.eye(), chest(&run.host[index])) {
+                return Some(index);
+            }
+        }
+        None
+    }
+
+    /// A tick with an enemy before them: they bring the gun to bear and fire it in short pulls, held off while anyone
+    /// of the squad is in the way.
+    pub(super) fn engage(&mut self, run: &Run, at: usize, index: usize, dt: f64) -> Option<Shot> {
+        let foe = &run.host[index];
+        let point = chest(foe);
+        let mate = &mut self.mates[at];
+        let eye = mate.eye();
+        let [dx, dy, dz] = core::array::from_fn(|i| point[i] - eye[i]);
+        let far = max(0.01, hypot(&[dx, dz]));
+        mate.body.pitch = clamp(libm::atan2(dy, far), -1.2, 1.2);
+        let off = crate::maths::angle(libm::atan2(dx, -dz) - mate.body.yaw).abs();
+        let range = mate.kit.reach();
+        let mind = &mut mate.mind;
+        mind.aimed = if off < 0.12 { mind.aimed + dt } else { 0. };
+        if mind.aimed < SETTLES || far > range * STRETCH || run.t < mind.rests {
+            return None;
+        }
+        if mate.rounds == 0 {
+            mate.reload();
+            return None;
+        }
+        if !mate.ready() || !self.clear(run, at, point) {
+            return None;
+        }
+        let mate = &mut self.mates[at];
+        let interval = mate.kit.arms().interval;
+        // The first round of a pull says how long it is.
+        if mate.mind.pull == 0 {
+            mate.mind.pull = if interval < 0.2 { 4 + (self.random.draw() * 4.) as u32 } else { 2 };
+        }
+        mate.mind.pull -= 1;
+        mate.rounds -= 1;
+        if mate.mind.pull == 0 {
+            mate.mind.rests = run.t + interval + 0.7 + 1.1 * self.random.draw();
+        }
+        (mate.action, mate.act, mate.sprint) = (Action::Fire, 0., false);
+        let relative = far / range;
+        let chance = SURE
+            * (1. - (1. - AT_RANGE) * unit(relative) - 0.5 * unit(relative - 1.))
+            * if hypot(&[mate.body.vx, mate.body.vz]) > 0.6 { MOVING } else { 1. }
+            * if foe.kind == Kind::Skitter { SMALL } else { 1. };
+        let hit = foe.kind == Kind::Nest || self.random.draw() < chance;
+        let (power, gun) = (mate.kit.power(), mate.kit.foundry());
+        // A miss goes by on one side, and on to whatever stands behind.
+        let aside =
+            if hit { 0. } else { (0.45 + 0.6 * self.random.draw()) * if foe.id.is_multiple_of(2) { 1. } else { -1. } };
+        let aim = [point[0] - dz / far * aside, point[1] + aside.abs() * 0.4 - 0.1, point[2] + dx / far * aside];
+        let (end, impact) = if hit { (aim, true) } else { run.flies(eye, aim) };
+        let [x, y, z] = end;
+        let beam = gun == Gun::Saturnian;
+        mate.trace = Some(Trace { x, y, z, born: run.t, beam, kind: gun, impact, organic: hit });
+        Some(Shot { foe: hit.then_some(index), power, at: end, impact })
+    }
+
+    /// Whether nobody of the squad stands between them and where they aim.
+    fn clear(&self, run: &Run, at: usize, point: [f64; 3]) -> bool {
+        let from = self.mates[at].at();
+        let line = [point[0] - from[0], point[2] - from[1]];
+        let length = max(0.01, hypot(&line));
+        let others = self.mates.iter().filter(|mate| mate.slot != self.mates[at].slot && mate.up()).map(Mate::at);
+        let me = self.down.is_none().then_some([run.player.x, run.player.z]);
+        others.chain(me).all(|[x, z]| {
+            let (dx, dz) = (x - from[0], z - from[1]);
+            let along = (dx * line[0] + dz * line[1]) / length;
+            let aside = (dx * line[1] - dz * line[0]).abs() / length;
+            along < 0. || along > length || aside > CLEAR
+        })
+    }
+}
+
+impl Run {
+    /// Where a round that misses ends, and whether it meets anything there.
+    fn flies(&self, from: [f64; 3], by: [f64; 3]) -> ([f64; 3], bool) {
+        let dir: [f64; 3] = core::array::from_fn(|i| by[i] - from[i]);
+        let most = 60. / max(0.01, hypot(&dir));
+        let ground = self.land.as_ref().map_or(most, |land| self.land_range(land, from, dir));
+        let end = min(ground, self.wall_hit(from, dir, min(ground, most)).unwrap_or(most));
+        (core::array::from_fn(|i| from[i] + dir[i] * min(end, most)), end < most)
+    }
+
+    /// What comes of a round one of them fired: the enemy takes it as it would the player's, and turns on them.
+    pub(super) fn mate_shot(&mut self, at: usize, shot: Shot) {
+        let Some(squad) = &mut self.squad else { return };
+        squad.acting = Some(at);
+        let mate = &squad.mates[at];
+        let ([x, z], gun, fx) = (mate.at(), mate.kit.foundry(), mate.kit.arms().fx);
+        self.enemy_sound(fx, x, z);
+        if let Some(index) = shot.foe {
+            let harm = crate::outgoing::mission_damage(&self.host[index], shot.power);
+            self.bullet_hit(index, gun, harm, None, shot.at);
+        } else if shot.impact {
+            self.burst(shot.at, "#c7a884", 5, 2.4);
+        }
+        if let Some(squad) = &mut self.squad {
+            squad.acting = None;
+        }
+    }
+}

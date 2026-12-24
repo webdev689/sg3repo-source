@@ -55,8 +55,9 @@ impl Run {
         self.shake = max(0.0, self.shake - dt * 1.28);
         self.hit = max(0.0, self.hit - dt * 5.2);
         self.hurt = max(0.0, self.hurt - dt * 1.54);
+        let held = &self.burdened(held);
         if !self.rescue_locked() {
-            self.motion(dt, &self.burdened(held));
+            self.motion(dt, held);
         }
         self.work_operation(held.interact, dt);
         self.rescue_tick(held.interact);
@@ -102,6 +103,7 @@ impl Run {
         }
         self.advance_corridor(dt);
         self.signal_contact(prev);
+        self.tick_squad(held.interact, dt);
         self.pursue(dt);
         if self.dead {
             return;
@@ -109,10 +111,12 @@ impl Run {
         if self.stage.brood {
             self.tend_brood();
         }
-        self.catch_wind(dt);
+        if !self.fallen() {
+            self.catch_wind(dt);
+            self.sweep_loot();
+        }
         let me = &mut self.player;
         me.lag = mix(me.lag, me.hp, min(1.0, dt * 3.0));
-        self.sweep_loot();
         self.patrol(dt);
         self.script_end(step, t, prev);
         self.tick_operation(dt);
@@ -141,6 +145,7 @@ impl Run {
     fn motion(&mut self, dt: f64, held: &Held) {
         // A passenger limits pace. Both perspectives still steer relative to the same player heading.
         let carrying = self.carrying();
+        let hauling = self.hauls();
         let aiming = held.aim && !self.blade.active();
         self.player.yaw = angle(self.player.yaw + held.turn * dt * 2.2);
         self.player.pitch = clamp(self.player.pitch + held.tilt * dt * 1.62, -1.28, 1.26);
@@ -188,6 +193,8 @@ impl Run {
         }
         let top = if carrying {
             1.65
+        } else if hauling {
+            crate::squad::LADEN
         } else if me.motion.low {
             1.84
         } else if run {

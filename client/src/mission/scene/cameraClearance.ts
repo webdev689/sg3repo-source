@@ -9,8 +9,8 @@ import type { Run } from '../run.ts';
 import { caseLid, naveH, rackGate, rackSign, wreckH } from '../wreck/layout.ts';
 import { torn } from '../wreck/tornRoof.ts';
 import { depthOf } from './destruction.ts';
-import { outside } from './frame.ts';
-import { ease } from './shared.ts';
+import { outside, type Field } from './frame.ts';
+import { ease, mix } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 type Position = Pick<Camera, 'x' | 'y' | 'z'>;
@@ -358,6 +358,35 @@ export function deckClearance(eye: Position, desired: Position, blocks: ReturnTy
     s.box(b.x - b.w / 2, b.x + b.w / 2, b.z - b.d / 2, b.z + b.d / 2);
   }
   return s.limit;
+}
+
+/** The same on a mission's own ground, among whatever stands within a boom's length of `around`. */
+export function groundClearance(field: Field, around: Position): typeof cameraClearance {
+  const near = field.solids.filter(
+    (part, index) => hypot(part.x - around.x, part.z - around.z) < 7 + hypot(part.w, part.d) / 2 && field.stands(index),
+  );
+  return (_run, eye, desired) => {
+    let clear = 1;
+    for (const { x, y, z, w, h, d, yaw } of near) {
+      const cos = Math.cos(yaw),
+        sin = Math.sin(yaw);
+      const local = (at: Position) => ({
+        x: (at.x - x) * cos - (at.z - z) * sin,
+        y: at.y,
+        z: (at.x - x) * sin + (at.z - z) * cos,
+      });
+      const s = new Sweep(local(eye), local(desired), radius);
+      s.box(-w / 2, w / 2, -d / 2, d / 2, y + h / 2, y - h / 2);
+      clear = min(clear, s.limit);
+    }
+    // A boom is a few metres long, and open ground does not rise and fall within one.
+    for (let i = 1; i <= 6; i++) {
+      const t = (i / 6) * clear;
+      const [x, y, z] = [mix(eye.x, desired.x, t), mix(eye.y, desired.y, t), mix(eye.z, desired.z, t)];
+      if (y < field.height(x, z) + 2 * radius) return ((i - 1) / 6) * clear;
+    }
+    return clear;
+  };
 }
 
 /** Maximum safe fraction of the complete eye-to-lens segment, including shoulder offset. */

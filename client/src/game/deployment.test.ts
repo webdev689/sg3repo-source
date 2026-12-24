@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
+import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
+import type { Goer } from '../platform/briefing.ts';
+import { revives } from '../platform/difficulty.ts';
+import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { missionFrom, type MissionInput } from '../rules/mission.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import type { Deployment as Sortie } from './deployment.ts';
@@ -34,6 +39,12 @@ const landed = (file: unknown = FILE) => {
   const mission = new Deployment(missionFrom(MODULE), pen, askedMission('?operation=hold&seed=7031')!, file);
   return { mission, first: mission.land(OPTIONS) };
 };
+
+/** Three of a crew, as the briefing's page names them. */
+const squad: Goer[] = [0, 1, 2].map((variant) => {
+  const record = openingRecruit('Mercer', { seed: variant + 5, points: 0, kills: 0 });
+  return { record: starfarerRecord(record, 'Mercer')!, gun: { foundry: 'Jovian', variant: variant * 2, sight: 0 } };
+});
 
 /** Plays until `done`, or a tenth of an hour. */
 function until(mission: Sortie, input: MissionInput, done: (step: NonNullable<ReturnType<Sortie['tick']>>) => boolean) {
@@ -104,4 +115,41 @@ test('a soldier who falls can go again on whole ground, and leaving ends it', ()
   assert.equal(again.run.hold!.phase, 'ready');
   assert.equal(again.run.p.hp, 100);
   assert.equal(mission.tick({ acts: [{ title: false }] }), undefined);
+});
+
+test('a squad lands with the guns its pads named, the player as the first of it, and the revives the briefing says', () => {
+  for (const [search, kind] of [
+    ['?operation=open&at=juniper/sower-fen', 'open'],
+    ['?operation=hold&seed=7031', 'hold'],
+  ] as const)
+    for (const level of [0, 4]) {
+      const mission = new Deployment(
+          ...[missionFrom(MODULE), pen, askedMission(`${search}&level=${level}`)!, FILE, undefined, squad],
+        ),
+        { run } = mission.land(OPTIONS);
+      assert.deepEqual([run.squad!.me, run.squad!.given], [0, revives[kind][level]]);
+      assert.deepEqual(
+        [run.armory!, ...run.squad!.mates.map(({ armory }) => armory)].map(({ foundry, variant }) => [
+          foundry,
+          variant,
+        ]),
+        squad.map(({ gun }) => [gun.foundry, gun.variant]),
+      );
+      assert.equal(fieldIdentity(run.profile).call, squad[0]!.record.call);
+      assert.equal(run.members!.length, 3);
+    }
+});
+
+test('the player who goes on as another in Last Stand is that soldier from then on', () => {
+  const mission = new Deployment(
+    ...[missionFrom(MODULE), pen, askedMission('?operation=hold&seed=7031&level=4')!, FILE, undefined, squad],
+  );
+  mission.land(OPTIONS);
+  // The player stands and does nothing: hurt until the shared revives are gone, and down once more.
+  const last = until(mission, {}, ({ run: { squad: now, hold } }) => !!hold!.outcome || (!now!.charges && !!now!.fall));
+  const stands = last.run.squad!.mates.find(({ fall }) => !fall)!;
+  assert.ok(stands, 'somebody is on their feet');
+  const { run } = mission.tick({ acts: [{ take: stands.slot }] })!;
+  assert.equal(run.squad!.me, stands.slot);
+  assert.equal(fieldIdentity(run.profile).soldier, squad[stands.slot]!.record);
 });

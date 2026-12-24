@@ -1,18 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import type { BriefDrop, BriefingMenu, BriefMap } from '../platform/briefing.ts';
+import type { BriefDrop, BriefMap } from '../platform/briefing.ts';
 import { hears, onMap, sees, shifted } from './briefingMap.ts';
-import {
-  briefStage,
-  footWords,
-  jobWords,
-  landingRead,
-  ordersPanel,
-  readAloud,
-  readPanel,
-  squadPanel,
-} from './briefingPanel.ts';
+import { briefStage, footWords, jobWords, landingRead, ordersPanel, readAloud, readPanel } from './briefingPanel.ts';
 
 const map: BriefMap = {
   ...{ kind: 'open', level: 2, picture: {} as ImageBitmap, west: -400, north: -400, metres: 800 },
@@ -76,33 +67,14 @@ test('the orders number the jobs as the map does, count every place held, and ta
   assert.match(briefStage({ world: '<b>', site: 'Fen' }), /&lt;b&gt;/);
 });
 
-test('the first pad is the player’s own soldier, ready or not, and the others are plainly empty', () => {
-  const menu: BriefingMenu = {
-    ...{
-      world: 'Kestrel',
-      site: 'High Kite',
-      kind: 'open',
-      level: 1,
-      frags: 2,
-      patches: 3,
-      steady: false,
-      touch: false,
-    },
-    soldier: { name: 'Bram <Li>', call: 'Slip', record: null },
-    gun: { name: 'Crimson', icon: 2 },
-  };
-  const waiting = squadPanel(menu, false);
-  assert.match(waiting, /Slip.*Bram &lt;Li&gt;.*Not ready/s);
-  assert.match(waiting, /Crimson.*--row:12\.5%/s);
-  assert.equal(waiting.match(/brEmpty/g)!.length, 3);
-  assert.match(squadPanel(menu, true), /data-ready.*>Ready</s);
-});
-
 test('the last button says what it does at each step, and counts down', () => {
   assert.deepEqual(footWords(0, undefined, false), ['Squad', '']);
   assert.deepEqual(footWords(0, undefined, true)[1], 'Pick a point on the map to land there.');
-  assert.deepEqual(footWords(0, undefined, true, true)[1], '');
-  assert.equal(footWords(1, undefined, true)[0], 'Ready up');
+  assert.deepEqual(footWords(0, undefined, true, { fixed: true })[1], '');
+  assert.deepEqual(footWords(1, undefined, true, { squad: '4 soldiers go down.' }), [
+    'Ready up',
+    '4 soldiers go down.',
+  ]);
   assert.deepEqual(footWords(1, 2, true), ['Cancel', 'Transmat in 2']);
 });
 

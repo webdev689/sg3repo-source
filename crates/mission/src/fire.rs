@@ -390,7 +390,8 @@ impl Run {
         (!blocked).then_some((index, next))
     }
 
-    fn bullet_hit(&mut self, index: usize, gun: Gun, dmg: f64, part: Option<usize>, at: [f64; 3]) {
+    pub(crate) fn bullet_hit(&mut self, index: usize, gun: Gun, dmg: f64, part: Option<usize>, at: [f64; 3]) {
+        self.host[index].prey = self.doer();
         let foe = &self.host[index];
         if foe.kind == Kind::Soldier {
             self.rifle_hit(index, gun, dmg, at);
@@ -408,7 +409,9 @@ impl Run {
         self.burst(at, "#e7472b", 8, 3.0);
         if self.host[index].hp <= 0.0 {
             self.kill(index);
-            self.hit_kind = HitKind::Kill;
+            if !self.mates_doing() {
+                self.hit_kind = HitKind::Kill;
+            }
         }
     }
 

@@ -96,6 +96,7 @@ impl Run {
     pub fn act(&mut self, act: &Act) {
         match act {
             Act::Command(command) => self.command(*command),
+            Act::Take { slot } if !self.paused => self.take_over(*slot),
             Act::Begin if self.step == Step::Title => self.enter(Step::Crossing),
             // Sol Court can only be reached here after the film has finished. Mount the
             // current commander's checkpoint without replaying the title or issuing a save.

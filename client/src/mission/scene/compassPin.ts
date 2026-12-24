@@ -5,6 +5,7 @@ export interface PinLook {
   hollow?: boolean;
   framed?: boolean;
   threat?: boolean;
+  aid?: boolean;
 }
 
 const ink = '#06101b';
@@ -14,7 +15,7 @@ export function compassPin(
   x: number,
   y: number,
   tone: string,
-  { id = 0, hollow = false, framed = false, threat = false }: PinLook = {},
+  { id = 0, hollow = false, framed = false, threat = false, aid = false }: PinLook = {},
 ) {
   const fill = (left: number, top: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color;
@@ -44,6 +45,9 @@ export function compassPin(
     ctx.font = '9px Space, sans-serif';
     ctx.fillStyle = hollow ? tone : ink;
     ctx.fillText(String(id), x + 0.5, y + 3.5);
+  } else if (aid) {
+    fill(x - 1, y - 4, 3, 9, '#b3372c');
+    fill(x - 4, y - 1, 9, 3, '#b3372c');
   } else if (threat) {
     fill(x - 1, y - 4, 3, 5, ink);
     fill(x - 1, y + 2, 3, 2, ink);

@@ -294,7 +294,7 @@ export function paint(frame: Frame): Shown {
     return shown;
   }
   if (stageOf(s).play) {
-    hud(frame.wrist?.tracked(run), frame.orbitalsOpen, frame.orbitalWrist);
+    hud(frame.wrist?.tracked(run), frame.orbitalsOpen, frame.orbitalWrist, frame.ordersOpen);
     if (run.loot && !run.dead && s !== 'orbit')
       drawPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
     if (touchMode) touchHud();

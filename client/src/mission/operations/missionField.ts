@@ -8,6 +8,7 @@ import { FieldWear, type Cut } from './fieldDamage.ts';
 import { groundChart } from './groundChart.ts';
 import type { MissionGround } from './missionGround.ts';
 import { operationScene } from './scene.ts';
+import type { SortieGround } from './sortieGround.ts';
 import type { SortiePlan } from './sortiePlan.ts';
 import { Ways } from './ways.ts';
 
@@ -21,14 +22,14 @@ export class MissionField implements Field {
   private readonly plan: SortiePlan | undefined;
   readonly route?: Ways['between'];
 
-  constructor(g: FieldG, { region, parts, plan }: MissionGround & { readonly plan?: SortiePlan }) {
+  constructor(g: FieldG, { region, parts, plan, drop }: MissionGround & Partial<SortieGround>) {
     [this.g, this.plan] = [g, plan];
     if (plan) {
       const ways = new Ways(plan.ground);
       this.route = (from, to) => ways.between(from, to);
     }
     this.wear = new FieldWear(region, parts);
-    this.scene = operationScene(region, paintField(region), this.wear);
+    this.scene = operationScene(region, paintField(region), this.wear, drop && [drop]);
   }
 
   get chart() {

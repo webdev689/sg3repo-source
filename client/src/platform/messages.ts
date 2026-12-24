@@ -282,6 +282,8 @@ export interface Paused {
   readonly orbital?: number;
   readonly flightAge?: number;
   readonly ordnance: string;
+  /** Set when squadmates went down with the player, who can order them. */
+  readonly squad?: true;
   readonly frags: number;
   /** The run's clocks: the step's age, the run's time, seconds. */
   readonly age: number;

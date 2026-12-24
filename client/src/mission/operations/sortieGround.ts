@@ -10,6 +10,8 @@ const sides = 64;
 
 export interface SortieGround extends MissionGround {
   readonly plan: SortiePlan;
+  /** Where the squad lands. */
+  readonly drop: XZ;
 }
 
 /** The mission a squad lands on at `drop`. */
@@ -37,5 +39,5 @@ export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGr
       way = { x: Math.sin(turn), z: -Math.cos(turn) };
     return [turn, way.x * centre.x + way.z * centre.z + edge] as const;
   });
-  return { region, parts, plan, land: ground.land(round, parts), orders: out.done() };
+  return { region, parts, plan, drop, land: ground.land(round, parts), orders: out.done() };
 }

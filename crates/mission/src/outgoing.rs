@@ -25,7 +25,7 @@ impl Run {
     pub(crate) fn report_damage(&mut self, index: usize, before: f64, at: [f64; 3], organ: Option<usize>) {
         let foe = &self.host[index];
         let loss = before - max(0., foe.hp);
-        if loss <= 0. || foe.full <= 0. {
+        if loss <= 0. || foe.full <= 0. || self.mates_doing() {
             return;
         }
         let result = if foe.hp <= 0. {

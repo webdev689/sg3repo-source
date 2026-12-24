@@ -168,6 +168,13 @@ function pauseControls(run: Paused): string {
                     ]),
                 ['Frag grenade', 'G', 'RB', 'Throw'],
                 ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],
+                ...(run.squad
+                  ? [
+                      ['Order the squad', 'Hold T + number', 'Hold ↓ + face button', 'Squad / order'],
+                      ['Revive a squadmate', 'Hold E', 'Hold A', 'Hold USE'],
+                      ['Carry / Set down', 'E', 'A', 'Use'],
+                    ]
+                  : []),
                 ...(run.ordnance === 'ready' ? [['Throw armed beacon', 'Q', 'D-pad up', 'Cast']] : []),
                 ...(run.drill ? [['Change hand', 'H', 'D-pad right', 'Hand']] : []),
                 ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],

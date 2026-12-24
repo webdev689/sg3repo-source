@@ -6,8 +6,10 @@ import type { ArmoryChoice, ArmoryState, BladeState, Foundry } from '../../../sh
 // build was made with before anything runs it.
 
 import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { MissionEnemy, Volley } from './enemies.ts';
 import type { HoldState, LandState, SortieState } from './operation.ts';
+import type { Kits, SquadState } from './squad.ts';
 import { exportsUnlike, takeOut } from '../../../shared/doors.ts';
 
 /** A step of the mission, in the order the rules list them. */
@@ -107,6 +109,8 @@ export interface MissionFile {
   readonly steel?: boolean;
   readonly vaultFrags?: number;
   readonly boostPack?: boolean;
+  /** Who the player is on a mission, which the page says of its own run: no file keeps it. */
+  readonly pilot?: Starfarer;
   /** The headwear and outfits bought, a bit each: absent before the first. */
   readonly wardrobe?: Readonly<Record<'headset' | 'outfit', number>>;
 }
@@ -130,7 +134,11 @@ export type MissionCommand =
   | 'crouch'
   | 'blade'
   | 'quick'
-  | 'utility';
+  | 'utility'
+  | 'follow'
+  | 'holdPosition'
+  | 'regroup'
+  | 'revive';
 
 /** What a tick applies before it steps, in order: a command, or what the shell's buttons and forms enter. Each is
  *  refused where the shell would not offer it. */
@@ -152,6 +160,8 @@ export type MissionAct =
   | { readonly history: { readonly origin: number; readonly path: number } }
   | { readonly editLook: { readonly origin: number; readonly path: number } }
   | { readonly retry: boolean }
+  /** The squadmate the player goes on as in Last Stand, by their pad. */
+  | { readonly take: number }
   | { readonly options: MissionOptions }
   | { readonly title: boolean };
 
@@ -225,6 +235,8 @@ export interface MissionState {
   readonly land?: LandState;
   readonly hold?: HoldState;
   readonly sortie?: SortieState;
+  /** The soldiers of a mission, the player's own among them. */
+  readonly squad?: SquadState;
   /** What blasts have dug out of the open ground. */
   readonly craters?: { x: number; z: number; radius: number; depth: number }[];
   readonly rack?: RackState;
@@ -410,8 +422,9 @@ export interface Mission {
    *  module refuses it, keeping the run before. */
   make(saved: unknown, options: MissionOptions, seed: number): void;
   /** Puts the run's player down on a mission's own ground, `land`, to hold the place `orders` give, both the whole
-   *  numbers `land.rs` and `hold.rs` read. Throws if they are not a mission, the run as it was. */
-  deploy(land: Uint8Array, orders: Uint8Array): void;
+   *  numbers `land.rs` and `hold.rs` read, with the squad of `kits` beside them or alone. Throws if they are not a
+   *  mission, the run as it was. */
+  deploy(land: Uint8Array, orders: Uint8Array, kits?: Kits): void;
   /** Steps the run a tick of 1/60 s with `input`. Throws, the run not stepped, if there is no run or the module
    *  refuses the input. */
   tick(input?: MissionInput): void;
@@ -434,7 +447,9 @@ interface Exports {
   release(address: number, length: number): void;
   mission_make(address: number, length: number): number;
   mission_tick(address: number, length: number): number;
-  mission_deploy(land: number, landLength: number, orders: number, ordersLength: number): number;
+  mission_deploy(
+    ...lent: [land: number, size: number, orders: number, size: number, kits: number, size: number]
+  ): number;
   mission_events(): bigint;
   mission_state(): bigint;
   mission_profile(): bigint;
@@ -501,9 +516,10 @@ export function missionFrom(module: WebAssembly.Module): Mission {
       const ticked = handed(taken, (address, length) => exports.mission_tick(address, length), finiteOr0);
       if (ticked !== 0) throw new Error(`mission.wasm refused a tick: ${TICKED[ticked] ?? String(ticked)}`);
     },
-    deploy(land, orders) {
-      const deployed = lent(land, (landAt, landLength) =>
-        lent(orders, (ordersAt, ordersLength) => exports.mission_deploy(landAt, landLength, ordersAt, ordersLength)),
+    deploy(land, orders, kits) {
+      const squad = kits ? new TextEncoder().encode(JSON.stringify(kits)) : new Uint8Array();
+      const deployed = lent(land, (...ground) =>
+        lent(orders, (...sent) => lent(squad, (...guns) => exports.mission_deploy(...ground, ...sent, ...guns))),
       );
       if (deployed !== 0) throw new Error(`mission.wasm refused to deploy: ${DEPLOYED[deployed] ?? String(deployed)}`);
     },

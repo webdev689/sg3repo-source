@@ -43,6 +43,7 @@ export function play(
   const briefing = briefingScreen(
     (choice) => host.post({ kind: 'choice', choice }),
     (cue) => sound.panel(cue),
+    ({ commander: alias, localCrew }) => menus.crewBook({ alias, localCrew }),
   );
   const host: PageHost = new PageHost({
     game,

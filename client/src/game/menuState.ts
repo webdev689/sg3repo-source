@@ -1,6 +1,7 @@
 // What each of The Hollow Orbit's menus shows of the run, as `src/interface.js` reads it when it opens one: the
 // pause menu's one look at the run, the forms' fields, defeat's checkpoint and the debrief's tags. The page builds
 // the menu from it.
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { DEFAULT_VESSEL, vesselName } from '../platform/vesselName.ts';
 import { foundryMenu } from './foundry.ts';
 import type { Choice, Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
@@ -45,7 +46,12 @@ export function readTag(run: MissionState): (typeof lostTeam)[number] | null {
 }
 
 // A presentation snapshot travels alongside the run. It is never written back to the rules.
-export type FieldRun = MissionState & Deployment & { readonly weaponEffects?: WeaponEffectSnapshot };
+export type FieldRun = MissionState &
+  Deployment & {
+    readonly weaponEffects?: WeaponEffectSnapshot;
+    /** Who is on each pad of a mission, by the places its rules give them. */
+    readonly members?: readonly Starfarer[];
+  };
 
 /** `pauseGun(k)`'s reading of the gun `k`: null where it is not carried. */
 function carried(kit: Kit, run: FieldRun, k: Gun | ''): GunCarried | null {
@@ -200,6 +206,7 @@ export function pausedOf(
       ...(run.support.flight && { flightAge: run.support.flight.age }),
     }),
     ordnance: run.ordnance,
+    ...(run.squad?.mates.length && { squad: true }),
     frags: run.frags,
     age: run.age,
     time: run.t,

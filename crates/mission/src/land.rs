@@ -10,6 +10,7 @@ use crate::run::Run;
 use crate::whole::Reader;
 use alloc::vec::Vec;
 
+pub(crate) mod near;
 mod trail;
 pub(crate) mod way;
 

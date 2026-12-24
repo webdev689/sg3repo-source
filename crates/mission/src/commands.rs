@@ -24,6 +24,10 @@ impl Run {
             }
             return;
         }
+        // Nobody on the ground, or on one knee over another, does anything else.
+        if self.fallen() || self.kneels() || self.squad_command(command) {
+            return;
+        }
         if self.blade_command(command) || self.orbital_command(command) || self.player.motion.climbing() {
             return;
         }

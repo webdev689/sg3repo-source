@@ -118,10 +118,15 @@ pub enum Command {
     Blade,
     Quick,
     Utility,
+    /// The four orders to the squad.
+    Follow,
+    HoldPosition,
+    Regroup,
+    Revive,
 }
 
 impl Command {
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 22] = [
         Self::Skip,
         Self::Frag,
         Self::Ordnance,
@@ -140,6 +145,10 @@ impl Command {
         Self::Blade,
         Self::Quick,
         Self::Utility,
+        Self::Follow,
+        Self::HoldPosition,
+        Self::Regroup,
+        Self::Revive,
     ];
 
     #[must_use]
@@ -163,6 +172,10 @@ impl Command {
             Self::Blade => "blade",
             Self::Quick => "quick",
             Self::Utility => "utility",
+            Self::Follow => "follow",
+            Self::HoldPosition => "holdPosition",
+            Self::Regroup => "regroup",
+            Self::Revive => "revive",
         }
     }
 }
@@ -219,6 +232,10 @@ pub enum Act {
     History {
         origin: u32,
         path: u32,
+    },
+    /// In Last Stand, go on as the squadmate of this pad.
+    Take {
+        slot: u32,
     },
     /// The title's vault practice and throw drill.
     PracticeVault,
@@ -351,6 +368,7 @@ fn act(value: &Value) -> Option<Act> {
             let name = inner.text()?;
             Act::Warp { world: crate::tables::WORLDS.into_iter().find(|world| *world == name)? }
         }
+        "take" => Act::Take { slot: whole(Some(inner), 3)? },
         "look" => {
             let mut look = [0; 7];
             for ((key, count), part) in LOOK_OPTIONS.iter().zip(&mut look) {

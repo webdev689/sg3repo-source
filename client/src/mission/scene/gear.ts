@@ -4,6 +4,7 @@ import { gearPosition, gearRow, keycap, type InputMode as Mode } from '../arms/h
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import { inMission, pauseContext, type Deployment } from '../../platform/missionAccess.ts';
 import type { Profile, Run } from '../run.ts';
+import { handsFull } from '../squad.ts';
 import type { Edges } from './screen.ts';
 import { boostState, drawBoostGauge } from './boostGauge.ts';
 import { boostTint } from './quickOrbitals.ts';
@@ -13,7 +14,7 @@ import { stageOf } from '../../platform/introStage.ts';
 
 type Target = 'b' | 'z' | 'm' | 'i' | 'p' | ' ' | null;
 type File = Pick<Profile, 'drill' | 'practice' | 'boostPack' | 'haul'>;
-type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade' | 'sprint'>;
+type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade' | 'sprint' | 'squad'>;
 type StripState = BladeState &
   Deployment &
   Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'aim' | 'rack'> & {
@@ -21,8 +22,9 @@ type StripState = BladeState &
   };
 type State = StripState & Pick<Run, 'dead' | 'frag' | 'utility' | 'weaponEffects'>;
 
-type ThrowState = Pick<State, 'step' | 'rack' | 'frags'>;
-export function throwEnabled({ step, rack, frags }: ThrowState, drill = false) {
+type ThrowState = Pick<State, 'step' | 'rack' | 'frags' | 'squad'>;
+export function throwEnabled({ step, rack, frags, squad }: ThrowState, drill = false) {
+  if (handsFull({ squad })) return false;
   const stage = stageOf(step);
   if (stage.rescue && rack) return !drill && frags > 0 && rack.broken < 0;
   return stage.frags || (drill && (stage.heavy || stage.heavyLanded));
@@ -62,7 +64,7 @@ function movement(run: StripState, file: File) {
 /** The blade's own keys belong on the strip: a soldier in the field whose hands are not on someone. */
 function bladeCarried(run: BladeState) {
   const stage = stageOf(run.step);
-  return !!run.gun && stage.screen !== 'hub' && stage.play && !rescueStep(run);
+  return !!run.gun && stage.screen !== 'hub' && stage.play && !rescueStep(run) && !handsFull(run);
 }
 
 /** Whether a press of them works now. */

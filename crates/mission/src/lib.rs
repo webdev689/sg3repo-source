@@ -48,6 +48,7 @@ mod script;
 mod second_wind;
 pub mod sortie;
 mod specimen;
+pub mod squad;
 pub mod stage;
 mod state;
 mod steps;

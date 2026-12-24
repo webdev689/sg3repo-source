@@ -1,9 +1,11 @@
 import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { ArmoryState, BladeState } from '../platform/armory.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { BladeCut, FlickerState, Rank, SoldierState } from '../rules/enemies.ts';
 import type { IntroFile, MissionState, RackState, RescueState } from '../rules/mission.ts';
 import type { HoldState, LandState, SortieState } from '../rules/operation.ts';
+import type { SquadState } from '../rules/squad.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
 // one part the rules do not make: they send a burst, and the page makes its particles (`scene/burst.ts`).
@@ -301,6 +303,10 @@ export interface Run {
   land?: LandState;
   hold?: HoldState;
   sortie?: SortieState;
+  /** The soldiers of a mission, the player's own among them. */
+  squad?: SquadState;
+  /** Who is on each pad of a mission, by the places its rules give them. */
+  readonly members?: readonly Starfarer[];
   /** Scoped to the controlled actor, independent of the roster and inspected stack. */
   readonly utility?: FieldUtility;
   readonly utilityConfirmation?: UtilityConfirmation;
@@ -427,6 +433,8 @@ export interface Profile {
   /** Points on the deployed soldier’s service record. Legacy recruits start at zero. */
   readonly soldierServicePoints?: number;
   readonly haul?: LootHaul;
+  /** Who the player is on a mission. */
+  readonly pilot?: Starfarer;
   version: 3;
   seenVault: boolean;
   /** The recovered tags, a bit each. */

@@ -1,5 +1,6 @@
 // A mission the player goes down to, played beside the campaign: a run of the same rules on ground of its own. The
 // campaign's run waits where it was, and nothing the soldier does down here is written to the player's file.
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import { MissionField } from '../mission/operations/missionField.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
@@ -8,9 +9,9 @@ import { holdGround } from '../mission/operations/holdGround.ts';
 import { landing, type Landing } from '../mission/operations/landings.ts';
 import { provinces } from '../mission/operations/provinces.ts';
 import { generateRegion } from '../mission/operations/regions.ts';
-import { sortieGround } from '../mission/operations/sortieGround.ts';
-import { firstDrop, planSortie, type SortiePlan } from '../mission/operations/sortiePlan.ts';
-import type { MissionKind } from '../platform/briefing.ts';
+import { sortieGround, type SortieGround } from '../mission/operations/sortieGround.ts';
+import { firstDrop, planSortie } from '../mission/operations/sortiePlan.ts';
+import type { Goer, MissionKind } from '../platform/briefing.ts';
 import type { Mission, MissionEvent, MissionInput, MissionOptions } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
 
@@ -58,17 +59,27 @@ export class Deployment {
   readonly pen: FieldG;
   readonly field: MissionField;
   private readonly rules: Mission;
-  private readonly ground: MissionGround & { readonly plan?: SortiePlan };
+  private readonly ground: MissionGround & Partial<SortieGround>;
   private readonly file: unknown;
+  /** Who goes down, the one the player lands as first; nobody for the soldier of the file, alone. */
+  private readonly squad: readonly Goer[];
+  private readonly members: readonly Starfarer[];
   private readonly seed: number;
   private tries = 0;
 
   /** The mission at `place`, for the soldier of `file`, on ground already planned or else made here, which holds the
    *  thread for a second. */
-  constructor(rules: Mission, pen: FieldG, place: Place, file: unknown, ground: MissionGround = groundOf(place)) {
+  constructor(
+    rules: Mission,
+    pen: FieldG,
+    place: Place,
+    file: unknown,
+    ground: MissionGround = groundOf(place),
+    squad: readonly Goer[] = [],
+  ) {
     const starter = file && typeof file === 'object' && 'starter' in file && file.starter;
     [this.rules, this.pen, this.seed, this.file] = [rules, pen, place.seed, starter ? file : recruit];
-    this.ground = ground;
+    [this.ground, this.squad, this.members] = [ground, squad, squad.map(({ record }) => record)];
     this.field = new MissionField(pen, this.ground);
   }
 
@@ -76,7 +87,8 @@ export class Deployment {
   land(options: MissionOptions) {
     const odds = (this.seed + this.tries++) >>> 0;
     this.rules.make(this.file, options, odds);
-    this.rules.deploy(this.ground.land, this.ground.orders);
+    const [own, ...mates] = this.squad.map(({ gun }) => gun);
+    this.rules.deploy(this.ground.land, this.ground.orders, own && { me: own, mates });
     this.field.reset();
     return { ...this.now(), odds };
   }
@@ -91,7 +103,14 @@ export class Deployment {
   }
 
   private now() {
-    const run: FieldRun = { ...this.rules.state()!, context: 'deployment' };
+    const state = this.rules.state()!,
+      // The player goes on as another of them in Last Stand, so who they are is the rules' to say.
+      pilot = this.members[state.squad?.me ?? 0],
+      run: FieldRun = {
+        ...state,
+        ...{ context: 'deployment', members: this.members },
+        profile: { ...state.profile, ...(pilot && { pilot }) },
+      };
     this.field.follow(run);
     return { run, events: this.rules.events() };
   }

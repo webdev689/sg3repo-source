@@ -5,6 +5,7 @@ import { campMark } from '../../platform/campMark.ts';
 import { gold, ice, red, rect } from './draw.ts';
 import { ctx, field, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
+import { squadTint } from './squadHud.ts';
 import { tasksLeft } from './sortieTasks.ts';
 import { marker, muted } from './watchInk.ts';
 
@@ -91,6 +92,33 @@ function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
   }
 }
 
+/** The rest of the squad: which way each faces, or a cross where one is down. */
+function squadPlan({ across, down }: Project) {
+  for (const { p, fall, out } of run.squad?.mates ?? []) {
+    if (out) continue;
+    ctx.save();
+    ctx.translate(across(p.x), down(p.z));
+    if (fall) {
+      rect(-5.5, -2.5, 11, 5, '#061620');
+      rect(-2.5, -5.5, 5, 11, '#061620');
+      rect(-4.5, -1.5, 9, 3, red);
+      rect(-1.5, -4.5, 3, 9, red);
+    } else {
+      ctx.rotate(p.yaw);
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.lineTo(4.5, 5);
+      ctx.lineTo(0, 2.5);
+      ctx.lineTo(-4.5, 5);
+      ctx.closePath();
+      [ctx.lineWidth, ctx.strokeStyle, ctx.fillStyle] = [2.5, '#061620', squadTint];
+      ctx.stroke();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 export function fieldPlan(project: Project) {
   if (!field) return;
   const { across, down, scale } = project,
@@ -142,5 +170,6 @@ export function fieldPlan(project: Project) {
     wayOut(hold.exit, project);
   }
   if (run.sortie) sortiePlan(run.sortie, project);
+  squadPlan(project);
   ctx.restore();
 }

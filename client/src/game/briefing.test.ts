@@ -66,7 +66,7 @@ test('the briefing opens at once, its map follows, and the squad goes down on th
   const [first] = said;
   assert.ok(first && 'open' in first);
   assert.deepEqual([first.open.kind, first.open.level, first.open.frags, first.open.patches], ['open', 1, 2, 3]);
-  ask({ action: 'go' });
+  ask({ action: 'go', squad: [] });
   assert.equal(gone.length, 0, 'nobody goes down before there is a map');
   const { map: shown, drop } = await map();
   assert.equal(shown.jobs.length, 3);
@@ -80,7 +80,7 @@ test('the briefing opens at once, its map follows, and the squad goes down on th
   ask({ action: 'drop', ...asked });
   const set = said.at(-1)!;
   assert.ok('drop' in set && !('map' in set));
-  assert.equal(ask({ action: 'go' }), false);
+  assert.equal(ask({ action: 'go', squad: [] }), false);
   assert.equal(said.at(-1), null);
   assert.equal(briefing.active, false);
   const [place, ground] = gone[0]!,
@@ -105,7 +105,7 @@ test('another mission takes the place of the one being pictured, and what was pi
   const before = said.length;
   ask({ action: 'drop', x: 0, z: 0 }, { action: 'aim', x: 0, z: 0 });
   assert.equal(said.length, before, 'the landing in a walled place is not picked');
-  ask({ action: 'go' });
+  ask({ action: 'go', squad: [] });
   assert.deepEqual([gone[0]![0].kind, gone[0]![0].level], ['hold', 4]);
   briefing.open(shell, site);
   const again = said.at(-1)!;

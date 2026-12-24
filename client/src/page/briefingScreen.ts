@@ -1,5 +1,7 @@
 // The briefing at a transmat pad, run on the page: its map, its keys, controller and touch, and the count before the
 // squad goes down. What the mission is, and where a soldier can land, is the game's to say (`game/briefing.ts`).
+import { type Muster, muster } from '../../../shared/crew/muster.ts';
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { campMark } from '../platform/campMark.ts';
 import type {
   BriefDrop,
@@ -20,12 +22,12 @@ import {
   landingRead,
   nextButton,
   ordersPanel,
-  planPanel,
   readAloud,
   readPanel,
-  squadPanel,
 } from './briefingPanel.ts';
+import { goersOf, type Pads, padsOf, planPanel, put, squadPanel, squadWords, standing } from './briefingSquad.ts';
 import { briefingStyle } from './briefingStyle.ts';
+import type { CrewBook } from './crewBook.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
 import type { PanelCue } from './panelSound.ts';
 import { drawStarfarer } from './starfarerArt.ts';
@@ -52,7 +54,19 @@ const letters: Readonly<Record<string, string>> = {
   KeyD: 'ArrowRight',
 };
 
-function openBriefing(menu: BriefingMenu, ask: (asked: BriefingChoice) => void, sound: (cue: PanelCue) => void) {
+/** Who stood on the pads the last time, for the commander whose they are. */
+interface Left {
+  readonly commander: string;
+  readonly on: Pads['on'];
+}
+
+function openBriefing(
+  menu: BriefingMenu,
+  crewed: CrewBook,
+  left: Left | undefined,
+  ask: (asked: BriefingChoice) => void,
+  sound: (cue: PanelCue) => void,
+) {
   const root = document.createElement('section');
   root.id = 'briefing';
   root.setAttribute('role', 'dialog');
@@ -81,6 +95,9 @@ function openBriefing(menu: BriefingMenu, ask: (asked: BriefingChoice) => void, 
     failed = '',
     step = 0,
     book: Catalog | undefined;
+  /** The crew, null for a commander with none, and who of it stands where. */
+  let aboard: Muster | null | undefined,
+    pads: Pads = { on: [null, null, null, null], chosen: 0 };
   /** The seconds left before the transmat, and its next. */
   let clock: number | undefined,
     ticking = 0;
@@ -110,11 +127,13 @@ function openBriefing(menu: BriefingMenu, ask: (asked: BriefingChoice) => void, 
     part.scrollTop = scrollTop;
     if (held) part.querySelector<HTMLElement>(`[data-do="${held}"]`)?.focus({ preventScroll: true });
   }
+  /** Whether the way on is open: to the squad once there is a map, and down with somebody on the first pad. */
+  const can = () => ready && (!step || squadWords(aboard, pads)[0]);
   function foot() {
-    const [act, said] = footWords(step, clock, ready, drop?.fixed);
+    const [act, said] = footWords(step, clock, ready, { fixed: drop?.fixed, squad: squadWords(aboard, pads)[1] });
     fill(next, nextButton(act));
     fill(get('[data-do=back]'), backButton(step));
-    next.disabled = !ready;
+    next.disabled = !can();
     next.toggleAttribute('data-counting', clock !== undefined);
     const line = get('#brSaid');
     line.textContent = failed || said;
@@ -135,11 +154,34 @@ function openBriefing(menu: BriefingMenu, ask: (asked: BriefingChoice) => void, 
     for (const mark of orders.querySelectorAll<HTMLCanvasElement>('[data-mark]')) keyMark(mark);
   }
   function crew() {
-    fill(squad, squadPanel(menu, clock !== undefined, book));
-    get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop));
-    const { record } = menu.soldier,
-      body = get<HTMLCanvasElement>('#brBody');
-    if (record) void drawStarfarer(body, record, 'body').catch(() => (body.hidden = true));
+    fill(squad, squadPanel(menu, aboard, pads, clock !== undefined, book));
+    plan();
+    const stood = standing(menu, aboard, pads);
+    const draw = (canvas: HTMLCanvasElement, person: Starfarer | null | undefined, how: 'body' | 'portrait') =>
+      person && void drawStarfarer(canvas, person, how).catch(() => (canvas.hidden = true));
+    for (const canvas of squad.querySelectorAll<HTMLCanvasElement>('[data-body]'))
+      draw(canvas, stood[Number(canvas.dataset['body'])]?.record, 'body');
+    for (const canvas of squad.querySelectorAll<HTMLCanvasElement>('[data-face]'))
+      draw(canvas, aboard?.crew.find(({ person }) => person.id === canvas.dataset['face'])?.person, 'portrait');
+  }
+  function plan() {
+    const many = standing(menu, aboard, pads).filter(Boolean).length;
+    get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop), many);
+  }
+  /** Reads the crew as it is now, and stands on the pads whoever stood there, or else its own squad. */
+  function readCrew() {
+    let now: Muster | null;
+    try {
+      now = muster(crewed.open, menu.commander, Date.now());
+    } catch {
+      return;
+    }
+    if (clock !== undefined) calm();
+    const was = aboard ? pads.on : left?.on;
+    aboard = now;
+    if (now) pads = padsOf(now, was?.some(Boolean) ? was : undefined);
+    if (step) crew();
+    foot();
   }
   function show(to: number) {
     step = to;
@@ -184,8 +226,18 @@ function openBriefing(menu: BriefingMenu, ask: (asked: BriefingChoice) => void, 
         return foot();
       }
       clearInterval(ticking);
-      ask({ action: 'go' });
+      ask({ action: 'go', squad: aboard ? goersOf(pads, aboard, menu.gun.fit) : [] });
     }, 1000);
+  }
+  /** Another pad chosen, or somebody put on one. */
+  function stand(to: Pads) {
+    pads = to;
+    sound('menu.move');
+    if (clock !== undefined) calm();
+    else {
+      crew();
+      foot();
+    }
   }
   function back() {
     if (clock !== undefined) {
@@ -196,7 +248,7 @@ function openBriefing(menu: BriefingMenu, ask: (asked: BriefingChoice) => void, 
   }
   function forward() {
     if (clock !== undefined) back();
-    else if (!ready) return;
+    else if (!can()) return;
     else if (step) count();
     else {
       show(1);
@@ -223,6 +275,7 @@ function openBriefing(menu: BriefingMenu, ask: (asked: BriefingChoice) => void, 
       else if (what === 'kind') pick(which as MissionKind, level);
       else if (what === 'level') pick(kind, n);
       else if (what === 'job' && map) land(map.jobs[n]!);
+      else if (what === 'pad' || what === 'who') stand(what === 'pad' ? { ...pads, chosen: n } : put(pads, which!));
     },
     { signal },
   );
@@ -391,15 +444,24 @@ function openBriefing(menu: BriefingMenu, ask: (asked: BriefingChoice) => void, 
   show(0);
   brief();
   get('#brTab0').focus({ preventScroll: true });
-  if (menu.gun.fit)
-    fetchCatalog().then(
-      (catalog) => {
-        book = catalog;
-        if (root.isConnected && step) crew();
-      },
-      () => undefined,
-    );
+  readCrew();
+  const unwatch = crewed.watch(readCrew);
+  // The accounts may have written the crew since the page last read it, and never said it at all.
+  crewed.ask().catch(() => {
+    if (aboard !== undefined || !root.isConnected) return;
+    aboard = null;
+    if (step) crew();
+    foot();
+  });
+  fetchCatalog().then(
+    (catalog) => {
+      book = catalog;
+      if (root.isConnected && step) crew();
+    },
+    () => undefined,
+  );
   return {
+    left: (): Left => ({ commander: menu.commander, on: pads.on }),
     heard(said: Exclude<BriefingSaid, { open: BriefingMenu }>) {
       if ('failed' in said) [failed, ready] = [said.failed, false];
       else if ('map' in said) {
@@ -416,7 +478,7 @@ function openBriefing(menu: BriefingMenu, ask: (asked: BriefingChoice) => void, 
         if (document.activeElement === get('#brTab0')) next.focus({ preventScroll: true });
       }
       read(!('aim' in said));
-      if (step) get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop));
+      if (step) plan();
       paint();
     },
     pad(sample: Pad, tap: (i: number) => boolean) {
@@ -433,6 +495,7 @@ function openBriefing(menu: BriefingMenu, ask: (asked: BriefingChoice) => void, 
     },
     dispose() {
       closed.abort();
+      unwatch();
       resized.disconnect();
       clearInterval(ticking);
       cancelAnimationFrame(due);
@@ -460,8 +523,12 @@ function keyMark(canvas: HTMLCanvasElement) {
 }
 
 /** The briefing's screen, opened and told of its map as the game says. */
-export function briefingScreen(choose: (choice: Choice) => void, sound: (cue: PanelCue) => void) {
-  let live: ReturnType<typeof openBriefing> | undefined;
+export function briefingScreen(
+  choose: (choice: Choice) => void,
+  sound: (cue: PanelCue) => void,
+  crewOf: (menu: BriefingMenu) => CrewBook,
+) {
+  let live: ReturnType<typeof openBriefing> | undefined, left: Left | undefined;
   let buttons: readonly boolean[] = [];
   return {
     show(said: BriefingSaid | null) {
@@ -471,8 +538,11 @@ export function briefingScreen(choose: (choice: Choice) => void, sound: (cue: Pa
         return;
       }
       const was = live;
+      left = was?.left() ?? left;
       was?.dispose();
-      live = said ? openBriefing(said.open, (asked) => choose({ kind: 'briefing', asked }), sound) : undefined;
+      const menu = said?.open,
+        stood = left?.commander === menu?.commander ? left : undefined;
+      live = menu && openBriefing(menu, crewOf(menu), stood, (asked) => choose({ kind: 'briefing', asked }), sound);
       if (live) sound('menu.open');
       else if (was) sound('menu.close');
     },

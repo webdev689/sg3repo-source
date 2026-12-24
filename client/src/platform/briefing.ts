@@ -47,12 +47,20 @@ export interface BriefDrop extends Point {
   /** Nobody chose it, and nobody can. */
   readonly fixed?: boolean;
 }
+/** A soldier on a pad: who, and the gun they go down with. */
+export interface Goer {
+  readonly record: Starfarer;
+  readonly gun: ArmoryChoice;
+}
 export interface BriefingMenu {
   readonly world: string;
   readonly site: string;
   readonly kind: MissionKind;
   readonly level: number;
-  /** Who goes down, and the weapon they carry. */
+  /** Whose crew stands on the pads, and whether this browser keeps it. */
+  readonly commander: string;
+  readonly localCrew: boolean;
+  /** Who goes down for a commander with no crew, and the weapon they carry. */
   readonly soldier: { readonly name: string; readonly call: string; readonly record: Starfarer | null };
   readonly gun: { readonly name: string; readonly icon: number; readonly fit?: ArmoryChoice };
   readonly frags: number;
@@ -68,7 +76,9 @@ export type BriefingSaid =
   | { readonly drop: BriefDrop }
   | { readonly failed: string };
 export type BriefingChoice =
-  | { readonly action: 'leave' | 'go' }
+  | { readonly action: 'leave' }
+  /** Who goes down, the one the player is first; nobody named where there is no crew. */
+  | { readonly action: 'go'; readonly squad: readonly Goer[] }
   | { readonly action: 'mission'; readonly mission: MissionKind; readonly level: number }
   /** A point of the map looked at, or picked to land on. */
   | { readonly action: 'aim' | 'drop'; readonly x: number; readonly z: number };

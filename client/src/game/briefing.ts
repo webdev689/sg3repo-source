@@ -9,7 +9,7 @@ import { type Landing, landing } from '../mission/operations/landings.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
 import { sortieGround } from '../mission/operations/sortieGround.ts';
 import { campRadius, dropAt, edge, firstDrop, planSortie, type SortiePlan } from '../mission/operations/sortiePlan.ts';
-import type { BriefDrop, BriefingChoice, BriefingSaid, BriefMap, MissionKind } from '../platform/briefing.ts';
+import type { BriefDrop, BriefingChoice, BriefingSaid, BriefMap, Goer, MissionKind } from '../platform/briefing.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
@@ -76,7 +76,7 @@ export class Briefing {
   won = 0;
   private readonly page: Pick<Platform, 'menus' | 'pad'>;
   private readonly guns: Kit['guns'];
-  private readonly down: (place: Place, ground: MissionGround, to: Site) => void;
+  private readonly down: (place: Place, ground: MissionGround, to: Site, squad: readonly Goer[]) => void;
   private readonly today: () => number;
   private site: Site | undefined;
   /** What was last picked, kept from one briefing to the next. */
@@ -91,7 +91,7 @@ export class Briefing {
   constructor(
     page: Pick<Platform, 'menus' | 'pad'>,
     guns: Kit['guns'],
-    down: (place: Place, ground: MissionGround, to: Site) => void,
+    down: Briefing['down'],
     today = () => Math.floor(Date.now() / 86_400_000),
   ) {
     [this.page, this.guns, this.down, this.today] = [page, guns, down, today];
@@ -113,6 +113,7 @@ export class Briefing {
         ...{ world: site.world, site: site.site, kind: this.kind, level: this.level, ...issue },
         gun: { name: gun.name, icon: gun.icon, ...(fit && { fit }) },
         soldier: { name, call, record: soldier },
+        ...{ commander: profile.alias, localCrew: shell.localCrew },
         ...{ steady: shell.prefs.steady, touch: shell.touchMode },
       },
     });
@@ -165,7 +166,7 @@ export class Briefing {
       else if (asked.action === 'aim') aim = asked;
       else if (asked.action === 'drop' && open) this.say({ drop: (this.drop = dropAt(open.plan, asked)) });
       else if (asked.action === 'go' && !this.asked && this.made && this.drop) {
-        this.descend(this.made, this.drop);
+        this.descend(this.made, this.drop, asked.squad);
         return false;
       }
     }
@@ -174,7 +175,7 @@ export class Briefing {
     return true;
   }
 
-  private descend(made: Made, drop: BriefDrop) {
+  private descend(made: Made, drop: BriefDrop, squad: readonly Goer[]) {
     const { kind, level, seed } = made,
       site = this.site!,
       { province, shape } = landing(site.at)!;
@@ -183,6 +184,7 @@ export class Briefing {
       { province, shape, kind, level, seed },
       made.kind === 'open' ? sortieGround(made.plan, seed, drop) : made.ground,
       site,
+      squad,
     );
   }
 

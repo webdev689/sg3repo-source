@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { syncCrew } from './commanderCrew.ts';
+import { crewOwner } from './crewOwner.ts';
+import { muster } from './muster.ts';
+import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
+import { recruitFile } from './recruitSave.ts';
+
+const now = 20_000 * 86_400_000;
+const owner = crewOwner({
+  ...{ alias: 'Mariner', pledge: 'Jovian', soldierServicePoints: 14 },
+  ...{ intro: { seed: 9, kills: 3 }, haul: { bank: { credits: 900 } } },
+})!;
+
+function vessel() {
+  const kept = new Map<string, string>();
+  const open = () => ({
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+  });
+  syncCrew(open, owner, now);
+  const { revision, candidates } = inspectRecruitBoard(open, 'Mariner', 'Jovian', now, owner.survivor);
+  const hire = { kind: 'hire', revision, id: candidates[0]!.id, mode: 'credits' } as const;
+  recruitDesk(open, 'Mariner', 'Jovian', now, hire, owner.survivor);
+  return open;
+}
+
+test('everyone aboard musters with the gun they carry, the squad’s first soldier first', () => {
+  const { crew, squad } = muster(vessel(), 'Mariner', now)!;
+  assert.deepEqual(
+    crew.map(({ person }) => person.id),
+    squad,
+  );
+  assert.deepEqual(crew[1]!.gun, { foundry: 'Jovian', variant: 0, sight: 0 });
+  assert.deepEqual(
+    crew.map(({ unfit }) => unfit),
+    [null, null],
+  );
+});
+
+test('a soldier who recovers, or has no gun, cannot go down until then', () => {
+  const open = vessel(),
+    file = recruitFile(open, 'Mariner'),
+    [first, second] = file.crew!.soldiers;
+  first!.recoveryUntil = now + 1;
+  second!.weapon = '';
+  file.write(file.crew!);
+  const unfitAt = (when: number) => muster(open, 'Mariner', when)!.crew.map(({ unfit }) => unfit);
+  assert.deepEqual(unfitAt(now), ['Recovering', 'No weapon']);
+  assert.deepEqual(unfitAt(now + 1), [null, 'No weapon']);
+});
+
+test('a commander with no crew musters nobody', () => {
+  assert.equal(
+    muster(() => ({ getItem: () => null, setItem: () => assert.fail('nothing asked') }), 'Rook', now),
+    null,
+  );
+});

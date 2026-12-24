@@ -164,6 +164,9 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   assert.match(page({ touch: true }), /Call orbital<\/th><td>Orbitals \/ item/);
   assert.match(page({ touch: true }), /Pause.*Boost in air/);
   assert.doesNotMatch(page({ drill: true }), /boost pack/i);
+  assert.doesNotMatch(keys, /squad/i, 'nobody to order');
+  assert.match(page({ squad: true }), /Order the squad<\/th><td>Hold T \+ number<.*Hold ↓ \+ face button/);
+  assert.match(page({ squad: true, touch: true }), /Order the squad<\/th><td>Squad \/ order/);
 });
 
 test('the pack follows the displayed orbital order, manual casts and active deliveries', () => {

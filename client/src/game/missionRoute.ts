@@ -2,6 +2,7 @@
 // is on it.
 import { Passage } from '../gpu/passage.ts';
 import type { FieldG } from '../mission/render/g.ts';
+import type { Goer } from '../platform/briefing.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Mission } from '../rules/mission.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
@@ -44,9 +45,9 @@ export class MissionRoute {
   }
 
   /** Puts the soldier of `file` down at `place`, on ground already planned or made here. */
-  begin(place: Place, file: unknown, ground?: MissionGround) {
+  begin(place: Place, file: unknown, ground?: MissionGround, squad?: readonly Goer[]) {
     if (!this.kit) throw new Error('no mission is loaded');
-    return (this.mission = new Deployment(...this.kit, place, file, ground));
+    return (this.mission = new Deployment(...this.kit, place, file, ground, squad));
   }
 
   /** Crosses to what `swap` shows, which it is called to bring once the screen is covered. */

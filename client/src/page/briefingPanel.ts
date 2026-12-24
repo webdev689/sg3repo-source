@@ -1,21 +1,15 @@
-// What the briefing at a transmat pad says: the mission, its jobs and how hard it is, how near the enemy the squad
-// lands, and who is on the pads. The map beside it is `briefingMap.ts`'s.
+// What the briefing at a transmat pad says: the mission, its jobs and how hard it is, and how near the enemy the squad
+// lands. The map beside it is `briefingMap.ts`'s, and the pads are `briefingSquad.ts`'s.
 import type { BriefDrop, BriefingMenu, BriefJob, BriefMap, CampSize, MissionKind } from '../platform/briefing.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { artAt } from '../platform/art.ts';
-import { lootIcon } from '../platform/loot.ts';
-import { weaponClass } from '../platform/armory.ts';
 import { hears, sees, shifted } from './briefingMap.ts';
-import { type Catalog, picture } from './fieldArmory.ts';
-import { factionGlyph, fragArt } from './starfarerArt.ts';
 import { plainText as text } from './starfarerService.ts';
 
 export const kinds: Readonly<Record<MissionKind, readonly [name: string, size: string, words: string]>> = {
   open: ['Open country', '800 m', 'Do every job, in any order. Then call the transmat and get out.'],
   hold: ['Walled place', '200 m', 'Keep the machine standing until it finishes. Then get out.'],
 };
-/** The orbital support a mission has, in the order it is called. */
-const support = ['Gatling', 'Field supplies', 'Kinetic strike', 'Boost pack'];
 const held: Readonly<Record<CampSize, string>> = {
   post: 'Guard post',
   light: 'Small camp',
@@ -24,9 +18,9 @@ const held: Readonly<Record<CampSize, string>> = {
 };
 const many = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 const key = (name: string) => `<kbd aria-hidden="true">${name}</kbd>`;
-const button = (act: string, label: string, more = '') =>
+export const button = (act: string, label: string, more = '') =>
   `<button type="button" data-do="${act}"${more && ` ${more}`}>${label}</button>`;
-const heading = (label: string) => `<div class="brLine"><h3>${label}</h3><i></i></div>`;
+export const heading = (label: string) => `<div class="brLine"><h3>${label}</h3><i></i></div>`;
 
 export const steps = ['Briefing', 'Squad'] as const;
 
@@ -175,54 +169,16 @@ export const readPanel = ({ tone, title, moved, rows }: Reading) =>
 export const readAloud = ({ title, moved, rows }: Reading) =>
   `${moved} ${title}. ${rows.map(([name, value]) => `${name} ${value}`).join(', ')}.`.trim();
 
-/** The weapon a soldier carries down: the one fitted in their file, or the faction's plain one. */
-function weapon({ gun: { name, icon, fit } }: BriefingMenu, book: Catalog | undefined): [string, string, string] {
-  if (!fit) return [name, '', `<i class="brGun" style="--row:${(icon * 100) / 16}%"></i>`];
-  const made = book?.founders[fit.foundry].arms[fit.variant >> 1] ?? '';
-  return [
-    made,
-    { rifle: 'Rifle', lmg: 'LMG', sniper: 'Sniper', shotgun: 'Shotgun', handgun: 'Handgun' }[weaponClass(fit.variant)]!,
-    `<i class="brGun brFitted" style="background-image:${book ? picture(book, made, fit.sight) : 'none'}"></i>`,
-  ];
-}
-
-/** The four pads: the player's own soldier on the first, and those nobody stands on. */
-export function squadPanel(menu: BriefingMenu, ready: boolean, book?: Catalog): string {
-  const { soldier, frags, patches } = menu,
-    { record, call, name } = soldier,
-    [gun, type, shown] = weapon(menu, book);
-  const you = `<article class="brPad brYou"${ready ? ' data-ready' : ''} aria-label="Pad 1">
- <div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>Pad 1 / You</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
- <div class="brDock"><i class="brBeam"></i><canvas id="brBody" role="img" aria-label="${text(name)}"></canvas><b class="brState">${ready ? 'Ready' : 'Not ready'}</b></div>
- <div class="brKit"><div class="brArm"><span><b>${text(gun)}</b><small>${type}</small></span>${shown}</div>
- <div>${fragArt}<b>${frags}</b><small>Frags</small></div><div><i class="brLoot" aria-hidden="true">${lootIcon({ kind: 'medkit', tier: 0 })}</i><b>${patches}</b><small>Medpatches</small></div></div></article>`;
-  const others = [2, 3, 4].map(
-    (n) =>
-      `<article class="brPad brEmpty" aria-label="Pad ${n}"><h4>Pad ${n}</h4><i aria-hidden="true"></i><b>Empty</b></article>`,
-  );
-  return `<div class="brPads">${you}${others.join('')}</div>
- <aside><section>${heading('Orbital support')}<ul>${support.map((each) => `<li>${each}</li>`).join('')}</ul></section><section id="brPlan"></section></aside>`;
-}
-
-/** The mission as the squad's step sums it up. */
-export function planPanel(kind: MissionKind, level: number, read: Reading | undefined): string {
-  return `${heading('Mission')}<ul><li>${kinds[kind][0]}</li><li>${difficulties[level]!}</li>${
-    read ? `<li data-tone="${read.tone}">${read.title}</li>` : ''
-  }</ul>`;
-}
-
-/** What the last button does, and the line beside it. */
+/** What the last button does, and the line beside it: at the squad's step, what `squad` says of it. */
 export function footWords(
   step: number,
   clock: number | undefined,
   ready: boolean,
-  fixed = false,
+  { fixed = false, squad = '' }: { readonly fixed?: boolean | undefined; readonly squad?: string } = {},
 ): [act: string, said: string] {
   if (clock !== undefined) return ['Cancel', `Transmat in ${clock}`];
-  if (!ready) return [step ? 'Ready up' : 'Squad', ''];
-  return step
-    ? ['Ready up', 'Only you go down for now.']
-    : ['Squad', fixed ? '' : 'Pick a point on the map to land there.'];
+  if (step) return ['Ready up', squad];
+  return ['Squad', ready && !fixed ? 'Pick a point on the map to land there.' : ''];
 }
 export const nextButton = (label: string) => `<span>${label}</span>${key('Enter')}`;
 export const backButton = (step: number) => `<span>${step ? 'Back' : 'Leave'}</span>${key('Esc')}`;

@@ -289,6 +289,7 @@ impl Run {
         }
         if self.stage.lent {
             self.issue_patches();
+            self.share_patches();
         }
         self.panned("supply", self.pan(x, z));
     }

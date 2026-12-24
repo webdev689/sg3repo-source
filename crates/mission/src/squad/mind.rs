@@ -1,0 +1,407 @@
+//! What a squadmate does from one tick to the next: where their order takes them and how they get there, when they see
+//! to themselves, and whom they face. They go by the ways the creatures do, at the paces a soldier has.
+
+use super::arms::Shot;
+use super::{FRESH, Mate, Order, PATCHES, RISES, Squad, apart};
+use crate::extraction::{CIRCLE, Phase as Exit};
+use crate::foes::navigation::{MARGIN, RADIUS};
+use crate::json::Writer;
+use crate::land::Land;
+use crate::land::near::{Near, REACH as LEADS};
+use crate::maths::{angle, clamp, hypot, max, min, mix};
+use crate::parts::{Action, Status};
+use crate::run::Run;
+use crate::tables::Kind;
+use alloc::vec::Vec;
+
+/// Seconds they go on shooting at whatever they see once a fight has gone quiet.
+pub(super) const ANGRY: f64 = 6.;
+/// Seconds between two looks round, for an enemy and for the way.
+const LOOKS: f64 = 0.2;
+/// A soldier's paces, metres a second: at a run, at a walk, stooped, and with another over their shoulders.
+const RUN: f64 = 6.25;
+const WALK: f64 = 3.95;
+const STOOPED: f64 = 1.84;
+pub(crate) const LADEN: f64 = 2.6;
+/// Half the room they need on their way, as whatever else walks these ways does, and what they leave the rest of the
+/// squad, metres.
+const ROOM: f64 = RADIUS + MARGIN;
+const ELBOW: f64 = 0.95;
+/// How far aside they turn from what stands in their way, a step at a time, radians.
+const TURNS: [f64; 5] = [0., 0.4, 0.8, 1.2, 1.55];
+/// From this far they run to where they are wanted, and in a fight they stand and shoot up to this far from it.
+const RUNS: f64 = 8.;
+const LEASH: f64 = 13.;
+/// Nearer than this they give ground to an enemy, metres, at a pace most of them can match, and never so far that they
+/// leave where they belong.
+const BACKS: f64 = 3.;
+const GIVES: f64 = 2.1;
+/// Below this health they use a Medpatch, and below the second one even with an enemy at them.
+const HURT: f64 = 55.;
+const BADLY: f64 = 32.;
+/// What a common Medpatch gives back, the seconds until it does, and until the hands are free again.
+const HEALS: f64 = 25.;
+const HEALS_AT: f64 = 1.04;
+const PATCHES_IN: f64 = 1.14;
+/// How far a trail's end may be from where they want to be before it is found anew, and the seconds between two.
+const MOVED: f64 = 4.;
+const PLANS: f64 = 1.;
+
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Mind {
+    /// Seconds to the next look.
+    looks: f64,
+    /// The enemy they shoot at, by its number, how long the gun has been on it, the rounds left of this pull, and
+    /// when the next one may begin.
+    pub(super) target: Option<u32>,
+    pub(super) aimed: f64,
+    pub(super) pull: u32,
+    pub(super) rests: f64,
+    /// Whether they are on their way, and the point they walk to on it.
+    moving: bool,
+    steer: [f64; 2],
+    /// The trail to somewhere far, which point of it is next, and when it was found.
+    trail: Vec<[f64; 2]>,
+    leg: usize,
+    planned: f64,
+    /// Seconds they have not got anywhere, and the side they last went round something by.
+    stuck: f64,
+    side: f64,
+    /// Seconds into a Medpatch.
+    mending: Option<f64>,
+}
+
+impl Mind {
+    pub(super) const fn new(slot: u32) -> Self {
+        Self {
+            // They do not all look at once.
+            looks: LOOKS * slot as f64 / 4.,
+            target: None,
+            aimed: 0.,
+            pull: 0,
+            rests: 0.,
+            moving: false,
+            steer: [f64::NAN; 2],
+            trail: Vec::new(),
+            leg: 0,
+            planned: -99.,
+            stuck: 0.,
+            side: 1.,
+            mending: None,
+        }
+    }
+
+    /// Off to somewhere else: whatever they had in mind for the last place is gone.
+    pub(super) fn forget(&mut self) {
+        (self.moving, self.steer, self.planned) = (false, [f64::NAN; 2], -99.);
+        self.trail.clear();
+    }
+
+    pub(super) fn write(&self, out: &mut Writer<'_>) {
+        match self.mending {
+            Some(age) => out.number("mending", age),
+            None => out.null("mending"),
+        }
+        match self.target {
+            Some(id) => out.whole("target", id),
+            None => out.null("target"),
+        }
+        out.number("steerX", self.steer[0]);
+        out.number("steerZ", self.steer[1]);
+        out.number("rests", self.rests);
+    }
+}
+
+/// Where a squadmate wants to be, how near is near enough, and whether they hurry.
+#[derive(Clone, Copy, Debug)]
+struct Goal {
+    at: [f64; 2],
+    slack: f64,
+    hurry: bool,
+    /// They go there whatever comes at them on the way.
+    bent: bool,
+}
+
+impl Squad {
+    /// Where the way to one of the squad leads from, kept up with one of them a tick.
+    pub(super) fn chart(&mut self, land: &Land, me: [f64; 2]) {
+        let places =
+            [Some((self.me, me))].into_iter().chain(self.mates.iter().map(|mate| Some((mate.slot, mate.at()))));
+        for (slot, at) in places.flatten() {
+            let stale = |near: &Option<Near>| near.as_ref().is_none_or(|near| near.moved(at) > 1.5);
+            if let Some(near) = self.nears.get_mut(slot as usize).filter(|near| stale(near)) {
+                *near = Some(Near::to(land, &self.way, at));
+                return;
+            }
+        }
+    }
+
+    /// The way to one of the squad from a place, for an enemy after them or another who goes to them.
+    pub(crate) fn way_to(&self, land: &Land, slot: u32, [x, z]: [f64; 2]) -> Option<[f64; 2]> {
+        self.nears.get(slot as usize)?.as_ref()?.ahead(land, &self.way, x, z)
+    }
+
+    /// Their place behind the player: one at each shoulder and one at the back.
+    fn spot(&self, run: &Run, at: usize) -> [f64; 2] {
+        let me = [run.player.x, run.player.z];
+        let (turn, out) = [(2.3, 3.2), (-2.3, 3.2), (core::f64::consts::PI, 4.2)][at.min(2)];
+        let bearing = self.heading + turn;
+        let spot = [me[0] + out * libm::sin(bearing), me[1] - out * libm::cos(bearing)];
+        let land = run.land.as_ref();
+        let fits = land.is_some_and(|land| land.free(spot[0], spot[1], 0.4) && land.straight(me, spot, ROOM));
+        if fits { spot } else { me }
+    }
+
+    /// What their order, their errand and the way out make of this tick.
+    fn goal(&mut self, run: &Run, at: usize) -> Goal {
+        let exit = run.operation.as_deref().map(crate::operation::Operation::exit);
+        let slot = self.mates[at].slot;
+        let ring = |exit: &crate::extraction::Transmitter, out: f64| {
+            let turn = f64::from(slot) * 2.1;
+            [exit.x + out * libm::sin(turn), exit.z + out * libm::cos(turn)]
+        };
+        let called = exit.filter(|exit| matches!(exit.phase, Exit::Arriving | Exit::Closing));
+        if self.carries(slot) {
+            // To the way out once it is called. Until then they stay by the player with whoever they carry.
+            return match called {
+                Some(exit) => Goal { at: ring(exit, 2.4), slack: 1.2, hurry: true, bent: true },
+                None => Goal { at: [run.player.x, run.player.z], slack: 3., hurry: false, bent: true },
+            };
+        }
+        if let Some(place) = self.mates[at].errand.and_then(|slot| self.place(run, slot)) {
+            return Goal { at: place, slack: 1.1, hurry: true, bent: true };
+        }
+        if let Some(exit) = exit.filter(|exit| exit.phase == Exit::Closing) {
+            // It goes in fifteen seconds, whatever they were told before.
+            return Goal { at: ring(exit, CIRCLE * 0.45), slack: 1.6, hurry: true, bent: true };
+        }
+        let me = [run.player.x, run.player.z];
+        let gap = apart(self.mates[at].at(), me);
+        match self.mates[at].order {
+            Order::Hold(place) => Goal { at: place, slack: 0.9, hurry: false, bent: true },
+            Order::Regroup if gap > 5. => Goal { at: me, slack: 4., hurry: true, bent: true },
+            _ => {
+                self.mates[at].order = Order::Follow;
+                Goal { at: self.spot(run, at), slack: 1.7, hurry: gap > RUNS, bent: false }
+            }
+        }
+    }
+
+    /// The next point on their way to a place: straight there, by the way to whoever stands there, or by a trail.
+    fn steer(&mut self, run: &Run, at: usize, goal: [f64; 2]) -> [f64; 2] {
+        let Some(land) = run.land.as_deref() else { return goal };
+        let from = self.mates[at].at();
+        let gap = apart(from, goal);
+        if gap < 30. && land.straight(from, goal, ROOM) {
+            self.mates[at].mind.trail.clear();
+            return goal;
+        }
+        // Whoever of the squad is there has a way to them worked out already.
+        if gap < LEADS {
+            let near = (0..4).filter(|&slot| slot != self.mates[at].slot);
+            let there = near.filter_map(|slot| Some((slot, self.place(run, slot)?)));
+            let slot = there.filter(|(_, place)| apart(*place, goal) < 5.).map(|(slot, _)| slot).next();
+            if let Some(point) = slot.and_then(|slot| self.way_to(land, slot, from)) {
+                self.mates[at].mind.trail.clear();
+                return point;
+            }
+        }
+        let t = run.t;
+        let mind = &mut self.mates[at].mind;
+        let there = mind.trail.last().is_some_and(|&end| apart(end, goal) < MOVED) && mind.stuck < 1.5;
+        if !there && t - mind.planned > PLANS {
+            (mind.planned, mind.leg, mind.stuck) = (t, 0, 0.);
+            mind.trail = land.trail(&self.way, from, goal).unwrap_or_default();
+        }
+        let mind = &mut self.mates[at].mind;
+        while mind.trail.get(mind.leg).is_some_and(|&point| apart(from, point) < 1.6) {
+            mind.leg += 1;
+        }
+        mind.trail.get(mind.leg).copied().unwrap_or(goal)
+    }
+
+    /// Their tick: what they do with their hands, where they go, whom they face, and the round they fire if they do.
+    pub(super) fn think(&mut self, run: &mut Run, at: usize, dt: f64) -> Option<Shot> {
+        self.mates[at].handle();
+        // Down on one knee over somebody, or getting up themselves, they do nothing else.
+        if self.busy(self.mates[at].slot) || run.t < self.mates[at].fresh - FRESH + RISES {
+            let mate = &mut self.mates[at];
+            (mate.body.vx, mate.body.vz, mate.sprint, mate.aim) = (0., 0., false, 0.);
+            mate.mind.moving = false;
+            return None;
+        }
+        let laden = self.carries(self.mates[at].slot);
+        let look = {
+            let mind = &mut self.mates[at].mind;
+            mind.looks -= dt;
+            let look = mind.looks <= 0.;
+            if look {
+                mind.looks += LOOKS;
+            }
+            look
+        };
+        if look {
+            let target = if laden { None } else { self.pick(run, at) };
+            let mind = &mut self.mates[at].mind;
+            let id = target.map(|index| run.host[index].id);
+            if id != mind.target {
+                (mind.target, mind.aimed, mind.pull) = (id, 0., 0);
+            }
+        }
+        let target = self.mates[at].mind.target;
+        let target = run.host.iter().position(|foe| Some(foe.id) == target && foe.hp > 0. && !foe.phased());
+        self.mend(run, at, target, dt);
+        let goal = self.goal(run, at);
+        self.walk(run, at, goal, target, look, laden, dt);
+        let mate = &mut self.mates[at];
+        let free = mate.mind.mending.is_none() && !laden && !mate.sprint;
+        let raised = target.is_some() && free && mate.action != Action::Reload;
+        mate.aim = mix(mate.aim, f64::from(u8::from(raised)), 1. - libm::exp(-dt * 12.));
+        match target {
+            Some(index) if free => self.engage(run, at, index, dt),
+            _ => {
+                // Between fights they fill the magazine.
+                if mate.rounds * 2 < mate.kit.arms().mag && mate.mind.mending.is_none() && !laden {
+                    mate.reload();
+                }
+                None
+            }
+        }
+    }
+
+    /// A Medpatch, once they are hurt and have a moment, or cannot wait for one.
+    fn mend(&mut self, run: &mut Run, at: usize, target: Option<usize>, dt: f64) {
+        let mate = &mut self.mates[at];
+        if let Some(age) = mate.mind.mending {
+            let now = age + dt;
+            if age < HEALS_AT && now >= HEALS_AT {
+                mate.body.hp = min(100., mate.body.hp + HEALS);
+                let [x, z] = mate.at();
+                run.enemy_sound("heal", x, z);
+            }
+            mate.mind.mending = (now < PATCHES_IN).then_some(now);
+            return;
+        }
+        let near = target.is_some_and(|index| apart(mate.at(), [run.host[index].x, run.host[index].z]) < 9.);
+        let due = mate.body.hp < if near { BADLY } else { HURT };
+        if due && mate.patches > 0 && mate.action == Action::Idle {
+            mate.patches = mate.patches.min(PATCHES) - 1;
+            mate.mind.mending = Some(0.);
+        }
+    }
+
+    /// A step on the way, or back from an enemy at arm's length, and the turn that goes with it.
+    #[allow(clippy::too_many_arguments, reason = "one tick's circumstances, each used once")]
+    fn walk(&mut self, run: &Run, at: usize, goal: Goal, foe: Option<usize>, look: bool, laden: bool, dt: f64) {
+        let Some(land) = run.land.as_deref() else { return };
+        let here = self.mates[at].at();
+        let gap = apart(here, goal.at);
+        let mind = &mut self.mates[at].mind;
+        // In a fight they stand and shoot while they are near enough to where they belong.
+        let slack = if foe.is_some() && !goal.bent { LEASH } else { goal.slack };
+        mind.moving = gap > if mind.moving { goal.slack * 0.6 } else { slack };
+        let foe = foe.map(|index| &run.host[index]);
+        let far = foe.map_or(f64::INFINITY, |foe| apart(here, [foe.x, foe.z]));
+        let pressed = foe.filter(|foe| foe.kind != Kind::Nest && far < BACKS && !goal.bent && gap < LEASH);
+        // A gun made for close work is taken closer.
+        let reach = self.mates[at].kit.reach();
+        let closes = foe.filter(|_| !goal.bent && gap < LEASH * 0.8 && far > reach && far < reach + LEASH);
+        let mut pace = 0.;
+        let mut toward = here;
+        if let Some(foe) = pressed {
+            let away = max(0.01, far);
+            toward = [here[0] + (here[0] - foe.x) / away * 2., here[1] + (here[1] - foe.z) / away * 2.];
+            pace = GIVES;
+        } else if self.mates[at].mind.moving {
+            let near = apart(here, self.mates[at].mind.steer) < 0.7;
+            // Nowhere yet is as good as there.
+            if look || near || self.mates[at].mind.steer[0].is_nan() {
+                self.mates[at].mind.steer = self.steer(run, at, goal.at);
+            }
+            toward = self.mates[at].mind.steer;
+            let hurry = goal.hurry && gap > 2.5 && self.mates[at].mind.mending.is_none();
+            pace = if laden {
+                LADEN
+            } else if hurry {
+                RUN
+            } else if run.player.motion.low && foe.is_none() {
+                STOOPED
+            } else {
+                WALK
+            };
+        } else if let Some(foe) = closes {
+            toward = [foe.x, foe.z];
+            pace = WALK;
+        }
+        let low = run.player.motion.low && foe.is_none() && self.mates[at].order == Order::Follow && !laden;
+        let mate = &mut self.mates[at];
+        mate.sprint = pace == RUN;
+        let span = apart(here, toward);
+        let pace = if span < 0.05 { 0. } else { min(pace, span / dt) };
+        let (east, south) = if pace > 0. {
+            ((toward[0] - here[0]) / span * pace, (toward[1] - here[1]) / span * pace)
+        } else {
+            (0., 0.)
+        };
+        let grip = 1. - libm::exp(-dt * 12.);
+        mate.body.vx = mix(mate.body.vx, east, grip);
+        mate.body.vz = mix(mate.body.vz, south, grip);
+        let (mut x, mut z) = (here[0] + mate.body.vx * dt, here[1] + mate.body.vz * dt);
+        // Room for the rest of the squad, whom they never push.
+        let me = self.down.is_none().then_some([run.player.x, run.player.z]);
+        for other in self.mates.iter().filter(|other| other.up()).map(Mate::at).chain(me) {
+            let near = apart(other, [x, z]);
+            if near > 0.01 && near < ELBOW && other != here {
+                let push = min(dt * 2.4, ELBOW - near) / near;
+                (x, z) = (x + (x - other[0]) * push, z + (z - other[1]) * push);
+            }
+        }
+        let fits = |[x, z]: [f64; 2]| land.free(x, z, RADIUS);
+        // Whoever something has closed on walks out of it. Anyone else goes round what is in the way, by the side they
+        // last went by for as long as that serves.
+        if fits(here) && !fits([x, z]) {
+            let (dx, dz, side) = (x - here[0], z - here[1], self.mates[at].mind.side);
+            let aside = |turn: f64| {
+                let (sin, cos) = (libm::sin(turn), libm::cos(turn));
+                [here[0] + dx * cos - dz * sin, here[1] + dx * sin + dz * cos]
+            };
+            let round = TURNS.iter().flat_map(|turn| [(side, turn * side), (-side, -turn * side)]);
+            let found = round.map(|(side, turn)| (side, aside(turn))).find(|&(_, place)| fits(place));
+            let (side, place) = found.unwrap_or((-side, here));
+            (self.mates[at].mind.side, [x, z]) = (side, place);
+        }
+        let went = apart(here, [x, z]);
+        let mate = &mut self.mates[at];
+        mate.mind.stuck = if mate.mind.moving && went < pace * dt * 0.25 { mate.mind.stuck + dt } else { 0. };
+        let speed = went / dt;
+        if speed < pace * 0.2 {
+            (mate.body.vx, mate.body.vz) = (mate.body.vx * 0.5, mate.body.vz * 0.5);
+        }
+        (mate.body.x, mate.body.z) = (x, z);
+        mate.body.motion.walk(land.height(x, z) - run.crater_depth(x, z), low);
+        mate.body.bob += went * 2.35;
+        mate.body.y = mate.body.motion.height + 1.61 - 0.45 * mate.body.motion.stoop();
+        self.face(run, at, foe.map(|foe| [foe.x, foe.z]), speed, dt);
+    }
+
+    /// They turn to the enemy, or the way they go, or stand looking out from the squad.
+    fn face(&mut self, run: &Run, at: usize, foe: Option<[f64; 2]>, speed: f64, dt: f64) {
+        let guard = self.heading + [0.9, -0.9, core::f64::consts::PI][at.min(2)];
+        let mate = &mut self.mates[at];
+        let me = &mut mate.body;
+        let toward = |[x, z]: [f64; 2]| libm::atan2(x - me.x, me.z - z);
+        let yaw = match foe {
+            Some(place) if !mate.sprint => toward(place),
+            _ if speed > 0.5 => libm::atan2(me.vx, -me.vz),
+            _ if run.host.iter().any(|foe| foe.status == Status::Attack) => me.yaw,
+            _ => guard,
+        };
+        let turn = angle(yaw - me.yaw);
+        let most = dt * if foe.is_some() { 9. } else { 5. };
+        me.yaw = angle(me.yaw + clamp(turn, -most, most));
+        if foe.is_none() {
+            me.pitch = mix(me.pitch, -0.045, min(1., dt * 6.));
+        }
+        debug_assert!(hypot(&[me.x, me.z]).is_finite(), "a squadmate stands somewhere");
+    }
+}

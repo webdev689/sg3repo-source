@@ -250,6 +250,7 @@ impl Run {
             land.write(out);
         }
         self.write_operation(out);
+        self.write_squad(out);
         out.number("t", self.t);
         out.number("age", self.age);
         out.number("furthestZ", self.furthest_z);
@@ -406,18 +407,7 @@ impl Run {
             None => out.null("shock"),
         }
         match self.trace {
-            Some(trace) => {
-                out.open("trace", "{");
-                out.number("x", trace.x);
-                out.number("y", trace.y);
-                out.number("z", trace.z);
-                out.number("born", trace.born);
-                out.flag("beam", trace.beam);
-                out.text("kind", trace.kind.name());
-                out.flag("impact", trace.impact);
-                out.flag("organic", trace.organic);
-                out.close("}");
-            }
+            Some(trace) => trace.write(out),
             None => out.null("trace"),
         }
         out.flag("sprint", self.sprint);
@@ -495,6 +485,21 @@ impl Run {
         }
         out.whole("random", self.random.state);
         out.whole("scatter", self.scatter.state);
+        out.close("}");
+    }
+}
+
+impl crate::parts::Trace {
+    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+        out.open("trace", "{");
+        out.number("x", self.x);
+        out.number("y", self.y);
+        out.number("z", self.z);
+        out.number("born", self.born);
+        out.flag("beam", self.beam);
+        out.text("kind", self.kind.name());
+        out.flag("impact", self.impact);
+        out.flag("organic", self.organic);
         out.close("}");
     }
 }

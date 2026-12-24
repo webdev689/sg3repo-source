@@ -37,8 +37,8 @@ type Place = { readonly x: number; readonly z: number };
 /** A mission's own ground, in place of the wreck and the yard. */
 export interface Field {
   height(x: number, z: number): number;
-  /** What stands on it, for the wrist map: where, how wide and deep, and how turned. */
-  readonly solids: readonly Readonly<Record<'x' | 'z' | 'w' | 'd' | 'yaw', number>>[];
+  /** What stands on it: its middle, how wide, high and deep it is, and how turned. */
+  readonly solids: readonly Readonly<Record<'x' | 'y' | 'z' | 'w' | 'h' | 'd' | 'yaw', number>>[];
   /** Whether the solid at `index` still stands. */
   stands(index: number): boolean;
   /** Open country from above, for the wrist map: a held place's walls are map enough. */
@@ -57,6 +57,8 @@ export interface Frame {
   refit?: number | undefined;
   wrist?: Wrist;
   orbitalsOpen?: boolean;
+  /** Whether the squad's orders are held open. */
+  ordersOpen?: boolean;
   orbitalWrist?: number;
   run: Run;
   /** The ground the run stands on, where it is a mission's own. */

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import type { BriefDrop, BriefingChoice, BriefingMenu, BriefMap } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
+import type { CrewBook } from './crewBook.ts';
 import { briefingScreen, COUNT } from './briefingScreen.ts';
 
 /** An element of the stand-in page: each selector finds one of its own, a control in view. */
@@ -55,6 +56,13 @@ class Page extends EventTarget {
 let page = new Page(),
   frames: ((now: number) => void)[] = [];
 const root = () => page.made[0]!;
+const alone = 'Recruit soldiers in Sol Court to fill the pads.';
+/** A commander who has no crew. */
+const crew: CrewBook = {
+  open: () => ({ getItem: () => null, setItem: () => undefined }),
+  ask: () => Promise.resolve(),
+  watch: () => () => undefined,
+};
 const names = [
   ...['document', 'window', 'Element', 'HTMLElement', 'HTMLButtonElement', 'ResizeObserver'],
   ...['requestAnimationFrame', 'cancelAnimationFrame'],
@@ -86,6 +94,7 @@ const menu: BriefingMenu = {
   ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, frags: 2, patches: 3, steady: false, touch: false },
   soldier: { name: 'Bram Li', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
+  ...{ commander: 'Mariner', localCrew: true },
 };
 const drop: BriefDrop = { x: 0, z: 0, asked: { x: 0, z: 0 }, moved: 0 };
 function mapOf(more: Partial<BriefMap> = {}) {
@@ -99,11 +108,12 @@ function mapOf(more: Partial<BriefMap> = {}) {
   return { map, closed: () => closed };
 }
 
-function open(shown = mapOf()) {
+function open(shown = mapOf(), crewed = crew) {
   const asked: BriefingChoice[] = [],
     screen = briefingScreen(
       (choice) => void (choice.kind === 'briefing' && asked.push(choice.asked)),
       () => undefined,
+      () => crewed,
     );
   screen.show({ open: menu });
   const map = () => screen.show({ map: shown.map, drop });
@@ -129,7 +139,7 @@ test('Enter goes on to the squad, readies it and goes down after the count, and 
   map();
   page.activeElement = page.body;
   key('Enter');
-  assert.equal(said(), 'Only you go down for now.');
+  assert.equal(said(), alone);
   page.activeElement = page.body;
   key('Enter');
   assert.equal(said(), `Transmat in ${COUNT}`);
@@ -151,7 +161,7 @@ test('Enter on a choice already made goes on, and on any other it is that button
   assert.equal(said(), 'Pick a point on the map to land there.');
   choice.chosen = true;
   assert.equal(key('Enter'), false);
-  assert.equal(said(), 'Only you go down for now.');
+  assert.equal(said(), alone);
 });
 
 test('Escape stops the count, then goes back, then leaves, and a hidden page stops the count too', () => {
@@ -164,7 +174,7 @@ test('Escape stops the count, then goes back, then leaves, and a hidden page sto
   enter();
   enter();
   key('Escape');
-  assert.equal(said(), 'Only you go down for now.');
+  assert.equal(said(), alone);
   enter();
   page.hidden = true;
   page.dispatchEvent(new Event('visibilitychange'));
@@ -224,7 +234,7 @@ test('a controller moves the landing with its stick, and a button still held is 
   frame(performance.now() + 100);
   assert.equal(asked.at(-1)!.action, 'drop');
   screen.pad(pad([0, 0], 5));
-  assert.equal(said(), 'Only you go down for now.');
+  assert.equal(said(), alone);
   screen.pad(pad([0, 0], 5, 1));
   assert.equal(said(), 'Pick a point on the map to land there.');
   screen.pad(pad([0, 0], 1));
@@ -258,4 +268,26 @@ test('a site with no mission says so, and the way on stays shut', () => {
   page.activeElement = page.body;
   key('Enter');
   assert.deepEqual(asked, []);
+});
+
+test('nobody goes down until the accounts have said the crew, and the soldier of the file does where they cannot', async () => {
+  let refuse: (why: Error) => void = () => undefined;
+  const silent: CrewBook = {
+    ...crew,
+    open: () => {
+      throw Error('not said');
+    },
+    ask: () => new Promise((_done, failed) => (refuse = failed)),
+  };
+  const { map, key, said } = open(mapOf(), silent);
+  map();
+  page.activeElement = page.body;
+  key('Enter');
+  assert.equal(said(), 'Checking the crew.');
+  page.activeElement = page.body;
+  key('Enter');
+  assert.equal(said(), 'Checking the crew.');
+  refuse(Error('offline'));
+  await new Promise(setImmediate);
+  assert.equal(said(), alone);
 });

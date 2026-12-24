@@ -40,6 +40,8 @@ pub struct Run {
     pub land: Option<alloc::boxed::Box<crate::land::Land>>,
     /// The mission there.
     pub(crate) operation: Option<alloc::boxed::Box<crate::operation::Operation>>,
+    /// The squadmates there, where the player has any.
+    pub(crate) squad: Option<alloc::boxed::Box<crate::squad::Squad>>,
     pub profile: Profile,
     /// The shell's `saved`: the last file saved, normalized, which the crossing resumes. Practice never touches it.
     pub saved: Option<Profile>,
@@ -188,6 +190,7 @@ impl Run {
             damage: crate::destruction::Damage::default(),
             land: None,
             operation: None,
+            squad: None,
             paused: false,
             marks: Vec::new(),
             discharge: None,
@@ -291,7 +294,8 @@ impl Run {
     /// `pan(e)`: how far left or right of the look a point on the ground is, for a sound.
     #[must_use]
     pub fn pan(&self, x: f64, z: f64) -> f64 {
-        libm::sin(libm::atan2(x - self.player.x, self.player.z - z) - self.player.yaw) * 0.8
+        let me = self.listener();
+        libm::sin(libm::atan2(x - me.x, me.z - z) - me.yaw) * 0.8
     }
 
     /// `near(x, z)`: how far the player stands from a point.
@@ -374,6 +378,7 @@ impl Run {
             hurt: 0.0,
             cool: if kind == Kind::Bulwark { 1.72 } else { 0.6 },
             after: crate::foes::siege::Quarry::Player,
+            prey: 0,
             roam: None,
             lost: 0.0,
             mask: 0,
@@ -450,7 +455,7 @@ impl Run {
 
     /// `hurt(e, amt)`: damage from something at `(x, z)`, with the direction it came from.
     pub(crate) fn harm(&mut self, x: f64, z: f64, amt: f64) {
-        if self.player.hp <= 0.0 {
+        if self.player.hp <= 0.0 || self.harm_mate(amt) {
             return;
         }
         let me = self.player;
@@ -472,9 +477,7 @@ impl Run {
             self.sound("trauma");
         }
         if self.player.hp == 0.0 {
-            self.dead = true;
-            self.blade = crate::blade::Blade::default();
-            self.events.push(Event::Defeat);
+            self.drop_player();
         }
     }
 }
