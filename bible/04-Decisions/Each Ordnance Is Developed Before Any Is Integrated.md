@@ -26,9 +26,9 @@ The kinds are the [[Game Design]]'s.
 | --- | --- |
 | Supply drops | Field supplies, in the game |
 | Equipment drops | The Gatling and the Boost Pack, in the game. The Flamethrower, approved, and the Ordnance Pack are on their private page, and the Lobber, approved too, is on its own |
-| Airstrikes | The Kinetic strike, in the game. The Artillery Strike and the Strafing Run, both the Fletcher's, are on their private pages. So is the Tactical Beam, the third strike, which the player's own vessel fires: whether it counts here or as heavy orbital support is open ([[What the Tactical Beam Still Needs Settled]]) |
+| Airstrikes | The Kinetic strike, in the game. The Artillery Strike and the Strafing Run, both the Fletcher's, are on their private pages. So is the Tactical Beam, the third strike, which the player's own vessel fires |
 | Vehicles | The Panther and the Meerkat's three types, on their private pages; the Panther and the Meerkat Cannon in the game too, in the intro ([[Vehicles]]) |
-| Heavy orbital support | None yet, unless the Tactical Beam is one |
+| Heavy orbital support | None yet |
 
 ## Claude's calls
 

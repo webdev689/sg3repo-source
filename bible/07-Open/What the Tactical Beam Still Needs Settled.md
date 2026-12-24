@@ -4,17 +4,13 @@ status: open
 ---
 # What the Tactical Beam Still Needs Settled
 
-**Is the Tactical Beam an airstrike, or heavy orbital support?**
+**What does the Tactical Beam do to the tougher enemies, and to squadmates?**
 
-The owner called it a strike and settled where it comes from and what it does
-([[The Tactical Beam Comes From Your Own Vessel and Follows Enemies]], which lists every detail). The [[Game Design]]
-gives an airstrike a cooldown and limited charges, and heavy orbital support limited charges only. The beam is a strike
-that comes from orbit, so it could be either.
-
-These wait until the ordnance is developed, when the owner talks integration through
+The owner settled where it comes from, what it does and how often it can be called
+([[The Tactical Beam Comes From Your Own Vessel and Follows Enemies]], which lists every detail). These wait until the
+ordnance is developed, when the owner talks integration through
 ([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
-- **How many times it can be called** in a mission, and any wait between. The page has no limit and waits 6 seconds.
 - **The tougher enemies**: what it does to a Bulwark, a soldier behind a shield, a Flicker that slips away, or a boss,
   which would keep the beam on itself for all eight seconds.
 - **Squadmates**: whether it goes round them and burns them as it does the player who called it.
