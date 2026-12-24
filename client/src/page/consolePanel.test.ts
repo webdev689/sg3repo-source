@@ -11,6 +11,7 @@ import { ART } from '../platform/art.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { consoleBoard, consoleStage, gunName } from './consolePanel.ts';
 import type { Catalog } from './fieldArmory.ts';
+import { gradeInk } from './rarityFrame.ts';
 
 const reference = process.env['STARGRIM_REFERENCE'];
 const now = 20_000 * 86_400_000;
@@ -55,6 +56,17 @@ test('it shows the currencies, who is aboard, who carries what, and the stores',
   assert.match(own, /Frag grenade<\/b><strong>× 1/);
   assert.match(own, /Medpatch<\/b><strong>× 0/);
   assert.doesNotMatch(own, /cnEquip|undefined|NaN/);
+  const framed = { ...issued!, weapon: { ...issued!.weapon!, tier: 4, rarity: 'Isotope' } };
+  const unknown = { ...spare! };
+  delete unknown.weapon;
+  const rolls = consoleBoard(data, crew, { ...board, guns: [framed, unknown] }, book, lead!.id, issued!.id);
+  const frames = rolls.match(/class="gunFrame" style="--grade:[^"]+/g);
+  assert.deepEqual(
+    new Set(frames),
+    new Set([`class="gunFrame" style="--grade:${gradeInk[4]}`]),
+    'its rarity’s colour, and none for a gun with no record',
+  );
+  assert.match(rolls, />Isotope<\/b> · Level 1/, 'and its name, for who cannot tell the colours apart');
   assert.match(gunName(board, book, issued!), /^Sentry · /);
   const other = consoleBoard(data, crew, board, book, lead!.id, spare!.id);
   assert.match(other, new RegExp(`id="cnEquip" class="evPrimary">Equip ${lead!.call}`));

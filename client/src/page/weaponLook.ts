@@ -1,6 +1,7 @@
 import { inspectionLook } from './inspectionLook.ts';
+import { rarityStyle } from './rarityFrame.ts';
 // The existing pause plates, weapon bay, modal header and alloy controls frame both views.
-export const weaponLook = `
+export const weaponLook = `${rarityStyle}
 #pause .sfBuffs{margin:0 0 .7em;min-width:0;padding:.1em 1.1em 1em;border:1px solid var(--edge);background:var(--plate)}
 #pause .sfBuffs .sfPerksTitle{margin:.7em 0}
 #pause .sfBuff{position:relative;display:flex;align-items:center;gap:.75em;padding:.63em .7em;background:#081522;margin:.36em 0;--fx:var(--ice)}

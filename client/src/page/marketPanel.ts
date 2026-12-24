@@ -10,6 +10,7 @@ import { factions } from '../../../shared/crew/portrait.ts';
 import { fabric } from './commanderBanner.ts';
 import { clock, coin, tick } from './envoyPanel.ts';
 import { picture, sightLabels, type Catalog } from './fieldArmory.ts';
+import { rarityFrame } from './rarityFrame.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
 import { mark, weaponMeters, weaponDossier, weaponReference } from './weaponInspection.ts';
@@ -87,10 +88,10 @@ function description(item: MarketItem) {
     return '<h3>Commander outfit</h3><p>Previewed on your commander. Change clothes from your Commander ID. Your current outfit stays equipped.</p>';
   return '<h3>Banner glyph</h3><p>Select this design from your Commander ID. The emblem, colors and background stay together across all tabs.</p>';
 }
-function summary(item: MarketItem, book?: Catalog) {
+function summary({ item, weapon }: MarketOffer, book?: Catalog) {
   switch (item.kind) {
     case 'weapon':
-      return text(item.id + ' · ' + book!.types[item.variant]!.family);
+      return text([weapon?.rarity, item.id, book!.types[item.variant]!.family].filter(Boolean).join(' · '));
     case 'throwable':
       return 'Frag · Throw slot';
     case 'utility':
@@ -101,9 +102,9 @@ function summary(item: MarketItem, book?: Catalog) {
       return 'Commander outfit';
   }
 }
-function artBox(item: MarketItem, book?: Catalog) {
+function artBox({ item, weapon }: MarketOffer, book?: Catalog) {
   const crest = item.kind === 'weapon' ? factionGlyph(item.id) : '';
-  return `<div class="mkBay" data-kind="${item.kind}"><div class="mkEmblem">${crest}</div>${art(item, book)}</div>`;
+  return `<div class="mkBay" data-kind="${item.kind}"><div class="mkEmblem">${crest}</div>${art(item, book)}${rarityFrame(weapon?.tier)}</div>`;
 }
 export function inspectorPrefix(item: MarketItem) {
   return item.kind === 'weapon' ? 'sfGun' : stackable(item) ? 'sfItem' : 'sf';
@@ -134,7 +135,7 @@ export function inspector(offer: MarketOffer, book?: Catalog) {
   if (stackable(item)) return itemDialog({ facts: itemFacts(item.id)!, price, count: owned });
   return `<dialog id="sfCard" class="mkInspect" aria-labelledby="sfTitle">
  ${inspectionTitle('sf', text(item.name), mark('focus'))}
- <div class="mkSplit"><div>${artBox(item, book)}${values(offer, book)}</div>
+ <div class="mkSplit"><div>${artBox(offer, book)}${values(offer, book)}</div>
  <section>${description(item)}</section></div></dialog>`;
 }
 function actions(offer: MarketOffer, wearing: boolean, blocked: boolean) {
@@ -160,10 +161,11 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
   const manifest = `<div class="evManifest"><span class="mkOwner">${board.pledge ? factionGlyph(maker) : ''}${maker}</span>
  <span class="evFunds">${coin}<b>${board.credits.toLocaleString('en-US')}</b> Credits</span></div>`;
   const cards = board.items
-    .map(({ item: entry }, index) => {
+    .map((each, index) => {
+      const { item: entry } = each;
       if (paired && index % 2) return '';
       const active = paired ? Math.floor(index / 2) === Math.floor(selected / 2) : index === selected;
-      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}" tabindex="${active ? 0 : -1}">${art(entry, book)}<b>${text(entry.name)}</b></button>`;
+      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}" tabindex="${active ? 0 : -1}">${rarityFrame((active ? offer : each).weapon?.tier)}${art(entry, book)}<b>${text(entry.name)}</b></button>`;
     })
     .join('');
   const variants = paired
@@ -178,9 +180,9 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
  ${board.resetsAt ? `<div>${clock}Refresh <time></time></div>` : `<div>In stock</div>`}</div>
  ${stackable(item) ? '' : `<div class="mkStrip" role="group" aria-label="Stock">${cards}</div>`}
  <section class="mkProduct">
- <div class="mkLine"><div><h3>${text(item.name)}</h3><small>${summary(item, book)}</small></div>
+ <div class="mkLine"><div><h3>${text(item.name)}</h3><small>${summary(offer, book)}</small></div>
  ${variants ? `<div class="mkFrames" role="group" aria-label="Weapon variant">${variants}</div>` : ''}</div>
- ${artBox(item, book)}${values(offer, book)}
+ ${artBox(offer, book)}${values(offer, book)}
  </section>
  <div class="evActions">${actions(offer, worn, blocked)}</div>
  ${inspector(offer, book)}`;

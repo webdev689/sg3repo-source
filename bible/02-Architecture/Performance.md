@@ -67,7 +67,7 @@ layer, but for the rifle on the floor, which is drawn at random from run to run.
 - The wreck's two hangars are built as the player comes to them, one frame each, since the rules first tell their
   walls and ramps in the run.
 - A new picture is copied to the GPU as it is first drawn: a few a second in a fight.
-- The crew's portraits read back each new pose from a canvas the GPU draws: ChatGPT left them unmarked, and the
-  paths they draw could fall on other pixels if marked.
+- The crew's portraits read back each new pose for their big pixels, from a canvas marked for reading, which the
+  processor draws. They are painted in whole-pixel rectangles alone, so marking it moved none.
 - The mission's WebAssembly is built for size, to stay in its budget, which makes a campaign run about 12% slower
   (measured offline).
