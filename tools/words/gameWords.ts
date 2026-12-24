@@ -258,6 +258,17 @@ export function wordsOfPage(file: string, code: string): Word[] {
   return found;
 }
 
+const ROW = /\(\s*(?:[\d.]+,\s*([\d.]+),\s*)?"(\p{Lu}[^"]*)",\s*$/u;
+const CALL = /^\)?(?:\.into\(\))?,\s*([\d.]+)(?:,\s*"(\p{Lu}[^"]*)")?\s*,?\s*\)/u;
+/** Who says a line of the rules and for how long: before it in a film's rows, or after it in its call. */
+function cueInRust(before: string, after: string): Pick<Word, 'who' | 'seconds'> {
+  const row = ROW.exec(before);
+  const call = CALL.exec(after);
+  const who = row?.[2] ?? call?.[2] ?? (/\.venn\(\s*$/.test(before) ? 'Venn' : undefined);
+  const seconds = row?.[1] ?? call?.[1];
+  return who ? { who, ...(seconds && { seconds: +seconds }) } : {};
+}
+
 /** The rules' lines: what a character says over the radio, and what is announced. A string is read whole, so its
  *  tests, which quote it, are left out. */
 export function wordsOfRust(file: string, code: string): Word[] {
@@ -271,7 +282,8 @@ export function wordsOfRust(file: string, code: string): Word[] {
     const holds = before.slice(Math.max(0, before.lastIndexOf('\npub const '), before.lastIndexOf('fn ')));
     const step = [...holds.matchAll(/(?:step|next) == Step::(\w+)/g)].at(-1)?.[1];
     const from = [/^(?:fn|\npub const) (\w+)/.exec(holds)?.[1], step].filter(Boolean).join('.');
-    found.push({ file, line, text, kind: text.endsWith('!') ? 'bark' : 'line', from });
+    const cue = cueInRust(before, runs.slice(match.index + match[0].length));
+    found.push({ file, line, text, kind: text.endsWith('!') ? 'bark' : 'line', from, ...cue });
   }
   return found;
 }

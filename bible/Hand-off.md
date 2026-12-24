@@ -110,7 +110,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: what Sol Court
   plays, and whether the boss's roar, slam and steps should be several recordings too.
 - **The owner edits the game's text on the text board** ([[Using the Text Board]]), a private page on claude.ai, and
-  asks Claude to put the edits in the game. Republish the page before each pass, as the game's words move.
+  asks Claude to put the edits in the game. Republish the page before each pass, as the game's words move. The page
+  already lists the lines of the intro's finale (pull request 228), in four moments before the debrief. Once that is
+  in, `story.ts` needs those moments too, or the lines fall under Practice.
 - **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons and live perks for
   the HUD's buffs. The accounts keep each online commander's crew, gear and purchases ([[Accounts]]), and the counters
   recruit and sell online, where a bought outfit opens the next time the player joins. The Tailor sells no headwear yet

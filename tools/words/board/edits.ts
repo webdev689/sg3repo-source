@@ -41,9 +41,9 @@ export const tidy = (text: string): string =>
     .trim();
 
 const letters = (text: string) => text.replace(/\*[^*]*\*/g, '').length;
-/** The most letters a second any line of the game is said at. */
+/** The most letters a second any line of the game is said at. A sound's caption is read, not said. */
 export const fastest = (lines: readonly Line[]): number =>
-  Math.max(0, ...lines.map(({ text, seconds }) => (seconds ? letters(text) / seconds : 0)));
+  Math.max(0, ...lines.map(({ text, seconds, who }) => (seconds && who !== 'Sound' ? letters(text) / seconds : 0)));
 
 /** What the owner should know of an edit: the laws on text it breaks, a value it loses, a line too long for its time.
  *  None of it stops a save. */

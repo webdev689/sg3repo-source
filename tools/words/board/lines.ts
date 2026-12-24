@@ -11,7 +11,7 @@ const NEVER_DRAWN =
   /sounds\.json$|crates\/xtask|src\/gpu\/(chartFocus|conquest\w+|start|surface)\.ts$|\/(actorBank|actorPose|combat|fieldAtlas|travelAtlas|nameVoice|pose|scoreTables|soldier)\.ts$/;
 /** A key's name, a style, a request or a file's place, which only the code reads. */
 const FOR_THE_CODE =
-  /^\((prefers-|pointer:)|^((Arrow|Page)(Up|Down|Left|Right)|Escape|Enter|Space|Backspace)$|monospace|sans-serif|^(\{\}, )?(GET|POST|OPTIONS)$|^[\w-]+\/\{\}/;
+  /^\((prefers-|pointer:)|^((Arrow|Page)(Up|Down|Left|Right)|Escape|Enter|Space|Backspace)$|monospace|sans-serif|^Barlow$|^(\{\}, )?(GET|POST|OPTIONS)$|^[\w-]+\/\{\}/;
 
 const DIALOGUE = 'Mission dialogue';
 const WEBSITE = 'Website and launcher';
@@ -21,7 +21,7 @@ const AREAS: readonly (readonly [string, RegExp])[] = [
   [DIALOGUE, /mission\/(dialogue|passageDialogue|rescueDialogue)\.ts$/],
   ['Sol Court voices', /courtResidents|crew\/marketStock|recruitIdentity|recruitRoster/],
   ['Practice and backup lines', /^crates\//],
-  ['Mission objectives', /introObjective/],
+  ['Mission objectives', /introObjective|mission\/repairs/],
   ['HUD and field prompts', /src\/mission\/(scene|arms|crew|hostiles|recovery)|page\/recovery/],
   ['Signs in the world', /src\/(gpu|mission)\//],
   ['Menus and settings', /page\/(menu|settings|opening|notice|perf|inspect\.)|client\/index\.html/],

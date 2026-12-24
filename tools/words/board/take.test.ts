@@ -57,6 +57,19 @@ test('an edit that cannot be written safely is left for a person', () => {
   assert.equal(written(script, "const a = 'Go now.';", 'Go now.', '${steal()}'), null, 'code is no line');
 });
 
+test('a line of the rules is read with who says it and for how long, however its call has them', () => {
+  const cues = (code: string) => wordsOf('crates/mission/src/x.rs', code).map(({ who, seconds }) => [who, seconds]);
+  assert.deepEqual(cues('self.com("Get to the ring. Run!".into(), 2.2, "Kovac");'), [['Kovac', 2.2]]);
+  assert.deepEqual(cues('self.com(\n    format!("Take {tag}."),\n    4.,\n    "Venn",\n);'), [['Venn', 4]]);
+  assert.deepEqual(cues('self.venn("Pick it up.", 5.0);'), [['Venn', 5]]);
+  assert.deepEqual(cues('[(1.2, 3.4, "Moss", "What is that?"), (5., 2., "Venn", "Wait.")]'), [
+    ['Moss', 3.4],
+    ['Venn', 2],
+  ]);
+  assert.deepEqual(cues('let (who, line) = ("Adair", "Three this time.");'), [['Adair', undefined]]);
+  assert.deepEqual(cues('self.note("The room is full.", kind);'), [[undefined, undefined]]);
+});
+
 test('the board lists every line where it stands, with who says it and for how long', () => {
   const lines = boardLines(root);
   assert.equal(new Set(lines.map(({ file, place }) => file + place)).size, lines.length, 'each place is listed once');

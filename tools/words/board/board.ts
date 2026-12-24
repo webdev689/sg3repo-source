@@ -203,15 +203,16 @@ function open(key: string): void {
   tabs();
 }
 
-/** An edit of a line the game has changed since: kept until the owner lets it go. */
+/** An edit of a line the game has changed since, to the owner's words or others: kept until the owner lets it go. */
 function strayOf(edit: Edit): HTMLElement {
   const drop = element('button', { type: 'button' }, ['Let it go']);
   drop.addEventListener('click', () => {
     change('edits/' + edit.id, null);
     list();
   });
+  const said = lines.some(({ text }) => text === edit.to);
   return element('article', {}, [
-    element('p', { class: 'meta' }, ['The game has changed this line since']),
+    element('p', { class: 'meta' }, [said ? 'In the game’s next version' : 'The game has changed this line since']),
     element('div', { class: 'edit' }, [
       element('p', {}, [edit.to || 'Taken out']),
       element('p', { class: 'was' }, ['Was: ', element('s', {}, [edit.was])]),
