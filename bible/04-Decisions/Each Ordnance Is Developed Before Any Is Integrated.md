@@ -22,7 +22,7 @@ The kinds are the [[Game Design]]'s.
 | --- | --- |
 | Supply drops | Field supplies, in the game |
 | Equipment drops | The Gatling and the Boost Pack, in the game |
-| Airstrikes | The Kinetic strike, in the game. Strike, which the Fletcher drops, is on its private page |
+| Airstrikes | The Kinetic strike, in the game. Strike and Barrage, both the Fletcher's, are on their private pages |
 | Vehicles | The Panther and the Meerkat's three types, on their private pages |
 | Heavy orbital support | None yet |
 
@@ -36,6 +36,7 @@ Each is the owner's to change.
 | What was approved | The pages as they stood on 23 December, each with its source beside it: they are the reference when the two go in |
 
 Links: [[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
+[[Barrage Is the Second Airstrike, a Rapid Gun Run]],
 [[Airstrikes Are Developed Next, Starting With Strike]], [[The Meerkat Comes in Three Types, One for Each Gun]],
 [[The Meerkat Is Slower Than the Panther and Keeps Its Size]], [[Vehicles Are Only Seen From Outside]],
 [[Vehicles Come Down From Orbit as the Meerkat Does]], [[What the Meerkat Still Needs Settled]]

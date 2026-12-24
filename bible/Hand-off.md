@@ -85,9 +85,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and chose airstrikes next, starting with Strike ([[Airstrikes Are Developed Next, Starting With Strike]]). Strike is
   on its private page, the Fletcher drops it, and every detail there goes into the game
   ([[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]] is the list to check against, and
-  [[What Strike Still Needs Settled]] what has to be built). The owner names the next airstrike. None of these is in the
-  game yet. How they go in is talked through once all are developed: [[What the Meerkat Still Needs Settled]] has what
-  the game already answers and what has to be built for it, and [[Vehicles Come Down From Orbit as the Meerkat Does]].
+  [[What Strike Still Needs Settled]] what has to be built). Barrage, the second airstrike, is on its own private page
+  and the owner has yet to say how it plays ([[Barrage Is the Second Airstrike, a Rapid Gun Run]],
+  [[What Barrage Still Needs Settled]]). None of these is in the game yet. How they go in is talked through once all are
+  developed: [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to be built for it,
+  and [[Vehicles Come Down From Orbit as the Meerkat Does]].
 - **Playing together, what is left**: missions of up to four as they are made
   ([[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was

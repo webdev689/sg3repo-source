@@ -12,6 +12,8 @@ The game's own open questions are in section 7 of the [[Game Design]].
 - [[Operations' Names and Mission Types]]
 - [[What the Vessel Unlocks and Upgrades]]
 - [[What the Meerkat Still Needs Settled]]
+- [[What Strike Still Needs Settled]]
+- [[What Barrage Still Needs Settled]]
 
 ## Accounts
 
