@@ -4,7 +4,7 @@ import type { Fall, SquadState } from '../../rules/squad.ts';
 import type { Run } from '../run.ts';
 import { throwEnabled } from './gear.ts';
 import { orbitalSlots } from './quickOrbitals.ts';
-import { squadHint, squadHit, squadLayout, squadPins, successors } from './squadHud.ts';
+import { callOf, commands, squadHint, squadHit, squadLayout, squadPins, successors } from './squadHud.ts';
 
 const edges = { l: 0, r: 0, t: 0, b: 0, x: 0, y: 0, w: 768, h: 432 };
 const fall = (state: Fall['state'], by: number | null, age = 1): Fall => ({ state, by, age });
@@ -85,5 +85,27 @@ test('the compass points at whoever is down with nobody on them', () => {
   assert.deepEqual(
     pins.map(({ aid, distance }) => [aid, distance]),
     [[true, 10]],
+  );
+});
+
+test('another commander is known by their own name, and takes no orders; only the crew the player brought does', () => {
+  const company = { seat: 0, names: ['Harrow', 'Quill'], owners: [0, 1, 1, 0] };
+  const run = { ...sent(), company };
+  Object.assign(run.squad!.mates[0]!, { seat: 1 });
+  assert.deepEqual([callOf(run, 1), callOf(run, 2)], ['Quill', 'Pad 3']);
+  assert.ok(commands(run), 'the soldier on pad 4 is the player’s own');
+  const theirs = { ...run, company: { ...company, owners: [0, 1, 1, 1] } };
+  assert.ok(!commands(theirs));
+  const at = squadLayout(edges, false, 3);
+  assert.equal(squadHit(theirs, edges, at.left + 4, at.tab + 4, false, true), null, 'no tab without anyone to order');
+});
+
+test('at a Last Stand no commander who is playing is taken over, and one whose page is gone may be', () => {
+  const last = sent([fall('down', null)], { charges: 0 });
+  Object.assign(last.squad!.mates[0]!, { seat: 1, away: false });
+  Object.assign(last.squad!.mates[1]!, { seat: 2, away: true });
+  assert.deepEqual(
+    successors(last.squad).map(({ slot }) => slot),
+    [2, 3],
   );
 });

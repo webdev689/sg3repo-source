@@ -11,6 +11,7 @@ import { projection, type Wrist } from '../wrist.ts';
 import { rect, text, white, ice, gold, red } from './draw.ts';
 import { ctx, field, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { wristActor } from './wristArt.ts';
+import { handsOf } from '../squad.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
 import { bays, ringRadius, ringZ } from './guidance.ts';
 import { campMark } from '../../platform/campMark.ts';
@@ -158,15 +159,15 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  const cache = run.support?.crate;
-  if (yard && cache) {
+  const { crate, crates = [] } = run.support ?? {};
+  for (const cache of yard && crate ? [crate, ...crates] : []) {
     const u = across(cache.x),
       v = down(cache.z);
     rect(u - 6, v - 6, 12, 12, mint);
     text('+', u, v + 4, 13, '#091420', 'center', 'Space');
   }
-  const flight = run.support?.flight;
-  if (yard && flight) {
+  for (const { flight } of yard ? handsOf(run) : []) {
+    if (!flight) continue;
     const strike = flight.slot === 3;
     if (strike) disc(across(flight.x), down(flight.z), scale * strikeRadius, '#fa674727');
     disc(across(flight.x), down(flight.z), scale * (strike ? strikeRadius : 2.8), strike ? red : mint, true);
@@ -431,14 +432,12 @@ export function chart(w: Wrist) {
     text('FIELD CARE', x + 3, label, 11, ice, 'left', 'Space');
     guidance(care, x + 3, label + 17, paper);
   }
-  if (run.support?.flight) {
-    const cue = supportCue(run);
-    if (cue.danger) {
-      cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
-      text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
-      text(cue.remaining.toFixed(1) + ' s', end - 10, 325, 11, paper, 'right');
-      return;
-    }
+  const cue = supportCue(run);
+  if (cue.danger && cue.elapsed !== null) {
+    cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
+    text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
+    text(cue.remaining.toFixed(1) + ' s', end - 10, 325, 11, paper, 'right');
+    return;
   }
   if (pair) {
     const help = pinned

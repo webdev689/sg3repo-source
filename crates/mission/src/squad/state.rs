@@ -62,7 +62,8 @@ impl Run {
         squad.write_aid(out, self);
         out.open("mates", "[");
         for mate in &squad.mates {
-            mate.write(out, self.t, squad.held_for(self.seat, mate.slot, self.t));
+            let away = mate.own.is_some() && !squad.played(mate);
+            mate.write(out, self.t, squad.held_for(self.seat, mate.slot, self.t), away);
         }
         out.close("]");
         out.close("}");
@@ -93,7 +94,7 @@ fn write_fall(out: &mut Writer<'_>, fall: Option<&Recovery<u32>>) {
 
 impl Mate {
     /// They as the page draws and lists them, their body and gun by the names the player's own go by.
-    fn write(&self, out: &mut Writer<'_>, t: f64, held: Option<f64>) {
+    fn write(&self, out: &mut Writer<'_>, t: f64, held: Option<f64>, away: bool) {
         out.open("", "{");
         out.whole("slot", self.slot);
         let me = &self.body;
@@ -139,7 +140,10 @@ impl Mate {
             None => out.null("trace"),
         }
         match &self.own {
-            Some(own) => own.write(out, t),
+            Some(own) => {
+                own.write(out, t);
+                out.flag("away", away);
+            }
             // What moves them next tick is part of what the page and a room must agree on.
             None => self.mind.write(out),
         }

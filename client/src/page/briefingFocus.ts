@@ -1,0 +1,41 @@
+// The way about the briefing's controls by Tab and by the arrows of a keyboard or a controller.
+
+/** How far from the way an arrow points the next control may lie, for each pixel toward it. */
+const ASIDE = 2.4;
+
+/** Moves the focus among the controls of `root` in view, but for the one `skipped` says. */
+export function focusAmong(root: HTMLElement, skipped: (one: HTMLElement) => boolean) {
+  const controls = () =>
+    [...root.querySelectorAll<HTMLElement>('button:enabled, #brMap')].filter(
+      (one) => one.offsetWidth > 0 && !skipped(one),
+    );
+  function focus(one: HTMLElement | undefined) {
+    one?.focus({ preventScroll: true });
+    one?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  /** The next control by the page's order, for Tab. */
+  function along(way: number) {
+    const all = controls(),
+      now = all.indexOf(document.activeElement as HTMLElement);
+    focus(all.at(now < 0 ? (way < 0 ? -1 : 0) : (now + way) % all.length));
+  }
+  /** The nearest control the way an arrow points. */
+  function toward([x, y]: readonly [number, number]) {
+    const from = document.activeElement;
+    if (!(from instanceof HTMLElement) || !root.contains(from)) return along(1);
+    const mid = (one: HTMLElement) => {
+        const { left, top, width, height } = one.getBoundingClientRect();
+        return [left + width / 2, top + height / 2] as const;
+      },
+      [fromX, fromY] = mid(from);
+    let [best, least] = [undefined as HTMLElement | undefined, Infinity];
+    for (const one of controls()) {
+      const [toX, toY] = mid(one),
+        ahead = (toX - fromX) * x + (toY - fromY) * y,
+        aside = Math.abs((toX - fromX) * y) + Math.abs((toY - fromY) * x);
+      if (one !== from && ahead > 4 && ahead + aside * ASIDE < least) [best, least] = [one, ahead + aside * ASIDE];
+    }
+    focus(best);
+  }
+  return { along, toward };
+}

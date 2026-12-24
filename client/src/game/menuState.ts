@@ -6,6 +6,7 @@ import { DEFAULT_VESSEL, vesselName } from '../platform/vesselName.ts';
 import { foundryMenu } from './foundry.ts';
 import type { Choice, Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
+import type { Company } from '../rules/squad.ts';
 import { currentEffects, type WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import { caption } from '../platform/directions.ts';
 import { tagLines } from '../mission/dialogue.ts';
@@ -49,8 +50,9 @@ export function readTag(run: MissionState): (typeof lostTeam)[number] | null {
 export type FieldRun = MissionState &
   Deployment & {
     readonly weaponEffects?: WeaponEffectSnapshot;
-    /** Who is on each pad of a mission, by the places its rules give them. */
+    /** Who is on each pad of a mission, by the places its rules give them, and whose they are on a shared one. */
     readonly members?: readonly Starfarer[];
+    readonly company?: Company;
   };
 
 /** `pauseGun(k)`'s reading of the gun `k`: null where it is not carried. */
@@ -91,7 +93,8 @@ export function canOperate(run: FieldRun): boolean {
 export function packAction(kit: Kit, run: FieldRun, choice: Extract<Choice, { kind: 'packAction' | 'armory' }>) {
   const { profile } = run;
   if (!canOperate(run) || !run.gun) return;
-  if (choice.kind === 'armory') return { armory: choice.selection };
+  // The rules of a shared mission take no other gun in the field.
+  if (choice.kind === 'armory') return run.company ? undefined : { armory: choice.selection };
   const { action } = choice;
   const gun = action === 'secondary' ? 'Gatling' : action === 'primary' ? profile.starter : run.gun;
   if (!gun || run.ammo[gun] === undefined) return;
@@ -193,6 +196,7 @@ export function pausedOf(
     linked,
     ...(intake && { intake }),
     ...(missionOf(run) && { place: run.hold ? 'Walled place' : 'Open country' }),
+    ...(run.company && { shared: true as const }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
     mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
@@ -236,17 +240,19 @@ export function pausedOf(
 export function menuOf(
   kit: Kit,
   kind: Exclude<Menu['kind'], 'paused' | 'commanders' | 'outcome'>,
-  run: MissionState,
+  run: MissionState & Pick<FieldRun, 'company'>,
   profile: MissionFile,
   { storable, online, discord }: { readonly storable: boolean; readonly online: boolean; readonly discord: boolean },
 ): Menu {
+  const shared = run.company && { shared: true };
   if (run.hold?.outcome) {
     const { outcome: how, core, t: seconds } = run.hold;
-    return { kind: 'outcome', how, machine: Math.ceil((core.hp / core.full) * 100), seconds };
+    return { kind: 'outcome', how, machine: Math.ceil((core.hp / core.full) * 100), seconds, ...shared };
   }
   if (run.sortie?.outcome) {
     const { outcome: how, jobs, t: seconds } = run.sortie;
-    return { kind: 'outcome', how, jobs: [jobs.filter(({ state }) => state === 'done').length, jobs.length], seconds };
+    const done = jobs.filter((job) => job.state === 'done').length;
+    return { kind: 'outcome', how, jobs: [done, jobs.length], seconds, ...shared };
   }
   switch (kind) {
     case 'foundry':

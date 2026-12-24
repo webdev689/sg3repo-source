@@ -35,6 +35,7 @@ const BRIDGE: &[&str] = &[
     "client/src/page/armoryPanel.ts",
     // A transmat pad's briefing: the landing map a pointer, keys or a stick work, the orders beside it and the squad.
     "client/src/page/briefingScreen.ts",
+    "client/src/page/briefingFocus.ts",
     "client/src/page/menuKeys.ts",
     "client/src/page/menuLook.ts",
     // The title's commander screen: slots and presses a keyboard, a pad and a screen reader work, in the menus' panel.

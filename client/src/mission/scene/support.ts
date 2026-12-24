@@ -2,6 +2,7 @@
 // The rules own both the preview and the release. A turn after release cannot drag the decal.
 import type { Point } from '../render/g.ts';
 import type { Thrown } from '../run.ts';
+import { handsOf } from '../squad.ts';
 import { floorStamp, groundStamp, hashFloat } from './effects.ts';
 import { Arms } from './elsewhere.ts';
 import { fragBurstFX, fragCloud } from './fragFx.ts';
@@ -221,16 +222,26 @@ function strike(x: number, z: number, age: number) {
   }
 }
 
+/** Every call on its way and as it lands, whichever commander made it, and the supplies there for the player. */
 export function fieldDrop() {
   const s = run.support;
   if (!s) return;
-  const { flight, crate, impact, target } = s;
+  const { flight, crate, crates = [], target } = s;
   if (target && !flight) footprint(target.x, target.z, s.selected === 3, -1);
+  const calls = handsOf(run);
+  calls.forEach(arrival);
+  for (const { x, z } of crate ? [crate, ...crates] : crates) {
+    const landed = calls.find(({ impact }) => impact?.slot === 2 && hypot(impact.x - x, impact.z - z) < 0.01);
+    supplies(x, z, landed?.impact?.age ?? 2);
+  }
+}
+
+function arrival({ flight, impact, thrown }: ReturnType<typeof handsOf>[number]) {
   if (flight) {
     const { slot, x, z, age } = flight;
     const left = max(0, callClock.impact - age);
     footprint(x, z, slot === 3, age);
-    if (run.thrown && age >= callClock.release) beacon(run.thrown, age, stageOf(run.step).relay);
+    if (thrown && age >= callClock.release) beacon(thrown, age, stageOf(run.step).relay);
     if (age >= callClock.land) {
       if (slot === 2) airDrop(x, z, left);
       else if (slot === 3 && left < 0.34) {
@@ -240,7 +251,6 @@ export function fieldDrop() {
       }
     }
   }
-  if (crate) supplies(crate.x, crate.z, impact?.slot === 2 ? impact.age : 2);
   if (impact?.slot === 3) strike(impact.x, impact.z, impact.age);
   if (impact?.slot === 4 && impact.age < 0.55) {
     // The link collapses upward as the pack locks onto the suit. There is no case.

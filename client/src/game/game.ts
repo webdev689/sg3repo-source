@@ -8,7 +8,7 @@ import { ARMORY } from '../mission/arms/sheets.ts';
 // plays the ticks its time adds up to at the rules' 60 a second, each with the controls held, and paints the run the
 // way `frame(t)` does: not while it is paused or down. Loaded by the thread's entry while the device is asked for.
 import { realClock } from '../../../shared/rooms/clock.ts';
-import { COURT, RUN, VESSEL } from '../../../shared/rooms/roomNames.ts';
+import { COURT, MISSION, RUN, VESSEL } from '../../../shared/rooms/roomNames.ts';
 import { sizeCanvas } from '../platform/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
@@ -37,32 +37,33 @@ import { aloneCommanders, onlineCommanders } from '../net/commanders.ts';
 import { CourtLink } from '../net/courtLink.ts';
 import { openMissionLink } from '../net/missionLink.ts';
 import { SocialLink } from '../net/socialLink.ts';
+import { SquadLink } from '../net/squadLink.ts';
 import { artAt } from '../platform/art.ts';
 import { faces } from '../platform/fonts.ts';
 import { defaultVolume } from '../platform/preferences.ts';
 import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
+import { loadCompany } from '../rules/company.ts';
 import { loadMission, type MissionInput, type MissionOptions } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
 import { DeckCompany } from './deckCompany.ts';
 import { askedMission, type Step } from './deployment.ts';
+import { Expedition } from './expedition.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming } from './homecoming.ts';
 import { GalaxyRoute } from './galaxyRoute.ts';
 import { HomeRoute } from './homeRoute.ts';
-import { MissionRoute } from './missionRoute.ts';
 import { Operations } from './operations.ts';
 import { OrbitShips } from './orbitShips.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
+import { roomLines } from './roomLines.ts';
 import { Shell } from './shell.ts';
-import { Briefing } from './briefing.ts';
 import { crewUpdates } from './foundry.ts';
 import { FoundryPlayer } from './foundryPlayer.ts';
 import { shipProfiles } from './shipProfiles.ts';
 import { sparked } from './sparks.ts';
-import { TransmatPads } from './transmatPads.ts';
 import { commandDeck } from './vesselAccess.ts';
 import { deckCards } from './vesselHud.ts';
 import { warmUp } from './warmUp.ts';
@@ -136,15 +137,6 @@ export async function runGame(
   });
 
   const bound = askedMission(platform.search);
-  const missions = new MissionRoute(platform, async () => {
-    const [rules, pen] = await Promise.all([
-      loadMission(),
-      renderer(device, () => layers.world, stamps, true),
-      loadTravel(),
-    ]);
-    return [rules, pen];
-  });
-  if (bound) await missions.prepare();
   const place = placeOf(platform.search);
   const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
   // Before the room is joined: a sign-in with Discord says whose commanders it is joined with.
@@ -155,7 +147,8 @@ export async function runGame(
     place.kind === 'online' && accounts
       ? dialOnline(place.rooms, RUN, accounts, slot)
       : dialAlone(startRoom, platform.store, slot);
-  const said = { line: platform.say.bind(platform), outdated: platform.outdated.bind(platform) };
+  const lines = roomLines(platform.say.bind(platform));
+  const said = { line: lines.campaign, outdated: platform.outdated.bind(platform) };
   let heardPrefs = platform.prefs;
   // The settings the run has, in the page as in the room: those its join carried, then each an act sets.
   let handed = optionsOf(heardPrefs ?? FIRST_PREFS);
@@ -176,7 +169,11 @@ export async function runGame(
       ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
       : null;
   const orbit = company && accounts && new OrbitShips(accounts, slot, realClock);
-  addEventListener('online', () => [link, court, company].forEach((room) => room?.networkBack()));
+  const squad =
+    company && place.kind === 'online' && accounts
+      ? new SquadLink(dialOnline(place.rooms, MISSION, accounts, slot), realClock, () => handed)
+      : null;
+  addEventListener('online', () => [link, court, company, squad].forEach((room) => room?.networkBack()));
   const warp = new Warp();
   const own = () => !company?.guest;
   const operations = new Operations(platform, ARMORY, own);
@@ -274,6 +271,7 @@ export async function runGame(
   platform.onShown((hidden) => {
     social?.shown(hidden);
     galaxy.shown(hidden);
+    missions.shown(hidden);
     home.shown(hidden);
     if (!home.active) shell.shown(hidden);
     last = null;
@@ -290,16 +288,30 @@ export async function runGame(
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;
-  const briefing = new Briefing(platform, Arms.guns, (to, ground, { world: planet, site }, squad) => {
-    shell.resetInput();
-    shell.bindings = platform.pad?.pressed ?? [];
-    missions.cross(`Transmitting to ${planet}, ${site}.`, () => {
-      const first = missions.begin(to, mission.profile(), ground, squad).land(optionsOf(shell.prefs));
-      landed(first, first.odds);
-    });
+  const missions = new Expedition({
+    ...{ platform, shell, guns: Arms.guns, squad, landed, line: lines.mission },
+    load: async () => {
+      const [rules, pen, shared] = await Promise.all([
+        loadMission(),
+        renderer(device, () => layers.world, stamps, true),
+        squad ? loadCompany() : undefined,
+        loadTravel(),
+      ]);
+      return shared ? [rules, pen, shared] : [rules, pen];
+    },
+    file: () => mission.profile(),
+    options: () => optionsOf(shell.prefs),
+    landing: () => galaxy.landing,
+    gathered: () => !!company?.gathered,
+    left: () => {
+      const back = mission.state()!;
+      sparks = [];
+      shell.made(back, [{ kind: 'scene', step: back.step, prev: 'transit' }]);
+      // Left to switch commander, which is done at the title.
+      if (shell.switching) shell.act({ title: true });
+    },
   });
-  const chosen = () => galaxy.landing;
-  const pads = new TransmatPads(platform, ARMORY, chosen, missions, () => briefing.open(shell, chosen()!));
+  if (bound) await missions.route.prepare();
   /** Steps the run a tick with `held` and what the shell asks of it, as the room will. */
   const tick = (held: MissionInput): void => {
     const before = shell.run;
@@ -315,20 +327,9 @@ export async function runGame(
     if (!run) return;
     if (missions.mission) {
       mission.events();
-      if (missions.state === 'crossing') return;
-      const next = missions.mission.tick(asked);
-      if (!next) {
-        shell.closeMenu();
-        missions.cross('Leaving the mission.', () => {
-          const back = mission.state()!;
-          briefing.won += Number((shell.run?.sortie ?? shell.run?.hold)?.outcome === 'out');
-          [missions.mission, sparks] = [undefined, []];
-          shell.made(back, [{ kind: 'scene', step: back.step, prev: 'transit' }]);
-          // Left to switch commander, which is done at the title.
-          if (shell.switching) shell.act({ title: true });
-        });
-      } else if (next.odds !== undefined) landed(next, next.odds);
-      else {
+      const next = missions.tick(asked);
+      if (next?.odds !== undefined) landed(next, next.odds);
+      else if (next) {
         sparks = sparked(sparks, before, next.run, next.events, shell.prefs.damageNumbers !== false);
         shell.stepped(next.run, next.events);
       }
@@ -368,7 +369,7 @@ export async function runGame(
       missions.stop();
       galaxy.stop();
       home.stop();
-      for (const panel of [crewConsole, briefing]) panel.leave();
+      crewConsole.leave();
       shell.made(run, mission.events());
     }
     const now = optionsOf(shell.prefs);
@@ -378,10 +379,7 @@ export async function runGame(
     else if (next) shell.begin();
     if (started) return;
     started = shell.initialized = true;
-    if (bound && missions.state === 'ready') {
-      const first = missions.begin(bound, file).land(handed);
-      landed(first, first.odds);
-    }
+    if (bound && missions.route.state === 'ready') missions.goTo(bound, file, handed);
     platform.menus({ kind: 'loading', loading: null });
     warmUp(world, () => shell.run?.step);
   });
@@ -425,12 +423,12 @@ export async function runGame(
         const choices = crew?.take(asked, commanders.slot) ?? asked;
         const visiting = home.active;
         let navigating = false;
-        const crossing = missions.state === 'crossing';
+        const crossing = missions.route.state === 'crossing';
         if (visiting) {
           home.step(shell, elapsed, events, choices);
         } else if (crossing) {
           for (const event of events) if (event.kind === 'lock') shell.locked = event.held;
-        } else if ([crewConsole, briefing].some((panel) => panel.active && panel.holds(shell, choices)))
+        } else if ([crewConsole, missions.briefing].some((panel) => panel.active && panel.holds(shell, choices)))
           navigating = true;
         else {
           const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
@@ -440,7 +438,7 @@ export async function runGame(
             else {
               const left = operations.step(shell, screen, galaxy.deckEvents, choices.length > 0);
               const past = crewConsole.step(shell, screen, left, choices.length > 0);
-              hear(shell, pads.step(shell, screen, past, choices.length > 0), platform.view, now / 1000);
+              hear(shell, missions.pads.step(shell, screen, past, choices.length > 0), platform.view, now / 1000);
               for (const choice of choices) shell.choose(choice);
             }
           } else galaxy.stop();
@@ -468,7 +466,8 @@ export async function runGame(
           if (aboard) platform.menus({ kind: 'news', text: aboard });
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
-        missions.step(seconds);
+        missions.frame();
+        missions.route.step(seconds);
         const run = shell.run;
         painting = false;
         if (!run) return;
@@ -567,20 +566,20 @@ export async function runGame(
             const cards = deckCards(screen, { touch, padMode }, platform.view);
             company.names(layers.ctx, screen, touch, cards, (eye) => orbit?.names(eye) ?? []);
           }
-          const panel = crewConsole.active || briefing.active;
+          const panel = crewConsole.active || missions.briefing.active;
           if (!panel) home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile, !!galaxy.landing);
           if (!home.active && !panel) {
             galaxy.deckPrompt(layers.ctx, screen, shell);
             operations.deckPrompt(layers.ctx, screen, shell, galaxy.shipIcon);
-            for (const station of [crewConsole, pads]) station.deckPrompt(layers.ctx, screen, shell);
+            for (const station of [crewConsole, missions.pads]) station.deckPrompt(layers.ctx, screen, shell);
           }
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
           if (shown.portrait) shell.portrait();
         }
         transfer =
-          missions.age >= 0
-            ? missions.age
+          missions.route.age >= 0
+            ? missions.route.age
             : home.active || !run
               ? home.transferAge
               : missionTransfer(stageOf(run.step).screen, run.age, courtArrival);

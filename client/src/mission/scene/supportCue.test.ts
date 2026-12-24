@@ -186,3 +186,17 @@ test('the booster relay adds a quick call immediately and exposes CAST for an ar
   assert.equal(cue.danger, false);
   assert.equal(cast(), undefined);
 });
+
+test('the player is told to get clear of a strike another commander called on them, and only of that', () => {
+  const { run } = fixture('siege');
+  const flight = { slot: 3, age: 1, x: 0, z: -104 };
+  run.squad = {
+    mates: [
+      { slot: 1, flight },
+      { slot: 2, seat: 1, flight },
+    ],
+  } as unknown as NonNullable<Run['squad']>;
+  assert.deepEqual([supportCue(run).danger, supportCue(run).elapsed], [true, 1]);
+  run.p.z = -130;
+  assert.deepEqual([supportCue(run).danger, supportCue(run).elapsed], [false, null]);
+});

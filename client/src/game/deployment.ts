@@ -12,7 +12,8 @@ import { generateRegion } from '../mission/operations/regions.ts';
 import { sortieGround, type SortieGround } from '../mission/operations/sortieGround.ts';
 import { firstDrop, planSortie } from '../mission/operations/sortiePlan.ts';
 import type { Goer, MissionKind } from '../platform/briefing.ts';
-import type { Mission, MissionEvent, MissionInput, MissionOptions } from '../rules/mission.ts';
+import type { Mission, MissionEvent, MissionInput, MissionOptions, MissionState } from '../rules/mission.ts';
+import type { Company } from '../rules/squad.ts';
 import type { FieldRun } from './menuState.ts';
 
 export interface Step {
@@ -45,8 +46,8 @@ export function askedMission(search: string): Place | undefined {
   return { province: provinces[seed % provinces.length]!, seed, kind, level };
 }
 
-/** The ground of a mission nobody chose a landing on. */
-function groundOf({ province, seed, shape, kind, level }: Place): MissionGround {
+/** The ground of a mission nobody chose a landing on, which takes a second to make. */
+export function groundOf({ province, seed, shape, kind, level }: Place): MissionGround {
   if (kind === 'hold') return holdGround(province, seed, level);
   const plan = planSortie(generateRegion(province, seed, shape), seed, level);
   return sortieGround(plan, seed, firstDrop(plan));
@@ -55,40 +56,53 @@ function groundOf({ province, seed, shape, kind, level }: Place): MissionGround 
 /** A soldier for a player whose file has none yet. */
 const recruit = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Crimson' };
 
+/** What plays a mission's run: the page by itself, or with the room its Company shares it in. */
+export interface Play {
+  /** Everyone who goes down, by their pad; nobody for the soldier of the player's file, alone. */
+  readonly members: readonly Starfarer[];
+  /** Whose each of them is, where more than one commander goes down. */
+  readonly company?: Company;
+  /** Puts the soldiers down at the start, and says what they landed against. */
+  land(ground: MissionGround, options: MissionOptions): number;
+  tick(input: MissionInput): void;
+  events(): MissionEvent[];
+  state(): MissionState;
+}
+
+/** The mission at `place` for the soldier of `file`, or for a `squad`, the one the player lands as first. */
+export function alone(rules: Mission, { seed }: Place, file: unknown, squad: readonly Goer[] = []): Play {
+  const starter = file && typeof file === 'object' && 'starter' in file && file.starter,
+    [own, ...mates] = squad.map(({ gun }) => gun);
+  let tries = 0;
+  return {
+    members: squad.map(({ record }) => record),
+    /** Each time against other odds. */
+    land({ land, orders }, options) {
+      const odds = (seed + tries++) >>> 0;
+      rules.make(starter ? file : recruit, options, odds);
+      rules.deploy(land, orders, own && { me: own, mates });
+      return odds;
+    },
+    tick: (input) => void rules.tick(input),
+    events: () => rules.events(),
+    state: () => rules.state()!,
+  };
+}
+
 export class Deployment {
   readonly pen: FieldG;
   readonly field: MissionField;
-  private readonly rules: Mission;
+  readonly play: Play;
   private readonly ground: MissionGround & Partial<SortieGround>;
-  private readonly file: unknown;
-  /** Who goes down, the one the player lands as first; nobody for the soldier of the file, alone. */
-  private readonly squad: readonly Goer[];
-  private readonly members: readonly Starfarer[];
-  private readonly seed: number;
-  private tries = 0;
 
-  /** The mission at `place`, for the soldier of `file`, on ground already planned or else made here, which holds the
-   *  thread for a second. */
-  constructor(
-    rules: Mission,
-    pen: FieldG,
-    place: Place,
-    file: unknown,
-    ground: MissionGround = groundOf(place),
-    squad: readonly Goer[] = [],
-  ) {
-    const starter = file && typeof file === 'object' && 'starter' in file && file.starter;
-    [this.rules, this.pen, this.seed, this.file] = [rules, pen, place.seed, starter ? file : recruit];
-    [this.ground, this.squad, this.members] = [ground, squad, squad.map(({ record }) => record)];
-    this.field = new MissionField(pen, this.ground);
+  constructor(pen: FieldG, play: Play, ground: MissionGround) {
+    [this.pen, this.play, this.ground] = [pen, play, ground];
+    this.field = new MissionField(pen, ground);
   }
 
-  /** Puts the soldier down at the start, each time against other odds. */
+  /** Puts the soldiers down at the start. */
   land(options: MissionOptions) {
-    const odds = (this.seed + this.tries++) >>> 0;
-    this.rules.make(this.file, options, odds);
-    const [own, ...mates] = this.squad.map(({ gun }) => gun);
-    this.rules.deploy(this.ground.land, this.ground.orders, own && { me: own, mates });
+    const odds = this.play.land(this.ground, options);
     this.field.reset();
     return { ...this.now(), odds };
   }
@@ -97,21 +111,23 @@ export class Deployment {
   tick(input: MissionInput): Step | undefined {
     const asks = (what: string) => input.acts?.some((act) => typeof act === 'object' && what in act);
     if (asks('title')) return undefined;
-    if (asks('retry')) return this.land(this.rules.state()!.options);
-    this.rules.tick(input);
+    // A shared mission is the Company's to begin again, at the pads.
+    if (asks('retry') && !this.play.company) return this.land(this.play.state().options);
+    this.play.tick(input);
     return this.now();
   }
 
   private now() {
-    const state = this.rules.state()!,
+    const state = this.play.state(),
+      { members, company } = this.play,
       // The player goes on as another of them in Last Stand, so who they are is the rules' to say.
-      pilot = this.members[state.squad?.me ?? 0],
+      pilot = members[state.squad?.me ?? 0],
       run: FieldRun = {
         ...state,
-        ...{ context: 'deployment', members: this.members },
+        ...{ context: 'deployment', members, ...(company && { company }) },
         profile: { ...state.profile, ...(pilot && { pilot }) },
       };
     this.field.follow(run);
-    return { run, events: this.rules.events() };
+    return { run, events: this.play.events() };
   }
 }

@@ -20,6 +20,15 @@ export type SquadOrder = 'follow' | 'hold' | 'regroup';
 /** What one of them says as it happens. */
 export type SquadLine = SquadOrder | 'reviving' | 'carrying' | 'up' | 'down';
 
+/** The commanders of a shared mission by their seat, the player's own seat, and whose each soldier is. */
+export interface Company {
+  readonly seat: number;
+  readonly names: readonly string[];
+  readonly owners: readonly number[];
+}
+
+type Support = NonNullable<MissionState['support']>;
+
 /** A soldier the player does not control. Their body, gun and action go by the names the player's own go by. */
 export interface Squadmate {
   readonly slot: number;
@@ -42,6 +51,18 @@ export interface Squadmate {
   /** Seconds they have been putting a Medpatch on. */
   readonly mending: number | null;
   readonly trace: MissionState['trace'];
+  /** Of a commander's own soldier on a shared mission: their seat, whether their page is gone, so that nobody plays
+   *  them for now, and what they called, throw and hold. Of one nobody plays, none of it is there. */
+  readonly seat?: number;
+  readonly away?: boolean;
+  readonly flight?: Support['flight'];
+  readonly impact?: Support['impact'];
+  readonly thrown?: MissionState['thrown'];
+  readonly frag?: MissionState['frag'];
+  readonly patch?: number | null;
+  readonly blade?: MissionState['blade'];
+  /** Seconds before a commander other than the one whose they are may go on as them in Last Stand. */
+  readonly held?: number;
 }
 
 export interface SquadState {

@@ -5,7 +5,7 @@ import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { BladeCut, FlickerState, Rank, SoldierState } from '../rules/enemies.ts';
 import type { IntroFile, MissionState, RackState, RescueState } from '../rules/mission.ts';
 import type { HoldState, LandState, SortieState } from '../rules/operation.ts';
-import type { SquadState } from '../rules/squad.ts';
+import type { Company, SquadState } from '../rules/squad.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
 // one part the rules do not make: they send a burst, and the page makes its particles (`scene/burst.ts`).
@@ -265,12 +265,12 @@ export interface Frag {
   vx: number;
   vy: number;
   vz: number;
-  origin: [number, number, number];
+  readonly origin: readonly [number, number, number];
   yaw: number;
   pitch: number;
   age: number;
   born: number;
-  hits: Impact[];
+  readonly hits: readonly Impact[];
   ticks: number;
   out: boolean;
   seed: number;
@@ -278,7 +278,7 @@ export interface Frag {
 
 /** The transmat beacon's flight: from the hand to where it lands. */
 export interface Thrown {
-  origin: [number, number, number];
+  readonly origin: readonly [number, number, number];
   fromX: number;
   fromZ: number;
   x: number;
@@ -307,6 +307,8 @@ export interface Run {
   squad?: SquadState;
   /** Who is on each pad of a mission, by the places its rules give them. */
   readonly members?: readonly Starfarer[];
+  /** Whose they are, on a mission more than one commander is on. */
+  readonly company?: Company;
   /** Scoped to the controlled actor, independent of the roster and inspected stack. */
   readonly utility?: FieldUtility;
   readonly utilityConfirmation?: UtilityConfirmation;
@@ -376,6 +378,8 @@ export interface Run {
     flight: null | { slot: number; age: number; x: number; z: number };
     /** The landed supply crate; `near` once it is in the player's reach. */
     crate: null | { x: number; z: number; near: boolean };
+    /** The others that lie there for the player, where more than one commander calls them. */
+    crates?: readonly { readonly x: number; readonly z: number }[];
     target: null | { x: number; z: number };
     impact: null | { slot: 2 | 3 | 4; x: number; z: number; age: number };
   };

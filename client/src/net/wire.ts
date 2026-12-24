@@ -26,6 +26,7 @@ import type { Foundry } from '../../../shared/armory.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { MissionFile, MissionInput, MissionOptions } from '../rules/mission.ts';
 import type { Walked } from './glide.ts';
+import { type Grounded, groundOf, type Rallying, rallyOf, type Taken, takenOf } from './squadWire.ts';
 
 /** A player's first message from the room: its protocol, their number, its rate, and what it made their run from:
  *  the file it resumes (its JSON, or null for none) and the seed. */
@@ -196,7 +197,7 @@ function steppedOf(message: FromRoom): Stepped | null {
 
 /** A room's message, or null for bytes that are none: flatc's TypeScript reads without a verifier, so whatever it
  *  throws on is none too. */
-export function readFromRoom(bytes: Uint8Array): Welcome | Stepped | Everyone | null {
+export function readFromRoom(bytes: Uint8Array): Welcome | Stepped | Everyone | Rallying | Grounded | Taken | null {
   const buffer = new ByteBuffer(bytes);
   try {
     if (bytes.length < 8 || !FromRoom.bufferHasIdentifier(buffer)) return null;
@@ -208,6 +209,12 @@ export function readFromRoom(bytes: Uint8Array): Welcome | Stepped | Everyone | 
         return steppedOf(message);
       case FromRoomBody.People:
         return peopleOf(message);
+      case FromRoomBody.Rally:
+        return rallyOf(message);
+      case FromRoomBody.Ground:
+        return groundOf(message);
+      case FromRoomBody.Frames:
+        return takenOf(message);
       case FromRoomBody.NONE:
       default:
         return null;

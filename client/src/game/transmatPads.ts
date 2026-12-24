@@ -1,5 +1,5 @@
 // The vessel's four transmat pads, under the bridge's window rafters: any of them opens the briefing for the landing
-// site the galaxy table's chart has set, from which the squad goes down.
+// site the galaxy table's chart has set, or for the mission of the player's Company, from which the squad goes down.
 import { C, type Painter, type Signal } from '../mission/arms/painter.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import type { InputEvent } from '../platform/input.ts';
@@ -44,19 +44,21 @@ function symbol({ box }: Painter) {
 }
 
 type Trip = Pick<MissionRoute, 'state' | 'prepare'>;
+/** The landing site set, or the mission whoever leads the player's Company chooses. */
+type Destination = ConsoleView['landing'] | 'company';
 
 export class TransmatPads {
   private readonly tap = new GlassTap();
   private readonly platform: Pick<Platform, 'pad' | 'view'>;
   private readonly signal: Signal;
-  private readonly landing: () => ConsoleView['landing'];
+  private readonly landing: () => Destination;
   private readonly trip: Trip;
   private readonly brief: () => void;
 
   constructor(
     platform: Pick<Platform, 'pad' | 'view'>,
     signal: Signal,
-    landing: () => ConsoleView['landing'],
+    landing: () => Destination,
     trip: Trip,
     brief: () => void,
   ) {
@@ -96,7 +98,7 @@ export class TransmatPads {
     const [detail, action] = !landing
       ? ['NO DESTINATION', '']
       : state === 'ready'
-        ? [`${landing.site}, ${landing.world}`.toUpperCase(), 'OPEN']
+        ? [landing === 'company' ? 'YOUR COMPANY' : `${landing.site}, ${landing.world}`.toUpperCase(), 'OPEN']
         : state === 'failed'
           ? ['MISSION UNAVAILABLE', 'RETRY']
           : ['PREPARING', ''];

@@ -149,6 +149,11 @@ export class DeckCompany {
     return this.stood && this.leader !== this.social.ties?.username ? this.flown : null;
   }
 
+  /** The player is in a Company, and so aboard its leader's vessel. */
+  get gathered(): boolean {
+    return this.leader !== null;
+  }
+
   /** The player is aboard a vessel not their own. */
   get guest(): boolean {
     return this.host !== null;

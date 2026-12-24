@@ -3,7 +3,7 @@
 // It keeps to the left edge under the player's own plate, as the vessel's calls keep to the right. The words are
 // stand-ins.
 import { memberIdentity } from '../../platform/fieldIdentity.ts';
-import type { Fall, SquadLine, SquadOrder, SquadState } from '../../rules/squad.ts';
+import type { SquadLine, SquadOrder, SquadState } from '../../rules/squad.ts';
 import { keycap, type InputMode } from '../arms/hud.ts';
 import { C, clamp, type Signal } from '../arms/painter.ts';
 import { pairedAction, reviveSeconds } from '../recovery.ts';
@@ -32,22 +32,36 @@ const barks: Record<SquadLine, string> = {
 const says = 2.4;
 const buttons = ['A', 'B', 'X', 'Y'];
 
-type Party = Pick<Run, 'squad' | 'members'> & { readonly dead: number | boolean };
+type Party = Pick<Run, 'squad' | 'members' | 'company'> & { readonly dead: number | boolean };
 /** The soldiers beside the player, on a mission they were not sent on alone. */
 const party = ({ squad, dead }: Party) => (squad?.mates.length && !dead ? squad : undefined);
 
-export const callOf = ({ members }: Party, slot: number) => {
+type Mate = SquadState['mates'][number];
+/** Whether another commander of the Company plays them now, or did until their page was gone. */
+const commander = ({ seat }: Mate) => seat !== undefined;
+
+/** What the player calls a soldier: another commander by their own name, and a crew's by theirs. */
+export const callOf = ({ squad, members, company }: Party, slot: number) => {
+  const seat = squad?.mates.find((mate) => mate.slot === slot)?.seat,
+    name = seat === undefined ? undefined : company?.names[seat];
+  if (name) return name;
   const member = members?.[slot];
   return member ? memberIdentity(member).call : 'Pad ' + (slot + 1);
 };
 
+/** Whether a soldier takes the player's orders: one of their own crew whom nobody plays. */
+const obeys = (company: Party['company'], mate: Mate) =>
+  !commander(mate) && (!company || company.owners[mate.slot] === company.seat);
+
 /** With no revive left and their own soldier down, whom the player can go on as. */
 export function successors(squad: SquadState | undefined) {
-  return squad?.fall && !squad.charges ? squad.mates.filter(({ fall, out }) => !fall && !out) : [];
+  if (!squad?.fall || squad.charges) return [];
+  return squad.mates.filter((mate) => !mate.fall && !mate.out && (!commander(mate) || mate.away));
 }
 
 /** Whether the player has anybody to give an order to, and the breath to give it. */
-export const commands = (run: Party) => !!party(run) && !run.squad!.fall;
+export const commands = (run: Party) =>
+  !!party(run) && !run.squad!.fall && run.squad!.mates.some((mate) => obeys(run.company, mate));
 
 const row = 15,
   wide = 210;
@@ -93,15 +107,19 @@ export function squadHit(
   return open && y >= list && y < list + 2 * stride ? at : null;
 }
 
-/** How one of them is, in a word or two. */
-function state(fall: Fall | null, { order, errand, mending, out }: SquadState['mates'][number]) {
+/** How one of them is, in a word or two; how far they are, of one who is not the player's to order. */
+function state(run: Run, mate: Mate) {
+  const { fall, order, errand = null, mending = null, patch = null, out, away, p } = mate;
   if (out) return 'SAFE';
   if (fall) return fall.state === 'down' || fall.state === 'revive' ? 'DOWN' : 'CARRIED';
+  if (mending !== null || patch !== null) return 'HEALING';
+  if (away) return 'AWAY';
   if (errand !== null) return 'TO AID';
-  return mending === null ? words[order] : 'HEALING';
+  return obeys(run.company, mate) ? words[order] : `${Math.round(near(p.x, p.z))} M`;
 }
 
 const emblem = ['.##...##.', '.##...##.', '.........', '####.####', '####.####', '####.####'];
+const rank = ['..#..', '.###.', '##.##', '#...#', '..#..', '.###.'];
 const cross = ['.##.', '.##.', '####', '####', '.##.', '.##.'];
 
 /** The squad's rows, the tab and its orders. */
@@ -121,7 +139,9 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
     const tint = fall ? C.blood : squadTint,
       pointed = squad.pointed === slot && !squad.fall;
     bevel(at.left, y, wide, row - 1, 3, pointed ? C.ice : C.ink, C.glass);
-    box(at.left + 2, y + 3, 2, row - 7, tint);
+    // A commander has a mark of rank by their name, and a crew's soldier a plain bar.
+    if (commander(mate)) mask(at.left + 1, y + 4, rank, tint);
+    else box(at.left + 2, y + 3, 2, row - 7, tint);
     text(callOf(run, slot).slice(0, 11), at.left + 8, y + 4, pointed ? C.hot : C.ice);
     if (said?.slot === slot && run.t - said.born < says) {
       ctx.font = '9px Space, sans-serif';
@@ -132,17 +152,18 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
     const helped = fall?.state === 'revive';
     box(at.left + 80, y + 5, 72, 4, '#3a2a2c');
     box(at.left + 80, y + 5, 72 * clamp(helped ? fall.age / reviveSeconds : p.hp / 100), 4, helped ? C.teal : C.blood);
-    text(state(fall, mate), at.left + wide - 5, y + 4, fall ? C.warn : C.cloud, 1, 1);
+    text(state(run, mate), at.left + wide - 5, y + 4, fall ? C.warn : C.cloud, 1, 1);
   });
   // The revives are everyone's together, so they stand beside the tab and by nobody's name.
-  const { left, tab, height, half } = at,
-    beside = left + half + 2,
+  const led = commands(run),
+    { left, tab, height, half } = at,
+    beside = led ? left + half + 2 : left,
     mid = tab + Math.floor(height / 2);
   bevel(beside, tab, half, height, 4, C.ink, C.glass, true);
   mask(beside + 8, mid - 3, cross, squad.charges ? C.teal : C.warn);
   text('REVIVES', beside + 17, mid - 3, C.cloud);
   text(String(squad.charges), beside + half - 7, mid - 3, squad.charges ? C.ice : C.warn, 1, 1);
-  if (!squad.fall) {
+  if (led) {
     const whom = squad.pointed === null ? 'TO ALL' : 'TO ' + callOf(run, squad.pointed).slice(0, 8);
     bevel(left, tab, half, height, 4, C.ink, open ? '#112733f5' : C.glass, true);
     box(left + 6, tab + 1, 25, 1, squadTint);
@@ -156,7 +177,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
           y = at.list + (i >> 1) * at.stride,
           tall = at.stride - 2,
           line = y + Math.floor(tall / 2);
-        const able = i < 3 || squad.mates.some(({ fall }) => fall);
+        const able = i < 3 || squad.mates.some(({ fall, out }) => fall && !out);
         bevel(x, y, half, tall, 3, C.ink, '#091420f5');
         box(x + 1, y + 4, 1, tall - 8, able ? squadTint : C.blue);
         if (!touch)
@@ -245,16 +266,17 @@ export function drawSuccessors(signal: Signal, run: Run, mode: InputMode) {
     ctx.strokeText(line, center, y);
     ctx.fillText(line, center, y);
   }
-  heirs.forEach(({ slot, p, armory }, i) => {
+  heirs.forEach(({ slot, p, armory, held }, i) => {
     const y = top + i * stride,
       tall = stride - 2,
       mid = y + Math.floor(tall / 2);
     bevel(left, y, width, tall, 4, C.ink, '#091420f5', true);
     box(left + 6, y + 1, 25, 1, squadTint);
-    if (!touch) keycap(pen, mode === 'pad' ? buttons[i]! : String(i + 1), left + 7, mid - 5, C.ice);
+    if (!touch) keycap(pen, mode === 'pad' ? buttons[i]! : String(i + 1), left + 7, mid - 5, held ? C.blue : C.ice);
     const x = left + (touch ? 12 : 28);
-    text(callOf(run, slot).slice(0, 11), x, mid - 7, C.ice);
-    text(armory.weapon.slice(0, 18), x, mid + 2, C.blue);
+    text(callOf(run, slot).slice(0, 11), x, mid - 7, held ? C.cloud : C.ice);
+    // Another commander's own soldier is theirs to choose first.
+    text(held ? `Free in ${Math.ceil(held)} s` : armory.weapon.slice(0, 18), x, mid + 2, held ? C.warn : C.blue);
     box(left + width - 77, mid - 2, 70, 4, '#3a2a2c');
     box(left + width - 77, mid - 2, 70 * clamp(p.hp / 100), 4, C.blood);
   });

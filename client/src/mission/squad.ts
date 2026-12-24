@@ -11,6 +11,24 @@ export const mateAt = ({ squad }: Pick<Run, 'squad'>, slot: number): Squadmate |
 
 const bodyAt = (run: State, slot: number): Body | undefined => (slot === run.squad?.me ? run.p : mateAt(run, slot)?.p);
 
+/** What a commander on the mission called and throws. */
+type Hands = Partial<Pick<Squadmate, 'flight' | 'impact' | 'thrown' | 'frag'>>;
+/** The same of every commander, the player first. */
+export function handsOf({
+  support,
+  thrown,
+  frag,
+  squad,
+}: Partial<Pick<Run, 'support' | 'thrown' | 'frag' | 'squad'>>): Hands[] {
+  const own = {
+    flight: support?.flight ?? null,
+    impact: support?.impact ?? null,
+    thrown: thrown ?? null,
+    frag: frag ?? null,
+  };
+  return [own, ...(squad?.mates.filter(({ seat }) => seat !== undefined) ?? [])];
+}
+
 /** One of the squad in another's arms: who has them, how far along it is, and where each is. */
 export interface Carry {
   readonly by: number;

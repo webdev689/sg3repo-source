@@ -214,6 +214,8 @@ export interface Paused {
   readonly context?: 'intro' | 'city' | 'vessel' | 'deployment';
   /** Where a mission other than the intro is. */
   readonly place?: string;
+  /** The Company's mission, which goes on behind the menu. */
+  readonly shared?: true;
   /** Open the equipped weapon's effects on a direct HUD tap. */
   readonly inspectBuffs?: boolean;
   readonly kind: 'paused';

@@ -16,7 +16,7 @@ const open: Partial<typeof held> = {
 };
 
 export function outcomeCard(outcome: Outcome): string {
-  const { how, seconds } = outcome,
+  const { how, seconds, shared } = outcome,
     jobs = 'jobs' in outcome,
     [top, name, line] = (jobs && open[how]) || held[how],
     said = jobs ? `Jobs ${outcome.jobs.join('/')}` : `Machine ${outcome.machine}%`,
@@ -26,14 +26,15 @@ export function outcomeCard(outcome: Outcome): string {
       title(name) +
       `<p>${line}</p><p class="note">${said} · ${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}</p>` +
       '<div class="row tail">' +
-      button('retry', 'Go again', true) +
-      button('finish', 'Leave') +
+      (shared
+        ? button('finish', 'Return to vessel', true)
+        : button('retry', 'Go again', true) + button('finish', 'Leave')) +
       '</div>',
   );
 }
 
 export function openOutcome(menus: Menus, menu: Outcome): void {
   menus.panel.innerHTML = outcomeCard(menu);
-  menus.click('retry', () => menus.choose({ kind: 'retry' }));
+  if (!menu.shared) menus.click('retry', () => menus.choose({ kind: 'retry' }));
   menus.click('finish', () => menus.choose({ kind: 'finish' }));
 }

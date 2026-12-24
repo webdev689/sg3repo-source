@@ -21,7 +21,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test \"client/**/*.test.ts\" \"server/**/*.test.ts\" \"shared/**/*.test.ts\" \"site/**/*.test.ts\" \"tools/crawl/*.test.ts\" \"tools/patch-notes/*.test.ts\" \"tools/freesound/*.test.ts\" \"tools/sound/**/*.test.ts\" \"tools/survey/*.test.ts\" \"tools/words/*.test.ts\" \"desktop/**/*.test.ts\"",
+    "test": "node --test \"client/**/*.test.ts\" \"server/**/*.test.ts\" \"shared/**/*.test.ts\" \"site/**/*.test.ts\" \"tools/company/*.test.ts\" \"tools/crawl/*.test.ts\" \"tools/patch-notes/*.test.ts\" \"tools/freesound/*.test.ts\" \"tools/sound/**/*.test.ts\" \"tools/survey/*.test.ts\" \"tools/words/*.test.ts\" \"desktop/**/*.test.ts\"",
     "crawl": "node tools/crawl/run.ts",
     "survey": "node tools/survey/build.ts",
     "accounts": "wrangler d1 migrations apply DB --local --config server/accounts/wrangler.jsonc && wrangler dev --config server/accounts/wrangler.jsonc --ip 127.0.0.1 --port 8788",

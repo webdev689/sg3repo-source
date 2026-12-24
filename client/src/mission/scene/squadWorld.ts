@@ -86,7 +86,8 @@ function asRun(mate: Squadmate): Run {
   const { blade, ...rest } = run;
   void blade;
   const { p, gun, armory, action, act, aim, sprint, trace } = mate;
-  return { ...rest, p: { ...run.p, ...p }, gun, armory, action, act, aim, sprint, trace } as Run;
+  const own = { ...(mate.blade && { blade: mate.blade }) };
+  return { ...rest, ...own, p: { ...run.p, ...p }, gun, armory, action, act, aim, sprint, trace } as Run;
 }
 
 function standing(mate: Squadmate, look: Look, aid: Treatment | undefined) {

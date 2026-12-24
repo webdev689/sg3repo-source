@@ -2,7 +2,7 @@
 // on it and who goes. What the player picks comes back as choices.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import type { MissionKind } from '../../../shared/rooms/rally.ts';
+import type { MissionKind, Soldier } from '../../../shared/rooms/rally.ts';
 
 export type { MissionKind };
 
@@ -52,7 +52,36 @@ export interface Goer {
   readonly record: Starfarer;
   readonly gun: ArmoryChoice;
 }
+/** A Company at its pads, whoever chooses the mission first, and those still down on the last one at the end. */
+export interface BriefCompany {
+  readonly mates: readonly {
+    readonly name: string;
+    readonly ready: boolean;
+    readonly down: boolean;
+    readonly squad: readonly Soldier[];
+  }[];
+  /** Which of them the player is, and whether they have said they are ready. */
+  readonly you: number;
+  readonly ready: boolean;
+  /** The player was ready for another mission than this one. */
+  readonly changed: boolean;
+  readonly plan: {
+    readonly world: string;
+    readonly site: string;
+    readonly kind: MissionKind;
+    readonly level: number;
+  } | null;
+  /** Seconds until they go down, once all are ready. */
+  readonly count: number | null;
+  /** The mission chosen could not be begun. */
+  readonly refused: boolean;
+  /** Whose the mission under way is: one the player has a place on, or one the others went on without them. */
+  readonly flown: 'yours' | 'theirs' | null;
+}
 export interface BriefingMenu {
+  /** The player's Company musters here: what it does is told in `company`. */
+  readonly shared: boolean;
+  /** Where the chart is set to land, empty where only whoever leads has chosen. */
   readonly world: string;
   readonly site: string;
   readonly kind: MissionKind;
@@ -68,9 +97,11 @@ export interface BriefingMenu {
   readonly steady: boolean;
   readonly touch: boolean;
 }
-/** The briefing opened, its map made, where the squad would land or lands, and why there is no map. */
+/** The briefing opened, how the Company stands, null while its room is not heard, its map made, where the squad would
+ *  land or lands, and why there is no map. */
 export type BriefingSaid =
   | { readonly open: BriefingMenu }
+  | { readonly company: BriefCompany | null }
   | { readonly map: BriefMap; readonly drop: BriefDrop }
   | { readonly aim: BriefDrop }
   | { readonly drop: BriefDrop }
@@ -79,6 +110,10 @@ export type BriefingChoice =
   | { readonly action: 'leave' }
   /** Who goes down, the one the player is first; nobody named where there is no crew. */
   | { readonly action: 'go'; readonly squad: readonly Goer[] }
+  /** With a Company: who stands on the player's own pads now, and whether they are ready; or back to the mission the
+   *  player left. */
+  | { readonly action: 'stand'; readonly squad: readonly Goer[]; readonly ready: boolean }
+  | { readonly action: 'rejoin' }
   | { readonly action: 'mission'; readonly mission: MissionKind; readonly level: number }
   /** A point of the map looked at, or picked to land on. */
   | { readonly action: 'aim' | 'drop'; readonly x: number; readonly z: number };

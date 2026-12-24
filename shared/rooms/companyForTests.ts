@@ -53,7 +53,7 @@ export class CompanyPage {
   /** The ground the room sent, where the page's own was another. */
   sent: FlownGround | undefined;
   /** The mission the page is on, once it has its ground. */
-  on: Exports | undefined;
+  flown: Exports | undefined;
   private say: Say = { ready: false, squad: [], flight: null, down: null };
   private joined = false;
   private readonly host: RoomHost;
@@ -90,36 +90,36 @@ export class CompanyPage {
       return [address, bytes.length];
     });
     if (exports.company_join(...held, seed | 0, this.rally!.seat!) !== 1) throw new Error('refused to join');
-    this.on = exports;
+    this.flown = exports;
     this.follows({ mission: number, ground: markOf(ground), from: exports.company_wants() });
   }
 
   /** Follows the mission from where the page has it, in the room for the first time or again. */
-  follows(down: Say['down'] = { ...this.say.down!, from: this.on!.company_wants() }): void {
+  follows(down: Say['down'] = { ...this.say.down!, from: this.flown!.company_wants() }): void {
     this.joined = false;
     this.says({ ready: false, down });
   }
 
   /** The page takes the run it has into the room again, from another page of the same account. */
   takesOver(from: CompanyPage): void {
-    [this.on, this.say] = [from.on, from.say];
+    [this.flown, this.say] = [from.flown, from.say];
   }
 
   /** A tick of the page on the mission: what it has its commander do is told to the room. */
   tick(input: object = {}): void {
-    if (!this.on || !this.joined) return;
+    if (!this.flown || !this.joined) return;
     const turns = this.lent(new TextEncoder().encode(JSON.stringify(input)), (address, length) =>
-      takeOut(this.on!, this.on!.company_tick(address, length)),
+      takeOut(this.flown!, this.flown!.company_tick(address, length)),
     );
     if (turns.length) this.host.message(this.socket, turnsBytes(turns));
   }
 
   state(): SeenState {
-    return JSON.parse(new TextDecoder().decode(takeOut(this.on!, this.on!.company_state()))) as SeenState;
+    return JSON.parse(new TextDecoder().decode(takeOut(this.flown!, this.flown!.company_state()))) as SeenState;
   }
 
   private lent<T>(bytes: Uint8Array, call: (address: number, length: number) => T): T {
-    const exports = this.on!,
+    const exports = this.flown!,
       address = exports.reserve(bytes.length);
     new Uint8Array(exports.memory.buffer, address, bytes.length).set(bytes);
     const answer = call(address, bytes.length);
@@ -134,12 +134,12 @@ export class CompanyPage {
       this.rally = JSON.parse(rally.json()!) as Rally;
     if (message.bodyType() === FromRoomBody.Ground && message.body(ground))
       this.sent = { land: ground.landArray()!.slice(), orders: ground.ordersArray()!.slice() };
-    if (message.bodyType() !== FromRoomBody.Frames || !message.body(frames) || !this.on) return;
-    if (!this.joined) this.on.company_joined(frames.received() | 0);
+    if (message.bodyType() !== FromRoomBody.Frames || !message.body(frames) || !this.flown) return;
+    if (!this.joined) this.flown.company_joined(frames.received() | 0);
     this.joined = true;
     for (let index = 0; index < frames.stretchesLength(); index++) {
       const heard = this.lent(frames.stretches(index)!.bytesArray()!, (address, length) =>
-        this.on!.company_hear(address, length),
+        this.flown!.company_hear(address, length),
       );
       if (heard !== 1) throw new Error('the page and the room parted');
     }

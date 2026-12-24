@@ -51,6 +51,9 @@ const SAID_FOR = TICK_HZ;
 const RECENT = 30;
 const PIECE = 2 * TICK_HZ;
 const PIECES = 8;
+/** A page that hears nothing for some seconds takes the room for lost, so there may be nothing to tell it this many
+ *  times, a second in all, before it is told again how things stand. */
+const QUIET_MOST = TICK_HZ / TOLD_EVERY;
 
 export interface MissionRoom {
   /** Starts the mission of a manifest on its ground; null where the rules refuse it. */
@@ -79,6 +82,8 @@ interface Commander {
   owedGround: boolean;
   /** The next tick of the mission they are to be told of, 0 for one who does not follow it. */
   next: number;
+  /** How many times in a row there was nothing to tell them. */
+  quiet: number;
 }
 
 interface Flown {
@@ -232,7 +237,8 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
   function muster() {
     const all = atPads();
     // One that the rules refused is not tried again until another is chosen.
-    const set = !!planned && !refused && !flown && all.length > 0;
+    // Those still on their way back from the last are waited for.
+    const set = !!planned && !refused && !flown && all.length > 0 && all.length === there.size;
     if (!set || !all.every(({ say }) => say.ready && say.squad.length > 0)) return calm();
     if (count === null) {
       count = COUNT * TICK_HZ;
@@ -277,7 +283,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
         { alias, pledge } = file;
       there.set(++joins, {
         ...{ player: joins, account, username, name: callsignOf(alias), file, options, say: NOTHING, heard: 0 },
-        ...{ owedRally: true, owedGround: false, next: 0 },
+        ...{ owedRally: true, owedGround: false, next: 0, quiet: 0 },
         pledge: typeof pledge === 'string' && Object.hasOwn(FACTION_NAMES, pledge) ? (pledge as Foundry) : null,
       });
       news();
@@ -331,17 +337,21 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     steppedFor: (player) => {
       const commander = there.get(player);
       if (!commander) return EMPTY;
-      if (commander.owedRally) {
+      const quiet = commander.quiet;
+      commander.quiet = 0;
+      const follows = bound(commander);
+      if (commander.owedRally || (quiet >= QUIET_MOST && !follows)) {
         commander.owedRally = false;
         return rallyBytes(rallyFor(commander));
       }
-      if (!flown) return EMPTY;
-      if (commander.owedGround) {
+      if (flown && commander.owedGround) {
         commander.owedGround = false;
         return groundBytes(flown.ground);
       }
-      const all = stretches(flown, commander);
-      return all.length ? framesBytes(flown.door.received(seatOf(commander)), all) : EMPTY;
+      const all = flown ? stretches(flown, commander) : [];
+      if (all.length || quiet >= QUIET_MOST) return framesBytes(flown!.door.received(seatOf(commander)), all);
+      commander.quiet = quiet + 1;
+      return EMPTY;
     },
     disagreed: () => false,
     kept: () => null,

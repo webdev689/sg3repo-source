@@ -1,9 +1,11 @@
 // The briefing at a transmat pad, run on the page: its map, its keys, controller and touch, and the count before the
-// squad goes down. What the mission is, and where a soldier can land, is the game's to say (`game/briefing.ts`).
+// squad goes down. What the mission is, and where a soldier can land, is the game's to say (`game/briefing.ts`), and in
+// a Company so are the others at the pads and the count, which their room keeps for all of them.
 import { type Muster, muster } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { campMark } from '../platform/campMark.ts';
 import type {
+  BriefCompany,
   BriefDrop,
   BriefingChoice,
   BriefingMenu,
@@ -14,6 +16,9 @@ import type {
 } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
+import { companyCue, type Foot, matesPanel, sharedFoot, spotsOf } from './briefingCompany.ts';
+import { landingDrive, letters, ways } from './briefingDrive.ts';
+import { focusAmong } from './briefingFocus.ts';
 import { exitMark, gateMark, jobMark, landMark, onMap, paintMap } from './briefingMap.ts';
 import {
   backButton,
@@ -25,7 +30,19 @@ import {
   readAloud,
   readPanel,
 } from './briefingPanel.ts';
-import { goersOf, type Pads, padsOf, planPanel, put, squadPanel, squadWords, standing } from './briefingSquad.ts';
+import {
+  everyone,
+  goersOf,
+  kept,
+  numbersOf,
+  type Pads,
+  padsOf,
+  planPanel,
+  put,
+  squadPanel,
+  squadWords,
+  within,
+} from './briefingSquad.ts';
 import { briefingStyle } from './briefingStyle.ts';
 import type { CrewBook } from './crewBook.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
@@ -34,25 +51,6 @@ import { drawStarfarer } from './starfarerArt.ts';
 
 /** Seconds the squad is given to think again. */
 export const COUNT = 3;
-/** The landing moved by hand: how much of the map it crosses in a second, how far a stick is pushed before it moves,
- *  and the metres a key's first press takes it. */
-const CROSS = 0.38,
-  REST = 0.28,
-  STEP = 4;
-/** How far from the way a key points the next control may lie, for each pixel toward it. */
-const ASIDE = 2.4;
-const ways: Readonly<Record<string, readonly [number, number]>> = {
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-};
-const letters: Readonly<Record<string, string>> = {
-  KeyW: 'ArrowUp',
-  KeyS: 'ArrowDown',
-  KeyA: 'ArrowLeft',
-  KeyD: 'ArrowRight',
-};
 
 /** Who stood on the pads the last time, for the commander whose they are. */
 interface Left {
@@ -88,7 +86,7 @@ function openBriefing(
     closed = new AbortController(),
     { signal } = closed;
 
-  let { kind, level } = menu;
+  let { kind, level, world, site } = menu;
   let map: BriefMap | undefined, drop: BriefDrop | undefined, aim: BriefDrop | undefined, lit: number | undefined;
   /** The map shown is of the mission picked, which the game may still be making. */
   let ready = false,
@@ -101,6 +99,14 @@ function openBriefing(
   /** The seconds left before the transmat, and its next. */
   let clock: number | undefined,
     ticking = 0;
+  /** How the Company stands, nothing until its room is heard, and whether the player has said they are ready. */
+  let company: BriefCompany | null = null,
+    up = false,
+    notice = '';
+  const leads = () => !menu.shared || !company?.you,
+    spots = () => spotsOf(company),
+    mine = () => within(pads, numbersOf(spots()).length),
+    lands = () => leads() && !drop?.fixed;
 
   // The map is painted once a frame at most, whatever moved.
   let due = 0;
@@ -127,18 +133,28 @@ function openBriefing(
     part.scrollTop = scrollTop;
     if (held) part.querySelector<HTMLElement>(`[data-do="${held}"]`)?.focus({ preventScroll: true });
   }
-  /** Whether the way on is open: to the squad once there is a map, and down with somebody on the first pad. */
-  const can = () => ready && (!step || squadWords(aboard, pads)[0]);
+  /** The way on: to the squad once there is a map, and down with somebody on the player's own pad. */
+  function footNow(): Foot {
+    const all = spots(),
+      others = everyone(menu, aboard, mine(), all).filter((one, pad) => one && all[pad]!.mate).length,
+      squad = squadWords(aboard, mine(), { first: numbersOf(all)[0]!, others }),
+      fixed = !!drop?.fixed;
+    if (menu.shared) return sharedFoot(company && { ...company, ready: up }, step, ready, { squad, fixed });
+    const [act, said] = footWords(step, clock, ready, { fixed, squad: squad[1] });
+    return { act, said, can: ready && (!step || squad[0]), counting: clock !== undefined };
+  }
   function foot() {
-    const [act, said] = footWords(step, clock, ready, { fixed: drop?.fixed, squad: squadWords(aboard, pads)[1] });
+    const { act, said, can, counting = false } = footNow(),
+      line = get('#brSaid'),
+      words = failed || notice || said;
     fill(next, nextButton(act));
     fill(get('[data-do=back]'), backButton(step));
-    next.disabled = !can();
-    next.toggleAttribute('data-counting', clock !== undefined);
-    const line = get('#brSaid');
-    line.textContent = failed || said;
+    next.disabled = !can;
+    next.toggleAttribute('data-counting', counting);
+    if (menu.shared && words !== line.textContent) get('#brHeard').textContent = words;
+    line.textContent = words;
     line.toggleAttribute('data-refused', !!failed);
-    line.toggleAttribute('data-counting', clock !== undefined);
+    line.toggleAttribute('data-counting', counting && !failed && !notice);
   }
   function read(aloud = false) {
     const spot = aim ?? drop,
@@ -147,16 +163,18 @@ function openBriefing(
     if (aloud && map && drop) get('#brHeard').textContent = readAloud(landingRead(map, drop));
   }
   function brief() {
-    fill(orders, ordersPanel(kind, level, ready ? map : undefined));
+    fill(orders, ordersPanel(kind, level, ready ? map : undefined, leads()));
     get('.brMap').toggleAttribute('data-wait', !ready);
     get('#brWait').textContent = failed ? 'No map' : ready ? '' : 'Surveying the land';
-    canvas.toggleAttribute('data-fixed', !!drop?.fixed);
+    canvas.toggleAttribute('data-fixed', !lands());
     for (const mark of orders.querySelectorAll<HTMLCanvasElement>('[data-mark]')) keyMark(mark);
   }
   function crew() {
-    fill(squad, squadPanel(menu, aboard, pads, clock !== undefined, book));
+    const { shared } = menu,
+      set = shared ? up : clock !== undefined;
+    fill(squad, squadPanel(menu, aboard, mine(), { spots: spots(), shared, ready: set, book }));
     plan();
-    const stood = standing(menu, aboard, pads);
+    const stood = everyone(menu, aboard, mine(), spots());
     const draw = (canvas: HTMLCanvasElement, person: Starfarer | null | undefined, how: 'body' | 'portrait') =>
       person && void drawStarfarer(canvas, person, how).catch(() => (canvas.hidden = true));
     for (const canvas of squad.querySelectorAll<HTMLCanvasElement>('[data-body]'))
@@ -165,7 +183,7 @@ function openBriefing(
       draw(canvas, aboard?.crew.find(({ person }) => person.id === canvas.dataset['face'])?.person, 'portrait');
   }
   function plan() {
-    const many = standing(menu, aboard, pads).filter(Boolean).length;
+    const many = everyone(menu, aboard, mine(), spots()).filter(Boolean).length;
     get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop), many);
   }
   /** Reads the crew as it is now, and stands on the pads whoever stood there, or else its own squad. */
@@ -182,6 +200,13 @@ function openBriefing(
     if (now) pads = padsOf(now, was?.some(Boolean) ? was : undefined);
     if (step) crew();
     foot();
+    tell();
+  }
+  const goers = () => (aboard ? goersOf(mine(), aboard, menu.gun.fit) : []);
+  /** Tells a Company who stands on the player's pads, and whether they are ready. */
+  function tell(set = false) {
+    up = set;
+    if (menu.shared && aboard !== undefined) ask({ action: 'stand', squad: goers(), ready: up });
   }
   function show(to: number) {
     step = to;
@@ -205,7 +230,7 @@ function openBriefing(
     foot();
   }
   function land(spot: { x: number; z: number }) {
-    if (ready && !drop?.fixed) ask({ action: 'drop', x: spot.x, z: spot.z });
+    if (ready && lands()) ask({ action: 'drop', x: spot.x, z: spot.z });
   }
 
   function calm() {
@@ -226,29 +251,41 @@ function openBriefing(
         return foot();
       }
       clearInterval(ticking);
-      ask({ action: 'go', squad: aboard ? goersOf(pads, aboard, menu.gun.fit) : [] });
+      ask({ action: 'go', squad: goers() });
     }, 1000);
   }
   /** Another pad chosen, or somebody put on one. */
   function stand(to: Pads) {
-    pads = to;
+    pads = kept(to, pads);
     sound('menu.move');
+    tell();
     if (clock !== undefined) calm();
     else {
       crew();
       foot();
     }
   }
+  /** The player is ready with the rest of the Company, or is not after all. */
+  function readied(set: boolean) {
+    sound(set ? 'menu.open' : 'menu.close');
+    notice = '';
+    tell(set);
+    crew();
+    foot();
+  }
   function back() {
     if (clock !== undefined) {
       sound('menu.close');
       calm();
-    } else if (step) show(0);
+    } else if (up) readied(false);
+    else if (step) show(0);
     else ask({ action: 'leave' });
   }
   function forward() {
     if (clock !== undefined) back();
-    else if (!can()) return;
+    else if (!footNow().can) return;
+    else if (company?.flown === 'yours') ask({ action: 'rejoin' });
+    else if (step && menu.shared) readied(!up);
     else if (step) count();
     else {
       show(1);
@@ -275,7 +312,7 @@ function openBriefing(
       else if (what === 'kind') pick(which as MissionKind, level);
       else if (what === 'level') pick(kind, n);
       else if (what === 'job' && map) land(map.jobs[n]!);
-      else if (what === 'pad' || what === 'who') stand(what === 'pad' ? { ...pads, chosen: n } : put(pads, which!));
+      else if (what === 'pad' || what === 'who') stand(what === 'pad' ? { ...mine(), chosen: n } : put(mine(), which!));
     },
     { signal },
   );
@@ -300,7 +337,7 @@ function openBriefing(
     const { left, top, width } = canvas.getBoundingClientRect();
     return onMap(map!, width).ground(clientX - left, clientY - top);
   };
-  const open = () => ready && map && !drop?.fixed;
+  const open = () => ready && map && lands();
   function forget() {
     aim = undefined;
     read();
@@ -311,47 +348,12 @@ function openBriefing(
   canvas.addEventListener('pointerleave', forget, { signal });
   canvas.addEventListener('pointercancel', forget, { signal });
 
-  // The landing moved by keys or a stick, for as long as they are held.
-  const down = new Set<string>();
-  let stick: readonly [number, number] = [0, 0],
-    fast = false,
-    point: { x: number; z: number } | undefined,
-    moving = 0,
-    last = 0;
-  function pushed(): [number, number] {
-    let [x, z] = stick;
-    for (const key of down) [x, z] = [x + ways[key]![0], z + ways[key]![1]];
-    const far = Math.hypot(x, z);
-    return far > 1 ? [x / far, z / far] : [x, z];
-  }
-  function shift(far: number) {
-    const [x, z] = pushed(),
-      { middle, reach } = map!;
-    const spot = { x: point!.x + x * far - middle.x, z: point!.z + z * far - middle.z },
-      over = Math.max(1, Math.hypot(spot.x, spot.z) / (reach - 9));
-    point = { x: middle.x + spot.x / over, z: middle.z + spot.z / over };
-    ask({ action: 'aim', ...point });
-  }
-  function drive(now: number) {
-    moving = 0;
-    if (!open() || step) return void (point = undefined);
-    const [x, z] = pushed();
-    if (x || z) {
-      shift(Math.min(0.05, (now - last) / 1000) * map!.reach * CROSS * (fast ? 2.2 : 1));
-      last = now;
-      moving = requestAnimationFrame(drive);
-    } else if (point) {
-      land(point);
-      point = undefined;
-    }
-  }
-  function start(first = 0) {
-    if (moving || !open() || step) return;
-    point = { ...(aim ?? drop)!.asked };
-    last = performance.now();
-    if (first) shift(first);
-    moving = requestAnimationFrame(drive);
-  }
+  const drive = landingDrive({
+    map: () => (open() && !step ? map : undefined),
+    from: () => (aim ?? drop)!.asked,
+    aim: (spot) => ask({ action: 'aim', ...spot }),
+    land,
+  });
 
   /** The button with the focus, unless it is a choice already made: the press goes on from there. */
   function pressed(): HTMLButtonElement | undefined {
@@ -359,38 +361,7 @@ function openBriefing(
     if (!(one instanceof HTMLButtonElement) || !root.contains(one)) return undefined;
     return failed || !one.matches('[aria-pressed=true], [aria-selected=true]') ? one : undefined;
   }
-  const controls = () =>
-    [...root.querySelectorAll<HTMLElement>('button:enabled, #brMap')].filter(
-      (one) => one.offsetWidth > 0 && !(one === canvas && drop?.fixed),
-    );
-  function focus(one: HTMLElement | undefined) {
-    one?.focus({ preventScroll: true });
-    one?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-  /** The next control by the page's order, for Tab. */
-  function along(way: number) {
-    const all = controls(),
-      now = all.indexOf(document.activeElement as HTMLElement);
-    focus(all.at(now < 0 ? (way < 0 ? -1 : 0) : (now + way) % all.length));
-  }
-  /** The nearest control the way an arrow points. */
-  function toward([x, y]: readonly [number, number]) {
-    const from = document.activeElement;
-    if (!(from instanceof HTMLElement) || !root.contains(from)) return along(1);
-    const mid = (one: HTMLElement) => {
-        const { left, top, width, height } = one.getBoundingClientRect();
-        return [left + width / 2, top + height / 2] as const;
-      },
-      [fromX, fromY] = mid(from);
-    let [best, least] = [undefined as HTMLElement | undefined, Infinity];
-    for (const one of controls()) {
-      const [toX, toY] = mid(one),
-        ahead = (toX - fromX) * x + (toY - fromY) * y,
-        aside = Math.abs((toX - fromX) * y) + Math.abs((toY - fromY) * x);
-      if (one !== from && ahead > 4 && ahead + aside * ASIDE < least) [best, least] = [one, ahead + aside * ASIDE];
-    }
-    focus(best);
-  }
+  const { along, toward } = focusAmong(root, (one) => one === canvas && !lands());
 
   // Heard on the page before the game's window: every key is the briefing's while it is open.
   document.addEventListener(
@@ -401,12 +372,11 @@ function openBriefing(
       const { key, code, repeat } = event,
         onMapNow = document.activeElement === canvas,
         way = letters[code] ?? (onMapNow && key in ways ? key : undefined);
-      fast = event.shiftKey;
+      drive.hurry(event.shiftKey);
       if (way && !step && open()) {
         event.preventDefault();
         if (repeat) return;
-        down.add(way);
-        start(STEP);
+        drive.press(way);
       } else if (key === 'Escape' || key === 'Backspace') {
         event.preventDefault();
         if (!repeat) back();
@@ -431,15 +401,23 @@ function openBriefing(
     'keyup',
     (event) => {
       event.stopPropagation();
-      down.delete(letters[event.code] ?? event.key);
-      down.delete(event.key);
-      fast = event.shiftKey;
+      drive.release(letters[event.code] ?? event.key);
+      drive.release(event.key);
+      drive.hurry(event.shiftKey);
     },
     { signal },
   );
-  window.addEventListener('blur', () => down.clear(), { signal });
+  window.addEventListener('blur', () => drive.rest(), { signal });
   // Nobody goes down while the player looks away.
-  document.addEventListener('visibilitychange', () => document.hidden && clock !== undefined && calm(), { signal });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (!document.hidden) return;
+      if (up) readied(false);
+      if (clock !== undefined) calm();
+    },
+    { signal },
+  );
 
   show(0);
   brief();
@@ -452,6 +430,7 @@ function openBriefing(
     aboard = null;
     if (step) crew();
     foot();
+    tell();
   });
   fetchCatalog().then(
     (catalog) => {
@@ -460,9 +439,39 @@ function openBriefing(
     },
     () => undefined,
   );
+  /** Names the place of the mission, which in a Company only whoever leads has set. */
+  function place() {
+    get('#brTitle').textContent = world || 'Transmat';
+    get('.brWhere').textContent = site;
+  }
+  place();
+  /** How the Company stands now, as its room has it. */
+  function gather(now: BriefCompany | null) {
+    const was = company,
+      had = numbersOf(spots()).length,
+      plan = now?.plan;
+    company = now;
+    up = !!now?.ready;
+    if (up) notice = '';
+    else if (now?.changed) notice = 'The mission changed, so ready up again.';
+    if (plan && (!leads() || !world)) {
+      const same = plan.kind === kind && plan.level === level && plan.world === world && plan.site === site;
+      if (!same) [ready, failed, aim, lit] = [false, '', undefined, undefined];
+      ({ kind, level, world, site } = plan);
+      place();
+    }
+    const heard = companyCue(was, now);
+    if (heard) sound(heard);
+    if (had !== numbersOf(spots()).length) tell(up);
+    fill(get('#brMates'), matesPanel(now));
+    brief();
+    if (step) crew();
+    foot();
+  }
   return {
     left: (): Left => ({ commander: menu.commander, on: pads.on }),
     heard(said: Exclude<BriefingSaid, { open: BriefingMenu }>) {
+      if ('company' in said) return gather(said.company);
       if ('failed' in said) [failed, ready] = [said.failed, false];
       else if ('map' in said) {
         // One picked since is still on its way.
@@ -483,8 +492,7 @@ function openBriefing(
     },
     pad(sample: Pad, tap: (i: number) => boolean) {
       const [x = 0, y = 0] = sample.axes;
-      stick = Math.hypot(x, y) > REST ? [x, y] : [0, 0];
-      if (stick[0] || stick[1]) start();
+      drive.push(x, y);
       if (tap(1) || tap(9)) back();
       else if (tap(0)) {
         const own = pressed();
@@ -499,7 +507,7 @@ function openBriefing(
       resized.disconnect();
       clearInterval(ticking);
       cancelAnimationFrame(due);
-      cancelAnimationFrame(moving);
+      drive.stop();
       map?.picture.close();
       root.remove();
       if (origin instanceof HTMLElement && origin.isConnected) origin.focus({ preventScroll: true });

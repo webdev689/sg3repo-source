@@ -56,6 +56,6 @@ export function pick(shell: Shell, index: number) {
   const { run, orders } = shell;
   if (!run) return;
   const heir = successors(run.squad)[index],
-    act = heir ? { take: heir.slot } : orders.order(run, index);
+    act = heir ? (heir.held ? undefined : { take: heir.slot }) : orders.order(run, index);
   if (act) shell.act(act);
 }

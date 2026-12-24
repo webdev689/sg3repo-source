@@ -4,9 +4,14 @@ import { Passage } from '../gpu/passage.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import type { Goer } from '../platform/briefing.ts';
 import type { Platform } from '../platform/platform.ts';
+import type { SharedMission } from '../rules/company.ts';
 import type { Mission } from '../rules/mission.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
-import { Deployment, type Place } from './deployment.ts';
+import { alone, Deployment, groundOf, type Place, type Play } from './deployment.ts';
+
+/** What a mission is played with, which the opening's own cannot be, as each run keeps its own ground: its rules, its
+ *  pen, and, online, the rules of one a Company shares. */
+export type Kit = [rules: Mission, pen: FieldG, shared?: SharedMission];
 
 export class MissionRoute {
   /** The mission the player is on. */
@@ -14,15 +19,14 @@ export class MissionRoute {
   /** How far into a crossing the screen is covered, as `Passage` counts it; under 0 for none. */
   age = -1;
   private readonly platform: Pick<Platform, 'sound' | 'menus'>;
-  private readonly load: () => Promise<[Mission, FieldG]>;
-  /** The rules and the pen of a mission, which the opening's own cannot be: each run keeps its own ground. */
-  private kit: [Mission, FieldG] | undefined;
+  private readonly load: () => Promise<Kit>;
+  private kit: Kit | undefined;
   private loading: 'none' | 'loading' | 'failed' = 'none';
   private passage = new Passage();
   private clock = 0;
   private crossing = false;
 
-  constructor(platform: Pick<Platform, 'sound' | 'menus'>, load: () => Promise<[Mission, FieldG]>) {
+  constructor(platform: Pick<Platform, 'sound' | 'menus'>, load: () => Promise<Kit>) {
     [this.platform, this.load] = [platform, load];
   }
 
@@ -45,9 +49,15 @@ export class MissionRoute {
   }
 
   /** Puts the soldier of `file` down at `place`, on ground already planned or made here. */
-  begin(place: Place, file: unknown, ground?: MissionGround, squad?: readonly Goer[]) {
+  begin(place: Place, file: unknown, ground = groundOf(place), squad?: readonly Goer[]) {
+    return this.play((rules) => alone(rules, place, file, squad), ground);
+  }
+
+  /** Goes on a mission that `made` plays with a mission's rules. */
+  play(made: (rules: Mission, shared?: SharedMission) => Play, ground: MissionGround) {
     if (!this.kit) throw new Error('no mission is loaded');
-    return (this.mission = new Deployment(...this.kit, place, file, ground, squad));
+    const [rules, pen, shared] = this.kit;
+    return (this.mission = new Deployment(pen, made(rules, shared), ground));
   }
 
   /** Crosses to what `swap` shows, which it is called to bring once the screen is covered. */

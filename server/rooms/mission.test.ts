@@ -68,13 +68,13 @@ function pads() {
 
 /** Two of a Company on a mission together, both on its ground. */
 async function together() {
-  const at = pads();
-  const ada = await at.arrives('ada', { flight: HOLD }),
-    ben = await at.arrives('ben');
+  const company = pads();
+  const ada = await company.arrives('ada', { flight: HOLD }),
+    ben = await company.arrives('ben');
   for (const page of [ada, ben]) page.says({ ready: true });
-  at.pass(3.2);
+  company.pass(3.2);
   for (const page of [ada, ben]) page.lands();
-  return { ...at, ada, ben };
+  return { ...company, ada, ben };
 }
 
 test('pads are filled by the commanders in turn, whoever leads first', () => {

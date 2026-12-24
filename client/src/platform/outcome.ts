@@ -4,4 +4,6 @@ export type Outcome = {
   readonly kind: 'outcome';
   readonly how: 'out' | 'left' | 'lost' | 'down';
   readonly seconds: number;
+  /** The Company's, which goes on another together, from its vessel. */
+  readonly shared?: boolean;
 } & ({ readonly machine: number } | { readonly jobs: readonly [done: number, all: number] });

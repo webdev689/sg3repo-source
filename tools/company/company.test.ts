@@ -1,0 +1,210 @@
+// The game's own pages (`client/src/net/squadLink.ts`) on the room of a Company's mission (`server/rooms/mission.ts`):
+// both are real, joined by nothing but the bytes that cross between them.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { type Dial, Unreached } from '../../client/src/net/channels.ts';
+import type { Play } from '../../client/src/game/deployment.ts';
+import { together as shared } from '../../client/src/game/sharedPlay.ts';
+import { makeGround } from '../../client/src/mission/operations/missionAt.ts';
+import type { MissionGround } from '../../client/src/mission/operations/missionGround.ts';
+import { SquadLink } from '../../client/src/net/squadLink.ts';
+import { companyFrom, type SharedMission } from '../../client/src/rules/company.ts';
+import type { MissionInput } from '../../client/src/rules/mission.ts';
+import { openMissionDoor } from '../../server/rooms/mission.ts';
+import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
+import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
+import { helloBytes } from '../../shared/rooms/pageForTests.ts';
+import type { Flight, FlownGround, Soldier } from '../../shared/rooms/rally.ts';
+import type { Socket } from '../../shared/rooms/roomHost.ts';
+import { MISSION_WASM, ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
+
+const flight: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, drop: null };
+const land = makeGround({ ...flight, day: 20_000, won: 0 })!;
+const soldier = (name: string): Soldier => ({
+  ...{ name, call: 'Lark', faction: 'Jovian', seed: 7, points: 3 },
+  gun: { foundry: 'Jovian', variant: 2, sight: 0 },
+});
+
+interface Page {
+  readonly link: SquadLink;
+  readonly rules: SharedMission;
+  /** The network between the page and the room: cut, nothing crosses it. */
+  readonly net: { cut: boolean; joins: number; drop(): void };
+  input: MissionInput;
+  /** What takes the page's input, once it is the game's own play and not the link by itself. */
+  play?: Play;
+}
+
+/** Ada, who leads, and Ben at their Company's pads. */
+async function pads() {
+  const saves = new SavesForTests();
+  for (const [account, alias] of Object.entries({ ada: 'Harrow', ben: 'Quill' }))
+    saves.files.set(account, JSON.stringify({ version: 3, alias, save: 'pad', starter: 'Jovian' }));
+  const door = openMissionDoor({
+    open: openCompanyDoor.bind(null, ROOM_WASM),
+    ...{ ground: () => land, leader: () => 'ada', today: () => 20_000, seed: () => 4242 },
+  });
+  const { host, clock } = hosted((account) => Promise.resolve({ account, name: account, slot: 0 }), door, saves);
+  const pages: Page[] = [];
+  const page = (name: string): Page => {
+    const net = { cut: false, joins: 0, drop: () => undefined as void };
+    const dial: Dial = (heard) => {
+      if (net.cut) return Promise.reject(new Unreached('rejoining'));
+      net.joins += 1;
+      const socket: Socket = {
+        send: (bytes) => {
+          if (!net.cut) heard.message(bytes.slice());
+        },
+        close: (code, reason) => heard.closed(code, reason),
+      };
+      net.drop = () => {
+        host.closed(socket);
+        heard.closed(1006, '');
+      };
+      host.open(socket, `address of ${name}`);
+      host.message(socket, helloBytes(name));
+      return Promise.resolve({
+        send: (bytes: Uint8Array) => {
+          if (!net.cut) host.message(socket, bytes);
+        },
+        close: () => host.closed(socket),
+      });
+    };
+    const one = {
+      link: new SquadLink(dial, clock, () => ({ assist: false, story: false, steady: false })),
+      rules: companyFrom(MISSION_WASM),
+      net,
+      input: {},
+    };
+    pages.push(one);
+    return one;
+  };
+  /** Lets `seconds` pass with every page drawn. */
+  const pass = async (seconds: number) => {
+    for (let tick = 0; tick < seconds * 60; tick++) {
+      for (const { link, input, play } of pages) {
+        link.frame();
+        (play ?? link).tick(input);
+      }
+      clock.advance(STEP_MS);
+      if (tick % 10 === 0) await settled();
+    }
+  };
+  const [ada, ben] = [page('ada'), page('ben')];
+  const musters = ({ link }: Page, ready: boolean) =>
+    link.musters({ ready, squad: [soldier('One')], flight: link === ada.link ? flight : null });
+  for (const each of pages) musters(each, false);
+  await pass(0.5);
+  return { ada, ben, pass, musters };
+}
+
+/** Both on the mission, a second in. */
+async function together(theirs: FlownGround = land) {
+  const both = await pads(),
+    { ada, ben, pass, musters } = both;
+  for (const each of [ada, ben]) musters(each, true);
+  await pass(3.3);
+  for (const { link } of [ada, ben]) link.bound(link.rally!.start!);
+  await pass(0.5);
+  ada.link.lands(ada.rules, land);
+  ben.link.lands(ben.rules, theirs);
+  await pass(1);
+  return both;
+}
+
+/** How far Ben is from where each of the two has him, in meters. */
+function apart(ada: Page, ben: Page) {
+  const [seen, own] = [ada.rules.state()!.squad!.mates.find(({ slot }) => slot === 1)!.p, ben.rules.state()!.p];
+  return Math.hypot(seen.x - own.x, seen.z - own.z);
+}
+
+test('two pages play one mission, and each sees the other where they stand', async () => {
+  const { ada, ben, pass } = await together();
+  const from = ben.rules.state()!.p.z;
+  ben.input = { z: 1 };
+  await pass(2);
+  assert.ok(Math.abs(ben.rules.state()!.p.z - from) > 2, 'Ben has walked');
+  ben.input = {};
+  await pass(1);
+  assert.ok(apart(ada, ben) < 0.05, String(apart(ada, ben)));
+  assert.deepEqual([ada.link.state, ada.link.line, ada.net.joins], ['joined', null, 1]);
+});
+
+test('a page whose network drops plays on once it is back, in the mission as it stands by then', async () => {
+  const { ada, ben, pass } = await together();
+  ben.net.cut = true;
+  ben.net.drop();
+  await pass(6);
+  assert.deepEqual([ben.link.state, ben.link.line], ['rejoining', 'rejoining']);
+  const waited = ben.rules.state()!.t;
+  ben.net.cut = false;
+  await pass(12);
+  assert.equal(ben.link.state, 'joined');
+  const [hers, theirs] = [ada.rules.state()!.t, ben.rules.state()!.t];
+  assert.ok(theirs > waited + 5 && Math.abs(hers - theirs) < 0.3, `${hers} and ${theirs}`);
+  ben.input = { x: 1 };
+  await pass(1);
+  ben.input = {};
+  await pass(1);
+  assert.ok(apart(ada, ben) < 0.05, String(apart(ada, ben)));
+});
+
+test('a room with nothing to say is heard all the same, at the pads and before a mission begins', async () => {
+  const { ada, ben, pass, musters } = await pads();
+  await pass(12);
+  for (const each of [ada, ben]) musters(each, true);
+  await pass(3.3);
+  ada.link.bound(ada.link.rally!.start!);
+  ada.link.lands(ada.rules, land);
+  await pass(8);
+  assert.deepEqual([ada.net.joins, ben.net.joins], [1, 1]);
+});
+
+test('a page with another ground is given the room’s and plays on that', async () => {
+  const other = makeGround({ ...flight, at: 'juniper/fallow-line', day: 20_000, won: 0 })!;
+  const { ada, ben, pass } = await together(other);
+  await pass(1);
+  assert.equal(ben.net.joins, 1);
+  assert.ok(ben.rules.state()!.t > 1 && apart(ada, ben) < 0.05);
+});
+
+test('the mission is over for a page whose room has gone on to another, or lost it', async () => {
+  const { ada, ben, pass, musters } = await together();
+  ben.net.cut = true;
+  ben.net.drop();
+  musters(ada, false);
+  await pass(62);
+  ben.net.cut = false;
+  await pass(16);
+  assert.deepEqual([ben.link.state, ben.link.rally!.start], ['over', null]);
+  musters(ben, false);
+  await pass(0.2);
+  assert.equal(ben.link.state, 'joined');
+  assert.equal(ada.link.rally!.commanders.length, 2);
+});
+
+test('a menu takes the player’s hands off their soldier and stops nothing, for them or for the others', async () => {
+  const { ada, ben, pass, musters } = await pads();
+  for (const each of [ada, ben]) musters(each, true);
+  await pass(3.3);
+  const start = ben.link.rally!.start!;
+  for (const { link } of [ada, ben]) link.bound(link.rally!.start!);
+  await pass(0.5);
+  const play = shared(ben.link, ben.rules, start, 1);
+  assert.deepEqual(play.company, { seat: 1, names: ['Harrow', 'Quill'], owners: [0, 1] });
+  ada.link.lands(ada.rules, land);
+  assert.equal(play.land(land as MissionGround, { assist: false, story: false, steady: false }), 4242);
+  ben.play = play;
+  await pass(1);
+  const stands = () => play.state().p.z;
+  play.tick({ acts: ['pause'] });
+  const [from, since] = [stands(), play.state().t];
+  ben.input = { z: 1 };
+  await pass(1);
+  assert.equal(play.state().paused, true);
+  assert.ok(Math.abs(stands() - from) < 0.2 && play.state().t > since + 0.8, `${stands()} from ${from}`);
+  play.tick({ acts: ['pause'] });
+  await pass(1);
+  assert.equal(play.state().paused, false);
+  assert.ok(Math.abs(stands() - from) > 1);
+});

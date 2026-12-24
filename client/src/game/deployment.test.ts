@@ -27,7 +27,7 @@ globalThis.OffscreenCanvas = class {
   readonly getContext = () => stroke(this);
 } as unknown as typeof OffscreenCanvas;
 const { menuOf } = await import('./menuState.ts');
-const { askedMission, Deployment } = await import('./deployment.ts');
+const { alone, askedMission, Deployment, groundOf } = await import('./deployment.ts');
 const { landing } = await import('../mission/operations/landings.ts');
 
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
@@ -35,8 +35,13 @@ const OPTIONS = { assist: false, story: false, steady: false };
 const FILE = { version: 3, alias: 'Mercer', save: 'pad', starter: 'Dorset' };
 const pen = {} as FieldG;
 
+/** The mission an address asks for, played alone with whoever goes down. */
+const flight = (search: string, file: unknown = FILE, goers: readonly Goer[] = []) => {
+  const place = askedMission(search)!;
+  return new Deployment(pen, alone(missionFrom(MODULE), place, file, goers), groundOf(place));
+};
 const landed = (file: unknown = FILE) => {
-  const mission = new Deployment(missionFrom(MODULE), pen, askedMission('?operation=hold&seed=7031')!, file);
+  const mission = flight('?operation=hold&seed=7031', file);
   return { mission, first: mission.land(OPTIONS) };
 };
 
@@ -76,7 +81,7 @@ test('an address asks for a mission at a difficulty, and never at one there is n
 });
 
 test('an open mission lands the soldier on its quietest ground, and its end counts the jobs done', () => {
-  const mission = new Deployment(missionFrom(MODULE), pen, askedMission('?operation=open&at=juniper/sower-fen')!, FILE),
+  const mission = flight('?operation=open&at=juniper/sower-fen'),
     { run } = mission.land(OPTIONS);
   assert.equal(run.sortie!.jobs.length, 3);
   assert.equal(run.sortie!.hunted, false);
@@ -123,9 +128,7 @@ test('a squad lands with the guns its pads named, the player as the first of it,
     ['?operation=hold&seed=7031', 'hold'],
   ] as const)
     for (const level of [0, 4]) {
-      const mission = new Deployment(
-          ...[missionFrom(MODULE), pen, askedMission(`${search}&level=${level}`)!, FILE, undefined, squad],
-        ),
+      const mission = flight(`${search}&level=${level}`, FILE, squad),
         { run } = mission.land(OPTIONS);
       assert.deepEqual([run.squad!.me, run.squad!.given], [0, revives[kind][level]]);
       assert.deepEqual(
@@ -141,9 +144,7 @@ test('a squad lands with the guns its pads named, the player as the first of it,
 });
 
 test('the player who goes on as another in Last Stand is that soldier from then on', () => {
-  const mission = new Deployment(
-    ...[missionFrom(MODULE), pen, askedMission('?operation=hold&seed=7031&level=4')!, FILE, undefined, squad],
-  );
+  const mission = flight('?operation=hold&seed=7031&level=4', FILE, squad);
   mission.land(OPTIONS);
   // The player stands and does nothing: hurt until the shared revives are gone, and down once more.
   const last = until(mission, {}, ({ run: { squad: now, hold } }) => !!hold!.outcome || (!now!.charges && !!now!.fall));

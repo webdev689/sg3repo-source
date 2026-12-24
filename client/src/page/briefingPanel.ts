@@ -36,7 +36,7 @@ export const briefStage = ({ world, site }: Pick<BriefingMenu, 'world' | 'site'>
  <div id="brRead"></div></div>
  <article id="brOrders"></article></div>
  <div class="brStep brSquad" id="brStep1" role="tabpanel" aria-labelledby="brTab1"></div>
- <footer><p id="brSaid"></p><p id="brHeard" role="status"></p>${button('next', '')}</footer></div>`;
+ <footer><ul id="brMates" aria-label="Your Company"></ul><p id="brSaid"></p><p id="brHeard" role="status"></p>${button('next', '')}</footer></div>`;
 
 /** What a job asks, and where. */
 export function jobWords(job: BriefJob): [asks: string, where: string] {
@@ -82,26 +82,19 @@ const marks: Readonly<Record<MissionKind, readonly (readonly [mark: string, what
   ],
 };
 
-/** The orders beside the map. With no `map` yet, only what is picked. */
-export function ordersPanel(kind: MissionKind, level: number, map: BriefMap | undefined): string {
+/** The orders beside the map. With no `map` yet, only what is picked, which is whoever `leads` to change. */
+export function ordersPanel(kind: MissionKind, level: number, map: BriefMap | undefined, leads = true): string {
+  const choice = (made: boolean) => `aria-pressed="${made}"${leads ? '' : ' disabled'}`;
   const [, , words] = kinds[kind];
   const missions = (Object.keys(kinds) as MissionKind[]).map((each) =>
-    button(
-      `kind:${each}`,
-      `<b>${kinds[each][0]}</b><small>${kinds[each][1]}</small>`,
-      `aria-pressed="${each === kind}"`,
-    ),
+    button(`kind:${each}`, `<b>${kinds[each][0]}</b><small>${kinds[each][1]}</small>`, choice(each === kind)),
   );
   const levels = difficulties.map((each, i) =>
-    button(
-      `level:${i}`,
-      `<i aria-hidden="true">${'<u></u>'.repeat(i + 1)}</i><b>${each}</b>`,
-      `aria-pressed="${i === level}"`,
-    ),
+    button(`level:${i}`, `<i aria-hidden="true">${'<u></u>'.repeat(i + 1)}</i><b>${each}</b>`, choice(i === level)),
   );
   const jobs = map?.jobs.map((job, i) => {
     const [asks, where] = jobWords(job),
-      open = map.kind === 'open';
+      open = map.kind === 'open' && leads;
     const said = `<i class="brNumber" aria-hidden="true"><b>${i + 1}</b></i><span><b>${asks}</b><small>${text(where)}</small></span>`;
     return `<li>${open ? button(`job:${i}`, said, `title="Land near this job"`) : `<div>${said}</div>`}</li>`;
   });
