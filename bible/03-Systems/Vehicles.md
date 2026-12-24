@@ -42,7 +42,8 @@ the first that does ([[The Intro's Finale]]).
 - **The camera is the rules'**, outside the hull ([[Vehicles Are Only Seen From Outside]]): the shot starts from the
   same eye the player sees through, so the crosshair and the gun agree.
 - **A call from orbit** follows the Meerkat's page to the second
-  ([[Vehicles Come Down From Orbit as the Meerkat Does]]), and `dropFrame.ts` draws it for either frame.
+  ([[Vehicles Come Down From Orbit as the Meerkat Does]]), and `dropFrame.ts` draws it for either frame. The vehicle is
+  on the field, to be seen on the HUD and shot at, only from the moment it lands.
 - **The Repair Tool** (`repairs.rs`) mends any vehicle with hull missing while Interact is held within 2.1 m of it.
 - **Recruits** (`allies.rs`) run to a post, shoot at what they can see, and climb aboard. Nobody aims at them.
 - **Its look**: `motorPool.ts` loads both hulls once, and `vehicle.ts` draws one as the rules posed it: springs, wheels

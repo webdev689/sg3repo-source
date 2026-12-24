@@ -3,8 +3,15 @@
 import type { RoadState } from '../../rules/vehicles.ts';
 
 type Waves = RoadState['bends'];
-const sum = (waves: Waves, z: number) =>
-  waves.reduce((all, [high, long, at]) => all + high * Math.sin(z / long + at), 0);
+/** Asked for every corner of every tile, so it makes nothing for the collector. */
+function sum(waves: Waves, z: number) {
+  let all = 0;
+  for (let i = 0; i < waves.length; i++) {
+    const wave = waves[i]!;
+    all += wave[0] * Math.sin(z / wave[1] + wave[2]);
+  }
+  return all;
+}
 const slope = (waves: Waves, z: number) =>
   waves.reduce((all, [high, long, at]) => all + (high / long) * Math.cos(z / long + at), 0);
 

@@ -143,3 +143,23 @@ fn the_camera_stays_above_the_road_whatever_the_player_looks_at() {
         assert!(chase.eye.iter().chain(&chase.target).all(|value| value.is_finite()));
     }
 }
+
+#[test]
+fn a_shell_in_the_air_does_no_harm_once_the_tank_is_down() {
+    let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+    run.start(Step::Tank);
+    while !run.pursuit.as_ref().is_some_and(|chase| chase.shells.iter().any(|shell| shell.home)) {
+        run.step_by(DT, &Held::default());
+        assert!(!run.dead && run.t < 400., "it never fired");
+    }
+    let id = run.tank().unwrap().id;
+    let mut chase = run.pursuit.take().unwrap();
+    run.wreck(&mut chase, id);
+    run.pursuit = Some(chase);
+    run.step_by(DT, &Held::default());
+    let left = run.player.hp;
+    for _ in 0..200 {
+        run.step_by(DT, &Held::default());
+    }
+    assert!(run.player.hp >= left && !run.dead);
+}

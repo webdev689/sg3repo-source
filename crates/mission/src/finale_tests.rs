@@ -1,6 +1,6 @@
 use super::*;
 use crate::agreement::Pilot;
-use crate::events::{Command, Held};
+use crate::events::{Command, Event, Held};
 use crate::{Options, Profile};
 
 fn at(step: Step) -> Pilot {
@@ -108,4 +108,57 @@ fn a_file_saved_at_the_old_ending_resumes_at_the_cut_ring() {
     let file = crate::profile::normalize(&crate::json::parse(raw).unwrap()).expect("an old save");
     assert_eq!(file.save, Step::Repair);
     let _ = Run::new(Profile::new_file(), Some(file), Options::default(), 3);
+}
+
+#[test]
+fn the_tank_is_on_the_road_only_once_it_lands() {
+    let mut run = at(Step::Tank).run;
+    while run.pursuit.as_ref().is_some_and(|chase| chase.fall.is_none()) {
+        run.step_by(crate::tick::DT, &Held::default());
+    }
+    assert!(run.tank().is_none() && run.vehicles.len() == 1 && !run.road_clear());
+    let called = run.t;
+    while run.tank().is_none() {
+        run.step_by(crate::tick::DT, &Held::default());
+        assert!(run.t - called < 3., "it never came down");
+    }
+    assert!(run.t - called > 2.3 && !run.tank().unwrap().running);
+}
+
+/// The debrief and the vessel's own films come after the ride: nothing of the road may be left to draw or to sound.
+#[test]
+fn the_road_is_gone_once_the_ring_has_taken_the_player() {
+    let mut run = at(Step::Axis).run;
+    run.enter(Step::Transit);
+    assert!(run.pursuit.is_some() && !run.vehicles.is_empty());
+    run.enter(Step::Commission);
+    assert!(run.pursuit.is_none() && run.vehicles.is_empty());
+}
+
+#[test]
+fn the_ring_is_heard_once_whether_the_film_is_watched_or_skipped() {
+    let heard =
+        |run: &mut Run| run.drain().iter().filter(|event| matches!(event, Event::Fx { name: "transmat", .. })).count();
+    let mut skipped = at(Step::Axis).run;
+    let _ = skipped.drain();
+    skipped.enter(Step::Transit);
+    assert_eq!(heard(&mut skipped), 1);
+    let mut watched = at(Step::Axis).run;
+    watched.age = Step::Axis.reel().unwrap();
+    let _ = watched.drain();
+    watched.enter(Step::Transit);
+    assert_eq!(heard(&mut watched), 0);
+}
+
+#[test]
+fn a_beacon_in_the_air_lands_before_anyone_drives_off() {
+    let mut run = at(Step::Repair).run;
+    run.wave = 5;
+    run.vehicles[0].running = true;
+    (run.player.x, run.player.z) = (PANTHER[0], PANTHER[1] + 3.);
+    run.support.flight = Some(crate::support::Flight { slot: 1, age: 0., x: 30., z: -100. });
+    assert!(!run.use_in_yard());
+    run.support.flight = None;
+    assert!(run.use_in_yard());
+    assert_eq!(run.step, Step::Chase);
 }

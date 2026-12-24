@@ -34,11 +34,13 @@ its road and its film belong to the intro.
 - **Each step is a checkpoint** and starts whole on its own: a death on the road starts that step again. A file saved at
   the old ending, `extract`, starts at Repair.
 - **The road is its own ground**, 80 m over the yard's and 1.3 km from it, so nothing of the yard is in sight. It is
-  built in tiles of 40 m as it comes into range, and each tile's memory is used again.
+  built in tiles of 40 m as it comes into range, one a frame of those behind the camera, and each tile's memory is used
+  again. The ring takes the player off it: the ride and the road leave the run as Transit ends.
 - **The film has one clock** (`axisClock.ts`), which its picture, its sound and the music all keep to. It plays wherever
   the ride came to its end: `axisStage.ts` lays the ring about 55 m ahead of it on the same road.
 - **The Axis's wave** crosses the land at 70 m/s from 290 m out. `axisStage.ts` says when it passes a place, and the
-  land, the growth, the crew and the sound all ask it. The land behind it is `turnedLand.ts`.
+  land, the growth, the crew and the sound all ask it. The land behind it is `turnedLand.ts`. Only the strips of
+  ground the front is crossing are laid afresh on each frame (`roadTiles.ts`), as a phone cannot lay all of it.
 - **What the page asks of the ring** is the stage's `transmat`: `cut` in the yard, where it brings things and takes
   nobody.
 - **The rules speak every line** from the cut ring on, so a caption and its beat cannot part.

@@ -1163,7 +1163,7 @@
         "heard": -30
       },
       "hullGuard": {
-        "use": "Your rounds glancing off closed armour",
+        "use": "Your rounds glancing off closed armor",
         "recording": "ricochet",
         "level": -3.18,
         "gap": 0.07,

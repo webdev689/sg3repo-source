@@ -144,23 +144,28 @@ export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camer
   }
   for (const { from, to, born, lands } of chase.shells) shell(g, from, to, born, lands, t);
   if (chase.fall) {
-    const { x, z, at } = chase.fall,
+    const { x, z, at, frame, side } = chase.fall,
       age = t - at;
     if (age < 8) {
       const spot: Point = [x, roadY(road, z), z],
         yaw = roadYaw(road, z);
       drawDrop(g, spot, yaw, age, t, steady);
       const high = fallHeight(age);
-      if (high !== undefined && age < LANDS) drawVehicle(g, falling(spot, yaw, high), t, steady, floor);
+      if (high !== undefined && age < LANDS)
+        drawVehicle(g, falling({ frame, side }, spot, yaw, high), t, steady, floor);
     }
   }
 }
 
-/** The tank in its frame, before the rules have it on the ground. */
-const falling = ([x, y, z]: Point, yaw: number, high: number): VehicleState => ({
+/** A vehicle in its drop frame, before the rules have it on the ground. */
+const falling = (
+  which: Pick<VehicleState, 'frame' | 'side'>,
+  [x, y, z]: Point,
+  yaw: number,
+  high: number,
+): VehicleState => ({
+  ...which,
   id: 0,
-  frame: 'meerkat',
-  side: 'Dorset',
   x,
   y: y + high,
   z,

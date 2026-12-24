@@ -47,6 +47,7 @@ import type { PursuitState } from '../../rules/vehicles.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { drawPursuit, roadAir } from '../vehicles/pursuitWorld.ts';
 import { drawAxis } from './axisFilm.ts';
+import { ringAhead } from './axisStage.ts';
 import { drawYard } from './yard.ts';
 
 /** A hostile's sprite of kind `k`, posed `act` at `t`, with its shadow, standing at `x, z` raised by `y`. */
@@ -233,7 +234,7 @@ function road(c: Camera, chase: PursuitState) {
   if (stageOf(run.step).mounted) {
     c.skyTime = run.t;
     g.begin({ ...c, atmosphere: roadAir() }, true);
-    drawPursuit(g, run, chase, g.cam, prefs.steady);
+    drawPursuit(g, run, chase, g.cam, prefs.steady, ringAhead(run.vehicles ?? [], chase, run.t));
     for (const a of run.fx) fragment(a);
     g.end();
   } else drawAxis(c, chase);

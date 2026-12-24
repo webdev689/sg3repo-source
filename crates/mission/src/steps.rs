@@ -213,11 +213,14 @@ impl Run {
     /// `enter(next)`.
     pub fn enter(&mut self, next: Step) {
         let prev = self.step;
+        let watched = prev.reel().is_some_and(|reel| self.age >= reel);
         // The first two scouts carry over from Search into Breach. A Breach
         // checkpoint recreates both in the same first group of four vent runners.
         // A continuous approach already spawned the perimeter during Emerge.
         // A direct Pad resume spawns it here. Both must use the same slots.
-        if matches!(next, Step::Survivors | Step::Vault | Step::Emerge) || next == Step::Pad && prev != Step::Emerge {
+        if matches!(next, Step::Survivors | Step::Vault | Step::Emerge | Step::Repair)
+            || next == Step::Pad && prev != Step::Emerge
+        {
             self.loot.recount(self.n);
         }
         if matches!(next, Step::Throw | Step::Emerge | Step::Chase | Step::Transit | Step::Orbit) {
@@ -232,6 +235,11 @@ impl Run {
         }
         if next == Step::Transit {
             self.support.supplies = None;
+        }
+        // The road is drawn until the ring has taken the player off it.
+        if prev == Step::Transit {
+            self.vehicles.clear();
+            self.pursuit = None;
         }
         self.step = next;
         self.stage = next.stage();
@@ -424,7 +432,10 @@ impl Run {
         }
         self.enter_finale(next);
         if next == Step::Transit {
-            self.sound("transmat");
+            // A film watched to its end has sounded it.
+            if !(watched && prev == Step::Axis) {
+                self.sound("transmat");
+            }
             self.note = None;
             self.gun = None;
         }

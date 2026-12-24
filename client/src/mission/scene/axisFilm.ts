@@ -37,11 +37,13 @@ export function axisCamera(at: Run, chase: PursuitState, steady: boolean): Camer
   return shotAt(groundOf(chase, rideOf(at, chase)), clock(at), steady);
 }
 
-/** The player as the others see them, redrawn when their recruit is another. */
-let pilot: { look: object; drawn: ReturnType<typeof trooper> } | undefined;
+/** The player as the others see them, redrawn when their recruit is another. The profile is a new object each tick. */
+let pilot: { key: string; drawn: ReturnType<typeof trooper> } | undefined;
 function player() {
-  const { look } = fieldIdentity(profile);
-  if (pilot?.look !== look) pilot = { look, drawn: trooper(style(look), profile.starter || 'Crimson') };
+  const { look } = fieldIdentity(profile),
+    gun = profile.starter || 'Crimson',
+    key = JSON.stringify([look, gun]);
+  if (pilot?.key !== key) pilot = { key, drawn: trooper(style(look), gun) };
   return pilot.drawn;
 }
 

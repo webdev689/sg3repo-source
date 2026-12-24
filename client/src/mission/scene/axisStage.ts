@@ -18,10 +18,20 @@ export interface Ground {
   readonly yaw: number;
 }
 
+/** Metres from the ride to the ring as the film starts: the way it takes to park, and the walk from there. */
+const left = (ride: VehicleState) => rolled(max(6, ride.speed), 9) + SHORT;
+
+/** Metres on to the ring from the ride once the tank is a wreck and the road is clear to it. */
+export function ringAhead(cars: readonly VehicleState[], chase: PursuitState, t: number): number | undefined {
+  const ride = cars.find((car) => car.id === chase.ride);
+  if (!ride || !cars.some((car) => car.frame === 'meerkat' && car.wrecked !== null)) return undefined;
+  return ride.speed * max(0, chase.due - t) + left(ride);
+}
+
 /** The film's ground, laid from where the ride's state stopped. */
 export function groundOf(chase: PursuitState, ride: VehicleState): Ground {
   const { road } = chase,
-    middle = ride.z - rolled(max(6, ride.speed), 9) - SHORT;
+    middle = ride.z - left(ride);
   const at = (across: number, ahead: number, up = 0): Point => {
     const z = middle - ahead,
       x = roadX(road, z) + across;

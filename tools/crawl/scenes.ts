@@ -12,6 +12,9 @@ import { even } from '../../client/src/mission/crew/even.ts';
 import { Keel } from '../../client/src/mission/keel/keel.ts';
 import { EYE_FOV } from '../../client/src/mission/render/geometry.ts';
 import { renderer } from '../../client/src/mission/render/renderer.ts';
+import { roadAir } from '../../client/src/mission/vehicles/pursuitWorld.ts';
+import { roadX, roadY } from '../../client/src/mission/vehicles/road.ts';
+import { drawRoad } from '../../client/src/mission/vehicles/roadTiles.ts';
 import { Wreck } from '../../client/src/mission/wreck/wreck.ts';
 import { isFlat } from './flat.ts';
 import { cutOut, sheet, standIn } from './standIn.ts';
@@ -126,6 +129,22 @@ async function mission(device: GPUDevice, target: GPUTexture): Promise<Record<st
   };
 }
 
+/** The road a chase runs down, and the same road once the Axis has passed over it. */
+async function roads(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
+  const world = await renderer(device, () => target);
+  const road = { base: 80, half: 7, hills: [[9, 210, 1.2]], bends: [[46, 190, 0.4]] } as const;
+  const from = (front: number): Draw => {
+    const [x, y, z] = [roadX(road, -1400), roadY(road, -1400) + 4, -1400];
+    return (step) => {
+      const cam = { x, y, z, yaw: step * eighth(EYE_FOV), pitch: -0.06, fov: EYE_FOV, atmosphere: roadAir() };
+      world.begin(cam, true);
+      drawRoad(world, road, cam, front ? { x, z, front } : undefined);
+      world.end();
+    };
+  };
+  return { 'the road': from(0), 'the road the Axis has crossed': from(900) };
+}
+
 async function city(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
   const { draw } = await raumDraw(device);
   return {
@@ -182,7 +201,7 @@ async function crawl() {
     format: FORMAT,
     usage: TEXTURE_USAGE.renderAttachment | TEXTURE_USAGE.copySource | TEXTURE_USAGE.copyDestination,
   });
-  for (const made of [vessel, mission, city, chart, people])
+  for (const made of [vessel, mission, roads, city, chart, people])
     for (const [scene, draw] of Object.entries(await made(device, target))) {
       const { blank, popped, first, jumps } = await measured(device, target, draw);
       if (fault) throw new Error(`${scene}: ${fault}`);

@@ -54,7 +54,7 @@ const FILM: [(f64, f64, &str, &str); 8] = [
     (1.2, 3.2, "Kovac", "There’s the ring. Everybody out."),
     (6.4, 3.8, "Venn", "I have all four of you. Ring’s charging. Stand by to come home."),
     (11.8, 3.4, "Adair", "First drop, and we all walk away from it."),
-    (17.0, 3.0, "Venn", "Wait. Something is over you. It’s not Dors—"),
+    (17.0, 3.0, "Venn", "Wait. Something is over you. It’s not Dorset."),
     (21.4, 2.6, "Moss", "What is that?"),
     (28.6, 2.2, "Kovac", "Get to the ring. Run!"),
     (43.4, 3.6, "Venn", "Search Four, come in. Kovac. Adair. Moss."),
@@ -85,23 +85,28 @@ impl Run {
                 self.leave_panther();
                 self.sound("clear");
                 self.player.hp = 100.;
-                self.venn("The ring’s coils are cut. It can bring things down. It can’t send you home.", 5.2);
+                self.frags = 2;
+                self.venn("The ring’s coils are cut. It can bring things down, not send you home.", 5.2);
             }
             Step::Chase => {
                 self.take_the_road(FAST);
                 self.player.hp = 100.;
-                self.com("Hold on! Second ring’s ten klicks out. Take the gun!".into(), 4.4, "Kovac");
+                self.com("Second ring’s ten klicks out. Get on that gun.".into(), 4.4, "Kovac");
             }
             Step::Tank => {
                 if self.pursuit.is_none() {
                     self.take_the_road(FAST);
                 }
-                if let Some(chase) = &mut self.pursuit {
+                let ride = self.pursuit.as_mut().map(|chase| {
                     chase.pace = FAILING;
-                }
+                    chase.ride
+                });
                 self.player.hp = 100.;
+                if let Some(car) = ride.and_then(|id| self.car(id)) {
+                    car.hp = 100.;
+                }
                 self.sound("engineFails");
-                self.com("The patch blew! We’re losing power!".into(), 3.2, "Adair");
+                self.com("Patch blew! We’re losing power!".into(), 3.2, "Adair");
             }
             Step::Axis => {
                 if self.pursuit.is_none() {
@@ -121,6 +126,7 @@ impl Run {
         self.tool = None;
         self.frag = None;
         self.patch = None;
+        self.support.supplies = None;
         let (x, y, yaw) = (ROAD.x(SETS_OFF), ROAD.y(SETS_OFF), ROAD.yaw(SETS_OFF));
         let ride = self.field(Frame::Panther, None, [x, y, SETS_OFF], yaw);
         if let Some(car) = self.car(ride) {
@@ -166,7 +172,7 @@ impl Run {
             self.wave = 4;
             self.probe();
             self.sound("alarm");
-            self.com("Rifles at the north fence! Keep working. We’ve got you!".into(), 3.8, "Moss");
+            self.com("Rifles, north fence! Keep working. We’ve got you.".into(), 3.8, "Moss");
         }
         if self.wave < 5 && share >= 1. {
             self.wave = 5;
@@ -183,7 +189,7 @@ impl Run {
         self.wave = 2;
         self.tool = Some(Carried::new(1));
         self.sound("supply");
-        self.venn("There’s a Panther by the east fence. The relay crew left it. Get it running.", 5.);
+        self.venn("The relay crew left a Panther by the east fence. Get it running.", 5.);
     }
 
     /// A press of Use in the yard: the tool off the ring, or into the Panther once it runs. True when it did either.
@@ -194,7 +200,9 @@ impl Run {
         }
         let me = self.player;
         let runs = self.vehicles.first().is_some_and(|car| car.running && car.gap(me.x, me.z) < crate::repairs::REACH);
-        if self.wave == 5 && runs && self.allies.iter().all(|ally| ally.aboard) {
+        // Whatever the player has called down lands first.
+        let called = self.action == Action::Throw || self.thrown.is_some() || self.support.flight.is_some();
+        if self.wave == 5 && runs && !called && self.allies.iter().all(|ally| ally.aboard) {
             self.sound("board");
             self.enter(Step::Chase);
             return true;
@@ -215,9 +223,9 @@ impl Run {
                     self.join_chase(Frame::Panther, Some(Gun::Dorset), 74. + 13. * f64::from(i), lane);
                 }
                 let (who, line) = [
-                    ("Moss", "Panther behind us! Dorset colours!"),
-                    ("Moss", "Two more! Shoot low. Go for the wheels!"),
-                    ("Adair", "Three this time! I’ll keep patching. Don’t let them get beside us!"),
+                    ("Moss", "Panther behind us! Dorset colors!"),
+                    ("Moss", "Two more. Shoot low, at the wheels."),
+                    ("Adair", "Three this time. I’ll keep patching. Keep them off our sides."),
                 ][sent];
                 self.com(line.into(), 3.6, who);
                 self.sound("alarm");
@@ -233,10 +241,10 @@ impl Run {
                 self.call_down(&mut chase, Frame::Meerkat, Some(Gun::Dorset), BACK);
                 self.pursuit = Some(chase);
             }
-            self.com("Drop frame, right behind us! That’s a Meerkat!".into(), 3.4, "Moss");
+            self.com("Drop frame, right behind us. That’s a Meerkat.".into(), 3.4, "Moss");
         }
         if at(8.2) {
-            self.venn("Its front will shrug that gun off. Wait for it to fire, then hit the open breech.", 5.4);
+            self.venn("Wait for it to fire. Its breech opens to load. Hit it then.", 5.4);
         }
         let Some(tank) = self.tank().copied() else { return };
         let share = tank.hp / tank.frame.hull();
@@ -256,6 +264,7 @@ impl Run {
             // Its escorts go up with it.
             if let Some(mut chase) = self.pursuit.take() {
                 chase.due = self.t + COASTS;
+                Self::shells_stray(&mut chase);
                 let left: alloc::vec::Vec<u32> = chase.raiders.iter().map(|raider| raider.id).collect();
                 for id in left {
                     if self.vehicle(id).is_some_and(crate::vehicle::Vehicle::alive) {
@@ -264,7 +273,7 @@ impl Run {
                 }
                 self.pursuit = Some(chase);
             }
-            self.com("It’s down! It’s down! Ring in sight!".into(), 3.4, "Moss");
+            self.com("It’s down! Ring in sight!".into(), 3.4, "Moss");
         }
         if self.wave == 3 && self.pursuit.as_ref().is_some_and(|chase| self.t >= chase.due) {
             self.enter(Step::Axis);

@@ -107,9 +107,11 @@ export interface PursuitState {
     readonly born: number;
     readonly lands: number;
   }[];
-  /** A vehicle on its way down from orbit, and when it was called. */
-  readonly fall?: { readonly at: number; readonly x: number; readonly z: number };
+  /** A vehicle called down from orbit, and when it was called. It is one of the vehicles from when it lands. */
+  readonly fall?: Pick<VehicleState, 'frame' | 'side' | 'x' | 'z'> & { readonly at: number };
   readonly hurtAt: number;
+  /** When the script sends what it sends next. */
+  readonly due: number;
 }
 
 /** Whatever of these a run has. */

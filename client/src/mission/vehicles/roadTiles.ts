@@ -288,21 +288,26 @@ function scenery(g: G, road: RoadState, z0: number, index: number) {
 }
 
 type Corner = ReturnType<typeof landAt>;
+type Corners = readonly (readonly Corner[])[];
 /** A tile's ground, corner by corner: as the war left it, or `turned`. */
-function corners(road: RoadState, index: number, turned = 0): Corner[][] {
+function corners(road: RoadState, index: number, turned = 0): Corners {
   return Array.from({ length: TILE / ROW + 1 }, (_, j) => {
     const z = -index * TILE - j * ROW,
       middle = roadX(road, z);
     return across.map((u) => landAt(road, middle + u, z, turned));
   });
 }
-function lay(g: FieldG, grid: readonly (readonly Corner[])[]) {
-  for (let j = 1; j < grid.length; j++)
-    for (let i = 1; i < across.length; i++) {
+/** Lays the columns of a tile that `from` has corners for. */
+function lay(g: FieldG, from: (column: number) => Corners | undefined) {
+  for (let i = 1; i < across.length; i++) {
+    const grid = from(i - 1);
+    if (!grid) continue;
+    for (let j = 1; j < grid.length; j++) {
       const [a, b, c, d] = [grid[j - 1]![i - 1]!, grid[j - 1]![i]!, grid[j]![i]!, grid[j]![i - 1]!];
       g.ground(a.p, b.p, d.p, a.soil, b.soil, d.soil);
       g.ground(b.p, c.p, d.p, b.soil, c.soil, d.soil);
     }
+  }
 }
 
 function build(g: G, road: RoadState, index: number) {
@@ -328,59 +333,87 @@ export interface Wave {
 /** Metres behind the front over which the ground changes colour, and how high the front lifts it. */
 const BLEND = 10;
 const HEAVE = 2.6;
+/** Metres before the front and behind it that the ground lies still. */
+const [BEFORE, AFTER] = [10, 26];
 
-/** How near and how far a tile's ground is from the middle of the wave. */
-function spread(road: RoadState, z0: number, wave: Wave): [number, number] {
-  const dz = max(0, z0 - TILE - wave.z, wave.z - z0),
-    far = max(Math.abs(z0 - wave.z), Math.abs(z0 - TILE - wave.z));
-  return [dz, Math.hypot(far, 640 + Math.abs(roadX(road, z0) - wave.x))];
-}
+/** A tile whose every column the front has yet to reach. */
+const UNTOUCHED = '0'.repeat(across.length - 1);
 
-const both = new Map<number, readonly [Corner[][], Corner[][]]>();
-/** The ground of a tile the front is crossing: each corner between its two colours, and heaved up at the front. */
-function crossed(g: FieldG, road: RoadState, index: number, wave: Wave) {
-  let pair = both.get(index);
-  if (!pair) {
-    if (both.size > 48) both.clear();
-    both.set(index, (pair = [corners(road, index), corners(road, index, 1)]));
+/** What the front has done to each of a tile's columns: 0 it is yet to come, 1 it is crossing, 2 it has gone by. */
+export function phases(road: RoadState, index: number, { x, z, front }: Wave): string {
+  let phase = '',
+    [lastNear, lastFar] = [0, 0];
+  for (let i = 0; i < across.length; i++) {
+    let [near, far] = [Infinity, 0];
+    for (let j = 0; j <= TILE / ROW; j++) {
+      const row = -index * TILE - j * ROW,
+        aside = roadX(road, row) + across[i]! - x;
+      const away = Math.sqrt(aside * aside + (row - z) * (row - z));
+      near = min(near, away);
+      far = max(far, away);
+    }
+    if (i) phase += front <= min(near, lastNear) - BEFORE ? 0 : front >= max(far, lastFar) + AFTER ? 2 : 1;
+    [lastNear, lastFar] = [near, far];
   }
-  const [was, will] = pair;
-  lay(
-    g,
-    was.map((row, j) =>
-      row.map((a, i) => {
-        const [x, y, z] = a.p;
-        const past = wave.front - Math.hypot(x - wave.x, z - wave.z);
-        if (past <= -10) return a;
-        const b = will[j]![i]!;
-        const k = min(1, max(0, past / BLEND)),
-          up = HEAVE * Math.exp(-(((past - 3) / 7) ** 2));
-        const light = a.soil.light.map((v, n) => v + (b.soil.light[n]! - v) * k) as unknown as V;
-        return { p: [x, y + up, z] as V, soil: { ...a.soil, light } };
-      }),
-    ),
-  );
+  return phase;
 }
 
-/** Draws the road and its land around the camera, but for the tiles wholly behind it. */
+/** The ground of the tiles a front is near, before it and after it, kept while it crosses them. */
+const known = new Map<string, Corners>();
+function ground(road: RoadState, index: number, line: string, turned: 0 | 1): Corners {
+  const key = [index, turned, line].join();
+  let grid = known.get(key);
+  if (!grid) {
+    if (known.size > 90) known.clear();
+    known.set(key, (grid = corners(road, index, turned)));
+  }
+  return grid;
+}
+
+/** The columns the front is crossing: each corner between its two colours, and heaved up at the front. */
+const crossed = (was: Corners, will: Corners, phase: string, wave: Wave): Corners =>
+  was.map((row, j) =>
+    row.map((a, i) => {
+      if (phase[i - 1] !== '1' && phase[i] !== '1') return a;
+      const [x, y, z] = a.p;
+      const past = wave.front - Math.hypot(x - wave.x, z - wave.z);
+      const k = min(1, max(0, past / BLEND)),
+        up = HEAVE * Math.exp(-(((past - 3) / 7) ** 2));
+      const light = a.soil.light.map((v, n) => v + (will[j]![i]!.soil.light[n]! - v) * k) as unknown as V;
+      return { p: [x, y + up, z] as V, soil: { ...a.soil, light } };
+    }),
+  );
+
+let frames = 0;
+/** Draws the road and its land around the camera, but for the tiles wholly behind it. One of those is made ready on
+ *  each frame, so that the camera can turn round on them. */
 export function drawRoad(g: FieldG, road: RoadState, cam: Camera, wave?: Wave) {
   const here = floor(-cam.z / TILE),
     slots = 2 * REACH + 1,
     line = [road.bends, road.hills].join();
   const [ahead, aside] = [cos(cam.yaw), sin(cam.yaw)];
+  const next = here - REACH + (frames++ % slots);
   for (let index = here - REACH; index <= here + REACH; index++) {
     const z0 = -index * TILE;
     const nearest = max(-(z0 - cam.z) * ahead, -(z0 - TILE - cam.z) * ahead) + 640 * Math.abs(aside);
-    if (nearest < -30) continue;
-    const slot = ((index % slots) + slots) % slots;
-    const [near, far] = wave ? spread(road, z0, wave) : [1, 1];
-    const front = wave?.front ?? 0;
-    const turned = !!wave && Math.hypot(roadX(road, z0 - 20) - wave.x, z0 - 20 - wave.z) < front - 6;
-    const state = [index, turned, line].join();
-    if (front <= near || front >= far + BLEND)
-      g.cache('road-' + slot, () => lay(g, corners(road, index, +turned)), state);
-    else crossed(g, road, index, wave!);
+    const behind = nearest < -30;
+    if (behind && index !== next) continue;
+    const slot = ((index % slots) + slots) % slots,
+      use = behind ? 'visible' : 'both';
+    const phase = wave ? phases(road, index, wave) : UNTOUCHED;
+    const land = (turned: 0 | 1) => (wave ? ground(road, index, line, turned) : corners(road, index, turned));
+    const still = () => {
+      const was = phase.includes('0') ? land(0) : undefined,
+        will = phase.includes('2') ? land(1) : undefined;
+      lay(g, (i) => (phase[i] === '2' ? will : phase[i] === '1' ? undefined : was));
+    };
+    g.cache('road-' + slot, still, [index, phase, line].join(), use);
+    if (wave && !behind && phase.includes('1')) {
+      const moving = crossed(land(0), land(1), phase, wave);
+      lay(g, (i) => (phase[i] === '1' ? moving : undefined));
+    }
+    const turned = !!wave && Math.hypot(roadX(road, z0 - 20) - wave.x, z0 - 20 - wave.z) < wave.front - 6;
     const side = () => (turned ? overgrow(g, road, index, wave.spared) : build(g, road, index));
-    g.cache('roadside-' + slot, () => withFieldSeed(index * 7919 + 13, side), state);
+    g.cache('roadside-' + slot, () => withFieldSeed(index * 7919 + 13, side), [index, turned, line].join(), use);
   }
 }

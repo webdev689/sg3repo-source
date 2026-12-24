@@ -60,13 +60,15 @@ pub(crate) struct Shell {
     home: bool,
 }
 
+/// A vehicle on its way down from orbit. It joins the field, and gets its number, as it lands.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Fall {
-    pub id: u32,
+    id: Option<u32>,
+    frame: Frame,
+    side: Option<crate::tables::Gun>,
     pub at: f64,
     pub x: f64,
     pub z: f64,
-    down: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -146,12 +148,18 @@ impl Pursuit {
         out.close("]");
         if let Some(fall) = self.fall {
             out.open("fall", "{");
+            out.text("frame", fall.frame.name());
+            match fall.side {
+                Some(side) => out.text("side", side.name()),
+                None => out.null("side"),
+            }
             for (key, value) in [("at", fall.at), ("x", fall.x), ("z", fall.z)] {
                 out.number(key, value);
             }
             out.close("}");
         }
         out.number("hurtAt", self.hurt_at);
+        out.number("due", self.due);
         out.close("}");
     }
 }
@@ -432,32 +440,40 @@ impl Run {
         }
     }
 
+    /// The shells still in the air fall wide of the ride.
+    pub(crate) fn shells_stray(chase: &mut Pursuit) {
+        for shell in &mut chase.shells {
+            shell.home = false;
+        }
+    }
+
     /// Calls a vehicle down from orbit on the road behind.
     pub(crate) fn call_down(&mut self, chase: &mut Pursuit, frame: Frame, side: Option<crate::tables::Gun>, back: f64) {
         let Some(ride) = self.vehicle(chase.ride) else { return };
         let z = ride.z + back;
-        let (x, y, yaw) = (chase.road.x(z), chase.road.y(z), chase.road.yaw(z));
-        let id = self.field(frame, side, [x, y, z], yaw);
-        if let Some(car) = self.car(id) {
-            car.running = false;
-        }
-        chase.raiders.push(Raider::new(id, frame, 0.));
-        chase.fall = Some(Fall { id, at: self.t, x, z, down: false });
+        let x = chase.road.x(z);
+        chase.fall = Some(Fall { id: None, frame, side, at: self.t, x, z });
         self.enemy_sound("dropCall", x, z);
     }
 
     fn frame_down(&mut self, chase: &mut Pursuit) {
         let Some(mut fall) = chase.fall else { return };
         let age = self.t - fall.at;
-        if !fall.down && age >= LANDS {
-            fall.down = true;
+        if fall.id.is_none() && age >= LANDS {
+            let y = chase.road.y(fall.z);
+            let id = self.field(fall.frame, fall.side, [fall.x, y, fall.z], chase.road.yaw(fall.z));
+            if let Some(car) = self.car(id) {
+                car.running = false;
+            }
+            chase.raiders.push(Raider::new(id, fall.frame, 0.));
+            fall.id = Some(id);
             self.enemy_sound("dropLand", fall.x, fall.z);
             self.shake = max(self.shake, 0.42);
-            let y = chase.road.y(fall.z);
             self.burst([fall.x, y + 0.3, fall.z], "#d5a45f", 26, 8.);
         }
         if age >= LANDS + LEAVES
-            && let Some(car) = self.car(fall.id)
+            && let Some(id) = fall.id
+            && let Some(car) = self.car(id)
             && !car.running
             && car.alive()
         {
@@ -493,7 +509,8 @@ impl Run {
     /// Whether every vehicle that gave chase is a wreck, and none is on its way down.
     pub(crate) fn road_clear(&self) -> bool {
         self.pursuit.as_ref().is_none_or(|chase| {
-            chase.raiders.iter().all(|raider| self.vehicle(raider.id).is_none_or(|car| !car.alive()))
+            chase.fall.is_none_or(|fall| fall.id.is_some())
+                && chase.raiders.iter().all(|raider| self.vehicle(raider.id).is_none_or(|car| !car.alive()))
         })
     }
 

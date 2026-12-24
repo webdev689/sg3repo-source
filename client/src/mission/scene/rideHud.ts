@@ -95,7 +95,7 @@ function tankMeter(car: VehicleState, raider: RaiderState) {
   const wide = 236;
   rect(x - wide / 2 - 5, y - 3, wide + 10, 27, '#081320d9');
   text('MEERKAT', x - wide / 2, y + 8, 10, white, 'left', 'Barlow');
-  const word = open ? 'BREECH OPEN' : laying ? 'TAKING AIM' : 'ARMOUR CLOSED';
+  const word = open ? 'BREECH OPEN' : laying ? 'TAKING AIM' : 'ARMOR CLOSED';
   text(word, x + wide / 2, y + 8, 9, open ? '#fff0b8' : laying ? red : ice, 'right', 'Space');
   rect(x - wide / 2, y + 13, wide, 6, '#2a2024');
   rect(x - wide / 2, y + 13, wide * clamp(car.hp / car.full), 6, open ? '#ffd06a' : '#c8542f');

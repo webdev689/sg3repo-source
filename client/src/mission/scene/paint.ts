@@ -283,6 +283,8 @@ export function paint(frame: Frame): Shown {
   }
   if (s === 'history' && !bridgeScene) fade(0.38);
   if (s === 'emerge') fade(1 - ease(u / 2.72), '#fff6df');
+  // Everyone climbs aboard in the dark.
+  if (s === 'chase') fade(1 - u / 0.8);
   if (s === 'axis') axisFades(u);
   if (s === 'transit') fade(ease(u / 2), '#daf5eb');
   if (s === 'awaken') Vault.intro(u);
