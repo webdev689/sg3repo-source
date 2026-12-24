@@ -28,7 +28,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The intro's finale** ([[The Intro's Finale]]): after the relay fight the player mends a Panther with three recruits,
   works its turret against Dorset's Panthers and a Meerkat, and is the only one the ring brings home from the Axis. It
   runs on [[Vehicles]], shared rules that any mission can use. The owner has since had the Meerkat made larger than the
-  Panther ([[The Meerkat Is Slower Than the Panther and Larger Than It]]).
+  Panther ([[The Meerkat Is Slower Than the Panther and Larger Than It]]), and the chase is retuned from a playtester's
+  notes, which the owner has yet to play.
 - **Four commander slots, chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, pledge,
   title and banner glyph. [[Foundry Pledges Belong to Commander Creation]]. The opening's film always plays
   ([[The Opening Film Always Plays]]).
