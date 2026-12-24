@@ -303,9 +303,10 @@ const healthy = { ...runAt('pad').p, hp: 100 };
 
 test('wounded in the field, F, D-pad left and the slot raise a Medpatch, which the room picks', () => {
   const field = { credits: 2, alloy: 0, plate: [], medkit: [1, 0, 2, 0, 0] };
-  for (const context of [undefined, 'deployment'] as const) {
+  const still = { action: 'idle', p: 0, linkIn: false, linkOut: false, connected: false } as const;
+  for (const more of [{}, { context: 'deployment' }, { blade: { ...still, drawn: true, ready: true } }] as const) {
     const { shell } = shellAt('pad', {
-      ...(context && { context }),
+      ...more,
       profile: fileOf({ haul: { bank: field, field } }),
     });
     painted(shell);

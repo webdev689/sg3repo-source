@@ -8,6 +8,8 @@ import { lootIcon } from '../../platform/loot.ts';
 
 const actor = { action: 'idle', aim: 0, gun: 'Dorset' };
 const patch = { kind: 'medkit', grade: 0, phase: 'idle', ms: 0 } as const;
+const still = { action: 'idle', p: 0, linkIn: false, linkOut: false, connected: false } as const;
+const carried = { ...still, drawn: true, ready: true };
 const crate = { ...patch, kind: 'ammoCrate', grade: 2 } as const;
 const tool = { ...repairIdle(1), kind: 'repairTool' } as const;
 
@@ -18,6 +20,7 @@ test('only the selected utility owns the view, including the empty use frame', (
     assert.equal(heldUtility({ ...slot, held: false }, actor, 2), undefined);
     assert.equal(heldUtility(slot, { ...actor, orbitalWrist: 1 }, 2), undefined);
     assert.equal(heldUtility(slot, { ...actor, action: 'frag' }, 2), undefined);
+    assert.equal(heldUtility(slot, { ...actor, blade: carried }, 2), item, 'in hand, it hides the drawn blade');
     assert.equal(heldUtility(slot, actor, 6), item === patch ? undefined : item);
   }
   const empty = { ...crate, phase: 'empty' } as const;

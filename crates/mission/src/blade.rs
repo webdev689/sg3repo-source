@@ -101,6 +101,11 @@ impl Blade {
         self.drawn || self.swing.is_some()
     }
 
+    /// Whether the blade itself is moving: struck with, drawn or put away.
+    pub(crate) fn moving(self) -> bool {
+        self.swing.is_some()
+    }
+
     /// Whether a strike is under way, rather than the blade carried, drawn or put away.
     pub(crate) fn striking(self) -> bool {
         self.swing.is_some_and(|swing| !matches!(swing.cut, Move::Draw | Move::Sheathe))
@@ -160,7 +165,7 @@ impl Run {
                     Move::Draw
                 }
             }
-            Command::Crouch | Command::Jump | Command::CancelOrbital => return false,
+            Command::Crouch | Command::Jump | Command::CancelOrbital | Command::Utility => return false,
             Command::Use if self.blade.swing.is_none() => return false,
             _ => return self.blade.active(),
         };
@@ -237,7 +242,7 @@ impl Run {
             self.blade.last = None;
             self.blade.settling = false;
         }
-        if self.blade.drawn && held.fire && !self.blade.fire {
+        if self.blade.drawn && held.fire && !self.blade.fire && self.patch.is_none() {
             let cut = self.attack(held.sprint && held.z > 0.35);
             self.request_cut(cut);
         }
