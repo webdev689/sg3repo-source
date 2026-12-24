@@ -32,6 +32,6 @@ No Shores' checks that hold every line a player reads or hears to its laws ([[Th
 
 ## What stays behind
 
-- The words editor, the owner's page for editing every line in place: a pick of its own.
+- The words editor, the owner's page for editing every line in place: a pick of its own ([[The Words Editor]]).
 - The checks on No Shores' talk files: a turn's two lines and a scene's eight. Stargrim's lines are timed in code, so
   review holds those.

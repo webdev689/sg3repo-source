@@ -87,9 +87,9 @@ const cameras: [Step, object, boolean, Camera][] = [
   ['survey', { age: 10 }, true, { x: 11.4, y: 2, z: -100, yaw: 0.5, pitch: -0.1, fov: 0.9 }],
   ['survey', { age: 30 }, true, { x: 15, y: 2, z: -100, yaw: 0.5, pitch: -0.1, fov: 0.9 }],
   ['descent', { age: 0 }, false, { x: -9, y: 3.28, z: 400, yaw: 3.02, pitch: -0.16, fov: 0.88 }],
-  ['descent', { age: 2.5 }, false, glide(pathIn, 2.5 / 11)],
+  ['descent', { age: 2.5 }, false, glide(pathIn, 2.5 / 12.5)],
   ['descent', { age: 7.3 }, true, { x: 0.03, y: 1.58, z: 417, yaw: 3.2, pitch: -0.04, fov: 0.88 }],
-  ['descent', { age: 12 }, false, { x: -0.12, y: 1.11, z: 427.14, yaw: 3.1, pitch: -0.075, fov: 0.88 }],
+  ['descent', { age: 13 }, false, { x: -0.12, y: 1.11, z: 427.14, yaw: 3.1, pitch: -0.075, fov: 0.88 }],
   ['wake', { age: 0 }, false, { x: -0.12, y: 1.11, z: 427.14, yaw: 3.1, pitch: -0.075, fov: 0.88 }],
   [
     'wake',

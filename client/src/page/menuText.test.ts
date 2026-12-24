@@ -15,7 +15,7 @@ import { itemContents } from './itemInspection.ts';
 import { effectDetails } from './weaponEffects.ts';
 import { pauseBeacon, pausedCard, pauseGun, pauseVessel } from './menuPauseText.ts';
 import { pauseObjective } from './introObjective.ts';
-import { stageOf } from '../platform/introStage.ts';
+import { phases, stageOf } from '../platform/introStage.ts';
 import { completeCard, defeatCard, freshPrefs, memoryOf, stampMask } from './menuText.ts';
 
 test('a command memory carries the family and shelter without an equipment grant', () => {
@@ -25,11 +25,21 @@ test('a command memory carries the family and shelter without an equipment grant
   );
 });
 
-test('the team tags count one bit each, and the end names them', () => {
+test('the team tags count one bit each', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 7].map(stampMask), [0, 1, 1, 2, 1, 2, 3]);
-  assert.match(completeCard(5, false), /2 \/ 3<\/div><p>Next launch resumes aboard your vessel in orbit\./);
-  assert.match(completeCard(0, true), /Practice complete\. Your campaign save is unchanged\./);
-  assert.equal(completeCard(7, false).match(/class="found"/g)?.length, 3);
+});
+
+test('the team tags are the player’s to find: no objective, order or result asks for them', () => {
+  for (const step of Object.keys(phases))
+    for (const linked of [0, 1, 2])
+      for (const furthestZ of [undefined, 400])
+        for (const live of [0, 1]) {
+          const run = pausedAt(step, { linked, live, ...(furthestZ !== undefined && { furthestZ }) });
+          assert.doesNotMatch(pauseObjective(run).join(' '), /\btags?\b/i, step);
+        }
+  assert.match(completeCard(false), /<p>Next launch resumes aboard your vessel in orbit\./);
+  assert.match(completeCard(true), /Practice complete\. Your campaign save is unchanged\./);
+  assert.doesNotMatch(completeCard(false) + completeCard(true), /tags/i);
 });
 
 test('defeat names its checkpoint and offers the other damage than the settings have', () => {
@@ -88,21 +98,14 @@ function pauseView(card: string, index: number) {
   return card.slice(start, card.indexOf('</section>', start));
 }
 
-test('the pause menu names the objective by step, the boss by the shoulders broken, a tag left behind first', () => {
+test('the pause menu names the objective by step, the boss by the shoulders broken', () => {
   assert.deepEqual(pauseObjective(pausedAt('boss', { mask: 3 }))[0], 'Destroy the exposed core');
   assert.deepEqual(pauseObjective(pausedAt('boss', { mask: 1 }))[0], 'Break the last shoulder');
   assert.deepEqual(
     pauseObjective(pausedAt('siege', { wave: 2 }))[1],
     'Dorset wave 02. Hold until Fletcher arrives. Watch the flanks.',
   );
-  assert.deepEqual(
-    pauseObjective(pausedAt('survivors', { recover: { id: 2, name: 'Ilsa' } }))[0],
-    'Recover a team tag',
-  );
-  assert.deepEqual(
-    pauseObjective(pausedAt('survivors', { recover: { id: 2, name: 'Ilsa' }, tags: 2 }))[0],
-    'Copy both recordings',
-  );
+  assert.equal(pauseObjective(pausedAt('survivors'))[0], 'Copy both recordings');
   assert.equal(pauseObjective(pausedAt('survivors', { linked: 1 }))[0], 'Copy the last recording');
   assert.equal(pauseObjective(pausedAt('survivors', { linked: 2 }))[0], 'Reach the drop zone');
   assert.equal(pauseObjective(pausedAt('breach', { linked: 2, live: 2 }))[0], 'Clear the area');
@@ -150,10 +153,10 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   const page = (change: Partial<Paused>) => pausedCard(deployedAt('breach', change), freshPrefs(false));
   const keys = page({});
   for (const text of [keys, page({ touch: true })]) assert.doesNotMatch(text, /Switch view|third person/i);
-  assert.match(keys, /Wrist map<\/th><td>M<.*Starfarer<\/th><td>I<.*Start/);
+  assert.match(keys, /Codex<\/th><td>M<.*Starfarer<\/th><td>I<.*Start/);
   assert.match(keys, /Mute \/ Unmute<\/th><td>U</);
   assert.match(keys, /Call orbital<\/th><td>Hold Q \+ number<.*Hold ↑ \+ face button/);
-  assert.match(keys, /Track task<\/th><td>Up \/ Down<.*Zoom map<\/th><td>E \/ Enter<.*Close map<\/th><td>Esc \/ M/);
+  assert.match(keys, /Track task<\/th><td>Up \/ Down<.*Zoom map<\/th><td>E \/ Enter<.*Close codex<\/th><td>Esc \/ M/);
   assert.match(page({ touch: true }), /Tap pin or task.*Tap map.*Tap ×/);
   assert.doesNotMatch(keys, /Arm from wrist|Focus map \/ orbitals|Choose route \/ payload/);
   assert.doesNotMatch(page({ ordnance: 'locked' }), /Throw armed beacon/);
@@ -298,7 +301,7 @@ test('team tags open their own pack inspection and never leak missing transmissi
   assert.match(recovered, /id="pTagsOpen".*aria-controls="pTagsCard"/);
   assert.match(recovered, /id="pTagsCard" aria-labelledby="pTagsTitle"/);
   assert.match(recovered, /Rescue &lt;Alpha&gt;/);
-  assert.doesNotMatch(recovered, /Hidden line|under Squad/);
+  assert.doesNotMatch(recovered, /Hidden line|Joe|Missing|\/ 3|under Squad/);
 });
 
 test('the 30 FPS cap shares one preference across desktop and touch settings', () => {
@@ -573,10 +576,10 @@ test('the field pack and debrief ignore retired stock without converting it to m
   assert.equal(loot.at(-1)?.name, 'Common Medpatch');
   assert.equal(items.find((item) => item.id === 'Beacon')?.detail, 'Boost pack · Armed · Tap Q to throw.');
   assert.deepEqual(packItems({ ...run, step: 'orbit' }), []);
-  const debrief = completeCard(1, false, bank);
+  const debrief = completeCard(false, bank);
   assert.match(debrief, /Credits <strong>12,135<\/strong>.*Alloy <strong>87<\/strong>.*Medpatch <strong>3<\/strong>/);
   assert.doesNotMatch(debrief, /plate/i);
-  assert.doesNotMatch(completeCard(1, true, bank), /pRecovered/);
+  assert.doesNotMatch(completeCard(true, bank), /pRecovered/);
   assert.deepEqual(packItems({ ...run, drill: true }), []);
 });
 

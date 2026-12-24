@@ -179,11 +179,6 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 .end .pRecovered li{display:flex;align-items:center;gap:.48cqw}
 .end .pRecovered svg{height:1.5cqw;width:1.5cqw}
 .end .pRecovered strong{margin-left:auto;color:var(--sand)}
-.end .tags{display:flex;gap:.48cqw;align-items:center;font:1.23cqw DM;text-transform:uppercase;color:var(--sand);margin:.86cqw 0}
-.end .tags span{margin-right:.64cqw;color:var(--fg)}
-.tags b{height:1.19cqw;width:.75cqw;border:.14cqw solid #a9baca;transform:skewX(-14deg)}
-.tags b:last-child{margin-right:.6cqw}
-.tags .found{background:var(--sand);border-color:var(--sand)}
 
 #panel.end .card{padding-bottom:3.1cqw}
 #panel[data-pad] :is(input,button):focus{outline:.22cqw solid var(--ice);z-index:1}
@@ -291,7 +286,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 /* Short landing and bridge displays need a full row for the main action. */
 @media(orientation:landscape) and (max-height:540px){
  #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) .card{width:min(58vw,420px);padding:1.4cqw 2.7cqw}
- #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) :is(.badge,.fieldhead,p.note,#err,.pRecovered,.tags){font-size:11px}
+ #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) :is(.badge,.fieldhead,p.note,#err,.pRecovered){font-size:11px}
  #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) :is(p:not(.note),.check){font-size:13px}
  #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) button:not(.link){min-height:38px;font-size:12px}
  #panel.view-account input:is([type=text],[type=password]){height:36px;font-size:16px}

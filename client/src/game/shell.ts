@@ -17,7 +17,7 @@ import { angle, clamp } from '../mission/scene/shared.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { MissionStage } from '../platform/missionStage.ts';
-import { pauseContext } from '../platform/missionAccess.ts';
+import { debriefed, pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
 import type { Choice, Commanders, Menu, Prefs, SkipLabel, Spot } from '../platform/messages.ts';
 import type { MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
@@ -287,16 +287,16 @@ export class Shell {
     const { screen, film } = stageOf(run.step);
     if (screen === 'title' || screen === 'crossing' || screen === 'transit') return;
     // The meeting stays paused until boarding: on a first visit only the menu changes, as in the room's debriefed().
-    const debriefed = screen === 'debrief' && run.age >= 10;
-    if (!debriefed) this.act('pause');
-    const paused = debriefed ? !this.route : this.paused;
+    const over = debriefed(run);
+    if (!over) this.act('pause');
+    const paused = over ? !this.route : this.paused;
     if (paused) {
       this.release();
       this.wrist.reset();
       this.openMenu('paused', focus, court);
     } else {
       this.closeMenu();
-      this.skip(!debriefed && film ? this.skipLabel : null);
+      this.skip(!over && film ? this.skipLabel : null);
     }
     this.out.score({ kind: 'pause', paused });
   }
@@ -487,14 +487,7 @@ export class Shell {
       return false;
     const { screen } = stageOf(run.step);
     if (screen === 'hub') return true;
-    if (
-      screen !== 'debrief' ||
-      !run.paused ||
-      !this.paused ||
-      run.age < 10 ||
-      stageOf(run.profile.save).screen !== 'hub'
-    )
-      return false;
+    if (!debriefed(run) || !run.paused || !this.paused || stageOf(run.profile.save).screen !== 'hub') return false;
     if (this.boarding) return true;
     this.release();
     this.act('boardVessel');

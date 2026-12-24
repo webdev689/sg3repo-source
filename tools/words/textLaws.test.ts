@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { breaches, termsOf } from './breaches.ts';
 import { gameWords, looksLikeWords, wordsIn, wordsOfPage, wordsOfRust, wordsOfScript } from './gameWords.ts';
-import { breaches, termsOf, textLaws } from './textLaws.ts';
+import { textLaws } from './textLaws.ts';
 
 const root = join(import.meta.dirname, '../..');
 const many = (count: number) => Array<string>(count).fill('word').join(' ');
@@ -75,6 +76,7 @@ test('the reader finds words in sums, templates and markup, and leaves code alon
   assert.deepEqual(read("import 'Some Thing'; if (a === 'Some Thing') el.querySelector('Some Thing');"), []);
   for (const code of ['M12 4 L8 9', '#pause .row', 'mission/utility/icon', 'color:var(--ice)', '0a1b2c 112233'])
     assert.equal(looksLikeWords(code), false, code);
+  assert.deepEqual(read("const a = 'Easy, {call}. You are aboard.';"), [['Easy, {call}. You are aboard.', '']]);
   assert.deepEqual(wordsIn('Plain words'), [{ text: 'Plain words', kind: null }]);
   assert.deepEqual(
     wordsOfRust(

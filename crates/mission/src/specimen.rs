@@ -28,7 +28,7 @@ impl Run {
             self.enemy_sound("flickerIdle", foe.x, foe.z);
         }
         if self.note.as_ref().is_none_or(|note| note.tag.is_none() && self.t >= note.end) {
-            self.venn("Flicker! Sidestep when the line goes solid.", 4.);
+            self.venn("On your six! That’s a Flicker.", 4.);
         }
     }
 

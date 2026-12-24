@@ -419,7 +419,7 @@ export class Menus implements Panel {
         openOutcome(this, menu);
         break;
       case 'complete':
-        panel.innerHTML = completeCard(menu.tags, menu.practice, menu.bank, menu.vesselName);
+        panel.innerHTML = completeCard(menu.practice, menu.bank, menu.vesselName);
         this.click('finish', () => this.choose({ kind: 'finish' }));
         if (!menu.practice) this.click('board', () => this.choose({ kind: 'board' }));
         break;

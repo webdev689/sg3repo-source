@@ -166,13 +166,13 @@ impl Step {
         match self {
             Self::Awaken => Some(4.10),
             Self::Survey => Some(18.0),
-            Self::Descent => Some(11.0),
+            Self::Descent => Some(12.5),
             Self::Wake => Some(5.0),
             Self::Eyes => Some(1.9),
             Self::Radio => Some(13.0),
             Self::Emerge => Some(6.0),
             Self::Boarding => Some(6.2),
-            Self::Meeting => Some(10.0),
+            Self::Meeting => Some(18.5),
             Self::Axis => Some(52.0),
             _ => None,
         }

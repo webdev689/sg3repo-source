@@ -17,6 +17,7 @@ import { deckControls, vesselHud } from './vesselHud.ts';
 import { courtRoster } from './courtRoster.ts';
 import { TravelHold } from './travelHold.ts';
 import { stageOf } from '../platform/introStage.ts';
+import { debriefed } from '../platform/missionAccess.ts';
 import { CourtSpeech } from './homeSpeech.ts';
 import type { CourtPresence } from './homecoming.ts';
 
@@ -148,11 +149,10 @@ export class HomeRoute {
     if (
       this.active ||
       !run ||
-      (stageOf(run.step).screen !== 'debrief' && stageOf(run.step).screen !== 'hub') ||
       run.dead ||
       shell.route ||
       shell.wrist.active ||
-      (stageOf(run.step).screen === 'debrief' ? !run.paused || run.age < 10 : shell.paused) ||
+      (stageOf(run.step).screen === 'hub' ? shell.paused : !run.paused || !debriefed(run)) ||
       run.profile.practice ||
       !run.profile.cleared
     )
@@ -345,7 +345,7 @@ export class HomeRoute {
       !run.profile.practice &&
       !run.dead &&
       (stageOf(run.step).screen === 'hub' ||
-        (run.paused && run.age >= 10 && stageOf(run.profile.save).screen === 'hub'));
+        (run.paused && debriefed(run) && stageOf(run.profile.save).screen === 'hub'));
     // Track Y through arrival. The player must release it before returning.
     let closing = false;
     let openPause = false;

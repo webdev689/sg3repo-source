@@ -170,7 +170,7 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 }
 #pause .pScroll{overflow:auto;overscroll-behavior:contain}
 #pause .pScroll .pLine{margin-bottom:1.1em}
-#pause .objective small,#pause .liveNote span,#pause .record span,#pause .ord span{color:var(--gold);font:.9em var(--small);text-transform:uppercase;letter-spacing:.045em}
+#pause .objective small,#pause .liveNote span,#pause .ord span{color:var(--gold);font:.9em var(--small);text-transform:uppercase;letter-spacing:.045em}
 #pause .objective h2{margin:.25em 0 .43em;white-space:normal}
 #pause .liveNote{margin-top:.9em;color:#d1dae0;padding:.55em 0 .55em 1em;border-left:3px solid #688c97}
 #pause .routeLine{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1em .44em;padding:1.8em 0 0;margin:1.6em 0 0;list-style:none;border-top:1px solid var(--line);counter-reset:route}
@@ -181,16 +181,13 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 #pause #pTagsCard{width:min(95vw,43em)}
 #pause .pTagRecords{padding:1em;display:grid;gap:.86em}
 #pause .pTagRecords .record{margin:0}
-#pause .record{padding:1.2em;background:#192b3d;color:#d3dfeb;border-left:3px solid #495d77;margin-bottom:.88em}
+#pause .record{padding:1.2em;background:#192b3d;color:#d3dfeb;border-left:3px solid var(--ice);margin-bottom:.88em}
 #pause .record b{font:1.2em var(--small);color:#96afc4}
 #pause .record .pObject{height:3.7em}
-#pause .record:not(.found) .pObject{filter:grayscale(1);opacity:.74}
 #pause .record h3{font-size:1.67em}
 #pause .record small{display:block;font:.98em Space;color:var(--muted);margin-top:.19em}
 #pause .record>div,#pause .ord,#pause .gauge{display:flex;align-items:center;gap:.82em}
-#pause .record span,#pause .rounds,#pause .ord strong,#pause .gauge output{margin-left:auto}
-#pause .record.found{border-color:var(--ice)}
-#pause .record.found span{color:var(--ice)}
+#pause .rounds,#pause .ord strong,#pause .gauge output{margin-left:auto}
 #pause .record blockquote{color:var(--text);margin:.8em 0 0;padding-top:.76em;border-top:1px solid var(--line);font:1.06em/1.4 Space}
 #pause .gunrow{display:flex;gap:1.4em;align-items:center;padding:1em;min-height:8.4em;margin-bottom:.8em;border-left:3px solid #49606e;background:linear-gradient(90deg,#1c3247,#122132)}
 #pause .gunrow.active{border-color:var(--gold);background:linear-gradient(108deg,#40372d,#182331)}
