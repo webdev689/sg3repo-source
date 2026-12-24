@@ -16,7 +16,8 @@ Asked for the next piece of ordnance, once the Flamethrower was locked in:
 - The Lobber is an ordnance weapon, after the Gatling and the Flamethrower, and it launches grenades.
 - What the owner asked of the Flamethrower holds for it too: the perspective of the other long guns, nothing drawn over
   the barrel that belongs behind it, a shot that leaves down the middle of the barrel, an inventory picture of its own,
-  and the soldier the other players see ([[The Flamethrower Is an Ordnance Weapon, in Full Detail]]).
+  and the soldier the other players see ([[The Flamethrower Is an Ordnance Weapon, in Full Detail]]). The owner then
+  had both gone over from outside, and guidelines set: [[Weapon Perspective]].
 - Only the Ordnance Pack refills it ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
 
 It is on its own private page, and the owner has yet to say how it plays.
@@ -41,7 +42,7 @@ This is the list to check the game's Lobber against when it goes in, as the Flam
 | The last round | The drum changes by itself if there is a spare | |
 | Nothing left | The trigger clicks, and the player is told to refill or to call the Ordnance Pack | A click |
 | In the inventory and the weapon panel | The gun from its side in the game's own frame, 128 by 56, and a small one of 64 by 28 drawn for its size. The panel shows six rounds, the spare drums, the pack's refills and the fuse | |
-| Seen by the others | The player's own soldier holds it from all eight sides, on the Gatling's grips: at rest, at the hip, at the shoulder, walking, running, firing, and changing the drum standing or walking, with the drum in his hand. The flash is at the muzzle he holds | |
+| Seen by the others | The player's own soldier holds it from all eight sides, on the Gatling's grips: at rest, at the hip, at the shoulder, walking, running, firing, and changing the drum standing or walking, with the drum in his hand. The gun tilts up and down with where he aims. The flash is in the middle of the muzzle he holds, and the grenade leaves on down the barrel | |
 
 At night the blast lights the whole yard. It holds in slow motion. With the shaking and flashing turned down the view
 stays still, the flash is halved and the muzzle's light is left out.
@@ -71,4 +72,4 @@ What the game has of this already and what has to be built is in [[What the Lobb
 
 Links: [[Each Ordnance Is Developed Before Any Is Integrated]], [[Every Gun's Shot Has Its Own Look]],
 [[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Armed Soldier Stays, for Other Players to See]],
-[[What the Lobber Still Needs Settled]]
+[[Weapon Perspective]], [[What the Lobber Still Needs Settled]]

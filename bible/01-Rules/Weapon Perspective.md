@@ -1,0 +1,88 @@
+---
+type: rule
+status: in force
+---
+# Weapon Perspective
+
+How a weapon the player carries is drawn, in the hand and on the soldier, so that it points where it shoots. The owner
+asked for it once the Flamethrower and the Lobber were on their pages:
+
+> "Do a perspective pass and establish guidelines. Go over both 3rd person views for both weapons"
+
+It holds for every new held weapon. The guns already approved keep their drawing. The figures are Claude's, measured on
+the game's own guns, and each is the owner's to change.
+
+## The one test
+
+Follow the barrel with a finger. In every view the finger runs down the middle of the metal, out of the middle of the
+muzzle, along the first of the shot, and on to what is aimed at.
+
+## In the hand
+
+1. **One vanishing point.** The gun is drawn at 192 × 108 with every long edge running to (96, 54), the reticle: the
+   barrel, the receiver, the rails and whatever is bolted along them (Ready Standard v1,
+   [[How the World Is Drawn]]). That holds at rest, at the hip and aimed.
+2. **As high as the screen.** The picture is scaled by the screen's height alone and keeps its middle on the screen's
+   middle, so the barrel still points at the reticle on a phone, a tablet and a wide screen.
+3. **The gun covers its own fire.** The flash, the smoke and the start of the shot are drawn behind the gun. They come
+   from the far side of the muzzle, and only short flames may curl round the lip.
+4. **The shot leaves down the barrel.** It starts at the middle of the drawn muzzle and its first metres stay on the
+   barrel's line. It narrows with distance as the barrel does.
+5. **Round things turn with the gun.** A muzzle, a drum or a tank is an ellipse as open as the angle it is seen at, its
+   middle on the line it is mounted on.
+
+## On the soldier
+
+1. **Eight drawings, seen from their own angle.** The soldier is drawn from eight sides, 45 degrees apart. The side
+   shown is the nearest to the line from the eye to him, and not to the way the camera points. A view made for looking
+   at him, as the pages' three are, stands exactly on one of the eight.
+2. **Length by the side seen.** In a cell where he is 60 pixels tall, a long gun held up to aim is 35 pixels from
+   the grip to the muzzle from the side, 26 on the diagonals and about 4 end on. On the diagonals it drops 4 pixels
+   coming toward the eye and rises 4 going away, as the eye is a little above him.
+3. **Thickness from the inventory picture.** The gun keeps the proportions of its own side view at every angle. A
+   barrel drawn thicker to show detail makes it a toy beside the other guns.
+4. **The muzzle faces the way it points.** Toward the eye it is an ellipse with a dark bore, narrower the longer the
+   barrel is drawn. From the side it is a flat end. Going away it is a flat lit rim and never a ball, because its back
+   is what shows.
+5. **Both ends of the barrel are recorded** for every pose, from the same drawing. The muzzle point is the middle of
+   the drawn opening. The two give the barrel's line on the screen.
+6. **The shot starts in the middle of that muzzle.** The gun is up before the first shot leaves. The flash is drawn a
+   hand's breadth further from the eye than the metal, so the gun covers its start, unless the muzzle faces the eye.
+7. **It runs on down the drawn barrel, then joins its true path** over about five metres, without a kink. The rules'
+   shot is never bent: only its picture is.
+8. **The gun tilts with the aim.** Looking up or down past about 11 degrees, he holds it about 17 degrees up or down.
+9. **Nothing is written over him.** A label that would cover him or his gun is left out.
+
+## Why
+
+Before the pass both weapons were too thick, both shots left from beside the muzzle, and the soldier was seen from up
+to 25 degrees off the side he was drawn from, so the fire bent as it left the barrel. Each was small. Together they made
+the gun look stuck on.
+
+## How it is checked
+
+Both checks are in the source kept beside each weapon's private page, and a new weapon's page takes them with it.
+
+| Check | What it reads | It passes when |
+| --- | --- | --- |
+| `check/vanish.py` | The straight edges of the gun in the hand | At rest at least half run to the reticle, and they meet within 8 pixels of it. Of the game's guns the Sanguine has 65 in 100, one pixel off. Hoses and dials spoil the count, so an aimed Flamethrower is judged by eye |
+| `check/outside.cjs` | The finished picture of the soldier, from behind, the side and the front, level, up and down, at the hip and aimed | He is seen within 1.5 degrees of a drawn side, the shot starts within a pixel of the middle of the muzzle, and a stream leaves within 12 degrees of the barrel |
+
+Then look: beside the Gatling's soldier at the same size, and in the hand on a phone held both ways, a tablet, a desktop
+and a wide screen ([[Every Screen Size and Mobile From the Start]]).
+
+## What the game does not do yet
+
+The pages do all of it. The game has these left, for when the ordnance goes in
+([[Each Ordnance Is Developed Before Any Is Integrated]]):
+
+- **The side shown.** `facing` in `client/src/mission/field/fronts.ts` is given the camera's own heading, so a soldier
+  near the edge of the 103 degree view shows a side up to half that angle off the one the player sees him from.
+- **The barrel's line.** The soldier's picture records the muzzle and not the other end of the barrel.
+- **A squarer screen.** On one narrower than 16∶9 a gun at the hip stands on the bottom edge (`ironView` in
+  `client/src/mission/arms/kick.ts`), and its barrel points below the reticle.
+- **The tilt.** Every soldier's gun stays level wherever they aim. Whether they should all tilt is the owner's to say
+  ([[What the Flamethrower Still Needs Settled]]).
+
+Links: [[How the World Is Drawn]], [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
+[[The Lobber Is an Ordnance Weapon, in Full Detail]], [[The Armed Soldier Stays, for Other Players to See]]

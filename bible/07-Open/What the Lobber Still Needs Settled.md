@@ -41,7 +41,8 @@ How often the Ordnance Pack can be called is in [[What the Flamethrower Still Ne
   flight ahead, so it is always where the grenade will land.
 - **The soldier with it**: one gun more in `tools/stargrim/derive_field.py`, from the page's drawings in
   `model/soldier/`: one kick in place of the Gatling's burst, and a drum change he can walk through.
-  `tools/stargrim/derive_travel.py` still has to draw him jumping, sliding, and with it slung on his back.
+  `tools/stargrim/derive_travel.py` still has to draw him jumping, sliding, and with it slung on his back. The side he
+  is drawn from, the barrel's line and the tilt are in [[Weapon Perspective]].
 - **The barrel's line on a squarer screen**, as the Flamethrower needs.
 - **Its two inventory pictures**, from `model/icon/`, in the armory's sheet with the other guns'.
 - **The spent cases**, as solid brass that rings and lies where it falls.
