@@ -37,6 +37,8 @@ export interface MissionLink {
   holdBack(): boolean;
   /** The link's lag, for the readout. */
   readonly measured: Measured;
+  /** Whether the room has answered for everything the player asked of it, such as a purchase. */
+  readonly settled: boolean;
   /** The page's network came back: rejoin now rather than at the next wait's end. */
   networkBack(): void;
   /** The player signed in to another account (`AccountLink.signIn`), or chose another commander
@@ -82,6 +84,10 @@ class Link implements MissionLink {
 
   get measured(): Measured {
     return this.measure.measured;
+  }
+
+  get settled(): boolean {
+    return !this.unanswered.some(({ input }) => input.acts?.length);
   }
 
   onStart(started: (start: MissionStart) => void): void {

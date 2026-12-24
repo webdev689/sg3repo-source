@@ -16,8 +16,8 @@ Still to say:
   then.
 - **The Alloy on a mission** ([[Alloy Is Found Only on Missions, by Hand]]): what it looks like, where it lies and how
   much there is. Nothing pays any until missions are in the game, and everything on sale costs 132. Claude suggests a
-  few cases for each mission, away from the shortest way through, holding about 10 Alloy between them on Normal and
-  more on a harder one. The [[Game Design]] settles who gets it: if anyone extracts, every player gets all of it.
+  few cases for each mission, away from the shortest way through, and how much is in [[How Much a Mission Pays]]. The
+  [[Game Design]] settles who gets it: if anyone extracts, every player gets all of it.
 - **The hangar's vehicles**: which vehicles a commander can have, and how they get one. The prototype shows a six-wheel
   rover and a cargo tug.
 - **Commander mastery**: what leveling it up at the console asks of the player. The [[Game Design]] has one mastery

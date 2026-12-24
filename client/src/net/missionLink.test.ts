@@ -320,3 +320,18 @@ test('a hidden tab whose room was lost does not take the room from the tab the p
   assert.deepEqual(playedIn.said, [null], 'never closed as in another tab');
   assert.equal(left.channels.length, 1);
 });
+
+test('an act is settled once the room has answered for it, and plain steps keep nothing waiting', async () => {
+  const { host, clock } = hosted();
+  const page = player(host, clock);
+  await play(clock, 5, [page]);
+  assert.equal(page.link.settled, true);
+  page.tick({ acts: ['begin'] });
+  assert.equal(page.link.settled, false);
+  for (let tick = 0; tick < 5; tick++) {
+    page.tick({ x: 1 });
+    clock.advance(1000 / 60);
+    await settled();
+  }
+  assert.equal(page.link.settled, true);
+});

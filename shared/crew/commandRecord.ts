@@ -34,10 +34,11 @@ const whole = (value: unknown): value is number =>
 
 // The crew holds the Credits, its missions' pay among them (`commanderCrew.ts` pays it in once). Without a crew the
 // campaign bank holds all three balances. Never add the bank's Credits to the crew's here, count field pickups or
-// treat a weapon's salvage as currency.
-export function commandFunds(record: CommandRecord | null, bank?: CommandBank) {
+// treat a weapon's salvage as currency. While the accounts have not `said` whether there is a crew, its Credits are
+// unknown: the bank has all that was ever earned, spent or not.
+export function commandFunds(record: CommandRecord | null, bank?: CommandBank, said = true) {
   const saved = (value: unknown) => (whole(value) && value <= 0xffffffff ? value : null);
-  const credits = record ? record.credits : saved(bank?.credits);
+  const credits = record ? record.credits : said ? saved(bank?.credits) : null;
   const alloy = saved(bank?.alloy);
   const shards =
     bank?.shards === undefined && alloy !== null && saved(bank?.credits) !== null ? 0 : saved(bank?.shards);

@@ -16,6 +16,16 @@ export interface CrewBook {
   readonly watch: (update: () => void) => () => void;
 }
 
+/** Whether a crew has been read, there or not. */
+export function crewSaid(open: CrewBook['open']): boolean {
+  try {
+    open();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Whose crew is read, and whether this browser keeps it (`localCrew`) or the accounts do. */
 export interface CrewReader extends Pick<CrewOwner, 'alias' | 'survivor'> {
   readonly localCrew: boolean;

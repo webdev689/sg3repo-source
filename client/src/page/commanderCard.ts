@@ -33,6 +33,8 @@ export interface CommandView {
   titles?: TitleList;
   progress?: CommanderProgress;
   canDress?: boolean;
+  /** False while the accounts have not said the commander's crew, which has their Credits. */
+  crewSaid?: boolean;
   drawActor?: (canvas: HTMLCanvasElement, direction: -1 | 0 | 1) => void;
 }
 
@@ -75,13 +77,16 @@ function result(entry: CommandReport) {
   return `<span class="ccResult ${state.toLowerCase()}">${state}</span>`;
 }
 
-function balances(record: CommandRecord | null, bank?: CommandBank) {
-  const held = commandFunds(record, bank);
+/** A balance, or a dash for one that is not known. */
+export const balance = (amount: number | null): string =>
+  amount === null ? '<span aria-label="Unavailable">—</span>' : count(amount);
+
+function balances(record: CommandRecord | null, bank?: CommandBank, crewSaid = true) {
+  const held = commandFunds(record, bank, crewSaid);
   return `<span class="ccFunds">${currencies
     .map((kind) => {
       const item = { kind, tier: 0 };
-      const amount = held[kind];
-      return `<span>${lootIcon(item)} ${lootName(item)} <b>${amount === null ? '<span aria-label="Unavailable">—</span>' : count(amount)}</b></span>`;
+      return `<span>${lootIcon(item)} ${lootName(item)} <b>${balance(held[kind])}</b></span>`;
     })
     .join('')}</span>`;
 }
@@ -106,12 +111,12 @@ function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFacti
 }
 
 // Hosted campaigns may have a personal file without an attached local crew. Only show fields the room supplied.
-function campaign(run: Paused, profile: CommandView['profile'], bank?: CommandBank) {
+function campaign(run: Paused, { profile, crewSaid }: CommandView, bank?: CommandBank) {
   const context = pauseContext(run);
   const location =
     context === 'city' ? 'Sol Court' : context === 'vessel' ? (run.vesselName ?? DEFAULT_VESSEL) : 'Raum';
   const checkpoint = run.drill ? 'Throw drill' : run.practice ? 'Practice' : (recordActions[run.save] ?? location);
-  return `${line('Campaign record', bank ? balances(null, bank) : '')}
+  return `${line('Campaign record', bank ? balances(null, bank, crewSaid) : '')}
     <div class="ccPlate">${banner(location, profile?.pledge ? allegiance(profile.pledge) : 'Location', profile?.pledge ?? null)}
     <div class="ccMission"><div><small>Checkpoint</small><h3>${text(checkpoint)}</h3></div><div><small>Team tags</small><h3>${stampMask(run.tags)} / 3</h3></div></div></div>
     ${line('Personal history')}
@@ -123,7 +128,7 @@ export function commanderPanel(view: CommandView, run?: Paused) {
   const body = view.record
     ? overview(view.record, bank, view.profile?.pledge)
     : run
-      ? campaign(run, view.profile, bank)
+      ? campaign(run, view, bank)
       : '<p>No command record available.</p>';
   return heading(view, run?.anonymous) + `<article class="pPane ccSummary">${body}</article>`;
 }

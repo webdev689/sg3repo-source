@@ -61,6 +61,7 @@ function press(touch: boolean, locked: boolean, weaponEffects: WeaponEffectSnaps
       commanders: noCommanders,
       account: null,
       rejoin() {},
+      settled: () => true,
       arms() {},
     },
     { ...options, volume: 0.78, sens: 1, saver: false },

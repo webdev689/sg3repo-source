@@ -48,7 +48,10 @@ What the commander can walk up to and use on their vessel's deck
 - It opens for a commander with a Foundry, aboard their own vessel: a Company's member does not see the leader's crew.
   It is the screen Sol Court's counters use, and the deck holds still behind it until Leave, Escape or controller B.
 - It shows the commander's Credits, Alloy and Shards, each Starfarer aboard with their Commander ID, every weapon in the
-  vessel's armory with who carries it, and the Frags and Medpatches in its stores.
+  vessel's armory with who carries it, and the Frags and Medpatches in its stores. Medpatches brought home lie with
+  those bought, by grade. With no Starfarers aboard, the rest still shows.
+- The Credits are what is left, here and on the large screen, and a dash until the accounts have said the crew
+  ([[The Economy]]).
 - A weapon wears its rarity's border, there and at the Armory's counter and in its details
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **Equipping.** `gearDesk.ts` hands a weapon to a Starfarer and writes the crew's file, on this device or in the
@@ -69,7 +72,9 @@ the commander's currencies stay along the top.
   reader's press buys at once. The button says what is missing instead: a level, a module, or Alloy and how much.
 - Q and E, or LB and RB, turn the tabs. The arrows, the stick and the mouse pick a row. Escape or B leaves.
 - `Refit` in the game holds what is tried and sends what is bought. The rules decide: the room takes each act in orbit
-  only, from a cleared commander whose vessel is in service, and the page says it is done once the file has it.
+  only, from a cleared commander whose vessel is in service. The page says it is done once the room has answered, says
+  so when the connection dropped first, and still says it when the answer comes late.
+- No label shows under 11 px on a phone. Held sideways, the picture sits beside the name.
 
 ### Vessel
 

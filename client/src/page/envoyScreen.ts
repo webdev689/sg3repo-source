@@ -334,7 +334,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
           stock = read();
           present(selected);
           sound('court.buy');
-          notify(bought(offer.item, stock));
+          notify(bought(offer.item));
         });
       });
     }

@@ -1,7 +1,6 @@
 import { itemFacts } from '../platform/itemFacts.ts';
 import { marketStats } from '../../../shared/crew/marketWeapon.ts';
 import { itemArt, itemDialog } from './itemInspection.ts';
-import { portableFrame } from '../../../shared/crew/recruitRoster.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { marketNames, stackable, type MarketId, type MarketItem } from '../../../shared/crew/market.ts';
@@ -188,10 +187,10 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
  ${inspector(offer, book)}`;
 }
 
-export function destination(item: MarketItem, board: MarketBoard) {
+export function destination(item: MarketItem) {
   switch (item.kind) {
     case 'weapon':
-      return portableFrame({ faction: board.pledge }, item.id, item.variant) ? 'crew armory' : 'personal collection';
+      return 'crew armory';
     case 'glyph':
       return 'banner collection';
     case 'outfit':
@@ -203,15 +202,15 @@ export function destination(item: MarketItem, board: MarketBoard) {
   }
 }
 /** What the counter says once `item` is paid for. A room opens an outfit as it loads the commander, not before. */
-export const bought = (item: MarketItem, board: MarketBoard) =>
-  `${item.name} added to your ${destination(item, board)}.` +
+export const bought = (item: MarketItem) =>
+  `${item.name} added to your ${destination(item)}.` +
   (item.kind === 'outfit' ? ' You can wear it the next time you play.' : '');
 export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoard, book?: Catalog) {
   const { item, price } = offer;
   const label = item.kind === 'weapon' ? item.name + ' · ' + book!.types[item.variant]!.name : item.name;
   return `<dialog class="evConfirm" aria-labelledby="evQuestion">
  <div class="evLabel">${marketNames[id]}</div><h3 id="evQuestion">Buy ${text(label)}?</h3>
- <p>This goes to your ${destination(item, board)}. You’ll have ${board.credits - price} Credits left.</p>
+ <p>This goes to your ${destination(item)}. ${stackable(item) ? 'No mission draws on them yet. ' : ''}You’ll have ${board.credits - price} Credits left.</p>
  <div class="evChoices"><button type="button" id="evCancel" autofocus>Cancel</button>
  <button type="button" data-pay="buy">Confirm ${coin} ${price}</button></div></dialog>`;
 }

@@ -7,7 +7,9 @@ import { factions } from '../../../shared/crew/portrait.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
-import { currencies, lootIcon, lootName } from '../platform/loot.ts';
+import { currencies, lootIcon, lootName, lootTier } from '../platform/loot.ts';
+import { medpatchCounts, supplyTiers } from '../platform/supplyGrades.ts';
+import { balance } from './commanderCard.ts';
 import { back, location, tick } from './envoyPanel.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { itemArt } from './itemInspection.ts';
@@ -45,7 +47,7 @@ function funds(crew: unknown, { commander, console }: EnvoyMenu) {
   return currencies
     .map((kind) => {
       const one = { kind, tier: 0 };
-      return `<span class="evFunds">${lootIcon(one)}<b>${(held[kind] ?? 0).toLocaleString('en-US')}</b> ${lootName(one)}</span>`;
+      return `<span class="evFunds">${lootIcon(one)}<b>${balance(held[kind])}</b> ${lootName(one)}</span>`;
     })
     .join('');
 }
@@ -62,6 +64,8 @@ function actions(person: Starfarer, gun: CrewGun, carrier: Starfarer | undefined
   const trade = carrier ? `Trade with ${text(carrier.call)}` : `Equip ${text(person.call)}`;
   return `${inspect}<button type="button" id="cnEquip" class="evPrimary">${trade}</button>`;
 }
+
+export const noOneAboard = '<p class="evLoading">No Starfarers aboard. Recruit them in Sol Court.</p>';
 
 /** The console, with `who` and `gun` chosen. */
 export function consoleBoard(
@@ -89,14 +93,18 @@ export function consoleBoard(
       return `<button type="button" class="mkTile" data-gun="${each.id}" aria-label="${text(gunName(board, book, each))}, ${each.weapon ? `${each.weapon.rarity}, ` : ''}${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${rarityFrame(each.weapon?.tier)}${art(item(board, book, each), book)}<b>${text(name)}</b><small>${text(frame)} · ${held}</small></button>`;
     })
     .join('');
+  // The Medpatches bought, all Common, lie with those the commander's missions brought home.
+  const patches = medpatchCounts(data.console?.bank?.medkit ?? []);
+  patches[0] += board.stores.patches;
   const stores = [
-    [fieldFrag.id, board.stores.frags],
-    ['medkit', board.stores.patches],
-  ] as const;
+    [fieldFrag.id, 0, board.stores.frags] as const,
+    ...supplyTiers.filter((tier) => !tier || patches[tier]).map((tier) => ['medkit', tier, patches[tier]] as const),
+  ];
   const supplies = stores
-    .map(([id, count]) => {
+    .map(([id, tier, count]) => {
       const facts = itemFacts(id)!;
-      return `<div class="cnStore">${itemArt(facts)}<b>${text(facts.name)}</b><strong>× ${count}</strong></div>`;
+      const grade = tier ? ` <small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>` : '';
+      return `<div class="cnStore">${itemArt(facts, tier)}<b>${text(facts.name)}${grade}</b><strong>× ${count}</strong></div>`;
     })
     .join('');
   const roll = chosen?.weapon;
@@ -109,8 +117,8 @@ export function consoleBoard(
  ${inspector({ item: item(board, book, chosen), price: 0, owned: 1, ...(chosen.weapon && { weapon: chosen.weapon }) }, book)}`
     : '';
   return `<div class="evManifest">${funds(crew, data)}</div>
- ${rail('Starfarers', `Berths <b>${board.crew.length} / ${board.berths}</b>`)}
- <div class="evStrip" role="group" aria-label="Starfarers">${tiles}</div>
+ ${rail('Starfarers', `Berths <b>${board.crew.filter(({ loan }) => !loan).length} / ${board.berths}</b>`)}
+ ${tiles ? `<div class="evStrip" role="group" aria-label="Starfarers">${tiles}</div>` : noOneAboard}
  ${person ? member(person) + identityCard(person) : ''}
  ${rail('Armory', `${board.guns.length} aboard`)}${weapon}
  <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>
@@ -122,14 +130,14 @@ export const consoleStyle = `
 #envoy[data-console] .evFunds{margin:0}
 #envoy[data-console] .evRail{padding:.5em 0 .7em}
 #envoy[data-console] .evRail b{color:var(--text)}
-#envoy[data-console] .evStrip{grid-template-columns:repeat(8,minmax(0,1fr));gap:.5em}
+#envoy[data-console] .evStrip{grid-template-columns:repeat(auto-fill,minmax(max(3.8em,11%),1fr));gap:.5em}
 #envoy[data-console] .evName{padding:.8em 0 .5em}
 #envoy[data-console] .evName h3{font-size:2.1em}
 #envoy[data-console] :is(.evName,.cnGun,.mkTile) small{font:.95em var(--small);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 #envoy[data-console] .mkStrip{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em;margin-bottom:.7em}
 #envoy[data-console] .cnGun b{font-weight:inherit}
 #envoy[data-console] .mkTile{height:6.6em;grid-template-rows:minmax(0,1fr) auto auto}
-#envoy[data-console] .mkTile small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.88em}
+#envoy[data-console] .mkTile small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.88em;letter-spacing:0}
 #envoy[data-console] .mkTile[aria-pressed=true] small{color:#f0dcb8}
 #envoy[data-console] .mkTile>.gunFrame{bottom:1.42em}
 #envoy[data-console] .evActions button{font:1.1em var(--small);min-height:2.9em;padding-inline:1.3em;letter-spacing:.04em}
@@ -140,12 +148,27 @@ export const consoleStyle = `
 #envoy .cnStore{display:flex;align-items:center;gap:.8em;padding:.5em 1em;background:var(--plate);border:1px solid #496078;box-shadow:var(--raised)}
 #envoy .cnStore svg{width:2.4em;height:2.4em}
 #envoy .cnStore b{font-size:1.12em}
-#envoy .cnStore strong{margin-left:auto;font:1.2em DM,monospace;color:var(--ice)}
+#envoy .cnStore small{font-size:.9em}
+#envoy .cnStore strong{flex:none;margin-left:auto;font:1.2em DM,monospace;color:var(--ice)}
+/* No label, the smallest of them .95 of this, shows under 11 px on a phone. */
+@media (max-height:560px),(max-width:560px) {
+ #envoy[data-console] .evScene{font-size:10.7px}
+ #envoy[data-console] #evExit{font-size:11.6px}
+ #envoy[data-console] .evDesk{font-size:11.6px}
+ #envoy[data-console] .mkStrip{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #envoy[data-console] .mkTile small{font-size:.95em}
+ #envoy .cnStore{gap:.5em;padding-inline:.6em}
+}
+@media (max-width:760px) {
+ #envoy[data-console] .mkStrip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #envoy[data-console] .evActions{display:flex;flex-wrap:wrap}
+ #envoy[data-console] .cnGun{flex:1 0 100%}
+ #envoy[data-console] .evName h3{font-size:1.7em;white-space:nowrap}
+}
 @media (aspect-ratio < 1/1) {
  #stage:has(#envoy[data-console]){width:100vw;height:100vh;height:100dvh}
  #stage:has(#envoy[data-console])>canvas{height:56.25vw}
  #envoy[data-console]{grid-template-rows:18% 82%}
- #envoy[data-console] .mkStrip{grid-template-columns:repeat(3,minmax(0,1fr))}
  #envoy[data-console] .evStrip{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 `;

@@ -114,8 +114,14 @@ export const operationsStyle = `
 #pause #registry .at-livery .chips{grid-template-columns:repeat(6,1fr)}
 #pause #registry .chips button{min-height:2.9em;background:none;border:0;box-shadow:none}
 #pause #registry .chips i{width:calc(100% - .5em);height:2.2em}
-@media(max-width:1000px),(max-height:560px){#pause .opFunds small,#pause.opScreen .pLocation{display:none}}
+@media(max-width:1000px),(max-height:560px){
+ #pause.opScreen .pLocation{display:none}
+ #pause .opFunds small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
 @media(max-height:560px){
+ /* No label, the smallest of them .95 of this, shows under 11 px on a phone. */
+ #pause.opScreen{font-size:max(11.6px,2.04dvh)}
+ #pause.opScreen h4{font-size:.95em}
  #pause.opScreen #opView{gap:.8em;padding:.8em}
  #pause :is(.opMain,#opDetail){gap:.5em}
  #pause .opName h4{display:none}
@@ -139,6 +145,17 @@ export const operationsStyle = `
  #pause.opScreen [data-tab=modules] .opTwo{grid-template-columns:1fr}
  #pause.opScreen [data-tab=modules] .opTwo section{min-height:0}
  #pause .opBuy>div:not(:only-child){justify-content:center}
+}
+/* Held sideways, it shows the picture beside the name. */
+@media(max-height:420px) and (min-aspect-ratio:4/5){
+ #pause.opScreen :is([data-tab=ordnance],[data-tab=modules]) .opMain{display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr) 38%}
+ #pause.opScreen :is([data-tab=ordnance],[data-tab=modules]) #opDetail{display:contents}
+ #pause :is([data-tab=ordnance],[data-tab=modules]) .opArt{grid-area:1/2}
+ #pause :is([data-tab=ordnance],[data-tab=modules]) .opName{grid-area:1/1;align-self:center}
+ #pause :is([data-tab=ordnance],[data-tab=modules]) :is(.opTwo,.opBuy){grid-column:1/-1}
+ #pause .opTwo section{min-height:0}
+ #pause.opScreen .opIcon{display:none}
+ #pause.opScreen #opGear .opIcon{display:block}
 }
 @media(pointer:coarse){
  #pause.opScreen header{height:auto;min-height:calc(44px + .7em)}

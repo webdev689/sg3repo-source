@@ -87,3 +87,11 @@ test('an order for a crew that changed since, a stranger or a gun not aboard is 
   arm(1, 2);
   assert.throws(() => gearDesk(open, 'Mariner', order), /changed/);
 });
+
+test('a gun handed back and forth keeps only its newest history, so the crew’s file never fills', () => {
+  const { open, arm } = vessel();
+  for (let hand = 0; hand < 30; hand++) arm(hand % 2, 2);
+  const { history } = recruitFile(open, 'Mariner').crew!.guns[2]!;
+  assert.equal(history.length, 20);
+  assert.match(history[0]!, /Assigned to/);
+});
