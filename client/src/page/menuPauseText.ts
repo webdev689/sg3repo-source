@@ -10,7 +10,6 @@ import { identityCard, inspectionTitle } from './starfarerCard.ts';
 import { pauseHeader } from './commanderBanner.ts';
 import type { GunCarried, Paused, Prefs } from '../platform/messages.ts';
 import { commanderDialogs, commanderPanel, type CommandView } from './commanderCard.ts';
-import { stampMask } from './menuText.ts';
 import { cell, inventory, line, orbitalGuide, symbol } from './pauseInventory.ts';
 import { missionRoute, pauseObjective } from './introObjective.ts';
 import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
@@ -65,22 +64,17 @@ export function pauseBeacon(run: Paused): string {
   );
 }
 
-/** The team's tags, each recovered or missing, with the last words of those recovered. */
-export function pauseDossier(run: Paused): string {
-  return (
-    run.team
-      .map((member) => {
-        const found = run.tags & (1 << (member.id - 1));
-        return `<section class="record${found ? ' found' : ''}">
-          <div><b>0${member.id}</b>${cell(8)}<div><h3>${plain(member.name)}</h3><small>${plain(member.role)}</small></div>
-          <span>${found ? 'Recovered' : 'Missing'}</span></div>
-          ${found ? `<blockquote>“${plain(member.line)}”</blockquote>` : ''}
-        </section>`;
-      })
-      .join('') +
-    (run.tags ? '' : '<p class="taghint">Recover tags beside the fallen to read their final transmissions here.</p>')
-  );
-}
+/** The tags brought back, each with the last words on it. */
+const pauseDossier = (run: Paused): string =>
+  run.team
+    .filter((member) => run.tags & (1 << (member.id - 1)))
+    .map(
+      (member) => `<section class="record">
+          <div><b>0${member.id}</b>${cell(8)}<div><h3>${plain(member.name)}</h3><small>${plain(member.role)}</small></div></div>
+          <blockquote>“${plain(member.line)}”</blockquote>
+        </section>`,
+    )
+    .join('');
 
 /** The Mission tab: the objective, the caption last heard, and the route with where the recruit stands on it. */
 export function pauseVessel(run: Paused): string {
@@ -128,7 +122,7 @@ function pauseControls(run: Paused): string {
         ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
         ['Carry / Set down', 'E', 'A', 'Use'],
         ['Revive', 'Hold E', 'Hold A', 'Hold USE'],
-        ['Wrist map', 'M', 'View', 'Wrist'],
+        ['Codex', 'M', 'View', 'Codex'],
         ['Pause / Resume', 'P / Esc', 'Start', 'II / Resume'],
       ]
     : [
@@ -147,10 +141,10 @@ function pauseControls(run: Paused): string {
                 ['Sol Court, at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],
               ]
             : [
-                ['Wrist map', 'M', 'View', 'Wrist map'],
+                ['Codex', 'M', 'View', 'Codex'],
                 ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
                 ['Zoom map', 'E / Enter', 'A', 'Tap map'],
-                ['Close map', 'Esc / M', 'B / View', 'Tap ×'],
+                ['Close codex', 'Esc / M', 'B / View', 'Tap ×'],
                 ...(context === 'deployment' ? [['Starfarer', 'I', 'Start', 'Pause']] : []),
                 ['Jump / Climb', 'Space', 'LB', 'Jump / Climb'],
                 ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
@@ -340,7 +334,7 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
 function tagDialog(run: Paused) {
   return `<dialog id="pTagsCard" aria-labelledby="pTagsTitle">
    ${inspectionTitle('pTags', 'Team tags', symbol(1))}
-   <div class="pTagRecords">${line('Search Team 04', stampMask(run.tags) + ' / 3')}${pauseDossier(run)}</div>
+   <div class="pTagRecords">${line('Search Team 04')}${pauseDossier(run)}</div>
  </dialog>`;
 }
 
@@ -352,6 +346,7 @@ export function pausedCard(
   record: CommandView['record'] = null,
   banner: NonNullable<CommandView['banner']> = {},
   titles?: CommandView['titles'],
+  crewSaid = true,
 ): string {
   const context = pauseContext(run);
   const first = pauseStart(run);
@@ -363,6 +358,7 @@ export function pausedCard(
     ...(known && titles && { titles }),
     ...(known && run.commanderProgress && { progress: run.commanderProgress }),
     canDress: !!run.canDress,
+    crewSaid,
     record: known && (!run.pledge || !record?.faction || run.pledge === record.faction) ? record : null,
     profile: known
       ? {

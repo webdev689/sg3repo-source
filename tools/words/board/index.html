@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stargrim text board</title>
+    <meta
+      name="claude:search"
+      content="A text board for a game: every line a player reads or hears, in a list by where it appears. You pick a line, type your own wording, and it saves as you type, with a warning when it runs long or breaks a writing rule. Night-dark with gold marks, like a script on a desk. Also called a dialogue editor or a script editor."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700&family=Space+Grotesk:wght@700&display=swap"
+    />
+    <link rel="stylesheet" href="./board.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Text board</h1>
+      <p>
+        Pick a line and type. It saves as you go, and Enter opens the next. When you are done, tell Claude to put your
+        text edits in the game.
+      </p>
+    </header>
+    <div id="desk">
+      <nav id="areas" aria-label="Parts of the game"></nav>
+      <main>
+        <label id="find">Find any words<input id="search" type="search" autocomplete="off" /></label>
+        <label id="filter"><input id="unread" type="checkbox" />Only lines I have not read</label>
+        <h2 id="title">Loading the game’s words</h2>
+        <p id="about"></p>
+        <div id="rows"></div>
+        <div class="acts">
+          <button id="more" type="button" hidden>Show more</button>
+          <button id="read-all" type="button" hidden>Mark these as read</button>
+        </div>
+      </main>
+    </div>
+    <footer><p id="status" role="status">Loading your saved edits</p></footer>
+    <script type="module" src="./board.ts"></script>
+  </body>
+</html>

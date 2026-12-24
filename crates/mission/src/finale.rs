@@ -6,6 +6,7 @@
 use crate::maths::min;
 use crate::parts::Action;
 use crate::pursuit::Pursuit;
+use crate::pursuit::raider::Raider;
 use crate::repairs::Carried;
 use crate::run::Run;
 use crate::tables::{Gun, Step};
@@ -20,7 +21,7 @@ pub(crate) const TOOL: [f64; 2] = [0., -102.7];
 const PANTHER: [f64; 2] = [39.2, -103.6];
 const NOSE: f64 = 0.24;
 /// What the fight left of its hull.
-const LEFT: f64 = 12.;
+const LEFT: f64 = 0.12;
 /// The recruits, and the post each takes while the player works: the driver, the one who mends, and the lookout.
 const RECRUITS: [(&str, [f64; 2]); 3] = [("Kovac", [36.2, -108.4]), ("Adair", [35.4, -99.2]), ("Moss", [31.6, -104.6])];
 
@@ -60,14 +61,14 @@ const COASTS: f64 = 4.6;
 
 /// The film of the Axis, by its own clock: what each person says, and for how long.
 const FILM: [(f64, f64, &str, &str); 8] = [
-    (1.2, 3.2, "Kovac", "There’s the ring. Everybody out."),
-    (6.4, 3.8, "Venn", "I have all four of you. Ring’s charging. Stand by to come home."),
-    (11.8, 3.4, "Adair", "First drop, and we all walk away from it."),
-    (17.0, 3.0, "Venn", "Wait. Something is over you. It’s not Dorset."),
-    (21.4, 2.6, "Moss", "What is that?"),
-    (28.6, 2.2, "Kovac", "Get to the ring. Run!"),
-    (43.4, 3.6, "Venn", "Search Four, come in. Kovac. Adair. Moss."),
-    (47.6, 3.4, "Venn", "I only have one signal."),
+    (1.2, 3.2, "Kovac", "Alright, everyone out."),
+    (6.4, 3.8, "Venn", "You’re all clear. Let’s get you boys home."),
+    (11.8, 3.4, "Adair", "Damn good work. Everyone holding up?"),
+    (17.0, 3.0, "Venn", "Abnormal readings *radio cut*, are y.. *cut out*"),
+    (21.4, 2.6, "Moss", "What. Is. That?"),
+    (28.6, 2.2, "Kovac", "RUN!"),
+    (43.4, 3.6, "Venn", "*radio static*"),
+    (47.6, 3.4, "Venn", "*radio static*"),
 ];
 
 impl Run {
@@ -78,7 +79,7 @@ impl Run {
         }
         let id = self.field(Frame::Panther, None, [PANTHER[0], 0., PANTHER[1]], NOSE);
         if let Some(car) = self.car(id) {
-            car.hp = LEFT;
+            car.hp = car.frame.hull() * LEFT;
             car.running = false;
             (car.turret.yaw, car.turret.pitch) = (NOSE + 0.9, -0.2);
         }
@@ -95,12 +96,12 @@ impl Run {
                 self.sound("clear");
                 self.player.hp = 100.;
                 self.frags = 2;
-                self.venn("The ring’s coils are cut. It can bring things down, not send you home.", 5.2);
+                self.venn("Damnit, transmat is only going one way.", 5.2);
             }
             Step::Chase => {
                 self.take_the_road(FAST);
                 self.player.hp = 100.;
-                self.com("Second ring’s ten klicks out. Get on that gun.".into(), 4.4, "Kovac");
+                self.com("Transmat is ten klicks out. Stay frosty.".into(), 4.4, "Kovac");
             }
             Step::Tank => {
                 if self.pursuit.is_none() {
@@ -112,10 +113,10 @@ impl Run {
                 });
                 self.player.hp = 100.;
                 if let Some(car) = ride.and_then(|id| self.car(id)) {
-                    car.hp = 100.;
+                    car.hp = car.frame.hull();
                 }
                 self.sound("engineFails");
-                self.com("Patch blew! We’re losing power!".into(), 3.2, "Adair");
+                self.com("We’re losing power!".into(), 3.2, "Adair");
             }
             Step::Axis => {
                 if self.pursuit.is_none() {
@@ -164,7 +165,7 @@ impl Run {
         if at(DELIVERED) {
             self.wave = 1;
             self.sound("deploy");
-            self.venn("Repair Tool, through the ring. Pick it up.", 4.);
+            self.venn("Sent you a repair tool. Use it to repair one of their Panthers.", 4.);
         }
         if self.wave == 1 && self.near(TOOL[0], TOOL[1]) < 1.2 {
             self.pick_up_tool();
@@ -175,13 +176,13 @@ impl Run {
             self.wave = 3;
             self.send_allies(RING, &RECRUITS);
             self.sound("deploy");
-            self.venn("Three recruits, coming through to you. It’s their first drop. Bring them home.", 4.8);
+            self.venn("Sending three of our men down. They got your back.", 4.8);
         }
         if self.wave == 3 && share >= PROBE {
             self.wave = 4;
             self.probe();
             self.sound("alarm");
-            self.com("Rifles, north fence! Keep working. We’ve got you.".into(), 3.8, "Moss");
+            self.com("Dorset on the north fence! Get this thing running.".into(), 3.8, "Moss");
         }
         if self.wave < 5 && share >= 1. {
             self.wave = 5;
@@ -190,14 +191,14 @@ impl Run {
             }
             self.enemy_sound("engineStart", car.x, car.z);
             if !self.fence_clear() {
-                self.com("She’s running! Clear that fence and we’re gone.".into(), 3.8, "Kovac");
+                self.com("No time for chat. Clear the way and let’s hit it.".into(), 3.8, "Kovac");
             }
         }
         // The crew fight on until nobody is left to shoot at whoever climbs in.
         if self.wave == 5 && self.fence_clear() {
             self.wave = 6;
             self.board_allies(car.id);
-            self.com("Everybody in! I’ll drive, you shoot.".into(), 4., "Kovac");
+            self.com("I got the driver’s seat. Rookie, take the turret.".into(), 4., "Kovac");
         }
     }
 
@@ -209,7 +210,7 @@ impl Run {
         self.wave = 2;
         self.tool = Some(Carried::new(1));
         self.sound("supply");
-        self.venn("The relay crew left a Panther by the east fence. Get it running.", 5.);
+        self.venn("Shouldn’t be hard. The tool always comes in handy with field work.", 5.);
     }
 
     /// A press of Use in the yard: the tool off the ring, or into the Panther once it runs. True when it did either.
@@ -249,8 +250,8 @@ impl Run {
                 }
                 let (who, line) = [
                     ("Moss", "Panther behind us! Dorset colors!"),
-                    ("Moss", "Two more. Shoot low, at the wheels."),
-                    ("Adair", "Three this time. I’ll keep patching. Keep them off our sides."),
+                    ("Moss", "Two more! Shoot low!"),
+                    ("Adair", "Damnit, they won’t let up. I’ll keep this thing patched up."),
                 ][sent];
                 self.com(line.into(), 3.6, who);
                 self.sound("alarm");
@@ -269,11 +270,15 @@ impl Run {
                 self.call_down(&mut chase, Frame::Meerkat, Some(Gun::Dorset), BACK);
                 self.pursuit = Some(chase);
             }
-            self.com("Drop frame, right behind us. That’s a Meerkat.".into(), 2.8, "Moss");
+            self.com("They got a damn Meerkat. You seeing this, boys?".into(), 2.8, "Moss");
         }
-        // It lays its first shot as this is said, and its breech opens for the first time as it ends.
+        // It lays its first shot as this is said, and the lookout calls the moment its breech first opens.
         if at(6.4) {
             self.venn("Wait for it to fire. Its breech opens to load. Hit it then.", 5.4);
+        }
+        let mut chasing = self.pursuit.iter_mut().flat_map(|chase| &mut chase.raiders);
+        if chasing.any(Raider::first_opening) {
+            self.com("Breech open! Hit it now!".into(), 2.6, "Moss");
         }
         let Some(tank) = self.tank().copied() else { return };
         let share = tank.hp / tank.frame.hull();
@@ -302,7 +307,7 @@ impl Run {
                 }
                 self.pursuit = Some(chase);
             }
-            self.com("It’s down! Ring in sight!".into(), 3.4, "Moss");
+            self.com("It’s down! Transmat in sight!".into(), 3.4, "Moss");
         }
         if self.wave == 3 && self.pursuit.as_ref().is_some_and(|chase| self.t >= chase.due) {
             self.enter(Step::Axis);

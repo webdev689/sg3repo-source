@@ -20,6 +20,7 @@ code:
   - .github/workflows/check.yml
   - .github/workflows/patch-notes.yml
   - tools/patch-notes/steNotes.ts
+  - tools/words/breaches.ts
   - tools/words/gameWords.ts
   - tools/words/textLaws.ts
 ---
@@ -51,14 +52,14 @@ it passes ([[Deploying]]).
   failure, never passed over, and so is a bitwise operator beside another unparenthesised, which naga accepts and
   Chrome's Tint refuses.
 - `npm run crawl`: the moving pixels ([[GPU Drawing]]). The game's own renderers draw the passage, the bridge with
-  others' vessels in its windows, the wreck with a figure in it, the finale's road before and after the Axis, Sol
-  Court, the galaxy chart and a person of the 2D layer in a headless Chrome, the eye moving by an eighth of a pixel at a
-  time. It fails where more of a scene pops than `LIMITS` in `tools/crawl/run.ts` allows, a
-  pop being a change of more than 72 of 255 in one step, or where a scene is one flat colour, as nothing of it drew.
-  Pictures of plates and seams stand in for the art, which is not in git, and Chrome's software GPU draws, so it takes
-  about 15 seconds and needs no graphics card. Each scene and its pops are left in `target/crawl/` as pictures. It
-  needs Chrome, found where it is usually installed or named in `CHROME`, and fails without it. A new renderer gets a
-  scene of its own.
+  others' vessels in its windows, the wreck with a figure in it, the end wall of each of its bays, the finale's road
+  before and after the Axis, Sol Court, the galaxy chart and a person of the 2D layer in a headless Chrome, the eye
+  moving by an eighth of a pixel at a time. It fails where more of a scene pops than `LIMITS` in `tools/crawl/run.ts`
+  allows, a pop being a change of more than 72 of 255 in one step, or where a scene is one flat colour, as nothing of
+  it drew. Pictures of plates and seams stand in for the art, which is not in git, and Chrome's software GPU draws, so
+  it takes about 15 seconds and needs no graphics card. Each scene and its pops are left in `target/crawl/` as
+  pictures. It needs Chrome, found where it is usually installed or named in `CHROME`, and fails without it. A new
+  renderer gets a scene of its own.
 - `cargo xtask decisions`: the owner's decisions over the files a change touches, read before making it. A changed
   file leads to each note whose `code:` names it, and that note to the decisions it links.
 
@@ -105,6 +106,7 @@ One of the TypeScript tests reads every line a player reads or hears, and refuse
 `node tools/words/gameWords.ts <part of a path>` lists the lines themselves. It reads the client, the desktop app, the
 shared code, the servers, the bot, the website, the launcher and its feed, the panel and the rules; not the words inside
 the art, the films and the pictures.
+The owner edits the lines on [[Using the Text Board|the text board]], which warns by the same laws (`breaches.ts`).
 Two lines of the mission's own that no one hears are let pass, as the client says its own in their place.
 
 ## The repo checks

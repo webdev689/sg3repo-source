@@ -381,15 +381,11 @@ export const defeatCard = (respawn: string, story: boolean): string =>
       button('easy', story ? 'Retry: normal damage' : 'Retry: reduced damage'),
   );
 
-/** The mission's end, with the team tags recovered. */
-export const completeCard = (tags: number, practice: boolean, bank?: LootBalance, vessel = DEFAULT_VESSEL): string =>
+/** The mission's end, with what was brought home. */
+export const completeCard = (practice: boolean, bank?: LootBalance, vessel = DEFAULT_VESSEL): string =>
   card(
     badge('Extraction complete', practice ? 'Practice' : plainText(vessel)) +
       title('The Hollow Orbit') +
-      '<div class="tags"><span>Team tags recovered</span>' +
-      [1, 2, 4].map((mask) => '<b aria-hidden="true" class="' + (mask & tags ? 'found' : '') + '"></b>').join('') +
-      stampMask(tags) +
-      ' / 3</div>' +
       (!practice && bank ? securedSummary(bank, vessel) : '') +
       (practice
         ? '<p>Practice complete. Your campaign save is unchanged.</p>'
@@ -416,8 +412,8 @@ export const PLAYING = {
   court:
     'Sol Court on Raum. Tab or View opens the city directory. P, Esc or Start opens the pause menu. Hold N, Y on a controller, or the Vessel button to board your vessel.',
   mission:
-    'On a mission. Move with WASD. Hold E by a gate to shut it. Hold Q and press a displayed number to call an orbital. M for map and tasks, P or Esc to pause.',
-  raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, P or Esc to pause.',
+    'On a mission. Move with WASD. Hold E by a gate to shut it. Hold Q and press a displayed number to call an orbital. M for your codex, P or Esc to pause.',
+  raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for your codex, P or Esc to pause.',
 } as const;
 
 /** What covers the stage, by why. */

@@ -11,6 +11,7 @@ import { checkCrew } from '../../../shared/crew/commanderCrew.ts';
 import { type Catalog, fetchCatalog } from './fieldArmory.ts';
 import { type Briefing, type FoundryView, foundryPanel } from './foundryPanel.ts';
 import { drawStarfarer } from './starfarerArt.ts';
+import { presets } from '../../../shared/crew/marketBanners.ts';
 import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { Choice, Commanders, CommanderSaid } from '../platform/messages.ts';
@@ -21,7 +22,7 @@ import { bannerChoice, fabric, personalBanner } from './commanderBanner.ts';
 import { titleCaption } from './commanderProgress.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import { Hold, letSlide } from './hold.ts';
-import { recordActions, stampMask } from './menuText.ts';
+import { recordActions } from './menuText.ts';
 import { symbol } from './pauseInventory.ts';
 import { plainText } from './starfarerService.ts';
 
@@ -70,7 +71,7 @@ export function commanderScreen(menu: Commanders, glyphs: Glyphs, steady: boolea
     ? [
         titleCaption(),
         plainText(nameOf(commander)),
-        `<div><small>Checkpoint</small><h3>${recordActions[commander.save] ?? plainText(placeOf(commander))}</h3></div><div><small>Team tags</small><h3>${stampMask(commander.tags)} / 3</h3></div>`,
+        `<div><small>Checkpoint</small><h3>${recordActions[commander.save] ?? plainText(placeOf(commander))}</h3></div>`,
       ]
     : menu.slots
       ? [`Slot ${menu.chosen + 1}`, 'New commander', `<p>${NEW_COMMANDER}</p>`]
@@ -194,7 +195,8 @@ export class CommanderPanel {
     const { panel, menu } = this;
     const glyphs: Glyphs = (slot, { alias }) => {
       const kept = this.kept(slot);
-      const earned = menu.online ? [] : localMarketGlyphs(localCrew(kept, alias), alias);
+      // Online the accounts have not said this crew here, and the browser kept only a glyph the commander had.
+      const earned = menu.online ? [...presets.keys()] : localMarketGlyphs(localCrew(kept, alias), alias);
       return bannerChoice(personalBanner(alias, earned, kept));
     };
     const html = commanderScreen(menu, glyphs, this.steady);

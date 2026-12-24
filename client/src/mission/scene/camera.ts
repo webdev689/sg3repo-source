@@ -72,7 +72,7 @@ export function camera(): Camera {
   if (rescue) return rescue;
   if (s === 'awaken') return Vault.camera(p, u, stable);
   if (s === 'survey') return Raum.survey(surveyTime(u, stable));
-  if (s === 'descent') return glide(pathIn, stable ? min(1, Math.floor(u / 2.1) / 5) : u / 11);
+  if (s === 'descent') return glide(pathIn, stable ? min(1, Math.floor(u / 2.4) / 5) : u / 12.5);
   if (s === 'wake' || s === 'create' || (s === 'eyes' && u < 0.94)) {
     const v = s === 'wake' ? ease(u / 4.85) : 1,
       // Only legacy missions still need negative space for the editor beside the survivor.

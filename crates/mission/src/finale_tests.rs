@@ -1,6 +1,7 @@
 use super::*;
 use crate::agreement::Pilot;
 use crate::events::{Command, Event, Held};
+use crate::pursuit::raider::Duty;
 use crate::vehicle::Vehicle;
 use crate::{Options, Profile};
 
@@ -117,7 +118,7 @@ fn a_death_on_the_road_starts_that_part_again() {
     }
     run.act(&crate::Act::Retry { flip_damage: false });
     assert_eq!((run.step, run.dead, run.vehicles.len()), (Step::Tank, false, 1));
-    assert!((run.vehicles[0].hp - 100.).abs() < 1e-9);
+    assert!((run.vehicles[0].hp - Frame::Panther.hull()).abs() < 1e-9);
 }
 
 #[test]
@@ -165,6 +166,24 @@ fn the_tank_is_on_the_road_only_once_it_lands() {
         assert!(run.t - called < 3., "it never came down");
     }
     assert!(run.t - called > 2.3 && !run.tank().unwrap().running);
+}
+
+#[test]
+fn the_tanks_breech_is_explained_and_then_called_out_once_as_it_first_opens() {
+    let mut run = at(Step::Tank).run;
+    let (mut calls, mut told) = (0, f64::MAX);
+    while !run.dead && run.t < 40. {
+        run.step_by(crate::tick::DT, &Held::default());
+        let open = run.pursuit.as_ref().unwrap().raiders.iter().any(|raider| raider.duty == Duty::Open);
+        let Some(note) = run.note.as_ref().filter(|note| (note.born - run.t).abs() < 1e-9) else { continue };
+        if note.text.contains("Hit it then") {
+            told = run.t;
+        } else if note.text.contains("Breech open") {
+            calls += 1;
+            assert!(open && run.t - told > 2.5, "called at {}, told at {told}, open {open}", run.t);
+        }
+    }
+    assert_eq!(calls, 1);
 }
 
 /// The debrief and the vessel's own films come after the ride: nothing of the road may be left to draw or to sound.

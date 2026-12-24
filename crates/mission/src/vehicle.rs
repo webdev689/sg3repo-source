@@ -58,8 +58,8 @@ impl Frame {
     #[must_use]
     pub const fn hull(self) -> f64 {
         match self {
-            Self::Panther => 100.,
-            Self::Meerkat => 560.,
+            Self::Panther => 165.,
+            Self::Meerkat => 680.,
         }
     }
 
@@ -84,7 +84,7 @@ impl Frame {
                 low: -0.32,
                 high: 1.04,
                 gap: 0.135,
-                heat: 0.15,
+                heat: 0.105,
                 cool: 0.44,
                 ready: 0.45,
             },

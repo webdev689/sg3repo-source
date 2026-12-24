@@ -70,6 +70,10 @@ world sprites, surface detail and overlays.
   it shows their average, from smaller copies of the picture made on the GPU as it is uploaded, read along the longer
   side of a surface seen edgewise, so a far floor keeps its lines. A sheet of many tiles is read inside the tile's own
   slot, so no tile takes a neighbour's colour. Each of Sol Court's ten grain tiles is a layer of its own.
+- **Lines a wall stands on.** The wreck's light changes from room to room at a line across the ship, and the wall
+  between two rooms stands on that line. Asked of the wall itself, rounding put each of its pixels in one room or the
+  other, and they changed places as the eye moved. So the light and the metal's grain are asked a little out from the
+  surface, toward the eye: a wall takes the light of the room it is seen from.
 - **Patterns finer than a pixel.** The patterns the shaders work out rather than read, the world's floor grain and
   the grit on Raum's rock, fade to their average where one screen pixel spans more than a cell of them; the rings on
   Sol Court's transfer pads widen and dim where they are thinner than a pixel, their light the same. Each flickered

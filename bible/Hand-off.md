@@ -28,7 +28,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The intro's finale** ([[The Intro's Finale]]): after the relay fight the player mends a Panther with three recruits,
   works its turret against Dorset's Panthers and a Meerkat, and is the only one the ring brings home from the Axis. It
   runs on [[Vehicles]], shared rules that any mission can use. The owner has since had the Meerkat made larger than the
-  Panther ([[The Meerkat Is Slower Than the Panther and Larger Than It]]).
+  Panther ([[The Meerkat Is Slower Than the Panther and Larger Than It]]), and the chase is retuned from a playtester's
+  notes, which the owner has yet to play.
 - **Four commander slots, chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, pledge,
   title and banner glyph. [[Foundry Pledges Belong to Commander Creation]]. The opening's film always plays
   ([[The Opening Film Always Plays]]).
@@ -56,6 +57,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **People, soldiers and the Lattice cast real shadows**, ChatGPT's, from the sun outdoors and in Sol Court, and from
   the lamps in the wreck and on the bridge ([[GPU Drawing]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
+- **The mission's dialogue is the owner's own, the same for every player**, and no objective asks for the team tags
+  ([[The Team Tags Are No Objective, and the Dialogue Does Not Branch]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
   ([[The Long Guns Get Human Arms, Shaded by Claude]]). Barrage is loaded low on the screen, round by round
@@ -77,7 +80,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **The large screen by the hangar is the ship's whole management** ([[The Vessel's Stations]]): three tabs that rename
   and paint the vessel, rank up its ordnance, and upgrade its bays, drives and bridge in three levels each, for Alloy
-  ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
+  ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]). It, the console, the market and the saves
+  were audited on 24 December, and what was found is fixed.
+- **What a commander earns and spends is measured and written down** ([[The Economy]]): the intro pays about 435
+  Credits, and nothing pays after it until missions do, as [[Missions Pay as Helldivers 2's Do]] settles.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -94,32 +100,41 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **The vessel's console and screen, what is left**
   ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]): missions that issue the weapon a Starfarer was
-  handed at the crew console, commander mastery, the hangar's own vehicles, and missions that pay Alloy
-  ([[What the Vessel Unlocks and Upgrades]]). Each new piece of ordnance takes a row in the rules and one on the
-  screen ([[The Vessel's Stations]]).
+  handed at the crew console, commander mastery, and the hangar's own vehicles
+  ([[What the Vessel Unlocks and Upgrades]]). Each new piece of ordnance takes a row in the rules and one on the screen
+  ([[The Vessel's Stations]]).
+- **What missions pay** ([[Missions Pay as Helldivers 2's Do]]), once missions are in the game: Credits by difficulty,
+  Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change.
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
-  and chose airstrikes next, starting with Strike ([[Airstrikes Are Developed Next, Starting With Strike]]). Strike is
-  on its private page, the Fletcher drops it, and every detail there goes into the game
-  ([[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]] is the list to check against, and
-  [[What Strike Still Needs Settled]] what has to be built). Strafe, the second airstrike, is on its own private page
-  and the owner has yet to say how it plays ([[Strafe Is the Second Airstrike, a Rapid Gun Run]],
-  [[What Strafe Still Needs Settled]]). The owner then moved on to what the player carries: the Ordnance Pack, which
-  alone refills ordnance weapons, and the Flamethrower are on one private page, and the owner approved the Flamethrower
+  and chose airstrikes next, starting with the Artillery Strike
+  ([[Airstrikes Are Developed Next, Starting With the Artillery Strike]]). The Artillery Strike is on its private page,
+  the Fletcher drops it, and every detail there goes into the game
+  ([[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]] is the list to check against, and
+  [[What the Artillery Strike Still Needs Settled]] what has to be built). The Strafing Run, the second airstrike, is on
+  its own private page and the owner has yet to say how it plays
+  ([[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]], [[What the Strafing Run Still Needs Settled]]). The
+  owner then moved on to what the player carries: the Ordnance Pack, which alone refills ordnance weapons, and the
+  Flamethrower are on one private page, and the owner approved the Flamethrower
   ([[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
   [[What the Flamethrower Still Needs Settled]]). The Lobber, a grenade launcher, came next: it is on its own private
-  page and the owner has yet to say how it plays ([[The Lobber Is an Ordnance Weapon, in Full Detail]],
-  [[What the Lobber Still Needs Settled]]). The owner had both weapons gone over from outside, and every later one
-  follows [[Weapon Perspective]]. The Panther and the Meerkat are in the intro's finale, though no player calls one down
-  or drives one yet; none of the others is in the game. How they go in is talked through once all are developed:
-  [[What the Meerkat Still Needs Settled]] has what the game already answers and what has to be built for it, and
-  [[Vehicles Come Down From Orbit as the Meerkat Does]].
+  page, approved with both its fuses, its reload since put right for the owner to see
+  ([[The Lobber Is an Ordnance Weapon, in Full Detail]], [[What the Lobber Still Needs Settled]]). The owner had both
+  weapons gone over from outside, and every later one follows [[Weapon Perspective]]. The Tactical Beam, the third
+  strike, fired by the player's own vessel, came after them: it is on its own private page for the owner to try
+  ([[The Tactical Beam Comes From Your Own Vessel and Follows Enemies]],
+  [[What the Tactical Beam Still Needs Settled]]). The Panther and the Meerkat are in
+  the intro's finale, though no player calls one down or drives one yet; none of the others is in the game. How they go
+  in is talked through once all are developed: [[What the Meerkat Still Needs Settled]] has what the game already
+  answers and what has to be built for it, and [[Vehicles Come Down From Orbit as the Meerkat Does]].
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
   first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made again
   ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: what Sol Court
   plays, and whether the boss's roar, slam and steps should be several recordings too.
+- **The owner edits the game's text on the text board** ([[Using the Text Board]]), a private page on claude.ai, and
+  asks Claude to put the edits in the game. Republish the page before each pass, as the game's words move.
 - **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons and live perks for
   the HUD's buffs. The accounts keep each online commander's crew, gear and purchases ([[Accounts]]), and the counters
   recruit and sell online, where a bought outfit opens the next time the player joins. The Tailor sells no headwear yet
@@ -150,7 +165,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The text laws are held by a check** ([[The Text Checks]], [[Every Line in the Game Keeps the Laws on Text]]).
   It reads the game, the website, the launcher and the bot. The website's five clips and some of its stills still show
   older builds and their words: they need recording again from the present game, and a new pack on the release.
-  No Shores' words editor is a pick of its own.
 
 ## Not yet tried
 
@@ -229,7 +243,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
-- The wrist map's "Climb the rail" once only the west breaker is left: its wording.
+- The codex's "Climb the rail" once only the west breaker is left: its wording.
 - In Discord: removing the No Shores bot; adding the accounts' own address with `/v1/discord/callback` to the Stargrim
   app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off
   ([[The Discord Bot]]).

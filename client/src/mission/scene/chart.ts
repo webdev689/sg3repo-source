@@ -17,7 +17,7 @@ import { bays, ringRadius, ringZ } from './guidance.ts';
 import { campMark } from '../../platform/campMark.ts';
 import { tracks } from './sortieTasks.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
-import { lostTeam, stores } from './shared.ts';
+import { stores } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 const blue = '#77a8ff',
@@ -180,10 +180,6 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     }
   for (const cache of run.sortie?.caches ?? [])
     if (cache.opened === null && near(cache.x, cache.z) < scan) aid(across(cache.x), down(cache.z));
-  if (!yard && !profile.drill)
-    for (const m of lostTeam)
-      if (!(profile.tags & (1 << (m.id - 1))) && near(m.x, m.z) < 12)
-        disc(across(m.x), down(m.z), 3.3, '#d4c2ff', true);
   if (stageOf(run.step).relay && !firstContact(run)) {
     if (!profile.boostPack) {
       disc(across(relay.x), down(relay.z), 6, blue);
@@ -322,13 +318,13 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
         ? [...(run.sortie ? ['CAMP'] : []), 'TRANSMAT', 'HOSTILE']
         : yard
           ? ['AID', 'TRANSMAT', 'DORSET']
-          : ['CLIMB', 'SEAL', 'TAG', 'AID', 'HOSTILE'];
+          : ['CLIMB', 'SEAL', 'AID', 'HOSTILE'];
   let left = 57;
   for (const key of ['YOU', 'ROUTE', ...legend]) {
     if (key === 'HOSTILE' || key === 'DORSET') threat(left, 298);
     else if (key === 'AID') aid(left, 298);
     else if (key === 'CAMP') campMark(ctx, left, 299, { size: 'light' }, 0.62);
-    else if (key === 'TRANSMAT' || key === 'TAG') disc(left, 298, 4, key === 'TAG' ? '#d4c2ff' : blue, true);
+    else if (key === 'TRANSMAT') disc(left, 298, 4, blue, true);
     else if (key === 'ROUTE') {
       rect(left - 6, 297, 5, 2, route);
       rect(left + 1, 297, 5, 2, route);
@@ -343,7 +339,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       ctx.fill();
     } else rect(left - 3, 295, 6, 6, key === 'SEAL' || key === 'CONDUIT' ? red : ice);
     text(key, left + 9, 301.5, 9.4, muted);
-    left += key.length * 5.65 + (legend.length === 5 ? 35 : run.sortie ? 58 : 67);
+    left += key.length * 5.65 + (legend.length > 3 ? 45 : run.sortie ? 58 : 67);
   }
   ctx.restore();
 }

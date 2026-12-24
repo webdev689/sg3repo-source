@@ -14,8 +14,9 @@ Still to say:
 - **Ordnance in development**: whether each piece is issued or unlocked, and what its ranks give, as each goes into the
   game ([[Each Ordnance Is Developed Before Any Is Integrated]]). The Gatling and the Boost pack have one rank until
   then.
-- **Where Alloy comes from after the opening**, which pays it once for each commander, about 8 to 28. Every module and
-  every rank on sale costs 132 between them, so missions have to pay the rest.
+- **The Alloy on a mission** ([[Alloy Is Found Only on Missions, by Hand]]): what it looks like, and where it lies.
+  Claude suggests a few cases for each mission, away from the shortest way through. How much there is and who gets it
+  are settled ([[Missions Pay as Helldivers 2's Do]]).
 - **The hangar's vehicles**: which vehicles a commander can have, and how they get one. The prototype shows a six-wheel
   rover and a cargo tug.
 - **Commander mastery**: what leveling it up at the console asks of the player. The [[Game Design]] has one mastery

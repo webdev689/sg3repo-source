@@ -14,6 +14,8 @@ const LIMITS: Readonly<Record<string, number>> = {
   'vessel: the passage': 0.02,
   'vessel: the bridge': 0.006,
   'the wreck, and a figure in it': 0.25,
+  'the switchgear bay, back at the pumps': 0.2,
+  'the archive, back at Quarantine': 0.2,
   'the road': 0.05,
   'the road the Axis has crossed': 0.05,
   'Sol Court': 0.15,

@@ -237,8 +237,6 @@ export interface Paused {
   /** Number of completed stations in this assignment, reset at each checkpoint. */
   readonly linked: number;
   readonly mask: number;
-  /** The fallen whose tag is in reach, or null. */
-  readonly recover: { readonly id: number; readonly name: string } | null;
   readonly wave: number;
   /** Search orders follow the sealed passage, then the exposed wall racks. */
   readonly intake?: { readonly order: string; readonly action: string; readonly hint: string };
@@ -320,7 +318,6 @@ export type Menu =
   | Outcome
   | {
       readonly kind: 'complete';
-      readonly tags: number;
       readonly practice: boolean;
       readonly vesselName: string;
       readonly bank?: LootBalance;
@@ -337,7 +334,6 @@ export interface CommanderSaid {
   readonly look: Look;
   /** The step their file resumes at. */
   readonly save: string;
-  readonly tags: number;
   readonly cleared: boolean;
   /** Their opening as a Starfarer, with the ship they named: none in a file from before it. */
   readonly intro?: {

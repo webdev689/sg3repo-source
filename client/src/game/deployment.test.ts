@@ -88,7 +88,7 @@ test('an open mission lands the soldier on its quietest ground, and its end coun
   const [machine] = run.sortie!.jobs;
   assert.ok(mission.field.route!(run.p, machine!).length > 0, 'nothing leads to the machine');
   const ended = { ...run, sortie: { ...run.sortie!, outcome: 'down' as const } };
-  const how = { storable: true, touch: false, pad: false, online: false, discord: false };
+  const how = { storable: true, touch: false, pad: false, online: false, discord: false, settled: false };
   assert.deepEqual(menuOf({} as Kit, 'defeat', ended, run.profile, how), {
     ...{ kind: 'outcome', how: 'down', jobs: [0, 3], seconds: run.sortie!.t },
   });
@@ -102,7 +102,7 @@ test('the soldier of the file lands as deployed, and a player with none lands ar
   assert.equal(landed({ version: 3, alias: 'New', save: 'survey', starter: '' }).first.run.gun, 'Crimson');
 });
 
-const PLAYED = { storable: true, online: false, discord: false, touch: false, pad: false };
+const PLAYED = { storable: true, online: false, discord: false, settled: true, touch: false, pad: false };
 
 test('a soldier who falls can go again on whole ground, and leaving ends it', () => {
   const { mission, first } = landed();

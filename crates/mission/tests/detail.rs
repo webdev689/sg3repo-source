@@ -9,7 +9,6 @@ use mission::parts::{Action, Stain};
 use mission::profile::normalize;
 use mission::tables::{Gun, LOST_TEAM, Step};
 use mission::{Command, Held};
-use std::collections::BTreeSet;
 
 /// Every sound pans within -1 to 1, as detail.cjs's hook checks of each.
 fn pans_in_reach(rig: &Rig) {
@@ -67,27 +66,21 @@ fn each_tag_is_collected_in_silence_and_only_played_on_request_away_from_the_fal
 }
 
 #[test]
-fn the_debrief_names_the_tags_brought_home() {
-    let mut captions = BTreeSet::new();
+fn the_debrief_saves_whatever_tags_came_home_and_asks_for_none() {
+    let reel = Step::Meeting.reel().expect("the debrief's film");
     for mask in 0..8_u32 {
         let mut profile = file("Kestrel", Some(Gun::Crimson));
         profile.tags = mask;
         let mut rig = Rig::new(profile, PLAIN);
         rig.enter(Step::Meeting);
-        rig.until(12.0, IDLE, |run| run.age > 4.38);
-        let line = rig.run.note.clone().expect("the debrief's line").text;
-        let upper = line.to_uppercase();
-        for fallen in LOST_TEAM.iter().filter(|fallen| mask & 1 << (fallen.id - 1) != 0) {
-            if mask.count_ones() == 1 || mask == 7 {
-                assert!(upper.contains(&fallen.name[3..]), "{mask}: {line}");
-            }
+        while rig.run.age < reel - 0.1 {
+            rig.tick(IDLE);
+            assert!(rig.run.note.is_none(), "{mask}: {:?}", rig.run.note);
         }
-        captions.insert(line);
         let last = rig.log.last_save();
         assert_eq!((last.save, last.tags), (Step::Orbit, mask));
         pans_in_reach(&rig);
     }
-    assert_eq!(captions.len(), 6);
 }
 
 #[test]

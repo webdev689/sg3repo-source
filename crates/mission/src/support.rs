@@ -310,7 +310,6 @@ impl Run {
                     // The transmat fits the suit directly. No item enters the world or the loot ledger.
                     self.profile.boost_pack = true;
                     self.sound("equip");
-                    self.com("Boost pack online. Jump again in midair to ignite.".into(), 4.0, "Suit");
                     self.save();
                 } else if flight.slot == SUPPLY {
                     (self.support.supplies, self.support.shared) = (Some([flight.x, flight.z]), 0);

@@ -110,11 +110,6 @@ export const lostTeam: Lost[] = [
   },
 ];
 
-/** How many tags the mask holds. */
-export function stampMask(n: number) {
-  return (n & 1) + ((n >> 1) & 1) + ((n >> 2) & 1);
-}
-
 /** The distance from `p` to the segment from `a` to `b`, on the floor. */
 export function areaDist(p: Spot, a: Spot, b: Spot) {
   const dx = b.x - a.x,

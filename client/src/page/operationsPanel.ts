@@ -1,11 +1,13 @@
 // The vessel's large screen as markup: its frame, its three lists and what each choice in them shows. What it sells
 // and for how much is `platform/vesselModules.ts` and `platform/ordnance.ts`; the rules hold the same and decide.
+import type { commandFunds } from '../../../shared/crew/commandRecord.ts';
 import { artAt } from '../platform/art.ts';
 import { liveryOf, patternOf } from '../platform/liveries.ts';
 import { currencies, lootIcon, lootName } from '../platform/loot.ts';
 import type { OperationsMenu } from '../platform/operations.ts';
 import { type Ordnance, ordnance, ordnanceKinds, RANK_ALLOY, rankOf, type Rank } from '../platform/ordnance.ts';
 import { LEVEL_ALLOY, LEVELS, levelsOf, modules } from '../platform/vesselModules.ts';
+import { balance } from './commanderCard.ts';
 import { registryFields } from './menuText.ts';
 import { plainText } from './starfarerService.ts';
 
@@ -51,7 +53,8 @@ const moduleOf = (piece: Ordnance): number => ordnanceKinds.find(({ id }) => id 
 export function ordnanceOffer({ modules: fitted, ordnance: bought, bank }: OperationsMenu, piece: Ordnance): Offer {
   if (!piece.ranks.length) return { price: null, ready: false, word: 'In development', said: '' };
   const rank = rankOf(piece, bought);
-  if (rank === piece.ranks.length) return { price: null, ready: false, word: 'Highest rank', said: '' };
+  const word = rank === 1 ? 'Rank 1' : 'Highest rank';
+  if (rank === piece.ranks.length) return { price: null, ready: false, word, said: '' };
   const price = RANK_ALLOY[rank]!;
   const module = moduleOf(piece);
   if (levelsOf(fitted)[module]! >= rank) return priced(price, bank.alloy, rank ? 'Hold to upgrade' : 'Hold to unlock');
@@ -211,10 +214,10 @@ export function ordnancePicture({ id, ranks }: Ordnance): string {
 }
 
 /** What the vessel is called and the commander's money, at the head of the screen. */
-export function heading(menu: OperationsMenu): string {
+export function heading(menu: OperationsMenu, held: ReturnType<typeof commandFunds>): string {
   const money = currencies.map((kind) => {
     const one = { kind, tier: 0 };
-    return `<span>${lootIcon(one)}<b>${(menu.bank[kind] ?? 0).toLocaleString('en-US')}</b><small>${lootName(one)}</small></span>`;
+    return `<span>${lootIcon(one)}<b>${balance(held[kind])}</b><small>${lootName(one)}</small></span>`;
   });
   return (
     `<h1 id="opTitle">${plainText(menu.name)}</h1><span class="pLocation">${plainText(menu.planet)} orbit</span>` +

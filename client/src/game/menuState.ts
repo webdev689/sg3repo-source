@@ -12,7 +12,7 @@ import { caption } from '../platform/directions.ts';
 import { tagLines } from '../mission/dialogue.ts';
 import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
-import { pauseContext, type Deployment } from '../platform/missionAccess.ts';
+import { debriefed, pauseContext, type Deployment } from '../platform/missionAccess.ts';
 import { tagAction } from '../mission/records.ts';
 import { missionOf } from '../mission/scene/missionHud.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
@@ -123,7 +123,7 @@ export function canDress(run: FieldRun): boolean {
   if (!wardrobe) return false;
   if (screen === 'hub' || screen === 'debrief')
     return (
-      profile.cleared && stageOf(profile.save).screen === 'hub' && (screen === 'hub' || (run.paused && run.age >= 10))
+      profile.cleared && stageOf(profile.save).screen === 'hub' && (screen === 'hub' || (run.paused && debriefed(run)))
     );
   return pauseContext(run, profile) === 'deployment';
 }
@@ -160,7 +160,6 @@ export function pausedOf(
   const haul = field ? profile.haul : undefined;
   const bank = profile.haul?.bank;
   const live = run.host.filter((enemy) => enemy.hp > 0);
-  const recover = readTag(run);
   const linked = run.sites.filter((site) => site.linked).length;
   const rescue = rescueStep(run);
   const intake = intakeGuide(run, played.touch, played.pad);
@@ -202,7 +201,6 @@ export function pausedOf(
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
     ...(stageOf(run.step).transmat === 'cut' && { transmat: yardGuide(run, played.touch, played.pad) }),
     mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
-    recover: recover && { id: recover.id, name: recover.name },
     wave: run.wave,
     note: run.note && { who: run.note.who, text: run.note.text },
     primary: field ? carried(kit, run, profile.starter) : null,
@@ -244,9 +242,9 @@ export function menuOf(
   kind: Exclude<Menu['kind'], 'paused' | 'commanders' | 'outcome'>,
   run: MissionState & Pick<FieldRun, 'company'>,
   profile: MissionFile,
-  how: Pick<Played, 'storable' | 'touch' | 'pad'> & { readonly online: boolean; readonly discord: boolean },
+  how: Pick<Played, 'storable' | 'touch' | 'pad'> & Readonly<Record<'online' | 'discord' | 'settled', boolean>>,
 ): Menu {
-  const { storable, online, discord, touch, pad } = how;
+  const { storable, online, discord, settled, touch, pad } = how;
   const shared = run.company && { shared: true };
   if (run.hold?.outcome) {
     const { outcome: how, core, t: seconds } = run.hold;
@@ -270,12 +268,12 @@ export function menuOf(
         livery: profile.intro?.livery ?? 0,
       };
     case 'operations': {
-      const { planet, intro, haul } = profile;
+      const { alias, planet, intro, haul } = profile;
       const { credits = 0, alloy = 0, shards = 0 } = haul?.bank ?? {};
       return {
         ...{ kind, planet, name: vesselName(intro), livery: intro?.livery ?? 0 },
         ...{ modules: intro?.modules ?? 0, ordnance: intro?.ordnance ?? {} },
-        ...{ bank: { credits, alloy, shards }, touch, pad },
+        ...{ commander: alias, online, bank: { credits, alloy, shards }, settled, touch, pad },
       };
     }
     case 'create':
@@ -301,7 +299,6 @@ export function menuOf(
     case 'complete':
       return {
         kind,
-        tags: profile.tags,
         vesselName: vesselName(profile.intro),
         practice: !!profile.practice,
         ...(profile.haul && !profile.practice && !profile.drill && { bank: profile.haul.bank }),

@@ -57,7 +57,7 @@ if (stage)
     } as unknown as Pen;
     const cam = { x: -3.25, y: 1.6, z: -10.2, yaw: 1.54, pitch: -0.008, fov: 0.93 };
     const paint = (age: number) => {
-      meet(pen, cam, age, 7, 768, 432, 'Four');
+      meet(pen, cam, age, 768, 432, 'Four');
       assert.equal(masks.at(-1), draws.at(-2));
       assert.equal(copies.at(-1), draws.at(-1));
     };

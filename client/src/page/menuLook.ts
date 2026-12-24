@@ -179,11 +179,6 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 .end .pRecovered li{display:flex;align-items:center;gap:.48cqw}
 .end .pRecovered svg{height:1.5cqw;width:1.5cqw}
 .end .pRecovered strong{margin-left:auto;color:var(--sand)}
-.end .tags{display:flex;gap:.48cqw;align-items:center;font:1.23cqw DM;text-transform:uppercase;color:var(--sand);margin:.86cqw 0}
-.end .tags span{margin-right:.64cqw;color:var(--fg)}
-.tags b{height:1.19cqw;width:.75cqw;border:.14cqw solid #a9baca;transform:skewX(-14deg)}
-.tags b:last-child{margin-right:.6cqw}
-.tags .found{background:var(--sand);border-color:var(--sand)}
 
 #panel.end .card{padding-bottom:3.1cqw}
 #panel[data-pad] :is(input,button):focus{outline:.22cqw solid var(--ice);z-index:1}
@@ -257,11 +252,11 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 }
 @media(orientation:landscape) and (max-height:450px),(orientation:portrait) and (max-height:calc(56.25vw + 450px)){
  #panel.creator #registry .at-pattern{grid-template-columns:72px 38px 1fr 38px;min-height:44px}
- #registry .at-pattern>span{grid-area:1/1;align-self:end}
- #registry .at-pattern output{grid-area:2/1;align-self:start;text-align:left}
- #registry .at-pattern .l{grid-area:1/2/3/3}
- #registry .at-pattern .r{grid-area:1/4/3/5}
- #registry .at-pattern .chips{grid-area:1/3/3/4;margin:0}
+ #panel.creator #registry .at-pattern>span{grid-area:1/1;align-self:end}
+ #panel.creator #registry .at-pattern output{grid-area:2/1;align-self:start;text-align:left}
+ #panel.creator #registry .at-pattern .l{grid-area:1/2/3/3}
+ #panel.creator #registry .at-pattern .r{grid-area:1/4/3/5}
+ #panel.creator #registry .at-pattern .chips{grid-area:1/3/3/4;margin:0}
  #panel.view-commission .lead{margin-bottom:4px}
 }
 @media(orientation:portrait) and (min-height:760px) and (max-width:620px){
@@ -291,7 +286,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 /* Short landing and bridge displays need a full row for the main action. */
 @media(orientation:landscape) and (max-height:540px){
  #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) .card{width:min(58vw,420px);padding:1.4cqw 2.7cqw}
- #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) :is(.badge,.fieldhead,p.note,#err,.pRecovered,.tags){font-size:11px}
+ #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) :is(.badge,.fieldhead,p.note,#err,.pRecovered){font-size:11px}
  #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) :is(p:not(.note),.check){font-size:13px}
  #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) button:not(.link){min-height:38px;font-size:12px}
  #panel.view-account input:is([type=text],[type=password]){height:36px;font-size:16px}

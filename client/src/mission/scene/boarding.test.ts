@@ -147,7 +147,7 @@ test('the same caption identifies the search team, recordings and a fading signa
 });
 
 test('combat speech stays above low targets and clear of Pause and the open orbital list', () => {
-  const line = 'Can’t get a lock. Bring up both ground relays.';
+  const line = 'Unable to get a lock. Hit those ground relays.';
   Object.assign(Crew, { anonymous: () => 'silhouette' });
   for (const screen of [
     REF_SCREEN,

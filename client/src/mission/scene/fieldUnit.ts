@@ -122,7 +122,7 @@ export function rescueMapButton() {
   const [x, y] = rescueOpener(edge);
   rect(x - 48, y - 10, 96, 20, '#04191ded');
   rect(x - 48, y + 9, 96, 1, '#5ad8d6');
-  text(touchMode ? 'WRIST  /  MAP' : padMode ? 'VIEW   WRIST' : 'M   WRIST MAP', x, y + 3, 9.2, ice, 'center');
+  text(touchMode ? 'CODEX' : padMode ? 'VIEW   CODEX' : 'M   CODEX', x, y + 3, 9.2, ice, 'center');
 }
 
 export function drawFieldUnit(w: Wrist) {

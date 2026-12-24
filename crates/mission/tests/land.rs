@@ -246,7 +246,7 @@ fn creatures_find_the_way_round_a_wall_and_through_the_hole_shot_in_it() {
 fn a_kill_on_a_hill_drops_its_loot_where_it_lies() {
     let mut rig = on(&[], 270., 350., EAST);
     rig.run.profile.save = Step::Pad;
-    rig.run.stage.set_drops = &[(0, 1)];
+    rig.run.stage.set_drops = &[(0, 0)];
     rig.run.player.pitch = 0.2;
     rig.run.spawn(Kind::Husk, 278., 350., 0.);
     rig.until(10., FIRE, |run| run.kills == 1);

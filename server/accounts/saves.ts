@@ -22,14 +22,22 @@ export async function loadSave(database: Db, account: string, game: string, now:
   return row?.body ?? null;
 }
 
-/** Keeps `body` as the save of `account` for `game`, in place of the one before; false when it is refused (a game
- *  not named as one, a body past SAVE_MOST or not JSON) or the account is gone. */
-export async function keepSave(database: Db, account: string, game: string, body: string, now: number) {
+/** Keeps `body` as the save of `account` for `game`, in place of the one before, or as the `first`; false when it is
+ *  refused (a game not named as one, a body past SAVE_MOST or not JSON), the account is gone, or the save it was to
+ *  replace is: the player deleted that commander while a room still played them. */
+export async function keepSave(database: Db, account: string, game: string, body: string, now: number, first = true) {
   if (!GAME.test(game) || new TextEncoder().encode(body).length > SAVE_MOST) return false;
   try {
     JSON.parse(body);
   } catch {
     return false;
+  }
+  if (!first) {
+    const kept = await database
+      .prepare('UPDATE saves SET body = ?3, saved_at = ?4 WHERE account_id = ?1 AND game = ?2')
+      .bind(account, game, body, now)
+      .run();
+    return kept.meta.changes > 0;
   }
   const kept = await database
     .prepare(

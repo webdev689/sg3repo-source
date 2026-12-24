@@ -231,6 +231,9 @@ const WHOLE: u32 = 15u;
  let pigment=at.pigment; let uv=at.uv; let world=at.world;
  // The metres one screen pixel spans here: a pattern finer than that fades to its mean, or it crawls as the eye moves.
  let face=cross(dpdx(world),dpdy(world)); let onGround=abs(face.y)>.15*length(face);
+ // The way the surface faces, on the eye's side of it. A pattern that changes at a plane a wall stands on is read a
+ // little out from the wall, along this: read on the plane itself, rounding sends each pixel to either side of it.
+ let toEye=face*sign(dot(face,eye-world))/max(.0000000001,length(face));
  let fw=fwidth(world); let span=max(fw.x,max(fw.y,fw.z));
  var faceUp=0.; var normal=vec3f(0.,1.,0.);
  // What a plain field face is made of. FINISH in geometry.ts names these.
@@ -311,7 +314,7 @@ const WHOLE: u32 = 15u;
     let grain=cloud(stone*10.4);
     if(!shining){col*=1.+.115*(grain-.5)*(1.-smoothstep(.021,.076,span));}
   }else{
-    let cells=select(35.,20.,day>.5);let q=floor(world*cells);let grain=hash(q.xy+q.z*vec2f(3.47,7.1));
+    let cells=select(35.,20.,day>.5);let q=floor((world+toEye*.004)*cells);let grain=hash(q.xy+q.z*vec2f(3.47,7.1));
     col*=.95+.1*mix(grain,.5,smoothstep(.5,1.,span*cells));
   }
  }
@@ -466,7 +469,6 @@ ${
  // Exclude upright cutouts from receiving their own silhouette.
  if(frame.hasActors>.5 && (mode==0 || mode==6 || (mode==1 && onGround))){
    // The far side of a crate is dark already: only a face the light reaches can lose it.
-   let toEye=face*sign(dot(face,eye-world))/max(.0000000001,length(face));
    col=mix(col,col*castShade(world),smoothstep(-.06,.1,dot(toEye,keyDirection())));
  }`
 }

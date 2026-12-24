@@ -265,7 +265,7 @@ export function paint(frame: Frame): Shown {
     const speaking =
       note?.who === 'Venn' && radioMouth(note.script ?? note.text, note.end - note.born, t - note.born, pilot.call) > 0;
     const pair = bridgeScene ? { officer: profile.look, recruit: pilot.look, speaking } : undefined;
-    Crew.meet(ctx, c, u, profile.tags, edge.w, edge.h, pilot.call || 'Four', pair);
+    Crew.meet(ctx, c, u, edge.w, edge.h, pilot.call || 'Four', pair);
     if (bridgeScene) fade(1 - ease(u / 0.32));
     else fade(1 - u * 0.79, '#daf5eb');
   }

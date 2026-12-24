@@ -2,16 +2,17 @@
 type: question
 status: open
 ---
-# What Strike Still Needs Settled
+# What the Artillery Strike Still Needs Settled
 
-**Does Strike take the Kinetic strike's place, and what may it not kill?**
+**Does the Artillery Strike take the Kinetic strike's place, and what may it not kill?**
 
 The owner settled what brings it and that every detail goes into the game
-([[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]], which lists each). These wait until the ordnance
-is developed, when the owner talks integration through ([[Each Ordnance Is Developed Before Any Is Integrated]]):
+([[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]], which lists each). These wait until
+the ordnance is developed, when the owner talks integration through
+([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
-- **The Kinetic strike**: whether Strike takes its place or both stay. It has 8 metres, two charges and a 20 second
-  wait.
+- **The Kinetic strike**: whether the Artillery Strike takes its place or both stay. It has 8 metres, two charges and a
+  20 second wait.
 - **How many times it can be called** in a mission, and the wait between. The page has no limit and waits 6 seconds.
 - **The Bulwark and a Flicker that has slipped away**: the Kinetic strike hurts neither. The page has only Husks and
   Skitterlings.

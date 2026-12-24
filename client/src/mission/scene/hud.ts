@@ -9,7 +9,7 @@ import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
 import type { Gun, Step } from '../run.ts';
 import { handsFull } from '../squad.ts';
-import { gold, ink, rect, red, text, white } from './draw.ts';
+import { rect, red, text, white } from './draw.ts';
 import { drawUtilityEffect } from '../arms/utilityEffects.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { drawPlates, platesOf } from './plates.ts';
@@ -18,8 +18,8 @@ import { drawFieldArms } from './fieldArms.ts';
 import { compactRange } from './compactRange.ts';
 import { drawPrompt, type PromptLook } from './prompt.ts';
 import { ctx, edge, g, near, padMode, prefs, profile, readTag, run, touchMode } from './frame.ts';
-import { angle, atan2, fragClock, lostTeam, pi, stampMask } from './shared.ts';
-import { passageHint, routeFloor } from './passage.ts';
+import { angle, atan2, fragClock, pi } from './shared.ts';
+import { passageHint } from './passage.ts';
 import { supportHud } from './supportHud.ts';
 import { Vault } from './vault.ts';
 import { intakeHint, swapAction } from './intake.ts';
@@ -136,28 +136,6 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const swapGun = swapAction(run.rack, touchMode, padMode);
   const nearby = (s === 'breach' || s === 'survivors' || s === 'vault') && besideFallen(run);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
-  if (['survivors', 'breach', 'vault'].includes(s)) {
-    for (const m of lostTeam) {
-      if (profile.tags & (1 << (m.id - 1)) || near(m.x, m.z) > 9.5) continue;
-      const q = g.project(m.x, routeFloor(run, m.x, m.z) + 0.56, m.z);
-      if (
-        q.depth < 0.68 ||
-        q.x < 15 + edge.l ||
-        q.x > 753 + edge.r ||
-        q.y < 70 + edge.t ||
-        q.y > 361 + edge.b ||
-        (q.x < 233 + edge.l && q.y > 295 + edge.b)
-      )
-        continue;
-      ctx.save();
-      ctx.translate(q.x, q.y);
-      ctx.rotate(pi / 4);
-      rect(-4.4, -4.4, 8.8, 8.8, ink);
-      rect(-3, -3, 6, 6, gold);
-      rect(-1.5, -1.5, 3, 3, ink);
-      ctx.restore();
-    }
-  }
   if (collecting && !handsFull(run)) {
     hint(use + '   Resupply · Health + frags');
   } else if (missionPrompt) {
@@ -193,9 +171,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   } else if (nearby && profile.tags & (1 << (nearby.id - 1)) && !run.note && !live.length) {
     hint('Step away to play recording · ' + nearby.name);
   } else if (tag && !run.note?.tag)
-    hint(use + '   ' + (profile.tags & (1 << (tag.id - 1)) ? 'Play recording' : 'Recover tag') + ' · ' + tag.name, {
-      reading: stampMask(profile.tags) + '/3',
-    });
+    hint(use + '   ' + (profile.tags & (1 << (tag.id - 1)) ? 'Play recording' : 'Recover tag') + ' · ' + tag.name);
   else if (s === 'search' && !ready && p.z > 421 && t < 9)
     hint(
       touchMode

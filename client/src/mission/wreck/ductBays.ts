@@ -35,8 +35,9 @@ function frame(g: G, { at, box, panel, span }: Bay, hue: string) {
     box(x, 2.38, -0.03, 0.14, 3.83, 0.116, plate);
     box(x, 2.84, -0.099, 0.071, 1.14, 0.021, hue);
     for (const v of [1.08, 3.85]) box(x, v, -0.084, 0.158, 0.096, 0.032, brass);
-    box(0, 2.42 + j * 2.014, 0.78, span * 2, 0.22, 1.86, plate);
-    box(0, 2.42 + j * 1.92, 0.23, span * 2, 0.196, 0.49, black);
+    // The sills end inside the posts, clear of their outer faces.
+    box(0, 2.42 + j * 2.014, 0.78, span * 2 - 0.02, 0.22, 1.86, plate);
+    box(0, 2.42 + j * 1.92, 0.23, span * 2 - 0.02, 0.196, 0.49, black);
     box(0, 2.42 + j * 1.76, 0.35, span * 1.87, 0.082, 0.15, hue);
   }
   for (const y of [0.84, 1.09]) g.rod(at(-span, y, 0), at(span, y, 0), 0.043, y === 1.09 ? brass : steel, 6);

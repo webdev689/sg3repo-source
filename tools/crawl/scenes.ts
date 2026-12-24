@@ -120,6 +120,14 @@ async function mission(device: GPUDevice, target: GPUTexture): Promise<Record<st
   const world = await renderer(device, () => target);
   const figure = new OffscreenCanvas(64, 96);
   figure.getContext('2d')!.drawImage(await cutOut(), 0, 0);
+  // A bay's end wall stands on the line where the passage's light takes over from the bay's.
+  const bay =
+    (x: number, z: number): Draw =>
+    (step) => {
+      world.begin({ x, y: 1.6, z, yaw: Math.PI + step * eighth(EYE_FOV), pitch: 0.2, fov: EYE_FOV }, false);
+      Wreck.ship(world, 7, [], true, []);
+      world.end();
+    };
   return {
     'the wreck, and a figure in it': (step) => {
       world.begin({ x: 0, y: 1.6, z: -46, yaw: step * eighth(EYE_FOV), pitch: 0, fov: EYE_FOV }, false);
@@ -127,6 +135,8 @@ async function mission(device: GPUDevice, target: GPUTexture): Promise<Record<st
       world.sprite(figure, 0.6, 0, -50, 1.2, 1.8);
       world.end();
     },
+    'the switchgear bay, back at the pumps': bay(2, 197),
+    'the archive, back at Quarantine': bay(3, 70),
   };
 }
 

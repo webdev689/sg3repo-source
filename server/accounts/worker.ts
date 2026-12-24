@@ -35,8 +35,8 @@ export class ForRooms extends WorkerEntrypoint<Env> {
     return save && dressed(this.env.DB, account, game, save);
   }
 
-  keepSave(account: string, game: string, body: string): Promise<boolean> {
-    return keepSave(this.env.DB, account, game, body, Date.now());
+  keepSave(account: string, game: string, body: string, first?: boolean): Promise<boolean> {
+    return keepSave(this.env.DB, account, game, body, Date.now(), first);
   }
 
   stay(copy: number, people: Present[], landed: string[]): Promise<string[]> {

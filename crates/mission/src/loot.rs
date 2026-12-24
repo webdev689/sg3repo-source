@@ -31,6 +31,8 @@ const MAX_RECEIPTS: usize = 24;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     Credits,
+    /// Found on missions alone, by hand, and never on a kill.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the missions that hold it are not in the game yet"))]
     Alloy,
     Medkit,
     /// Rounds for the fitted primary, taken straight into its reserve.

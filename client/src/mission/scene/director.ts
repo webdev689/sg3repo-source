@@ -7,8 +7,7 @@ import type { Step } from '../run.ts';
 import { wallInView } from '../wreck/bulkhead.ts';
 import { gold, ice, ink, rect, red, text } from './draw.ts';
 import { ctx, edge, g, near, outside, prefs, profile, readTag, run, touchMode } from './frame.ts';
-import { abs, angle, atan2, clamp, ease, hypot, lostTeam, sin, stampMask, stores } from './shared.ts';
-import { orbitalSlots } from './quickOrbitals.ts';
+import { abs, angle, atan2, clamp, ease, hypot, sin, stores } from './shared.ts';
 import { vesselName } from '../../platform/vesselName.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
@@ -85,27 +84,6 @@ export function rangeTicks() {
     text('+' + run.amount + '   TRAUMA KIT', 6, 12, 9, '#a2f8c4');
     ctx.restore();
   }
-  if (s === 'survivors' || s === 'breach') {
-    const taken = stampMask(profile.tags);
-    // The quick-call tab owns this corner while the west relay is online.
-    if (
-      (taken || s === 'survivors') &&
-      !orbitalSlots({ step: s, profile, ...(run.support && { support: run.support }) }).length
-    ) {
-      ctx.save();
-      ctx.translate(628 + edge.r, 12 + edge.t);
-      rect(0, 0, 126, 18, '#07111cd9');
-      text('TEAM  04', 11, 12, 8.7, ice);
-      for (let k = 0; k < 3; k++) {
-        const x = 70 + k * 16,
-          y = 5;
-        const active = !!(profile.tags & (1 << k));
-        rect(x, y, 10, 7, active ? '#a3eee2' : '#405061');
-        rect(x + 2, y + 2, 6, 3, active ? '#44a7aa' : '#111922');
-      }
-      ctx.restore();
-    }
-  }
   if (!(['breach', 'survivors', 'siege', 'vault'] as Step[]).includes(s)) return;
   // Focus context is hidden when the tag prompt or controls occupy the same row.
   if (readTag() || run.note || touchMode || run.aim > 0.5) return;
@@ -120,7 +98,7 @@ export function rangeTicks() {
     break;
   }
 }
-/** Channel 07 now appears beside the speaker. Keep the separate deck tag reader. */
+/** Where the debrief is held, along the top. Channel 07 appears beside the speaker. */
 export function receiver() {
   if (stageOf(run.step).screen !== 'debrief') return;
   const t = run.age,
@@ -136,16 +114,6 @@ export function receiver() {
   rect(x, y, width, 20, '#091420dc');
   for (let j = 0; j < 4; j++) rect(x + 7 + j * 3, y + 14 - j * 2, 2, 2 + j * 2, ice);
   text(label, x + 25, y + 14, 9.4, ice);
-  if (profile.tags) {
-    for (const member of lostTeam) {
-      const slot = member.id - 1;
-      const lit = (profile.tags & (1 << slot)) !== 0 && t >= 4.31 + slot * 0.125;
-      const row = y + 22 + slot * 15;
-      rect(x, row, width, 14, '#091420dc');
-      rect(x + 7, row + 4, 8, 6, lit ? (t < 4.74 + slot * 0.125 ? gold : ice) : '#344e51');
-      text(member.name, x + 25, row + 10, 9.4, lit ? ice : '#778a96');
-    }
-  }
   ctx.restore();
 }
 /** The meeting's camera `c`, drifting `t` seconds in. */

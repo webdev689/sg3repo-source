@@ -245,6 +245,7 @@ export async function runGame(
       commanders,
       askAccount: (ask) => desk?.ask(ask),
       rejoin: () => link.rejoin(),
+      settled: () => link.settled,
       arms: (skin) => void Arms.prepare(skin).catch((error: unknown) => platform.fault(error)),
     },
     heardPrefs ?? FIRST_PREFS,
@@ -539,9 +540,8 @@ export async function runGame(
           showing = { screenHidden: false, bridgeHidden: true };
         } else if ((painting || resized) && run && profile) {
           resized = false;
-          const player = { ...run.p, ...shell.facing() };
           const shown = paint({
-            run: { ...run, p: player, fx: sparks, dead: run.dead ? 1 : 0 } as unknown as Run,
+            run: { ...run, p: { ...run.p, ...shell.facing() }, fx: sparks, dead: run.dead ? 1 : 0 } as unknown as Run,
             profile,
             prefs: shell.prefs,
             ctx: layers.ctx,

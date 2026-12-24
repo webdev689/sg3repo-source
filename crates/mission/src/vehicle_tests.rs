@@ -95,7 +95,7 @@ fn a_hot_gun_locks_and_works_again_once_it_cools() {
         rounds += u32::from(car.fire(0.));
         assert!(rounds < 60);
     }
-    assert!((8..=16).contains(&rounds), "{rounds} rounds before it locked");
+    assert!((18..=24).contains(&rounds), "{rounds} rounds before it locked");
     assert!(!car.fire(0.));
     let mut ticks = 0;
     while car.turret.locked {

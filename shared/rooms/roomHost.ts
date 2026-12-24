@@ -35,8 +35,9 @@ export type SignIn = (ticket: string) => Promise<Signed | null>;
 export interface Saves {
   /** The file the commander saved last, its JSON, or null for none. */
   load(commander: Signed): Promise<string | null>;
-  /** Keeps a file the commander's run saved, its JSON: false where whoever keeps them refuses it for good. */
-  keep(commander: Signed, file: string): Promise<boolean>;
+  /** Keeps a file the commander's run saved, its JSON: false where whoever keeps them refuses it for good. Only the
+   *  `first` of a commander who had none may make one: any other whose file is gone is one the player deleted. */
+  keep(commander: Signed, file: string, first: boolean): Promise<boolean>;
 }
 
 /** What the host is given: its clock, how a ticket signs in, where files are kept, what to do once its room has
@@ -94,9 +95,9 @@ const KEEP_TRIES = 30;
  *  then, at once when its player leaves or joins again. */
 export const KEEP_APART_MS = 3000;
 
-/** An account's files not kept yet, the newest of each commander by its slot, and when none is left. */
+/** An account's files not kept yet, the newest of each commander by its slot, whose each is, and when none is left. */
 interface Keeping {
-  readonly files: Map<number, string>;
+  readonly files: Map<number, { readonly file: string; readonly held: Held }>;
   done: Promise<void>;
   /** Ends the wait between two keeps, and has no more of them. */
   hurry: () => void;
@@ -114,6 +115,8 @@ interface Held {
   received: number;
   player: number;
   commander: Signed;
+  /** Whether their commander has no file kept yet. */
+  first: boolean;
   stopWaiting: () => void;
 }
 
@@ -165,6 +168,7 @@ export class RoomHost {
     const held: Held = {
       network,
       bucket: new TokenBucket(clock.now()),
+      first: true,
       state: 'waiting',
       until: 0,
       received: 0,
@@ -254,6 +258,7 @@ export class RoomHost {
     held.until = this.hosting.clock.now() + (this.hosting.awayMs ?? Infinity);
     held.player = player;
     held.commander = signed;
+    held.first = saved === null;
     const welcome = this.call(() => this.door.welcome(player));
     if (welcome === undefined) return;
     send(socket, welcome);
@@ -335,11 +340,11 @@ export class RoomHost {
     if (file === undefined || file === null) return;
     const { account, slot } = held.commander;
     const waiting = this.keeping.get(account);
-    if (waiting) return void waiting.files.set(slot, file);
+    if (waiting) return void waiting.files.set(slot, { file, held });
     // Handed over now, before anything is awaited: a player let go has their socket closed straight after, and a room
     // alone keeps over that socket's port.
     const keeping: Keeping = {
-      files: new Map([[slot, file]]),
+      files: new Map([[slot, { file, held }]]),
       done: Promise.resolve(),
       hurry: () => (keeping.hurried = true),
       hurried: false,
@@ -354,10 +359,11 @@ export class RoomHost {
     const { files } = keeping;
     let tries = 0;
     for (let next = files.entries().next().value; next; next = files.entries().next().value) {
-      const [slot, file] = next;
+      const [slot, saved] = next;
+      const { file, held } = saved;
       try {
-        if (!(await this.hosting.saves.keep({ account, slot }, file)))
-          console.error("The player's file was refused, and is not kept.");
+        if (await this.hosting.saves.keep({ account, slot }, file, held.first)) held.first = false;
+        else console.error("The player's file was refused, and is not kept.");
       } catch (error) {
         if (tries++ === 0) console.error("The room could not keep the player's file, and tries again:", error);
         if (tries < KEEP_TRIES) {
@@ -368,7 +374,7 @@ export class RoomHost {
         console.error("The player's file could not be kept, and is let go.");
       }
       tries = 0;
-      if (files.get(slot) === file) files.delete(slot);
+      if (files.get(slot) === saved) files.delete(slot);
       await this.apart(keeping);
     }
     this.keeping.delete(account);
