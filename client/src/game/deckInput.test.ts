@@ -42,7 +42,7 @@ function deck() {
   return { shell, actions };
 }
 
-function trip(view = VIEW) {
+function trip(view = VIEW, vessel = { berth: 'Raum' }) {
   const { shell, said, asked } = shellAt('orbit', { profile: fileOf({ cleared: true, save: 'orbit' }) });
   let transfers = 0;
   let pad: ReturnType<typeof padOf> | null = null;
@@ -58,7 +58,7 @@ function trip(view = VIEW) {
       },
     },
   } as unknown as Platform;
-  const home = new HomeRoute(platform, () => Promise.resolve({ canBoard: () => true, draw() {} }));
+  const home = new HomeRoute(platform, () => Promise.resolve({ canBoard: () => true, draw() {} }), vessel);
   const step = (dt: number, ...events: InputEvent[]) => {
     if (home.active) home.step(shell, dt, events);
     else {
@@ -142,6 +142,21 @@ test("joining a friend's city from the menu closes it and goes down as soon as t
   home.stop(shell);
   step(0);
   assert.deepEqual([home.active, transfers()], [false, 1]);
+});
+
+test('Sol Court is reached only while the vessel is at Raum', () => {
+  const vessel = { berth: 'Kestrel' };
+  const { home, shell, step, transfers } = trip(VIEW, vessel);
+  assert.equal(home.canVisit(shell), false);
+  step(8, key('N'));
+  step(8);
+  assert.deepEqual([home.active, transfers()], [false, 0]);
+  step(0, key('N', false));
+  vessel.berth = 'Raum';
+  assert.equal(home.canVisit(shell), true);
+  step(8, key('N'));
+  step(8);
+  assert.deepEqual([home.active, transfers()], [true, 1]);
 });
 
 test('a friend cannot be joined before the ship is the commander’s own', () => {

@@ -11,3 +11,7 @@ export function vesselAccess(run: Pick<MissionState, 'step' | 'profile'>) {
 /** The commander's run, while they stand on the deck of a vessel in service. */
 export const commandDeck = <T extends MissionState>(run: T | null | undefined) =>
   run && !run.dead && vesselAccess(run) === 'command' ? run : null;
+
+/** Whether the commander can go down to Sol Court, which is on Raum, from the deck of a vessel at `planet`. */
+export const courtAccess = (run: Pick<MissionState, 'step' | 'profile'>, planet: string) =>
+  vesselAccess(run) === 'command' && planet === 'Raum';

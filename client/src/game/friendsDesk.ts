@@ -119,7 +119,7 @@ export class FriendsDesk {
     let refused: string | null = null;
     if (action !== 'join') refused = await this.link.ask(action, name).catch(accountsFailed);
     else if (this.out.canVisit()) this.out.visit(name);
-    else refused = 'Board your vessel first.';
+    else refused = 'Board your vessel at Raum first.';
     // The tab hears how things stand now before it says the ask is done.
     if (this.open) this.frame('open', null);
     this.out.menus({ kind: 'socialAnswer', ask, refused });

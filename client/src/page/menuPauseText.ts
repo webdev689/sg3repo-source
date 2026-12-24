@@ -144,7 +144,7 @@ function pauseControls(run: Paused): string {
           : deck
             ? [
                 ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
-                ['Return to Sol Court', 'Hold N', 'Hold Y', 'Hold Sol Court'],
+                ['Sol Court, at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],
               ]
             : [
                 ['Wrist map', 'M', 'View', 'Wrist map'],

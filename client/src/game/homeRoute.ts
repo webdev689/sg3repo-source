@@ -8,7 +8,7 @@ import type { Choice } from '../platform/messages.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Profile } from '../mission/run.ts';
-import { vesselAccess } from './vesselAccess.ts';
+import { courtAccess } from './vesselAccess.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
 import { directoryAnnouncement, inside, landingAnnouncement } from './courtDirectory.ts';
@@ -31,6 +31,7 @@ interface Arrival {
 
 export class HomeRoute {
   private readonly platform: Platform;
+  private readonly vessel: { readonly berth: string };
   private readonly load: () => Promise<Arrival>;
   private readonly hear = (voice: string) => this.platform.sound.score({ kind: 'fx', voice, pan: 0 });
   private readonly input = new HomeInput(this.hear);
@@ -94,8 +95,8 @@ export class HomeRoute {
     });
   }
 
-  constructor(platform: Platform, load: () => Promise<Arrival>) {
-    this.platform = platform;
+  constructor(platform: Platform, load: () => Promise<Arrival>, vessel = { berth: 'Raum' }) {
+    [this.platform, this.vessel] = [platform, vessel];
     this.speech = new CourtSpeech((command) => platform.sound.score(command));
     this.load = load;
   }
@@ -127,11 +128,11 @@ export class HomeRoute {
     return this.active && this.scene ? courtRoster(alias, this.scene.presence) : null;
   }
 
-  /** Whether the commander can go to a friend's city: from the bridge, as by holding its key, or from the city. */
+  /** Whether the commander can go to a friend's city: from the bridge at Raum, as by its key, or from the city. */
   canVisit(shell: Shell): boolean {
     if (this.active) return this.free && !!this.scene?.presence;
     const run = shell.run;
-    return !!run && stageOf(run.step).screen === 'hub' && !run.dead && vesselAccess(run) === 'command';
+    return !!run && !run.dead && courtAccess(run, this.vessel.berth);
   }
 
   /** From the bridge, closes the menu and goes down; in the city already, only its link moves. */
@@ -377,7 +378,7 @@ export class HomeRoute {
             board: () => {
               closing = true;
               if (this.source === 'meeting') this.boarding = 'requested';
-              this.platform.menus({ kind: 'announce', text: 'Transmitting to your vessel in orbit above Raum.' });
+              this.platform.menus({ kind: 'announce', text: 'Transmitting to your vessel.' });
             },
           }),
         mute: () => shell.action('u'),
@@ -489,7 +490,7 @@ export class HomeRoute {
     }
     const mode = this.deckMode(shell);
     const { strip, hit } = deckControls(screen, mode, view);
-    const land = vesselAccess(shell.run!) === 'command';
+    const land = courtAccess(shell.run!, this.vessel.berth);
     this.deckHold.frame(elapsed, land, (x, y) => inside(hit, x, y));
     let interrupted = !!(pad?.pressed[9] || pad?.pressed[8] || pad?.pressed[0]);
     const rest = events.filter((event) => {
@@ -535,10 +536,9 @@ export class HomeRoute {
   ): void {
     const run = shell.run;
     if (!run || !this.onDeck(shell)) return;
-    const hold =
-      vesselAccess(run) === 'command'
-        ? { key: this.deckHold.binding(shell.touchMode, shell.padMode), progress: this.deckHold.progress }
-        : null;
+    const hold = courtAccess(run, this.vessel.berth)
+      ? { key: this.deckHold.binding(shell.touchMode, shell.padMode), progress: this.deckHold.progress }
+      : null;
     vesselHud(
       ctx,
       screen,

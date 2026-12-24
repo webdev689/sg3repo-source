@@ -172,7 +172,7 @@ export async function runGame(
   addEventListener('online', () => [link, court, company].forEach((room) => room?.networkBack()));
   const warp = new Warp();
   const operations = new Operations(platform, ARMORY, () => !company?.guest);
-  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court, stamps));
+  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court, stamps), warp);
   let portraitAt = '';
   let actorRequest = 0;
   const shell = new Shell(

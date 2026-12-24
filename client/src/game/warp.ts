@@ -27,6 +27,11 @@ export class Warp {
     return this.age < SECONDS;
   }
 
+  /** The planet the vessel underfoot is at, and none on the way between two. */
+  get berth(): string {
+    return this.active ? '' : this.planet;
+  }
+
   private get part(): number {
     const t = Math.min(1, this.age / SECONDS);
     return t * t * (3 - 2 * t);

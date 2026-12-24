@@ -27,8 +27,8 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
   declines. A guest is told to name their account in Settings first ([[Accounts]]).
 - **A Company** starts with an invite and has a leader, who alone invites, takes members out and hands the lead on. Its
   members board the leader's vessel ([[The Shared Vessel]]).
-- **Join game** on a friend's card goes to their city: from the bridge the commander goes down to it, and from another
-  copy they move across. A full one is said to be full.
+- **Join game** on a friend's card goes to their city: from the bridge at Raum the commander goes down to it, and from
+  another copy they move across. A full one is said to be full.
 - **While they play**, a card under the compass says who has asked something of them, once, and never over a screen that
   is still covered.
 

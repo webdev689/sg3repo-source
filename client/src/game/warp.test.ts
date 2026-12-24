@@ -6,7 +6,7 @@ test('a vessel that moves streaks from the planet it leaves to the one it comes 
   const warp = new Warp();
   assert.equal(warp.frame('', 'Raum', 0, false), false, 'seen first, it is where it is');
   assert.equal(warp.frame('', 'Kestrel', 0.02, false), true);
-  assert.deepEqual([warp.active, warp.outside, warp.streaks], [true, 'Raum', 0]);
+  assert.deepEqual([warp.active, warp.outside, warp.berth, warp.streaks], [true, 'Raum', '', 0]);
   let changed = 0;
   for (let i = 0; i < 400 && warp.active; i++) {
     const before = warp.outside;
@@ -16,7 +16,7 @@ test('a vessel that moves streaks from the planet it leaves to the one it comes 
       assert.equal(warp.streaks, 1, 'nothing outside shows as the planet changes');
     }
   }
-  assert.deepEqual([changed, warp.active, warp.outside, warp.streaks], [1, false, 'Kestrel', 0]);
+  assert.deepEqual([changed, warp.active, warp.berth, warp.streaks], [1, false, 'Kestrel', 0]);
 });
 
 test('boarding another vessel, coming back on deck and a steady view have no streaks', () => {

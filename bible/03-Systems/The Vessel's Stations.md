@@ -52,6 +52,7 @@ What the commander can walk up to and use on their vessel's deck
   list of the map's 36 planets, and write the file.
 - `game/warp.ts` only follows the planet it is told, so a member aboard sees the leader's warp too: 3.65 seconds of
   streaks in the windows (`gpu/bridgeSky.ts`), under which the planet outside changes. A steady view has no streaks.
+- Sol Court is reached only from Raum, and from nowhere on the way ([[Sol Court Is Reached Only From Raum]]).
 - No other vessel is seen on the way, and those round the new planet are asked for on arrival ([[The Shared Orbit]]).
 
 ## The registry in orbit
