@@ -52,7 +52,7 @@ What the commander can walk up to and use on their vessel's deck
 
 - Standing on any of the four is enough, whichever way the commander looks. With no landing site set, the prompt says
   so, and the compass points at the galaxy table. Once one is set the compass points at the nearest pad, and E,
-  controller A or a tap on the prompt goes down.
+  controller A or a tap on the prompt opens the briefing, from which the squad goes down ([[Operations]]).
 - What a mission is played with loads as the first site is set, so a player who never goes on one does without it. Where
   it does not load, the pad says so and offers to try again.
 - The way down and the way back are the scan of the trip to Sol Court (`missionRoute.ts`). The old view stays until the

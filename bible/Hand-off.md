@@ -73,10 +73,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and what it left is under that note's Limits.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
-- **Operations' first mission, to hold a place, is in the game** ([[Operations]]), from the galaxy map and a transmat
-  pad: 31 planets, eight formations, towns and a walled city of five wards, all from a seed, with walls and ground that
-  break.
-  `npm run survey` opens it, and plays one mission there as a prototype.
+- **Operations' two missions are in the game** ([[Operations]]), on 31 planets, all from a seed: three jobs in open
+  country, and a walled place to hold. A vessel warps to a planet, a landing site is set on its globe, and a transmat
+  pad opens the briefing: the mission, five difficulties, a map with every guarded place on it to land by, and the
+  squad's pads. `npm run survey` opens the land alone.
 
 ## Next
 
@@ -112,23 +112,14 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[A Mission Is 800 m Across]]), smaller ones are inside a built place about 200 m across
   ([[Smaller Missions Are Contained to a Built Place]]), and mountains are shut
   ([[Mountains Cannot Be Climbed or Landed On]]). The first smaller mission is to hold a place
-  ([[The First Smaller Mission Is to Hold a Place]]). Squads go down by the vessel's transmat pads, and Conquest may be
-  taken from for the rest, but not all of it ([[Soldiers Go Down by the Vessel's Transmat Pads]]). What comes before
-  the transmat takes after Helldivers 2 in Stargrim's own style
-  ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]), and so do choosing where to land and how
-  enemies are placed and come ([[Drop Points and Enemy Spawns Follow Helldivers 2]]; not built). The survey's page has
-  the screens and plays a prototype of each mission, on small rules of its own.
-- **Build Operations' missions in the game** ([[Operations Are Built in the Game Itself Now]]). Done: the shared rules
-  stand on a mission's own ground, the hold is a mission in those rules, the page plays it at `?operation=hold`
-  ([[Operations]]), and it can be on any of the 31 planets with ground, at any of the galaxy map's 164 places there
-  ([[Every Planet With Ground Can Be Landed On]]). A landing site is set on the planet itself
-  ([[Landing Sites Are Picked on the Planet, Not From a List]]) once the vessel has warped there
-  ([[A Vessel Warps to a Planet Before It Can Be Used]]), and a transmat pad goes down to it
-  ([[The Vessel's Stations]]). Next, in this order: the squad screen on the player's own roster and Company, with the
-  ready-up and the difficulty; the mission in the open; then the room. The survey's own hold and deployment screens
-  (`tools/survey/hold.ts`, `deployment.ts` and what only they use) go as that squad screen comes in. Then ask how the
-  hold feels to play, what is held, the jobs in the open, the enemies, the names and what a mission on a gas giant is
-  ([[Operations' Names and Mission Types]]). The planets' weather has no sound yet.
+  ([[The First Smaller Mission Is to Hold a Place]]). Squads go down by the vessel's transmat pads
+  ([[Soldiers Go Down by the Vessel's Transmat Pads]]). Readying, landing and the enemies follow Helldivers 2
+  ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],
+  [[Drop Points and Enemy Spawns Follow Helldivers 2]]), where Claude's calls stand until the owner changes them. Still
+  the owner's: the jobs, who holds which planet, what a mission lets a soldier keep, the names, and what a mission on a
+  gas giant is ([[Operations' Names and Mission Types]]).
+- **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]), in this order: soldiers of the
+  player's own roster on the other three pads, then a Company in one room. The planets' weather has no sound yet.
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`
   still ask that way ([[Running the Checks]]).

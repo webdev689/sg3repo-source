@@ -10,10 +10,16 @@ The owner, once a vessel could warp to a planet and a landing site be set on it:
 > "Also for planet based missions. When you're selecting a drop point, I want to ensure we treat this like helldivers 2
 > treats their enemy spawns and such. Really research"
 
+Claude brought back what follows, and asked whether the map should mark every guarded place or only the big bases, as
+Helldivers 2 does:
+
+> "Take autonomy, be as detailed as possible and make the best decisions. Push this to its limit"
+
 ## What it settles
 
 - On a mission on a planet, where the squad lands is chosen against enemies already on the map, as in Helldivers 2.
 - Enemies are placed, and come, the way they do there.
+- The rest of how it works was handed to Claude, whose calls are below.
 
 ## How Helldivers 2 does it
 
@@ -36,18 +42,35 @@ measured by eye on nine of its published maps, and the patrols' come from one pl
 
 ## What Stargrim's own ground allows
 
-Checked on all 164 landing sites with the prototype's plan ([[Operations]]):
+Checked on all 164 landing sites ([[Operations]]):
 
 - 156 have room for four bases or more at those distances.
 - On a typical one, a little over half of the circle is ground a soldier can stand on; the rest is mostly mountainside.
-  Moving the circle to the most open part of the site brings that to about two thirds.
+  Moving the circle to the most open part of the site brings that to about two thirds, which the game now does.
+
+## Claude's calls
+
+Each is in the game ([[Operations]]), and the owner's to change.
+
+| What | Call | Why |
+| --- | --- | --- |
+| The map | It marks every guarded place, a guard post fainter than a camp | Ground that looks clear and is not is what Helldivers 2's players complain of most |
+| Patrols | They are not on it, and the map says so | They walk, so a mark would be wrong a moment later |
+| Reading a landing | Under the map: whether guards see it, would hear shots from it, or are too far for either | The three are the rules' own ranges, so it is never a guess |
+| A spot that cannot be landed on | The squad comes down at the nearest that can, and the map says why and how far | No press is refused without a reason |
+| Landing on a camp | Allowed, with a warning, and it earns nothing | A pad breaks nothing where it sets down |
+| The wrist's map | Every camp, and who walks only within 60 m, and whoever is calling for help | It keeps a reason to look up |
+| Camps | One to three nests each, that hatch more only while the camp hunts. The Lattice's creatures hold them | They are the creatures that can already cross open ground |
+| Medpatches | Three to each soldier, filled again by supplies | A soldier alone has no one to be revived by |
+| Difficulty | It changes the guards, camps, patrols, calls for help, ranks and the wait for the way out | The [[Game Design]] gives numbers for the last alone |
+| What stands in the open | All of it is solid but the plants | Cover that is drawn has to be cover |
+| A site's mission | The same all day for everyone, until it is won | A plan made on the map still holds after a loss |
+| What a soldier brings back | Nothing is kept yet | The owner has not said what a mission pays |
 
 ## Not settled
 
-- Whether the map marks every guarded place or only the bases.
-- What landing close to a base earns. In Helldivers 2 the pod breaks what it lands on; a transmat pad does not
-  ([[Soldiers Go Down by the Vessel's Transmat Pads]]).
-- Which enemies hold a planet, and what their bases are.
+- Which enemies hold which planet, and what their camps are.
+- What a mission lets a soldier keep.
 
 Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]], [[A Mission Is 800 m Across]],
 [[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],

@@ -91,6 +91,8 @@ reserve; with a full reserve it stays where it lies. A mission sets its own chan
 | Bulwark | Boss | its organs' own | [[The Hollow Orbit's Parts]] |
 
 - Three bite or strike at once, two in the story.
+- **On a mission in open country** they hold camps, walk in patrols and can call for more ([[Operations]]). A nest there
+  is a foe that never moves: it stops bodies, takes rounds, frags and strikes, and hatches more while its camp hunts.
 - Hits inside one charge stun a Flicker: 3 for a Minor, 5 for a Major, 12 for a Miniboss.
 - The Miniboss Flicker stands a quarter taller. Under 35% of its health it aims in three quarters of the time and shifts
   more often.

@@ -29,14 +29,13 @@ soldier in a full squad. Asked whether soldiers should go down by those instead 
 
 ## Claude's calls
 
-Each is the owner's to change. The first is in the game, on the pads themselves; the others are in the prototype only.
+Each is in the game, and the owner's to change.
 
 | What | Call | Why |
 | --- | --- | --- |
 | The trip down and back | The game's own transmat scan | It is what a commander already sees between Sol Court and the vessel |
-| Where missions are picked | A world, one of its regions, then its open zone or its objective, in Conquest's words | It is the order Conquest and the [[Game Design]] both use |
-| Which is which | An open zone is the 800 m mission, an objective the 200 m one | Five of Conquest's eight objectives already read as holding a place |
-| Left out for now | Who holds a region | Nothing in the prototype would answer to it |
+| Where missions are picked | A planet, one of its regions, then open country or a walled place | It is the order Conquest and the [[Game Design]] both use |
+| Left out for now | Who holds a region | Nothing in a mission would answer to it |
 
 The screens before the trip were made again after this:
 [[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]].

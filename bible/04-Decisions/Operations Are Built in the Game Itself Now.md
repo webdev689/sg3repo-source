@@ -22,7 +22,7 @@ prototype on the game's own systems next.
 | The shared rules learn to stand on any mission's ground first | Every other system asks them for its floors and walls |
 | The hold is the first mission built this way | It is the one the owner chose to try first |
 | One player to begin with, then a Company of up to four | Players in one room do not see each other yet |
-| The prototype's page stays until the game shows the same | It is the one place to look at a region today |
+| The prototype's mission mode is gone from the survey's page | The game plays both missions, so its page only shows the land |
 
 ## Not settled
 
