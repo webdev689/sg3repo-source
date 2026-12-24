@@ -24,13 +24,10 @@ export function echoes(g: G, run: Run, steady: boolean) {
     age = steady ? 0 : t,
   ) => {
     const frame = Hostiles.frame(kind, pose, age, 1, dir);
+    g.cast(frame, x, y - h * Hostiles.foot[kind], v, h * Hostiles.aspect[kind], h);
     g.sprite(frame, x, y - h * Hostiles.foot[kind], v, h * Hostiles.aspect[kind], h);
   };
-  if (z < 406 && Math.abs(g.cam.z - 384) < 17) {
-    // An injured silhouette slips under the far table as the pilot comes round the bend.
-    const p = steady ? 1 : ease((391 - z) / 6);
-    draw('husk', 'death', -19.6, 1.64, 385.8 - p * 0.87, 1.68, 2, 0.62 + p * 0.84);
-  }
+  if (Math.abs(g.cam.z - 384) < 17) patient(g, steady ? 0 : t);
   if (z <= 249 && z > 235 && Math.abs(g.cam.z - 238) < 16) {
     const p = steady ? 1 : ease((244 - z) / 4.5);
     // The crossing follows progress down the corridor. Hold the current step
@@ -56,6 +53,20 @@ export function echoes(g: G, run: Run, steady: boolean) {
     const p = (15.4 - z) / 6.8;
     draw('skitter', 'walk', -20.6 + p * 11.4, 8.36, 2.7, 1.24, facing(1, 0, g.cam.yaw), p * 1.6);
   }
+}
+
+/** The body left on Triage's far table, its head on the pillow. It lies along the table wherever the pilot looks from,
+ *  and the blood its picture shows in front of it lies flat on the top. */
+function patient(g: G, t: number) {
+  const body = Hostiles.frame('fallen', 'idle', t);
+  const [x, y, z, scale] = [-19.72, 2.672, 385.58, 1.5 / 54];
+  // Columns of the picture that the table is long enough for, the row the body rests on, and the last row.
+  const [feet, end, rest, last] = [17, 92, 45, 54];
+  const at = (column: number, out: number, up: number): Point => [x + out, y + up, z + (52 - column) * scale];
+  const high = rest * scale;
+  const part = (top: number, bottom: number) => [feet / 104, top / last, end / 104, bottom / last] as const;
+  g.tile(body, at(feet, 0, high), at(end, 0, high), at(end, 0, 0), at(feet, 0, 0), part(0, rest));
+  g.tile(body, at(feet, 0, 0), at(end, 0, 0), at(end, 0.5, 0), at(feet, 0.5, 0), part(rest, last));
 }
 
 /** Two coals behind the broken grille in Triage. They open as the pilot comes on, and go out before the pilot is

@@ -59,16 +59,17 @@ function movement(run: StripState, file: File) {
   return file.boostPack && boostState(run) === 'armed' ? 'BOOST' : '';
 }
 
-// A pack on the back or already in flight leaves room only for a quick cut.
-export function canDraw(file: File, support: StripState['support']) {
-  return !file.boostPack && support?.flight?.slot !== 4;
+/** The blade's own keys belong on the strip: a soldier in the field whose hands are not on someone. */
+function bladeCarried(run: BladeState) {
+  const stage = stageOf(run.step);
+  return !!run.gun && stage.screen !== 'hub' && stage.play && !rescueStep(run);
 }
 
+/** Whether a press of them works now. */
 export function bladeAvailable(run: BladeState) {
-  if (!run.gun || stageOf(run.step).screen === 'hub' || !stageOf(run.step).play) return false;
   const kind = run.p.motion?.kind;
   return (
-    !rescueStep(run) &&
+    bladeCarried(run) &&
     (run.action === 'idle' || run.action === 'fire') &&
     kind !== 'climb' &&
     kind !== 'mantle' &&
@@ -83,9 +84,16 @@ export function strikeLabel(run: BladeState) {
 }
 
 /** Sol Court and combat lay out, draw and hit-test the same command cells. */
-export function fieldCell(key: string, label: string, tint: string) {
+export function fieldCell(key: string, label: string, tint: string, off = false) {
   const cap = key ? Math.max(16, key.length * 6 + 6) : 0;
-  return { key, label, tint, cap, width: cap + label.length * 6 + (key ? 18 : 26) };
+  return {
+    key,
+    label,
+    tint: off ? C.blue : tint,
+    ink: off ? C.blue : C.ice,
+    cap,
+    width: cap + label.length * 6 + (key ? 18 : 26),
+  };
 }
 type FieldCell = ReturnType<typeof fieldCell>;
 export function stripWidth(cells: readonly FieldCell[]) {
@@ -111,14 +119,14 @@ export function drawFieldStrip(p: Painter, strip: { cells: readonly FieldCell[];
   bevel(0, 0, strip.width, strip.height, 5, C.ink, C.glass, true);
   let x = 3;
   for (const cell of strip.cells) {
-    const { key, label, cap, width, tint } = cell;
+    const { key, label, cap, width, tint, ink } = cell;
     if (x > 3) box(x, mid - 6, 1, 12, C.steel);
     if (key) {
       const k = x + 7;
       bevel(k, mid - 7, cap, 14, 2, '#131d2a', tint);
       box(k + 2, mid + 5, cap - 4, 1, '#18223657');
       text(key, k + cap / 2, mid - 4, C.night, 1, 0.5);
-      text(label, k + cap + 5, mid - 4, C.ice);
+      text(label, k + cap + 5, mid - 4, ink);
     } else text(label, x + width / 2, mid - 4, tint, 1, 0.5);
     x += width;
   }
@@ -129,17 +137,19 @@ export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, or
   const pad = mode === 'pad',
     touch = mode === 'touch';
   const cells: (FieldCell & { target: Target })[] = [];
-  const add = (key: string, label: string, tint: string, target: Target = null) => {
-    cells.push({ ...fieldCell(key, label, tint), target });
+  const add = (key: string, label: string, tint: string, target: Target = null, off = false) => {
+    cells.push({ ...fieldCell(key, label, tint, off), target });
   };
-  if (!orbitalsOpen && bladeAvailable(run)) {
+  if (!orbitalsOpen && bladeCarried(run)) {
+    // A reload, a throw or a climb dims them where they are: they never leave and come back under a finger.
+    const off = !bladeAvailable(run);
     const toggle = touch ? '' : pad ? 'HOLD B' : 'Z';
     if (run.blade?.drawn) {
-      add(touch ? '' : 'B', strikeLabel(run), C.gold, 'b');
-      add(toggle, 'SHEATHE', C.gold, 'z');
+      add(touch ? '' : 'B', strikeLabel(run), C.gold, 'b', off);
+      add(toggle, 'SHEATHE', C.gold, 'z', off);
     } else {
-      add(touch ? '' : 'B', 'QUICK CUT', C.gold, 'b');
-      if (canDraw(file, run.support)) add(toggle, 'DRAW BLADE', C.gold, 'z');
+      add(touch ? '' : 'B', 'QUICK CUT', C.gold, 'b', off);
+      add(toggle, 'DRAW BLADE', C.gold, 'z', off);
     }
   }
   if (touch) add('', 'WRIST MAP', C.teal, 'm');

@@ -3,6 +3,7 @@ type: system
 status: live
 code:
   - crates/mission/src/rank.rs
+  - crates/mission/src/loot/roll.rs
   - crates/mission/src/faction.rs
   - crates/mission/src/faction/swing.rs
   - crates/mission/src/faction/deployment.rs
@@ -45,6 +46,10 @@ A rank scales a type from its Minor (`rank.rs`). The types come only in the rank
 
 A bar shows over an enemy within 6° of the sight, or hit in the last 6 seconds, up to 60 m and never through a wall.
 A Lesser drops nothing. A Major, Elite or Miniboss drops twice the credits.
+
+In the intro, a kill that would drop nothing leaves an ammo case 8 times in 100, so about one Light soldier in 22 and
+one Heavy in 57 does ([[Enemies in the Intro Rarely Drop Ammo]]). Walking over it adds a quarter of the primary's full
+reserve; with a full reserve it stays where it lies. A mission sets its own chance (`ammo_drops` in `stage.rs`).
 
 ### Soldiers
 

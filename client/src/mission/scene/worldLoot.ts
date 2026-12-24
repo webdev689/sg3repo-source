@@ -48,7 +48,8 @@ type Pose = ReturnType<typeof lootPose>;
 const trim = '#829099',
   iron = '#394958',
   black = '#151e27',
-  chalk = '#ede6ce';
+  chalk = '#ede6ce',
+  olive = '#4a5128';
 const sides = [-1, 1] as const;
 const octagon = Array.from({ length: 9 }, (_, i) => {
   const a = ((i + 0.5) * pi) / 4;
@@ -148,10 +149,29 @@ function hardware(g: G, pose: Pose, drop: FieldDrop, color: string, detail: bool
       }
       break;
     }
+    case 'ammo': {
+      // The Ammo Crate as its icon paints it: an olive case, a gunmetal frame, and three rounds between two latches.
+      box(0, 8, 0, 33, 13, 17, olive);
+      box(0, 1.4, 0, 36, 2.8, 19, iron);
+      box(0, 15, 0, 36, 3, 19, trim);
+      for (const side of sides) {
+        const d = side * 8.7;
+        for (const u of [-4.5, 0, 4.5]) {
+          mark(u - 1.4, 3.8, d, 2.8, 6, color);
+          g.tri(at(u - 1.4, 9.8, d), at(u + 1.4, 9.8, d), at(u, 12.4, d), color);
+        }
+        if (!detail) continue;
+        for (const latch of sides) {
+          box(latch * 11.8, 11.2, side * 8.9, 4.4, 7.4, 1.8, iron);
+          box(latch * 11.8, 8.8, side * 9.3, 2.4, 1.8, 1.8, color);
+        }
+      }
+      break;
+    }
   }
 }
 
-const ridge = { credits: 0.29, alloy: 0.17, medkit: 0.28 };
+const ridge = { credits: 0.29, alloy: 0.17, medkit: 0.28, ammo: 0.17 };
 // Below ten pixels across, keep the metal, silhouette and band without
 // sampling subpixel buckles or engraving. These shapes still have depth.
 function distant(g: G, pose: Pose, drop: FieldDrop, color: string) {
@@ -170,6 +190,10 @@ function distant(g: G, pose: Pose, drop: FieldDrop, color: string) {
     case 'medkit':
       g.box(x, y + 0.135, z, 0.36, 0.27, 0.08, '#426059', yaw);
       g.box(x, y + 0.264, z, 0.36, 0.032, 0.085, color, yaw);
+      break;
+    case 'ammo':
+      g.box(x, y + 0.07, z, 0.35, 0.14, 0.18, olive, yaw);
+      g.box(x, y + 0.15, z, 0.36, 0.03, 0.19, color, yaw);
       break;
   }
 }

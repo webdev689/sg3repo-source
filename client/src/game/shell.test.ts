@@ -163,6 +163,43 @@ test('Escape pauses at once, lets the pointer go and opens the pause menu; Escap
   assert.equal(shell.paused, true, 'the run took the pause');
 });
 
+test('a screen shut over play hands the pointer back to the view, with no press, for the mouse alone', () => {
+  const { shell, asked, clear } = shellAt('search');
+  const free = () => hear(shell, [{ kind: 'lock', held: false }], VIEW);
+  const shut = (open: () => void, close: () => void) => {
+    hear(shell, [{ kind: 'lock', held: true }], VIEW);
+    open();
+    assert.equal(asked.at(-1), 'lock false', 'let go for the screen');
+    free();
+    clear();
+    close();
+    return asked.filter((ask) => ask.startsWith('lock'));
+  };
+  const pause = () => shell.action('p');
+  assert.deepEqual(shut(pause, pause), ['lock true'], 'a key');
+  assert.deepEqual(
+    shut(pause, () => shell.choose({ kind: 'resume' })),
+    ['lock true'],
+    'the button',
+  );
+  const wrist = () => shell.action('m');
+  assert.deepEqual(shut(wrist, wrist), ['lock true'], 'the wrist lowered');
+  shell.wrist.reset();
+  const byPad = () => {
+    shell.padMode = true;
+    pause();
+  };
+  assert.deepEqual(shut(pause, byPad), [], 'a pad needs no pointer');
+  const byTouch = () => {
+    shell.choose({ kind: 'pointer', touch: true });
+    shell.choose({ kind: 'resume' });
+  };
+  assert.deepEqual(shut(pause, byTouch), [], 'nor a finger');
+  shell.choose({ kind: 'pointer', touch: false });
+  const title = () => shell.stepped(runAt('title'), [{ kind: 'scene', step: 'title', prev: 'search' }]);
+  assert(!shut(pause, title).includes('lock true'), 'the title keeps it free');
+});
+
 test('field pause cannot edit an unrevealed commander, commission early or replace the deployed soldier', () => {
   const intro = { seed: 742, vessel: '', livery: 0, commander: false };
   const profile = fileOf({ intro });
@@ -266,9 +303,10 @@ const healthy = { ...runAt('pad').p, hp: 100 };
 
 test('wounded in the field, F, D-pad left and the slot raise a Medpatch, which the room picks', () => {
   const field = { credits: 2, alloy: 0, plate: [], medkit: [1, 0, 2, 0, 0] };
-  for (const context of [undefined, 'deployment'] as const) {
+  const still = { action: 'idle', p: 0, linkIn: false, linkOut: false, connected: false } as const;
+  for (const more of [{}, { context: 'deployment' }, { blade: { ...still, drawn: true, ready: true } }] as const) {
     const { shell } = shellAt('pad', {
-      ...(context && { context }),
+      ...more,
       profile: fileOf({ haul: { bank: field, field } }),
     });
     painted(shell);
@@ -592,7 +630,7 @@ test('only the commissioning form previews hull colors and commits a single vali
 test('a vessel in service is renamed and painted from its deck, or left as it was', () => {
   const intro = { seed: 742, vessel: 'Night Watch', livery: 5, commander: true };
   const profile = fileOf({ intro, cleared: true, save: 'orbit', pledge: 'Dorset' });
-  const { shell } = shellAt('orbit', { profile });
+  const { shell, asked } = shellAt('orbit', { profile });
   shell.choose({ kind: 'commission', name: 'Early', livery: 1 });
   assert.deepEqual([shell.take(), shell.registry.age], [{}, undefined], 'the deck alone takes no registry');
   shell.registry.open();
@@ -601,6 +639,7 @@ test('a vessel in service is renamed and painted from its deck, or left as it wa
   shell.choose({ kind: 'livery', vessel: 'Far Meridian', livery: 30 });
   assert.deepEqual(shell.profile?.intro, { ...intro, vessel: 'Far Meridian', livery: 30 });
   shell.choose({ kind: 'resume' });
+  assert.equal(asked.at(-1), 'lock true', 'the pointer is the deck’s again');
   assert.deepEqual([shell.route, shell.registry.age, shell.profile?.intro], ['', undefined, intro]);
   assert.deepEqual(shell.take(), {});
   shell.registry.open();

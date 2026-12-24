@@ -1,3 +1,4 @@
+import { ACTOR_SHADOW_FORMAT, actorDepth, actorSampler } from './actorShadow.ts';
 import { refreshDisplays, type CounterArt } from './marketSigns.ts';
 import { courtSight } from './courtSight.ts';
 import { COURT_LIMIT, courtLayers, courtTan, type CourtFigure } from './courtFigures.ts';
@@ -127,7 +128,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       depthStencil: { ...depth, depthWriteEnabled: !blend },
       multisample: { count: SAMPLES },
     });
-  const [art, sky, finish, opaque, alpha, add, sun, crowd, mipmaps] = await Promise.all([
+  const [art, sky, finish, opaque, alpha, add, sun, bodies, crowd, mipmaps] = await Promise.all([
     cityAssets(),
     screen('backdrop', true),
     screen('composite', false),
@@ -137,6 +138,11 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
     pipeline({
       vertex: { module: scene, entryPoint: 'fromSun', buffers: [vertex] },
       depthStencil: { ...depth, depthCompare: 'less' },
+    }),
+    pipeline({
+      vertex: { module: scene, entryPoint: 'castPerson', buffers: [vertex] },
+      fragment: { module: scene, entryPoint: 'cutPerson', targets: [] },
+      depthStencil: { format: ACTOR_SHADOW_FORMAT, depthCompare: 'less', depthWriteEnabled: true },
     }),
     pipeline({
       vertex: { module: paint, entryPoint: 'cover' },
@@ -253,6 +259,19 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
   });
   const base = [{ buffer: view }, stars, smooth];
   const background = bind(sky, ...base);
+  const actorShade = actorDepth(device).createView();
+  const blended = device.createSampler({ minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear' });
+  const comparison = actorSampler(device);
+  const portraits = commander.createView({ dimension: '2d-array' });
+  const casters = device.createBindGroup({
+    layout: bodies.getBindGroupLayout(0),
+    entries: [
+      { binding: 0, resource: { buffer: view } },
+      { binding: 3, resource: actors },
+      { binding: 5, resource: blended },
+      { binding: 8, resource: portraits },
+    ],
+  });
   const surfaces = [opaque, alpha, add].map((pipe) =>
     bind(
       pipe,
@@ -261,10 +280,10 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       atlas,
       actors,
       tiles,
-      device.createSampler({ minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear' }),
+      blended,
       shade,
-      device.createSampler({ compare: 'less-equal', minFilter: 'linear', magFilter: 'linear' }),
-      commander.createView({ dimension: '2d-array' }),
+      comparison,
+      portraits,
       noise.createView({ dimension: '2d-array' }),
       device.createSampler({
         magFilter: 'linear',
@@ -275,6 +294,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       }),
       decals.createView(),
       plates.createView(),
+      actorShade,
     ),
   );
   let targets: { samples: GPUTexture; scene: GPUTexture; z: GPUTexture; post: GPUBindGroup } | undefined;
@@ -359,6 +379,21 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
     device.queue.writeBuffer(models, 0, transforms);
     if (batch.data.length) device.queue.writeBuffer(flat, 0, batch.data);
     const encoder = device.createCommandEncoder();
+    // The city sun map stays baked. Draw only the animated cutouts into the
+    // local map, clearing it even when the last walker has just left view.
+    if (t >= 52.5) {
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [],
+        depthStencilAttachment: { view: actorShade, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
+      });
+      if (batch.solid > batch.cut) {
+        pass.setPipeline(bodies);
+        pass.setBindGroup(0, casters);
+        pass.setVertexBuffer(0, flat);
+        pass.draw(batch.solid - batch.cut, 1, batch.cut);
+      }
+      pass.end();
+    }
     const colour = (tex: GPUTexture): GPURenderPassColorAttachment => ({
       view: tex.createView(),
       loadOp: 'clear',

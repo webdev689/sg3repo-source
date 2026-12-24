@@ -1,0 +1,151 @@
+// What the vessel's crew console draws: the commander's currencies, the Starfarers aboard, the vessel's armory with who
+// carries each gun, and its stores.
+import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
+import type { CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
+import { fieldFrag } from '../../../shared/crew/market.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import type { EnvoyMenu } from '../platform/envoys.ts';
+import { itemFacts } from '../platform/itemFacts.ts';
+import { currencies, lootIcon, lootName } from '../platform/loot.ts';
+import { back, location, tick } from './envoyPanel.ts';
+import type { Catalog } from './fieldArmory.ts';
+import { itemArt } from './itemInspection.ts';
+import { art, inspector } from './marketPanel.ts';
+import { gradeInk, rarityFrame } from './rarityFrame.ts';
+import { factionGlyph } from './starfarerArt.ts';
+import { identityCard, idIcon, plainText as text } from './starfarerCard.ts';
+import { mark } from './weaponInspection.ts';
+
+export function consoleStage({ name, index }: EnvoyMenu) {
+  const glyph = factionGlyph(factions[index]!);
+  return `<aside class="evScene"><div class="evPlace">${location} ${text(name)} <i></i> Passage</div></aside>
+ <div class="evDesk"><div class="evInner"><header class="evBanner">
+ <div class="evFlag">${glyph}</div>
+ <div class="evOffice"><div class="evLabel">${text(name)}</div><h2 id="envoyName">Crew console</h2><div id="evAccess"></div></div>
+ <span class="evGhost" aria-hidden="true">${glyph}</span></header>
+ <div id="evBoard"></div></div></div>
+ <button id="evExit" type="button">${back} Leave</button><div id="evNotice" role="status"></div>`;
+}
+
+const rail = (title: string, note: string) => `<div class="evRail"><h3>${title}</h3><i></i><div>${note}</div></div>`;
+const modelOf = ({ pledge }: GearBoard, book: Catalog, { variant }: CrewGun) => ({
+  name: book.founders[pledge!].arms[Math.floor(variant / 2)]!,
+  frame: book.types[variant]!.name,
+});
+export function gunName(board: GearBoard, book: Catalog, gun: CrewGun) {
+  const { name, frame } = modelOf(board, book, gun);
+  return `${name} · ${frame}`;
+}
+const item = (board: GearBoard, book: Catalog, gun: CrewGun) =>
+  ({ kind: 'weapon', id: board.pledge!, variant: gun.variant, name: modelOf(board, book, gun).name }) as const;
+
+function funds(crew: unknown, { commander, console }: EnvoyMenu) {
+  const held = commandFunds(commandRecord(crew, commander), console?.bank);
+  return currencies
+    .map((kind) => {
+      const one = { kind, tier: 0 };
+      return `<span class="evFunds">${lootIcon(one)}<b>${(held[kind] ?? 0).toLocaleString('en-US')}</b> ${lootName(one)}</span>`;
+    })
+    .join('');
+}
+
+function member(person: Starfarer) {
+  return `<div class="evName"><h3>${text(person.call)}</h3><strong>${text(person.name)}</strong><small>${person.loan ? 'On loan' : person.rank}</small>
+ <button type="button" id="sfOpen" aria-haspopup="dialog" aria-controls="sfCard">${idIcon} View ID</button></div>`;
+}
+
+function actions(person: Starfarer, gun: CrewGun, carrier: Starfarer | undefined) {
+  const inspect = `<button type="button" id="sfGunOpen" aria-haspopup="dialog" aria-controls="sfGunCard">${mark('focus')} Inspect</button>`;
+  if (gun.carrier === person.id) return `${inspect}<b class="mkOwned">${tick} Equipped</b>`;
+  if (person.loan) return `${inspect}<p class="evWarning">On loan with the faction’s own gear</p>`;
+  const trade = carrier ? `Trade with ${text(carrier.call)}` : `Equip ${text(person.call)}`;
+  return `${inspect}<button type="button" id="cnEquip" class="evPrimary">${trade}</button>`;
+}
+
+/** The console, with `who` and `gun` chosen. */
+export function consoleBoard(
+  data: EnvoyMenu,
+  crew: unknown,
+  board: GearBoard,
+  book: Catalog,
+  who: string,
+  gun: string,
+) {
+  const people = new Map(board.crew.map((person) => [person.id, person]));
+  const person = people.get(who);
+  const chosen = board.guns.find(({ id }) => id === gun);
+  const tiles = board.crew
+    .map(
+      ({ id, call, name }) =>
+        `<button type="button" class="evTile" data-who="${id}" aria-label="${text(call)} · ${text(name)}" aria-pressed="${id === who}" tabindex="${id === who ? 0 : -1}"><canvas aria-hidden="true"></canvas><b>${text(call)}</b></button>`,
+    )
+    .join('');
+  const guns = board.guns
+    .map((each) => {
+      const carrier = each.carrier && people.get(each.carrier);
+      const held = carrier ? text(carrier.call) : 'Spare';
+      const { name, frame } = modelOf(board, book, each);
+      return `<button type="button" class="mkTile" data-gun="${each.id}" aria-label="${text(gunName(board, book, each))}, ${each.weapon ? `${each.weapon.rarity}, ` : ''}${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${rarityFrame(each.weapon?.tier)}${art(item(board, book, each), book)}<b>${text(name)}</b><small>${text(frame)} · ${held}</small></button>`;
+    })
+    .join('');
+  const stores = [
+    [fieldFrag.id, board.stores.frags],
+    ['medkit', board.stores.patches],
+  ] as const;
+  const supplies = stores
+    .map(([id, count]) => {
+      const facts = itemFacts(id)!;
+      return `<div class="cnStore">${itemArt(facts)}<b>${text(facts.name)}</b><strong>× ${count}</strong></div>`;
+    })
+    .join('');
+  const roll = chosen?.weapon;
+  const level = roll
+    ? `<b style="color:${gradeInk[roll.tier]}">${roll.rarity}</b> · Level ${roll.level} / ${roll.cap}`
+    : 'Not recorded';
+  const weapon = chosen
+    ? `<div class="evActions"><div class="cnGun"><h3>${text(gunName(board, book, chosen))}</h3><small>${level}</small></div>
+ ${person ? actions(person, chosen, people.get(chosen.carrier ?? '')) : ''}</div>
+ ${inspector({ item: item(board, book, chosen), price: 0, owned: 1, ...(chosen.weapon && { weapon: chosen.weapon }) }, book)}`
+    : '';
+  return `<div class="evManifest">${funds(crew, data)}</div>
+ ${rail('Starfarers', `Berths <b>${board.crew.length} / ${board.berths}</b>`)}
+ <div class="evStrip" role="group" aria-label="Starfarers">${tiles}</div>
+ ${person ? member(person) + identityCard(person) : ''}
+ ${rail('Armory', `${board.guns.length} aboard`)}${weapon}
+ <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>
+ ${rail('Stores', '')}<div class="cnStores">${supplies}</div>`;
+}
+
+export const consoleStyle = `
+#envoy[data-console] .evManifest{justify-content:space-between}
+#envoy[data-console] .evFunds{margin:0}
+#envoy[data-console] .evRail{padding:.5em 0 .7em}
+#envoy[data-console] .evRail b{color:var(--text)}
+#envoy[data-console] .evStrip{grid-template-columns:repeat(8,minmax(0,1fr));gap:.5em}
+#envoy[data-console] .evName{padding:.8em 0 .5em}
+#envoy[data-console] .evName h3{font-size:2.1em}
+#envoy[data-console] :is(.evName,.cnGun,.mkTile) small{font:.95em var(--small);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#envoy[data-console] .mkStrip{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em;margin-bottom:.7em}
+#envoy[data-console] .cnGun b{font-weight:inherit}
+#envoy[data-console] .mkTile{height:6.6em;grid-template-rows:minmax(0,1fr) auto auto}
+#envoy[data-console] .mkTile small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.88em}
+#envoy[data-console] .mkTile[aria-pressed=true] small{color:#f0dcb8}
+#envoy[data-console] .mkTile>.gunFrame{bottom:1.42em}
+#envoy[data-console] .evActions button{font:1.1em var(--small);min-height:2.9em;padding-inline:1.3em;letter-spacing:.04em}
+#envoy[data-console] .evActions{padding-bottom:.6em}
+#envoy .cnGun{margin-right:auto}
+#envoy .cnGun h3{font-size:1.72em;color:var(--gold);margin-bottom:.2em}
+#envoy .cnStores{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+#envoy .cnStore{display:flex;align-items:center;gap:.8em;padding:.5em 1em;background:var(--plate);border:1px solid #496078;box-shadow:var(--raised)}
+#envoy .cnStore svg{width:2.4em;height:2.4em}
+#envoy .cnStore b{font-size:1.12em}
+#envoy .cnStore strong{margin-left:auto;font:1.2em DM,monospace;color:var(--ice)}
+@media (aspect-ratio < 1/1) {
+ #stage:has(#envoy[data-console]){width:100vw;height:100vh;height:100dvh}
+ #stage:has(#envoy[data-console])>canvas{height:56.25vw}
+ #envoy[data-console]{grid-template-rows:18% 82%}
+ #envoy[data-console] .mkStrip{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #envoy[data-console] .evStrip{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+`;

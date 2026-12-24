@@ -53,7 +53,7 @@ function mesh(drop: FieldDrop, t = 2, steady = false) {
   return { solid, lights };
 }
 test('models and marker lights stay local to each drop at all detail levels', () => {
-  for (const kind of ['credits', 'alloy', 'medkit'] as const) {
+  for (const kind of ['credits', 'alloy', 'medkit', 'ammo'] as const) {
     let previous = Infinity;
     for (const z of [-3, -12, -28]) {
       const drop = { ...sample, kind, z };

@@ -79,6 +79,21 @@ export const barrels: Record<string, [number, number, number, Point[]?]> = {
   ],
 };
 
+// The row of the glass's lower edge down each gun's red dot and 2× optic, where the optic hides the barrel. A shot
+// comes up from under it. The Crimson and Jovian optics show the barrel's tip instead.
+const saturnian = [69, 71] as const,
+  dorset = [64, 71] as const;
+export const sills: Record<string, readonly [number, number]> = {
+  Furrow: saturnian,
+  Thresher: saturnian,
+  Solstice: saturnian,
+  Sickle: saturnian,
+  Sentry: dorset,
+  Barrage: dorset,
+  Longwatch: dorset,
+  Breacher: dorset,
+};
+
 // Half the width and height of each sniper scope's glass and its corners' radius, in pixels of its cel, whose middle
 // it is on. The edge lies under the scope's frame through every cel of its kick.
 export const scopes: Record<string, readonly [number, number, number]> = {

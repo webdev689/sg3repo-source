@@ -1,6 +1,6 @@
 import type { ToGame } from '../platform/messages.ts';
 import type { RecruitStore } from '../../../shared/crew/recruitSave.ts';
-import { checkCrew } from './commanderCrew.ts';
+import { checkCrew } from '../../../shared/crew/commanderCrew.ts';
 import { commanderStorage } from './commanderStorage.ts';
 
 const storage = (slot: number) => commanderStorage(() => localStorage, slot)();

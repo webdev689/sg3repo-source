@@ -35,6 +35,8 @@ function glimpse(z: number, { far = z, t = 1, steady = false } = {}) {
     glow: (...args: unknown[]) => void seen.glows.push([args[0], args[1], args[2], args[3], args[5]] as number[]),
     tile: () => void seen.hands++,
     sprite() {},
+    cast() {},
+    contact() {},
   } as unknown as G;
   echoes(g, { t, p: { z }, furthestZ: far } as unknown as Run, steady);
   return seen;
@@ -68,4 +70,35 @@ test('one creature crosses the torn roof as the pilot walks in under it, and non
   assert.equal(walks(12).length, 1);
   assert.deepEqual(walks(12, { t: 1 }), walks(12, { t: 40 }), 'it moves with the pilot, not the clock');
   assert.deepEqual(walks(12, { steady: true }), []);
+});
+
+test('the body in Triage lies whole on its table however far the pilot has come, and never turns with the pilot', () => {
+  const lain = (z: number, far: number) => {
+    const corners: number[][] = [];
+    const poses: string[] = [];
+    (Hostiles as { frame: unknown }).frame = (kind: string, pose: string) => void poses.push(`${kind} ${pose}`);
+    const g = {
+      cam: { x: section(z)!.x, y: 3.2, z, yaw: z / 9, pitch: 0 },
+      tile: (_picture: unknown, ...at: number[][]) => void corners.push(...at.slice(0, 4)),
+      sprite: () => assert.fail('a sprite turns to the pilot'),
+    } as unknown as G;
+    echoes(g, { t: 1, p: { z }, furthestZ: far } as unknown as Run, false);
+    assert.deepEqual(poses, ['fallen idle']);
+    return corners;
+  };
+  const seen = lain(395, 395);
+  for (const [z, far] of [
+    [391, 391],
+    [388, 388],
+    [384, 384],
+    [380, 300],
+  ] as const)
+    assert.deepEqual(lain(z, far), seen);
+  // The table: `ward` in compartments.ts, on the deck at 384.
+  const [x, top, z] = [-19.75, section(384)!.y + 1.06, 384 + 1.64];
+  for (const [across, up, along] of seen) {
+    assert.ok(Math.abs(across! - x) < 1.19 / 2 && Math.abs(along! - z) < 2.35 / 2, `${across}, ${along}`);
+    assert.ok(up! > top && up! < top + 1.4);
+  }
+  assert.ok(Math.min(...seen.map((corner) => corner[1]!)) - top < 0.02, 'it rests on the top');
 });

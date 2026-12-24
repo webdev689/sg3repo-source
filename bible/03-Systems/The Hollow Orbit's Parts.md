@@ -183,7 +183,8 @@ personal fire and their own support strikes. Service points follow the existing 
   The view stays under player control and the passage opens for movement as soon as the hold finishes.
   The scripted loss spends no shared charge and leaves the three recorder tags unchanged. Only the
   completed rescue persists as `rescueDone`. The same clock drives the two-person rig,
-  the aperture, the voices and the sound in the bay. The carrying atlas comes from the 1.84.0 master
+  the aperture, the voices and the sound in the bay, where Hale's breathing is a recording
+  ([[Hale's Breathing Is the Recorded Breath, and Quieter]]). The carrying atlas comes from the 1.84.0 master
   through `tools/stargrim/derive_rescue.py`.
 - **Carrying someone** is always seen from outside ([[Carrying Someone Is Always in Third Person]]). As the lift
   starts the lens leaves the pilot's eyes and settles behind the pair. As the set-down ends it comes back
@@ -336,7 +337,7 @@ personal fire and their own support strikes. Service points follow the existing 
   plays instead, a file fetched only then, and a finishing shot takes no limb
   ([[With Blood Effects Off, Soldiers Fall Whole]]).
   A soldier's picture lies over his blood and over the highest ground it covers, a crater's rim or the transmat's pad,
-  while his shadow and the blood follow the ground itself (`lying` and `groundAt` in `scene/destruction.ts`).
+  while his shadow and the blood follow the ground itself (`lying`, `rising` and `groundAt` in `scene/level.ts`).
   A fall's sound is the owner's pick, played from the body
   ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]). Death of the local player resets
   the encounter when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.

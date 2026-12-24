@@ -2,11 +2,11 @@
 // and distance travelled in the room, so a dropped render frame cannot restart a shot.
 import { frameAt } from '../crew/combat.ts';
 import { inflated } from '../fetch.ts';
-import { barrelPoint, facing } from '../field/fronts.ts';
+import { barrelPoint, facing, lightYaw } from '../field/fronts.ts';
 import { lerpPoint } from '../field/kit.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
-import { lying } from '../scene/level.ts';
+import { lying, rising } from '../scene/level.ts';
 import { ahead, aimLine, along, delta, type AimInk } from '../scene/ribbon.ts';
 import { clamp, cos, ease, enemySize, hypot, max, pi, sin } from '../scene/shared.ts';
 import type { Cut } from '../scene/trauma.ts';
@@ -103,12 +103,33 @@ export function soldierPose(e: Host, gun: Rifle, t: number): Pose {
   return ['Idle', Math.floor((t + e.id * 0.179) / 0.08) % 24];
 }
 
-function body(g: G, pos: Point, cell: number, sites?: Cut[], t = 0) {
+/** How far a soldier's contact shadow reaches either side of his boots, metres. */
+const foot = 21 * unit;
+
+/** Draws a soldier standing on `ground`, or on ground that `rise`s from it, and gives the cell he shows. */
+function body(
+  g: G,
+  pos: Point,
+  look: number,
+  pose: Pose,
+  heading: number,
+  ground: number,
+  rise?: (x: number, z: number) => number,
+  sites?: Cut[],
+  t = 0,
+) {
   const [x, y, z] = pos;
-  const { ink } = cels.get(g, String(cell), (pixels) => void sheet.copy(cell, pixels));
+  const painted = (cell: number) => cels.get(g, String(cell), (pixels) => void sheet.copy(cell, pixels)).ink;
+  // Blood decals never become a second caster. The light sees the same exposure of the clean uniform from its own side.
+  const lit = painted(cellOf(look, pose, soldierDirection(lightYaw, heading)));
+  g.cast(lit, x, y - (height - pivot) * unit, z, width * unit, height * unit, [0, 0, 1, 1]);
+  const cell = cellOf(look, pose, soldierDirection(g.cam.yaw, heading));
+  const ink = painted(cell);
+  g.contact(x, ground, z, foot, 0.3, 1, [ink, width / 2, pivot], rise);
   const near = sites?.length && hypot(x - g.cam.x, z - g.cam.z) < 20;
   const picture = near ? scarred(g, ink, sites, t, height * unit, (height - pivot) / height, cell) : ink;
   g.sprite(picture, x, y - (height - pivot) * unit, z, width * unit, height * unit, max(y + 0.044, lying(x, z)));
+  return cell;
 }
 
 // Every shot a soldier takes is announced along its own line, as the Flicker's is: dashes while it follows, whole
@@ -174,7 +195,7 @@ export function drawSoldier(
   const look = soldierLook(e.id, gun);
   if (patrol) {
     const pose: Pose = patrol.frame === null ? soldierPose(e, gun, t) : ['Walk', patrol.frame];
-    body(g, [patrol.x, y, patrol.z], cellOf(look, pose, soldierDirection(g.cam.yaw, patrol.yaw)));
+    body(g, [patrol.x, y, patrol.z], look, pose, patrol.yaw, 0.018, rising(patrol.x, patrol.z, foot));
     return;
   }
   const recoil = !steady && e.hurt > 0 ? sin(pi * clamp(e.hurt / 0.16)) : 0;
@@ -182,9 +203,8 @@ export function drawSoldier(
   const pos: Point = [e.x + 0.064 * recoil * sin(yaw), y - 0.065 * recoil, e.z - 0.064 * recoil * cos(yaw)];
   const pose = soldierPose(e, gun, t);
   const moving = pose[0] === 'Walk' || pose[0] === 'Sprint';
-  const dir = soldierDirection(g.cam.yaw, moving ? (gun.heading ?? gun.facing) : gun.facing);
-  const cell = cellOf(look, pose, dir);
-  body(g, pos, cell, sites, t);
+  const heading = moving ? (gun.heading ?? gun.facing) : gun.facing;
+  const cell = body(g, pos, look, pose, heading, 0.018, rising(e.x, e.z, foot), sites, t);
   const tip = barrelPoint(pos, g.cam.yaw, unit, socket(cell));
   if (gun.blade) {
     // The raised blade lights as the blow comes on, and its edge flares as he commits.
@@ -206,5 +226,5 @@ export function drawSoldier(
 // Two patrols screen the relay approaches in the opening aerial shot.
 export function surveySoldier(g: G, x: number, y: number, z: number, yaw: number, t: number, id: number) {
   const frame = Math.floor((t + id * 0.13) / 0.08) % 12;
-  body(g, [x, y, z], cellOf(soldierLook(id), ['Walk', frame], soldierDirection(g.cam.yaw, yaw)));
+  body(g, [x, y, z], soldierLook(id), ['Walk', frame], yaw, y);
 }

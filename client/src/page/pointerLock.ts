@@ -1,7 +1,8 @@
 // The pointer's lock as the game asks for it: taken when asked, and let go when the game no longer wants it, even where
 // the browser grants a lock asked for before the game changed its mind. A lock is never taken while Escape is down:
 // Chrome lets go of one taken under it as the key comes up, as if the player pressed Escape, so the Escape that shut
-// a screen would hand the player the pointer; it is taken as the key comes up instead.
+// a screen would hand the player the pointer; it is taken as the key comes up instead. A browser refuses a lock for a
+// moment after the player's own Escape, and until a press; one refused is asked for again at the next key.
 
 /** An element that can take the lock. Some browsers answer the ask with nothing, not a promise. */
 export interface Lockable {
@@ -39,6 +40,8 @@ export class PointerLock {
   private wanted = false;
   /** Whether Escape is down on the page, the lock's taking held back until it comes up. */
   private escaping = false;
+  /** Whether the browser refused the lock last asked for. */
+  private refused = false;
 
   /** The lock on `canvas`, on `page`, whose keys are heard on `keys`. */
   constructor(canvas: Lockable, page: LockPage, keys: KeysHeard) {
@@ -73,20 +76,24 @@ export class PointerLock {
 
   /** A key or a button went down or up on the page, or the page lost them (`blur`). Escape down holds the lock's
    *  taking back; its coming up takes a lock wanted meanwhile. Anything else pressed, or the page's keys lost, lets
-   *  the hold go too, so an Escape whose coming up the page never heard holds nothing back for good. */
+   *  the hold go too, so an Escape whose coming up the page never heard holds nothing back for good. Any other key
+   *  asks again for a lock refused, which the game still wants. */
   private heard(type: string, key: string | undefined): void {
     const [was, escape] = [this.escaping, key === 'Escape'];
     this.escaping = type === 'keydown' ? escape : type === 'keyup' && !escape ? was : false;
     // A page that lost its keys takes no lock: it is taken at the press that brings them back.
-    if (was && !this.escaping && type !== 'blur' && this.wanted && !this.held) this.take();
+    const freed = was && !this.escaping && type !== 'blur';
+    const again = this.refused && type === 'keydown' && !escape;
+    if ((freed || again) && this.wanted && !this.held) this.take();
   }
 
   /** Asks the page for the lock, unless Escape is down: then it is asked as the key comes up (`heard`). A refusal
-   *  leaves the lock untaken, as the game hears. */
+   *  leaves the lock untaken until the next key, or the game's next asking. */
   private take(): void {
     if (this.escaping) return;
+    this.refused = false;
     void Promise.resolve()
       .then(() => takeLock(this.canvas))
-      .catch(() => undefined);
+      .catch(() => (this.refused = true));
   }
 }

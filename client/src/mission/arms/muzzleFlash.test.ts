@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { barrels } from './barrels.ts';
+import { handguns } from './handgunKick.ts';
 import { aimFlash, cel, clearFlash, hasBurst, hipFlash, turnFlash } from './muzzleFlash.ts';
 
 const sheet = () => new Uint8ClampedArray(cel.width * cel.height * 4);
@@ -46,6 +47,7 @@ test('every other shot turns a flash over about its core, but never a beam off i
     assert.deepEqual(to(x - 9, y - 2), [x - 2, y - 9], weapon);
   }
   for (const weapon of ['Furrow', 'Solstice', 'Sickle']) assert.equal(turned(weapon), undefined, weapon);
+  for (const weapon of Object.keys(handguns)) assert.equal(turned(weapon), undefined, `${weapon} keeps its own`);
 });
 
 test('down the sights the hip flash burns on the bore, behind the post, the glass and the reticle', () => {
@@ -106,8 +108,15 @@ test('clearing an aimed cel keeps the gun where its recoil left it and takes out
 });
 
 test('the guns whose art already shows the flash on the bore are left alone', () => {
-  for (const weapon of ['Claret', 'Sanguine', 'Rouge', 'Insurgent', 'Sentry', 'Barrage', 'Longwatch', 'Undertow'])
-    assert.ok(!hasBurst(weapon), weapon);
+  for (const weapon of ['Claret', 'Sanguine', 'Rouge', 'Insurgent', 'Longwatch', 'Undertow'])
+    for (const sight of [0, 1, 2]) assert.ok(!hasBurst(weapon, sight), weapon);
   for (const weapon of [...Object.keys(painted), 'Furrow', 'Thresher', 'Solstice', 'Sickle', 'Breacher'])
-    assert.ok(hasBurst(weapon) && barrels[weapon], weapon);
+    for (const sight of [0, 1, 2]) assert.ok(hasBurst(weapon, sight) && barrels[weapon], weapon);
+  // Their open sights show it there, and their optics round the dot.
+  for (const weapon of ['Sentry', 'Barrage'])
+    assert.deepEqual(
+      [0, 1, 2].map((sight) => hasBurst(weapon, sight)),
+      [false, true, true],
+      weapon,
+    );
 });

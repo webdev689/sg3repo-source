@@ -7,6 +7,7 @@ code:
   - server/accounts/worker.ts#ForBot
   - server/accounts/saves.ts
   - server/accounts/commanders.ts
+  - server/accounts/crews.ts
   - server/accounts/api.ts#handle
   - server/accounts/routes.ts#ROUTES
   - server/accounts/signIn.ts
@@ -70,6 +71,7 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 | `POST /v1/orbit` | a live session | Cloudflare's 240 a minute per address | Says which commander is on deck, and answers whose vessels are around the planet ([[The Shared Orbit]]) |
 | `POST /v1/social/ask` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Asks one thing of another player, or leaves the Company, and answers the same |
 | `GET /v1/commanders` | a live session | Cloudflare's 240 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
+| `POST /v1/crew` | a live session | Cloudflare's 240 a minute per address | The crew of the commander in the slot it names, after doing the order it brings, if any; and why an order was refused |
 | `POST /v1/commanders/delete` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Deletes the commander in one slot, and answers what is left |
 
 - **Sessions.** A token is 256 random bits, sent only as `Authorization: Bearer <64 hex>`, never a cookie or in the
@@ -117,6 +119,13 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. The one loaded or kept
   last is the commander last played, whose vessel a Company is aboard and whose faction Discord shows. A save is JSON
   of at most 8 KB under a game's name, and goes with its account.
+- **Crews.** Each commander's crew is a row of its own (`crews.ts`, `crews`): its Starfarers, their gear, the vessel's
+  stores, what was bought and the Credits left. Only the accounts write it and only the room writes the save, so neither
+  overwrites the other. A crew is made the first time it is asked for once the save names a Foundry, and is paid what
+  the commander's missions earned since, once. The page says only what it wants (`shared/crew/crewOrder.ts`); the same
+  desks as on a page that plays alone do it, at the accounts' clock and prices. Recruiting and buying are done only
+  while a copy of [[The Shared City]] says the player is in it; equipping is done from the vessel. Of two orders at once
+  one is done, and the other is refused as the board changed. A crew is at most 256 KB, and goes with its commander.
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
   account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.
   Sign-in and a new guest, and every route that reads a session token, are counted first by address by one of

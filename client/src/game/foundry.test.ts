@@ -1,6 +1,6 @@
+import type { CrewOwner } from '../../../shared/crew/crewOwner.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { MenuSaid } from '../platform/messages.ts';
 import { crewUpdates, needsFoundry, signRecord } from './foundry.ts';
 import { fileOf, PREFS, runAt, scene, shellAt } from './shellForTests.ts';
 
@@ -106,25 +106,31 @@ test('only an eligible returning commander sees the pledge prompt and foundry in
 });
 
 test('only confirmed campaign snapshots enlist, once per slot and survivor until a fresh session', () => {
-  const messages: MenuSaid[] = [];
-  const enlist = crewUpdates({ menus: (message) => messages.push(message) });
+  const served: [CrewOwner, number][] = [];
+  const enlist = crewUpdates((owner, slot) => served.push([owner, slot]));
   const profile = fileOf({ intro: { ...intro, commander: true }, pledge: 'Crimson', soldierServicePoints: 14 });
   enlist(undefined, 0);
   enlist(fileOf({ intro }), 0);
   enlist({ ...profile, practice: true }, 0);
   enlist({ ...profile, drill: true }, 0);
-  assert.deepEqual(messages, []);
-  const expected = { kind: 'enlist', alias: 'Kestrel', faction: 'Crimson', slot: 0, survivor };
+  assert.deepEqual(served, []);
+  const owner = { alias: 'Kestrel', faction: 'Crimson', survivor, earned: 0 } as const;
   enlist(profile, 0);
   enlist({ ...profile, save: 'orbit', cleared: true }, 0);
   enlist(profile, 2);
-  assert.deepEqual(messages, [expected, { ...expected, slot: 2 }]);
+  assert.deepEqual(served, [
+    [owner, 0],
+    [owner, 2],
+  ]);
   enlist({ ...profile, intro: { ...intro, commander: true, seed: 997 } }, 2);
-  assert.deepEqual(messages.at(-1), { ...expected, slot: 2, survivor: { ...survivor, seed: 997 } });
+  assert.deepEqual(served.at(-1), [{ ...owner, survivor: { ...survivor, seed: 997 } }, 2]);
+  const bank = { credits: 26, alloy: 0, plate: [], medkit: [] };
+  enlist({ ...profile, haul: { bank, field: bank } }, 2);
+  assert.deepEqual(served.at(-1), [{ ...owner, earned: 26 }, 2], 'again as a mission pays');
   const old = fileOf({ cleared: true, save: 'orbit', pledge: 'Jovian' });
   enlist(old, 2);
   enlist(undefined, 2);
   enlist(old, 2);
-  const legacy = { kind: 'enlist', alias: 'Kestrel', faction: 'Jovian', slot: 2 };
-  assert.deepEqual(messages.slice(3), [legacy, legacy]);
+  const legacy = [{ alias: 'Kestrel', faction: 'Jovian', earned: 0 }, 2];
+  assert.deepEqual(served.slice(4), [legacy, legacy]);
 });

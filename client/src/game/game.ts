@@ -1,4 +1,6 @@
 import { AccountDesk, accountsFailed } from './accountDesk.ts';
+import { CrewConsole } from './crewConsole.ts';
+import { CrewDesk } from './crewDesk.ts';
 import { FriendsDesk } from './friendsDesk.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
 // The Hollow Orbit, once its thread has a device: booted as ChatGPT's `boot()` boots it (every part ready, the fonts,
@@ -165,7 +167,9 @@ export async function runGame(
       : null;
   const orbit = company && accounts && new OrbitShips(accounts, slot, realClock);
   addEventListener('online', () => [link, court, company].forEach((room) => room?.networkBack()));
-  const operations = new Operations(platform, ARMORY, () => !company?.guest);
+  const own = () => !company?.guest;
+  const operations = new Operations(platform, ARMORY, own);
+  const crewConsole = new CrewConsole(platform, ARMORY, own);
   const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court, stamps));
   let portraitAt = '';
   let actorRequest = 0;
@@ -245,6 +249,7 @@ export async function runGame(
       leave: (to) => platform.leave(to),
       left: (words) => shell.commanders.again(words),
     });
+  const crew = accounts && new CrewDesk(accounts, (said) => platform.menus(said));
   const friends =
     social &&
     new FriendsDesk(social, {
@@ -328,6 +333,7 @@ export async function runGame(
     sortie = undefined;
     galaxy.stop();
     home.stop();
+    crewConsole.leave();
     shell.made(run, mission.events());
     const now = optionsOf(shell.prefs);
     if (JSON.stringify(now) !== JSON.stringify(handed)) shell.act({ options: now });
@@ -344,7 +350,11 @@ export async function runGame(
     warmUp(world, () => shell.run?.step);
   });
 
-  const enlist = crewUpdates(platform);
+  // Online the accounts keep the crew, and the page has it from them; alone the page keeps it.
+  const enlist = crewUpdates((owner, slot) => {
+    if (crew) crew.ask(slot);
+    else platform.menus({ kind: 'enlist', slot, owner });
+  });
   const previews = new FoundryPlayer(device, layers.bridge.format, platform.sound);
   let steps = new FixedStep();
   let last: number | null = null;
@@ -375,19 +385,21 @@ export async function runGame(
         const wasRaised = shell.wrist.active || shell.orbitalsOpen || orbitalWrist > 0;
         const events = platform.takeInput();
         const said = platform.takeChoices();
-        const choices = friends?.take(said) ?? said;
+        const asked = friends?.take(said) ?? said;
+        const choices = crew?.take(asked, commanders.slot) ?? asked;
         const visiting = home.active;
         let navigating = false;
         if (visiting) {
           home.step(shell, elapsed, events, choices);
-        } else {
+        } else if (crewConsole.active && crewConsole.holds(shell, choices)) navigating = true;
+        else {
           const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
           if (!home.active) {
             navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);
             if (navigating) home.leaveDeckInput();
             else {
               const left = operations.step(shell, screen, galaxy.deckEvents, choices.length > 0);
-              hear(shell, left, platform.view, now / 1000);
+              hear(shell, crewConsole.step(shell, screen, left, choices.length > 0), platform.view, now / 1000);
               for (const choice of choices) shell.choose(choice);
             }
           } else galaxy.stop();
@@ -413,8 +425,11 @@ export async function runGame(
         painting = false;
         if (!run) return;
         const held = visiting || home.active || navigating ? {} : controls(shell, platform.pad);
-        if (!visiting && !home.active && !navigating)
+        if (!visiting && !home.active && !navigating) {
+          const { raised } = shell.wrist;
           shell.wrist.advance(seconds, run, shell.playable(), shell.prefs.steady);
+          if (raised && !shell.wrist.raised) shell.handBack(); // A hit lowers it too.
+        }
         const plays = !shell.paused && !run.dead;
         // A paused or fallen run plays its ticks too, which the rules stand it still in: the room hears from the page
         // as long as it plays, and never lets a player waiting on a menu go as away.
@@ -447,7 +462,7 @@ export async function runGame(
       beforeDraw: () => platform.sound.flush(),
       draw: () => {
         const run = shell.run;
-        if (shell.localCrew) enlist(run?.profile, commanders.slot);
+        enlist(run?.profile, commanders.slot);
         previews.draw(
           shell.route === 'foundry' ? platform.foundryFilm : null,
           last ?? 0,
@@ -494,16 +509,18 @@ export async function runGame(
             aboard: company?.aboard,
             screen,
           });
-          if (shown.deckCamera) operations.lens(galaxy.lens(shown.deckCamera));
+          if (shown.deckCamera)
+            for (const station of [operations, crewConsole]) station.lens(galaxy.lens(shown.deckCamera));
           if (company && company.aboardOf !== null && shown.deckCamera && !shell.wrist.active && !shell.orbitalsOpen) {
             const { touchMode: touch, padMode } = shell;
             const cards = deckCards(screen, { touch, padMode }, platform.view);
             company.names(layers.ctx, screen, touch, cards, (eye) => orbit?.names(eye) ?? []);
           }
-          home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile);
-          if (!home.active) {
+          if (!crewConsole.active) home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile);
+          if (!home.active && !crewConsole.active) {
             galaxy.deckPrompt(layers.ctx, screen, shell);
             operations.deckPrompt(layers.ctx, screen, shell, galaxy.shipIcon);
+            crewConsole.deckPrompt(layers.ctx, screen, shell);
           }
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });

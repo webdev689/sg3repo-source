@@ -3,11 +3,14 @@ import { test } from 'node:test';
 import type { Foundry } from '../armory.ts';
 import { commandRecord } from './commandRecord.ts';
 import { counters, marketKey, type MarketId } from './market.ts';
-import { browseMarket, localMarketGlyphs, marketDesk, type MarketBoard, type MarketOrder } from './marketDesk.ts';
+import { localMarketGlyphs, marketDesk, type MarketBoard, type MarketOrder } from './marketDesk.ts';
 import { recruitDesk } from './recruitDesk.ts';
 import { newRoster, type Roster } from './recruitRoster.ts';
 import { crewKeys, localCrew, selectedStarfarer } from './starfarer.ts';
 
+/** A counter as a commander with no crew finds it. */
+const browse = (id: MarketId, now: number) =>
+  marketDesk(() => ({ getItem: () => null, setItem: () => undefined }), 'Rook', id, now);
 const owner = 'Mercer';
 const { primary, legacy } = crewKeys(owner);
 const day = 86400000;
@@ -18,7 +21,8 @@ function order(board: MarketBoard, slot = 0) {
 }
 
 function setup() {
-  const records = new Map<string, string>();
+  // A new crew has no Credits: this one has earned some to spend.
+  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits: 400 })]]);
   let count = 0;
   const open = () => ({
     getItem: (key: string) => records.get(key) ?? null,
@@ -37,20 +41,17 @@ function setup() {
   return { open, saved, show, buy, records, pledge, writes: () => count };
 }
 
-test('visits are read-only, a visitor cannot spend from a local account and a missing pledge reveals no faction stock', () => {
+test('visits are read-only, an order bound to another commander’s board is refused and a missing pledge reveals no faction stock', () => {
   const { show, open, writes } = setup();
   for (const id of counters) {
     const board = show(id);
     assert.equal(board.pledge, null);
     assert.equal(board.credits, 400);
-    const guest = browseMarket(id, 0);
-    assert.equal(guest.pledge, null);
-    assert.equal(guest.credits, 0);
-    if (guest.items.length) assert.throws(() => show(id, order(guest)), /changed/);
+    const other = browse(id, 0);
+    if (other.items.length) assert.throws(() => show(id, order(other)), /changed/);
   }
   const locked = show('armory');
   assert.equal(locked.items.length, 0);
-  assert.equal(browseMarket('armory', 0).items.length, 0);
   assert.equal(show('black').items[0]?.item.kind, 'throwable');
   assert.throws(() => show('armory', { revision: locked.revision, key: 'weapon/Crimson/1' }), /available/);
   assert.throws(() => marketDesk(open, ' ', 'convenience', 0), /commander/);
@@ -143,7 +144,7 @@ test('the Armory rechecks pledge, daily frame, availability and funds at checkou
 });
 test('legacy public weapon receipts survive but cannot influence the current foundry or unlock any shelf', () => {
   const { records, pledge, show, saved, buy } = setup();
-  const old = newRoster(owner);
+  const old = { ...newRoster(owner), credits: 400 };
   old.market = {
     version: 1,
     patches: 1,
@@ -215,7 +216,7 @@ test('medical patches stack without changing a deployed soldier or granting a re
 
 test('only a paid, validated glyph reaches this commander’s banner collection, and the outfit is permanent', () => {
   const { show, buy, records, saved } = setup();
-  const legacySave = { ...newRoster(owner), commanderNote: 'Kept' };
+  const legacySave = { ...newRoster(owner), credits: 400, commanderNote: 'Kept' };
   records.set(legacy, JSON.stringify(legacySave));
   const list = show('tailor');
   assert.deepEqual(
@@ -269,12 +270,12 @@ test('stale confirmations, device time errors, write failures and concurrent tra
       ),
     /save/,
   );
-  assert.equal(records.size, 0);
+  assert.deepEqual([...records.keys()], [legacy]);
   let reads = 0;
   assert.throws(
     () =>
       marketDesk(
-        () => ({ ...open(), getItem: (key) => (key === primary && ++reads === 2 ? 'changed' : null) }),
+        () => ({ ...open(), getItem: (key) => (key === primary && ++reads === 2 ? 'changed' : open().getItem(key)) }),
         owner,
         'convenience',
         0,

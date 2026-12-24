@@ -69,13 +69,26 @@ test('a lock granted after the game let go of it is let go at once', async () =>
   assert.equal(page.pointerLockElement, null);
 });
 
-test('a refused lock is left untaken, and asked for again only when the game asks', async () => {
+test('a refused lock is asked for again at the next key but Escape, while the game wants it', async () => {
+  // Chrome refuses one for 1.25 s after the player's own Escape, and until a press.
   const { asked, page, canvas } = pageWith(false);
-  const lock = new PointerLock(canvas, page, new EventTarget());
+  const { keys, press } = keysOf();
+  const lock = new PointerLock(canvas, page, keys);
   lock.want(true);
   await settled();
   assert.deepEqual(asked, ['request']);
   assert.equal(lock.held, false);
+  press('mousedown');
+  press('keyup', 'w');
+  await settled();
+  assert.deepEqual(asked, ['request'], 'a press is the game’s to ask at');
+  press('keydown', 'w');
+  await settled();
+  assert.deepEqual(asked, ['request', 'request']);
+  lock.want(false);
+  press('keydown', 'w');
+  await settled();
+  assert.deepEqual(asked, ['request', 'request'], 'none is asked for once a screen is open');
 });
 
 test('a lock the game asks for while Escape is down is taken only as it comes up, so its coming up keeps it', async () => {

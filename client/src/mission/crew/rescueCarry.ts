@@ -178,10 +178,14 @@ function actor(sheet: Uint32Array) {
       g.dirty(picture);
       last = cell;
     }
-    drawShadow(g, shade, x, ground, z, grounded);
+    if (cell >= stride && cell < prone) g.contact(x, ground, z, 21 * unit, 0.29, 1, [picture, ...pivot]);
+    else g.contact(x, ground, z, mix(0.53, 1.14, grounded), mix(0.29, 0.43, grounded), 0.68);
     // The passenger in a front-facing paired cell lies two pixels below the boot pivot.
     // Compensate until the lift begins so the free and paired poses agree on contact.
     const y = base + (pivot[1] - height + 1 + (cell < stride ? 2 * grounded : 0)) * unit;
+    // Draw the paired alpha once. As Hale rises the passenger travels
+    // with the arms instead of leaving a second body on the deck.
+    g.cast(picture, x, y, z, unit * width, unit * height);
     g.sprite(picture, x, y, z, unit * width, unit * height, ground + 0.004);
   };
 }

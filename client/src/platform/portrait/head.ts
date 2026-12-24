@@ -2,6 +2,7 @@
 import { rig, skins } from './atlas.ts';
 import { hairs, machine, mix, style, suits } from '../../../../shared/crew/look.ts';
 import type { Config, Hair, Look, Ramp } from '../../../../shared/crew/look.ts';
+import { coarsen, eye } from './coarse.ts';
 import { draw, slot } from './pen.ts';
 import type { Pen, Rect, Slot } from './pen.ts';
 import { injury, portraitMood, type Condition, type PortraitMood } from './portraitMood.ts';
@@ -165,8 +166,8 @@ function eyes(g:Pen,brush: Brush,o:Look,s:Ramp,h:Hair,mood:PortraitMood,idle:Ret
    const w=aim||pain||faint||low?1:2;
    const gaze=mood==='ready'?idle.gaze*(right?-1:1):0;
    r(ink,18,y-1,7,1);
-   r(right?'#bca38b':'#ecdbc0',19,y,6,w);
-   r('#121215',21+gaze,y,3,w);
+   r(right?eye.shaded:eye.lit,19,y,6,w);
+   r(eye.pupil,21+gaze,y,3,w);
    r(ink,18,y);
    if(w===2){r(deep,20,y+2,4);r('#93775f',21+gaze,y);}
    if(faint||low)r(deep,20,24,5);
@@ -324,6 +325,9 @@ export function portrait(config: Config, time = 0, talking = false, spoken?: num
   if (o.headset) cap(brush[0], o.headset);
   if (talking) radio(brush, lamp);
   g.restore();
+  const picture = g.getImageData(0, 0, 56, 56);
+  coarsen(new Uint32Array(picture.data.buffer), 56);
+  g.putImageData(picture, 0, 0);
   out.pose = pose;
   return out.c;
 }

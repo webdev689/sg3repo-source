@@ -6,14 +6,7 @@ import { holdToRevive } from '../mission/recovery.ts';
 import { rescueStep } from '../mission/scene/rescueGuide.ts';
 import { edge, padMode as drawnPad, touchMode as drawnTouch } from '../mission/scene/frame.ts';
 import { buffTiles, fieldBuffs } from '../mission/arms/weaponBuffs.ts';
-import {
-  bladeAvailable,
-  canDraw,
-  fieldStrip,
-  stripTarget,
-  gearVisible,
-  equipmentTarget,
-} from '../mission/scene/gear.ts';
+import { bladeAvailable, fieldStrip, stripTarget, gearVisible, equipmentTarget } from '../mission/scene/gear.ts';
 import { orbitalHit } from '../mission/scene/quickOrbitals.ts';
 import { coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
 import { abs, clamp, hypot } from '../mission/scene/shared.ts';
@@ -77,10 +70,7 @@ export class BladeInput {
     const run = shell.run;
     if (!pressed && this.start === null) return;
     if (!run || !bladeAvailable(run)) return this.clear();
-    if (pressed) {
-      if (!canDraw(run.profile, run.support) && !run.blade?.drawn) return shell.action('b');
-      this.start = run.t;
-    }
+    if (pressed) this.start = run.t;
     if (this.start === null) return;
     const held = run.t - this.start >= 0.26;
     if (held || !down) {

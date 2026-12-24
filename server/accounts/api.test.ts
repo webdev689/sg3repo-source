@@ -25,6 +25,7 @@ test('every route declares its method, path, who may ask, and its limits, as thi
     ['GET /v1/me', 'live', "Cloudflare's tokens by address", []],
     ['GET /v1/commanders', 'live', "Cloudflare's tokens by address", []],
     ['POST /v1/commanders/delete', 'live', "Cloudflare's tokens by address", ['delete by account: 60 in 60 min']],
+    ['POST /v1/crew', 'live', "Cloudflare's tokens by address", []],
     [
       'POST /v1/register',
       'guest',

@@ -83,18 +83,24 @@ test('unarmed players, reloads, climbing, menus and rescue never dispatch blade 
     armed: false,
     charge: 0,
   } as const;
-  for (const state of [
-    runAt('breach', { gun: null }),
-    runAt('breach', { action: 'reload' }),
-    runAt('breach', { p: { ...run.p, motion } }),
-    runAt('search', { rescue: { phase: 'revive', age: 1, progress: 0 } as NonNullable<typeof run.rescue> }),
-    runAt('orbit'),
-    runAt('breach', { blade: { ...blade, action: 'sheathe' } }),
-  ]) {
+  const lit = fieldStrip(run, run.profile, edge, 'keys');
+  for (const [state, stays] of [
+    [runAt('breach', { gun: null }), false],
+    [runAt('breach', { action: 'reload' }), true],
+    [runAt('breach', { action: 'equip' }), true],
+    [runAt('breach', { action: 'throw' }), true],
+    [runAt('breach', { p: { ...run.p, motion } }), true],
+    [runAt('search', { rescue: { phase: 'revive', age: 1, progress: 0 } as NonNullable<typeof run.rescue> }), false],
+    [runAt('orbit'), false],
+    [runAt('breach', { blade: { ...blade, action: 'sheathe' } }), true],
+  ] as const) {
     const { shell } = shellAt(state.step, state);
-    assert.ok(
-      !fieldStrip(state, state.profile, edge, 'keys').cells.some((cell) => ['b', 'z'].includes(cell.target ?? '')),
-    );
+    const strip = fieldStrip(state, state.profile, edge, 'keys');
+    const keys = strip.cells.filter((cell) => cell.target === 'b' || cell.target === 'z');
+    // A press that must wait dims its key in place. Only a soldier with no blade to draw loses it.
+    assert.equal(keys.length, stays ? 2 : 0, state.action);
+    for (const cell of keys) assert.notEqual(cell.tint, lit.cells[0]!.tint);
+    if (stays && !state.blade) assert.deepEqual([strip.x, strip.width], [lit.x, lit.width], state.action);
     hear(shell, [key('b'), key('z'), key('n'), key('l')], VIEW);
     assert.equal(shell.take().acts, undefined);
   }
@@ -130,20 +136,19 @@ test('controller B resolves once, on early release or after a hold. Cancellation
   assert.deepEqual(shell.take(), { fire: true });
 });
 
-test('a boost pack leaves quick cut available with no draw prompt or controller hold delay', () => {
+test('a boost pack takes nothing from the blade: the same keys, and Z or a held B draws it', () => {
   const profile = fileOf({ boostPack: true });
   const { shell } = shellAt('breach', { profile });
-  const strip = fieldStrip(shell.run!, profile, edge, 'pad');
   assert.deepEqual(
-    strip.cells.map((cell) => cell.key),
-    ['B', 'VIEW', 'START'],
+    fieldStrip(shell.run!, profile, edge, 'pad').cells.map((cell) => cell.key),
+    ['B', 'HOLD B', 'VIEW', 'START'],
   );
   hear(shell, [key('z')], VIEW);
-  assert.deepEqual(shell.take(), {});
+  assert.deepEqual(shell.take(), { acts: ['blade'] });
   controls(shell, padOf([1]));
-  assert.deepEqual(shell.take(), { acts: ['quick'] });
-  controls(shell, padOf());
-  assert.deepEqual(shell.take(), {});
+  shell.run = { ...shell.run!, t: shell.run!.t + 0.3 };
+  controls(shell, padOf([1]));
+  assert.deepEqual(shell.take(), { acts: ['blade'] });
 });
 
 test('touch hits match the painted strip and strike buttons on phone, tablet and wide displays', () => {

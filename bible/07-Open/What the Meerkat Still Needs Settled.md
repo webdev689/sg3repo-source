@@ -12,8 +12,8 @@ ordnance is developed, when the owner talks integration through
 ([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
 - **Where players first drive it**: the relay yard in the intro, a practice ground, or the first mission after the
-  intro. The yard is the only place that calls support outdoors today. It is 88 by 52 metres; the walk to the relay has
-  no clock, and the fight there lasts 23 seconds.
+  intro. The hold ([[Operations]]) and the yard are the places that call support outdoors today. The yard is 88 by 52
+  metres; the walk to the relay has no clock, and the fight there lasts 23 seconds.
 - **How many times each can be called** in a mission. The Kinetic strike, the one option with charges, has two.
 - **Damage**: how much it takes, and what happens to the one inside when it is lost.
 - **The four factions' versions**: whether they differ by more than paint. The [[Game Design]] has all four adapt the

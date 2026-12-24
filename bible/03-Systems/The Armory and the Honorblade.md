@@ -49,6 +49,7 @@ code:
   - client/src/mission/crew/uniform.ts
   - tools/stargrim/bake_barrage.py
   - tools/stargrim/bake_crimson.py
+  - tools/stargrim/bake_handle.py
   - tools/stargrim/bake_scopes.py
   - tools/stargrim/barrage_hand.py
   - tools/stargrim/derive_armory.py
@@ -110,7 +111,14 @@ with the Honorblade.
   Saturnian long guns and the Breacher shows no flash or one off the bore. `muzzleFlash.ts` finds the core of each
   flash and puts the gun's own hip flash on the bore, behind the glass, the post and the reticle. A Saturnian beam
   runs straight ahead down the sights, so only its burst shows. The other guns' art already lines up. Every other shot
-  turns the Crimson and Jovian hip flash over about its barrel.
+  turns the Crimson and Jovian hip flash over about its barrel, but for the handguns, which have no turned one.
+- **No shot burns on a reticle.** The Saturnian and Dorset red dots and 2× optics hide the barrel, so their flash and
+  smoke rise from under the lower edge of the glass, whose row `barrels.ts` holds (`sills`). The Crimson and Jovian
+  optics show the barrel's tip, and the flash burns there.
+- **Down the sights a gun shows its own sights and no crosshair**, the shotguns too. Only the Gatling, which has no
+  sights, keeps one.
+- **A kick never lifts a gun clear of the foot of the screen**: the last row of Oracle's and Longwatch's cels runs on
+  down (`sightFlash.ts`).
 - **Each gun's shot has its own look** ([[Every Gun's Shot Has Its Own Look]]). `shotProjection.ts` gives it from the
   foundry, the class and the model: its colour, its weight, its pellets and its barrels. The field (`weaponFire.ts`) and
   the Foundry's range (`foundryReelRange.ts`) both light the muzzle and the hit from it, the muzzle where the barrel
@@ -128,8 +136,10 @@ with the Honorblade.
   the strip on touch. Sheathed it is a quick cut; drawn, a plunge in the air, a lunge at a sprint, else the chain's next
   strike (cross, return, rising, then the heavy). The field strip shows B with what it will do now, and **Z** (hold B
   on a pad) draws or sheathes. Drawn, the fire button strikes the same way and chains while held. Touch uses the strip's
-  hit areas and buttons that follow what the player can do. With a boost pack on, only the quick cut is left. **F**
-  stays Utility.
+  hit areas and buttons that follow what the player can do. While a press must wait, through a reload, a weapon switch,
+  a throw, a climb or a sheathe, the two keys stay in place, dimmed. A boost pack takes nothing from the blade
+  ([[The Blade Can Be Drawn With a Boost Pack On]]).
+  **F** stays Utility, and heals with the blade drawn ([[The Utility Slot Uses a Medpatch]]).
   Attacks are drawn on a 15 fps clock ([[Melee Attacks Look Choppier]]), `held()` in `bladeAtlas.ts`.
   In first person the swing crosses at 9/16 of the screen height. The spark waits for the room's hit and
   the first held contact pose. The sight, the room's aim and the resting grip stay in place.
@@ -164,8 +174,9 @@ with the Honorblade.
   the bionic hand and all six skins, the belt and the bolt's handle, for each sight and each count of rounds.
   `bake_crimson.py` takes the four Crimson long guns' painted flashes out of their cels and draws finer ones, behind the
   gun at the hip and behind the glass and the post down the sights. `bake_scopes.py` clears the black painted around
-  Rouge's and Longwatch's scopes. In first person only the fitted sight's pages are
-  decoded, from one file. The third-person actors wait for a mission with a second player
+  Rouge's and Longwatch's scopes. `bake_handle.py` levels Barrage's carrying handle, which sloped down toward the eye,
+  with the level one of its own reload. In first person only the fitted sight's pages are decoded, from one file.
+  The third-person actors wait for a mission with a second player
   ([[The Armed Soldier Stays, for Other Players to See]]). The commander's hands and the utility slot's pictures
   that fail are asked for again the same way.
 

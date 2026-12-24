@@ -1,3 +1,4 @@
+import { ACTOR_SHADOW } from './actorShadow.ts';
 import { HULL_PAINT } from './hullPaint.ts';
 import { RAUM_SKY } from './raumSky.ts';
 import { TRANSMIT } from './passage.ts';
@@ -22,7 +23,7 @@ fn sunPos(p:vec3f)->vec4f {
 }
 @vertex fn fromSun(@location(0) v:vec3f)->@builtin(position) vec4f{return sunPos(v);}
 `;
-export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}${SURFACE}${SLOTS}${HULL_PAINT}
+export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}${ACTOR_SHADOW}${SURFACE}${SLOTS}${HULL_PAINT}
 @group(0) @binding(1) var<storage,read> transforms:array<mat4x4f>;
 @group(0) @binding(2) var atlas:texture_2d<f32>;
 @group(0) @binding(3) var actors:texture_2d<f32>;
@@ -35,6 +36,8 @@ export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}${SURFACE}${SLOTS}${HULL_PA
 @group(0) @binding(10) var wrapped:sampler;
 @group(0) @binding(11) var decals:texture_2d<u32>;
 @group(0) @binding(12) var plates:texture_2d<u32>;
+@group(0) @binding(13) var actorShade:texture_depth_2d;
+fn isPerson(kind:i32)->bool{return kind==14||kind==25||kind==33;}
 struct Surface {
  @builtin(position) pos:vec4f,
  @location(0) p:vec3f, @location(1) n:vec3f, @location(2) rgb:vec3f, @location(3) @interpolate(perspective,centroid) uv:vec2f,
@@ -51,7 +54,9 @@ struct Surface {
  // Where two faces lie in one plane the brighter wins, and lamps and signs before either: a trim on its wall. Left
  // equal, rounding picks one at each small step of the eye, and the whole face flickers between the two.
  let above=select(0.,dot(rgb,vec3f(.3,.59,.11))+f32(kind>10.),kind<14.);
- return Surface(vec4f(xy,.09*(1.+2e-4*above),z),world,(model*vec4f(n,0.)).xyz,rgb,uv,i32(kind),vec4f(p,select(0.,1.,id>0u&&u.eye.w>=21.&&u.eye.w<29.)),rgb.yz);
+ // A person's card stands upright: the light alone reads what its normal holds there.
+ let facing=select(n,vec3f(n.x,0.,n.z),isPerson(i32(kind)));
+ return Surface(vec4f(xy,.09*(1.+2e-4*above),z),world,(model*vec4f(facing,0.)).xyz,rgb,uv,i32(kind),vec4f(p,select(0.,1.,id>0u&&u.eye.w>=21.&&u.eye.w<29.)),rgb.yz);
 }
 fn sunVis(p:vec3f)->f32{
  let q=sunPos(p);
@@ -95,7 +100,10 @@ fn assembleBody(ink:vec4f,uv:vec2f,shadow:bool)->vec4f{
  let grain=cellCode(cell);
  let coarse=cellCode(floor(cell*vec2f(.23,.4)));
  let d=phase*1.15-.07-(1.-uv.y)+(.058*(grain-.5)+.042*(coarse-.5))*(1.-steady);
- if(shadow){return vec4f(.012,.027,.076,.39*smoothstep(-.02,.03,d));}
+ if(shadow){
+  if(d<0.){discard;}
+  return vec4f(pixel,1.);
+ }
  let cyan=vec3f(.25,.86,1.);
  let dotMask=step(.69,grain);
  let scan=step(.6,fract(uv.y*96.-u.eye.w*3.1));
@@ -115,6 +123,49 @@ fn assembleBody(ink:vec4f,uv:vec2f,shadow:bool)->vec4f{
  let reconstruction=seam*(trace*1.37+exp(-abs(d)*78.)*.42)*energy;
  let solid=mix(pixel,lit+rim*vec3f(.15,.10,.05),energy);
  return vec4f(solid+(shell+reconstruction)*(1.-.78*steady),1.);
+}
+// The light reads the cutout's own pixel, including the transfer scan.
+fn person(mat:i32,uv:vec2f,layer:i32)->vec4f{
+ if(mat==14){return textureLoad(actors,vec2i(uv*vec2f(textureDimensions(actors))),0);}
+ return textureLoad(figure,vec2i(uv*vec2f(textureDimensions(figure))),layer,0);
+}
+struct Caster {
+ @builtin(position) pos:vec4f,
+ @location(0) uv:vec2f,
+ @location(1) @interpolate(flat) kind:i32,
+ @location(2) @interpolate(flat) layer:i32,
+}
+@vertex fn castPerson(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) rgb:vec3f,@location(3) uv:vec2f,@location(4) kind:f32)->Caster{
+ // Reorient each strip around the actor's pivot, which facingEye in raumCards.ts keeps in the normal. A camera-facing
+ // card seen edge-on by the sun would otherwise narrow until its shadow disappeared.
+ let side=vec3f(n.z,0.,-n.x);
+ let offset=dot(p,side)-n.y;
+ let lit=normalize(keyLight);
+ let point=p+(casterAxis(side,lit,p.y)-side)*offset;
+ return Caster(actorSunPos(point,u.eye.xyz,lit),uv,i32(kind),i32(rgb.r));
+}
+@fragment fn cutPerson(a:Caster){
+ let ink=person(a.kind,a.uv,select(0,a.layer,a.kind==33));
+ if(ink.a<.46){discard;}
+ if(a.kind==25){_=assembleBody(ink,a.uv,true);}
+}
+// The far foot can be one texel higher, while a raised foot leaves the
+// bottom two rows clear. Stay inside the crop, especially on a long stride.
+fn sole(x:f32,row:i32,bounds:vec3f)->f32{
+ if(x<bounds.x||x>=bounds.y){return 0.;}
+ let at=vec2i(i32(x),row);
+ let above=at-vec2i(0,1);
+ if(bounds.z<0.){
+  return .68*textureLoad(actors,at,0).a+.32*textureLoad(actors,above,0).a;
+ }
+ let layer=i32(round(bounds.z));
+ return .68*textureLoad(figure,at,layer,0).a+.32*textureLoad(figure,above,layer,0).a;
+}
+fn contact(st:vec2f,source:vec3f,bounds:vec3f)->vec4f{
+ let x=st.x*21.+source.y;
+ let row=i32(round(source.z));
+ let foot=.5*sole(x,row,bounds)+.25*(sole(x-1.5,row,bounds)+sole(x+1.5,row,bounds));
+ return vec4f(.035,.025,.058,actorContact(st,foot)*source.x);
 }
 // A ring at radius at, its falloff sharp, no thinner than span (the radius a screen pixel spans): farther off it
 // widens and dims alike, its light the same, where a ring thinner than a pixel flickered as the eye moved.
@@ -163,16 +214,16 @@ fn surface(a:Surface)->vec4f{
  let n=select(-a.n,a.n,dot(a.n,v)>0.);
  // What the surface shows of its sheet: a commander, a resident, a decal or plant, or a hull plate.
  var ink=vec4f(1.);
- if(mat==25||mat==26||mat==33||mat==34){
+ if(mat==25||mat==33){
   ink=layerAt(figure,blended,select(i32(round(a.rgb.r)),0,mat<33),st,across,down,FIGURE);
- }else if(mat==14||mat==18){
+ }else if(mat==14){
   ink=surfaceAt(actors,blended,st,across,down,stripAt(a.strip));
  }else if(mat==12||mat==13||mat==17||mat==23||mat==24){
   ink=surfaceAt(atlas,blended,st,across,down,slotAt(decals,atlas,st));
  }else if(mat==21||mat==22){
   ink=surfaceAt(tiles,blended,st,across,down,slotAt(plates,tiles,st));
  }
- if(mat==25||mat==26){return assembleBody(ink,st,mat==26);}
+ if(mat==25){return assembleBody(ink,st,false);}
  if(mat==27){return vec4f(transmatPad(st,t,span),1.);}
  if(mat==28){
   let band=pow(max(0.,1.-abs(st.x)),2.)*(1.-smoothstep(-.89,1.,st.y));
@@ -203,8 +254,8 @@ fn surface(a:Surface)->vec4f{
    return vec4f(base*width*(1.-smoothstep(.7,1.,x))*(.86+.14*ripple),1.);
  }
  if(mat==16){let pulse=max(0.,1.-length(st)); return vec4f(base*pulse*pulse*pulse,1.);}
- if(mat==15){let s=max(0.,1.-dot(st,st));return vec4f(.045,.026,.063,s*base.r);}
- if(mat==18||mat==24||mat==34){
+ if(mat==15){return contact(st,base,a.n);}
+ if(mat==24){
   return vec4f(.06,.04,.115,ink.a*.29*sunVis(p+vec3f(0.,.05,0.))*(1.-.8*night));
  }
  if(mat==20){return vec4f(base*smoothstep(.0,.43,1.-length(st)),1.);}
@@ -236,7 +287,12 @@ fn surface(a:Surface)->vec4f{
  }else{
   var occlusion=1.;
   if(p.y<1.8){occlusion=courtContact(p,step);}
-  let vis=sunVis(p+n*.038);
+  var vis=sunVis(p+n*.038);
+  // Block direct light on the receiving geometry. Keep lamp light, sky fill
+  // and emissive details, and never darken a surface already in shade twice.
+  if(mat<=10 && t>=52.5 && p.y<2.1 && p.y>-.8 && vis>0.){
+   vis*=actorVisibility(p,u.eye.xyz,normalize(keyLight),actorShade,comparison);
+  }
   var incidence=max(dot(n,keyLight),0.);
   let skyFill=clamp(.56+.44*n.y,.0,1.);
   var fill=mix(vec3f(.32,.295,.395),vec3f(.79,.83,.966),skyFill);

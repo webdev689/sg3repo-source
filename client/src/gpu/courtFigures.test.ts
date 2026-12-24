@@ -40,22 +40,23 @@ test('Sol Court keeps the cinematic layer clear and uploads only changed command
   assert.deepEqual(writes, [first[0]!.layer]);
 });
 
-test('the commander is depth-tested, with a matching contact and sun shadow in the blended pass', () => {
+test('the same commander cell casts with the body and plants its boots in the blended pass', () => {
   const city = { people: [], movers: [], flora: [], glows: [] } as unknown as City;
   const cards = sprites(city, 1, 1);
   const cam = lens([0, 1.6, 0], 0, 0, 0, 1);
-  const { solid, shadow, data } = cards(cam, 60, new Map(), '', [
+  const { cut, solid, shadow, data } = cards(cam, 60, new Map(), '', [
     { x: 0, z: -3, layer: 4 },
     { x: 0, z: 3, layer: 5 },
     { x: 0, z: 0, layer: 6 },
   ]);
-  assert.equal(solid, 6);
-  assert.equal(shadow - solid, 12);
-  assert.equal(data[6], 4);
-  assert.equal(data[11], 33);
-  assert.equal(data[6 * 12 + 11], 15);
-  assert.equal(data[12 * 12 + 11], 34);
-  assert.equal(data[12 * 12 + 6], 4);
+  assert.equal(solid - cut, 6);
+  assert.equal(shadow - solid, 6);
+  for (let i = cut; i < solid; i++) {
+    assert.deepEqual([...data.subarray(i * 12 + 3, i * 12 + 7)], [0, 0, 1, 4]);
+    assert.equal(data[i * 12 + 11], 33);
+  }
+  assert.equal(data[solid * 12 + 11], 15);
+  assert.deepEqual([...data.subarray(solid * 12 + 3, solid * 12 + 9)], [0, 48, 4, 1, 24, 63]);
 });
 
 test('Layer ownership survives a failed upload, a duplicate, a canvas replacement and complete eviction', () => {

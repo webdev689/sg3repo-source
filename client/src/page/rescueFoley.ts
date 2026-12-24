@@ -18,7 +18,7 @@ const span = {
 } satisfies Record<Exclude<RescueSound['phase'], 'loss'> | 'wire' | 'scatter', number>;
 export type Print = keyof typeof span;
 /** The recordings the prints take, each with the gain that sets it as loud as the synthesised sound it replaced, by
- *  the loudest 50 ms of each, or the whole of the hum. */
+ *  the loudest 50 ms of each, or the whole of the hum. Hale's breath is set lower, as it goes on through the carry. */
 export const CLIPS = {
   'rescue.arc': 0.565,
   'rescue.cable': 0.526,
@@ -26,6 +26,7 @@ export const CLIPS = {
   'rescue.debris': 1.101,
   'body.buckle': 0.121,
   'body.knee': 0.371,
+  'dialogue.breath': 0.07,
 } as const;
 /** The recordings that loaded. The prints go without any other. */
 export type Clips = Partial<Record<keyof typeof CLIPS, Clip>>;
@@ -100,31 +101,10 @@ export function printRescue(name: Print, clips: Clips = {}): Float32Array<ArrayB
   }
 
   function fabric(when: number, duration: number, size: number) {
-    air(when, duration, 0.027 * size, 550, 0.85, duration * 0.23, 2.6);
-    air(when + duration * 0.18, duration * 0.76, 0.011 * size, 2260, 0.8, duration * 0.22, 3.3);
+    air(when, duration, 0.0135 * size, 550, 0.85, duration * 0.23, 2.6);
+    air(when + duration * 0.18, duration * 0.76, 0.0055 * size, 2260, 0.8, duration * 0.22, 3.3);
     for (let i = 0; i < 7; i++) {
-      air(when + duration * (0.14 + 0.57 * random()), duration * 0.17, 0.009 * size, 900 + random() * 700, 2.2);
-    }
-  }
-
-  // Turbulent air through two changing mouth resonances and a little low,
-  // unstable voicing. Leave space between the inhale and an uneven release.
-  function breath(when: number, duration: number, size: number, voiced = false) {
-    const peak = duration * 0.33;
-    air(when, duration, 0.031 * size, 640, 4, peak, 2.8);
-    air(when, duration * 0.8, 0.014 * size, 1550, 2.9, peak * 0.74, 3.4);
-    air(when + peak, duration * 0.64, 0.022 * size, 438, 4.7, peak * 0.51, 3);
-    air(when + peak, duration * 0.65, 0.009 * size, 1170, 4.8, peak * 0.35, 3.7);
-    if (!voiced) return;
-    let phase = 0;
-    const start = Math.round((when + peak) * rescueRate);
-    const length = Math.min(wave.length - start, Math.round(duration * rescueRate * 0.51));
-    for (let i = 0; i < length; i++) {
-      const sec = i / rescueRate;
-      const part = i / length;
-      phase += (109 - 23 * part + 2 * sine(sec * 7.6) + random() * 4) / rescueRate;
-      const amp = Math.sin(Math.PI * part) ** 2 * (0.71 + 0.29 * sine(sec * 13.2));
-      wave[start + i]! += amp * size * (0.038 * sine(phase) + 0.019 * sine(phase * 2) + 0.016 * sine(phase * 5));
+      air(when + duration * (0.14 + 0.57 * random()), duration * 0.17, 0.0045 * size, 900 + random() * 700, 2.2);
     }
   }
 
@@ -136,21 +116,17 @@ export function printRescue(name: Print, clips: Clips = {}): Float32Array<ArrayB
         lay('rescue.arc', when, 0.46 + random() * 0.62, 0.85 + random() * 0.35);
       break;
     case 'find':
-      breath(0.32, 0.65, 0.7);
-      breath(1.11, 1.28, 1.38, true);
-      breath(3.66, 0.42, 0.72);
-      breath(4.02, 0.49, 0.56);
-      breath(4.89, 1.36, 1.02, true);
+      lay('dialogue.breath', 0.9);
+      lay('dialogue.breath', 4.7, 0.8, 0.94);
       break;
     case 'lift':
       fabric(0, 0.48, 1.1);
+      lay('dialogue.breath', 0.2, 0.9, 1.05);
       lay('body.knee', 0.32, 0.74);
       lay('body.buckle', 0.52, 0.6);
       fabric(0.56, 0.54, 1.52);
-      breath(0.72, 0.65, 1);
       lay('body.knee', 1.04, 0.62, 0.83);
       fabric(1.05, 0.76, 1.65);
-      breath(1.22, 0.83, 1.05, true);
       lay('body.buckle', 1.61, 0.72, 0.8);
       lay('body.knee', 1.76, 0.7, 0.78);
       break;
@@ -158,18 +134,17 @@ export function printRescue(name: Print, clips: Clips = {}): Float32Array<ArrayB
       // Foot contacts are triggered by actual movement in the game. The
       // breathing and shifting load remain audible even when standing still.
       for (const when of [0.07, 2.9]) {
-        breath(when, 0.79, 1.08);
         fabric(when + 0.13, 0.45, 0.92);
-        breath(when + 0.94, 1.38, 1.31, true);
+        lay('dialogue.breath', when + 0.7, 1, when > 1 ? 0.95 : 1.03);
         fabric(when + 1.65, 0.73, 0.7);
       }
       lay('body.buckle', 2.08, 0.33, 0.86);
       break;
     case 'lower':
       lay('body.knee', 0.09, 0.66, 0.9);
+      lay('dialogue.breath', 0.05, 0.9);
       fabric(0.12, 0.68, 1.4);
       lay('body.buckle', 0.44, 0.5);
-      breath(0.52, 1.23, 1.17);
       lay('body.knee', 0.69, 0.42);
       fabric(0.71, 0.8, 1.21);
       lay('body.knee', 1.26, 0.88, 0.84);
@@ -198,7 +173,7 @@ export function printRescue(name: Print, clips: Clips = {}): Float32Array<ArrayB
       lay('rescue.debris', 0.69);
       lay('rescue.debris', 1.34, 0.5, 1.21);
       lay('rescue.debris', 2.15, 0.28, 0.87);
-      breath(2.43, 1.04, 0.78);
+      lay('dialogue.breath', 1.75, 0.6);
       break;
     case 'aid':
       // Loose fragments keep settling in the breach while the player helps Hale.
