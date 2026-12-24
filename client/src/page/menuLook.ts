@@ -90,6 +90,16 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 #registry .choice output{color:var(--gold)}
 #registry :is(#go,#cancel){margin-top:1.9cqw}
 #registry [aria-invalid=true]{border-color:#ffa387}
+.pages{margin-bottom:1cqw}
+.pages h1{margin:0}
+.module{display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;gap:.4cqw 1cqw;width:100%;min-height:6.4cqw;padding:.6cqw 1.1cqw;border:0;border-top:.12cqw solid var(--line);background:none;text-align:left;text-transform:none;letter-spacing:0}
+.module b{font:max(14px,1.52cqw) Space;color:var(--fg)}
+.module span{grid-area:2/1;font:max(11px,1.28cqw)/1.2 DM;color:#bdc7d1}
+.module em{grid-area:1/2/3/3;font:normal max(12px,1.4cqw) DM;color:var(--gold)}
+.module[aria-pressed=true]{background-color:#172836;box-shadow:inset .32cqw 0 var(--gold)}
+#refit b#alloyHeld{color:var(--gold)}
+#refit .primary:disabled{background-color:#2a3441;color:#9fb0bd;cursor:default;box-shadow:none}
+#refit .primary:disabled:is(:before,:after){display:none}
 #brief strong,.badge em{overflow-wrap:anywhere}
 .view-account p.note{padding-top:.92cqw;margin-top:1.05cqw;border-top:1px solid var(--line)}
 .view-account #signup .note:last-child{margin-bottom:0}

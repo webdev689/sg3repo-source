@@ -100,6 +100,7 @@ async function vessel(device: GPUDevice, target: GPUTexture): Promise<Record<str
     id: String(ahead),
     vessel: 'Iron Vow',
     livery: ahead % 8,
+    modules: ahead % 8,
     pledge: null,
   }));
   Keel.around(others);

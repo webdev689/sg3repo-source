@@ -11,6 +11,8 @@ code:
   - client/src/game/galaxyTable.ts#atTable
   - client/src/game/deckRegistry.ts#DeckRegistry
   - client/src/page/menuForms.ts#openCommission
+  - client/src/page/vesselRefit.ts#openRefit
+  - client/src/platform/vesselModules.ts#modules
   - crates/mission/src/intro_actions.rs
 ---
 # The Vessel's Stations
@@ -21,7 +23,7 @@ What the commander can walk up to and use on their vessel's deck
 | Station | Where | What it opens |
 |---|---|---|
 | The galaxy table | The bridge | The Conquest chart ([[The Hollow Orbit's Parts]]) |
-| Operations | The large screen before the hangar rail | The vessel's registry: its name, hull colours and pattern |
+| Operations | The large screen before the hangar rail | The vessel's registry: its name, hull colours and pattern, and its modules |
 | The crew console | The passage | The crew, what each carries, and the vessel's stores |
 
 ## How a station works
@@ -55,7 +57,20 @@ What the commander can walk up to and use on their vessel's deck
 - Saving sends the same `commission` act. The room takes it at the commissioning, or in orbit from a cleared commander,
   checks the name and paint by the same rules and writes the file. Nothing else in the file changes, and the same
   registry again writes nothing.
-- Everyone who sees the vessel reads its name and paint from that file ([[The Shared Orbit]]).
+- Everyone who sees the vessel reads its name, paint and modules from that file ([[The Shared Orbit]]).
+
+## The modules
+
+- The bays, the drives and the bridge are each basic until upgraded, once, for 8 Alloy from the commander's bank
+  ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
+- The Modules button turns the registry to them. The one chosen shows on the hull, and the gold button buys it. The form
+  stays open, so paint chosen before is still there to save. With too little Alloy it says how much is missing.
+- Buying sends the `module` act. The room takes it in orbit from a cleared commander whose vessel is in service, refuses
+  one already upgraded or not paid for, and writes the module and the Alloy left in one save.
+- The file keeps them as `intro.modules`, one bit each, and leaves it out while all are basic. The price is written in
+  the rules and beside the page's words, and a test holds the two together.
+- They are drawn on the hull everywhere it flies, and on the deck: a second drive coupling in Operations, a tug and its
+  hoist in the hangar, and a gold mark for each on the large screen's schematic. What the player walks into is the same.
 
 ## Limits
 
@@ -66,5 +81,6 @@ What the commander can walk up to and use on their vessel's deck
   throwable and one of utility, so only weapons are chosen.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
-- The modules are drawn, not kept: every vessel shows the prototype's upgraded bays, drives and bridge, on the hull and
-  on the screen's schematic. What they do waits on [[What the Vessel Unlocks and Upgrades]].
+- A module opens nothing yet: ordnance has no ranks ([[What the Vessel Unlocks and Upgrades]]).
+- The arrival over Sol Court draws the upgraded hull for everyone, as its shape is part of the city's art. The
+  schematic's outline is the upgraded one too, and the bridge's own room looks the same either way.

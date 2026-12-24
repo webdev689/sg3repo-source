@@ -28,6 +28,7 @@ import type { Look, Menu } from '../platform/messages.ts';
 import type { Piece } from '../platform/wardrobe.ts';
 import type { Menus } from './menu.ts';
 import * as forms from './menuText.ts';
+import { openRefit } from './vesselRefit.ts';
 
 /** A portrait whose art failed to load stays blank: the game plays on, and the page reports no fault for it. */
 const blank = () => undefined;
@@ -76,9 +77,11 @@ export function openCommission(menus: Menus, menu: Extract<Menu, { kind: 'commis
   const config = { livery: color, pattern };
   const code = () => liveryCode(config.livery, config.pattern);
   let pending: ReturnType<typeof setTimeout> | undefined;
+  let modules = menu.orbit?.modules ?? 0;
   const tell = () => {
     clearTimeout(pending);
-    if (input.isConnected) menus.choose({ kind: 'livery', livery: code(), vessel: hullLettering(input.value) });
+    if (input.isConnected)
+      menus.choose({ kind: 'livery', livery: code(), vessel: hullLettering(input.value), modules });
   };
   const tint = () => {
     const { paint, stripe } = liveryOf(code());
@@ -118,11 +121,15 @@ export function openCommission(menus: Menus, menu: Extract<Menu, { kind: 'commis
     clearTimeout(pending);
     menus.choose({ kind: 'commission', name, livery: code() });
   };
-  if (menu.orbit)
-    menus.click('cancel', () => {
-      clearTimeout(pending);
-      menus.choose({ kind: 'resume' });
-    });
+  if (!menu.orbit) return;
+  menus.click('cancel', () => {
+    clearTimeout(pending);
+    menus.choose({ kind: 'resume' });
+  });
+  openRefit(menus, menu.orbit, (fitted) => {
+    modules = fitted;
+    tell();
+  });
 }
 
 export function openCreate(menus: Menus, menu: Extract<Menu, { kind: 'create' }>): void {

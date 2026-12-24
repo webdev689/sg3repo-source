@@ -10,6 +10,7 @@ import { factions } from '../../../../shared/crew/portrait.ts';
 import { insignia } from '../insignia.ts';
 import { markings, type Pattern } from './markings.ts';
 import { liveryOf, patternOf } from '../../platform/liveries.ts';
+import { tiersOf } from '../../platform/vesselModules.ts';
 import { vesselName } from '../../platform/vesselName.ts';
 import { crossing } from './crossing.ts';
 import { adaptMaterials } from './adapter.ts';
@@ -30,10 +31,10 @@ interface Parts {
 }
 
 /** A ship ready to draw: its parts, its vertices and its painted atlas. */
-type Scene = Parts & Ship & { palette: string; pattern: Pattern; pledge: RecruitFaction | null };
+type Scene = Parts & Ship & { palette: string; pattern: Pattern; pledge: RecruitFaction | null; modules: number };
 export interface Registry {
   readonly pledge?: RecruitFaction | null;
-  readonly intro?: { readonly vessel: string; readonly livery: number };
+  readonly intro?: { readonly vessel: string; readonly livery: number; readonly modules?: number };
 }
 
 /** A camera of the game's: its eye, yaw and pitch, and its vertical field of view, radians. */
@@ -51,8 +52,6 @@ export type Aboard = (c: Camera, aspect: number) => readonly CourtFigure[];
 
 const keelRecipe = { version: 1, replace: { floor: 'deck', wall: 'wall', grate: 'grate', hazard: 'lip' } };
 const makeKeel = adaptMaterials(makeMaterials, keelRecipe);
-// A new registry changes the pigments and lettering, never the deck footprint or installed modules.
-const state = { bays: 1, drives: 1, bridge: 1 };
 
 let badges: Awaited<ReturnType<typeof insignia>> = [];
 let carrier: { source: Scene; image: ImageData } | undefined;
@@ -90,12 +89,13 @@ const paintOf = (materials: Materials) => rgb(materials.colors['paint']!).map((c
 function paintScene(scene: Parts & Pick<Ship, 'buffer'>): Scene {
   const { seed, wear, tiles } = scene.atlas;
   const palette = 'steel';
-  const materials = makeKeel(seed, palette, scene.name, scene.ext, wear, {}, tiles);
+  const materials = makeKeel(seed, palette, scene.name, scene.ext, wear, tiersOf(), tiles);
   return {
     ...scene,
     palette,
     pattern: 'yard',
     pledge: null,
+    modules: 0,
     paint: paintOf(materials),
     texture: painted(materials, scene.atlas),
   };
@@ -109,9 +109,10 @@ function fitted(scene: Scene, registry?: Registry): Scene {
   const { palette } = liveryOf(registry?.intro?.livery);
   const pattern = scene.ext ? patternOf(registry?.intro?.livery).id : 'yard';
   const pledge = registry?.pledge ?? null;
+  const modules = registry?.intro?.modules ?? 0;
   const paintChanged = palette !== scene.palette;
   const markingsChanged = scene.pattern !== pattern || scene.pledge !== pledge || paintChanged;
-  if (scene.name === name && !markingsChanged) return scene;
+  if (scene.name === name && scene.modules === modules && !markingsChanged) return scene;
   const emblem = pledge ? badges[factions.indexOf(pledge)] : null;
   const { tiles, seed, wear } = scene.atlas;
   const changed = (key: string) =>
@@ -119,7 +120,7 @@ function fitted(scene: Scene, registry?: Registry): Scene {
     (key.startsWith('label_') && (scene.name !== name || !scene.ext)) ||
     (paintChanged && scene.fields.includes(key));
   const entries = Object.entries(tiles).filter(([key]) => changed(key));
-  const materials = makeKeel(seed, palette, name, scene.ext, wear, {}, Object.fromEntries(entries));
+  const materials = makeKeel(seed, palette, name, scene.ext, wear, tiersOf(modules), Object.fromEntries(entries));
   const schematic = materials.tiles['screenShip'];
   if (emblem && schematic) paper(schematic.canvas).drawImage(emblem, 225, 20, 20, 20);
   const updates = entries.map(([key, { x, y, w, h }]) => ({
@@ -139,7 +140,7 @@ function fitted(scene: Scene, registry?: Registry): Scene {
     }
   }
   if (scene.updates) updates.unshift(...scene.updates);
-  return { ...scene, palette, name, pattern, pledge, paint: paintOf(materials), updates };
+  return { ...scene, palette, name, pattern, pledge, modules, paint: paintOf(materials), updates };
 }
 
 /** The ships drawn with `draw`. */
@@ -187,9 +188,9 @@ export const Keel = {
   show(c: Camera, t: number, target: GPUTexture, planet: string, profile?: Registry, aboard?: Aboard): void {
     const [deck, , paint] = drawn();
     sky?.sit(others, (ship, picture) => {
-      const { vessel, livery, pledge } = ship;
-      exterior = fitted(drawn()[1], { intro: { vessel, livery }, pledge });
-      paint(exterior, sitting(ship), state, picture);
+      const { vessel, livery, modules, pledge } = ship;
+      exterior = fitted(drawn()[1], { intro: { vessel, livery, modules }, pledge });
+      paint(exterior, sitting(ship), tiersOf(modules), picture);
     });
     const wide = (2 * Math.atan((Math.tan(c.fov * 0.5) * 16) / 9) * 180) / Math.PI;
     const hfov = widened(wide, target.width, target.height);
@@ -197,7 +198,7 @@ export const Keel = {
     paint(
       inside,
       { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, orbit: { time: t, planet } },
-      state,
+      tiersOf(inside.modules),
       target,
       aboard?.(c, target.width / target.height),
       others,
@@ -207,7 +208,7 @@ export const Keel = {
   cross(time: number, target: GPUTexture, profile?: Registry): void {
     const [, hull, paint] = drawn();
     exterior = fitted(hull, profile);
-    paint(exterior, crossing(time, target.width / target.height), state, target);
+    paint(exterior, crossing(time, target.width / target.height), tiersOf(exterior.modules), target);
   },
 
   /** The registry leaves the right side clear for the form. The same lens
@@ -222,6 +223,6 @@ export const Keel = {
       hfov: widened(51, target.width, target.height),
     });
     if (commission) cam.preview = true;
-    paint(exterior, cam, state, target);
+    paint(exterior, cam, tiersOf(exterior.modules), target);
   },
 };

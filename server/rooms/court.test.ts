@@ -145,7 +145,7 @@ test('a deck holds as many as its door says, and names its vessel once that is k
   clock.advance(TICK_MS);
   assert.equal(page.vessel(), null);
   for (const pledge of ['Jovian', null]) {
-    vessel = { name: 'Night Heron', livery: 3, pledge };
+    vessel = { name: 'Night Heron', livery: 3, pledge, modules: 5 };
     clock.advance(TICK_MS);
     assert.deepEqual(page.vessel(), vessel);
   }

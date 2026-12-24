@@ -51,6 +51,8 @@ export interface IntroFile {
   readonly seed: number;
   readonly vessel: string;
   readonly livery: number;
+  /** The modules upgraded, one bit each (`platform/vesselModules.ts`): absent for none. */
+  readonly modules?: number;
   readonly commander: boolean;
   readonly kills?: number;
   /** An opened intake without a weapon choice resumes on the near side of the weld. */
@@ -146,6 +148,7 @@ export type MissionAct =
   | { readonly look: Readonly<Record<LookPart, number>> }
   | { readonly wardrobe: { readonly outfit: number; readonly headset: number } }
   | { readonly commission: { readonly name: string; readonly livery: number } }
+  | { readonly module: number }
   | { readonly pledge: { readonly origin: number; readonly path: number; readonly foundry: number } }
   | { readonly history: { readonly origin: number; readonly path: number } }
   | { readonly editLook: { readonly origin: number; readonly path: number } }

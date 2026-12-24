@@ -26,6 +26,7 @@ fn inputs(first: u32, count: u32) -> Vec<Input> {
             Act::Options(Options { assist: true, story: false, steady: true }),
             Act::Account { alias: "Kes".into() },
             Act::Commission { name: "Lost Signal".into(), livery: 47 },
+            Act::Module { module: 2 },
             Act::Wardrobe { outfit: 4, headset: 3 },
         ],
         _ => vec![],

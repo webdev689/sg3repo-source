@@ -311,14 +311,14 @@ export type Menu =
   /** Registration: whether progress can be kept in this browser. */
   /** `discord`: Discord keeps the account already, so its callsign alone is asked. */
   | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean; readonly discord: boolean }
-  /** Registry values are provisional until the player commissions the ship, or, over the deck of one in service round
-   *  the planet `orbit`, saves them. */
+  /** Registry values are provisional until the player commissions the ship, or, over the deck of one in service in
+   *  `orbit`, saves them: there with the modules it has, one bit each, and the commander's Alloy. */
   | {
       readonly kind: 'commission';
       readonly recruit: string;
       readonly name: string;
       readonly livery: number;
-      readonly orbit?: string;
+      readonly orbit?: { readonly planet: string; readonly modules: number; readonly alloy: number };
     }
   /** Character creation: each option of the crew's look, by its name, in the order its rows are shown. */
   | {
@@ -436,8 +436,9 @@ export type Choice =
   /** The Social tab asks something of a player, numbered for its answer (`socialAnswer`). */
   | { readonly kind: 'social'; readonly ask: number; readonly action: SocialAction; readonly id: string }
   | CrewAsk
-  /** A live paint preview never writes into the campaign. */
-  | { readonly kind: 'livery'; readonly livery: number; readonly vessel: string }
+  /** A live preview of the vessel never writes into the campaign. */
+  | { readonly kind: 'livery'; readonly livery: number; readonly vessel: string; readonly modules: number }
+  | { readonly kind: 'module'; readonly module: number }
   | { readonly kind: 'commission'; readonly name: string; readonly livery: number }
   /** The look as character creation changed it, each time it changes. */
   | { readonly kind: 'look'; readonly look: Look }

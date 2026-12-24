@@ -9,8 +9,10 @@ import { Operations, operationsWall } from './operations.ts';
 import { fileOf, key, padOf, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
 import { atWall, hitsWall } from './wallStation.ts';
 
-const intro = { vessel: 'Night Watch', seed: 1, livery: 3, commander: true };
-const ship = () => fileOf({ cleared: true, save: 'orbit', planet: 'Raum', intro });
+const intro = { vessel: 'Night Watch', seed: 1, livery: 3, modules: 5, commander: true };
+const stock = { credits: 0, alloy: 12, plate: [0, 0, 0, 0, 0], medkit: [0, 0, 0, 0, 0] } as const;
+const haul = { bank: stock, field: { ...stock, alloy: 3 } };
+const ship = () => fileOf({ cleared: true, save: 'orbit', planet: 'Raum', intro, haul });
 /** Before the great screen, which is to port: at a yaw of a quarter turn to the left. */
 const player = { ...runAt('orbit').p, x: -3.4, y: 1.61, z: 12.7, yaw: -Math.PI / 2, pitch: 0 };
 const lens = { x: -3.4, y: 1.61, z: 12.7, yaw: -Math.PI / 2, pitch: 0.2, fov: 1.04 };
@@ -90,7 +92,10 @@ test('use, the pad, the glass and the prompt all open the registry over the deck
     assert.equal(shell.route, 'commission', String(index));
     assert.deepEqual(said.at(-1), {
       kind: 'menu',
-      menu: { kind: 'commission', recruit: fieldIdentity(ship()).name, name: 'Night Watch', livery: 3, orbit: 'Raum' },
+      menu: {
+        ...{ kind: 'commission', recruit: fieldIdentity(ship()).name, name: 'Night Watch', livery: 3 },
+        orbit: { planet: 'Raum', modules: 5, alloy: 12 },
+      },
       prefs: shell.prefs,
     });
     assert(!prompt() && !shell.playable());

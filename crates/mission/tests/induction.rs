@@ -2,7 +2,7 @@
 mod common;
 
 use common::{IDLE, Log, PLAIN, Rig, SEED};
-use mission::profile::normalize;
+use mission::profile::{MODULE_ALLOY, normalize};
 use mission::{Act, Command, Held, Input, Profile, Run, Step};
 
 #[test]
@@ -226,6 +226,63 @@ fn a_vessel_in_service_takes_a_new_name_and_paint_in_orbit_and_nothing_else_chan
     rig.run.profile.intro = None;
     rig.act(&refit("Lodestar", 1));
     assert!(rig.run.profile.intro.is_none());
+}
+
+#[test]
+fn a_vessel_in_service_buys_each_module_once_with_the_commanders_alloy() {
+    let mut rig = before_pledge();
+    rig.run.profile.haul.bank.alloy = 40;
+    rig.act(&Act::Module { module: 0 });
+    assert_eq!(rig.run.profile.intro.as_ref().unwrap().modules, 0, "only in orbit");
+    rig.act(&Act::Pledge { origin: 8, path: 5, foundry: 3 });
+    rig.command(Command::Skip);
+    resume(&mut rig, Step::Orbit);
+    rig.run.profile.haul.bank.alloy = 2 * MODULE_ALLOY + 1;
+    let mut expected = rig.run.profile.clone();
+    let saves = rig.log.saves.len();
+    for (bought, module) in [2, 0].into_iter().enumerate() {
+        rig.act(&Act::Module { module });
+        expected.haul.bank.alloy -= MODULE_ALLOY;
+        expected.intro.as_mut().unwrap().modules |= 1 << module;
+        assert_eq!((rig.run.step, &rig.run.profile), (Step::Orbit, &expected));
+        assert_eq!((rig.log.saves.len(), &rig.log.last_save()), (saves + bought + 1, &expected));
+    }
+    // One fitted already, one there is not Alloy for, and one no vessel has: nothing is spent or saved.
+    for module in [0, 1, 3, 32] {
+        rig.act(&Act::Module { module });
+        assert_eq!(rig.run.profile, expected);
+    }
+    assert_eq!((rig.run.profile.haul.bank.alloy, rig.log.saves.len()), (1, saves + 2));
+    resume(&mut rig, Step::Orbit);
+    assert_eq!(rig.run.profile, expected);
+    // A commander from before the registry has no vessel to fit one to.
+    rig.run.profile.haul.bank.alloy = MODULE_ALLOY;
+    rig.run.profile.intro = None;
+    rig.act(&Act::Module { module: 1 });
+    assert_eq!(rig.run.profile.haul.bank.alloy, MODULE_ALLOY);
+}
+
+#[test]
+fn a_vessel_keeps_its_modules_and_one_from_before_them_is_basic() {
+    let mut rig = before_pledge();
+    rig.act(&Act::Pledge { origin: 8, path: 5, foundry: 3 });
+    rig.command(Command::Skip);
+    let json = rig.log.last_save().json();
+    assert!(!json.contains("modules"));
+    let read = |modules: &str| {
+        let file = json.replace("\"livery\":25", &format!("\"livery\":25,\"modules\":{modules}"));
+        normalize(&mission::json::parse(&file).unwrap()).map(|file| file.intro.unwrap().modules)
+    };
+    assert_eq!(["0", "5", "7"].map(read), [Some(0), Some(5), Some(7)]);
+    assert_eq!(["8", "-1", "1.5", "null"].map(read), [None; 4]);
+    let mut unnamed = extract().run.profile;
+    unnamed.intro.as_mut().unwrap().modules = 1;
+    assert!(unnamed.normalized().is_none());
+    for (invalid, act) in [("0", Some(0)), ("2", Some(2)), ("3", None), ("\"0\"", None), ("0.5", None)] {
+        let message = mission::json::parse(&format!(r#"{{"acts":[{{"module":{invalid}}}]}}"#)).unwrap();
+        let read = Input::from_json(&message).map(|input| input.acts);
+        assert_eq!(read, act.map(|module| vec![Act::Module { module }]));
+    }
 }
 
 #[test]

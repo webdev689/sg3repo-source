@@ -4,7 +4,7 @@
 
 use crate::json::{Value, Writer};
 use crate::parts::Options;
-use crate::profile::{MAX_LIVERY, MAX_ORIGIN, MAX_PATH};
+use crate::profile::{MAX_LIVERY, MAX_ORIGIN, MAX_PATH, MODULES};
 use crate::tables::{Gun, LOOK_OPTIONS, Step};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -185,6 +185,10 @@ pub enum Act {
         name: String,
         livery: u32,
     },
+    /// Upgrade one of the vessel's modules.
+    Module {
+        module: u32,
+    },
     /// The look confirmed.
     Look {
         look: [u32; 7],
@@ -342,6 +346,7 @@ fn act(value: &Value) -> Option<Act> {
             }
             Act::Commission { name: name.into(), livery: whole(inner.get("livery"), MAX_LIVERY)? }
         }
+        "module" => Act::Module { module: whole(Some(inner), MODULES - 1)? },
         "account" => Act::Account { alias: inner.text()?.into() },
         "look" => {
             let mut look = [0; 7];

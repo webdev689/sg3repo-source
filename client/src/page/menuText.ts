@@ -1,6 +1,7 @@
 import type { SkipLabel } from '../platform/messages.ts';
 // The words of The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): its tables, and the markup of
 // each menu as it writes it, made here from the state the game sends, so each line can be held against its source.
+import { type Orbit, refitPage } from './vesselRefit.ts';
 import type { LootBalance } from '../platform/loot.ts';
 import { securedSummary } from './recovery.ts';
 import { liveries, patterns } from '../platform/liveries.ts';
@@ -271,12 +272,14 @@ export const policyContents = (tos: boolean): string =>
 export const paintNames = liveries.map(({ name }) => name);
 export const patternNames = patterns.map(({ name }) => name);
 
-/** The ship is the live preview. The registry only contains the decisions that change it. One in service, round the
- *  planet `orbit`, may be left as it is. */
-export const commissionCard = (recruit: string, orbit?: string): string =>
+/** The ship is the live preview. The registry only contains the decisions that change it. One in service, in `orbit`,
+ *  may be left as it is, and has a page for its modules. */
+export const commissionCard = (recruit: string, orbit?: Orbit): string =>
   card(
-    badge(plainText(orbit ?? 'Raum') + ' orbit', 'Vessel registry') +
-      title(orbit ? 'Customize your vessel' : 'Name your vessel') +
+    badge(plainText(orbit?.planet ?? 'Raum') + ' orbit', 'Vessel registry') +
+      (orbit
+        ? '<div class="row pages">' + title('Your vessel') + button('turnPage', 'Modules') + '</div>'
+        : title('Name your vessel')) +
       (orbit ? '' : '<p class="lead"><strong>' + plainText(recruit) + '</strong> is safely aboard.</p>') +
       '<form id="registry" autocomplete="off" novalidate>' +
       '<div class="fieldhead"><label for="hullName">Vessel name</label><span id="counter"></span></div>' +
@@ -293,7 +296,8 @@ export const commissionCard = (recruit: string, orbit?: string): string =>
       (orbit
         ? '<div class="row">' +
           button('cancel', 'Cancel') +
-          '<button type="submit" class="primary" id="go">Save changes</button></div></form>'
+          '<button type="submit" class="primary" id="go">Save changes</button></div></form>' +
+          refitPage
         : '<p class="note">A pledge adds your faction’s insignia.</p>' +
           '<button type="submit" class="primary" id="go">Commission vessel</button></form>'),
   );

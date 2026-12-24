@@ -34,6 +34,7 @@ type CreationChoice = Extract<
     kind:
       | 'commission'
       | 'livery'
+      | 'module'
       | 'look'
       | 'confirmLook'
       | 'history'
@@ -65,10 +66,12 @@ export function creationChoice(
       if (!intro || form !== 'commission' || !validLivery(livery)) return null;
       if (choice.kind === 'livery') {
         const vessel = validVesselName(choice.vessel) ? choice.vessel : '';
-        return { preview: { intro: { ...intro, vessel, livery } } };
+        return { preview: { intro: { ...intro, vessel, livery, modules: choice.modules } } };
       }
       return validVesselName(choice.name) ? { act: { commission: { name: choice.name, livery } } } : null;
     }
+    case 'module':
+      return profile.intro && form === 'commission' ? { act: { module: choice.module } } : null;
     case 'look':
       return form === 'create' ? { preview: { look: choice.look } } : null;
     case 'confirmLook':

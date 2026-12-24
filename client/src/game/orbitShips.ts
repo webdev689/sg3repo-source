@@ -80,7 +80,8 @@ export class OrbitShips {
       const [x, y, z] = at.map((metres) => metres * (1 + (AFAR - 1) * (1 - arrived) ** 3)) as [number, number, number];
       const turn = steady ? 0 : (now / DRIFT_MS + part(place, 0.618, 0)) * 2 * Math.PI;
       const drifted: Point = [x + (steady ? 0 : Math.cos(turn) * DRIFT), y + Math.sin(turn) * DRIFT, z];
-      return { id: idOf(ahead), at: drifted, heading, vessel: ship.name, livery: ship.livery, pledge: ship.pledge };
+      const { name: vessel, livery, modules, pledge } = ship;
+      return { id: idOf(ahead), at: drifted, heading, vessel, livery, modules, pledge };
     });
     this.seen = Keel.around(this.hung);
   }

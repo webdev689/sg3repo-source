@@ -14,6 +14,10 @@ pub(crate) const MAX_ORIGIN: u32 = 8;
 pub(crate) const MAX_PATH: u32 = 5;
 // Match client/src/platform/liveries.ts. Index = color + 12 * pattern, preserving the original 0..=3.
 pub(crate) const MAX_LIVERY: u32 = 12 * 4 - 1;
+/// The vessel's modules, in the order of their bits: the bays, the drives and the bridge.
+pub(crate) const MODULES: u32 = 3;
+/// The Alloy an upgraded module costs: about what the opening pays a commander who does not search it.
+pub const MODULE_ALLOY: u32 = 8;
 
 /// The field soldier predates the captain. The crew generator reads this immutable seed,
 /// never the commander's look, vessel, or the current encounter's random stream.
@@ -22,6 +26,8 @@ pub struct Intro {
     pub seed: u32,
     pub vessel: String,
     pub livery: u32,
+    /// The modules upgraded, one bit each: 1 the bays, 2 the drives, 4 the bridge.
+    pub modules: u32,
     pub commander: bool,
     /// Confirmed field kills credited to this recruit.
     pub kills: u32,
@@ -39,6 +45,7 @@ impl Intro {
             seed,
             vessel: String::new(),
             livery: 0,
+            modules: 0,
             commander: false,
             kills: 0,
             intake_open: false,
@@ -58,7 +65,11 @@ impl Intro {
             return None;
         }
         let livery = crate::events::whole(value.get("livery"), MAX_LIVERY)?;
-        if vessel.is_empty() && livery != 0 {
+        let modules = match value.get("modules") {
+            Some(fitted) => crate::events::whole(Some(fitted), (1 << MODULES) - 1)?,
+            None => 0,
+        };
+        if vessel.is_empty() && (livery, modules) != (0, 0) {
             return None;
         }
         let &Value::Bool(commander) = value.get("commander")? else { return None };
@@ -71,8 +82,9 @@ impl Intro {
             Some(slot) => Some(crate::events::whole(Some(slot), 9)?),
             None => None,
         };
+        let vessel = vessel.into();
         let mut intro =
-            Self { seed, vessel: vessel.into(), livery, commander, kills, intake_open, rack, rack_fits: Vec::new() };
+            Self { seed, vessel, livery, modules, commander, kills, intake_open, rack, rack_fits: Vec::new() };
         intro.restore_rack(value.get("rackFits"), held)?;
         Some(intro)
     }
@@ -82,6 +94,9 @@ impl Intro {
         out.whole("seed", self.seed);
         out.text("vessel", &self.vessel);
         out.whole("livery", self.livery);
+        if self.modules > 0 {
+            out.whole("modules", self.modules);
+        }
         out.flag("commander", self.commander);
         if self.kills > 0 {
             out.whole("kills", self.kills);

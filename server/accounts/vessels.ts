@@ -8,12 +8,13 @@ import type { Db } from './database.ts';
 import { blocked, callsignOf, reserved } from './names.ts';
 import type { Present } from './places.ts';
 
-/** A commander's vessel as their file has it: its name, empty where others should not read it, its livery's code, and
- *  the Foundry whose mark it wears. */
+/** A commander's vessel as their file has it: its name, empty where others should not read it, its livery's code, the
+ *  Foundry whose mark it wears, and the modules it has upgraded, one bit each. */
 export interface Vessel {
   readonly name: string;
   readonly livery: number;
   readonly pledge: string | null;
+  readonly modules: number;
 }
 
 /** The livery of a vessel from before they were painted: no paint's code, so every page shows its bare steel. */
@@ -34,12 +35,14 @@ export async function commanderOf(database: Db, account: string, slot?: number):
     .prepare(
       `SELECT json_extract(body, '$.alias') AS alias, json_extract(body, '$.planet') AS planet,
          json_extract(body, '$.intro.vessel') AS name, json_extract(body, '$.intro.livery') AS livery,
-         json_extract(body, '$.pledge') AS pledge
+         json_extract(body, '$.pledge') AS pledge, json_extract(body, '$.intro.modules') AS modules
        FROM saves WHERE account_id = ?1 AND game IN (SELECT value FROM json_each(?2))
        AND json_extract(body, '$.cleared') = 1 ORDER BY saved_at DESC LIMIT 1`,
     )
     .bind(account, JSON.stringify(slots.map(savedGame)))
-    .first<Record<'alias' | 'planet' | 'name' | 'pledge', string | null> & { livery: number | null }>();
+    .first<
+      Record<'alias' | 'planet' | 'name' | 'pledge', string | null> & Record<'livery' | 'modules', number | null>
+    >();
   if (!row) return null;
   // A file from before the vessels were named has none: its page flies the Iron Vow, as a name of null has it here.
   const name = row.name ?? 'Iron Vow';
@@ -50,6 +53,7 @@ export async function commanderOf(database: Db, account: string, slot?: number):
       name: blocked(name) || reserved(name) ? '' : name,
       livery: row.livery ?? UNPAINTED,
       pledge: row.pledge,
+      modules: row.modules ?? 0,
     },
   };
 }

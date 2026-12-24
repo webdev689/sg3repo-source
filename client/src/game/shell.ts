@@ -222,7 +222,6 @@ export class Shell {
     if (this.locked || this.wantLock) this.out.lock(false);
     this.wantLock = false;
   }
-
   /** Asks for the pointer's lock, as a press in play does. */
   takeLock(): void {
     this.wantLock = true;
@@ -232,7 +231,6 @@ export class Shell {
   handBack(walks = !!this.stage?.play || !!this.stage?.cutIn): void {
     if (walks && !this.route && !this.wantLock && !this.padMode && !this.touchMode) this.takeLock();
   }
-
   wristKey(key: WristKey) {
     if (!this.run || !this.playable() || !this.wrist.input(key, this.run)) return;
     this.release();
@@ -360,6 +358,7 @@ export class Shell {
         return this.out.askAccount?.(choice.ask);
       case 'commission':
       case 'livery':
+      case 'module':
       case 'look':
       case 'confirmLook':
       case 'history':
@@ -379,7 +378,8 @@ export class Shell {
         if (choice.kind === 'confirmLook') turn(0);
         this.act(change.act);
         if (choice.kind === 'confirmHistory') this.sound();
-        if (refit) this.closeMenu();
+        // The registry stays open over a module bought there: the hull shows it already.
+        if (refit && choice.kind !== 'module') this.closeMenu();
         return;
       }
       case 'armory':
