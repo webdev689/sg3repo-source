@@ -419,7 +419,10 @@ export async function runGame(
         }
         const deck = home.active ? null : commandDeck(shell.run);
         const { planet } = (deck && company?.fly(deck.profile)) ?? deck?.profile ?? { planet: '' };
-        if (deck) galaxy.berth = { planet, guest: !!company?.guest };
+        if (deck) {
+          galaxy.berth = { planet, guest: !!company?.guest };
+          galaxy.tell(war?.war ? { war: war.war, hour: war.hour, pledge: deck.profile.pledge } : null);
+        }
         // shortcut: the transmat's own sound, until the owner picks one for the warp.
         if (warp.frame(deck ? (company?.aboardOf ?? '') : null, planet, elapsed, shell.prefs.steady))
           platform.sound.score({ kind: 'home', action: 'transmit' });
