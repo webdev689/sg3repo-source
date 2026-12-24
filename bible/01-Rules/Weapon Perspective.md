@@ -114,5 +114,6 @@ pictures record both ends of the barrel and tilt with the aim. The game has thes
 - **The tilt.** Every other gun stays level wherever a soldier aims. Whether they should all tilt is the owner's to say
   ([[What the Ordnance Weapons Still Need Settled]]).
 
-Links: [[How the World Is Drawn]], [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
-[[The Lobber Is an Ordnance Weapon, in Full Detail]], [[The Armed Soldier Stays, for Other Players to See]]
+Links: [[How the World Is Drawn]], [[How a Gun Is Drawn in Code]],
+[[The Flamethrower Is an Ordnance Weapon, in Full Detail]], [[The Lobber Is an Ordnance Weapon, in Full Detail]],
+[[The Armed Soldier Stays, for Other Players to See]]
