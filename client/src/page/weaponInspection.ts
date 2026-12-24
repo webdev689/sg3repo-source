@@ -3,11 +3,11 @@
 import { effectDetails, type WeaponEffect } from './weaponEffects.ts';
 import type { GunCarried } from '../platform/messages.ts';
 import { firearmArt } from './pauseInventory.ts';
+import { gradeInk, rarityFrame } from './rarityFrame.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
 
-// Original v13 Ready armory marks and weapon rarity colours.
-const ink = ['#d9e1e3', '#7fe6a9', '#80c2ff', '#ffd080', '#d9a3ff'];
+// Original v13 Ready armory marks.
 const paths = {
   focus: 'M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4M12 9a3 3 0 1 1-.01 0',
   perk: 'M12 2l9 5v10l-9 5-9-5V7zm0 5 4 5-4 5-4-5z',
@@ -118,12 +118,12 @@ function bay(weapon: string, record: WeaponProgress | null, family: string, deta
     record && !detail
       ? `<button class="sfGunOpen" type="button" id="sfGunOpen" aria-label="Inspect ${text(weapon)}" aria-haspopup="dialog" aria-controls="sfGunCard">${mark('focus')} Inspect</button>`
       : '';
-  return `<div class="sfGunTitle"><div><h2>${text(weapon)}</h2>${rank ? '<div class="sfMake">' + rank + '</div>' : ''}</div>${level}${inspect}</div>
+  return `${rarityFrame(record?.tier)}<div class="sfGunTitle"><div><h2>${text(weapon)}</h2>${rank ? '<div class="sfMake">' + rank + '</div>' : ''}</div>${level}${inspect}</div>
  <div class="sfRack">${artwork ?? `<img ${detail ? '' : 'id="sfWeapon"'} data-weapon-art alt="">`}</div>`;
 }
 
 export function fieldWeapon(data: GunReading) {
-  return `<div class="sfWeapon${data.inspection ? ' sfLinked' : ''}" style="--grade:${ink[data.inspection?.tier ?? 0]}">${bay(data.weapon, data.inspection, data.inspection?.family ?? '')}${readings(data)}</div>`;
+  return `<div class="sfWeapon${data.inspection ? ' sfLinked' : ''}" style="--grade:${gradeInk[data.inspection?.tier ?? 0]}">${bay(data.weapon, data.inspection, data.inspection?.family ?? '')}${readings(data)}</div>`;
 }
 
 function progress(label: string, now: number, max: number, message: string) {
@@ -183,7 +183,7 @@ export function weaponDossier(sheet: WeaponSheet) {
   </div>`
     : '';
   const status = gun ? weaponLevel(gun) : '<p class="sfNoLink">No weapon XP recorded</p>';
-  return wrap(`<div class="sfDossier" style="--grade:${ink[gun?.tier ?? 0]}">
+  return wrap(`<div class="sfDossier" style="--grade:${gradeInk[gun?.tier ?? 0]}">
   <section class="sfGunFile"><div class="sfWeapon">${bay(sheet.name, gun, sheet.family, true, sheet.artwork)}${sheet.numbers}</div>
   ${status}${effectDetails(sheet.effects)}</section>
   ${intrinsic(sheet, details, gun)}</div>`);
