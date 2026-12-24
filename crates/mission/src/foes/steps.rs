@@ -28,13 +28,14 @@ pub(super) const fn rest(bug: bool) -> f64 {
 impl Run {
     /// Metres a second. Skitterlings bunch, peel away and dash in short strides; husks advance in alternating
     /// footfalls.
-    pub(super) fn pace(&self, foe: &Enemy, bug: bool) -> f64 {
+    pub(crate) fn pace(&self, foe: &Enemy, bug: bool) -> f64 {
         let pace = if bug {
             let surge = max(0.0, libm::sin(foe.t * 4.12 + f64::from(foe.id)));
             SKITTER_PACE + libm::pow(surge, 4.0) * SKITTER_SURGE
         } else {
             HUSK_PACE + HUSK_SWAY * libm::sin(foe.t * 6.55)
         };
+        let pace = pace * foe.ordeal.pace();
         if self.stage.brisk { pace * 2. } else { pace }
     }
 

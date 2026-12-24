@@ -33,6 +33,9 @@ pub enum Event {
     Burst { x: f64, y: f64, z: f64, color: &'static str, count: u32, speed: f64, born: f64, seed: u32 },
     /// Health removed by a player contact, in Armory points at the world-space impact.
     Damage { id: u32, born: f64, x: f64, y: f64, z: f64, amount: f64, result: &'static str },
+    /// Something a piece of ordnance did that the page draws and sounds: `what`, where, which way it went or the
+    /// surface faces, on what, and how big.
+    Ordnance { what: &'static str, at: [f64; 3], way: [f64; 3], on: &'static str, size: f64, born: f64 },
     /// The reference emptied `r.fx`: every spark is gone.
     Clear,
 }
@@ -91,6 +94,16 @@ impl Event {
                     out.number(key, *value);
                 }
                 out.text("result", result);
+            }
+            Self::Ordnance { what, at, way, on, size, born } => {
+                out.text("kind", "ordnance");
+                out.text("what", what);
+                for (key, value) in ["x", "y", "z", "dx", "dy", "dz"].into_iter().zip(at.iter().chain(way)) {
+                    out.number(key, *value);
+                }
+                out.text("on", on);
+                out.number("size", *size);
+                out.number("born", *born);
             }
             Self::Clear => out.text("kind", "clear"),
         }
@@ -195,6 +208,15 @@ pub enum Act {
     Ordnance {
         ordnance: usize,
         rank: u32,
+    },
+    /// Ask for a piece of ordnance brought to a mission, by its number.
+    Call {
+        piece: u32,
+    },
+    /// Bring a piece of ordnance, by its place in the rules' list, to missions, in one of the four places.
+    Bring {
+        place: usize,
+        ordnance: usize,
     },
     /// The look confirmed.
     Look {
@@ -326,6 +348,12 @@ fn flag(value: Option<&Value>) -> Option<bool> {
     if let Some(Value::Bool(flag)) = value { Some(*flag) } else { None }
 }
 
+/// A piece of ordnance's place in the rules' list, from its id.
+fn piece(id: &Value) -> Option<usize> {
+    let id = id.text()?;
+    ORDNANCE.iter().position(|ordnance| ordnance.id == id)
+}
+
 /// One act from its JSON.
 fn act(value: &Value) -> Option<Act> {
     if let Some(name) = value.text() {
@@ -358,10 +386,11 @@ fn act(value: &Value) -> Option<Act> {
             Act::Module { module, level: whole(inner.get("level"), LEVEL_ALLOY.len() as u32)? }
         }
         "ordnance" => {
-            let id = inner.get("id")?.text()?;
-            let ordnance = ORDNANCE.iter().position(|ordnance| ordnance.id == id)?;
+            let ordnance = piece(inner.get("id")?)?;
             Act::Ordnance { ordnance, rank: whole(inner.get("rank"), RANK_ALLOY.len() as u32)? }
         }
+        "call" => Act::Call { piece: piece(inner)? as u32 + 1 },
+        "bring" => Act::Bring { place: whole(inner.get("place"), 3)? as usize, ordnance: piece(inner.get("id")?)? },
         "account" => Act::Account { alias: inner.text()?.into() },
         "look" => {
             let mut look = [0; 7];

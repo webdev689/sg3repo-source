@@ -1,0 +1,178 @@
+//! Heavy orbital support: the vessel's own guns. The Orbital Barrage falls wide round the beacon, the Walking Barrage
+//! goes forward salvo by salvo, and the railcannon picks the biggest enemy near the beacon. Every round's time and
+//! place is worked out once from the throw, so that everyone sees the same ones fall.
+
+use super::blast::{SHELL, SLUG};
+use super::sight::{along, unit_of};
+use super::{LOCK, RAILCANNON, WALKING};
+use crate::json::Writer;
+use crate::maths::{Random, hypot, min};
+use crate::run::Run;
+use alloc::vec::Vec;
+use core::f64::consts::TAU;
+
+/// The seconds a shell is seen falling, and a slug.
+const FALL: f64 = 1.15;
+const SLUG_FALL: f64 = 0.05;
+/// The way up to the vessel from any point of the ground, one metre long.
+pub(crate) const SEE: [f64; 3] = [0.269_273_939_226_447_9, 0.817_794_926_539_582_4, -0.508_628_551_872_179_4];
+
+/// How a call is fired, in seconds after the lock and metres round the beacon.
+struct Order {
+    first: f64,
+    salvos: u32,
+    shells: u32,
+    gap: f64,
+    rest: f64,
+    reach: f64,
+    step: f64,
+}
+const fn order(piece: u32) -> Order {
+    match piece {
+        RAILCANNON => Order { first: 1.25, salvos: 1, shells: 1, gap: 0., rest: 0., reach: 30., step: 0. },
+        WALKING => Order { first: 5.45, salvos: 5, shells: 3, gap: 1., rest: 3., reach: 12.5, step: 25. },
+        _ => Order { first: 8.45, salvos: 5, shells: 3, gap: 1., rest: 2.5, reach: 36., step: 0. },
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Round {
+    x: f64,
+    z: f64,
+    /// When it lands, on the strike's own clock.
+    at: f64,
+    gun: u32,
+    salvo: u32,
+    /// Where it will burst, once it is fired.
+    foot: Option<[f64; 3]>,
+    solid: bool,
+    done: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Salvo {
+    rounds: Vec<Round>,
+    /// The enemy the railcannon is on, by its number.
+    target: Option<u32>,
+}
+
+impl Salvo {
+    pub(crate) fn planned(piece: u32, [x, _, z]: [f64; 3], yaw: f64, seed: u32) -> Self {
+        let Order { first, salvos, shells, gap, rest, reach, step } = order(piece);
+        let mut random = Random { state: seed };
+        let mut rounds: Vec<Round> = Vec::new();
+        for salvo in 0..salvos {
+            let on = step * f64::from(salvo);
+            let (cx, cz) = (x + libm::sin(yaw) * on, z - libm::cos(yaw) * on);
+            for gun in 0..shells {
+                let mut to = [cx, cz];
+                if piece != RAILCANNON {
+                    for _ in 0..24 {
+                        let (turn, far) = (random.draw() * TAU, reach * libm::sqrt(random.draw()));
+                        to = [cx + libm::cos(turn) * far, cz + libm::sin(turn) * far];
+                        // Two of one salvo never fall in the same hole.
+                        let clear = min(11., reach * 0.8);
+                        let mates = rounds.iter().filter(|round| round.salvo == salvo);
+                        if mates.into_iter().all(|round| hypot(&[round.x - to[0], round.z - to[1]]) > clear) {
+                            break;
+                        }
+                    }
+                }
+                let at = LOCK + first + f64::from(salvo) * (f64::from(shells - 1) * gap + rest) + f64::from(gun) * gap;
+                rounds.push(Round { x: to[0], z: to[1], at, gun, salvo, foot: None, solid: false, done: false });
+            }
+        }
+        Self { rounds, target: None }
+    }
+
+    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+        out.open("rounds", "[");
+        for round in self.rounds.iter().filter(|round| !round.done) {
+            out.open("", "{");
+            out.number("x", round.x);
+            out.number("z", round.z);
+            out.number("at", round.at);
+            out.whole("gun", round.gun);
+            out.whole("salvo", round.salvo);
+            if let Some([x, y, z]) = round.foot {
+                out.open("foot", "[");
+                for value in [x, y, z] {
+                    out.number("", value);
+                }
+                out.close("]");
+            }
+            out.close("}");
+        }
+        out.close("]");
+        if let Some(target) = self.target {
+            out.whole("target", target);
+        }
+    }
+}
+
+impl Run {
+    /// The biggest enemy near the beacon, and the nearest of those.
+    fn biggest(&self, x: f64, z: f64, reach: f64) -> Option<usize> {
+        let mut best: Option<(usize, f64)> = None;
+        for (index, foe) in self.host.iter().enumerate() {
+            let far = hypot(&[foe.x - x, foe.z - z]);
+            if foe.hp <= 0. || foe.phased() || foe.t < 0. || far > reach {
+                continue;
+            }
+            let worth = foe.full * 100. - far;
+            if best.is_none_or(|(_, most)| worth > most) {
+                best = Some((index, worth));
+            }
+        }
+        best.map(|(index, _)| index)
+    }
+
+    /// The first thing a round from the vessel meets on its way down to a point: a roof before the ground under it.
+    pub(crate) fn beneath_vessel(&self, x: f64, z: f64) -> ([f64; 3], bool) {
+        let ground = [x, self.soil(x, z), z];
+        let far = 34. / SEE[1];
+        let met = self.met(along(ground, SEE, far), SEE.map(|part| -part), far + 8.);
+        met.map_or((ground, false), |met| (met.at, met.solid.is_some()))
+    }
+
+    /// Whether the guns have more to fire or to follow.
+    pub(crate) fn salvo(&mut self, salvo: &mut Salvo, piece: u32, age: f64, dt: f64) -> bool {
+        let rail = piece == RAILCANNON;
+        let Order { first, reach, .. } = order(piece);
+        if rail
+            && (LOCK..LOCK + first - 0.1).contains(&age)
+            && let Some(strike) = salvo.rounds.first().map(|round| [round.x, round.z])
+        {
+            // It keeps to the one it picked for as long as that one lives.
+            let held = salvo.target.and_then(|id| self.host.iter().position(|foe| foe.id == id && foe.hp > 0.));
+            let index = held.or_else(|| self.biggest(strike[0], strike[1], reach));
+            let id = index.map(|index| self.host[index].id);
+            if id.is_some() && id != salvo.target {
+                self.panned("orbAim", self.pan(strike[0], strike[1]));
+            }
+            salvo.target = id;
+            if let Some(index) = index {
+                (salvo.rounds[0].x, salvo.rounds[0].z) = (self.host[index].x, self.host[index].z);
+            }
+        }
+        let fall = if rail { SLUG_FALL } else { FALL };
+        for round in &mut salvo.rounds {
+            if round.done {
+                continue;
+            }
+            if round.foot.is_none() && age >= round.at - fall {
+                let (foot, solid) = self.beneath_vessel(round.x, round.z);
+                (round.foot, round.solid) = (Some(foot), solid);
+                self.happened(if rail { "slug" } else { "shell" }, foot, SEE, "sky", f64::from(round.gun));
+            }
+            if let Some(foot) = round.foot.filter(|_| age >= round.at) {
+                round.done = true;
+                self.burst_charge(foot, if rail { &SLUG } else { &SHELL });
+                let on = if round.solid { "wall" } else { "soil" };
+                self.happened(if rail { "slugHit" } else { "shellHit" }, foot, unit_of(SEE), on, 0.);
+            }
+        }
+        let last = salvo.rounds.last().map_or(0., |round| round.at);
+        age < last + 0.9 + dt
+    }
+}

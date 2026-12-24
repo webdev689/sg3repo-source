@@ -6,6 +6,7 @@ use crate::bounds::{APRON_FAR, APRON_HALF_WIDTH, apron_limit};
 use crate::events::Command;
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, unit};
+use crate::ordnance::{Calls, reach, strikes};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
 use crate::refit::{STRIKE_WAIT, STRIKES, SUPPLY_WAIT};
 use crate::run::Run;
@@ -37,6 +38,8 @@ pub struct Support {
     pub flight: Option<Flight>,
     pub impact: Option<Flight>,
     pub supplies: Option<[f64; 2]>,
+    /// What is left of each piece brought to a mission.
+    pub calls: Calls,
     selected_at: f64,
     expires: [f64; 4],
 }
@@ -45,7 +48,16 @@ impl Support {
     /// The support a mission starts with, its strike at `rank`.
     pub(crate) fn at(rank: u32) -> Self {
         let strikes = STRIKES[rank as usize - 1];
-        Self { selected: 0, strikes, flight: None, impact: None, supplies: None, selected_at: 0., expires: [0.; 4] }
+        Self {
+            selected: 0,
+            strikes,
+            flight: None,
+            impact: None,
+            supplies: None,
+            calls: Calls::default(),
+            selected_at: 0.,
+            expires: [0.; 4],
+        }
     }
 }
 
@@ -64,10 +76,9 @@ impl Run {
 
     /// The seconds a slot waits once it is called.
     pub(crate) fn wait_after(&self, slot: u32) -> f64 {
-        let step = self.rank_of(slot) as usize - 1;
         match slot {
-            SUPPLY => SUPPLY_WAIT[step],
-            STRIKE => STRIKE_WAIT[step],
+            SUPPLY => SUPPLY_WAIT[self.rank_of(slot) as usize - 1],
+            STRIKE => STRIKE_WAIT[self.rank_of(slot) as usize - 1],
             _ => 0.,
         }
     }
@@ -77,18 +88,22 @@ impl Run {
         self.support.expires.map(|until| if until - self.t > 1e-8 { until - self.t } else { 0. })
     }
 
+    /// Whether the hand is free to draw a beacon.
+    fn free_hand(&self) -> bool {
+        self.support.flight.is_none()
+            && !self.blade.active()
+            && !self.live_frag()
+            && !self.player.motion.climbing()
+            && !self.dead
+    }
+
     /// Slot numbers on the wrist are one-based. The pack links to the calling suit only.
     #[must_use]
     pub fn available_support(&self) -> [bool; 4] {
-        let support = &self.support;
-        if support.flight.is_some()
-            || self.blade.active()
-            || self.live_frag()
-            || self.player.motion.climbing()
-            || self.dead
-        {
+        if !self.free_hand() {
             return [false; 4];
         }
+        let support = &self.support;
         let field = self.stage.field_support;
         let delay = self.cooldowns();
         [
@@ -100,8 +115,14 @@ impl Run {
         ]
     }
 
-    fn can_select(&self, slot: u32) -> bool {
-        slot != 0 && self.available_support().get(slot as usize - 1) == Some(&true)
+    /// A mission offers the four pieces brought to it, by their own limits.
+    pub(crate) fn can_select(&self, slot: u32) -> bool {
+        if self.brings() && !matches!(slot, SUPPLY..=BOOST) {
+            return self.free_hand() && self.offers_piece(slot);
+        }
+        slot != 0
+            && (!self.brings() || self.support.calls.brought.contains(&slot))
+            && self.available_support().get(slot as usize - 1) == Some(&true)
     }
 
     pub(crate) fn disarm(&mut self) {
@@ -127,12 +148,16 @@ impl Run {
             }
             _ => return false,
         };
+        self.select_support(slot);
+        true
+    }
+
+    pub(crate) fn select_support(&mut self, slot: u32) {
         if self.can_select(slot) && self.support.selected != slot {
             self.support.selected = slot;
             self.support.selected_at = self.t;
             self.ordnance = Ordnance::Ready;
         }
-        true
     }
 
     fn throw_beacon(&mut self) {
@@ -140,6 +165,7 @@ impl Run {
         if self.ordnance != Ordnance::Ready || self.t <= self.support.selected_at || !self.can_select(slot) {
             return;
         }
+        let wait = self.wait_after(slot);
         self.frag = None;
         self.thrown = None;
         self.panned("beaconDraw", -0.18);
@@ -147,12 +173,15 @@ impl Run {
         self.support.selected = 0;
         self.cancel_burst();
         self.pose(Action::Throw);
-        if slot == GATLING {
+        if slot == GATLING && !self.brings() {
             self.note = None;
             self.heavy_called();
         } else {
-            let index = slot as usize - 1;
-            self.support.expires[index] = self.t + self.wait_after(slot);
+            if let Some(until) = self.support.expires.get_mut(slot as usize - 1).filter(|_| slot != GATLING) {
+                *until = self.t + wait;
+            } else {
+                self.support.calls.spend(slot, self.t);
+            }
             if slot == STRIKE {
                 self.support.strikes -= 1;
             }
@@ -169,12 +198,13 @@ impl Run {
         }
         let me = self.player;
         let (dx, dz) = (libm::sin(me.yaw), -libm::cos(me.yaw));
-        let mut distance = clamp(20. + 24. * libm::sin(me.pitch), 4., 32.);
+        let ([near, far], struck) = (reach(slot), slot == STRIKE || strikes(slot));
+        let mut distance = clamp(20. + 24. * libm::sin(me.pitch), near, far);
         while distance > 0. {
             let (x, z) = (me.x + distance * dx, me.z + distance * dz);
             if let Some(land) = &self.land {
                 // Within the squad's own edge and open to the sky. Supplies need room to stand.
-                let room = if slot == STRIKE { 0.1 } else { 0.65 };
+                let room = if struck { 0.1 } else { 0.65 };
                 let reached = land.walk([me.x, me.z], x, z) == (x, z) && land.free(x, z, room);
                 if reached && land.ceiling(x, z, room, land.height(x, z)) == f64::INFINITY {
                     return [x, z];
@@ -193,7 +223,7 @@ impl Run {
                                 && hypot(&[x - store.x, z - store.z]) < 1.3
                         })
                 };
-                if slot == STRIKE || clear() {
+                if struck || clear() {
                     return [x, z];
                 }
             }
@@ -263,6 +293,13 @@ impl Run {
         if previous < LOCK_AT && age >= LOCK_AT {
             self.panned("beaconLock", pan);
             self.shake = max(self.shake, 0.064);
+            if let Some(flight) = self.support.flight.filter(|flight| strikes(flight.slot)) {
+                // The strike keeps its own time from here, so that the hand is free for another call.
+                self.support.flight = None;
+                self.handed_over();
+                self.begin_piece(flight.slot, flight.x, flight.z, flight.age);
+                return;
+            }
         }
         if age >= IMPACT_AT {
             self.panned("beaconDrop", pan);
@@ -370,7 +407,8 @@ impl Run {
                 out.null(key);
             }
         }
-        let target = matches!(support.selected, SUPPLY | STRIKE | BOOST).then(|| self.field_target(support.selected));
+        let field = support.selected > GATLING || support.selected == GATLING && self.brings();
+        let target = field.then(|| self.field_target(support.selected));
         for (key, point) in [("target", target), ("crate", support.supplies)] {
             if let Some([x, z]) = point {
                 out.open(key, "{");

@@ -91,6 +91,7 @@ impl Run {
             self.pose(Action::Idle);
         }
         self.advance_beacon(dt, prev);
+        self.advance_works(dt);
         if self.dead {
             return;
         }

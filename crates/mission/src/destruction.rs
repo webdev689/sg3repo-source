@@ -45,6 +45,8 @@ const ROWS: [(f64, f64); 14] = [
 ];
 const COUNT: usize = ROWS.len() * 4;
 const HOLD: usize = 24;
+/// The most craters a mission's ground keeps once strikes dig it too.
+const DUG: usize = 96;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Panel {
@@ -131,7 +133,39 @@ pub(crate) struct Pit {
     pub(crate) x: f64,
     pub(crate) z: f64,
     pub(crate) radius: f64,
-    depth: f64,
+    pub(crate) depth: f64,
+    /// How high the soil a big blast threw out stands round it.
+    pub(crate) lip: f64,
+    /// The other end of a furrow.
+    pub(crate) to: Option<[f64; 2]>,
+}
+impl Pit {
+    /// A crater of the old, small kind, all within its radius.
+    const fn small(x: f64, z: f64, radius: f64, depth: f64) -> Self {
+        Self { x, z, radius, depth, lip: 0., to: None }
+    }
+    /// How far a point is from it.
+    fn off(&self, x: f64, z: f64) -> f64 {
+        let (mut cx, mut cz) = (self.x, self.z);
+        if let Some([tx, tz]) = self.to {
+            let (dx, dz) = (tx - cx, tz - cz);
+            let part = crate::maths::unit(((x - cx) * dx + (z - cz) * dz) / max(1e-9, dx * dx + dz * dz));
+            (cx, cz) = (cx + dx * part, cz + dz * part);
+        }
+        hypot(&[x - cx, z - cz])
+    }
+    /// How far it lowers the ground at a point, and how far its lip raises it.
+    fn cut(&self, x: f64, z: f64) -> [f64; 2] {
+        let out = self.off(x, z) / self.radius;
+        let rim = (out - 0.86) / 0.44;
+        let lip = if (0. ..1.).contains(&rim) { rim * (1. - rim) * 4. } else { 0. };
+        [self.depth * max(0., 1. - out * out), self.lip * lip * lip]
+    }
+    /// How far from its middle it changes the ground.
+    pub(crate) fn reach(&self) -> f64 {
+        let half = self.to.map_or(0., |[x, z]| hypot(&[x - self.x, z - self.z]));
+        self.radius * if self.lip > 0. { 1.3 } else { 1. } + half
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -184,9 +218,26 @@ impl Damage {
             out.number("z", pit.z);
             out.number("radius", pit.radius);
             out.number("depth", pit.depth);
+            if pit.lip > 0. {
+                out.number("lip", pit.lip);
+            }
+            if let Some([x, z]) = pit.to {
+                out.number("tx", x);
+                out.number("tz", z);
+            }
             out.close("}");
         }
         out.close("]");
+    }
+    /// A hole from the sky, or a furrow. One dug again in its own place only deepens.
+    pub(crate) fn dig_pit(&mut self, pit: Pit) {
+        let same = |cut: &Pit| cut.to == pit.to && hypot(&[cut.x - pit.x, cut.z - pit.z]) < 0.35 && cut.lip > 0.;
+        if let Some(cut) = self.craters.iter_mut().find(|cut| same(cut)) {
+            cut.depth = max(cut.depth, pit.depth);
+            cut.radius = max(cut.radius, pit.radius);
+        } else if self.craters.len() < DUG {
+            self.craters.push(pit);
+        }
     }
     pub(crate) fn nearest(&self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<(usize, f64)> {
         let mut hit = None;
@@ -204,7 +255,7 @@ impl Damage {
 
 fn dig(cuts: &mut Vec<Pit>, x: f64, z: f64, y: f64, scale: f64) {
     let strength = clamp(1. - max(0., y) * 0.45, 0.25, 1.);
-    let pit = Pit { x, z, radius: (1.55 + 1.05 * strength) * scale, depth: 0.36 * strength * scale };
+    let pit = Pit::small(x, z, (1.55 + 1.05 * strength) * scale, 0.36 * strength * scale);
 
     if let Some(previous) = cuts.iter_mut().find(|cut| hypot(&[cut.x - x, cut.z - z]) < 0.35) {
         if previous.depth < pit.depth {
@@ -245,14 +296,22 @@ impl Run {
     }
     #[must_use]
     pub fn crater_depth(&self, x: f64, z: f64) -> f64 {
-        let mut depth = 0.;
+        let (mut depth, mut lip) = (0., 0.);
         for pit in &self.damage.craters {
+            if pit.lip > 0. {
+                if pit.off(x, z) < pit.radius * 1.3 {
+                    let [cut, rim] = pit.cut(x, z);
+                    (depth, lip) = (max(depth, cut), max(lip, rim));
+                }
+                continue;
+            }
             let dx = x - pit.x;
             let dz = z - pit.z;
             let slope = max(0., 1. - (dx * dx + dz * dz) / (pit.radius * pit.radius));
             depth = max(depth, pit.depth * slope * slope);
         }
-        depth
+        // A lip gives way where another crater cuts into it.
+        if lip > 0. { depth - lip * max(0., 1. - depth / 0.3) } else { depth }
     }
     // A shot looking down into a pit can travel past the original plane. Step to the first
     // rising rim before refining the hit so we never jump to a deeper pit behind it.
