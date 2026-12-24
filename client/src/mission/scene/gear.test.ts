@@ -83,17 +83,17 @@ test('the lower strip leaves orbitals to their own tab, including during a coold
   const run = { ...yard(), context: 'deployment' as const },
     edge = edges(REF_SCREEN);
   const labels = () => fieldStrip(run, {}, edge, 'keys').cells.map((c) => c.label);
-  assert.deepEqual(labels(), ['MAP', 'STARFARER']);
+  assert.deepEqual(labels(), ['CODEX', 'STARFARER']);
   run.support!.selected = 2;
-  assert.deepEqual(labels(), ['MAP', 'STARFARER']);
+  assert.deepEqual(labels(), ['CODEX', 'STARFARER']);
   run.support!.selected = 0;
   run.support!.available.fill(false);
   run.support!.cooldown = [0, 8.2, 10, 0];
-  assert.deepEqual(labels(), ['MAP', 'STARFARER']);
+  assert.deepEqual(labels(), ['CODEX', 'STARFARER']);
   run.support!.flight = { slot: 2, age: 0.6, x: 4, z: 4 };
-  assert.deepEqual(labels(), ['MAP', 'STARFARER']);
+  assert.deepEqual(labels(), ['CODEX', 'STARFARER']);
   run.p.motion = { ledge: 1.5 } as NonNullable<Run['p']['motion']>;
-  assert.deepEqual(labels(), ['MAP', 'CLIMB']);
+  assert.deepEqual(labels(), ['CODEX', 'CLIMB']);
 });
 
 test('boost shortcut follows the same exhaustion gate as movement', () => {

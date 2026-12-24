@@ -30,7 +30,7 @@ const controls = [
   ['Boost pack', 'Space in air', 'LB in air', 'Boost in air'],
   ['Interact', 'E', 'A', 'Use'],
   ['Use Medpatch', 'F', 'D-pad left', 'Utility'],
-  ['Wrist map', 'M', 'View', 'Wrist map'],
+  ['Codex', 'M', 'View', 'Codex'],
   ['Frag grenade', 'G', 'RB', 'Throw'],
   ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],
   ['Throw armed beacon', 'Q', 'D-pad up', 'Cast'],

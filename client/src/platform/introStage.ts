@@ -51,14 +51,14 @@ export const manual =
 export const reels: Readonly<Record<string, number>> = {
   awaken: 4.1,
   survey: 18,
-  descent: 11,
+  descent: 12.5,
   wake: 5,
   eyes: 1.9,
   radio: 13,
   emerge: 6,
   axis: 52,
   boarding: 6.2,
-  meeting: 10,
+  meeting: 18.5,
 };
 
 /** The steps with fighting. */

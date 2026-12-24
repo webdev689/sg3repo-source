@@ -272,7 +272,7 @@ test('command records name the vessel, keep the field kit separate and carry the
   const vessel = 'The <Last> & Final';
   const history = historyCard(vessel);
   const appearance = createCard({ face: ['Round'] }, vessel);
-  for (const card of [history, appearance, completeCard(0, false, undefined, vessel)]) {
+  for (const card of [history, appearance, completeCard(false, undefined, vessel)]) {
     assert.match(card, /The &lt;Last&gt; &amp; Final/);
     assert.doesNotMatch(card, /<Last>|Militia fatigues|Starting weapon|Random issue|Resume search|Deep Reach wreck/);
   }

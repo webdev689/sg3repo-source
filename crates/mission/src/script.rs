@@ -5,13 +5,8 @@
 use crate::maths::{max, min, unit};
 use crate::parts::{Action, Ordnance};
 use crate::run::Run;
-use crate::tables::{Gun, Kind, LOST_TEAM, SKULL, Step};
+use crate::tables::{Gun, Kind, SKULL, Step};
 use alloc::format;
-
-/// `stampMask(n)`: how many tags are recovered.
-const fn stamp_mask(n: u32) -> u32 {
-    (n & 1) + ((n >> 1) & 1) + ((n >> 2) & 1)
-}
 
 impl Run {
     /// The tick before the player has the controls: the crossing, the transit, the debrief, Venn's radio and the
@@ -25,9 +20,6 @@ impl Run {
         if step == Step::Transit && t >= 2.35 {
             self.enter(if self.profile.intro.is_some() { Step::Commission } else { Step::Meeting });
             return true;
-        }
-        if step == Step::Meeting && prev < 4.3 && t >= 4.3 {
-            self.debrief();
         }
         if step == Step::Radio {
             if prev < 0.65 && t >= 0.65 {
@@ -178,21 +170,5 @@ impl Run {
             }
         }
         self.finale_end(step, t, prev);
-    }
-
-    /// Venn's question at the debrief, by how many tags came home.
-    fn debrief(&mut self) {
-        let tags = self.profile.tags;
-        let one = LOST_TEAM.iter().find(|member| tags & 1 << (member.id - 1) != 0);
-        let name = one.map_or_else(alloc::string::String::new, |member| {
-            [&member.name[3..4], &member.name[4..].to_ascii_lowercase()].concat()
-        });
-        let line = match stamp_mask(tags) {
-            0 => "I sent a whole search team down there. Where are the others?".into(),
-            1 => format!("That’s {name}’s tag. Tell me what happened down there."),
-            2 => "Two tags. There were four of you. Who are we missing?".into(),
-            _ => "Iles. Okafor. Reyes. I’ll tell their families myself.".into(),
-        };
-        self.com(line, 5.65, "Venn");
     }
 }

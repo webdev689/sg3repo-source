@@ -53,4 +53,4 @@ the intro has not got:
 | --- | --- |
 | First Responder, Field Medic and the Rescue drill | A squadmate to revive |
 | Quartermaster and Scavenger | Containers to search |
-| Light Footed and Careful Return | Enemies that hear |
+| Light Footed, and the hearing half of Careful Return | Enemies that hear |

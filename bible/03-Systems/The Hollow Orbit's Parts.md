@@ -119,13 +119,13 @@ without naming the uncreated commander.
 | Search Four | Follow the landing, wake as the recruit and answer the radio. | Survey, then Search |
 | Triage | Carry Hale and attempt the revive. Follow the signal to the sealed intake. | Search remembers the rescue |
 | Intake | Blast the weld, choose a primary and swap it at either wall. | Search remembers the blast. The last primary stays with the recruit. |
-| Pumps and archive | Survive the vents, restore power, meet the Flicker, copy both recordings and collect optional tags. | Breach and Survivors |
+| Pumps and archive | Survive the vents, restore power, meet the Flicker, copy both recordings. The team tags are the player's to find: no objective asks for them. | Breach and Survivors |
 | Vault | Call in the Gatling before crossing the pressure ring. Break the shoulders and destroy the exposed core. | Vault, then Exit |
 | Surface | Link the relays and hold the ring for Fletcher. | Pad |
 | The finale | Mend the Panther, take its turret, and stop Dorset's Panthers and the Meerkat ([[The Intro's Finale]]). | Repair, Chase, Tank, then Axis |
 | Recovery | Name the vessel and choose its colors and pattern. The ship already holds the secured supplies. | Commission |
 | Bridge | Follow the returning soldier across the chart table to the commander. | Boarding |
-| Command | Set the commander's appearance and background. Choose a Foundry, confirm the pledge and hear the debrief for the recovered tags. | Create, History, then Orbit |
+| Command | Set the commander's appearance and background. Choose a Foundry, confirm the pledge and hear the debrief, the same for every player. | Create, History, then Orbit |
 
 At an occupied mount the room selects a weapon in reach and facing the player. Use takes it or swaps
 the current primary for it. The former weapon returns to its own numbered mount with its sight.
@@ -191,7 +191,7 @@ personal fire and their own support strikes. Service points follow the existing 
   starts the lens leaves the pilot's eyes and settles behind the pair. As the set-down ends it comes back
   into them, on the blast's first frame. Backed against a wall it swings around the pair through the open side
   and draws in before a corner, so neither of them leaves the view (`CarryCamera` in `scene/perspective.ts`).
-  The wrist map opens over the same view. Up close the pair is drawn at three times the resolution from the
+  The codex opens over the same view. Up close the pair is drawn at three times the resolution from the
   same rig, and reduced motion holds the resting walk pose (`crew/rescueCarry.ts`).
 - **Health** comes back on its own only for a recruit who rolled Second Wind
   ([[Only Second Wind Gives Health Back on Its Own]]). The room rolls that trait from the recruit's saved
@@ -400,7 +400,7 @@ personal fire and their own support strikes. Service points follow the existing 
     sounds. Aim and ready stay silent.
   - **The dialogue's sounds and the player's name**, ChatGPT's v21 (`page/dialogueEffects.ts`,
     `platform/directions.ts`, `page/delivery.ts`, `game/speechTrack.ts`): each line of Search Four, the recovered tags,
-    the archive and the eight debrief outcomes goes to `Score.blurb` as one take with its transcript, so its caption,
+    the archive and the debrief goes to `Score.blurb` as one take with its transcript, so its caption,
     the mouth and its effects keep one clock through a pause, a seek or an interruption; the pause menu keeps the
     whole text. Its effects are the game's own sounds, cut short (`platform/sounds.json`): the v3 mix's, the
     owner's Freesound picks in their place, the radio static, the lattice and the two cries among them, and the

@@ -22,7 +22,6 @@ test('the helpers hold, mix, wrap and ease as logic.js does', () => {
   ];
   for (const [x, want] of angles) assert.equal(S.angle(x), want);
   for (const [x, want] of eases) assert.equal(S.ease(x), want);
-  assert.deepEqual([0, 1, 5, 7].map(S.stampMask), [0, 1, 2, 3]);
 });
 
 const host = (fields: object) =>

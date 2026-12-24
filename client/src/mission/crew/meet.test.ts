@@ -40,7 +40,7 @@ const { aboard } = await import('./meet.ts');
 test('the pan clears the letterbox and the debrief holds both actors above the captions', () => {
   for (const steady of [false, true]) {
     for (const scene of ['arrival', 'report'] as const) {
-      for (let tick = 0; tick <= (scene === 'arrival' ? 372 : 600); tick++) {
+      for (let tick = 0; tick <= (scene === 'arrival' ? 372 : 1110); tick++) {
         const time = tick / 60;
         const cam = bridgeView(scene, time, steady);
         const travel = scene === 'arrival' ? 36 * 0.031 * Math.max(0, 1 - time / 0.96) : 0;

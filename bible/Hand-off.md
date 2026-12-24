@@ -57,6 +57,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **People, soldiers and the Lattice cast real shadows**, ChatGPT's, from the sun outdoors and in Sol Court, and from
   the lamps in the wreck and on the bridge ([[GPU Drawing]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
+- **The mission's dialogue is the owner's own, the same for every player**, and no objective asks for the team tags
+  ([[The Team Tags Are No Objective, and the Dialogue Does Not Branch]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
   ([[The Long Guns Get Human Arms, Shaded by Claude]]). Barrage is loaded low on the screen, round by round
@@ -130,11 +132,17 @@ session's start reads them from GitHub, and each one's detail stays in it.
   first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made again
   ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: what Sol Court
   plays, and whether the boss's roar, slam and steps should be several recordings too.
-- **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons and live perks for
-  the HUD's buffs. The accounts keep each online commander's crew, gear and purchases ([[Accounts]]), and the counters
-  recruit and sell online, where a bought outfit opens the next time the player joins. The Tailor sells no headwear yet
-  ([[Headwear Is N-A Until Some Is Purchased]]). Until the room pairs helpers with casualties, `rules::recovery` lets
-  one helper hold two recoveries.
+- **The owner edits the game's text on the text board** ([[Using the Text Board]]), a private page on claude.ai, and
+  asks Claude to put the edits in the game. Republish the page before each pass, as the game's words move.
+- **Traits, drills, bionics and weapon perks work in the rules** ([[Starfarers in the Field]]), but for the few there
+  that wait for a revive, a container or an enemy that hears, and the intro's recruit has their traits' effects. The
+  room has yet to hand a run the hired Starfarer and their rolled gun, as missions do ([[Operations]]). Next: training,
+  injuries, recovery and bionics on the vessel
+  ([[Training, Injuries and Bionics Are Wired In, and Every Trait and Perk Works]]).
+- **The room records the pledge.** The accounts keep each online commander's crew, gear and purchases ([[Accounts]]),
+  and the counters recruit and sell online, where a bought outfit opens the next time the player joins. The Tailor sells
+  no headwear yet ([[Headwear Is N-A Until Some Is Purchased]]). Until the room pairs helpers with casualties,
+  `rules::recovery` lets one helper hold two recoveries.
 - **What the field utilities still need from the room**: a stock of Ammo Crates; then the slot carries them too.
 - **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
@@ -166,7 +174,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The text laws are held by a check** ([[The Text Checks]], [[Every Line in the Game Keeps the Laws on Text]]).
   It reads the game, the website, the launcher and the bot. The website's five clips and some of its stills still show
   older builds and their words: they need recording again from the present game, and a new pack on the release.
-  No Shores' words editor is a pick of its own.
 
 ## Not yet tried
 
@@ -246,7 +253,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
 - **Cloudflare's paid plan**, before many play: the free one pays for about 9 hours of play a day in all
   ([[The Server]]).
-- The wrist map's "Climb the rail" once only the west breaker is left: its wording.
+- The codex's "Climb the rail" once only the west breaker is left: its wording.
 - In Discord: removing the No Shores bot; adding the accounts' own address with `/v1/discord/callback` to the Stargrim
   app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off
   ([[The Discord Bot]]).
