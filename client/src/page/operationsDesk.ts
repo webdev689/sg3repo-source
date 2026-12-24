@@ -21,6 +21,7 @@ import {
   tabs,
   vesselDetail,
   vesselForm,
+  workedBy,
 } from './operationsPanel.ts';
 import { wireRegistry } from './registryForm.ts';
 
@@ -46,8 +47,12 @@ export class OperationsDesk {
   private tried: { readonly vessel: string; readonly livery: number };
   private readonly buying = new Hold(BUY_MS);
   private readonly holding = new Set<'pointer' | 'key' | 'pad'>();
-  /** What was just asked of the game, until it answers. */
-  private asked: { readonly said: string; readonly at: number } | null = null;
+  /** What was just asked of the game until it answers, and whether what it says now has it. */
+  private asked: {
+    readonly said: string;
+    readonly at: number;
+    readonly done: (menu: OperationsMenu) => boolean;
+  } | null = null;
   private leaving = false;
   private share = 0;
   private readonly menus: Menus;
@@ -75,11 +80,13 @@ export class OperationsDesk {
   update(menu: OperationsMenu): void {
     const before = this.menu;
     this.menu = menu;
-    const saved = menu.name === this.tried.vessel && menu.livery === this.tried.livery;
+    this.menus.part('pause').dataset['by'] = workedBy(menu);
+    // Another way of working it alone rebuilds nothing: the button that is being pressed has to stay for its click.
+    const { pad, touch } = before;
+    if (JSON.stringify({ ...menu, pad, touch }) === JSON.stringify(before)) return;
     this.head();
     this.fill();
-    const paid = JSON.stringify([before.modules, before.ordnance]) !== JSON.stringify([menu.modules, menu.ordnance]);
-    if (this.asked && (this.tab === VESSEL ? saved : paid)) {
+    if (this.asked?.done(menu)) {
       const { said } = this.asked;
       this.asked = null;
       this.say(said);
@@ -147,20 +154,24 @@ export class OperationsDesk {
 
   private buy(now: number): void {
     const { module, level, ordnance: id } = this.picked;
+    // The next rank takes a press of its own.
+    this.holding.clear();
     if (this.tab === MODULES) {
-      this.asked = { said: `${modules[module]!.name} ${LEVELS[level - 1]} is fitted.`, at: now };
+      const has = (menu: OperationsMenu) => levelsOf(menu.modules)[module]! >= level;
+      this.asked = { said: `${modules[module]!.name} ${LEVELS[level - 1]} is fitted.`, at: now, done: has };
       this.menus.choose({ kind: 'module', module, level });
     } else {
       const piece = this.piece();
       const rank = (this.menu.ordnance[id] ?? piece.issued) + 1;
-      this.asked = { said: `${piece.name} is now rank ${rank}.`, at: now };
+      const has = (menu: OperationsMenu) => (menu.ordnance[id] ?? piece.issued) >= rank;
+      this.asked = { said: `${piece.name} is now rank ${rank}.`, at: now, done: has };
       this.menus.choose({ kind: 'ordnance', id, rank });
     }
   }
 
+  /** Says `words` over the button, and in a line of the frame, as a screen reader may miss what comes with its line. */
   private say(words: string): void {
-    const line = this.menus.panel.querySelector('#opSaid');
-    if (line) line.textContent = words;
+    for (const line of ['opSaid', 'opTold']) this.menus.part(line).textContent = words;
   }
 
   /** Has the game show the ship as it is tried: with the level picked, on the modules' tab. */
@@ -223,7 +234,8 @@ export class OperationsDesk {
   private save(name: string, livery: number): void {
     this.tried = { vessel: name, livery };
     if (!this.unsaved() || this.asked) return;
-    this.asked = { said: 'Your vessel is saved.', at: performance.now() };
+    const has = (menu: OperationsMenu) => menu.name === name && menu.livery === livery;
+    this.asked = { said: 'Your vessel is saved.', at: performance.now(), done: has };
     this.menus.choose({ kind: 'commission', name, livery });
   }
 

@@ -13,6 +13,7 @@ import {
   ordnanceList,
   ordnanceOffer,
   vesselDetail,
+  workedBy,
 } from './operationsPanel.ts';
 
 const MENU: OperationsMenu = {
@@ -69,10 +70,11 @@ test('each list marks what is had, what is next and what is shut, by more than i
 test('what a module opens and what a rank gives are said beside the price and the button that is held', () => {
   const drives = moduleDetail(MENU, PICKED);
   assert.match(drives, /Rank 2 of your supply drops\. Buy each rank in Ordnance\./);
-  assert.match(drives, /6 Alloy.*<button type="button" id="opBuy"[^>]*><i><\/i><kbd>Enter<\/kbd><span>Hold to upgrade/);
+  assert.match(
+    drives,
+    /6 Alloy.*<button type="button" id="opBuy"[^>]*><i><\/i><kbd><span>Enter<\/span><span>A<\/span><\/kbd><span>Hold to upgrade/,
+  );
   assert.match(moduleDetail(MENU, { ...PICKED, module: 0 }), /Those ranks are still in development/);
-  assert.match(moduleDetail({ ...MENU, pad: true }, PICKED), /<kbd>A<\/kbd>/);
-  assert.doesNotMatch(moduleDetail({ ...MENU, touch: true }, PICKED), /<kbd>/);
   assert.match(moduleDetail(MENU, { ...PICKED, level: 2 }), /id="opBuy"[^>]*aria-disabled="true"/);
   const strike = ordnanceDetail({ ...MENU, modules: 63, ordnance: { strike: 2 } }, piece('strike'));
   assert.match(strike, /data-rank="has" aria-current="true"><b>2<\/b><span>16 s wait, 2 calls/);
@@ -85,10 +87,11 @@ test('what a module opens and what a rank gives are said beside the price and th
 test('the frame and its head carry the vessel’s name and planet as text, and the whole of the commander’s money', () => {
   const menu = { ...MENU, name: 'A <b>', planet: 'Ember <1>' };
   assert.match(heading(menu), /A &lt;b&gt;.*Ember &lt;1&gt; orbit.*1,240.*Credits.*8.*Alloy.*0.*Shards/);
-  assert.match(heading(menu), /id="opLeave"><kbd>Esc<\/kbd>Leave/);
+  assert.match(heading(menu), /id="opLeave"><kbd><span>Esc<\/span><span>B<\/span><\/kbd>Leave/);
   assert.match(vesselDetail(menu, 'C <i>', 13, true), /C &lt;i&gt;.*Cobalt paint, Bands pattern\..*Not saved/);
   assert.match(vesselDetail(menu, 'A', 13, false), /id="opSave" aria-disabled="true"/);
   const frame = operationsFrame({ ...menu, pad: true }, true);
-  assert.match(frame, /<kbd>LB<\/kbd>.*Vessel.*Ordnance.*Modules.*<kbd>RB<\/kbd>/);
+  assert.match(frame, /data-by="pad".*\n.*<span>LB<\/span>.*Vessel.*Ordnance.*Modules.*<span>RB<\/span>/);
+  assert.deepEqual([workedBy(MENU), workedBy({ ...MENU, touch: true, pad: true })], ['keys', 'touch']);
   assert.match(frame, /data-reduced-motion/);
 });

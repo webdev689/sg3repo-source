@@ -14,6 +14,7 @@ export const operationsStyle = `
 #pause .opFunds small{font-size:.9em;color:var(--muted)}
 #pause #opLeave{flex:none;padding:0 .95em;gap:.7em;min-height:2.34em;font:1.05em Space}
 #pause.opScreen kbd{font-size:.89em}
+#pause[data-by=touch] kbd,#pause[data-by=keys] kbd>span+span,#pause[data-by=pad] kbd>span:first-child{display:none}
 #pause.opScreen #opView{grid-template-columns:minmax(0,37%) minmax(0,1fr);overflow:hidden}
 #pause #opList{grid-area:1/1;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.75em;scrollbar-gutter:stable;padding:.85em .6em .85em .95em}
 #pause .opMain{grid-area:1/2;display:flex;flex-direction:column;gap:.75em;min-height:0}

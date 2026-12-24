@@ -117,7 +117,7 @@ const chips = (pieces: readonly Ordnance[], rank?: (piece: Ordnance) => string):
 /** The foot of the screen's right half: the price and the button that pays it once it is held, or what there is
  *  instead. `key` is what works the button besides a press on it. */
 function buying({ price, ready, word, said }: Offer, key: string): string {
-  const status = `<p id="opSaid" role="status">${said}</p>`;
+  const status = `<p id="opSaid">${said}</p>`;
   if (price === null) return `${status}<div class="opBuy"><div><span>Status</span><b>${word}</b></div></div>`;
   return (
     `${status}<div class="opBuy"><div><span>Price</span><b>${lootIcon({ kind: 'alloy', tier: 0 })}${price} Alloy</b></div>` +
@@ -125,8 +125,10 @@ function buying({ price, ready, word, said }: Offer, key: string): string {
   );
 }
 
-const keycap = ({ pad, touch }: OperationsMenu, key: string, button: string): string =>
-  touch ? '' : `<kbd>${pad ? button : key}</kbd>`;
+/** What the screen is worked with. Its style shows the hints for that and hides the rest, so a hand that goes from one
+ *  to another changes nothing under it. */
+export const workedBy = ({ pad, touch }: OperationsMenu): string => (touch ? 'touch' : pad ? 'pad' : 'keys');
+const keycap = (key: string, button: string): string => `<kbd><span>${key}</span><span>${button}</span></kbd>`;
 
 export function moduleDetail(menu: OperationsMenu, { module, level }: Picked): string {
   const { opens, adds } = modules[module]!;
@@ -137,7 +139,7 @@ export function moduleDetail(menu: OperationsMenu, { module, level }: Picked): s
   return (
     named('Vessel module', levelName(module, level), adds[level - 1]!) +
     `<div class="opTwo">${box('Opens', `<p>${what}</p>`)}${box('Ordnance it is for', chips(pieces))}</div>` +
-    buying(moduleOffer(menu, module, level), keycap(menu, 'Enter', 'A'))
+    buying(moduleOffer(menu, module, level), keycap('Enter', 'A'))
   );
 }
 
@@ -166,7 +168,7 @@ export function ordnanceDetail(menu: OperationsMenu, piece: Ordnance): string {
   return (
     named(kind.name, name, about) +
     `<div class="opTwo">${box(ranks.length ? 'Ranks' : 'In development', now)}${box(rank < ranks.length ? `Rank ${rank + 1}` : 'Next rank', next)}</div>` +
-    buying(ordnanceOffer(menu, piece), keycap(menu, 'Enter', 'A'))
+    buying(ordnanceOffer(menu, piece), keycap('Enter', 'A'))
   );
 }
 
@@ -194,7 +196,7 @@ export function vesselDetail(menu: OperationsMenu, vessel: string, livery: numbe
       'Ordnance ready',
       chips(ready, (piece) => `Rank ${rankOf(piece, menu.ordnance)}`),
     )}</div>` +
-    `<p id="opSaid" role="status"></p><div class="opBuy"><div><span>Name and paint</span><b>${changed ? 'Not saved' : 'Saved'}</b></div>` +
+    `<p id="opSaid"></p><div class="opBuy"><div><span>Name and paint</span><b>${changed ? 'Not saved' : 'Saved'}</b></div>` +
     `<button type="submit" form="registry" id="opSave"${changed ? '' : ' aria-disabled="true"'}><span>Save changes</span></button></div>`
   );
 }
@@ -217,24 +219,24 @@ export function heading(menu: OperationsMenu): string {
   return (
     `<h1 id="opTitle">${plainText(menu.name)}</h1><span class="pLocation">${plainText(menu.planet)} orbit</span>` +
     `<div class="opFunds">${money.join('')}</div>` +
-    `<button type="button" id="opLeave">${keycap(menu, 'Esc', 'B')}Leave</button>`
+    `<button type="button" id="opLeave">${keycap('Esc', 'B')}Leave</button>`
   );
 }
 
-const tabRow = (menu: OperationsMenu): string =>
-  keycap(menu, 'Q', 'LB') +
+const tabRow =
+  keycap('Q', 'LB') +
   tabs
     .map(
       (name, index) =>
         `<button type="button" class="pTab" role="tab" id="opTab${index}" aria-controls="opView" aria-selected="false" tabindex="-1">${name}</button>`,
     )
     .join('') +
-  keycap(menu, 'E', 'RB');
+  keycap('E', 'RB');
 
 /** The screen's frame. Its parts are filled as the player works it; the ship's window stays as it is throughout. */
 export const operationsFrame = (menu: OperationsMenu, steady: boolean): string =>
-  `<section id="pause" class="opScreen" role="dialog" aria-modal="true" aria-labelledby="opTitle" tabindex="-1"${steady ? ' data-reduced-motion' : ''}>
- <header></header><nav role="tablist" aria-label="Operations">${tabRow(menu)}</nav>
+  `<section id="pause" class="opScreen" data-by="${workedBy(menu)}" role="dialog" aria-modal="true" aria-labelledby="opTitle" tabindex="-1"${steady ? ' data-reduced-motion' : ''}>
+ <header></header><nav role="tablist" aria-label="Operations">${tabRow}</nav><p id="opTold" class="sr" role="status"></p>
  <div id="opView" role="tabpanel"><div class="pPane" id="opList"></div>
  <div class="opMain"><div class="opArt"><canvas id="opShip" role="img" aria-label="Your vessel"></canvas><div id="opGear" hidden></div></div>
  <div id="opDetail"></div></div></div></section>`;

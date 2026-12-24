@@ -79,6 +79,37 @@ test('the button buys once it is held to its end, once a hold, and answers when 
   assert.equal(said(), 'Bays I is fitted.');
 });
 
+test('a press kept down buys one rank, however soon the game answers', () => {
+  const menu = { ...MENU, modules: 63, bank: { ...MENU.bank, alloy: 99 } };
+  const { desk, asked, part } = open(menu);
+  desk.turn(1);
+  part('opBuy')['focus'] = undefined;
+  (desk as unknown as { menus: { page: { activeElement: unknown } } }).menus.page.activeElement = part('opBuy');
+  desk.frame(0, true, true);
+  for (const now of [BUY_MS, BUY_MS + 16, BUY_MS + 32]) desk.frame(now, false, true);
+  desk.update({ ...menu, ordnance: { supply: 2 } });
+  for (let now = BUY_MS + 48; now < 9000; now += 100) desk.frame(now, false, true);
+  assert.deepEqual(asked(), [{ kind: 'ordnance', id: 'supply', rank: 2 }]);
+});
+
+test('an answer is known by what was asked for, whichever tab is open by then', () => {
+  const { desk, said, part } = open();
+  part('hullName')['value'] = 'Rook';
+  (part('registry')['onsubmit'] as (event: unknown) => void)({ preventDefault() {} });
+  desk.turn(1);
+  desk.update({ ...MENU, name: 'Rook' });
+  assert.equal(said(), 'Your vessel is saved.');
+});
+
+test('going from the pad to the mouse changes the hints and builds nothing again under the button pressed', () => {
+  const { desk, part } = open({ ...MENU, pad: true });
+  part('opDetail')['innerHTML'] = 'as it was';
+  desk.update(MENU);
+  assert.deepEqual([part('opDetail')['innerHTML'], part('pause')['dataset']], ['as it was', { by: 'keys' }]);
+  desk.update({ ...MENU, bank: { ...MENU.bank, alloy: 3 } });
+  assert.notEqual(part('opDetail')['innerHTML'], 'as it was');
+});
+
 test('a purchase the game never answers is said, and what cannot be bought is never asked for', () => {
   const lost = open();
   lost.desk.turn(-1);
