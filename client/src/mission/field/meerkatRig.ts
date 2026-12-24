@@ -1,11 +1,11 @@
 // The approved Meerkat, on the Panther's paint sheet. Its road wheels, sprockets, idlers and every shoe of both belts
 // follow the ground each track has run; the turret turns on its ring, the gun tilts in it and the barrel recoils.
 import { artAt } from '../../platform/art.ts';
-import type { G, Model, Picture, Point } from '../render/g.ts';
+import type { Model, Picture, Point } from '../render/g.ts';
 import { armour } from './armour.ts';
 import { cos, hypot, atan2, type V } from './kit.ts';
 import { beltPath, gauge, SCALE } from './meerkatGauge.ts';
-import { bank, compose, decodeVehicle, move, place, tilt, turn, type Axes } from './pantherRig.ts';
+import { bank, compose, decodeVehicle, type Drawer, move, place, tilt, turn, type Axes } from './pantherRig.ts';
 
 /** The three trades of the tank, each by the gun it carries: the muzzle ahead of the ring, and how far it recoils, in
  *  the model's metres. */
@@ -106,7 +106,7 @@ const { ring, joint: trunnion, track, belt, hub, wheel, stations, sprocket, idle
 
 /** Draws the tank as posed, and answers with where its hull, its gun and its muzzle have come to. Its places and axes
  *  are the model's, `SCALE` times as long in the field. */
-export function mountMeerkat(g: G, rig: MeerkatRig, a: MeerkatPose) {
+export function mountMeerkat(g: Drawer, rig: MeerkatRig, a: MeerkatPose) {
   const { arms = 'cannon', wrecked = false, tint = wrecked ? scorched : paint } = a;
   const body = compose(grown, compose(turn(a.yaw), compose(tilt(a.pitch), bank(a.roll))));
   const base: Point = [a.x, a.y, a.z];

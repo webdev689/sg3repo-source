@@ -56,10 +56,21 @@ export const ordnance: readonly Ordnance[] = [
     ...{ ...inWork, id: 'pack', name: 'Ordnance pack', kind: 'equipment' },
     about: 'The only way to refill an ordnance weapon in the field.',
   },
-  { ...inWork, id: 'panther', name: 'Panther', kind: 'vehicles', about: 'A fast armored vehicle.' },
   {
-    ...{ ...inWork, id: 'meerkat', name: 'Meerkat', kind: 'vehicles' },
-    about: 'A tank for one. It carries an autocannon, a cannon or a launcher.',
+    ...{ ...inWork, id: 'panther', name: 'Panther', kind: 'vehicles' },
+    about: 'A fast armored vehicle. Yours stands on the starboard lift in the hangar.',
+  },
+  {
+    ...{ ...inWork, id: 'meerkatAuto', name: 'Meerkat Autocannon', kind: 'vehicles' },
+    about: 'A tank for one, with an autocannon. Your best Meerkat stands on the port lift in the hangar.',
+  },
+  {
+    ...{ ...inWork, id: 'meerkatCannon', name: 'Meerkat Cannon', kind: 'vehicles' },
+    about: 'A tank for one, with a cannon. Your best Meerkat stands on the port lift in the hangar.',
+  },
+  {
+    ...{ ...inWork, id: 'meerkatLauncher', name: 'Meerkat Launcher', kind: 'vehicles' },
+    about: 'A tank for one, with a launcher. Your best Meerkat stands on the port lift in the hangar.',
   },
   {
     ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: '#93e4b5', issued: 1 },

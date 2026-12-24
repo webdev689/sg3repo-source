@@ -99,6 +99,7 @@ interface VesselRead {
   readonly livery: number;
   readonly pledge: string | null;
   readonly modules: number;
+  readonly hangar: number;
 }
 
 function peopleOf(message: FromRoom): { people: PersonRead[]; vessel: VesselRead | null } {
@@ -110,6 +111,7 @@ function peopleOf(message: FromRoom): { people: PersonRead[]; vessel: VesselRead
     livery: flown.livery(),
     pledge: flown.pledge(),
     modules: flown.modules(),
+    hangar: flown.hangar(),
   };
   const there = Array.from({ length: people.peopleLength() }, (_none, index) => {
     const person = people.people(index)!;
