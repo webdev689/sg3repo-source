@@ -78,11 +78,9 @@ fn one_bulwark_gives_resources_and_an_optional_kit_in_one_save() {
     assert_eq!(run.step, Step::Exit);
     let drops = &run.loot.drops;
     let count = drops.len();
-    assert!((2..=3).contains(&count));
+    assert!((1..=2).contains(&count));
     assert_eq!(drops[0].item.kind, Kind::Credits);
-    assert_eq!(drops[1].item.kind, Kind::Alloy);
-    assert!(drops[1].at[0] < drops[0].at[0]);
-    if let Some(kit) = drops.get(2) {
+    if let Some(kit) = drops.get(1) {
         assert_eq!(kit.item.kind, Kind::Medkit);
         assert_eq!(kit.item.count, 1);
         assert!(kit.item.tier <= 2);

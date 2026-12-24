@@ -250,7 +250,7 @@ impl Step {
             // The boss room's door is opening behind the player.
             spares_player: matches!(self, Self::Exit),
             // The first scouts of the breach each leave the item that teaches it.
-            set_drops: if matches!(self, Self::Breach) { &[(0, 0), (4, 2), (5, 1)] } else { &[] },
+            set_drops: if matches!(self, Self::Breach) { &[(0, 0), (4, 2)] } else { &[] },
             ammo_drops: 8,
             heavy: matches!(self, Self::Throw),
             heavy_inbound: matches!(self, Self::Inbound),

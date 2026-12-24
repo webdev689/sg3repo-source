@@ -40,7 +40,7 @@ The owner may change any of them.
 
 | Call | Why |
 |---|---|
-| Each module has three levels, bought in order for 6, 12 and 18 Alloy | Three give a player something to work toward. The opening pays about 8 Alloy to one who does not search it: a level, and the rank it opens |
+| Each module has three levels, bought in order for 6, 12 and 18 Alloy | Three give a player something to work toward |
 | Level I opens rank 2, level II rank 3 and level III rank 4 | One rule for every kind |
 | Ranks 2, 3 and 4 cost 2, 4 and 6 Alloy | The module is the large purchase, and its ranks the small ones |
 | Unlocking a piece of ordnance costs 8 Alloy and needs no module | The owner has modules open ranks, and Alloy unlock ordnance |
@@ -50,7 +50,8 @@ The owner may change any of them.
 | Ordnance still in development is listed, and cannot be bought | The player sees what the modules are for |
 | Every vessel starts with all three basic, those already in service too | An upgrade that is drawn before it is bought is no upgrade |
 
-What it leaves open is in [[What the Vessel Unlocks and Upgrades]].
+Where Alloy comes from is a decision of its own: [[Alloy Is Found Only on Missions, by Hand]]. What is left open is in
+[[What the Vessel Unlocks and Upgrades]].
 
 Links: [[The Vessel's Console Holds the Crew, and Its Screen the Ship]], [[The Vessel's Stations]],
 [[Each Ordnance Is Developed Before Any Is Integrated]], [[Game Design]]

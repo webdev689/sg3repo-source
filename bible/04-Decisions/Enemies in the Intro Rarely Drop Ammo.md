@@ -18,7 +18,7 @@ Asked how many Credits a brand-new commander should start with online, the owner
 | What | Call | Why |
 | --- | --- | --- |
 | How rare | 8 in 100 of the kills that would drop nothing | A handful in the whole mission |
-| The Credits, Alloy and Medpatches they drop | As they were, with the same odds | The owner spoke only of ammo |
+| The Credits, Alloy and Medpatches they drop | As they were, with the same odds. Alloy has since ended ([[Alloy Is Found Only on Missions, by Hand]]) | The owner spoke only of ammo |
 | How much | A quarter of the primary's full reserve | Worth the walk, and still less than the orbital supply drop, which fills it |
 | Taking it | By walking over it, as for all loot. It goes to the reserve, so the gun still reloads | The way the field already works |
 | With a full reserve | It stays on the ground, for the two minutes loot lasts | None is wasted |
