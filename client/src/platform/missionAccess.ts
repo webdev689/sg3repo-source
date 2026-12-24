@@ -18,3 +18,9 @@ export function pauseContext(run: Location, mode: Mode = run): NonNullable<Pause
   if (run.context === 'deployment' && inMission(run.step)) return 'deployment';
   return 'intro';
 }
+
+/** Whether the debrief's film is over, which leaves the run paused on it until the player boards. */
+export function debriefed({ step, age }: { readonly step: string; readonly age: number }): boolean {
+  const { screen, film = 0 } = stageOf(step);
+  return screen === 'debrief' && age >= film;
+}

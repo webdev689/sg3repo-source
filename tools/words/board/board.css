@@ -1,0 +1,315 @@
+/* The text board in the website's look (site/style.css), as the sound board has it (tools/sound/board/board.css). */
+:root {
+  color-scheme: dark;
+  --night: #090d16;
+  --panel: #111826;
+  --line: #2b3343;
+  --rim: #778394;
+  --paper: #f5f4ed;
+  --ice: #b8c5d4;
+  --gold: #ffc880;
+  --hot: #ff8a76;
+  --side: max(4vw, 16px);
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  scroll-padding-block: 72px;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: clip;
+  background: var(--night);
+  color: var(--paper);
+  font:
+    16px/1.5 Arial,
+    Helvetica,
+    sans-serif;
+}
+header,
+footer,
+#desk {
+  padding-inline: max(var(--side), calc((100% - 1160px) / 2));
+}
+#desk {
+  flex: 1;
+  width: 100%;
+}
+header {
+  padding-block: clamp(20px, 4vw, 40px) 16px;
+}
+h1 {
+  margin: 0;
+  font:
+    italic 700 clamp(40px, 8vw, 64px)/1 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  text-transform: uppercase;
+}
+h2,
+h3,
+button,
+nav a {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-weight: 700;
+}
+h2 {
+  margin: 20px 0 0;
+  font-size: 24px;
+  line-height: 1.15;
+}
+h3 {
+  margin: 26px 0 4px;
+  color: var(--gold);
+  font-size: 18px;
+  line-height: 1.3;
+}
+p {
+  margin: 0;
+}
+header p,
+#about {
+  max-width: 70ch;
+  color: var(--ice);
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#areas {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin-inline: calc(-1 * var(--side));
+  padding-inline: var(--side);
+  border-bottom: 1px solid var(--line);
+  background: var(--night);
+}
+#areas a {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 13px 10px 10px;
+  border-bottom: 3px solid transparent;
+  color: var(--ice);
+  line-height: 1.25;
+  text-decoration: none;
+}
+#areas a span {
+  flex: none;
+  color: var(--rim);
+  font:
+    15px/1.35 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#areas a[aria-current] {
+  border-color: var(--gold);
+  color: var(--paper);
+}
+#find {
+  display: grid;
+  gap: 4px;
+  padding-top: 16px;
+}
+#filter {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+}
+#unread {
+  width: 20px;
+  min-height: 20px;
+  margin: 0;
+  accent-color: var(--gold);
+}
+input,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--rim);
+  border-radius: 0;
+  background: var(--night);
+  color: var(--paper);
+  font: inherit;
+}
+textarea {
+  field-sizing: content;
+  resize: vertical;
+  font-size: 18px;
+}
+#rows {
+  padding-bottom: 24px;
+}
+article {
+  display: grid;
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+  gap: 2px 16px;
+  align-items: start;
+  border-bottom: 1px solid var(--line);
+}
+article.changed {
+  box-shadow: -12px 0 0 -9px var(--gold);
+}
+article.open {
+  margin-block: 8px;
+  padding: 14px;
+  background: var(--panel);
+}
+article.open .meta {
+  padding-top: 0;
+}
+.meta {
+  padding-block: 11px 8px;
+  color: var(--ice);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.meta b {
+  display: block;
+  color: var(--paper);
+  font-size: 15px;
+}
+.say {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font:
+    17px/1.45 Arial,
+    Helvetica,
+    sans-serif;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.say:hover {
+  color: var(--gold);
+}
+.say i {
+  padding: 1px 6px;
+  background: #ffc88026;
+  color: var(--gold);
+  font-size: 15px;
+  font-style: normal;
+}
+.was,
+.noted {
+  padding-bottom: 9px;
+  color: var(--ice);
+  font-size: 15px;
+}
+.was s {
+  text-decoration-color: var(--rim);
+}
+.edit {
+  display: grid;
+  gap: 10px;
+}
+.edit label {
+  display: grid;
+  gap: 4px;
+  color: var(--ice);
+  font-size: 15px;
+}
+.edit label textarea,
+.edit label input {
+  color: var(--paper);
+}
+.remarks {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--hot);
+  font-size: 15px;
+  list-style: none;
+}
+.edit .length {
+  color: var(--ice);
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.acts button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--rim);
+  background: transparent;
+  color: var(--paper);
+  font-size: 16px;
+  cursor: pointer;
+}
+.acts .gold {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--night);
+}
+main > .acts {
+  margin-bottom: 32px;
+}
+footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-block: 12px max(12px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--night);
+  font-size: 15px;
+  line-height: 1.35;
+}
+@media (min-width: 900px) {
+  #desk {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
+  #areas {
+    top: 16px;
+    display: grid;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  #areas a {
+    padding: 10px 12px;
+    border: 0;
+    border-left: 3px solid transparent;
+  }
+}
+@media (max-width: 599px) {
+  article {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 9px;
+  }
+  .meta {
+    padding-block: 0;
+  }
+  .meta b {
+    display: inline;
+    margin-inline-end: 8px;
+  }
+  .say {
+    padding-top: 0;
+  }
+}

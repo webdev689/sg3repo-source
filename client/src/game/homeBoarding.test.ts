@@ -6,7 +6,7 @@ import { fileOf, runAt, scene, shellAt } from './shellForTests.ts';
 
 test('a commander from before the Foundry pledge signs it in the court, and boards', async () => {
   const profile = fileOf({ cleared: true, save: 'orbit' });
-  const { shell } = shellAt('meeting', { profile, paused: true, age: 10 }, false);
+  const { shell } = shellAt('meeting', { profile, paused: true, age: 18.5 }, false);
   const platform = {
     lock() {},
     menus() {},

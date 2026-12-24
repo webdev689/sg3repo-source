@@ -11,7 +11,7 @@ import { pauseContext } from '../platform/missionAccess.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
-import { historyList, memoryOf, originList, recordActions, stampMask } from './menuText.ts';
+import { historyList, memoryOf, originList, recordActions } from './menuText.ts';
 import { currencies, lootIcon, lootName, type CommandBank } from '../platform/loot.ts';
 import { mark } from './weaponInspection.ts';
 import { commanderPreview, line, symbol } from './pauseInventory.ts';
@@ -118,7 +118,7 @@ function campaign(run: Paused, { profile, crewSaid }: CommandView, bank?: Comman
   const checkpoint = run.drill ? 'Throw drill' : run.practice ? 'Practice' : (recordActions[run.save] ?? location);
   return `${line('Campaign record', bank ? balances(null, bank, crewSaid) : '')}
     <div class="ccPlate">${banner(location, profile?.pledge ? allegiance(profile.pledge) : 'Location', profile?.pledge ?? null)}
-    <div class="ccMission"><div><small>Checkpoint</small><h3>${text(checkpoint)}</h3></div><div><small>Team tags</small><h3>${stampMask(run.tags)} / 3</h3></div></div></div>
+    <div class="ccMission"><div><small>Checkpoint</small><h3>${text(checkpoint)}</h3></div></div></div>
     ${line('Personal history')}
     <div class="ccLatest"><p>${profile ? memoryOf(profile) : run.anonymous ? 'Meet your commander aboard the ship.' : 'Recover your field record.'}</p></div>`;
 }

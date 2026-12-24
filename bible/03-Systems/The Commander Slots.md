@@ -19,7 +19,7 @@ The title opens a screen of four commanders, and the player chooses who to play
 
 - **The screen** (`commanderScreen.ts`) is the pause menu's own frame, profile, plates and banner glyphs, by
   [[Stargrim UI Consistency Law]]. The chosen commander reads as in the pause menu: title over callsign, the hangar
-  with them as they are dressed, then the checkpoint, in the pause menu's words, and the team tags. Down the side each
+  with them as they are dressed, then the checkpoint, in the pause menu's words. Down the side each
   slot flies its commander's banner glyph under its number and place; an empty one offers a new commander. The head
   says whose they are: the account's username, a guest, or this device. Play is the teal of Resume, and each button
   names its key. No slot is marked while the four are unread.

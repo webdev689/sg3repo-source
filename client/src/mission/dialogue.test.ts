@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { MissionState, Step } from '../rules/mission.ts';
 import { caption } from '../platform/directions.ts';
+import { reels } from '../platform/introStage.ts';
 import { tagAction } from './records.ts';
 import { lostTeam } from './scene/shared.ts';
 import { delivery } from './crew/speech.ts';
-import { OrbitDialogue, originalCall, reports, tagLines } from './dialogue.ts';
+import { breakerTalk, debriefing, OrbitDialogue, originalCall, tagLines } from './dialogue.ts';
 
 const sample = (step: Step, age: number, tags = 0, sites = 0, extra: object = {}): MissionState =>
   ({
@@ -28,7 +29,7 @@ test('flyover, descent and radio each advance once on the mission clock, with th
   const radio = new OrbitDialogue();
   for (const [step, length, parts] of [
     ['survey', 18, ['Iles', 'Reyes', 'Iles', 'Reyes']],
-    ['descent', 11, ['Iles', 'Okafor', 'Venn']],
+    ['descent', 12.5, ['Iles', 'Okafor', 'Venn']],
     ['wake', 5, []],
     ['radio', 13, ['Venn', 'You', 'Venn', 'You']],
     ['emerge', 6, ['You', 'Venn']],
@@ -63,29 +64,34 @@ test('skips, retry, death and drill do not replay old dialogue', () => {
   assert.equal(originalCall(drill, { kind: 'announce', text: 'Venn · Old radio' }), false);
 });
 
-test('all eight identity combinations have a distinct debrief and a timed mouth track', () => {
-  const tracks = new Set<string>(),
-    words = new Set<string>();
-  for (let mask = 0; mask < 8; mask++) {
+test('every player hears the same debrief, whatever they brought home, inside its film', () => {
+  const words = debriefing.map(([, , , text]) => caption(text, 'R'.repeat(18)));
+  assert.equal(words.length, 4);
+  const profile = { alias: 'R'.repeat(18) };
+  for (const extra of [{}, { tags: 5 }, { tags: 7 }, { practice: true }]) {
     const radio = new OrbitDialogue(),
       said = [];
-    let track = '';
-    for (let f = 0; f < 600; f++) {
+    for (let f = 0; f < reels.meeting! * 60; f++) {
       const t = f / 60,
-        { note, say } = radio.read(sample('meeting', t, mask), false);
-      const frame = delivery(t, mask, 'R'.repeat(18));
-      assert.ok(Number.isInteger(frame) && frame >= 0 && frame <= 4);
-      if (!note) assert.equal(frame, 0);
+        { note, say } = radio.read(sample('meeting', t, 0, 0, { profile: { ...profile, ...extra } }), false);
+      if (!note) assert.equal(delivery(t, profile.alias), 0);
       if (say) said.push(note?.text);
-      if (t >= 4.3) track += frame;
     }
-    assert.deepEqual(said, ['Easy, ' + 'R'.repeat(18) + '. You’re on the Iron Vow.', reports[mask]]);
-    if (mask !== 7) assert.doesNotMatch(reports[mask]!, /families myself|dead team|killed/);
-    words.add(reports[mask]!);
-    tracks.add(track);
+    assert.deepEqual(said, words);
   }
-  assert.equal(words.size, 8);
-  assert.equal(tracks.size, 8);
+  assert.ok(debriefing.at(-1)![1] < reels.meeting!);
+});
+
+test('both of Fletcher’s lines play in order, wherever the player stands', () => {
+  for (const z of [-101, -140]) {
+    const radio = new OrbitDialogue(),
+      said = [];
+    for (let age = 0; age < 6.3; age += 0.05) {
+      const { note, say } = radio.read(sample('strafe', age, 0, 0, { p: { x: 0, z } }), false);
+      if (say) said.push(note!.text);
+    }
+    assert.deepEqual(said, ['Haha! Fletcher inbound!', 'That’ll keep them down.']);
+  }
 });
 
 test('site links, not identity counts, select the recordings in both orders', () => {
@@ -106,7 +112,6 @@ test('site links, not identity counts, select the recordings in both orders', ()
       const b = radio.read(sample('survivors', 22, mask, 3, first === 2 ? west : east), false);
       assert.match(b.say, first === 2 ? /West recorder.*empty/ : /East recorder.*rookie/);
       assert.equal(radio.read(sample('survivors', 1, mask, 0), false).note?.who, 'Venn');
-      assert.equal(radio.read(sample('meeting', 6, mask), false).note?.text, reports[mask]);
     }
 });
 
@@ -133,7 +138,7 @@ test('each tag needs a separate press clear of the body, and returning interrupt
 test('the Iles recording finishes after the receipt and yields to an interruption', () => {
   const start = { ...tag, born: 150, end: 154.6 };
   const at = (age: number, fields: object = {}) => sample('breach', age, 1, 0, { p: { x: 10.1, z: 232 }, ...fields });
-  for (const stop of ['end', 'wrist', 'dead', 'body', 'notice', 'early', 'room']) {
+  for (const stop of ['end', 'wrist', 'dead', 'body', 'early', 'room']) {
     const radio = new OrbitDialogue();
     const first = radio.read(at(50, { note: start }), false);
     assert.ok(first.note && first.note.end > start.end);
@@ -150,7 +155,6 @@ test('the Iles recording finishes after the receipt and yields to an interruptio
       if (stop === 'wrist') radio.read(at(54.8), true);
       if (stop === 'dead') radio.read(at(54.8, { dead: true }), false);
       if (stop === 'body') radio.read(at(54.8, { p: { x: 10.1, z: 238 } }), false);
-      if (stop === 'notice') radio.read(at(54.8, { note: { ...call, who: 'Suit', born: 154.8 } }), false);
       if (stop === 'end')
         assert.deepEqual(radio.read(at(54.8, { note: { ...call, who: 'Visor', born: 154.8 } }), false), tail);
     }
@@ -180,28 +184,61 @@ test('a stale recorder cannot start after leaving the site, under a tag or at a 
   assert.equal(radio.read(by(5.6, -26, 70), false).note, null);
 });
 
-test('breaker and relay calls respect the first side, completion and reload', () => {
-  for (const step of ['breach', 'pad'] as const)
-    for (const first of [1, 2]) {
-      const radio = new OrbitDialogue();
-      radio.read(sample(step, 1), false);
-      const part = radio.read(sample(step, 10, 0, first), false);
-      assert.match(part.say, step === 'pad' ? /One relay/ : first === 1 ? /east/ : /west/);
-      assert.match(radio.read(sample(step, 24, 0, 3), false).say, step === 'pad' ? /Both relays/ : /Power’s back/);
-      assert.equal(new OrbitDialogue().read(sample(step, 25, 0, 3), false).say, '');
-    }
+test('relay calls respect the first side, completion and reload', () => {
+  for (const first of [1, 2]) {
+    const radio = new OrbitDialogue();
+    radio.read(sample('pad', 1), false);
+    assert.match(radio.read(sample('pad', 10, 0, first), false).say, /One down/);
+    assert.match(radio.read(sample('pad', 24, 0, 3), false).say, /transmat prepped/);
+    assert.equal(new OrbitDialogue().read(sample('pad', 25, 0, 3), false).say, '');
+  }
 });
 
-test('Venn identifies the riflemen before the relay order and yields to a quick first link', () => {
+/** What the radio says from the first breaker on, with the second reset at `second` seconds. */
+const breakers = (first: number, second: number, extra: (age: number) => object = () => ({}), wrist = [0, 0]) => {
+  const radio = new OrbitDialogue();
+  const heard: string[] = [];
+  for (let age = 15; age < 60; age += 0.05) {
+    const linked = age < 20 ? 0 : age < second ? first : 3;
+    const { say } = radio.read(sample('breach', age, 0, linked, extra(age)), age >= wrist[0]! && age < wrist[1]!);
+    if (say) heard.push(say.replace('Venn · ', ''));
+  }
+  return heard;
+};
+
+test('every player hears the whole breaker talk in order, whichever breaker is first', () => {
+  const talk = breakerTalk.map(([, , text]) => text);
+  assert.equal(talk.length, 3);
+  for (const first of [1, 2])
+    for (const second of [50, 28, 20.1]) {
+      const heard = breakers(first, second);
+      assert.deepEqual(heard.slice(0, 3), talk, `${first} then ${second}`);
+      assert.deepEqual(heard.slice(3), [
+        'Clear the way and keep moving.',
+        'Got some movement coming from deeper inside.',
+      ]);
+    }
+  assert.equal(new OrbitDialogue().read(sample('breach', 25, 0, 1), false).say, '');
+});
+
+test('the breaker talk waits out the wrist and a tag, then goes on with its next line', () => {
+  const [one, two, three] = breakerTalk.map(([, , text]) => text);
+  assert.deepEqual(breakers(1, 50, undefined, [22, 32]).slice(0, 3), [one, two, three]);
+  const note = { ...tag, born: 122, end: 126.6 };
+  const heard = breakers(1, 50, (age) => (age >= 22 && age < 26.6 ? { note } : {}));
+  assert.deepEqual([heard[0], ...heard.slice(2, 4)], [one, two, three]);
+});
+
+test('Venn sends for help before the relay order and yields to a quick first link', () => {
   const radio = new OrbitDialogue();
   const at = (age: number, links = 0) => radio.read(sample('pad', age, 0, links), false);
-  assert.match(at(0.1).say, /Venn · Dorset rifles/);
+  assert.match(at(0.1).say, /Venn · I have reinforcements/);
   assert.equal(at(0.25).say, '');
   assert.equal(at(2.9).note, null);
-  assert.match(at(3.1).say, /both ground relays/);
+  assert.match(at(3.1).say, /ground relays/);
   assert.equal(at(6.71).note, null);
-  assert.match(at(0.2).say, /Dorset/);
-  assert.match(at(2.6, 1).say, /One relay/);
+  assert.match(at(0.2).say, /reinforcements/);
+  assert.match(at(2.6, 1).say, /One down/);
   assert.equal(at(3.1, 1).say, '');
   assert.equal(at(6.8, 1).note, null);
 });
@@ -210,20 +247,18 @@ test('arming, disarming, delivery and boss alerts follow the room', () => {
   const radio = new OrbitDialogue();
   const arm = (age: number, selected: number) =>
     radio.read(sample('throw', age, 0, 0, { note: call, support: { selected } }), false);
-  assert.match(arm(0, 0).say, /Call in the Gatling/);
-  assert.match(arm(1, 1).say, /Armed/);
-  assert.doesNotMatch(arm(2, 0).note!.text, /Armed/);
-  assert.match(arm(3, 1).say, /Armed/);
-  assert.equal(arm(8, 1).note, null);
+  assert.match(arm(0, 0).say, /call in ordnance/);
+  assert.equal(arm(1, 1).note, null);
+  assert.match(arm(2, 0).note!.text, /call in ordnance/);
   assert.equal(radio.read(sample('inbound', 0.65), false).note, null);
   assert.match(radio.read(sample('inbound', 0.67), false).say, /You · Beacon away/);
   assert.equal(radio.read(sample('heavy', 1), false).note, null);
   assert.match(radio.read(sample('heavy', 2.3), false).say, /Grab/);
   assert.equal(radio.read(sample('vault', 0.5, 0, 0, { note: call }), false).note, null);
-  assert.match(radio.read(sample('vault', 1.4, 0, 0, { note: call }), false).say, /Through the ring/);
+  assert.match(radio.read(sample('vault', 1.4, 0, 0, { note: call }), false).say, /What the/);
   assert.match(
     radio.read(sample('boss', 2, 0, 0, { note: { ...call, text: 'There! The chest is open.' } }), false).say,
-    /chest/i,
+    /core/,
   );
 });
 
@@ -243,22 +278,22 @@ test('the first tag cannot shorten the archive instructions on entry', () => {
   radio.read(sample('survivors', 0.01, 1, 0, { note: tag }), false);
   radio.read(sample('survivors', 4.55, 1, 0, { note: tag }), false);
   const heard = radio.read(sample('survivors', 4.57, 1), false).note!;
-  assert.match(heard.text, /Two recorders/);
-  assert.ok(heard.end - 104.57 > 4.4);
+  assert.match(heard.text, /black boxes/);
+  assert.ok(heard.end - 104.57 > 3.3);
   assert.equal(radio.read(sample('survivors', 9.2, 1), false).note, null);
 });
 
-test('the caller waits for the vents, answers the knocking and names the Husks only after the lock fails', () => {
+test('the caller waits for the vents, answers the knocking and names the Lattice only after the lock fails', () => {
   const radio = new OrbitDialogue();
   const at = (age: number) => radio.read(sample('breach', age), false);
   assert.equal(at(2.79).note, null);
   assert.match(at(2.8).say, /Skitterlings/);
   assert.equal(at(2.8).say, '');
   assert.equal(at(5.55).note, null);
-  assert.match(at(6.6).say, /You · Someone/);
-  assert.match(at(8.2).say, /Back up/);
+  assert.match(at(6.6).say, /You · Boss, we might/);
+  assert.match(at(8.2).say, /distance/);
   assert.equal(at(9.28).note, null);
-  assert.match(at(9.7).say, /Husks.*Lattice/);
+  assert.match(at(9.7).say, /infested with Lattice/);
   assert.equal(at(13.5).note, null);
   assert.equal(at(90).note, null);
   assert.match(radio.read(sample('breach', 92, 0, 0, { p: { x: -7, z: 217 } }), false).say, /breakers/);
@@ -269,23 +304,23 @@ test('the caller waits for the vents, answers the knocking and names the Husks o
 test('waiting in place, sprinting and doubling back cannot start a distant instruction', () => {
   const d = new OrbitDialogue();
   const at = (age: number, z: number, furthestZ = z) =>
-    d.read(sample('search', age, 0, 0, { p: { x: 0, z }, furthestZ }), false);
+    d.read(sample('search', age, 0, 0, { p: { x: 0, z }, furthestZ, rack: { broken: -1 } }), false);
   assert.equal(at(100, 430).note, null);
-  assert.match(at(110, 402).say, /Two clicks/);
+  assert.match(at(110, 402).say, /Do you copy/);
   assert.equal(at(115, 412, 402).note, null);
   assert.equal(at(119, 402).note, null);
-  assert.match(at(129, 356).say, /working/);
-  assert.equal(at(199, 310).note, null);
-  assert.match(at(200, 303).say, /Rifle/);
-  assert.equal(at(201, 310, 303).note, null);
-  assert.equal(at(210, 303).note, null);
-  assert.equal(at(5, 306).note, null);
-  assert.match(at(6, 302).say, /Rifle/);
+  assert.match(at(129, 356).say, /Still nothing/);
+  assert.equal(at(199, 316).note, null);
+  assert.match(at(200, 311).say, /cracked weld/);
+  assert.equal(at(201, 330, 311).note, null);
+  assert.equal(at(210, 311).note, null);
+  assert.equal(at(5, 316).note, null);
+  assert.match(at(6, 310).say, /cracked weld/);
   const joined = new OrbitDialogue();
   assert.equal(joined.read(sample('survivors', 120, 0, 0, { p: { x: 0, z: 190 }, furthestZ: 190 }), false).note, null);
   assert.match(
     joined.read(sample('survivors', 150, 0, 0, { p: { x: 0, z: 89 }, furthestZ: 89 }), false).say,
-    /Two recorders/,
+    /black boxes/,
   );
 });
 
@@ -306,28 +341,32 @@ test('the long walk is spoken once each way through it, and a sprint never talks
   for (const pace of [3.95, 6.25]) {
     assert.deepEqual(
       walked('search', 429, 304, pace, 0, rack).map((line) => line.split(' ').slice(0, 3).join(' ')),
-      ['Iles? Two clicks', 'Your set’s working.', 'Somebody cut their', 'Good. Keep looking.', 'Hatch is buckled.'],
+      ['Iles? Do you', 'Still nothing. Stay', 'What happened here?', 'Your guess is', 'Hatch is buckled.'],
       `${pace}`,
     );
     const pumps = walked('breach', 276, 200, pace);
-    assert.deepEqual(pumps.slice(0, 2), ['That’s our paint. They came through here.', 'Then stay on it.'], `${pace}`);
+    assert.deepEqual(pumps.slice(0, 2), ['They marked the way. They must be nearby.', 'Then stay on it.'], `${pace}`);
     assert.match(pumps.at(-1)!, /breakers/);
     const cells = walked('survivors', 188, 70, pace);
-    assert.equal(cells[0], 'Somebody thought a suit would help.');
-    assert.match(cells.at(-1)!, /recorders/);
+    assert.equal(cells[0], 'Seems like they were capturing them? Studying them?');
+    assert.match(cells.at(-1)!, /black boxes/);
     const lamps = walked('survivors', 60, -34, pace, 3);
-    assert.deepEqual(lamps.slice(0, 2), ['These lamps are still burning.', 'Leave them be.'], `${pace}`);
-    assert.match(lamps.at(-1)!, /pressure ring/);
+    assert.deepEqual(
+      lamps.slice(0, 2),
+      ['What are the Lattice?', 'Transformed amalgamations. Abominations.'],
+      `${pace}`,
+    );
+    assert.match(lamps.at(-1)!, /up ahead/);
   }
 });
 
-test('the pressure ring warning waits until both copies are safe and the last body is behind you', () => {
+test('the last warning before the vault waits until both copies are safe and the last body is behind you', () => {
   const d = new OrbitDialogue();
   const at = (age: number, z: number, linked: number) =>
     d.read(sample('survivors', age, 7, linked, { p: { x: -17, z }, furthestZ: z }), false);
   assert.equal(at(1, -16, 1).note, null);
   assert.equal(at(2, 9, 3).note, null);
-  assert.match(at(10, -17, 3).say, /Movement in the vault/);
+  assert.match(at(10, -17, 3).say, /up ahead/);
   assert.equal(at(15, -25, 3).note, null);
   assert.equal(at(20, -16, 3).note, null);
 });
@@ -337,7 +376,7 @@ test('a visor receipt from the seal does not suppress the next breaker call', ()
   d.read(sample('breach', 55, 0, 0, { p: { x: -26, z: 196 } }), false);
   const feedback = { ...call, who: 'Visor', text: 'Pressure seal open.', born: 155, end: 158 };
   const linked = sample('breach', 56, 0, 1, { p: { x: -26, z: 196 }, note: feedback });
-  assert.match(d.read(linked, false).say, /West is up/);
+  assert.equal(d.read(linked, false).say, 'Venn · ' + breakerTalk[0]![2]);
   assert.equal(d.read({ ...linked, age: 56.5, t: 156.5 }, false).note?.who, 'Venn');
 });
 
@@ -394,51 +433,38 @@ test('a rewind to the middle of the same line announces it once on the new attem
     assert.equal(radio.read(sample('survey', age), false).say, '');
   }
 });
-test('a fitted pack has one suit announcement in the relay bay and on the surface', () => {
-  const line = 'Boost pack online. Jump again in midair to ignite.';
-  for (const step of ['breach', 'pad', 'siege', 'strafe'] as const) {
-    const radio = new OrbitDialogue();
-    const run = sample(step, 28, 0, 0, { note: { who: 'Suit', text: line, tag: null, born: 128, end: 132 } });
-    assert.equal(originalCall(run, { kind: 'announce', text: 'Suit · ' + line }), true);
-    assert.equal(radio.read(run, false).say, 'Suit · ' + line);
-    const repeat = radio.read(run, false);
-    assert.equal(repeat.note?.text, line);
-    assert.equal(repeat.say, '');
-  }
-});
-
 test('the wrist rejoins an ongoing warning without announcing it twice or starting a clipped tail', () => {
   const d = new OrbitDialogue();
   const read = (age: number, wrist = false) => d.read(sample('pad', age), wrist);
   const first = read(0.4);
-  assert.match(first.say, /Dorset/);
+  assert.match(first.say, /reinforcements/);
   assert.equal(read(0.5, true).note, null);
   const returned = read(1.51);
   assert.equal(returned.note?.text, first.note?.text);
   assert.equal(returned.say, '');
-  assert.match(read(3.14).say, /both ground relays/);
+  assert.match(read(3.14).say, /ground relays/);
   read(4.5, true);
   assert.deepEqual(read(6.62), { note: null, say: '' });
-  assert.match(read(0.2).say, /Dorset/);
+  assert.match(read(0.2).say, /reinforcements/);
 });
 
-test('relay directions follow the route and ring instructions wait for the last guard', () => {
+test('the call to prep the transmat waits for the last guard', () => {
   for (const side of [1, 2]) {
     const dialogue = new OrbitDialogue();
     const at = (age: number, linked: number, hp: number, hidden = false) =>
       dialogue.read(sample('pad', age, 0, linked, { host: [{ hp, t: -1, kind: 'soldier' }] }), hidden);
     at(0, 0, 3);
-    assert.match(at(12, side, 3).say, side === 1 ? /east/ : /west/);
+    assert.match(at(12, side, 3).say, /One down/);
     const joined = at(26, 3, 3);
-    assert.match(joined.say, /Both relays.*riflemen/);
-    assert.doesNotMatch(joined.say, /Start the transmat/);
+    assert.match(joined.say, /remaining Dorset/);
+    assert.doesNotMatch(joined.say, /transmat/);
     assert.equal(at(29, 3, 2).say, '');
     assert.equal(at(30, 3, 0, true).note, null);
-    assert.match(at(31, 3, 0).say, /Yard’s clear.*ring/);
+    assert.match(at(31, 3, 0).say, /Yard’s clear.*transmat/);
     assert.equal(at(31.2, 3, 0).say, '');
     assert.equal(at(41, 3, 0).note, null);
     at(0, 0, 3);
-    assert.match(at(15, 3, 0).say, /Both relays.*ring/);
+    assert.match(at(15, 3, 0).say, /transmat prepped/);
     assert.equal(at(16, 3, 0).say, '');
   }
 });
@@ -446,16 +472,15 @@ test('relay directions follow the route and ring instructions wait for the last 
 test('Venn identifies the patrol before control, then keeps the last rush separate from Fletcher', () => {
   const d = new OrbitDialogue();
   const read = (step: Step, age: number) => d.read(sample(step, age), false);
-  assert.match(read('emerge', 2).say, /You .*your people/);
-  assert.match(read('emerge', 4).say, /Venn .*ship/);
-  assert.match(read('pad', 0.15).say, /Dorset/);
-  assert.match(read('siege', 0.2).say, /moving/);
-  assert.match(read('siege', 10.3).say, /flanks/);
-  assert.match(read('siege', 15.3).say, /Three Panthers/);
+  assert.match(read('emerge', 2).say, /You .*those ours/);
+  assert.match(read('emerge', 4).say, /Venn .*Dorset/);
+  assert.match(read('siege', 0.2).say, /Hold your ground/);
+  assert.match(read('siege', 10.3).say, /support incoming/);
+  assert.match(read('siege', 15.3).say, /Dorset Panthers/);
   assert.equal(read('siege', 19.5).note, null);
-  assert.match(read('siege', 21.3).say, /Guns on the ring/);
+  assert.match(read('siege', 21.3).say, /too many of them/);
   assert.equal(read('siege', 22.9).note, null);
-  assert.match(read('strafe', 0.3).say, /Fletcher.*ring/);
+  assert.match(read('strafe', 0.3).say, /Fletcher/);
   // From the cut ring on, the rules speak every line, as its beat comes round.
   for (const step of ['repair', 'chase', 'tank', 'axis'] as const) assert.equal(read(step, 0.1).note, null);
 });
@@ -491,31 +516,6 @@ test('an interrupted recorder can be replayed deliberately at its final position
   }
 });
 
-test('breaker directions respect a seal already blown and the center being clear', () => {
-  for (const broken of [-1, 0, 14]) {
-    const d = new OrbitDialogue();
-    const at = (age: number, mask: number) =>
-      sample('breach', age, 0, mask, { walls: [{ kind: 'frag', broken }], host: [] });
-    d.read(at(30, 0), false);
-    const line = d.read(at(40, 2), false);
-    assert.match(line.say, broken < 0 ? /Frag the striped seal/ : /west seal’s open/);
-    assert.doesNotMatch(d.read(at(51, 3), false).say, /Clear the passage/);
-  }
-});
-
-test('Fletcher uses the inner ring at the start of the call without restarting on movement', () => {
-  const step = 'strafe';
-  for (const x of [2.37, 2.38, 11]) {
-    const d = new OrbitDialogue();
-    const at = (age: number, xx: number) => d.read(sample(step, age, 0, 0, { p: { x: xx, z: -101 } }), false);
-    const first = at(0.4, x);
-    assert.match(first.say, x < 2.38 ? /Hold at the ring|I’ve got you/ : /back to the ring|Step in/);
-    const moved = at(1, x < 2.38 ? 10 : 0);
-    assert.equal(moved.say, '');
-    assert.equal(moved.note?.text, first.note?.text);
-  }
-});
-
 test('a wrist interruption does not revive the same tag when the room changes', () => {
   const d = new OrbitDialogue();
   const copy = { ...tag, born: 140, end: 144.6 };
@@ -528,7 +528,7 @@ test('a wrist interruption does not revive the same tag when the room changes', 
 
 test('the gallery warning reaches the caption and voice once, even across a wrist interruption', () => {
   const radio = new OrbitDialogue();
-  const note = { who: 'Venn', text: 'Flicker! Sidestep when the line goes solid.', born: 107, end: 111, tag: null };
+  const note = { who: 'Venn', text: 'On your six! That’s a Flicker.', born: 107, end: 111, tag: null };
   const state = (age: number) =>
     sample('survivors', age, 0, 0, {
       p: { x: 8, z: 150 },
@@ -542,7 +542,7 @@ test('the gallery warning reaches the caption and voice once, even across a wris
   assert.equal(radio.read(state(8), true).note, null);
   assert.deepEqual(radio.read(state(9), false), { note, say: '' });
   assert.equal(radio.read(state(11), false).note, null);
-  assert.match(radio.read(sample('survivors', 25), false).say, /Two recorders/);
+  assert.match(radio.read(sample('survivors', 25), false).say, /black boxes/);
 });
 
 test('visor receipts never open a channel or suppress another speaker, including practice and drills', () => {
