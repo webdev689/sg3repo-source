@@ -1,7 +1,19 @@
 // How a moment of moments.ts is told to the game's score: each command by the score's own call, with what the game's
 // own trackers add. The bench tells it on an offline clock and the owner's sound board as it is heard.
+import {
+  BOMB,
+  BURNS,
+  FALL,
+  FIRES,
+  OPENS,
+  PASS,
+  PIECE,
+  SALVOS,
+  SHELLS,
+} from '../../client/src/mission/ordnance/clock.ts';
 import { HeldTrack } from '../../client/src/game/heldTrack.ts';
 import { PantherTrack } from '../../client/src/game/pantherTrack.ts';
+import { StrikeTrack } from '../../client/src/game/strikeTrack.ts';
 import { SurveyTrack } from '../../client/src/game/surveyTrack.ts';
 import { MARK } from '../../client/src/mission/scene/axisClock.ts';
 import { listen } from '../../client/src/page/placedSound.ts';
@@ -9,11 +21,12 @@ import type { Score } from '../../client/src/page/score.ts';
 import type { ScoreCommand } from '../../client/src/platform/messages.ts';
 import { pantherLine, siegeSpan } from '../../client/src/platform/panthers.ts';
 import type { MissionState } from '../../client/src/rules/mission.ts';
+import type { OrdnanceEvent, StrikeWork } from '../../client/src/rules/ordnance.ts';
 import type { VehicleState } from '../../client/src/rules/vehicles.ts';
 import type { Moment, Told } from './moments.ts';
 
 /** A command told to the score: a moment's, or one of the game's own trackers'. */
-export type Said = Told | Extract<ScoreCommand, { kind: 'fx' | 'held' | 'survey' | 'panthers' }>;
+export type Said = Told | Extract<ScoreCommand, { kind: 'fx' | 'held' | 'survey' | 'panthers' | 'strike' }>;
 /** The survey shot's length, seconds, and the game's frames a second, at which it follows the camera. */
 const [SURVEY, FRAMES] = [21, 60];
 
@@ -45,6 +58,8 @@ export function tell(score: Score, audio: BaseAudioContext, command: Said): void
       return score.survey(command.cues);
     case 'held':
       return score.held(command.sounds);
+    case 'strike':
+      return score.strike(command.sound);
   }
 }
 
@@ -106,7 +121,84 @@ function onRoad(step: 'chase' | 'axis', seconds: number): [number, Said][] {
   const player = { x: 0, z: 0, yaw: 0 } as MissionState['p'];
   const pursuit = { ride: 1 } as NonNullable<MissionState['pursuit']>;
   for (let tick = 0; (age = tick / 15) < seconds; tick++)
-    track.follow({ step, age, dead: false, paused: false, p: player, vehicles: roads[step](age), pursuit });
+    track.follow({ step, age, dead: false, paused: false, p: player, host: [], vehicles: roads[step](age), pursuit });
+  return said;
+}
+
+/** What the rules say of a call `age` seconds after its throw, thirty times a second: each at its own place. */
+type Happens = readonly [age: number, what: OrdnanceEvent['what'], x: number, z: number];
+/** The shells of a barrage, three a second apart to a salvo, `every` seconds from one salvo to the next. */
+const shells = (opens: number, every: number, place: (salvo: number, shell: number) => [number, number]): Happens[] =>
+  [...Array(SALVOS * SHELLS).keys()].flatMap((nth) => {
+    const [salvo, shell] = [Math.floor(nth / SHELLS), nth % SHELLS];
+    const lands = opens + salvo * every + shell;
+    const [x, z] = place(salvo, shell);
+    return [[lands - FALL, 'shell', x, z] as const, [lands, 'shellHit', x, z] as const];
+  });
+/** Each call: when it is thrown, its piece, how long it is at work, and what comes of it. */
+const calls: Readonly<Record<'jets' | 'vessel', readonly (readonly [number, number, number, readonly Happens[]])[]>> = {
+  jets: [
+    [1, PIECE.artillery, 6, [[BOMB.hits, 'bomb', 4, -30]]],
+    [
+      ...([9, PIECE.strafe, 7] as const),
+      [...Array(52).keys()].map((nth) => [PASS.lands + (nth * 3) / 65, 'roundOff', 0, 6 - nth * 0.7] as const),
+    ],
+  ],
+  vessel: [
+    [
+      ...([1, PIECE.beam, 14] as const),
+      [
+        [FIRES, 'beamOn', 0, -24],
+        [FIRES + 2, 'ash', 3, -20],
+        [FIRES + BURNS, 'beamOff', 6, -14],
+      ],
+    ],
+    [
+      ...([15, PIECE.railcannon, 6] as const),
+      [
+        [OPENS[PIECE.railcannon]!, 'slug', 0, -26],
+        [OPENS[PIECE.railcannon]! + 0.05, 'slugHit', 0, -26],
+      ],
+    ],
+    [
+      ...([20, PIECE.barrage, 32] as const),
+      shells(OPENS[PIECE.barrage]!, 4.5, (salvo, shell) => [22 * Math.sin(salvo * 2 + shell * 2.1), -34 + 6 * shell]),
+    ],
+  ],
+};
+
+/** What the game tells the score of a commander's calls for `seconds`, thirty times a second as it does. */
+function called(which: 'jets' | 'vessel', seconds: number): [number, Said][] {
+  const said: [number, Said][] = [];
+  let second = 0;
+  const send = (command: ScoreCommand) => said.push([second, command as Said]);
+  const [strikes, held] = [new StrikeTrack(send), new HeldTrack(send)];
+  const player = { x: 0, z: 0, yaw: 0 } as MissionState['p'];
+  const lane = { x: 0, y: 0, z: 6, dx: 0, dz: -1 };
+  for (let tick = 0; (second = tick / 30) < seconds; tick++) {
+    const works: StrikeWork[] = [];
+    const events: OrdnanceEvent[] = [];
+    for (const [thrown, slot, lasts, happens] of calls[which]) {
+      const age = second - thrown;
+      if (age < 0 || age > lasts) continue;
+      const burning = slot === PIECE.beam && age > FIRES && age < FIRES + BURNS;
+      const [x, z] = [(6 * (age - FIRES)) / BURNS, -24 + (10 * (age - FIRES)) / BURNS];
+      works.push({
+        ...{ slot, age, x: 0, y: 0, z: -24, yaw: 0, seed: slot },
+        ...(slot === PIECE.strafe && { lane }),
+        ...(burning && { foot: [x, 0, z] as const }),
+      });
+      for (const [when, what, east, south] of happens)
+        if (when <= age && when > age - 1 / 30)
+          events.push({
+            ...{ kind: 'ordnance', what, x: east, y: 0, z: south, on: '', size: 1, born: second },
+            ...{ dx: 0, dy: 0, dz: 0 },
+          });
+    }
+    const state = { t: second, dead: false, paused: false, p: player, host: [], brought: [], works };
+    strikes.heard(state, events);
+    held.follow({ ...state, step: 'operation', age: second });
+  }
   return said;
 }
 
@@ -116,4 +208,5 @@ export const saidIn = (moment: Moment): (readonly [number, Said])[] => [
   ...(moment.flyover ? flyover() : []),
   ...(moment.armour === undefined ? [] : armour(moment.armour, moment.seconds)),
   ...(moment.road ? onRoad(moment.road, moment.seconds) : []),
+  ...(moment.calls ? called(moment.calls, moment.seconds) : []),
 ];

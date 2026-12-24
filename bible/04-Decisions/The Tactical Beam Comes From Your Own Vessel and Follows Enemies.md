@@ -19,6 +19,14 @@ With three ordnance weapons done, the owner renamed the two airstrikes and asked
 - What the owner asked of the strikes holds for it too: every detail goes into the game
   ([[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]]).
 
+Asked how players get it back after using it, a few uses a mission with no cooldown or a few uses with a cooldown
+between them:
+
+> "How helldivers does it"
+
+- The Tactical Beam has both limits, a cooldown and a set number of uses in a mission, as Helldivers 2's Orbital Laser
+  has. Those are the limits the [[Game Design]] gives an airstrike, so it counts as one.
+
 ## Every detail, moment by moment
 
 This is the list to check the game's Tactical Beam against when it goes in.
@@ -51,6 +59,7 @@ Each is the owner's to change. They are what the Tactical Beam's private page on
 | --- | --- |
 | The call | Thrown like the other strikes, 9 to 44 metres. It fires 3.4 seconds after the throw |
 | How long | 8 seconds |
+| How often | Three uses in a mission, with five minutes between them: the Orbital Laser's own figures before any ship upgrade, read from the Helldivers Wiki and two guides on 24 December 2026. The page has no limit and waits 6 seconds, so that it can be tried |
 | How far it hunts | Enemies within 16 metres of where it burns |
 | How fast it moves | Up to 6 metres a second, and it takes about a third of a second to get there. A player walks at 4.35 and runs at 7.45 |
 | Its width | Everything within 1.05 metres of the middle is in the core. The edge reaches 2.8 metres |
@@ -63,8 +72,9 @@ Each is the owner's to change. They are what the Tactical Beam's private page on
 | Against the others | The Artillery Strike hits one place hard, at once. The Strafing Run clears a straight lane. The Beam is slower to kill a crowd, but it goes to them |
 | The reference | The page as it stands on 24 December, its source beside it |
 
-What the game has of this already and what has to be built is in [[What the Tactical Beam Still Needs Settled]].
+It is in the game ([[Ordnance]]). What that left to choose is in [[What the Strikes Still Need Settled]].
 
-Links: [[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
+Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
+[[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
 [[Each Ordnance Is Developed Before Any Is Integrated]], [[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]],
-[[What the Tactical Beam Still Needs Settled]]
+[[What the Strikes Still Need Settled]]

@@ -6,6 +6,7 @@ import type { MissionGround } from '../mission/operations/missionGround.ts';
 import type { BriefingChoice, BriefingSaid } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { MenuSaid } from '../platform/messages.ts';
+import { issuedPieces } from '../platform/ordnance.ts';
 import { missionSeed } from '../mission/operations/missionAt.ts';
 import { Briefing } from './briefing.ts';
 import type { Place, Play } from './deployment.ts';
@@ -180,6 +181,10 @@ test('whoever leads a Company chooses its mission, and is shown it once the room
   assert.ok(said[0] && 'open' in said[0] && said[0].open.shared);
   assert.deepEqual(room.told.at(-1)!.flight, { at: site.at, kind: 'open', level: 1, drop: null });
   assert.equal(room.told.at(-1)!.squad[0]!.call, 'Kestrel', 'the soldier of the file stands there until the page says');
+  assert.deepEqual(
+    room.told.at(-1)!.brought.map(({ id, rank }) => [id, rank]),
+    [...issuedPieces].map((id) => [id, 1]),
+  );
   ask();
   assert.deepEqual(said.slice(1), [{ company: null }], 'nothing is shown before the room is heard');
   room.rally = rallyOf(1, [mate(1)], { planned: null });

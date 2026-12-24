@@ -3,6 +3,7 @@
 //! between its run and the room's.
 
 use alloc::vec::Vec;
+use mission::ordnance::PIECES;
 use mission::squad::SEATS;
 use mission::{Act, Command, Held, Input, Options};
 
@@ -79,6 +80,7 @@ fn code(act: &Act) -> Option<[u8; 2]> {
         Act::Options(Options { assist, story, steady }) => {
             Some([2, u8::from(*assist) | u8::from(*story) << 1 | u8::from(*steady) << 2])
         }
+        Act::Call { piece } => Some([3, u8::try_from(*piece).ok()?]),
         _ => None,
     }
 }
@@ -91,6 +93,7 @@ fn act([kind, what]: [u8; 2]) -> Option<Act> {
             let on = |bit: u8| what & bit != 0;
             (what < 8).then(|| Act::Options(Options { assist: on(1), story: on(2), steady: on(4) }))
         }
+        3 => (1..=PIECES).contains(&usize::from(what)).then_some(Act::Call { piece: u32::from(what) }),
         _ => None,
     }
 }

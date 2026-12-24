@@ -342,6 +342,43 @@ impl Field {
         };
         struck.into_iter().map(met).collect()
     }
+    /// Whether a part still stands.
+    pub(crate) fn stands(&self, id: usize) -> bool {
+        self.parts[id].state.hp > 0
+    }
+    /// Which way the face of a part nearest a point on it looks.
+    pub(crate) fn facing(&self, id: usize, at: [f64; 3]) -> [f64; 3] {
+        let part = self.parts[id];
+        let [x, y, z] = part.local(at);
+        let gaps = [part.bounds.wx - x.abs(), min(y, part.bounds.high - y), part.bounds.wz - z.abs()];
+        if gaps[1] <= gaps[0] && gaps[1] <= gaps[2] {
+            return [0., if y * 2. > part.bounds.high { 1. } else { -1. }, 0.];
+        }
+        let [cos, sin] = part.axis;
+        let (a, b) =
+            if gaps[0] <= gaps[2] { (if x < 0. { -1. } else { 1. }, 0.) } else { (0., if z < 0. { -1. } else { 1. }) };
+        [a * cos + b * sin, 0., b * cos - a * sin]
+    }
+    /// What a part is made of, as a hit on it looks and sounds.
+    pub(crate) fn stuff(&self, id: usize) -> &'static str {
+        match self.parts[id].kind {
+            Kind::Shell => "wall",
+            Kind::Bay => "crate",
+            Kind::Rail | Kind::Gate => "metal",
+        }
+    }
+    /// Heat on everything breakable within reach of a point: a quarter of a panel's strength each fifth of a second.
+    pub(crate) fn melt(&mut self, at: [f64; 3], reach: f64, now: f64) -> Vec<([f64; 3], bool)> {
+        let near = |part: &Part| part.kind != Kind::Shell && part.kind != Kind::Gate && part.gap(at) < reach;
+        let ids: Vec<usize> = (0..self.parts.len())
+            .filter(|&id| self.stands(id) && near(&self.parts[id]) && now - self.parts[id].state.at >= 0.19)
+            .collect();
+        for &id in &ids {
+            self.strike(id, 1, now, [0., 0.], at[1]);
+        }
+        self.rest_rails(now);
+        ids.into_iter().map(|id| (at, !self.stands(id))).collect()
+    }
     /// Decide exposure before mutating neighbours. A surviving wall between a hit and a second row screens that row
     /// from the blast. `direct` is the part already struck.
     fn pressure(&mut self, hit: [f64; 3], source: [f64; 3], radius: f64, direct: Option<usize>, at: f64) -> Vec<usize> {

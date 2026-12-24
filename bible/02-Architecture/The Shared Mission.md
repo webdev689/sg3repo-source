@@ -27,7 +27,8 @@ and every page plays the same.
   can call off. A mission changed after that asks everyone again.
 - **On the mission** every other commander has their name over them and on the squad's rows, with their health, how far
   off they are and whether they are away. Each gives orders to their own crew alone. Whoever is down is revived or
-  carried by any of them, for one of the mission's shared revives, and each has their own orbital support.
+  carried by any of them, for one of the mission's shared revives, and each has their own orbital support, which
+  the others see, hear and are hurt by ([[Ordnance]]).
 - **The pause menu** takes the player's hands off their soldier and stops nothing: it says the mission is live.
 - **A link that drops** leaves the player's soldier to act as a squadmate. The page joins again by itself and goes on
   from where the mission has got to; from the vessel, the pads offer to rejoin.
@@ -44,6 +45,8 @@ and every page plays the same.
 - **Each soldier's own file** goes with them: their faction, body, traits, drills, limbs, effects and rank, and the
   perks of their weapon ([[Starfarers in the Field]]). The room refuses one nobody could have, such as more drills than
   their rank has room for, and hands the rest to its run and to every page in one `Manifest`.
+- **The four pieces of ordnance each brings**, and their ranks, are told at the pads too. The room makes each
+  commander's file from what it was told and nothing else (`flownFile`), so it is always one the rules take.
 - **One run for four.** A run of the rules plays one player. The other commanders' soldiers are the squad's, each with
   what is theirs besides (`squad/company.rs`), and `Run::trade` puts each in the player's place for their turn of the
   tick. So every rule for a soldier alone is theirs too, and what nobody owns, the enemy and the jobs, goes once a tick.
@@ -72,15 +75,18 @@ and every page plays the same.
 ## Checked
 
 - `crates/company`'s tests play a mission over a link that loses, bunches and drops, and hold both runs to the room's.
+  Its commanders call down strikes, and every page hears each one once.
 - `tools/company/company.test.ts` joins the pages' real link to the real room by their bytes alone.
 
 ## Limits
 
 - **A crew is on its page's word.** The room holds a soldier's file to what is possible, and does not compare it with
-  the crew the accounts keep: a changed page could claim a better gun or drill than its commander owns. That must be
-  compared before a mission pays anything ([[Missions Pay as Helldivers 2's Do]]).
+  the crew the accounts keep: a changed page could claim a better gun or drill than its commander owns, or a higher
+  rank of ordnance than they bought. That must be compared before a mission pays anything
+  ([[Missions Pay as Helldivers 2's Do]]).
 - Making a mission's ground holds the room for about a second, at the pads, before anyone is down.
 - A soldier shown to others is a guess for as long as their turns take to arrive. No shot is judged by where its target
   stood on the shooter's screen: the room's run alone says what was hit.
-- Four real pages went down to one mission on one machine, with local rooms and accounts and a software GPU, and agreed
-  to the centimeter on where everyone stood. It has not been tried between homes.
+- Four real pages went down to one mission on one machine, with local rooms and accounts and a software GPU, and
+  agreed to the centimeter on where everyone stood. One commander's beam and another's barrage ran at once, and all
+  four pages had each in the same place at the same moment. It has not been tried between homes.

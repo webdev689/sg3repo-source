@@ -173,6 +173,9 @@ impl Run {
         {
             return;
         }
+        if self.undergo(foe, dt) {
+            return;
+        }
         if foe.hp <= 0.0 || foe.t < 0.0 {
             if foe.t < 0.0 {
                 foe.appearance = 0.0;
@@ -268,7 +271,7 @@ impl Run {
                             self.smash_cover(x, z);
                         }
                     } else if within_reach {
-                        self.harm(foe.x, foe.z, self.blow(foe, bug));
+                        self.harm(foe.x, foe.z, self.force(foe, bug));
                     }
                 }
             }

@@ -52,14 +52,15 @@ fn turns_cross_whole_whoever_is_away() {
 #[test]
 fn every_act_a_shared_mission_takes_crosses_and_no_other() {
     let settings = Act::Options(Options { assist: true, story: false, steady: true });
-    let taken = Command::ALL.map(Act::Command).into_iter().chain([Act::Take { slot: 3 }, settings]);
+    let calls = (1..=PIECES as u32).map(|piece| Act::Call { piece });
+    let taken = Command::ALL.map(Act::Command).into_iter().chain([Act::Take { slot: 3 }, settings]).chain(calls);
     for one in taken {
         assert_eq!(act(code(&one).expect("two bytes")), Some(one));
     }
     for never in [Act::Pause, Act::Title { save: true }, Act::Retry { flip_damage: false }, Act::Begin] {
         assert!(code(&never).is_none());
     }
-    for wrong in [[0, COMMANDS as u8], [1, 4], [2, 8], [3, 0]] {
+    for wrong in [[0, COMMANDS as u8], [1, 4], [2, 8], [3, 0], [3, PIECES as u8 + 1], [4, 0]] {
         assert!(act(wrong).is_none());
     }
 }

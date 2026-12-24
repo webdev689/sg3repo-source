@@ -14,7 +14,7 @@ const soldier: Soldier = {
   gun: { foundry: 'Jovian', variant: 2, sight: 0, perks: ['Momentum', 'Deadeye'] },
 };
 const say = (one: object) =>
-  sayOf(JSON.stringify({ ready: true, squad: [{ ...soldier, ...one }], flight: null, down: null }));
+  sayOf(JSON.stringify({ ready: true, squad: [{ ...soldier, ...one }], brought: [], flight: null, down: null }));
 const heard = (change: object) => say({ field: { ...field, ...change } })?.squad[0]?.field;
 
 test('a room hears who a soldier is and what their gun does, as their crew has them', () => {
@@ -35,6 +35,21 @@ test('a page’s word that no Starfarer could be is refused whole', () => {
   assert.equal(say({ gun: { ...soldier.gun, perks: ['Momentum', 'Momentum'] } }), null);
   assert.equal(say({ gun: { ...soldier.gun, perks: 'Momentum' } }), null);
   assert.equal(say({ field: undefined }), null, 'a page of an older build');
+});
+
+test('a room hears the four pieces a commander brings, and none that are not four', () => {
+  const four = ['beam', 'supply', 'strike', 'boost'].map((id) => ({ id, rank: 1 }));
+  const bring = (brought: unknown) =>
+    sayOf(JSON.stringify({ ready: true, squad: [], brought, flight: null, down: null }));
+  assert.deepEqual(bring(four)?.brought, four);
+  for (const odd of [
+    four.slice(1),
+    [...four, four[0]],
+    [...four.slice(1), { id: 'beam', rank: -1 }],
+    'beam',
+    undefined,
+  ])
+    assert.equal(bring(odd), null);
 });
 
 test('a soldier of the Company is told of with the words of what they have', () => {

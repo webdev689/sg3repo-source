@@ -9,6 +9,7 @@ use mission::json::{Value, parse};
 use mission::land::Land;
 use mission::maths::{hypot, max, min};
 use mission::operation::Operation;
+use mission::ordnance::ARTILLERY;
 use mission::parts::{Enemy, Frag, Status};
 use mission::sortie::{FORM, Sortie};
 use mission::tables::{Kind, Step};
@@ -193,6 +194,19 @@ fn a_shot_near_a_camp_brings_it_and_one_far_off_does_not() {
         rig.ticks(ticks(6.), IDLE);
         assert_eq!(nearest(&rig) < before - 8., comes, "fired {far} m from it");
     }
+}
+
+#[test]
+fn a_strike_from_orbit_brings_a_camp_a_shot_there_would_not() {
+    let mut rig = deployed(3, 1);
+    stand(&mut rig, [LIGHT[0], LIGHT[1] + 70.], core::f64::consts::PI);
+    rig.run.support.calls.brought = [ARTILLERY, 2, 3, 4];
+    rig.act(&Act::Call { piece: ARTILLERY });
+    rig.tick(IDLE);
+    rig.command(Command::Ordnance);
+    let before = nearest(&rig);
+    rig.ticks(ticks(11.), IDLE);
+    assert!(nearest(&rig) < before - 8., "{} {before}", nearest(&rig));
 }
 
 #[test]
@@ -388,7 +402,11 @@ fn the_dead_sink_and_are_gone_and_no_more_than_forty_lie_at_once() {
     assert_eq!(sinking.iter().filter(|foe| foe.get("sunk").is_some()).count(), 20);
     swept_but_the_dead(&mut rig, 2.);
     assert_eq!(lying(&rig), 40);
-    swept_but_the_dead(&mut rig, 45.);
+    // What a strike burnt black is ash long before the rest are gone.
+    rig.run.host.iter_mut().take(10).for_each(|foe| foe.ordeal.char = 1.);
+    swept_but_the_dead(&mut rig, 5.);
+    assert_eq!(lying(&rig), 30);
+    swept_but_the_dead(&mut rig, 40.);
     assert_eq!(lying(&rig), 0);
 }
 

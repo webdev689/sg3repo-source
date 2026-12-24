@@ -18,10 +18,10 @@ The owner, while missions were being audited:
 | What | Call | Why |
 | --- | --- | --- |
 | Whose | Everyone else in the orbit, up to 50 vessels, and the squad's own | The squad sees what they came down from |
-| How large | Far larger than life: the squad's own about 18° wide, the others from 11° down to 5° | At their true height none would be more than a speck |
-| Where | All round the sky, the squad's own ahead of them as they land, and none over another | Whichever way the fight turns, there are some to see |
+| How large | Far larger than life: the squad's own about 26° wide, the others from 11° down to 5° | At their true height none would be more than a speck |
+| Where | The squad's own high up, where its strikes come from, and the others all round below it, none over another | It is one vessel, with one place, and whichever way the fight turns there are some to see |
 | Weather | Cloud and storm thin a vessel and never hide it | "Can see everyone's vessel" holds in a storm |
 | Names | Only the one the player looks at is named, and not through a hill or a wall | Fifty names would cover the fight |
 
 Links: [[Up to 50 Players See Each Other in a Planet's Orbit]], [[The Shared Orbit]], [[Operations]],
-[[Soldiers Go Down by the Vessel's Transmat Pads]]
+[[Soldiers Go Down by the Vessel's Transmat Pads]], [[Ordnance]]

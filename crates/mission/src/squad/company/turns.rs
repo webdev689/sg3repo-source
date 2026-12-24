@@ -34,6 +34,7 @@ impl Word {
                 (Event::Fx { name, .. }, Event::Fx { name: said, .. }) => name == said,
                 (Event::Damage { id, .. }, Event::Damage { id: hurt, .. }) => id == hurt,
                 (Event::Announce { text }, Event::Announce { text: said }) => text == said,
+                (Event::Ordnance { what, .. }, Event::Ordnance { what: said, .. }) => what == said,
                 (Event::Burst { color, count, .. }, Event::Burst { color: seen, count: sparks, .. }) => {
                     color == seen && count == sparks
                 }

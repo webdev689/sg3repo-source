@@ -14,7 +14,6 @@ ordnance is developed, when the owner talks integration through
 - **Where players first drive it**: the relay yard in the intro, a practice ground, or the first mission after the
   intro. The hold ([[Operations]]) and the yard are the places that call support outdoors today. The yard is 88 by 52
   metres; the walk to the relay has no clock, and the fight there lasts 23 seconds.
-- **How many times each can be called** in a mission. The Kinetic strike, the one option with charges, has two.
 - **Damage**: how much it takes, and what happens to the one inside when it is lost.
 - **The four factions' versions**: whether they differ by more than paint. The [[Game Design]] has all four adapt the
   same base designs.
@@ -24,7 +23,8 @@ ordnance is developed, when the owner talks integration through
 
 | Question | Answer |
 | --- | --- |
-| What a type costs to bring | One of the commander's four support slots, picked before deployment. A vehicle has charges and no cooldown, and each vessel counts its own ([[Game Design]]). That each type is an option of its own is Claude's reading of "all 3 as their own types" |
+| What a type costs to bring | One of the commander's four support slots, picked before deployment. Each vessel counts its own ([[Game Design]]). That each type is an option of its own is Claude's reading of "all 3 as their own types" |
+| How often it can be called | 3 times in a mission, 7 minutes apart ([[Ordnance Takes Its Numbers From Helldivers 2]]) |
 | How it is called down | From the wrist, with the beacon, as every support is, and [[Vehicles Come Down From Orbit as the Meerkat Does\|in its drop frame]] |
 | Who can use it | Anyone in the squad: delivered equipment is shared ([[Game Design]]) |
 | What enemies do about it | They already aim at the player's place, and every hit on the player goes through one rule (`Run::harm`), where the tank can take it first |

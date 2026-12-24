@@ -7,7 +7,8 @@ import type { Clock } from '../../../shared/rooms/clock.ts';
 import { type FlownGround, markOf, type Rally, type Say, type Start } from '../../../shared/rooms/rally.ts';
 import type { Line } from '../platform/words.ts';
 import type { SharedMission } from '../rules/company.ts';
-import type { MissionInput, MissionOptions } from '../rules/mission.ts';
+import type { MissionInput } from '../rules/input.ts';
+import type { MissionOptions } from '../rules/mission.ts';
 import type { Dial } from './channels.ts';
 import { Connection } from './connection.ts';
 import type { Grounded, Rallying, Taken } from './squadWire.ts';
@@ -18,7 +19,7 @@ const SAY_MS = 1000;
 /** How many times a run that came out otherwise than the room's is begun again before the player is let go: a page that
  *  always makes something else of what everyone did would only start over for ever. */
 const AGAIN_MOST = 2;
-const SILENT: Say = { ready: false, squad: [], flight: null, down: null };
+const SILENT: Say = { ready: false, squad: [], brought: [], flight: null, down: null };
 
 /** How it stands with the room: heard, lost for now and being joined again, or done with the player's mission. */
 export type LinkState = 'joined' | 'rejoining' | 'over';

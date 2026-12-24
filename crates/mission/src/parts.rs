@@ -256,6 +256,8 @@ pub struct Enemy {
     pub drops: Vec<Drop>,
     /// The bearing on impact fixes contacts on the deck after the camera turns.
     pub down_yaw: Option<f64>,
+    /// What a piece of ordnance has done to it beside its harm.
+    pub ordeal: crate::ordnance::body::Ordeal,
 }
 
 /// A caption: who speaks, what, until when, since when, and the tag it reads, if it is one.

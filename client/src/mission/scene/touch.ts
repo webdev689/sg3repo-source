@@ -50,6 +50,8 @@ export const touchButtons = (): Button[] => {
   const cast =
     !run.blade?.drawn &&
     canCall(run.step, !!profile.drill, run.support) &&
+    // On a mission the finger that chose the piece throws it, as it lifts.
+    !run.brought &&
     !!run.support?.selected &&
     !run.support.flight &&
     run.ordnance === 'ready';

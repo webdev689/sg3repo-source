@@ -44,10 +44,11 @@ import { defaultVolume } from '../platform/preferences.ts';
 import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { loadCompany } from '../rules/company.ts';
-import { loadMission, type MissionInput, type MissionOptions } from '../rules/mission.ts';
+import type { MissionInput } from '../rules/input.ts';
+import { loadMission, type MissionOptions } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
 import { DeckCompany } from './deckCompany.ts';
-import { askedMission, type Step } from './deployment.ts';
+import { askedMission, type Step, supplied } from './deployment.ts';
 import { Expedition } from './expedition.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
@@ -382,7 +383,7 @@ export async function runGame(
     else if (next) shell.begin();
     if (started) return;
     started = shell.initialized = true;
-    if (bound && missions.route.state === 'ready') missions.goTo(bound, file, handed);
+    if (bound && missions.route.state === 'ready') missions.goTo(bound, supplied(file, platform.search), handed);
     platform.menus({ kind: 'loading', loading: null });
     warmUp(world, () => shell.run?.step);
   });
@@ -499,7 +500,7 @@ export async function runGame(
           !shell.playable()
         ) {
           orbitalWrist = 0;
-        } else if (!shell.quick.pendingCast) {
+        } else if (!shell.quick.pendingCast || current.action === 'throw') {
           orbitalWrist = advanceOrbitalWrist(orbitalWrist, seconds, shell.orbitalsOpen, current, shell.prefs.steady);
         }
         painting =

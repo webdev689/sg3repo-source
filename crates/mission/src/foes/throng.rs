@@ -39,7 +39,7 @@ pub(super) fn rush(far: f64) -> f64 {
 
 impl Run {
     /// What its strike does.
-    pub(super) fn blow(&self, foe: &Enemy, bug: bool) -> f64 {
+    pub(super) fn force(&self, foe: &Enemy, bug: bool) -> f64 {
         foe.rank.might() * harm(bug) * if self.land.is_some() { LIGHT } else { 1. }
     }
 

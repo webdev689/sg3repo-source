@@ -1,7 +1,7 @@
 // The sounds that go on for as long as what makes them: an engine, the road under it, the Axis overhead. The game says
 // each tick which there are, how loud and how fast; each fades in where it is new, follows, and fades out once it is
 // left out, so none is ever left running.
-import type { HeldSound } from '../platform/soundSaid.ts';
+import type { HeldSound } from '../platform/strikeSounds.ts';
 import { soundOf } from '../platform/soundSheet.ts';
 import type { AudioBank, Sample } from './audioBank.ts';
 import { gainOn, link, release, type Voice } from './scoreMixer.ts';
@@ -15,6 +15,7 @@ const FOLLOW = 0.06;
 interface Held extends Voice {
   readonly pan: AudioParam;
   readonly rate: AudioParam;
+  readonly cut: BiquadFilterNode | null;
 }
 
 const loops = new WeakMap<AudioBuffer, AudioBuffer>();
@@ -47,22 +48,35 @@ export class HeldSounds {
       release(held, t, 0.25);
       this.playing.delete(id);
     }
-    for (const { id, voice, gain, pan, rate } of sounds) {
+    for (const { id, voice, gain, pan, rate, cut } of sounds) {
       const { recording, rate: own = 1 } = soundOf(voice);
       const sample = recording ? bank.peek(recording) : undefined;
       // One still loading joins as soon as it is ready.
       if (!sample) continue;
       const level = effectGain(voice, sample) * gain;
-      const held = this.playing.get(id) ?? this.start(audio, bus, sample, pan, t);
+      const held = this.playing.get(id) ?? this.start(audio, bus, sample, pan, t, cut);
       this.playing.set(id, held);
       held.gain.gain.setTargetAtTime(level, t, FOLLOW);
       held.pan.setTargetAtTime(pan, t, FOLLOW);
       held.rate.setTargetAtTime(sample.rate * own * rate, t, FOLLOW);
+      if (cut) held.cut?.frequency.setTargetAtTime(cut, t, FOLLOW);
     }
   }
 
-  private start(audio: BaseAudioContext, bus: AudioNode, sample: Sample, pan: number, t: number): Held {
-    const gain = gainOn(audio, 0, bus);
+  private start(
+    audio: BaseAudioContext,
+    bus: AudioNode,
+    sample: Sample,
+    pan: number,
+    t: number,
+    top: number | undefined,
+  ): Held {
+    const cut = top === undefined ? null : link(audio.createBiquadFilter(), bus);
+    if (cut && top) {
+      cut.type = 'lowpass';
+      cut.frequency.value = top;
+    }
+    const gain = gainOn(audio, 0, cut ?? bus);
     const panner = link(audio.createStereoPanner(), gain);
     panner.pan.value = pan;
     const src = link(audio.createBufferSource(), panner);
@@ -72,8 +86,9 @@ export class HeldSounds {
       src.disconnect();
       panner.disconnect();
       gain.disconnect();
+      cut?.disconnect();
     };
     src.start(t);
-    return { src, gain, pan: panner.pan, rate: src.playbackRate };
+    return { src, gain, pan: panner.pan, rate: src.playbackRate, cut };
   }
 }

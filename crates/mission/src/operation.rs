@@ -8,6 +8,7 @@ use crate::extraction::Transmitter;
 use crate::hold::Hold;
 use crate::json::Writer;
 use crate::land::Land;
+use crate::parts::Enemy;
 use crate::run::Run;
 use crate::sortie::Sortie;
 use alloc::boxed::Box;
@@ -19,6 +20,8 @@ const STACK: u32 = 3;
 const LIES: f64 = 45.;
 const SINKS: f64 = 2.;
 const BODIES: usize = 40;
+/// How long what is left of one burnt black or torn apart lies.
+const ASH: f64 = 7.;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Operation {
@@ -232,9 +235,10 @@ impl Run {
 
     /// The dead: the longest there sink as soon as more than so many lie.
     fn bury(&mut self) {
-        self.host.retain(|foe| foe.hp > 0. || foe.age < LIES);
-        let mut lying: Vec<_> =
-            self.host.iter_mut().filter(|foe| foe.hp <= 0. && foe.age < LIES - SINKS).map(|foe| &mut foe.age).collect();
+        let burnt = |foe: &Enemy| foe.ordeal.char > 0.5 || foe.ordeal.gone.is_some();
+        self.host.retain(|foe| foe.hp > 0. || foe.age < if burnt(foe) { ASH } else { LIES });
+        let lies = |foe: &&mut Enemy| foe.hp <= 0. && foe.age < LIES - SINKS && !burnt(foe);
+        let mut lying: Vec<_> = self.host.iter_mut().filter(lies).map(|foe| &mut foe.age).collect();
         let over = lying.len().saturating_sub(BODIES);
         lying.sort_unstable_by(|one, other| other.total_cmp(one));
         for age in lying.into_iter().take(over) {
@@ -243,7 +247,7 @@ impl Run {
     }
 
     /// How far a mission's ground has taken a body, 0 to 1.
-    pub(crate) fn sunk(&self, foe: &crate::parts::Enemy) -> f64 {
+    pub(crate) fn sunk(&self, foe: &Enemy) -> f64 {
         let sinks = self.operation.is_some() && foe.hp <= 0.;
         if sinks { crate::maths::unit((foe.age - LIES + SINKS) / SINKS) } else { 0. }
     }

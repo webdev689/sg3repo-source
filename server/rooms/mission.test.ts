@@ -26,6 +26,7 @@ const soldier = (name: string, change: Partial<Soldier> = {}): Soldier => ({
 const FILES = {
   ada: { version: 3, alias: 'Harrow', save: 'pad', starter: 'Jovian', pledge: 'Jovian', planet: 'Raum', tags: 6 },
   ben: { version: 3, alias: 'Quill', save: 'pad', starter: 'Dorset' },
+  odd: { alias: 'x', starter: 'Jovian', pledge: 5, armory: 'none', haul: [], look: 7, intro: 'no' },
 };
 
 /** The pads of a Company Ada leads, under the rooms' own host. */
@@ -147,8 +148,12 @@ test('a mission takes the soldiers on each commander’s pads, and tells of a fi
     ],
   );
   const { commanders, mates } = JSON.parse(manifest) as { commanders: { saved: object }[]; mates: object[] };
-  const { version, alias, save, starter, pledge } = FILES.ada;
-  assert.deepEqual(commanders[0]!.saved, { version, alias, save, starter, pledge });
+  const { version, alias, starter, pledge } = FILES.ada;
+  assert.deepEqual(commanders[0]!.saved, {
+    ...{ version, alias, save: 'orbit', cleared: true, starter, pledge },
+    armory: { foundry: starter, variant: 0, sight: 0 },
+    intro: { seed: 0, vessel: 'Iron Vow', livery: 0, commander: true, rack: 0, ordnance: {}, brought: [] },
+  });
   assert.equal(mates.length, 2);
 });
 
@@ -167,6 +172,42 @@ test('each soldier of a shared mission is who their commander said, with their o
     squad.mates.map((mate) => mate.p.most),
     [110, 110],
   );
+});
+
+test('each commander goes down with the four pieces they brought, and a vessel’s own where they name others', async () => {
+  const { arrives, pass } = pads();
+  const named = (...ids: string[]) => ids.map((id) => ({ id, rank: 1 }));
+  const ada = await arrives('ada', { flight: HOLD, ready: true, brought: named('beam', 'supply', 'barrage', 'boost') });
+  const ben = await arrives('ben', { ready: true, brought: named('beam', 'beam', 'nuke', 'boost') });
+  pass(3.2);
+  for (const page of [ada, ben]) page.lands();
+  pass(0.5);
+  const brought = (page: CompanyPage) => page.state().brought.map(({ id }) => id);
+  assert.deepEqual(brought(ada), ['beam', 'supply', 'barrage', 'boost']);
+  assert.deepEqual(brought(ben), ['gatling', 'supply', 'strike', 'boost']);
+});
+
+test('a strike one commander calls is seen at work by the others, as another’s', async () => {
+  const { arrives, pass } = pads();
+  const brought = ['beam', 'supply', 'strike', 'boost'].map((id) => ({ id, rank: 1 }));
+  const ada = await arrives('ada', { flight: HOLD, ready: true, brought });
+  const ben = await arrives('ben', { ready: true });
+  pass(3.2);
+  for (const page of [ada, ben]) page.lands();
+  pass(4);
+  let calls = 0;
+  pass(3, (page) => (page === ada && calls++ < 2 ? { acts: calls === 1 ? [{ call: 'beam' }] : ['ordnance'] } : {}));
+  const seen = (page: CompanyPage) => page.state().works?.map(({ slot, anothers }) => [slot, !!anothers]);
+  assert.deepEqual([seen(ada), seen(ben)], [[[7, false]], [[7, true]]]);
+});
+
+test('a mission is made from whatever is in a commander’s file', async () => {
+  const { arrives, pass } = pads();
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  await arrives('odd', { ready: true, squad: [soldier('Odd', { gun: null })] });
+  pass(3.2);
+  ada.lands();
+  assert.equal(ada.state().squad.mates.length, 1);
 });
 
 test('two commanders play one mission, each seeing the other where they went', async () => {

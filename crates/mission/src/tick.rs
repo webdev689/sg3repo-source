@@ -83,8 +83,13 @@ impl Run {
             return;
         }
         self.end_shocks();
+        self.hold_beacon();
         self.reloading(true);
         if !self.fight(dt, prev, held) {
+            return;
+        }
+        self.advance_works(dt);
+        if self.dead {
             return;
         }
         self.advance_corridor(dt);

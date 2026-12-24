@@ -1,5 +1,7 @@
 // The enemies of a mission's state, as the rules write each one (`rules/mission.ts` holds the rest of the state).
 
+import type { OrdealState } from './ordnance.ts';
+
 export type BladeCut = 'left' | 'right' | 'rise' | 'plunge';
 
 /** A point on the floor. */
@@ -113,6 +115,8 @@ export interface MissionEnemy extends SoldierState {
   readonly lift?: number;
   /** How far a mission's ground has taken its body, 0 to 1. */
   readonly sunk?: number;
+  /** What a strike did to it. */
+  readonly ordeal?: OrdealState;
   readonly contact?: 'scout' | 'vent' | 'rush';
   readonly stumble?: number;
   readonly hp: number;

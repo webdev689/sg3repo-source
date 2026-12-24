@@ -88,6 +88,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and paint the vessel, rank up its ordnance, and upgrade its bays, drives and bridge in three levels each, for Alloy
   ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]). It, the console, the market and the saves
   were audited on 24 December, and what was found is fixed.
+- **Six strikes from the owner's private pages** ([[Ordnance]]): the Fletcher's Artillery Strike and Strafing Run, the
+  Tactical Beam, the Orbital and Walking Barrages and the Railcannon, each unlocked in the Ordnance tab, where four
+  pieces are picked for a mission. On a mission each commander has their own four, and everyone sees, hears and is hurt
+  by every strike ([[What the Strikes Still Need Settled]]).
 - **The hangar shows the vehicles its commander owns**, in the vessel's paint, to visitors too
   ([[The Hangar Holds the Vehicles a Commander Owns]]). No one can unlock one yet, so both lifts are empty.
 - **What a commander earns and spends is measured and written down** ([[The Economy]]): the intro pays about 435
@@ -117,28 +121,14 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change. It must write who went
   and what became of them as `sorties` ([[The Crew Between Missions]]), so their guns learn and the crew is debriefed.
   Before that, the room must hold each soldier it is told of to the crew the accounts keep ([[The Shared Mission]]).
-- **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
-  has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
-  and chose airstrikes next, starting with the Artillery Strike
-  ([[Airstrikes Are Developed Next, Starting With the Artillery Strike]]). The Artillery Strike is on its private page,
-  the Fletcher drops it, and every detail there goes into the game
-  ([[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]] is the list to check against, and
-  [[What the Artillery Strike Still Needs Settled]] what has to be built). The Strafing Run, the second airstrike, is on
-  its own private page and the owner has yet to say how it plays
-  ([[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]], [[What the Strafing Run Still Needs Settled]]). The
-  owner then moved on to what the player carries: the Ordnance Pack, which alone refills ordnance weapons, and the
-  Flamethrower are on one private page, and the owner approved the Flamethrower
-  ([[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
-  [[What the Flamethrower Still Needs Settled]]). The Lobber, a grenade launcher, came next: it is on its own private
-  page, approved with both its fuses, its reload since put right for the owner to see
-  ([[The Lobber Is an Ordnance Weapon, in Full Detail]], [[What the Lobber Still Needs Settled]]). The owner had both
-  weapons gone over from outside, and every later one follows [[Weapon Perspective]]. The Tactical Beam, the third
-  strike, fired by the player's own vessel, came after them: it is on its own private page for the owner to try
-  ([[The Tactical Beam Comes From Your Own Vessel and Follows Enemies]],
-  [[What the Tactical Beam Still Needs Settled]]). The Panther and the Meerkat are in
-  the intro's finale, though no player calls one down or drives one yet; none of the others is in the game. How they go
-  in is talked through once all are developed: [[What the Meerkat Still Needs Settled]] has what the game already
-  answers and what has to be built for it, and [[Vehicles Come Down From Orbit as the Meerkat Does]].
+- **Ordnance, all of it into the game as its private pages have it**
+  ([[All the Ordnance Goes Into the Game as Its Pages Have It]], [[Each Ordnance Is Developed Before Any Is Integrated]]
+  lists what each kind has). The strikes are in. Next are the Flamethrower, the Lobber and the Ordnance Pack
+  ([[The Flamethrower Is an Ordnance Weapon, in Full Detail]], [[The Lobber Is an Ordnance Weapon, in Full Detail]],
+  [[Only the Ordnance Pack Refills Ordnance Weapons]], [[Weapon Perspective]]); a mission does not land the Gatling yet
+  either. Then the Panther and the Meerkat's three types, called down and driven
+  ([[What the Meerkat Still Needs Settled]], [[Vehicles Come Down From Orbit as the Meerkat Does]]). Each page is on
+  claude.ai with its source beside it.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the

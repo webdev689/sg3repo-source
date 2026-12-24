@@ -18,6 +18,8 @@ interface Cue {
   seconds: [number, number];
   offer?: number[];
   picked?: number;
+  /** Several recordings laid down as one sound (`layers` of tools/stargrim/freesound.py). */
+  mix?: { picked: number }[];
   keep?: boolean;
   skip?: number[];
 }
@@ -102,12 +104,15 @@ mkdirSync(join(out, 'pages'), { recursive: true });
 mkdirSync(join(out, 'picks'), { recursive: true });
 for (const cue of list.cues) {
   if (only.length > 0 && !only.some((name) => cue.id.startsWith(name))) continue;
-  if (cue.picked !== undefined) {
-    const id = cue.picked;
-    const pick = await soundOf(id, `picks/${cue.id}.mp3`, `pick-${cue.id}`);
-    console.log(`${cue.id}: picked ${id}, ${pick ? `${pick.name} by ${pick.author}` : 'not read whole'}`);
-    if (pick) picks.push({ id: cue.id, ...pick });
-    else unread.push(`${cue.id} (${id})`);
+  const chosen = cue.mix?.map((part) => part.picked) ?? (cue.picked === undefined ? [] : [cue.picked]);
+  if (chosen.length > 0) {
+    for (const id of new Set(chosen)) {
+      const file = cue.mix ? `${cue.id}.${id}` : cue.id;
+      const pick = await soundOf(id, `picks/${file}.mp3`, `pick-${file}`);
+      console.log(`${cue.id}: picked ${id}, ${pick ? `${pick.name} by ${pick.author}` : 'not read whole'}`);
+      if (pick) picks.push({ id: cue.id, ...pick });
+      else unread.push(`${cue.id} (${id})`);
+    }
     save();
     continue;
   }

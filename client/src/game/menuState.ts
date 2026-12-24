@@ -4,6 +4,7 @@
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { DEFAULT_VESSEL, vesselName } from '../platform/vesselName.ts';
 import { foundryMenu } from './foundry.ts';
+import { issuedPieces } from '../platform/ordnance.ts';
 import type { Choice, Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
 import type { Company } from '../rules/squad.ts';
@@ -213,6 +214,7 @@ export function pausedOf(
       orbital: run.support.flight?.slot ?? run.support.selected,
       ...(run.support.flight && { flightAge: run.support.flight.age }),
     }),
+    ...(run.brought && { brought: run.brought.map(({ slot }) => slot) }),
     ordnance: run.ordnance,
     ...(run.squad?.mates.length && { squad: true }),
     frags: run.frags,
@@ -277,7 +279,7 @@ export function menuOf(
       const { credits = 0, alloy = 0, shards = 0 } = haul?.bank ?? {};
       return {
         ...{ kind, planet, name: vesselName(intro), livery: intro?.livery ?? 0 },
-        ...{ modules: intro?.modules ?? 0, ordnance: intro?.ordnance ?? {} },
+        ...{ modules: intro?.modules ?? 0, ordnance: intro?.ordnance ?? {}, brought: intro?.brought ?? issuedPieces },
         ...{ commander: alias, online, bank: { credits, alloy, shards }, settled, touch, pad },
       };
     }

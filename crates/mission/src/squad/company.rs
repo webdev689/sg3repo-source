@@ -14,7 +14,7 @@ use crate::json::{Value, Writer, parse};
 use crate::land::Land;
 use crate::maths::{Random, max};
 use crate::operation::Operation;
-use crate::parts::Options;
+use crate::parts::{Options, Player};
 use crate::profile::{Profile, normalize};
 use crate::run::Run;
 use crate::soldier::Soldier;
@@ -74,6 +74,7 @@ own! {
     sprint: bool,
     ordnance: crate::parts::Ordnance,
     support: crate::support::Support,
+    brunt: crate::ordnance::body::Brunt,
     thrown: Option<crate::parts::Thrown>,
     aim: f64,
     recoil: f64,
@@ -272,7 +273,7 @@ impl Run {
         if let Some(&soldier) = manifest.soldiers.first() {
             run.embody(soldier);
         }
-        run.bring(&kits, manifest.soldiers.get(1..).unwrap_or_default());
+        run.line_up(&kits, manifest.soldiers.get(1..).unwrap_or_default());
         let squad = run.squad.as_mut()?;
         for (at, own) in owns.into_iter().enumerate() {
             squad.owners[at + 1] = own.seat;
@@ -325,9 +326,12 @@ impl Run {
         let company = self.squad.as_mut().and_then(|squad| squad.company.as_mut());
         let Some(mut noises) = company.map(|company| core::mem::take(&mut company.noises)) else {
             // One player's squad makes one noise a tick, theirs before a squadmate's.
-            return noise(self).or_else(|| Some((self.mates_shots().next()?, SHOT))).into_iter().collect();
+            let mut noises = core::mem::take(&mut self.works.noises);
+            noises.extend(noise(self).or_else(|| Some((self.mates_shots().next()?, SHOT))));
+            return noises;
         };
         noises.extend(self.mates_shots().map(|from| (from, SHOT)));
+        noises.append(&mut self.works.noises);
         noises
     }
 
@@ -351,12 +355,16 @@ impl Run {
         squad.fold(self.near(x, z), |far, mate| crate::maths::min(far, apart(mate.at(), [x, z])))
     }
 
+    /// The commanders' own soldiers who are on their feet, by seat, the player's first.
+    pub(crate) fn standing(&self) -> Vec<(usize, Player)> {
+        let mates = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.up());
+        let mates = mates.filter_map(|mate| Some((mate.own.as_ref()?.seat, mate.body)));
+        (!self.fallen()).then_some((self.seat, self.player)).into_iter().chain(mates).collect()
+    }
+
     /// The eye of a commander's own soldier, any of those on their feet, as `draw` has it.
     pub(crate) fn any_commander(&self, draw: impl FnOnce() -> f64) -> [f64; 3] {
-        let mates = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.own.is_some() && mate.up());
-        let me = (!self.fallen()).then_some(&self.player);
-        let standing: Vec<_> =
-            me.into_iter().chain(mates.map(|mate| &mate.body)).map(|body| [body.x, body.y, body.z]).collect();
+        let standing: Vec<_> = self.standing().into_iter().map(|(_, body)| [body.x, body.y, body.z]).collect();
         match standing.len() {
             0 => [self.player.x, self.player.y, self.player.z],
             1 => standing[0],
@@ -366,10 +374,8 @@ impl Run {
 
     /// In how many places its commanders are, those within `far` metres of one another as one.
     pub(crate) fn parties(&self, far: f64) -> u32 {
-        let mates = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.own.is_some() && mate.up());
-        let me = (!self.fallen()).then_some([self.player.x, self.player.z]);
         let mut places: Vec<[f64; 2]> = Vec::new();
-        for at in me.into_iter().chain(mates.map(Mate::at)) {
+        for at in self.standing().into_iter().map(|(_, body)| [body.x, body.z]) {
             if places.iter().all(|&place| apart(place, at) > far) {
                 places.push(at);
             }
@@ -394,6 +400,9 @@ impl Run {
                 Some(input) => run.play(input, prev),
                 None => run.coast(prev),
             });
+        }
+        if !self.dead {
+            self.advance_works(DT);
         }
         for (seat, input) in inputs.into_iter().enumerate().take(seats) {
             if let Some(input) = input.filter(|_| !self.dead) {
@@ -437,7 +446,7 @@ impl Run {
         }
         for act in &input.acts {
             // Nothing else can be asked of a mission others are on: nobody stops it, leaves it or begins it again.
-            if matches!(act, Act::Command(_) | Act::Take { .. } | Act::Options(_)) {
+            if matches!(act, Act::Command(_) | Act::Call { .. } | Act::Take { .. } | Act::Options(_)) {
                 self.act(act);
             }
         }
@@ -447,6 +456,7 @@ impl Run {
         let held = &self.burdened(&input.held);
         self.motion(DT, held);
         self.work_operation(held.interact, DT);
+        self.hold_beacon();
         self.reloading(true);
         self.fight(DT, prev, held);
         self.carry_noise();

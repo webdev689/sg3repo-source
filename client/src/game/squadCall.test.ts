@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { InputEvent } from '../platform/input.ts';
-import type { MissionAct } from '../rules/mission.ts';
+import type { MissionAct } from '../rules/input.ts';
 import type { Fall, SquadState } from '../rules/squad.ts';
 import { squadLayout } from '../mission/scene/squadHud.ts';
 import { controls, hear } from './controls.ts';

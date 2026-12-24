@@ -48,7 +48,8 @@ Each is the owner's to change.
 | The Fletcher's sound | The game's own flyby recording, in place of the engine noise the page first made |
 | When it goes in | With the rest, once the ordnance is developed ([[Each Ordnance Is Developed Before Any Is Integrated]]) |
 
-What the game has of this already and what has to be built is in [[What the Artillery Strike Still Needs Settled]].
+It is in the game ([[Ordnance]]). What that left to choose is in [[What the Strikes Still Need Settled]].
 
-Links: [[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
-[[Each Ordnance Is Developed Before Any Is Integrated]], [[What the Artillery Strike Still Needs Settled]]
+Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
+[[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
+[[Each Ordnance Is Developed Before Any Is Integrated]], [[What the Strikes Still Need Settled]]

@@ -3,11 +3,13 @@
 import { axisHeld, axisMoments, axisSteps, rolledTo } from '../mission/scene/axisSound.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
-import type { HeldSound } from '../platform/soundSaid.ts';
+import type { HeldSound } from '../platform/strikeSounds.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type { VehicleState } from '../rules/vehicles.ts';
+import { strikeBeds } from './strikeTrack.ts';
 
-type Run = Pick<MissionState, 'step' | 'age' | 'dead' | 'paused' | 'p' | 'vehicles' | 'pursuit' | 'tool'>;
+type Run = Pick<MissionState, 'step' | 'age' | 'dead' | 'paused' | 'p' | 'vehicles' | 'pursuit' | 'tool'> &
+  Parameters<typeof strikeBeds>[0];
 type Ear = Readonly<Record<'x' | 'z' | 'yaw', number>>;
 
 /** Each frame's own motor and ground: how fast its recording runs, idling and flat out, and how fast its tyres' or
@@ -75,7 +77,11 @@ export class HeldTrack {
         : [];
     const sounds = run.dead
       ? []
-      : [...cars.flatMap((car) => motorOf(car, run.p, car.id === chase?.ride)), ...(film ? axisHeld(run.age) : [])];
+      : [
+          ...cars.flatMap((car) => motorOf(car, run.p, car.id === chase?.ride)),
+          ...(film ? axisHeld(run.age) : []),
+          ...(run.brought ? strikeBeds(run) : []),
+        ];
     if (!sounds.length && !this.sounding) return;
     this.sounding = sounds.length > 0;
     this.send({ kind: 'held', sounds });

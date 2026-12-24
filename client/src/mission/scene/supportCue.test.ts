@@ -1,9 +1,10 @@
+import { callClock } from '../ordnance/clock.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Run, Step } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN, screenOf } from './screen.ts';
-import { callClock, supportCue } from './supportCue.ts';
+import { supportCue } from './supportCue.ts';
 import { orbitalSlots } from './quickOrbitals.ts';
 import { spot, touchButtons } from './touch.ts';
 

@@ -1,4 +1,5 @@
 // The page draws from its own copies of the room's figures; each is read here from the room's Rust, as it stands.
+import { callClock } from './ordnance/clock.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -8,7 +9,7 @@ import { carapace } from './scene/bulwark.ts';
 import { issues, REACH, STRIKE, swing } from './hostiles/soldierIssue.ts';
 import { bulwarkTime, enemySize, fragClock, stature, stores } from './scene/shared.ts';
 import { orbitalStatus } from './scene/quickOrbitals.ts';
-import { callClock, strikeRadius } from './scene/supportCue.ts';
+import { strikeRadius } from './scene/supportCue.ts';
 
 const source = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const rust = (file: string) => source(`crates/mission/src/${file}`);

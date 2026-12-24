@@ -2,6 +2,7 @@
 import type { MissionState } from '../../rules/mission.ts';
 import type { LandState } from '../../rules/operation.ts';
 import type { FieldG } from '../render/g.ts';
+import type { Profile } from '../run.ts';
 import type { Field } from '../scene/frame.ts';
 import { paintField } from './ecology.ts';
 import { FieldWear, type Cut } from './fieldDamage.ts';
@@ -15,6 +16,9 @@ import { type Way, Ways } from './ways.ts';
 
 /** Samples of the ground a new way is looked for over in one frame, some 3 ms of it. */
 const looked = 6000;
+/** Whether a crater is as it was: a second blast in its place deepens it. */
+const sameCut = (a: Cut, b: Cut) =>
+  a.x === b.x && a.z === b.z && a.depth === b.depth && a.radius === b.radius && a.tx === b.tx && a.tz === b.tz;
 
 export class MissionField implements Field {
   private readonly g: FieldG;
@@ -26,6 +30,7 @@ export class MissionField implements Field {
   private readonly plan: SortiePlan | undefined;
   readonly route?: (from: XZ, to: XZ) => Way;
   readonly facing: number;
+  home?: Profile;
 
   constructor(g: FieldG, { region, parts, plan, drop, facing }: MissionGround & Partial<SortieGround>) {
     [this.g, this.plan, this.facing] = [g, plan, facing];
@@ -66,7 +71,7 @@ export class MissionField implements Field {
     if (
       parts.length === this.seen.length &&
       craters.length === this.pits.length &&
-      craters.at(-1)?.x === this.pits.at(-1)?.x &&
+      craters.every((pit, i) => sameCut(pit, this.pits[i]!)) &&
       parts.every((part, i) => part.id === this.seen[i]!.id && part.hp === this.seen[i]!.hp)
     )
       return;

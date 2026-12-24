@@ -6,44 +6,18 @@ import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
 import type { Goer } from '../platform/briefing.ts';
 import { revives } from '../platform/difficulty.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
-import { missionFrom, type MissionInput } from '../rules/mission.ts';
-import type { FieldG } from '../mission/render/g.ts';
+import type { MissionInput } from '../rules/input.ts';
+import { flight as flown, landed as down, OPTIONS } from './deploymentForTests.ts';
 import type { Deployment as Sortie } from './deployment.ts';
 import type { Kit } from './menuState.ts';
 
-// The soldiers' art is painted on canvases as it is read. Here every stroke does nothing.
-const stroke = (canvas: unknown): unknown =>
-  new Proxy(() => undefined, {
-    get: (_none, name) => (name === 'canvas' ? canvas : name === 'data' ? new Uint8ClampedArray(4) : stroke(canvas)),
-    set: () => true,
-    apply: () => stroke(canvas),
-  });
-globalThis.OffscreenCanvas = class {
-  readonly width: number;
-  readonly height: number;
-  constructor(width: number, height: number) {
-    [this.width, this.height] = [width, height];
-  }
-  readonly getContext = () => stroke(this);
-} as unknown as typeof OffscreenCanvas;
 const { menuOf } = await import('./menuState.ts');
-const { alone, askedMission, Deployment, groundOf } = await import('./deployment.ts');
+const { askedMission } = await import('./deployment.ts');
 const { landing } = await import('../mission/operations/landings.ts');
-
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
-const OPTIONS = { assist: false, story: false, steady: false };
-const FILE = { version: 3, alias: 'Mercer', save: 'pad', starter: 'Dorset' };
-const pen = {} as FieldG;
 
-/** The mission an address asks for, played alone with whoever goes down. */
-const flight = (search: string, file: unknown = FILE, goers: readonly Goer[] = []) => {
-  const place = askedMission(search)!;
-  return new Deployment(pen, alone(missionFrom(MODULE), place, file, goers), groundOf(place));
-};
-const landed = (file: unknown = FILE) => {
-  const mission = flight('?operation=hold&seed=7031', file);
-  return { mission, first: mission.land(OPTIONS) };
-};
+const flight = (search: string, file?: unknown, goers?: readonly Goer[]) => flown(MODULE, search, file, goers).mission;
+const landed = (file?: unknown) => down(MODULE, file);
 
 /** Three of a crew, as the briefing's page names them. */
 const squad: Goer[] = [0, 1, 2].map((variant) => {
@@ -85,7 +59,7 @@ test('a crew goes down as who they are, with what their guns have earned', () =>
   const sturdy = openingRecruit('Mercer', { seed: 5, points: 0, kills: 0 });
   Object.assign(sturdy, { handling: '', skill: '', habit: '', conditioning: 'C1', bionics: ['left arm'] });
   const lead = { record: starfarerRecord(sturdy, 'Mercer')!, gun: { ...first.gun, perks: ['Momentum'] } };
-  const { run } = flight('?operation=hold&seed=7031', FILE, [lead, second]).land(OPTIONS);
+  const { run } = flight('?operation=hold&seed=7031', undefined, [lead, second]).land(OPTIONS);
   assert.deepEqual([run.p.hp, run.soldier?.maxHp, run.soldier?.bionicArm], [110, 110, true]);
   assert.deepEqual(run.armory?.perks, ['Momentum']);
   assert.equal(run.squad!.mates.length, 1);
@@ -142,7 +116,7 @@ test('a squad lands with the guns its pads named, the player as the first of it,
     ['?operation=hold&seed=7031', 'hold'],
   ] as const)
     for (const level of [0, 4]) {
-      const mission = flight(`${search}&level=${level}`, FILE, squad),
+      const mission = flight(`${search}&level=${level}`, undefined, squad),
         { run } = mission.land(OPTIONS);
       assert.deepEqual([run.squad!.me, run.squad!.given], [0, revives[kind][level]]);
       assert.deepEqual(
@@ -158,7 +132,7 @@ test('a squad lands with the guns its pads named, the player as the first of it,
 });
 
 test('the player who goes on as another in Last Stand is that soldier from then on', () => {
-  const mission = flight('?operation=hold&seed=7031&level=4', FILE, squad);
+  const mission = flight('?operation=hold&seed=7031&level=4', undefined, squad);
   mission.land(OPTIONS);
   // The player stands and does nothing: hurt until the shared revives are gone, and down once more.
   const last = until(mission, {}, ({ run: { squad: now, hold } }) => !!hold!.outcome || (!now!.charges && !!now!.fall));

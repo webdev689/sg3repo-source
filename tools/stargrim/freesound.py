@@ -42,7 +42,11 @@ def listed(path=CUES):
 
 
 def picks_of(cue):
-    """A cue's pick, with its name in the art and its file in a download, or none: the game plays one pick a sound."""
+    """A cue's pick, with its name in the art and its file in a download, or none: the game plays one pick a sound. A
+    `mix` is one sound made of several, each with a file of its own."""
+    if cue.get("mix"):
+        numbers = dict.fromkeys(part["picked"] for part in cue["mix"])
+        return [(f"freesound/{cue['id']}", number, f"picks/{cue['id']}.{number}.mp3") for number in numbers]
     picked = cue.get("picked")
     if picked is None:
         return []
@@ -55,7 +59,9 @@ def how(cue):
     """What is done to a cue's picks on their way in, as their record keeps it: kept whole unless cut. A cut may also
     run at `pace` times its own speed, lower as it is slower, lose what lies under `highpass` Hz, be turned up or down
     by `gain` dB, and `fade` out over that many seconds; and a `loop` crossfades its end into its start over that
-    many."""
+    many. A `mix` is laid down as its parts and its own `fx` say (`layers`)."""
+    if cue.get("mix"):
+        return {"mix": cue["mix"], **({"fx": cue["fx"]} if cue.get("fx") else {})}
     if not cue.get("cut"):
         return {}
     return {"cut": cue["cut"], "mono": bool(cue.get("mono")),
@@ -72,8 +78,15 @@ def is_mp3(data):
     return data[:3] == b"ID3" or (len(data) > 1 and data[0] == 0xFF and data[1] >= 0xE0)
 
 
+def source_of(pick):
+    """Whose recording a pick is, as the record credits it."""
+    return {**{key: pick[key] for key in ("freesound", "name", "author")},
+            "licence": pick["licence"]["name"], "licenceUrl": pick["licence"]["url"], "page": pick["page"]}
+
+
 def read(download, licences, cues):
-    """Each pick of the download, checked against the list: (its name in the art, its record, its bytes, its cue)."""
+    """Each sound of the download, its picks checked against the list: (its name in the art, its record, its bytes, or
+    a mix's by the number of each recording, its cue)."""
     picks = json.loads((Path(download) / "picks.json").read_text(encoding="utf-8"))
     read_cues = {pick["id"] for pick in picks}
     # Every pick the list names for each cue read, and no other: a run that searched only some cues read only theirs.
@@ -82,6 +95,7 @@ def read(download, licences, cues):
     if held != wanted:
         sys.exit(f"the download holds {held}, the list picks {wanted}")
     files = {(cue, number): (name, file) for cue in read_cues for name, number, file in picks_of(cues[cue])}
+    mixes = {}
     for pick in picks:
         cue = pick["id"]
         name, file = files[(cue, pick["freesound"])]
@@ -97,9 +111,13 @@ def read(download, licences, cues):
         data = (Path(download) / file).read_bytes()
         if not is_mp3(data):
             sys.exit(f"{cue}: {file} is not an MP3")
-        record = {"freesound": pick["freesound"], "name": pick["name"], "author": pick["author"],
-                  "licence": licence["name"], "licenceUrl": licence["url"], "page": pick["page"], **how(cues[cue])}
-        yield name, record, data, cues[cue]
+        if cues[cue].get("mix"):
+            mixes.setdefault((name, cue), []).append((source_of(pick), data))
+        else:
+            yield name, {**source_of(pick), **how(cues[cue])}, data, cues[cue]
+    for (name, cue), parts in mixes.items():
+        record = {"of": [source for source, _ in parts], **how(cues[cue])}
+        yield name, record, {source["freesound"]: data for source, data in parts}, cues[cue]
 
 
 def cut_path(download, name, cue):
@@ -129,10 +147,40 @@ def stretches(cue):
             f"[end][run]acrossfade=d={loop}:c1=qsin:c2=qsin,{level}[out]")
 
 
+def layers(cue):
+    """What ffmpeg reads for a mix, by each recording's number, and the graph that lays the parts down: each `from` a
+    second of it, `for` so many or `again` so many times over, through its `fx`; then all through the mix's own."""
+    reads = [([word for key, flag in (("again", "-stream_loop"), ("from", "-ss"), ("for", "-t")) if part.get(key)
+               for word in (flag, str(part[key]))], part["picked"]) for part in cue["mix"]]
+    if len(reads) == 1:
+        return reads, f"[0]{cue['mix'][0]['fx']}[out]"
+    # A part brought to the mix's rate within its own chain is left there: again after it, each side would be delayed
+    # apart.
+    parts = [f"[{index}]{part['fx']}{'' if 'aresample=' in part['fx'] else ',aresample=32000'}[p{index}]"
+             for index, part in enumerate(cue["mix"])]
+    return reads, ";".join(parts) + ";" + "".join(f"[p{index}]" for index in range(len(reads))) + f"{cue['fx']}[out]"
+
+
+def mixed(data, cue):
+    """The recordings of a mix made one sound: mono, for it plays from a place, and as small as the ear allows."""
+    with tempfile.TemporaryDirectory() as here:
+        for number, each in data.items():
+            (Path(here) / f"{number}.mp3").write_bytes(each)
+        reads, graph = layers(cue)
+        inputs = [word for flags, number in reads for word in (*flags, "-i", str(Path(here) / f"{number}.mp3"))]
+        out = Path(here) / "out.mp3"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[out]", "-ac", "1",
+                        "-ar", "32000", "-codec:a", "libmp3lame", "-q:a", "5", "-map_metadata", "-1", str(out)],
+                       check=True)
+        return out.read_bytes()
+
+
 def cut(data, cue):
     """The stretch of a recording its cue asks for: a long one is cut, so the game fetches and holds less."""
     if not shutil.which("ffmpeg"):
         sys.exit("ffmpeg is needed to cut a recording")
+    if cue.get("mix"):
+        return mixed(data, cue)
     with tempfile.TemporaryDirectory() as here:
         source, out = Path(here) / "in.mp3", Path(here) / f"out.{ending(cue)}"
         source.write_bytes(data)
@@ -149,6 +197,11 @@ def kept(name, record, before, rows):
     """The art's line a pick already has, the same sound brought in the same way: ffmpeg's bytes differ from one
     version to the next, so cut again it would be a new file of the same sound."""
     return rows.get(name) if before.get(name) == record else None
+
+
+def numbers(record):
+    """The recordings a record credits, by their numbers."""
+    return [each["freesound"] for each in record.get("of", [record] if record else [])]
 
 
 def line(name, source, sha, size):
@@ -172,7 +225,7 @@ def stage(download, cues_path=CUES, record_path=RECORD, table_path=art.TABLE):
     for name, each, data, cue in read(download, licences, cues):
         found = kept(name, each, before, rows)
         if not found:
-            if cue.get("cut"):
+            if cue.get("cut") or cue.get("mix"):
                 if not cut_path(download, name, cue).exists():
                     sys.exit(f"{name}: not cut yet: run freesound.py --cut first")
                 data = cut_path(download, name, cue).read_bytes()
@@ -186,13 +239,14 @@ def stage(download, cues_path=CUES, record_path=RECORD, table_path=art.TABLE):
     # A pick the download did not read keeps its line and record, while the list picks the same: one neither read nor
     # published stops it, as an older download would drop it from the game unsaid.
     for cue in cues.values():
-        for name, number, _ in picks_of(cue):
-            if name in record:
-                continue
-            if before.get(name, {}).get("freesound") != number or name not in rows:
-                sys.exit(f"{name}: its pick {number} is neither in the download nor published")
-            record[name] = before[name]
-            lines.append(line(name, *rows[name]))
+        picks = picks_of(cue)
+        if not picks or picks[0][0] in record:
+            continue
+        name, wanted = picks[0][0], sorted(number for _, number, _ in picks)
+        if sorted(numbers(before.get(name, {}))) != wanted or name not in rows:
+            sys.exit(f"{name}: its pick {wanted} is neither in the download nor published")
+        record[name] = before[name]
+        lines.append(line(name, *rows[name]))
     new = table_with(text, sorted(lines))
     art.table(new)
     Path(table_path).write_text(new, encoding="utf-8")
@@ -210,7 +264,7 @@ def main():
         licences, cues = listed()
         before = json.loads(RECORD.read_text(encoding="utf-8"))
         for name, record, data, cue in read(download, licences, cues):
-            if cue.get("cut") and before.get(name) != record:
+            if (cue.get("cut") or cue.get("mix")) and before.get(name) != record:
                 cut_path(download, name, cue).write_bytes(cut(data, cue))
                 print(f"{name}: cut", flush=True)
         return

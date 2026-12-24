@@ -6,16 +6,42 @@ import { hashFloat } from './smoke.ts';
 type Panel = Run['cover'][number];
 type Cuts = Run['craters'];
 
-/** Depth below grade, matching Damage in the room. Soil cannot erode below the basal layer. */
+/** How far a point is from a cut's middle, or from the line a furrow runs along. */
+function offOf({ x: cx, z: cz, tx, tz }: Cuts[number], x: number, z: number) {
+  if (tx === undefined || tz === undefined) return Math.hypot(x - cx, z - cz);
+  const [dx, dz] = [tx - cx, tz - cz];
+  const part = Math.min(1, Math.max(0, ((x - cx) * dx + (z - cz) * dz) / Math.max(1e-9, dx * dx + dz * dz)));
+  return Math.hypot(x - cx - dx * part, z - cz - dz * part);
+}
+
+/** The square a cut changes the ground in: its lowest x and z, then its highest. */
+export function cutBounds({ x, z, radius, lip, tx = x, tz = z }: Cuts[number]) {
+  const r = radius * (lip ? 1.3 : 1);
+  return [Math.min(x, tx) - r, Math.min(z, tz) - r, Math.max(x, tx) + r, Math.max(z, tz) + r] as const;
+}
+
+/** Depth below grade, matching Damage in the room: below zero on the lip a strike throws up. Soil cannot erode below
+ *  the basal layer. */
 export function depthOf(cuts: readonly Cuts[number][], x: number, z: number) {
-  let depth = 0;
+  let depth = 0,
+    raised = 0;
   for (const c of cuts) {
+    if (c.lip) {
+      const out = offOf(c, x, z) / c.radius;
+      if (out >= 1.3) continue;
+      const rim = (out - 0.86) / 0.44,
+        lip = rim >= 0 && rim < 1 ? rim * (1 - rim) * 4 : 0;
+      depth = Math.max(depth, c.depth * Math.max(0, 1 - out * out));
+      raised = Math.max(raised, c.lip * lip * lip);
+      continue;
+    }
     const dx = x - c.x,
       dz = z - c.z;
     const q = Math.max(0, 1 - (dx * dx + dz * dz) / (c.radius * c.radius));
     depth = Math.max(depth, c.depth * q * q);
   }
-  return depth;
+  // A lip gives way where another crater cuts into it.
+  return raised > 0 ? depth - raised * Math.max(0, 1 - depth / 0.3) : depth;
 }
 
 const amber = '#c79246',

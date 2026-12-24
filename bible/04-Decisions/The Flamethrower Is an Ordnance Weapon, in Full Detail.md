@@ -96,6 +96,7 @@ Each is the owner's to change. They are what the Flamethrower's private page on 
 
 What the game has of this already and what has to be built is in [[What the Flamethrower Still Needs Settled]].
 
-Links: [[Each Ordnance Is Developed Before Any Is Integrated]], [[Every Gun's Shot Has Its Own Look]],
+Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
+[[Each Ordnance Is Developed Before Any Is Integrated]], [[Every Gun's Shot Has Its Own Look]],
 [[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Armed Soldier Stays, for Other Players to See]],
 [[Weapon Perspective]], [[What the Flamethrower Still Needs Settled]]

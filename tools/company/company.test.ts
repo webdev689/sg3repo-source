@@ -9,7 +9,7 @@ import { makeGround } from '../../client/src/mission/operations/missionAt.ts';
 import type { MissionGround } from '../../client/src/mission/operations/missionGround.ts';
 import { SquadLink } from '../../client/src/net/squadLink.ts';
 import { companyFrom, type SharedMission } from '../../client/src/rules/company.ts';
-import type { MissionInput } from '../../client/src/rules/mission.ts';
+import type { MissionInput } from '../../client/src/rules/input.ts';
 import { fileOf } from '../../client/src/game/shellForTests.ts';
 import { openMissionDoor } from '../../server/rooms/mission.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
@@ -93,7 +93,7 @@ async function pads() {
   };
   const [ada, ben] = [page('ada'), page('ben')];
   const musters = ({ link }: Page, ready: boolean) =>
-    link.musters({ ready, squad: [soldier('One')], flight: link === ada.link ? flight : null });
+    link.musters({ ready, squad: [soldier('One')], brought: [], flight: link === ada.link ? flight : null });
   for (const each of pages) musters(each, false);
   await pass(0.5);
   return { ada, ben, pass, musters };

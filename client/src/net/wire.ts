@@ -24,7 +24,8 @@ import {
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { Foundry } from '../../../shared/armory.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
-import type { MissionFile, MissionInput, MissionOptions } from '../rules/mission.ts';
+import type { MissionInput } from '../rules/input.ts';
+import type { MissionFile, MissionOptions } from '../rules/mission.ts';
 import type { Walked } from './glide.ts';
 import { type Grounded, groundOf, type Rallying, rallyOf, type Taken, takenOf } from './squadWire.ts';
 

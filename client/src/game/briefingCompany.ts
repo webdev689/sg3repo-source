@@ -2,10 +2,11 @@
 // others are told of whoever stands on the player's.
 import { FACTION_NAMES, type Foundry } from '../../../shared/armory.ts';
 import { fieldRecord } from '../../../shared/crew/starfarer.ts';
-import type { Rally, Soldier } from '../../../shared/rooms/rally.ts';
+import type { Piece, Rally, Soldier } from '../../../shared/rooms/rally.ts';
 import { siteAt } from '../mission/operations/landings.ts';
 import type { BriefCompany, Goer } from '../platform/briefing.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import { issuedPieces, ordnance, rankOf } from '../platform/ordnance.ts';
 import type { MissionFile } from '../rules/mission.ts';
 
 const factionOf = (name: string | null | undefined) =>
@@ -24,6 +25,16 @@ export function soldiersOf(goers: readonly Goer[], profile: MissionFile): Soldie
     field = soldier && fieldRecord(soldier);
   return [{ name, call, ...own, points: soldier?.points ?? 0, gun: profile.armory ?? null, field }];
 }
+
+/** The four pieces the player brings, each at the rank their vessel has it. */
+export const broughtOf = ({ intro }: MissionFile): Piece[] =>
+  (intro?.brought ?? issuedPieces).map((id) => ({
+    id,
+    rank: rankOf(
+      ordnance.find((piece) => piece.id === id)!,
+      intro?.ordnance,
+    ),
+  }));
 
 /** How it stands at the pads, for a page whose player is `ready`, or was for a mission since `changed`; null until the
  *  room has said. */

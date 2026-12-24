@@ -12,7 +12,8 @@ import { generateRegion } from '../mission/operations/regions.ts';
 import { sortieGround, type SortieGround } from '../mission/operations/sortieGround.ts';
 import { firstDrop, planSortie } from '../mission/operations/sortiePlan.ts';
 import type { Goer, MissionKind } from '../platform/briefing.ts';
-import type { Mission, MissionEvent, MissionInput, MissionOptions, MissionState } from '../rules/mission.ts';
+import type { MissionInput } from '../rules/input.ts';
+import type { Mission, MissionEvent, MissionOptions, MissionState } from '../rules/mission.ts';
 import type { Company } from '../rules/squad.ts';
 import type { FieldRun } from './menuState.ts';
 
@@ -55,6 +56,26 @@ export function groundOf({ province, seed, shape, kind, level }: Place): Mission
 
 /** A soldier for a player whose file has none yet. */
 const recruit = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Crimson' };
+
+/** A commander serving on a vessel, for a file whose own does not yet. */
+const serving = {
+  ...recruit,
+  save: 'orbit',
+  cleared: true,
+  armory: { foundry: 'Crimson', variant: 0, sight: 0 },
+  intro: { seed: 1, vessel: 'Iron Vow', livery: 0, commander: true, rack: 0 },
+};
+type Served = { intro?: Partial<typeof serving.intro> & { ordnance?: object } };
+/** `file` as a page's address has it go down: to try four pieces of ordnance there
+ *  (`&bring=beam,barrage,walking,railcannon`), of any the vessel could unlock, on a vessel that has them. */
+export function supplied(file: unknown, search: string): unknown {
+  const brought = new URLSearchParams(search).get('bring')?.split(',');
+  if (brought?.length !== 4) return file;
+  const { intro } = (file ?? {}) as Served,
+    soldier = intro?.commander ? (file as Served) : serving,
+    ordnance = { ...intro?.ordnance, ...Object.fromEntries(brought.map((id) => [id, 1])) };
+  return { ...soldier, intro: { ...soldier.intro, ordnance, brought } };
+}
 
 /** What plays a mission's run: the page by itself, or with the room its Company shares it in. */
 export interface Play {

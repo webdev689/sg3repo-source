@@ -13,6 +13,7 @@ import { ctx, field, near, outside, padMode, prefs, profile, run, touchMode } fr
 import { wristActor } from './wristArt.ts';
 import { handsOf } from '../squad.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
+import { wayOut } from './strikeCue.ts';
 import { bays, ringRadius, ringZ } from './guidance.ts';
 import { campMark } from '../../platform/campMark.ts';
 import { tracks } from './sortieTasks.ts';
@@ -435,6 +436,11 @@ export function chart(w: Wrist) {
     cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
     text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
     text(cue.remaining.toFixed(1) + ' s', end - 10, 325, 11, paper, 'right');
+    return;
+  }
+  if (run.works?.some((work) => wayOut(work, run.p))) {
+    cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
+    text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
     return;
   }
   if (pair) {

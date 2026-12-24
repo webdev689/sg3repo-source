@@ -2,6 +2,8 @@
 // hostiles, the arms and the mission's effects all build their geometry through these, the same calls in the same
 // order as ChatGPT's build makes them, and the WebGPU renderer draws what they built.
 
+import type { StrikeLayer, Went } from './strikeLayer.ts';
+
 /** A point in the world, metres: x east, y up, z south. */
 export type Point = readonly [number, number, number];
 
@@ -105,7 +107,18 @@ export interface G {
   tile(canvas: Picture, p: Point, q: Point, r: Point, s: Point, uv?: readonly [number, number, number, number]): void;
   /** A billboard `w`×`h` standing at its foot; with `deck`, the strip below the deck's height is drawn at the depth
    *  where the eye's ray meets the deck, so claws reaching toward the camera stay in front of the floor. */
-  sprite(canvas: Picture, x: number, y: number, z: number, w: number, h: number, deck?: number, sway?: boolean): void;
+  sprite(
+    canvas: Picture,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    deck?: number,
+    sway?: boolean,
+    /** What a strike did to this body. */
+    went?: Went,
+  ): void;
   /** With a UV crop the rig supplies its light-facing view. A full cell
    * uses the visible pose, anchored to its camera-facing feet.
    * A fall also contains red spray and stains that cannot block light. */
@@ -148,5 +161,7 @@ export interface Overhead {
 export interface FieldG extends G {
   /** The vessels in orbit over it, from this frame on. */
   overhead(ships: readonly Overhead[]): void;
+  /** What a strike's picture is made of, in a mission. */
+  readonly strikes?: StrikeLayer;
   ground(p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void;
 }

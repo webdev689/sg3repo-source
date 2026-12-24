@@ -42,6 +42,8 @@ export interface Field {
   readonly solids: readonly Readonly<Record<'x' | 'y' | 'z' | 'w' | 'h' | 'd' | 'yaw', number>>[];
   /** Whether the solid at `index` still stands. */
   stands(index: number): boolean;
+  /** The file of the commander whose vessel the squad came down from, where it is not the player's own. */
+  readonly home?: Profile | undefined;
   /** Open country from above, for the wrist map: a held place's walls are map enough. */
   readonly chart?: GroundChart | undefined;
   /** The corners of the way on foot between two points, over open country. */

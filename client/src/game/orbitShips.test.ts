@@ -14,6 +14,7 @@ globalThis.OffscreenCanvas = class {
 } as unknown as typeof OffscreenCanvas;
 const { Keel } = await import('../mission/keel/keel.ts');
 const { OrbitShips, formation, overhead } = await import('./orbitShips.ts');
+const { vesselOver } = await import('../mission/ordnance/sky.ts');
 
 const far = ({ at }: Pick<Neighbour, 'at'>) => Math.hypot(...at);
 const ship = (place: number, name: string, more: object = {}) => ({
@@ -176,9 +177,22 @@ const seen = ({ at: [x, y, z] }: Pick<Neighbour, 'at'>) =>
   [Math.atan2(x, -z), Math.atan2(y, Math.hypot(x, z)), Math.atan(REACH / Math.hypot(x, y, z))] as const;
 
 test('over a mission every vessel of a full orbit has the sky to itself, over the ground and in a level view', () => {
-  const all = Array.from({ length: ORBIT_PLACES }, (_none, ahead) => seen(overhead(ahead, 0)));
+  for (const facing of [0, 1.7, 3.9]) apart(facing);
+  const [[round], [turned]] = [seen(overhead(3, 0)), seen(overhead(3, 0.5))];
+  assert.ok(Math.abs(Math.sin(turned - round - 0.5)) < 1e-9, 'laid out from the way they landed facing');
+});
+/** The squad's own vessel, which hangs where its strikes come from however they landed, and everyone's after it. */
+function apart(facing: number): void {
+  const { at, right } = vesselOver([0, 0, 0]);
+  const own = [
+    Math.atan2(at[0], -at[2]),
+    Math.asin(at[1] / Math.hypot(...at)),
+    Math.hypot(...right) / Math.hypot(...at),
+  ];
+  const others = Array.from({ length: ORBIT_PLACES - 1 }, (_none, before) => seen(overhead(before + 1, facing)));
+  const all = [own as unknown as (typeof others)[number], ...others];
   for (const [index, [round, up, half]] of all.entries()) {
-    assert.ok(up > 0.2 && up < 0.8, `${index}`);
+    if (index) assert.ok(up > 0.2 && up < 0.8, `${index}`);
     for (const [aside, over, wide] of all.slice(0, index)) {
       const turn = Math.abs(Math.atan2(Math.sin(round - aside), Math.cos(round - aside)));
       // A picture is half as high as it is wide.
@@ -186,24 +200,21 @@ test('over a mission every vessel of a full orbit has the sky to itself, over th
       assert.ok(apart > 1, `${index}: ${apart}`);
     }
   }
-  const [, others] = [all[0]!, all.slice(1)];
   assert.ok(
     others.every(([, , half]) => half < all[0]![2]),
     'the squad’s own is the largest',
   );
-  const [[round], [turned]] = [seen(overhead(3, 0)), seen(overhead(3, 0.5))];
-  assert.ok(Math.abs(Math.sin(turned - round - 0.5)) < 1e-9, 'laid out from the way they landed facing');
-});
+}
 
-test('on a mission the squad’s own vessel hangs in the sky with everyone’s, and alone it hangs there too', async () => {
+test('on a mission everyone’s vessel hangs in the sky, and alone there is none but the squad’s own', async () => {
   const hung: string[][] = [];
   const painted: Neighbour[][] = [];
-  Keel.aloft = (ships) => {
+  Keel.overhead = (ships) => {
     painted.push([...ships]);
     return ships.map(({ at }) => ({ at, half: REACH, picture: {} as GPUTexture }));
   };
   const pen = { overhead: (ships: readonly object[]) => void hung.push(ships.map(() => 'ship')) };
-  const below = { pen, facing: 1, ship: { vessel: 'Aster', livery: 4, modules: 2, pledge: null }, level: 9 };
+  const below = { pen, facing: 1 };
   const clock = new HandClock();
   let asked = 0;
   const told = { place: 7, ships: [ship(9, 'Ben'), ship(3, 'Cal')] };
@@ -219,30 +230,25 @@ test('on a mission the squad’s own vessel hangs in the sky with everyone’s, 
   assert.deepEqual(
     painted.at(-1)!.map(({ id, vessel, at }) => [id, vessel, at]),
     [
-      ['sky-0', 'Aster', overhead(0, 1).at],
       ['sky-2', "Ben's", overhead(2, 1).at],
       [`sky-${ORBIT_PLACES - 4}`, "Cal's", overhead(ORBIT_PLACES - 4, 1).at],
     ],
   );
-  assert.equal(hung.at(-1)!.length, 3);
+  assert.equal(hung.at(-1)!.length, 2);
   clock.advance(READ_MS);
   await frame(below);
   assert.equal(asked, 2, 'the player stays in the others’ windows while they fight');
   const alone = new OrbitShips(null, () => 0, clock);
   alone.frame(null, false, false, below);
-  assert.deepEqual(
-    painted.at(-1)!.map(({ vessel }) => vessel),
-    ['Aster'],
-  );
+  assert.deepEqual(painted.at(-1), []);
 });
 
 test('on a mission the vessel looked at is named, one at a time, and not through a hill', async () => {
-  Keel.aloft = () => [];
+  Keel.overhead = () => [];
   const clock = new HandClock();
   const ships = [ship(1, 'Ben', { name: 'Rook' }), ship(2, 'Cal')];
   const orbit = new OrbitShips({ orbit: () => Promise.resolve({ place: 0, ships }) }, () => 0, clock);
-  const ship0 = { vessel: 'Aster', livery: 4, modules: 2, pledge: null };
-  const below = { pen: { overhead() {} }, facing: 0, ship: ship0, level: 9 };
+  const below = { pen: { overhead() {} }, facing: 0 };
   for (let n = 0; n < 2; n += 1) {
     orbit.frame('', true, false, below);
     await settled();
@@ -271,7 +277,6 @@ test('on a mission the vessel looked at is named, one at a time, and not through
     return said.join(' ');
   };
   assert.match(looking(overhead(1, 0)), /ROOK.*BEN/);
-  assert.match(looking(overhead(0, 0)), /YOUR VESSEL.*Aster 9$/i);
   assert.equal(looking(overhead(1, 0), 0.3), '', 'looking elsewhere names none');
   hill = 400;
   assert.equal(looking(overhead(1, 0)), '');

@@ -37,7 +37,7 @@ pub(super) struct Shot {
 
 /// The middle of an enemy, where they aim.
 fn chest(foe: &Enemy) -> [f64; 3] {
-    [foe.x, foe.lift + foe.size() * if foe.kind == Kind::Nest { 0.45 } else { 0.6 }, foe.z]
+    [foe.x, foe.lift + foe.ordeal.up() + foe.size() * if foe.kind == Kind::Nest { 0.45 } else { 0.6 }, foe.z]
 }
 
 /// Whether it comes for the squad, or for what they hold, of its own accord.

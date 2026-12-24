@@ -40,6 +40,7 @@ pub mod maths;
 pub mod maze;
 pub mod navigation;
 pub mod operation;
+pub mod ordnance;
 mod outgoing;
 pub mod parts;
 pub mod passages;

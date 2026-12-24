@@ -15,7 +15,8 @@ import type { Outcome } from './outcome.ts';
 import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
-import type { FallSound, HeldSound, RescueSound, SurveyCue } from './soundSaid.ts';
+import type { FallSound, RescueSound, SurveyCue } from './soundSaid.ts';
+import type { HeldSound, StrikeSound } from './strikeSounds.ts';
 import type { Line } from './words.ts';
 import type { WeaponEffect } from './weaponEffects.ts';
 import type { Wardrobe } from './wardrobe.ts';
@@ -107,6 +108,8 @@ export type ScoreCommand =
   /** Every held sound there is now: one left out ends. */
   | { readonly kind: 'held'; readonly sounds: readonly HeldSound[] }
   | { readonly kind: 'panthers'; readonly offset: number | null; readonly pan: number; readonly rear?: boolean }
+  /** A strike's sound; or all of them readied, or cut off. */
+  | { readonly kind: 'strike'; readonly sound: StrikeSound | 'prepare' | null }
   | { readonly kind: 'rescue'; readonly cue: RescueSound | null }
   | { readonly kind: 'aftermath'; readonly cue: FallSound | 'prepare' | null }
   | { readonly kind: 'pause'; readonly paused: boolean }
@@ -254,6 +257,8 @@ export interface Paused extends Partial<ServiceReadings> {
   /** The beacon's state: `ready`, `inbound`, `spent` or another. */
   readonly orbital?: number;
   readonly flightAge?: number;
+  /** The four pieces brought to this mission, as the rules number them. */
+  readonly brought?: readonly number[];
   readonly ordnance: string;
   /** Set when squadmates went down with the player, who can order them. */
   readonly squad?: true;

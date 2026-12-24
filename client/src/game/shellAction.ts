@@ -6,7 +6,7 @@ import type { WristKey } from '../mission/wrist.ts';
 import { patchable } from '../platform/fieldSoldier.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { inMission, pauseContext } from '../platform/missionAccess.ts';
-import type { MissionCommand } from '../rules/mission.ts';
+import type { MissionCommand } from '../rules/input.ts';
 import type { Shell } from './shell.ts';
 import type { ShellOut } from './shellOut.ts';
 import { openOrders, pick } from './squadCall.ts';
@@ -51,7 +51,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     if (key === 'q') return shell.beginOrbitals('key');
     if (shell.quick.active) {
       if (key === 'escape') return shell.quick.reset();
-      if (/^[0-9]$/.test(key)) return shell.quick.shortcut(run, Number(key) - 1);
+      if (/^[0-9]$/.test(key)) return shell.quick.shortcut(run, Number(key) - 1, key);
       if (key !== ' ' && key !== 'c') return;
     }
     if (key === 't') return openOrders(shell, 'key');

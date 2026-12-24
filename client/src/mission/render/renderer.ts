@@ -19,6 +19,7 @@ import {
   type Mode,
   type Spec,
   basis,
+  billboard,
   box,
   bucket,
   face,
@@ -37,7 +38,9 @@ import {
   zoom,
 } from './geometry.ts';
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
-import { AT, FRAME_FLOATS, WORLD_SHADER, FIELD_SHADER } from './shader.ts';
+import { AT, FRAME_FLOATS } from './frameUniform.ts';
+import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
+import { strikeLayer } from './strikeLayer.ts';
 
 /** A batch on the GPU: its specs in drawing order, and the buffer of their vertices (none when it has none). */
 interface Batch {
@@ -125,7 +128,11 @@ export async function renderer(
   // Group 2 holds what shades the world: the fixed sun over an outdoor study, the moving bodies everywhere else.
   const sunlight = outdoorStudy ? await fieldShadows(device, frameLayout, pictureLayout, VERTEX) : undefined;
   const receivers = sunlight?.layout ?? shadowLayout(device);
-  const layout = device.createPipelineLayout({ bindGroupLayouts: [frameLayout, pictureLayout, receivers] });
+  // Group 3, in a mission alone, is what the strikes do to the ground.
+  const strikes = outdoorStudy ? await strikeLayer(device, format, DEPTH, frameLayout) : undefined;
+  const layout = device.createPipelineLayout({
+    bindGroupLayouts: [frameLayout, pictureLayout, receivers, ...(strikes ? [strikes.layout] : [])],
+  });
   // The sky is drawn with no depth test, as the reference draws it; glow tests depth but never writes it.
   const vertex = (mode: 4 | 6 | Mode): GPUVertexState => {
     if (mode === 4) return { module, entryPoint: 'sky_corner' };
@@ -332,6 +339,7 @@ export async function renderer(
 
   const g: FieldG = {
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
+    ...(strikes && { strikes }),
     begin(c: Camera, out: boolean) {
       g.cam = c;
       screen = target();
@@ -346,8 +354,7 @@ export async function renderer(
       uniforms.set(m.R, AT.R);
       uniforms.set(m.U, AT.U);
       uniforms.set(m.F, AT.F);
-      uniforms.set([c.x, c.y, c.z], AT.eye);
-      uniforms[AT.scale] = m.scale;
+      uniforms.set([c.x, c.y, c.z, m.scale], AT.eye);
       uniforms[AT.farZ] = out ? 680 : 36;
       uniforms[AT.day] = out ? 1 : 0;
       uniforms.set(rgb(out ? '#dac19b' : '#1c2830'), AT.haze);
@@ -385,6 +392,7 @@ export async function renderer(
       }
       uniforms[AT.height] = screen.height;
       [uniforms[AT.zoomX], uniforms[AT.zoomY]] = zoom(screen.width, screen.height);
+      strikes?.see(c, m, 2 / (screen.height * m.scale * uniforms[AT.zoomY]!));
     },
     viewport: () => [screen.width, screen.height],
     project: (x, y, z) => project(g.cam, m, x, y, z, screen.width, screen.height),
@@ -435,25 +443,10 @@ export async function renderer(
       v(batch, r, WHITE, right, bottom);
       v(batch, s, WHITE, left, bottom);
     },
-    sprite(c, x, y, z, w, h, deck, sway) {
-      const a: Point = [x, y, z],
-        batch = group(b.sprite, c),
-        // A negative packed height flags flexible foliage without adding a second sprite batch.
-        size: Rgb = [w, sway && g.cam.atmosphere ? -h : h, 1];
-      sheet(batch, a, a, a, a, size);
-      if (deck === undefined || !(deck > y && deck < y + h && g.cam.y > deck)) return;
-      // The native camera sees the foremost claws below the billboard origin.
-      // Keep the original triangles to preserve every UV above the floor.
-      // Give the thin contact strip the depth of the ray/deck intersection.
-      // 1/t=(eyeY-worldY)/(eyeY-deck) is affine along Y. Same texture and draw.
-      const split = 1 - (deck - y) / h,
-        low: Rgb = [w, h, (g.cam.y - y) / (g.cam.y - deck)];
-      v(batch, a, size, 0, split);
-      v(batch, a, size, 1, split);
-      v(batch, a, low, 1, 1);
-      v(batch, a, size, 0, split);
-      v(batch, a, low, 1, 1);
-      v(batch, a, low, 0, 1);
+    sprite(c, x, y, z, w, h, deck, sway, went) {
+      // A negative packed height flags flexible foliage without adding a second sprite batch.
+      const size: Rgb = [w, sway && g.cam.atmosphere ? -h : h, 1];
+      billboard(group(b.sprite, c), [x, y, z], size, g.cam.y, deck, went && strikes?.went(went));
     },
     cast(c, x, y, z, w, h, uv) {
       const [l, t, r, d] = uv && uv !== 'fall' ? uv : [0, 0, 1, 1];
@@ -497,6 +490,7 @@ export async function renderer(
       const active = !!caster && list.some(({ specs }) => specs.some(({ mode }) => mode === 7));
       uniforms[AT.hasActors] = Number(active);
       device.queue.writeBuffer(frameBuffer, 0, uniforms);
+      strikes?.upload();
       if (!depth || !samples || depth.width !== screen.width || depth.height !== screen.height) {
         depth?.destroy();
         samples?.destroy();
@@ -510,6 +504,7 @@ export async function renderer(
         samples = device.createTexture({ size, format, sampleCount: SAMPLES, usage: TEXTURE_USAGE.renderAttachment });
       }
       const { glass } = g.cam;
+      const hot = strikes?.hot();
       const encoder = device.createCommandEncoder();
       sunlight?.bake(encoder, g.cam, frameGroup, casters, useTex);
       if (active) {
@@ -538,7 +533,7 @@ export async function renderer(
         colorAttachments: [
           {
             view: samples.createView(),
-            resolveTarget: (glass ? focus.world(screen) : screen).createView({ mipLevelCount: 1 }),
+            resolveTarget: (glass || hot ? focus.world(screen) : screen).createView({ mipLevelCount: 1 }),
             loadOp: 'clear',
             clearValue: [0, 0, 0, 1],
             storeOp: 'discard',
@@ -554,9 +549,14 @@ export async function renderer(
       pass.setBindGroup(0, frameGroup);
       pass.setBindGroup(1, blank);
       pass.setBindGroup(2, shadeGroup);
+      if (strikes) pass.setBindGroup(3, strikes.group);
       pass.setPipeline(sky);
       pass.draw(3);
       hang?.(pass, aloft);
+      if (strikes?.behind(pass)) {
+        pass.setBindGroup(1, blank);
+        pass.setBindGroup(2, shadeGroup);
+      }
       for (const glowPass of [false, true]) {
         for (const { buffer, specs } of list) {
           if (buffer) pass.setVertexBuffer(0, buffer);
@@ -569,8 +569,9 @@ export async function renderer(
         }
         if (!glowPass) drawModels(pass);
       }
+      strikes?.over(pass);
       pass.end();
-      if (glass) focus.draw(encoder, screen, glass);
+      if (glass || hot) focus.draw(encoder, screen, glass, hot);
       device.queue.submit(copies ? [copies.finish(), encoder.finish()] : [encoder.finish()]);
       copies = null;
       if (++frames % UNDRAWN_MOST !== 0) return;
