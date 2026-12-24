@@ -18,7 +18,7 @@ const { DeckCompany, LANDING, inSight, seenAt } = await import('./deckCompany.ts
 const PROFILE = { alias: 'Wren', pledge: 'Dorset', intro: { commander: true, vessel: 'Iron Vow', livery: 1 } };
 const LOOK = { face: 1, skin: 0, hair: 2, beard: 0, color: 3, headset: 1, outfit: 4 };
 const mine = { ...PROFILE, look: LOOK } as unknown as Profile;
-const HERON = { name: 'Night Heron', livery: 3, modules: 6, pledge: 'Jovian' };
+const HERON = { name: 'Night Heron', livery: 3, modules: 6, hangar: 5, pledge: 'Jovian' };
 
 /** Ada, in the Company `leader` leads, on the deck over a room the test speaks for. */
 function deck(leader: string | null) {
@@ -63,7 +63,7 @@ test('one aboard their leader’s vessel flies its name, colours and Foundry, an
   await boards(HERON);
   const { alias, pledge, intro } = company.fly(mine) as unknown as typeof PROFILE;
   assert.deepEqual([alias, pledge, company.guest], ['Wren', 'Jovian', true]);
-  assert.deepEqual(intro, { commander: true, vessel: 'Night Heron', livery: 3, modules: 6 });
+  assert.deepEqual(intro, { commander: true, vessel: 'Night Heron', livery: 3, modules: 6, hangar: 5 });
   assert.equal(company.over({ vesselName: 'Iron Vow' } as Paused).vesselName, 'Night Heron');
   const { place, location, game } = company.roster(mine)!;
   assert.deepEqual([place, location, game.map(({ name }) => name)], ['orbit', 'Night Heron', ['Wren', 'Harrow']]);

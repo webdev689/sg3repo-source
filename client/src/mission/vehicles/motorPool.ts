@@ -6,7 +6,14 @@ export let motors: { readonly panther: PantherRig; readonly meerkat: MeerkatRig 
 let pending: Promise<void> | undefined;
 
 export function loadMotors(): Promise<void> {
-  return (pending ??= Promise.all([loadPanther(), loadMeerkat()]).then(([panther, meerkat]) => {
-    motors = { panther, meerkat };
-  }));
+  return (pending ??= Promise.all([loadPanther(), loadMeerkat()]).then(
+    ([panther, meerkat]) => {
+      motors = { panther, meerkat };
+    },
+    (error: unknown) => {
+      // The next scene that needs them asks again.
+      pending = undefined;
+      throw error;
+    },
+  ));
 }

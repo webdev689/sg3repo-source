@@ -46,7 +46,7 @@ test('a rank is offered once its own module opens it, and nothing is sold that i
   assert.equal(ordnanceOffer({ ...drives, ordnance: { supply: 2 } }, piece('supply')).word, 'Needs Drives II');
   for (const [id, word] of [
     ['gatling', 'Rank 1'],
-    ['meerkat', 'In development'],
+    ['meerkatCannon', 'In development'],
   ] as const) {
     const all = { ...MENU, modules: 63, bank: { ...MENU.bank, alloy: 99 } };
     assert.deepEqual(ordnanceOffer(all, piece(id)), { price: null, ready: false, word, said: '' });

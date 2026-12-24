@@ -61,7 +61,7 @@ export const operationsStyle = `
 #pause .opChips{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.1em,1fr));gap:.36em .5em}
 #pause .opChips:has(b){grid-template-columns:1fr}
 #pause .opChips li{display:flex;align-items:center;gap:.45em;font:1em Space}
-#pause .opChips span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pause .opChips span{line-height:1.1}
 #pause .opChips b{margin-left:auto;color:var(--gold);font:.95em var(--small);white-space:nowrap}
 #pause .opRanks{display:grid;gap:.24em}
 #pause .opRanks li{display:flex;align-items:center;gap:.8em;padding:.06em .7em .06em 0;color:#9db0c0;background:linear-gradient(90deg,#22364860,transparent)}

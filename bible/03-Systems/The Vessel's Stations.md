@@ -96,8 +96,8 @@ the commander's currencies stay along the top.
   ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
 - The file keeps them as `intro.modules`, two bits each, and leaves it out while all are basic.
 - Everyone who sees the vessel sees its levels ([[The Shared Orbit]]), and they are aboard too: a second drive coupling
-  in Operations, tugs and a hoist in the hangar, and marks on the large screen's schematic. What the player walks into
-  is the same. `fitOut` makes the second and third levels of copies of the ship's own parts.
+  in Operations, a hoist over each lift and more stores in the hangar, and marks on the large screen's schematic. What
+  the player walks into is the same. `fitOut` makes the second and third levels of copies of the ship's own parts.
 
 ### Ordnance
 
@@ -115,7 +115,21 @@ the commander's currencies stay along the top.
 
 - **To add a piece of ordnance**: give it a row in `ORDNANCE` (`refit.rs`) with its module, whether it is issued and
   its highest rank, and the same ranks in `platform/ordnance.ts`. The list, the prices, the purchase and the file take
-  it from there. Tests hold the two together.
+  it from there. Tests hold the two together. A vehicle unlocked this way then stands in the hangar by itself.
+
+## The hangar
+
+- **It holds the commander's own vehicles** ([[The Hangar Holds the Vehicles a Commander Owns]]): the Panther on the
+  starboard lift, and one Meerkat on the port one. A lift with no vehicle is empty, with its marking on the floor. No
+  one owns a vehicle yet.
+- `hangar.ts` in `shared/crew` reads them from the ranks in the file, as one small number: the Panther's bit, and
+  which Meerkat. The accounts send that number with the vessel's name and paint, and the leader's room passes it on, so
+  a visitor sees the leader's vehicles. The ranks themselves are not sent.
+- `parked.ts` in the vessel's drawing poses each vehicle with the rig a mission drives it by, at rest, and makes one
+  still model of both in the deck's own vertices, which the deck's pass draws. Their art loads only for a vessel that
+  has one, and the hangar is drawn without them until then.
+- The camouflage on their sheet takes the livery's color and keeps its light and dark. The rest of the sheet stays.
+- Nobody walks in the hangar: the player looks down from the rail. So the vehicles stop no one.
 
 ## Limits
 
