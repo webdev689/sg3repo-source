@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FieldSoldier } from '../../../shared/fieldSoldier.ts';
-import { fullHealth, serviceReadings, wounded } from './fieldSoldier.ts';
+import { fullHealth, patchable, serviceReadings } from './fieldSoldier.ts';
 import { injury } from './portrait/portraitMood.ts';
 
 const sturdy: FieldSoldier = {
@@ -18,7 +18,8 @@ const run = (health: number, soldier: FieldSoldier = sturdy) => ({ p: { hp: heal
 test('health is judged against the soldier, and an older state has the hundred it always had', () => {
   assert.equal(fullHealth(run(1)), 110);
   assert.equal(fullHealth({}), 100);
-  assert.deepEqual([wounded(run(110)), wounded(run(109)), wounded({ p: { hp: 100 } })], [false, true, false]);
+  assert.deepEqual([patchable(run(110)), patchable(run(109)), patchable({ p: { hp: 100 } })], [false, true, false]);
+  assert.equal(patchable(run(20, { ...sturdy, bionicArm: true })), false, 'no Medpatch works on metal');
   assert.deepEqual([injury(27.5, 110), injury(38, 110), injury(39, 110)], ['critical', 'wounded', null]);
   assert.deepEqual([injury(25), injury(34), injury(35)], ['critical', 'wounded', null]);
 });

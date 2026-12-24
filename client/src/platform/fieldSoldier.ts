@@ -4,7 +4,8 @@ import type { FieldSoldier } from '../../../shared/fieldSoldier.ts';
 type Deployed = { readonly p: { readonly hp: number }; readonly soldier?: FieldSoldier };
 
 export const fullHealth = (run: Pick<Deployed, 'soldier'>) => run.soldier?.maxHp ?? 100;
-export const wounded = (run: Deployed) => run.p.hp < fullHealth(run);
+/** Whether a Medpatch would heal them: hurt, with an arm it works on. */
+export const patchable = (run: Deployed) => run.p.hp < fullHealth(run) && !run.soldier?.bionicArm;
 
 /** The health Second Wind works below and up to (`second_wind.rs`). */
 const ceiling = 50;
