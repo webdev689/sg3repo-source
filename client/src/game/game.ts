@@ -1,4 +1,5 @@
 import { AccountDesk, accountsFailed } from './accountDesk.ts';
+import { CrewConsole } from './crewConsole.ts';
 import { CrewDesk } from './crewDesk.ts';
 import { FriendsDesk } from './friendsDesk.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
@@ -171,7 +172,9 @@ export async function runGame(
   const orbit = company && accounts && new OrbitShips(accounts, slot, realClock);
   addEventListener('online', () => [link, court, company].forEach((room) => room?.networkBack()));
   const warp = new Warp();
-  const operations = new Operations(platform, ARMORY, () => !company?.guest);
+  const own = () => !company?.guest;
+  const operations = new Operations(platform, ARMORY, own);
+  const crewConsole = new CrewConsole(platform, ARMORY, own);
   const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court, stamps), warp);
   let portraitAt = '';
   let actorRequest = 0;
@@ -363,6 +366,7 @@ export async function runGame(
       missions.stop();
       galaxy.stop();
       home.stop();
+      crewConsole.leave();
       shell.made(run, mission.events());
     }
     const now = optionsOf(shell.prefs);
@@ -424,14 +428,16 @@ export async function runGame(
           home.step(shell, elapsed, events, choices);
         } else if (crossing) {
           for (const event of events) if (event.kind === 'lock') shell.locked = event.held;
-        } else {
+        } else if (crewConsole.active && crewConsole.holds(shell, choices)) navigating = true;
+        else {
           const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
           if (!home.active) {
             navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);
             if (navigating) home.leaveDeckInput();
             else {
               const left = operations.step(shell, screen, galaxy.deckEvents, choices.length > 0);
-              hear(shell, pads.step(shell, screen, left, choices.length > 0), platform.view, now / 1000);
+              const past = crewConsole.step(shell, screen, left, choices.length > 0);
+              hear(shell, pads.step(shell, screen, past, choices.length > 0), platform.view, now / 1000);
               for (const choice of choices) shell.choose(choice);
             }
           } else galaxy.stop();
@@ -550,17 +556,19 @@ export async function runGame(
             aboard: company?.aboard,
             screen,
           });
-          if (shown.deckCamera) operations.lens(galaxy.lens(shown.deckCamera));
+          if (shown.deckCamera)
+            for (const station of [operations, crewConsole]) station.lens(galaxy.lens(shown.deckCamera));
           if (company && company.aboardOf !== null && shown.deckCamera && !shell.wrist.active && !shell.orbitalsOpen) {
             const { touchMode: touch, padMode } = shell;
             const cards = deckCards(screen, { touch, padMode }, platform.view);
             company.names(layers.ctx, screen, touch, cards, (eye) => orbit?.names(eye) ?? []);
           }
-          home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile, !!galaxy.landing);
-          if (!home.active) {
+          if (!crewConsole.active)
+            home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile, !!galaxy.landing);
+          if (!home.active && !crewConsole.active) {
             galaxy.deckPrompt(layers.ctx, screen, shell);
             operations.deckPrompt(layers.ctx, screen, shell, galaxy.shipIcon);
-            pads.deckPrompt(layers.ctx, screen, shell);
+            for (const station of [crewConsole, pads]) station.deckPrompt(layers.ctx, screen, shell);
           }
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });

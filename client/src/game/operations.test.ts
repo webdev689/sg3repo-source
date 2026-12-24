@@ -5,8 +5,9 @@ import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { controls, hear } from './controls.ts';
 import { stationButton } from './deckStation.ts';
-import { atOperations, hitsScreen, Operations } from './operations.ts';
+import { Operations, operationsWall } from './operations.ts';
 import { fileOf, key, padOf, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
+import { atWall, hitsWall } from './wallStation.ts';
 
 const intro = { vessel: 'Night Watch', seed: 1, livery: 3, commander: true };
 const ship = () => fileOf({ cleared: true, save: 'orbit', planet: 'Raum', intro });
@@ -45,24 +46,24 @@ function deck({ profile = ship(), own = true, stood = player } = {}) {
 }
 
 test('only an upright commander near the great screen and facing it can use it', () => {
-  assert(atOperations(player));
-  assert(atOperations({ ...player, z: 10.2, yaw: -Math.PI / 2 - 0.7 }));
-  assert(!atOperations({ ...player, yaw: 0 }));
-  assert(!atOperations({ ...player, yaw: Math.PI / 2 }));
-  assert(!atOperations({ ...player, x: -1.7 }));
-  assert(!atOperations({ ...player, z: 8.9 }));
+  assert(atWall(operationsWall, player));
+  assert(atWall(operationsWall, { ...player, z: 10.2, yaw: -Math.PI / 2 - 0.7 }));
+  assert(!atWall(operationsWall, { ...player, yaw: 0 }));
+  assert(!atWall(operationsWall, { ...player, yaw: Math.PI / 2 }));
+  assert(!atWall(operationsWall, { ...player, x: -1.7 }));
+  assert(!atWall(operationsWall, { ...player, z: 8.9 }));
   const motion = { kind: 'jump', low: false } as unknown as NonNullable<typeof player.motion>;
-  assert(!atOperations({ ...player, motion }));
+  assert(!atWall(operationsWall, { ...player, motion }));
 });
 
 test('a press reaches the glass only through its own four edges', () => {
   const [x, y] = [REF_SCREEN.width / 2, REF_SCREEN.height / 2];
-  assert(hitsScreen(lens, REF_SCREEN, x, y));
-  assert(!hitsScreen({ ...lens, pitch: -0.4 }, REF_SCREEN, x, y));
-  assert(!hitsScreen({ ...lens, pitch: 0.7 }, REF_SCREEN, x, y));
-  assert(!hitsScreen({ ...lens, z: 8 }, REF_SCREEN, x, y));
-  assert(!hitsScreen({ ...lens, yaw: Math.PI / 2 }, REF_SCREEN, x, y));
-  assert(!hitsScreen(lens, REF_SCREEN, -1, y));
+  assert(hitsWall(operationsWall, lens, REF_SCREEN, x, y));
+  assert(!hitsWall(operationsWall, { ...lens, pitch: -0.4 }, REF_SCREEN, x, y));
+  assert(!hitsWall(operationsWall, { ...lens, pitch: 0.7 }, REF_SCREEN, x, y));
+  assert(!hitsWall(operationsWall, { ...lens, z: 8 }, REF_SCREEN, x, y));
+  assert(!hitsWall(operationsWall, { ...lens, yaw: Math.PI / 2 }, REF_SCREEN, x, y));
+  assert(!hitsWall(operationsWall, lens, REF_SCREEN, -1, y));
 });
 
 test('use, the pad, the glass and the prompt all open the registry over the deck', () => {

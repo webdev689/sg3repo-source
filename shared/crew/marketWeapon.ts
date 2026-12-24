@@ -60,7 +60,8 @@ function points(input: unknown) {
   return upgrades;
 }
 
-function project(
+/** A gun's own record, or none for one whose saved roll is not a real one. */
+export function gunRecord(
   gun: Roster['guns'][number] | (ReturnType<typeof standardRoll> & { id: string; f: string }),
 ): MarketWeapon | undefined {
   const { id, level, xp, rarity: tier, perks: roll } = gun;
@@ -116,7 +117,7 @@ export function weaponHolding(crew: Roster, item: Extract<MarketItem, { kind: 'w
   // fall through to another gun. Without a receipt only a unique copy qualifies.
   const gun = receipt ? copies.find((copy) => copy.id === receipt.gun) : copies.length === 1 ? copies[0] : undefined;
   if (!portableFrame(crew, item.id, item.variant)) return { owned };
-  const weapon = gun ? project(gun) : owned ? undefined : project({ id: '', f: item.id, ...standardRoll() });
+  const weapon = gun ? gunRecord(gun) : owned ? undefined : gunRecord({ id: '', f: item.id, ...standardRoll() });
   return { owned, ...(weapon && { weapon }) };
 }
 
