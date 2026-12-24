@@ -132,10 +132,14 @@ pub enum Command {
     Blade,
     Quick,
     Utility,
+    /// Fill an ordnance weapon's spares from the Ordnance Pack.
+    Refill,
+    /// Change how the Lobber's grenades go off.
+    Fuse,
 }
 
 impl Command {
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 20] = [
         Self::Skip,
         Self::Frag,
         Self::Ordnance,
@@ -154,6 +158,8 @@ impl Command {
         Self::Blade,
         Self::Quick,
         Self::Utility,
+        Self::Refill,
+        Self::Fuse,
     ];
 
     #[must_use]
@@ -177,6 +183,8 @@ impl Command {
             Self::Blade => "blade",
             Self::Quick => "quick",
             Self::Utility => "utility",
+            Self::Refill => "refill",
+            Self::Fuse => "fuse",
         }
     }
 }

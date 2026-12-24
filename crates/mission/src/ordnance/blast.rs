@@ -118,7 +118,7 @@ pub(crate) const fn height(kind: Kind) -> f64 {
         Kind::Soldier => 1.8,
     }
 }
-const fn mass(kind: Kind) -> f64 {
+pub(crate) const fn mass(kind: Kind) -> f64 {
     if matches!(kind, Kind::Skitter) { 0.62 } else { 1. }
 }
 

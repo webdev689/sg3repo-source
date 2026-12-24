@@ -101,7 +101,7 @@ impl Run {
     /// The utility slot's press: raise the patch the moment calls for.
     pub(crate) fn start_patch(&mut self) {
         // A reload holds both hands, as the patch does.
-        if self.patch.is_some() || self.action == Action::Reload {
+        if self.patch.is_some() || matches!(self.action, Action::Reload | Action::Fill) {
             return;
         }
         let Some(grade) = self.next_patch() else { return };

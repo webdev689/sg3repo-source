@@ -6,7 +6,6 @@ use crate::json::Writer;
 use crate::maths::{hypot, max, min};
 use crate::parts::Action;
 use crate::run::Run;
-use crate::tables::Gun;
 
 /// Seconds a gun takes to come up out of a sprint: as long as it takes to change to another.
 const UP: f64 = crate::tick::EQUIP;
@@ -89,7 +88,7 @@ impl Run {
     /// What the sprint takes from stamina a second, or the rest gives it.
     pub(crate) fn breath(&self, sprint: bool) -> f64 {
         if sprint {
-            -self.soldier.sprint_cost(self.profile.boost_pack || self.rounds(Gun::Gatling).is_some())
+            -self.soldier.sprint_cost(self.profile.boost_pack || self.carried().is_some())
         } else {
             self.soldier.stamina_regen(self.company())
         }

@@ -291,7 +291,7 @@ pub const CHECKPOINTS: [Step; 16] = [
     Step::Axis,
 ];
 
-/// The five guns, by `Arms.guns`'s keys; the first four are `factionKeys`.
+/// The guns, by `Arms.guns`'s keys: the first four are `factionKeys`, and the rest are ordnance.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Gun {
     Crimson,
@@ -299,6 +299,8 @@ pub enum Gun {
     Saturnian,
     Dorset,
     Gatling,
+    Flamethrower,
+    Lobber,
 }
 
 /// `factionKeys`: the starter guns, by path.
@@ -326,10 +328,12 @@ impl Gun {
             Self::Saturnian => "Saturnian",
             Self::Dorset => "Dorset",
             Self::Gatling => "Gatling",
+            Self::Flamethrower => "Flamethrower",
+            Self::Lobber => "Lobber",
         }
     }
 
-    /// A starter gun by its key; the Gatling is never one.
+    /// A starter gun by its key; ordnance is never one.
     #[must_use]
     pub fn starter(name: &str) -> Option<Self> {
         FACTION_KEYS.into_iter().find(|gun| gun.name() == name)
@@ -358,6 +362,18 @@ impl Gun {
             }
             Self::Gatling => {
                 Arms { mag: 72, interval: 0.12, reload: 2.72, commit: 2.12, fx: "gatling", reload_fx: "reloadGatling" }
+            }
+            // It burns for as long as the trigger is held: its tank and its pressure are `ordnance/flamer.rs`'s.
+            Self::Flamethrower => Arms {
+                mag: crate::ordnance::flamer::TANK,
+                interval: f64::INFINITY,
+                reload: 2.72,
+                commit: 1.92,
+                fx: "flameStart",
+                reload_fx: "flameLatch",
+            },
+            Self::Lobber => {
+                Arms { mag: 6, interval: 0.56, reload: 2.72, commit: 1.92, fx: "lobFire", reload_fx: "lobLatch" }
             }
         }
     }

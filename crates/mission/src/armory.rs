@@ -84,7 +84,7 @@ impl Loadout {
     }
 
     pub(crate) fn new(foundry: Gun, variant: u32, sight: u32) -> Option<Self> {
-        (foundry != Gun::Gatling && sight < Self::sight_count(foundry, variant)).then_some(Self {
+        (!foundry.ordnance() && sight < Self::sight_count(foundry, variant)).then_some(Self {
             foundry,
             variant,
             sight,
@@ -112,7 +112,7 @@ impl Loadout {
             Gun::Jovian => models!("Horizon", "Firmament", "Oracle", "Warden", "Undertow"),
             Gun::Saturnian => models!("Furrow", "Thresher", "Solstice", "Sickle", "Equinox"),
             Gun::Dorset => models!("Sentry", "Barrage", "Longwatch", "Breacher", "Marshal"),
-            Gun::Gatling => unreachable!(),
+            Gun::Gatling | Gun::Flamethrower | Gun::Lobber => unreachable!(),
         };
         row[(self.variant / 2) as usize]
     }
@@ -291,7 +291,7 @@ impl Run {
             && !self.blade.active()
             && !self.live_frag()
             && self.patch.is_none()
-            && !matches!(self.action, Action::Reload | Action::Throw)
+            && !matches!(self.action, Action::Reload | Action::Throw | Action::Fill)
             && !self.armory_due()
     }
 

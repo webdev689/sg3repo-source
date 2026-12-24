@@ -1,12 +1,16 @@
 //! Every piece of ordnance a commander can bring down to a mission's own ground, beside the four the opening issues:
 //! how far it is thrown, how often it can be called, and what is on its way or at work. Each piece's own rules are in
-//! a file of its own under `ordnance/`. The figures are Helldivers 2's, as the owner's decisions record them.
+//! a file of its own under `ordnance/`; the weapons brought down share `heavy.rs`. The figures are Helldivers 2's,
+//! as the owner's decisions record them.
 
 pub(crate) mod beam;
 pub(crate) mod blast;
 pub(crate) mod body;
 pub(crate) mod fire;
+pub(crate) mod flamer;
 pub(crate) mod guns;
+pub(crate) mod heavy;
+pub(crate) mod lobber;
 pub(crate) mod sight;
 pub(crate) mod sky;
 
@@ -25,6 +29,9 @@ pub const BEAM: u32 = 7;
 pub const BARRAGE: u32 = 8;
 pub const WALKING: u32 = 9;
 pub const RAILCANNON: u32 = 10;
+pub const FLAMETHROWER: u32 = 11;
+pub const LOBBER: u32 = 12;
+pub const PACK: u32 = 13;
 pub const PIECES: usize = ORDNANCE.len();
 /// What a commander brings before they choose: what the vessel is issued.
 pub const ISSUED: [u32; 4] = [1, 2, 3, 4];
@@ -137,6 +144,9 @@ impl Calls {
 pub struct Works {
     pub strikes: Vec<Strike>,
     pub(crate) fire: fire::Fire,
+    pub(crate) lobs: Vec<lobber::Lob>,
+    /// Numbers the grenades.
+    pub(crate) serial: u32,
     /// A blast's push on the player, over the ground, metres a second.
     pub(crate) shove: [f64; 2],
 }
@@ -175,9 +185,7 @@ impl Run {
     /// Whether a piece can be called now, as far as its own limits go.
     pub(crate) fn offers_piece(&self, piece: u32) -> bool {
         let calls = &self.support.calls;
-        // shortcut: no weapon lands on a mission's ground yet, until its pod does.
         self.brings()
-            && piece != GATLING
             && calls.brought.contains(&piece)
             && calls.wait(piece, self.t) == 0.
             && calls.left(piece) != Some(0)
@@ -292,6 +300,7 @@ impl Run {
         }
         out.close("]");
         self.works.fire.write(out);
+        self.write_heavy(out);
     }
 
     /// The beacon's hand is free again once a piece has taken over from it.
