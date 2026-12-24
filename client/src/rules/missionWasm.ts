@@ -2,7 +2,7 @@
 // JSON and reads what it hands over: for a run the page plays alone (`mission.ts`), and for one it shares
 // (`company.ts`).
 import { exportsUnlike, takeOut } from '../../../shared/doors.ts';
-import type { MissionInput } from './mission.ts';
+import type { MissionInput } from './input.ts';
 
 /** The module's exports, as its doors call them. */
 interface Exports {

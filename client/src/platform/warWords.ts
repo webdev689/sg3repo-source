@@ -11,7 +11,7 @@ export const sent: Readonly<Record<Perk, readonly [from: string, what: string]>>
   desert: ['Desert worlds', 'Transmat 20% sooner'],
   cinder: ['Cinder worlds', '1 more frag each'],
   crystal: ['Crystal worlds', 'Map shows enemies to 90 m'],
-  storm: ['Storm worlds', '1 more kinetic strike each'],
+  storm: ['Storm worlds', '1 more of each strike that runs out'],
 };
 export const missionNames: Readonly<Record<MissionKind, string>> = {
   open: 'Open country',

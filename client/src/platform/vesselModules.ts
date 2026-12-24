@@ -30,7 +30,7 @@ export const modules = [
   {
     id: 'bridge',
     name: 'Bridge',
-    opens: 'airstrikes',
+    opens: 'airstrikes and heavy orbital support',
     adds: ['A raised command tower.', 'A second tower toward the bow.', 'A second deck on the command tower.'],
   },
 ] as const;

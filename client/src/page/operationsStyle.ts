@@ -70,6 +70,13 @@ export const operationsStyle = `
 #pause .opRanks [data-rank=has] b{background:var(--done);color:#d8fff5}
 #pause .opRanks [data-rank=next] b{background:var(--gold);color:#131d2a}
 #pause .opRanks [aria-current]{color:var(--text)}
+#pause .opBrings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4em}
+#pause .opBrings .opHead{grid-column:1/-1}
+#pause .opBring{justify-content:flex-start;gap:.5em;min-height:2.5em;padding:0 .6em;overflow:hidden;text-transform:none;text-align:left;touch-action:manipulation}
+#pause .opBring b{color:var(--gold);font:1em var(--small)}
+#pause .opBring span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:1em Space}
+#pause .opBring[aria-pressed=true]{border-color:var(--gold);background:linear-gradient(120deg,#624c38,#282838)}
+#pause .opBring[aria-disabled=true]{color:#9db0c0;background:#101d2a;cursor:default}
 #pause .opNeeds{display:flex;align-items:center;gap:.55em;margin-top:.3em;color:#e3b0a6}
 #pause .opNeeds[data-has=true]{color:var(--ice)}
 #pause .opNeeds i{width:.7em;height:.7em;border:2px solid currentColor}
@@ -126,6 +133,8 @@ export const operationsStyle = `
  #pause :is(.opMain,#opDetail){gap:.5em}
  #pause .opName h4{display:none}
  #pause .opTwo section{min-height:7.6em;padding:.5em .8em}
+ #pause .opBrings .opHead{display:none}
+ #pause .opBring .opIcon{display:none}
  #pause .opChips{gap:.2em .8em}
 }
 @media(max-width:560px),(max-aspect-ratio:4/5){
@@ -152,7 +161,7 @@ export const operationsStyle = `
  #pause.opScreen :is([data-tab=ordnance],[data-tab=modules]) #opDetail{display:contents}
  #pause :is([data-tab=ordnance],[data-tab=modules]) .opArt{grid-area:1/2}
  #pause :is([data-tab=ordnance],[data-tab=modules]) .opName{grid-area:1/1;align-self:center}
- #pause :is([data-tab=ordnance],[data-tab=modules]) :is(.opTwo,.opBuy){grid-column:1/-1}
+ #pause :is([data-tab=ordnance],[data-tab=modules]) :is(.opTwo,.opBrings,.opBuy){grid-column:1/-1}
  #pause .opTwo section{min-height:0}
  #pause.opScreen .opIcon{display:none}
  #pause.opScreen #opGear .opIcon{display:block}
@@ -160,7 +169,7 @@ export const operationsStyle = `
 @media(pointer:coarse){
  #pause.opScreen header{height:auto;min-height:calc(44px + .7em)}
  #pause.opScreen .pTab{min-height:44px}
- #pause :is(#opLeave,.opRow,.opBuy button,.opBuy>div,#registry #suggest,#registry input){min-height:44px}
+ #pause :is(#opLeave,.opRow,.opBring,.opBuy button,.opBuy>div,#registry #suggest,#registry input){min-height:44px}
  #pause #registry .choice{grid-template-columns:1fr 44px 7em 44px}
  #pause #registry .choice>:is(.l,.r){height:44px}
  #pause #registry .chips button{min-height:44px}

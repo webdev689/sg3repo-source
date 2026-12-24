@@ -5,7 +5,7 @@ use crate::turn::{Frame, Pen, Reader};
 use crate::{Host, Page};
 use mission::json::parse;
 use mission::maths::{Random, hypot};
-use mission::profile::Profile;
+use mission::ordnance::{BEAM, RAILCANNON, STRAFE, WALKING};
 use mission::squad::{SEATS, Whom};
 use mission::tables::Gun;
 use mission::{Act, Command, Event, Held, Input, Run};
@@ -15,6 +15,8 @@ use std::string::String;
 use std::vec::Vec;
 
 const SEED: u32 = 77;
+/// The pieces every commander brings.
+const CALLED: [u32; 4] = [STRAFE, BEAM, WALKING, RAILCANNON];
 
 fn bytes(wholes: &[i32]) -> Vec<u8> {
     wholes.iter().flat_map(|whole| whole.to_le_bytes()).collect()
@@ -49,12 +51,14 @@ fn orders(level: i32) -> Vec<u8> {
 fn manifest(seats: usize, mates: usize) -> Vec<u8> {
     let commanders: Vec<String> = [Gun::Crimson, Gun::Jovian, Gun::Saturnian, Gun::Dorset][..seats]
         .iter()
-        .map(|&gun| {
-            let mut file = Profile::new_file();
-            (file.alias, file.starter) = ("Kestrel".into(), Some(gun));
+        .map(|gun| {
+            let gun = gun.name();
             format!(
-                r#"{{"saved":{},"options":{{"assist":false,"story":false,"steady":false}},"kit":null}}"#,
-                file.json().replace(r#""save":"""#, r#""save":"pad""#)
+                r#"{{"saved":{{"version":3,"alias":"Kestrel","save":"orbit","cleared":true,"starter":"{gun}",
+                "armory":{{"foundry":"{gun}","variant":0,"sight":0}},"intro":{{"seed":1,"vessel":"Iron Vow","livery":0,
+                "commander":true,"rack":0,"ordnance":{{"strafe":1,"beam":1,"walking":1,"railcannon":1}},
+                "brought":["strafe","beam","walking","railcannon"]}}}},
+                "options":{{"assist":false,"story":false,"steady":false}},"kit":null}}"#
             )
         })
         .collect();
@@ -107,8 +111,12 @@ impl Hands {
         }
         self.yaw += (self.draw.draw() - 0.5) * 0.1;
         let acts = [Command::Jump, Command::Reload, Command::Frag, Command::Quick, Command::Follow];
-        let act = acts.get((self.draw.draw() * 300.) as usize).copied().map(Act::Command);
-        Input { held: self.held, look: Some((self.yaw, 0.)), acts: act.into_iter().collect() }
+        let mut drawn = || (self.draw.draw() * 300.) as usize;
+        let act = acts.get(drawn()).copied().map(Act::Command);
+        // A piece is held up for a tick and thrown on the next that throws.
+        let call = (drawn() == 0).then(|| [Act::Call { piece: CALLED[drawn() % 4] }, Act::Command(Command::Ordnance)]);
+        let acts = act.into_iter().chain(call.into_iter().flatten()).collect();
+        Input { held: self.held, look: Some((self.yaw, 0.)), acts }
     }
 }
 
@@ -234,8 +242,13 @@ fn replay(
     (said, was)
 }
 
+/// How many sounds and strikes of the names that begin so.
 fn count(events: &[Event], name: &str) -> f64 {
-    events.iter().filter(|event| matches!(event, Event::Fx { name: said, .. } if *said == name)).count() as f64
+    let is = |event: &&Event| match event {
+        Event::Fx { name: said, .. } | Event::Ordnance { what: said, .. } => said.starts_with(name),
+        _ => false,
+    };
+    events.iter().filter(is).count() as f64
 }
 
 /// Every page's run is the room's own as far as it was told of it, and nothing was heard twice or missed, but for
@@ -247,8 +260,9 @@ fn holds(played: &mut Played, slip: f64) {
     }
     for (seat, heard) in played.heard.iter().enumerate() {
         let said = &played.said[seat];
-        for name in ["shot", "reload", "jump", "step", "gunfire"] {
+        for name in ["fire", "reload", "step", "frag", "beacon", "shell", "beamOn", "slug"] {
             let (heard, said) = (count(heard, name), count(said, name));
+            assert!(said > 0. || !["fire", "step", "beacon"].contains(&name), "nobody was heard to {name}");
             assert!((heard - said).abs() <= said * slip + 2., "seat {seat} heard {heard} of {said} {name}");
         }
     }

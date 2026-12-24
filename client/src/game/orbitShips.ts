@@ -1,6 +1,6 @@
 // The other players' vessels in the deck's windows, and over a mission: each in formation ahead of the player's, or
-// round the sky the squad came down from, coming in from afar as its player arrives and gone the way it came as they
-// leave, under its commander's name.
+// round the sky from the one the squad came down from, coming in from afar as its player arrives and gone the way it
+// came as they leave, under its commander's name.
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
@@ -47,26 +47,23 @@ export function formation(ahead: number): Pick<Neighbour, 'at' | 'heading'> {
 }
 
 /** Where the vessel `ahead` places after the squad's own hangs over a mission, from the eye, as they landed facing
- *  `facing`: all round, over most ground and under the top of a level view, the farther the later. The squad's own, 0,
- *  is the largest, in view as they land. They go round the planet the same way, so each shows its side, and none is
- *  before another. */
+ *  `facing`: all round, over most ground and under the top of a level view, the farther the later. They go round the
+ *  planet the same way, so each shows its side, and none is before another, nor before the squad's own, which hangs
+ *  high over them all (`ordnance/sky.ts`), where its strikes come from. */
 export function overhead(ahead: number, facing: number): Pick<Neighbour, 'at' | 'heading'> {
-  const round = facing + (ahead ? part(ahead, 0.6913, 0.13) * 2 * Math.PI : 0.36);
-  const up = ahead ? 0.22 + part(ahead, 0.8921, 0) * 0.56 : 0.36;
-  const far = ahead ? 84 + ahead * 2.6 : 54;
+  const round = facing + part(ahead, 0.6913, 0.13) * 2 * Math.PI;
+  const up = 0.22 + part(ahead, 0.8921, 0) * 0.56;
+  const far = 84 + ahead * 2.6;
   return {
     at: [Math.sin(round) * Math.cos(up) * far, Math.sin(up) * far, -Math.cos(round) * Math.cos(up) * far],
     heading: round + Math.PI / 2 - 0.3 + part(ahead, 0.4142, 0) * 0.5,
   };
 }
 
-/** The mission the player is on: what draws it, the way they faced as they landed, the vessel they left and their own
- *  level. */
+/** The mission the player is on: what draws it, and the way they faced as they landed. */
 export interface Below {
   readonly pen: Pick<FieldG, 'overhead'>;
   readonly facing: number;
-  readonly ship: Pick<Neighbour, 'vessel' | 'livery' | 'modules' | 'pledge'>;
-  readonly level: number;
 }
 
 /** A vessel in the sky: how much of its flight in it has made, 1 once in place, and whether it is leaving. */
@@ -84,8 +81,6 @@ export class OrbitShips {
   private own: number | null = null;
   private drawnAt = 0;
   private hung: readonly Neighbour[] = [];
-  /** The player's own level, over a mission. */
-  private level = 1;
   /** Those the last picture showed, by id. */
   private seen: ReadonlySet<string> = new Set();
   private readonly plates = new CommanderPlates();
@@ -109,7 +104,7 @@ export class OrbitShips {
       each.arrived = steady ? Number(!each.leaving) : Math.min(1, each.arrived + (each.leaving ? -flown : flown));
       if (each.arrived <= 0 && each.leaving) this.flying.delete(place);
     }
-    const hang = (place: number, ship: Omit<OrbitShip, 'place' | 'crew'>, arrived: number): Neighbour => {
+    this.hung = [...this.flying].map(([place, { ship, arrived }]): Neighbour => {
       const ahead = (place - (this.own ?? 0) + ORBIT_PLACES) % ORBIT_PLACES;
       const { at, heading } = below ? overhead(ahead, below.facing) : formation(ahead);
       const drift = below ? Math.hypot(...at) * 0.012 : DRIFT;
@@ -118,16 +113,9 @@ export class OrbitShips {
       const drifted: Point = [x + (steady ? 0 : Math.cos(turn) * drift), y + Math.sin(turn) * drift, z];
       const { name: vessel, livery, modules, pledge } = ship;
       return { id: (below ? SKY : SHIP) + ahead, at: drifted, heading, vessel, livery, modules, pledge };
-    };
-    this.hung = [...this.flying].map(([place, { ship, arrived }]) => hang(place, ship, arrived));
-    if (!below) {
-      this.seen = Keel.around(this.hung);
-      return;
-    }
-    const { vessel: name, ...fit } = below.ship;
-    this.level = below.level;
-    this.hung = [hang(this.own ?? 0, { name, ...fit }, 1), ...this.hung];
-    below.pen.overhead(Keel.aloft(this.hung));
+    });
+    if (below) below.pen.overhead(Keel.overhead(this.hung));
+    else this.seen = Keel.around(this.hung);
   }
 
   /** Has the sky hold those the accounts last told of: at once where it held none of them before. */
@@ -179,13 +167,13 @@ export class OrbitShips {
     const off = ({ at }: Neighbour) => Math.acos(dot([...at], view.front) / Math.hypot(...at));
     const [nearest] = [...this.hung].sort((one, other) => off(one) - off(other));
     const people: CommanderPresence[] = [];
-    if (nearest && off(nearest) < LOOKED_AT && skyClear(field, camera, nearest.at)) {
+    const ship = nearest && this.shipOf(nearest.id);
+    if (ship && off(nearest) < LOOKED_AT && skyClear(field, camera, nearest.at)) {
       const { id, at, vessel } = nearest;
-      const { crew } = this.shipOf(id) ?? {},
-        [title, near] = [vesselName({ vessel }), 12 / Math.hypot(...at)];
+      const near = 12 / Math.hypot(...at);
       people.push({
-        ...{ id, name: crew?.map((each) => each.name).join(', ') ?? title, title: crew ? title : 'YOUR VESSEL' },
-        level: crew?.[0]?.level ?? this.level,
+        ...{ id, name: ship.crew.map((each) => each.name).join(', '), title: vesselName({ vessel }) },
+        level: ship.crew[0]!.level,
         ...{ x: camera.x + at[0] * near, y: camera.y + (at[1] + OVER) * near, z: camera.z + at[2] * near },
       });
     }
@@ -193,7 +181,7 @@ export class OrbitShips {
     this.plates.draw(ctx, screen.width, screen.height, view, [], people, '', time, { safe: screen.safe, touch });
   }
 
-  /** The other player's vessel drawn as `id`, and none for the player's own. */
+  /** The other player's vessel drawn as `id`. */
   private shipOf(id: string): OrbitShip | undefined {
     return this.flying.get((Number(id.split('-')[1]) + (this.own ?? 0)) % ORBIT_PLACES)?.ship;
   }

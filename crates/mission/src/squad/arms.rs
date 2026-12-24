@@ -37,7 +37,7 @@ pub(super) struct Shot {
 
 /// The middle of an enemy, where they aim.
 fn chest(foe: &Enemy) -> [f64; 3] {
-    [foe.x, foe.lift + foe.size() * if foe.kind == Kind::Nest { 0.45 } else { 0.6 }, foe.z]
+    [foe.x, foe.lift + foe.ordeal.up() + foe.size() * if foe.kind == Kind::Nest { 0.45 } else { 0.6 }, foe.z]
 }
 
 /// Whether it comes for the squad, or for what they hold, of its own accord.
@@ -204,7 +204,7 @@ impl Run {
     fn flies(&self, from: [f64; 3], by: [f64; 3]) -> ([f64; 3], bool) {
         let dir: [f64; 3] = core::array::from_fn(|i| by[i] - from[i]);
         let most = 60. / max(0.01, hypot(&dir));
-        let ground = self.land.as_ref().map_or(most, |land| self.land_range(land, from, dir, crate::land::FAR));
+        let ground = self.land.as_ref().map_or(most, |land| self.land_range(land, from, dir));
         let end = min(ground, self.wall_hit(from, dir, min(ground, most)).unwrap_or(most));
         (core::array::from_fn(|i| from[i] + dir[i] * min(end, most)), end < most)
     }

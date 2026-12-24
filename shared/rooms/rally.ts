@@ -72,11 +72,19 @@ export interface Soldier {
   readonly field: FieldRecord | null;
 }
 
+/** A piece of ordnance a commander brings, by its name in their file, and the rank their vessel has it at. */
+export interface Piece {
+  readonly id: string;
+  readonly rank: number;
+}
+
 /** What a page says at the pads and on the mission, as it changes and once a second. */
 export interface Say {
   readonly ready: boolean;
   /** Who stands on this commander's pads, the one they go down as first. */
   readonly squad: readonly Soldier[];
+  /** The four pieces they bring, in the order they call them; none for what a vessel is issued. */
+  readonly brought: readonly Piece[];
   /** The mission they would go on, which the room heeds from whoever leads. */
   readonly flight: Flight | null;
   /** They have paused, which stops a mission only they are on. */
@@ -209,7 +217,13 @@ function flightOf(value: unknown): Flight | null {
   return { at, kind: kind as MissionKind, level, drop: spotOf(drop) };
 }
 
-/** A page's word as the room heeds it, or null for bytes that are none. */
+function pieceOf(value: unknown): Piece | undefined {
+  if (!crewRow(value)) return undefined;
+  const { id, rank } = value;
+  return crewLabel(id) && whole(rank, 9) ? { id, rank } : undefined;
+}
+
+/** A page's word as the room heeds it, or null for bytes that are none. The rules hold the pieces to their own. */
 export function sayOf(json: string): Say | null {
   let said: unknown;
   try {
@@ -220,6 +234,9 @@ export function sayOf(json: string): Say | null {
   if (!crewRow(said) || !Array.isArray(said['squad']) || said['squad'].length > PADS) return null;
   const squad = said['squad'].map(soldierOf);
   if (squad.includes(undefined)) return null;
+  if (!Array.isArray(said['brought']) || ![0, 4].includes(said['brought'].length)) return null;
+  const brought = said['brought'].map(pieceOf);
+  if (brought.includes(undefined)) return null;
   const { down } = said;
   let landed: Say['down'] = null;
   if (crewRow(down)) {
@@ -229,7 +246,8 @@ export function sayOf(json: string): Say | null {
   }
   return {
     ...{ ready: said['ready'] === true, holds: said['holds'] === true },
-    ...{ squad: squad as Soldier[], flight: flightOf(said['flight']), down: landed },
+    ...{ squad: squad as Soldier[], brought: brought as Piece[] },
+    ...{ flight: flightOf(said['flight']), down: landed },
   };
 }
 

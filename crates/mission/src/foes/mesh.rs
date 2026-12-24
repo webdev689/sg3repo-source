@@ -175,11 +175,12 @@ fn dirty_pits(pits: &mut Vec<Pit>, now: &[Pit], stream: &mut Stream) {
     for (before, after) in [(&pits[..], now), (now, &pits[..])] {
         for (index, pit) in before.iter().enumerate() {
             if after.get(index) != Some(pit) {
+                let reach = pit.reach();
                 stream.dirty(Bounds {
-                    min_x: pit.x - pit.radius,
-                    min_y: pit.z - pit.radius,
-                    max_x: pit.x + pit.radius,
-                    max_y: pit.z + pit.radius,
+                    min_x: pit.x - reach,
+                    min_y: pit.z - reach,
+                    max_x: pit.x + reach,
+                    max_y: pit.z + reach,
                 });
             }
         }

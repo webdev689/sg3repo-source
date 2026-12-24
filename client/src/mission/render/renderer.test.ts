@@ -1,145 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Camera, G } from './g.ts';
 import { renderer } from './renderer.ts';
-import { AT, FRAME_FLOATS, WORLD_SHADER } from './shader.ts';
-
-/** A buffer, texture or pipeline the fake GPU made, and what was done with it. */
-interface Buffer {
-  readonly size: number;
-  readonly data: Float32Array;
-  destroyed: boolean;
-}
-interface Texture {
-  readonly width: number;
-  readonly height: number;
-  readonly mipLevelCount: number;
-  destroyed: boolean;
-}
-interface Pipeline {
-  readonly desc: GPURenderPipelineDescriptor;
-  readonly mode: number;
-}
-/** One thing a pass was asked to do. */
-type Step =
-  | { readonly pipeline: number }
-  | { readonly group: number; readonly picture: unknown }
-  | { readonly vertices: Buffer }
-  | { readonly poses: Buffer }
-  | { readonly instances: number; readonly start: number; readonly count: number }
-  | { readonly draw: number; readonly first: number };
-
-/** A GPU that records what is asked of it: pipelines, buffers and their contents, textures, uploads, each frame pass's
- *  steps, the level each smaller-copy pass draws, samplers, and what each submit sent, in order. A bind group keeps
- *  the picture its texture last showed. */
-function recordingDevice() {
-  const pipelines: Pipeline[] = [],
-    buffers: Buffer[] = [],
-    textures: Texture[] = [],
-    writes: [Buffer, number][] = [],
-    uploads: [unknown, Texture][] = [],
-    passes: Step[][] = [],
-    drawnInto: GPURenderPassColorAttachment[] = [],
-    copies: [Texture, number][] = [],
-    samplers: GPUSamplerDescriptor[] = [],
-    submitted: string[][] = [];
-  let encoders = 0;
-  const shows = new Map<Texture, unknown>();
-  const device = {
-    createShaderModule: () => ({}),
-    createBindGroupLayout: () => ({}),
-    createPipelineLayout: () => ({}),
-    createRenderPipelineAsync: (desc: GPURenderPipelineDescriptor) => {
-      const pipeline = { desc, mode: Number(desc.fragment?.constants?.['mode']), getBindGroupLayout: () => ({}) };
-      pipelines.push(pipeline);
-      return Promise.resolve(pipeline);
-    },
-    createBuffer: ({ size }: { size: number }) => {
-      const buffer = { size, data: new Float32Array(size / 4), destroyed: false, destroy: () => undefined };
-      buffer.destroy = () => void (buffer.destroyed = true);
-      buffers.push(buffer);
-      return buffer;
-    },
-    createTexture: ({ size, mipLevelCount = 1 }: { size: [number, number]; mipLevelCount?: number }) => {
-      const texture = {
-        width: size[0],
-        height: size[1],
-        depthOrArrayLayers: 1,
-        mipLevelCount,
-        destroyed: false,
-        destroy: () => undefined,
-      };
-      texture.destroy = () => void (texture.destroyed = true);
-      textures.push(texture);
-      return Object.assign(texture, {
-        createView: (view?: GPUTextureViewDescriptor) => ({ texture, level: view?.baseMipLevel ?? 0 }),
-      });
-    },
-    createSampler: (desc: GPUSamplerDescriptor = {}) => (samplers.push(desc), desc),
-    createBindGroup: ({ entries }: { entries: { resource: unknown }[] }) => ({ entries }),
-    queue: {
-      writeBuffer: (buffer: Buffer, offset: number, data: Float32Array, from = 0, count = data.length - from) => {
-        buffer.data.set(data.subarray(from, from + count), offset / 4);
-        writes.push([buffer, count]);
-      },
-      copyExternalImageToTexture: (from: { source: unknown }, to: { texture: Texture }) => {
-        uploads.push([from.source, to.texture]);
-        shows.set(to.texture, from.source);
-      },
-      submit: (sent: { name: string }[]) => void submitted.push(sent.map(({ name }) => name)),
-    },
-    createCommandEncoder: () => ({
-      name: 'encoder ' + encoders++,
-      beginRenderPass: (desc: GPURenderPassDescriptor) => {
-        const steps: Step[] = [];
-        // The frame's pass has depth; a smaller copy's draws into one level of a picture's texture.
-        if (desc.depthStencilAttachment) {
-          passes.push(steps);
-          drawnInto.push([...desc.colorAttachments][0]!);
-        } else {
-          const { texture, level } = [...desc.colorAttachments][0]?.view as unknown as {
-            texture: Texture;
-            level: number;
-          };
-          copies.push([texture, level]);
-        }
-        return {
-          setPipeline: (pipeline: Pipeline) => steps.push({ pipeline: pipeline.mode }),
-          setBindGroup: (group: number, bound: { entries?: { resource: { texture?: Texture } }[] }) => {
-            const texture = bound.entries?.[0]?.resource.texture;
-            if (group === 1) steps.push({ group, picture: texture ? shows.get(texture) : undefined });
-          },
-          setVertexBuffer: (slot: number, vertices: Buffer) =>
-            steps.push(slot === 1 ? { poses: vertices } : { vertices }),
-          draw: (count: number, instances = 1, first = 0, start?: number) =>
-            steps.push(start === undefined ? { draw: count, first } : { count, instances, start }),
-          end: () => undefined,
-        };
-      },
-      finish() {
-        return { name: this.name };
-      },
-    }),
-  };
-  const gpu = device as unknown as GPUDevice;
-  return { device: gpu, pipelines, buffers, textures, uploads, writes, passes, drawnInto, copies, samplers, submitted };
-}
-
-/** The screen the world is drawn into. */
-const screen = { width: 768, height: 432, format: 'bgra8unorm', createView: () => 'screen' } as unknown as GPUTexture;
-
-/** A picture of `width` by `height`. */
-const picture = (name: string, width = 4, height = 4) => ({ name, width, height }) as unknown as OffscreenCanvas;
-
-const CAM: Camera = { x: 0, y: 1.6, z: -5, yaw: 0, pitch: 0, fov: 1.04 };
-
-async function made() {
-  const gpu = recordingDevice();
-  const g: G = await renderer(gpu.device, () => screen);
-  // The uniform buffer is the first buffer made.
-  const frame = () => gpu.buffers[0]?.data ?? new Float32Array(0);
-  return { ...gpu, g, frame };
-}
+import { AT, FRAME_FLOATS } from './frameUniform.ts';
+import { frameOf, recordingDevice, screen, picture, CAM, made, type Buffer, type Step } from './rendererForTests.ts';
+import { WORLD_SHADER } from './shader.ts';
 
 test('the sky skips depth, shapes, sprites and models write it, glow adds without writes', async () => {
   const { pipelines } = await made();
@@ -192,38 +56,6 @@ test("edges are smoothed: every colour pipeline takes four samples a pixel, whic
   assert.equal(drawnInto[0]?.resolveTarget, 'screen');
   assert.notEqual(drawnInto[0]?.view, 'screen');
   assert.equal(drawnInto[0]?.storeOp, 'discard');
-});
-
-test('a scope draws the world into a picture of its own, then once across the screen; no scope costs nothing', async () => {
-  const gpu = recordingDevice();
-  let view = screen;
-  const g = await renderer(gpu.device, () => view);
-  const paint = (glass?: Camera['glass']) => {
-    g.begin({ ...CAM, ...(glass && { glass }) }, false);
-    g.end();
-    return gpu.drawnInto.at(-1)!.resolveTarget as unknown as string | { texture: Texture };
-  };
-  assert.equal(paint(), 'screen');
-  // The bodies' shadow map, the frame's two and the blank one.
-  assert.deepEqual([gpu.textures.length, gpu.buffers.length, gpu.copies.length], [4, 1, 0]);
-  const scoped = paint([188, 188, 188, 14]);
-  assert.ok(typeof scoped === 'object');
-  const { texture } = scoped;
-  assert.deepEqual([texture.width, texture.height], [768, 432]);
-  // Its three smaller copies, then the screen.
-  assert.deepEqual(gpu.copies, [
-    [texture, 1],
-    [texture, 2],
-    [texture, 3],
-    [undefined, undefined],
-  ]);
-  assert.deepEqual([...gpu.buffers.at(-1)!.data], [188, 188, 188, 14]);
-  assert.deepEqual(paint([188, 188, 188, 7]), scoped, 'one picture for every frame of the aim');
-  view = { ...screen, width: 1032 };
-  const wide = paint([188, 188, 188, 14]);
-  assert.ok(texture.destroyed);
-  assert.equal(typeof wide === 'object' && wide.texture.width, 1032);
-  assert.equal(paint(), 'screen');
 });
 
 test('poses from cached and moving models share one upload, one mesh draw per part, and one atlas', async () => {
@@ -478,7 +310,7 @@ test('each frame is drawn at the size its target has as it begins, the projectio
   const gpu = recordingDevice();
   let target = screen;
   const g = await renderer(gpu.device, () => target);
-  const at = (field: keyof typeof AT) => gpu.buffers[0]?.data[AT[field]] ?? NaN;
+  const at = (field: keyof typeof AT) => frameOf(gpu)?.data[AT[field]] ?? NaN;
   g.begin(CAM, true);
   g.end();
   assert.deepEqual([at('zoomX'), at('zoomY'), at('height')], [1, 1, 432], 'the reference at 16∶9');
@@ -702,7 +534,7 @@ test('the field light window stays fixed through head turns and selects distinct
   assert.equal(seen.length, 2);
   assert.equal(cast[0], seen[0]);
   assert.notEqual(cast[1], seen[1]);
-  const centre = () => gpu.buffers[0]!.data[AT.sunX]!;
+  const centre = () => frameOf(gpu)!.data[AT.sunX]!;
   const x = centre();
   assert.equal(paint(0.01, Math.PI).length, 1);
   assert.equal(centre(), x);

@@ -8,7 +8,7 @@ import { Raum } from '../field/raum.ts';
 import { Hostiles as Lattice } from '../hostiles/hostiles.ts';
 import { type Camera as KeelCamera, Keel as Yard } from '../keel/keel.ts';
 import type { Camera } from '../render/g.ts';
-import type { Gun, Kind } from '../run.ts';
+import type { Gun, Kind, Profile } from '../run.ts';
 import { Wreck } from '../wreck/wreck.ts';
 import { aboard, bridge, profile, saved } from './frame.ts';
 
@@ -30,4 +30,5 @@ export const Keel = {
   // A resumed soldier has a zero placeholder until the player commissions a ship.
   cross: (t: number) => Yard.cross(t, bridge, saved?.intro?.vessel === '' ? undefined : (saved ?? undefined)),
   ship: (t: number, commission = false) => Yard.ship(t, bridge, profile, commission),
+  aloft: (home: Profile) => Yard.aloft(home),
 };

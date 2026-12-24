@@ -70,7 +70,7 @@ many it has. A Company of several factions has all of theirs (`perks.ts`, `suppl
 | Spore | One more shared revive |
 | Ocean | One more Medpatch each |
 | Cinder | One more frag each |
-| Storm | One more orbital strike each |
+| Storm | One more call each of every strike that runs out |
 | Frost | Orbital support is ready 10% sooner |
 | Desert | The way out arrives 20% sooner |
 | Crystal | The codex shows enemies to 90 m rather than 60 |

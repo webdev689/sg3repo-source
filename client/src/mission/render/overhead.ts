@@ -4,7 +4,7 @@ import { SAMPLES } from '../../gpu/surface.ts';
 import { BUFFER_USAGE } from '../../gpu/usage.ts';
 import type { Overhead } from './g.ts';
 
-/** The most a mission's sky holds: an orbit's vessels, the squad's own among them. */
+/** The most a mission's sky holds: an orbit's vessels. */
 const most = 64;
 /** The middle of a picture from the eye, and half its width. */
 const place: GPUVertexBufferLayout = {

@@ -1,5 +1,5 @@
 {
-  "about": "The game's sounds searched on Freesound for the owner to pick, by tools/freesound/candidates.ts: each cue's words and how long it may run, with the sound the game plays now offered first where it came from Freesound. A pick goes in `picked` (a list for variations), `keep` keeps the game's own, `skip` passes over sounds heard, `cut` takes [start, seconds] of a pick, `mono` makes it one channel, `gain` turns it up or down in dB to the loudness of the sound it replaces, and `loop` crossfades a loop's end into its start over that many seconds. The music is not searched.",
+  "about": "The game's sounds searched on Freesound for the owner to pick, by tools/freesound/candidates.ts: each cue's words and how long it may run, with the sound the game plays now offered first where it came from Freesound. A pick goes in `picked` (a list for variations), `keep` keeps the game's own, `skip` passes over sounds heard, `cut` takes [start, seconds] of a pick, `mono` makes it one channel, `gain` turns it up or down in dB to the loudness of the sound it replaces, and `loop` crossfades a loop's end into its start over that many seconds. A `mix` lays several picks down as one sound: each part `from` a second of it, `for` so many or `again` so many times over, through its `fx`, then all of them through the mix's own `fx`, in ffmpeg's words. The music is not searched.",
   "licences": ["CC0"],
   "cues": [
     {
@@ -2085,6 +2085,632 @@
       "mono": true,
       "gain": -6.8,
       "fade": 0.1
+    },
+    {
+      "id": "beam.charge",
+      "use": "The Tactical Beam's charge, higher and louder until it fires",
+      "mix": [
+        {
+          "picked": 886827,
+          "from": 0.1,
+          "fx": "atrim=0:1.95,loudnorm=I=-17:TP=-2,aresample=32000,asetnsamples=n=256,volume='0.25+0.75*pow(t/1.95,1.3)':eval=frame"
+        },
+        {
+          "picked": 520963,
+          "from": 0.35,
+          "fx": "atrim=0:1.6,loudnorm=I=-25:TP=-6,lowpass=f=3600,aresample=32000,asetnsamples=n=256,volume='pow(t/1.6,1.6)':eval=frame,adelay=350"
+        },
+        {
+          "picked": 883865,
+          "fx": "atrim=0:1.95,loudnorm=I=-20:TP=-3,aresample=32000,asetnsamples=n=256,volume='pow(t/1.95,2)':eval=frame"
+        }
+      ],
+      "fx": "amix=3:duration=longest:normalize=0,alimiter=limit=0.9,atrim=0:1.95,afade=t=in:d=0.08,afade=t=out:st=1.9:d=0.05"
+    },
+    {
+      "id": "beam.slam",
+      "use": "The beam strikes the ground",
+      "mix": [
+        {
+          "picked": 814049,
+          "fx": "loudnorm=I=-15:TP=-1.5"
+        },
+        {
+          "picked": 873707,
+          "fx": "loudnorm=I=-20:TP=-2,highpass=f=36"
+        },
+        {
+          "picked": 840628,
+          "from": 0.62,
+          "fx": "atrim=0:1.6,loudnorm=I=-17:TP=-2,lowpass=f=6000,aresample=32000,afade=t=out:st=0.7:d=0.9"
+        }
+      ],
+      "fx": "amix=3:duration=longest:normalize=0,alimiter=limit=0.93,atrim=0:3.4,afade=t=out:st=1.8:d=1.6"
+    },
+    {
+      "id": "beam.loop",
+      "use": "The beam, for as long as it burns",
+      "mix": [
+        {
+          "picked": 452768,
+          "from": 6,
+          "fx": "atrim=0:9.6,loudnorm=I=-23:TP=-4,highpass=f=48"
+        },
+        {
+          "picked": 650516,
+          "from": 1,
+          "fx": "atrim=0:9.6,loudnorm=I=-19:TP=-3,lowpass=f=3200"
+        },
+        {
+          "picked": 883865,
+          "again": 1,
+          "fx": "atrim=0:9.6,loudnorm=I=-20:TP=-3"
+        },
+        {
+          "picked": 398274,
+          "again": 3,
+          "fx": "atrim=0:9.6,loudnorm=I=-34:TP=-9,lowpass=f=6500"
+        }
+      ],
+      "fx": "amix=4:duration=shortest:normalize=0,alimiter=limit=0.9"
+    },
+    {
+      "id": "beam.burn",
+      "use": "The ground under the beam",
+      "mix": [
+        {
+          "picked": 146770,
+          "again": 2,
+          "fx": "atrim=0:9,loudnorm=I=-18:TP=-2"
+        },
+        {
+          "picked": 162417,
+          "again": 1,
+          "fx": "atrim=0:9,loudnorm=I=-23:TP=-4"
+        },
+        {
+          "picked": 873540,
+          "from": 4,
+          "fx": "atrim=0:9,loudnorm=I=-27:TP=-8,lowpass=f=7000"
+        }
+      ],
+      "fx": "amix=3:duration=shortest:normalize=0,alimiter=limit=0.9"
+    },
+    {
+      "id": "beam.stop",
+      "use": "The beam stops, the vessel winding down",
+      "mix": [
+        {
+          "picked": 883845,
+          "fx": "loudnorm=I=-18:TP=-2,highpass=f=45"
+        },
+        {
+          "picked": 881268,
+          "fx": "loudnorm=I=-21:TP=-4,lowpass=f=3500"
+        }
+      ],
+      "fx": "amix=2:duration=longest:normalize=0,alimiter=limit=0.9,atrim=0:3.6,afade=t=out:st=1.6:d=2"
+    },
+    {
+      "id": "beam.cool",
+      "use": "Glass cracking as the ground cools",
+      "mix": [
+        {
+          "picked": 348929,
+          "fx": "loudnorm=I=-24:TP=-6,lowpass=f=8000,asetrate=44100*0.8,aresample=32000,atrim=0:0.75,afade=t=out:st=0.4:d=0.35"
+        }
+      ]
+    },
+    {
+      "id": "beam.cool.2",
+      "use": "Glass cracking as the ground cools",
+      "mix": [
+        {
+          "picked": 855118,
+          "from": 2.95,
+          "fx": "atrim=0:0.6,loudnorm=I=-24:TP=-6,lowpass=f=8000,afade=t=in:d=0.02,afade=t=out:st=0.35:d=0.25,aresample=32000"
+        }
+      ]
+    },
+    {
+      "id": "beam.cool.3",
+      "use": "Glass cracking as the ground cools",
+      "mix": [
+        {
+          "picked": 855117,
+          "from": 5.2,
+          "fx": "atrim=0:0.6,loudnorm=I=-24:TP=-6,lowpass=f=8000,afade=t=in:d=0.02,afade=t=out:st=0.35:d=0.25,aresample=32000"
+        }
+      ]
+    },
+    {
+      "id": "vessel.gun",
+      "use": "The vessel fires a shell, high over the player",
+      "mix": [
+        {
+          "picked": 814049,
+          "fx": "atrim=0:2.4,loudnorm=I=-20:TP=-3,asetrate=44100*0.62,aresample=32000,lowpass=f=420,afade=t=in:d=0.03,afade=t=out:st=1.2:d=1.6"
+        },
+        {
+          "picked": 569903,
+          "fx": "loudnorm=I=-22:TP=-4,lowpass=f=300"
+        }
+      ],
+      "fx": "amix=2:duration=longest:normalize=0,alimiter=limit=0.9,atrim=0:3"
+    },
+    {
+      "id": "vessel.rail",
+      "use": "The Railcannon's slug, down in an instant",
+      "mix": [
+        {
+          "picked": 840628,
+          "from": 0.62,
+          "fx": "atrim=0:1.7,loudnorm=I=-15:TP=-1.5,lowpass=f=7000,aresample=32000,afade=t=out:st=0.7:d=1"
+        },
+        {
+          "picked": 152322,
+          "fx": "atrim=0:3,loudnorm=I=-18:TP=-2,lowpass=f=3500,aresample=32000,afade=t=out:st=1.4:d=1.6"
+        },
+        {
+          "picked": 873707,
+          "fx": "loudnorm=I=-19:TP=-2,highpass=f=36"
+        },
+        {
+          "picked": 543647,
+          "from": 1.0,
+          "fx": "loudnorm=I=-20:TP=-3"
+        }
+      ],
+      "fx": "amix=4:duration=longest:normalize=0,alimiter=limit=0.9,atrim=0:3.6,afade=t=out:st=2.4:d=1.2"
+    },
+    {
+      "id": "vessel.aim",
+      "use": "The Railcannon finding its mark",
+      "mix": [
+        {
+          "picked": 886827,
+          "from": 0.4,
+          "fx": "atrim=0:1.25,loudnorm=I=-18:TP=-3,aresample=32000,asetnsamples=n=256,volume='0.2+0.8*pow(t/1.25,1.4)':eval=frame"
+        },
+        {
+          "picked": 883522,
+          "fx": "atrim=0:1.25,loudnorm=I=-31:TP=-9,lowpass=f=2600"
+        }
+      ],
+      "fx": "amix=2:duration=shortest:normalize=0,alimiter=limit=0.9,afade=t=out:st=1.2:d=0.05"
+    },
+    {
+      "id": "fire.ground",
+      "use": "Fire on the ground",
+      "mix": [
+        {
+          "picked": 234548,
+          "from": 3,
+          "for": 8,
+          "fx": "loudnorm=I=-20:TP=-2"
+        },
+        {
+          "picked": 406090,
+          "from": 0.5,
+          "for": 8,
+          "fx": "loudnorm=I=-22:TP=-2"
+        }
+      ],
+      "fx": "amix=2:normalize=0,alimiter=limit=0.9"
+    },
+    {
+      "id": "fire.catch",
+      "use": "A creature catches fire",
+      "mix": [
+        {
+          "picked": 683179,
+          "fx": "loudnorm=I=-16:TP=-1.5,atrim=0:1.4,afade=t=out:st=0.7:d=0.7"
+        }
+      ]
+    },
+    {
+      "id": "fire.catch.2",
+      "use": "A creature catches fire",
+      "mix": [
+        {
+          "picked": 831929,
+          "fx": "loudnorm=I=-17:TP=-1.5"
+        }
+      ]
+    },
+    {
+      "id": "fire.catch.3",
+      "use": "A creature catches fire",
+      "mix": [
+        {
+          "picked": 178886,
+          "from": 0.3,
+          "fx": "loudnorm=I=-17:TP=-1.5,atrim=0:1.5,afade=t=out:st=0.8:d=0.7"
+        }
+      ]
+    },
+    {
+      "id": "flame.loop",
+      "use": "The Flamethrower's roar, for as long as it burns",
+      "mix": [
+        {
+          "picked": 563138,
+          "for": 7,
+          "fx": "loudnorm=I=-18:TP=-2"
+        },
+        {
+          "picked": 867029,
+          "for": 7,
+          "fx": "loudnorm=I=-21:TP=-2"
+        },
+        {
+          "picked": 453408,
+          "from": 12,
+          "for": 7,
+          "fx": "highpass=f=1400,loudnorm=I=-31:TP=-4"
+        }
+      ],
+      "fx": "amix=3:normalize=0,alimiter=limit=0.9"
+    },
+    {
+      "id": "flame.start",
+      "use": "The Flamethrower lights",
+      "mix": [
+        {
+          "picked": 459884,
+          "fx": "loudnorm=I=-15:TP=-1.5,atrim=0:1.35,afade=t=out:st=0.55:d=0.8"
+        }
+      ]
+    },
+    {
+      "id": "flame.stop",
+      "use": "It is let go",
+      "mix": [
+        {
+          "picked": 447941,
+          "from": 0.27,
+          "fx": "loudnorm=I=-16:TP=-2,afade=t=in:d=0.03,atrim=0:1.5,afade=t=out:st=0.7:d=0.8"
+        }
+      ]
+    },
+    {
+      "id": "flame.pilot",
+      "use": "Its pilot light, while it is held",
+      "mix": [
+        {
+          "picked": 453408,
+          "from": 20,
+          "for": 5,
+          "fx": "highpass=f=700,loudnorm=I=-24:TP=-4"
+        }
+      ]
+    },
+    {
+      "id": "flame.unlatch",
+      "use": "Its tank comes off",
+      "mix": [
+        {
+          "picked": 177851,
+          "fx": "loudnorm=I=-16:TP=-2"
+        },
+        {
+          "picked": 513304,
+          "fx": "loudnorm=I=-19:TP=-3,aresample=32000,adelay=90"
+        }
+      ],
+      "fx": "amix=2:duration=longest:normalize=0"
+    },
+    {
+      "id": "flame.latch",
+      "use": "Its new tank goes home, and the valve opens",
+      "mix": [
+        {
+          "picked": 488953,
+          "fx": "loudnorm=I=-17:TP=-2"
+        },
+        {
+          "picked": 391723,
+          "fx": "loudnorm=I=-19:TP=-3,aresample=32000,adelay=120"
+        },
+        {
+          "picked": 698386,
+          "fx": "loudnorm=I=-20:TP=-3,aresample=32000,adelay=430"
+        }
+      ],
+      "fx": "amix=3:duration=longest:normalize=0,atrim=0:1.3"
+    },
+    {
+      "id": "flame.empty",
+      "use": "Its tank runs dry",
+      "mix": [
+        {
+          "picked": 879625,
+          "fx": "loudnorm=I=-20:TP=-3,atrim=0:1,afade=t=out:st=0.2:d=0.8"
+        }
+      ]
+    },
+    {
+      "id": "flame.fill",
+      "use": "An Ordnance Pack fills its tank",
+      "mix": [
+        {
+          "picked": 386698,
+          "from": 0.45,
+          "fx": "loudnorm=I=-17:TP=-2"
+        },
+        {
+          "picked": 513304,
+          "fx": "loudnorm=I=-18:TP=-3,aresample=32000,adelay=380"
+        }
+      ],
+      "fx": "amix=2:duration=longest:normalize=0"
+    },
+    {
+      "id": "flame.sear",
+      "use": "Fire dies on wet ground",
+      "mix": [
+        {
+          "picked": 351406,
+          "from": 2.5,
+          "fx": "highpass=f=500,loudnorm=I=-20:TP=-3,atrim=0:1.6,afade=t=out:st=0.8:d=0.8"
+        }
+      ]
+    },
+    {
+      "id": "flame.sear.2",
+      "use": "Fire dies on wet ground",
+      "mix": [
+        {
+          "picked": 587177,
+          "from": 6,
+          "fx": "highpass=f=500,loudnorm=I=-20:TP=-3,atrim=0:1.4,afade=t=in:d=0.03,afade=t=out:st=0.6:d=0.8"
+        }
+      ]
+    },
+    {
+      "id": "ordnance.click",
+      "use": "An ordnance weapon with nothing left",
+      "mix": [
+        {
+          "picked": 177851,
+          "fx": "loudnorm=I=-20:TP=-3,atrim=0:0.25"
+        }
+      ]
+    },
+    {
+      "id": "ordnance.pack",
+      "use": "The Ordnance Pack goes on",
+      "mix": [
+        {
+          "picked": 744123,
+          "fx": "loudnorm=I=-17:TP=-2"
+        },
+        {
+          "picked": 386698,
+          "fx": "loudnorm=I=-19:TP=-3,aresample=32000,adelay=200"
+        }
+      ],
+      "fx": "amix=2:duration=longest:normalize=0,atrim=0:2.6"
+    },
+    {
+      "id": "lobber.fire",
+      "use": "The Lobber fires",
+      "mix": [
+        {
+          "picked": 162402,
+          "fx": "loudnorm=I=-17:TP=-2,lowpass=f=5200"
+        },
+        {
+          "picked": 163458,
+          "fx": "loudnorm=I=-15:TP=-1.5"
+        },
+        {
+          "picked": 520053,
+          "fx": "loudnorm=I=-18:TP=-2,lowpass=f=900,atrim=0:0.6,afade=t=out:st=0.2:d=0.4"
+        }
+      ],
+      "fx": "amix=3:duration=longest:normalize=0,alimiter=limit=0.92,apad=pad_dur=0.1"
+    },
+    {
+      "id": "lobber.turn",
+      "use": "Its drum turns to the next round",
+      "mix": [
+        {
+          "picked": 94130,
+          "fx": "loudnorm=I=-19:TP=-3"
+        },
+        {
+          "picked": 495238,
+          "fx": "atrim=0:0.12,loudnorm=I=-30:TP=-9,lowpass=f=6500,aresample=32000,adelay=215"
+        }
+      ],
+      "fx": "amix=2:duration=longest:normalize=0,atrim=0:0.45"
+    },
+    {
+      "id": "lobber.unlatch",
+      "use": "Its drum comes off",
+      "mix": [
+        {
+          "picked": 94129,
+          "fx": "loudnorm=I=-17:TP=-2"
+        },
+        {
+          "picked": 820157,
+          "for": 0.5,
+          "fx": "loudnorm=I=-20:TP=-3,lowpass=f=7000,aresample=32000,adelay=90"
+        }
+      ],
+      "fx": "amix=2:duration=longest:normalize=0"
+    },
+    {
+      "id": "lobber.latch",
+      "use": "Its new drum goes home",
+      "mix": [
+        {
+          "picked": 94118,
+          "fx": "loudnorm=I=-16:TP=-2"
+        },
+        {
+          "picked": 820157,
+          "from": 0.52,
+          "fx": "loudnorm=I=-18:TP=-3,lowpass=f=7000,aresample=32000,adelay=130"
+        },
+        {
+          "picked": 94129,
+          "fx": "loudnorm=I=-18:TP=-3,aresample=32000,adelay=430"
+        }
+      ],
+      "fx": "amix=3:duration=longest:normalize=0,atrim=0:1.2"
+    },
+    {
+      "id": "lobber.fill",
+      "use": "An Ordnance Pack fills its drum",
+      "mix": [
+        {
+          "picked": 94118,
+          "fx": "loudnorm=I=-19:TP=-3"
+        },
+        {
+          "picked": 94118,
+          "fx": "loudnorm=I=-19:TP=-3,asetrate=44100*1.06,aresample=32000,adelay=330"
+        },
+        {
+          "picked": 94118,
+          "fx": "loudnorm=I=-19:TP=-3,asetrate=44100*0.95,aresample=32000,adelay=650"
+        },
+        {
+          "picked": 820157,
+          "from": 0.52,
+          "fx": "loudnorm=I=-20:TP=-3,lowpass=f=7000,aresample=32000,adelay=930"
+        }
+      ],
+      "fx": "amix=4:duration=longest:normalize=0,atrim=0:1.4"
+    },
+    {
+      "id": "lobber.bounce",
+      "use": "Its grenade knocks on something hard",
+      "mix": [
+        {
+          "picked": 329906,
+          "fx": "loudnorm=I=-17:TP=-2,atrim=0:0.7"
+        }
+      ]
+    },
+    {
+      "id": "lobber.bounce.2",
+      "use": "Its grenade knocks on something hard",
+      "mix": [
+        {
+          "picked": 79691,
+          "from": 0.96,
+          "fx": "atrim=0:0.8,loudnorm=I=-18:TP=-2,lowpass=f=4200,afade=t=out:st=0.3:d=0.5"
+        }
+      ]
+    },
+    {
+      "id": "lobber.bounce.3",
+      "use": "Its grenade knocks on something hard",
+      "mix": [
+        {
+          "picked": 867500,
+          "fx": "loudnorm=I=-17:TP=-2"
+        },
+        {
+          "picked": 259553,
+          "from": 0.4,
+          "fx": "atrim=0:0.4,loudnorm=I=-22:TP=-5,lowpass=f=4500"
+        }
+      ],
+      "fx": "amix=2:duration=longest:normalize=0"
+    },
+    {
+      "id": "lobber.thump",
+      "use": "Its grenade thumps into a body unarmed",
+      "mix": [
+        {
+          "picked": 434782,
+          "from": 0.15,
+          "fx": "loudnorm=I=-17:TP=-2,atrim=0:0.6,afade=t=out:st=0.3:d=0.3"
+        }
+      ]
+    },
+    {
+      "id": "lobber.case",
+      "use": "Its spent case on the ground",
+      "mix": [
+        {
+          "picked": 773860,
+          "fx": "loudnorm=I=-22:TP=-4,atrim=0:1"
+        }
+      ]
+    },
+    {
+      "id": "lobber.case.2",
+      "use": "Its spent case on the ground",
+      "mix": [
+        {
+          "picked": 523059,
+          "fx": "loudnorm=I=-21:TP=-4,atrim=0:1.1,afade=t=out:st=0.6:d=0.5"
+        }
+      ]
+    },
+    {
+      "id": "lobber.case.3",
+      "use": "Its spent case on the ground",
+      "mix": [
+        {
+          "picked": 436070,
+          "from": 1.56,
+          "fx": "loudnorm=I=-21:TP=-4,atrim=0:1.1,afade=t=out:st=0.6:d=0.5"
+        }
+      ]
+    },
+    {
+      "id": "lobber.burst",
+      "use": "Its grenade bursts",
+      "mix": [
+        {
+          "picked": 397691,
+          "fx": "loudnorm=I=-14:TP=-1.5"
+        },
+        {
+          "picked": 516914,
+          "from": 0.33,
+          "fx": "loudnorm=I=-19:TP=-2,lowpass=f=300"
+        }
+      ],
+      "fx": "amix=2:duration=longest:normalize=0,alimiter=limit=0.93,atrim=0:2.7,afade=t=out:st=1.5:d=1.2"
+    },
+    {
+      "id": "lobber.burst.2",
+      "use": "Its grenade bursts",
+      "mix": [
+        {
+          "picked": 388329,
+          "fx": "loudnorm=I=-14:TP=-1.5,asetrate=44100*0.94"
+        },
+        {
+          "picked": 563010,
+          "from": 1.5,
+          "fx": "loudnorm=I=-19:TP=-2,lowpass=f=300"
+        }
+      ],
+      "fx": "amix=2:duration=longest:normalize=0,alimiter=limit=0.93,atrim=0:2.7,afade=t=out:st=1.5:d=1.2"
+    },
+    {
+      "id": "lobber.burst.3",
+      "use": "Its grenade bursts",
+      "mix": [
+        {
+          "picked": 388329,
+          "fx": "atrim=0:1.8,afade=t=out:st=1.3:d=0.5,loudnorm=I=-14:TP=-1.5"
+        },
+        {
+          "picked": 232398,
+          "fx": "loudnorm=I=-18:TP=-2,lowpass=f=700"
+        }
+      ],
+      "fx": "amix=2:duration=longest:normalize=0,alimiter=limit=0.93,atrim=0:2.7,afade=t=out:st=1.5:d=1.2"
     }
   ]
 }

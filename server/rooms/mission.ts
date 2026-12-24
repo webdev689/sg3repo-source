@@ -124,7 +124,7 @@ interface Flown {
 const COUNTED_TRIES = 3;
 
 const EMPTY: Uint8Array = new Uint8Array();
-const NOTHING: Say = { ready: false, holds: false, squad: [], flight: null, down: null };
+const NOTHING: Say = { ready: false, holds: false, squad: [], brought: [], flight: null, down: null };
 
 /** Opens the pads of a Company with nobody at them. */
 export function openMissionDoor(parts: MissionRoom): RoomDoor {
@@ -218,7 +218,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     const options = (bits: number) => ({ assist: !!(bits & 1), story: !!(bits & 2), steady: !!(bits & 4) });
     const manifest = JSON.stringify({
       commanders: all.map((each, seat) => ({
-        ...{ saved: flownFile(each.file), options: options(each.options), kit: own[seat]!.gun },
+        ...{ saved: flownFile(each.file, each.say.brought), options: options(each.options), kit: own[seat]!.gun },
       })),
       mates: mates.map(({ seat, gun }) => ({ owner: seat, kit: gun })),
       soldiers: [...own, ...mates].map(({ field }) => field),

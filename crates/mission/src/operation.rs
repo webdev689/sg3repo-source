@@ -22,6 +22,8 @@ pub(crate) const STACK: u32 = 3;
 const LIES: f64 = 45.;
 const SINKS: f64 = 2.;
 const BODIES: usize = 40;
+/// How long what is left of one burnt black or torn apart lies.
+const ASH: f64 = 7.;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Operation {
@@ -156,8 +158,10 @@ pub(crate) fn write_moment(out: &mut Writer<'_>, key: &str, at: Option<f64>) {
 
 /// The dead of a side: the longest there sink as soon as more than so many lie.
 pub(crate) fn bury(side: &mut Vec<Enemy>) {
-    side.retain(|foe| foe.hp > 0. || foe.age < LIES);
-    let mut lying: Vec<_> = side.iter_mut().filter(|foe| foe.hp <= 0. && foe.age < LIES - SINKS).collect();
+    let burnt = |foe: &Enemy| foe.ordeal.char > 0.5 || foe.ordeal.gone.is_some();
+    side.retain(|foe| foe.hp > 0. || foe.age < if burnt(foe) { ASH } else { LIES });
+    let lies = |foe: &&mut Enemy| foe.hp <= 0. && foe.age < LIES - SINKS && !burnt(foe);
+    let mut lying: Vec<_> = side.iter_mut().filter(lies).collect();
     let over = lying.len().saturating_sub(BODIES);
     lying.sort_unstable_by(|one, other| other.age.total_cmp(&one.age));
     for foe in lying.into_iter().take(over) {
@@ -188,6 +192,7 @@ impl Run {
     pub(crate) fn equip(&mut self) {
         self.frags = self.supplies.frags();
         self.support.strikes += self.supplies.strikes();
+        self.support.calls.supplies = self.supplies;
         self.issue_patches();
         self.gun = self.profile.starter;
         if let Some(starter) = self.profile.starter {

@@ -61,7 +61,7 @@ impl Run {
             if !foe.dealt && foe.age >= super::CONTACT_CLOSE {
                 foe.dealt = true;
                 if gap < super::reach(bug) {
-                    hold.struck(self, foe.after, self.blow(foe, bug));
+                    hold.struck(self, foe.after, self.force(foe, bug));
                 }
             }
             if foe.age > super::RECOVER_CLOSE {

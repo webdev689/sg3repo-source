@@ -28,6 +28,8 @@ interface Exports {
 export interface SeenState {
   readonly t: number;
   readonly soldier: { readonly maxHp: number };
+  readonly brought: readonly { readonly id: string }[];
+  readonly works?: readonly { readonly slot: number; readonly anothers?: true }[];
   readonly p: { readonly x: number; readonly z: number; readonly hp: number };
   readonly squad: {
     readonly me: number;
@@ -55,7 +57,7 @@ export class CompanyPage {
   sent: FlownGround | undefined;
   /** The mission the page is on, once it has its ground. */
   flown: Exports | undefined;
-  private say: Say = { ready: false, holds: false, squad: [], flight: null, down: null };
+  private say: Say = { ready: false, holds: false, squad: [], brought: [], flight: null, down: null };
   private joined = false;
   private readonly host: RoomHost;
   private readonly ground: MakeGround;

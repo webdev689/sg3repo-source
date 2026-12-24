@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ScoreCommand } from '../platform/messages.ts';
-import type { HeldSound } from '../platform/soundSaid.ts';
+import type { HeldSound } from '../platform/strikeSounds.ts';
 import type { PursuitState, VehicleState } from '../rules/vehicles.ts';
 import type { FieldRun } from './menuState.ts';
 import { HeldTrack, motorOf } from './heldTrack.ts';

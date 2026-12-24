@@ -3,6 +3,7 @@ use super::super::tests::{POSTS, begun, change, conquest, deployed, land, orders
 use super::*;
 use crate::events::Held;
 use crate::extraction::Phase as Exit;
+use crate::ordnance::{ARTILLERY, BEAM, RAILCANNON, STRAFE};
 use crate::parts::HitKind;
 
 const USE: Held = Held { x: 0., z: 0., turn: 0., tilt: 0., sprint: false, aim: false, fire: false, interact: true };
@@ -329,6 +330,34 @@ fn a_rifle_a_frag_and_a_strike_wear_an_enemys_hull_and_never_their_own_sides() {
         let after = car(&run, id).hp;
         run.blast_hulls([hull.x, hull.y + 0.3, hull.z], 4.8, 130.);
         assert_eq!(car(&run, id).hp < after - 100., harmed, "a blast");
+    }
+}
+
+/// Calls a piece down at a place and holds the vehicle where it is until all of it is over.
+fn called(run: &mut Run, piece: u32, [x, z]: [f64; 2], seconds: f64) {
+    let still = run.vehicles[0];
+    run.begin_piece(piece, x, z, crate::ordnance::LOCK);
+    for _ in 0..(seconds * 60.) as u32 {
+        (run.vehicles[0].x, run.vehicles[0].z, run.vehicles[0].yaw) = (still.x, still.z, still.yaw);
+        quiet(run, 1. / 60., Held::default());
+    }
+}
+
+#[test]
+fn every_strike_harms_an_enemys_vehicle_and_never_their_own_sides() {
+    for (piece, off, least) in [(ARTILLERY, 0., 400.), (STRAFE, 6., 20.), (BEAM, 10., 300.), (RAILCANNON, 20., 680.)] {
+        for side in Side::BOTH {
+            let (mut run, id) = with(Frame::Meerkat, side, 40.);
+            let hull = car(&run, id);
+            called(&mut run, piece, [hull.x, hull.z + off], 13.);
+            let lost = hull.hp - run.vehicle(id).map_or(0., |car| car.hp);
+            if side == Side::Theirs {
+                assert!(lost >= least, "piece {piece} took {lost}");
+                assert!(run.works.strikes.iter().all(|strike| strike.age > 0.));
+            } else {
+                assert_eq!(lost, 0., "piece {piece} on their own");
+            }
+        }
     }
 }
 

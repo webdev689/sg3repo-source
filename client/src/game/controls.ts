@@ -182,6 +182,7 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
       shell.orders.release('key');
     } else {
       shell.pressed.delete(k);
+      shell.quick.loose(/^Digit\d$/.test(code) ? code.slice(-1) : k);
       if (k === 'q') shell.quick.release('key');
       if (k === 't') shell.orders.release('key');
     }
@@ -215,15 +216,20 @@ function pointer(shell: Shell, event: Pointer, view: View): void {
       if (event.type === 'touch') {
         shell.interaction.release(event.id);
         shell.touches.delete(event.id);
+        shell.quick.loose(event.id);
         return;
       }
-      if (event.button === 0) shell.held = false;
+      if (event.button === 0) {
+        shell.held = false;
+        shell.quick.loose('mouse');
+      }
       if (event.button === 2) shell.zoom = false;
       if (!shell.zoom && !shell.held) shell.cursor = null;
       return;
     case 'cancel':
       return shell.resetInput();
     case 'lost':
+      shell.quick.lose(event.id);
       shell.interaction.release(event.id);
       shell.touches.delete(event.id);
       return;
@@ -258,7 +264,13 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
       if (place !== null) return pick(shell, place);
       const orbital = orbitalHit(run, edge, x, y, shell.touchMode, shell.orbitalsOpen);
       if (orbital === 'tab') return shell.beginOrbitals('tab');
-      if (orbital !== null) return shell.quick.choose(run, orbital);
+      if (orbital !== null) {
+        const hold = shell.touchMode ? event.id : 'mouse';
+        // The finger or the mouse that chose goes on to aim.
+        if (run.brought && shell.touchMode) shell.touches.set(event.id, { k: 'turn', x, y, u: x, v: y });
+        else if (run.brought) shell.cursor = [event.x, event.y];
+        return shell.quick.choose(run, orbital, hold);
+      }
       // Resolve the strip as painted, even on the press that changes input modes.
       const mode = drawnTouch ? 'touch' : drawnPad ? 'pad' : 'keys';
       const strip = fieldStrip(run, run.profile, edge, mode, shell.orbitalsOpen);
@@ -416,6 +428,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       if (!b(12)) quick?.release('pad');
       if (tap(13)) openOrders(shell, 'pad');
       if (!b(13)) shell.orders.release('pad');
+      for (let i = 0; i < 4; i++) if (!b(i)) quick?.loose('pad' + i);
       if (tap(14) && !quick?.active) {
         shell.action('f');
         if (shell.route) {
@@ -433,7 +446,8 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       if (quick && (quick.active || b(12))) {
         if (run.blade?.drawn) input.aim = false;
         if (b(7)) shell.waitForTrigger = true;
-        for (let i = 0; i < 4; i++) if (tap(i)) quick.shortcut(run, i);
+        if (tap(6)) quick.reset();
+        for (let i = 0; i < 4; i++) if (tap(i)) quick.shortcut(run, i, 'pad' + i);
       } else {
         input.fire ||= b(7) && !shell.waitForTrigger;
         if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;

@@ -48,6 +48,8 @@ export class Refit {
         return this.shell.act({ module: { module: choice.module, level: choice.level } });
       case 'ordnance':
         return this.shell.act({ ordnance: { id: choice.id, rank: choice.rank } });
+      case 'bring':
+        return this.shell.act({ bring: { place: choice.place, id: choice.id } });
       case 'commission':
         if (validVesselName(choice.name) && validLivery(choice.livery))
           this.shell.act({ commission: { name: choice.name, livery: choice.livery } });

@@ -130,7 +130,7 @@ impl Run {
                 }
                 return None;
             }
-            let h = h + self.crater_depth(foe.x, foe.z) - foe.lift;
+            let h = h + self.crater_depth(foe.x, foe.z) - foe.lift - foe.ordeal.up();
             let bug = foe.kind == Kind::Skitter;
             let extra = if assist { 0.085 + min(16.0, dist) * 0.025 } else { 0.0 };
             let (wide, tall) = match foe.kind {

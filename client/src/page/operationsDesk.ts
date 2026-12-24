@@ -3,7 +3,7 @@
 import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
 import { localCrew } from '../../../shared/crew/starfarer.ts';
 import type { OperationsMenu, ShipWindow } from '../platform/operations.ts';
-import { ordnance, ordnanceIcon } from '../platform/ordnance.ts';
+import { ordnance, ordnanceIcon, rankOf } from '../platform/ordnance.ts';
 import { painter } from '../platform/portrait/painter.ts';
 import { LEVELS, levelsOf, modules, withLevel } from '../platform/vesselModules.ts';
 import { type CrewBook, crewSaid } from './crewBook.ts';
@@ -191,6 +191,15 @@ export class OperationsDesk {
     }
   }
 
+  /** Brings the piece picked to missions, in the place `button` stands for. */
+  private bring({ dataset }: HTMLElement): void {
+    const [place, { id, name }] = [Number(dataset['place']), this.piece()];
+    if (this.waits || this.menu.brought[place] === id || rankOf(this.piece(), this.menu.ordnance) < 1) return;
+    const has = (menu: OperationsMenu) => menu.brought[place] === id;
+    this.asked = { said: `${name} is brought in place ${place + 1}.`, at: performance.now(), done: has };
+    this.menus.choose({ kind: 'bring', place, id });
+  }
+
   /** Says `words` over the button, and in a line of the frame, as a screen reader may miss what comes with its line. */
   private say(words: string): void {
     for (const line of ['opSaid', 'opTold']) this.menus.part(line).textContent = words;
@@ -321,6 +330,8 @@ export class OperationsDesk {
       if (row?.matches('.opRow')) this.pick(row);
     });
     view.addEventListener('click', (event) => {
+      const place = (event.target as Element).closest<HTMLElement>('.opBring');
+      if (place) this.bring(place);
       const button = aimed(event);
       if (!button) return;
       if (button.id !== 'opBuy') {

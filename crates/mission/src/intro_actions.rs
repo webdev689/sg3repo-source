@@ -125,6 +125,18 @@ impl Run {
             }
             Act::Module { module, level } => self.buy_level(*module, *level),
             Act::Ordnance { ordnance, rank } => self.buy_rank(*ordnance, *rank),
+            Act::Bring { place, ordnance } => self.bring(*place, *ordnance),
+            Act::Call { piece }
+                if !self.paused
+                    && !self.dead
+                    && self.stage.play
+                    && !self.stage.mounted
+                    && !self.rescuing()
+                    && !self.fallen()
+                    && !self.kneels() =>
+            {
+                self.call_piece(*piece);
+            }
             Act::Look { look } if self.step == Step::Create => {
                 // Only appearance is editable. Ignore equipment keys from old clients too.
                 if look[..5].iter().zip(LOOK_OPTIONS).any(|(&part, (_, count))| part >= count) {

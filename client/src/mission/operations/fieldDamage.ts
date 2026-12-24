@@ -2,7 +2,8 @@
 // area's damage.
 import { basis, zoom } from '../render/geometry.ts';
 import type { G, Camera, Point, Colour } from '../render/g.ts';
-import { depthOf } from '../scene/fragments.ts';
+import { cutBounds, depthOf } from '../scene/fragments.ts';
+import type { Crater } from '../../rules/ordnance.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
 import { cityParts } from './cityParts.ts';
 import { siteFrame } from './siteKit.ts';
@@ -12,7 +13,7 @@ import { planTown, planYard, size, type Town } from './townPlan.ts';
 type Geometry = { id: string; x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
 export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay'; paint: Colour };
 type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
-export type Cut = { x: number; z: number; depth: number; radius: number };
+export type Cut = Crater;
 export type Snapshot = {
   contact?: { id: number; x: number; y: number; z: number };
   parts: readonly Changed[];
@@ -172,10 +173,15 @@ export class FieldWear {
     const n = this.region.radius / 64;
     for (const cut of this.craters) {
       const tile = (v: number) => Math.floor((v + this.region.radius) / 128);
-      for (let i = tile(cut.x - cut.radius); i <= tile(cut.x + cut.radius); i++)
-        for (let j = tile(cut.z - cut.radius); j <= tile(cut.z + cut.radius); j++) {
+      const [left, top, right, bottom] = cutBounds(cut);
+      for (let i = tile(left); i <= tile(right); i++)
+        for (let j = tile(top); j <= tile(bottom); j++) {
           const id = i + n * j;
-          this.tiles.set(id, this.tileKey(id) + '/' + cut.x + ',' + cut.z + ',' + cut.radius);
+          const furrow = cut.tx === undefined ? '' : ',' + cut.tx + ',' + cut.tz;
+          this.tiles.set(
+            id,
+            this.tileKey(id) + '/' + cut.x + ',' + cut.z + ',' + cut.radius + ',' + cut.depth + furrow,
+          );
         }
     }
     this.version++;

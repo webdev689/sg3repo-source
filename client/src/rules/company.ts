@@ -1,7 +1,8 @@
 // A page's run of a mission its Company shares: as far as the room has told it, and a moment ahead of that for the
 // player to see their own soldier do at once what they ask (`crates/company`'s `Page`).
 import type { FlownGround } from '../../../shared/rooms/rally.ts';
-import { loadModule, type MissionEvent, type MissionInput, type MissionState } from './mission.ts';
+import type { MissionInput } from './input.ts';
+import { loadModule, type MissionEvent, type MissionState } from './mission.ts';
 import { inputJson, missionWasm } from './missionWasm.ts';
 
 export interface SharedMission {

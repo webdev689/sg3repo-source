@@ -5,7 +5,8 @@ import { channelInto, hosted, settled } from '../../../shared/rooms/hostForTests
 import type { RoomHost } from '../../../shared/rooms/roomHost.ts';
 import { MISSION_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import type { Line } from '../platform/words.ts';
-import { type Mission, type MissionInput, type MissionOptions, missionFrom } from '../rules/mission.ts';
+import type { MissionInput } from '../rules/input.ts';
+import { type Mission, type MissionOptions, missionFrom } from '../rules/mission.ts';
 import type { Channel, Dial, Heard } from './channels.ts';
 import { UNHEARD_MOST } from './connection.ts';
 import { type MissionStart, openMissionLink } from './missionLink.ts';

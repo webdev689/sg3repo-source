@@ -4,7 +4,7 @@ import { spot, touchButtons } from '../mission/scene/touch.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { inMission, pauseContext } from '../platform/missionAccess.ts';
-import type { MissionAct } from '../rules/mission.ts';
+import type { MissionAct } from '../rules/input.ts';
 import { controls, hear } from './controls.ts';
 import { fileOf, key, LOOK, padOf, painted, pointer, PREFS, runAt, scene, shellAt, VIEW } from './shellForTests.ts';
 

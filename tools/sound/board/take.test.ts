@@ -79,7 +79,8 @@ test('a recording cut again is cut from its whole, where the game cut it from', 
   assert.deepEqual(old.cut, [0, 0.4]);
   assert.deepEqual(made.cut, [0.08, 0.16], 'at the pace the whole plays at, 0.8');
   assert.equal(made.gain, old.gain);
-  assert.ok(!cuesOf(taken.files.cues).some(({ id }) => id === 'landing.hard'));
+  const whole = cuesOf(taken.files.cues).some(({ id }) => id === 'landing.hard');
+  assert.ok(whole, 'and the whole stays, as a beacon’s thud still plays it');
 });
 
 test('an option of several takes brings each in by its own name, and the takes it had leave', () => {

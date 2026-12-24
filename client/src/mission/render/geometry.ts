@@ -190,6 +190,29 @@ export function sheet(a: number[], p: Point, q: Point, r: Point, s: Point, c: Rg
   v(a, s, c, 0, 1);
 }
 
+/** A sprite `size` across and up, standing at `foot`. The strip of it below `deck` lies at the depth where the eye's
+ *  ray meets the deck. `body` is the place among the strikes' own of what it went through, or 0: it travels in the
+ *  texture's coordinates, in twos. */
+export function billboard(a: number[], foot: Point, size: Rgb, eye: number, deck?: number, body = 0): void {
+  const [near, far] = [2 * body, 2 * body + 1];
+  const strip = (top: number, bottom: number, over: Rgb, under: Rgb) => {
+    v(a, foot, over, near, top);
+    v(a, foot, over, far, top);
+    v(a, foot, under, far, bottom);
+    v(a, foot, over, near, top);
+    v(a, foot, under, far, bottom);
+    v(a, foot, under, near, bottom);
+  };
+  strip(0, 1, size, size);
+  const [y, h] = [foot[1], Math.abs(size[1])];
+  if (deck === undefined || !(deck > y && deck < y + h && eye > deck)) return;
+  // The native camera sees the foremost claws below the billboard origin.
+  // Keep the original triangles to preserve every UV above the floor.
+  // Give the thin contact strip the depth of the ray/deck intersection.
+  // 1/t=(eyeY-worldY)/(eyeY-deck) is affine along Y. Same texture and draw.
+  strip(1 - (deck - y) / h, 1, size, [size[0], h, (eye - y) / (eye - deck)]);
+}
+
 const sub = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
 const cross = (p: Point, q: Point): Point => [
   p[1] * q[2] - p[2] * q[1],

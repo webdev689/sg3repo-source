@@ -2,6 +2,7 @@
 //! ordnance or its next rank. A module's levels open the ranks of its own kind of ordnance.
 
 use crate::json::{Value, Writer};
+use crate::ordnance::ISSUED;
 use crate::run::Run;
 
 /// The modules, in the order of their digits in a file: the bays, the drives and the bridge.
@@ -24,12 +25,18 @@ pub struct Ordnance {
     pub top: u32,
 }
 
-/// Every piece of ordnance the rules know, in the order of the wrist's slots.
-pub const ORDNANCE: [Ordnance; 4] = [
+/// Every piece of ordnance the rules know, in the order of the wrist's slots and then of `ordnance.rs`'s numbers.
+pub const ORDNANCE: [Ordnance; 10] = [
     Ordnance { id: "gatling", module: 0, issued: 1, top: 1 },
     Ordnance { id: "supply", module: 1, issued: 1, top: 4 },
     Ordnance { id: "strike", module: 2, issued: 1, top: 4 },
     Ordnance { id: "boost", module: 0, issued: 1, top: 1 },
+    Ordnance { id: "artillery", module: 2, issued: 0, top: 1 },
+    Ordnance { id: "strafe", module: 2, issued: 0, top: 1 },
+    Ordnance { id: "beam", module: 2, issued: 0, top: 1 },
+    Ordnance { id: "barrage", module: 2, issued: 0, top: 1 },
+    Ordnance { id: "walking", module: 2, issued: 0, top: 1 },
+    Ordnance { id: "railcannon", module: 2, issued: 0, top: 1 },
 ];
 /// The seconds between two calls of the supplies and of the strike, by rank from the first.
 pub const SUPPLY_WAIT: [f64; 4] = [18., 15., 12., 9.];
@@ -82,6 +89,25 @@ impl Refit {
         Some(refit)
     }
 
+    /// The four pieces a file says are brought to a mission: the issued ones unless it names four different ones the
+    /// vessel has.
+    pub(crate) fn read_brought(&self, file: Option<&Value>) -> [u32; 4] {
+        let mut brought = [0; 4];
+        let Some(Value::Array(ids)) = file.filter(|ids| matches!(ids, Value::Array(ids) if ids.len() == 4)) else {
+            return ISSUED;
+        };
+        for (place, id) in ids.iter().enumerate() {
+            let piece = ORDNANCE.iter().position(|ordnance| id.text() == Some(ordnance.id));
+            let Some(piece) = piece.filter(|&piece| self.ranks[piece] > 0) else { return ISSUED };
+            let piece = piece as u32 + 1;
+            if brought.contains(&piece) {
+                return ISSUED;
+            }
+            brought[place] = piece;
+        }
+        brought
+    }
+
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
         if self.levels != [0; MODULES] {
             out.whole("modules", self.modules());
@@ -121,6 +147,25 @@ impl Run {
         });
     }
 
+    /// Brings a piece of ordnance the vessel has to missions, in one of the four places. One brought already changes
+    /// places with it.
+    pub(crate) fn bring(&mut self, place: usize, ordnance: usize) {
+        if !self.serving() {
+            return;
+        }
+        let Some(intro) = &mut self.profile.intro else { return };
+        let piece = ordnance as u32 + 1;
+        if place >= intro.brought.len() || intro.refit.ranks[ordnance] == 0 || intro.brought[place] == piece {
+            return;
+        }
+        if let Some(other) = intro.brought.iter().position(|brought| *brought == piece) {
+            intro.brought[other] = intro.brought[place];
+        }
+        intro.brought[place] = piece;
+        self.sound("equip");
+        self.save();
+    }
+
     /// Fits what `choose` makes of the vessel in service, for the Alloy it answers, if the commander has banked it.
     fn buy(&mut self, sound: &'static str, choose: impl FnOnce(&mut Refit) -> Option<u32>) {
         if !self.serving() {
@@ -155,7 +200,7 @@ mod tests {
         let mut intro = crate::profile::Intro::new(1);
         for step in 0..4 {
             let rank = step as u32 + 1;
-            intro.refit.ranks = [1, rank, rank, 1];
+            intro.refit.ranks[1..3].copy_from_slice(&[rank, rank]);
             run.profile.intro = Some(intro.clone());
             run.start(crate::Step::Operation);
             assert_eq!(run.support.strikes, STRIKES[step]);

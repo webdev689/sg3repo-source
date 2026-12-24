@@ -8,7 +8,8 @@
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { INPUTS_MOST } from '../../../generated/messages/ts/rules.ts';
 import type { Line } from '../platform/words.ts';
-import type { MissionInput, MissionOptions } from '../rules/mission.ts';
+import type { MissionInput } from '../rules/input.ts';
+import type { MissionOptions } from '../rules/mission.ts';
 import type { Dial } from './channels.ts';
 import { Connection } from './connection.ts';
 import { LinkMeasure, type Measured } from './linkMeasure.ts';

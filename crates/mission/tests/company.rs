@@ -8,6 +8,7 @@ use mission::armory::Loadout;
 use mission::json::{Value, parse};
 use mission::maths::hypot;
 use mission::operation::Operation;
+use mission::ordnance::{ARTILLERY, BEAM, STRAFE};
 use mission::soldier::Soldier;
 use mission::squad::{Commander, Kits, Manifest, SEATS};
 use mission::supplies::Supplies;
@@ -552,4 +553,60 @@ fn a_commander_back_after_everyone_had_gone_is_helped_like_any_other() {
     party.ticks(1., &[]);
     party.fell(0);
     assert!(party.until(20., &[], |party| !down(&party.squad(0))), "the soldier of the one who is away left them");
+}
+
+/// One of them throws a piece where they look, whatever their vessel has: whether it went.
+fn throw(party: &mut Party, seat: usize, piece: u32) -> bool {
+    party.run.seen_by(seat, |run| run.support.calls.brought = [ARTILLERY, STRAFE, BEAM, 2]);
+    party.play(&[], &[(seat, Act::Call { piece })]);
+    party.command(seat, Command::Ordnance);
+    party.run.seen_by(seat, |run| run.support.flight.is_some())
+}
+fn works(party: &mut Party, seat: usize) -> Vec<Value> {
+    let Some(Value::Array(works)) = party.view(seat).get("works").cloned() else { panic!("no works") };
+    works
+}
+
+#[test]
+fn a_strike_is_one_strike_for_the_whole_company_and_its_callers_alone() {
+    let mut party = Party::new(4, &[]);
+    for (seat, at) in [[0., 150.], [3., 121.], [-3., 121.], [60., 150.]].into_iter().enumerate() {
+        party.put(seat, at);
+        party.run.seen_by(seat, |run| (run.player.yaw, run.player.pitch) = (0., 0.));
+    }
+    // One creature by where it will land.
+    let foe = party.run.spawn(Kind::Husk, 0., 130., 0.);
+    let foe = &mut party.run.host[foe];
+    (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (9001, 5., 5., 1., 1.);
+    assert!(throw(&mut party, 0, ARTILLERY));
+    let from = party.run.t;
+    party.ticks(2., &[]);
+    let [own, others] = [0, 2].map(|seat| works(&mut party, seat));
+    assert!(own.len() == 1 && own[0].get("anothers").is_none() && others[0].get("anothers").is_some());
+    // Its clock goes once a tick, however many are there.
+    assert!((number(&own[0], "age") - (party.run.t - from)).abs() < 0.1, "{own:?}");
+    party.ticks(1.5, &[]);
+    let [caller, first, second, far] =
+        [0, 1, 2, 3].map(|seat| party.run.seen_by(seat, |run| (run.player.hp, run.kills)));
+    assert!(first.0 < 90. && second.0 < 90. && caller.0 == 100. && far.0 == 100., "{caller:?} {first:?} {second:?}");
+    assert_eq!([caller.1, first.1, second.1, far.1], [1, 0, 0, 0]);
+    let bomb = |event: &&Event| matches!(event, Event::Ordnance { what: "bomb", .. });
+    assert!((0..4).all(|seat| party.heard[seat].iter().filter(bomb).count() == 1));
+}
+
+#[test]
+fn nobody_on_the_ground_calls_anything_down() {
+    let mut party = Party::new(2, &[]);
+    party.fell(1);
+    assert!(!throw(&mut party, 1, ARTILLERY) && throw(&mut party, 0, ARTILLERY));
+}
+
+#[test]
+fn a_strike_goes_on_for_a_commander_who_is_gone() {
+    let mut party = Party::new(2, &[]);
+    assert!(throw(&mut party, 1, ARTILLERY));
+    party.ticks(0.3, &[]);
+    party.here[1] = false;
+    party.ticks(3.5, &[]);
+    assert!(party.heard[0].iter().any(|event| matches!(event, Event::Ordnance { what: "bomb", .. })));
 }

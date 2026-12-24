@@ -6,6 +6,7 @@ import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { BladeCut, FlickerState, Rank, SoldierState, Well } from '../rules/enemies.ts';
 import type { IntroFile, MissionState, RackState, RescueState } from '../rules/mission.ts';
 import type { ConquestState, HoldState, LandState, SortieState } from '../rules/operation.ts';
+import type { Crater, OrdealState, OrdnanceState } from '../rules/ordnance.ts';
 import type { Company, SquadState } from '../rules/squad.ts';
 import type { MotorState } from '../rules/vehicles.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
@@ -119,6 +120,7 @@ export interface Host extends SoldierState {
   lift?: number;
   /** How far a mission's ground has taken its body, 0 to 1. */
   sunk?: number;
+  readonly ordeal?: OrdealState;
   /** A real first-contact enemy, identified by the room until the opening approach ends. */
   contact?: 'scout' | 'vent' | 'rush';
   stumble?: number;
@@ -305,7 +307,7 @@ export interface Site {
 }
 
 /** The run, as the drawing reads it. */
-export interface Run extends MotorState {
+export interface Run extends MotorState, OrdnanceState {
   rack?: RackState;
   land?: LandState;
   hold?: HoldState;
@@ -380,9 +382,9 @@ export interface Run extends MotorState {
     dz: number;
     scar: number;
   }[];
-  craters: { x: number; z: number; radius: number; depth: number }[];
+  craters: Crater[];
   support?: {
-    selected: 0 | 1 | 2 | 3 | 4;
+    selected: number;
     available: boolean[];
     cooldown: number[];
     strikes: number;

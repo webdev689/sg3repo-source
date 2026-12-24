@@ -24,9 +24,10 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
   upgraded ([[The Vessel's Stations]]). A vessel from before they were painted is bare steel, as its commander sees it.
 - One who arrives flies in from afar, and one who leaves flies off the same way, five seconds each. In the steady view
   a vessel is there or gone at once, and none drifts.
-- **On a mission** they hang in the sky all round, with the squad's own the largest and ahead as it lands
-  ([[Everyone's Vessel Shows in the Sky Over a Mission]]). The ground, walls and towers hide them, and cloud and storm
-  only thin them. The one the player looks at has its name over it, where nothing on the ground is in the way.
+- **On a mission** they hang in the sky all round, below the squad's own, which is the largest and high up where its
+  strikes come from ([[Everyone's Vessel Shows in the Sky Over a Mission]], [[Ordnance]]). The ground, walls and
+  towers hide them, and cloud and storm only thin them. The one the player looks at has its name over it, where
+  nothing on the ground is in the way.
 - On the way to another planet no other vessel is seen ([[A Vessel Warps to a Planet Before It Can Be Used]]).
 - On the way to Sol Court and back the windows keep the vessels they had.
 - Social in the pause menu lists everyone around the planet, each under their vessel's name, to add as a friend or

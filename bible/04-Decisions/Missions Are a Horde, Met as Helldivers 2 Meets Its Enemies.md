@@ -34,8 +34,9 @@ The numbers are in `sortie/level.rs` and `hold.rs`, each the owner's to change.
 | A squad of one | It faces the same horde as four | The [[Game Design]]: difficulty is fixed whatever the squad |
 | Finding the way | A band goes round what stands between it and the squad, and one left behind joins another | Half the horde stood stuck at a corner before |
 | The squad at a gate | They open a shut one only for somebody down, on Regroup, or as the way out closes | They let the horde in behind the player |
+| Strikes | The horde hears one from 95 m, and a nest is harmed by it but never thrown or burnt | A strike is loud, and a nest is part of the ground |
 | Supplies | A new crate can be called while an old one lies out of reach | One left behind ended supplies for the mission |
 
 How often it is won is in [[Operations]].
 
-Links: [[Operations]], [[The Enemies]], [[Open Areas Have Set Jobs, Like Helldivers]]
+Links: [[Operations]], [[The Enemies]], [[Open Areas Have Set Jobs, Like Helldivers]], [[Ordnance]]

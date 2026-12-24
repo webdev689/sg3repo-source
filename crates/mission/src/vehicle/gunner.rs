@@ -172,7 +172,7 @@ impl Run {
     fn meets(&self, mine: &Vehicle, from: [f64; 3], way: [f64; 3]) -> (f64, Met) {
         let mut best = (REACH, Met::Nothing);
         if let Some(land) = self.land.as_deref() {
-            let ground = self.land_range(land, from, way, REACH);
+            let ground = self.land_reach(land, from, way, REACH);
             if ground < best.0 {
                 best = (ground, Met::Ground);
             }

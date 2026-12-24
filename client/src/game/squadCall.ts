@@ -1,7 +1,7 @@
 // The orders behind the Squad tab: held open by a key or a button, or by a press on the tab, and closed by the order
 // given. A fallen player's choice of whom to go on as is made with the same keys.
 import { commands, successors } from '../mission/scene/squadHud.ts';
-import type { MissionAct } from '../rules/mission.ts';
+import type { MissionAct } from '../rules/input.ts';
 import type { FieldRun } from './menuState.ts';
 import type { Caller } from './quickCall.ts';
 import type { Shell } from './shell.ts';

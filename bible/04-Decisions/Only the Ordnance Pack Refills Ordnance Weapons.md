@@ -44,4 +44,5 @@ Each is the owner's to change. They are what the Flamethrower's private page on 
 Whether it can be worn with the Boost Pack, and what it gives the Gatling, are in
 [[What the Flamethrower Still Needs Settled]].
 
-Links: [[Each Ordnance Is Developed Before Any Is Integrated]], [[Enemies in the Intro Rarely Drop Ammo]]
+Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
+[[Each Ordnance Is Developed Before Any Is Integrated]], [[Enemies in the Intro Rarely Drop Ammo]]

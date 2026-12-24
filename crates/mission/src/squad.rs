@@ -216,7 +216,7 @@ impl Run {
         if let Some(&soldier) = kits.soldiers.first() {
             self.embody(soldier);
         }
-        self.bring(&kits.mates, kits.soldiers.get(1..).unwrap_or_default());
+        self.line_up(&kits.mates, kits.soldiers.get(1..).unwrap_or_default());
     }
 
     /// Puts a gun of the soldier's own in the player's hands, in place of the one their file gives them.
@@ -234,7 +234,7 @@ impl Run {
 
     /// Sends squadmates down beside the player, one with each of `kits`, with the revives the mission gives a squad.
     /// Nobody more than `MOST` goes, and none on a run with no mission. A player who goes alone is a squad of one.
-    fn bring(&mut self, kits: &[Loadout], soldiers: &[Soldier]) {
+    fn line_up(&mut self, kits: &[Loadout], soldiers: &[Soldier]) {
         let (Some(land), Some(operation)) = (&self.land, &self.operation) else { return };
         let me = self.player;
         let mates: Vec<_> = kits
@@ -320,14 +320,15 @@ impl Run {
 
     /// The nearest soldier on their feet to a place, or the player where none is.
     pub(crate) fn nearest_soldier(&self, from: [f64; 2]) -> [f64; 2] {
-        let mut nearest = (f64::INFINITY, [self.player.x, self.player.z]);
-        for (at, up) in self.soldiers() {
-            let far = apart(at, from);
-            if up && far < nearest.0 {
-                nearest = (far, at);
-            }
-        }
-        nearest.1
+        let nearest = self.soldier_by(from);
+        [nearest.x, nearest.z]
+    }
+    pub(crate) fn soldier_by(&self, from: [f64; 2]) -> Player {
+        let far = |body: &Player| apart([body.x, body.z], from);
+        let mates = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.up()).map(|mate| mate.body);
+        let me = (!self.fallen() && !self.dead).then_some(self.player);
+        let nearest = me.into_iter().chain(mates).min_by(|one, other| far(one).total_cmp(&far(other)));
+        nearest.unwrap_or(self.player)
     }
 
     /// Who is in the circle as the way out goes, on their feet or not: whether any of them stands, without whom nobody

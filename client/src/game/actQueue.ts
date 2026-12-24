@@ -1,6 +1,6 @@
 // The commands the player's buttons and forms ask of the run, kept in order until a tick takes them.
 import { ACTS_MOST } from '../../../generated/messages/ts/rules.ts';
-import type { MissionAct } from '../rules/mission.ts';
+import type { MissionAct } from '../rules/input.ts';
 
 export class ActQueue {
   private acts: MissionAct[] = [];

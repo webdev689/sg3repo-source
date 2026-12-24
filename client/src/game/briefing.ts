@@ -31,7 +31,7 @@ import type { Platform } from '../platform/platform.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
 import type { MissionFile } from '../rules/mission.ts';
-import { companyOf, soldiersOf } from './briefingCompany.ts';
+import { broughtOf, companyOf, soldiersOf } from './briefingCompany.ts';
 import { drill, type Deployment } from './deployment.ts';
 import { frontTitle, holderColor, holderName, sideOf, timeLeft } from './frontWords.ts';
 import type { ConsoleView } from './galaxyRoute.ts';
@@ -307,7 +307,7 @@ export class Briefing {
     const { squad, site, kind, level, chosen: drop, ready, goers } = this,
       chooses = site && (!squad?.rally || this.leads);
     squad?.musters({
-      ...{ ready, squad: soldiersOf(goers, shell.run!.profile) },
+      ...{ ready, squad: soldiersOf(goers, shell.run!.profile), brought: broughtOf(shell.run!.profile) },
       flight: chooses ? { at: site.at, kind, level, drop } : null,
     });
   }

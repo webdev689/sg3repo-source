@@ -147,6 +147,35 @@ class FreesoundTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 stale.stage()
 
+    def test_a_mix_is_one_sound_that_credits_each_recording_in_it(self):
+        with tempfile.TemporaryDirectory() as here:
+            parts = [{"picked": 3, "from": 0.5, "for": 2, "fx": "volume=1"},
+                     {"picked": 4, "again": 2, "fx": "volume=2,aresample=32000,adelay=90"},
+                     {"picked": 3, "fx": "volume=3"}]
+            cue = {"id": "beam", "mix": parts, "fx": "amix=3"}
+            reads, graph = freesound.layers(cue)
+            self.assertEqual(reads, [(["-ss", "0.5", "-t", "2"], 3), (["-stream_loop", "2"], 4), ([], 3)])
+            self.assertEqual(graph, "[0]volume=1,aresample=32000[p0];[1]volume=2,aresample=32000,adelay=90[p1];"
+                             "[2]volume=3,aresample=32000[p2];[p0][p1][p2]amix=3[out]")
+            self.assertEqual(freesound.layers({"mix": [{"picked": 3, "fx": "volume=1"}]})[1], "[0]volume=1[out]")
+            run = Run(Path(here) / "first", [cue], [pick("beam", 3, "picks/beam.3.mp3"),
+                                                    pick("beam", 4, "picks/beam.4.mp3")])
+            with self.assertRaisesRegex(SystemExit, "not cut yet"):
+                run.stage()
+            freesound.cut_path(run.download, "freesound/beam", cue).write_bytes(CUT)
+            self.assertEqual(run.stage(), 1)
+            self.assertEqual(run.staged(), [f"{sha(CUT)}.mp3"])
+            record = json.loads(run.record.read_text())
+            self.assertEqual([each["freesound"] for each in record["freesound/beam"]["of"]], [3, 4])
+            # Not read this time, it stays as published; with another recording in it, it is neither.
+            later = Run(Path(here) / "later", [cue], [], record, run.table.read_text())
+            later.stage()
+            self.assertIn("'freesound/beam'", later.table.read_text())
+            other = Run(Path(here) / "other", [{**cue, "mix": [*parts, {"picked": 5, "fx": "volume=1"}]}], [], record,
+                        run.table.read_text())
+            with self.assertRaisesRegex(SystemExit, "neither in the download nor published"):
+                other.stage()
+
     def test_an_unpicked_cue_leaves_the_art(self):
         with tempfile.TemporaryDirectory() as here:
             first = Run(Path(here) / "first", [{"id": "boot", "picked": 7}], [pick("boot", 7, "picks/boot.mp3")])
@@ -186,7 +215,12 @@ class FreesoundTests(unittest.TestCase):
         licences, cues = freesound.listed()
         self.assertEqual(licences, {"CC0"})
         for cue in cues.values():
-            self.assertTrue(cue["use"] and cue["query"], cue["id"])
+            self.assertTrue(cue["use"], cue["id"])
+            if cue.get("mix"):
+                # Several parts are laid down by the mix's own chain; one needs none.
+                self.assertEqual(len(cue["mix"]) > 1, bool(cue.get("fx")), cue["id"])
+                continue
+            self.assertTrue(cue["query"], cue["id"])
             least, most = cue["seconds"]
             self.assertLess(least, most, cue["id"])
 

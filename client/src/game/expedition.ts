@@ -1,6 +1,5 @@
 // The missions the player goes on from the deck: the transmat pads and their briefing, the way down and back, and the
 // mission while they are on it, alone or with the Company they are in.
-import { careerOf } from '../../../shared/crew/commanderCareer.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
 import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
@@ -13,8 +12,8 @@ import type { ConquestGround } from '../mission/operations/conquestGround.ts';
 import type { Platform } from '../platform/platform.ts';
 import { siteAt } from '../mission/operations/landings.ts';
 import { missionOf } from '../mission/scene/missionHud.ts';
-import { vesselName } from '../platform/vesselName.ts';
-import type { MissionFile, MissionInput, MissionOptions } from '../rules/mission.ts';
+import type { MissionInput } from '../rules/input.ts';
+import type { MissionFile, MissionOptions } from '../rules/mission.ts';
 import { Briefing } from './briefing.ts';
 import type { DeckCompany } from './deckCompany.ts';
 import { groundOf, type Place, type Step } from './deployment.ts';
@@ -129,12 +128,8 @@ export class Expedition {
       { prefs } = this.parts.shell,
       home = mission && flown && (company?.below(flown) ?? flown);
     if (!home) return orbit.frame(company?.aboardOf ?? null, prefs.steady, away);
-    const { livery = 0, modules = 0 } = home.intro ?? {},
-      ship = { vessel: vesselName(home.intro), livery, modules, pledge: home.pledge ?? null };
-    orbit.frame(company && company.flies, prefs.steady, false, {
-      pen: mission.pen,
-      ...{ facing: mission.field.facing, ship, level: careerOf(flown.haul?.bank?.credits ?? 0).level },
-    });
+    mission.field.home = home;
+    orbit.frame(company && company.flies, prefs.steady, false, { pen: mission.pen, facing: mission.field.facing });
   }
 
   shown(hidden: boolean) {
