@@ -1,11 +1,13 @@
-// The readings of a player in a vehicle's turret: the crosshair and where the barrel truly points, the hull and the
-// heat, and who is about to fire.
+// The readings of a player in a vehicle's turret, in the chase and on a battlefield alike: the crosshair and where the
+// barrel truly points, the hull and the heat, and who is about to fire.
 import { fullHealth } from '../../platform/fieldSoldier.ts';
-import type { PursuitState, RaiderState, VehicleState } from '../../rules/vehicles.ts';
+import type { PursuitState, VehicleState } from '../../rules/vehicles.ts';
+import type { Mount } from '../mount.ts';
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
 import { C } from '../arms/painter.ts';
 import { ARMORY } from '../arms/sheets.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
+import { fighting, type Foe } from './conquestArmour.ts';
 import { drawCompass, type Waypoint } from './compass.ts';
 import { gold, ice, ink, rect, red, text, white } from './draw.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
@@ -15,14 +17,9 @@ import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
 import { angle, atan2, clamp, cos, ease, hypot, min, mix, pi, sin } from './shared.ts';
 
-const chasers = (chase: PursuitState) =>
-  chase.raiders.flatMap((raider) => {
-    const car = run.vehicles?.find((each) => each.id === raider.id);
-    return car && car.wrecked === null ? [{ raider, car }] : [];
-  });
-
-/** Corner brackets round a chaser: its hull, how far off it is, and how near it is to firing. */
-function bracket(car: VehicleState, raider: RaiderState, marked: boolean) {
+/** Corner brackets round an enemy's vehicle: its hull, how far off it is, and how near it is to firing. A tank's hull
+ *  is on its own meter where there is one. */
+export function bracket({ car, raider }: Foe, marked: boolean, metered: boolean) {
   const [tall, wide] = car.frame === 'meerkat' ? [2 * SCALE, 2.2] : [2.7, 1.5];
   const mid = g.project(car.x, car.y + tall / 2, car.z);
   const far = hypot(car.x - g.cam.x, car.z - g.cam.z);
@@ -69,7 +66,7 @@ function bracket(car: VehicleState, raider: RaiderState, marked: boolean) {
       ctx.fill();
     }
   }
-  if (car.frame !== 'meerkat') {
+  if (!metered || car.frame !== 'meerkat') {
     const long = Math.max(30, w * 1.5);
     rect(-long / 2 - 1, -h - 9, long + 2, 5, ink);
     rect(-long / 2, -h - 8, long * clamp(car.hp / car.full), 3, warned ? red : gold);
@@ -90,10 +87,14 @@ function bracket(car: VehicleState, raider: RaiderState, marked: boolean) {
   ctx.lineWidth = 2;
   ctx.strokeRect(-8 - beat, -8 - beat, 16 + 2 * beat, 16 + 2 * beat);
   ctx.restore();
+  if (metered) return;
+  const [x, y] = [Math.round(breech.x), Math.round(breech.y) + 19];
+  rect(x - 36, y, 72, 13, '#09111bcc');
+  text('BREECH OPEN', x, y + 9.5, 9, gold, 'center');
 }
 
 /** The tank's own meter: its armour is closed until its breech opens to load. */
-function tankMeter(car: VehicleState, raider: RaiderState) {
+function tankMeter({ car, raider }: Foe) {
   const wide = 250,
     x = Math.round(384 + (edge.l + edge.r) / 2 - wide / 2),
     y = edge.t + 37;
@@ -109,13 +110,13 @@ function tankMeter(car: VehicleState, raider: RaiderState) {
 }
 
 /** The crosshair is where a round is meant to go, and the ring round a dot is where the barrel points now. */
-function crosshair(car: VehicleState, chase: PursuitState) {
+export function crosshair(car: VehicleState, mount: Mount) {
   const x = 384 + edge.x,
     y = 216 + edge.y;
   const { turret } = car;
   const hot = turret.locked;
-  const tone = hot ? red : chase.marked === null ? white : gold;
-  const far = hypot(chase.target[0] - car.x, chase.target[2] - car.z);
+  const tone = hot ? red : mount.marked === null ? white : gold;
+  const far = hypot(mount.target[0] - car.x, mount.target[2] - car.z);
   const lay = g.project(
     car.x + sin(turret.yaw) * cos(turret.pitch) * far,
     car.y + 2.52 + sin(turret.pitch) * far,
@@ -177,16 +178,16 @@ function crosshair(car: VehicleState, chase: PursuitState) {
   ctx.restore();
 }
 
-/** The hull is the player's health while they ride, and the gun's cool its second rail. */
-function hull({ turret }: VehicleState) {
+/** The hull in place of the player's health while they are in it, and the gun's cool its second rail. */
+export function hull({ turret, frame }: VehicleState, hp: number, maxHp: number, lagHp = hp) {
   fieldVitals(
     ctx,
     fieldPen(ctx, ARMORY),
     fieldLayout(edge),
     {
-      hp: run.p.hp,
-      maxHp: fullHealth(run),
-      lagHp: run.p.lag ?? run.p.hp,
+      hp,
+      maxHp,
+      lagHp,
       hurt: run.hurt,
       stamina: 100 * (1 - clamp(turret.heat)),
       maxStamina: 100,
@@ -194,34 +195,36 @@ function hull({ turret }: VehicleState) {
       hideStamina: true,
       turret: true,
     },
-    { ...pilot(), callsign: 'Panther' },
+    { ...pilot(), callsign: frame === 'meerkat' ? 'Meerkat' : 'Panther' },
   );
 }
 
-export function rideHud(chase: PursuitState) {
-  const car = run.vehicles?.find((each) => each.id === chase.ride);
+/** An enemy's vehicle on the compass. */
+export const foePin = ({ car, raider }: Foe): Waypoint => ({
+  id: 0,
+  focus: false,
+  progress: 0,
+  threat: raider.charge > 0 ? 'boss' : 'contact',
+  bearing: atan2(car.x - g.cam.x, g.cam.z - car.z),
+  distance: Math.ceil(hypot(car.x - g.cam.x, car.z - g.cam.z)),
+});
+
+export function rideHud(chase: PursuitState, mount: Mount) {
+  const car = run.vehicles?.find((each) => each.id === mount.id);
   if (!car) return;
   damageFilm();
-  const live = chasers(chase),
+  const live = fighting(chase.raiders),
     tank = live.find(({ car }) => car.frame === 'meerkat');
   damageNumbers(!!tank);
   if (!run.dead) {
-    for (const { raider, car } of live) bracket(car, raider, chase.marked === car.id);
-    crosshair(car, chase);
+    for (const foe of live) bracket(foe, mount.marked === foe.car.id, true);
+    crosshair(car, mount);
   }
   feedback();
-  hull(car);
-  if (tank) tankMeter(tank.car, tank.raider);
+  hull(car, run.p.hp, fullHealth(run), run.p.lag);
+  if (tank) tankMeter(tank);
   if (run.dead) return;
-  const pins: Waypoint[] = live.map(({ car, raider }) => ({
-    id: 0,
-    focus: false,
-    progress: 0,
-    threat: raider.charge > 0 ? 'boss' : 'contact',
-    bearing: atan2(car.x - g.cam.x, g.cam.z - car.z),
-    distance: Math.ceil(hypot(car.x - g.cam.x, car.z - g.cam.z)),
-  }));
-  drawCompass(ctx, edge, run.p.yaw, pins);
+  drawCompass(ctx, edge, run.p.yaw, live.map(foePin));
   // As the chase begins, and wherever a saved run starts on the road.
   if (run.age > 1 && run.age < 8 && !chase.raiders.length && (chase.pace > 15 || run.t < 12))
     hint(

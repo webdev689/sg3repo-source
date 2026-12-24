@@ -176,12 +176,24 @@ function drives(ground: OpenGround, id: number) {
   return high - low < steep;
 }
 
-/** The way a Meerkat can take past as many of the posts as it can get to, in order, as near each as there is room. */
+/** The lane with room to spare on both sides where that takes it past as many posts as squeezing through would. */
 function laneOf(ground: OpenGround, places: readonly XZ[], exit: XZ): XZ[] {
+  const tight = ground.room.map((room, id) => Number(room === 2 && drives(ground, id)));
+  const spare = tight.map((open, id) => {
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!tight[ground.step(id, i, j)]) return 0;
+    return open;
+  });
+  const [roomy, narrow] = [spare, tight].map((wide) => laneOver(ground, wide, places, exit));
+  return roomy!.stops >= narrow!.stops ? roomy!.lane : narrow!.lane;
+}
+
+/** The way past as many of the posts as can be got to over ground that is 1 in `open`, in order, as near each as there
+ *  is room, and how many that is. */
+function laneOver(ground: OpenGround, open: Uint8Array, places: readonly XZ[], exit: XZ) {
   // 1 where it can drive, and from 3 on, the number of the stretch that can all be got to. It keeps off the flags.
   const flags = [...places, exit],
     off = (id: number) => flags.every((flag) => distance(ground.place(id), flag) > clearOf.flag);
-  const wide = ground.room.map((room, id) => Number(room === 2 && off(id) && drives(ground, id)));
+  const wide = open.map((free, id) => Number(free && off(id)));
   const by = (at: XZ, mark: number) => {
     const middle = ground.near(at);
     let [best, least] = [-1, reach + 0.5];
@@ -200,7 +212,7 @@ function laneOf(ground: OpenGround, places: readonly XZ[], exit: XZ): XZ[] {
   let best: number[] = [];
   let mark = 0;
   for (let n = 3; n <= stretch; n++) if (along(n).length > best.length) [best, mark] = [along(n), n];
-  if (best.length < 3) return [];
+  if (best.length < 3) return { lane: [], stops: 0 };
   const ways = new Ways(
       ground,
       wide.map((of) => (of === mark ? 2 : 0)),
@@ -210,12 +222,18 @@ function laneOf(ground: OpenGround, places: readonly XZ[], exit: XZ): XZ[] {
     stops[0]!,
     ...stops.slice(1).flatMap((to, n) => ways.between(stops[n]!, to).map(([x, z]) => ({ x, z }))),
   ];
-  return eased(corners, (at) => wide[ground.near(at)] === mark);
+  return { lane: eased(corners, (at) => wide[ground.near(at)] === mark), stops: best.length };
 }
 
 /** A line with its corners rounded off, wherever that leaves it on ground it `can` take. */
 function eased(corners: readonly XZ[], can: (at: XZ) => boolean): XZ[] {
-  const step = Math.max(3, length(corners[0]!, corners.slice(1).map(({ x, z }) => [x, z])) / steps);
+  const step = Math.max(
+    3,
+    length(
+      corners[0]!,
+      corners.slice(1).map(({ x, z }) => [x, z]),
+    ) / steps,
+  );
   const line = [corners[0]!];
   for (const [n, to] of corners.slice(1).entries()) {
     const from = corners[n]!,

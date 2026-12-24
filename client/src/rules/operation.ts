@@ -1,5 +1,6 @@
 // What the rules tell of a mission the player goes down to (`operation.rs`): a place to hold, open country or a fight
 // for command posts, the way out of each, and what its ground has lost.
+import type { ArmourState, SightsState } from './vehicles.ts';
 import type { Army, MissionEnemy } from './enemies.ts';
 
 /** A gate of a place held: where it is, the way out through it, and its bars. The times are the hold's own clock. */
@@ -132,7 +133,10 @@ export interface ConquestState<Soldier = MissionEnemy> {
   readonly won: number | null;
   readonly exit: WayOut;
   readonly hunted: boolean;
-  readonly use: { readonly does: 'call'; readonly held: number; readonly seconds: number } | null;
+  readonly use: { readonly does: 'call' | 'man' | 'leave'; readonly held: number; readonly seconds: number } | null;
+  readonly armour: ArmourState;
+  /** The vehicle whose gun the player has. */
+  readonly ride?: SightsState & { readonly id: number };
   readonly outcome: Ending | null;
 }
 

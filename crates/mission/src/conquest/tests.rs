@@ -321,3 +321,25 @@ fn the_same_orders_play_the_same_fight() {
     };
     assert!(play() == play());
 }
+
+#[test]
+fn a_side_goes_for_the_next_post_however_far_apart_they_are() {
+    for wide in [1., 1.6] {
+        let mut ground = land(5);
+        let mut run = deployed(&mut ground, &orders(7, 1, false));
+        ticks(&mut run, 1, Held::default());
+        change(&mut run, |fight, run| {
+            let land = run.land.as_deref().expect("a land");
+            for (post, (at, _)) in fight.posts.iter_mut().zip(POSTS) {
+                post.at = at.map(|along| along * wide);
+            }
+            fight.roads = fight.posts.iter().map(|post| land.road(post.at, land.step * 1.5)).collect();
+        });
+        ticks(&mut run, 60 * 8, Held::default());
+        let fight = conquest(&run);
+        for side in Side::BOTH {
+            let goes = |section: usize| fight.posts[fight.bound(side, section).0].holder != Some(side);
+            assert!((0..3).any(goes), "{} stay in, {wide} times as wide", side.name());
+        }
+    }
+}

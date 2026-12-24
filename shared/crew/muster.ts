@@ -31,7 +31,7 @@ export function muster(open: () => RecruitStore, commander: string, now: number)
       return {
         person,
         gun: held ? { foundry: faction, variant: held['type'] as number, sight: 0 } : null,
-        unfit: (recoveryUntil as number) > now ? 'Recovering' : held ? null : 'No weapon',
+        unfit: (recoveryUntil) > now ? 'Recovering' : held ? null : 'No weapon',
       };
     }),
   };

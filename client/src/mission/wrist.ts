@@ -5,6 +5,7 @@ import { unbriefed } from './scene/guidance.ts';
 import { listed } from './scene/missionHud.ts';
 import type { Edges } from './scene/screen.ts';
 import { stageOf } from '../platform/introStage.ts';
+import { mountOf } from './mount.ts';
 
 export type WristKey = 'm' | 'escape' | 'up' | 'down' | 'enter' | 'focusA' | 'focusB' | 'zoom';
 export const projection = {
@@ -104,7 +105,7 @@ export class Wrist {
         run.dead ||
         run.hurt > 0.72 ||
         stageOf(run.step).screen === 'hub' ||
-        stageOf(run.step).mounted ||
+        mountOf(run) ||
         run.p.motion?.kind === 'climb' ||
         run.p.motion?.kind === 'mantle' ||
         run.action === 'frag' ||

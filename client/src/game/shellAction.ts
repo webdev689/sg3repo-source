@@ -4,6 +4,7 @@ import type { OrbitDialogue } from '../mission/dialogue.ts';
 import { withVolume } from '../platform/preferences.ts';
 import type { WristKey } from '../mission/wrist.ts';
 import { patchable } from '../platform/fieldSoldier.ts';
+import { mountOf } from '../mission/mount.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { inMission, pauseContext } from '../platform/missionAccess.ts';
 import type { MissionCommand } from '../rules/mission.ts';
@@ -31,8 +32,9 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
   if (!shell.initialized || !run) return;
   if (key === 'i' && pauseContext(run, run.profile) !== 'deployment') return;
   if (key === 'i' && !shell.route && shell.playable()) return shell.togglePause();
-  const stage = stageOf(run.step);
-  if (key !== 'u' && !shell.route && shell.playable() && stage.screen !== 'hub' && !stage.mounted) {
+  const stage = stageOf(run.step),
+    mounted = !!mountOf(run);
+  if (key !== 'u' && !shell.route && shell.playable() && stage.screen !== 'hub' && !mounted) {
     if (key === 'p') return shell.togglePause();
     if (key === 'm') return shell.wristKey(key);
     if (shell.wrist.active) {
@@ -84,7 +86,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     shell.pressed.delete(' ');
     return shell.act('skip');
   }
-  if (!shell.playable() || stage.mounted) return;
+  if (!shell.playable() || mounted) return;
   const profile = shell.profile;
   if (profile?.drill && key === 'h' && !stage.heavyInbound && run.action !== 'frag') {
     const steel = !profile.steel;

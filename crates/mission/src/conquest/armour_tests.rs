@@ -103,6 +103,19 @@ fn an_army_at_half_its_strength_sends_its_meerkat_once_but_never_theirs_on_the_f
 }
 
 #[test]
+fn a_meerkat_comes_down_clear_of_a_vehicle_at_its_end_of_the_lane() {
+    let (run, _) = with(Frame::Panther, Side::Ours, 20.);
+    let long = conquest(&run).armour.lane.as_ref().expect("a lane").long();
+    let (mut run, id) = with(Frame::Panther, Side::Ours, long - END);
+    stand(&mut run, FAR);
+    change(&mut run, |fight, _| fight.armies[1].strength *= 0.49);
+    quiet(&mut run, LANDS + 0.2, Held::default());
+    let tank = run.vehicles.iter().find(|car| car.frame == Frame::Meerkat).expect("a tank");
+    let here = car(&run, id);
+    assert!(apart([tank.x, tank.z], [here.x, here.z]) > 16., "room between the two");
+}
+
+#[test]
 fn a_driver_goes_on_to_the_next_post_that_is_not_theirs_and_stops_short_of_it() {
     let (mut run, id) = with(Frame::Panther, Side::Ours, 20.);
     let (mut fastest, mut last) = (0., car(&run, id));

@@ -1,5 +1,6 @@
 // A vehicle as the rules last posed it: its hull and running gear on the ground, its lamps, the dust it raises, what
 // its damage gives off and the wreck it leaves. Any mission's scene draws its vehicles through this.
+import type { Gun } from '../../rules/mission.ts';
 import type { RaiderState, VehicleState } from '../../rules/vehicles.ts';
 import { cl, cos, max, min, mix, PI, sin, sm, type V } from '../field/kit.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
@@ -14,9 +15,21 @@ import { shatter } from './wreckFire.ts';
 
 export type Floor = (x: number, z: number) => number;
 
-/** Dorset's sand and amber, the player's side in cold grey, and what fire leaves. */
-const DORSET: Point = [1.36, 1.14, 0.9];
+/** Each faction's paint, over the sand the hulls are made in, and the cold grey of the player's own in the opening. */
+const PAINT: Readonly<Partial<Record<Gun, Point>>> = {
+  Crimson: [1.3, 0.74, 0.66],
+  Jovian: [0.72, 0.98, 1.3],
+  Saturnian: [0.8, 1.22, 0.86],
+  Dorset: [1.36, 1.14, 0.9],
+};
 const OURS: Point = [0.98, 1.02, 0.98];
+/** What each streams from its aerial. */
+const PENNANT: Readonly<Partial<Record<Gun, string>>> = {
+  Crimson: '#e24a3e',
+  Jovian: '#4c9fe2',
+  Saturnian: '#52c48c',
+  Dorset: '#e2963a',
+};
 const SCORCHED: Point = [0.5, 0.42, 0.39];
 
 /** A place across, up and back from a vehicle's middle, turned with it. */
@@ -70,11 +83,12 @@ function ailing(g: G, car: VehicleState, deck: Point, t: number, steady: boolean
   }
 }
 
-/** A whip aerial with Dorset's pennant on it, streaming with the speed. */
-function pennant(g: G, foot: Point, car: VehicleState, t: number, steady: boolean) {
+/** A whip aerial with its faction's pennant on it, streaming with the speed. */
+function pennant(g: G, foot: Point, car: VehicleState, side: Gun, t: number, steady: boolean) {
   const lean = cl(Math.abs(car.speed) / 20) * 0.5;
   const top: V = [foot[0] - sin(car.yaw) * lean, foot[1] + 1.75, foot[2] + cos(car.yaw) * lean];
   g.rod(foot, top, 0.018, '#221d1b', 4);
+  const hue = PENNANT[side] ?? '#8a949b';
   let last: readonly [V, V] = [
     [top[0], top[1], top[2]],
     [top[0], top[1] - 0.42, top[2]],
@@ -88,7 +102,7 @@ function pennant(g: G, foot: Point, car: VehicleState, t: number, steady: boolea
       [x, high, z],
       [x, low, z],
     ];
-    g.quad(last[0], next[0], next[1], last[1], i === 2 ? '#2a2224' : '#e2963a');
+    g.quad(last[0], next[0], next[1], last[1], i === 2 ? '#2a2224' : hue);
     last = next;
   }
 }
@@ -106,8 +120,14 @@ function flash(g: G, at: Point, way: Point, age: number, size: number, steady: b
   g.tri(tip(0.2 * size, -0.36 * size * e), tip(0.1 * size, 0), tip(0.45 * size, 0), '#ffa94d');
 }
 
-/** Draws one vehicle at the mission's time `t` over `floor`. A raider also shows what it is about to do. `coat` is a
- *  colour in place of its side's. */
+/** A colour in place of its side's, and whether it is the enemy's where its side does not say so: an enemy's lamps burn
+ *  amber and the eye of its gun red. */
+export interface Look {
+  readonly coat?: Point;
+  readonly foe?: boolean;
+}
+
+/** Draws one vehicle at the mission's time `t` over `floor`. A raider also shows what it is about to do. */
 export function drawVehicle(
   g: G,
   car: VehicleState,
@@ -115,12 +135,12 @@ export function drawVehicle(
   steady: boolean,
   floor: Floor,
   raider?: Pick<RaiderState, 'duty' | 'charge'>,
-  coat?: Point,
+  { coat, foe = car.side !== null }: Look = {},
 ) {
   const dead = car.wrecked !== null;
   const age = dead ? t - car.wrecked : -1;
   const lit = car.struck !== null && !dead ? 0.55 * cl(1 - (t - car.struck) / 0.11) : 0;
-  const paint = coat ?? (car.side ? DORSET : OURS);
+  const paint = coat ?? (car.side && PAINT[car.side]) ?? OURS;
   // A beaten hull is blackened as far as it is beaten, so a repair can be seen to clean it.
   const burnt = dead ? sm(age * 3) : 0.5 * cl(1 - car.hp / car.full);
   const tint = paint.map((v, i) => mix(v, SCORCHED[i]!, burnt) * (1 + lit)) as unknown as Point;
@@ -146,14 +166,14 @@ export function drawVehicle(
     ailing(g, car, mount.hull(0, 1.32, 1.1), t, steady);
     if (car.running)
       for (const s of [-1, 1]) {
-        g.glow(...mount.hull(0.74 * s, 0.86, -1.72), 0.9 * SCALE, '#ffb45c', 0.9);
+        g.glow(...mount.hull(0.74 * s, 0.86, -1.72), 0.9 * SCALE, foe ? '#ffb45c' : '#cfe6ee', 0.9);
         g.glow(...mount.hull(0.8 * s, 0.8, 1.72), 0.4 * SCALE, '#ff2d15', 0.6 + car.braking);
       }
     const eye = move(mount.gun, [0.3, 0.16, -0.3], mount.joint);
     if (warm > 0) {
       g.glow(...eye, (0.5 + 1.4 * warm) * SCALE, '#ff4326', 0.8 + 1.4 * warm);
       g.glow(...mount.muzzle, (0.3 + 1.1 * warm) * SCALE, '#ffb04e', warm * (steady ? 0.9 : 1.2 + 0.4 * sin(t * 40)));
-    } else g.glow(...eye, 0.42 * SCALE, '#ff532a', 0.9);
+    } else g.glow(...eye, 0.42 * SCALE, foe ? '#ff532a' : '#7fe8dc', 0.9);
     if (raider?.duty === 'open') {
       // The breech stands open behind the mantlet, still hot, with its gas pouring out.
       const beat = steady ? 0.8 : 0.7 + 0.3 * sin(t * 17);
@@ -203,20 +223,20 @@ export function drawVehicle(
   const muzzle = move(mount.gun, [0, 0, -1.62], mount.joint);
   const way: Point = [-mount.gun[2][0], -mount.gun[2][1], -mount.gun[2][2]];
   // The gunner looks along their own barrels, so their flash is kept off the target.
-  flash(g, muzzle, way, shot, car.side ? 1 : 0.55, steady);
+  flash(g, muzzle, way, shot, foe ? 1 : 0.55, steady);
   dust(g, car, t, floor);
   ailing(g, car, mount.hull(0, 1.72, 1.9), t, steady);
-  if (car.side) pennant(g, mount.hull(-0.98, 1.86, 2.1), car, t, steady);
+  if (car.side) pennant(g, mount.hull(-0.98, 1.86, 2.1), car, car.side, t, steady);
   if (car.running) {
-    const beam = car.side ? '#ffc073' : '#cfe6ee';
+    const beam = foe ? '#ffc073' : '#cfe6ee';
     for (const s of [-1, 1]) {
       const head = mount.hull(0.953 * s, 1.14, -2.676);
-      g.glow(...head, 1.3, beam, car.side ? 0.95 : 0.5);
-      g.glow(...head, 0.5, car.side ? '#ffe2ac' : '#ffffff', car.side ? 1.14 : 0.8);
+      g.glow(...head, 1.3, beam, foe ? 0.95 : 0.5);
+      g.glow(...head, 0.5, foe ? '#ffe2ac' : '#ffffff', foe ? 1.14 : 0.8);
       g.glow(...mount.hull(0.927 * s, 1.184, 2.535), 0.62 + car.braking * 0.7, '#ff2d15', 0.6 + car.braking);
     }
   }
-  if (car.side) {
+  if (foe) {
     const eye = move(mount.gun, [0.19, 0.12, -0.52], mount.joint);
     g.glow(...eye, 0.7 + 1.5 * warm, '#ff4326', 1 + 1.3 * warm);
     if (warm > 0) g.glow(...muzzle, 0.2 + 0.7 * warm, '#ffc06a', warm * 1.3);

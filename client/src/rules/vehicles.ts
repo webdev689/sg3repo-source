@@ -89,11 +89,8 @@ export interface RaiderState {
   readonly tracer?: Place;
 }
 
-/** A chase down a road, fought from the turret of the vehicle `ride`. */
-export interface PursuitState {
-  readonly road: RoadState;
-  readonly ride: number;
-  readonly pace: number;
+/** What whoever mans a turret sees by (`vehicle/turret.rs`). */
+export interface SightsState {
   /** The boom the camera hangs on: its length, how far beside and over the hull it starts, and how far under the look
    *  it runs. */
   readonly boom: readonly [arm: number, side: number, high: number, tip: number];
@@ -104,18 +101,51 @@ export interface PursuitState {
   readonly target: Place;
   /** The one the crosshair is on. */
   readonly marked: number | null;
+}
+
+/** A tank's shell in the air. */
+export interface ShellState {
+  readonly from: Place;
+  readonly to: Place;
+  readonly born: number;
+  readonly lands: number;
+}
+
+/** A chase down a road, fought from the turret of the vehicle `ride`. */
+export interface PursuitState extends SightsState {
+  readonly road: RoadState;
+  readonly ride: number;
+  readonly pace: number;
   readonly raiders: readonly RaiderState[];
-  readonly shells: readonly {
-    readonly from: Place;
-    readonly to: Place;
-    readonly born: number;
-    readonly lands: number;
-  }[];
+  readonly shells: readonly ShellState[];
   /** A vehicle called down from orbit, and when it was called. It is one of the vehicles from when it lands. */
   readonly fall?: Pick<VehicleState, 'frame' | 'side' | 'x' | 'z'> & { readonly at: number };
   readonly hurtAt: number;
   /** When the script sends what it sends next. */
   readonly due: number;
+}
+
+type Side = 'ours' | 'theirs';
+/** Whoever drives a vehicle of a fight for command posts, and what its gun is doing. */
+export interface CrewState extends Pick<RaiderState, 'id' | 'age' | 'charge'> {
+  readonly side: Side;
+  readonly duty: 'hold' | 'warn' | 'fire' | 'open';
+  /** Where its last round went. */
+  readonly tracer: Place;
+  /** The pad of whoever of the squad has its gun. */
+  readonly pad: number | null;
+}
+/** The vehicles of such a fight (`conquest/armour.rs`): its motor pool, their crews, those coming down and the shells
+ *  in the air. */
+export interface ArmourState {
+  /** The post whose holder has Panthers sent down, and the seconds until the next. */
+  readonly pool: { readonly post: number; readonly wait: number } | null;
+  readonly crews: readonly CrewState[];
+  readonly falls: readonly (Pick<VehicleState, 'frame' | 'x' | 'z' | 'yaw'> & {
+    readonly side: Side;
+    readonly at: number;
+  })[];
+  readonly shells: readonly ShellState[];
 }
 
 /** Whatever of these a run has. */

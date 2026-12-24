@@ -357,7 +357,7 @@ impl Conquest {
             Use::Man(_) => "man",
             Use::Leave => "leave",
         });
-        self.armour.write(out, run, self.colours);
+        self.armour.write(out, run);
         run.write_gunner(out);
         write_outcome(out, run.dead, self.outcome);
         out.close("}");

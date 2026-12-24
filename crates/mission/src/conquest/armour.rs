@@ -22,6 +22,9 @@ const AGAIN: f64 = 75.;
 /// What is left of an army when it sends its Meerkat, and how far from its end of the lane that comes down.
 const HALF: f64 = 0.5;
 const END: f64 = 9.;
+/// How far from every other vehicle one comes down, metres, and how much further on it is tried until there is room.
+const CLEAR: [f64; 2] = [9., 24.];
+const ON: f64 = 8.;
 /// What a vehicle that is lost costs its army, in soldiers.
 const fn costs(frame: Frame) -> f64 {
     match frame {
@@ -138,7 +141,7 @@ impl Armour {
         }
     }
 
-    pub(super) fn write(&self, out: &mut Writer<'_>, run: &Run, colours: [crate::tables::Gun; 2]) {
+    pub(super) fn write(&self, out: &mut Writer<'_>, run: &Run) {
         out.open("armour", "{");
         match &self.pool {
             Some(pool) => {
@@ -149,7 +152,6 @@ impl Armour {
             }
             None => out.null("pool"),
         }
-        let gunners = run.gunners();
         out.open("crews", "[");
         for crew in &self.crews {
             let Some(car) = run.vehicle(crew.id) else { continue };
@@ -160,9 +162,9 @@ impl Armour {
             out.number("age", crew.age);
             out.number("charge", crew.charge(car.frame));
             out.list("tracer", &car.turret.mark);
-            match gunners.iter().find(|(_, gunner)| gunner.car == crew.id) {
-                Some(&(seat, _)) => out.whole("seat", seat as u32),
-                None => out.null("seat"),
+            match run.gunners_pad(crew.id) {
+                Some(pad) => out.whole("pad", pad),
+                None => out.null("pad"),
             }
             out.close("}");
         }
@@ -173,7 +175,7 @@ impl Armour {
             let [x, z] = lane.at(fall.along);
             out.open("", "{");
             out.text("frame", fall.frame.name());
-            out.text("side", colours[fall.side as usize].name());
+            out.text("side", fall.side.name());
             out.number("x", x);
             out.number("z", z);
             out.number("yaw", lane.heading(fall.along, fall.side.way()));
@@ -214,8 +216,11 @@ impl Conquest {
         for side in Side::BOTH {
             let army = &self.armies[side as usize];
             if !self.armour.tanks[side as usize] && army.worn(HALF) {
+                let tries = libm::floor(max(0., lane.long() * 0.5 - END) / ON) as u32;
+                let from_end = (0..=tries).map(|n| END + ON * f64::from(n));
+                let mut spots = from_end.map(|on| if side == Side::Ours { on } else { lane.long() - on });
+                let Some(along) = spots.find(|&along| self.clear(run, lane, along, CLEAR[1])) else { continue };
                 self.armour.tanks[side as usize] = true;
-                let along = if side == Side::Ours { END } else { lane.long() - END };
                 self.call_down(run, lane, Fall { frame: Frame::Meerkat, side, along, at: run.t });
                 run.cue(if side == Side::Ours { "signal" } else { "alarm" });
             }
@@ -231,14 +236,20 @@ impl Conquest {
             };
             let has = self.armour.crews.iter().any(|crew| one(&crew))
                 || self.armour.falls.iter().any(|fall| fall.side == side && fall.frame == Frame::Panther);
-            let [x, z] = lane.at(pool.along);
-            let clear = run.vehicles.iter().all(|car| apart([car.x, car.z], [x, z]) > 9.);
+            let clear = self.clear(run, lane, pool.along, CLEAR[0]);
             pool.wait = if has { AGAIN } else { pool.wait - dt };
             if pool.wait <= 0. && clear {
                 self.call_down(run, lane, Fall { frame: Frame::Panther, side, along: pool.along, at: run.t });
             }
         }
         self.armour.pool = Some(pool);
+    }
+
+    /// Whether no other vehicle is or comes down this near a place on the lane.
+    fn clear(&self, run: &Run, lane: &Lane, along: f64, near: f64) -> bool {
+        let falls = self.armour.falls.iter().map(|fall| lane.at(fall.along));
+        let mut others = run.vehicles.iter().map(|car| [car.x, car.z]).chain(falls);
+        others.all(|other| apart(other, lane.at(along)) > near)
     }
 
     fn call_down(&mut self, run: &mut Run, lane: &Lane, fall: Fall) {

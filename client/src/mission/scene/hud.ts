@@ -1,6 +1,7 @@
 import { recorder } from './recorder.ts';
 import { yardGuide } from '../repairs.ts';
-import { rideHud } from './rideHud.ts';
+import { foePin, rideHud } from './rideHud.ts';
+import { mountOf, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
 import { fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
@@ -30,8 +31,10 @@ import { drawOrbitals } from './quickOrbitals.ts';
 import { drawGear } from './gear.ts';
 import { traversalHud } from './traversal.ts';
 import { strip } from './strip.ts';
+import { foesOf } from './conquestArmour.ts';
+import { gunReadings, markFoes } from './conquestGun.ts';
 import { drawPosts } from './conquestHud.ts';
-import { missionHint, missionOf, missionStrips } from './missionHud.ts';
+import { missionHint, missionOf, missionPins, missionStrips } from './missionHud.ts';
 import { drawMates, drawSquad, drawSuccessors, squadHint } from './squadHud.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
@@ -77,11 +80,26 @@ function mark(x: number, y: number, z: number, open: boolean, color = red) {
   text(d + ' M', dx, dy + 11, 9, white, 'center');
   ctx.restore();
 }
+/** The HUD of whoever is at a gun in a fight for command posts. */
+function conquestRide(mount: Mount, target: number) {
+  drawPosts();
+  drawMates(run, () => undefined);
+  gunReadings(run.conquest!);
+  drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...foesOf(run.conquest!, 160).map(foePin)]);
+  missionStrips(run);
+  // How it is driven and left, while it stands or somebody is on their way out of it.
+  const prompt = missionHint(run, touchMode ? 'Use' : padMode ? 'A' : 'E'),
+    speed = Math.abs(run.vehicles?.find(({ id }) => id === mount.id)?.speed ?? 0);
+  if (prompt && (speed < 3 || run.conquest?.use?.held))
+    hint(`${speed < 3 ? `${touchMode || padMode ? 'Stick' : 'W S'}   Drive     ` : ''}${prompt[0]}`, prompt[1]);
+}
 /** The HUD of the steps the player moves in. */
 export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orbitalsOpen), ordersOpen = false) {
   const phase = rescueStep(run);
   if (phase) return rescueHud(phase);
-  if (run.pursuit) return rideHud(run.pursuit);
+  const mount = mountOf(run);
+  if (run.pursuit) return mount && rideHud(run.pursuit, mount);
+  if (mount) return conquestRide(mount, target);
   const { step: s, age: t, p } = run;
   const defended = s === 'pad' && relayGuard(run.host);
   // The walkable deck shares Sol Court's controls and Signal plates in HomeRoute.
@@ -95,6 +113,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   damageFilm();
   drawPlates(ctx, platesOf(run, g, edge, !!profile.drill));
   drawPosts();
+  if (run.conquest) markFoes(run.conquest);
   drawMates(run, (x, y, z, color) => mark(x, y, z, orbitalsOpen, color));
   damageNumbers(!!meter);
   drawFieldArms(state, orbitalWrist);

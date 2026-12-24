@@ -10,6 +10,7 @@ import { drillLine } from './drillLine.ts';
 import { CommanderSelect } from './commanderSelect.ts';
 import { OrbitDialogue, originalCall } from '../mission/dialogue.ts';
 import { pickupCue } from '../mission/loot.ts';
+import { mountOf } from '../mission/mount.ts';
 import { Wrist, type WristKey } from '../mission/wrist.ts';
 import { turn } from '../mission/crew/native.ts';
 import type { Finger } from '../mission/scene/frame.ts';
@@ -583,7 +584,7 @@ export class Shell {
     const phase = this.run && rescueStep(this.run);
     const facing = this.facing();
     if (!facing || (phase && !rescueCanMove(phase))) return;
-    const [down, up] = this.run?.pursuit?.tilt ?? [-1.28, 1.26];
+    const [down, up] = (this.run && mountOf(this.run)?.tilt) ?? [-1.28, 1.26];
     this.look = [angle(facing.yaw + yaw), clamp(facing.pitch - pitch, down, up)];
   }
 }

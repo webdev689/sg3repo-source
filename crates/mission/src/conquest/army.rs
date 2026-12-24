@@ -26,8 +26,11 @@ const NOBODYS: f64 = 1.3;
 const OTHERS: f64 = 1.1;
 const SLIPPING: f64 = 1.45;
 const OWN: f64 = 0.3;
-/// What each metre there takes off that, each section already on its way, and each enemy there the section is short of.
-const FAR: f64 = 1. / 190.;
+/// What going as far as the nearest post its side does not hold takes off that, and the least that is taken for,
+/// metres: however wide the ground, somebody goes for the next one. Then each section already on its way, and each
+/// enemy there the section is short of.
+const FAR: f64 = 0.62;
+const NEXT: f64 = 120.;
 const CROWDED: f64 = 0.42;
 const FEARED: f64 = 0.07;
 /// What it is worth more for being where they were going, and for the squad being near it.
@@ -206,6 +209,10 @@ impl Conquest {
         let from = if section.count > 0 { Some(section.at) } else { self.landing_for(run, side, None) };
         let others = army.sections.iter().enumerate().filter(|&(other, section)| other != id && section.count > 0);
         let going: Vec<usize> = others.map(|(_, section)| section.goal).collect();
+        let way = |goal: usize| from.map_or(0., |from| land.by_road(&self.roads[goal], from));
+        let open = (0..self.posts.len()).filter(|&goal| self.posts[goal].holder != Some(side)).map(way);
+        let next = open.fold(f64::INFINITY, min);
+        let next = if next.is_finite() { max(NEXT, next) } else { NEXT };
         let worth = |goal: usize| {
             let post = &self.posts[goal];
             let there = going.iter().filter(|&&other| other == goal).count() as f64;
@@ -216,7 +223,7 @@ impl Conquest {
                 Some(_) if post.slips() || foes > 0. => SLIPPING,
                 Some(_) => OWN,
             };
-            let far = from.map_or(0., |from| min(600., land.by_road(&self.roads[goal], from)));
+            let far = min(4., way(goal) / next);
             let short = max(0., foes - (there + 1.) * f64::from(SECTION));
             let beside = side == Side::Ours && value > OWN && run.nearest(post.at[0], post.at[1]) < 45.;
             value - far * FAR - there * CROWDED - short * FEARED

@@ -5,6 +5,7 @@ import { inkOf, letters, sideInk } from '../../platform/postMark.ts';
 import type { ConquestPost, ConquestState } from '../../rules/operation.ts';
 import { accents } from '../arms/bladeAtlas.ts';
 import type { Point } from '../render/g.ts';
+import { drawArmour } from './conquestArmour.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { grade } from './level.ts';
 import { groundRing, wayOut } from './missionParts.ts';
@@ -108,9 +109,12 @@ const chevron = () =>
 function allies({ friends }: NonNullable<typeof run.conquest>) {
   for (const { x, z, hp, t, appearance } of friends) {
     if (hp <= 0 || t < 0 || appearance < 1) continue;
-    const size = max(0.2, near(x, z) * 0.0125);
-    g.sprite(chevron(), x, grade(x, z) + 2.02, z, size * 1.29, size);
+    marked(x, grade(x, z) + 2.02, z);
   }
+}
+function marked(x: number, y: number, z: number, scale = 1) {
+  const size = max(0.2, near(x, z) * 0.0125) * scale;
+  g.sprite(chevron(), x, y, z, size * 1.29, size);
 }
 
 /** All of it, at the mission's time. */
@@ -119,5 +123,6 @@ export function drawConquest() {
   if (!conquest) return;
   for (const [n, one] of conquest.posts.entries()) post(one, letters[n]!, conquest);
   allies(conquest);
+  drawArmour(marked);
   if (conquest.exit.phase !== 'locked') wayOut(conquest.exit, t);
 }

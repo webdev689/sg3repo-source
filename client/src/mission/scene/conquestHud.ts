@@ -41,12 +41,18 @@ interface Line {
   readonly tone: string;
 }
 
-/** What the line under the tally says: a field about to be won or lost, the post the player stands at, or the last to
- *  have changed hands. */
+/** What the line under the tally says: a field about to be won or lost, a vehicle coming down, the post the player
+ *  stands at, or the last to have changed hands. */
 export function postLine(run: InFight): Line | undefined {
-  const { posts, armies, t } = run.conquest,
+  const { posts, armies, armour, t } = run.conquest,
     [ours, theirs] = armies;
   if (theirs.sweep > 0) return { label: 'They hold every post', share: theirs.sweep, tone: sideInk.theirs };
+  const fall = armour.falls.at(-1);
+  if (fall)
+    return {
+      label: `${fall.side === 'ours' ? 'Your' : 'Enemy'} ${fall.frame === 'panther' ? 'Panther' : 'Meerkat'} lands`,
+      tone: sideInk[fall.side],
+    };
   const at = posts.findIndex((post) => far(run, post) < post.radius);
   if (at >= 0) {
     const post = posts[at]!,
@@ -121,10 +127,11 @@ export function conquestStrips(run: Sent) {
   ctx.restore();
 }
 
+const does = { call: 'Call transmat', man: 'Take the gun', leave: 'Get out' } as const;
 export function conquestHint(run: Sent, use: string): Prompt | undefined {
   if (!fighting(run) || run.conquest.outcome) return;
   const { use: offer, exit, t, posts } = run.conquest;
-  if (offer) return [`${use}   Hold · Call transmat`, { progress: offer.held / offer.seconds }];
+  if (offer) return [`${use}   Hold · ${does[offer.does]}`, { progress: offer.held / offer.seconds }];
   if (exit.phase === 'locked' && t < taught && !posts.some((post) => post.changed !== null))
     return ['Stand in a ring to take its post'];
   return wayHint(run, exit);

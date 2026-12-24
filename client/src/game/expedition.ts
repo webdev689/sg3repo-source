@@ -6,6 +6,7 @@ import type { WarLink } from '../net/warLink.ts';
 import type { Told } from '../../../shared/rooms/rally.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
 import { loadArmies } from '../mission/hostiles/armies.ts';
+import { loadMotors } from '../mission/vehicles/motorPool.ts';
 import type { ConquestGround } from '../mission/operations/conquestGround.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { MissionInput, MissionOptions } from '../rules/mission.ts';
@@ -50,9 +51,9 @@ export class Expedition {
   /** The last mission whose part in the war the player was told of. */
   private told: Told | null = null;
 
-  /** Loads the soldiers of a fight's two sides. */
+  /** Loads the soldiers of a fight's two sides, and the vehicles of both. */
   private readonly armies = ({ ours, theirs }: Sides) =>
-    loadArmies([ours, theirs], this.parts.shell.prefs.blood !== false);
+    Promise.all([loadArmies([ours, theirs], this.parts.shell.prefs.blood !== false), loadMotors()]);
 
   constructor(parts: Parts) {
     const { platform, shell, guns, load, landing, squad: room, leader, war } = parts;

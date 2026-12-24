@@ -4,6 +4,7 @@ import type { SortieState, WayOut } from '../../rules/operation.ts';
 import { campMark } from '../../platform/campMark.ts';
 import { inkOf, letters, postMark } from '../../platform/postMark.ts';
 import { gold, ice, red, rect } from './draw.ts';
+import { mapped } from './conquestArmour.ts';
 import { ctx, field, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
 import { squadTint } from './squadHud.ts';
@@ -70,6 +71,28 @@ function conquestPlan({ posts, friends, exit }: NonNullable<typeof run.conquest>
     ctx.beginPath();
     ctx.arc(across(x), down(z), scale > 1 ? 2.6 : 1.5, 0, Math.PI * 2);
     ctx.fill();
+  }
+  for (const { car, ink } of mapped(run.conquest!, scan(run))) {
+    // A tank is the larger of the two, and each points the way it faces.
+    const k = Math.max(car.frame === 'meerkat' ? 1.35 : 1, scale * 0.5);
+    ctx.save();
+    ctx.translate(across(car.x), down(car.z));
+    ctx.rotate(car.yaw);
+    ctx.scale(k, k);
+    ctx.beginPath();
+    for (const [x, y] of [
+      [0, -6.5],
+      [3.4, -3],
+      [3.4, 5],
+      [-3.4, 5],
+      [-3.4, -3],
+    ] as const)
+      ctx.lineTo(x, y);
+    ctx.closePath();
+    [ctx.lineWidth, ctx.strokeStyle, ctx.fillStyle] = [2, '#06121e', ink];
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
   }
   for (const [n, post] of posts.entries()) {
     const [x, y] = [across(post.x), down(post.z)];

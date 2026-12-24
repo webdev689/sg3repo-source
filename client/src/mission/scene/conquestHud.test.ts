@@ -14,6 +14,7 @@ const exit = { x: 0, z: 90, radius: 4, phase: 'locked', clock: 0, span: 0 } as c
 const state = (diff: Partial<ConquestState<unknown>> = {}): ConquestState<unknown> => ({
   ...{ t: 60, level: 1, ours: 'Crimson', theirs: 'Dorset', attacks: true, armies: [army, army], friends: [] },
   ...{ medics: [], won: null, exit, hunted: false, use: null, outcome: null },
+  armour: { pool: null, crews: [], falls: [], shells: [] },
   posts: [post(-200, 'ours'), post(-100, null), post(0, null), post(100, 'theirs'), post(200, 'theirs')],
   ...diff,
 });
@@ -51,6 +52,11 @@ test('a post that has just changed hands is told of from anywhere, and a field a
   assert.equal(says(50, { posts: but(1, { holder: 'theirs', hold: -1, changed: 58 }) }), 'Post B lost');
   assert.equal(says(50, { posts: but(1, { holder: 'ours', hold: 1, changed: 50 }) }), undefined);
   assert.equal(says(-200, { armies: [army, { ...army, sweep: 0.4 }] }), 'They hold every post');
+  const armour = {
+    ...state().armour,
+    falls: [{ frame: 'meerkat', side: 'theirs', x: 0, z: 0, yaw: 0, at: 58 } as const],
+  };
+  assert.equal(says(-200, { armour }), 'Enemy Meerkat lands');
   assert.equal(says(50, { armies: [{ ...army, sweep: 0.4 }, army] }), 'Hold every post');
 });
 
@@ -89,4 +95,5 @@ test('the prompt teaches how a post is taken until one is, and then offers the t
   assert.equal(hint({ t: 5, posts: but(1, { changed: 4 }) }), undefined);
   assert.equal(hint({ t: 30 }), undefined);
   assert.equal(hint({ use: { does: 'call', held: 0.6, seconds: 1.2 } }), 'E   Hold · Call transmat');
+  assert.equal(hint({ use: { does: 'man', held: 0, seconds: 0.4 } }), 'E   Hold · Take the gun');
 });
