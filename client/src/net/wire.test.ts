@@ -6,13 +6,8 @@ import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { readHello } from '../../../shared/rooms/hello.ts';
 import { ANSWER, openRoomDoor } from '../../../shared/rooms/roomDoor.ts';
 import { MISSION_WASM, ROOM_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
-import {
-  type MissionAct,
-  type MissionCommand,
-  type MissionInput,
-  type MissionState,
-  missionFrom,
-} from '../rules/mission.ts';
+import type { MissionAct, MissionCommand, MissionInput } from '../rules/input.ts';
+import { type MissionState, missionFrom } from '../rules/mission.ts';
 import { type Sent, helloBytes, inputsBytes, readFromRoom } from './wire.ts';
 
 test('a hello carries the protocol, the ticket and each setting, as the room reads them', () => {

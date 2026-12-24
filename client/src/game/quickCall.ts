@@ -1,7 +1,8 @@
 // A shortcut chooses one equipped payload. The mission validates the selection on its own tick
 // before a separate tick may throw it. Neither the selector nor a pending request pauses the run.
 import { orbitalSlots } from '../mission/scene/quickOrbitals.ts';
-import type { MissionCommand, MissionState } from '../rules/mission.ts';
+import type { MissionCommand } from '../rules/input.ts';
+import type { MissionState } from '../rules/mission.ts';
 
 const selections = ['selectGatling', 'selectSupply', 'selectStrike', 'selectBoost'] as const;
 

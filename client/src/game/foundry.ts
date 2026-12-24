@@ -4,7 +4,8 @@ import type { Form } from '../platform/missionStage.ts';
 import { validVesselName, vesselName } from '../platform/vesselName.ts';
 import { type CrewOwner, crewOwner, serviceOf } from '../../../shared/crew/crewOwner.ts';
 import type { Choice, Menu } from '../platform/messages.ts';
-import type { MissionFile, MissionAct } from '../rules/mission.ts';
+import type { MissionAct } from '../rules/input.ts';
+import type { MissionFile } from '../rules/mission.ts';
 
 export function needsFoundry(file: MissionFile) {
   return file.cleared && !file.practice && !file.drill && !file.pledge && file.intro?.commander !== false;

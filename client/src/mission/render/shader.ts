@@ -8,73 +8,17 @@
 import { ACTOR_SHADOW } from '../../gpu/actorShadow.ts';
 import { MISSION_CONTACT, MISSION_SHADOW } from '../../gpu/missionShadow.ts';
 import { receiveLight } from './fieldShadows.ts';
+import { FRAME } from './frameUniform.ts';
 import { LUNAR_SKY } from '../../gpu/celestial.ts';
 import { SURFACE } from '../../gpu/surface.ts';
+import { STRIKE_GROUND } from './strikeGround.ts';
 import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
-
-/** The floats of the shader's `Frame`, as WGSL lays it out for a uniform. */
-export const FRAME_FLOATS = 64;
-
-/** Where each of `Frame`'s fields starts, in floats. */
-export const AT = {
-  eye: 0,
-  scale: 3,
-  R: 4,
-  farZ: 7,
-  U: 8,
-  day: 11,
-  F: 12,
-  skyTime: 15,
-  haze: 16,
-  flashRange: 19,
-  zenith: 20,
-  height: 23,
-  flashPoint: 24,
-  zoomX: 27,
-  flashTint: 28,
-  zoomY: 31,
-  vault: 32,
-  front: 35,
-  water: 36,
-  climate: 39,
-  first: 40,
-  sizeA: 43,
-  second: 44,
-  sizeB: 47,
-  seedA: 48,
-  lightning: 51,
-  seedB: 52,
-  holdWeather: 55,
-  wave: 56,
-  gallery: 59,
-  sunX: 60,
-  sunZ: 61,
-  hasActors: 62,
-} as const;
 
 /** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`) and every
  *  pixel (`world_fragment`). */
 export const worldShader = (shadows = false) => /* wgsl */ `
 ${LUNAR_SKY}${SURFACE}
-struct Frame {
-  eye: vec3f, scale: f32,
-  R: vec3f, farZ: f32,
-  U: vec3f, day: f32,
-  F: vec3f, skyTime: f32,
-  haze: vec3f, flashRange: f32,
-  zenith: vec3f, height: f32,
-  flashPoint: vec3f, zoomX: f32,
-  flashTint: vec3f, zoomY: f32,
-  vault: vec3f, front: f32,
-  water: vec3f, climate: f32,
-  first: vec3f, sizeA: f32,
-  second: vec3f, sizeB: f32,
-  seedA: vec3f, lightning: f32,
-  seedB: vec3f, holdWeather: f32,
-  wave: vec3f, gallery:f32,
-  sunX:f32,sunZ:f32,hasActors:f32,
-}
-@group(0) @binding(0) var<uniform> frame: Frame;
+${FRAME}
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var blended: sampler;
 override mode: i32;
@@ -184,6 +128,7 @@ fn landAt(world: vec3f, normal: vec3f, lit: vec3f, slope: f32, span: f32) -> vec
   }
   return col;
 }
+${shadows ? STRIKE_GROUND : ''}
 fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
 
 struct Lit { @location(0) color: vec4f, @builtin(sample_mask) covered: u32 }
@@ -445,8 +390,14 @@ ${
   let delta=(world-flashPoint)/flashRange;
   let q=max(0.,1.-dot(delta,delta));col+=flashTint*q*q*(.33+col);
  }
- col=mix(col,haze,fog);
- if(vault.x>=0.){
+${
+  shadows
+    ? ` // A body is a flat card: a strike lights it from every side.
+ col=strikeLit(col,world,select(toEye,normalize(eye-world)*.6+vec3f(0.,.4,0.),mode==2),mode!=2 && !still);
+`
+    : ''
+} col=mix(col,haze,fog);
+${shadows ? ' if(mode!=2 && toEye.y>.25){col=strikeWarned(col,world,fog);}\n' : ''} if(vault.x>=0.){
   let emit=vault.y; let surge=vault.z;
   if(mode==2&&abs(world.z+70.)<2.95&&abs(world.x)<3.3){
    col*=mix(vec3f(.105,.145,.23),vec3f(1.),smoothstep(.01,.9,vault.x));

@@ -5,7 +5,8 @@ import { HoldField } from '../mission/operations/holdField.ts';
 import { holdGround, type HoldGround } from '../mission/operations/holdGround.ts';
 import { landing, type Landing } from '../mission/operations/landings.ts';
 import { provinces } from '../mission/operations/provinces.ts';
-import type { Mission, MissionEvent, MissionInput, MissionOptions } from '../rules/mission.ts';
+import type { MissionInput } from '../rules/input.ts';
+import type { Mission, MissionEvent, MissionOptions } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
 
 export interface Step {

@@ -2,6 +2,8 @@
 // hostiles, the arms and the mission's effects all build their geometry through these, the same calls in the same
 // order as ChatGPT's build makes them, and the WebGPU renderer draws what they built.
 
+import type { StrikeLayer } from './strikeLayer.ts';
+
 /** A point in the world, metres: x east, y up, z south. */
 export type Point = readonly [number, number, number];
 
@@ -138,5 +140,7 @@ export interface G {
 
 /** What an outdoor region draws on besides: open ground, its light and slope blended between a triangle's corners. */
 export interface FieldG extends G {
+  /** What a strike's picture is made of, in a mission. */
+  readonly strikes?: StrikeLayer;
   ground(p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void;
 }

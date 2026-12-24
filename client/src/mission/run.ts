@@ -3,6 +3,7 @@ import type { ArmoryState, BladeState } from '../platform/armory.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { BladeCut, FlickerState, Rank, SoldierState } from '../rules/enemies.ts';
 import type { HoldState, IntroFile, LandState, MissionState, RackState, RescueState } from '../rules/mission.ts';
+import type { Crater, OrdealState, OrdnanceState } from '../rules/ordnance.ts';
 import type { MotorState } from '../rules/vehicles.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
@@ -113,6 +114,7 @@ export interface Host extends SoldierState {
   t: number;
   appearance: number;
   lift?: number;
+  readonly ordeal?: OrdealState;
   /** A real first-contact enemy, identified by the room until the opening approach ends. */
   contact?: 'scout' | 'vent' | 'rush';
   stumble?: number;
@@ -299,7 +301,7 @@ export interface Site {
 }
 
 /** The run, as the drawing reads it. */
-export interface Run extends MotorState {
+export interface Run extends MotorState, OrdnanceState {
   rack?: RackState;
   land?: LandState;
   hold?: HoldState;
@@ -363,7 +365,7 @@ export interface Run extends MotorState {
     dz: number;
     scar: number;
   }[];
-  craters: { x: number; z: number; radius: number; depth: number }[];
+  craters: Crater[];
   support?: {
     selected: 0 | 1 | 2 | 3 | 4;
     available: boolean[];

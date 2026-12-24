@@ -1,4 +1,4 @@
-import { depthOf } from '../scene/fragments.ts';
+import { cutBounds, depthOf } from '../scene/fragments.ts';
 import type { Cut } from './fieldDamage.ts';
 // Shadows and the wrist survey use the same colour field as the rendered triangles.
 import { cl, mix, sm, flora, species, tau } from '../field/kit.ts';
@@ -372,9 +372,10 @@ export function groundTile(
       // A 2.6 m blast is smaller than the 4 m grid. Refine the two
       // original triangles locally so even a strike between vertices cuts
       // the visible ground. Boundary vertices sample the same height plane.
-      const near = cuts?.filter(
-        (p) => p.x + p.radius > u[0] && p.x - p.radius < q[0] && p.z + p.radius > u[2] && p.z - p.radius < q[2],
-      );
+      const near = cuts?.filter((p) => {
+        const [left, top, right, bottom] = cutBounds(p);
+        return right > u[0] && left < q[0] && bottom > u[2] && top < q[2];
+      });
       if (near?.length) {
         const at = (a: number, b: number): Point => {
           const x = u[0] + a * 0.4,
@@ -393,7 +394,7 @@ export function groundTile(
           const inset = depthOf(near, x, z);
           const slag = tone(0x694330, 0x241e1b, Math.min(1, inset * 4), 0.91 + 0.1 * Math.sin(x * 39 + z * 134));
           const burnt = [16, 8, 0].map((n) => ((slag >> n) & 255) / 255);
-          const amount = Math.min(1, inset * 21);
+          const amount = Math.max(0, Math.min(1, inset * 21));
           return {
             light: light.map((v, c) => mix(v, burnt[c]!, amount)) as [number, number, number],
             slope: su.slope * (1 - amount),

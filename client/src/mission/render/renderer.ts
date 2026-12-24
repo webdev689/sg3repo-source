@@ -36,7 +36,9 @@ import {
   zoom,
 } from './geometry.ts';
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
-import { AT, FRAME_FLOATS, WORLD_SHADER, FIELD_SHADER } from './shader.ts';
+import { AT, FRAME_FLOATS } from './frameUniform.ts';
+import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
+import { strikeLayer } from './strikeLayer.ts';
 
 /** A batch on the GPU: its specs in drawing order, and the buffer of their vertices (none when it has none). */
 interface Batch {
@@ -124,7 +126,11 @@ export async function renderer(
   // Group 2 holds what shades the world: the fixed sun over an outdoor study, the moving bodies everywhere else.
   const sunlight = outdoorStudy ? await fieldShadows(device, frameLayout, pictureLayout, VERTEX) : undefined;
   const receivers = sunlight?.layout ?? shadowLayout(device);
-  const layout = device.createPipelineLayout({ bindGroupLayouts: [frameLayout, pictureLayout, receivers] });
+  // Group 3, in a mission alone, is what the strikes do to the ground.
+  const strikes = outdoorStudy ? await strikeLayer(device, format, DEPTH, frameLayout) : undefined;
+  const layout = device.createPipelineLayout({
+    bindGroupLayouts: [frameLayout, pictureLayout, receivers, ...(strikes ? [strikes.layout] : [])],
+  });
   // The sky is drawn with no depth test, as the reference draws it; glow tests depth but never writes it.
   const vertex = (mode: 4 | 6 | Mode): GPUVertexState => {
     if (mode === 4) return { module, entryPoint: 'sky_corner' };
@@ -325,6 +331,7 @@ export async function renderer(
 
   const g: FieldG = {
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
+    ...(strikes && { strikes }),
     begin(c: Camera, out: boolean) {
       g.cam = c;
       screen = target();
@@ -489,6 +496,7 @@ export async function renderer(
       const active = !!caster && list.some(({ specs }) => specs.some(({ mode }) => mode === 7));
       uniforms[AT.hasActors] = Number(active);
       device.queue.writeBuffer(frameBuffer, 0, uniforms);
+      strikes?.upload();
       if (!depth || !samples || depth.width !== screen.width || depth.height !== screen.height) {
         depth?.destroy();
         samples?.destroy();
@@ -546,8 +554,13 @@ export async function renderer(
       pass.setBindGroup(0, frameGroup);
       pass.setBindGroup(1, blank);
       pass.setBindGroup(2, shadeGroup);
+      if (strikes) pass.setBindGroup(3, strikes.group);
       pass.setPipeline(sky);
       pass.draw(3);
+      if (strikes?.behind(pass)) {
+        pass.setBindGroup(1, blank);
+        pass.setBindGroup(2, shadeGroup);
+      }
       for (const glowPass of [false, true]) {
         for (const { buffer, specs } of list) {
           if (buffer) pass.setVertexBuffer(0, buffer);
@@ -560,6 +573,7 @@ export async function renderer(
         }
         if (!glowPass) drawModels(pass);
       }
+      strikes?.over(pass);
       pass.end();
       if (glass) focus.draw(encoder, screen, glass);
       device.queue.submit(copies ? [copies.finish(), encoder.finish()] : [encoder.finish()]);

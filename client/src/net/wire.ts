@@ -24,7 +24,8 @@ import {
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { Foundry } from '../../../shared/armory.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
-import type { MissionFile, MissionInput, MissionOptions } from '../rules/mission.ts';
+import type { MissionInput } from '../rules/input.ts';
+import type { MissionFile, MissionOptions } from '../rules/mission.ts';
 import type { Walked } from './glide.ts';
 
 /** A player's first message from the room: its protocol, their number, its rate, and what it made their run from:

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { missionFrom, type MissionInput } from '../rules/mission.ts';
+import type { MissionInput } from '../rules/input.ts';
+import { missionFrom } from '../rules/mission.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import type { Deployment as Sortie } from './deployment.ts';
 import type { Kit } from './menuState.ts';

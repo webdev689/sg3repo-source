@@ -5,7 +5,7 @@ import { withVolume } from '../platform/preferences.ts';
 import type { WristKey } from '../mission/wrist.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { inMission, pauseContext } from '../platform/missionAccess.ts';
-import type { MissionCommand } from '../rules/mission.ts';
+import type { MissionCommand } from '../rules/input.ts';
 import type { Shell } from './shell.ts';
 import type { ShellOut } from './shellOut.ts';
 

@@ -1,0 +1,246 @@
+// The strikes on the GPU: the batches of cards their picture is made of each frame, the uniform and the scars the
+// ground reads, and the player's vessel in the sky. `ordnance/` fills them; nothing is drawn in a frame that gave
+// nothing.
+import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
+import { levels, mipmapper } from '../../gpu/mipmaps.ts';
+import { SAMPLES } from '../../gpu/surface.ts';
+import { SCAR_SIDE, STRIKE_AT, STRIKE_FLOATS } from './strikeGround.ts';
+import {
+  DUST_FLOATS,
+  DUST_SHADER,
+  FLAME_FLOATS,
+  FLAME_SHADER,
+  HULL_SHADER,
+  SKY_FLOATS,
+  SKY_SHADER,
+} from './strikeShader.ts';
+
+/** One batch: instances of so many floats each, written from the start every frame. */
+export class Cards {
+  readonly floats: number;
+  data: Float32Array<ArrayBuffer>;
+  count = 0;
+  private readonly most: number;
+
+  constructor(floats: number, most: number) {
+    this.floats = floats;
+    this.most = most;
+    this.data = new Float32Array(floats * 256);
+  }
+  /** Where the next instance goes, or -1 once the batch is full. */
+  next(): number {
+    if (this.count >= this.most) return -1;
+    const at = this.count++ * this.floats;
+    if (at + this.floats > this.data.length) {
+      const grown = new Float32Array(this.data.length * 2);
+      grown.set(this.data);
+      this.data = grown;
+    }
+    return at;
+  }
+}
+
+/** What a strike's picture is made of. */
+export interface StrikeLayer {
+  /** Solid shards, which hide what is behind them; then smoke, dust, sparks and jets; what burns; and what comes from
+   *  the sky. */
+  readonly shards: Cards;
+  readonly dust: Cards;
+  readonly flames: Cards;
+  readonly sky: Cards;
+  /** The uniform, by the places in `STRIKE_AT`. */
+  readonly uniform: Float32Array;
+  /** The scars, two floats a texel, as the texture holds them. */
+  readonly scars: Float32Array<ArrayBuffer>;
+  /** Uploads the scars' rows from `top`, `rows` of them. */
+  scarred(top: number, rows: number): void;
+  /** The vessel's pictures: its hull and its lit ports. Nothing is drawn of it until it has them. */
+  vessel(hull: ImageBitmap, lamps: ImageBitmap): void;
+  /** Whether the vessel is in the sky this frame. */
+  shown: boolean;
+}
+
+/** The layer's own side, which only the renderer calls. */
+export interface StrikePasses extends StrikeLayer {
+  readonly layout: GPUBindGroupLayout;
+  readonly group: GPUBindGroup;
+  /** Uploads the frame's cards, once they are all in. */
+  upload(): void;
+  /** Draws the vessel, behind everything on the ground, and says whether it did: it binds groups of its own. */
+  behind(pass: GPURenderPassEncoder): boolean;
+  /** Draws the rest, over what is on the ground, and empties the batches. */
+  over(pass: GPURenderPassEncoder): void;
+}
+
+const BLEND: GPUBlendState = {
+  color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+  alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+};
+
+/** The layer on `device`, drawing into a pass of `format` and `depth`, its frame bound as `frame` lays out. */
+export async function strikeLayer(
+  device: GPUDevice,
+  format: GPUTextureFormat,
+  depth: GPUTextureFormat,
+  frame: GPUBindGroupLayout,
+): Promise<StrikePasses> {
+  const both = SHADER_STAGE.vertex | SHADER_STAGE.fragment;
+  const layout = device.createBindGroupLayout({
+    entries: [
+      { binding: 0, visibility: both, buffer: {} },
+      { binding: 1, visibility: SHADER_STAGE.fragment, texture: { sampleType: 'unfilterable-float' } },
+    ],
+  });
+  const hullLayout = device.createBindGroupLayout({
+    entries: [
+      { binding: 0, visibility: SHADER_STAGE.fragment, texture: {} },
+      { binding: 1, visibility: SHADER_STAGE.fragment, texture: {} },
+      { binding: 2, visibility: SHADER_STAGE.fragment, sampler: {} },
+    ],
+  });
+  const made = (module: GPUShaderModule, name: string, sizes: readonly number[], solid = false) => {
+    let offset = 0;
+    const attributes = sizes.map((size, shaderLocation) => {
+      const at = offset;
+      offset += size * 4;
+      return { shaderLocation, offset: at, format: size === 3 ? ('float32x3' as const) : ('float32x4' as const) };
+    });
+    return device.createRenderPipelineAsync({
+      layout: device.createPipelineLayout({
+        bindGroupLayouts: sizes.length ? [frame, layout] : [frame, layout, hullLayout],
+      }),
+      vertex: {
+        module,
+        entryPoint: name + '_vertex',
+        buffers: sizes.length ? [{ arrayStride: offset, stepMode: 'instance', attributes }] : [],
+      },
+      fragment: {
+        module,
+        entryPoint: name + '_fragment',
+        targets: [{ format, ...(!solid && { blend: BLEND }) }],
+      },
+      primitive: { topology: solid ? 'triangle-list' : 'triangle-strip', cullMode: 'none' },
+      multisample: { count: SAMPLES },
+      depthStencil: { format: depth, depthWriteEnabled: solid, depthCompare: 'greater-equal' },
+    });
+  };
+  const debris = device.createShaderModule({ code: DUST_SHADER });
+  const [shard, dust, flame, sky, hull, mipmaps] = await Promise.all([
+    made(debris, 'shard', [3, 3, 3, 4, 3], true),
+    made(debris, 'dust', [3, 3, 3, 4, 3]),
+    made(device.createShaderModule({ code: FLAME_SHADER }), 'flame', [3, 4, 4]),
+    made(device.createShaderModule({ code: SKY_SHADER }), 'sky', [3, 3, 3, 4, 4]),
+    made(device.createShaderModule({ code: HULL_SHADER }), 'hull', []),
+    mipmapper(device, 'rgba8unorm'),
+  ]);
+
+  const uniform = new Float32Array(STRIKE_FLOATS);
+  const uniforms = device.createBuffer({
+    size: uniform.byteLength,
+    usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
+  });
+  const scars = new Float32Array(SCAR_SIDE * SCAR_SIDE * 2);
+  const scarred = device.createTexture({
+    size: [SCAR_SIDE, SCAR_SIDE],
+    format: 'rg32float',
+    usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.copyDestination,
+  });
+  const group = device.createBindGroup({
+    layout,
+    entries: [
+      { binding: 0, resource: { buffer: uniforms } },
+      { binding: 1, resource: scarred.createView() },
+    ],
+  });
+  const batches = [
+    { cards: new Cards(DUST_FLOATS, 1600), pipeline: shard, corners: 24 },
+    { cards: new Cards(DUST_FLOATS, 9000), pipeline: dust, corners: 4 },
+    { cards: new Cards(FLAME_FLOATS, 2600), pipeline: flame, corners: 4 },
+    { cards: new Cards(SKY_FLOATS, 400), pipeline: sky, corners: 4 },
+  ].map((batch) => ({ ...batch, buffer: null as GPUBuffer | null }));
+  const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
+  let ship: GPUBindGroup | null = null;
+
+  /** A picture of the vessel on the GPU, with its smaller copies. */
+  function picture(source: ImageBitmap): GPUTextureView {
+    const { width, height } = source;
+    const texture = device.createTexture({
+      size: [width, height],
+      mipLevelCount: levels(width, height),
+      format: 'rgba8unorm',
+      usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment,
+    });
+    device.queue.copyExternalImageToTexture({ source }, { texture, premultipliedAlpha: true }, [width, height]);
+    const encoder = device.createCommandEncoder();
+    mipmaps(encoder, texture);
+    device.queue.submit([encoder.finish()]);
+    return texture.createView();
+  }
+
+  const [shards, clouds, flames, streaks] = batches.map(({ cards }) => cards) as [Cards, Cards, Cards, Cards];
+  uniform.fill(-1, STRIKE_AT.scorch, STRIKE_AT.decks);
+  device.queue.writeBuffer(uniforms, 0, uniform);
+  const layer: StrikePasses = {
+    layout,
+    group,
+    shards,
+    dust: clouds,
+    flames,
+    sky: streaks,
+    uniform,
+    scars,
+    shown: false,
+    scarred(top, rows) {
+      device.queue.writeTexture(
+        { texture: scarred, origin: [0, top] },
+        scars,
+        { offset: top * SCAR_SIDE * 8, bytesPerRow: SCAR_SIDE * 8 },
+        [SCAR_SIDE, rows],
+      );
+    },
+    vessel(hullPicture, lamps) {
+      ship = device.createBindGroup({
+        layout: hullLayout,
+        entries: [
+          { binding: 0, resource: picture(hullPicture) },
+          { binding: 1, resource: picture(lamps) },
+          { binding: 2, resource: smooth },
+        ],
+      });
+    },
+    upload() {
+      device.queue.writeBuffer(uniforms, 0, uniform);
+      for (const batch of batches) {
+        const { cards } = batch;
+        if (!cards.count) continue;
+        if (!batch.buffer || batch.buffer.size < cards.data.byteLength) {
+          batch.buffer?.destroy();
+          batch.buffer = device.createBuffer({
+            size: cards.data.byteLength,
+            usage: BUFFER_USAGE.vertex | BUFFER_USAGE.copyDestination,
+          });
+        }
+        device.queue.writeBuffer(batch.buffer, 0, cards.data, 0, cards.count * cards.floats);
+      }
+    },
+    behind(pass) {
+      if (!layer.shown || !ship) return false;
+      pass.setPipeline(hull);
+      pass.setBindGroup(1, group);
+      pass.setBindGroup(2, ship);
+      pass.draw(4);
+      return true;
+    },
+    over(pass) {
+      pass.setBindGroup(1, group);
+      for (const { cards, buffer, pipeline, corners } of batches) {
+        if (!cards.count || !buffer) continue;
+        pass.setPipeline(pipeline);
+        pass.setVertexBuffer(0, buffer);
+        pass.draw(corners, cards.count);
+        cards.count = 0;
+      }
+    },
+  };
+  return layer;
+}

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Camera, G } from './g.ts';
 import { renderer } from './renderer.ts';
-import { AT, FRAME_FLOATS, WORLD_SHADER } from './shader.ts';
+import { AT, FRAME_FLOATS } from './frameUniform.ts';
+import { WORLD_SHADER } from './shader.ts';
 
 /** A buffer, texture or pipeline the fake GPU made, and what was done with it. */
 interface Buffer {
