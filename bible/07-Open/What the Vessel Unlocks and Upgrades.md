@@ -14,8 +14,10 @@ Still to say:
 - **Ordnance in development**: whether each piece is issued or unlocked, and what its ranks give, as each goes into the
   game ([[Each Ordnance Is Developed Before Any Is Integrated]]). The Gatling and the Boost pack have one rank until
   then.
-- **Where Alloy comes from after the opening**, which pays it once for each commander, about 8 to 28. Every module and
-  every rank on sale costs 132 between them, so missions have to pay the rest.
+- **The Alloy on a mission** ([[Alloy Is Found Only on Missions, by Hand]]): what it looks like, where it lies and how
+  much there is. Nothing pays any until missions are in the game, and everything on sale costs 132. Claude suggests a
+  few cases for each mission, away from the shortest way through, holding about 10 Alloy between them on Normal and
+  more on a harder one. The [[Game Design]] settles who gets it: if anyone extracts, every player gets all of it.
 - **The hangar's vehicles**: which vehicles a commander can have, and how they get one. The prototype shows a six-wheel
   rover and a cargo tug.
 - **Commander mastery**: what leveling it up at the console asks of the player. The [[Game Design]] has one mastery

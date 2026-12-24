@@ -91,9 +91,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **The vessel's console and screen, what is left**
   ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]): missions that issue the weapon a Starfarer was
-  handed at the crew console, commander mastery, the hangar's own vehicles, and missions that pay Alloy
-  ([[What the Vessel Unlocks and Upgrades]]). Each new piece of ordnance takes a row in the rules and one on the
-  screen ([[The Vessel's Stations]]).
+  handed at the crew console, commander mastery, the hangar's own vehicles, and the Alloy on missions, which nothing
+  else gives ([[Alloy Is Found Only on Missions, by Hand]], [[What the Vessel Unlocks and Upgrades]]). Each new piece
+  of ordnance takes a row in the rules and one on the screen ([[The Vessel's Stations]]).
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
   and chose airstrikes next, starting with Strike ([[Airstrikes Are Developed Next, Starting With Strike]]). Strike is

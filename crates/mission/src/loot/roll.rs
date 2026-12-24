@@ -34,8 +34,9 @@ fn dice(alias: &str, base: u32) -> impl Fn(u32, u32) -> u32 {
     }
 }
 
-/// Normal enemies release at most one item, and ammo only where nothing else fell. The Bulwark always releases credits
-/// and alloy, and keeps the better of two quality rolls if a kit drops.
+/// Normal enemies release at most one item, and ammo only where nothing else fell. The Bulwark always releases credits,
+/// and keeps the better of two quality rolls if a kit drops. No kill leaves alloy: its lane and its ID stay empty, so
+/// that every other item keeps its own.
 pub(super) fn items(alias: &str, stage: &Stage, base: u32, enemy: Enemy, light: bool) -> [Option<Item>; 4] {
     let roll = dice(alias, base);
     let boss = enemy == Enemy::Bulwark;
@@ -55,7 +56,6 @@ pub(super) fn items(alias: &str, stage: &Stage, base: u32, enemy: Enemy, light: 
     } else {
         10 + roll(2, 11)
     };
-    let alloy = if boss { 6 + roll(3, 4) } else { 1 + roll(3, 3) };
     // Leave the retired half of this lane empty. Keep the original kit IDs,
     // odds and random draws when a checkpoint resumes.
     let kit = (boss || lane == 2) && roll(4, 2) == 1;
@@ -64,7 +64,7 @@ pub(super) fn items(alias: &str, stage: &Stage, base: u32, enemy: Enemy, light: 
     let best = if boss { quality.max(roll(6, 10_000)) } else { quality };
     [
         (boss || lane == 0).then_some(Item { id: base, kind: Kind::Credits, tier: 0, count: credits }),
-        (boss || lane == 1).then_some(Item { id: base + 1, kind: Kind::Alloy, tier: 0, count: alloy }),
+        None,
         kit.then_some(Item { id: base + 2, kind: Kind::Medkit, tier: medpatch_tier(NORMAL, best), count: 1 }),
         ammo.then_some(Item { id: base + 3, kind: Kind::Ammo, tier: 0, count: 1 }),
     ]
@@ -87,12 +87,7 @@ mod tests {
         );
         assert_eq!(
             items("Pilot", PLAIN, 0, Enemy::Bulwark, false),
-            [
-                Some(Item { id: 0, kind: Kind::Credits, tier: 0, count: 97 }),
-                Some(Item { id: 1, kind: Kind::Alloy, tier: 0, count: 7 }),
-                None,
-                None,
-            ]
+            [Some(Item { id: 0, kind: Kind::Credits, tier: 0, count: 97 }), None, None, None,]
         );
         assert_eq!(
             items("Kestrel", PLAIN, 0, Enemy::Bulwark, false)[2],
@@ -111,7 +106,7 @@ mod tests {
             items("Shade", &Step::Boss.stage(), 0, Enemy::Bulwark, false),
             [
                 Some(Item { id: 0, kind: Kind::Credits, tier: 0, count: 106 }),
-                Some(Item { id: 1, kind: Kind::Alloy, tier: 0, count: 9 }),
+                None,
                 Some(Item { id: 2, kind: Kind::Medkit, tier: 2, count: 1 }),
                 None,
             ]
@@ -126,8 +121,9 @@ mod tests {
             for pilot in 0..200 {
                 let name = alloc::format!("Pilot {pilot}");
                 for slot in 0..crate::haul::SLOTS / 4 {
-                    let [credits, alloy, kit, ammo] = items(&name, PLAIN, 4 * slot, Enemy::Soldier, light);
-                    let others = [credits, alloy, kit, None];
+                    let [credits, none, kit, ammo] = items(&name, PLAIN, 4 * slot, Enemy::Soldier, light);
+                    let others = [credits, None, kit, None];
+                    assert_eq!(none, None, "no kill leaves alloy");
                     assert_eq!(others, items(&name, DRY, 4 * slot, Enemy::Soldier, light));
                     assert!(ammo.is_none() || others == [None; 4]);
                     kills += 1;

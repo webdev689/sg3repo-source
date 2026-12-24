@@ -115,6 +115,7 @@ the commander's currencies stay along the top.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
 - The Gatling and the Boost pack have one rank, so the bays open none on sale yet, and the screen says so.
-- Only the opening pays Alloy today, once for each commander ([[What the Vessel Unlocks and Upgrades]]).
+- Nothing pays Alloy until missions are in the game ([[Alloy Is Found Only on Missions, by Hand]]), so only a commander
+  who already has some can buy.
 - The arrival over Sol Court draws the upgraded hull for everyone, as its shape is part of the city's art. The
   schematic's outline is the upgraded one too, and the bridge's own room looks the same either way.

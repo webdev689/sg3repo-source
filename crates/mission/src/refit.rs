@@ -6,8 +6,7 @@ use crate::run::Run;
 
 /// The modules, in the order of their digits in a file: the bays, the drives and the bridge.
 pub const MODULES: usize = 3;
-/// The Alloy each level of a module costs, bought in order. The first with one rank it opens costs what the opening
-/// pays a commander who does not search it.
+/// The Alloy each level of a module costs, bought in order.
 pub const LEVEL_ALLOY: [u32; 3] = [6, 12, 18];
 /// The Alloy a piece of ordnance costs to unlock, then each rank above its first.
 pub const RANK_ALLOY: [u32; 4] = [8, 2, 4, 6];
