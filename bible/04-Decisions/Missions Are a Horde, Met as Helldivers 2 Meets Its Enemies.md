@@ -30,8 +30,12 @@ The numbers are in `sortie/level.rs` and `hold.rs`, each the owner's to change.
 | How hard they hit | Two strike a soldier at once, each at six tenths of its strength elsewhere, and one Flicker fires at a time | Their number is the danger |
 | The dead | They lie 45 seconds, 40 at most, then sink into the ground | The ground shows the fight, and a long one does not slow the game |
 | Patrols | Every 174 seconds on Easy to 106 on Grim, 7 to 13 strong, and sooner near a camp | What players measured of the Terminids |
-| Holding a place | Waves of 7 to 16 on Easy and 28 to 68 on Grim, with up to five at the machine and four at a gate | A wave has to press on what holds it |
+| Holding a place | Waves of 7 to 16 on Easy and 25 to 62 on Grim, with up to five at the machine and four at a gate | A wave has to press on what holds it |
 | A squad of one | It faces the same horde as four | The [[Game Design]]: difficulty is fixed whatever the squad |
+| Finding the way | A band goes round what stands between it and the squad, and one left behind joins another | Half the horde stood stuck at a corner before |
+| The squad at a gate | They open a shut one only for somebody down, on Regroup, or as the way out closes | They let the horde in behind the player |
 | Supplies | A new crate can be called while an old one lies out of reach | One left behind ended supplies for the mission |
+
+How often it is won is in [[Operations]].
 
 Links: [[Operations]], [[The Enemies]], [[Open Areas Have Set Jobs, Like Helldivers]]

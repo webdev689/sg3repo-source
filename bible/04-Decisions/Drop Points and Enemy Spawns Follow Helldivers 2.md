@@ -65,12 +65,12 @@ Each is in the game ([[Operations]]), and the owner's to change.
 | Difficulty | It changes the guards, camps, patrols, calls for help, ranks and the wait for the way out | The [[Game Design]] gives numbers for the last alone |
 | What stands in the open | All of it is solid but the plants | Cover that is drawn has to be cover |
 | A site's mission | The same all day for everyone, until it is won | A plan made on the map still holds after a loss |
-| What a soldier brings back | Nothing is kept yet | The owner has not said what a mission pays |
 
 ## Not settled
 
 - Which enemies hold which planet, and what their camps are.
-- What a mission lets a soldier keep.
+
+What a mission pays has been settled since, by [[Missions Pay as Helldivers 2's Do]].
 
 Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]], [[A Mission Is 800 m Across]],
 [[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],

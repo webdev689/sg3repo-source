@@ -44,14 +44,19 @@ effects is in [[The Crew Between Missions]].
   (`armoryReadout.ts`).
 - **Red Planet's gravity well** is an enemy effect of its own (`foes/well.rs`), drawn from the rules' clock (`well.ts`).
 
-## What waits for missions
+## On a mission
 
-A gun with perks and a hired Starfarer go down only once missions are open to players ([[Operations]]). Until then the
-intro's recruit is the one soldier in the field, with traits and no drills, limbs or perks. These also need something
-the intro has not got:
+Every soldier on one of [[Operations]]' missions goes down as who they are, alone or in a Company: the player, their
+crew beside them, and each commander of a shared mission with theirs ([[The Shared Mission]]). The rules keep one
+soldier to each body, so whoever a player goes on as in Last Stand has their own.
 
-| What | Needs |
+- `shared/crew/muster.ts` reads the crew, and `fieldRecord` (`shared/crew/starfarer.ts`) is what is sent of each.
+- First Responder and the Rescue drill shorten a revive and a lift, Quartermaster the opening of a camp's supplies.
+  Light Footed and Careful Return let a soldier walk nearer to a guard in a crouch.
+- The intro's recruit has traits and no drills, limbs or perks.
+
+| What does less there | Why |
 | --- | --- |
-| First Responder, Field Medic and the Rescue drill | A squadmate to revive |
-| Quartermaster and Scavenger | Containers to search |
-| Light Footed, and the hearing half of Careful Return | Enemies that hear |
+| The Scavenger perk | A supply crate fills the gun already |
+| What is about stamina, Second Wind or a perk, for a squadmate nobody plays | They spend no stamina and heal by a rule of their own |
+| A weapon's bought upgrades | The rules do not read them on any mission yet |

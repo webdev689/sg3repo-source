@@ -64,8 +64,7 @@ The crew's file keeps the last 12 missions in full, and only the totals of those
 
 ## Limits
 
-- **No mission writes `sorties` yet**: the intro sends no hired Starfarer, and missions are not open to players
-  ([[Operations]]). Until one does, no one in the crew is hurt, promoted or lost.
+- **No mission writes `sorties` yet**: the intro sends no hired Starfarer, and [[Operations]]' missions keep nothing of
+  what is done on them. Until one does, no one in the crew is hurt, promoted or lost.
 - Drills, mentors and the rest work now, for whoever has the rank.
-- A Starfarer off duty stays in the squad behind those who are fit. Keeping them off a mission is for the mission's own
-  muster to do.
+- A Starfarer off duty stays in the squad behind those who are fit, and cannot be put on a pad (`muster.ts`).
