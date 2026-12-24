@@ -12,6 +12,7 @@ Asked where players should first drive the Meerkat, so that it could be built in
 ## What it settles
 
 - Each piece of ordnance is developed first. How they go into the game is talked through after that.
+  The owner has since said how: [[All the Ordnance Goes Into the Game as Its Pages Have It]].
 - The Panther and the Meerkat are approved as their private pages have them. The Meerkat's size has changed since
   ([[The Meerkat Is Slower Than the Panther and Larger Than It]]).
 - The intro's finale has both since, by a later decision
