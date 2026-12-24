@@ -12,6 +12,9 @@ code:
   - crates/mission/src/navigation/planning.rs
   - crates/mission/src/foes/mesh.rs
   - crates/mission/src/foes/routing.rs
+  - crates/mission/src/land/way.rs
+  - crates/mission/src/land/near.rs
+  - crates/mission/src/land/trail.rs
   - crates/mission/src/traversal/grip.rs
   - client/src/mission/scene/passage.ts
   - client/src/mission/crew/fieldPose.ts
@@ -55,13 +58,21 @@ Stargrim builds a walkable surface inside the mission rules. It uses the same ti
 
 ## A mission's own ground
 
-A run that stands on a `Land` ([[Operations]]) routes its husks and skitterlings over it. `Country` (`foes/mesh.rs`)
-answers whether a cell is open by asking the land itself, so solids turned at any angle need no colliders. Cells are
-half a metre. The working set reaches 72 m about the player; a creature further off comes straight on, as one does
-while a route is still being found. A broken part and a new crater mark their own area dirty.
+A run that stands on a `Land` ([[Operations]]) uses none of the above. The land keeps its own ways, over its samples:
 
-Where a mission has something of its own to defend, `Way` (`land/way.rs`) is the way to it from every sample of the
-land, worked out once at the landing. Shut gates do not turn either search aside, since creatures break them.
+- **To the mission's own place** (`land/way.rs`), from everywhere, worked out once at the landing: the machine of a
+  hold, the landing in open country. It also says which steps can be taken from each sample, and which samples can be
+  reached at all.
+- **To each soldier** (`land/near.rs`), from within 40 m of them, worked out again as they move, one of them a tick.
+  Whatever is after a soldier, and whichever squadmate goes to them, takes it. From further off it comes straight on.
+- **Between any two places** (`land/trail.rs`), for a band that sets out for somewhere or a squadmate far from theirs.
+
+A wall that breaks opens all three where it stood, and only that part is worked out again. Shut gates turn none of them
+aside, since creatures break them. Whether a body can walk straight from one place to another (`Land::straight`) holds
+its whole height against every solid beside the line, so a handrail stops it as a wall does.
+
+The searches above ran here too at first, over half-metre cells about the player, and took four fifths of a mission's
+tick; bots get out as often without them (measured offline).
 
 ## The Hollow Orbit
 

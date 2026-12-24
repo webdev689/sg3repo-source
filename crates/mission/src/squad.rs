@@ -6,15 +6,12 @@
 //! (`stand_in`), so whatever finds, chases and strikes the player does the same to them, by the same rules.
 
 use crate::armory::Loadout;
-use crate::land::near::Near;
-use crate::land::way::Way;
 use crate::maths::{Random, hypot, max, min, mix};
 use crate::parts::{Action, Enemy, Player, Status, Trace};
 use crate::run::Run;
 use crate::tables::Kind;
 use crate::{Command, Event};
 use alloc::boxed::Box;
-use alloc::sync::Arc;
 use alloc::vec::Vec;
 use rules::recovery::Recovery;
 
@@ -152,9 +149,6 @@ pub struct Squad {
     stand_in: Option<usize>,
     acting: Option<usize>,
     aid: Aid,
-    /// Every way a body can walk on this ground, and the one to each of the squad, by pad.
-    way: Arc<Way>,
-    nears: [Option<Near>; MOST + 1],
     said: Option<Line>,
     /// The way the player last walked, radians, which the others keep behind.
     heading: f64,
@@ -203,22 +197,12 @@ impl Run {
     fn bring(&mut self, kits: &[Loadout]) {
         let (Some(land), Some(operation)) = (&self.land, &self.operation) else { return };
         let me = self.player;
-        let beside = |n: usize| {
-            // The other pads of the ring, then wherever there is room.
-            let turn = me.yaw + [-1.9, 1.9, core::f64::consts::PI][n];
-            [2.2, 1.6, 3., 1.1]
-                .into_iter()
-                .flat_map(|out| [0., 0.5, -0.5, 1., -1.].map(|off| (turn + off, out)))
-                .map(|(turn, out)| [me.x + out * libm::sin(turn), me.z - out * libm::cos(turn)])
-                .find(|&at| land.free(at[0], at[1], 0.38) && land.straight([me.x, me.z], at, 0.3))
-                .unwrap_or([me.x, me.z])
-        };
         let mates: Vec<_> = kits
             .iter()
             .take(MOST)
             .enumerate()
             .map(|(n, &kit)| {
-                let [x, z] = beside(n);
+                let [x, z] = mind::beside(land, [me.x, me.z], me.yaw, n).unwrap_or([me.x, me.z]);
                 let mut body = Player { x, z, ..me };
                 body.motion.height = land.height(x, z);
                 body.y = 1.61 + body.motion.height;
@@ -237,8 +221,6 @@ impl Run {
             stand_in: None,
             acting: None,
             aid: Aid::default(),
-            way: Arc::clone(operation.way()),
-            nears: [const { None }; MOST + 1],
             said: None,
             heading: me.yaw,
             hot: 0.,
@@ -313,16 +295,19 @@ impl Run {
         any
     }
 
-    /// Whether a squadmate stands in the player's place, for whatever is after them.
-    pub(crate) fn stood_in(&self) -> bool {
-        self.squad.as_ref().is_some_and(|squad| squad.stand_in.is_some())
+    /// Keeps up the ways to the squad, one of them a tick, for whatever is after them and for each other.
+    pub(crate) fn chart(&mut self) {
+        let Some(land) = &mut self.land else { return };
+        let me = (self.squad.as_ref().map_or(0, |squad| squad.me), [self.player.x, self.player.z]);
+        let mates = self.squad.iter().flat_map(|squad| &squad.mates).map(|mate| (mate.slot, mate.at()));
+        // The first that is out of date, and no more.
+        let _ = core::iter::once(me).chain(mates).any(|(pad, at)| land.chart(pad, at));
     }
 
     /// The way round to whoever of the squad an enemy is after, from near them.
     pub(crate) fn way_to_prey(&self, x: f64, z: f64) -> Option<(f64, f64)> {
-        let squad = self.squad.as_ref()?;
-        let slot = squad.stand_in.map_or(squad.me, |at| squad.mates[at].slot);
-        let [tx, tz] = squad.way_to(self.land.as_ref()?, slot, [x, z])?;
+        let pad = |squad: &Squad| squad.stand_in.map_or(squad.me, |at| squad.mates[at].slot);
+        let [tx, tz] = self.land.as_ref()?.way_to(self.squad.as_deref().map_or(0, pad), [x, z])?;
         let span = max(0.001, apart([x, z], [tx, tz]));
         Some(((tx - x) / span, (tz - z) / span))
     }
@@ -521,9 +506,6 @@ impl Run {
                 squad.heading = libm::atan2(me.vx, -me.vz);
             }
             squad.said = squad.said.filter(|line| run.t - line.born < SAYS);
-            if let Some(land) = &run.land {
-                squad.chart(land, [run.player.x, run.player.z]);
-            }
             squad.alert(run);
             squad.muster(run);
             squad.mates.len()

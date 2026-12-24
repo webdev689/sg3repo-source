@@ -2,7 +2,7 @@
 //! plain sight across it. `Way` says beforehand which samples can be walked at all.
 
 use super::Land;
-use super::way::{STEPS, Way};
+use super::way::STEPS;
 use crate::maths::{hypot, max, min};
 use alloc::collections::BinaryHeap;
 use alloc::vec;
@@ -17,13 +17,10 @@ const WIDEST: usize = 24_000;
 const GLANCE: f64 = 2.;
 
 impl Land {
-    /// The shortest way from one place to another over the samples `way` reaches, ending on the second. Nothing where
-    /// either is off them, or where it is further round than anyone would go.
-    pub(crate) fn trail(&self, way: &Way, from: [f64; 2], to: [f64; 2]) -> Option<Vec<[f64; 2]>> {
-        let (start, end) = (self.nearest(from[0], from[1]), self.nearest(to[0], to[1]));
-        if !way.open(start) || !way.open(end) {
-            return None;
-        }
+    /// The shortest way from one place to another over the samples the mission's own place is reached from, ending on
+    /// the second. Nothing where there are none by either of them, or where it is further round than anyone would go.
+    pub(crate) fn trail(&self, from: [f64; 2], to: [f64; 2]) -> Option<Vec<[f64; 2]>> {
+        let end = *self.doors(to).first()?;
         // Tenths of a sample still to go, were nothing in the way.
         let ahead = |at: usize| {
             let apart = |a: usize, b: usize| a.abs_diff(b) as u32;
@@ -33,16 +30,18 @@ impl Land {
         let samples = self.across * self.along;
         let (mut cost, mut before) = (vec![u32::MAX; samples], vec![0_u32; samples]);
         let mut heap = BinaryHeap::new();
-        cost[start] = 0;
-        heap.push(Reverse((ahead(start), start)));
+        for start in self.doors(from) {
+            cost[start] = 0;
+            heap.push(Reverse((ahead(start), start)));
+        }
         let mut looked = 0;
         while let Some(Reverse((_, at))) = heap.pop() {
             if at == end {
                 let mut back = vec![to];
                 let mut at = at;
-                while at != start {
+                while cost[at] > 0 {
                     for _ in 0..LEG {
-                        if at != start {
+                        if cost[at] > 0 {
                             at = before[at] as usize;
                         }
                     }
@@ -55,7 +54,7 @@ impl Land {
             if looked > WIDEST {
                 return None;
             }
-            let taken = STEPS.into_iter().enumerate().filter(|&(step, _)| way.leads(at, step));
+            let taken = STEPS.into_iter().enumerate().filter(|&(step, _)| self.way.leads(at, step));
             for (_, (dx, dz, price)) in taken {
                 let Some(next) = self.step_from(at, dx, dz) else { continue };
                 let total = cost[at] + price;
@@ -84,3 +83,7 @@ impl Land {
         self.field.nearest(from, line, 1.).is_none()
     }
 }
+
+#[cfg(test)]
+#[path = "trail_tests.rs"]
+mod tests;

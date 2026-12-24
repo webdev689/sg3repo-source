@@ -7,13 +7,11 @@ use crate::destruction::field::Kind as Solid;
 use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
 use crate::json::Writer;
 use crate::land::Land;
-use crate::land::way::Way;
 use crate::maths::{Random, hypot, max};
 use crate::operation::{Hands, Outcome, write_moment, write_outcome};
 use crate::parts::Action;
 use crate::run::Run;
 use crate::whole::Reader;
-use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 mod bands;
@@ -129,8 +127,6 @@ pub struct Sortie {
     pub(crate) exit: Transmitter,
     /// Everyone who walks: each camp's own, by its place among them, then the patrols and the packs.
     bands: Vec<Band>,
-    /// What can be reached from where the squad landed.
-    pub(crate) way: Arc<Way>,
     random: Random,
     hands: Hands<Use>,
     /// Whose cell is in the player's hands.
@@ -218,8 +214,8 @@ impl Sortie {
         if !from.0.is_empty() {
             return None;
         }
-        let way = Way::to(land, landing[0], landing[1], land.step * 1.5);
-        let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && way.reaches(land, x, z);
+        land.lead(landing[0], landing[1], land.step * 1.5);
+        let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && land.reaches(x, z);
         // A machine stands on its own sample: whether it is reached is asked beside it.
         let beside = |[x, z]: [f64; 2]| {
             let far = CORE + land.step;
@@ -239,7 +235,6 @@ impl Sortie {
             camps,
             caches,
             exit: Transmitter::new(exit[0], exit[1], arrival),
-            way: Arc::new(way),
             random: Random { state: seed },
             hands: Hands::empty(),
             carrying: None,
@@ -456,7 +451,7 @@ impl Sortie {
             let bearing = ahead.map_or(turn, |ahead| ahead + turn * 0.25);
             let out = near + (far - near) * self.random.draw();
             let (x, z) = (me.x + out * libm::sin(bearing), me.z + out * libm::cos(bearing));
-            let free = land.free(x, z, 0.6) && self.way.reaches(land, x, z);
+            let free = land.free(x, z, 0.6) && land.reaches(x, z);
             if !free || !run.vacant(near * 0.6, |by, on| apart([by, on], [x, z])) {
                 continue;
             }
@@ -479,7 +474,7 @@ impl Sortie {
         (0..40).find_map(|_| {
             let (turn, out) = (self.random.draw() * core::f64::consts::TAU, near + (far - near) * self.random.draw());
             let at = [x + out * libm::sin(turn), z + out * libm::cos(turn)];
-            (land.free(at[0], at[1], 0.4) && self.way.reaches(land, at[0], at[1])).then_some(at)
+            (land.free(at[0], at[1], 0.4) && land.reaches(at[0], at[1])).then_some(at)
         })
     }
 }

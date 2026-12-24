@@ -191,7 +191,8 @@ each called five seconds ahead. They make for a machine that must stand for five
 **The squad** (`squad.rs`), by the [[Game Design]]'s sections 3 and 4.
 
 - **Up to three of the player's own crew** come down beside them, each with the weapon they hold aboard. They fire,
-  reload, heal themselves, give ground and keep out of each other's line (`squad/arms.rs`, `squad/mind.rs`), and the
+  reload, heal themselves, give ground and keep out of each other's line (`squad/arms.rs`, `squad/mind.rs`). Two walk
+  ahead, one on either side, where the player sees them and does not shoot past them, and the third behind. The
   enemy goes for whoever of the four it has reason to. An enemy still knows one soldier, `run.player`, so a squadmate it
   is after stands in the player's place for its tick, and every rule of the opening holds for them unchanged.
 - **Four orders**, Follow, Hold Position, Regroup and Revive, to all of them or to the one the player looks at: T held
@@ -221,13 +222,13 @@ difficulty. No person has played them at those numbers yet.
 
 | Got out, of 33 | Easy | Normal | Hard | Brutal | Grim |
 |---|---|---|---|---|---|
-| Alone | 27 | 25 | 8 | 0 | 0 |
-| A squad of two | 31 | 27 | 19 | 1 | 1 |
-| A squad of four | 31 | 32 | 28 | 16 | 12 |
+| Alone | 32 | 25 | 13 | 0 | 0 |
+| A squad of two | 31 | 28 | 13 | 5 | 0 |
+| A squad of four | 32 | 32 | 32 | 16 | 11 |
 
-**Known limits.** One player, on the page: no room runs a mission yet. A squadmate never throws a frag. A wall broken
-later opens no new way for the creatures (`land/way.rs`). The camera's clearance and the Bulwark's effects still take
-the ground for level, as the opening's is. The riflemen keep to the opening's rooms.
+**Known limits.** One player, on the page: no room runs a mission yet. A squadmate never throws a frag. The camera's
+clearance and the Bulwark's effects still take the ground for level, as the opening's is. The riflemen keep to the
+opening's rooms.
 
 ## How it is drawn
 

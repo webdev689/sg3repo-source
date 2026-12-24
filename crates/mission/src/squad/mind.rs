@@ -6,8 +6,8 @@ use super::{FRESH, Mate, Order, PATCHES, RISES, Squad, apart};
 use crate::extraction::{CIRCLE, Phase as Exit};
 use crate::foes::navigation::{MARGIN, RADIUS};
 use crate::json::Writer;
+use crate::land::LEADS;
 use crate::land::Land;
-use crate::land::near::{Near, REACH as LEADS};
 use crate::maths::{angle, clamp, hypot, max, min, mix};
 use crate::parts::{Action, Status};
 use crate::run::Run;
@@ -31,6 +31,8 @@ const ELBOW: f64 = 0.95;
 const TURNS: [f64; 5] = [0., 0.4, 0.8, 1.2, 1.55];
 /// From this far they run to where they are wanted, and in a fight they stand and shoot up to this far from it.
 const RUNS: f64 = 8.;
+/// A place this near one of the squad is got to by the way to that one, metres: further than any of `PLACES`.
+const BESIDE: f64 = 6.5;
 const LEASH: f64 = 13.;
 /// Nearer than this they give ground to an enemy, metres, at a pace most of them can match, and never so far that they
 /// leave where they belong.
@@ -122,36 +124,25 @@ struct Goal {
     bent: bool,
 }
 
+/// Where each belongs by the player, turned from the way the player goes and so far off: one ahead on either side,
+/// where the player sees them and does not shoot past them, and one at the back. Then where they go when there is no
+/// room.
+const PLACES: [[(f64, f64); 4]; super::MOST] = [
+    [(0.66, 5.2), (1.05, 3.6), (2.3, 3.2), (-2.6, 5.)],
+    [(-0.72, 4.7), (-1.05, 3.6), (-2.3, 3.2), (2.6, 5.)],
+    [(2.7, 3.8), (-2.7, 3.8), (2.1, 4.6), (-2.1, 4.6)],
+];
+
+/// The first of their places there is room at, `n` of those who follow.
+pub(super) fn beside(land: &Land, me: [f64; 2], heading: f64, n: usize) -> Option<[f64; 2]> {
+    let places = PLACES[n.min(super::MOST - 1)].iter().map(|&(turn, out)| {
+        let bearing = heading + turn;
+        [me[0] + out * libm::sin(bearing), me[1] - out * libm::cos(bearing)]
+    });
+    places.into_iter().find(|&spot| land.free(spot[0], spot[1], 0.4) && land.straight(me, spot, ROOM))
+}
+
 impl Squad {
-    /// Where the way to one of the squad leads from, kept up with one of them a tick.
-    pub(super) fn chart(&mut self, land: &Land, me: [f64; 2]) {
-        let places =
-            [Some((self.me, me))].into_iter().chain(self.mates.iter().map(|mate| Some((mate.slot, mate.at()))));
-        for (slot, at) in places.flatten() {
-            let stale = |near: &Option<Near>| near.as_ref().is_none_or(|near| near.moved(at) > 1.5);
-            if let Some(near) = self.nears.get_mut(slot as usize).filter(|near| stale(near)) {
-                *near = Some(Near::to(land, &self.way, at));
-                return;
-            }
-        }
-    }
-
-    /// The way to one of the squad from a place, for an enemy after them or another who goes to them.
-    pub(crate) fn way_to(&self, land: &Land, slot: u32, [x, z]: [f64; 2]) -> Option<[f64; 2]> {
-        self.nears.get(slot as usize)?.as_ref()?.ahead(land, &self.way, x, z)
-    }
-
-    /// Their place behind the player: one at each shoulder and one at the back.
-    fn spot(&self, run: &Run, at: usize) -> [f64; 2] {
-        let me = [run.player.x, run.player.z];
-        let (turn, out) = [(2.3, 3.2), (-2.3, 3.2), (core::f64::consts::PI, 4.2)][at.min(2)];
-        let bearing = self.heading + turn;
-        let spot = [me[0] + out * libm::sin(bearing), me[1] - out * libm::cos(bearing)];
-        let land = run.land.as_ref();
-        let fits = land.is_some_and(|land| land.free(spot[0], spot[1], 0.4) && land.straight(me, spot, ROOM));
-        if fits { spot } else { me }
-    }
-
     /// What their order, their errand and the way out make of this tick.
     fn goal(&mut self, run: &Run, at: usize) -> Goal {
         let exit = run.operation.as_deref().map(crate::operation::Operation::exit);
@@ -182,7 +173,10 @@ impl Squad {
             Order::Regroup if gap > 5. => Goal { at: me, slack: 4., hurry: true, bent: true },
             _ => {
                 self.mates[at].order = Order::Follow;
-                Goal { at: self.spot(run, at), slack: 1.7, hurry: gap > RUNS, bent: false }
+                let spot = run.land.as_deref().and_then(|land| beside(land, me, self.heading, at));
+                // With no room anywhere they keep near, and out of the player's face.
+                let (at, slack) = spot.map_or((me, 4.), |spot| (spot, 1.7));
+                Goal { at, slack, hurry: gap > RUNS, bent: false }
             }
         }
     }
@@ -200,8 +194,8 @@ impl Squad {
         if gap < LEADS {
             let near = (0..4).filter(|&slot| slot != self.mates[at].slot);
             let there = near.filter_map(|slot| Some((slot, self.place(run, slot)?)));
-            let slot = there.filter(|(_, place)| apart(*place, goal) < 5.).map(|(slot, _)| slot).next();
-            if let Some(point) = slot.and_then(|slot| self.way_to(land, slot, from)) {
+            let slot = there.filter(|(_, place)| apart(*place, goal) < BESIDE).map(|(slot, _)| slot).next();
+            if let Some(point) = slot.and_then(|slot| land.way_to(slot, from)) {
                 self.mates[at].mind.trail.clear();
                 return point;
             }
@@ -211,7 +205,7 @@ impl Squad {
         let there = mind.trail.last().is_some_and(|&end| apart(end, goal) < MOVED) && mind.stuck < 1.5;
         if !there && t - mind.planned > PLANS {
             (mind.planned, mind.leg, mind.stuck) = (t, 0, 0.);
-            mind.trail = land.trail(&self.way, from, goal).unwrap_or_default();
+            mind.trail = land.trail(from, goal).unwrap_or_default();
         }
         let mind = &mut self.mates[at].mind;
         while mind.trail.get(mind.leg).is_some_and(|&point| apart(from, point) < 1.6) {
@@ -326,8 +320,11 @@ impl Squad {
                 RUN
             } else if run.player.motion.low && foe.is_none() {
                 STOOPED
-            } else {
+            } else if goal.bent {
                 WALK
+            } else {
+                // They keep up with the player, and get ahead again from behind.
+                clamp(hypot(&[run.player.vx, run.player.vz]) + gap * 0.5, WALK, RUN)
             };
         } else if let Some(foe) = closes {
             toward = [foe.x, foe.z];

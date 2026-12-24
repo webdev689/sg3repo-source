@@ -8,11 +8,9 @@ use crate::extraction::Transmitter;
 use crate::hold::Hold;
 use crate::json::Writer;
 use crate::land::Land;
-use crate::land::way::Way;
 use crate::run::Run;
 use crate::sortie::Sortie;
 use alloc::boxed::Box;
-use alloc::sync::Arc;
 
 /// The most Medpatches of a grade in a stack.
 const STACK: u32 = 3;
@@ -95,14 +93,6 @@ impl Operation {
         match self {
             Self::Hold(hold) => &hold.exit,
             Self::Sortie(sortie) => &sortie.exit,
-        }
-    }
-
-    /// Every way a body can walk on the mission's ground.
-    pub(crate) const fn way(&self) -> &Arc<Way> {
-        match self {
-            Self::Hold(hold) => &hold.way,
-            Self::Sortie(sortie) => &sortie.way,
         }
     }
 

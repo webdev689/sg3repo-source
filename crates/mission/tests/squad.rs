@@ -135,12 +135,14 @@ fn husk(rig: &mut Rig, [x, z]: [f64; 2], hp: f64) -> usize {
     (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (id, hp, hp, 1., 1.);
     at
 }
-/// Puts the player on the ground, with everyone else told to hold where they are.
+/// Puts the player on the ground, by more at once than the others' rounds can keep from striking.
 fn fell(rig: &mut Rig) {
     let [x, z] = me(rig);
     rig.run.player.hp = 1.;
-    husk(rig, [x, z - 1.2], 1e6);
-    assert!(until(rig, 6., IDLE, |rig| rig.run.player.hp <= 0.), "the husk never struck");
+    for (east, south) in [(0., -1.2), (1.2, 0.), (-1.2, 0.), (0., 1.2)] {
+        husk(rig, [x + east, z + south], 1e6);
+    }
+    assert!(until(rig, 6., IDLE, |rig| rig.run.player.hp <= 0.), "none of them ever struck");
     rig.run.host.clear();
 }
 fn order(rig: &mut Rig, command: Command) {
@@ -216,6 +218,17 @@ fn they_hold_where_they_are_told_and_come_when_they_are_called() {
     assert!(until(&mut rig, 12., IDLE, there));
     quiet(&mut rig, 3., IDLE);
     assert!(mates(&rig).iter().all(|mate| text(mate, "order") == "follow"));
+}
+
+#[test]
+fn two_of_them_walk_ahead_on_either_side_where_the_player_sees_them() {
+    let mut rig = deployed(3);
+    quiet(&mut rig, 6., Held { z: 1., ..IDLE });
+    let [x, z] = me(&rig);
+    let bearings: Vec<f64> = mates(&rig).iter().map(place).map(|[mx, mz]| libm::atan2(mx - x, z - mz)).collect();
+    assert!(bearings[0] > 0.3 && bearings[0] < 1.1, "ahead and to the right: {bearings:?}");
+    assert!(bearings[1] < -0.3 && bearings[1] > -1.1, "ahead and to the left: {bearings:?}");
+    assert!(bearings[2].abs() > 1.6, "at the back: {bearings:?}");
 }
 
 #[test]

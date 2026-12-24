@@ -9,8 +9,8 @@ use std::process::Command;
 
 /// Each module: its crate, the name it is copied to, and the most bytes it may have, a little above its size, so a
 /// change that drags in formatting or panics' messages shows at once. The room's holds the mission's rules, as it
-/// steps each player's run. Both hold the squadmates', some 35 KB of them.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 650_000), ("mission-wasm", "mission", 640_000)];
+/// steps each player's run. Both hold the missions', some 55 KB of them.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 665_000), ("mission-wasm", "mission", 650_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

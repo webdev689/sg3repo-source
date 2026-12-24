@@ -345,7 +345,7 @@ impl Sortie {
             }
             band.planned = t;
             planned = true;
-            if let Some(trail) = run.land.as_ref().and_then(|land| land.trail(&self.way, at, goal)) {
+            if let Some(trail) = run.land.as_ref().and_then(|land| land.trail(at, goal)) {
                 (band.trail, band.number) = (trail, band.number + 1);
             }
         }
@@ -401,7 +401,7 @@ impl Sortie {
         let next = [0.9, 0.6, 0.3]
             .map(on)
             .into_iter()
-            .find(|&[x, z]| run.land.as_ref().is_some_and(|land| land.open(x, z) && self.way.reaches(land, x, z)));
+            .find(|&[x, z]| run.land.as_ref().is_some_and(|land| land.open(x, z) && land.reaches(x, z)));
         let band = Band { next: next.into_iter().collect(), ..Band::new(me) };
         self.muster(run, at, self.rules().pack, band);
         true

@@ -6,13 +6,11 @@ use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
 use crate::foes::siege::Quarry;
 use crate::json::Writer;
 use crate::land::Land;
-use crate::land::way::Way;
 use crate::maths::{Random, hypot, max, mix};
 use crate::operation::{Hands, Outcome, write_moment, write_outcome};
 use crate::run::Run;
 use crate::tables::Kind;
 use crate::whole::Reader;
-use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
 
@@ -143,7 +141,6 @@ pub struct Hold {
     /// Easy to Grim, 0 to 4.
     pub(crate) level: usize,
     waves: Vec<Wave>,
-    pub(crate) way: Arc<Way>,
     random: Random,
     hands: Hands<Use>,
     pub(crate) outcome: Option<Outcome>,
@@ -188,8 +185,8 @@ impl Hold {
             return None;
         }
         // Wide enough that a sample of the ground falls beside the machine wherever it stands between them.
-        let way = Way::to(land, core[0], core[1], CORE + 1. + land.step);
-        let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && way.reaches(land, x, z);
+        land.lead(core[0], core[1], CORE + 1. + land.step);
+        let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && land.reaches(x, z);
         if !reached([landing[0], landing[1]]) || !reached(exit) {
             return None;
         }
@@ -205,7 +202,6 @@ impl Hold {
             landing,
             level,
             waves: Vec::new(),
-            way: Arc::new(way),
             random: Random { state: seed },
             hands: Hands::empty(),
             outcome: None,
@@ -272,7 +268,7 @@ impl Hold {
                 let along = (dx * oz - dz * ox).clamp(0.5 - OPENING, OPENING - 0.5);
                 [gate.x + along * oz, gate.z - along * ox]
             }
-            (_, Some(land)) => self.way.ahead(land, x, z).unwrap_or(self.core),
+            (_, Some(land)) => land.toward(x, z).unwrap_or(self.core),
             _ => self.core,
         }
     }
@@ -395,7 +391,7 @@ impl Hold {
             }
             let (turn, far) = (self.random.draw() * TAU, 1. + self.random.draw() * 8.);
             let (x, z) = (x + far * libm::sin(turn), z + far * libm::cos(turn));
-            if !run.land.as_ref().is_some_and(|land| land.free(x, z, 0.4) && self.way.reaches(land, x, z)) {
+            if !run.land.as_ref().is_some_and(|land| land.free(x, z, 0.4) && land.reaches(x, z)) {
                 continue;
             }
             let at = run.spawn(if made % 3 == 0 { Kind::Husk } else { Kind::Skitter }, x, z, 0.);
