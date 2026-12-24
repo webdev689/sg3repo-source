@@ -7,7 +7,7 @@ import { factions, starfarerHead, starfarerLook } from '../../../shared/crew/por
 import { style } from '../../../shared/crew/look.ts';
 import { validateRig, type Rig } from '../platform/portrait/rig.ts';
 import { height, nativeHead, wardrobe, width } from '../platform/portrait/fieldHead.ts';
-import { factionGlyph, headAt, starfarerStrips } from './starfarerArt.ts';
+import { factionGlyph, headAt, starfarerStrips, toned } from './starfarerArt.ts';
 
 // Use the same decoder as the page, including when revisiting an extracted, hash-named build.
 function headStrips(stage: string) {
@@ -42,6 +42,19 @@ test('the Sol Court sheet cannot draw a truncated strip or spill into the next c
   assert.equal(decode(strip)[0]!.rgba[3], 255);
   assert.throws(() => decode(strip.slice(0, -1)), /sprite crop/);
   assert.throws(() => decode([4, 52, ...strip.slice(2)]), /sprite crop/);
+});
+
+test("a uniform's bare skin takes the recruit's own tone, and its cloth stays as it is", () => {
+  const drawn = ['#130901', '#412612', '#83542f', '#865731', '#ac7043', '#c98c5a', '#f1a46c'] as const,
+    worn = ['#080504', '#1f130f', '#3a241b', '#3c261c', '#52372a', '#694739', '#856352'] as const;
+  const skin = [172, 112, 67, 255, 65, 38, 18, 255],
+    cloth = [106, 85, 66, 255, 139, 37, 34, 255, 198, 135, 6, 255, 215, 168, 92, 255, 26, 26, 30, 255, 172, 112, 67, 0];
+  const own = new Uint8ClampedArray([...skin, ...cloth]);
+  toned(own, drawn, worn);
+  assert.deepEqual([...own], [82, 55, 42, 255, 31, 19, 15, 255, ...cloth]);
+  const same = new Uint8ClampedArray([...skin, ...cloth]);
+  toned(same, drawn, drawn);
+  assert.deepEqual([...same], [...skin, ...cloth]);
 });
 
 const samples = new Map<number, { seed: number; faction: string }>();
