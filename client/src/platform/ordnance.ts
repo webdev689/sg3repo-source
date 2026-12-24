@@ -58,19 +58,19 @@ export const ordnance: readonly Ordnance[] = [
   },
   {
     ...{ ...inWork, id: 'panther', name: 'Panther', kind: 'vehicles' },
-    about: 'A fast armored vehicle. Yours stands on the starboard lift in the hangar.',
+    about: 'A fast armored vehicle. Once you own it, it stands in your hangar.',
   },
   {
     ...{ ...inWork, id: 'meerkatAuto', name: 'Meerkat Autocannon', kind: 'vehicles' },
-    about: 'A tank for one, with an autocannon. Your best Meerkat stands on the port lift in the hangar.',
+    about: 'A tank for one, with an autocannon. The hangar shows your highest-ranked Meerkat.',
   },
   {
     ...{ ...inWork, id: 'meerkatCannon', name: 'Meerkat Cannon', kind: 'vehicles' },
-    about: 'A tank for one, with a cannon. Your best Meerkat stands on the port lift in the hangar.',
+    about: 'A tank for one, with a cannon. The hangar shows your highest-ranked Meerkat.',
   },
   {
     ...{ ...inWork, id: 'meerkatLauncher', name: 'Meerkat Launcher', kind: 'vehicles' },
-    about: 'A tank for one, with a launcher. Your best Meerkat stands on the port lift in the hangar.',
+    about: 'A tank for one, with a launcher. The hangar shows your highest-ranked Meerkat.',
   },
   {
     ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: '#93e4b5', issued: 1 },
