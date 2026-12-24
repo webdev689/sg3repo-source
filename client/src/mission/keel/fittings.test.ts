@@ -55,17 +55,20 @@ test('a fitting can be some of a part, and a hoist hangs on shorter cables under
   }
   const hoist: Group = { name: 'Hoist', slot: 'bays', tier: 1, zone: 'bay', first: 0, count: 6 };
   const made = (fitting: Partial<Fitting>) => {
-    const fitted = fitOut(
-      { groups: [hoist], buffer },
-      [{ from: 'Hoist', slot: 'bays', tier: 2, at: [1, 0, 0.5], ...fitting }],
-    );
+    const fitted = fitOut({ groups: [hoist], buffer }, [
+      { from: 'Hoist', slot: 'bays', tier: 2, at: [1, 0, 0.5], ...fitting },
+    ]);
     const part = new DataView(fitted.buffer, buffer.byteLength);
     const heights = Array.from({ length: fitted.groups[1]!.count }, (_none, vertex) =>
       part.getFloat32(vertex * VERTEX_BYTES + 4, true),
     );
     return heights;
   };
-  assert.deepEqual(made({ wound: 0.5 }), [0.75, 0.75, 0.75, -0.75, -0.75, -0.75], 'two metres apart, now one and a half');
+  assert.deepEqual(
+    made({ wound: 0.5 }),
+    [0.75, 0.75, 0.75, -0.75, -0.75, -0.75],
+    'two metres apart, now one and a half',
+  );
   const within = [
     [0, 0, 0],
     [2, 1.5, 1],
@@ -77,7 +80,12 @@ test('the deck keeps none of the prototype’s own vehicles, and marks a lift fr
   const deck = ship();
   const part = (name: string): Group => ({ ...deck.groups[0]!, name });
   const groups = ['Stores', 'Six-wheel rover', 'Freight tug', 'Transfer hoist', 'Free berth'].map(part);
-  const fitted = emptied(fitOut({ ...deck, groups }, deckFittings.filter(({ within }) => !within)));
+  const fitted = emptied(
+    fitOut(
+      { ...deck, groups },
+      deckFittings.filter(({ within }) => !within),
+    ),
+  );
   assert.deepEqual(
     fitted.groups.map(({ name, slot, tier }) => [name, slot, tier]),
     [
