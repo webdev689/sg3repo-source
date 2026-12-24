@@ -160,7 +160,12 @@ pub struct Profile {
     pub title: u32,
     /// Personal equipment and supplies, kept separate until extraction.
     pub haul: Haul,
+    /// The last missions they flew, as the JSON whoever ran them wrote: their crew alone reads it. Empty for none.
+    pub sorties: String,
 }
+
+/// The most of `sorties` a file keeps, in bytes, so that it stays within the 12 KB an account holds.
+pub(crate) const SORTIES_MOST: usize = 4_500;
 
 impl Profile {
     /// `newFile()`.
@@ -190,6 +195,7 @@ impl Profile {
             bought: [0; 2],
             title: 0,
             haul: Haul::default(),
+            sorties: String::new(),
         }
     }
 
@@ -290,6 +296,9 @@ impl Profile {
             out.whole("soldierServicePoints", self.soldier_service_points);
         }
         self.haul.write(out);
+        if !self.sorties.is_empty() {
+            out.copy("sorties", &self.sorties);
+        }
         out.close("}");
     }
 }
@@ -368,6 +377,13 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     }
     if let Some(haul) = raw.get("haul") {
         file.haul = Haul::read(haul, crate::steps::in_field(file.save));
+    }
+    if let Some(flown @ Value::Array(_)) = raw.get("sorties") {
+        let mut text = Text::default();
+        Writer::new(&mut text).value("", flown);
+        if text.0.len() <= SORTIES_MOST {
+            file.sorties = text.0;
+        }
     }
     Some(file)
 }

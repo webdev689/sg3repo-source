@@ -1,5 +1,6 @@
 // Whose crew it is: what a crew takes from its commander's saved file, as the rules write it.
 import type { OpeningService, RecruitFaction } from './recruitRoster.ts';
+import { type Sortie, sortieOf } from './sortie.ts';
 
 /** What of a commander's saved file their crew reads. */
 export interface CommanderFile {
@@ -10,6 +11,8 @@ export interface CommanderFile {
   readonly soldierServicePoints?: number;
   readonly intro?: { readonly seed: number; readonly kills?: number };
   readonly haul?: { readonly bank: { readonly credits: number } };
+  /** The last missions they flew, the newest last. */
+  readonly sorties?: readonly unknown[];
 }
 
 export interface CrewOwner {
@@ -19,6 +22,7 @@ export interface CrewOwner {
   readonly survivor?: OpeningService;
   /** All the Credits their missions ever paid. */
   readonly earned: number;
+  readonly sorties?: readonly Sortie[];
 }
 
 export const serviceOf = ({ intro, soldierServicePoints = 0 }: CommanderFile): Pick<CrewOwner, 'survivor'> =>
@@ -26,7 +30,11 @@ export const serviceOf = ({ intro, soldierServicePoints = 0 }: CommanderFile): P
 
 /** Null for a run with no commander's own crew: practice, a drill, or one who has not signed with a foundry. */
 export function crewOwner(file: CommanderFile): CrewOwner | null {
-  const { alias, pledge, practice, drill, haul } = file;
+  const { alias, pledge, practice, drill, haul, sorties = [] } = file;
   if (!alias || !pledge || practice || drill) return null;
-  return { alias, faction: pledge, ...serviceOf(file), earned: haul?.bank.credits ?? 0 };
+  const flown = sorties.flatMap((each) => sortieOf(each) ?? []);
+  return {
+    ...{ alias, faction: pledge, ...serviceOf(file), earned: haul?.bank.credits ?? 0 },
+    ...(flown.length && { sorties: flown }),
+  };
 }

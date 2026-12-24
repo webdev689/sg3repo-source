@@ -3,7 +3,7 @@
 import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
 import { type Mastery, masteryOf, raiseMastery } from './mastery.ts';
 import { roll } from './recruitIdentity.ts';
-import type { RecruitFaction, Roster } from './recruitRoster.ts';
+import { aboard, type RecruitFaction, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { starfarerRecord, type Starfarer } from './starfarer.ts';
 
@@ -38,14 +38,13 @@ export interface GearBoard {
 }
 /** The lines a gun's history keeps, the newest first: every one it changed hands would fill the crew's file. */
 const HISTORY_MOST = 20;
-const stale = 'The crew’s gear changed. Review it and choose again.';
+export const stale = 'The crew’s gear changed. Review it and choose again.';
 
-const aboard = ({ soldiers }: Roster) =>
-  soldiers.filter((person) => person.status === 'active' || person.status === 'loan');
 /** A loan's gun goes back to the faction with them, so it is no one else's to carry. */
 const armory = ({ guns }: Roster) => guns.filter((gun) => gun['lost'] === false && !gun['loan']);
 
-function board(crew: Roster): GearBoard {
+/** The board for `crew`, whose revision is every desk's of the console: an order names the one it was given on. */
+export function boardOf(crew: Roster): GearBoard {
   const people = aboard(crew);
   const place = ({ id }: { id: string }) => (crew.squad.indexOf(id) + 5) % 5;
   const sorted = [...people].sort((first, second) => place(first) - place(second));
@@ -60,7 +59,9 @@ function board(crew: Roster): GearBoard {
       return { id: gun.id, variant, carrier, mastery: masteryOf(crew, variant), ...(weapon && { weapon }) };
     }),
     stores: { frags: crew.market?.frags ?? 0, patches: crew.market?.patches ?? 0 },
-    revision: String(roll(JSON.stringify([crew.guns, people, crew.squad, crew.market, crew.mastery, crew.mastered]))),
+    revision: String(
+      roll(JSON.stringify([crew.guns, people, crew.squad, crew.market, crew.mastery, crew.mastered, crew.memorial])),
+    ),
   };
 }
 
@@ -70,7 +71,7 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
   const file = recruitFile(open, commander);
   const { crew } = file;
   if (!crew) return null;
-  const shown = board(crew);
+  const shown = boardOf(crew);
   if (!order) return shown;
   if (order.revision !== shown.revision) throw Error(stale);
   const person = crew.soldiers.find(({ id, status }) => id === order.id && status === 'active');
@@ -91,7 +92,7 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
   }
   issue(gun, person);
   file.write(crew);
-  return board(crew);
+  return boardOf(crew);
 }
 
 /** Claims the next level of mastery for a model aboard, for its Credits. */
@@ -99,9 +100,9 @@ export function claimMastery(open: () => RecruitStore, commander: string, { revi
   const file = recruitFile(open, commander);
   const { crew } = file;
   if (!crew) return null;
-  if (revision !== board(crew).revision) throw Error(stale);
+  if (revision !== boardOf(crew).revision) throw Error(stale);
   if (!armory(crew).some((gun) => gun['type'] === variant)) throw Error('That weapon is not in your armory.');
   raiseMastery(crew, variant);
   file.write(crew);
-  return board(crew);
+  return boardOf(crew);
 }

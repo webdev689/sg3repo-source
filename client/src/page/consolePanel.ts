@@ -6,6 +6,7 @@ import type { CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
 import { type Mastery, masteryLevels } from '../../../shared/crew/mastery.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
+import type { Quarters } from '../../../shared/crew/quarters.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
@@ -14,10 +15,11 @@ import { medpatchCounts, supplyTiers } from '../platform/supplyGrades.ts';
 import { balance } from './commanderCard.ts';
 import { commanderXpStyle } from './commanderLook.ts';
 import { commanderExperience } from './commanderProgress.ts';
-import { back, coin, location, tick } from './envoyPanel.ts';
+import { back, coin, location, rail, tick } from './envoyPanel.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { itemArt } from './itemInspection.ts';
 import { art, inspector } from './marketPanel.ts';
+import { condition, hurtMark, lastMission, memorial, quartersStyle, resting, schooling } from './quartersPanel.ts';
 import { gradeInk, rarityFrame } from './rarityFrame.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { identityCard, idIcon, plainText as text } from './starfarerCard.ts';
@@ -34,7 +36,6 @@ export function consoleStage({ name, index }: EnvoyMenu) {
  <button id="evExit" type="button">${back} Leave</button><div id="evNotice" role="status"></div>`;
 }
 
-const rail = (title: string, note: string) => `<div class="evRail"><h3>${title}</h3><i></i><div>${note}</div></div>`;
 export const modelOf = ({ pledge }: GearBoard, book: Catalog, { variant }: CrewGun) => ({
   name: book.founders[pledge!].arms[Math.floor(variant / 2)]!,
   frame: book.types[variant]!.name,
@@ -88,23 +89,27 @@ function masteryTrack({ level, xp }: Mastery, credits: number | null) {
 
 export const noOneAboard = '<p class="evLoading">No Starfarers aboard. Recruit them in Sol Court.</p>';
 
-/** The console, with `who` and `gun` chosen. */
-export function consoleBoard(
-  data: EnvoyMenu,
-  crew: unknown,
-  board: GearBoard,
-  book: Catalog,
-  who: string,
-  gun: string,
-) {
+/** What the console shows: the crew's record, their gear, their quarters at `now`, and who and what is chosen. */
+export interface ConsoleView {
+  readonly crew: unknown;
+  readonly board: GearBoard;
+  readonly life: Quarters;
+  readonly now: number;
+  readonly who: string;
+  readonly gun: string;
+}
+
+export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun }: ConsoleView, book: Catalog) {
   const people = new Map(board.crew.map((person) => [person.id, person]));
   const person = people.get(who);
+  const bunks = new Map(life.bunks.map((bunk) => [bunk.id, bunk]));
+  const bunk = bunks.get(who);
   const chosen = board.guns.find(({ id }) => id === gun);
   const tiles = board.crew
-    .map(
-      ({ id, call, name }) =>
-        `<button type="button" class="evTile" data-who="${id}" aria-label="${text(call)} · ${text(name)}" aria-pressed="${id === who}" tabindex="${id === who ? 0 : -1}"><canvas aria-hidden="true"></canvas><b>${text(call)}</b></button>`,
-    )
+    .map(({ id, call, name }) => {
+      const hurt = resting(bunks.get(id)!, now);
+      return `<button type="button" class="evTile" data-who="${id}" aria-label="${text(call)} · ${text(name)}${hurt ? ', recovering' : ''}" aria-pressed="${id === who}" tabindex="${id === who ? 0 : -1}"><canvas aria-hidden="true"></canvas>${hurt ? hurtMark : ''}<b>${text(call)}</b></button>`;
+    })
     .join('');
   const guns = board.guns
     .map((each) => {
@@ -143,14 +148,14 @@ export function consoleBoard(
  ${commanderExperience(careerOf(data.console?.bank?.credits ?? 0), true)}
  ${rail('Starfarers', `Berths <b>${board.crew.filter(({ loan }) => !loan).length} / ${board.berths}</b>`)}
  ${tiles ? `<div class="evStrip" role="group" aria-label="Starfarers">${tiles}</div>` : noOneAboard}
- ${person ? member(person) + identityCard(person) : ''}
+ ${person && bunk ? member(person) + condition(bunk, now) + schooling(person, bunk) + identityCard(person) : ''}
  ${rail('Armory', `${board.guns.length} aboard`)}${weapon}
  <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>
- ${rail('Stores', '')}<div class="cnStores">${supplies}</div>`;
+ ${rail('Stores', '')}<div class="cnStores">${supplies}</div>
+ ${lastMission(life)}${memorial(life)}`;
 }
 
-export const consoleStyle = `${commanderXpStyle.replaceAll('#pause', '#envoy')}
-#envoy[data-console] .evManifest{justify-content:space-between}
+export const consoleStyle = `${commanderXpStyle.replaceAll('#pause', '#envoy')}${quartersStyle}#envoy[data-console] .evManifest{justify-content:space-between}
 #envoy[data-console] .evFunds{margin:0}
 #envoy[data-console] .evRail{padding:.5em 0 .7em}
 #envoy[data-console] .evRail b{color:var(--text)}
@@ -187,6 +192,7 @@ export const consoleStyle = `${commanderXpStyle.replaceAll('#pause', '#envoy')}
  #envoy[data-console] .evDesk{font-size:11.6px}
  #envoy[data-console] .mkStrip{grid-template-columns:repeat(3,minmax(0,1fr))}
  #envoy[data-console] .mkTile small{font-size:.95em}
+ #envoy[data-console] .evName h3{font-size:1.9em;white-space:nowrap}
  #envoy .cnStore{gap:.5em;padding-inline:.6em}
 }
 @media (max-width:760px) {

@@ -14,6 +14,7 @@ const crew: CommandRecord = {
   active: 2,
   berths: 8,
   reports: [],
+  missions: 0,
   kills: 17,
   rescues: 2,
   wins: 1,

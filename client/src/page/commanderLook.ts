@@ -11,6 +11,13 @@ export const commanderXpStyle = `
 `;
 
 // The profile shares the pause hangar, identity badge, segmented meter, buttons and paper credential.
+/** How a mission went: won, its primary objective done but nobody out, or failed. */
+export const missionResultStyle = `#pause .ccResult{display:inline-flex;align-items:center;gap:.48em;font:.86em var(--small);text-transform:uppercase;letter-spacing:.05em;color:var(--ice)}
+#pause .ccResult:before{content:'';width:.54em;height:.54em;background:currentColor;transform:rotate(45deg);box-shadow:0 0 .52em currentColor}
+#pause .ccResult.partial{color:var(--gold)}
+#pause .ccResult.failed{color:#ff958a}
+`;
+
 export const commanderLook = `${commanderXpStyle}
 #pause .ccProfile .ccXP{padding:.08em 1em .87em}
 #pause .ccProfile .ccXP span{color:var(--gold)}
@@ -56,11 +63,7 @@ export const commanderLook = `${commanderXpStyle}
 #pause .ccLatest>div>div,#pause .ccEvent{display:flex;align-items:center;flex-wrap:wrap;gap:.4em 1.05em}
 #pause .ccLatest h3,#pause .ccEvent h3{font-size:1.72em;color:var(--text);text-shadow:0 .08em .08em #0009;overflow-wrap:anywhere}
 #pause .ccLatest p,#pause .ccReport p{font-size:1em;color:#c6d6de;margin-top:.28em;overflow-wrap:anywhere}
-#pause .ccResult{display:inline-flex;align-items:center;gap:.48em;font:.86em var(--small);text-transform:uppercase;letter-spacing:.05em;color:var(--ice)}
-#pause .ccResult:before{content:'';width:.54em;height:.54em;background:currentColor;transform:rotate(45deg);box-shadow:0 0 .52em currentColor}
-#pause .ccResult.partial{color:var(--gold)}
-#pause .ccResult.failed{color:#ff958a}
-#pause #ccLogOpen{flex:none}
+${missionResultStyle}#pause #ccLogOpen{flex:none}
 #pause #ccLogOpen svg{width:1.23em;flex:none}
 #pause .ccMission{padding:1.2em;display:flex;gap:1em;align-items:center;justify-content:space-between}
 #pause .ccMission h3{margin-top:.24em}

@@ -1,7 +1,9 @@
 // Sol Court Recruits v2. Keep the serial, random streams and portable crew fields
 // in sync with studio/crew/roster-base.ts and the standard issue in weapons.ts.
+import type { Fallen, Report } from './debrief.ts';
 import { districts } from './districts.ts';
 import { fieldFrag } from './market.ts';
+import type { Effect } from './medical.ts';
 import { factions, starfarerLook } from './portrait.ts';
 import { biography, callKey, portraitSeed, roll } from './recruitIdentity.ts';
 import { rankForService, rankNames } from './serviceRank.ts';
@@ -32,6 +34,30 @@ export interface Applicant extends Record<string, unknown> {
   utility: string;
   throwable: string;
   pack: string;
+  personality: string;
+  points: number;
+  rank: string;
+  missions: number;
+  kills: number;
+  rescues: number;
+  firstMission: string;
+  latestMission: string;
+  bionics: string[];
+  drills: string[];
+  effects: Effect[];
+  /** Every injury they ever had, and how often. */
+  injuries: Record<string, number>;
+  /** When they are back on duty, and the injury that keeps them from it. */
+  recoveryUntil: number;
+  injury?: string;
+  /** The Veteran who looks after them, and whether one ever earned them their extra point. */
+  mentor?: string;
+  mentored?: boolean;
+  /** On loan from the faction. */
+  loan?: boolean;
+  /** What they say of their last mission, and the last rescue they were in. */
+  conversation?: string;
+  memories: { readonly other: string; readonly rescuer: boolean }[];
 }
 
 interface Gun extends Record<string, unknown> {
@@ -39,7 +65,7 @@ interface Gun extends Record<string, unknown> {
   history: string[];
 }
 
-/** Permanent purchases are receipts even if an issued copy is later lost.
+/** What was bought, a weapon until its copy is left behind on a mission (`debrief.ts`).
  * A compatible frame links to its own serial in the portable armory. */
 export interface PersonalMarket {
   version: 1;
@@ -70,12 +96,14 @@ export interface Roster {
   guns: Gun[];
   gunSerial?: number;
   serial: number;
-  reports: unknown[];
+  /** The last few missions, the newest first, and what those before them came to. */
+  reports: Report[];
+  tally?: { missions: number; wins: number; kills: number; rescues: number };
   /** The experience the squad's missions ever gave each weapon model, by foundry and frame, and the levels of mastery
    *  claimed for it (`mastery.ts`). */
   mastery: Record<string, number>;
   mastered?: Record<string, number>;
-  memorial: unknown[];
+  memorial: Fallen[];
   recruitDay?: number;
   market?: PersonalMarket;
 }
@@ -113,7 +141,7 @@ function draw(crew: Roster, stream?: string): Applicant {
   const key = stream ?? JSON.stringify([crew.seed, crew.commander, crew.faction, serial]);
   const id = 's' + Math.floor(roll(key, 'id') * word).toString(36) + '-' + serial.toString(36);
   const people = [...crew.candidates, ...crew.soldiers];
-  const taken = new Set(people.map((person) => callKey(person.call)));
+  const taken = new Set([...people, ...crew.memorial].map(({ call }) => callKey(call)));
   if (stream) {
     for (const name of searchTeam) taken.add(callKey(name));
     taken.add(callKey(crew.commander));
@@ -278,7 +306,7 @@ export function standardRoll() {
   return { rarity: 0, perks: [], level: 1, xp: 0, upgrades: {} };
 }
 
-function storeGun(crew: Roster, type: number, history: string, issuedTo?: string) {
+function storeGun(crew: Roster, type: number, history: string, to: { issuedTo?: string; loanTo?: string } = {}) {
   let serial = crew.gunSerial ?? crew.guns.length;
   let id: string;
   do {
@@ -295,7 +323,8 @@ function storeGun(crew: Roster, type: number, history: string, issuedTo?: string
     standard: true,
     lost: false,
     owner: crew.commander,
-    ...(issuedTo && { issuedTo }),
+    ...(to.loanTo && { loan: true }),
+    ...to,
   });
   return id;
 }
@@ -316,10 +345,12 @@ export function pledge(crew: Roster, faction: RecruitFaction, day: number, now: 
   return list;
 }
 
-function issue(crew: Roster, person: Applicant) {
+/** Gives `person` a standard weapon, which costs nothing however many were lost. */
+export function issue(crew: Roster, person: Applicant) {
   person.throwable ||= fieldFrag.id;
   person.utility ||= medical;
-  person.weapon = storeGun(crew, 0, 'Assigned to ' + person.name + ' “' + person.call + '”.', person.id);
+  const to = person.loan ? { loanTo: person.id } : { issuedTo: person.id };
+  person.weapon = storeGun(crew, 0, 'Assigned to ' + person.name + ' “' + person.call + '”.', to);
 }
 
 /** Run on a purchase or first pledge, never during preview. New copies start
@@ -332,7 +363,10 @@ export function storePurchases(crew: Roster) {
   }
 }
 
-function returnLoan(crew: Roster, now: number) {
+export const aboard = ({ soldiers }: Roster) =>
+  soldiers.filter(({ status }) => status === 'active' || status === 'loan');
+
+export function returnLoan(crew: Roster, now: number) {
   const loan = crew.soldiers.find((member) => member.status === 'loan');
   if (!loan) return;
   const copy = crew.guns.find((gun) => gun.id === loan.weapon && gun.loanTo === loan.id);
@@ -342,6 +376,25 @@ function returnLoan(crew: Roster, now: number) {
   loan.weapon = loan.utility = loan.throwable = loan.pack = '';
   loan.record.unshift('Returned to faction duty.');
   crew.squad = crew.squad.filter((id) => id !== loan.id);
+}
+
+/** Has the faction lend a Starfarer to a crew whose own are all off duty or fallen and who cannot hire another, and
+ *  takes them back once one of its own is fit: whether anything changed. */
+export function keepManned(crew: Roster, now: number): boolean {
+  const own = crew.soldiers.filter(({ status }) => status === 'active');
+  const lent = crew.soldiers.some(({ status }) => status === 'loan');
+  const fit = own.some(({ recoveryUntil }) => recoveryUntil <= now);
+  if (lent && fit) returnLoan(crew, now);
+  if (lent || fit) return lent && fit;
+  const hires = own.length < crew.berths && crew.candidates.some(({ price }) => crew.credits >= price);
+  if (hires || !(own.length || crew.memorial.length)) return false;
+  const person = draw(crew);
+  Object.assign(person, { status: 'loan', loan: true, price: 0, enlistedAt: now });
+  person.record = ['Temporary duty with this squad.'];
+  crew.soldiers.push(person);
+  issue(crew, person);
+  crew.squad = [person.id, ...crew.squad].slice(0, 4);
+  return true;
 }
 
 export function hire(crew: Roster, person: Applicant, mode: RecruitPayment, now: number) {
