@@ -19,11 +19,14 @@ On its aimed view, in the same pass:
 
 > "ADS is still rough on the left and right sides"
 
+> "Dont show hands/arm in ADS. Also the left and right detail in ads is still bad"
+
 ## What it settles
 
 - The rifle's blue steel with Dorset's violet is how Dorset's guns are shaded from here on.
 - What was gold on it is Dorset's violet.
-- The rifle has no notches under its rear sight, no round studs at the sides of its aimed view, and clean edges there.
+- The rifle has no notches under its rear sight, and no round studs at the sides of its aimed view.
+- Its aimed view shows no hand or arm.
 
 ## Claude's calls
 
@@ -33,6 +36,7 @@ On its aimed view, in the same pass:
 | Guns that came as finished art keep their colours | The owner spoke of what is made from here on. |
 | The cartridges in the magazine's window are violet too | The owner asked for the gold to go, and they were the most of it. |
 | The stock's plate and the magazine's foot are violet in the inventory | The Sentry has both. |
+| Its aimed sides are a solid stepped deck, with the sight's knobs gone | Dorset's painted rifles are built so. |
 | The plain aimed view holds for every Dorset gun, not this rifle alone | The owner asked for rules to go by. |
 
 Links: [[How Dorset's Guns Are Shaded]], [[How a Gun Is Drawn in Code]],

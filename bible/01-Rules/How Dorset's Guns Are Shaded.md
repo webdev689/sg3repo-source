@@ -28,15 +28,18 @@ picture may mix a step from the two beside it.
 2. **The light comes from the upper left.** A part has a dark line round it, one bright edge a pixel wide on its lit
    side, then flat bands that darken away from the light.
 3. **Violet is a trim:** 3 to 5 parts in 100 of the gun.
-4. **A long edge steps evenly.** In the aimed view it falls one pixel across for each two down, on both sides alike.
-5. **The aimed view is plain round the sight.** No row of notches under it, and no round studs at its sides.
+4. **A long edge steps evenly.** In the aimed view the gun's sides fall one pixel across for each one down, both alike.
+5. **The aimed view is the gun alone.** No hand or arm shows. The sight has no row of notches under it, and no knob,
+   stud or button stands out from its sides.
+6. **Under the sight is one solid deck,** as on the Breacher and the Longwatch. It is stepped straight across, and each
+   step is a lit lip, a face and a black cut. Its left end is lit and its right end is dark.
 
 ## Where the violet goes
 
 | View | Its places |
 | --- | --- |
 | In the hand | The ring in front of the receiver, and an inlay under the rear sight |
-| Aimed | The same inlay, and a thin band round the stock's collar |
+| Aimed | The same inlay, and a plate in the deck's last step |
 | Inventory | The ring, the bolt, a plate in the stock's cheek, the cartridges and the magazine's foot |
 
 ## How it is checked
