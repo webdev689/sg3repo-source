@@ -153,6 +153,7 @@ export class PageHost {
       case 'menu':
       case 'enlist':
       case 'envoy':
+      case 'briefing':
       case 'portrait':
       case 'pauseActor':
       case 'roster':

@@ -1,0 +1,486 @@
+// The briefing at a transmat pad, run on the page: its map, its keys, controller and touch, and the count before the
+// squad goes down. What the mission is, and where a soldier can land, is the game's to say (`game/briefing.ts`).
+import { campMark } from '../platform/campMark.ts';
+import type {
+  BriefDrop,
+  BriefingChoice,
+  BriefingMenu,
+  BriefingSaid,
+  BriefMap,
+  CampSize,
+  MissionKind,
+} from '../platform/briefing.ts';
+import type { Pad } from '../platform/input.ts';
+import type { Choice } from '../platform/messages.ts';
+import { exitMark, gateMark, jobMark, landMark, onMap, paintMap } from './briefingMap.ts';
+import {
+  backButton,
+  briefStage,
+  footWords,
+  landingRead,
+  nextButton,
+  ordersPanel,
+  planPanel,
+  readAloud,
+  readPanel,
+  squadPanel,
+} from './briefingPanel.ts';
+import { briefingStyle } from './briefingStyle.ts';
+import { fetchCatalog, type Catalog } from './fieldArmory.ts';
+import type { PanelCue } from './panelSound.ts';
+import { drawStarfarer } from './starfarerArt.ts';
+
+/** Seconds the squad is given to think again. */
+export const COUNT = 3;
+/** The landing moved by hand: how much of the map it crosses in a second, how far a stick is pushed before it moves,
+ *  and the metres a key's first press takes it. */
+const CROSS = 0.38,
+  REST = 0.28,
+  STEP = 4;
+/** How far from the way a key points the next control may lie, for each pixel toward it. */
+const ASIDE = 2.4;
+const ways: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+};
+const letters: Readonly<Record<string, string>> = {
+  KeyW: 'ArrowUp',
+  KeyS: 'ArrowDown',
+  KeyA: 'ArrowLeft',
+  KeyD: 'ArrowRight',
+};
+
+function openBriefing(menu: BriefingMenu, ask: (asked: BriefingChoice) => void, sound: (cue: PanelCue) => void) {
+  const root = document.createElement('section');
+  root.id = 'briefing';
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-labelledby', 'brTitle');
+  root.toggleAttribute('data-steady', menu.steady);
+  root.toggleAttribute('data-touch', menu.touch);
+  root.innerHTML = briefStage(menu);
+  const style = document.createElement('style');
+  style.textContent = briefingStyle;
+  root.append(style);
+  const origin = document.activeElement;
+  (document.getElementById('stage') ?? document.body).append(root);
+  const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+  const canvas = get<HTMLCanvasElement>('#brMap'),
+    orders = get('#brOrders'),
+    squad = get('#brStep1'),
+    next = get<HTMLButtonElement>('[data-do=next]'),
+    closed = new AbortController(),
+    { signal } = closed;
+
+  let { kind, level } = menu;
+  let map: BriefMap | undefined, drop: BriefDrop | undefined, aim: BriefDrop | undefined, lit: number | undefined;
+  /** The map shown is of the mission picked, which the game may still be making. */
+  let ready = false,
+    failed = '',
+    step = 0,
+    book: Catalog | undefined;
+  /** The seconds left before the transmat, and its next. */
+  let clock: number | undefined,
+    ticking = 0;
+
+  // The map is painted once a frame at most, whatever moved.
+  let due = 0;
+  function paint() {
+    due ||= requestAnimationFrame(() => {
+      due = 0;
+      const pen = canvas.getContext('2d'),
+        dense = Math.min(2, window.devicePixelRatio || 1),
+        size = Math.round(canvas.clientWidth * dense);
+      if (!pen || !map || !drop || !size) return;
+      if (canvas.width !== size) canvas.width = canvas.height = size;
+      paintMap(pen, { map, drop, aim: ready ? aim : undefined, job: lit }, size, dense);
+    });
+  }
+  const resized = new ResizeObserver(paint);
+  resized.observe(canvas);
+
+  /** Puts `html` in place, with the focus and the scroll as they were. */
+  function fill(part: HTMLElement, html: string) {
+    const act = document.activeElement,
+      held = part.contains(act) && (act as HTMLElement).dataset['do'],
+      { scrollTop } = part;
+    part.innerHTML = html;
+    part.scrollTop = scrollTop;
+    if (held) part.querySelector<HTMLElement>(`[data-do="${held}"]`)?.focus({ preventScroll: true });
+  }
+  function foot() {
+    const [act, said] = footWords(step, clock, ready, drop?.fixed);
+    fill(next, nextButton(act));
+    fill(get('[data-do=back]'), backButton(step));
+    next.disabled = !ready;
+    next.toggleAttribute('data-counting', clock !== undefined);
+    const line = get('#brSaid');
+    line.textContent = failed || said;
+    line.toggleAttribute('data-refused', !!failed);
+    line.toggleAttribute('data-counting', clock !== undefined);
+  }
+  function read(aloud = false) {
+    const spot = aim ?? drop,
+      shown = map && spot && landingRead(map, spot);
+    get('#brRead').innerHTML = shown ? readPanel(shown) : '';
+    if (aloud && map && drop) get('#brHeard').textContent = readAloud(landingRead(map, drop));
+  }
+  function brief() {
+    fill(orders, ordersPanel(kind, level, ready ? map : undefined));
+    get('.brMap').toggleAttribute('data-wait', !ready);
+    get('#brWait').textContent = failed ? 'No map' : ready ? '' : 'Surveying the land';
+    canvas.toggleAttribute('data-fixed', !!drop?.fixed);
+    for (const mark of orders.querySelectorAll<HTMLCanvasElement>('[data-mark]')) keyMark(mark);
+  }
+  function crew() {
+    fill(squad, squadPanel(menu, clock !== undefined, book));
+    get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop));
+    const { record } = menu.soldier,
+      body = get<HTMLCanvasElement>('#brBody');
+    if (record) void drawStarfarer(body, record, 'body').catch(() => (body.hidden = true));
+  }
+  function show(to: number) {
+    step = to;
+    for (const n of [0, 1]) {
+      get(`#brStep${n}`).hidden = n !== step;
+      const tab = get(`#brTab${n}`);
+      tab.setAttribute('aria-selected', String(n === step));
+      tab.tabIndex = n === step ? 0 : -1;
+    }
+    if (step) crew();
+    foot();
+    paint();
+  }
+
+  /** Another mission, or the same one harder or easier. */
+  function pick(to: MissionKind, hard: number) {
+    if (to === kind && hard === level && !failed) return;
+    [kind, level, ready, failed, aim, lit] = [to, hard, false, '', undefined, undefined];
+    ask({ action: 'mission', mission: kind, level });
+    brief();
+    foot();
+  }
+  function land(spot: { x: number; z: number }) {
+    if (ready && !drop?.fixed) ask({ action: 'drop', x: spot.x, z: spot.z });
+  }
+
+  function calm() {
+    clearInterval(ticking);
+    clock = undefined;
+    crew();
+    foot();
+  }
+  function count() {
+    clock = COUNT;
+    sound('menu.open');
+    crew();
+    foot();
+    get('#brHeard').textContent = `Ready. Transmat in ${COUNT} seconds.`;
+    ticking = window.setInterval(() => {
+      if (--clock!) {
+        sound('menu.move');
+        return foot();
+      }
+      clearInterval(ticking);
+      ask({ action: 'go' });
+    }, 1000);
+  }
+  function back() {
+    if (clock !== undefined) {
+      sound('menu.close');
+      calm();
+    } else if (step) show(0);
+    else ask({ action: 'leave' });
+  }
+  function forward() {
+    if (clock !== undefined) back();
+    else if (!ready) return;
+    else if (step) count();
+    else {
+      show(1);
+      next.focus({ preventScroll: true });
+    }
+  }
+  function turn(to: number) {
+    if (to === step || (to && !ready)) return;
+    if (clock !== undefined) calm();
+    show(to);
+    next.focus({ preventScroll: true });
+  }
+
+  root.addEventListener(
+    'click',
+    (event) => {
+      const act = event.target instanceof Element && event.target.closest<HTMLElement>('button')?.dataset['do'];
+      if (!act) return;
+      const [what, which] = act.split(':'),
+        n = Number(which);
+      if (what === 'back') back();
+      else if (what === 'next') forward();
+      else if (what === 'step') turn(n);
+      else if (what === 'kind') pick(which as MissionKind, level);
+      else if (what === 'level') pick(kind, n);
+      else if (what === 'job' && map) land(map.jobs[n]!);
+    },
+    { signal },
+  );
+  for (const [came, over] of [
+    ['pointerover', true],
+    ['pointerout', false],
+    ['focusin', true],
+    ['focusout', false],
+  ] as const)
+    orders.addEventListener(
+      came,
+      ({ target }) => {
+        const act = target instanceof Element && target.closest<HTMLElement>('[data-do^="job:"]')?.dataset['do'];
+        lit = over && act ? Number(act.slice(4)) : undefined;
+        paint();
+      },
+      { signal },
+    );
+
+  /** The point of the ground under the pointer. */
+  const under = ({ clientX, clientY }: PointerEvent) => {
+    const { left, top, width } = canvas.getBoundingClientRect();
+    return onMap(map!, width).ground(clientX - left, clientY - top);
+  };
+  const open = () => ready && map && !drop?.fixed;
+  function forget() {
+    aim = undefined;
+    read();
+    paint();
+  }
+  canvas.addEventListener('pointermove', (event) => open() && ask({ action: 'aim', ...under(event) }), { signal });
+  canvas.addEventListener('pointerup', (event) => open() && land(under(event)), { signal });
+  canvas.addEventListener('pointerleave', forget, { signal });
+  canvas.addEventListener('pointercancel', forget, { signal });
+
+  // The landing moved by keys or a stick, for as long as they are held.
+  const down = new Set<string>();
+  let stick: readonly [number, number] = [0, 0],
+    fast = false,
+    point: { x: number; z: number } | undefined,
+    moving = 0,
+    last = 0;
+  function pushed(): [number, number] {
+    let [x, z] = stick;
+    for (const key of down) [x, z] = [x + ways[key]![0], z + ways[key]![1]];
+    const far = Math.hypot(x, z);
+    return far > 1 ? [x / far, z / far] : [x, z];
+  }
+  function shift(far: number) {
+    const [x, z] = pushed(),
+      { middle, reach } = map!;
+    const spot = { x: point!.x + x * far - middle.x, z: point!.z + z * far - middle.z },
+      over = Math.max(1, Math.hypot(spot.x, spot.z) / (reach - 9));
+    point = { x: middle.x + spot.x / over, z: middle.z + spot.z / over };
+    ask({ action: 'aim', ...point });
+  }
+  function drive(now: number) {
+    moving = 0;
+    if (!open() || step) return void (point = undefined);
+    const [x, z] = pushed();
+    if (x || z) {
+      shift(Math.min(0.05, (now - last) / 1000) * map!.reach * CROSS * (fast ? 2.2 : 1));
+      last = now;
+      moving = requestAnimationFrame(drive);
+    } else if (point) {
+      land(point);
+      point = undefined;
+    }
+  }
+  function start(first = 0) {
+    if (moving || !open() || step) return;
+    point = { ...(aim ?? drop)!.asked };
+    last = performance.now();
+    if (first) shift(first);
+    moving = requestAnimationFrame(drive);
+  }
+
+  /** The button with the focus, unless it is a choice already made: the press goes on from there. */
+  function pressed(): HTMLButtonElement | undefined {
+    const one = document.activeElement;
+    if (!(one instanceof HTMLButtonElement) || !root.contains(one)) return undefined;
+    return failed || !one.matches('[aria-pressed=true], [aria-selected=true]') ? one : undefined;
+  }
+  const controls = () =>
+    [...root.querySelectorAll<HTMLElement>('button:enabled, #brMap')].filter(
+      (one) => one.offsetWidth > 0 && !(one === canvas && drop?.fixed),
+    );
+  function focus(one: HTMLElement | undefined) {
+    one?.focus({ preventScroll: true });
+    one?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  /** The next control by the page's order, for Tab. */
+  function along(way: number) {
+    const all = controls(),
+      now = all.indexOf(document.activeElement as HTMLElement);
+    focus(all.at(now < 0 ? (way < 0 ? -1 : 0) : (now + way) % all.length));
+  }
+  /** The nearest control the way an arrow points. */
+  function toward([x, y]: readonly [number, number]) {
+    const from = document.activeElement;
+    if (!(from instanceof HTMLElement) || !root.contains(from)) return along(1);
+    const mid = (one: HTMLElement) => {
+        const { left, top, width, height } = one.getBoundingClientRect();
+        return [left + width / 2, top + height / 2] as const;
+      },
+      [fromX, fromY] = mid(from);
+    let [best, least] = [undefined as HTMLElement | undefined, Infinity];
+    for (const one of controls()) {
+      const [toX, toY] = mid(one),
+        ahead = (toX - fromX) * x + (toY - fromY) * y,
+        aside = Math.abs((toX - fromX) * y) + Math.abs((toY - fromY) * x);
+      if (one !== from && ahead > 4 && ahead + aside * ASIDE < least) [best, least] = [one, ahead + aside * ASIDE];
+    }
+    focus(best);
+  }
+
+  // Heard on the page before the game's window: every key is the briefing's while it is open.
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      event.stopPropagation();
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      const { key, code, repeat } = event,
+        onMapNow = document.activeElement === canvas,
+        way = letters[code] ?? (onMapNow && key in ways ? key : undefined);
+      fast = event.shiftKey;
+      if (way && !step && open()) {
+        event.preventDefault();
+        if (repeat) return;
+        down.add(way);
+        start(STEP);
+      } else if (key === 'Escape' || key === 'Backspace') {
+        event.preventDefault();
+        if (!repeat) back();
+      } else if (key === 'Tab') {
+        event.preventDefault();
+        along(event.shiftKey ? -1 : 1);
+      } else if (key in ways) {
+        event.preventDefault();
+        toward(ways[key]!);
+      } else if (code === 'KeyQ' || code === 'KeyE') {
+        if (!repeat) turn(code === 'KeyQ' ? 0 : 1);
+      } else if (key === 'Enter' || key === ' ') {
+        // On a control, the press is its own.
+        const own = pressed();
+        if (repeat || !own) event.preventDefault();
+        if (!repeat && !own && key === 'Enter') forward();
+      }
+    },
+    { signal },
+  );
+  document.addEventListener(
+    'keyup',
+    (event) => {
+      event.stopPropagation();
+      down.delete(letters[event.code] ?? event.key);
+      down.delete(event.key);
+      fast = event.shiftKey;
+    },
+    { signal },
+  );
+  window.addEventListener('blur', () => down.clear(), { signal });
+  // Nobody goes down while the player looks away.
+  document.addEventListener('visibilitychange', () => document.hidden && clock !== undefined && calm(), { signal });
+
+  show(0);
+  brief();
+  get('#brTab0').focus({ preventScroll: true });
+  if (menu.gun.fit)
+    fetchCatalog().then(
+      (catalog) => {
+        book = catalog;
+        if (root.isConnected && step) crew();
+      },
+      () => undefined,
+    );
+  return {
+    heard(said: Exclude<BriefingSaid, { open: BriefingMenu }>) {
+      if ('failed' in said) [failed, ready] = [said.failed, false];
+      else if ('map' in said) {
+        // One picked since is still on its way.
+        if (said.map.kind !== kind || said.map.level !== level) return said.map.picture.close();
+        map?.picture.close();
+        [map, drop, aim, ready, failed] = [said.map, said.drop, undefined, true, ''];
+      } else if ('aim' in said) aim = said.aim;
+      else [drop, aim] = [said.drop, undefined];
+      if (!('aim' in said) && !('drop' in said && !('map' in said))) {
+        brief();
+        foot();
+        // The way on is what a player wants first, once it is open to them.
+        if (document.activeElement === get('#brTab0')) next.focus({ preventScroll: true });
+      }
+      read(!('aim' in said));
+      if (step) get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop));
+      paint();
+    },
+    pad(sample: Pad, tap: (i: number) => boolean) {
+      const [x = 0, y = 0] = sample.axes;
+      stick = Math.hypot(x, y) > REST ? [x, y] : [0, 0];
+      if (stick[0] || stick[1]) start();
+      if (tap(1) || tap(9)) back();
+      else if (tap(0)) {
+        const own = pressed();
+        if (own) own.click();
+        else forward();
+      } else if (tap(4) || tap(5)) turn(tap(4) ? 0 : 1);
+      else for (const [n, key] of Object.keys(ways).entries()) if (tap(12 + n)) toward(ways[key]!);
+    },
+    dispose() {
+      closed.abort();
+      resized.disconnect();
+      clearInterval(ticking);
+      cancelAnimationFrame(due);
+      cancelAnimationFrame(moving);
+      map?.picture.close();
+      root.remove();
+      if (origin instanceof HTMLElement && origin.isConnected) origin.focus({ preventScroll: true });
+    },
+  };
+}
+
+/** One mark of the map's key, drawn as the map draws it. */
+function keyMark(canvas: HTMLCanvasElement) {
+  const pen = canvas.getContext('2d'),
+    mark = canvas.dataset['mark']!;
+  if (!pen) return;
+  canvas.width = canvas.height = 48;
+  const middle = [pen, 24, 24] as const;
+  if (mark === 'land') landMark(...middle, 2);
+  else if (mark === 'job') jobMark(...middle, '1', 1.9);
+  else if (mark === 'exit') exitMark(...middle, 2.2);
+  else if (mark === 'outer' || mark === 'inner')
+    gateMark(pen, 24, mark === 'outer' ? 36 : 24, 0, mark === 'inner', 15, 1.7);
+  else campMark(...middle, { size: mark as CampSize }, 1.7);
+}
+
+/** The briefing's screen, opened and told of its map as the game says. */
+export function briefingScreen(choose: (choice: Choice) => void, sound: (cue: PanelCue) => void) {
+  let live: ReturnType<typeof openBriefing> | undefined;
+  let buttons: readonly boolean[] = [];
+  return {
+    show(said: BriefingSaid | null) {
+      if (said && !('open' in said)) {
+        if (live) live.heard(said);
+        else if ('map' in said) said.map.picture.close();
+        return;
+      }
+      const was = live;
+      was?.dispose();
+      live = said ? openBriefing(said.open, (asked) => choose({ kind: 'briefing', asked }), sound) : undefined;
+      if (live) sound('menu.open');
+      else if (was) sound('menu.close');
+    },
+    pad(sample: Pad | null) {
+      const held = sample?.pressed ?? [],
+        was = buttons;
+      buttons = held;
+      if (sample) live?.pad(sample, (i) => !!held[i] && !was[i]);
+    },
+  };
+}

@@ -1,4 +1,5 @@
 import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
+import type { BriefingChoice, BriefingSaid } from './briefing.ts';
 import type { CommanderProgress } from './commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
 import type { CrewAsk, CrewSaid, Enlist } from './crewSaid.ts';
@@ -423,6 +424,7 @@ export type Loading =
 /** What the player chose in a menu, sent as the menu's control is used. */
 export type Choice =
   | { readonly kind: 'envoy'; readonly action: 'leave' | 'next' }
+  | { readonly kind: 'briefing'; readonly asked: BriefingChoice }
   | { readonly kind: 'armory'; readonly selection: ArmoryChoice }
   /** A menu's button was pressed: its click is heard, before what it chose. */
   | { readonly kind: 'click' }
@@ -519,6 +521,7 @@ export type MenuSaid =
   | Enlist
   | CrewSaid
   | { readonly kind: 'envoy'; readonly data: EnvoyMenu | null }
+  | { readonly kind: 'briefing'; readonly said: BriefingSaid | null }
   /** Opens `menu`, in place of any open, with the settings as the game has them; null closes the menu. */
   | { readonly kind: 'menu'; readonly menu: Menu | null; readonly prefs: Prefs }
   /** The recruit's portrait as the game last painted it, for the open menu's picture. */

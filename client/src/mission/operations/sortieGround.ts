@@ -1,11 +1,10 @@
 // A mission over open country as the rules are given it: the plan's ground, and the orders `sortie.rs` reads.
+import { arrivals } from '../../platform/difficulty.ts';
 import { distance, type XZ } from './land.ts';
 import { bearing, Bytes, type MissionGround } from './missionGround.ts';
 import { edge, sizes, type SortiePlan } from './sortiePlan.ts';
 
 const form = 2;
-/** Seconds the way out takes to arrive, Easy to Grim: the design's. */
-export const arrivals = [30, 45, 60, 90, 120] as const;
 /** The mission's edge is a circle, in as many sides as the rules take. */
 const sides = 64;
 

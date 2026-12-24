@@ -7,7 +7,8 @@ import { distance } from './land.ts';
 import { landing } from './landings.ts';
 import { generateRegion } from './regions.ts';
 import { sortieGround } from './sortieGround.ts';
-import { campRadius, difficulties, dropAt, edge, firstDrop, planSortie, sizes, type SortiePlan } from './sortiePlan.ts';
+import { difficulties } from '../../platform/difficulty.ts';
+import { campRadius, dropAt, edge, firstDrop, planSortie, sizes, type SortiePlan } from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
 
 const MODULE = new WebAssembly.Module(
@@ -141,14 +142,16 @@ test('the same place, seed and difficulty make the same mission to the byte, and
 
 test('the map shows ground nobody can stand on by its pattern, not only by a darker color', () => {
   const { ground } = made[0]!.plan,
-    { side, pixels } = chartPixels(ground),
+    { side, pixels } = chartPixels(ground, ground.within),
     bright = (u: number, v: number) => pixels[(v * side + u) * 4 + 2]!;
   assert.equal(side, (ground.side - 1) * 2 + 1);
+  assert.equal(pixels[3], 0, 'the map goes on past the mission');
   let [hatched, all] = [0, 0];
   for (let j = 4; j < ground.side - 8; j += 5)
     for (let i = 4; i < ground.side - 8; i += 5) {
       const block = Array.from({ length: 64 }, (_, n) => ground.shut[(j + (n >> 3)) * ground.side + i + (n & 7)]);
-      if (!block.every((kind) => kind === 1)) continue;
+      const inside = [0, 63].every((n) => pixels[((j * 2 + (n >> 3) * 2) * side + i * 2 + (n & 7) * 2) * 4 + 3]);
+      if (!inside || !block.every((kind) => kind === 1)) continue;
       all++;
       const row = Array.from({ length: 14 }, (_, n) => bright(i * 2 + n, j * 2 + 7));
       hatched += Number(Math.max(...row) > Math.min(...row) * 1.5);

@@ -37,7 +37,7 @@ function deck({ landing = site, state = 'ready', stood = player }: Fixture = {})
     { glyphs: {} },
     () => landing ?? undefined,
     trip,
-    () => asked.push('down'),
+    () => asked.push('brief'),
   );
   const words: string[] = [];
   const noop = () => undefined;
@@ -79,7 +79,7 @@ test('all four pads are used from standing on them, clear of the table and of ea
   assert.ok(!onPad({ ...player, motion }));
 });
 
-test('E, the pad and a tap all go down, and a held key or another place does not', () => {
+test('E, the pad and a tap all open the briefing, and a held key or another place does not', () => {
   const box = stationButton(REF_SCREEN, VIEW);
   const x = ((box.x + box.w / 2) * VIEW.width) / REF_SCREEN.width / VIEW.ratio;
   const y = ((box.y + box.h / 2) * VIEW.height) / REF_SCREEN.height / VIEW.ratio;
@@ -94,7 +94,7 @@ test('E, the pad and a tap all go down, and a held key or another place does not
   for (const way of ways) {
     const near = deck();
     way(near);
-    assert.deepEqual(near.asked, ['down']);
+    assert.deepEqual(near.asked, ['brief']);
     const off = deck({ stood: { ...player, z: 0 } });
     way(off);
     assert.deepEqual(off.asked, []);
@@ -126,7 +126,7 @@ test('a mission is loaded once a site is set, waited for, and asked for again wh
   step(key('E'));
   assert.deepEqual(asked, ['prepare', 'prepare']);
   trip.state = 'ready';
-  assert.equal(pads.plate.detail, 'HIGH KITE, KESTREL');
+  assert.deepEqual([pads.plate.detail, pads.plate.action], ['HIGH KITE, KESTREL', 'OPEN']);
   assert.ok(prompt().includes('TRANSMAT PAD'));
   trip.state = 'crossing';
   assert.deepEqual(prompt(), []);

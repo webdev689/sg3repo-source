@@ -8,17 +8,28 @@ import { random, shuffled, type XZ } from './land.ts';
 import { bearing, Bytes, partsWithin, Samples, type MissionGround } from './missionGround.ts';
 import type { Province } from './provinces.ts';
 import { generateRegion } from './regions.ts';
+import { arrivals } from '../../platform/difficulty.ts';
 
 const form = 1;
 /** Metres of ground each way round the machine. A wave comes in from 62 m beyond a gate, and spreads 9 m. */
 const reach = 192;
 /** How far past the outer wall the mission's edge is: the barricades outside its gates stand 10 m out. */
 const beyond = 12;
-/** The seconds a way out takes to arrive on Normal, the one difficulty there is so far. */
-const arrival = 45;
 
+/** A walled place as its mission is planned: where the squad lands and the way they face, the machine, the way out and
+ *  the gates, each with the way out through it. */
+export interface HoldPlan {
+  readonly landing: XZ & { readonly turn: number };
+  readonly core: XZ;
+  readonly exit: XZ;
+  readonly gates: readonly (XZ & { readonly turn: number; readonly inner: boolean })[];
+  /** The mission's edge: each way out over it, and how far off that is. */
+  readonly sides: readonly (readonly [number, number])[];
+}
 export interface HoldGround extends MissionGround {
   readonly place: CityPlace;
+  readonly hold: HoldPlan;
+  readonly samples: Samples;
 }
 
 /** A place's own directions out in the world. */
@@ -46,46 +57,58 @@ function edges(place: CityPlace) {
   });
 }
 
-function ordersOf(place: CityPlace, keep: City['gates'], seed: number) {
+function planOf(place: CityPlace, keep: City['gates'], seed: number): HoldPlan {
   const { plan, world } = place,
     toward = compass(place),
-    r = random(seed ^ 0x40bd),
-    out = new Bytes(),
-    point = (at: XZ) => out.point(world(at));
+    r = random(seed ^ 0x40bd);
   const outward = ({ yaw }: City['gates'][number]): XZ => ({ x: -Math.sin(yaw), z: Math.cos(yaw) });
-  out.whole(form, seed | 0, arrival);
+  const faces = (way: XZ) => bearing(toward(way.x, way.z));
   // The squad lands beside the machine, with an inner gate ahead.
   const ahead = outward(keep[0]);
-  point({ x: plan.centre.x + ahead.x * 7, z: plan.centre.z + ahead.z * 7 });
-  out.turn(bearing(toward(ahead.x, ahead.z)));
-  point(plan.centre);
   // The way out is on the road inside the outer wall, along from a gate as far as that gate's own use never covers it.
   const by = shuffled(plan.gates, r)[0]!,
     away = outward(by),
     along = r() < 0.5 ? -17 : 17;
-  point({ x: by.x - away.x * 10.5 - away.z * along, z: by.z - away.z * 10.5 + away.x * along });
-  const gates = [...plan.gates, ...keep];
-  out.whole(gates.length);
-  for (const gate of gates) {
-    const way = outward(gate);
-    point(gate);
-    out.turn(bearing(toward(way.x, way.z))).whole(Number(keep.includes(gate)));
-  }
+  return {
+    landing: { ...world({ x: plan.centre.x + ahead.x * 7, z: plan.centre.z + ahead.z * 7 }), turn: faces(ahead) },
+    core: world(plan.centre),
+    exit: world({ x: by.x - away.x * 10.5 - away.z * along, z: by.z - away.z * 10.5 + away.x * along }),
+    gates: [...plan.gates, ...keep].map((gate) => ({
+      ...world(gate),
+      turn: faces(outward(gate)),
+      inner: keep.includes(gate),
+    })),
+    sides: edges(place),
+  };
+}
+
+/** Metres from the mission's edge, inside it. */
+export const holdWithin =
+  ({ sides }: HoldPlan) =>
+  (x: number, z: number) =>
+    Math.min(...sides.map(([turn, far]) => far - Math.sin(turn) * x + Math.cos(turn) * z));
+
+/** The orders `hold.rs` reads. */
+function ordersOf({ landing, core, exit, gates }: HoldPlan, seed: number, level: number) {
+  const out = new Bytes();
+  out.whole(form, seed | 0, arrivals[level]!, level);
+  out.point(landing).turn(landing.turn).point(core).point(exit).whole(gates.length);
+  for (const gate of gates) out.point(gate).turn(gate.turn).whole(Number(gate.inner));
   return out.done();
 }
 
-/** The hold that `seed` makes on a planet. The same two always make the same one. */
-export function holdGround(province: Province, seed: number): HoldGround {
+/** The hold that `seed` makes on a planet at a difficulty, 0 to 4. The same three always make the same one. */
+export function holdGround(province: Province, seed: number, level: number): HoldGround {
   const region = generateRegion(province, seed, 'Fallen city', 1024, planHold),
     place = heldPlace(region)!,
     near = reach - apron / 2;
   // Only what stands on the ground the rules are given.
   const parts = partsWithin(region, ({ x, z }) => Math.max(Math.abs(x - place.x), Math.abs(z - place.z)) < near);
+  const hold = planOf(place, place.plan.keep!.gates, seed),
+    samples = new Samples(region, place, reach);
   return {
-    region,
-    place,
-    parts,
-    land: new Samples(region, place, reach).land(edges(place), parts),
-    orders: ordersOf(place, place.plan.keep!.gates, seed),
+    ...{ region, place, parts, hold, samples },
+    land: samples.land(hold.sides, parts),
+    orders: ordersOf(hold, seed, level),
   };
 }

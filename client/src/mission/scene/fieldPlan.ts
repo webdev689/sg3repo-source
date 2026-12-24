@@ -1,7 +1,7 @@
 // The wrist map's plan of a mission's own ground: what stands on it now, with a held place's gates or an open mission's
 // camps and jobs, and the way out.
 import type { SortieState, WayOut } from '../../rules/operation.ts';
-import { campMark } from '../operations/groundChart.ts';
+import { campMark } from '../../platform/campMark.ts';
 import { gold, ice, red, rect } from './draw.ts';
 import { ctx, field, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
@@ -98,7 +98,7 @@ export function fieldPlan(project: Project) {
   ctx.save();
   if (chart) {
     const side = chart.metres * scale;
-    ctx.drawImage(chart.picture, across(chart.west), down(chart.north), side, side);
+    ctx.drawImage(scale > 1 ? chart.ground : chart.picture, across(chart.west), down(chart.north), side, side);
   }
   ctx.lineWidth = 0.8;
   // The picture of a whole mission has its buildings already.

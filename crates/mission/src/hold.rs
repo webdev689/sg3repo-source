@@ -29,12 +29,12 @@ const GATE: f64 = 420.;
 /// How many come first and last, and the seconds from a wave to the next, first and last.
 const COUNTS: [f64; 2] = [6., 16.];
 const GAPS: [f64; 2] = [24., 15.];
+/// What each difficulty makes of those counts, Easy to Grim, and the most creatures alive at once.
+const LEVELS: [(f64, usize); 5] = [(0.6, 20), (1., 34), (1.3, 38), (1.65, 42), (2., 46)];
 /// Seconds a wave is called before it is there.
 const WARNING: f64 = 5.;
-/// The most creatures alive at once.
-const MOST: usize = 34;
 /// Once the machine has finished: how many come at a time, and the seconds between.
-const PRESS: u32 = 6;
+const PRESS: f64 = 6.;
 const PRESS_GAP: f64 = 13.;
 /// How far beyond its gate a wave starts, metres, and how much further it may.
 const OUT: f64 = 50.;
@@ -138,6 +138,8 @@ pub struct Hold {
     gates: Vec<Gate>,
     exit: Transmitter,
     pub(crate) landing: [f64; 3],
+    /// Easy to Grim, 0 to 4.
+    level: usize,
     waves: Vec<Wave>,
     way: Arc<Way>,
     random: Random,
@@ -147,10 +149,10 @@ pub struct Hold {
 
 impl Hold {
     /// The mission `bytes` describe on this ground, with its machine and its gates put there, or nothing where they
-    /// do not fit it. Whole numbers of four bytes: the form, the seed and the seconds the way out takes to arrive;
-    /// then points in millimetres and turns in millionths of a radian, a turn clockwise from north: the landing with
-    /// the way it faces, the machine, the way out, and the count of gates, each with the way out through it and
-    /// whether it is an inner one.
+    /// do not fit it. Whole numbers of four bytes: the form, the seed, the seconds the way out takes to arrive and
+    /// the difficulty; then points in millimetres and turns in millionths of a radian, a turn clockwise from north:
+    /// the landing with the way it faces, the machine, the way out, and the count of gates, each with the way out
+    /// through it and whether it is an inner one.
     #[must_use]
     pub fn read(bytes: &[u8], land: &mut Land) -> Option<Self> {
         let mut from = Reader(bytes);
@@ -159,6 +161,7 @@ impl Hold {
         }
         let seed = from.whole()?.cast_unsigned();
         let arrival = f64::from(from.count(1, 600)?);
+        let level = from.count(0, 4)? as usize;
         let landing = [from.metres()?, from.metres()?, from.turn()?];
         let core = [from.metres()?, from.metres()?];
         let exit = [from.metres()?, from.metres()?];
@@ -198,6 +201,7 @@ impl Hold {
             gates,
             exit: Transmitter::new(exit[0], exit[1], arrival),
             landing,
+            level,
             waves: Vec::new(),
             way: Arc::new(way),
             random: Random { state: seed },
@@ -217,10 +221,15 @@ impl Hold {
             let one = self.outer(last);
             let two = (part > 0.5 && self.waves.len() % 2 == 1).then(|| self.outer(Some(one)));
             last = Some(one);
-            let count = libm::floor(mix(COUNTS[0], COUNTS[1], part) + 0.5) as u32;
+            let count = self.sized(mix(COUNTS[0], COUNTS[1], part));
             self.waves.push(Wave { at, gates: [last, two], count, called: false });
             at += mix(GAPS[0], GAPS[1], part);
         }
+    }
+
+    /// A count on Normal at this mission's difficulty.
+    fn sized(&self, count: f64) -> u32 {
+        libm::floor(count * LEVELS[self.level].0 + 0.5) as u32
     }
 
     /// One of the outer gates, other than `but`.
@@ -340,7 +349,7 @@ impl Hold {
         for n in 0..count {
             let gate = self.outer(None);
             let at = self.t + 10. + f64::from(n) * PRESS_GAP;
-            self.waves.push(Wave { at, gates: [Some(gate), None], count: PRESS, called: false });
+            self.waves.push(Wave { at, gates: [Some(gate), None], count: self.sized(PRESS), called: false });
         }
     }
 
@@ -373,7 +382,7 @@ impl Hold {
     /// A group beyond a gate, one husk to two skitterlings.
     fn come(&mut self, run: &mut Run, id: usize, count: u32) {
         let alive = run.host.iter().filter(|foe| foe.hp > 0.).count();
-        let count = (count as usize).min(MOST.saturating_sub(alive));
+        let count = (count as usize).min(LEVELS[self.level].1.saturating_sub(alive));
         let gate = self.gates[id];
         let off = OUT + self.random.draw() * OUT_MORE;
         let (x, z) = (gate.x + gate.out[0] * off, gate.z + gate.out[1] * off);

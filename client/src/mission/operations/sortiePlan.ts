@@ -12,8 +12,6 @@ import { landmarkNames, type Region } from './regions.ts';
 export const radius = 400;
 /** The squad goes no further than this, inside the ground the rules are given. */
 export const edge = radius - 6;
-/** Easy to Grim. */
-export const difficulties = ['Easy', 'Normal', 'Hard', 'Brutal', 'Grim'] as const;
 
 export interface Spot extends XZ {
   readonly name: string;
@@ -76,8 +74,7 @@ const round: readonly (readonly [number, number])[] = Array.from({ length: (2 * 
 }).filter(([i, j]) => Math.hypot(i, j) <= clear + 0.2);
 
 /** Why nobody lands at a point. */
-export type Refusal =
-  'Past the edge' | 'Open water' | 'Mountainside' | 'No way out' | 'Too high' | 'Built up' | 'Uneven';
+export type Refusal = 'Past the edge' | 'Open water' | 'Mountainside' | 'Cut off' | 'Too high' | 'Built up' | 'Uneven';
 
 /** A mission's ground, and where on it a soldier can get to. */
 export class OpenGround extends Samples {
@@ -93,6 +90,8 @@ export class OpenGround extends Samples {
       this.room[id] = Number(!this.shut[id] && distance(this.place(id), centre) < edge - 2);
     for (const part of parts) this.block(part);
   }
+  /** Metres from the mission's edge, inside it. */
+  readonly within = (x: number, z: number) => edge - Math.hypot(x - this.centre.x, z - this.centre.z);
   /** The samples a solid leaves no room on. */
   private block({ x, y, z, w, h, d, yaw }: FieldPart) {
     const far = Math.hypot(w, d) / 2 + body,
@@ -153,7 +152,7 @@ export class OpenGround extends Samples {
     if (this.shut[id] === 2) return 'Open water';
     if (this.shut[id] === 1) return 'Mountainside';
     if (!this.room[id]) return 'Built up';
-    if (this.room[id] !== 2) return 'No way out';
+    if (this.room[id] !== 2) return 'Cut off';
     if (this.heights[id]! > top + above) return 'Too high';
     if (this.flat(id)) return undefined;
     return round.some(([i, j]) => this.shut[this.step(id, i, j)] === 1) ? 'Mountainside' : 'Uneven';

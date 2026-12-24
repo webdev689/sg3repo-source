@@ -22,7 +22,6 @@ import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { renderer } from '../mission/render/renderer.ts';
 import type { Particle, Run } from '../mission/run.ts';
 import { loadAftermath } from '../mission/hostiles/aftermath.ts';
-import { landing } from '../mission/operations/landings.ts';
 import { Arms, Crew, Hostiles, Raum } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
 import { silhouette } from '../mission/crew/silhouette.ts';
@@ -57,6 +56,7 @@ import { OrbitShips } from './orbitShips.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
 import { Shell } from './shell.ts';
+import { Briefing } from './briefing.ts';
 import { crewUpdates } from './foundry.ts';
 import { FoundryPlayer } from './foundryPlayer.ts';
 import { shipProfiles } from './shipProfiles.ts';
@@ -284,21 +284,16 @@ export async function runGame(
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;
-  const pads = new TransmatPads(
-    platform,
-    ARMORY,
-    () => galaxy.landing,
-    missions,
-    () => {
-      const { at, world: planet, site } = galaxy.landing!;
-      shell.resetInput();
-      shell.bindings = platform.pad?.pressed ?? [];
-      missions.cross(`Transmitting to ${planet}, ${site}.`, () => {
-        const first = missions.begin(landing(at)!, mission.profile()).land(optionsOf(shell.prefs));
-        landed(first, first.odds);
-      });
-    },
-  );
+  const briefing = new Briefing(platform, Arms.guns, (to, ground, { world: planet, site }) => {
+    shell.resetInput();
+    shell.bindings = platform.pad?.pressed ?? [];
+    missions.cross(`Transmitting to ${planet}, ${site}.`, () => {
+      const first = missions.begin(to, mission.profile(), ground).land(optionsOf(shell.prefs));
+      landed(first, first.odds);
+    });
+  });
+  const chosen = () => galaxy.landing;
+  const pads = new TransmatPads(platform, ARMORY, chosen, missions, () => briefing.open(shell, chosen()!));
   /** Steps the run a tick with `held` and what the shell asks of it, as the room will. */
   const tick = (held: MissionInput): void => {
     const before = shell.run;
@@ -320,6 +315,7 @@ export async function runGame(
         shell.closeMenu();
         missions.cross('Leaving the mission.', () => {
           const back = mission.state()!;
+          briefing.won += Number((shell.run?.sortie ?? shell.run?.hold)?.outcome === 'out');
           [missions.mission, sparks] = [undefined, []];
           shell.made(back, [{ kind: 'scene', step: back.step, prev: 'transit' }]);
           // Left to switch commander, which is done at the title.
@@ -366,7 +362,7 @@ export async function runGame(
       missions.stop();
       galaxy.stop();
       home.stop();
-      crewConsole.leave();
+      for (const panel of [crewConsole, briefing]) panel.leave();
       shell.made(run, mission.events());
     }
     const now = optionsOf(shell.prefs);
@@ -428,7 +424,8 @@ export async function runGame(
           home.step(shell, elapsed, events, choices);
         } else if (crossing) {
           for (const event of events) if (event.kind === 'lock') shell.locked = event.held;
-        } else if (crewConsole.active && crewConsole.holds(shell, choices)) navigating = true;
+        } else if ([crewConsole, briefing].some((panel) => panel.active && panel.holds(shell, choices)))
+          navigating = true;
         else {
           const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
           if (!home.active) {
@@ -563,9 +560,9 @@ export async function runGame(
             const cards = deckCards(screen, { touch, padMode }, platform.view);
             company.names(layers.ctx, screen, touch, cards, (eye) => orbit?.names(eye) ?? []);
           }
-          if (!crewConsole.active)
-            home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile, !!galaxy.landing);
-          if (!home.active && !crewConsole.active) {
+          const panel = crewConsole.active || briefing.active;
+          if (!panel) home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile, !!galaxy.landing);
+          if (!home.active && !panel) {
             galaxy.deckPrompt(layers.ctx, screen, shell);
             operations.deckPrompt(layers.ctx, screen, shell, galaxy.shipIcon);
             for (const station of [crewConsole, pads]) station.deckPrompt(layers.ctx, screen, shell);

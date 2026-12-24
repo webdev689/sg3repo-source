@@ -32,7 +32,7 @@ export class MissionField implements Field {
   }
 
   get chart() {
-    return this.plan && groundChart(this.plan.ground);
+    return this.plan && groundChart(this.plan.ground, this.plan.ground.within, this.plan.parts);
   }
 
   get solids() {

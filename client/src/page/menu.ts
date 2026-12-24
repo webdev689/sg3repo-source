@@ -171,7 +171,7 @@ export class Menus implements Panel {
     }
   }
   /** What the game said. */
-  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'enlist' | 'news' }>): void {
+  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'briefing' | 'enlist' | 'news' }>): void {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;

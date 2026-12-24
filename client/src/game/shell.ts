@@ -432,11 +432,11 @@ export class Shell {
       case 'practice':
         return this.practice(choice.drill);
       case 'pointer':
-        [this.padMode, this.touchMode] = [false, choice.touch];
-        return;
-      case 'envoy': // Only HomeRoute can own the active conversation, and only FriendsDesk asks of other players.
+        return void ([this.padMode, this.touchMode] = [false, choice.touch]);
+      case 'envoy': // Each of these is heard by its own desk alone.
       case 'social':
-      case 'crew': // CrewDesk asks the accounts.
+      case 'crew':
+      case 'briefing':
     }
   }
 

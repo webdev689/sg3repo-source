@@ -13,7 +13,7 @@ import { ctx, field, near, outside, padMode, prefs, profile, run, touchMode } fr
 import { wristActor } from './wristArt.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
 import { bays, ringRadius, ringZ } from './guidance.ts';
-import { campMark } from '../operations/groundChart.ts';
+import { campMark } from '../../platform/campMark.ts';
 import { tracks } from './sortieTasks.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
 import { lostTeam, stores } from './shared.ts';

@@ -1,0 +1,261 @@
+// The briefing's screen on a stand-in page: its keys, its controller, the landing moved by hand and the count.
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, mock, test } from 'node:test';
+import type { BriefDrop, BriefingChoice, BriefingMenu, BriefMap } from '../platform/briefing.ts';
+import type { Pad } from '../platform/input.ts';
+import { briefingScreen, COUNT } from './briefingScreen.ts';
+
+/** An element of the stand-in page: each selector finds one of its own, a control in view. */
+class Piece extends EventTarget {
+  readonly dataset: Record<string, string> = {};
+  readonly offsetWidth = 10;
+  readonly clientWidth = 0;
+  readonly isConnected = true;
+  private readonly found = new Map<string, Piece>();
+  textContent = '';
+  innerHTML = '';
+  hidden = false;
+  disabled = false;
+  tabIndex = 0;
+  scrollTop = 0;
+  readonly flags = new Map<string, unknown>();
+  setAttribute = (name: string, value: string) => void this.flags.set(name, value);
+  toggleAttribute = (name: string, shown: boolean) => void this.flags.set(name, shown);
+  append = () => undefined;
+  remove = () => undefined;
+  scrollIntoView = () => undefined;
+  contains = (one: unknown) => one === this || [...this.found.values()].includes(one as Piece);
+  closest = () => this;
+  getContext = () => null;
+  getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200 });
+  focus = () => void (page.activeElement = this);
+  querySelectorAll = (selector: string): Piece[] =>
+    selector === 'button:enabled, #brMap' ? [this.querySelector('[data-do=next]'), this.querySelector('#brMap')] : [];
+  querySelector(selector: string): Piece {
+    if (!this.found.has(selector)) this.found.set(selector, new Piece());
+    return this.found.get(selector)!;
+  }
+}
+class Button extends Piece {
+  chosen = false;
+  matches = () => this.chosen;
+}
+class Page extends EventTarget {
+  readonly body = new Piece();
+  readonly made: Piece[] = [];
+  activeElement: Piece = this.body;
+  hidden = false;
+  readonly createElement = () => {
+    this.made.push(new Piece());
+    return this.made.at(-1)!;
+  };
+  readonly getElementById = () => this.body;
+}
+
+let page = new Page(),
+  frames: ((now: number) => void)[] = [];
+const root = () => page.made[0]!;
+const names = [
+  ...['document', 'window', 'Element', 'HTMLElement', 'HTMLButtonElement', 'ResizeObserver'],
+  ...['requestAnimationFrame', 'cancelAnimationFrame'],
+];
+const kept = names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
+beforeEach(() => {
+  [page, frames] = [new Page(), []];
+  mock.timers.enable({ apis: ['setInterval'] });
+  const made: Record<string, unknown> = {
+    ...{ document: page, Element: Piece, HTMLElement: Piece, HTMLButtonElement: Button },
+    window: Object.assign(new EventTarget(), { devicePixelRatio: 1, setInterval }),
+    ResizeObserver: class {
+      observe = () => undefined;
+      disconnect = () => undefined;
+    },
+    requestAnimationFrame: (then: (now: number) => void) => frames.push(then),
+    cancelAnimationFrame: () => undefined,
+  };
+  for (const name of names) Object.defineProperty(globalThis, name, { configurable: true, value: made[name] });
+});
+afterEach(() => {
+  mock.timers.reset();
+  for (const [name, was] of kept)
+    if (was) Object.defineProperty(globalThis, name, was);
+    else Reflect.deleteProperty(globalThis, name);
+});
+
+const menu: BriefingMenu = {
+  ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, frags: 2, patches: 3, steady: false, touch: false },
+  soldier: { name: 'Bram Li', call: 'Slip', record: null },
+  gun: { name: 'Crimson', icon: 2 },
+};
+const drop: BriefDrop = { x: 0, z: 0, asked: { x: 0, z: 0 }, moved: 0 };
+function mapOf(more: Partial<BriefMap> = {}) {
+  let closed = 0;
+  const map: BriefMap = {
+    ...{ kind: 'open', level: 1, picture: { close: () => void closed++ } as ImageBitmap, west: -400, north: -400 },
+    ...{ metres: 800, middle: { x: 0, z: 0 }, reach: 394, gates: [], exit: { x: 0, z: 200 }, arrival: 45, camps: [] },
+    jobs: [{ task: 'machine', name: 'Mill', x: 30, z: 40 }],
+    ...more,
+  };
+  return { map, closed: () => closed };
+}
+
+function open(shown = mapOf()) {
+  const asked: BriefingChoice[] = [],
+    screen = briefingScreen(
+      (choice) => void (choice.kind === 'briefing' && asked.push(choice.asked)),
+      () => undefined,
+    );
+  screen.show({ open: menu });
+  const map = () => screen.show({ map: shown.map, drop });
+  const key = (name: string, code = name, more = {}) =>
+    page.dispatchEvent(
+      Object.assign(new Event('keydown', { cancelable: true }), { key: name, code, repeat: false, ...more }),
+    );
+  const up = (name: string, code = name) => page.dispatchEvent(Object.assign(new Event('keyup'), { key: name, code }));
+  const frame = (now: number) => {
+    const due = frames;
+    frames = [];
+    for (const then of due) then(now);
+  };
+  const said = () => root().querySelector('#brSaid').textContent;
+  return { screen, asked, map, key, up, frame, said };
+}
+const actions = (asked: readonly BriefingChoice[]) => asked.map(({ action }) => action);
+
+test('Enter goes on to the squad, readies it and goes down after the count, and not before there is a map', () => {
+  const { asked, map, key, said } = open();
+  key('Enter');
+  assert.equal(said(), '');
+  map();
+  page.activeElement = page.body;
+  key('Enter');
+  assert.equal(said(), 'Only you go down for now.');
+  page.activeElement = page.body;
+  key('Enter');
+  assert.equal(said(), `Transmat in ${COUNT}`);
+  mock.timers.tick(COUNT * 1000 - 1);
+  assert.deepEqual([said(), asked], ['Transmat in 1', []]);
+  mock.timers.tick(1);
+  assert.deepEqual(actions(asked), ['go']);
+  mock.timers.tick(5000);
+  assert.equal(asked.length, 1, 'the squad goes down once');
+});
+
+test('Enter on a choice already made goes on, and on any other it is that button’s own', () => {
+  const { map, key, said } = open();
+  map();
+  const choice = new Button();
+  root().contains = () => true;
+  page.activeElement = choice;
+  assert.equal(key('Enter'), true, 'the press is left to the button');
+  assert.equal(said(), 'Pick a point on the map to land there.');
+  choice.chosen = true;
+  assert.equal(key('Enter'), false);
+  assert.equal(said(), 'Only you go down for now.');
+});
+
+test('Escape stops the count, then goes back, then leaves, and a hidden page stops the count too', () => {
+  const { asked, map, key, said } = open();
+  map();
+  const enter = () => {
+    page.activeElement = page.body;
+    key('Enter');
+  };
+  enter();
+  enter();
+  key('Escape');
+  assert.equal(said(), 'Only you go down for now.');
+  enter();
+  page.hidden = true;
+  page.dispatchEvent(new Event('visibilitychange'));
+  mock.timers.tick(10_000);
+  assert.deepEqual(asked, []);
+  key('Escape');
+  assert.equal(said(), 'Pick a point on the map to land there.');
+  key('Escape', 'Escape', { repeat: true });
+  assert.deepEqual(asked, [], 'a held key does not go on to leave');
+  key('Escape');
+  assert.deepEqual(actions(asked), ['leave']);
+});
+
+test('W, A, S and D move the landing while they are held, and land it when let go, inside the map', () => {
+  const { asked, map, key, up, frame } = open();
+  map();
+  key('w', 'KeyW');
+  const [first] = asked;
+  assert.ok(first?.action === 'aim' && first.z === -4 && first.x === 0, 'a tap moves it a step');
+  const start = performance.now();
+  for (let n = 1; n < 400; n++) frame(start + n * 50);
+  const far = asked.at(-1)!;
+  assert.ok(far.action === 'aim' && Math.abs(far.z + 385) < 0.01, 'never past the edge');
+  up('w', 'KeyW');
+  frame(start + 21_000);
+  assert.deepEqual(asked.at(-1), { ...far, action: 'drop' });
+  const count = asked.length;
+  frame(start + 21_050);
+  assert.equal(asked.length, count);
+});
+
+test('the arrows move the landing from the map alone, and the focus from everywhere else', () => {
+  const { asked, map, key } = open();
+  map();
+  key('ArrowUp');
+  assert.equal(asked.length, 0);
+  page.activeElement = root().querySelector('#brMap');
+  key('ArrowLeft');
+  assert.ok(asked[0]?.action === 'aim' && asked[0].x === -4);
+});
+
+test('a controller moves the landing with its stick, and a button still held is not pressed again', () => {
+  const { screen, asked, map, frame, said } = open();
+  const pad = (axes: number[], ...held: number[]): Pad => ({
+    ...{ standard: true, axes, buttons: [] },
+    pressed: [...Array(17).keys()].map((i) => held.includes(i)),
+  });
+  map();
+  screen.pad(pad([0.1, 0.1]));
+  frame(performance.now() + 50);
+  assert.equal(asked.length, 0, 'a stick at rest is never quite still');
+  screen.pad(pad([1, 0]));
+  frame(performance.now() + 50);
+  const moved = asked.at(-1)!;
+  assert.ok(moved.action === 'aim' && moved.x > 1 && moved.z === 0);
+  screen.pad(pad([0, 0]));
+  frame(performance.now() + 100);
+  assert.equal(asked.at(-1)!.action, 'drop');
+  screen.pad(pad([0, 0], 5));
+  assert.equal(said(), 'Only you go down for now.');
+  screen.pad(pad([0, 0], 5, 1));
+  assert.equal(said(), 'Pick a point on the map to land there.');
+  screen.pad(pad([0, 0], 1));
+  assert.deepEqual(
+    actions(asked).filter((act) => act === 'leave'),
+    [],
+    'held, not pressed again',
+  );
+});
+
+test('a map of a mission no longer picked is let go, and closing the briefing lets go of the one shown', () => {
+  const other = mapOf({ level: 4 }),
+    shown = mapOf(),
+    { screen, said, map } = open(shown);
+  screen.show({ map: other.map, drop });
+  assert.deepEqual([other.closed(), said()], [1, '']);
+  map();
+  assert.equal(said(), 'Pick a point on the map to land there.');
+  screen.show(null);
+  assert.equal(shown.closed(), 1);
+  const late = mapOf();
+  screen.show({ map: late.map, drop });
+  assert.equal(late.closed(), 1);
+});
+
+test('a site with no mission says so, and the way on stays shut', () => {
+  const { screen, said, asked, key } = open();
+  screen.show({ failed: 'No landing here today.' });
+  assert.equal(said(), 'No landing here today.');
+  assert.equal(root().querySelector('[data-do=next]').disabled, true);
+  page.activeElement = page.body;
+  key('Enter');
+  assert.deepEqual(asked, []);
+});

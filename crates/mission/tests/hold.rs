@@ -45,9 +45,9 @@ fn land() -> Land {
     Land::read(&bytes).expect("a ground")
 }
 
-fn orders(seed: i32) -> Vec<u8> {
+fn orders(seed: i32, level: i32) -> Vec<u8> {
     let mut out = Bytes::default();
-    for value in [FORM, seed, 45] {
+    for value in [FORM, seed, 45, level] {
         out.whole(value);
     }
     // Landed south of the machine and facing south.
@@ -69,10 +69,15 @@ fn orders(seed: i32) -> Vec<u8> {
     out.0
 }
 
+/// On Normal.
 fn deployed(seed: i32) -> Rig {
+    deployed_at(seed, 1)
+}
+
+fn deployed_at(seed: i32, level: i32) -> Rig {
     let mut rig = Rig::kestrel(PLAIN);
     let mut land = land();
-    let hold = Hold::read(&orders(seed), &mut land).expect("a hold");
+    let hold = Hold::read(&orders(seed, level), &mut land).expect("a hold");
     rig.run.deploy(land, Operation::Hold(hold));
     rig.tick(IDLE);
     rig
@@ -138,6 +143,19 @@ fn creatures_come_in_by_the_gates_and_break_a_machine_no_one_defends() {
     assert_eq!(text(&rig, "outcome").as_deref(), Some("lost"));
     assert_eq!(machine(&rig), 0.);
     assert!(rig.run.player.hp > 0.);
+}
+
+#[test]
+fn more_come_the_harder_the_mission_is() {
+    let first = |level: i32| {
+        let mut rig = deployed_at(2, level);
+        stand(&mut rig, -70., -70., 0.);
+        rig.ticks(ticks(62.), IDLE);
+        rig.run.host.len()
+    };
+    let counts = [0, 1, 2, 3, 4].map(first);
+    assert_eq!(counts[1], 6, "Normal is what every other number here was tried at");
+    assert!(counts.windows(2).all(|two| two[0] < two[1]), "{counts:?}");
 }
 
 #[test]
@@ -264,12 +282,13 @@ fn the_same_orders_play_the_same_and_others_do_not() {
 #[test]
 fn orders_that_do_not_fit_the_ground_are_refused() {
     let read = |bytes: &[u8]| Hold::read(bytes, &mut land()).is_some();
-    let good = orders(1);
+    let good = orders(1, 4);
     assert!(read(&good));
+    assert!(!read(&orders(1, 5)), "there is nothing past Grim");
     assert!(!read(&good[..good.len() - 4]));
     assert!(!read(&[good.clone(), vec![0; 4]].concat()));
     // A landing inside the machine.
     let mut inside = good;
-    inside[16..20].copy_from_slice(&0_i32.to_le_bytes());
+    inside[20..24].copy_from_slice(&0_i32.to_le_bytes());
     assert!(!read(&inside));
 }

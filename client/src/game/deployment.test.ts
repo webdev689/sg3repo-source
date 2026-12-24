@@ -46,7 +46,10 @@ function until(mission: Sortie, input: MissionInput, done: (step: NonNullable<Re
 
 test('an address asks for a hold by a place of the galaxy map or by a whole seed', () => {
   assert.equal(askedMission('?operation=hold&seed=7031')!.seed, 7031);
-  assert.deepEqual(askedMission('?operation=hold&at=cairn/stone-choir&seed=1'), landing('cairn/stone-choir'));
+  assert.deepEqual(askedMission('?operation=hold&at=cairn/stone-choir&seed=1'), {
+    ...landing('cairn/stone-choir')!,
+    ...{ kind: 'hold', level: 1 },
+  });
   assert.equal(askedMission('?operation=hold&at=aurum/crown-spar&seed=9')!.seed, 9, 'a gas giant has no ground');
   assert.equal(askedMission('?operation=other&seed=7031'), undefined);
   assert.equal(askedMission(''), undefined);
@@ -54,10 +57,11 @@ test('an address asks for a hold by a place of the galaxy map or by a whole seed
     assert.ok(Number.isInteger(askedMission(odd)!.seed), odd);
 });
 
-test('an address asks for open country at a difficulty, and never at one there is not', () => {
-  const level = (search: string) => askedMission('?operation=open&at=juniper/sower-fen' + search)!.level;
-  assert.deepEqual(['&level=3', '', '&level=9', '&level=-2', '&level=x'].map(level), [3, 0, 4, 0, 0]);
-  assert.equal(askedMission('?operation=hold&level=2&seed=1')!.level, undefined);
+test('an address asks for a mission at a difficulty, and never at one there is not', () => {
+  for (const kind of ['open', 'hold']) {
+    const level = (search: string) => askedMission(`?operation=${kind}&at=juniper/sower-fen${search}`)!.level;
+    assert.deepEqual(['&level=3', '', '&level=9', '&level=-2', '&level=x'].map(level), [3, 1, 4, 0, 0]);
+  }
 });
 
 test('an open mission lands the soldier on its quietest ground, and its end counts the jobs done', () => {

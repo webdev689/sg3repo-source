@@ -1,5 +1,5 @@
-// The vessel's four transmat pads, under the bridge's window rafters: from any of them the commander goes down to the
-// landing site the galaxy table's chart has set.
+// The vessel's four transmat pads, under the bridge's window rafters: any of them opens the briefing for the landing
+// site the galaxy table's chart has set, from which the squad goes down.
 import { C, type Painter, type Signal } from '../mission/arms/painter.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import type { InputEvent } from '../platform/input.ts';
@@ -51,23 +51,24 @@ export class TransmatPads {
   private readonly signal: Signal;
   private readonly landing: () => ConsoleView['landing'];
   private readonly trip: Trip;
-  private readonly descend: () => void;
+  private readonly brief: () => void;
 
   constructor(
     platform: Pick<Platform, 'pad' | 'view'>,
     signal: Signal,
     landing: () => ConsoleView['landing'],
     trip: Trip,
-    descend: () => void,
+    brief: () => void,
   ) {
-    [this.platform, this.signal, this.landing, this.trip, this.descend] = [platform, signal, landing, trip, descend];
+    [this.platform, this.signal, this.landing, this.trip, this.brief] = [platform, signal, landing, trip, brief];
   }
 
   private canUse(shell: Shell) {
     return this.trip.state !== 'crossing' && deckFree(shell) && onPad(shell.run!.p);
   }
 
-  /** The events left for the deck. A press on a pad goes down, or asks again for a mission that did not load. */
+  /** The events left for the deck. A press on a pad opens the briefing, or asks again for a mission that did not
+   *  load. */
   step(shell: Shell, screen: Screen, events: readonly InputEvent[], menuChoice = false): readonly InputEvent[] {
     if (this.landing() && this.trip.state === 'none') void this.trip.prepare();
     if (menuChoice || !this.landing() || !this.canUse(shell)) {
@@ -83,7 +84,7 @@ export class TransmatPads {
     if (!key && !button && !open) return next;
     [shell.padMode, shell.touchMode] = [button, open === 'touch'];
     this.tap.clear();
-    if (this.trip.state === 'ready') this.descend();
+    if (this.trip.state === 'ready') this.brief();
     else if (this.trip.state === 'failed') void this.trip.prepare();
     return [];
   }
@@ -95,7 +96,7 @@ export class TransmatPads {
     const [detail, action] = !landing
       ? ['NO DESTINATION', '']
       : state === 'ready'
-        ? [`${landing.site}, ${landing.world}`.toUpperCase(), 'GO']
+        ? [`${landing.site}, ${landing.world}`.toUpperCase(), 'OPEN']
         : state === 'failed'
           ? ['MISSION UNAVAILABLE', 'RETRY']
           : ['PREPARING', ''];

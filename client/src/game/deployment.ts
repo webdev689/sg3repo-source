@@ -3,12 +3,14 @@
 import type { FieldG } from '../mission/render/g.ts';
 import { MissionField } from '../mission/operations/missionField.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
+import { difficulties } from '../platform/difficulty.ts';
 import { holdGround } from '../mission/operations/holdGround.ts';
 import { landing, type Landing } from '../mission/operations/landings.ts';
 import { provinces } from '../mission/operations/provinces.ts';
 import { generateRegion } from '../mission/operations/regions.ts';
 import { sortieGround } from '../mission/operations/sortieGround.ts';
-import { difficulties, firstDrop, planSortie, type SortiePlan } from '../mission/operations/sortiePlan.ts';
+import { firstDrop, planSortie, type SortiePlan } from '../mission/operations/sortiePlan.ts';
+import type { MissionKind } from '../platform/briefing.ts';
 import type { Mission, MissionEvent, MissionInput, MissionOptions } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
 
@@ -19,29 +21,32 @@ export interface Step {
   readonly odds?: number;
 }
 
-/** A mission to go on: its land, and either a place there to hold or open country at a difficulty, 0 to 4. */
+/** A mission to go on: its land, whether it is a walled place there to hold or open country, and its difficulty,
+ *  0 to 4.
+ */
 export interface Place extends Omit<Landing, 'shape'>, Partial<Pick<Landing, 'shape'>> {
-  readonly level?: number;
+  readonly kind: MissionKind;
+  readonly level: number;
 }
-/** The mission a page's address asks for: a place to hold (`?operation=hold`) or open country (`?operation=open`, at
- *  `&level=2`). Its land is one of the galaxy map's places (`&at=cairn/stone-choir`), a seed's (`&seed=3`), or any. */
+const normal = 1;
+/** The mission a page's address asks for: a place to hold (`?operation=hold`) or open country (`?operation=open`), at
+ *  `&level=2` or on Normal. Its land is one of the galaxy map's places (`&at=cairn/stone-choir`), a seed's
+ *  (`&seed=3`), or any. */
 export function askedMission(search: string): Place | undefined {
   const asked = new URLSearchParams(search),
     kind = asked.get('operation');
   if (kind !== 'hold' && kind !== 'open') return undefined;
-  const open = kind === 'open' && {
-    level: Math.min(difficulties.length - 1, Math.max(0, Number(asked.get('level')) | 0)),
-  };
+  const level = Math.min(difficulties.length - 1, Math.max(0, Number(asked.get('level') ?? normal) | 0));
   const named = landing(asked.get('at') ?? '');
-  if (named) return { ...named, ...open };
+  if (named) return { ...named, kind, level };
   const given = Number(asked.get('seed') ?? NaN),
     seed = Number.isInteger(given) && given >= 0 && given < 2 ** 31 ? given : Math.floor(Math.random() * 2 ** 31);
-  return { province: provinces[seed % provinces.length]!, seed, ...open };
+  return { province: provinces[seed % provinces.length]!, seed, kind, level };
 }
 
 /** The ground of a mission nobody chose a landing on. */
-function groundOf({ province, seed, shape, level }: Place): MissionGround {
-  if (level === undefined) return holdGround(province, seed);
+function groundOf({ province, seed, shape, kind, level }: Place): MissionGround {
+  if (kind === 'hold') return holdGround(province, seed, level);
   const plan = planSortie(generateRegion(province, seed, shape), seed, level);
   return sortieGround(plan, seed, firstDrop(plan));
 }
