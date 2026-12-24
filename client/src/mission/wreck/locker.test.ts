@@ -83,6 +83,8 @@ function frame(changes: Partial<Rack>, frags = 0, live = false) {
     tri() {},
     quad() {},
     sprite() {},
+    cast() {},
+    contact() {},
     rod() {},
     project() {
       throw Error('unexpected projection');

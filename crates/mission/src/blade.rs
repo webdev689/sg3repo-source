@@ -101,6 +101,11 @@ impl Blade {
         self.drawn || self.swing.is_some()
     }
 
+    /// Whether the blade itself is moving: struck with, drawn or put away.
+    pub(crate) fn moving(self) -> bool {
+        self.swing.is_some()
+    }
+
     /// Whether a strike is under way, rather than the blade carried, drawn or put away.
     pub(crate) fn striking(self) -> bool {
         self.swing.is_some_and(|swing| !matches!(swing.cut, Move::Draw | Move::Sheathe))
@@ -142,7 +147,6 @@ impl Blade {
 }
 
 impl Run {
-    /// While a pack occupies the back slot, the firearm may dip for Quick but cannot be stowed.
     pub(crate) fn blade_command(&mut self, command: Command) -> bool {
         let cut = match command {
             // The one attack: a quick cut from the sheath, else what the moment calls for.
@@ -160,7 +164,7 @@ impl Run {
                     Move::Draw
                 }
             }
-            Command::Crouch | Command::Jump | Command::CancelOrbital => return false,
+            Command::Crouch | Command::Jump | Command::CancelOrbital | Command::Utility => return false,
             Command::Use if self.blade.swing.is_none() => return false,
             _ => return self.blade.active(),
         };
@@ -185,12 +189,6 @@ impl Run {
     }
 
     fn request_cut(&mut self, cut: Move) {
-        if cut == Move::Draw
-            && (self.profile.boost_pack
-                || self.support.flight.is_some_and(|flight| flight.slot == crate::support::BOOST))
-        {
-            return;
-        }
         if let Some(swing) = self.blade.swing {
             let phase = swing.phase(self.t);
             if swing.cut != Move::Sheathe
@@ -237,7 +235,7 @@ impl Run {
             self.blade.last = None;
             self.blade.settling = false;
         }
-        if self.blade.drawn && held.fire && !self.blade.fire {
+        if self.blade.drawn && held.fire && !self.blade.fire && self.patch.is_none() {
             let cut = self.attack(held.sprint && held.z > 0.35);
             self.request_cut(cut);
         }

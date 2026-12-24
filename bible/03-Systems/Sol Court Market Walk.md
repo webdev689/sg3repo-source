@@ -140,10 +140,11 @@ The knee is solved between the hip socket and the fixed boot, with the same leg 
 Keep the original trouser strip attached to the jacket through the first lean. Both thighs must overlap the
 shared waist before that strip follows the knee. Check the reverse transition as the resident gets up.
 
-`gpu/raumCards.ts` uses the same pieces for the body and the ground shadow. Take the folded cloth from
-the opaque interiors of the front and side idle trousers. Run `gpu/courtSeat.test.ts` with the staged actor
-atlas when changing a wardrobe. It checks every sampled texel across all six outfits. Walk around the
-promenade bench during the lean and watch for daylight at the belt, sliding boots or a detached knee.
+`gpu/raumCards.ts` gives the sun's shadow map the pieces the body is drawn with, each turned about its
+own middle. Take the folded cloth from the opaque interiors of the front and side idle trousers. Run
+`gpu/courtSeat.test.ts` with the staged actor atlas when changing a wardrobe. It checks every sampled
+texel across all six outfits. Walk around the promenade bench during the lean and watch for daylight at
+the belt, sliding boots or a detached knee.
 
 Only the civilian and market head strips select material 35. The actor atlas reserves RGB (56, 37, 39)
 for the civilian eye marks. `gpu/raumShaders.ts` uses the skin colour one texel above those marks. Check

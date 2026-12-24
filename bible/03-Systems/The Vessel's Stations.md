@@ -43,6 +43,8 @@ What the commander can walk up to and use on their vessel's deck
   It is the screen Sol Court's counters use, and the deck holds still behind it until Leave, Escape or controller B.
 - It shows the commander's Credits, Alloy and Shards, each Starfarer aboard with their Commander ID, every weapon in the
   vessel's armory with who carries it, and the Frags and Medpatches in its stores.
+- A weapon wears its rarity's border, there and at the Armory's counter and in its details
+  ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **Equipping.** `gearDesk.ts` hands a weapon to a Starfarer and writes the crew's file, on this device or in the
   account ([[Accounts]]). A spare weapon leaves the old one in the armory. A weapon another Starfarer carries is traded
   for the one its new carrier had, so no one is left without. Nothing is paid.

@@ -106,6 +106,31 @@ export interface G {
   /** A billboard `w`×`h` standing at its foot; with `deck`, the strip below the deck's height is drawn at the depth
    *  where the eye's ray meets the deck, so claws reaching toward the camera stay in front of the floor. */
   sprite(canvas: Picture, x: number, y: number, z: number, w: number, h: number, deck?: number, sway?: boolean): void;
+  /** With a UV crop the rig supplies its light-facing view. A full cell
+   * uses the visible pose, anchored to its camera-facing feet.
+   * A fall also contains red spray and stains that cannot block light. */
+  cast(
+    canvas: Picture,
+    x: number,
+    bottom: number,
+    z: number,
+    w: number,
+    h: number,
+    uv?: readonly [number, number, number, number] | 'fall',
+  ): void;
+  /** Soft, depth-tested occlusion under a body. The radii are in metres.
+   * An optional native boot strip gives its atlas and pixel pivot, and `rise`
+   * how far uneven ground stands over `y` at a point. */
+  contact(
+    x: number,
+    y: number,
+    z: number,
+    across: number,
+    depth: number,
+    opacity?: number,
+    sole?: readonly [Picture, number, number],
+    rise?: (x: number, z: number) => number,
+  ): void;
   glow(x: number, y: number, z: number, r: number, color: Colour, intensity?: number): void;
   /** Draws the frame. */
   end(): void;

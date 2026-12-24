@@ -86,6 +86,9 @@ export function creature(
   // warning rod is 0.117 m above the floor. Walls still depth-test normally.
   const grounded = k === 'bulwark' && act !== 'awaken' && y >= 0;
   if (grounded) bulwarkPads(Hostiles.contactsAt(act, t, mask), a, x, y, z, h);
+  // Keep the authored contact pads and pools. Only the body can interrupt
+  // the key light, including during a fall or a leap out of a vent.
+  g.cast(a, x, y - h * (Hostiles.foot[k] || 0), z, h * Hostiles.aspect[k], h);
   g.sprite(
     posed.picture,
     x,
@@ -173,7 +176,6 @@ export function paintWorld(c: Camera) {
         const x = across ? -25 + (j % 4) * 2.7 + u * 1.15 : 11 + (j - 9) * 2.2;
         const z = across ? -117.7 - Math.floor(j / 4) * 5 - (j % 2) * 2.1 : -150 + u * 1.15 - (j % 2) * 2.25;
         const y = Raum.height(x, z);
-        Hostiles.shadow(g, 'soldier', x, y, z, enemySize.soldier);
         surveySoldier(g, x, y + 0.018, z, across ? pi / 2 : pi, u, j);
       }
     } else {
@@ -203,7 +205,8 @@ export function paintWorld(c: Camera) {
         s === 'descent' || s === 'wake' ? 'rise' : 'idle',
       );
       g.dirty(a);
-      Hostiles.shadow(g, 'husk', 0, 0, 430, 2);
+      g.contact(0, 0.018, 430, 0.54, 0.29);
+      g.cast(a, 0, 0, 430, 1.47, 1.96);
       g.sprite(a, 0, 0, 430, 1.47, 1.96);
     } else {
       if (s === 'search' && !run.rack && Math.abs(c.z - 294) < 32)
@@ -254,12 +257,12 @@ function presence(c: Camera, exterior: boolean) {
       if (blood) drawBleeding(g, e, t);
       const patrol = s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined;
       const { x, z } = patrol ?? e;
-      if (g.project(x, 1, z).depth < -4) continue;
+      // At Raum's low sun the shadow can reach the view from eight metres behind it.
+      if (g.project(x, 1, z).depth < -10) continue;
       const y = onRing(x, z) ? 0.121 : relief(x, z);
       if (e.hp <= 0) {
         drawAftermath(g, e, y, soldierDirection(c.yaw, e.rifle?.facing ?? pi), blood);
       } else if (e.rifle) {
-        groundStamp(Hostiles.contactPatch(), x, 0.018, z, 0.74, 0.614, c.yaw, true);
         const wounds = blood ? surfaceFor(run.fx)?.wounds.get(e.id)?.sites : undefined;
         drawSoldier(g, e, e.rifle, t, y + 0.018, prefs.steady, wounds, patrol);
       }

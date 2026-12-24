@@ -91,7 +91,6 @@ export function heldUtility(slot: FieldUtility | undefined, state: WeaponState, 
     state.action === 'throw' ||
     state.motion?.kind === 'climb' ||
     state.motion?.kind === 'mantle' ||
-    state.blade ||
     (state.orbitalWrist ?? 0) > 0
   )
     return;

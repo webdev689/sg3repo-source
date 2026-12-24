@@ -11,7 +11,7 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
 #envoy .mkOwner svg,#envoy .mkOwned svg{height:1.7em;width:1.7em}
 #envoy .mkOwned{font:1.14em var(--small);text-transform:uppercase;color:var(--ice)}
 #envoy .mkStrip{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:.76em;margin-bottom:1.22em}
-#envoy .mkTile{height:var(--stock);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;place-items:center;gap:0;background:var(--plate);border-color:#506477;box-shadow:var(--raised);padding:.16em}
+#envoy .mkTile{position:relative;height:var(--stock);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;place-items:center;gap:0;background:var(--plate);border-color:#506477;box-shadow:var(--raised);padding:.16em}
 #envoy .mkTile>b{display:block;width:100%;font:1.12em/1.12 var(--title);padding:.28em 0;text-transform:uppercase;letter-spacing:.04em;background:#081423cf}
 #envoy .mkTile[aria-pressed=true]{box-shadow:0 0 0 1px var(--hard),0 0 0 2px var(--gold);border-color:var(--gold);background:linear-gradient(120deg,#624c38,#282838);outline:none}
 #envoy .mkTile[aria-pressed=true]>b{background:var(--gold);color:#131f29}

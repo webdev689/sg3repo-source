@@ -25,6 +25,8 @@ function render(phase: Phase | null, age = 0, steady = false, z = 430, step: Ste
     glows: Parameters<G['glow']>[] = [],
     billboards: number[][] = [];
   const g: G = {
+    cast() {},
+    contact() {},
     cam: { x: 0, y: 1.61, z, yaw: 0, pitch: 0 },
     begin() {},
     end() {},

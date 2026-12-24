@@ -18,6 +18,8 @@ code:
   - client/src/gpu/surface.ts#SURFACE
   - client/src/mission/crew/even.ts#even
   - client/src/gpu/raumDraw.ts#raumDraw
+  - client/src/gpu/actorShadow.ts#ACTOR_SHADOW
+  - client/src/gpu/missionShadow.ts#castPipeline
 ---
 # GPU Drawing
 
@@ -83,6 +85,12 @@ world sprites, surface detail and overlays.
   depth kept too little of it far off, and a mark on the ground and the ground under it traded places frame by frame.
 - **Even pixels in the menus.** The menu's portrait and the pause screen's figure are drawn at the whole multiple of
   their size just above the size they are shown at, and the page brings that down smoothly (`page/evenPixels.ts`).
+- **People and enemies cast real shadows.** Each frame draws whoever is near into one 1,024 square depth map from the
+  light's side, in the pose they hold, and the world's surfaces read it: Raum's low sun outdoors, a steady lamp from
+  above in the wreck, the city's sun in Sol Court (`gpu/actorShadow.ts`). A face the light never reaches takes none.
+  Under each boot lies a soft contact shadow, shaped by the soles that bear weight (`G.cast` and `G.contact`). The
+  bridge's crew throw theirs from its ceiling light, on the 2D layer (`crew/meet.ts`). Operations' own sun map holds its
+  ground and buildings, so there a body has the contact shadow alone ([[Operations]]).
 - **One frame at a time.** A frame is drawn only once the GPU has done the frame before it ([[The Game Thread]]).
 - **Errors.** `FrameGuard` catches a frame's part that throws and reports each distinct error once. A WebGPU
   validation error no one caught is reported once for each message, up to 20.
@@ -98,6 +106,9 @@ world sprites, surface detail and overlays.
 - A browser that times nothing on the GPU shows the readout without the GPU's share.
 - What the four samples cost the vessel and its bridge on a real graphics card is not measured: only a software GPU has
   drawn them, which makes samples dearer than a card does.
+- What the shadow map of people costs a real graphics card is not measured either. On the processor, a crowd of 88 costs
+  no more than it did without.
+- A body lying down throws its shadow as far as its picture is high, longer than a real one's.
 - The galaxy chart's planets stay on whole pixels, so a slow pan moves them a pixel at a time.
 - The crossing's passage reads one of its four depth samples. Sol Court's sun shadow covers about two thirds of Slip
   Exchange and The Terraces (unchecked in play).
