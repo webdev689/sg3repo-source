@@ -43,7 +43,9 @@ export function equipment(run: State, file: File) {
   return {
     utility,
     // The utility slot names its key where it opens the pack, and wherever a patch would heal.
-    inspect: pauseContext(run, file) === 'deployment' || (stock > 0 && run.p.hp < 100),
+    inspect:
+      pauseContext(run, file) === 'deployment' ||
+      (stock > 0 && run.p.hp < 100 && run.utility?.item.kind !== 'repairTool'),
     stock,
     stowed: !!run.blade?.drawn,
     frags: file.drill ? Infinity : run.frags,

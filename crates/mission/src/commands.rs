@@ -15,7 +15,8 @@ impl Run {
         if command == Command::Skip && self.skip_film() {
             return;
         }
-        if !self.stage.play {
+        // Whoever has a vehicle's gun has only its trigger and its sight.
+        if !self.stage.play || self.stage.mounted {
             return;
         }
         if self.rescuing() {

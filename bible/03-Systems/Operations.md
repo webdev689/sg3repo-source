@@ -230,7 +230,7 @@ of Medpatches, and one with a poor aim got out with 43 to 67% of it left.
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Buildings have no insides, but for the receiving bay.
 - Only the mission prototypes' soldier and creatures walk here, over a 2 m grid from the same parts the painters read.
-  Vehicles need that plan too.
+  A vehicle ([[Vehicles]]) needs that plan too.
 
 ## Where the city's ideas come from
 

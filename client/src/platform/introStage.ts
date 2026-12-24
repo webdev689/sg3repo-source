@@ -29,7 +29,10 @@ export const phases: Readonly<Record<string, string>> = {
   pad: 'sky',
   siege: 'siege',
   strafe: 'siege',
-  extract: 'sky',
+  repair: 'sky',
+  chase: 'siege',
+  tank: 'meerkat',
+  axis: 'sky',
   transit: 'arrival',
   commission: 'arrival',
   boarding: 'vessel',
@@ -40,7 +43,9 @@ export const phases: Readonly<Record<string, string>> = {
 
 /** The steps the player moves in. */
 export const manual =
-  'search throw inbound heavy breach survivors vault boss exit pad siege strafe extract orbit operation'.split(' ');
+  'search throw inbound heavy breach survivors vault boss exit pad siege strafe repair chase tank orbit operation'.split(
+    ' ',
+  );
 
 /** The films' lengths, seconds. */
 export const reels: Readonly<Record<string, number>> = {
@@ -51,6 +56,7 @@ export const reels: Readonly<Record<string, number>> = {
   eyes: 1.9,
   radio: 13,
   emerge: 6,
+  axis: 52,
   boarding: 6.2,
   meeting: 10,
 };
@@ -65,12 +71,23 @@ export const combatSteps: readonly string[] = [
   'pad',
   'siege',
   'strafe',
-  'extract',
+  'repair',
+  'chase',
+  'tank',
   'operation',
 ];
 
 /** The steps a frag may be thrown in. */
-export const fragSteps: readonly string[] = ['breach', 'survivors', 'vault', 'boss', 'pad', 'siege', 'operation'];
+export const fragSteps: readonly string[] = [
+  'breach',
+  'survivors',
+  'vault',
+  'boss',
+  'pad',
+  'siege',
+  'repair',
+  'operation',
+];
 
 const one = (step: string, ...steps: string[]) => steps.includes(step);
 
@@ -98,23 +115,24 @@ function stageAt(step: string): MissionStage {
     wardrobe: manual.includes(step) || one(step, 'radio', 'awaken', 'emerge', 'meeting'),
     combat: combatSteps.includes(step),
     frags: fragSteps.includes(step),
-    outside: one(step, 'emerge', 'pad', 'siege', 'strafe', 'extract', 'transit', 'operation'),
+    outside: one(step, 'emerge', 'pad', 'siege', 'strafe', 'repair', 'chase', 'tank', 'axis', 'transit', 'operation'),
     heavy: step === 'throw',
     heavyInbound: step === 'inbound',
     heavyLanded: step === 'heavy',
-    fieldSupport: one(step, 'pad', 'siege', 'operation'),
+    fieldSupport: one(step, 'pad', 'siege', 'repair', 'operation'),
     relay: step === 'breach',
-    riflemen: one(step, 'pad', 'siege'),
+    riflemen: one(step, 'pad', 'siege', 'repair'),
     strafe: step === 'strafe',
     boss: step === 'boss',
     rescue: step === 'search',
     uphill: step === 'search',
-    usePlace: one(step, 'search', 'heavy', 'breach', 'pad', 'extract'),
-    transmat: step === 'pad' ? 'power' : one(step, 'siege', 'strafe', 'extract') ? 'open' : null,
+    usePlace: one(step, 'search', 'heavy', 'breach', 'pad', 'repair'),
+    transmat: step === 'pad' ? 'power' : one(step, 'siege', 'strafe') ? 'open' : step === 'repair' ? 'cut' : null,
+    mounted: one(step, 'chase', 'tank'),
     inPerson: one(step, 'boarding', 'meeting'),
     callFilm: step === 'radio',
     squadRadio: one(step, 'survey', 'descent'),
-    homeward: one(step, 'extract', 'transit', 'commission', 'boarding', 'create', 'history', 'meeting', 'orbit'),
+    homeward: one(step, 'axis', 'transit', 'commission', 'boarding', 'create', 'history', 'meeting', 'orbit'),
   };
 }
 

@@ -129,6 +129,24 @@ export interface HudState {
   toast?: string;
 }
 
+/** What the vitals read. In a turret the hull is the gunner's health, and the second rail is what the gun can still
+ *  fire before it locks. */
+export type Vitals = Pick<
+  HudState,
+  'hp' | 'maxHp' | 'lagHp' | 'stamina' | 'maxStamina' | 'exhausted' | 'hurt' | 'hideStamina'
+> & { turret?: true };
+
+const hullIcon = [
+  '...#####...',
+  '..#.....#..',
+  '.#.......#.',
+  '###########',
+  '#.#######.#',
+  '###########',
+  '.##.....##.',
+];
+const barrelIcon = ['........', '#######.', '####....', '#######.', '####....', '##......', '##......'];
+
 export const staminaIcon = [
   '.....###',
   '....###.',
@@ -169,7 +187,7 @@ export function fieldRail(
 }
 
 /** The vitals: health and stamina rails, their counts and the low-health warning. */
-export function vitals(p: Painter, l: Layout, s: HudState) {
+export function vitals(p: Painter, l: Layout, s: Vitals) {
   const { box, bevel, text, mask, line } = p;
   const w = l.vitals,
     x = l.x + (l.top === undefined ? 0 : 59),
@@ -181,14 +199,19 @@ export function vitals(p: Painter, l: Layout, s: HudState) {
   bevel(x, y, w, 43, 6, C.ink, C.glass, true);
   box(x + 5, y + 3, 19, 37, '#192331');
   bevel(x + 3, y + 4, 21, 18, 3, '#5e2833', danger ? '#841c26' : '#391d2b');
-  box(x + 8, y + 11, 11, 4, C.ink);
-  box(x + 11, y + 8, 5, 10, C.ink);
-  box(x + 8, y + 10, 11, 5, C.blood);
-  box(x + 11, y + 7, 5, 11, C.blood);
-  box(x + 9, y + 11, 9, 3, C.ice);
-  box(x + 12, y + 8, 3, 9, C.ice);
+  if (s.turret) {
+    mask(x + 8, y + 10, hullIcon, C.ink);
+    mask(x + 8, y + 9, hullIcon, C.ice);
+  } else {
+    box(x + 8, y + 11, 11, 4, C.ink);
+    box(x + 11, y + 8, 5, 10, C.ink);
+    box(x + 8, y + 10, 11, 5, C.blood);
+    box(x + 11, y + 7, 5, 11, C.blood);
+    box(x + 9, y + 11, 9, 3, C.ice);
+    box(x + 12, y + 8, 3, 9, C.ice);
+  }
   bevel(x + 3, y + 23, 21, 16, 3, '#25434a', '#11272c');
-  mask(x + 9, y + 26, staminaIcon, s.exhausted ? C.gold : C.teal);
+  mask(x + 9, y + 26, s.turret ? barrelIcon : staminaIcon, s.exhausted ? C.gold : C.teal);
   fieldRail(
     p,
     x + 28,
@@ -238,13 +261,13 @@ export function fieldNameplate(
 
 // Draw the crew portrait at its authored 56 px. Keep the compact status in
 // a separate part of the nameplate so a long callsign never obscures it.
-export function fieldVitals(ctx: OffscreenCanvasRenderingContext2D, p: Painter, l: Layout, s: HudState, id: Identity) {
+export function fieldVitals(ctx: OffscreenCanvasRenderingContext2D, p: Painter, l: Layout, s: Vitals, id: Identity) {
   const x = l.x,
     y = l.top!,
     end = x + 59 + l.vitals;
   const { box, text } = p;
   const { critical, accent } = badgeState(s.hp, s.maxHp, s.hurt);
-  const status = critical ? 'CRITICAL' : s.exhausted ? 'WINDED' : '';
+  const status = critical ? 'CRITICAL' : s.exhausted ? (s.turret ? 'TOO HOT' : 'WINDED') : '';
   const tint = critical ? C.warn : C.gold;
   ctx.save();
   ctx.imageSmoothingEnabled = false;

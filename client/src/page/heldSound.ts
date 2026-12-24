@@ -1,0 +1,79 @@
+// The sounds that go on for as long as what makes them: an engine, the road under it, the Axis overhead. The game says
+// each tick which there are, how loud and how fast; each fades in where it is new, follows, and fades out once it is
+// left out, so none is ever left running.
+import type { HeldSound } from '../platform/messages.ts';
+import { soundOf } from '../platform/soundSheet.ts';
+import type { AudioBank, Sample } from './audioBank.ts';
+import { gainOn, link, release, type Voice } from './scoreMixer.ts';
+import { effectGain } from './soundMeasure.ts';
+
+/** The seconds of a recording's end that are blended into its start, so its loop has no seam. */
+const SEAM = 0.12;
+/** How fast each follows what it is told, seconds. */
+const FOLLOW = 0.06;
+
+interface Held extends Voice {
+  readonly pan: AudioParam;
+  readonly rate: AudioParam;
+}
+
+const loops = new WeakMap<AudioBuffer, AudioBuffer>();
+/** `pcm` less its last SEAM, which plays under its first as that fades in. */
+export function seamless(audio: Pick<BaseAudioContext, 'createBuffer'>, pcm: AudioBuffer): AudioBuffer {
+  const known = loops.get(pcm);
+  if (known) return known;
+  const seam = Math.min(Math.floor(pcm.length / 4), Math.round(SEAM * pcm.sampleRate));
+  const length = pcm.length - seam;
+  const loop = audio.createBuffer(pcm.numberOfChannels, length, pcm.sampleRate);
+  for (let side = 0; side < pcm.numberOfChannels; side++) {
+    const [from, to] = [pcm.getChannelData(side), loop.getChannelData(side)];
+    to.set(from.subarray(0, length));
+    for (let i = 0; i < seam; i++) {
+      const turn = (i / seam) * (Math.PI / 2);
+      to[i] = from[i]! * Math.sin(turn) + from[length + i]! * Math.cos(turn);
+    }
+  }
+  loops.set(pcm, loop);
+  return loop;
+}
+
+export class HeldSounds {
+  private readonly playing = new Map<string, Held>();
+
+  follow(audio: BaseAudioContext, bank: Pick<AudioBank, 'peek'>, bus: AudioNode, sounds: readonly HeldSound[]): void {
+    const t = audio.currentTime + 0.004;
+    for (const [id, held] of this.playing) {
+      if (sounds.some((sound) => sound.id === id)) continue;
+      release(held, t, 0.25);
+      this.playing.delete(id);
+    }
+    for (const { id, voice, gain, pan, rate } of sounds) {
+      const { recording, rate: own = 1 } = soundOf(voice);
+      const sample = recording ? bank.peek(recording) : undefined;
+      // One still loading joins as soon as it is ready.
+      if (!sample) continue;
+      const level = effectGain(voice, sample) * gain;
+      const held = this.playing.get(id) ?? this.start(audio, bus, sample, pan, t);
+      this.playing.set(id, held);
+      held.gain.gain.setTargetAtTime(level, t, FOLLOW);
+      held.pan.setTargetAtTime(pan, t, FOLLOW);
+      held.rate.setTargetAtTime(sample.rate * own * rate, t, FOLLOW);
+    }
+  }
+
+  private start(audio: BaseAudioContext, bus: AudioNode, sample: Sample, pan: number, t: number): Held {
+    const gain = gainOn(audio, 0, bus);
+    const panner = link(audio.createStereoPanner(), gain);
+    panner.pan.value = pan;
+    const src = link(audio.createBufferSource(), panner);
+    src.buffer = seamless(audio, sample.buffer);
+    src.loop = true;
+    src.onended = () => {
+      src.disconnect();
+      panner.disconnect();
+      gain.disconnect();
+    };
+    src.start(t);
+    return { src, gain, pan: panner.pan, rate: src.playbackRate };
+  }
+}

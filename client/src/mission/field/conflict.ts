@@ -116,7 +116,7 @@ function ships(g: G, t: number) {
 }
 // These search escorts are low-detail silhouettes, banked into sun. A
 // ventral sensor and two engine clusters keep the leading edge distinct.
-function escort(g: G, t: number, x: number, y: number, z: number, k: number, i: number): void {
+export function escort(g: G, t: number, x: number, y: number, z: number, k: number, i: number): void {
   const bank = 0.17 + 0.09 * sin(t * 0.27 + i);
   const pc = (a: number, b: number, c: number): V => [x + k * a, y + k * (b + c * bank), z + k * (c - b * bank)];
   const shadow = '#16232e',
