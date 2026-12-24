@@ -43,6 +43,9 @@ export const stale = 'The crew’s gear changed. Review it and choose again.';
 /** A loan's gun goes back to the faction with them, so it is no one else's to carry. */
 const armory = ({ guns }: Roster) => guns.filter((gun) => gun['lost'] === false && !gun['loan']);
 
+/** The rarest first, then the highest level. A gun keeps its place whoever carries it. */
+const rankOf = ({ weapon }: CrewGun) => (weapon ? weapon.tier * 100 + weapon.level : 0);
+
 /** The board for `crew`, whose revision is every desk's of the console: an order names the one it was given on. */
 export function boardOf(crew: Roster): GearBoard {
   const people = aboard(crew);
@@ -52,12 +55,14 @@ export function boardOf(crew: Roster): GearBoard {
     pledge: crew.faction,
     berths: crew.berths,
     crew: sorted.flatMap((person) => starfarerRecord(person, crew.commander) ?? []),
-    guns: armory(crew).map((gun) => {
-      const weapon = gunRecord(gun);
-      const carrier = people.find((person) => person.weapon === gun.id)?.id ?? null;
-      const variant = gun['type'] as number;
-      return { id: gun.id, variant, carrier, mastery: masteryOf(crew, variant), ...(weapon && { weapon }) };
-    }),
+    guns: armory(crew)
+      .map((gun) => {
+        const weapon = gunRecord(gun);
+        const carrier = people.find((person) => person.weapon === gun.id)?.id ?? null;
+        const variant = gun['type'] as number;
+        return { id: gun.id, variant, carrier, mastery: masteryOf(crew, variant), ...(weapon && { weapon }) };
+      })
+      .sort((one, other) => rankOf(other) - rankOf(one)),
     stores: { frags: crew.market?.frags ?? 0, patches: crew.market?.patches ?? 0 },
     revision: String(
       roll(JSON.stringify([crew.guns, people, crew.squad, crew.market, crew.mastery, crew.mastered, crew.memorial])),

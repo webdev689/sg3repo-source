@@ -37,6 +37,8 @@ export interface Sortie {
   readonly primary: boolean;
   /** The Credits it paid this commander. */
   readonly credits: number;
+  /** The difficulty it was flown at, where this commander brought the weapon hidden there out with them. */
+  readonly weapon?: number;
   readonly team: readonly Sent[];
 }
 
