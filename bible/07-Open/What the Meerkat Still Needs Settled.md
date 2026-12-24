@@ -7,7 +7,7 @@ status: open
 **Where do players first drive a Meerkat, and what can stop it?**
 
 The owner settled what it is ([[The Meerkat Comes in Three Types, One for Each Gun]]) and how it drives
-([[The Meerkat Is Slower Than the Panther and Keeps Its Size]]), and approved it. These wait until every piece of
+([[The Meerkat Is Slower Than the Panther and Larger Than It]]), and approved it. These wait until every piece of
 ordnance is developed, when the owner talks integration through
 ([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
@@ -37,7 +37,7 @@ Its driving, its picture, its drop frame and its sounds are in the game, and the
 
 - **Getting in and driving**: the rules drive it from the same `Controls` a player's sticks would give, and nothing yet
   gives them.
-- **Its call-down**: charges for each type, and a landing place clear for a body wider than a crate's.
+- **Its call-down**: charges for each type, and a landing place clear for a body 4 metres wide and 6.3 long.
 - **The Autocannon and the Launcher**: their guns in the rules.
 - **Its controls.** What a tick holds already carries the move, the look, aim and fire, and a tick's acts are JSON, so
   choosing a type and climbing in or out need no new message ([[Messages]]).

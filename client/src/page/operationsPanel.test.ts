@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { OperationsMenu } from '../platform/operations.ts';
+import { ordnance } from '../platform/ordnance.ts';
+import { withLevel } from '../platform/vesselModules.ts';
+import {
+  heading,
+  moduleDetail,
+  moduleList,
+  moduleOffer,
+  operationsFrame,
+  ordnanceDetail,
+  ordnanceList,
+  ordnanceOffer,
+  vesselDetail,
+  workedBy,
+} from './operationsPanel.ts';
+
+const MENU: OperationsMenu = {
+  ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 13, modules: 0, ordnance: {} },
+  ...{ bank: { credits: 1240, alloy: 8, shards: 0 }, touch: false, pad: false },
+};
+const piece = (id: string) => ordnance.find((each) => each.id === id)!;
+const PICKED = { module: 1, level: 1, ordnance: 'supply' };
+
+test('a level is offered in its order, and says what it still needs', () => {
+  assert.deepEqual(moduleOffer(MENU, 1, 1), { price: 6, ready: true, word: 'Hold to upgrade', said: '' });
+  assert.deepEqual(moduleOffer(MENU, 1, 2), {
+    ...{ price: 12, ready: false, word: 'Needs Drives I', said: 'Fit Drives I first.' },
+  });
+  const fitted = { ...MENU, modules: withLevel(0, 1, 1) };
+  assert.equal(moduleOffer(fitted, 1, 1).word, 'Fitted');
+  assert.deepEqual(moduleOffer(fitted, 1, 2), {
+    ...{ price: 12, ready: false, word: 'Not enough Alloy', said: 'You need 4 more Alloy from missions.' },
+  });
+});
+
+test('a rank is offered once its own module opens it, and nothing is sold that is not there', () => {
+  assert.equal(ordnanceOffer(MENU, piece('supply')).word, 'Needs Drives I');
+  const drives = { ...MENU, modules: withLevel(0, 1, 1) };
+  assert.deepEqual(ordnanceOffer(drives, piece('supply')), {
+    ...{ price: 2, ready: true, word: 'Hold to upgrade', said: '' },
+  });
+  assert.equal(ordnanceOffer(drives, piece('strike')).said, 'Fit Bridge I in Modules first.');
+  assert.equal(ordnanceOffer({ ...drives, ordnance: { supply: 2 } }, piece('supply')).word, 'Needs Drives II');
+  for (const [id, word] of [
+    ['gatling', 'Highest rank'],
+    ['meerkat', 'In development'],
+  ] as const) {
+    const all = { ...MENU, modules: 63, bank: { ...MENU.bank, alloy: 99 } };
+    assert.deepEqual(ordnanceOffer(all, piece(id)), { price: null, ready: false, word, said: '' });
+  }
+  const unissued = { ...piece('supply'), issued: 0 as const };
+  assert.deepEqual(ordnanceOffer(MENU, unissued), { price: 8, ready: true, word: 'Hold to unlock', said: '' });
+});
+
+test('each list marks what is had, what is next and what is shut, by more than its colour', () => {
+  const list = moduleList({ ...MENU, modules: withLevel(0, 1, 1) }, PICKED);
+  const row = (id: string) => new RegExp(`<button[^>]*id="op-${id}".*?</button>`).exec(list)![0];
+  assert.match(row('drives-1'), /data-mark="done" aria-pressed="true".*Fitted/);
+  assert.match(row('drives-2'), /data-mark="open" aria-pressed="false".*12 Alloy/);
+  assert.match(row('drives-3'), /data-mark="locked".*18 Alloy.*Locked/);
+  assert.match(list, /1 \/ 3/);
+  const pieces = ordnanceList({ ...MENU, ordnance: { strike: 3 } }, PICKED);
+  assert.match(pieces, /id="op-strike"[^>]*data-mark="done".*?Rank 3/);
+  assert.match(pieces, /id="op-panther"[^>]*data-mark="work".*?In development/);
+  assert.equal(pieces.match(/class="opRow"/g)?.length, ordnance.length);
+});
+
+test('what a module opens and what a rank gives are said beside the price and the button that is held', () => {
+  const drives = moduleDetail(MENU, PICKED);
+  assert.match(drives, /Rank 2 of your supply drops\. Buy each rank in Ordnance\./);
+  assert.match(
+    drives,
+    /6 Alloy.*<button type="button" id="opBuy"[^>]*><i><\/i><kbd><span>Enter<\/span><span>A<\/span><\/kbd><span>Hold to upgrade/,
+  );
+  assert.match(moduleDetail(MENU, { ...PICKED, module: 0 }), /Those ranks are still in development/);
+  assert.match(moduleDetail(MENU, { ...PICKED, level: 2 }), /id="opBuy"[^>]*aria-disabled="true"/);
+  const strike = ordnanceDetail({ ...MENU, modules: 63, ordnance: { strike: 2 } }, piece('strike'));
+  assert.match(strike, /data-rank="has" aria-current="true"><b>2<\/b><span>16 s wait, 2 calls/);
+  assert.match(strike, /<h4>Rank 3<\/h4><p><b>16 s wait, 3 calls.*data-has="true".*Has Bridge II/);
+  const gatling = ordnanceDetail(MENU, piece('gatling'));
+  assert.match(gatling, /Issued to every commander/);
+  assert.doesNotMatch(gatling, /id="opBuy"/);
+});
+
+test('the frame and its head carry the vessel’s name and planet as text, and the whole of the commander’s money', () => {
+  const menu = { ...MENU, name: 'A <b>', planet: 'Ember <1>' };
+  assert.match(heading(menu), /A &lt;b&gt;.*Ember &lt;1&gt; orbit.*1,240.*Credits.*8.*Alloy.*0.*Shards/);
+  assert.match(heading(menu), /id="opLeave"><kbd><span>Esc<\/span><span>B<\/span><\/kbd>Leave/);
+  assert.match(vesselDetail(menu, 'C <i>', 13, true), /C &lt;i&gt;.*Cobalt paint, Bands pattern\..*Not saved/);
+  assert.match(vesselDetail(menu, 'A', 13, false), /id="opSave" aria-disabled="true"/);
+  const frame = operationsFrame({ ...menu, pad: true }, true);
+  assert.match(frame, /data-by="pad".*\n.*<span>LB<\/span>.*Vessel.*Ordnance.*Modules.*<span>RB<\/span>/);
+  assert.deepEqual([workedBy(MENU), workedBy({ ...MENU, touch: true, pad: true })], ['keys', 'touch']);
+  assert.match(frame, /data-reduced-motion/);
+});

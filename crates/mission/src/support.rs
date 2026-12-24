@@ -7,6 +7,7 @@ use crate::events::Command;
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
+use crate::refit::{STRIKE_WAIT, STRIKES, SUPPLY_WAIT};
 use crate::run::Run;
 use crate::tables::{Kind, RELEASE, STORES};
 
@@ -20,7 +21,6 @@ pub const STRIKE_RADIUS: f64 = 8.;
 const RELEASE_AT: f64 = 0.66;
 const LOCK_AT: f64 = 1.39;
 const IMPACT_AT: f64 = 2.39;
-const COOLDOWN: [f64; 4] = [0., 18., 20., 0.];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Flight {
@@ -41,13 +41,37 @@ pub struct Support {
     expires: [f64; 4],
 }
 
+impl Support {
+    /// The support a mission starts with, its strike at `rank`.
+    pub(crate) fn at(rank: u32) -> Self {
+        let strikes = STRIKES[rank as usize - 1];
+        Self { selected: 0, strikes, flight: None, impact: None, supplies: None, selected_at: 0., expires: [0.; 4] }
+    }
+}
+
 impl Default for Support {
     fn default() -> Self {
-        Self { selected: 0, strikes: 2, flight: None, impact: None, supplies: None, selected_at: 0., expires: [0.; 4] }
+        Self::at(1)
     }
 }
 
 impl Run {
+    /// The rank the commander's vessel has the ordnance of `slot` at.
+    pub(crate) fn rank_of(&self, slot: u32) -> u32 {
+        let refit = self.profile.intro.as_ref().map(|intro| intro.refit).unwrap_or_default();
+        refit.ranks[slot as usize - 1]
+    }
+
+    /// The seconds a slot waits once it is called.
+    pub(crate) fn wait_after(&self, slot: u32) -> f64 {
+        let step = self.rank_of(slot) as usize - 1;
+        match slot {
+            SUPPLY => SUPPLY_WAIT[step],
+            STRIKE => STRIKE_WAIT[step],
+            _ => 0.,
+        }
+    }
+
     #[must_use]
     pub fn cooldowns(&self) -> [f64; 4] {
         self.support.expires.map(|until| if until - self.t > 1e-8 { until - self.t } else { 0. })
@@ -128,7 +152,7 @@ impl Run {
             self.heavy_called();
         } else {
             let index = slot as usize - 1;
-            self.support.expires[index] = self.t + COOLDOWN[index];
+            self.support.expires[index] = self.t + self.wait_after(slot);
             if slot == STRIKE {
                 self.support.strikes -= 1;
             }

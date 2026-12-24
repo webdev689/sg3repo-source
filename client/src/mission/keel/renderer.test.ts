@@ -100,7 +100,7 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
   draws.length = 0;
   draw({ ...scene, ext: true }, cam, {}, target, [mate]);
   assert.deepEqual(draws, [9], 'and none on the hull');
-  const ship = { heading: 0, vessel: 'Rook', livery: 0, pledge: null };
+  const ship = { heading: 0, vessel: 'Rook', livery: 0, modules: 0, pledge: null };
   const ships = [
     { ...ship, id: 'near', at: [30, 5, -40] as const },
     { ...ship, id: 'far', at: [-90, 9, -90] as const },

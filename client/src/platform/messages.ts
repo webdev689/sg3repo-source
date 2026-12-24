@@ -8,6 +8,7 @@ import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { EnvoyMenu } from './envoys.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
+import type { OperationsMenu, RefitChoice, ShipWindow } from './operations.ts';
 import type { Outcome } from './outcome.ts';
 import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
@@ -323,14 +324,13 @@ export type Menu =
   /** Registration: whether progress can be kept in this browser. */
   /** `discord`: Discord keeps the account already, so its callsign alone is asked. */
   | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean; readonly discord: boolean }
-  /** Registry values are provisional until the player commissions the ship, or, over the deck of one in service round
-   *  the planet `orbit`, saves them. */
+  | OperationsMenu
+  /** Registry values are provisional until the player commissions the ship. */
   | {
       readonly kind: 'commission';
       readonly recruit: string;
       readonly name: string;
       readonly livery: number;
-      readonly orbit?: string;
     }
   /** Character creation: each option of the crew's look, by its name, in the order its rows are shown. */
   | {
@@ -450,6 +450,7 @@ export type Choice =
   | CrewAsk
   /** A live paint preview never writes into the campaign. */
   | { readonly kind: 'livery'; readonly livery: number; readonly vessel: string }
+  | RefitChoice
   | { readonly kind: 'commission'; readonly name: string; readonly livery: number }
   /** The look as character creation changed it, each time it changes. */
   | { readonly kind: 'look'; readonly look: Look }
@@ -507,6 +508,8 @@ export interface FilmSaid {
 /** Every message the page sends the game's thread. */
 export type ToGame =
   | { readonly kind: 'foundryFilm'; readonly film: FoundryFilm | null }
+  /** The large screen's window on the ship: its canvas as it opens, its size as that changes, null as it closes. */
+  | { readonly kind: 'shipWindow'; readonly window: ShipWindow | Omit<ShipWindow, 'canvas'> | null }
   /** Read-only local crew projection for the ship. No roster or request crosses the room link. */
   | {
       readonly kind: 'crewPledge';

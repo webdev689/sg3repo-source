@@ -16,6 +16,7 @@ import {
   unhandled,
   type View,
 } from '../platform/messages.ts';
+import type { ShipWindow } from '../platform/operations.ts';
 import type { PerfSaid } from '../platform/perf.ts';
 import type { Platform, Store } from '../platform/platform.ts';
 import type { Line } from '../platform/words.ts';
@@ -52,6 +53,7 @@ export class PageLink implements Platform {
   readonly sound: SoundOut;
   readonly store: Store;
   foundryFilm: FoundryFilm | null = null;
+  shipWindow: ShipWindow | null = null;
   private pledgeRead: Extract<ToPage, { kind: 'readPledge' }> | null = null;
   private pledgeRequests = 0;
   private pledge: RecruitFaction | null = null;
@@ -85,6 +87,11 @@ export class PageLink implements Platform {
         return;
       case 'foundryFilm':
         this.foundryFilm = message.film;
+        return;
+      case 'shipWindow':
+        // A new size alone is for the canvas the game has already.
+        if (!message.window || 'canvas' in message.window) this.shipWindow = message.window;
+        else if (this.shipWindow) this.shipWindow = { ...this.shipWindow, ...message.window };
         return;
       case 'crewPledge': {
         const read = this.pledgeRead;

@@ -1,0 +1,167 @@
+//! What Alloy buys a vessel in service at its large screen: a level of one of its three modules, and a piece of
+//! ordnance or its next rank. A module's levels open the ranks of its own kind of ordnance.
+
+use crate::json::{Value, Writer};
+use crate::run::Run;
+
+/// The modules, in the order of their digits in a file: the bays, the drives and the bridge.
+pub const MODULES: usize = 3;
+/// The Alloy each level of a module costs, bought in order. The first with one rank it opens costs what the opening
+/// pays a commander who does not search it.
+pub const LEVEL_ALLOY: [u32; 3] = [6, 12, 18];
+/// The Alloy a piece of ordnance costs to unlock, then each rank above its first.
+pub const RANK_ALLOY: [u32; 4] = [8, 2, 4, 6];
+
+/// A piece of ordnance the vessel can send down.
+#[derive(Debug)]
+pub struct Ordnance {
+    /// Its name in a file.
+    pub id: &'static str,
+    /// The module whose levels open its ranks: rank 2 needs its first level.
+    pub module: usize,
+    /// The rank every commander has it at, 0 for one to be unlocked.
+    pub issued: u32,
+    /// The highest rank on sale. One with nothing yet to gain from a rank stays at the rank it is issued at.
+    pub top: u32,
+}
+
+/// Every piece of ordnance the rules know, in the order of the wrist's slots.
+pub const ORDNANCE: [Ordnance; 4] = [
+    Ordnance { id: "gatling", module: 0, issued: 1, top: 1 },
+    Ordnance { id: "supply", module: 1, issued: 1, top: 4 },
+    Ordnance { id: "strike", module: 2, issued: 1, top: 4 },
+    Ordnance { id: "boost", module: 0, issued: 1, top: 1 },
+];
+/// The seconds between two calls of the supplies and of the strike, by rank from the first.
+pub const SUPPLY_WAIT: [f64; 4] = [18., 15., 12., 9.];
+pub const STRIKE_WAIT: [f64; 4] = [20., 16., 16., 12.];
+/// The strikes a mission has, by rank from the first.
+pub const STRIKES: [u32; 4] = [2, 2, 3, 3];
+
+impl Ordnance {
+    /// The Alloy its rank after `rank` costs with its module at `level`, if it is on sale there.
+    #[must_use]
+    pub fn price(&self, rank: u32, level: u32) -> Option<u32> {
+        (rank < self.top && rank <= level).then(|| RANK_ALLOY[rank as usize])
+    }
+}
+
+/// The levels and ranks one vessel has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Refit {
+    pub levels: [u32; MODULES],
+    pub ranks: [u32; ORDNANCE.len()],
+}
+
+impl Default for Refit {
+    fn default() -> Self {
+        Self { levels: [0; MODULES], ranks: ORDNANCE.map(|ordnance| ordnance.issued) }
+    }
+}
+
+impl Refit {
+    /// The levels as one number, two bits each, as a file and the messages carry them.
+    #[must_use]
+    pub fn modules(&self) -> u32 {
+        self.levels.iter().rev().fold(0, |all, level| all << 2 | level)
+    }
+
+    /// What a vessel's file says it has. A rank there is no such thing as is the nearest there is.
+    pub(crate) fn read(file: &Value) -> Option<Self> {
+        let mut refit = Self::default();
+        if let Some(modules) = file.get("modules") {
+            let modules = crate::events::whole(Some(modules), (1 << (2 * MODULES)) - 1)?;
+            for (module, level) in refit.levels.iter_mut().enumerate() {
+                *level = modules >> (2 * module) & 3;
+            }
+        }
+        for (ordnance, rank) in ORDNANCE.iter().zip(&mut refit.ranks) {
+            let kept = file.get("ordnance").and_then(|ranks| ranks.get(ordnance.id));
+            let kept = kept.and_then(|kept| crate::events::whole(Some(kept), RANK_ALLOY.len() as u32));
+            *rank = kept.unwrap_or(*rank).clamp(ordnance.issued, ordnance.top);
+        }
+        Some(refit)
+    }
+
+    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+        if self.levels != [0; MODULES] {
+            out.whole("modules", self.modules());
+        }
+        if self.ranks == Self::default().ranks {
+            return;
+        }
+        out.open("ordnance", "{");
+        for (ordnance, rank) in ORDNANCE.iter().zip(self.ranks) {
+            if rank != ordnance.issued {
+                out.whole(ordnance.id, rank);
+            }
+        }
+        out.close("}");
+    }
+}
+
+impl Run {
+    /// Buys a module's `level`, the one after the level it has.
+    pub(crate) fn buy_level(&mut self, module: usize, level: u32) {
+        self.buy("lock", |refit| {
+            let have = refit.levels.get_mut(module).filter(|have| **have + 1 == level)?;
+            let price = LEVEL_ALLOY.get(*have as usize)?;
+            *have = level;
+            Some(*price)
+        });
+    }
+
+    /// Unlocks a piece of ordnance, or buys the `rank` after the one it has.
+    pub(crate) fn buy_rank(&mut self, ordnance: usize, rank: u32) {
+        self.buy("equip", |refit| {
+            let have = refit.ranks.get_mut(ordnance).filter(|have| **have + 1 == rank)?;
+            let ordnance = ORDNANCE.get(ordnance)?;
+            let price = ordnance.price(*have, refit.levels[ordnance.module])?;
+            *have = rank;
+            Some(price)
+        });
+    }
+
+    /// Fits what `choose` makes of the vessel in service, for the Alloy it answers, if the commander has banked it.
+    fn buy(&mut self, sound: &'static str, choose: impl FnOnce(&mut Refit) -> Option<u32>) {
+        if !self.serving() {
+            return;
+        }
+        let Some(intro) = &mut self.profile.intro else { return };
+        let mut refit = intro.refit;
+        let Some(price) = choose(&mut refit) else { return };
+        let Some(left) = self.profile.haul.bank.alloy.checked_sub(price) else { return };
+        intro.refit = refit;
+        self.profile.haul.bank.alloy = left;
+        self.sound(sound);
+        self.save();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ordnance_to_be_unlocked_needs_no_module_and_each_rank_after_needs_the_next_level() {
+        let locked = Ordnance { id: "panther", module: 0, issued: 0, top: 4 };
+        assert_eq!([0, 1, 2, 3].map(|rank| locked.price(rank, 0)), [Some(8), None, None, None]);
+        assert_eq!([0, 1, 2, 3].map(|rank| locked.price(rank, 2)), [Some(8), Some(2), Some(4), None]);
+        assert_eq!([3, 4].map(|rank| locked.price(rank, 3)), [Some(6), None]);
+    }
+
+    #[test]
+    fn a_mission_starts_with_the_strikes_of_its_rank_and_each_call_waits_as_long_as_its_rank_says() {
+        let mut run = Run::new(crate::Profile::new_file(), None, crate::Options::default(), 1);
+        let mut intro = crate::profile::Intro::new(1);
+        for step in 0..4 {
+            let rank = step as u32 + 1;
+            intro.refit.ranks = [1, rank, rank, 1];
+            run.profile.intro = Some(intro.clone());
+            run.start(crate::Step::Operation);
+            assert_eq!(run.support.strikes, STRIKES[step]);
+            let waits = [1, 2, 3, 4].map(|slot| run.wait_after(slot));
+            assert_eq!(waits, [0., SUPPLY_WAIT[step], STRIKE_WAIT[step], 0.]);
+        }
+    }
+}

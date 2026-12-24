@@ -77,6 +77,11 @@ test('the board lists every line where it stands, with who says it and for how l
   assert.deepEqual([call?.who, call?.seconds, call?.area], ['Venn', 3.75, 'Mission dialogue']);
   assert.equal(lines.find(({ text }) => text === 'Then stay on it.')?.seconds, 1.7);
   assert.ok(!lines.some(({ text, area }) => text === 'Venn' && area === 'Mission dialogue'), 'a speaker is no line');
+  const filed = new Set(
+    lines.flatMap(({ file, area }) => (/page\/(console|operations)|vesselModules/.test(file) ? area : [])),
+  );
+  assert.deepEqual([...filed], ['Sol Court, your vessel and the galaxy'], 'the vessel’s screens are with the vessel');
+  assert.ok(!lines.some(({ text }) => text === 'BayExtended'), 'a model’s part is no line');
   assert.ok(lines.length > 2500 && lines.some(({ file }) => file === 'site/index.html'));
   assert.ok(!lines.some(({ file }) => /^(site\/panel|server\/bot)\//.test(file)), 'the staff panel is no player text');
 });

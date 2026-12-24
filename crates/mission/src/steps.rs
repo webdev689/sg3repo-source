@@ -139,7 +139,7 @@ impl Run {
         self.firearm = crate::armory::Firearm::default();
         self.gun = None;
         self.ordnance = Ordnance::Locked;
-        self.support = crate::support::Support::default();
+        self.support = crate::support::Support::at(self.rank_of(crate::support::STRIKE));
         self.thrown = None;
         self.host.clear();
         self.events.push(Event::Clear);

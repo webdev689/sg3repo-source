@@ -1,9 +1,8 @@
 import { AccountPart } from './accountPart.ts';
 import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
-import type { Choice, Loading, Menu, MenuSaid, Paused, Prefs, ToGame } from '../platform/messages.ts';
+import type { Choice, Menu, MenuSaid, Paused, Prefs, ToGame } from '../platform/messages.ts';
 import {
-  openCommission,
   openCreate,
   openHistory,
   wireStarfarer,
@@ -44,19 +43,13 @@ import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import { AppPart } from './menuDesktop.ts';
 import { openOutcome } from './menuOutcome.ts';
+import { openCommission } from './registryForm.ts';
+import { OperationsDesk } from './operationsDesk.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
-import { SKIP, PLAYING, clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
+import { SKIP, PLAYING, clearCard, covering, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
 export { readPrefs };
-
-/** What covers the stage, by why. */
-const covering = (loading: Loading): string =>
-  loading.kind === 'signal'
-    ? 'ACQUIRING SIGNAL'
-    : loading.kind === 'failed'
-      ? 'Could not enter Raum. ' + loading.why
-      : 'The graphics card stopped drawing: reload to resume your checkpoint.';
 
 /** The control each menu focuses as it opens; the others focus their card. */
 const FIRST: Readonly<Record<string, string>> = {
@@ -101,6 +94,8 @@ export class Menus implements Panel {
   private foundry: FoundryPanel | null = null;
   private account: AccountPart | null = null;
   private commanders: CommanderPanel | null = null;
+  /** The vessel's large screen, while it is open. */
+  private operations: OperationsDesk | null = null;
   /** Says the accounts' refusal on the account form or in Settings, while either is open. */
   refused: ((why: string) => void) | null = null;
   /** The slot of the commander played, whose own banner, title and crew the browser keeps. */
@@ -161,7 +156,7 @@ export class Menus implements Panel {
     // Heard before the window, where the game hears its keys: while a menu is open, every key pressed is the menu's.
     page.addEventListener('keydown', (event) => this.routeKeys(event));
     page.addEventListener('keyup', (event) => this.commanders?.key(event));
-    page.defaultView?.addEventListener('blur', () => this.commanders?.letGo());
+    page.defaultView?.addEventListener('blur', () => (this.commanders ?? this.operations)?.letGo());
     this.part('cut').onclick = () => this.choose({ kind: 'skip' });
     for (const [id, drill] of [
       ['drillJump', true],
@@ -234,6 +229,7 @@ export class Menus implements Panel {
     const tap = this.edges.read(pads);
     this.commanders?.frame(performance.now(), !!tap?.(DELETE_BUTTON), this.edges.held(DELETE_BUTTON));
     this.account?.frame(performance.now(), this.edges.held(0));
+    this.operations?.frame(performance.now(), !!tap?.(0), this.edges.held(0));
     if (!tap || !this.route) return;
     const card = this.panel.querySelector<HTMLDialogElement>('#pause dialog[open]');
     if (card) cardPad(card, tap);
@@ -294,9 +290,14 @@ export class Menus implements Panel {
   back(): void {
     if (this.foundry) this.foundry.back();
     else if (this.commanders) this.commanders.back();
+    else if (this.operations) this.operations.back();
     else if (this.route === 'history') this.part('editLook').click();
     else if (this.route === 'clear') this.part('keep').click();
     else this.action('escape');
+  }
+
+  turnOperations(step: number): void {
+    this.operations?.turn(step);
   }
 
   resume(): void {
@@ -343,12 +344,15 @@ export class Menus implements Panel {
   private letGo(): void {
     this.foundry?.dispose();
     this.roster?.dispose();
+    this.operations?.dispose();
     this.unwatch?.();
     this.foundry = this.roster = this.commanders = this.refused = this.account = this.unwatch = null;
+    this.operations = null;
   }
   /** Opens `kind`, in place of any menu open. */
   open(menu: Menu | { readonly kind: 'clear' }): void {
     if (menu.kind === 'commanders' && this.commanders) return this.commanders.update(menu);
+    if (menu.kind === 'operations' && this.operations) return this.operations.update(menu);
     this.letGo();
     const { kind } = menu;
     const { panel } = this;
@@ -368,6 +372,13 @@ export class Menus implements Panel {
         this.commanders = new CommanderPanel(panel, menu, this.storage, this.prefs.steady, (choice) =>
           this.choose(choice),
         );
+        return;
+      case 'operations':
+        panel.classList.add('view-paused');
+        this.operations = new OperationsDesk(this, menu, (window, moved) =>
+          this.send({ kind: 'shipWindow', window }, moved),
+        );
+        this.part('opTab0').focus();
         return;
       case 'account':
         if (menu.online) openAccount(this, menu);
@@ -556,10 +567,10 @@ export class Menus implements Panel {
   }
 
   /** M mutes on menus, U also mutes in pause. Escape and P close the pause
-   *  menu, and Escape leaves a policy or a registry that may be left. */
+   *  menu, and Escape leaves a policy or a screen that may be left. */
   private action(key: string): void {
     const paused = this.route === 'paused';
-    if (key === 'escape' && this.commanders) return this.commanders.back();
+    if (key === 'escape' && (this.commanders ?? this.operations)) return this.back();
     if ((key === 'u' && paused) || key === 'm') {
       // In pause, wherever focus is, as from the panel itself.
       if (paused && flipMute(this)) return;
@@ -568,7 +579,6 @@ export class Menus implements Panel {
       if (paused) this.keep();
     } else if (paused && resumeKey(this, key)) this.resume();
     else if (key === 'escape' && this.route === 'policy') this.page.getElementById('backPolicy')?.click();
-    else if (key === 'escape' && this.route === 'commission') this.page.getElementById('cancel')?.click();
   }
 
   /** A key pressed anywhere while a menu is open, as the reference's game hears it: kept from the game. */

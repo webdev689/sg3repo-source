@@ -14,6 +14,7 @@ export interface OrbitShip {
   readonly place: number;
   readonly name: string;
   readonly livery: number;
+  readonly modules: number;
   readonly pledge: RecruitFaction | null;
   /** Each by the username of their account, null for a guest, and their callsign. */
   readonly crew: readonly { readonly account: string | null; readonly name: string }[];
@@ -29,15 +30,16 @@ const isPlace = (raw: unknown): raw is number =>
   typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw < ORBIT_PLACES;
 
 function shipOf(raw: unknown): OrbitShip | null {
-  const { place, name, livery, pledge, crew } = (raw ?? {}) as Record<string, unknown>;
+  const { place, name, livery, modules, pledge, crew } = (raw ?? {}) as Record<string, unknown>;
   if (!isPlace(place) || typeof name !== 'string' || typeof livery !== 'number' || !Array.isArray(crew)) return null;
+  if (typeof modules !== 'number') return null;
   const aboard = crew.flatMap((each: { account?: unknown; name?: unknown } | null) =>
     typeof each?.name === 'string'
       ? [{ account: typeof each.account === 'string' ? each.account : null, name: each.name }]
       : [],
   );
   if (!aboard.length) return null;
-  return { place, name, livery, pledge: factions.find((each) => each === pledge) ?? null, crew: aboard };
+  return { place, name, livery, modules, pledge: factions.find((each) => each === pledge) ?? null, crew: aboard };
 }
 
 /** The accounts' answer, with nothing of another shape in it, and no two vessels in one place. */

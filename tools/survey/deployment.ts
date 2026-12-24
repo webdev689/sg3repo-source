@@ -4,7 +4,7 @@ import { painter } from '../../client/src/platform/portrait/painter.ts';
 import { artAt } from '../../client/src/platform/art.ts';
 import { fetchPart } from '../../client/src/gpu/conquestAtlas.ts';
 import type { Campaign } from '../../client/src/game/conquestTypes.ts';
-import { payload } from '../../client/src/mission/scene/quickOrbitals.ts';
+import { ordnance, ordnanceIcon } from '../../client/src/platform/ordnance.ts';
 import type { Shape } from '../../client/src/mission/operations/geography.ts';
 import { landing } from '../../client/src/mission/operations/landings.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
@@ -36,7 +36,7 @@ interface Vessel {
   /** Opens the survey of the land instead. */
   tools(): void;
 }
-const slotTints = ['', '', '#93e4b5', '#ff987a', '#82ccfa'];
+const slotCalls = ['', '', 'supply', 'strike', 'boost'];
 
 export class Deployment {
   /** The screens are up, and take every key. */
@@ -492,7 +492,8 @@ export class Deployment {
         g.fillStyle = ink;
         g.fillRect(x, y, w, h);
       };
-      payload(painter({ rect, icon: () => undefined }, { glyphs: {} }), slot, 0, 1, slotTints[slot]!);
+      const { id, tint } = ordnance.find((piece) => piece.id === slotCalls[slot])!;
+      ordnanceIcon(painter({ rect, icon: () => undefined }, { glyphs: {} }), id, 0, 1, tint);
     }
   }
 }

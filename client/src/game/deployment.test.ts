@@ -62,6 +62,8 @@ test('the soldier of the file lands as deployed, and a player with none lands ar
   assert.equal(landed({ version: 3, alias: 'New', save: 'survey', starter: '' }).first.run.gun, 'Crimson');
 });
 
+const PLAYED = { storable: true, online: false, discord: false, touch: false, pad: false };
+
 test('a soldier who falls can go again on whole ground, and leaving ends it', () => {
   const { mission, first } = landed();
   const { run, events } = until(mission, {}, (step) => !!step.run.hold!.outcome);
@@ -74,7 +76,7 @@ test('a soldier who falls can go again on whole ground, and leaving ends it', ()
     events.every(({ kind }) => kind !== 'save'),
     'it wrote to the file',
   );
-  const menu = menuOf({} as Kit, 'defeat', run, run.profile, { storable: true, online: false, discord: false });
+  const menu = menuOf({} as Kit, 'defeat', run, run.profile, PLAYED);
   assert.deepEqual(menu, { kind: 'outcome', how: 'down', machine: 100, seconds: run.hold!.t });
   const again = mission.tick({ acts: [{ retry: false }] })!;
   assert.notEqual(again.odds, first.odds);

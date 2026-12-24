@@ -15,7 +15,14 @@ const { OrbitShips, formation } = await import('./orbitShips.ts');
 
 const far = ({ at }: Pick<Neighbour, 'at'>) => Math.hypot(...at);
 const ship = (place: number, name: string, more: object = {}) => ({
-  ...{ place, name: `${name}'s`, livery: 1, pledge: null, crew: [{ account: name, name: name.toUpperCase() }] },
+  ...{
+    place,
+    name: `${name}'s`,
+    livery: 1,
+    modules: 0,
+    pledge: null,
+    crew: [{ account: name, name: name.toUpperCase() }],
+  },
   ...more,
 });
 

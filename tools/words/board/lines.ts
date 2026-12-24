@@ -9,9 +9,9 @@ const READ = /^(client|shared|desktop|crates|server\/(accounts|rooms)|site\/(?!p
 /** Files whose words name sounds, poses, shaders and records for the code, and are drawn nowhere. */
 const NEVER_DRAWN =
   /sounds\.json$|crates\/xtask|src\/gpu\/(chartFocus|conquest\w+|start|surface)\.ts$|\/(actorBank|actorPose|combat|fieldAtlas|travelAtlas|nameVoice|pose|scoreTables|soldier)\.ts$/;
-/** A key's name, a style, a request or a file's place, which only the code reads. */
+/** A key's name, a model's part, a style, a request or a file's place, which only the code reads. */
 const FOR_THE_CODE =
-  /^\((prefers-|pointer:)|^((Arrow|Page)(Up|Down|Left|Right)|Escape|Enter|Space|Backspace)$|monospace|sans-serif|^Barlow$|^(\{\}, )?(GET|POST|OPTIONS)$|^[\w-]+\/\{\}/;
+  /^\((prefers-|pointer:)|^((Arrow|Page)(Up|Down|Left|Right)|Escape|Enter|Space|Backspace)$|monospace|sans-serif|^Barlow$|^([A-Z][a-z]+){2,}$|^(\{\}, )?(GET|POST|OPTIONS)$|^[\w-]+\/\{\}/;
 
 const DIALOGUE = 'Mission dialogue';
 const WEBSITE = 'Website and launcher';
@@ -27,7 +27,10 @@ const AREAS: readonly (readonly [string, RegExp])[] = [
   ['Menus and settings', /page\/(menu|settings|opening|notice|perf|inspect\.)|client\/index\.html/],
   ['Gear, items and shops', /market|foundry|armory|item|weapon|loot|pauseInventory|fieldSources|liveries/i],
   ['Commander, crew and friends', /commander|starfarer|social|friends|envoy|recruit|serviceRank|crew\/|vesselName/i],
-  ['Sol Court, your vessel and the galaxy', /src\/game\//],
+  [
+    'Sol Court, your vessel and the galaxy',
+    /src\/game\/|page\/(console|operations)|platform\/(ordnance|vesselModules)/,
+  ],
   ['Accounts, connection and errors', /./],
 ];
 export const areas = [...AREAS.map(([name]) => name), WEBSITE];

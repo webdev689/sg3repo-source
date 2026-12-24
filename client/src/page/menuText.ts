@@ -1,4 +1,4 @@
-import type { SkipLabel } from '../platform/messages.ts';
+import type { Loading, SkipLabel } from '../platform/messages.ts';
 // The words of The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): its tables, and the markup of
 // each menu as it writes it, made here from the state the game sends, so each line can be held against its source.
 import type { LootBalance } from '../platform/loot.ts';
@@ -274,31 +274,32 @@ export const policyContents = (tos: boolean): string =>
 export const paintNames = liveries.map(({ name }) => name);
 export const patternNames = patterns.map(({ name }) => name);
 
-/** The ship is the live preview. The registry only contains the decisions that change it. One in service, round the
- *  planet `orbit`, may be left as it is. */
-export const commissionCard = (recruit: string, orbit?: string): string =>
+/** A vessel's name and paint, as its registry and the large screen's first page both ask for them. */
+export const registryFields =
+  '<div class="fieldhead"><label for="hullName">Vessel name</label><span id="counter"></span></div>' +
+  '<div class="row"><input type="text" id="hullName" required minlength="3" maxlength="' +
+  NAME_LIMIT +
+  '" spellcheck="false" autocorrect="off" autocapitalize="words" enterkeyhint="done" aria-describedby="err">' +
+  button('suggest', 'Suggest') +
+  '</div>' +
+  '<div id="err" role="alert"></div>' +
+  '<div class="set">' +
+  row('livery', 'Hull colors', paintNames) +
+  row('pattern', 'Pattern', patternNames) +
+  '</div>';
+
+/** The ship is the live preview. The registry only contains the decisions that change it. */
+export const commissionCard = (recruit: string): string =>
   card(
-    badge(plainText(orbit ?? 'Raum') + ' orbit', 'Vessel registry') +
-      title(orbit ? 'Customize your vessel' : 'Name your vessel') +
-      (orbit ? '' : '<p class="lead"><strong>' + plainText(recruit) + '</strong> is safely aboard.</p>') +
+    badge('Raum orbit', 'Vessel registry') +
+      title('Name your vessel') +
+      '<p class="lead"><strong>' +
+      plainText(recruit) +
+      '</strong> is safely aboard.</p>' +
       '<form id="registry" autocomplete="off" novalidate>' +
-      '<div class="fieldhead"><label for="hullName">Vessel name</label><span id="counter"></span></div>' +
-      '<div class="row"><input type="text" id="hullName" required minlength="3" maxlength="' +
-      NAME_LIMIT +
-      '" spellcheck="false" autocorrect="off" autocapitalize="words" enterkeyhint="done" aria-describedby="err">' +
-      button('suggest', 'Suggest') +
-      '</div>' +
-      '<div id="err" role="alert"></div>' +
-      '<div class="set">' +
-      row('livery', 'Hull colors', paintNames) +
-      row('pattern', 'Pattern', patternNames) +
-      '</div>' +
-      (orbit
-        ? '<div class="row">' +
-          button('cancel', 'Cancel') +
-          '<button type="submit" class="primary" id="go">Save changes</button></div></form>'
-        : '<p class="note">A pledge adds your faction’s insignia.</p>' +
-          '<button type="submit" class="primary" id="go">Commission vessel</button></form>'),
+      registryFields +
+      '<p class="note">A pledge adds your faction’s insignia.</p>' +
+      '<button type="submit" class="primary" id="go">Commission vessel</button></form>',
   );
 
 /** The two identity screens share the same physical location. */
@@ -418,3 +419,11 @@ export const PLAYING = {
     'On a mission. Move with WASD. Hold E by a gate to shut it. Hold Q and press a displayed number to call an orbital. M for your codex, P or Esc to pause.',
   raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for your codex, P or Esc to pause.',
 } as const;
+
+/** What covers the stage, by why. */
+export const covering = (loading: Loading): string =>
+  loading.kind === 'signal'
+    ? 'ACQUIRING SIGNAL'
+    : loading.kind === 'failed'
+      ? 'Could not enter Raum. ' + loading.why
+      : 'The graphics card stopped drawing: reload to resume your checkpoint.';

@@ -95,13 +95,19 @@ interface VesselRead {
   readonly name: string | null;
   readonly livery: number;
   readonly pledge: string | null;
+  readonly modules: number;
 }
 
 function peopleOf(message: FromRoom): { people: PersonRead[]; vessel: VesselRead | null } {
   const people = new People();
   message.body(people);
   const flown = people.vessel();
-  const vessel = flown && { name: flown.name(), livery: flown.livery(), pledge: flown.pledge() };
+  const vessel = flown && {
+    name: flown.name(),
+    livery: flown.livery(),
+    pledge: flown.pledge(),
+    modules: flown.modules(),
+  };
   const there = Array.from({ length: people.peopleLength() }, (_none, index) => {
     const person = people.people(index)!;
     const [player, account, name, pledge] = [person.player(), person.account(), person.name(), person.pledge()];
