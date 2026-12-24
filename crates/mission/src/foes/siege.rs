@@ -4,6 +4,7 @@
 use super::{Enemy, Status};
 use crate::hold::Hold;
 use crate::maths::{hypot, max, min};
+use crate::operation::Operation;
 use crate::run::Run;
 use crate::tables::Kind;
 
@@ -25,12 +26,14 @@ pub enum Quarry {
     Gate(usize),
     /// What the mission holds.
     Core,
+    /// Nothing of its own: it goes where its band does.
+    Band,
 }
 
 impl Run {
     /// What it goes for from here. It never changes its mind in the middle of a strike.
     pub(super) fn quarry(&self, foe: &mut Enemy, dt: f64) -> Quarry {
-        let Some(hold) = &self.hold else { return Quarry::Player };
+        let Some(Operation::Hold(hold)) = self.operation.as_deref() else { return Quarry::Player };
         if foe.status == Status::Attack {
             return foe.after;
         }

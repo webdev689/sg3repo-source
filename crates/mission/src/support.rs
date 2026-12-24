@@ -272,6 +272,12 @@ impl Run {
     pub(crate) fn collect_supplies(&mut self) -> bool {
         let Some([x, z]) = self.supplies_near() else { return false };
         self.support.supplies = None;
+        self.resupply(x, z);
+        true
+    }
+
+    /// What a crate at a point holds: rounds, frags and a dressing.
+    pub(crate) fn resupply(&mut self, x: f64, z: f64) {
         self.resupply_primary(crate::armory::SUPPLY);
         self.frags = 2;
         let me = &mut self.player;
@@ -282,7 +288,6 @@ impl Run {
             me.lag = max(me.lag, me.hp);
         }
         self.panned("supply", self.pan(x, z));
-        true
     }
 
     fn kinetic_strike(&mut self, x: f64, z: f64) {

@@ -7,9 +7,9 @@
 #[cfg(feature = "operations")]
 mod field;
 
-use mission::hold::Hold;
 use mission::json::{Text, Value, Writer, parse};
 use mission::land::Land;
+use mission::operation::Operation;
 use mission::profile::normalize;
 use mission::{Input, Options, Run};
 use std::cell::RefCell;
@@ -50,7 +50,7 @@ pub enum Deployed {
     /// The run is on the mission's ground, at its start.
     Deployed = 0,
     NoRun = 1,
-    /// The bytes are not a ground (`Land::read`), or not a mission that fits it (`Hold::read`); nothing changed.
+    /// The bytes are not a ground (`Land::read`), or not a mission that fits it (`Operation::read`); nothing changed.
     NotAMission = 2,
 }
 
@@ -108,8 +108,8 @@ pub fn tick(bytes: &[u8]) -> Ticked {
 /// the generators carry over.
 pub fn deploy(land: &[u8], orders: &[u8]) -> Deployed {
     let Some(mut land) = Land::read(land) else { return Deployed::NotAMission };
-    let Some(hold) = Hold::read(orders, &mut land) else { return Deployed::NotAMission };
-    with_run(|run| run.deploy(land, hold)).map_or(Deployed::NoRun, |()| Deployed::Deployed)
+    let Some(operation) = Operation::read(orders, &mut land) else { return Deployed::NotAMission };
+    with_run(|run| run.deploy(land, operation)).map_or(Deployed::NoRun, |()| Deployed::Deployed)
 }
 
 /// What the run answers to `read`, or nothing without one.

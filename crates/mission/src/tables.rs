@@ -363,6 +363,8 @@ pub enum Kind {
     Husk,
     Bulwark,
     Soldier,
+    /// What a camp's creatures hatch from. It stays where it is.
+    Nest,
 }
 
 impl Kind {
@@ -374,6 +376,7 @@ impl Kind {
             Self::Husk => "husk",
             Self::Soldier => "soldier",
             Self::Bulwark => "bulwark",
+            Self::Nest => "nest",
         }
     }
 
@@ -385,6 +388,7 @@ impl Kind {
             Self::Husk => 2.35,
             Self::Soldier => 1.85,
             Self::Bulwark => 4.6,
+            Self::Nest => 1.5,
         }
     }
 }

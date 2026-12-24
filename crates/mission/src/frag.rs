@@ -227,6 +227,8 @@ impl Run {
                 }
                 continue;
             }
+            // What a frag is for: one that bursts at its foot ends a nest.
+            let damage = if foe.kind == Kind::Nest { damage * 4. } else { damage };
             self.lattice_hit(index, damage, [foe.x, height, foe.z]);
             let down = self.host[index].hp <= 0.0;
             self.hit = 1.0;

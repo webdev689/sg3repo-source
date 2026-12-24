@@ -165,6 +165,7 @@ impl Enemy {
             Kind::Husk if self.flicker.is_some() => 7.2,
             Kind::Husk => 5.,
             Kind::Skitter => 2.,
+            Kind::Nest => crate::foes::NEST_HEALTH,
             Kind::Soldier => self.rifle.map_or(3., |gun| gun.class.health()),
         }
     }

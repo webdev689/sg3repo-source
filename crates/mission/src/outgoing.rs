@@ -10,7 +10,7 @@ fn points(foe: &Enemy) -> f64 {
     match foe.kind {
         Kind::Skitter => 24.,
         Kind::Bulwark => 950. / foe.base(),
-        Kind::Husk => 20.,
+        Kind::Husk | Kind::Nest => 20.,
         Kind::Soldier => 100. / 3.,
     }
 }

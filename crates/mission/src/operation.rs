@@ -1,0 +1,177 @@
+//! What the squad was sent down to do on a mission's own ground: hold a place (`hold.rs`) or sweep open country
+//! (`sortie.rs`). A run carries one at most and each keeps its script to itself. What both share is here: landing the
+//! player, E held on what it does where they stand, how it ends and what the page is told.
+//! What a soldier alone may do is the design's: the first time they go down, the mission is over.
+
+use crate::events::Held;
+use crate::hold::Hold;
+use crate::json::Writer;
+use crate::land::Land;
+use crate::run::Run;
+use crate::sortie::Sortie;
+use alloc::boxed::Box;
+
+/// Seconds a body lies before it is gone.
+const LIES: f64 = 12.;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Operation {
+    Hold(Hold),
+    Sortie(Sortie),
+}
+
+/// How it ended: out with the work done, done but left behind, or what the squad held lost.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Outcome {
+    Out,
+    Left,
+    Lost,
+}
+
+/// E held on what it does where the player stands. It must be let go before it does anything more.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Hands<Use> {
+    using: Option<(Use, f64)>,
+    spent: bool,
+}
+
+impl<Use: Copy + PartialEq> Hands<Use> {
+    pub(crate) const fn empty() -> Self {
+        Self { using: None, spent: false }
+    }
+
+    /// A tick of holding E, or not, on what is `offered` and the seconds that takes: what is done by now, if it is.
+    pub(crate) fn work(&mut self, held: bool, offered: impl FnOnce() -> Option<(Use, f64)>, dt: f64) -> Option<Use> {
+        self.spent &= held;
+        let Some((what, seconds)) = (held && !self.spent).then(offered).flatten() else {
+            self.using = None;
+            return None;
+        };
+        let held = self.held(what) + dt;
+        self.using = (held < seconds).then_some((what, held));
+        self.spent = held >= seconds;
+        self.spent.then_some(what)
+    }
+
+    /// Seconds it has been held on this.
+    pub(crate) fn held(&self, what: Use) -> f64 {
+        self.using.filter(|(before, _)| *before == what).map_or(0., |(_, held)| held)
+    }
+
+    /// What E does here, as the page reads it.
+    pub(crate) fn write(&self, out: &mut Writer<'_>, offered: Option<(Use, f64)>, name: impl Fn(Use) -> &'static str) {
+        let Some((what, seconds)) = offered else { return out.null("use") };
+        out.open("use", "{");
+        out.text("does", name(what));
+        out.number("held", self.held(what));
+        out.number("seconds", seconds);
+        out.close("}");
+    }
+}
+
+impl Operation {
+    /// The mission `bytes` describe on this ground, with what it stands there, or nothing where they do not fit it.
+    /// Their first number says which kind it is.
+    #[must_use]
+    pub fn read(bytes: &[u8], land: &mut Land) -> Option<Self> {
+        Hold::read(bytes, land).map(Self::Hold).or_else(|| Sortie::read(bytes, land).map(Self::Sortie))
+    }
+
+    /// Where the squad lands, and the way they face.
+    const fn landing(&self) -> [f64; 3] {
+        match self {
+            Self::Hold(hold) => hold.landing,
+            Self::Sortie(sortie) => sortie.landing,
+        }
+    }
+
+    const fn outcome(&self) -> Option<Outcome> {
+        match self {
+            Self::Hold(hold) => hold.outcome,
+            Self::Sortie(sortie) => sortie.outcome,
+        }
+    }
+}
+
+/// How it ended, which a soldier alone who goes down decides before anything else does: nobody can bring them back.
+pub(crate) fn write_outcome(out: &mut Writer<'_>, dead: bool, outcome: Option<Outcome>) {
+    match (dead, outcome) {
+        (true, _) => out.text("outcome", "down"),
+        (_, Some(Outcome::Out)) => out.text("outcome", "out"),
+        (_, Some(Outcome::Left)) => out.text("outcome", "left"),
+        (_, Some(Outcome::Lost)) => out.text("outcome", "lost"),
+        _ => out.null("outcome"),
+    }
+}
+
+/// A moment by the mission's clock, or null.
+pub(crate) fn write_moment(out: &mut Writer<'_>, key: &str, at: Option<f64>) {
+    match at {
+        Some(at) => out.number(key, at),
+        None => out.null(key),
+    }
+}
+
+impl Run {
+    /// Puts the player down on a mission, with the kit their file gives them.
+    pub fn deploy(&mut self, land: Land, operation: Operation) {
+        self.start_operation();
+        self.stand_on(land);
+        let [x, z, yaw] = operation.landing();
+        self.reset_player(z, x);
+        self.player.yaw = yaw;
+        self.player.motion.height = self.floor(x, z);
+        self.player.y += self.player.motion.height;
+        self.furthest_z = z;
+        self.frags = 2;
+        self.gun = self.profile.starter;
+        if let Some(starter) = self.profile.starter {
+            self.issue_primary(starter);
+        }
+        self.operation = Some(Box::new(operation));
+    }
+
+    /// Lends the mission the run it is on.
+    pub(crate) fn with_operation(&mut self, act: impl FnOnce(&mut Operation, &mut Self)) {
+        if let Some(mut operation) = self.operation.take() {
+            act(&mut operation, self);
+            self.operation = Some(operation);
+        }
+    }
+
+    /// The controls as a soldier with their hands full has them.
+    pub(crate) fn burdened(&self, held: &Held) -> Held {
+        let laden = matches!(self.operation.as_deref(), Some(Operation::Sortie(sortie)) if sortie.laden());
+        Held { sprint: held.sprint && !laden, ..*held }
+    }
+
+    pub(crate) fn work_operation(&mut self, held: bool, dt: f64) {
+        self.with_operation(|operation, run| match operation {
+            Operation::Hold(hold) => hold.work(run, held, dt),
+            Operation::Sortie(sortie) => sortie.work(run, held, dt),
+        });
+    }
+
+    pub(crate) fn tick_operation(&mut self, dt: f64) {
+        self.with_operation(|operation, run| {
+            match operation {
+                Operation::Hold(hold) => hold.tick(run, dt),
+                Operation::Sortie(sortie) => sortie.tick(run, dt),
+            }
+            if operation.outcome().is_some() && !run.stage.stand_down {
+                run.stage.play = false;
+                run.stage.stand_down = true;
+                run.finish();
+            }
+            run.host.retain(|foe| foe.hp > 0. || foe.down_at.is_none_or(|at| run.t - at < LIES));
+        });
+    }
+
+    pub(crate) fn write_operation(&self, out: &mut Writer<'_>) {
+        match self.operation.as_deref() {
+            Some(Operation::Hold(hold)) => hold.write(out, self),
+            Some(Operation::Sortie(sortie)) => sortie.write(out, self),
+            None => {}
+        }
+    }
+}

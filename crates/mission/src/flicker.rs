@@ -142,6 +142,23 @@ impl Flicker {
         false
     }
 
+    /// Walking somewhere, the way it faces, or standing, while it has no one to aim at.
+    pub(crate) fn stroll(&mut self, toward: Option<[f64; 2]>) {
+        let phase = if toward.is_some() { Phase::Walk } else { Phase::Idle };
+        if self.phase != phase {
+            self.enter(phase);
+        }
+        self.tick = self.tick.saturating_add(1);
+        if let Some([x, z]) = toward {
+            self.yaw = libm::atan2(x, z);
+        }
+    }
+
+    /// Whether it is in the middle of something that plays out whatever else there is to do.
+    pub(crate) fn busy(&self) -> bool {
+        !matches!(self.phase, Phase::Idle | Phase::Walk)
+    }
+
     pub fn die(&mut self) {
         self.burst = self.phase == Phase::Charge;
         self.demo = false;
@@ -210,7 +227,9 @@ fn difference(from: Point, to: Point) -> Point {
 }
 
 fn clip(run: &Run, from: Point, direction: Point, limit: f64) -> f64 {
-    let cap = if direction[1] < 0. { min(limit, -from[1] / direction[1]) } else { limit };
+    // The opening's deck. A mission's own ground stops it like any wall.
+    let level = run.land.is_none() && direction[1] < 0.;
+    let cap = if level { min(limit, -from[1] / direction[1]) } else { limit };
     let wall = run.wall_hit(from, direction, cap).unwrap_or(cap);
     run.damage.nearest(from, direction, wall).map_or(wall, |(_, distance)| distance)
 }

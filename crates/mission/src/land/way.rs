@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 use core::cmp::Reverse;
 
 /// The eight ways off a sample: along the row, down the column, and what the step costs, tenths of a sample.
-const STEPS: [(isize, isize, u32); 8] =
+pub(super) const STEPS: [(isize, isize, u32); 8] =
     [(1, 0, 10), (-1, 0, 10), (0, 1, 10), (0, -1, 10), (1, 1, 14), (-1, 1, 14), (1, -1, 14), (-1, -1, 14)];
 /// A sample no one gets there from, and the place itself.
 const NONE: u8 = 255;
@@ -70,6 +70,11 @@ impl Way {
     /// Whether the place can be reached from here.
     pub(crate) fn reaches(&self, land: &Land, x: f64, z: f64) -> bool {
         self.next[land.nearest(x, z)] != NONE
+    }
+
+    /// Whether the place can be reached from a sample.
+    pub(super) fn open(&self, at: usize) -> bool {
+        self.next[at] != NONE
     }
 
     /// Where to head from here, a few samples on. Nothing where there is no way, or none left to go.

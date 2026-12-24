@@ -249,7 +249,7 @@ impl Run {
         if let Some(land) = &self.land {
             land.write(out);
         }
-        self.write_hold(out);
+        self.write_operation(out);
         out.number("t", self.t);
         out.number("age", self.age);
         out.number("furthestZ", self.furthest_z);

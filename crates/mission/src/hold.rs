@@ -1,6 +1,5 @@
 //! A mission to hold a place: a minute to set up, a machine to keep standing until it has finished, then the way out.
 //! It runs on its own ground (`land.rs`) with every shared system as the intro has it, and its script is all here.
-//! What a soldier alone may do is the design's: the first time they go down, the mission is over.
 
 use crate::destruction::field::Kind as Solid;
 use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
@@ -9,10 +8,10 @@ use crate::json::Writer;
 use crate::land::Land;
 use crate::land::way::Way;
 use crate::maths::{Random, hypot, max, mix};
+use crate::operation::{Hands, Outcome, write_moment, write_outcome};
 use crate::run::Run;
 use crate::tables::Kind;
 use crate::whole::Reader;
-use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
@@ -53,8 +52,6 @@ const REACH: f64 = 3.;
 const OPENS: f64 = 0.6;
 const SHUTS: f64 = 1.2;
 const CALLS: f64 = 1.;
-/// Seconds a body lies before it is gone.
-const LIES: f64 = 12.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Phase {
@@ -128,14 +125,6 @@ impl Use {
     }
 }
 
-/// How it ended: out with the machine finished, finished but left behind, or the machine broken.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Outcome {
-    Out,
-    Left,
-    Lost,
-}
-
 /// The mission as it stands.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Hold {
@@ -148,15 +137,12 @@ pub struct Hold {
     machine_struck: Option<f64>,
     gates: Vec<Gate>,
     exit: Transmitter,
-    /// Where the squad lands, and the way they face.
-    landing: [f64; 3],
+    pub(crate) landing: [f64; 3],
     waves: Vec<Wave>,
     way: Arc<Way>,
     random: Random,
-    using: Option<(Use, f64)>,
-    /// Whether E has been let go since it last did something.
-    let_go: bool,
-    outcome: Option<Outcome>,
+    hands: Hands<Use>,
+    pub(crate) outcome: Option<Outcome>,
 }
 
 impl Hold {
@@ -215,8 +201,7 @@ impl Hold {
             waves: Vec::new(),
             way: Arc::new(way),
             random: Random { state: seed },
-            using: None,
-            let_go: true,
+            hands: Hands::empty(),
             outcome: None,
         };
         hold.plan();
@@ -359,23 +344,12 @@ impl Hold {
         }
     }
 
-    /// The controls held on what E does here.
-    fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
-        if !held {
-            (self.using, self.let_go) = (None, true);
-            return;
+    pub(crate) fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
+        let mut hands = self.hands;
+        if let Some(what) = hands.work(held, || self.offers(run).map(|what| (what, what.seconds())), dt) {
+            self.act(run, what);
         }
-        let Some(what) = self.offers(run).filter(|_| self.let_go) else {
-            self.using = None;
-            return;
-        };
-        let spent = self.using.filter(|(before, _)| *before == what).map_or(0., |(_, spent)| spent) + dt;
-        if spent < what.seconds() {
-            self.using = Some((what, spent));
-            return;
-        }
-        (self.using, self.let_go) = (None, false);
-        self.act(run, what);
+        self.hands = hands;
     }
 
     /// The waves due, called and sent.
@@ -420,7 +394,7 @@ impl Hold {
         }
     }
 
-    fn tick(&mut self, run: &mut Run, dt: f64) {
+    pub(crate) fn tick(&mut self, run: &mut Run, dt: f64) {
         self.t += dt;
         self.clock = max(0., self.clock - dt);
         if self.outcome.is_none() && self.clock == 0. {
@@ -440,15 +414,9 @@ impl Hold {
             let inside = run.near(self.exit.x, self.exit.z) <= CIRCLE;
             self.outcome = Some(if inside { Outcome::Out } else { Outcome::Left });
         }
-        if self.outcome.is_some() && !run.stage.stand_down {
-            run.stage.play = false;
-            run.stage.stand_down = true;
-            run.finish();
-        }
-        run.host.retain(|foe| foe.hp > 0. || foe.down_at.is_none_or(|at| run.t - at < LIES));
     }
 
-    fn write(&self, out: &mut Writer<'_>, dead: bool, offer: Option<Use>) {
+    pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
         out.open("hold", "{");
         out.text(
             "phase",
@@ -461,16 +429,12 @@ impl Hold {
         out.number("t", self.t);
         out.number("clock", self.clock);
         out.number("span", if self.phase == Phase::Ready { READY } else { RUNS });
-        let struck = |out: &mut Writer<'_>, key: &str, at: Option<f64>| match at {
-            Some(at) => out.number(key, at),
-            None => out.null(key),
-        };
         out.open("core", "{");
         out.number("x", self.core[0]);
         out.number("z", self.core[1]);
         out.number("hp", self.machine);
         out.number("full", MACHINE);
-        struck(out, "struck", self.machine_struck);
+        write_moment(out, "struck", self.machine_struck);
         out.close("}");
         out.open("gates", "[");
         for gate in &self.gates {
@@ -489,70 +453,15 @@ impl Hold {
             );
             out.number("hp", gate.hp);
             out.number("full", GATE);
-            struck(out, "struck", gate.struck);
-            struck(out, "called", gate.called);
+            write_moment(out, "struck", gate.struck);
+            write_moment(out, "called", gate.called);
             out.close("}");
         }
         out.close("]");
         self.exit.write(out);
         out.whole("waves", self.waves.len() as u32);
-        if let Some(offer) = offer {
-            out.open("use", "{");
-            out.text("does", offer.name());
-            out.number("held", self.using.filter(|(what, _)| *what == offer).map_or(0., |(_, spent)| spent));
-            out.number("seconds", offer.seconds());
-            out.close("}");
-        } else {
-            out.null("use");
-        }
-        match (dead, self.outcome) {
-            // A soldier alone who goes down has nobody to bring them back.
-            (true, _) => out.text("outcome", "down"),
-            (_, Some(Outcome::Out)) => out.text("outcome", "out"),
-            (_, Some(Outcome::Left)) => out.text("outcome", "left"),
-            (_, Some(Outcome::Lost)) => out.text("outcome", "lost"),
-            _ => out.null("outcome"),
-        }
+        self.hands.write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);
+        write_outcome(out, run.dead, self.outcome);
         out.close("}");
-    }
-}
-
-impl Run {
-    /// Puts the player down on a hold, with the kit their file gives them.
-    pub fn deploy(&mut self, land: Land, hold: Hold) {
-        self.start_operation();
-        self.stand_on(land);
-        let [x, z, yaw] = hold.landing;
-        self.reset_player(z, x);
-        self.player.yaw = yaw;
-        self.player.motion.height = self.floor(x, z);
-        self.player.y += self.player.motion.height;
-        self.furthest_z = z;
-        self.frags = 2;
-        self.gun = self.profile.starter;
-        if let Some(starter) = self.profile.starter {
-            self.issue_primary(starter);
-        }
-        self.hold = Some(Box::new(hold));
-    }
-
-    pub(crate) fn work_hold(&mut self, held: bool, dt: f64) {
-        if let Some(mut hold) = self.hold.take() {
-            hold.work(self, held, dt);
-            self.hold = Some(hold);
-        }
-    }
-
-    pub(crate) fn tick_hold(&mut self, dt: f64) {
-        if let Some(mut hold) = self.hold.take() {
-            hold.tick(self, dt);
-            self.hold = Some(hold);
-        }
-    }
-
-    pub(crate) fn write_hold(&self, out: &mut Writer<'_>) {
-        if let Some(hold) = &self.hold {
-            hold.write(out, self.dead, hold.offers(self));
-        }
     }
 }

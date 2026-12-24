@@ -7,6 +7,7 @@ use common::{FIRE, IDLE, PLAIN, Rig, ticks};
 use mission::hold::{FORM, Hold};
 use mission::json::{Value, parse};
 use mission::land::Land;
+use mission::operation::Operation;
 use mission::tables::{Kind, Step};
 use mission::{Command, Held};
 
@@ -72,7 +73,7 @@ fn deployed(seed: i32) -> Rig {
     let mut rig = Rig::kestrel(PLAIN);
     let mut land = land();
     let hold = Hold::read(&orders(seed), &mut land).expect("a hold");
-    rig.run.deploy(land, hold);
+    rig.run.deploy(land, Operation::Hold(hold));
     rig.tick(IDLE);
     rig
 }

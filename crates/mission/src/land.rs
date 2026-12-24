@@ -10,6 +10,7 @@ use crate::run::Run;
 use crate::whole::Reader;
 use alloc::vec::Vec;
 
+mod trail;
 pub(crate) mod way;
 
 /// The form `Land::read` takes.

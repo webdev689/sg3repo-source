@@ -132,7 +132,11 @@ impl Run {
             let h = h + self.crater_depth(foe.x, foe.z) - foe.lift;
             let bug = foe.kind == Kind::Skitter;
             let extra = if assist { 0.085 + min(16.0, dist) * 0.025 } else { 0.0 };
-            let (wide, tall) = if bug { (0.49, 0.86) } else { (0.41 * foe.scale(), 1.88 * foe.scale()) };
+            let (wide, tall) = match foe.kind {
+                Kind::Nest => (0.9, 1.4),
+                Kind::Skitter => (0.49, 0.86),
+                _ => (0.41 * foe.scale(), 1.88 * foe.scale()),
+            };
             let lift = if assist && bug { 0.5 } else { 0.0 };
             let inside = x.abs() < wide + extra && h >= -0.08 - extra && h < tall + extra + lift;
             if inside {

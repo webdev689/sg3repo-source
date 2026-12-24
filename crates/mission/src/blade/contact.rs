@@ -125,11 +125,11 @@ impl Run {
                     self.wound(index, part, damage, point);
                 }
             }
-            Kind::Husk | Kind::Skitter => {
+            Kind::Husk | Kind::Skitter | Kind::Nest => {
                 self.lattice_hit(index, damage, at);
                 // A Flicker keeps its own shatter. Record the lethal cut once, before the player can turn.
                 let foe = &mut self.host[index];
-                if foe.hp <= 0. && foe.flicker.is_none() {
+                if foe.hp <= 0. && foe.flicker.is_none() && foe.kind != Kind::Nest {
                     foe.blade_cut = Some(direction);
                     foe.down_yaw = Some(self.player.yaw);
                 }

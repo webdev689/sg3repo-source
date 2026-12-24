@@ -56,9 +56,9 @@ impl Run {
         self.hit = max(0.0, self.hit - dt * 5.2);
         self.hurt = max(0.0, self.hurt - dt * 1.54);
         if !self.rescue_locked() {
-            self.motion(dt, held);
+            self.motion(dt, &self.burdened(held));
         }
-        self.work_hold(held.interact, dt);
+        self.work_operation(held.interact, dt);
         self.rescue_tick(held.interact);
         if self.rescuing() {
             return;
@@ -115,7 +115,7 @@ impl Run {
         self.sweep_loot();
         self.patrol(dt);
         self.script_end(step, t, prev);
-        self.tick_hold(dt);
+        self.tick_operation(dt);
     }
 
     /// The reload: the magazine full at its commit, and, `finishing`, the hands free at its end.

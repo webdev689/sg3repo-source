@@ -1,0 +1,461 @@
+//! A mission over open country, on 400 m of the tests' own level ground: a post, a light camp and a heavy one, a
+//! machine, a cell to carry and nests to break, and the way out to the north.
+mod common;
+
+use common::ground::{self, Bytes, Ground};
+use common::{FIRE, IDLE, PLAIN, Rig, ticks};
+use mission::flicker::Flicker;
+use mission::json::{Value, parse};
+use mission::land::Land;
+use mission::maths::{hypot, max, min};
+use mission::operation::Operation;
+use mission::parts::{Enemy, Frag, Status};
+use mission::sortie::{FORM, Sortie};
+use mission::tables::{Kind, Step};
+use mission::{Command, Held};
+
+const LEVEL: f64 = 12.;
+const LANDING: [f64; 2] = [0., 185.];
+const POST: [f64; 2] = [-150., 40.];
+const LIGHT: [f64; 2] = [-140., -120.];
+const HEAVY: [f64; 2] = [130., -60.];
+const MACHINE: [f64; 2] = [10., 150.];
+const CELL: [f64; 2] = [-30., 178.];
+const DOCK: [f64; 2] = [30., 180.];
+const CACHE: [f64; 2] = [60., 185.];
+const EXIT: [f64; 2] = [0., -180.];
+const USE: Held = Held { interact: true, ..IDLE };
+
+fn land() -> Land {
+    let bytes = ground::bytes(&Ground {
+        west: -200,
+        north: -200,
+        side: 401,
+        height: &|_, _| LEVEL,
+        flags: &|_, _| 0,
+        sides: &[(0., 196.), (90., 196.), (180., 196.), (270., 196.)],
+        solids: &[],
+    });
+    Land::read(&bytes).expect("a ground")
+}
+
+fn orders(seed: i32, level: i32) -> Vec<u8> {
+    let mut out = Bytes::default();
+    for value in [FORM, seed, 45, level] {
+        out.whole(value);
+    }
+    let point = |out: &mut Bytes, [x, z]: [f64; 2]| {
+        out.metres(x);
+        out.metres(z);
+    };
+    point(&mut out, LANDING);
+    out.turn(0.);
+    point(&mut out, EXIT);
+    out.whole(3);
+    for (size, at, nests) in [(0, POST, 0), (1, LIGHT, 1), (3, HEAVY, 3)] {
+        out.whole(size);
+        point(&mut out, at);
+        out.whole(nests);
+        for n in 0..nests {
+            point(&mut out, [at[0] + 6. * f64::from(n) - 3., at[1] + 4.]);
+        }
+    }
+    out.whole(3);
+    out.whole(0);
+    point(&mut out, MACHINE);
+    for value in [1, 2, 2] {
+        out.whole(value);
+    }
+    point(&mut out, CELL);
+    point(&mut out, DOCK);
+    out.whole(1);
+    point(&mut out, CACHE);
+    out.0
+}
+
+fn deployed(seed: i32, level: i32) -> Rig {
+    let mut rig = Rig::kestrel(PLAIN);
+    let mut land = land();
+    let sortie = Operation::read(&orders(seed, level), &mut land).expect("a sortie");
+    rig.run.deploy(land, sortie);
+    rig.tick(IDLE);
+    rig
+}
+
+fn sortie(rig: &Rig) -> Value {
+    parse(&rig.run.state_json()).expect("JSON").get("sortie").expect("a sortie").clone()
+}
+fn list(value: &Value, key: &str) -> Vec<Value> {
+    let Some(Value::Array(items)) = value.get(key) else { panic!("no {key}") };
+    items.clone()
+}
+fn number(value: &Value, key: &str) -> f64 {
+    value.get(key).and_then(Value::number).expect(key)
+}
+fn text(value: &Value, key: &str) -> Option<String> {
+    value.get(key).and_then(Value::text).map(Into::into)
+}
+fn job(rig: &Rig, id: usize) -> String {
+    text(&list(&sortie(rig), "jobs")[id], "state").expect("a state")
+}
+fn exit(rig: &Rig) -> String {
+    text(sortie(rig).get("exit").expect("a way out"), "phase").expect("a phase")
+}
+fn stand(rig: &mut Rig, [x, z]: [f64; 2], yaw: f64) {
+    let me = &mut rig.run.player;
+    (me.x, me.z, me.yaw, me.pitch, me.vx, me.vz, me.hp) = (x, z, yaw, 0., 0., 0., 100.);
+    rig.tick(IDLE);
+}
+/// Ticks with every creature but a nest swept away as it comes, and nobody hurt.
+fn swept(rig: &mut Rig, seconds: f64, held: Held) {
+    for _ in 0..ticks(seconds) {
+        rig.run.host.retain(|foe| foe.kind == Kind::Nest);
+        rig.tick(held);
+    }
+}
+fn walkers(rig: &Rig) -> usize {
+    rig.run.host.iter().filter(|foe| foe.kind != Kind::Nest && foe.hp > 0.).count()
+}
+fn nearest(rig: &Rig) -> f64 {
+    rig.run.host.iter().filter(|foe| foe.hp > 0.).map(|foe| rig.run.near(foe.x, foe.z)).fold(f64::INFINITY, min)
+}
+
+#[test]
+fn a_camp_is_there_once_a_soldier_nears_it_and_goes_about_its_day_unseen() {
+    let mut rig = deployed(1, 1);
+    assert_eq!(rig.run.step, Step::Operation);
+    assert!(rig.run.host.is_empty(), "someone stood in the run 180 m off");
+    stand(&mut rig, [HEAVY[0], HEAVY[1] + 70.], 0.);
+    let (nests, before) = (rig.run.host.len() - walkers(&rig), walkers(&rig));
+    assert_eq!((nests, before), (3, 9));
+    rig.ticks(ticks(20.), IDLE);
+    assert!(rig.run.host.iter().all(|foe| hypot(&[foe.x - HEAVY[0], foe.z - HEAVY[1]]) < 28.), "one left its camp");
+    assert!(rig.run.host.iter().any(|foe| foe.status == Status::Walk), "none of them ever moved");
+    assert!(!matches!(sortie(&rig).get("hunted"), Some(Value::Bool(true))));
+    assert!((rig.run.player.hp - 100.).abs() < 1e-9);
+}
+
+#[test]
+fn a_camp_put_away_and_come_back_to_has_who_was_left() {
+    let mut rig = deployed(2, 1);
+    stand(&mut rig, [HEAVY[0], HEAVY[1] + 70.], 0.);
+    let walks = |foe: &Enemy| foe.kind != Kind::Nest;
+    let gone: Vec<u32> = rig.run.host.iter().filter(|foe| walks(foe)).take(6).map(|foe| foe.id).collect();
+    rig.run.host.retain(|foe| !gone.contains(&foe.id));
+    rig.run.host.iter_mut().find(|foe| foe.kind == Kind::Nest).expect("a nest").hp = 12.;
+    rig.tick(IDLE);
+    stand(&mut rig, [-190., 190.], 0.);
+    rig.tick(IDLE);
+    assert_eq!(rig.run.host.iter().filter(|foe| foe.kind == Kind::Nest).count(), 0);
+    stand(&mut rig, [HEAVY[0], HEAVY[1] + 70.], 0.);
+    assert_eq!(walkers(&rig), 3);
+    assert!(rig.run.host.iter().any(|foe| foe.kind == Kind::Nest && (foe.hp - 12.).abs() < 0.01));
+}
+
+#[test]
+fn a_shot_near_a_camp_brings_it_and_one_far_off_does_not() {
+    for (far, comes) in [(38., true), (70., false)] {
+        let mut rig = deployed(3, 1);
+        stand(&mut rig, [LIGHT[0], LIGHT[1] + far], core::f64::consts::PI);
+        rig.tick(FIRE);
+        let before = nearest(&rig);
+        rig.ticks(ticks(6.), IDLE);
+        assert_eq!(nearest(&rig) < before - 8., comes, "fired {far} m from it");
+    }
+}
+
+#[test]
+fn a_soldier_lying_low_is_made_out_from_half_as_far() {
+    let noticed = |low: bool| {
+        let mut rig = deployed(4, 1);
+        if low {
+            rig.command(Command::Crouch);
+            rig.ticks(ticks(1.), IDLE);
+        }
+        assert_eq!(rig.run.player.motion.low, low);
+        stand(&mut rig, [POST[0], POST[1] + 27.], 0.);
+        rig.ticks(ticks(1.), IDLE);
+        matches!(sortie(&rig).get("hunted"), Some(Value::Bool(true)))
+    };
+    assert!(noticed(false));
+    assert!(!noticed(true));
+}
+
+#[test]
+fn a_band_that_loses_a_soldier_looks_for_them_and_goes_home() {
+    let mut rig = deployed(5, 0);
+    stand(&mut rig, [POST[0], POST[1] + 25.], 0.);
+    let guards = rig.run.n;
+    rig.ticks(ticks(3.), IDLE);
+    assert!(nearest(&rig) < 22., "they never came");
+    // Gone, 100 m off.
+    stand(&mut rig, [POST[0] + 100., POST[1]], 0.);
+    rig.ticks(ticks(60.), IDLE);
+    let home = |foe: &Enemy| hypot(&[foe.x - POST[0], foe.z - POST[1]]) < 14.;
+    let own: Vec<_> = rig.run.host.iter().filter(|foe| foe.id <= guards).collect();
+    assert!(!own.is_empty() && own.into_iter().all(home), "one never went home");
+}
+
+#[test]
+fn a_nest_stops_bodies_takes_rounds_and_goes_to_one_frag() {
+    let mut rig = deployed(6, 1);
+    let nest = [HEAVY[0] - 3., HEAVY[1] + 4.];
+    stand(&mut rig, [nest[0], nest[1] + 6.], 0.);
+    swept(&mut rig, 3., Held { z: 1., ..IDLE });
+    assert!(rig.run.player.z > nest[1] + 0.9, "a soldier walked through a nest");
+    let health = |rig: &Rig| rig.run.host.iter().find(|foe| (foe.x - nest[0]).abs() < 0.1).map_or(0., |foe| foe.hp);
+    rig.run.player.pitch = -0.4;
+    swept(&mut rig, 0.1, FIRE);
+    assert!(health(&rig) < 24., "it took no round");
+    assert!(health(&rig) > 0.);
+    // From the ground at its foot.
+    rig.run.frag = Some(Frag {
+        x: nest[0],
+        y: LEVEL + 0.1,
+        z: nest[1] + 1.6,
+        vx: 0.,
+        vy: 0.,
+        vz: 0.,
+        origin: [nest[0], LEVEL + 0.1, nest[1] + 1.6],
+        yaw: 0.,
+        pitch: 0.,
+        age: 0.,
+        born: rig.run.t - 0.5,
+        hits: Vec::new(),
+        ticks: 0,
+        out: false,
+        seed: 0.,
+    });
+    swept(&mut rig, 3., IDLE);
+    assert!(health(&rig) <= 0., "a frag at its foot left it standing");
+    assert_eq!(number(&list(&list(&sortie(&rig), "camps")[2], "nests")[0], "left"), 0.);
+}
+
+#[test]
+fn nests_gone_a_camp_is_clear_and_leaves_supplies_and_its_job_is_done() {
+    let mut rig = deployed(7, 1);
+    stand(&mut rig, [HEAVY[0], HEAVY[1] + 20.], 0.);
+    for _ in 0..3 {
+        assert_eq!(job(&rig, 1), "open");
+        let nest = rig.run.host.iter().position(|foe| foe.kind == Kind::Nest && foe.hp > 0.).expect("a nest");
+        rig.run.host[nest].hp = 0.;
+        rig.tick(IDLE);
+    }
+    assert_eq!(job(&rig, 1), "done");
+    assert_eq!(rig.run.support.supplies, Some(HEAVY));
+    // Its last creatures come after no one's nest again.
+    swept(&mut rig, 30., IDLE);
+    assert_eq!(walkers(&rig), 0);
+}
+
+#[test]
+fn nests_hatch_more_only_while_their_camp_hunts() {
+    let hatched = |fires: bool| {
+        let mut rig = deployed(8, 2);
+        stand(&mut rig, [LIGHT[0], LIGHT[1] + 40.], core::f64::consts::PI);
+        for _ in 0..ticks(40.) {
+            rig.run.player.hp = 100.;
+            rig.run.host.retain(|foe| foe.kind == Kind::Nest || foe.t < 30. || foe.id % 2 == 0);
+            rig.tick(if fires { FIRE } else { IDLE });
+        }
+        rig.log.count("bwHatch")
+    };
+    assert_eq!(hatched(false), 0);
+    assert!(hatched(true) > 1);
+}
+
+#[test]
+fn one_calls_for_more_unless_it_is_stopped() {
+    for stopped in [false, true] {
+        let mut rig = deployed(9, 2);
+        stand(&mut rig, [HEAVY[0], HEAVY[1] + 34.], 0.);
+        let calls = |rig: &Rig| sortie(rig).get("call").cloned().filter(|call| call.get("id").is_some());
+        for _ in 0..ticks(20.) {
+            rig.run.player.hp = 100.;
+            rig.tick(IDLE);
+            if calls(&rig).is_some() {
+                break;
+            }
+        }
+        let id = number(&calls(&rig).expect("no one called"), "id");
+        if stopped {
+            rig.run.host.retain(|foe| f64::from(foe.id) != id);
+        }
+        let mut breaches = 0;
+        for _ in 0..ticks(5.) {
+            rig.run.player.hp = 100.;
+            rig.tick(IDLE);
+            breaches = usize::from(sortie(&rig).get("breach").is_some_and(|breach| breach.get("x").is_some()));
+        }
+        assert_eq!(breaches, usize::from(!stopped));
+        if stopped {
+            continue;
+        }
+        let known: Vec<u32> = rig.run.host.iter().map(|foe| foe.id).collect();
+        for _ in 0..ticks(10.) {
+            rig.run.player.hp = 100.;
+            rig.tick(IDLE);
+        }
+        assert!(rig.run.host.iter().filter(|foe| !known.contains(&foe.id)).count() >= 6, "nobody answered");
+    }
+}
+
+#[test]
+fn a_patrol_comes_from_out_of_reach_through_where_the_squad_is() {
+    let mut rig = deployed(10, 1);
+    let mut near = f64::INFINITY;
+    let mut first = None;
+    for _ in 0..ticks(260.) {
+        rig.run.player.hp = 100.;
+        rig.tick(IDLE);
+        if !rig.run.host.is_empty() {
+            first.get_or_insert_with(|| nearest(&rig));
+            near = min(near, nearest(&rig));
+        }
+    }
+    assert!(first.expect("no patrol came") > 85., "it came up beside the squad");
+    assert!(near < 12., "it never came by: {near}");
+}
+
+#[test]
+fn the_jobs_in_any_order_then_the_way_out() {
+    let mut rig = deployed(11, 1);
+    assert_eq!(exit(&rig), "locked");
+    // A cell is carried with no running, and anything else done puts it down.
+    stand(&mut rig, [CELL[0], CELL[1] + 2.], core::f64::consts::FRAC_PI_2);
+    swept(&mut rig, 0.7, USE);
+    let cell = |rig: &Rig| list(&sortie(rig), "jobs")[2].clone();
+    let held = |rig: &Rig| matches!(cell(rig).get("held"), Some(Value::Bool(true)));
+    assert!(held(&rig));
+    let from = rig.run.player.x;
+    swept(&mut rig, 2., Held { z: 1., sprint: true, ..IDLE });
+    let laden = rig.run.player.x - from;
+    swept(&mut rig, 0.1, FIRE);
+    assert!(!held(&rig), "it fired with its hands full");
+    let from = rig.run.player.x;
+    swept(&mut rig, 2., Held { z: 1., sprint: true, ..IDLE });
+    assert!(rig.run.player.x - from > laden * 1.2, "a cell slows no one");
+    let lies = cell(&rig).get("cell").map(|cell| [number(cell, "x"), number(cell, "z")]).expect("a cell");
+    stand(&mut rig, lies, 0.);
+    swept(&mut rig, 0.7, USE);
+    stand(&mut rig, [DOCK[0], DOCK[1] + 2.], 0.);
+    swept(&mut rig, 1.6, USE);
+    assert_eq!(job(&rig, 2), "done");
+    // A machine runs while someone is by it.
+    stand(&mut rig, [MACHINE[0], MACHINE[1] + 3.], 0.);
+    swept(&mut rig, 2.1, USE);
+    assert_eq!(job(&rig, 0), "running");
+    swept(&mut rig, 30., IDLE);
+    stand(&mut rig, [MACHINE[0], MACHINE[1] + 40.], 0.);
+    let left = number(&list(&sortie(&rig), "jobs")[0], "left");
+    swept(&mut rig, 10., IDLE);
+    assert!((number(&list(&sortie(&rig), "jobs")[0], "left") - left).abs() < 1e-9, "it ran with no one there");
+    stand(&mut rig, [MACHINE[0], MACHINE[1] + 5.], 0.);
+    swept(&mut rig, 31., IDLE);
+    assert_eq!((job(&rig, 0).as_str(), exit(&rig).as_str()), ("done", "locked"));
+    // Nests are the last, and the way out opens with them.
+    stand(&mut rig, [HEAVY[0], HEAVY[1] + 30.], 0.);
+    for nest in &mut rig.run.host {
+        nest.hp = 0.;
+    }
+    rig.tick(IDLE);
+    assert_eq!((job(&rig, 1).as_str(), exit(&rig).as_str()), ("done", "ready"));
+    stand(&mut rig, [EXIT[0], EXIT[1] + 2.], 0.);
+    swept(&mut rig, 1.1, USE);
+    assert_eq!(exit(&rig), "arriving");
+    swept(&mut rig, 60.1, IDLE);
+    assert_eq!(text(&sortie(&rig), "outcome").as_deref(), Some("out"));
+    assert_eq!(rig.log.finished, 1);
+    assert!(rig.log.saves.is_empty(), "it wrote to the player's file");
+}
+
+#[test]
+fn a_cache_opens_once() {
+    let mut rig = deployed(12, 1);
+    stand(&mut rig, [CACHE[0] + 2., CACHE[1]], 0.);
+    rig.run.player.hp = 40.;
+    rig.run.frags = 0;
+    swept(&mut rig, 1.1, USE);
+    assert_eq!(rig.run.frags, 2);
+    assert!(rig.run.player.hp >= 80.);
+    rig.run.frags = 0;
+    swept(&mut rig, 0.1, IDLE);
+    swept(&mut rig, 2., USE);
+    assert_eq!(rig.run.frags, 0);
+}
+
+#[test]
+fn the_same_orders_play_the_same_and_others_do_not() {
+    let played = |seed: i32| {
+        let mut rig = deployed(seed, 3);
+        stand(&mut rig, [HEAVY[0], HEAVY[1] + 40.], 0.);
+        rig.ticks(ticks(30.), FIRE);
+        rig.run.fingerprint()
+    };
+    assert_eq!(played(9), played(9));
+    assert_ne!(played(9), played(10));
+}
+
+#[test]
+fn orders_that_do_not_fit_the_ground_are_refused() {
+    let read = |bytes: &[u8]| Sortie::read(bytes, &mut land()).is_some();
+    let good = orders(1, 2);
+    assert!(read(&good));
+    assert!(!read(&good[..good.len() - 4]));
+    assert!(!read(&[good.clone(), vec![0; 4]].concat()));
+    let changed = |at: usize, value: i32| {
+        let mut bytes = good.clone();
+        bytes[at * 4..at * 4 + 4].copy_from_slice(&value.to_le_bytes());
+        bytes
+    };
+    assert!(!read(&changed(0, 3)), "a form it does not know");
+    assert!(!read(&changed(3, 5)), "a difficulty there is not");
+    assert!(!read(&changed(8, 250_000)), "a way out past the edge");
+    assert!(!read(&changed(10, 1)), "a camp with no nest");
+}
+
+#[test]
+fn a_flicker_aims_shifts_and_strikes_on_open_ground() {
+    let mut rig = Rig::kestrel(PLAIN);
+    let rise = |x: f64, _: f64| LEVEL + x * 0.1;
+    let bytes = ground::bytes(&Ground {
+        west: -60,
+        north: -60,
+        side: 121,
+        height: &rise,
+        flags: &|_, _| 0,
+        sides: &[(0., 56.), (90., 56.), (180., 56.), (270., 56.)],
+        solids: &[],
+    });
+    let mut land = Land::read(&bytes).expect("a ground");
+    let mut out = Bytes::default();
+    for value in [FORM, 1, 45, 1] {
+        out.whole(value);
+    }
+    for metres in [0., 0.] {
+        out.metres(metres);
+    }
+    out.turn(0.);
+    for metres in [40., 40.] {
+        out.metres(metres);
+    }
+    for value in [0, 1, 0, 0, 30_000, 0] {
+        out.whole(value);
+    }
+    let sortie = Operation::read(&out.0, &mut land).expect("a sortie");
+    rig.run.deploy(land, sortie);
+    let foe = rig.run.spawn(Kind::Husk, 9., -9., 0.);
+    rig.run.host[foe].flicker = Some(Flicker::new(1847, false));
+    let mut furthest = 0_f64;
+    for _ in 0..ticks(25.) {
+        rig.run.player.hp = max(60., rig.run.player.hp);
+        let before = rig.run.host.first().map(|foe| (foe.x, foe.z));
+        rig.tick(IDLE);
+        let foe = &rig.run.host[0];
+        assert!((foe.lift - rise(foe.x, 0.)).abs() < 0.06, "its feet left the ground");
+        furthest = max(furthest, before.map_or(0., |(x, z)| hypot(&[foe.x - x, foe.z - z])));
+    }
+    assert!(rig.log.count("flickerFire") > 1, "it never fired");
+    assert!(rig.log.count("flickerShift") > 0 && furthest < 1.5, "it never shifted, or leapt: {furthest}");
+    assert!(rig.log.count("hit") > 0, "it struck no one standing still");
+}
