@@ -74,5 +74,7 @@ and every page plays the same.
 - Making a mission's ground holds the room for about a second, at the pads, before anyone is down.
 - A soldier shown to others is a guess for as long as their turns take to arrive. No shot is judged by where its target
   stood on the shooter's screen: the room's run alone says what was hit.
-- Two real pages went down to one mission on one machine, with local rooms and accounts and a software GPU. It has not
-  been tried between two homes, or by four.
+- The room takes any landing site's name under a planet with ground, as the map's list of places is art it does not
+  read. That gives nobody anything while a mission pays nothing. It must hold the name to that list before one does.
+- Four real pages went down to one mission on one machine, with local rooms and accounts and a software GPU, and agreed
+  to the centimeter on where everyone stood. It has not been tried between homes.

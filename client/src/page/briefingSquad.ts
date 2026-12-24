@@ -190,7 +190,7 @@ export function squadPanel(
       { nth, mate } = spot,
       set = mate ? mate.ready : ready,
       chosen = !!muster && !mate && nth === pads.chosen,
-      title = `Pad ${pad + 1}${whose(spot, shared)}`;
+      title = `<span>Pad </span>${pad + 1}${whose(spot, shared)}`;
     const pick =
       muster && !mate
         ? button(

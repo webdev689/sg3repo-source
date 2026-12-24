@@ -96,6 +96,7 @@ export const briefingStyle = `
 #briefing #brOrders>*{flex:none}
 #briefing :is(.brKinds,.brLevels){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.45em}
 #briefing .brKinds button{justify-content:space-between;min-height:3em;text-align:left}
+#briefing .brKinds small{flex:none}
 #briefing .brKinds b{font:1.35em/1.1 var(--title);text-transform:uppercase;letter-spacing:.02em}
 #briefing .brLevels button{flex-direction:column;gap:.3em;min-height:3.2em;padding:.4em .2em}
 #briefing .brLevels i{display:flex;gap:.18em;height:.62em}
@@ -103,7 +104,7 @@ export const briefingStyle = `
 #briefing :is(.brKinds,.brLevels) button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:linear-gradient(112deg,${kit.slot[0]},${kit.slot[1]})}
 #briefing .brLevels [aria-pressed=true] u{background:var(--gold)}
 #briefing #brOrders dl{border:1px solid var(--line);min-height:2.4em}
-#briefing #brOrders dl div{flex:1;flex-direction:row;align-items:center;justify-content:space-between;gap:.5em}
+#briefing #brOrders dl div{flex:1 1 auto;white-space:nowrap;flex-direction:row;align-items:center;justify-content:space-between;gap:.5em}
 #briefing #brOrders dl div:first-child{border:0}
 #briefing ol{display:grid;gap:.35em}
 #briefing ol :is(button,div){display:flex;width:100%;justify-content:flex-start;align-items:center;gap:.95em;min-height:2.8em;padding:.2em .9em;text-align:left;border:1px solid var(--line);background:linear-gradient(90deg,#1b2d41,#142334)}
@@ -126,7 +127,7 @@ export const briefingStyle = `
 #briefing .brPad:has(.brPick:hover){border-color:#8ba2b3}
 #briefing .brPad[data-chosen]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 #briefing .brPad{position:relative;display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);background:linear-gradient(106deg,#18293b,#101b2a)}
-#briefing .brPad h4{font:.88em/1.3 var(--small);letter-spacing:.08em;color:var(--gold)}
+#briefing .brPad h4{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:.88em/1.3 var(--small);letter-spacing:.08em;color:var(--gold)}
 #briefing .brWho{flex:none;display:flex;align-items:center;gap:.85em;padding:.65em .95em}
 #briefing .brWho>span{flex:none;width:3em}
 #briefing .brWho svg{display:block;width:100%;height:auto}
@@ -135,13 +136,15 @@ export const briefingStyle = `
 #briefing .brDock:before{content:'';position:absolute;inset:0;z-index:-2;background:#0b1828 url(${artAt('pause/hangar')}) center bottom / cover;image-rendering:pixelated}
 #briefing .brBeam{position:absolute;z-index:-1;left:50%;bottom:4%;width:min(17em,78%);height:88%;transform:translateX(-50%);
  background:radial-gradient(ellipse at 50% 100%,#79ead64d,transparent 62%) bottom / 100% 34% no-repeat,linear-gradient(0deg,#79ead633,transparent 80%);clip-path:polygon(14% 0,86% 0,100% 100%,0 100%)}
-#briefing [data-ready] .brBeam{background:radial-gradient(ellipse at 50% 100%,#a9fff0a6,transparent 66%) bottom / 100% 40% no-repeat,linear-gradient(0deg,#79ead68c,#79ead61a);animation:brPulse 1s ease-in-out infinite}
+#briefing [data-ready] .brBeam{background:radial-gradient(ellipse at 50% 100%,#a9fff0a6,transparent 66%) bottom / 100% 40% no-repeat,linear-gradient(0deg,#79ead68c,#79ead61a);animation:brPulse 1s ease-in-out}
 @keyframes brPulse{50%{filter:brightness(1.45)}}
 #briefing .brDock canvas{height:86%;aspect-ratio:52/67;margin-bottom:2.2%;image-rendering:pixelated;filter:drop-shadow(2px 3px 0 #04071080)}
 #briefing .brState{position:absolute;left:0;top:0;padding:.35em .8em;font:.95em/1.2 var(--small);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:#08131fd9}
 #briefing [data-ready] .brState{color:#0d2429;background:var(--ice)}
 #briefing .brKit{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;min-height:4.7em}
 #briefing .brKit>div{display:flex;align-items:center;gap:.5em;padding:.45em .8em;border-left:1px solid var(--line);flex-wrap:wrap;align-content:center}
+#briefing .brKit>:not(.brArm){display:grid;grid-template-columns:auto 1fr;gap:.2em .5em}
+#briefing .brKit>:not(.brArm) small{grid-column:1/-1}
 #briefing .brKit>div:first-child{border:0}
 #briefing .brKit b{font:1.2em/1.1 var(--small)}
 #briefing .brArm{flex-wrap:nowrap!important}
@@ -190,8 +193,9 @@ export const briefingStyle = `
  #briefing .brStep{border-top:1px solid var(--line)}
  #briefing .brStep{gap:.8em;padding:.7em var(--g)}
  #briefing footer{min-height:0;padding-block:.35em}
- #briefing #brMates small{display:none}
  #briefing #brRead{min-height:0}
+ #briefing :is(#brMates small,.brKit>:not(.brArm) small,.brPad:not(.brYou) h4 span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #briefing .brPad h4{letter-spacing:0}
  #briefing .brSquad aside{grid-template-columns:minmax(0,1fr)}
  #briefing .brSquad aside>:not(.brAboard),#briefing .brAboard .brLine{display:none}
  #briefing .brMate{flex-direction:row;gap:.6em;max-width:14em;min-height:44px}
@@ -199,6 +203,8 @@ export const briefingStyle = `
  #briefing .brMate span{text-align:left}
 }
 @media(max-aspect-ratio:1/1){
+ #stage:has(#briefing){width:100vw;height:100vh;height:100dvh}
+ #stage:has(#briefing)>canvas{height:56.25vw}
  #briefing{font-size:clamp(12px,3.1vw,20px)}
  #briefing dl div{padding-inline:.6em}
  #briefing .brFrame{width:100%;height:100%}
@@ -214,6 +220,8 @@ export const briefingStyle = `
  #briefing #brRead dl div:first-child{border-left:0}
  #briefing #brOrders{overflow:visible}
  #briefing .brPads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #briefing .brPad:not(.brYou) h4 span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #briefing .brPad h4{letter-spacing:0}
  #briefing .brYou{order:-1;grid-column:1/-1;height:max(24em,52dvh)}
  #briefing .brPad:not(.brYou){height:max(15em,30dvh)}
  #briefing .brPad:not(.brYou) .brWho>span,#briefing .brPad:not(.brYou) .brGun{display:none}
@@ -225,6 +233,7 @@ export const briefingStyle = `
  #briefing .brSquad aside{display:grid;grid-template-columns:1fr}
 }
 @media(max-width:620px){
+ #briefing #brMates small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  #briefing header{gap:.8em;padding:0 .9em}
  #briefing header img{display:none}
  #briefing h1{border:0;padding:0}

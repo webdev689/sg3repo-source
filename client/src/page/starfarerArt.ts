@@ -36,13 +36,21 @@ export function* starfarerStrips(bytes: Uint8ClampedArray<ArrayBuffer>) {
   }
 }
 
+/** Nobody in the world has eyes, neither Sol Court's residents nor a squad on a mission: only a portrait does. The ink
+ *  the art keeps for them takes the skin above it here too, as in `gpu/raumShaders.ts`. */
+export function withoutEyes(rgba: Uint8ClampedArray<ArrayBuffer>, w: number): Uint8ClampedArray<ArrayBuffer> {
+  for (let i = w * 4; i < rgba.length; i += 4)
+    if (rgba[i] === 56 && rgba[i + 1] === 37 && rgba[i + 2] === 39) rgba.copyWithin(i, i - w * 4, i - w * 4 + 4);
+  return rgba;
+}
+
 async function loadSheet(): Promise<OffscreenCanvas> {
   const bytes = new Uint8ClampedArray(await (await fetchArt('pause/starfarers')).arrayBuffer());
   if (!bytes.length) throw Error('Missing Starfarer sprite data');
   const sheet = new OffscreenCanvas(width * 8, height * 6);
   const ctx = sheet.getContext('2d')!;
   for (const { style, x, y, w, h, rgba } of starfarerStrips(bytes)) {
-    const sprite = new ImageData(rgba, w, h);
+    const sprite = new ImageData(withoutEyes(rgba, w), w, h);
     ctx.putImageData(sprite, (style % 8) * width + x, (style >> 3) * height + y);
   }
   return sheet;

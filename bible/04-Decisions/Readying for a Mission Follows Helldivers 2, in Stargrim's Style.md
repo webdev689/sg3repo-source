@@ -42,6 +42,7 @@ Each is in the game ([[Operations]]), and the owner's to change. The first proto
 | The squad | Four cards, one for each transmat pad, filled from the crew's own squad, with the whole crew in a row beneath | The [[Game Design]] sends one to four of the player's own soldiers, and the crew console already says who is in the squad |
 | Who is who | Whoever is on the first pad is the player. That pad must have somebody on it | The commander never goes down, and it says who the player is before they go |
 | Changing it | Press a pad, then somebody in the row: they take it, or the two swap. A second press takes them off | It is one press more than Helldivers 2's, for four soldiers and not one |
+| A recruit's full figure | It has no eyes, here, on the character select and in the pause menu. The portrait keeps its own | The owner asked why recruits have eyes. Sol Court's residents and a squad on a mission have none |
 | Who cannot go | Somebody recovering or without a weapon is dimmed and says why. Nobody takes their pad unasked | A choice made for the player would go unseen |
 | Keeping it | The pads are kept while the vessel is boarded, and the crew's own squad is left as it was | A squad for one mission is not the squad |
 | Ready up | A count of three that can be called off | It gives time to change one's mind |

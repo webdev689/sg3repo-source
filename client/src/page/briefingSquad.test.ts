@@ -66,7 +66,7 @@ test('the pads show who stands on them, and the row says where each stands or wh
   const crew = crewOf(['a', 'd']),
     shown = squadPanel(menu, crew, padsOf(crew), { ready: false });
   assert.equal(shown.match(/ brEmpty/g)!.length, 2);
-  assert.match(shown, /Pad 1 \/ You.*Call a.*Sentry.*Frags.*Medpatches.*Pad 2<.*Call d.*Barrage/s);
+  assert.match(shown, /Pad <\/span>1 \/ You.*Call a.*Sentry.*Frags.*Medpatches.*Pad <\/span>2<.*Call d.*Barrage/s);
   assert.match(shown, /data-do="who:b"[^>]* disabled[^>]*Recovering/);
   assert.match(shown, /data-do="who:d"[^>]* data-on[^>]*aria-label="Call d, Pad 2\. Put on pad 3"/);
   assert.match(shown, /data-do="pad:2"[^>]*aria-pressed="true"[^>]*aria-label="Pad 3, empty"/);
@@ -120,8 +120,11 @@ test('in a Company each commander fills their own pads, the one with a place lef
   const mine = within(padsOf(crew), 2);
   assert.deepEqual(mine, { on: ['a', 'd'], chosen: 1 });
   const shown = squadPanel(menu, crew, mine, { spots, shared: true, ready: false });
-  assert.match(shown, /Pad 1 \/ Kestrel.*Rook.*Ana &lt;R&gt;.*>Ready<.*Field issue.*Pad 2 \/ You.*Call a.*Not ready/s);
-  assert.match(shown, /Pad 3 \/ Kestrel<.*Empty.*Pad 4 \/ Your crew.*Call d/s);
+  assert.match(
+    shown,
+    /Pad <\/span>1 \/ Kestrel.*Rook.*Ana &lt;R&gt;.*>Ready<.*Field issue.*Pad <\/span>2 \/ You.*Call a.*Not ready/s,
+  );
+  assert.match(shown, /Pad <\/span>3 \/ Kestrel<.*Empty.*Pad <\/span>4 \/ Your crew.*Call d/s);
   assert.equal(shown.match(/data-do="pad:/g)!.length, 2, 'only the player’s own pads are theirs to fill');
   assert.match(shown, /data-do="who:d"[^>]*aria-label="Call d, Pad 4\. Take off"/);
   assert.deepEqual(squadWords(crew, mine, { first: 2, others: 1 }), [true, '3 soldiers go down.']);

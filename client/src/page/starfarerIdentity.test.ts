@@ -6,7 +6,7 @@ import { ART, artAt } from '../platform/art.ts';
 import { factions, starfarerHead, starfarerLook } from '../../../shared/crew/portrait.ts';
 import { style } from '../../../shared/crew/look.ts';
 import { validateRig, type Rig } from '../platform/portrait/rig.ts';
-import { factionGlyph, starfarerStrips } from './starfarerArt.ts';
+import { factionGlyph, starfarerStrips, withoutEyes } from './starfarerArt.ts';
 
 // Use the same decoder as the page, including when revisiting an extracted, hash-named build.
 function headStrips(stage: string) {
@@ -41,6 +41,16 @@ test('the Sol Court sheet cannot draw a truncated strip or spill into the next c
   assert.equal(decode(strip)[0]!.rgba[3], 255);
   assert.throws(() => decode(strip.slice(0, -1)), /sprite crop/);
   assert.throws(() => decode([4, 52, ...strip.slice(2)]), /sprite crop/);
+});
+
+test('a full figure has skin where its eyes were, and nothing else of it changes', () => {
+  const [skin, eye, hair] = [
+    [241, 164, 108, 255],
+    [56, 37, 39, 255],
+    [36, 25, 17, 255],
+  ] as const;
+  const face = new Uint8ClampedArray([...skin, ...hair, ...eye, ...hair]);
+  assert.deepEqual([...withoutEyes(face, 2)], [...skin, ...hair, ...skin, ...hair]);
 });
 
 const samples = new Map<number, { seed: number; faction: string }>();
