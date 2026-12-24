@@ -35,6 +35,11 @@ export class Conquest {
     this.pass = pass;
   }
 
+  /** The landing site set on the chart for the next mission. */
+  get landing() {
+    return this.navigation.state.landing;
+  }
+
   private locate(planet: string) {
     const { state } = this.navigation;
     const id = planet.trim().toLowerCase();

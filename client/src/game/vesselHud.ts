@@ -15,6 +15,7 @@ import { hubActions, hubCommands, label } from './courtControls.ts';
 import { type Box, courtStrip } from './courtDirectory.ts';
 import { locationLabel } from './courtHud.ts';
 import { atTable } from './galaxyTable.ts';
+import { nearestPad, onPad } from './transmatPads.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
 interface Mode {
@@ -81,6 +82,8 @@ export function vesselHud(
   hold: { key: string; progress: number } | null,
   display?: View,
   shipIcon?: OffscreenCanvas,
+  /** A landing site is set: the pads are next, not the table. */
+  landing = false,
 ) {
   const { layout, strip, travel, ratio } = deckControls(screen, mode, display);
   const { plate, left, top, w, h, scale, tapeY, zoom } = layout;
@@ -108,14 +111,15 @@ export function vesselHud(
   ctx.translate(left + w / 2, tapeY);
   ctx.scale(zoom, zoom);
   ctx.translate(-384, 0);
-  // This is the direct bearing to the glass. Only atTable offers an interaction.
-  const distance = Math.hypot(p.x, p.z - BRIDGE_Z);
-  const bearing = Math.atan2(-p.x, p.z - BRIDGE_Z);
-  const track = hold && !atTable(p);
+  // This is the direct bearing to the glass or a pad. Only atTable and onPad offer an interaction.
+  const to = landing ? nearestPad(p) : { x: 0, z: BRIDGE_Z };
+  const distance = Math.hypot(p.x - to.x, p.z - to.z);
+  const bearing = Math.atan2(to.x - p.x, p.z - to.z);
+  const track = hold && !(landing ? onPad(p) : atTable(p));
   drawCompass(ctx, tape, p.yaw, track ? [{ bearing, distance, id: 0, progress: 0, focus: true }] : []);
   if (track) {
     pen.bevel(324, 33, 120, 20, 5, C.ink, C.glass, true);
-    pen.text('GALAXY MAP', 334, 40, C.ice);
+    pen.text(landing ? 'TRANSMAT' : 'GALAXY MAP', 334, 40, C.ice);
     pen.text(Math.ceil(distance) + ' M', 434, 40, C.teal, 1, 1);
   }
   ctx.restore();

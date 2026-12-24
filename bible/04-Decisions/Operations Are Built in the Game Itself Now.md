@@ -26,9 +26,10 @@ prototype on the game's own systems next.
 
 ## Not settled
 
-- When players may first go on one of these missions. Until the owner says so, nothing in the game leads to one. It is
-  live, but only at its own address. Claude asked whether to merge it that way, and the owner answered "Merge 188
-  hidden".
+- When players may first go on one of these missions. Until the owner says so, nothing in the live game leads to one.
+  It is live, but only at its own address. Claude asked whether to merge it that way, and the owner answered "Merge 188
+  hidden". Asked then whether to start the way in from the vessel's pads, the owner answered "Start the pads now". That
+  way in is built, and is merged only once the owner says players may go.
 - Everything the prototype's notes call a stand-in. It is still one when it moves into the game.
 
 Links: [[Operations]], [[The First Smaller Mission Is to Hold a Place]],

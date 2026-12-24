@@ -19,7 +19,7 @@ export function layout(width: number, height: number): { stage: Bounds; brief: B
   );
   const room = height - top;
   if (stacked) {
-    // Seven landing rows, their heading and the fixed action fit in 358px in two columns.
+    // The world, its control and the fixed action fit in 358px in two columns.
     const chart = round(width >= 650 ? Math.max(room * 0.53, room - 358) : room * 0.47);
     return { stage: { x: 0, y: top, w: width, h: chart }, brief: { x: 0, y: top + chart, w: width, h: room - chart } };
   }

@@ -1,6 +1,6 @@
 import { focusSite } from './conquestOrbit.ts';
 import { layout } from './conquestHud.ts';
-import type { ChartState, Campaign, Topology, World } from './conquestTypes.ts';
+import { groundSite, type ChartState, type Campaign, type Topology, type World } from './conquestTypes.ts';
 import type { ChartEvent } from './conquestPointer.ts';
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -184,6 +184,13 @@ export class Navigation {
       else this.centre();
       return;
     }
+    if (id === 'land') {
+      const site = groundSite(state);
+      if (!site) return;
+      state.landing = site;
+      this.closed = true;
+      return;
+    }
     if (id === 'return') {
       this.navigate(0);
       return;
@@ -277,7 +284,7 @@ export class Navigation {
       return;
     }
     const ids: Record<string, string> = {
-      enter: state.level <= 1 ? 'open-system' : state.level === 2 ? 'inspect' : 'return',
+      enter: state.level <= 1 ? 'open-system' : state.level === 2 ? 'inspect' : groundSite(state) ? 'land' : 'return',
       m: 'index',
       t: 'camera',
       home: 'center',

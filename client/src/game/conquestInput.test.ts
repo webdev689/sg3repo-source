@@ -138,6 +138,26 @@ test('The active world is independent of the inspected planet. Opening again kee
   assert.equal(navigation.closed, true);
 });
 
+test('a site on a planet with ground is set for the next mission, which closes the chart, by a press or by Enter', () => {
+  const { state, activate, navigation, keys } = chart();
+  activate('system-vesper', 'planet-tern', 'site-1', 'land');
+  assert.deepEqual(state.landing, { at: 'tern/shoal', world: 'tern', site: 'shoal' });
+  assert.equal(navigation.closed, true);
+  navigation.resume();
+  activate('system-vesper', 'planet-tern', 'site-2');
+  assert.equal(state.landing?.at, 'tern/shoal', 'looking at another site sets nothing');
+  keys('Enter');
+  assert.equal(state.landing.at, 'tern/reef');
+  assert.equal(navigation.closed, true);
+});
+test('a gas giant has no ground, so its sites are only looked at', () => {
+  const { state, activate, navigation, keys } = chart();
+  activate('system-sable', 'planet-umbra', 'site-2', 'land');
+  assert.equal(navigation.closed, false);
+  keys('Enter');
+  assert.equal(state.landing, undefined);
+  assert.equal(state.level < 3, true);
+});
 test('Dragging or losing focus cancels a tap. Both zoom limits return to a centered 1x view', () => {
   const { state, activate, input } = chart();
   const move = (x: number): ChartEvent => ({ kind: 'move', x, y: 340, dx: 0, dy: 0 });

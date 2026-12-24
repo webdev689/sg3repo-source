@@ -24,16 +24,16 @@ soldier in a full squad. Asked whether soldiers should go down by those instead 
 ## Not settled
 
 - Which of Conquest's screens and controls stay out.
-- How a squad comes back up, and how vehicles arrive. Supplies already come down by beacon
+- How vehicles arrive. Supplies already come down by beacon
   ([[The Hollow Orbit's Parts]]).
 
 ## Claude's calls
 
-Each is in the prototype only, and the owner's to change.
+Each is the owner's to change. The first is in the game, on the pads themselves; the others are in the prototype only.
 
 | What | Call | Why |
 | --- | --- | --- |
-| The trip down | The game's own transmat scan, with the page as the old view | It is what a commander already sees between Sol Court and the vessel |
+| The trip down and back | The game's own transmat scan | It is what a commander already sees between Sol Court and the vessel |
 | Where missions are picked | A world, one of its regions, then its open zone or its objective, in Conquest's words | It is the order Conquest and the [[Game Design]] both use |
 | Which is which | An open zone is the 800 m mission, an objective the 200 m one | Five of Conquest's eight objectives already read as holding a place |
 | Left out for now | Who holds a region | Nothing in the prototype would answer to it |

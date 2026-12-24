@@ -95,7 +95,7 @@ export class Shell {
   private practiceShown: { shown: boolean; pad: boolean } | null = null;
   private wantLock = false;
   /** The player left the campaign to choose another commander: the title opens the commander screen as it shows. */
-  private switching = false;
+  switching = false;
   private readonly out: ShellOut;
   private readonly kit: Kit;
 

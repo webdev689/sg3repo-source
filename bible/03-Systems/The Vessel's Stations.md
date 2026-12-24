@@ -5,6 +5,8 @@ code:
   - client/src/game/deckStation.ts#GlassTap
   - client/src/game/operations.ts#Operations
   - client/src/game/galaxyTable.ts#atTable
+  - client/src/game/transmatPads.ts#TransmatPads
+  - client/src/game/missionRoute.ts#MissionRoute
   - client/src/game/deckRegistry.ts#DeckRegistry
   - client/src/page/menuForms.ts#openCommission
   - crates/mission/src/intro_actions.rs
@@ -18,6 +20,7 @@ What the commander can walk up to and use on their vessel's deck
 |---|---|---|
 | The galaxy table | The bridge | The Conquest chart ([[The Hollow Orbit's Parts]]) |
 | Operations | The large screen before the hangar rail | The vessel's registry: its name, hull colours and pattern |
+| The four transmat pads | The bridge, under its windows | The way down to a mission ([[Operations]]) |
 | The crew console | The passage | Nothing yet |
 
 ## How a station works
@@ -27,6 +30,19 @@ What the commander can walk up to and use on their vessel's deck
 - A station is used on a cleared commander's own deck, with no menu, pause or field unit over it.
 - **Operations** is reached from up to 3.7 m of the desk before it. It does not open aboard the leader's vessel, which
   flies the leader's name and colours ([[The Shared Vessel]]).
+
+## The transmat pads
+
+- Standing on any of the four is enough, whichever way the commander looks. With no landing site set, the prompt says to
+  set one on the galaxy map, and the compass points at the table. Once one is set it points at the nearest pad, and E,
+  controller A or a tap on the prompt goes down.
+- What a mission is played with loads as the first site is set, so a player who never goes on one does without it. Where
+  it does not load, the pad says so and offers to try again.
+- The way down and the way back are the scan of the trip to Sol Court (`missionRoute.ts`). The old view stays until the
+  scan covers it, and the ground, which takes about a second to build, is made under it.
+- The commander's own run waits on the deck meanwhile, and a room lost and joined again leaves the mission as it was.
+  Leaving the mission, from its end card or the pause menu, comes back to the pad.
+- The site set lasts until the page is closed.
 
 ## The registry in orbit
 

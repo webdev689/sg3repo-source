@@ -530,6 +530,7 @@ export class HomeRoute {
     signal: Signal,
     shipIcon?: OffscreenCanvas,
     aboard?: Profile,
+    landing?: boolean,
   ): void {
     const run = shell.run;
     if (!run || !this.onDeck(shell)) return;
@@ -547,6 +548,7 @@ export class HomeRoute {
       hold,
       this.platform.view,
       shipIcon,
+      landing,
     );
   }
 

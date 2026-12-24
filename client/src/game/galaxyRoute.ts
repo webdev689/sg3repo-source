@@ -24,7 +24,7 @@ import { atTable, chartLens, chartPane, hitsGlass, tablePlate } from './galaxyTa
 import type { Layers } from './layers.ts';
 import type { Shell } from './shell.ts';
 
-export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass'>;
+export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass' | 'landing'>;
 interface Chart {
   ship?: OffscreenCanvas;
   map: ConsoleView;
@@ -116,6 +116,11 @@ export class GalaxyRoute {
     return this.chart?.ship;
   }
 
+  /** Where the next mission goes down, once the chart has set it. */
+  get landing() {
+    return this.chart?.map.landing;
+  }
+
   get active() {
     return this.desired || this.progress > 0;
   }
@@ -190,7 +195,7 @@ export class GalaxyRoute {
     return !!shell.run && !!facing && atTable(shell.run.p, facing);
   }
 
-  private change(shell: Shell, opening: boolean) {
+  private change(shell: Shell, opening: boolean, landing?: ConsoleView['landing']) {
     this.desired = opening;
     this.queued = false;
     this.tap.clear();
@@ -203,7 +208,9 @@ export class GalaxyRoute {
       kind: 'announce',
       text: opening
         ? 'Galaxy map. B returns to the bridge.'
-        : vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.',
+        : landing
+          ? `Landing site set: ${landing.world}, ${landing.site}. Go to a transmat pad.`
+          : vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.',
     });
   }
 
@@ -275,7 +282,10 @@ export class GalaxyRoute {
         const input = this.pad.read(events, pad, previous, dt, this.size);
         if (this.blur) input.unshift({ kind: 'blur' });
         this.blur = false;
-        if (this.chart!.map.step(now, this.size, input, shell.prefs.steady)) this.change(shell, false);
+        const { map } = this.chart!;
+        const before = map.landing;
+        if (map.step(now, this.size, input, shell.prefs.steady))
+          this.change(shell, false, map.landing === before ? undefined : map.landing);
       } else if (back) this.change(shell, false);
     }
     shell.bindings = pressed;

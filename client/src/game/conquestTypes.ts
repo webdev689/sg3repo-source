@@ -1,5 +1,7 @@
 // Conquest WebGPU 2.1 geography. Ship position is independent of the inspected world.
 // All positions in the chart are logical (CSS) pixels.
+import { landing } from '../mission/operations/landings.ts';
+
 export interface Faction {
   id: string;
   name: string;
@@ -56,6 +58,8 @@ export interface ChartState {
   system: System;
   sector: Sector;
   at: World | null;
+  /** The landing site the next mission goes down to, once one is set. */
+  landing?: { readonly at: string; readonly world: string; readonly site: string };
   level: 0 | 1 | 2 | 3;
   layer: 'terrain' | 'power' | 'lattice';
   site: number;
@@ -128,4 +132,10 @@ export interface Paint {
 export function survey(world: World) {
   const total = world.regions.length;
   return total ? total + ' regions' : 'Safe haven';
+}
+
+/** The landing site in view, where its planet has ground to land on. */
+export function groundSite({ world, site }: ChartState) {
+  const region = world.regions[site];
+  return region && landing(region.id) ? { at: region.id, world: world.name, site: region.name } : undefined;
 }

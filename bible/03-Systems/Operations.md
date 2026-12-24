@@ -20,12 +20,13 @@ code:
 # Operations
 
 Whole regions made from a seed: land, roads, towns, a city and the weather over them, for squads to come back to under
-different orders. The game plays one mission on them, to hold a place, only from an address of its own: nothing in the
-game leads there ([[Operations Are Built in the Game Itself Now]]). The rest is a place to look at and walk through.
+different orders. The game plays one mission on them, to hold a place ([[Operations Are Built in the Game Itself Now]]).
+A commander sets a landing site on the galaxy map and goes down from a transmat pad ([[The Vessel's Stations]]). The
+rest is a place to look at and walk through.
 
 ## See it
 
-`npm run dev`, then the game's address with `?operation=hold&at=cairn/stone-choir`, plays the hold in the game, at that
+`npm run dev`, then the game's address with `?operation=hold&at=cairn/stone-choir`, plays the hold at once, at that
 place of the galaxy map (`planet/region`, as `tools/stargrim/conquest-regions.tsv` lists them). `&seed=3` is another
 place for any whole number; with neither, the address picks one at random.
 
