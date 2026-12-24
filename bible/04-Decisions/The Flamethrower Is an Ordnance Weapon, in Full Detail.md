@@ -26,9 +26,13 @@ And of the fire once it was redrawn:
 
 > "like the flame comes out offset to the right"
 
+With the fire down the middle of the barrel, the owner approved it:
+
+> "Much better. We can lock this in"
+
 ## What it settles
 
-- The Flamethrower is an ordnance weapon, as the Gatling is, and is developed now.
+- The Flamethrower is an ordnance weapon, as the Gatling is, and is approved as its private page has it.
 - Ammo packs and drops do nothing for it. The Ordnance Pack does
   ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
 - In the hand it is drawn in the same perspective as every other long gun: Ready Standard v1, every long edge running
