@@ -332,6 +332,36 @@ impl<'sink> Writer<'sink> {
         self.sink.raw("null");
     }
 
+    /// A value `parse` read, whole.
+    pub fn value(&mut self, key: &str, value: &Value) {
+        match value {
+            Value::Null => self.null(key),
+            Value::Bool(flag) => self.flag(key, *flag),
+            Value::Number(number) => self.number(key, *number),
+            Value::Text(text) => self.text(key, text),
+            Value::Array(items) => {
+                self.open(key, "[");
+                for item in items {
+                    self.value("", item);
+                }
+                self.close("]");
+            }
+            Value::Object(pairs) => {
+                self.open(key, "{");
+                for (name, item) in pairs {
+                    self.value(name, item);
+                }
+                self.close("}");
+            }
+        }
+    }
+
+    /// `json`, written before as it is.
+    pub fn copy(&mut self, key: &str, json: &str) {
+        self.lead(key);
+        self.sink.raw(json);
+    }
+
     /// A string as `JSON.stringify` escapes it: quotes, backslashes and control characters.
     fn quoted(&mut self, text: &str) {
         self.sink.raw("\"");

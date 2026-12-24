@@ -21,7 +21,8 @@ code:
 # Starfarers in the Field
 
 What a soldier's traits, drills, bionic limbs and passing effects do on a mission, and what the perks of their gun do
-([[Training, Injuries and Bionics Are Wired In, and Every Trait and Perk Works]]).
+([[Training, Injuries and Bionics Are Wired In, and Every Trait and Perk Works]]). How they come by drills, limbs and
+effects is in [[The Crew Between Missions]].
 
 ## How it works
 

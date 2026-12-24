@@ -178,6 +178,12 @@ function decode(raw: string, commander: string): Roster {
       check(typeof value !== 'number' || Number.isFinite(value));
       return value;
     }) as Roster;
+    // What the debrief fills in, for a crew file from before it.
+    crew.memorial ??= [];
+    for (const person of crew.soldiers) {
+      person.memories ??= [];
+      person.injuries ??= {};
+    }
     validate(crew, commander);
     return crew;
   } catch {

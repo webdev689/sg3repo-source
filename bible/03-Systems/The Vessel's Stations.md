@@ -59,6 +59,7 @@ What the commander can walk up to and use on their vessel's deck
   account ([[Accounts]]). A spare weapon leaves the old one in the armory. A weapon another Starfarer carries is traded
   for the one its new carrier had, so no one is left without. Nothing is paid.
 - A Starfarer on loan keeps the faction's own gear, and a lost weapon is not shown.
+- **Recovery, training, the last mission and the memorial** are here too ([[The Crew Between Missions]]).
 - **The commander's level** shows under the currencies, with the experience toward the next one.
 - **Mastery** ([[Commander Mastery and Levels Grow With Each Mission]]). Under the weapon chosen is how well the
   commander knows its model: its level of ten, the experience toward the next, and what it gives every copy. A full bar
@@ -121,8 +122,7 @@ the commander's currencies stay along the top.
 - The weapon handed over at the console is kept, but a mission does not issue it yet: the room does not read the crew's
   gear.
 - Nothing earns mastery until missions pay, as the intro teaches no gun
-  ([[Commander Mastery and Levels Grow With Each Mission]]). Then the guns the squad carries as the pay arrives learn,
-  until a mission says who went.
+  ([[Commander Mastery and Levels Grow With Each Mission]]).
 - Armor and helmets do not exist in the game yet, and there is one kind of throwable and one of utility, so only weapons
   are chosen.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and

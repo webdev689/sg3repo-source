@@ -35,7 +35,7 @@ game, and every number for it, is in [[Missions Pay as Helldivers 2's Do]].
 | Bought | Credits | On sale in all |
 |---|---|---|
 | A recruit, with their weapon and gear | 100 | 7 berths beside the survivor's |
-| A weapon | 100 | 9 of the foundry's 10, 4 a day: the survivor's own is the tenth |
+| A weapon | 100 | 9 of the foundry's 10, 4 a day: the survivor's own is the tenth. One left behind on a mission can be bought again |
 | An outfit | 75 | 2 |
 | A banner glyph | 50 | 15 |
 | A Frag or a Medpatch | 15 | No limit |
