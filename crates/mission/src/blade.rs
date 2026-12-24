@@ -147,7 +147,6 @@ impl Blade {
 }
 
 impl Run {
-    /// While a pack occupies the back slot, the firearm may dip for Quick but cannot be stowed.
     pub(crate) fn blade_command(&mut self, command: Command) -> bool {
         let cut = match command {
             // The one attack: a quick cut from the sheath, else what the moment calls for.
@@ -190,12 +189,6 @@ impl Run {
     }
 
     fn request_cut(&mut self, cut: Move) {
-        if cut == Move::Draw
-            && (self.profile.boost_pack
-                || self.support.flight.is_some_and(|flight| flight.slot == crate::support::BOOST))
-        {
-            return;
-        }
         if let Some(swing) = self.blade.swing {
             let phase = swing.phase(self.t);
             if swing.cut != Move::Sheathe
