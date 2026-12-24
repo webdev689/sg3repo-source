@@ -45,7 +45,9 @@ Each is the owner's to change.
 |---|---|
 | What a new name or paint costs | Nothing: the owner has named no price |
 | When the vessel can be renamed or painted | At any time in orbit, at the large screen |
-| Aboard the leader's vessel | A Company's members cannot open its screen: the vessel is the leader's |
+| Aboard the leader's vessel | A Company's members cannot open its screen or its console: the vessel is the leader's |
+| Equipping a weapon another Starfarer carries | The two trade weapons, so no one is left without one |
+| What equipping costs | Nothing |
 
 Links: [[The Vessel's Stations]], [[The Hollow Orbit's Parts]], [[The Shared Vessel]], [[Game Design]],
 [[An Item Says What It Does Anywhere, and the Wallet Is the Commander's]]

@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { syncCrew } from './commanderCrew.ts';
+import { crewOwner } from './crewOwner.ts';
+import { gearDesk } from './gearDesk.ts';
+import { marketKey } from './market.ts';
+import { marketDesk } from './marketDesk.ts';
+import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
+import { recruitFile } from './recruitSave.ts';
+
+const now = 20_000 * 86_400_000;
+const owner = crewOwner({
+  ...{ alias: 'Mariner', pledge: 'Jovian', soldierServicePoints: 14 },
+  ...{ intro: { seed: 9, kills: 3 }, haul: { bank: { credits: 900 } } },
+})!;
+
+/** A crew of two, each with the gun they were issued, and a third gun bought. */
+function vessel() {
+  const kept = new Map<string, string>();
+  const open = () => ({
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+  });
+  syncCrew(open, owner, now);
+  const { revision, candidates } = inspectRecruitBoard(open, 'Mariner', 'Jovian', now, owner.survivor);
+  const hire = { kind: 'hire', revision, id: candidates[0]!.id, mode: 'credits' } as const;
+  recruitDesk(open, 'Mariner', 'Jovian', now, hire, owner.survivor);
+  const shop = marketDesk(open, 'Mariner', 'armory', now);
+  const bought = shop.items.find(({ owned }) => !owned)!;
+  marketDesk(open, 'Mariner', 'armory', now, { revision: shop.revision, key: marketKey(bought.item) });
+  const board = () => gearDesk(open, 'Mariner')!;
+  const arm = (person: number, gun: number) =>
+    gearDesk(open, 'Mariner', {
+      revision: board().revision,
+      id: board().crew[person]!.id,
+      gun: board().guns[gun]!.id,
+    })!;
+  return { open, board, arm };
+}
+
+test('the console shows who is aboard, every gun with who carries it, and the stores', () => {
+  const { board } = vessel();
+  const { crew, guns, stores, pledge, berths } = board();
+  assert.deepEqual([crew.length, berths, pledge], [2, 8, 'Jovian']);
+  assert.deepEqual(
+    guns.map(({ carrier }) => carrier),
+    [crew[0]!.id, crew[1]!.id, null],
+  );
+  assert.equal(guns[2]!.weapon!.level, 1);
+  assert.deepEqual(stores, { frags: 0, patches: 0 });
+  assert.equal(
+    gearDesk(() => ({ getItem: () => null, setItem: () => assert.fail('nothing asked') }), 'Rook'),
+    null,
+  );
+});
+
+test('a gun from the armory is carried, the old one goes back to it, and nothing is paid', () => {
+  const { open, board, arm } = vessel();
+  const { credits } = recruitFile(open, 'Mariner').crew!;
+  const [first, second] = board().crew;
+  assert.deepEqual(
+    arm(0, 2).guns.map(({ carrier }) => carrier),
+    [null, second!.id, first!.id],
+  );
+  const after = recruitFile(open, 'Mariner').crew!;
+  assert.equal(after.credits, credits);
+  assert.match(after.guns[2]!.history[0]!, new RegExp(first!.call));
+});
+
+test('a gun another carries is traded for the one its new carrier had, so neither goes without', () => {
+  const { board, arm } = vessel();
+  const [first, second] = board().crew;
+  assert.deepEqual(
+    arm(0, 1).guns.map(({ carrier }) => carrier),
+    [second!.id, first!.id, null],
+  );
+  const { revision } = board();
+  assert.equal(arm(0, 1).revision, revision, 'the gun they carry already changes nothing');
+});
+
+test('an order for a crew that changed since, a stranger or a gun not aboard is refused', () => {
+  const { open, board, arm } = vessel();
+  const { revision, crew, guns } = board();
+  const order = { revision, id: crew[0]!.id, gun: guns[2]!.id };
+  assert.throws(() => gearDesk(open, 'Mariner', { ...order, id: 's1-1' }), /your own Starfarers/);
+  assert.throws(() => gearDesk(open, 'Mariner', { ...order, gun: 'gzz' }), /not in your armory/);
+  arm(1, 2);
+  assert.throws(() => gearDesk(open, 'Mariner', order), /changed/);
+});
