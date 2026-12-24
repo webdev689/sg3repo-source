@@ -4,7 +4,7 @@ import type { OperationsMenu, ShipWindow } from '../platform/operations.ts';
 import { ordnance, ordnanceIcon } from '../platform/ordnance.ts';
 import { painter } from '../platform/portrait/painter.ts';
 import { LEVELS, levelsOf, modules, withLevel } from '../platform/vesselModules.ts';
-import { Hold } from './hold.ts';
+import { Hold, letSlide } from './hold.ts';
 import type { Menus } from './menu.ts';
 import {
   heading,
@@ -287,7 +287,9 @@ export class OperationsDesk {
       }
     });
     view.addEventListener('pointerdown', (event) => {
-      if (event.button === 0 && aimed(event)?.id === 'opBuy') this.holding.add('pointer');
+      if (event.button || aimed(event)?.id !== 'opBuy') return;
+      letSlide(event);
+      this.holding.add('pointer');
     });
     const letGo = () => this.holding.delete('pointer');
     view.addEventListener('pointerup', letGo);

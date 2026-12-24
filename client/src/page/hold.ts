@@ -24,3 +24,10 @@ export class Hold {
     return { share: this.spent ? 0 : share, done: this.spent };
   }
 }
+
+/** Has a finger that slides off the control it pressed leave it, as a mouse does. The browser otherwise keeps a touch
+ *  on what it landed on, and the hold goes on to its end. */
+export function letSlide({ target, pointerId }: PointerEvent): void {
+  const pressed = target as Element;
+  if (pressed.hasPointerCapture(pointerId)) pressed.releasePointerCapture(pointerId);
+}

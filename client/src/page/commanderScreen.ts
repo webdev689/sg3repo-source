@@ -20,7 +20,7 @@ import { vesselName } from '../platform/vesselName.ts';
 import { bannerChoice, fabric, personalBanner } from './commanderBanner.ts';
 import { titleCaption } from './commanderProgress.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
-import { Hold } from './hold.ts';
+import { Hold, letSlide } from './hold.ts';
 import { recordActions, stampMask } from './menuText.ts';
 import { symbol } from './pauseInventory.ts';
 import { plainText } from './starfarerService.ts';
@@ -238,7 +238,10 @@ export class CommanderPanel {
     }
     const remove = panel.querySelector<HTMLButtonElement>('#cmDelete');
     if (remove) {
-      remove.onpointerdown = () => this.holding.add('pointer');
+      remove.onpointerdown = (event) => {
+        letSlide(event);
+        this.holding.add('pointer');
+      };
       remove.onpointerup = remove.onpointerleave = remove.onpointercancel = () => this.holding.delete('pointer');
       remove.oncontextmenu = (event) => event.preventDefault();
       remove.onkeydown = (event) => {
