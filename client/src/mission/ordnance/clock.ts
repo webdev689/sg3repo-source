@@ -36,5 +36,5 @@ export const EVERY: Readonly<Record<number, number>> = { [PIECE.barrage]: 4.5, [
 /** The seconds a shell takes to come down. */
 export const FALL = 1.15;
 
-/** Where the gun run's empty cases have come down since they were last heard. */
-export const cased: V[] = [];
+/** Where empty cases have come down since they were last heard: the gun run's, and a grenade's `whole` one. */
+export const cased: { at: V; whole: boolean }[] = [];

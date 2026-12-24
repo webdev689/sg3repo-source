@@ -1,6 +1,6 @@
 // The strikes a commander calls, as the player sees them, from the beacon in the hand to the last ember. The rules
 // say where each one is and what it did; this turns that into cards, light and marks on the ground, once a frame.
-import { BOMB, BURNS, FALL, FIRES, PASS, PIECE, callClock } from './clock.ts';
+import { BOMB, BURNS, cased, FALL, FIRES, PASS, PIECE, callClock } from './clock.ts';
 import type { MissionEvent, MissionState } from '../../rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
 import type { G } from '../render/g.ts';
@@ -27,9 +27,11 @@ import {
   strafer,
 } from './jet.ts';
 import { add, along, Brush, clamp, exp, hypot, max, min, mix, mul, norm, rng, sin, sub, UP, type V } from './kit.ts';
-import { type Lamp, Lamps } from './lamps.ts';
+import { aglow, type Lamp, Lamps } from './lamps.ts';
+import { Lobs } from './lobs.ts';
 import { type Comfort, FLASH, Moments, WAKE } from './moments.ts';
 import { Scars } from './scars.ts';
+import type { Nozzle } from './stream.ts';
 import { falling, ON_HULL, type Shaft, Sky, type Vessel, vesselOver } from './sky.ts';
 import { arc, lay, marked, shaft, standing } from './warnings.ts';
 
@@ -49,6 +51,8 @@ export interface Scene {
   body: (e: Host) => { y: number; tall: number; high: number; wide: number };
   /** Draws the thrown beacon, as every call's lies. */
   beacon: typeof Arms.beacon;
+  /** The Flamethrower's nozzle in the hands, while it burns. */
+  nozzle?: Nozzle | undefined;
 }
 
 const waiting: OrdnanceEvent[] = [];
@@ -70,6 +74,7 @@ export class Strikes {
   private readonly lamps = new Lamps();
   private readonly sky: Sky;
   readonly moments: Moments;
+  private readonly lobs: Lobs;
   private soil: Scene['soil'] = () => 0;
   private last = -1;
   /** The beam's tail, falling after it is cut. */
@@ -83,6 +88,7 @@ export class Strikes {
     this.brush = new Brush(layer);
     const floor = (x: number, z: number) => this.soil(x, z);
     this.moments = new Moments(this.brush, floor);
+    this.lobs = new Lobs(this.moments.debris);
     this.sky = new Sky(layer, floor);
   }
 
@@ -120,7 +126,27 @@ export class Strikes {
     const vessel = vesselOver(layer.view.eye);
     const alight = burning(run, scene);
     const beam = this.beam(works, vessel, t, dt);
-    const extra = beam ? [...this.jets(scene, works, t), beam] : this.jets(scene, works, t);
+    const extra: Lamp[] = this.jets(scene, works, t);
+    if (beam) extra.push(beam);
+    if (run.fire?.alight) {
+      const { x, y, z, yaw } = run.p;
+      extra.push([x + sin(yaw) * 0.5, y - 0.5, z - Math.cos(yaw) * 0.5, 0.8 * min(1, run.fire.alight)]);
+    }
+    extra.push(...moments.glints(t));
+    const flash = Lobs.flash(run, comfort.steady);
+    if (flash) extra.push(flash);
+    this.lobs.draw(
+      scene.g,
+      run,
+      comfort.steady,
+      (at) => cased.push({ at, whole: true }),
+      () => moments.kick(layer.view.eye, 0.14, t),
+    );
+    const { nozzle } = scene;
+    if (nozzle) {
+      const flutter = comfort.steady ? 1 : 0.9 + 0.1 * sin(t * 37);
+      extra.push([...along(nozzle.at, nozzle.way, 1.7), 1.15 * nozzle.press * flutter]);
+    }
     const rail = this.vesselFire(scene, works, vessel, t);
     this.warnings(scene, works, vessel, t);
 
@@ -134,6 +160,7 @@ export class Strikes {
     this.shimmer(scene, lit, beam, t);
     for (const [i, lamp] of lit.entries()) uniform.set([lamp[0], lamp[1], lamp[2], lamp[3] / 2], i * 4);
     const blasts = [...moments.lamps(t)].sort((a, b) => b[3] - a[3]);
+    aglow.near = [...lit, ...blasts];
     for (const [i, one] of blasts.slice(0, MOST.blasts).entries()) uniform.set(one, STRIKE_AT.blasts + i * 4);
     for (const [i, { at, born }] of moments.scorch.entries()) uniform.set([...at, t - born], STRIKE_AT.scorch + i * 4);
     if (moments.shock) {
@@ -157,7 +184,7 @@ export class Strikes {
       moments.flames.ash(x, soil(x, z), z, kind !== 'skitter', t);
     }
     moments.flames.breathe(run.fire, alight, dt, t);
-    moments.flames.draw(run.fire, alight, t, comfort.steady);
+    moments.flames.draw(run.fire, alight, t, comfort.steady, nozzle);
     moments.draw(t);
     moments.scars.upload();
   }
@@ -178,6 +205,7 @@ export class Strikes {
   }
   private reset(): void {
     this.moments.reset();
+    this.lobs.reset();
     this.lamps.clear();
     this.crumbled.clear();
     this.tail = null;

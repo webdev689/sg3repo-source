@@ -166,7 +166,10 @@ export class StrikeTrack {
       if (event.kind === 'ordnance') happened(event, run).forEach(say);
       else if (event.kind === 'fx' && event.name === 'crack') this.fell(run, say);
     }
-    for (const [x, , z] of cases) say({ voice: 'strike.ring', ...heardAt(run.p, x, z) });
+    for (const { at, whole } of cases) {
+      const place = heardAt(run.p, at[0], at[2]);
+      say(whole ? { voice: 'lob.case', ...place, gap: 0.06 } : { voice: 'strike.ring', ...place });
+    }
   }
 
   /** Something the beam cut through comes down. A blast's own debris is in its sound. */

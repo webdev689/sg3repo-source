@@ -1,5 +1,6 @@
 // What a strike breaks and throws: chips that tumble, land and lie, the smoke they trail, brass from the guns, and the
 // bursts of soil and flesh. Everything here is for the eye alone; the rules own the harm and the crater.
+import type { Craft } from './jet.ts';
 import type { Struck } from './rounds.ts';
 import {
   add,
@@ -9,6 +10,7 @@ import {
   clamp,
   cos,
   exp,
+  heading,
   hypot,
   mul,
   norm,
@@ -39,6 +41,8 @@ interface Chip {
   id: number;
   trail: [number, number, number, number][] | null;
   ring?: ((at: V) => void) | undefined;
+  /** A grenade's case, which is drawn as one and not as a chip. */
+  whole?: boolean | undefined;
 }
 interface Burst {
   at: V;
@@ -54,17 +58,26 @@ interface Puff {
   born: number;
   seed: number;
 }
+/** A thread of smoke behind a grenade, or the dust it knocks up. */
+interface Wisp {
+  at: V;
+  born: number;
+  size: number;
+  dust: boolean;
+  seed: number;
+}
 
 /** How high the ground stands at a place. */
 export type Floor = (x: number, z: number) => number;
 
-const { smoke, soot, vapor, dirt, sand, rock, coal, gold, orange, ember, ruby, blood, white } = TONE;
+const { smoke, soot, vapor, ochre, dirt, sand, rock, coal, gold, orange, ember, ruby, blood, white } = TONE;
 const pick = (at: number, first: V, second: V) => (at < 0.5 ? first : second);
 
 export class Debris {
   private chips: Chip[] = [];
   private bursts: Burst[] = [];
   private puffs: Puff[] = [];
+  private wisps: Wisp[] = [];
   private flares: [V, number, number][] = [];
   private sequence = 0;
   private readonly brush: Brush;
@@ -75,7 +88,7 @@ export class Debris {
     this.floor = floor;
   }
   reset(): void {
-    [this.chips, this.bursts, this.puffs, this.flares] = [[], [], [], []];
+    [this.chips, this.bursts, this.puffs, this.flares, this.wisps] = [[], [], [], [], []];
   }
 
   /** The next seed: every burst and round has one of its own. */
@@ -87,6 +100,38 @@ export class Debris {
   }
   private trim(most: number): void {
     if (this.chips.length > most) this.chips.splice(0, this.chips.length - most);
+  }
+
+  /** What a grenade tears off what it bursts on. The first of it trails smoke. */
+  shatter(at: V, on: Struck, now: number, seed: number): void {
+    const rand = rng(seed);
+    const [first, second, most] =
+      on === 'metal' ? [soot, smoke, 0.5] : on === 'stone' ? [smoke, rock, 0.4] : [dirt, sand, 0.55];
+    for (let j = 0; j < 34; j++) {
+      const a = (j + rand() * 0.66) * 2.39996;
+      const radius = rand() * 0.26;
+      const trail = j < 10;
+      const p = add(at, [cos(a) * radius, rand() * 0.36 + 0.04, sin(a) * radius]);
+      const out = trail ? 3.8 + rand() * 6.7 : (1.26 + rand() * 3.28) * 1.305;
+      const up = trail ? 3.3 + rand() * 5.44 : 1.63 + rand() * 5.33;
+      const tone = rand() < most ? first : second;
+      this.keep({
+        p,
+        v: [out * cos(a), up * sqrt(1.5), out * sin(a)],
+        size: trail ? 0.145 + rand() * 0.13 : (0.037 + rand() * 0.122) * 1.305,
+        tint: mul(tone, 0.67 + rand() * 0.77),
+        born: now,
+        life: 16,
+        spin: (rand() - 0.5) * 27,
+        yaw: rand() * PI * 2,
+        tip: a,
+        ratio: on === 'metal' ? 0.37 : 0.67,
+        kind: 0,
+        id: j + seed,
+        trail: trail ? [] : null,
+      });
+    }
+    this.trim(900);
   }
 
   /** Soil and dust jumping where something heavy landed or a jet passed. */
@@ -207,7 +252,7 @@ export class Debris {
   }
 
   /** An empty case out of a gun. It falls a long way, and `ring` hears where it lands. */
-  brass(p: V, v: V, now: number, ring?: (at: V) => void): void {
+  brass(p: V, v: V, now: number, ring?: (at: V) => void, whole = false): void {
     const id = this.next();
     const r = rng(id * 37);
     this.keep({
@@ -220,14 +265,28 @@ export class Debris {
       yaw: r() * 6,
       tip: r() * 6,
       size: 0.085,
-      ratio: 0.36,
+      ratio: whole ? 0.86 : 0.36,
       kind: 2,
       id,
       trail: null,
       ring,
+      whole,
     });
   }
 
+  /** The grenades' cases, where each has got to. */
+  cases(): Craft[] {
+    return this.chips
+      .filter(({ whole }) => whole)
+      .map(({ p, yaw, tip, bounced }) => {
+        const t = bounced < 2 ? tip : 0;
+        return { at: p, axes: heading([cos(yaw) * cos(t), sin(t), sin(yaw) * cos(t)]) };
+      });
+  }
+  wisp(at: V, now: number, size: number, dust = false): void {
+    this.wisps.push({ at, born: now, size, dust, seed: this.next() % 37 });
+    if (this.wisps.length > 420) this.wisps.shift();
+  }
   /** Powder smoke, left hanging where the gun was. */
   puff(at: V, d: V, now: number): void {
     this.puffs.push({ at, d, born: now, seed: this.next() * 811 + 7 });
@@ -259,6 +318,15 @@ export class Debris {
       this.brush.haze(at, size * 0.4, size * 0.4, white, a, (time * 31) % 29, 1.7, STYLE.fire);
     }
     this.flares = [];
+    // It widens, drifts and is gone within a second.
+    this.wisps = this.wisps.filter((e) => time - e.born < (e.dust ? 0.8 : 1.1));
+    for (const { at, born, size, dust, seed } of this.wisps) {
+      const t = time - born;
+      const [w, life] = [size * (1 + t * (dust ? 5 : 4.2)), dust ? 0.8 : 1.1];
+      const q = add(at, [t * 0.35, t * (dust ? 0.5 : 0.22), t * 0.1]);
+      const alpha = (dust ? 0.5 : 0.42) * (1 - t / life) ** 1.3;
+      this.brush.haze(q, w, w * 0.9, dust ? ochre : vapor, alpha, seed + t * 0.8);
+    }
     this.trails(time);
   }
 
@@ -299,7 +367,7 @@ export class Debris {
         }
         c.p = [x, y, z];
       }
-      if (this.brush.depth(c.p) < 0.08) continue;
+      if (c.whole || this.brush.depth(c.p) < 0.08) continue;
       const size = c.size * clamp((c.life - time + c.born) * (c.life < 16 ? 5 : 0.31));
       const t = c.bounced < 2 ? c.tip : 0;
       const [x, z] = [cos(c.yaw), sin(c.yaw)];
