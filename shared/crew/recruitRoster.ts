@@ -264,10 +264,10 @@ export function refresh(crew: Roster, day: number) {
   return true;
 }
 
-// The portable armory accepts exactly eight frame types and only the
-// pledged foundry. Both free issue and purchases use the same serial issuer.
+// The crew's armory takes every frame of the pledged foundry, its handguns among them, and no other foundry's. Both
+// free issue and purchases use the same serial issuer.
 export function portableFrame(crew: Pick<Roster, 'faction'>, foundry: RecruitFaction, variant: number) {
-  return crew.faction === foundry && Number.isInteger(variant) && variant >= 0 && variant < 8;
+  return crew.faction === foundry && Number.isInteger(variant) && variant >= 0 && variant < 10;
 }
 
 // Project the same standard issue at the counter without allocating a serial or rolling a drop.

@@ -17,15 +17,15 @@ function online(room = 'test-room') {
   const { database } = made.deps;
   const saves = Object.assign(new SavesForTests(), {
     load: ({ account, slot }: Signed) => loadSave(database, account, savedGame(slot), 0),
-    keep: ({ account, slot }: Signed, file: string) =>
-      keepSave(database, account, savedGame(slot), file, made.clock.now),
+    keep: ({ account, slot }: Signed, file: string, first: boolean) =>
+      keepSave(database, account, savedGame(slot), file, made.clock.now, first),
   });
   const { host, clock } = hosted((ticket) => redeem(database, ticket, room, made.clock.now), undefined, saves);
   const ticketFor = async (to = room, token?: string, slot?: number) =>
     (await made.ask('POST', '/v1/ticket', { token: token ?? (await made.guest()), body: { room: to, slot } })).body[
       'ticket'
     ] as string;
-  return { host, clock, ticketFor, guest: made.guest };
+  return { host, clock, ticketFor, guest: made.guest, ask: made.ask };
 }
 
 test('a ticket the accounts gave for this room joins it once', async () => {

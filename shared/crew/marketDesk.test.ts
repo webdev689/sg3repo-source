@@ -130,7 +130,7 @@ test('the Armory rechecks pledge, daily frame, availability and funds at checkou
   for (const slot of [0, 1]) assert.equal(buy('armory', slot, 2 * day).items[slot]!.owned, 1);
   assert.deepEqual(
     saved().guns.map((gun) => gun.type),
-    [6, 7],
+    [6, 7, 8, 9],
   );
   assert.deepEqual(
     saved().market?.weapons.map((entry) => entry.variant),

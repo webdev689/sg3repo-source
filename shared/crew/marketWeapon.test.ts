@@ -31,7 +31,7 @@ function counter() {
   return { view, read, save, order };
 }
 
-test('stock previews match the actual standard copy without minting an ID and do not fabricate handgun XP', () => {
+test('stock previews match the actual standard copy without minting an ID, a handgun among them', () => {
   const { view, read, order } = counter();
   const before = read();
   const sample = view().items[0]!.weapon!;
@@ -44,10 +44,24 @@ test('stock previews match the actual standard copy without minting an ID and do
   const time = 2 * 86400000;
   const desk = view(undefined, time);
   const frame = desk.items.find(({ item }) => item.kind === 'weapon' && item.variant === 8)!;
-  assert.equal(frame.weapon, undefined);
+  assert.deepEqual([frame.weapon!.id, frame.weapon!.level, frame.weapon!.xp], ['', 1, 0]);
   const purchased = view({ key: marketKey(frame.item), revision: desk.revision }, time).items[0]!;
   assert.equal(purchased.owned, 1);
-  assert.equal(purchased.weapon, undefined);
+  assert.deepEqual([purchased.weapon!.source, read().guns.at(-1)!.type], ['owned', 8]);
+});
+
+test('a handgun bought before the armory took them is given to the crew at its next purchase', () => {
+  const { view, read, save, order } = counter();
+  view(order());
+  const crew = read();
+  crew.market!.weapons.push({ foundry: crew.faction!, variant: 9 });
+  save(crew);
+  const { revision, items } = view();
+  assert.equal(read().guns.length, 1, 'reading it changes nothing');
+  view({ key: marketKey(items.find(({ owned }) => !owned)!.item), revision });
+  const after = read();
+  assert.ok(after.guns.some(({ type }) => type === 9));
+  assert.ok(after.market!.weapons.every(({ gun }) => gun));
 });
 
 test('only the linked serial supplies upgrades, level XP and permanent perk order, including when another copy exists', () => {

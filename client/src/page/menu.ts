@@ -36,7 +36,7 @@ import { localCrew, selectedStarfarer } from '../../../shared/crew/starfarer.ts'
 import { titleList } from './commanderProgress.ts';
 import { soloRoster } from '../platform/social.ts';
 import { SocialDesk } from './socialDesk.ts';
-import { type CrewBook, CrewBooks, type CrewReader } from './crewBook.ts';
+import { type CrewBook, CrewBooks, type CrewReader, crewSaid } from './crewBook.ts';
 import { personalBanner } from './commanderBanner.ts';
 import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
@@ -512,9 +512,9 @@ export class Menus implements Panel {
     const lead = context === 'deployment' ? (run.soldier ?? (crew ? selectedStarfarer(crew, run.alias) : null)) : null;
     const command = crew ? commandRecord(crew, run.alias) : null;
     const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
-    const banner = personalBanner(run.alias, grants, kept);
-    const titles = titleList(run.alias, run.earnedTitles, kept);
-    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles);
+    const [banner, titles] = [personalBanner(run.alias, grants, kept), titleList(run.alias, run.earnedTitles, kept)];
+    const said = crewSaid(book.open);
+    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles, said);
     if (!run.anonymous)
       wireCommander(
         this.part('pause'),

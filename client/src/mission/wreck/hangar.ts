@@ -149,8 +149,9 @@ export function hangar(g: G, a: number, b: number, archive: boolean, ramps: Ramp
     for (const s of [-1, 1]) {
       // Lower wall components stay in the unplayable metre outside
       // the navigation bounds. The braces cantilever over the aisle.
-      g.box(17 * s, 0.31, v + d * 0.18, 25.8, 0.62, 0.36, black);
-      g.box(17 * s, 3.23, v + d * 0.18, 25.8, 0.4, 0.36, plate);
+      // Both rails stop a centimetre behind the face of the door's post, which they run into.
+      g.box(17 * s, 0.31, v + d * 0.175, 25.8, 0.62, 0.35, black);
+      g.box(17 * s, 3.23, v + d * 0.175, 25.8, 0.4, 0.35, plate);
       g.box(17 * s, 3.21, v + d * 0.37, 25.8, 0.08, 0.03, archive ? '#357b88' : brass);
       for (let i = 0; i < 6; i++) {
         const x = (5 + i * 4.75) * s;

@@ -77,7 +77,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **The large screen by the hangar is the ship's whole management** ([[The Vessel's Stations]]): three tabs that rename
   and paint the vessel, rank up its ordnance, and upgrade its bays, drives and bridge in three levels each, for Alloy
-  ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
+  ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]). It, the console, the market and the saves
+  were audited on 24 December, and what was found is fixed.
+- **What a commander earns and spends is measured and written down** ([[The Economy]]): the intro pays about 435
+  Credits, and nothing pays after it until missions do, as [[Missions Pay as Helldivers 2's Do]] settles.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -91,9 +94,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **The vessel's console and screen, what is left**
   ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]): missions that issue the weapon a Starfarer was
-  handed at the crew console, commander mastery, the hangar's own vehicles, and the Alloy on missions, which nothing
-  else gives ([[Alloy Is Found Only on Missions, by Hand]], [[What the Vessel Unlocks and Upgrades]]). Each new piece
-  of ordnance takes a row in the rules and one on the screen ([[The Vessel's Stations]]).
+  handed at the crew console, commander mastery, and the hangar's own vehicles
+  ([[What the Vessel Unlocks and Upgrades]]). Each new piece of ordnance takes a row in the rules and one on the screen
+  ([[The Vessel's Stations]]).
+- **What missions pay** ([[Missions Pay as Helldivers 2's Do]]), once missions are in the game: Credits by difficulty,
+  Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change.
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
   and chose airstrikes next, starting with the Artillery Strike

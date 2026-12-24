@@ -86,7 +86,7 @@ export class Shell {
   private wantLock = false;
   /** The player left the campaign to choose another commander: the title opens the commander screen as it shows. */
   private switching = false;
-  private readonly out: ShellOut;
+  readonly out: ShellOut;
   private readonly kit: Kit;
 
   constructor(out: ShellOut, prefs: Prefs, kit: Kit) {
@@ -458,6 +458,7 @@ export class Shell {
             ...played,
             online: !!this.out.account,
             discord: this.commanders.discord,
+            settled: this.out.settled(),
           });
     this.route = menu.kind;
     const actor = menu.kind === 'paused' && menu.context !== 'intro';

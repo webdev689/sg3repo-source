@@ -1,9 +1,12 @@
 // The vessel's large screen as the player works it: its tabs, what is picked in each, the ship shown as it would be,
 // and the button held to buy. What the vessel has is the game's, which says it again as the rules change it.
+import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
+import { localCrew } from '../../../shared/crew/starfarer.ts';
 import type { OperationsMenu, ShipWindow } from '../platform/operations.ts';
 import { ordnance, ordnanceIcon } from '../platform/ordnance.ts';
 import { painter } from '../platform/portrait/painter.ts';
 import { LEVELS, levelsOf, modules, withLevel } from '../platform/vesselModules.ts';
+import { type CrewBook, crewSaid } from './crewBook.ts';
 import { Hold, letSlide } from './hold.ts';
 import type { Menus } from './menu.ts';
 import {
@@ -34,6 +37,7 @@ const WIDEST = 1440;
 
 const HOLD_ON = 'Hold until the bar fills.';
 const UNANSWERED = 'Nothing changed, so try once more.';
+const UNSURE = 'The connection dropped, so this may not be saved.';
 const UNSAVED = 'Leave again to drop your unsaved changes.';
 
 /** What the pad's A and the Enter key work: a row of a list, or the button that buys what it shows. */
@@ -47,17 +51,24 @@ export class OperationsDesk {
   private tried: { readonly vessel: string; readonly livery: number };
   private readonly buying = new Hold(BUY_MS);
   private readonly holding = new Set<'pointer' | 'key' | 'pad'>();
-  /** What was just asked of the game until it answers, and whether what it says now has it. */
+  /** What was just asked of the game until it answers, and whether what it says now has it. Once `late` the player may
+   *  ask again, and an answer is still said. */
   private asked: {
     readonly said: string;
     readonly at: number;
     readonly done: (menu: OperationsMenu) => boolean;
+    readonly late?: true;
   } | null = null;
+  /** Hears the last letters typed of the name. */
+  private typed = (): void => undefined;
   private leaving = false;
   private share = 0;
   private readonly menus: Menus;
   private readonly send: (window: ShipWindow | Omit<ShipWindow, 'canvas'> | null, moved?: Transferable[]) => void;
   private readonly watch: ResizeObserver;
+  /** The commander's crew, whose Credits are what is left of the bank's. */
+  private readonly crew: CrewBook;
+  private readonly unwatch: () => void;
 
   constructor(menus: Menus, menu: OperationsMenu, send: OperationsDesk['send']) {
     [this.menus, this.menu, this.send] = [menus, menu, send];
@@ -72,6 +83,9 @@ export class OperationsDesk {
     menus.panel.innerHTML = operationsFrame(menu, menus.prefs.steady);
     this.wire();
     this.watch = this.openWindow(menus.part<HTMLCanvasElement>('opShip'));
+    this.crew = menus.crewBook({ alias: menu.commander, localCrew: !menu.online });
+    this.unwatch = this.crew.watch(() => this.head());
+    this.crew.ask().catch(() => undefined);
     this.head();
     this.turnTo(VESSEL);
   }
@@ -82,11 +96,12 @@ export class OperationsDesk {
     this.menu = menu;
     this.menus.part('pause').dataset['by'] = workedBy(menu);
     // Another way of working it alone rebuilds nothing: the button that is being pressed has to stay for its click.
-    const { pad, touch } = before;
-    if (JSON.stringify({ ...menu, pad, touch }) === JSON.stringify(before)) return;
-    this.head();
-    this.fill();
-    if (this.asked?.done(menu)) {
+    const { pad, touch, settled } = before;
+    if (JSON.stringify({ ...menu, pad, touch, settled }) !== JSON.stringify(before)) {
+      this.head();
+      this.fill();
+    }
+    if (menu.settled && this.asked?.done(menu)) {
       const { said } = this.asked;
       this.asked = null;
       this.say(said);
@@ -101,6 +116,7 @@ export class OperationsDesk {
 
   /** Leaves the screen; with a name or paint not saved, says so first. */
   back(): void {
+    this.typed();
     if (this.unsaved() && !this.leaving) {
       if (this.tab !== VESSEL) this.turnTo(VESSEL);
       this.leaving = true;
@@ -114,13 +130,13 @@ export class OperationsDesk {
     const { activeElement } = this.menus.page;
     if (padDown && activeElement?.matches(AIMED)) this.holding.add('pad');
     if (!padHeld) this.holding.delete('pad');
-    if (this.asked && now - this.asked.at > ANSWER_MS) {
-      this.asked = null;
+    if (this.asked && this.waits && now - this.asked.at > ANSWER_MS) {
+      this.asked = { ...this.asked, late: true };
       this.fill();
-      this.say(UNANSWERED);
+      this.say(this.asked.done(this.menu) ? UNSURE : UNANSWERED);
     }
     const button = this.menus.panel.querySelector<HTMLElement>('#opBuy');
-    const { share, done } = this.buying.hold(this.holding.size > 0 && !this.asked && !!this.offer()?.ready, now);
+    const { share, done } = this.buying.hold(this.holding.size > 0 && !this.waits && !!this.offer()?.ready, now);
     if (share !== this.share) button?.style.setProperty('--held', String(share));
     if (this.share > 0 && share === 0 && !done) this.say(HOLD_ON);
     this.share = share;
@@ -134,7 +150,13 @@ export class OperationsDesk {
 
   dispose(): void {
     this.watch.disconnect();
+    this.unwatch();
     this.send(null);
+  }
+
+  /** Whether the game has yet to answer, and still may in time. */
+  private get waits(): boolean {
+    return !!this.asked && !this.asked.late;
   }
 
   private unsaved(): boolean {
@@ -188,12 +210,17 @@ export class OperationsDesk {
 
   private head(): void {
     const held = this.menus.page.activeElement?.id === 'opLeave';
-    this.menus.panel.querySelector('header')!.innerHTML = heading(this.menu);
+    const { commander, bank } = this.menu;
+    const { open } = this.crew;
+    const funds = commandFunds(commandRecord(localCrew(open, commander), commander), bank, crewSaid(open));
+    this.menus.panel.querySelector('header')!.innerHTML = heading(this.menu, funds);
     this.menus.click('opLeave', () => this.back());
     if (held) this.menus.part('opLeave').focus();
   }
 
   private turnTo(tab: number): void {
+    this.typed();
+    this.typed = () => undefined;
     this.tab = tab;
     this.leaving = false;
     this.holding.clear();
@@ -213,7 +240,7 @@ export class OperationsDesk {
     if (tab === VESSEL) {
       list.innerHTML = vesselForm;
       const { vessel: name, livery } = this.tried;
-      wireRegistry(
+      this.typed = wireRegistry(
         menus,
         { name, livery },
         (vessel, paint) => {
@@ -233,18 +260,20 @@ export class OperationsDesk {
 
   private save(name: string, livery: number): void {
     this.tried = { vessel: name, livery };
-    if (!this.unsaved() || this.asked) return;
+    if (!this.unsaved() || this.waits) return;
     const has = (menu: OperationsMenu) => menu.name === name && menu.livery === livery;
     this.asked = { said: 'Your vessel is saved.', at: performance.now(), done: has };
     this.menus.choose({ kind: 'commission', name, livery });
   }
 
-  /** Writes the open tab's list and details as they are now, the focus kept on the same control. */
-  private fill(): void {
+  /** Writes the open tab's list and details as they are now, the focus kept on the same control. A press that picks a
+   *  row leaves the `list`, as the row has to stay for its click. */
+  private fill(list = true): void {
     const { menus, menu, picked, tab, tried } = this;
     const held = menus.page.activeElement?.id;
     const inside = menus.part('opView').contains(menus.page.activeElement);
-    if (tab !== VESSEL) menus.part('opList').innerHTML = (tab === MODULES ? moduleList : ordnanceList)(menu, picked);
+    if (list && tab !== VESSEL)
+      menus.part('opList').innerHTML = (tab === MODULES ? moduleList : ordnanceList)(menu, picked);
     if (tab === ORDNANCE) menus.part('opGear').innerHTML = ordnancePicture(this.piece());
     menus.part('opDetail').innerHTML =
       tab === MODULES
@@ -267,7 +296,9 @@ export class OperationsDesk {
     if (JSON.stringify(next) === JSON.stringify(picked)) return;
     this.picked = next;
     this.holding.clear();
-    this.fill();
+    for (const row of this.menus.panel.querySelectorAll('.opRow'))
+      row.setAttribute('aria-pressed', String(row === button));
+    this.fill(false);
     this.tell();
   }
 
@@ -278,6 +309,10 @@ export class OperationsDesk {
         this.turnTo(index);
         menus.part('opTab' + index).focus();
       });
+    // The keycaps follow the player from the pad to the keys, as a press does to the pointer.
+    menus.part('pause').addEventListener('keydown', () => {
+      if (this.menu.pad) menus.choose({ kind: 'pointer', touch: false });
+    });
     const view = menus.part('opView');
     const aimed = (event: Event) => (event.target as Element).closest<HTMLElement>(AIMED);
     // The keys and the pad pick a row as they reach it, and a press as it lands.
@@ -293,7 +328,7 @@ export class OperationsDesk {
         // Safari focuses no button that is pressed.
         this.pick(button);
         menus.page.getElementById(button.id)?.focus({ preventScroll: true });
-      } else if (event.isTrusted && !event.detail && !this.asked && this.offer()?.ready) {
+      } else if (event.isTrusted && !event.detail && !this.waits && this.offer()?.ready) {
         // A screen reader presses a button whole, with no way to hold it. A key's own press never comes this far.
         this.buy(performance.now());
       }

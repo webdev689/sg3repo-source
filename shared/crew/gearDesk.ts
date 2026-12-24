@@ -28,6 +28,8 @@ export interface GearBoard {
   readonly stores: { readonly frags: number; readonly patches: number };
   readonly revision: string;
 }
+/** The lines a gun's history keeps, the newest first: every one it changed hands would fill the crew's file. */
+const HISTORY_MOST = 20;
 const stale = 'The crew’s gear changed. Review it and choose again.';
 
 const aboard = ({ soldiers }: Roster) =>
@@ -72,6 +74,7 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
   const issue = (copy: typeof gun, to: typeof person) => {
     to.weapon = copy.id;
     copy.history.unshift('Assigned to ' + to.name + ' “' + to.call + '”.');
+    copy.history.splice(HISTORY_MOST);
   };
   if (other) {
     other.weapon = '';

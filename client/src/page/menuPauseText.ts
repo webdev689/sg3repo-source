@@ -341,6 +341,7 @@ export function pausedCard(
   record: CommandView['record'] = null,
   banner: NonNullable<CommandView['banner']> = {},
   titles?: CommandView['titles'],
+  crewSaid = true,
 ): string {
   const context = pauseContext(run);
   const first = pauseStart(run);
@@ -352,6 +353,7 @@ export function pausedCard(
     ...(known && titles && { titles }),
     ...(known && run.commanderProgress && { progress: run.commanderProgress }),
     canDress: !!run.canDress,
+    crewSaid,
     record: known && (!run.pledge || !record?.faction || run.pledge === record.faction) ? record : null,
     profile: known
       ? {

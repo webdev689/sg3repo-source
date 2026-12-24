@@ -237,6 +237,7 @@ export async function runGame(
       commanders,
       askAccount: (ask) => desk?.ask(ask),
       rejoin: () => link.rejoin(),
+      settled: () => link.settled,
       arms: (skin) => void Arms.prepare(skin).catch((error: unknown) => platform.fault(error)),
     },
     heardPrefs ?? FIRST_PREFS,

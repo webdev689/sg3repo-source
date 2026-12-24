@@ -13,7 +13,12 @@ export interface OperationsMenu {
   readonly modules: number;
   /** The rank bought of each piece of ordnance, by its id: one still as it was issued is not in it. */
   readonly ordnance: Readonly<Record<string, number>>;
+  readonly commander: string;
+  /** Whether the accounts keep their crew, whose Credits are what is left of the bank's. */
+  readonly online: boolean;
   readonly bank: CommandBank;
+  /** Whether the room has answered for what was last bought or saved: until then it may yet be lost with the link. */
+  readonly settled: boolean;
   readonly touch: boolean;
   readonly pad: boolean;
 }

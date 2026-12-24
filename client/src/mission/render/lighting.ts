@@ -1,13 +1,14 @@
 // The light ChatGPT's wreck and Raum bring to the world's shader, in WGSL: `Wreck.lighting` (wreck/wreck.js),
 // `Raum.lighting` and `Raum.sky` (field/field.in.js), adapted from their GLSL, each spliced where
-// `src/render.js` splices it. They read the shader's own names: `world`, `col`, `mode`, `eye`, `uv`, `dist`, `fog`,
-// `skyTime`, `ray`, `c`, `sun`, and its `hash`, `cloud` and `floor_mod` (GLSL's `mod`, which floors).
+// `src/render.js` splices it. They read the shader's own names: `world`, `toEye`, `col`, `mode`, `eye`, `uv`, `dist`,
+// `fog`, `skyTime`, `ray`, `c`, `sun`, and its `hash`, `cloud` and `floor_mod` (GLSL's `mod`, which floors).
 
 /** The wreck's world-locked light bake, on every inside surface but sprites. */
 export const WRECK_LIGHTING = /* wgsl */ `
  // The original rooms retain their local light coordinates on the longer keel.
  // The conduits have their own work lamps on a twelve metre pitch.
- let drZ=world.z;
+ // A wall between two rooms stands on the line that parts their light, and takes the light of the one it is seen from.
+ let drZ=world.z+toEye.z*.01;
  let drPass=(drZ> -48. && drZ<62.) || (drZ>77. && drZ<189.) ||
             (drZ>204. && drZ<284.) || (drZ>302. && drZ<426.);
  if (drPass && mode!=2) {
@@ -32,9 +33,9 @@ export const WRECK_LIGHTING = /* wgsl */ `
     col=col*mix(light*shadow,vec3f(1.08),emission)+poolTint*nearshade*.13*direct;
     // The grilles leave a shallow wedge of particulate backscatter.
     col+=vec3f(.011,.018,.02)*rake*smoothstep(1.,6.,dist);
- } else if(mode!=2 && world.z<436.2 && world.z> -86.1) {
+ } else if(mode!=2 && drZ<436.2 && drZ> -86.1) {
     let shift=select(select(0.,110.,drZ>=62.),select(220.,select(300.,430.,drZ>=426.),drZ>=284.),drZ>=189.);
-    let d=shift-world.z; let ax=abs(world.x);
+    let d=shift-drZ; let ax=abs(world.x);
     let nave=d>51.995&&d<80.005;
     let archive=d>33. && d<48.;
     let wing=archive || (d>16. && d<31.);

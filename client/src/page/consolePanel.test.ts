@@ -17,7 +17,7 @@ const reference = process.env['STARGRIM_REFERENCE'];
 const now = 20_000 * 86_400_000;
 const data: EnvoyMenu = {
   ...{ index: 3, name: 'Night <Watch>', commander: 'Rook', lines: [], localCrew: true, steady: true },
-  console: { bank: { credits: 400, alloy: 12, plate: [], medkit: [] } as never },
+  console: { bank: { credits: 400, alloy: 12, plate: [], medkit: [] } },
 };
 
 /** Rook's crew: the survivor, and a second weapon and a Frag bought. */
@@ -72,3 +72,27 @@ test('it shows the currencies, who is aboard, who carries what, and the stores',
   assert.match(other, new RegExp(`id="cnEquip" class="evPrimary">Equip ${lead!.call}`));
   assert.match(other, / · Spare<\/small>/);
 });
+
+test('the stores add what missions brought home to what was bought, by grade', { skip: !reference }, () => {
+  const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
+  const { crew, board } = vessel();
+  const bank = { credits: 400, alloy: 12, plate: [], medkit: [3, 2, 0, 1, 0] };
+  const stocked = { ...board, stores: { frags: 1, patches: 2 } };
+  const shown = consoleBoard({ ...data, console: { bank } }, crew, stocked, book, board.crew[0]!.id, '');
+  assert.match(shown, /Medpatch<\/b><strong>× 5/);
+  assert.match(shown, /Medpatch <small[^>]*>Uncommon<\/small><\/b><strong>× 2/);
+  assert.match(shown, /Medpatch <small[^>]*>Rare<\/small><\/b><strong>× 1/, 'the three highest are one, as in a pack');
+});
+
+test(
+  'with no Starfarers aboard the console still shows the currencies, the armory and the stores',
+  { skip: !reference },
+  () => {
+    const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
+    const { crew, board } = vessel();
+    const shown = consoleBoard(data, crew, { ...board, crew: [] }, book, '', board.guns[0]!.id);
+    assert.match(shown, /No Starfarers aboard\. Recruit them in Sol Court\./);
+    assert.match(shown, /Berths <b>0 \/ 8.*[\s\S]*Frag grenade[\s\S]*Medpatch/);
+    assert.doesNotMatch(shown, /undefined|NaN/);
+  },
+);
