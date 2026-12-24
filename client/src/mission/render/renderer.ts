@@ -3,6 +3,8 @@
 // them, then at `end` the sky, every batch's plain faces, tiles and sprites with depth, and last their glows added
 // without depth writes. Uniforms are written once, at `end`, so the last `light` of a frame lights all of it, as the
 // reference's do.
+import { actorDepth, actorSampler } from '../../gpu/actorShadow.ts';
+import { castPipeline, CONTACT_BLEND, shadowLayout } from '../../gpu/missionShadow.ts';
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
@@ -119,10 +121,10 @@ export async function renderer(
       { binding: 1, visibility: SHADER_STAGE.fragment, sampler: {} },
     ],
   });
+  // Group 2 holds what shades the world: the fixed sun over an outdoor study, the moving bodies everywhere else.
   const sunlight = outdoorStudy ? await fieldShadows(device, frameLayout, pictureLayout, VERTEX) : undefined;
-  const layout = device.createPipelineLayout({
-    bindGroupLayouts: [frameLayout, pictureLayout, ...(sunlight ? [sunlight.layout] : [])],
-  });
+  const receivers = sunlight?.layout ?? shadowLayout(device);
+  const layout = device.createPipelineLayout({ bindGroupLayouts: [frameLayout, pictureLayout, receivers] });
   // The sky is drawn with no depth test, as the reference draws it; glow tests depth but never writes it.
   const vertex = (mode: 4 | 6 | Mode): GPUVertexState => {
     if (mode === 4) return { module, entryPoint: 'sky_corner' };
@@ -143,21 +145,39 @@ export async function renderer(
       multisample: { count: SAMPLES },
       depthStencil: {
         format: DEPTH,
-        depthWriteEnabled: mode !== 4 && mode !== 5,
+        depthWriteEnabled: mode !== 4 && mode !== 5 && mode !== 3,
         depthCompare: mode === 4 ? 'always' : 'greater-equal',
       },
     });
-  const [sky, plain, tiled, sprited, glowing, modeled, mipmaps, focus] = await Promise.all([
+  const [sky, plain, tiled, sprited, glowing, modeled, contact, caster, mipmaps, focus] = await Promise.all([
     made(4),
     made(0),
     made(1),
     made(2, outdoorStudy ? FOLIAGE : undefined),
     made(5, ADD),
     made(6),
+    made(3, CONTACT_BLEND),
+    sunlight ? undefined : castPipeline(device, module, frameLayout, pictureLayout, VERTEX),
     mipmapper(device, 'rgba8unorm'),
     focuser(device, format),
   ]);
-  const pipelines: Record<Mode, GPURenderPipeline> = { 0: plain, 1: tiled, 2: sprited, 5: glowing };
+  const pipelines: Record<Exclude<Mode, 7>, GPURenderPipeline> = {
+    0: plain,
+    1: tiled,
+    2: sprited,
+    3: contact,
+    5: glowing,
+  };
+  const shadow = actorDepth(device).createView();
+  const shadeGroup =
+    sunlight?.group ??
+    device.createBindGroup({
+      layout: receivers,
+      entries: [
+        { binding: 0, resource: shadow },
+        { binding: 1, resource: actorSampler(device) },
+      ],
+    });
 
   const uniforms = new Float32Array(FRAME_FLOATS);
   const frameBuffer = device.createBuffer({
@@ -428,10 +448,46 @@ export async function renderer(
       v(batch, a, low, 1, 1);
       v(batch, a, low, 0, 1);
     },
+    cast(c, x, y, z, w, h, uv) {
+      const [l, t, r, d] = uv && uv !== 'fall' ? uv : [0, 0, 1, 1];
+      const mode = uv === 'fall' ? 2 : uv ? 0 : 1;
+      const p: Point = [x, y, z];
+      const batch = group(b.cast, c);
+      v(batch, p, [-w / 2, h, mode], l, t);
+      v(batch, p, [w / 2, h, mode], r, t);
+      v(batch, p, [w / 2, 0, mode], r, d);
+      v(batch, p, [-w / 2, h, mode], l, t);
+      v(batch, p, [w / 2, 0, mode], r, d);
+      v(batch, p, [-w / 2, 0, mode], l, d);
+    },
+    contact(x, y, z, across, depth, opacity = 0.56, sole, rise) {
+      const batch = group(b.contact, sole?.[0] ?? null);
+      const source: Rgb = sole ? [opacity, sole[1], sole[2] - 1] : [opacity, 0, -1];
+      const corner = (u: number, d: number) => {
+        const [s, t] = [2 * u - 1, 2 * d - 1];
+        const px = x + m.R[0] * s * across - m.R[2] * t * depth,
+          pz = z + m.R[2] * s * across + m.R[0] * t * depth;
+        v(batch, [px, y + (rise?.(px, pz) ?? 0), pz], source, u, d);
+      };
+      // As fine as `groundStamp` cuts a mark laid over the same ground.
+      const cut = rise ? Math.max(1, Math.ceil(Math.max(across, depth) * 6)) : 1;
+      for (let j = 0; j < cut; j++)
+        for (let i = 0; i < cut; i++) {
+          const [l, r, t, d] = [i / cut, (i + 1) / cut, j / cut, (j + 1) / cut];
+          corner(l, t);
+          corner(r, t);
+          corner(r, d);
+          corner(l, t);
+          corner(r, d);
+          corner(l, d);
+        }
+    },
     glow: (...shape) => glow(b.glow, m, ...shape),
     end() {
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
-
+      list.push(finish(b, false));
+      const active = !!caster && list.some(({ specs }) => specs.some(({ mode }) => mode === 7));
+      uniforms[AT.hasActors] = Number(active);
       device.queue.writeBuffer(frameBuffer, 0, uniforms);
       if (!depth || !samples || depth.width !== screen.width || depth.height !== screen.height) {
         depth?.destroy();
@@ -448,7 +504,26 @@ export async function renderer(
       const { glass } = g.cam;
       const encoder = device.createCommandEncoder();
       sunlight?.bake(encoder, g.cam, frameGroup, casters, useTex);
-      list.push(finish(b, false));
+      if (active) {
+        const timed = stamps();
+        const light = encoder.beginRenderPass({
+          ...(timed && { timestampWrites: timed }),
+          colorAttachments: [],
+          depthStencilAttachment: { view: shadow, depthLoadOp: 'clear', depthClearValue: 1, depthStoreOp: 'store' },
+        });
+        light.setPipeline(caster);
+        light.setBindGroup(0, frameGroup);
+        for (const { buffer, specs } of list) {
+          if (!buffer || !specs.some(({ mode }) => mode === 7)) continue;
+          light.setVertexBuffer(0, buffer);
+          for (const { mode, tex, len, off } of specs) {
+            if (mode !== 7 || !tex) continue;
+            light.setBindGroup(1, useTex(tex));
+            light.draw(len, 1, off);
+          }
+        }
+        light.end();
+      }
       const timed = stamps();
       const pass = encoder.beginRenderPass({
         ...(timed && { timestampWrites: timed }),
@@ -470,14 +545,14 @@ export async function renderer(
       });
       pass.setBindGroup(0, frameGroup);
       pass.setBindGroup(1, blank);
-      if (sunlight) pass.setBindGroup(2, sunlight.group);
+      pass.setBindGroup(2, shadeGroup);
       pass.setPipeline(sky);
       pass.draw(3);
       for (const glowPass of [false, true]) {
         for (const { buffer, specs } of list) {
           if (buffer) pass.setVertexBuffer(0, buffer);
           for (const { mode, tex, off, len } of specs) {
-            if ((mode === 5) !== glowPass) continue;
+            if (mode === 7 || (mode === 5) !== glowPass) continue;
             if (tex) pass.setBindGroup(1, useTex(tex));
             pass.setPipeline(pipelines[mode]);
             pass.draw(len, 1, off);

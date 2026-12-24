@@ -5,8 +5,11 @@ import { mock, test } from 'node:test';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { ART, type ArtName } from '../../platform/art.ts';
 import { fieldAtlas } from '../crew/fieldAtlas.ts';
+import { lightYaw } from '../field/fronts.ts';
 import type { G, Point } from '../render/g.ts';
-import type { Host } from '../run.ts';
+import type { Host, Run } from '../run.ts';
+import { setFrame, type Frame } from '../scene/frame.ts';
+import { REF_SCREEN } from '../scene/screen.ts';
 import {
   drawSoldier,
   loadSoldiers,
@@ -26,6 +29,7 @@ globalThis.OffscreenCanvas = class {
     putImageData() {},
   });
 } as unknown as typeof OffscreenCanvas;
+setFrame({ run: { craters: [] } as unknown as Run, screen: REF_SCREEN } as Frame);
 
 test('the reveal walks each file into its real post, stops on a footfall and hands control back in idle', () => {
   const posts = [
@@ -169,7 +173,14 @@ test('a guard can turn back to the patrol while the tracer keeps the original fi
   gun.tracer = [0, 1, -43];
   gun.fired = 1;
   gun.heading = Math.PI / 2;
-  const g = { cam: { x: 0, y: 1, z: 0, yaw: 0 }, dirty: () => {}, sprite: () => {}, rod: () => {} } as unknown as G;
+  const g = {
+    cam: { x: 0, y: 1, z: 0, yaw: 0 },
+    dirty: () => {},
+    cast: () => {},
+    contact: () => {},
+    sprite: () => {},
+    rod: () => {},
+  } as unknown as G;
   const rows: number[] = [];
   drawSoldier(g, e, gun, 1.15, 0, true, undefined, undefined, (cell) => {
     rows.push(cell % 8);
@@ -286,4 +297,37 @@ test('a tracer terminates at the actual impact, including a shot blocked by cove
   rifleTrail(g, origin, origin, 0.06, false);
   rifleTrail(g, origin, end, -0.03, false);
   assert.equal(rods.length, 1);
+});
+
+test('the same rifle exposure casts from the light through a complete camera orbit', () => {
+  const { e, gun } = guard();
+  e.x = 2;
+  e.z = -113;
+  e.hurt = 0;
+  gun.facing = Math.PI;
+  gun.fired = 10;
+  const lit: unknown[][] = [];
+  const seen: unknown[] = [];
+  const boots: unknown[][] = [];
+  for (let i = 0; i < 8; i++) {
+    const g = {
+      cam: { x: 0, y: 2, z: -115, yaw: lightYaw + (i * Math.PI) / 4 },
+      dirty() {},
+      cast: (...args: unknown[]) => lit.push(args),
+      contact: (...args: unknown[]) => boots.push(args),
+      sprite: (page: unknown) => seen.push(page),
+      glow() {},
+      rod() {},
+    } as unknown as G;
+    drawSoldier(g, e, gun, 10.08, 0.018, true, undefined, undefined, () => [52, 22]);
+  }
+  assert.equal(new Set(seen).size, 8);
+  assert.equal(lit.length, 8);
+  // The light sees what an eye along its rays does, whichever way the camera turns.
+  for (const [page, x, , z, , , uv] of lit)
+    assert.deepEqual([page === seen[0], x, z, uv], [true, 2, -113, [0, 0, 1, 1]]);
+  for (const [i, [x, y, z, , , , sole]] of boots.entries()) {
+    assert.deepEqual([x, y, z], [2, 0.018, -113]);
+    assert.deepEqual(sole, [seen[i], 48, 72]);
+  }
 });

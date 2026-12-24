@@ -2,8 +2,7 @@
 // and deposits are already in the cell. The same 60 native pixels as the standing Dorset equal 1.85 m.
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
-import { lying } from '../scene/level.ts';
-import { groundStamp } from '../scene/effects.ts';
+import { lying, rising } from '../scene/level.ts';
 import { bloodCel } from './blood.ts';
 import { interrupt } from './aftermathFinish.ts';
 import { dressed } from './aftermathLook.ts';
@@ -82,20 +81,6 @@ function cell(g: G, shown: NonNullable<FallSet['shown']>, e: Host, dir: number, 
   );
 }
 
-let shade: OffscreenCanvas | undefined;
-function shadow(): OffscreenCanvas {
-  if (shade) return shade;
-  const stamp = new OffscreenCanvas(48, 24);
-  const brush = stamp.getContext('2d')!;
-  brush.fillStyle = '#0c1017';
-  for (let y = 0; y < 24; y++)
-    for (let x = 0; x < 48; x++) {
-      const d = ((x - 23.5) / 24) ** 2 + ((y - 11.5) / 12) ** 2;
-      if (d < 1 && ((x * 47 + y * 31 + x * y * 5) % 17) / 17 > d * 0.97) brush.fillRect(x, y, 1, 1);
-    }
-  return (shade = stamp);
-}
-
 /** A single pose sample per frame, independent of client render rate and player position; the shot's spray
  * and any limb it takes off with it where `blood` is shown. */
 export function drawAftermath(g: G, e: Host, y: number, dir: number, blood: boolean) {
@@ -104,8 +89,10 @@ export function drawAftermath(g: G, e: Host, y: number, dir: number, blood: bool
   const cx = e.x + drift * scale * Math.cos(g.cam.yaw);
   const cz = e.z + drift * scale * Math.sin(g.cam.yaw);
   const w = e.fall === 'gib' ? 0.32 : 0.35 + Math.min(1, e.age * 1.45) * 0.32;
-  groundStamp(shadow(), cx, 0.018, cz, 2 * w, 1.36 * w, 0, true);
-  g.sprite(ink, e.x, y + 0.018 - 32 * scale, e.z, 256 * scale, 128 * scale, lying(e.x, e.z));
+  const bottom = y + 0.018 - 32 * scale;
+  g.contact(cx, 0.018, cz, w, w * 0.68, 0.68, undefined, rising(cx, cz, w));
+  g.cast(ink, e.x, bottom, e.z, 256 * scale, 128 * scale, 'fall');
+  g.sprite(ink, e.x, bottom, e.z, 256 * scale, 128 * scale, lying(e.x, e.z));
 }
 
 /** Each drop continues from its world-space release point even if the shooter turns. The

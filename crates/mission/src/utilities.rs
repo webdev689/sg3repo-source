@@ -52,7 +52,7 @@ impl Run {
             && self.player.hp > 0.
             && !self.rescuing()
             && !self.player.motion.climbing()
-            && !self.blade.active()
+            && !self.blade.moving()
             && !matches!(self.action, Action::Throw | Action::Frag)
     }
 

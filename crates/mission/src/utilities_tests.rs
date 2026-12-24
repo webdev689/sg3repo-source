@@ -253,3 +253,36 @@ fn a_patch_is_put_away_unspent_when_the_soldier_throws() {
     assert_eq!(run.patch, None);
     assert_eq!(run.profile.haul.field.medkit[0], 1);
 }
+
+#[test]
+fn a_drawn_blade_heals_as_a_gun_does_and_a_strike_puts_the_patch_away_unspent() {
+    let held = crate::events::Held::default();
+    let mut run = field(Gun::Dorset);
+    run.profile.haul.field.medkit = [2, 0, 0, 0, 0];
+    run.player.hp = 50.;
+    run.command(Command::Blade);
+    run.command(Command::Utility);
+    assert_eq!(run.patch, None, "both hands draw the blade");
+    for _ in 0..60 {
+        run.step_by(DT, &held);
+    }
+    run.command(Command::Utility);
+    assert!(run.patch.is_some());
+    while run.patch.is_some_and(|patch| !patch.healed) {
+        run.step_by(DT, &crate::events::Held { fire: true, ..held });
+        assert!(!run.blade.striking(), "the patch holds the hands: no strike");
+    }
+    assert_eq!(run.profile.haul.field.medkit[0], 1);
+    while run.patch.is_some() {
+        run.step_by(DT, &held);
+    }
+    assert!(run.blade.active(), "the blade comes back up");
+    run.player.hp = 50.;
+    run.command(Command::Utility);
+    assert!(run.patch.is_some());
+    run.command(Command::Quick);
+    run.step_by(DT, &held);
+    assert!(run.blade.striking());
+    assert_eq!(run.patch, None);
+    assert_eq!(run.profile.haul.field.medkit[0], 1);
+}

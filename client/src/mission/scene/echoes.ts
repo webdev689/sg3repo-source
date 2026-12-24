@@ -24,6 +24,7 @@ export function echoes(g: G, run: Run, steady: boolean) {
     age = steady ? 0 : t,
   ) => {
     const frame = Hostiles.frame(kind, pose, age, 1, dir);
+    g.cast(frame, x, y - h * Hostiles.foot[kind], v, h * Hostiles.aspect[kind], h);
     g.sprite(frame, x, y - h * Hostiles.foot[kind], v, h * Hostiles.aspect[kind], h);
   };
   if (Math.abs(g.cam.z - 384) < 17) patient(g, steady ? 0 : t);

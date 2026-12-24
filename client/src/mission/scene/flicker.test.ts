@@ -64,6 +64,7 @@ function scene() {
   const facets: Parameters<G['tri']>[] = [];
   const sprites: Parameters<G['sprite']>[] = [];
   const shadows: Parameters<G['tile']>[] = [];
+  const casts: Parameters<G['cast']>[] = [];
   const unexpected = () => assert.fail('The Flicker should only submit world geometry');
   const g: G = {
     cam: { x: 8.6, y: 4.03, z: 149.3, yaw: 0, pitch: 0 },
@@ -75,6 +76,8 @@ function scene() {
     sprite: (...args) => sprites.push(args),
     tile: (...args) => shadows.push(args),
     dirty: () => {},
+    cast: (...args) => casts.push(args),
+    contact: unexpected,
     begin: unexpected,
     end: unexpected,
     model: unexpected,
@@ -99,7 +102,7 @@ function scene() {
       },
     );
   }
-  return { e, g, draw, poses, quads, lights, glows, rods, facets, sprites, shadows };
+  return { e, g, draw, poses, quads, lights, glows, rods, facets, sprites, shadows, casts };
 }
 
 function near(actual: Point, expected: Point) {
@@ -123,13 +126,18 @@ test('waiting uphill never spends the crown turn that opens the demonstration', 
 
 test('the glass demonstration spans the wounded rig and the exact clipped endpoint, even across camera turns', () => {
   for (let turn = 0; turn < 8; turn++) {
-    const { draw, g, poses, sprites, shadows, quads, facets, lights } = scene();
+    const { draw, g, poses, sprites, shadows, casts, quads, facets, lights } = scene();
     const yaw = (g.cam.yaw = (turn * Math.PI) / 4);
     g.cam.x = 11 - 6 * Math.sin(yaw);
     g.cam.z = 143 + 6 * Math.cos(yaw);
     draw();
     assert.deepEqual(poses, [[42, 'fire', 5 / 41, (turn + 6) % 8]]);
     assert.deepEqual(sprites, [[scarred, 11.04, floor - 24 * unit, 143, 160 * unit, 112 * unit, undefined]]);
+    // The light sees the clean body where the wounded one is drawn.
+    assert.deepEqual(
+      casts.map(([, ...at]) => at),
+      sprites.map((row) => row.slice(1, 6)),
+    );
     const patch = shadows[0]!;
     near(middle(patch[1], patch[3]), [11.04, floor + 0.018, 143]);
     const cores = quads.filter((q) => q[4] === '#fffbcf');
