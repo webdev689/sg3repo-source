@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aimedPort, aperture } from './sightFlash.ts';
+import { barrels, sills } from './barrels.ts';
+import { cel } from './muzzleFlash.ts';
+import { aimedPort, aperture, lower } from './sightFlash.ts';
 import { firing, firearmPort } from './firearmMotion.ts';
 import type { Firearm } from './firearmAtlas.ts';
 
@@ -49,8 +51,9 @@ test('Longwatch lifts the post and bore together on the original shot clock, wit
     [96, 57],
     [96, 57],
   ];
-  // Its scope hides the barrel, so a shot comes up from under the glass.
-  const below = [96, 104];
+  // Its optics hide the barrel, so a shot comes up from under the glass, which kicks with the post but for the scope's.
+  const under = (sight: number, [x, y]: readonly number[]) =>
+    sight === 3 ? [96, 104] : [x, sight ? y! - 58 + sills.Longwatch![sight - 1]! : y];
   for (const [variant, interval] of [
     [4, 1],
     [5, 0.625],
@@ -80,13 +83,13 @@ test('Longwatch lifts the post and bore together on the original shot clock, wit
         const state = { gun: 'Dorset', action: 'fire', armory: { ...kit, shot: time / 1000 }, aim: 1 };
         const aimed = firing(state, view);
         assert.equal(aimed.tick, tick);
-        assert.deepEqual(firearmPort(aimed, view), sight === 3 ? below : (stroke[tick] ?? [96, 58]));
+        assert.deepEqual(firearmPort(aimed, view), under(sight, stroke[tick] ?? [96, 58]));
         if (tick === 2) assert.deepEqual(firearmPort(firing({ ...state, aim: 0 }, view), view), [110, 59]);
         time += duration;
       }
       const seated = firing({ gun: 'Dorset', action: 'idle', armory: { ...kit, shot: time / 1000 }, aim: 1 }, view);
       assert.equal(seated.moving, false);
-      assert.deepEqual(firearmPort(seated, view), sight === 3 ? below : [96, 58]);
+      assert.deepEqual(firearmPort(seated, view), under(sight, [96, 58]));
     }
   }
 });
@@ -132,6 +135,36 @@ test('a raised sight and its moving post register the actual tracer in normal an
     assert.deepEqual(firearmPort(firing({ ...state, action: 'idle', armory: { ...armory, shot: 2 } }, v), v), [96, 60]);
   }
   assert.deepEqual(aimedPort('Solstice', 3, 2, 59), [96, 59]);
-  assert.deepEqual(aimedPort('Solstice', 1, 2, 59), [97, 56]);
+  assert.deepEqual(aimedPort('Solstice', 1, 2, 59), [97, 66]);
   assert.deepEqual(aimedPort('Thresher', 0, 3, 59), [95, 56]);
+});
+
+test('an optic that hides the barrel shows no shot on its reticle, only what rises from under the glass', () => {
+  for (const [weapon, rows] of Object.entries(sills)) {
+    const [, , bore] = barrels[weapon]!;
+    assert.deepEqual(aimedPort(weapon, 0, -1, bore), [96, bore], `${weapon}'s open sights look along the barrel`);
+    for (const [i, row] of rows.entries()) {
+      assert.deepEqual(aimedPort(weapon, i + 1, -1, bore), [96, row], weapon);
+      assert.ok(row - 54 >= 10, `${weapon}'s flash burns clear of the line of sight`);
+    }
+  }
+});
+
+test('smoke in an optic’s glass rises from lower down, behind the frame, and leaves the dot and the gun', () => {
+  const at = (x: number, y: number) => (y * cel.width + x) * 4;
+  const read = (p: Uint8ClampedArray, x: number, y: number) => [...p.subarray(at(x, y), at(x, y) + 4)];
+  const rest = new Uint8ClampedArray(cel.width * cel.height * 4);
+  const smoke = [0xaf, 0xae, 0xad, 255];
+  rest.set(dot, at(96, 54));
+  for (let x = 80; x < 112; x++) rest.set([9, 9, 18, 255], at(x, 64));
+  const aim = rest.slice();
+  aim.set(smoke, at(94, 52));
+  aim.set(smoke, at(97, 54));
+  aim.set(smoke, at(20, 64));
+  lower(aim, rest, [0, 0], 10);
+  assert.deepEqual(read(aim, 94, 52), [0, 0, 0, 0]);
+  assert.deepEqual(read(aim, 94, 62), smoke);
+  assert.deepEqual(read(aim, 97, 54), [0, 0, 0, 0]);
+  assert.deepEqual(read(aim, 97, 64), [9, 9, 18, 255]);
+  assert.deepEqual(read(aim, 96, 54), dot);
 });

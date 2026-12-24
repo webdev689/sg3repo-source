@@ -57,8 +57,7 @@ export function envoyStage(data: EnvoyMenu) {
  <button id="evExit" type="button">${back} Leave</button><div id="evNotice" role="status"></div>`;
 }
 
-export function recruitmentLabel(data: EnvoyMenu, board: RecruitBoard) {
-  if (!data.localCrew) return 'Visiting commander';
+export function recruitmentLabel(board: RecruitBoard) {
   if (!board.pledge) return 'Inspection only';
   return board.pledge === board.faction ? tick + ' Your recruiting hall' : board.pledge + ' visitor';
 }
@@ -91,8 +90,7 @@ function detail(person: RecruitCandidate) {
  </section>`;
 }
 
-function actions(board: RecruitBoard, person: RecruitCandidate, local: boolean) {
-  if (!local) return '<p class="evWarning">Recruiting needs a local crew record.</p>';
+function actions(board: RecruitBoard, person: RecruitCandidate) {
   if (board.pledge === null) return '<p class="evWarning">This crew has no foundry on file.</p>';
   if (board.pledge !== board.faction)
     return `<p class="evWarning">Visit ${districts[factions.indexOf(board.pledge)]!.name} to recruit ${board.pledge} Starfarers.</p>`;
@@ -105,7 +103,7 @@ function actions(board: RecruitBoard, person: RecruitCandidate, local: boolean) 
  ${reason ? `<p class="evWarning">${reason}</p>` : ''}
  <button type="button" class="evPrimary" id="evHire" aria-haspopup="dialog" ${reason ? 'disabled' : ''}>${plus} Recruit <span>${free || coin + person.price}</span></button>`;
 }
-export function applicants(data: EnvoyMenu, board: RecruitBoard, active: number) {
+export function applicants(board: RecruitBoard, active: number) {
   const person = board.candidates[active];
   const seats = Array.from(
     { length: board.berths },
@@ -115,11 +113,10 @@ export function applicants(data: EnvoyMenu, board: RecruitBoard, active: number)
   const berth = member
     ? `<button type="button" id="evMember" aria-label="View ${text(member.call)}’s Starfarer ID" aria-haspopup="dialog">${idIcon} ${text(member.call)}</button>`
     : `<div aria-hidden="true">${seats}</div>`;
-  const manifest =
-    data.localCrew && board.pledge
-      ? `<div class="evManifest"><span>Berths</span>${berth}<b>${board.active} / ${board.berths}</b>
+  const manifest = board.pledge
+    ? `<div class="evManifest"><span>Berths</span>${berth}<b>${board.active} / ${board.berths}</b>
  <span class="evFunds">${coin}<b>${board.credits.toLocaleString('en-US')}</b> Credits</span></div>`
-      : '';
+    : '';
   const tiles = board.candidates
     .map((candidate, index) => tile(candidate, index, index === active, board.pinned === candidate.id))
     .join('');
@@ -128,7 +125,7 @@ export function applicants(data: EnvoyMenu, board: RecruitBoard, active: number)
  <div class="evRail"><h3>New recruits</h3><i></i><div title="At midnight UTC the two longest-waiting unpinned applicants leave and new recruits fill every opening.">${clock} Refresh <time></time></div></div>
  <div class="evStrip" role="group" aria-label="Applicants">${tiles}</div></section>
  ${person ? detail(person) : '<p>No applications available.</p>'}
- <div class="evActions">${person ? actions(board, person, data.localCrew) : ''}</div>
+ <div class="evActions">${person ? actions(board, person) : ''}</div>
  ${person ? identityCard(person) : ''}`;
 }
 

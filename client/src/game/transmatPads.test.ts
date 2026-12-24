@@ -108,7 +108,7 @@ test('with no landing site a pad says where to set one, and leaves every press t
   assert.deepEqual(step(press), [press]);
   assert.deepEqual(asked, []);
   assert.ok(prompt().includes('TRANSMAT PAD'));
-  assert.equal(pads.plate.detail, 'SET A LANDING SITE ON THE MAP');
+  assert.equal(pads.plate.detail, 'NO DESTINATION');
   assert.equal(pads.plate.action, '');
 });
 

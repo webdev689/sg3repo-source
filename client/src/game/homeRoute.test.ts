@@ -25,7 +25,8 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
   let landed = 0;
   let debriefs = 0,
     pauses = 0;
-  let locks = 0;
+  let locks = 0,
+    handed = 0;
   const view = { width: 960, height: 540, ratio: 1 };
   const platform = {
     lock() {},
@@ -69,6 +70,9 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     release() {},
     takeLock() {
       locks++;
+    },
+    handBack(walks: boolean) {
+      if (walks) handed++;
     },
     debrief() {
       debriefs++;
@@ -151,6 +155,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     draw,
     landed: () => landed,
     locks: () => locks,
+    handed: () => handed,
     completed: () => debriefs,
     drawn: () => frames.length,
     revisit: () => home.enter(shell),
@@ -688,7 +693,7 @@ test('in the court a mouse press asks for the pointer, as in play, so the look f
 });
 
 test('location changes are announced once and marking a stop does not move the commander or start a transfer', async () => {
-  const { home, shell, advance, ready, announcements, draw, free } = fixture('orbit');
+  const { home, shell, advance, ready, announcements, draw, free, handed } = fixture('orbit');
   ready();
   await Promise.resolve();
   advance(1.5);
@@ -701,7 +706,9 @@ test('location changes are announced once and marking a stop does not move the c
   assert.equal(announcements.length, count);
   home.step(shell, 0.1, [key('s'), key('s')]);
   assert.match(announcements.at(-1)!, /Armory/);
+  assert.equal(handed(), 0, 'the directory is still open');
   home.step(shell, 0.1, [key('Enter')]);
+  assert.equal(handed(), 1, 'the pointer is the walk’s again as it shuts');
   assert.match(announcements.at(-1)!, /Tracking Armory/);
   assert.equal(draw().city?.target, 8);
   assert.equal(draw().use, false);

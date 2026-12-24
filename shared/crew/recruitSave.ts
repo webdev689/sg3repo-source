@@ -110,6 +110,7 @@ function validate(crew: Roster, commander: string) {
       !invalidCount(crew.offers, 3) &&
       !invalidCount(crew.replacements),
   );
+  check(crew.banked === undefined || !invalidCount(crew.banked));
   check(crew.gunSerial === undefined || !invalidCount(crew.gunSerial, serialLimit));
   check(crew.recruitDay === undefined || !invalidCount(crew.recruitDay, 100000000));
   check(

@@ -93,7 +93,7 @@ export class TransmatPads {
     const landing = this.landing();
     const { state } = this.trip;
     const [detail, action] = !landing
-      ? ['SET A LANDING SITE ON THE MAP', '']
+      ? ['NO DESTINATION', '']
       : state === 'ready'
         ? [`${landing.site}, ${landing.world}`.toUpperCase(), 'GO']
         : state === 'failed'

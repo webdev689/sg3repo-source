@@ -11,6 +11,7 @@ export interface EnvoyMenu {
   readonly survivor?: OpeningService;
   readonly name: string;
   readonly lines: readonly string[];
+  /** Whether this browser keeps the crew, as for one who plays alone; else the accounts do. */
   readonly localCrew: boolean;
   readonly steady: boolean;
   readonly largeCaptions?: boolean;

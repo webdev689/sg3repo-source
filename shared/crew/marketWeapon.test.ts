@@ -4,14 +4,15 @@ import { marketKey } from './market.ts';
 import { marketDesk, type MarketOrder } from './marketDesk.ts';
 import { marketStats } from './marketWeapon.ts';
 import { recruitDesk } from './recruitDesk.ts';
-import type { Roster } from './recruitRoster.ts';
+import { newRoster, type Roster } from './recruitRoster.ts';
 import { crewKeys } from './starfarer.ts';
 
 function counter() {
   const owner = 'Heron',
     maker = 'Crimson';
-  const records = new Map<string, string>();
-  const key = crewKeys(owner).primary;
+  const { primary: key, legacy } = crewKeys(owner);
+  // A new crew has no Credits: this one has earned some to spend.
+  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits: 400 })]]);
   const open = () => ({
     getItem: (name: string) => records.get(name) ?? null,
     setItem: (name: string, value: string) => {

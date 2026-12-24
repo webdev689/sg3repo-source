@@ -147,7 +147,7 @@ class ArmoryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "hands"):
                 fit(hands)
 
-    def test_barrage_the_crimson_flashes_and_the_scopes_are_drawn_by_the_pinned_bakers(self):
+    def test_barrage_the_crimson_flashes_the_scopes_and_the_handle_are_drawn_by_the_pinned_bakers(self):
         def bake(folder, pins, *commands):
             self.assertEqual(pins, derive_armory.PINS)
             for script, before, after in commands:
@@ -156,7 +156,30 @@ class ArmoryTest(unittest.TestCase):
                 after.write_bytes(before.read_bytes() + script.stem.encode())
 
         with patch.object(derive_armory.render_env, "run", side_effect=bake):
-            self.assertEqual(derive_armory.redraw(b"atlas "), b"atlas bake_barragebake_crimsonbake_scopes")
+            self.assertEqual(derive_armory.redraw(b"atlas "),
+                             b"atlas bake_barragebake_crimsonbake_scopesbake_handle")
+
+    @unittest.skipUnless(find_spec("numpy") and find_spec("PIL"), "the baker's own environment has them")
+    def test_barrages_handle_lies_level_and_the_rest_of_the_cel_stays(self):
+        import numpy as np
+        if __package__:
+            from . import bake_handle as baker
+        else:
+            import bake_handle as baker
+        art = np.zeros((108, 192, 4), np.uint8)
+        gun, slope, flat = (90, 90, 90, 255), (20, 20, 20, 255), (30, 30, 30, 255)
+        x, y = baker.POST
+        art[y + 4:y + 9, x + 1:x + 4] = art[y + 10:] = gun  # the post, and the gun under it
+        for u in range(2, 18):
+            art[y + (u - 2) // 4:y + 4 + (u - 2) // 4, x + u] = slope
+        grip = np.full((4, 18, 4), flat, np.uint8)
+        out = baker.level(art, grip, x, y, baker.DEEP)
+        self.assertFalse((out == slope).all(2).any())
+        rows, _ = np.nonzero((out == flat).all(2))
+        self.assertEqual((rows.min(), rows.max()), (y, y + 3))
+        kept = (art == gun).all(2)
+        kept[y:y + 4] = False
+        self.assertTrue((out[kept] == gun).all())
 
     @unittest.skipUnless(find_spec("numpy") and find_spec("PIL"), "the baker's own environment has them")
     def test_barrages_hand_keeps_its_grip_and_stays_low(self):

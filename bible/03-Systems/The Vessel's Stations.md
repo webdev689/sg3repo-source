@@ -33,8 +33,8 @@ What the commander can walk up to and use on their vessel's deck
 
 ## The transmat pads
 
-- Standing on any of the four is enough, whichever way the commander looks. With no landing site set, the prompt says to
-  set one on the galaxy map, and the compass points at the table. Once one is set it points at the nearest pad, and E,
+- Standing on any of the four is enough, whichever way the commander looks. With no landing site set, the prompt says
+  so, and the compass points at the galaxy table. Once one is set the compass points at the nearest pad, and E,
   controller A or a tap on the prompt goes down.
 - What a mission is played with loads as the first site is set, so a player who never goes on one does without it. Where
   it does not load, the pad says so and offers to try again.

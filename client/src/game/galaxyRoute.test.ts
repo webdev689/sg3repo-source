@@ -107,9 +107,14 @@ test('use at the table borrows the lens, releases input, and returns the same un
   frame(key('w'), key('p'), key('n'));
   assert.deepEqual(shell.take(), {});
   assert(!shell.paused);
+  asked.length = 0;
   frame(key('b'));
+  assert.deepEqual(asked, ['lock true'], 'the pointer is the deck’s again as the map shuts');
+  frame({ kind: 'lock', held: true });
   wait();
   assert(!route.active);
+  assert(shell.locked);
+  assert.deepEqual(asked, ['lock true'], 'and the way out keeps it');
   assert.deepEqual(shell.run, before);
   assert(!asked.includes('land'));
 });

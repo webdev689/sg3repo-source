@@ -246,7 +246,7 @@ export class HomeRoute {
       if (choice.kind === 'resume') {
         // Consume the menu's closing press, including held pad buttons and touch releases.
         this.input.reset(shell.touchMode, this.platform.pad);
-        return;
+        return shell.handBack(true);
       }
     }
     const skipPressed = choices.some((choice) => choice.kind === 'skip');
@@ -385,7 +385,8 @@ export class HomeRoute {
       },
     );
     if (atDesk) this.input.reset(frame.touch, this.platform.pad);
-    if (frame.city && frame.city.cursor >= 0 && (this.frame?.city?.cursor ?? -1) < 0) {
+    const [listed, lists] = [this.frame, frame].map((shown) => (shown?.city?.cursor ?? -1) >= 0);
+    if (lists && !listed) {
       shell.release();
       this.platform.lock(false);
     }
@@ -393,17 +394,17 @@ export class HomeRoute {
       const text = directoryAnnouncement(frame.city, this.frame?.city);
       if (text) this.platform.menus({ kind: 'announce', text });
     }
-    if (frame.lock && !openPause && !closing) shell.takeLock();
+    const shut = listed && !lists;
+    if (shut || openPause || closing) [shell.touchMode, shell.padMode] = [frame.touch, !!frame.padMode];
     if (openPause || closing) {
-      shell.touchMode = frame.touch;
-      shell.padMode = !!frame.padMode;
       if (openPause) {
         this.blocked = true;
         shell.togglePause(undefined, courtRoster(frame.alias, this.scene.presence));
         return;
       }
       this.travel('up', frame.touch);
-    }
+    } else if (frame.lock) shell.takeLock();
+    else if (shut || exit) shell.handBack(true);
     if (this.time >= HOME_TIMING.skip && !this.hideSkip) {
       this.hideSkip = true;
       this.platform.menus({ kind: 'skip', label: null });
@@ -426,6 +427,7 @@ export class HomeRoute {
           meet: (index, name, lines, market) => {
             if (this.envoy) return;
             this.envoy = true;
+            [shell.touchMode, shell.padMode] = [frame.touch, !!frame.padMode];
             shell.release();
             this.platform.lock(false);
             this.input.reset(frame.touch, this.platform.pad);
@@ -496,8 +498,7 @@ export class HomeRoute {
           (event.kind === 'key' && event.down && !event.repeat) ||
           (event.kind === 'pointer' && event.phase === 'down')
         ) {
-          shell.touchMode = event.kind === 'pointer' && event.type === 'touch';
-          shell.padMode = false;
+          [shell.touchMode, shell.padMode] = [event.kind === 'pointer' && event.type === 'touch', false];
         }
         return false;
       }
@@ -538,12 +539,11 @@ export class HomeRoute {
       vesselAccess(run) === 'command'
         ? { key: this.deckHold.binding(shell.touchMode, shell.padMode), progress: this.deckHold.progress }
         : null;
-    const player = { ...run.p, ...shell.facing() };
     vesselHud(
       ctx,
       screen,
       signal,
-      { p: player, profile: aboard ?? run.profile, age: run.age },
+      { p: { ...run.p, ...shell.facing() }, profile: aboard ?? run.profile, age: run.age },
       this.deckMode(shell),
       hold,
       this.platform.view,

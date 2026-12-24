@@ -1,5 +1,5 @@
-// Local Sol Court only. Hosted commanders can inspect an envoy's applicants
-// without touching this browser's crew or converting a preview into a grant.
+// The recruiting halls of Sol Court, run where the crew is kept (`crewOrder.ts`). Looking at a hall's applicants never
+// writes the crew or turns a preview into a grant.
 import { factions } from './portrait.ts';
 import { roll } from './recruitIdentity.ts';
 import {
@@ -90,11 +90,6 @@ function board(crew: Roster, faction: RecruitFaction, day: number, service?: Ope
     resetsAt,
     revision,
   };
-}
-
-export function browseRecruitBoard(commander: string, faction: RecruitFaction, now = Date.now()): RecruitBoard {
-  const day = utcDay(commander, faction, now);
-  return board(newRoster(commander.trim()), faction, day);
 }
 
 function applications(

@@ -85,3 +85,9 @@ export async function copyFor(
     .first<{ copy: number; back: number }>();
   return row && { copy: row.copy, back: row.back === 1 };
 }
+
+/** Whether a copy of the city says `account` is in it. */
+export async function inCity(database: Db, account: string, now: number): Promise<boolean> {
+  const place = database.prepare('SELECT 1 FROM places WHERE account_id = ?1 AND until > ?2');
+  return (await place.bind(account, now).first()) !== null;
+}
