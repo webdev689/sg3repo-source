@@ -5,7 +5,8 @@ status: in force
 # How Dorset's Guns Are Shaded
 
 A Dorset gun drawn in code is blue steel with violet trim, and has no gold on it. This holds in the hand, aimed and in
-the inventory. Dorset's guns that came as finished art keep their own colours. How any gun gets its detail is in
+the inventory. The trial M16 is the reference. Dorset's guns that came as finished art, the Sentry, the Longwatch and
+the Breacher, keep their own colours and are not references. How any gun gets its detail is in
 [[How a Gun Is Drawn in Code]].
 
 ## The colours
@@ -19,8 +20,7 @@ Eight steps to a material, dark to light. Every pixel of the gun is one of these
 | Polymer: stock, grip, magazine, covers | `050609` `0c0f16` `151a23` `212935` `333d4b` `4e5a69` `7c8893` `bfc4c4` |
 | Violet: the trim | `1e1a31` `281f40` `342c52` `493b65` `675284` `8f76ab` `b39bc9` `e6dbf0` |
 
-The violets are the ones on the Sentry, the Longwatch and the Breacher. The front sight's bead is white. The inventory
-picture may mix a step from the two beside it.
+The front sight's bead is white. The inventory picture may mix a step from the two beside it.
 
 ## The shading
 
@@ -30,8 +30,8 @@ picture may mix a step from the two beside it.
 3. **Violet is a trim:** 1 to 5 parts in 100 of the gun.
 4. **The aimed view is the gun alone.** No hand or arm shows. The sight has no row of notches under it, and no knob,
    stud or button stands out from its sides.
-5. **Each side of the aimed gun is one straight slope,** lit on the left and dark on the right, from beside the sight to
-   the bottom of the screen. Steps cross the top of the gun only.
+5. **No made-up sides.** The aimed gun shows only what is there from behind it. The trial M16's is an upright sight and
+   pillar on a foot, with the round stock under them. Its sight is open at the top, between two posts.
 
 ## Where the violet goes
 
@@ -43,7 +43,7 @@ picture may mix a step from the two beside it.
 
 ## How it is checked
 
-By eye, beside the Sentry and the Breacher at one scale. Then count: no pixel is gold, and the violet is 1 to 5 parts in
-100, measured without the hand.
+By eye, beside the trial M16 at one scale. Then count: no pixel is gold, and the violet is 1 to 5 parts in 100, measured
+without the hand.
 
 Links: [[Dorset's Guns in Code Are Blue Steel and Violet]], [[How a Gun Is Drawn in Code]], [[Weapon Perspective]]

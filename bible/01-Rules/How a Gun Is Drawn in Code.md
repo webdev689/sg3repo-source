@@ -20,7 +20,7 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 5. **One showpiece on each gun.** The Flamethrower has its dial and the Lobber its drum. The owner chooses it.
 6. **The aimed view and the inventory picture are drawn by hand, in code,** pixel by pixel. Neither is the model turned
    round or shrunk. The aimed view is the back of the gun as the hand holds it: the same parts, in the same order and
-   tones. Its long edges run to the crosshair, as they do in the hand.
+   tones. An edge that runs along the gun points to the crosshair.
 
 ## The steps
 
@@ -48,8 +48,8 @@ look at. They are Claude's, each the owner's to change, and are measured without
 | Separate shapes in 100 pixels | 47 | 35 | Under 35 |
 | Share of the gun in plain patches over 40 pixels | 14% | 23% | Over 23% |
 
-Dorset's three rifles are 1 to 5 parts in 100 violet. The renderer, the Flamethrower and the Lobber are in
-`tools/stargrim/`, in the files that begin `ordnance_`. A gun still on trial has its source beside its private page.
+The renderer, the Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. A gun still
+on trial has its source beside its private page.
 
 Links: [[Guns Drawn in Code Follow the Locked Guidelines]], [[How Dorset's Guns Are Shaded]], [[Weapon Perspective]],
 [[How the World Is Drawn]]
