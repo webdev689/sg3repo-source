@@ -457,7 +457,7 @@ export async function runGame(
           !shell.playable()
         ) {
           orbitalWrist = 0;
-        } else if (!shell.quick.pendingCast) {
+        } else if (!shell.quick.pendingCast || current.action === 'throw') {
           orbitalWrist = advanceOrbitalWrist(orbitalWrist, seconds, shell.orbitalsOpen, current, shell.prefs.steady);
         }
         painting =

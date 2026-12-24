@@ -4,6 +4,7 @@
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
+import { AIR } from './focus.ts';
 import type { Basis } from './geometry.ts';
 import type { Point } from './g.ts';
 import { MOST, SCAR_SIDE, STRIKE_AT, STRIKE_FLOATS } from './strikeGround.ts';
@@ -73,6 +74,8 @@ export interface StrikeLayer {
   scarred(top: number, rows: number): void;
   /** The vessel's pictures: its hull and its lit ports. Nothing is drawn of it until it has them. */
   vessel(hull: ImageBitmap, lamps: ImageBitmap): void;
+  /** The frame's hot air, as `AIR` lays it out (`focus.ts`), from its first place. */
+  readonly air: Float32Array;
   /** Set each frame there are strikes to show: the vessel is in the sky, and the uniform is this frame's. */
   shown: boolean;
 }
@@ -87,6 +90,8 @@ export interface StrikePasses extends StrikeLayer {
   went(body: Went): number;
   /** Uploads the frame's cards, once they are all in. */
   upload(): void;
+  /** The frame's hot air, if it has any. */
+  hot(): Float32Array | undefined;
   /** Draws the vessel, behind everything on the ground, and says whether it did: it binds groups of its own. */
   behind(pass: GPURenderPassEncoder): boolean;
   /** Draws the rest, over what is on the ground, and empties the batches. */
@@ -220,6 +225,9 @@ export async function strikeLayer(
     uniform,
     scars,
     shown: false,
+    air: new Float32Array(AIR.floats - AIR.at),
+    // The strength of the first place: the rest follow it.
+    hot: () => (sailing && layer.air[3]! > 0 ? layer.air : undefined),
     see({ x, y, z }, { R, U, F }, pixel) {
       layer.view = { eye: [x, y, z], right: R, up: U, ahead: F, pixel };
     },

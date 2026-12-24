@@ -1,17 +1,17 @@
 // The strikes a commander calls, as the player sees them, from the beacon in the hand to the last ember. The rules
 // say where each one is and what it did; this turns that into cards, light and marks on the ground, once a frame.
+import { BOMB, BURNS, FALL, FIRES, PASS, PIECE, callClock } from './clock.ts';
 import type { MissionEvent, MissionState } from '../../rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
 import type { G } from '../render/g.ts';
+import { AIR } from '../render/focus.ts';
 import type { StrikeLayer } from '../render/strikeLayer.ts';
 import { MOST, STRIKE_AT } from '../render/strikeGround.ts';
 import type { Host, Run } from '../run.ts';
 import type { Arms } from '../scene/elsewhere.ts';
 import type { Field } from '../scene/frame.ts';
-import { callClock } from '../scene/supportCue.ts';
 import type { Alight } from './flames.ts';
 import {
-  BOMB,
   bomb,
   bomber,
   breechAt,
@@ -23,20 +23,18 @@ import {
   gun,
   MUZZLE,
   over,
-  PASS,
   spin,
   strafer,
 } from './jet.ts';
 import { add, along, Brush, clamp, exp, hypot, max, min, mix, mul, norm, rng, sin, sub, UP, type V } from './kit.ts';
-import { Lamps } from './lamps.ts';
-import { type Comfort, FALL, FLASH, Moments, WAKE } from './moments.ts';
+import { type Lamp, Lamps } from './lamps.ts';
+import { type Comfort, FLASH, Moments, WAKE } from './moments.ts';
 import { Scars } from './scars.ts';
 import { falling, ON_HULL, type Shaft, Sky, type Vessel, vesselOver } from './sky.ts';
-import { arc, FIRES, lay, marked, PIECE, shaft, standing } from './warnings.ts';
+import { arc, lay, marked, shaft, standing } from './warnings.ts';
 
 const WHITE: V = [1, 0.86, 0.55];
 const HOT: V = [1, 0.36, 0.16];
-const BURNS = 8;
 const flicker = rng(77);
 
 /** What a frame of the strikes is drawn from. */
@@ -61,6 +59,8 @@ export function trackOrdnance(events: readonly MissionEvent[], after: Pick<Missi
   if (waiting.length > 600) waiting.splice(0, waiting.length - 600);
 }
 
+/** Metres off that hot air is still seen to move. */
+const SHIMMERS = 34;
 /** How long after it fell a burnt body starts to go. */
 const CRUMBLES = 4.4;
 
@@ -131,6 +131,7 @@ export class Strikes {
       dt,
       steady: comfort.steady,
     });
+    this.shimmer(scene, lit, beam, t);
     for (const [i, lamp] of lit.entries()) uniform.set([lamp[0], lamp[1], lamp[2], lamp[3] / 2], i * 4);
     const blasts = [...moments.lamps(t)].sort((a, b) => b[3] - a[3]);
     for (const [i, one] of blasts.slice(0, MOST.blasts).entries()) uniform.set(one, STRIKE_AT.blasts + i * 4);
@@ -159,6 +160,21 @@ export class Strikes {
     moments.flames.draw(run.fire, alight, t, comfort.steady);
     moments.draw(t);
     moments.scars.upload();
+  }
+  /** Hot air over the nearest of what burns bends what is behind it, unless the player keeps the picture still. */
+  private shimmer({ g, comfort }: Scene, lit: readonly Lamp[], beam: Lamp | null, t: number): void {
+    const { air } = this.layer;
+    let count = 0;
+    air.fill(0);
+    if (comfort.steady) return;
+    for (const [x, y, z, warm] of lit) {
+      if (count === AIR.most) break;
+      const seen = g.project(x, y + 0.9, z);
+      if (warm < 0.35 || seen.depth < 0.1 || seen.depth > SHIMMERS) continue;
+      const wide = beam && hypot(beam[0] - x, beam[2] - z) < 1 ? 2.6 : 1.5;
+      air.set([seen.x, seen.y, wide * seen.k, min(1, warm * 0.8)], count++ * 4);
+    }
+    air[AIR.clock - AIR.at] = t % 1000;
   }
   private reset(): void {
     this.moments.reset();

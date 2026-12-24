@@ -19,6 +19,8 @@ pub const BOOST: u32 = 4;
 /// The optional service link in the west breaker bay, mirrored in the wrist chart.
 pub const RELAY: [f64; 2] = [-8.5, 196.];
 pub const STRIKE_RADIUS: f64 = 8.;
+/// How far into the throw the hand holds the beacon up to aim.
+const HELD_UP: f64 = 0.24;
 const RELEASE_AT: f64 = 0.66;
 const LOCK_AT: f64 = 1.39;
 const IMPACT_AT: f64 = 2.39;
@@ -129,6 +131,20 @@ impl Run {
         if self.support.selected != 0 {
             self.support.selected = 0;
             self.ordnance = if self.stage.keep_ordnance { Ordnance::Locked } else { Ordnance::Spent };
+            if self.brings() && self.action == Action::Throw {
+                self.pose(Action::Equip);
+            }
+        }
+    }
+
+    /// On a mission the hand holds the beacon up from the choice until it is thrown or put away.
+    pub(crate) fn hold_beacon(&mut self) {
+        if self.brings() && self.support.selected != 0 && self.action == Action::Throw {
+            if self.free_hand() {
+                self.act = min(self.act, HELD_UP);
+            } else {
+                self.disarm();
+            }
         }
     }
 
@@ -157,6 +173,11 @@ impl Run {
             self.support.selected = slot;
             self.support.selected_at = self.t;
             self.ordnance = Ordnance::Ready;
+            if self.brings() {
+                self.cancel_burst();
+                self.pose(Action::Throw);
+                self.panned("beaconDraw", -0.18);
+            }
         }
     }
 
@@ -168,11 +189,13 @@ impl Run {
         let wait = self.wait_after(slot);
         self.frag = None;
         self.thrown = None;
-        self.panned("beaconDraw", -0.18);
         self.ordnance = Ordnance::Inbound;
         self.support.selected = 0;
-        self.cancel_burst();
-        self.pose(Action::Throw);
+        if self.action != Action::Throw {
+            self.panned("beaconDraw", -0.18);
+            self.cancel_burst();
+            self.pose(Action::Throw);
+        }
         if slot == GATLING && !self.brings() {
             self.note = None;
             self.heavy_called();
@@ -186,7 +209,7 @@ impl Run {
                 self.support.strikes -= 1;
             }
             let [x, z] = self.field_target(slot);
-            self.support.flight = Some(Flight { slot, age: 0., x, z });
+            self.support.flight = Some(Flight { slot, age: self.act, x, z });
         }
     }
 

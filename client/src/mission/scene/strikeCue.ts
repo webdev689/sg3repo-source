@@ -1,25 +1,28 @@
 // What a strike has to say on the screen: what it is doing and how far along it is, which way is clear of it, who it
 // can reach, and what it did once it is over.
+import {
+  BOMB,
+  BURNS,
+  EVERY,
+  FIRES,
+  OPENS,
+  PASS,
+  PIECE,
+  SALVOS,
+  SHELLS,
+  callClock,
+  strikes,
+} from '../ordnance/clock.ts';
 import { GUN_RUN } from '../../platform/strikeSounds.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
-import { BOMB, PASS } from '../ordnance/jet.ts';
-import { FIRES, OPENS, PIECE, strikes } from '../ordnance/warnings.ts';
 import type { Host, Run } from '../run.ts';
-import { callClock } from './supportCue.ts';
 
-/** How long the beam burns, and how many rounds a gun run fires. */
-const BURNS = 8;
-const ROUNDS = GUN_RUN.rounds;
-/** How a barrage is fired: its salvos, the shells of each, a second apart, and the seconds from salvo to salvo. */
-const SALVOS = 5;
-const SHELLS = 3;
-const EVERY: Readonly<Record<number, number>> = { [PIECE.barrage]: 4.5, [PIECE.walking]: 5 };
 /** Metres from the middle of each that its harm still reaches the player, or that it still throws them. */
 const HARM = { artillery: 12, lane: 1.3, beam: 2.8, barrage: 36 + 7.2, walking: 12.5 + 7.2, railcannon: 10 } as const;
 /** What a barrage walks on by, each salvo. */
 const STEP = 25;
-/** How long after the last of it a strike says what it did, and for how long. */
-const SETTLES = { artillery: 0.95, strafe: 0.5, beam: 0.7, guns: 0.1 } as const;
+/** How long after the last of it a strike says what it did, where that is more than a moment, and for how long. */
+const SETTLES: Readonly<Record<number, number>> = { [PIECE.artillery]: 0.95, [PIECE.strafe]: 0.5, [PIECE.beam]: 0.7 };
 export const TOLD = 3;
 
 export type Tone = 'gold' | 'red';
@@ -32,21 +35,25 @@ export interface Cue {
   readonly full: number;
 }
 
+const ROUNDS = GUN_RUN.rounds;
 const { ceil, hypot, max, min } = Math;
 const share = (value: number) => max(0, min(1, value));
 const seconds = (left: number) => (ceil(max(0, left) * 10) / 10).toFixed(1) + ' s';
 
-/** When a strike is over, on its own clock, and says what it did. */
-export function settled({ slot }: StrikeWork): number {
-  if (slot === PIECE.artillery) return BOMB.hits + SETTLES.artillery;
-  if (slot === PIECE.strafe) return PASS.opens + PASS.fires + SETTLES.strafe;
-  if (slot === PIECE.beam) return FIRES + BURNS + SETTLES.beam;
-  if (slot === PIECE.railcannon) return OPENS[slot]! + SETTLES.guns;
-  return OPENS[slot]! + EVERY[slot]! * (SALVOS - 1) + SHELLS - 1 + SETTLES.guns;
+/** When the last of its harm is done, and when it says what that did. */
+function ends(slot: number): number {
+  if (slot === PIECE.artillery) return BOMB.hits;
+  if (slot === PIECE.strafe) return PASS.opens + PASS.fires;
+  if (slot === PIECE.beam) return FIRES + BURNS;
+  if (slot === PIECE.railcannon) return OPENS[slot]!;
+  return OPENS[slot]! + EVERY[slot]! * (SALVOS - 1) + SHELLS - 1;
 }
+export const settled = ({ slot }: StrikeWork): number => ends(slot) + (SETTLES[slot] ?? 0.1);
 
-function working(work: StrikeWork): Cue {
+function working(work: StrikeWork): Cue | null {
   const { slot, age } = work;
+  // The guns say so for a moment yet.
+  if (age >= ends(slot) && slot < PIECE.barrage) return null;
   const cue = (state: string, left: string, full: number): Cue => ({
     slot,
     state,

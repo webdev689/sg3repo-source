@@ -57,7 +57,7 @@ function orbit(alloy: number, fitted = 0) {
     const { intro: now, haul } = mission.profile()!;
     return { levels: levelsOf(now?.modules), ranks: now?.ordnance ?? {}, alloy: haul?.bank.alloy ?? 0 };
   };
-  return ask;
+  return Object.assign(ask, { file: () => mission.profile()! });
 }
 
 test('the rules sell every level at the screen’s price, in order, and refuse one Alloy less', () => {
@@ -105,4 +105,14 @@ test('the rules sell every rank the screen offers, once its own module opens it,
     const past = orbit(100, 63)({ kind: 'ordnance', id, rank: Math.min(4, ranks.length + 1) });
     assert.deepEqual([past.ranks, past.alloy], [{}, 100], `${id} skips no rank and has none past its last`);
   }
+});
+
+test('the Bring buttons put a piece the vessel has in the place pressed, and one it has not nowhere', () => {
+  const ask = orbit(100);
+  ask({ kind: 'ordnance', id: 'beam', rank: 1 });
+  const places = () => ask.file().intro?.brought;
+  ask({ kind: 'bring', place: 1, id: 'barrage' });
+  assert.ok(!places()?.includes('barrage'), 'it was never bought');
+  ask({ kind: 'bring', place: 1, id: 'beam' });
+  assert.equal(places()?.[1], 'beam');
 });

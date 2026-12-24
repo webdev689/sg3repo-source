@@ -2,39 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { MissionInput } from '../rules/input.ts';
-import { missionFrom } from '../rules/mission.ts';
-import type { FieldG } from '../mission/render/g.ts';
+import { landed } from './deploymentForTests.ts';
 import type { Deployment as Sortie } from './deployment.ts';
 import type { Kit } from './menuState.ts';
 
-// The soldiers' art is painted on canvases as it is read. Here every stroke does nothing.
-const stroke = (canvas: unknown): unknown =>
-  new Proxy(() => undefined, {
-    get: (_none, name) => (name === 'canvas' ? canvas : name === 'data' ? new Uint8ClampedArray(4) : stroke(canvas)),
-    set: () => true,
-    apply: () => stroke(canvas),
-  });
-globalThis.OffscreenCanvas = class {
-  readonly width: number;
-  readonly height: number;
-  constructor(width: number, height: number) {
-    [this.width, this.height] = [width, height];
-  }
-  readonly getContext = () => stroke(this);
-} as unknown as typeof OffscreenCanvas;
 const { menuOf } = await import('./menuState.ts');
-const { askedHold, Deployment } = await import('./deployment.ts');
+const { askedHold } = await import('./deployment.ts');
 const { landing } = await import('../mission/operations/landings.ts');
-
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
-const OPTIONS = { assist: false, story: false, steady: false };
-const FILE = { version: 3, alias: 'Mercer', save: 'pad', starter: 'Dorset' };
-const pen = {} as FieldG;
-
-const landed = (file: unknown = FILE) => {
-  const mission = new Deployment(missionFrom(MODULE), pen, askedHold('?operation=hold&seed=7031')!, file);
-  return { mission, first: mission.land(OPTIONS) };
-};
 
 /** Plays until `done`, or a tenth of an hour. */
 function until(mission: Sortie, input: MissionInput, done: (step: NonNullable<ReturnType<Sortie['tick']>>) => boolean) {
@@ -56,17 +31,17 @@ test('an address asks for a hold by a place of the galaxy map or by a whole seed
 });
 
 test('the soldier of the file lands as deployed, and a player with none lands armed all the same', () => {
-  const { run } = landed().first;
+  const { run } = landed(MODULE).first;
   assert.equal(run.context, 'deployment');
   assert.equal(run.gun, 'Dorset');
   assert.equal(run.profile.alias, 'Mercer');
-  assert.equal(landed({ version: 3, alias: 'New', save: 'survey', starter: '' }).first.run.gun, 'Crimson');
+  assert.equal(landed(MODULE, { version: 3, alias: 'New', save: 'survey', starter: '' }).first.run.gun, 'Crimson');
 });
 
 const PLAYED = { storable: true, online: false, discord: false, settled: true, touch: false, pad: false };
 
 test('a soldier who falls can go again on whole ground, and leaving ends it', () => {
-  const { mission, first } = landed();
+  const { mission, first } = landed(MODULE);
   const { run, events } = until(mission, {}, (step) => !!step.run.hold!.outcome);
   assert.equal(run.hold!.outcome, 'down');
   assert.ok(

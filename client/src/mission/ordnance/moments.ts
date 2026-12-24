@@ -1,11 +1,12 @@
 // What each thing a strike does leaves behind it for a while: bursts, burns, light, the shake of it and a white
 // flash. The rules say what happened, where and to what; everything here only shows it.
+import { FALL, PASS, cased } from './clock.ts';
 import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
 import type { StrikeLayer } from '../render/strikeLayer.ts';
 import type { Field } from '../scene/frame.ts';
 import { Debris, type Floor } from './debris.ts';
 import { Flames } from './flames.ts';
-import { breechAt, PASS, strafer } from './jet.ts';
+import { breechAt, strafer } from './jet.ts';
 import {
   add,
   along,
@@ -63,9 +64,6 @@ const EMBER: V = [1, 0.72, 0.36];
 /** How far round a shell and a slug the ground is thrown up, and how far their wave runs along it. */
 const LIP = { shell: 5, slug: 2.45 } as const;
 const WAVE = { shell: 18, slug: 10 } as const;
-/** Where the gun run's cases have come down since they were last heard. */
-export const cased: V[] = [];
-export const FALL = 1.15;
 export const FLASH = 0.22;
 export const WAKE = 2.6;
 

@@ -161,7 +161,7 @@ export const operationsStyle = `
  #pause.opScreen :is([data-tab=ordnance],[data-tab=modules]) #opDetail{display:contents}
  #pause :is([data-tab=ordnance],[data-tab=modules]) .opArt{grid-area:1/2}
  #pause :is([data-tab=ordnance],[data-tab=modules]) .opName{grid-area:1/1;align-self:center}
- #pause :is([data-tab=ordnance],[data-tab=modules]) :is(.opTwo,.opBuy){grid-column:1/-1}
+ #pause :is([data-tab=ordnance],[data-tab=modules]) :is(.opTwo,.opBrings,.opBuy){grid-column:1/-1}
  #pause .opTwo section{min-height:0}
  #pause.opScreen .opIcon{display:none}
  #pause.opScreen #opGear .opIcon{display:block}
@@ -169,7 +169,7 @@ export const operationsStyle = `
 @media(pointer:coarse){
  #pause.opScreen header{height:auto;min-height:calc(44px + .7em)}
  #pause.opScreen .pTab{min-height:44px}
- #pause :is(#opLeave,.opRow,.opBuy button,.opBuy>div,#registry #suggest,#registry input){min-height:44px}
+ #pause :is(#opLeave,.opRow,.opBring,.opBuy button,.opBuy>div,#registry #suggest,#registry input){min-height:44px}
  #pause #registry .choice{grid-template-columns:1fr 44px 7em 44px}
  #pause #registry .choice>:is(.l,.r){height:44px}
  #pause #registry .chips button{min-height:44px}

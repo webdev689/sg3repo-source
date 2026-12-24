@@ -48,7 +48,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     if (key === 'q') return shell.beginOrbitals('key');
     if (shell.quick.active) {
       if (key === 'escape') return shell.quick.reset();
-      if (/^[0-9]$/.test(key)) return shell.quick.shortcut(run, Number(key) - 1);
+      if (/^[0-9]$/.test(key)) return shell.quick.shortcut(run, Number(key) - 1, key);
       if (key !== ' ' && key !== 'c') return;
     }
     // A closed or out-of-range tab must not turn a held chord into a weapon switch.

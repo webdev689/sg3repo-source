@@ -1,24 +1,11 @@
 // What warns of a strike before it comes: the arc a beacon will take, the shaft that stands on it once it is locked,
 // and the marks on the ground, one for each call, which the ground's own shader draws where the harm really ends.
+import { BOMB, FIRES, OPENS, PASS, PIECE, callClock, strikes } from './clock.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
 import { MOST, STRIKE_AT, ZONE } from '../render/strikeGround.ts';
 import type { Run } from '../run.ts';
-import { callClock } from '../scene/supportCue.ts';
-import { BOMB, PASS } from './jet.ts';
 import { add, along, type Brush, clamp, cos, floor, mix, norm, sin, sub, type V } from './kit.ts';
 
-/** The pieces' places in the rules' own list (`ordnance.rs`). */
-export const PIECE = { artillery: 5, strafe: 6, beam: 7, barrage: 8, walking: 9, railcannon: 10 } as const;
-/** Whether the strikes' own picture shows this piece, in place of the intro's marks on the ground. */
-export const strikes = (slot: number): boolean => slot >= PIECE.artillery && slot <= PIECE.railcannon;
-
-/** When the vessel fires its beam, and when each of its guns' calls opens, on the clock of the throw. */
-export const FIRES = 3.4;
-export const OPENS: Readonly<Record<number, number>> = {
-  [PIECE.barrage]: callClock.land + 8.45,
-  [PIECE.walking]: callClock.land + 5.45,
-  [PIECE.railcannon]: callClock.land + 1.25,
-};
 /** How each is marked on the ground, and how far it reaches from the beacon. */
 export const REACH: Readonly<Record<number, readonly [zone: number, reach: number]>> = {
   [PIECE.artillery]: [ZONE.artillery, 12],

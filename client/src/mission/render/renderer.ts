@@ -496,6 +496,7 @@ export async function renderer(
         samples = device.createTexture({ size, format, sampleCount: SAMPLES, usage: TEXTURE_USAGE.renderAttachment });
       }
       const { glass } = g.cam;
+      const hot = strikes?.hot();
       const encoder = device.createCommandEncoder();
       sunlight?.bake(encoder, g.cam, frameGroup, casters, useTex);
       if (active) {
@@ -524,7 +525,7 @@ export async function renderer(
         colorAttachments: [
           {
             view: samples.createView(),
-            resolveTarget: (glass ? focus.world(screen) : screen).createView({ mipLevelCount: 1 }),
+            resolveTarget: (glass || hot ? focus.world(screen) : screen).createView({ mipLevelCount: 1 }),
             loadOp: 'clear',
             clearValue: [0, 0, 0, 1],
             storeOp: 'discard',
@@ -561,7 +562,7 @@ export async function renderer(
       }
       strikes?.over(pass);
       pass.end();
-      if (glass) focus.draw(encoder, screen, glass);
+      if (glass || hot) focus.draw(encoder, screen, glass, hot);
       device.queue.submit(copies ? [copies.finish(), encoder.finish()] : [encoder.finish()]);
       copies = null;
       if (++frames % UNDRAWN_MOST !== 0) return;

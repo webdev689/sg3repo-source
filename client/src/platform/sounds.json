@@ -469,138 +469,174 @@
     "Airstrikes and orbital fire": {
       "strike.bomb": {
         "use": "The Artillery Strike's bomb goes off, all of it",
-        "level": -9.97
+        "level": -9.97,
+        "heard": -15.5
       },
       "strike.shell": {
         "use": "One of the vessel's shells goes off, all of it",
-        "level": -9.97
+        "level": -9.97,
+        "heard": -15.7
       },
       "strike.slug": {
         "use": "The Railcannon's slug hits, all of it",
-        "level": -9.97
+        "level": -9.97,
+        "heard": -20.4
       },
       "strike.near": {
         "use": "Its crack",
         "recording": "blast.near",
-        "level": 10.14
+        "level": 10.14,
+        "heard": -18.3
       },
       "strike.body": {
         "use": "Its body",
         "recording": "rescue.blast",
-        "level": 7.28
+        "level": 7.28,
+        "heard": -18.8
       },
       "strike.deep": {
         "use": "Its weight",
         "recording": "bwSlam",
-        "level": 14.99
+        "level": 14.99,
+        "heard": -19.1
       },
       "strike.burst": {
         "use": "A bomb's casing bursting",
         "recording": "rupture",
-        "level": 10.13
+        "level": 10.13,
+        "heard": -19.8
       },
       "strike.rubble": {
         "use": "What a strike broke coming down",
         "recording": "rescue.debris",
-        "level": -3.04
+        "level": -3.04,
+        "heard": -26.6,
+        "hits": 0.2
       },
       "strike.rock": {
         "use": "Stone coming down after it",
         "recording": "rock",
-        "level": 1.96
+        "level": 1.96,
+        "heard": -27.2
       },
       "strike.whistle": {
         "use": "A shell coming in",
-        "level": -9.97
+        "level": -9.97,
+        "heard": -39.8,
+        "hits": 1.0
       },
       "strike.thud": {
         "use": "Something heavy landing: a beacon, a body",
         "recording": "landing.hard",
-        "level": -9.18
+        "level": -9.18,
+        "heard": -41.4
       },
       "strike.whine": {
         "use": "A round glancing off",
         "recording": "ricochet",
-        "level": -7.28
+        "level": -7.28,
+        "heard": -35.2
       },
       "strike.tick": {
         "use": "The Railcannon turning to another enemy",
         "recording": "beacon.lock",
-        "level": -7.08
+        "level": -7.08,
+        "heard": -32.7
       },
       "strike.flyby": {
         "use": "The Fletcher passing over",
         "recording": "orbit.flyby",
-        "level": -3.8
+        "level": -3.8,
+        "heard": -31,
+        "hits": 1.06
       },
       "strike.guns": {
         "use": "The Fletcher's guns, from the jet",
-        "level": 4.06
+        "level": 4.06,
+        "heard": -19.1
       },
       "strike.hits": {
         "use": "Its rounds landing",
-        "level": 5.48
+        "level": 5.48,
+        "heard": -20.9,
+        "hits": 0.36
       },
       "strike.ring": {
         "use": "An empty case landing",
-        "level": -9.97
+        "level": -9.97,
+        "heard": -51.4
       },
       "beam.charge": {
         "use": "The Tactical Beam charging in orbit",
         "recording": "beam.charge",
-        "level": 2.91
+        "level": 2.91,
+        "heard": -31.4,
+        "hits": 1.43
       },
       "beam.slam": {
         "use": "The beam strikes the ground",
         "recording": "beam.slam",
-        "level": 14.03
+        "level": 14.03,
+        "heard": -14
       },
       "beam.loop": {
         "use": "The beam, for as long as it burns",
         "recording": "beam.loop",
-        "level": 0.79
+        "level": 0.79,
+        "heard": -27.3
       },
       "beam.burn": {
         "use": "The ground under the beam",
         "recording": "beam.burn",
-        "level": 5.9
+        "level": 5.9,
+        "heard": -27.2
       },
       "beam.stop": {
         "use": "The beam stops",
         "recording": "beam.stop",
-        "level": -0.17
+        "level": -0.17,
+        "heard": -25.6
       },
       "beam.cool": {
         "use": "The ground it melted cracking as it cools",
         "recording": "beam.cool",
-        "level": -8.94,
-        "takes": [0, -3.02, -2.79]
+        "level": -9.54,
+        "takes": [0, -1.82, -2.19],
+        "heard": -45,
+        "hits": 0.42
       },
       "vessel.gun": {
         "use": "The vessel fires a shell",
         "recording": "vessel.gun",
-        "level": -2.74
+        "level": -2.74,
+        "heard": -34
       },
       "vessel.rail": {
         "use": "The Railcannon fires",
         "recording": "vessel.rail",
-        "level": 11.81
+        "level": 11.81,
+        "heard": -15.5
       },
       "vessel.aim": {
         "use": "The Railcannon finding its mark",
         "recording": "vessel.aim",
-        "level": -3.68
+        "level": -3.68,
+        "heard": -38.2,
+        "hits": 1.09
       },
       "fire.catch": {
         "use": "A creature burnt away",
         "recording": "fire.catch",
         "level": -2.03,
-        "takes": [0, 1.76, 0.02]
+        "takes": [0, 2.46, 0.02],
+        "heard": -30.6,
+        "hits": 0.41
       },
       "fire.ground": {
         "use": "Fires burning round the player",
         "recording": "fire.ground",
-        "level": 1.24
+        "level": 1.24,
+        "heard": -26.5
       }
     },
     "Hits": {

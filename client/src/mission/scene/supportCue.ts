@@ -1,9 +1,8 @@
+import { callClock } from '../ordnance/clock.ts';
 import type { Run, Step } from '../run.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { pieceOf } from '../../platform/ordnance.ts';
 
-// All four beacon types share the hand release, lock and arrival cadence.
-export const callClock = { release: 0.66, land: 1.39, impact: 2.39 } as const;
 export const strikeRadius = 8;
 export const fieldCalls = (step: Step) => stageOf(step).fieldSupport;
 export const relay = { x: -8.5, z: 196 } as const;

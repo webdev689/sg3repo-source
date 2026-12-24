@@ -1,9 +1,6 @@
 // What a commander's strikes sound like from where the player stands: each at the moment the rules say it happens, or
 // at the time of its call a thing is due, and those that go on for as long as they burn.
-import { BOMB, PASS } from '../mission/ordnance/jet.ts';
-import { cased } from '../mission/ordnance/moments.ts';
-import { PIECE } from '../mission/ordnance/warnings.ts';
-import { callClock } from '../mission/scene/supportCue.ts';
+import { BOMB, FALL, PASS, PIECE, callClock, cased } from '../mission/ordnance/clock.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import { LESS, type HeldSound, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
@@ -12,8 +9,6 @@ import type { OrdnanceEvent, StrikeWork } from '../rules/ordnance.ts';
 type Run = Pick<MissionState, 't' | 'dead' | 'paused' | 'p' | 'host' | 'brought' | 'works' | 'fire'>;
 /** The jet comes from this far behind the start of its lane, at this speed. */
 const COMES = { from: 84, speed: 62 } as const;
-/** The seconds a shell takes to come down. */
-const FALLS = 1.15;
 /** Its guns are this far off however near its rounds land. */
 const GUNS_FAR = 70;
 /** What breaks is heard falling this long after, seconds. */
@@ -69,7 +64,7 @@ function happened({ what, x, z, size }: OrdnanceEvent, run: Run): StrikeSound[] 
     case 'shell':
       return [
         { voice: 'vessel.gun', far: 0, pan: place.pan * 0.4, after: 0.18, gap: 0 },
-        { voice: 'strike.whistle', after: FALLS, ...place },
+        { voice: 'strike.whistle', after: FALL, ...place },
       ];
     case 'slug':
       return [{ voice: 'vessel.rail', ...place, far: place.far * 0.4 }];

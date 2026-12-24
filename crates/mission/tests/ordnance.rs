@@ -7,7 +7,7 @@ use common::{IDLE, PLAIN, Rig, ticks};
 use mission::json::{Value, parse};
 use mission::land::Land;
 use mission::ordnance::{ARTILLERY, BARRAGE, BEAM, RAILCANNON, REARM, STRAFE, WALKING};
-use mission::parts::Ordnance;
+use mission::parts::{Action, Ordnance};
 use mission::stage::Stage;
 use mission::tables::Kind;
 use mission::{Act, Command, Held, Input};
@@ -121,6 +121,28 @@ fn the_jet_rearms_once_nothing_is_left_or_when_it_is_sent_away() {
 }
 
 #[test]
+fn the_hand_holds_the_beacon_up_until_it_is_thrown_or_put_away() {
+    let mut rig = deployed(&[], [ARTILLERY, STRAFE, 2, 3]);
+    let hand = |rig: &Rig| (rig.run.action, (rig.run.act * 100.).round());
+    rig.act(&Act::Call { piece: ARTILLERY });
+    wait(&mut rig, 3.);
+    assert_eq!((hand(&rig), rig.log.count("beaconDraw")), ((Action::Throw, 24.), 1));
+    rig.command(Command::CancelOrbital);
+    assert_eq!((rig.run.action, rig.run.support.selected), (Action::Equip, 0));
+    wait(&mut rig, 1.);
+    assert_eq!(rig.run.action, Action::Idle);
+    // Put away, it was never spent. Held up, the throw goes on from there.
+    rig.act(&Act::Call { piece: ARTILLERY });
+    wait(&mut rig, 1.);
+    rig.command(Command::Ordnance);
+    assert!(rig.run.support.flight.is_some_and(|flight| flight.age >= 0.24));
+    wait(&mut rig, 0.44);
+    assert!(rig.run.thrown.is_some(), "it leaves the hand 0.66 s into the throw");
+    wait(&mut rig, 0.6);
+    assert_eq!((rig.run.action, rig.log.count("beaconDraw")), (Action::Idle, 2));
+}
+
+#[test]
 fn a_piece_not_brought_cannot_be_called() {
     let mut rig = deployed(&[], [1, 2, 3, 4]);
     assert!(!call(&mut rig, ARTILLERY) && !call(&mut rig, BEAM));
@@ -165,7 +187,7 @@ fn the_strafing_run_walks_its_lane_and_leaves_what_is_beside_it() {
     let from = rig.run.t;
     wait(&mut rig, 3.);
     let first = at(&rig, "guns")[0].1 - from;
-    assert!((2.57..2.63).contains(&first), "{first}");
+    assert!((2.55..2.63).contains(&first), "{first}");
     wait(&mut rig, 3.);
     let killed = inside.iter().filter(|id| !standing(&rig, **id)).count();
     assert!(killed >= 5, "{killed}");

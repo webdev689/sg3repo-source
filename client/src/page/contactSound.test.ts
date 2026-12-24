@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ART, type ArtName } from '../platform/art.ts';
 import { SOUNDS, soundOf, takesOf } from '../platform/soundSheet.ts';
+import { STRIKE_SOUNDS } from '../platform/strikeSounds.ts';
 import { CONTACTS, contactPan, isContact } from './contactSound.ts';
 import { testBuffer } from './scoreForTests.ts';
 import { Score } from './score.ts';
@@ -179,7 +180,8 @@ test('cold contacts resolve once, preserve yaw on replay, respect pause and vani
     ['album/signal', 'album/hunt', 'album/hunt.drums', 'album/wreck'],
   );
   // The piece, its room, the two ahead, and the owner's picks for the sheet's sounds.
-  const sheet = new Set(Object.values(SOUNDS).flatMap((sound) => takesOf(sound).map((take) => 'freesound/' + take)));
+  const everyones = Object.entries(SOUNDS).filter(([name]) => !STRIKE_SOUNDS.has(name));
+  const sheet = new Set(everyones.flatMap(([, sound]) => takesOf(sound).map((take) => 'freesound/' + take)));
   const picks = files.filter((file) => sheet.has(file));
   assert.equal(score.state().decoded, 4 + new Set(picks).size);
   host.hidden(true);

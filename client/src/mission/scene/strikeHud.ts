@@ -1,10 +1,11 @@
 // The readout of the strikes a commander calls: a strip that says what each is doing and shows the vessel it comes
 // from, marks over who it can reach, a tag on the spot, the way out of it, and what it did.
+import { PIECE, strikes } from '../ordnance/clock.ts';
 import { broughtIcon } from '../../platform/ordnanceIcons.ts';
 import { pieceOf } from '../../platform/ordnance.ts';
 import { vesselName } from '../../platform/vesselName.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
-import { PIECE, REACH, strikes } from '../ordnance/warnings.ts';
+import { REACH } from '../ordnance/warnings.ts';
 import { vesselOver } from '../ordnance/sky.ts';
 import type { Host } from '../run.ts';
 import { white, rect, text } from './draw.ts';

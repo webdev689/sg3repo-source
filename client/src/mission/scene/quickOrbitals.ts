@@ -103,7 +103,7 @@ export function orbitalTab(
   title: 'VESSEL' | 'SOL COURT' | 'ORBITALS',
   key: string,
   open = false,
-  casting = false,
+  casting: 'CAST' | 'LET GO' | false = false,
 ) {
   const { box, text, bevel, mask } = p;
   const right = x + width,
@@ -117,8 +117,9 @@ export function orbitalTab(
   box(x + 18, y - 6, 3, 2, C.ice);
   text(title, x + 28, y - 3, C.ice);
   if (key || title !== 'ORBITALS') {
-    text(casting ? 'CAST' : 'HOLD', right - (key ? 45 : 32), y - 3, casting ? C.gold : C.cloud);
-    if (key) keycap(p, key, right - 18, y - 5, accent);
+    text(casting || 'HOLD', right - (key ? 45 : 32), y - 3, casting ? C.gold : C.cloud);
+    // What lets a held beacon go is the key that chose it.
+    if (key && casting !== 'LET GO') keycap(p, key, right - 18, y - 5, accent);
   } else
     mask(
       right - 18,
@@ -159,10 +160,11 @@ export function drawOrbitals(
   const armed = run.support?.selected;
   const busy = !!run.support?.flight || stageOf(run.step).heavyInbound;
   const ready = slots.some((slot) => orbitalReady(run, slot));
+  const casting = !!armed && !open && (run.brought ? 'LET GO' : 'CAST');
   const accent = busy ? C.gold : ready ? C.teal : C.blue;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  orbitalTab(p, x, top, width, height, accent, 'ORBITALS', touch ? '' : pad ? '↑' : 'Q', open, !!armed && !open);
+  orbitalTab(p, x, top, width, height, accent, 'ORBITALS', touch ? '' : pad ? '↑' : 'Q', open, casting);
   if (open) {
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i]!,

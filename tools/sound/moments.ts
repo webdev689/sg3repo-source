@@ -47,6 +47,8 @@ export interface Moment {
   readonly armour?: number;
   /** The intro's vehicles too: the chase's, or the Axis's film (client/src/game/heldTrack.ts). */
   readonly road?: 'chase' | 'axis';
+  /** A commander's calls too, one after another: the Fletcher's, or the vessel's (client/src/game/strikeTrack.ts). */
+  readonly calls?: 'jets' | 'vessel';
 }
 
 const cue = (name: string): Told => ({ kind: 'cue', name });
@@ -392,6 +394,8 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       [25.5, { kind: 'rescue', phase: 'revive' }],
     ],
   },
+  airstrikes: { seconds: 20, at: [[0, cue('signal')]], calls: 'jets' },
+  orbital: { seconds: 60, at: [[0, cue('signal')]], calls: 'vessel' },
   bulwark: {
     seconds: 46,
     at: [

@@ -1,5 +1,6 @@
 // The armory supplies the same spun beacon in the hand, over the wreck and over Raum.
 // The rules own both the preview and the release. A turn after release cannot drag the decal.
+import { callClock, strikes } from '../ordnance/clock.ts';
 import type { Point } from '../render/g.ts';
 import type { Thrown } from '../run.ts';
 import { floorStamp, groundStamp, hashFloat } from './effects.ts';
@@ -9,8 +10,7 @@ import { field, g, prefs, run } from './frame.ts';
 import { soil } from './level.ts';
 import { clamp, cos, ease, hypot, max, mix, pi, sin } from './shared.ts';
 import { transmatFX } from './transmat.ts';
-import { callClock, strikeRadius } from './supportCue.ts';
-import { strikes } from '../ordnance/warnings.ts';
+import { strikeRadius } from './supportCue.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 const aqua = '#69f6ed',

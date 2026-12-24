@@ -1,10 +1,11 @@
 // A single channel strip leaves the crosshair, captions, equipment and touch controls free.
+import { callClock } from '../ordnance/clock.ts';
 import { gold, rect, text, white } from './draw.ts';
 import { ctx, edge, field, g, near, prefs, run, touchMode } from './frame.ts';
 import { soil } from './level.ts';
 import { abs, angle, atan2, clamp, sin } from './shared.ts';
 import { feedBounds, feedVisible } from './pickups.ts';
-import { callClock, fieldCalls, supportCue } from './supportCue.ts';
+import { fieldCalls, supportCue } from './supportCue.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { strikeHud, strikesRead } from './strikeHud.ts';
 
