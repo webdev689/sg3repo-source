@@ -49,9 +49,9 @@ fn an_enemy_hunts_the_player_and_strikes() {
 fn the_gun_kills_and_the_kill_drops_loot() {
     let mut rig = field();
     // Loot is numbered by the chapter of the save, which any campaign's checkpoint gives, and this mission sets
-    // its first kill to drop alloy rather than rolling for it.
+    // its first kill to drop credits rather than rolling for it.
     rig.run.profile.save = Step::Pad;
-    rig.run.stage.set_drops = &[(0, 1)];
+    rig.run.stage.set_drops = &[(0, 0)];
     rig.run.spawn(Kind::Husk, 16., -100., 0.);
     rig.until(10., FIRE, |run| run.kills == 1);
     assert_eq!(rig.run.host[0].hp, 0.);
