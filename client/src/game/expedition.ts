@@ -4,7 +4,6 @@ import { ARMORY } from '../mission/arms/sheets.ts';
 import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
-import type { Told } from '../../../shared/rooms/rally.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
 import { loadArmies } from '../mission/hostiles/armies.ts';
 import { loadMotors } from '../mission/vehicles/motorPool.ts';
@@ -52,8 +51,8 @@ export class Expedition {
   readonly briefing: Briefing;
   readonly pads: TransmatPads;
   private readonly parts: Parts;
-  /** The last mission whose part in the war the player was told of. */
-  private told: Told | null = null;
+  /** The last mission whose part in the war the player was told of: the room says it again in all it tells. */
+  private told = '';
 
   /** Loads the soldiers of a fight's two sides, and the vehicles of both. */
   private readonly armies = ({ ours, theirs }: Sides) =>
@@ -114,8 +113,9 @@ export class Expedition {
     squad?.frame();
     line(squad?.line ?? null);
     const { told = null, start = null } = squad?.rally ?? {};
-    if (!told || told === this.told) return;
-    this.told = told;
+    const which = told && [told.number, told.at, told.bar].join();
+    if (!told || !which || which === this.told) return;
+    this.told = which;
     this.parts.war?.stale();
     const flown = start?.number === told.number ? start.planned.cause : null;
     this.parts.platform.menus({ kind: 'news', text: toldWords(told, flown, siteAt(told.at).site) });

@@ -202,7 +202,7 @@ export function pausedOf(
     linked,
     ...(intake && { intake }),
     ...(missionOf(run) && { place: missionNames[run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'] }),
-    ...(run.company && { shared: true as const }),
+    ...(run.company && { shared: run.company.names.length > 1 ? ('squad' as const) : ('alone' as const) }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
     ...(stageOf(run.step).transmat === 'cut' && { transmat: yardGuide(run, played.touch, played.pad) }),

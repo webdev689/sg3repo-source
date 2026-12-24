@@ -49,7 +49,7 @@ test('the line says how the post the player stands at goes, and never that a pos
 
 test('a post that has just changed hands is told of from anywhere, and a field about to be lost before all else', () => {
   assert.equal(says(50, { posts: but(1, { holder: 'ours', hold: 1, changed: 58 }) }), 'Post B taken');
-  assert.equal(says(50, { posts: but(1, { holder: 'theirs', hold: -1, changed: 58 }) }), 'Post B lost');
+  assert.equal(says(50, { posts: but(1, { holder: 'theirs', hold: -1, changed: 58 }) }), 'Enemy took post B');
   assert.equal(says(50, { posts: but(1, { holder: 'ours', hold: 1, changed: 50 }) }), undefined);
   assert.equal(says(-200, { armies: [army, { ...army, sweep: 0.4 }] }), 'They hold every post');
   const armour = {

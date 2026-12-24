@@ -189,8 +189,8 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly context?: 'intro' | 'city' | 'vessel' | 'deployment';
   /** Where a mission other than the intro is. */
   readonly place?: string;
-  /** The Company's mission, which goes on behind the menu. */
-  readonly shared?: true;
+  /** A mission on a mission room, which goes on behind the menu for a squad and waits for a player alone. */
+  readonly shared?: 'squad' | 'alone';
   /** Open the equipped weapon's effects on a direct HUD tap. */
   readonly inspectBuffs?: boolean;
   readonly kind: 'paused';

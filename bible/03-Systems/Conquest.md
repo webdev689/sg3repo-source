@@ -96,7 +96,7 @@ the ways between, lays the lane and sets the way out off by itself. Every region
 | Attacking, a squad of four | All | 92% | 92% | 69% | 56% |
 | Defending, a squad of four | All | All | 92% | 81% | 44% |
 | Attacking, alone | All | 92% | 83% | 69% | 25% |
-| Defending, alone | All | 96% | 71% | 75% | GRIMALONE |
+| Defending, alone | All | 96% | 71% | 75% | 31% |
 
 - Squadmates do not shoot at vehicles, and the map cannot be opened from a gun.
 - The Autocannon and Launcher types of the Meerkat are not in it

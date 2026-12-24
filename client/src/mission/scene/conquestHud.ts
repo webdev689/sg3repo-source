@@ -74,9 +74,10 @@ export function postLine(run: InFight): Line | undefined {
     .map(({ changed, holder }, n) => ({ since: t - (changed ?? -Infinity), holder, letter: letters[n]! }))
     .filter(({ since, holder }) => since < told && holder)
     .sort((a, b) => a.since - b.since);
-  return (
-    last && { label: `Post ${last.letter} ${last.holder === 'ours' ? 'taken' : 'lost'}`, tone: inkOf(last.holder) }
-  );
+  if (!last) return undefined;
+  // It may never have been the player's side's, so it is not said to be lost.
+  const label = last.holder === 'ours' ? `Post ${last.letter} taken` : `Enemy took post ${last.letter}`;
+  return { label, tone: inkOf(last.holder) };
 }
 
 const half = 118;

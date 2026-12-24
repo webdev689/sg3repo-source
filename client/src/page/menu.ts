@@ -538,7 +538,7 @@ export class Menus implements Panel {
       if (run.primary && !run.rescue) {
         const root = this.part('pause');
         const busy = run.canOperate ? null : 'Finish your current action and sheathe the blade to change weapons.',
-          refused = run.shared ? 'On a Company mission you keep the weapon you came with.' : busy;
+          refused = run.shared ? 'You keep the weapon you came with until the mission is over.' : busy;
         wireArmory(root, wireWeapon(root), run.primary, refused, (selection) =>
           this.choose({ kind: 'armory', selection }),
         );
