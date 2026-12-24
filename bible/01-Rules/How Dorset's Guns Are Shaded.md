@@ -27,24 +27,23 @@ picture may mix a step from the two beside it.
 1. **No gold, brass or bronze,** the cartridges in the magazine's window included. The brightest steps are cool.
 2. **The light comes from the upper left.** A part has a dark line round it, one bright edge a pixel wide on its lit
    side, then flat bands that darken away from the light.
-3. **Violet is a trim:** 3 to 5 parts in 100 of the gun.
-4. **A long edge steps evenly.** In the aimed view the gun's sides fall one pixel across for each one down, both alike.
-5. **The aimed view is the gun alone.** No hand or arm shows. The sight has no row of notches under it, and no knob,
+3. **Violet is a trim:** 1 to 5 parts in 100 of the gun.
+4. **The aimed view is the gun alone.** No hand or arm shows. The sight has no row of notches under it, and no knob,
    stud or button stands out from its sides.
-6. **Under the sight is one solid deck,** as on the Breacher and the Longwatch. It is stepped straight across, and each
-   step is a lit lip, a face and a black cut. Its left end is lit and its right end is dark.
+5. **Each side of the aimed gun is one straight slope,** lit on the left and dark on the right, from beside the sight to
+   the bottom of the screen. Steps cross the top of the gun only.
 
 ## Where the violet goes
 
 | View | Its places |
 | --- | --- |
 | In the hand | The ring in front of the receiver, and an inlay under the rear sight |
-| Aimed | The same inlay, and a plate in the deck's last step |
+| Aimed | The same inlay |
 | Inventory | The ring, the bolt, a plate in the stock's cheek, the cartridges and the magazine's foot |
 
 ## How it is checked
 
-By eye, beside the Sentry and the Breacher at one scale. Then count: no pixel is gold, and the violet is 3 to 5 parts in
+By eye, beside the Sentry and the Breacher at one scale. Then count: no pixel is gold, and the violet is 1 to 5 parts in
 100, measured without the hand.
 
 Links: [[Dorset's Guns in Code Are Blue Steel and Violet]], [[How a Gun Is Drawn in Code]], [[Weapon Perspective]]

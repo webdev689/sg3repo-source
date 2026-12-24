@@ -19,7 +19,8 @@ drawing. Where the gun points is in [[Weapon Perspective]].
    gold, in the colours [[How Dorset's Guns Are Shaded]] gives. The accent is a trim, and the gun is its metal.
 5. **One showpiece on each gun.** The Flamethrower has its dial and the Lobber its drum. The owner chooses it.
 6. **The aimed view and the inventory picture are drawn by hand, in code,** pixel by pixel. Neither is the model turned
-   round or shrunk.
+   round or shrunk. The aimed view is the back of the gun as the hand holds it: the same parts, in the same order and
+   tones. Its long edges run to the crosshair, as they do in the hand.
 
 ## The steps
 
