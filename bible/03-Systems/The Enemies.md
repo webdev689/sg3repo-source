@@ -9,6 +9,7 @@ code:
   - crates/mission/src/faction/deployment.rs
   - crates/mission/src/casualty/falls.rs
   - crates/mission/src/foes/bite.rs
+  - crates/mission/src/foes/throng.rs
   - crates/mission/tests/ranks.rs
   - client/src/mission/hostiles/soldierIssue.ts
   - client/src/mission/hostiles/soldierLooks.ts
@@ -90,7 +91,10 @@ reserve; with a full reserve it stays where it lies. A mission sets its own chan
 | Flicker | Minor, Major, Miniboss | 7.2 | a beam, its line solid for the last 17 ticks |
 | Bulwark | Boss | its organs' own | [[The Hollow Orbit's Parts]] |
 
-- Three bite or strike at once, two in the story.
+- Three bite or strike a soldier at once, two in the story and on a mission.
+- **On a mission they are a horde** ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]). They run in from
+  afar, spread to close from every side, look round whatever stands between, and hit at six tenths of their strength
+  (`foes/throng.rs`). One Flicker fires at a soldier at a time.
 - **On a mission in open country** they hold camps, walk in patrols and can call for more ([[Operations]]). A nest there
   is a foe that never moves: it stops bodies, takes rounds, frags and strikes, and hatches more while its camp hunts.
 - Hits inside one charge stun a Flicker: 3 for a Minor, 5 for a Major, 12 for a Miniboss.

@@ -5,6 +5,7 @@ import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
 // drawn with WebGPU into a texture the caller gives.
 import type { CourtFigure } from '../../gpu/courtFigures.ts';
 import type { Stamps } from '../../gpu/gpuTimer.ts';
+import type { Overhead } from '../render/g.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
 import { factions } from '../../../../shared/crew/portrait.ts';
 import { insignia } from '../insignia.ts';
@@ -18,7 +19,8 @@ import { adaptMaterials } from './adapter.ts';
 import { type DeckCamera, type Group, inflate, joinedDeck, look, widened } from './frame.ts';
 import { paper, rgb } from './ink.ts';
 import { drawSheet, type Index, makeMaterials, type Materials } from './pixels.ts';
-import { type Neighbour, type Neighbours, sitting } from './neighbours.ts';
+import { type Neighbour, REACH, sitting } from './hullPictures.ts';
+import type { Neighbours } from './neighbours.ts';
 import { type Draw, gpuRenderer, type Ship } from './renderer.ts';
 
 /** A ship's parts besides its vertices, as `assets/keel.js` carries them. */
@@ -152,6 +154,23 @@ function drawn(): [Scene, Scene, Draw] {
   return [inside, exterior, draw];
 }
 
+/** How many times as long as a picture took to draw a mission goes on before the next, so none is felt in a fight. */
+const MISSION_RESTS = 10;
+
+/** Has the nearest of `ships` that lacks its picture drawn, as `HullPictures` rests between two. */
+function picture(ships: readonly Neighbour[], rests = 0): void {
+  sky?.pictures.sit(
+    ships,
+    (ship, into) => {
+      const [, hull, paint] = drawn();
+      const { vessel, livery, modules, pledge } = ship;
+      exterior = fitted(hull, { intro: { vessel, livery, modules }, pledge });
+      paint(exterior, sitting(ship), tiersOf(modules), into);
+    },
+    rests,
+  );
+}
+
 /** The Keel's scenes. `show` and `ship` draw a picture of the size of the texture they are given, 768 by 432 as the
  *  reference draws it, seeing more at the sides where it is wider and more above and below where it is narrower,
  *  premultiplied by its alpha: the ship's is clear around the hull but for the glow, the deck's is opaque. */
@@ -186,6 +205,15 @@ export const Keel = {
     return sky?.seen ?? new Set();
   },
 
+  /** `ships` as a mission's sky shows them, each once its picture is drawn. */
+  aloft(ships: readonly Neighbour[]): Overhead[] {
+    picture(ships, MISSION_RESTS);
+    return ships.flatMap(({ id, at }) => {
+      const view = sky?.pictures.of(id);
+      return view ? { at, half: REACH, picture: view } : [];
+    });
+  },
+
   /** Has the deck's windows show `share` of the vessel under way from now on, 0 to 1. */
   warp(share: number): void {
     streaks = share;
@@ -195,11 +223,7 @@ export const Keel = {
    *  else is aboard. */
   show(c: Camera, t: number, target: GPUTexture, planet: string, profile?: Registry, aboard?: Aboard): void {
     const [deck, , paint] = drawn();
-    sky?.sit(others, (ship, picture) => {
-      const { vessel, livery, modules, pledge } = ship;
-      exterior = fitted(drawn()[1], { intro: { vessel, livery, modules }, pledge });
-      paint(exterior, sitting(ship), tiersOf(modules), picture);
-    });
+    picture(others);
     const wide = (2 * Math.atan((Math.tan(c.fov * 0.5) * 16) / 9) * 180) / Math.PI;
     const hfov = widened(wide, target.width, target.height);
     inside = fitted(deck, profile);

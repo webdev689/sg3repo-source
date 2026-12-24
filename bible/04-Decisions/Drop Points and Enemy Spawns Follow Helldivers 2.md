@@ -74,4 +74,5 @@ Each is in the game ([[Operations]]), and the owner's to change.
 
 Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]], [[A Mission Is 800 m Across]],
 [[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],
-[[Landing Sites Are Picked on the Planet, Not From a List]], [[Mountains Cannot Be Climbed or Landed On]]
+[[Landing Sites Are Picked on the Planet, Not From a List]], [[Mountains Cannot Be Climbed or Landed On]],
+[[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]

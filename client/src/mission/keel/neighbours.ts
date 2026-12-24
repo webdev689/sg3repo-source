@@ -1,53 +1,16 @@
-// The other players' vessels around the planet, seen through the bridge's windows. Each is drawn once, as the hull is
-// anywhere else, from where the bridge sees it, into a picture of its own; the deck's pass then hangs the pictures in
-// its sky. So fifty cost little more than one, and none of them crawls as the eye moves.
+// The other players' vessels around the planet, seen through the bridge's windows: the deck's pass hangs their pictures
+// in its sky.
 import { ORBIT_PLACES } from '../../../../shared/rooms/roomNames.ts';
-import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
-import { BUFFER_USAGE, MAP_READ, TEXTURE_USAGE } from '../../gpu/usage.ts';
-import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
+import { BUFFER_USAGE, MAP_READ } from '../../gpu/usage.ts';
 import { BRIDGE_Z } from '../../platform/vessel.ts';
-import { type DeckCamera, look } from './frame.ts';
+import { far, HullPictures, type Neighbour, PICTURE, REACH } from './hullPictures.ts';
 import { DECK_VIEW } from './shaders.ts';
-
-/** Another player's vessel. */
-export interface Neighbour {
-  /** What tells it from the rest, for as long as it is there. */
-  readonly id: string;
-  /** Where it is from the middle of the bridge, metres: to the right, up, and astern. */
-  readonly at: readonly [number, number, number];
-  /** How far its bow is turned to the right of the player's own, radians. */
-  readonly heading: number;
-  readonly vessel: string;
-  readonly livery: number;
-  readonly modules: number;
-  readonly pledge: RecruitFaction | null;
-}
 
 /** The most there are in one sky: an orbit's, less the player's own. */
 const NEIGHBOURS_MOST = ORBIT_PLACES - 1;
-/** A vessel's picture, pixels, and how far from the hull's middle it reaches to each side, metres: its length, with
- *  room for its drives' glow. */
-export const PICTURE = { width: 512, height: 256 };
-const REACH = 9.8;
-/** From how far a vessel is drawn, at most, metres: past it the hull's far end is no smaller than its near one. */
-const SITS_WITHIN = 90;
-/** How long passes after one picture is drawn before the next, milliseconds, as each paints a hull's livery anew. */
-const REST_MS = 50;
 /** The bridge's middle, at a commander's eyes. */
 export const MIDDLE = [0, 1.6, BRIDGE_Z] as const;
-
-/** The camera that sees the hull, whose bow points to its own -x, as the bridge sees the vessel at `at`. */
-export function sitting({ at: [x, y, z], heading }: Pick<Neighbour, 'at' | 'heading'>): DeckCamera {
-  const far = Math.hypot(x, y, z);
-  const near = Math.min(1, SITS_WITHIN / far);
-  const [turn, along] = [Math.sin(heading) * near, Math.cos(heading) * near];
-  return look({
-    eye: [x * turn - z * along, -y * near, x * along + z * turn],
-    target: [0, 0, 0],
-    hfov: (Math.atan(REACH / (far * near)) * 360) / Math.PI,
-  });
-}
 
 export const KEEL_NEIGHBOURS = /* wgsl */ `
 ${DECK_VIEW}
@@ -85,16 +48,6 @@ struct Lit {
 }
 `;
 
-/** A vessel's picture, and what it was drawn of. */
-interface Kept {
-  readonly picture: GPUTexture;
-  readonly group: GPUBindGroup;
-  fit: string;
-}
-
-const far = ({ at }: Neighbour) => Math.hypot(...at);
-const fitOf = ({ vessel, livery, modules, pledge }: Neighbour) => `${vessel}/${livery}/${modules}/${pledge}`;
-
 /** The vessels a deck's sky holds, drawn into passes whose two targets are `scene`, seen by the scene's `view`, from
  *  pictures of `format`. */
 export class Neighbours {
@@ -102,20 +55,17 @@ export class Neighbours {
   seen: ReadonlySet<string> = new Set();
   /** What the deck's pass counts their pixels with. */
   readonly counts: GPUQuerySet;
-  private readonly kept = new Map<string, Kept>();
+  readonly pictures: HullPictures;
+  private readonly groups = new WeakMap<GPUTexture, GPUBindGroup>();
   private readonly places: GPUBuffer;
   private readonly resolved: GPUBuffer;
   private readonly read: GPUBuffer;
   /** Those the pass being recorded counts, in order, and whether an earlier pass's counts are still being read. */
   private hung: string[] = [];
   private reading = false;
-  /** When the last picture was drawn. */
-  private drawnAt = -Infinity;
   private readonly device: GPUDevice;
-  private readonly format: GPUTextureFormat;
   private readonly pipeline: GPURenderPipeline;
   private readonly group: (picture: GPUTexture) => GPUBindGroup;
-  private readonly smaller: (encoder: GPUCommandEncoder, texture: GPUTexture) => void;
 
   static async prepare(device: GPUDevice, scene: GPUTextureFormat, format: GPUTextureFormat, view: GPUBuffer) {
     const module = device.createShaderModule({ code: KEEL_NEIGHBOURS });
@@ -126,7 +76,7 @@ export class Neighbours {
       stepMode: 'instance',
       attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }],
     };
-    const [pipeline, smaller] = await Promise.all([
+    const [pipeline, pictures] = await Promise.all([
       device.createRenderPipelineAsync({
         layout: 'auto',
         vertex: { module, entryPoint: 'hang', buffers: [places] },
@@ -134,19 +84,13 @@ export class Neighbours {
         depthStencil: { format: 'depth24plus', depthWriteEnabled: false, depthCompare: 'less-equal' },
         multisample: { count: SAMPLES },
       }),
-      mipmapper(device, format),
+      HullPictures.prepare(device, format),
     ]);
-    return new Neighbours(device, format, pipeline, smaller, view);
+    return new Neighbours(device, pipeline, pictures, view);
   }
 
-  private constructor(
-    device: GPUDevice,
-    format: GPUTextureFormat,
-    pipeline: GPURenderPipeline,
-    smaller: Neighbours['smaller'],
-    view: GPUBuffer,
-  ) {
-    [this.device, this.format, this.pipeline, this.smaller] = [device, format, pipeline, smaller];
+  private constructor(device: GPUDevice, pipeline: GPURenderPipeline, pictures: HullPictures, view: GPUBuffer) {
+    [this.device, this.pipeline, this.pictures] = [device, pipeline, pictures];
     const buffer = (bytes: number, usage: number) => device.createBuffer({ size: NEIGHBOURS_MOST * bytes, usage });
     this.places = buffer(12, BUFFER_USAGE.vertex | BUFFER_USAGE.copyDestination);
     this.resolved = buffer(8, BUFFER_USAGE.queryResolve | BUFFER_USAGE.copySource);
@@ -164,52 +108,18 @@ export class Neighbours {
       });
   }
 
-  /** Each frame: lets go of the pictures of those gone, and has `paint` draw the nearest of `ships` that lacks its own,
-   *  once it has rested, by `now`, since the last. */
-  sit(
-    ships: readonly Neighbour[],
-    paint: (ship: Neighbour, picture: GPUTexture) => void,
-    now = () => performance.now(),
-  ): void {
-    const there = new Set(ships.map(({ id }) => id));
-    for (const [id, { picture }] of this.kept) {
-      if (there.has(id)) continue;
-      picture.destroy();
-      this.kept.delete(id);
-    }
-    if (now() - this.drawnAt < REST_MS) return;
-    const lacking = ships.filter((ship) => this.kept.get(ship.id)?.fit !== fitOf(ship));
-    const [next] = lacking.sort((one, other) => far(one) - far(other));
-    if (!next) return;
-    let kept = this.kept.get(next.id);
-    if (!kept) {
-      const picture = this.device.createTexture({
-        size: PICTURE,
-        format: this.format,
-        mipLevelCount: levels(PICTURE.width, PICTURE.height),
-        usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.renderAttachment,
-      });
-      kept = { picture, group: this.group(picture), fit: '' };
-      this.kept.set(next.id, kept);
-    }
-    paint(next, kept.picture);
-    kept.fit = fitOf(next);
-    const encoder = this.device.createCommandEncoder();
-    this.smaller(encoder, kept.picture);
-    this.device.queue.submit([encoder.finish()]);
-    this.drawnAt = now();
-  }
-
   /** Hangs those of `ships` that have a picture in the sky of `pass`, the farthest first, once its walls are drawn. */
   hang(pass: GPURenderPassEncoder, ships: readonly Neighbour[]): void {
-    const drawn = ships.filter(({ id }) => this.kept.has(id)).sort((one, other) => far(other) - far(one));
+    const drawn = ships.filter(({ id }) => this.pictures.of(id)).sort((one, other) => far(other) - far(one));
     this.hung = drawn.map(({ id }) => id);
     if (!drawn.length) return;
     this.device.queue.writeBuffer(this.places, 0, new Float32Array(drawn.flatMap(({ at }) => at)));
     pass.setPipeline(this.pipeline);
     pass.setVertexBuffer(0, this.places);
     drawn.forEach(({ id }, index) => {
-      pass.setBindGroup(0, this.kept.get(id)!.group);
+      const picture = this.pictures.of(id)!;
+      if (!this.groups.has(picture)) this.groups.set(picture, this.group(picture));
+      pass.setBindGroup(0, this.groups.get(picture)!);
       pass.beginOcclusionQuery(index);
       pass.draw(6, 1, 0, index);
       pass.endOcclusionQuery();

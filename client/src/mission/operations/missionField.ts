@@ -21,9 +21,10 @@ export class MissionField implements Field {
 
   private readonly plan: SortiePlan | undefined;
   readonly route?: Ways['between'];
+  readonly facing: number;
 
-  constructor(g: FieldG, { region, parts, plan, drop }: MissionGround & Partial<SortieGround>) {
-    [this.g, this.plan] = [g, plan];
+  constructor(g: FieldG, { region, parts, plan, drop, facing }: MissionGround & Partial<SortieGround>) {
+    [this.g, this.plan, this.facing] = [g, plan, facing];
     if (plan) {
       const ways = new Ways(plan.ground);
       this.route = (from, to) => ways.between(from, to);

@@ -1,14 +1,18 @@
 // The missions the player goes on from the deck: the transmat pads and their briefing, the way down and back, and the
 // mission while they are on it, alone or with the Company they are in.
 import { ARMORY } from '../mission/arms/sheets.ts';
+import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { Platform } from '../platform/platform.ts';
+import { vesselName } from '../platform/vesselName.ts';
 import type { MissionInput, MissionOptions } from '../rules/mission.ts';
 import { Briefing } from './briefing.ts';
+import type { DeckCompany } from './deckCompany.ts';
 import type { Place, Step } from './deployment.ts';
 import type { ConsoleView } from './galaxyRoute.ts';
 import type { Kit as Guns } from './menuState.ts';
 import { MissionRoute, type Kit } from './missionRoute.ts';
+import type { OrbitShips } from './orbitShips.ts';
 import type { Shell } from './shell.ts';
 import { TransmatPads } from './transmatPads.ts';
 
@@ -82,6 +86,22 @@ export class Expedition {
     const { squad, line } = this.parts;
     squad?.frame();
     line(squad?.line ?? null);
+  }
+
+  /** Each frame: the vessels in `orbit`, over the mission the player is on, in the sky they came down from aboard
+   *  `flown`, or in the deck's windows. */
+  vessels(orbit: OrbitShips, company: DeckCompany | null, flown: Profile | null, away: boolean) {
+    const { mission } = this,
+      { prefs } = this.parts.shell,
+      home = mission && flown && (company?.below(flown) ?? flown);
+    if (!home) return orbit.frame(company?.aboardOf ?? null, prefs.steady, away);
+    const { livery = 0, modules = 0 } = home.intro ?? {},
+      ship = { vessel: vesselName(home.intro), livery, modules, pledge: home.pledge ?? null };
+    orbit.frame(company && company.flies, prefs.steady, false, {
+      pen: mission.pen,
+      facing: mission.field.facing,
+      ship,
+    });
   }
 
   shown(hidden: boolean) {

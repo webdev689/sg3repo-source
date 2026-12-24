@@ -11,7 +11,8 @@ import { BUFFER_USAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
 import { prepareAboard } from './aboard.ts';
 import { culled, type DeckCamera, type Group, shown, type Tiers, VERTEX, viewOf } from './frame.ts';
-import { type Neighbour, Neighbours, PICTURE } from './neighbours.ts';
+import { type Neighbour, PICTURE } from './hullPictures.ts';
+import { Neighbours } from './neighbours.ts';
 import { KEEL_BLUR, KEEL_COMPOSITE, KEEL_REDUCE, KEEL_SCENE } from './shaders.ts';
 
 /** A ship as the renderer draws it: outside or in, its groups, its vertices and its painted atlas. */

@@ -113,7 +113,7 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
       painted.push(id);
       now += 60;
     };
-    neighbours.sit(ships, paint, () => now);
+    neighbours.pictures.sit(ships, paint, 0, () => now);
   };
   sky();
   sky();

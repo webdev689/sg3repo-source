@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BRIDGE_Z } from '../../platform/vessel.ts';
 import type { Run } from '../run.ts';
-import { cameraClearance, deckClearance, groundClearance, shotClearance } from './cameraClearance.ts';
+import { cameraClearance, deckClearance, groundClearance, shotClearance, skyClear } from './cameraClearance.ts';
 import type { Field } from './frame.ts';
 
 function room(patch: Partial<Run> = {}) {
@@ -227,4 +227,29 @@ test('on open ground the lens stops short of a turned wall, looks over a rail, a
   assert.ok(room(field({ x: 90 }, 1.4)) < 1, 'the hill behind is higher than the lens');
   standing = false;
   assert.equal(room(field({})), 1, 'a wall that fell is in nobody\u2019s way');
+});
+
+test('a hill or a standing wall hides the sky behind it, and nothing over or beside the line of sight does', () => {
+  const eye = at(0, 0);
+  const wall = { x: 0, y: 5, z: -40, w: 30, h: 10, d: 1, yaw: 0 };
+  let up = true;
+  const field = (part = {}, hill = -Infinity) =>
+    ({
+      height: (_x: number, z: number) => (z < -200 ? hill : 0),
+      solids: [{ ...wall, ...part }],
+      stands: () => up,
+    }) as unknown as Field;
+  const low = [0, 0.1, -1] as const,
+    high = [0, 0.5, -1] as const;
+  assert.equal(skyClear(field(), eye, low), false);
+  assert.equal(skyClear(field(), eye, high), true, 'over the wall');
+  assert.equal(skyClear(field({ z: 40 }), eye, low), true, 'it is behind them');
+  assert.equal(skyClear(field({ x: 40 }), eye, low), true, 'it is to one side');
+  // Turned a quarter, only its end is in the way.
+  assert.equal(skyClear(field({ x: 3, yaw: Math.PI / 2 }), eye, low), true);
+  assert.equal(skyClear(field({ y: 40 }), eye, low), true, 'under a bridge');
+  up = false;
+  assert.equal(skyClear(field(), eye, low), true, 'it fell');
+  assert.equal(skyClear(field({}, 90), eye, high), true);
+  assert.equal(skyClear(field({}, 400), eye, high), false);
 });

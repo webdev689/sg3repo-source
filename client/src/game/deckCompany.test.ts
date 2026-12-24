@@ -56,6 +56,7 @@ test('a commander in no Company joins no one, and flies their own', async () => 
   const { company, dials, drawn } = deck(null);
   await drawn();
   assert.deepEqual([dials.length, company.fly(mine), company.arrival()], [0, mine, null]);
+  assert.deepEqual([company.flies, company.below(mine)], ['', mine]);
 });
 
 test('one aboard their leader’s vessel flies its name, colours and Foundry, and is told whose it is once', async () => {
@@ -116,6 +117,9 @@ test('leaving the deck or the Company leaves the room, and another leader’s is
   await boards(HERON);
   await drawn(null);
   assert.deepEqual([dials.length, dials[0]!.left, company.fly(mine)], [1, true, mine]);
+  // They go down to a mission: the vessel over it is still the leader's.
+  const { pledge, intro } = company.below(mine);
+  assert.deepEqual([company.flies, pledge, intro?.vessel], ['Ben', 'Jovian', 'Night Heron']);
   await boards(HERON);
   assert.equal(dials.length, 2);
   led('Cal');

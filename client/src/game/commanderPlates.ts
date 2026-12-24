@@ -2,7 +2,18 @@ import { commanderLevel } from '../platform/commanderCareer.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 // Sol Court's live commanders. Residents, recruits and their levels never enter this list.
 import type { City } from '../gpu/raumData.ts';
+import type { Camera } from '../mission/render/g.ts';
+import { basis, EYE_FOV } from '../mission/render/geometry.ts';
 import { diff, dot, fade, type View } from '../gpu/raumPath.ts';
+
+/** What `camera` sees, as names are hung in it. */
+export function viewOf(camera: Camera): View {
+  const { R, U, F } = basis(camera);
+  return {
+    ...{ eye: [camera.x, camera.y, camera.z], right: [...R], up: [...U], front: [...F] },
+    ...{ fov: camera.fov ?? EYE_FOV, hull: null, shuttle: null },
+  };
+}
 
 type Ink = OffscreenCanvasRenderingContext2D;
 

@@ -20,7 +20,20 @@ import { camera } from './camera.ts';
 import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
 import { fade, gold, ice, rect, surround, text, titleBox, vignette, white } from './draw.ts';
 import { Crew, Keel } from './elsewhere.ts';
-import { ctx, edge, poster, prefs, profile, run, saved, setFrame, touchMode, video, type Frame } from './frame.ts';
+import {
+  ctx,
+  edge,
+  field,
+  poster,
+  prefs,
+  profile,
+  run,
+  saved,
+  setFrame,
+  touchMode,
+  video,
+  type Frame,
+} from './frame.ts';
 import { drawFieldUnit, rescueMapButton } from './fieldUnit.ts';
 import { drawPickups, drawWristPickups } from './pickups.ts';
 import { hud } from './hud.ts';
@@ -43,6 +56,8 @@ export interface Shown {
   portrait: boolean;
   /** The exact orbit lens. */
   deckCamera?: Camera;
+  /** The lens of a mission's own ground. */
+  fieldCamera?: Camera;
 }
 
 /** The title's poster and film, the saved file's strip, and the crossing's fly-by of the Keel. */
@@ -233,6 +248,7 @@ export function paint(frame: Frame): Shown {
   if (stageOf(s).screen === 'hub') shown.deckCamera = c;
   if (deck) Keel.show(c, t);
   else paintWorld(c);
+  if (field) shown.fieldCamera = c;
   rescuePaint();
   vignette(deck ? 0.52 : 0.61);
   if (bridgeScene === 'arrival' || bridgeScene === 'portrait') {

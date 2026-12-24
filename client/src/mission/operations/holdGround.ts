@@ -107,7 +107,7 @@ export function holdGround(province: Province, seed: number, level: number): Hol
   const hold = planOf(place, place.plan.keep!.gates, seed),
     samples = new Samples(region, place, reach);
   return {
-    ...{ region, place, parts, hold, samples },
+    ...{ region, place, parts, hold, samples, facing: hold.landing.turn },
     land: samples.land(hold.sides, parts),
     orders: ordersOf(hold, seed, level),
   };

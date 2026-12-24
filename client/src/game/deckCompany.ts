@@ -5,7 +5,6 @@ import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { CourtFigure } from '../gpu/courtFigures.ts';
 import type { View } from '../gpu/raumPath.ts';
 import { type Camera, deckBlocks } from '../mission/keel/keel.ts';
-import { basis } from '../mission/render/geometry.ts';
 import type { Profile } from '../mission/run.ts';
 import { deckClearance } from '../mission/scene/cameraClearance.ts';
 import type { Screen } from '../mission/scene/screen.ts';
@@ -17,7 +16,7 @@ import type { Paused } from '../platform/messages.ts';
 import { type SocialPlayer, type SocialSnapshot, soloRoster } from '../platform/social.ts';
 import { BRIDGE_MOUTH } from '../platform/vessel.ts';
 import { vesselName } from '../platform/vesselName.ts';
-import { type CommanderPresence, CommanderPlates } from './commanderPlates.ts';
+import { type CommanderPresence, CommanderPlates, viewOf } from './commanderPlates.ts';
 import { CourtActors } from './courtActors.ts';
 import type { Box } from './courtDirectory.ts';
 import { courtRoster } from './courtRoster.ts';
@@ -167,6 +166,12 @@ export class DeckCompany {
     return this.host ? hosted(profile, this.host) : profile;
   }
 
+  /** `profile` with the vessel the commander went down to a mission from for its own. */
+  below(profile: Profile): Profile {
+    const guest = this.leader !== null && this.leader !== this.social.ties?.username;
+    return guest && this.flown ? hosted(profile, this.flown) : profile;
+  }
+
   /** The pause menu opened on the deck, naming the vessel they are aboard. */
   over(menu: Paused): Paused {
     return this.host ? { ...menu, vesselName: this.name(this.host) } : menu;
@@ -182,9 +187,14 @@ export class DeckCompany {
 
   private readonly name = (flown: Flown): string => vesselName({ vessel: flown.name });
 
-  /** Whose vessel the player is on the deck of: their Company's leader's, '' for their own, or null off it. */
+  /** Whose vessel is the player's to go back to: their Company's leader's, or '' for their own. */
+  get flies(): string {
+    return this.leader ?? '';
+  }
+
+  /** Whose vessel the player is on the deck of, or null off it. */
   get aboardOf(): string | null {
-    return this.onDeck ? (this.leader ?? '') : null;
+    return this.onDeck ? this.flies : null;
   }
 
   /** Who is aboard, for the menu open over the deck, and in `others`, the vessels round the planet: the player alone in
@@ -202,16 +212,7 @@ export class DeckCompany {
   /** The others as the camera sees them, for the deck to draw. */
   readonly aboard = (camera: Camera, aspect: number): readonly CourtFigure[] => {
     const people = this.stood ? this.link.roster() : [];
-    const { R, U, F } = basis(camera);
-    const view: View = {
-      eye: [camera.x, camera.y, camera.z],
-      right: [...R],
-      up: [...U],
-      front: [...F],
-      fov: camera.fov,
-      hull: null,
-      shuttle: null,
-    };
+    const view = viewOf(camera);
     const figures = this.actors.figures(people, this.link.selfId, this.seconds, view.eye, view, aspect);
     this.seen = { view, figures };
     return figures;

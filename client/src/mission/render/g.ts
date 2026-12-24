@@ -136,7 +136,17 @@ export interface G {
   end(): void;
 }
 
+/** A vessel's picture in the sky, twice as wide as it is high: its middle from the eye, whose length only says which is
+ *  before which, and half its width. */
+export interface Overhead {
+  readonly at: Point;
+  readonly half: number;
+  readonly picture: GPUTexture;
+}
+
 /** What an outdoor region draws on besides: open ground, its light and slope blended between a triangle's corners. */
 export interface FieldG extends G {
+  /** The vessels in orbit over it, from this frame on. */
+  overhead(ships: readonly Overhead[]): void;
   ground(p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void;
 }
