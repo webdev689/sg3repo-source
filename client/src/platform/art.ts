@@ -331,7 +331,7 @@ export function artAt(name: ArtName): string {
 /** The file `name`, fetched. A stalled connection fails it, for its asker to try again: a big file is given the time
  *  to arrive at 400 kbit/s (50 bytes a millisecond), as a phone's link may give. */
 export async function fetchArt(name: ArtName): Promise<Response> {
-  const timeout = 12_000 + ART[name][2] / 50;
+  const timeout = 12_000 + Math.ceil(ART[name][2] / 50);
   const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeout) : undefined;
   const answer = await fetch(artAt(name), signal ? { signal } : undefined);
   if (!answer.ok) throw new Error(`${name} was not fetched: ${answer.status}`);

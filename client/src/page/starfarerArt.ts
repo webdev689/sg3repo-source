@@ -1,17 +1,21 @@
 // Sol Court's roster and field ID use the same face, faction uniform and fitted limbs.
-import { load } from '../platform/portrait/atlas.ts';
+import { load, rig } from '../platform/portrait/atlas.ts';
 import { badgeHeight, badgeWidth, badgeState, drawPortraitBadge } from '../platform/portrait/badge.ts';
+import { height as headHeight, nativeHead, wardrobe, width as headWidth } from '../platform/portrait/fieldHead.ts';
 import { portrait } from '../platform/portrait/head.ts';
 import { C, painter } from '../platform/portrait/painter.ts';
 import type { Condition } from '../platform/portrait/portraitMood.ts';
 import { rankForService } from '../../../shared/crew/serviceRank.ts';
-import { starfarerHead, starfarerLook, factions } from '../../../shared/crew/portrait.ts';
+import { starfarerLook, factions } from '../../../shared/crew/portrait.ts';
+import { style } from '../../../shared/crew/look.ts';
 import { artAt, fetchArt } from '../platform/art.ts';
 
 import { emblems } from '../platform/envoys.ts';
 
 const width = 52,
   height = 67;
+/** Where a soldier's own head cell lies on the figure, so its chin meets the collar. */
+export const headAt = [-22, -10] as const;
 
 export function factionGlyph(faction: string): string {
   const emblem = emblems[factions.findIndex((name) => name === faction)];
@@ -36,21 +40,13 @@ export function* starfarerStrips(bytes: Uint8ClampedArray<ArrayBuffer>) {
   }
 }
 
-/** Nobody in the world has eyes, neither Sol Court's residents nor a squad on a mission: only a portrait does. The ink
- *  the art keeps for them takes the skin above it here too, as in `gpu/raumShaders.ts`. */
-export function withoutEyes(rgba: Uint8ClampedArray<ArrayBuffer>, w: number): Uint8ClampedArray<ArrayBuffer> {
-  for (let i = w * 4; i < rgba.length; i += 4)
-    if (rgba[i] === 56 && rgba[i + 1] === 37 && rgba[i + 2] === 39) rgba.copyWithin(i, i - w * 4, i - w * 4 + 4);
-  return rgba;
-}
-
 async function loadSheet(): Promise<OffscreenCanvas> {
   const bytes = new Uint8ClampedArray(await (await fetchArt('pause/starfarers')).arrayBuffer());
   if (!bytes.length) throw Error('Missing Starfarer sprite data');
   const sheet = new OffscreenCanvas(width * 8, height * 6);
   const ctx = sheet.getContext('2d')!;
   for (const { style, x, y, w, h, rgba } of starfarerStrips(bytes)) {
-    const sprite = new ImageData(withoutEyes(rgba, w), w, h);
+    const sprite = new ImageData(rgba, w, h);
     ctx.putImageData(sprite, (style % 8) * width + x, (style >> 3) * height + y);
   }
   return sheet;
@@ -142,7 +138,8 @@ function framePortrait(canvas: HTMLCanvasElement, identity: Parameters<typeof dr
   target.drawImage(badge, 0, 0);
 }
 
-/** Only the full figure uses the 52 × 67 Sol Court sprite. */
+/** Only the full figure uses the 52 × 67 Sol Court sprite, for its faction's uniform and fitted limbs. The head is the
+ *  recruit's own from the field. */
 export async function drawStarfarer(
   canvas: HTMLCanvasElement,
   soldier: Subject,
@@ -155,8 +152,10 @@ export async function drawStarfarer(
   const faction = factions.findIndex((name) => name === soldier.faction);
   const ctx = canvas.getContext('2d');
   if (!ctx || faction < 0) return;
-  const sheet = await spriteSheet();
-  const head = starfarerHead(soldier.seed, soldier.faction);
+  const [sheet] = await Promise.all([spriteSheet(), load()]);
+  const texels = nativeHead(rig, wardrobe(style(starfarerLook(soldier.seed, soldier.faction))), 0);
+  const head = new OffscreenCanvas(headWidth, headHeight);
+  head.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(texels.buffer), headWidth, headHeight), 0, 0);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   const layer = (style: number, x: number, y: number, w: number, h: number, mirror = false) => {
@@ -168,8 +167,8 @@ export async function drawStarfarer(
     ctx.drawImage(sheet, (style % 8) * width + x, (style >> 3) * height + y, w, h, x, y, w, h);
     ctx.restore();
   };
-  layer(head, 0, 0, width, 15);
   layer(faction, 0, 15, width, height - 15);
+  ctx.drawImage(head, ...headAt);
   // The front-facing actor’s left is on screen right.
   for (const limb of soldier.bionics) {
     if (limb === 'left arm' || limb === 'right arm') layer(4, 34, 22, 7, 15, limb === 'right arm');
