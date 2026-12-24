@@ -27,17 +27,18 @@ code:
 # Operations
 
 Whole regions made from a seed: land, roads, towns, a city and the weather over them, for squads to come back to under
-different orders. The game plays two missions on them ([[Operations Are Built in the Game Itself Now]]): jobs in open
-country, 800 m across, and a walled place about 200 m across to hold. A commander warps to a planet, sets a landing site
-on the galaxy map, picks the mission and where to land at a transmat pad's briefing, and goes down
+different orders. The game plays three missions on them ([[Operations Are Built in the Game Itself Now]]): jobs in open
+country, 800 m across, a walled place about 200 m across to hold, and a battle for command posts between two factions
+([[Conquest]]). Which of them a place has is decided by the war there ([[The War]]). A commander warps to a planet, sets
+a landing site on the galaxy map, picks where to land at a transmat pad's briefing, and goes down
 ([[The Vessel's Stations]]).
 
 ## See it
 
 `npm run dev`, then the game's address with `?operation=open&at=cairn/stone-choir&level=2`, plays a mission at once, at
 that place of the galaxy map (`planet/region`, as `tools/stargrim/conquest-regions.tsv` lists them). `operation=hold`
-is the walled place, `level` runs from 0, Easy, to 4, Grim, and `&seed=3` is another place for any whole number; with
-neither a place nor a seed, the address picks one at random.
+is the walled place and `operation=conquest` the battle, `level` runs from 0, Easy, to 4, Grim, and `&seed=3` is
+another place for any whole number; with neither a place nor a seed, the address picks one at random.
 
 `npm run survey` builds `target/survey.html`, one file that opens in a browser with WebGPU and no server. It draws with
 the mission's own renderer ([[GPU Drawing]]). The art comes from the staged builds, in `../sg3-reference` or where
@@ -139,9 +140,9 @@ A transmat pad opens the briefing of the landing site the galaxy map has set
 the ground and answers the page; `briefingScreen.ts` is the screen, `briefingPanel.ts` its words and `briefingMap.ts`
 its map.
 
-- **Briefing** has the mission's own ground from above, the two missions, the five difficulties, the jobs and the map's
-  key. A press on the map, WASD, a stick or a job's row moves the landing. What the map cannot take, water or a
-  mountainside, moves it to the nearest ground that can, and says why and how far.
+- **Briefing** has the mission's own ground from above, the missions its front has, the five difficulties, the jobs
+  and the map's key. A press on the map, WASD, a stick or a job's row moves the landing. What the map cannot take,
+  water or a mountainside, moves it to the nearest ground that can, and says why and how far.
 - **Every place the enemy guards is on the map**: a camp glows and has a spike for each nest, a guard post is a small
   ring. Under it stands what the landing means, by the very ranges the rules use: guards see you land within 30 m of a
   place's edge, hear your shots within 48 m, or none is near. `briefingPanel.test.ts` reads those two from the rules.
@@ -159,7 +160,9 @@ never comes to. The ground and the orders reach the rules as whole numbers, so t
 same ground to the bit. `Land` (`land.rs`) is that ground: heights in centimetres, where no one can stand, where a blast
 digs, the edge and the solids. Movement, rounds, blasts, frags, loot, orbital support and the creatures' pathing ask it
 instead of the opening's map. Nothing a soldier does on one is written to their file yet. What one pays is settled
-([[Missions Pay as Helldivers 2's Do]]) and goes in once players can go on them.
+([[Missions Pay as Helldivers 2's Do]]) and goes in once players can go on them. What one does for the war is
+[[The War]]'s. [[Conquest]] is the third of them, with its own note; the squad, the way out and what both share below
+are its as well.
 
 **In the open** (`sortie.rs`, planned by `sortiePlan.ts`). Three jobs in any order, then the way out: start a machine
 and stay by it for a minute, break the nests of one camp, and carry a cell to its cradle.
@@ -271,7 +274,7 @@ riflemen keep to the opening's rooms. A job at a nest has no name of its own.
 - Timed on a software GPU only, where a city street at 540 by 338 takes about 4 s to draw and the wall 6 s. The page's
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Buildings have no insides, but for the receiving bay.
-- A vehicle ([[Vehicles]]) needs a plan of the ground as soldiers and creatures have.
+- A vehicle ([[Vehicles]]) keeps to a lane laid for it, which only [[Conquest]] has.
 
 ## Where the city's ideas come from
 

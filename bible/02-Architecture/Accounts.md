@@ -127,6 +127,8 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   a page that plays alone do it, at the accounts' clock and prices. Recruiting and buying are done only while a copy of
   [[The Shared City]] says the player is in it; equipping and training are done from the vessel. Of two orders at once
   one is done, and the other is refused as the board changed. A crew is at most 256 KB, and goes with its commander.
+- **The war** is one row, a version and a body (`war.ts`), brought to the hour by whoever asks after it first. Only a
+  mission's room adds to it, through `ForRooms.count` ([[The War]]).
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
   account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.
   Sign-in and a new guest, and every route that reads a session token, are counted first by address by one of

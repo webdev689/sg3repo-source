@@ -1,0 +1,97 @@
+---
+type: system
+status: planned
+code:
+  - shared/war
+  - server/accounts/war.ts
+  - server/accounts/migrations/0011_war.sql
+  - server/rooms/mission.ts
+  - client/src/net/warLink.ts
+  - client/src/game/frontWords.ts
+  - client/src/game/galaxyRoute.ts
+  - client/src/game/conquestWar.ts
+  - client/src/game/conquestFronts.ts
+  - client/src/game/conquestLog.ts
+  - client/src/gpu/conquestWorlds.ts
+  - client/src/platform/warWords.ts
+  - crates/mission/src/supplies.rs
+---
+# The War
+
+One war for the whole galaxy, shared by every player: four factions and the Lattice over the 164 regions that have
+ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whether or not anyone plays.
+
+## What the player sees
+
+- **The galaxy map** colours each planet by who controls it, and marks every front. A planet's page lists its regions,
+  who holds each, and at a front the two sides, how far the attack has got and when it closes. The Lattice view shows
+  what it holds and where the Axis is. A log tells what was taken, held and freed lately.
+- **It opens on a front the player may fight at.** A quiet region cannot be set as a landing site, and says why, as
+  does a front between two factions that are neither the player's.
+- **The briefing** says what the mission is for, which side the squad is on, whose garrison the planet has and what
+  the squad's planets send with it. The mission's kind follows the front.
+- **When a mission ends** the outcome card says how far the front moved, or that it is settled and whose the region is.
+- **On deck** a line tells of the Axis coming or going, and of land the player's faction has won or lost.
+
+## Fronts
+
+| Front | Who may fight | Missions | How it ends |
+| --- | --- | --- | --- |
+| A faction attacks another | Commanders of those two, each for their own | [[Conquest]] | 48 h, or the bar full or empty |
+| The Lattice comes for a region | Anyone, together | Hold a place, open country | 48 h, or the bar full or empty |
+| The Axis stands over a planet | Anyone, together | As above, at three of its regions | 72 h, or the bar full or empty |
+| A lost region to take back | Anyone, together | Open country, hold a place | The bar full, or 72 h with nobody there |
+
+- **The bar** runs from 0, beaten off, to 1, taken. A fight between factions starts in the middle, nearer 0 on a planet
+  its defender controls and nearer still on one they dominate.
+- **An attack comes from next door**: another region of the planet, or a planet it borders on the chart.
+- **Nobody there**: the Lattice takes a region in about 24 hours. Between two factions the smaller gains a little. What
+  the Lattice holds comes free by itself only while it has more than 18% of the ground.
+- **Who gets a saved region**: its holder, if they did a fifth of the work, else whoever did the most.
+
+## What a mission is worth
+
+- **Influence** is 60, 100, 150, 210 or 280 by difficulty, once for a mission however many flew it, split among the
+  commanders' factions, and halved where the work is done but nobody gets out, as the [[Game Design]] has it. A mission
+  lost moves nothing.
+- **A bar takes 1,000**, or more on a day when more than that comes in, so the war turns at much the same speed however
+  many play. One mission moves it by a quarter at most.
+- **The outnumbered count for more**: up to four times, by how much influence each faction's commanders brought in over
+  the last three days.
+- **Control** is more than half of a planet's regions, and Dominated all of them, at once and only for as long.
+
+## What a planet gives
+
+Each of the seven lands gives one thing to every commander of the faction that controls a planet of it, once however
+many it has. A Company of several factions has all of theirs (`perks.ts`, `supplies.rs`).
+
+| Land | What it sends |
+| --- | --- |
+| Spore | One more shared revive |
+| Ocean | One more Medpatch each |
+| Cinder | One more frag each |
+| Storm | One more orbital strike each |
+| Frost | Orbital support is ready 10% sooner |
+| Desert | The way out arrives 20% sooner |
+| Crystal | The codex shows enemies to 90 m rather than 60 |
+
+In Conquest the side that controls the planet has 20 more reinforcements as well.
+
+## How it works
+
+- **One value**: `War` in `shared/war/war.ts`, changed only by an hour going by (`step`) and a mission come home
+  (`report`). Both answer a new one, with no clock and no chance of their own, so a year of it runs in a test.
+- **One row** of the accounts' database holds it, with a version. Whoever asks first after an hour has gone brings it
+  on. Two writers at once: the second reads again and tries again. There is no timer to fail.
+- **Only a room can report.** The room that ran a mission sends its region, front, difficulty, outcome and the
+  commanders' pledges over the rooms' own binding ([[The Shared Mission]]). A page cannot. Each mission has a name and
+  counts once, however often it is told.
+- **A front that closed while a mission flew** is moved by nothing, and the page says so.
+- **The page** asks for the war on deck, each minute, and again after a mission. Until it is heard, or signed out, the
+  map says there is no report, every landing site has missions, and nothing counts.
+
+## Limits
+
+- The numbers are Claude's, tried in simulated months and never with players.
+- A gas giant has no ground, so no front opens there and its regions keep their first holders.
+- The war is not told outside the game: neither the site nor Discord shows it.

@@ -33,7 +33,8 @@ and every page plays the same.
   from where the mission has got to; from the vessel, the pads offer to rejoin.
 - **In Last Stand** a commander goes on at once as one of their own crew. Another's crew is theirs to take after 4 s,
   the time its own commander has to choose. The soldier of a commander who is away is anyone's to take.
-- **Alone, or with no Company**, a mission is the page's own, as [[Operations]] has it.
+- **Alone and signed in**, a mission is a room's as well, for a Company of one, so that what comes of it can count for
+  [[The War]]. Its commander's pause stops it. Signed out, a mission is the page's own and counts for nothing.
 
 ## How it works
 
@@ -67,7 +68,11 @@ and every page plays the same.
   the sky show, are put to what the room's run holds of their soldier (`sharedPlay.ts`).
 - **The end.** A mission waits up to 10 s for every page to be on its ground, goes on 4 s past its end, and ends after
   60 s with nobody there. The room keeps no file: nothing done on one is saved
-  ([[Operations' Names and Mission Types]]).
+  ([[Operations' Names and Mission Types]]). What it did for the war is sent to the accounts, tried three times, and
+  every page is told how far its front moved.
+- **What a mission is for** is the room's to say (`shared/war/cause.ts`). It asks the accounts for the war, refuses a
+  landing where there is no front or a squad with a commander who has no side there, and puts the front, the sides and
+  what the commanders' planets send into the mission's start.
 
 ## Checked
 

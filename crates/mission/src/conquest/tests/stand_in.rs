@@ -184,14 +184,19 @@ fn one() {
 fn many() {
     let fights: i32 = std::env::var("FIGHTS").map_or(6, |fights| fights.parse().expect("a number"));
     let ground = land(5);
+    let who = std::env::var("WHO").unwrap_or_default();
+    let only: Option<i32> = std::env::var("LEVEL").ok().map(|level| level.parse().expect("a level"));
     for (name, skill) in [
         ("nobody", None),
         ("poor, alone", Some(POOR)),
         ("fair, alone", Some(Skill { mates: 0, ..FAIR })),
         ("fair, squad", Some(FAIR)),
         ("good, squad", Some(GOOD)),
-    ] {
-        for level in 0..5 {
+    ]
+    .into_iter()
+    .filter(|(name, _)| name.contains(&who))
+    {
+        for level in only.map_or(0..5, |level| level..level + 1) {
             for attacks in [true, false] {
                 let all: Vec<Told> = std::thread::scope(|scope| {
                     let runs: Vec<_> = (0..fights)
