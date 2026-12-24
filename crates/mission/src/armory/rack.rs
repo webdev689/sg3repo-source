@@ -30,7 +30,7 @@ fn stock(seed: u32) -> [Loadout; SLOTS] {
         let foundry = makers[left - 1];
         let variant = index as u32;
         let sight = (random.draw() * f64::from(Loadout::sight_count(foundry, variant))) as u32;
-        Loadout { foundry, variant, sight }
+        Loadout { foundry, variant, sight, perks: super::perks::Perks::default() }
     })
 }
 

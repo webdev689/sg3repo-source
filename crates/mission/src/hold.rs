@@ -369,7 +369,8 @@ impl Hold {
             self.using = None;
             return;
         };
-        let spent = self.using.filter(|(before, _)| *before == what).map_or(0., |(_, spent)| spent) + dt;
+        let spent = self.using.filter(|(before, _)| *before == what).map_or(0., |(_, spent)| spent)
+            + dt / run.soldier.repair_time();
         if spent < what.seconds() {
             self.using = Some((what, spent));
             return;

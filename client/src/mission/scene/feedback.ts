@@ -6,6 +6,7 @@ import { gold, ice, ink, rect, text, white } from './draw.ts';
 import { ctx, edge, g, prefs, profile, run } from './frame.ts';
 import { abs, clamp, cos, ease, min, pi, sin } from './shared.ts';
 import { confirmed, injuries, rifleLanes, swipes } from './signals.ts';
+import { fullHealth } from '../../platform/fieldSoldier.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 const hot = '#ff593e';
@@ -56,7 +57,7 @@ export function damageNumbers(meter: boolean) {
 /** Keep the middle of the view unshaded even on a lethal hit. A soft wash follows
  * only the most recent bearing. The corners hold their colour until health recovers. */
 export function damageFilm() {
-  const critical = clamp(1 - run.p.hp / 35);
+  const critical = clamp(1 - run.p.hp / (fullHealth(run) * 0.35));
   const amount = run.hurt;
   if (!amount && !critical) return;
   const { w, h } = edge;

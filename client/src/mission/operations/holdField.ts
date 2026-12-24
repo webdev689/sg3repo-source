@@ -1,5 +1,6 @@
 // The ground a mission to hold a place is drawn on, over the whole region it is in, with what the rules say it lost.
-import type { LandState, MissionState } from '../../rules/mission.ts';
+import type { MissionState } from '../../rules/mission.ts';
+import type { LandState } from '../../rules/operation.ts';
 import type { FieldG } from '../render/g.ts';
 import type { Field } from '../scene/frame.ts';
 import { paintField } from './ecology.ts';

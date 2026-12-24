@@ -125,6 +125,8 @@ export interface HudState {
   call: boolean;
   contrast: boolean;
   warning: string;
+  /** The amount left stands out for whoever keeps count of it. */
+  counted?: boolean;
   dead: boolean;
   toast?: string;
 }
@@ -360,8 +362,8 @@ export function hub(p: Painter, l: Layout, s: HudState, keys?: { reload: string 
   // Keep the main digits fixed as warnings and reload cues come and go.
   const bottom = y + (numScale === 3 ? 31 : 29),
     edge = l.end - (l.slim ? 4 : 6);
-  text(digits, ammoX, bottom - numScale * 7, low ? C.warn : C.ice, numScale);
-  text(right, edge, bottom - 7, active.ammo === 'heat' ? color : C.cloud, 1, 1);
+  text(digits, ammoX, bottom - numScale * 7, low ? C.warn : s.counted ? C.gold : C.ice, numScale);
+  text(right, edge, bottom - 7, s.counted ? C.gold : active.ammo === 'heat' ? color : C.cloud, 1, 1);
   if (!l.slim && !heatOnly) text('/', edge - 1 - right.length * 6, bottom - 7, C.lip, 1, 1);
   const ratio = active.ammo === 'heat' ? heat : active.rounds / active.max;
   const value = s.reload !== null ? s.reload : s.swap !== null ? s.swap : ratio;

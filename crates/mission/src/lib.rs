@@ -50,6 +50,7 @@ pub mod route;
 pub mod run;
 mod script;
 mod second_wind;
+pub mod soldier;
 mod specimen;
 pub mod stage;
 mod state;

@@ -41,6 +41,26 @@ export interface ArmoryState extends ArmoryChoice {
   /** Seconds since the most recent shot. Negative before the first shot. */
   readonly shot: number;
   readonly queue?: number;
+  /** Shots of a Saturnian's buildup, the enemy it is on, and when it fades. */
+  readonly resonance?: number;
+  readonly target?: number;
+  readonly until?: number;
+  /** The active perks of a crew's own gun, and what each has going. */
+  readonly perks?: readonly string[];
+  readonly edge?: WeaponEdge;
+}
+
+/** Seconds since, or until, unless said. */
+export interface WeaponEdge {
+  /** Weak points hit in a row, and Cold Blooded's stacks. */
+  readonly precise: number;
+  readonly stacks: number;
+  readonly killed?: number;
+  readonly chain: readonly number[];
+  readonly ready: number;
+  readonly medic: number;
+  /** The share of its own rate it fires at. */
+  readonly rate: number;
 }
 
 export interface BladeState {

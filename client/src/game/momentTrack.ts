@@ -1,6 +1,7 @@
 // The moments of a run that the rules send no sound for, heard from the state each tick leaves: enemies' footsteps,
 // their calls as they come and their cries as they are hurt, a round passing close, low health, the fall, a crouch, an
 // orbital call chosen or ready again, and a drop landing.
+import { fullHealth } from '../platform/fieldSoldier.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { injury } from '../platform/portrait/portraitMood.ts';
 import { flight } from '../mission/scene/worldLoot.ts';
@@ -8,7 +9,10 @@ import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState } from '../rules/mission.ts';
 
 type Send = (voice: string, pan: number, gain: number) => void;
-type Run = Pick<MissionState, 't' | 'step' | 'dead' | 'paused' | 'p' | 'host' | 'support' | 'loot' | 'incoming'>;
+type Run = Pick<
+  MissionState,
+  't' | 'step' | 'dead' | 'paused' | 'p' | 'soldier' | 'host' | 'support' | 'loot' | 'incoming'
+>;
 
 /** For each enemy: its footstep, how far it goes to each, metres, and how far off it is heard at half its level. A
  *  skitterling's is one run of many legs. */
@@ -60,7 +64,7 @@ export class MomentTrack {
     this.steps(run, last, place);
     this.voices(run, last, place);
     if (!run.incoming?.some((hit) => hit.born > last.t)) nearRound(run, last, place);
-    if (run.p.hp > 0 && injury(run.p.hp) === 'critical') {
+    if (run.p.hp > 0 && injury(run.p.hp, fullHealth(run)) === 'critical') {
       if (run.t - this.beat >= BEAT_S) {
         this.beat = run.t;
         send('fight.low', 0, 1);

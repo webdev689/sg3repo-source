@@ -97,6 +97,7 @@ impl Run {
             && let Some(saved) = self.saved.as_ref().and_then(Profile::normalized)
         {
             self.profile = saved;
+            self.soldier = crate::soldier::Soldier::of(&self.profile);
         }
         self.start(Step::Operation);
     }
@@ -117,6 +118,7 @@ impl Run {
         self.hold = None;
         self.vehicles.clear();
         self.pursuit = None;
+        self.well = None;
         self.allies.clear();
         self.tool = None;
         self.breach_at = matches!(stage, Step::Survivors | Step::Vault | Step::Exit).then_some(0.0);
@@ -127,6 +129,7 @@ impl Run {
         self.last_kill = -5.0;
         self.repair = -5.0;
         self.wind = crate::second_wind::SecondWind::default();
+        self.service = crate::soldier::Service::default();
         self.marks.clear();
         self.clear_brood();
         self.trace = None;
@@ -333,7 +336,7 @@ impl Run {
         }
         if next == Step::Vault {
             self.load(Gun::Gatling, Gun::Gatling.arms().mag);
-            self.player.hp = 100.0;
+            self.player.hp = self.soldier.max_hp();
             self.sound("heal");
             if !self.reading_tag() {
                 self.venn("Gatling linked. Move through the pressure ring.", 4.0);
@@ -386,7 +389,7 @@ impl Run {
             self.venn("Take it down! Target its weak points.", 3.12);
         }
         if next == Step::Exit {
-            self.player.hp = 100.0;
+            self.player.hp = self.soldier.max_hp();
             self.note = None;
             self.alarm = 0.0;
             self.shock = None;
@@ -409,7 +412,7 @@ impl Run {
         if next == Step::Siege {
             // The relay fight and the siege share the same ground and casualties.
             self.sound("lock");
-            self.player.hp = 100.0;
+            self.player.hp = self.soldier.max_hp();
             self.load(Gun::Gatling, 72);
             if let Some(starter) = self.profile.starter {
                 self.issue_primary(starter);

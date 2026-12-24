@@ -175,6 +175,8 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
         y = down(s.z);
       aid(x, y);
     }
+  const rounds = run.soldier?.supply;
+  if (rounds) disc(across(rounds[0]), down(rounds[1]), 4, '#9edaff', true);
   if (stageOf(run.step).relay && !firstContact(run)) {
     if (!profile.boostPack) {
       disc(across(relay.x), down(relay.z), 6, blue);

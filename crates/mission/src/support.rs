@@ -298,12 +298,8 @@ impl Run {
         self.support.supplies = None;
         self.resupply_primary(crate::armory::SUPPLY);
         self.frags = 2;
-        let me = &mut self.player;
-        if me.hp < 100. {
-            self.repair = self.t;
-            self.amount = Some(libm::ceil(min(40., 100. - me.hp)));
-            me.hp = min(100., me.hp + 40.);
-            me.lag = max(me.lag, me.hp);
+        if self.wounded() {
+            self.restore(self.soldier.cartridge());
         }
         self.panned("supply", self.pan(x, z));
         true

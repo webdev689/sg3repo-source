@@ -34,7 +34,7 @@ export const personalities = [
 ] as const;
 
 const descriptions: Record<string, [string, string]> = {
-  H1: ['Steady', 'All eight weapon types keep their usual handling.'],
+  H1: ['Steady', 'All weapon types keep their usual handling.'],
   H2: ['Patient', 'Aimed spread narrows by 25%. Reload and vent speed drop by 10%.'],
   H3: ['Restless', 'Reload and vent speed rise by 15%. Hip-fire spread widens by 25%.'],
   H4: ['Close Quarters', 'Hip-fire spread narrows by 15%. Aimed spread widens by 10%.'],

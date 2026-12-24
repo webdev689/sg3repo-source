@@ -10,6 +10,7 @@ import { caption } from '../platform/directions.ts';
 import { tagLines } from '../mission/dialogue.ts';
 import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import { serviceReadings } from '../platform/fieldSoldier.ts';
 import { debriefed, pauseContext, type Deployment } from '../platform/missionAccess.ts';
 import { tagAction } from '../mission/records.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
@@ -213,6 +214,7 @@ export function pausedOf(
     stamina: run.p.stam,
     tired: run.p.tired,
     ...(field && {
+      ...serviceReadings(run),
       hurt: run.hurt,
       aim: run.aim,
       dead: Number(run.dead),

@@ -1,6 +1,7 @@
 // The subset of the simulation read by field, pause and radio expressions.
 export interface Condition {
   p: { hp: number; tired?: boolean };
+  soldier?: { readonly maxHp: number };
   t: number;
   dead: number;
   hurt: number;
@@ -10,9 +11,9 @@ export interface Condition {
   aim: number;
 }
 
-export function injury(hp: number) {
-  if (hp <= 25) return 'critical';
-  if (hp < 35) return 'wounded';
+export function injury(hp: number, full = 100) {
+  if (hp <= full * 0.25) return 'critical';
+  if (hp < full * 0.35) return 'wounded';
   return null;
 }
 
@@ -26,7 +27,7 @@ export function portraitMood(run: Condition) {
   // A real trauma kit can give relief. Ignore passive regen and interrupted heals.
   if ((amount ?? 0) > 0 && t >= repair && t - repair < 0.62 && (run.incoming?.at(-1)?.born ?? -1) < repair)
     return 'relief';
-  const wound = injury(p.hp);
+  const wound = injury(p.hp, run.soldier?.maxHp);
   if (wound) return wound;
   if (p.tired) return 'winded';
   if (run.aim > 0.5) return 'focused';

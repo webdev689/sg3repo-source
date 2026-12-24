@@ -317,16 +317,14 @@ impl Run {
             } else {
                 None
             };
-            let dmg = crate::outgoing::mission_damage(&self.host[index], power);
-            self.bullet_hit(index, gun, dmg, best.part, [x, y, z]);
+            self.armory_strike(index, gun, power, best.part, [x, y, z]);
             if let Some((index, struck)) = next {
                 let at = struck.point.unwrap_or([
                     me.x + struck.dist * sin,
                     me.y + struck.dist * tan,
                     me.z - struck.dist * cos,
                 ]);
-                let dmg = crate::outgoing::mission_damage(&self.host[index], power * 0.45);
-                self.bullet_hit(index, gun, dmg, struck.part, at);
+                self.armory_strike(index, gun, power * 0.45, struck.part, at);
             }
         } else {
             let dmg = if gun == Gun::Gatling { 1.5 } else { 2.0 };
@@ -386,7 +384,7 @@ impl Run {
         (!blocked).then_some((index, next))
     }
 
-    fn bullet_hit(&mut self, index: usize, gun: Gun, dmg: f64, part: Option<usize>, at: [f64; 3]) {
+    pub(crate) fn bullet_hit(&mut self, index: usize, gun: Gun, dmg: f64, part: Option<usize>, at: [f64; 3]) {
         let foe = &self.host[index];
         if foe.kind == Kind::Soldier {
             self.rifle_hit(index, gun, dmg, at);
