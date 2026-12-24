@@ -20,10 +20,10 @@ export const pantherTail = siegeSpan + Math.max(...pantherLine.map((lane) => lan
 export const passSpan = 6.3;
 
 // The room resets age at both boundaries. A checkpoint load at
-// extraction restores the disabled hulls without replaying the pass.
+// the repairs restores the disabled hulls without replaying the pass.
 export function pantherClock(step: string, age: number) {
   if (step === 'siege') return age;
   if (step === 'strafe') return siegeSpan + age;
-  if (step === 'extract' || step === 'transit') return siegeSpan + passSpan;
+  if (step === 'repair') return siegeSpan + passSpan;
   return -1;
 }

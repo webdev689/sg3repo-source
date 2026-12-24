@@ -6,7 +6,6 @@ import { stageOf } from '../platform/introStage.ts';
 import type { RackState } from '../rules/mission.ts';
 import { OrbitDialogue, reports } from '../mission/dialogue.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
-import { transmatGuide } from '../mission/scene/guidance.ts';
 
 const intro = { seed: 83544, livery: 0, vessel: '', commander: false };
 const profile = fileOf({ alias: 'BridgeOfficer', intro, starter: '' });
@@ -70,11 +69,7 @@ test('the blocked route discloses no armory, including if the player idles or mi
   assert.equal(intakeGuide({ ...run, step: 'breach', rack }, false, false), undefined);
 });
 
-test('transmit does not presuppose a ship name or unlock a playable deck during commissioning', () => {
-  const run = runAt('extract', { profile });
-  const guide = transmatGuide({ ...run, p: { ...run.p, z: -101 } }, false, false);
-  assert.match(guide.action, /transmit/);
-  assert.doesNotMatch(JSON.stringify(guide), /Iron Vow/);
+test('commissioning does not unlock a playable deck', () => {
   for (const step of ['commission', 'boarding', 'create', 'history']) {
     const stage = stageOf(step);
     assert.ok(stage.homeward && !stage.play && !stage.combat);

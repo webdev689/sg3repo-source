@@ -25,8 +25,8 @@ test('the pilot west of the ring sees the lead cross left to right, not a pointe
   }
 });
 
-test('the wrist and pause snapshots distinguish charging, waiting inside, and boarding on every control scheme', () => {
-  const guide = (step: 'pad' | 'siege' | 'strafe' | 'extract', x: number, age = 0, key = '') =>
+test('the wrist and pause snapshots distinguish charging and waiting inside on every control scheme', () => {
+  const guide = (step: 'pad' | 'siege' | 'strafe', x: number, age = 0, key = '') =>
     transmatGuide({ step, age, p: { x, z: -101, yaw: Math.PI } }, key === 'touch', key === 'pad');
   assert.equal(guide('pad', 3).action, 'Press E to start charging.');
   assert.equal(guide('pad', 3.45).action, 'Move into the blue ring.');
@@ -41,9 +41,8 @@ test('the wrist and pause snapshots distinguish charging, waiting inside, and bo
     action: 'Fletcher overhead.',
     hint: 'Ring live in 2.2 s.',
   });
-  assert.equal(guide('extract', 2.38).order, 'Step into the ring');
-  assert.equal(guide('extract', 0, 0, 'touch').action, 'Tap Use to board Iron Vow.');
-  assert.equal(guide('extract', 0, 0, 'pad').action, 'Press A to board Iron Vow.');
+  assert.equal(guide('pad', 0, 0, 'touch').action, 'Tap Use to start charging.');
+  assert.equal(guide('pad', 0, 0, 'pad').action, 'Press A to start charging.');
 });
 
 // Exercise the real HUD without requesting the armoury or creature atlases.

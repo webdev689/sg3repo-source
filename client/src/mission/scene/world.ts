@@ -43,6 +43,11 @@ import { drawFieldLoot } from './worldLoot.ts';
 import { Vault } from './vault.ts';
 import { drawDestruction } from './destruction.ts';
 import { craterDepth, grade, onRing, relief, soil, standing } from './level.ts';
+import type { PursuitState } from '../../rules/vehicles.ts';
+import { stageOf } from '../../platform/introStage.ts';
+import { drawPursuit, roadAir } from '../vehicles/pursuitWorld.ts';
+import { drawAxis } from './axisFilm.ts';
+import { drawYard } from './yard.ts';
 
 /** A hostile's sprite of kind `k`, posed `act` at `t`, with its shadow, standing at `x, z` raised by `y`. */
 export function creature(
@@ -152,6 +157,7 @@ export function paintWorld(c: Camera) {
     });
     return;
   }
+  if (run.pursuit) return road(c, run.pursuit);
   const { step: s, t, age: u } = run;
   const exterior = s === 'survey' || outside();
   c.skyTime = s === 'survey' ? u : t;
@@ -161,7 +167,7 @@ export function paintWorld(c: Camera) {
     Raum.draw(
       g,
       time,
-      s === 'strafe' ? u : ['extract', 'transit'].includes(s) ? 7 : -1,
+      s === 'strafe' ? u : s === 'repair' ? 7 : -1,
       run.craters,
       craterDepth,
       run.fletcher,
@@ -179,6 +185,7 @@ export function paintWorld(c: Camera) {
     } else {
       inductionPad(t);
       fieldDrop();
+      drawYard(run);
     }
   } else {
     if (profile.drill || s === 'meeting') Wreck.draw(g, t, [], prefs.steady, []);
@@ -220,6 +227,16 @@ export function paintWorld(c: Camera) {
   presence(c, exterior);
   if (s !== 'survey') embers(t, c, exterior);
   g.end();
+}
+/** The road beyond the yard: the chase down it, then the second ring and what comes over it. */
+function road(c: Camera, chase: PursuitState) {
+  if (stageOf(run.step).mounted) {
+    c.skyTime = run.t;
+    g.begin({ ...c, atmosphere: roadAir() }, true);
+    drawPursuit(g, run, chase, g.cam, prefs.steady);
+    for (const a of run.fx) fragment(a);
+    g.end();
+  } else drawAxis(c, chase);
 }
 /** What is on the ground seen from `c`, wherever it is: the stains, the loot, the creatures, the shots and the frag. */
 function presence(c: Camera, exterior: boolean) {

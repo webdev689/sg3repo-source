@@ -22,16 +22,11 @@ import type { SocialSnapshot } from '../platform/social.ts';
 import type { Choice, Commanders, Menu, Prefs, SkipLabel, Spot } from '../platform/messages.ts';
 import type { MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
 import { canDress, packAction, playedAt, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
-import { EarTrack } from './earTrack.ts';
-import { FallTrack } from './fallTrack.ts';
-import { MomentTrack } from './momentTrack.ts';
 import { wardrobeAct } from './pauseChoices.ts';
-import { RescueTrack } from './rescueTrack.ts';
-import { SurveyTrack } from './surveyTrack.ts';
-import { PantherTrack } from './pantherTrack.ts';
 import { QuickCall, type Caller } from './quickCall.ts';
 import { shellAction } from './shellAction.ts';
 import { ThreatMusic } from './threatMusic.ts';
+import { SoundTracks } from './soundTracks.ts';
 import { SpeechTrack } from './speechTrack.ts';
 import type { ShellOut } from './shellOut.ts';
 
@@ -42,12 +37,7 @@ type Opened = Exclude<Route, 'commanders' | 'outcome'>;
 export class Shell {
   private dialogue = new OrbitDialogue();
   private music = new ThreatMusic();
-  private readonly falls = new FallTrack((run) => this.ear.open(run));
-  private readonly moments = new MomentTrack();
-  private readonly ear = new EarTrack((ear) => this.out.score({ kind: 'ear', ear }));
-  private readonly rescue = new RescueTrack((cue) => this.out.score(cue));
-  private readonly survey = new SurveyTrack((command) => this.out.score(command));
-  private readonly panthers = new PantherTrack((cue) => this.out.score(cue));
+  private readonly tracks = new SoundTracks((command) => this.out.score(command));
   private readonly speech = new SpeechTrack(
     (command) => this.out.score(command),
     () => {
@@ -190,12 +180,7 @@ export class Shell {
     const change = this.music.update(run);
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
-    this.falls.follow(this.run, (cue) => this.out.score({ kind: 'aftermath', cue }));
-    this.moments.follow(this.run, (voice, pan, gain) => this.out.score({ kind: 'fx', voice, pan, gain }));
-    this.survey.follow(this.run, this.prefs.steady);
-    this.panthers.follow(this.run);
-    this.ear.follow(this.run);
-    this.rescue.follow(this.run);
+    this.tracks.follow(this.run, this.prefs.steady);
     this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && stageOf(run.step).play));
     if (say && !this.route) this.announce(say);
   }
@@ -442,7 +427,7 @@ export class Shell {
 
   // The encounter clock owns Fletcher, including late joins and pauses.
   private effect(name: string, pan = 0, voice: string | null = name, spot?: Spot): void {
-    if (spot && this.run) this.ear.open(this.run);
+    if (spot && this.run) this.tracks.open(this.run);
     if (voice && voice !== 'strafe') this.out.score({ kind: 'fx', voice, pan, ...(spot && { at: spot }) });
   }
 

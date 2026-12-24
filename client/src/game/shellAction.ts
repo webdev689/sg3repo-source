@@ -29,7 +29,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
   if (key === 'i' && pauseContext(run, run.profile) !== 'deployment') return;
   if (key === 'i' && !shell.route && shell.playable()) return shell.togglePause();
   const stage = stageOf(run.step);
-  if (key !== 'u' && !shell.route && shell.playable() && stage.screen !== 'hub') {
+  if (key !== 'u' && !shell.route && shell.playable() && stage.screen !== 'hub' && !stage.mounted) {
     if (key === 'p') return shell.togglePause();
     if (key === 'm') return shell.wristKey(key);
     if (shell.wrist.active) {
@@ -78,7 +78,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     shell.pressed.delete(' ');
     return shell.act('skip');
   }
-  if (!shell.playable()) return;
+  if (!shell.playable() || stage.mounted) return;
   const profile = shell.profile;
   if (profile?.drill && key === 'h' && !stage.heavyInbound && run.action !== 'frag') {
     const steel = !profile.steel;

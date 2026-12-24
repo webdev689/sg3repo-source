@@ -103,6 +103,7 @@ export class Wrist {
         run.dead ||
         run.hurt > 0.72 ||
         stageOf(run.step).screen === 'hub' ||
+        stageOf(run.step).mounted ||
         run.p.motion?.kind === 'climb' ||
         run.p.motion?.kind === 'mantle' ||
         run.action === 'frag' ||

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { pantherClock, pantherLine, passSpan, siegeSpan } from '../../platform/panthers.ts';
 import type { G, Model, Picture, Point } from '../render/g.ts';
 import { roadBearing } from '../scene/guidance.ts';
-import { assault, mountPanther } from './assault.ts';
+import { assault, mountLane } from './assault.ts';
 import { approach, assaultPose, hubs, onRoute, tyreRadius, wheel } from './pantherDrive.ts';
 import { decodePanther, move, type Axes, type PantherRig } from './pantherRig.ts';
 import { strikePoint } from './strike.ts';
@@ -65,8 +65,8 @@ test('three front plates stop in sequence and each turret covers the ring before
 test('the pass uses the reserved round for each hull on either track and never replays during transfer', () => {
   assert.equal(pantherClock('pad', 19), -1);
   assert.equal(pantherClock('siege', 23), pantherClock('strafe', 0));
-  assert.equal(pantherClock('strafe', passSpan), pantherClock('extract', 0));
-  assert.equal(pantherClock('extract', 180), pantherClock('transit', 0.45));
+  assert.equal(pantherClock('strafe', passSpan), pantherClock('repair', 0));
+  assert.equal(pantherClock('repair', 180), pantherClock('repair', 0.45));
   assert.equal(pantherClock('meeting', 0), -1);
   for (const lane of pantherLine) {
     const expected = [lane.x, 0.12, lane.z];
@@ -81,7 +81,7 @@ test('the pass uses the reserved round for each hull on either track and never r
     const at = pantherClock('strafe', lane.hit);
     assert.ok(assaultPose(lane, at - 1 / 60).age < 0);
     assert.equal(assaultPose(lane, at).age, 0);
-    assert.ok(assaultPose(lane, pantherClock('extract', 0)).age > 4);
+    assert.ok(assaultPose(lane, pantherClock('repair', 0)).age > 4);
   }
 });
 
@@ -191,7 +191,7 @@ test('Fletcher never separates a hub from its mount and the three damaged vehicl
       },
       quad() {},
     } as unknown as G;
-    for (const lane of pantherLine) mountPanther(g, rig, lane, assaultPose(lane, clock));
+    for (const lane of pantherLine) mountLane(g, rig, lane, assaultPose(lane, clock));
     return parts;
   }
   for (let i = 0; i < 180; i++) {
@@ -210,8 +210,8 @@ test('Fletcher never separates a hub from its mount and the three damaged vehicl
       }
     }
   }
-  const final = capture(pantherClock('extract', 0));
+  const final = capture(pantherClock('repair', 0));
   const barrels = final.get(rig.barrel)!;
   assert.ok(barrels[0]!.axes[2][1] < -0.3 && barrels[2]!.axes[2][1] > 0.005);
-  assert.deepEqual(capture(pantherClock('transit', 0.6)), final);
+  assert.deepEqual(capture(pantherClock('repair', 0.6)), final);
 });

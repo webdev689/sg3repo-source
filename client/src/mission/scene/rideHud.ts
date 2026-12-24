@@ -1,0 +1,222 @@
+// The readings of a player in a vehicle's turret: the crosshair and where the barrel truly points, the hull and the
+// heat, and who is about to fire.
+import type { PursuitState, RaiderState, VehicleState } from '../../rules/vehicles.ts';
+import { drawCompass, type Waypoint } from './compass.ts';
+import { gold, ice, ink, rect, red, text, white } from './draw.ts';
+import { damageFilm, damageNumbers, feedback } from './feedback.ts';
+import { ctx, edge, g, padMode, prefs, run, touchMode } from './frame.ts';
+import { hint } from './hud.ts';
+import { angle, atan2, clamp, cos, ease, hypot, min, mix, pi, sin } from './shared.ts';
+
+const chasers = (chase: PursuitState) =>
+  chase.raiders.flatMap((raider) => {
+    const car = run.vehicles?.find((each) => each.id === raider.id);
+    return car && car.wrecked === null ? [{ raider, car }] : [];
+  });
+
+/** Corner brackets round a chaser: its hull, how far off it is, and how near it is to firing. */
+function bracket(car: VehicleState, raider: RaiderState, marked: boolean) {
+  const tall = car.frame === 'meerkat' ? 2 : 2.7,
+    wide = 1.5;
+  const mid = g.project(car.x, car.y + tall / 2, car.z);
+  const far = hypot(car.x - g.cam.x, car.z - g.cam.z);
+  if (mid.depth < 1 || mid.x < edge.l + 12 || mid.x > 756 + edge.r || mid.y < 30 || mid.y > edge.h - 20) {
+    const turn = angle(atan2(car.x - g.cam.x, g.cam.z - car.z) - g.cam.yaw);
+    const x = turn < 0 ? 34 + edge.l : 734 + edge.r,
+      y = 216 + edge.y;
+    text(turn < 0 ? '‹' : '›', x, y + 8, 28, raider.charge > 0 ? red : gold, 'center');
+    rect(x - 17, y + 14, 34, 14, '#09111bcc');
+    text(Math.ceil(far) + ' M', x, y + 24, 9, white, 'center');
+    return;
+  }
+  const top = g.project(car.x, car.y + tall, car.z),
+    low = g.project(car.x, car.y, car.z);
+  const h = Math.max(12, low.y - top.y) / 2 + 5,
+    w = Math.max(12, (h * wide * 2) / tall);
+  const warned = raider.duty === 'warn' ? raider.charge : raider.duty === 'fire' ? 1 : 0;
+  const tone = warned ? red : marked ? white : gold;
+  ctx.save();
+  ctx.translate(Math.round(mid.x), Math.round(mid.y));
+  ctx.globalAlpha = marked || warned ? 1 : 0.72;
+  const arm = min(9, w * 0.45);
+  for (const pass of [ink, tone]) {
+    ctx.strokeStyle = pass;
+    ctx.lineWidth = pass === ink ? 3.4 : 1.6;
+    ctx.beginPath();
+    for (const a of [-1, 1])
+      for (const b of [-1, 1]) {
+        ctx.moveTo(a * (w - arm), b * h);
+        ctx.lineTo(a * w, b * h);
+        ctx.lineTo(a * w, b * (h - arm));
+      }
+    ctx.stroke();
+  }
+  if (warned) {
+    // Four marks close on the hull and meet it as the gun fires.
+    const gap = prefs.steady ? 6 : mix(30, 3, ease(warned));
+    ctx.fillStyle = red;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(s * (w + gap), 0);
+      ctx.lineTo(s * (w + gap + 9), -5);
+      ctx.lineTo(s * (w + gap + 9), 5);
+      ctx.fill();
+    }
+  }
+  if (car.frame !== 'meerkat') {
+    const long = Math.max(30, w * 1.5);
+    rect(-long / 2 - 1, -h - 9, long + 2, 5, ink);
+    rect(-long / 2, -h - 8, long * clamp(car.hp / car.full), 3, warned ? red : gold);
+  }
+  text(Math.ceil(far) + ' M', 0, h + 12, 9, white, 'center');
+  ctx.restore();
+  if (raider.duty !== 'open') return;
+  // The way in: its breech.
+  const breech = g.project(car.x, car.y + 1.62, car.z);
+  const beat = prefs.steady ? 0 : 2 * sin(run.t * 14);
+  ctx.save();
+  ctx.translate(breech.x, breech.y);
+  ctx.rotate(pi / 4);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(-8 - beat, -8 - beat, 16 + 2 * beat, 16 + 2 * beat);
+  ctx.strokeStyle = '#fff0b8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-8 - beat, -8 - beat, 16 + 2 * beat, 16 + 2 * beat);
+  ctx.restore();
+}
+
+/** The tank's own meter: its armour is closed until its breech opens to load. */
+function tankMeter(car: VehicleState, raider: RaiderState) {
+  const x = 384 + (edge.l + edge.r) / 2,
+    y = edge.t + 40;
+  const open = raider.duty === 'open',
+    laying = raider.duty === 'warn';
+  const wide = 236;
+  rect(x - wide / 2 - 5, y - 3, wide + 10, 27, '#081320d9');
+  text('MEERKAT', x - wide / 2, y + 8, 10, white, 'left', 'Barlow');
+  const word = open ? 'BREECH OPEN' : laying ? 'TAKING AIM' : 'ARMOUR CLOSED';
+  text(word, x + wide / 2, y + 8, 9, open ? '#fff0b8' : laying ? red : ice, 'right', 'Space');
+  rect(x - wide / 2, y + 13, wide, 6, '#2a2024');
+  rect(x - wide / 2, y + 13, wide * clamp(car.hp / car.full), 6, open ? '#ffd06a' : '#c8542f');
+  for (const at of [1 / 3, 2 / 3]) rect(x - wide / 2 + wide * at, y + 13, 1, 6, ink);
+}
+
+/** The crosshair is where a round is meant to go, and the ring round a dot is where the barrel points now. */
+function crosshair(car: VehicleState, chase: PursuitState) {
+  const x = 384 + edge.x,
+    y = 216 + edge.y;
+  const { turret } = car;
+  const hot = turret.locked;
+  const tone = hot ? red : chase.marked === null ? white : gold;
+  const far = hypot(chase.target[0] - car.x, chase.target[2] - car.z);
+  const lay = g.project(
+    car.x + sin(turret.yaw) * cos(turret.pitch) * far,
+    car.y + 2.52 + sin(turret.pitch) * far,
+    car.z - cos(turret.yaw) * cos(turret.pitch) * far,
+  );
+  ctx.save();
+  if (lay.depth > 0 && hypot(lay.x - x, lay.y - y) > 5) {
+    ctx.beginPath();
+    ctx.arc(lay.x, lay.y, 4.5, 0, 2 * pi);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.strokeStyle = tone;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+  ctx.translate(x, y);
+  const gap = 7 + (prefs.steady ? 0 : 5 * run.recoil);
+  for (const [w, colour] of [
+    [3.6, ink],
+    [1.6, tone],
+  ] as const) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    for (const [a, b] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+    ] as const) {
+      ctx.moveTo(a * gap, b * gap);
+      ctx.lineTo(a * (gap + 8), b * (gap + 8));
+    }
+    ctx.stroke();
+  }
+  rect(-1.5, -1.5, 3, 3, ink);
+  rect(-1, -1, 2, 2, tone);
+  // The barrels' heat bends round the right of it, and the whole arc blinks while the gun is locked.
+  const [from, to] = [-0.72, 0.72];
+  ctx.lineWidth = 3.4;
+  ctx.strokeStyle = '#07101ab0';
+  ctx.beginPath();
+  ctx.arc(0, 0, 31, from, to);
+  ctx.stroke();
+  if (turret.heat > 0.01) {
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = hot
+      ? prefs.steady || sin(run.t * 18) > 0
+        ? red
+        : '#7d2a22'
+      : turret.heat > 0.72
+        ? '#ff9b48'
+        : ice;
+    ctx.beginPath();
+    ctx.arc(0, 0, 31, to - (to - from) * clamp(turret.heat), to);
+    ctx.stroke();
+  }
+  if (hot) text('OVERHEATED', 0, 44, 9, '#ffb09a', 'center', 'Space');
+  ctx.restore();
+}
+
+/** The hull is the player's health while they ride. */
+function hull(car: VehicleState) {
+  const x = 18 + edge.l,
+    y = 388 + edge.b;
+  const share = clamp(run.p.hp / 100),
+    was = clamp((run.p.lag ?? run.p.hp) / 100);
+  const low = share < 0.35;
+  rect(x, y, 178, 32, '#081320d9');
+  rect(x, y, 2, 32, low ? red : gold);
+  text('PANTHER', x + 11, y + 13, 12, white, 'left', 'Barlow');
+  text(String(Math.ceil(run.p.hp)), x + 168, y + 13, 12, low ? '#ffb09a' : white, 'right', 'Space');
+  rect(x + 11, y + 20, 157, 5, '#2a2024');
+  rect(x + 11, y + 20, 157 * was, 5, '#8d3a2c');
+  rect(x + 11, y + 20, 157 * share, 5, low ? red : ice);
+  if (car.turret.heat > 0.01)
+    rect(x + 11, y + 27, 157 * clamp(car.turret.heat), 1, car.turret.locked ? red : '#ff9b48');
+}
+
+export function rideHud(chase: PursuitState) {
+  const car = run.vehicles?.find((each) => each.id === chase.ride);
+  if (!car) return;
+  damageFilm();
+  const live = chasers(chase),
+    tank = live.find(({ car }) => car.frame === 'meerkat');
+  damageNumbers(!!tank);
+  for (const { raider, car } of live) bracket(car, raider, chase.marked === car.id);
+  if (!run.dead) crosshair(car, chase);
+  feedback();
+  hull(car);
+  if (tank) tankMeter(tank.car, tank.raider);
+  if (run.dead) return;
+  const pins: Waypoint[] = live.map(({ car, raider }) => ({
+    id: 0,
+    focus: false,
+    progress: 0,
+    threat: raider.charge > 0 ? 'boss' : 'contact',
+    bearing: atan2(car.x - g.cam.x, g.cam.z - car.z),
+    distance: Math.ceil(hypot(car.x - g.cam.x, car.z - g.cam.z)),
+  }));
+  drawCompass(ctx, edge, run.p.yaw, pins);
+  if (run.age > 1 && run.age < 8 && !chase.raiders.length && chase.pace > 15)
+    hint(
+      touchMode
+        ? 'FIRE   Hold to shoot     AIM   Steady the gun'
+        : padMode
+          ? 'RT   Hold to shoot     LT   Steady the gun'
+          : 'Click   Hold to shoot     Right click   Steady the gun',
+    );
+}

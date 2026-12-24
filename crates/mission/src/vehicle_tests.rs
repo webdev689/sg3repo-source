@@ -46,6 +46,7 @@ fn a_driver_keeps_to_a_winding_road() {
     let road = Road {
         bends: [[46., 190., 0.4], [17., 74., 2.1], [5.5, 37., 4.6]],
         hills: [[9., 210., 1.2], [3.2, 88., 0.3], [0.7, 31., 2.2]],
+        base: 0.,
         half: 7.,
     };
     for (frame, pace) in [(Frame::Panther, 19.), (Frame::Meerkat, 10.)] {

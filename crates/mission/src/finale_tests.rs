@@ -69,6 +69,16 @@ fn each_part_can_be_resumed_on_its_own() {
 }
 
 #[test]
+fn a_gunner_has_no_other_orders_than_the_turrets() {
+    let mut run = at(Step::Chase).run;
+    let before = run.fingerprint();
+    for command in Command::ALL {
+        run.command(command);
+    }
+    assert_eq!(run.fingerprint(), before);
+}
+
+#[test]
 fn a_death_on_the_road_starts_that_part_again() {
     let mut run = at(Step::Tank).run;
     while !run.dead {

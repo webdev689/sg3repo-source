@@ -25,6 +25,7 @@ const RECRUITS: [(&str, [f64; 2]); 3] = [("Kovac", [36.2, -108.4]), ("Adair", [3
 pub(crate) const ROAD: Road = Road {
     bends: [[46., 190., 0.4], [17., 74., 2.1], [5.5, 37., 4.6]],
     hills: [[9., 210., 1.2], [3.2, 88., 0.3], [0.7, 31., 2.2]],
+    base: 80.,
     half: 7.,
 };
 pub(crate) const SETS_OFF: f64 = -1400.;

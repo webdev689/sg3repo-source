@@ -5,7 +5,7 @@ import { combat, loadCombat } from '../crew/combat.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
 import { craterRevision, excavate, fieldLights, perimeter, relayTrail, type Crater } from './apron.ts';
 import { assault } from './assault.ts';
-import { loadPanther, type PantherRig } from './pantherRig.ts';
+import { loadMotors, motors } from '../vehicles/motorPool.ts';
 import { firefight } from './fronts.ts';
 import { peat } from './paint.ts';
 import { conflict } from './conflict.ts';
@@ -44,12 +44,9 @@ async function atlas(
   img.close();
 }
 const infantry: Picture[] = [];
-let armour: PantherRig;
 const ready = Promise.all([
   loadCombat(),
-  loadPanther().then((rig) => {
-    armour = rig;
-  }),
+  loadMotors(),
   atlas('mission/field/fireteams', [[0, 0, 23 * 96, 32 * 80]], infantry),
   atlas(
     'mission/field/herbarium',
@@ -105,7 +102,7 @@ function draw(
   // Only the far, opening survey uses the looping convoy. In play
   // leave the road clear until the real formation enters.
   conflict(g, t, counterattack === undefined);
-  if (counterattack !== undefined && counterattack >= 0) assault(g, armour, counterattack, steady, t);
+  if (counterattack !== undefined && counterattack >= 0) assault(g, motors.panther, counterattack, steady, t);
   drift(g, t);
   gust(g, t, strafe, steady);
   if (strafe >= 0 && strafe <= 6) fletcher(g, strafe, track, depth, steady);

@@ -341,22 +341,10 @@ test('at full health, F and D-pad left inspect the carried utility once, without
 });
 
 test('Starfarer opens for the field mission and stays available through the encounter transitions', () => {
+  // prettier-ignore
   for (const step of [
-    'search',
-    'breach',
-    'survivors',
-    'throw',
-    'inbound',
-    'heavy',
-    'vault',
-    'awaken',
-    'boss',
-    'exit',
-    'emerge',
-    'pad',
-    'siege',
-    'strafe',
-    'extract',
+    'search', 'breach', 'survivors', 'throw', 'inbound', 'heavy', 'vault', 'awaken', 'boss', 'exit', 'emerge',
+    'pad', 'siege', 'strafe', 'repair', 'chase', 'tank',
   ]) {
     assert.ok(inMission(step), step);
     assert.equal(pauseContext({ step }), 'intro', step);
@@ -391,7 +379,7 @@ test('Starfarer opens for the field mission and stays available through the enco
 test('intro combat pauses for settings and ignores stale roster, equipment and wardrobe actions', () => {
   const field = { credits: 40, alloy: 1, plate: [], medkit: [2] };
   const profile = fileOf({ cleared: true, save: 'orbit', soldierServicePoints: 23, haul: { bank: field, field } });
-  for (const step of ['radio', 'search', 'breach', 'awaken', 'boss', 'pad', 'extract', 'meeting'] as const) {
+  for (const step of ['radio', 'search', 'breach', 'awaken', 'boss', 'pad', 'repair', 'chase', 'meeting'] as const) {
     const { shell, said, asked, clear } = shellAt(step, { profile }, false);
     clear();
     hear(shell, [key('i'), key('F')], VIEW);

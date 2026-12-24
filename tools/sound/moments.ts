@@ -45,6 +45,8 @@ export interface Moment {
   readonly flyover?: true;
   /** The armoured pass too, from its first engine at this second (client/src/game/pantherTrack.ts). */
   readonly armour?: number;
+  /** The intro's vehicles too: the chase's, or the Axis's film (client/src/game/heldTrack.ts). */
+  readonly road?: 'chase' | 'axis';
 }
 
 const cue = (name: string): Told => ({ kind: 'cue', name });
@@ -73,6 +75,55 @@ const every = (voice: string, from: number, to: number, gap: number): [number, T
   ]);
 
 export const MOMENTS: Readonly<Record<string, Moment>> = {
+  // The yard: the tool off the ring, the repair, the recruits, and the Panther starting.
+  yard: {
+    seconds: 24,
+    at: [
+      [0, cue('sky')],
+      [2, foe('deploy', 0, -6)],
+      [4, effect('supply')],
+      [6, effect('utility.start')],
+      [10, foe('arrive', 3, -8)],
+      [10.5, foe('arrive', 3, -8)],
+      ...every('allyShot', 12, 14, 0.12),
+      [17, effect('utility.stop')],
+      [17.1, foe('engineStart', 0, -3)],
+      [21, effect('board')],
+    ],
+  },
+  // On the road: one Panther closes, warns, fires and is destroyed, and then the Meerkat comes down, wakes, and fires
+  // until its breech is hit.
+  chase: {
+    seconds: 46,
+    at: [
+      [0, cue('siege')],
+      [3, foe('raiderRev', 6, -40)],
+      ...every('turretShot', 4, 7.4, 0.13),
+      ...every('hullHit', 4.1, 7.4, 0.26).map(([time]): [number, Told] => [time, foe('hullHit', 3, -30)]),
+      [5, foe('raiderLay', 3, -30)],
+      ...every('raiderShot', 5.9, 6.6, 0.11).map(([time]): [number, Told] => [time, foe('raiderShot', 3, -28)]),
+      [7.5, foe('wreck', 3, -26)],
+      [10, effect('turretHot')],
+      [14, cue('meerkat')],
+      [14, effect('engineFails')],
+      [17, foe('dropCall', 0, -34)],
+      [18.6, foe('dropLand', 0, -34)],
+      [20, foe('tankWake', 0, -34)],
+      [24, foe('tankLay', 0, -30)],
+      [25.4, foe('cannon', 0, -30)],
+      [26.2, foe('shellBurst', 4, -4)],
+      ...every('turretShot', 26.4, 29, 0.13),
+      ...every('hullHit', 26.5, 29, 0.26).map(([time]): [number, Told] => [time, foe('hullHit', 0, -28)]),
+      [29.2, foe('breechShut', 0, -28)],
+      ...every('hullGuard', 29.5, 31, 0.13).map(([time]): [number, Told] => [time, foe('hullGuard', 0, -28)]),
+      [34, foe('ram', -3, -4)],
+      [37, foe('spoiled', 0, -26)],
+      [40, foe('wreck', 0, -26)],
+    ],
+    road: 'chase',
+  },
+  // The Axis's film from the Panther parking to the ring taking the player.
+  axis: { seconds: 52, at: [[0, cue('sky')]], road: 'axis' },
   // The film and then its title loop once through, as the film's score file holds them.
   opening: { seconds: 168, at: [], opening: true },
   title: { seconds: 40, at: [[0, cue('title')]] },

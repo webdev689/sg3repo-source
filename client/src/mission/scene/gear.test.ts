@@ -45,7 +45,7 @@ test('a last throw keeps the live fuse visible until detonation, including acros
   assert.ok(equipment(run, {})?.drawing);
   run.frag = { age: 0.5 } as Run['frag'];
   run.action = 'idle';
-  run.step = 'extract';
+  run.step = 'chase';
   assert.equal(equipment(run, {})?.fuse, fragClock.fuse - 0.5);
   run.frag!.age = fragClock.fuse;
   assert.equal(equipment(run, {}), null);

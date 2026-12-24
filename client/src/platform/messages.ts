@@ -91,6 +91,16 @@ export interface SurveyCue {
   readonly offset?: number;
 }
 
+/** A sound that goes on for as long as what makes it, by the sheet's name `voice`; `id` tells it from others alike. */
+export interface HeldSound {
+  readonly id: string;
+  readonly voice: string;
+  /** How much of its own level, and how many times its own speed. */
+  readonly gain: number;
+  readonly rate: number;
+  readonly pan: number;
+}
+
 export interface RescueSound {
   readonly phase: 'find' | 'lift' | 'carry' | 'lower' | 'blast' | 'aid' | 'revive' | 'loss';
   readonly age: number;
@@ -133,6 +143,8 @@ export type ScoreCommand =
   | { readonly kind: 'ear'; readonly ear: Ear }
   | { readonly kind: 'foundryShot'; readonly id: number; readonly voice: string; readonly at: number }
   | { readonly kind: 'survey'; readonly cues: readonly SurveyCue[] }
+  /** Every held sound there is now: one left out ends. */
+  | { readonly kind: 'held'; readonly sounds: readonly HeldSound[] }
   | { readonly kind: 'panthers'; readonly offset: number | null; readonly pan: number; readonly rear?: boolean }
   | { readonly kind: 'rescue'; readonly cue: RescueSound | null }
   | { readonly kind: 'aftermath'; readonly cue: FallSound | 'prepare' | null }

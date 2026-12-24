@@ -100,7 +100,7 @@ impl Run {
         }
         carried.turn(target.is_some());
         if was != carried.working {
-            self.sound(if was { "toolStop" } else { "toolStart" });
+            self.sound(if was { "utility.stop" } else { "utility.start" });
         }
         if carried.working {
             self.sprint = false;

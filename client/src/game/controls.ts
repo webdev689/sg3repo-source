@@ -3,6 +3,7 @@
 // touch controls. The page hears the events; here each does what the reference's listener did, in the order heard.
 import { rescueOpener, selectControl, unitOrigin } from '../mission/wrist.ts';
 import { holdToRevive } from '../mission/recovery.ts';
+import { mendable } from '../mission/repairs.ts';
 import { rescueStep } from '../mission/scene/rescueGuide.ts';
 import { edge, padMode as drawnPad, touchMode as drawnTouch } from '../mission/scene/frame.ts';
 import { buffTiles, fieldBuffs } from '../mission/arms/weaponBuffs.ts';
@@ -94,9 +95,10 @@ export class BladeInput {
   }
 }
 
+/** Whether Interact is held for its effect where the player is, and not pressed. */
+const holds = (run: Shell['run']) => !!run && (holdToRevive(run.rescue?.phase) || !!mendable(run));
 function interaction(shell: Shell, source: Source) {
-  const phase = shell.run?.rescue?.phase;
-  if (holdToRevive(phase) && !shell.wrist.active && !shell.route && shell.playable()) {
+  if (holds(shell.run) && !shell.wrist.active && !shell.route && shell.playable()) {
     shell.interaction.press(source);
   } else shell.action('e');
 }
@@ -448,7 +450,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   if (shell.wrist.active) return neutral();
   if (shell.touchMode) touchInput(shell, input);
   if (shell.interaction.held && shell.playable() && !shell.route) {
-    if (holdToRevive(run.rescue?.phase)) input.interact = true;
+    if (holds(run)) input.interact = true;
     else shell.interaction.clear();
   }
   if (shell.prefs.invertY && input.tilt) input.tilt *= -1;

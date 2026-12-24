@@ -13,6 +13,8 @@ pub type Wave = [f64; 3];
 pub struct Road {
     pub bends: [Wave; 3],
     pub hills: [Wave; 3],
+    /// How high above the water line its level lies.
+    pub base: f64,
     /// Half the driven width, metres.
     pub half: f64,
 }
@@ -35,7 +37,7 @@ impl Road {
     /// How high it lies there. The ground is level across it, shoulders and all.
     #[must_use]
     pub fn y(&self, z: f64) -> f64 {
-        sum(&self.hills, z)
+        self.base + sum(&self.hills, z)
     }
 
     /// The heading of whoever follows it.
@@ -72,6 +74,7 @@ impl Road {
             }
             out.close("]");
         }
+        out.number("base", self.base);
         out.number("half", self.half);
         out.close("}");
     }

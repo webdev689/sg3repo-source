@@ -1,0 +1,386 @@
+// The road as the chase drives it: forty metres of it to a tile, each built when it first comes into range and its
+// memory used again for one farther on. The surface, its markings and posts, and what the war left beside it.
+import type { RoadState } from '../../rules/vehicles.ts';
+import { overgrow } from './turnedLand.ts';
+import { cos, flora, floor, max, min, R, rand, sin, species, withFieldSeed, type V } from '../field/kit.ts';
+import { crystal, rock } from '../field/terrain.ts';
+import { FINISH } from '../render/geometry.ts';
+import type { Camera, FieldG, G, Point } from '../render/g.ts';
+import { roadX, roadY, roadYaw } from './road.ts';
+import { chance, landAt, landHeight } from './roadLand.ts';
+
+export const TILE = 40;
+const ROW = 5;
+/** Across the road: close together by the shoulders, then ever wider out to the ridges. */
+const right = [0, 9.5, 14, 20, 28, 38, 52, 71, 97, 132, 180, 245, 335, 460, 640];
+const across = [
+  ...right
+    .slice(1)
+    .map((u) => -u)
+    .reverse(),
+  ...right,
+];
+/** The tiles in sight either way. */
+const REACH = 17;
+
+const glowing = (rgb: number) => (FINISH.light << 24) | rgb;
+
+function surface(g: G, road: RoadState, z0: number, seed: number) {
+  const at = (u: number, z: number, h: number): V => [roadX(road, z) + u, roadY(road, z) + h, z];
+  const strip = (l: number, r: number, a: number, b: number, h: number, colour: string) =>
+    g.quad(at(l, a, h), at(r, a, h), at(r, b, h), at(l, b, h), colour);
+  for (let z = z0; z > z0 - TILE; z -= ROW) {
+    const end = z - ROW;
+    for (const [i, [l, r]] of (
+      [
+        [-7, -3.5],
+        [-3.5, 0],
+        [0, 3.5],
+        [3.5, 7],
+      ] as const
+    ).entries())
+      strip(l, r, z, end, 0.03, ['#3d3b39', '#413f3b', '#3a3937', '#444039'][floor(chance(z, i) * 4)]!);
+    strip(-9.3, -7, z, end, 0.022, chance(z, 7) < 0.5 ? '#5f5548' : '#574e43');
+    strip(7, 9.3, z, end, 0.022, chance(z, 8) < 0.5 ? '#5f5548' : '#574e43');
+    // Tyres have polished two paths down each lane.
+    for (const u of [-4.7, -2.4, 2.4, 4.7]) strip(u - 0.32, u + 0.32, z, end, 0.036, '#353432');
+    for (const s of [-1, 1])
+      if (chance(z, s * 3) > 0.13) strip(6.5 * s - 0.08, 6.5 * s + 0.08, z, end, 0.045, '#a99f8b');
+  }
+  for (let z = z0; z > z0 - TILE; z -= 10) if (chance(z, 31) > 0.08) strip(-0.09, 0.09, z, z - 4.2, 0.045, '#c4a565');
+  // Patches, and what shells have left in the surface.
+  for (let i = 0; i < 3; i++) {
+    const u = -6 + 11 * chance(seed, i + 40),
+      z = z0 - 3 - 33 * chance(seed, i + 50),
+      w = 0.8 + 1.7 * chance(seed, i + 60);
+    strip(u, u + w, z, z - w * 1.3, 0.041, i % 2 ? '#2d2c2c' : '#4a463f');
+  }
+}
+
+function furniture(g: G, road: RoadState, z0: number, seed: number) {
+  for (let z = z0; z > z0 - TILE; z -= 10)
+    for (const s of [-1, 1]) {
+      const luck = chance(z, s * 17);
+      if (luck < 0.12) continue;
+      const x = roadX(road, z) + s * 8.9,
+        y = roadY(road, z),
+        lean = luck < 0.3 ? s * 0.35 : 0.02;
+      g.box(x, y + 0.5, z, 0.13, 1.1, 0.1, '#8d8574', 0, 0, lean);
+      for (const face of [-1, 1])
+        g.box(x - lean * 0.9, y + 0.88, z + face * 0.056, 0.1, 0.17, 0.02, glowing(s < 0 ? 0xff9a45 : 0xffd08a));
+    }
+  // Blast walls stand along one shoulder for a stretch, with gaps where something went through.
+  const walled = chance(floor(seed / 3), 5);
+  if (walled < 0.42) {
+    const s = walled < 0.21 ? -1 : 1;
+    for (let z = z0 - 1.6; z > z0 - TILE; z -= 3.3) {
+      if (chance(z, 77) < 0.16) continue;
+      const yaw = -roadYaw(road, z),
+        x = roadX(road, z) + s * 10.4,
+        y = roadY(road, z);
+      g.box(x, y + 0.2, z, 0.72, 0.42, 3.1, '#57524b', yaw);
+      g.box(x, y + 0.72, z, 0.36, 0.75, 3.1, chance(z, 4) < 0.5 ? '#716a5f' : '#676158', yaw);
+      if (chance(z, 9) < 0.3) g.box(x - s * 0.2, y + 0.8, z, 0.02, 0.3, 1.2, '#b98238', yaw);
+    }
+  }
+}
+
+/** A lattice mast, and the cables to the next one. */
+const MAST = 3;
+function mast(g: G, road: RoadState, z: number) {
+  const foot = (at: number): V => {
+    const x = roadX(road, at) + 27;
+    return [x, landHeight(road, x, at), at];
+  };
+  const [x, y, zz] = foot(z);
+  const h = 23;
+  const leg = (sx: number, sz: number, k: number): V => [
+    x + sx * (2.1 - 1.65 * k),
+    y - 1 + (h + 1) * k,
+    zz + sz * (2.1 - 1.65 * k),
+  ];
+  for (const [sx, sz] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ] as const) {
+    g.rod(leg(sx, sz, 0), leg(sx, sz, 1), 0.13, '#38393b', 4);
+    for (let i = 0; i < 5; i++) {
+      const [a, b] = [i / 5, (i + 1) / 5];
+      const [ox, oz] = sx === sz ? [-sx, sz] : [sx, -sz];
+      g.rod(leg(sx, sz, a), leg(ox, oz, b), 0.06, '#45423f', 3);
+    }
+  }
+  for (const [up, span] of [
+    [h - 1, 4.4],
+    [h - 5, 6],
+  ] as const) {
+    g.rod([x - span, y + up, zz], [x + span, y + up, zz], 0.14, '#3c3c3d', 4);
+    for (const s of [-1, 1]) g.rod([x + s * span, y + up, zz], [x + s * span, y + up - 1.3, zz], 0.09, '#7a6d5c', 5);
+  }
+  g.box(x, y + h + 0.3, zz, 0.3, 0.3, 0.3, glowing(0xff5136));
+  const next = foot(z - TILE * MAST);
+  for (const [up, span] of [
+    [h - 2.3, 4.4],
+    [h - 6.3, 6],
+  ] as const)
+    for (const s of [-1, 1]) {
+      let last: V = [x + s * span, y + up, zz];
+      for (let i = 1; i <= 8; i++) {
+        const k = i / 8;
+        const p: V = [
+          x + s * span + (next[0] - x) * k,
+          y + up + (next[1] - y) * k - 20 * k * (1 - k),
+          zz + (next[2] - zz) * k,
+        ];
+        g.rod(last, p, 0.045, '#232326', 3);
+        last = p;
+      }
+    }
+}
+
+/** A sign gantry over the road, high enough for a gunner to pass under. */
+function gantry(g: G, road: RoadState, z: number) {
+  const x = roadX(road, z),
+    y = roadY(road, z);
+  for (const s of [-1, 1]) {
+    g.box(x + s * 9.9, y + 4.6, z, 0.7, 9.4, 0.7, '#4b4a49');
+    g.box(x + s * 9.9, y + 0.5, z, 1.5, 1, 1.5, '#6a645a');
+    g.rod([x + s * 9.9, y + 6.2, z], [x + s * 6.6, y + 9.1, z], 0.13, '#3e3e40', 4);
+  }
+  g.box(x, y + 9.3, z, 20.6, 0.5, 0.6, '#454546');
+  g.box(x, y + 10.4, z, 20.6, 0.24, 0.4, '#3b3c3e');
+  for (let i = -6; i <= 6; i++) g.rod([x + i * 1.6, y + 9.4, z], [x + i * 1.6 + 0.8, y + 10.3, z], 0.07, '#3b3c3e', 3);
+  for (const [u, w, hue] of [
+    [-4.2, 5.6, 0xffb45a],
+    [3.6, 4.4, 0x8fd9dd],
+  ] as const) {
+    g.box(x + u, y + 9.9, z, w, 2.1, 0.8, '#20272c');
+    for (const face of [-1, 1]) {
+      g.box(x + u, y + 10.5, z + face * 0.42, w - 0.8, 0.16, 0.02, glowing(hue));
+      for (let i = 0; i < 6; i++)
+        if (chance(z + i, u) > 0.25)
+          g.box(x + u - w / 2 + 0.9 + i * 0.72, y + 9.85, z + face * 0.42, 0.42, 0.5, 0.02, '#a79f8d');
+    }
+  }
+}
+
+/** A hauler that burned where it stopped. */
+function hulk(g: G, road: RoadState, z: number, s: number, seed: number) {
+  const x = roadX(road, z) + s * 12.4,
+    y = roadY(road, z);
+  const yaw = 0.3 * s + 0.5 * (chance(seed, 3) - 0.5);
+  const part = (u: number, v: number, w: number, a: number, b: number, c: number, colour: string, tip = 0) =>
+    g.box(x + u * cos(yaw) + w * sin(yaw), y + v, z - u * sin(yaw) + w * cos(yaw), a, b, c, colour, yaw, tip);
+  part(0, 0.75, 0, 2.3, 0.5, 8.2, '#241f1e');
+  part(0, 1.9, -3, 2.3, 2.1, 1.9, '#3a2d27');
+  part(0, 2.35, -3.3, 2, 0.7, 1.5, '#141416');
+  part(-1.1, 2.1, 1.2, 0.12, 2.4, 5.1, '#4a352a', 0.04);
+  part(1.1, 1.6, 1.8, 0.12, 1.5, 3.4, '#3d2d26', -0.07);
+  part(0, 1.1, 1.2, 2.2, 0.2, 5.1, '#2b2523');
+  for (const w of [-2.8, 1.4, 2.8]) for (const u of [-1.1, 1.1]) part(u, 0.42, w, 0.4, 0.84, 0.84, '#171516', 0.5);
+  for (let i = 0; i < 5; i++)
+    g.box(x + R(-3.4, 3.4), y + 0.12, z + R(-6, 6), R(0.3, 1), 0.2, R(0.3, 1.1), '#2f2826', R(0, 3), R(-0.2, 0.2));
+}
+
+/** What is left of a house or a store: its walls broken off at different heights. */
+function ruin(g: G, road: RoadState, z: number, s: number, seed: number) {
+  const x = roadX(road, z) + s * (33 + 15 * chance(seed, 6)),
+    y = landHeight(road, x, z) - 0.8;
+  const [w, d] = [8 + 5 * chance(seed, 7), 7 + 6 * chance(seed, 8)];
+  const wall = (ax: number, az: number, bx: number, bz: number, high: number) => {
+    const long = Math.hypot(bx - ax, bz - az),
+      count = max(2, floor(long / 2.1));
+    for (let i = 0; i < count; i++) {
+      const [a, b] = [i / count, (i + 1) / count];
+      const h = high * (0.42 + 0.58 * chance(i + seed, ax + az));
+      const p = (k: number, v: number): Point => [ax + (bx - ax) * k, y + v, az + (bz - az) * k];
+      const hue = ['#5d554c', '#665c50', '#554f49'][i % 3]!;
+      if (i % 2 || h < 3.2) g.quad(p(a, 0), p(b, 0), p(b, h), p(a, h * 0.92), hue);
+      else {
+        const m = (b - a) * 0.24;
+        g.quad(p(a, 0), p(b, 0), p(b, 1.2), p(a, 1.2), hue);
+        g.quad(p(a, 1.2), p(a + m, 1.2), p(a + m, h), p(a, h), hue);
+        g.quad(p(b - m, 1.2), p(b, 1.2), p(b, h), p(b - m, h), hue);
+        g.quad(p(a + m, 2.7), p(b - m, 2.7), p(b - m, h), p(a + m, h), hue);
+        g.quad(p(a + m, 1.2), p(b - m, 1.2), p(b - m, 1.3), p(a + m, 1.3), '#8a7c68');
+      }
+    }
+  };
+  const [l, r, t, b] = [x - w / 2, x + w / 2, z - d / 2, z + d / 2];
+  wall(l, t, r, t, 6.4);
+  wall(r, t, r, b, 5.2);
+  wall(r, b, l, b, 3.6);
+  wall(l, b, l, t, 7.4);
+  g.quad([l, y + 0.86, t], [r, y + 0.86, t], [r, y + 0.86, b], [l, y + 0.86, b], '#3a3530');
+  for (let i = 0; i < 9; i++)
+    g.box(
+      x + R(-w, w) * 0.7,
+      y + 1,
+      z + R(-d, d) * 0.7,
+      R(0.5, 1.8),
+      R(0.4, 1.2),
+      R(0.5, 1.8),
+      '#5b534a',
+      R(0, 3),
+      R(-0.4, 0.4),
+    );
+}
+
+/** Towers on the skyline, dark against the haze with a few lights still on. */
+function skyline(g: G, road: RoadState, z: number, s: number, seed: number) {
+  for (let i = 0; i < 5; i++) {
+    const x = roadX(road, z) + s * (270 + 120 * chance(seed, i)),
+      zz = z - 34 * i + 40 * chance(seed, i + 9);
+    const y = landHeight(road, x, zz) - 12,
+      h = 54 + 78 * chance(seed, i + 20),
+      w = 11 + 13 * chance(seed, i + 30);
+    g.box(x, y + h / 2, zz, w, h, w * 0.8, i % 2 ? '#3a3b40' : '#43403f');
+    if (chance(seed, i + 40) < 0.6) g.box(x + w * 0.2, y + h * 0.54, zz + 1, w * 0.6, h * 1.2, w * 0.5, '#35363b');
+    for (let j = 0; j < 7; j++)
+      if (chance(seed + j, i + 50) < 0.3)
+        g.box(x - s * w * 0.51, y + h * (0.3 + j * 0.09), zz + w * 0.2 * (j % 3) - 2, 0.3, 1.2, 2.2, glowing(0xffb870));
+  }
+}
+
+function scenery(g: G, road: RoadState, z0: number, index: number) {
+  const clear = (u: number, z: number): [number, number, number] => {
+    const x = roadX(road, z) + u;
+    return [x, landHeight(road, x, z), z];
+  };
+  for (let i = 0; i < 9; i++) {
+    const s = rand() < 0.5 ? -1 : 1,
+      [x, y, z] = clear(s * (15 + 80 * rand() ** 1.7), z0 - TILE * rand()),
+      r = R(0.5, 2.6);
+    rock(g, x, y - 0.3, z, r, r * R(0.7, 1.7), r * R(0.7, 1.2), true);
+  }
+  // Tall stacks close enough to sweep by.
+  if (chance(index, 61) < 0.46) {
+    const s = chance(index, 62) < 0.5 ? -1 : 1;
+    for (let i = 0; i < 3; i++) {
+      const [x, y, z] = clear(s * (24 + 13 * i + 30 * chance(index, i + 63)), z0 - TILE * chance(index, i + 66));
+      const h = R(11, 31) * (i ? 0.7 : 1);
+      rock(g, x, y - 2.5, z, h * R(0.2, 0.34), h, h * R(0.2, 0.32));
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const s = i % 2 ? -1 : 1,
+      [x, y, z] = clear(s * R(120, 330), z0 - TILE * rand()),
+      h = R(16, 60);
+    rock(g, x, y - 6, z, h * 0.42, h, h * 0.46);
+  }
+  // The growth that already has a hold on this moon.
+  if (chance(index, 71) < 0.2) {
+    const [x, y, z] = clear((chance(index, 72) < 0.5 ? -1 : 1) * R(19, 40), z0 - 20);
+    for (let i = 0; i < 6; i++)
+      crystal(g, x + R(-3, 3), y, z + R(-3, 3), R(1.4, 6.4), R(0.24, 0.7), R(-1.3, 1.3), R(-1.3, 1.3), i < 3);
+  }
+  if (flora.length)
+    for (let i = 0; i < 30; i++) {
+      const u = (rand() < 0.5 ? -1 : 1) * (10.6 + 60 * rand() ** 2),
+        [x, y, z] = clear(u, z0 - TILE * rand());
+      const kind = 4 + min(3, floor(rand() * 4 + (i % 3 ? 1 : 0))),
+        plant = species[kind]!;
+      const h = plant.meters * R(0.7, 1.35);
+      g.sprite(flora[kind]!, x, y - 0.06, z, (h * plant.rect[2]) / plant.rect[3], h, undefined, true);
+    }
+}
+
+type Corner = ReturnType<typeof landAt>;
+/** A tile's ground, corner by corner: as the war left it, or `turned`. */
+function corners(road: RoadState, index: number, turned = 0): Corner[][] {
+  return Array.from({ length: TILE / ROW + 1 }, (_, j) => {
+    const z = -index * TILE - j * ROW,
+      middle = roadX(road, z);
+    return across.map((u) => landAt(road, middle + u, z, turned));
+  });
+}
+function lay(g: FieldG, grid: readonly (readonly Corner[])[]) {
+  for (let j = 1; j < grid.length; j++)
+    for (let i = 1; i < across.length; i++) {
+      const [a, b, c, d] = [grid[j - 1]![i - 1]!, grid[j - 1]![i]!, grid[j]![i]!, grid[j]![i - 1]!];
+      g.ground(a.p, b.p, d.p, a.soil, b.soil, d.soil);
+      g.ground(b.p, c.p, d.p, b.soil, c.soil, d.soil);
+    }
+}
+
+function build(g: G, road: RoadState, index: number) {
+  const z0 = -index * TILE;
+  surface(g, road, z0, index);
+  furniture(g, road, z0, index);
+  scenery(g, road, z0, index);
+  if (index % MAST === 0) mast(g, road, z0);
+  if (index % 6 === 2) gantry(g, road, z0 - 12);
+  if (chance(index, 81) < 0.24) hulk(g, road, z0 - 22, chance(index, 82) < 0.5 ? -1 : 1, index);
+  if (chance(index, 91) < 0.2) ruin(g, road, z0 - 20, chance(index, 92) < 0.5 ? -1 : 1, index);
+  if (index % 5 === 1) skyline(g, road, z0, index % 2 ? 1 : -1, index);
+}
+
+/** A wave crossing the land: its middle, and how far out its front has run. Everything behind the front is turned. */
+export interface Wave {
+  readonly x: number;
+  readonly z: number;
+  readonly front: number;
+  /** A place it goes round and leaves as it was: x, z and how far across from its middle. */
+  readonly spared?: readonly [x: number, z: number, r: number];
+}
+/** Metres behind the front over which the ground changes colour, and how high the front lifts it. */
+const BLEND = 10;
+const HEAVE = 2.6;
+
+/** How near and how far a tile's ground is from the middle of the wave. */
+function spread(road: RoadState, z0: number, wave: Wave): [number, number] {
+  const dz = max(0, z0 - TILE - wave.z, wave.z - z0),
+    far = max(Math.abs(z0 - wave.z), Math.abs(z0 - TILE - wave.z));
+  return [dz, Math.hypot(far, 640 + Math.abs(roadX(road, z0) - wave.x))];
+}
+
+const both = new Map<number, readonly [Corner[][], Corner[][]]>();
+/** The ground of a tile the front is crossing: each corner between its two colours, and heaved up at the front. */
+function crossed(g: FieldG, road: RoadState, index: number, wave: Wave) {
+  let pair = both.get(index);
+  if (!pair) {
+    if (both.size > 48) both.clear();
+    both.set(index, (pair = [corners(road, index), corners(road, index, 1)]));
+  }
+  const [was, will] = pair;
+  lay(
+    g,
+    was.map((row, j) =>
+      row.map((a, i) => {
+        const [x, y, z] = a.p;
+        const past = wave.front - Math.hypot(x - wave.x, z - wave.z);
+        if (past <= -10) return a;
+        const b = will[j]![i]!;
+        const k = min(1, max(0, past / BLEND)),
+          up = HEAVE * Math.exp(-(((past - 3) / 7) ** 2));
+        const light = a.soil.light.map((v, n) => v + (b.soil.light[n]! - v) * k) as unknown as V;
+        return { p: [x, y + up, z] as V, soil: { ...a.soil, light } };
+      }),
+    ),
+  );
+}
+
+/** Draws the road and its land around the camera, but for the tiles wholly behind it. */
+export function drawRoad(g: FieldG, road: RoadState, cam: Camera, wave?: Wave) {
+  const here = floor(-cam.z / TILE),
+    slots = 2 * REACH + 1,
+    line = [road.bends, road.hills].join();
+  const [ahead, aside] = [cos(cam.yaw), sin(cam.yaw)];
+  for (let index = here - REACH; index <= here + REACH; index++) {
+    const z0 = -index * TILE;
+    const nearest = max(-(z0 - cam.z) * ahead, -(z0 - TILE - cam.z) * ahead) + 640 * Math.abs(aside);
+    if (nearest < -30) continue;
+    const slot = ((index % slots) + slots) % slots;
+    const [near, far] = wave ? spread(road, z0, wave) : [1, 1];
+    const front = wave?.front ?? 0;
+    const turned = !!wave && Math.hypot(roadX(road, z0 - 20) - wave.x, z0 - 20 - wave.z) < front - 6;
+    const state = [index, turned, line].join();
+    if (front <= near || front >= far + BLEND)
+      g.cache('road-' + slot, () => lay(g, corners(road, index, +turned)), state);
+    else crossed(g, road, index, wave!);
+    const side = () => (turned ? overgrow(g, road, index, wave.spared) : build(g, road, index));
+    g.cache('roadside-' + slot, () => withFieldSeed(index * 7919 + 13, side), state);
+  }
+}

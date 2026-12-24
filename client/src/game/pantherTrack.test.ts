@@ -29,7 +29,7 @@ test('the siege owns the approach and the pass inherits the same uninterrupted c
   assert.equal(hear('strafe', pantherTail - siegeSpan)[0]?.offset, pantherTail - lead);
   assert.equal(hear('strafe', 5.8)[0]?.offset, siegeSpan - lead + 5.8);
   assert.deepEqual(hear('strafe', passSpan), [{ kind: 'panthers', offset: null, pan: 0 }]);
-  assert.deepEqual(hear('extract', 0), []);
+  assert.deepEqual(hear('repair', 0), []);
 });
 
 test('a new listener joins at the current second and a retry, death or skip ends only that take', () => {
