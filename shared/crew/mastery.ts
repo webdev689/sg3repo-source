@@ -37,11 +37,11 @@ export function raiseMastery(crew: Roster, variant: number): void {
   crew.mastered = { ...crew.mastered, [keyOf(crew, variant)]: level + 1 };
 }
 
-/** Teaches the guns the squad carries what a mission that paid `earned` Credits gives: all of it to each, a tenth more
- *  for each level of its model's mastery, and to each model once.
- *  shortcut: the squad as its pay arrives stands for who went, until a mission says who did. */
-export function trainSquad(crew: Roster, earned: number): void {
-  const carried = crew.squad.flatMap((id) => {
+/** Teaches the guns of those who `went` what a mission that paid `earned` Credits gives: all of it to each, a tenth
+ *  more for each level of its model's mastery, and to each model once.
+ *  shortcut: the squad as its pay arrives stands for who went, for a mission that does not say who did. */
+export function trainSquad(crew: Roster, earned: number, went: readonly string[] = crew.squad): void {
+  const carried = went.flatMap((id) => {
     const weapon = crew.soldiers.find((person) => person.id === id)?.weapon;
     return crew.guns.find((gun) => gun.id === weapon) ?? [];
   });

@@ -119,6 +119,8 @@ export interface MissionFile {
   readonly wardrobe?: Readonly<Record<'headset' | 'outfit', number>>;
   /** The title the commander chose, by its number (`commanderCareer.ts`): absent for none. */
   readonly title?: number;
+  /** The last missions flown (`shared/crew/sortie.ts`), which the crew alone reads: absent before the first. */
+  readonly sorties?: readonly unknown[];
 }
 
 /** A key's ask of the run. */

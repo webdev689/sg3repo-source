@@ -19,6 +19,10 @@ export const chevron = icon('m8 5 7 7-7 7');
 export const tick = icon('M4 12l5 5L20 6');
 export const back = icon('M20 12H4m7-7-7 7 7 7');
 
+/** A heading over a part of a desk, with a line on its right. */
+export const rail = (title: string, note: string) =>
+  `<div class="evRail"><h3>${title}</h3><i></i><div>${note}</div></div>`;
+
 export function deskTime(resetsAt: number, now: number) {
   const seconds = Math.max(0, Math.ceil((resetsAt - now) / 1000));
   return [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60]

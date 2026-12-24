@@ -5,9 +5,11 @@ import { claimMastery, gearDesk, type GearOrder, type MasteryOrder } from './gea
 import { counters, type MarketId } from './market.ts';
 import { marketDesk, type MarketOrder } from './marketDesk.ts';
 import { factions } from './portrait.ts';
+import { quarters, type QuartersOrder } from './quarters.ts';
 import { recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
 import type { RecruitStore } from './recruitSave.ts';
 import { crewRow as row } from './starfarer.ts';
+import { drills } from './training.ts';
 
 export type CrewOrder =
   | {
@@ -17,7 +19,8 @@ export type CrewOrder =
     }
   | { readonly desk: 'market'; readonly id: MarketId; readonly order: MarketOrder }
   | { readonly desk: 'gear'; readonly order: GearOrder }
-  | { readonly desk: 'mastery'; readonly order: MasteryOrder };
+  | { readonly desk: 'mastery'; readonly order: MasteryOrder }
+  | { readonly desk: 'quarters'; readonly order: QuartersOrder };
 
 /** Does `order`. Throws why not, in words for the player. */
 export function runOrder(
@@ -29,7 +32,18 @@ export function runOrder(
   if (order.desk === 'market') marketDesk(open, alias, order.id, now, order.order);
   else if (order.desk === 'gear') gearDesk(open, alias, order.order);
   else if (order.desk === 'mastery') claimMastery(open, alias, order.order);
+  else if (order.desk === 'quarters') quarters(open, alias, order.order);
   else recruitDesk(open, alias, order.faction, now, order.action, survivor);
+}
+
+function quartersOrder(order: Record<string, unknown>): QuartersOrder | null {
+  const { kind, revision, id, mentor, fallen, drills: asked } = order;
+  if (typeof revision !== 'string' || typeof id !== 'string') return null;
+  if (kind === 'mentor' && typeof mentor === 'string') return { kind, revision, id, mentor };
+  if (kind === 'reply' && typeof fallen === 'string') return { kind, revision, id, fallen };
+  if (kind !== 'train' || !Array.isArray(asked) || asked.length > drills.length) return null;
+  const chosen = asked.flatMap((each) => drills.find((drill) => drill === each) ?? []);
+  return chosen.length === asked.length ? { kind, revision, id, drills: chosen } : null;
 }
 
 /** The order `raw` is, or null where it is none. */
@@ -53,6 +67,10 @@ export function orderOf(raw: unknown): CrewOrder | null {
     const { revision, variant } = order;
     const known = typeof variant === 'number' && Number.isInteger(variant) && variant >= 0 && variant < 10;
     return typeof revision === 'string' && known ? { desk, order: { revision, variant } } : null;
+  }
+  if (desk === 'quarters') {
+    const wanted = row(order) && quartersOrder(order);
+    return wanted ? { desk, order: wanted } : null;
   }
   const faction = factions.find((each) => each === asked);
   if (desk !== 'recruit' || !faction || !row(action)) return null;

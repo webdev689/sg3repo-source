@@ -98,7 +98,8 @@ Light, Keeper of Sol, The Unbroken, Wayfarer and Lost in Orbit.
   have paid them so far.
 - Mastery and the guns' levels are in the game too, and move with the first pay a mission brings. Only the intro pays
   until the missions do ([[The Vessel's Stations]]).
-- A mission does not yet say who went, so the experience goes to the guns the squad carries as its pay arrives.
+- A mission that says who went teaches the guns they carried ([[The Crew Between Missions]]). The pay of one that does
+  not teaches the guns the squad carries as it arrives.
 - The rules know every perk ([[Starfarers in the Field]]), but no mission takes a rolled gun down yet. Until one does,
   no fight feels a gun's level or its perks: the console and the counters only show them.
 

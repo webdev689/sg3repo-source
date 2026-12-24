@@ -24,6 +24,8 @@ export interface CommandRecord {
   active: number;
   berths: number;
   reports: readonly CommandReport[];
+  /** How many there were in all: the crew keeps the last few. */
+  missions: number;
   kills: number;
   rescues: number;
   wins: number;
@@ -95,7 +97,7 @@ function closedReport(entry: unknown, owned: ReadonlySet<string>, seen: Set<stri
 
 export function commandRecord(state: unknown, commander: string): CommandRecord | null {
   if (!ownsCrew(state, commander) || !Array.isArray(state.reports)) return null;
-  const { faction, credits, salvage, berths } = state;
+  const { faction, credits, salvage, berths, memorial = [] } = state;
   if (
     (faction !== null && (!label(faction) || !factions.some((name) => name === faction))) ||
     !whole(credits) ||
@@ -114,16 +116,24 @@ export function commandRecord(state: unknown, commander: string): CommandRecord 
     owned.add(id);
     if (status === 'active') active++;
   }
+  // The reports still name the fallen, who are the memorial's.
+  if (!Array.isArray(memorial)) return null;
+  for (const fallen of memorial) {
+    if (!row(fallen) || !label(fallen.id) || !label(fallen.call) || !label(fallen.name)) return null;
+    owned.add(fallen.id);
+  }
   if (active > berths) return null;
   const seen = new Set<string>();
   const reports: CommandReport[] = [];
-  let kills = 0,
-    rescues = 0,
-    wins = 0;
+  const before = state.tally ?? { missions: 0, wins: 0, kills: 0, rescues: 0 };
+  if (!row(before)) return null;
+  let { missions, wins, kills, rescues } = before;
+  if (!whole(missions) || !whole(wins) || !whole(kills) || !whole(rescues)) return null;
   for (const entry of state.reports) {
     const report = closedReport(entry, owned, seen);
     if (!report) return null;
     reports.push(report);
+    missions++;
     if (report.success) wins++;
     for (const result of report.results) {
       kills += result.kills;
@@ -131,5 +141,5 @@ export function commandRecord(state: unknown, commander: string): CommandRecord 
     }
   }
   if (!whole(kills)) return null;
-  return { faction, credits, active, berths, reports, kills, rescues, wins };
+  return { faction, credits, active, berths, reports, missions, kills, rescues, wins };
 }

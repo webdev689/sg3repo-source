@@ -74,6 +74,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   in the same copy, a dropped player finds their own again, and no one connection fills every copy.
 - **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
   ([[Only a Company Boards Its Leader's Vessel]]).
+- **The crew trains, is hurt and recovers aboard** ([[The Crew Between Missions]]): drills, mentors, injuries, bionic
+  limbs and the memorial are at the crew console. They wait for a mission to write who went.
 - **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and the stores, and equips
   a Starfarer ([[The Vessel's Stations]]).
 - **Commanders have levels and titles, and master their weapons**
@@ -106,8 +108,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   handed at the crew console. Each new piece of ordnance takes a row in the rules and one on the screen
   ([[The Vessel's Stations]]). A vehicle's row also puts it in the hangar.
 - **What missions pay** ([[Missions Pay as Helldivers 2's Do]]), once missions are in the game: Credits by difficulty,
-  Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change. It must say who went,
-  so the guns that went are the ones that learn (`trainSquad` in `shared/crew/mastery.ts`).
+  Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change. It must write who went
+  and what became of them as `sorties` ([[The Crew Between Missions]]), so their guns learn and the crew is debriefed.
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
   and chose airstrikes next, starting with the Artillery Strike
@@ -142,9 +144,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   asks Claude to put the edits in the game. Republish the page before each pass, as the game's words move.
 - **Traits, drills, bionics and weapon perks work in the rules** ([[Starfarers in the Field]]), but for the few there
   that wait for a revive, a container or an enemy that hears, and the intro's recruit has their traits' effects. The
-  room has yet to hand a run the hired Starfarer and their rolled gun, as missions do ([[Operations]]). Next: training,
-  injuries, recovery and bionics on the vessel
-  ([[Training, Injuries and Bionics Are Wired In, and Every Trait and Perk Works]]).
+  room has yet to hand a run the hired Starfarer and their rolled gun, as missions do ([[Operations]],
+  [[Training, Injuries and Bionics Are Wired In, and Every Trait and Perk Works]]).
 - **The room records the pledge.** The accounts keep each online commander's crew, gear and purchases ([[Accounts]]),
   and the counters recruit and sell online, where a bought outfit opens the next time the player joins. The Tailor sells
   no headwear yet ([[Headwear Is N-A Until Some Is Purchased]]). Until the room pairs helpers with casualties,

@@ -1,0 +1,254 @@
+// What a commander's crew takes from a mission once it is over: who came back and how, their service points and rank,
+// the effects that stay with them, and the fallen's place in the memorial. Sol Court Recruits v2's debrief, for the
+// people of one commander's crew: whoever else went is worked out the same way for what they did to each other.
+import { say } from './crewLines.ts';
+import {
+  advanceEffects,
+  type Checkup,
+  diagnose,
+  type Effect,
+  effectFor,
+  HEALS,
+  poolOf,
+  SOONER,
+  TICKETS,
+} from './medical.ts';
+import { roll } from './recruitIdentity.ts';
+import { aboard, type Applicant, issue, keepManned, returnLoan, type Roster } from './recruitRoster.ts';
+import { rankForService, rankNames, serviceThresholds } from './serviceRank.ts';
+import type { Sent, Sortie } from './sortie.ts';
+import { unlink } from './training.ts';
+
+export interface Settled extends Omit<Sent, 'name' | 'lastStand' | 'limb'>, Checkup {
+  readonly points: number;
+  readonly rank: string;
+  readonly effect?: Effect;
+}
+export interface Report extends Omit<Sortie, 'team'> {
+  readonly success: boolean;
+  /** This commander's own who went. */
+  readonly results: readonly Settled[];
+  /** Those it brought closer to duty, and by how many milliseconds. */
+  readonly saved: readonly { readonly call: string; readonly sooner: number }[];
+}
+/** One who died, as the vessel remembers them. */
+export interface Fallen {
+  readonly id: string;
+  readonly call: string;
+  readonly name: string;
+  readonly faction: string;
+  readonly seed: number;
+  readonly rank: string;
+  readonly missions: number;
+  readonly kills: number;
+  readonly rescues: number;
+  readonly at: number;
+  readonly mission: string;
+  readonly place: string;
+  readonly cause: string;
+  /** Who came back from it, who of them left a message, and what was said. */
+  readonly survivors: readonly string[];
+  readonly authors: readonly string[];
+  readonly messages: string[];
+  reply?: string;
+}
+
+/** The reports a crew keeps, the newest first, and the lines of a Starfarer's record. A file's missions are fewer than
+ *  the reports, so none is ever settled twice. */
+export const REPORTS_MOST = 12;
+const RECORD_MOST = 40;
+
+interface Member {
+  readonly sent: Sent;
+  readonly person: Applicant | undefined;
+  readonly found: Checkup;
+}
+
+const write = (person: Applicant, line: string) => {
+  person.record.unshift(line);
+  person.record.splice(RECORD_MOST);
+};
+const named = ({ name, call }: Pick<Sent, 'name' | 'call'>) => `${name} “${call}”`;
+
+/** Those off duty at `ended`, each a little nearer to it for someone else's mission. */
+function hasten(crew: Roster, away: ReadonlySet<string>, ended: number): Report['saved'] {
+  return crew.soldiers.flatMap((person) => {
+    const sooner = Math.min(person.recoveryUntil - ended, SOONER);
+    if (person.status !== 'active' || sooner <= 0 || away.has(person.id)) return [];
+    person.recoveryUntil -= sooner;
+    return [{ call: person.call, sooner }];
+  });
+}
+
+/** Their service: a point for the primary objective, another for getting out, and once a third for a Veteran's care. */
+function serve(person: Applicant, { status }: Sent, { primary, place }: Sortie, team: readonly Member[]): number {
+  if (person.loan || !primary) return 0;
+  let points = status === 'left' ? 1 : 2;
+  const mentor = team.find(({ sent }) => sent.id === person.mentor && sent.status !== 'left');
+  if (mentor && points === 2 && !person.mentored && person.points < serviceThresholds[2]) {
+    points++;
+    person.mentored = true;
+    write(person, `Trained with ${mentor.sent.call} · 1 extra point`);
+    delete person.mentor;
+  }
+  person.points += points;
+  const rank = rankNames[rankForService(person.points)];
+  if (person.rank !== rank) write(person, `Promoted to ${rank} · ${place}`);
+  person.rank = rank;
+  if (person.points >= serviceThresholds[2]) delete person.mentor;
+  return points;
+}
+
+/** Their weapon is gone with them for good, bought or issued, and standard issue is free. */
+function loseGun(crew: Roster, person: Applicant) {
+  crew.guns = crew.guns.filter(({ id }) => id !== person.weapon);
+  if (crew.market) crew.market.weapons = crew.market.weapons.filter(({ gun }) => gun !== person.weapon);
+  person.weapon = '';
+}
+
+function treat(person: Applicant, found: Checkup, effect: Effect | undefined, { place }: Sortie, ended: number) {
+  person.effects = advanceEffects(person.effects, effect);
+  person.recoveryUntil = found.injury ? ended + HEALS : 0;
+  person.injury = found.injury;
+  if (!found.injury) return;
+  if (found.outcome === 'bionic') person.bionics.push(found.limb!);
+  const times = (person.injuries[found.injury] ?? 0) + 1;
+  person.injuries[found.injury] = times;
+  write(person, `${place} · ${found.injury}${times > 1 ? ` · Repeat ${times}` : ''}`);
+}
+
+const extraction = { standing: 'Extracted standing', carried: 'Carried to extraction', left: 'Left behind' } as const;
+
+function settle(
+  crew: Roster,
+  member: Member & { person: Applicant },
+  team: readonly Member[],
+  sortie: Sortie,
+  ended: number,
+): Settled {
+  const { person, sent, found } = member;
+  const seen = ({ sent: one, found: how }: Member) => ({ ...one, ...how });
+  const all = team.map(seen);
+  const pool = poolOf(all[team.indexOf(member)]!, all, sortie.primary);
+  const ticket = Math.floor(roll(sent.id, sortie.id, 'effect') * TICKETS);
+  const effect = pool ? effectFor(pool, ticket, sortie.id, found.limb) : undefined;
+  person.missions++;
+  person.kills += sent.kills;
+  person.rescues += sent.rescued.length;
+  const title = `#${person.missions} · ${sortie.place} · ${sortie.objective}`;
+  person.firstMission ||= title;
+  person.latestMission = title;
+  write(person, `${title} · ${extraction[sent.status]}`);
+  const points = serve(person, sent, sortie, team);
+  if (sent.status === 'left') loseGun(crew, person);
+  if (found.outcome !== 'dead') {
+    treat(person, found, effect, sortie, ended);
+    if (sent.status === 'left' && !person.loan) issue(crew, person);
+  }
+  delete person.conversation;
+  if (effect?.id === 'E7')
+    person.conversation = say(person.personality, 'quiet').replace('{place}', () => sortie.place);
+  const { id, call, status, maxHp, damage, downs, kills, rescued, cause, site } = sent;
+  return {
+    ...{ id, call, status, maxHp, damage, downs, kills, rescued, cause, site, ...found, points, rank: person.rank },
+    ...(effect && { effect }),
+  };
+}
+
+/** Whoever raised or carried another out, and they, remember it. */
+function remember(team: readonly Member[], { place }: Sortie) {
+  for (const { sent, person } of team)
+    for (const id of sent.rescued) {
+      const other = team.find((each) => each.sent.id === id)!;
+      const line = `${named(sent)} rescued ${named(other.sent)} · ${place}`;
+      for (const [who, rescuer] of [
+        [person, true],
+        [other.person, false],
+      ] as const) {
+        if (!who) continue;
+        write(who, line);
+        who.memories = [{ other: rescuer ? id : sent.id, rescuer }];
+      }
+    }
+}
+
+/** The fallen leave the crew for its memorial, and what they carried out stays in the armory. */
+function memorialize(
+  crew: Roster,
+  { person, sent }: Member & { person: Applicant },
+  own: readonly Member[],
+  sortie: Sortie,
+  ended: number,
+) {
+  unlink(crew, person.id);
+  crew.soldiers = crew.soldiers.filter(({ id }) => id !== person.id);
+  crew.squad = crew.squad.filter((id) => id !== person.id);
+  crew.guns = crew.guns.filter(({ loanTo }) => loanTo !== person.id);
+  for (const gun of crew.guns) if (gun['issuedTo'] === person.id) delete gun['issuedTo'];
+  const survivors = own.flatMap(({ person: one, found }) => (one && found.outcome !== 'dead' ? [one] : []));
+  const authors = survivors.filter(({ effects }) =>
+    effects.some(({ id, mission }) => id === 'E4' && mission === sortie.id),
+  );
+  const { id, call, name, faction, seed, rank, missions, kills, rescues } = person;
+  crew.memorial.unshift({
+    ...{ id, call, name, faction, seed, rank, missions, kills, rescues, at: ended, mission: sortie.id },
+    place: sortie.place,
+    cause: sent.cause || 'Unknown',
+    survivors: survivors.map((one) => one.id),
+    authors: authors.map((one) => one.id),
+    messages: authors.map((one) => `${one.call} · ${say(one.personality, 'memorial')}`),
+  });
+}
+
+/** Keeps `report`, with what those before the last few came to, and lets go of the loans none of them names. */
+function file(crew: Roster, report: Report) {
+  crew.reports.unshift(report);
+  for (const { success, results } of crew.reports.splice(REPORTS_MOST)) {
+    const { missions, wins, kills, rescues } = crew.tally ?? { missions: 0, wins: 0, kills: 0, rescues: 0 };
+    crew.tally = {
+      missions: missions + 1,
+      wins: wins + Number(success),
+      kills: results.reduce((sum, each) => sum + each.kills, kills),
+      rescues: results.reduce((sum, each) => sum + each.rescued.length, rescues),
+    };
+  }
+  const told = new Set(crew.reports.flatMap(({ results }) => results.map(({ id }) => id)));
+  const gone = new Set(
+    crew.soldiers.flatMap(({ id, loan, status }) => (loan && status === 'retired' && !told.has(id) ? [id] : [])),
+  );
+  crew.soldiers = crew.soldiers.filter(({ id }) => !gone.has(id));
+  crew.guns = crew.guns.filter(({ loanTo }) => !gone.has(loanTo as string));
+}
+
+/** Settles `sortie` with `crew`, once: whether it did. It is nothing to a crew that has settled it already, or that
+ *  had no one there. */
+export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
+  if (crew.reports.some(({ id }) => id === sortie.id)) return false;
+  // Someone is off duty from the mission's end, however long after it their crew hears of it.
+  const ended = Math.min(sortie.at, now);
+  const people = new Map(aboard(crew).map((person) => [person.id, person]));
+  const team = sortie.team.map((sent): Member => {
+    const person = people.get(sent.id);
+    return { sent, person, found: diagnose(sent, person?.bionics ?? [], sortie.id) };
+  });
+  const own = team.filter((member): member is Member & { person: Applicant } => !!member.person);
+  if (!own.length) return false;
+  const saved = hasten(crew, new Set(own.map(({ sent }) => sent.id)), ended);
+  const results = own.map((member) => settle(crew, member, team, sortie, ended));
+  remember(team, sortie);
+  // Only once everyone who went has their points, as a mentor's are given to their junior too.
+  for (const member of own) if (member.found.outcome === 'dead') memorialize(crew, member, own, sortie, ended);
+  const { id, place, objective, primary, credits } = sortie;
+  const success = primary && sortie.team.some(({ status }) => status === 'standing');
+  file(crew, { id, at: ended, place, objective, primary, credits, success, results, saved });
+  // Whoever is fit goes first, and the reserves step up to the places of the fallen.
+  const fit = (who: string) => (people.get(who)?.recoveryUntil ?? 0) <= now;
+  const reserves = crew.soldiers.flatMap((one) =>
+    one.status === 'active' && !crew.squad.includes(one.id) && fit(one.id) ? [one.id] : [],
+  );
+  crew.squad = [...crew.squad.filter(fit), ...crew.squad.filter((who) => !fit(who))];
+  crew.squad.push(...reserves.slice(0, 4 - crew.squad.length));
+  if (own.some(({ person, found }) => person.loan && found.injury)) returnLoan(crew, now);
+  keepManned(crew, now);
+  return true;
+}
