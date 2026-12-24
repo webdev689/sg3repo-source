@@ -3,9 +3,9 @@ type: decision
 date: 2026-12-24
 status: in force
 ---
-# Strafe Is the Second Airstrike, a Rapid Gun Run
+# The Strafing Run Is the Second Airstrike, a Rapid Gun Run
 
-Asked for the next airstrike after Strike, and what it does:
+Asked for the next airstrike after the Artillery Strike, and what it does:
 
 > "Barrage
 >
@@ -15,15 +15,24 @@ Then, asked whether it and Dorset's gun of the same name should share it:
 
 > "Rename the airstrike to Strafe"
 
+And on 24 December:
+
+> "Rename the strikes to the following:
+>
+> Artillery Strike
+> Strafing Run"
+
 ## What it settles
 
-- The second airstrike is Strafe: rapid gunfire that takes out enemies, made of projectiles more than of a blast.
+- The second airstrike is the Strafing Run: rapid gunfire that takes out enemies, made of projectiles more than of a
+  blast.
 - Barrage stays the name of Dorset's gun ([[Barrage Is Loaded Low, Round by Round]]).
 
 ## Every detail, moment by moment
 
-This is the list to check the game's Strafe against when it goes in, as Strike has its own
-([[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]]). Times are from letting go of the throw.
+This is the list to check the game's Strafing Run against when it goes in, as the Artillery Strike has its own
+([[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]]). Times are from letting go of the
+throw.
 
 | Moment | What the player sees | What the player hears |
 | --- | --- | --- |
@@ -43,22 +52,22 @@ the light is steady.
 
 ## Claude's calls
 
-Each is the owner's to change. They are what Strafe's private page on claude.ai was built with.
+Each is the owner's to change. They are what the Strafing Run's private page on claude.ai was built with.
 
 | Call | Value |
 | --- | --- |
-| What brings it | The Fletcher, with the two guns it has in the relay battle, as the owner chose for Strike |
+| What brings it | The Fletcher, with the two guns it has in the relay battle, as the owner chose for the Artillery Strike |
 | The lane | 36 metres by 7. It starts 2 metres short of the beacon and runs away from whoever threw it |
 | The burst | 156 rounds in 2.4 seconds, 65 a second, from two guns in turn |
 | A round | It flies at 320 metres a second and stops at the first thing in its way: a creature, cover, the ground or the player |
 | The harm | 5 for a direct hit, which kills a Husk or a Skitterling. Splinters hurt what is within 1.3 metres, 2.2 at most |
 | Who it aims at | Two rounds in three go to a creature near where the guns are pointing. The rest rake the lane |
 | The player | 34 for a direct hit, up to 12 from splinters. Standing still in the lane cost between 19 and all of their 100 when tested. Squadmates are not on the page |
-| Against Strike | Strike is one blast that also breaks cover. Strafe is long and thin, and cover stops its rounds until it breaks |
+| Against the Artillery Strike | The Artillery Strike is one blast that also breaks cover. The Strafing Run is long and thin, and cover stops its rounds until it breaks |
 | The reference | The page as it stands on 24 December, its source beside it |
 
-What the game has of this already and what has to be built is in [[What Strafe Still Needs Settled]].
+What the game has of this already and what has to be built is in [[What the Strafing Run Still Needs Settled]].
 
-Links: [[Airstrikes Are Developed Next, Starting With Strike]],
-[[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
-[[Each Ordnance Is Developed Before Any Is Integrated]], [[What Strafe Still Needs Settled]]
+Links: [[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
+[[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
+[[Each Ordnance Is Developed Before Any Is Integrated]], [[What the Strafing Run Still Needs Settled]]

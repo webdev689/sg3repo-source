@@ -4,10 +4,10 @@ status: open
 ---
 # What the Lobber Still Needs Settled
 
-**Should its grenades go off on contact, bounce first, or do both, as on its page?**
+**What does a grenade do to the tougher enemies, and does it hurt squadmates?**
 
-The owner settled what it is ([[The Lobber Is an Ordnance Weapon, in Full Detail]], which lists every detail). This one
-is for the page. These wait until the ordnance is developed, when the owner talks integration through
+The owner settled what it is, both of its fuses included ([[The Lobber Is an Ordnance Weapon, in Full Detail]], which
+lists every detail). These wait until the ordnance is developed, when the owner talks integration through
 ([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
 - **The tougher enemies**: what a grenade does to a Bulwark, a soldier with a shield, a Flicker or the boss. The page
@@ -21,7 +21,7 @@ How often the Ordnance Pack can be called is in [[What the Flamethrower Still Ne
 | Part | Where |
 | --- | --- |
 | A grenade that flies, bounces and goes off, in the rules | The frag: `crates/mission/src/frag.rs`. The Lobber's keeps its 5 ms step, its fall and its fuse |
-| A blast that walls stop, and that breaks what stands near | `crates/mission/src/frag.rs`, `crates/mission/src/destruction.rs`, and the craters Strike uses ([[What Strike Still Needs Settled]]) |
+| A blast that walls stop, and that breaks what stands near | `crates/mission/src/frag.rs`, `crates/mission/src/destruction.rs`, and the craters the Artillery Strike uses ([[What the Artillery Strike Still Needs Settled]]) |
 | An ordnance weapon in its own slot, called down and taken | The Gatling: `crates/mission/src/tables.rs`, `crates/mission/src/support.rs`. The page's gun uses its hands, its clips and its reload's timing |
 | The delivery link | `client/src/mission/scene/transmat.ts`: the page draws it with this code |
 | The soldier the others see | `tools/stargrim/derive_field.py` draws him with each gun, and `client/src/mission/crew/` shows him |

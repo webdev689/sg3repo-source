@@ -46,8 +46,8 @@ With the fire down the middle of the barrel, the owner approved it:
 
 ## Every detail, moment by moment
 
-This is the list to check the game's Flamethrower against when it goes in, as Strike and Strafe have theirs
-([[Strike Is the Fletcher's, and Goes Into the Game in Full Detail]]).
+This is the list to check the game's Flamethrower against when it goes in, as the Artillery Strike and the Strafing Run
+have theirs ([[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]]).
 
 | Moment | What the player sees | What the player hears |
 | --- | --- | --- |
