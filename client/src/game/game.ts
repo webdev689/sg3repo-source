@@ -287,6 +287,7 @@ export async function runGame(
     sparks = [];
     Hostiles.beginRun(odds);
     shell.made(run, events);
+    shell.handBack(); // The briefing had let the mouse go.
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;
@@ -427,13 +428,12 @@ export async function runGame(
         const visiting = home.active;
         let navigating = false;
         const crossing = missions.route.state === 'crossing';
-        if (visiting) {
-          home.step(shell, elapsed, events, choices);
-        } else if (crossing) {
-          for (const event of events) if (event.kind === 'lock') shell.locked = event.held;
-        } else if ([crewConsole, missions.briefing].some((panel) => panel.active && panel.holds(shell, choices)))
+        if (visiting) home.step(shell, elapsed, events, choices);
+        else if (crossing) shell.hearLock(events);
+        else if ([crewConsole, missions.briefing].some((panel) => panel.active && panel.holds(shell, choices))) {
           navigating = true;
-        else {
+          shell.hearLock(events, true);
+        } else {
           const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
           if (!home.active) {
             navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);

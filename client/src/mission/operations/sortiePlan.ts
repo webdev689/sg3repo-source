@@ -19,7 +19,7 @@ export interface Spot extends XZ {
 /** Three shapes a job can take, stand-ins until the owner says what the jobs are. */
 export type Job =
   | (Spot & { readonly task: 'machine' })
-  | (Spot & { readonly task: 'nest'; readonly camp: number })
+  | (XZ & { readonly task: 'nest'; readonly camp: number })
   | (Spot & { readonly task: 'carry'; readonly to: Spot });
 /** From a post, which is only guards, to the camp with the most nests. */
 export const sizes = ['post', 'light', 'medium', 'heavy'] as const;
@@ -58,6 +58,10 @@ const between = 155,
 /** From a post to anything else of the mission's. */
 const post = 65;
 const caches = 4;
+/** From a crate of supplies to a nest or another crate. */
+const crate = 6;
+/** How many ways of setting out its camps are tried on one part of a region, for one that holds all of them. */
+const tries = 12;
 /** The most a pad's ground rises or falls across it, metres, and how far round it is clear, samples. */
 const level = 2.8,
   clear = 2;
@@ -250,13 +254,23 @@ function circles(region: Region, r: () => number): XZ[] {
 
 /** The mission `seed` makes of a region at a difficulty, 0 to 4. The same three always make the same one. */
 export function planSortie(region: Region, seed: number, difficulty: number): SortiePlan {
-  const r = random(seed ^ region.seed ^ (difficulty * 0x9e37) ^ 0x5a17);
+  const r = random(seed ^ region.seed ^ (difficulty * 0x9e37) ^ 0x5a17),
+    all = camped(difficulty);
+  let fullest: SortiePlan | undefined;
   for (const centre of circles(region, r).slice(0, 12)) {
     const plan = fill(region, centre, difficulty, r);
-    if (plan) return plan;
+    if (!plan || (fullest && camped(plan) <= camped(fullest))) continue;
+    fullest = plan;
+    if (camped(plan) === all) break;
   }
-  throw new Error(`No mission fits region ${region.seed}`);
+  if (!fullest) throw new Error(`No mission fits region ${region.seed}`);
+  return fullest;
 }
+/** How many camps with nests a plan holds, or a difficulty asks for. */
+const camped = (of: Pick<SortiePlan, 'camps'> | number) =>
+  typeof of === 'number'
+    ? 1 + held[of]![0] + held[of]![1] + held[of]![2]
+    : of.camps.filter(({ size }) => size !== 'post').length;
 
 function fill(region: Region, centre: XZ, difficulty: number, r: () => number): SortiePlan | undefined {
   const parts = partsWithin(region, (at) => distance(at, centre) < radius + 8),
@@ -279,11 +293,10 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
       if (ground.room[id] === 2 && distance(ground.place(id), centre) < edge - 24 && ground.flat(id))
         stands.push(ground.place(id));
     }
-  const free = shuffled(stands, r),
-    beside = (at: XZ, from: number, to: number) =>
-      stands
-        .filter((spot) => distance(spot, at) >= from - 4 && distance(spot, at) <= to)
-        .reduce<XZ | undefined>((a, b) => (a && distance(a, at) <= distance(b, at) ? a : b), undefined);
+  const beside = (at: XZ, from: number, to: number) =>
+    stands
+      .filter((spot) => distance(spot, at) >= from - 4 && distance(spot, at) <= to)
+      .reduce<XZ | undefined>((a, b) => (a && distance(a, at) <= distance(b, at) ? a : b), undefined);
   const spots: Spot[] = [];
   const add = (name: string, at: XZ | undefined) => {
     if (at && spots.every((other) => distance(other, at) > 45)) spots.push({ name, ...at });
@@ -306,12 +319,13 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
       Math.min(...spots.filter((other) => other !== spot).map((other) => distance(other, spot))),
     exit = spots.reduce((a, b) => (alone(b) > alone(a) ? b : a)),
     [machine, cell, ...rest] = spots.filter((spot) => spot !== exit);
-  // A cell goes to the nearest place that is a real walk away.
+  // A cell goes to the nearest place that is a real walk away, never the pad they leave from.
   const far = (spot: XZ) => Math.abs(distance(spot, cell!) - 130),
-    to = [...rest, exit].reduce((a, b) => (far(b) < far(a) ? b : a));
+    to = rest.reduce((a, b) => (far(b) < far(a) ? b : a));
   const work = [machine!, cell!, to];
 
-  const camps: Camp[] = [];
+  let camps: Camp[] = [],
+    free: XZ[] = [];
   const camp = (size: CampSize): boolean => {
     const small = size === 'post',
       at = free.find(
@@ -330,28 +344,37 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
     return true;
   };
   const [light, medium, heavy, posts] = held[difficulty]!;
-  // The one to be cleared comes first, while there is room for it: a harder mission's has more nests.
-  if (!camp(difficulty > 1 ? 'heavy' : 'medium') && !camp('light')) return undefined;
-  for (const [size, count] of [
-    ['heavy', heavy],
-    ['medium', medium],
-    ['light', light],
-  ] as const)
-    for (let n = 0; n < count; n++) camp(size);
-  // Supplies lie at the places no job is at, and every other post stands over some.
-  const stores: XZ[] = rest.filter((spot) => spot !== to).slice(0, caches - 2);
-  for (let n = 0; n < posts && camp('post'); n++) {
-    const guarded = camps.at(-1)!,
-      by = stores.length < caches && n % 2 === 0 ? beside(guarded, 4, 12) : undefined;
-    if (by) stores.push(by);
+  let fullest: Camp[] = [];
+  for (let n = 0; n < tries && fullest.length < camped(difficulty); n++) {
+    [camps, free] = [[], shuffled(stands, r)];
+    // The one to be cleared comes first, while there is room for it: a harder mission's has more nests.
+    if (!camp(difficulty > 1 ? 'heavy' : 'medium') && !camp('light')) return undefined;
+    for (const [size, count] of [
+      ['heavy', heavy],
+      ['medium', medium],
+      ['light', light],
+    ] as const)
+      for (let one = 0; one < count; one++) camp(size);
+    if (camps.length > fullest.length) fullest = camps;
   }
-  const target = camps[0]!,
-    named = spots.reduce((a, b) => (distance(b, target) < distance(a, target) ? b : a));
+  [camps, free] = [fullest, shuffled(stands, r)];
+  // Supplies lie at the places no job is at, and every other post stands over some.
+  const stores: XZ[] = [];
+  const store = (at: XZ) => {
+    const others = [...stores, ...camps.flatMap(({ nests }) => nests)];
+    if (others.every((other) => distance(other, at) > crate)) stores.push(at);
+  };
+  for (const spot of rest) if (spot !== to && stores.length < caches - 2) store(spot);
+  for (let n = 0; n < posts && camp('post'); n++) {
+    const by = stores.length < caches && n % 2 === 0 ? beside(camps.at(-1)!, 8, 12) : undefined;
+    if (by) store(by);
+  }
+  const { x, z } = camps[0]!;
   return {
     ...{ region, parts, ground, centre, level: difficulty, camps, exit, caches: stores },
     jobs: [
       { task: 'machine', ...machine! },
-      { task: 'nest', camp: 0, x: target.x, z: target.z, name: named.name },
+      { task: 'nest', camp: 0, x, z },
       { task: 'carry', ...cell!, to },
     ],
   };
@@ -380,10 +403,14 @@ export interface Drop extends XZ {
   readonly camp: number;
 }
 
+/** The highest any of a mission's places is. */
+const topOf = ({ ground, jobs, exit }: SortiePlan) =>
+  Math.max(...[...jobs, exit].map((spot) => ground.heights[ground.near(spot)]!));
+
 /** The nearest ground to a point that a squad can come down on. */
 export function dropAt(plan: SortiePlan, asked: XZ): Drop {
-  const { ground, jobs, exit, camps } = plan,
-    top = Math.max(...[...jobs, exit].map((spot) => ground.heights[ground.near(spot)]!)),
+  const { ground, camps } = plan,
+    top = topOf(plan),
     why = ground.refuses(ground.near(asked), top);
   let [best, least] = [-1, Infinity];
   if (!why) best = ground.near(asked);
@@ -403,15 +430,17 @@ export function dropAt(plan: SortiePlan, asked: XZ): Drop {
 /** Where the map's marker starts: the quietest ground within a fair walk of a job. */
 export function firstDrop(plan: SortiePlan): Drop {
   const { ground, jobs, exit, camps, centre } = plan,
+    top = topOf(plan),
     near = (at: XZ, others: readonly XZ[]) => Math.min(...others.map((other) => distance(other, at)));
   let [best, most] = [centre, -Infinity];
   for (let j = 0; j < ground.side; j += 8)
     for (let i = 0; i < ground.side; i += 8) {
-      const at = ground.place(j * ground.side + i);
-      if (ground.room[j * ground.side + i] !== 2 || distance(at, centre) > edge - 8) continue;
+      const id = j * ground.side + i,
+        at = ground.place(id);
+      if (ground.room[id] !== 2) continue;
       const worth =
         Math.min(160, near(at, camps)) - Math.abs(near(at, jobs) - 60) * 0.3 + Math.min(200, distance(at, exit)) * 0.1;
-      if (worth > most && ground.flat(j * ground.side + i)) [best, most] = [at, worth];
+      if (worth > most && !ground.refuses(id, top)) [best, most] = [at, worth];
     }
   return dropAt(plan, best);
 }

@@ -40,8 +40,9 @@ function measure(paint: Paint, state: ChartState, width: number, height: number)
   const note =
     table && state.layer !== 'terrain' ? (state.layer === 'power' ? 'Control' : 'Lattice') + ' data unavailable' : '';
   const hint = wrap(paint, note, hintSize, column - 25, 'mono');
-  const buttonHeight = tight ? 38 : small ? 44 : round(clamp(height * 0.066, 46, 59));
-  const picker = orbit && sites ? (tight ? 36 : small ? 44 : 52) : 0;
+  const buttonHeight = small ? 44 : round(clamp(height * 0.066, 46, 59));
+  // A planet of gas has nowhere to land, so there is no site to go through.
+  const picker = orbit && groundSite(state) ? (small ? 44 : 52) : 0;
   const tip = picker || hint.length * round(hintSize * 1.39);
   const footerHeight = (spread ? Math.max(buttonHeight, tip) : buttonHeight + (tip ? tip + gap : 0)) + pad + gap;
   const body = Math.max(1, box.h - footerHeight);
@@ -359,13 +360,12 @@ function footer(paint: Paint, state: ChartState, metrics: Metrics) {
   metal(paint, x, y, column, buttonHeight, 'action', hot);
   const size = tight ? 13 : small ? 14 : round(clamp(column * 0.047, 15, 20));
   const mid = round(y + buttonHeight / 2);
-  const action = title.toUpperCase();
-  const span = Math.min(column - 44, paint.width(action, size, 'signal'));
+  const span = Math.min(column - 44, paint.width(title, size, 'signal'));
   const start = x + (column - span) / 2 + 12;
   const tint = hot ? WHITE : kit.actionText;
   paint.image(back ? 'icon-back' : table ? 'icon-forward' : 'icon-target', start - 18, mid, 16, 16, tint);
-  paint.text(action, start, mid + 1, size, '#021016', 'signal', 'left', span);
-  paint.text(action, start, mid, size, tint, 'signal', 'left', span);
+  paint.text(title, start, mid + 1, size, '#021016', 'signal', 'left', span);
+  paint.text(title, start, mid, size, tint, 'signal', 'left', span);
 }
 
 export function drawHud(paint: Paint, state: ChartState, width: number, height: number): void {

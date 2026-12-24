@@ -146,8 +146,7 @@ const metres = (value: unknown): value is number => typeof value === 'number' &&
 const spotOf = (value: unknown): Spot | null =>
   crewRow(value) && metres(value['x']) && metres(value['z']) ? { x: value['x'], z: value['z'] } : null;
 
-// shortcut: any name under a planet with ground is taken, the map's list of places being art no room reads. Hold it to
-// that list before a mission pays anything, or a changed page picks itself easy ground.
+/** The room holds the name of the place to the map's own (`isPlace`). */
 function flightOf(value: unknown): Flight | null {
   if (!crewRow(value)) return null;
   const { at, kind, level, drop } = value;

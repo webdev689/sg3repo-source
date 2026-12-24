@@ -16,11 +16,11 @@ export interface Muster {
   readonly squad: readonly string[];
 }
 
-/** The crew of `commander` at `now`; null for one who has none. */
+/** The crew of `commander` at `now`; null for one who has none, or nobody in it. */
 export function muster(open: () => RecruitStore, commander: string, now: number): Muster | null {
   const { crew } = recruitFile(open, commander),
     aboard = gearDesk(open, commander)?.crew;
-  if (!crew?.faction || !aboard) return null;
+  if (!crew?.faction || !aboard?.length) return null;
   const { faction, soldiers, guns, squad } = crew;
   return {
     squad: [...squad],

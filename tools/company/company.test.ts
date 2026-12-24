@@ -42,7 +42,7 @@ async function pads() {
     saves.files.set(account, JSON.stringify({ version: 3, alias, save: 'pad', starter: 'Jovian' }));
   const door = openMissionDoor({
     open: openCompanyDoor.bind(null, ROOM_WASM),
-    ...{ ground: () => land, leader: () => 'ada', today: () => 20_000, seed: () => 4242 },
+    ...{ ground: () => land, isPlace: () => true, leader: () => 'ada', today: () => 20_000, seed: () => 4242 },
   });
   const { host, clock } = hosted((account) => Promise.resolve({ account, name: account, slot: 0 }), door, saves);
   const pages: Page[] = [];
@@ -161,7 +161,7 @@ test('a room with nothing to say is heard all the same, at the pads and before a
 });
 
 test('a page with another ground is given the room’s and plays on that', async () => {
-  const other = makeGround({ ...flight, at: 'juniper/fallow-line', day: 20_000, won: 0 })!;
+  const other = makeGround({ ...flight, at: 'juniper/white-birch', day: 20_000, won: 0 })!;
   const { ada, ben, pass } = await together(other);
   await pass(1);
   assert.equal(ben.net.joins, 1);

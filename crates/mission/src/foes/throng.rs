@@ -2,8 +2,9 @@
 //! it closes on a soldier from every side, and round whatever stands between. Its number is the danger, so the blow of
 //! any one there is a light one.
 
-use super::navigation::detour;
+use super::navigation::{RADIUS, detour};
 use super::steps::harm;
+use crate::land::Land;
 use crate::maths::{clamp, hypot, max};
 use crate::parts::Enemy;
 use crate::run::Run;
@@ -19,12 +20,16 @@ const TURNS_IN: [f64; 2] = [4., 20.];
 /// Seconds between two looks at what stands in its way, and how near the point it goes round by it looks again.
 const LOOKS: f64 = 0.1;
 const ROUNDS: f64 = 0.4;
+/// How far on to its own side it must have room, metres.
+const LEANS: f64 = 0.5;
 
-/// The way one has settled on until it looks again: the point it goes round something by, or none where it is clear.
+/// The way one has settled on until it looks again: the point it goes round something by, or none where it is clear,
+/// and whether something stands on its own side of the crowd, so that it goes straight on.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Course {
     until: f64,
     round: Option<[f64; 2]>,
+    walled: bool,
 }
 
 /// How much faster than its pace one goes this far from the soldier it is after.
@@ -43,21 +48,24 @@ impl Run {
     pub(super) fn course(&self, foe: &mut Enemy, bug: bool, far: f64, straight: (f64, f64)) -> (bool, (f64, f64)) {
         let here = [foe.x, foe.z];
         let span = |[x, z]: [f64; 2]| hypot(&[x - here[0], z - here[1]]);
-        if foe.t >= foe.course.until || foe.course.round.is_some_and(|at| span(at) < ROUNDS) {
-            let round = detour(self, foe.x, foe.z, bug).then(|| self.way_by(foe.x, foe.z)).flatten();
-            // Each looks at its own moment, so that a crowd's looks never fall in one tick.
-            foe.course = Course { until: foe.t + LOOKS * (1. + f64::from(foe.id % 5) * 0.1), round };
-        }
-        if let Some(at) = foe.course.round {
-            let span = max(0.001, span(at));
-            return (true, ((at[0] - here[0]) / span, (at[1] - here[1]) / span));
-        }
         // Its own side of the crowd, from -1 to 1, and as even over any few that come together.
         let side = f64::from(foe.id) * 0.618_033_988_75;
         let side = (side - libm::floor(side)) * 2. - 1.;
         let wide = clamp((far - TURNS_IN[0]) / (TURNS_IN[1] - TURNS_IN[0]), 0., 1.);
         let turn = side * wide * SWINGS[usize::from(!bug)];
         let (sin, cos) = (libm::sin(turn), libm::cos(turn));
-        (false, (straight.0 * cos - straight.1 * sin, straight.0 * sin + straight.1 * cos))
+        let aside = (straight.0 * cos - straight.1 * sin, straight.0 * sin + straight.1 * cos);
+        if foe.t >= foe.course.until || foe.course.round.is_some_and(|at| span(at) < ROUNDS) {
+            let round = detour(self, foe.x, foe.z, bug).then(|| self.way_by(foe.x, foe.z)).flatten();
+            let clear = |land: &Land| land.free(here[0] + aside.0 * LEANS, here[1] + aside.1 * LEANS, RADIUS);
+            let walled = self.land.as_deref().is_some_and(|land| !clear(land));
+            // Each looks at its own moment, so that a crowd's looks never fall in one tick.
+            foe.course = Course { until: foe.t + LOOKS * (1. + f64::from(foe.id % 5) * 0.1), round, walled };
+        }
+        if let Some(at) = foe.course.round {
+            let span = max(0.001, span(at));
+            return (true, ((at[0] - here[0]) / span, (at[1] - here[1]) / span));
+        }
+        (false, if foe.course.walled { straight } else { aside })
     }
 }

@@ -458,7 +458,11 @@ impl Run {
         self.settle(DT);
     }
 
+    /// Only those who walk an open mission have to hear a soldier to know of one.
     fn carry_noise(&mut self) {
+        if !matches!(self.operation.as_deref(), Some(Operation::Sortie(_))) {
+            return;
+        }
         let noise = crate::sortie::bands::noise(self);
         if let Some(company) = self.squad.as_mut().and_then(|squad| squad.company.as_mut()) {
             company.noises.extend(noise);
@@ -475,12 +479,8 @@ impl Run {
             if !there {
                 self.as_commander(seat, Self::hands_off);
             }
-            if seat == self.seat
-                && !there
-                && let Some(at) = (0..SEATS).filter(|&seat| all[seat]).find_map(|seat| self.seated(seat))
-            {
-                // The run is always played from the place of somebody who is there, if anybody is.
-                self.trade(at);
+            if seat == self.seat && !there {
+                self.play_from(all);
             }
             let at = self.seated(seat);
             let Some(squad) = &mut self.squad else { return };
@@ -495,6 +495,17 @@ impl Run {
                     (own.kills, own.profile.haul.field.medkit[0]) = (mate.kills, mate.patches);
                 }
             }
+        }
+        // They had all gone, and one is back.
+        if !all[self.seat] {
+            self.play_from(all);
+        }
+    }
+
+    /// The run is always played from the place of somebody who is there, if anybody is.
+    fn play_from(&mut self, all: [bool; SEATS]) {
+        if let Some(at) = (0..SEATS).filter(|&seat| all[seat]).find_map(|seat| self.seated(seat)) {
+            self.trade(at);
         }
     }
 

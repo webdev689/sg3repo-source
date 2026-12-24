@@ -82,8 +82,8 @@ export function vesselHud(
   hold: { key: string; progress: number } | null,
   display?: View,
   shipIcon?: OffscreenCanvas,
-  /** A landing site is set: the pads are next, not the table. */
-  landing = false,
+  /** What the marker under the compass leads to: the pads once a landing site is set, the table before. */
+  guide: 'table' | 'pads' | null = 'table',
 ) {
   const { layout, strip, travel, ratio } = deckControls(screen, mode, display);
   const { plate, left, top, w, h, scale, tapeY, zoom } = layout;
@@ -112,10 +112,11 @@ export function vesselHud(
   ctx.scale(zoom, zoom);
   ctx.translate(-384, 0);
   // This is the direct bearing to the glass or a pad. Only atTable and onPad offer an interaction.
+  const landing = guide === 'pads';
   const to = landing ? nearestPad(p) : { x: 0, z: BRIDGE_Z };
   const distance = Math.hypot(p.x - to.x, p.z - to.z);
   const bearing = Math.atan2(to.x - p.x, p.z - to.z);
-  const track = hold && !(landing ? onPad(p) : atTable(p));
+  const track = !!guide && !(landing ? onPad(p) : atTable(p));
   drawCompass(ctx, tape, p.yaw, track ? [{ bearing, distance, id: 0, progress: 0, focus: true }] : []);
   if (track) {
     pen.bevel(324, 33, 120, 20, 5, C.ink, C.glass, true);

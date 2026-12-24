@@ -312,3 +312,64 @@ fn orders_that_do_not_fit_the_ground_are_refused() {
     inside[20..24].copy_from_slice(&0_i32.to_le_bytes());
     assert!(!read(&inside));
 }
+
+#[test]
+fn a_squadmate_opens_a_shut_gate_to_whoever_is_down_beyond_it_and_no_other() {
+    let mut rig = deployed(1);
+    rig.run.muster(&mission::squad::Kits { me: None, mates: common::field::kits(2) });
+    for (x, z) in [(0., -KEEP - 1.5), (KEEP + 1.5, 0.), (-KEEP - 1.5, 0.), (0., KEEP + 1.5)] {
+        stand(&mut rig, x, z, 0.);
+        for _ in 0..ticks(1.6) {
+            rig.run.host.clear();
+            rig.tick(USE);
+        }
+        swept(&mut rig, 0.2);
+    }
+    let shut = |rig: &Rig| (4..8).filter(|&id| gate(rig, id).0 == "shut").count();
+    assert_eq!(shut(&rig), 4);
+    stand(&mut rig, 0., 50., 0.);
+    swept(&mut rig, 12.);
+    assert_eq!(shut(&rig), 4, "they opened one only to follow");
+    rig.run.player.hp = 1.;
+    for (id, (east, south)) in (9000..).zip([(0., -1.2), (1.2, 0.), (-1.2, 0.), (0., 1.2)]) {
+        let at = rig.run.spawn(Kind::Husk, east, 50. + south, 0.);
+        let foe = &mut rig.run.host[at];
+        (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (id, 1e6, 1e6, 1., 1.);
+    }
+    let fell = |rig: &Rig| rig.run.player.hp <= 0.;
+    for _ in 0..ticks(6.) {
+        rig.run.host.retain(|foe| foe.id >= 9000);
+        if !fell(&rig) {
+            rig.tick(IDLE);
+        }
+    }
+    assert!(fell(&rig), "none of them ever struck");
+    let up = (0..ticks(30.)).any(|_| {
+        rig.run.host.clear();
+        rig.tick(IDLE);
+        !fell(&rig)
+    });
+    assert!(up, "they were left lying");
+    assert_eq!(shut(&rig), 3);
+}
+
+#[test]
+fn squadmates_wait_clear_of_a_gate_on_the_players_side_of_it() {
+    for turn in 0..8 {
+        let mut rig = deployed(1);
+        rig.run.muster(&mission::squad::Kits { me: None, mates: common::field::kits(3) });
+        stand(&mut rig, 0., KEEP - 1.5, f64::from(turn) * core::f64::consts::FRAC_PI_4);
+        swept(&mut rig, 5.);
+        rig.ticks(ticks(1.3), USE);
+        assert_eq!(gate(&rig, 6).0, "shut", "one of them stood in the way, facing {turn}");
+        let whole = parse(&rig.run.state_json()).expect("the state parses");
+        let Some(Value::Array(mates)) = whole.get("squad").and_then(|squad| squad.get("mates")).cloned() else {
+            panic!("no squadmates");
+        };
+        assert_eq!(mates.len(), 3);
+        for mate in mates {
+            let z = number(mate.get("p").expect("a body"), "z");
+            assert!(z < KEEP, "one was shut out, {z} facing {turn}");
+        }
+    }
+}

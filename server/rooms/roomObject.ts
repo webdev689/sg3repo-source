@@ -1,4 +1,4 @@
-import { makeGround } from '#ground';
+import { isPlace, makeGround } from '#ground';
 import { DurableObject } from 'cloudflare:workers';
 import room from '../../generated/wasm/room.wasm';
 import { realClock } from '../../shared/rooms/clock.ts';
@@ -57,7 +57,7 @@ export class RoomObject extends DurableObject<Env> {
       if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
       if (own) {
         const open = openCompanyDoor.bind(null, room);
-        return openMissionDoor({ open, ground: makeGround, leader: () => this.leader });
+        return openMissionDoor({ open, ground: makeGround, isPlace, leader: () => this.leader });
       }
       return name === COURT ? openCourtDoor() : openRoomDoor(room);
     };

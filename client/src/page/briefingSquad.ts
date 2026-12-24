@@ -79,6 +79,7 @@ export function squadWords(
 ): [can: boolean, said: string] {
   if (muster === undefined) return [false, 'Checking the crew.'];
   if (!muster && !others) return [true, 'Recruit soldiers in Sol Court to fill the pads.'];
+  if (muster?.crew.every(({ unfit }) => unfit)) return [false, 'Nobody in your crew can go now.'];
   if (muster && !pads.on[0]) return [false, `Put a soldier on pad ${first}. That one is you.`];
   const many = (muster ? pads.on.filter(Boolean).length : 1) + others;
   return [true, many > 1 ? `${many} soldiers go down.` : 'You go down alone.'];

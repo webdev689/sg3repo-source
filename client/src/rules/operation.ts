@@ -60,7 +60,16 @@ interface Point {
 export type SortieJob = Point & { readonly state: 'open' | 'running' | 'done' } & (
     | { readonly task: 'machine'; readonly left: number; readonly span: number; readonly beside: number }
     | { readonly task: 'nest'; readonly camp: number }
-    | { readonly task: 'carry'; readonly to: Point; readonly cell: Point; readonly held: boolean }
+    | {
+        readonly task: 'carry';
+        readonly to: Point;
+        /** Where it was last on the ground. */
+        readonly cell: Point;
+        /** Whether the player has it. */
+        readonly held: boolean;
+        /** The pad of the other commander's soldier who has it. */
+        readonly by?: number;
+      }
   );
 /** A place the enemy holds: a post is only guards, and a camp has nests. */
 export interface SortieCamp extends Point {

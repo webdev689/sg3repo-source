@@ -10,11 +10,31 @@ export interface Task {
   readonly at: Place;
 }
 
+/** The rest of the squad, as a job asks after them. */
+export interface Crewed {
+  readonly squad?:
+    | {
+        readonly fall: unknown;
+        readonly mates: readonly { readonly p: Place; readonly fall: unknown; readonly out?: boolean }[];
+      }
+    | null
+    | undefined;
+}
+type Carry = Extract<SortieJob, { task: 'carry' }>;
+/** Whether anyone has the cell in their hands. */
+export const lifted = ({ held, by }: Carry) => held || by !== undefined;
+/** Whether one of the squad on their feet is by a machine, which runs only then. */
+export const tended = (run: { readonly p: Place } & Crewed, machine: Extract<SortieJob, { task: 'machine' }>) =>
+  [
+    ...(run.squad?.fall ? [] : [run.p]),
+    ...(run.squad?.mates ?? []).filter(({ fall, out }) => !fall && !out).map(({ p }) => p),
+  ].some(({ x, z }) => Math.hypot(x - machine.x, z - machine.z) < machine.beside);
+
 const far = ({ p }: On, { x, z }: Place) => Math.hypot(x - p.x, z - p.z);
 
 /** Where a job wants the player now: the cell, where it goes, or the nearest nest that stands. */
 function placeOf(run: On, job: SortieJob): Place {
-  if (job.task === 'carry') return job.held ? job.to : job.cell;
+  if (job.task === 'carry') return lifted(job) ? job.to : job.cell;
   if (job.task !== 'nest') return job;
   const left = run.sortie.camps[job.camp]!.nests.filter((nest) => nest.left > 0);
   return left.reduce<Place>((a, b) => (a !== job && far(run, a) <= far(run, b) ? a : b), job);

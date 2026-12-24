@@ -443,6 +443,7 @@ impl Run {
                 self.patch = None;
                 self.pose(Action::Idle);
                 (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
+                self.lay_down();
             }
             None => self.wipe(),
         }

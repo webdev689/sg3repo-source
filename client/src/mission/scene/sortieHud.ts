@@ -6,13 +6,13 @@ import type { Waypoint } from './compass.ts';
 import { gold, ice, rect, red, text, white } from './draw.ts';
 import { ctx, edge } from './frame.ts';
 import { strip } from './strip.ts';
-import { tasksLeft } from './sortieTasks.ts';
+import { type Crewed, tasksLeft, tended } from './sortieTasks.ts';
 import type { Orders } from './watchOrders.ts';
 import { clock, far, nearest, pin, stop, wayHint, wayOrders, wayStrip, type Place, type Prompt } from './wayHud.ts';
 
 type Sent = { readonly p: Place & { readonly yaw?: number }; readonly sortie?: SortieState | undefined } & {
   readonly host?: readonly (Place & { readonly id: number; readonly hp: number })[];
-};
+} & Crewed;
 type On = Sent & { readonly sortie: SortieState };
 const sent = (run: Sent): run is On => !!run.sortie;
 
@@ -54,8 +54,11 @@ export function sortieStrips(run: Sent) {
   else if (breach?.below) strip('BREACH OPEN', `${breach.below} TO COME`, 1, [], way(nearest(run.p, breach.mouths)));
   else if (exit.phase !== 'locked') wayStrip(exit, 'JOBS DONE');
   else if (machine?.task === 'machine') {
-    const stays = far(run, machine) < machine.beside;
-    strip(stays ? 'MACHINE RUNS' : 'MACHINE WAITS / GO BACK', clock(machine.left), 1 - machine.left / machine.span);
+    strip(
+      tended(run, machine) ? 'MACHINE RUNS' : 'MACHINE WAITS / GO BACK',
+      clock(machine.left),
+      1 - machine.left / machine.span,
+    );
   } else strip('JOBS DONE', `${done}/${jobs.length}`, done / jobs.length);
   const camp = camps.find((one) => one.size !== 'post' && one.cleared === null && far(run, one) < one.radius + around);
   ctx.save();
@@ -93,7 +96,10 @@ const titles = { machine: 'Machine', nest: 'Nests', carry: 'Cell' } as const;
 
 function told(run: On, job: SortieJob): [title: string, hint: string] {
   if (job.task === 'machine') return [titles.machine, job.state === 'running' ? `${clock(job.left)} left` : 'Start it'];
-  if (job.task === 'carry') return job.held ? ['Cradle', 'Load the cell'] : [titles.carry, 'Carry it to its cradle'];
+  if (job.task === 'carry') {
+    if (job.held) return ['Cradle', 'Load the cell'];
+    return job.by === undefined ? [titles.carry, 'Carry it to its cradle'] : ['Cradle', 'Your squad has the cell'];
+  }
   const { nests } = run.sortie.camps[job.camp]!,
     left = nests.filter((nest) => nest.left > 0).length;
   return [titles.nest, `${left} of ${nests.length} left`];

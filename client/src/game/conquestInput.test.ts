@@ -19,7 +19,7 @@ function planet(id: string, system: string): World {
     regions:
       id === 'raum'
         ? []
-        : ['harbor', 'shoal', 'reef'].map((name, index) => ({
+        : ['cold-harbor', 'chain-ridge', 'south-cut'].map((name, index) => ({
             id: id + '/' + name,
             name,
             lon: index * 2,
@@ -102,7 +102,7 @@ test('a planet opens only once the vessel is at it, and until then the chart war
   activate('system-sable', 'planet-umbra', 'inspect');
   assert.deepEqual(path(), [2, 'pale-veil', 'sable', 'umbra', 'raum', ''], 'a second press leaves it closed');
   assert.equal(state.course, undefined);
-  state.landing = { at: 'tern/shoal', world: 'tern', site: 'shoal' };
+  state.landing = { at: 'tern/chain-ridge', world: 'tern', site: 'chain-ridge' };
   activate('warp');
   assert.equal(state.landing, undefined, 'a site set where it was is left behind');
   assert.deepEqual([state.course, navigation.closed], [state.world.name, true]);
@@ -171,13 +171,13 @@ test('a site on a planet with ground is set for the next mission, which closes t
   state.at = state.data.worlds.find((world) => world.id === 'tern')!;
   navigation.resume();
   activate('site-1', 'land');
-  assert.deepEqual(state.landing, { at: 'tern/shoal', world: 'tern', site: 'shoal' });
+  assert.deepEqual(state.landing, { at: 'tern/chain-ridge', world: 'tern', site: 'chain-ridge' });
   assert.equal(navigation.closed, true);
   navigation.resume();
   activate('site-2');
-  assert.equal(state.landing?.at, 'tern/shoal', 'looking at another site sets nothing');
+  assert.equal(state.landing?.at, 'tern/chain-ridge', 'looking at another site sets nothing');
   keys('Enter');
-  assert.equal(state.landing.at, 'tern/reef');
+  assert.equal(state.landing.at, 'tern/south-cut');
   assert.equal(navigation.closed, true);
 });
 test('a gas giant has no ground, so its sites are only looked at', () => {

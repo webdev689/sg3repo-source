@@ -15,12 +15,18 @@ const steps = [
   [-1, 1, 7],
   [-1, -1, 7],
 ] as const;
-/** Places kept at once: a mission's jobs, its cell on the move and its way out. */
-const kept = 8;
+/** Places kept at once: a mission's jobs, the cell's cradle, a camp's nests and the way out. */
+const kept = 9;
+/** What is known of the ways to a place, which spreads out from it: how far each sample is, and those next in turn. */
+interface Flood {
+  readonly far: Int32Array;
+  readonly rings: number[][];
+  ring: number;
+}
 
 export class Ways {
   private readonly ground: OpenGround;
-  private readonly fields = new Map<number, Int32Array>();
+  private readonly floods = new Map<number, Flood>();
   /** The last way found to each place, and the sample it set out from. */
   private readonly last = new Map<number, { from: number; way: Way }>();
 
@@ -28,15 +34,16 @@ export class Ways {
     this.ground = ground;
   }
 
-  /** The corners of the way between two points, the last of them where it goes; straight there if there is no way. */
-  between(from: XZ, to: XZ): Way {
+  /** The corners of the way between two points, the last of them where it goes; straight there if there is no way, or
+   *  none is found yet: a place is looked for over so many samples of the ground at a time, `most`. */
+  between(from: XZ, to: XZ, most = Infinity): Way {
     const [here, there] = [this.open(from), this.open(to)];
     const end: Way[number] = [to.x, to.z];
     if (here < 0 || there < 0) return [end];
     const known = this.last.get(there);
     if (known?.from === here) return [...known.way.slice(0, -1), end];
-    const field = this.field(there);
-    if (field[here]! < 0) return [end];
+    const field = this.reach(there, here, most);
+    if (!field || field[here]! < 0) return [end];
     const line = [here];
     for (let at = here; at !== there;) {
       let [next, least] = [-1, Infinity];
@@ -101,20 +108,28 @@ export class Ways {
     return true;
   }
 
-  /** How far every sample is from one, in fifths of a step; -1 where there is no way. */
-  private field(there: number) {
-    const known = this.fields.get(there);
-    if (known) return known;
-    if (this.fields.size >= kept) {
-      const [oldest] = this.fields.keys();
-      this.fields.delete(oldest!);
+  /** How far every sample is from one, in fifths of a step, out to `here` at least: -1 where there is no way. Nothing
+   *  while it has not come so far yet. */
+  private reach(there: number, here: number, most: number): Int32Array | undefined {
+    const known = this.floods.get(there),
+      flood = known ?? { far: new Int32Array(this.ground.room.length).fill(-1), rings: [[there]], ring: 0 },
+      { far, rings } = flood;
+    if (!known) far[there] = 0;
+    // The place asked for longest ago is the first let go.
+    this.floods.delete(there);
+    this.floods.set(there, flood);
+    if (this.floods.size > kept) {
+      const [oldest] = this.floods.keys();
+      this.floods.delete(oldest!);
       this.last.delete(oldest!);
     }
-    const far = new Int32Array(this.ground.room.length).fill(-1),
-      rings: number[][] = [[there]];
-    far[there] = 0;
-    for (let ring = 0; ring < rings.length; ring++)
-      for (const id of rings[ring] ?? []) {
+    for (let left = most; flood.ring < rings.length; flood.ring++) {
+      if (far[here]! >= 0 && far[here]! <= flood.ring) break;
+      if (left <= 0) return undefined;
+      const { ring } = flood,
+        due = rings[ring] ?? [];
+      left -= due.length;
+      for (const id of due) {
         if (far[id] !== ring) continue;
         for (const [i, j, cost] of steps) {
           const next = this.go(id, i, j);
@@ -123,7 +138,8 @@ export class Ways {
           (rings[ring + cost] ??= []).push(next);
         }
       }
-    this.fields.set(there, far);
+      rings[ring] = [];
+    }
     return far;
   }
 }

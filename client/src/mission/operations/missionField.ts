@@ -6,11 +6,15 @@ import type { Field } from '../scene/frame.ts';
 import { paintField } from './ecology.ts';
 import { FieldWear, type Cut } from './fieldDamage.ts';
 import { groundChart } from './groundChart.ts';
+import type { XZ } from './land.ts';
 import type { MissionGround } from './missionGround.ts';
 import { operationScene } from './scene.ts';
 import type { SortieGround } from './sortieGround.ts';
 import type { SortiePlan } from './sortiePlan.ts';
-import { Ways } from './ways.ts';
+import { type Way, Ways } from './ways.ts';
+
+/** Samples of the ground a new way is looked for over in one frame, some 3 ms of it. */
+const looked = 6000;
 
 export class MissionField implements Field {
   private readonly g: FieldG;
@@ -20,14 +24,14 @@ export class MissionField implements Field {
   private pits: Cut[] = [];
 
   private readonly plan: SortiePlan | undefined;
-  readonly route?: Ways['between'];
+  readonly route?: (from: XZ, to: XZ) => Way;
   readonly facing: number;
 
   constructor(g: FieldG, { region, parts, plan, drop, facing }: MissionGround & Partial<SortieGround>) {
     [this.g, this.plan, this.facing] = [g, plan, facing];
     if (plan) {
       const ways = new Ways(plan.ground);
-      this.route = (from, to) => ways.between(from, to);
+      this.route = (from, to) => ways.between(from, to, looked);
     }
     this.wear = new FieldWear(region, parts);
     this.scene = operationScene(region, paintField(region), this.wear, drop && [drop]);

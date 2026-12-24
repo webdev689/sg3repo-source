@@ -1,6 +1,7 @@
 // Where on a planet a mission goes down. The galaxy map names every place there is to land (`cairn/stone-choir`), and a
 // place is always the same ground: its name stands for one seed and one landform.
 import type { Shape } from './geography.ts';
+import { isPlace } from './places.ts';
 import { provinces, type Province, type Terrain } from './provinces.ts';
 
 /** The landforms a terrain's planets are made of. */
@@ -30,9 +31,9 @@ export function siteAt(at: string) {
   return { at, world, site };
 }
 
-/** The land of the map's place `at`, where its planet has ground. */
+/** The land of the map's place `at`, where the map has it and its planet has ground. */
 export function landing(at: string): Landing | undefined {
-  const province = provinces.find(({ id }) => at.startsWith(`${id}/`));
+  const province = isPlace(at) && provinces.find(({ id }) => at.startsWith(`${id}/`));
   if (!province) return undefined;
   let mark = 0x811c9dc5;
   for (const letter of at) mark = Math.imul(mark ^ letter.charCodeAt(0), 0x01000193);

@@ -8,6 +8,7 @@ import { g, near, prefs, run } from './frame.ts';
 import { grade } from './level.ts';
 import { groundRing, machine, wayOut } from './missionParts.ts';
 import { drawCamp } from './nests.ts';
+import { lifted, tended } from './sortieTasks.ts';
 import { nearest, type Place } from './wayHud.ts';
 import { clamp, cos, ease, pi, sin } from './shared.ts';
 import { caseBody } from './support.ts';
@@ -32,6 +33,15 @@ function carried() {
   cell(cam.x + s * ahead + c * across, cam.y - down, cam.z - c * ahead + s * across, true);
 }
 
+/** The cell as another commander's soldier has it before them. */
+function handed(pad?: number) {
+  const who = run.squad?.mates.find(({ slot }) => slot === pad);
+  if (!who) return;
+  const { x, z, yaw } = who.p,
+    [u, v] = [x + sin(yaw) * 0.45, z - cos(yaw) * 0.45];
+  cell(u, grade(u, v) + 0.6, v, true);
+}
+
 /** Where the cell goes: four posts round a seat, lit once it is in. */
 function cradle({ x, z }: SortieJob, done: boolean) {
   const y = grade(x, z);
@@ -53,7 +63,7 @@ function jobs({ jobs: all, t }: SortieState) {
     const done = job.state === 'done';
     if (job.task === 'machine') {
       const runs = job.state === 'running',
-        beside = near(job.x, job.z) < job.beside;
+        beside = tended(run, job);
       machine(job, done ? ice : gold, {
         beats: runs ? (beside ? 4 : 9) : 0,
         full: done ? 1 : 1 - job.left / job.span,
@@ -65,6 +75,7 @@ function jobs({ jobs: all, t }: SortieState) {
       cradle({ ...job, ...job.to }, done);
       if (done) cell(job.to.x, grade(job.to.x, job.to.z) + 0.3, job.to.z, true);
       else if (job.held) carried();
+      else if (lifted(job)) handed(job.by);
       else cell(job.cell.x, grade(job.cell.x, job.cell.z), job.cell.z, true);
     }
   }

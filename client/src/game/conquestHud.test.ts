@@ -20,6 +20,7 @@ const screens = [
   [1920, 810],
 ] as const;
 
+const grounds = ['salt-ladder', 'bronze-dune', 'well-seven', 'clay-basin', 'silk-road', 'rust-lantern', 'picket-line'];
 function briefing() {
   const faction = { id: 'crimson', short: 'Crimson', name: 'Crimson Foundry', color: '#ff7461' };
   const system = { id: 'vesper', sector: 'haven', name: 'Vesper', palette: 0, brief: '' };
@@ -32,8 +33,9 @@ function briefing() {
     seed: 3,
     ring: false,
     system: 'vesper',
-    regions: Array.from({ length: 7 }, (_value, index) => ({
-      id: String(index),
+    // As many as any planet has: Parch's, for their ground.
+    regions: grounds.map((id, index) => ({
+      id: 'parch/' + id,
       name: 'Landing ' + index,
       lon: 0,
       lat: 0,
@@ -88,26 +90,26 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
       assert.equal(paint.pick(brief.x + brief.w * 0.72, height - 40), id);
     };
     state.level = 0;
-    render('EXPLORE VESPER', 'open-system');
+    render('Explore Vesper', 'open-system');
     assert.equal(paint.pick(24, stage.y / 2), 'bridge');
     assert.equal(paint.pick(width - 32, stage.y / 2), 'index');
     assert.equal(paint.pick(stage.w * 0.5, stage.y + 26), 'layer-power');
     assert.equal(paint.pick(stage.w - 30, stage.y + stage.h - 25), 'zoom-in');
     state.level = 1;
-    render('EXPLORE VESPER', 'open-system');
+    render('Explore Vesper', 'open-system');
     assert.equal(paint.pick(30, stage.y + 26), 'up');
     state.level = 2;
-    render('WARP TO NACRE', 'warp');
+    render('Warp to Nacre', 'warp');
     state.guest = true;
-    render('LEADER SETS THE COURSE', 'held');
+    render('Leader sets the course', 'held');
     [state.guest, state.at] = [false, state.world];
-    render('INSPECT NACRE', 'inspect');
+    render('View landing sites', 'inspect');
     state.at = null;
     state.level = 3;
     // The sites are on the globe. The panel names the one picked and leads to its neighbors, round the far side too.
     for (let site = 0; site < 7; site++) {
       state.site = site;
-      render('RETURN TO CHART', 'return');
+      render('Set landing site', 'land');
       assert.equal(briefScrollMax(paint, state, width, height), 0, width + 'x' + height);
       assert.ok(labels.some(([text, , , , tint]) => text === 'Landing ' + site && tint === kit.gold));
       const seen = new Set<string>();
@@ -162,10 +164,6 @@ test('the kit distinguishes active tabs and the picked site from unknown region 
 test('over ground the action sets the site, and the panel says in words which site is set', () => {
   const state = briefing();
   state.level = 3;
-  state.world = {
-    ...state.world,
-    regions: state.world.regions.map((region, index) => ({ ...region, id: 'nacre/' + index })),
-  };
   const { paint, labels } = chart(state);
   for (const [width, height] of screens) {
     const draw = () => {
@@ -179,10 +177,29 @@ test('over ground the action sets the site, and the panel says in words which si
     assert.deepEqual(draw(), ['SITE 1 OF 7']);
     const { brief } = layout(width, height);
     assert.equal(paint.pick(brief.x + brief.w * 0.72, height - 40), 'land', width + 'x' + height);
-    state.landing = { at: 'nacre/0', world: 'Nacre', site: 'Landing 0' };
+    state.landing = { at: 'parch/salt-ladder', world: 'Nacre', site: 'Landing 0' };
     assert.deepEqual(draw(), ['SITE 1 OF 7 / SET']);
     state.site = 1;
     assert.deepEqual(draw(), ['SITE 2 OF 7']);
+  }
+});
+
+test('a planet of gas names no landing site, and only leads back to the chart', () => {
+  const state = briefing();
+  state.level = 3;
+  state.world = {
+    ...state.world,
+    id: 'aurum',
+    regions: [{ id: 'aurum/amber-fall', name: 'Amber Fall', lon: 0, lat: 0 }],
+  };
+  const { paint, labels } = chart(state);
+  for (const [width, height] of screens) {
+    labels.length = 0;
+    const { stage, brief } = layout(width, height);
+    paint.begin({ width, height, ratio: 1 }, stage, 0);
+    drawHud(paint, state, width, height);
+    assert.equal(paint.pick(brief.x + brief.w * 0.72, height - 40), 'return', width + 'x' + height);
+    assert.ok(!labels.some(([text]) => /^SITE /.test(text)));
   }
 });
 

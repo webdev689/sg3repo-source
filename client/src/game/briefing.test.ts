@@ -57,6 +57,7 @@ const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<
 });
 
 function pad(room: Room | null = null) {
+  const company = { room };
   const said: (BriefingSaid | null)[] = [],
     gone: [Place, MissionGround][] = [],
     down: { to: { at: string }; made: Play; ground: MissionGround }[] = [],
@@ -68,7 +69,7 @@ function pad(room: Room | null = null) {
   const briefing = new Briefing(
     page,
     KIT.guns,
-    () => room,
+    () => company.room,
     (to, begin) =>
       begin(
         {
@@ -91,7 +92,7 @@ function pad(room: Room | null = null) {
     assert.ok('map' in last);
     return last;
   };
-  return { said, gone, down, page, shell, briefing, ask, map };
+  return { said, gone, down, page, shell, briefing, ask, map, company };
 }
 
 test('the briefing opens at once, its map follows, and the squad goes down on that ground where it picked', async () => {
@@ -208,6 +209,23 @@ test('the rest of a Company see the mission as it is chosen, and are ready only 
   assert.ok('company' in told && told.company!.changed && !told.company!.ready);
   assert.equal(room.told.at(-1)!.ready, false);
   assert.equal((await map()).map.level, 4);
+});
+
+test('a guest whose Company ends is not left with the landing its leader set', () => {
+  for (const [player, stays] of [
+    [2, false],
+    [1, true],
+  ] as const) {
+    const room = new Room();
+    const { shell, briefing, ask, company } = pad(room);
+    briefing.open(shell, stays ? site : undefined);
+    room.rally = rallyOf(player, [mate(1), mate(2)]);
+    ask();
+    company.room = null;
+    ask();
+    ask();
+    assert.equal(briefing.active, stays, `commander ${player}`);
+  }
 });
 
 test('a Company goes down as its room begins the mission, on the ground of it, and one who left may go back', () => {

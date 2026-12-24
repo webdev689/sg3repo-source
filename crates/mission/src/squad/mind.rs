@@ -9,6 +9,7 @@ use crate::json::Writer;
 use crate::land::LEADS;
 use crate::land::Land;
 use crate::maths::{angle, clamp, hypot, max, min, mix};
+use crate::operation::Operation;
 use crate::parts::{Action, Status};
 use crate::run::Run;
 use crate::tables::Kind;
@@ -48,6 +49,8 @@ const PATCHES_IN: f64 = 1.14;
 /// How far a trail's end may be from where they want to be before it is found anew, and the seconds between two.
 const MOVED: f64 = 4.;
 const PLANS: f64 = 1.;
+/// Seconds without getting on that a shut gate is taken to be what stops them after.
+const STOPPED: f64 = 0.3;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Mind {
@@ -160,7 +163,7 @@ impl Squad {
 
     /// What their order, their errand and the way out make of this tick.
     fn goal(&mut self, run: &Run, at: usize) -> Goal {
-        let exit = run.operation.as_deref().map(crate::operation::Operation::exit);
+        let exit = run.operation.as_deref().map(Operation::exit);
         let slot = self.mates[at].slot;
         let ring = |exit: &crate::extraction::Transmitter, out: f64| {
             let turn = f64::from(slot) * 2.1;
@@ -193,9 +196,22 @@ impl Squad {
                 let spot = run.land.as_deref().and_then(|land| beside(land, me, heading, place));
                 // With no room anywhere they keep near, and out of the player's face.
                 let (at, slack) = spot.map_or((me, 4.), |spot| (spot, 1.7));
+                let aside = match run.operation.as_deref() {
+                    Some(Operation::Hold(hold)) => hold.aside(me, at),
+                    _ => None,
+                };
+                let (at, slack) = aside.map_or((at, slack), |spot| (spot, 1.7));
                 Goal { at, slack, hurry: gap > RUNS, bent: false }
             }
         }
+    }
+
+    /// Where squadmates stand stopped on their way to somebody who is down, to the player who called them back, or out
+    /// once the way out `closes`.
+    pub(crate) fn stopped(&self, closes: bool) -> impl Iterator<Item = [f64; 2]> {
+        let goes = move |mate: &&Mate| closes || mate.errand.is_some() || mate.order == Order::Regroup;
+        let stands = |mate: &&Mate| mate.up() && !self.played(mate) && mate.mind.stuck > STOPPED;
+        self.mates.iter().filter(goes).filter(stands).map(Mate::at)
     }
 
     /// The next point on their way to a place: straight there, by the way to whoever stands there, or by a trail.

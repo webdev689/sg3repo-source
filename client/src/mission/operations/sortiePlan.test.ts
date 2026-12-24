@@ -78,6 +78,19 @@ test('camps keep their distance from one another and the jobs, and a harder miss
       `${at}: no guard posts`,
     );
   }
+  // A hard mission is one: these once came out with a camp or two.
+  for (const [at, level, most] of [
+    ['parch/rust-lantern', 3, 6],
+    ['tern/cold-harbor', 4, 7],
+  ] as const) {
+    const { plan } = planned(at, level),
+      held = plan.camps.filter(({ size }) => size !== 'post');
+    assert.equal(held.length, most, at);
+    const solid = plan.camps.flatMap((camp) => camp.nests);
+    for (const [i, crate] of plan.caches.entries())
+      for (const other of [...solid, ...plan.caches.slice(i + 1)]) assert.ok(distance(crate, other) > 5, at);
+    for (const job of plan.jobs) if (job.task === 'carry') assert.ok(distance(job.to, plan.exit) > 40, at);
+  }
   const nests = ({ camps }: SortiePlan) => camps.reduce((sum, camp) => sum + camp.nests.length, 0);
   assert.ok(nests(made[3]!.plan) > nests(made[0]!.plan));
 });
@@ -127,6 +140,26 @@ test('there is a way on foot from the landing to every job, never through what s
       }
     }
   }
+});
+
+test('a way is looked for a little at a time, and is the same one in the end', () => {
+  const { plan } = made[0]!,
+    from = firstDrop(plan),
+    [whole, slow] = [new Ways(plan.ground), new Ways(plan.ground)],
+    way = whole.between(from, plan.exit);
+  assert.ok(way.length > 1);
+  assert.deepEqual(
+    slow.between(from, plan.exit, 2000),
+    [[plan.exit.x, plan.exit.z]],
+    'straight there until it is found',
+  );
+  let looks = 1;
+  while (slow.between(from, plan.exit, 2000).length === 1) assert.ok(++looks < 100);
+  assert.ok(looks > 3);
+  assert.deepEqual(slow.between(from, plan.exit, 2000), way);
+  // Others asked for between do not push out the one in use.
+  for (const camp of plan.camps) for (const to of [camp, plan.exit]) slow.between(from, to, 2000);
+  assert.deepEqual(slow.between(from, plan.exit, 0), way);
 });
 
 test('the same place, seed and difficulty make the same mission to the byte, and another day another', () => {

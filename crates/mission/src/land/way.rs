@@ -193,13 +193,19 @@ impl Land {
         self.way.open(self.nearest(x, z))
     }
 
-    /// Where to head for it from here, a few samples on. Nothing where there is no way, or none left to go.
+    /// Where to head for it from here, the furthest of the next few samples that a body can walk straight to. Nothing
+    /// where there is no way, or none left to go.
     pub(crate) fn toward(&self, x: f64, z: f64) -> Option<[f64; 2]> {
         let start = self.nearest(x, z);
         let mut at = start;
         for _ in 0..AHEAD {
             let Some(&(dx, dz, _)) = STEPS.get(usize::from(self.way.next[at])) else { break };
-            at = self.step_from(at, dx, dz)?;
+            let next = self.step_from(at, dx, dz)?;
+            // Round a corner no straight walk clears, by the sample before it.
+            if !self.straight([x, z], self.place(next), RADIUS) {
+                return Some(self.place(at));
+            }
+            at = next;
         }
         (at != start).then(|| self.place(at))
     }

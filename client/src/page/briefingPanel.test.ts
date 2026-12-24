@@ -14,7 +14,7 @@ const map: BriefMap = {
   ],
   jobs: [
     { task: 'machine', name: 'Old <mill>', x: 0, z: -300 },
-    { task: 'nest', name: 'Roadside', x: 100, z: 0, nests: 3, size: 'heavy' },
+    { task: 'nest', x: 100, z: 0, nests: 3, size: 'heavy' },
     { task: 'carry', name: 'Convoy', x: 50, z: 90, to: { name: 'City plaza', x: 0, z: 90 } },
   ],
 };

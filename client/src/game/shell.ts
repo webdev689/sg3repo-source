@@ -16,6 +16,7 @@ import type { Finger } from '../mission/scene/frame.ts';
 import { angle, clamp } from '../mission/scene/shared.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { stageOf } from '../platform/introStage.ts';
+import type { InputEvent } from '../platform/input.ts';
 import type { MissionStage } from '../platform/missionStage.ts';
 import { debriefed, pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
@@ -209,6 +210,12 @@ export class Shell {
   takeLock(): void {
     this.wantLock = true;
     this.out.lock(true);
+  }
+  /** Of input nothing else reads now, whether the page has the mouse. One granted late, under a `screen` of the page's,
+   *  is let go again. */
+  hearLock(events: readonly InputEvent[], screen = false): void {
+    for (const event of events) if (event.kind === 'lock') this.locked = event.held;
+    if (screen && this.locked) this.release();
   }
   /** A screen shut over play, or over a walk the caller vouches for: the mouse is the view's again, with no press. */
   handBack(walks = !!this.stage?.play || !!this.stage?.cutIn): void {

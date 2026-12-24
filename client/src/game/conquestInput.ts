@@ -69,6 +69,8 @@ export class Navigation {
     this.drag = null;
     delete state.course;
     if (state.at?.regions.length) select(state, state.at);
+    // On the landing site already set, if there is one.
+    state.site = Math.max(0, state.at?.regions.findIndex(({ id }) => id === state.landing?.at) ?? 0);
     this.navigate(state.at?.regions.length ? 3 : 0);
     this.state.yaw = this.turn = 0;
     this.state.overhead = this.tilt = 0;

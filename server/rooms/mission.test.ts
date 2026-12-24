@@ -1,4 +1,4 @@
-import { makeGround } from '#ground';
+import { isPlace, makeGround } from '#ground';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CompanyPage } from '../../shared/rooms/companyForTests.ts';
@@ -35,7 +35,7 @@ function pads() {
   let day = 20_000;
   const door = openMissionDoor({
     open: openCompanyDoor.bind(null, ROOM_WASM),
-    ...{ ground, leader: () => 'ada', today: () => day, seed: () => 4242 },
+    ...{ ground, isPlace, leader: () => 'ada', today: () => day, seed: () => 4242 },
   });
   const signIn = (account: string) => Promise.resolve({ account, name: account, slot: 0 });
   const { host, clock, restarts } = hosted(signIn, door, saves);
@@ -197,13 +197,55 @@ test('a page whose ground came out otherwise is given the room’s', async () =>
   ada.says({ down: { mission: 1, ground: 'another', from: 0 } });
   pass(0.1);
   assert.equal(ada.sent && markOf(ada.sent), ada.rally!.start!.ground);
-  ada.lands(ada.sent);
+  for (let turn = 0; turn < 9; turn++) {
+    ada.sent = undefined;
+    ada.says({ down: { mission: 1, ground: `another ${turn}`, from: 0 } });
+    pass(0.1);
+    if (turn > 1) assert.equal(ada.sent, undefined, 'and not over and over');
+  }
+  ada.lands();
   pass(1);
   assert.ok(ada.state().t > 0);
 });
 
 /** The number of the mission a page is told of. */
 const started = (page: CompanyPage) => page.rally!.start?.number ?? null;
+
+/** On the way to a mission or back to it, before the page has its ground. */
+const bound = (mission: number) => ({ down: { mission, ground: '', from: 0 } });
+
+test('a mission goes on for whoever drops out of it and comes back, though nobody else is on the ground', async () => {
+  const { ada, ben, pass, gone, arrives } = await together();
+  pass(1);
+  for (const page of [ada, ben]) gone(page);
+  pass(3);
+  const [hers, theirs] = [await arrives('ada', bound(1)), await arrives('ben', bound(1))];
+  pass(1);
+  assert.deepEqual([started(hers), started(theirs)], [1, 1], 'both at once');
+  theirs.says({ down: null });
+  pass(1);
+  gone(hers);
+  pass(3);
+  const back = await arrives('ada', bound(1));
+  pass(1);
+  assert.equal(started(back), 1, 'and the last one there');
+  back.says({ down: null });
+  pass(0.1);
+  assert.equal(started(back), null);
+});
+
+test('those who are ready wait for one who is slow to come back, and not for good', async () => {
+  const { ada, ben, pass } = await together();
+  pass(1);
+  // Ben's page still shows how a mission that is over ended.
+  ben.says({ down: { mission: 0, ground: '', from: 0 } });
+  ada.says({ down: null, ready: true });
+  pass(20);
+  assert.deepEqual([ada.rally!.start, ada.rally!.count], [null, null]);
+  pass(14);
+  assert.deepEqual(ada.rally!.start!.names, ['Harrow']);
+  assert.equal(ben.rally!.seat, null);
+});
 
 test('a mission ends once they have all come back to the pads, and not for one who may still return', async () => {
   const { ada, ben, pass, gone } = await together();
@@ -232,9 +274,12 @@ test('a page is not taken for away at the pads, or on a mission that has yet to 
 
 test('what is no word of a page’s is no message, and a mission that cannot be made is refused', async () => {
   const { arrives, pass } = pads();
-  const ada = await arrives('ada', { flight: { ...HOLD, at: 'nowhere/at-all' }, ready: true });
-  pass(3.2);
-  assert.deepEqual([ada.rally!.refused, ada.rally!.start, ada.rally!.count], [true, null, null]);
+  const ada = await arrives('ada', { ready: true });
+  for (const place of ['nowhere/at-all', 'juniper/any words at all', 'aurum/amber-fall', 'juniper']) {
+    ada.says({ flight: { ...HOLD, at: place } });
+    pass(0.1);
+    assert.deepEqual([ada.rally!.planned, ada.rally!.start, ada.rally!.count], [null, null, null], place);
+  }
   ada.says({ flight: HOLD });
   pass(3.2);
   assert.ok(ada.rally!.start);

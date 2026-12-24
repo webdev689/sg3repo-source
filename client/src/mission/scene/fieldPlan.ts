@@ -6,7 +6,7 @@ import { gold, ice, red, rect } from './draw.ts';
 import { ctx, field, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
 import { squadTint } from './squadHud.ts';
-import { tasksLeft } from './sortieTasks.ts';
+import { lifted, tasksLeft } from './sortieTasks.ts';
 import { marker, muted } from './watchInk.ts';
 
 type Project = ReturnType<typeof view>;
@@ -80,7 +80,7 @@ function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
   ctx.strokeStyle = '#7bebdf55';
   ctx.stroke();
   for (const { job, id, at } of tasksLeft({ ...run, sortie: run.sortie! })) {
-    if (job.task === 'carry' && !job.held) {
+    if (job.task === 'carry' && !lifted(job)) {
       // Where the cell goes, tied to it.
       ctx.beginPath();
       ctx.setLineDash([2, 3]);

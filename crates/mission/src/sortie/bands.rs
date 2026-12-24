@@ -4,7 +4,9 @@
 
 use super::level::HUSK;
 use super::{Exit, Job, Sortie, State, apart};
+use crate::foes::navigation::RADIUS;
 use crate::foes::throng::RUSH;
+use crate::land::Land;
 use crate::maths::{clamp, max};
 use crate::parts::{Action, Enemy, Status};
 use crate::rank::Rank;
@@ -26,11 +28,21 @@ const STRIKE: f64 = 95.;
 /// Seconds a band goes on straight at a soldier it no longer sees, and then looks for them.
 const RECALLS: f64 = 4.;
 const SEARCHES: f64 = 16.;
-/// From this near one goes for a soldier by itself, metres. Further off it keeps to its band's trail.
-const CLOSES: f64 = 45.;
-/// Seconds before a band's trail is found anew, and how far its end must have moved, metres.
+/// From this near one goes for a soldier by itself, metres: no further than the ways to one are known (`land::LEADS`).
+/// Further off it keeps to its band's trail.
+const CLOSES: f64 = 38.;
+/// Seconds before a band's trail is found anew, and before it is looked for again where there was none. Its end must
+/// have moved so many metres, and by such a share of the way there still is.
 const PLANS: f64 = 1.5;
+const AGAIN: f64 = 6.;
 const MOVED: f64 = 5.;
+const SHARE: f64 = 0.15;
+/// Whoever has no more of its trail to go this far from where that ends has lost it, metres.
+const STRAYS: f64 = 12.;
+/// How many points of a trail one looks at for where to join it.
+const JOINS: usize = 6;
+/// How near one passes a point of it: at the point itself, near by, and on its own side of the trail, metres.
+const PASSES: [f64; 3] = [0.5, 2.2, 0.8];
 /// How far from the squad a patrol sets out, and a pack.
 const MARCH: [f64; 2] = [100., 150.];
 const RAID: [f64; 2] = [46., 85.];
@@ -56,6 +68,9 @@ pub struct Roam {
     /// The trail it is on, by its number, and which point of it is next.
     trail: u32,
     leg: usize,
+    /// The point it has judged the way to, and whether it can keep to its own side of the trail on it.
+    judged: Option<(u32, usize)>,
+    wide: bool,
     /// Seconds to its next look, and that it has not got anywhere.
     looks: f64,
     pub(crate) stuck: f64,
@@ -63,7 +78,7 @@ pub struct Roam {
 
 impl Roam {
     pub(super) const fn new(band: usize) -> Self {
-        Self { band, goal: [f64::NAN; 2], rests: 0., trail: 0, leg: 0, looks: 0., stuck: 0. }
+        Self { band, goal: [f64::NAN; 2], rests: 0., trail: 0, leg: 0, judged: None, wide: false, looks: 0., stuck: 0. }
     }
 }
 
@@ -129,6 +144,19 @@ impl Band {
     /// One that has been called to a soldier, and calls no one itself.
     pub(super) fn called(at: [f64; 2], t: f64) -> Self {
         Self { sent: true, tries: u8::MAX, roused: t, ..Self::new(at) }
+    }
+
+    /// The points of its trail that one could walk straight to from where it is, of the nearest few, nearest first.
+    fn joins(&self, land: &Land, at: [f64; 2]) -> Vec<usize> {
+        let far = |leg: usize| apart(at, self.trail[leg]);
+        let mut legs: Vec<usize> = Vec::new();
+        for _ in 0..JOINS {
+            legs.extend(
+                (0..self.trail.len()).filter(|leg| !legs.contains(leg)).min_by(|&a, &b| far(a).total_cmp(&far(b))),
+            );
+        }
+        legs.retain(|&leg| land.straight(at, self.trail[leg], RADIUS));
+        legs
     }
 
     fn sight(&mut self, t: f64, at: [f64; 2]) {
@@ -241,27 +269,38 @@ impl Sortie {
             }
         }
         let band = &self.bands[roam.band];
-        if roam.trail != band.number {
-            let mut nearest = f64::INFINITY;
-            for (leg, &point) in band.trail.iter().enumerate() {
-                let gap = apart(at, point);
-                if gap < nearest {
-                    (nearest, roam.leg) = (gap, leg);
-                }
-            }
-            roam.trail = band.number;
-        }
-        if roam.stuck > 1.2 {
-            (roam.stuck, roam.leg) = (0., roam.leg + 1);
-        }
-        while band.trail.get(roam.leg).is_some_and(|&point| apart(at, point) < 2.2) {
-            roam.leg += 1;
+        let Some(land) = run.land.as_deref() else { return Lead::Stand };
+        let held = roam.stuck > 1.2;
+        if held || roam.trail != band.number {
+            // Whatever keeps it from the point it was on its way to, it does not try that one again at once.
+            let kept = (held && roam.trail == band.number).then_some(roam.leg);
+            let mut legs = band.joins(land, at).into_iter();
+            let leg = if kept.is_some() { legs.find(|&leg| Some(leg) != kept) } else { legs.max() };
+            roam.leg = leg.unwrap_or(band.trail.len());
+            (roam.trail, roam.stuck, roam.judged) = (band.number, 0., None);
         }
         // Each keeps to its own side of the trail.
         let side = |n: u32| f64::from(n % 5) * 1.1 - 2.2;
-        band.trail.get(roam.leg).map_or(Lead::Stand, |[x, z]| {
-            Lead::Walk([x + side(foe.id), z + side(foe.id / 5)], if wary { RUSH } else { 0.5 })
-        })
+        let own = |[x, z]: [f64; 2]| [x + side(foe.id), z + side(foe.id / 5)];
+        while let Some(&point) = band.trail.get(roam.leg) {
+            if apart(at, point) > PASSES[0] {
+                if apart(at, point) >= PASSES[1] && apart(at, own(point)) >= PASSES[2] {
+                    break;
+                }
+                // By the point itself where what comes next is round a corner.
+                if band.trail.get(roam.leg + 1).is_some_and(|&next| !land.straight(at, next, RADIUS)) {
+                    (roam.judged, roam.wide) = (Some((roam.trail, roam.leg)), false);
+                    break;
+                }
+            }
+            roam.leg += 1;
+        }
+        let Some(&point) = band.trail.get(roam.leg) else { return Lead::Stand };
+        if roam.judged != Some((roam.trail, roam.leg)) {
+            roam.judged = Some((roam.trail, roam.leg));
+            roam.wide = land.straight(at, own(point), RADIUS);
+        }
+        Lead::Walk(if roam.wide { own(point) } else { point }, if wary { RUSH } else { 0.5 })
     }
 
     /// About its camp: a few steps to somewhere in plain reach, then a while there.
@@ -286,12 +325,14 @@ impl Sortie {
     /// What each band knows, and the trail it is on. One finds its trail anew in a tick, at most.
     pub(super) fn tend_bands(&mut self, run: &mut Run) {
         let t = self.t;
-        let mut leads: Vec<Option<[f64; 2]>> = alloc::vec![None; self.bands.len()];
+        // Where the first of each band is, and which point of its trail that one is on its way to.
+        let mut leads: Vec<Option<([f64; 2], Option<usize>)>> = alloc::vec![None; self.bands.len()];
+        let mut lost = None;
         for band in &mut self.bands {
             band.count = 0;
         }
         let noises = run.noises();
-        for foe in run.host.iter().filter(|foe| foe.hp > 0.) {
+        for (index, foe) in run.host.iter().enumerate().filter(|(_, foe)| foe.hp > 0.) {
             let Some(roam) = foe.roam else { continue };
             let band = &mut self.bands[roam.band];
             if foe.hurt > 0. {
@@ -305,7 +346,14 @@ impl Sortie {
             }
             if foe.kind != Kind::Nest {
                 band.count += 1;
-                leads[roam.band].get_or_insert([foe.x, foe.z]);
+                let at = [foe.x, foe.z];
+                let known = (roam.trail == band.number).then_some(roam.leg);
+                if known.is_some_and(|leg| leg >= band.trail.len())
+                    && band.trail.last().is_some_and(|&end| apart(end, at) > STRAYS)
+                {
+                    lost = Some(index);
+                }
+                leads[roam.band].get_or_insert((at, known));
             }
         }
         // Whoever is nowhere near any more has gone.
@@ -314,10 +362,18 @@ impl Sortie {
         let far = |foe: &Enemy| apart(run.nearest_soldier([foe.x, foe.z]), [foe.x, foe.z]) >= GONE;
         let left: Vec<u32> =
             run.host.iter().filter(|foe| gone(foe) && foe.hp > 0. && far(foe)).map(|foe| foe.id).collect();
+        // One who has lost its band's trail goes on as a band of its own, a tick at a time.
+        if let Some(foe) = lost.map(|index| &mut run.host[index])
+            && let Some(roam) = &mut foe.roam
+        {
+            let own =
+                Band { count: 1, trail: Vec::new(), planned: -99., tries: u8::MAX, ..self.bands[roam.band].clone() };
+            *roam = Roam::new(self.form(own));
+        }
         run.host.retain(|foe| !left.contains(&foe.id));
         let mut planned = false;
         for (id, lead) in leads.into_iter().enumerate() {
-            let Some(at) = lead else { continue };
+            let Some((at, on)) = lead else { continue };
             let me = run.nearest_soldier(at);
             if self.bands[id].sent {
                 self.bands[id].seen = me;
@@ -328,14 +384,31 @@ impl Sortie {
             }
             let band = &mut self.bands[id];
             let goal = if band.wary(t) { band.seen } else { band.bound };
-            let settled = band.trail.last().is_some_and(|&end| apart(end, goal) < MOVED);
+            let moved = max(MOVED, apart(at, goal) * SHARE);
+            let settled = band.trail.last().is_some_and(|&end| apart(end, goal) < moved);
             if planned || settled || t - band.planned < PLANS {
                 continue;
             }
             band.planned = t;
             planned = true;
-            if let Some(trail) = run.land.as_ref().and_then(|land| land.trail(at, goal)) {
-                (band.trail, band.number) = (trail, band.number + 1);
+            let Some(land) = run.land.as_deref() else { return };
+            let Some(trail) = land.trail(at, goal) else {
+                band.planned = t + AGAIN - PLANS;
+                continue;
+            };
+            // Whoever is behind the first comes on by the way that one went.
+            let on = on.unwrap_or(0).min(band.trail.len());
+            let known = |foe: &Enemy| foe.roam.filter(|roam| roam.band == id && roam.trail == band.number);
+            let behind = run.host.iter().filter_map(known).map(|roam| roam.leg).fold(on, usize::min);
+            let went = band.trail[behind..on].iter().copied();
+            let (before, first) = (band.number, on - behind);
+            (band.trail, band.number) = (went.chain(trail).collect(), before + 1);
+            for foe in &mut run.host {
+                let at = [foe.x, foe.z];
+                let Some(roam) = foe.roam.as_mut().filter(|roam| roam.band == id) else { continue };
+                let kept = (roam.trail == before).then(|| roam.leg.min(on) - behind);
+                let leg = band.joins(land, at).into_iter().max().or(kept).unwrap_or(first);
+                (roam.leg, roam.trail) = (leg, band.number);
             }
         }
     }

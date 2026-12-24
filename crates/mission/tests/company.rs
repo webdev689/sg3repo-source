@@ -454,3 +454,39 @@ fn a_company_is_read_from_the_words_of_its_room() {
         assert!(wrong.is_none());
     }
 }
+
+#[test]
+fn a_carrier_who_goes_down_lets_go_of_the_cell_and_another_carries_it_on() {
+    let mut party = Party::new(2, &[]);
+    let cell = [LANDING[0] + 2., LANDING[1]];
+    let carry = |party: &mut Party, seat: usize| {
+        let view = party.view(seat);
+        let Some(Value::Array(jobs)) = view.get("sortie").expect("a mission").get("jobs").cloned() else { panic!() };
+        jobs.into_iter().next().expect("the cell")
+    };
+    let holds = |party: &mut Party, seat: usize| carry(party, seat).get("held") == Some(&Value::Bool(true));
+    party.put(0, [LANDING[0] + 30., LANDING[1]]);
+    party.put(1, cell);
+    assert!(party.until(3., &[(1, USE)], |party| holds(party, 1)));
+    party.fell(1);
+    let job = carry(&mut party, 0);
+    assert!(!holds(&mut party, 1) && !job.get("by").is_some_and(|by| by.number().is_some()));
+    // It lies by the body, and in reach of whoever stands a little off from that.
+    let at = job.get("cell").map(|cell| [number(cell, "x"), number(cell, "z")]).expect("a place");
+    assert!(gap(at, party.at(1)) < 0.1);
+    party.put(0, [at[0], at[1] + 2.6]);
+    assert!(party.until(3., &[(0, USE)], |party| holds(party, 0)), "nobody could lift it");
+}
+
+#[test]
+fn a_commander_back_after_everyone_had_gone_is_helped_like_any_other() {
+    let mut party = Party::new(2, &[]);
+    party.here = [false, true, false, false];
+    party.ticks(1., &[]);
+    party.here = [false; SEATS];
+    party.ticks(1., &[]);
+    party.here = [true, false, false, false];
+    party.ticks(1., &[]);
+    party.fell(0);
+    assert!(party.until(20., &[], |party| !down(&party.squad(0))), "the soldier of the one who is away left them");
+}

@@ -163,6 +163,20 @@ test('Escape pauses at once, lets the pointer go and opens the pause menu; Escap
   assert.equal(shell.paused, true, 'the run took the pause');
 });
 
+test('a screen of the page’s holds the mouse free, and landing after it hands the mouse back', () => {
+  const { shell, asked, clear } = shellAt('orbit');
+  shell.hearLock([{ kind: 'lock', held: true }], true);
+  assert.deepEqual([asked, shell.locked], [['lock false'], true], 'one granted as the screen opened is let go');
+  shell.hearLock([{ kind: 'lock', held: false }], true);
+  assert.equal(shell.locked, false);
+  clear();
+  shell.made(runAt('operation'), []);
+  shell.handBack();
+  assert.deepEqual(asked, ['lock true']);
+  shell.hearLock([{ kind: 'lock', held: true }]);
+  assert.equal(shell.locked, true);
+});
+
 test('a screen shut over play hands the pointer back to the view, with no press, for the mouse alone', () => {
   const { shell, asked, clear } = shellAt('search');
   const free = () => hear(shell, [{ kind: 'lock', held: false }], VIEW);

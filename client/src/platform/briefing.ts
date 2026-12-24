@@ -11,11 +11,13 @@ interface Point {
   readonly z: number;
 }
 export type CampSize = 'post' | 'light' | 'medium' | 'heavy';
-export type BriefJob = Point & { readonly name: string } & (
-    | { readonly task: 'machine' | 'hold' }
-    | { readonly task: 'nest'; readonly nests: number; readonly size: CampSize }
-    | { readonly task: 'carry'; readonly to: Point & { readonly name: string } }
-  );
+interface Named extends Point {
+  readonly name: string;
+}
+export type BriefJob =
+  | (Named & { readonly task: 'machine' | 'hold' })
+  | (Point & { readonly task: 'nest'; readonly nests: number; readonly size: CampSize })
+  | (Named & { readonly task: 'carry'; readonly to: Named });
 /** A mission as its map shows it. Every place the enemy holds is in `camps`: only those who walk are not. */
 export interface BriefMap {
   readonly kind: MissionKind;

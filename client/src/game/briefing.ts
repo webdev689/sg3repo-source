@@ -44,11 +44,10 @@ function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped,
       ...{ middle: centre, reach: edge, gates: [], exit, arrival: arrivals[level]! },
       camps: camps.map(({ x, z, size }) => ({ x, z, size, reach: campRadius[size] })),
       jobs: jobs.map((job) => {
-        const { task, name, x, z } = job;
-        if (task === 'carry') return { task, name, x, z, to: job.to };
-        if (task === 'machine') return { task, name, x, z };
-        const { nests, size } = camps[job.camp]!;
-        return { task, name, x, z, nests: nests.length, size };
+        if (job.task !== 'nest') return job;
+        const { nests, size } = camps[job.camp]!,
+          { task, x, z } = job;
+        return { task, x, z, nests: nests.length, size };
       }),
     },
     chart,
@@ -179,7 +178,7 @@ export class Briefing {
         [this.named, this.heard, this.ready, told] = [undefined, undefined, false, true];
       } else if (asked.action === 'aim') aim = asked;
       else if (asked.action === 'drop' && open && this.leads) {
-        this.chosen = { x: asked.x, z: asked.z };
+        [this.chosen, aim] = [{ x: asked.x, z: asked.z }, undefined];
         this.say({ drop: (this.drop = this.landing(open.plan)) });
         told = true;
       } else if (asked.action === 'stand') {
@@ -286,9 +285,10 @@ export class Briefing {
 
   /** The player has joined a Company or left theirs: the pads are others. */
   private moved(shell: Shell): boolean {
-    const { site } = this;
+    const { site, led } = this;
     this.leave();
-    if (!site && !this.company()) return this.gone(shell);
+    // A site their leader set is not one their own vessel is at.
+    if (!this.company() && (!site || led === false)) return this.gone(shell);
     this.open(shell, site);
     return true;
   }

@@ -30,7 +30,7 @@ const GATE: f64 = 420.;
 const COUNTS: [f64; 2] = [11., 27.];
 const GAPS: [f64; 2] = [24., 15.];
 /// What each difficulty makes of those counts, Easy to Grim, and the most creatures alive at once.
-const LEVELS: [(f64, usize); 5] = [(0.6, 34), (1.05, 48), (1.5, 60), (1.95, 68), (2.5, 72)];
+const LEVELS: [(f64, usize); 5] = [(0.6, 34), (1.05, 48), (1.5, 60), (1.95, 68), (2.3, 72)];
 /// How many strike the machine at once, and how many one gate. The rest press in behind them.
 const STRIKERS: [usize; 2] = [5, 4];
 /// How far apart those of a wave start, metres, and the seconds until any there was no room for try again.
@@ -55,6 +55,9 @@ const THICK: f64 = 0.3;
 const BARS: f64 = 7.8;
 /// From how near a gate and the transmitter are worked, metres.
 const REACH: f64 = 3.;
+/// How far from a gate squadmates wait, and the furthest one stands from the player they follow, metres.
+const BACK: f64 = 2.4;
+const FOLLOW: f64 = 5.4;
 /// Seconds that E is held to open a gate, to shut one, and to call the way out.
 const OPENS: f64 = 0.6;
 const SHUTS: f64 = 1.2;
@@ -90,6 +93,11 @@ struct Gate {
 }
 
 impl Gate {
+    /// Metres beyond its bars, or on this side of them where it is less than none.
+    fn beyond(&self, [x, z]: [f64; 2]) -> f64 {
+        (x - self.x) * self.out[0] + (z - self.z) * self.out[1]
+    }
+
     /// Metres from a point to its bars.
     fn gap(&self, x: f64, z: f64) -> f64 {
         let ([ox, oz], [dx, dz]) = (self.out, [x - self.x, z - self.z]);
@@ -316,6 +324,31 @@ impl Hold {
         }
     }
 
+    /// Where a squadmate waits instead of at `spot`, for the player at `me` to have the gate there shut and neither of
+    /// them on its other side: nowhere where no gate that works is by it.
+    pub(crate) fn aside(&self, me: [f64; 2], spot: [f64; 2]) -> Option<[f64; 2]> {
+        let gate = self.gates.iter().filter(|gate| gate.bars != Bars::Broken).find(|gate| {
+            let far = gate.gap(spot[0], spot[1]);
+            let parts = gate.beyond(me) * gate.beyond(spot) < 0. && gate.gap(me[0], me[1]) < FOLLOW;
+            far < BACK || parts && far < FOLLOW
+        })?;
+        let off = BACK.copysign(gate.beyond(me)) - gate.beyond(spot);
+        Some([spot[0] + gate.out[0] * off, spot[1] + gate.out[1] * off])
+    }
+
+    /// Squadmates open a shut gate that stops them on their way to somebody, as the player would. The ways lead through
+    /// one, shut or not.
+    fn admit(&mut self, run: &mut Run) {
+        let closes = self.exit.phase == Exit::Closing;
+        let stopped: Vec<_> = run.squad.iter().flat_map(|squad| squad.stopped(closes)).collect();
+        for [x, z] in stopped {
+            let gate = self.gates.iter().position(|gate| gate.bars == Bars::Shut && gate.gap(x, z) < REACH);
+            if let Some(id) = gate {
+                self.act(run, Use::Open(id));
+            }
+        }
+    }
+
     /// What E does where the player stands.
     fn offers(&self, run: &Run) -> Option<Use> {
         let me = &run.player;
@@ -426,6 +459,7 @@ impl Hold {
 
     pub(crate) fn tick(&mut self, run: &mut Run, dt: f64) {
         self.t += dt;
+        self.admit(run);
         self.clock = max(0., self.clock - dt);
         if self.outcome.is_none() && self.clock == 0. {
             match self.phase {

@@ -8,6 +8,8 @@ import { generateRegion, type Region } from './regions.ts';
 import { sortieGround } from './sortieGround.ts';
 import { dropAt, firstDrop, planSortie, type SortiePlan } from './sortiePlan.ts';
 
+export { isPlace } from './places.ts';
+
 /** A mission ready to be flown, but for where in open country the squad lands. */
 export type Surveyed = { readonly level: number; readonly seed: number } & (
   { readonly kind: 'open'; readonly plan: SortiePlan } | { readonly kind: 'hold'; readonly ground: HoldGround }

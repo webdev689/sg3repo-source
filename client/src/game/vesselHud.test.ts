@@ -32,12 +32,13 @@ const profile = fileOf({
 function walk(view = VIEW) {
   const { shell } = shellAt('orbit', { profile });
   const platform = { view, pad: null, menus() {}, sound: { score() {} } } as unknown as Platform;
-  const home = new HomeRoute(platform, () => Promise.resolve({ canBoard: () => true, draw() {} }));
-  return { shell, home };
+  const vessel = { berth: 'Raum' };
+  const home = new HomeRoute(platform, () => Promise.resolve({ canBoard: () => true, draw() {} }), vessel);
+  return { shell, home, vessel };
 }
 
 test('deck location, controls and moving glass use the live file, section, held input and chart marker', (t) => {
-  const { shell, home } = walk();
+  const { shell, home, vessel } = walk();
   const screen = screenOf(VIEW);
   const words: string[] = [],
     letters: string[] = [],
@@ -115,6 +116,9 @@ test('deck location, controls and moving glass use the live file, section, held 
   assert.deepEqual(progress, []);
   shell.turn(Math.PI, 0);
   assert.ok(paint().includes('GALAXY MAP'));
+  vessel.berth = 'Nacre';
+  assert.ok(paint().includes('GALAXY MAP') && !paint().includes('SOL COURT'), 'the table is marked over any planet');
+  vessel.berth = 'Raum';
   shell.made(runAt('orbit', { profile: { ...profile, practice: true } }), []);
   assert.ok(!paint().includes('SOL COURT'));
   assert.ok(!paint().includes('GALAXY MAP'));
