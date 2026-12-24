@@ -38,6 +38,8 @@ them.
 | Strafing Run | Eagle Strafing Run: 4 before a rearm, 15 seconds apart | The same |
 | The Fletcher's rearm | Eagle Rearm: 2 minutes 30 | The same, for both strikes at once. It starts by itself when nothing is left of either, or sooner if the player sends the jet away |
 | Tactical Beam | Orbital Laser: 3 in a mission, 5 minutes apart | The same |
+| Orbital Barrage and Walking Barrage | 380mm HE Barrage and Walking Barrage: 4 minutes apart, as many as wanted | The same |
+| Railcannon | Railcannon Strike: 3 minutes apart, as many as wanted | The same |
 | Gatling, Flamethrower and Lobber | Support weapons: 8 minutes apart, as many as wanted | The same |
 | Ordnance Pack | Supply Pack: 8 minutes apart, as many as wanted, 4 boxes in each | The same, with the four refills it already had |
 | Boost Pack | Jump Pack: 8 minutes apart, as many as wanted | The same |
