@@ -411,9 +411,9 @@ impl Run {
         if self.dead && !was {
             self.sound("wreck");
         }
-        let (now, hp) = (self.t, self.player.hp);
+        let now = self.t;
+        self.wear(chase.ride);
         if let Some(car) = self.car(chase.ride) {
-            car.hp = hp;
             car.struck = Some(now);
         }
     }
@@ -424,9 +424,14 @@ impl Run {
             return;
         }
         self.player.hp = min(PATCHED, self.player.hp + PATCH * dt);
-        let hp = self.player.hp;
-        if let Some(car) = self.car(chase.ride) {
-            car.hp = hp;
+        self.wear(chase.ride);
+    }
+
+    /// The vehicle ridden has the share of its hull that the player has of their health.
+    fn wear(&mut self, ride: u32) {
+        let share = self.player.hp / 100.;
+        if let Some(car) = self.car(ride) {
+            car.hp = car.frame.hull() * share;
         }
     }
 
