@@ -24,6 +24,7 @@ owner talks integration through ([[Each Ordnance Is Developed Before Any Is Inte
 | An ordnance weapon in its own slot, called down and taken | The Gatling: `crates/mission/src/tables.rs`, `crates/mission/src/support.rs`. The page's gun uses its hands, its clips and its reload's timing |
 | The delivery link, and the supply crate | `client/src/mission/scene/transmat.ts`, `client/src/mission/scene/support.ts`: the page draws both with this code |
 | A pack that is called down, taken and worn | The Boost Pack: `crates/mission/src/support.rs` |
+| The soldier the others see | `tools/stargrim/derive_field.py` draws him with each gun, and `client/src/mission/crew/` shows him. The page's soldier comes from this same tool, with the Flamethrower as one gun more |
 | Ammo that passes ordnance weapons by | `crates/mission/src/armory.rs`, `crates/mission/src/loot.rs` |
 
 ## What has to be built
@@ -37,6 +38,12 @@ owner talks integration through ([[Each Ordnance Is Developed Before Any Is Inte
 - **The fire's look**: a jet whose pieces are merged into one body of heat before it is coloured, so no seams show,
   pixel fire that stands in the world, its light on everything near, the shimmer, the smoke, and the scorched ground
   ([[What Strike Still Needs Settled]] needs the smoke and the scorch too).
+- **The soldier with it**: the Flamethrower as a sixth gun in `tools/stargrim/derive_field.py`, from the page's drawings
+  in `model/soldier/`: a steady burn in place of the Gatling's burst, and a tank change he can walk through, which the
+  Gatling does not have. `tools/stargrim/derive_travel.py` still has to draw him jumping, sliding, and with it slung on
+  his back: the page keeps the plain carry for those. The Ordnance Pack goes beside the Boost Pack in
+  `client/src/mission/crew/rack.ts`.
+- **Its two inventory pictures**, from `model/icon/`, in the armory's sheet with the other guns'.
 - **Burnt enemies**: the blackening, the glowing cracks and the ash.
 - **Its sounds**: sixteen, cut from CC0 Freesound recordings and the game's own. The roar and the fire on the ground are
   loops that follow what they belong to.

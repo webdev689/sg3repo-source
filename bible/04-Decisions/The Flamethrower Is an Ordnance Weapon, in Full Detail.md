@@ -17,6 +17,11 @@ And once it was drawn to them:
 
 > "Do a comprehensive detailed pass on this"
 
+And of that pass:
+
+> "the fire doesnt come out correct perspectively, and the fire appears over the barrel. Also needs a better inventory
+> sprite and 3rd person intergration"
+
 ## What it settles
 
 - The Flamethrower is an ordnance weapon, as the Gatling is, and is developed now.
@@ -24,6 +29,10 @@ And once it was drawn to them:
   ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
 - In the hand it is drawn in the same perspective as every other long gun: Ready Standard v1, every long edge running
   to (96, 54) ([[How the World Is Drawn]]). The first picture's edges met at (76, 42).
+- Its fire keeps that perspective too, and never shows over the barrel.
+- It has an inventory picture of its own, better than the first, which was the model shrunk.
+- It is drawn in third person as well as in the hand, for the other players to see
+  ([[The Armed Soldier Stays, for Other Players to See]]).
 
 ## Every detail, moment by moment
 
@@ -34,8 +43,8 @@ This is the list to check the game's Flamethrower against when it goes in, as St
 | --- | --- | --- |
 | It arrives | The delivery link draws it in the air, and it turns there until it is taken | The link |
 | In the hand | The Gatling's own hands and grip on a new gun, seen from above with its edges running to the reticle, as the Sanguine's do: dark steel plates bolted down with brass, cooling fins, an amber hazard stripe, a slotted heat shield and a flared nozzle, a ribbed hose arched over the top, and a round tank below with a brass valve wheel facing the player. A dial reads the fuel, with its last part in red, and a sight glass along the gun's shoulder shows the fuel itself. A small pilot light burns at the nozzle and leans as the player walks | The pilot light, faintly |
-| The trigger goes down | The pilot light catches the fuel: a blue root, then a white tongue, and the stream grows out of the nozzle along the gun's own line, up to the reticle | A rushing start |
-| While it burns | One unbroken jet: thin and white at the nozzle, then thick, torn and orange, falling in an arc. Flame rolls off its top, burning drops fall from it, and black smoke rises off the end. It lights the ground, the walls, the enemies and the gun itself. The dial's needle trembles and drops, bubbles run up the sight glass as it drains, the nozzle and the front of the hose begin to glow, and the lip blackens for good. The reticle stays readable through it | One deep steady roar |
+| The trigger goes down | The pilot light catches the fuel: a blue root, then a white tongue, and the stream grows out of the nozzle along the gun's own line, up to the reticle. It leaves the far side of the nozzle, so the metal always covers its start, and only short flames curl round the lip | A rushing start |
+| While it burns | One unbroken jet, falling in an arc. From behind the gun it is as wide as the nozzle where it starts and narrows all the way to the reticle, as the barrel does. From the side it is thin and white at the nozzle, then thick, torn and orange. Flame rolls off its top, burning drops fall from it, and black smoke rises off the end. It lights the ground, the walls, the enemies and the gun itself. The dial's needle trembles and drops, bubbles run up the sight glass as it drains, the nozzle and the front of the hose begin to glow, and the lip blackens for good. The reticle stays readable through it | One deep steady roar |
 | Where it lands | The fuel sticks and burns. It pools, runs downhill, and drips down a wall to burn at its foot | Fire crackling, from where it is |
 | On an enemy | It catches. Flames climb the body, glowing cracks spread over it, and it goes black as it burns | It catching, and its cry |
 | A burning Husk | It keeps coming, a little slower, and sets the player alight if it bites | |
@@ -47,6 +56,8 @@ This is the list to check the game's Flamethrower against when it goes in, as St
 | Nothing left | The trigger clicks, and the player is told to refill or to call the Ordnance Pack | A click |
 | Too close | Fuel splashes back off a wall in the player's face. Standing in fire, or being bitten by a burning Husk, sets the player alight: flames lick the edges of the view | A sizzle, and the player's pain |
 | What stays | Black scorched ground with embers that fade | |
+| In the inventory and the weapon panel | The gun from its side in the game's own frame, 128 by 56, and a small one of 64 by 28 drawn for its size: the armory's steel and dark outline, the slotted heat shield, a nozzle coloured by heat, and an amber tank with hazard stripes and a window on its fuel. The delivery link brings the same picture | |
+| Seen by the others | The player's own soldier holds it from all eight sides, on the Gatling's grips. It crosses the body at rest, comes down to the hip to burn and up to the shoulder to aim, he walks and runs with it, and changes the tank standing or walking. The jet starts at the muzzle he holds and lights him on the side it is on. The Ordnance Pack sits on his back, and one of its four lights goes out with each refill | |
 
 At night the fire is the light: everything near it is lit orange and its shadowed side stays dark. It holds in slow
 motion, and with the shaking and flashing turned down the light is steady.
@@ -69,9 +80,11 @@ Each is the owner's to change. They are what the Flamethrower's private page on 
 | The display | The game's weapon panel, rails, keys and three typefaces, and the Gatling's reticle, which opens as the gun burns |
 | Against the Gatling | The Gatling kills one at a time, far off. The Flamethrower kills a crowd, close up, and keeps burning the ground they have to cross |
 | Its look | The Gatling's hands and metal, aimed as well as at rest in the Ready Standard's perspective, one-pixel edge lines and a dark outline as the Foundry guns have, the game's pixel grid, and the fire drawn as pixel fire in the world, hidden by what stands in front of it |
+| Third person | On the page the player can look at himself from behind, from the side and from the front. That is for judging the picture: the game gains no such view, and the player still plays through his own eyes |
 | The reference | The page as it stands on 24 December, its source beside it |
 
 What the game has of this already and what has to be built is in [[What the Flamethrower Still Needs Settled]].
 
 Links: [[Each Ordnance Is Developed Before Any Is Integrated]], [[Every Gun's Shot Has Its Own Look]],
-[[Only the Ordnance Pack Refills Ordnance Weapons]], [[What the Flamethrower Still Needs Settled]]
+[[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Armed Soldier Stays, for Other Players to See]],
+[[What the Flamethrower Still Needs Settled]]
