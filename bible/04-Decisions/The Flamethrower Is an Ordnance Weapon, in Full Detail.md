@@ -9,11 +9,17 @@ After the airstrikes, naming what comes next:
 
 > "Next ordience weapon is the Flamethrower"
 
+Of its first picture in the hand, which was drawn at an angle of its own:
+
+> "The biggest issue is it doesnt follow the perspective guidelines we use for other weapons"
+
 ## What it settles
 
 - The Flamethrower is an ordnance weapon, as the Gatling is, and is developed now.
 - Ammo packs and drops do nothing for it. The Ordnance Pack does
   ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
+- In the hand it is drawn in the same perspective as every other long gun: Ready Standard v1, every long edge running
+  to (96, 54) ([[How the World Is Drawn]]). The first picture's edges met at (76, 42).
 
 ## Every detail, moment by moment
 
@@ -23,8 +29,8 @@ This is the list to check the game's Flamethrower against when it goes in, as St
 | Moment | What the player sees | What the player hears |
 | --- | --- | --- |
 | It arrives | The delivery link draws it in the air, and it turns there until it is taken | The link |
-| In the hand | The Gatling's own hands and grip on a new gun: a copper barrel with a flared nozzle, a hose over the top, brass valves, a round tank under it and a dial that reads the fuel. A small pilot light burns under the nozzle and leans as the player walks | The pilot light, faintly |
-| The trigger goes down | The pilot light catches the fuel, and the stream grows out of the nozzle | A rushing start |
+| In the hand | The Gatling's own hands and grip on a new gun, seen from above with its edges running to the reticle, as the Sanguine's do: a dark steel body with a toothed rail, a copper pilot line and a sight glass along its shoulder, a flared nozzle, a hose arched over the top, a dial that reads the fuel, and a round tank below with its valve facing the player. A small pilot light burns at the nozzle and leans as the player walks | The pilot light, faintly |
+| The trigger goes down | The pilot light catches the fuel, and the stream grows out of the nozzle along the gun's own line, up to the reticle | A rushing start |
 | While it burns | A thick stream that starts narrow and white, swells, turns orange and red, and falls in an arc. It lights the ground, the walls, the enemies and the gun itself. The air over it shimmers, and black smoke rises off the end | One deep steady roar |
 | Where it lands | The fuel sticks and burns. It pools, runs downhill, and drips down a wall to burn at its foot | Fire crackling, from where it is |
 | On an enemy | It catches. Flames climb the body, glowing cracks spread over it, and it goes black as it burns | It catching, and its cry |
@@ -56,7 +62,7 @@ Each is the owner's to change. They are what the Flamethrower's private page on 
 | The player | 9 a second while alight, plus the fire they stand in |
 | Buildings | They hold. Fire scorches them and does not break them |
 | Against the Gatling | The Gatling kills one at a time, far off. The Flamethrower kills a crowd, close up, and keeps burning the ground they have to cross |
-| Its look | The Gatling's hands and metal, the game's pixel grid, and the fire drawn as pixel fire in the world, hidden by what stands in front of it |
+| Its look | The Gatling's hands and metal, aimed as well as at rest in the Ready Standard's perspective, the game's pixel grid, and the fire drawn as pixel fire in the world, hidden by what stands in front of it |
 | The reference | The page as it stands on 24 December, its source beside it |
 
 What the game has of this already and what has to be built is in [[What the Flamethrower Still Needs Settled]].
