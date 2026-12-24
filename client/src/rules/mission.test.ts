@@ -202,7 +202,7 @@ test('Use lifts and lowers Hale, only a continuous hold revives, and the complet
   hold(1);
   assert.equal(phase(), 'loss');
   assert.equal(room.profile()?.rescueDone, true);
-  walk(324);
+  walk(372);
   assert.equal(phase(), 'done');
   const file = room.profile();
   assert.equal(file?.rescueDone, true);

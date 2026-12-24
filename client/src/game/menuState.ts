@@ -11,7 +11,7 @@ import { caption } from '../platform/directions.ts';
 import { tagLines } from '../mission/dialogue.ts';
 import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
-import { pauseContext, type Deployment } from '../platform/missionAccess.ts';
+import { debriefed, pauseContext, type Deployment } from '../platform/missionAccess.ts';
 import { tagAction } from '../mission/records.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
@@ -114,7 +114,7 @@ export function canDress(run: FieldRun): boolean {
   if (!wardrobe) return false;
   if (screen === 'hub' || screen === 'debrief')
     return (
-      profile.cleared && stageOf(profile.save).screen === 'hub' && (screen === 'hub' || (run.paused && run.age >= 10))
+      profile.cleared && stageOf(profile.save).screen === 'hub' && (screen === 'hub' || (run.paused && debriefed(run)))
     );
   return pauseContext(run, profile) === 'deployment';
 }
@@ -151,7 +151,6 @@ export function pausedOf(
   const haul = field ? profile.haul : undefined;
   const bank = profile.haul?.bank;
   const live = run.host.filter((enemy) => enemy.hp > 0);
-  const recover = readTag(run);
   const linked = run.sites.filter((site) => site.linked).length;
   const rescue = rescueStep(run);
   const intake = intakeGuide(run, played.touch, played.pad);
@@ -192,7 +191,6 @@ export function pausedOf(
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
     ...(stageOf(run.step).transmat === 'cut' && { transmat: yardGuide(run, played.touch, played.pad) }),
     mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
-    recover: recover && { id: recover.id, name: recover.name },
     wave: run.wave,
     note: run.note && { who: run.note.who, text: run.note.text },
     primary: field ? carried(kit, run, profile.starter) : null,
@@ -285,7 +283,6 @@ export function menuOf(
     case 'complete':
       return {
         kind,
-        tags: profile.tags,
         vesselName: vesselName(profile.intro),
         practice: !!profile.practice,
         ...(profile.haul && !profile.practice && !profile.drill && { bank: profile.haul.bank }),

@@ -62,7 +62,7 @@ test("the run's hooks: a sound with a voice plays, the crossing's end pauses the
   assert.equal(shell.route, 'complete');
   assert.deepEqual(said.at(-1), {
     kind: 'menu',
-    menu: { kind: 'complete', tags: 0, vesselName: 'Iron Vow', practice: false },
+    menu: { kind: 'complete', vesselName: 'Iron Vow', practice: false },
     prefs: PREFS,
   });
 });
@@ -269,7 +269,7 @@ test('only the matching local crew can relay wardrobe changes to a cleared campa
   const edit = { kind: 'wardrobe', owner: 'Kestrel', outfit: LOOK.outfit, headset: 0 } as const;
   const profile = fileOf({ cleared: true, save: 'orbit', wardrobe: bought });
   for (const step of ['orbit', 'meeting'] as const) {
-    const state = { profile, paused: step === 'meeting', age: 10 };
+    const state = { profile, paused: step === 'meeting', age: 18.5 };
     const { shell } = shellAt(step, state, false);
     shell.choose({ ...edit, owner: 'Another' });
     assert.deepEqual(shell.take(), {});
@@ -672,7 +672,7 @@ test('only the resolved caption speaks, once through pause and once again on a n
   const calls = () => score.filter((cmd) => cmd.kind === 'blurb');
   const first = calls()[0]!;
   assert.equal(first.line?.speaker, 'Venn');
-  assert.equal(first.line?.text, 'Search Four, come in. Kestrel, do you read?');
+  assert.equal(first.line?.text, 'Kestrel, do you read? Search Four contact is lost.');
   assert.equal(first.line.text, shell.run?.note?.text);
   assert.ok(Math.abs(first.offset - 0.35) < 1e-6);
   shell.stepped(runAt('radio', { age: 1, t: 4, paused: true }), []);
@@ -706,7 +706,7 @@ test('raising the wrist interrupts the caption, lowering it rejoins at its curre
 });
 
 test('Court boarding asks the room for the deck only from the finished meeting', () => {
-  const meeting = { age: 10, paused: true, profile: fileOf({ save: 'orbit', cleared: true }) };
+  const meeting = { age: 18.5, paused: true, profile: fileOf({ save: 'orbit', cleared: true }) };
   const { shell } = shellAt('meeting', meeting);
   shell.act({ account: 'x'.repeat(240) });
   assert.equal(shell.boardVessel(), true);
@@ -720,7 +720,7 @@ test('Court boarding asks the room for the deck only from the finished meeting',
   assert.equal(shell.boarding, false);
   for (const fields of [
     { paused: false },
-    { age: 7 },
+    { age: 17 },
     { dead: true },
     { profile: fileOf() },
     { profile: fileOf({ ...meeting.profile, save: 'search' }) },

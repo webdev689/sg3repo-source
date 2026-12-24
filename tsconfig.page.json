@@ -12,7 +12,8 @@
     "tools/sound/bench.ts",
     "tools/sound/tell.ts",
     "tools/sound/board",
-    "tools/survey/*.ts"
+    "tools/survey/*.ts",
+    "tools/words/board/board.ts"
   ],
   "exclude": [
     "client/**/*.test.ts",

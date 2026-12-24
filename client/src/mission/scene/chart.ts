@@ -9,13 +9,13 @@ import { rescueStep } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
 import { projection, type Wrist } from '../wrist.ts';
 import { rect, text, white, ice, gold, red } from './draw.ts';
-import { ctx, field, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
+import { ctx, field, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { wristActor } from './wristArt.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
 import { wayOut } from './strikeCue.ts';
 import { bays, ringRadius, ringZ } from './guidance.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
-import { lostTeam, stores } from './shared.ts';
+import { stores } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 const blue = '#77a8ff',
@@ -176,10 +176,6 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
         y = down(s.z);
       aid(x, y);
     }
-  if (!yard && !profile.drill)
-    for (const m of lostTeam)
-      if (!(profile.tags & (1 << (m.id - 1))) && near(m.x, m.z) < 12)
-        disc(across(m.x), down(m.z), 3.3, '#d4c2ff', true);
   if (stageOf(run.step).relay && !firstContact(run)) {
     if (!profile.boostPack) {
       disc(across(relay.x), down(relay.z), 6, blue);
@@ -312,12 +308,12 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
         ? ['TRANSMAT', 'HOSTILE']
         : yard
           ? ['AID', 'TRANSMAT', 'DORSET']
-          : ['CLIMB', 'SEAL', 'TAG', 'AID', 'HOSTILE'];
+          : ['CLIMB', 'SEAL', 'AID', 'HOSTILE'];
   let left = 57;
   for (const key of ['YOU', 'ROUTE', ...legend]) {
     if (key === 'HOSTILE' || key === 'DORSET') threat(left, 298);
     else if (key === 'AID') aid(left, 298);
-    else if (key === 'TRANSMAT' || key === 'TAG') disc(left, 298, 4, key === 'TAG' ? '#d4c2ff' : blue, true);
+    else if (key === 'TRANSMAT') disc(left, 298, 4, blue, true);
     else if (key === 'ROUTE') {
       rect(left - 6, 297, 5, 2, route);
       rect(left + 1, 297, 5, 2, route);
@@ -332,7 +328,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       ctx.fill();
     } else rect(left - 3, 295, 6, 6, key === 'SEAL' || key === 'CONDUIT' ? red : ice);
     text(key, left + 9, 301.5, 9.4, muted);
-    left += key.length * 5.65 + (legend.length === 5 ? 35 : 67);
+    left += key.length * 5.65 + (legend.length > 3 ? 45 : 67);
   }
   ctx.restore();
 }

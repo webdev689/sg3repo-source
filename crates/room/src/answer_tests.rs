@@ -147,7 +147,7 @@ fn the_room_and_page_agree_on_hales_rescue_and_keep_the_completed_search() {
     assert_eq!(play(hold.clone(), 179), Some("revive"));
     assert_eq!(play(idle.clone(), 1), Some("aid"));
     assert_eq!(play(hold, 180), Some("loss"));
-    assert_eq!(play(idle, 324), Some("done"));
+    assert_eq!(play(idle, 372), Some("done"));
     let kept = room.take_kept(player).expect("completed Search file");
     assert_eq!(kept, page.run.profile.json());
     assert!(kept.contains(r#""rescueDone":true"#));

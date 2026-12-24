@@ -25,9 +25,16 @@ test('releasing the control returns to a silent prompt without playing the loss 
   assert.equal(d.read(scene('aid', 0.33), false).note, null);
   assert.equal(d.read(scene('aid', 4), false).note, null);
   assert.equal(d.read(scene('revive', 0.7), false).note, null);
-  assert.equal(d.read(scene('loss', 1.4), false).note?.who, 'You');
-  assert.equal(d.read(scene('loss', 3.8), false).note?.who, 'Venn');
-  assert.equal(d.read(scene('loss', 5.1), false).note, null);
+  const loss = [1.4, 3, 5, 6.15].map((age) => d.read(scene('loss', age), false).note);
+  assert.deepEqual(
+    loss.map((note) => note && [note.who, note.text]),
+    [
+      ['You', 'We’re clear. Still no response.'],
+      ['You', 'I really tried. He’s gone.'],
+      ['Venn', 'I know, kid. We gotta keep moving.'],
+      null,
+    ],
+  );
 });
 
 test('the set-down leads into the blast’s first frame and steady mode removes its kick', () => {

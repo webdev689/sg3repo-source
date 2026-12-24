@@ -11,7 +11,7 @@ function line(script: string, alias = 'Kestrel', duration = 3.75): BlurbLine {
 }
 
 test('a changed callsign changes only its own interval, with a local voice even for an unknown name', () => {
-  const script = 'Search Four, come in. {call}, do you read?';
+  const script = 'Search Four, {call}, do you read?';
   const one = dialogueVoice(line(script, 'Rook'));
   const two = dialogueVoice(line(script, 'Wolf'));
   const beat = timeline(script, 'Rook', 3.75)[1]!;
