@@ -26,9 +26,13 @@ And of the fire once it was redrawn:
 
 > "like the flame comes out offset to the right"
 
+With the fire down the middle of the barrel, the owner approved it:
+
+> "Much better. We can lock this in"
+
 ## What it settles
 
-- The Flamethrower is an ordnance weapon, as the Gatling is, and is developed now.
+- The Flamethrower is an ordnance weapon, as the Gatling is, and is approved as its private page has it.
 - Ammo packs and drops do nothing for it. The Ordnance Pack does
   ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
 - In the hand it is drawn in the same perspective as every other long gun: Ready Standard v1, every long edge running
@@ -36,7 +40,9 @@ And of the fire once it was redrawn:
 - Its fire keeps that perspective too, never shows over the barrel, and leaves down the middle of it.
 - It has an inventory picture of its own, better than the first, which was the model shrunk.
 - It is drawn in third person as well as in the hand, for the other players to see
-  ([[The Armed Soldier Stays, for Other Players to See]]).
+  ([[The Armed Soldier Stays, for Other Players to See]]). The owner then had its perspective gone over from outside,
+  with the Lobber's, and guidelines set: [[Weapon Perspective]]. Both were then made smaller on the soldier, in the
+  metal of the game's own guns: "way too large", "dont make the color shading of established weapons", the owner said.
 
 ## Every detail, moment by moment
 
@@ -61,7 +67,7 @@ This is the list to check the game's Flamethrower against when it goes in, as St
 | Too close | Fuel splashes back off a wall in the player's face. Standing in fire, or being bitten by a burning Husk, sets the player alight: flames lick the edges of the view | A sizzle, and the player's pain |
 | What stays | Black scorched ground with embers that fade | |
 | In the inventory and the weapon panel | The gun from its side in the game's own frame, 128 by 56, and a small one of 64 by 28 drawn for its size: the armory's steel and dark outline, the slotted heat shield, a nozzle coloured by heat, and an amber tank with hazard stripes and a window on its fuel. The delivery link brings the same picture | |
-| Seen by the others | The player's own soldier holds it from all eight sides, on the Gatling's grips. It crosses the body at rest, comes down to the hip to burn and up to the shoulder to aim, he walks and runs with it, and changes the tank standing or walking. The jet starts at the muzzle he holds and lights him on the side it is on. The Ordnance Pack sits on his back, and one of its four lights goes out with each refill | |
+| Seen by the others | The player's own soldier holds it from all eight sides, on the Gatling's grips, the size of a rifle and in the rifles' dark steel. It crosses the body at rest, comes down to the hip to burn and up to the shoulder to aim, he walks and runs with it, and changes the tank standing or walking. The gun tilts up and down with where he aims. The jet starts in the middle of the muzzle he holds, runs on down the barrel, and lights him on the side it is on. The Ordnance Pack sits on his back, and one of its four lights goes out with each refill | |
 
 At night the fire is the light: everything near it is lit orange and its shadowed side stays dark. It holds in slow
 motion, and with the shaking and flashing turned down the light is steady.
@@ -92,4 +98,4 @@ What the game has of this already and what has to be built is in [[What the Flam
 
 Links: [[Each Ordnance Is Developed Before Any Is Integrated]], [[Every Gun's Shot Has Its Own Look]],
 [[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Armed Soldier Stays, for Other Players to See]],
-[[What the Flamethrower Still Needs Settled]]
+[[Weapon Perspective]], [[What the Flamethrower Still Needs Settled]]
