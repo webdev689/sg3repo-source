@@ -175,7 +175,7 @@ function missionOrders(): Orders {
       profile.drill ? -14 : -50,
       'Drop zone',
       'Gatling drop',
-      'Close the map and aim down the lane.',
+      'Close your codex and aim down the lane.',
       touchMode ? 'Tap Orbitals, then Gatling.' : padMode ? 'Hold D-pad up and press A.' : 'Hold Q and press 1.',
     );
   if (thrown && (step === 'inbound' || step === 'heavy'))

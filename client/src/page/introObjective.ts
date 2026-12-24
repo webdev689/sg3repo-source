@@ -20,11 +20,11 @@ export function pauseObjective(run: Paused): readonly [string, string] {
   const frag = run.touch ? 'Throw' : run.pad ? 'RB' : 'G';
   const { call } = orbitalGuide(run);
   const climb = run.touch ? 'Climb' : run.pad ? 'LB' : 'Space';
-  const map = run.touch ? 'the wrist map' : run.pad ? 'View' : 'M';
+  const map = run.touch ? 'your codex' : run.pad ? 'View' : 'M';
   if (linked === 2 && (run.step === 'pad' || run.step === 'breach' || run.step === 'survivors')) {
     if (run.step === 'pad')
       return live
-        ? ['Clear the relay yard', 'Drive off the remaining Dorset riflemen. Check the wrist map for contacts.']
+        ? ['Clear the relay yard', 'Drive off the remaining Dorset riflemen. Check your codex for contacts.']
         : ['Power the transmat', 'Return to the blue platform and interact to start charging.'];
     if (live) return ['Clear the area', 'Eliminate the remaining Lattice before moving on.'];
     if (run.step === 'breach')

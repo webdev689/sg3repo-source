@@ -191,7 +191,7 @@ personal fire and their own support strikes. Service points follow the existing 
   starts the lens leaves the pilot's eyes and settles behind the pair. As the set-down ends it comes back
   into them, on the blast's first frame. Backed against a wall it swings around the pair through the open side
   and draws in before a corner, so neither of them leaves the view (`CarryCamera` in `scene/perspective.ts`).
-  The wrist map opens over the same view. Up close the pair is drawn at three times the resolution from the
+  The codex opens over the same view. Up close the pair is drawn at three times the resolution from the
   same rig, and reduced motion holds the resting walk pose (`crew/rescueCarry.ts`).
 - **Health** comes back on its own only for a recruit who rolled Second Wind
   ([[Only Second Wind Gives Health Back on Its Own]]). The room rolls that trait from the recruit's saved

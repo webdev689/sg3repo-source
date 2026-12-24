@@ -18,7 +18,7 @@ const passages: Partial<Record<Step, readonly Cue[]>> = {
   breach: [
     [269, 262, 2.3, 'You', 'That’s our paint. They came through here.'],
     [258, 254, 1.7, 'Venn', 'Then stay on it.'],
-    [briefingZ.breach, 189, 4.55, 'Venn', 'Two breakers feed that lock. Check your wrist map.'],
+    [briefingZ.breach, 189, 4.55, 'Venn', 'Two breakers are blocking our path. Check your codex.'],
   ],
   survivors: [
     [176, 172, 2.3, 'You', 'Somebody thought a suit would help.'],

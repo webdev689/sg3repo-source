@@ -30,13 +30,13 @@ test('the lower-right strip switches from quick/draw to blade bindings and back'
   assert.deepEqual(bindings(false), [
     ['B', 'QUICK CUT'],
     ['Z', 'DRAW BLADE'],
-    ['M', 'MAP'],
+    ['M', 'CODEX'],
     ['I', 'STARFARER'],
   ]);
   assert.deepEqual(bindings(true), [
     ['B', 'STRIKE'],
     ['Z', 'SHEATHE'],
-    ['M', 'MAP'],
+    ['M', 'CODEX'],
     ['I', 'STARFARER'],
   ]);
   assert.deepEqual(bindings(false, true).slice(0, 2), [

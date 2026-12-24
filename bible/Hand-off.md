@@ -230,7 +230,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
 - **Cloudflare's paid plan**, before many play: the free one pays for about 9 hours of play a day in all
   ([[The Server]]).
-- The wrist map's "Climb the rail" once only the west breaker is left: its wording.
+- The codex's "Climb the rail" once only the west breaker is left: its wording.
 - In Discord: removing the No Shores bot; adding the accounts' own address with `/v1/discord/callback` to the Stargrim
   app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off
   ([[The Discord Bot]]).

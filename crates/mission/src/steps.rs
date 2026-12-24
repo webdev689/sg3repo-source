@@ -319,7 +319,7 @@ impl Run {
         if next == Step::Throw {
             self.ordnance = Ordnance::Locked;
             if !self.profile.drill {
-                self.venn("Something big in the vault. Select the Gatling on your wrist, then throw the beacon.", 6.5);
+                self.venn("Something big in the vault. Select the Gatling on your codex, then throw the beacon.", 6.5);
             }
         }
         if next == Step::Breach {

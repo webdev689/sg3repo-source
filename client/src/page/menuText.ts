@@ -415,6 +415,6 @@ export const PLAYING = {
   court:
     'Sol Court on Raum. Tab or View opens the city directory. P, Esc or Start opens the pause menu. Hold N, Y on a controller, or the Vessel button to board your vessel.',
   mission:
-    'On a mission. Move with WASD. Hold E by a gate to shut it. Hold Q and press a displayed number to call an orbital. M for map and tasks, P or Esc to pause.',
-  raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, P or Esc to pause.',
+    'On a mission. Move with WASD. Hold E by a gate to shut it. Hold Q and press a displayed number to call an orbital. M for your codex, P or Esc to pause.',
+  raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for your codex, P or Esc to pause.',
 } as const;

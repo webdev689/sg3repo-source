@@ -150,10 +150,10 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   const page = (change: Partial<Paused>) => pausedCard(deployedAt('breach', change), freshPrefs(false));
   const keys = page({});
   for (const text of [keys, page({ touch: true })]) assert.doesNotMatch(text, /Switch view|third person/i);
-  assert.match(keys, /Wrist map<\/th><td>M<.*Starfarer<\/th><td>I<.*Start/);
+  assert.match(keys, /Codex<\/th><td>M<.*Starfarer<\/th><td>I<.*Start/);
   assert.match(keys, /Mute \/ Unmute<\/th><td>U</);
   assert.match(keys, /Call orbital<\/th><td>Hold Q \+ number<.*Hold ↑ \+ face button/);
-  assert.match(keys, /Track task<\/th><td>Up \/ Down<.*Zoom map<\/th><td>E \/ Enter<.*Close map<\/th><td>Esc \/ M/);
+  assert.match(keys, /Track task<\/th><td>Up \/ Down<.*Zoom map<\/th><td>E \/ Enter<.*Close codex<\/th><td>Esc \/ M/);
   assert.match(page({ touch: true }), /Tap pin or task.*Tap map.*Tap ×/);
   assert.doesNotMatch(keys, /Arm from wrist|Focus map \/ orbitals|Choose route \/ payload/);
   assert.doesNotMatch(page({ ordnance: 'locked' }), /Throw armed beacon/);

@@ -128,7 +128,7 @@ function pauseControls(run: Paused): string {
         ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
         ['Carry / Set down', 'E', 'A', 'Use'],
         ['Revive', 'Hold E', 'Hold A', 'Hold USE'],
-        ['Wrist map', 'M', 'View', 'Wrist'],
+        ['Codex', 'M', 'View', 'Codex'],
         ['Pause / Resume', 'P / Esc', 'Start', 'II / Resume'],
       ]
     : [
@@ -147,10 +147,10 @@ function pauseControls(run: Paused): string {
                 ['Return to Sol Court', 'Hold N', 'Hold Y', 'Hold Sol Court'],
               ]
             : [
-                ['Wrist map', 'M', 'View', 'Wrist map'],
+                ['Codex', 'M', 'View', 'Codex'],
                 ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
                 ['Zoom map', 'E / Enter', 'A', 'Tap map'],
-                ['Close map', 'Esc / M', 'B / View', 'Tap ×'],
+                ['Close codex', 'Esc / M', 'B / View', 'Tap ×'],
                 ...(context === 'deployment' ? [['Starfarer', 'I', 'Start', 'Pause']] : []),
                 ['Jump / Climb', 'Space', 'LB', 'Jump / Climb'],
                 ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
