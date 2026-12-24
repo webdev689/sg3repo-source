@@ -17,14 +17,19 @@ export type Prompt = [string, Pick<PromptLook, 'progress' | 'reading'>?];
 
 export const far = ({ p }: Seen, { x, z }: Place) => Math.hypot(x - p.x, z - p.z);
 
+/** The one of `places` nearest a point as it is flown. There is always one. */
+export const nearest = (from: Place, places: readonly Place[]): Place =>
+  places.reduce((one, other) => (far({ p: from }, other) < far({ p: from }, one) ? other : one));
+
 /** The way on foot, where the ground knows one: both instruments tell its length. */
 const way = ({ p }: Seen, to: Place): [number, number][] => field?.route?.(p, to) ?? [[to.x, to.z]];
 
+/** A place on the compass. Whoever calls, a breach and one who is down are as far as they are, for a shot or a run. */
 export const pin = (run: Seen, to: Place, focus: boolean, more?: Partial<Waypoint>): Waypoint => ({
   id: 0,
   focus,
   bearing: Math.atan2(to.x - run.p.x, run.p.z - to.z),
-  distance: Math.ceil(length(run.p, way(run, to))),
+  distance: Math.ceil(more?.threat || more?.aid ? far(run, to) : length(run.p, way(run, to))),
   progress: 0,
   ...more,
 });

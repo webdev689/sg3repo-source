@@ -168,7 +168,7 @@ export async function runGame(
     place.kind === 'online' && accounts && social
       ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
       : null;
-  const orbit = company && accounts && new OrbitShips(accounts, slot, realClock);
+  const orbit = new OrbitShips(company && accounts, slot, realClock);
   const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock) : null;
   const squad =
     company && place.kind === 'online' && accounts
@@ -258,6 +258,7 @@ export async function runGame(
     sparks = [];
     Hostiles.beginRun(odds);
     shell.made(run, events);
+    shell.handBack(); // The briefing had let the mouse go.
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;
@@ -398,13 +399,12 @@ export async function runGame(
         const visiting = home.active;
         let navigating = false;
         const crossing = missions.route.state === 'crossing';
-        if (visiting) {
-          home.step(shell, elapsed, events, choices);
-        } else if (crossing) {
-          for (const event of events) if (event.kind === 'lock') shell.locked = event.held;
-        } else if ([crewConsole, missions.briefing].some((panel) => panel.active && panel.holds(shell, choices)))
+        if (visiting) home.step(shell, elapsed, events, choices);
+        else if (crossing) shell.hearLock(events);
+        else if ([crewConsole, missions.briefing].some((panel) => panel.active && panel.holds(shell, choices))) {
           navigating = true;
-        else {
+          shell.hearLock(events, true);
+        } else {
           const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
           if (!home.active) {
             navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);
@@ -432,9 +432,8 @@ export async function runGame(
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
           const { p, profile } = shell.run;
           company?.frame(deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null, profile, !!shell.route);
-          orbit?.frame(company?.aboardOf ?? null, shell.prefs.steady, warp.active);
           const court = home.court(shell.profile?.alias ?? '');
-          friends.frame(menu, court ?? company?.roster(shell.profile, orbit?.crews()) ?? null);
+          friends.frame(menu, court ?? company?.roster(shell.profile, orbit.crews()) ?? null);
           const aboard = free ? company?.arrival() : null;
           if (aboard) platform.menus({ kind: 'news', text: aboard });
         }
@@ -494,6 +493,7 @@ export async function runGame(
         const { profile: own, saved } = shipProfiles(shell, platform, commanders.slot);
         const flown = own && (company?.fly(own) ?? own);
         const profile = flown && { ...flown, ...(warp.active && { planet: warp.outside }) };
+        missions.vessels(orbit, company, flown, warp.active);
         const window = shell.refit.open ? platform.shipWindow : null;
         vessel.draw(window, shell.refit.shown, own?.pledge ?? null, last ?? 0, shell.prefs.steady);
         if (!home.active) {
@@ -510,9 +510,8 @@ export async function runGame(
           showing = { screenHidden: false, bridgeHidden: true };
         } else if ((painting || resized) && run && profile) {
           resized = false;
-          const player = { ...run.p, ...shell.facing() };
           const shown = paint({
-            run: { ...run, p: player, fx: sparks, dead: run.dead ? 1 : 0 } as unknown as Run,
+            run: { ...run, p: { ...run.p, ...shell.facing() }, fx: sparks, dead: run.dead ? 1 : 0 } as unknown as Run,
             profile,
             prefs: shell.prefs,
             ctx: layers.ctx,
@@ -536,10 +535,11 @@ export async function runGame(
           });
           if (shown.deckCamera)
             for (const station of [operations, crewConsole]) station.lens(galaxy.lens(shown.deckCamera));
-          if (company && company.aboardOf !== null && shown.deckCamera && !shell.wrist.active && !shell.orbitalsOpen) {
+          if (!shell.wrist.active && !shell.orbitalsOpen) {
             const { touchMode: touch, padMode } = shell;
             const cards = deckCards(screen, { touch, padMode }, platform.view);
-            company.names(layers.ctx, screen, touch, cards, (eye) => orbit?.names(eye) ?? []);
+            if (shown.deckCamera) company?.names(layers.ctx, screen, touch, cards, (eye) => orbit.names(eye));
+            orbit.nameOver(layers.ctx, screen, touch, shown.fieldCamera, missions.mission?.field);
           }
           const panel = crewConsole.active || missions.briefing.active;
           if (!panel) home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile, !!galaxy.landing);

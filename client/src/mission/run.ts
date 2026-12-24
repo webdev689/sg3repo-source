@@ -117,6 +117,8 @@ export interface Host extends SoldierState {
   t: number;
   appearance: number;
   lift?: number;
+  /** How far a mission's ground has taken its body, 0 to 1. */
+  sunk?: number;
   /** A real first-contact enemy, identified by the room until the opening approach ends. */
   contact?: 'scout' | 'vent' | 'rush';
   stumble?: number;

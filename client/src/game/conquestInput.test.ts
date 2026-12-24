@@ -20,7 +20,7 @@ function planet(id: string, system: string): World {
     regions:
       id === 'raum'
         ? []
-        : ['harbor', 'shoal', 'reef'].map((name, index) => ({
+        : ['cold-harbor', 'chain-ridge', 'south-cut'].map((name, index) => ({
             id: id + '/' + name,
             name,
             lon: index * 2,
@@ -103,7 +103,7 @@ test('a planet opens only once the vessel is at it, and until then the chart war
   activate('system-sable', 'planet-umbra', 'inspect');
   assert.deepEqual(path(), [2, 'pale-veil', 'sable', 'umbra', 'raum', ''], 'a second press leaves it closed');
   assert.equal(state.course, undefined);
-  state.landing = { at: 'tern/shoal', world: 'tern', site: 'shoal' };
+  state.landing = { at: 'tern/chain-ridge', world: 'tern', site: 'chain-ridge' };
   activate('warp');
   assert.equal(state.landing, undefined, 'a site set where it was is left behind');
   assert.deepEqual([state.course, navigation.closed], [state.world.name, true]);
@@ -172,13 +172,13 @@ test('a site on a planet with ground is set for the next mission, which closes t
   state.at = state.data.worlds.find((world) => world.id === 'tern')!;
   navigation.resume();
   activate('site-1', 'land');
-  assert.deepEqual(state.landing, { at: 'tern/shoal', world: 'tern', site: 'shoal' });
+  assert.deepEqual(state.landing, { at: 'tern/chain-ridge', world: 'tern', site: 'chain-ridge' });
   assert.equal(navigation.closed, true);
   navigation.resume();
   activate('site-2');
-  assert.equal(state.landing?.at, 'tern/shoal', 'looking at another site sets nothing');
+  assert.equal(state.landing?.at, 'tern/chain-ridge', 'looking at another site sets nothing');
   keys('Enter');
-  assert.equal(state.landing.at, 'tern/reef');
+  assert.equal(state.landing.at, 'tern/south-cut');
   assert.equal(navigation.closed, true);
 });
 test('a gas giant has no ground, so its sites are only looked at', () => {
@@ -360,7 +360,7 @@ test('Closing the map key and index restores the briefing scroll until a new wor
   assert.equal(navigation.briefScroll, 0);
 });
 
-// `nacre` and `tern` of this chart are the war's own, but for their regions, so its fronts are put on theirs.
+// `nacre` and `tern` of this chart are the war's own, and so are `tern`'s regions.
 const front = (region: string) => ({ region, attacker: 'Crimson', defender: 'Dorset' }) as const;
 const theater = (pledge: 'Crimson' | 'Jovian' | null, ...regions: string[]) => ({
   war: warWith(...regions.map(front)),
@@ -371,25 +371,24 @@ const theater = (pledge: 'Crimson' | 'Jovian' | null, ...regions: string[]) => (
 test('with the war told, a site is set only where the player may fight, and is given up once its front closes', () => {
   const { state, activate, navigation } = chart();
   state.at = state.data.worlds.find(({ id }) => id === 'tern')!;
-  state.theater = theater('Crimson', 'tern/cold-harbor');
-  state.at.regions.splice(1, 1, { id: 'tern/cold-harbor', name: 'Cold Harbor', lon: 2, lat: 0 });
+  state.theater = theater('Crimson', 'tern/chain-ridge');
   const set = () => state.landing?.at;
   navigation.resume();
   assert.deepEqual([state.world.id, state.level, state.site], ['tern', 3, 1], 'opened on the front there');
   activate('site-0', 'land');
   assert.equal(set(), undefined, 'there is no fighting there');
-  state.theater = theater('Jovian', 'tern/cold-harbor');
+  state.theater = theater('Jovian', 'tern/chain-ridge');
   activate('site-1', 'land');
   assert.equal(set(), undefined, 'nor is it their fight');
-  state.theater = theater('Crimson', 'tern/cold-harbor');
+  state.theater = theater('Crimson', 'tern/chain-ridge');
   activate('land');
-  assert.equal(set(), 'tern/cold-harbor');
+  assert.equal(set(), 'tern/chain-ridge');
   const map = new Conquest(state.data, state.map, {}, {} as ConquestPass);
   Object.assign(map, { navigation });
   map.tell(state.theater);
-  assert.equal(map.landing?.at, 'tern/cold-harbor');
+  assert.equal(map.landing?.at, 'tern/chain-ridge');
   map.tell(null);
-  assert.equal(map.landing?.at, 'tern/cold-harbor', 'a war not heard of closes nothing');
+  assert.equal(map.landing?.at, 'tern/chain-ridge', 'a war not heard of closes nothing');
   map.tell(theater('Crimson'));
   assert.equal(map.landing, undefined);
 });
@@ -398,10 +397,9 @@ test('the war report leads to a front by touch and by the arrows, and is not the
   const { state, activate, keys, path } = chart();
   keys('f');
   assert.equal(state.modal, '');
-  const [nacre, tern] = ['nacre', 'tern'].map((id) => state.data.worlds.find((world) => world.id === id)!);
-  nacre!.regions.splice(2, 1, { id: 'nacre/east-pier', name: 'East Pier', lon: 2, lat: 0 });
-  tern!.regions.splice(1, 1, { id: 'tern/cold-harbor', name: 'Cold Harbor', lon: 2, lat: 0 });
-  state.theater = theater('Crimson', 'tern/cold-harbor', 'nacre/east-pier');
+  const nacre = state.data.worlds.find(({ id }) => id === 'nacre')!;
+  nacre.regions.splice(2, 1, { id: 'nacre/east-pier', name: 'East Pier', lon: 2, lat: 0 });
+  state.theater = theater('Crimson', 'tern/chain-ridge', 'nacre/east-pier');
   keys('f');
   assert.equal(state.modal, 'war');
   keys('ArrowUp', 'ArrowDown', 'ArrowDown', 'Enter');
@@ -409,9 +407,9 @@ test('the war report leads to a front by touch and by the arrows, and is not the
   assert.equal(state.site, 2);
   activate('war', 'dir-log');
   assert.equal(state.filter, 'log');
-  activate('dir-all', 'dir-front-tern/cold-harbor');
+  activate('dir-all', 'dir-front-tern/chain-ridge');
   assert.deepEqual([state.world.id, state.site, state.modal], ['tern', 1, '']);
-  state.at = nacre!;
+  state.at = nacre;
   activate('front-nacre/east-pier');
   assert.deepEqual([state.level, state.world.id, state.site], [3, 'nacre', 2], 'over the ground where they are');
 });

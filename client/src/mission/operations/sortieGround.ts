@@ -29,7 +29,8 @@ export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGr
   out.whole(form, seed | 0, arrivals[level]!, level).point(drop);
   // They face the nearest job.
   const first = jobs.reduce((a, b) => (distance(b, drop) < distance(a, drop) ? b : a));
-  out.turn(bearing({ x: first.x - drop.x, z: first.z - drop.z })).point(exit);
+  const facing = bearing({ x: first.x - drop.x, z: first.z - drop.z });
+  out.turn(facing).point(exit);
   out.whole(camps.length);
   for (const { size, x, z, nests } of camps) {
     out.whole(sizes.indexOf(size)).metres(x, z).whole(nests.length);
@@ -42,5 +43,5 @@ export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGr
     else out.whole(2).point(job).point(job.to);
   out.whole(caches.length);
   for (const cache of caches) out.point(cache);
-  return { region, parts, plan, drop, land: ground.land(roundEdge(centre), parts), orders: out.done() };
+  return { region, parts, plan, drop, facing, land: ground.land(roundEdge(centre), parts), orders: out.done() };
 }

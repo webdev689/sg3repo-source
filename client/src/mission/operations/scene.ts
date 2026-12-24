@@ -6,7 +6,7 @@ import { forecast, drift } from './weather.ts';
 export { forecast } from './weather.ts';
 import { panthers, withFieldSeed } from '../field/kit.ts';
 import type { Camera, FieldG } from '../render/g.ts';
-import { backdrop, earthOf, groundTile, paintField } from './ecology.ts';
+import { backdrop, earthOf, groundTile, paintField, worn } from './ecology.ts';
 import { dressDeployment, isDeployment } from './deployments.ts';
 import type { FieldWear } from './fieldDamage.ts';
 import { cityScene } from './cityScene.ts';
@@ -34,6 +34,8 @@ export function operationScene(
       for (let u = x - glade; u <= x + glade; u += step)
         if (Math.hypot(u - x, v - z) <= glade)
           paint.wear[Math.round((u + extent) / step) + Math.round((v + extent) / step) * count] ||= 1;
+  /** The rocks lie as the rules have them (`structures.ts`), who know nothing of a glade. */
+  const loose = worn(op);
   const chunk = 32,
     tiles = (count - 1) / chunk;
   const deploy = op.itinerary[0]!;
@@ -143,12 +145,14 @@ export function operationScene(
               outcrops(
                 g,
                 op,
-                paint.wear,
+                loose,
                 i * chunk * step - extent,
                 j * chunk * step - extent,
                 chunk * step,
                 id,
                 distant,
+                undefined,
+                paint.wear,
               );
             }),
           revision + (distant ? '-far' : '-near') + (damage?.tileKey(id) ?? ''),

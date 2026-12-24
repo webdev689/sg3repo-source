@@ -58,9 +58,10 @@ mod roam;
 pub(crate) mod routing;
 pub(crate) mod siege;
 mod steps;
+pub(crate) mod throng;
 pub(crate) mod well;
 use navigation::Field;
-use steps::{CONTACT_CLOSE, HUSK_PACE, HUSK_SWAY, RECOVER_CLOSE, SKITTER_PACE, SKITTER_SURGE, harm, reach, rest};
+use steps::{CONTACT_CLOSE, HUSK_PACE, HUSK_SWAY, RECOVER_CLOSE, SKITTER_PACE, SKITTER_SURGE, reach, rest};
 
 /// Close-quarters attacks can clear a low ledge only if the feet have reached its top.
 fn blocked(run: &Run, foe: &Enemy) -> bool {
@@ -267,7 +268,7 @@ impl Run {
                             self.smash_cover(x, z);
                         }
                     } else if within_reach {
-                        self.harm(foe.x, foe.z, foe.rank.might() * harm(bug));
+                        self.harm(foe.x, foe.z, self.blow(foe, bug));
                     }
                 }
             }
@@ -313,8 +314,14 @@ impl Run {
                 speed *= 0.42;
             }
             let walled = (!self.outside() || self.land.is_some()) && foe.brood_id.is_none();
-            let detour = walled && navigation::detour(self, foe.x, foe.z, bug);
-            let (dx, dz) = if detour { self.way_round(foe.x, foe.z, field).unwrap_or((vx, vz)) } else { (vx, vz) };
+            let (detour, (dx, dz)) = if self.land.is_some() {
+                speed *= throng::rush(dist);
+                self.course(foe, bug, dist, (vx, vz))
+            } else if walled && navigation::detour(self, foe.x, foe.z, bug) {
+                (true, self.way_round(foe.x, foe.z, field).unwrap_or((vx, vz)))
+            } else {
+                (false, (vx, vz))
+            };
             let flank = if detour { 0. } else { flank };
             let (mut sx, mut sz) = (dx * speed - dz * flank, dz * speed + dx * flank);
             let nose = (foe.x + sx * 0.27 / speed, foe.z + sz * 0.27 / speed);

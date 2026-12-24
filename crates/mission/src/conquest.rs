@@ -340,7 +340,7 @@ impl Conquest {
         out.close("]");
         out.open("friends", "[");
         for foe in &self.friends {
-            crate::state::enemy(out, foe);
+            crate::state::enemy(out, foe, run.sunk(foe));
         }
         out.close("]");
         out.open("medics", "[");

@@ -27,10 +27,11 @@ interface Exports {
 /** What a test reads of a page's state. */
 export interface SeenState {
   readonly t: number;
+  readonly soldier: { readonly maxHp: number };
   readonly p: { readonly x: number; readonly z: number; readonly hp: number };
   readonly squad: {
     readonly me: number;
-    readonly mates: readonly { readonly slot: number; readonly p: { readonly x: number } }[];
+    readonly mates: readonly { readonly slot: number; readonly p: { readonly x: number; readonly most: number } }[];
   };
 }
 

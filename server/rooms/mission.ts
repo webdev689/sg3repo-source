@@ -46,8 +46,12 @@ const COUNT = 3;
  *  seen. */
 const LANDS = 10;
 const ENDS = 4;
-/** Seconds a mission goes on with nobody there whose it is. */
+/** Seconds a mission goes on with nobody there whose it is, and that those who are ready wait at the pads for one who
+ *  is not back from the last. */
 const DESERTED = 60;
+const LATE = 30;
+/** The most times one page is sent a mission's ground, which is half a megabyte: it needs it once, if at all. */
+const GROUNDS = 3;
 /** How many of a page's inputs its word counts as: a page says something each second, and one that plays sends sixty
  *  inputs in it, which is what the host judges whether a player is away by. */
 const SAID_FOR = TICK_HZ;
@@ -88,6 +92,8 @@ interface Commander {
   /** What they have yet to be told: how it stands, and the mission's ground. */
   owedRally: boolean;
   owedGround: boolean;
+  /** How many times they have been sent this mission's ground. */
+  grounds: number;
   /** The next tick of the mission they are to be told of, 0 for one who does not follow it. */
   next: number;
   /** How many times in a row there was nothing to tell them. */
@@ -138,6 +144,8 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     led: Commander | undefined;
   /** Ticks left before they go down. */
   let count: number | null = null;
+  /** Ticks everyone at the pads has been ready with somebody yet to come back. */
+  let late = 0;
   let flown: Flown | null = null,
     refused: 'ground' | Barred | null = null,
     told: Told | null = null;
@@ -213,6 +221,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
         ...{ saved: flownFile(each.file), options: options(each.options), kit: own[seat]!.gun },
       })),
       mates: mates.map(({ seat, gun }) => ({ owner: seat, kit: gun })),
+      soldiers: [...own, ...mates].map(({ field }) => field),
       perks: perksOf(war()!, pledges()),
     });
     return { all, manifest, soldiers: [...own, ...mates] };
@@ -249,8 +258,10 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
 
   function fly(flight: Flown) {
     const company = [...there.values()].filter((each) => seatOf(each) >= 0);
-    // Once they have all come back to the pads it is over; one who only lost the room may still return to it.
-    const patience = company.length < flight.seats.length ? DESERTED * TICK_HZ : 1;
+    // Once they have all come back to the pads it is over. One who only lost the room may still return to it, and one
+    // who has just joined again has yet to say where they are.
+    const unheard = company.length < flight.seats.length || company.some(({ say }) => say === NOTHING);
+    const patience = unheard ? DESERTED * TICK_HZ : 1;
     flight.begun ||= company.every(landed) || ++flight.waited >= LANDS * TICK_HZ;
     if (!flight.begun) return;
     // Nobody else is kept waiting.
@@ -262,7 +273,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     flight.deserted = company.some(bound) ? 0 : flight.deserted + 1;
     if (flight.over < ENDS * TICK_HZ && flight.deserted < patience) return;
     flown = null;
-    for (const each of there.values()) [each.next, each.owedGround] = [0, false];
+    for (const each of there.values()) [each.next, each.owedGround, each.grounds] = [0, false, 0];
     // Another mission waits where they won this one.
     if (flight.ended === 'out' && planned) planned = { ...planned, won: ++won, drop: null };
     news();
@@ -286,9 +297,13 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
   function muster() {
     const all = atPads();
     // One that the rules refused is not tried again until another is chosen.
-    // Those still on their way back from the last are waited for.
-    const set = !!led && !!planned && !refused && !flown && all.length === there.size;
-    if (!set || !all.every(({ say }) => say.ready && say.squad.length > 0)) return calm();
+    const set = !!led && !!planned && !refused && !flown;
+    if (!set || !all.every(({ say }) => say.ready && say.squad.length > 0)) {
+      late = 0;
+      return calm();
+    }
+    // Those still on their way back from the last are waited for, though not for good.
+    if (all.length < there.size && ++late < LATE * TICK_HZ) return calm();
     if (count === null) {
       count = COUNT * TICK_HZ;
       news();
@@ -332,7 +347,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
         { alias, pledge } = file;
       there.set(++joins, {
         ...{ player: joins, account, username, name: callsignOf(alias), file, options, say: NOTHING, heard: 0 },
-        ...{ owedRally: true, owedGround: false, next: 0, quiet: 0 },
+        ...{ owedRally: true, owedGround: false, grounds: 0, next: 0, quiet: 0 },
         pledge: typeof pledge === 'string' && Object.hasOwn(FACTION_NAMES, pledge) ? (pledge as Foundry) : null,
       });
       news();
@@ -359,12 +374,11 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
         return landed(commander) ? flown!.door.hear(seatOf(commander), heard) : ANSWER.taken;
       }
       commander.heard += SAID_FOR;
-      const was = JSON.stringify(commander.say),
-        say = { ...heard, squad: heard.squad.map(clean) };
-      if (JSON.stringify(say) === was) return ANSWER.taken;
-      const before = landed(commander),
-        moved = JSON.stringify(say.down) !== JSON.stringify(commander.say.down);
-      commander.say = say;
+      const was = commander.say,
+        before = landed(commander);
+      const say = (commander.say = { ...heard, squad: heard.squad.map(clean) });
+      if (JSON.stringify(say) === JSON.stringify(was)) return ANSWER.taken;
+      const moved = JSON.stringify(say.down) !== JSON.stringify(was.down);
       // Back at the pads by their own choice.
       if (before && !bound(commander)) flown!.door.leave(seatOf(commander));
       if (moved) {
@@ -398,7 +412,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
       }
       if (flown && commander.owedGround) {
         commander.owedGround = false;
-        return groundBytes(flown.ground);
+        if (++commander.grounds <= GROUNDS) return groundBytes(flown.ground);
       }
       const all = flown ? stretches(flown, commander) : [];
       if (all.length || quiet >= QUIET_MOST) return framesBytes(flown!.door.received(seatOf(commander)), all);

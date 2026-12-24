@@ -298,6 +298,7 @@ function presence(c: Camera, exterior: boolean) {
       y =
         (e.lift ?? 0) -
         (e.contact ? 0 : (1 - ease(e.appearance)) * enemySize[k] * 0.85) -
+        (e.sunk ?? 0) * enemySize[k] * 0.45 -
         (exterior ? craterDepth(e.x, e.z) : 0);
     if (k === 'bulwark') {
       if (s === 'awaken') continue;

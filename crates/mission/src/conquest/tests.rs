@@ -283,7 +283,7 @@ fn a_side_that_holds_every_post_for_long_enough_has_the_field() {
 #[test]
 fn an_ally_brings_back_a_soldier_who_went_down_alone_while_a_revive_is_left() {
     let mut run = begun();
-    run.muster(&Kits { me: None, mates: Vec::new() });
+    run.muster(&Kits::default());
     ticks(&mut run, 1, Held::default());
     for left in (0..4).rev() {
         run.harm(0., 0., 1000.);

@@ -1,6 +1,8 @@
 // The missions the player goes on from the deck: the transmat pads and their briefing, the way down and back, and the
 // mission while they are on it, alone or with the Company they are in.
+import { careerOf } from '../../../shared/crew/commanderCareer.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
+import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
 import type { Told } from '../../../shared/rooms/rally.ts';
@@ -9,15 +11,18 @@ import { loadArmies } from '../mission/hostiles/armies.ts';
 import { loadMotors } from '../mission/vehicles/motorPool.ts';
 import type { ConquestGround } from '../mission/operations/conquestGround.ts';
 import type { Platform } from '../platform/platform.ts';
-import type { MissionInput, MissionOptions } from '../rules/mission.ts';
 import { siteAt } from '../mission/operations/landings.ts';
 import { missionOf } from '../mission/scene/missionHud.ts';
+import { vesselName } from '../platform/vesselName.ts';
+import type { MissionFile, MissionInput, MissionOptions } from '../rules/mission.ts';
 import { Briefing } from './briefing.ts';
+import type { DeckCompany } from './deckCompany.ts';
 import { groundOf, type Place, type Step } from './deployment.ts';
 import { toldWords } from './frontWords.ts';
 import type { ConsoleView } from './galaxyRoute.ts';
 import type { Kit as Guns } from './menuState.ts';
 import { MissionRoute, type Kit } from './missionRoute.ts';
+import type { OrbitShips } from './orbitShips.ts';
 import type { Shell } from './shell.ts';
 import { TransmatPads } from './transmatPads.ts';
 
@@ -27,7 +32,7 @@ interface Parts {
   readonly guns: Guns['guns'];
   readonly load: () => Promise<Kit>;
   /** The player's file, whose soldier goes down where they have no crew. */
-  readonly file: () => unknown;
+  readonly file: () => MissionFile | null;
   readonly options: () => MissionOptions;
   /** The landing site set on the galaxy table's chart. */
   readonly landing: () => ConsoleView['landing'];
@@ -115,6 +120,21 @@ export class Expedition {
     this.parts.war?.stale();
     const flown = start?.number === told.number ? start.planned.cause : null;
     this.parts.platform.menus({ kind: 'news', text: toldWords(told, flown, siteAt(told.at).site) });
+  }
+
+  /** Each frame: the vessels in `orbit`, over the mission the player is on, in the sky they came down from aboard
+   *  `flown`, or in the deck's windows. */
+  vessels(orbit: OrbitShips, company: DeckCompany | null, flown: Profile | null, away: boolean) {
+    const { mission } = this,
+      { prefs } = this.parts.shell,
+      home = mission && flown && (company?.below(flown) ?? flown);
+    if (!home) return orbit.frame(company?.aboardOf ?? null, prefs.steady, away);
+    const { livery = 0, modules = 0 } = home.intro ?? {},
+      ship = { vessel: vesselName(home.intro), livery, modules, pledge: home.pledge ?? null };
+    orbit.frame(company && company.flies, prefs.steady, false, {
+      pen: mission.pen,
+      ...{ facing: mission.field.facing, ship, level: careerOf(flown.haul?.bank?.credits ?? 0).level },
+    });
   }
 
   shown(hidden: boolean) {

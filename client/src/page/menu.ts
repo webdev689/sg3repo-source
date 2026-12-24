@@ -425,16 +425,14 @@ export class Menus implements Panel {
         break;
     }
     // Keep keyboard focus inside the active panel. Never open a touch keyboard on entry.
-    if (menu.kind === 'paused' && this.firstPauseTab === 0 && menu.focus === 'utility') {
-      const slot = panel.querySelector<HTMLElement>('#packGrid button[aria-pressed="true"]');
+    if (menu.kind === 'paused' && this.firstPauseTab === 0) {
+      const slot = menu.focus === 'utility' && panel.querySelector<HTMLElement>('#packGrid [aria-pressed="true"]');
       if (slot) {
         recordFocus(slot);
         this.part('itemInfo').parentElement?.scrollIntoView({ block: 'nearest' });
         return;
       }
-    }
-    if (menu.kind === 'paused' && this.firstPauseTab === 0 && menu.inspectBuffs) {
-      const buffs = panel.querySelector<HTMLButtonElement>('#inspectBuffs');
+      const buffs = menu.inspectBuffs && panel.querySelector<HTMLButtonElement>('#inspectBuffs');
       if (buffs) return recordFocus(buffs);
     }
     const first = firstOf(menu);

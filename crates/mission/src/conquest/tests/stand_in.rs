@@ -45,7 +45,7 @@ struct Told {
 fn play(mut land: Land, seed: i32, level: i32, attacks: bool, skill: Option<Skill>, log: bool) -> Told {
     let mut run = deployed(&mut land, &orders(seed, level, attacks));
     let kit = Loadout::new(crate::tables::Gun::Jovian, 0, 0).expect("a gun");
-    run.muster(&Kits { me: None, mates: vec![kit; skill.map_or(0, |skill| skill.mates)] });
+    run.muster(&Kits { mates: vec![kit; skill.map_or(0, |skill| skill.mates)], ..Kits::default() });
     let mut told =
         Told { outcome: None, won: None, t: 0., strength: [0.; 2], kills: 0, hurt: 0., downs: 0, captures: 0 };
     let mut random = Random { state: seed.cast_unsigned() ^ 0x55aa };

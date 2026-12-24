@@ -2,6 +2,7 @@
 // One run seed and spawn choose the same silhouette through the cutscene, combat and fall.
 import { inflated } from '../fetch.ts';
 import type { G } from '../render/g.ts';
+import { repainted } from '../render/repainted.ts';
 import { latticeLook, latticePigment, type LatticeLook } from './appearance.ts';
 import { markExposure } from './lattice.ts';
 
@@ -67,7 +68,7 @@ export class FlickerArt {
     if (seen) return seen;
     const actor = {
       look: latticeLook(this.seed, 'flicker', id),
-      ctx: new OffscreenCanvas(160, 112).getContext('2d')!,
+      ctx: repainted(160, 112).getContext('2d')!,
       colors: new Uint32Array(this.palette.length),
       index: -1,
     };

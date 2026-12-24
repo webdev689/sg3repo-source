@@ -10,14 +10,18 @@ use crate::extraction::{Phase, Transmitter};
 use crate::hold::Hold;
 use crate::json::Writer;
 use crate::land::Land;
+use crate::parts::Enemy;
 use crate::run::Run;
 use crate::sortie::Sortie;
 use alloc::boxed::Box;
+use alloc::vec::Vec;
 
 /// The most Medpatches of a grade in a stack.
 pub(crate) const STACK: u32 = 3;
-/// Seconds a body lies before it is gone.
-pub(crate) const LIES: f64 = 12.;
+/// Seconds a body lies before it is gone, the last of them sinking into the ground, and how many lie at once.
+const LIES: f64 = 45.;
+const SINKS: f64 = 2.;
+const BODIES: usize = 40;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Operation {
@@ -150,6 +154,20 @@ pub(crate) fn write_moment(out: &mut Writer<'_>, key: &str, at: Option<f64>) {
     }
 }
 
+/// The dead of a side: the longest there sink as soon as more than so many lie.
+pub(crate) fn bury(side: &mut Vec<Enemy>) {
+    side.retain(|foe| foe.hp > 0. || foe.age < LIES);
+    let mut lying: Vec<_> = side.iter_mut().filter(|foe| foe.hp <= 0. && foe.age < LIES - SINKS).collect();
+    let over = lying.len().saturating_sub(BODIES);
+    lying.sort_unstable_by(|one, other| other.age.total_cmp(&one.age));
+    for foe in lying.into_iter().take(over) {
+        let sooner = LIES - SINKS - foe.age;
+        foe.age += sooner;
+        // Whose age is counted from then would be back where it was on the next tick.
+        foe.down_at = foe.down_at.map(|at| at - sooner);
+    }
+}
+
 impl Run {
     /// Puts the player down on a mission, with the kit their file gives them.
     pub fn deploy(&mut self, land: Land, mut operation: Operation) {
@@ -248,8 +266,14 @@ impl Run {
                 run.stage.stand_down = true;
                 run.finish();
             }
-            run.host.retain(|foe| foe.hp > 0. || foe.down_at.is_none_or(|at| run.t - at < LIES));
+            bury(&mut run.host);
         });
+    }
+
+    /// How far a mission's ground has taken a body, 0 to 1.
+    pub(crate) fn sunk(&self, foe: &Enemy) -> f64 {
+        let sinks = self.operation.is_some() && foe.hp <= 0.;
+        if sinks { crate::maths::unit((foe.age - LIES + SINKS) / SINKS) } else { 0. }
     }
 
     pub(crate) fn write_operation(&self, out: &mut Writer<'_>) {

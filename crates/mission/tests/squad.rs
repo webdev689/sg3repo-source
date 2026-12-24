@@ -21,7 +21,7 @@ fn walled(count: usize, level: i32, solids: &[Solid]) -> Rig {
     let mut land = land(solids);
     let sortie = Operation::read(&orders(level), &mut land).expect("a sortie");
     rig.run.deploy(land, sortie);
-    rig.run.muster(&Kits { me: None, mates: kits(count) });
+    rig.run.muster(&Kits { mates: kits(count), ..Default::default() });
     rig.tick(IDLE);
     rig
 }
@@ -253,6 +253,43 @@ fn the_player_down_is_brought_back_by_the_others_and_does_nothing_meanwhile() {
     assert!((number(&squad(&rig), "charges") - (given - 1.)).abs() < 1e-9);
 }
 
+/// Somebody of this skill and conditioning, as a crew's file has them.
+fn person(skill: &str, conditioning: &str) -> String {
+    format!(
+        r#"{{"handling":"","skill":"{skill}","habit":"","conditioning":"{conditioning}","drills":[],"bionics":[],"effects":[]}}"#
+    )
+}
+
+#[test]
+fn everyone_who_goes_down_is_who_their_crew_says_they_are() {
+    let gun = r#"{"foundry":"Dorset","variant":0,"sight":0}"#;
+    // How long the player takes over whoever falls, in ticks.
+    let raised = |skill: &str| {
+        let mut rig = deployed(0);
+        let (me, sturdy) = (person(skill, "C2"), person("", "C1"));
+        let kits = format!(r#"{{"me":null,"mates":[{gun},{gun}],"soldiers":[{me},{sturdy},null]}}"#);
+        rig.run.muster(&Kits::read(kits.as_bytes()).expect("three who are read"));
+        rig.tick(IDLE);
+        let most = |mate: &Value| number(mate.get("p").expect("a body"), "most");
+        let others = mates(&rig);
+        assert_eq!([rig.run.player.hp, health(&others[0]), health(&others[1])], [95., 110., 100.]);
+        assert_eq!([most(&others[0]), most(&others[1])], [110., 100.]);
+        order(&mut rig, Command::HoldPosition);
+        let there = place(&mates(&rig)[0]);
+        husk(&mut rig, [there[0], there[1] - 1.5], 1e6);
+        assert!(until(&mut rig, 90., Held { z: -1., ..IDLE }, |rig| down(&mates(rig)[0])), "they never fell");
+        let [x, z] = place(&mates(&rig)[0]);
+        (rig.run.player.x, rig.run.player.z) = (x + 1., z);
+        quiet(&mut rig, 0.1, IDLE);
+        (0..ticks(4.)).position(|_| {
+            quiet(&mut rig, 0.01, USE);
+            !down(&mates(&rig)[0])
+        })
+    };
+    let [usual, quick] = ["", "F1"].map(|skill| raised(skill).expect("nobody got up"));
+    assert!((160..=164).contains(&(quick * 180 / usual)), "{quick} ticks against {usual}");
+}
+
 /// The player goes down as often as there are revives, so that none is left.
 fn spend(rig: &mut Rig) {
     while number(&squad(rig), "charges") > 0. {
@@ -361,6 +398,8 @@ fn the_guns_a_squad_goes_down_with_are_read_whole_or_not_at_all() {
         r#"{"me":null,"mates":[{"foundry":"Gatling","variant":0,"sight":0}]}"#.into(),
         r#"{"me":null,"mates":[{"foundry":"Dorset","variant":99,"sight":0}]}"#.into(),
         format!(r#"{{"me":null,"mates":[{gun},{gun},{gun},{gun}]}}"#),
+        format!(r#"{{"me":null,"mates":[{gun}],"soldiers":[null,{{"skill":"F1"}}]}}"#),
+        format!(r#"{{"me":null,"mates":[{gun}],"soldiers":[null,null,null,null,null]}}"#),
     ] {
         assert_eq!(read(&wrong), None, "{wrong}");
     }

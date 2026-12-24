@@ -1,7 +1,7 @@
 // The landing map on a briefing's canvas: the mission's own ground from above, everything the enemy holds on it, the
 // jobs, the way out and where the squad lands. Each mark has a shape of its own as well as a color.
 import { campMark } from '../platform/campMark.ts';
-import type { BriefDrop, BriefMap } from '../platform/briefing.ts';
+import type { BriefDrop, BriefMap, CampSize } from '../platform/briefing.ts';
 import { kit } from '../platform/kitSurface.ts';
 import { postMark } from '../platform/postMark.ts';
 
@@ -62,7 +62,7 @@ function line(
 }
 
 /** Where the squad lands: a pad with a chevron coming down on it. */
-export function landMark(pen: Pen, x: number, y: number, k: number, ink: string = ice) {
+function landMark(pen: Pen, x: number, y: number, k: number, ink: string = ice) {
   pen.beginPath();
   pen.arc(x, y, 8.5 * k, 0, Math.PI * 2);
   pen.fillStyle = `${night}d8`;
@@ -82,7 +82,7 @@ export function landMark(pen: Pen, x: number, y: number, k: number, ink: string 
     );
 }
 /** A job by its number, as the compass and the wrist mark it. */
-export function jobMark(pen: Pen, x: number, y: number, number: string, k: number, lit = false) {
+function jobMark(pen: Pen, x: number, y: number, number: string, k: number, lit = false) {
   pen.save();
   pen.translate(x, y);
   pen.rotate(Math.PI / 4);
@@ -100,7 +100,7 @@ export function jobMark(pen: Pen, x: number, y: number, number: string, k: numbe
   pen.restore();
 }
 /** The way out: a pad with a chevron going up from it. */
-export function exitMark(pen: Pen, x: number, y: number, k: number) {
+function exitMark(pen: Pen, x: number, y: number, k: number) {
   pen.beginPath();
   pen.arc(x, y, 7 * k, 0, Math.PI * 2);
   pen.fillStyle = way;
@@ -118,7 +118,7 @@ export function exitMark(pen: Pen, x: number, y: number, k: number) {
   );
 }
 /** A gate's bars from above, and outside an outer one the way they come in by. */
-export function gateMark(pen: Pen, x: number, y: number, turn: number, inner: boolean, half: number, k: number) {
+function gateMark(pen: Pen, x: number, y: number, turn: number, inner: boolean, half: number, k: number) {
   const [outX, outY] = [Math.sin(turn), -Math.cos(turn)];
   line(
     pen,
@@ -266,4 +266,17 @@ function moved(pen: Pen, fromX: number, fromY: number, x: number, y: number, k: 
     // prettier-ignore
     for (const side of [1, -1])
       line(pen, [[fromX - half, fromY - half * side], [fromX + half, fromY + half * side]], ink, width * k);
+}
+
+/** One mark of the map's key, drawn as the map draws it, in the middle of a square 48 pixels across. */
+export function keyMark(pen: Pen, mark: string) {
+  const middle = [pen, 24, 24] as const;
+  if (mark === 'land') landMark(...middle, 2);
+  else if (mark === 'job') jobMark(...middle, '1', 1.9);
+  else if (mark === 'exit') exitMark(...middle, 2.2);
+  else if (mark === 'ours' || mark === 'theirs' || mark === 'neither')
+    postMark(...middle, { letter: '', holder: mark === 'neither' ? null : mark }, 2);
+  else if (mark === 'outer' || mark === 'inner')
+    gateMark(pen, 24, mark === 'outer' ? 36 : 24, 0, mark === 'inner', 15, 1.7);
+  else campMark(...middle, { size: mark as CampSize }, 1.7);
 }

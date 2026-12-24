@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SortieCamp, SortieJob, SortieState } from '../../rules/operation.ts';
 import { sortieHint, sortieOrders, sortiePins } from './sortieHud.ts';
-import { tasksLeft } from './sortieTasks.ts';
+import { tasksLeft, tended } from './sortieTasks.ts';
 
 const machine: SortieJob = { task: 'machine', state: 'open', x: 60, z: 0, left: 60, span: 60, beside: 12 };
 const nest: SortieJob = { task: 'nest', state: 'open', x: -100, z: 0, camp: 0 };
@@ -70,8 +70,13 @@ test('whoever calls for more comes before any job, and only while they live', ()
     caller = { id: 7, hp: 20, x: 10, z: 0 };
   assert.equal(sortiePins(at(0, 0, calling, [caller]))[0]!.threat, 'contact');
   assert.equal(sortiePins(at(0, 0, calling, [{ ...caller, hp: 0 }]))[0]!.threat, undefined);
-  const out = state({ breach: { x: 0, z: 20, left: 6, span: 8 } });
-  assert.equal(sortiePins(at(0, 0, out))[0]!.threat, 'contact');
+  const mouths = [
+    { x: 0, z: 40 },
+    { x: 0, z: 20 },
+  ];
+  const [first, next] = sortiePins(at(0, 0, state({ breach: { left: 6, span: 8, below: 21, mouths } })));
+  assert.deepEqual([first!.threat, first!.distance], ['contact', 20], 'the nearest of its mouths');
+  assert.equal(next!.threat, undefined, 'and only that one');
 });
 
 test('with every job done the way out is the only place to go, and over, there is none', () => {
@@ -101,4 +106,20 @@ test('the prompt names what use does here, and how far it has been held', () => 
   const offered = state({ use: { does: 'lift', held: 0.3, seconds: 1.2 } });
   assert.deepEqual(sortieHint(at(0, 30, offered), 'A'), ['A   Hold · Lift cell', { progress: 0.25 }]);
   assert.equal(sortieHint({ p: { x: 0, z: 0 } }, 'E'), undefined);
+});
+
+test('a cell somebody else carries is waited for at its cradle, and a machine runs for whoever is by it', () => {
+  const taken = state({ jobs: [machine, nest, { ...carry, by: 2 }] });
+  assert.deepEqual(tasksLeft(at(0, 0, taken)).find(({ id }) => id === 3)!.at, carry.to);
+  assert.equal(sortieOrders(at(0, -120, taken), 'E')[1][0]!.hint, 'Your squad has the cell');
+  const mate = { p: { x: 55, z: 0 }, fall: null, out: false },
+    run = (more: object, fall: unknown = null) => ({
+      p: { x: -20, z: 0 },
+      squad: { fall, mates: [{ ...mate, ...more }] },
+    });
+  assert.equal(tended(run({}), machine), true);
+  assert.equal(tended(run({ fall: { state: 'down' } }), machine), false);
+  assert.equal(tended(run({ out: true }), machine), false);
+  assert.equal(tended({ p: { x: 60, z: 3 }, squad: { fall: { state: 'down' }, mates: [] } }, machine), false);
+  assert.equal(tended({ p: { x: 60, z: 3 } }, machine), true);
 });

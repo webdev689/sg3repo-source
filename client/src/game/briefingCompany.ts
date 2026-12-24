@@ -1,6 +1,7 @@
 // A Company's briefing as the game's thread has it: what its page is told of the others at the pads, and what the
 // others are told of whoever stands on the player's.
 import { FACTION_NAMES, type Foundry } from '../../../shared/armory.ts';
+import { fieldRecord } from '../../../shared/crew/starfarer.ts';
 import type { Rally, Soldier } from '../../../shared/rooms/rally.ts';
 import { siteAt } from '../mission/operations/landings.ts';
 import type { BriefCompany, Goer } from '../platform/briefing.ts';
@@ -14,12 +15,14 @@ const factionOf = (name: string | null | undefined) =>
  *  soldier of their file. */
 export function soldiersOf(goers: readonly Goer[], profile: MissionFile): Soldier[] {
   if (goers.length)
-    return goers.map(({ record: { name, call, faction, seed, points }, gun }) => ({
-      ...{ name, call, faction: factionOf(faction), seed, points, gun },
-    }));
+    return goers.map(({ record, gun }) => {
+      const { name, call, faction, seed, points } = record;
+      return { name, call, faction: factionOf(faction), seed, points, gun, field: fieldRecord(record) };
+    });
   const { name, call, soldier } = fieldIdentity(profile),
-    own = { faction: factionOf(soldier?.faction ?? profile.pledge), seed: soldier?.seed ?? 0 };
-  return [{ name, call, ...own, points: soldier?.points ?? 0, gun: profile.armory ?? null }];
+    own = { faction: factionOf(soldier?.faction ?? profile.pledge), seed: soldier?.seed ?? 0 },
+    field = soldier && fieldRecord(soldier);
+  return [{ name, call, ...own, points: soldier?.points ?? 0, gun: profile.armory ?? null, field }];
 }
 
 /** How it stands at the pads, for a page whose player is `ready`, or was for a mission since `changed`; null until the

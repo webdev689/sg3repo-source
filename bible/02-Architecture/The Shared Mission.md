@@ -32,7 +32,7 @@ and every page plays the same.
 - **A link that drops** leaves the player's soldier to act as a squadmate. The page joins again by itself and goes on
   from where the mission has got to; from the vessel, the pads offer to rejoin.
 - **In Last Stand** a commander goes on at once as one of their own crew. Another's crew is theirs to take after 4 s,
-  the time its own commander has to choose.
+  the time its own commander has to choose. The soldier of a commander who is away is anyone's to take.
 - **Alone, or with no Company**, a mission is the page's own, as [[Operations]] has it.
 
 ## How it works
@@ -41,6 +41,9 @@ and every page plays the same.
   the same letting go of whoever left the Company ([[The Shared Vessel]], [[The Server]]). At the pads it takes each
   page's word, a `Say`, and tells every page how the Company stands, a `Rally`. It holds a page's word to its shape
   before it heeds any of it, and the names of soldiers are cleaned as usernames are.
+- **Each soldier's own file** goes with them: their faction, body, traits, drills, limbs, effects and rank, and the
+  perks of their weapon ([[Starfarers in the Field]]). The room refuses one nobody could have, such as more drills than
+  their rank has room for, and hands the rest to its run and to every page in one `Manifest`.
 - **One run for four.** A run of the rules plays one player. The other commanders' soldiers are the squad's, each with
   what is theirs besides (`squad/company.rs`), and `Run::trade` puts each in the player's place for their turn of the
   tick. So every rule for a soldier alone is theirs too, and what nobody owns, the enemy and the jobs, goes once a tick.
@@ -60,6 +63,8 @@ and every page plays the same.
 - **Who is away.** A commander not heard from holds on for 0.2 s, stands still to 2 s, and then their soldier acts as a
   squadmate until they are heard again. A little spare is kept of each one's turns against a link that bunches them,
   as few as it needs.
+- **A commander's own file** stays on their page: their name, vessel, colors, title and bank, which the pause menu and
+  the sky show, are put to what the room's run holds of their soldier (`sharedPlay.ts`).
 - **The end.** A mission waits up to 10 s for every page to be on its ground, goes on 4 s past its end, and ends after
   60 s with nobody there. The room keeps no file: nothing done on one is saved
   ([[Operations' Names and Mission Types]]).
@@ -71,10 +76,11 @@ and every page plays the same.
 
 ## Limits
 
+- **A crew is on its page's word.** The room holds a soldier's file to what is possible, and does not compare it with
+  the crew the accounts keep: a changed page could claim a better gun or drill than its commander owns. That must be
+  compared before a mission pays anything ([[Missions Pay as Helldivers 2's Do]]).
 - Making a mission's ground holds the room for about a second, at the pads, before anyone is down.
 - A soldier shown to others is a guess for as long as their turns take to arrive. No shot is judged by where its target
   stood on the shooter's screen: the room's run alone says what was hit.
-- The room takes any landing site's name under a planet with ground, as the map's list of places is art it does not
-  read. That gives nobody anything while a mission pays nothing. It must hold the name to that list before one does.
 - Four real pages went down to one mission on one machine, with local rooms and accounts and a software GPU, and agreed
   to the centimeter on where everyone stood. It has not been tried between homes.

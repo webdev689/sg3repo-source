@@ -81,3 +81,44 @@ fn a_straight_walk_is_one_a_body_can_take_every_step_of() {
     }
     assert!(clear > 800 && shut > 800, "{clear} clear and {shut} shut");
 }
+
+#[test]
+fn whoever_walks_where_it_leads_gets_there_round_every_corner() {
+    // Blocks at a slant close by the way, which a look a few samples on would cut across.
+    let turned = |x: f64, z: f64, turn: f64| (0, [x, 11., z], [5., 5., 2.4], turn);
+    let solids = [turned(-9., 6., 0.35), turned(8., 9., -0.6), turned(6., -9., 0.9), turned(-7., -9., 1.2)];
+    let bytes = ground::bytes(&ground::Ground {
+        west: -40,
+        north: -40,
+        side: 81,
+        height: &|_, _| 12.,
+        flags: &|_, _| 0,
+        sides: &[(0., 40.), (90., 40.), (180., 40.), (270., 40.)],
+        solids: &solids,
+    });
+    let mut land = Land::read(&bytes).expect("a ground");
+    land.lead(0., 0., 1.5);
+    let mut random = Random { state: 5 };
+    let mut walked = 0;
+    for _ in 0..400 {
+        let from = [(random.draw() - 0.5) * 60., (random.draw() - 0.5) * 60.];
+        if !land.free(from[0], from[1], 0.3) || !land.reaches(from[0], from[1]) {
+            continue;
+        }
+        let mut at = from;
+        walked += 1;
+        let there = (0..2000).any(|_| {
+            let Some(to) = land.toward(at[0], at[1]) else { return true };
+            let gap = crate::maths::hypot(&[to[0] - at[0], to[1] - at[1]]);
+            let step = if gap > 0.06 { 0.06 / gap } else { 1. };
+            let next = [at[0] + (to[0] - at[0]) * step, at[1] + (to[1] - at[1]) * step];
+            // Nothing helps them along a wall.
+            if land.free(next[0], next[1], crate::foes::navigation::RADIUS) {
+                at = next;
+            }
+            crate::maths::hypot(&at) < 2.5
+        });
+        assert!(there, "from {from:.1?} they stand at {at:.2?}");
+    }
+    assert!(walked > 200, "only {walked} set out");
+}

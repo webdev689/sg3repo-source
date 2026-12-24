@@ -61,7 +61,7 @@ export const briefingStyle = `
 #briefing #brMates b{font:1.1em/1.1 var(--title);letter-spacing:.02em}
 #briefing #brMates li[data-ready] small{color:var(--ice)}
 #briefing #brSaid[data-refused]{color:var(--red)}
-#briefing #brSaid[data-counting]{color:var(--gold);font:1.9em/1 var(--title);text-transform:uppercase;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#briefing #brSaid[data-counting]{color:var(--gold);font:1.9em/1 var(--title);letter-spacing:.02em;font-variant-numeric:tabular-nums}
 #briefing #brHeard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #briefing footer button{min-width:11.5em;min-height:2.6em;border:0;font-size:1.1em;color:${kit.resumeText};background:${kit.resume};clip-path:polygon(0 0,100% 0,100% calc(100% - .45em),calc(100% - .45em) 100%,0 100%)}
 #briefing footer button kbd{color:#d0fff5;background:#18353a;border:0;box-shadow:none}
@@ -78,15 +78,16 @@ export const briefingStyle = `
 #briefing #brMap{display:block;width:calc(min(100cqw,100cqh) - .9em);height:calc(min(100cqw,100cqh) - .9em);cursor:crosshair;touch-action:none;transition:opacity .2s}
 #briefing #brMap[data-fixed]{cursor:default}
 #briefing .brMap[data-wait] #brMap{opacity:.22}
-#briefing #brWait{position:absolute;color:var(--ice);font:1.1em var(--small);text-transform:uppercase;letter-spacing:.08em}
+#briefing #brWait{position:absolute;color:var(--ice);font:1.1em var(--small);letter-spacing:.04em}
 #briefing #brWait:empty{display:none}
 #briefing #brRead{flex:none;display:flex;align-items:stretch;min-height:4.4em;border:1px solid var(--line);background:#101c2a}
+#briefing #brRead[data-wait]>*{visibility:hidden}
 #briefing .brTone{--tone:var(--ice);flex:1;display:flex;align-items:center;gap:.8em;padding:.5em .95em;border-left:.28em solid var(--tone)}
 #briefing .brTone[data-tone=heard]{--tone:var(--gold)}
 #briefing .brTone[data-tone=seen]{--tone:var(--red)}
 #briefing .brTone i{flex:none;width:1.5em;height:1.5em;background:var(--tone);clip-path:polygon(38% 74%,86% 14%,100% 26%,40% 98%,0 56%,14% 42%)}
 #briefing .brTone:not([data-tone=clear]) i{clip-path:polygon(evenodd,50% 0,100% 92%,0 92%,50% 0,50% 32%,42% 34%,45% 62%,55% 62%,58% 34%,50% 32%,50% 68%,43% 70%,43% 80%,57% 80%,57% 70%,50% 68%)}
-#briefing .brTone b{display:block;color:var(--tone);font:1.45em/1.05 var(--title);text-transform:uppercase;letter-spacing:.02em}
+#briefing .brTone b{display:block;color:var(--tone);font:1.5em/1.05 var(--title);letter-spacing:.02em}
 #briefing .brTone small{color:var(--text)}
 #briefing dl{display:flex}
 #briefing dl div{display:flex;flex-direction:column;justify-content:center;gap:.15em;padding:.45em .95em;border-left:1px solid var(--line)}
@@ -260,7 +261,7 @@ export const briefingStyle = `
 }
 @media(pointer:coarse){
  #briefing kbd{display:none}
- #briefing button{min-height:44px}
+ #briefing :is(button,footer button,nav button,.brKinds button,.brLevels button,ol button){min-height:44px}
  #briefing header{height:auto;min-height:calc(44px + .7em)}
 }
 `;

@@ -8,7 +8,7 @@ import { mapped } from './conquestArmour.ts';
 import { ctx, field, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
 import { squadTint } from './squadHud.ts';
-import { tasksLeft } from './sortieTasks.ts';
+import { lifted, tasksLeft } from './sortieTasks.ts';
 import { marker, muted } from './watchInk.ts';
 
 type Project = ReturnType<typeof view>;
@@ -117,8 +117,12 @@ function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
     for (const nest of camp.nests) campMark(ctx, across(nest.x), down(nest.z), { size: 'light' }, 1, nest.left <= 0);
   }
   if (breach) {
+    const reach = Math.max(5, 5.6 * scale);
     ctx.beginPath();
-    ctx.arc(across(breach.x), down(breach.z), Math.max(5, 5.6 * scale), 0, Math.PI * 2);
+    for (const { x, z } of breach.mouths) {
+      ctx.moveTo(across(x) + reach, down(z));
+      ctx.arc(across(x), down(z), reach, 0, Math.PI * 2);
+    }
     ctx.lineWidth = 2;
     ctx.strokeStyle = red;
     const { globalAlpha } = ctx;
@@ -129,7 +133,7 @@ function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
   wayOut(exit, project);
   scanned(project);
   for (const { job, id, at } of tasksLeft({ ...run, sortie: run.sortie! })) {
-    if (job.task === 'carry' && !job.held) {
+    if (job.task === 'carry' && !lifted(job)) {
       // Where the cell goes, tied to it.
       ctx.beginPath();
       ctx.setLineDash([2, 3]);

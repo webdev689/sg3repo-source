@@ -8,6 +8,7 @@ use mission::hold::{FORM, Hold};
 use mission::json::{Value, parse};
 use mission::land::Land;
 use mission::operation::Operation;
+use mission::parts::Status;
 use mission::tables::{Kind, Step};
 use mission::{Command, Held};
 
@@ -16,6 +17,8 @@ const WALL: f64 = 80.;
 const KEEP: f64 = 30.;
 /// The way out, between the two walls.
 const EXIT: [f64; 2] = [60., 60.];
+/// What the machine takes.
+const MACHINE: f64 = 1500.;
 const USE: Held = Held { interact: true, ..IDLE };
 
 /// Each side of a square wall in two halves, with the gate's opening between them.
@@ -154,7 +157,7 @@ fn more_come_the_harder_the_mission_is() {
         rig.run.host.len()
     };
     let counts = [0, 1, 2, 3, 4].map(first);
-    assert_eq!(counts[1], 6, "Normal is what every other number here was tried at");
+    assert_eq!(counts[1], 12, "Normal is what every other number here was tried at");
     assert!(counts.windows(2).all(|two| two[0] < two[1]), "{counts:?}");
 }
 
@@ -201,7 +204,24 @@ fn a_shut_gate_holds_them_until_they_break_it() {
     assert!(rig.run.host.iter().all(|foe| foe.z > KEEP), "one is through the bars");
     rig.ticks(ticks(40.), IDLE);
     assert_eq!(gate(&rig, 6).0, "broken");
-    assert!(machine(&rig) < 1000., "they never went on to the machine");
+    assert!(machine(&rig) < MACHINE, "they never went on to the machine");
+}
+
+#[test]
+fn a_crowd_strikes_the_machine_five_at_a_time() {
+    let mut rig = deployed(4);
+    stand(&mut rig, -70., -70., 0.);
+    for n in 0..24 {
+        let turn = f64::from(n) * core::f64::consts::TAU / 24.;
+        rig.run.spawn(Kind::Husk, 6. * libm::sin(turn), 6. * libm::cos(turn), 0.);
+    }
+    let mut most = 0;
+    for _ in 0..ticks(10.) {
+        rig.tick(IDLE);
+        most = most.max(rig.run.host.iter().filter(|foe| foe.status == Status::Attack).count());
+    }
+    assert_eq!(most, 5);
+    assert!(machine(&rig) < MACHINE);
 }
 
 #[test]
@@ -210,7 +230,7 @@ fn a_creature_turns_on_the_soldier_it_sees() {
     stand(&mut rig, 0., 20., core::f64::consts::PI);
     rig.run.spawn(Kind::Husk, 4., 27., 0.);
     rig.until(8., IDLE, |run| run.player.hp < 100.);
-    assert!((machine(&rig) - 1000.).abs() < 1e-9);
+    assert!((machine(&rig) - MACHINE).abs() < 1e-9);
 }
 
 #[test]
@@ -291,4 +311,65 @@ fn orders_that_do_not_fit_the_ground_are_refused() {
     let mut inside = good;
     inside[20..24].copy_from_slice(&0_i32.to_le_bytes());
     assert!(!read(&inside));
+}
+
+#[test]
+fn a_squadmate_opens_a_shut_gate_to_whoever_is_down_beyond_it_and_no_other() {
+    let mut rig = deployed(1);
+    rig.run.muster(&mission::squad::Kits { mates: common::field::kits(2), ..Default::default() });
+    for (x, z) in [(0., -KEEP - 1.5), (KEEP + 1.5, 0.), (-KEEP - 1.5, 0.), (0., KEEP + 1.5)] {
+        stand(&mut rig, x, z, 0.);
+        for _ in 0..ticks(1.6) {
+            rig.run.host.clear();
+            rig.tick(USE);
+        }
+        swept(&mut rig, 0.2);
+    }
+    let shut = |rig: &Rig| (4..8).filter(|&id| gate(rig, id).0 == "shut").count();
+    assert_eq!(shut(&rig), 4);
+    stand(&mut rig, 0., 50., 0.);
+    swept(&mut rig, 12.);
+    assert_eq!(shut(&rig), 4, "they opened one only to follow");
+    rig.run.player.hp = 1.;
+    for (id, (east, south)) in (9000..).zip([(0., -1.2), (1.2, 0.), (-1.2, 0.), (0., 1.2)]) {
+        let at = rig.run.spawn(Kind::Husk, east, 50. + south, 0.);
+        let foe = &mut rig.run.host[at];
+        (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (id, 1e6, 1e6, 1., 1.);
+    }
+    let fell = |rig: &Rig| rig.run.player.hp <= 0.;
+    for _ in 0..ticks(6.) {
+        rig.run.host.retain(|foe| foe.id >= 9000);
+        if !fell(&rig) {
+            rig.tick(IDLE);
+        }
+    }
+    assert!(fell(&rig), "none of them ever struck");
+    let up = (0..ticks(30.)).any(|_| {
+        rig.run.host.clear();
+        rig.tick(IDLE);
+        !fell(&rig)
+    });
+    assert!(up, "they were left lying");
+    assert_eq!(shut(&rig), 3);
+}
+
+#[test]
+fn squadmates_wait_clear_of_a_gate_on_the_players_side_of_it() {
+    for turn in 0..8 {
+        let mut rig = deployed(1);
+        rig.run.muster(&mission::squad::Kits { mates: common::field::kits(3), ..Default::default() });
+        stand(&mut rig, 0., KEEP - 1.5, f64::from(turn) * core::f64::consts::FRAC_PI_4);
+        swept(&mut rig, 5.);
+        rig.ticks(ticks(1.3), USE);
+        assert_eq!(gate(&rig, 6).0, "shut", "one of them stood in the way, facing {turn}");
+        let whole = parse(&rig.run.state_json()).expect("the state parses");
+        let Some(Value::Array(mates)) = whole.get("squad").and_then(|squad| squad.get("mates")).cloned() else {
+            panic!("no squadmates");
+        };
+        assert_eq!(mates.len(), 3);
+        for mate in mates {
+            let z = number(mate.get("p").expect("a body"), "z");
+            assert!(z < KEEP, "one was shut out, {z} facing {turn}");
+        }
+    }
 }

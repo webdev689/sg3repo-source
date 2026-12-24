@@ -103,6 +103,8 @@ export class GalaxyRoute {
   deckEvents: readonly InputEvent[] = [];
   /** The planet the vessel underfoot is at, and whether it is another's, whom it then waits on to go elsewhere. */
   berth = { planet: 'Raum', guest: false };
+  /** The same as the open chart has it. */
+  private charted = this.berth;
 
   constructor(
     device: GPUDevice,
@@ -213,7 +215,7 @@ export class GalaxyRoute {
     shell.release();
     shell.bindings = this.platform.pad?.pressed ?? [];
     const course = opening ? undefined : this.chart?.map.course;
-    if (opening) this.chart!.map.open(this.berth.planet, this.berth.guest);
+    if (opening) this.locate();
     else shell.handBack();
     if (course) shell.act({ warp: course });
     shell.choose({ kind: 'click' });
@@ -227,6 +229,11 @@ export class GalaxyRoute {
             ? `Landing site set: ${landing.world}, ${landing.site}. Go to a transmat pad.`
             : vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.',
     });
+  }
+
+  private locate() {
+    this.charted = this.berth;
+    this.chart!.map.open(this.berth.planet, this.berth.guest);
   }
 
   /** Offer the frame to the console after the Sol Court hold. A consumed frame has neutral controls. */
@@ -293,6 +300,12 @@ export class GalaxyRoute {
         // One granted late is let go while the chart is up. The way out of it has asked for its own.
         if (event.held && this.desired) shell.release();
       }
+    const { planet, guest } = this.berth;
+    if (wasActive && this.desired && (planet !== this.charted.planet || guest !== this.charted.guest)) {
+      // Whoever leads went elsewhere, or the player is aboard another vessel than they were.
+      this.locate();
+      this.platform.menus({ kind: 'announce', text: `Galaxy map. Your vessel is at ${planet}.` });
+    }
     if (wasActive && this.desired) {
       if (this.full) {
         const input = this.pad.read(events, pad, previous, dt, this.size);

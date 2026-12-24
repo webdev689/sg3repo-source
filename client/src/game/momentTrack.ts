@@ -9,6 +9,7 @@ import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState } from '../rules/mission.ts';
 
 type Send = (voice: string, pan: number, gain: number) => void;
+type Place = (voice: string, x: number, z: number, half: number) => void;
 type Run = Pick<
   MissionState,
   't' | 'step' | 'dead' | 'paused' | 'p' | 'soldier' | 'host' | 'support' | 'loot' | 'incoming'
@@ -37,6 +38,26 @@ const CLOSE = 1.8;
 /** A heart beats this often, seconds, while health is low. */
 const BEAT_S = 1.24;
 
+/** Each sound's nearest maker of the tick: a crowd's at once are one, and never one from its far side. */
+class Nearest {
+  private readonly makers = new Map<string, readonly [distance: number, foe: MissionEnemy, half: number]>();
+  private readonly ear: Run['p'];
+
+  constructor(ear: Run['p']) {
+    this.ear = ear;
+  }
+
+  add(voice: string, foe: MissionEnemy, half: number): void {
+    const distance = Math.hypot(foe.x - this.ear.x, foe.z - this.ear.z);
+    if (distance <= half * HEARD && distance < (this.makers.get(voice)?.[0] ?? Infinity))
+      this.makers.set(voice, [distance, foe, half]);
+  }
+
+  sound(place: Place): void {
+    for (const [voice, [, foe, half]] of this.makers) place(voice, foe.x, foe.z, half);
+  }
+}
+
 export class MomentTrack {
   private last: Run | null = null;
   private readonly walked = new Map<number, number>();
@@ -56,13 +77,16 @@ export class MomentTrack {
     }
     if (run.paused || last.dead) return;
     if (run.dead) return send('fight.defeat', 0, 1);
-    const place = (voice: string, x: number, z: number, half: number) => {
+    const place: Place = (voice, x, z, half) => {
       const [across, ahead] = [x - run.p.x, run.p.z - z];
       const gain = 1 / (1 + (Math.hypot(across, ahead) / half) ** 2);
       send(voice, Math.sin(Math.atan2(across, ahead) - run.p.yaw) * 0.8, gain);
     };
-    this.steps(run, last, place);
-    this.voices(run, last, place);
+    const nearest = new Nearest(run.p),
+      before = new Map(last.host.map((foe) => [foe.id, foe]));
+    this.steps(run, before, nearest);
+    this.voices(run, before, nearest);
+    nearest.sound(place);
     if (!run.incoming?.some((hit) => hit.born > last.t)) nearRound(run, last, place);
     if (run.p.hp > 0 && injury(run.p.hp, fullHealth(run)) === 'critical') {
       if (run.t - this.beat >= BEAT_S) {
@@ -72,10 +96,10 @@ export class MomentTrack {
     } else this.beat = -Infinity;
     const [now, was] = [run.p.motion, last.p.motion];
     if (now?.kind === 'ground' && was?.kind === 'ground' && now.low !== was.low) send('move.crouch', 0, 1);
-    const [calls, before] = [run.support, last.support];
-    if (calls && before) {
-      if (calls.selected && calls.selected !== before.selected) send('fight.pick', 0, 1);
-      if (before.cooldown.some((wait, slot) => wait > 0 && calls.cooldown[slot] === 0)) send('fight.ready', 0, 1);
+    const [calls, had] = [run.support, last.support];
+    if (calls && had) {
+      if (calls.selected && calls.selected !== had.selected) send('fight.pick', 0, 1);
+      if (had.cooldown.some((wait, slot) => wait > 0 && calls.cooldown[slot] === 0)) send('fight.ready', 0, 1);
     }
     for (const drop of run.loot?.drops ?? []) {
       const lands = drop.born + flight;
@@ -83,11 +107,9 @@ export class MomentTrack {
     }
   }
 
-  /** Each kind's nearest step of the tick: two feet at once are one sound. */
-  private steps(run: Run, last: Run, place: (voice: string, x: number, z: number, half: number) => void): void {
-    const nearest = new Map<string, readonly [distance: number, foe: MissionEnemy, half: number]>();
+  private steps(run: Run, last: Map<number, MissionEnemy>, nearest: Nearest): void {
     for (const foe of run.host) {
-      const was = last.host.find((other) => other.id === foe.id);
+      const was = last.get(foe.id);
       // A Flicker walks on nothing, and has its own voice.
       const feet = FEET[foe.kind];
       if (!feet || !was || foe.hp <= 0 || foe.t < 0 || foe.flicker) {
@@ -97,24 +119,21 @@ export class MomentTrack {
       const [voice, stride, half] = feet;
       const walked = (this.walked.get(foe.id) ?? 0) + Math.hypot(foe.x - was.x, foe.z - was.z);
       this.walked.set(foe.id, walked % stride);
-      const distance = Math.hypot(foe.x - run.p.x, foe.z - run.p.z);
-      if (walked >= stride && distance < half * HEARD && distance < (nearest.get(voice)?.[0] ?? Infinity))
-        nearest.set(voice, [distance, foe, half]);
+      if (walked >= stride) nearest.add(voice, foe, half);
     }
-    for (const [voice, [, foe, half]] of nearest) place(voice, foe.x, foe.z, half);
   }
 
   /** Each creature's call as its time comes, and its cry when a shot leaves it alive. */
-  private voices(run: Run, last: Run, place: (voice: string, x: number, z: number, half: number) => void): void {
+  private voices(run: Run, last: Map<number, MissionEnemy>, nearest: Nearest): void {
     for (const foe of run.host) {
       const [call, hurt, half] = VOICES[foe.kind] ?? [];
-      const was = last.host.find((other) => other.id === foe.id);
+      const was = last.get(foe.id);
       if (!call || !hurt || !half || !was || foe.hp <= 0 || foe.t < 0 || foe.flicker) continue;
       if (Math.hypot(foe.x - run.p.x, foe.z - run.p.z) > half * HEARD) continue;
       const due = this.calls.get(foe.id);
       const cried = foe.hp < was.hp;
-      if (cried) place(hurt, foe.x, foe.z, half);
-      else if (due !== undefined && run.t >= due) place(call, foe.x, foe.z, half);
+      if (cried) nearest.add(hurt, foe, half);
+      else if (due !== undefined && run.t >= due) nearest.add(call, foe, half);
       else if (due !== undefined) continue;
       // Its own share of the wait, from its id and the moment, so the same run sounds the same.
       const share = Math.abs(Math.sin(foe.id * 12.9898 + run.t * 78.233));
@@ -125,7 +144,7 @@ export class MomentTrack {
 }
 
 /** A round fired this tick whose way passes the player: heard where it passes, not where it ends. */
-function nearRound(run: Run, last: Run, place: (voice: string, x: number, z: number, half: number) => void): void {
+function nearRound(run: Run, last: Run, place: Place): void {
   for (const { rifle, x, z } of run.host) {
     if (!rifle || rifle.fired === null || rifle.fired <= last.t) continue;
     const [alongX, alongZ] = [rifle.tracer[0] - x, rifle.tracer[2] - z];

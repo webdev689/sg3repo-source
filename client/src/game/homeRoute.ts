@@ -8,7 +8,7 @@ import type { Choice } from '../platform/messages.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Profile } from '../mission/run.ts';
-import { courtAccess } from './vesselAccess.ts';
+import { commandDeck, courtAccess } from './vesselAccess.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
 import { directoryAnnouncement, inside, landingAnnouncement } from './courtDirectory.ts';
@@ -548,7 +548,7 @@ export class HomeRoute {
       hold,
       this.platform.view,
       shipIcon,
-      landing,
+      commandDeck(run) && (landing ? 'pads' : 'table'),
     );
   }
 

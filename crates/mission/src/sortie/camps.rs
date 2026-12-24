@@ -11,8 +11,8 @@ use crate::tables::Kind;
 use alloc::vec::Vec;
 
 /// How near a soldier brings a camp to life, metres, and how far off it is put away again.
-const WAKES: f64 = 135.;
-const SLEEPS: f64 = 180.;
+const WAKES: f64 = 120.;
+const SLEEPS: f64 = 170.;
 /// A nest hatches with a soldier this near.
 const HATCHES: f64 = 60.;
 /// How wide a nest is, and how high.
@@ -78,8 +78,9 @@ pub(super) struct Camp {
     pub(super) x: f64,
     pub(super) z: f64,
     pub(super) nests: Vec<Nest>,
-    /// How many of its creatures live.
+    /// How many of its creatures live, and how many of those there was no room for when it came to life.
     guards: u32,
+    kept: u32,
     pub(super) awake: bool,
     /// Seconds until a nest hatches.
     hatch: f64,
@@ -89,7 +90,7 @@ pub(super) struct Camp {
 
 impl Camp {
     pub(super) const fn new(size: Size, x: f64, z: f64, guards: u32) -> Self {
-        Self { size, x, z, nests: Vec::new(), guards, awake: false, hatch: 0., cleared: None }
+        Self { size, x, z, nests: Vec::new(), guards, kept: 0, awake: false, hatch: 0., cleared: None }
     }
 
     pub(super) const fn radius(&self) -> f64 {
@@ -140,7 +141,10 @@ impl Sortie {
                 continue;
             }
             self.count(run, id, dt);
-            if far > SLEEPS {
+            // None of it goes from under a soldier's eyes, however far they have come after one.
+            let ours = |foe: &&crate::parts::Enemy| foe.roam.is_some_and(|roam| roam.band == id);
+            let after = |foe: &crate::parts::Enemy| foe.hp > 0. && run.nearest(foe.x, foe.z) < WAKES;
+            if far > SLEEPS && !run.host.iter().filter(ours).any(after) {
                 self.camps[id].awake = false;
                 run.host.retain(|foe| foe.roam.is_none_or(|roam| roam.band != id));
             }
@@ -160,15 +164,18 @@ impl Sortie {
             foe.roam = Some(super::Roam::new(id));
         }
         let champion = heavy && self.level >= 3 && guards == self.rules().guards[3];
-        let guards = guards.min(self.room(run)).max(1);
-        for n in 0..guards {
+        self.camps[id].kept = guards;
+        let mut led = false;
+        for n in 0..guards.min(self.room(run).max(1)) {
             let Some(land) = run.land.as_ref() else { return };
             // Nobody comes to be on top of a squad that landed in their midst.
             let spot = (0..6)
                 .find_map(|_| land.beside(&mut self.random, at, 1.5, radius).filter(|&[x, z]| run.nearest(x, z) > 10.));
             let Some(spot) = spot else { continue };
             self.recruit(run, id, spot, n, 0.);
-            if n == 0 && champion && self.champion(run) {
+            self.camps[id].kept -= 1;
+            if champion && !led && self.champion(run) {
+                led = true;
                 run.promote(run.host.len() - 1, Rank::Miniboss);
             }
         }
@@ -177,10 +184,11 @@ impl Sortie {
     /// What is left of its nests and its guards, and what its nests hatch.
     fn count(&mut self, run: &mut Run, id: usize, dt: f64) {
         let rules = self.rules();
-        let (hunting, full_up) = (self.bands[id].hunts(self.t), self.room(run) == 0);
+        let (hunting, room) = (self.bands[id].hunts(self.t), self.room(run));
         let camp = &mut self.camps[id];
         let ours = |foe: &&crate::parts::Enemy| foe.hp > 0. && foe.roam.is_some_and(|roam| roam.band == id);
-        camp.guards = run.host.iter().filter(ours).filter(|foe| foe.kind != Kind::Nest).count() as u32;
+        let there = run.host.iter().filter(ours).filter(|foe| foe.kind != Kind::Nest).count() as u32;
+        camp.guards = there + camp.kept;
         let mut fell = false;
         for nest in camp.nests.iter_mut().filter(|nest| nest.left > 0.) {
             let there =
@@ -194,8 +202,9 @@ impl Sortie {
             }
         }
         let standing = camp.nests.iter().filter(|nest| nest.left > 0.).count();
-        if camp.cleared.is_none() && standing == 0 && (fell || camp.guards == 0) {
+        if camp.cleared.is_none() && standing == 0 && (fell || there == 0) {
             camp.cleared = Some(self.t);
+            (camp.guards, camp.kept) = (there, 0);
             // What the nests sat on, unless a crate is waiting already.
             if fell && run.leave_crate([camp.x, camp.z]) {
                 run.sound_at("beaconDrop", camp.x, camp.z);
@@ -206,16 +215,19 @@ impl Sortie {
         }
         camp.hatch += dt * standing as f64;
         let full = rules.guards[camp.size as usize] * 3 / 2;
-        if camp.hatch < rules.hatch || camp.guards >= full || full_up {
+        if camp.hatch < rules.hatch || camp.guards >= full || room == 0 {
             return;
         }
         self.camps[id].hatch = 0.;
         let pick = (self.random.draw() * standing as f64) as usize;
         let from = self.camps[id].nests.iter().filter(|nest| nest.left > 0.).nth(pick).map(|nest| [nest.x, nest.z]);
-        let spot = from.and_then(|from| run.land.as_ref()?.beside(&mut self.random, from, 1.4, 2.8));
-        if let Some(spot) = spot {
-            run.enemy_sound("bwHatch", spot[0], spot[1]);
-            self.recruit(run, id, spot, 1, 0.01);
+        let Some([x, z]) = from else { return };
+        run.enemy_sound("bwHatch", x, z);
+        for n in 0..rules.clutch.min(room) {
+            let Some(land) = &run.land else { return };
+            if let Some(spot) = land.beside(&mut self.random, [x, z], 1.4, 3.4) {
+                self.recruit(run, id, spot, n, 0.01);
+            }
         }
     }
 }

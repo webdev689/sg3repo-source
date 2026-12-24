@@ -243,7 +243,14 @@ impl Squad {
                 self.spent[id as usize] = true;
             }
             let helper = helper.map(|id| Helper { id, distance: gap(self, id), holding: true });
-            let event = fall.tick(helper, Treatment::Shared(&mut self.charges));
+            let mut event = fall.tick(helper, Treatment::Shared(&mut self.charges));
+            // Whoever is a tenth quicker about it gets a tick for nothing with every nine.
+            if event.is_none()
+                && fall.ticks() % 10 == 9
+                && helper.is_some_and(|helper| self.quick(run, helper.id, fall.state()))
+            {
+                event = fall.tick(helper, Treatment::Shared(&mut self.charges));
+            }
             if let Some(kept) = self.fall_mut(slot) {
                 *kept = fall;
             }
@@ -254,6 +261,9 @@ impl Squad {
                 // They lift them from where they lie.
                 self.bring(run, id, Some(slot), CLOSES * crate::tick::DT);
             }
+            if let Some(id) = by.filter(|_| matches!(event, Some(Event::Revived | Event::SetDown))) {
+                self.aided(run, id, event == Some(Event::Revived));
+            }
             match event {
                 Some(Event::Revived) => self.raise(run, slot, by),
                 Some(Event::SetDown | Event::Dropped) => self.release(slot),
@@ -261,6 +271,28 @@ impl Squad {
             }
         }
         self.arrive(run);
+    }
+
+    /// Whether one of the squad does this for another in less than the usual time.
+    fn quick(&self, run: &Run, slot: u32, state: State) -> bool {
+        let soldier = if slot == self.me { Some(run.soldier) } else { self.mate(slot).map(|mate| mate.soldier) };
+        soldier.is_some_and(|soldier| match state {
+            State::Revive => soldier.revive_time() < 1.,
+            State::Lift => soldier.lift_time() < 1.,
+            _ => false,
+        })
+    }
+
+    /// One of the squad has seen another through, which a commander's own gun and hands may be the quicker for.
+    fn aided(&mut self, run: &mut Run, slot: u32, revived: bool) {
+        if slot == self.me {
+            return run.aided(revived);
+        }
+        let Some(mate) = self.mates.iter_mut().find(|mate| mate.slot == slot) else { return };
+        if let Some(own) = &mut mate.own {
+            own.firearm.aided(run.t, revived);
+            own.service.aided(mate.soldier, run.t);
+        }
     }
 
     /// Brings one of the squad to where another is, by at most `step` metres.
@@ -373,6 +405,8 @@ impl Run {
         let Some(mate) = squad.mates.iter_mut().find(|mate| mate.slot == slot) else { return };
         let theirs = core::mem::replace(&mut mate.kit, kit);
         swap(&mut self.player, &mut mate.body);
+        swap(&mut self.soldier, &mut mate.soldier);
+        (self.service, self.wind) = (self.service.handed_over(), crate::second_wind::SecondWind::default());
         swap(&mut squad.me, &mut mate.slot);
         swap(&mut squad.fresh, &mut mate.fresh);
         squad.spent[squad.me as usize] = squad.spent[mate.slot as usize];

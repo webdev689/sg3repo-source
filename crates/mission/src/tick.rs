@@ -218,7 +218,7 @@ impl Run {
         let run = run && ground && !me.motion.low;
         let breath = if ground { self.breath(run) } else { 0.0 };
         let most = self.soldier.max_stamina();
-        let laden = self.soldier.laden(if carrying { CARRY } else { crate::squad::LADEN });
+        let laden = self.soldier.carrying(if hauling { crate::squad::LADEN } else { CARRY });
         let interval = self.gun.map_or(f64::NAN, |gun| self.arms(gun).interval);
         let me = &mut self.player;
         me.stam = clamp(me.stam + dt * breath, 0.0, most);

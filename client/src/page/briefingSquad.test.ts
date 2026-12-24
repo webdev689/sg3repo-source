@@ -94,7 +94,7 @@ test('the plan says how many revives a squad shares, and that a soldier alone ha
 test('in a Company each commander fills their own pads, the one with a place left over the most', () => {
   const crew = crewOf(['a', 'd', 'e']),
     told = { name: 'Ana <R>', call: 'Rook', faction: 'Saturnian', seed: 3, points: 0 } as const;
-  const lead = { name: 'Kestrel', ready: true, down: false, squad: [{ ...told, gun: null }] },
+  const lead = { name: 'Kestrel', ready: true, down: false, squad: [{ ...told, gun: null, field: null }] },
     mariner = { name: 'Mariner', ready: false, down: false, squad: [] };
   const company: BriefCompany = {
     ...{

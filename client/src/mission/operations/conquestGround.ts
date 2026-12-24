@@ -23,13 +23,12 @@ export function conquestGround(plan: ConquestPlan, seed: number, asked: XZ | nul
   out.whole(form, seed | 0, arrivals[level]!, level, FACTIONS.indexOf(sides.ours), FACTIONS.indexOf(sides.theirs));
   out.whole(Number(sides.attacks), whose(sides.garrison)).point(drop);
   // They face the post they land by.
-  const by = posts[drop.post]!;
-  out
-    .turn(bearing({ x: by.x - drop.x, z: by.z - drop.z }))
-    .point(exit)
-    .whole(posts.length);
+  const by = posts[drop.post]!,
+    facing = bearing({ x: by.x - drop.x, z: by.z - drop.z });
+  out.turn(facing).point(exit).whole(posts.length);
   for (const post of posts) out.point(post).whole(whose(post.holder));
   out.whole(lane.length);
   for (const at of lane) out.point(at);
-  return { region, parts, conquest: plan, drop, land: ground.land(roundEdge(centre), parts), orders: out.done() };
+  const land = ground.land(roundEdge(centre), parts);
+  return { region, parts, conquest: plan, drop, facing, land, orders: out.done() };
 }

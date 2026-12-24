@@ -1,7 +1,7 @@
 //! What a husk or a skitterling does in a mission with something of its own to break: it makes for that by the
 //! mission's way, breaks the shut gate it meets, and turns on a soldier it sees or is shot by.
 
-use super::{Enemy, Status};
+use super::{Enemy, Status, throng};
 use crate::hold::Hold;
 use crate::maths::{hypot, max, min};
 use crate::operation::Operation;
@@ -61,7 +61,7 @@ impl Run {
             if !foe.dealt && foe.age >= super::CONTACT_CLOSE {
                 foe.dealt = true;
                 if gap < super::reach(bug) {
-                    hold.struck(self, foe.after, super::harm(bug));
+                    hold.struck(self, foe.after, self.blow(foe, bug));
                 }
             }
             if foe.age > super::RECOVER_CLOSE {
@@ -70,13 +70,14 @@ impl Run {
             return;
         }
         let near = if bug { 1.06 } else { 1.45 };
-        if gap < near && foe.cool <= 0. {
+        if gap < near && foe.cool <= 0. && hold.opening(self, foe.after) {
             (foe.status, foe.age, foe.dealt) = (Status::Attack, 0., false);
             self.enemy_sound(if bug { "skitter" } else { "husk" }, foe.x, foe.z);
         } else if gap > near * 0.74 {
             let [x, z] = hold.toward(self, foe.after, foe.x, foe.z);
             let span = max(0.001, hypot(&[x - foe.x, z - foe.z]));
-            let step = min(span, self.pace(foe, bug) * dt) / span;
+            let pace = self.pace(foe, bug) * throng::rush(gap);
+            let step = min(span, pace * dt) / span;
             (foe.x, foe.z) = (foe.x + (x - foe.x) * step, foe.z + (z - foe.z) * step);
             self.apart(index, foe, dt);
             self.keep_clear(index, foe);

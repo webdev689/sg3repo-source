@@ -1,13 +1,13 @@
 //! A mission over open country, by the shape Helldivers 2 gives one: jobs in any order, then the way out, among
 //! enemies who were there first. Every place they guard is in the orders, so the map the squad picks its landing on
-//! shows exactly what stands there. `camps.rs` keeps those places, `bands.rs` everyone who walks, `level.rs` what a
-//! difficulty changes. The three jobs are stand-ins, the owner's to decide.
+//! shows exactly what stands there. `camps.rs` keeps those places, `bands.rs` everyone who walks, `breach.rs` whoever
+//! answers a call, `level.rs` what a difficulty changes. The three jobs are stand-ins, the owner's to decide.
 
 use crate::destruction::field::Kind as Solid;
 use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
 use crate::json::Writer;
 use crate::land::Land;
-use crate::maths::{Random, hypot, max};
+use crate::maths::{Random, hypot, max, mix};
 use crate::operation::{Hands, Outcome, write_moment, write_outcome};
 use crate::parts::Action;
 use crate::run::Run;
@@ -16,11 +16,13 @@ use crate::whole::Reader;
 use alloc::vec::Vec;
 
 pub(crate) mod bands;
+mod breach;
 mod camps;
-mod level;
+pub(crate) mod level;
 
-use bands::{Band, Breach, Call};
+use bands::Band;
 pub(crate) use bands::{Lead, Roam};
+use breach::{Breach, Call};
 use camps::{Camp, Size};
 use level::{LEVELS, Level};
 
@@ -32,10 +34,10 @@ pub(crate) const REVIVES: [u32; 5] = [5, 4, 4, 3, 3];
 /// Seconds a machine runs, and how near a soldier must stay for it to, metres.
 const RUNS: f64 = 60.;
 const BESIDE: f64 = 25.;
-/// When a pack comes for whoever started one, seconds after.
-const RAIDS: [f64; 4] = [3., 20., 36., 50.];
-/// Seconds between two packs once the way out is called.
-const PRESS_GAP: f64 = 13.;
+/// Seconds from one pack to the next that comes for whoever started one.
+const RAID_GAP: f64 = 9.;
+/// The same once the way out is called: at first, and by the time it is there.
+const PRESS_GAPS: [f64; 2] = [10., 5.];
 /// Half a machine's width, and how high it stands.
 const CORE: f64 = 1.6;
 const CORE_HIGH: f64 = 3.2;
@@ -101,6 +103,14 @@ impl Use {
             Self::Call | Self::Open(_) => 1.,
             Self::Lift(_) => 0.6,
             Self::Put => 0.3,
+        }
+    }
+    /// How fast this soldier goes about it.
+    fn speed(self, soldier: crate::soldier::Soldier) -> f64 {
+        match self {
+            Self::Start(_) | Self::Load(_) | Self::Call => 1. / soldier.repair_time(),
+            Self::Open(_) => soldier.search_speed(),
+            Self::Lift(_) | Self::Put => 1.,
         }
     }
     const fn name(self) -> &'static str {
@@ -292,7 +302,8 @@ impl Sortie {
             Use::Start(id) => {
                 self.jobs[id].state = State::Running;
                 run.cue("signal");
-                self.raids.extend(RAIDS.map(|at| self.t + at));
+                let packs = (RUNS / RAID_GAP) as u32;
+                self.raids.extend((0..packs).map(|n| self.t + 2. + f64::from(n) * RAID_GAP));
             }
             Use::Lift(id) => {
                 self.carrying[run.seat] = Some(id);
@@ -310,9 +321,12 @@ impl Sortie {
             Use::Call => {
                 self.exit.call();
                 run.cue("signal");
-                // More come for as long as it takes.
-                let packs = (self.exit.wait() / PRESS_GAP) as u32;
-                self.raids.extend((0..packs).map(|n| self.t + 6. + f64::from(n) * PRESS_GAP));
+                // More come for as long as it takes, and faster all the while.
+                let (whole, mut at) = (self.exit.wait(), 3.);
+                while at < whole {
+                    self.raids.push(self.t + at);
+                    at += mix(PRESS_GAPS[0], PRESS_GAPS[1], at / whole);
+                }
             }
         }
     }
@@ -332,7 +346,9 @@ impl Sortie {
             self.put_down(run);
         }
         let mut hands = self.hands[run.seat];
-        if let Some(what) = hands.work(held, || self.offers(run).map(|what| (what, what.seconds())), dt) {
+        let offered = held.then(|| self.offers(run)).flatten();
+        let dt = dt * offered.map_or(1., |what| what.speed(run.soldier));
+        if let Some(what) = hands.work(held, || offered.map(|what| (what, what.seconds())), dt) {
             self.act(run, what);
         }
         self.hands[run.seat] = hands;

@@ -102,7 +102,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   pad opens the briefing: the mission, five difficulties, a map with every guarded place on it to land by, and the
   squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
   Last Stand the player goes on as one of them. A Company of up to four briefs, readies and goes down to one mission
-  together ([[The Shared Mission]]). `npm run survey` opens the land alone.
+  together ([[The Shared Mission]]). The enemy is a horde
+  ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]), everyone's vessel hangs in the sky
+  ([[Everyone's Vessel Shows in the Sky Over a Mission]]), and each soldier has their own traits, drills, limbs and
+  weapon perks down there ([[Starfarers in the Field]]). `npm run survey` opens the land alone.
 
 ## Next
 
@@ -113,6 +116,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **What missions pay** ([[Missions Pay as Helldivers 2's Do]]), once missions are in the game: Credits by difficulty,
   Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change. It must write who went
   and what became of them as `sorties` ([[The Crew Between Missions]]), so their guns learn and the crew is debriefed.
+  Before that, the room must hold each soldier it is told of to the crew the accounts keep ([[The Shared Mission]]).
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
   and chose airstrikes next, starting with the Artillery Strike
@@ -143,10 +147,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   plays, and whether the boss's roar, slam and steps should be several recordings too.
 - **The owner edits the game's text on the text board** ([[Using the Text Board]]), a private page on claude.ai, and
   asks Claude to put the edits in the game. Republish the page before each pass, as the game's words move.
-- **Traits, drills, bionics and weapon perks work in the rules** ([[Starfarers in the Field]]), but for the few there
-  that wait for a revive, a container or an enemy that hears, and the intro's recruit has their traits' effects. The
-  room has yet to hand a run the hired Starfarer and their rolled gun, as missions do ([[Operations]],
-  [[Training, Injuries and Bionics Are Wired In, and Every Trait and Perk Works]]).
+- **A weapon's bought upgrades do nothing on a mission yet**, and a squadmate nobody plays has no stamina, so the
+  traits about it do nothing for them ([[Starfarers in the Field]]).
 - **The room records the pledge.** The accounts keep each online commander's crew, gear and purchases ([[Accounts]]),
   and the counters recruit and sell online, where a bought outfit opens the next time the player joins. The Tailor sells
   no headwear yet ([[Headwear Is N-A Until Some Is Purchased]]). Until the room pairs helpers with casualties,
@@ -164,8 +166,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Soldiers Go Down by the Vessel's Transmat Pads]]). Readying, landing and the enemies follow Helldivers 2
   ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],
   [[Drop Points and Enemy Spawns Follow Helldivers 2]]), where Claude's calls stand until the owner changes them. Still
-  the owner's: the jobs, who holds which planet, what a mission lets a soldier keep, the names, and what a mission on a
-  gas giant is ([[Operations' Names and Mission Types]]).
+  the owner's: the jobs, who holds which planet, the names, and what a mission on a gas giant is
+  ([[Operations' Names and Mission Types]]).
 - **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]): the planets' weather has no sound
   yet, and a squadmate's words no voice.
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
@@ -259,8 +261,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]). Its Q24, how much faster mastery makes a
   replacement, is answered ([[Commander Mastery and Levels Grow With Each Mission]]).
-- **Cloudflare's paid plan**, before many play: the free one pays for about 9 hours of play a day in all
-  ([[The Server]]).
 - The codex's "Climb the rail" once only the west breaker is left: its wording.
 - In Discord: removing the No Shores bot; adding the accounts' own address with `/v1/discord/callback` to the Stargrim
   app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off

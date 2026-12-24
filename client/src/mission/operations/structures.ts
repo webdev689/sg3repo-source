@@ -3,9 +3,10 @@
 import { withFieldSeed } from '../field/kit.ts';
 import type { G, Point } from '../render/g.ts';
 import { FLOATS, box, rod } from '../render/geometry.ts';
+import { burrow, crown, gateposts, gridLink } from './districts.ts';
 import { worn } from './ecology.ts';
 import { escorts } from './escorts.ts';
-import { gridOf, step } from './land.ts';
+import { distance, gridOf, step } from './land.ts';
 import { outcrops } from './outcrops.ts';
 import type { Region } from './regions.ts';
 import { drawLandmark } from './settlements.ts';
@@ -130,6 +131,31 @@ function outer(stands: readonly Stand[]): Stand[] {
   return kept;
 }
 
+/** The rock over a tunnel, from its lining out to where the hillside takes it in: a strip at a time, each as high as
+ *  the rock is there. The lining's own arch is over anybody's head. */
+function rockOver(region: Region, stands: Stands) {
+  const { tunnel } = region,
+    { wall, brow, foot, root } = burrow,
+    strips = 5,
+    wide = (foot - wall) / strips;
+  for (let i = 1; i < tunnel.length; i++) {
+    const [a, b] = [tunnel[i - 1]!, tunnel[i]!],
+      long = distance(a, b),
+      [ux, uz] = [(b.x - a.x) / long, (b.z - a.z) / long],
+      road = (a.y + b.y) / 2,
+      top = (crown(tunnel, i - 1) + crown(tunnel, i)) / 2;
+    for (const side of [-1, 1])
+      for (let n = 0; n < strips; n++) {
+        const out = wall + (n + 0.5) * wide,
+          [x, z] = [(a.x + b.x) / 2 + side * out * uz, (a.z + b.z) / 2 - side * out * ux],
+          high = road + root + ((foot - out) / (foot - brow)) * (top - root),
+          low = region.height(x, z) - 1;
+        // A little longer than the stretch, as the outside of a bend is.
+        stands.add({ x, y: (high + low) / 2, z, w: long * 1.3, h: high - low, d: wide, yaw: Math.atan2(-uz, ux) });
+      }
+  }
+}
+
 /** What stands at the region's open places and on its open ground, by what it belongs to. */
 export function structures(region: Region): { of: string; stands: Stand[] }[] {
   const { terrain } = region.province,
@@ -152,6 +178,11 @@ export function structures(region: Region): { of: string; stands: Stand[] }[] {
       }
     });
   }
+  drawn('gatepost', (g) => {
+    for (const h of region.landmarks) if (h.kind !== 'platform' && !h.city) gateposts(g, region, h);
+  });
+  drawn('mast', (g) => gridLink(g, region));
+  if (region.tunnel.length) drawn('tunnel', (_, stands) => rockOver(region, stands));
   region.sites.forEach((s) =>
     drawn('site' + s.id, (g) => {
       drawYard(g, s, region.seed + s.id, terrain);

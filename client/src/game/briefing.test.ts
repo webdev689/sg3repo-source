@@ -48,7 +48,15 @@ class Room {
   holds = () => undefined;
   leave = () => void this.left++;
 }
-const soldier = { name: 'Bram Li', call: 'Slip', faction: 'Dorset', seed: 4, points: 0, gun: null } as const;
+const soldier = {
+  name: 'Bram Li',
+  call: 'Slip',
+  faction: 'Dorset',
+  seed: 4,
+  points: 0,
+  gun: null,
+  field: null,
+} as const;
 const mate = (player: number, more: Partial<Mustered> = {}): Mustered => ({
   ...{ player, account: null, name: `Pilot ${player}`, pledge: null, ready: false, down: false, squad: [soldier] },
   ...more,
@@ -225,6 +233,23 @@ test('the rest of a Company see the mission as it is chosen, and are ready only 
   assert.ok('company' in told && told.company!.changed && !told.company!.ready);
   assert.equal(room.told.at(-1)!.ready, false);
   assert.equal((await map()).map.level, 4);
+});
+
+test('a guest whose Company ends is not left with the landing its leader set', () => {
+  for (const [player, stays] of [
+    [2, false],
+    [1, true],
+  ] as const) {
+    const room = new Room();
+    const { shell, briefing, ask, pads } = pad(room);
+    briefing.open(shell, stays ? site : undefined);
+    room.rally = rallyOf(player, [mate(1), mate(2)]);
+    ask();
+    [pads.room, pads.leader] = [null, null];
+    ask();
+    ask();
+    assert.equal(briefing.active, stays, `commander ${player}`);
+  }
 });
 
 test('a Company goes down as its room begins the mission, on the ground of it, and one who left may go back', () => {

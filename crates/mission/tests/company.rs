@@ -8,6 +8,7 @@ use mission::armory::Loadout;
 use mission::json::{Value, parse};
 use mission::maths::hypot;
 use mission::operation::Operation;
+use mission::soldier::Soldier;
 use mission::squad::{Commander, Kits, Manifest, SEATS};
 use mission::supplies::Supplies;
 use mission::tables::{Gun, Kind, Step};
@@ -27,6 +28,10 @@ struct Party {
 
 impl Party {
     fn new(seats: usize, mates: &[usize]) -> Self {
+        Self::of(seats, mates, Vec::new())
+    }
+
+    fn of(seats: usize, mates: &[usize], soldiers: Vec<Soldier>) -> Self {
         let mut land = land(&[]);
         let operation = Operation::read(&orders(1), &mut land).expect("a sortie");
         let commanders = GUNS[..seats].iter().map(|&gun| Commander {
@@ -35,7 +40,7 @@ impl Party {
             kit: None,
         });
         let mates = mates.iter().copied().zip(kits(mates.len())).collect();
-        let manifest = Manifest { commanders: commanders.collect(), mates, supplies: Supplies::default() };
+        let manifest = Manifest { commanders: commanders.collect(), mates, soldiers, supplies: Supplies::default() };
         let run = Run::company(land, operation, &manifest, SEED).expect("a Company");
         let mut party = Self { run, seats, here: [true; SEATS], heard: Default::default() };
         party.tick(&[]);
@@ -156,13 +161,9 @@ fn a_company_is_four_soldiers_at_most_and_every_squadmate_is_somebodys() {
         let commander = Commander { profile: file("Kestrel", Some(Gun::Crimson)), options: PLAIN, kit: None };
         let kit = Loadout::new(Gun::Dorset, 0, 0).expect("a gun");
         let mates = mates.iter().map(|&owner| (owner, kit)).collect();
-        Run::company(
-            land,
-            operation,
-            &Manifest { commanders: vec![commander; seats], mates, supplies: Supplies::default() },
-            SEED,
-        )
-        .is_some()
+        let supplies = Supplies::default();
+        let manifest = Manifest { commanders: vec![commander; seats], mates, soldiers: Vec::new(), supplies };
+        Run::company(land, operation, &manifest, SEED).is_some()
     };
     assert!(run(1, &[]) && run(1, &[0, 0, 0]) && run(2, &[0, 1]) && run(4, &[]));
     assert!(!run(0, &[]) && !run(0, &[0]) && !run(5, &[]) && !run(4, &[0]) && !run(2, &[0, 1, 1]) && !run(2, &[2]));
@@ -176,7 +177,7 @@ fn a_company_of_one_plays_as_that_commander_would_alone() {
     let mut field = land(&[]);
     let operation = Operation::read(&orders(1), &mut field).expect("a sortie");
     alone.deploy(field, operation);
-    alone.muster(&Kits { me: None, mates: kits(2) });
+    alone.muster(&Kits { mates: kits(2), ..Default::default() });
     alone.tick(&Input { held: IDLE, look: None, acts: Vec::new() });
     for run in [&mut company, &mut alone] {
         for n in 0..6 {
@@ -248,6 +249,25 @@ fn each_moves_and_looks_with_their_own_hands_and_the_others_see_them_do_it() {
     for seat in 0..3 {
         assert_eq!(one.view(seat), other.view(seat));
     }
+}
+
+#[test]
+fn each_goes_down_as_their_own_soldier_and_stays_them_whoever_acts() {
+    let who = |conditioning: &str| {
+        let marks = format!(r#""handling":"","skill":"","habit":"","conditioning":"{conditioning}""#);
+        let raw = parse(&format!(r#"{{{marks},"drills":[],"bionics":["left arm"],"effects":[]}}"#)).expect("JSON");
+        Soldier::read(&raw).expect("a soldier")
+    };
+    let mut party = Party::of(2, &[1], vec![Soldier::default(), who("C1"), who("C2")]);
+    party.ticks(1., &[(0, WALK), (1, WALK)]);
+    let told = |party: &mut Party, seat| {
+        let own = party.view(seat).get("soldier").expect("a soldier").clone();
+        (number(&own, "maxHp"), number(&own, "maxStamina"), own.get("bionicArm").cloned())
+    };
+    assert_eq!(told(&mut party, 0), (100., 100., Some(Value::Bool(false))));
+    assert_eq!(told(&mut party, 1), (110., 95., Some(Value::Bool(true))));
+    let most = |party: &mut Party, seat, pad| number(party.other(seat, pad).get("p").expect("a body"), "most");
+    assert_eq!([most(&mut party, 0, 1), most(&mut party, 1, 0), most(&mut party, 0, 2)], [110., 100., 95.]);
 }
 
 #[test]
@@ -496,4 +516,40 @@ fn what_their_planets_send_is_every_commanders() {
     assert_eq!(kit(&sent(r#""spore","ocean","cinder","storm""#)), plain.map(|each| each + 1));
     assert_eq!(kit(&sent(r#""frost","desert","crystal""#)), plain, "these change waits and the map");
     assert!(Manifest::read(words(r#""gas""#).as_bytes()).is_none(), "nobody lands on a gas giant");
+}
+
+#[test]
+fn a_carrier_who_goes_down_lets_go_of_the_cell_and_another_carries_it_on() {
+    let mut party = Party::new(2, &[]);
+    let cell = [LANDING[0] + 2., LANDING[1]];
+    let carry = |party: &mut Party, seat: usize| {
+        let view = party.view(seat);
+        let Some(Value::Array(jobs)) = view.get("sortie").expect("a mission").get("jobs").cloned() else { panic!() };
+        jobs.into_iter().next().expect("the cell")
+    };
+    let holds = |party: &mut Party, seat: usize| carry(party, seat).get("held") == Some(&Value::Bool(true));
+    party.put(0, [LANDING[0] + 30., LANDING[1]]);
+    party.put(1, cell);
+    assert!(party.until(3., &[(1, USE)], |party| holds(party, 1)));
+    party.fell(1);
+    let job = carry(&mut party, 0);
+    assert!(!holds(&mut party, 1) && !job.get("by").is_some_and(|by| by.number().is_some()));
+    // It lies by the body, and in reach of whoever stands a little off from that.
+    let at = job.get("cell").map(|cell| [number(cell, "x"), number(cell, "z")]).expect("a place");
+    assert!(gap(at, party.at(1)) < 0.1);
+    party.put(0, [at[0], at[1] + 2.6]);
+    assert!(party.until(3., &[(0, USE)], |party| holds(party, 0)), "nobody could lift it");
+}
+
+#[test]
+fn a_commander_back_after_everyone_had_gone_is_helped_like_any_other() {
+    let mut party = Party::new(2, &[]);
+    party.here = [false, true, false, false];
+    party.ticks(1., &[]);
+    party.here = [false; SEATS];
+    party.ticks(1., &[]);
+    party.here = [true, false, false, false];
+    party.ticks(1., &[]);
+    party.fell(0);
+    assert!(party.until(20., &[], |party| !down(&party.squad(0))), "the soldier of the one who is away left them");
 }

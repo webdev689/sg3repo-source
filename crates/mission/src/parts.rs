@@ -232,6 +232,8 @@ pub struct Enemy {
     /// Whose army it is of and what it does there, in a mission with two.
     pub(crate) march: Option<crate::conquest::March>,
     pub(crate) lost: f64,
+    /// Its way over a mission's own ground, until it looks again.
+    pub(crate) course: crate::foes::throng::Course,
     pub mask: u32,
     pub parts: [f64; 3],
     pub round: u32,

@@ -61,6 +61,7 @@ impl Run {
             }
             own.trade(self);
             swap(&mut self.player, &mut mate.body);
+            swap(&mut self.soldier, &mut mate.soldier);
             swap(&mut squad.me, &mut mate.slot);
             swap(&mut squad.down, &mut mate.fall);
             swap(&mut squad.fresh, &mut mate.fresh);

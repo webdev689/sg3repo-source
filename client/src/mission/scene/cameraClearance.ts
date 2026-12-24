@@ -360,6 +360,13 @@ export function deckClearance(eye: Position, desired: Position, blocks: ReturnTy
   return s.limit;
 }
 
+/** `at` as something that stands there turned by `yaw` has it. */
+function about({ x, z, yaw }: Field['solids'][number], at: Position) {
+  const cos = Math.cos(yaw),
+    sin = Math.sin(yaw);
+  return { x: (at.x - x) * cos - (at.z - z) * sin, y: at.y, z: (at.x - x) * sin + (at.z - z) * cos };
+}
+
 /** The same on a mission's own ground, among whatever stands within a boom's length of `around`. */
 export function groundClearance(field: Field, around: Position): typeof cameraClearance {
   const near = field.solids.filter(
@@ -367,15 +374,9 @@ export function groundClearance(field: Field, around: Position): typeof cameraCl
   );
   return (_run, eye, desired) => {
     let clear = 1;
-    for (const { x, y, z, w, h, d, yaw } of near) {
-      const cos = Math.cos(yaw),
-        sin = Math.sin(yaw);
-      const local = (at: Position) => ({
-        x: (at.x - x) * cos - (at.z - z) * sin,
-        y: at.y,
-        z: (at.x - x) * sin + (at.z - z) * cos,
-      });
-      const s = new Sweep(local(eye), local(desired), radius);
+    for (const part of near) {
+      const { y, w, h, d } = part;
+      const s = new Sweep(about(part, eye), about(part, desired), radius);
       s.box(-w / 2, w / 2, -d / 2, d / 2, y + h / 2, y - h / 2);
       clear = min(clear, s.limit);
     }
@@ -387,6 +388,33 @@ export function groundClearance(field: Field, around: Position): typeof cameraCl
     }
     return clear;
   };
+}
+
+/** How far off a mission's ground is looked over for what hides the sky, metres, and in how many steps. */
+const horizon = 700;
+const strides = 90;
+/** Whether nothing on a mission's ground hides the sky the way `way` points from `eye`. */
+export function skyClear(field: Field, eye: Position, [x, y, z]: readonly [number, number, number]) {
+  const far = horizon / hypot(x, y, z);
+  const there = { x: eye.x + x * far, y: eye.y + y * far, z: eye.z + z * far };
+  for (let i = 1; i <= strides; i++) {
+    // Finer near the eye, where a rise hides more.
+    const t = (i / strides) ** 2;
+    if (mix(eye.y, there.y, t) < field.height(mix(eye.x, there.x, t), mix(eye.z, there.z, t))) return false;
+  }
+  const [ax, az] = [there.x - eye.x, there.z - eye.z],
+    flat = hypot(ax, az) || 1;
+  return !field.solids.some((part, index) => {
+    // Only what stands across the line of sight, and high enough to reach it.
+    const [px, pz] = [part.x - eye.x, part.z - eye.z],
+      wide = hypot(part.w, part.d) / 2,
+      along = (px * ax + pz * az) / flat;
+    if (along < -wide || Math.abs(px * az - pz * ax) / flat > wide || !field.stands(index)) return false;
+    if (eye.y + ((along - wide) / flat) * (there.y - eye.y) > part.y + part.h / 2) return false;
+    const s = new Sweep(about(part, eye), about(part, there), 0);
+    s.box(-part.w / 2, part.w / 2, -part.d / 2, part.d / 2, part.y + part.h / 2, part.y - part.h / 2);
+    return s.limit < 1;
+  });
 }
 
 /** Maximum safe fraction of the complete eye-to-lens segment, including shoulder offset. */

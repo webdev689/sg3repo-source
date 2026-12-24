@@ -30,6 +30,7 @@ import type { Choice } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
+import type { MissionFile } from '../rules/mission.ts';
 import { companyOf, soldiersOf } from './briefingCompany.ts';
 import { drill, type Deployment } from './deployment.ts';
 import { frontTitle, holderColor, holderName, sideOf, timeLeft } from './frontWords.ts';
@@ -37,7 +38,6 @@ import type { ConsoleView } from './galaxyRoute.ts';
 import type { Kit } from './menuState.ts';
 import type { MissionRoute } from './missionRoute.ts';
 import { together } from './sharedPlay.ts';
-import type { MissionFile } from '../rules/mission.ts';
 import type { Shell } from './shell.ts';
 
 type Site = NonNullable<ConsoleView['landing']>;
@@ -52,7 +52,7 @@ export interface Pads {
   readonly leader: string | null;
 }
 /** Puts the squad down on a mission, with what a mission is played with and the player's file. */
-export type Begin = (route: Pick<MissionRoute, 'begin' | 'play'>, file: unknown) => Deployment;
+export type Begin = (route: Pick<MissionRoute, 'begin' | 'play'>, file: MissionFile | null) => Deployment;
 
 /** How far round a walled place its map shows, metres past the mission's edge. */
 const rim = 14;
@@ -68,11 +68,10 @@ function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped,
       ...{ middle: centre, reach: edge, gates: [], posts: [], exit, arrival: arrivals[level]! },
       camps: camps.map(({ x, z, size }) => ({ x, z, size, reach: campRadius[size] })),
       jobs: jobs.map((job) => {
-        const { task, name, x, z } = job;
-        if (task === 'carry') return { task, name, x, z, to: job.to };
-        if (task === 'machine') return { task, name, x, z };
-        const { nests, size } = camps[job.camp]!;
-        return { task, name, x, z, nests: nests.length, size };
+        if (job.task !== 'nest') return job;
+        const { nests, size } = camps[job.camp]!,
+          { task, x, z } = job;
+        return { task, x, z, nests: nests.length, size };
       }),
     },
     chart,
@@ -237,7 +236,7 @@ export class Briefing {
         [this.named, this.heard, this.ready, told] = [undefined, undefined, false, true];
       } else if (asked.action === 'aim') aim = asked;
       else if (asked.action === 'drop' && made && made.kind !== 'hold' && this.leads) {
-        this.chosen = { x: asked.x, z: asked.z };
+        [this.chosen, aim] = [{ x: asked.x, z: asked.z }, undefined];
         this.say({ drop: (this.drop = landsAt(made, this.chosen)) });
         told = true;
       } else if (asked.action === 'stand') {
@@ -366,9 +365,9 @@ export class Briefing {
     squad.bound(start!);
     this.squad = null;
     this.leave();
-    this.down(siteAt(planned.at), (route) =>
+    this.down(siteAt(planned.at), (route, file) =>
       route.play(
-        (_rules, shared) => together(squad, shared!, start!, seat!),
+        (_rules, shared) => together(squad, shared!, start!, seat!, file),
         groundFor(made ?? survey(planned), planned.drop),
       ),
     );
@@ -377,9 +376,10 @@ export class Briefing {
 
   /** The player has joined a Company or left theirs: the pads are others. */
   private moved(shell: Shell): boolean {
-    const { site } = this;
+    const { site, led } = this;
     this.leave();
-    if (!site && this.pads().leader === null) return this.gone(shell);
+    // A site their leader set is not one their own vessel is at.
+    if (this.pads().leader === null && (!site || led === false)) return this.gone(shell);
     this.open(shell, site);
     return true;
   }

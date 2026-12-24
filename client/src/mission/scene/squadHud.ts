@@ -153,7 +153,13 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
     }
     const helped = fall?.state === 'revive';
     box(at.left + 80, y + 5, 72, 4, '#3a2a2c');
-    box(at.left + 80, y + 5, 72 * clamp(helped ? fall.age / reviveSeconds : p.hp / 100), 4, helped ? C.teal : C.blood);
+    box(
+      at.left + 80,
+      y + 5,
+      72 * clamp(helped ? fall.age / reviveSeconds : p.hp / p.most),
+      4,
+      helped ? C.teal : C.blood,
+    );
     text(state(run, mate), at.left + wide - 5, y + 4, fall ? C.warn : C.cloud, 1, 1);
   });
   // The revives are everyone's together, so they stand beside the tab and by nobody's name.
@@ -283,7 +289,7 @@ export function drawSuccessors(signal: Signal, run: Run, mode: InputMode) {
     // Another commander's own soldier is theirs to choose first.
     text(held ? `Free in ${Math.ceil(held)} s` : armory.weapon.slice(0, 18), x, mid + 2, held ? C.warn : C.blue);
     box(left + width - 77, mid - 2, 70, 4, '#3a2a2c');
-    box(left + width - 77, mid - 2, 70 * clamp(p.hp / 100), 4, C.blood);
+    box(left + width - 77, mid - 2, 70 * clamp(p.hp / p.most), 4, C.blood);
   });
   ctx.restore();
 }

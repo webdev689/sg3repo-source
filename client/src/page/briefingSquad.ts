@@ -68,7 +68,7 @@ export function goersOf({ on }: Pads, { crew }: Muster, own?: ArmoryChoice): Goe
     if (!one || !one.gun) return [];
     const { gun, person } = one;
     const same = !spot && own?.foundry === gun.foundry && own.variant === gun.variant;
-    return [{ record: person, gun: same ? own : gun }];
+    return [{ record: person, gun: same ? { ...gun, sight: own.sight } : gun }];
   });
 }
 
@@ -81,6 +81,7 @@ export function squadWords(
 ): [can: boolean, said: string] {
   if (muster === undefined) return [false, 'Checking the crew.'];
   if (!muster && !others) return [true, 'Recruit soldiers in Sol Court to fill the pads.'];
+  if (muster?.crew.every(({ unfit }) => unfit)) return [false, 'Nobody in your crew can go now.'];
   if (muster && !pads.on[0]) return [false, `Put a soldier on pad ${first}. That one is you.`];
   const many = (muster ? pads.on.filter(Boolean).length : 1) + others;
   return [true, many > 1 ? `${many} soldiers go down.` : 'You go down alone.'];

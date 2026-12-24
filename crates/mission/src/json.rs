@@ -374,6 +374,10 @@ impl<'sink> Writer<'sink> {
     /// A string as `JSON.stringify` escapes it: quotes, backslashes and control characters.
     fn quoted(&mut self, text: &str) {
         self.sink.raw("\"");
+        if text.bytes().all(|byte| byte >= 0x20 && byte != b'"' && byte != b'\\') {
+            self.sink.raw(text);
+            return self.sink.raw("\"");
+        }
         let mut run = 0;
         for (at, ch) in text.char_indices() {
             let escape = match ch {

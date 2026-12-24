@@ -15,6 +15,8 @@ const wade = 0.5;
 
 /** What a mission is played on, and what the rules are given of it. */
 export interface MissionGround {
+  /** The way the squad faces as it lands. */
+  readonly facing: number;
   readonly region: Region;
   /** The solids, in the order the rules number them. */
   readonly parts: readonly FieldPart[];

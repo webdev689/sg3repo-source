@@ -18,6 +18,16 @@ const LONGEST: f64 = 7.75;
 const ENTRY: f64 = 161.;
 const EXIT: f64 = 127.;
 
+/// Whether another has the soldier this one is after in its sights. Over a mission's own ground a crowd's Flickers
+/// fire on one soldier in turn, and the next only once the last is done.
+fn aimed_at(run: &Run, foe: &Enemy) -> bool {
+    let fires = |hunt: &Flicker| matches!(hunt.phase, Phase::Charge | Phase::Fire | Phase::Recover);
+    run.land.is_some()
+        && run.host.iter().any(|peer| {
+            peer.hp > 0. && peer.id != foe.id && peer.prey == foe.prey && peer.flicker.as_ref().is_some_and(fires)
+        })
+}
+
 impl Flicker {
     fn open(&self, run: &Run, foe: &Enemy, to: Point, shift: bool) -> bool {
         let [x, y, z] = to;
@@ -149,7 +159,7 @@ impl Flicker {
             }
             self.cooldown = 16;
         }
-        if visible && in_range && self.ready == 0 {
+        if visible && in_range && self.ready == 0 && !aimed_at(run, foe) {
             self.charge(run, from, me);
         } else if (visible && in_range && !close || !self.walk(run, foe, dt, close && visible))
             && self.phase != Phase::Idle

@@ -62,7 +62,16 @@ interface Point {
 export type SortieJob = Point & { readonly state: 'open' | 'running' | 'done' } & (
     | { readonly task: 'machine'; readonly left: number; readonly span: number; readonly beside: number }
     | { readonly task: 'nest'; readonly camp: number }
-    | { readonly task: 'carry'; readonly to: Point; readonly cell: Point; readonly held: boolean }
+    | {
+        readonly task: 'carry';
+        readonly to: Point;
+        /** Where it was last on the ground. */
+        readonly cell: Point;
+        /** Whether the player has it. */
+        readonly held: boolean;
+        /** The pad of the other commander's soldier who has it. */
+        readonly by?: number;
+      }
   );
 /** A place the enemy holds: a post is only guards, and a camp has nests. */
 export interface SortieCamp extends Point {
@@ -88,8 +97,14 @@ export interface SortieState {
   readonly hunted: boolean;
   /** The one that calls for more, by its place in `host`'s ids, and the seconds until it is heard. */
   readonly call: { readonly id: number; readonly left: number; readonly span: number } | null;
-  /** Where those it called come up. */
-  readonly breach: (Point & { readonly left: number; readonly span: number }) | null;
+  /** The ground open under those it called: the seconds until it is, below nought those since, how many are still down
+   *  there, and every place they come up. */
+  readonly breach: {
+    readonly left: number;
+    readonly span: number;
+    readonly below: number;
+    readonly mouths: readonly Point[];
+  } | null;
   readonly use: {
     readonly does: 'start' | 'lift' | 'load' | 'put' | 'open' | 'call';
     readonly held: number;

@@ -144,8 +144,7 @@ impl Conquest {
             }
             self.friends[index] = foe;
         }
-        let t = run.t;
-        self.friends.retain(|foe| foe.hp > 0. || foe.down_at.is_none_or(|at| t - at < crate::operation::LIES));
+        crate::operation::bury(&mut self.friends);
         let now = self.t;
         let gone = |foe: &Enemy| foe.hp > 0. && foe.march.and_then(|march| march.leaves).is_some_and(|at| at <= now);
         while let Some(index) = run.host.iter().position(gone) {

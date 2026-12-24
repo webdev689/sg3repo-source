@@ -10,6 +10,7 @@ import type { MissionGround } from '../../client/src/mission/operations/missionG
 import { SquadLink } from '../../client/src/net/squadLink.ts';
 import { companyFrom, type SharedMission } from '../../client/src/rules/company.ts';
 import type { MissionInput } from '../../client/src/rules/mission.ts';
+import { fileOf } from '../../client/src/game/shellForTests.ts';
 import { openMissionDoor } from '../../server/rooms/mission.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
@@ -23,7 +24,7 @@ const flight: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, drop: 
 const land = makeGround({ ...flight, day: 20_000, won: 0, cause: null })!;
 const soldier = (name: string): Soldier => ({
   ...{ name, call: 'Lark', faction: 'Jovian', seed: 7, points: 3 },
-  gun: { foundry: 'Jovian', variant: 2, sight: 0 },
+  ...{ gun: { foundry: 'Jovian', variant: 2, sight: 0 }, field: null },
 });
 
 interface Page {
@@ -168,7 +169,7 @@ test('a room with nothing to say is heard all the same, at the pads and before a
 });
 
 test('a page with another ground is given the room’s and plays on that', async () => {
-  const other = makeGround({ ...flight, at: 'juniper/fallow-line', day: 20_000, won: 0, cause: null })!;
+  const other = makeGround({ ...flight, at: 'juniper/white-birch', day: 20_000, won: 0, cause: null })!;
   const { ada, ben, pass } = await together(other);
   await pass(1);
   assert.equal(ben.net.joins, 1);
@@ -197,12 +198,26 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
   const start = ben.link.rally!.start!;
   for (const { link } of [ada, ben]) link.bound(link.rally!.start!);
   await pass(0.5);
-  const play = shared(ben.link, ben.rules, start, 1);
+  const balance = { credits: 5000, alloy: 3, shards: 1, plate: [], medkit: [0, 0, 0, 0, 0] },
+    intro = { seed: 7, vessel: 'Lark', livery: 12, rack: 0, commander: true };
+  const file = fileOf({ alias: 'Quill', pledge: 'Jovian', intro, haul: { bank: balance, field: balance } });
+  const play = shared(ben.link, ben.rules, start, 1, file);
   assert.deepEqual(play.company, { seat: 1, names: ['Harrow', 'Quill'], owners: [0, 1] });
   ada.link.lands(ada.rules, land);
   assert.equal(play.land(land as MissionGround, { assist: false, story: false, steady: false }), 4242);
   ben.play = play;
   await pass(1);
+  const { profile } = play.state();
+  assert.deepEqual(
+    [profile.alias, profile.pledge, profile.intro, profile.haul?.bank],
+    ['Quill', 'Jovian', intro, balance],
+  );
+  assert.deepEqual(
+    profile.haul?.field.medkit,
+    [3, 0, 0, 0, 0],
+    'the Medpatches they were issued, and not those in the file',
+  );
+  assert.equal(profile.armory?.foundry, 'Jovian');
   const stands = () => play.state().p.z;
   play.tick({ acts: ['pause'] });
   const [from, since] = [stands(), play.state().t];
@@ -223,7 +238,7 @@ test('a mission nobody else is on waits while its player pauses, and goes on whe
   const start = ada.link.rally!.start!;
   ada.link.bound(start);
   await pass(0.5);
-  const play = shared(ada.link, ada.rules, start, 0);
+  const play = shared(ada.link, ada.rules, start, 0, null);
   play.land(land as MissionGround, { assist: false, story: false, steady: false });
   ada.play = play;
   await pass(2);

@@ -343,7 +343,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       ctx.fill();
     } else rect(left - 3, 295, 6, 6, key === 'SEAL' || key === 'CONDUIT' ? red : ice);
     text(key, left + 9, 301.5, 9.4, muted);
-    left += key.length * 5.65 + (field?.chart ? 58 : legend.length > 3 ? 45 : 67);
+    left += key.length * 5.65 + (legend.length > 3 ? 45 : field?.chart ? 58 : 67);
   }
   ctx.restore();
 }

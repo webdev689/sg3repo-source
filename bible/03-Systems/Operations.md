@@ -158,8 +158,8 @@ Both are one `Operation` (`crates/mission/src/operation.rs`) on the shared rules
 never comes to. The ground and the orders reach the rules as whole numbers, so the page and a room would stand on the
 same ground to the bit. `Land` (`land.rs`) is that ground: heights in centimetres, where no one can stand, where a blast
 digs, the edge and the solids. Movement, rounds, blasts, frags, loot, orbital support and the creatures' pathing ask it
-instead of the opening's map. Nothing a soldier does on one is written to their file: what a mission lets them keep is
-open ([[Operations' Names and Mission Types]]).
+instead of the opening's map. Nothing a soldier does on one is written to their file yet. What one pays is settled
+([[Missions Pay as Helldivers 2's Do]]) and goes in once players can go on them.
 
 **In the open** (`sortie.rs`, planned by `sortiePlan.ts`). Three jobs in any order, then the way out: start a machine
 and stay by it for a minute, break the nests of one camp, and carry a cell to its cradle.
@@ -173,9 +173,15 @@ and stay by it for a minute, break the nests of one camp, and carry a cell to it
   (`sortie/camps.rs`). A nest is destroyed by a frag, a strike or rounds, hatches more only while its camp hunts, and a
   camp with none left leaves supplies.
 - **Everyone walks in bands** (`sortie/bands.rs`). A guard sees 30 m, half that for a soldier lying low, and hears a
-  shot from 48 m, a frag from 65 and a strike from 95. A band that has lost its soldier looks round, then goes home.
+  shot from 48 m, a frag from 65 and a strike from 95. A band finds its way round what stands between (`land/trail.rs`),
+  spreads out at a run (`foes/throng.rs`), and closes from every side. One that has lost its soldier looks round, then
+  goes home; one of it left behind takes up with another band.
 - **Patrols** set out 100 to 150 m off, from a camp that still stands, and come sooner near camps and once every job is
-  done. One of a hunting band can call for more; whoever kills or staggers it first stops the call.
+  done.
+- **A call for help** opens the ground (`sortie/breach.rs`): one of a hunting band calls for 2.8 seconds, and 8 seconds
+  later the first of four surges climbs out beside the squad. Whoever kills or staggers the caller first stops it.
+- **The horde's numbers**, and why each is what it is, are in
+  [[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]. `sortie/level.rs` holds them for both missions.
 - **On the page**, `sortieHud.ts` has the compass's pins, the strips under it and the prompts, `sortieTasks.ts` the
   wrist's tasks, `fieldPlan.ts` its map, and `sortieWorld.ts` and `nests.ts` draw the jobs and the nests. The wrist's
   map marks every camp, and who walks only within 60 m.
@@ -186,10 +192,15 @@ each called five seconds ahead. They make for a machine that must stand for five
 - **A gate** is a solid of the land whose bars stop bodies and not rounds. E, held, opens or shuts it, never on anyone.
 - **Husks and skitterlings** go for the machine by a way worked out once from everywhere on the ground (`land/way.rs`),
   and for the shut gate they meet (`foes/siege.rs`). One turns on a soldier it sees within 20 m or is shot by.
+- **A squadmate opens a shut gate** only to reach somebody who is down, on Regroup, or as the way out closes. Told to
+  follow, they wait on the player's side of it.
 - `holdWorld.ts` draws the machine, the bars and the way out; `holdHud.ts` has its strips, pins and prompts.
 
 **The squad** (`squad.rs`), by the [[Game Design]]'s sections 3 and 4.
 
+- **Everyone goes down as who they are**: their traits, drills, bionic limbs and effects, and the perks their weapon has
+  woken ([[Starfarers in the Field]]). `muster.ts` reads them from the crew, and `Kits` or a room's `Manifest` hands
+  them to the rules, which keep one `Soldier` to each body.
 - **Up to three of the player's own crew** come down beside them, each with the weapon they hold aboard. They fire,
   reload, heal themselves, give ground and keep out of each other's line (`squad/arms.rs`, `squad/mind.rs`). Two walk
   ahead, one on either side, where the player sees them and does not shoot past them, and the third behind. The
@@ -201,7 +212,8 @@ each called five seconds ahead. They make for a machine that must stand for five
   revives, by the player or a squadmate, or carried when none is left (`squad/aid.rs`). A carrier walks, fires nothing
   and calls nothing in; firing sets the other down. Who is carried into the way out's circle is brought back.
 - **Last Stand**: with the player down and no revive left, the player goes on as a squadmate still standing, with that
-  soldier's weapon and the same support. With nobody standing the mission has failed.
+  soldier's weapon and the same support. Whoever carried the cell lets it go where they fell. With nobody standing the
+  mission has failed.
 - **On the page**, `squadHud.ts` has the squad's rows, orders, names, marks and the choice in Last Stand, `squadCall.ts`
   the keys, and `squadWorld.ts` draws them. The compass and the wrist's map show whoever is down with nobody on them.
 - Nothing grows where the squad lands (`scene.ts`).
@@ -212,25 +224,36 @@ each called five seconds ahead. They make for a machine that must stand for five
   whoever stands by it, 30 to 120 seconds to arrive by difficulty, then 15 seconds, and whoever is in its 8 m circle
   gets out.
 - **A soldier alone who goes down has failed**, as the [[Game Design]] says. `menuOutcome.ts` is the card at the end.
-- **Three Medpatches** are issued to each soldier, and supplies fill them again.
+- **Three Medpatches** are issued to each soldier, and supplies fill them again. A new crate can be called while an old
+  one lies out of reach.
+- **The dead** lie 45 seconds, 40 at most, then sink into the ground (`operation.rs`).
+- **Everyone's vessel** in the planet's orbit hangs in the sky, the squad's own the largest, and the one looked at shows
+  its commander's name ([[Everyone's Vessel Shows in the Sky Over a Mission]], [[The Shared Orbit]]). Storms thin them,
+  and buildings and hills hide them.
 - `MissionField` (`missionField.ts`) draws the region round the soldier and follows what the rules broke.
 
 **Stand-ins, each the owner's to change**: the jobs, the machine, the gates that shut, who the enemies are, and every
 number: `sortie/level.rs` and `LEVELS` in `hold.rs` hold what a difficulty changes, and `squad/arms.rs` how well a
-squadmate shoots. A plain program that uses no cover and few of the calls played 33 missions in open country at each
-difficulty. No person has played them at those numbers yet.
+squadmate shoots. A plain program that uses no cover and few of the calls played 33 missions in open country and 15
+holds at each difficulty. Below is the share of them it won, and the enemies killed in a typical one. No person has
+played one through at those numbers yet.
 
-| Got out, of 33 | Easy | Normal | Hard | Brutal | Grim |
+| | Easy | Normal | Hard | Brutal | Grim |
 |---|---|---|---|---|---|
-| Alone | 32 | 25 | 13 | 0 | 0 |
-| A squad of two | 31 | 28 | 13 | 5 | 0 |
-| A squad of four | 32 | 32 | 32 | 16 | 11 |
+| Open country, alone | 91%, 134 killed | 70%, 227 | 24%, 305 | None, 250 | None in 15 played |
+| Open country, a squad of four | 94%, 131 | 97%, 223 | 88%, 386 | 42%, 438 | 15%, 471 |
+| The hold, alone | All, 172 | All, 301 | 87%, 454 | None, 449 | None, 424 |
+| The hold, a squad of two | All, 172 | All, 305 | 93%, 445 | 27%, 517 | 7%, 444 |
+| The hold, a squad of four | All, 174 | All, 307 | All, 443 | 87%, 563 | 40%, 650 |
+
+One takes about 8 minutes on Easy, 9 on Normal, and 10 to 12 on the harder ones that are won. Most squads who fail on
+Grim have finished the jobs, and fall while they wait for the way out.
 
 **Together.** A Company goes down to one mission in a room of its own ([[The Shared Mission]]).
 
-**Known limits.** A squadmate never throws a frag. The camera's
-clearance and the Bulwark's effects still take the ground for level, as the opening's is. The riflemen keep to the
-opening's rooms.
+**Known limits.** A squadmate never throws a frag, and one nobody plays spends no stamina, so those traits do nothing
+for them. The camera's clearance and the Bulwark's effects still take the ground for level, as the opening's is. The
+riflemen keep to the opening's rooms. A job at a nest has no name of its own.
 
 ## How it is drawn
 

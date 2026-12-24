@@ -4,6 +4,7 @@ import { latticeLook, latticePigment, type LatticeLook } from './appearance.ts';
 import { indexAt, type Anim } from './anim.ts';
 import { separate } from './sever.ts';
 import type { G, Picture } from '../render/g.ts';
+import { repainted } from '../render/repainted.ts';
 
 export type Resident = 'skitter' | 'husk';
 type Page = { w: number; h: number; n: number; anims: Record<string, Anim> };
@@ -112,7 +113,7 @@ export class LatticeBank {
 
   private actor(id: number, look?: LatticeLook): Actor {
     const shape = look ? this.shapes[look.host * 8 + look.family]! : this.originals[id % this.page.n]!;
-    const ctx = new OffscreenCanvas(this.page.w, this.page.h).getContext('2d')!;
+    const ctx = repainted(this.page.w, this.page.h).getContext('2d')!;
     // A single body uses a small subset of the 7,503 Husk colours. A large wave should
     // only pay for the colours that actually appear on screen.
     const colors = look ? new Uint32Array(this.palette.length) : this.palette;
@@ -149,7 +150,7 @@ export class LatticeBank {
       }
       const motion = actor.shape.motion;
       const part = (actor.part ??= {
-        ctx: new OffscreenCanvas(page.w, page.h).getContext('2d')!,
+        ctx: repainted(page.w, page.h).getContext('2d')!,
         center: 0,
         side: step * (this.kind === 'husk' && motion < 2 ? -1 : 1),
       });

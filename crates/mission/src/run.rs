@@ -163,6 +163,13 @@ fn player_at(x: f64, z: f64, soldier: Soldier) -> Player {
     }
 }
 
+impl Player {
+    /// Unhurt and rested, as this soldier is.
+    pub(crate) fn rest(&mut self, soldier: Soldier) {
+        (self.hp, self.lag, self.stam) = (soldier.max_hp(), soldier.max_hp(), soldier.max_stamina());
+    }
+}
+
 impl Run {
     /// `createRun(profile, hooks)` with the hooks' `options`, the shell's saved file, and the seed of the run's two
     /// generators: at the title, nothing entered and nothing said.
@@ -421,6 +428,7 @@ impl Run {
             roam: None,
             march: None,
             lost: 0.0,
+            course: crate::foes::throng::Course::default(),
             mask: 0,
             parts: if kind == Kind::Bulwark { crate::foes::BULWARK_HEALTH } else { [6.0, 6.0, 9.0] },
             round: 0,

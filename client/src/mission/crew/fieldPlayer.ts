@@ -4,6 +4,7 @@ import { actorPose } from './actorPose.ts';
 import { bladeOutfit } from './bladeOutfit.ts';
 import { bladeSoldier, beltHilt } from '../arms/blade.ts';
 import type { G, Point } from '../render/g.ts';
+import { repainted } from '../render/repainted.ts';
 import type { Look, Run } from '../run.ts';
 import { cos, sin } from '../scene/shared.ts';
 import { rig, skins } from './atlas.ts';
@@ -42,7 +43,7 @@ export function fieldActor() {
   const pixels = pen.createImageData(image.width, image.height);
   const dst = new Uint32Array(pixels.data.buffer);
   let heads: Uint32Array[] = [];
-  const deck = canvas(width, height);
+  const deck = repainted(width, height);
   const small = deck.getContext('2d')!;
   small.imageSmoothingEnabled = false;
   const spritePixels = small.createImageData(width, height);

@@ -49,10 +49,24 @@ export const briefStage = ({ world, site }: Pick<BriefingMenu, 'world' | 'site'>
  <div class="brStep brSquad" id="brStep1" role="tabpanel" aria-labelledby="brTab1"></div>
  <footer><ul id="brMates" aria-label="Your Company"></ul><p id="brSaid"></p><p id="brHeard" role="status"></p>${button('next', '')}</footer></div>`;
 
+const between = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const metres = (far: number) => `${Math.round(far)} m`;
+const quarters = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+/** Which way one place is from another. */
+const quarter = (a: { x: number; z: number }, b: { x: number; z: number }) =>
+  quarters[(Math.round((Math.atan2(b.x - a.x, a.z - b.z) / Math.PI) * 4) + 8) % 8]!;
+
 /** What a job asks, and where. */
 export function jobWords(job: BriefJob): [asks: string, where: string] {
-  if (job.task === 'nest') return [`Break ${many(job.nests, 'nest')}`, `${held[job.size]}, ${job.name}`];
-  if (job.task === 'carry') return ['Carry the cell to its cradle', `${job.name} to ${job.to.name}`];
+  if (job.task === 'nest') return [`Break ${many(job.nests, 'nest')}`, held[job.size]];
+  if (job.task === 'carry') {
+    // Two places can have one name.
+    const { name, to } = job;
+    return [
+      'Carry the cell to its cradle',
+      name === to.name ? `${name}, ${metres(between(job, to))} ${quarter(job, to)}` : `${name} to ${to.name}`,
+    ];
+  }
   if (job.task === 'hold') return ['Protect the machine', 'Shut the gates, and shut them again'];
   return ['Start the machine and stay by it', job.name];
 }
@@ -169,8 +183,6 @@ export interface Reading {
   /** How far it is to what matters. */
   readonly rows: readonly (readonly [string, string])[];
 }
-const between = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
-const metres = (far: number) => `${Math.round(far)} m`;
 
 /** What landing at a point means: whether guards see it, hear a shot from it, or neither, by the rules' own ranges. */
 export function landingRead(map: BriefMap, drop: BriefDrop): Reading {

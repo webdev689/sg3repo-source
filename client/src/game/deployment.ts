@@ -1,6 +1,6 @@
 // A mission the player goes down to, played beside the campaign: a run of the same rules on ground of its own. The
 // campaign's run waits where it was, and nothing the soldier does down here is written to the player's file.
-import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import { fieldRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import { MissionField } from '../mission/operations/missionField.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
@@ -86,7 +86,8 @@ export interface Play {
 /** The mission at `place` for the soldier of `file`, or for a `squad`, the one the player lands as first. */
 export function alone(rules: Mission, { seed }: Place, file: unknown, squad: readonly Goer[] = []): Play {
   const starter = file && typeof file === 'object' && 'starter' in file && file.starter,
-    [own, ...mates] = squad.map(({ gun }) => gun);
+    [own, ...mates] = squad.map(({ gun }) => gun),
+    soldiers = squad.map(({ record }) => fieldRecord(record));
   let tries = 0;
   return {
     members: squad.map(({ record }) => record),
@@ -94,7 +95,7 @@ export function alone(rules: Mission, { seed }: Place, file: unknown, squad: rea
     land({ land, orders }, options) {
       const odds = (seed + tries++) >>> 0;
       rules.make(starter ? file : recruit, options, odds);
-      rules.deploy(land, orders, own && { me: own, mates });
+      rules.deploy(land, orders, own && { me: own, mates, soldiers });
       return odds;
     },
     tick: (input) => void rules.tick(input),

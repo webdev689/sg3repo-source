@@ -80,11 +80,12 @@ export class Navigation {
     delete state.course;
     if (state.at?.regions.length) {
       select(state, state.at);
-      // Where the planet has a front the player may fly at, that is what they came for.
-      const { theater, world } = state;
+      // On the landing site already set, or on a front of the planet's that the player may fly at: they came for that.
+      const { theater, world, landing } = state;
+      const set = world.regions.findIndex(({ id }) => id === landing?.at && !(theater && barred(theater, id)));
       const here = theater ? fightsOf(theater).filter(({ planet }) => planet === world.id) : [];
       const best = here.find(({ front }) => !barred(theater!, front.region)) ?? here[0];
-      if (best) state.site = this.siteOf(best);
+      state.site = set >= 0 ? set : best ? this.siteOf(best) : 0;
     }
     this.navigate(state.at?.regions.length ? 3 : 0);
     this.state.yaw = this.turn = 0;

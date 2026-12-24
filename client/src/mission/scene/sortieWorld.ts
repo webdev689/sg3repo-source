@@ -8,6 +8,8 @@ import { g, near, prefs, run } from './frame.ts';
 import { grade } from './level.ts';
 import { groundRing, machine, wayOut } from './missionParts.ts';
 import { drawCamp } from './nests.ts';
+import { lifted, tended } from './sortieTasks.ts';
+import { nearest, type Place } from './wayHud.ts';
 import { clamp, cos, ease, pi, sin } from './shared.ts';
 import { caseBody } from './support.ts';
 
@@ -31,6 +33,15 @@ function carried() {
   cell(cam.x + s * ahead + c * across, cam.y - down, cam.z - c * ahead + s * across, true);
 }
 
+/** The cell as another commander's soldier has it before them. */
+function handed(pad?: number) {
+  const who = run.squad?.mates.find(({ slot }) => slot === pad);
+  if (!who) return;
+  const { x, z, yaw } = who.p,
+    [u, v] = [x + sin(yaw) * 0.45, z - cos(yaw) * 0.45];
+  cell(u, grade(u, v) + 0.6, v, true);
+}
+
 /** Where the cell goes: four posts round a seat, lit once it is in. */
 function cradle({ x, z }: SortieJob, done: boolean) {
   const y = grade(x, z);
@@ -52,7 +63,7 @@ function jobs({ jobs: all, t }: SortieState) {
     const done = job.state === 'done';
     if (job.task === 'machine') {
       const runs = job.state === 'running',
-        beside = near(job.x, job.z) < job.beside;
+        beside = tended(run, job);
       machine(job, done ? ice : gold, {
         beats: runs ? (beside ? 4 : 9) : 0,
         full: done ? 1 : 1 - job.left / job.span,
@@ -64,6 +75,7 @@ function jobs({ jobs: all, t }: SortieState) {
       cradle({ ...job, ...job.to }, done);
       if (done) cell(job.to.x, grade(job.to.x, job.to.z) + 0.3, job.to.z, true);
       else if (job.held) carried();
+      else if (lifted(job)) handed(job.by);
       else cell(job.cell.x, grade(job.cell.x, job.cell.z), job.cell.z, true);
     }
   }
@@ -82,13 +94,11 @@ function caller({ call }: SortieState, t: number) {
   g.light(foe.x, y, foe.z, red, 0.5, 7);
 }
 
-/** Where those it called come up: the ground cracks for as long as they take, then throws them out. */
-function breach({ breach: at }: SortieState, t: number) {
-  if (!at) return;
-  const { x, z } = at,
-    y = grade(x, z),
-    open = at.left <= 0,
-    part = open ? 1 : clamp(1 - at.left / at.span),
+/** One place those it called come up: the ground cracks for as long as they take, then throws them out. */
+function mouth({ x, z }: Place, { left, span }: NonNullable<SortieState['breach']>, t: number) {
+  const y = grade(x, z),
+    open = left <= 0,
+    part = open ? 1 : clamp(1 - left / span),
     reach = 1.2 + 4.4 * ease(part);
   groundRing(x, z, reach + 0.6, red, !open, 0.05);
   for (let n = 0; n < 11; n++) {
@@ -105,7 +115,15 @@ function breach({ breach: at }: SortieState, t: number) {
   }
   const beat = prefs.steady ? 0.6 : 0.5 + 0.4 * sin(t * (4 + 14 * part));
   g.glow(x, y + 0.4, z, 2 + 3 * part, '#ff3d2e', open ? 0.9 : beat * (0.4 + 0.6 * part));
-  g.light(x, y + 1, z, red, 0.25 + 0.5 * part, 12);
+}
+
+/** Every mouth of a breach. A frame has one point light, so the nearest has it. */
+function breach({ breach: at }: SortieState, t: number) {
+  if (!at) return;
+  for (const place of at.mouths) if (near(place.x, place.z) < seen) mouth(place, at, t);
+  const { x, z } = nearest(run.p, at.mouths),
+    part = clamp(1 - at.left / at.span);
+  g.light(x, grade(x, z) + 1, z, red, 0.25 + 0.5 * part, 12);
 }
 
 /** All of it, at the mission's time. */

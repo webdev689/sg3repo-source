@@ -116,6 +116,8 @@ export interface MissionEnemy extends SoldierState {
   readonly t: number;
   readonly appearance: number;
   readonly lift?: number;
+  /** How far a mission's ground has taken its body, 0 to 1. */
+  readonly sunk?: number;
   readonly contact?: 'scout' | 'vent' | 'rush';
   readonly stumble?: number;
   readonly hp: number;

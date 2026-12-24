@@ -47,8 +47,9 @@ function measure(paint: Paint, state: ChartState, width: number, height: number)
       ? (state.layer === 'power' ? 'Control' : 'Lattice') + ' data unavailable'
       : '';
   const hint = wrap(paint, note, hintSize, column - 25, 'mono');
-  const buttonHeight = tight ? 38 : small ? 44 : round(clamp(height * 0.066, 46, 59));
-  const picker = orbit && sites ? (tight ? 36 : small ? 44 : 52) : 0;
+  const buttonHeight = small ? 44 : round(clamp(height * 0.066, 46, 59));
+  // A planet of gas has nowhere to land, so there is no site to go through.
+  const picker = orbit && groundSite(state) ? (small ? 44 : 52) : 0;
   const tip = picker || hint.length * round(hintSize * 1.39);
   const footerHeight = (spread ? Math.max(buttonHeight, tip) : buttonHeight + (tip ? tip + gap : 0)) + pad + gap;
   const body = Math.max(1, box.h - footerHeight);
@@ -297,27 +298,26 @@ function regions(paint: Paint, state: ChartState, metrics: Metrics, x: number, y
     paint.text(held === undefined ? '—' : String(held), left + slot - 12, mid, text, team.color, 'mono', 'center');
   });
 }
-/** What the Lattice has of the planet, or is doing there. */
-function lattice(state: ChartState): string {
+/** What the Lattice has of the planet, or is doing there, and whether that is anything. */
+function lattice(state: ChartState): [said: string, active: boolean] {
   const known = standing(state.theater, state.world.id);
-  if (!known) return 'Unavailable';
+  if (!known) return ['Unavailable', false];
   const lost = known.regions.filter((holder) => holder === 'Lattice').length;
-  if (known.axis) return 'The Axis is here';
-  if (lost) return `Holds ${lost} of ${known.regions.length}`;
-  return known.fights.some(({ clash }) => clash === 'incursion') ? 'Attacking' : 'None here';
+  if (known.axis) return ['The Axis is here', true];
+  if (lost) return [`Holds ${lost} of ${known.regions.length}`, true];
+  return known.fights.some(({ clash }) => clash === 'incursion') ? ['Attacking', true] : ['None here', false];
 }
 function resistance(paint: Paint, state: ChartState, metrics: Metrics, x: number, y: number) {
   const { text, resistance, column } = metrics;
   const top = y + 4;
   const mid = round(top + (resistance - 6) / 2);
-  const said = lattice(state);
-  const quiet = said === 'None here' || said === 'Unavailable';
+  const [said, active] = lattice(state);
   const width = column - 46 - paint.width(said, text, 'mono');
   metal(paint, x, top, column, resistance - 6, 'socket');
   const label = paint.width('Lattice activity', text) <= width ? 'Lattice activity' : 'Lattice';
   paint.image('icon-hazard', x + 15, mid, 15, 15, ALERT);
   paint.text(label, x + 29, mid, text, ALERT, 'signal', 'left', width);
-  paint.text(said, x + column - 8, mid, text, quiet ? MUTED : ALERT, 'mono', 'right');
+  paint.text(said, x + column - 8, mid, text, active ? ALERT : MUTED, 'mono', 'right');
 }
 function reportSystem(paint: Paint, state: ChartState, metrics: Metrics, x: number, y: number) {
   const { column } = metrics;
@@ -399,14 +399,13 @@ function footer(paint: Paint, state: ChartState, metrics: Metrics) {
   metal(paint, x, y, column, buttonHeight, refused ? 'socket' : 'action', hot && !refused);
   const size = tight ? 13 : small ? 14 : round(clamp(column * 0.047, 15, 20));
   const mid = round(y + buttonHeight / 2);
-  const action = title.toUpperCase();
-  const span = Math.min(column - 44, paint.width(action, size, 'signal'));
+  const span = Math.min(column - 44, paint.width(title, size, 'signal'));
   const start = x + (column - span) / 2 + 12;
   const tint = refused ? MUTED : hot ? WHITE : kit.actionText;
   const icon = refused ? 'icon-lock' : back ? 'icon-back' : table ? 'icon-forward' : 'icon-target';
   paint.image(icon, start - 18, mid, 16, 16, tint);
-  paint.text(action, start, mid + 1, size, '#021016', 'signal', 'left', span);
-  paint.text(action, start, mid, size, tint, 'signal', 'left', span);
+  paint.text(title, start, mid + 1, size, '#021016', 'signal', 'left', span);
+  paint.text(title, start, mid, size, tint, 'signal', 'left', span);
 }
 
 export function drawHud(paint: Paint, state: ChartState, width: number, height: number): void {

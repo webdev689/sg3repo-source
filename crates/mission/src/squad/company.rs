@@ -6,6 +6,7 @@
 //! mission and the ground, goes once a tick. The room and every page step the same run with the same inputs, so all of
 //! it comes out alike wherever it runs, whoever the page's own player is.
 
+use super::state::soldiers;
 use super::{MOST, Mate, Squad, apart};
 use crate::armory::Loadout;
 use crate::events::{Act, Input, options, whole};
@@ -16,6 +17,7 @@ use crate::operation::Operation;
 use crate::parts::Options;
 use crate::profile::{Profile, normalize};
 use crate::run::Run;
+use crate::soldier::Soldier;
 use crate::supplies::Supplies;
 use crate::tick::DT;
 use alloc::boxed::Box;
@@ -53,9 +55,7 @@ macro_rules! own {
 own! {
     seat: usize,
     gunner: Option<crate::vehicle::gunner::Gunner>,
-    soldier: crate::soldier::Soldier,
     service: crate::soldier::Service,
-    well: Option<crate::foes::well::Well>,
     profile: Profile,
     options: Options,
     act: f64,
@@ -64,6 +64,7 @@ own! {
     gun: Option<crate::tables::Gun>,
     firearm: crate::armory::Firearm,
     blade: crate::blade::Blade,
+    well: Option<crate::foes::well::Well>,
     note: Option<crate::parts::Note>,
     shake: f64,
     hit: f64,
@@ -99,7 +100,7 @@ own! {
 impl Own {
     /// What the others see of a commander besides their soldier: whose it is, what they throw, what they called and the
     /// patch or the blade in their hands.
-    pub(crate) fn write(&self, out: &mut Writer<'_>, t: f64) {
+    pub(crate) fn write(&self, out: &mut Writer<'_>, soldier: Soldier, t: f64) {
         out.whole("seat", self.seat as u32);
         self.support.write_calls(out);
         match &self.thrown {
@@ -111,10 +112,13 @@ impl Own {
             None => out.null("frag"),
         }
         match self.patch {
-            Some(patch) => out.number("patch", patch.age(t)),
+            Some(patch) => out.number("patch", patch.age(soldier, t)),
             None => out.null("patch"),
         }
         self.blade.write(out, t);
+        if let Some(well) = self.well {
+            well.write(out);
+        }
     }
 }
 
@@ -132,6 +136,8 @@ pub struct Commander {
 pub struct Manifest {
     pub commanders: Vec<Commander>,
     pub mates: Vec<(usize, Loadout)>,
+    /// Who each of them is, in the same order. One it does not name is nobody in particular.
+    pub soldiers: Vec<Soldier>,
     pub supplies: Supplies,
 }
 
@@ -158,6 +164,7 @@ impl Manifest {
         let read = Self {
             commanders: commanders.iter().map(commander).collect::<Option<_>>()?,
             mates: mates.iter().map(mate).collect::<Option<_>>()?,
+            soldiers: soldiers(&said)?,
             supplies: Supplies::read(said.get("perks"))?,
         };
         read.stands().then_some(read)
@@ -269,7 +276,10 @@ impl Run {
             run.outfit(kit);
         }
         kits.extend(manifest.mates.iter().map(|&(_, kit)| kit));
-        run.bring(&kits);
+        if let Some(&soldier) = manifest.soldiers.first() {
+            run.embody(soldier);
+        }
+        run.bring(&kits, manifest.soldiers.get(1..).unwrap_or_default());
         let squad = run.squad.as_mut()?;
         for (at, own) in owns.into_iter().enumerate() {
             squad.owners[at + 1] = own.seat;
@@ -359,6 +369,19 @@ impl Run {
             1 => standing[0],
             count => standing[((draw() * count as f64) as usize).min(count - 1)],
         }
+    }
+
+    /// In how many places its commanders are, those within `far` metres of one another as one.
+    pub(crate) fn parties(&self, far: f64) -> u32 {
+        let mates = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.own.is_some() && mate.up());
+        let me = (!self.fallen()).then_some([self.player.x, self.player.z]);
+        let mut places: Vec<[f64; 2]> = Vec::new();
+        for at in me.into_iter().chain(mates.map(Mate::at)) {
+            if places.iter().all(|&place| apart(place, at) > far) {
+                places.push(at);
+            }
+        }
+        places.len().max(1) as u32
     }
 
     /// One tick of a Company: what each commander does, by seat, and nothing from one whose page is gone. The run is
@@ -457,7 +480,11 @@ impl Run {
         self.settle(DT);
     }
 
+    /// Only those who walk an open mission have to hear a soldier to know of one.
     fn carry_noise(&mut self) {
+        if !matches!(self.operation.as_deref(), Some(Operation::Sortie(_))) {
+            return;
+        }
         let noise = crate::sortie::bands::noise(self);
         if let Some(company) = self.squad.as_mut().and_then(|squad| squad.company.as_mut()) {
             company.noises.extend(noise);
@@ -474,12 +501,8 @@ impl Run {
             if !there {
                 self.as_commander(seat, Self::hands_off);
             }
-            if seat == self.seat
-                && !there
-                && let Some(at) = (0..SEATS).filter(|&seat| all[seat]).find_map(|seat| self.seated(seat))
-            {
-                // The run is always played from the place of somebody who is there, if anybody is.
-                self.trade(at);
+            if seat == self.seat && !there {
+                self.play_from(all);
             }
             let at = self.seated(seat);
             let Some(squad) = &mut self.squad else { return };
@@ -495,6 +518,17 @@ impl Run {
                 }
             }
         }
+        // They had all gone, and one is back.
+        if !all[self.seat] {
+            self.play_from(all);
+        }
+    }
+
+    /// The run is always played from the place of somebody who is there, if anybody is.
+    fn play_from(&mut self, all: [bool; SEATS]) {
+        if let Some(at) = (0..SEATS).filter(|&seat| all[seat]).find_map(|seat| self.seated(seat)) {
+            self.trade(at);
+        }
     }
 
     /// Whoever has the seat holds nothing any more, for their soldier to go on without them.
@@ -502,6 +536,7 @@ impl Run {
         self.blade = crate::blade::Blade::default();
         self.cancel_burst();
         self.patch = None;
+        self.service.owed = false;
         self.disarm();
         self.pose(crate::parts::Action::Idle);
         (self.aim, self.sprint) = (0., false);

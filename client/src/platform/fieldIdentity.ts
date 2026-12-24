@@ -13,10 +13,10 @@ interface Pilot {
   readonly soldierServicePoints?: number;
   readonly practice?: boolean;
   readonly drill?: boolean;
-  /** Who the player is on a mission. */
-  readonly pilot?: Starfarer;
   /** The drill's own trial of a bionic hand. */
   readonly steel?: boolean;
+  /** Who the player is on a mission. */
+  readonly pilot?: Starfarer;
 }
 
 interface FieldIdentity {

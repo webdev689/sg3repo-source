@@ -24,6 +24,8 @@ const CELL: [f64; 2] = [-30., 178.];
 const DOCK: [f64; 2] = [30., 180.];
 const CACHE: [f64; 2] = [60., 185.];
 const EXIT: [f64; 2] = [0., -180.];
+/// How many a heavy camp has on Normal.
+const HEAVY_GUARDS: usize = 19;
 const USE: Held = Held { interact: true, ..IDLE };
 
 fn land() -> Land {
@@ -123,6 +125,31 @@ fn nearest(rig: &Rig) -> f64 {
     rig.run.host.iter().filter(|foe| foe.hp > 0.).map(|foe| rig.run.near(foe.x, foe.z)).fold(f64::INFINITY, min)
 }
 
+/// The ground open under those who heard a call.
+fn opening(rig: &Rig) -> Option<Value> {
+    sortie(rig).get("breach").cloned().filter(|breach| breach.get("mouths").is_some())
+}
+/// A mission in which a call from the heavy camp has just been heard.
+fn breached(level: i32) -> Rig {
+    let mut rig = deployed(9, level);
+    stand(&mut rig, [HEAVY[0], HEAVY[1] + 34.], 0.);
+    for _ in 0..ticks(40.) {
+        rig.run.player.hp = 100.;
+        rig.tick(IDLE);
+        if opening(&rig).is_some() {
+            return rig;
+        }
+    }
+    panic!("no one called")
+}
+/// Ticks with every living creature swept away as it comes.
+fn swept_but_the_dead(rig: &mut Rig, seconds: f64) {
+    for _ in 0..ticks(seconds) {
+        rig.run.host.retain(|foe| foe.hp <= 0.);
+        rig.tick(IDLE);
+    }
+}
+
 #[test]
 fn a_camp_is_there_once_a_soldier_nears_it_and_goes_about_its_day_unseen() {
     let mut rig = deployed(1, 1);
@@ -130,7 +157,8 @@ fn a_camp_is_there_once_a_soldier_nears_it_and_goes_about_its_day_unseen() {
     assert!(rig.run.host.is_empty(), "someone stood in the run 180 m off");
     stand(&mut rig, [HEAVY[0], HEAVY[1] + 70.], 0.);
     let (nests, before) = (rig.run.host.len() - walkers(&rig), walkers(&rig));
-    assert_eq!((nests, before), (3, 7));
+    // The heaviest camp of all on Normal: its guards, and one stronger than they are.
+    assert_eq!((nests, before), (3, HEAVY_GUARDS));
     rig.ticks(ticks(20.), IDLE);
     assert!(rig.run.host.iter().all(|foe| hypot(&[foe.x - HEAVY[0], foe.z - HEAVY[1]]) < 28.), "one left its camp");
     assert!(rig.run.host.iter().any(|foe| foe.status == Status::Walk), "none of them ever moved");
@@ -151,7 +179,7 @@ fn a_camp_put_away_and_come_back_to_has_who_was_left() {
     rig.tick(IDLE);
     assert_eq!(rig.run.host.iter().filter(|foe| foe.kind == Kind::Nest).count(), 0);
     stand(&mut rig, [HEAVY[0], HEAVY[1] + 70.], 0.);
-    assert_eq!(walkers(&rig), 3);
+    assert_eq!(walkers(&rig), HEAVY_GUARDS - 4);
     assert!(rig.run.host.iter().any(|foe| foe.kind == Kind::Nest && (foe.hp - 12.).abs() < 0.01));
 }
 
@@ -284,23 +312,112 @@ fn one_calls_for_more_unless_it_is_stopped() {
         if stopped {
             rig.run.host.retain(|foe| f64::from(foe.id) != id);
         }
-        let mut breaches = 0;
-        for _ in 0..ticks(5.) {
-            rig.run.player.hp = 100.;
-            rig.tick(IDLE);
-            breaches = usize::from(sortie(&rig).get("breach").is_some_and(|breach| breach.get("x").is_some()));
-        }
-        assert_eq!(breaches, usize::from(!stopped));
+        rig.ticks(ticks(3.), IDLE);
+        assert_eq!(opening(&rig).is_some(), !stopped);
         if stopped {
             continue;
         }
-        let known: Vec<u32> = rig.run.host.iter().map(|foe| foe.id).collect();
-        for _ in 0..ticks(10.) {
+        // They come up in surges, a few at a time, and a surge is no more than a quarter of them.
+        let below = number(&opening(&rig).expect("a breach"), "below");
+        let mut surges = Vec::new();
+        for _ in 0..ticks(26.) {
+            let was = opening(&rig).map_or(0., |breach| number(&breach, "below"));
+            // Room for the next: whoever comes up is swept away again.
+            rig.run.host.retain(|foe| foe.kind == Kind::Nest || foe.t < 0.);
+            rig.run.player.hp = 100.;
+            rig.tick(IDLE);
+            let now = opening(&rig).map_or(0., |breach| number(&breach, "below"));
+            if now < was {
+                surges.push(was - now);
+            }
+        }
+        assert_eq!(surges.iter().sum::<f64>(), below);
+        assert!(surges.len() >= 4 && surges.iter().all(|surge| *surge <= (below / 4.).ceil()), "{surges:?}");
+        assert!(opening(&rig).is_none(), "the ground never closed");
+    }
+}
+
+#[test]
+fn a_breach_opens_in_more_places_the_harder_it_is_and_holds_back_who_there_is_no_room_for() {
+    let mouths = |level: i32| {
+        let mut rig = breached(level);
+        // Everyone there is room for is there already, and after a soldier.
+        for _ in 0..ticks(9.) {
             rig.run.player.hp = 100.;
             rig.tick(IDLE);
         }
-        assert!(rig.run.host.iter().filter(|foe| !known.contains(&foe.id)).count() >= 6, "nobody answered");
+        let breach = opening(&rig).expect("a breach");
+        (list(&breach, "mouths").len(), walkers(&rig))
+    };
+    let (few, some) = mouths(0);
+    let (many, more) = mouths(4);
+    assert!(few == 1 && many == 3, "{few} and {many}");
+    assert!(more > some && more <= 72 + 40, "{some} and {more}");
+}
+
+#[test]
+fn a_crowd_strikes_a_soldier_two_at_a_time() {
+    let mut rig = deployed(13, 4);
+    let [x, z] = [LANDING[0], LANDING[1]];
+    for n in 0..24 {
+        let turn = f64::from(n) * core::f64::consts::TAU / 24.;
+        let kind = if n % 3 == 0 { Kind::Husk } else { Kind::Skitter };
+        rig.run.spawn(kind, x + 7. * libm::sin(turn), z + 7. * libm::cos(turn), 0.);
     }
+    let mut most = 0;
+    for _ in 0..ticks(12.) {
+        rig.run.player.hp = 100.;
+        rig.tick(IDLE);
+        most = most.max(rig.run.host.iter().filter(|foe| foe.hp > 0. && foe.status == Status::Attack).count());
+    }
+    assert_eq!(most, 2);
+    assert!(rig.log.count("hurt") + rig.log.count("hit") > 0 || rig.run.player.hp < 100., "none of them struck");
+}
+
+#[test]
+fn the_dead_sink_and_are_gone_and_no_more_than_forty_lie_at_once() {
+    let mut rig = deployed(14, 1);
+    for n in 0..60 {
+        let foe = rig.run.spawn(Kind::Skitter, f64::from(n) - 30., 100., 0.);
+        rig.run.host[foe].hp = 0.;
+    }
+    let lying = |rig: &Rig| rig.run.host.iter().filter(|foe| foe.hp <= 0.).count();
+    swept_but_the_dead(&mut rig, 1.);
+    assert_eq!(lying(&rig), 60);
+    let sinking = list(&parse(&rig.run.state_json()).expect("the state"), "host");
+    assert_eq!(sinking.iter().filter(|foe| foe.get("sunk").is_some()).count(), 20);
+    swept_but_the_dead(&mut rig, 2.);
+    assert_eq!(lying(&rig), 40);
+    swept_but_the_dead(&mut rig, 45.);
+    assert_eq!(lying(&rig), 0);
+}
+
+#[test]
+fn flickers_take_turns_at_a_soldier() {
+    let mut rig = deployed(15, 4);
+    for n in 0..4 {
+        let foe = rig.run.spawn(Kind::Husk, LANDING[0] + 8. * f64::from(n) - 12., LANDING[1] - 24., 0.);
+        rig.run.host[foe].flicker = Some(Flicker::new(1847 + n as u32, false));
+    }
+    let (mut most, mut fired) = (0, 0);
+    for _ in 0..ticks(30.) {
+        rig.run.player.hp = 100.;
+        rig.tick(IDLE);
+        let host = list(&parse(&rig.run.state_json()).expect("the state"), "host");
+        let state = |foe: &Value| foe.get("flicker").and_then(|own| text(own, "state"));
+        let aims = |foe: &&Value| matches!(state(foe).as_deref(), Some("charge" | "fire"));
+        most = most.max(host.iter().filter(aims).count());
+        fired = rig.log.count("flickerFire");
+    }
+    assert_eq!(most, 1);
+    assert!(fired > 3, "{fired} shots in half a minute");
+}
+
+#[test]
+fn a_crate_left_behind_keeps_no_one_from_calling_another() {
+    let mut rig = deployed(16, 1);
+    rig.run.support.supplies = Some([LANDING[0] - 150., LANDING[1]]);
+    assert!(rig.run.available_support()[1]);
 }
 
 #[test]
@@ -480,6 +597,78 @@ fn a_flicker_aims_shifts_and_strikes_on_open_ground() {
     assert!(rig.log.count("flickerFire") > 1, "it never fired");
     assert!(rig.log.count("flickerShift") > 0 && furthest < 1.5, "it never shifted, or leapt: {furthest}");
     assert!(rig.log.count("hit") > 0, "it struck no one standing still");
+}
+
+#[test]
+fn a_camp_after_a_soldier_is_not_put_away_behind_them() {
+    let mut rig = deployed(2, 1);
+    stand(&mut rig, [HEAVY[0], HEAVY[1] + 40.], 0.);
+    rig.tick(FIRE);
+    let own: Vec<u32> = rig.run.host.iter().filter(|foe| foe.kind != Kind::Nest).map(|foe| foe.id).collect();
+    // All of them have run after the soldier, further than the camp is kept from.
+    let far = [-190., 190.];
+    for (foe, turn) in rig.run.host.iter_mut().filter(|foe| foe.kind != Kind::Nest).zip(0..) {
+        let turn = f64::from(turn);
+        (foe.x, foe.z) = (far[0] + 12. + 3. * libm::cos(turn), far[1] - 12. + 3. * libm::sin(turn));
+    }
+    stand(&mut rig, far, 0.);
+    rig.tick(IDLE);
+    let there = |rig: &Rig| rig.run.host.iter().filter(|foe| own.contains(&foe.id) && foe.hp > 0.).count();
+    assert_eq!(there(&rig), HEAVY_GUARDS);
+    // Nor are there as many again at home. Once none of them is by a soldier the camp has whoever is left.
+    let dead = own[0];
+    rig.run.host.retain(|foe| foe.id != dead);
+    rig.tick(IDLE);
+    for foe in rig.run.host.iter_mut().filter(|foe| foe.kind != Kind::Nest) {
+        (foe.x, foe.z) = (HEAVY[0] + 60., HEAVY[1]);
+    }
+    rig.tick(IDLE);
+    assert_eq!(there(&rig), 0);
+    stand(&mut rig, [HEAVY[0], HEAVY[1] + 70.], 0.);
+    assert_eq!(walkers(&rig), HEAVY_GUARDS - 1);
+}
+
+#[test]
+fn guards_there_was_no_room_for_are_there_the_next_time() {
+    let mut rig = deployed(2, 1);
+    let guards = |rig: &Rig| number(&list(&sortie(rig), "camps")[2], "guards");
+    for n in 0..200 {
+        let at = rig.run.spawn(Kind::Husk, -190., 190. - f64::from(n % 20), 0.);
+        rig.run.host[at].id = 9000 + at as u32;
+    }
+    stand(&mut rig, [HEAVY[0], HEAVY[1] + 70.], 0.);
+    let came = rig.run.host.iter().filter(|foe| foe.id < 9000 && foe.kind != Kind::Nest).count();
+    assert!(came < HEAVY_GUARDS, "there was room after all");
+    assert!((guards(&rig) - HEAVY_GUARDS as f64).abs() < 1e-9);
+    rig.run.host.retain(|foe| foe.id < 9000);
+    stand(&mut rig, [-190., 190.], 0.);
+    rig.tick(IDLE);
+    stand(&mut rig, [HEAVY[0], HEAVY[1] + 70.], 0.);
+    assert_eq!(walkers(&rig), HEAVY_GUARDS);
+}
+
+#[test]
+fn a_band_on_its_way_goes_on_without_standing_about() {
+    let mut rig = deployed(4, 2);
+    stand(&mut rig, [-150., 150.], 0.);
+    let mut last: Vec<(u32, [f64; 2])> = Vec::new();
+    let (mut went, mut stood) = (0, 0);
+    for n in 0..ticks(150.) {
+        rig.run.player.hp = 100.;
+        rig.tick(IDLE);
+        if n % 6 != 0 {
+            continue;
+        }
+        let walks = |foe: &&Enemy| foe.hp > 0. && foe.status == Status::Walk && rig.run.near(foe.x, foe.z) > 46.;
+        let now: Vec<_> = rig.run.host.iter().filter(walks).map(|foe| (foe.id, [foe.x, foe.z])).collect();
+        for (id, [x, z]) in &now {
+            let Some((_, was)) = last.iter().find(|(other, _)| other == id) else { continue };
+            if hypot(&[x - was[0], z - was[1]]) < 0.02 { stood += 1 } else { went += 1 }
+        }
+        last = now;
+    }
+    assert!(went > 200, "only {went} steps");
+    assert!(stood * 12 < went, "they stood for {stood} of {went}");
 }
 
 #[test]

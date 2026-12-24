@@ -1,13 +1,16 @@
 // What the rules tell of the soldiers who go down beside the player (`crates/mission/src/squad`), and the guns they
 // go down with.
 import type { ArmoryChoice, ArmoryState } from '../../../shared/armory.ts';
+import type { FieldRecord } from '../../../shared/crew/fieldSources.ts';
+import type { Well } from './enemies.ts';
 import type { Gun, MissionState } from './mission.ts';
 
-/** The guns a squad goes down with: the player's own soldier's, unless it is the one in their file, and the
- *  squadmates' by pad. */
+/** What a squad goes down with: the guns, the player's own soldier's, unless it is the one in their file, and the
+ *  squadmates' by pad; and who each of them is, the player first. */
 export interface Kits {
   readonly me: ArmoryChoice | null;
   readonly mates: readonly ArmoryChoice[];
+  readonly soldiers?: readonly FieldRecord[];
 }
 
 /** How a soldier on the ground is, for how many seconds, and the pad of whoever is seeing to them. */
@@ -32,7 +35,10 @@ type Support = NonNullable<MissionState['support']>;
 /** A soldier the player does not control. Their body, gun and action go by the names the player's own go by. */
 export interface Squadmate {
   readonly slot: number;
-  readonly p: Omit<MissionState['p'], 'stam' | 'tired'>;
+  readonly p: Omit<MissionState['p'], 'stam' | 'tired'> & {
+    /** Their health when unhurt. */
+    readonly most: number;
+  };
   readonly fall: Fall | null;
   readonly gun: Gun;
   readonly armory: Pick<ArmoryState, 'foundry' | 'variant' | 'sight' | 'weapon' | 'mag' | 'rounds'> &
@@ -59,6 +65,7 @@ export interface Squadmate {
   readonly impact?: Support['impact'];
   readonly thrown?: MissionState['thrown'];
   readonly frag?: MissionState['frag'];
+  readonly well?: Well;
   readonly patch?: number | null;
   readonly blade?: MissionState['blade'];
   /** Seconds before a commander other than the one whose they are may go on as them in Last Stand. */
