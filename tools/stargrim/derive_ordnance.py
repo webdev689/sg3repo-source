@@ -9,11 +9,14 @@ are the Gatling's, from The Hollow Orbit's arms, and under the Lobber's ladder t
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import string
+import struct
 import subprocess
 import zlib
 
 import derive_armory
 import derive_arms
+from derive_raum import PNG, chunk
 import ordnance_soldier
 
 PACKS = ("mission", "armory", "long-gun-hands", "master", "motion")
@@ -49,7 +52,20 @@ def arms(stage):
     return {"arms.bin": zlib.compress(drawn, 9)}
 
 
+def icons():
+    """The weapons' whole side views, one under the other, for the vessel's screen."""
+    letters, rows = string.ascii_letters, bytearray()
+    drawn = [block.split("\n") for block in (HERE / "ordnance_icons.txt").read_text(encoding="utf-8").split("\n\n")]
+    for title, colours, *lines in drawn:
+        if title.endswith(" 128 56"):
+            ink = {letter: bytes.fromhex(colour + "ff") for letter, colour in zip(letters, colours.split())}
+            for line in filter(None, lines):
+                rows += b"\0" + b"".join(ink.get(letter, bytes(4)) for letter in line)
+    header = struct.pack(">II5B", 128, len(rows) // 513, 8, 6, 0, 0, 0)
+    return PNG + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
+
+
 def derive(stage):
     with ThreadPoolExecutor(max_workers=2) as pool:
         held, worn = pool.submit(arms, stage), pool.submit(ordnance_soldier.derive, stage)
-        return {**held.result(), **worn.result()}
+        return {**held.result(), **worn.result(), "icons.png": icons()}

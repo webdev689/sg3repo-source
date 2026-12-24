@@ -15,9 +15,15 @@ import { boostTint } from '../../platform/ordnance.ts';
 import { strikeLabel, throwEnabled } from './gear.ts';
 import { clamp, pi } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
+import { carriedHeavy, isHeavy } from '../../rules/ordnance.ts';
+import type { Run } from '../run.ts';
 
 /** A button: its label, centre, radius, and the key it presses. */
 export type Button = [string, number, number, number, string];
+
+/** Whether the Ordnance Pack has a refill the weapon in hand can take. */
+export const canRefill = ({ gun, heavy, ammo, blade }: Pick<Run, 'gun' | 'heavy' | 'ammo' | 'blade'>) =>
+  isHeavy(gun) && !blade?.drawn && !!heavy?.pack && ((heavy.spares ?? 0) < 2 || ammo[gun] === 0);
 
 /** The buttons of this moment. */
 export const touchButtons = (): Button[] => {
@@ -39,7 +45,9 @@ export const touchButtons = (): Button[] => {
   arr.push([jump, 609, 302, 25, ' '], [movement?.low ? 'STAND' : run.sprint ? 'SLIDE' : 'LOW', 538, 351, 22, 'c']);
   if (run.blade?.drawn) arr.push([strikeLabel(run), 689, 302, 31, 'fire']);
   else if (run.gun) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim'], ['R', 639, 353, 20, 'r']);
-  if (!run.blade?.drawn && (run.ammo.Gatling ?? null) !== null) arr.push(['SWAP', 589, 351, 20, 'x']);
+  if (!run.blade?.drawn && carriedHeavy(run.ammo)) arr.push(['SWAP', 589, 351, 20, 'x']);
+  if (canRefill(run)) arr.push(['FILL', 556, 289, 22, 't']);
+  if (run.brought && run.gun === 'Lobber' && !run.blade?.drawn) arr.push(['FUSE', 564, 235, 22, 'v']);
   const cast =
     !run.blade?.drawn &&
     canCall(run.step, !!profile.drill, run.support) &&

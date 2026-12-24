@@ -280,7 +280,7 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly transmat?: { readonly order: string; readonly action: string; readonly hint: string };
   /** The caption last heard, or null. */
   readonly note: { readonly who: string; readonly text: string } | null;
-  /** The starting gun and the Gatling, each null while not carried. */
+  /** The starting gun and the ordnance weapon, each null while not carried. */
   readonly primary: GunCarried | null;
   readonly support: GunCarried | null;
   /** The beacon's state: `ready`, `inbound`, `spent` or another. */

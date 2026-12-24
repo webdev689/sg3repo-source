@@ -13,7 +13,15 @@ export const PREFS: Prefs = { steady: false, assist: true, story: false, volume:
 export const LOOK = { face: 0, skin: 2, hair: 1, beard: 1, color: 1, headset: 1, outfit: 1 };
 const GUN = { name: 'Claret', icon: 5, mag: 24, feed: 'Fused rounds' };
 const KIT = {
-  guns: { Crimson: GUN, Jovian: GUN, Saturnian: GUN, Dorset: GUN, Gatling: { ...GUN, name: 'Gatling' } },
+  guns: {
+    Crimson: GUN,
+    Jovian: GUN,
+    Saturnian: GUN,
+    Dorset: GUN,
+    Gatling: { ...GUN, name: 'Gatling' },
+    Flamethrower: GUN,
+    Lobber: GUN,
+  },
   options: { outfit: ['Flight suit', 'Salvage coat'] },
 };
 export const VIEW = { width: 1536, height: 864, ratio: 2 };

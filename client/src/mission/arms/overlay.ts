@@ -15,6 +15,11 @@ import { LEFT_PAD, VIEW_STRIDE, fluid, prepareWeaponCel } from './cel.ts';
 import { weaponClass } from '../../platform/armory.ts';
 import { fragCast } from './frag.ts';
 import { guns, type Gun, type WeaponState } from './guns.ts';
+import { drawAlight } from './alight.ts';
+import { isOwn, ordnanceIcon } from './ordnanceArt.ts';
+import type { Spares } from './ordnanceHud.ts';
+import { paintOrdnance, TURN } from './ordnanceHeld.ts';
+import { isHeavy, type HeavyGun } from '../../rules/ordnance.ts';
 import {
   drawCompactGun,
   fieldLayout,
@@ -119,9 +124,23 @@ function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, age: numb
   ctx.drawImage(c.canvas, 0, 0, 768, 432);
 }
 
+/** An ordnance weapon is put together anew each frame, as its fire, its gauges and its heat never stand still. */
+function heldOrdnance(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, [act, t]: [string, number]) {
+  const tone = getTone(s.tone ?? s.skin);
+  const skin = tone === 6 ? null : ARMORY.beacon.colors[tone]!;
+  const cel = paintOrdnance(s, act, frame(guns[s.gun!]!.clips[act]!, t), skin);
+  if (!cel) return;
+  prepareWeaponCel(cel, pixels.data, false);
+  viewCel.putImageData(pixels, 0, 0);
+  shown.last = '';
+  const [mx, my] = grip(s);
+  ctx.drawImage(viewCel.canvas, (mx - LEFT_PAD) * 4, my * 4, VIEW_STRIDE * 4, 432);
+}
+
 function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
   const p = pose(s);
   if (!p) return;
+  if (isOwn(s.gun)) return heldOrdnance(ctx, s, p);
   if (s.gun !== 'Gatling') return drawFirearm(ctx, s, getTone(s.tone ?? s.skin), p[0], p[1]);
   const [act, t] = p,
     gun = guns[s.gun]!,
@@ -175,7 +194,8 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
       icon(i, x, y) {
         const held = gun?.icon === i ? gun : alt;
         const sight = s.armory && held?.name === s.armory.weapon ? s.armory.sight : 0;
-        const icon = held && firearmIcon(held.name, sight, true);
+        const name = held?.name;
+        const icon = isOwn(name) ? ordnanceIcon(name, true) : held && firearmIcon(held.name, sight, true);
         if (icon) ctx.drawImage(icon, x, y, 64, 28);
         else drawCompactGun(ctx, iconAtlas.small, i, x, y);
       },
@@ -210,7 +230,8 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
         : s.action === 'frag'
           ? clamp(age / 1.12)
           : null;
-  const heavy = s.gun === 'Gatling';
+  const heavy = isHeavy(s.gun);
+  const spareKind: Record<HeavyGun, Spares['kind']> = { Gatling: 'box', Flamethrower: 'tank', Lobber: 'drum' };
   const slot = (g: Gun | undefined, n: number | undefined): Slot | null => {
     const arm = s.armory && g?.name === s.armory.weapon ? s.armory : undefined;
     return g
@@ -223,6 +244,9 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
           max: g.mag,
           reserve: arm?.reserve ?? g.mag,
           ...(arm ? { heat: arm.heat } : {}),
+          ...(isHeavy(g.name) && s.heavy?.spares !== undefined
+            ? { spares: { kind: spareKind[g.name], left: s.heavy.spares, pack: s.heavy.pack } }
+            : {}),
         }
       : null;
   };
@@ -244,7 +268,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
     sprint: !!s.sprint && !shooting && !aim,
     speed: 5 * (s.walk || 0),
     bloom: s.bloom ?? 0,
-    spin: shooting && heavy ? 1 : 0,
+    spin: shooting && s.gun === 'Gatling' ? 1 : 0,
     hurt: s.hurt || 0,
     reload,
     swap,
@@ -257,6 +281,13 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
         ? 'EMPTY'
         : '',
     dead: hp <= 0,
+    ...((s.alight ?? 0) > 0.15 ? { toast: 'ON FIRE' } : {}),
+    aimed: {
+      press: s.heavy?.press,
+      turn: s.gun === 'Lobber' && s.action === 'fire' ? 1 - age / TURN[1] : 0,
+      ticks: s.heavy?.ticks,
+      reach: s.heavy?.reach,
+    },
   };
   if (pilot) fieldVitals(ctx, p, l, state, pilot);
   else vitals(p, l, state);
@@ -378,6 +409,7 @@ export function draw(
     if (s.action === 'frag') fragCast(ctx, s.age!);
     ctx.restore();
   }
+  if (s.alight) drawAlight(ctx, e, s.alight, s.steady ? 0 : (s.time ?? 0));
   if (lift > 0) {
     // Anchor to the foot of the safe area, with room to see the housing.
     const below = e.h - (432 + e.b) + 44;

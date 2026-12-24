@@ -92,7 +92,7 @@ test('the button buys once it is held to its end, once a hold, and answers when 
 });
 
 test('a press kept down buys one rank, however soon the game answers', () => {
-  const menu = { ...MENU, modules: 63, bank: { ...MENU.bank, alloy: 99 } };
+  const menu = { ...MENU, modules: 63, bank: { ...MENU.bank, alloy: 7 } };
   const { desk, asked, part } = open(menu);
   desk.turn(1);
   part('opBuy')['focus'] = undefined;

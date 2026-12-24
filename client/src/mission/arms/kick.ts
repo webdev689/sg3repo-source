@@ -150,7 +150,8 @@ export function recoilLens(pitch: number, fov: number, offset: { x: number; y: n
  * sights to the centre of every aspect ratio with whole raster texels. Never
  * translate the hand, muzzle or reservoir separately. */
 export function ironView(aim: boolean, h: number, gun: string | null, armory?: WeaponState['armory']) {
-  if (!aim || guns[gun!]?.type !== 'rifle') return { scale: 1, y: h - 432 };
+  // The marks of the Lobber's ladder say where a grenade lands, so they too stand by the middle of the view.
+  if (!aim || (guns[gun!]?.type !== 'rifle' && gun !== 'Lobber')) return { scale: 1, y: h - 432 };
   const arm = equip(gun, armory);
   const mark = arm ? (handguns[arm.weapon]?.mark ?? 54) : 54;
   // The four pistol sights sit lower on their original cels. Align their

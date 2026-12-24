@@ -51,7 +51,15 @@ const slide: Key[] = [
   [25, 0, 0, 0],
 ];
 // The slide, falls and guns added after v5 keep their existing handling.
-const weight: Record<string, number> = { Crimson: 1, Jovian: 1.05, Saturnian: 1, Dorset: 0.96, Gatling: 1.06 };
+const weight: Record<string, number> = {
+  Crimson: 1,
+  Jovian: 1.05,
+  Saturnian: 1,
+  Dorset: 0.96,
+  Gatling: 1.06,
+  Flamethrower: 1.06,
+  Lobber: 1.06,
+};
 const jumpWeight: Record<string, number> = {
   Claret: 1,
   Sanguine: 1.05,
@@ -62,6 +70,8 @@ const jumpWeight: Record<string, number> = {
   Oracle: 1,
   Warden: 0.85,
   Gatling: 1.06,
+  Flamethrower: 1.06,
+  Lobber: 1.06,
 };
 const sample = (keys: Key[], frame: number) => {
   let i = 1;

@@ -23,6 +23,9 @@ const makers: Record<Gun, { color: string; speed: number }> = {
   Saturnian: { color: '#2cee86', speed: Infinity },
   Dorset: { color: '#ff9a42', speed: 350 },
   Gatling: { color: '#ffb24c', speed: 350 },
+  // Their fuel and grenades fly by the rules, and are drawn where they are.
+  Flamethrower: { color: '#ffb24c', speed: 350 },
+  Lobber: { color: '#ffb24c', speed: 350 },
 };
 /** The two Jovian guns whose own flash burns blue. */
 const blue = '#4aa8ff';

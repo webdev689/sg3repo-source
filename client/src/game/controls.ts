@@ -14,6 +14,7 @@ import { abs, clamp, hypot } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { inMission } from '../platform/missionAccess.ts';
+import { carriedHeavy, isHeavy } from '../rules/ordnance.ts';
 import type { View } from '../platform/messages.ts';
 import type { Shell } from './shell.ts';
 
@@ -262,7 +263,7 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
       const target = stripTarget(strip, x, y);
       if (target) return shell.action(target);
       const field = inMission(run.step, run.profile.practice, run.profile.drill);
-      const secondary = run.gun === 'Gatling' ? !!run.profile.starter : run.ammo.Gatling !== undefined;
+      const secondary = isHeavy(run.gun) ? !!run.profile.starter : !!carriedHeavy(run.ammo);
       // Hit the layout actually on screen, before the first touch changes input modes.
       if (field && run.weaponEffects) {
         const buffs = fieldBuffs(run, drawnTouch);
@@ -439,7 +440,8 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         if (tap(2)) shell.action('r');
         if (tap(3) && stage.screen !== 'hub') shell.action('x');
         if (tap(5)) shell.action('g');
-        if (shell.profile?.drill && tap(15)) shell.action('h');
+        if (tap(15)) shell.action(shell.profile?.drill ? 'h' : 'v');
+        if (tap(13)) shell.action('t');
       }
       if (tap(4)) shell.action(' ');
       if (tap(11)) shell.action('c');

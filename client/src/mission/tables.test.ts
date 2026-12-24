@@ -92,7 +92,7 @@ test("a frag's clock and the hands' release points are the room's", () => {
 test("each gun's magazine, rate, reload, commit and sound are the room's", () => {
   const theirs = [
     ...body('tables.rs', 'arms').matchAll(
-      /Self::(\w+) => \{\s*Arms \{ mag: (\d+), interval: ([\d.]+), reload: ([\d.]+), commit: ([\d.]+), fx: "(\w+)"/g,
+      /Self::(\w+) => (?:\{\s*)?Arms \{\s*mag: ([\w:]+),\s*interval: ([\w:.]+),\s*reload: ([\d.]+),\s*commit: ([\d.]+),\s*fx: "(\w+)"/g,
     ),
   ];
   assert.deepEqual(
@@ -101,7 +101,9 @@ test("each gun's magazine, rate, reload, commit and sound are the room's", () =>
   );
   for (const [, key, mag, interval, reload, commit, fx] of theirs) {
     const { mag: m, interval: i, reload: r, commit: c, fx: f } = guns[key!]!;
-    assert.deepEqual([m, i, r, c, f], [Number(mag), Number(interval), Number(reload), Number(commit), fx], key);
+    const holds = mag!.endsWith('::TANK') ? one('ordnance/flamer.rs', 'TANK') : Number(mag);
+    const every = interval === 'f64::INFINITY' ? Infinity : Number(interval);
+    assert.deepEqual([m, i, r, c, f], [holds, every, Number(reload), Number(commit), fx], key);
   }
 });
 

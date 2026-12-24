@@ -7,6 +7,7 @@ import { patchable } from '../platform/fieldSoldier.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { inMission, pauseContext } from '../platform/missionAccess.ts';
 import type { MissionCommand } from '../rules/input.ts';
+import { isHeavy } from '../rules/ordnance.ts';
 import type { Shell } from './shell.ts';
 import type { ShellOut } from './shellOut.ts';
 
@@ -21,6 +22,8 @@ const KEYED: Readonly<Record<string, MissionCommand>> = {
   '2': 'secondary',
   tab: 'switch',
   x: 'switch',
+  t: 'refill',
+  v: 'fuse',
 };
 
 /** `action(key)`: what a key, a button or a touch control does. */
@@ -97,5 +100,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
   }
   const command = KEYED[key];
   if (run.blade?.drawn && command !== 'use' && command !== 'jump' && command !== 'crouch') return;
+  if (key === 't' && !(run.brought && isHeavy(run.gun))) return;
+  if (key === 'v' && run.gun !== 'Lobber') return;
   if (command) shell.act(command);
 }

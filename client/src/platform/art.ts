@@ -65,6 +65,7 @@ export const ART = {
   'mission/crew/field': ['derived/field/field.bin', '3e66c3c81c88565557c330a1831331be0f4b70535b9e385c73c563f1539c89bf', 9883299],
   'mission/crew/cradle': ['derived/rescue/cradle.png', 'd42f4137c5603bb3a47facb04df060df4b7f0a4038ff9bfcab0d0d02a3f512ec', 284261],
   'mission/ordnance/arms': ['derived/ordnance/arms.bin', '9828e50d5b1b9d675fe64ca12d81493beb47cec61105beb5ac9c5a49b157044b', 99231],
+  'mission/ordnance/icons': ['derived/ordnance/icons.png', 'ab6fbb47178b4b51da01f4ef8682b33ba0778d6bfcbd1dbc29b10f1910df997a', 3192],
   'mission/ordnance/soldier': ['derived/ordnance/soldier.bin', '7568d883ac1199604c93b3b468ecc4da0fb64c68325be1d9be7745034561d555', 4329584],
   'mission/ordnance/travel': ['derived/ordnance/travel.bin', 'b6aace2144de441d8e00dbf593ddb681b8ccd90accef432e184de9487b6bce31', 4042390],
   'mission/field/fireteams': ['derived/raum/fireteams.png', '8cab3c6db2a5fa4cddd67043564b7896f0e158415395deed2e499aa0b1920240', 657458],

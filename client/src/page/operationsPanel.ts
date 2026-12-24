@@ -185,14 +185,14 @@ export function ordnanceDetail(menu: OperationsMenu, piece: Ordnance): string {
   const steps = ranks
     .map((each, index) => {
       const state = index < rank ? 'has' : index === rank ? 'next' : '';
-      return `<li data-rank="${state}"${index === rank - 1 ? ' aria-current="true"' : ''}><b>${index + 1}</b><span>${gives(each) || 'Issued to every commander'}</span></li>`;
+      return `<li data-rank="${state}"${index === rank - 1 ? ' aria-current="true"' : ''}><b>${index + 1}</b><span>${gives(each)}</span></li>`;
     })
     .join('');
   const module = modules[kind.module];
   const next = !ranks.length
     ? `<p>Your ${module.name.toLowerCase()} will open its higher ranks.</p>`
     : rank < ranks.length
-      ? `<p><b>${gives(ranks[rank]!) || 'Ready to call down.'}</b></p>${needs(menu, kind.module, rank)}`
+      ? `<p><b>${gives(ranks[rank]!)}</b></p>${needs(menu, kind.module, rank)}`
       : ranks.length === 1
         ? `<p>Higher ranks are still in development.</p>`
         : '<p>You have every rank.</p>';
@@ -237,6 +237,9 @@ export function vesselDetail(menu: OperationsMenu, vessel: string, livery: numbe
 /** The picture of a piece of ordnance, large. */
 export function ordnancePicture({ id, ranks }: Ordnance): string {
   if (id === 'gatling') return '<i class="pGun" style="--row:100%"></i>';
+  const gun = ['flamethrower', 'lobber'].indexOf(id);
+  if (gun >= 0)
+    return `<i class="pGun" style="background:url(${artAt('mission/ordnance/icons')}) 0 ${gun * 100}% / 100% 200%"></i>`;
   if (id === 'supply')
     return `<i class="opCrate" style="background-image:url(${artAt('mission/utility/crate-icon')})"></i>`;
   if (ranks.length) return icon(id);
