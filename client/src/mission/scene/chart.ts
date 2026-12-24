@@ -175,6 +175,8 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
         y = down(s.z);
       aid(x, y);
     }
+  const rounds = run.soldier?.supply;
+  if (rounds) disc(across(rounds[0]), down(rounds[1]), 4, '#9edaff', true);
   if (!yard && !profile.drill)
     for (const m of lostTeam)
       if (!(profile.tags & (1 << (m.id - 1))) && near(m.x, m.z) < 12)

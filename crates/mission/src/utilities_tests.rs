@@ -91,8 +91,8 @@ fn a_confirmed_patch_only_spends_the_selected_field_grade_and_keeps_its_claim() 
         run.player.lag = 10.;
         run.profile.haul.bank.medkit = [3; 5];
         assert!(run.profile.collect(5, Kind::Medkit, tier, 1));
-        assert!(run.can_use_medpatch(grade, false));
-        assert!(run.use_medpatch(grade, false));
+        assert!(run.can_use_medpatch(grade));
+        assert!(run.use_medpatch(grade));
         assert_eq!(run.player.hp, 10. + amount);
         assert_eq!(run.player.lag, run.player.hp);
         assert_eq!((run.repair, run.amount), (run.t, Some(amount)));
@@ -100,7 +100,7 @@ fn a_confirmed_patch_only_spends_the_selected_field_grade_and_keeps_its_claim() 
         assert_eq!(saved.haul.field.medkit, [0; 5]);
         assert_eq!(saved.haul.bank.medkit, [3; 5]);
         assert!(saved.claimed(5));
-        assert!(!run.use_medpatch(grade, false));
+        assert!(!run.use_medpatch(grade));
     }
 }
 
@@ -110,17 +110,21 @@ fn a_bionic_arm_only_blocks_the_patch_and_a_full_actor_never_spends_one() {
     run.player.hp = 91.75;
     assert!(run.profile.collect(7, Kind::Medkit, 0, 2));
     let before = run.clone();
-    assert!(!run.use_medpatch(Medpatch::Common, true));
-    assert!(!run.use_medpatch(Medpatch::Rare, false));
+    let file = r#"{"handling":"H1","skill":"F1","habit":"T1","conditioning":"C3","drills":[],"effects":[],
+        "bionics":["left arm"]}"#;
+    run.soldier = crate::soldier::Soldier::read(&crate::json::parse(file).unwrap()).unwrap();
+    assert!(!run.use_medpatch(Medpatch::Common));
+    run.soldier = before.soldier;
+    assert!(!run.use_medpatch(Medpatch::Rare));
     assert_eq!(run, before);
     run.profile.steel = Some(true);
-    assert!(!run.use_medpatch(Medpatch::Common, false));
+    assert!(!run.use_medpatch(Medpatch::Common));
     run.shoot();
     assert!(run.use_ammo_crate(&mut 1));
     run.profile.steel = None;
-    assert!(run.use_medpatch(Medpatch::Common, false));
+    assert!(run.use_medpatch(Medpatch::Common));
     assert_eq!((run.player.hp, run.amount), (100., Some(9.)));
-    assert!(!run.use_medpatch(Medpatch::Common, false));
+    assert!(!run.use_medpatch(Medpatch::Common));
     assert_eq!(run.profile.haul.field.medkit[0], 1);
 }
 
@@ -166,7 +170,7 @@ fn the_room_rechecks_the_actor_after_starting_a_use() {
     actor.shoot();
     assert!(actor.profile.collect(9, Kind::Medkit, 0, 1));
     let mut stock = 1;
-    assert!(actor.can_use_medpatch(Medpatch::Common, false));
+    assert!(actor.can_use_medpatch(Medpatch::Common));
     assert!(actor.can_use_ammo_crate(stock));
     for condition in 0..3 {
         let mut blocked = actor.clone();
@@ -176,7 +180,7 @@ fn the_room_rechecks_the_actor_after_starting_a_use() {
             _ => blocked.player.hp = 0.,
         }
         let before = blocked.clone();
-        assert!(!blocked.use_medpatch(Medpatch::Common, false));
+        assert!(!blocked.use_medpatch(Medpatch::Common));
         assert!(!blocked.use_ammo_crate(&mut stock));
         let mut hp = 9.;
         let contact = Contact { target: Mechanical::Vehicle(1), hp: &mut hp, max_hp: 10. };

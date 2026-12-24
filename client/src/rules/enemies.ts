@@ -18,6 +18,15 @@ export interface Volley {
   readonly finish: number;
 }
 
+/** The gravity well Red Planet opened, by the run's clock. */
+export interface Well {
+  readonly x: number;
+  readonly z: number;
+  readonly born: number;
+  readonly until: number;
+  readonly radius: number;
+}
+
 /** How strong an enemy is, weakest first (`crates/mission/src/rank.rs`). */
 export type Rank = 'lesser' | 'minor' | 'major' | 'elite' | 'miniboss' | 'boss';
 /** The soldiers any faction fields: a carbine, a heavy carbine, a marksman's rifle. */

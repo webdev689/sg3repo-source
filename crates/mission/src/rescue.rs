@@ -157,7 +157,10 @@ impl Run {
                 let carrier = Helper { id: (), distance: self.near(HALE.0, HALE.1), holding: false };
                 match action.tick(Some(carrier), Treatment::AttemptOnly) {
                     Some(Event::Lifted) => self.rescue_phase(Rescue::Move(action)),
-                    Some(Event::SetDown) => self.rescue_phase(Rescue::Blast(0)),
+                    Some(Event::SetDown) => {
+                        self.aided(false);
+                        self.rescue_phase(Rescue::Blast(0));
+                    }
                     _ => self.rescue = Some(Rescue::Move(action)),
                 }
             }

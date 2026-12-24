@@ -60,7 +60,7 @@ impl Run {
             if self.action != Action::Reload || self.gun.is_some_and(|gun| self.act >= self.arms(gun).reload) {
                 self.pose(Action::Idle);
             }
-            self.player.stam = min(100.0, self.player.stam + dt * 12.0);
+            self.player.stam = min(self.soldier.max_stamina(), self.player.stam + dt * self.breath(false));
             if self.player.stam > 21.0 {
                 self.player.tired = false;
             }

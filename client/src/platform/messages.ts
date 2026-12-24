@@ -6,6 +6,7 @@ import type { DesktopAsk } from './desktop.ts';
 import type { FoundryMenu, FoundryFilm } from './foundry.ts';
 import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { EnvoyMenu } from './envoys.ts';
+import type { ServiceReadings } from './fieldSoldier.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
 import type { OperationsMenu, RefitChoice, ShipWindow } from './operations.ts';
@@ -221,7 +222,7 @@ export interface Fallen {
 }
 
 /** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
-export interface Paused {
+export interface Paused extends Partial<ServiceReadings> {
   /** Presentation route for this visit. Older snapshots have no deployment authority. */
   readonly context?: 'intro' | 'city' | 'vessel' | 'deployment';
   /** Where a mission other than the intro is. */

@@ -14,6 +14,7 @@ import { g, outside, prefs, profile, run } from './frame.ts';
 import { groundAt, inOpen, rising } from './level.ts';
 import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
 import { warningFloor } from './warning.ts';
+import { gravityWell } from './well.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
 import { creature, ring } from './world.ts';
 export { floorStamp, hashFloat, type Brush } from './smoke.ts';
@@ -358,10 +359,11 @@ function blastWave(v: Shock, t: number) {
     if (wide && dt < 0.43) ring(a.x, 0.11, a.z, v.radius * ease(dt / 0.43), '#ff9352', 24, 0.018);
   }
 }
-/** The Bulwark's strike and rupture, and the last shot's light and impact. */
+/** The Bulwark's strike and rupture, a gravity well, and the last shot's light and impact. */
 export function damageAndLight() {
   const { t, discharge: d, shock } = run;
   if (shock) blastWave(shock, t);
+  if (run.well) gravityWell(run.well);
   if (d) {
     const age = t - d.born,
       q = clamp(age / 1.64),
