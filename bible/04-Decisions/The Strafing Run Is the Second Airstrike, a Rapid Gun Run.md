@@ -68,6 +68,7 @@ Each is the owner's to change. They are what the Strafing Run's private page on 
 
 What the game has of this already and what has to be built is in [[What the Strafing Run Still Needs Settled]].
 
-Links: [[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
+Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
+[[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
 [[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
 [[Each Ordnance Is Developed Before Any Is Integrated]], [[What the Strafing Run Still Needs Settled]]

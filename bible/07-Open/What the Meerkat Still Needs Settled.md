@@ -14,7 +14,10 @@ ordnance is developed, when the owner talks integration through
 - **Where players first drive it**: the relay yard in the intro, a practice ground, or the first mission after the
   intro. The hold ([[Operations]]) and the yard are the places that call support outdoors today. The yard is 88 by 52
   metres; the walk to the relay has no clock, and the fight there lasts 23 seconds.
-- **How many times each can be called** in a mission. The Kinetic strike, the one option with charges, has two.
+- **How many times each can be called** in a mission, and whether there is a wait between. The [[Game Design]] gives a
+  vehicle a set number and no wait. Helldivers 2, the reference for ordnance's numbers
+  ([[Ordnance Takes Its Numbers From Helldivers 2]]), has a wait on every vehicle: 3 in a mission, 7 minutes apart, for
+  its one-person walkers.
 - **Damage**: how much it takes, and what happens to the one inside when it is lost.
 - **The four factions' versions**: whether they differ by more than paint. The [[Game Design]] has all four adapt the
   same base designs.

@@ -4,17 +4,18 @@ status: open
 ---
 # What the Flamethrower Still Needs Settled
 
-**What does it do to the tougher enemies, and how often can the Ordnance Pack be called?**
+**What does it do to the tougher enemies, and is the Ordnance Pack worn with the Boost Pack?**
 
 The owner settled what the two are ([[The Flamethrower Is an Ordnance Weapon, in Full Detail]], which lists every
-detail, and [[Only the Ordnance Pack Refills Ordnance Weapons]]). These wait until the ordnance is developed, when the
+detail, and [[Only the Ordnance Pack Refills Ordnance Weapons]]), and how often each can be called
+([[Ordnance Takes Its Numbers From Helldivers 2]]). These wait until the ordnance is developed, when the
 owner talks integration through ([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
 - **The tougher enemies**: whether a Bulwark, a soldier with a shield, a Flicker or the boss burns, and for how long.
   The page has only Husks and Skitterlings.
 - **Lattice growth**: whether fire burns it away. The page's ground has none.
 - **Squadmates**: whether it burns them as it burns the player.
-- **The Ordnance Pack**: how many can be called in a mission, whether it is worn with the Boost Pack or in its place,
+- **The Ordnance Pack**: whether it is worn with the Boost Pack or in its place,
   whether a squadmate can take a refill from it, and what one refill gives the Gatling.
 - **Guns that tilt**: whether every soldier's gun points up and down with their aim, as the Flamethrower's and the
   Lobber's now do on their pages. In the game every gun stays level ([[Weapon Perspective]]).

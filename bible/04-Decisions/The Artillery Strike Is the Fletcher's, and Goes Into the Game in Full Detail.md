@@ -50,5 +50,6 @@ Each is the owner's to change.
 
 What the game has of this already and what has to be built is in [[What the Artillery Strike Still Needs Settled]].
 
-Links: [[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
+Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
+[[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
 [[Each Ordnance Is Developed Before Any Is Integrated]], [[What the Artillery Strike Still Needs Settled]]

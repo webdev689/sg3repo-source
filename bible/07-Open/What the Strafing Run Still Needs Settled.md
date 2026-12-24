@@ -4,13 +4,13 @@ status: open
 ---
 # What the Strafing Run Still Needs Settled
 
-**How often can the Strafing Run be called, and what does it do to the tougher enemies?**
+**What does the Strafing Run do to the tougher enemies, and does it hurt squadmates?**
 
 The owner settled what it is and its name ([[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]], which lists
-every detail). These wait until the ordnance is developed, when the owner talks integration through
+every detail), and how often it can be called ([[Ordnance Takes Its Numbers From Helldivers 2]]). These wait until the
+ordnance is developed, when the owner talks integration through
 ([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
-- **How many times it can be called** in a mission, and the wait between. The page has no limit and waits 6 seconds.
 - **The tougher enemies**: what a round does to a Bulwark, a soldier with a shield, or a Flicker that has slipped away.
   The page has only Husks and Skitterlings.
 - **Squadmates**: whether it hurts them as it hurts the player.

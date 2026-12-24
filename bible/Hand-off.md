@@ -117,7 +117,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   weapons gone over from outside, and every later one follows [[Weapon Perspective]]. The Tactical Beam, the third
   strike, fired by the player's own vessel, came after them: it is on its own private page for the owner to try
   ([[The Tactical Beam Comes From Your Own Vessel and Follows Enemies]],
-  [[What the Tactical Beam Still Needs Settled]]). The Panther and the Meerkat are in
+  [[What the Tactical Beam Still Needs Settled]]). Every piece takes its numbers from Helldivers 2, for the most part
+  ([[Ordnance Takes Its Numbers From Helldivers 2]]). The Panther and the Meerkat are in
   the intro's finale, though no player calls one down or drives one yet; none of the others is in the game. How they go
   in is talked through once all are developed: [[What the Meerkat Still Needs Settled]] has what the game already
   answers and what has to be built for it, and [[Vehicles Come Down From Orbit as the Meerkat Does]].

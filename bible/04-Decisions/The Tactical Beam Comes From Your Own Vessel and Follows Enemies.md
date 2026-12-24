@@ -74,6 +74,7 @@ Each is the owner's to change. They are what the Tactical Beam's private page on
 
 What the game has of this already and what has to be built is in [[What the Tactical Beam Still Needs Settled]].
 
-Links: [[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
+Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
+[[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
 [[Each Ordnance Is Developed Before Any Is Integrated]], [[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]],
 [[What the Tactical Beam Still Needs Settled]]

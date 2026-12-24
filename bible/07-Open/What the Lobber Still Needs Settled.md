@@ -14,7 +14,7 @@ lists every detail). These wait until the ordnance is developed, when the owner 
   has only Husks and Skitterlings.
 - **Squadmates**: whether it hurts them as it hurts the player.
 
-How often the Ordnance Pack can be called is in [[What the Flamethrower Still Needs Settled]].
+How often it and the Ordnance Pack can be called is in [[Ordnance Takes Its Numbers From Helldivers 2]].
 
 ## What the game already has
 

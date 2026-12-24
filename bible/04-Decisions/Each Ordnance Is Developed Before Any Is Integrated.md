@@ -39,7 +39,8 @@ Each is the owner's to change.
 | How the next ones are developed | As the Meerkat was: a private page to try it on, changed until the owner approves it |
 | What was approved | The pages as they stood on 23 December, each with its source beside it: they are the reference when the two go in |
 
-Links: [[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
+Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
+[[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
 [[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]],
 [[The Flamethrower Is an Ordnance Weapon, in Full Detail]], [[The Lobber Is an Ordnance Weapon, in Full Detail]],
 [[Only the Ordnance Pack Refills Ordnance Weapons]],

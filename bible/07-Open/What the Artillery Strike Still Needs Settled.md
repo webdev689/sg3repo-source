@@ -7,13 +7,12 @@ status: open
 **Does the Artillery Strike take the Kinetic strike's place, and what may it not kill?**
 
 The owner settled what brings it and that every detail goes into the game
-([[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]], which lists each). These wait until
-the ordnance is developed, when the owner talks integration through
-([[Each Ordnance Is Developed Before Any Is Integrated]]):
+([[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]], which lists each), and how often it
+can be called ([[Ordnance Takes Its Numbers From Helldivers 2]]). These wait until the ordnance is developed, when the
+owner talks integration through ([[Each Ordnance Is Developed Before Any Is Integrated]]):
 
 - **The Kinetic strike**: whether the Artillery Strike takes its place or both stay. It has 8 metres, two charges and a
   20 second wait.
-- **How many times it can be called** in a mission, and the wait between. The page has no limit and waits 6 seconds.
 - **The Bulwark and a Flicker that has slipped away**: the Kinetic strike hurts neither. The page has only Husks and
   Skitterlings.
 - **Squadmates**: whether it hurts them as it hurts the player.
