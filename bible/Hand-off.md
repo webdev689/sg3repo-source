@@ -43,7 +43,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   fitted pack's charge above the weapons, and what each hit dealt, with its own switch in Settings.
 - **Carrying someone is always in third person, and nothing switches the view**
   ([[Carrying Someone Is Always in Third Person]]). Every gun's flash burns on its own barrel, from the hip and down
-  the sights ([[The Armory and the Honorblade]]).
+  the sights, and never on a reticle ([[The Armory and the Honorblade]]).
+- **Closing any screen gives the mouse back to the view** ([[Closing Any Screen Gives the Pointer Back to the View]]).
 - **Enemies come in six ranks, and soldiers are Light, Heavy or Scout** ([[The Enemies]]): the relay battle is a horde
   of 128, every shot is warned of by a line, a soldier who is reached draws his Honorblade, and no two gunned down in a
   row fall the same way.
@@ -78,8 +79,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **The vessel's console and screen, what is left** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]):
   the crew console, the modules kept in the commander's file and drawn, the hangar's own vehicles, and ordnance. The
-  crew console needs the roster, gear and mastery in the room, which keeps none of them yet; what each unlock gives and
-  costs is in [[What the Vessel Unlocks and Upgrades]].
+  crew console reads the crew the accounts now keep; mastery is kept nowhere yet. What each unlock gives and costs is
+  in [[What the Vessel Unlocks and Upgrades]].
 - **Ordnance, one piece at a time** ([[Each Ordnance Is Developed Before Any Is Integrated]], which lists what each kind
   has): the owner approved the Panther and the Meerkat on their private pages on claude.ai, which hold their source too,
   and chose airstrikes next, starting with Strike ([[Airstrikes Are Developed Next, Starting With Strike]]). Strike is
@@ -98,13 +99,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   first album's ([[The Game's Music Goes Back to the First Album]]), but the Iron Vow's, made again
   ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Still the owner's to say: what Sol Court
   plays, and whether the boss's roar, slam and steps should be several recordings too.
-- **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for the
-  HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters, online
-  players can only inspect. The owner is settling what Credits are for before online buying is built, and buying
-  then has to write the saved file's `wardrobe`, which opens a bought outfit or hat on the Commander ID
-  ([[Headwear Is N-A Until Some Is Purchased]]). The Tailor's days still include the Fleet officer's outfit, which every
-  commander starts in, and no headwear. Until the room pairs helpers with casualties, `rules::recovery` lets one helper
-  hold two recoveries.
+- **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons and live perks for
+  the HUD's buffs. The accounts keep each online commander's crew, gear and purchases ([[Accounts]]), and the counters
+  recruit and sell online, where a bought outfit opens the next time the player joins. The Tailor sells no headwear yet
+  ([[Headwear Is N-A Until Some Is Purchased]]). Until the room pairs helpers with casualties, `rules::recovery` lets
+  one helper hold two recoveries.
 - **What the field utilities still need from the room**: a stock of Ammo Crates and machines the Repair Tool can mend;
   then the slot carries them too.
 - **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.
@@ -153,14 +152,21 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The commander screen, now in the pause menu's own parts, with a real pad or finger, and the opening's film on a real
   graphics card since it stopped waiting for its score: the owner saw it not play, which no session has seen on the
   live site.
+- Recruiting and buying online, live: one Starfarer and one Frag were bought in a local browser on a software GPU, with
+  local rooms and accounts. Not yet with a pad or a finger, or at the Armory and the Tailor.
+- An ammo case dropped by an enemy in the intro ([[Enemies in the Intro Rarely Drop Ammo]]), picked up in play: tested
+  offline, its picture drawn outside the game.
 - The large screen by the hangar with a real pad, online or beside a Company: keys and a finger were tried in a local
   browser on a software GPU.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
-- Hale's carry seen from outside, and every gun's flash on its barrel: tested offline, the guns drawn in a browser
-  outside the game.
+- Hale's quieter, recorded breathing ([[Hale's Breathing Is the Recorded Breath, and Quieter]]): measured and heard as
+  a clip, not in play.
+- Hale's carry seen from outside, every gun's flash on its barrel or under its optic, Barrage's level handle and the
+  body on Triage's table: tested offline, drawn in a browser outside the game. The pointer handed back as a screen
+  shuts, past its tests and a page of its own: in play, after an Escape above all.
 - Soldiers falling with Blood effects off, and the ranked soldiers and Lattice, their aim lines, blades and looks: drawn
   by the game's own code in a browser, not yet in play. The relay's horde on a phone or a real graphics card, how hard
   it is for a person (the scripted pilot wins it), and the memory its art takes.

@@ -1,41 +1,29 @@
 import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
 import { shopColors } from './marketArt.ts';
 import { marketKey, type MarketId } from '../../../shared/crew/market.ts';
-import { browseMarket, marketDesk, type MarketBoard, type MarketOrder } from '../../../shared/crew/marketDesk.ts';
+import { marketDesk, type MarketBoard } from '../../../shared/crew/marketDesk.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
-import { destination, inspectorPrefix, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
+import { bought, inspectorPrefix, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
 import { marketStyle } from './marketStyle.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import type { Pad } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
-import {
-  browseRecruitBoard,
-  inspectRecruitBoard,
-  recruitDesk,
-  type RecruitAction,
-  type RecruitBoard,
-} from '../../../shared/crew/recruitDesk.ts';
+import { inspectRecruitBoard, type RecruitBoard } from '../../../shared/crew/recruitDesk.ts';
+import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import type { PanelCue } from './panelSound.ts';
-import type { RecruitStore } from '../../../shared/crew/recruitSave.ts';
+import type { CrewBook } from './crewBook.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 import { inspect } from './inspect.ts';
 import { identityCard } from './starfarerCard.ts';
 import { envoyStyle } from './envoyStyle.ts';
 import { applicants, confirmation, deskTime, envoyStage, greeting, recruitmentLabel } from './envoyPanel.ts';
 
-type CrewStorage = () => RecruitStore;
-type DeskAction = Exclude<RecruitAction, { kind: 'pledge' }>;
+type DeskAction = Extract<CrewOrder, { desk: 'recruit' }>['action'];
 
-// The physical counter supplies the speaker. Keep the local crew in the page's
-// existing commander store. Opening a visitor's profile never creates a save.
-function openDesk(
-  data: EnvoyMenu,
-  choose: (action: Choice) => void,
-  sound: (cue: PanelCue) => void,
-  storage: CrewStorage,
-) {
+// The physical counter supplies the speaker. The commander's crew is read and changed through its book alone.
+function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue: PanelCue) => void, crew: CrewBook) {
   const faction = factions[data.index]!,
     ward = districts[data.index]!;
   const counter = data.market?.id;
@@ -66,7 +54,8 @@ function openDesk(
     selected = 0,
     dialogue = data,
     line = 0,
-    notice = 0;
+    notice = 0,
+    busy = false;
   const closed = new AbortController();
   const openModal = () => root.querySelector<HTMLDialogElement>('dialog[open]');
   function notify(message: string) {
@@ -95,9 +84,23 @@ function openDesk(
     if (board) get('time').textContent = deskTime(board.resetsAt, Date.now());
   }
   function load() {
-    return data.localCrew
-      ? inspectRecruitBoard(storage, data.commander, faction, Date.now(), data.survivor)
-      : browseRecruitBoard(data.commander, faction);
+    return inspectRecruitBoard(crew.open, data.commander, faction, Date.now(), data.survivor);
+  }
+  /** Does an order, one at a time, then `done`; a refusal is said over the desk as it is then. */
+  async function carry(order: CrewOrder, done: () => void) {
+    if (busy) return;
+    busy = true;
+    try {
+      await crew.ask(order);
+      if (root.isConnected) done();
+    } catch (error) {
+      if (!root.isConnected) return;
+      sync();
+      sound('court.refuse');
+      notify(error instanceof Error ? error.message : 'Could not update your crew.');
+    } finally {
+      busy = false;
+    }
   }
   function update(message = '') {
     const previous = board?.candidates[selected]?.id;
@@ -116,16 +119,16 @@ function openDesk(
       openModal()?.close();
       listing.innerHTML = '<p class="evProblem" role="alert"></p><button type="button" id="evRetry">Retry</button>';
       get('.evProblem').textContent = error instanceof Error ? error.message : 'Crew records unavailable.';
-      get('#evRetry').onclick = () => update();
+      get('#evRetry').onclick = start;
       get('#evExit').focus();
     }
   }
   function commit(action: DeskAction) {
-    if (!data.localCrew || board?.pledge !== faction) return;
+    if (board?.pledge !== faction) return;
     const current = board.candidates[selected];
     if (!current) return;
-    try {
-      board = recruitDesk(storage, data.commander, faction, Date.now(), action, data.survivor);
+    void carry({ desk: 'recruit', faction, action }, () => {
+      board = load();
       const index = board.candidates.findIndex((entry) => entry.id === current.id);
       paint(index < 0 ? Math.min(selected, board.candidates.length - 1) : index);
       if (action.kind === 'pin') {
@@ -135,14 +138,10 @@ function openDesk(
         sound('court.buy');
         notify(current.call + ' joined your crew.');
       }
-    } catch (error) {
-      update();
-      sound('court.refuse');
-      notify(error instanceof Error ? error.message : 'Could not update your crew.');
-    }
+    });
   }
   function confirm() {
-    if (!data.localCrew || board?.pledge !== faction || openModal()) return;
+    if (board?.pledge !== faction || openModal()) return;
     const person = board.candidates[selected];
     if (!person) return;
     const revision = board.revision;
@@ -174,8 +173,8 @@ function openDesk(
   function paint(index: number) {
     if (!board) return;
     selected = Math.max(0, index);
-    access.innerHTML = recruitmentLabel(data, board);
-    listing.innerHTML = applicants(data, board, selected);
+    access.innerHTML = recruitmentLabel(board);
+    listing.innerHTML = applicants(board, selected);
     clock();
     const person = board.candidates[selected];
     if (!person) {
@@ -276,9 +275,7 @@ function openDesk(
     let stock: MarketBoard | undefined;
     let book: Catalog | undefined;
     const paired = id === 'armory';
-    function read(order?: MarketOrder) {
-      return data.localCrew ? marketDesk(storage, data.commander, id, Date.now(), order) : browseMarket(id);
-    }
+    const read = () => marketDesk(crew.open, data.commander, id);
     function tickClock() {
       const timer = root.querySelector('time');
       if (timer && stock?.resetsAt) timer.textContent = deskTime(stock.resetsAt, Date.now());
@@ -319,22 +316,18 @@ function openDesk(
       (start ?? get('#sfOpen')).focus({ preventScroll: true });
     }
     function purchase() {
-      if (!stock || !data.localCrew || openModal()) return;
+      if (!stock || openModal()) return;
       const offer = stock.items[selected];
       if (!offer) return;
       const key = marketKey(offer.item),
         revision = stock.revision;
       promptFor(orderSummary(id, offer, stock, book), () => {
-        try {
-          stock = read({ key, revision });
+        void carry({ desk: 'market', id, order: { key, revision } }, () => {
+          stock = read();
           present(selected);
           sound('court.buy');
-          notify(offer.item.name + ' added to your ' + destination(offer.item, stock) + '.');
-        } catch (error) {
-          updateMarket();
-          sound('court.refuse');
-          notify(error instanceof Error ? error.message : 'Purchase unavailable.');
-        }
+          notify(bought(offer.item, stock));
+        });
       });
     }
     function updateMarket(message = '') {
@@ -344,7 +337,7 @@ function openDesk(
         if (!book && paired && fresh.pledge) {
           if (loading) return;
           loading = true;
-          listing.innerHTML = '<p class="mkLoading" role="status">Checking the rack…</p>';
+          listing.innerHTML = '<p class="evLoading" role="status">Checking the rack…</p>';
           openModal()?.close();
           get('#evExit').focus();
           void fetchCatalog()
@@ -388,7 +381,7 @@ function openDesk(
       openModal()?.close();
       listing.innerHTML = '<p class="evProblem" role="alert"></p><button id="evRetry" type="button">Retry</button>';
       get('.evProblem').textContent = error instanceof Error ? error.message : 'Stock unavailable.';
-      get('#evRetry').onclick = () => updateMarket();
+      get('#evRetry').onclick = start;
       get('#evRetry').focus();
     }
     let loading = false;
@@ -415,10 +408,28 @@ function openDesk(
     else clock();
   }
   const sync = shop?.update ?? update;
-  const changed = () => sync('Crew records updated.');
-  sync();
+  let known = false;
+  // The desk opens as the page knows the crew, and again as the accounts say it now.
+  function start() {
+    try {
+      crew.open();
+      known = true;
+      sync();
+    } catch {
+      listing.innerHTML = '<p class="evLoading" role="status">Checking the crew records…</p>';
+      get('#evExit').focus();
+    }
+    const read = () => {
+      if (root.isConnected) sync();
+    };
+    crew.ask().then(read, read);
+  }
+  start();
   const timer = window.setInterval(refresh, 1000);
-  window.addEventListener('storage', changed, { signal });
+  const unwatch = crew.watch(() => {
+    if (!busy) sync(known ? 'Crew records updated.' : '');
+    known = true;
+  });
   document.addEventListener('visibilitychange', refresh, { signal });
   return {
     pad,
@@ -426,14 +437,19 @@ function openDesk(
       clearInterval(timer);
       clearTimeout(notice);
       closed.abort();
+      unwatch();
       openModal()?.close();
       root.remove();
       if (origin instanceof HTMLElement && origin.isConnected) origin.focus({ preventScroll: true });
     },
   };
 }
-/** The desks' screen, its crews kept in `storage`, the commander's own. */
-export function envoyScreen(choose: (action: Choice) => void, sound: (cue: PanelCue) => void, storage: CrewStorage) {
+/** The desks' screen, `crewOf` the book of the crew whose commander stands at one. */
+export function envoyScreen(
+  choose: (action: Choice) => void,
+  sound: (cue: PanelCue) => void,
+  crewOf: (data: EnvoyMenu) => CrewBook,
+) {
   let live: ReturnType<typeof openDesk> | undefined;
   let buttons: readonly boolean[] = [];
   return {
@@ -442,7 +458,7 @@ export function envoyScreen(choose: (action: Choice) => void, sound: (cue: Panel
       was?.dispose();
       live = undefined;
       if (data && (data.market ? shopColors[data.market.id] : districts[data.index]))
-        live = openDesk(data, choose, sound, storage);
+        live = openDesk(data, choose, sound, crewOf(data));
       if (live) sound('menu.open');
       else if (was) sound('menu.close');
     },

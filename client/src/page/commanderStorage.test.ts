@@ -3,7 +3,12 @@ import { test } from 'node:test';
 import { personalBanner } from './commanderBanner.ts';
 import { titleList } from './commanderProgress.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
-import { crewKeys } from '../../../shared/crew/starfarer.ts';
+import { checkCrew, syncCrew } from '../../../shared/crew/commanderCrew.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import { recruitDesk } from '../../../shared/crew/recruitDesk.ts';
+import { newRoster, openingRecruit } from '../../../shared/crew/recruitRoster.ts';
+import { recruitFile } from '../../../shared/crew/recruitSave.ts';
+import { crewKeys, localCrew, selectedStarfarer } from '../../../shared/crew/starfarer.ts';
 
 function browser() {
   const kept = new Map<string, string>();
@@ -59,5 +64,48 @@ test("a deleted commander's banner, title and crew go, and no one else's", () =>
     forgetCommander(() => {
       throw new Error('refused');
     }, 'Mariner'),
+  );
+});
+
+test('the four slots share a callsign but enlist their actual survivor and issue one matching carbine each', () => {
+  const { storage, kept } = browser();
+  const name = 'Mariner';
+  const service = { seed: 83544, points: 275, kills: 86 };
+  const slots = Array.from(factions.keys(), (slot) => commanderStorage(storage, slot));
+  for (const slot of slots) assert.deepEqual(checkCrew(slot, name), { faction: null });
+  assert.equal(kept.size, 0);
+  for (const [index, faction] of factions.entries()) {
+    const slot = slots[index]!;
+    const report = { ...service, seed: service.seed + index };
+    const survivor = openingRecruit(name, report);
+    assert.deepEqual(syncCrew(slot, { alias: name, faction, survivor: report, earned: 0 }), { faction });
+    const crew = recruitFile(slot, name).crew!;
+    assert.equal(crew.soldiers.length, 1);
+    assert.deepEqual(crew.squad, [survivor.id]);
+    assert.equal(crew.credits, newRoster(name).credits);
+    assert.equal(crew.guns.length, 1);
+    const gun = crew.guns[0]!;
+    assert.equal(gun.f, faction);
+    assert.equal(gun.type, 0);
+    assert.equal(gun.issuedTo, survivor.id);
+    assert.equal(crew.soldiers[0]!.weapon, gun.id);
+    const lead = selectedStarfarer(localCrew(slot, name), name)!;
+    assert.equal(lead.name, survivor.name);
+    assert.equal(lead.call, survivor.call);
+    assert.equal(lead.seed, survivor.seed);
+    assert.equal(lead.faction, faction);
+    assert.equal(lead.kills, report.kills);
+    assert.equal(lead.points, report.points);
+    assert.equal(lead.missions, 1);
+    assert.equal(recruitDesk(slot, name, faction, Date.now(), undefined, report).returning?.call, lead.call);
+  }
+  assert.deepEqual(
+    slots.map((slot) => checkCrew(slot, name).faction),
+    factions,
+  );
+  forgetCommander(slots[1]!, name);
+  assert.deepEqual(
+    slots.map((slot) => checkCrew(slot, name).faction),
+    ['Crimson', null, 'Saturnian', 'Dorset'],
   );
 });

@@ -24,7 +24,7 @@ async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, market
     alias: 'Heron',
     ...(seed !== undefined && { intro: { seed, livery: 1, vessel: 'Silent Horizon', commander: true, kills: 17 } }),
   });
-  const { shell, said } = shellAt(step, { paused: first, age: 10, profile }, online);
+  const { shell, said, asked } = shellAt(step, { paused: first, age: 10, profile }, online);
   const messages: (EnvoyMenu | null)[] = [];
   const locks: boolean[] = [];
   const paints: string[] = [];
@@ -103,13 +103,13 @@ async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, market
   home.prepare();
   await Promise.resolve();
   land();
-  return { home, shell, said, messages, locks, paints, platform, draw, land };
+  return { home, shell, said, asked, messages, locks, paints, platform, draw, land };
 }
 
-test('the Court opens the addressed envoy for a local commander or a connected visitor and preserves the underlying visit', async () => {
+test('the Court opens the addressed envoy for a commander alone or online and preserves the underlying visit', async () => {
   for (const step of ['meeting', 'orbit'] as const) {
     for (const online of [false, true]) {
-      const { draw, messages, locks, paints, home, shell } = await visit(step, online);
+      const { draw, messages, locks, paints, home, shell, asked } = await visit(step, online);
       shell.pressed.add('w');
       const opening = draw([key('e')]);
       assert.equal(opening?.use, true);
@@ -122,7 +122,9 @@ test('the Court opens the addressed envoy for a local commander or a connected v
       assert.equal(speaking.meet, undefined);
       assert.equal(draw()?.nextLine, false);
       assert.equal(messages.length, 1);
+      assert.ok(!asked.includes('lock true'));
       const closing = draw([key('Escape'), key('e')], [leave]);
+      assert.equal(asked.at(-1), 'lock true', 'the pointer is the walk’s again');
       assert.ok(closing?.back && !closing.visitingEnvoy && !closing.use);
       assert.deepEqual(messages.slice(1), [null]);
       assert.ok(paints.join('').includes('PAUSE'));
@@ -133,12 +135,12 @@ test('the Court opens the addressed envoy for a local commander or a connected v
   }
 });
 
-test('only a local commander can bring the recovered recruit to an envoy', async () => {
+test('a commander brings the recovered recruit to an envoy, alone or online', async () => {
   for (const online of [false, true]) {
     const { draw, messages } = await visit('orbit', online, undefined, 83544);
     draw([key('e')]);
     assert.equal(messages[0]?.commander, 'Heron');
-    assert.deepEqual(messages[0]?.survivor, online ? undefined : { seed: 83544, points: 0, kills: 17 });
+    assert.deepEqual(messages[0]?.survivor, { seed: 83544, points: 0, kills: 17 });
   }
 });
 
@@ -190,7 +192,7 @@ test('reconnection dismisses the open envoy exactly once and clears the conversa
   assert.equal(messages[3], null);
 });
 
-test('all market counters pass through the same interaction route without granting visitors local purchase access', async () => {
+test('all market counters pass through the same interaction route and say whether this browser keeps the crew', async () => {
   for (const id of counters)
     for (const online of [false, true]) {
       const market = { id };

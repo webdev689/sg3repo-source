@@ -50,7 +50,7 @@ fn an_orbital_delivery_during_use_preserves_the_crate_and_the_chamber() {
     run.shoot();
     let mut stock = 1;
     assert!(run.can_use_ammo_crate(stock));
-    run.resupply_primary();
+    run.resupply_primary(crate::armory::SUPPLY);
     let supplied = run.clone();
     assert!(!run.use_ammo_crate(&mut stock));
     assert_eq!(stock, 1);
@@ -69,7 +69,7 @@ fn crimson_charge_is_restored_without_cooling_or_shortening_a_vent() {
     run.command(Command::Reload);
     assert_eq!(run.action, Action::Reload);
     let mut expected = run.clone();
-    expected.resupply_primary();
+    expected.resupply_primary(crate::armory::SUPPLY);
     let mut stock = 1;
     assert!(run.use_ammo_crate(&mut stock));
     assert_eq!(run, expected);

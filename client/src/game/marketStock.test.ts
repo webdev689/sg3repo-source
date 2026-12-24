@@ -5,7 +5,7 @@ import { factionKeys } from '../mission/scene/shared.ts';
 import { lootName } from '../platform/loot.ts';
 import { fieldFrag, marketNames } from '../../../shared/crew/market.ts';
 import { bannerIds, presets } from '../../../shared/crew/marketBanners.ts';
-import { defaults, options } from '../../../shared/crew/look.ts';
+import { commander, defaults, options } from '../../../shared/crew/look.ts';
 import { marketStock } from './marketStock.ts';
 
 const dayMs = 86_400_000;
@@ -70,7 +70,7 @@ test('each pledged Armory rotates two distinct models, all pairs and both frames
 
 test('the Tailor pairs each actual outfit with every non-starter glyph and never grants one by browsing', () => {
   const outfits = new Set(options.outfit);
-  outfits.delete(options.outfit[defaults.outfit]!);
+  for (const { outfit } of [defaults, commander]) outfits.delete(options.outfit[outfit]!);
   const combinations = new Set<string>();
   const book = { earned: Object.freeze([1, 5]), outfits: Object.freeze([3]) };
   const size = outfits.size * (presets.length - 1);

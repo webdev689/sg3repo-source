@@ -3,10 +3,13 @@ import { test } from 'node:test';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
-import { browseRecruitBoard, inspectRecruitBoard } from '../../../shared/crew/recruitDesk.ts';
-import { syncCrew } from './commanderCrew.ts';
+import { inspectRecruitBoard, type RecruitFaction } from '../../../shared/crew/recruitDesk.ts';
+import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
 import { applicants, confirmation, deskTime, envoyStage, greeting, recruitmentLabel } from './envoyPanel.ts';
 
+/** A hall as a commander with no crew finds it. */
+const browse = (commander: string, faction: RecruitFaction, now: number) =>
+  inspectRecruitBoard(() => ({ getItem: () => null, setItem: () => undefined }), commander, faction, now);
 const data: EnvoyMenu = {
   index: 0,
   name: 'Kade <Co.>',
@@ -24,8 +27,8 @@ test('each envoy presents the correct ward, six portraits and the selected Starf
     assert.ok(stage.includes(ward.name) && stage.includes(ward.faction));
     assert.doesNotMatch(stage, /<Co\.>/);
     assert.match(greeting(desk, 1), /A &amp; B/);
-    const board = browseRecruitBoard(data.commander, factions[index]!, day);
-    const sheet = applicants(desk, board, 3);
+    const board = browse(data.commander, factions[index]!, day);
+    const sheet = applicants(board, 3);
     const person = board.candidates[3]!;
     assert.equal(sheet.match(/class="evTile"/g)?.length, 6);
     assert.equal(sheet.match(/aria-pressed="true"/g)?.length, 1);
@@ -35,30 +38,27 @@ test('each envoy presents the correct ward, six portraits and the selected Starf
     assert.match(sheet, /no foundry on file/);
     assert.doesNotMatch(sheet, /evJoin|evPin|evHire|evManifest|data-pay|pledge|aria-label="Health"/i);
     assert.equal(confirmation(board, person), '');
-    assert.match(recruitmentLabel(desk, board), /Inspection only/);
-    const guest = { ...desk, localCrew: false };
-    assert.match(recruitmentLabel(guest, board), /Visiting/);
-    assert.doesNotMatch(applicants(guest, board, 3), /id="ev(?:Join|Pin|Hire)"|evManifest/);
+    assert.match(recruitmentLabel(board), /Inspection only/);
   }
 });
 
 test('a trait keeps its own kind beside it when the applicant lacks the kinds before it', () => {
-  const board = browseRecruitBoard(data.commander, factions[0], day);
+  const board = browse(data.commander, factions[0], day);
   const person = { ...board.candidates[0]!, traits: [{ id: 'T1', name: 'Buddy System', text: 'Near.' }] };
-  const sheet = applicants(data, { ...board, candidates: [person] }, 0);
+  const sheet = applicants({ ...board, candidates: [person] }, 0);
   assert.equal(sheet.match(/<small>Habit<\/small>/g)?.length, 2, 'on the counter and the ID');
   assert.doesNotMatch(sheet, /<small>Handling<\/small>/);
 });
 
 test('the counter explains closed recruitment and shows payment options only for an eligible crew', () => {
-  const list = browseRecruitBoard(data.commander, factions[0], day);
+  const list = browse(data.commander, factions[0], day);
   const board = { ...list, pledge: list.faction };
   const person = board.candidates[0]!;
-  const full = applicants(data, { ...board, active: board.berths }, 0);
+  const full = applicants({ ...board, active: board.berths }, 0);
   assert.match(full, /No open berths/);
   assert.match(full, /id="evHire"[^>]*disabled/);
-  assert.match(applicants(data, { ...board, credits: 0 }, 0), /Not enough Credits/);
-  assert.doesNotMatch(applicants(data, { ...board, pledge: factions[1] }, 0), /id="ev(?:Join|Pin|Hire)"/);
+  assert.match(applicants({ ...board, credits: 0 }, 0), /Not enough Credits/);
+  assert.doesNotMatch(applicants({ ...board, pledge: factions[1] }, 0), /id="ev(?:Join|Pin|Hire)"/);
   const payment = confirmation({ ...board, credits: 0, offers: 1, replacements: 1 }, person);
   assert.match(payment, /data-pay="credits" disabled/);
   assert.match(payment, /data-pay="offer"/);
@@ -66,14 +66,14 @@ test('the counter explains closed recruitment and shows payment options only for
   assert.doesNotMatch(payment, /data-pay="pledge"/);
   assert.doesNotMatch(payment, /insignia/);
   assert.match(payment, /Recruit /);
-  assert.match(recruitmentLabel(data, board), /Your recruiting hall/);
+  assert.match(recruitmentLabel(board), /Your recruiting hall/);
   assert.equal(confirmation({ ...board, active: board.berths }, person), '');
   assert.equal(confirmation({ ...board, pledge: 'Dorset' }, person), '');
-  assert.match(applicants(data, { ...board, pledge: 'Dorset' }, 0), /Bastion Row/);
+  assert.match(applicants({ ...board, pledge: 'Dorset' }, 0), /Bastion Row/);
 });
 
 test('board time counts down to the UTC reset and never displays negative time', () => {
-  const board = browseRecruitBoard(data.commander, factions[2], day);
+  const board = browse(data.commander, factions[2], day);
   assert.equal(deskTime(board.resetsAt, day), '24:00:00');
   assert.equal(deskTime(board.resetsAt, board.resetsAt - 10), '00:00:01');
   assert.equal(deskTime(board.resetsAt, board.resetsAt + 35), '00:00:00');
@@ -91,21 +91,19 @@ test('the first berth opens the recovered Starfarer separately from new applican
   assert.equal(draft.returning.call, draft.survivor);
   assert.deepEqual([draft.returning.missions, draft.returning.kills, draft.returning.points], [1, 13, 0]);
   assert.ok(!draft.candidates.some((person) => person.id === draft.returning?.id));
-  assert.doesNotMatch(applicants(data, draft, 2), /evMember|evJoin|evHire/);
+  assert.doesNotMatch(applicants(draft, 2), /evMember|evJoin|evHire/);
   assert.equal(dataByKey.size, 0);
-  assert.equal(syncCrew(open, 'Rook', 'Crimson', service).faction, 'Crimson');
+  assert.equal(syncCrew(open, { alias: 'Rook', faction: 'Crimson', survivor: service, earned: 0 }).faction, 'Crimson');
   const hired = inspectRecruitBoard(open, 'Rook', 'Crimson', day, service);
   assert.deepEqual(hired.returning, draft.returning);
-  const desk = applicants(data, hired, 2);
+  const desk = applicants(hired, 2);
   assert.match(desk, /id="evMember"/);
   assert.ok(desk.includes(draft.returning.call));
   assert.match(desk, /id="evHire"/);
   assert.doesNotMatch(desk, /evJoin|pledge|first berth at no charge/i);
-  const remote = applicants({ ...data, localCrew: false }, hired, 2);
-  assert.doesNotMatch(remote, /id="evMember"/);
   const other = inspectRecruitBoard(open, 'Rook', 'Crimson', day, { ...service, seed: 13 });
   assert.equal(other.returning, undefined);
-  assert.doesNotMatch(applicants(data, other, 2), /id="evMember"/);
+  assert.doesNotMatch(applicants(other, 2), /id="evMember"/);
 });
 
 test('a conversation shows the current line and advances only through the available greetings', () => {

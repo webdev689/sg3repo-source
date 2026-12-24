@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { inspectRecruitBoard, recruitDesk } from '../../../shared/crew/recruitDesk.ts';
 import { crewKeys } from '../../../shared/crew/starfarer.ts';
-import { syncCrew } from './commanderCrew.ts';
+import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
 import { savedPledge } from './envoyPledge.ts';
 
 const commander = 'Kestrel';
@@ -25,7 +25,7 @@ test('the assigned faction survives inspecting every quarter and reading the leg
     const confirmed = { kind: 'crewPledge', commander, faction };
     assert.deepEqual(savedPledge(commander, open), blank);
     assert.equal(records.size, 0);
-    assert.equal(syncCrew(open, commander, faction, service).faction, faction);
+    assert.equal(syncCrew(open, { alias: commander, faction, survivor: service, earned: 0 }).faction, faction);
     const before = [...records];
     assert.deepEqual(savedPledge(commander, open), confirmed);
     assert.equal(savedPledge('Visitor', open).faction, null);
@@ -56,7 +56,7 @@ test('the assigned faction survives inspecting every quarter and reading the leg
 
 test('the first confirmed pin after a UTC rotation uses the same six files that inspection displayed', () => {
   const { records, open } = fixture();
-  assert.equal(syncCrew(open, commander, 'Dorset', service).faction, 'Dorset');
+  assert.equal(syncCrew(open, { alias: commander, faction: 'Dorset', survivor: service, earned: 0 }).faction, 'Dorset');
   const now = Date.now();
   const next = now + 86400000;
   const before = [...records];

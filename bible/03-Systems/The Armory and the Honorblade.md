@@ -49,6 +49,7 @@ code:
   - client/src/mission/crew/uniform.ts
   - tools/stargrim/bake_barrage.py
   - tools/stargrim/bake_crimson.py
+  - tools/stargrim/bake_handle.py
   - tools/stargrim/bake_scopes.py
   - tools/stargrim/barrage_hand.py
   - tools/stargrim/derive_armory.py
@@ -110,7 +111,14 @@ with the Honorblade.
   Saturnian long guns and the Breacher shows no flash or one off the bore. `muzzleFlash.ts` finds the core of each
   flash and puts the gun's own hip flash on the bore, behind the glass, the post and the reticle. A Saturnian beam
   runs straight ahead down the sights, so only its burst shows. The other guns' art already lines up. Every other shot
-  turns the Crimson and Jovian hip flash over about its barrel.
+  turns the Crimson and Jovian hip flash over about its barrel, but for the handguns, which have no turned one.
+- **No shot burns on a reticle.** The Saturnian and Dorset red dots and 2× optics hide the barrel, so their flash and
+  smoke rise from under the lower edge of the glass, whose row `barrels.ts` holds (`sills`). The Crimson and Jovian
+  optics show the barrel's tip, and the flash burns there.
+- **Down the sights a gun shows its own sights and no crosshair**, the shotguns too. Only the Gatling, which has no
+  sights, keeps one.
+- **A kick never lifts a gun clear of the foot of the screen**: the last row of Oracle's and Longwatch's cels runs on
+  down (`sightFlash.ts`).
 - **Each gun's shot has its own look** ([[Every Gun's Shot Has Its Own Look]]). `shotProjection.ts` gives it from the
   foundry, the class and the model: its colour, its weight, its pellets and its barrels. The field (`weaponFire.ts`) and
   the Foundry's range (`foundryReelRange.ts`) both light the muzzle and the hit from it, the muzzle where the barrel
@@ -164,8 +172,9 @@ with the Honorblade.
   the bionic hand and all six skins, the belt and the bolt's handle, for each sight and each count of rounds.
   `bake_crimson.py` takes the four Crimson long guns' painted flashes out of their cels and draws finer ones, behind the
   gun at the hip and behind the glass and the post down the sights. `bake_scopes.py` clears the black painted around
-  Rouge's and Longwatch's scopes. In first person only the fitted sight's pages are
-  decoded, from one file. The third-person actors wait for a mission with a second player
+  Rouge's and Longwatch's scopes. `bake_handle.py` levels Barrage's carrying handle, which sloped down toward the eye,
+  with the level one of its own reload. In first person only the fitted sight's pages are decoded, from one file.
+  The third-person actors wait for a mission with a second player
   ([[The Armed Soldier Stays, for Other Players to See]]). The commander's hands and the utility slot's pictures
   that fail are asked for again the same way.
 

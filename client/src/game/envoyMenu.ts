@@ -1,3 +1,4 @@
+import { serviceOf } from '../../../shared/crew/crewOwner.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import type { MissionFile } from '../rules/mission.ts';
 
@@ -12,16 +13,7 @@ export function envoyMenu(
     ...rest,
     commander: profile.alias,
     ...(market && { market }),
-    ...(said.localCrew &&
-      !market &&
-      profile.cleared &&
-      profile.intro?.commander && {
-        survivor: {
-          seed: profile.intro.seed,
-          points: profile.soldierServicePoints ?? 0,
-          kills: profile.intro.kills ?? 0,
-        },
-      }),
+    ...(!market && profile.cleared && profile.intro?.commander && serviceOf(profile)),
     ...(largeCaptions && { largeCaptions }),
   };
 }

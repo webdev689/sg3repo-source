@@ -198,6 +198,7 @@ export class GalaxyRoute {
     shell.release();
     shell.bindings = this.platform.pad?.pressed ?? [];
     if (opening) this.chart!.map.open(shell.run!.profile.planet);
+    else shell.handBack();
     shell.choose({ kind: 'click' });
     this.platform.menus({
       kind: 'announce',
@@ -268,7 +269,8 @@ export class GalaxyRoute {
     for (const event of events)
       if (event.kind === 'lock') {
         shell.locked = event.held;
-        if (event.held) shell.release();
+        // One granted late is let go while the chart is up. The way out of it has asked for its own.
+        if (event.held && this.desired) shell.release();
       }
     if (wasActive && this.desired) {
       if (this.full) {

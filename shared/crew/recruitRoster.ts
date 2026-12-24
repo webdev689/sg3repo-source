@@ -8,7 +8,7 @@ import { rankForService, rankNames } from './serviceRank.ts';
 
 export type RecruitFaction = (typeof factions)[number];
 export type RecruitPayment = 'credits' | 'offer' | 'replacement';
-export const economy = { start: 400, hire: 100 };
+export const economy = { start: 0, hire: 100 };
 const group = 6;
 const turnover = 2;
 const word = 0x100000000;
@@ -58,6 +58,8 @@ export interface Roster {
   seed: number;
   faction: RecruitFaction | null;
   credits: number;
+  /** How much of what the commander's missions ever paid is in `credits` already. */
+  banked?: number;
   pinned: string;
   berths: number;
   offers: number;

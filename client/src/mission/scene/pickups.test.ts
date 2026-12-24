@@ -19,6 +19,8 @@ test('only a fresh acquisition plays foley, once per batch, even when a currency
   assert.equal(pickupCue(later, initial, merged.at), 'equip');
   assert.equal(pickupCue(both, initial, merged.at), 'supply');
   assert.equal(pickupCue(both, both, merged.at), undefined);
+  const ammo = { drops: [], receipts: [{ ...gear, id: 31, kind: 'ammo' as const, tier: 0, count: 150 }] };
+  assert.equal(pickupCue(ammo, undefined, gear.at), 'supply');
   assert.equal(pickupCue(later, undefined, merged.at + 1), undefined);
   assert.equal(pickupCue(undefined, later, 7), undefined);
 });

@@ -272,7 +272,7 @@ impl Run {
     pub(crate) fn collect_supplies(&mut self) -> bool {
         let Some([x, z]) = self.supplies_near() else { return false };
         self.support.supplies = None;
-        self.resupply_primary();
+        self.resupply_primary(crate::armory::SUPPLY);
         self.frags = 2;
         let me = &mut self.player;
         if me.hp < 100. {

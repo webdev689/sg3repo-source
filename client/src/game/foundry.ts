@@ -2,18 +2,12 @@ import { factions } from '../../../shared/crew/portrait.ts';
 import { validLivery } from '../platform/liveries.ts';
 import type { Form } from '../platform/missionStage.ts';
 import { validVesselName, vesselName } from '../platform/vesselName.ts';
-import type { Choice, Menu, MenuSaid } from '../platform/messages.ts';
+import { type CrewOwner, crewOwner, serviceOf } from '../../../shared/crew/crewOwner.ts';
+import type { Choice, Menu } from '../platform/messages.ts';
 import type { MissionFile, MissionAct } from '../rules/mission.ts';
-import type { Platform } from '../platform/platform.ts';
 
 export function needsFoundry(file: MissionFile) {
   return file.cleared && !file.practice && !file.drill && !file.pledge && file.intro?.commander !== false;
-}
-
-function service(file: MissionFile) {
-  return file.intro
-    ? { survivor: { seed: file.intro.seed, points: file.soldierServicePoints ?? 0, kills: file.intro.kills ?? 0 } }
-    : {};
 }
 
 export function foundryMenu(file: MissionFile, online: boolean): Extract<Menu, { kind: 'foundry' }> {
@@ -24,7 +18,7 @@ export function foundryMenu(file: MissionFile, online: boolean): Extract<Menu, {
     livery: file.intro?.livery ?? -1,
     online,
     returning: !!file.cleared,
-    ...service(file),
+    ...serviceOf(file),
   };
 }
 
@@ -95,18 +89,15 @@ export function creationChoice(
   }
 }
 
-/** Enlist only after authoritative confirmation. Reconcile a missed local write on resume. */
-export function crewUpdates(platform: Pick<Platform, 'menus'>) {
+/** Calls `serves` as the commander's file first says whose crew it is, and each time their missions pay. Enlist only
+ *  after authoritative confirmation. Reconcile a missed write on resume. */
+export function crewUpdates(serves: (owner: CrewOwner, slot: number) => void) {
   let previous = '';
   return (file: MissionFile | undefined, slot: number) => {
-    if (!file?.pledge || file.practice || file.drill) {
-      previous = '';
-      return;
-    }
-    const key = JSON.stringify([slot, file.alias, file.pledge, file.intro?.seed]);
+    const owner = file ? crewOwner(file) : null;
+    const key = owner ? JSON.stringify([slot, owner.alias, owner.faction, owner.survivor?.seed, owner.earned]) : '';
     if (key === previous) return;
     previous = key;
-    const message: MenuSaid = { kind: 'enlist', alias: file.alias, faction: file.pledge, slot, ...service(file) };
-    platform.menus(message);
+    if (owner) serves(owner, slot);
   };
 }

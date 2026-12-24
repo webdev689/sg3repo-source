@@ -34,9 +34,9 @@ fn dice(alias: &str, base: u32) -> impl Fn(u32, u32) -> u32 {
     }
 }
 
-/// Normal enemies release at most one item. The Bulwark always releases credits
+/// Normal enemies release at most one item, and ammo only where nothing else fell. The Bulwark always releases credits
 /// and alloy, and keeps the better of two quality rolls if a kit drops.
-pub(super) fn items(alias: &str, stage: &Stage, base: u32, enemy: Enemy, light: bool) -> [Option<Item>; 3] {
+pub(super) fn items(alias: &str, stage: &Stage, base: u32, enemy: Enemy, light: bool) -> [Option<Item>; 4] {
     let roll = dice(alias, base);
     let boss = enemy == Enemy::Bulwark;
     let sequence = (base % crate::haul::SLOTS) / 4;
@@ -59,12 +59,14 @@ pub(super) fn items(alias: &str, stage: &Stage, base: u32, enemy: Enemy, light: 
     // Leave the retired half of this lane empty. Keep the original kit IDs,
     // odds and random draws when a checkpoint resumes.
     let kit = (boss || lane == 2) && roll(4, 2) == 1;
+    let ammo = !boss && !kit && lane > 1 && roll(7, 100) < stage.ammo_drops;
     let quality = roll(5, 10_000);
     let best = if boss { quality.max(roll(6, 10_000)) } else { quality };
     [
         (boss || lane == 0).then_some(Item { id: base, kind: Kind::Credits, tier: 0, count: credits }),
         (boss || lane == 1).then_some(Item { id: base + 1, kind: Kind::Alloy, tier: 0, count: alloy }),
         kit.then_some(Item { id: base + 2, kind: Kind::Medkit, tier: medpatch_tier(NORMAL, best), count: 1 }),
+        ammo.then_some(Item { id: base + 3, kind: Kind::Ammo, tier: 0, count: 1 }),
     ]
 }
 
@@ -78,16 +80,17 @@ mod tests {
 
     #[test]
     fn retired_rolls_stay_empty_and_existing_drops_keep_their_ids() {
-        assert_eq!(items("Pilot", BREACH, 16, Enemy::Skitter, true), [None; 3]);
+        assert_eq!(items("Pilot", BREACH, 16, Enemy::Skitter, true), [None; 4]);
         assert_eq!(
             items("Raum", BREACH, 16, Enemy::Skitter, true),
-            [None, None, Some(Item { id: 18, kind: Kind::Medkit, tier: 1, count: 1 })]
+            [None, None, Some(Item { id: 18, kind: Kind::Medkit, tier: 1, count: 1 }), None]
         );
         assert_eq!(
             items("Pilot", PLAIN, 0, Enemy::Bulwark, false),
             [
                 Some(Item { id: 0, kind: Kind::Credits, tier: 0, count: 97 }),
                 Some(Item { id: 1, kind: Kind::Alloy, tier: 0, count: 7 }),
+                None,
                 None,
             ]
         );
@@ -102,7 +105,7 @@ mod tests {
         // These two rolls land in the former Legendary and Isotope ranges.
         assert_eq!(
             items("Blade", BREACH, 16, Enemy::Skitter, true),
-            [None, None, Some(Item { id: 18, kind: Kind::Medkit, tier: 2, count: 1 })]
+            [None, None, Some(Item { id: 18, kind: Kind::Medkit, tier: 2, count: 1 }), None]
         );
         assert_eq!(
             items("Shade", &Step::Boss.stage(), 0, Enemy::Bulwark, false),
@@ -110,8 +113,31 @@ mod tests {
                 Some(Item { id: 0, kind: Kind::Credits, tier: 0, count: 106 }),
                 Some(Item { id: 1, kind: Kind::Alloy, tier: 0, count: 9 }),
                 Some(Item { id: 2, kind: Kind::Medkit, tier: 2, count: 1 }),
+                None,
             ]
         );
+    }
+
+    #[test]
+    fn ammo_is_rare_and_falls_only_where_nothing_else_does() {
+        const DRY: &Stage = &Stage { ammo_drops: 0, ..*PLAIN };
+        for light in [true, false] {
+            let (mut kills, mut found) = (0, 0);
+            for pilot in 0..200 {
+                let name = alloc::format!("Pilot {pilot}");
+                for slot in 0..crate::haul::SLOTS / 4 {
+                    let [credits, alloy, kit, ammo] = items(&name, PLAIN, 4 * slot, Enemy::Soldier, light);
+                    let others = [credits, alloy, kit, None];
+                    assert_eq!(others, items(&name, DRY, 4 * slot, Enemy::Soldier, light));
+                    assert!(ammo.is_none() || others == [None; 4]);
+                    kills += 1;
+                    found += u32::from(ammo.is_some());
+                }
+            }
+            let share = f64::from(found) / f64::from(kills);
+            assert!((0.01..0.06).contains(&share), "{share}");
+        }
+        assert_eq!(items("Pilot", &Stage { ammo_drops: 100, ..*PLAIN }, 0, Enemy::Bulwark, false)[3], None);
     }
 
     #[test]

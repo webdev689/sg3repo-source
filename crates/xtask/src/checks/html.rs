@@ -30,6 +30,7 @@ const BRIDGE: &[&str] = &[
     // while the city continues drawing. Both need native focus, keyboard navigation and screen reader output.
     "client/src/page/inspect.ts",
     "client/src/page/envoyScreen.ts",
+    "client/src/page/armoryPanel.ts",
     "client/src/page/menuKeys.ts",
     "client/src/page/menuLook.ts",
     // The title's commander screen: slots and presses a keyboard, a pad and a screen reader work, in the menus' panel.

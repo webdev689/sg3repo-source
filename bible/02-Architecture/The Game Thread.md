@@ -65,7 +65,10 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   closes, and the canvas takes it again as play goes on.
 - **The pointer's lock.** It asks for the mouse's own moves where the browser gives them, else the plain lock. It is
   never taken while Escape is down, so the Escape that shuts a screen does not let the lock go at once. A lock the
-  player lets go of is not asked for again until the game asks.
+  player lets go of is not asked for again until the game asks. The game asks at a press in play and, for a player on
+  the mouse and keys, as any screen shuts over play ([[Closing Any Screen Gives the Pointer Back to the View]]):
+  `Shell.handBack` is the one way, for the menus, the wrist, the galaxy map, the counters and the city directory. A
+  lock the browser refuses is asked for again at the next key.
 - **The canvas's size.** A `ResizeObserver` reads the canvas in device pixels where the browser tells them, else its
   CSS size times the pixel ratio; a change of the ratio alone is heard too, and a phone turned end for end, which
   moves its notch and not its size. The game thread fits the size to the largest the device draws ([[GPU Drawing]]).
