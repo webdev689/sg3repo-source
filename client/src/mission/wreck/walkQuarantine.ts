@@ -231,7 +231,8 @@ function sheeting(g: G) {
     }
     for (const y of [0.52, 2.86]) sheet(0, y, 2.5, 0.11, 0.045, tape());
     if (side < 0)
-      for (const [k, u] of [-0.62, 0.16, 0.7].entries()) sheet(u, 1.62 + k * 0.21, 0.82, 0.94, 0.05, gouge(k));
+      for (const [k, u] of [-0.62, 0.16, 0.7].entries())
+        sheet(u, 1.62 + k * 0.21, 0.82, 0.94, 0.05 + k * 0.002, gouge(k));
   }
   // The strip that came away, hanging from the crown by one corner.
   const p = (dz: number, x: number, y: number) => over(120.6 + dz, x, y);

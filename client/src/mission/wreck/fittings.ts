@@ -160,7 +160,7 @@ export function runDetails(g: G, a: number, b: number, wide = false, lockers = f
     [-0.56, -22.62, 3.3, 0.11],
     [0.76, -24.6, 3, 0.54],
   ] as const;
-  for (const [x, z, d, angle] of drags) if (here(z)) markFloor(g, 2, x, z, 0.81, d, angle, 0.016);
+  for (const [x, z, d, angle] of drags) if (here(z)) markFloor(g, 2, x, z, 0.81, d, angle, 0.0185);
   const trails = [
     [-1.21, -27.4, 4.2, 0.44],
     [1.48, -32.39, 3.4, -0.21],
