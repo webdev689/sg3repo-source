@@ -26,7 +26,7 @@ its road and its film belong to the intro.
 
 | Step | What happens | Ends when |
 | --- | --- | --- |
-| Repair | The Repair Tool comes through the cut ring. The player mends the Panther, three recruits come down, and Dorset's rifles try the fence | Everyone is aboard and the player takes the gun |
+| Repair | The Repair Tool comes through the cut ring. The player mends the Panther, three recruits come down, and Dorset's rifles try the fence. With the engine running and the fence clear, the recruits board | The player takes the gun |
 | Chase | The Panther runs for the second ring at 18.5 m/s. Dorset's Panthers come one, two, then three | The last is a wreck |
 | Tank | The engine's patch blows and the ride drops to 9.2 m/s. A Meerkat lands behind it, and calls two Panthers in at 66% | The Meerkat is a wreck |
 | Axis | The film, 52 s | It ends, or is skipped |
@@ -41,6 +41,8 @@ its road and its film belong to the intro.
 - **The Axis's wave** crosses the land at 70 m/s from 290 m out. `axisStage.ts` says when it passes a place, and the
   land, the growth, the crew and the sound all ask it. The land behind it is `turnedLand.ts`. Only the strips of
   ground the front is crossing are laid afresh on each frame (`roadTiles.ts`), as a phone cannot lay all of it.
+- **The road burns.** `roadTiles.ts` gives the wrecked haulers and far plumes along it, the same ones each time, and
+  the chase and the film both draw them until the wave puts them out.
 - **What the page asks of the ring** is the stage's `transmat`: `cut` in the yard, where it brings things and takes
   nobody.
 - **The rules speak every line** from the cut ring on, so a caption and its beat cannot part.

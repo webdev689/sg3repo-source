@@ -33,16 +33,16 @@ function dust(g: G, car: VehicleState, t: number, floor: Floor) {
   const force = cl((pace - 1.5) / 11) * (tracks ? 1.35 : 1) + 0.9 * car.skid;
   if (force < 0.04) return;
   const [half, tail] = tracks ? [0.86, 1.7] : [1.12, 2.1];
-  const n = tracks ? 18 : 14;
+  const n = tracks ? 26 : 22;
   for (let j = 0; j < n; j++) {
     const p = (t * 0.94 + j / n + car.id * 0.37) % 1;
     const side = j % 2 ? 1 : -1;
     // A puff stays where the wheel left it: the vehicle is that much farther on.
     const back = tail + car.speed * p * 0.95;
     const [x, z] = beside(car, side * (half + p * 1.5 + 0.24 * sin(j * 5.1)), back);
-    const w = (0.7 + p * 3.1) * force * sm((1 - p) * 2.1);
+    const w = (0.5 + p * 1.9) * force * sm((1 - p) * 2.1);
     if (w < 0.05) continue;
-    g.sprite(wisp(p < 0.4 ? 2 : 0), x, floor(x, z) + 0.03 + p * 0.62, z, w * 1.5, w * 0.78);
+    g.sprite(wisp(5), x, floor(x, z) + 0.03 + p * 0.4, z, w * 1.6, w * 0.62);
   }
 }
 
@@ -120,7 +120,8 @@ export function drawVehicle(
   const age = dead ? t - car.wrecked : -1;
   const lit = car.struck !== null && !dead ? 0.55 * cl(1 - (t - car.struck) / 0.11) : 0;
   const paint = coat ?? (car.side ? DORSET : OURS);
-  const burnt = dead ? sm(age * 3) : 0;
+  // A beaten hull is blackened as far as it is beaten, so a repair can be seen to clean it.
+  const burnt = dead ? sm(age * 3) : 0.5 * cl(1 - car.hp / car.full);
   const tint = paint.map((v, i) => mix(v, SCORCHED[i]!, burnt) * (1 + lit)) as unknown as Point;
   const shot = car.turret.fired === null ? 9 : t - car.turret.fired;
   const warm = raider?.duty === 'warn' ? raider.charge : raider?.duty === 'fire' ? 1 : 0;

@@ -139,7 +139,7 @@ impl Run {
 
     /// Retrace the requested landing line to the last valid point in the yard. Supplies need
     /// clearance from standing panels and fuel cells. A strike can land directly on either.
-    fn field_target(&self, slot: u32) -> [f64; 2] {
+    pub(crate) fn field_target(&self, slot: u32) -> [f64; 2] {
         if slot == BOOST && !self.outside() {
             return RELAY;
         }
@@ -161,6 +161,7 @@ impl Run {
                         .damage
                         .rails()
                         .any(|panel| (x - panel.x).abs() < panel.wx + 0.65 && (z - panel.z).abs() < panel.wz + 0.65)
+                        && !self.vehicles.iter().any(|car| car.covers(x, z, 0.65))
                         && !STORES.iter().any(|store| {
                             store.out
                                 && store.cell

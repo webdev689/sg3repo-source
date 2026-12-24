@@ -580,6 +580,7 @@ export class Shell {
     const phase = this.run && rescueStep(this.run);
     const facing = this.facing();
     if (!facing || (phase && !rescueCanMove(phase))) return;
-    this.look = [angle(facing.yaw + yaw), clamp(facing.pitch - pitch, -1.28, 1.26)];
+    const [down, up] = this.run?.pursuit?.tilt ?? [-1.28, 1.26];
+    this.look = [angle(facing.yaw + yaw), clamp(facing.pitch - pitch, down, up)];
   }
 }

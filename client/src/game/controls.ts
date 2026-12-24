@@ -88,7 +88,8 @@ export class BladeInput {
 /** Whether Interact is held for its effect where the player is, and not pressed. */
 const holds = (run: Shell['run']) => !!run && (holdToRevive(run.rescue?.phase) || !!mendable(run));
 function interaction(shell: Shell, source: Source) {
-  if (holds(shell.run) && !shell.wrist.active && !shell.route && shell.playable()) {
+  // A crate in reach is the next press, even beside a hull to mend.
+  if (holds(shell.run) && !shell.run?.support?.crate?.near && !shell.wrist.active && !shell.route && shell.playable()) {
     shell.interaction.press(source);
   } else shell.action('e');
 }
@@ -235,7 +236,7 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
     return;
   }
   const directly = shell.touchMode || (!shell.locked && event.button === 0);
-  if (directly && stage.screen !== 'hub') {
+  if (directly && stage.screen !== 'hub' && !stage.mounted) {
     if (rescueStep(run)) {
       const [openX, openY] = rescueOpener(edge);
       if (Math.abs(x - openX) < 52 && Math.abs(y - openY) < 21) return shell.wristKey('m');
@@ -310,7 +311,7 @@ function fingerDown(shell: Shell, id: number, x: number, y: number): void {
     const [across, down] = spot(held);
     return hypot(across - x, down - y) < held[3] + 4;
   });
-  const k = button ? button[4] : steers(x) ? 'move' : 'turn';
+  const k = button ? button[4] : steers(x) && !(shell.run && stageOf(shell.run.step).mounted) ? 'move' : 'turn';
   if (k === 'pause') return shell.togglePause();
   if (k === 'q') {
     if (!shell.quick.active && shell.run?.support?.selected) {
@@ -367,9 +368,9 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   const run = shell.run;
   if (!run) return input;
   if (!pad?.pressed[0]) shell.interaction.release('pad');
-  // The ship's deck has its own input handoff and no field support.
+  // The ship's deck has its own input handoff and no field support, and neither has a turret.
   const stage = stageOf(run.step);
-  const quick = stage.screen === 'hub' ? null : shell.quick;
+  const quick = stage.screen === 'hub' || stage.mounted ? null : shell.quick;
   if (pad) {
     const axis = (i: number) => stick(pad.axes[i] || 0);
     const b = (i: number) => !!pad.pressed[i],

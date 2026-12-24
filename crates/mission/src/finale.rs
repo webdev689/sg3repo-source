@@ -3,6 +3,7 @@
 //! takes its turret while Dorset gives chase. Then the Axis arrives. The systems it runs on are any mission's:
 //! `repairs.rs`, `allies.rs`, `vehicle.rs` and `pursuit.rs`.
 
+use crate::maths::min;
 use crate::parts::Action;
 use crate::pursuit::Pursuit;
 use crate::repairs::Carried;
@@ -13,6 +14,8 @@ use crate::vehicle::road::Road;
 
 /// The ring in the middle of the yard.
 const RING: [f64; 2] = [0., -101.];
+/// Where the Repair Tool lands: on the ring's far side, in view of a player who already stands on it.
+pub(crate) const TOOL: [f64; 2] = [0., -102.7];
 /// Where the relay's crew left their Panther, and the way it faces.
 const PANTHER: [f64; 2] = [39.2, -103.6];
 const NOSE: f64 = 0.24;
@@ -41,6 +44,12 @@ const PROBE: f64 = 0.5;
 /// How many Panthers come at a time, and the seconds of road between one lot and the next.
 const PACKS: [u32; 3] = [1, 2, 3];
 const LULL: f64 = 2.6;
+/// Seconds a lot is given before the next comes all the same, and the tank before it calls its escorts.
+const LATE: f64 = 48.;
+/// Seconds into the chase that a gunner who has yet to fire is told to.
+const NUDGE: f64 = 21.;
+/// How far back a Panther joins the chase: a pair of lamps on the road.
+const OUT_OF_SIGHT: f64 = 185.;
 /// Seconds of empty road at the start.
 const QUIET_ROAD: f64 = 5.;
 /// Seconds into the tank’s fight that it is called down, and how far back: ahead, so the Panther passes under it.
@@ -145,7 +154,7 @@ impl Run {
         let at = |when: f64| prev < when && t >= when;
         match step {
             Step::Repair => self.repair_beats(at),
-            Step::Chase => self.chase_beats(t),
+            Step::Chase => self.chase_beats(t, at),
             Step::Tank => self.tank_beats(at),
             _ => {}
         }
@@ -157,7 +166,7 @@ impl Run {
             self.sound("deploy");
             self.venn("Repair Tool, through the ring. Pick it up.", 4.);
         }
-        if self.wave == 1 && self.near(RING[0], RING[1]) < 1.9 {
+        if self.wave == 1 && self.near(TOOL[0], TOOL[1]) < 1.2 {
             self.pick_up_tool();
         }
         let Some(car) = self.vehicles.first().copied() else { return };
@@ -180,9 +189,20 @@ impl Run {
                 car.running = true;
             }
             self.enemy_sound("engineStart", car.x, car.z);
-            self.board_allies(car.id);
-            self.com("She’s running! Get in. I’ll drive, you shoot.".into(), 4.4, "Kovac");
+            if !self.fence_clear() {
+                self.com("She’s running! Clear that fence and we’re gone.".into(), 3.8, "Kovac");
+            }
         }
+        // The crew fight on until nobody is left to shoot at whoever climbs in.
+        if self.wave == 5 && self.fence_clear() {
+            self.wave = 6;
+            self.board_allies(car.id);
+            self.com("Everybody in! I’ll drive, you shoot.".into(), 4., "Kovac");
+        }
+    }
+
+    fn fence_clear(&self) -> bool {
+        self.host.iter().all(|foe| foe.hp <= 0.)
     }
 
     fn pick_up_tool(&mut self) {
@@ -194,7 +214,7 @@ impl Run {
 
     /// A press of Use in the yard: the tool off the ring, or into the Panther once it runs. True when it did either.
     pub(crate) fn use_in_yard(&mut self) -> bool {
-        if self.wave == 1 && self.near(RING[0], RING[1]) < 3.45 {
+        if self.wave == 1 && self.near(TOOL[0], TOOL[1]) < 3.45 {
             self.pick_up_tool();
             return true;
         }
@@ -202,7 +222,7 @@ impl Run {
         let runs = self.vehicles.first().is_some_and(|car| car.running && car.gap(me.x, me.z) < crate::repairs::REACH);
         // Whatever the player has called down lands first.
         let called = self.action == Action::Throw || self.thrown.is_some() || self.support.flight.is_some();
-        if self.wave == 5 && runs && !called && self.allies.iter().all(|ally| ally.aboard) {
+        if self.wave == 6 && runs && !called && self.allies.iter().all(|ally| ally.aboard) {
             self.sound("board");
             self.enter(Step::Chase);
             return true;
@@ -210,17 +230,22 @@ impl Run {
         false
     }
 
-    fn chase_beats(&mut self, t: f64) {
+    fn chase_beats(&mut self, t: f64, at: impl Fn(f64) -> bool) {
         let (now, clear, sent) = (self.t, self.road_clear(), self.wave as usize);
         let Some(chase) = &mut self.pursuit else { return };
-        if !clear {
+        if clear {
+            chase.due = min(chase.due, now + LULL);
+        } else if sent == PACKS.len() {
+            // The road is quiet for a moment after the last of them, however long they took.
             chase.due = now + LULL;
-        } else if now >= chase.due && t > QUIET_ROAD {
+        }
+        if now >= chase.due && t > QUIET_ROAD {
             if let Some(&count) = PACKS.get(sent) {
                 self.wave += 1;
+                chase.due = now + LATE;
                 for i in 0..count {
                     let lane = [-3.4, 3.4, 0.4][i as usize];
-                    self.join_chase(Frame::Panther, Some(Gun::Dorset), 74. + 13. * f64::from(i), lane);
+                    self.join_chase(Frame::Panther, Some(Gun::Dorset), OUT_OF_SIGHT + 17. * f64::from(i), lane);
                 }
                 let (who, line) = [
                     ("Moss", "Panther behind us! Dorset colors!"),
@@ -229,9 +254,12 @@ impl Run {
                 ][sent];
                 self.com(line.into(), 3.6, who);
                 self.sound("alarm");
-            } else {
+            } else if clear {
                 self.enter(Step::Tank);
             }
+        }
+        if at(NUDGE) && !clear && self.vehicles.first().is_some_and(|car| car.turret.fired.is_none()) {
+            self.com("That gun is yours. Shoot!".into(), 2.8, "Kovac");
         }
     }
 
@@ -241,17 +269,18 @@ impl Run {
                 self.call_down(&mut chase, Frame::Meerkat, Some(Gun::Dorset), BACK);
                 self.pursuit = Some(chase);
             }
-            self.com("Drop frame, right behind us. That’s a Meerkat.".into(), 3.4, "Moss");
+            self.com("Drop frame, right behind us. That’s a Meerkat.".into(), 2.8, "Moss");
         }
-        if at(8.2) {
+        // It lays its first shot as this is said, and its breech opens for the first time as it ends.
+        if at(6.4) {
             self.venn("Wait for it to fire. Its breech opens to load. Hit it then.", 5.4);
         }
         let Some(tank) = self.tank().copied() else { return };
         let share = tank.hp / tank.frame.hull();
-        if self.wave == 0 && share <= 0.66 && tank.alive() {
+        if self.wave == 0 && (share <= 0.66 || self.age > LATE) && tank.alive() {
             self.wave = 1;
             for lane in [-3.6, 3.6] {
-                self.join_chase(Frame::Panther, Some(Gun::Dorset), 80., lane);
+                self.join_chase(Frame::Panther, Some(Gun::Dorset), OUT_OF_SIGHT, lane);
             }
             self.com("It called two Panthers in!".into(), 3., "Moss");
         }

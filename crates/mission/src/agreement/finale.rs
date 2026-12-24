@@ -14,7 +14,8 @@ impl Pilot {
             return self.gun_down();
         }
         if self.run.tool.is_none() {
-            return if self.run.near(0., -101.) < 1.2 { Held::default() } else { self.drive(0., -101., true) };
+            let [x, z] = crate::finale::TOOL;
+            return if self.run.near(x, z) < 1. { Held::default() } else { self.drive(x, z, true) };
         }
         let close = |foe: &crate::parts::Enemy| foe.hp > 0. && foe.t >= 0. && self.run.near(foe.x, foe.z) < 26.;
         if self.run.host.iter().any(close) {

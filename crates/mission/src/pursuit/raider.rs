@@ -7,7 +7,9 @@ use super::{LOW_BLOW, Pursuit, RUNNING_GEAR, Shell, away};
 use crate::json::Writer;
 use crate::maths::{clamp, max, min, unit};
 use crate::run::Run;
+use crate::vehicle::road::Road;
 use crate::vehicle::{Contact, Frame, Vehicle};
+use alloc::vec::Vec;
 
 /// A scout car's burst: the warning, the rounds, the seconds between them, and what one takes.
 const WARN: f64 = 0.95;
@@ -19,23 +21,24 @@ const REST: f64 = 2.3;
 const FLINCH: f64 = 25.;
 /// Bursts before it tries to run the player off the road, how long it tries, and what the knock takes from each.
 const PATIENCE: u32 = 2;
-const RAM: f64 = 5.;
+pub(super) const RAM: f64 = 9.;
 const KNOCK: f64 = 9.;
 const KNOCKED: f64 = 14.;
 
 /// A tank's shot: the warning, the shell's speed, what it takes, and how long the breech stands open after it.
 const LAY: f64 = 1.7;
 const FLIGHT: f64 = 120.;
-pub(super) const SHELL: f64 = 14.;
+pub(super) const SHELL: f64 = 9.;
 const OPEN: f64 = 2.6;
-const RELOAD: f64 = 1.2;
+const RELOAD: f64 = 1.8;
 /// The hits on its turret that spoil a shot, and the longer opening that follows.
-const SPOIL: f64 = 42.;
+const SPOIL: f64 = 34.;
 const REELING: f64 = 3.6;
 /// The share of a round that a tank's closed armour lets through.
-const ARMOUR: f64 = 0.18;
-/// Below these shares of its hull it presses closer and shoots sooner.
+const ARMOUR: f64 = 0.25;
+/// Below these shares of its hull it presses closer and shoots sooner. How far back it keeps in each.
 const PHASES: [f64; 2] = [0.66, 0.33];
+const TAIL: [f64; 3] = [20., 16., 12.];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Duty {
@@ -88,7 +91,7 @@ impl Raider {
     pub(super) fn new(id: u32, frame: Frame, lane: f64) -> Self {
         let back = match frame {
             Frame::Panther => 17. + f64::from(id % 3) * 4.5,
-            Frame::Meerkat => 27.,
+            Frame::Meerkat => TAIL[0],
         };
         Self {
             id,
@@ -168,18 +171,43 @@ impl Raider {
     }
 }
 
+/// The lane nearest the one wanted that passes whatever stands or drives in it. A wreck is seen from far enough off to
+/// steer round at speed. The metres a second to ease off by come with it, for whoever is on another's bumper.
+fn way_round(others: &[Vehicle], road: Road, [x, z]: [f64; 2], wanted: f64) -> [f64; 2] {
+    const APART: f64 = 3.;
+    let edge = road.half - 1.2;
+    let (mut lane, mut eases) = (wanted, 0.);
+    for car in others {
+        let (ahead, theirs) = (z - car.z, car.x - road.x(car.z));
+        if car.alive() && (0.5..7.5).contains(&ahead) && (x - road.x(z) - theirs).abs() < APART {
+            eases = 5.;
+        }
+        let sight = if car.alive() { 8. } else { 36. };
+        if !(-3.5..sight).contains(&ahead) || (theirs - lane).abs() >= APART {
+            continue;
+        }
+        let side = if x - road.x(z) < theirs { -1. } else { 1. };
+        lane = theirs + side * APART;
+        if lane.abs() > edge {
+            lane = theirs - side * APART;
+        }
+    }
+    [lane, eases]
+}
+
 impl Run {
     /// Everyone giving chase drives and fights for a tick.
     pub(super) fn press(&mut self, chase: &mut Pursuit, dt: f64) {
         let mut raiders = core::mem::take(&mut chase.raiders);
-        // No more than two lay a gun on the player at once, and one in the story.
-        let most = if self.options.story { 1 } else { 2 };
+        // No more than two lay a gun on the player at once, and one beside a tank or in the story.
+        let tank = raiders.iter().any(|one| one.frame == Frame::Meerkat && one.duty != Duty::Down);
+        let most = if self.options.story || tank { 1 } else { 2 };
         let mut laying = raiders.iter().filter(|one| matches!(one.duty, Duty::Warn | Duty::Fire)).count();
         for raider in &mut raiders {
             let was = raider.duty;
             self.give_chase(chase, raider, dt);
             if !self.dead {
-                self.fight_on(chase, raider, laying < most, dt);
+                self.fight_on(chase, raider, [laying < most, tank], dt);
             }
             if was != Duty::Warn && raider.duty == Duty::Warn {
                 laying += 1;
@@ -192,6 +220,8 @@ impl Run {
         let road = chase.road;
         let Some(ride) = self.vehicle(chase.ride).copied() else { return };
         let time = self.t;
+        let others: Vec<Vehicle> =
+            self.vehicles.iter().filter(|car| car.id != raider.id && car.id != chase.ride).copied().collect();
         let Some(car) = self.vehicles.iter_mut().find(|car| car.id == raider.id) else { return };
         if !car.alive() {
             Self::roll_out(car, road, dt);
@@ -215,31 +245,41 @@ impl Run {
             Frame::Panther => 24.15,
             Frame::Meerkat => 11.2,
         };
-        let speed = clamp(ride.motion.speed + clamp((gap - back) * 0.55, -7., 7.), 2., top);
+        let [lane, eases] = way_round(&others, road, [car.x, car.z], lane);
+        // Far back it gains faster than its engine could, to come from out of sight and still be in time.
+        let gain = clamp((gap - 45.) * 0.5, 0., 27.) * dt;
+        car.x += road.x(car.z - gain) - road.x(car.z);
+        car.z -= gain;
+        let gains = clamp((gap - back) * if ramming { 1.4 } else { 0.55 }, -7., 7.);
+        let speed = clamp(ride.motion.speed + gains - eases, 2., top);
         let controls = road.follow(car, clamp(lane, -road.half + 1.2, road.half - 1.2), speed, top);
         car.drive(controls, &|_, z| road.y(z), dt);
-        if ramming {
-            let [side, ahead] = ride.local(car.x, car.z);
-            if side.abs() < 2.7 && ahead.abs() < 4.6 {
-                let push = if side < 0. { -1. } else { 1. };
-                car.shove(-1.5, push * 5.2);
-                car.hp = max(1., car.hp - KNOCKED);
-                car.struck = Some(time);
-                let from = [car.x, car.z];
-                if let Some(mine) = self.car(chase.ride) {
-                    mine.shove(-0.8, -push * 4.4);
-                }
-                self.enemy_sound("ram", from[0], from[1]);
-                self.shake = max(self.shake, 0.4);
-                self.burst([from[0], ride.y + 0.8, from[1]], "#ffb45a", 14, 5.);
-                self.batter(chase, from, KNOCK);
-                raider.turn(Duty::Hold);
-                raider.cool = REST;
+        // Hulls scrape past each other: none goes through one.
+        let touches = car.way_out(&ride).is_some();
+        for other in others.iter().chain([&ride]) {
+            if let Some([x, z]) = car.way_out(other) {
+                (car.x, car.z) = (car.x + x, car.z + z);
             }
+        }
+        if ramming && touches {
+            let push = if ride.local(car.x, car.z)[0] < 0. { -1. } else { 1. };
+            car.shove(-1.5, push * 5.2);
+            car.hp = max(1., car.hp - KNOCKED);
+            car.struck = Some(time);
+            let from = [car.x, car.z];
+            if let Some(mine) = self.car(chase.ride) {
+                mine.shove(-0.8, -push * 4.4);
+            }
+            self.enemy_sound("ram", from[0], from[1]);
+            self.shake = max(self.shake, 0.4);
+            self.burst([from[0], ride.y + 0.8, from[1]], "#ffb45a", 14, 5.);
+            self.batter(chase, from, KNOCK);
+            raider.turn(Duty::Hold);
+            raider.cool = REST;
         }
     }
 
-    fn fight_on(&mut self, chase: &mut Pursuit, raider: &mut Raider, turn: bool, dt: f64) {
+    fn fight_on(&mut self, chase: &mut Pursuit, raider: &mut Raider, [turn, beside]: [bool; 2], dt: f64) {
         raider.age += dt;
         raider.cool = max(0., raider.cool - dt);
         let Some(ride) = self.vehicle(chase.ride).copied() else { return };
@@ -250,7 +290,7 @@ impl Run {
         let tank = raider.frame == Frame::Meerkat;
         if tank {
             raider.phase = PHASES.iter().filter(|&&share| car.hp <= car.frame.hull() * share).count();
-            raider.back = [27., 21., 14.][raider.phase];
+            raider.back = TAIL[raider.phase];
         }
         let heart = [ride.x, ride.y + 1.3, ride.z];
         car.cycle(dt);
@@ -286,7 +326,8 @@ impl Run {
                 if raider.rounds >= BURST {
                     raider.bursts += 1;
                     raider.turn(Duty::Hold);
-                    raider.cool = REST + 0.5 * f64::from(id % 3);
+                    // A scout car leaves a tank beside it most of the shooting.
+                    raider.cool = (REST + 0.5 * f64::from(id % 3)) * if beside { 2. } else { 1. };
                 }
             }
             Duty::Open if raider.cool <= 0. => {

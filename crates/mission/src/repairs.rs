@@ -4,6 +4,7 @@
 use crate::events::Held;
 use crate::json::Writer;
 use crate::maths::{clamp, ease, max, unit};
+use crate::parts::Action;
 use crate::run::Run;
 use crate::tick::DT;
 use crate::utilities::{Contact, Mechanical, RepairTool};
@@ -84,7 +85,7 @@ impl Run {
     /// A tick of the tool: it mends the machine in reach while Interact is held and nothing else has the hands.
     pub(crate) fn mend(&mut self, held: &Held) {
         let Some(mut carried) = self.tool else { return };
-        let free = held.interact && !held.fire && !held.aim && self.patch.is_none();
+        let free = held.interact && !held.fire && !held.aim && self.patch.is_none() && self.action != Action::Reload;
         let target = if free && self.utility_ready() { self.mendable() } else { None };
         let mut cars = core::mem::take(&mut self.vehicles);
         let contact = target.and_then(|id| cars.iter_mut().find(|car| car.id == id)).map(|car| {
@@ -108,11 +109,16 @@ impl Run {
         self.tool = Some(carried);
     }
 
-    /// The tool as the utility slot shows it while it is in the hand. True when it wrote.
+    /// The tool as the utility slot shows it, in the hand or put by. A patch that would heal goes before one put by.
+    /// True when it wrote.
     pub(crate) fn write_tool(&self, out: &mut Writer<'_>) -> bool {
-        let Some(carried) = self.tool.filter(Carried::raised) else { return false };
+        let Some(carried) = self.tool else { return false };
+        let heals = self.player.hp < 100. && self.profile.haul.field.medkit.iter().any(|&count| count > 0);
+        if !carried.raised() && (heals || self.patch.is_some()) {
+            return false;
+        }
         out.open("utility", "{");
-        out.flag("held", true);
+        out.flag("held", carried.raised());
         out.whole("stock", 1);
         out.open("item", "{");
         out.text("kind", "repairTool");

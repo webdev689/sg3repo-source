@@ -41,14 +41,20 @@ the first that does ([[The Intro's Finale]]).
   do.
 - **The camera is the rules'**, outside the hull ([[Vehicles Are Only Seen From Outside]]): the shot starts from the
   same eye the player sees through, so the crosshair and the gun agree.
+- **Hulls are solid to each other**: `Vehicle::way_out` is the shortest way out of an overlap, and says when a ram
+  lands. Raiders steer round wrecks and each other, and supplies called from orbit never land inside a hull.
+- **The page draws between ticks**, so it hangs the camera from the turret itself (`boom`, `tilt`), as the rules do. An
+  eye left where the last tick had it swings the hull to and fro on a fast screen.
 - **A call from orbit** follows the Meerkat's page to the second
   ([[Vehicles Come Down From Orbit as the Meerkat Does]]), and `dropFrame.ts` draws it for either frame. The vehicle is
   on the field, to be seen on the HUD and shot at, only from the moment it lands.
 - **The Repair Tool** (`repairs.rs`) mends any vehicle with hull missing while Interact is held within 2.1 m of it.
+  It shows in the utility slot as soon as it is carried, behind a Medpatch that would heal.
 - **Recruits** (`allies.rs`) run to a post, shoot at what they can see, and climb aboard. Nobody aims at them.
 - **Its look**: `motorPool.ts` loads both hulls once, and `vehicle.ts` draws one as the rules posed it: springs, wheels
-  or belts, lamps, dust, damage and wreck. The Panther's hull is the approved v13 exterior. No pack holds the Meerkat,
-  so `derive_meerkat.py` models it again from its page's source ([[Checking the Stargrim Builds]]).
+  or belts, lamps, dust, damage and wreck. A hull is blacker the more it is beaten. The Panther's hull is the approved
+  v13 exterior. No pack holds the Meerkat, so `derive_meerkat.py` models it again from its page's source
+  ([[Checking the Stargrim Builds]]).
 - **Its sound**: `heldTrack.ts` tells the page each tick which motors run and how hard; `heldSound.ts` plays each for as
   long as it is named, on a loop with no seam. A sound left out fades, so none is ever left running.
 

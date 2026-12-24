@@ -1,6 +1,7 @@
 use super::*;
 use crate::agreement::Pilot;
 use crate::events::{Command, Event, Held};
+use crate::vehicle::Vehicle;
 use crate::{Options, Profile};
 
 fn at(step: Step) -> Pilot {
@@ -38,23 +39,52 @@ fn the_cut_ring_leads_to_the_axis_by_way_of_the_tool_the_panther_and_the_tank() 
     assert_eq!(pilot.run.step, Step::Transit);
 }
 
-/// A player who misses, or looks elsewhere, as much of the time as they shoot.
-#[test]
-fn a_gunner_who_shoots_half_the_time_still_gets_through() {
-    for step in [Step::Chase, Step::Tank] {
-        let mut pilot = at(step);
-        for tick in 0..60 * 240 {
-            if pilot.run.step == Step::Axis || pilot.run.dead {
-                break;
-            }
-            if tick % 60 < 30 {
-                pilot.run.step_by(crate::tick::DT, &Held::default());
-            } else {
-                assert!(pilot.fly());
-            }
+/// Rides from `step` to the film, or to a death. The trigger stays down but for the gun's rests, the breech and the
+/// warnings go unheeded, and only `luck` of the rounds hit.
+fn poor_shot(step: Step, seed: u32, luck: f64, options: Options) -> Run {
+    let mut run = Run::new(Profile::new_file(), None, options, seed);
+    run.profile.starter = Some(Gun::Crimson);
+    run.start(step);
+    let mut dice = crate::maths::Random { state: seed ^ 0x5bd1 };
+    let (mut wide, mut rests) = (0., false);
+    for _ in 0..60 * 400 {
+        if run.step == Step::Axis || run.dead {
+            break;
         }
-        assert_eq!((pilot.run.step, pilot.run.dead), (Step::Axis, false), "from {step:?}");
+        let me = run.player;
+        let ride = run.pursuit.as_ref().unwrap().ride;
+        // The tank waits while anyone else is near.
+        let far = |car: &Vehicle| run.near(car.x, car.z) + if car.frame == Frame::Meerkat { 30. } else { 0. };
+        let live = run.vehicles.iter().filter(|car| car.id != ride && car.alive() && car.running);
+        let mark = live.min_by(|a, b| far(a).total_cmp(&far(b))).copied();
+        let gun = run.vehicle(ride).unwrap().turret;
+        rests = if rests { gun.heat > 0.3 } else { gun.heat > 0.85 };
+        if let Some(car) = mark {
+            let far = run.near(car.x, car.z);
+            run.player.yaw = crate::maths::angle(libm::atan2(car.x - me.x, me.z - car.z) + wide / far);
+            run.player.pitch = libm::atan2(car.y + car.frame.size()[1] - me.y, far);
+        }
+        run.step_by(crate::tick::DT, &Held { fire: mark.is_some() && !rests, ..Held::default() });
+        if run.vehicle(ride).is_some_and(|car| car.turret.fired == Some(run.t)) {
+            wide = if dice.draw() < luck { 0. } else { 5. };
+        }
+        let _ = run.drain();
     }
+    run
+}
+
+#[test]
+fn a_player_who_misses_half_their_shots_gets_through_and_a_worse_one_does_in_the_story() {
+    let story = Options { story: true, ..Options::default() };
+    for (luck, options) in [(0.5, Options::default()), (0.25, story)] {
+        let through = (0..6).filter(|&seed| poor_shot(Step::Chase, seed, luck, options).step == Step::Axis).count();
+        assert!(through >= 5, "{through} of 6 at {luck}");
+    }
+}
+
+#[test]
+fn a_player_who_hardly_hits_anything_is_in_danger_from_the_tank() {
+    assert!((0..8).any(|seed| poor_shot(Step::Tank, seed, 0.12, Options::default()).dead));
 }
 
 #[test]
@@ -91,9 +121,21 @@ fn a_death_on_the_road_starts_that_part_again() {
 }
 
 #[test]
+fn a_gunner_who_never_fires_is_told_to_and_the_packs_keep_coming() {
+    let mut run = at(Step::Chase).run;
+    let mut told = false;
+    while !run.dead {
+        run.step_by(crate::tick::DT, &Held::default());
+        told |= run.note.as_ref().is_some_and(|note| note.text.contains("That gun is yours"));
+        assert!(run.t < 240., "hull still at {}", run.player.hp);
+    }
+    assert!(told && run.step == Step::Chase && run.wave > 1);
+}
+
+#[test]
 fn the_ring_no_longer_takes_the_player_home() {
     let mut run = at(Step::Repair).run;
-    (run.player.x, run.player.z) = (RING[0], RING[1] + 2.4);
+    (run.player.x, run.player.z) = (RING[0], RING[1]);
     for _ in 0..400 {
         run.step_by(crate::tick::DT, &Held::default());
     }
@@ -150,10 +192,34 @@ fn the_ring_is_heard_once_whether_the_film_is_watched_or_skipped() {
     assert_eq!(heard(&mut watched), 0);
 }
 
+/// The recruits clear the fence without help, so nobody is ever left waiting for them.
+#[test]
+fn the_crew_board_once_the_fence_is_clear_and_clear_it_themselves_if_they_must() {
+    for seed in 0..10 {
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), seed);
+        run.start(Step::Repair);
+        (run.player.x, run.player.z) = crate::finale::TOOL.into();
+        let mut since = None;
+        while !run.allies.iter().all(|ally| ally.aboard) || run.wave < 6 {
+            if run.tool.is_some() && run.wave == 2 {
+                (run.player.x, run.player.z) = (PANTHER[0] - 2.4, PANTHER[1]);
+            }
+            run.player.hp = 100.;
+            run.step_by(crate::tick::DT, &Held { interact: run.wave < 5, ..Held::default() });
+            if run.wave == 5 {
+                since.get_or_insert(run.t);
+                assert!(run.allies.iter().all(|ally| !ally.aboard) && !run.use_in_yard());
+            }
+            assert!(since.is_none_or(|since| run.t - since < 25.), "still waiting for the fence, seed {seed}");
+            assert!(run.t < 120., "stuck at {} with the hull at {}", run.wave, run.vehicles[0].hp);
+        }
+    }
+}
+
 #[test]
 fn a_beacon_in_the_air_lands_before_anyone_drives_off() {
     let mut run = at(Step::Repair).run;
-    run.wave = 5;
+    run.wave = 6;
     run.vehicles[0].running = true;
     (run.player.x, run.player.z) = (PANTHER[0], PANTHER[1] + 3.);
     run.support.flight = Some(crate::support::Flight { slot: 1, age: 0., x: 30., z: -100. });
@@ -161,4 +227,26 @@ fn a_beacon_in_the_air_lands_before_anyone_drives_off() {
     run.support.flight = None;
     assert!(run.use_in_yard());
     assert_eq!(run.step, Step::Chase);
+}
+
+#[test]
+fn the_road_is_quiet_for_a_moment_before_the_tank_however_long_the_last_pack_took() {
+    let mut run = at(Step::Chase).run;
+    let tick = |run: &mut Run| {
+        run.step_by(crate::tick::DT, &Held::default());
+        let _ = run.drain();
+    };
+    (run.wave, run.age) = (PACKS.len() as u32, 200.);
+    run.join_chase(Frame::Panther, Some(Gun::Dorset), 40., 0.);
+    run.pursuit.as_mut().unwrap().due = 0.;
+    tick(&mut run);
+    let mut chase = run.pursuit.take().unwrap();
+    let last = run.vehicles.last().unwrap().id;
+    run.wreck(&mut chase, last);
+    run.pursuit = Some(chase);
+    let wrecked = run.t;
+    while run.step == Step::Chase {
+        tick(&mut run);
+    }
+    assert!((run.t - wrecked - LULL).abs() < 0.05, "{}", run.t - wrecked);
 }

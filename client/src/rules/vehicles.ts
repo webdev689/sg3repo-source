@@ -94,7 +94,11 @@ export interface PursuitState {
   readonly road: RoadState;
   readonly ride: number;
   readonly pace: number;
-  readonly eye: Place;
+  /** The boom the camera hangs on: its length, how far beside and over the hull it starts, and how far under the look
+   *  it runs. */
+  readonly boom: readonly [arm: number, side: number, high: number, tip: number];
+  /** How far down and up the gun looks. */
+  readonly tilt: readonly [down: number, up: number];
   /** How far the camera has closed to the sights, 0 to 1. */
   readonly close: number;
   readonly target: Place;

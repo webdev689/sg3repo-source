@@ -166,6 +166,32 @@ function gantry(g: G, road: RoadState, z: number) {
   }
 }
 
+/** Whether a tile has a hauler beside its road, and on which side. */
+const hulked = (index: number) => chance(index, 81) < 0.24;
+const hulkSide = (index: number) => (chance(index, 82) < 0.5 ? -1 : 1);
+
+/** What still burns along the road in sight: most of the haulers, and a town or a battery beyond every fifth tile.
+ *  Each is a place and how high its smoke stands. */
+export function* fires(
+  road: RoadState,
+  cam: Camera,
+): Generator<readonly [x: number, y: number, z: number, high: number]> {
+  const here = floor(-cam.z / TILE),
+    [ahead, aside] = [cos(cam.yaw), sin(cam.yaw)];
+  for (let index = here - REACH; index <= here + REACH; index++) {
+    const z = -index * TILE - 22;
+    const at = (out: number, high: number) => {
+      const x = roadX(road, z) + out;
+      return [x, landHeight(road, x, z), z, high] as const;
+    };
+    const spots = [];
+    if (hulked(index) && chance(index, 83) < 0.7) spots.push(at(hulkSide(index) * 12.4, 13 + 11 * chance(index, 84)));
+    if (index % 5 === 3)
+      spots.push(at((index % 2 ? -1 : 1) * (110 + 120 * chance(index, 85)), 58 + 45 * chance(index, 86)));
+    for (const spot of spots) if ((spot[0] - cam.x) * aside - (z - cam.z) * ahead > 0) yield spot;
+  }
+}
+
 /** A hauler that burned where it stopped. */
 function hulk(g: G, road: RoadState, z: number, s: number, seed: number) {
   const x = roadX(road, z) + s * 12.4,
@@ -317,7 +343,7 @@ function build(g: G, road: RoadState, index: number) {
   scenery(g, road, z0, index);
   if (index % MAST === 0) mast(g, road, z0);
   if (index % 6 === 2) gantry(g, road, z0 - 12);
-  if (chance(index, 81) < 0.24) hulk(g, road, z0 - 22, chance(index, 82) < 0.5 ? -1 : 1, index);
+  if (hulked(index)) hulk(g, road, z0 - 22, hulkSide(index), index);
   if (chance(index, 91) < 0.2) ruin(g, road, z0 - 20, chance(index, 92) < 0.5 ? -1 : 1, index);
   if (index % 5 === 1) skyline(g, road, z0, index % 2 ? 1 : -1, index);
 }

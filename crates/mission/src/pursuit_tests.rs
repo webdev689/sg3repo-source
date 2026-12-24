@@ -1,4 +1,5 @@
 use super::*;
+use crate::events::Event;
 use crate::tables::{Gun, Step};
 use crate::tick::DT;
 use crate::{Options, Profile};
@@ -42,7 +43,7 @@ fn a_low_round_bites_deeper_and_a_far_one_less() {
 fn a_tank_shrugs_rounds_off_until_its_breech_opens() {
     let (mut run, id) = chased(Frame::Meerkat, Options::default());
     duty(&mut run, Duty::Hold);
-    assert!(hit(&mut run, id, 0.8) < ROUND * 0.25);
+    assert!(hit(&mut run, id, 0.8) < ROUND * 0.3);
     assert_eq!(run.hit_kind, HitKind::Guard);
     duty(&mut run, Duty::Open);
     assert!((hit(&mut run, id, 0.8) - ROUND).abs() < 1e-6);
@@ -162,4 +163,85 @@ fn a_shell_in_the_air_does_no_harm_once_the_tank_is_down() {
         run.step_by(DT, &Held::default());
     }
     assert!(run.player.hp >= left && !run.dead);
+}
+
+#[test]
+fn a_chaser_left_alone_reaches_the_hull_when_it_rams() {
+    for (lane, back) in [(-3.4, 26.), (3.4, 26.), (0.4, 39.)] {
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+        run.start(Step::Chase);
+        run.join_chase(Frame::Panther, Some(Gun::Dorset), back, lane);
+        for _ in 0..120 {
+            run.t += DT;
+            run.ride(&Held::default(), DT);
+        }
+        duty(&mut run, Duty::Ram);
+        run.events.clear();
+        let mut took = 0.;
+        while !run.events.iter().any(|event| matches!(event, Event::Fx { name: "ram", .. })) {
+            run.t += DT;
+            took += DT;
+            run.ride(&Held::default(), DT);
+            assert!(took < raider::RAM, "gave up {took} s in, from {back} m back");
+        }
+        assert!(took > 1.5, "no time to see it come: {took} s");
+    }
+}
+
+#[test]
+fn chasers_go_round_a_wreck_and_each_other() {
+    for falls in 0..3 {
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+        run.start(Step::Chase);
+        for (back, lane) in [(60., -3.4), (77., 3.4), (94., 0.4)] {
+            run.join_chase(Frame::Panther, Some(Gun::Dorset), back, lane);
+        }
+        for tick in 0..60 * 25 {
+            if tick == [120, 400, 700][falls] {
+                let mut chase = run.pursuit.take().unwrap();
+                let id = chase.raiders[falls].id;
+                run.wreck(&mut chase, id);
+                run.pursuit = Some(chase);
+            }
+            run.player.hp = 100.;
+            run.t += DT;
+            run.ride(&Held::default(), DT);
+            for (i, a) in run.vehicles.iter().enumerate().skip(1) {
+                for b in &run.vehicles[i + 1..] {
+                    let deep = if a.alive() || b.alive() { a.way_out(b) } else { None };
+                    let deep = deep.map_or(0., |[x, z]| hypot(&[x, z]));
+                    assert!(deep < 0.4, "{deep:.2} m into each other at tick {tick}, wreck {falls}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_chaser_comes_from_out_of_sight_and_is_soon_in_its_place() {
+    let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+    run.start(Step::Chase);
+    run.join_chase(Frame::Panther, Some(Gun::Dorset), 185., 3.4);
+    let mut took = 0.;
+    while run.pursuit.as_ref().unwrap().raiders[0].duty == Duty::Close {
+        run.t += DT;
+        took += DT;
+        run.ride(&Held::default(), DT);
+        assert!(took < 11., "still on its way after {took} s");
+    }
+}
+
+#[test]
+fn the_ride_is_heard_to_go_up_once_when_its_hull_gives_out() {
+    let (mut run, _) = chased(Frame::Panther, Options::default());
+    let mut chase = run.pursuit.take().unwrap();
+    run.player.hp = 5.;
+    run.events.clear();
+    run.batter(&mut chase, [0., 0.], 3.);
+    let heard = |run: &Run| run.events.iter().filter(|event| matches!(event, Event::Fx { name: "wreck", .. })).count();
+    assert_eq!(heard(&run), 0, "still going");
+    run.batter(&mut chase, [0., 0.], 3.);
+    run.batter(&mut chase, [0., 0.], 3.);
+    assert!(run.dead);
+    assert_eq!(heard(&run), 1);
 }

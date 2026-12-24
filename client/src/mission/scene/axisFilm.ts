@@ -7,6 +7,7 @@ import { style } from '../crew/look.ts';
 import { trooper } from '../crew/trooper.ts';
 import { drawAxisBeam, drawAxisBody } from '../field/axis.ts';
 import { facing } from '../field/fronts.ts';
+import { plume } from '../field/drift.ts';
 import { withFieldSeed } from '../field/kit.ts';
 import { wisp } from '../field/paint.ts';
 import { tone } from '../operations/ecology.ts';
@@ -14,7 +15,7 @@ import type { Camera, Point } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { horizon, roadAir } from '../vehicles/pursuitWorld.ts';
 import { chance, landHeight } from '../vehicles/roadLand.ts';
-import { drawRoad } from '../vehicles/roadTiles.ts';
+import { drawRoad, fires } from '../vehicles/roadTiles.ts';
 import { outburst } from '../vehicles/turnedLand.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
 import { drawChange, drawFront, drawShelter } from './axisWave.ts';
@@ -77,7 +78,10 @@ export function drawAxis(c: Camera, chase: PursuitState) {
   air.weather = { wave: [0.83, 0.56, 0.4], climate: 0, fixed: true, lightning };
   g.begin({ ...c, skyTime: run.t, atmosphere: air }, true);
   drawRoad(g, chase.road, g.cam, wave);
-  if (u < MARK.shows + 2) horizon(g, g.cam, t, steady);
+  // The war goes quiet at the cut, once the Axis is in sight. Its wave puts the road's fires out.
+  if (u < 21.2) horizon(g, g.cam, t, steady);
+  for (const [fx, fy, fz, high] of fires(chase.road, g.cam))
+    if (passed(wave, fx, fz) < 0) plume(g, fx, fy, fz, high, t);
 
   const floor = (x: number, z: number) => landHeight(chase.road, x, z) + 0.03;
   for (const car of run.vehicles ?? []) {

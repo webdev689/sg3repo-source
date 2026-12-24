@@ -17,7 +17,16 @@ export function fallHeight(age: number): number | undefined {
   return 92 * (1 - u) ** 2 + 4 * (1 - u);
 }
 
-function frame(g: G, [x, y, z]: Point, yaw: number, half: number, long: number, jets: number, t: number) {
+function frame(
+  g: G,
+  [x, y, z]: Point,
+  yaw: number,
+  half: number,
+  long: number,
+  jets: number,
+  t: number,
+  steady: boolean,
+) {
   const [c, s] = [cos(yaw), sin(yaw)];
   const at = (u: number, v: number, w: number): V => [x + u * c - w * s, y + v, z + u * s + w * c];
   const steel = ['#4d5a5f', '#38444a', '#26323a'] as const;
@@ -32,7 +41,7 @@ function frame(g: G, [x, y, z]: Point, yaw: number, half: number, long: number, 
       g.rod([can[0], can[1] - 0.24, can[2]], [can[0], can[1] + 0.42, can[2]], 0.2, steel[2], 7);
       g.rod([can[0], can[1] - 0.34, can[2]], [can[0], can[1] - 0.2, can[2]], 0.26, steel[0], 7);
       if (jets <= 0) continue;
-      const reach = (1.7 + 0.35 * sin(t * 61 + a * 3 + b)) * jets;
+      const reach = (1.7 + (steady ? 0 : 0.35 * sin(t * 61 + a * 3 + b))) * jets;
       const foot: Point = [can[0], can[1] - 0.36, can[2]];
       for (const [r, hue] of [
         [0.21, '#6fc8d8'],
@@ -76,7 +85,7 @@ export function drawDrop(g: G, spot: Point, yaw: number, age: number, t: number,
   const rise = gone > 0 ? 2.1 * gone * gone + 17 * max(0, gone - 0.7) ** 2 : 0;
   if (rise < 90) {
     const slowing = age < LANDS ? sm((age - LOCK - 0.5) / 0.12) : gone > 0 ? 1 : 0;
-    frame(g, [x, y + high + rise, z], yaw, 1.06, 1.32, slowing, t);
+    frame(g, [x, y + high + rise, z], yaw, 1.06, 1.32, slowing, t, steady);
   }
   // Dust off the ground under the jets, then dirt from all four corners as it lands.
   const landed = age - LANDS;

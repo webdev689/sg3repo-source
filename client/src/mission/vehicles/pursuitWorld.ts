@@ -3,6 +3,7 @@
 import type { PursuitState, VehicleState } from '../../rules/vehicles.ts';
 import { RAUM_MOON } from '../../platform/skyCatalog.ts';
 import { burst, escort } from '../field/conflict.ts';
+import { plume } from '../field/drift.ts';
 import { cl, cos, hypot, lerpPoint, max, min, PI, sin, sm, type V } from '../field/kit.ts';
 import { wisp } from '../field/paint.ts';
 import type { Camera, Colour, FieldG, G, Point } from '../render/g.ts';
@@ -10,7 +11,7 @@ import type { Run } from '../run.ts';
 import { drawDrop, fallHeight, LANDS } from './dropFrame.ts';
 import { roadX, roadY, roadYaw } from './road.ts';
 import { chance } from './roadLand.ts';
-import { drawRoad } from './roadTiles.ts';
+import { drawRoad, fires } from './roadTiles.ts';
 import { drawVehicle } from './vehicle.ts';
 
 /** How long a tracer takes to reach what it was fired at. */
@@ -121,13 +122,16 @@ export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camer
   const floor = (_x: number, z: number) => roadY(road, z) + 0.03;
   drawRoad(g, road, cam);
   horizon(g, cam, t, steady);
+  for (const [x, y, z, high] of fires(road, cam)) plume(g, x, y, z, high, t);
   let muzzle: Point | undefined;
   for (const car of run.vehicles ?? []) {
     const far = hypot(car.x - cam.x, car.z - cam.z);
     if (far > 560) continue;
     const mine = car.id === chase.ride;
     const raider = chase.raiders.find((each) => each.id === car.id);
-    const mount = drawVehicle(g, car, t, steady, floor, raider);
+    // A defeat stops the clock: the vehicle ridden is seen as it goes up.
+    const lost = mine && run.dead ? { ...car, hp: 0, wrecked: t - 0.42 } : car;
+    const mount = drawVehicle(g, lost, t, steady, floor, raider);
     if (mine) {
       muzzle = mount.muzzle;
       if (ahead !== undefined) beacon(g, road, car.z - ahead, t, steady);

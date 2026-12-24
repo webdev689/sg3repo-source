@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FieldG } from '../render/g.ts';
-import { drawRoad, phases, type Wave } from './roadTiles.ts';
+import { drawRoad, fires, phases, type Wave } from './roadTiles.ts';
 
 const road = { base: 80, half: 7, bends: [[46, 190, 0.4]], hills: [[9, 210, 1.2]] } as const;
 const cam = { x: 0, y: 90, z: -4000, yaw: 0, pitch: 0 };
@@ -54,4 +54,19 @@ test('the road behind is made ready before the camera turns round on it', () => 
   const frame = counter();
   for (let i = 0; i < 35; i++) frame();
   assert.equal(frame(undefined, Math.PI).kept, 0);
+});
+
+test('something always burns along the road, off its lanes and before the camera, in the same places as it goes by', () => {
+  const seen = new Set<string>();
+  for (let z = -1400; z > -6000; z -= 90) {
+    const view = { ...cam, z, yaw: Math.PI };
+    const burning = [...fires(road, view)];
+    assert.ok(burning.length > 0 && burning.length < 14, `${burning.length} at ${z}`);
+    for (const [x, , at] of burning) {
+      assert.ok(at > z, 'behind the camera');
+      assert.ok(Math.abs(x - 46 * Math.sin(at / 190 + 0.4)) > road.half + 3, `on the road at ${at}`);
+      seen.add(`${x} ${at}`);
+    }
+  }
+  assert.ok(seen.size > 20 && seen.size < 60, `${seen.size} places`);
 });

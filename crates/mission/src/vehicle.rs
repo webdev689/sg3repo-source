@@ -54,7 +54,7 @@ impl Frame {
     pub const fn hull(self) -> f64 {
         match self {
             Self::Panther => 100.,
-            Self::Meerkat => 760.,
+            Self::Meerkat => 560.,
         }
     }
 
@@ -265,6 +265,32 @@ impl Vehicle {
             }
         }
         best.map(|at| Contact { at, along: (start[2] + step[2] * at) / long, high: start[1] + step[1] * at })
+    }
+
+    /// The shortest way out of another hull it has run into, metres along x and z.
+    pub(crate) fn way_out(&self, other: &Vehicle) -> Option<[f64; 2]> {
+        let axes = |car: &Vehicle| {
+            let (sin, cos) = (libm::sin(car.yaw), libm::cos(car.yaw));
+            [[cos, sin], [sin, -cos]]
+        };
+        let reach = |car: &Vehicle, along: [f64; 2]| {
+            let ([wide, _, long], [across, ahead]) = (car.frame.size(), axes(car));
+            let dot = |axis: [f64; 2]| (axis[0] * along[0] + axis[1] * along[1]).abs();
+            wide * dot(across) + long * dot(ahead)
+        };
+        let mut least = (f64::INFINITY, [0.; 2]);
+        for along in axes(self).into_iter().chain(axes(other)) {
+            let apart = (self.x - other.x) * along[0] + (self.z - other.z) * along[1];
+            let deep = reach(self, along) + reach(other, along) - apart.abs();
+            if deep <= 0. {
+                return None;
+            }
+            if deep < least.0 {
+                let way = if apart < 0. { -deep } else { deep };
+                least = (deep, [along[0] * way, along[1] * way]);
+            }
+        }
+        Some(least.1)
     }
 
     /// Whether a body of `radius` at a place on the ground is inside the hull's footprint.

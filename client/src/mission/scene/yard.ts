@@ -3,6 +3,7 @@
 import type { AllyState, MotorState } from '../../rules/vehicles.ts';
 import { recruitLook, trooper, along, type Stance } from '../crew/trooper.ts';
 import type { Point } from '../render/g.ts';
+import { landing } from '../repairs.ts';
 import type { Gun } from '../run.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -64,21 +65,40 @@ function ally(each: AllyState) {
 /** When the tool comes down, as the rules send it (`finale.rs`). */
 const delivered = 5.4;
 
-/** The Repair Tool in its case on the ring, and the light over it. */
+/** The Repair Tool on the ring: its open case, the drill in it, and the light over it. */
 function toolCase(age: number) {
-  const y = 0.125,
-    z = -101;
-  arrival(0, y, z, age, 0.4);
+  const y = soil(landing.x, landing.z),
+    turn = 0.42;
+  arrival(landing.x, y, landing.z, age, 0.4);
   if (age < 0.12) return;
-  const turn = 0.42;
-  g.box(0, y + 0.16, z, 0.74, 0.3, 0.4, '#3b4950', turn);
-  g.box(0, y + 0.33, z, 0.76, 0.05, 0.42, '#c98d3c', turn);
-  g.box(0, y + 0.2, z, 0.16, 0.12, 0.44, '#1c262b', turn);
-  for (const s of [-1, 1])
-    g.box(s * 0.3 * cos(turn), y + 0.2, z + s * 0.3 * sin(turn), 0.05, 0.34, 0.44, '#59686d', turn);
+  // Metres to the right of the case's middle, up, and away from the player.
+  const at = (right: number, up: number, back: number): Point => [
+    landing.x + right * cos(turn) + back * sin(turn),
+    y + up,
+    landing.z + right * sin(turn) - back * cos(turn),
+  ];
+  const box = (right: number, up: number, back: number, w: number, h: number, d: number, tint: string) =>
+    g.box(...at(right, up, back), w, h, d, tint, turn);
+  box(0, 0.12, 0, 1.06, 0.24, 0.64, '#33454c');
+  box(0, 0.245, 0, 0.94, 0.02, 0.52, '#0f1619');
+  box(0, 0.56, 0.35, 1.06, 0.62, 0.06, '#33454c');
+  box(0, 0.56, 0.31, 0.94, 0.5, 0.03, '#0f1619');
+  box(0, 0.79, 0.29, 0.42, 0.035, 0.02, '#edb14b');
+  for (const side of [-1, 1]) {
+    box(side * 0.5, 0.12, -0.3, 0.12, 0.27, 0.1, '#81989a');
+    box(side * 0.3, 0.17, -0.33, 0.1, 0.1, 0.04, '#edb14b');
+  }
+  box(0.16, 0.4, 0, 0.34, 0.22, 0.17, '#d98f2c');
+  box(0.14, 0.525, 0, 0.25, 0.04, 0.12, '#f2b650');
+  box(0.31, 0.39, 0, 0.06, 0.15, 0.18, '#232c31');
+  box(0.24, 0.28, 0, 0.11, 0.12, 0.11, '#232c31');
+  box(0.13, 0.41, -0.088, 0.13, 0.035, 0.01, '#8ff2a4');
+  g.rod(at(-0.01, 0.4, 0), at(-0.19, 0.4, 0), 0.09, '#46545b', 8);
+  g.rod(at(-0.19, 0.4, 0), at(-0.32, 0.4, 0), 0.055, '#93a2a8', 6);
+  g.rod(at(-0.32, 0.4, 0), at(-0.45, 0.4, 0), 0.026, '#c9d4d8', 5);
   const beat = prefs.steady ? 0.8 : 0.72 + 0.28 * sin(run.t * 4);
-  g.glow(0, y + 0.42, z, 0.9, '#ffce7e', 0.8 * beat);
-  g.rod([0, y + 0.4, z], [0, y + 2.3, z], 0.012, '#ffd99a', 3);
+  g.light(...at(0, 0.9, -0.3), '#ffce7e', 0.13 * beat, 2.2);
+  g.rod(at(0, 0.95, 0), at(0, 2.7, 0), 0.012, '#ffd99a', 3);
 }
 
 /** Welding light on the Panther where the tool is working. */

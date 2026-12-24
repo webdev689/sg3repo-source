@@ -39,7 +39,7 @@ const POINTS: f64 = 12.;
 const ASSIST: f64 = 0.034;
 
 /// The crew patch the hull once it has gone this long unhit, this much a second, and no further than this.
-const QUIET: f64 = 3.6;
+const QUIET: f64 = 3.2;
 const PATCH: f64 = 3.4;
 const PATCHED: f64 = 72.;
 /// How far back a wreck is still kept.
@@ -112,6 +112,17 @@ impl Pursuit {
         }
     }
 
+    /// The boom the camera hangs on: its length, how far beside and over the hull it starts, and how far under the
+    /// look it runs.
+    fn boom(&self) -> [f64; 4] {
+        [
+            mix(BOOM[0], BOOM[1], self.close),
+            mix(SHOULDER[0], SHOULDER[1], self.close),
+            mix(ABOVE[0], ABOVE[1], self.close),
+            TIP,
+        ]
+    }
+
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
         fn place(out: &mut Writer<'_>, key: &str, at: &[f64]) {
             out.open(key, "[");
@@ -124,7 +135,8 @@ impl Pursuit {
         self.road.write(out);
         out.whole("ride", self.ride);
         out.number("pace", self.pace);
-        place(out, "eye", &self.eye);
+        place(out, "boom", &self.boom());
+        place(out, "tilt", &[DOWN, UP]);
         out.number("close", self.close);
         place(out, "target", &self.target);
         match self.marked {
@@ -230,13 +242,11 @@ impl Run {
     fn gunner(&mut self, chase: &mut Pursuit, held: &Held, dt: f64) {
         let Some(ride) = self.vehicle(chase.ride).copied() else { return };
         chase.close = self.aim;
-        let close = self.aim;
+        let [arm, side, high, tip] = chase.boom();
         let (yaw, pitch) = (self.player.yaw, self.player.pitch);
         let (sin, cos) = (libm::sin(yaw), libm::cos(yaw));
-        let side = mix(SHOULDER[0], SHOULDER[1], close);
-        let back = way(yaw, pitch - TIP);
-        let arm = mix(BOOM[0], BOOM[1], close);
-        let pivot = [ride.x + cos * side, ride.y + mix(ABOVE[0], ABOVE[1], close), ride.z + sin * side];
+        let back = way(yaw, pitch - tip);
+        let pivot = [ride.x + cos * side, ride.y + high, ride.z + sin * side];
         let mut eye: [f64; 3] = core::array::from_fn(|i| pivot[i] - back[i] * arm);
         eye[1] = max(eye[1], chase.road.y(eye[2]) + 0.55);
         chase.eye = eye;
@@ -396,7 +406,11 @@ impl Run {
     /// Something hits the vehicle ridden. Its hull is the health on the player's screen.
     pub(crate) fn batter(&mut self, chase: &mut Pursuit, from: [f64; 2], amount: f64) {
         chase.hurt_at = self.t;
+        let was = self.dead;
         self.harm(from[0], from[1], amount);
+        if self.dead && !was {
+            self.sound("wreck");
+        }
         let (now, hp) = (self.t, self.player.hp);
         if let Some(car) = self.car(chase.ride) {
             car.hp = hp;
