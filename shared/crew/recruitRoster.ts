@@ -86,6 +86,9 @@ export interface Roster {
   credits: number;
   /** How much of what the commander's missions ever paid is in `credits` already. */
   banked?: number;
+  /** Shards to spend, and how many of all the commander's missions ever found are in them already. */
+  shards?: number;
+  found?: number;
   pinned: string;
   berths: number;
   offers: number;

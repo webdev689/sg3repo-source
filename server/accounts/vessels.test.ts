@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { missionRoom, savedGame, vesselRoom } from '../../shared/rooms/roomNames.ts';
+import { missionRoom, savedGame, soloRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
+import { sent, sortie } from '../../shared/crew/crewForTests.ts';
 import { accounts } from './accountsForTests.ts';
+import { pay } from './earnings.ts';
 import { keepSave, loadSave } from './saves.ts';
-import { UNPAINTED, aboard } from './vessels.ts';
+import { UNPAINTED, aboard, commanderOf } from './vessels.ts';
 
 /** Two players in a Company Ada leads, and a third in none. */
 async function company() {
@@ -39,7 +41,7 @@ async function company() {
     const named = Object.keys(ids).find((name) => ids[name] === leader);
     return { gone: Object.keys(ids).filter((name) => gone.includes(ids[name]!)), vessel, leader: named };
   };
-  return { ask, id, ticket, keep, play, says };
+  return { ask, id, ids, deps, ticket, keep, play, says };
 }
 
 const file = (vessel: string, livery: number, pledge: string | null = null, cleared = true, more: object = {}) => ({
@@ -48,13 +50,14 @@ const file = (vessel: string, livery: number, pledge: string | null = null, clea
   intro: { vessel, livery, ...more },
 });
 
-test('only a Company is given a ticket for its vessel or its mission, and none names one', async () => {
-  const { ask, id, ticket } = await company();
+test('a Company is given a ticket for its vessel and its mission, a player in none for their own mission', async () => {
+  const { ask, id, ids, ticket } = await company();
   for (const name of ['Ada', 'Ben']) assert.deepEqual(await ticket(name), [200, vesselRoom(id)], name);
   assert.deepEqual(await ticket('Ben', 'mission'), [200, missionRoom(id)]);
-  for (const room of ['vessel', 'mission'])
-    assert.deepEqual(await ticket('Cal', room), [403, 'You are not in a Company.']);
-  for (const room of [vesselRoom(id), missionRoom(id)]) assert.equal((await ticket('Ben', room))[0], 400);
+  assert.deepEqual(await ticket('Cal'), [403, 'You are not in a Company.']);
+  assert.deepEqual(await ticket('Cal', 'mission'), [200, soloRoom(ids['Cal']!)]);
+  for (const room of [vesselRoom(id), missionRoom(id), soloRoom(ids['Ben']!)])
+    assert.equal((await ticket('Ben', room))[0], 400, 'nobody names one');
   await ask('Ben', 'leave', 'Ada');
   assert.equal((await ticket('Ben'))[0], 403);
 });
@@ -85,6 +88,24 @@ test('the vessel is that of the commander its leader has aboard, else the one th
   assert.deepEqual((await says(['Ada', 0], ['Ben', 0])).vessel, heron);
   await play('Ada', 0);
   assert.equal((await says(['Ben', 0])).vessel?.name, 'Night Heron', 'played, though not saved since');
+});
+
+test('a commander is of the level their missions have paid for, though their file has yet to hold it', async () => {
+  const { ids, deps, keep } = await company(),
+    { database } = deps;
+  const level = async () => (await commanderOf(database, ids['Ada']!))!.level;
+  const has = (credits: number, more = {}) =>
+    keep('Ada', 0, { ...file('Heron', 3), haul: { bank: { credits }, ...more } });
+  await has(20_000);
+  const high = await level();
+  await has(0);
+  assert.equal(await level(), 1);
+  const flown = sortie('m1', [sent({ id: 'other-0', call: 'Vale', name: 'Ivo Moss' })]);
+  const paid = JSON.stringify({ credits: 20_000, alloy: 0, shards: 0, sortie: flown });
+  assert.ok(await pay(database, ids['Ada']!, savedGame(0), paid));
+  assert.equal(await level(), high);
+  await has(20_000, { paid: [20_000, 0] });
+  assert.equal(await level(), high, 'and no higher once it does');
 });
 
 test('a vessel from before they were named is the unpainted Iron Vow, and a name others should not read is none', async () => {

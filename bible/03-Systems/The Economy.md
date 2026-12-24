@@ -8,19 +8,22 @@ code:
   - shared/crew/marketDesk.ts
   - shared/crew/mastery.ts
   - shared/crew/recruitRoster.ts
+  - shared/missionPay.ts
+  - server/accounts/earnings.ts
+  - server/rooms/missionPay.ts
 ---
 # The Economy
 
-What a commander earns today, what they can spend it on, and what has no use yet. What changes once missions are in the
-game, and every number for it, is in [[Missions Pay as Helldivers 2's Do]].
+What a commander earns today, what they can spend it on, and what has no use yet. Why a mission pays what it does, and
+what is still to change in Sol Court, is in [[Missions Pay as Helldivers 2's Do]].
 
 ## How it works
 
 | What | Where it comes from | What takes it |
 |---|---|---|
-| Credits | Enemies in the intro, and nothing else | Recruits, weapons, outfits, banner glyphs, Frags and Medpatches in Sol Court, and weapon mastery aboard |
-| Alloy | Nothing until missions are in ([[Alloy Is Found Only on Missions, by Hand]]) | The vessel's modules, and unlocking and ranking up ordnance |
-| Shards | Nothing | Nothing |
+| Credits | Enemies in the intro, and every mission won | Recruits, weapons, outfits, banner glyphs, Frags and Medpatches in Sol Court, and weapon mastery aboard |
+| Alloy | Found on missions, by hand ([[Alloy Is Found Only on Missions, by Hand]]) | The vessel's modules, and unlocking and ranking up ordnance |
+| Shards | Hidden on missions, by hand | Nothing yet |
 | Medpatches | Enemies in the intro, and the Convenience counter | Those found in the intro heal there. Nothing takes the rest |
 | Frags | The Black Market | Nothing: a mission lends its own two |
 
@@ -29,6 +32,10 @@ game, and every number for it, is in [[Missions Pay as Helldivers 2's Do]].
   earned, so no screen shows it as what is left: `commandFunds` does, and shows a dash until the accounts have said the
   crew.
 - **Alloy is spent in the rules** (`refit.rs`), from the bank itself.
+- **What a mission pays is kept by the accounts alone** (`earnings.ts`): all it ever paid each commander, added to by
+  the room that ran it, once for each mission. The commander's file and their crew each remember how much of it they
+  have had, and take the rest as they are next read. So neither can lose any, or have any twice, whichever is written
+  last. The file takes the Credits and the Alloy, and the crew the Credits and the Shards.
 
 ### Prices
 
@@ -43,6 +50,23 @@ game, and every number for it, is in [[Missions Pay as Helldivers 2's Do]].
 One of everything that lasts, with every berth filled, costs 2,500 Credits. Mastering a weapon model costs 550 more over
 its ten levels, or 5,500 for all ten models ([[Commander Mastery and Levels Grow With Each Mission]]). Every module and
 every rank on sale costs 132 Alloy ([[The Vessel's Stations]]).
+
+### What a mission pays
+
+| Won on | Easy | Normal | Hard | Brutal | Grim |
+|---|---|---|---|---|---|
+| Credits, to each player | 80 | 100 | 140 | 200 | 320 |
+| Alloy on the ground, in finds of 2 | 8 | 10 | 16 | 22 | 24 |
+| Shards on the ground, in finds of 10 | 20 | 20 | 20 | 20 | 20 |
+
+- With the work done and nobody out, a quarter of the Credits and no Alloy. With the work not done, neither.
+- Shards are everyone's as soon as anyone takes them, whatever comes after.
+- In open country Alloy lies by the camps, the caches and the jobs, and the Shards far from all of them
+  (`sortiePlan.ts`). In a walled place Alloy lies along the streets and the Shards in the alleys (`holdGround.ts`). 156
+  missions on 28 of the map's places each had all of theirs, and in open country every one on ground a soldier can walk
+  to.
+- A find is marked with a light, taken by holding E, and counted on the wrist (`finds.ts`). The end card says what the
+  mission paid.
 
 ### What the intro pays
 
@@ -59,12 +83,15 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
 
 ## Limits
 
-- **Credits can run out for good**: the intro pays once, so a commander who has spent it all has no way to earn more
-  until missions pay.
 - **No kill may pay on a mission**: at the intro's rates a hundred Husks would leave about 700 Credits, seven times what
   a Normal mission pays.
 - **Bought Frags and Medpatches do nothing yet**, nor do the Medpatches brought home. The counter says so before the
   player pays, and the crew console counts them. Each is paid back once supplies are bought for good.
 - **An outfit bought while playing alone cannot be worn yet**: the accounts add it to a commander's wardrobe online only
   ([[Sol Court Market Walk]]).
-- **Shards have no source or use** until missions hide them.
+- **Shards buy nothing yet**: the Tailor's outfits and the banner glyphs are to cost them.
+- **Playing alone with no account pays nothing**, as no room runs the mission.
+- **A page closed on a mission flown alone may leave it unsettled**: the room lives only while someone is joined to it.
+  Nothing of it is paid, and nobody in the crew is hurt.
+- No person has won a mission for its pay yet. A mission left early was played through local rooms and accounts, and a
+  won one was written into them as the room would, and read right in the game.

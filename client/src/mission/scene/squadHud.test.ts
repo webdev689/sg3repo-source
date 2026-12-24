@@ -89,7 +89,7 @@ test('the compass points at whoever is down with nobody on them', () => {
 });
 
 test('another commander is known by their own name, and takes no orders; only the crew the player brought does', () => {
-  const company = { seat: 0, names: ['Harrow', 'Quill'], owners: [0, 1, 1, 0] };
+  const company = { seat: 0, names: ['Harrow', 'Quill'], owners: [0, 1, 1, 0], level: 1 };
   const run = { ...sent(), company };
   Object.assign(run.squad!.mates[0]!, { seat: 1 });
   assert.deepEqual([callOf(run, 1), callOf(run, 2)], ['Quill', 'Pad 3']);

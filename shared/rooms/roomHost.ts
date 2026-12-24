@@ -97,7 +97,7 @@ export const KEEP_APART_MS = 3000;
 
 /** An account's files not kept yet, the newest of each commander by its slot, whose each is, and when none is left. */
 interface Keeping {
-  readonly files: Map<number, { readonly file: string; readonly held: Held }>;
+  readonly files: Map<number, { readonly file: string; readonly held: Pick<Held, 'first'> }>;
   done: Promise<void>;
   /** Ends the wait between two keeps, and has no more of them. */
   hurry: () => void;
@@ -337,10 +337,16 @@ export class RoomHost {
    *  waiting to be kept. */
   private keepSaved(held: Held): void {
     const file = this.call(() => this.door.kept(held.player));
-    if (file === undefined || file === null) return;
-    const { account, slot } = held.commander;
+    if (file) void this.keep(held.commander, file, held);
+  }
+
+  /** Keeps `file` for a commander, here or not: done once it is, or is let go. */
+  keep({ account, slot }: Signed, file: string, held: Pick<Held, 'first'> = { first: false }): Promise<void> {
     const waiting = this.keeping.get(account);
-    if (waiting) return void waiting.files.set(slot, { file, held });
+    if (waiting) {
+      waiting.files.set(slot, { file, held });
+      return waiting.done;
+    }
     // Handed over now, before anything is awaited: a player let go has their socket closed straight after, and a room
     // alone keeps over that socket's port.
     const keeping: Keeping = {
@@ -350,7 +356,7 @@ export class RoomHost {
       hurried: false,
     };
     this.keeping.set(account, keeping);
-    keeping.done = this.keepAll(account, keeping);
+    return (keeping.done = this.keepAll(account, keeping));
   }
 
   /** Keeps `account`'s files, and those that come meanwhile, one at a time and `keepApartMs` apart: each is tried until

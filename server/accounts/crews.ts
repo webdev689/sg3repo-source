@@ -11,7 +11,8 @@ import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { stale } from '../../shared/crew/recruitSave.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
-import type { Db } from './database.ts';
+import { type Db, keepBeside } from './database.ts';
+import { earningsOf, paidUp } from './earnings.ts';
 import { bodyOf, json, refused } from './http.ts';
 import { inCity } from './places.ts';
 import type { Asked } from './routes.ts';
@@ -28,18 +29,6 @@ interface CrewSaid {
   readonly refused: string | null;
 }
 
-/** Keeps `body` as the crew of the commander `account` has in `game`, unless it is no longer `before`. */
-async function keepCrew(database: Db, account: string, game: string, body: string, before: string | null) {
-  const kept = await database
-    .prepare(
-      `INSERT INTO crews (account_id, game, body) SELECT account_id, game, ?3 FROM saves WHERE account_id = ?1 AND game = ?2
-       ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body WHERE crews.body IS ?4`,
-    )
-    .bind(account, game, body, before)
-    .run();
-  return kept.meta.changes > 0;
-}
-
 /** The crew of the commander `account` has in `slot`, enlisted as their file first names a foundry and paid what their
  *  missions earned since, after doing `order` where one is given. */
 export async function crewOf(
@@ -53,13 +42,14 @@ export async function crewOf(
   for (let tries = 0; tries < TRIES; tries++) {
     const row = await database
       .prepare(
-        `SELECT saves.body AS file, crews.body AS crew FROM saves
+        `SELECT saves.body AS file, crews.body AS crew, earnings.body AS earned FROM saves
          LEFT JOIN crews ON crews.account_id = saves.account_id AND crews.game = saves.game
+         LEFT JOIN earnings ON earnings.account_id = saves.account_id AND earnings.game = saves.game
          WHERE saves.account_id = ?1 AND saves.game = ?2`,
       )
       .bind(account, game)
-      .first<{ file: string; crew: string | null }>();
-    const owner = row && crewOwner(JSON.parse(row.file) as CommanderFile);
+      .first<{ file: string; crew: string | null; earned: string | null }>();
+    const owner = row && crewOwner(JSON.parse(paidUp(row.file, row.earned)) as CommanderFile, earningsOf(row.earned));
     if (!owner) return { crew: null, refused: order && 'This commander has no crew yet: sign with a foundry first.' };
     const { primary } = crewKeys(owner.alias);
     const kept = new Map(row.crew === null ? [] : [[primary, row.crew]]);
@@ -78,7 +68,7 @@ export async function crewOf(
     const crew = kept.get(primary) ?? null;
     if (crew === null || crew === row.crew) return { crew, refused: why };
     if (crew.length > CREW_MOST) return { crew: row.crew, refused: 'Crew file too large.' };
-    if (await keepCrew(database, account, game, crew, row.crew)) return { crew, refused: why };
+    if (await keepBeside(database, 'crews', account, game, crew, row.crew)) return { crew, refused: why };
   }
   return { crew: null, refused: stale };
 }

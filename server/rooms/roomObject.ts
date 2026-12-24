@@ -13,9 +13,13 @@ import type { Present } from '../accounts/places.ts';
 import type { Flown } from '../accounts/vessels.ts';
 import { attendance } from './attendance.ts';
 import { openCourtDoor } from './court.ts';
-import { COPY_FULL, companyIn, copyAsked, roomOf } from './front.ts';
+import { COPY_FULL, companyIn, copyAsked, roomOf, soloIn } from './front.ts';
 import { openMissionDoor } from './mission.ts';
+import type { Arrived } from './missionWords.ts';
 import type { Env } from './worker.ts';
+
+/** How long a player may be away from a mission of their own, milliseconds. */
+const SOLO_AWAY_MS = 600_000;
 
 /**
  * One room online: a Durable Object for each room's name, holding the room in its memory alone and its players'
@@ -23,7 +27,8 @@ import type { Env } from './worker.ts';
  * keeps it awake, and with no one in there is no socket to keep. The Worker has already turned away every join no room
  * would take; a copy of the city with no place left says so, for the Worker to ask the next. A shared place tells the
  * accounts who is in it, and a Company's own hears whose vessel it is and who leads. Each player's file comes from the
- * accounts, and each file their run saves is kept there.
+ * accounts, and each file their run saves is kept there; where missions are flown their crew comes with it, and what a
+ * mission pays is kept.
  */
 export class RoomObject extends DurableObject<Env> {
   /** Made at the first join, so an object asked for without one holds no WebAssembly. */
@@ -43,11 +48,19 @@ export class RoomObject extends DurableObject<Env> {
     server.accept();
     server.binaryType = 'arraybuffer';
     const accounts = this.env.ACCOUNTS;
-    const saves: Saves = {
-      load: ({ account, slot }) => accounts.loadSave(account, savedGame(slot)),
-      keep: ({ account, slot }, file, first) => accounts.keepSave(account, savedGame(slot), file, first),
-    };
-    const own = companyIn(name);
+    const own = companyIn(name),
+      solo = soloIn(name),
+      flies = solo !== null || own?.place === 'mission';
+    const load: Saves['load'] = ({ account, slot }) => accounts.loadSave(account, savedGame(slot));
+    const saves: Saves = flies
+      ? {
+          load: async (whose) => {
+            const [file, crew] = await Promise.all([load(whose), accounts.crew(whose.account, whose.slot)]);
+            return JSON.stringify({ slot: whose.slot, file, crew } satisfies Arrived);
+          },
+          keep: ({ account, slot }, paid) => accounts.pay(account, savedGame(slot), paid),
+        }
+      : { load, keep: ({ account, slot }, file, first) => accounts.keepSave(account, savedGame(slot), file, first) };
     const boarded = async (people: Present[], whose: string): Promise<string[]> => {
       const { gone, vessel, leader } = await accounts.aboard(whose, people);
       [this.vessel, this.leader] = [vessel, leader];
@@ -55,10 +68,12 @@ export class RoomObject extends DurableObject<Env> {
     };
     const door = () => {
       if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
-      if (own) {
-        const open = openCompanyDoor.bind(null, room);
-        return openMissionDoor({ open, ground: makeGround, isPlace, leader: () => this.leader });
-      }
+      if (flies)
+        return openMissionDoor({
+          ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, isPlace },
+          leader: () => solo ?? this.leader,
+          pay: (whose, paid) => this.host!.keep(whose, JSON.stringify(paid)),
+        });
       return name === COURT ? openCourtDoor() : openRoomDoor(room);
     };
     this.host ??= new RoomHost(door(), {
@@ -75,8 +90,9 @@ export class RoomObject extends DurableObject<Env> {
       signIn: (ticket) => accounts.redeem(ticket, name),
       saves,
       failed: () => this.ctx.abort('the room failed'),
-      awayMs: PLACEHOLDER_AWAY_MS,
-      keepApartMs: KEEP_APART_MS,
+      // A mission of one's own waits for whoever looks away from it.
+      awayMs: solo === null ? PLACEHOLDER_AWAY_MS : SOLO_AWAY_MS,
+      ...(!flies && { keepApartMs: KEEP_APART_MS }),
     });
     const host = this.host;
     const socket: Socket = { send: (bytes) => server.send(bytes), close: (code, reason) => server.close(code, reason) };

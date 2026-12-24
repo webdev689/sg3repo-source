@@ -28,6 +28,8 @@ export interface Company {
   readonly seat: number;
   readonly names: readonly string[];
   readonly owners: readonly number[];
+  /** How hard the mission is, 0 for Easy to 4 for Grim. */
+  readonly level: number;
 }
 
 type Support = NonNullable<MissionState['support']>;

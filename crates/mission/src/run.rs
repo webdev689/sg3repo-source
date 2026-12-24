@@ -11,6 +11,7 @@ use crate::parts::{
 use crate::profile::Profile;
 use crate::rank::{Class, Rank};
 use crate::soldier::{Service, Soldier};
+use crate::squad::Cause;
 use crate::tables::{Gun, Kind, Step};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -502,8 +503,8 @@ impl Run {
     }
 
     /// `hurt(e, amt)`: damage from something at `(x, z)`, with the direction it came from.
-    pub(crate) fn harm(&mut self, x: f64, z: f64, amt: f64) {
-        if self.player.hp <= 0.0 || self.harm_mate(amt) {
+    pub(crate) fn harm(&mut self, cause: Cause, x: f64, z: f64, amt: f64) {
+        if self.player.hp <= 0.0 || self.harm_mate(cause, amt) {
             return;
         }
         let me = self.player;
@@ -521,6 +522,7 @@ impl Run {
         }
         let loss = before - self.player.hp;
         self.service.damage += loss;
+        self.count_harm(None, loss, cause);
         self.incoming.push(Injury { born: self.t, bearing, loss });
         self.panned("hit", self.pan(x, z));
         if !self.badly_hurt(before) && self.badly_hurt(self.player.hp) {
@@ -535,15 +537,16 @@ impl Run {
 
 #[cfg(test)]
 mod feedback_tests {
+    use crate::squad::Cause;
     use crate::{Options, Profile, Run};
 
     #[test]
     fn overlapping_injuries_keep_world_bearings_and_actual_loss() {
         let mut run = Run::new(Profile::new_file(), None, Options { story: true, ..Default::default() }, 17);
         run.player.yaw = 0.61;
-        run.harm(run.player.x, run.player.z - 2., 10.);
+        run.harm(Cause::Claws, run.player.x, run.player.z - 2., 10.);
         run.player.yaw = -1.;
-        run.harm(run.player.x + 1., run.player.z, 20.);
+        run.harm(Cause::Claws, run.player.x + 1., run.player.z, 20.);
         assert_eq!(run.incoming.len(), 2);
         assert_eq!(run.incoming[0].bearing, 0.);
         assert_eq!(run.incoming[0].loss, 4.5);
@@ -551,7 +554,7 @@ mod feedback_tests {
         assert_eq!(run.incoming[1].loss, 9.);
         run.player.hp = 2.;
         run.t += 0.75;
-        run.harm(0., 1., 32.);
+        run.harm(Cause::Claws, 0., 1., 32.);
         assert_eq!(run.incoming.len(), 1);
         assert_eq!(run.incoming[0].loss, 2.);
         run.reset_player(0., 0.);

@@ -58,6 +58,7 @@ mod second_wind;
 pub mod soldier;
 pub mod sortie;
 mod specimen;
+mod spoils;
 pub mod squad;
 pub mod stage;
 mod state;

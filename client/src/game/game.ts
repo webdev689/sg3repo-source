@@ -306,11 +306,13 @@ export async function runGame(
     file: () => mission.profile(),
     options: () => optionsOf(shell.prefs),
     landing: () => galaxy.landing,
-    gathered: () => !!company?.gathered,
+    ...{ gathered: () => !!company?.gathered, rejoin: () => link.rejoin() },
+    aboard: () => stageOf(mission.state()!.step).screen === 'hub',
     left: () => {
       const back = mission.state()!;
       sparks = [];
       shell.made(back, [{ kind: 'scene', step: back.step, prev: 'transit' }]);
+      crew?.ask(slot());
       // Left to switch commander, which is done at the title.
       if (shell.switching) shell.act({ title: true });
     },
@@ -359,6 +361,7 @@ export async function runGame(
       // A file that is no JSON is none.
     }
     handed = options;
+    missions.renewed();
     const was = mission.state()?.step;
     mission.make(file, handed, seed);
     Hostiles.beginRun(seed);

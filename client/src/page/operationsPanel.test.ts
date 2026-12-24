@@ -19,7 +19,7 @@ import {
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 13, modules: 0, ordnance: {} },
   brought: ['gatling', 'supply', 'strike', 'boost'],
-  ...{ bank: { credits: 1240, alloy: 8, shards: 0 }, touch: false, pad: false },
+  ...{ bank: { credits: 1240, alloy: 8 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
 };
 const piece = (id: string) => ordnance.find((each) => each.id === id)!;

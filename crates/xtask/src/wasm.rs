@@ -10,8 +10,8 @@ use std::process::Command;
 /// Each module: its crate, the name it is copied to, and the most bytes it may have, a little above its size, so a
 /// change that drags in formatting or panics' messages shows at once. The room's holds the mission's rules, as it
 /// steps each player's run. Both hold the missions', some 55 KB of them, a Company's on one, some 80 KB, the vehicles',
-/// some 45 KB, and what is called down from orbit, some 35 KB.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 885_000), ("mission-wasm", "mission", 885_000)];
+/// some 45 KB, what is called down from orbit, some 35 KB, and what a mission finds and pays, some 10 KB.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 890_000), ("mission-wasm", "mission", 890_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

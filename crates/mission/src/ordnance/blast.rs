@@ -7,6 +7,7 @@ use crate::destruction::Pit;
 use crate::maths::{max, min, unit};
 use crate::parts::{HitKind, Stain};
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::tables::Kind;
 
 /// One kind of round and how it bursts.
@@ -164,7 +165,7 @@ impl Run {
             self.player.motion.thrown(charge.lift[0] + charge.lift[1] * near);
             let hurt = charge.hurt(off);
             if hurt > 0. {
-                self.harm(x, z, hurt);
+                self.harm(Cause::Blast, x, z, hurt);
             }
         }
     }

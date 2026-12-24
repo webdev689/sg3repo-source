@@ -10,6 +10,7 @@ use crate::ordnance::{BEAM, Calls, reach, strikes};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
 use crate::refit::{STRIKE_WAIT, STRIKES, SUPPLY_WAIT};
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::tables::{Kind, RELEASE, STORES};
 use alloc::vec::Vec;
 
@@ -478,7 +479,7 @@ impl Run {
         let distance = self.near(x, z);
         self.shake = max(self.shake, 0.85 * (1. - unit(distance / 42.)));
         if distance < STRIKE_RADIUS {
-            self.harm(x, z, libm::ceil(65. * (1. - distance / STRIKE_RADIUS)));
+            self.harm(Cause::Blast, x, z, libm::ceil(65. * (1. - distance / STRIKE_RADIUS)));
         }
     }
 

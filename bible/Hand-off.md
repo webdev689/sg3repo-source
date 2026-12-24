@@ -75,13 +75,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
   ([[Only a Company Boards Its Leader's Vessel]]).
 - **The crew trains, is hurt and recovers aboard** ([[The Crew Between Missions]]): drills, mentors, injuries, bionic
-  limbs and the memorial are at the crew console. They wait for a mission to write who went.
+  limbs and the memorial are at the crew console, and every mission a room runs settles who went.
 - **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and the stores, and equips
   a Starfarer ([[The Vessel's Stations]]).
 - **Commanders have levels and titles, and master their weapons**
   ([[Commander Mastery and Levels Grow With Each Mission]]): the level comes from all that missions have paid, a title
   every five levels is worn from the Commander ID, others see both in the city, and mastery is claimed at the crew
-  console. Only the intro pays until missions do, and it teaches no gun.
+  console.
 - **A gun wears its rarity's border in the menus, and portraits have bigger pixels**
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **The large screen by the hangar is the ship's whole management** ([[The Vessel's Stations]]): three tabs that rename
@@ -94,8 +94,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   by every strike ([[What the Strikes Still Need Settled]]).
 - **The hangar shows the vehicles its commander owns**, in the vessel's paint, to visitors too
   ([[The Hangar Holds the Vehicles a Commander Owns]]). No one can unlock one yet, so both lifts are empty.
-- **What a commander earns and spends is measured and written down** ([[The Economy]]): the intro pays about 435
-  Credits, and nothing pays after it until missions do, as [[Missions Pay as Helldivers 2's Do]] settles.
+- **Missions pay** ([[The Economy]], [[Missions Pay as Helldivers 2's Do]]): Credits by difficulty, and Alloy and
+  Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
+  accounts and tells them what it paid and what became of everyone. No person has won one for its pay yet.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -113,14 +114,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
-- **The vessel's console and screen, what is left**
-  ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]): missions that issue the weapon a Starfarer was
-  handed at the crew console. Each new piece of ordnance takes a row in the rules and one on the screen
-  ([[The Vessel's Stations]]). A vehicle's row also puts it in the hangar.
-- **What missions pay** ([[Missions Pay as Helldivers 2's Do]]), once missions are in the game: Credits by difficulty,
-  Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change. It must write who went
-  and what became of them as `sorties` ([[The Crew Between Missions]]), so their guns learn and the crew is debriefed.
-  Before that, the room must hold each soldier it is told of to the crew the accounts keep ([[The Shared Mission]]).
+- **The vessel's console and screen** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]) are done but
+  for what is still to come: each new piece of ordnance takes a row in the rules and one on the screen
+  ([[The Vessel's Stations]]), and a vehicle's row also puts it in the hangar.
+- **The shops, now that missions pay** ([[Missions Pay as Helldivers 2's Do]]): the Frag pouch and the two better
+  grades of Medpatch sold once each, the old Frags and Medpatches paid back, and the Tailor's outfits and the banner
+  glyphs for Shards. Then set the prices again from how long people take to win.
 - **Ordnance, all of it into the game as its private pages have it**
   ([[All the Ordnance Goes Into the Game as Its Pages Have It]], [[Each Ordnance Is Developed Before Any Is Integrated]]
   lists what each kind has). The strikes are in. Next are the Flamethrower, the Lobber and the Ordnance Pack
