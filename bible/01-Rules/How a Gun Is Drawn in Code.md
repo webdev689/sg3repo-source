@@ -1,0 +1,53 @@
+---
+type: rule
+status: in force
+---
+# How a Gun Is Drawn in Code
+
+A gun drawn in code has the detail of the Flamethrower and the Lobber, and is made in the same steps as they were. This
+holds for a gun Claude draws in code, in the hand, aimed and in the inventory. Guns that came as finished art keep their
+drawing. Where the gun points is in [[Weapon Perspective]].
+
+## The guidelines
+
+1. **One renderer for every gun.** The model is turned into pixels at 192 × 108 by the Lobber's own renderer. It gives
+   the hard-edged plates, the lit edge one pixel wide and the deep shadow that make guns look like one set.
+2. **Real parts, not marks on a surface.** A pin, a plate, a slot or a rib is modelled, so the light catches it.
+3. **Few and bold.** A part smaller than a pixel is made larger or left out. Four big ribs read as ribs; a dozen small
+   ones turn to speckle.
+4. **One accent colour for each maker.** The ordnance weapons have brass and amber. Dorset's guns have violet and almost
+   no brass. The accent is a trim, and the gun is its metal.
+5. **One showpiece on each gun.** The Flamethrower has its dial and the Lobber its drum. The owner chooses it.
+6. **The aimed view and the inventory picture are drawn by hand, in code,** pixel by pixel. Neither is the model turned
+   round or shrunk.
+
+## The steps
+
+The owner sees each step before the next.
+
+1. Photographs of the real thing, or concept art, of the sides the views show.
+2. The shape and the grip, in the hand.
+3. The detail, judged beside the Lobber and the Flamethrower at the same size.
+4. The aimed view and the inventory picture.
+5. The animations.
+
+## Why
+
+The first rifle drawn in code had the right shape and looked flat. A third of it was large plain patches, where the
+Flamethrower has a seventh. The same rifle through the Lobber's renderer, with its parts modelled, came level with the
+Lobber.
+
+## How it is checked
+
+By eye, beside the Lobber and the Flamethrower at one scale: the owner's eye decides. These figures only find what to
+look at. They are Claude's, each the owner's to change, and are measured without the hand.
+
+| What is measured, in the hand | Flamethrower | Lobber | A gun to look at again |
+| --- | --- | --- | --- |
+| Separate shapes in 100 pixels | 47 | 35 | Under 35 |
+| Share of the gun in plain patches over 40 pixels | 14% | 23% | Over 23% |
+
+Dorset's three rifles are 1 to 5 parts in 100 violet. The renderer and each gun's source are kept beside its private
+page.
+
+Links: [[Guns Drawn in Code Follow the Locked Guidelines]], [[Weapon Perspective]], [[How the World Is Drawn]]

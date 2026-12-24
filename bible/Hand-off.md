@@ -129,6 +129,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   either. Then the Panther and the Meerkat's three types, called down and driven
   ([[What the Meerkat Still Needs Settled]], [[Vehicles Come Down From Orbit as the Meerkat Does]]). Each page is on
   claude.ai with its source beside it.
+- **A trial rifle drawn in code, hand and gun**, is on a private page on claude.ai with its source, and not in the game
+  ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner has yet to choose its
+  colours, where the hand grips and its showpiece. Then come its animations.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
