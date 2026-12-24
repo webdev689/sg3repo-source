@@ -19,7 +19,7 @@ export const deep = 0x091215,
 const TAU = Math.PI * 2,
   clamp = (x: number) => Math.max(0, Math.min(1, x));
 
-/** The ship's schematic, its three modules' witness marks lit by their tiers, and its name. */
+/** The ship's schematic, its three modules' witness marks lit by their levels, and its name. */
 export function screenShip(
   { rect, box, path, line, poly, text, brackets, bar, mesh, disc, ellipse }: Pen,
   { bridge, drives, bays, name }: Console,
@@ -93,7 +93,7 @@ export function screenShip(
   for (const [x, y, a, b, tier] of [
     [151, 39, 118, 18, bridge],
     [113, 88, 74, 112, bays],
-    [212, 60, 229, 26, drives],
+    [212, 60, 233, 94, drives],
   ] as const) {
     const dy = b < y ? -1 : 1,
       dx = a < x ? -1 : 1;
@@ -101,7 +101,7 @@ export function screenShip(
     disc(x, y, 3, deep);
     ellipse(x, y, 3, 3, tier ? sun : muted);
     rect(x, y, 1, 1, ice);
-    for (let i = 0; i < 2; i++) line(a + dx * 4 + 3 * i, b - 2, a + dx * 4 + 3 * i, b + 2, i <= tier ? sun : dim);
+    for (let i = 0; i < 3; i++) line(a + dx * 4 + 3 * i, b - 2, a + dx * 4 + 3 * i, b + 2, i < tier ? sun : dim);
   }
   text(name, 12, 9, ice);
   for (let j = 0; j < 52; j++) rect(12 + j * 2, 119, 1, 1 + Number(j % 5 === 0), j % 5 === 0 ? blue : dim);

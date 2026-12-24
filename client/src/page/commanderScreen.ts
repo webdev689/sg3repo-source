@@ -20,12 +20,11 @@ import { vesselName } from '../platform/vesselName.ts';
 import { bannerChoice, fabric, personalBanner } from './commanderBanner.ts';
 import { titleCaption } from './commanderProgress.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
+import { Hold, letSlide } from './hold.ts';
 import { recordActions, stampMask } from './menuText.ts';
 import { symbol } from './pauseInventory.ts';
 import { plainText } from './starfarerService.ts';
 
-/** How long Delete is held, milliseconds. */
-export const DELETE_MS = 2000;
 /** The pad's button that deletes, held: X, in the standard mapping. */
 export const DELETE_BUTTON = 2;
 
@@ -89,22 +88,6 @@ export function commanderScreen(menu: Commanders, glyphs: Glyphs, steady: boolea
  ${menu.slots || menu.busy ? '' : '<button type="button" id="cmRetry">Try again</button>'}
  ${commander ? `<button type="button" id="cmDelete" aria-describedby="cmSaid"${idle ? '' : ' disabled'}><i></i><span>Hold to delete</span>${keycap(menu, 'Del', 'X')}</button>` : ''}
  ${menu.slots ? `<button type="button" id="cmPlay"${idle ? '' : ' disabled'}>${commander ? 'Play' : 'Create'}${keycap(menu, 'Enter', 'A')}</button>` : ''}</footer></section>`;
-}
-
-/** Delete held by any of its ways: its share of the full time as it goes, and whether it acts now, once a hold. */
-export class Hold {
-  private since: number | null = null;
-  private spent = false;
-
-  /** Whether it is `held` at `now`, milliseconds. */
-  hold(held: boolean, now: number): { readonly share: number; readonly done: boolean } {
-    if (!held) [this.since, this.spent] = [null, false];
-    if (!held || this.spent) return { share: 0, done: false };
-    this.since ??= now;
-    const share = Math.min(1, (now - this.since) / DELETE_MS);
-    this.spent = share === 1;
-    return { share: this.spent ? 0 : share, done: this.spent };
-  }
 }
 
 /** The screen open in `panel`, from its first state to its last. */
@@ -255,7 +238,10 @@ export class CommanderPanel {
     }
     const remove = panel.querySelector<HTMLButtonElement>('#cmDelete');
     if (remove) {
-      remove.onpointerdown = () => this.holding.add('pointer');
+      remove.onpointerdown = (event) => {
+        letSlide(event);
+        this.holding.add('pointer');
+      };
       remove.onpointerup = remove.onpointerleave = remove.onpointercancel = () => this.holding.delete('pointer');
       remove.oncontextmenu = (event) => event.preventDefault();
       remove.onkeydown = (event) => {

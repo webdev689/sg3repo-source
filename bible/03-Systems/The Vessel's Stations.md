@@ -9,9 +9,17 @@ code:
   - client/src/page/consoleDesk.ts#consoleDesk
   - shared/crew/gearDesk.ts#gearDesk
   - client/src/game/galaxyTable.ts#atTable
-  - client/src/game/deckRegistry.ts#DeckRegistry
-  - client/src/page/menuForms.ts#openCommission
-  - crates/mission/src/intro_actions.rs
+  - client/src/game/refit.ts#Refit
+  - client/src/game/shipPainter.ts#ShipPainter
+  - client/src/mission/keel/inspection.ts#Inspection
+  - client/src/mission/keel/fittings.ts#fitOut
+  - client/src/page/operationsDesk.ts#OperationsDesk
+  - client/src/page/operationsPanel.ts#operationsFrame
+  - client/src/page/registryForm.ts#wireRegistry
+  - client/src/platform/vesselModules.ts#modules
+  - client/src/platform/ordnance.ts#ordnance
+  - crates/mission/src/refit.rs
+  - crates/mission/src/support.rs
 ---
 # The Vessel's Stations
 
@@ -21,7 +29,7 @@ What the commander can walk up to and use on their vessel's deck
 | Station | Where | What it opens |
 |---|---|---|
 | The galaxy table | The bridge | The Conquest chart ([[The Hollow Orbit's Parts]]) |
-| Operations | The large screen before the hangar rail | The vessel's registry: its name, hull colours and pattern |
+| Operations | The large screen before the hangar rail | The vessel: its name and paint, its ordnance and its modules |
 | The crew console | The passage | The crew, what each carries, and the vessel's stores |
 
 ## How a station works
@@ -48,14 +56,54 @@ What the commander can walk up to and use on their vessel's deck
   for the one its new carrier had, so no one is left without. Nothing is paid.
 - A Starfarer on loan keeps the faction's own gear, and a lost weapon is not shown.
 
-## The registry in orbit
+## The large screen
 
-- It is the form the vessel was commissioned with, over the same view of the hull, which wears each choice as it is
-  made. Cancel, Escape or controller B leaves the vessel as it was.
-- Saving sends the same `commission` act. The room takes it at the commissioning, or in orbit from a cleared commander,
-  checks the name and paint by the same rules and writes the file. Nothing else in the file changes, and the same
-  registry again writes nothing.
-- Everyone who sees the vessel reads its name and paint from that file ([[The Shared Orbit]]).
+It has three tabs, each with a list on the left, and on the right a picture, what the choice gives, its price and the
+button that buys it ([[The Large Screen Takes After Helldivers 2's Ship Management]]). The vessel's name, its planet and
+the commander's currencies stay along the top.
+
+- **The ship in the picture is the vessel itself**, drawn by the game in a window of the page, in the name and paint
+  being tried and with the level picked already fitted. The camera goes to the part the level changes. The deck holds
+  its last picture behind the screen.
+- **Buying is held**, 0.7 s, by the pointer, Enter, Space or the pad's A, so no single press spends Alloy. A screen
+  reader's press buys at once. The button says what is missing instead: a level, a module, or Alloy and how much.
+- Q and E, or LB and RB, turn the tabs. The arrows, the stick and the mouse pick a row. Escape or B leaves.
+- `Refit` in the game holds what is tried and sends what is bought. The rules decide: the room takes each act in orbit
+  only, from a cleared commander whose vessel is in service, and the page says it is done once the file has it.
+
+### Vessel
+
+- The name, the hull colors and the pattern, on the same form the vessel was commissioned with. Save changes sends the
+  same `commission` act, and the same registry again writes nothing. Leaving with changes not saved is warned of once.
+- Beside it: each module's level and the ordnance the commander has.
+
+### Modules
+
+- The bays, the drives and the bridge have three levels each, bought in order for 6, 12 and 18 Alloy. The first level
+  opens rank 2 of its own kind of ordnance, the next rank 3, the last rank 4
+  ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
+- The file keeps them as `intro.modules`, two bits each, and leaves it out while all are basic.
+- Everyone who sees the vessel sees its levels ([[The Shared Orbit]]), and they are aboard too: a second drive coupling
+  in Operations, tugs and a hoist in the hangar, and marks on the large screen's schematic. What the player walks into
+  is the same. `fitOut` makes the second and third levels of copies of the ship's own parts.
+
+### Ordnance
+
+- Every piece is listed by kind, those still in development too, which cannot be bought.
+- Rank 1 of the Gatling, the Boost pack, Field supplies and the Kinetic strike is issued to every commander. A piece
+  that is not costs 8 Alloy to unlock; ranks 2, 3 and 4 cost 2, 4 and 6.
+- `intro.ordnance` in the file keeps only the ranks bought. A mission reads them as it starts.
+
+| Rank | Field supplies | Kinetic strike |
+|---|---|---|
+| 1 | 18 s wait | 20 s wait, 2 calls |
+| 2 | 15 s wait | 16 s wait, 2 calls |
+| 3 | 12 s wait | 16 s wait, 3 calls |
+| 4 | 9 s wait | 12 s wait, 3 calls |
+
+- **To add a piece of ordnance**: give it a row in `ORDNANCE` (`refit.rs`) with its module, whether it is issued and
+  its highest rank, and the same ranks in `platform/ordnance.ts`. The list, the prices, the purchase and the file take
+  it from there. Tests hold the two together.
 
 ## Limits
 
@@ -66,5 +114,7 @@ What the commander can walk up to and use on their vessel's deck
   throwable and one of utility, so only weapons are chosen.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
-- The modules are drawn, not kept: every vessel shows the prototype's upgraded bays, drives and bridge, on the hull and
-  on the screen's schematic. What they do waits on [[What the Vessel Unlocks and Upgrades]].
+- The Gatling and the Boost pack have one rank, so the bays open none on sale yet, and the screen says so.
+- Only the opening pays Alloy today, once for each commander ([[What the Vessel Unlocks and Upgrades]]).
+- The arrival over Sol Court draws the upgraded hull for everyone, as its shape is part of the city's art. The
+  schematic's outline is the upgraded one too, and the bridge's own room looks the same either way.

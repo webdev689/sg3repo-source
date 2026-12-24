@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { ordnance, ordnanceKinds, RANK_ALLOY } from '../platform/ordnance.ts';
+import { LEVEL_ALLOY, levelsOf, modules, withLevel } from '../platform/vesselModules.ts';
+import { missionFrom } from '../rules/mission.ts';
+import { fileOf, runAt, shellAt } from './shellForTests.ts';
+
+const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
+const PLAIN = { assist: false, story: false, steady: false };
+const intro = { seed: 742, vessel: 'Night Watch', livery: 5, commander: true };
+const profile = fileOf({ intro, cleared: true, save: 'orbit', pledge: 'Dorset' });
+const tried = { kind: 'refit', part: 'ship', vessel: 'Far Meridian', livery: 30, modules: 0 } as const;
+
+test('a vessel in service is tried, saved and left from its large screen, which the deck alone never hears', () => {
+  const { shell, said, asked } = shellAt('orbit', { profile });
+  shell.choose(tried);
+  shell.choose({ kind: 'commission', name: 'Early', livery: 1 });
+  shell.choose({ kind: 'module', module: 0, level: 1 });
+  assert.deepEqual([shell.take(), shell.refit.shown], [{}, null]);
+  shell.refit.enter();
+  assert.ok(shell.refit.open && !shell.playable());
+  shell.choose(tried);
+  assert.deepEqual([shell.refit.shown, shell.profile], [tried, profile], 'what is tried is nowhere else');
+  shell.choose({ ...tried, livery: 48 });
+  shell.choose({ kind: 'commission', name: 'Ab', livery: 30 });
+  assert.deepEqual([shell.refit.shown, shell.take()], [tried, {}]);
+  shell.choose({ kind: 'commission', name: 'Far Meridian', livery: 30 });
+  assert.deepEqual(shell.take(), { acts: [{ commission: { name: 'Far Meridian', livery: 30 } }] });
+  const menus = said.length;
+  shell.stepped(runAt('orbit', { profile, t: 5 }), []);
+  assert.equal(said.length, menus, 'nothing changed, so nothing is said');
+  const kept = { ...profile, intro: { ...intro, vessel: 'Far Meridian', livery: 30 } };
+  shell.stepped(runAt('orbit', { profile: kept, t: 6 }), []);
+  const menu = said.at(-1);
+  assert.ok(menu?.kind === 'menu' && menu.menu?.kind === 'operations');
+  assert.deepEqual([menu.menu.name, menu.menu.livery, shell.route], ['Far Meridian', 30, 'operations']);
+  shell.choose({ kind: 'resume' });
+  assert.deepEqual([shell.route, asked.at(-1)], ['', 'lock true'], 'the pointer is the deck’s again');
+});
+
+/** A commander aboard their vessel with `alloy`, in the rules themselves, and what they ask for there. */
+function orbit(alloy: number, fitted = 0) {
+  const file = { version: 3, save: 'orbit', cleared: true, alias: 'Kestrel', starter: 'Dorset', pledge: 'Dorset' };
+  const armory = { foundry: 'Dorset', variant: 8, sight: 0 };
+  const mission = missionFrom(MODULE);
+  const aboard = { seed: 1, vessel: 'Rook', livery: 0, commander: true, rack: 8, ...(fitted && { modules: fitted }) };
+  mission.make({ ...file, armory, intro: aboard, haul: { bank: { alloy } } }, PLAIN, 1847);
+  mission.tick({ acts: ['begin'] });
+  for (let tick = 0; tick < 160 && mission.state()?.step === 'crossing'; tick++) mission.tick();
+  assert.equal(mission.state()?.step, 'orbit');
+  const { shell } = shellAt('orbit', { profile: mission.profile()! });
+  shell.refit.enter();
+  const ask = (choice: Parameters<typeof shell.choose>[0]) => {
+    shell.choose(choice);
+    mission.tick(shell.take());
+    const { intro: now, haul } = mission.profile()!;
+    return { levels: levelsOf(now?.modules), ranks: now?.ordnance ?? {}, alloy: haul?.bank.alloy ?? 0 };
+  };
+  return ask;
+}
+
+test('the rules sell every level at the screen’s price, in order, and refuse one Alloy less', () => {
+  const all = LEVEL_ALLOY.reduce((sum, price) => sum + price, 0);
+  for (const module of modules.keys()) {
+    const ask = orbit(all);
+    const first = LEVEL_ALLOY[0];
+    assert.equal(ask({ kind: 'module', module, level: 2 }).alloy, all, 'not before the one under it');
+    assert.equal(orbit(first - 1)({ kind: 'module', module, level: 1 }).alloy, first - 1);
+    for (const level of LEVEL_ALLOY.keys()) {
+      const { levels, alloy } = ask({ kind: 'module', module, level: level + 1 });
+      assert.equal(levels[module], level + 1);
+      assert.equal(
+        alloy,
+        LEVEL_ALLOY.slice(level + 1).reduce((sum, price) => sum + price, 0),
+      );
+    }
+  }
+});
+
+test('the rules sell every rank the screen offers, once its own module opens it, and none it does not', () => {
+  for (const { id, kind, ranks, issued } of ordnance.filter((piece) => piece.ranks.length)) {
+    const { module } = ordnanceKinds.find((each) => each.id === kind)!;
+    for (let rank = issued + 1; rank <= ranks.length; rank++) {
+      const price = RANK_ALLOY[rank - 1]!;
+      const opened = withLevel(0, module, rank - 1);
+      const others = modules.reduce((sum, _module, index) => (index === module ? sum : withLevel(sum, index, 3)), 0);
+      const before = rank === issued + 1 ? {} : { [id]: rank - 1 };
+      const buy = (alloy: number, fitted: number) => {
+        const ask = orbit(alloy + 100, fitted);
+        for (let below = issued + 1; below < rank; below++) ask({ kind: 'ordnance', id, rank: below });
+        return ask({ kind: 'ordnance', id, rank });
+      };
+      assert.deepEqual(buy(price, opened).ranks, { [id]: rank });
+      const shut = withLevel(others, module, rank - 2);
+      assert.deepEqual(buy(price, shut).ranks, before, `${id} ${rank} needs its own module`);
+      if (rank === issued + 1) {
+        assert.equal(orbit(price, opened)({ kind: 'ordnance', id, rank }).alloy, 0);
+        assert.deepEqual(orbit(price - 1, opened)({ kind: 'ordnance', id, rank }).ranks, {});
+      }
+    }
+    const past = orbit(100, 63)({ kind: 'ordnance', id, rank: Math.min(4, ranks.length + 1) });
+    assert.deepEqual([past.ranks, past.alloy], [{}, 100], `${id} skips no rank and has none past its last`);
+  }
+});
