@@ -13,6 +13,10 @@ Of its first picture in the hand, which was drawn at an angle of its own:
 
 > "The biggest issue is it doesnt follow the perspective guidelines we use for other weapons"
 
+And once it was drawn to them:
+
+> "Do a comprehensive detailed pass on this"
+
 ## What it settles
 
 - The Flamethrower is an ordnance weapon, as the Gatling is, and is developed now.
@@ -29,17 +33,17 @@ This is the list to check the game's Flamethrower against when it goes in, as St
 | Moment | What the player sees | What the player hears |
 | --- | --- | --- |
 | It arrives | The delivery link draws it in the air, and it turns there until it is taken | The link |
-| In the hand | The Gatling's own hands and grip on a new gun, seen from above with its edges running to the reticle, as the Sanguine's do: a dark steel body with a toothed rail, a copper pilot line and a sight glass along its shoulder, a flared nozzle, a hose arched over the top, a dial that reads the fuel, and a round tank below with its valve facing the player. A small pilot light burns at the nozzle and leans as the player walks | The pilot light, faintly |
-| The trigger goes down | The pilot light catches the fuel, and the stream grows out of the nozzle along the gun's own line, up to the reticle | A rushing start |
-| While it burns | A thick stream that starts narrow and white, swells, turns orange and red, and falls in an arc. It lights the ground, the walls, the enemies and the gun itself. The air over it shimmers, and black smoke rises off the end | One deep steady roar |
+| In the hand | The Gatling's own hands and grip on a new gun, seen from above with its edges running to the reticle, as the Sanguine's do: dark steel plates bolted down with brass, cooling fins, an amber hazard stripe, a slotted heat shield and a flared nozzle, a ribbed hose arched over the top, and a round tank below with a brass valve wheel facing the player. A dial reads the fuel, with its last part in red, and a sight glass along the gun's shoulder shows the fuel itself. A small pilot light burns at the nozzle and leans as the player walks | The pilot light, faintly |
+| The trigger goes down | The pilot light catches the fuel: a blue root, then a white tongue, and the stream grows out of the nozzle along the gun's own line, up to the reticle | A rushing start |
+| While it burns | One unbroken jet: thin and white at the nozzle, then thick, torn and orange, falling in an arc. Flame rolls off its top, burning drops fall from it, and black smoke rises off the end. It lights the ground, the walls, the enemies and the gun itself. The dial's needle trembles and drops, bubbles run up the sight glass as it drains, the nozzle and the front of the hose begin to glow, and the lip blackens for good. The reticle stays readable through it | One deep steady roar |
 | Where it lands | The fuel sticks and burns. It pools, runs downhill, and drips down a wall to burn at its foot | Fire crackling, from where it is |
 | On an enemy | It catches. Flames climb the body, glowing cracks spread over it, and it goes black as it burns | It catching, and its cry |
 | A burning Husk | It keeps coming, a little slower, and sets the player alight if it bites | |
 | A burning Skitterling | It runs wild, faster, and sets fire to whatever it touches | |
 | When one dies | It drops where it stood, still burning, then crumbles to ash and embers. In seven seconds it is gone | Its cry |
-| The trigger comes up | The stream drops away and the last fuel burns out at the nozzle, which glows and cools | A hiss |
+| The trigger comes up | The jet's tail runs thin and drops away, and the last fuel burns out at the nozzle, which glows and cools | A hiss |
 | A tank running low | The stream coughs and the dial shakes in the red | The roar breaking up |
-| Changing the tank | The left hand twists the tank off, drops it, brings a full one up and locks it. The dial swings back to full | A latch, then a heavier one |
+| Changing the tank | The left hand twists the tank off, drops it, brings a full one up and locks it. A puff and a few drops of fuel leave the open seat, the pilot light goes out and the needle falls to nothing. When the new tank locks, the needle swings up past full and settles, and the pilot light sparks twice and catches | A latch, then a heavier one |
 | Nothing left | The trigger clicks, and the player is told to refill or to call the Ordnance Pack | A click |
 | Too close | Fuel splashes back off a wall in the player's face. Standing in fire, or being bitten by a burning Husk, sets the player alight: flames lick the edges of the view | A sizzle, and the player's pain |
 | What stays | Black scorched ground with embers that fade | |
@@ -61,8 +65,10 @@ Each is the owner's to change. They are what the Flamethrower's private page on 
 | Fire spreading | A burning body can light another that touches it |
 | The player | 9 a second while alight, plus the fire they stand in |
 | Buildings | They hold. Fire scorches them and does not break them |
+| The view | The game's own: 103 degrees across, and closer by the step a gun without a scope gives. Firing lifts it two pixels at most, the Gatling's limit, and with the shaking turned down it holds still |
+| The display | The game's weapon panel, rails, keys and three typefaces, and the Gatling's reticle, which opens as the gun burns |
 | Against the Gatling | The Gatling kills one at a time, far off. The Flamethrower kills a crowd, close up, and keeps burning the ground they have to cross |
-| Its look | The Gatling's hands and metal, aimed as well as at rest in the Ready Standard's perspective, the game's pixel grid, and the fire drawn as pixel fire in the world, hidden by what stands in front of it |
+| Its look | The Gatling's hands and metal, aimed as well as at rest in the Ready Standard's perspective, one-pixel edge lines and a dark outline as the Foundry guns have, the game's pixel grid, and the fire drawn as pixel fire in the world, hidden by what stands in front of it |
 | The reference | The page as it stands on 24 December, its source beside it |
 
 What the game has of this already and what has to be built is in [[What the Flamethrower Still Needs Settled]].

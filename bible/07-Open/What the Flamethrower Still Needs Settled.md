@@ -34,8 +34,9 @@ owner talks integration through ([[Each Ordnance Is Developed Before Any Is Inte
   stand on, and the player alight.
 - **Enemies that know fire**: the Husk that keeps coming, the Skitterling that runs wild, and whether any walk round it.
 - **Fuel, tanks and refills**: the Gatling has one magazine and no spares, so the rules have nowhere to keep them.
-- **The fire's look**: soft-edged pixel fire that stands in the world, its light on everything near, the shimmer, the
-  smoke, and the scorched ground ([[What Strike Still Needs Settled]] needs the smoke and the scorch too).
+- **The fire's look**: a jet whose pieces are merged into one body of heat before it is coloured, so no seams show,
+  pixel fire that stands in the world, its light on everything near, the shimmer, the smoke, and the scorched ground
+  ([[What Strike Still Needs Settled]] needs the smoke and the scorch too).
 - **Burnt enemies**: the blackening, the glowing cracks and the ash.
 - **Its sounds**: sixteen, cut from CC0 Freesound recordings and the game's own. The roar and the fire on the ground are
   loops that follow what they belong to.
