@@ -365,8 +365,9 @@ export function hub(p: Painter, l: Layout, s: HudState, keys?: { reload: string 
   }
   const count = countOf(active);
   const digits = String(count).padStart(active.ammo === 'grenades' ? 1 : 2, '0');
-  // The longest names run over where the large digits stand.
-  const numScale = l.slim || active.name.length > 9 || (digits.length === 3 && w < 158) ? 2 : 3;
+  // The longest names run over where the large digits stand, and so does the Lobber's fuse.
+  const fuse = active.spares?.fuse;
+  const numScale = l.slim || active.name.length > 9 || fuse || (digits.length === 3 && w < 158) ? 2 : 3;
   const heat = active.heat ?? 1 - active.rounds / active.max;
   // A fitted Crimson kit spends a finite reserve and vents independently.
   // Its rail still shows heat while the two counts show shots and charge.
@@ -379,6 +380,7 @@ export function hub(p: Painter, l: Layout, s: HudState, keys?: { reload: string 
   if (active.spares) {
     if (active.ammo === 'fuel') text('%', ammoX + digits.length * 6 * numScale, bottom - 7, color);
     drawSpares(p, edge, bottom, active.spares);
+    if (fuse) text(fuse, ammoX, y + 5, fuse === 'HIT' ? C.gold : C.teal);
   } else text(right, edge, bottom - 7, s.counted ? C.gold : active.ammo === 'heat' ? color : C.cloud, 1, 1);
   if (!l.slim && !heatOnly && !active.spares) text('/', edge - 1 - right.length * 6, bottom - 7, C.lip, 1, 1);
   const ratio = active.ammo === 'heat' ? heat : active.rounds / active.max;

@@ -378,6 +378,9 @@ impl Run {
             self.restore(self.soldier.cartridge());
         }
         self.panned("supply", self.pan(x, z));
+        if let Some(gun) = self.gun.filter(|gun| gun.ordnance() && self.brings()) {
+            self.advise(&["Ammo crates don't fit the ", gun.name(), "."].concat());
+        }
         true
     }
 

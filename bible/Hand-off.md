@@ -88,10 +88,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and paint the vessel, rank up its ordnance, and upgrade its bays, drives and bridge in three levels each, for Alloy
   ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]). It, the console, the market and the saves
   were audited on 24 December, and what was found is fixed.
-- **Six strikes from the owner's private pages** ([[Ordnance]]): the Fletcher's Artillery Strike and Strafing Run, the
-  Tactical Beam, the Orbital and Walking Barrages and the Railcannon, each unlocked in the Ordnance tab, where four
-  pieces are picked for a mission. They work on a mission's own ground, which players reach only by the address until
-  missions are in the game ([[What the Strikes Still Need Settled]]).
+- **Six strikes, two weapons and the Ordnance Pack from the owner's private pages** ([[Ordnance]]): the Fletcher's
+  Artillery Strike and Strafing Run, the Tactical Beam, the Orbital and Walking Barrages, the Railcannon, the
+  Flamethrower and the Lobber, each unlocked in the Ordnance tab, where four pieces are picked for a mission. They work
+  on a mission's own ground, which players reach only by the address until missions are in the game
+  ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]]).
 - **The hangar shows the vehicles its commander owns**, in the vessel's paint, to visitors too
   ([[The Hangar Holds the Vehicles a Commander Owns]]). No one can unlock one yet, so both lifts are empty.
 - **What a commander earns and spends is measured and written down** ([[The Economy]]): the intro pays about 435
@@ -116,10 +117,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and what became of them as `sorties` ([[The Crew Between Missions]]), so their guns learn and the crew is debriefed.
 - **Ordnance, all of it into the game as its private pages have it**
   ([[All the Ordnance Goes Into the Game as Its Pages Have It]], [[Each Ordnance Is Developed Before Any Is Integrated]]
-  lists what each kind has). The strikes are in. Next are the Flamethrower, the Lobber and the Ordnance Pack
-  ([[The Flamethrower Is an Ordnance Weapon, in Full Detail]], [[The Lobber Is an Ordnance Weapon, in Full Detail]],
-  [[Only the Ordnance Pack Refills Ordnance Weapons]], [[Weapon Perspective]]); a mission does not land the Gatling yet
-  either. Then the Panther and the Meerkat's three types, called down and driven
+  lists what each kind has). The strikes, the weapons and the pack are in. Next, and last, are the Panther and the
+  Meerkat's three types, called down and driven
   ([[What the Meerkat Still Needs Settled]], [[Vehicles Come Down From Orbit as the Meerkat Does]]). Each page is on
   claude.ai with its source beside it.
 - **Playing together, what is left**: missions of up to four as they are made
@@ -177,6 +176,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
   and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its 36
   new sounds, which are measured and not yet heard by the owner.
+- The strikes, the Flamethrower, the Lobber and the Ordnance Pack in a person's hands: each was used in the real mission
+  by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's size. Their
+  sounds are measured and not yet heard in play, nor are the pad's and the phone's new buttons tried by hand.
 - Two people in Sol Court, aboard one vessel or in orbit, from two homes: tried with real pages and scripted
   players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the

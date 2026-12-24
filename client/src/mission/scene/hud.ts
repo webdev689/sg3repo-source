@@ -23,6 +23,7 @@ import { passageHint } from './passage.ts';
 import { supportHud } from './supportHud.ts';
 import { landedNames } from './landed.ts';
 import { landedNear } from './supportCue.ts';
+import { heavyHint } from './heavyHint.ts';
 import { Vault } from './vault.ts';
 import { intakeHint, swapAction } from './intake.ts';
 import { weaponState } from './weapon.ts';
@@ -211,6 +212,10 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     );
   else if (s === 'strafe' && near(0, ringZ) < ringRadius(s)) hint('Wait for the ring to light');
   else if (defended && t >= 7 && t < 12 && !run.note && run.aim < 0.5) hint('Amber brackets · Sidestep the burst');
+  else if (run.brought && !run.note) {
+    const tip = heavyHint(run, mode);
+    if (tip) hint(tip);
+  }
   // Only use the direction cue for a hostile not already identified on the compass.
   if (
     s !== 'search' &&

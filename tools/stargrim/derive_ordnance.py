@@ -29,16 +29,15 @@ def sheets(stage):
     arms = derive_arms.armory_of((stage / derive_arms.SOURCE).read_text(encoding="utf-8"))
     clips = arms["guns"]["Gatling"]["clips"]
     skin, steel = ({clip: arms["art"][tone]["Gatling" + clip] for clip in clips} for tone in ("2", "6"))
-    guns = json.loads(derive_armory.firearms((stage / derive_armory.SOURCE).read_bytes())["firearms.json"])
-    extra = json.loads((stage / derive_armory.HANDS).read_bytes())
-    body, hand = guns["views"]["Sanguine"]["rest"]["cells"][-1], extra["views"]["Sanguine"][2]["rest"]
+    guns = json.loads(derive_armory.long_guns(stage))
+    body, hand = guns["views"]["Sanguine"]["rest"]["cells"][-1], guns["views"]["Sanguine"]["hands"][2]["rest"]
     return {
         "skin": skin, "steel": steel, "columns": {clip: spec["columns"] for clip, spec in clips.items()},
         # The skin's own steps, darkest first, out of the blue-green-red the arms keep them in.
         "colours": [(c & 255) << 16 | c & 0xff00 | c >> 16 & 255 for c in arms["beacon"]["colors"][2][1:]],
         "aim": {
             "body": guns["atlases"][guns["at"][body[0]][0]], "gun": {"at": body[1:3], "box": guns["at"][body[0]]},
-            "hands": extra["atlases"][extra["at"][hand[0]][0]], "hand": {"at": hand[1:3], "box": extra["at"][hand[0]]},
+            "hands": guns["atlases"][guns["at"][hand[0]][0]], "hand": {"at": hand[1:3], "box": guns["at"][hand[0]]},
         },
     }
 

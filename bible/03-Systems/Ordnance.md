@@ -9,6 +9,9 @@ code:
   - client/src/platform/strikeSounds.ts#STRIKE_SOUNDS
   - client/src/game/quickCall.ts#QuickCall
   - client/src/game/strikeTrack.ts#StrikeTrack
+  - client/src/game/heavyTrack.ts#HeavyTrack
+  - client/src/mission/arms/ordnanceArt.ts#ordnanceArt
+  - client/src/mission/crew/heavySoldier.ts#heavyPose
   - client/src/mission/ordnance
   - client/src/mission/ordnance/clock.ts#PIECE
   - client/src/mission/render/strikeLayer.ts
@@ -16,7 +19,11 @@ code:
   - client/src/mission/scene/strikeCue.ts#strikeCue
   - client/src/mission/scene/strikeHud.ts#strikeHud
   - client/src/mission/scene/quickOrbitals.ts#drawOrbitals
+  - client/src/mission/scene/landed.ts#drawLanded
+  - client/src/mission/scene/heavySight.ts
   - client/src/page/strikeSound.ts#StrikeSounds
+  - tools/stargrim/derive_ordnance.py
+  - tools/stargrim/ordnance_soldier.py
 ---
 # Ordnance
 
@@ -46,6 +53,38 @@ Before the first mission, the intro's own calls keep their one press.
 | Orbital Barrage | Fifteen shells, in five salvos, inside 36 m |
 | Walking Barrage | Five salvos of three, each 25 m further from the player |
 | Railcannon | One shot at the biggest enemy within 30 m |
+
+## The weapons and the pack
+
+A delivery link opens where the beacon lands and builds the piece, which waits there until someone takes it with E, A or
+Use. A weapon goes in the second slot, beside the commander's own gun.
+
+| Piece | What it is |
+|---|---|
+| Gatling | The intro's own, with two spare magazines on a mission |
+| Flamethrower | 8 s of fuel a tank and two spares, 20 m, and fire that sticks, spreads and pools |
+| Lobber | Six grenades a drum and two spares, set to go off on contact or to bounce first |
+| Ordnance Pack | Worn, with four refills. Each fills both spares of the weapon in the hand |
+
+| | Keys | Pad | Touch |
+|---|---|---|---|
+| Refill from the pack | T | D-pad down | Fill |
+| Change the Lobber's fuse | V | D-pad right | Fuse |
+
+Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
+
+- **The rules** (`ordnance/heavy.rs`, `flamer.rs`, `fire.rs`, `lobber.rs`) keep the tanks, the drums and the pack, fly
+  each drop of fuel and each grenade, and burn what they touch. The Tactical Beam's fires are the same fire.
+- **The hands** come from `arms/ordnanceArt.ts`, a sheet of layers with a small set of colours, so that the dial, the
+  sight glass, the hot nozzle, the numbered drum and both skins are painted live. `arms/ordnanceHeld.ts` paints them.
+  The gun stands by the middle of the screen on every shape of it, so its barrel always runs to the reticle.
+- **The jet** (`stream.ts`) begins at the nozzle in the hand and is one body, made of the rules' own drops of fuel.
+  **The ladder sight** (`scene/heavySight.ts`) runs the rules' own flight ahead, so its bead is where a grenade lands.
+- **The soldier the others see** with either weapon is in `crew/heavySoldier.ts`, and nothing draws him yet
+  ([[The Armed Soldier Stays, for Other Players to See]]).
+- **The art is baked** by `tools/stargrim/derive_ordnance.py` and `ordnance_soldier.py` from the pages' own models, with
+  the hands and the soldier cut from the game's sheets.
+- **The sounds** are on the sheet in the group "Ordnance weapons".
 
 ## How it is made
 

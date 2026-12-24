@@ -208,6 +208,12 @@ impl Run {
             self.heavy.owed = self.gun.and_then(|gun| self.rounds(gun)) == Some(0);
             self.pose(Action::Equip);
             self.sound("packFilled");
+            self.advise(match self.heavy.pack {
+                Some(1) => "Spares filled. One refill left.",
+                Some(2) => "Spares filled. Two refills left.",
+                Some(3) => "Spares filled. Three refills left.",
+                _ => "Spares filled. The pack is empty.",
+            });
         }
         if self.heavy.owed && self.action == Action::Idle {
             self.heavy.owed = false;

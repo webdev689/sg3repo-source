@@ -132,6 +132,7 @@ fn a_supply_crate_has_nothing_for_an_ordnance_weapon() {
     rig.run.support.supplies = Some([0., 39.]);
     rig.command(Command::Use);
     assert_eq!(rig.run.support.supplies, None);
+    assert_eq!(rig.run.note.as_ref().map(|note| note.text.as_str()), Some("Ammo crates don't fit the Lobber."));
     assert_eq!((rig.run.rounds(Gun::Lobber), heavy(&rig, "spares")), (Some(5), Some(2.)));
 }
 

@@ -245,7 +245,14 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
           reserve: arm?.reserve ?? g.mag,
           ...(arm ? { heat: arm.heat } : {}),
           ...(isHeavy(g.name) && s.heavy?.spares !== undefined
-            ? { spares: { kind: spareKind[g.name], left: s.heavy.spares, pack: s.heavy.pack } }
+            ? {
+                spares: {
+                  kind: spareKind[g.name],
+                  left: s.heavy.spares,
+                  pack: s.heavy.pack,
+                  ...(g.name === 'Lobber' ? { fuse: s.heavy.bounce ? 'BOUNCE' : 'HIT' } : {}),
+                },
+              }
             : {}),
         }
       : null;

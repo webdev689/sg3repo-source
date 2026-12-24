@@ -10,6 +10,8 @@ export interface Spares {
   readonly kind: 'tank' | 'drum' | 'box';
   readonly left: number;
   readonly pack?: number | undefined;
+  /** Which of the Lobber's two fuses is set. */
+  readonly fuse?: 'HIT' | 'BOUNCE';
 }
 const SPARES = 2;
 const REFILLS = 4;
