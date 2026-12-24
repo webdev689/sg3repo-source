@@ -33,12 +33,11 @@ async function opened(files: (string | null)[], username: string | null = 'Marin
   return { ...world, screen, choose, welcomed };
 }
 
-test("a file says its commander's name, look, checkpoint and tags; one the rules would not resume says none", () => {
+test("a file says its commander's name, look and checkpoint; one the rules would not resume says none", () => {
   assert.deepEqual(commanderOf(JSON_OF('Kestrel')), {
     alias: 'Kestrel',
     look: { ...LOOK, headset: 0, outfit: 4 },
     save: 'breach',
-    tags: 3,
     cleared: false,
   });
   const intro = { seed: 9, vessel: '', livery: 0, commander: false };

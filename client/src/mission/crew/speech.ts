@@ -1,7 +1,7 @@
-// What a crew face does over time: the mouth shapes of the officer's two lines at the transmat, the second line's
-// branch on the recovered tags, and the blinks, glances and brows of every face.
+// What a crew face does over time: the mouth shapes of the officer's lines at the debrief, and the
+// blinks, glances and brows of every face.
 
-import { debrief } from '../dialogue.ts';
+import { debriefing } from '../dialogue.ts';
 import { isDirected, timeline } from '../../platform/directions.ts';
 import { blurbPlan, type Grain } from '../../platform/blurbPlan.ts';
 
@@ -41,46 +41,30 @@ export function radioMouth(text: string, duration: number, elapsed: number, alia
 import { expression as idleExpression, type Expression } from '../../platform/portrait/expression.ts';
 export type { Expression } from '../../platform/portrait/expression.ts';
 
-/** How many of the three tags the mask holds. */
-export function countTags(mask: number) {
-  return (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1);
-}
-
 /** The officer’s mouth shape at a given meeting time. */
-export function delivery(t: number, mask = 0, alias = 'Four'): number {
-  const line = debrief(t, mask);
+export function delivery(t: number, alias = 'Four'): number {
+  const line = debriefing.find(([start, end]) => t >= start && t < end);
   if (!line) return 0;
   const [start, end, , script] = line;
   return radioMouth(script, end - start, t - start, alias);
 }
 // prettier-ignore
-function performance(t:number,mask:number):Expression{
- const count=countTags(mask)
+function performance(t:number):Expression{
  const at=(a:number,b:number)=>t>=a&&t<b
- if(count&&t>=3.56){
-  const all=count===3,two=count===2
-  return {
-   mouth:delivery(t,mask),
-   blink:at(3.61,3.76)||at(5.88,6.00)||at(6.82,all?7.13:6.96)||all&&at(9.7,10.08),
-   gaze:at(3.78,5.12)?-1:at(5.36,5.88)&&all?1:two&&at(5.18,6.8)?1:count===1&&at(6.14,6.78)?-1:0,
-   down:at(3.92,all?7.14:two?5.40:6.38)||all&&at(9.62,10.3),
-   brow:at(4.18,5.3)?-1:at(5.32,all?6.99:6.33)?2:at(6.39,7.20)?-1:two&&at(7.89,8.48)?3:all?-1:at(7.72,8.81)?1:-1
-  }
- }
  return {
   mouth:delivery(t),
-  blink:at(1.06,1.19)||at(3.55,3.69)||at(5.31,5.43)||at(7.62,7.78),
-  gaze:at(.25,.69)?-1:at(2.06,3.45)?1:at(4.85,5.36)?-1:at(6.53,7.69)?-1:0,
-  down:at(2.48,3.52)||at(5.08,5.44),
-  brow:at(.27,.92)?1:at(1.64,2.32)?2:at(4.39,5.24)?-1:at(5.48,6.30)?2:at(6.60,7.67)?-1:at(7.86,8.84)?3:at(8.84,10.1)?1:0
+  blink:at(1.06,1.19)||at(3.55,3.69)||at(5.2,5.33)||at(8.1,8.24)||at(10.5,10.64)||at(14.7,14.83)||at(18.12,18.5),
+  gaze:at(.25,.69)?-1:at(2.9,3.45)?1:at(5.1,5.8)?-1:at(7.9,9.1)?1:at(12.6,13.7)?-1:0,
+  down:at(1.4,2.6)||at(4.5,5.5)||at(9.6,10.9)||at(16.2,16.9),
+  brow:at(.27,.92)?1:at(1.4,3.2)?-1:at(5.8,7.6)?2:at(8.4,10.2)?-1:at(11.2,14.2)?-1:at(15.2,16.8)?1:0
  }
 }
-/** A face's expression `t` seconds in: in the meeting (`act` `'meet'`, with the tags `mask`), waking (`'wake'`), or
+/** A face's expression `t` seconds in: in the meeting (`act` `'meet'`), waking (`'wake'`), or
  *  else idle, or talking where `talk` is set. */
 // prettier-ignore
-export function expression(t:number,talk:boolean,act?:string,mask=0):Expression{
+export function expression(t:number,talk:boolean,act?:string):Expression{
  const at=(a:number,b:number)=>t>=a&&t<b
- if(act==='meet')return performance(t,mask)
+ if(act==='meet')return performance(t)
 
  if(act==='wake')return {
   mouth:at(.72,1.19)||at(1.65,1.95)||at(4.22,4.46)?1:0,

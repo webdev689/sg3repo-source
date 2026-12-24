@@ -1,5 +1,4 @@
 // The map reads the live mission's orders, including in-progress rescues and staged patrols.
-import { pauseContext } from '../../platform/missionAccess.ts';
 import { intakeGuide, swapAction } from './intake.ts';
 import { recorder } from './recorder.ts';
 import { rescueGuide, rescueStep, rescueStop } from './rescueGuide.ts';
@@ -8,7 +7,6 @@ import { holdOrders } from './holdHud.ts';
 import { near, padMode, profile, run, touchMode } from './frame.ts';
 import { passage, routeLength } from './passage.ts';
 import { launchZ, powerExit, relayGuard, rifleZ, ringZ, transmatGuide, transit } from './guidance.ts';
-import { lostTeam } from './shared.ts';
 import { yardGuide } from '../repairs.ts';
 
 type Point = [number, number];
@@ -66,19 +64,8 @@ function missionOrders(): Orders {
     !!run.rack,
   );
   if (travel) {
-    const tag = lostTeam.find((member) => near(member.x, member.z) < 12);
-    const kept = tag && profile.tags & (1 << (tag.id - 1));
-    const action = !tag
-      ? 'Follow the amber route.'
-      : kept
-        ? near(tag.x, tag.z) < 5
-          ? 'Move clear to play the recording.'
-          : interact + '   Play recording'
-        : interact + '   Recover the tag up close';
-    const recovered =
-      pauseContext(run, profile) === 'deployment' ? 'See Starfarer / Team tags.' : 'Team tag recovered.';
-    const hint = tag ? (kept ? recovered : 'Recovery is optional.') : 'Arrows point uphill.';
-    return [travel.title, [stop(0, travel.z, travel.destination, travel.name + ' passage')], action, hint];
+    const stops = [stop(0, travel.z, travel.destination, travel.name + ' passage')];
+    return [travel.title, stops, 'Follow the amber route.', 'Arrows point uphill.'];
   }
   if (step === 'breach' || step === 'survivors' || step === 'pad') {
     const power = step === 'breach',
@@ -175,7 +162,7 @@ function missionOrders(): Orders {
       profile.drill ? -14 : -50,
       'Drop zone',
       'Gatling drop',
-      'Close the map and aim down the lane.',
+      'Close your codex and aim down the lane.',
       touchMode ? 'Tap Orbitals, then Gatling.' : padMode ? 'Hold D-pad up and press A.' : 'Hold Q and press 1.',
     );
   if (thrown && (step === 'inbound' || step === 'heavy'))

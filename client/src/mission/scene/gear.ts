@@ -154,9 +154,9 @@ export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, or
       add(toggle, 'DRAW BLADE', C.gold, 'z', off);
     }
   }
-  if (touch) add('', 'WRIST MAP', C.teal, 'm');
+  if (touch) add('', 'CODEX', C.teal, 'm');
   else {
-    add(pad ? 'VIEW' : 'M', 'MAP', C.ice, 'm');
+    add(pad ? 'VIEW' : 'M', 'CODEX', C.ice, 'm');
     const action = movement(run, file);
     if (action) add(pad ? 'LB' : 'SPACE', action, action === 'BOOST' ? boostTint : C.gold, ' ');
     else if (pauseContext(run, file) === 'deployment') add(pad ? 'START' : 'I', 'STARFARER', C.cloud, 'i');

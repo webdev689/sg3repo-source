@@ -1,5 +1,6 @@
 // Clothes the player picks for their commander: what the run takes, or null where it would not.
 import { stageOf } from '../platform/introStage.ts';
+import { debriefed } from '../platform/missionAccess.ts';
 import type { Choice } from '../platform/messages.ts';
 import { wardrobeOf } from '../platform/wardrobe.ts';
 import type { MissionFile } from '../rules/mission.ts';
@@ -21,7 +22,7 @@ export function wardrobeAct(
   if (owner !== undefined) {
     if (!alone || owner !== profile.alias || !profile.cleared || stageOf(profile.save).screen !== 'hub') return null;
     const { screen } = stageOf(run.step);
-    if (screen !== 'hub' && !(screen === 'debrief' && run.paused && run.age >= 10)) return null;
+    if (screen !== 'hub' && !(run.paused && debriefed(run))) return null;
   } else if (!paused) return null;
   return profile.look.outfit === outfit && profile.look.headset === headset ? null : { outfit, headset };
 }

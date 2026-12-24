@@ -232,7 +232,7 @@ fn hold_takes_three_seconds_costs_nothing_and_allows_immediate_departure() {
     assert_eq!(rig.log.last_save(), rig.run.profile);
     rig.ticks(120, Held { z: 1., ..HOLD });
     assert!(rig.run.player.z < 425.9);
-    rig.ticks(203, HOLD);
+    rig.ticks(251, HOLD);
     assert_eq!(phase(&rig), Phase::Loss);
     rig.tick(HOLD);
     assert_eq!(phase(&rig), Phase::Done);

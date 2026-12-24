@@ -138,28 +138,22 @@ export interface Meeting {
   readonly speaking: boolean;
 }
 
+/** When the commander salutes, seconds into the debrief. */
+const salutesAt = 16.9;
+
 /** Legacy files keep Venn's walk from starboard. New crews stay in the marks established
- *  at boarding. The tag reader and salute are on the same film clock in both versions. */
-export function meet(
-  ctx: Pen,
-  cam: Camera,
-  t: number,
-  mask: number,
-  w: number,
-  h: number,
-  alias: string,
-  pair?: Meeting,
-) {
+ *  at boarding. Both salute as the commander's last line ends. */
+export function meet(ctx: Pen, cam: Camera, t: number, w: number, h: number, alias: string, pair?: Meeting) {
   const step = rig.timing.walk;
   const stop = pair ? 0 : (2 * step.frames * step.ms) / 1000;
-  const salute = mask === 7 && t >= 8.48;
+  const salute = t >= salutesAt;
   const clip = t < stop ? 'walk' : salute ? 'salute' : 'talk';
-  const clock = t - (t < stop ? 0 : salute ? 8.48 : stop);
-  const speaking = pair?.speaking ?? delivery(t, mask, alias) > 0;
+  const clock = t - (t < stop ? 0 : salute ? salutesAt : stop);
+  const speaking = pair?.speaking ?? delivery(t, alias) > 0;
   const sprite = officer(pair ? pair.officer : commander, clip, clock, pair ? 7 : 0, speaking);
   if (pair) {
-    const reply = salute && t >= 8.7;
-    place(ctx, cam, w, h, soldier(pair.recruit, reply ? 'salute' : 'idle', t - 8.7, 1), -mark);
+    const reply = t - salutesAt - 0.22;
+    place(ctx, cam, w, h, soldier(pair.recruit, reply >= 0 ? 'salute' : 'idle', reply, 1), -mark);
   }
   const at = pair ? mark : 2.43 - 2 * step.travelPx! * metres * Math.min(1, t / stop);
   place(ctx, cam, w, h, sprite, at, pair ? bridgeZ : passageZ);
