@@ -312,7 +312,7 @@ impl Run {
             let Item { id, kind, tier, count } = drop.item;
             if kind == Kind::Ammo {
                 // A retry refills the gun, so ammo is neither claimed nor saved. A full reserve leaves it lying.
-                let rounds = self.resupply_primary(AMMO);
+                let rounds = self.resupply_primary(self.scavenged(AMMO));
                 if rounds == 0 {
                     return true;
                 }
