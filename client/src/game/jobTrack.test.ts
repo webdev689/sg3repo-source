@@ -89,6 +89,33 @@ test('the way out is heard called, come, and how the mission ended; a call for h
   assert.deepEqual(said({}, { outcome: 'down' }), ['mission.lost']);
 });
 
+test('a place to hold is heard set up, each time its gates are called, and held', () => {
+  const track = new JobTrack(),
+    heard: string[] = [],
+    at = (phase: string, ...called: (number | null)[]) => ({ phase, gates: called.map((when) => ({ called: when })) });
+  const states = [
+    at('ready', null, null),
+    at('ready', 50, null),
+    at('ready', 50, null),
+    at('held', 50, null),
+    at('held', 50, 90),
+    at('held', 130, 90),
+    at('done', 130, 90),
+  ];
+  for (const [nth, state] of states.entries())
+    track.follow(
+      {
+        t: nth,
+        paused: false,
+        p: { x: 0, z: 0, yaw: 0 },
+        hold: { ...state, exit, outcome: null },
+      } as unknown as JobRun,
+      (command) => command.kind === 'fx' && heard.push(command.voice),
+      () => assert.fail('none of these has a place'),
+    );
+  assert.deepEqual(heard, ['wave', 'job.start', 'wave', 'wave', 'job.all']);
+});
+
 test('one who joins a mission hears nothing of what was done before', () => {
   assert.deepEqual(said(jobs({ state: 'done' })), []);
 });
