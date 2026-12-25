@@ -303,10 +303,10 @@ export async function runGame(
       ]);
       return shared ? [rules, pen, shared] : [rules, pen];
     },
-    file: () => mission.profile(),
-    options: () => optionsOf(shell.prefs),
-    landing: () => galaxy.landing,
-    ...{ gathered: () => !!company?.gathered, rejoin: () => link.rejoin() },
+    ...{ file: () => mission.profile(), options: () => optionsOf(shell.prefs) },
+    ...{ landing: () => galaxy.landing, spent: () => galaxy.spend(), rejoin: () => link.rejoin() },
+    ...{ company: () => company, news: (text) => platform.menus({ kind: 'news', text }) },
+    where: () => (home.active ? 'city' : commandDeck(shell.run) ? 'vessel' : null),
     aboard: () => stageOf(mission.state()!.step).screen === 'hub',
     left: () => {
       const back = mission.state()!;
@@ -572,7 +572,7 @@ export async function runGame(
             orbit.nameOver(layers.ctx, screen, touch, shown.fieldCamera, missions.mission?.field);
           }
           const panel = crewConsole.active || missions.briefing.active;
-          if (!panel) home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile, !!galaxy.landing);
+          if (!panel) home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile, missions.called);
           if (!home.active && !panel) {
             galaxy.deckPrompt(layers.ctx, screen, shell);
             operations.deckPrompt(layers.ctx, screen, shell, galaxy.shipIcon);

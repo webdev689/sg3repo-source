@@ -11,6 +11,7 @@ code:
   - server/rooms/missionPay.ts
   - shared/rooms/rally.ts
   - client/src/net/squadLink.ts#SquadLink
+  - client/src/game/companyCall.ts#CompanyNews
   - client/src/rules/company.ts
   - client/src/game/sharedPlay.ts
 ---
@@ -22,10 +23,16 @@ and every page plays the same. A player in no Company has a room of their own fo
 
 ## What the player sees
 
+- **Wherever they are**, aboard or in Sol Court, a line tells the rest of a Company which mission whoever leads has
+  chosen, that those at the pads are about to go, or that they went
+  ([[The Whole Company Is Told of a Mission and Marks Where to Land]]). The pads' plate then names the site and says
+  Join.
 - **At the pads** each of the Company has one, and the pads left over are shared out in turn, whoever leads first.
-  Whoever leads chooses the mission, its difficulty and the landing; the rest see the same map as it changes. Everyone
-  puts their own Starfarers on their own pads and readies up. Once all are ready there is a count of three that anyone
-  can call off. A mission changed after that asks everyone again.
+  Whoever leads chooses the mission, its difficulty and the landing; the rest see the same map as it changes, and each
+  can mark on it where they would land. Whoever leads takes a mark by pressing it, on the map or in the list beside it.
+  Everyone puts their own Starfarers on their own pads and readies up. Once all there are ready, they wait up to 30 s
+  for whoever is elsewhere, and then there is a count of three that anyone can call off. A mission changed after that
+  asks everyone again.
 - **On the mission** every other commander has their name over them and on the squad's rows, with their health, how far
   off they are and whether they are away. Each gives orders to their own crew alone. Whoever is down is revived or
   carried by any of them, for one of the mission's shared revives, and each has their own orbital support, which
@@ -48,6 +55,10 @@ and every page plays the same. A player in no Company has a room of their own fo
   player in none, which waits ten minutes for one who looks away. At the pads it takes each
   page's word, a `Say`, and tells every page how the Company stands, a `Rally`. It holds a page's word to its shape
   before it heeds any of it, and the names of soldiers are cleaned as usernames are.
+- **Joined from everywhere.** In a Company each page joins the room from the vessel's deck and the city too, saying only
+  where its commander is and, of whoever leads, the landing site set on the galaxy map (`SquadLink.watches`). Only those
+  at the pads are asked to be ready and go down. The landing site is forgotten by the map as the squad goes down, and by
+  the room as the mission ends, so the next is always chosen anew.
 - **Nobody is on their page's word.** A page names who stands on its pads and nothing else. The room has each
   commander's file and crew from the accounts as they join (`ForRooms.crew`), and takes from them each soldier's
   faction, body, traits, drills, limbs, effects and rank, their weapon and its perks ([[Starfarers in the Field]]), and
