@@ -143,7 +143,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Every Weapon Is Seen From One Permanent View]]), and the owner has set the hand on the handguard and on the long
   grip in it. The barrels and the closer red dot and optic await the owner's eye. The owner has yet to say what the
   barrels do. The page has not run on a phone or a real graphics card. The parts' amounts are Claude's, for the trial.
-  Its reload in the play area is a stand-in: its own animations come next.
+  One kit now makes it and every gun after it ([[One Kit Makes Every Gun Drawn in Code]]). Its reload, its run, the
+  light on it and the new shading of its sights await the owner's eye. The next gun is the owner's to name.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
