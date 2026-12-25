@@ -15,6 +15,7 @@ import {
   tilt,
 } from '../field/pantherRig.ts';
 import type { G, Model, Point } from '../render/g.ts';
+import { fill, repainted } from '../render/repainted.ts';
 import { WORN, wornAs } from '../render/wornShader.ts';
 import type { Inside } from './pantherMount.ts';
 
@@ -108,18 +109,15 @@ export function loadCabin({ hull }: PantherRig): Promise<void> {
   ));
 }
 
-function picture(from: Uint8Array<ArrayBuffer>, wide: number, high: number, index: number): ImageData {
-  const size = wide * high * 4;
-  return new ImageData(new Uint8ClampedArray(from.buffer, index * size, size), wide, high);
-}
-
 /** The dash at each speed it has shown. */
 const dials = new Map<number, Model>();
 function dialAt(kmh: number, { rig, dial }: Loaded): Model {
   let made = dials.get(kmh);
   if (!made) {
     const texture = rgba(DIAL_WIDE, DIAL_HIGH);
-    texture.getContext('2d')!.putImageData(picture(dial, DIAL_WIDE, DIAL_HIGH, kmh), 0, 0);
+    const size = DIAL_WIDE * DIAL_HIGH * 4;
+    const pixels = new Uint8ClampedArray(dial.buffer, kmh * size, size);
+    texture.getContext('2d')!.putImageData(new ImageData(pixels, DIAL_WIDE, DIAL_HIGH), 0, 0);
     made = { texture, vertices: dialled(rig.speed.vertices) };
     dials.set(kmh, made);
   }
@@ -138,13 +136,14 @@ export function dialled(from: Float32Array): Float32Array {
 
 /** Whoever is in a seat of a vehicle: one small picture, painted again as they move. */
 const figures = new Map<string, Model & { shows: number }>();
-function figure(g: G, car: number, seat: number, shows: number, { crew }: Loaded): Model {
+export function figure(g: G, car: number, seat: number, shows: number, { crew }: Pick<Loaded, 'crew'>): Model {
   const key = `${car}.${seat}`;
   let made = figures.get(key);
-  if (!made) figures.set(key, (made = { texture: rgba(WIDE, HIGH), vertices: FIGURE, shows: -1 }));
+  if (!made) figures.set(key, (made = { texture: repainted(WIDE, HIGH), vertices: FIGURE, shows: -1 }));
   if (made.shows !== shows) {
     made.shows = shows;
-    made.texture.getContext('2d')!.putImageData(picture(crew, WIDE, HIGH, shows), 0, 0);
+    const size = WIDE * HIGH;
+    fill(made.texture, (pixels) => pixels.set(new Uint32Array(crew.buffer, shows * size * 4, size)));
     g.dirty(made.texture);
   }
   return made;

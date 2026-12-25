@@ -75,6 +75,13 @@ export class CommanderSelect {
     return this.shell.route === 'commanders' && this.next === 'choose' && this.shell.stage?.screen === 'title';
   }
 
+  /** Whether the commander about to be played is past the intro: the one chosen while the screen shows the slots, else
+   *  the run's. */
+  get cleared(): boolean {
+    const chosen = this.shell.route === 'commanders' && this.kept;
+    return !!(chosen ? this.said(this.chosen) : this.shell.run?.saved)?.cleared;
+  }
+
   /** Opens the screen, asking what the slots keep. Open already, as the room is joined again, it goes on showing them
    *  and what it waits for until they are read, so nothing blinks. */
   open(): void {

@@ -3,7 +3,7 @@
 import { starfarerLook } from '../../../../shared/crew/portrait.ts';
 import { guns } from '../arms/guns.ts';
 import type { G, Point } from '../render/g.ts';
-import { repainted } from '../render/repainted.ts';
+import { fill, repainted } from '../render/repainted.ts';
 import type { Gun, Run } from '../run.ts';
 import { cos, ease, sin } from '../scene/shared.ts';
 import { skins, rig } from './atlas.ts';
@@ -36,9 +36,6 @@ export const recruitLook = (seed: number, faction: string): Look =>
 /** The picture of one soldier, redrawn only when their pose changes. */
 export function trooper(look: Look, gun: Gun) {
   const image = repainted(width, height),
-    pen = image.getContext('2d')!,
-    pixels = pen.createImageData(width, height),
-    native = new Uint32Array(pixels.data.buffer),
     seen = new Uint8Array(width * height);
   const kit = wardrobe(style(look)),
     dress = dressing(rig, character(rig, kit)),
@@ -68,10 +65,8 @@ export function trooper(look: Look, gun: Gun) {
     const p = pose(at, t, g.cam.yaw, steady);
     const key = [p.clip, p.dir, p.step, p.index].join();
     if (key !== shown) {
-      native.set(
-        combat.cell(p.gun, p.clip, p.dir, p.step, p.index, heads[p.dir]!, skins[kit.tone]!, seen, dress).pixels,
-      );
-      pen.putImageData(pixels, 0, 0);
+      const cell = combat.cell(p.gun, p.clip, p.dir, p.step, p.index, heads[p.dir]!, skins[kit.tone]!, seen, dress);
+      fill(image, (pixels) => pixels.set(cell.pixels));
       g.dirty(image);
       shown = key;
     }

@@ -89,9 +89,9 @@ let loading: Promise<void> | undefined;
 let awakening: Anim | undefined;
 let sockets: Point[][] = [];
 let tracks: Record<string, Point[][]> = {};
-// The game keeps a texture per picture. Bound the large boss cels to avoid retaining hundreds of them.
-const surfaces = new Map<string, Picture>(),
-  bossCache = new Map<string, Picture>(),
+/** The last cels shown of the Bulwark, in its awakening and in the fight, and of the fallen. There are hundreds of
+ *  these large pictures, so only the last 128 are kept. */
+const cels = new Map<string, Picture>(),
   images: Record<string, ImageBitmap> = {},
   fightImages: Record<string, ImageBitmap> = {};
 
@@ -184,22 +184,26 @@ function contactsAt(action = 'idle', ageSeconds = 0, mask = 0): readonly Contact
   const { page, index } = locate(action, ageSeconds, mask);
   return fight!.pages[page]!.contacts[index]!;
 }
+/** The `w`×`h` cel `id`, which `paint` paints when it is not one of the last shown. */
+function kept(id: string, w: number, h: number, paint: (ctx: OffscreenCanvasRenderingContext2D) => void): Picture {
+  let cel = cels.get(id);
+  if (cel) cels.delete(id);
+  else {
+    const ctx = page2d(w, h);
+    ctx.imageSmoothingEnabled = false;
+    paint(ctx);
+    cel = ctx.canvas;
+    if (cels.size >= 128) cels.delete(cels.keys().next().value!);
+  }
+  cels.set(id, cel);
+  return cel;
+}
 function fightFrame(action: string, timeSeconds: number, mask: number): Picture {
   const { page, index } = locate(action, timeSeconds, mask);
-  const id = page + '_' + index,
-    cached = bossCache.get(id);
-  if (cached) {
-    bossCache.delete(id);
-    bossCache.set(id, cached);
-    return cached;
-  }
   const { w, h, cols } = fight!.pages[page]!;
-  const ctx = page2d(w, h);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(fightImages[page]!, (index % cols) * w, Math.floor(index / cols) * h, w, h, 0, 0, w, h);
-  if (bossCache.size >= 128) bossCache.delete(bossCache.keys().next().value!);
-  bossCache.set(id, ctx.canvas);
-  return ctx.canvas;
+  return kept(`fight ${page} ${index}`, w, h, (ctx) =>
+    ctx.drawImage(fightImages[page]!, (index % cols) * w, Math.floor(index / cols) * h, w, h, 0, 0, w, h),
+  );
 }
 
 function frame(kind: string, action = 'idle', timeSeconds = 0, mask = 0, dir = 0, live?: G): Picture {
@@ -215,12 +219,9 @@ function frame(kind: string, action = 'idle', timeSeconds = 0, mask = 0, dir = 0
   const { base } = active!,
     index = indexAt(active!, timeSeconds);
   const broken = kind === 'bulwark' ? (action === 'death' ? 7 : mask & 7) : 0;
-  const id = kind + '_' + index + '_' + broken;
-  if (surfaces.has(id)) return surfaces.get(id)!;
-  const ctx = page2d(w, h);
-  ctx.imageSmoothingEnabled = false;
-  stamp(ctx, kind, index);
-  if (kind === 'bulwark') {
+  return kept(`${kind} ${index} ${broken}`, w, h, (ctx) => {
+    stamp(ctx, kind, index);
+    if (kind !== 'bulwark') return;
     for (let k = 0; k < 3; k++) {
       if (broken & (1 << k)) continue;
       const intro = action === 'awaken';
@@ -230,9 +231,7 @@ function frame(kind: string, action = 'idle', timeSeconds = 0, mask = 0, dir = 0
       const phase = intro ? (index - base + 3) % 12 : (index - base) % 12;
       stamp(ctx, 'cyst', site * 12 + phase, x - 16, y - 16);
     }
-  }
-  surfaces.set(id, ctx.canvas);
-  return ctx.canvas;
+  });
 }
 
 // A dithered contact patch survives the renderer's alpha cutout pass.

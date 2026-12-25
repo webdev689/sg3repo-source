@@ -623,3 +623,19 @@ test('a falling soldier casts the full cell with the spray filter enabled', asyn
   assert.deepEqual([...vertices.data.slice(0, 8)], [1, 0, -3, -2, 2, 2, 0, 0]);
   assert.deepEqual([...vertices.data.slice(16, 24)], [1, 0, -3, 2, 0, 2, 1, 1]);
 });
+
+test('an outdoor pen, which casts no body, neither builds nor sends its shadow', async () => {
+  const gpu = recordingDevice();
+  const g = await renderer(gpu.device, () => screen, undefined, true);
+  assert.equal(g.casts, false);
+  const frame = (cast: boolean) => {
+    const [buffers, writes, passes] = [gpu.buffers.length, gpu.writes.length, gpu.passes.length];
+    g.begin(CAM, true);
+    if (cast) g.cast(picture('soldier'), 1, 0, -3, 1, 2, [0, 0, 1, 1]);
+    g.end();
+    return [gpu.buffers.length - buffers, gpu.writes.length - writes, gpu.passes.length - passes];
+  };
+  frame(false);
+  assert.deepEqual(frame(true), frame(false));
+  assert.equal((await made()).g.casts, true);
+});

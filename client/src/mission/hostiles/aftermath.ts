@@ -21,8 +21,10 @@ const cels = new Cels<number>(256, 128, 144);
 export async function loadAftermath(blood: boolean, army: Army = 'Dorset') {
   const falls = (armies[army] ??= new FallSet(army));
   if (!falls.shown) await falls.load(blood);
-  falls.follow(blood);
+  // Let go while they loaded, they need no other looks.
+  if (armies[army] === falls) falls.follow(blood);
 }
+export const dropAftermath = (army: Army) => delete armies[army];
 /** Follows the setting, each frame a soldier of the army is drawn. */
 export const followBlood = (blood: boolean, army: Army) => armies[army]?.follow(blood);
 

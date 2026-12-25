@@ -3,16 +3,16 @@ import { test } from 'node:test';
 import { CAM, made, picture } from './rendererForTests.ts';
 import { fill, repainted } from './repainted.ts';
 
-let readBack = 0;
+let readBack = 0,
+  imagesMade = 0;
 class Canvas {
   readonly width: number;
   readonly height: number;
   private readonly context = {
-    createImageData: (width: number, height: number) => ({
-      width,
-      height,
-      data: new Uint8ClampedArray(4 * width * height),
-    }),
+    createImageData: (width: number, height: number) => {
+      imagesMade++;
+      return { width, height, data: new Uint8ClampedArray(4 * width * height) };
+    },
     putImageData: () => undefined,
     getImageData: (_x: number, _y: number, w: number, h: number) => {
       readBack++;
@@ -94,4 +94,14 @@ test('a pose filled from pixels is never read back, and only what it or the last
   g.dirty(body);
   paint();
   assert.deepEqual([sizes()[0], readBack], [[32, 16], 1]);
+});
+
+test('a picture painted again before it is sent paints over its own pixels', () => {
+  const [body, other] = [repainted(8, 8), repainted(8, 8)];
+  imagesMade = 0;
+  fill(body, (pixels) => pixels.fill(0xff0000ff));
+  assert.ok(fill(body, (pixels) => pixels.every((pixel) => pixel === 0)));
+  assert.equal(imagesMade, 1);
+  fill(other, () => undefined);
+  assert.equal(imagesMade, 2, 'another picture has its own');
 });

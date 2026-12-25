@@ -90,6 +90,24 @@ test("the figure shown is met or not by the chosen commander's own story, never 
   assert.equal(figures.at(-1)?.intro?.commander, true);
 });
 
+test('the commander about to be played is past the intro or not by the slot chosen, and by the run with no screen up', async () => {
+  const done = fileOf({ alias: 'Mariner', save: 'orbit', cleared: true });
+  const { shell, choose, welcomed } = await opened([JSON.stringify(done), null, JSON_OF('Kestrel'), null]);
+  const { commanders } = shell;
+  assert.equal(commanders.cleared, true);
+  choose('choose', 1);
+  assert.equal(commanders.cleared, false, 'an empty slot is a new commander');
+  choose('choose', 0);
+  assert.equal(commanders.cleared, true);
+  choose('play', 2);
+  assert.equal(commanders.cleared, false, 'while the room is joined again as them');
+  welcomed();
+  assert.equal(shell.route, '');
+  assert.equal(commanders.cleared, false);
+  shell.stepped(runAt('title', { saved: done }), []);
+  assert.equal(commanders.cleared, true);
+});
+
 test('a commander in another slot joins the room again, and begins only once the room has their file', async () => {
   const { shell, asked, choose, screen, welcomed } = await opened([null, JSON_OF('Mariner'), null, null]);
   choose('choose', 1);

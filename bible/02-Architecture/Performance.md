@@ -33,15 +33,17 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
 - **No read back waits on the GPU.** A canvas the mission reads back with `getImageData` is drawn by the GPU unless
   it is made `willReadFrequently`, and its read waits for every frame the GPU still has to draw. A surface only copied
   into is made that way, as ChatGPT's `arms.js` makes them (`page(w, h, true)`): the held weapon's cel, read each time
-  it changes, and the hands painted at boot. A surface drawn turned stays on the GPU, where it draws as the reference
-  does.
+  it changes, the blood drawn on a wounded body, the hands painted at boot, and the sheets read whole there. A surface
+  drawn turned stays on the GPU, where it draws as the reference does.
 - **A horde costs the GPU no extra passes.** Each Husk and Skitterling has a picture of its own, painted anew as its
   pose changes, on about three frames in four. The page makes its smaller copies itself and sends them all from memory
   (`sent`). Copied from a canvas and shrunk by the GPU, each took seven passes, some 400 a frame for a full horde.
 - **A soldier's new pose is sent as little as it can be.** Fletcher's pass over the yard fells some eighty riflemen in
   three seconds, each with a new picture twenty times a second. The pixels go to the texture as they are painted, never
   read back from the canvas (`fill`), only the part of the picture the body is in is sent (`inked`), and the smaller
-  copies stop where one still shows a body.
+  copies stop where one still shows a body. The Husks, the Skitterlings, the Flickers and the crew go the same way,
+  but for what is drawn over a painted body, as a blade's sparks, and one of the crew who throws, reaches, kneels or
+  has no gun, whose picture is twice the size.
 - **Of a horde, only the bodies in view are posed.** On a mission a body casts no shadow but the one at its feet, so
   one out of view changes nothing the player sees. A soldier in the yard is drawn as far out of view as Raum's low sun
   can throw his shadow into it.
@@ -59,7 +61,11 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   While the title shows, `warmUp` builds what the story shows first, in its order and each in a frame of its own:
   Raum's outside, the wreck the descent comes down through, the intake where the first weapon is taken, and then the
   title's drills. Each is timed from the end of the last, so on a slow machine what the player asked for meanwhile,
-  as the commanders at the title, is answered between two builds.
+  as the commanders at the title, is answered between two builds. For a commander past the intro only the drills are
+  built, and Raum's outside, which the vault practice comes out into, once the title has offered it for some four
+  seconds. The commander asked about is the one chosen on the commander screen, so a new or unfinished one has the
+  story built from the moment their slot is chosen, some three seconds in all. What is not done as they start waits
+  for the account form; where that is passed by, it is built as it is first seen.
 - **Measured on the device.** `?perf` in the address shows each frame's time and its worst, the game thread's own
   work, and the GPU's time for every pass in the frame: the world, the Keel's five or Sol Court's two, and the stack.
 
@@ -109,8 +115,8 @@ layer, but for the rifle on the floor, which is drawn at random from run to run.
 
 - Measured only with a software GPU, which draws on the CPU: a fight there takes about 0.4 s a frame on the GPU. A
   real phone's numbers wait on `?perf` played on one.
-- The Keel's and the crew's painting at boot, about 1 s of the 1.8 s, runs on the game thread while the opening
-  plays.
+- The Keel's and the crew's painting at boot runs on the game thread while the opening plays. The Keel's two atlases
+  are a few tenths of a second of it, painted alone in a fresh page.
 - The wreck's two hangars are built as the player comes to them, one frame each, since the rules first tell their
   walls and ramps in the run.
 - A new picture is copied to the GPU as it is first drawn: a few a second in a fight.

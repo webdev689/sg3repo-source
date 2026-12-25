@@ -361,7 +361,11 @@ export async function runGame(
     started = shell.initialized = true;
     if (bound && missions.route.state === 'ready') missions.goTo(bound, supplied(file, platform.search), handed);
     platform.menus({ kind: 'loading', loading: null });
-    warmUp(world, () => shell.run?.step);
+    warmUp(world, () => ({
+      step: shell.run?.step ?? '',
+      cleared: shell.commanders.cleared,
+      choosing: shell.route === 'commanders',
+    }));
   });
 
   // Online the accounts keep the crew, and the page has it from them; alone the page keeps it.

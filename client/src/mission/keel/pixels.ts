@@ -1,42 +1,23 @@
 // ChatGPT's pixel library for the Keel (`pixelLibrary` in The Hollow Orbit's `assets/keel.js`), the one raster engine
 // its browser build and its offline compiler share: the palettes, the lettering and the sheet each ship's atlas is
-// painted into. Height, metal and roughness are authored alongside the albedo at pixel scale (`surface.ts`); the
-// pixel displays are `displays.ts`.
+// painted into. The surfaces are `surface.ts`; the pixel displays are `displays.ts`.
 import { liveryOf } from '../../platform/liveries.ts';
 import { displays, type Setup } from './displays.ts';
 import { cap, mix, newCanvas, paper, tone } from './ink.ts';
 import { surface } from './surface.ts';
 
-/** A tile's maps, by the name the sheets give them. */
-export type Layer = 'canvas' | 'normal' | 'orm' | 'emit';
-
-/** One material: its maps, its size in pixels, the metres it repeats over, and whether it glows or cuts out. */
+/** One material: its picture and its size in pixels. */
 export interface Tile {
-  key: string;
   w: number;
   h: number;
-  metres: number;
-  emission: boolean | 'keys';
-  alpha: boolean;
   canvas: OffscreenCanvas;
-  normal?: OffscreenCanvas;
-  orm?: OffscreenCanvas;
-  emit: OffscreenCanvas | null;
 }
 
 /** Paints a tile's canvas, `w` by `h`. */
 export type Paint = (ctx: OffscreenCanvasRenderingContext2D, w: number, h: number) => void;
 
 /** Paints the tile `key` and keeps it, unless the atlas has no place for it. */
-export type TileMaker = (
-  key: string,
-  w: number,
-  h: number,
-  draw: Paint,
-  metres?: number,
-  emission?: boolean,
-  alpha?: boolean,
-) => void;
+export type TileMaker = (key: string, w: number, h: number, draw: Paint) => void;
 
 /** Where a tile sits in an atlas. */
 export interface Slot {
@@ -196,13 +177,13 @@ export function makeMaterials(
       return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
     };
   }
-  const tile: TileMaker = (key, w, h, draw, metres = 1, emission = false, alpha = false) => {
+  const tile: TileMaker = (key, w, h, draw) => {
     if (only && !only[key]) return;
     const canvas = newCanvas(w, h),
       ctx = paper(canvas);
     ctx.imageSmoothingEnabled = false;
     draw(ctx, w, h);
-    tiles[key] = { key, w, h, canvas, metres, emission, alpha, emit: emission ? canvas : null };
+    tiles[key] = { w, h, canvas };
   };
   function letter(s: string, m: string): string {
     const key = 'label_' + s + '_' + m;
@@ -215,28 +196,20 @@ export function makeMaterials(
     // Keep the same nameplate UV footprint for every accepted hull name.
     const w = engraving ? 188 : Math.max(1, s.length * 6 - 1),
       h = engraving ? 28 : 7;
-    tile(key, w, h, (ctx) => drawLettering(ctx, s, col, 0, 0, w, h, engraving), 1, m.startsWith('lit'), true);
+    tile(key, w, h, (ctx) => drawLettering(ctx, s, col, 0, 0, w, h, engraving));
     return key;
   }
   const shop = { colors, exterior, age, rng, tiles };
   for (const k of Object.keys(colors)) {
     if (only && !only[k]) continue;
     if (k.startsWith('lit')) {
-      tile(
-        k,
-        8,
-        8,
-        (c) => {
-          c.fillStyle = colors[k]!;
-          c.fillRect(0, 0, 8, 8);
-        },
-        2,
-        true,
-      );
+      tile(k, 8, 8, (c) => {
+        c.fillStyle = colors[k]!;
+        c.fillRect(0, 0, 8, 8);
+      });
     } else surface(k, shop);
   }
-  if (!exterior)
-    displays((id, w, h, fn) => tile(id, w, h, fn, 2, true), (seed + 32194) >>> 0, { ...setup, name: hullName });
+  if (!exterior) displays(tile, (seed + 32194) >>> 0, { ...setup, name: hullName });
   return { tiles, tile, letter, colors, seed, faction, vessel: hullName, wear: Math.round(age * 100), exterior, setup };
 }
 
@@ -283,15 +256,11 @@ export function drawLettering(
   }
 }
 
-/** The atlas `index` places, painted from `assets`' `layer` maps; a label the materials lack is lettered first. */
-export function drawSheet(assets: Materials, index: Index, layer: Layer = 'canvas'): OffscreenCanvas {
+/** The atlas `index` places, painted from `assets`; a label the materials lack is lettered first. */
+export function drawSheet(assets: Materials, index: Index): OffscreenCanvas {
   const a = newCanvas(...index.size),
     c = paper(a);
   c.imageSmoothingEnabled = false;
-  if (layer === 'normal' || layer === 'orm') {
-    c.fillStyle = layer === 'normal' ? '#8080ff' : '#ffb400';
-    c.fillRect(0, 0, ...index.size);
-  }
   for (const [k, t] of Object.entries(index.tiles)) {
     let tile = assets.tiles[k];
     if (!tile && k.startsWith('label_')) {
@@ -301,9 +270,7 @@ export function drawSheet(assets: Materials, index: Index, layer: Layer = 'canva
     }
     const { w, h } = t;
     if (!tile || tile.w !== w || tile.h !== h) throw Error('Texture dimensions changed for ' + k);
-    const canvas = tile[layer];
-    if (!canvas) continue;
-    blitTile(c, canvas, t);
+    blitTile(c, tile.canvas, t);
   }
   return a;
 }
