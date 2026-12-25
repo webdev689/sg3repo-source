@@ -104,7 +104,10 @@ test('tickets: only staff add a member, and only inside an open ticket', async (
     );
   assert.match(String((await add(MOD, [MOD_ROLE], '900000000000000077'))?.data?.content), /inside an open ticket/);
   assert.match(String((await add(TARGET, [], channelId))?.data?.content), /Only staff/);
-  assert.match(String((await add(MOD, [MOD_ROLE], channelId))?.data?.content), /can see this ticket now/);
+  const added = await add(MOD, [MOD_ROLE], channelId);
+  assert.deepEqual([added?.type, added?.data], [5, { flags: 64 }], 'answered at once, before Discord is asked');
+  await bot.settle();
+  assert.match(lastAnswer(bot), /can see this ticket now/);
   const put = bot.world.state.calls.find(
     (call) => call.method === 'PUT' && call.path.endsWith(`/permissions/${OTHER}`),
   );
