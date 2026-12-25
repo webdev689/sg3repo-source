@@ -9,7 +9,7 @@ import type { Menus } from './menu.ts';
 import { BUY_MS, OperationsDesk } from './operationsDesk.ts';
 
 const MENU: OperationsMenu = {
-  ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 5, modules: 0, ordnance: {} },
+  ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 5, interior: 9, modules: 0, ordnance: {} },
   brought: ['gatling', 'supply', 'artillery', 'boost'],
   ...{ bank: { credits: 0, alloy: 70 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
@@ -166,7 +166,7 @@ test('leaving with a name or paint not saved is warned of once; saved, or as it 
   const saving = open();
   saving.type('Far Meridian');
   (saving.part('registry')['onsubmit'] as (event: unknown) => void)({ preventDefault() {} });
-  assert.deepEqual(saving.asked(), [{ kind: 'commission', name: 'Far Meridian', livery: 6 }]);
+  assert.deepEqual(saving.asked(), [{ kind: 'commission', name: 'Far Meridian', livery: 6, interior: 9 }]);
   saving.desk.update({ ...MENU, name: 'Far Meridian', livery: 6 });
   assert.equal(saving.said(), 'Your vessel is saved.');
   saving.desk.back();
@@ -177,7 +177,7 @@ test('leaving with a name or paint not saved is warned of once; saved, or as it 
 test('the ship is shown as it is tried, in a window handed over once and taken back as the screen closes', () => {
   const { desk, chosen, windows, type } = open({ ...MENU, modules: 1 });
   type('Rook');
-  const paint = { kind: 'refit', vessel: 'Rook', livery: 6 } as const;
+  const paint = { kind: 'refit', vessel: 'Rook', livery: 6, interior: 9 } as const;
   assert.deepEqual(chosen.at(-1), { ...paint, part: 'ship', modules: 1 });
   desk.turn(-1);
   assert.deepEqual(chosen.at(-1), { ...paint, part: 'bays', modules: 2 }, 'with the level picked, and the paint kept');
@@ -236,4 +236,25 @@ test('the head shows the Credits left, a dash until the crew is known, and what 
   heard();
   assert.match(head(), /126/, 'less what a gun cost');
   desk.dispose();
+});
+
+test('changing the inside shows it, changing the hull shows that again, and both are saved in one', () => {
+  const { desk, chosen, asked, clicks, part, said } = open();
+  const shown = () => {
+    const last = chosen.findLast(({ kind }) => kind === 'refit');
+    return last?.kind === 'refit' && [last.part, last.livery, last.interior];
+  };
+  assert.deepEqual(shown(), ['ship', 5, 9]);
+  clicks.get('pick-interior3')!();
+  assert.deepEqual(shown(), ['inside', 5, 11]);
+  clicks.get('rfinish')!();
+  assert.deepEqual(shown(), ['inside', 5, 19]);
+  clicks.get('pick-livery0')!();
+  assert.deepEqual(shown(), ['ship', 0, 19]);
+  (part('registry')['onsubmit'] as (event: unknown) => void)({ preventDefault() {} });
+  assert.deepEqual(asked(), [{ kind: 'commission', name: 'Night Watch', livery: 0, interior: 19 }]);
+  desk.update({ ...MENU, livery: 0 });
+  assert.notEqual(said(), 'Your vessel is saved.', 'not until the inside is in too');
+  desk.update({ ...MENU, livery: 0, interior: 19 });
+  assert.equal(said(), 'Your vessel is saved.');
 });

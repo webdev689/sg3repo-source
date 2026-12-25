@@ -40,7 +40,15 @@ export interface Spec {
 
 /** What a plain face is made of, for the field shader alone: a number colour's top byte. Other scenes draw every
  *  finish alike. */
-export const FINISH = { glass: 1, light: 2, ground: 3, crystal: 4 } as const;
+export const FINISH = { glass: 1, light: 2, ground: 3, crystal: 4, stone: 5 } as const;
+
+/** Where the texture coordinates of a plain box's faces begin, over every finish, and how finely each side's length
+ *  is told in them: this many steps to a doubling, from a centimetre up. */
+export const WORKED = { from: 8, steps: 32 } as const;
+
+/** Where those round a drum begin, for one that stands and one that lies: a whole number to each plate of it, which is
+ *  about this many metres wide. */
+export const TURNED = { upright: 2048, lying: 3072, plate: 1.7 } as const;
 
 /** The floats of one vertex. */
 export const FLOATS = 8;
@@ -258,11 +266,7 @@ function norm(p: Point): Point {
 /** A flat triangle `pqr`, or with `s` the quad `pqrs`, lit once for its whole face: brighter as it faces up, south
  *  and a fixed sky, and a colour's bright channels lifted more than its dark ones. */
 export function face(out: number[], p: Point, q: Point, r: Point, s: Point | null, color: Colour): void {
-  const n = norm(cross(sub(q, p), sub(r, p))),
-    k = 0.76 + Math.abs(n[1]) * 0.32 + Math.abs(n[2]) * 0.13 + Math.abs(n[0] * 0.14 + n[2] * 0.11 + n[1] * 0.05);
-  const lit = (x: number) => x * (k + (1 - k) * Math.max(0, x - 0.45));
-  const [red, green, blue] = rgb(color);
-  const c: Rgb = [lit(red), lit(green), lit(blue)],
+  const c = faceLight(p, q, r, color),
     finish = typeof color === 'number' ? color >>> 24 : 0;
   v(out, p, c, finish);
   v(out, q, c, finish);
@@ -274,6 +278,20 @@ export function face(out: number[], p: Point, q: Point, r: Point, s: Point | nul
   }
 }
 
+/** A colour as a whole flat face through three corners shows it. */
+function faceLight(p: Point, q: Point, r: Point, color: Colour): Rgb {
+  const n = norm(cross(sub(q, p), sub(r, p))),
+    k = 0.76 + Math.abs(n[1]) * 0.32 + Math.abs(n[2]) * 0.13 + Math.abs(n[0] * 0.14 + n[2] * 0.11 + n[1] * 0.05);
+  const lit = (x: number) => x * (k + (1 - k) * Math.max(0, x - 0.45));
+  const [red, green, blue] = rgb(color);
+  return [lit(red), lit(green), lit(blue)];
+}
+
+/** Where a side `long` metres long begins in the coordinates: two apart for each length, and its face runs from half
+ *  to one and a half over that, so that no sample beside an edge reads another length. */
+const sided = (long: number) =>
+  WORKED.from + 0.5 + 2 * Math.max(0, Math.round(WORKED.steps * Math.log2(Math.abs(long) * 100 + 0.01)));
+
 /** A triangle of open ground. Its corners bring their own light and slope, so the shader runs both across the seams. */
 export function ground(out: number[], p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void {
   // The finish has room either side of its number for how squarely the corner faces the sun.
@@ -283,14 +301,15 @@ export function ground(out: number[], p: Point, q: Point, r: Point, a: Soil, b: 
   v(out, r, c.light, lit(c), c.slope);
 }
 
-/** The box's six faces, as corner indices: bit 0 is +x, bit 1 +y, bit 2 +z. */
+/** The box's six faces, as corner indices: bit 0 is +x, bit 1 +y, bit 2 +z. Then which of its lengths each runs along
+ *  and up: an upright face's second is always the box's height. */
 const SIDES = [
-  [0, 1, 3, 2],
-  [4, 5, 7, 6],
-  [0, 1, 5, 4],
-  [2, 3, 7, 6],
-  [0, 2, 6, 4],
-  [1, 3, 7, 5],
+  [0, 1, 3, 2, 0, 1],
+  [4, 5, 7, 6, 0, 1],
+  [0, 1, 5, 4, 0, 2],
+  [2, 3, 7, 6, 0, 2],
+  [0, 4, 6, 2, 2, 1],
+  [1, 5, 7, 3, 2, 1],
 ] as const;
 
 /** A box centred on (x, y, z), `w` by `h` by `d`, turned by `rz`, then `rx`, then `ry` (radians). */
@@ -323,14 +342,44 @@ export function box(
       m = k * A + r * X;
     a.push([x + t * Y + m * B, y + k * X - r * A, z - t * B + m * Y]);
   }
-  for (const [i, j, k, l] of SIDES) face(out, a[i] as Point, a[j] as Point, a[k] as Point, a[l] as Point, c);
+  // A plain box tells each pixel where on its face it is, and how large that face is, so the field shader can work
+  // its edges.
+  const plain = typeof c !== 'number' || c >>> 24 === 0,
+    long = plain ? [sided(w), sided(h), sided(d)] : [];
+  for (const [i, j, k, l, along, up] of SIDES) {
+    const [p, q, r, s] = [a[i]!, a[j]!, a[k]!, a[l]!];
+    if (!plain) {
+      face(out, p, q, r, s, c);
+      continue;
+    }
+    const lit = faceLight(p, q, r, c),
+      [u, t] = [long[along]!, long[up]!];
+    v(out, p, lit, u, t);
+    v(out, q, lit, u + 1, t);
+    v(out, r, lit, u + 1, t + 1);
+    v(out, r, lit, u + 1, t + 1);
+    v(out, s, lit, u, t + 1);
+    v(out, p, lit, u, t);
+  }
 }
+
+/** Below this radius, metres, a prism is a pole or a pipe, and is drawn plain. */
+const drum = 0.3;
+
+/** How many sides a prism of `N` is seen with: a drum has twice as many, so that it is round. */
+export const roundly = (r: number, N = 6): number => (N > 4 && r >= drum ? Math.max(N, Math.min(2 * N, 20)) : N);
 
 /** A prism of `N` sides and radius `r` from `p` to `q`: its sides as quads, its ends as fans. */
 export function rod(out: number[], p: Point, q: Point, r: number, c: Colour, N = 6): void {
   const n = norm(sub(q, p)),
     e = norm(cross(n, Math.abs(n[1]) < 0.89 ? [0, 1, 0] : [1, 0, 0])),
     f = cross(n, e);
+  // A drum tells each pixel how far round and how far up it is, as a box does.
+  const worked = r >= drum && N > 4 && (typeof c !== 'number' || c >>> 24 === 0),
+    plates = Math.round((6.2831853 * r) / TURNED.plate),
+    from = Math.abs(n[1]) > 0.7 ? TURNED.upright : TURNED.lying,
+    up = sided(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])),
+    [low, high] = n[1] < 0 ? [up + 1, up] : [up, up + 1];
   let a: Point = p,
     b: Point = q;
   for (let i = 0; i <= N; i++) {
@@ -341,7 +390,16 @@ export function rod(out: number[], p: Point, q: Point, r: number, c: Colour, N =
     const l: Point = [p[0] + delta[0], p[1] + delta[1], p[2] + delta[2]],
       k: Point = [q[0] + delta[0], q[1] + delta[1], q[2] + delta[2]];
     if (i) {
-      face(out, a, l, k, b, c);
+      if (worked) {
+        const lit = faceLight(a, l, k, c),
+          [u, w] = [from + ((i - 1) * plates) / N, from + (i * plates) / N];
+        v(out, a, lit, u, low);
+        v(out, l, lit, w, low);
+        v(out, k, lit, w, high);
+        v(out, k, lit, w, high);
+        v(out, b, lit, u, high);
+        v(out, a, lit, u, low);
+      } else face(out, a, l, k, b, c);
       face(out, p, a, l, null, c);
       face(out, q, b, k, null, c);
     }

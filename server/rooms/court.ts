@@ -137,7 +137,9 @@ export function openCourtDoor(places = COURT_PLACES, vessel: () => Flown | null 
       const [ship, planet] = whose ? [whose.name, whose.planet].map((text) => builder.createString(text)) : [0, 0];
       const flown =
         whose &&
-        Ship.createVessel(builder, ...([ship!, whose.livery, mark, whose.modules, planet!, whose.hangar] as const));
+        Ship.createVessel(
+          ...([builder, ship!, whose.livery, mark, whose.modules, planet!, whose.hangar, whose.interior] as const),
+        );
       People.startPeople(builder);
       People.addPeople(builder, all);
       if (flown) People.addVessel(builder, flown);

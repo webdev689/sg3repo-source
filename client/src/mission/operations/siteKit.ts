@@ -10,6 +10,11 @@ export function shining(colour: number) {
   return colour | (FINISH.light << 24);
 }
 
+/** Rock is drawn in the beds and joints of the land's own cliffs. */
+export const stony = (colour: Colour) => finished(colour, FINISH.stone);
+const finished = (colour: Colour, finish: number) =>
+  (typeof colour === 'number' ? colour : parseInt(colour.slice(1), 16)) | (finish << 24);
+
 export const coal = '#151c22',
   steel = iron[3]!,
   frame = iron[0]!,
@@ -112,40 +117,81 @@ function kitOn(
   function mat(u: number, w: number, width: number, depth: number, col: Colour = frame) {
     box(u, -0.17, w, width, 0.4, depth, col);
   }
+  /** A freight case on runners: posts at its corners, a panel in each end, clasps under its lid and a plate that says
+   *  what is in it. */
   function crate(u: number, w: number, col: Colour, base = 0) {
     box(u, base + 0.47, w, 1.56, 0.94, 1.21, col);
     box(u, base + 0.87, w, 1.68, 0.11, 1.32, coal);
-    for (const side of [-1, 1]) box(u + 0.53 * side, base + 0.49, w, 0.12, 1, 1.27, frame);
-    box(u - 0.18, base + 0.63, w + 0.62, 0.43, 0.13, 0.035, bone);
+    box(u, base + 0.95, w, 1.3, 0.07, 0.94, col);
+    for (const side of [-1, 1]) {
+      box(u + 0.53 * side, base + 0.49, w, 0.12, 1, 1.27, frame);
+      box(u + 0.5 * side, base + 0.05, w, 0.24, 0.12, 1.3, coal);
+      for (const end of [-1, 1]) box(u + 0.75 * side, base + 0.46, w + 0.575 * end, 0.14, 0.92, 0.14, steel);
+      box(u + 0.24 * side, base + 0.76, w + 0.63, 0.1, 0.2, 0.06, trim);
+      box(u + 0.79 * side, base + 0.44, w, 0.03, 0.5, 0.8, frame);
+    }
+    box(u - 0.18, base + 0.6, w + 0.62, 0.43, 0.13, 0.035, bone);
+    box(u + 0.2, base + 0.6, w + 0.62, 0.13, 0.13, 0.035, orange);
   }
 
+  /** A road barrier: a wide foot, faces that slope up to a rail, and a lamp at each end. */
   function wall(u: number, w: number) {
     box(u, 0.16, w, 4.6, 0.4, 1.23, frame);
     box(u, 0.7, w, 4.2, 0.86, 0.73, iron[5]!);
     box(u, 1.03, w, 4.29, 0.3, 0.78, coal);
     stripe(u, 0.91, w + 0.398, 4);
-    for (const side of [-1, 1]) box(u + side * 1.91, 0.5, w, 0.23, 1.25, 0.86, steel);
+    for (const face of [-1, 1]) {
+      const [low, high] = [w + face * 0.46, w + face * 0.37];
+      quad([u - 2.1, 0.36, low], [u + 2.1, 0.36, low], [u + 2.1, 0.68, high], [u - 2.1, 0.68, high], iron[4]!);
+    }
+    for (const side of [-1, 1]) {
+      box(u + side * 1.91, 0.5, w, 0.23, 1.25, 0.86, steel);
+      box(u + side * 1.91, 1.17, w, 0.31, 0.1, 0.5, coal);
+      box(u + side * 1.91, 1.24, w, 0.14, 0.08, 0.24, side < 0 ? lamp : signal);
+      box(u + side * 2.24, 0.3, w, 0.12, 0.2, 0.3, trim);
+    }
   }
 
+  /** A site office: ribbed walls on a plinth, a door with a step, a lamp and a hood over it, a window behind slats, and
+   *  its plant on the roof. */
   function cabin(u: number, w: number, paint: Colour) {
     mat(u, w, 7.7, 5.7);
     box(u, 1.54, w, 6.8, 3, 4.7, steel);
     box(u, 0.58, w, 6.86, 0.94, 4.8, frame);
     box(u, 3.1, w, 7.46, 0.34, 5.2, coal);
     box(u, 3.36, w, 7.12, 0.22, 5.1, paint);
+    for (let i = 0; i < 7; i++) {
+      if (Math.abs(i - 1.2) > 1) box(u - 2.94 + i * 0.98, 1.98, w + 2.37, 0.09, 1.86, 0.06, frame);
+      if (i % 2) box(u - 2.94 + i * 0.98, 1.98, w - 2.37, 0.09, 1.86, 0.06, frame);
+    }
+    box(u, 1.09, w - 2.42, 6.7, 0.08, 0.05, trim);
     box(u - 1.88, 1.23, w + 2.41, 1.64, 2.46, 0.2, coal);
     box(u - 1.88, 1.2, w + 2.54, 1.31, 2.27, 0.08, iron[2]!);
+    for (const at of [0.62, 1.3, 1.98]) box(u - 1.88, at, w + 2.585, 1.02, 0.5, 0.03, iron[3]!);
+    box(u - 1.38, 1.24, w + 2.62, 0.07, 0.34, 0.06, trim);
+    box(u - 1.88, 0.09, w + 2.62, 1.5, 0.16, 0.36, trim);
     box(u - 1.88, 2.65, w + 2.45, 1.44, 0.14, 0.23, lamp);
+    box(u - 1.88, 2.82, w + 2.52, 1.7, 0.07, 0.34, paint);
     box(u + 1.27, 1.89, w + 2.39, 3.01, 1.17, 0.13, coal);
     for (let i = 0; i < 3; i++) {
       box(u + 0.39 + 0.88 * i, 1.94, w + 2.47, 0.77, 0.63, 0.08, glazed(i === 1 ? 0x52716e : 0x30464b));
+      box(u + 0.39 + 0.88 * i, 2.16, w + 2.53, 0.77, 0.04, 0.05, trim);
     }
+    box(u + 1.27, 2.52, w + 2.44, 3.1, 0.07, 0.2, paint);
+    box(u + 1.27, 1.32, w + 2.44, 3.06, 0.08, 0.2, trim);
     for (const side of [-1, 1]) {
       for (const end of [-1, 1]) box(u + side * 3.32, 1.55, w + end * 2.25, 0.32, 3.17, 0.41, frame);
       box(u + side * 3.4, 2.73, w, 0.12, 0.32, 3.96, paint);
+      // A louvred vent in each end wall, and the pipe that runs up past it.
+      box(u + side * 3.42, 1.7, w - 0.6, 0.08, 0.8, 1.2, coal);
+      for (const at of [1.52, 1.7, 1.88]) box(u + side * 3.47, at, w - 0.6, 0.05, 0.06, 1.1, trim);
+      bar([u + side * 3.5, 0.1, w + 1.2], [u + side * 3.5, 2.9, w + 1.2], 0.07, trim, 6);
     }
     box(u + 1.44, 3.73, w, 2.4, 0.53, 1.9, frame);
     for (let i = 0; i < 5; i++) box(u + 0.6 + 0.4 * i, 4.06, w, 0.22, 0.16, 1.61, trim);
+    drum(u + 0.94, w + 0.02, 3.98, 4.1, 0.42, coal, 10);
+    box(u - 1.7, 3.58, w - 1.1, 0.7, 0.26, 0.7, coal);
+    bar([u - 1.7, 3.6, w - 1.1], [u - 1.7, 5.3, w - 1.1], 0.04, trim);
   }
 
   // Five spans with sag between fixed endpoints. Supports are drawn separately.
@@ -169,7 +215,7 @@ export type SiteKit = ReturnType<typeof kitOn>;
 
 /** Whatever is drawn through this has the lattice's own finish: clear at its edges, with a light inside. */
 export function lattice(g: Pick<G, 'quad' | 'tri' | 'rod'>): Pick<G, 'quad' | 'tri' | 'rod'> {
-  const grown = (c: Colour) => (typeof c === 'number' ? c : parseInt(c.slice(1), 16)) | (FINISH.crystal << 24);
+  const grown = (colour: Colour) => finished(colour, FINISH.crystal);
   return {
     quad: (a, b, c, d, col) => g.quad(a, b, c, d, grown(col)),
     tri: (a, b, c, col) => g.tri(a, b, c, grown(col)),

@@ -261,7 +261,7 @@ export function menuOf(
       const { alias, planet, intro, haul } = profile;
       const { credits = 0, alloy = 0 } = haul?.bank ?? {};
       return {
-        ...{ kind, planet, name: vesselName(intro), livery: intro?.livery ?? 0 },
+        ...{ kind, planet, name: vesselName(intro), livery: intro?.livery ?? 0, interior: intro?.interior ?? 0 },
         ...{ modules: intro?.modules ?? 0, ordnance: intro?.ordnance ?? {}, brought: intro?.brought ?? issuedPieces },
         ...{ commander: alias, online, bank: { credits, alloy }, settled, touch, pad },
       };

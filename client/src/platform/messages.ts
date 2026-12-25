@@ -418,7 +418,7 @@ export type Choice =
   /** A live paint preview never writes into the campaign. */
   | { readonly kind: 'livery'; readonly livery: number; readonly vessel: string }
   | RefitChoice
-  | { readonly kind: 'commission'; readonly name: string; readonly livery: number }
+  | { readonly kind: 'commission'; readonly name: string; readonly livery: number; readonly interior?: number }
   /** The look as character creation changed it, each time it changes. */
   | { readonly kind: 'look'; readonly look: Look }
   | { readonly kind: 'turnCommander'; readonly direction: -1 | 0 | 1 }

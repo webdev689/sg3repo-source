@@ -67,9 +67,16 @@ export function culled(g: Group, cam: DeckCamera, aspect: number): boolean {
   );
 }
 
-/** The scene shader's `View` for `cam` on a `w` by `h` picture: eye and fog, the right, up and forward directions,
- *  and the focal lengths, filled out to the 80 bytes a uniform of its shape takes. */
-export function viewOf(cam: DeckCamera, w: number, h: number, atmospheric: number): Float32Array {
+/** The scene shader's `View` for `cam` on a `w` by `h` picture: eye and fog, the right, up and forward directions, each
+ *  before one ink of the `lamps` inside, and the focal lengths, filled out to the 80 bytes a uniform of its shape
+ *  takes. */
+export function viewOf(
+  cam: DeckCamera,
+  w: number,
+  h: number,
+  atmospheric: number,
+  [red = 1, green = 1, blue = 1]: readonly number[] = [],
+): Float32Array {
   const { eye, yaw, pitch, hfov } = cam;
   const cy = Math.cos(yaw),
     sy = Math.sin(yaw),
@@ -79,9 +86,9 @@ export function viewOf(cam: DeckCamera, w: number, h: number, atmospheric: numbe
   // prettier-ignore
   return new Float32Array([
     ...eye, atmospheric,
-    cy, 0, sy, 0,
-    -sy * sp, cp, cy * sp, 0,
-    sy * cp, sp, -cy * cp, 0,
+    cy, 0, sy, red,
+    -sy * sp, cp, cy * sp, green,
+    sy * cp, sp, -cy * cp, blue,
     f, (f * w) / h, 0, 0,
   ]);
 }

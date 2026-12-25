@@ -32,6 +32,7 @@ import {
   rgb,
   type Rgb,
   rod,
+  roundly,
   sheet,
   v,
   zoom,
@@ -370,7 +371,7 @@ export async function renderer(
     quad: (p, q, r, s, c) => face(b.plain, p, q, r, s, c),
     ground: (...corners) => ground(b.plain, ...corners),
     box: (...shape) => box(b.plain, ...shape),
-    rod: (...shape) => rod(b.plain, ...shape),
+    rod: (p, q, r, c, sides) => rod(b.plain, p, q, r, c, roundly(r, sides)),
     tile(c, p, q, r, s, uv) {
       const batch = group(b.tile, c);
       if (!uv) return sheet(batch, p, q, r, s, WHITE);

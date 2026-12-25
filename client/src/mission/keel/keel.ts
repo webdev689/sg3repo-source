@@ -12,10 +12,15 @@ import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
 import { insignia } from '../insignia.ts';
 import { markings, type Pattern } from './markings.ts';
 import { liveryOf, patternOf } from '../../platform/liveries.ts';
+import { interiorOf } from '../../platform/interiors.ts';
 import { tiersOf } from '../../platform/vesselModules.ts';
 import { vesselName } from '../../platform/vesselName.ts';
 import { crossing } from './crossing.ts';
-import { deckFittings, emptied, fitOut, hullFittings } from './fittings.ts';
+import { BRIDGE_GUTTER, bridgeSteel, coated, cut, DECK_GUTTER, guttered, steels } from './interior.ts';
+import { built, deckFittings, emptied, fitOut } from './fittings.ts';
+import { hangarPieces } from './hangarPieces.ts';
+import { hullPieces } from './hullPieces.ts';
+import { HANGAR, SPACE } from './kit.ts';
 import { adaptMaterials } from './adapter.ts';
 import { aloft, type Aloft } from './aloft.ts';
 import { type DeckCamera, type Group, inflate, joinedDeck, look, widened } from './frame.ts';
@@ -37,13 +42,16 @@ interface Parts {
 }
 
 /** A ship ready to draw: its parts, its vertices and its painted atlas. */
-type Scene = Parts & Ship & { palette: string; pattern: Pattern; pledge: RecruitFaction | null; modules: number };
+type Scene = Parts &
+  Ship & { palette: string; pattern: Pattern; pledge: RecruitFaction | null; modules: number; interior: number };
 export interface Registry {
   readonly pledge?: RecruitFaction | null;
   readonly intro?: {
     readonly vessel: string;
     readonly livery: number;
     readonly modules?: number;
+    /** The coat on the steel inside (`platform/interiors.ts`). */
+    readonly interior?: number;
     /** The ranks of its ordnance, whose vehicles stand in the hangar; or, of a leader's vessel, the hangar itself. */
     readonly ordnance?: unknown;
     readonly hangar?: number;
@@ -113,6 +121,8 @@ function paintScene(scene: Parts & Pick<Ship, 'buffer'>): Scene {
     pattern: 'yard',
     pledge: null,
     modules: 0,
+    interior: 0,
+    lamps: interiorOf().light,
     paint: paintOf(materials),
     texture: painted(materials, scene.atlas),
   };
@@ -121,6 +131,7 @@ function paintScene(scene: Parts & Pick<Ship, 'buffer'>): Scene {
 // A keystroke repaints only two small engravings. A palette change also
 // updates the atlas’s pigment fields and signs. Structural steel stays in its yard finish.
 // Keep the original vertex buffer, atlas and bindings throughout the preview.
+// The steel inside is never the paint's: it takes the coat the commander chose for it.
 function fitted(scene: Scene, registry?: Registry): Scene {
   const name = vesselName(registry?.intro).toUpperCase();
   const { palette } = liveryOf(registry?.intro?.livery);
@@ -128,14 +139,15 @@ function fitted(scene: Scene, registry?: Registry): Scene {
   const pledge = registry?.pledge ?? null;
   const modules = registry?.intro?.modules ?? 0;
   const paintChanged = palette !== scene.palette;
+  const interior = scene.ext ? 0 : (registry?.intro?.interior ?? 0);
   const markingsChanged = scene.pattern !== pattern || scene.pledge !== pledge || paintChanged;
-  if (scene.name === name && scene.modules === modules && !markingsChanged) return scene;
+  if (scene.name === name && scene.modules === modules && scene.interior === interior && !markingsChanged) return scene;
   const emblem = pledge ? badges[factions.indexOf(pledge)] : null;
   const { tiles, seed, wear } = scene.atlas;
   const changed = (key: string) =>
     key === 'screenShip' ||
     (key.startsWith('label_') && (scene.name !== name || !scene.ext)) ||
-    (paintChanged && scene.fields.includes(key));
+    (paintChanged && scene.fields.includes(key) && (scene.ext || !(key in steels)));
   const entries = Object.entries(tiles).filter(([key]) => changed(key));
   const materials = makeKeel(seed, palette, name, scene.ext, wear, tiersOf(modules), Object.fromEntries(entries));
   const schematic = materials.tiles['screenShip'];
@@ -157,7 +169,25 @@ function fitted(scene: Scene, registry?: Registry): Scene {
     }
   }
   if (scene.updates) updates.unshift(...scene.updates);
-  return { ...scene, palette, name, pattern, pledge, modules, paint: paintOf(materials), updates };
+  const fresh = { ...scene, palette, name, pattern, pledge, modules, interior, paint: paintOf(materials), updates };
+  if (scene.interior === interior) return fresh;
+  const { data, width } = scene.texture;
+  const coats = Object.keys(steels).flatMap((key) => {
+    const slot = tiles[key];
+    return slot ? [{ key, slot, tile: coated(cut(data, width, slot), slot.w, key, interior) }] : [];
+  });
+  for (const { slot, tile } of coats)
+    updates.push({
+      x: slot.x - DECK_GUTTER,
+      y: slot.y - DECK_GUTTER,
+      image: guttered(tile, slot.w, slot.h, DECK_GUTTER),
+    });
+  const bridge = coats.flatMap(({ key, slot, tile }) => {
+    const at = bridgeSteel[key];
+    const image = () => guttered(tile, slot.w, slot.h, BRIDGE_GUTTER);
+    return at ? [{ x: at[0] - BRIDGE_GUTTER, y: at[1] - BRIDGE_GUTTER, image: image() }] : [];
+  });
+  return { ...fresh, lamps: interiorOf(interior).light, bridge };
 }
 
 /** The ships drawn with `draw`. */
@@ -200,8 +230,8 @@ export const Keel = {
     const map = deck.atlas.tiles['screenMap'];
     if (!map) throw new Error('The vessel has no galaxy table pane');
     ({ draw, neighbours: sky } = await gpuRenderer(device, format, map, stamps));
-    inside = paintScene(emptied(fitOut(joinedDeck(deck), deckFittings)));
-    exterior = paintScene(fitOut(hull, hullFittings));
+    inside = paintScene(emptied(built(fitOut(joinedDeck(deck), deckFittings), hangarPieces, HANGAR)));
+    exterior = paintScene(built(hull, hullPieces, SPACE));
   },
 
   /** One immutable snapshot per fit, even when the yard has already drawn the ship. */

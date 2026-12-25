@@ -24,9 +24,9 @@ function ship() {
   return { groups, buffer, name: 'Keel' };
 }
 
-test('a fitting is a copy of a part of the ship, scaled about its middle where it is put, with its light', () => {
+test('a fitting is a copy of a part of the ship, its middle where it is put, with its light', () => {
   const before = ship();
-  const fitting: Fitting = { from: 'Bay', slot: 'bays', tier: 2, at: [10, 0, 0], scale: [1, 0.5, 2] };
+  const fitting: Fitting = { from: 'Bay', slot: 'bays', tier: 2, at: [10, 0, 0] };
   const { groups, buffer, name } = fitOut(before, [fitting]);
   assert.equal(name, 'Keel');
   assert.deepEqual(groups.slice(0, 2), before.groups);
@@ -36,8 +36,8 @@ test('a fitting is a copy of a part of the ship, scaled about its middle where i
   assert.deepEqual(
     [vertex(4), vertex(5)],
     [
-      [9, -1, -4],
-      [11, 1, 4],
+      [9, -2, -2],
+      [11, 2, 2],
     ],
   );
   assert.equal(view.getUint32(5 * VERTEX_BYTES + 16, true), 0xaabbcc03);
@@ -45,7 +45,7 @@ test('a fitting is a copy of a part of the ship, scaled about its middle where i
   assert.throws(() => fitOut(before, [{ ...fitting, from: 'Mast' }]), /no part named Mast/);
 });
 
-test('a fitting can be some of a part, and a hoist hangs on shorter cables under its trolley', () => {
+test('a hoist hangs on shorter cables under its trolley', () => {
   const buffer = new ArrayBuffer(6 * VERTEX_BYTES);
   const view = new DataView(buffer);
   // A trolley's triangle at 3 metres, and its hook's a metre up.
@@ -54,44 +54,27 @@ test('a fitting can be some of a part, and a hoist hangs on shorter cables under
       view.setFloat32(vertex * VERTEX_BYTES + axis * 4, value, true);
   }
   const hoist: Group = { name: 'Hoist', slot: 'bays', tier: 1, zone: 'bay', first: 0, count: 6 };
-  const made = (fitting: Partial<Fitting>) => {
-    const fitted = fitOut({ groups: [hoist], buffer }, [
-      { from: 'Hoist', slot: 'bays', tier: 2, at: [1, 0, 0.5], ...fitting },
-    ]);
-    const part = new DataView(fitted.buffer, buffer.byteLength);
-    const heights = Array.from({ length: fitted.groups[1]!.count }, (_none, vertex) =>
-      part.getFloat32(vertex * VERTEX_BYTES + 4, true),
-    );
-    return heights;
-  };
+  const fitted = fitOut({ groups: [hoist], buffer }, [
+    { from: 'Hoist', slot: 'bays', tier: 2, at: [1, 0, 0.5], wound: 0.5 },
+  ]);
+  const part = new DataView(fitted.buffer, buffer.byteLength);
   assert.deepEqual(
-    made({ wound: 0.5 }),
+    Array.from({ length: 6 }, (_none, vertex) => part.getFloat32(vertex * VERTEX_BYTES + 4, true)),
     [0.75, 0.75, 0.75, -0.75, -0.75, -0.75],
     'two metres apart, now one and a half',
   );
-  const within = [
-    [0, 0, 0],
-    [2, 1.5, 1],
-  ] as const;
-  assert.deepEqual(made({ within }), [0, 0, 0], 'the hook alone, about its own middle');
 });
 
 test('the deck keeps none of the prototype’s own vehicles, and marks a lift free by what stands on it', () => {
   const deck = ship();
   const part = (name: string): Group => ({ ...deck.groups[0]!, name });
   const groups = ['Stores', 'Six-wheel rover', 'Freight tug', 'Transfer hoist', 'Free berth'].map(part);
-  const fitted = emptied(
-    fitOut(
-      { ...deck, groups },
-      deckFittings.filter(({ within }) => !within),
-    ),
-  );
+  const fitted = emptied(fitOut({ ...deck, groups }, deckFittings));
   assert.deepEqual(
     fitted.groups.map(({ name, slot, tier }) => [name, slot, tier]),
     [
       ['Stores', 'fixed', 0],
       ['Transfer hoist 1', 'bays', 1],
-      ['Transfer hoist 2', 'bays', 2],
       ['Free berth 0', 'port', 0],
       ['Free berth 0', 'starboard', 0],
     ],

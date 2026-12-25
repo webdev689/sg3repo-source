@@ -9,6 +9,7 @@ import { ACTOR_SHADOW } from '../../gpu/actorShadow.ts';
 import { MISSION_CONTACT, MISSION_SHADOW } from '../../gpu/missionShadow.ts';
 import { receiveLight } from './fieldShadows.ts';
 import { FRAME } from './frameUniform.ts';
+import { TURNED, WORKED } from './geometry.ts';
 import { LUNAR_SKY } from '../../gpu/celestial.ts';
 import { SURFACE } from '../../gpu/surface.ts';
 import { STRIKE_GROUND } from './strikeGround.ts';
@@ -142,6 +143,46 @@ fn landAt(world: vec3f, normal: vec3f, lit: vec3f, slope: f32, span: f32) -> vec
   }
   return col;
 }
+// A box as it was made: its edges are eased, and take the light as they turn to it or away, its larger faces are of
+// plates with a bolt at each corner, paint is chipped along the edges, and dirt lies along its foot. The coordinates
+// tell where on the face this is and how long each side is (box in geometry.ts). Each part fades before a pixel
+// outgrows it.
+fn workedAt(lit: vec3f, st: vec2f, upright: bool, up: f32, span: f32) -> vec3f {
+  let coded=(st-${WORKED.from}.)*.5; let sides=floor(coded);
+  // Round a drum there is no edge, only plate after plate.
+  let turned=st.x>${TURNED.upright - 1}.; let lying=st.x>${TURNED.lying - 1}.;
+  var size=exp2(sides/${WORKED.steps}.)*.01;
+  let part=saturate((coded-sides)*2.-.5);
+  var at=part*size;
+  if(turned){size.x=99.; at.x=(st.x-select(${TURNED.upright}.,${TURNED.lying}.,lying))*${TURNED.plate}; }
+  var gap=min(at,size-at); if(turned){gap.x=9.;}
+  let least=min(size.x,size.y); let soft=.5*span;
+  var col=lit;
+  let wide=clamp(least*.1,.006,.045);
+  let edge=(1.-smoothstep(vec2f(wide-soft),vec2f(wide+soft),gap))*(1.-smoothstep(wide*1.2,wide*3.,span));
+  // The upper edge of a side faces the sky, and the lower one the ground. A top's edges all fall away from it.
+  let turn=select(vec2f(-.02),vec2f(.07,select(-.2,.3,part.y>.5)),upright);
+  col*=1.+max(edge.x,edge.y)*select(turn.x,turn.y,edge.y>edge.x);
+  if(least>.62 && max(size.x,size.y)>1.7){
+    var count=max(vec2f(1.),floor(size/1.7+.5)); var plate=size/count;
+    if(turned){count.x=99.; plate.x=${TURNED.plate};}
+    let cell=min(floor(at/plate),count-1.); let on=at-cell*plate; let rim=min(on,plate-on);
+    let inner=select(vec2f(0.),vec2f(1.),count>vec2f(1.))*step(plate*.5,gap);
+    let seam=(1.-smoothstep(vec2f(.008),vec2f(.016+soft),rim))*inner*(1.-smoothstep(.02,.07,span));
+    let bolt=(1.-smoothstep(.013,.019+soft,length(rim-.075)))*(1.-smoothstep(.007,.02,span));
+    col*=1.+.09*(hash(cell+sides*.37)-.5)*(1.-smoothstep(.3,1.2,span));
+    col*=(1.-.3*max(seam.x,seam.y))*(1.+.2*bolt);
+  }
+  let close=1.-smoothstep(.012,.05,span);
+  if(close>0.){
+    let grain=cloud(at*8.+sides*1.7)*.62+cloud(at*21.+sides)*.38;
+    let worn=smoothstep(.66,.74,grain+.3*exp(-min(gap.x,gap.y)/(wide*1.4))-.07)*close;
+    col=mix(col,vec3f(dot(col,vec3f(.34)))*1.2+.03,.42*worn);
+  }
+  if(upright && !lying && size.y>.35){col*=1.-.2*exp(-at.y*2.6)*(1.-smoothstep(.4,1.5,span));}
+  else if(!upright && up<0.){col*=.9;}
+  return col;
+}
 ${shadows ? STRIKE_GROUND : ''}${worn ? WORN_WGSL : ''}
 fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
 
@@ -200,7 +241,8 @@ const WHOLE: u32 = 15u;
  let glass=field && uv.x>.5 && uv.x<1.5; let shining=field && uv.x>1.5 && uv.x<2.5;
  // Still water and lava lie at no height. Red tells how near the shore is: 1 at its edge, 0 where no ground shows.
  let still=field && abs(world.y)<.0001;
- let ground=field && uv.x>2.5 && uv.x<3.5 && !still; let crystal=field && uv.x>3.5;
+ let ground=field && uv.x>2.5 && uv.x<3.5 && !still; let crystal=field && uv.x>3.5 && uv.x<4.5;
+ let stony=field && uv.x>4.5 && uv.x<5.5; let worked=field && uv.x>${WORKED.from}.;
  if(field){
    let across=cross(dpdx(world),dpdy(world));
    normal=across/max(.0000000001,length(across));
@@ -306,7 +348,14 @@ const WHOLE: u32 = 15u;
      if(gritty>0.){grit=mix(.5,mix(cloud(world.xz*1.7),cloud(vec2f(along*1.9,world.y*.42)),upright),gritty);}
      let stain=mix(cloud(world.xz*.23),cloud(vec2f(along*.29,world.y*.11)),upright)*.63+grit*.37;
      col*=select(.84+.34*stain,.92+.17*stain,ground);
-     if(ground){col=landAt(world,normal,col,uv.y,span);}
+     // Rain, snow and soot lie by how level the land is, which open ground tells across its triangles' seams.
+     let level=select(faceUp,min(1.,.917/(1.+min(0.,uv.y)))-.26*max(0.,uv.y),ground);
+     // A loose rock is of the cliffs' own beds, as thin as it is small, and what settles on its top is soil.
+     if(ground || stony){
+       let bare=select(uv.y,mix(1.,.24,smoothstep(.8,.97,faceUp)),stony); let small=select(1.,3.1,stony);
+       col=landAt(world*small,normal,col,bare,span*small);
+     }
+     else if(worked){col=workedAt(col,uv,faceUp<.5,toEye.y,span);}
      // What stands by lava is lit by it from below. What stands by water is wet to the reach of the surf.
      if(!still && world.y<11.){
        if(frame.water.r>.75){
@@ -372,7 +421,7 @@ const WHOLE: u32 = 15u;
        let driftSnow=stormAt(world.xz+frame.wave.xy*204.);
        let deposit=.55*front+.45*driftSnow;
        let patches=cloud(world.xz*.047+vec2f(5.,9.))*.48+stain*.52;
-       let snow=smoothstep(.58,.91,faceUp)*smoothstep(.71,1.32,patches+.76*deposit+min(.19,world.y*.0019));
+       let snow=smoothstep(.58,.91,level)*smoothstep(.71,1.32,patches+.76*deposit+min(.19,world.y*.0019));
        col=mix(col,vec3f(.79,.86,.91)*(.93+.18*grit-.17*shade),.78*snow);
      }else if(frame.climate==1. && front>.11){
        // Plot a narrow channel along an irregular contour in the horizontal plane.
@@ -381,13 +430,13 @@ const WHOLE: u32 = 15u;
        let channels=cloud(world.xz*.19);
        let runoffLine=1.-smoothstep(.015,.058,abs(channels-.49));
        let bead=.56+.44*sin(world.y*4.2+skyTime*5.8+channels*2.);
-       let slope=smoothstep(.04,.35,faceUp)*(1.-smoothstep(.88,.992,faceUp));
+       let slope=smoothstep(.04,.35,level)*(1.-smoothstep(.88,.992,level));
        let trickle=runoffLine*bead*slope*(1.-smoothstep(.18,.72,span));
-       let puddle=smoothstep(.959,.997,faceUp)*smoothstep(.54,.71,stain);
+       let puddle=smoothstep(.959,.997,level)*smoothstep(.54,.71,stain);
        let glint=1.-abs(normalize(eye-world).y);
        col=mix(col*(1.-.23*wet),haze,(.27*trickle+.48*puddle*glint)*wet);
      }else if(frame.climate==4.){
-       let soot=smoothstep(.5,.82,stain)*smoothstep(.42,.94,faceUp);
+       let soot=smoothstep(.5,.82,stain)*smoothstep(.42,.94,level);
        col=mix(col,vec3f(.31,.304,.291),soot*front*.58);
      }
    }

@@ -1,6 +1,6 @@
 //! Commands and menu confirmations are accepted only from the scene that owns them.
 use crate::parts::Action;
-use crate::profile::{MAX_LIVERY, MAX_ORIGIN, MAX_PATH, Profile, valid_alias};
+use crate::profile::{MAX_INTERIOR, MAX_LIVERY, MAX_ORIGIN, MAX_PATH, Profile, valid_alias};
 use crate::tables::{Gun, LOOK_OPTIONS, Step};
 use crate::{Act, Run};
 use alloc::borrow::ToOwned;
@@ -44,18 +44,22 @@ impl Run {
             && !self.dead
     }
 
-    /// The vessel's registry: its commissioning, or, in orbit, a new name or paint for the vessel in service.
-    fn commission(&mut self, name: &str, livery: u32) {
+    /// The vessel's registry: its commissioning, or, in orbit, a new name, paint or `interior` for the vessel in
+    /// service. One that says nothing of its inside leaves it as it is.
+    fn commission(&mut self, name: &str, livery: u32, interior: Option<u32>) {
         let serving = self.serving();
         if !(serving || self.step == Step::Commission) || livery > MAX_LIVERY || !crate::profile::valid_vessel(name) {
             return;
         }
         let Some(intro) = &mut self.profile.intro else { return };
-        if serving && intro.vessel == name && intro.livery == livery {
+        let interior = interior.unwrap_or(intro.interior);
+        if interior > MAX_INTERIOR
+            || serving && intro.vessel == name && (intro.livery, intro.interior) == (livery, interior)
+        {
             return;
         }
         name.clone_into(&mut intro.vessel);
-        intro.livery = livery;
+        (intro.livery, intro.interior) = (livery, interior);
         if serving {
             self.save();
         } else {
@@ -117,7 +121,7 @@ impl Run {
                 self.checkpoint(Step::Survey);
                 self.enter(Step::Survey);
             }
-            Act::Commission { name, livery } => self.commission(name.trim(), *livery),
+            Act::Commission { name, livery, interior } => self.commission(name.trim(), *livery, *interior),
             Act::Warp { world } if self.serving() && self.profile.planet != *world => {
                 (*world).clone_into(&mut self.profile.planet);
                 self.save();

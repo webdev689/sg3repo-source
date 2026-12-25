@@ -117,6 +117,8 @@ export const operationsStyle = `
 #pause #registry .choice>:is(.l,.r):before{width:.55em;height:.55em;border-width:0 0 .16em .16em}
 #pause #registry .chips{grid-area:2/1/3/5;gap:.3em;margin:0 0 .7em}
 #pause #registry .at-livery .chips{grid-template-columns:repeat(6,1fr)}
+#pause #registry .at-interior .chips{grid-template-columns:repeat(8,1fr)}
+#pause #registry .set+.set{margin-top:0}
 #pause #registry .chips button{min-height:2.9em;background:none;border:0;box-shadow:none}
 #pause #registry .chips i{width:calc(100% - .5em);height:2.2em}
 @media(max-width:1000px),(max-height:560px){
@@ -168,6 +170,7 @@ export const operationsStyle = `
  #pause.opScreen #opGear .opIcon{display:block}
 }
 @media(pointer:coarse){
+ #pause #registry .at-interior .chips{grid-template-columns:repeat(4,1fr)}
  #pause.opScreen header{height:auto;min-height:calc(44px + .7em)}
  #pause.opScreen .pTab{min-height:44px}
  #pause :is(#opLeave,.opRow,.opBring,.opBuy button,.opBuy>div,#registry #suggest,#registry input){min-height:44px}

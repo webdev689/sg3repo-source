@@ -5,7 +5,8 @@ import { cl, mix, sm, flora, species, tau } from '../field/kit.ts';
 import { rock, crystal } from '../field/terrain.ts';
 import type { FieldG, G, Point, Soil } from '../render/g.ts';
 import { sunward } from '../render/fieldShadows.ts';
-import { lattice } from './siteKit.ts';
+import { hewn } from './rocks.ts';
+import { lattice, stony } from './siteKit.ts';
 import { hash } from './facades.ts';
 import { gridOf, random, step, type XZ } from './land.ts';
 import { gapTo } from './regions.ts';
@@ -151,6 +152,8 @@ function cropped(farm: XZ & { angle: number; seed: number }, x: number, z: numbe
 }
 
 /** One corner of open ground, lit by the slope of the land round it, so no triangle shows an edge of its own. */
+/** Ground this much longer than it is level still shows no rock. */
+export const gentle = 1.09;
 /** Ground of `colour` on this slope, lit, with how bare it is and how squarely it faces the sun. */
 export function soil(colour: number, dx: number, dz: number, shade = 1): Soil {
   const l = Math.hypot(dx, 1, dz),
@@ -160,7 +163,8 @@ export function soil(colour: number, dx: number, dz: number, shade = 1): Soil {
     const c = ((colour >> n) & 255) / 255;
     return c * (k + (1 - k) * Math.max(0, c - 0.45));
   };
-  return { light: [lit(16), lit(8), lit(0)], slope: sm((l - 1.09) * 2.6), sun: sunward(nx, ny, nz) };
+  const slope = l < gentle ? l / gentle - 1 : sm((l - gentle) * 2.6);
+  return { light: [lit(16), lit(8), lit(0)], slope, sun: sunward(nx, ny, nz) };
 }
 
 type Albedo = Pick<ReturnType<typeof paintField>, 'albedo'>;
@@ -225,6 +229,11 @@ export function groundTile(
     },
   };
   const spiked = lattice(rooted);
+  const loose: typeof rooted = {
+    ...rooted,
+    quad: (a, b, c, d, col) => rooted.quad(a, b, c, d, stony(col)),
+    tri: (a, b, c, col) => rooted.tri(a, b, c, stony(col)),
+  };
   // Bake contact shade into the corners, instead of laying a nearly coplanar triangle under a trunk. The tile's rim
   // stays clear, because the next tile lights the same corners and knows nothing of this one's trees.
   const shade = new Float32Array((size + 1) ** 2);
@@ -315,14 +324,12 @@ export function groundTile(
             z + Math.sin(angle) * w * 0.78 * m,
           ];
         };
-        for (let j = 0; j < 6; j++) {
-          const l = pt(j, 0.83, h * 0.68),
-            o = pt(j + 1, 0.83, h * 0.68);
-          g.quad(sunk(pt(j, 1, -w * 0.84)), l, o, sunk(pt(j + 1, 1, -w * 0.84)), tone(color, top, r() * 0.22));
-          g.quad(l, pt(j, 0.61, h), pt(j + 1, 0.61, h), o, tone(color, top, 0.35 + r() * 0.2));
-          g.tri(pt(j, 0.61, h), pt(j + 1, 0.61, h), [x + h * tilt, y + h * 1.05, z], top);
-        }
-      } else rock(rooted as G, x, y - w * 0.21, z, w, w * (0.48 + r() * 0.8), w * 0.86, true);
+        const ring = (m: number, up: number) => Array.from({ length: 6 }, (_, j) => pt(j, m, up));
+        const shades = ring(0, 0).map(() => [r() * 0.22, 0.35 + r() * 0.2]);
+        const layers = [ring(1, -w * 0.84).map(sunk), ring(0.83, h * 0.68), ring(0.61, h)];
+        const ink = (layer: number, side: number, shade: number) => tone(color, top, shades[side]![layer - 1]!, shade);
+        hewn(g, layers, ink, top, a * 301 + b * 73 + k, distant);
+      } else rock(loose as G, x, y - w * 0.21, z, w, w * (0.48 + r() * 0.8), w * 0.86, true);
       continue;
     }
     if (

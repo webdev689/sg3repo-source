@@ -13,8 +13,8 @@ export const modules = [
     opens: 'vehicles and equipment',
     adds: [
       'A cargo bay under the hull, and a hoist over the port lift.',
-      'A second cargo bay toward the bow, and a hoist over the starboard lift.',
-      'A third cargo bay toward the drives, and more stores in the hangar.',
+      'A launch bay with drop pods toward the bow, and a loading arm over the starboard lift.',
+      'A freight rack and its crane toward the drives, and stores racks in the hangar.',
     ],
   },
   {
@@ -23,15 +23,19 @@ export const modules = [
     opens: 'supply drops',
     adds: [
       'A larger twin drive, and a second drive coupling in Operations.',
-      'An engine on each side of the main drive.',
-      'Two more engines above the main drive.',
+      'A long engine on a pylon each side of the main drive.',
+      'A ring of coils around the drive coupling.',
     ],
   },
   {
     id: 'bridge',
     name: 'Bridge',
     opens: 'airstrikes and heavy orbital support',
-    adds: ['A raised command tower.', 'A second tower toward the bow.', 'A second deck on the command tower.'],
+    adds: [
+      'A raised command tower.',
+      'A sensor dish and panel arrays toward the bow.',
+      'A flag deck on the command tower.',
+    ],
   },
 ] as const;
 
