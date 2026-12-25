@@ -1,4 +1,4 @@
-//! Every piece of ordnance a commander can bring down to a mission's own ground, beside the four the opening issues:
+//! Every piece of ordnance a commander can bring down to a mission's own ground, beside the four the opening has:
 //! how far it is thrown, how often it can be called, and what is on its way or at work. Each piece's own rules are in
 //! a file of its own under `ordnance/`; the weapons brought down share `heavy.rs`. The figures are Helldivers 2's,
 //! as the owner's decisions record them.
@@ -18,9 +18,9 @@ pub(crate) mod sky;
 use crate::json::Writer;
 use crate::maths::Random;
 use crate::parts::Ordnance as Wrist;
-use crate::refit::ORDNANCE;
+use crate::refit::{BOMBS, BOMBS_REARM, ORDNANCE, Refit};
 use crate::run::Run;
-use crate::support::{BOOST, GATLING};
+use crate::support::{BOOST, GATLING, SUPPLY};
 use crate::vehicle::Vehicle;
 use crate::vehicle::arms::Round;
 use alloc::vec::Vec;
@@ -41,15 +41,16 @@ pub const MEERKAT_AUTOCANNON: u32 = 15;
 pub const MEERKAT_CANNON: u32 = 16;
 pub const MEERKAT_LAUNCHER: u32 = 17;
 pub const PIECES: usize = ORDNANCE.len();
-/// What a commander brings before they choose: what the vessel is issued.
-pub const ISSUED: [u32; 4] = [1, 2, 3, 4];
+/// What a commander brings before they choose: what the vessel is issued. The strike is the Fletcher's, as the
+/// Kinetic strike is the intro's alone.
+pub const ISSUED: [u32; 4] = [GATLING, SUPPLY, ARTILLERY, BOOST];
 
 /// The seconds from the throw to the beacon's lock, when a strike's own clock is already running.
 pub(crate) const LOCK: f64 = 1.39;
 /// How long a strike is told of once it is over: what it killed and hurt.
 const TOLD: f64 = 3.;
 const MINUTE: f64 = 60.;
-/// The Fletcher away to rearm, which fills every strike it flies.
+/// The Fletcher away to rearm, which fills every strike it flies. The bombs' own rank may have it back sooner.
 pub const REARM: f64 = 2.5 * MINUTE;
 
 /// How often a piece can be called.
@@ -63,7 +64,7 @@ pub enum Limit {
     Passes(u32, f64),
 }
 
-/// The limit of a piece, by its number. The supplies and the Kinetic strike keep the opening's own.
+/// The limit of a piece at its first rank, by its number. The supplies keep the opening's own.
 #[must_use]
 pub const fn limit(piece: u32) -> Limit {
     match piece {
@@ -99,6 +100,8 @@ pub struct Calls {
     used: [u32; PIECES],
     /// When the Fletcher is back.
     armed: f64,
+    /// The bombs it carries for the Artillery Strike, and the seconds it is away for more.
+    bombs: (u32, f64),
 }
 
 impl Default for Calls {
@@ -109,21 +112,25 @@ impl Default for Calls {
             ready: [0.; PIECES],
             used: [0; PIECES],
             armed: 0.,
+            bombs: (BOMBS[0], BOMBS_REARM[0]),
         }
     }
 }
 
 impl Calls {
-    pub(crate) fn bringing(brought: [u32; 4]) -> Self {
-        Self { brought, ..Self::default() }
+    pub(crate) fn bringing(brought: [u32; 4], refit: &Refit) -> Self {
+        let rank = refit.ranks[ARTILLERY as usize - 1] as usize - 1;
+        Self { brought, bombs: (BOMBS[rank], BOMBS_REARM[rank]), ..Self::default() }
     }
 
-    fn left(&self, piece: u32) -> Option<u32> {
+    pub(crate) fn left(&self, piece: u32) -> Option<u32> {
         let used = self.used[piece as usize - 1];
-        match limit(piece) {
-            Limit::Uses(most, _) | Limit::Passes(most, _) => Some((most + self.worlds.strikes()).saturating_sub(used)),
-            Limit::Wait(_) => None,
-        }
+        let most = match limit(piece) {
+            Limit::Passes(..) if piece == ARTILLERY => self.bombs.0,
+            Limit::Uses(most, _) | Limit::Passes(most, _) => most,
+            Limit::Wait(_) => return None,
+        };
+        Some((most + self.worlds.strikes()).saturating_sub(used))
     }
 
     /// The seconds until a piece may be called, however many are left.
@@ -146,9 +153,10 @@ impl Calls {
         }
     }
 
-    /// Sends the jet away: both its strikes come back full.
+    /// Sends the jet away: both its strikes come back full, once the slower of those it was brought for is loaded.
     fn rearm(&mut self, now: f64) {
-        self.armed = now + REARM * self.worlds.wait();
+        let away = if self.brought.contains(&STRAFE) { REARM } else { self.bombs.1 };
+        self.armed = now + away * self.worlds.wait();
         for piece in [ARTILLERY, STRAFE] {
             self.used[piece as usize - 1] = 0;
             self.ready[piece as usize - 1] = 0.;

@@ -10,7 +10,7 @@ use crate::ordnance::heavy::{Landed, waits};
 use crate::ordnance::motors::motor;
 use crate::ordnance::{BEAM, Calls, reach, strikes};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
-use crate::refit::{STRIKE_WAIT, STRIKES, SUPPLY_WAIT};
+use crate::refit::SUPPLY_WAIT;
 use crate::run::Run;
 use crate::squad::Cause;
 use crate::tables::{Kind, RELEASE, STORES};
@@ -23,6 +23,9 @@ pub const BOOST: u32 = 4;
 /// The optional service link in the west breaker bay, mirrored in the wrist chart.
 pub const RELAY: [f64; 2] = [-8.5, 196.];
 pub const STRIKE_RADIUS: f64 = 8.;
+/// The Kinetic strikes the intro has outside, and the seconds between two.
+const STRIKES: u32 = 2;
+const STRIKE_WAIT: f64 = 20.;
 /// What one takes of a vehicle's hull at the middle of its blast.
 const HULL: f64 = 340.;
 /// How far into the throw the hand holds the beacon up to aim.
@@ -56,13 +59,11 @@ pub struct Support {
     expires: [f64; 4],
 }
 
-impl Support {
-    /// The support a mission starts with, its strike at `rank`.
-    pub(crate) fn at(rank: u32) -> Self {
-        let strikes = STRIKES[rank as usize - 1];
+impl Default for Support {
+    fn default() -> Self {
         Self {
             selected: 0,
-            strikes,
+            strikes: STRIKES,
             flight: None,
             impact: None,
             supplies: None,
@@ -71,12 +72,6 @@ impl Support {
             selected_at: 0.,
             expires: [0.; 4],
         }
-    }
-}
-
-impl Default for Support {
-    fn default() -> Self {
-        Self::at(1)
     }
 }
 
@@ -115,7 +110,7 @@ impl Run {
         self.worlds.wait()
             * match slot {
                 SUPPLY => SUPPLY_WAIT[self.rank_of(slot) as usize - 1],
-                STRIKE => STRIKE_WAIT[self.rank_of(slot) as usize - 1],
+                STRIKE => STRIKE_WAIT,
                 _ => 0.,
             }
     }

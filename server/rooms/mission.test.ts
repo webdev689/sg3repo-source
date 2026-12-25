@@ -365,11 +365,11 @@ test('each commander goes down with the four pieces their file brings, and a ves
   pass(0.5);
   const brought = (page: CompanyPage) => page.state().brought.map(({ id }) => id);
   assert.deepEqual(brought(ada), ['beam', 'supply', 'barrage', 'boost']);
-  assert.deepEqual(brought(ben), ['gatling', 'supply', 'strike', 'boost']);
+  assert.deepEqual(brought(ben), ['gatling', 'supply', 'artillery', 'boost']);
 });
 
 test('a strike one commander calls is seen at work by the others, as another’s', async () => {
-  const { arrives, pass } = pads({}, { ada: bringing(FILES.ada, 'beam', 'supply', 'strike', 'boost') });
+  const { arrives, pass } = pads({}, { ada: bringing(FILES.ada, 'beam', 'supply', 'artillery', 'boost') });
   const ada = await arrives('ada', { flight: HOLD, ready: true });
   const ben = await arrives('ben', { ready: true });
   pass(3.2);

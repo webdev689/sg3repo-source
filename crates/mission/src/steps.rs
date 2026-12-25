@@ -154,11 +154,11 @@ impl Run {
         self.firearm = crate::armory::Firearm::default();
         self.gun = None;
         self.ordnance = Ordnance::Locked;
-        self.support = crate::support::Support::at(self.rank_of(crate::support::STRIKE));
+        self.support = crate::support::Support::default();
         self.works = crate::ordnance::Works::default();
         self.brunt = crate::ordnance::body::Brunt::default();
         if let Some(intro) = &self.profile.intro {
-            self.support.calls = crate::ordnance::Calls::bringing(intro.brought);
+            self.support.calls = crate::ordnance::Calls::bringing(intro.brought, &intro.refit);
         }
         self.thrown = None;
         self.host.clear();

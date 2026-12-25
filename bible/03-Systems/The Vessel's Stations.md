@@ -130,18 +130,22 @@ the commander's currencies stay along the top.
 ### Ordnance
 
 - Every piece is listed by kind, those still in development too, which cannot be bought.
-- Rank 1 of the Gatling, the Boost pack, Field supplies and the Kinetic strike is issued to every commander. A piece
-  that is not costs 8 Alloy to unlock; ranks 2, 3 and 4 cost 2, 4 and 6.
+- Rank 1 of the Gatling, the Boost pack, Field supplies and the Artillery Strike is issued to every commander. A piece
+  that is not costs 8 Alloy to unlock; ranks 2, 3 and 4 cost 2, 4 and 6. The Kinetic strike is the intro's alone
+  ([[The Intro's Own Orbitals Stay in the Intro]]).
 - `intro.ordnance` in the file keeps only the ranks bought. A mission reads them as it starts.
 - **Four pieces go on a mission.** The four places under a piece's facts say which; pressing one puts the piece there.
-  The orbitals keep their order ([[Ordnance]]).
+  The orbitals keep their order ([[Ordnance]]). A piece just unlocked takes the place of what was issued from the same
+  module, and the screen says which; with none of those left, it asks for a place.
 
-| Rank | Field supplies | Kinetic strike |
+| Rank | Field supplies | Artillery Strike |
 |---|---|---|
-| 1 | 18 s wait | 20 s wait, 2 calls |
-| 2 | 15 s wait | 16 s wait, 2 calls |
-| 3 | 12 s wait | 16 s wait, 3 calls |
-| 4 | 9 s wait | 12 s wait, 3 calls |
+| 1 | 18 s wait | 1 pass, then 2 min 30 s to rearm |
+| 2 | 15 s wait | 1 pass, then 2 min to rearm |
+| 3 | 12 s wait | 2 passes, then 2 min to rearm |
+| 4 | 9 s wait | 2 passes, then 1 min 30 s to rearm |
+
+With the Strafing Run brought too, the jet is away as long as that takes, 2 min 30 s.
 
 - **To add a piece of ordnance**: give it a row in `ORDNANCE` (`refit.rs`) with its module, whether it is issued and
   its highest rank, and the same ranks in `platform/ordnance.ts`. The list, the prices, the purchase and the file take

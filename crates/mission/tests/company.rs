@@ -219,8 +219,8 @@ fn each_calls_down_what_their_own_vessel_was_bought() {
         ..file("Kestrel", Some(Gun::Crimson))
     }
     .json();
-    let commander = |strike: u32| {
-        let refit = format!(r#""modules":48,"ordnance":{{"strike":{strike}}}"#);
+    let commander = |bombs: u32| {
+        let refit = format!(r#""modules":48,"ordnance":{{"artillery":{bombs}}}"#);
         let intro = format!(r#"{{"seed":7,"vessel":"Night Heron","livery":3,"rack":0,{refit},"commander":true}}"#);
         let saved = format!(r#"{{"intro":{intro},{}"#, saved.strip_prefix('{').expect("an object"));
         let options = r#"{"assist":false,"story":false,"steady":false}"#;
@@ -229,7 +229,14 @@ fn each_calls_down_what_their_own_vessel_was_bought() {
     let words = format!(r#"{{"commanders":[{},{}],"mates":[]}}"#, commander(1), commander(4));
     let manifest = Manifest::read(words.as_bytes()).expect("two commanders");
     let mut run = Run::company(land, operation, &manifest, SEED).expect("a Company");
-    assert_eq!([0, 1].map(|seat| run.seen_by(seat, |run| run.support.strikes)), [2, 3]);
+    let left = |state: Value| {
+        let Some(Value::Array(pieces)) = state.get("brought").cloned() else { panic!("nothing is brought") };
+        let ids: Vec<_> = pieces.iter().filter_map(|piece| piece.get("id").and_then(Value::text)).collect();
+        assert_eq!(ids, ["gatling", "supply", "artillery", "boost"], "the intro's own strike stays in the intro");
+        number(&pieces[2], "left")
+    };
+    let mut seen = |seat| parse(&run.seen_by(seat, |run| run.state_json())).expect("JSON");
+    assert_eq!([left(seen(0)), left(seen(1))], [1., 2.]);
 }
 
 #[test]
