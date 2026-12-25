@@ -155,6 +155,9 @@ const changeWords = (change: Change) => {
 };
 
 async function onReaction(context: BotContext, data: EventData, config: Settings, added: boolean) {
+  // most reactions in a server are no menu's, and one with buttons or a list never answers any
+  const menus = menusOf(config).filter((menu) => menu.style === 'reactions');
+  if (!menus.length) return;
   const guildId = String(data.guild_id);
   const post = await context.database
     .prepare('SELECT name FROM rolemenu_posts WHERE message_id = ? AND guild_id = ?')
@@ -163,7 +166,7 @@ async function onReaction(context: BotContext, data: EventData, config: Settings
   if (!post) return;
   const userId = String(data.user_id);
   if (userId === (await botUserId(context.rest, String(context.vars.DISCORD_BOT_TOKEN ?? '')))) return;
-  const menu = menusOf(config).find((candidate) => candidate.name === post.name);
+  const menu = menus.find((candidate) => candidate.name === post.name);
   const option = menu?.options.find((candidate) => candidate.role && sameEmoji(recordOf(data.emoji), candidate.emoji));
   if (!menu || !option) return;
   const member = await context.rest.get(`/guilds/${guildId}/members/${userId}`);

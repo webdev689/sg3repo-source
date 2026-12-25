@@ -95,6 +95,23 @@ test('role menus: publishing posts, then edits; a reactions menu reacts and answ
   assert.equal(gone?.data?.content, 'This menu is no longer offered.');
 });
 
+test('role menus: only a reactions menu answers reactions, and with none no reaction asks the database anything', async () => {
+  const bot = await standCommunity({ rolemenus: { menus: [MENU] } }, [roleMenusModule]);
+  const config = await bot.settingsOf('rolemenus');
+  await roleMenusModule.actions?.publish?.(bot.context, GUILD, { name: 'colours' }, actorOf(), config);
+  bot.world.members.set(TARGET, { roles: [ROLE_B] });
+  const messageId = bot.posts(TEXT_CHANNEL)[0]?.id;
+  const react = (type: string, emoji: object) =>
+    bot.send(type, { guild_id: GUILD, message_id: messageId, user_id: TARGET, emoji });
+  let asked = 0;
+  const prepare = bot.database.prepare.bind(bot.database);
+  bot.database.prepare = (sql) => (asked++, prepare(sql));
+  await react('MESSAGE_REACTION_ADD', { name: '🔴' });
+  await react('MESSAGE_REACTION_REMOVE', { name: 'blue', id: '900000000000000099' });
+  assert.deepEqual(bot.world.members.get(TARGET)?.roles, [ROLE_B], 'the buttons alone change its roles');
+  assert.equal(asked, 0);
+});
+
 test('role menus: a reaction from a member Discord cannot read changes no role', async () => {
   const menus = [{ ...MENU, style: 'reactions', mode: 'unique' }];
   const bot = await standCommunity({ rolemenus: { menus } }, [roleMenusModule]);
