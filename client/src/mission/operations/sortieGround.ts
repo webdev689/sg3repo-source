@@ -35,6 +35,8 @@ export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGr
     else out.whole(2).point(job).point(job.to);
   out.whole(caches.length);
   for (const cache of caches) out.point(cache);
+  // Nothing lies here to find until what a mission pays is kept.
+  out.whole(0);
   const round = Array.from({ length: sides }, (_, n) => {
     const turn = (n * 2 * Math.PI) / sides,
       way = { x: Math.sin(turn), z: -Math.cos(turn) };

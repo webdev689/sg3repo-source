@@ -159,7 +159,7 @@ impl Page {
         self.clock == 0 || !self.coming.is_empty() || self.own.len() >= AHEAD_MOST
     }
 
-    /// Takes the room's ticks, one after another: whether there were any.
+    /// Takes the room's ticks, one after another: whether the copy may now be wrong.
     fn follow(&mut self) -> bool {
         let count = self.coming.len().min(CAUGHT_UP);
         if count == 0 {
@@ -168,7 +168,10 @@ impl Page {
         for heard in &mut self.heard {
             heard.met = false;
         }
+        // A mission of one is stepped with its own turns as they were made, which is what the copy did.
+        let mut sure = self.seats == 1 && !self.stale;
         for (frame, print) in self.coming.drain(..count) {
+            sure &= self.own.front().is_some_and(|own| frame[self.seat].as_ref() == Some(own));
             self.clock += 1;
             step(&mut self.room, &frame);
             self.parted |= print.is_some_and(|print| print != self.room.fingerprint());
@@ -188,7 +191,7 @@ impl Page {
         let clock = self.clock;
         self.heard.retain(|heard| heard.tick + ALIKE >= clock);
         self.stale = false;
-        true
+        !sure
     }
 
     /// The copy made anew from the room's run with the page's turns it has not taken, and everyone eased from where

@@ -94,7 +94,8 @@ function ordersOf({ landing, core, exit, gates }: HoldPlan, seed: number, level:
   out.whole(form, seed | 0, arrivals[level]!, level);
   out.point(landing).turn(landing.turn).point(core).point(exit).whole(gates.length);
   for (const gate of gates) out.point(gate).turn(gate.turn).whole(Number(gate.inner));
-  return out.done();
+  // Nothing lies here to find until what a mission pays is kept.
+  return out.whole(0).done();
 }
 
 /** The hold that `seed` makes on a planet at a difficulty, 0 to 4. The same three always make the same one. */
