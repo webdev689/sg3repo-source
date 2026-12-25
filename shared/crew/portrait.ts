@@ -1,6 +1,6 @@
 // Sol Court v2 stores a city sprite seed. Use its actual atlas index for both
 // the original field body and the HUD animated service portrait.
-import type { Config } from './look.ts';
+import { attireFrom, type Config, type Look, style } from './look.ts';
 
 const faces = [9, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 34, 35];
 const uniforms = [4, 36, 40, 44];
@@ -45,4 +45,10 @@ export function starfarerLook(seed: number, faction: string): Config {
     color,
     headset: head ? headset : 0,
   };
+}
+
+/** A Starfarer as they go on a mission: their own head and skin, in their faction's attire. */
+export function fieldLook(seed: number, faction: string): Look {
+  const look = starfarerLook(seed, faction);
+  return style({ ...look, outfit: attireFrom + factions.findIndex((name) => name === faction) });
 }

@@ -28,6 +28,11 @@ export const options: Readonly<Record<Field, readonly string[]>> = {
   face: ['Angular', 'Fine', 'Broad', 'Round'],
 };
 
+/** Past the outfits a commander can wear, each faction's own attire, in the order of its Starfarers' portraits
+ *  (`portrait.ts`): what its soldiers go on a mission in. Nobody buys or picks one. */
+export const attireFrom = options.outfit.length;
+const ATTIRES = 4;
+
 /** A new recruit's look. */
 export const defaults: Readonly<Record<Field, number>> = {
   face: 0,
@@ -85,7 +90,8 @@ export function style(v:Config):Look{
  const o={...defaults,officer:v?.officer===true}
  for(const k of Object.keys(options) as Field[]){
   const a=k==='outfit'&&v?.outfit===3?2:v?.[k]
-  if(typeof a==='number'&&Number.isInteger(a)&&a>=0&&a<options[k].length)o[k]=a
+  const most=options[k].length+(k==='outfit'?ATTIRES:0)
+  if(typeof a==='number'&&Number.isInteger(a)&&a>=0&&a<most)o[k]=a
  }
  return o
 };

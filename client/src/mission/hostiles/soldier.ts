@@ -8,9 +8,9 @@ import { barrelPoint, facing, lightYaw } from '../field/fronts.ts';
 import { lerpPoint } from '../field/kit.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
-import { lying, rising } from '../scene/level.ts';
+import { footed, rising } from '../scene/level.ts';
 import { ahead, aimLine, along, delta, type AimInk } from '../scene/ribbon.ts';
-import { clamp, cos, ease, enemySize, hypot, max, pi, sin } from '../scene/shared.ts';
+import { clamp, cos, ease, enemySize, hypot, pi, sin } from '../scene/shared.ts';
 import type { Cut } from '../scene/trauma.ts';
 import { scarred } from './blood.ts';
 import { Cels } from './cels.ts';
@@ -140,7 +140,7 @@ function body(
   g.contact(x, ground, z, foot, 0.3, 1, [ink, width / 2, pivot], rise);
   const near = sites?.length && hypot(x - g.cam.x, z - g.cam.z) < 20;
   const picture = near ? scarred(g, ink, sites, t, height * unit, (height - pivot) / height, cell) : ink;
-  g.sprite(picture, x, y - (height - pivot) * unit, z, width * unit, height * unit, max(y + 0.044, lying(x, z)));
+  g.sprite(picture, x, y - (height - pivot) * unit, z, width * unit, height * unit, footed(x, z, y + 0.044));
   return cell;
 }
 

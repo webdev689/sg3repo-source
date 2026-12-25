@@ -70,6 +70,8 @@ test("a look and a take are laid over the kit's own soldier, and wait for their 
 
 test('a full set of cells paints over the one shown longest ago, and tells the GPU', () => {
   globalThis.OffscreenCanvas = class {
+    readonly width = 4;
+    readonly height = 4;
     readonly getContext = () => ({
       createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }),
       putImageData() {},

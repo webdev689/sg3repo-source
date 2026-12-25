@@ -93,7 +93,9 @@ world sprites, surface detail and overlays.
 - **People and enemies cast real shadows.** Each frame draws whoever is near into one 1,024 square depth map from the
   light's side, in the pose they hold, and the world's surfaces read it: Raum's low sun outdoors, a steady lamp from
   above in the wreck, the city's sun in Sol Court (`gpu/actorShadow.ts`). A face the light never reaches takes none.
-  Under each boot lies a soft contact shadow, shaped by the soles that bear weight (`G.cast` and `G.contact`). The
+  Under each boot lies a soft contact shadow, shaped by the soles that bear weight (`G.cast` and `G.contact`).
+  Somebody lying down has both too: Hale in the wreck, and a squadmate who is down (`layDown` in
+  `crew/rescueCarry.ts`), as the fallen of the enemy do (`hostiles/aftermath.ts`). The
   bridge's crew throw theirs from its ceiling light, on the 2D layer (`crew/meet.ts`). Operations' own sun map holds its
   ground and buildings, so there a body has the contact shadow alone ([[Operations]]).
 - **One frame at a time.** A frame is drawn only once the GPU has done the frame before it ([[The Game Thread]]).

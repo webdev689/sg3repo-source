@@ -1,6 +1,6 @@
 // Commander v5's character renderer. Preserve art-space units, bone projection, pixel-depth ownership
 // and palette math so each native frame can be checked against its original 96×80 cell.
-import { militia } from './militia.ts';
+import { garmentOf } from './attire.ts';
 import { nativeHead, pivot, type Clip, type Limb, type Pose, type Rig, type Uniform, type Vec } from './native.ts';
 type Paint = (u: number, k: number, edge: number, along: number, x: number, y: number) => number;
 const { sin, cos, hypot, round, abs, floor, max, min, sqrt, PI } = Math;
@@ -13,7 +13,7 @@ const rgb = (h: string) => {
 };
 const palette = (...sw: string[]) => sw.map(rgb),
   colors = (h: string) => palette(...h.split(' '));
-const pick = (a: number[], n: number) => a[clamp(round(n), 0, a.length - 1)]!;
+const pick = (a: readonly number[], n: number) => a[clamp(round(n), 0, a.length - 1)]!;
 const brass = colors('352317 634323 96612C B99459 D1A564 E7C280 FFF0B9');
 const wool = colors('362f29 574B40 776352 A28B73 BCA78A D6C0A0 E8D4AD FFF4D2');
 const suede = colors('180f0f 291a17 39231b 4b2e21 60402e 744e37 926344 ac7753 c99268');
@@ -42,8 +42,10 @@ export interface Fitting {
 export function fabrics(data: Rig, outfit: number) {
   const graphite = palette(...data.ramps.graphiteCloth);
   const rubber = palette(...data.ramps.rubber);
-  const suit = outfit === 4 ? militia.canvas : [graphite, suede, wool][outfit]!;
-  const trousers = outfit === 4 ? militia.ash : outfit === 2 ? dark : outfit === 0 ? graphite : pantsBrown;
+  const worn = garmentOf(outfit);
+  if (worn) return { graphite, rubber, suit: worn.suit, trousers: worn.legs, shoe: worn.boots ?? rubber };
+  const suit = [graphite, suede, wool][outfit]!;
+  const trousers = outfit === 2 ? dark : outfit === 0 ? graphite : pantsBrown;
   return { graphite, rubber, suit, trousers, shoe: outfit === 1 ? suede : rubber };
 }
 
@@ -53,7 +55,7 @@ export function character(data:Rig,opt:Uniform) {
  const {bones,ramps,timing,boots,crew}=data
  const {graphite,rubber,suit,trousers:plainTrouser,shoe}=fabrics(data,opt.outfit)
  const leather=palette(...ramps.leather)
- const o=opt.outfit,A=o===0,B=o===1,I=o===2,M=o===4,skin=data.skin[opt.tone]!.map(row=>pack(...row))
+ const o=opt.outfit,A=o===0,B=o===1,I=o===2,M=garmentOf(o),skin=data.skin[opt.tone]!.map(row=>pack(...row))
  const heads = new Map<number, Uint32Array>()
  return function draw(id:Clip='idle',f=0,d=0,custom?:Pose,voice?:boolean,fit?:Fitting){
  if(!Number.isInteger(d)||d<0||d>7||!Number.isInteger(f)||f<0||f>=timing[id].frames) throw RangeError('Unknown Commander pose')
@@ -130,7 +132,7 @@ export function character(data:Rig,opt:Uniform) {
        }
        if(A&&front>.88&&j>2&&j<10)a-=.73
      }
-     if(M)return light(militia.trousers(side,j,u,out,front,low,a),shade)
+     if(M)return light(M.trousers(side,j,u,out,front,low,a),shade)
      return light(pick(plainTrouser,a),shade)
    }
    bone(root,knee,B?4.1:3.82,B?3.68:3.29,(u,k,t)=>pant(u,k,t),1,-.1,.88,.63)
@@ -290,7 +292,7 @@ export function character(data:Rig,opt:Uniform) {
        if(h>=42&&a===0)col=cloth(-1.62)
      }
      if(M){
-       col=militia.jacket(a,h,front,tone,shade)
+       col=M.jacket(a,h,front,tone,shade)
      }else if(A){
        // Fleet dress tunic, stand collar, turned lapel, paired buttons,
        // enamel ribbon bar and a folded split skirt below the belt.
@@ -460,7 +462,7 @@ export function character(data:Rig,opt:Uniform) {
      if(j===2&&u<-.17)a+=.57
      if(j===3&&u>.34)a-=.78
      if(j===8)a-=1.06
-     if(M)return light(militia.sleeve(side,j,u,a),far?.77:1)
+     if(M)return light(M.sleeve(side,j,u,a,skin),far?.77:1)
      if(A&&k<.13)return pick(brass,a-.12)
      if(I&&k<.14)return pick(trim,a-.73)
      // Wrap the outer-sleeve appliqué around either shoulder. The front
@@ -490,7 +492,7 @@ export function character(data:Rig,opt:Uniform) {
    const fore:Paint=(u,k,t)=>{
      const j=round(10*k)
      const a=4.48-5.31*t-u*1.23+near*.39+(j===3&&u>-.4?.91:0)-(j===1&&u<.34?1.22:0)-(j===4&&u<.05?.96:0)
-     if(M)return militia.forearm(side,j,u,a)
+     if(M)return M.forearm(side,j,u,a,skin)
      if(k>.965)return pick(A?dark:B?pantsBrown:wool,a-2.95)
      if(B&&k>.79)return pick(pantsBrown,a-(j===8?.81:2.18))
      if(A&&j>=6)return j===6||j===9?pick(brass,a+.73):pick(graphite,a-2.05)

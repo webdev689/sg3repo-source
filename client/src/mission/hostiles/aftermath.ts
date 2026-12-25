@@ -3,7 +3,7 @@
 import type { Army } from '../../rules/enemies.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
-import { lying, rising } from '../scene/level.ts';
+import { laid, rising } from '../scene/level.ts';
 import { bloodCel } from './blood.ts';
 import { interrupt } from './aftermathFinish.ts';
 import { dressed } from './aftermathLook.ts';
@@ -64,6 +64,16 @@ function cell(g: G, shown: NonNullable<FallSet['shown']>, e: Host, dir: number, 
   const worn = shown.ranks ? `${look}/${take}` : '';
   const army = armyOf(e);
   const data = dressed(shown.pack, shown.ranks, look, TAKES[army], take);
+  const sprays = blood && p.elapsed >= 0 && p.elapsed < 16;
+  const spray = (ctx: OffscreenCanvasRenderingContext2D) => {
+    const side = e.finishSide === 1 ? 0 : 1;
+    const site = { head: 0, arm: 3 + 2 * side, leg: 7 + 2 * side, gut: 2, chest: 1, blast: 1 }[e.finishZone!];
+    const target = data.anchors(p)[site]!;
+    const drops = bloodCel('spray', (e.finishZone === 'blast' ? 6 : 4) + side, p.elapsed, 96);
+    ctx.setTransform(e.mirror ? -1 : 1, 0, 0, 1, e.mirror ? 257 : 0, 0);
+    ctx.drawImage(drops, Math.round(target.x) - 128, Math.round(target.y) - 50);
+    ctx.resetTransform();
+  };
   return cels.get(
     g,
     [army, p.index, !!e.mirror, shown.blood, worn, cut].join(','),
@@ -74,16 +84,7 @@ function cell(g: G, shown: NonNullable<FallSet['shown']>, e: Host, dir: number, 
       if (e.mirror) turn(rgba);
       return e.mirror ? -drift : drift;
     },
-    (ctx) => {
-      if (!blood || p.elapsed < 0 || p.elapsed >= 16) return;
-      const side = e.finishSide === 1 ? 0 : 1;
-      const site = { head: 0, arm: 3 + 2 * side, leg: 7 + 2 * side, gut: 2, chest: 1, blast: 1 }[e.finishZone!];
-      const target = data.anchors(p)[site]!;
-      const spray = bloodCel('spray', (e.finishZone === 'blast' ? 6 : 4) + side, p.elapsed, 96);
-      ctx.setTransform(e.mirror ? -1 : 1, 0, 0, 1, e.mirror ? 257 : 0, 0);
-      ctx.drawImage(spray, Math.round(target.x) - 128, Math.round(target.y) - 50);
-      ctx.resetTransform();
-    },
+    sprays ? spray : undefined,
   );
 }
 
@@ -99,7 +100,7 @@ export function drawAftermath(g: G, e: Host, y: number, dir: number, blood: bool
   const bottom = y + 0.018 - 32 * scale;
   g.contact(cx, 0.018, cz, w, w * 0.68, 0.68, undefined, rising(cx, cz, w));
   g.cast(ink, e.x, bottom, e.z, 256 * scale, 128 * scale, 'fall');
-  g.sprite(ink, e.x, bottom, e.z, 256 * scale, 128 * scale, lying(e.x, e.z));
+  g.sprite(ink, e.x, bottom, e.z, 256 * scale, 128 * scale, laid(e.x, e.z));
 }
 
 /** Each drop continues from its world-space release point even if the shooter turns. The

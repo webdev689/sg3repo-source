@@ -256,6 +256,6 @@ approaching porter, and follow the north span all the way to both ends of the ra
 sides as well as ahead to catch breaks between the near waterfront and the distant city.
 
 Try interacting at Arrivals, the north lookout and both market pads. No local travel prompt should appear,
-and clicks, taps and interaction keys should leave the commander in place. Check that the photo hint at
-Arrivals and the conversations at the counters still work. Hold N from a district to return to the vessel.
+and clicks, taps and interaction keys should leave the commander in place. Check that the
+conversations at the counters still work. Hold N from a district to return to the vessel.
 Keep holding through arrival, then release and hold again. Only the fresh hold should return you to Sol Court.

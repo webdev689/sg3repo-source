@@ -27,6 +27,7 @@ globalThis.OffscreenCanvas = class {
 
 const { FieldWear } = await import('../operations/fieldDamage.ts');
 const { drawConquest } = await import('./conquestWorld.ts');
+const { drawDestruction } = await import('./destruction.ts');
 const { drawHold } = await import('./holdWorld.ts');
 const { drawSortie } = await import('./sortieWorld.ts');
 const { paintWorld } = await import('./world.ts');
@@ -80,6 +81,39 @@ test('of a horde, only the bodies in view are posed', () => {
   frame(g, { host: [husk(1, 0, -12), husk(2, 0, 30), husk(3, -40, -5), husk(4, 2, 1)] });
   paintWorld(g.cam);
   assert.deepEqual(posed, [1, 4], 'the one ahead, and the one at the shoulder whose arm may show');
+});
+
+test('a soldier or his body is painted only where he, or his shadow, can be in view', () => {
+  const { g } = pen();
+  const body = (x: number, z: number) => ({ id: 1, kind: 'soldier', x, z, hp: 0, age: 1, t: 1, appearance: 1 });
+  const look = (x: number, z: number) => () => (frame(g, { host: [body(x, z)] }), paintWorld(g.cam));
+  // With no falls loaded, painting one says so.
+  assert.throws(look(0, -20), /still loading/);
+  assert.throws(look(0, 8), /still loading/, 'his shadow falls ahead');
+  for (const [x, z] of [
+    [0, 12],
+    [-60, -10],
+    [60, -10],
+  ] as const)
+    assert.doesNotThrow(look(x, z), `${x}, ${z}`);
+});
+
+test('the yard’s panels are built once, and a hit builds only those beside it again', () => {
+  const { g, drawn } = pen();
+  const panel = (x: number, z: number, hp = 4) => ({ x, z, side: false, high: 1.5, hp, scar: 1, dx: 0, dz: 0, at: 0 });
+  const cover = [panel(0, -95), panel(9, -94), panel(0, -120), panel(4, -200)];
+  const look = (panels: object[]) => {
+    frame(g, { step: 'siege', cover: panels });
+    Object.assign(g.cam, { z: -101 });
+    drawDestruction(true, 5);
+    return drawn();
+  };
+  const all = look(cover);
+  assert.ok(all > 60);
+  assert.equal(look(cover), 0);
+  const hit = look([panel(0, -95, 3), ...cover.slice(1)]);
+  assert.ok(hit > 0 && hit > all / 2 && hit < all, 'the two that stand side by side');
+  Object.assign(g.cam, { z: 0 });
 });
 
 test('what stands still on a mission is built once, and again only when it changes', () => {

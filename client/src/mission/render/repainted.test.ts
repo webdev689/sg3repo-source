@@ -1,36 +1,50 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CAM, made, picture } from './rendererForTests.ts';
-import { repainted } from './repainted.ts';
+import { fill, repainted } from './repainted.ts';
 
+let readBack = 0;
 class Canvas {
   readonly width: number;
   readonly height: number;
+  private readonly context = {
+    createImageData: (width: number, height: number) => ({
+      width,
+      height,
+      data: new Uint8ClampedArray(4 * width * height),
+    }),
+    putImageData: () => undefined,
+    getImageData: (_x: number, _y: number, w: number, h: number) => {
+      readBack++;
+      return { data: new Uint8ClampedArray(w * h * 4).fill(255) };
+    },
+  };
   constructor(width: number, height: number) {
     [this.width, this.height] = [width, height];
   }
-  readonly getContext = () => ({
-    getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-  });
+  readonly getContext = () => this.context;
 }
 globalThis.OffscreenCanvas = Canvas as unknown as typeof OffscreenCanvas;
 
+const crowdOf = (g: Awaited<ReturnType<typeof made>>['g'], crowd: readonly OffscreenCanvas[]) => () => {
+  g.begin(CAM, true);
+  for (const [i, each] of crowd.entries()) g.sprite(each, i, 0, -20, 1, 1);
+  g.end();
+};
+
 test('a crowd whose every pose changed is sent from memory, with no pass of the GPU for any of them', async () => {
   const { g, uploads, sent, copies, submitted } = await made();
-  const crowd = Array.from({ length: 70 }, () => repainted(4, 2));
-  const paint = () => {
-    g.begin(CAM, true);
-    for (const [i, each] of crowd.entries()) g.sprite(each, i, 0, -20, 1, 1);
-    g.end();
-  };
+  const crowd = Array.from({ length: 70 }, () => repainted(32, 16));
+  const paint = crowdOf(g, crowd);
   paint();
+  // Its smallest copy still shows a body: the two under it would be two more things sent for each.
   assert.equal(sent.length, 70 * 3);
   assert.deepEqual(
     sent.slice(0, 3).map(([, level, size]) => [level, size]),
     [
-      [0, [4, 2]],
-      [1, [2, 1]],
-      [2, [1, 1]],
+      [0, [32, 16]],
+      [1, [16, 8]],
+      [2, [8, 4]],
     ],
   );
   paint();
@@ -45,4 +59,39 @@ test('a crowd whose every pose changed is sent from memory, with no pass of the 
   g.sprite(picture('drawn once'), 0, 0, -20, 1, 1);
   g.end();
   assert.deepEqual([uploads.length, copies.length], [1, 2]);
+});
+
+test('a pose filled from pixels is never read back, and only what it or the last one paints is sent', async () => {
+  const { g, sent } = await made();
+  const body = repainted(32, 16);
+  const paint = crowdOf(g, [body]);
+  const dot = (x: number, y: number) => fill(body, (pixels) => void (pixels[y * 32 + x] = 0xff00ff00));
+  const sizes = () => sent.splice(0).map(([, , size]) => size);
+  readBack = 0;
+  dot(1, 1);
+  paint();
+  assert.deepEqual(sizes(), [
+    [4, 4],
+    [2, 2],
+    [1, 1],
+  ]);
+  // The next one lies further along: the texture is cleared where the last was.
+  dot(9, 1);
+  g.dirty(body);
+  paint();
+  assert.deepEqual(sizes()[0], [12, 4]);
+  dot(9, 1);
+  g.dirty(body);
+  paint();
+  assert.deepEqual(sizes()[0], [4, 4]);
+  assert.equal(readBack, 0);
+  // What is drawn over the pixels is only on the canvas, so that is read.
+  fill(
+    body,
+    () => undefined,
+    () => undefined,
+  );
+  g.dirty(body);
+  paint();
+  assert.deepEqual([sizes()[0], readBack], [[32, 16], 1]);
 });

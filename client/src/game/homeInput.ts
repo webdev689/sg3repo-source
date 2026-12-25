@@ -32,7 +32,6 @@ export interface HomeFrame {
   readonly registry?: Registry;
   /** The worker owns speech. Standalone film previews can run without a score. */
   readonly speech?: Pick<CourtSpeech, 'follow' | 'stop'>;
-  readonly photoClick?: () => void;
   /** Plays one of the court's own sounds: a step, or a ward entered. */
   readonly hear?: (voice: 'court.step' | 'court.ward') => void;
   readonly safe?: readonly number[];
@@ -177,7 +176,7 @@ export class HomeInput {
     const dt = Math.max(0, Math.min(0.1, visit.dt));
     let moving = time >= HOME_TIMING.control;
     // The directory takes one whole frame of input, even on dismissal. A tap must
-    // never open a shop, send the photograph or finish a hold through the sheet.
+    // never open a shop or finish a hold through the sheet.
     if (moving && visit.pause && commands) {
       const guide = this.directory.read(events, pad, this.buttons, view, this.locked, commands.directory);
       if (guide.used) {

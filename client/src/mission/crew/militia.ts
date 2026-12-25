@@ -1,11 +1,12 @@
 // Local garment coordinates keep each patch, fold and stain on its panel as the eight views turn.
 // The canvas, faded webbing and repaired liner carry no insignia, rank marks or polished trim.
-const palette = (row: string) =>
+export const palette = (row: string) =>
   row.split(' ').map((ink) => {
     const value = parseInt(ink, 16);
     return (0xff000000 | ((value & 255) << 16) | (value & 65280) | (value >> 16)) >>> 0;
   });
-const colour = (ramp: number[], tone: number) => ramp[Math.max(0, Math.min(ramp.length - 1, Math.round(tone)))]!;
+export const colour = (ramp: readonly number[], tone: number) =>
+  ramp[Math.max(0, Math.min(ramp.length - 1, Math.round(tone)))]!;
 const web = palette('121616 25251f 3f392c 67563f 8d7351 b09870 cfba92 e6cfa3');
 const shell = palette('0a0f12 171c1e 252d2d 394140 505c57 6a7164 949585');
 const canvas = palette('121615 232820 34392e 464c39 5c6047 727354 898568 a09b7b c3b596');

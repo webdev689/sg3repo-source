@@ -183,8 +183,12 @@ impl Sortie {
         let landing = [from.metres()?, from.metres()?, from.turn()?];
         let exit = [from.metres()?, from.metres()?];
         let mut stand = |[x, z]: [f64; 2], [wide, high]: [f64; 2], kind: Solid| {
-            let (y, solid) = (land.height(x, z) + high * 0.5, land.field.count());
-            (land.open(x, z) && land.field.register([x, y, z], [wide, high, wide], 0., kind)).then_some(solid)
+            // What is built stands level on a footing. What grew there follows the ground.
+            let level = land.height(x, z);
+            let [low, top] = if kind == Solid::Shell { land.under(x, z, wide * 0.5) } else { [level; 2] };
+            let (tall, solid) = (top - low + high, land.field.count());
+            let stands = land.field.register([x, low + tall * 0.5, z], [wide, tall, wide], 0., kind);
+            (land.open(x, z) && stands).then_some(solid)
         };
         let mut camps = Vec::new();
         for _ in 0..from.count(0, 32)? {
