@@ -44,6 +44,43 @@ export interface VehicleState {
   };
   readonly struck: number | null;
   readonly wrecked: number | null;
+  /** What more there is of one that a commander called down, which is driven where its driver likes. */
+  readonly roam?: RoamState;
+}
+
+/** The gun of a vehicle called down: the Panther's, on its roof, or one of the Meerkat's three. */
+export type Arms = 'roof' | 'auto' | 'cannon' | 'launcher';
+/** A seat of one. The Meerkat has only its wheel, whose driver has its gun as well. */
+export type Chair = 'wheel' | 'gun' | 'left' | 'right';
+
+export interface RoamState {
+  readonly arms: Arms;
+  /** The commander who called it, by their seat in the Company. */
+  readonly by: number;
+  /** The seats somebody is in: 1 at the wheel, 2 at the gun, 4 behind on the left and 8 on the right. */
+  readonly crew: number;
+  /** How beaten its front, right, rear and left are, 0 to 1, and how dirty all of it is. */
+  readonly sides: readonly [front: number, right: number, rear: number, left: number];
+  readonly dirt: number;
+  /** How far through a repair it is, 0 to 1. */
+  readonly service: number;
+  /** The side last struck, and the seconds it still shows. */
+  readonly side: number;
+  readonly shows: number;
+  /** The share of its wheels on the ground. */
+  readonly contact: number;
+  /** How far each wheel is up into the hull from where it rests, metres: front to rear, left before right. */
+  readonly springs: readonly number[];
+  /** How the ground under it climbs, ahead and to its right. */
+  readonly grade: readonly [along: number, across: number];
+  readonly rough: number;
+  /** How fast its turret turns, radians a second. */
+  readonly traverse: number;
+  /** Its handbrake is on, or a belt is held. */
+  readonly hand: boolean;
+  readonly tumbles: boolean;
+  /** It has come to rest off its wheels. */
+  readonly tipped: boolean;
 }
 
 /** A soldier sent down to help. */
@@ -91,9 +128,9 @@ export interface RaiderState {
 
 /** What whoever mans a turret sees by (`vehicle/turret.rs`). */
 export interface SightsState {
-  /** The boom the camera hangs on: its length, how far beside and over the hull it starts, and how far under the look
-   *  it runs. */
-  readonly boom: readonly [arm: number, side: number, high: number, tip: number];
+  /** The boom the camera hangs on: its length, how far beside and over the hull it starts, how far under the look it
+   *  runs, and how far down it looks to keep the hull in the picture as it climbs over it. */
+  readonly boom: readonly [arm: number, side: number, high: number, tip: number, down?: number];
   /** How far down and up the gun looks. */
   readonly tilt: readonly [down: number, up: number];
   /** How far the camera has closed to the sights, 0 to 1. */
@@ -101,6 +138,41 @@ export interface SightsState {
   readonly target: Place;
   /** The one the crosshair is on. */
   readonly marked: number | null;
+  /** The rounds its gun has left, of how many it came with. The chase's own never runs out. */
+  readonly rounds?: readonly [left: number, all: number];
+}
+
+/** The player's seat in a vehicle that was called down. */
+interface SeatState {
+  readonly chair: Chair;
+  /** Seconds its driver has asked it to go and it has not. */
+  readonly stuck: number;
+}
+/** The seat of whoever has its gun, and where a round fired now would come down. */
+export type GunSeatState = SeatState & SightsState & { readonly falls?: Place };
+/** The seat of whoever only drives or rides, and how far round the vehicle their view is turned. */
+export type RideSeatState = SeatState & Pick<SightsState, 'tilt'> & { readonly orbit: number };
+
+export type RideState = { readonly id: number } & (SightsState | GunSeatState | RideSeatState);
+
+/** What Use does beside a called vehicle or in one, held for how long of how long. Beside one, whether its other seats
+ *  are free. */
+export type HatchState = Readonly<{ id: number; held: number; seconds: number }> &
+  ({ readonly does: 'out' } | ({ readonly does: Chair } & Readonly<Record<'gun' | 'left' | 'right', boolean>>));
+
+/** A round of a Meerkat's in the air. */
+export interface RoundState {
+  readonly id: number;
+  readonly arms: Arms;
+  readonly at: Place;
+  /** Metres a second. */
+  readonly speed: Place;
+  readonly born: number;
+}
+/** A vehicle on its way down to whoever called it, since when. */
+export interface DropState extends Pick<VehicleState, 'frame' | 'x' | 'y' | 'z' | 'yaw'> {
+  readonly arms: Arms;
+  readonly at: number;
 }
 
 /** A tank's shell in the air. */
@@ -155,4 +227,11 @@ export interface MotorState {
   readonly pursuit?: PursuitState;
   /** The player carries a Repair Tool. */
   readonly tool?: true;
+  /** The player's place in a vehicle: at the gun of one that keeps to a lane, or in any seat of one called down. */
+  readonly ride?: RideState;
+  /** The pads of whoever of the squad is in a vehicle that was called down. */
+  readonly seated?: readonly number[];
+  readonly hatch?: HatchState;
+  readonly falls?: readonly DropState[];
+  readonly rounds?: readonly RoundState[];
 }

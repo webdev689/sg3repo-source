@@ -64,6 +64,22 @@ impl Part {
     pub(crate) fn face(self) -> (Bounds, [f64; 2], [f64; 2]) {
         (Bounds { high: self.top(), ..self.bounds }, [self.centre[0], self.centre[2]], self.axis)
     }
+    /// The speed at which a vehicle breaks it, square on, and what that costs the vehicle, metres a second: a rail, or
+    /// a crate, a block or a wall by its size.
+    pub(crate) fn strength(self) -> [f64; 2] {
+        let Bounds { wx, wz, high, .. } = self.bounds;
+        match self.kind {
+            Kind::Shell | Kind::Gate => [f64::INFINITY, 0.],
+            Kind::Rail => [7.5, 2.65],
+            Kind::Bay if high < 1.4 && max(wx, wz) < 0.9 => [5.6, 1.7],
+            Kind::Bay if high < 2.4 => [8.5, 3.1],
+            Kind::Bay => [13.6, 5.3],
+        }
+    }
+    /// How many blows it has taken.
+    pub(crate) fn struck(self) -> f64 {
+        f64::from(SOUND.hp - self.state.hp)
+    }
     /// Whether a disc of radius `pad` about a point meets its footprint.
     pub(crate) fn over(self, x: f64, z: f64, pad: f64) -> bool {
         let [x, _, z] = self.local([x, 0., z]);
@@ -206,6 +222,25 @@ impl Field {
             .flatten()
             .map(|&id| self.parts[usize::from(id)])
             .filter(move |part| part.state.hp > 0 && part.over(x, z, reach))
+    }
+    /// The parts that stand within `reach` of a point, each once, with its number.
+    pub(crate) fn near(&self, x: f64, z: f64, reach: f64) -> Vec<(usize, Part)> {
+        let columns = square(x - reach)..=square(x + reach);
+        let rows = square(z - reach)..=square(z + reach);
+        let at = columns.flat_map(|column| rows.clone().map(move |row| (column, row)));
+        let mut ids: Vec<u16> = at.filter_map(|at| self.squares.get(&at)).flatten().copied().collect();
+        ids.sort_unstable();
+        ids.dedup();
+        let part = |id: u16| (usize::from(id), self.parts[usize::from(id)]);
+        ids.into_iter().map(part).filter(|(_, part)| part.state.hp > 0 && part.over(x, z, reach)).collect()
+    }
+    /// A vehicle drives through a part it has the speed to break. That part goes, and what stands by it is shaken.
+    pub(crate) fn ram(&mut self, id: usize, hit: [f64; 3], dir: [f64; 2], at: f64) {
+        self.contact = Some((id, hit));
+        let source = [hit[0] - dir[0] * 0.025, hit[1], hit[2] - dir[1] * 0.025];
+        self.pressure(hit, source, SMASH_RADIUS, Some(id), at);
+        self.strike(id, 4, at, dir, hit[1]);
+        self.rest_rails(at);
     }
     /// The footprints of the parts broken since there were `count`, each by its centre and reach.
     pub(crate) fn broken_since(&self, count: usize) -> impl Iterator<Item = [f64; 3]> + '_ {

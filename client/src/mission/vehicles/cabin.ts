@@ -1,0 +1,195 @@
+// What shows through the windows of a Panther a commander called down, as its page has it: the cabin, the wheel its
+// driver turns, how fast it goes on the dash, a soldier in each seat somebody has and the belts of the others.
+import type { RoamState, VehicleState } from '../../rules/vehicles.ts';
+import { inflated, artBytes } from '../fetch.ts';
+import { rgba } from '../field/kit.ts';
+import {
+  type Axes,
+  bank,
+  compose,
+  decodeVehicle,
+  type Drawer,
+  move,
+  type PantherRig,
+  place,
+  tilt,
+} from '../field/pantherRig.ts';
+import type { G, Model, Point } from '../render/g.ts';
+import { WORN, wornAs } from '../render/wornShader.ts';
+import type { Inside } from './pantherMount.ts';
+
+const parts = ['cabin', 'glass', 'wheel', 'beltFL', 'beltFR', 'beltRL', 'beltRR', 'speed'] as const;
+export type CabinRig = Record<(typeof parts)[number], Model>;
+
+/** The seats by the bit of `RoamState.crew` each has: its belts, and the hips of whoever is in it. */
+const SEATS: readonly (readonly [belt: 'beltFL' | 'beltFR' | 'beltRL' | 'beltRR', hips: Point])[] = [
+  ['beltFL', [-0.505, 1.04, -0.34]],
+  ['beltFR', [0.505, 1.04, -0.34]],
+  ['beltRL', [-0.505, 1.04, 0.652]],
+  ['beltRR', [0.505, 1.04, 0.652]],
+];
+/** Where the driver's wheel turns, how far its column leans and how far round full lock is. */
+const COLUMN: Point = [-0.505, 1.395, -0.865];
+const [LEANS, LOCK] = [0.42, 1.08];
+/** A soldier's picture, pixels, and how many of them the driver and each other has for each of eight sides. */
+const [WIDE, HIGH, SIDES] = [56, 52, 8];
+export const PICTURES = [49, 24, 24, 24] as const;
+/** The speed's picture, and the fastest it shows, kilometres an hour. */
+const [DIAL_WIDE, DIAL_HIGH, FASTEST] = [176, 50, 120];
+
+/** Pictures packed as what changed from the one before, whole again: `runs` of them, each from a whole one. */
+export function whole(bytes: Uint8Array<ArrayBuffer>, size: number, runs: Iterable<number>): typeof bytes {
+  let at = 0;
+  for (const run of runs) {
+    for (let i = at + size; i < at + run * size; i++) bytes[i]! ^= bytes[i - size]!;
+    at += run * size;
+  }
+  if (at !== bytes.length) throw new Error('Incomplete Panther pictures');
+  return bytes;
+}
+
+/** Which picture a seat shows: the driver's hands follow the wheel, hard right to hard left, and the others breathe. */
+export function pictureOf(seat: number, side: number, steer: number, t: number): number {
+  const before = PICTURES.slice(0, seat).reduce((sum, count) => sum + count * SIDES, 0);
+  const now = seat ? (Math.floor(t * 10) + 7 * seat) % PICTURES[seat]! : Math.round(24 - 24 * steer);
+  return before + side * PICTURES[seat]! + now;
+}
+
+/** A flat picture's six corners, `x` across and `y` up. */
+function card(left: number, top: number, right: number, bottom: number): Float32Array {
+  const corner = (x: number, y: number) => [x ? right : left, y ? bottom : top, 0, 1, 1, 1, x, y];
+  return new Float32Array([corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 0), corner(1, 1), corner(0, 1)].flat());
+}
+/** Three centimetres to a pixel, from the hips. */
+const FIGURE = card(-0.8265, 0.9715, 0.7975, -0.5365);
+
+interface Loaded {
+  readonly rig: CabinRig;
+  readonly shell: Model;
+  readonly crew: Uint8Array<ArrayBuffer>;
+  readonly dial: Uint8Array<ArrayBuffer>;
+}
+let loaded: Loaded | undefined;
+let pending: Promise<void> | undefined;
+export const cabinReady = () => loaded !== undefined;
+
+export const decodeCabin = (data: ArrayBuffer, sheet: Model['texture']): CabinRig =>
+  decodeVehicle('Panther cabin', 0x50433133, parts, data, sheet);
+
+/** The hull without its glass, which is the end of it. */
+export const shellOf = ({ texture, vertices }: Model, { glass }: CabinRig): Model => ({
+  texture,
+  vertices: vertices.subarray(0, vertices.length - glass.vertices.length),
+});
+
+/** Loads it for the Panther `rig`. Until it is there the windows are dark. */
+export function loadCabin({ hull }: PantherRig): Promise<void> {
+  const gunzipped = async (name: 'mission/field/panther-crew' | 'mission/field/panther-speed') =>
+    new Uint8Array(await inflated(name, 'gzip'));
+  return (pending ??= Promise.all([
+    artBytes('mission/field/panther-cabin'),
+    gunzipped('mission/field/panther-crew'),
+    gunzipped('mission/field/panther-speed'),
+  ]).then(
+    ([mesh, crew, dial]) => {
+      const rig = decodeCabin(mesh, hull.texture);
+      const runs = PICTURES.flatMap((count) => Array.from({ length: SIDES }, () => count));
+      whole(crew, WIDE * HIGH * 4, runs);
+      // The pictures keep how near each pixel is where a picture keeps how solid it is.
+      for (let i = 3; i < crew.length; i += 4) if (crew[i]) crew[i] = 255;
+      whole(dial, DIAL_WIDE * DIAL_HIGH * 4, [FASTEST + 1]);
+      loaded = { rig, shell: shellOf(hull, rig), crew, dial };
+    },
+    (error: unknown) => {
+      // The next mission that needs it asks again.
+      pending = undefined;
+      throw error;
+    },
+  ));
+}
+
+function picture(from: Uint8Array<ArrayBuffer>, wide: number, high: number, index: number): ImageData {
+  const size = wide * high * 4;
+  return new ImageData(new Uint8ClampedArray(from.buffer, index * size, size), wide, high);
+}
+
+/** The dash at each speed it has shown. */
+const dials = new Map<number, Model>();
+function dialAt(kmh: number, { rig, dial }: Loaded): Model {
+  let made = dials.get(kmh);
+  if (!made) {
+    const texture = rgba(DIAL_WIDE, DIAL_HIGH);
+    texture.getContext('2d')!.putImageData(picture(dial, DIAL_WIDE, DIAL_HIGH, kmh), 0, 0);
+    made = { texture, vertices: dialled(rig.speed.vertices) };
+    dials.set(kmh, made);
+  }
+  return made;
+}
+/** The dash's display with its own picture in place of its corner of the paint sheet. */
+export function dialled(from: Float32Array): Float32Array {
+  const vertices = from.slice();
+  for (const axis of [6, 7]) {
+    const along = vertices.filter((_value, i) => i % 8 === axis);
+    const [low, high] = [Math.min(...along), Math.max(...along)];
+    for (let i = axis; i < vertices.length; i += 8) vertices[i] = (vertices[i]! - low) / (high - low);
+  }
+  return vertices;
+}
+
+/** Whoever is in a seat of a vehicle: one small picture, painted again as they move. */
+const figures = new Map<string, Model & { shows: number }>();
+function figure(g: G, car: number, seat: number, shows: number, { crew }: Loaded): Model {
+  const key = `${car}.${seat}`;
+  let made = figures.get(key);
+  if (!made) figures.set(key, (made = { texture: rgba(WIDE, HIGH), vertices: FIGURE, shows: -1 }));
+  if (made.shows !== shows) {
+    made.shows = shows;
+    made.texture.getContext('2d')!.putImageData(picture(crew, WIDE, HIGH, shows), 0, 0);
+    g.dirty(made.texture);
+  }
+  return made;
+}
+
+/** The side of a soldier the eye sees, of eight from their front round, and the axes of a picture turned to it. */
+export function turned(body: Axes, hips: Point, eye: Point): { side: number; axes: Axes } {
+  const to = eye.map((value, i) => value - hips[i]!);
+  const along = (axis: Point) => axis.reduce((sum, value, i) => sum + value * to[i]!, 0);
+  const angle = Math.atan2(along(body[0]), -along(body[2]));
+  const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+  return {
+    side: (Math.round((angle * 4) / Math.PI) + SIDES) % SIDES,
+    axes: [move(body, [-cos, 0, -sin]), body[1], move(body, [sin, 0, -cos])],
+  };
+}
+
+const CLEAN: Point = [1, 1, 1];
+
+/** What shows through the windows of `car` now, or nothing before it is loaded. */
+export function insideOf(g: G, car: VehicleState & { roam?: RoamState }, t: number): Inside | undefined {
+  const now = loaded;
+  const { roam } = car;
+  if (!now || !roam) return undefined;
+  const { rig, shell } = now;
+  const steer = Math.round(24 * Math.max(-1, Math.min(1, car.steer))) / 24;
+  const kmh = Math.min(FASTEST, Math.round(Math.abs(car.speed) * 3.6));
+  return {
+    shell,
+    fill(body, base) {
+      const pen: Drawer = g;
+      place(pen, rig.cabin, body, base, CLEAN);
+      place(pen, dialAt(kmh, now), body, base, CLEAN);
+      const turns = compose(tilt(LEANS), compose(bank(-LOCK * steer), tilt(-LEANS)));
+      place(pen, rig.wheel, compose(body, turns), move(body, COLUMN, base), CLEAN, COLUMN);
+      for (const [seat, [belt, at]] of SEATS.entries()) {
+        if (!(roam.crew & (1 << seat))) {
+          place(pen, rig[belt], body, base, CLEAN);
+          continue;
+        }
+        const hips = move(body, at, base);
+        const { side, axes } = turned(body, hips, [g.cam.x, g.cam.y, g.cam.z]);
+        pen.model(figure(g, car.id, seat, pictureOf(seat, side, steer, t), now), ...axes, hips, CLEAN);
+      }
+      place(pen, rig.glass, body, base, CLEAN, undefined, wornAs(roam, WORN.panther, WORN.glass));
+    },
+  };
+}

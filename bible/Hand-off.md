@@ -88,13 +88,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and paint the vessel, rank up its ordnance, and upgrade its bays, drives and bridge in three levels each, for Alloy
   ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]). It, the console, the market and the saves
   were audited on 24 December, and what was found is fixed.
-- **Six strikes, two weapons and the Ordnance Pack from the owner's private pages** ([[Ordnance]]): the Fletcher's
-  Artillery Strike and Strafing Run, the Tactical Beam, the Orbital and Walking Barrages, the Railcannon, the
-  Flamethrower and the Lobber, each unlocked in the Ordnance tab, where four pieces are picked for a mission. On a
-  mission each commander has their own four, and everyone sees, hears and is hurt by all of it
+- **All the ordnance from the owner's private pages** ([[Ordnance]]): the Fletcher's Artillery Strike and Strafing Run,
+  the Tactical Beam, the Orbital and Walking Barrages, the Railcannon, the Flamethrower, the Lobber, the Ordnance Pack,
+  and the Panther and the Meerkat's three types, each unlocked in the Ordnance tab, where four pieces are picked for a
+  mission. On a mission each commander has their own four, and everyone sees, hears and is hurt by all of it
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]]).
-- **The hangar shows the vehicles its commander owns**, in the vessel's paint, to visitors too
-  ([[The Hangar Holds the Vehicles a Commander Owns]]). No one can unlock one yet, so both lifts are empty.
+- **The vehicles are driven anywhere on a mission** ([[Called Vehicles]]), on Conquest's own: each comes down in its
+  drop frame, the Panther seats four, and their guns can run out ([[Vehicles Have Limited Ammo in the Field]]). The
+  hangar shows those its commander owns, in the vessel's paint, to visitors too
+  ([[The Hangar Holds the Vehicles a Commander Owns]]).
 - **Missions pay** ([[The Economy]], [[Missions Pay as Helldivers 2's Do]]): Credits by difficulty, and Alloy and
   Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
   accounts and tells them what it paid and what became of everyone. Sol Court sells what the pay is for: supplies bought
@@ -135,12 +137,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   for what is still to come: each new piece of ordnance takes a row in the rules and one on the screen
   ([[The Vessel's Stations]]), and a vehicle's row also puts it in the hangar.
 - **Sol Court's prices, set again from how long people take to win** once they have ([[The Economy]]).
-- **Ordnance, all of it into the game as its private pages have it**
-  ([[All the Ordnance Goes Into the Game as Its Pages Have It]], [[Each Ordnance Is Developed Before Any Is Integrated]]
-  lists what each kind has). The strikes, the weapons and the pack are in. Next, and last, are the Panther and the
-  Meerkat's three types, called down and driven
-  ([[What the Meerkat Still Needs Settled]], [[Vehicles Come Down From Orbit as the Meerkat Does]]). Each page is on
-  claude.ai with its source beside it.
+- **The ordnance, as the owner has it changed after playing**: what each piece left open is a table of Claude's calls
+  ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
+  [[What the Vehicles Still Need Settled]]), the vehicles' higher ranks among them.
 - **A trial rifle drawn in code, hand and gun**, is on a private page on claude.ai with its source, and not in the game
   ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner has set its grip
   and its colours, which are Dorset's from here on ([[How Dorset's Guns Are Shaded]]), has approved its aimed view and
@@ -200,10 +199,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
   and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its
   seven pieces of music and its films' sounds, which are measured and not yet heard by the owner.
+- The strikes, the Flamethrower, the Lobber, the Ordnance Pack and the vehicles in a person's hands: each was used in
+  the real mission by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's
+  size. Their sounds are measured and not yet heard in play, nor are the pad's and the phone's new buttons tried by
+  hand.
 - A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.
-- The strikes, the Flamethrower, the Lobber and the Ordnance Pack in a person's hands: each was used in the real mission
-  by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's size. Their
-  sounds are measured and not yet heard in play, nor are the pad's and the phone's new buttons tried by hand.
 - The planets' music, their air and a mission's own sounds ([[The Planets' Music and Air]]): measured, and played by the
   game in a local browser. The owner has not heard them.
 - Two people in Sol Court, aboard one vessel, in orbit or on a mission, from two homes: tried with real pages and
@@ -228,7 +228,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Weapon mastery claimed and a level title worn: in a local browser on a software GPU with local rooms and accounts,
   with pay a mission would bring written into the file by hand.
 - The Panther and each Meerkat in the hangar: drawn there by the game's own code on a software GPU, in eight liveries
-  and at each level of the bays, with vehicles no player can own yet. A visitor's view of them is tested offline.
+  and at each level of the bays. A visitor's view of them is tested offline.
 - The large screen by the hangar with a real pad, a real phone or a real graphics card: the mouse, the keys and
   a scripted pad were tried in a local browser on a software GPU, at nine sizes.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but

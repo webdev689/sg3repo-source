@@ -123,9 +123,9 @@ const behind = (x: number, z: number) => g.project(x, relief(x, z) + 1, z).depth
 export function drawSquad() {
   const { squad, t } = run;
   if (!squad) return;
-  // Whoever is at a vehicle's gun is inside it.
+  // Whoever is in a vehicle is inside it.
   const held = carries(run),
-    aboard = (run.conquest?.armour.crews ?? []).map(({ pad }) => pad),
+    aboard = [...(run.conquest?.armour.crews ?? []).map(({ pad }) => pad), ...(run.seated ?? [])],
     busy = new Set([...held.flatMap(({ by, slot }) => [by, slot]), ...aboard]);
   for (const carry of held) if (!behind(carry.carrier.x, carry.carrier.z)) pair(carry);
   const lain = [{ fall: squad.fall, p: run.p }, ...squad.mates];

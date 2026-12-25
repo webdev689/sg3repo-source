@@ -1,7 +1,7 @@
 // The readings of a player in a vehicle's turret, in the chase and on a battlefield alike: the crosshair and where the
 // barrel truly points, the hull and the heat, and who is about to fire.
 import { fullHealth } from '../../platform/fieldSoldier.ts';
-import type { PursuitState, VehicleState } from '../../rules/vehicles.ts';
+import type { Arms, PursuitState, VehicleState } from '../../rules/vehicles.ts';
 import type { Mount } from '../mount.ts';
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
 import { C } from '../arms/painter.ts';
@@ -114,8 +114,9 @@ export function crosshair(car: VehicleState, mount: Mount) {
   const x = 384 + edge.x,
     y = 216 + edge.y;
   const { turret } = car;
-  const hot = turret.locked;
-  const tone = hot ? red : mount.marked === null ? white : gold;
+  const hot = turret.locked,
+    spent = mount.rounds?.[0] === 0;
+  const tone = hot || spent ? red : mount.marked === null ? white : gold;
   const far = hypot(mount.target[0] - car.x, mount.target[2] - car.z);
   const lay = g.project(
     car.x + sin(turret.yaw) * cos(turret.pitch) * far,
@@ -174,8 +175,39 @@ export function crosshair(car: VehicleState, mount: Mount) {
     ctx.arc(0, 0, 31, to - (to - from) * clamp(turret.heat), to);
     ctx.stroke();
   }
-  if (hot) text('OVERHEATED', 0, 44, 9, '#ffb09a', 'center', 'Space');
+  if (hot || spent) text(spent ? 'NO AMMO' : 'OVERHEATED', 0, 44, 9, '#ffb09a', 'center', 'Space');
   ctx.restore();
+}
+
+const GUNS: Readonly<Record<Arms, string>> = {
+  roof: 'Twin guns',
+  auto: 'Autocannon',
+  cannon: 'Cannon',
+  launcher: 'Launcher',
+};
+/** Seconds between two rounds of the gun that is loaded by hand, as the rules have it. */
+export const LOADS = 2.1;
+
+/** A vehicle's gun, with its foot at `foot`: how hot it is, or how far its next shell is in, and its rounds left. */
+export function gunPanel({ turret, roam, frame }: VehicleState, { rounds }: Mount, foot: number) {
+  if (!rounds) return;
+  const { bevel, box, text: write } = fieldPen(ctx, ARMORY);
+  const { x, hub: wide } = fieldLayout(edge);
+  const arms = roam?.arms ?? (frame === 'meerkat' ? 'cannon' : 'roof');
+  const loads = arms === 'cannon',
+    share = loads ? 1 - clamp(turret.wait / LOADS) : clamp(turret.heat),
+    top = foot - 42;
+  const [left, all] = rounds;
+  bevel(x, top, wide, 42, 5, C.ink, '#101b29ef', true);
+  write(GUNS[arms], x + 9, top + 6);
+  const said = left ? (loads ? (share < 1 ? 'LOADING' : 'READY') : turret.locked ? 'COOLING' : 'HEAT') : 'EMPTY';
+  write(said, x + wide - 9, top + 6, turret.locked || !left ? C.warn : C.cloud, 1, 1);
+  for (let i = 0; i < 18; i++) {
+    const lit = left && i < 18 * share - 0.01;
+    box(x + 9 + i * 8, top + 17, 6, 6, !lit ? '#394649' : loads ? C.teal : i > 13 ? C.warn : C.gold);
+  }
+  write('AMMO', x + 9, top + 30, C.cloud);
+  write(`${left} / ${all}`, x + wide - 9, top + 30, left < all / 4 ? (left ? C.gold : C.warn) : C.hot, 1, 1);
 }
 
 /** The hull in place of the player's health while they are in it, and the gun's cool its second rail. */

@@ -9,7 +9,7 @@ import { offeredMount } from './intake.ts';
 import { missionOf } from './missionHud.ts';
 import { canCall, landedNear } from './supportCue.ts';
 import { replaySite } from '../records.ts';
-import { mountOf } from '../mount.ts';
+import { called, gunned, mountOf, type Seat, needs } from '../mount.ts';
 import { handsFull } from '../squad.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
@@ -24,11 +24,26 @@ import type { Run } from '../run.ts';
 /** A button: its label, centre, radius, and the key it presses. */
 export type Button = [string, number, number, number, string];
 
-/** Whether the player only shoots, from a vehicle somebody else drives. */
-export const drivenFor = (state: Parameters<typeof mountOf>[0]) => !!state.pursuit && !!mountOf(state);
 /** Whether the Ordnance Pack has a refill the weapon in hand can take. */
 export const canRefill = ({ gun, heavy, ammo, blade }: Pick<Run, 'gun' | 'heavy' | 'ammo' | 'blade'>) =>
   isHeavy(gun) && !blade?.drawn && !!heavy?.pack && ((heavy.spares ?? 0) < 2 || ammo[gun] === 0);
+/** Whether the player is in a vehicle somebody else drives. */
+export const drivenFor = (state: Parameters<typeof mountOf>[0]) => {
+  const mount = mountOf(state);
+  return !!mount && (called(mount) ? mount.chair !== 'wheel' : !!state.pursuit);
+};
+/** The buttons of whoever is in a called vehicle, by what their seat has. */
+function seatButtons(mount: Seat): Button[] {
+  const arr: Button[] = [['OUT', 624, 240, 24, 'e']];
+  if (gunned(mount)) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']);
+  if (mount.chair !== 'wheel') return arr;
+  const { mend, recover } = needs(run);
+  arr.push(['BRAKE', 609, 302, 25, 'brake'], ['SLIDE', 639, 357, 22, 'slide']);
+  if (!gunned(mount)) arr.push(['BACK', 689, 302, 25, 'back']);
+  if (recover) arr.push(['STUCK', 564, 240, 24, 'r']);
+  else if (mend) arr.push(['FIX', 564, 240, 24, 'mend']);
+  return arr;
+}
 
 /** The buttons of this moment. */
 export const touchButtons = (): Button[] => {
@@ -42,7 +57,9 @@ export const touchButtons = (): Button[] => {
     if (phase === 'revive' || rescueStop(phase, run.p)?.ready) arr.push(['USE', 624, 248, 26, 'e']);
     return arr;
   }
-  if (mountOf(run)) {
+  const mount = mountOf(run);
+  if (mount && called(mount)) return [...arr, ...seatButtons(mount)];
+  if (mount) {
     arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']);
     // Nobody gets out in the middle of a chase.
     if (!run.pursuit) arr.push(['OUT', 624, 248, 26, 'e']);
@@ -79,7 +96,13 @@ export const touchButtons = (): Button[] => {
   const stage = stageOf(run.step);
   const place = offeredMount(run.rack) || (stage.usePlace && !(stage.rescue && run.rack));
   const near = run.support?.crate?.near || landedNear(run);
-  if (readTag() || replaySite(run) || near || missionOf(run)?.use || run.squad?.aid || place)
+  const { hatch } = run;
+  if (hatch && hatch.does !== 'out') {
+    if (hatch.gun && hatch.does !== 'gun') arr.push(['GUN', 564, 189, 24, 'seatGun']);
+    const rear = hatch.left ? 'seatLeft' : hatch.right ? 'seatRight' : undefined;
+    if (rear && hatch.does === 'wheel') arr.push(['RIDE', 509, 189, 24, rear]);
+  }
+  if (hatch || readTag() || replaySite(run) || near || missionOf(run)?.use || run.squad?.aid || place)
     arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 240, 26, 'e']);
   return arr;
 };
@@ -101,7 +124,12 @@ export function touchHud() {
     const ready =
       (t === 'CAST' && run.ordnance === 'ready') ||
       (t === 'USE' &&
-        (!!phase || !!offeredMount(run.rack) || !!landedNear(run) || !!missionOf(run)?.use || !!run.squad?.aid)) ||
+        (!!phase ||
+          !!run.hatch ||
+          !!offeredMount(run.rack) ||
+          !!landedNear(run) ||
+          !!missionOf(run)?.use ||
+          !!run.squad?.aid)) ||
       (t === 'THROW' && run.rack?.broken === -1);
     ctx.fillStyle = t === 'BOOST' ? '#133858e8' : ready ? '#124347de' : 'rgba(7,17,26,.6)';
     ctx.strokeStyle = t === 'BOOST' ? boostTint : ready ? '#79f2d6' : '#c2d7cdad';

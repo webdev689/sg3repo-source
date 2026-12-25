@@ -161,6 +161,17 @@ test('the readout says what a strike is doing from the aim to what it did, in th
   assert.deepEqual(said('walking'), [...thrown, 'FIRING IN', ...salvos]);
 });
 
+test('a railcannon says that a roof saved the enemy it locked onto, and not that nobody was there', () => {
+  const over = { slot: PIECE.railcannon, x: 0, y: 0, z: 0, yaw: 0, seed: 1 };
+  const said = (rest: object) => {
+    const work = { ...over, ...rest, age: 0 };
+    return strikeResult([{ ...work, age: settled(work) }])?.said;
+  };
+  assert.equal(said({}), 'Nothing in its reach');
+  assert.equal(said({ target: 7 }), 'Missed its target');
+  assert.equal(said({ target: 7, killed: 2 }), '2 KILLED');
+});
+
 test('the way out of a strike leads away from it, and only while there is harm to come', () => {
   const work = { slot: PIECE.artillery, age: 2, x: 0, y: 0, z: -10, yaw: 0, seed: 1 };
   assert.deepEqual(wayOut(work, { x: 0, z: -4 }), [0, 1]);

@@ -11,7 +11,18 @@ use crate::worlds::Worlds;
 use crate::{Input, Options};
 use alloc::vec;
 
-const NONE: Held = Held { x: 0., z: 0., turn: 0., tilt: 0., sprint: false, aim: false, fire: false, interact: false };
+const NONE: Held = Held {
+    x: 0.,
+    z: 0.,
+    turn: 0.,
+    tilt: 0.,
+    sprint: false,
+    aim: false,
+    fire: false,
+    interact: false,
+    brake: false,
+    mend: false,
+};
 const USE: Held = Held { interact: true, ..NONE };
 /// A corner of the ground with no post and nobody near it.
 const CORNER: [f64; 2] = [-300., -300.];

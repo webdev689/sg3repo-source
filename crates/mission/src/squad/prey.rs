@@ -1,6 +1,7 @@
 //! Whom of the squad an enemy goes for.
 
 use super::{Mate, apart};
+use crate::foes::navigation::Field;
 use crate::parts::{Enemy, Status};
 use crate::run::Run;
 use crate::tables::Kind;
@@ -13,6 +14,22 @@ impl Run {
     pub(crate) fn prey_at(&self, foe: &Enemy) -> [f64; 2] {
         let mate = self.squad.as_ref().and_then(|squad| squad.mate(foe.prey));
         mate.map_or([self.player.x, self.player.z], Mate::at)
+    }
+
+    /// Moves an enemy with whoever it is after in the player's place. A creature goes for the hull around somebody in
+    /// a vehicle; a soldier shoots at them where they sit.
+    pub(crate) fn go_for(&mut self, index: usize, foe: &mut Enemy, dt: f64, field: &mut Option<Field>) {
+        self.stand_in(foe.prey);
+        let seat = [self.player.x, self.player.z, self.player.motion.height];
+        let hull = if foe.kind == Kind::Soldier { None } else { self.at_hull(foe.x, foe.z) };
+        if let Some([x, y, z]) = hull {
+            (self.player.x, self.player.z, self.player.motion.height) = (x, z, y);
+        }
+        self.move_enemy(index, foe, dt, field);
+        if hull.is_some() {
+            [self.player.x, self.player.z, self.player.motion.height] = seat;
+        }
+        self.stand_back();
     }
 
     /// Which soldier an enemy goes for: the one it was after, unless another is a good deal nearer. It never turns in

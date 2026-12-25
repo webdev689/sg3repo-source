@@ -45,9 +45,12 @@ export function orbitalTabSize(touch: boolean) {
 
 export function orbitalLayout(e: Edges, touch: boolean, slots: readonly number[] = []) {
   const right = 755 + e.r - (touch ? 46 : 0);
+  // Every row is as wide as the longest name needs with its uses or its wait after it.
+  const row = Math.max(160, ...slots.map((slot) => 83 + 6 * (pieceOf(slot)?.name.length ?? 0)));
   return {
     right,
-    left: right - 160,
+    left: right - row,
+    row,
     top: 12 + e.t,
     ...orbitalTabSize(touch),
     // The weapon needs its full 28 rows. The input target follows the visible plate.
@@ -147,7 +150,7 @@ export function drawOrbitals(
   if (!slots.length) return;
   const touch = mode === 'touch',
     pad = mode === 'pad';
-  const { right, left, top, width, height, stride } = orbitalLayout(e, touch, slots);
+  const { right, left, row, top, width, height, stride } = orbitalLayout(e, touch, slots);
   const p = painter(
     {
       rect(x, y, w, h, c) {
@@ -178,7 +181,7 @@ export function drawOrbitals(
       const tint = enabled ? color : C.blue;
       const start = top + height + stride * i + 2,
         mid = start + Math.floor((stride - 2) / 2);
-      bevel(left, start, 160, stride - 2, 3, C.ink, '#091420f5');
+      bevel(left, start, row, stride - 2, 3, C.ink, '#091420f5');
       box(left + 1, start + 4, 1, stride - 10, tint);
       if (!touch) keycap(p, pad ? buttons[i]! : String(i + 1), left + 5, mid - 5, enabled ? C.ice : C.blue);
       if (slot === 1 && !run.brought) {
@@ -193,7 +196,7 @@ export function drawOrbitals(
       ordnanceIcon(p, id, left + (touch ? 8 : 24), mid - 7, tint);
       text(name, left + (touch ? 31 : 45), mid - 3, enabled ? C.ice : C.blue);
       if (status) {
-        const room = touch ? 40 : 160 - 45 - name.length * 6 - 8;
+        const room = touch ? 40 : row - 45 - name.length * 6 - 8;
         const k = Math.min(1, room / (6 * status.length));
         if (k < 1) {
           ctx.font = '8px Space, sans-serif';

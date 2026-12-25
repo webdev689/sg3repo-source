@@ -133,6 +133,7 @@ export class Strikes {
       if (event.what === 'beamOff') this.tails.push({ at: [event.x, event.y, event.z], born: event.born });
     }
     moments.pass(t, dt);
+    moments.ruts.drive(run.vehicles ?? [], t, dt);
     const [x, , z] = layer.view.eye;
     moments.scars.follow(x, z);
 

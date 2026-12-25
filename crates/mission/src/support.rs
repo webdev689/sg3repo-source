@@ -7,6 +7,7 @@ use crate::events::Command;
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::ordnance::heavy::{Landed, waits};
+use crate::ordnance::motors::motor;
 use crate::ordnance::{BEAM, Calls, reach, strikes};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
 use crate::refit::{STRIKE_WAIT, STRIKES, SUPPLY_WAIT};
@@ -127,6 +128,7 @@ impl Run {
     /// Whether the hand is free to draw a beacon.
     fn free_hand(&self) -> bool {
         self.support.flight.is_none()
+            && self.gunner.is_none()
             && !self.blade.active()
             && !self.live_frag()
             && !self.player.motion.climbing()
@@ -222,6 +224,11 @@ impl Run {
         if self.ordnance != Ordnance::Ready || self.t <= self.support.selected_at || !self.can_select(slot) {
             return;
         }
+        if let Some(arms) = motor(slot)
+            && self.level_ground(arms, self.throws(slot)).is_none()
+        {
+            return self.advise("No level ground here");
+        }
         let wait = self.wait_after(slot);
         self.frag = None;
         self.thrown = None;
@@ -249,6 +256,12 @@ impl Run {
         }
     }
 
+    /// How far the look throws a beacon.
+    fn throws(&self, slot: u32) -> f64 {
+        let [near, far] = reach(slot);
+        clamp(20. + 24. * libm::sin(self.player.pitch), near, far)
+    }
+
     /// Retrace the requested landing line to the last valid point in the yard. Supplies need
     /// clearance from standing panels and fuel cells. A strike can land directly on either.
     pub(crate) fn field_target(&self, slot: u32) -> [f64; 2] {
@@ -257,8 +270,11 @@ impl Run {
         }
         let me = self.player;
         let (dx, dz) = (libm::sin(me.yaw), -libm::cos(me.yaw));
-        let ([near, far], struck) = (reach(slot), slot == STRIKE || strikes(slot));
-        let mut distance = clamp(20. + 24. * libm::sin(me.pitch), near, far);
+        let struck = slot == STRIKE || strikes(slot);
+        let mut distance = self.throws(slot);
+        if let Some(arms) = motor(slot) {
+            return self.level_ground(arms, distance).unwrap_or([me.x, me.z]);
+        }
         while distance > 0. {
             let (x, z) = (me.x + distance * dx, me.z + distance * dz);
             if let Some(land) = &self.land {
@@ -356,6 +372,13 @@ impl Run {
                 self.support.flight = None;
                 self.handed_over();
                 self.begin_piece(flight.slot, flight.x, flight.z, flight.age);
+                return;
+            }
+            let vehicle = self.support.flight.and_then(|flight| Some((motor(flight.slot)?, flight)));
+            if let Some((arms, flight)) = vehicle {
+                self.support.flight = None;
+                self.handed_over();
+                self.drop_vehicle(arms, flight.x, flight.z);
                 return;
             }
             if let Some(flight) = self.support.flight.filter(|flight| self.brings() && waits(flight.slot)) {

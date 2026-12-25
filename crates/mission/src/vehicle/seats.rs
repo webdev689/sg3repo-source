@@ -1,0 +1,431 @@
+//! The seats of a called vehicle, as the two trials had them. The Panther has four: its driver's, its roof gun's and
+//! two behind, for a squad to share. The Meerkat has one, whose driver lays its gun as well. Every seat is seen from
+//! outside, and what hits whoever is in one is taken by the hull.
+
+use super::arms::Arms;
+use super::boom::Boom;
+use super::crash::Ground;
+use super::drive::{Controls, follow};
+use super::gunner::{BOARDS, Gunner, Met};
+use super::turret::{Sights, way};
+use super::{Frame, Vehicle};
+use crate::events::{Command, Held};
+use crate::json::Writer;
+use crate::maths::{angle, clamp, max, mix};
+use crate::operation::Hands;
+use crate::ordnance::sight::{along, unit_of};
+use crate::parts::Action;
+use crate::run::Run;
+
+/// Seconds E is held to get in or out.
+const TAKES: f64 = 0.4;
+/// How far the Panther's gun carries and the Meerkat's sight looks for its mark, and the seconds between two looks.
+const CARRIES: f64 = 77.;
+const LOOKS: f64 = 95.;
+const EVERY: f64 = 0.032;
+/// How far down and up the Meerkat's gunner looks, and the Panther's over how its hull leans.
+const MEERKAT_LOOKS: [f64; 2] = [-0.72, 0.62];
+/// How high the camera swings over a vehicle whoever drives or rides sees by, and where it starts.
+const LIFTS: [f64; 2] = [0.035, 1.14];
+const LIFT: f64 = 0.235;
+/// Seconds the driver's view is left where it was turned, and how fast it comes back behind after that.
+const STAYS: f64 = 0.54;
+const RETURNS: f64 = 3.4;
+/// How far off its plates a hull is bitten, so that it is not in the way of its own bite.
+const SKIN: f64 = 0.05;
+/// Seconds between two sparks of a repair.
+const SPARKS: f64 = 0.185;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Chair {
+    Wheel,
+    Gun,
+    Left,
+    Right,
+}
+
+impl Chair {
+    pub(crate) const fn name(self) -> &'static str {
+        match self {
+            Self::Wheel => "wheel",
+            Self::Gun => "gun",
+            Self::Left => "left",
+            Self::Right => "right",
+        }
+    }
+
+    pub(crate) const fn drives(self) -> bool {
+        matches!(self, Self::Wheel)
+    }
+
+    pub(super) const fn guns(self, frame: Frame) -> bool {
+        matches!((self, frame), (Self::Gun, _) | (Self::Wheel, Frame::Meerkat))
+    }
+}
+
+/// What a seat's view keeps from one tick to the next.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct View {
+    boom: Boom,
+    /// The hull's heading as it was, and how it leans along the gun.
+    heading: f64,
+    lean: f64,
+    /// How far round the vehicle the view is turned, and how long it has been let be.
+    orbit: f64,
+    still: f64,
+    /// Seconds its driver has asked it to go and it has not.
+    stuck: f64,
+    /// When the gunner's sight last looked for its mark, and where a round fired then would have come down.
+    looked: f64,
+    falls: Option<[f64; 3]>,
+}
+
+/// What E does at a called vehicle.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Door {
+    In(u32, Chair),
+    Out,
+}
+
+impl Run {
+    /// Whether the player sits in a vehicle that was called down.
+    pub(crate) fn riding(&self) -> bool {
+        self.gunner.is_some_and(|gunner| self.vehicle(gunner.car).is_some_and(|car| car.roam.is_some()))
+    }
+
+    /// Whether a seat is there and nobody has it.
+    fn vacant_chair(&self, car: &Vehicle, chair: Chair) -> bool {
+        (car.frame == Frame::Panther || chair == Chair::Wheel)
+            && !self.gunners().iter().any(|(_, gunner)| gunner.car == car.id && gunner.chair == chair)
+    }
+
+    /// The called vehicle the player could get into from where they stand.
+    fn boardable(&self) -> Option<&Vehicle> {
+        if self.gunner.is_some() || self.occupied() || self.attends() || self.laden() || !self.utility_ready() {
+            return None;
+        }
+        let me = &self.player;
+        let still = |car: &&Vehicle| car.roam.is_some_and(|roam| roam.tipped() || roam.settled(car, 3.));
+        let level = |car: &&Vehicle| (me.motion.height - car.y).abs() < 1.8;
+        let near = self.vehicles.iter().filter(|car| car.alive() && car.running && car.gap(me.x, me.z) < BOARDS);
+        near.filter(still).filter(level).min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
+    }
+
+    /// What E would do here, where the mission has nothing for it.
+    fn door(&self) -> Option<Door> {
+        if self.riding() {
+            return Some(Door::Out);
+        }
+        let car = self.boardable()?;
+        let chairs = [Chair::Wheel, Chair::Gun, Chair::Left, Chair::Right];
+        let chair = chairs.into_iter().find(|&chair| self.vacant_chair(car, chair))?;
+        Some(Door::In(car.id, chair))
+    }
+
+    fn offered_door(&self) -> Option<(Door, f64)> {
+        let busy = self.operation.as_ref().is_some_and(|operation| operation.busy(self));
+        if busy { None } else { self.door().map(|door| (door, TAKES)) }
+    }
+
+    /// A tick of E held, or not, by a vehicle. Whether it has it, so that the mission does not.
+    pub(crate) fn work_door(&mut self, held: bool, dt: f64) -> bool {
+        let offered = self.offered_door();
+        let mut hands = core::mem::replace(&mut self.hatch, Hands::empty());
+        let done = hands.work(held, || offered, dt);
+        self.hatch = hands;
+        match done {
+            Some(Door::In(car, chair)) => self.climb_in(car, chair),
+            Some(Door::Out) => self.climb_out(),
+            None => {}
+        }
+        offered.is_some() || done.is_some()
+    }
+
+    /// The commands of a vehicle, for whoever is in one or beside it. Whether it took the key.
+    pub(crate) fn vehicle_command(&mut self, command: Command) -> bool {
+        let chair = match command {
+            Command::SeatGun => Chair::Gun,
+            Command::SeatLeft => Chair::Left,
+            Command::SeatRight => Chair::Right,
+            Command::Reload if self.riding() => {
+                self.recover_vehicle();
+                return true;
+            }
+            _ => return false,
+        };
+        if self.riding() {
+            if self.gunner.is_some_and(|gunner| gunner.chair == chair) {
+                self.climb_out();
+            }
+        } else if let Some(car) = self.boardable().filter(|car| self.vacant_chair(car, chair)).map(|car| car.id) {
+            self.climb_in(car, chair);
+        }
+        true
+    }
+
+    fn climb_in(&mut self, id: u32, chair: Chair) {
+        let Some(car) = self.vehicle(id).copied() else { return };
+        self.cancel_burst();
+        self.patch = None;
+        self.pose(Action::Idle);
+        (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
+        let view = View { heading: car.yaw, looked: -1., ..View::default() };
+        self.gunner = Some(Gunner { car: id, sights: Sights::new(car.frame), pedal: 0., chair, view });
+        let (yaw, pitch) = if chair.guns(car.frame) { (car.turret.yaw, -0.05) } else { (car.yaw, -LIFT) };
+        (self.player.yaw, self.player.pitch) = (angle(yaw), pitch);
+        self.sit(&car);
+        self.sound(if car.frame == Frame::Meerkat { "hatch" } else { "board" });
+    }
+
+    fn climb_out(&mut self) {
+        let Some((gunner, car)) = self.gunner.and_then(|gunner| Some((gunner, *self.vehicle(gunner.car)?))) else {
+            return;
+        };
+        if car.frame == Frame::Meerkat && car.motion.speed.abs() > 3. {
+            return self.advise("Slow down first");
+        }
+        if car.roam.is_some_and(|roam| roam.tumbles() && !roam.tipped()) {
+            return self.advise("Wait for the Panther to settle");
+        }
+        self.leave_gun();
+        self.player.pitch = if car.frame == Frame::Meerkat { -0.05 } else { -0.1 };
+        if !gunner.chair.guns(car.frame) {
+            self.player.yaw = car.yaw;
+        }
+        self.sound(if car.frame == Frame::Meerkat { "hatch" } else { "board" });
+    }
+
+    /// A tick in a called vehicle, in place of all that a soldier on foot does.
+    pub(super) fn rides(&mut self, held: &Held, dt: f64) {
+        let Some(mut gunner) = self.gunner else { return };
+        let Some(car) = self.vehicle(gunner.car).filter(|car| car.alive()).copied() else { return };
+        let guns = gunner.chair.guns(car.frame);
+        (self.sprint, self.action) = (false, Action::Idle);
+        self.aim = mix(self.aim, if held.aim && guns { 1. } else { 0. }, 1. - libm::exp(-dt * 9.));
+        if gunner.chair.drives() {
+            self.drives(&mut gunner.view, &car, held, dt);
+        }
+        // What it ran into may have been its end.
+        let Some(car) = self.vehicle(gunner.car).copied() else { return };
+        self.sit(&car);
+        self.look_from(&mut gunner, &car, held, dt);
+        if guns {
+            self.guns(&mut gunner, held, dt);
+        }
+        self.gunner = Some(gunner);
+    }
+
+    /// The wheel and the pedals, and a repair where it stands.
+    fn drives(&mut self, view: &mut View, car: &Vehicle, held: &Held, dt: f64) {
+        let Some(roam) = car.roam else { return };
+        let throttle = clamp(held.z, -1., 1.);
+        let mends = held.mend && throttle == 0. && roam.condition.needs_mending() && !roam.tumbles();
+        let controls = Controls { throttle, steer: clamp(held.x, -1., 1.), brake: held.brake || mends };
+        self.roams(car.id, controls, held.sprint, dt);
+        let Some(car) = self.car(car.id) else { return };
+        let still = car.roam.is_some_and(|roam| roam.settled(car, 0.24));
+        let pace = car.motion.speed.abs();
+        view.stuck = if throttle.abs() > 0.3 && pace < 0.4 {
+            view.stuck + dt
+        } else if pace > 1. {
+            0.
+        } else {
+            max(0., view.stuck - dt)
+        };
+        let (at, frame) = (*car, car.frame);
+        let Some(roam) = &mut car.roam else { return };
+        let was = roam.condition.service;
+        let whole = roam.condition.mend(mends && still, dt);
+        let (now, beat) = (roam.condition.service, |service: f64| libm::floor(service * 1.45 / SPARKS));
+        if whole || now > 0. && beat(now) != beat(was) {
+            let side = if beat(now) % 2. == 0. { 1. } else { -1. };
+            let spot = if frame == Frame::Panther { [0.89 * side, 1.26, -2.69] } else { [1.44 * side, 1.8, -2.92] };
+            self.happened("mend", at.point(spot), [0., 1., 0.], "metal", if whole { 1. } else { 0. });
+        }
+        if whole {
+            self.sound("repair");
+            self.advise(if frame == Frame::Panther { "Panther repaired" } else { "Meerkat repaired" });
+        }
+    }
+
+    /// Where a seat's view looks: the gunners' own, and the driver's and the riders' round the vehicle.
+    fn look_from(&mut self, gunner: &mut Gunner, car: &Vehicle, held: &Held, dt: f64) {
+        let view = &mut gunner.view;
+        let carried = angle(car.yaw - view.heading);
+        view.heading = car.yaw;
+        let rolling = car.roam.is_some_and(|roam| roam.tumbles());
+        let me = &mut self.player;
+        match (car.frame, gunner.chair) {
+            (Frame::Meerkat, _) => {
+                let slow = if held.aim { 0.58 } else { 1. };
+                let [low, high] = MEERKAT_LOOKS;
+                me.yaw = angle(me.yaw + held.turn * dt * 2.15 * slow);
+                me.pitch = clamp(me.pitch + held.tilt * dt * 1.29 * slow, low, high);
+            }
+            (Frame::Panther, Chair::Gun) => {
+                let (slow, was) = (if held.aim { 0.55 } else { 1. }, view.lean);
+                if !rolling {
+                    let aside = me.yaw - car.yaw;
+                    let lean = car.motion.pitch * libm::cos(aside) + car.motion.roll * libm::sin(aside);
+                    view.lean = follow(was, lean, 7., dt);
+                }
+                let mount = car.frame.mount();
+                me.yaw = angle(me.yaw + carried + held.turn * dt * 2.2 * slow);
+                let pitch = me.pitch + view.lean - was + held.tilt * dt * 1.62 * slow;
+                me.pitch = clamp(pitch, mount.low + view.lean, mount.high + view.lean);
+            }
+            _ => {
+                // The page leaves the look where the hand had it. What has changed since is the hand's.
+                let turned = angle(me.yaw - (car.yaw - carried) - view.orbit) + held.turn * dt * 2.94;
+                view.still = if turned.abs() > 1e-5 || held.tilt != 0. { 0. } else { view.still + dt };
+                view.orbit = angle(view.orbit + turned);
+                if gunner.chair.drives() && view.still > STAYS && car.motion.speed.abs() > 0.8 {
+                    view.orbit *= libm::exp(-dt * RETURNS);
+                }
+                me.yaw = angle(car.yaw + view.orbit);
+                me.pitch = -clamp(-me.pitch - held.tilt * dt * 1.75, LIFTS[0], LIFTS[1]);
+            }
+        }
+    }
+
+    /// The gun: what its sight is on, how it is laid, and its trigger.
+    fn guns(&mut self, gunner: &mut Gunner, held: &Held, dt: f64) {
+        let Some(car) = self.vehicle(gunner.car).copied() else { return };
+        let (Some(arms), look) = (car.arms(), [self.player.yaw, self.player.pitch]) else { return };
+        let (view, line) = (&mut gunner.view, way(look[0], look[1]));
+        let eye = view.boom.hang(self, &car, look, held.aim, dt);
+        gunner.sights.eye = eye;
+        let roof = arms == Arms::Roof;
+        if roof || self.t - view.looked > EVERY {
+            view.looked = self.t;
+            let start = along(eye, line, view.boom.past());
+            let (far, met) = self.meets(&car, start, line, if roof { CARRIES } else { LOOKS });
+            gunner.sights.target = along(start, line, far);
+            gunner.sights.marked = match met {
+                Met::Hull(id) => self.vehicle(id).filter(|car| car.hostile && car.alive()).map(|car| car.id),
+                Met::Soldier(index) => Some(self.host[index].id),
+                _ if self.options.assist => self.near_middle(eye, line).map(|(id, middle)| {
+                    gunner.sights.target = middle;
+                    id
+                }),
+                _ => None,
+            };
+            view.falls = self.falls_on(&car);
+        }
+        let target = gunner.sights.target;
+        let pitch = look[1] - view.lean;
+        let rolling = car.roam.is_some_and(|roam| roam.tumbles());
+        let Some(car) = self.car(gunner.car) else { return };
+        car.cycle(dt);
+        if roof {
+            let mount = car.frame.mount();
+            (car.turret.yaw, car.turret.pitch) = (look[0], clamp(pitch, mount.low, mount.high));
+        } else {
+            car.lay(target, dt);
+        }
+        let cold = !car.turret.locked;
+        if !held.fire || rolling {
+            return;
+        }
+        let Some(car) = self.pull(gunner.car) else { return };
+        if roof {
+            let from = car.muzzle();
+            self.turret_shot(&car, unit_of(core::array::from_fn(|i| target[i] - from[i])), CARRIES);
+        } else {
+            self.shell(&car);
+        }
+        if car.turret.locked && cold {
+            self.sound("turretHot");
+            self.advise("Gun too hot");
+        }
+    }
+
+    /// Puts a vehicle that lies on its side, or is wedged, back on its wheels.
+    fn recover_vehicle(&mut self) {
+        let Some(gunner) = self.gunner else { return };
+        let Some(car) = self.vehicle(gunner.car).filter(|car| car.alive()).copied() else { return };
+        let tipped = car.roam.is_some_and(|roam| roam.tipped());
+        if !tipped && gunner.view.stuck < 2. {
+            return;
+        }
+        if !gunner.chair.drives() {
+            return self.advise("Leave your seat to recover");
+        }
+        let round = (0..=24).map(|n| (f64::from(n.min(1) + (n - n.min(1)) / 8) * 1.2, f64::from(n) * 0.785));
+        let place = round.map(|(far, turn)| [car.x + far * libm::sin(turn), car.z - far * libm::cos(turn)]);
+        let found = place.map(|[x, z]| Vehicle { x, z, motion: super::drive::Motion::default(), ..car }).find_map(
+            |mut stands| {
+                let ground = Ground::about(self, &stands);
+                stands.rest(&ground);
+                ((stands.y - car.y).abs() < 1.6 && ground.bump(&stands, None).is_none()).then_some(stands)
+            },
+        );
+        let Some(stands) = found else { return self.advise("Recovery area blocked") };
+        if let Some(car) = self.car(gunner.car) {
+            *car = stands;
+        }
+        self.sound("repair");
+        let panther = car.frame == Frame::Panther;
+        self.advise(if panther { "Panther recovered" } else { "Meerkat recovered" });
+    }
+
+    /// Something hit whoever is in a called vehicle: its hull takes it, and its riders feel it.
+    pub(crate) fn hull_takes(&mut self, [x, z]: [f64; 2], amount: f64) {
+        let Some(car) = self.gunner.and_then(|gunner| self.vehicle(gunner.car)).copied() else { return };
+        if car.roam.is_some() && car.alive() {
+            let eased = if self.options.story { 0.45 } else { 1. };
+            self.batter_hull(car.id, amount * super::driver::plate(car.frame) * eased, [x, z], false);
+        }
+    }
+
+    /// Where a creature finds whoever is in a called vehicle: at the side of the hull nearest it, on its own level.
+    pub(crate) fn at_hull(&self, x: f64, z: f64) -> Option<[f64; 3]> {
+        let car = self.gunner.and_then(|gunner| self.vehicle(gunner.car)).filter(|car| car.roam.is_some())?;
+        let ([half, _, long], [across, ahead]) = (car.frame.size().map(|size| size + SKIN), car.local(x, z));
+        Some(car.point([clamp(across, -half, half), 0., -clamp(ahead, -long, long)]))
+    }
+
+    /// What E does beside a called vehicle, and which of its other seats are free.
+    pub(crate) fn write_door(&self, out: &mut Writer<'_>) {
+        let Some((door, seconds)) = self.offered_door() else { return };
+        out.open("hatch", "{");
+        let (does, id) = match door {
+            Door::In(id, chair) => (chair.name(), id),
+            Door::Out => ("out", self.gunner.map_or(0, |gunner| gunner.car)),
+        };
+        out.text("does", does);
+        out.whole("id", id);
+        out.number("held", self.hatch.held(door));
+        out.number("seconds", seconds);
+        if let (Door::In(..), Some(car)) = (door, self.vehicle(id)) {
+            for chair in [Chair::Gun, Chair::Left, Chair::Right] {
+                out.flag(chair.name(), self.vacant_chair(car, chair));
+            }
+        }
+        out.close("}");
+    }
+
+    /// The seat the player has, for the page's camera and its display.
+    pub(super) fn write_seat(&self, out: &mut Writer<'_>, gunner: &Gunner, car: &Vehicle) {
+        let view = &gunner.view;
+        out.text("chair", gunner.chair.name());
+        let guns = gunner.chair.guns(car.frame);
+        let tilt = match (car.frame, guns) {
+            (Frame::Meerkat, _) => MEERKAT_LOOKS,
+            (_, true) => [car.frame.mount().low + view.lean, car.frame.mount().high + view.lean],
+            _ => [-LIFTS[1], -LIFTS[0]],
+        };
+        out.list("tilt", &tilt);
+        out.number("stuck", view.stuck);
+        if guns {
+            out.list("boom", &view.boom.told());
+            out.number("close", view.boom.close);
+            gunner.sights.write_mark(out);
+            if let Some(falls) = &view.falls {
+                out.list("falls", falls);
+            }
+        } else {
+            out.number("orbit", view.orbit);
+        }
+    }
+}

@@ -30,18 +30,18 @@ export interface Ordnance {
   readonly kind: (typeof ordnanceKinds)[number]['id'];
   readonly about: string;
   readonly tint: string;
-  /** What each rank gives, from the first. None while it is still in development. */
+  /** What each rank gives, from the first. */
   readonly ranks: readonly Rank[];
   /** The rank a commander has it at from the start: 0 has to be unlocked. */
   readonly issued: 0 | 1;
 }
 
 export const boostTint = '#82ccfa';
-const waiting = '#8fa3b5';
 const hot = '#ff987a';
 /** The Fletcher away to rearm, seconds. */
 const rearm = 150;
-const inWork = { tint: waiting, ranks: [], issued: 0 } as const;
+/** A vehicle comes down as often as another, whichever it is. */
+const motor = { kind: 'vehicles', tint: '#d9b27a', ranks: [{ wait: 420, calls: 3 }], issued: 0 } as const;
 
 export const ordnance: readonly Ordnance[] = [
   {
@@ -72,20 +72,20 @@ export const ordnance: readonly Ordnance[] = [
     about: 'Four refills for the ordnance weapon you carry. Nothing else in the field fills one.',
   },
   {
-    ...{ ...inWork, id: 'panther', name: 'Panther', kind: 'vehicles' },
-    about: 'A fast armored vehicle. Once you own it, it stands in your hangar.',
+    ...{ ...motor, id: 'panther', name: 'Panther' },
+    about: 'A fast armored car: a driver, a gunner on its roof and two riders.',
   },
   {
-    ...{ ...inWork, id: 'meerkatAuto', name: 'Meerkat Autocannon', kind: 'vehicles' },
-    about: 'A tank for one, with an autocannon. The hangar shows your highest-ranked Meerkat.',
+    ...{ ...motor, id: 'meerkatAuto', name: 'Meerkat Autocannon' },
+    about: 'A tank for one. Its autocannon fires fast, and heats up.',
   },
   {
-    ...{ ...inWork, id: 'meerkatCannon', name: 'Meerkat Cannon', kind: 'vehicles' },
-    about: 'A tank for one, with a cannon. The hangar shows your highest-ranked Meerkat.',
+    ...{ ...motor, id: 'meerkatCannon', name: 'Meerkat Cannon' },
+    about: 'A tank for one. Its cannon fires one heavy shell every two seconds.',
   },
   {
-    ...{ ...inWork, id: 'meerkatLauncher', name: 'Meerkat Launcher', kind: 'vehicles' },
-    about: 'A tank for one, with a launcher. The hangar shows your highest-ranked Meerkat.',
+    ...{ ...motor, id: 'meerkatLauncher', name: 'Meerkat Launcher' },
+    about: 'A tank for one. Its launcher drops grenades behind cover.',
   },
   {
     ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: '#93e4b5', issued: 1 },
@@ -140,6 +140,7 @@ export const issuedPieces = ['gatling', 'supply', 'strike', 'boost'] as const;
 const numbered = [
   ...issuedPieces,
   ...['artillery', 'strafe', 'beam', 'barrage', 'walking', 'railcannon', 'flamethrower', 'lobber', 'pack'],
+  ...['panther', 'meerkatAuto', 'meerkatCannon', 'meerkatLauncher'],
 ];
 /** The piece the rules call by this number. */
 export const pieceOf = (slot: number): Ordnance | undefined => ordnance.find(({ id }) => id === numbered[slot - 1]);
@@ -148,7 +149,7 @@ export const pieceOf = (slot: number): Ordnance | undefined => ordnance.find(({ 
 export const rankOf = (piece: Ordnance, bought: Readonly<Record<string, number>> = {}): number =>
   Math.max(piece.issued, Math.min(piece.ranks.length, bought[piece.id] ?? 0));
 
-/** A piece's icon, 16 by 14, as the call menu draws it; three dots where it has none yet. */
+/** A piece's icon, 16 by 14, as the call menu draws it. */
 export function ordnanceIcon(pen: Painter, id: string, x: number, y: number, ink: string): void {
   const { box, line } = pen;
   if (id === 'supply') {
@@ -173,7 +174,7 @@ export function ordnanceIcon(pen: Painter, id: string, x: number, y: number, ink
     box(x + 4, y + 1, 4, 1, C.blue);
     box(x, y + 5, 2, 6, '#647689');
     box(x + 5, y + 10, 2, 3, '#647689');
-  } else if (!broughtIcon(pen, id, x, y, ink)) for (const i of [2, 7, 12]) box(x + i, y + 6, 2, 2, ink);
+  } else broughtIcon(pen, id, x, y, ink);
 }
 
 /** The same twin jets identify the pack in Orbitals and above the weapon. */

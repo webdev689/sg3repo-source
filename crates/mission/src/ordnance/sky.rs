@@ -352,7 +352,9 @@ impl Run {
             let hurt = if mine == Some(seat) { 34. } else { 12. * (1. - far / SPLASH) };
             if hurt > 0. {
                 self.as_commander(seat, |run| {
-                    run.brunt.push(shot.way[0] * 2.4, shot.way[2] * 2.4);
+                    if run.gunner.is_none() {
+                        run.brunt.push(shot.way[0] * 2.4, shot.way[2] * 2.4);
+                    }
                     run.harm(Cause::Gunfire, x - shot.way[0], z - shot.way[2], hurt);
                 });
             }

@@ -29,6 +29,8 @@ code:
 
 What a commander calls down on a mission. They bring four pieces, picked in the Ordnance tab of
 [[The Vessel's Stations]], and each has [[Ordnance Takes Its Numbers From Helldivers 2|Helldivers 2's limits]].
+A faction that holds a Frost planet waits a tenth less for every piece, and for the Fletcher to rearm, as it does for
+the rest of its vessel's support (`supplies.rs`). That it holds for ordnance too is Claude's call.
 
 ## Calling one
 
@@ -85,6 +87,11 @@ Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordn
 - **The art is baked** by `tools/stargrim/derive_ordnance.py` and `ordnance_soldier.py` from the pages' own models, with
   the hands and the soldier cut from the game's sheets.
 - **The sounds** are on the sheet in the group "Ordnance weapons".
+
+## The vehicles
+
+The Panther and the Meerkat's Autocannon, Cannon and Launcher come down in their drop frame and are driven anywhere:
+[[Called Vehicles]].
 
 ## With others on a mission
 

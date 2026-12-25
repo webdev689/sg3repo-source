@@ -280,6 +280,8 @@ impl Run {
         self.write_operation(out);
         self.write_squad(out);
         self.write_vehicles(out);
+        self.write_gunner(out);
+        self.write_door(out);
         self.write_allies(out);
         if let Some(pursuit) = &self.pursuit {
             pursuit.write(out);

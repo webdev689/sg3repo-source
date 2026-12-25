@@ -37,7 +37,7 @@ import {
 import { drawFieldUnit, rescueMapButton } from './fieldUnit.ts';
 import { drawPickups, drawWristPickups } from './pickups.ts';
 import { hud } from './hud.ts';
-import { orbitalLayout } from './quickOrbitals.ts';
+import { orbitalLayout, orbitalSlots } from './quickOrbitals.ts';
 import { abs, clamp, ease, lostTeam } from './shared.ts';
 import { missionOf } from './missionHud.ts';
 import { touchHud } from './touch.ts';
@@ -127,7 +127,7 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
   if (!stage.play || stage.screen === 'hub')
     return { ...span, anchor: (stage.inPerson ? 393 : 360) + edge.b, above: true };
   if (touchMode || (stage.combat && !stage.boss)) {
-    const tab = open ? orbitalLayout(edge, touchMode) : null;
+    const tab = open ? orbitalLayout(edge, touchMode, orbitalSlots({ ...run, profile })) : null;
     const left = edge.l + 231;
     // A touch screen's Pause begins at 715.
     const right = Math.min((tab?.left ?? Infinity) - 8, (touchMode ? 707 : 576) + edge.r);

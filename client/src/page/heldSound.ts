@@ -6,6 +6,7 @@ import { soundOf } from '../platform/soundSheet.ts';
 import type { AudioBank, Sample } from './audioBank.ts';
 import { busOfHeld, gainOn, link, release, type Buses, type Voice } from './scoreMixer.ts';
 import { effectGain } from './soundMeasure.ts';
+import { builtLoop } from './vehicleLoops.ts';
 
 /** The seconds of a recording's end that are blended into its start, so its loop has no seam. */
 const SEAM = 0.12;
@@ -55,7 +56,7 @@ export class HeldSounds {
     }
     for (const { id, voice, gain, pan, rate, cut } of sounds) {
       const { recording, rate: own = 1 } = soundOf(voice);
-      const sample = recording ? bank.peek(recording) : undefined;
+      const sample = recording ? bank.peek(recording) : builtLoop(audio, voice);
       // One still loading joins as soon as it is ready.
       if (!sample) continue;
       const level = effectGain(voice, sample) * gain;
