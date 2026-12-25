@@ -148,11 +148,8 @@ impl Run {
         let drift = if hit { 0. } else { 0.7 };
         ally.tracer = [at[0] + drift, at[1] + drift * 0.4, at[2]];
         self.enemy_sound("allyShot", ally.x, ally.z);
-        if hit && let Some(index) = self.host.iter().position(|foe| foe.id == id) {
-            // Their kills are their own: they never read as the player's streak or mark.
-            let (chain, last, kills, kind) = (self.chain, self.last_kill, self.kills, self.hit_kind);
-            self.soldier_damage(index, ROUND, 2, &["cross", "back"], ally.tracer, false);
-            (self.chain, self.last_kill, self.kills, self.hit_kind) = (chain, last, kills, kind);
+        if hit {
+            self.struck_by_army(id, ROUND, &["cross", "back"], ally.tracer);
         }
     }
 

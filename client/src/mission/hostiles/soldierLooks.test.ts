@@ -2,20 +2,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { dressed, rankCells } from './aftermathLook.ts';
-import { cells, short, type Dorset } from './aftermathPack.ts';
+import { cells, short, type FallPack } from './aftermathPack.ts';
 import { Cels } from './cels.ts';
 import { beginSoldiers, LOOKS, looks, soldierLook } from './soldierLooks.ts';
 import { CLEAR, Spans } from './spans.ts';
 
-test("each class wears the looks its rows of the bake's table hold", () => {
-  const table = readFileSync(new URL('../../../../tools/stargrim/dorset-looks.tsv', import.meta.url), 'utf8');
+test("each class of every army wears the looks its rows of the bake's table hold", () => {
+  const table = readFileSync(new URL('../../../../tools/stargrim/soldier-looks.tsv', import.meta.url), 'utf8');
   const rows = table.trim().split('\n').slice(1);
-  assert.equal(rows.length, LOOKS);
-  for (const [kind, worn] of Object.entries(looks))
-    assert.deepEqual(
-      rows.flatMap((row, i) => (row.split('\t')[1]!.toLowerCase() === kind ? [i] : [])),
-      worn,
-    );
+  for (const army of ['Crimson', 'Jovian', 'Saturnian', 'Dorset']) {
+    const own = rows.map((row) => row.split('\t')).filter(([faction]) => faction === army);
+    assert.equal(own.length, LOOKS);
+    for (const [kind, worn] of Object.entries(looks))
+      assert.deepEqual(
+        own.flatMap((row, i) => (row[2]!.toLowerCase() === kind ? [i] : [])),
+        worn,
+      );
+  }
 });
 
 test('a run deals its looks evenly, keeps each soldier in his own, and another run deals them afresh', () => {
@@ -48,15 +51,15 @@ function inked(count: number, ink: Readonly<Record<number, readonly [pixel: numb
 
 test("a look and a take are laid over the kit's own soldier, and wait for their file", () => {
   const each = cells + 2 * short;
-  const kit = { copy: (_cell: number, out: Uint32Array) => out.set([1, 2, 3]) } as unknown as Dorset;
-  const ranks = inked(rankCells, {
+  const kit = { copy: (_cell: number, out: Uint32Array) => out.set([1, 2, 3]) } as unknown as FallPack;
+  const ranks = inked(rankCells(3), {
     [short + 9]: [0, 4],
     [2 * short + 3 * each + 9]: [1, CLEAR],
     [2 * short + 3 * each + cells + short + 9]: [2, 5],
   });
   const shown = (from: Spans | undefined, look: number, take: number) => {
     const out = new Uint32Array(3);
-    dressed(kit, from, look, take).copy(9, out);
+    dressed(kit, from, look, 3, take).copy(9, out);
     return [...out];
   };
   assert.deepEqual(shown(undefined, 3, 2), [1, 2, 3]);

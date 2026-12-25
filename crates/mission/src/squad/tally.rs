@@ -179,6 +179,7 @@ impl Operation {
         match self {
             Self::Hold(hold) => &hold.finds,
             Self::Sortie(sortie) => &sortie.finds,
+            Self::Conquest(conquest) => &conquest.finds,
         }
     }
 }

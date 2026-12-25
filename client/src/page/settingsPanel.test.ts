@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readPrefs } from '../platform/preferences.ts';
 import { pausedCard } from './menuPauseText.ts';
-import { pausedAt } from './pausedForTests.ts';
+import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { design, fabric, collection, bannerChoice, bannerStyle } from './commanderBanner.ts';
 import { artAt } from '../platform/art.ts';
 import { settingsPanel, settingSlider, settingToggle, fill, reading } from './settingsPanel.ts';
@@ -66,5 +66,15 @@ test('damage numbers default on and can be switched off independently of hit mar
     const updated = pausedCard(run, saved, run.touch);
     assert.match(updated, /id="hitMarkers"[^>]* checked/);
     assert.doesNotMatch(updated, /id="damageNumbers"[^>]* checked/);
+  }
+});
+
+test('the menu says a mission goes on behind it only where a squad is on it', () => {
+  const shown = (how: { readonly shared?: true; readonly alone?: true } = {}) =>
+    pausedCard(deployedAt('boss', how), readPrefs(null, false));
+  assert.match(shown({ shared: true }), /data-live>Mission live<[^]*Your squad fights on while this menu is open/);
+  for (const waits of [shown({ shared: true, alone: true }), shown()]) {
+    assert.match(waits, />Paused</);
+    assert.doesNotMatch(waits, /Mission live|fights on/);
   }
 });

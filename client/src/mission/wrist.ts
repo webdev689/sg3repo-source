@@ -2,9 +2,10 @@
 import type { MissionState } from '../rules/mission.ts';
 import { rescueFree, rescueStep } from './scene/rescueGuide.ts';
 import { unbriefed } from './scene/guidance.ts';
-import { tasksLeft } from './scene/sortieTasks.ts';
+import { listed } from './scene/missionHud.ts';
 import type { Edges } from './scene/screen.ts';
 import { stageOf } from '../platform/introStage.ts';
+import { mountOf } from './mount.ts';
 
 export type WristKey = 'm' | 'escape' | 'up' | 'down' | 'enter' | 'focusA' | 'focusB' | 'zoom';
 export const projection = {
@@ -104,7 +105,7 @@ export class Wrist {
         run.dead ||
         run.hurt > 0.72 ||
         stageOf(run.step).screen === 'hub' ||
-        stageOf(run.step).mounted ||
+        mountOf(run) ||
         run.p.motion?.kind === 'climb' ||
         run.p.motion?.kind === 'mantle' ||
         run.action === 'frag' ||
@@ -134,11 +135,11 @@ export class Wrist {
       return true;
     }
     if (key !== 'up' && key !== 'focusA' && key !== 'down' && key !== 'focusB') return false;
-    if (run.sortie) {
-      const task = tasksLeft({ ...run, sortie: run.sortie }, this.target)[key === 'up' || key === 'focusA' ? 0 : 1];
-      if (!task) return false;
+    if (run.sortie || run.conquest) {
+      const picked = listed(run, this.target, key === 'down' || key === 'focusB');
+      if (picked === undefined) return false;
       this.tap = 0;
-      this.target = this.target === task.id - 1 ? -1 : task.id - 1;
+      this.target = this.target === picked ? -1 : picked;
       return true;
     }
     if (run.sites?.length !== 2 || unbriefed(run.step, run.furthestZ ?? run.p.z)) return false;

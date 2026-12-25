@@ -141,8 +141,8 @@ fn the_camera_stays_above_the_road_whatever_the_player_looks_at() {
         };
         run.ride(&held, DT);
         let chase = run.pursuit.as_ref().unwrap();
-        assert!(chase.eye[1] >= chase.road.y(chase.eye[2]) + 0.5, "under the road at tick {tick}");
-        assert!(chase.eye.iter().chain(&chase.target).all(|value| value.is_finite()));
+        assert!(chase.sights.eye[1] >= chase.road.y(chase.sights.eye[2]) + 0.5, "under the road at tick {tick}");
+        assert!(chase.sights.eye.iter().chain(&chase.sights.target).all(|value| value.is_finite()));
     }
 }
 

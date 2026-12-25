@@ -39,6 +39,13 @@ export interface Foot {
   readonly counting?: boolean;
 }
 
+/** Why a mission cannot be begun, for whoever chose it. */
+const barred: Readonly<Record<NonNullable<BriefCompany['refused']>, string>> = {
+  ground: 'That mission did not start. Choose another.',
+  quiet: 'No fighting there now. Set a landing site on a front.',
+  sides: 'Only commanders pledged to one side of that front can fight there.',
+};
+
 const sentence = (words: string) => words[0]!.toUpperCase() + words.slice(1);
 /** Where one is who is not at the pads. */
 const whereabouts = ({ at, down }: Mate) => (down ? 'on the mission' : at === 'city' ? 'in Sol Court' : 'aboard');
@@ -64,8 +71,7 @@ export function sharedFoot(
   if (count !== null) return { act: 'Cancel', said: `Transmat in ${count}`, can: true, counting: true };
   if (!plan)
     return held(leads ? 'Set a landing site at the galaxy table first.' : `Waiting for ${first} to choose a mission.`);
-  if (refused)
-    return held(leads ? 'That mission did not start. Choose another.' : `Waiting for ${first} to choose another.`);
+  if (refused) return held(leads ? barred[refused] : `Waiting for ${first} to choose another.`);
   if (!step) {
     const picks = leads
       ? 'Pick a point on the map to land there.'

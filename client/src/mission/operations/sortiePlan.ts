@@ -105,7 +105,7 @@ export class OpenGround extends Samples {
   /** Metres from the mission's edge, inside it. */
   readonly within = (x: number, z: number) => edge - Math.hypot(x - this.centre.x, z - this.centre.z);
   /** The samples a solid leaves no room on, and those it parts: a wall can be thinner than two are apart. */
-  private block({ x, y, z, w, h, d, yaw }: FieldPart) {
+  block({ x, y, z, w, h, d, yaw }: FieldPart) {
     const far = Math.hypot(w, d) / 2 + body + pitch,
       [cos, sin] = [Math.cos(yaw), Math.sin(yaw)],
       low = this.near({ x: Math.max(this.west, x - far), z: Math.max(this.north, z - far) });
@@ -156,9 +156,9 @@ export class OpenGround extends Samples {
     return Math.min(i, j) < 0 || Math.max(i, j) >= this.side ? -1 : j * this.side + i;
   }
   /** Marks what can be reached from a sample, and says how much that is. `mark` takes the place of `from`. */
-  flood(start: number, from: number, mark: number) {
+  flood(start: number, from: number, mark: number, room = this.room) {
     const queue = [start];
-    this.room[start] = mark;
+    room[start] = mark;
     for (const id of queue)
       for (const [i, j] of [
         [1, 0],
@@ -167,8 +167,8 @@ export class OpenGround extends Samples {
         [0, -1],
       ] as const) {
         const next = this.step(id, i, j);
-        if (next < 0 || this.room[next] !== from || !this.clear(id, i, j)) continue;
-        this.room[next] = mark;
+        if (next < 0 || room[next] !== from || !this.clear(id, i, j)) continue;
+        room[next] = mark;
         queue.push(next);
       }
     return queue.length;
@@ -224,7 +224,7 @@ function placesOf({ sites, landmarks, outskirts }: Region, centre: XZ, far: numb
 }
 
 /** The 800 m circles of a region with the most ground to walk, of those with a place for every job, best first. */
-function circles(region: Region, r: () => number): XZ[] {
+export function circles(region: Region, r: () => number): XZ[] {
   const grain = 24,
     count = Math.floor(region.radius / grain),
     wide = 2 * count + 1,
@@ -278,7 +278,9 @@ const camped = (of: Pick<SortiePlan, 'camps'> | number) =>
     ? 1 + held[of]![0] + held[of]![1] + held[of]![2]
     : of.camps.filter(({ size }) => size !== 'post').length;
 
-function fill(region: Region, centre: XZ, difficulty: number, r: () => number): SortiePlan | undefined {
+/** A circle's ground with what stands on it, and all of it a squad could come down on, a few metres apart; nothing
+ *  where too little of it can be walked. */
+export function openGround(region: Region, centre: XZ) {
   const parts = partsWithin(region, (at) => distance(at, centre) < radius + 8),
     ground = new OpenGround(region, centre, parts);
   // Water or a cliff can part a circle: the mission's is the widest part of it.
@@ -299,16 +301,23 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
       if (ground.room[id] === 2 && distance(ground.place(id), centre) < edge - 24 && ground.flat(id))
         stands.push(ground.place(id));
     }
-  const beside = (at: XZ, from: number, to: number) =>
-    stands
-      .filter((spot) => distance(spot, at) >= from - 4 && distance(spot, at) <= to)
-      .reduce<XZ | undefined>((a, b) => (a && distance(a, at) <= distance(b, at) ? a : b), undefined);
+  return { parts, ground, stands };
+}
+
+/** The nearest of `stands` to a point, between `from` and `to` metres of it. */
+export const beside = (stands: readonly XZ[], at: XZ, from: number, to: number) =>
+  stands
+    .filter((spot) => distance(spot, at) >= from - 4 && distance(spot, at) <= to)
+    .reduce<XZ | undefined>((a, b) => (a && distance(a, at) <= distance(b, at) ? a : b), undefined);
+
+/** Ground beside each of a circle's own places, no two of them close together. */
+export function spotsOf(region: Region, centre: XZ, stands: readonly XZ[], r: () => number): Spot[] {
   const spots: Spot[] = [];
   const add = (name: string, at: XZ | undefined) => {
     if (at && spots.every((other) => distance(other, at) > 45)) spots.push({ name, ...at });
   };
   for (const { name, at, from, to } of shuffled(placesOf(region, centre, edge - 30), r))
-    add(name, beside(at, from, to));
+    add(name, beside(stands, at, from, to));
   // Thin country takes stops beside its roads as well.
   for (const { x, z } of shuffled(
     region.roads.flatMap(({ line }) => line),
@@ -316,8 +325,16 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
   )) {
     if (spots.length >= 7) break;
     if (distance({ x, z }, centre) < edge - 40 && spots.every((spot) => distance(spot, { x, z }) > 120))
-      add('Roadside', beside({ x, z }, 9, 24));
+      add('Roadside', beside(stands, { x, z }, 9, 24));
   }
+  return spots;
+}
+
+function fill(region: Region, centre: XZ, difficulty: number, r: () => number): SortiePlan | undefined {
+  const open = openGround(region, centre);
+  if (!open) return undefined;
+  const { parts, ground, stands } = open,
+    spots = spotsOf(region, centre, stands, r);
   if (spots.length < 4) return undefined;
 
   // The way out stands off by itself: where the nearest other place is furthest.
@@ -372,7 +389,7 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
   };
   for (const spot of rest) if (spot !== to && stores.length < caches - 2) store(spot);
   for (let n = 0; n < posts && camp('post'); n++) {
-    const by = stores.length < caches && n % 2 === 0 ? beside(camps.at(-1)!, 8, 12) : undefined;
+    const by = stores.length < caches && n % 2 === 0 ? beside(stands, camps.at(-1)!, 8, 12) : undefined;
     if (by) store(by);
   }
   const { x, z } = camps[0]!,
@@ -393,9 +410,9 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
 }
 
 /** What there is to find: Alloy beside the places a squad has reason to go to, one at each as far as they go round,
- *  the Shards out where none do, and the weapon case beside the camp that is `best` guarded. `free` is the ground
- *  anyone can stand on, in no order. */
-function strew(
+ *  the Shards out where none do, and the weapon case beside the one that is `best` guarded. All of it is clear of the
+ *  `things` there. `free` is the ground anyone can stand on, in no order. */
+export function strew(
   places: readonly XZ[],
   best: XZ,
   things: readonly XZ[],

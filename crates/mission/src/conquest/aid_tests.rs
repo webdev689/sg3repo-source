@@ -1,0 +1,184 @@
+//! Whoever of the squad goes down in a fight for posts: who comes for them, and that they always get there.
+use super::tests::{POSTS, begun, built, change, conquest, deployed, height, orders, stand, ticks};
+use super::*;
+use crate::armory::Loadout;
+use crate::events::Held;
+use crate::extraction::Phase as Exit;
+use crate::operation::Operation;
+use crate::profile::Profile;
+use crate::squad::{Cause, Commander, Kits, Manifest};
+use crate::worlds::Worlds;
+use crate::{Input, Options};
+use alloc::vec;
+
+const NONE: Held = Held { x: 0., z: 0., turn: 0., tilt: 0., sprint: false, aim: false, fire: false, interact: false };
+const USE: Held = Held { interact: true, ..NONE };
+/// A corner of the ground with no post and nobody near it.
+const CORNER: [f64; 2] = [-300., -300.];
+
+/// Down at a place with no squadmate, and the enemy with nobody left to send.
+fn lying(land: &mut Land, at: [f64; 2]) -> Run {
+    let mut run = deployed(land, &orders(7, 1, true));
+    run.muster(&Kits::default());
+    ticks(&mut run, 1, NONE);
+    change(&mut run, |fight, run| {
+        fight.armies[1].strength = 0.;
+        run.host.clear();
+    });
+    ticks(&mut run, 2, NONE);
+    assert!(conquest(&run).won.is_some());
+    stand(&mut run, at);
+    run.player.motion.height = run.floor(at[0], at[1]);
+    run.harm(Cause::Gunfire, 0., 0., 1000.);
+    assert!(run.fallen() && run.ended().is_none());
+    run
+}
+
+/// Seconds until the player is up again.
+fn up(run: &mut Run, most: usize) -> Option<f64> {
+    (0..60 * most).find_map(|tick| {
+        ticks(run, 1, NONE);
+        (!run.fallen()).then(|| tick as f64 / 60.)
+    })
+}
+
+#[test]
+fn whoever_lies_far_from_everyone_is_brought_back_and_the_won_fight_ends() {
+    let mut run = lying(&mut super::tests::land(5), CORNER);
+    let after = up(&mut run, 60).expect("nobody ever got to them");
+    assert!((5.0..14.).contains(&after), "{after} s");
+    assert_eq!(conquest(&run).exit.phase, Exit::Ready);
+    stand(&mut run, [0., -299.]);
+    ticks(&mut run, 70, USE);
+    for _ in 0..60 * 180 {
+        if run.ended().is_some() {
+            break;
+        }
+        run.player.hp = 100.;
+        stand(&mut run, [0., -299.]);
+        ticks(&mut run, 1, NONE);
+    }
+    assert_eq!(run.ended(), Some(true));
+}
+
+#[test]
+fn a_medic_gets_to_whoever_lies_shut_in_or_up_on_something_and_out_again() {
+    let [x, z] = CORNER;
+    let ground = height(x, z);
+    let wall = |dx: f64, dz: f64, wide: f64, deep: f64| (0, [x + dx, ground - 1., z + dz], [wide, 6., deep], 0.);
+    let shut = [wall(0., 2.2, 5.4, 0.8), wall(0., -2.2, 5.4, 0.8), wall(2.3, 0., 0.8, 5.4), wall(-2.3, 0., 0.8, 5.4)];
+    let block = [(0, [x, ground - 1., z], [9., 3.4, 9.], 0.)];
+    for (solids, lifted) in [(&shut[..], false), (&block[..], true)] {
+        let mut land = built(5, solids);
+        let mut run = lying(&mut land, CORNER);
+        if lifted {
+            run.player.motion.height = ground + 2.4;
+        }
+        let after = up(&mut run, 60).expect("nobody ever got to them");
+        assert!(after < 30., "{after} s");
+        ticks(&mut run, 60 * 12, NONE);
+        let land = run.land.as_deref().expect("a land");
+        let back = conquest(&run)
+            .soldiers(&run, Side::Ours)
+            .all(|foe| foe.lift - land.height(foe.x, foe.z) < 0.6 && apart([foe.x, foe.z], CORNER) > 3.);
+        assert!(back, "he is left there");
+    }
+}
+
+#[test]
+fn a_medic_who_is_killed_on_the_way_is_followed_by_another() {
+    let mut run = lying(&mut super::tests::land(5), CORNER);
+    ticks(&mut run, 30, NONE);
+    let first = |run: &mut Run| {
+        let mut id = None;
+        change(run, |fight, _| {
+            let sent = fight.friends.iter_mut().find(|foe| foe.march.is_some_and(|march| march.patient.is_some()));
+            let foe = sent.expect("somebody is on his way");
+            foe.hp = 0.;
+            id = Some(foe.id);
+        });
+        id
+    };
+    let gone = first(&mut run);
+    ticks(&mut run, 30, NONE);
+    assert_ne!(first(&mut run), gone);
+    assert!(up(&mut run, 30).is_some());
+}
+
+/// Two commanders in the same fight, with neither army on the field.
+fn company() -> Run {
+    let mut land = super::tests::land(5);
+    let operation = Operation::read(&orders(7, 1, true), &mut land).expect("a fight");
+    let kit = Loadout::new(Gun::Jovian, 0, 0).expect("a gun");
+    let commander = |alias: &str| {
+        let mut profile = Profile::new_file();
+        profile.alias = alias.into();
+        profile.starter = Some(Gun::Jovian);
+        Commander { profile, options: Options::default(), kit: Some(kit) }
+    };
+    let manifest = Manifest {
+        commanders: vec![commander("Kestrel"), commander("Marlow")],
+        mates: Vec::new(),
+        soldiers: Vec::new(),
+        worlds: Worlds::default(),
+    };
+    Run::company(land, operation, &manifest, 7).expect("a Company")
+}
+
+fn together(run: &mut Run, seconds: usize) {
+    let idle = Input { held: NONE, look: None, acts: Vec::new() };
+    for _ in 0..60 * seconds {
+        change(run, |fight, run| {
+            fight.friends.clear();
+            run.host.clear();
+            fight.armies.iter_mut().for_each(Army::rest);
+        });
+        run.tick_company(core::array::from_fn(|seat| (seat < 2).then_some(&idle)));
+        let _ = run.said();
+    }
+}
+
+#[test]
+fn a_post_just_taken_supplies_every_commander_and_heals_nobody_who_is_down() {
+    for down in [None, Some(0), Some(1)] {
+        let mut run = company();
+        together(&mut run, 1);
+        for seat in 0..2 {
+            run.as_commander(seat, |run| {
+                (run.frags, run.player.hp) = (0, 60.);
+                stand(run, if down == Some(seat) { CORNER } else { POSTS[1].0 });
+                if down == Some(seat) {
+                    run.harm(Cause::Gunfire, 0., 0., 1000.);
+                }
+            });
+        }
+        together(&mut run, 9);
+        assert_eq!(conquest(&run).posts[1].holder, Some(Side::Ours));
+        for seat in 0..2 {
+            let (frags, hp, fallen) = run.as_commander(seat, |run| (run.frags, run.player.hp, run.fallen()));
+            assert_eq!(fallen, down == Some(seat));
+            if fallen {
+                assert_eq!(hp, 0., "supplies are not a revive");
+            } else {
+                assert!(frags == 2 && hp > 60., "seat {seat} has {frags} frags and {hp} health");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_won_field_with_no_post_held_still_has_soldiers_sent_to_it() {
+    let mut run = begun();
+    change(&mut run, |fight, run| {
+        fight.posts.iter_mut().for_each(|post| *post = Post::new(post.at, None));
+        fight.armies[1].strength = 0.;
+        fight.friends.clear();
+        run.host.clear();
+    });
+    for _ in 0..60 * 20 {
+        run.player.hp = 100.;
+        ticks(&mut run, 1, NONE);
+    }
+    assert!(conquest(&run).won.is_some());
+    assert!(conquest(&run).soldiers(&run, Side::Ours).count() > 0);
+}

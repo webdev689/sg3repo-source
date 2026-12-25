@@ -1,4 +1,4 @@
-import { isPlace, makeGround } from '#ground';
+import { makeGround } from '#ground';
 import { DurableObject } from 'cloudflare:workers';
 import room from '../../generated/wasm/room.wasm';
 import { realClock } from '../../shared/rooms/clock.ts';
@@ -11,6 +11,7 @@ import { addressOf, networkKey } from '../accounts/address.ts';
 import { COMPANY_MOST } from '../accounts/companies.ts';
 import type { Present } from '../accounts/places.ts';
 import type { Flown } from '../accounts/vessels.ts';
+import type { War } from '../../shared/war/war.ts';
 import { attendance } from './attendance.ts';
 import { openCourtDoor } from './court.ts';
 import { COPY_FULL, companyIn, copyAsked, roomOf, soloIn } from './front.ts';
@@ -36,6 +37,8 @@ export class RoomObject extends DurableObject<Env> {
   /** The vessel a Company is aboard here, and the account that leads them, once the accounts have said. */
   private vessel: Flown | null = null;
   private leader: string | null = null;
+  /** The war as the accounts last told a mission's room of it. */
+  private war: War | null = null;
   /** Whose mission is under way here: they stay to its end, whatever becomes of their Company meanwhile. */
   private flying: (account: string) => boolean = () => false;
 
@@ -68,11 +71,18 @@ export class RoomObject extends DurableObject<Env> {
       [this.vessel, this.leader] = [vessel, leader];
       return gone.filter((account) => !this.flying(account));
     };
+    /** Tells the accounts who is here, and hears of the war where missions are flown. Answers whom to let go. */
+    const tell = async (people: Present[], landed: string[]): Promise<string[]> => {
+      if (flies) this.war = await accounts.war();
+      if (own) return boarded(people, own.company);
+      return flies ? [] : accounts.stay(copy, people, landed);
+    };
     const door = () => {
       if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
       if (flies) {
         const missions = openMissionDoor({
-          ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, isPlace },
+          ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, war: () => this.war },
+          count: (result) => accounts.count(result),
           load: (whose) => saves.load(whose),
           leader: () => solo ?? this.leader,
           pay: (whose, paid) => this.host!.keep(whose, JSON.stringify(paid)),
@@ -84,11 +94,11 @@ export class RoomObject extends DurableObject<Env> {
     };
     this.host ??= new RoomHost(door(), {
       clock: realClock,
-      ...((own || name === COURT) && {
+      ...((own || flies || name === COURT) && {
         changed: attendance({
           clock: realClock,
           there: () => this.host?.playing() ?? [],
-          tell: (people, landed) => (own ? boarded(people, own.company) : accounts.stay(copy, people, landed)),
+          tell,
           // A close the page does not join again after, as it would only be let go again.
           letGo: (gone) => this.host?.letGo(gone, CLOSES.elsewhere),
         }),

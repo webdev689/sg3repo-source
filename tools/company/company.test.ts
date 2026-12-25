@@ -18,10 +18,11 @@ import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/host
 import { helloBytes } from '../../shared/rooms/pageForTests.ts';
 import type { Flight, FlownGround } from '../../shared/rooms/rally.ts';
 import type { Socket } from '../../shared/rooms/roomHost.ts';
+import { warWith } from '../../shared/war/warForTests.ts';
 import { MISSION_WASM, ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
 
 const flight: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, drop: null };
-const land = makeGround({ ...flight, day: 20_000, won: 0 })!;
+const land = makeGround({ ...flight, day: 20_000, won: 0, cause: null })!;
 
 interface Page {
   readonly link: SquadLink;
@@ -32,6 +33,9 @@ interface Page {
   /** What takes the page's input, once it is the game's own play and not the link by itself. */
   play?: Play;
 }
+
+/** The Lattice comes for where they go, which anyone may meet. */
+const WAR = warWith({ region: flight.at, attacker: 'Lattice', defender: 'Jovian' });
 
 /** Ada, who leads, and Ben at their Company's pads, or Ada at her own. */
 async function pads(alone = false) {
@@ -46,8 +50,10 @@ async function pads(alone = false) {
       }),
     );
   const door = openMissionDoor({
+    war: () => WAR,
+    count: () => Promise.resolve({ moved: 0, bar: 0 }),
     open: openCompanyDoor.bind(null, ROOM_WASM),
-    ...{ ground: () => land, isPlace: () => true, leader: () => 'ada', today: () => 20_000, seed: () => 4242 },
+    ...{ ground: () => land, leader: () => 'ada', today: () => 20_000, seed: () => 4242 },
     pay: ({ account }) => Promise.resolve(paid.push(account) > 0),
     ...{ load: (whose) => saves.load(whose), after: (millis, fire) => clock.after(millis, fire) },
   });
@@ -198,7 +204,7 @@ test('a room with nothing to say is heard all the same, at the pads and before a
 });
 
 test('a page with another ground is given the room’s and plays on that', async () => {
-  const other = makeGround({ ...flight, at: 'juniper/white-birch', day: 20_000, won: 0 })!;
+  const other = makeGround({ ...flight, at: 'juniper/white-birch', day: 20_000, won: 0, cause: null })!;
   const { ada, ben, pass } = await together(other);
   await pass(1);
   assert.equal(ben.net.joins, 1);

@@ -26,8 +26,8 @@ const pen = {} as FieldG;
 
 /** The mission an address asks for, in the rules of `module`, played alone with whoever goes down. */
 export function flight(module: WebAssembly.Module, search: string, file: unknown = FILE, goers: readonly Goer[] = []) {
-  const [rules, place] = [missionFrom(module), askedMission(search)!];
-  return { mission: new Deployment(pen, alone(rules, place, supplied(file, search), goers), groundOf(place)), rules };
+  const [rules, place, kit] = [missionFrom(module), askedMission(search)!, supplied(file, search)];
+  return { mission: new Deployment(pen, alone(rules, place, kit, goers), groundOf(place, kit)), rules };
 }
 /** The soldier of `file` landed there, with the four pieces `brought` if there are any. */
 export function landed(module: WebAssembly.Module, file: unknown = FILE, brought: readonly string[] = []) {

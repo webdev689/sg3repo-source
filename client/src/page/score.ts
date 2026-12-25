@@ -23,8 +23,9 @@ import { Contacts, BAR, BEAT, MOST_VOICES, Takes, Wobble, floorPassed, interrupt
 
 /** The hostile patrol, Panthers and airstrike, which fade out on a field reset. The player's shots and reload travel
  *  on separate effect clocks. */
+const rifles = ['crimsonShot', 'jovianShot', 'saturnianShot', 'dorsetShot'];
 const fieldSound = (effect: string) =>
-  ['dorsetShot', 'dorsetReload', 'soldierFall', 'strafe', 'panthers'].includes(effect);
+  rifles.includes(effect) || ['dorsetReload', 'soldierFall', 'strafe', 'panthers'].includes(effect);
 
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
@@ -376,14 +377,13 @@ export class Score {
       release(voice, t, 0.013);
       this.active.delete(oldest);
     }
-    const bus =
-      name === 'dorsetShot'
-        ? buses.rifles
-        : name === 'panthers'
-          ? buses.motors
-          : fieldSound(name)
-            ? buses.field
-            : buses.dry;
+    const bus = rifles.includes(name)
+      ? buses.rifles
+      : name === 'panthers'
+        ? buses.motors
+        : fieldSound(name)
+          ? buses.field
+          : buses.dry;
     const gain = gainOn(audio, effectGain(name, sample), bus);
     const panner = link(place(audio, name, side, t, sample.at), gain);
     const src = link(audio.createBufferSource(), panner);

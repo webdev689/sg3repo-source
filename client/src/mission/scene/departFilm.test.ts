@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { reels } from '../../platform/introStage.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import type { Run } from '../run.ts';
+import { roadY } from '../vehicles/road.ts';
 import { DRIVE, GAP, placeAt, rolledOut, STANDS } from './departClock.ts';
 import type { Frame } from './frame.ts';
 
@@ -61,7 +62,8 @@ test('it opens on the player’s own eye and ends on the gunner’s, so that nei
     assert.ok(Math.abs(eye[axis] - first.p[axis]) < 0.02, `${axis} ${eye[axis]} against ${first.p[axis]}`);
   const last = seen(frames.at(-1)!);
   show(chase);
-  const gunner = rideCamera(chase, chase.pursuit!, false);
+  const { ride, road, ...sights } = chase.pursuit!;
+  const gunner = rideCamera(chase, { ...sights, id: ride }, false, (_x, z) => roadY(road, z));
   for (const axis of ['x', 'y', 'z', 'yaw', 'pitch', 'fov'] as const)
     assert.ok(Math.abs(last[axis]! - gunner[axis]!) < 0.4, `${axis} ${last[axis]} against ${gunner[axis]}`);
 });

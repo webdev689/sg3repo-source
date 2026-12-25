@@ -141,6 +141,10 @@ impl Run {
         if self.dead {
             return false;
         }
+        // A gunner's trigger is the vehicle's.
+        if self.gunner.is_some() {
+            return true;
+        }
         self.advance_blade(held);
         self.advance_patch();
         // A press while the gun still comes up out of a sprint waits for it.
@@ -193,6 +197,9 @@ impl Run {
 
     /// `motion(dt, i)`.
     pub(crate) fn motion(&mut self, dt: f64, held: &Held) {
+        if self.gunner.is_some() {
+            return self.man(held, dt);
+        }
         // A passenger limits pace. Both perspectives still steer relative to the same player heading.
         let carrying = self.carrying();
         let hauling = self.hauls();

@@ -1,0 +1,332 @@
+//! A commander at the gun of a vehicle on open ground, and what the squad's own fire does to an enemy's hull. The
+//! chase has a gunner of its own (`pursuit.rs`), who only ever shoots at vehicles on a road.
+
+use super::turret::{REACH, Sights};
+use super::{Frame, Vehicle};
+use crate::events::{Event, Held};
+use crate::json::Writer;
+use crate::maths::{clamp, hypot, max, min, unit};
+use crate::operation::Operation;
+use crate::parts::{Action, HitKind, Trace};
+use crate::run::Run;
+use crate::tables::Gun;
+use crate::traversal::Motion;
+
+/// How far from a vehicle its gun can be taken, metres.
+pub(crate) const BOARDS: f64 = 2.4;
+/// How far beside the hull whoever gets out stands.
+const STEPS_OUT: f64 = 0.75;
+/// A round of a Panther's gun: the health it takes of a soldier, and of a hull.
+const ROUND: [f64; 2] = [1.3, 5.];
+/// Aim assistance takes whoever is this near the middle of the view, radians.
+const ASSIST: f64 = 0.026;
+/// How wide a soldier is to a turret's round, metres.
+const WIDE: f64 = 0.42;
+/// How many of the armory's points one of a hull is, and how many one of a soldier's health is.
+const POINTS: f64 = 14.;
+pub(crate) const HEALTH: f64 = 100. / 3.;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Gunner {
+    /// The vehicle.
+    pub car: u32,
+    pub sights: Sights,
+    /// How far ahead, or back, they have it driven, from -1 to 1.
+    pub pedal: f64,
+}
+
+/// What a round meets.
+#[derive(Clone, Copy, Debug)]
+enum Met {
+    Nothing,
+    Ground,
+    Solid,
+    Hull(u32),
+    Soldier(usize),
+}
+
+impl Run {
+    /// Whether the player could take a vehicle's gun: their hands are free, and nobody has it.
+    pub(crate) fn could_man(&self, car: &Vehicle) -> bool {
+        let taken = |gunner: &Gunner| gunner.car == car.id;
+        car.alive()
+            && car.running
+            && !car.hostile
+            && self.utility_ready()
+            && car.gap(self.player.x, self.player.z) < BOARDS
+            && !self.gunners().iter().any(|(_, gunner)| taken(gunner))
+    }
+
+    /// Every commander at a gun, by seat.
+    pub(crate) fn gunners(&self) -> alloc::vec::Vec<(usize, Gunner)> {
+        let others = self.squad.iter().flat_map(|squad| squad.commanders());
+        let mine = self.gunner.map(|gunner| (self.seat, gunner));
+        others.filter_map(|own| Some((own.seat, own.gunner?))).chain(mine).collect()
+    }
+
+    pub(crate) fn take_gun(&mut self, id: u32) {
+        let Some(car) = self.vehicle(id).copied() else { return };
+        self.cancel_burst();
+        self.patch = None;
+        self.pose(Action::Idle);
+        (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
+        self.gunner = Some(Gunner { car: id, sights: Sights::new(car.frame), pedal: 0. });
+        self.sit(&car);
+        self.panned("fragDraw", 0.);
+    }
+
+    /// The player's body is behind the turret for as long as they have its gun.
+    fn sit(&mut self, car: &Vehicle) {
+        let [x, y, z] = car.point(car.frame.mount().ring);
+        let me = &mut self.player;
+        (me.x, me.y, me.z, me.motion) = (x, y + 0.8, z, Motion::standing(y - 0.8));
+    }
+
+    /// Out of the vehicle and onto the ground beside it, where there is room.
+    pub(crate) fn leave_gun(&mut self) {
+        let Some(gunner) = self.gunner.take() else { return };
+        self.pose(Action::Idle);
+        self.aim = 0.;
+        let Some(car) = self.vehicle(gunner.car).copied() else { return };
+        let [half, _, long] = car.frame.size();
+        let (aside, behind) = (half + STEPS_OUT, long + STEPS_OUT);
+        let spots = [[aside, 0.], [-aside, 0.], [aside, long], [-aside, long], [0., behind], [0., -behind]];
+        let mut spots = spots.map(|[across, back]| car.point([across, 0., back])).into_iter();
+        let stands = |&[x, _, z]: &[f64; 3]| {
+            self.hull_at(x, z, 0.4) == 0. && self.land.as_ref().is_some_and(|land| land.free(x, z, 0.4))
+        };
+        let [x, _, z] = spots.find(stands).unwrap_or_else(|| car.point([aside, 0., 0.]));
+        self.set_down(x, z);
+    }
+
+    /// Puts the player on their feet at a place.
+    fn set_down(&mut self, x: f64, z: f64) {
+        let height = self.floor(x, z);
+        let me = &mut self.player;
+        (me.x, me.y, me.z, me.motion) = (x, height + 1.61, z, Motion::standing(height));
+        (me.vx, me.vz) = (0., 0.);
+    }
+
+    /// A tick at the gun, in place of all that a soldier on foot does. The crosshair is the camera's middle, so the gun
+    /// is laid on the first thing there, and a round goes where the barrel truly points.
+    pub(crate) fn man(&mut self, held: &Held, dt: f64) {
+        let Some(mut gunner) = self.gunner.take() else { return };
+        self.look_about(held, dt);
+        gunner.pedal = clamp(held.z, -1., 1.);
+        let Some(car) = self.vehicle(gunner.car).filter(|car| car.alive()).copied() else {
+            self.gunner = Some(gunner);
+            return;
+        };
+        self.sit(&car);
+        let look = [self.player.yaw, self.player.pitch];
+        let [start, way] = gunner.sights.hang(&car, look, self.aim, |x, z| self.floor(x, z));
+        let (far, met) = self.meets(&car, start, way);
+        let mut aim: [f64; 3] = core::array::from_fn(|i| start[i] + way[i] * far);
+        match met {
+            Met::Hull(id) if self.vehicle(id).is_some_and(|car| car.hostile && car.alive()) => {
+                gunner.sights.marked = Some(id);
+            }
+            Met::Soldier(index) => gunner.sights.marked = Some(self.host[index].id),
+            _ if self.options.assist => {
+                if let Some((id, middle)) = self.near_middle(gunner.sights.eye, way) {
+                    (gunner.sights.marked, aim) = (Some(id), middle);
+                }
+            }
+            _ => {}
+        }
+        gunner.sights.target = aim;
+        let (now, mut fired) = (self.t, None);
+        if let Some(car) = self.car(gunner.car) {
+            car.cycle(dt);
+            car.aim(aim, dt);
+            let hot = car.turret.locked;
+            if held.fire && car.fire(now) {
+                fired = Some((*car, car.turret.locked && !hot));
+            }
+        }
+        self.gunner = Some(gunner);
+        match fired {
+            Some((car, hot)) if car.frame == Frame::Panther => {
+                self.turret_shot(&car);
+                if hot {
+                    self.sound("turretHot");
+                }
+            }
+            Some((car, _)) => {
+                self.recoil = 1.;
+                self.shake = max(self.shake, 0.3);
+                let (from, way) = (car.muzzle(), car.gun().1);
+                let far = self.meets(&car, from, way).0;
+                let (to, seat) = (core::array::from_fn(|i| from[i] + way[i] * far), self.seat);
+                self.with_operation(|operation, run| {
+                    if let Operation::Conquest(conquest) = operation {
+                        conquest.lob(run, car.id, from, to, Some(seat));
+                    }
+                });
+            }
+            None => {}
+        }
+    }
+
+    /// The first thing a round from a vehicle meets, and how far off.
+    fn meets(&self, mine: &Vehicle, from: [f64; 3], way: [f64; 3]) -> (f64, Met) {
+        let mut best = (REACH, Met::Nothing);
+        if let Some(land) = self.land.as_deref() {
+            let ground = self.land_reach(land, from, way, REACH);
+            if ground < best.0 {
+                best = (ground, Met::Ground);
+            }
+            if let Some((_, far)) = land.field.nearest(from, way, best.0) {
+                best = (far, Met::Solid);
+            }
+        }
+        for car in self.vehicles.iter().filter(|car| car.id != mine.id) {
+            if let Some(contact) = car.intercept(from, way, best.0) {
+                best = (contact.at, Met::Hull(car.id));
+            }
+        }
+        for (index, foe) in self.host.iter().enumerate().filter(|(_, foe)| foe.hp > 0. && foe.t >= 0.) {
+            // Where the round is as it goes past him.
+            let flat = max(1e-6, way[0] * way[0] + way[2] * way[2]);
+            let past = ((foe.x - from[0]) * way[0] + (foe.z - from[2]) * way[2]) / flat;
+            let [x, y, z]: [f64; 3] = core::array::from_fn(|i| from[i] + way[i] * past);
+            let (off, high) = (hypot(&[x - foe.x, z - foe.z]), y - foe.lift);
+            if past > 0. && past < best.0 && off < WIDE && (0.0..foe.size()).contains(&high) {
+                best = (past, Met::Soldier(index));
+            }
+        }
+        best
+    }
+
+    /// Whoever of the enemy's is nearest the middle of the view, if aim assistance would take them.
+    fn near_middle(&self, eye: [f64; 3], look: [f64; 3]) -> Option<(u32, [f64; 3])> {
+        let land = self.land.as_deref()?;
+        let cars = self.vehicles.iter().filter(|car| car.hostile && car.alive());
+        let hulls = cars.map(|car| (car.id, [car.x, car.y + car.frame.size()[1] * 0.62, car.z]));
+        let soldiers = self.host.iter().filter(|foe| foe.hp > 0. && foe.t >= 0.);
+        let all = hulls.chain(soldiers.map(|foe| (foe.id, [foe.x, foe.lift + 1.15, foe.z])));
+        let mut best = (ASSIST, None);
+        for (id, middle) in all {
+            let line: [f64; 3] = core::array::from_fn(|i| middle[i] - eye[i]);
+            let far = max(0.1, hypot(&line));
+            let off = libm::acos(clamp((0..3).map(|i| line[i] * look[i]).sum::<f64>() / far, -1., 1.));
+            if far < REACH && off < best.0 && land.sees(eye, middle) {
+                best = (off, Some((id, middle)));
+            }
+        }
+        best.1
+    }
+
+    /// A round of the Panther's gun.
+    fn turret_shot(&mut self, car: &Vehicle) {
+        self.sound("turretShot");
+        self.recoil = min(1., self.recoil + 0.34);
+        let (from, way) = (car.muzzle(), car.gun().1);
+        let (far, met) = self.meets(car, from, way);
+        let at: [f64; 3] = core::array::from_fn(|i| from[i] + way[i] * far);
+        if let Some(car) = self.car(car.id) {
+            car.turret.mark = at;
+        }
+        let [x, y, z] = at;
+        self.trace = Some(Trace {
+            x,
+            y,
+            z,
+            born: self.t,
+            beam: false,
+            kind: Gun::Gatling,
+            impact: !matches!(met, Met::Nothing),
+            organic: matches!(met, Met::Soldier(_)),
+        });
+        if self.guessed() {
+            return;
+        }
+        match met {
+            Met::Nothing => {}
+            Met::Ground => self.burst(at, "#c7a884", 5, 3.),
+            Met::Solid => {
+                self.shoot_cover(from, way, far + 0.05, 2);
+            }
+            Met::Hull(id) => {
+                self.hit_hull(id, ROUND[1], at, true);
+            }
+            Met::Soldier(index) => {
+                (self.hit, self.hit_kind) = (1., HitKind::Hit);
+                self.bullet_hit(index, Gun::Gatling, ROUND[0], None, at);
+            }
+        }
+    }
+
+    /// The player hits a vehicle, of whose hull they take this much, or what its armour lets in of it. False where it
+    /// is none of the enemy's, or done for.
+    pub(crate) fn hit_hull(&mut self, id: u32, amount: f64, at: [f64; 3], shuts: bool) -> bool {
+        let now = self.t;
+        let Some(car) = self.car(id).filter(|car| car.hostile && car.alive() && car.hp > 0.) else { return false };
+        let share = if shuts { car.plate } else { 1. };
+        let before = car.hp;
+        car.hp = max(0., car.hp - amount * share);
+        car.struck = Some(now);
+        let (loss, dead, tank) = (before - car.hp, car.hp <= 0., car.frame == Frame::Meerkat);
+        let guard = share < 0.5;
+        self.burst(at, if guard { "#c9d4dc" } else { "#ffb45a" }, if guard { 3 } else { 6 }, 3.4);
+        self.enemy_sound(if guard { "hullGuard" } else { "hullHit" }, at[0], at[2]);
+        if self.mates_doing() {
+            return true;
+        }
+        self.hit = 1.;
+        self.hit_kind = if dead {
+            HitKind::Kill
+        } else if guard {
+            HitKind::Guard
+        } else {
+            HitKind::Hit
+        };
+        if dead {
+            self.kills += 1;
+            self.unconfirmed_kills += 1;
+        }
+        let result = if dead {
+            "kill"
+        } else if tank && !guard {
+            "weak"
+        } else {
+            "hit"
+        };
+        let [x, y, z] = at;
+        self.events.push(Event::Damage { id, born: now, x, y, z, amount: loss * POINTS, result });
+        true
+    }
+
+    /// A round from the player's own gun meets a vehicle `far` along `ray`, with this many of the armory's points.
+    pub(crate) fn shoot_hull(&mut self, ray: [f64; 3], far: f64, points: f64, at: [f64; 3]) -> bool {
+        let me = self.player;
+        let Some(id) = self.hull_on([me.x, me.y, me.z], ray, far + 0.02) else { return false };
+        self.hit_hull(id, points / POINTS, at, true)
+    }
+
+    /// A vehicle within `far` metres of a place along a line.
+    pub(crate) fn hull_on(&self, from: [f64; 3], way: [f64; 3], far: f64) -> Option<u32> {
+        self.vehicles.iter().find(|car| car.intercept(from, way, far).is_some()).map(|car| car.id)
+    }
+
+    /// A blast of the player's: what it takes of each of the enemy's hulls at its middle, less the further off.
+    pub(crate) fn blast_hulls(&mut self, [x, y, z]: [f64; 3], reach: f64, most: f64) {
+        for index in 0..self.vehicles.len() {
+            let car = &self.vehicles[index];
+            let gap = hypot(&[car.gap(x, z), max(0., y - car.y - car.frame.size()[1])]);
+            let (id, at) = (car.id, [car.x, car.y + 1.4, car.z]);
+            if gap < reach {
+                self.hit_hull(id, most * (1. - 0.7 * unit(gap / reach)), at, false);
+            }
+        }
+    }
+
+    pub(crate) fn write_gunner(&self, out: &mut Writer<'_>) {
+        if let Some(gunner) = &self.gunner {
+            out.open("ride", "{");
+            out.whole("id", gunner.car);
+            gunner.sights.write(out);
+            out.close("}");
+        }
+    }
+}

@@ -16,6 +16,9 @@ const DRAG: f64 = 0.34;
 const LIFE: f64 = 1.55;
 /// The harm of one glob's touch. The rest comes from burning.
 const TOUCH: f64 = 0.075;
+/// How many of them tell on a vehicle's hull, and what each of those takes of it.
+const TELLS: f64 = 0.12;
+const HULL: f64 = 4.;
 /// The most places that burn at once.
 const MOST: usize = 160;
 const MOUTH: f64 = 0.09;
@@ -252,6 +255,12 @@ impl Run {
                 self.as_commander(seat, |run| run.brunt.light(1.6, [x, z]));
                 return false;
             }
+        }
+        if let Some(id) = self.hull_on(glob.at, way, reach) {
+            if self.draw_fire() < TELLS {
+                self.as_commander(glob.by, |run| run.hit_hull(id, HULL, [x, y, z], false));
+            }
+            return false;
         }
         if let Some(met) = met {
             let face = self.facing_of(&met);

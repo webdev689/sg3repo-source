@@ -8,6 +8,7 @@ use mission::json::Value;
 use mission::ordnance::{ARTILLERY, BARRAGE, BEAM, RAILCANNON, REARM, STRAFE, WALKING};
 use mission::parts::{Action, Ordnance};
 use mission::tables::Kind;
+use mission::worlds::{World, Worlds};
 use mission::{Act, Command, Held, Input};
 
 /// Throws a piece where the player looks, and says whether it went.
@@ -44,6 +45,26 @@ fn each_piece_waits_as_long_as_helldivers_has_it_wait() {
         assert_eq!(call(&mut rig, BEAM), left);
         wait(&mut rig, 2.);
     }
+}
+
+#[test]
+fn storm_worlds_send_one_more_of_whatever_runs_out_and_frost_worlds_shorten_every_wait() {
+    let mut rig = deployed(&[], [ARTILLERY, STRAFE, BEAM, BARRAGE]);
+    rig.run.support.calls.worlds = Worlds::default().with(World::Storm).with(World::Frost);
+    for (piece, more) in [(ARTILLERY, 2), (BEAM, 4)] {
+        for left in (0..=more).rev() {
+            rig.run.t += 271.;
+            assert_eq!(call(&mut rig, piece), left > 0, "piece {piece}, {left} left");
+            wait(&mut rig, 2.);
+        }
+    }
+    let thrown = rig.run.t;
+    assert!(call(&mut rig, BARRAGE));
+    wait(&mut rig, 2.);
+    rig.run.t = thrown + 215.;
+    assert!(!call(&mut rig, BARRAGE));
+    rig.run.t = thrown + 217.;
+    assert!(call(&mut rig, BARRAGE), "a tenth sooner");
 }
 
 #[test]

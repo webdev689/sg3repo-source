@@ -22,6 +22,8 @@ pub const BOOST: u32 = 4;
 /// The optional service link in the west breaker bay, mirrored in the wrist chart.
 pub const RELAY: [f64; 2] = [-8.5, 196.];
 pub const STRIKE_RADIUS: f64 = 8.;
+/// What one takes of a vehicle's hull at the middle of its blast.
+const HULL: f64 = 340.;
 /// How far into the throw the hand holds the beacon up to aim.
 const HELD_UP: f64 = 0.24;
 const RELEASE_AT: f64 = 0.66;
@@ -109,11 +111,12 @@ impl Run {
 
     /// The seconds a slot waits once it is called.
     pub(crate) fn wait_after(&self, slot: u32) -> f64 {
-        match slot {
-            SUPPLY => SUPPLY_WAIT[self.rank_of(slot) as usize - 1],
-            STRIKE => STRIKE_WAIT[self.rank_of(slot) as usize - 1],
-            _ => 0.,
-        }
+        self.worlds.wait()
+            * match slot {
+                SUPPLY => SUPPLY_WAIT[self.rank_of(slot) as usize - 1],
+                STRIKE => STRIKE_WAIT[self.rank_of(slot) as usize - 1],
+                _ => 0.,
+            }
     }
 
     #[must_use]
@@ -445,18 +448,22 @@ impl Run {
 
     /// What a crate at a point holds: rounds, frags and a dressing.
     pub(crate) fn resupply(&mut self, x: f64, z: f64) {
+        self.stock_up();
+        self.sound_at("supply", x, z);
+        if let Some(gun) = self.gun.filter(|gun| gun.ordnance() && self.brings()) {
+            self.advise(&["Ammo crates don't fit the ", gun.name(), "."].concat());
+        }
+    }
+
+    pub(crate) fn stock_up(&mut self) {
         self.resupply_primary(crate::armory::SUPPLY);
-        self.frags = self.profile.supplies.frags();
+        self.frags = self.issued_frags();
         if self.wounded() {
             self.restore(self.soldier.cartridge());
         }
         if self.stage.lent {
             self.issue_patches();
             self.share_patches();
-        }
-        self.sound_at("supply", x, z);
-        if let Some(gun) = self.gun.filter(|gun| gun.ordnance() && self.brings()) {
-            self.advise(&["Ammo crates don't fit the ", gun.name(), "."].concat());
         }
     }
 
@@ -465,6 +472,7 @@ impl Run {
         self.burst([x, self.grade(x, z) + 0.2, z], "#ff9642", 40, 9.8);
         self.stain(x, z, Stain::Scorch, 3.8);
         self.strike_ground(x, z, STRIKE_RADIUS);
+        self.blast_hulls([x, self.grade(x, z), z], STRIKE_RADIUS, HULL);
         for index in 0..self.host.len() {
             let foe = &self.host[index];
             let distance = hypot(&[x - foe.x, z - foe.z]);

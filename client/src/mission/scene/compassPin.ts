@@ -1,7 +1,7 @@
 // The field compass and the city directory mark a waypoint with this diamond. As on the wrist map, a numbered station
 // is solid where the route leads and hollow otherwise, and one the player tracks has a second frame.
 export interface PinLook {
-  id?: number;
+  id?: number | string;
   hollow?: boolean;
   framed?: boolean;
   threat?: boolean;

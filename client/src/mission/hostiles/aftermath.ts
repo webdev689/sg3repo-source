@@ -1,5 +1,6 @@
 // Deaths v2 uses a 256 × 128 full cell at pivot 128,96. The rifle, travelling body, fragments
-// and deposits are already in the cell. The same 60 native pixels as the standing Dorset equal 1.85 m.
+// and deposits are already in the cell. The same 60 native pixels as the standing soldier equal 1.85 m.
+import type { Army } from '../../rules/enemies.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
 import { lying, rising } from '../scene/level.ts';
@@ -9,20 +10,21 @@ import { dressed } from './aftermathLook.ts';
 import { pose, short } from './aftermathPack.ts';
 import { FallSet } from './aftermathSet.ts';
 import { Cels } from './cels.ts';
-import { soldierLook } from './soldierLooks.ts';
+import { soldierLook, TAKES } from './soldierLooks.ts';
 
 const scale = 1.85 / 60;
-const falls = new FallSet();
+const armies: Partial<Record<Army, FallSet>> = {};
 // The relay's 128 dead can all lie in one view, each in a cell of its own.
 const cels = new Cels<number>(256, 128, 144);
 
-/** Loads the soldiers' falls as the player's blood setting has them, and starts on their other looks. */
-export async function loadAftermath(blood: boolean) {
-  await falls.load(blood);
+/** Loads an army's falls as the player's blood setting has them, and starts on its other looks. */
+export async function loadAftermath(blood: boolean, army: Army = 'Dorset') {
+  const falls = (armies[army] ??= new FallSet(army));
+  if (!falls.shown) await falls.load(blood);
   falls.follow(blood);
 }
-/** Follows the setting, each frame a soldier is drawn. */
-export const followBlood = (blood: boolean) => falls.follow(blood);
+/** Follows the setting, each frame a soldier of the army is drawn. */
+export const followBlood = (blood: boolean, army: Army) => armies[army]?.follow(blood);
 
 // Project the contact under the travelled boots, knees or torso. A detached
 // weapon or a blood trail should never drag the shadow across the landing.
@@ -50,6 +52,9 @@ function turn(rgba: Uint32Array) {
     }
 }
 
+/** Whose falls he falls by: his army's, or Dorset's until they are loaded. */
+const armyOf = ({ rifle }: Host): Army => (rifle && armies[rifle.faction]?.shown ? rifle.faction : 'Dorset');
+
 /** The cell a fallen soldier shows, and how far his body has travelled from where he stood, in pixels. */
 function cell(g: G, shown: NonNullable<FallSet['shown']>, e: Host, dir: number, blood: boolean) {
   const p = pose(e, e.mirror ? (8 - dir) & 7 : dir);
@@ -57,10 +62,11 @@ function cell(g: G, shown: NonNullable<FallSet['shown']>, e: Host, dir: number, 
     take = p.index < short ? (e.take ?? 0) : 0;
   const cut = p.elapsed < 0 ? '' : [p.background, p.elapsed, e.finishZone, e.finishSide, blood].join('/');
   const worn = shown.ranks ? `${look}/${take}` : '';
-  const data = dressed(shown.pack, shown.ranks, look, take);
+  const army = armyOf(e);
+  const data = dressed(shown.pack, shown.ranks, look, TAKES[army], take);
   return cels.get(
     g,
-    [p.index, !!e.mirror, shown.blood, worn, cut].join(','),
+    [army, p.index, !!e.mirror, shown.blood, worn, cut].join(','),
     (rgba) => {
       if (p.elapsed < 0) data.copy(p.index, rgba);
       else interrupt(data, p, e, rgba, blood);
@@ -84,8 +90,9 @@ function cell(g: G, shown: NonNullable<FallSet['shown']>, e: Host, dir: number, 
 /** A single pose sample per frame, independent of client render rate and player position; the shot's spray
  * and any limb it takes off with it where `blood` is shown. */
 export function drawAftermath(g: G, e: Host, y: number, dir: number, blood: boolean) {
-  if (!falls.shown) throw Error('Dorset reactions are still loading');
-  const { ink, note: drift } = cell(g, falls.shown, e, dir, blood);
+  const shown = armies[armyOf(e)]?.shown;
+  if (!shown) throw Error(`${armyOf(e)}'s falls are still loading`);
+  const { ink, note: drift } = cell(g, shown, e, dir, blood);
   const cx = e.x + drift * scale * Math.cos(g.cam.yaw);
   const cz = e.z + drift * scale * Math.sin(g.cam.yaw);
   const w = e.fall === 'gib' ? 0.32 : 0.35 + Math.min(1, e.age * 1.45) * 0.32;

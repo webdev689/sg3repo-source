@@ -4,6 +4,12 @@ import { cl, cos, max, sin, sm, tau, type V } from '../field/kit.ts';
 import { wisp } from '../field/paint.ts';
 import type { G, Point } from '../render/g.ts';
 
+/** The beam's colors: its shell, its core, its glow and the ring on the ground. An enemy's on a battlefield is red. */
+const beams = {
+  own: ['#4d9c84', '#d5ffe8', '#8df0c4', '#a9ffd9'],
+  foe: ['#a8483c', '#ffe3d8', '#f28a76', '#ffb3a2'],
+} as const;
+
 /** Seconds from the call: the beam, the fall, the ground, and the frame letting go. */
 const BEAM = 0.66;
 const LOCK = 1.39;
@@ -71,20 +77,30 @@ function frame(
 
 /** Everything of a delivery but the vehicle itself, `age` seconds after the call, at the spot it was called to. `size`
  *  is the vehicle's: how many times the approved drop's. */
-export function drawDrop(g: G, spot: Point, yaw: number, age: number, t: number, steady: boolean, size: number) {
-  const [x, y, z] = spot;
+export function drawDrop(
+  g: G,
+  spot: Point,
+  yaw: number,
+  age: number,
+  t: number,
+  steady: boolean,
+  size: number,
+  foe = false,
+) {
+  const [x, y, z] = spot,
+    [outer, core, glow, ring] = beams[foe ? 'foe' : 'own'];
   if (age > BEAM && age < LANDS + 0.2) {
     const on = sm((age - BEAM) / 0.3) * (1 - sm((age - LANDS) / 0.2));
     for (const [r, hue] of [
-      [0.34, '#4d9c84'],
-      [0.13, '#d5ffe8'],
+      [0.34, outer],
+      [0.13, core],
     ] as const)
       g.rod([x, y, z], [x, y + 260, z], r * on, hue, 6);
-    for (let i = 0; i < 7; i++) g.glow(x, y + 1 + i * i * 4.2, z, (3.2 + i) * on, '#8df0c4', steady ? 0.3 : 0.55);
+    for (let i = 0; i < 7; i++) g.glow(x, y + 1 + i * i * 4.2, z, (3.2 + i) * on, glow, steady ? 0.3 : 0.55);
     for (let i = 0; i < 24; i++) {
       const [a, b] = [(i * tau) / 24, ((i + 0.6) * tau) / 24];
       const r = (2.7 - 0.6 * on) * size;
-      g.rod([x + r * cos(a), y + 0.09, z + r * sin(a)], [x + r * cos(b), y + 0.09, z + r * sin(b)], 0.05, '#a9ffd9', 3);
+      g.rod([x + r * cos(a), y + 0.09, z + r * sin(a)], [x + r * cos(b), y + 0.09, z + r * sin(b)], 0.05, ring, 3);
     }
   }
   const high = fallHeight(age);

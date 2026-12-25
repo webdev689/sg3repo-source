@@ -61,6 +61,19 @@ fn planetNormal(point: vec2f) -> vec3f {
   return vec3f(point, sqrt(max(0.0, 1.0 - dot(point, point))));
 }
 
+// Whoever holds a region or attacks it, by three bits of it: the four factions, the Lattice, then all four together.
+fn holderColor(slot: u32) -> vec3f {
+  switch slot {
+    case 1u: { return vec3f(255, 116, 97); }
+    case 2u: { return vec3f(105, 186, 255); }
+    case 3u: { return vec3f(122, 219, 155); }
+    case 4u: { return vec3f(195, 162, 255); }
+    case 5u: { return vec3f(255, 95, 154); }
+    case 6u: { return vec3f(121, 234, 214); }
+    default: { return vec3f(183, 181, 193); }
+  }
+}
+
 fn planetBorders(world: i32, info: vec4f, extra: vec4f, normal: vec3f, pixel: f32, color: vec3f) -> vec3f {
   let count = i32(round(planetMeta(world, 3).r * 255.0));
   let yaw = vec2f(sin(info.z), cos(info.z));
@@ -84,15 +97,13 @@ fn planetBorders(world: i32, info: vec4f, extra: vec4f, normal: vec3f, pixel: f3
     return mix(color, select(vec3f(193, 220, 243), vec3f(255, 240, 197), bright), select(0.69, 0.96, bright));
   }
   let slot = (u32(extra.w) >> (3u * nearest.x)) & 7u;
-  var holder = vec3f(183, 181, 193);
-  switch slot {
-    case 1u: { holder = vec3f(255, 116, 97); }
-    case 2u: { holder = vec3f(105, 186, 255); }
-    case 3u: { holder = vec3f(122, 219, 155); }
-    case 4u: { holder = vec3f(195, 162, 255); }
-    default: {}
+  let foe = (u32(extra.y) >> (1u + 3u * nearest.x)) & 7u;
+  // Whoever attacks a region comes over it in moving bands.
+  if (foe > 0u && fract((normal.x + normal.y) * 5.0 - extra.x * 0.45) < 0.5) {
+    return color + select(0.33, 0.46, focus) * (holderColor(foe) - color * 0.79);
   }
-  return color + select(0.092, 0.225, focus) * (holder - color * 0.79);
+  let known = select(0.092, 0.2, extra.w > 0.0);
+  return color + select(known, 0.225, focus) * (holderColor(slot) - color * 0.79);
 }
 
 fn planetRing(point: vec2f, ring: vec4f, radius: f32, light: vec3f, sky: vec3f, under: vec4f) -> vec4f {
@@ -134,8 +145,9 @@ fn planetRing(point: vec2f, ring: vec4f, radius: f32, light: vec3f, sky: vec3f, 
   return vec4f(mix(under.rgb, dust, coverage / alpha), alpha);
 }
 
-// info = atlas index, CSS radius, longitude, latitude. extra = seconds, rings,
-// selected site + 1 (zero disables boundaries), and three bits of holder per site.
+// info = atlas index, CSS radius, longitude, latitude. extra = seconds, rings with three
+// bits above them of whoever attacks each site, selected site + 1 (zero disables
+// boundaries), and three bits of holder per site.
 // Material and lamp math follow the art's 0..255 ramps until the final quantisation.
 fn drawWorld(uv: vec2f, info: vec4f, extra: vec4f) -> vec4f {
   let world = i32(info.x);
@@ -143,7 +155,7 @@ fn drawWorld(uv: vec2f, info: vec4f, extra: vec4f) -> vec4f {
   let point = round(uv * radius) / radius;
   let distance2 = dot(point, point);
   let limit = 1.0 + min(0.185, 0.075 + 1.0 / radius);
-  let rings = extra.y > 0.5;
+  let rings = (u32(extra.y) & 1u) == 1u;
   if (distance2 > select(limit * limit, 3.31, rings)) { return vec4f(0.0); }
 
   let sky = planetMeta(world, 0) * 255.0;
