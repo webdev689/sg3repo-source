@@ -23,7 +23,8 @@ Stargrim, the owner's game. Everything about it is in the Obsidian vault `bible/
   the toolkit's push guard refuses a push whose quick checks fail.
 - **A pull request for each change.** Claude merges it into `main` once CI passes on its head with the latest `main` in
   it, without asking (`bible/04-Decisions/Claude Merges and Deploys Without Asking.md`). If `main` has moved, bring it
-  into the branch and let CI pass again first.
+  into the branch and let CI pass again first. Sessions take turns: once a big change is ready to merge, its session
+  asks the others to hold their merges, and tells them when it is in.
 - **Verify before claiming.** Say "tested offline" or "tested live"; reproduce a cause before stating it, else call it
   unchecked.
 - **The repository is public.** No keys, tokens or personal details in any file or commit; keys live only in the
@@ -39,7 +40,8 @@ steps 1 and 3; read and rewrite the hand-off all the same.
 2. Read `bible/Home.md`, `bible/Hand-off.md` and `bible/05-Procedures/Using the Toolkit.md`, and run
    `bash tools/claude-toolkit/pr-state.sh` for the open pull requests, which the hand-off does not list. Before resuming
    work from the hand-off or starting a new change, list the account's running sessions; if one names the same branch,
-   plan or work, stop and ask.
+   plan or work, stop and ask. Tell each session whose work is near yours which files you take, and which number if
+   you add a migration to the accounts' database.
 3. Run `graphify update .`, then task-observer's scan:
    `bash ~/.claude/skills/task-observer/scripts/session-start-scan.sh ${SHARED_DIR:-$HOME/toolkit-data}/task-observer`.
 4. At the end: `bash tools/claude-toolkit/claude-mem-save.sh`, then `headroom learn --project .` (it only suggests:
