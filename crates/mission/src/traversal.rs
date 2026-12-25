@@ -10,17 +10,19 @@ use crate::run::Run;
 use crate::tick::DT;
 
 mod flight;
-mod grip;
+pub(crate) mod grip;
 
 pub use flight::{BOOST_CONTACT, GRAVITY, boost_rise};
 use flight::{JUMP_SPEED, TAKEOFF};
 
-const RADIUS: f64 = 0.23;
+pub(crate) const RADIUS: f64 = 0.23;
 const STANCE: [(f64, f64); 5] = [(0., 0.), (RADIUS, 0.), (-RADIUS, 0.), (0., RADIUS), (0., -RADIUS)];
 const COOLDOWN: u32 = 180;
 /// Expressed in simulation ticks. Keep the draw and horizon envelopes in arms/traversal.ts aligned.
 const MANTLE: u32 = 30;
 const CLIMB: u32 = 50;
+/// A lip higher than this over the feet is climbed to. A lower one is swung over.
+const HIGH: f64 = 1.35;
 /// A slide's ticks. The views in arms/traversal.ts and crew/travelPose.ts play over the same.
 const SLIDE: u32 = 75;
 /// How fast a slide turns toward where the pilot looks, in radians a second.
@@ -177,6 +179,39 @@ fn slide(tick: f64) -> f64 {
     mix(9.0, 3.0, ease(tick / f64::from(SLIDE)))
 }
 
+/// How much of its way up and of its way over the lip a pull has made, `progress` of the way through it.
+pub(crate) fn haul(high: bool, progress: f64) -> [f64; 2] {
+    let rise = if high {
+        track(
+            &[
+                (0., 0.),
+                (5., 0.),
+                (7., 8.4),
+                (10., 14.7),
+                (14., 10.),
+                (19., 15.6),
+                (24., 34.1),
+                (30., 51.5),
+                (35., 61.),
+                (42., 72.),
+            ],
+            5. + 37. * progress,
+        ) / 72.0
+    } else {
+        track(&[(9., 0.), (11., 5.6), (13., 9.5), (15., 12.6), (17., 20.), (20., 26.)], 9. + 11. * progress) / 26.0
+    };
+    // The hands pull up before they pull forward, keeping the camera clear of the face.
+    let pull = if high { 0.31 } else { 0.1 };
+    [rise, ease((progress - pull) / (1.0 - pull))]
+}
+
+/// Whether a lip this far over the feet is climbed to rather than swung over, and the seconds that takes. One higher
+/// than a pilot's own grab takes as much longer as it is higher.
+pub(crate) fn pull(rise: f64) -> (bool, f64) {
+    let ticks = if rise > HIGH { f64::from(CLIMB) * max(1., rise / grip::RISE) } else { f64::from(MANTLE) };
+    (rise > HIGH, ticks * DT)
+}
+
 impl Run {
     pub(crate) fn request_traversal(&mut self, command: Command) {
         if self.stage.aboard || matches!(self.action, Action::Throw | Action::Frag) {
@@ -197,7 +232,7 @@ impl Run {
     }
 
     /// What is under a body whose soles are at `feet`. Only a mission's own ground has solids to walk beneath.
-    fn support_from(&self, x: f64, z: f64, feet: f64) -> f64 {
+    pub(crate) fn support_from(&self, x: f64, z: f64, feet: f64) -> f64 {
         if let Some(land) = &self.land {
             let hull = self.hull_at(x, z, RADIUS);
             let top = land.top(x, z, RADIUS, feet + BODY);
@@ -219,7 +254,7 @@ impl Run {
             .max_by(|a, b| a.high.total_cmp(&b.high))
     }
 
-    fn surface(&self, x: f64, z: f64, feet: f64) -> f64 {
+    pub(crate) fn surface(&self, x: f64, z: f64, feet: f64) -> f64 {
         if let Some(land) = &self.land {
             return land.top(x, z, 0., feet + BODY);
         }
@@ -238,7 +273,7 @@ impl Run {
         movement.velocity = 0.0;
         movement.landing = None;
         movement.clipped = false;
-        movement.kind = if rise > 1.35 { Travel::Climb } else { Travel::Mantle };
+        movement.kind = if rise > HIGH { Travel::Climb } else { Travel::Mantle };
         movement.tick = 0;
         movement.low = false;
         movement.armed = self.gun.is_some();
@@ -273,28 +308,7 @@ impl Run {
         let plant = ticks - 6;
         let (before, elapsed) = (movement.frame(movement.tick), movement.frame(movement.tick + 1));
         let progress = clamp(f64::from(elapsed) / f64::from(plant), 0., 1.);
-        let rise = if high {
-            track(
-                &[
-                    (0., 0.),
-                    (5., 0.),
-                    (7., 8.4),
-                    (10., 14.7),
-                    (14., 10.),
-                    (19., 15.6),
-                    (24., 34.1),
-                    (30., 51.5),
-                    (35., 61.),
-                    (42., 72.),
-                ],
-                5. + 37. * progress,
-            ) / 72.0
-        } else {
-            track(&[(9., 0.), (11., 5.6), (13., 9.5), (15., 12.6), (17., 20.), (20., 26.)], 9. + 11. * progress) / 26.0
-        };
-        // The hands pull up before they pull forward, keeping the camera clear of the face.
-        let pull = if high { 0.31 } else { 0.1 };
-        let along = ease((progress - pull) / (1.0 - pull));
+        let [rise, along] = haul(high, progress);
         self.bound(mix(ox, x, along), mix(oz, z, along));
         self.player.motion.height = mix(oy, y, rise);
         if before < plant && elapsed >= plant {

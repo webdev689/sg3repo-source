@@ -80,6 +80,11 @@ impl Ordeal {
         self.toss = Some(Toss { speed, up, spin });
     }
 
+    /// Whether it is in the air, or no more.
+    pub(crate) fn aloft(&self) -> bool {
+        self.toss.is_some() || self.gone.is_some()
+    }
+
     /// A round's knock on one already falling.
     pub(crate) fn knock(&mut self, [x, y, z]: [f64; 3], spin: f64) {
         let toss = self.toss.get_or_insert_default();
@@ -162,23 +167,25 @@ impl Run {
     }
 
     fn fly(&mut self, foe: &mut Enemy, mut toss: Toss, dt: f64) {
-        let ground = |run: &Self, x, z| run.grade(x, z) - run.crater_depth(x, z);
-        let from = ground(self, foe.x, foe.z);
+        // It comes down on whatever is under it: a crate's top, or the ground.
+        let ground = |run: &Self, x, z, feet| run.under(x, z, feet) - run.crater_depth(x, z);
+        let from = foe.lift - self.crater_depth(foe.x, foe.z);
         toss.speed[1] -= 16. * dt;
         let (x, z) = (foe.x + toss.speed[0] * dt, foe.z + toss.speed[2] * dt);
         let open = self.land.as_ref().is_some_and(|land| {
             land.open(x, z) && !land.field.blocked([x, from + toss.up + 0.4, z], girth(foe.kind), 0.9)
         });
         let mut height = from + toss.up;
-        if open && ground(self, x, z) <= height + 0.6 {
-            (foe.x, foe.z, foe.lift) = (x, z, self.grade(x, z));
+        if open && ground(self, x, z, height) <= height + 0.6 {
+            (foe.x, foe.z) = (x, z);
         } else {
             toss.speed[0] *= -0.25;
             toss.speed[2] *= -0.25;
         }
+        foe.lift = self.under(foe.x, foe.z, height);
         height += toss.speed[1] * dt;
         foe.ordeal.tilt += toss.spin * dt;
-        let floor = ground(self, foe.x, foe.z);
+        let floor = foe.lift - self.crater_depth(foe.x, foe.z);
         toss.up = max(0., height - floor);
         // Soil thrown up in its way lifts it. Only one coming down lands.
         if height <= floor && toss.speed[1] <= 0. {
@@ -216,11 +223,18 @@ impl Run {
         let bearing = phase * 7. + 2.6 * libm::sin(self.t * 1.9 + phase * 5.) + 1.3 * libm::sin(self.t * 4.3 + phase);
         let step = self.pace(foe, true) * 1.45 * dt;
         let Some(land) = &self.land else { return };
+        let perched = self.perched(foe);
         for turn in [0., 0.5, -0.5, 1.05, -1.05, 1.7, -1.7] {
             let (dx, dz) = (libm::sin(bearing + turn), libm::cos(bearing + turn));
-            if land.free(foe.x + dx * step * 5., foe.z + dz * step * 5., girth(foe.kind)) {
-                (foe.x, foe.z) = (foe.x + dx * step, foe.z + dz * step);
-                foe.lift = self.grade(foe.x, foe.z);
+            let (x, z) = (foe.x + dx * step, foe.z + dz * step);
+            let lift = if perched {
+                self.tread(foe.lift, x, z)
+            } else {
+                let free = land.free(foe.x + dx * step * 5., foe.z + dz * step * 5., girth(foe.kind));
+                free.then(|| self.grade(x, z))
+            };
+            if let Some(lift) = lift {
+                (foe.x, foe.z, foe.lift) = (x, z, lift);
                 return;
             }
         }
