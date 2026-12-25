@@ -46,8 +46,10 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
   let go. A leader who deletes their account hands the Company on, as one who leaves does. Each is counted in the
   statement that writes, so two asks at once cannot pass it.
 - **Where players are.** Each copy of the city tells the accounts who is in it as they come and go and once a minute,
-  and that word lasts two and a half minutes. A ticket for the city then names the copy to try first: the friend's one
-  the player asked for, else the one they dropped out of, else where most of their Company are, else their friends.
+  and that word lasts two and a half minutes. One the accounts do not take is said again after a second, then after
+  twice as long each time, up to the minute (`attendance.ts`). A ticket for the city then names the copy to try first:
+  the friend's one the player asked for, else the one they dropped out of, else where most of their Company are, else
+  their friends.
 - **On the page** the game's thread holds the link and the menu asks it ([[The Game Thread]]). In the city a player is
   known by their account's username, which the room says of all but guests ([[Messages]]).
 

@@ -65,11 +65,30 @@ test('it says so again each minute while anyone is there, and lets go whom the a
   assert.equal(clock.waiting, 0, 'no timer keeps an empty copy awake');
 });
 
-test('a word that fails is said again, with those who landed by it', async ({ mock }) => {
+test('a word that fails is said again soon, with those who landed by it, and less often while it fails', async ({
+  mock,
+}) => {
   mock.method(console, 'error', () => undefined);
-  const { clock, told, answer, comes } = copy();
+  const { clock, told, answer, comes, goes } = copy();
   comes('Ada');
-  await answer(new Error('down'));
-  clock.advance(60_000);
+  const waits: number[] = [];
+  for (let tries = 1; tries <= 8; tries++) {
+    await answer(new Error('down'));
+    const from = clock.now();
+    while (told.length === tries) clock.advance(500);
+    waits.push((clock.now() - from) / 1000);
+  }
+  assert.deepEqual(waits, [1, 2, 4, 8, 16, 32, 60, 60]);
   assert.deepEqual(told.at(-1), [['Ada'], ['Ada']]);
+  await answer();
+  clock.advance(59_000);
+  assert.equal(told.length, 9, 'once heard, it is said each minute again');
+  clock.advance(1000);
+  await answer(new Error('down'));
+  clock.advance(1000);
+  assert.deepEqual(told.at(-1), [['Ada'], []], 'and as soon as at first when it fails anew');
+  goes('Ada');
+  await answer();
+  await answer(new Error('down'));
+  assert.equal(clock.waiting, 0, 'nor does a word that fails keep an empty copy awake');
 });
