@@ -266,6 +266,63 @@ const unanswered = (method: string, route: RegExp, lands: (id: string) => void =
 const BAN_ROUTE = /^\/guilds\/\d+\/bans\/(\d+)$/;
 const MEMBER_ROUTE = /^\/guilds\/\d+\/members\/(\d+)$/;
 
+test('moderation: a ban Discord made without its answer arriving is a case like any other, and ends on time', async () => {
+  const bot = await standSafetyWorker();
+  const { state } = bot.discord;
+  state.extra = [unanswered('PUT', BAN_ROUTE, (id) => state.bans.set(id, {}))];
+  assert.match((await bot.ask(ban(text('duration', '7d')))).said, /banned for 1 week \(case 1\)/);
+  assert.equal(state.dms.length, 1, 'told once, and nothing taken back');
+  await bot.dispatcher.dispatch('GUILD_BAN_ADD', { guild_id: GUILD, user: { id: TARGET } });
+  // the clock's unban is made without an answer too: it is not asked again, and it is a case of its own
+  state.extra = [unanswered('DELETE', BAN_ROUTE, (id) => state.bans.delete(id))];
+  await bot.clock(Date.now() + 8 * 86_400_000);
+  assert.equal(state.bans.has(TARGET), false);
+  assert.deepEqual(
+    bot.cases().map((row) => [row.action, row.active]),
+    [
+      ['ban', 0],
+      ['unban', 1],
+    ],
+  );
+});
+
+test('moderation: an act Discord neither answered nor made is taken back; one it will not say of is not', async () => {
+  const bot = await standSafetyWorker();
+  const { state } = bot.discord;
+  const asks = () => bot.database.raw.prepare('SELECT action FROM bot_ban_asks').all().length;
+  state.extra = [unanswered('PUT', BAN_ROUTE)];
+  assert.match((await bot.ask(ban())).said, /Discord refused it: gateway timeout/);
+  assert.match(JSON.stringify(state.dms.at(-1)), /Ignore the last message: you were not banned/);
+  assert.deepEqual([bot.cases().length, asks()], [0, 0]);
+  state.dms.splice(0);
+  state.extra = [unanswered('PUT', BAN_ROUTE, (id) => state.bans.set(id, {})), unanswered('GET', BAN_ROUTE)];
+  assert.match((await bot.ask(ban())).said, /did not answer, so it may have happened\. Check, then try again\./);
+  assert.equal(state.dms.length, 1, 'the member is not told it did not happen');
+  assert.deepEqual([bot.cases().length, asks()], [0, 0], "Discord's word of the ban is not taken for a case's");
+});
+
+test('moderation: a kick or a time-out Discord made without its answer arriving is a case, and the member is told', async () => {
+  const bot = await standSafetyWorker();
+  const { state } = bot.discord;
+  const timeout = () => bot.ask(slash(MOD, 'timeout', [member(TARGET), text('duration', '1h')]));
+  state.extra = [unanswered('PATCH', MEMBER_ROUTE)];
+  assert.match((await timeout()).said, /Discord refused it/);
+  assert.equal(state.dms.length, 0);
+  state.extra = [
+    unanswered('PATCH', MEMBER_ROUTE, (id) =>
+      state.timeouts.set(id, new Date(Date.now() + 3_600_000).toISOString().replace('Z', '000+00:00')),
+    ),
+  ];
+  assert.match((await timeout()).said, /timed out for 1 hour \(case 1\)/);
+  assert.equal(state.dms.length, 1);
+  state.extra = [unanswered('PATCH', MEMBER_ROUTE, (id) => state.timeouts.delete(id))];
+  assert.match((await bot.ask(slash(MOD, 'untimeout', [member(TARGET)]))).said, /released from timeout \(case 2\)/);
+  state.extra = [unanswered('DELETE', MEMBER_ROUTE, (id) => state.members.delete(id))];
+  const kick = slash(OWNER, 'kick', [member(TARGET)], { permissions: ALL, roles: [] });
+  assert.match((await bot.ask(kick)).said, /kicked \(case 3\)/);
+  assert.doesNotMatch(JSON.stringify(state.dms), /Ignore the last message/);
+});
+
 test('moderation: a temporary ban the bot cannot lift waits an hour, and does not hold the line for the rest', async () => {
   const bot = await standSafetyWorker();
   await bot.ask(ban(text('duration', '1d')));

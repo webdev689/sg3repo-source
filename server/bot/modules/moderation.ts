@@ -313,9 +313,7 @@ async function minute(context: BotContext): Promise<void> {
     const guildId = String(row.guild_id);
     const found = await context.config(guildId, 'moderation');
     const userId = String(row.user_id);
-    const lifted = await askBanChange(context, guildId, userId, 'unban', () =>
-      context.rest.del(`/guilds/${guildId}/bans/${userId}`, { reason: `Case ${String(row.case_no)} ended` }),
-    );
+    const lifted = await askBanChange(context, guildId, userId, 'unban', `Case ${String(row.case_no)} ended`);
     // An unknown ban was lifted by hand already. A refusal (the bot lost Ban Members, or left the server) is tried
     // again in an hour, so it never holds the head of the line for every other server; anything else, next tick.
     if (!lifted.ok && lifted.status === 403) {
