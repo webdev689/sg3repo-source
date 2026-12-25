@@ -5,6 +5,7 @@ import type { Told } from '../../../shared/rooms/rally.ts';
 import type { Cause } from '../../../shared/war/cause.ts';
 import type { Holder } from '../../../shared/war/galaxy.ts';
 import type { Control, Front, News } from '../../../shared/war/war.ts';
+import type { FrontNews } from '../platform/outcome.ts';
 
 /** The colors of the chart's own factions, the Lattice's alert, and the ice of land nobody holds. */
 export const holderColor = (holder: Holder): string =>
@@ -65,11 +66,20 @@ const hundredths = (part: number) => {
 };
 
 /** What a mission did, for the end of it: how much further the front is the squad's way. */
-export function toldWords({ moved, bar, settled }: Told, cause: Cause | null, site: string): string {
-  if (settled !== undefined) return `${site} is now held by ${settled ?? 'nobody'}.`;
-  if (moved === null) return 'The war could not be reached, so your mission did not count.';
-  if (!moved) return 'The front closed before your mission ended.';
+export function toldNews(
+  { moved, bar, settled }: Told,
+  cause: Cause | null,
+  site: string,
+): { readonly text: string; readonly front: FrontNews } {
+  const plain = (text: string) => ({ text, front: { site, share: null } });
+  if (settled !== undefined) return plain(`${site} is now held by ${settled ?? 'nobody'}.`);
+  if (moved === null) return plain('The war could not be reached, so your mission did not count.');
+  if (!moved) return plain('The front closed before your mission ended.');
   // The Lattice's attack is met by pushing it back, as a defense is.
-  const attacks = cause?.sides ? cause.sides.attacks : moved > 0;
-  return `Front moved ${hundredths(moved)} your way. You hold ${hundredths(attacks ? bar : 1 - bar)}.`;
+  const attacks = cause?.sides ? cause.sides.attacks : moved > 0,
+    now = attacks ? bar : 1 - bar;
+  return {
+    text: `Front moved ${hundredths(moved)} your way. You hold ${hundredths(now)}.`,
+    front: { site, share: [now - Math.abs(moved), now] },
+  };
 }

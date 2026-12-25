@@ -30,7 +30,8 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
   does a front between two factions that are neither the player's.
 - **The briefing** says what the mission is for, which side the squad is on, whose garrison the planet has and what
   the squad's planets send with it. The mission's kind follows the front.
-- **When a mission ends** the outcome card says how far the front moved, or that it is settled and whose the region is.
+- **When a mission ends** the outcome card says how far the front moved, and shows it in gold on the front's bar, or
+  that it is settled and whose the region is (`toldNews` in `frontWords.ts`, `outcomeFront` in `menuOutcome.ts`).
 - **On deck** a line tells of the Axis coming or going, and of land the player's faction has won or lost.
 
 ## Fronts

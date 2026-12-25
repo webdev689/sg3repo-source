@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { outcomeCard, outcomeFirst } from './menuOutcome.ts';
+import { outcomeCard, outcomeFirst, outcomeFront } from './menuOutcome.ts';
 
 test("each end of a mission says which it was, the machine's state and the time, with a way on and a way back", () => {
   const card = (how: 'out' | 'left' | 'lost' | 'down') =>
@@ -49,6 +49,24 @@ test('a mission a room ran says what it paid the player, and that work left undo
   );
   assert.match(card({ credits: 0, alloy: 0, shards: 0 }), /No pay for work left undone/);
   assert.doesNotMatch(outcomeCard({ kind: 'outcome', how: 'out', jobs: [3, 3], seconds: 300 }), /pay|Paid/i);
+});
+
+test('the card of a mission a room ran says what it did for its front, once the war has counted it', () => {
+  assert.match(
+    outcomeCard({ kind: 'outcome', how: 'out', jobs: [3, 3], seconds: 1, shared: true }),
+    /id="outcomeFront"/,
+  );
+  const part = { innerHTML: '' },
+    panel = { querySelector: (id: string) => (id === '#outcomeFront' ? part : null) } as unknown as ParentNode,
+    none = { querySelector: () => null } as unknown as ParentNode;
+  const news = { kind: 'news', text: 'Front moved 6% your way.' } as const,
+    front = { site: 'Salt <Orchard>', share: [0.5, 0.56] } as const;
+  assert.equal(outcomeFront(none, { ...news, front }), false, 'where no card is up it is told as other news is');
+  assert.equal(outcomeFront(panel, news), false, 'as news of anything else is');
+  assert.equal(outcomeFront(panel, { ...news, front }), true);
+  assert.match(part.innerHTML, /Salt &lt;Orchard&gt;.*--was:50\.0%;--now:56\.0%.*Front moved 6% your way/s);
+  outcomeFront(panel, { ...news, front: { ...front, share: null } });
+  assert.doesNotMatch(part.innerHTML, /pFront/, 'nor has a front that is over a bar');
 });
 
 test('the button a card opens on is one that it has', () => {

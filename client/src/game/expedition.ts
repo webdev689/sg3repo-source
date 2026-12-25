@@ -16,7 +16,7 @@ import type { MissionFile, MissionOptions } from '../rules/mission.ts';
 import { Briefing } from './briefing.ts';
 import type { DeckCompany } from './deckCompany.ts';
 import { groundOf, type Place, type Step } from './deployment.ts';
-import { toldWords } from './frontWords.ts';
+import { toldNews } from './frontWords.ts';
 import type { ConsoleView } from './galaxyRoute.ts';
 import type { Kit as Guns } from './menuState.ts';
 import { MissionRoute, type Kit } from './missionRoute.ts';
@@ -141,7 +141,7 @@ export class Expedition {
     this.told = which;
     war?.stale();
     const flown = start?.number === told.number ? start.planned.cause : null;
-    platform.menus({ kind: 'news', text: toldWords(told, flown, siteAt(told.at).site) });
+    platform.menus({ kind: 'news', ...toldNews(told, flown, siteAt(told.at).site) });
   }
 
   /** The campaign has begun again, with the player's file as it is kept now. */

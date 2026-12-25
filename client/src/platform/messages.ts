@@ -11,7 +11,7 @@ import type { ServiceReadings } from './fieldSoldier.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
 import type { OperationsMenu, RefitChoice, ShipWindow } from './operations.ts';
-import type { Outcome } from './outcome.ts';
+import type { FrontNews, Outcome } from './outcome.ts';
 import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
@@ -517,7 +517,7 @@ export type MenuSaid =
   /** What the Social tab's ask numbered `ask` came to: null once done, else why not, in words for the player. */
   | { readonly kind: 'socialAnswer'; readonly ask: number; readonly refused: string | null }
   /** A line for the player while they play, shown a while; empty takes it away. */
-  | { readonly kind: 'news'; readonly text: string }
+  | { readonly kind: 'news'; readonly text: string; readonly front?: FrontNews }
   /** The player's account as it is now, and what was just done to it, in words, where something was. */
   | { readonly kind: 'account'; readonly account: AccountSaid; readonly done: string }
   /** The accounts refused what the player asked of them, in words for the player. */
