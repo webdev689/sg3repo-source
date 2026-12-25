@@ -1,5 +1,6 @@
 // The crew console in the vessel's passage: the commander's Starfarers, what each carries and the vessel's stores, on
-// the page's own screen. The deck holds still behind it until the player leaves it.
+// the page's own screen. The deck holds still behind it until the player leaves it. Aboard their Company's leader's
+// vessel it is the player's own crew and stores still.
 import { factions } from '../../../shared/crew/portrait.ts';
 import { C, type Painter, type Signal } from '../mission/arms/painter.ts';
 import type { Screen } from '../mission/scene/screen.ts';
@@ -36,11 +37,10 @@ export class CrewConsole extends WallStation {
   active = false;
   private readonly page: Pick<Platform, 'menus' | 'pad'>;
 
-  /** `own` says whether the vessel is the player's own: another's console holds its own commander's crew. */
-  constructor(platform: Pick<Platform, 'pad' | 'view' | 'menus'>, signal: Signal, own: () => boolean) {
+  constructor(platform: Pick<Platform, 'pad' | 'view' | 'menus'>, signal: Signal) {
     super(platform, signal, consoleWall, {
       // A commander has a crew from their foundry on (`crewOwner`).
-      ready: (shell) => !!shell.run!.profile.pledge && own(),
+      ready: (shell) => !!shell.run!.profile.pledge,
       open: (shell) => this.open(shell),
     });
     this.page = platform;
@@ -82,6 +82,6 @@ export class CrewConsole extends WallStation {
   }
 
   deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell) {
-    this.invite(ctx, screen, shell, { label: 'CREW', detail: 'VESSEL STORES', symbol: squad });
+    this.invite(ctx, screen, shell, { label: 'CREW', detail: 'YOUR STORES', symbol: squad });
   }
 }

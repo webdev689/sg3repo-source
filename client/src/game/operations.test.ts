@@ -16,10 +16,10 @@ const ship = () => fileOf({ cleared: true, save: 'orbit', planet: 'Raum', intro,
 const player = { ...runAt('orbit').p, x: -3.4, y: 1.61, z: 12.7, yaw: -Math.PI / 2, pitch: 0 };
 const lens = { x: -3.4, y: 1.61, z: 12.7, yaw: -Math.PI / 2, pitch: 0.2, fov: 1.04 };
 
-function deck({ profile = ship(), own = true, stood = player } = {}) {
+function deck({ profile = ship(), stood = player } = {}) {
   const { shell, said } = shellAt('orbit', { profile, p: stood });
   const platform = { view: VIEW, pad: null as Pad | null };
-  const operations = new Operations(platform, { glyphs: {} }, () => own);
+  const operations = new Operations(platform, { glyphs: {} });
   operations.lens(lens);
   const frame = (...events: InputEvent[]) => {
     const left = operations.step(shell, REF_SCREEN, events);
@@ -104,13 +104,9 @@ test('use, the pad, the glass and the prompt all open the large screen over the 
   }
 });
 
-test('another’s vessel, one from before the registry and a commander elsewhere have no large screen to open', () => {
+test('a vessel from before the registry and a commander elsewhere have no large screen to open', () => {
   const legacy = fileOf({ cleared: true, save: 'orbit' });
-  for (const { shell, frame, prompt } of [
-    deck({ own: false }),
-    deck({ profile: legacy }),
-    deck({ stood: { ...player, z: 0 } }),
-  ]) {
+  for (const { shell, frame, prompt } of [deck({ profile: legacy }), deck({ stood: { ...player, z: 0 } })]) {
     assert(!prompt());
     frame(key('e'));
     assert.equal(shell.route, '');

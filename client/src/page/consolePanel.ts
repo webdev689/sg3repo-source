@@ -27,7 +27,7 @@ import { mark, progress } from './weaponInspection.ts';
 
 export function consoleStage({ name, index }: EnvoyMenu) {
   const glyph = factionGlyph(factions[index]!);
-  return `<aside class="evScene"><div class="evPlace">${location} ${text(name)} <i></i> Passage</div></aside>
+  return `<aside class="evScene"><div class="evPlace">${location} Passage</div></aside>
  <div class="evDesk"><div class="evInner"><header class="evBanner">
  <div class="evFlag">${glyph}</div>
  <div class="evOffice"><div class="evLabel">${text(name)}</div><h2 id="envoyName">Crew console</h2><div id="evAccess"></div></div>
