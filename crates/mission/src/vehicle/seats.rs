@@ -188,7 +188,7 @@ impl Run {
             return self.advise("Wait for the Panther to settle");
         }
         self.leave_gun();
-        self.player.pitch = -0.05;
+        self.player.pitch = if car.frame == Frame::Meerkat { -0.05 } else { -0.1 };
         if !gunner.chair.guns(car.frame) {
             self.player.yaw = car.yaw;
         }
@@ -388,7 +388,7 @@ impl Run {
     /// What E does beside a called vehicle, and which of its other seats are free.
     pub(crate) fn write_door(&self, out: &mut Writer<'_>) {
         let Some((door, seconds)) = self.offered_door() else { return };
-        out.open("door", "{");
+        out.open("hatch", "{");
         let (does, id) = match door {
             Door::In(id, chair) => (chair.name(), id),
             Door::Out => ("out", self.gunner.map_or(0, |gunner| gunner.car)),

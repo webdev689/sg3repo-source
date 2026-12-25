@@ -12,6 +12,8 @@ use crate::ordnance::blast::{girth, mass};
 use crate::run::Run;
 use crate::tables::Kind;
 
+/// Seconds a delivered vehicle takes to settle on its springs.
+const SETTLES: f64 = 0.85;
 /// Faster than this it runs a creature down, which costs it so much speed and the creature so much health.
 const RUNS_DOWN: f64 = 2.;
 const COSTS: f64 = 0.38;
@@ -92,6 +94,8 @@ impl Run {
                 self.happened("bump", at, [x, 0., z], "steel", speed);
                 speed
             }
+            // Its delivery has told of that landing already.
+            Knock::Landed { speed } if car.roam.is_some_and(|roam| roam.age() < SETTLES) => speed * 0.6,
             Knock::Landed { speed } => {
                 let soft = self.land.as_ref().is_some_and(|land| land.digs(car.x, car.z));
                 let on = if soft { "soil" } else { "paving" };

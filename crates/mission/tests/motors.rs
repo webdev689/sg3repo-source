@@ -48,7 +48,7 @@ fn delivered(piece: u32) -> Rig {
 fn seated(piece: u32) -> Rig {
     let mut rig = delivered(piece);
     hold(&mut rig, USE, 0.6);
-    assert!(state(&rig).get("ride").is_some(), "{:?}", state(&rig).get("door"));
+    assert!(state(&rig).get("ride").is_some(), "{:?}", state(&rig).get("hatch"));
     rig.tick(IDLE);
     rig
 }
