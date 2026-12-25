@@ -16,16 +16,17 @@ type Pen = Pick<
   | 'createRadialGradient'
 >;
 interface Held {
-  readonly size: 'post' | 'light' | 'medium' | 'heavy';
+  readonly size: 'job' | 'post' | 'light' | 'medium' | 'heavy';
 }
 const night = '#160b14',
   lit = '#ff5a4a',
   dim = '#e2968c';
 /** How far a camp's glow reaches, pixels at a scale of one, by its size. */
-const glows = { post: 9, light: 17, medium: 24, heavy: 32 } as const;
+const glows = { job: 20, post: 9, light: 17, medium: 24, heavy: 32 } as const;
 
 /** One of the enemy's places on a map. A camp glows, and has a spike for each of its nests: one, two or three. A
- *  post is a small ring round a dot. One that has fallen is crossed out. */
+ *  post is a small ring round a dot, and guards at a job only glow, under its own mark. One that has fallen is
+ *  crossed out. */
 export function campMark(pen: Pen, x: number, y: number, { size }: Held, scale: number, fallen = false) {
   const reach = glows[size] * scale;
   pen.save();
@@ -57,7 +58,7 @@ export function campMark(pen: Pen, x: number, y: number, { size }: Held, scale: 
     pen.arc(x, y, 1.3 * scale, 0, Math.PI * 2);
     pen.fillStyle = dim;
     pen.fill();
-  } else {
+  } else if (size !== 'job') {
     const count = size === 'light' ? 1 : size === 'medium' ? 2 : 3,
       [w, h] = [4.2 * scale, 11 * scale];
     for (let n = 0; n < count; n++) {

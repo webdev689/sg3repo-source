@@ -116,7 +116,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
   Last Stand the player goes on as one of them. A Company of up to four hears of a mission wherever each is, marks
   landings, readies and goes down to it together ([[The Shared Mission]]). The enemy is a horde
-  ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]), everyone's vessel hangs in the sky
+  ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]) that holds the jobs from the start and is thin
+  between them ([[Enemies Hold the Jobs, and Few Walk Between Them]]), everyone's vessel hangs in the sky
   ([[Everyone's Vessel Shows in the Sky Over a Mission]]), and each soldier has their own traits, drills, limbs and
   weapon perks down there ([[Starfarers in the Field]]). `npm run survey` opens the land alone.
 
@@ -258,8 +259,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   failed job run again, and the bot's in the Discord server.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
-- Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. No person has
-  played a whole mission, alone or with a squad.
+- Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. The owner has
+  played one on Grim with others. Nobody has since the enemy was moved to the jobs.
 - A weapon brought home from a mission's case, in play: the rules, the room, the accounts and the console are tested
   offline, each with the next one's own words, and the case was drawn by the game's code on a software GPU.
 - The difficulties' padlocks with a real pad or finger: tried in a local browser at five sizes.
