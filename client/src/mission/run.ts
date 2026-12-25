@@ -120,6 +120,8 @@ export interface Host extends SoldierState {
   t: number;
   appearance: number;
   lift?: number;
+  /** Its pull up over something: how far through it is, 0 to 1, how high that is and which way it faces. */
+  climb?: { at: number; rise: number; yaw: number };
   /** How far a mission's ground has taken its body, 0 to 1. */
   sunk?: number;
   readonly ordeal?: OrdealState;
