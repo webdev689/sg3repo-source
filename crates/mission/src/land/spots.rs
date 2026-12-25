@@ -39,7 +39,7 @@ impl Run {
             if !free || !self.vacant(near * 0.6, |by, on| hypot(&[by - x, on - z])) {
                 continue;
             }
-            if !land.sees(me, [x, land.height(x, z) + 1.6, z]) {
+            if !land.sees(&self.damage, me, [x, land.height(x, z) + 1.6, z]) {
                 return Some([x, z]);
             }
             if out > most {

@@ -230,13 +230,13 @@ impl Run {
         let cars = self.vehicles.iter().filter(|car| car.hostile && car.alive());
         let hulls = cars.map(|car| (car.id, [car.x, car.y + car.frame.size()[1] * 0.62, car.z]));
         let soldiers = self.host.iter().filter(|foe| foe.hp > 0. && foe.t >= 0.);
-        let all = hulls.chain(soldiers.map(|foe| (foe.id, [foe.x, foe.lift + 1.15, foe.z])));
+        let all = hulls.chain(soldiers.map(|foe| (foe.id, [foe.x, self.soles(foe) + 1.15, foe.z])));
         let mut best = (ASSIST, None);
         for (id, middle) in all {
             let line: [f64; 3] = core::array::from_fn(|i| middle[i] - eye[i]);
             let far = max(0.1, hypot(&line));
             let off = libm::acos(clamp((0..3).map(|i| line[i] * look[i]).sum::<f64>() / far, -1., 1.));
-            if far < REACH && off < best.0 && land.sees(eye, middle) {
+            if far < REACH && off < best.0 && land.sees(&self.damage, eye, middle) {
                 best = (off, Some((id, middle)));
             }
         }

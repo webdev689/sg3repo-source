@@ -6,6 +6,7 @@ use super::drive::Controls;
 use super::roam::Knock;
 use super::{Frame, Vehicle};
 use crate::casualty::Blast as Source;
+use crate::destruction::collapse::RAM;
 use crate::land::Land;
 use crate::maths::{angle, hypot, max, min};
 use crate::ordnance::blast::{girth, mass};
@@ -16,6 +17,8 @@ use crate::tables::Kind;
 const SETTLES: f64 = 0.85;
 /// Faster than this it runs a creature down, which costs it so much speed and the creature so much health.
 const RUNS_DOWN: f64 = 2.;
+/// Faster than this into a parked car, a hull wrecks it, metres a second.
+const WRECKS: f64 = 5.;
 const COSTS: f64 = 0.38;
 const CRUSHES: f64 = 9.;
 /// The room anybody on foot is left beside a hull, metres.
@@ -92,6 +95,9 @@ impl Run {
             }
             Knock::Struck { at, way: [x, z], speed } => {
                 self.happened("bump", at, [x, 0., z], "steel", speed);
+                if speed > WRECKS {
+                    self.pummel(at, RAM);
+                }
                 speed
             }
             // Its delivery has told of that landing already.

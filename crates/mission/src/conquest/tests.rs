@@ -1,5 +1,6 @@
 //! A fight for posts, on 800 m of the tests' own rolling ground: `tests/stand_in.rs` plays whole ones.
 use super::*;
+use crate::destruction::Pit;
 use crate::events::Held;
 use crate::land::ground::{self, Bytes, Ground, Solid};
 use crate::operation::Operation;
@@ -413,4 +414,30 @@ fn a_side_goes_for_the_next_post_however_far_apart_they_are() {
             assert!((0..3).any(goes), "{} stay in, {wide} times as wide", side.name());
         }
     }
+}
+
+#[test]
+fn soldiers_fight_from_the_craters_between_them() {
+    // Round the two posts nobody holds yet, a dozen metres out from the circle.
+    let round = |[x, z]: [f64; 2]| {
+        (0..8).map(move |n| f64::from(n) * 0.785).map(move |a| [x + 22. * libm::sin(a), z + 22. * libm::cos(a)])
+    };
+    let holes: Vec<[f64; 2]> = POSTS[1..3].iter().flat_map(|&(post, _)| round(post)).collect();
+    let fight = |dug: bool| {
+        let (mut run, mut inside) = (begun(), 0);
+        for &[x, z] in holes.iter().filter(|_| dug) {
+            run.damage.dig_pit(Pit { x, z, radius: 5., depth: 1.5, lip: 0.3, to: None });
+        }
+        for _ in 0..60 * 3 {
+            run.player.hp = 100.;
+            ticks(&mut run, 30, Held::default());
+            let all = conquest(&run).friends.iter().chain(&run.host).filter(|foe| foe.hp > 0.);
+            inside += all.filter(|foe| holes.iter().any(|&hole| apart([foe.x, foe.z], hole) < 4.)).count();
+        }
+        let left: f64 = conquest(&run).armies.iter().map(|army| army.strength).sum();
+        (inside, left)
+    };
+    let ((open, before), (dug, after)) = (fight(false), fight(true));
+    assert!(dug * 2 > open * 3, "{dug} with craters, {open} without");
+    assert!((after - before).abs() < before * 0.3, "{after} left with craters, {before} without");
 }

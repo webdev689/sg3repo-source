@@ -6,6 +6,8 @@ import type { StrikeLayer } from '../render/strikeLayer.ts';
 import type { Field } from '../scene/frame.ts';
 import { BURST, drawBurst, GRENADE, SHELL } from './burst.ts';
 import { Debris, type Floor } from './debris.ts';
+import { lands } from '../operations/comingDown.ts';
+import { drawDustfall, type Dustfall, DUSTFALL } from './dustfall.ts';
 import { Flames } from './flames.ts';
 import { breechAt, strafer } from './jet.ts';
 import {
@@ -92,6 +94,8 @@ export class Moments {
   /** Where grenades went off. */
   private bursts: { at: V; born: number; seed: number; size: number }[] = [];
   private rounds: Round[] = [];
+  /** The buildings coming down, for their dust. */
+  private falls: Dustfall[] = [];
   private kicks: Kick[] = [];
   /** Where each beam last melted the ground, and when, by its strike. */
   private readonly melted = new Map<number, readonly [x: number, z: number, when: number]>();
@@ -123,6 +127,7 @@ export class Moments {
     this.landings = [];
     this.bursts = [];
     this.rounds = [];
+    this.falls = [];
     this.kicks = [];
     this.shock = null;
     this.white = this.spark[3] = 0;
@@ -221,6 +226,16 @@ export class Moments {
         return;
       case 'mend':
         return this.ruts.weld(at, born);
+      case 'torn':
+      case 'collapse':
+        return this.gives(at, born, size, what === 'collapse');
+      case 'wrecked':
+        this.debris.shatter(add(at, [0, size * 0.6, 0]), 'metal', born, chance() * 977, 2.1);
+        for (let i = 0; i < 5; i++)
+          this.debris.wisp(add(at, [chance() - 0.5, size * 0.7, chance() - 0.5]), born, 0.3, false);
+        this.scars.char(at[0], at[2], 2.6, 0.8, 0.12, born, chance() * 9);
+        this.kick(at, 0.5, born);
+        return;
       case 'thud':
         if (size > 4) this.debris.soil(add(at, [0, 0.05, 0]), born);
     }
@@ -240,6 +255,17 @@ export class Moments {
     this.kick(at, kick, born);
     if (at[1] - this.floor(at[0], at[2]) < 1.4)
       this.scars.char(at[0], at[2], scorch, 0.72, this.comfort.steady ? 0.08 : 0.2, born, chance() * 9);
+  }
+  /** A building torn open, or coming all the way down. Its dust is as wide as the building was. */
+  private gives(at: V, born: number, high: number, down: boolean): void {
+    const wall = this.field?.solids.find(({ x, z }) => hypot(x - at[0], z - at[2]) < 0.05);
+    const seed = this.debris.next() * 977 + 5;
+    this.falls.push({ at, born, size: [wall?.w ?? 9, high, wall?.d ?? 9], yaw: wall?.yaw ?? 0, down, seed });
+    if (this.falls.length > 6) this.falls.shift();
+    const heavy = clamp(high / 26, 0.3, 1);
+    this.kick(at, (down ? 1.5 : 0.8) * heavy, born, true);
+    // It strikes the ground as its roof does.
+    if (down) this.kick(at, 2.4 * heavy, born + lands(high), true);
   }
   /** The light each grenade makes as it goes off. */
   glints(time: number): Lamp[] {
@@ -365,6 +391,7 @@ export class Moments {
     this.landings = this.landings.filter(({ born }) => time - born < LANDING);
     this.bursts = this.bursts.filter(({ born }) => time - born < BURST);
     this.rounds = this.rounds.filter(({ born }) => time - born < 6.5);
+    this.falls = this.falls.filter(({ born }) => time - born < DUSTFALL);
     this.wakes.splice(0, this.wakes.length, ...this.wakes.filter(({ landed }) => time - landed < WAKE));
     this.falling.splice(0, this.falling.length, ...this.falling.filter(({ born }) => time - born < FALL + 0.4));
   }
@@ -393,6 +420,7 @@ export class Moments {
     this.ruts.draw(time);
     this.debris.draw(time);
     for (const e of this.landings) if (time >= e.born) drawLanding(brush, this.floor, e, time - e.born);
+    for (const e of this.falls) if (time >= e.born) drawDustfall(brush, this.floor, e, time - e.born);
     for (const { at, born, seed, size } of this.bursts)
       if (time >= born) drawBurst(brush, this.floor, at, size, seed, time - born);
     for (const e of this.rounds) {

@@ -2,13 +2,14 @@
 // edge, in the whole numbers `land.rs` reads. The page and a room each make it from the mission's seed, so both stand
 // on the same ground to the bit.
 import type { Find, FindKind } from '../../../../shared/missionPay.ts';
+import type { Make } from './breakable.ts';
 import { digs, fieldParts, solidKind, type FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
 import type { XZ } from './land.ts';
 import type { Region } from './regions.ts';
 import { structures } from './structures.ts';
 
-const form = 1;
+const form = 2;
 /** Metres between two samples of the ground: a creature's way round a corner needs them this near. */
 export const pitch = 2;
 /** Water deeper than this, metres, is not walked through. */
@@ -113,6 +114,18 @@ export class Samples {
     for (const [turn, far] of sides) out.turn(turn).metres(far);
     out.whole(parts.length);
     for (const { kind, x, y, z, w, h, d, yaw } of parts) out.whole(solidKind[kind]).metres(x, y, z, w, h, d).turn(yaw);
+    const buildings = new Map<string, { first: number; make: Make; stages: number[] }>();
+    for (const [first, { built }] of parts.entries()) {
+      if (!built) continue;
+      const known = buildings.get(built.of);
+      if (known) known.stages.push(built.stages);
+      else buildings.set(built.of, { first, make: built.make, stages: [built.stages] });
+    }
+    out.whole(buildings.size);
+    for (const { first, make, stages } of buildings.values())
+      out
+        .whole(first, stages.length, make.strength, make.least, Number(!!make.metal) + 2 * Number(!!make.stays))
+        .whole(...stages);
     return out.done();
   }
 }
@@ -130,11 +143,17 @@ function solidsOf(region: Region) {
   return solids;
 }
 
-/** What stands on a mission's part of a region, a row of four rails by its first. */
+/** What stands on a mission's part of a region, a row of four rails and a building each by its first. */
 export function partsWithin(region: Region, within: (at: XZ) => boolean): FieldPart[] {
   let rails = 0,
-    row = false;
+    row = false,
+    building = '',
+    stands = false;
   return solidsOf(region).filter((part) => {
+    if (part.built) {
+      if (part.built.of !== building) [building, stands] = [part.built.of, within(part)];
+      return stands;
+    }
     if (part.kind !== 'rail') return within(part);
     if (rails++ % 4 === 0) row = within(part);
     return row;

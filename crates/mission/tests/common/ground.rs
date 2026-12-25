@@ -2,7 +2,8 @@
 
 use mission::land::FORM;
 
-/// A solid: its kind, 0 a shell, 1 a bay and 2 a rail, the middle of its foot, its width, height and depth, its turn.
+/// A solid: its kind, 0 a shell, 1 a bay, 2 a rail and 3 a building's, the middle of its foot, its width, height and
+/// depth, its turn.
 pub type Solid = (i32, [f64; 3], [f64; 3], f64);
 
 /// Square ground, a sample a metre.
@@ -32,7 +33,15 @@ impl Bytes {
     }
 }
 
+/// A building of the solids there are: its first and the stages each is there at, what it can take, the least blow it
+/// feels and its flags.
+pub type Building<'a> = (i32, &'a [i32], [i32; 3]);
+
 pub fn bytes(ground: &Ground<'_>) -> Vec<u8> {
+    built(ground, &[])
+}
+
+pub fn built(ground: &Ground<'_>, buildings: &[Building<'_>]) -> Vec<u8> {
     let mut out = Bytes::default();
     for value in [FORM, ground.west * 1000, ground.north * 1000, 1000, ground.side, ground.side] {
         out.whole(value);
@@ -57,6 +66,12 @@ pub fn bytes(ground: &Ground<'_>) -> Vec<u8> {
             out.metres(metres);
         }
         out.turn(yaw);
+    }
+    out.whole(buildings.len() as i32);
+    for &(first, stages, make) in buildings {
+        for whole in [first, stages.len() as i32].into_iter().chain(make).chain(stages.iter().copied()) {
+            out.whole(whole);
+        }
     }
     out.0
 }

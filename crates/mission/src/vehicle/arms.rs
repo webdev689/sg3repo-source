@@ -4,6 +4,7 @@
 use super::turret::way;
 use super::{Frame, MEERKAT_SCALE, Turret, Vehicle};
 use crate::casualty::Blast as Source;
+use crate::destruction::collapse::ROUND;
 use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, min, mix};
 use crate::ordnance::blast::{girth, height};
@@ -375,6 +376,7 @@ impl Run {
                     let on = self.stuff_of(&met);
                     if met.solid.is_some() {
                         self.shoot_land(along(at, line, -0.5), line, 1.5, 2);
+                        self.pummel(at, ROUND);
                     }
                     self.happened("roundHit", at, face, on, 0.);
                 }

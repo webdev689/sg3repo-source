@@ -3,6 +3,7 @@
 
 use super::Land;
 use super::way::STEPS;
+use crate::destruction::{Damage, Pit};
 use crate::maths::{hypot, max, min};
 use alloc::collections::BinaryHeap;
 use alloc::vec;
@@ -15,6 +16,8 @@ const LEG: usize = 2;
 const WIDEST: usize = 24_000;
 /// How finely a look is held against the ground, metres.
 const GLANCE: f64 = 2.;
+/// And how finely against a crater's edges.
+const EDGE: f64 = 0.4;
 
 impl Land {
     /// A short way from one place to another over the samples the mission's own place is reached from, ending on
@@ -73,19 +76,44 @@ impl Land {
         None
     }
 
-    /// Whether nothing stands between two points, neither a solid nor the ground itself, however far apart they are.
-    pub(crate) fn sees(&self, from: [f64; 3], to: [f64; 3]) -> bool {
+    /// Whether nothing stands between two points, however far apart they are: neither a solid nor the ground as it is
+    /// now, so whoever is down in a crater is hidden by its edge, and is seen by whoever looks over it.
+    pub(crate) fn sees(&self, dug: &Damage, from: [f64; 3], to: [f64; 3]) -> bool {
         let line: [f64; 3] = core::array::from_fn(|i| to[i] - from[i]);
-        let glances = max(1., libm::ceil(hypot(&line) / GLANCE));
+        let long = hypot(&line);
+        let glances = max(1., libm::ceil(long / GLANCE));
         let mut at = 1.;
         while at < glances {
             let [x, y, z]: [f64; 3] = core::array::from_fn(|i| from[i] + line[i] * min(1., at / glances));
-            if self.height(x, z) > y {
+            let over = self.height(x, z) - y;
+            if over > 0. && over > dug.dug(x, z) {
                 return false;
             }
             at += 1.;
         }
-        self.field.nearest(from, line, 1.).is_none()
+        dug.craters().iter().all(|pit| self.clears(dug, pit, from, line, long))
+            && self.field.nearest(from, line, 1.).is_none()
+    }
+
+    /// Whether a look passes over the edges of one crater on its way.
+    fn clears(&self, dug: &Damage, pit: &Pit, from: [f64; 3], line: [f64; 3], long: f64) -> bool {
+        let flat = max(1e-9, line[0] * line[0] + line[2] * line[2]);
+        let (x, z, reach) = (pit.x - from[0], pit.z - from[2], pit.reach());
+        let nearest = (x * line[0] + z * line[2]) / flat;
+        let aside = x * x + z * z - nearest * nearest * flat;
+        if aside >= reach * reach {
+            return true;
+        }
+        let half = libm::sqrt((reach * reach - aside) / flat);
+        let (mut at, end) = (max(0., nearest - half), min(1., nearest + half));
+        while at < end {
+            let [x, y, z]: [f64; 3] = core::array::from_fn(|i| from[i] + line[i] * at);
+            if self.height(x, z) - dug.dug(x, z) > y {
+                return false;
+            }
+            at += EDGE / max(EDGE, long);
+        }
+        true
     }
 }
 

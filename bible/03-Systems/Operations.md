@@ -5,6 +5,8 @@ code:
   - client/src/mission/operations
   - client/src/mission/render/fieldShadows.ts
   - crates/mission/src/destruction/field.rs
+  - crates/mission/src/destruction/field/building.rs
+  - crates/mission/src/destruction/collapse.rs
   - crates/mission/src/land.rs
   - crates/mission/src/land/way.rs
   - crates/mission/src/operation.rs
@@ -119,9 +121,20 @@ turns to bare rock at about the same slope.
 ## What breaks
 
 The mission's own rules decide it, in Rust, built with the `operations` feature (`destruction/field.rs`). Each wall bay
-goes on its own and takes its fittings with it; gates and towers stand. The nearest solid face stops a shot. A blast on
-open ground leaves a crater up to 0.36 m deep, 24 at most, and never in a road, a yard, water or a footing. New orders
+goes on its own and takes its fittings with it; gates and towers stand. The nearest solid face stops a shot. New orders
 on the same region keep the damage.
+
+**Buildings and parked cars** break in stages, and never wholly ([[Buildings and Ground Break, but Never Wholly]]). Each
+is whole, then torn open, then a ruin, and its pieces say at which of the three each stands
+(`destruction/field/building.rs`). `destruction/collapse.rs` has how hard each weapon hits one, and what a fall does to
+whoever is under it. The page gives the rules both the strengths and the shapes (`operations/breakable.ts`,
+`ruin.ts`), so what is drawn is what stops a round. Soldiers' ways are opened again through a ruin. The picture is
+`cityRuins.ts` and `homeRuins.ts`, sinking by `comingDown.ts`, in the dust of `mission/ordnance/dustfall.ts`.
+
+**The ground** takes a crater from any blast on open ground, and never in a road, a yard, water or a footing: a
+grenade's is up to 0.36 m deep, a strike's 1.5 m. It keeps 24 small ones and 96 in all; past that a strike's takes the
+place of the smallest. Sight follows the dug ground (`land/trail.rs`), for the enemy, the squad and the player's aim
+alike, so whoever is down in a crater is hidden by its edge.
 
 The survey's damage is its own. In a room the server would hold it, and send it to who joins late.
 

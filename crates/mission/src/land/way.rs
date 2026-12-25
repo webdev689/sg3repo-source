@@ -234,7 +234,7 @@ impl Land {
     }
 
     /// Opens the ways that whatever has broken since there were `before` stood across.
-    pub(super) fn reopen(&mut self, before: usize) {
+    pub(crate) fn reopen(&mut self, before: usize) {
         if self.field.broken() == before || self.way.steps.is_empty() {
             return;
         }

@@ -1,5 +1,6 @@
 //! Trails from and to places the samples do not reach, on level ground with one wall.
 use super::super::{Land, ground};
+use crate::destruction::{Damage, Pit};
 use crate::maths::hypot;
 
 /// 60 m of level ground, a sample each metre, with a wall 20 m long and 2 m thick across the middle.
@@ -31,4 +32,34 @@ fn a_trail_leads_from_and_to_whoever_stands_too_near_a_wall_for_a_sample() {
         let long = |pair: &[[f64; 2]]| hypot(&[pair[1][0] - pair[0][0], pair[1][1] - pair[0][1]]);
         assert!(trail.windows(2).all(|pair| long(pair) < 4.), "{trail:?}");
     }
+}
+
+#[test]
+fn a_crater_hides_whoever_is_down_in_it_from_all_but_those_who_look_over_its_edge() {
+    let land = walled();
+    let mut dug = Damage::bare();
+    let (level, bomb) = (12., Pit { x: 0., z: 15., radius: 6.2, depth: 1.5, lip: 0.3, to: None });
+    let man = |z: f64, up: f64, dug: &Damage| [0., level - dug.dug(0., z) + up, z];
+    let far = [0., level + 1.42, 29.];
+    assert!(land.sees(&dug, far, man(18., 0.55, &dug)), "nothing hides him on level ground");
+    dug.dig_pit(bomb);
+    // Down behind the edge nearest them, and up to fire over it.
+    assert!(!land.sees(&dug, far, man(18.8, 0.55, &dug)));
+    assert!(land.sees(&dug, far, man(18.8, 1.42, &dug)) && land.sees(&dug, man(18.8, 1.42, &dug), far));
+    // Whoever stands on its edge looks down on him, even at the bottom.
+    assert!(land.sees(&dug, man(20.8, 1.6, &dug), man(15., 0.9, &dug)));
+    // Its far side is open to them, and it hides nobody beyond it who stands.
+    assert!(land.sees(&dug, far, man(10.4, 1.2, &dug)));
+    assert!(land.sees(&dug, far, man(5., 1.2, &dug)));
+}
+
+#[test]
+fn a_ground_full_of_craters_takes_a_new_one_for_its_smallest() {
+    let mut dug = Damage::bare();
+    let pit = |n: u8, radius: f64| Pit { x: f64::from(n) * 20., z: 0., radius, depth: 1., lip: 0.2, to: None };
+    (0..96).for_each(|n| dug.dig_pit(pit(n, if n == 7 { 1. } else { 4. })));
+    dug.dig_pit(pit(200, 5.));
+    assert_eq!(dug.craters().len(), 96);
+    assert_eq!(dug.dug(7. * 20., 0.), 0.);
+    assert_eq!(dug.dug(200. * 20., 0.), 1.);
 }

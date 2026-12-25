@@ -26,6 +26,7 @@ export class MissionField implements Field {
   private readonly wear: FieldWear;
   private readonly scene: ReturnType<typeof operationScene>;
   private seen: LandState['parts'] = [];
+  private struck: NonNullable<LandState['buildings']> = [];
   private pits: Cut[] = [];
 
   /** What a mission's map is drawn from; a walled place has none. */
@@ -54,7 +55,7 @@ export class MissionField implements Field {
   }
 
   stands(index: number) {
-    return this.wear.hp(this.wear.parts[index]!.id) > 0;
+    return this.wear.stands(this.wear.parts[index]!);
   }
 
   height(x: number, z: number) {
@@ -64,21 +65,23 @@ export class MissionField implements Field {
   /** Whole again, as the soldier lands on it. */
   reset() {
     this.wear.reset();
-    [this.seen, this.pits] = [[], []];
+    [this.seen, this.struck, this.pits] = [[], [], []];
   }
 
   /** The ground as `run` has it now. */
   follow({ land, craters = [], t }: MissionState) {
     if (!land) return;
-    const { parts } = land;
+    const { parts, buildings = [] } = land;
     if (
       parts.length === this.seen.length &&
+      buildings.length === this.struck.length &&
       craters.length === this.pits.length &&
       craters.every((pit, i) => sameCut(pit, this.pits[i]!)) &&
-      parts.every((part, i) => part.id === this.seen[i]!.id && part.hp === this.seen[i]!.hp)
+      parts.every((part, i) => part.id === this.seen[i]!.id && part.hp === this.seen[i]!.hp) &&
+      buildings.every(({ stage, id }, i) => stage === this.struck[i]!.stage && id === this.struck[i]!.id)
     )
       return;
-    [this.seen, this.pits] = [parts, craters];
+    [this.seen, this.struck, this.pits] = [parts, buildings, craters];
     this.wear.take({ ...land, craters }, t);
   }
 

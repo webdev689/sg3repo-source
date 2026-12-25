@@ -3,7 +3,7 @@
 use crate::host::step;
 use crate::turn::{Frame, Pen, Reader, Turn};
 use crate::{Host, Page};
-use mission::json::parse;
+use mission::json::{Value, parse};
 use mission::maths::{Random, hypot};
 use mission::ordnance::{BEAM, RAILCANNON, STRAFE, WALKING};
 use mission::squad::{SEATS, Whom};
@@ -22,7 +22,8 @@ fn bytes(wholes: &[i32]) -> Vec<u8> {
     wholes.iter().flat_map(|whole| whole.to_le_bytes()).collect()
 }
 
-/// 400 m of level ground with nothing on it, closed 4 m short of its edge: the bytes `Land::read` takes.
+/// 400 m of level ground, closed 4 m short of its edge, with stalls about where they land: the bytes `Land::read`
+/// takes.
 fn ground() -> Vec<u8> {
     const SIDE: usize = 401;
     let mut out = bytes(&[mission::land::FORM, -200_000, -200_000, 1000, SIDE as i32, SIDE as i32]);
@@ -31,7 +32,20 @@ fn ground() -> Vec<u8> {
     let turns = [0, 1_570_796, 3_141_593, 4_712_389];
     out.extend(bytes(&[4]));
     out.extend(turns.iter().flat_map(|&turn| bytes(&[turn, 196_000])));
-    out.extend(bytes(&[0]));
+    // Each a stall that a grenade brings down, and the heap it leaves.
+    let clear = |at: &[i32; 2]| {
+        [[0, 150], [30, 150], [0, 110]].iter().all(|to| (at[0] - to[0]).pow(2) + (at[1] - to[1]).pow(2) > 60)
+    };
+    let places: Vec<[i32; 2]> =
+        (-4..=4).flat_map(|x| (-4..=4).map(move |z| [x * 9, 145 + z * 9])).filter(clear).collect();
+    out.extend(bytes(&[places.len() as i32 * 2]));
+    for [x, z] in &places {
+        for high in [2500, 800] {
+            out.extend(bytes(&[3, x * 1000, 12_000, z * 1000, 4000, high, 4000, 0]));
+        }
+    }
+    out.extend(bytes(&[places.len() as i32]));
+    out.extend((0..places.len() as i32).flat_map(|n| bytes(&[n * 2, 2, 6, 4, 0, 1, 6])));
     out
 }
 
@@ -271,6 +285,13 @@ fn holds(played: &mut Played, slip: f64) {
     }
 }
 
+/// Each building that has broken in a run, by its number, and when it did.
+fn broken(run: &Run) -> Vec<(f64, f64)> {
+    let state = parse(&run.state_json()).expect("JSON");
+    let Some(Value::Array(all)) = state.get("land").and_then(|land| land.get("buildings")) else { return Vec::new() };
+    all.iter().filter_map(|one| Some((one.get("id")?.number()?, one.get("at")?.number()?))).collect()
+}
+
 fn worst(astray: &[f64], share: f64) -> f64 {
     let mut all = astray.to_vec();
     all.sort_by(f64::total_cmp);
@@ -299,8 +320,12 @@ fn an_uneven_link_parts_no_page_from_the_room_and_doubles_no_sound() {
 
 #[test]
 fn a_page_that_lost_the_room_comes_back_to_the_same_mission() {
-    let mut played = play(2, 1, 1200, [4., 2.], Some([300, 700]));
+    let mut played = play(2, 1, 1200, [4., 2.], Some([240, 700]));
     holds(&mut played, 0.3);
+    // The stalls that came down while they were away are down for them too.
+    let (room, theirs) = (broken(&played.host.run), broken(&played.pages[1].room));
+    let away: Vec<_> = room.iter().filter(|(_, at)| (4. ..11.6).contains(at)).collect();
+    assert!(!away.is_empty() && away.iter().all(|one| theirs.contains(one)), "{room:?} and {theirs:?}");
 }
 
 #[test]
@@ -373,6 +398,7 @@ fn a_page_that_begins_again_is_told_the_whole_mission() {
         page.tick(&Input::default());
     }
     assert_eq!(page.room.fingerprint(), played.host.run.fingerprint());
+    assert_eq!(broken(&page.room), broken(&played.host.run));
     assert!(!page.waits() && parse(&page.state()).is_some());
     // News of a later tick than the next leaves some out.
     played.host.tick();

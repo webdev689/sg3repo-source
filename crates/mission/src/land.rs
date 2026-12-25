@@ -3,6 +3,7 @@
 //! seed and hand it over as whole numbers, so both runs stand on the same ground to the bit. The run holds it, and
 //! every shared system asks the run, never which map it is on. Metres, x east, z south, y up from the region's zero.
 
+use crate::destruction::field::building::Make;
 use crate::destruction::field::{Field, Kind};
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min};
@@ -23,7 +24,7 @@ pub(crate) use near::REACH as LEADS;
 pub(crate) use way::Road;
 
 /// The form `Land::read` takes.
-pub const FORM: i32 = 1;
+pub const FORM: i32 = 2;
 /// From the soles to the crown of a standing soldier.
 pub(crate) const BODY: f64 = 1.8;
 /// A rise a creature steps up without a climb, such as a curb.
@@ -62,7 +63,9 @@ impl Land {
     /// in centimetres, two bytes; then a byte of flags for each, 1 where no one stands and 2 where a blast digs no
     /// crater; then the count of the edge's sides, each the bearing out over it in millionths of a radian and how far
     /// that way it lies in millimetres; then the count of solids, each its kind, its centre and size in millimetres
-    /// and its turn in millionths of a radian. A row of four rails comes bearings first and last.
+    /// and its turn in millionths of a radian, a row of four rails bearings first and last; then the buildings, by
+    /// count: each its first solid, how many it has, what it can take, the least blow it feels, 1 for metal and 2 for
+    /// one that never falls, and the stages each solid is there at, 1 whole, 2 torn and 4 fallen.
     #[must_use]
     pub fn read(bytes: &[u8]) -> Option<Self> {
         let mut from = Reader(bytes);
@@ -89,11 +92,25 @@ impl Land {
                 0 => Kind::Shell,
                 1 => Kind::Bay,
                 2 => Kind::Rail,
+                3 => Kind::Piece,
                 _ => return None,
             };
             let centre = [from.metres()?, from.metres()?, from.metres()?];
             let size = [from.metres()?, from.metres()?, from.metres()?];
             if !field.register(centre, size, from.turn()?, kind) {
+                return None;
+            }
+        }
+        for _ in 0..from.count(0, 1024)? {
+            let (first, count) = (from.count(0, 4095)?, from.count(1, 64)?);
+            let [strength, least] = [from.count(1, 250)? as u8, from.count(1, 250)? as u8];
+            let flags = from.count(0, 3)?;
+            let make = Make { strength, least, metal: flags & 1 != 0, stays: flags & 2 != 0 };
+            let mut stages = Vec::new();
+            for _ in 0..count {
+                stages.push(from.count(1, 7)? as u8);
+            }
+            if !field.build(usize::from(first), &stages, make) {
                 return None;
             }
         }
