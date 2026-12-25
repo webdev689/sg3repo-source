@@ -34,6 +34,17 @@ fn dice(alias: &str, base: u32) -> impl Fn(u32, u32) -> u32 {
     }
 }
 
+/// Of a hundred kills on a mission, how many leave Credits, and how many Credits: a few, as the mission is what pays.
+const MISSION_CREDITS: [u32; 2] = [1, 5];
+
+/// What a kill on a mission leaves: rarely a few Credits, rarely ammo, and never anything else.
+pub(super) fn on_mission(alias: &str, stage: &Stage, word: u32, id: u32) -> Option<Item> {
+    let [credits, many] = MISSION_CREDITS;
+    let chance = dice(alias, word)(1, 100);
+    let (kind, count) = if chance < credits { (Kind::Credits, many) } else { (Kind::Ammo, 1) };
+    (chance < credits + stage.ammo_drops).then_some(Item { id, kind, tier: 0, count })
+}
+
 /// Normal enemies release at most one item, and ammo only where nothing else fell. The Bulwark always releases credits,
 /// and keeps the better of two quality rolls if a kit drops. No kill leaves alloy: its lane and its ID stay empty, so
 /// that every other item keeps its own.

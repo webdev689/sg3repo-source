@@ -145,7 +145,7 @@ export function conquestHint(run: Sent, use: string): Prompt | undefined {
 /** The wrist's tasks: the two posts most wanted, while the map marks them all. */
 export function conquestOrders(run: Sent, use: string, tracked = -1): Orders {
   if (!fighting(run)) return ['', [], '', ''];
-  const { exit, posts, finds } = run.conquest;
+  const { exit, posts } = run.conquest;
   if (exit.phase !== 'locked') return wayOrders(run, exit, use);
   const held = posts.filter(({ holder }) => holder === 'ours').length;
   return [
@@ -164,7 +164,7 @@ export function conquestOrders(run: Sent, use: string, tracked = -1): Orders {
         return stop(run, post, `Post ${letter}`, says, { mark: letter });
       }),
     'Hold more posts than they do.',
-    foundLine(finds) || 'Every soldier lost costs their side one.',
+    foundLine(run.conquest) || 'Every soldier lost costs their side one.',
   ];
 }
 

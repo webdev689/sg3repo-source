@@ -28,6 +28,9 @@ The owner may change any of them.
 | Call | Why |
 | --- | --- |
 | The intro keeps its own drops, Medpatches among them | The question was about missions |
+| One kill in 100 leaves 5 Credits, and 4 in 100 leave ammo. A Major or stronger leaves 10, and a Lesser nothing | Rare, and a small part of what the mission pays ([[Everything a Commander Earns Is a Long Grind]]) |
+| Each commander has their own from every kill | As in the intro |
+| The Credits are paid once the mission is won, as Alloy is, and give experience as all of its pay does | What is found has to be brought out |
 
 What lies on a mission's ground instead is in [[A Mission's Areas Hold Ammo, Medical Supplies and Credits to Find]].
 

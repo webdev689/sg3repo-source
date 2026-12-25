@@ -380,4 +380,4 @@ fn apart([x, z]: [f64; 2], [tx, tz]: [f64; 2]) -> f64 {
 #[cfg(test)]
 mod aid_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

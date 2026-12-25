@@ -21,4 +21,5 @@ wrote:
 - How rare. Every mission hides two finds of 10 today ([[The Economy]]), which is no rare thing.
 - When they are sold, where and for how much.
 
-Links: [[Missions Pay as Helldivers 2's Do]], [[The Economy]], [[Sol Court Market Walk]]
+Links: [[Missions Pay as Helldivers 2's Do]], [[The Economy]], [[Sol Court Market Walk]],
+[[Everything a Commander Earns Is a Long Grind]]
