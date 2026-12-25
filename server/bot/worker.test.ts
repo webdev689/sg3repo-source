@@ -18,6 +18,7 @@ import {
 import { commandsOf, writeCommands } from './commands.ts';
 import { BODY_MAX } from './http.ts';
 import type { ServerModule } from './modules/module.ts';
+import { OWN_BAN_S } from './modules/moderationCases.ts';
 import { resetMembers } from './panel.ts';
 import { registryOf } from './registry.ts';
 import { createRest } from './rest.ts';
@@ -285,7 +286,7 @@ test('sign-in: an IPv6 network counts as one address, whichever of its addresses
   assert.equal(backOf(await bot.call(from(10))).hash, '#error=rate');
 });
 
-test('clock: each minute makes sure of the Gateway and runs every module; minute 17 sweeps old sign-ins', async () => {
+test('clock: each minute makes sure of the Gateway and runs every module; minute 17 sweeps what is past its use', async () => {
   const ran: string[] = [];
   const modules: ServerModule[] = [
     { id: 'polls', minute: () => Promise.resolve(void ran.push('polls')) },
@@ -301,6 +302,11 @@ test('clock: each minute makes sure of the Gateway and runs every module; minute
   bot.database.raw
     .prepare("INSERT INTO oauth_states (state_hash, verifier, return_to, created_at) VALUES ('h', 'v', '/panel/', 1)")
     .run();
+  const swept = Date.UTC(2026, 10, 15, 10, 17) / 1000;
+  for (const askedAt of [swept - OWN_BAN_S - 1, swept - OWN_BAN_S])
+    bot.database.raw
+      .prepare("INSERT INTO bot_ban_asks (guild_id, user_id, action, at) VALUES (?, ?, 'ban', ?)")
+      .run(GUILD, MOD, askedAt);
   const over = { fetch: bot.discord.fetch, registry: registryOf(modules) };
   await tick(bot.env, Date.UTC(2026, 10, 15, 10, 16), bot.execution, over);
   assert.equal(bot.gateway.asked.at(-1)?.path, '/ensure');
@@ -312,6 +318,7 @@ test('clock: each minute makes sure of the Gateway and runs every module; minute
     ['/ensure', '/sweep'],
   );
   assert.equal(countOf(bot.database, 'SELECT COUNT(*) AS count FROM oauth_states'), 0);
+  assert.equal(countOf(bot.database, 'SELECT COUNT(*) AS count FROM bot_ban_asks'), 1, 'one still in use stays');
 });
 
 test("clock: a setting saved in the panel is the next runs', though the isolate has served runs before", async (context) => {

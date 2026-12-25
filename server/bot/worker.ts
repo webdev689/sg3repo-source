@@ -18,6 +18,7 @@ import { corsFor, fail, json } from './http.ts';
 import { INTERACTION_PATH, interactionRoute } from './interactions.ts';
 import { type BotContext, type Vars, createConfigCache, errorWords } from './kit.ts';
 import { type Bucket, MEDIA_PATH, mediaKey, serveMedia } from './media.ts';
+import { OWN_BAN_S } from './modules/moderationCases.ts';
 import { panelRoute } from './panel.ts';
 import { REGISTRY, type Registry } from './registry.ts';
 import { type Fetch, type Rest, createRest } from './rest.ts';
@@ -185,6 +186,7 @@ export async function tick(env: Env, nowMs: number, execution: Execution, over: 
     ticketS: TICKET_KEEP_S,
     sessionIdleS: SESSION_IDLE_S,
     sessionMaxS: SESSION_MAX_S,
+    banAskS: OWN_BAN_S,
   });
   // a picture the bucket will not let go of now is logged and stays; the bot never names it again
   const forgotten = await forgetLeftServers(env.BOT_DB, Math.floor(nowMs / 1000), async (ids) => {

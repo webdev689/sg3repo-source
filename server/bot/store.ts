@@ -362,10 +362,11 @@ export interface SweepLimits {
   readonly ticketS: number;
   readonly sessionIdleS: number;
   readonly sessionMaxS: number;
+  readonly banAskS: number;
 }
 
 /** Remove what has outlived its use: sign-ins never finished, tickets never collected, idle sessions, old audit
- *  rows. */
+ *  rows, bans the bot asked for that Discord has had its time to tell of. */
 export async function sweep(database: Db, nowS: number, limits: SweepLimits): Promise<void> {
   await database
     .prepare('DELETE FROM oauth_states WHERE created_at < ?')
@@ -382,6 +383,10 @@ export async function sweep(database: Db, nowS: number, limits: SweepLimits): Pr
   await database
     .prepare('DELETE FROM audit_log WHERE at < ?')
     .bind(nowS - AUDIT_KEEP_S)
+    .run();
+  await database
+    .prepare('DELETE FROM bot_ban_asks WHERE at < ?')
+    .bind(nowS - limits.banAskS)
     .run();
 }
 
