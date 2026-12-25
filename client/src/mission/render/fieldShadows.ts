@@ -154,5 +154,7 @@ export async function fieldShadows(
     pass.end();
     last = window;
   }
-  return { group, layout, bake };
+  /** The next frame draws the map again: what is kept under the same names may be another mission's. */
+  const forget = () => void (last = '');
+  return { group, layout, bake, forget };
 }

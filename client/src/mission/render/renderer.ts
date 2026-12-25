@@ -212,6 +212,10 @@ export async function renderer(
     marked = new WeakSet<Picture>(),
     statics = new Map<string, { batch: Batch; revision: string }>();
   let lastTerrain: string | undefined;
+  const forget = () => {
+    for (const { batch } of statics.values()) batch.buffer?.destroy();
+    statics.clear();
+  };
   let frames = 0,
     // The smaller copies of the frame's uploads, drawn before the frame that shows them.
     copies: GPUCommandEncoder | null = null;
@@ -300,16 +304,10 @@ export async function renderer(
       uniforms.set(rgb(out ? '#dac19b' : '#1c2830'), AT.haze);
       uniforms.set(rgb(out ? '#44555f' : '#111822'), AT.zenith);
       const air = c.atmosphere;
-      // Do not leave hundreds of unseen cells resident after switching worlds.
+      // Do not leave hundreds of unseen cells resident after switching worlds, nor what stood on them.
       // Keep the cache when changing orders or using the lower gallery.
       if (air?.terrainKey && air.terrainKey !== lastTerrain) {
-        if (lastTerrain)
-          for (const [key, item] of statics) {
-            if (key.startsWith('ops-')) {
-              item.batch.buffer?.destroy();
-              statics.delete(key);
-            }
-          }
+        forget();
         lastTerrain = air.terrainKey;
       }
       uniforms[AT.front] = air?.front ?? -1;
@@ -537,6 +535,18 @@ export async function renderer(
       }
       fleet.prune(frames - UNDRAWN_MOST);
       worn?.prune(frames - UNDRAWN_MOST);
+    },
+    release() {
+      forget();
+      lastTerrain = undefined;
+      sunlight?.forget();
+      for (const target of [depth, samples]) target?.destroy();
+      depth = samples = null;
+      focus.release();
+      for (const { texture } of textures.values()) texture.destroy();
+      textures.clear();
+      fleet.prune(Infinity);
+      worn?.prune(Infinity);
     },
   };
   return g;

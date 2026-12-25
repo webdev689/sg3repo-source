@@ -572,6 +572,59 @@ test('the field light window stays fixed through head turns and selects distinct
   assert.ok([...cast, ...seen].every((b) => b.destroyed));
 });
 
+/** A mission's renderer, and a frame of it on the ground `terrainKey` with one part of the land and one nest. */
+async function afield() {
+  const gpu = recordingDevice(),
+    g = await renderer(gpu.device, () => screen, undefined, true);
+  const air = { haze: 0, zenith: 0, water: 0, visibility: 900, front: 0, moons: [], sunKey: 'day' };
+  const built: string[] = [];
+  const paint = (terrainKey: string) => {
+    const [passes, buffers] = [gpu.passes.length, gpu.buffers.length];
+    g.begin({ ...CAM, atmosphere: { ...air, terrainKey } }, true);
+    for (const key of ['ops-cell0', 'nest-ground/1/2'])
+      g.cache(key, () => {
+        built.push(key);
+        g.tri([0, 0, -9], [1, 0, -9], [0, 1, -9], 0x948276);
+      });
+    g.end();
+    return { passes: gpu.passes.length - passes, buffers: gpu.buffers.slice(buffers) };
+  };
+  return { ...gpu, g, built, paint };
+}
+
+test('on other ground all that was kept of the last goes, the pieces of its mission among them', async () => {
+  const { built, paint } = await afield();
+  const { buffers } = paint('briar');
+  assert.equal(buffers.length, 2);
+  paint('briar');
+  assert.deepEqual(built, ['ops-cell0', 'nest-ground/1/2']);
+  paint('mire');
+  assert.ok(buffers.every(({ destroyed }) => destroyed));
+  assert.deepEqual(built.slice(2), ['ops-cell0', 'nest-ground/1/2']);
+});
+
+test('released, a renderer keeps nothing of the mission it drew, and draws the next one whole', async () => {
+  const { g, built, paint, textures } = await afield();
+  const kept = textures.length;
+  const art = picture('art');
+  const first = paint('briar');
+  assert.equal(first.passes, 2, "the sun's map and the frame");
+  assert.equal(paint('briar').passes, 1);
+  g.begin({ ...CAM, glass: [188, 188, 188, 14] }, true);
+  g.sprite(art, 0, 0, -4, 1, 1);
+  g.model({ texture: art, vertices: new Float32Array(24) }, [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 1, -9], [1, 1, 1]);
+  g.end();
+  const drawn = textures.slice(kept);
+  assert.equal(drawn.length, 4, 'the picture, the two targets, and what is seen through a scope');
+  g.release();
+  assert.ok([...first.buffers, ...drawn].every(({ destroyed }) => destroyed));
+  assert.ok(textures.slice(0, kept).every(({ destroyed }) => !destroyed));
+  g.release();
+  assert.equal(paint('briar').passes, 2, "the sun's map is drawn again");
+  assert.equal(built.length, 4);
+  assert.equal(textures.length, kept + drawn.length + 2, 'the two targets again');
+});
+
 test('field sprite edges preserve partial colour coverage without changing opaque depth or the regular renderer', async () => {
   for (const field of [false, true]) {
     const gpu = recordingDevice();

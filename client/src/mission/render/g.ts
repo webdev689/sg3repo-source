@@ -184,4 +184,7 @@ export interface FieldG extends G {
   /** What a strike's picture is made of, in a mission. */
   readonly strikes?: StrikeLayer;
   ground(p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void;
+  /** Lets go of all it keeps to draw the mission just left, which the next frame makes again as it needs it. Between
+   *  frames only. */
+  release(): void;
 }

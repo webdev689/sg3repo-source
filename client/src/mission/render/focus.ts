@@ -106,5 +106,10 @@ export async function focuser(device: GPUDevice, format: GPUTextureFormat) {
       pass.draw(3);
       pass.end();
     },
+    /** Lets go of the picture the world is drawn into, until one is asked for again. */
+    release(): void {
+      world?.destroy();
+      world = undefined;
+    },
   };
 }
