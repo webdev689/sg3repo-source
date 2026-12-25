@@ -32,14 +32,15 @@ test('a mission flown again is the one there was, wherever the squad lands, and 
     const made = survey(plan(kind)),
       drop = { x: 40, z: -60 };
     assert.equal(survey(plan(kind, { drop, cause: { front: 6, sides } })), made, kind);
-    const { land, orders } = makeGround(plan(kind, { drop }))!;
+    const ground = makeGround(plan(kind, { drop }))!;
+    // All a room keeps of it is its bytes.
+    assert.deepEqual(Object.keys(ground).sort(), ['land', 'orders']);
     for (const other of [{ day: 20_001 }, { won: 1 }, { cause: { front: 5, sides: { ...sides, attacks: false } } }]) {
       assert.equal(survey(plan(kind, other)) === made, kind === 'hold', `${kind} ${Object.keys(other).join()}`);
       survey(plan(kind));
     }
     assert.notEqual(survey(plan(kind, { level: 2 })), made, kind);
     // The one in between has taken its place, so this is another making of it.
-    const again = makeGround(plan(kind, { drop }))!;
-    assert.deepEqual([again.land, again.orders], [land, orders], kind);
+    assert.deepEqual(makeGround(plan(kind, { drop })), ground, kind);
   }
 });

@@ -59,9 +59,11 @@ export function groundFor(made: Surveyed, drop: Spot | null): MissionGround {
   return sortieGround(made.plan, made.seed, drop ? dropAt(made.plan, drop) : firstDrop(made.plan));
 }
 
+/** Only what the rules are given of it, which the room keeps for as long as the mission is flown. */
 export const makeGround: MakeGround = (planned) => {
   try {
-    return groundFor(survey(planned), planned.drop);
+    const { land, orders } = groundFor(survey(planned), planned.drop);
+    return { land, orders };
   } catch {
     return null;
   }
