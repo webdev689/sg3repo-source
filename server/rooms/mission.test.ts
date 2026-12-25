@@ -135,6 +135,22 @@ test('the Company hears who leads, and of the mission they chose, as soon as the
   assert.deepEqual([leading(ada), leading(ben)], [['Quill'], ['Quill']]);
 });
 
+test('a page that is not on the mission hears next to nothing while nothing changes, and at once what does', async () => {
+  const { arrives, pass } = pads();
+  const ada = await arrives('ada', { flight: HOLD, ready: true }),
+    ben = await arrives('ben', { at: 'city' });
+  pass(34);
+  ada.lands();
+  pass(1);
+  ben.sizes.length = 0;
+  pass(10);
+  assert.ok(ben.sizes.length >= 9 && ben.sizes.length <= 11, `${ben.sizes.length} messages, so the room is not lost`);
+  assert.ok(Math.max(...ben.sizes) < 100, `${Math.max(...ben.sizes)} bytes`);
+  ada.says({ down: null });
+  pass(0.1);
+  assert.equal(ben.rally!.commanders.find(({ leads }) => leads)!.down, false);
+});
+
 test('those at the pads wait a while for the rest of their Company, who are told how long', async () => {
   const { arrives, pass } = pads();
   const ada = await arrives('ada', { flight: HOLD }),

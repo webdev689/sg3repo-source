@@ -60,6 +60,8 @@ const turnsBytes = (turns: Uint8Array): Uint8Array => {
 export class CompanyPage {
   rally: Rally | undefined;
   closed: number | null = null;
+  /** How many bytes each message of the room's had. */
+  readonly sizes: number[] = [];
   /** The ground the room sent, where the page's own was another. */
   sent: FlownGround | undefined;
   /** The mission the page is on, once it has its ground. */
@@ -138,6 +140,7 @@ export class CompanyPage {
   }
 
   private hear(bytes: Uint8Array): void {
+    this.sizes.push(bytes.length);
     const message = FromRoom.getRootAsFromRoom(new ByteBuffer(bytes.slice()));
     const [rally, ground, frames] = [new Rallied(), new Ground(), new Frames()];
     if (message.bodyType() === FromRoomBody.Rally && message.body(rally))

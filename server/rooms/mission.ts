@@ -74,7 +74,7 @@ const RECENT = 30;
 const PIECE = 2 * TICK_HZ;
 const PIECES = 8;
 /** A page that hears nothing for some seconds takes the room for lost, so there may be nothing to tell it this many
- *  times, a second in all, before it is told again how things stand. */
+ *  times, a second in all, before it is told of no turns: a few bytes, where how things stand is thousands. */
 const QUIET_MOST = TICK_HZ / TOLD_EVERY;
 
 export interface MissionRoom {
@@ -541,10 +541,9 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     steppedFor: (player) => {
       const commander = there.get(player);
       if (!commander) return EMPTY;
-      const quiet = commander.quiet;
+      const { quiet } = commander;
       commander.quiet = 0;
-      const follows = bound(commander);
-      if (commander.owedRally || (quiet >= QUIET_MOST && !follows)) {
+      if (commander.owedRally) {
         commander.owedRally = false;
         return rallyBytes(rallyFor(commander));
       }
@@ -553,7 +552,10 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
         if (++commander.grounds <= GROUNDS) return groundBytes(flown.ground);
       }
       const all = flown ? stretches(flown, commander) : [];
-      if (all.length || quiet >= QUIET_MOST) return framesBytes(flown!.door.received(seatOf(commander)), all);
+      if (all.length || quiet >= QUIET_MOST) {
+        const seat = seatOf(commander);
+        return framesBytes(seat < 0 ? 0 : flown!.door.received(seat), all);
+      }
       commander.quiet = quiet + 1;
       return EMPTY;
     },
