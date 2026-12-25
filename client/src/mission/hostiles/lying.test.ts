@@ -29,7 +29,9 @@ globalThis.OffscreenCanvas = class {
 } as unknown as typeof OffscreenCanvas;
 
 const { drawAftermath, loadAftermath } = await import('./aftermath.ts');
-const { drawSoldier, loadSoldiers } = await import('./soldier.ts');
+const { drawSoldier, loadSoldiers, soldierDirection, soldierPose } = await import('./soldier.ts');
+const { boots } = await import('../scene/level.ts');
+const { entryPose } = await import('../scene/scare.ts');
 const { groundStamp } = await import('../scene/effects.ts');
 const { depthOf } = await import('../scene/destruction.ts');
 
@@ -114,6 +116,24 @@ test('his contact shadow follows the ground into a crater, whole or fallen, and 
       assert.equal(!!rise, uneven);
       if (rise) assert.equal(rise(x, at), -depthOf([pit], x, at));
     }
+});
+
+test('up on what he has climbed, his feet, his shadow and his body are on its top, and he faces the way he climbs', () => {
+  const lift = 1.8;
+  const climbs = { at: 0.5, rise: lift, yaw: Math.PI / 2 };
+  for (const paint of [
+    (g: Frame['g'], e: Host) => drawAftermath(g, e, boots({ ...e, lift }), 0, true),
+    (g: Frame['g'], e: Host) => drawSoldier(g, { ...e, hp: 3 }, rifle!, 5, boots({ ...e, lift }), true),
+  ]) {
+    const { decks, contacts } = drawn(20, -120, paint);
+    const [[, ground, , , , , , rise]] = contacts as [Parameters<Frame['g']['contact']>];
+    assert.ok(decks[0]! > lift && decks[0]! < lift + 0.1);
+    assert.deepEqual([ground, rise], [lift, undefined]);
+  }
+  const pulls = { hp: 3, status: 'idle', climb: climbs } as unknown as Host;
+  assert.deepEqual(soldierPose(pulls, rifle!, 5), ['Sprint', 7]);
+  assert.equal(entryPose({ ...pulls, kind: 'husk', t: 2 }, 0).act, 'walk');
+  assert.equal(entryPose({ ...pulls, kind: 'husk', t: 2 }, 0).dir, soldierDirection(0, climbs.yaw));
 });
 
 test("a mark laid across the pad's lip lies on the pad, on its steps and on the ground beside it", () => {

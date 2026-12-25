@@ -77,6 +77,12 @@ impl Land {
     pub(crate) fn way_to(&self, pad: u32, [x, z]: [f64; 2]) -> Option<[f64; 2]> {
         self.nears.get(pad as usize)?.as_ref()?.ahead(self, x, z)
     }
+
+    /// The same from up on something: the best place beside it to come down at.
+    pub(crate) fn way_down(&self, pad: u32, [x, z]: [f64; 2]) -> Option<[f64; 2]> {
+        let near = self.nears.get(pad as usize)?.as_ref()?;
+        near.beside(self, self.nearest(x, z), |_| true).map(|at| self.place(at))
+    }
 }
 
 impl Near {
@@ -112,6 +118,13 @@ impl Near {
         near
     }
 
+    /// The best of the samples beside one that a way leads on from.
+    fn beside(&self, land: &Land, at: usize, fits: impl Fn(usize) -> bool) -> Option<usize> {
+        let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot]);
+        let beside = STEPS.iter().filter_map(|&(dx, dz, _)| land.step_from(at, dx, dz));
+        beside.filter(|&at| cost(at) != NONE && fits(at)).min_by_key(|&at| cost(at))
+    }
+
     fn slot(&self, land: &Land, at: usize) -> Option<usize> {
         let column = (at % land.across).checked_sub(self.left).filter(|&column| column < self.wide)?;
         let row = (at / land.across).checked_sub(self.top).filter(|&row| row < self.wide)?;
@@ -131,9 +144,7 @@ impl Near {
         let mut at = land.nearest(x, z);
         if cost(at) == NONE || !walks(at) {
             // Squeezed up to something solid: on to the best sample beside that it does not stand between.
-            let beside = STEPS.iter().filter_map(|&(dx, dz, _)| land.step_from(at, dx, dz));
-            let best = beside.filter(|&at| cost(at) != NONE && walks(at)).min_by_key(|&at| cost(at));
-            return best.map(|at| land.place(at));
+            return self.beside(land, at, walks).map(|at| land.place(at));
         }
         let mut best = None;
         for _ in 0..AHEAD {

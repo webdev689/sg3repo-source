@@ -196,19 +196,31 @@ impl Run {
         };
         let scale = run * dt / max(1., hypot(&[dx, dz]));
         let old = (foe.x, foe.z);
+        // Up on a barricade he walks its top.
+        let perched = self.perched(foe).then_some(foe.lift);
+        let bars = |x: f64, z: f64| match perched {
+            Some(lift) => self.tread(lift, x, z).is_none(),
+            None => self.apron_blocked(x, z, RADIUS),
+        };
         let x = clamp(foe.x + scale * dx, -43.6, 43.6);
-        if !self.apron_blocked(x, foe.z, RADIUS) {
+        if !bars(x, foe.z) {
             foe.x = x;
         }
         let z = clamp(foe.z + scale * dz, -140.6, -89.4);
-        if !self.apron_blocked(foe.x, z, RADIUS) {
+        if !bars(foe.x, z) {
             foe.z = z;
+        } else if gun.suppressed <= 0. && self.grabs(foe, [dx, dz], None) {
+            pace(foe, Status::Walk);
+            return;
         } else {
-            // Barricades run east to west. Choose a persistent end when a lane closes.
+            // Barricades run east to west. Choose a persistent end when he cannot get over one.
             let slip = clamp(old.0 + run * dt * wing(foe), -43.6, 43.6);
-            if !self.apron_blocked(slip, foe.z, RADIUS) {
+            if !bars(slip, foe.z) {
                 foe.x = slip;
             }
+        }
+        if let Some(lift) = perched.and_then(|lift| self.tread(lift, foe.x, foe.z)) {
+            foe.lift = lift;
         }
         if old != (foe.x, foe.z) {
             gun.step += hypot(&[foe.x - old.0, foe.z - old.1]);

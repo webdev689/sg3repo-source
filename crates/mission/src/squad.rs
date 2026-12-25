@@ -363,10 +363,20 @@ impl Run {
         let _ = core::iter::once(me).chain(mates).any(|(pad, at)| land.chart(pad, at));
     }
 
-    /// The next point of the way round to whoever of the squad an enemy is after, from near them.
-    pub(crate) fn way_by(&self, x: f64, z: f64) -> Option<[f64; 2]> {
-        let pad = |squad: &Squad| self.double().map_or(squad.me, |at| squad.mates[at].slot);
-        self.land.as_ref()?.way_to(self.squad.as_deref().map_or(0, pad), [x, z])
+    /// The next point of the way round to whoever of the squad an enemy is after, from near them, or from `up` on
+    /// something there.
+    pub(crate) fn way_by(&self, x: f64, z: f64, up: bool) -> Option<[f64; 2]> {
+        let (land, pad) = (self.land.as_ref()?, self.prey_pad());
+        if up { land.way_down(pad, [x, z]) } else { land.way_to(pad, [x, z]) }
+    }
+
+    /// How far a walk it is to them, metres. Infinitely far where there is no way.
+    pub(crate) fn walk_by(&self, x: f64, z: f64) -> f64 {
+        self.land.as_ref().map_or(f64::INFINITY, |land| land.walk_to(self.prey_pad(), [x, z]))
+    }
+
+    fn prey_pad(&self) -> u32 {
+        self.squad.as_deref().map_or(0, |squad| self.double().map_or(squad.me, |at| squad.mates[at].slot))
     }
 
     /// Where squadmates fired from this tick.

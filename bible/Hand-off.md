@@ -56,6 +56,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   row fall the same way.
 - **People, soldiers and the Lattice cast real shadows**, ChatGPT's, from the sun outdoors and in Sol Court, and from
   the lamps in the wreck and on the bridge ([[GPU Drawing]]). So does Hale, and anyone down or carried.
+- **Skitterlings, Husks and soldiers climb as the player does** ([[Every Enemy Climbs as the Player Does]]): nothing a
+  player can stand on is out of the Lattice's reach.
 - **The Repair Tool is taken out by its own key, and held click mends**, in the intro and on every mission
   ([[The Repair Tool Is Taken Out by Its Own Key]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
@@ -229,6 +231,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Breaking buildings and fighting from craters in a person's hands: real strikes were called on a home and a tower in
   the real mission by a script and looked at frame by frame on a software GPU. How a collapse sounds is measured and not
   yet heard. How strong each building is, and how often it makes a fight better, only play will tell.
+- Enemies who climb, in a person's hands: one was sent after a player on 1,877 tops in generated missions, and got to
+  all but 12, nine of them out of anyone's reach. How they look on the way up was seen in still frames on a software
+  GPU, and how much harder it makes a hold, only play will tell.
 - The Repair Tool on a mission's vehicle, on a real pad or a phone, and what Fletcher's pass costs on a real graphics
   card.
 - A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.

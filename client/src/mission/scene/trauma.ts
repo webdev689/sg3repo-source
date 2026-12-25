@@ -1,10 +1,9 @@
 // Local Blood v2 presentation follows mission ticks, even across frames the GPU does not present.
 // Its floor and actor bindings live exactly as long as this run's sparks.
-import { grade, inOpen, onRing, standing } from './level.ts';
+import { boots, inOpen, standing } from './level.ts';
 import type { FlickerState, MissionEnemy } from '../../rules/enemies.ts';
 import type { MissionState } from '../../rules/mission.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
-import { depthOf } from './destruction.ts';
 import type { Particle, Run, Spot, Trace } from '../run.ts';
 import { handsOf } from '../squad.ts';
 import { atan2, clamp, cos, hypot, max, min, pi, sin } from './shared.ts';
@@ -72,8 +71,7 @@ function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
     soldier = e.kind === 'soldier',
     boss = e.kind === 'bulwark',
     lift = e.lift ?? 0,
-    origin =
-      lift + (soldier ? 0.018 + (onRing(e.x, e.z) ? 0.121 : grade(e.x, e.z) - depthOf(s.craters ?? [], e.x, e.z)) : 0),
+    origin = soldier ? 0.018 + boots(e, s.craters ?? []) : lift,
     // Whichever commander's strike or Frag went off nearest.
     [blast = null] = handsOf(s)
       .flatMap(({ impact, frag }) =>
