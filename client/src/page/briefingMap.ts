@@ -83,7 +83,7 @@ function landMark(pen: Pen, x: number, y: number, k: number, ink: string = ice) 
       1.8 * k,
     );
 }
-/** Where one of the Company would land: a pin with their initial, and their name beside it. */
+/** Where one of the Company would land: a pin with their initial, and their name beside it, toward the map's middle. */
 export function mateMark(pen: Pen, x: number, y: number, { name, yours }: Pick<Mark, 'name' | 'yours'>, k: number) {
   const ink = yours ? kit.gold : paper,
     top = y - 15 * k;
@@ -103,11 +103,13 @@ export function mateMark(pen: Pen, x: number, y: number, { name, yours }: Pick<M
   pen.fillText([...name][0]?.toUpperCase() ?? '', x, top + 3.6 * k);
   if (yours) return;
   pen.font = `500 ${10 * k}px DM, monospace`;
-  pen.textAlign = 'left';
+  const right = x > pen.canvas.width / 2,
+    beside = x + (right ? -11 : 11) * k;
+  pen.textAlign = right ? 'right' : 'left';
   pen.lineWidth = 3 * k;
   pen.strokeStyle = night;
-  pen.strokeText(name, x + 11 * k, top + 3.6 * k);
-  pen.fillText(name, x + 11 * k, top + 3.6 * k);
+  pen.strokeText(name, beside, top + 3.6 * k);
+  pen.fillText(name, beside, top + 3.6 * k);
 }
 /** A job by its number, as the compass and the wrist mark it. */
 function jobMark(pen: Pen, x: number, y: number, number: string, k: number, lit = false) {
