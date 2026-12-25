@@ -45,7 +45,7 @@ test("alone an order is done in this browser's storage, with nothing asked of th
     getItem: (key: string) => kept.get(key) ?? null,
     setItem: (key: string, value: string) => void kept.set(key, value),
   });
-  syncCrew(open, { alias, faction: 'Jovian', earned: 15 });
+  syncCrew(open, { alias, faction: 'Jovian', earned: 100 });
   const book = new CrewBooks(() => assert.fail('nothing to ask')).book({ alias, localCrew: true }, 0, open);
   const shop = () => marketDesk(book.open, alias, 'black');
   const { revision, items } = shop();

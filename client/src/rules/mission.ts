@@ -8,6 +8,7 @@ import type { ArmoryChoice, ArmoryState, BladeState, Foundry } from '../../../sh
 import type { FieldSoldier } from '../../../shared/fieldSoldier.ts';
 import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import type { Supplies } from '../../../shared/crew/supplies.ts';
 import type { MissionEnemy, Volley, Well } from './enemies.ts';
 import type { HoldState, LandState, SortieState } from './operation.ts';
 import type { MissionInput } from './input.ts';
@@ -103,6 +104,8 @@ export interface MissionFile {
   /** Points on the deployed soldier’s service record. Legacy recruits start at zero. */
   readonly soldierServicePoints?: number;
   readonly haul?: LootHaul;
+  /** What the crew bought for every mission, which only the file a mission is begun with says. */
+  readonly supplies?: Supplies;
   readonly version: 3;
   readonly seenVault: boolean;
   readonly tags: number;

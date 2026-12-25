@@ -6,6 +6,7 @@ import { roll } from './recruitIdentity.ts';
 import { aboard, type RecruitFaction, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { starfarerRecord, type Starfarer } from './starfarer.ts';
+import { suppliesOf, type Supplies } from './supplies.ts';
 
 export interface GearOrder {
   readonly revision: string;
@@ -33,7 +34,7 @@ export interface GearBoard {
   /** Those aboard, the squad first. */
   readonly crew: readonly Starfarer[];
   readonly guns: readonly CrewGun[];
-  readonly stores: { readonly frags: number; readonly patches: number };
+  readonly supplies: Supplies;
   readonly revision: string;
 }
 /** The lines a gun's history keeps, the newest first: every one it changed hands would fill the crew's file. */
@@ -58,7 +59,7 @@ export function boardOf(crew: Roster): GearBoard {
       const variant = gun['type'] as number;
       return { id: gun.id, variant, carrier, mastery: masteryOf(crew, variant), ...(weapon && { weapon }) };
     }),
-    stores: { frags: crew.market?.frags ?? 0, patches: crew.market?.patches ?? 0 },
+    supplies: suppliesOf(crew.market),
     revision: String(
       roll(JSON.stringify([crew.guns, people, crew.squad, crew.market, crew.mastery, crew.mastered, crew.memorial])),
     ),

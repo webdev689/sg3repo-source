@@ -152,9 +152,9 @@ impl Run {
         self.operation = Some(Box::new(operation));
     }
 
-    /// The kit a soldier goes down with: the gun in the player's file, two frags and their Medpatches.
+    /// The kit a soldier goes down with: the gun in the player's file, their frags and Medpatches.
     pub(crate) fn equip(&mut self) {
-        self.frags = 2;
+        self.frags = self.profile.supplies.frags();
         self.issue_patches();
         self.gun = self.profile.starter;
         if let Some(starter) = self.profile.starter {
@@ -169,11 +169,11 @@ impl Run {
         if self.dead { Some(false) } else { outcome.map(|outcome| outcome == Outcome::Out) }
     }
 
-    /// Every soldier on a mission carries at least one stack of the plainest Medpatch, and supplies fill it again. A
-    /// mission writes nothing to the player's file, so what is lent here is never kept.
+    /// Every soldier on a mission carries at least one stack of the best Medpatch their commander bought, and supplies
+    /// fill it again. A mission writes nothing to the player's file, so what is lent here is never kept.
     pub(crate) fn issue_patches(&mut self) {
-        let [common, ..] = &mut self.profile.haul.field.medkit;
-        *common = (*common).max(STACK);
+        let held = self.profile.patches();
+        *held = (*held).max(STACK);
     }
 
     /// Lends the mission the run it is on.

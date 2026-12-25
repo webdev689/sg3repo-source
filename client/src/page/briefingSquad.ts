@@ -5,6 +5,7 @@ import type { ArmoryChoice } from '../../../shared/armory.ts';
 import { FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import { going, type Muster, type Mustered } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import { issueOf, suppliesOf, type Supplies } from '../../../shared/crew/supplies.ts';
 import { toldOf } from '../../../shared/rooms/rally.ts';
 import { weaponClass } from '../platform/armory.ts';
 import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
@@ -103,12 +104,15 @@ interface Shown {
   readonly title: string;
   readonly ready: boolean;
   readonly book: Catalog | undefined;
+  readonly supplies: Supplies;
 }
 /** One soldier on a pad. The player's own has what the mission lends. */
-function padOf(pad: number, spot: Spot, one: Stood, { menu, title, ready, book }: Shown) {
+function padOf(pad: number, spot: Spot, one: Stood, { menu, title, ready, book, supplies }: Shown) {
   const { record, name, call, gun } = one,
     [made, type, shown] = weapon(gun, menu, book, !!spot.mate),
-    lent = `<div>${fragArt}<b>${menu.frags}</b><small>Frags</small></div><div><i class="brLoot" aria-hidden="true">${lootIcon({ kind: 'medkit', tier: 0 })}</i><b>${menu.patches}</b><small>Medpatches</small></div>`;
+    { frags, patches } = issueOf(supplies),
+    medpatch = lootIcon({ kind: 'medkit', tier: supplies.patch }),
+    lent = `<div>${fragArt}<b>${frags}</b><small>Frags</small></div><div><i class="brLoot" aria-hidden="true">${medpatch}</i><b>${patches}</b><small>Medpatches</small></div>`;
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas><b class="brState">${ready ? 'Ready' : 'Not ready'}</b></div>
  <div class="brKit"><div class="brArm"><span><b>${text(made)}</b><small>${type}</small></span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
@@ -192,7 +196,7 @@ export function squadPanel(
           )
         : '';
     const inside = one
-      ? padOf(pad, spot, one, { menu, title, ready: set, book })
+      ? padOf(pad, spot, one, { menu, title, ready: set, book, supplies: muster?.supplies ?? suppliesOf() })
       : `<h4>${title}</h4><i aria-hidden="true"></i><b>Empty</b>`;
     const kind = `${one ? '' : ' brEmpty'}${mate || nth ? '' : ' brYou'}`;
     return `<article class="brPad${kind}"${one && set ? ' data-ready' : ''}${chosen ? ' data-chosen' : ''} aria-label="Pad ${pad + 1}">${inside}${pick}</article>`;

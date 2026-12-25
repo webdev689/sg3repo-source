@@ -1,7 +1,7 @@
 // The stall, inspection panel and local order check use the same schedule.
 import { FOUNDRY_MODELS } from '../armory.ts';
 import { factions as factionKeys } from './portrait.ts';
-import { lootName } from '../loot.ts';
+import { lootName, lootTier } from '../loot.ts';
 import {
   fieldFrag,
   marketNames,
@@ -58,14 +58,15 @@ function armory(day: number, collection: MarketCollection): MarketItem[] {
 /** Use one UTC clock for everyone. Count days since the Unix epoch independently of visit or save time. */
 export function stockFor(id: MarketId, timeMs: number, collection: MarketCollection = {}): MarketStock {
   const name = marketNames[id];
-  if (id === 'convenience')
-    return {
-      id,
-      name,
-      resetsAt: null,
-      items: [{ kind: 'utility', id: 'medkit', name: lootName({ kind: 'medkit', tier: 0 }) }],
-    };
-  if (id === 'black') return { id, name, resetsAt: null, items: [{ kind: 'throwable', ...fieldFrag }] };
+  if (id === 'convenience') {
+    const patch = (tier: 1 | 2): MarketItem => ({
+      ...({ kind: 'utility', id: 'medkit' } as const),
+      ...{ tier, name: `${lootTier(tier)} ${lootName({ kind: 'medkit', tier })}` },
+    });
+    return { id, name, resetsAt: null, items: [patch(1), patch(2)] };
+  }
+  if (id === 'black')
+    return { id, name, resetsAt: null, items: [{ kind: 'throwable', id: fieldFrag.id, name: 'Frag pouch' }] };
   if (!Number.isFinite(timeMs) || timeMs < 0) throw new RangeError('Expected UTC milliseconds since the Unix epoch');
   const day = Math.floor(timeMs / dayMs);
   const items = id === 'armory' ? armory(day, collection) : tailor(day, collection);
@@ -78,11 +79,9 @@ export function vendorGreeting(id: MarketId, items: readonly MarketItem[]): stri
     second = items[1];
   switch (id) {
     case 'black':
-      return fieldFrag.name + 's, same as your Starfarers carry. I sell them one at a time.';
+      return 'The Frag pouch holds four. Pay me once and it’s full every mission.';
     case 'convenience':
-      return first
-        ? first.name + ' packs are in the green cases. Check the seal before you stow one.'
-        : 'Still waiting for my supplies.';
+      return `${first!.name} or ${second!.name}? Buy one once and every mission packs it.`;
     case 'armory': {
       if (first?.kind !== 'weapon') return 'I keep a separate rack for each foundry. Let me check your manifest.';
       const other = items[2];
