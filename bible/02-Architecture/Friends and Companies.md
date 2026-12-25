@@ -58,4 +58,4 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
 - Blocking a player does not hide them in the city or around a planet, nor take them out of a Company both are in: its
   leader can, or either can leave.
 - Every friend and Company member can see that a player is playing, and that they are in Sol Court.
-- The missions of four will use a Company once they are made.
+- A Company goes on missions together ([[The Shared Mission]]).

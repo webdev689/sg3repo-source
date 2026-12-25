@@ -3,7 +3,7 @@
 import type { ArmoryChoice } from '../../../shared/armory.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Supplies } from '../../../shared/crew/supplies.ts';
-import type { MissionKind, Soldier } from '../../../shared/rooms/rally.ts';
+import type { MissionKind, Soldier, Where } from '../../../shared/rooms/rally.ts';
 
 export type { MissionKind };
 
@@ -55,12 +55,17 @@ export interface Goer {
   readonly record: Starfarer;
   readonly gun: ArmoryChoice;
 }
-/** A Company at its pads, whoever chooses the mission first, and those still down on the last one at the end. */
+/** A Company at its pads, whoever chooses the mission first, and at the end those elsewhere and those still down on the
+ *  last one. */
 export interface BriefCompany {
   readonly mates: readonly {
     readonly name: string;
+    readonly leads: boolean;
+    readonly at: Where;
     readonly ready: boolean;
     readonly down: boolean;
+    /** Where they would land, as they marked it on the map. */
+    readonly mark: Point | null;
     readonly squad: readonly Soldier[];
   }[];
   /** Which of them the player is, and whether they have said they are ready. */
@@ -78,6 +83,8 @@ export interface BriefCompany {
   } | null;
   /** Seconds until they go down, once all are ready. */
   readonly count: number | null;
+  /** Seconds those who are ready still wait for the ones elsewhere. */
+  readonly wait: number | null;
   /** The mission chosen could not be begun. */
   readonly refused: boolean;
   /** Whose the mission under way is: one the player has a place on, or one the others went on without them. */
@@ -91,6 +98,8 @@ export interface BriefingMenu {
   readonly site: string;
   readonly kind: MissionKind;
   readonly level: number;
+  /** The player's own level, which opens the harder difficulties to whoever leads. */
+  readonly commanderLevel: number;
   /** Whose crew stands on the pads, and whether this browser keeps it. */
   readonly commander: string;
   readonly localCrew: boolean;
@@ -120,5 +129,6 @@ export type BriefingChoice =
   | { readonly action: 'stand'; readonly squad: readonly Goer[]; readonly ready: boolean }
   | { readonly action: 'rejoin' }
   | { readonly action: 'mission'; readonly mission: MissionKind; readonly level: number }
-  /** A point of the map looked at, or picked to land on. */
-  | { readonly action: 'aim' | 'drop'; readonly x: number; readonly z: number };
+  /** A point of the map looked at, picked to land on by whoever chooses, or marked by the rest for them to see. */
+  | { readonly action: 'aim' | 'drop' | 'mark'; readonly x: number; readonly z: number }
+  | { readonly action: 'unmark' };

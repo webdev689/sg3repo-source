@@ -104,6 +104,12 @@ export const briefingStyle = `
 #briefing .brLevels u{width:.42em;height:100%;background:#5f788b;transform:skewX(-16deg)}
 #briefing :is(.brKinds,.brLevels) button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:linear-gradient(112deg,${kit.slot[0]},${kit.slot[1]})}
 #briefing .brLevels [aria-pressed=true] u{background:var(--gold)}
+/* What a level opens, with the padlock of the Commander ID. */
+#briefing .brLevels [data-locked]{opacity:1;color:#8fa5b5;background:#0a1523}
+#briefing .brLevels small{position:relative;padding-left:1.05em;font:.94em var(--small);white-space:nowrap;color:#b3c5d4}
+#briefing .brLevels small:before,#briefing .brLevels small:after{content:'';position:absolute;box-sizing:border-box}
+#briefing .brLevels small:before{left:0;bottom:.12em;width:.8em;height:.58em;background:#b3c5d4;border-radius:1px}
+#briefing .brLevels small:after{left:.12em;bottom:.62em;width:.56em;height:.5em;border:.12em solid #b3c5d4;border-bottom:0;border-radius:50% 50% 0 0}
 #briefing #brOrders dl{border:1px solid var(--line);min-height:2.4em}
 #briefing #brOrders dl div{flex:1 1 auto;white-space:nowrap;flex-direction:row;align-items:center;justify-content:space-between;gap:.5em}
 #briefing #brOrders dl div:first-child{border:0}
@@ -114,6 +120,11 @@ export const briefingStyle = `
 #briefing .brNumber b{transform:rotate(-45deg);color:#ffd082;font:600 1em/1 Space}
 #briefing ol button:is(:hover,:focus-visible) .brNumber{background:#ffd082}
 #briefing ol button:is(:hover,:focus-visible) .brNumber b{color:#06121e}
+#briefing .brMarks{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:.35em}
+#briefing .brMarks :is(button,div){display:flex;width:100%;justify-content:flex-start;align-items:center;gap:.7em;min-height:2.8em;padding:.2em .8em;text-align:left;border:1px solid var(--line);background:linear-gradient(90deg,#1b2d41,#142334)}
+#briefing .brMarks span b{display:block;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#briefing .brPin{flex:none;display:grid;place-items:center;width:1.8em;height:1.8em;border:1.5px solid var(--text);border-radius:50% 50% 50% 0;color:var(--text);background:#06121e;font:600 .95em/1 Space;text-transform:uppercase}
+#briefing .brPin[data-yours]{color:var(--gold);border-color:var(--gold)}
 #briefing .brKey{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5em,1fr));gap:.3em .8em}
 #briefing .brKey span{display:flex;align-items:center;gap:.55em;font-size:.94em}
 #briefing .brKey canvas{flex:none;width:1.6em;height:1.6em;border-radius:50%}
@@ -240,6 +251,7 @@ export const briefingStyle = `
  #briefing h1{border:0;padding:0}
  #briefing .brStep{padding:.9em}
  #briefing .brLevels b{font-size:.94em}
+ #briefing .brLevels small span{display:none}
  #briefing footer{padding-inline:.9em}
  #briefing footer button{min-width:9.5em}
 }

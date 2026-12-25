@@ -82,7 +82,13 @@ function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof crewOf
     page.leaves();
     pages.splice(pages.indexOf(page), 1);
   };
-  return { arrives, pass, gone, restarts, over, paid, kept, accounts, door, tomorrow: () => (day += 1) };
+  /** What `account`'s missions ever paid, as their file has it when they next come. */
+  const pays = (account: keyof typeof FILES, credits: number) =>
+    saves.files.set(
+      account,
+      JSON.stringify({ slot: 0, crew: null, file: JSON.stringify({ ...FILES[account], haul: { bank: { credits } } }) }),
+    );
+  return { arrives, pass, gone, restarts, pays, over, paid, kept, accounts, door, tomorrow: () => (day += 1) };
 }
 
 /** Two of a Company on a mission together, both on its ground. */
@@ -125,6 +131,22 @@ test('a Company sees who is at the pads, and the mission is the one whoever lead
   }
 });
 
+test('a mission is no harder than the level of whoever leads opens, whatever their page asks', async () => {
+  const { arrives, pass, pays } = pads();
+  const chosen = async (credits: number, level: number) => {
+    pays('ada', credits);
+    const ada = await arrives('ada', { flight: { ...HOLD, level } });
+    pass(0.1);
+    const { planned } = ada.rally!;
+    ada.leaves();
+    return planned!.level;
+  };
+  assert.deepEqual(
+    [await chosen(0, 4), await chosen(1260, 4), await chosen(3610, 4), await chosen(6960, 4), await chosen(6960, 0)],
+    [1, 2, 3, 4, 0],
+  );
+});
+
 test('they go down three seconds after everyone is ready, and one who thinks again stops it', async () => {
   const { arrives, pass } = pads();
   const ada = await arrives('ada', { flight: HOLD, ready: true });
@@ -147,6 +169,65 @@ test('they go down three seconds after everyone is ready, and one who thinks aga
   pass(3.2);
   assert.deepEqual([back.rally!.seat, ben.rally!.seat], [0, 1]);
   assert.deepEqual(ben.rally!.start!.names, ['Harrow', 'Quill']);
+});
+
+test('the Company hears of the mission as whoever leads chooses it, wherever each of them is', async () => {
+  const { arrives, pass } = pads();
+  const ada = await arrives('ada', { at: 'vessel', flight: HOLD }),
+    ben = await arrives('ben', { at: 'city', flight: { ...HOLD, level: 4 } });
+  pass(0.1);
+  assert.deepEqual([ben.rally!.planned?.level, ben.rally!.led], [1, false]);
+  assert.deepEqual(
+    ben.rally!.commanders.map(({ name, leads, at }) => [name, leads, at]),
+    [
+      ['Harrow', true, 'vessel'],
+      ['Quill', false, 'city'],
+    ],
+  );
+  ben.says({ at: 'pads', ready: true, mark: { x: 5, z: 6 } });
+  pass(40);
+  assert.deepEqual([ada.rally!.count, ada.rally!.wait], [null, null], 'nobody goes without whoever leads');
+  assert.deepEqual(ada.rally!.commanders.find(({ leads }) => !leads)!.mark, { x: 5, z: 6 });
+  ada.says({ flight: null });
+  pass(0.1);
+  assert.deepEqual([ben.rally!.planned], [null], 'the landing site is no longer set');
+  ada.says({ flight: HOLD });
+  pass(0.1);
+  ada.says({ at: 'pads', flight: null });
+  pass(0.1);
+  assert.equal(ben.rally!.planned?.at, HOLD.at, 'one at the pads has yet to say again');
+});
+
+test('those at the pads wait a while for the rest of their Company, who are told how long', async () => {
+  const { arrives, pass } = pads();
+  const ada = await arrives('ada', { flight: HOLD }),
+    ben = await arrives('ben', { at: 'vessel' });
+  pass(5);
+  assert.equal(ben.rally!.wait, null);
+  ada.says({ ready: true });
+  pass(10);
+  assert.deepEqual([ben.rally!.wait, ben.rally!.count, ben.rally!.start], [20, null, null]);
+  ben.says({ at: 'pads' });
+  pass(30);
+  assert.deepEqual([ada.rally!.wait, ada.rally!.start], [null, null], 'one who has come is waited for');
+  ben.says({ at: 'city' });
+  pass(29);
+  assert.deepEqual([ada.rally!.start], [null]);
+  pass(4.2);
+  assert.deepEqual([ada.rally!.start?.names, ben.rally!.seat], [['Harrow'], null]);
+});
+
+test('a mission that is over leaves none chosen, unless whoever leads has already chosen the next', async () => {
+  const { ada, ben, pass, over } = await together();
+  pass(1);
+  for (const page of [ada, ben]) page.says({ flight: null });
+  over.how = true;
+  pass(6);
+  assert.deepEqual([ada.rally!.start, ada.rally!.planned], [null, null]);
+  await settled();
+  ada.says({ down: null, ready: true });
+  pass(5);
+  assert.deepEqual([ada.rally!.planned, ada.rally!.start], [null, null], 'nobody goes straight down again');
 });
 
 /** The ids of a crew, in the order they came aboard. */

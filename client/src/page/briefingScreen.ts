@@ -4,7 +4,6 @@
 import { type Muster, muster } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { suppliesOf } from '../../../shared/crew/supplies.ts';
-import { campMark } from '../platform/campMark.ts';
 import type {
   BriefCompany,
   BriefDrop,
@@ -12,15 +11,14 @@ import type {
   BriefingMenu,
   BriefingSaid,
   BriefMap,
-  CampSize,
   MissionKind,
 } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
-import { companyCue, type Foot, leading, matesPanel, sharedFoot, spotsOf } from './briefingCompany.ts';
+import { companyCue, type Foot, leading, marked, marksOf, matesPanel, sharedFoot, spotsOf } from './briefingCompany.ts';
 import { landingDrive, letters, ways } from './briefingDrive.ts';
 import { focusAmong } from './briefingFocus.ts';
-import { exitMark, gateMark, jobMark, landMark, onMap, paintMap } from './briefingMap.ts';
+import { keyMark, nearMark, onMap, paintMap } from './briefingMap.ts';
 import {
   backButton,
   briefStage,
@@ -109,7 +107,8 @@ function openBriefing(
   const leads = () => !menu.shared || leading(company),
     spots = () => spotsOf(company),
     mine = () => within(pads, numbersOf(spots()).length),
-    lands = () => leads() && !drop?.fixed;
+    /** The player has a say in where the squad lands: they pick it, or mark it for whoever does. */
+    lands = () => !drop?.fixed && (leads() || !!company?.plan);
 
   // The map is painted once a frame at most, whatever moved.
   let due = 0;
@@ -121,7 +120,7 @@ function openBriefing(
         size = Math.round(canvas.clientWidth * dense);
       if (!pen || !map || !drop || !size) return;
       if (canvas.width !== size) canvas.width = canvas.height = size;
-      paintMap(pen, { map, drop, aim: ready ? aim : undefined, job: lit }, size, dense);
+      paintMap(pen, { map, drop, aim: ready ? aim : undefined, job: lit, marks: marksOf(company) }, size, dense);
     });
   }
   const resized = new ResizeObserver(paint);
@@ -170,11 +169,16 @@ function openBriefing(
     if (aloud && map && drop) get('#brHeard').textContent = readAloud(landingRead(map, drop));
   }
   function brief() {
-    fill(orders, ordersPanel(kind, level, ready ? map : undefined, leads()));
+    const own = leads() ? menu.commanderLevel : null;
+    fill(orders, ordersPanel(kind, level, ready ? map : undefined, own, marksOf(company)));
     for (const part of ['.brMap', '#brRead']) get(part).toggleAttribute('data-wait', !ready);
     get('#brWait').textContent = failed ? 'No map' : ready ? '' : world ? 'Surveying the land' : 'No landing yet';
     canvas.toggleAttribute('data-fixed', !lands());
-    for (const mark of orders.querySelectorAll<HTMLCanvasElement>('[data-mark]')) keyMark(mark);
+    for (const mark of orders.querySelectorAll<HTMLCanvasElement>('[data-mark]')) {
+      mark.width = mark.height = 48;
+      const pen = mark.getContext('2d');
+      if (pen) keyMark(pen, mark.dataset['mark']!);
+    }
   }
   function crew() {
     const shared = (company?.mates.length ?? 0) > 1,
@@ -238,8 +242,15 @@ function openBriefing(
     brief();
     foot();
   }
+  /** Lands the squad at `spot`, or at the mark somebody has there; one who does not choose marks it, or takes back the
+   *  mark they have there. */
   function land(spot: { x: number; z: number }) {
-    if (ready && lands()) ask({ action: 'drop', x: spot.x, z: spot.z });
+    if (!ready || !map || !lands()) return;
+    const near = nearMark(marksOf(company), spot, map.reach);
+    if (leads()) {
+      const { x, z } = near ?? spot;
+      ask({ action: 'drop', x, z });
+    } else ask(near?.yours ? { action: 'unmark' } : { action: 'mark', x: spot.x, z: spot.z });
   }
 
   function calm() {
@@ -322,6 +333,8 @@ function openBriefing(
       else if (what === 'kind') pick(which as MissionKind, level);
       else if (what === 'level') pick(kind, n);
       else if (what === 'job' && map) land(map.jobs[n]!);
+      else if (what === 'mark') land(company!.mates[n]!.mark!);
+      else if (what === 'unmark') ask({ action: 'unmark' });
       else if (what === 'pad' || what === 'who') stand(what === 'pad' ? { ...mine(), chosen: n } : put(mine(), which!));
     },
     { signal },
@@ -493,13 +506,16 @@ function openBriefing(
       ({ kind, level, world, site } = plan);
       place();
     }
-    const heard = companyCue(was, now);
+    const heard = companyCue(was, now),
+      landing = marked(was, now);
     if (heard) sound(heard);
+    if (landing) get('#brHeard').textContent = landing;
     if (had !== numbersOf(spots()).length) tell(up);
     fill(get('#brMates'), matesPanel(now));
     brief();
     if (step) crew();
     foot();
+    paint();
   }
   return {
     left: (): Left => ({ commander: menu.commander, on: pads.on }),
@@ -547,21 +563,6 @@ function openBriefing(
       if (origin instanceof HTMLElement && origin.isConnected) origin.focus({ preventScroll: true });
     },
   };
-}
-
-/** One mark of the map's key, drawn as the map draws it. */
-function keyMark(canvas: HTMLCanvasElement) {
-  const pen = canvas.getContext('2d'),
-    mark = canvas.dataset['mark']!;
-  if (!pen) return;
-  canvas.width = canvas.height = 48;
-  const middle = [pen, 24, 24] as const;
-  if (mark === 'land') landMark(...middle, 2);
-  else if (mark === 'job') jobMark(...middle, '1', 1.9);
-  else if (mark === 'exit') exitMark(...middle, 2.2);
-  else if (mark === 'outer' || mark === 'inner')
-    gateMark(pen, 24, mark === 'outer' ? 36 : 24, 0, mark === 'inner', 15, 1.7);
-  else campMark(...middle, { size: mark as CampSize }, 1.7);
 }
 
 /** The briefing's screen, opened and told of its map as the game says. */

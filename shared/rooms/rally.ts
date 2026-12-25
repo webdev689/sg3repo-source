@@ -63,14 +63,20 @@ export interface Soldier {
   readonly field: FieldRecord | null;
 }
 
-/** What a page says at the pads and on the mission, as it changes and once a second. */
+/** Where a commander is who is not on a mission: at the transmat pads, elsewhere aboard, or down in Sol Court. */
+export type Where = 'pads' | 'vessel' | 'city';
+
+/** What a page says at the pads, elsewhere in a Company and on the mission, as it changes and once a second. */
 export interface Say {
+  readonly at: Where;
   readonly ready: boolean;
   /** Who of their crew stands on this commander's pads, by id, the one they go down as first. The room knows the
    *  crew itself, and who a commander with none goes down as. */
   readonly squad: readonly string[];
-  /** The mission they would go on, which the room heeds from whoever leads. */
+  /** The mission they would go on, which the room heeds from whoever leads, at the pads or not. */
   readonly flight: Flight | null;
+  /** Where on its ground they would land, marked on the map for everyone at the pads. */
+  readonly mark: Spot | null;
   /** The mission they are on, the mark of the ground they have for it, empty until they have, and the first tick of it
    *  they are to be told of. */
   readonly down: { readonly mission: number; readonly ground: string; readonly from: number } | null;
@@ -83,9 +89,13 @@ export interface Mustered {
   readonly account: string | null;
   readonly name: string;
   readonly pledge: Foundry | null;
+  /** They lead the Company. */
+  readonly leads: boolean;
+  readonly at: Where;
   readonly ready: boolean;
-  /** Not back at the pads from a mission yet. */
+  /** Not back from a mission yet. */
   readonly down: boolean;
+  readonly mark: Spot | null;
   readonly squad: readonly Soldier[];
 }
 
@@ -110,7 +120,7 @@ export interface Rally {
   /** The page's own number in the room, and its commander's seat on the mission, null for one not on it. */
   readonly player: number;
   readonly seat: number | null;
-  /** Who is in the room, whoever leads first. */
+  /** Who is in the room: those at the pads, whoever leads first, then the rest. */
   readonly commanders: readonly Mustered[];
   /** Whoever leads is at the pads, the first of them. Nobody goes down without them. */
   readonly led: boolean;
@@ -118,6 +128,8 @@ export interface Rally {
   readonly planned: Planned | null;
   /** Seconds until they go down, once everyone is ready. */
   readonly count: number | null;
+  /** Seconds that those at the pads, who are all ready, still wait for the rest. */
+  readonly wait: number | null;
   readonly start: Start | null;
   /** The mission chosen could not be begun. */
   readonly refused: boolean;
@@ -166,7 +178,7 @@ export function sayOf(json: string): Say | null {
     return null;
   }
   if (!crewRow(said)) return null;
-  const { squad, down } = said;
+  const { squad, down, at } = said;
   if (!few(squad, PADS) || !squad.every(crewLabel)) return null;
   let landed: Say['down'] = null;
   if (crewRow(down)) {
@@ -174,7 +186,10 @@ export function sayOf(json: string): Say | null {
     if (!whole(mission, WORD) || typeof ground !== 'string' || ground.length > 64 || !whole(from, WORD)) return null;
     landed = { mission, ground, from };
   }
-  return { ready: said['ready'] === true, squad, flight: flightOf(said['flight']), down: landed };
+  return {
+    ...{ at: at === 'vessel' || at === 'city' ? at : 'pads', ready: said['ready'] === true, squad },
+    ...{ flight: flightOf(said['flight']), mark: spotOf(said['mark']), down: landed },
+  };
 }
 
 /** A soldier of the Company as the page's own are drawn and named: what the rest are not told of is left out. */

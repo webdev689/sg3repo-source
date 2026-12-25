@@ -99,6 +99,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
   accounts and tells them what it paid and what became of everyone. Sol Court sells what the pay is for: supplies bought
   once for every mission, and looks for Shards. No person has won a mission for its pay yet.
+- **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 10,
+  Brutal at 20 and Grim at 30. In a Company it is the level of whoever leads, and the room holds them to it.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -108,8 +110,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   country, and a walled place to hold. A vessel warps to a planet, a landing site is set on its globe, and a transmat
   pad opens the briefing: the mission, five difficulties, a map with every guarded place on it to land by, and the
   squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
-  Last Stand the player goes on as one of them. A Company of up to four briefs, readies and goes down to one mission
-  together ([[The Shared Mission]]). The enemy is a horde
+  Last Stand the player goes on as one of them. A Company of up to four hears of a mission wherever each is, marks
+  landings, readies and goes down to it together ([[The Shared Mission]]). The enemy is a horde
   ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]), everyone's vessel hangs in the sky
   ([[Everyone's Vessel Shows in the Sky Over a Mission]]), and each soldier has their own traits, drills, limbs and
   weapon perks down there ([[Starfarers in the Field]]). `npm run survey` opens the land alone.
@@ -175,6 +177,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
+- The game in Firefox past the opening: it could not enter Raum there. Its shader now passes the engine Firefox uses,
+  for Windows, the Mac and Linux, as every other shader does, and CI holds that. No one has opened it in Firefox since.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
   and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its 36
   new sounds, which are measured and not yet heard by the owner.
@@ -247,6 +251,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
 - Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. No person has
   played a whole mission, alone or with a squad.
+- The difficulties' padlocks with a real pad or finger: tried in a local browser at five sizes.
 - Discord sign-in and the faction roles against Discord itself: both were tried with a stand-in for it. The desktop app
   going to Discord and back is tested offline only.
 - The desktop app beyond Linux on SwiftShader. What one very large message costs a live room ([[The Server]]), and
