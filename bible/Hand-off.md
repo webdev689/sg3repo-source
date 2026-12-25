@@ -169,10 +169,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Aimed Views Are the Gun Itself, Seen Close and Clean]]), and its red dot is one solid housing. Its fire,
   smoke and spent cases are now its own ([[A Coded Gun's Fire Is Drawn With It]]), made much smaller after the owner
   found the first "too much". That awaits the owner's eye. Its ready view is the reload's own gun, stood upright, and
-  approved ([[The Ready View Is the Reload's Own Gun]]). Its grip and the hand on it, its light and its magazines are
-  new and approved
-  ([[A Hand Really Holds the Grip, the Light Is Clamped On, and a Magazine Shows Its Design]]). The next gun is the
-  owner's to name.
+  approved ([[The Ready View Is the Reload's Own Gun]]). Its grip and the hand on it and its magazines are new and
+  approved ([[A Hand Really Holds the Grip, the Light Is Clamped On, and a Magazine Shows Its Design]]). Its shadows
+  are softer, as the owner chose, and its laser is smaller and points ahead, which awaits the owner's eye
+  ([[A Coded Gun's Shadows Are Softer, and Its Laser Is Small and Points Ahead]]). The next gun is
+  the owner's to name.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the

@@ -22,7 +22,8 @@ Shown each beside the one before it, in the hand and close up, and asked whether
 
 - In a reload the right hand's thumb lies over the grip and its fingers close round the front.
 - The grip has a design of its own: broad ribs, a steel collar and a cap.
-- The laser sight is a round light in a steel ring, with an arm that hooks on the rail.
+- The laser sight is a round light in a steel ring, with an arm that hooks on the rail. Its shape is replaced by
+  [[A Coded Gun's Shadows Are Softer, and Its Laser Is Small and Points Ahead]].
 - A magazine in the hand is the one in the inventory picture: ribs and violet rounds, a longer one with a second
   window, or an open frame.
 

@@ -11,7 +11,9 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 ## The guidelines
 
 1. **One renderer for every gun.** The model is turned into pixels at 192 × 108 by the Lobber's own renderer. It gives
-   the hard-edged plates, the lit edge one pixel wide and the deep shadow that make guns look like one set.
+   the hard-edged plates, the lit edge one pixel wide and the deep shadow that make guns look like one set. In the
+   hand, black is for the outline, and a shadow inside it keeps the metal's colour
+   ([[A Coded Gun's Shadows Are Softer, and Its Laser Is Small and Points Ahead]]).
 2. **Real parts, not marks on a surface.** A pin, a plate, a slot or a rib is modelled, so the light catches it.
 3. **Few and bold.** A part smaller than a pixel is made larger or left out. Four big ribs read as ribs; a dozen small
    ones turn to speckle.
@@ -58,8 +60,9 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 12. **A part at the gun's side lies flush along the edge it is clamped to.** Its long lines then run beside the gun's
     own to the crosshair. Hung far out it stands askew, though its perspective is right; raised, it floats. The owner,
     of a laser set too high: "Its not attached correctly on the left side. Sits too high". The laser is the measure: it
-    lies in the corner of the handguard's left shoulder, in a ring whose arm hooks on the rail
-    ([[A Hand Really Holds the Grip, the Light Is Clamped On, and a Magazine Shows Its Design]]).
+    is short, and lies between the handguard's left shoulder and the rail, in a collar whose arm hooks on the rail. Its
+    back is closed, so that it is seen to point ahead
+    ([[A Coded Gun's Shadows Are Softer, and Its Laser Is Small and Points Ahead]]).
 13. **A laser's beam is short.** "Have it follow the weapon perspective with a short layer effect that tapers off". It
     leaves the lens on the gun's own lines, narrows and fades, and is gone before it is three quarters of the way to the
     crosshair. It goes wherever the gun goes, and takes no colour from the room's light.
