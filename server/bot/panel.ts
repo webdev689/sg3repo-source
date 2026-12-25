@@ -76,8 +76,9 @@ async function memberIn(
   const hit = members.get(key);
   if (hit && context.nowMs - hit.at < MEMBER_KEEP_MS) return hit;
   const answer = await context.rest.get(`/guilds/${guildId}/members/${userId}`);
-  // while Discord is away, roles read a little while ago stand in; older ones may be roles taken since
-  if (!answer.ok && answer.down) return hit && context.nowMs - hit.at < MEMBER_STALE_MS ? hit : 'down';
+  // while Discord is away, roles read a little while ago stand in; older ones may be roles taken since. Only a 404
+  // says the person is not there: any other refusal is of the bot, not of them
+  if (!answer.ok && answer.status !== 404) return hit && context.nowMs - hit.at < MEMBER_STALE_MS ? hit : 'down';
   const held = recordOf(answer.ok ? answer.json : null);
   const member = {
     roles: Array.isArray(held.roles) ? held.roles.map(String) : null,
@@ -118,6 +119,12 @@ export async function levelIn(
   return levelOf(serverOf(snapshot), member, { owners, grants: granted });
 }
 
+/** The answer to a person whose level Discord does not say. */
+const levelUnknown = ({ rest, cors }: PanelContext): Response =>
+  rest.on()
+    ? fail('discord-down', 503, cors, NO_ANSWER)
+    : fail('not-set-up', 503, cors, 'DISCORD_BOT_TOKEN is not set.');
+
 /** Route a panel request. Answers null when the path is not the panel's. */
 export async function panelRoute(context: PanelContext, request: Request, url: URL): Promise<Response | null> {
   const path = url.pathname;
@@ -138,8 +145,7 @@ export async function panelRoute(context: PanelContext, request: Request, url: U
   const snapshot = await readSnapshot(context.database, guildId);
   if (!snapshot || !snapshot.present) return fail('guild', 404, cors, 'The bot is not in that server.');
   const level = await levelIn(context, snapshot, user.id);
-  if (level === 'down' && !context.rest.on()) return fail('not-set-up', 503, cors, 'DISCORD_BOT_TOKEN is not set.');
-  if (level === 'down') return fail('discord-down', 503, cors, NO_ANSWER);
+  if (level === 'down') return levelUnknown(context);
   if (!atLeast(level, 'viewer')) return fail('level', 403, cors, 'You cannot open the panel for this server.');
   if (!part && request.method === 'GET') return overview(context, snapshot, level);
   if (part === 'test-message' && request.method === 'POST') return testMessage(context, request, snapshot, level, user);
@@ -177,20 +183,24 @@ const channelOutside = (snapshot: Snapshot, ids: readonly string[]): string | nu
 /**
  * GET /v1/panel/me: the servers this person may open, and their level in each: those they share with the bot, as
  * Discord named their servers at sign-in, read in one go. Where Discord did not, only so many are weighed.
+ * `unchecked` counts those Discord did not answer for now; a list with nothing else in it is not told as empty.
  */
 async function listServers(context: PanelContext, user: PanelUser, mine: readonly string[] | null): Promise<Response> {
   const guilds: Array<{ id: string; name: string; icon: string | null; level: Level }> = [];
   const servers = await listedServers(context.database, mine);
+  let unchecked = 0;
   for (let from = 0; from < servers.length; from += ASK_AT_ONCE) {
     const batch = servers.slice(from, from + ASK_AT_ONCE);
     const levels = await Promise.all(batch.map((server) => levelIn(context, server, user.id, server.grants)));
     batch.forEach((server, i) => {
       const level = levels[i];
-      if (level && level !== 'down' && atLeast(level, 'viewer'))
+      if (level === 'down') unchecked++;
+      else if (level && atLeast(level, 'viewer'))
         guilds.push({ id: server.guildId, name: server.name, icon: server.icon, level });
     });
   }
-  return json({ user, owner: ownersOf(context.vars).includes(user.id), guilds }, 200, context.cors);
+  if (!guilds.length && unchecked) return levelUnknown(context);
+  return json({ user, owner: ownersOf(context.vars).includes(user.id), guilds, unchecked }, 200, context.cors);
 }
 
 async function overview(context: PanelContext, snapshot: Snapshot, level: Level): Promise<Response> {

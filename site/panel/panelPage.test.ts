@@ -314,6 +314,23 @@ test("the server layout's page is its plan and its build, with no settings to sa
   }, world.globals);
 });
 
+test("the servers' list says how many Discord did not answer for, so a server left out is not taken for lost", async () => {
+  let unchecked = 2;
+  const guilds = [{ id: SERVER_A, name: 'Raum Station', level: 'moderator' }];
+  const world = browser('', () => ({ user: { username: 'ann' }, guilds, unchecked }), 'panel-token');
+  await withDocument(async () => {
+    const root = new FakeElement('div');
+    startPanel(root as unknown as HTMLElement);
+    await settle();
+    assert.match(textOf(root), /Raum Station.*Discord did not answer for 2 more servers\. Try again in a minute\./);
+    unchecked = 0;
+    world.move('#');
+    await settle();
+    assert.match(textOf(root), /Raum Station/);
+    assert.doesNotMatch(textOf(root), /did not answer/);
+  }, world.globals);
+});
+
 test('a sign-in that came back refused says why in words and clears the address', async () => {
   const world = browser('#error=denied', () => ({}));
   await withDocument(async () => {

@@ -420,6 +420,45 @@ test('panel: a member timed out in Discord has no level until it ends; an admini
   assert.deepEqual(await levelOf(MEMBER, [], { BOT_OWNERS: MEMBER }), ['owner', 'owner'], "and the bot's owner stays");
 });
 
+test('panel: only a 404 says a person is not in the server; any other refusal is Discord not answering', async () => {
+  let status = 401;
+  const bot = await standWorker({ routes: memberRoute(MOD, () => [status, {}]) });
+  const mod = await signInPanel(bot, MOD);
+  const opened = async () => {
+    resetMembers();
+    return (await bot.call(panelRequest(mod, `/v1/panel/g/${GUILD}`))).status;
+  };
+  assert.equal(await opened(), 503, "the bot's token refused");
+  status = 403;
+  assert.equal(await opened(), 503);
+  status = 404;
+  assert.equal(await opened(), 403);
+});
+
+test('panel: while Discord is away the list of servers says so, and never that a moderator has none', async () => {
+  const other = '900000000000000003';
+  const bot = await standWorker({
+    routes: {
+      ...memberRoute(MOD, () => [503, {}]),
+      [`GET /api/v10/guilds/${other}/members/${MOD}`]: () => [200, { roles: [other] }],
+    },
+  });
+  bot.discord.world.guilds = [GUILD, other];
+  const mod = await signInPanel(bot, MOD);
+  const owner = await signInPanel(bot, OWNER);
+  const listed = async (who: string) => {
+    resetMembers();
+    const answer = await bot.call(panelRequest(who, '/v1/panel/me'));
+    const { error, guilds, unchecked } = await bodyOf(answer);
+    return [answer.status, error, (guilds as unknown[] | undefined)?.length, unchecked];
+  };
+  assert.deepEqual(await listed(mod), [503, 'discord-down', undefined, undefined]);
+  assert.deepEqual(await listed(owner), [200, undefined, 1, 0], "the bot's owners need no answer");
+  const everyone = { id: other, name: '@everyone', position: 0, permissions: String(1 << 5) };
+  await bot.dispatcher.dispatch('GUILD_CREATE', guildCreate({ id: other, name: 'Cove', roles: [everyone] }));
+  assert.deepEqual(await listed(mod), [200, undefined, 1, 1], 'one opens, and one could not be checked');
+});
+
 test('panel: the audit log pages by a row number, and refuses anything else', async () => {
   const bot = await standWorker();
   const owner = await signInPanel(bot, OWNER);

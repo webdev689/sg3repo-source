@@ -47,6 +47,8 @@ interface Me {
   readonly user?: User;
   readonly owner?: boolean;
   readonly guilds?: ReadonlyArray<{ readonly id: string; readonly name: string; readonly level: string }>;
+  /** How many more servers Discord did not answer for. */
+  readonly unchecked?: number;
 }
 interface Gateway {
   readonly state?: string;
@@ -193,7 +195,15 @@ function serversPage(): void {
     ]),
   );
   const none = 'You cannot manage any server the bot is in. Ask a server owner to give your role panel access.';
-  show([bar(), windowOf('Your servers', [cards.length ? element('div', { class: 'grid' }, cards) : para(none)])]);
+  const left = signedIn?.unchecked ?? 0;
+  const more = `Discord did not answer for ${left} more ${left === 1 ? 'server' : 'servers'}. Try again in a minute.`;
+  show([
+    bar(),
+    windowOf('Your servers', [
+      cards.length ? element('div', { class: 'grid' }, cards) : para(none),
+      ...(left ? [para(more)] : []),
+    ]),
+  ]);
 }
 
 async function gatewayAct(action: 'restart' | 'stop'): Promise<void> {
