@@ -30,11 +30,11 @@ function crew() {
 
 test("a crew takes its commander's name, foundry, survivor and Credits earned from their file", () => {
   assert.deepEqual(owner, {
-    ...{ alias: 'Mariner', faction: 'Jovian', earned: 426 },
+    ...{ alias: 'Mariner', faction: 'Jovian', earned: 426, patches: 0 },
     survivor: { seed: 9, points: 14, kills: 3 },
   });
   assert.deepEqual(crewOwner({ alias: 'Mariner', pledge: 'Dorset' }), {
-    ...{ alias: 'Mariner', faction: 'Dorset', earned: 0 },
+    ...{ alias: 'Mariner', faction: 'Dorset', earned: 0, patches: 0 },
   });
   for (const none of [{ alias: '' }, { pledge: null }, { practice: true }, { drill: true }])
     assert.equal(crewOwner({ ...file, ...none }), null, JSON.stringify(none));

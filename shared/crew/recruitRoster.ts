@@ -69,8 +69,12 @@ interface Gun extends Record<string, unknown> {
  * A compatible frame links to its own serial in the portable armory. */
 export interface PersonalMarket {
   version: 1;
+  /** What every soldier goes down with (`supplies.ts`). */
+  pouch?: true;
+  patch?: 1 | 2;
+  /** Medpatches and Frags from when they were sold one at a time, until they are paid back (`commanderCrew.ts`). A page
+   *  still open from then reads no crew without the first. */
   patches: number;
-  // Portable saves from before throwable sales have no frag count.
   frags?: number;
   glyphs: number[];
   outfits: number[];
@@ -89,6 +93,8 @@ export interface Roster {
   /** Shards to spend, and how many of all the commander's missions ever found are in them already. */
   shards?: number;
   found?: number;
+  /** How many of the Medpatches the commander brought home have been paid for. */
+  repaid?: number;
   pinned: string;
   berths: number;
   offers: number;

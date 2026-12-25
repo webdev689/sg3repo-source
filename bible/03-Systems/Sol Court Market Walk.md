@@ -53,7 +53,7 @@ Keep the memorial in sight from Arrivals. The two market rows face each other ac
 
 | Row | Seller | Goods |
 | --- | --- | --- |
-| West, north stall | Ada Pell, Black Market | Throwables, currently the issued Frag |
+| West, north stall | Ada Pell, Black Market | Throwables: the Frag pouch |
 | West, south stall | Jun Heron, Convenience Market | Field utilities |
 | East, north stall | Tal Beck, Armory | Two daily models from the pledged foundry, both variants of each |
 | East, south stall | Noa Rae, Tailor | One Commander outfit and one banner glyph each day |
@@ -161,14 +161,14 @@ the deployment view.
 
 Use the shared item inspector for supplies. Register new supplies in `platform/itemFacts.ts` with the
 correct artwork, stats and field notes for each simulation. Keep buying separate from inspection.
-Show the shop price and verified stores at a vendor. Show actual carried counts in the field, including
+Show the shop price at a vendor. Show actual carried counts in the field, including
 the grade breakdown when a slot combines several stacks. Keep unknown slots free of guessed effects.
 
 ## Stock and authority
 
 Approach a seller and interact to enter the same conversation view used at the faction desks. The camera
 stays at the stall. Tap a product to select it. Select it again or use Inspect to inspect it. Buying opens
-a separate confirmation showing the destination, cost and remaining Credits. Leaving the desk returns
+a separate confirmation showing what it brings, its cost and what is left. Leaving the desk returns
 control at the original position. The sale never changes the active loadout or the commander's appearance.
 
 `shared/crew/market.ts` binds the seller to the shop. `shared/crew/marketStock.ts` supplies the scene, the page
@@ -181,32 +181,29 @@ Each day he offers two distinct models from the pledged foundry's R5 catalog, bo
 All ten model pairings appear once in ten days. The active weapon, district and earlier purchases never
 select the rack. The order check reads the saved pledge and the current UTC selection again.
 
-The Black Market sells throwables to any commander. Ada's Frag uses the same item and artwork as
-the Starfarer throw slot. Grenades and Medpatches have separate counts in crew stores. A legacy crew
-with no grenade count starts with zero in stores. The mission's issued supply stays unchanged.
+The Black Market sells the Frag pouch and the Convenience Market the two better grades of Medpatch, to any commander,
+once each and for every mission after ([[The Economy]]). They use the same items and artwork as the Starfarer's throw
+and utility slots.
 
 `game/courtSamples.ts` supplies the Tailor's public samples. Stage the four original homecoming images
 and scene, Commander v5 rig and skins, the R5 catalog and Pause v2 unframed glyph sheet from
 [[Checking the Stargrim Builds]]. The Commander rig draws the outfit sample. The Armory loads the
 catalog only when a pledged commander opens the counter.
 
-`shared/crew/marketDesk.ts` uses the same crew, Credit balance and save validation as recruitment.
-Provisional prices in Credits are 100 per weapon variant, 75 per outfit, 50 per banner glyph and 15 per
-Frag or Medpatch. Inspection creates no record. Confirming rechecks the commander, stock, pledge, balance
-and ownership. A second submission of the same receipt cannot charge the crew again.
+`shared/crew/marketDesk.ts` uses the same crew, balances and save validation as recruitment. The Tailor takes Shards and
+the other three take Credits, at the prices in [[The Economy]]. Inspection creates no record. Confirming rechecks the
+commander, stock, pledge, balance and ownership. A second submission of the same receipt cannot charge the crew again.
 
 The crew's armory takes every frame of the pledged foundry, its handguns among them. Those purchases become unassigned
 guns with serials, and a handgun bought before the armory took them becomes one at the crew's next purchase or change.
-Older purchases from other foundries stay on their receipts. A Frag or a Medpatch is confirmed with a line that no
-mission draws on them yet. Once missions pay, supplies are bought once and looks cost Shards
-([[Missions Pay as Helldivers 2's Do]]). Legacy purchases from the former public rack stay readable. Purchased
-glyphs join the Commander picker alongside existing awards. A commander has the outfit they start with
+Older purchases from other foundries stay on their receipts. Legacy purchases from the former public rack stay readable.
+Purchased glyphs join the Commander picker alongside existing awards. A commander has the outfit they start with
 ([[A Commander Starts With One Outfit, and No Other Is Unlocked]]), no headwear
-([[Headwear Is N-A Until Some Is Purchased]]), and what their saved file's `wardrobe` says they bought. The rules
-refuse any other piece. The accounts add the outfits a crew bought as they load its commander's save (`dressed`,
-`crews.ts`), so one can be worn from the next time the player joins; played alone, a bought outfit still opens
-nothing. The Tailor does not sell the two uniforms a commander is issued, nor headwear. `page/commanderWardrobe.ts`
-draws the Commander ID's racks. A locked piece can be tried on, never worn.
+([[Headwear Is N-A Until Some Is Purchased]]), and what their saved file's `wardrobe` says they bought. The rules refuse
+any other piece. The accounts add the outfits a crew bought as they load its commander's save (`dressed`, `crews.ts`),
+so one can be worn from the next time the player joins; played alone, a bought outfit still opens nothing. The Tailor
+does not sell the two uniforms a commander is issued, nor headwear. `page/commanderWardrobe.ts` draws the Commander ID's
+racks. A locked piece can be tried on, never worn.
 
 Up to 16 players walk the city together ([[The Shared City]]).
 

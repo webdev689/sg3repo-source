@@ -6,6 +6,7 @@ import { gunRecord } from './marketWeapon.ts';
 import type { Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import type { Starfarer } from './starfarer.ts';
+import { suppliesOf, type Supplies } from './supplies.ts';
 
 export interface Mustered {
   readonly person: Starfarer;
@@ -16,6 +17,7 @@ export interface Muster {
   readonly crew: readonly Mustered[];
   /** Who the crew's squad is, the one the player goes down as first. */
   readonly squad: readonly string[];
+  readonly supplies: Supplies;
 }
 
 /** Those of a crew named by `ids`, in that order, who can go, each with the gun they carry: the first, whom the player
@@ -43,6 +45,7 @@ export function muster(open: () => RecruitStore, commander: string, now: number)
   const { faction, soldiers, guns, squad } = crew;
   return {
     squad: [...squad],
+    supplies: suppliesOf(crew.market),
     crew: aboard.map((person) => {
       const { weapon, recoveryUntil } = soldiers.find(({ id }) => id === person.id)!;
       // A soldier on loan carries the faction's own, which the vessel's armory leaves out.
