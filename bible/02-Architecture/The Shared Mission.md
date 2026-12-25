@@ -75,8 +75,14 @@ and every page plays the same. A player in no Company has a room of their own fo
 - **A commander's own file** stays on their page: their name, vessel, colors, title and bank, which the pause menu and
   the sky show, are put to what the room's run holds of their soldier (`sharedPlay.ts`).
 - **The end.** A mission waits up to 10 s for every page to be on its ground, goes on 4 s past its end, and ends after
-  60 s with nobody there, or half a second after the last of them chose to leave. The room then tells the accounts what
-  each commander is paid and what became of everyone (`payOf`, `ForRooms.pay`), and tells each page once that is kept.
+  60 s with nobody there, or half a second after the last of them chose to leave. With nobody joined to the room it
+  stands still for those 60 s. The room then tells the accounts what each commander is paid and what became of everyone
+  (`payOf`, `ForRooms.pay`), again and again for two minutes if they do not answer, and tells each page once that is
+  kept.
+- **The next one.** The room reads each crew from the accounts again after a mission, and nobody goes on another before
+  that, so whoever was lost or hurt stays behind.
+- **Whoever leaves the Company meanwhile**, or whose Company ends, stays on the mission to its end. One who also loses
+  the room cannot come back to it.
 
 ## Checked
 

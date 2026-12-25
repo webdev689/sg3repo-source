@@ -157,7 +157,8 @@ test('what became of those a mission took is settled once, and a drill is learne
     (each) => diagnose(sent, [], each).outcome === 'injured',
   )!;
   const sortie = { ...{ id: mission, at: clock.now, place: 'Relay', objective: 'Clear the route' } };
-  const paid = { credits: 0, alloy: 0, shards: 0, sortie: { ...sortie, primary: true, credits: 0, team: [sent] } };
+  const flown = { ...sortie, primary: true, credits: 0, team: [sent] };
+  const paid = { alias: file.alias, credits: 0, alloy: 0, shards: 0, sortie: flown };
   await pay(deps.database, account, savedGame(0), JSON.stringify(paid));
   const settled = (await crew()).body['crew'];
   const [bunk] = quarters(page(settled), 'Mariner')!.bunks;

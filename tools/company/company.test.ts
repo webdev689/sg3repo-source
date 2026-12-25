@@ -47,7 +47,8 @@ async function pads(alone = false) {
   const door = openMissionDoor({
     open: openCompanyDoor.bind(null, ROOM_WASM),
     ...{ ground: () => land, isPlace: () => true, leader: () => 'ada', today: () => 20_000, seed: () => 4242 },
-    pay: ({ account }) => Promise.resolve(void paid.push(account)),
+    pay: ({ account }) => Promise.resolve(paid.push(account) > 0),
+    ...{ load: (whose) => saves.load(whose), after: (millis, fire) => clock.after(millis, fire) },
   });
   const { host, clock } = hosted((account) => Promise.resolve({ account, name: account, slot: 0 }), door, saves);
   const pages: Page[] = [];

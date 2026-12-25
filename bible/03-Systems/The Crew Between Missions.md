@@ -23,8 +23,8 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
 - **The room that ran the mission says what happened** (`missionPay.ts`), and the accounts keep the last three with
   what they paid (`earnings.ts`, [[The Economy]]). Each says the place, the objective, the pay and, for each Starfarer
   who went, how they got out, the damage they took, how often they went down, their kills and whom they rescued.
-- **The crew settles each mission once**, by its name, the next time the crew is asked for (`syncCrew`), and before
-  anyone goes on another ([[Accounts]]).
+- **The crew settles each mission once**, by its name, the next time the crew is asked for (`syncCrew`). The room asks
+  as soon as it has paid, before anyone goes on another ([[Accounts]]).
 - Every roll comes from the soldier and the mission, so asking again never changes the answer.
 - A Company's other Starfarers count for what they did there. Each is settled by their own commander's crew.
 - **If everyone leaves**, whoever stood is as if they had got out, and whoever was down is left behind. If the

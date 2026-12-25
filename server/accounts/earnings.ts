@@ -13,7 +13,7 @@ export interface Earnings extends MissionEarnings {
   readonly alloy: number;
 }
 
-/** The last missions kept, the newest last. A crew settles them at its next ask, and every mission begins with one. */
+/** The last missions kept, the newest last. The crew settles each as the room asks for it once it has paid. */
 const SORTIES_MOST = 3;
 const TRIES = 3;
 /** The most a file's bank holds of anything, as the rules count it. */
@@ -27,26 +27,32 @@ export const earningsOf = (body: string | null | undefined): Earnings =>
   body ? (JSON.parse(body) as Earnings) : { credits: 0, alloy: 0, shards: 0, sorties: [] };
 
 /** Adds what a mission left the commander `account` has in `game` with, its JSON (`server/rooms/missionPay.ts`), once;
- *  false for one who is deleted, or for what is no mission's pay. */
+ *  false for one who is deleted, whoever has their slot since, or for what is no mission's pay. */
 export async function pay(database: Db, account: string, game: string, paid: string): Promise<boolean> {
   const said = JSON.parse(paid) as Record<string, unknown>,
     sortie = sortieOf(said['sortie']);
   if (!sortie) return false;
   for (let tries = 0; tries < TRIES; tries++) {
     const row = await database
-      .prepare('SELECT body FROM earnings WHERE account_id = ?1 AND game = ?2')
+      .prepare(
+        `SELECT json_extract(saves.body, '$.alias') AS alias, earnings.body AS body FROM saves
+         LEFT JOIN earnings ON earnings.account_id = saves.account_id AND earnings.game = saves.game
+         WHERE saves.account_id = ?1 AND saves.game = ?2`,
+      )
       .bind(account, game)
-      .first<{ body: string }>();
-    const had = earningsOf(row?.body);
+      .first<{ alias: string | null; body: string | null }>();
+    if (!row || row.alias !== said['alias']) return false;
+    const had = earningsOf(row.body);
     if (had.sorties.some(({ id }) => id === sortie.id)) return true;
     const sum = (kind: 'credits' | 'alloy' | 'shards') => Math.min(MOST, had[kind] + whole(said[kind]));
     const next: Earnings = {
       ...{ credits: sum('credits'), alloy: sum('alloy'), shards: sum('shards') },
       sorties: [...had.sorties, sortie].slice(-SORTIES_MOST),
     };
-    if (await keepBeside(database, 'earnings', account, game, JSON.stringify(next), row?.body ?? null)) return true;
+    if (await keepBeside(database, 'earnings', account, game, JSON.stringify(next), row.body)) return true;
   }
-  return false;
+  // The room asks again: it is as an outage to it.
+  throw new Error('what a mission paid could not be added');
 }
 
 /** A commander's `file`, its JSON, with what missions have paid since it was written in its bank. */

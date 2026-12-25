@@ -82,7 +82,12 @@ export class Expedition {
   /** A tick of the mission; nothing while the scan covers it, or once the player is on their way back. */
   tick(input: MissionInput): Step | undefined {
     const { mission } = this;
-    if (!mission || this.route.state === 'crossing') return undefined;
+    if (!mission) return undefined;
+    if (this.route.state === 'crossing') {
+      // A room that was lost as the mission ended may have yet to be told the last of it, to pay for it.
+      if (this.outcome) this.parts.squad?.tick({});
+      return undefined;
+    }
     // A room that has gone on without the player has no more to say, unless the mission had ended.
     const missed = !!mission.play.company && this.parts.squad?.state === 'over' && !this.outcome;
     const next = missed ? undefined : mission.tick(input);
@@ -138,7 +143,8 @@ export class Expedition {
       // A Company that is still down there has yet to be paid.
       due = !!company && (!!this.outcome || (company.names.length === 1 && squad?.state !== 'over'));
     shell.closeMenu();
-    squad?.returns();
+    // One that has ended is over for the room too, once it has their last turns.
+    if (!this.outcome) squad?.returns();
     this.route.cross(
       words,
       () => {

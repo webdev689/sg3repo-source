@@ -91,7 +91,8 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
   ([[Sol Court Market Walk]]).
 - **Shards buy nothing yet**: the Tailor's outfits and the banner glyphs are to cost them.
 - **Playing alone with no account pays nothing**, as no room runs the mission.
-- **A page closed on a mission flown alone may leave it unsettled**: the room lives only while someone is joined to it.
-  Nothing of it is paid, and nobody in the crew is hurt.
+- **A room that stops for good before it has told the accounts** pays nothing for its mission, and nobody in the crew is
+  hurt on it.
+- **Pay that takes the accounts more than 6 s to keep** shows aboard only when the campaign is next joined.
 - No person has won a mission for its pay yet. A mission left early was played through local rooms and accounts, and a
   won one was written into them as the room would, and read right in the game.

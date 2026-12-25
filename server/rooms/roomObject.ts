@@ -36,6 +36,8 @@ export class RoomObject extends DurableObject<Env> {
   /** The vessel a Company is aboard here, and the account that leads them, once the accounts have said. */
   private vessel: Flown | null = null;
   private leader: string | null = null;
+  /** Whose mission is under way here: they stay to its end, whatever becomes of their Company meanwhile. */
+  private flying: (account: string) => boolean = () => false;
 
   override fetch(request: Request): Response {
     const name = roomOf(request.url) ?? '';
@@ -64,16 +66,20 @@ export class RoomObject extends DurableObject<Env> {
     const boarded = async (people: Present[], whose: string): Promise<string[]> => {
       const { gone, vessel, leader } = await accounts.aboard(whose, people);
       [this.vessel, this.leader] = [vessel, leader];
-      return gone;
+      return gone.filter((account) => !this.flying(account));
     };
     const door = () => {
       if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
-      if (flies)
-        return openMissionDoor({
+      if (flies) {
+        const missions = openMissionDoor({
           ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, isPlace },
+          load: (whose) => saves.load(whose),
           leader: () => solo ?? this.leader,
           pay: (whose, paid) => this.host!.keep(whose, JSON.stringify(paid)),
         });
+        this.flying = missions.flying;
+        return missions;
+      }
       return name === COURT ? openCourtDoor() : openRoomDoor(room);
     };
     this.host ??= new RoomHost(door(), {

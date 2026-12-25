@@ -101,7 +101,7 @@ test('a commander is of the level their missions have paid for, though their fil
   await has(0);
   assert.equal(await level(), 1);
   const flown = sortie('m1', [sent({ id: 'other-0', call: 'Vale', name: 'Ivo Moss' })]);
-  const paid = JSON.stringify({ credits: 20_000, alloy: 0, shards: 0, sortie: flown });
+  const paid = JSON.stringify({ alias: null, credits: 20_000, alloy: 0, shards: 0, sortie: flown });
   assert.ok(await pay(database, ids['Ada']!, savedGame(0), paid));
   assert.equal(await level(), high);
   await has(20_000, { paid: [20_000, 0] });

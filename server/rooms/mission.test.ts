@@ -1,7 +1,7 @@
 import { isPlace, makeGround } from '#ground';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { crewOf, now } from '../../shared/crew/crewForTests.ts';
+import { crewOf, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
 import { CompanyPage } from '../../shared/rooms/companyForTests.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
@@ -31,20 +31,27 @@ const FILES = {
  *  that is set. */
 function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof crewOf>>> = {}, files: object = {}) {
   const saves = new SavesForTests();
-  for (const [account, file] of Object.entries({ ...FILES, ...files })) {
-    const [crew = null] = crews[account as keyof typeof FILES]?.kept.values() ?? [];
-    saves.files.set(account, JSON.stringify({ slot: 0, file: JSON.stringify(file), crew } satisfies Arrived));
-  }
+  /** The accounts have every crew as it is now. */
+  const kept = () => {
+    for (const [account, file] of Object.entries({ ...FILES, ...files })) {
+      const [crew = null] = crews[account as keyof typeof FILES]?.kept.values() ?? [];
+      saves.files.set(account, JSON.stringify({ slot: 0, file: JSON.stringify(file), crew } satisfies Arrived));
+    }
+  };
+  kept();
   let day = 20_000;
   const over: { how: boolean | null } = { how: null };
   const paid: (Paid & { readonly account: string })[] = [];
+  const accounts = { down: false };
   const door = openMissionDoor({
     open: (...made) => {
       const real = openCompanyDoor(ROOM_WASM, ...made);
       return real && { ...real, ended: () => over.how };
     },
     ...{ ground, isPlace, leader: () => 'ada', today: () => day, seed: () => 4242, now: () => now },
-    pay: ({ account }, owed) => Promise.resolve(void paid.push({ account, ...owed })),
+    pay: ({ account }, owed) => Promise.resolve(paid.push({ account, ...owed }) > 0),
+    load: (whose) => (accounts.down ? Promise.reject(new Error('no answer')) : saves.load(whose)),
+    after: (millis, fire) => clock.after(millis, fire),
   });
   const signIn = (account: string) => Promise.resolve({ account, name: account, slot: 0 });
   const { host, clock, restarts } = hosted(signIn, door, saves);
@@ -73,7 +80,7 @@ function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof crewOf
     page.leaves();
     pages.splice(pages.indexOf(page), 1);
   };
-  return { arrives, pass, gone, restarts, over, paid, tomorrow: () => (day += 1) };
+  return { arrives, pass, gone, restarts, over, paid, kept, accounts, door, tomorrow: () => (day += 1) };
 }
 
 /** Two of a Company on a mission together, both on its ground. */
@@ -351,7 +358,9 @@ test('those who are ready wait for one who is slow to come back, and not for goo
   // Ben's page still shows how a mission that is over ended.
   ben.says({ down: { mission: 0, ground: '', from: 0 } });
   ada.says({ down: null, ready: true });
-  pass(20);
+  pass(1);
+  await settled();
+  pass(19);
   assert.deepEqual([ada.rally!.start, ada.rally!.count], [null, null]);
   pass(14);
   assert.deepEqual(ada.rally!.start!.names, ['Harrow']);
@@ -367,6 +376,7 @@ test('a mission ends once they have all come back to the pads, and not for one w
   assert.equal(started(ada), 1, 'the one who is gone may come back to it');
   pass(31);
   assert.equal(started(ada), null);
+  await settled();
   pass(3.2);
   assert.equal(started(ada), 2, 'and those at the pads may go down again');
   ada.says({ down: { mission: 2, ground: '', from: 0 } });
@@ -417,7 +427,62 @@ test('a mission that is over pays everyone who went, once, and tells each when i
   await settled();
   pass(6);
   assert.deepEqual([paid.length, ada.rally!.paid, ben.rally!.paid], [2, 1, 1]);
-  assert.deepEqual([ada.rally!.start, ada.rally!.planned!.won], [null, 1]);
+  assert.equal(ada.rally!.start, null);
+});
+
+test('whoever was on a mission goes on the next as it left them, and not before that is known', async () => {
+  const hers = crewOf(2, 'Harrow');
+  const { arrives, pass, over, kept, accounts } = pads({ ada: hers });
+  const [lead, other] = hers.crew().soldiers;
+  const ready = { down: null, flight: HOLD, ready: true, squad: idsOf(hers) };
+  const ada = await arrives('ada', ready);
+  pass(3.2);
+  ada.lands();
+  pass(1);
+  hers.fly([sortie('m1', [sent(other!)])]);
+  hers.have((crew) => void (crew.soldiers.find(({ id }) => id === lead!.id)!.recoveryUntil = now + 60_000));
+  kept();
+  over.how = true;
+  pass(1);
+  over.how = null;
+  ada.says(ready);
+  pass(9);
+  assert.deepEqual([ada.rally!.start, ada.rally!.count], [null, null], 'the accounts have yet to answer');
+  await settled();
+  pass(3.2);
+  const { number, soldiers, planned } = ada.rally!.start!;
+  assert.deepEqual([number, soldiers.map(({ name }) => name), planned.won], [2, [other!.name], 1]);
+  ada.lands();
+  pass(1);
+  accounts.down = true;
+  ada.says(ready);
+  pass(1);
+  await settled();
+  pass(9);
+  assert.deepEqual([ada.rally!.start, ada.rally!.count], [null, null], 'nor where they do not');
+});
+
+test('a mission everyone was lost from waits a minute for one of them, and settles then', async () => {
+  const { ada, ben, pass, gone, arrives, paid, door } = await together();
+  pass(1);
+  assert.deepEqual(['ada', 'ben', 'odd'].map(door.flying), [true, true, false]);
+  for (const page of [ada, ben]) gone(page);
+  pass(50);
+  const back = await arrives('ada', bound(1));
+  pass(50);
+  assert.deepEqual([paid.length, started(back)], [0, 1]);
+  gone(back);
+  pass(55);
+  assert.equal(paid.length, 0);
+  pass(6);
+  assert.deepEqual(
+    paid.map(({ account, credits }) => [account, credits]),
+    [
+      ['ada', 0],
+      ['ben', 0],
+    ],
+  );
+  assert.equal(door.flying('ada'), false);
 });
 
 test('one who left a mission is still told what became of their soldier, though it pays nobody once all have left', async () => {

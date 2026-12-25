@@ -16,10 +16,10 @@ const { Expedition } = await import('./expedition.ts');
 /** A player on a room's mission with `names`, which has come to `outcome`, on their way back from it. */
 function back(outcome: 'out' | null, names: readonly string[], lost = false) {
   const { shell } = shellAt('orbit', { ...runAt('orbit'), hold: { outcome } as never });
-  const seen = { paid: false, asked: 0, aboard: false, home: 0, told: 0, left: 0 };
+  const seen = { paid: false, asked: 0, aboard: false, home: 0, told: 0, left: 0, turns: 0 };
   const squad = {
     ...{ line: null, frame: () => undefined, returns: () => void seen.told++, leave: () => void seen.left++ },
-    ...{ state: lost ? 'over' : 'joined' },
+    ...{ state: lost ? 'over' : 'joined', tick: () => void seen.turns++ },
     get paid() {
       return seen.paid;
     },
@@ -38,7 +38,9 @@ function back(outcome: 'out' | null, names: readonly string[], lost = false) {
     missions.route.step(seconds);
   };
   missions.tick({});
-  assert.equal(seen.told, 1, 'the room hears of it at once');
+  missions.tick({});
+  // The room ends one that is over by itself, once it has the last of the player's turns.
+  assert.deepEqual([seen.told, seen.turns], outcome ? [0, 1] : [1, 0]);
   return { seen, pass, missions };
 }
 

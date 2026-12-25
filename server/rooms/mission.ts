@@ -20,6 +20,7 @@ import {
   type Say,
   type Start,
 } from '../../shared/rooms/rally.ts';
+import { type Clock, realClock } from '../../shared/rooms/clock.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { callsignOf } from '../accounts/names.ts';
 import { type Gone, type Paid, payOf, type Result } from './missionPay.ts';
@@ -44,8 +45,8 @@ const COUNT = 3;
  *  seen. */
 const LANDS = 10;
 const ENDS = 4;
-/** Seconds a mission goes on with nobody there whose it is, and may have ended after a commander was last on it for
- *  them to be paid; once all of them have left it for the pads, only as long as their last turns take to come. */
+/** Seconds a mission waits with nobody there whose it is, and may have ended after a commander was last on it for them
+ *  to be paid; once all of them have left it for the pads, only as long as their last turns take to come. */
 const DESERTED = 60;
 const LEFT = 0.5;
 /** Seconds that those who are ready wait at the pads for one who is not back from the last. */
@@ -72,24 +73,30 @@ export interface MissionRoom {
   readonly isPlace: (at: string) => boolean;
   /** The account that leads the Company, null until it is known. */
   readonly leader: () => string | null;
-  /** Has the accounts keep what a mission left a commander with. */
-  readonly pay: (whose: { readonly account: string; readonly slot: number }, paid: Paid) => Promise<void>;
+  /** Has the accounts keep what a mission left a commander with: whether they did. */
+  readonly pay: (whose: Whose, paid: Paid) => Promise<boolean>;
+  /** A commander as the accounts have them now (`Arrived`). */
+  readonly load: (whose: Whose) => Promise<string | null>;
+  readonly after?: Clock['after'];
   /** The day it is, by which a landing site's mission changes. */
   readonly today?: () => number;
   readonly seed?: () => number;
   readonly now?: () => number;
 }
 
-interface Commander {
-  readonly player: number;
+interface Whose {
   readonly account: string;
+  readonly slot: number;
+}
+
+interface Commander extends Whose {
+  readonly player: number;
   readonly username: string | null;
   readonly name: string;
   readonly pledge: Foundry | null;
-  readonly slot: number;
-  readonly file: Record<string, unknown>;
-  readonly crew: Muster | null;
-  /** The missions they ever won, each of which leaves its landing site with another. */
+  /** Their file and crew, and the missions they ever won, each of which leaves its landing site with another. */
+  file: Record<string, unknown>;
+  crew: Muster | null;
   wins: number;
   readonly options: number;
   say: Say;
@@ -112,8 +119,8 @@ interface Flown {
   readonly start: Start;
   readonly ground: FlownGround;
   readonly door: CompanyDoor;
-  /** Whose each seat is: they may leave and come back to it. */
-  readonly seats: readonly { readonly account: string; readonly slot: number }[];
+  /** Whose each seat is, and the callsign they went by: they may leave and come back to it. */
+  readonly seats: readonly (Whose & Pick<Paid, 'alias'>)[];
   /** Everyone who went, by their pad, and as of which tick each commander was last on it. */
   readonly team: readonly Gone[];
   readonly last: number[];
@@ -132,10 +139,18 @@ interface Flown {
 
 const EMPTY: Uint8Array = new Uint8Array();
 const NOTHING: Say = { ready: false, squad: [], flight: null, down: null };
+/** The crew of a commander the accounts would not say anything of, none of whom can go. */
+const NOBODY: Muster = { crew: [], squad: [] };
+
+export interface MissionDoor extends RoomDoor {
+  /** Whether `account` is one of those whose mission is under way. */
+  readonly flying: (account: string) => boolean;
+}
 
 /** Opens the pads of a Company with nobody at them. */
-export function openMissionDoor(parts: MissionRoom): RoomDoor {
+export function openMissionDoor(parts: MissionRoom): MissionDoor {
   const { open, ground, isPlace, leader } = parts,
+    after: Clock['after'] = parts.after ?? ((millis, fire) => realClock.after(millis, fire)),
     today = parts.today ?? (() => Math.floor(Date.now() / 86_400_000)),
     seed = parts.seed ?? (() => crypto.getRandomValues(new Uint32Array(1))[0]!),
     now = parts.now ?? Date.now;
@@ -145,6 +160,10 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     missions = 0;
   /** The last mission each account has been paid for. */
   const paid = new Map<string, number>();
+  /** The accounts still to be told what a mission left them with, none of whom goes on another meanwhile. */
+  const settling = new Set<string>();
+  /** Stops the wait for somebody to come back to a mission they have all lost. */
+  let forsaken: (() => void) | undefined;
   let planned: Planned | null = null,
     /** Whoever leads, while they are at the pads: nobody goes down without them. */
     led: Commander | undefined;
@@ -241,7 +260,10 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     };
     flown = {
       ...{ start, ground: made, door, recent: [], clock: 0, told: 0 },
-      ...{ seats: all.map(({ account, slot }) => ({ account, slot })), last: all.map(() => 0), left: new Set() },
+      seats: all.map(({ account, slot, file: { alias } }) => ({
+        ...{ account, slot, alias: typeof alias === 'string' ? alias : null },
+      })),
+      ...{ last: all.map(() => 0), left: new Set() },
       team: team.map(({ seat, id, soldier: { name, call } }) => ({ seat, id, name, call })),
       ...{ begun: false, waited: 0, deserted: 0, over: 0 },
     };
@@ -251,18 +273,46 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
   const bound = (each: Commander) => seatOf(each) >= 0 && each.say.down?.mission === flown?.start.number;
   const landed = (each: Commander) => bound(each) && each.say.down?.ground === flown?.start.ground;
 
+  /** Pays `whose` what they are `owed` of the mission numbered `flown`. They may stay at the pads, or be there already:
+   *  who of theirs goes next is judged by what became of them on this one. */
+  async function settleOne(whose: Whose, owed: Paid, flown: number) {
+    settling.add(whose.account);
+    if (await parts.pay(whose, owed)) paid.set(whose.account, flown);
+    news();
+    const since = await parts.load(whose).then(
+      (saved) => arrivedOf(saved, now()),
+      (error: unknown) => {
+        console.error('The crew of one back from a mission could not be read:', error);
+        return { crew: NOBODY };
+      },
+    );
+    settling.delete(whose.account);
+    for (const each of there.values()) {
+      if (each.account !== whose.account || each.slot !== whose.slot) continue;
+      Object.assign(each, since);
+      each.goers = goersOf(each, each.say.squad);
+    }
+    plan();
+    news();
+  }
+
   /** Pays everyone who went, for a mission that has just `ended`, or that all of them left. */
   function settle({ start, door, seats, team, clock, last }: Flown, ended: boolean) {
     const result = JSON.parse(door.result()) as Result,
       done = { id: crypto.randomUUID(), at: now() };
     for (const [seat, whose] of seats.entries()) {
       const there = clock - last[seat]! <= DESERTED * TICK_HZ;
-      const owed = payOf({ planned: start.planned, team, result, ended }, { seat, there }, done);
-      void parts.pay(whose, owed).then(() => {
-        paid.set(whose.account, start.number);
-        news();
-      });
+      const owed = payOf({ planned: start.planned, team, result, ended }, { seat, there, alias: whose.alias }, done);
+      void settleOne(whose, owed, start.number);
     }
+  }
+
+  /** Nobody is joined, so the room has no more ticks: a mission they were on waits as it is for one of them. */
+  function forsake() {
+    forsaken = after(DESERTED * 1000, () => {
+      if (flown && !flown.over) settle(flown, false);
+      flown = null;
+    });
   }
 
   function fly(flight: Flown) {
@@ -284,11 +334,8 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     if (!flight.over) settle(flight, false);
     flown = null;
     for (const each of there.values()) [each.next, each.owedGround, each.grounds] = [0, false, 0];
-    // Another mission waits where they won this one.
-    if (ended) {
-      for (const each of company) each.wins++;
-      planned = planned && { ...planned, won: planned.won + 1, drop: null };
-    }
+    // Another mission waits where they won this one, once their crews say so (`settleOne`).
+    if (ended && planned) planned = { ...planned, drop: null };
     news();
   }
 
@@ -296,7 +343,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     const all = atPads();
     // One that the rules refused is not tried again until another is chosen.
     const set = !!led && !!planned && !refused && !flown;
-    if (!set || !all.every(({ say, goers }) => say.ready && goers.length > 0)) {
+    if (!set || !all.every(({ account, say, goers }) => say.ready && goers.length > 0 && !settling.has(account))) {
       late = 0;
       return calm();
     }
@@ -341,6 +388,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     tickHz: TICK_HZ,
     join: (options, saved, username = null, account = '') => {
       if (there.size >= PADS) return 0;
+      forsaken?.();
       const { slot, file, ...known } = arrivedOf(saved, now()),
         { alias, pledge } = file;
       there.set(++joins, {
@@ -358,6 +406,7 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
       there.delete(player);
       const seat = seatOf(commander);
       if (seat >= 0) flown!.door.leave(seat);
+      if (flown && !there.size) forsake();
       plan();
       news();
       return true;
@@ -422,5 +471,6 @@ export function openMissionDoor(parts: MissionRoom): RoomDoor {
     disagreed: () => false,
     kept: () => null,
     welcome: (player) => welcomeBytes(player, TICK_HZ),
+    flying: (account) => !!flown?.seats.some((seat) => seat.account === account),
   };
 }

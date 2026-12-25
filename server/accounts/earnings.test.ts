@@ -15,7 +15,7 @@ const file = {
   haul: { bank: { credits: 426, alloy: 6, medkit: [1, 0, 0, 0, 0] }, field: { credits: 1 } },
 };
 const mission = (id: string, more: Partial<Paid> = {}): Paid => ({
-  ...{ credits: 100, alloy: 10, shards: 20 },
+  ...{ alias: 'Mariner', credits: 100, alloy: 10, shards: 20 },
   sortie: sortie(id, [sent({ id: 'other-0', call: 'Vale', name: 'Ivo Moss' })]),
   ...more,
 });
@@ -90,9 +90,22 @@ test('two rooms that pay one commander at once both do, and nobody is paid who i
     assert.equal(await pays(odd), false);
   assert.equal(await pays(mission('m4', { credits: -5, alloy: 0.5, shards: 2 ** 40 })), true, 'read as nothing owed');
   assert.deepEqual((await read()).haul.paid, [200, 20]);
+  assert.equal(await pays(mission('m4', { alias: 'Quill' })), false, 'who had the slot before is not who has it now');
   await deleteSave(database, id, game);
   assert.equal(await rows('earnings'), 0, 'what they were paid goes with them');
   assert.equal(await pays(mission('m5')), false);
+});
+
+test('a pay that others keep getting in before is one the room asks for again', async () => {
+  const { pays, read } = await world();
+  let owed = Array.from({ length: 9 }, (_none, each) => mission(`m${each}`));
+  let turns = 0;
+  for (; owed.length; turns++) {
+    const how = await Promise.allSettled(owed.map(pays));
+    owed = owed.filter((_paid, each) => how[each]!.status === 'rejected');
+  }
+  assert.ok(turns > 1, 'some were refused for now');
+  assert.deepEqual((await read()).haul.paid, [900, 90]);
 });
 
 test('a commander from before there was a haul is paid as any other', async () => {

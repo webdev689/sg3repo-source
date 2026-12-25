@@ -31,6 +31,8 @@ export interface Gone {
   readonly call: string;
 }
 export interface Paid {
+  /** The callsign they went by: whoever has their slot by now may be another. */
+  readonly alias: string | null;
   readonly credits: number;
   readonly alloy: number;
   readonly shards: number;
@@ -43,7 +45,7 @@ const objectives = { open: 'Open country', hold: 'Walled place' } as const;
  *  there for its end is paid neither Credits nor Alloy. Shards are everyone's as they are found. */
 export function payOf(
   { planned, team, result, ended }: { planned: Planned; team: readonly Gone[]; result: Result; ended: boolean },
-  { seat, there }: { readonly seat: number; readonly there: boolean },
+  { seat, there, alias }: { readonly seat: number; readonly there: boolean; readonly alias: string | null },
   { id, at }: { readonly id: string; readonly at: number },
 ): Paid {
   const { won, alloy, shards } = result,
@@ -53,7 +55,7 @@ export function payOf(
   // Two crews may have people by the same id, as one name and faction draw the same recruits.
   const ids = team.map((one, pad) => (one.seat === seat ? one.id : `other-${pad}`));
   return {
-    ...{ credits, alloy: there && ended && won ? alloy : 0, shards },
+    ...{ alias, credits, alloy: there && ended && won ? alloy : 0, shards },
     sortie: {
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
       team: result.team.map(({ rescued, ...fate }, pad) => ({
