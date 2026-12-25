@@ -1,4 +1,4 @@
-// The arms' pictures, as The Hollow Orbit's `arms/arms.js` prepares them: one skin tone's weapon sheets and throwing
+// The arms' pictures, as The Hollow Orbit's `arms/arms.js` prepares them: one skin tone's weapon sheets and
 // hands live at a time, a new tone replacing them once all of its pictures are ready, and the icon strips beside them.
 // The script decoded them as it loaded; the port fetches them from the art the first time the arms are asked for.
 import type { ArtName } from '../../platform/art.ts';
@@ -8,25 +8,25 @@ import { loadBlade } from './blade.ts';
 import { loadFirearms } from './firearmAtlas.ts';
 import { guns, type Clip } from './guns.ts';
 import { clamp, type Signal } from './painter.ts';
+import { throwSheet, throwsOf, type Throws, type ThrowTable } from './throws.ts';
 
 /** The tables of `arms.js`'s ARMORY the drawing reads (`tools/stargrim/derive_arms.py`). */
 export interface Armory extends Signal {
   clips: Record<string, Record<string, Clip>>;
   beacon: { poses: number[][][]; colors: number[][] };
-  clasp: { cell: [number, number]; pivot: [number, number]; ring: [number, number] };
   art: [string, number][][];
 }
 
-/** A skin tone's pictures: its weapon sheets by gun and clip, and, once loaded, its throwing and frag hands. */
+/** A skin tone's pictures: its weapon sheets by gun and clip, and, once loaded, its open hands, which brace on a ledge
+ *  and wear the wrist's display, and its throws. */
 export interface Tone {
   tone: number;
   sheets: Record<string, ImageBitmap>;
   loaded: Promise<void>;
   /** When pictures that failed may be asked for again, on `performance.now()`'s clock. */
   retryAt: number;
-  hand?: OffscreenCanvas[];
-  fragHands?: OffscreenCanvas[];
-  clasp?: OffscreenCanvas;
+  hands?: OffscreenCanvas[];
+  throws?: Throws;
 }
 
 const TONES = [
@@ -60,22 +60,20 @@ export const shown = { last: '' };
 /** The small icon strip, and each gun's large icon as the world's pickup shows it. */
 export const iconAtlas: { small?: ImageBitmap; wind?: ImageBitmap } = {},
   pickups: Record<string, OffscreenCanvas> = {};
-/** The 192×108 cel the held weapon, the beacon throw and the frag throw each paint in. */
-export const rawCel = page(192, 108);
 
 const image = (src: Blob | ArrayBuffer) =>
   createImageBitmap(src instanceof Blob ? src : new Blob([src], { type: 'image/png' })).catch(() => {
     throw new Error('Could not decode first-person sheet');
   });
-let table: Promise<Armory> | undefined, throwArt: Promise<ImageBitmap>, claspArt: Promise<ImageBitmap>;
+let table: Promise<Armory> | undefined, handArt: Promise<ImageBitmap>, throwTable: Promise<ThrowTable>;
 function armory(): Promise<Armory> {
   if (!table) {
     table = artTable<Armory>('mission/arms/armory').then((t) => {
       for (const [id, g] of Object.entries(guns)) g.clips = t.clips[id] ?? g.clips;
       return (ARMORY = t);
     });
-    throwArt = artPicture('mission/arms/beacon');
-    claspArt = artPicture('mission/arms/clasp');
+    handArt = artPicture('mission/arms/beacon');
+    throwTable = artTable<ThrowTable>('mission/arms/throws');
   }
   return table;
 }
@@ -109,9 +107,12 @@ export function prepare(n?: unknown): Promise<void> {
     })
     .then(async () => {
       if (requested !== entry) return;
-      entry.hand = makeToss(await throwArt, tone);
-      entry.fragHands = makeToss(await throwArt, tone, 88);
-      entry.clasp = closedHand(await claspArt, tone);
+      entry.hands = openHands(await handArt, tone);
+      entry.throws = await throwsOf(
+        await throwTable,
+        await artPicture(`mission/arms/throws-${throwSheet(tone)}`),
+        tone,
+      );
       if (requested !== entry) return;
       live = entry;
       shown.last = '';
@@ -168,7 +169,7 @@ const padXY = [
   [109, 79],
   [109, 80],
 ];
-function makeToss(atlas: ImageBitmap, tone: number, extra = 0): OffscreenCanvas[] {
+function openHands(atlas: ImageBitmap, tone: number): OffscreenCanvas[] {
   const { poses, colors } = ARMORY.beacon,
     steel = tone === 6;
   const ramp = steel ? null : new Map(colors[2]!.map((c, i) => [c, colors[tone]![i]!]));
@@ -184,11 +185,11 @@ function makeToss(atlas: ImageBitmap, tone: number, extra = 0): OffscreenCanvas[
     }
     // The hand atlas ends at the bottom of a reload frame. Only the
     // unjointed part of the original forearm repeats beyond that edge.
-    const width = 172 + extra,
-      height = 158 + extra,
+    const width = 260,
+      height = 246,
       paper = page(width, height);
     const [ax, ay] = padXY[i]! as [number, number],
-      dx = 122 + extra + u - ax,
+      dx = 210 + u - ax,
       dy = 52 + v - ay;
     const [back, down] = i === 0 ? [6, 5] : i === 1 ? [8, 6] : i === 2 ? [8, 4] : [8, 4];
     // Wrap only past the two atlas trim edges. Extending the entire rectangle
@@ -202,8 +203,7 @@ function makeToss(atlas: ImageBitmap, tone: number, extra = 0): OffscreenCanvas[
         const px = x0 - dx,
           py = y0 - dy;
         if (px >= 0 && py < h) continue;
-        const slices = extra ? 3 : 1;
-        const step = Math.ceil(slices * Math.max(0, (2 - px) / back, (py - h + 3) / down)) / slices;
+        const step = Math.ceil(3 * Math.max(0, (2 - px) / back, (py - h + 3) / down)) / 3;
         const ix = px + Math.round(step * back),
           iy = py - Math.round(step * down);
         if (ix >= 0 && ix < w && iy >= 0 && iy < h) {
@@ -215,21 +215,4 @@ function makeToss(atlas: ImageBitmap, tone: number, extra = 0): OffscreenCanvas[
     paper.drawImage(tile.canvas, dx, dy);
     return paper.canvas;
   });
-}
-
-// The thumb, four curled fingertips, heel of the palm and shell share
-// one illustrated silhouette. Only the exact original skin ramp is replaced.
-function closedHand(atlas: ImageBitmap, tone: number): OffscreenCanvas {
-  const [w, h] = ARMORY.clasp.cell,
-    plate = page(w, h, true);
-  plate.drawImage(atlas, tone === 6 ? w : 0, 0, w, h, 0, 0, w, h);
-  if (tone !== 6 && tone !== 2) {
-    const ramp = ARMORY.beacon.colors,
-      swap = new Map(ramp[2]!.map((c, i) => [c, ramp[tone]![i]!]));
-    const frame = plate.getImageData(0, 0, w, h),
-      p = new Uint32Array(frame.data.buffer);
-    for (let i = 0; i < p.length; i++) p[i] = swap.get(p[i]!) ?? p[i]!;
-    plate.putImageData(frame, 0, 0);
-  }
-  return plate.canvas;
 }
