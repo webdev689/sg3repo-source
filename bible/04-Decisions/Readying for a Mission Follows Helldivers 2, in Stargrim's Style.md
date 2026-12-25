@@ -25,7 +25,8 @@ asked "Why do they recruits have eyes?", then "Kinda curious why youre not utili
 answered yes to putting them on. A portrait keeps its eyes.
 
 What the squad sees while one of them is not ready is among Claude's calls in
-[[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]].
+[[The Intro Is Solo, Sol Court Holds 16, and Missions and a Vessel Hold Four]]. Who hears of a mission, and the marks
+each puts on its map, are in [[The Whole Company Is Told of a Mission and Marks Where to Land]].
 
 The game already settles three things this note first listed as open. Support is called in from the wrist and lands by
 beacon ([[The Hollow Orbit's Parts]]), and that carries over to every mission

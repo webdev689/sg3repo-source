@@ -39,6 +39,7 @@ function table(steady = false) {
     landing: undefined,
     course: undefined,
     tell: (theater) => (theater ? ['The Axis came to Nacre.'] : []),
+    spend() {},
     open(planet) {
       logs.push('open ' + planet);
     },

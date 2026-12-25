@@ -103,6 +103,8 @@ test('a fight for posts lists them by letter, and only a post of their own side 
   assert.match(orders, /Your posts<\/dt><dd>2<.*Open posts<\/dt><dd>1<.*Enemy posts<\/dt><dd>1</s);
   assert.match(orders, /Yard &lt;C&gt;<\/b><small>Nobody has it</);
   assert.doesNotMatch(ordersPanel('conquest', 2, field, null), /data-do="post/, 'their leader picks it');
+  const mark = { mate: 1, name: 'Rook', yours: false, x: -110, z: 0 };
+  assert.match(ordersPanel('conquest', 2, field, 30, undefined, [mark]), /data-do="mark:1".*Rook.*10 m from post B/s);
   const drop: BriefDrop = {
     ...{ x: -110, z: 0, post: 1, asked: { x: 40, z: 0 }, moved: 150 },
     why: 'You land by a post your side holds',

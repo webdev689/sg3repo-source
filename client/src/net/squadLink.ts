@@ -1,11 +1,19 @@
 // The room at the transmat pads and of the mission flown from them: the player's Company's, or their own where they are
 // in none. At the pads the page says who stands on the player's and whether they are ready, and hears the same of the
-// rest. On a mission it plays the run of it the room gave everyone (`rules/company.ts`), telling the room each turn of
-// its commander's and told what everyone did. A link lost on the way is joined again, and the run goes on from where
-// the room has it.
+// rest, as it does wherever else a player in a Company is. On a mission it plays the run of it the room gave everyone
+// (`rules/company.ts`), telling the room each turn of its commander's and told what everyone did. A link lost on the
+// way is joined again, and the run goes on from where the room has it.
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
-import { type FlownGround, markOf, type Rally, type Say, type Start } from '../../../shared/rooms/rally.ts';
+import {
+  type Flight,
+  type FlownGround,
+  markOf,
+  type Rally,
+  type Say,
+  type Start,
+  type Where,
+} from '../../../shared/rooms/rally.ts';
 import type { Line } from '../platform/words.ts';
 import type { SharedMission } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
@@ -20,7 +28,7 @@ const SAY_MS = 1000;
 /** How many times a run that came out otherwise than the room's is begun again before the player is let go: a page that
  *  always makes something else of what everyone did would only start over for ever. */
 const AGAIN_MOST = 2;
-const SILENT: Say = { ready: false, squad: [], flight: null, down: null };
+const SILENT: Say = { at: 'vessel', ready: false, squad: [], flight: null, mark: null, down: null };
 
 /** How it stands with the room: heard, lost for now and being joined again, or done with the player's mission. */
 export type LinkState = 'joined' | 'rejoining' | 'over';
@@ -51,17 +59,29 @@ export class SquadLink {
   /** The room has said how far it has the player's turns, on this link. */
   private followed = false;
   private ended = false;
+  /** The player only hears how the rest stand, from elsewhere. */
+  private away = false;
 
   constructor(dial: Dial, clock: Clock, options: () => MissionOptions) {
     [this.dial, this.clock, this.options] = [dial, clock, options];
   }
 
   /** The player is at the pads: joins the room there, and says who stands on theirs, each time it is asked. */
-  musters(say: Omit<Say, 'down'>): void {
+  musters(say: Omit<Say, 'at' | 'down'>): void {
+    // The room reads a crew as its commander joins, and theirs may have changed since they did from elsewhere.
+    if (this.away) this.leave();
     if (!this.connection) this.join();
     [this.flown, this.ended] = [null, false];
-    this.say = { ...say, down: null };
+    this.say = { ...say, at: 'pads', down: null };
     this.speak();
+  }
+
+  /** The player is elsewhere aboard or in the city, each frame: hears how the rest stand at the pads, and says which
+   *  mission they would choose. One the room has let go for good hears nothing more until they leave it. */
+  watches(where: Exclude<Where, 'pads'>, flight: Flight | null): void {
+    if (this.ended) return;
+    if (!this.connection) this.join();
+    [this.away, this.say] = [true, { ...SILENT, at: where, flight }];
   }
 
   /** The player goes down to the mission the room began, or back to it, in the seat it keeps them. */
@@ -120,6 +140,7 @@ export class SquadLink {
   leave(): void {
     this.connection?.close();
     [this.connection, this.flown, this.rally, this.line, this.say, this.told] = [null, null, null, null, SILENT, ''];
+    [this.ended, this.away] = [false, false];
   }
 
   /** Begins the page's run of the mission, for the room to bring on to where it is. */

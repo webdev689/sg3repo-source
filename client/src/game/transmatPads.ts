@@ -5,6 +5,7 @@ import type { Screen } from '../mission/scene/screen.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { Platform } from '../platform/platform.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
+import type { Call } from './companyCall.ts';
 import { type Commander, deckFree, GlassTap, type Plate, stationPrompt } from './deckStation.ts';
 import type { ConsoleView } from './galaxyRoute.ts';
 import type { MissionRoute } from './missionRoute.ts';
@@ -44,8 +45,9 @@ function symbol({ box }: Painter) {
 }
 
 type Trip = Pick<MissionRoute, 'state' | 'prepare'>;
-/** The landing site set, or the mission whoever leads the player's Company chooses. */
-type Destination = ConsoleView['landing'] | 'company';
+/** The landing site set, or whatever whoever leads the player's Company chooses: named once they have. */
+export type Destination =
+  ConsoleView['landing'] | 'company' | (Pick<Call, 'world' | 'site'> & { readonly joins: true });
 
 export class TransmatPads {
   private readonly tap = new GlassTap();
@@ -98,7 +100,9 @@ export class TransmatPads {
     const [detail, action] = !landing
       ? ['NO DESTINATION', '']
       : state === 'ready'
-        ? [landing === 'company' ? 'YOUR COMPANY' : `${landing.site}, ${landing.world}`.toUpperCase(), 'OPEN']
+        ? landing === 'company'
+          ? ['YOUR COMPANY', 'OPEN']
+          : [`${landing.site}, ${landing.world}`.toUpperCase(), 'joins' in landing ? 'JOIN' : 'OPEN']
         : state === 'failed'
           ? ['MISSION UNAVAILABLE', 'RETRY']
           : ['PREPARING', ''];

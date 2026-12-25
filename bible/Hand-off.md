@@ -118,8 +118,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   a walled place to hold, and Conquest. A vessel warps to a planet, a landing site is set on its globe, and a transmat
   pad opens the briefing: the mission, five difficulties, a map with every guarded place on it to land by, and the
   squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
-  Last Stand the player goes on as one of them. A Company of up to four briefs, readies and goes down to one mission
-  together ([[The Shared Mission]]). The enemy is a horde
+  Last Stand the player goes on as one of them. A Company of up to four hears of a mission wherever each is, marks
+  landings, readies and goes down to it together ([[The Shared Mission]]). The enemy is a horde
   ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]), everyone's vessel hangs in the sky
   ([[Everyone's Vessel Shows in the Sky Over a Mission]]), and each soldier has their own traits, drills, limbs and
   weapon perks down there ([[Starfarers in the Field]]). `npm run survey` opens the land alone.
