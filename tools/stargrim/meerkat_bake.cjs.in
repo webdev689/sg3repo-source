@@ -11,7 +11,7 @@ for (const [word, [x, y, w, h]] of Object.entries(stencils))
   tiles['mark_' + word] = [x / width, y / height, w / width, h / height]
 const guns = ['auto', 'cannon', 'launcher']
 const PARTS = ['hull', 'turret', 'wheelL', 'wheelR', 'sprocketL', 'sprocketR', 'idlerL', 'idlerR', 'link',
-  ...guns.flatMap((gun) => ['Kit', 'Mount', 'Gun'].map((k) => gun + k))]
+  'hatch', 'head', 'armL', 'armR', ...guns.flatMap((gun) => ['Kit', 'Mount', 'Gun'].map((k) => gun + k))]
 
 const { abs, max, min, sin, cos, sqrt, hypot } = Math
 const clamp = (v) => max(0, min(1, v))

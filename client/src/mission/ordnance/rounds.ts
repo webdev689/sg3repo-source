@@ -5,6 +5,9 @@ const { smoke, soot, dirt, sand, rock, ochre, gold, orange, ember, ruby, blood, 
 
 /** What a round or a blast struck. */
 export type Struck = 'soil' | 'stone' | 'metal' | 'flesh';
+/** What the stuff the rules name breaks and marks as. */
+export const struckOf = (on: string): Struck =>
+  on === 'metal' || on === 'crate' ? 'metal' : on === 'wall' || on === 'paved' ? 'stone' : 'soil';
 
 /** One round landing. Soil jumps in a tall thin spout and hangs; metal and stone throw sparks back. */
 export interface Round {

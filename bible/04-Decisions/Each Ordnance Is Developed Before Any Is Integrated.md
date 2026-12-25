@@ -16,8 +16,8 @@ Asked where players should first drive the Meerkat, so that it could be built in
 - The Panther and the Meerkat are approved as their private pages have them. The Meerkat's size has changed since
   ([[The Meerkat Is Slower Than the Panther and Larger Than It]]).
 - The intro's finale has both since, by a later decision
-  ([[The Intro Ends With a Panther Chase and the Coming of the Axis]]). A vehicle that a player calls down and drives
-  still waits for that talk.
+  ([[The Intro Ends With a Panther Chase and the Coming of the Axis]]), and a commander can call them down and drive
+  them on a mission ([[Called Vehicles]]).
 
 ## Where each kind stands
 
@@ -28,7 +28,7 @@ The kinds are the [[Game Design]]'s.
 | Supply drops | Field supplies, in the game |
 | Equipment drops | The Gatling, the Boost Pack, the Flamethrower, the Lobber and the Ordnance Pack, all in the game ([[Ordnance]]) |
 | Airstrikes | All in the game: the Kinetic strike, the Fletcher's Artillery Strike and Strafing Run, and the Tactical Beam from the player's own vessel |
-| Vehicles | The Panther and the Meerkat's three types, on their private pages; the Panther and the Meerkat Cannon in the game too, in the intro ([[Vehicles]]) |
+| Vehicles | The Panther and the Meerkat's three types, all in the game ([[Called Vehicles]]) |
 | Heavy orbital support | [[Heavy Orbital Support Is Two Barrages and a Railcannon\|Orbital Barrage, Walking Barrage and Railcannon]], in the game |
 
 ## Claude's calls
@@ -49,4 +49,4 @@ Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
 [[Airstrikes Are Developed Next, Starting With the Artillery Strike]],
 [[The Meerkat Comes in Three Types, One for Each Gun]], [[The Meerkat Is Slower Than the Panther and Keeps Its Size]],
 [[Vehicles Are Only Seen From Outside]], [[Vehicles Come Down From Orbit as the Meerkat Does]],
-[[What the Meerkat Still Needs Settled]]
+[[What the Vehicles Still Need Settled]]

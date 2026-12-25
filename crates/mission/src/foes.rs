@@ -137,9 +137,7 @@ impl Run {
         for index in 0..self.host.len() {
             let mut enemy = self.host[index].clone();
             self.choose_prey(&mut enemy);
-            self.stand_in(enemy.prey);
-            self.move_enemy(index, &mut enemy, dt, &mut field);
-            self.stand_back();
+            self.go_for(index, &mut enemy, dt, &mut field);
             self.host[index] = enemy;
         }
         if self.outside() {
@@ -147,7 +145,7 @@ impl Run {
         }
     }
 
-    fn move_enemy(&mut self, index: usize, foe: &mut Enemy, dt: f64, field: &mut Option<Field>) {
+    pub(crate) fn move_enemy(&mut self, index: usize, foe: &mut Enemy, dt: f64, field: &mut Option<Field>) {
         let me = self.player;
         let (boss, bug) = (foe.kind == Kind::Bulwark, foe.kind == Kind::Skitter);
         if boss && !foe.wounds.is_empty() && (foe.hp > 0.0 || !foe.drops.is_empty()) {

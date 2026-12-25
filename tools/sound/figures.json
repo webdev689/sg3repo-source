@@ -1,5 +1,5 @@
 {
-  "fingerprint": "523eba75",
+  "fingerprint": "3ca2d7a5",
   "art": [
     "album/bulwark",
     "album/bulwark.drums",
@@ -524,7 +524,7 @@
       "peak": -13.3,
       "rms": -29.8,
       "curve": [
-        -37.3, -34.4, -27.9, -26.8, -27.3, -27.6, -30.4, -30.1, -30.2, -28.6, -28, -29.4, -27.2, -27.4, -28, -28.6,
+        -37.3, -34.4, -27.9, -26.8, -27.3, -27.5, -30.4, -30.1, -30.2, -28.6, -28, -29.4, -27.2, -27.4, -28, -28.6,
         -26.3, -29.3, -25.3, -28.2, -33.3, -32.2, -31.3, -31, -31.3, -32.2, -33.4, -33.4, -32.4, -30, -31.3, -32.1,
         -32.6, -32, -33.1, -30.7, -32.3, -32.9, -33.7, -34.8
       ]
@@ -1704,6 +1704,83 @@
         "lasts": 0.53,
         "heard": -39.1
       },
+      "called.belt": {
+        "peak": -18.8,
+        "loudest": -33.5,
+        "hits": 0.02,
+        "lasts": 1.98,
+        "heard": -34
+      },
+      "called.servo": {
+        "peak": -36,
+        "loudest": -44.2,
+        "hits": 0.01,
+        "lasts": 1.02,
+        "heard": -40
+      },
+      "called.rattle": {
+        "peak": -19.6,
+        "loudest": -32.7,
+        "hits": 0.56,
+        "lasts": 4.98,
+        "heard": -36
+      },
+      "called.shift": {
+        "peak": -19.4,
+        "loudest": -30.3,
+        "hits": 0.12,
+        "lasts": 0.76,
+        "heard": -32
+      },
+      "called.lift": {
+        "peak": -30.4,
+        "loudest": -39.5,
+        "hits": 0.02,
+        "lasts": 0.46,
+        "heard": -36
+      },
+      "called.ram": {
+        "peak": -11.5,
+        "loudest": -19.3,
+        "hits": 0.01,
+        "lasts": 2.08,
+        "heard": -24.5
+      },
+      "called.knock": {
+        "peak": -10.2,
+        "loudest": -20.1,
+        "hits": 0.01,
+        "lasts": 0.29,
+        "heard": -25.5
+      },
+      "called.land": {
+        "peak": -13.2,
+        "loudest": -20.9,
+        "hits": 0.02,
+        "lasts": 1.01,
+        "heard": -26.5
+      },
+      "called.breech": {
+        "peak": -16.6,
+        "loudest": -31.3,
+        "hits": 0.19,
+        "lasts": 0.56,
+        "heard": -31
+      },
+      "called.shut": {
+        "peak": -17.2,
+        "loudest": -26.7,
+        "hits": 0.02,
+        "lasts": 0.38,
+        "heard": -29
+      },
+      "called.jets": {
+        "peak": -16.9,
+        "loudest": -26,
+        "hits": 0.06,
+        "lasts": 5,
+        "heard": -26
+      },
       "flesh": {
         "peak": -15.1,
         "loudest": -23.5,
@@ -2550,6 +2627,34 @@
         "hits": 0.02,
         "lasts": 0.31,
         "heard": -32.7
+      },
+      "hatch": {
+        "peak": -16.3,
+        "loudest": -25.9,
+        "hits": 0.04,
+        "lasts": 1.35,
+        "heard": -25
+      },
+      "repair": {
+        "peak": -15.6,
+        "loudest": -26.2,
+        "hits": 0.03,
+        "lasts": 1.79,
+        "heard": -27
+      },
+      "autocannon": {
+        "peak": -12.2,
+        "loudest": -20.1,
+        "hits": 0.02,
+        "lasts": 0.76,
+        "heard": -22.5
+      },
+      "launcher": {
+        "peak": -13.6,
+        "loudest": -23,
+        "hits": 0.04,
+        "lasts": 0.61,
+        "heard": -23.5
       },
       "ring.wake": {
         "peak": -20.7,

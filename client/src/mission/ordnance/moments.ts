@@ -4,7 +4,7 @@ import { FALL, PASS, cased } from './clock.ts';
 import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
 import type { StrikeLayer } from '../render/strikeLayer.ts';
 import type { Field } from '../scene/frame.ts';
-import { BURST, drawBurst } from './burst.ts';
+import { BURST, drawBurst, GRENADE, SHELL } from './burst.ts';
 import { Debris, type Floor } from './debris.ts';
 import { Flames } from './flames.ts';
 import { breechAt, strafer } from './jet.ts';
@@ -32,7 +32,8 @@ import {
 import { CLODS, drawLanding, LANDING, type Landing } from './landing.ts';
 import type { Lamp } from './lamps.ts';
 import { Marks } from './marks.ts';
-import { type Round, spout, type Struck } from './rounds.ts';
+import { type Round, spout, struckOf } from './rounds.ts';
+import { Ruts } from './ruts.ts';
 import { Scars } from './scars.ts';
 
 /** How the player has the picture set: kept steady, and how much of the shake they want. */
@@ -74,6 +75,7 @@ export class Moments {
   readonly flames: Flames;
   readonly scars: Scars;
   readonly marks = new Marks();
+  readonly ruts: Ruts;
   readonly falling: Falling[] = [];
   readonly wakes: (Falling & { landed: number })[] = [];
   /** The scorch each bomb left. */
@@ -88,7 +90,7 @@ export class Moments {
   private spark: [number, number, number, number] = [0, -99, 0, 0];
   private landings: Landing[] = [];
   /** Where grenades went off. */
-  private bursts: { at: V; born: number; seed: number }[] = [];
+  private bursts: { at: V; born: number; seed: number; size: number }[] = [];
   private rounds: Round[] = [];
   private kicks: Kick[] = [];
   /** Where each beam last melted the ground, and when, by its strike. */
@@ -107,12 +109,14 @@ export class Moments {
     this.debris = new Debris(brush, floor);
     this.flames = new Flames(brush.layer);
     this.scars = new Scars(brush.layer);
+    this.ruts = new Ruts(brush, floor);
   }
   reset(): void {
     this.debris.reset();
     this.flames.reset();
     this.scars.reset();
     this.marks.reset();
+    this.ruts.reset();
     this.falling.length = this.wakes.length = 0;
     this.scorch = [];
     this.blasts = [];
@@ -184,13 +188,39 @@ export class Moments {
         return this.burnt(at, way, born);
       }
       case 'lob':
-        return this.lob(event, at, born);
+        return this.lob(event, at, born, GRENADE, 1.35, 1.55);
+      case 'tankShell':
+        return this.lob(event, at, born, SHELL, 0.95, 2.2);
       case 'lobBounce':
         for (let i = 0; i < min(4, size * 0.6); i++) {
           const aside: V = [(chance() - 0.5) * 0.3, 0, (chance() - 0.5) * 0.3];
           this.debris.wisp(add(along(at, way, 0.05), aside), born, 0.07, true);
         }
         return;
+      case 'ram':
+        // What it drove through: a wall, or something of metal.
+        this.debris.shatter(at, struckOf(event.on), born, chance() * 977);
+        return;
+      case 'bump':
+        for (let i = 0; i < 3; i++) this.debris.splinter(at, mul(way, -1), way, 'metal', born, chance() * 977);
+        this.debris.wisp(at, born, 0.09 + clamp(size / 30, 0, 0.12), true);
+        return;
+      case 'landed':
+        // Four corners come down at once.
+        for (const [x, z] of [
+          [-1.2, -1.7],
+          [1.2, -1.7],
+          [-1.2, 1.7],
+          [1.2, 1.7],
+        ] as const)
+          if (event.on === 'soil') this.debris.soil(add(at, [x, 0.05, z]), born);
+          else this.debris.wisp(add(at, [x, 0.1, z]), born, 0.2, true);
+        return;
+      case 'crush':
+        for (let i = 0; i < 2; i++) this.debris.gore(add(at, [0, 0.3 * i, 0]), mul(way, size), born);
+        return;
+      case 'mend':
+        return this.ruts.weld(at, born);
       case 'thud':
         if (size > 4) this.debris.soil(add(at, [0, 0.05, 0]), born);
     }
@@ -203,13 +233,13 @@ export class Moments {
     else this.marks.add({ at, face, size: 0.3, born, seed, style: STYLE.soot }, this.field);
   }
 
-  private lob({ on }: OrdnanceEvent, at: V, born: number): void {
+  private lob({ on }: OrdnanceEvent, at: V, born: number, size: number, kick: number, scorch: number): void {
     const seed = this.debris.next() * 1713 + Math.round(at[0] * 81 + at[2] * 201);
-    this.bursts.push({ at, born, seed });
-    this.debris.shatter(at, on === 'metal' || on === 'stone' ? on : 'soil', born, seed);
-    this.kick(at, 1.35, born);
+    this.bursts.push({ at, born, seed, size });
+    this.debris.shatter(at, struckOf(on), born, seed, size);
+    this.kick(at, kick, born);
     if (at[1] - this.floor(at[0], at[2]) < 1.4)
-      this.scars.char(at[0], at[2], 1.55, 0.72, this.comfort.steady ? 0.08 : 0.2, born, chance() * 9);
+      this.scars.char(at[0], at[2], scorch, 0.72, this.comfort.steady ? 0.08 : 0.2, born, chance() * 9);
   }
   /** The light each grenade makes as it goes off. */
   glints(time: number): Lamp[] {
@@ -252,7 +282,7 @@ export class Moments {
   private roundIn({ what, on, born }: OrdnanceEvent, at: V, way: V, work: StrikeWork | undefined): void {
     const flesh = what === 'roundFlesh';
     const seed = this.debris.next() * 131 + 11;
-    const struck: Struck = flesh ? 'flesh' : on === 'metal' || on === 'stone' ? on : 'soil';
+    const struck = flesh ? 'flesh' : struckOf(on);
     // The rules give a round's own way only where it struck a body; elsewhere it came from the jet.
     const d = flesh ? way : work?.jet ? norm(sub(at, work.jet.at)) : mul(way, -1);
     const n = flesh ? mul(d, -1) : way;
@@ -360,9 +390,11 @@ export class Moments {
   draw(time: number): void {
     const { brush, comfort } = this;
     this.marks.draw(brush, this.field, time);
+    this.ruts.draw(time);
     this.debris.draw(time);
     for (const e of this.landings) if (time >= e.born) drawLanding(brush, this.floor, e, time - e.born);
-    for (const { at, born, seed } of this.bursts) if (time >= born) drawBurst(brush, this.floor, at, seed, time - born);
+    for (const { at, born, seed, size } of this.bursts)
+      if (time >= born) drawBurst(brush, this.floor, at, size, seed, time - born);
     for (const e of this.rounds) {
       const t = time - e.born;
       if (t < 0) continue;

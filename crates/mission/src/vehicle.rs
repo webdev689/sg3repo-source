@@ -2,9 +2,18 @@
 //! does to it, and how it stands in the way of whoever is on foot. `drive.rs` moves them, for a player or a driver.
 //! Metres, with a vehicle at yaw 0 facing -z, its centre on the ground between its wheels.
 
+pub(crate) mod arms;
+mod boom;
+pub(crate) mod condition;
+pub(crate) mod crash;
 pub(crate) mod drive;
+pub(crate) mod driver;
 pub(crate) mod gunner;
 pub(crate) mod road;
+pub(crate) mod roam;
+pub(crate) mod seats;
+mod springs;
+mod tumble;
 pub(crate) mod turret;
 
 use crate::json::Writer;
@@ -121,6 +130,8 @@ pub struct Turret {
     pub fired: Option<f64>,
     /// Where its last round went.
     pub mark: [f64; 3],
+    /// The rounds commanders have put through it, of those it carries.
+    pub spent: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -138,6 +149,8 @@ pub struct Vehicle {
     pub running: bool,
     pub turret: Turret,
     pub motion: drive::Motion,
+    /// What it carries where a player drives it freely, and not along a road or a lane.
+    pub(crate) roam: Option<roam::Roam>,
     /// Whether it is the enemy's, for the squad's own fire to harm, and the share of a round its armour lets in.
     pub(crate) hostile: bool,
     pub(crate) plate: f64,
@@ -170,6 +183,7 @@ impl Vehicle {
             running: true,
             turret: Turret { yaw, ..Turret::default() },
             motion: drive::Motion::default(),
+            roam: None,
             hostile: false,
             plate: 1.,
             struck: None,
@@ -197,6 +211,10 @@ impl Vehicle {
 
     /// Where the gun tilts, and the way it points.
     pub(crate) fn gun(&self) -> ([f64; 3], [f64; 3]) {
+        if self.roam.is_some() {
+            let (joint, [_, _, back]) = self.trunnion();
+            return (joint, back.map(|part| -part));
+        }
         let mount = self.frame.mount();
         let ring = self.point(mount.ring);
         let (sin, cos) = (libm::sin(self.turret.yaw), libm::cos(self.turret.yaw));
@@ -208,7 +226,8 @@ impl Vehicle {
 
     pub(crate) fn muzzle(&self) -> [f64; 3] {
         let (joint, way) = self.gun();
-        core::array::from_fn(|i| joint[i] + way[i] * self.frame.mount().barrel)
+        let barrel = self.arms().map_or(self.frame.mount().barrel, |arms| arms.gun().barrel);
+        core::array::from_fn(|i| joint[i] + way[i] * barrel)
     }
 
     /// Turns the turret and tilts the gun toward a point of the world for a moment. Returns how far off it still is.
@@ -229,6 +248,9 @@ impl Vehicle {
 
     /// The gun cools and readies its next round.
     pub(crate) fn cycle(&mut self, dt: f64) {
+        if let Some(arms) = self.arms() {
+            return self.turret.cools(arms.gun(), dt);
+        }
         let mount = self.frame.mount();
         self.turret.wait = max(0., self.turret.wait - dt);
         self.turret.heat = max(0., self.turret.heat - mount.cool * dt);
@@ -239,6 +261,9 @@ impl Vehicle {
 
     /// Fires a round if the gun is ready: true when one left the barrel.
     pub(crate) fn fire(&mut self, now: f64) -> bool {
+        if let Some(arms) = self.arms() {
+            return self.turret.fires(arms.gun(), now);
+        }
         let mount = self.frame.mount();
         let gun = &mut self.turret;
         if gun.locked || gun.wait > 0. {
@@ -286,28 +311,7 @@ impl Vehicle {
 
     /// The shortest way out of another hull it has run into, metres along x and z.
     pub(crate) fn way_out(&self, other: &Vehicle) -> Option<[f64; 2]> {
-        let axes = |car: &Vehicle| {
-            let (sin, cos) = (libm::sin(car.yaw), libm::cos(car.yaw));
-            [[cos, sin], [sin, -cos]]
-        };
-        let reach = |car: &Vehicle, along: [f64; 2]| {
-            let ([wide, _, long], [across, ahead]) = (car.frame.size(), axes(car));
-            let dot = |axis: [f64; 2]| (axis[0] * along[0] + axis[1] * along[1]).abs();
-            wide * dot(across) + long * dot(ahead)
-        };
-        let mut least = (f64::INFINITY, [0.; 2]);
-        for along in axes(self).into_iter().chain(axes(other)) {
-            let apart = (self.x - other.x) * along[0] + (self.z - other.z) * along[1];
-            let deep = reach(self, along) + reach(other, along) - apart.abs();
-            if deep <= 0. {
-                return None;
-            }
-            if deep < least.0 {
-                let way = if apart < 0. { -deep } else { deep };
-                least = (deep, [along[0] * way, along[1] * way]);
-            }
-        }
-        Some(least.1)
+        self.plan().way_out(&other.plan()).map(|(way, deep)| way.map(|part| part * deep))
     }
 
     /// Whether a body of `radius` at a place on the ground is inside the hull's footprint.
@@ -333,7 +337,8 @@ impl Vehicle {
         hypot(&[max(0., across.abs() - half), max(0., ahead.abs() - long)])
     }
 
-    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+    /// `crew` is a bit for each of its seats that somebody has, where it was called down.
+    pub(crate) fn write(&self, crew: u32, out: &mut Writer<'_>) {
         out.open("", "{");
         out.whole("id", self.id);
         out.text("frame", self.frame.name());
@@ -355,6 +360,9 @@ impl Vehicle {
         out.number("wait", self.turret.wait);
         maybe(out, "fired", self.turret.fired);
         out.close("}");
+        if let Some(roam) = &self.roam {
+            roam.write(self.frame, crew, out);
+        }
         maybe(out, "struck", self.struck);
         maybe(out, "wrecked", self.wrecked);
         out.close("}");
@@ -392,8 +400,10 @@ impl Run {
             return;
         }
         out.open("vehicles", "[");
+        let gunners = self.gunners();
         for car in &self.vehicles {
-            car.write(out);
+            let seats = gunners.iter().filter(|(_, gunner)| gunner.car == car.id);
+            car.write(seats.fold(0, |crew, (_, gunner)| crew | 1 << gunner.chair as u32), out);
         }
         out.close("]");
     }

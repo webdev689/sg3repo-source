@@ -156,8 +156,18 @@ pub fn ticks(seconds: f64) -> usize {
     count as usize
 }
 
-pub const IDLE: Held =
-    Held { x: 0.0, z: 0.0, turn: 0.0, tilt: 0.0, sprint: false, aim: false, fire: false, interact: false };
+pub const IDLE: Held = Held {
+    x: 0.0,
+    z: 0.0,
+    turn: 0.0,
+    tilt: 0.0,
+    sprint: false,
+    aim: false,
+    fire: false,
+    interact: false,
+    brake: false,
+    mend: false,
+};
 
 pub const FIRE: Held = Held { fire: true, ..IDLE };
 

@@ -102,6 +102,8 @@ fn piloted(run: &Run, tick: u32) -> mission::Input {
         aim: tick % 120 < 60,
         fire: tick % 90 < 20,
         interact: tick % 420 < 180,
+        brake: false,
+        mend: false,
     };
     let look = tick.is_multiple_of(3).then(|| (at * 0.7, f64::from(tick % 40) / 100.0 - 0.2));
     mission::Input { held, look, acts }

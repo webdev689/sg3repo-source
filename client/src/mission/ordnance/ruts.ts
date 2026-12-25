@@ -1,0 +1,357 @@
+// What a called vehicle leaves where it drives: the marks of its tyres or its belts, the dust and gravel they throw,
+// and the smoke and short circuits of a side its driver has bent. As much of it is there however fast frames come.
+import type { VehicleState } from '../../rules/vehicles.ts';
+import { gauge, SCALE } from '../field/meerkatGauge.ts';
+import { bank, compose, move, tilt, turn } from '../field/pantherRig.ts';
+import type { Floor } from './debris.ts';
+import {
+  abs,
+  add,
+  along,
+  type Brush,
+  clamp,
+  cos,
+  exp,
+  floor,
+  hypot,
+  max,
+  min,
+  PI,
+  rng,
+  sin,
+  STYLE,
+  TONE,
+} from './kit.ts';
+import type { V } from './kit.ts';
+
+/** A mark, as long as its half is twice, and how far its wheel had run at its middle. */
+interface Mark {
+  at: V;
+  side: V;
+  half: V;
+  born: number;
+  run: number;
+  /** Half its length along the wheel's way; below nothing on hard ground. */
+  long: number;
+  alpha: number;
+  belt: boolean;
+}
+interface Plume {
+  at: V;
+  way: V;
+  tint: V;
+  born: number;
+  life: number;
+  radius: number;
+  alpha: number;
+  seed: number;
+  /** Thrown back by the wheel, and not raised beside it. */
+  roost: boolean;
+}
+type Fume = Omit<Plume, 'roost'>;
+interface Arc {
+  at: V;
+  way: V;
+  born: number;
+  seed: number;
+  weld: boolean;
+}
+interface Grain {
+  at: V;
+  way: V;
+  born: number;
+  size: number;
+  yaw: number;
+  tint: V;
+}
+type Print = readonly [x: number, y: number, z: number, run: number];
+interface Trail {
+  prints: (Print | null)[];
+  last: number;
+  /** When each side may next smoke, and next spark. */
+  vents: number[];
+  arcs: number[];
+}
+
+/** How long a mark stays and how many there are, metres past which none is drawn, and how far apart they are laid. */
+const [STAYS, MOST, SEEN, STEP] = [16, 360, 46, 0.31];
+/** How far from the middle its end wheels run, across and ahead, and half the width of the mark each leaves. */
+const GAUGE = {
+  panther: { out: 1.12, ends: 1.7, wide: 0.221, belt: false },
+  meerkat: { out: gauge.track * SCALE, ends: gauge.stations[0] * SCALE, wide: 0.17 * SCALE, belt: true },
+} as const;
+/** How bent a side is before it smokes, and where it does: beside the hull, over the nose or over the tail. */
+const BENT = 0.62;
+const SMOKES = { panther: [1.06, 1.1, 1, 2.1], meerkat: [1.02 * SCALE, 1.1 * SCALE, SCALE, 1.4 * SCALE] } as const;
+/** Ground rougher than this gives under a wheel. */
+const LOOSE = 0.3;
+
+const { dirt, sand, ochre, rock, ash, smoke, vapor, white } = TONE;
+const RUBBER: V = [0.055, 0.048, 0.054];
+const SOIL: V = [0.165, 0.089, 0.063];
+const BLACK: V = [0.084, 0.082, 0.089];
+const ICE: V = [0.45, 0.78, 1];
+
+export class Ruts {
+  private readonly trails = new Map<number, Trail>();
+  private marks: Mark[] = [];
+  private plumes: Plume[] = [];
+  private fumes: Fume[] = [];
+  private grains: Grain[] = [];
+  private arcs: Arc[] = [];
+  private readonly rand = rng(81173);
+  private readonly brush: Brush;
+  private readonly floor: Floor;
+
+  constructor(brush: Brush, ground: Floor) {
+    this.brush = brush;
+    this.floor = ground;
+  }
+  reset(): void {
+    this.trails.clear();
+    [this.marks, this.plumes, this.fumes, this.grains, this.arcs] = [[], [], [], [], []];
+  }
+
+  /** The beads a repair throws. */
+  weld(at: V, born: number): void {
+    this.arcs.push({ at, way: [0, 0, 0], born, seed: floor(this.rand() * 46982), weld: true });
+  }
+
+  /** Lays what each vehicle left in the `dt` seconds up to `now`. */
+  drive(cars: readonly VehicleState[], now: number, dt: number): void {
+    for (const car of cars) {
+      const { roam } = car;
+      if (!roam || car.wrecked !== null || dt <= 0) continue;
+      let trail = this.trails.get(car.id);
+      if (!trail || now - trail.last > 0.21 || now < trail.last)
+        this.trails.set(car.id, (trail = { prints: [], last: now, vents: [0, 0, 0, 0], arcs: [0, 0, 0, 0] }));
+      trail.last = now;
+      this.faults(car, trail, now);
+      const still = hypot(car.speed, car.slip) < 0.24 && abs(car.yawRate) < 0.12;
+      if (roam.tumbles || roam.tipped || !roam.contact || still) trail.prints = [];
+      else this.roll(car, trail, now, dt);
+    }
+    if (this.marks.length > MOST) this.marks.splice(0, this.marks.length - MOST);
+    if (this.plumes.length > 128) this.plumes.splice(0, this.plumes.length - 128);
+    if (this.fumes.length > 48) this.fumes.splice(0, this.fumes.length - 48);
+    if (this.grains.length > 200) this.grains.splice(0, this.grains.length - 200);
+  }
+
+  private roll(car: VehicleState, { prints }: Trail, now: number, dt: number): void {
+    const { speed, slip, yaw, roam } = car;
+    const { out, ends, wide, belt } = GAUGE[car.frame];
+    const { rand } = this;
+    const pace = hypot(speed, slip);
+    const load = clamp((pace - 0.45) / 15);
+    const skid = clamp(max(car.skid, (abs(slip) - 1.12) * 0.29, car.braking * 0.76) * clamp(pace * 0.32));
+    const turning = belt ? clamp(abs(car.yawRate) * 0.5) : 0;
+    const body = compose(turn(yaw), compose(tilt(car.pitch), bank(car.roll)));
+    const [sy, cy, dir] = [sin(yaw), cos(yaw), speed < 0 ? -1 : 1];
+    const loose = roam!.rough > LOOSE;
+    for (let i = 0; i < 4; i++) {
+      // The wheel that leaves the ground last prints it, and the one before it only scuffs it.
+      const [side, front] = [i % 2 ? 1 : -1, i < 2];
+      const trailing = front !== dir > 0;
+      if (!trailing && skid < 0.22 && turning < 0.2) {
+        prints[i] = null;
+        continue;
+      }
+      const spring = roam!.springs[front || !belt ? i : i + 6] ?? 0;
+      const [x, base, z] = move(body, [side * out, spring, front ? -ends : ends], [car.x, car.y, car.z]);
+      const prev = prints[i];
+      const [dx, dz] = prev ? [x - prev[0], z - prev[2]] : [0, 0];
+      const dist = hypot(dx, dz);
+      if (prev && dist < STEP) continue;
+      const y = this.floor(x, z);
+      if (abs(y - base) > STEP) {
+        prints[i] = null;
+        continue;
+      }
+      const run = (prev?.[3] ?? 0) + dist;
+      prints[i] = [x, y, z, run];
+      if (!prev || dist > min(2.7, pace * dt * 1.48 + 0.62) || abs(y - prev[1]) > 0.12 + dist * 0.57) continue;
+      const alpha =
+        (loose ? (belt ? 0.46 : 0.3) + 0.19 * skid : (belt ? 0.1 : 0) + 0.44 * skid) * (trailing ? 1 : 0.56);
+      if (alpha > 0.048) {
+        const [ax, az] = [(-dz * wide) / dist, (dx * wide) / dist];
+        const rise = this.floor(x + ax, z + az) - y;
+        if (abs(rise) < 0.161)
+          this.marks.push({
+            at: [x - dx * 0.5, (y + prev[1]) * 0.5 + 0.016, z - dz * 0.5],
+            side: [ax, rise, az],
+            half: [dx * 0.5, (y - prev[1]) * 0.5, dz * 0.5],
+            born: now,
+            run: run - dist * 0.5,
+            long: dist * (loose ? 0.5 : -0.5),
+            alpha,
+            belt,
+          });
+      }
+      const force = clamp(0.045 * load + load * (loose ? max(0.6, roam!.rough) : 0) * 0.98 + skid * 0.64);
+      if (force < 0.031) continue;
+      const smokes = !loose && skid > 0.18;
+      const puffs = floor(rand() + dist * (0.49 + force * 1.44) * (trailing ? 1 : 0.49));
+      for (let j = 0; j < puffs; j++) {
+        const back = rand();
+        const roost = loose && rand() < 0.48;
+        const aside = side * (0.55 + rand() * 1.27) - 0.19 * slip;
+        const drag = roost ? -speed * (0.071 + 0.104 * rand()) : dir * (0.26 + rand() * 0.94) * load;
+        const lift = (roost ? 0.25 : 0.47) + 0.65 * rand() + 0.33 * skid;
+        const tint = smokes
+          ? rand() < 0.78
+            ? vapor
+            : smoke
+          : roost
+            ? rand() > 0.27
+              ? dirt
+              : rock
+            : rand() < 0.53
+              ? sand
+              : ochre;
+        this.plumes.push({
+          at: [x - dx * back + 0.09 * side * cy, y + 0.11 + (prev[1] - y) * back, z - dz * back + 0.09 * side * sy],
+          way: [cy * aside + sy * drag, lift, sy * aside - cy * drag],
+          tint,
+          born: now,
+          roost,
+          life: roost ? 0.36 + rand() * 0.31 : 0.57 + rand() * 0.4 + force * (loose ? 1.23 : 0.41),
+          radius: (roost ? 0.21 + 0.23 * rand() : 0.29 + 0.26 * rand() + 0.24 * force) * (belt ? 1.4 : 1),
+          alpha: (0.29 + 0.22 * rand()) * force * (roost ? 1.34 : 1),
+          seed: rand() * 39,
+        });
+      }
+      const count = loose ? floor(rand() + force * dist * 1.45) : 0;
+      for (let j = 0; j < count; j++) {
+        const [aside, back] = [side * (0.42 + rand() * 1.87) - slip * 0.21, speed * (0.071 + 0.16 * rand())];
+        this.grains.push({
+          at: [x + side * cy * 0.12, y + 0.095, z + side * sy * 0.12],
+          way: [cy * aside - sy * back, 0.71 + force * (0.79 + rand() * 1.62), sy * aside + cy * back],
+          born: now,
+          size: 0.026 + rand() * 0.041,
+          yaw: rand() * PI,
+          tint: rand() < 0.51 ? rock : rand() < 0.7 ? ochre : ash,
+        });
+      }
+    }
+  }
+
+  /** The two worst bent sides smoke and spark. */
+  private faults(car: VehicleState, { vents, arcs }: Trail, now: number): void {
+    const { sides } = car.roam!;
+    const { rand } = this;
+    const [wide, high, amid, long] = SMOKES[car.frame];
+    const body = compose(turn(car.yaw), compose(tilt(car.pitch), bank(car.roll)));
+    const bent = [0, 1, 2, 3].filter((i) => sides[i]! > BENT).sort((a, b) => sides[b]! - sides[a]!);
+    for (const i of bent.slice(0, 2)) {
+      const flank = i % 2 === 1;
+      const side = flank ? (i === 1 ? 1 : -1) : sides[3] > sides[1] || (sides[3] === sides[1] && i === 2) ? -1 : 1;
+      const much = clamp((sides[i]! - BENT) / (1 - BENT));
+      const from = (out: number, up: number, ahead: number) =>
+        move(
+          body,
+          [side * wide * out, high * up, flank ? amid * -side : i === 0 ? -long * ahead : long * ahead],
+          [car.x, car.y, car.z],
+        );
+      const [right] = body;
+      if (now >= vents[i]!) {
+        vents[i] = now + 0.066 + (1 - much) * 0.119 + rand() * 0.041;
+        const drift = side * (0.27 + rand() * 0.39);
+        const back = -car.speed * 0.116;
+        this.fumes.push({
+          at: from(flank ? 1 : 0.6, 1, 0.8),
+          way: [
+            drift * right[0] - back * sin(car.yaw),
+            0.96 + rand() * 0.53 + much * 0.56,
+            drift * right[2] + back * cos(car.yaw),
+          ],
+          born: now,
+          life: 0.84 + 0.46 * rand() + much * 0.68,
+          tint: rand() > 0.25 ? BLACK : smoke,
+          alpha: 0.21 + 0.328 * much,
+          radius: 0.142 + rand() * 0.068 + much * 0.071,
+          seed: rand() * 36,
+        });
+      }
+      if (now >= arcs[i]!) {
+        arcs[i] = now + 0.84 + rand() * 1.46 + (1 - much) * 1.06;
+        const way: V = [
+          right[0] * side * 0.63 + car.speed * sin(car.yaw),
+          0,
+          right[2] * side * 0.63 - car.speed * cos(car.yaw),
+        ];
+        const at = from(flank ? 1.04 : 0.7, 0.86, 1);
+        this.arcs.push({ at, way, born: now, seed: floor(rand() * 46982), weld: false });
+      }
+    }
+  }
+
+  draw(time: number): void {
+    const { brush } = this;
+    this.marks = this.marks.filter((mark) => {
+      const age = time - mark.born;
+      if (age > STAYS || age < 0) return false;
+      const { at, side, half } = mark;
+      // A crater takes the marks over it.
+      if (abs(this.floor(at[0], at[2]) - at[1]) > 0.13 + abs(half[1])) return false;
+      const far = brush.depth(at);
+      if (far < 0.01 || far > SEEN) return true;
+      const style = mark.belt ? STYLE.belt : STYLE.tyre;
+      const fades = mark.alpha * clamp((STAYS - age) / 5);
+      brush.quad(at, side, half, mark.long > 0 ? SOIL : RUBBER, fades, style, mark.run, mark.long);
+      return true;
+    });
+    this.plumes = this.plumes.filter((one) => time - one.born < one.life);
+    for (const { at, way, born, life, roost, radius, alpha, tint, seed } of this.plumes) {
+      const [age, u] = [time - born, (time - born) / life];
+      if (age < 0) continue;
+      const grow = 1 - exp(-3.45 * u);
+      const q = add(along(at, way, grow * 0.71), [0.53 * age, (roost ? 0.08 : 0.19) * age, 0]);
+      const size = radius * (0.53 + 1.62 * grow);
+      brush.haze(q, size * 1.14, size * (roost ? 0.58 : 0.74), tint, alpha * (1 - u) ** 1.36, seed + 0.42 * age);
+    }
+    this.grains = this.grains.filter(({ born }) => time - born < 1.18);
+    for (const { at, way, born, size, yaw, tint } of this.grains) {
+      const age = time - born;
+      const [x, y, z] = along(at, way, age);
+      const drop = max(this.floor(x, z) + size, y - 4.9 * age * age);
+      const [c, s] = [cos(yaw + age * 9) * size, sin(yaw + age * 9) * size];
+      brush.shard([x, drop, z], [c, 0, s], [-s, size * 0.6, c], tint, 3, size * 0.66);
+    }
+    this.fumes = this.fumes.filter(({ born, life }) => time - born < life);
+    for (const { at, way, born, life, radius, alpha, tint, seed } of this.fumes) {
+      const [age, u] = [time - born, (time - born) / life];
+      if (age < 0) continue;
+      const grow = 1 - exp(-u * 3.78);
+      const drift: V = [age * (0.41 + 0.092 * sin(seed + age * 4.9)), 0, 0.078 * age];
+      const wide = radius * (0.37 + 1.49 * grow + 0.57 * u);
+      const q = add(along(at, way, 0.38 * grow + 0.47 * age), drift);
+      brush.haze(q, wide, wide * 1.16, tint, alpha * (1 - u) ** 1.21, seed + 0.59 * age);
+    }
+    this.arcs = this.arcs.filter(({ born, weld }) => time - born < (weld ? 0.58 : 0.25));
+    for (const arc of this.arcs) this.sparks(arc, time - arc.born);
+  }
+
+  private sparks({ at, way, seed, weld }: Arc, t: number): void {
+    if (t < 0) return;
+    const { brush } = this;
+    const rand = rng(seed);
+    const bright = weld ? 1 : 0.8;
+    for (let j = 0; j < (weld ? 26 : 7); j++) {
+      const delay = (weld ? 0.272 : 0.064) * rand();
+      const life = (weld ? 0.165 : 0.086) * (0.63 + rand());
+      const a = j * 2.39996 + rand() * 0.72;
+      const gain = (weld ? 3.53 : 2.2) * (0.35 + rand());
+      const out = add(way, [cos(a) * gain, (rand() - 0.22) * (weld ? 4.4 : 2.5), sin(a) * gain]);
+      const age = t - delay;
+      if (age < 0 || age >= life) continue;
+      const path = (s: number) => add(along(at, out, s), [0, -8.9 * s * s, 0]);
+      const fades = bright * clamp(1.7 - (age / life) * 1.7);
+      brush.streak(path(max(0, age - 0.042)), path(age + 0.013), weld ? 0.013 : 0.007, fades, STYLE.arc);
+    }
+    const beat = weld && t < 0.31 ? t % 0.087 : t;
+    if (beat >= 0.08) return;
+    const lit = bright * (1 - beat / 0.08) ** 2;
+    brush.glow(at, weld ? 0.317 : 0.239, ICE, lit * 0.59);
+    brush.glow(at, weld ? 0.094 : 0.072, white, lit);
+  }
+}

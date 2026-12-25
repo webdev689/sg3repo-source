@@ -21,9 +21,9 @@ lobs shells:
 - It comes in three types, each its own: the autocannon, the cannon and the launcher.
 - It drives on the Panther's physics and keeps the game's art style.
 
-The Cannon is in the game as an enemy of the intro ([[The Intro's Finale]]); no player calls one or drives one yet. The
-trial is a private page on claude.ai, with its source beside it, and what is still to say is in
-[[What the Meerkat Still Needs Settled]].
+All three are in the game, called down and driven ([[Called Vehicles]]), and the Cannon is an enemy in the intro
+([[The Intro's Finale]]). The trial is a private page on claude.ai, with its source beside it, and what is still to say
+is in [[What the Vehicles Still Need Settled]].
 
 ## Claude's calls
 

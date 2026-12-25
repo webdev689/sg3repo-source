@@ -11,6 +11,7 @@ pub(crate) mod flamer;
 pub(crate) mod guns;
 pub(crate) mod heavy;
 pub(crate) mod lobber;
+pub(crate) mod motors;
 pub(crate) mod sight;
 pub(crate) mod sky;
 
@@ -21,6 +22,7 @@ use crate::refit::ORDNANCE;
 use crate::run::Run;
 use crate::support::{BOOST, GATLING};
 use crate::vehicle::Vehicle;
+use crate::vehicle::arms::Round;
 use alloc::vec::Vec;
 pub use heavy::Landed;
 
@@ -34,6 +36,10 @@ pub const RAILCANNON: u32 = 10;
 pub const FLAMETHROWER: u32 = 11;
 pub const LOBBER: u32 = 12;
 pub const PACK: u32 = 13;
+pub const PANTHER: u32 = 14;
+pub const MEERKAT_AUTOCANNON: u32 = 15;
+pub const MEERKAT_CANNON: u32 = 16;
+pub const MEERKAT_LAUNCHER: u32 = 17;
 pub const PIECES: usize = ORDNANCE.len();
 /// What a commander brings before they choose: what the vessel is issued.
 pub const ISSUED: [u32; 4] = [1, 2, 3, 4];
@@ -66,6 +72,7 @@ pub const fn limit(piece: u32) -> Limit {
         BEAM => Limit::Uses(3, 5. * MINUTE),
         BARRAGE | WALKING => Limit::Wait(4. * MINUTE),
         RAILCANNON => Limit::Wait(3. * MINUTE),
+        PANTHER..=MEERKAT_LAUNCHER => Limit::Uses(3, 7. * MINUTE),
         _ => Limit::Wait(8. * MINUTE),
     }
 }
@@ -155,7 +162,11 @@ pub struct Works {
     pub strikes: Vec<Strike>,
     pub(crate) fire: fire::Fire,
     pub(crate) lobs: Vec<lobber::Lob>,
-    /// Numbers the grenades.
+    /// The rounds of the called vehicles' guns.
+    pub(crate) rounds: Vec<Round>,
+    /// The vehicles on their way down.
+    pub(crate) falls: Vec<motors::Fall>,
+    /// Numbers the grenades and the rounds.
     pub(crate) serial: u32,
     /// The weapons and packs a link has set down, for whichever commander takes them.
     pub landed: Vec<Landed>,
@@ -278,7 +289,9 @@ impl Run {
                 self.works.strikes.push(strike);
             }
         }
+        self.advance_motors(dt);
         self.fly_lobs();
+        self.fly_rounds(dt);
         self.burn_ground(dt);
         for seat in 0..self.seats() {
             self.as_commander(seat, |run| run.bear(dt));
@@ -332,6 +345,8 @@ impl Run {
             out.close("}");
         }
         out.close("]");
+        self.write_rounds(out);
+        self.write_falls(out);
         self.works.fire.write(out, self.brunt.alight);
         self.write_heavy(out);
     }
