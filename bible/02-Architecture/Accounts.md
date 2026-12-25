@@ -127,7 +127,8 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   ([[The Crew Between Missions]]). The page says only what it wants (`shared/crew/crewOrder.ts`); the same desks as on
   a page that plays alone do it, at the accounts' clock and prices. Recruiting and buying are done only while a copy of
   [[The Shared City]] says the player is in it; equipping and training are done from the vessel. Of two orders at once
-  one is done, and the other is refused as the board changed. A crew is at most 256 KB, and goes with its commander.
+  one is done, and the other is refused as the board changed. A crew is at most 1,000,000 characters, and goes with its
+  commander.
 - **Earnings.** All that missions ever paid each commander, and the last three missions, are a row of their own
   (`earnings.ts`, `earnings`), which only the room that ran the mission adds to (`ForRooms.pay`), once for each. The
   save and the crew take what they have yet to have as they are read ([[The Economy]]).

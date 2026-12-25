@@ -174,6 +174,34 @@ test('what became of those a mission took is settled once, and a drill is learne
   assert.equal((await crew({ desk: 'quarters', order: { ...order.order, drills: ['Rest'] } })).status, 400);
 });
 
+test('a crew that remembers a thousand fallen still settles its missions and hires', async () => {
+  const { crew, deps, id: account, clock, hiring } = await world();
+  const kept = JSON.parse((await crew()).body['crew'] as string) as Roster;
+  const [lead] = kept.soldiers;
+  const { id, call, name, faction, seed, rank } = lead!;
+  const how = { status: 'carried', cause: 'a rifle' } as const;
+  const mission = Array.from({ length: 500 }, (_none, each) => `m${each}`).find(
+    (each) => diagnose(sent(lead!, how), [], each).outcome === 'dead',
+  )!;
+  kept.memorial = Array.from({ length: 1000 }, (_none, each) => ({
+    ...{ id: `f${each}`, call: `${call} ${each}`, name, faction, seed, rank, missions: 12, kills: 140, rescues: 3 },
+    ...{ at: clock.now, mission: `00000000-0000-4000-8000-00000000${1000 + each}`, place: 'Cold Harbor, Tern' },
+    ...{ cause: 'a rifle', survivors: [id, id, id], authors: [id], messages: [`${call} · We will hold your place.`] },
+  }));
+  const file = JSON.stringify(kept);
+  assert.ok(file.length > 300_000, `${file.length} characters`);
+  await deps.database.prepare('UPDATE crews SET body = ?1 WHERE account_id = ?2').bind(file, account).run();
+  const flown = sortie(mission, [sent(lead!, how)], { at: clock.now });
+  const paid = { alias: 'Mariner', credits: 100, alloy: 0, shards: 0, sortie: flown };
+  await pay(deps.database, account, savedGame(0), JSON.stringify(paid));
+  const { crew: settled, refused } = (await crew()).body;
+  assert.equal(refused, null);
+  const { memorial, reports, credits } = JSON.parse(settled as string) as Roster;
+  assert.deepEqual([memorial.length, memorial[0]!.id, reports[0]!.id], [1001, id, mission]);
+  const hired = (await crew(hiring(settled))).body;
+  assert.deepEqual([hired['refused'], wallet(hired['crew'])], [null, credits - economy.hire]);
+});
+
 test("a crew goes with its commander, whose slot's next one starts with none of it", async () => {
   const { ask, token, crew, save, rows, hiring } = await world();
   await save(file, 1);
