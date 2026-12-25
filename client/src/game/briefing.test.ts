@@ -67,7 +67,13 @@ const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<
   ...{ paid: 0, ...more },
 });
 
-function pad(room: Room | null = null) {
+/** The bank of a commander whose missions paid `credits`. */
+const paid = (credits: number) => {
+  const none = { credits: 0, alloy: 0, plate: [], medkit: [] };
+  return { bank: { ...none, credits }, field: none };
+};
+
+function pad(room: Room | null = null, credits = 6960) {
   const company = { gathered: !!room };
   const said: (BriefingSaid | null)[] = [],
     gone: [Place, MissionGround, MissionFile][] = [],
@@ -76,7 +82,10 @@ function pad(room: Room | null = null) {
       pad: null as Pad | null,
       menus: (each: MenuSaid) => void (each.kind === 'briefing' && said.push(each.said)),
     };
-  const { shell } = shellAt('orbit', { profile: fileOf({ cleared: true, save: 'orbit' }), p: runAt('orbit').p });
+  const { shell } = shellAt('orbit', {
+    profile: fileOf({ cleared: true, save: 'orbit', haul: paid(credits) }),
+    p: runAt('orbit').p,
+  });
   const briefing = new Briefing(
     page,
     KIT.guns,
@@ -250,6 +259,27 @@ test('one who does not choose the landing marks where they would, for as long as
   ask();
   ask({ action: 'mark', x: 0, z: 0 });
   assert.equal(room.told.at(-1)!.mark, null, 'whoever leads lands them there');
+});
+
+test('a commander picks no harder than their level opens, nor goes on with a harder one they come to lead', async () => {
+  const alone = pad(null, 1259);
+  alone.briefing.open(alone.shell, site);
+  const [first] = alone.said;
+  assert.ok(first && 'open' in first);
+  assert.equal(first.open.commanderLevel, 9);
+  alone.ask({ action: 'mission', mission: 'open', level: 4 });
+  assert.equal((await alone.map()).map.level, 1);
+
+  const room = new Room(),
+    { shell, briefing, ask, map } = pad(room, 1260);
+  briefing.open(shell, site);
+  const hard = { ...planned, level: 4 };
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: hard });
+  ask();
+  assert.equal((await map()).map.level, 4, 'they go along on any their leader opens');
+  room.rally = rallyOf(2, [mate(2), mate(1)], { planned: hard });
+  ask();
+  assert.equal(room.told.at(-1)!.flight!.level, 2);
 });
 
 test('a guest whose Company ends is not left with the landing its leader set', () => {

@@ -169,7 +169,8 @@ function openBriefing(
     if (aloud && map && drop) get('#brHeard').textContent = readAloud(landingRead(map, drop));
   }
   function brief() {
-    fill(orders, ordersPanel(kind, level, ready ? map : undefined, leads(), marksOf(company)));
+    const own = leads() ? menu.commanderLevel : null;
+    fill(orders, ordersPanel(kind, level, ready ? map : undefined, own, marksOf(company)));
     for (const part of ['.brMap', '#brRead']) get(part).toggleAttribute('data-wait', !ready);
     get('#brWait').textContent = failed ? 'No map' : ready ? '' : world ? 'Surveying the land' : 'No landing yet';
     canvas.toggleAttribute('data-fixed', !lands());

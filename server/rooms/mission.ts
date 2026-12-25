@@ -5,6 +5,7 @@
 // (`missionPay.ts`). A player in no Company has the same pads to themselves.
 
 import { FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
+import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import type { Muster } from '../../shared/crew/muster.ts';
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
@@ -140,6 +141,12 @@ interface Flown {
   over: number;
 }
 
+/** The hardest difficulty a commander's own level opens, by what their file says their missions paid. */
+function hardestFor({ file }: Commander): number {
+  const haul = file['haul'] as { readonly bank?: { readonly credits?: unknown } } | null | undefined;
+  return hardestAt(careerOf(Number(haul?.bank?.credits ?? 0)).level);
+}
+
 const EMPTY: Uint8Array = new Uint8Array();
 /** One who has just joined and has yet to say where they are is not at the pads. */
 const NOTHING: Say = { at: 'vessel', ready: false, squad: [], flight: null, mark: null, down: null };
@@ -221,10 +228,12 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       return news();
     }
     // Everyone is shown the name of the place, so it is one of the map's.
-    if (!asked || !isPlace(asked.at)) return;
-    const same = !!planned && (['at', 'kind', 'level'] as const).every((key) => planned![key] === asked[key]);
+    if (!first || !asked || !isPlace(asked.at)) return;
+    // No harder than their own level opens, whatever their page asks.
+    const level = Math.min(asked.level, hardestFor(first));
+    const same = !!planned && planned.at === asked.at && planned.kind === asked.kind && planned.level === level;
     // A mission chosen before midnight is the one they fly.
-    const next = { ...asked, day: same ? planned!.day : today(), won: first!.wins };
+    const next = { ...asked, level, day: same ? planned!.day : today(), won: first.wins };
     if (JSON.stringify(next) === JSON.stringify(planned)) return;
     [planned, refused] = [next, false];
     calm();

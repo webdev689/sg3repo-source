@@ -20,7 +20,7 @@ const menu: BriefingMenu = {
     steady: false,
     touch: false,
   },
-  ...{ commander: 'Mariner', localCrew: true, shared: false },
+  ...{ commander: 'Mariner', commanderLevel: 1, localCrew: true, shared: false },
   soldier: { name: 'Bram <Li>', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
 };
