@@ -53,9 +53,10 @@ fn actorVisibility(p:vec3f,eye:vec3f,light:vec3f,depth:texture_depth_2d,compare:
  let edge=max(max(abs(q.x),abs(q.y)),abs(q.z*2.-1.));
  if(edge>=1.){return 1.;}
  let uv=q.xy*vec2f(.5,-.5)+.5;
- // Offsets in the light plane keep the soft edge fixed on the receiver.
- let a=vec2f(.52,.24)*actorTexel;
- let b=vec2f(-a.y,a.x);
+ // Offsets in the light plane keep the soft edge fixed on the receiver. Each is a
+ // const: as a let, Firefox refuses it once a pipeline's constants are filled in.
+ const a=vec2f(.52,.24)*actorTexel;
+ const b=vec2f(-a.y,a.x);
  let z=q.z-.00012;
  let lit=textureSampleCompareLevel(depth,compare,uv+a,z)
         +textureSampleCompareLevel(depth,compare,uv-a,z)
