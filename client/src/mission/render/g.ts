@@ -139,6 +139,8 @@ export interface G {
     /** What a strike did to this body. */
     went?: Went,
   ): void;
+  /** Whether anything is cast. On a mission only what stands still is: a body there has the contact shadow alone. */
+  readonly casts?: boolean;
   /** With a UV crop the rig supplies its light-facing view. A full cell
    * uses the visible pose, anchored to its camera-facing feet.
    * A fall also contains red spray and stains that cannot block light. */

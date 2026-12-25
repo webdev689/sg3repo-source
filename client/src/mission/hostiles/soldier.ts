@@ -137,9 +137,12 @@ function body(
   const [x, y, z] = pos;
   const painted = (cell: number) =>
     cels.get(g, `${army}${cell}`, (pixels) => void sheets[army]!.cells!.copy(cell, pixels)).ink;
-  // Blood decals never become a second caster. The light sees the same exposure of the clean uniform from its own side.
-  const lit = painted(cellOf(look, pose, soldierDirection(lightYaw, heading)));
-  g.cast(lit, x, y - (height - pivot) * unit, z, width * unit, height * unit, [0, 0, 1, 1]);
+  if (g.casts) {
+    // Blood decals never become a second caster. The light sees the same exposure of the clean uniform from its own
+    // side.
+    const lit = painted(cellOf(look, pose, soldierDirection(lightYaw, heading)));
+    g.cast(lit, x, y - (height - pivot) * unit, z, width * unit, height * unit, [0, 0, 1, 1]);
+  }
   const cell = cellOf(look, pose, soldierDirection(g.cam.yaw, heading));
   const ink = painted(cell);
   g.contact(x, ground, z, foot, 0.3, 1, [ink, width / 2, pivot], rise);

@@ -387,7 +387,9 @@ export async function renderer(
       const size: Rgb = [w, sway && g.cam.atmosphere ? -h : h, 1];
       billboard(group(b.sprite, c), [x, y, z], size, g.cam, deck, went && strikes?.went(went));
     },
+    casts: !!caster,
     cast(c, x, y, z, w, h, uv) {
+      if (!caster) return;
       const [l, t, r, d] = uv && uv !== 'fall' ? uv : [0, 0, 1, 1];
       const mode = uv === 'fall' ? 2 : uv ? 0 : 1;
       const p: Point = [x, y, z];

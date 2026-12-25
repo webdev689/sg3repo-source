@@ -23,10 +23,11 @@ import { STRIKE } from './soldierIssue.ts';
 import { LOOKS } from './soldierLooks.ts';
 import { Spans } from './spans.ts';
 
+let cellsPainted = 0;
 globalThis.OffscreenCanvas = class {
   readonly getContext = () => ({
     createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }),
-    putImageData() {},
+    putImageData: () => void cellsPainted++,
   });
 } as unknown as typeof OffscreenCanvas;
 setFrame({ run: { craters: [] } as unknown as Run, screen: REF_SCREEN } as Frame);
@@ -312,6 +313,7 @@ test('the same rifle exposure casts from the light through a complete camera orb
   for (let i = 0; i < 8; i++) {
     const g = {
       cam: { x: 0, y: 2, z: -115, yaw: lightYaw + (i * Math.PI) / 4 },
+      casts: true,
       dirty() {},
       cast: (...args: unknown[]) => lit.push(args),
       contact: (...args: unknown[]) => boots.push(args),
@@ -330,4 +332,26 @@ test('the same rifle exposure casts from the light through a complete camera orb
     assert.deepEqual([x, y, z], [2, 0.018, -113]);
     assert.deepEqual(sole, [seen[i], 48, 72]);
   }
+});
+
+test('a soldier is painted from the side of the light only for a renderer that casts his shadow', () => {
+  const { e, gun } = guard();
+  const calls: string[] = [];
+  const draw = (id: number, casts?: boolean) => {
+    const pen = { cam: { x: 0, y: 2, z: 8, yaw: lightYaw + Math.PI, pitch: 0 }, casts };
+    const g = new Proxy(pen, {
+      get: (own, name: string): unknown => (name in own ? own[name as keyof typeof own] : () => void calls.push(name)),
+    }) as unknown as G;
+    cellsPainted = 0;
+    drawSoldier(g, { ...e, id, hurt: 0 }, gun, 5, 0, true, undefined, undefined, () => [52, 22]);
+    return [cellsPainted, calls.splice(0).filter((name) => name === 'cast').length];
+  };
+  // Each has a look of his own, so none of his cells has been painted yet.
+  assert.deepEqual(
+    [draw(7), draw(8, true)],
+    [
+      [1, 0],
+      [2, 1],
+    ],
+  );
 });
