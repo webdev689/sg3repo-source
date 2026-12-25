@@ -54,7 +54,7 @@ export class OperationsDesk {
   /** What was just asked of the game until it answers, and whether what it says now has it. Once `late` the player may
    *  ask again, and an answer is still said. */
   private asked: {
-    readonly said: string;
+    readonly said: (menu: OperationsMenu) => string;
     readonly at: number;
     readonly done: (menu: OperationsMenu) => boolean;
     readonly late?: true;
@@ -104,7 +104,7 @@ export class OperationsDesk {
     if (menu.settled && this.asked?.done(menu)) {
       const { said } = this.asked;
       this.asked = null;
-      this.say(said);
+      this.say(said(menu));
     }
   }
 
@@ -180,13 +180,18 @@ export class OperationsDesk {
     this.holding.clear();
     if (this.tab === MODULES) {
       const has = (menu: OperationsMenu) => levelsOf(menu.modules)[module]! >= level;
-      this.asked = { said: `${modules[module]!.name} ${LEVELS[level - 1]} is fitted.`, at: now, done: has };
+      this.asked = { said: () => `${modules[module]!.name} ${LEVELS[level - 1]} is fitted.`, at: now, done: has };
       this.menus.choose({ kind: 'module', module, level });
     } else {
       const piece = this.piece();
       const rank = (this.menu.ordnance[id] ?? piece.issued) + 1;
       const has = (menu: OperationsMenu) => (menu.ordnance[id] ?? piece.issued) >= rank;
-      this.asked = { said: `${piece.name} is now rank ${rank}.`, at: now, done: has };
+      const said = ({ brought }: OperationsMenu) => {
+        if (rank > 1) return `${piece.name} is now rank ${rank}.`;
+        const place = brought.indexOf(id) + 1;
+        return `${piece.name} is yours. ${place ? `You bring it in place ${place}.` : 'Pick a place to bring it in.'}`;
+      };
+      this.asked = { said, at: now, done: has };
       this.menus.choose({ kind: 'ordnance', id, rank });
     }
   }
@@ -196,7 +201,7 @@ export class OperationsDesk {
     const [place, { id, name }] = [Number(dataset['place']), this.piece()];
     if (this.waits || this.menu.brought[place] === id || rankOf(this.piece(), this.menu.ordnance) < 1) return;
     const has = (menu: OperationsMenu) => menu.brought[place] === id;
-    this.asked = { said: `${name} is brought in place ${place + 1}.`, at: performance.now(), done: has };
+    this.asked = { said: () => `${name} is brought in place ${place + 1}.`, at: performance.now(), done: has };
     this.menus.choose({ kind: 'bring', place, id });
   }
 
@@ -271,7 +276,7 @@ export class OperationsDesk {
     this.tried = { vessel: name, livery };
     if (!this.unsaved() || this.waits) return;
     const has = (menu: OperationsMenu) => menu.name === name && menu.livery === livery;
-    this.asked = { said: 'Your vessel is saved.', at: performance.now(), done: has };
+    this.asked = { said: () => 'Your vessel is saved.', at: performance.now(), done: has };
     this.menus.choose({ kind: 'commission', name, livery });
   }
 

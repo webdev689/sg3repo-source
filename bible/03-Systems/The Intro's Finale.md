@@ -35,7 +35,7 @@ script, its road and its films belong to the intro.
 
 | Step | What happens | Ends when |
 | --- | --- | --- |
-| Repair | The Repair Tool comes through the cut ring. The player mends the Panther, three recruits come down, and Dorset's rifles try the fence. With the engine running and the fence clear, the recruits board | The player takes the gun |
+| Repair | The Repair Tool comes through the cut ring. The player takes it out and mends the Panther, three recruits come down, and Dorset's rifles try the fence. With the engine running and the fence clear, the recruits board | The player takes the gun |
 | Depart | The film of the drive out, 13 s: up into the turret, out through the yard's fence, and on to the road | It ends, or is skipped |
 | Chase | The Panther runs for the second ring at 18.5 m/s. Dorset's Panthers come one, two, then three | The last is a wreck |
 | Tank | The engine's patch blows and the ride drops to 9.2 m/s. A Meerkat lands behind it, and calls two Panthers in at 66% | The Meerkat is a wreck |

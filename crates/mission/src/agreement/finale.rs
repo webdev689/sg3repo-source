@@ -18,7 +18,11 @@ impl Pilot {
             return if self.run.near(x, z) < 1. { Held::default() } else { self.drive(x, z, true) };
         }
         let close = |foe: &crate::parts::Enemy| foe.hp > 0. && foe.t >= 0. && self.run.near(foe.x, foe.z) < 26.;
+        let up = self.run.tool_up();
         if self.run.host.iter().any(close) {
+            if up {
+                self.command(Command::Tool);
+            }
             let held = self.hunt(step);
             if held != Held::default() {
                 return held;
@@ -29,8 +33,10 @@ impl Pilot {
         }
         if self.run.vehicles[0].running {
             self.command(Command::Use);
+        } else if !up {
+            self.command(Command::Tool);
         }
-        Held { interact: true, ..Held::default() }
+        Held { fire: up, ..Held::default() }
     }
 
     /// Lead the nearest chaser with the crosshair, low, and let the gun cool before it locks. On a tank, wait for

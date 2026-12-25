@@ -1,18 +1,21 @@
 // What the Repair Tool reaches, as the rules measure it (`repairs.rs`), and the road out of the relay's yard: the
 // tool, the disabled Panther and the crew who climb aboard it.
+import type { FieldUtility } from './arms/fieldUtility.ts';
 import { SCALE } from './field/meerkatGauge.ts';
 import type { MotorState, VehicleState } from '../rules/vehicles.ts';
 
 /** Half a hull's width and length, and how near it the tool works, metres. */
 const half = { panther: [1.3, 2.52], meerkat: [1.1 * SCALE, 1.75 * SCALE] } as const;
 const REACH = 2.1;
+/** How near a damaged machine the tool's key is shown, metres. */
+const OFFERS = 45;
 
 /** Where the Repair Tool lands, on the far side of the ring (`TOOL` in `finale.rs`). */
 export const landing = { x: 0, z: -102.7 } as const;
 
 type Place = { readonly x: number; readonly z: number };
-type Yard = MotorState & {
-  readonly p: Place;
+export type Bench = MotorState & { readonly p: Place; readonly utility?: FieldUtility };
+type Yard = Bench & {
   readonly wave: number;
   readonly action?: string;
   readonly thrown?: unknown;
@@ -27,13 +30,51 @@ export function hullGap(car: VehicleState, { x, z }: Place) {
   return Math.hypot(Math.max(0, Math.abs(dx * c + dz * s) - wide), Math.max(0, Math.abs(dz * c - dx * s) - long));
 }
 
-/** The damaged machine that a hold of Interact mends from where the player stands. */
-export function mendable({ tool, vehicles, p }: Yard): VehicleState | undefined {
-  return tool && vehicles?.find((car) => car.wrecked === null && car.hp < car.full && hullGap(car, p) < REACH);
+const damaged = (car: VehicleState) => car.wrecked === null && !car.hostile && car.hp < car.full;
+
+/** The damaged machine that the tool mends from where the player stands. */
+export function mendable({ tool, vehicles, p }: Bench): VehicleState | undefined {
+  return tool && vehicles?.find((car) => damaged(car) && hullGap(car, p) < REACH);
+}
+
+/** Whether the Repair Tool is in the player's hand. */
+export const toolUp = ({ utility }: Pick<Bench, 'utility'>) => utility?.item.kind === 'repairTool' && utility.held;
+
+/** Whether its key is worth showing: it is in the hand, or something about needs it. */
+export const toolOffered = (run: Bench) =>
+  toolUp(run) || (!!run.tool && !!run.vehicles?.some((car) => damaged(car) && hullGap(car, run.p) < OFFERS));
+
+/** The tool's own key and the one that runs it, by how the game is played. */
+const keysOf = (touch: boolean, pad: boolean) =>
+  touch ? (['TOOL', 'REPAIR'] as const) : pad ? (['Hold Y', 'RT'] as const) : (['3', 'Click'] as const);
+
+/** What a press does with the tool from here, and how whole the hull it is held to is. */
+interface ToolPrompt {
+  readonly prompt: string;
+  readonly reading?: string;
+  readonly progress?: number;
+}
+export function toolPrompt(run: Bench, touch: boolean, pad: boolean): ToolPrompt | undefined {
+  const [draw, works] = keysOf(touch, pad);
+  const car = mendable(run);
+  if (!toolUp(run)) return car && { prompt: draw + '   Repair Tool' };
+  if (!car) return { prompt: 'Stand beside a damaged vehicle' };
+  return {
+    prompt: `Hold ${works}   Repair the ${car.frame === 'panther' ? 'Panther' : 'Meerkat'}`,
+    reading: Math.floor((100 * car.hp) / car.full) + '%',
+    progress: car.hp / car.full,
+  };
+}
+
+interface YardGuide {
+  readonly order: string;
+  readonly stop: Place & { readonly title: string; readonly hint: string };
+  readonly action: string;
+  readonly hint: string;
 }
 
 /** What the player is to do in the yard once the riflemen are down, by the keys they play with. */
-export function yardGuide(run: Yard, touch: boolean, pad: boolean) {
+export function yardGuide(run: Yard, touch: boolean, pad: boolean): Partial<ToolPrompt> & YardGuide {
   const key = touch ? 'Use' : pad ? 'A' : 'E';
   const car = run.vehicles?.[0];
   const ring = { x: 0, z: -101 };
@@ -46,6 +87,7 @@ export function yardGuide(run: Yard, touch: boolean, pad: boolean) {
     };
   const panther = { x: car.x, z: car.z };
   const near = hullGap(car, run.p) < REACH;
+  const [draw, works] = keysOf(touch, pad);
   const done = Math.floor((100 * car.hp) / car.full);
   if (!run.tool)
     return {
@@ -59,9 +101,9 @@ export function yardGuide(run: Yard, touch: boolean, pad: boolean) {
     return {
       order: 'Repair the Panther',
       stop: { ...panther, title: 'Panther', hint: `Hull ${done}%` },
-      action: `Hold ${key} beside the hull.`,
+      action: toolUp(run) ? `Hold ${works} beside the hull.` : `Take out the Repair Tool with ${draw}.`,
       hint: run.wave > 3 ? 'The recruits cover you.' : 'Stay within reach of it.',
-      ...(near && { prompt: `Hold ${key}   Repair the Panther`, reading: done + '%', progress: car.hp / car.full }),
+      ...(near && toolPrompt(run, touch, pad)),
     };
   if (run.wave === 5)
     return {

@@ -50,7 +50,7 @@ Each is the owner's to change.
 |---|---|
 | The fight cuts the ring's coils, so it can bring things down but send nobody home. The way home is a second ring, ten klicks down the road | The yard |
 | The Panther is one the relay's crew left by the east fence. It stands there, damaged, from the moment the player surfaces | The yard |
-| The Repair Tool arrives in an open case on the ring's far side, in view of a player who already stands on the ring, and goes in the utility slot. The player holds Interact beside the hull; full repair takes about 16 seconds, and progress keeps when they let go | The yard |
+| The Repair Tool arrives in an open case on the ring's far side, in view of a player who already stands on the ring, and goes in the utility slot. The player takes it out and holds the trigger beside the hull ([[The Repair Tool Is Taken Out by Its Own Key]]); full repair takes about 16 seconds, and progress keeps when they let go | The yard |
 | At 30% the three recruits come through. At 50% Dorset sends more rifles. Everyone boards once the engine runs and the fence is clear, and the recruits clear it alone if the player only waits | The yard |
 | The recruits are Kovac, who drives, Adair, who mends, and Moss, the lookout. Enemies do not aim at them, so none can be lost in the yard | The yard |
 | The turret is seen from outside, over the roof. Aiming brings the view closer. The hull is the player's health, and Adair patches it to 72% after a few seconds without a hit | The chase |

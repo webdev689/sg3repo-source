@@ -1,5 +1,5 @@
 import { recorder } from './recorder.ts';
-import { yardGuide } from '../repairs.ts';
+import { toolPrompt, toolUp, yardGuide } from '../repairs.ts';
 import { foePin, rideHud } from './rideHud.ts';
 import { called, gunned, mountOf, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
@@ -113,7 +113,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   if (stageOf(s).screen === 'hub') return;
   const activeFrag = run.action === 'frag' || (run.frag && run.frag.age < fragClock.fuse);
   const state = weaponState();
-  const collecting = run.support?.crate?.near && !(run.utility?.item.kind === 'repairTool' && run.utility.held);
+  const collecting = run.support?.crate?.near && !toolUp(run);
   if (run.utilityConfirmation) drawUtilityEffect(ctx, edge, run, run.utilityConfirmation, prefs);
   const { pending, current, ready, waypoints, live, boss } = navigation(run, target, !!profile.drill);
   const meter = s === 'boss' && boss;
@@ -169,10 +169,13 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
   const waiting = handsFull(run) ? undefined : landedNear(run);
   const door = handsFull(run) ? undefined : hatchHint();
+  const tool = handsFull(run) ? undefined : toolPrompt(run, touchMode, padMode);
   if (waiting) {
     hint(use + '   Take the ' + waiting);
   } else if (collecting && !handsFull(run)) {
     hint(use + '   Resupply · Health + frags');
+  } else if (tool?.progress !== undefined) {
+    hint(tool.prompt, tool);
   } else if (run.tail && !handsFull(run)) {
     hint(`${use}   Resupply · ${run.tail.left} left on the rack`);
   } else if (door) {
@@ -220,6 +223,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     if (prompt && !run.note) hint(prompt);
   } else if (yard?.prompt) {
     hint(yard.prompt, yard);
+  } else if (tool) {
+    hint(tool.prompt);
   } else if (ready)
     hint(
       use +

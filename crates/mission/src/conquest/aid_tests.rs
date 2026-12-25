@@ -193,3 +193,29 @@ fn a_won_field_with_no_post_held_still_has_soldiers_sent_to_it() {
     assert!(conquest(&run).won.is_some());
     assert!(conquest(&run).soldiers(&run, Side::Ours).count() > 0);
 }
+
+#[test]
+fn each_commander_carries_a_repair_tool_of_their_own_and_the_other_sees_it_at_work() {
+    let mut run = company();
+    together(&mut run, 1);
+    let [x, z] = CORNER;
+    let mut car = crate::vehicle::Vehicle::new(900, crate::vehicle::Frame::Panther, None, [x, height(x, z), z], 0.);
+    (car.hp, car.running) = (60., true);
+    run.vehicles.push(car);
+    for seat in 0..2 {
+        run.as_commander(seat, |run| stand(run, [x - 2.4, z + 2. * seat as f64]));
+    }
+    // One takes it out, and holds the trigger. The other only holds the trigger, with a gun in hand.
+    let fire = Held { fire: true, ..NONE };
+    let takes = Input { held: fire, look: Some((0., 0.)), acts: vec![crate::Act::Command(crate::Command::Tool)] };
+    let holds = Input { held: fire, look: Some((0., 0.)), acts: Vec::new() };
+    for tick in 0..60 * 3 {
+        let first = if tick == 0 { &takes } else { &holds };
+        run.tick_company(core::array::from_fn(|seat| (seat < 2).then_some(if seat == 1 { first } else { &holds })));
+    }
+    let hull = run.vehicle(900).expect("it stands").hp;
+    assert!((hull - 60. - 0.055 * 165. * 2.4).abs() < 2., "one tool's worth: {hull}");
+    assert_eq!(core::array::from_fn(|seat| run.as_commander(seat, |run| run.tool_up())), [false, true]);
+    run.as_commander(0, |run| assert!(run.state_json().contains("\"repairing\":true")));
+    run.as_commander(1, |run| assert!(!run.state_json().contains("\"repairing\":true")));
+}

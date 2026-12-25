@@ -4,7 +4,7 @@ use crate::vehicle::Frame;
 use crate::{Options, Profile};
 
 fn working() -> Held {
-    Held { interact: true, ..Held::default() }
+    Held { fire: true, ..Held::default() }
 }
 
 fn beside(tool: bool) -> Run {
@@ -14,7 +14,7 @@ fn beside(tool: bool) -> Run {
     let car = run.vehicles[0];
     let at = car.point([-2.2, 0., 0.]);
     (run.player.x, run.player.z) = (at[0], at[2]);
-    run.tool = tool.then(|| Carried::new(1));
+    run.tool = tool.then(|| Carried { up: Some(run.t - RAISES), ..Carried::new(1) });
     run
 }
 
@@ -33,9 +33,63 @@ fn it_mends_while_held_beside_a_damaged_machine_and_stops_when_let_go() {
     assert!(hold(&mut run, &working(), 21).abs() < 0.2, "the cutter has to spin up first");
     let second = hold(&mut run, &working(), 60);
     assert!((second - Frame::Panther.hull() * RATE).abs() < 0.2, "{second} in a second");
-    assert!(run.tool.unwrap().raised());
     assert!(hold(&mut run, &Held::default(), 60).abs() < 1e-9);
-    assert!(!run.tool.unwrap().raised(), "put away again");
+    assert!(run.tool_up(), "it stays in the hand between two holds");
+}
+
+/// Whole ticks, as the room runs them.
+fn play(run: &mut Run, held: &Held, ticks: u32) {
+    for _ in 0..ticks {
+        run.player.hp = 100.;
+        run.step_by(DT, held);
+    }
+}
+
+#[test]
+fn its_key_puts_it_in_the_hand_where_the_trigger_works_it_and_never_the_gun() {
+    let mut run = beside(false);
+    run.command(Command::Tool);
+    assert!(!run.tool_up(), "nobody has handed them one");
+    run.tool = Some(Carried::new(1));
+    let (hull, rounds) = (run.vehicles[0].hp, run.ammo.clone());
+    play(&mut run, &Held { interact: true, ..Held::default() }, 60);
+    assert!((run.vehicles[0].hp - hull).abs() < 1e-9, "Use no longer mends");
+    run.command(Command::Tool);
+    play(&mut run, &Held { aim: true, ..working() }, 90);
+    assert!(run.tool_up() && run.vehicles[0].hp > hull + 1.);
+    assert_eq!(run.ammo, rounds, "the gun is put by");
+    assert!(run.aim < 1e-9 && run.trace.is_none());
+    let mended = run.vehicles[0].hp;
+    run.command(Command::Tool);
+    play(&mut run, &working(), 60);
+    assert!(!run.tool_up() && (run.vehicles[0].hp - mended).abs() < 1e-9);
+    assert_ne!(run.ammo, rounds, "the trigger is the gun's again");
+}
+
+#[test]
+fn a_gun_or_the_blade_takes_its_place_at_once_and_a_frag_only_for_the_throw() {
+    for command in [Command::Switch, Command::Primary, Command::Reload, Command::Quick, Command::Blade] {
+        let mut run = beside(true);
+        play(&mut run, &working(), 30);
+        run.command(command);
+        assert!(!run.tool_up(), "{command:?}");
+        let stops = |event: &crate::Event| matches!(event, crate::Event::Fx { name: "utility.stop", .. });
+        assert_eq!(run.events.iter().filter(|&event| stops(event)).count(), 1);
+    }
+    let mut run = beside(true);
+    run.command(Command::Frag);
+    let hull = run.vehicles[0].hp;
+    play(&mut run, &working(), 20);
+    assert!(run.action == Action::Frag && (run.vehicles[0].hp - hull).abs() < 1e-9);
+    play(&mut run, &working(), 200);
+    assert!(run.tool_up() && run.vehicles[0].hp > hull);
+}
+
+#[test]
+fn an_enemy_hull_is_left_as_it_is() {
+    let mut run = beside(true);
+    run.vehicles[0].hostile = true;
+    assert!(hold(&mut run, &working(), 120).abs() < 1e-9);
 }
 
 #[test]
@@ -53,20 +107,11 @@ fn it_never_mends_past_a_whole_hull_or_a_wreck_or_out_of_reach() {
 }
 
 #[test]
-fn it_takes_both_hands_and_the_tool_itself() {
+fn it_has_to_be_carried_and_in_the_hand() {
     assert!(hold(&mut beside(false), &working(), 120).abs() < 1e-9, "no tool");
-    for busy in [Held { fire: true, ..working() }, Held { aim: true, ..working() }] {
-        assert!(hold(&mut beside(true), &busy, 120).abs() < 1e-9, "{busy:?}");
-    }
-}
-
-#[test]
-fn it_waits_for_a_reload() {
     let mut run = beside(true);
-    run.action = Action::Reload;
-    assert!(hold(&mut run, &working(), 120).abs() < 1e-9);
-    run.action = Action::Idle;
-    assert!(hold(&mut run, &working(), 120) > 1.);
+    run.put_by();
+    assert!(hold(&mut run, &working(), 120).abs() < 1e-9, "put by");
 }
 
 /// What the utility slot shows, as the page reads it.
@@ -80,15 +125,19 @@ fn slot(run: &Run) -> &'static str {
 }
 
 #[test]
-fn the_slot_shows_the_tool_from_the_moment_it_is_carried_and_a_patch_that_would_heal_before_it() {
+fn the_slot_shows_the_tool_in_the_hand_or_beside_a_damaged_machine_and_a_patch_that_would_heal_before_it() {
     let mut run = beside(true);
+    run.put_by();
     assert_eq!(slot(&run), "repairTool");
     run.profile.haul.field.medkit[0] = 1;
     assert_eq!(slot(&run), "repairTool", "nothing to heal");
     run.player.hp = 40.;
     assert_eq!(slot(&run), "medkit");
-    hold(&mut run, &working(), 30);
+    run.command(Command::Tool);
     assert_eq!(slot(&run), "repairTool", "in the hand");
+    run.command(Command::Tool);
+    (run.player.hp, run.vehicles[0].hp) = (100., Frame::Panther.hull());
+    assert_eq!(slot(&run), "medkit", "nothing to mend");
 }
 
 #[test]
