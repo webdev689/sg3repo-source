@@ -60,6 +60,7 @@ Each is the owner's to change. The amounts are for trying the parts in the play 
 | Colours | Dorset steel, black, white, sand, crimson, forest and violet, each with Dorset's violet trim |
 | Designs | Plain, stripes, digital, hex and fade |
 
-Links: [[How a Gun Is Drawn in Code]], [[How Dorset's Guns Are Shaded]], [[Weapon Perspective]],
+Links: [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]],
+[[How a Gun Is Drawn in Code]], [[How Dorset's Guns Are Shaded]], [[Weapon Perspective]],
 [[First Person Aims Down the Sights, as Starfield Does, With Optics on an Integrated Rail]],
 [[Guns Drawn in Code Follow the Locked Guidelines]]
