@@ -12,8 +12,8 @@ export interface Mastery {
 
 /** What each level asks, from the first: experience, then Credits as it is claimed. */
 export const masteryLevels = Array.from({ length: 10 }, (_none, level) => ({
-  xp: 100 * (level + 1),
-  price: 10 * (level + 1),
+  xp: 1000 * (level + 1),
+  price: 100 * (level + 1),
 }));
 
 const keyOf = ({ faction }: Roster, variant: number) => `${faction}/${variant}`;

@@ -1,6 +1,7 @@
 // The local portable save stays in the commander's original Studio slot. Check
 // every relationship the desk uses before allowing a write, including loans.
 import { commandRecord } from './commandRecord.ts';
+import { paced } from './crewPace.ts';
 import { masteryLevels } from './mastery.ts';
 import { presetId } from './marketBanners.ts';
 import { factions } from './portrait.ts';
@@ -174,7 +175,7 @@ function validate(crew: Roster, commander: string) {
 
 // Leave imports, medical records and older extensions intact. Reject invalid
 // input before JSON serialization could silently replace a nonfinite number.
-function decode(raw: string, commander: string): Roster {
+function decode(raw: string, commander: string): { crew: Roster; aged: boolean } {
   try {
     check(raw.length <= limit && new TextEncoder().encode(raw).length <= limit);
     const crew = JSON.parse(raw, (name: string, value: unknown) => {
@@ -188,8 +189,9 @@ function decode(raw: string, commander: string): Roster {
       person.memories ??= [];
       person.injuries ??= {};
     }
+    const aged = paced(crew);
     validate(crew, commander);
-    return crew;
+    return { crew, aged };
   } catch {
     throw Error(corrupt);
   }
@@ -227,7 +229,8 @@ export function recruitFile(open: () => RecruitStore, commander: string) {
   }
   const before = read();
   return {
-    crew: before === null ? null : decode(before, commander),
+    /** The crew, and whether it was read from before and is yet to be written as it is counted now. */
+    ...(before === null ? { crew: null, aged: false } : decode(before, commander)),
     write(crew: Roster) {
       storePurchases(crew);
       validate(crew, commander);

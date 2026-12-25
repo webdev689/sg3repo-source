@@ -66,13 +66,15 @@ test('a mission’s Alloy and Shards lie apart, on ground a soldier can walk to,
   for (const { at, plan, level, seed } of made) {
     const { finds, ground, camps, caches, jobs } = plan,
       told = landed(plan, seed).sortie!.finds;
+    // The rules leave Shards on one mission in four, and not on this one.
+    const laid = finds.filter(({ kind }) => kind !== 'shards');
     assert.deepEqual(
       told.map(({ kind, count, taken }) => [kind, count, taken]),
-      finds.map(({ kind, count }) => [kind, count, null]),
+      laid.map(({ kind, count }) => [kind, count, null]),
       at,
     );
+    for (const [i, find] of laid.entries()) assert.ok(distance(told[i]!, find) < 0.01, at);
     for (const [i, { x, z }] of finds.entries()) {
-      assert.ok(distance(told[i]!, { x, z }) < 0.01, at);
       assert.equal(ground.room[ground.near({ x, z })], 2, `${at}: nobody can stand there`);
       for (const other of finds.slice(i + 1)) assert.ok(distance(other, { x, z }) > 5, `${at}: two as one`);
     }

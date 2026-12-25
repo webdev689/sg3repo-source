@@ -49,7 +49,7 @@ test('commanders in the city see each other by the name and Foundry their files 
       z: 18,
       walking: true,
       look,
-      level: 4,
+      level: 3,
       title: 0,
     },
     {
@@ -104,11 +104,11 @@ test('a callsign others should not read, or none, is shown as Commander', async 
 
 test('a commander wears the title their page says, if the missions they are paid for have earned it', async () => {
   const paid = (credits: unknown) => ({ alias: 'Kestrel', haul: { bank: { credits } } });
-  const files = { one: paid(1260), two: paid(1260), three: paid(400), four: paid('all of it') };
+  const files = { one: paid(4590), two: paid(4590), three: paid(400), four: paid('all of it') };
   const { host, clock } = court(files);
   const pages = [];
   for (const account of Object.keys(files)) pages.push(await joined(host, account, account));
-  // Two level titles, one of level 10 and one of 15, on commanders of levels 10, 10, 4 and 1.
+  // Two level titles, one of level 10 and one of 15, on commanders of levels 10, 10, 3 and 1.
   for (const [index, title] of [8, 9, 8, 7].entries()) host.message(pages[index]!, walkBytes({ title }));
   clock.advance(TICK_MS);
   assert.deepEqual(
@@ -116,7 +116,7 @@ test('a commander wears the title their page says, if the missions they are paid
     [
       [10, 8],
       [10, 0],
-      [4, 0],
+      [3, 0],
       [1, 0],
     ],
   );

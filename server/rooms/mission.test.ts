@@ -168,7 +168,7 @@ test('a mission is no harder than the level of whoever leads opens, whatever the
     return planned!.level;
   };
   assert.deepEqual(
-    [await chosen(0, 4), await chosen(1260, 4), await chosen(3610, 4), await chosen(6960, 4), await chosen(6960, 0)],
+    [await chosen(0, 4), await chosen(1140, 4), await chosen(3720, 4), await chosen(6600, 4), await chosen(6600, 0)],
     [1, 2, 3, 4, 0],
   );
 });

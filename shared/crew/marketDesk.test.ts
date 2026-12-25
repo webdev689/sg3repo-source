@@ -22,7 +22,7 @@ function order(board: MarketBoard, slot = 0) {
 
 function setup() {
   // A new crew has no Credits: this one has earned some to spend.
-  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits: 400 })]]);
+  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits: 1200 })]]);
   let count = 0;
   const open = () => ({
     getItem: (key: string) => records.get(key) ?? null,
@@ -46,7 +46,7 @@ test('visits are read-only, an order bound to another commander’s board is ref
   for (const id of counters) {
     const board = show(id);
     assert.equal(board.pledge, null);
-    assert.equal(board.credits, 400);
+    assert.equal(board.credits, 1200);
     const other = browse(id, 0);
     if (other.items.length) assert.throws(() => show(id, order(other)), /changed/);
   }
@@ -62,7 +62,7 @@ test('a supply is sold once for every mission, and the better Medpatch stands fo
   const pouch = show('black');
   assert.deepEqual(
     pouch.items.map(({ price, owned }) => [price, owned]),
-    [[100, 0]],
+    [[300, 0]],
   );
   assert.equal(buy('black').items[0]!.owned, 1);
   const count = writes();
@@ -73,8 +73,8 @@ test('a supply is sold once for every mission, and the better Medpatch stands fo
   assert.deepEqual(
     show('convenience').items.map(({ price, owned }) => [price, owned]),
     [
-      [100, 0],
-      [200, 0],
+      [300, 0],
+      [600, 0],
     ],
   );
   const patches = buy('convenience', 1);
@@ -83,7 +83,7 @@ test('a supply is sold once for every mission, and the better Medpatch stands fo
     [1, 1],
   );
   assert.throws(() => buy('convenience'), /owned/);
-  assert.equal(pledge().credits, 100);
+  assert.equal(pledge().credits, 300);
   assert.deepEqual(suppliesOf(saved().market), { pouch: true, patch: 2 });
   assert.equal(saved().guns.length, 0);
 });
@@ -91,7 +91,7 @@ test('the grades may be bought one after the other', () => {
   const { buy, saved } = setup();
   buy('convenience');
   assert.equal(saved().market!.patch, 1);
-  assert.equal(buy('convenience', 1).credits, 100);
+  assert.equal(buy('convenience', 1).credits, 300);
   assert.deepEqual([saved().market!.patch, issueOf(suppliesOf(saved().market))], [2, { frags: 2, patches: 3 }]);
 });
 test('an Armory purchase receives a portable serial and preserves the separate weapon issued on hiring', () => {
@@ -99,7 +99,7 @@ test('an Armory purchase receives a portable serial and preserves the separate w
   pledge();
   buy('armory', 1);
   const board = recruitDesk(open, owner, 'Crimson', 0);
-  assert.equal(board.credits, 300);
+  assert.equal(board.credits, 900);
   assert.equal(saved().guns.length, 1);
   const gun = saved().guns[0]!;
   assert.deepEqual(
@@ -112,7 +112,7 @@ test('an Armory purchase receives a portable serial and preserves the separate w
     id: board.candidates[0]!.id,
     revision: board.revision,
   });
-  assert.equal(hire.credits, 200);
+  assert.equal(hire.credits, 800);
   assert.equal(saved().soldiers[0]!.weapon, saved().guns[1]!.id);
   assert.equal(saved().guns[1]!.type, 0);
   assert.deepEqual(saved().guns[0], gun);
@@ -122,7 +122,7 @@ test('an Armory purchase receives a portable serial and preserves the separate w
     assert.equal(show('armory').items[slot]!.owned, 1);
     assert.throws(() => buy('armory', slot), /owned/);
   }
-  assert.equal(saved().credits, 200);
+  assert.equal(saved().credits, 800);
 });
 test('the Armory rechecks pledge, daily frame, availability and funds at checkout', () => {
   const { show, buy, pledge, saved, writes } = setup();
@@ -131,7 +131,7 @@ test('the Armory rechecks pledge, daily frame, availability and funds at checkou
   assert.equal(rack.items.length, 4);
   for (const { item, price } of rack.items) {
     assert.equal(item.id, 'Dorset');
-    assert.equal(price, 100);
+    assert.equal(price, 300);
   }
   const before = writes();
   for (const key of ['weapon/Crimson/1', 'weapon/Dorset/4', 'weapon/Dorset/11', 'throwable/Frag'])

@@ -121,7 +121,7 @@ the commander's currencies stay along the top.
 
 ### Modules
 
-- The bays, the drives and the bridge have three levels each, bought in order for 6, 12 and 18 Alloy. The first level
+- The bays, the drives and the bridge have three levels each, bought in order for 60, 150 and 300 Alloy. The first level
   opens rank 2 of its own kind of ordnance, the next rank 3, the last rank 4
   ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
 - The file keeps them as `intro.modules`, two bits each, and leaves it out while all are basic.
@@ -133,7 +133,7 @@ the commander's currencies stay along the top.
 
 - Every piece is listed by kind.
 - Rank 1 of the Gatling, the Boost pack, Field supplies and the Artillery Strike is issued to every commander. A piece
-  that is not costs 8 Alloy to unlock; ranks 2, 3 and 4 cost 2, 4 and 6. The Kinetic strike is the intro's alone
+  that is not costs 40 Alloy to unlock; ranks 2, 3 and 4 cost 30, 50 and 80. The Kinetic strike is the intro's alone
   ([[The Intro's Own Orbitals Stay in the Intro]]).
 - `intro.ordnance` in the file keeps only the ranks bought. A mission reads them as it starts.
 - **Four pieces go on a mission.** The four places under a piece's facts say which; pressing one puts the piece there.

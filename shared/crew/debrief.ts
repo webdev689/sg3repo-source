@@ -83,15 +83,18 @@ function hasten(crew: Roster, away: ReadonlySet<string>, ended: number): Report[
   });
 }
 
-/** Their service: a point for the primary objective, another for getting out, and once a third for a Veteran's care. */
+/** The service points a Veteran's care is worth. */
+const CARE = 5;
+
+/** Their service: a point for the primary objective, another for getting out, and once more for a Veteran's care. */
 function serve(person: Applicant, { status }: Sent, { primary, place }: Sortie, team: readonly Member[]): number {
   if (person.loan || !primary) return 0;
   let points = status === 'left' ? 1 : 2;
   const mentor = team.find(({ sent }) => sent.id === person.mentor && sent.status !== 'left');
   if (mentor && points === 2 && !person.mentored && person.points < serviceThresholds[2]) {
-    points++;
+    points += CARE;
     person.mentored = true;
-    write(person, `Trained with ${mentor.sent.call} · 1 extra point`);
+    write(person, `Trained with ${mentor.sent.call} · ${CARE} extra points`);
     delete person.mentor;
   }
   person.points += points;
