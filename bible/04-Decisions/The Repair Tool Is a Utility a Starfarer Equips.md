@@ -12,12 +12,20 @@ The owner had first asked for its key:
 > "The drill sequence should be a keybind to equip and click to hold to repair. This will make it into the main game,
 > not strictly the intro"
 
+Asked whether a Starfarer carries the tool or Medpatches, but not both:
+
+> "One utility, one throwing item"
+
+> "One utility in one slot.. it's not that complicated"
+
 This replaces [[The Repair Tool Is Taken Out by Its Own Key]].
 
 ## What it settles
 
 - The Repair Tool is a utility that a soldier is equipped with, as the [[Game Design]] gives each soldier one utility
   slot and has the commander fill it from the vessel's armory.
+- A soldier carries one utility and one throwing item. Whoever has the Repair Tool has no Medpatches, and each utility
+  still to come takes the same slot.
 - A key takes it in the hand, and holding click runs it on the vehicle beside them. It is part of the main game as well
   as of the intro.
 
@@ -27,7 +35,7 @@ Each is the owner's to change.
 
 | Call | Why |
 | --- | --- |
-| A Starfarer's utility slot holds Medpatches or the Repair Tool, never both. Everyone has Medpatches until told otherwise | The design has one utility slot. |
+| Everyone has Medpatches until told otherwise | It is what they went down with before. |
 | It is chosen at the crew console, under what the Starfarer carries, and is kept until changed | The design has the armory's gear handed out aboard the vessel. |
 | It is free, and there is always one more | Standard issue is free and without limit. Selling it, or its Uncommon and Rare, stays open. |
 | Its key is the utility slot's: F, D-pad left or a tap on the slot. 3, Y held and the Tool button are gone | One slot has one key ([[The Utility Slot Uses a Medpatch]]), and the pad's Y switches guns at once again. |
