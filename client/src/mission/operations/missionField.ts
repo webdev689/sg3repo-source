@@ -4,7 +4,7 @@ import type { LandState } from '../../rules/operation.ts';
 import type { FieldG } from '../render/g.ts';
 import type { Profile } from '../run.ts';
 import type { Field } from '../scene/frame.ts';
-import { paintField } from './ecology.ts';
+import { paintField, tone } from './ecology.ts';
 import { FieldWear, type Cut } from './fieldDamage.ts';
 import { groundChart } from './groundChart.ts';
 import type { XZ } from './land.ts';
@@ -60,6 +60,11 @@ export class MissionField implements Field {
 
   height(x: number, z: number) {
     return this.wear.region.height(x, z);
+  }
+
+  get bed() {
+    const [, upland, , rock] = this.wear.region.province.land;
+    return tone(rock, upland, 0.55);
   }
 
   /** Whole again, as the soldier lands on it. */

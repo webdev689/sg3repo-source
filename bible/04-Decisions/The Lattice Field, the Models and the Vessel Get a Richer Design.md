@@ -1,0 +1,35 @@
+---
+type: decision
+date: 2026-12-25
+status: in force
+---
+# The Lattice Field, the Models and the Vessel Get a Richer Design
+
+> "1. Improving the design of the lattice field that enemies spawn into in missions
+> 2. Improving the design of low poly geometrey
+> 3. Improving the design of the interior of the vessel to match the color of the command room, while also allowing
+> players to edit the texturing and color of the inside of their vessel
+> 4. Improving the modular vessel pieces to be more complex and well designed instead of copy and paste"
+
+> "Take this on with autonomy, treating this like your baby and come back when its 100% complete"
+
+## What it settles
+
+- The places the Lattice comes out of on a mission are designed anew, as are the low-poly models.
+- The vessel's inside takes the command room's colours, and each player may change its colour and texture.
+- Each module's pieces are designed for it. None is a copy of another part of the ship.
+- How each looks was left to Claude.
+
+## Claude's calls
+
+Each is the owner's to change.
+
+| Call | Why |
+| --- | --- |
+| Only the drawing changes. Where enemies come up, when, and what stops a round are as they were | [[How the World Is Drawn]]: a change in drawing detail cannot change the rules of play. |
+| A breach is seen coming: the soil stains and splits, plates of it lift, a skin swells over the hole, and it tears as the first climb out | The 8 seconds of warning show how long is left from anywhere around it. |
+| What a breach leaves dies back and stays, for the last 12 on a mission | The ground remembers a fight, as it does with craters. |
+| A nest is a beating skin clasped by claws of root. Its camp's ground is split from nest to nest, stained, and grown over with crystal | A camp is known from far off, and the splits lead from one nest to the next. |
+| The crystals stay thin and below the chest | Nothing there stops a round, so nothing there may look like cover. |
+
+Links: [[Operations]], [[The Enemies]], [[How the World Is Drawn]]

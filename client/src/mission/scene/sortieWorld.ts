@@ -3,16 +3,16 @@
 // cell and its cradle: what each looks like is the owner's to say.
 import type { SortieJob, SortieState } from '../../rules/operation.ts';
 import type { Point } from '../render/g.ts';
+import { drawBreach } from './breach.ts';
 import { gold, ice, red } from './draw.ts';
 import { drawFinds } from './finds.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { grade } from './level.ts';
-import { groundRing, machine, wayOut, stillRing } from './missionParts.ts';
+import { machine, wayOut, stillRing } from './missionParts.ts';
 import { drawCamp } from './nests.ts';
 import { dropped, footing, seat } from './settled.ts';
 import { lifted, tended } from './sortieTasks.ts';
-import { nearest, type Place } from './wayHud.ts';
-import { clamp, cos, ease, pi, sin } from './shared.ts';
+import { clamp, cos, ease, sin } from './shared.ts';
 import { caseBody } from './support.ts';
 
 /** Nothing of a camp is drawn from further than this, metres: the land's own haze has it by then. */
@@ -102,43 +102,6 @@ function caller({ call }: SortieState, t: number) {
   g.light(foe.x, y, foe.z, red, 0.5, 7);
 }
 
-/** One place those it called come up: the ground cracks for as long as they take, then throws them out. */
-function mouth({ x, z }: Place, { left, span }: NonNullable<SortieState['breach']>, t: number) {
-  const y = grade(x, z),
-    open = left <= 0,
-    part = open ? 1 : clamp(1 - left / span),
-    reach = 1.2 + 4.4 * ease(part);
-  const cracks = () => {
-    groundRing(x, z, reach + 0.6, red, !open, 0.05);
-    for (let n = 0; n < 11; n++) {
-      let [a, r] = [(n * 2 * pi) / 11 + sin(n * 9.1) * 0.2, 0.2];
-      let from: Point = [x, y + 0.05, z];
-      while (r < reach) {
-        r += 0.8;
-        a += sin(n * 5 + r * 3) * 0.24;
-        const [u, v] = [x + cos(a) * r, z + sin(a) * r],
-          to: Point = [u, grade(u, v) + 0.05, v];
-        g.rod(from, to, 0.07 * (1.2 - r / 7), r > reach - 1 ? '#ff8b5a' : '#c91e45', 4);
-        from = to;
-      }
-    }
-  };
-  // Once open it stays as it is for as long as more come out of it.
-  if (open) g.cache(`mouth/${x}/${z}`, cracks, String(y), 'visible');
-  else cracks();
-  const beat = prefs.steady ? 0.6 : 0.5 + 0.4 * sin(t * (4 + 14 * part));
-  g.glow(x, y + 0.4, z, 2 + 3 * part, '#ff3d2e', open ? 0.9 : beat * (0.4 + 0.6 * part));
-}
-
-/** Every mouth of a breach. A frame has one point light, so the nearest has it. */
-function breach({ breach: at }: SortieState, t: number) {
-  if (!at) return;
-  for (const place of at.mouths) if (near(place.x, place.z) < seen) mouth(place, at, t);
-  const { x, z } = nearest(run.p, at.mouths),
-    part = clamp(1 - at.left / at.span);
-  g.light(x, grade(x, z) + 1, z, red, 0.25 + 0.5 * part, 12);
-}
-
 /** All of it, at the mission's time. */
 export function drawSortie() {
   const { sortie, t } = run;
@@ -153,6 +116,6 @@ export function drawSortie() {
   }
   drawFinds(sortie.finds);
   caller(sortie, t);
-  breach(sortie, t);
+  drawBreach(sortie);
   wayOut(sortie.exit, t);
 }

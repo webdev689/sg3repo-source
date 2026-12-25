@@ -60,6 +60,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   player can stand on is out of the Lattice's reach.
 - **The Repair Tool is a utility** that a Starfarer is equipped with at the crew console, in place of Medpatches. The
   utility slot's key takes it out, and held click mends ([[The Repair Tool Is a Utility a Starfarer Equips]]).
+- **The Lattice's nests, camps and breaches are designed anew** on a mission: the ground stains, splits and swells
+  before it opens ([[The Lattice Field, the Models and the Vessel Get a Richer Design]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **The mission's dialogue is the owner's own, the same for every player**, and the team tags are out of the game.
 - **Every inventory item but the guns is drawn in code**, one picture of each everywhere it is shown
