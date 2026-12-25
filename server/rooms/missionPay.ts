@@ -42,7 +42,7 @@ export interface Paid {
   readonly sortie: Sortie;
 }
 
-const objectives = { open: 'Open country', hold: 'Walled place' } as const;
+const objectives = { open: 'Open country', hold: 'Walled place', conquest: 'Conquest' } as const;
 
 /** What the commander at `seat` has of a mission that `ended`, or that everyone left before it did. One who was not
  *  there for its end is paid neither Credits nor Alloy. Shards are everyone's as they are found. */

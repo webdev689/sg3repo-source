@@ -29,6 +29,8 @@ const NEAR: f64 = 0.7;
 const REACH: f64 = 4.2;
 const HURT: f64 = 45.;
 const DANGER: f64 = 3.4;
+/// What one takes of a vehicle's hull it goes off against.
+const HULL: f64 = 80.;
 /// What one does by hitting somebody without going off.
 const THUMP: f64 = 2.;
 /// How near a wall stands to be cracked by it, and the hole it digs: how wide, how deep, how high its lip.
@@ -206,6 +208,14 @@ impl Run {
         }
         let met = self.met(lob.at, way, far + RADIUS);
         let live = !lob.bounce && lob.fuse.is_none() && age >= ARM;
+        if self.hull_on(lob.at, way, met.map_or(far, |met| met.far) + RADIUS).is_some() {
+            if live {
+                return Some(Burst { at: lob.at, way: way.map(|part| -part), met: None, line: way });
+            }
+            lob.speed = lob.speed.map(|part| part * -0.3);
+            lob.fuse.get_or_insert(FRAG_FUSE);
+            return None;
+        }
         let next = along(lob.at, way, met.map_or(far, |met| max(0., met.far - RADIUS)));
         if let Some(index) = self.lob_meets(next).filter(|&index| !lob.hit.contains(&self.host[index].id)) {
             if live {
@@ -313,6 +323,7 @@ impl Run {
             }
             self.lob_throws(index, harm, at, 1. - unit(far / REACH));
         }
+        self.blast_hulls(at, REACH, HULL);
         if self.kills > before {
             self.hit_kind = HitKind::Kill;
         }

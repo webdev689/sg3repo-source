@@ -25,6 +25,11 @@ const ROOM: f64 = RADIUS + MARGIN;
 /// What is still to be looked at, nearest first: how far from the place, and which sample.
 type Heap = BinaryHeap<Reverse<(u32, usize)>>;
 
+/// The way to one more place that stays put, for whoever makes for that rather than the mission's own. It is as the
+/// ground was when it was worked out: what breaks since only opens more.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Road(Arc<Way>);
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct Way {
     /// The step to take from each sample of the land, by its place in `STEPS`, and how far it is from there.
@@ -141,6 +146,44 @@ impl Way {
         }
     }
 
+    /// Fills in the way to the samples within `near` metres of a point, which itself may stand under something solid.
+    fn lead(&mut self, land: &Land, [x, z]: [f64; 2], near: f64) {
+        let samples = self.steps.len();
+        (self.next, self.cost) = (vec![NONE; samples], vec![u32::MAX; samples]);
+        let mut heap = Heap::new();
+        for at in (0..samples).filter(|&at| self.steps[at] != 0) {
+            let [east, south] = land.place(at);
+            if hypot(&[east - x, south - z]) <= near {
+                (self.next[at], self.cost[at]) = (HERE, 0);
+                heap.push(Reverse((0, at)));
+            }
+        }
+        self.spread(land, heap);
+    }
+
+    /// Where to head from a point, the furthest of the next few samples that a body can walk straight to. Nothing where
+    /// there is no way, or none left to go.
+    fn toward(&self, land: &Land, x: f64, z: f64) -> Option<[f64; 2]> {
+        let start = land.nearest(x, z);
+        let (at, turns) = self.onward(land, [x, z], start)?;
+        (turns || at != start).then(|| land.place(at))
+    }
+
+    /// The sample to head for from one of them, and whether that is for a corner.
+    fn onward(&self, land: &Land, from: [f64; 2], start: usize) -> Option<(usize, bool)> {
+        let mut at = start;
+        for _ in 0..AHEAD {
+            let Some(&(dx, dz, _)) = STEPS.get(usize::from(self.next[at])) else { break };
+            let next = land.step_from(at, dx, dz)?;
+            // Round a corner no straight walk clears, by the sample before it.
+            if !land.straight(from, land.place(next), RADIUS) {
+                return Some((at, true));
+            }
+            at = next;
+        }
+        Some((at, false))
+    }
+
     /// Whether the place can be reached from a sample.
     pub(super) fn open(&self, at: usize) -> bool {
         self.next[at] != NONE
@@ -153,22 +196,41 @@ impl Way {
 }
 
 impl Land {
-    /// Works out the ways across this ground, and the one to the samples within `near` metres of a point, which itself
-    /// may stand under something solid. Until then it has none.
+    /// Works out the ways across this ground, and the one to the samples within `near` metres of a point. Until then
+    /// it has none.
     pub fn lead(&mut self, x: f64, z: f64, near: f64) {
-        let samples = self.across * self.along;
-        let mut way = Way { next: vec![NONE; samples], cost: vec![u32::MAX; samples], steps: vec![0; samples] };
+        let mut way = Way { steps: vec![0; self.across * self.along], ..Way::default() };
         way.walk(self, Patch { left: 0, top: 0, right: self.across, bottom: self.along });
-        let mut heap = Heap::new();
-        for at in (0..samples).filter(|&at| way.steps[at] != 0) {
-            let [east, south] = self.place(at);
-            if hypot(&[east - x, south - z]) <= near {
-                (way.next[at], way.cost[at]) = (HERE, 0);
-                heap.push(Reverse((0, at)));
-            }
-        }
-        way.spread(self, heap);
+        way.lead(self, [x, z], near);
         self.way = Arc::new(way);
+    }
+
+    /// The way to another place, over the ways `lead` worked out.
+    pub(crate) fn road(&self, to: [f64; 2], near: f64) -> Road {
+        let mut way = Way { steps: self.way.steps.clone(), ..Way::default() };
+        way.lead(self, to, near);
+        Road(Arc::new(way))
+    }
+
+    /// Where to head from here to be on a road, as `toward`. From beside it, by whichever sample that can be walked to
+    /// is the furthest along it, so that whoever goes round a corner never turns back at it.
+    pub(crate) fn along_road(&self, road: &Road, at: [f64; 2]) -> Option<[f64; 2]> {
+        let way = &road.0;
+        let start = self.doors(at).into_iter().min_by_key(|&sample| way.cost[sample])?;
+        let &(dx, dz, _) = STEPS.get(usize::from(way.next[start]))?;
+        let (to, _) = way.onward(self, at, start)?;
+        let [x, z] = self.place(start);
+        // Whoever stands right on a sample can take the step from it, however near it goes by something.
+        let there = to == start && hypot(&[x - at[0], z - at[1]]) < 0.3;
+        Some(self.place(if there { self.step_from(start, dx, dz)? } else { to }))
+    }
+
+    /// How far it is by road from here, metres. Infinitely far where there is no way.
+    pub(crate) fn by_road(&self, road: &Road, [x, z]: [f64; 2]) -> f64 {
+        match road.0.cost[self.nearest(x, z)] {
+            u32::MAX => f64::INFINITY,
+            tenths => f64::from(tenths) * 0.1 * self.step,
+        }
     }
 
     /// Opens the ways that whatever has broken since there were `before` stood across.
@@ -196,18 +258,7 @@ impl Land {
     /// Where to head for it from here, the furthest of the next few samples that a body can walk straight to. Nothing
     /// where there is no way, or none left to go.
     pub(crate) fn toward(&self, x: f64, z: f64) -> Option<[f64; 2]> {
-        let start = self.nearest(x, z);
-        let mut at = start;
-        for _ in 0..AHEAD {
-            let Some(&(dx, dz, _)) = STEPS.get(usize::from(self.way.next[at])) else { break };
-            let next = self.step_from(at, dx, dz)?;
-            // Round a corner no straight walk clears, by the sample before it.
-            if !self.straight([x, z], self.place(next), RADIUS) {
-                return Some(self.place(at));
-            }
-            at = next;
-        }
-        (at != start).then(|| self.place(at))
+        self.way.toward(self, x, z)
     }
 }
 

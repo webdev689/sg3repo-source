@@ -133,7 +133,7 @@ test('every solid has a name of its own, a size and a place inside the walls or 
     assert.ok(parts.length + city.rails.length * 4 < 2050, String(parts.length));
     for (const p of parts) {
       assert.ok(p.w > 0 && p.h > 0 && p.d > 0 && p.y - p.h / 2 >= -0.001, p.id);
-      const edge = p.id.startsWith('post-') ? 25 : 4;
+      const edge = p.id.startsWith('post-') ? 25 : p.id.startsWith('checkpoint-') ? 17 : 4;
       assert.ok(Math.abs(p.x) <= city.half.x + edge && Math.abs(p.z) <= city.half.z + edge, p.id);
     }
     const docks = lots(city).filter((b) => b.dock && b.damage < 3);

@@ -66,6 +66,13 @@ impl Land {
         true
     }
 
+    /// How far a walk it is to the soldier with this pad, metres. Infinitely far from out of reach of them.
+    pub(crate) fn walk_to(&self, pad: u32, [x, z]: [f64; 2]) -> f64 {
+        let near = self.nears.get(pad as usize).and_then(Option::as_ref);
+        let cost = near.and_then(|near| near.slot(self, self.nearest(x, z)).map(|slot| near.cost[slot]));
+        cost.filter(|&cost| cost != NONE).map_or(f64::INFINITY, |tenths| f64::from(tenths) * 0.1 * self.step)
+    }
+
     /// Where to head for the soldier with this pad: for an enemy after them, or another who goes to them.
     pub(crate) fn way_to(&self, pad: u32, [x, z]: [f64; 2]) -> Option<[f64; 2]> {
         self.nears.get(pad as usize)?.as_ref()?.ahead(self, x, z)

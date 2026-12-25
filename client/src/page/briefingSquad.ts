@@ -9,8 +9,10 @@ import { issueOf, suppliesOf, type Supplies } from '../../../shared/crew/supplie
 import { toldOf } from '../../../shared/rooms/rally.ts';
 import { weaponClass } from '../platform/armory.ts';
 import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
+import type { Perk } from '../../../shared/war/perks.ts';
 import { difficulties, revives } from '../platform/difficulty.ts';
 import { lootIcon } from '../platform/loot.ts';
+import { sent } from '../platform/warWords.ts';
 import { own, type Spot } from './briefingCompany.ts';
 import { button, heading, kinds, type Reading } from './briefingPanel.ts';
 import { type Catalog, picture } from './fieldArmory.ts';
@@ -111,8 +113,9 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, ready, book, 
   const { record, name, call, gun } = one,
     [made, type, shown] = weapon(gun, menu, book, !!spot.mate),
     { frags, patches } = issueOf(supplies),
+    more = (perk: Perk) => Number(menu.war?.perks.includes(perk) ?? false),
     medpatch = lootIcon({ kind: 'medkit', tier: supplies.patch }),
-    lent = `<div>${fragArt}<b>${frags}</b><small>Frags</small></div><div><i class="brLoot" aria-hidden="true">${medpatch}</i><b>${patches}</b><small>Medpatches</small></div>`;
+    lent = `<div>${fragArt}<b>${frags + more('cinder')}</b><small>Frags</small></div><div><i class="brLoot" aria-hidden="true">${medpatch}</i><b>${patches + more('ocean')}</b><small>Medpatches</small></div>`;
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas><b class="brState">${ready ? 'Ready' : 'Not ready'}</b></div>
  <div class="brKit"><div class="brArm"><span><b>${text(made)}</b><small>${type}</small></span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
@@ -180,6 +183,7 @@ export function squadPanel(
   { spots = own, shared = false, ready, book }: Company,
 ): string {
   const stood = everyone(menu, muster, pads, spots),
+    perks = menu.war?.perks ?? [],
     numbers = numbersOf(spots);
   const cards = spots.map((spot, pad) => {
     const one = stood[pad],
@@ -207,13 +211,21 @@ export function squadPanel(
     : `<p>${squadWords(muster, pads, { first: numbers[0]!, others })[1]}</p>`;
   return `<div class="brPads">${cards.join('')}</div>
  <aside><section class="brAboard">${heading('Crew')}${crew}</section>
+ ${perks.length ? `<section>${heading('From your planets')}<ul class="brPerks">${perks.map((perk) => `<li><b>${sent[perk][0]}</b><small>${sent[perk][1]}</small></li>`).join('')}</ul></section>` : ''}
  <section>${heading('Orbital support')}<ul>${menu.support.map((each) => `<li>${each}</li>`).join('')}</ul></section>
  <section id="brPlan"></section></aside>`;
 }
 
 /** The mission as the squad's step sums it up, for so many soldiers. */
-export function planPanel(kind: MissionKind, level: number, read: Reading | undefined, many: number): string {
-  const lives = many > 1 ? `${revives[kind][level]!} shared revives` : 'No revives alone';
+export function planPanel(
+  kind: MissionKind,
+  level: number,
+  read: Reading | undefined,
+  many: number,
+  perks: readonly Perk[] = [],
+): string {
+  const lives =
+    many > 1 ? `${revives[kind][level]! + Number(perks.includes('spore'))} shared revives` : 'No revives alone';
   return `${heading('Mission')}<ul><li>${kinds[kind][0]}</li><li>${difficulties[level]!}</li><li>${lives}</li>${
     read ? `<li data-tone="${read.tone}">${read.title}</li>` : ''
   }</ul>`;

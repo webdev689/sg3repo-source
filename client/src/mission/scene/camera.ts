@@ -6,16 +6,18 @@ import { recoilLens, recoilPixels, shotsFor } from '../arms/kick.ts';
 import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
 import { EYE_FOV } from '../render/geometry.ts';
-import { stageOf } from '../../platform/introStage.ts';
 import { axisCamera } from './axisFilm.ts';
 import { departCamera } from './departFilm.ts';
 import { rescueCamera } from './rescueCamera.ts';
 import { rideCamera } from './rideCamera.ts';
 import { Raum } from './elsewhere.ts';
 import { aboard, vesselCamera } from './vesselFilm.ts';
-import { edge, prefs, profile, run } from './frame.ts';
+import { edge, prefs, profile, road, run } from './frame.ts';
+import { grade } from './level.ts';
 import { clamp, ease, max, min, mix, pi, sin } from './shared.ts';
+import { mountOf } from '../mount.ts';
 import { stance } from '../squad.ts';
+import { roadY } from '../vehicles/road.ts';
 import { Vault } from './vault.ts';
 
 /** The view that a sight's zoom magnifies, radians high. */
@@ -68,8 +70,9 @@ export function camera(): Camera {
   const film = aboard(s, u, !!profile?.intro);
   if (film) return vesselCamera(film.film, film.u, stable);
   if (s === 'depart') return departCamera(run, stable);
-  if (run.pursuit)
-    return stageOf(s).mounted ? rideCamera(run, run.pursuit, stable) : axisCamera(run, run.pursuit, stable);
+  const mount = mountOf(run);
+  if (mount) return rideCamera(run, mount, stable, road ? (_x, z) => roadY(road!, z) : grade);
+  if (run.pursuit) return axisCamera(run, run.pursuit, stable);
   const rescue = rescueCamera(run, stable);
   if (rescue) return rescue;
   if (s === 'awaken') return Vault.camera(p, u, stable);

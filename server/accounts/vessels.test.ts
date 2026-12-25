@@ -41,7 +41,7 @@ async function company() {
     const named = Object.keys(ids).find((name) => ids[name] === leader);
     return { gone: Object.keys(ids).filter((name) => gone.includes(ids[name]!)), vessel, leader: named };
   };
-  return { ask, id, ids, deps, ticket, keep, play, says };
+  return { ask, id, ids, deps, ticket, keep, play, says, database: deps.database };
 }
 
 const file = (vessel: string, livery: number, pledge: string | null = null, cleared = true, more: object = {}) => ({
@@ -60,6 +60,16 @@ test('a Company is given a ticket for its vessel and its mission, a player in no
     assert.equal((await ticket('Ben', room))[0], 400, 'nobody names one');
   await ask('Ben', 'leave', 'Ada');
   assert.equal((await ticket('Ben'))[0], 403);
+});
+
+test('a player in no Company leads a mission of their own, which nobody else is on', async () => {
+  const { ask, ids, database } = await company();
+  const people = ['Cal', 'Ben'].map((name) => ({ account: ids[name]!, network: name, slot: 0 }));
+  const own = () => aboard(database, ids['Cal']!, people);
+  assert.deepEqual(await own(), { gone: [ids['Ben']], vessel: null, leader: ids['Cal'] });
+  await ask('Ada', 'invite', 'Cal');
+  await ask('Cal', 'accept', 'Ada');
+  assert.deepEqual((await own()).gone, [ids['Ben']], 'one who has joined a Company since finishes what they are on');
 });
 
 test('one who is not in the Company, or no longer, is let go from its vessel', async () => {

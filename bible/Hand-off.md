@@ -110,8 +110,14 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and what it left is under that note's Limits.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
-- **Operations' two missions are in the game** ([[Operations]]), on 31 planets, all from a seed: three jobs in open
-  country, and a walled place to hold. A vessel warps to a planet, a landing site is set on its globe, and a transmat
+- **One war for the whole galaxy, shared by every player** ([[The War]],
+  [[The War Has a Few Live Fronts, and Is Strictly PvE]]): the four factions and the Lattice fight over 164 regions
+  on a few live fronts, the only places with missions. A mission moves its front once the room that ran it reports it,
+  a planet's holder gets something from it on every mission, and the galaxy map shows who holds what.
+- **Conquest, the mission between two factions** ([[Conquest]]): five command posts, two armies of the game's own
+  soldiers with numbers that run out, a Panther and a Meerkat each to drive, and the way out at the end.
+- **Operations' missions are in the game** ([[Operations]]), on 31 planets, all from a seed: three jobs in open country,
+  a walled place to hold, and Conquest. A vessel warps to a planet, a landing site is set on its globe, and a transmat
   pad opens the briefing: the mission, five difficulties, a map with every guarded place on it to land by, and the
   squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
   Last Stand the player goes on as one of them. A Company of up to four hears of a mission wherever each is, marks
@@ -159,7 +165,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
   no headwear yet ([[Headwear Is N-A Until Some Is Purchased]]). Until the room pairs helpers with casualties,
   `rules::recovery` lets one helper hold two recoveries.
 - **What the field utilities still need from the room**: a stock of Ammo Crates; then the slot carries them too.
-- **What the galaxy map still needs from the room**: faction control, Lattice activity and deployment.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
   item texts still name the Hollow Orbit's places.
 - **Talk with the owner about Operations' gameplay**, one question at a time. Decided: an open area has set jobs, like
@@ -171,7 +176,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Soldiers Go Down by the Vessel's Transmat Pads]]). Readying, landing and the enemies follow Helldivers 2
   ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],
   [[Drop Points and Enemy Spawns Follow Helldivers 2]]), where Claude's calls stand until the owner changes them. Still
-  the owner's: the jobs, who holds which planet, the names, and what a mission on a gas giant is
+  the owner's: the jobs, the names, and what a mission on a gas giant is
   ([[Operations' Names and Mission Types]]).
 - **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]): the planets' weather has no sound
   yet, and a squadmate's words no voice.
@@ -259,6 +264,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   failed job run again, and the bot's in the Discord server.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
+- The war with real players: its speed and its numbers were tried in simulated months, and one battle was won in a local
+  browser on a software GPU, with local rooms and accounts, that moved its front. How hard Conquest is for a person: a
+  stand-in's battles set it.
 - Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. The owner has
   played one on Grim with others. Nobody has since the enemy was moved to the jobs.
 - A weapon brought home from a mission's case, in play: the rules, the room, the accounts and the console are tested
@@ -272,6 +280,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Waits on the owner
 
 - Hearing a sound for a soldier taking aim. Until then the line warns without one.
+- The war's own numbers and what each land gives ([[The War]]), which are Claude's calls until the owner changes them.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]). Its Q24, how much faster mastery makes a

@@ -128,7 +128,7 @@ export function departCamera(run: Run, steady: boolean): Camera {
     return lookAt([x, landHeight(road, x, z) + 2.1, z], [roadX(road, on), roadY(road, on) + 1.4, on], 0.7);
   }
   // Down over the bonnet from ahead of it, to where the gunner looks from.
-  const last = rideCamera(shown, chase, steady),
+  const last = rideCamera(shown, { ...chase, id: chase.ride }, steady, (_x, by) => roadY(road, by)),
     k = steady ? 1 : ease((u - VERGE.until) / 2.9);
   if (k === 1) return last;
   const ahead = mix(17, 0, k),

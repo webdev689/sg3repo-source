@@ -1,5 +1,7 @@
-// Dorset's soldiers on their feet: six looks over three rifles, and the Honorblade. Animation clocks follow the rifle
-// and distance travelled in the room, so a dropped render frame cannot restart a shot.
+// Every faction's soldiers on their feet: six looks over three rifles, and the Honorblade. Animation clocks follow the
+// rifle and distance travelled in the room, so a dropped render frame cannot restart a shot.
+import type { Army } from '../../rules/enemies.ts';
+import { accents } from '../arms/bladeAtlas.ts';
 import { frameAt } from '../crew/combat.ts';
 import { inflated } from '../fetch.ts';
 import { barrelPoint, facing, lightYaw } from '../field/fronts.ts';
@@ -31,19 +33,26 @@ for (const clip of Object.keys(frames) as Clip[]) {
   starts[clip] = each;
   each += frames[clip];
 }
-let sheet: Spans;
+const sheets: Partial<Record<Army, Spans>> = {};
 // A section on the march shows some three hundred cells a second, and the largest crowd 90 at once.
 const cels = new Cels<undefined>(width, height, 384);
 
-export async function loadSoldiers() {
-  sheet = new Spans(await inflated('mission/soldiers/dorset'), LOOKS * each * 8);
+export async function loadSoldiers(army: Army = 'Dorset') {
+  const name = army.toLowerCase() as Lowercase<Army>;
+  sheets[army] ??= new Spans(await inflated(`mission/soldiers/${name}`), LOOKS * each * 8);
 }
+
+/** Whose look a soldier has: his army's, or Dorset's, which are always there, until his own are loaded. */
+const dressed = (army: Army): Army => (sheets[army] ? army : 'Dorset');
 
 const cellOf = (look: number, [clip, frame]: Pose, dir: number) => (look * each + starts[clip] + frame) * 8 + dir;
 
 /** Where the barrel's mouth, or the blade's tip, is painted in a cell. */
-export type Socket = (cell: number) => readonly [number, number];
-const painted: Socket = (cell) => [sheet.extra[2 * cell]!, sheet.extra[2 * cell + 1]!];
+export type Socket = (cell: number, army: Army) => readonly [number, number];
+const painted: Socket = (cell, army) => {
+  const { extra } = sheets[army]!;
+  return [extra[2 * cell]!, extra[2 * cell + 1]!];
+};
 
 export function soldierDirection(camera: number, yaw: number) {
   return facing(sin(yaw), -cos(yaw), camera);
@@ -85,6 +94,8 @@ export function soldierPose(e: Host, gun: Rifle, t: number): Pose {
   if (e.status === 'walk') return stride(gun.step ?? 0, !!e.limp, e.id);
   if (gun.blade) return ['Blade', frameAt(swing, e.age * 1000)];
   const { ready, interval, reload, shot, magazine } = issues[gun.class];
+  // His hands are at work, as they are on a magazine.
+  if (e.tends) return ['Reload', 6 + (Math.floor(t * 9) % 10)];
   if (gun.reloading && e.cool <= reload + 1e-6) return ['Reload', frameAt(magazine, (reload - e.cool) * 1000)];
   // The native trigger and eject events are on cel 1. Its 20 ms preparatory
   // pose belongs before the room releases the shot, including each follow-up.
@@ -110,7 +121,7 @@ const foot = 21 * unit;
 function body(
   g: G,
   pos: Point,
-  look: number,
+  [army, look]: readonly [Army, number],
   pose: Pose,
   heading: number,
   ground: number,
@@ -119,7 +130,8 @@ function body(
   t = 0,
 ) {
   const [x, y, z] = pos;
-  const painted = (cell: number) => cels.get(g, String(cell), (pixels) => void sheet.copy(cell, pixels)).ink;
+  const painted = (cell: number) =>
+    cels.get(g, `${army}${cell}`, (pixels) => void sheets[army]!.copy(cell, pixels)).ink;
   // Blood decals never become a second caster. The light sees the same exposure of the clean uniform from its own side.
   const lit = painted(cellOf(look, pose, soldierDirection(lightYaw, heading)));
   g.cast(lit, x, y - (height - pivot) * unit, z, width * unit, height * unit, [0, 0, 1, 1]);
@@ -189,6 +201,9 @@ export function rifleTrail(
   if (!steady && near > 1.2) g.glow(...tip, 0.18, ink, 0.48);
 }
 
+/** The colour of each army's rounds in the air: Dorset's burn as they always have, the others' as their guns do. */
+const tracers: Readonly<Record<Army, string>> = { ...accents, Dorset: '#ffc66d' };
+
 export function drawSoldier(
   g: G,
   e: Host,
@@ -200,10 +215,11 @@ export function drawSoldier(
   patrol?: ReturnType<typeof patrolApproach>,
   socket: Socket = painted,
 ) {
-  const look = soldierLook(e.id, gun);
+  const look = soldierLook(e.id, gun),
+    army = dressed(gun.faction);
   if (patrol) {
     const pose: Pose = patrol.frame === null ? soldierPose(e, gun, t) : ['Walk', patrol.frame];
-    body(g, [patrol.x, y, patrol.z], look, pose, patrol.yaw, 0.018, rising(patrol.x, patrol.z, foot));
+    body(g, [patrol.x, y, patrol.z], [army, look], pose, patrol.yaw, 0.018, rising(patrol.x, patrol.z, foot));
     return;
   }
   const recoil = !steady && e.hurt > 0 ? sin(pi * clamp(e.hurt / 0.16)) : 0;
@@ -212,21 +228,21 @@ export function drawSoldier(
   const pose = soldierPose(e, gun, t);
   const moving = pose[0] === 'Walk' || pose[0] === 'Sprint';
   const heading = moving ? (gun.heading ?? gun.facing) : gun.facing;
-  const cell = body(g, pos, look, pose, heading, 0.018, rising(e.x, e.z, foot), sites, t);
-  const tip = barrelPoint(pos, g.cam.yaw, unit, socket(cell));
+  const cell = body(g, pos, [army, look], pose, heading, 0.018, rising(e.x, e.z, foot), sites, t);
+  const tip = barrelPoint(pos, g.cam.yaw, unit, socket(cell, army));
   if (gun.blade) {
     // The raised blade lights as the blow comes on, and its edge flares as he commits.
     const warn = e.status === 'attack' && e.age < STRIKE ? ease(e.age / STRIKE) : 0;
-    if (warn > 0) g.glow(...tip, 0.16 + 0.3 * warn, '#bd94ff', warn * (steady ? 0.42 : 0.95));
+    if (warn > 0) g.glow(...tip, 0.16 + 0.3 * warn, accents[army], warn * (steady ? 0.42 : 0.95));
     return;
   }
   if (gun.fired !== null && t - gun.fired < 0.19) {
     // The feet can change course 140 ms after discharge, while the tracer
     // is still in flight. Its launch direction is the room's locked aim.
     const bearing = facing(gun.aim[0] - e.x, gun.aim[2] - e.z, g.cam.yaw);
-    const origin = barrelPoint([e.x, y, e.z], g.cam.yaw, unit, socket(cellOf(look, ['AimFire', 1], bearing)));
+    const origin = barrelPoint([e.x, y, e.z], g.cam.yaw, unit, socket(cellOf(look, ['AimFire', 1], bearing), army));
     const flash = pose[0] === 'AimFire' && t - gun.fired < 0.09 ? tip : origin;
-    rifleTrail(g, origin, gun.tracer, t - gun.fired, steady, flash);
+    rifleTrail(g, origin, gun.tracer, t - gun.fired, steady, flash, tracers[army]);
   }
   if (pose[0] === 'Raise' || pose[0] === 'AimFire') rifleAim(g, tip, e, gun, t, steady);
 }
@@ -234,5 +250,5 @@ export function drawSoldier(
 // Two patrols screen the relay approaches in the opening aerial shot.
 export function surveySoldier(g: G, x: number, y: number, z: number, yaw: number, t: number, id: number) {
   const frame = Math.floor((t + id * 0.13) / 0.08) % 12;
-  body(g, [x, y, z], soldierLook(id), ['Walk', frame], yaw, y);
+  body(g, [x, y, z], ['Dorset', soldierLook(id)], ['Walk', frame], yaw, y);
 }

@@ -34,6 +34,11 @@ impl Transmitter {
         Self { x, z, phase: Phase::Locked, clock: 0., arrival }
     }
 
+    /// Its arrival takes only a share of the time it would.
+    pub(crate) fn hasten(&mut self, share: f64) {
+        self.arrival *= share;
+    }
+
     pub(crate) fn unlock(&mut self) {
         self.phase = Phase::Ready;
     }

@@ -26,6 +26,7 @@ globalThis.OffscreenCanvas = class {
 } as unknown as typeof OffscreenCanvas;
 
 const { FieldWear } = await import('../operations/fieldDamage.ts');
+const { drawConquest } = await import('./conquestWorld.ts');
 const { drawHold } = await import('./holdWorld.ts');
 const { drawSortie } = await import('./sortieWorld.ts');
 const { paintWorld } = await import('./world.ts');
@@ -111,6 +112,20 @@ test('what stands still on a mission is built once, and again only when it chang
   assert.ok(roam({}) > 100);
   assert.equal(roam({}, 6), 0);
   assert.ok(roam({ caches: [{ x: 5, z: 5, opened: 6 }] }, 7) > 0, 'a case that is opened shows it');
+
+  const post = { x: 10, z: 0, radius: 12, holder: 'ours', hold: 0 };
+  const armour = { crews: [], shells: [], falls: [] };
+  const fight = (diff: object, t = 5) => (
+    frame(g, {
+      t,
+      conquest: { t, posts: [{ ...post, ...diff }], friends: [], armour, finds: [], exit: { phase: 'locked' } },
+    }),
+    drawConquest(),
+    drawn()
+  );
+  assert.ok(fight({}) > 70);
+  assert.equal(fight({}, 6), 1, 'its mast alone, which is drawn as thick as it is far');
+  assert.ok(fight({ holder: 'theirs' }, 7) > 50, 'a post that is taken shows it');
 });
 
 test('rubble is drawn moving until it lies still, then built once, and never where it cannot be seen', () => {

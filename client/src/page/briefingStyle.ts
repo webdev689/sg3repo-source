@@ -1,5 +1,6 @@
 import { artAt } from '../platform/art.ts';
 import { kit } from '../platform/kitSurface.ts';
+import { sideInk } from '../platform/postMark.ts';
 import { panelInk } from './panelInk.ts';
 
 // The briefing's own layout, in the pause menu's plates, type and colors: the map beside the orders, the four pads, and
@@ -95,6 +96,17 @@ export const briefingStyle = `
 
 #briefing #brOrders{display:flex;flex-direction:column;gap:.52em;overflow:auto;overscroll-behavior:contain;padding:var(--p);border:1px solid var(--line);background:#101c2a}
 #briefing #brOrders>*{flex:none}
+#briefing .brFront{display:grid;gap:.45em;padding:.6em .8em;border:1px solid var(--line);background:linear-gradient(90deg,#1b2d41,#142334)}
+#briefing .brFront header{height:auto;padding:0;background:none;justify-content:space-between;align-items:baseline}
+#briefing .brFront header b{font:1.35em/1.1 var(--title);text-transform:uppercase;letter-spacing:.02em}
+#briefing .brFront small{white-space:nowrap}
+#briefing .brBar{position:relative;height:.85em;background:linear-gradient(90deg,var(--on) var(--got),var(--off) 0);clip-path:polygon(.4em 0,100% 0,calc(100% - .4em) 100%,0 100%)}
+#briefing .brBar i{position:absolute;inset:0 auto 0 calc(var(--got) - 1.5px);width:3px;background:#06121e}
+#briefing .brSides{display:flex;justify-content:space-between;gap:1em}
+#briefing .brSides span:last-child{text-align:right}
+#briefing .brSides b{display:block;color:var(--side);font:1.1em/1.15 var(--small)}
+#briefing .brSides [data-own] b:before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.45em;background:var(--side);transform:rotate(45deg) translateY(-.08em)}
+#briefing .brPerks b{display:block}
 #briefing :is(.brKinds,.brLevels){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.45em}
 #briefing .brKinds button{justify-content:space-between;min-height:3em;text-align:left}
 #briefing .brKinds small{flex:none}
@@ -120,6 +132,10 @@ export const briefingStyle = `
 #briefing .brNumber b{transform:rotate(-45deg);color:#ffd082;font:600 1em/1 Space}
 #briefing ol button:is(:hover,:focus-visible) .brNumber{background:#ffd082}
 #briefing ol button:is(:hover,:focus-visible) .brNumber b{color:#06121e}
+#briefing .brPost{flex:none;display:grid;place-items:center;width:1.9em;height:2.1em;background:${sideInk.none};clip-path:polygon(0 6%,100% 6%,100% 94%,0 94%)}
+#briefing .brPost b{color:#06121e;font:600 1em/1 Space}
+#briefing .brPost[data-holder=ours]{background:${sideInk.ours};clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}
+#briefing .brPost[data-holder=theirs]{background:${sideInk.theirs};clip-path:polygon(50% 0,100% 38%,100% 100%,0 100%,0 38%)}
 #briefing .brMarks{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:.35em}
 #briefing .brMarks :is(button,div){display:flex;width:100%;justify-content:flex-start;align-items:center;gap:.7em;min-height:2.8em;padding:.2em .8em;text-align:left;border:1px solid var(--line);background:linear-gradient(90deg,#1b2d41,#142334)}
 #briefing .brMarks span b{display:block;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

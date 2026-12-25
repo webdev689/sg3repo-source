@@ -5,6 +5,8 @@ code:
   - crates/mission/src/vehicle.rs
   - crates/mission/src/vehicle/drive.rs
   - crates/mission/src/vehicle/road.rs
+  - crates/mission/src/vehicle/turret.rs
+  - crates/mission/src/vehicle/gunner.rs
   - crates/mission/src/pursuit.rs
   - crates/mission/src/pursuit/raider.rs
   - crates/mission/src/repairs.rs
@@ -24,8 +26,8 @@ code:
 ---
 # Vehicles
 
-The Panther and the Meerkat as the owner approved them, in the shared rules, so any mission can field one. The intro is
-the first that does ([[The Intro's Finale]]).
+The Panther and the Meerkat as the owner approved them, in the shared rules, so any mission can field one. Two do: the
+intro ([[The Intro's Finale]]) and every battle for command posts ([[Conquest]]).
 
 ## How it works
 
@@ -56,6 +58,13 @@ the first that does ([[The Intro's Finale]]).
   v13 exterior. No pack holds the Meerkat, so `derive_meerkat.py` models it again from its page's source
   ([[Checking the Stargrim Builds]]). It is drawn 1.8 times its model's size, as the rules measure it (`MEERKAT_SCALE`,
   [[The Meerkat Is Slower Than the Panther and Larger Than It]]).
+- **A gun on open ground** (`gunner.rs`) is a commander's from beside the hull, E, and shoots soldiers as well as hulls.
+  It shares its aim and its heat with the chase's (`turret.rs`). Whoever has it drives ahead and back along the lane.
+- **What harms a hull** is the armory's points, 14 to one of the hull's: a rifle does little, a frag a good deal, and
+  the Kinetic strike all of a Panther. Of the vessel's ordnance the railcannon finishes any vehicle and picks one before
+  a soldier, the beam follows one and is through a Meerkat in seven seconds, and the jet's rounds do little. A grenade
+  of the Lobber takes up to 80, and a whole tank of the Flamethrower's fuel some 170, about one Panther. No side's fire
+  harms its own.
 - **Its sound**: `heldTrack.ts` tells the page each tick which motors run and how hard; `heldSound.ts` plays each for as
   long as it is named, on a loop with no seam. A sound left out fades, so none is ever left running.
 
@@ -69,7 +78,8 @@ the first that does ([[The Intro's Finale]]).
 
 ## Limits
 
-- No player drives one yet, and no support slot calls one: [[What the Meerkat Still Needs Settled]].
+- No player steers one yet, and no support slot calls one: [[What the Meerkat Still Needs Settled]]. In [[Conquest]] the
+  gunner sets its pace and the lane steers it.
 - The Autocannon and the Launcher types of the Meerkat are not in the rules.
-- Recruits cannot fall, and a second player cannot ride along: a run is still one player's ([[The Room]]).
+- Recruits cannot fall, and nobody rides beside the gunner.
 - A vehicle does not follow the routes that soldiers walk ([[Adaptive Navigation]]).

@@ -109,6 +109,11 @@ impl Motion {
         matches!(self.kind, Travel::Mantle | Travel::Climb)
     }
 
+    /// A body that has just been set down, its feet at `height`.
+    pub(crate) const fn standing(height: f64) -> Self {
+        Self { height, ..Self::IDLE }
+    }
+
     /// A body that only walks: its feet at `height`, stooping while `low`.
     pub(crate) fn walk(&mut self, height: f64, low: bool) {
         (self.height, self.low) = (height, low);
@@ -194,7 +199,9 @@ impl Run {
     /// What is under a body whose soles are at `feet`. Only a mission's own ground has solids to walk beneath.
     fn support_from(&self, x: f64, z: f64, feet: f64) -> f64 {
         if let Some(land) = &self.land {
-            return land.top(x, z, RADIUS, feet + BODY);
+            let hull = self.hull_at(x, z, RADIUS);
+            let top = land.top(x, z, RADIUS, feet + BODY);
+            return if hull > 0. { max(top, land.height(x, z) + hull) } else { top };
         }
         let mut highest = self.wall_at(x, z, RADIUS);
         for (dx, dz) in STANCE {

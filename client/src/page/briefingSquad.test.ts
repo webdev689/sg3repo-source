@@ -6,21 +6,14 @@ import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
 import { suppliesOf } from '../../../shared/crew/supplies.ts';
 import type { BriefCompany, BriefingMenu } from '../platform/briefing.ts';
+import { type Perk, PERKS } from '../../../shared/war/perks.ts';
 import { companyCue, marked, marksOf, matesPanel, sharedFoot, spotsOf } from './briefingCompany.ts';
-import { goersOf, kept, padsOf, planPanel, put, squadPanel, squadWords, within } from './briefingSquad.ts';
+import { goersOf, kept, type Pads, padsOf, planPanel, put, squadPanel, squadWords, within } from './briefingSquad.ts';
 
 type Mate = BriefCompany['mates'][number];
 const menu: BriefingMenu = {
-  ...{
-    world: 'Kestrel',
-    site: 'High Kite',
-    kind: 'open',
-    level: 1,
-    support: ['Gatling', 'Railcannon'],
-    steady: false,
-    touch: false,
-  },
-  ...{ commander: 'Mariner', commanderLevel: 1, localCrew: true, shared: false },
+  ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, steady: false, touch: false },
+  ...{ commander: 'Mariner', commanderLevel: 1, localCrew: true, shared: false, support: ['Gatling', 'Railcannon'] },
   soldier: { name: 'Bram <Li>', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
 };
@@ -102,6 +95,7 @@ test('a commander with no crew goes down as the soldier of their file, and one w
 test('the plan says how many revives a squad shares, and that a soldier alone has none', () => {
   assert.match(planPanel('open', 2, undefined, 3), /Hard.*4 shared revives/s);
   assert.match(planPanel('hold', 4, undefined, 1), /No revives alone/);
+  assert.match(planPanel('open', 2, undefined, 3, ['spore']), /5 shared revives/);
 });
 
 test('in a Company each commander fills their own pads, the one with a place left over the most', () => {
@@ -120,7 +114,7 @@ test('in a Company each commander fills their own pads, the one with a place lef
       plan: null,
       count: null,
       wait: null,
-      refused: false,
+      refused: null,
       flown: null,
     },
   };
@@ -160,7 +154,7 @@ test('the pads say who the Company waits for, and count down only once the room 
     ...{ name, leads: !i, at: pads, ready: false, down: false, mark: null, squad: [] },
   }));
   const base: BriefCompany = {
-    ...{ mates, you: 1, led: true, ready: false, changed: false, count: null, wait: null, refused: false },
+    ...{ mates, you: 1, led: true, ready: false, changed: false, count: null, wait: null, refused: null },
     flown: null,
     plan: { world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1 },
   };
@@ -182,7 +176,9 @@ test('the pads say who the Company waits for, and count down only once the room 
     [false, 'Waiting for Kestrel to choose a mission.'],
   );
   assert.equal(foot({ plan: null, you: 0 }).said, 'Set a landing site at the galaxy table first.');
-  assert.equal(foot({ refused: true }).can, false);
+  assert.equal(foot({ refused: 'quiet' }).can, false);
+  assert.match(foot({ refused: 'quiet', you: 0 }).said, /No fighting there now/);
+  assert.match(foot({ refused: 'sides', you: 0 }).said, /pledged to one side/);
   const without = { you: 0, led: false, mates: [mates[1]!] };
   assert.equal(foot({ ...without, plan: null }).said, 'Waiting for whoever leads your Company to choose a mission.');
   assert.equal(foot(without).can, true, 'the rest can be ready before whoever leads comes');
@@ -221,7 +217,7 @@ test('a landing one of the Company marks is told to the rest once, by their name
   });
   const company = (...mates: Mate[]): BriefCompany => ({
     ...{ mates, you: 0, led: true, ready: false, changed: false, plan: null, count: null, wait: null },
-    ...{ refused: false, flown: null },
+    ...{ refused: null, flown: null },
   });
   const before = company(mate('Kestrel', null), mate('Rook', null)),
     after = company(mate('Kestrel', { x: 1, z: 2 }), mate('Rook', { x: 30, z: -4 }));
@@ -231,6 +227,20 @@ test('a landing one of the Company marks is told to the rest once, by their name
   ]);
   assert.deepEqual([marked(before, after), marked(after, after)], ['Rook marked a landing.', '']);
   assert.deepEqual([companyCue(before, after), companyCue(after, after)], ['menu.move', undefined]);
+});
+
+test('what the squad’s planets send is on their pads, and counted among what they carry', () => {
+  const nobody: Pads = { on: [null, null, null, null], chosen: 0 };
+  const carried = (perks: readonly Perk[]) => {
+    const shown = squadPanel({ ...menu, war: { front: null, perks } }, null, nobody, { ready: false });
+    return [/<b>(\d)<\/b><small>Frags/, /<b>(\d)<\/b><small>Medpatches/].map((what) => Number(what.exec(shown)![1]));
+  };
+  const [frags, patches] = carried([]) as [number, number];
+  assert.deepEqual(carried(['cinder', 'storm']), [frags + 1, patches]);
+  assert.deepEqual(carried(['ocean']), [frags, patches + 1]);
+  const all = squadPanel({ ...menu, war: { front: null, perks: PERKS } }, null, nobody, { ready: false });
+  assert.equal(all.match(/worlds<\/b>/g)!.length, PERKS.length);
+  assert.doesNotMatch(squadPanel(menu, null, nobody, { ready: false }), /From your planets/);
 });
 
 test('the support listed is what the player brings', () => {

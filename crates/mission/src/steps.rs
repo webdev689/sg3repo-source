@@ -107,7 +107,8 @@ impl Run {
             && let Some(saved) = self.saved.as_ref().and_then(Profile::normalized)
         {
             self.profile = saved;
-            self.soldier = crate::soldier::Soldier::of(&self.profile);
+            // Whoever goes down is one of the crew, and nobody has said yet what there is to them. It is not the
+            // intro's own recruit, whom the file's seed describes.
         }
         self.start(Step::Operation);
     }

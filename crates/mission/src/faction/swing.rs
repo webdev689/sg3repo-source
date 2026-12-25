@@ -36,7 +36,8 @@ impl Run {
 
     pub(super) fn draw_blade(&self, foe: &mut Enemy, gun: &mut Rifle, chest: [f64; 3]) -> bool {
         let me = self.player;
-        if self.near(foe.x, foe.z) > DRAW_RANGE
+        if self.gunner.is_some()
+            || self.near(foe.x, foe.z) > DRAW_RANGE
             || gun.guard > self.t
             || !self.blade_open()
             || !self.rifle_sight([foe.x, 1.1 + self.rifle_origin(foe), foe.z], chest)
@@ -70,9 +71,10 @@ impl Run {
             if gap > CLOSE {
                 let step = STEP * dt / gap;
                 let (x, z) = (foe.x + (me.x - foe.x) * step, foe.z + (me.z - foe.z) * step);
-                if !self.apron_blocked(x, z, super::RADIUS) {
+                if self.rifle_stands(x, z) {
                     gun.step += hypot(&[x - foe.x, z - foe.z]);
                     (foe.x, foe.z) = (x, z);
+                    foe.lift = if self.land.is_some() { self.footing(x, z) } else { foe.lift };
                 }
             }
         }

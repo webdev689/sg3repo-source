@@ -19,6 +19,8 @@ pub(crate) struct Charge {
     pub push: f64,
     pub power: f64,
     pub least: f64,
+    /// What it takes of a vehicle's hull at its middle, dying away to `edge`.
+    pub hull: f64,
     /// Nothing whole is left this close to the middle.
     pub gone: f64,
     /// How hard it throws a creature over the ground and up, at its edge and as much again at its middle.
@@ -39,6 +41,7 @@ pub(crate) const ARTILLERY: Charge = Charge {
     push: 12.,
     power: 30.,
     least: 2.,
+    hull: 500.,
     gone: 3.4,
     out: [4.5, 13.],
     up: [2.6, 8.5],
@@ -53,6 +56,7 @@ pub(crate) const SHELL: Charge = Charge {
     push: 18.,
     power: 30.,
     least: 2.,
+    hull: 300.,
     gone: 2.6,
     out: [3., 14.],
     up: [2., 9.],
@@ -67,6 +71,7 @@ pub(crate) const SLUG: Charge = Charge {
     push: 10.,
     power: 400.,
     least: 4.,
+    hull: 900.,
     gone: 2.6,
     out: [2.4, 11.2],
     up: [1.6, 7.2],
@@ -138,6 +143,7 @@ impl Run {
             }
         }
         self.blow(y, [x, z], charge);
+        self.blast_hulls([x, y, z], charge.edge, charge.hull);
         let [wide, deep, lip] = charge.pit;
         if y - self.grade(x, z) < 1.75 && self.land.as_ref().is_some_and(|land| land.digs(x, z)) {
             self.damage.dig_pit(Pit { x, z, radius: wide, depth: deep, lip, to: None });

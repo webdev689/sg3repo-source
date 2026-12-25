@@ -1,4 +1,5 @@
-// The way about the briefing's controls by Tab and by the arrows of a keyboard or a controller.
+// The way about the briefing's controls by Tab and by the arrows of a keyboard or a controller, and the focus kept as
+// its parts are written again.
 
 /** How far from the way an arrow points the next control may lie, for each pixel toward it. */
 const ASIDE = 2.4;
@@ -38,4 +39,20 @@ export function focusAmong(root: HTMLElement, skipped: (one: HTMLElement) => boo
     focus(best);
   }
   return { along, toward };
+}
+
+/** Puts `html` in a part, with the focus and the scroll as they were. What is there already is left alone, as a press
+ *  on a part that is replaced under it is lost. */
+export function refills() {
+  const shown = new Map<HTMLElement, string>();
+  return (part: HTMLElement, html: string) => {
+    if (shown.get(part) === html) return;
+    shown.set(part, html);
+    const act = document.activeElement,
+      held = part.contains(act) && (act as HTMLElement).dataset['do'],
+      { scrollTop } = part;
+    part.innerHTML = html;
+    part.scrollTop = scrollTop;
+    if (held) part.querySelector<HTMLElement>(`[data-do="${held}"]`)?.focus({ preventScroll: true });
+  };
 }

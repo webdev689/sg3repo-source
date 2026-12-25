@@ -18,6 +18,7 @@ mod bounds;
 mod brood;
 mod casualty;
 mod commands;
+pub mod conquest;
 mod contact;
 pub mod deck;
 mod deck_blocks;
@@ -70,6 +71,7 @@ pub mod traversal;
 pub mod utilities;
 pub mod vehicle;
 mod whole;
+pub mod worlds;
 
 pub use events::{Act, Command, Event, Held, Input};
 pub use parts::Options;

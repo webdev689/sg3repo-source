@@ -12,6 +12,7 @@ import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
 import { briefingScreen } from './briefingScreen.ts';
 import { envoyScreen } from './envoyScreen.ts';
 import { Menus } from './menu.ts';
+import { outcomeFront } from './menuOutcome.ts';
 import type { Notice } from './notice.ts';
 import { hearPanels } from './menuKeys.ts';
 import { perfAsked, PerfReadout } from './perfReadout.ts';
@@ -75,7 +76,7 @@ export function play(
         }
         if (said.kind === 'envoy') return envoy.show(said.data);
         if (said.kind === 'briefing') return briefing.show(said.said);
-        if (said.kind === 'news') return notice.news(said.text);
+        if (said.kind === 'news') return void (outcomeFront(menus.panel, said) || notice.news(said.text));
         const was = menus.route;
         menus.heard(said);
         if (!was && menus.route === 'paused') sound.panel('menu.open');

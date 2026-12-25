@@ -57,15 +57,21 @@ function stance([hy, lean, roll, twist, sword, , free, right, left], d) {
 }
 
 const ink = (hex) => parseInt('ff' + hex.slice(4) + hex.slice(2, 4) + hex.slice(0, 2), 16) >>> 0;
-// Dorset's steel and light, as the player's own Honorblade wears them.
-const [grip, wrap, dark, steel, bright] = ['10121c', '3b2d52', '303442', '878e9b', 'cad0d4'].map(ink);
-const [light, pale] = ['bd94ff', 'e6d6ff'].map(ink);
+const [grip, dark, steel, bright] = ['10121c', '303442', '878e9b', 'cad0d4'].map(ink);
+// The grip's wrap and the edge's light in each faction's colour, as the player's own Honorblade wears them.
+const FACTION = [
+  ['522d2d', 'ff554a', 'ffd8d2'],
+  ['2d3a52', '54b4ff', 'd2ecff'],
+  ['2d5241', '5ee7a3', 'd6ffea'],
+  ['3b2d52', 'bd94ff', 'e6d6ff'],
+].map((colours) => colours.map(ink));
 
 /** `look` is the body's appearance and `gun` the rifle slung on its back. Paints one facing of one pose, and says where
  * the blade's tip is in it. */
 module.exports = function swing(look, gun) {
   const body = rigs[look.faction](bank[look.faction], look);
   const rifle = guns[gun];
+  const [wrap, light, pale] = FACTION[look.faction];
   return (f, d) => {
     const pose = POSES[f];
     const m = stance(pose, d);

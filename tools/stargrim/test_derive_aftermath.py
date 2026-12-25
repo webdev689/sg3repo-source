@@ -1,4 +1,4 @@
-"""Validate the client-facing Dorset stream without staging the private rig."""
+"""Validate the client-facing streams of falls without staging the private rig."""
 
 from hashlib import sha256
 from pathlib import Path
@@ -34,23 +34,33 @@ class AftermathTests(unittest.TestCase):
         self.assertEqual(len(samples), 4 * 8 * 29 * 22)
         self.assertEqual(samples[:6], bytes((128, 42, 128, 55, 128, 62)))
 
-    def test_the_falls_are_drawn_again_without_blood(self):
-        drawn = []
+    def test_every_faction_falls_with_and_without_blood(self):
+        def ranked(job):
+            _, faction, gore, clip, take = job
+            mark = struct.pack("<BBBB", len(faction), take, gore, 255)
+            return [[[(ord(clip), mark)]], [[(0, mark)]]]
 
-        def frames(_stage, gore=True):
-            drawn.append(gore)
-            yield bytes(4) if gore else bytes.fromhex("52627380")
+        class Pool:
+            """The jobs one after another, in this process."""
+            __enter__ = lambda self: self
+            __exit__ = lambda *_: None
+            map = staticmethod(map)
 
-        def ranks(_stage, gore, _pool):
-            yield [(0, bytes(4) if gore else bytes.fromhex("52627380"))]
-
-        with mock.patch.multiple(self.kit, frames=frames, ranks=ranks, masks=lambda _stage: b""):
+        with mock.patch.multiple(self.kit, SHORT=("a",), LONG=("z",), ProcessPoolExecutor=Pool, ranked=ranked,
+                                 masks=lambda _: b"", anchors=lambda: b"rig2", checked=lambda _: None), \
+                mock.patch.object(self.kit.soldier_kit, "looks", lambda _faction: [1]):
             files = self.kit.derive(Path("stage"))
-        self.assertEqual(drawn, [True, False])
-        names = ["dorset-clean.bin", "dorset-ranks-clean.bin", "dorset-ranks.bin", "dorset.bin"]
-        self.assertEqual(sorted(files), names)
-        self.assertNotEqual(files["dorset.bin"], files["dorset-clean.bin"])
-        self.assertNotEqual(files["dorset-ranks.bin"], files["dorset-ranks-clean.bin"])
+        kinds = [f"{part}{kind}" for part in ("", "-ranks") for kind in ("", "-clean")]
+        factions = [faction.lower() for faction in self.kit.soldier_kit.FACTIONS]
+        self.assertEqual(sorted(files), sorted(f"{name}{kind}.bin" for name in factions for kind in kinds))
+
+        def cells(name):
+            return struct.unpack_from("<4sII", zlib.decompress(files[name]))
+        for name in factions:
+            self.assertEqual(cells(f"{name}.bin"), (b"DOR2", 2, 4))
+            self.assertNotEqual(files[f"{name}.bin"], files[f"{name}-clean.bin"])
+            # Dorset's look in its later takes, and the kit's own soldier in them.
+            self.assertEqual(cells(f"{name}-ranks.bin")[1], 2 + 2 * 2 if name == "dorset" else 2)
 
     def test_a_look_holds_only_what_it_changes_and_marks_what_it_removes(self):
         red, blue, gone = bytes.fromhex("981a24ff"), bytes.fromhex("102080ff"), bytes(4)
@@ -59,32 +69,22 @@ class AftermathTests(unittest.TestCase):
         self.assertEqual(self.kit.dressed(base, look), [(1, blue), (3, self.kit.CLEAR)])
         self.assertEqual(self.kit.dressed(base, base), [])
 
-    def test_ranks_are_the_later_takes_of_the_kit_then_each_look_in_every_take(self):
-        def frames(_stage, clips, _gore, look, take):
-            for clip in clips:
-                yield struct.pack("<HBB", 1 + 100 * take + 10 * (look or 0) + ord(clip), 0, 255)
-
-        jobs = mock.Mock(map=lambda work, jobs: map(work, jobs))
-        short, long = ("a", "b"), ("z",)
-        with mock.patch.multiple(self.kit, SHORT=short, LONG=long), \
-                mock.patch.multiple(self.kit.dorset_drop, frames=frames, looks=lambda: [1, 2]):
-            cells = [struct.unpack("<HBB", run[1])[0] for cell in self.kit.ranks("stage", True, jobs) for run in cell]
-        own = [1 + 100 * take + ord(clip) for take in (1, 2) for clip in short]
-        worn = [
-            1 + 100 * take + 10 * look + ord(clip)
-            for look in (1, 2) for take in (0, 1, 2) for clip in (short if take else short + long)
-        ]
-        self.assertEqual(cells, own + worn)
+    def test_ranks_are_the_later_takes_of_the_first_soldier_then_each_look_in_every_take(self):
+        jobs = [(clip, take) for take in (0, 1, 2) for clip in (("a", "b") if take else ("a", "b", "z"))]
+        falls = [((clip, take), [[f"{who}{clip}{take}"] for who in "012"]) for clip, take in jobs]
+        own = [f"0{clip}{take}" for clip, take in jobs if take]
+        worn = [f"{look}{clip}{take}" for look in "12" for clip, take in jobs]
+        self.assertEqual(list(self.kit.ranks(falls, 2)), own + worn)
 
     def test_changed_painter_is_refused_before_execution(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "arms.cjs"
             digest = sha256(b"original").hexdigest()
             path.write_bytes(b"original")
-            self.assertEqual(self.kit.dorset_drop.checked(path, digest), b"original")
+            self.assertEqual(self.kit.soldier_kit.checked(path, digest), b"original")
             path.write_bytes(b"changed")
-            with self.assertRaisesRegex(ValueError, "Unexpected Dorset source"):
-                self.kit.dorset_drop.checked(path, digest)
+            with self.assertRaisesRegex(ValueError, "Unexpected soldier source"):
+                self.kit.soldier_kit.checked(path, digest)
 
 
 if __name__ == "__main__":

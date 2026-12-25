@@ -232,6 +232,8 @@ pub struct Enemy {
     pub(crate) prey: u32,
     /// What it is about while it goes for nothing, in a mission over open country.
     pub(crate) roam: Option<crate::sortie::Roam>,
+    /// Whose army it is of and what it does there, in a mission with two.
+    pub(crate) march: Option<crate::conquest::March>,
     pub(crate) lost: f64,
     /// Its way over a mission's own ground, until it looks again.
     pub(crate) course: crate::foes::throng::Course,

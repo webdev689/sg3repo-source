@@ -1,6 +1,8 @@
 // Conquest WebGPU 2.1 geography. Ship position is independent of the inspected world.
 // All positions in the chart are logical (CSS) pixels.
 import { landing } from '../mission/operations/landings.ts';
+import { barred, standing, type Theater } from './conquestWar.ts';
+import { stateWords } from './frontWords.ts';
 
 export interface Faction {
   id: string;
@@ -79,12 +81,16 @@ export interface ChartState {
   lon: number;
   lat: number;
   borders: boolean;
-  modal: '' | 'worlds' | 'guide';
+  modal: '' | 'worlds' | 'guide' | 'war';
   scroll: number;
   query: string;
   searchKeys?: boolean;
   filter: string;
   systemsOpen?: boolean;
+  /** The war as last told; null or none where there is no report of it. */
+  theater?: Theater | null;
+  /** The row of the war report the keyboard is on. */
+  row?: number;
 }
 export interface Bounds {
   x: number;
@@ -123,6 +129,7 @@ export interface Paint {
     lat: number,
     time: number,
     region?: number,
+    ground?: { readonly held: number; readonly attacked: number },
   ): void;
   sun(x: number, y: number, radius: number, palette: number, time: number): void;
   clip(box: Bounds | null): void;
@@ -138,6 +145,12 @@ export function survey(world: World) {
   return total ? total + ' regions' : 'Safe haven';
 }
 
+/** Whose a planet is, or how many regions it has where nobody has told. */
+export function allegiance(state: Pick<ChartState, 'theater'>, world: World) {
+  const known = standing(state.theater, world.id);
+  return known ? stateWords(known) : survey(world);
+}
+
 /** Where the action over a planet's system leads: into the planet the vessel is at, or to another. */
 export function passage({ at, world, guest }: ChartState): 'inspect' | 'warp' | 'held' {
   return at === world ? 'inspect' : guest ? 'held' : 'warp';
@@ -147,4 +160,11 @@ export function passage({ at, world, guest }: ChartState): 'inspect' | 'warp' | 
 export function groundSite({ world, site }: ChartState) {
   const region = world.regions[site];
   return region && landing(region.id) ? { at: region.id, world: world.name, site: region.name } : undefined;
+}
+
+/** Why the player cannot land at the site in view, in the button's few words; undefined where they can, or where no
+ *  war is told to go by. */
+export function refusal(state: Pick<ChartState, 'theater' | 'world' | 'site'>): string | undefined {
+  const site = groundSite(state as ChartState);
+  return site && state.theater ? barred(state.theater, site.at) : undefined;
 }

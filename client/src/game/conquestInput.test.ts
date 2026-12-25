@@ -6,6 +6,7 @@ import type { InputEvent } from '../platform/input.ts';
 import { ChartPointer, type ChartEvent } from './conquestPointer.ts';
 import { initial, Navigation } from './conquestInput.ts';
 import type { World } from './conquestTypes.ts';
+import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 
 function planet(id: string, system: string): World {
   return {
@@ -357,4 +358,58 @@ test('Closing the map key and index restores the briefing scroll until a new wor
   activate('index', 'dir-world-umbra');
   assert.equal(state.world.id, 'umbra');
   assert.equal(navigation.briefScroll, 0);
+});
+
+// `nacre` and `tern` of this chart are the war's own, and so are `tern`'s regions.
+const front = (region: string) => ({ region, attacker: 'Crimson', defender: 'Dorset' }) as const;
+const theater = (pledge: 'Crimson' | 'Jovian' | null, ...regions: string[]) => ({
+  war: warWith(...regions.map(front)),
+  hour: HOUR_NOW,
+  pledge,
+});
+
+test('with the war told, a site is set only where the player may fight, and is given up once its front closes', () => {
+  const { state, activate, navigation } = chart();
+  state.at = state.data.worlds.find(({ id }) => id === 'tern')!;
+  state.theater = theater('Crimson', 'tern/chain-ridge');
+  const set = () => state.landing?.at;
+  navigation.resume();
+  assert.deepEqual([state.world.id, state.level, state.site], ['tern', 3, 1], 'opened on the front there');
+  activate('site-0', 'land');
+  assert.equal(set(), undefined, 'there is no fighting there');
+  state.theater = theater('Jovian', 'tern/chain-ridge');
+  activate('site-1', 'land');
+  assert.equal(set(), undefined, 'nor is it their fight');
+  state.theater = theater('Crimson', 'tern/chain-ridge');
+  activate('land');
+  assert.equal(set(), 'tern/chain-ridge');
+  const map = new Conquest(state.data, state.map, {}, {} as ConquestPass);
+  Object.assign(map, { navigation });
+  map.tell(state.theater);
+  assert.equal(map.landing?.at, 'tern/chain-ridge');
+  map.tell(null);
+  assert.equal(map.landing?.at, 'tern/chain-ridge', 'a war not heard of closes nothing');
+  map.tell(theater('Crimson'));
+  assert.equal(map.landing, undefined);
+});
+
+test('the war report leads to a front by touch and by the arrows, and is not there with no war', () => {
+  const { state, activate, keys, path } = chart();
+  keys('f');
+  assert.equal(state.modal, '');
+  const nacre = state.data.worlds.find(({ id }) => id === 'nacre')!;
+  nacre.regions.splice(2, 1, { id: 'nacre/east-pier', name: 'East Pier', lon: 2, lat: 0 });
+  state.theater = theater('Crimson', 'tern/chain-ridge', 'nacre/east-pier');
+  keys('f');
+  assert.equal(state.modal, 'war');
+  keys('ArrowUp', 'ArrowDown', 'ArrowDown', 'Enter');
+  assert.deepEqual(path(), [2, 'haven', 'vesper', 'nacre', 'raum', ''], 'its system, to warp there');
+  assert.equal(state.site, 2);
+  activate('war', 'dir-log');
+  assert.equal(state.filter, 'log');
+  activate('dir-all', 'dir-front-tern/chain-ridge');
+  assert.deepEqual([state.world.id, state.site, state.modal], ['tern', 1, '']);
+  state.at = nacre;
+  activate('front-nacre/east-pier');
+  assert.deepEqual([state.level, state.world.id, state.site], [3, 'nacre', 2], 'over the ground where they are');
 });

@@ -1,16 +1,14 @@
 // Draw and select territories using the same projected vertices.
 import { camera, geometry, type Camera, type Fan, type Tile } from './conquestProjection.ts';
+import { alpha, assaults, clashColor, covered, plateParts, type Spot, warOver } from './conquestFronts.ts';
 import { beacon, callout, directory, nameBadge, systemLayout, systems, type Group } from './conquestSystems.ts';
 import type { Bounds, ChartState, Paint, World, XY } from './conquestTypes.ts';
+import { standing, type Standing } from './conquestWar.ts';
+import { holderColor } from './frontWords.ts';
 
 const { abs, atan2, ceil, cos, hypot, max, min, round, sin } = Math;
 const DEG = Math.PI / 180;
 const clamp = (value: number, low: number, high: number) => max(low, min(high, value));
-const alpha = (color: string, opacity: number) =>
-  color +
-  round(clamp(opacity, 0, 1) * 255)
-    .toString(16)
-    .padStart(2, '0');
 function link(paint: Paint, a: XY, b: XY, color: string, width = 1) {
   paint.line(a[0], a[1], b[0], b[1], color, width);
 }
@@ -69,15 +67,24 @@ function bearings(paint: Paint, state: ChartState, view: Camera, fans: Fan[]) {
     }
   }
 }
-function pigments(state: ChartState, band: number, active: boolean, selected: boolean) {
+function pigments(state: ChartState, band: number, active: boolean, selected: boolean, known: Standing | undefined) {
   const brightness = (active ? 1 : 0.75) * (1 - band * 0.11);
   let inner = alpha(active ? '#26778c' : '#205a78', brightness * 0.73);
   let outer = alpha(active ? '#0d3548' : '#09253a', brightness * 0.53);
   let trim = active ? '#9fdbe9' : '#72bfd5';
   let marker = active ? '#d7f3ff' : '#b8d7eb';
+  const parts = known && plateParts(state.layer, known, min(1, brightness * 1.12));
   // The atlas supplies geography only. Hatch unreported layers in neutral ink.
   const hatch = state.layer !== 'terrain';
-  if (hatch) {
+  if (parts) {
+    const holder = state.layer === 'power' ? known.holder : parts[0]!.solid ? 'Lattice' : null;
+    trim = marker = holder ? holderColor(holder) : '#8297a8';
+  } else if (known?.fights.length && !selected) {
+    // Land that is fought over takes the color of whoever came for it, and beats where that is the Axis.
+    const color = known.axis ? '#ff3f6e' : clashColor(known.fights[0]!),
+      heat = known.axis ? 0.78 + 0.16 * sin(state.time * 3) : 0.46;
+    [inner, outer, trim] = [alpha(color, heat), alpha(color, heat * 0.42), color];
+  } else if (hatch) {
     trim = marker = '#8297a8';
     inner = alpha('#3c536c', brightness * 0.58);
     outer = alpha('#192b3a', brightness * 0.41);
@@ -86,7 +93,7 @@ function pigments(state: ChartState, band: number, active: boolean, selected: bo
     outer = '#a24b0eb4';
   }
   if (selected) trim = '#ffbd64';
-  return { inner, outer, trim, marker, hatch };
+  return { inner, outer, trim, marker, hatch, parts };
 }
 
 function plate(
@@ -102,7 +109,8 @@ function plate(
   const selected = state.world.id === world.id;
   const mesh = geometry(view, fan, tile, selected ? state.lift : 0);
   const { center, perspective, bearing } = mesh;
-  const colors = pigments(state, tile.band, state.sector.id === fan.id, selected);
+  const known = standing(state.theater, world.id);
+  const colors = pigments(state, tile.band, state.sector.id === fan.id, selected, known);
   const { radius, focused } = view;
   const mini = !focused && state.zoom < 1.4 && !selected;
   const labeled = !mini && (focused || radius >= 235);
@@ -132,6 +140,7 @@ function plate(
   const caption = labeled ? globe + size * 0.61 + (selected ? 6 : 3) : 0;
   return {
     world,
+    known,
     group,
     lead,
     id,
@@ -176,17 +185,22 @@ function walls(paint: Paint, cell: Plate) {
 }
 
 function surface(paint: Paint, cell: Plate, seconds: number) {
-  const { inner, outer, trim, hatch } = cell.colors;
+  const { trim, hatch, parts } = cell.colors;
   const { top, rows } = cell.mesh;
   const { selected, hovered } = cell;
   const count = top.length;
+  const first = rows[0]!.bearing,
+    wide = rows.at(-1)!.bearing - first;
   for (let i = 1; i < rows.length; i++) {
     if (rows[i]!.start) continue;
+    const middle = ((rows[i]!.bearing + rows[i - 1]!.bearing) / 2 - first) / wide;
+    const part = parts?.find(({ until }) => middle <= until);
+    const { inner, outer } = part ?? cell.colors;
     const a = top[i - 1]!,
       b = top[i]!,
       lowerA = top[count - i]!,
       lowerB = top[count - i - 1]!;
-    const material = hatch ? 2 : 1;
+    const material = (part ? part.solid : !hatch) ? 1 : 2;
     paint.triangle(a, b, lowerA, inner, inner, outer, material);
     paint.triangle(b, lowerB, lowerA, inner, outer, outer, material);
   }
@@ -263,7 +277,7 @@ function fitNames(cells: Plate[], box: Bounds, keepInside: boolean) {
 
 function marker(paint: Paint, state: ChartState, view: Camera, cell: Plate) {
   const { x, y, globe, world, colors, mini, selected } = cell;
-  if (mini) {
+  if (mini && !covered(state.layer, cell)) {
     const tint = colors.marker;
     const size = clamp(view.radius * 0.0025, 0.6, 1.5) * cell.mesh.perspective * (0.91 + 0.065 * cos(world.seed));
     paint.glow(x, y, 13 * size, alpha(tint, 0.44 + 0.07 * sin(world.seed + 2.4 * state.time)));
@@ -274,7 +288,7 @@ function marker(paint: Paint, state: ChartState, view: Camera, cell: Plate) {
     paint.line(x - ray, y, x + ray, y, tint + 'ab');
     paint.line(x, y - ray, x, y + ray, tint + 'ab');
     paint.circle(x, y, max(1, 1.5 * size), '#ffffff');
-  } else {
+  } else if (!mini) {
     const size = globe * (world.ring ? 1.66 : 1.31);
     paint.glow(x, y, size * 2, selected ? '#ffb33fe6' : '#a4dfff30');
     if (selected) ring(paint, x, y, size, '#ffe39f', 10 * state.time);
@@ -360,8 +374,10 @@ function captions(
   const top = box.y + pad,
     bottom = box.y + box.h - pad;
   const obstacles: Bounds[] = cells.map((cell) => {
-    const half = max(cell.labeled ? cell.width / 2 : 6, cell.globe * (cell.world.ring ? 1.55 : 1));
-    const above = max(cell.globe, 6);
+    // A mark of the war's is larger than a planet's point of light, and the Axis stands far over it.
+    const mark = covered(state.layer, cell) ? 12 : 6;
+    const half = max(cell.labeled ? cell.width / 2 : mark, cell.globe * (cell.world.ring ? 1.55 : 1));
+    const above = max(cell.globe, cell.known?.axis ? view.radius * 0.19 : mark);
     return {
       x: cell.x - half,
       y: cell.y - above,
@@ -444,10 +460,10 @@ function captions(
     paint.text(name, ...target, size, tint, 'display', 'center');
     place(id, ...target, width, height);
   }
-  const hot = cells.find((cell) => cell.hovered);
+  const hot = cells.find((cell) => cell.hovered) ?? cells.find((cell) => cell.known?.axis);
   if (hot) callout(paint, hot, hot.group, box, clear, obstacles);
   for (const cell of cells) {
-    if (!cell.hovered) callout(paint, cell, cell.group, box, clear, obstacles);
+    if (cell !== hot) callout(paint, cell, cell.group, box, clear, obstacles);
   }
 }
 
@@ -512,10 +528,19 @@ export function drawTable(paint: Paint, state: ChartState, stage: Bounds): void 
       end = position(state.world);
     if (start && end) route(paint, state, view, start, end);
   }
+  // In a sector, what comes from the next one comes in from that side.
+  const aside = ({ y }: Spot, source: string): XY | undefined => {
+    const fan = state.map.sectors.find(({ territories }) => territories.some(({ worldId }) => worldId === source));
+    if (!fan || !view.focused) return undefined;
+    const turn = sin((fan.centerDegrees - fans[0]!.centerDegrees) * DEG);
+    return [turn > 0 ? box.x + box.w + 8 : box.x - 8, y - 24];
+  };
+  if (state.theater) assaults(paint, state.time, cells, aside);
   for (const cell of cells) {
-    beacon(paint, cell.group, cell, view.radius);
+    beacon(paint, cell.group, covered(state.layer, cell) ? { ...cell, mini: false } : cell, view.radius);
     marker(paint, state, view, cell);
   }
+  if (state.theater) warOver(paint, state, cells, view.radius);
   if (!view.focused && home) {
     paint.planet(home, ...hub, size, sin(state.time * 0.15) * 0.38, 0.44, state.time);
     const group = groups.get(home.system);

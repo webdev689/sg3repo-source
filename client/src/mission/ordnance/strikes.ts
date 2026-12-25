@@ -396,7 +396,8 @@ export class Strikes {
         uniform[STRIKE_AT.misc + 1] = max(uniform[STRIKE_AT.misc + 1]!, charge);
         land(spot, 1 - charge, 2.5);
         const middle = foe ? body(foe) : null;
-        const from: V = middle ? [x, middle.y + middle.high * 0.6, z] : spot;
+        const car = run.vehicles?.find(({ id }) => id === work.target);
+        const from: V = middle ? [x, middle.y + middle.high * 0.6, z] : car ? [x, car.y + 1.5, z] : spot;
         sky.line(from, vessel.port, [0.03, 0.6], 2, 0.35 + 0.65 * charge, 0);
       }
       for (const { foot, at } of work.rounds ?? [])
