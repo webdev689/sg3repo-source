@@ -11,18 +11,19 @@ import { brokenOff } from './runClock.ts';
 
 export type AirRun = Pick<MissionState, 't' | 'p' | 'dead' | 'paused'> & { readonly world?: World };
 
-/** What goes on all the time: how loud between two fronts of weather and in the middle of one, how fast it runs, and
- *  how far the gusts move it, as a share. */
-type Bed = readonly [voice: string, clear: number, front: number, rate: number, gusts: number];
+/** What goes on all the time: how loud between two fronts of weather and in the middle of one, how fast it runs, how
+ *  far the gusts move it, as a share, and the pitch it is muffled over, Hz: what hisses on and on is static to the
+ *  player. */
+type Bed = readonly [voice: string, clear: number, front: number, rate: number, gusts: number, cut?: number];
 // prettier-ignore
 const BEDS: Readonly<Record<Ground, readonly Bed[]>> = {
-  spore: [['air.breeze', 0.5, 0.9, 1, 0.5], ['air.insects', 0.9, 0.12, 1, 0.15], ['air.rain', 0, 1, 1, 0.2]],
-  frost: [['air.gale', 0.2, 1, 1.12, 0.7], ['air.breeze', 0.5, 0.4, 0.8, 0.5]],
-  cinder: [['air.lava', 0.75, 0.6, 1, 0.25], ['air.gale', 0.12, 0.6, 0.72, 0.6], ['air.embers', 0.25, 1, 1, 0.4]],
-  ocean: [['air.surf', 0.9, 1.1, 1, 0.2], ['air.breeze', 0.4, 0.7, 1, 0.5], ['air.rain', 0, 0.9, 1, 0.2]],
-  desert: [['air.breeze', 0.6, 0.3, 0.9, 0.6], ['air.sand', 0.05, 1, 1, 0.6], ['air.gale', 0, 0.45, 0.9, 0.7]],
-  crystal: [['air.gale', 0.16, 0.5, 1.3, 0.8], ['air.sand', 0, 0.7, 1.4, 0.7]],
-  storm: [['air.gale', 0.45, 1, 0.92, 0.6], ['air.rain', 0.12, 1, 0.94, 0.3]],
+  spore: [['air.gale', 0.16, 0.5, 1, 0.9], ['air.insects', 0.45, 0.06, 1, 0.3], ['air.rain', 0, 0.6, 1, 0.2, 700]],
+  frost: [['air.gale', 0.25, 1, 1.12, 0.8]],
+  cinder: [['air.lava', 0.75, 0.6, 1, 0.25], ['air.gale', 0.12, 0.6, 0.72, 0.6], ['air.embers', 0.12, 0.5, 1, 0.4]],
+  ocean: [['air.surf', 0.9, 1.1, 1, 0.2], ['air.gale', 0.14, 0.5, 1, 0.9], ['air.rain', 0, 0.55, 1, 0.2, 700]],
+  desert: [['air.gale', 0.2, 1, 0.9, 0.9]],
+  crystal: [['air.gale', 0.16, 0.7, 1.3, 0.8]],
+  storm: [['air.gale', 0.45, 1, 0.92, 0.75], ['air.rain', 0.07, 0.6, 0.94, 0.3, 700]],
 };
 
 /** What is heard now and then: the seconds from one to the next, least and most, and how far off, metres. `clear` is
@@ -77,11 +78,11 @@ export function airOf(run: AirRun): HeldSound[] {
     { x, z } = windAt(world.sky),
     // It blows from one side, and round to the other as they turn.
     pan = 0.35 * Math.sin(Math.atan2(x, -z) - p.yaw);
-  return BEDS[world.ground].map(([voice, clear, full, rate, gusts], nth) => {
+  return BEDS[world.ground].map(([voice, clear, full, rate, gusts, cut], nth) => {
     const share = 0.75 + 0.5 * drawn(own, nth),
       blown = 1 - gusts + 2 * gusts * gust;
     return {
-      ...{ id: voice, voice, pan },
+      ...{ id: voice, voice, pan, ...(cut && { cut }) },
       gain: (clear + (full - clear) * front) * share * blown,
       rate: rate * (0.92 + 0.16 * drawn(own, nth + 9)) * (1 + 0.12 * gusts * (gust - 0.5)),
     };

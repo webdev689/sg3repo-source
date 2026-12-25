@@ -45,14 +45,17 @@ const at = (x: number, z: number, more: object = {}) => ({ x, z, faces: 0, clip:
 interface Drawn {
   x: number;
   alpha: number;
+  /** How their shadow leans from the boots, as the canvas is given it. */
+  lean: readonly number[];
   look?: object;
   dark?: object;
   direction?: number;
 }
-/** What is drawn of the two, in order, without their shadows. */
+/** What is drawn of the two, in order, each with their shadow's lean. */
 function drawn(roles: Roles, view = cam) {
   const seen: Drawn[] = [];
   let x = 0;
+  let lean: number[] = [];
   const kept: number[] = [];
   const blank = () => {};
   const pen = {
@@ -67,10 +70,10 @@ function drawn(roles: Roles, view = cam) {
     scale: blank,
     createRadialGradient: () => ({ addColorStop: blank }),
     fillRect: blank,
-    transform: blank,
+    transform: (...by: number[]) => (lean = by),
     // A shadow is drawn before each of them, on a canvas of its own.
     drawImage(cell: object) {
-      if (!('getContext' in cell)) seen.push({ x, alpha: this.globalAlpha, ...cell });
+      if (!('getContext' in cell)) seen.push({ x, alpha: this.globalAlpha, lean, ...cell });
     },
   };
   meet(pen as unknown as Pen, view, 768, 432, [commander, recruit], roles);
@@ -93,6 +96,31 @@ test('each stands on their own mark, the farther one drawn first', () => {
       assert.ok(Math.abs(x - mark.x) < 1e-9);
     }
   }
+});
+
+test('whoever is behind the camera is not drawn, wherever in the picture they would fall', () => {
+  for (const x of [-1.16, 0, 1.16])
+    for (const z of [-6.5, 30]) {
+      const looks = (roles: Roles) => drawn(roles).map(({ look }) => look);
+      assert.deepEqual(looks([at(1.16, -9), at(x, z)]), [commander]);
+      assert.deepEqual(looks([at(x, z), at(-1.16, -9)]), [recruit]);
+    }
+});
+
+test('a shadow runs along the deck from the boots, though its far end is behind the camera', () => {
+  // Over the commander's shoulder to the recruit, as the talk of the Foundries is filmed.
+  const over = { x: 2.2, y: 1.63, z: -8.75, yaw: -0.998, pitch: -0.075, fov: 0.92 };
+  const { lean } = drawn([at(1.16, -9.82), at(-1.16, -9.82)], over).at(-1)!;
+  const deck = (x: number, z: number) => project(over, basis(over), x, 0, z);
+  const boots = deck(1.16, -9.82);
+  // Where the ceiling strip throws the shadow of a shin, 8 pixels of the rig up.
+  const [shin, strip] = [8 * 0.031, { x: -2.01, y: 4.67, z: -10.494 }];
+  const reach = shin / (strip.y - shin);
+  const cast = deck(1.16 + (1.16 - strip.x) * reach, -9.82 + (-9.82 - strip.z) * reach);
+  const [x, y] = [boots.x - lean[2]! * shin * boots.k, boots.y - lean[3]! * shin * boots.k];
+  const off = Math.hypot(x - cast.x, y - cast.y) / Math.hypot(cast.x - boots.x, cast.y - boots.y);
+  // A flat lean cannot follow the perspective, so it runs up to about twice as long at the boots.
+  assert.ok(off < 1.3, `${off} of its length off`);
 });
 
 test('whoever is wholly in the dark shows nothing of themselves, and comes out of it as the light finds them', () => {

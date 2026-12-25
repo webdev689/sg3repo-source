@@ -128,8 +128,7 @@ impl Ordeal {
 impl Run {
     /// Where the ground under a creature is, craters and all.
     pub(crate) fn footing_of(&self, index: usize) -> f64 {
-        let foe = &self.host[index];
-        foe.lift - self.crater_depth(foe.x, foe.z)
+        self.soles(&self.host[index])
     }
 
     /// Moves on what a creature is going through. Whether that is all it does this tick.

@@ -112,7 +112,8 @@ The Panther and the Meerkat's Autocannon, Cannon and Launcher come down in their
 ## How it is made
 
 - **The rules decide it all**: where each round, shell and slug lands, whom it harms or throws, what it breaks, digs
-  and sets alight, and what a roof stops. They are the same on every machine, so a squad sees one strike.
+  and sets alight, and what a roof stops. They are the same on every machine, so a squad sees one strike. What each
+  does to a building is under What breaks in [[Operations]].
 - **The picture follows them.** `mission/ordnance` turns the run's `works` and its events into flames, smoke, debris,
   rounds, light and burnt ground, which the strike layer draws in the world. Scars stay as long as the ground does.
 - **One clock**: `mission/ordnance/clock.ts` has when each call does what it does, for the picture, the readout and

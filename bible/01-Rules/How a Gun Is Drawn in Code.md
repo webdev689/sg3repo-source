@@ -18,9 +18,13 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 4. **One accent colour for each maker.** The ordnance weapons have brass and amber. Dorset's guns have violet and no
    gold, in the colours [[How Dorset's Guns Are Shaded]] gives. The accent is a trim, and the gun is its metal.
 5. **One showpiece on each gun.** The Flamethrower has its dial and the Lobber its drum. The owner chooses it.
-6. **The aimed view and the inventory picture are drawn by hand, in code,** pixel by pixel. Neither is the model turned
-   round or shrunk. The aimed view is the back of the gun as the hand holds it: the same parts, in the same order and
-   tones. An edge that runs along the gun points to the crosshair.
+6. **The aimed view is a model of its own, seen from straight behind.** It is never the gun's model turned round. It is
+   the back of the gun as the hand holds it: the same parts, in the same order and tones. The light comes from its
+   shape, in 8 whole tones, and the last details are placed by the pixel. It is cut as hard as the ready view: flats and
+   not fades, black between parts, a lit lip under every cut
+   ([[The Aimed View Is Cut as Hard as the Ready View]]). An edge that runs along the gun points to the crosshair.
+7. **The inventory picture is the gun square from the right,** each part as big as it is on the gun, and the
+   barrel and what is on it along the bore. The M16's is drawn by hand. A gun without its own gets one from its model.
 
 ## A gun that takes parts
 
@@ -37,15 +41,73 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 6. **An aimed gun kicks as one piece,** its sight with it. The owner: "ironsights dont move with the gun in ads when
    shooting".
 7. **The attachment rail has an unbroken rib down each side.** They are the gun's longest lines to the crosshair.
-8. **Each sight has its own aimed view.** What hangs under or beside the gun does not show in it. What is on the muzzle
-   shows through a red dot's window.
+8. **Each sight has its own aimed view.** What hangs under or beside the gun does not show in it. Nothing of
+   the gun shows in a red dot's glass.
 9. **A glass sight is drawn from close behind it.** The owner: "with ADS with sights it should be a closer POV"
    ([[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]). The red dot's frame is about 50 pixels
    wide of the screen's 192, and the optic's tube 76.
 10. **A part on the muzzle is longer than life.** The ready view looks almost straight down the barrel, where a pixel
     covers centimetres of length. Each barrel has an outline of its own, and says where its shot leaves.
 11. **A colour changes the hue and nothing else.** The steps of light and dark, the dark line round each part and
-    the maker's trim stay. A design is laid on the gun's surface, so it lies in the same perspective.
+    the maker's trim stay. A design is laid on the gun's surface, so it lies in the same perspective, and one that
+    moves does so there. A sight with glass keeps its own finish under them all
+    ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]).
+12. **A part at the gun's side lies flush along the edge it is clamped to.** Its long lines then run beside the gun's
+    own to the crosshair. Hung far out it stands askew, though its perspective is right; raised, it floats. The laser
+    is the measure: flat on the handguard's left side, below the rail, on brackets that reach over the shoulder to it.
+    The owner, of one set higher: "Its not attached correctly on the left side. Sits too high".
+13. **A laser's beam is short.** "Have it follow the weapon perspective with a short layer effect that tapers off". It
+    leaves the lens on the gun's own lines, narrows and fades, and is gone before it is three quarters of the way to the
+    crosshair. It goes wherever the gun goes, and takes no colour from the room's light.
+
+## The kit
+
+What guns share is made once ([[One Kit Makes Every Gun Drawn in Code]]). A new gun is one folder: its model, its aimed
+model, and one file that says how it is held, where the parts stand on it and how far it reaches. Detail placed by hand
+is added to that, and is the only thing that takes long.
+
+From the kit it gets the permanent camera, the light, every sight, barrel, grip and magazine with their aimed views, the
+hands, the reload, the colours and designs, an inventory picture and the play area. A plain gun of slabs, the test gun,
+is made of nothing but its folder, and proves it.
+
+- **A part is made once, for every gun.** A gun only says where it stands.
+- **No gun has a camera, a light or a check of its own.**
+- **The model is checked for perspective before it is drawn.** A face that runs along the gun must run along the bore,
+  within 0.8 of a degree. One that nearly does, but not quite, is named and the gun is not made. A real taper is steeper
+  than ten degrees, or is named in the gun's file.
+
+## How it moves
+
+1. **A move turns the model in front of the camera** and draws it again for each picture, in the same light. A picture
+   is never turned, squeezed or slid to make a move. The kick and the run alone are shifts of the picture, and are the
+   game's own.
+2. **The left hand goes from the owner's own hold to the magazine and back.** While it has the magazine, the two move as
+   one. The right hand stays on the grip, and is seen when the gun lifts.
+3. **What is seen falls on what is heard:** the magazine comes free, goes home and is slapped on the game's own sounds.
+4. **Every picture runs off the screen's edge.** Neither the gun nor the arm is ever seen cut off.
+5. **The sights go up and come down at once,** with no picture between and no easing of the zoom.
+
+## How it fires
+
+What a shot leaves is drawn a picture at a time, from how long ago each shot was, and never from a sheet
+([[A Coded Gun's Fire Is Drawn With It]]).
+
+1. **Fire, sparks, smoke and brass stand in the gun's own space** and are seen by its camera. Fire leaves the way the
+   barrel's holes point, and a case shrinks and turns as it flies.
+2. **It is one picture, laid behind the gun,** which covers its own fire ([[Weapon Perspective]]).
+3. **Fire burns out in steps:** a white heart and long tongues, the tongues torn off the muzzle, a darker second ball,
+   then sparks that fall and cool. Its colours are eight flat steps from white to dark red, with no fade and no outline.
+4. **Smoke is lumps lit from the upper left.** It comes out fast, slows, rises and breaks into holes.
+5. **Nothing of a shot lies on the crosshair.** Aimed through glass, the fire comes up from under the glass's lower
+   edge, and no tongue runs up the reticle. Brass shows past the sight, never through its glass.
+6. **A new gun gives two things:** where its port is, and how far each barrel reaches.
+
+## The light on it
+
+1. **The muzzle's fire lights what faces it,** warm and strongest at the front of the gun, and fades as the flash does.
+   A silenced gun has none.
+2. **The room's lamps light it from above,** and the room's colour lies over it lightly. The dark lines stay dark, and
+   Dorset's steel still reads as Dorset's.
 
 ## The steps
 
@@ -55,7 +117,7 @@ The owner sees each step before the next. One command builds the gun and runs ev
 2. The shape and the grip, in the hand.
 3. The detail, judged beside the Lobber and the Flamethrower at the same size.
 4. The aimed view and the inventory picture.
-5. The animations.
+5. The animations, which the kit gives. What the owner wants different for the one gun is changed.
 
 ## Why
 
@@ -73,13 +135,13 @@ look at. They are Claude's, each the owner's to change, and are measured without
 | Separate shapes in 100 pixels | 47 | 35 | Under 35 |
 | Share of the gun in plain patches over 40 pixels | 14% | 23% | Over 23% |
 
-Where the long edges meet is measured too, for each sight in the ready view: within 8 pixels of the crosshair, as
-[[Weapon Perspective]] asks.
+Perspective is checked on the model, as the kit does. The approved pictures of a gun are kept, and any that changes by
+a pixel without being asked for is named.
 
 The renderer, the Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. A gun still
 on trial has its source beside its private page.
 
 Links: [[Every Weapon Is Seen From One Permanent View]],
 [[Guns Drawn in Code Follow the Locked Guidelines]], [[A Gun Takes Its Parts in Slots]],
-[[How Dorset's Guns Are Shaded]], [[Weapon Perspective]],
-[[How the World Is Drawn]]
+[[How Dorset's Guns Are Shaded]], [[Weapon Perspective]], [[A Coded Gun's Fire Is Drawn With It]],
+[[One Kit Makes Every Gun Drawn in Code]], [[How the World Is Drawn]]

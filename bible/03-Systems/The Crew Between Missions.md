@@ -28,8 +28,10 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
   as soon as it has paid, before anyone goes on another ([[Accounts]]).
 - Every roll comes from the soldier and the mission, so asking again never changes the answer.
 - A Company's other Starfarers count for what they did there. Each is settled by their own commander's crew.
-- **If everyone leaves**, whoever stood is as if they had got out, and whoever was down is left behind. If the
-  machine of a walled place is destroyed, everyone is ([[Missions Pay as Helldivers 2's Do]]).
+- **If everyone leaves**, by the menu or by a closed page, whoever was down is left behind. Whoever stood is as if they
+  had got out, or as if carried where an enemy was within 30 m of them
+  ([[Leaving a Fight Has a Price, and a Lost Mission Waits]]).
+- **If the machine of a walled place is destroyed**, everyone is left behind ([[Missions Pay as Helldivers 2's Do]]).
 
 ## What a mission leaves
 

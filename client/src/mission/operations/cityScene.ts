@@ -3,16 +3,20 @@
 import { withFieldSeed } from '../field/kit.ts';
 import type { Camera, G } from '../render/g.ts';
 import type { CityPlace } from './cityPlace.ts';
+import { reaches } from './breakable.ts';
 import { inside, spanX, storey, type Building, type Rect } from './cityPlan.ts';
 import { drawLot } from './cityLandmarks.ts';
 import { drawPosts, fringe } from './cityFringe.ts';
 import { cutting, viaduct } from './cityRails.ts';
 import { carriage, gateway, pavement, vehicle } from './cityStreets.ts';
 import { colony } from './colony.ts';
+import { sinking, sunk } from './comingDown.ts';
 import type { Level } from './facades.ts';
+import type { FieldWear } from './fieldDamage.ts';
 import { ramparts, rings } from './ramparts.ts';
+import { cityRuin } from './ruin.ts';
 import { drawShutter } from './shutter.ts';
-import { insetKit, siteKit, type SiteKit } from './siteKit.ts';
+import { insetKit, siteKit, type Raw, type SiteKit } from './siteKit.ts';
 import type { Terrain } from './provinces.ts';
 
 export type Usage = 'both' | 'light' | 'visible' | undefined;
@@ -39,20 +43,28 @@ export function levelFor(distance: number, shown?: Level): Level {
   return distance < near[0] * slack(0) ? 0 : distance < near[1] * slack(1) ? 1 : 2;
 }
 
-export function cityScene(place: CityPlace, terrain: Terrain, hp: (id: string) => number = () => 4) {
+/** What the mission has done to a place, as whatever draws it asks. */
+export type Damage = Pick<FieldWear, 'hp' | 'stage' | 'down' | 'marks'>;
+const whole: Damage = { hp: () => 4, stage: () => 0, down: new Map(), marks: () => '' };
+
+export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down }: Damage = whole) {
   const { plan, seed } = place;
   const batches: Batch[] = [];
-  const lot = (kit: SiteKit, b: Building) => colony(insetKit(kit, b.x, b.z, (b.spin * Math.PI) / 2, b.seed), terrain);
-  const traffic = plan.streets.map((s) => plan.cars.filter((c) => inside(s, c.x, c.z)));
+  const lot = (kit: SiteKit, b: Building, through?: (raw: Raw) => Raw) =>
+    colony(insetKit(kit, b.x, b.z, (b.spin * Math.PI) / 2, b.seed, 0, through), terrain);
+  const lots = new Map(plan.blocks.flatMap((k) => k.buildings.map((b) => ['lot-' + b.id, b] as const)));
+  const cars = plan.cars.map((car, i) => ({ car, of: 'car-' + i }));
+  const traffic = plan.streets.map((s) => cars.filter(({ car }) => inside(s, car.x, car.z)));
   plan.streets.forEach((s, i) =>
     batches.push({
       key: 'street' + i,
       area: s,
       top: 12,
+      marks: () => traffic[i]!.map(({ of }) => stage(of)).join(''),
       paint: (kit, level) => {
         const c = colony(insetKit(kit, 0, 0, 0, seed + i), terrain);
         carriage(c, plan, s, i, level);
-        for (const v of traffic[i]!) vehicle(c, v, level);
+        for (const { car, of } of traffic[i]!) vehicle(c, stage(of) ? { ...car, wreck: true } : car, level);
       },
     }),
   );
@@ -61,9 +73,10 @@ export function cityScene(place: CityPlace, terrain: Terrain, hp: (id: string) =
       key: 'block' + b.id,
       area: b,
       top: Math.max(30, ...b.buildings.map((h) => h.floors * storey + 40)),
+      marks: () => b.buildings.map((h) => stage('lot-' + h.id)).join(''),
       paint: (kit, level) => {
         pavement(colony(insetKit(kit, 0, 0, 0, seed + b.id * 31), terrain), plan, b, level);
-        for (const h of b.buildings) drawLot(lot(kit, h), h, level);
+        for (const h of b.buildings) drawLot(lot(kit, h), h, level, stage('lot-' + h.id));
       },
     });
     for (const h of b.buildings)
@@ -140,7 +153,26 @@ export function cityScene(place: CityPlace, terrain: Terrain, hp: (id: string) =
     );
   const shown = new Map<string, Level>();
   let eye = { x: Infinity, z: Infinity };
-  return function draw(g: G, cam: Camera, revision: string, visible: Visible) {
+  /** What is on its way down, over the ruin that is already drawn. */
+  const falling = (g: G, time: number, cam: Camera) => {
+    for (const [of, { stage: now, was, at }] of down) {
+      const b = lots.get(of);
+      if (!b || time - at > 6) continue;
+      const [torn, high] = reaches(b),
+        floor = now === 1 ? torn : 0,
+        drop = sunk(time - at, (was ? torn + 3 : high) - floor);
+      if (drop === null) continue;
+      const [x, , z] = place.p(b.x, 0, b.z),
+        level = Math.hypot(x - cam.x, z - cam.z) < near[1] ? 1 : 2,
+        lean = cityRuin(b, storey).lean * Math.min(0.13, (time - at) * 0.06);
+      withFieldSeed(seed ^ 0x5b3a1, () => {
+        const kit = siteKit(g, place.x, place.y, place.z, place.angle, seed);
+        drawLot(lot(kit, b, sinking(drop, lean, floor)), b, level, was);
+      });
+    }
+  };
+  return function draw(g: G, cam: Camera, revision: string, visible: Visible, time?: number) {
+    if (time !== undefined) falling(g, time, cam);
     // A cut to another view shows its full detail at once. Walking spreads the work over frames.
     let changes = Math.hypot(cam.x - eye.x, cam.z - eye.z) > 40 ? Infinity : budget;
     eye = { x: cam.x, z: cam.z };

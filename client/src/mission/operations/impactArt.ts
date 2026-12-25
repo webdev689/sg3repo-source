@@ -33,6 +33,8 @@ export interface ImpactArt {
   seed: number;
   paint: Colour;
   broken: boolean;
+  /** Only its pieces are thrown: what fills the air is drawn elsewhere, as a falling building's dust is. */
+  quiet?: boolean;
   hit?: Point;
 }
 
@@ -87,7 +89,7 @@ export function drawImpact(g: G, e: ImpactArt, age: number, ground: Grade, stead
     scatter(g, { x: e.x, z: e.z, dx: e.dx, dz: e.dz, high, scar: y }, e.seed, e.paint, time, ground);
     if (e.w > 1.6 || e.h > 2.2) slabs(g, e, time, ground);
   }
-  if (steady || age > 2.35) return;
+  if (steady || e.quiet || age > 2.35) return;
   const t = Math.max(0.001, age);
   drawSparks(g, x, y, z, t, false, e.seed);
   if (e.broken && t < 0.31) {

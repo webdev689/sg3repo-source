@@ -60,6 +60,8 @@ The side whose faction controls the planet has 20 more.
   nearest post their side holds with no enemy about.
 - **They fight each other by chance, and the squad by aim.** What an enemy fires at the squad has the whole warning
   every shot has. What the two armies fire at each other is drawn the same and hits by range, cover and movement.
+- **They fight from craters.** In a fight each looks at the two nearest that are deep enough, up to 15 m off, as well as
+  at the walls round them, and shoots over the near edge ([[Buildings and Ground Break, but Never Wholly]]).
 - **An allied soldier brings back one of the squad** who is down with nobody else to see to them, for one of the shared
   revives: the nearest by foot, harder to hit on his way. One who cannot get there in time is brought down beside them,
   so nobody is ever left lying. The squad's fire passes allies by, and a chevron stands over each.

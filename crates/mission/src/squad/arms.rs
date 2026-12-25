@@ -36,8 +36,8 @@ pub(super) struct Shot {
 }
 
 /// The middle of an enemy, where they aim.
-fn chest(foe: &Enemy) -> [f64; 3] {
-    [foe.x, foe.lift + foe.ordeal.up() + foe.size() * if foe.kind == Kind::Nest { 0.45 } else { 0.6 }, foe.z]
+fn chest(run: &Run, foe: &Enemy) -> [f64; 3] {
+    [foe.x, run.soles(foe) + foe.ordeal.up() + foe.size() * if foe.kind == Kind::Nest { 0.45 } else { 0.6 }, foe.z]
 }
 
 /// Whether it comes for the squad, or for what they hold, of its own accord.
@@ -121,7 +121,7 @@ impl Squad {
                 }
             }
             let (_, index) = likely.swap_remove(best);
-            if land.sees(mate.eye(), chest(&run.host[index])) {
+            if land.sees(&run.damage, mate.eye(), chest(run, &run.host[index])) {
                 return Some(index);
             }
         }
@@ -132,7 +132,7 @@ impl Squad {
     /// of the squad is in the way.
     pub(super) fn engage(&mut self, run: &Run, at: usize, index: usize, dt: f64) -> Option<Shot> {
         let foe = &run.host[index];
-        let point = chest(foe);
+        let point = chest(run, foe);
         let mate = &mut self.mates[at];
         let eye = mate.eye();
         let [dx, dy, dz] = core::array::from_fn(|i| point[i] - eye[i]);

@@ -472,6 +472,24 @@ test('a mission goes on for whoever drops out of it and comes back, though nobod
   assert.equal(started(back), null);
 });
 
+test('a mission waits a minute for one who is back aboard with their page loaded anew', async () => {
+  const { arrives, pass, gone, paid } = pads();
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  pass(3.2);
+  ada.lands();
+  pass(2);
+  gone(ada);
+  pass(20);
+  const back = await arrives('ada', { at: 'vessel' });
+  pass(50);
+  assert.deepEqual([back.rally!.seat, started(back), paid.length], [0, 1, 0], 'theirs to rejoin from the vessel');
+  back.says(bound(1));
+  pass(30);
+  back.says({ down: null });
+  pass(1);
+  assert.deepEqual([started(back), paid.length], [null, 1], 'left by choice, it is over');
+});
+
 test('those who are ready wait for one who is slow to come back, and not for good', async () => {
   const { ada, ben, pass } = await together();
   pass(1);
@@ -702,19 +720,19 @@ test('whoever was on a mission goes on the next as it left them, and not before 
   assert.deepEqual([ada.rally!.start, ada.rally!.count], [null, null], 'nor where they do not');
 });
 
-test('a mission everyone was lost from waits a minute for one of them, and settles then', async () => {
+test('a mission everyone was lost from waits five minutes for one of them, and settles then', async () => {
   const { ada, ben, pass, gone, arrives, paid, door } = await together();
   pass(1);
   assert.deepEqual(['ada', 'ben', 'odd'].map(door.flying), [true, true, false]);
   for (const page of [ada, ben]) gone(page);
-  pass(50);
+  pass(290);
   const back = await arrives('ada', bound(1));
   pass(50);
   assert.deepEqual([paid.length, started(back)], [0, 1]);
   gone(back);
-  pass(55);
+  pass(290);
   assert.equal(paid.length, 0);
-  pass(6);
+  pass(10);
   assert.deepEqual(
     paid.map(({ account, credits }) => [account, credits]),
     [

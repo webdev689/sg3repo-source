@@ -24,7 +24,8 @@ test('an empty room, scouts, delayed spawns and dead enemies leave the tension b
     assert.equal(music.update(state(1, { host: [foe] })), undefined);
   assert.equal(music.update(state(2, { host: [enemy({})] })), 'hunt');
   assert.equal(music.update(state(4, { step: 'survivors' })), undefined);
-  assert.equal(music.update(state(5.26, { step: 'survivors' })), 'signal');
+  assert.equal(music.update(state(8.3, { step: 'survivors' })), undefined);
+  assert.equal(music.update(state(8.41, { step: 'survivors' })), 'signal');
   assert.equal(music.update(state(9, { step: 'survivors' })), undefined);
 });
 
@@ -73,10 +74,10 @@ test('the wreck goes quiet on foot, holds the combat tail, and can be retraced',
   assert.equal(walk(4, 210, 'breach'), 'pumps');
   assert.equal(walk(5, 201, 'breach', [enemy({ x: 1, z: 201 })]), 'hunt');
   assert.equal(walk(7, 190, 'survivors'), 'hunt');
-  assert.equal(walk(9, 171, 'survivors'), 'quarantine');
-  assert.equal(walk(11, 30, 'survivors'), 'ossuary');
-  assert.equal(walk(12, 82, 'survivors'), 'quarantine');
-  assert.equal(walk(13, -49, 'throw'), 'signal');
+  assert.equal(walk(11.5, 171, 'survivors'), 'quarantine');
+  assert.equal(walk(13, 30, 'survivors'), 'ossuary');
+  assert.equal(walk(14, 82, 'survivors'), 'quarantine');
+  assert.equal(walk(15, -49, 'throw'), 'signal');
 });
 
 test('the relay reveal stays clear until a real lock or impact, then the fight rides through reloads', () => {

@@ -1,10 +1,14 @@
 // Draws a township or a roadside yard from its plan: worn lanes first, then every lot in its own frame, then the lamps,
 // wires and signs that tie them together. Beyond a few hundred metres a lot is only its mass and its roof.
 import { cos, sin, tau } from '../field/kit.ts';
+import { bulk, type Stage } from './breakable.ts';
 import { sides, colony, type Colony } from './colony.ts';
+import { sinking, sunk } from './comingDown.ts';
 import { tone, earth } from './ecology.ts';
 import { hash } from './facades.ts';
+import { lotDown, lotDownFar } from './homeRuins.ts';
 import { gable, homes } from './homes.ts';
+import { lotRuin, TORN } from './ruin.ts';
 import { bone, coal, frame, insetKit, lamp, orange, rust, steel, trim, yellow } from './siteKit.ts';
 import { offLane, planTown, size, type Lane, type Lot, type LotKind, type Town } from './townPlan.ts';
 import { works } from './yardWork.ts';
@@ -170,12 +174,36 @@ function middle(c: Colony, town: Town, ruined: boolean) {
   }
 }
 
-export function drawTown(c: Colony, town: Town, ruined: boolean, far: boolean): void {
+/** How far down each of a town's lots is, by its place in the plan. */
+export type LotStage = (lot: number) => Stage;
+const standing: LotStage = () => 0;
+
+/** A lot on its way down, `age` seconds after it gave way, over what it leaves. `was` is how far down it was before. */
+export function lotFalling(c: Colony, lot: Lot, now: Stage, was: Stage, age: number): void {
+  const box = bulk(lot.kind),
+    torn = box[2] * TORN,
+    floor = now === 1 ? torn : 0,
+    drop = sunk(age, (was ? torn : box[2] + (pitched[lot.kind] ?? 0)) - floor);
+  if (drop === null) return;
+  const through = sinking(drop, lotRuin(lot.seed, box).lean * Math.min(0.2, age * 0.16), floor);
+  if (was) return lotDown(c, lot, was, painters[lot.kind], through);
+  painters[lot.kind](colony(insetKit(c, lot.x, lot.z, lot.spin, lot.seed, 0, through), c.terrain), lot);
+}
+
+export function drawTown(c: Colony, town: Town, ruined: boolean, far: boolean, down: LotStage = standing): void {
   const seed = town.lots.length * 71 + c.seed;
   town.lanes.forEach((lane, i) => lay(c, lane, seed + i * 7, 0.046 - i * 0.008));
-  for (const lot of town.lots) {
+  for (const [i, all] of town.lots.entries()) {
+    const stage = down(i),
+      wreck = stage > 0 && all.kind === 'truck',
+      lot = wreck ? { ...all, broken: true } : all;
+    if (stage && !wreck && !far) {
+      lotDown(c, lot, stage, painters[lot.kind]);
+      continue;
+    }
     const own = colony(insetKit(c, lot.x, lot.z, lot.spin, lot.seed), c.terrain);
-    if (far) mass(own, lot);
+    if (far && stage && !wreck) lotDownFar(own, lot, stage);
+    else if (far) mass(own, lot);
     else painters[lot.kind](own, lot);
   }
   middle(c, town, ruined);
@@ -183,9 +211,9 @@ export function drawTown(c: Colony, town: Town, ruined: boolean, far: boolean): 
 }
 
 /** The company town at a landmark. A ruined one has grown a heart of crystal and been closed off at the road. */
-export function township(c: Colony, ruined: boolean, radius: number, far: boolean): void {
+export function township(c: Colony, ruined: boolean, radius: number, far: boolean, down?: LotStage): void {
   const town = planTown(c.seed, radius, ruined);
-  drawTown(c, town, ruined, far);
+  drawTown(c, town, ruined, far, down);
   const { square } = town;
   if (ruined && square) {
     c.breach(square.x, square.z - 4, 23, 15);

@@ -36,29 +36,45 @@ export function siteKit(g: G, x: number, y: number, z: number, angle: number, se
   return kitOn(g, siteFrame(x, y, z, angle, seed), angle, seed);
 }
 /** A kit for one thing that stands in another's frame at (x, z), turned by `spin`, with its own random stream. */
-export function insetKit(kit: SiteKit, x: number, z: number, spin: number, seed: number, y = 0): SiteKit {
+export function insetKit(
+  kit: SiteKit,
+  x: number,
+  z: number,
+  spin: number,
+  seed: number,
+  y = 0,
+  through?: (raw: Raw) => Raw,
+): SiteKit {
   const c = cos(spin),
     s = sin(spin);
   const p = (u: number, v: number, w: number): Point => kit.p(x + u * c - w * s, y + v, z + u * s + w * c);
-  return kitOn(kit.g, { p, mirror: kit.mirror, rnd: random(seed) }, kit.angle + kit.mirror * spin, seed);
+  return kitOn(kit.g, { p, mirror: kit.mirror, rnd: random(seed) }, kit.angle + kit.mirror * spin, seed, through);
 }
 
-function kitOn(g: G, { p, mirror, rnd }: Frame, angle: number, seed: number) {
-  const tri = (a: Point, b: Point, d: Point, col: Colour) => g.tri(p(...a), p(...b), p(...d), col);
-  const quad = (a: Point, b: Point, d: Point, e: Point, col: Colour) => g.quad(p(...a), p(...b), p(...d), p(...e), col);
-  const box = (
-    u: number,
-    v: number,
-    w: number,
-    width: number,
-    height: number,
-    depth: number,
-    col: Colour,
-    spin = 0,
-    pitch = 0,
-    roll = 0,
-  ) => g.box(...p(u, v, w), width, height, depth, col, -angle - spin * mirror, pitch, roll * mirror);
-  const bar = (a: Point, b: Point, r: number, col: Colour, sides = 4) => g.rod(p(...a), p(...b), r, col, sides);
+/** The four calls everything a kit draws is made of, in its own frame. */
+export interface Raw {
+  readonly tri: (a: Point, b: Point, d: Point, col: Colour) => void;
+  readonly quad: (a: Point, b: Point, d: Point, e: Point, col: Colour) => void;
+  readonly box: (...at: [...Six, col: Colour, spin?: number, pitch?: number, roll?: number]) => void;
+  readonly bar: (a: Point, b: Point, r: number, col: Colour, sides?: number) => void;
+}
+type Six = [u: number, v: number, w: number, width: number, height: number, depth: number];
+
+function kitOn(
+  g: G,
+  { p, mirror, rnd }: Frame,
+  angle: number,
+  seed: number,
+  /** Changes what is drawn on its way, as for a wall that has come down. */
+  through: (raw: Raw) => Raw = (raw) => raw,
+) {
+  const { tri, quad, box, bar } = through({
+    tri: (a, b, d, col) => g.tri(p(...a), p(...b), p(...d), col),
+    quad: (a, b, d, e, col) => g.quad(p(...a), p(...b), p(...d), p(...e), col),
+    box: (u, v, w, width, height, depth, col, spin = 0, pitch = 0, roll = 0) =>
+      g.box(...p(u, v, w), width, height, depth, col, -angle - spin * mirror, pitch, roll * mirror),
+    bar: (a, b, r, col, sides = 4) => g.rod(p(...a), p(...b), r, col, sides),
+  });
   const drum = (u: number, w: number, bottom: number, top: number, r: number, col: Colour, n = 10) =>
     bar([u, bottom, w], [u, top, w], r, col, n);
 

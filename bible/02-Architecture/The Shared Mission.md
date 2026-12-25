@@ -41,7 +41,8 @@ and every page plays the same. A player in no Company has a room of their own fo
   is on it alone stops it, as the room takes no tick without them. Leaving from it asks first (`menuConfirm.ts`), with
   what the player gives up and what becomes of their Starfarers.
 - **A link that drops** leaves the player's soldier to act as a squadmate. The page joins again by itself and goes on
-  from where the mission has got to; from the vessel, the pads offer to rejoin.
+  from where the mission has got to; from the vessel, the pads offer to rejoin. A page loaded anew asks its player's own
+  room once, from the deck: a mission still there is told of in a line, and the pads lead to it (`expedition.ts`).
 - **In Last Stand** a commander goes on at once as one of their own crew. Another's crew is theirs to take after 4 s,
   the time its own commander has to choose. The soldier of a commander who is away is anyone's to take.
 - **At the end** the card says what the mission paid ([[The Economy]]). The way back to the vessel is held under its
@@ -88,9 +89,9 @@ and every page plays the same. A player in no Company has a room of their own fo
   the sky show, are put to what the room's run holds of their soldier (`sharedPlay.ts`).
 - **The end.** A mission waits up to 10 s for every page to be on its ground, goes on 4 s past its end, and ends after
   60 s with nobody there, or half a second after the last of them chose to leave. With nobody joined to the room it
-  stands still for those 60 s. The room then tells the accounts what each commander is paid and what became of everyone
-  (`payOf`, `ForRooms.pay`), again and again for two minutes if they do not answer, and tells each page once that is
-  kept.
+  stands still, for 5 minutes ([[Leaving a Fight Has a Price, and a Lost Mission Waits]]). The room then tells the
+  accounts what each commander is paid and what became of everyone (`payOf`, `ForRooms.pay`), again and again for two
+  minutes if they do not answer, and tells each page once that is kept.
 - **What it did for the war.** One whose work was done is also counted for its front, once (`ForRooms.count`), tried for
   a minute while the accounts cannot be reached. Every page is told how far the front moved, or that it did not count.
 - **What a mission is for** is the room's to say (`shared/war/cause.ts`). It asks the accounts for the war, refuses a

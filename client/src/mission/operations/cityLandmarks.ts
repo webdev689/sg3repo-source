@@ -3,7 +3,9 @@
 // the park, the crane over the frame that never got finished, and the growth that came down on the housing.
 import { flora, cos, sin, tau } from '../field/kit.ts';
 import { storey, type Building, type Form } from './cityPlan.ts';
-import { fallen, houses, lookOf } from './buildings.ts';
+import type { Stage } from './breakable.ts';
+import { houses, lookOf } from './buildings.ts';
+import { fallen, felled } from './cityRuins.ts';
 import { concrete, deck, site, works, yard } from './cityYards.ts';
 import { type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
@@ -366,8 +368,9 @@ const painters: Record<Form, (c: Colony, b: Building, level: Level, look: Look) 
   parking: deck,
 };
 
-/** Draw one lot in its own frame. */
-export function drawLot(c: Colony, b: Building, level: Level): void {
-  const paint = b.damage === 3 && b.form !== 'crater' ? fallen : painters[b.form];
-  paint(c, b, level, lookOf(c, b));
+/** Draw one lot in its own frame, at the stage this mission has brought it to. */
+export function drawLot(c: Colony, b: Building, level: Level, stage: Stage = 0): void {
+  const now: Building = stage ? { ...b, damage: 2 } : b;
+  const paint = stage === 2 ? felled : b.damage === 3 && b.form !== 'crater' ? fallen : painters[b.form];
+  paint(c, now, level, lookOf(c, now));
 }

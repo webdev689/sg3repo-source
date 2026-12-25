@@ -55,7 +55,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   of 128, every shot is warned of by a line, a soldier who is reached draws his Honorblade, and no two gunned down in a
   row fall the same way.
 - **People, soldiers and the Lattice cast real shadows**, ChatGPT's, from the sun outdoors and in Sol Court, and from
-  the lamps in the wreck and on the bridge ([[GPU Drawing]]).
+  the lamps in the wreck and on the bridge ([[GPU Drawing]]). So does Hale, and anyone down or carried.
+- **Skitterlings, Husks and soldiers climb as the player does** ([[Every Enemy Climbs as the Player Does]]): nothing a
+  player can stand on is out of the Lattice's reach.
+- **The Repair Tool is taken out by its own key, and held click mends**, in the intro and on every mission
+  ([[The Repair Tool Is Taken Out by Its Own Key]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **The mission's dialogue is the owner's own, the same for every player**, and no objective asks for the team tags
   ([[The Team Tags Are No Objective, and the Dialogue Does Not Branch]]).
@@ -91,12 +95,18 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **All the ordnance from the owner's private pages** ([[Ordnance]]): the Fletcher's Artillery Strike and Strafing Run,
   the Tactical Beam, the Orbital and Walking Barrages, the Railcannon, the Flamethrower, the Lobber, the Ordnance Pack,
   and the Panther and the Meerkat's three types, each unlocked in the Ordnance tab, where four pieces are picked for a
-  mission. On a mission each commander has their own four, and everyone sees, hears and is hurt by all of it
+  mission. The intro's own strikes stay in it, and every commander has the Artillery Strike from the start
+  ([[The Intro's Own Orbitals Stay in the Intro]]). On a mission each has their own four, and everyone sees, hears and
+  is hurt by all of it
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]]).
 - **The vehicles are driven anywhere on a mission** ([[Called Vehicles]]), on Conquest's own: each comes down in its
   drop frame, the Panther seats four, and their guns can run out ([[Vehicles Have Limited Ammo in the Field]]). The
   hangar shows those its commander owns, in the vessel's paint, to visitors too
   ([[The Hangar Holds the Vehicles a Commander Owns]]).
+- **A mission's buildings and ground break, but never wholly** ([[Buildings and Ground Break, but Never Wholly]]):
+  homes and city blocks are torn open and then brought down by weapons strong enough, towers lose their tops, parked
+  cars burn out, and what is left still stops a round. A crater hides whoever is down in it, and soldiers fight from it
+  ([[Operations]]).
 - **Missions pay** ([[The Economy]], [[Missions Pay as Helldivers 2's Do]]): Credits by difficulty, and Alloy and
   Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
   accounts and tells them what it paid and what became of everyone. Sol Court sells what the pay is for: supplies bought
@@ -106,8 +116,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Every mission hides a weapon case** ([[Every Mission Hides a Weapon Case]]), with a weapon of any rarity for each
   commander who opens it and gets it home. It is how anyone comes by a weapon with perks, and all eleven perks work on
   a mission ([[Scavenger Takes a Quarter More From Dropped Ammo]]).
+- **A mission lost with the page waits five minutes, and leaving a fight hurts whoever stands in it**
+  ([[Leaving a Fight Has a Price, and a Lost Mission Waits]]).
 - **A full horde no longer slows a mission** ([[Performance]]): three players had met heavy lag. As many enemies come
-  as before; each frame hands the graphics card a few passes where it handed it 400.
+  as before; each frame hands the graphics card a few passes where it handed it 400. Fletcher's pass over the intro's
+  yard takes half the time it did.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -149,9 +162,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]), and the page has a play area that runs the
   game's own rules and handling. Its ready view is the permanent one for every weapon
   ([[Every Weapon Is Seen From One Permanent View]]), and the owner has set the hand on the handguard and on the long
-  grip in it. The barrels and the closer red dot and optic await the owner's eye. The owner has yet to say what the
-  barrels do. The page has not run on a phone or a real graphics card. The parts' amounts are Claude's, for the trial.
-  Its reload in the play area is a stand-in: its own animations come next.
+  grip in it. The owner has yet to say what the barrels do. The page has not run on a phone or a real graphics card.
+  The parts' amounts are Claude's, for the trial. One kit now makes it and every gun after it
+  ([[One Kit Makes Every Gun Drawn in Code]]). The owner keeps the game's own run, wants the sights up at once, and
+  gave an example for the reload, which now follows it and is approved. Its glass sights keep their own finish, and it
+  has a design that moves and a laser with a beam ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). Its
+  aimed views are cut as hard as its ready view ([[The Aimed View Is Cut as Hard as the Ready View]]). The owner is
+  "Really happy" with all of that. Its fire, smoke and spent cases are now its own
+  ([[A Coded Gun's Fire Is Drawn With It]]), and await the owner's eye, as does the laser, now flush on the gun's left
+  side with a short beam. The next gun is the owner's to name.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
@@ -197,14 +216,26 @@ session's start reads them from GitHub, and each one's detail stays in it.
   for Windows, the Mac and Linux, as every other shader does, and CI holds that. No one has opened it in Firefox since.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
   and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its
-  seven pieces of music and its films' sounds, which are measured and not yet heard by the owner.
+  seven pieces of music and its films' sounds, which are measured and not yet heard by the owner. The commander's
+  shadow on a tall screen, as the two talk the Foundries over, was drawn right by the game's code in a browser, not in
+  play.
 - The strikes, the Flamethrower, the Lobber, the Ordnance Pack and the vehicles in a person's hands: each was used in
   the real mission by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's
   size. Their sounds are measured and not yet heard in play, nor are the pad's and the phone's new buttons tried by
   hand.
+- Breaking buildings and fighting from craters in a person's hands: real strikes were called on a home and a tower in
+  the real mission by a script and looked at frame by frame on a software GPU. How a collapse sounds is measured and not
+  yet heard. How strong each building is, and how often it makes a fight better, only play will tell.
+- Enemies who climb, in a person's hands: one was sent after a player on 1,877 tops in generated missions, and got to
+  all but 12, nine of them out of anyone's reach. How they look on the way up was seen in still frames on a software
+  GPU, and how much harder it makes a hold, only play will tell.
+- The Repair Tool on a mission's vehicle, on a real pad or a phone, and what Fletcher's pass costs on a real graphics
+  card.
 - A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.
 - The planets' music, their air and a mission's own sounds ([[The Planets' Music and Air]]): measured, and played by the
-  game in a local browser. The owner has not heard them.
+  game in a local browser. The owner had the static taken out of the air ([[A Planet's Air Has No Static]]), the music
+  made as full as the soundtrack ([[The Planets' Music Is as Full as the Soundtrack]]) and the intro's cuts to its
+  fights smoothed ([[The Intro's Music and Its Fights Turn Into Each Other]]).
 - Two people in Sol Court, aboard one vessel, in orbit or on a mission, from two homes: tried with real pages and
   scripted players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the

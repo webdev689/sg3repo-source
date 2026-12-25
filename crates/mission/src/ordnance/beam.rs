@@ -5,6 +5,7 @@ use super::blast::{girth, height};
 use super::guns::SEE;
 use super::{TOLD, sight::along};
 use crate::destruction::Pit;
+use crate::destruction::field::building::Blow;
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min};
 use crate::run::Run;
@@ -15,6 +16,8 @@ use alloc::vec::Vec;
 pub(crate) const FIRES: f64 = 3.4;
 const BURNS: f64 = 8.;
 const CORE: f64 = 1.05;
+/// A building gives way to it by degrees: this much, twice a second.
+const FELLS: Blow = Blow { force: 8, core: CORE, edge: CORE, pause: 0.5 };
 const EDGE: f64 = 2.8;
 /// Harm a second in the middle, and at its rim to a creature; then the same for the player, of their hundred.
 const HARM: f64 = 26.;
@@ -216,6 +219,7 @@ impl Run {
                 self.splinter(at, broke);
             }
         }
+        self.pummel(foot, FELLS);
         let [x, _, z] = foot;
         if solid || self.land.as_ref().is_none_or(|land| !land.digs(x, z)) {
             return;

@@ -395,7 +395,9 @@ personal fire and their own support strikes. Service points follow the existing 
     the cue follows the passage the player is in: Triage, Pumps, Quarantine or Ossuary. Walls, sealed plates and
     bends break the sightline. See `game/threatMusic.ts`.
   - At the relays a fight brings in Siege's loop, and 6.4 s of quiet the sky's theme again, from its first bar
-    ([[The Sky's Music Starts Over After Each Skirmish, as Before]]).
+    ([[The Sky's Music Starts Over After Each Skirmish, as Before]]). The wreck holds its fight as long.
+  - A fight and the quiet turn into each other over a bar, on the beat (`page/musicChange.ts`;
+    [[The Intro's Music and Its Fights Turn Into Each Other]]).
   - A motor, the ground under it and the Axis overhead are heard for as long as they last ([[Vehicles]]).
   - Seventeen contact sounds follow the wreck, ducts and door: the v3 mix has no takes for them, so they still come
     from the v15 studio (`studio/index`) until the owner's pass, but for the hull's flex and blind tap, now picks.

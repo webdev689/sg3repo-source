@@ -12,7 +12,8 @@ The owner, once Barrage's reload was right:
 The tracers went the same day: [[The Player's Guns Show No Tracers]]. The flashes, the light and the strikes stand, and
 what is said of a trail below no longer holds.
 
-It carries on [[Shooting Kicks, Slick and Crunchy, and Stargrim Leans on Ranged Combat]].
+It carries on [[Shooting Kicks, Slick and Crunchy, and Stargrim Leans on Ranged Combat]]. A gun drawn in code has a
+shot drawn in code too: [[A Coded Gun's Fire Is Drawn With It]].
 
 ## What it settles
 

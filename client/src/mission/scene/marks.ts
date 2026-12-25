@@ -25,7 +25,7 @@ export function marks(c: Camera, lit: readonly number[], t: number) {
     const mark = pictures?.[i],
       [x, y, z] = over(i);
     const at = project(c, lens, x, y, z, edge.w, edge.h);
-    if (!mark || k <= 0 || !(at.k > 0)) continue;
+    if (!mark || k <= 0 || at.depth <= 0.04) continue;
     const foot = project(c, lens, x, GLASS, z, edge.w, edge.h);
     const half = (SIZE * at.k * (0.9 + 0.1 * k)) / 2,
       flicker = prefs.steady ? 1 : 0.95 + 0.05 * sin(t * 23 + i * 5);

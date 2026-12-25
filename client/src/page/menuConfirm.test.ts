@@ -8,7 +8,7 @@ test('leaving a mission is asked first, with what it costs the player and what b
     assert.match(card, /Leave the mission\?.*You give up its Credits, Alloy and weapon case/s);
     assert.match(card, /id="keep" class="primary".*id="erase"[^>]*>Leave</s, 'Cancel is the button it opens on');
   }
-  assert.match(asked(true), /down is left behind/);
+  assert.match(asked(true), /down is left behind\. Anyone with an enemy near comes back injured/);
   assert.match(asked(false), /fight on with the squad/);
   assert.match(confirmCard({ kind: 'clear' }), /Reset settings\?/);
 });

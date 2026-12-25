@@ -23,7 +23,8 @@ import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from 
 import { effectGain } from './soundMeasure.ts';
 import { gainOf, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
 import { UtilitySound } from './utilitySound.ts';
-import { Contacts, BAR, BEAT, MOST_VOICES, Takes, Wobble } from './scoreTables.ts';
+import { changeTo, type Dying } from './musicChange.ts';
+import { Contacts, MOST_VOICES, Takes, Wobble } from './scoreTables.ts';
 import { floorPassed, interrupts, sameEncounter, victim } from './scoreTables.ts';
 
 /** The audio the score plays on: the page's one context. */
@@ -78,6 +79,7 @@ export class Score {
   private asked: number | null = null;
   private arrival: HomeScore | null = null;
   private epoch: number | null = null;
+  private dying: Dying | null = null;
   private current = '';
   private place = '';
   private seq = 0;
@@ -164,7 +166,7 @@ export class Score {
     this.last.clear();
     if (this.track) release(this.track, this.audio.currentTime, action === 0 ? 1.2 : 0.6);
     if (this.room) release(this.room, this.audio.currentTime, 0.45);
-    this.track = this.room = null;
+    this.track = this.room = this.dying = null;
     this.epoch = null;
     this.ducking.lift(this.buses, this.audio.currentTime);
     this.planets?.stop(0.6);
@@ -558,24 +560,21 @@ export class Score {
       if (!stillHere()) return;
       started = true;
       const earliest = audio.currentTime + 0.012;
-      // The sky's theme, starting over after a skirmish, waits for the battle's next bar line.
-      const starts = repairing ? undefined : name === 'sky' && this.current === 'siege' ? 'bar' : cue.starts;
-      const cut = starts !== undefined;
-      const beat = MUSIC[this.current]?.beat ?? BEAT;
-      const wait = starts === 'bar' ? 4 * beat : starts === 'beat' ? beat : 0;
-      if (this.epoch !== null && wait) this.epoch += Math.ceil((earliest - this.epoch) / wait) * wait;
-      // A film's piece that comes late joins its picture where it has got to.
-      else if (this.epoch === null || cut) this.epoch = starts === 'film' ? begin : earliest;
-      // A passage's piece plays from its first bar, so it waits for the bar line of the music it follows.
-      const steps = cue.once && this.track ? 1 / BAR : 5;
-      const phase = cut ? Math.max(0, earliest - this.epoch) : Math.ceil((earliest - this.epoch) * steps) / steps;
-      const t = this.epoch + phase;
-      const fade = cue.fade ?? (silence ? 1.6 : 0.55);
+      const { track, dying, epoch, current: from } = this;
+      const change = changeTo(name, {
+        ...{ from, epoch, earliest, begin, repairing, dying, sounding: !!track, silent: silence, planet: !!planet },
+      });
+      const { t, fade, phase, rise, opens } = change;
+      this.epoch = change.epoch;
+      // One fight's music at a time: what is left of the last goes as this one comes.
+      if (cue.fight && dying && dying.gone > t) release(dying.loop, t, rise);
+      if (cue.fight) this.dying = null;
+      else if (track && epoch !== null && MUSIC[from]?.fight) this.dying = { loop: track, epoch, gone: t + fade };
       if (music && !this.played) {
         // The two passages play their phrase once. Every other cue repeats.
         const finish = cue.once ? this.finish : undefined;
-        const rise = cue.whole ? 0.02 : fade;
-        this.track = blend(audio, this.track, music, buses.score, gainOf(level ?? 0), t, fade, phase, { rise, finish });
+        const how = { rise, opens, finish };
+        this.track = blend(audio, track, music, buses.score, gainOf(level ?? 0), t, fade, phase, how);
       } else if (this.track) {
         // Do not carry a boss theme into the aftermath when a file is missing.
         fadeOut(this.track, t, fade);

@@ -1,6 +1,7 @@
 // What a commander's strikes sound like from where the player stands: each at the moment the rules say it happens, or
 // at the time of its call a thing is due, and those that go on for as long as they burn.
 import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased } from '../mission/ordnance/clock.ts';
+import { lands } from '../mission/operations/comingDown.ts';
 import { HeavyTrack, heavyBeds, type HeavyRun } from './heavyTrack.ts';
 import { motorsHeard, type MotorRun } from './motorTrack.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
@@ -111,6 +112,24 @@ function happened({ what, x, z, size, on }: OrdnanceEvent, run: Run): StrikeSoun
       return burns(run) ? [{ voice: 'fire.catch', ...place, gain: 0.8, gap: 0.08 }] : [];
     case 'ash':
       return [{ voice: 'fire.catch', ...place, gain: 0.8, gap: 0.1 }];
+    case 'wrecked':
+      return [{ voice: 'called.ram', ...place, gain: 0.8, gap: 0.083 }];
+    case 'torn':
+      return [
+        { voice: 'strike.rubble', ...place, after: DROPS, rate: 0.9, gain: LESS.orbital },
+        { voice: 'strike.rock', ...place, after: 0.7, rate: 0.9, gain: LESS.orbital },
+      ];
+    case 'collapse': {
+      // Its floors give way, it comes down through them, and the ground takes its weight.
+      const [heavy, down] = [Math.max(0.35, Math.min(1, size / 26)), lands(size)];
+      return [
+        { voice: 'strike.body', ...place, rate: 0.62, gain: 0.5 * heavy },
+        { voice: 'strike.rubble', ...place, after: DROPS, rate: 0.72, gain: LESS.orbital },
+        { voice: 'strike.deep', ...place, after: down, rate: 0.6, gain: 0.8 * heavy },
+        { voice: 'strike.rock', ...place, after: down + 0.1, rate: 0.75, gain: LESS.orbital },
+        { voice: 'strike.rubble', ...place, after: down + 0.35, rate: 0.95, gain: 0.7 * LESS.orbital },
+      ];
+    }
     case 'thud': {
       if (size <= 4) return [];
       const fell = run.host.find((foe) => Math.hypot(foe.x - x, foe.z - z) < 0.5);
