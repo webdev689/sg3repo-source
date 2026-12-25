@@ -8,7 +8,7 @@ import type { Place } from './sortieTasks.ts';
 export type InFight = {
   readonly p: Place;
   readonly conquest: ConquestState<unknown>;
-  readonly squad?: Pick<SquadState, 'mates'> | undefined;
+  readonly squad?: Pick<SquadState, 'mates' | 'fall'> | undefined;
 };
 export interface PostTask {
   readonly post: ConquestPost;
@@ -24,9 +24,9 @@ const weight = 2;
 
 /** How a post goes: whether the squad's side gains on it, loses it, or neither can. */
 export function trendOf({ p, squad, conquest }: InFight, post: ConquestPost): 'ours' | 'theirs' | 'even' | null {
-  const mates = (squad?.mates ?? []).filter((mate) => !mate.out && !mate.fall),
-    ours =
-      post.near[0] + weight * [p, ...mates.map((mate) => mate.p)].filter((at) => far(at, post) < post.radius).length,
+  const mates = (squad?.mates ?? []).filter((mate) => !mate.out && !mate.fall).map((mate) => mate.p),
+    up = squad?.fall ? mates : [p, ...mates],
+    ours = post.near[0] + weight * up.filter((at) => far(at, post) < post.radius).length,
     [, theirs] = post.near;
   if (conquest.won !== null || (!ours && !theirs)) return null;
   return ours > theirs ? 'ours' : ours < theirs ? 'theirs' : 'even';

@@ -375,10 +375,11 @@ impl Run {
         self.vehicles.iter().filter(over).fold(0., |high, car| max(high, car.frame.size()[1]))
     }
 
-    /// Where a round first meets a vehicle, in its own lengths.
+    /// Where a round first meets a vehicle, in its own lengths. The one the player is in does not hide them.
     pub(crate) fn hull_hit(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<f64> {
         let hit = |car: &Vehicle| car.intercept(from, ray, end).map(|contact| contact.at);
-        self.vehicles.iter().filter_map(hit).min_by(f64::total_cmp)
+        let theirs = |car: &&Vehicle| self.gunner.is_none_or(|gunner| gunner.car != car.id);
+        self.vehicles.iter().filter(theirs).filter_map(hit).min_by(f64::total_cmp)
     }
 
     #[must_use]

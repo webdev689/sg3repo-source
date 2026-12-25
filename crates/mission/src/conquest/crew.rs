@@ -362,7 +362,7 @@ impl Conquest {
 impl Run {
     /// Something nobody of the squad fired takes this much of a vehicle's hull, or what its armour lets in of it.
     /// Whoever of the squad has its gun is shaken by it.
-    pub(super) fn batter_hull(&mut self, id: u32, amount: f64, from: [f64; 2], shuts: bool) {
+    pub(crate) fn batter_hull(&mut self, id: u32, amount: f64, from: [f64; 2], shuts: bool) {
         let now = self.t;
         let Some(car) = self.car(id) else { return };
         let share = if shuts { car.plate } else { 1. };

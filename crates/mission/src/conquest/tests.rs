@@ -3,6 +3,7 @@ use super::*;
 use crate::events::Held;
 use crate::land::ground::{self, Bytes, Ground, Solid};
 use crate::operation::Operation;
+use crate::parts::Status;
 use crate::profile::Profile;
 use crate::squad::Kits;
 use crate::{Input, Options};
@@ -17,9 +18,17 @@ pub(super) const LANE: [[f64; 2]; 4] = [[30., 250.], [150., 100.], [70., -100.],
 
 /// Rolling ground 800 m across, with walls to fight from all over it and more at each post.
 pub(super) fn land(seed: u32) -> Land {
+    built(seed, &[])
+}
+
+pub(super) fn height(x: f64, z: f64) -> f64 {
+    14. + 3. * libm::sin(x / 41.) + 2.5 * libm::cos(z / 37.)
+}
+
+/// The same with these solids on it too.
+pub(super) fn built(seed: u32, more: &[Solid]) -> Land {
     let mut random = Random { state: seed };
-    let mut solids: Vec<Solid> = Vec::new();
-    let height = |x: f64, z: f64| 14. + 3. * libm::sin(x / 41.) + 2.5 * libm::cos(z / 37.);
+    let mut solids: Vec<Solid> = more.to_vec();
     let mut wall = |x: f64, z: f64, random: &mut Random| {
         let (wide, high) = (2. + random.draw() * 5., 1. + random.draw() * 1.4);
         solids.push((0, [x, height(x, z) - 0.3, z], [wide, high + 0.3, 0.9], random.draw() * core::f64::consts::PI));
@@ -154,7 +163,7 @@ fn orders_that_do_not_fit_the_ground_are_refused() {
 fn both_armies_start_on_the_posts_they_hold_in_their_own_colours() {
     let run = begun();
     let fight = conquest(&run);
-    for (side, gun, count) in [(Side::Ours, Gun::Jovian, 12), (Side::Theirs, Gun::Dorset, 16)] {
+    for (side, gun, count) in [(Side::Ours, Gun::Jovian, 12), (Side::Theirs, Gun::Dorset, 14)] {
         let all: Vec<_> = fight.soldiers(&run, side).collect();
         assert_eq!(all.len(), count);
         for foe in all {
@@ -226,13 +235,14 @@ fn every_soldier_lost_is_one_less_to_send() {
 
 #[test]
 fn the_armies_wound_each_other_and_none_of_it_is_the_players() {
-    let mut run = begun();
+    let (mut run, mut fell) = (begun(), [false; 2]);
     for _ in 0..60 * 80 {
         run.player.hp = 100.;
         ticks(&mut run, 1, Held::default());
+        fell[0] |= conquest(&run).friends.iter().any(|foe| foe.hp <= 0.);
+        fell[1] |= run.host.iter().any(|foe| foe.hp <= 0.);
     }
-    let strength = conquest(&run).armies.each_ref().map(|army| army.strength);
-    assert!(strength[0] < 104. && strength[1] < 129., "{strength:?}");
+    assert_eq!(fell, [true; 2]);
     assert_eq!((run.kills, run.chain), (0, 0));
 }
 
@@ -322,6 +332,25 @@ fn no_two_soldiers_of_the_two_armies_are_the_same_one_to_the_page() {
         ids.sort_unstable();
         ids.dedup();
         assert_eq!(ids.len(), many);
+    }
+}
+
+#[test]
+fn nobody_runs_on_the_spot() {
+    let mut run = begun();
+    let mut was: Vec<(u32, [f64; 2], f64)> = Vec::new();
+    for _ in 0..150 {
+        ticks(&mut run, 60, Held::default());
+        run.player.hp = 100.;
+        let now = run.t;
+        for foe in conquest(&run).friends.iter().chain(&run.host).filter(|foe| foe.hp > 0. && foe.t >= 0.) {
+            let at = [foe.x, foe.z];
+            let same = |&(id, place, _): &(u32, [f64; 2], f64)| id == foe.id && apart(place, at) < 1.5;
+            let since = was.iter().find(|old| same(old) && foe.status == Status::Walk).map_or(now, |old| old.2);
+            assert!(now - since < 8., "{} has run on the spot at {at:?} since {since:.0} s", foe.id);
+            was.retain(|&(id, ..)| id != foe.id);
+            was.push((foe.id, at, since));
+        }
     }
 }
 

@@ -87,8 +87,8 @@ struct Level {
 
 const LEVELS: [Level; 5] = [
     Level { strength: [110., 90.], most: [12, 12], aims: 2, press: 0, rear: 8 },
-    Level { strength: [110., 130.], most: [12, 16], aims: 3, press: 1, rear: 12 },
-    Level { strength: [105., 150.], most: [12, 18], aims: 3, press: 2, rear: 16 },
+    Level { strength: [110., 130.], most: [12, 14], aims: 3, press: 1, rear: 12 },
+    Level { strength: [105., 150.], most: [12, 17], aims: 3, press: 2, rear: 16 },
     Level { strength: [98., 182.], most: [12, 20], aims: 4, press: 2, rear: 20 },
     Level { strength: [96., 186.], most: [12, 22], aims: 4, press: 3, rear: 24 },
 ];
@@ -223,7 +223,7 @@ impl Conquest {
 
     pub(crate) fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
         let mut hands = self.hands[run.seat];
-        match hands.work(held, || self.offers(run), dt) {
+        match hands.work(held, || self.offers(run), dt / run.soldier.repair_time()) {
             Some(Use::Call) => {
                 self.exit.call();
                 self.next = self.t + 4.;
@@ -270,7 +270,11 @@ impl Conquest {
                 // What is brought down with the first soldiers to hold it.
                 Some(Side::Ours) => {
                     run.cue("signal");
-                    run.resupply(x, z);
+                    run.sound_at("supply", x, z);
+                    if !run.fallen() {
+                        run.refill();
+                    }
+                    run.others_too(Run::refill);
                 }
                 Some(Side::Theirs) => run.cue("alarm"),
                 None => {}
@@ -368,5 +372,7 @@ fn apart([x, z]: [f64; 2], [tx, tz]: [f64; 2]) -> f64 {
     hypot(&[x - tx, z - tz])
 }
 
+#[cfg(test)]
+mod aid_tests;
 #[cfg(test)]
 mod tests;

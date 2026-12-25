@@ -21,6 +21,8 @@ pub(crate) const MUZZLE: f64 = 1.42;
 // raise it again so crossing the inner limit cannot flicker the warning.
 const BREAK_RANGE: f64 = 1.12;
 const RAISE_RANGE: f64 = 1.85;
+/// What a vehicle's hull takes of a round at whoever is in it.
+const DENTS: f64 = 0.25;
 
 /// The public fields drive the visible rifle, tracer and warning. Private fields
 /// stay in the fingerprint too, even when two soldiers happen to have the same pose.
@@ -255,10 +257,17 @@ impl Run {
         ray[1] += issue.spread * (f64::from(beat) * 0.105 - 0.08);
 
         let me = self.player;
-        let (t, gap) = along(muzzle, ray, me.x, me.z);
-        let relative = muzzle[1] + t * ray[1] - me.y;
-        let bottom = if me.motion.low { -0.82 } else { -1.58 };
-        let hit = t > 0. && t <= 1. + 5. / distance && gap < 0.33 * 0.33 && relative >= bottom && relative < 0.18;
+        let hull = self.gunner.and_then(|gunner| self.vehicle(gunner.car));
+        let (t, hit) = if let Some(car) = hull {
+            car.intercept(muzzle, ray, 1. + 5. / distance).map_or((1., false), |contact| (contact.at, true))
+        } else {
+            let (t, gap) = along(muzzle, ray, me.x, me.z);
+            let relative = muzzle[1] + t * ray[1] - me.y;
+            let bottom = if me.motion.low { -0.82 } else { -1.58 };
+            let near = gap < 0.33 * 0.33 && (bottom..0.18).contains(&relative);
+            (t, near && t > 0. && t <= 1. + 5. / distance)
+        };
+        let hull = hull.map(|car| car.id);
         let end = if hit { t } else { 1. + 11. / distance };
         let wall = self.field_hit(muzzle, ray, end);
         let soil = self.soil_range(muzzle, ray);
@@ -271,7 +280,11 @@ impl Run {
         gun.fired = Some(self.t);
         self.enemy_sound(gun.report(), foe.x, foe.z);
         if hit && wall.is_none() && soil >= t {
-            self.harm(foe.x, foe.z, issue.damage * foe.rank.might());
+            let damage = issue.damage * foe.rank.might();
+            match hull {
+                Some(id) => self.batter_hull(id, damage * DENTS, [foe.x, foe.z], true),
+                None => self.harm(foe.x, foe.z, damage),
+            }
         } else if impact < end {
             self.burst(gun.tracer, "#d5a45f", 4, 1.9);
         }

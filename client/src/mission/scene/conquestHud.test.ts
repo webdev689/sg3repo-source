@@ -32,6 +32,8 @@ test('a post goes the way of whoever has more there, and one of the squad counts
   assert.equal(trend(run, [0, 2]), 'even');
   assert.equal(trend(run, [0, 3]), 'theirs');
   assert.equal(trend(two, [0, 3]), 'ours');
+  const lying = { ...two, squad: { ...two.squad, fall: {} } } as typeof two;
+  assert.equal(trend(lying, [0, 2]), 'even', 'whoever is down counts for nothing');
   assert.equal(trendOf(at(50, state()), post(0, null)), null, 'nobody is there');
   assert.equal(trendOf(at(0, state({ won: 50 })), post(0, null)), null, 'the field is won');
 });

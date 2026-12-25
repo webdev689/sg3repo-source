@@ -300,6 +300,33 @@ fn a_turret_cuts_soldiers_down_and_wears_a_hull() {
 }
 
 #[test]
+fn riflemen_aim_at_whoever_has_a_vehicles_gun_and_its_hull_takes_it() {
+    let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
+    manned(&mut run, id);
+    let full = car(&run, id).hp;
+    let place = car(&run, id).point([14., 0., 0.]);
+    change(&mut run, |_, run| {
+        for off in [-2., 2.] {
+            let at = run.enlist(crate::rank::Class::Light, crate::rank::Rank::Minor, place[0], place[2] + off, 0.);
+            run.host[at].march = Some(super::super::March::new(Side::Theirs, 0, run.host[at].id));
+        }
+    });
+    let mut aimed = false;
+    for _ in 0..60 * 20 {
+        change(&mut run, |fight, run| {
+            fight.friends.clear();
+            fight.armies.iter_mut().for_each(super::super::army::Army::rest);
+            run.host.iter_mut().for_each(|foe| foe.hp = foe.full);
+        });
+        ticks(&mut run, 1, Held::default());
+        aimed |= run.host.iter().any(|foe| foe.status == crate::parts::Status::Attack);
+    }
+    let lost = full - car(&run, id).hp;
+    assert!(aimed && (4.0..80.).contains(&lost), "{lost} of {full}");
+    assert_eq!(run.player.hp, 100.);
+}
+
+#[test]
 fn a_commander_in_a_vehicle_that_is_destroyed_is_thrown_out_hurt_and_alive() {
     let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
     manned(&mut run, id);

@@ -434,6 +434,11 @@ impl Run {
 
     /// What a crate at a point holds: rounds, frags and a dressing.
     pub(crate) fn resupply(&mut self, x: f64, z: f64) {
+        self.refill();
+        self.sound_at("supply", x, z);
+    }
+
+    pub(crate) fn refill(&mut self) {
         self.resupply_primary(crate::armory::SUPPLY);
         self.frags = self.supplies.frags();
         if self.wounded() {
@@ -443,7 +448,6 @@ impl Run {
             self.issue_patches();
             self.share_patches();
         }
-        self.sound_at("supply", x, z);
     }
 
     fn kinetic_strike(&mut self, x: f64, z: f64) {

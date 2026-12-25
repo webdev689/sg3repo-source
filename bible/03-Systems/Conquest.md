@@ -31,7 +31,7 @@ it for the other missions.
 1. **The landing.** The squad comes down by a post its side holds, chosen on the briefing's map. An attacker starts
    with one post of five, a defender with two.
 2. **The posts.** Whoever has more soldiers in a post's circle brings its flag down, then raises their own. One of the
-   squad counts for two, and more soldiers are quicker. A post just taken sends the squad supplies.
+   squad counts for two, and more soldiers are quicker. A post just taken sends every commander on their feet supplies.
 3. **The numbers.** Each side has only so many reinforcements. A soldier lost takes one, a Panther five and a Meerkat
    twelve, and holding fewer posts than the other side drains them by the second.
 4. **The end of it.** A side with none left breaks. Every post held for 20 seconds wins at once.
@@ -42,7 +42,7 @@ it for the other missions.
 | --- | --- | --- | --- | --- | --- |
 | The squad's side's reinforcements | 110 | 110 | 105 | 98 | 96 |
 | The enemy's | 90 | 130 | 150 | 182 | 186 |
-| Of them on the field at once | 12 | 16 | 18 | 20 | 22 |
+| Of them on the field at once | 12 | 14 | 17 | 20 | 22 |
 | Who aim at the squad together | 2 | 3 | 3 | 4 | 4 |
 | The rearguard | 8 | 12 | 16 | 20 | 24 |
 | Revives the squad shares | 5 | 4 | 4 | 3 | 3 |
@@ -59,7 +59,8 @@ The side whose faction controls the planet has 20 more.
 - **They fight each other by chance, and the squad by aim.** What an enemy fires at the squad has the whole warning
   every shot has. What the two armies fire at each other is drawn the same and hits by range, cover and movement.
 - **An allied soldier brings back one of the squad** who is down with nobody else to see to them, for one of the shared
-  revives. The squad's fire passes allies by, and a chevron stands over each.
+  revives: the nearest by foot, harder to hit on his way. One who cannot get there in time is brought down beside them,
+  so nobody is ever left lying. The squad's fire passes allies by, and a chevron stands over each.
 
 ## The vehicles
 
@@ -69,8 +70,9 @@ The side whose faction controls the planet has 20 more.
   that one is lost. An army that has lost half its numbers is sent one Meerkat. The enemy has none on Easy.
 - **Left alone** a vehicle drives and shoots for its side. A Panther warns before a burst, and a Meerkat holds its gun
   still before it fires, then has its breech open, when its armour lets everything in.
-- **E takes the gun**: W and S drive it along the lane, the mouse aims, and the hull takes what the player would. One
-  that is destroyed throws whoever is in it out, hurt and never dead.
+- **E takes the gun**: W and S drive it along the lane, the mouse aims, and the hull takes what the player would: all of
+  a shell or a turret's round, and a quarter of a rifle's. One that is destroyed throws whoever is in it out, hurt and
+  never dead.
 
 ## The ground
 
@@ -88,15 +90,15 @@ the ways between, lays the lane and sets the way out off by itself. Every region
 ## Limits
 
 - The balance is Claude's, from battles played by a stand-in (`conquest/tests/stand_in.rs`), never by hand. Below is
-  the share a player of fair aim won, of 12 to 24 played each way. One takes 4 to 10 minutes. With nobody playing, the
-  army alone wins on Easy and hardly ever past it.
+  the share a player of fair aim won, of 24 or 32 played each way. One takes 4 to 10 minutes. With nobody playing, the
+  army alone wins on Easy, one in three on Normal and never past it.
 
 | | Easy | Normal | Hard | Brutal | Grim |
 | --- | --- | --- | --- | --- | --- |
-| Attacking, a squad of four | All | 92% | 92% | 69% | 56% |
-| Defending, a squad of four | All | All | 92% | 81% | 44% |
-| Attacking, alone | All | 92% | 83% | 69% | 25% |
-| Defending, alone | All | 96% | 71% | 75% | 31% |
+| Attacking, a squad of four | All | 88% | 91% | 75% | 54% |
+| Defending, a squad of four | All | 97% | 94% | 58% | 42% |
+| Attacking, alone | All | 88% | 81% | 58% | 29% |
+| Defending, alone | All | 94% | 81% | 75% | 33% |
 
 - Squadmates do not shoot at vehicles, and the map cannot be opened from a gun.
 - The Autocannon and Launcher types of the Meerkat are not in it
