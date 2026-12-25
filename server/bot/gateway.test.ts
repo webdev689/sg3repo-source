@@ -390,6 +390,51 @@ test('gateway core: an invalid session that cannot resume clears it and waits on
   assert.ok(w.alarm - w.t >= 1_000 && w.alarm - w.t <= 5_000);
 });
 
+test('gateway core: sessions refused again and again wait longer each time, so a day of it stays within the identifies', async () => {
+  const w = world();
+  const { core, socket } = await readyCore(w);
+  const waits: number[] = [];
+  const refused = async (from: FakeSocket) => {
+    await from.frame(OPCODE.INVALID_SESSION, false);
+    waits.push(w.alarm - w.t);
+    w.t = w.alarm;
+    await core.alarm();
+    await lastSocket(w).frame(OPCODE.HELLO, { heartbeat_interval: 40_000 });
+  };
+  await refused(socket);
+  for (let i = 0; i < 9; i++) await refused(lastSocket(w));
+  assert.ok(
+    (waits[0] ?? 0) <= 5_000 && (waits[1] ?? 0) >= 4_000,
+    `the first two waits: ${waits.slice(0, 2).join(' ')}`,
+  );
+  assert.deepEqual(
+    waits,
+    waits.toSorted((one, two) => one - two),
+  );
+  // at the longest wait, a day holds fewer tries than the thousand identifies Discord allows in one
+  assert.ok(86_400_000 / (waits.at(-1) ?? 0) < 1_000, `the last wait: ${waits.at(-1)}`);
+  const ready = { session_id: 'sess2', resume_gateway_url: 'wss://resume.discord.gg' };
+  await lastSocket(w).frame(OPCODE.DISPATCH, ready, 'READY', 1);
+  await refused(lastSocket(w));
+  assert.equal(waits.at(-1), waits[0], 'a session that worked brings the wait back to its start');
+});
+
+test('gateway core: a refused resume waits one to five seconds, however many tries the way back to Discord took', async () => {
+  const w = world();
+  const { core, socket } = await readyCore(w);
+  w.openFails = 4;
+  await socket.emit('close', { code: 1006 });
+  while (lastSocket(w) === socket) {
+    w.t = w.alarm;
+    await core.alarm();
+  }
+  const resumed = lastSocket(w);
+  await resumed.frame(OPCODE.HELLO, { heartbeat_interval: 40_000 });
+  assert.equal(resumed.sent.at(-1)?.op, OPCODE.RESUME);
+  await resumed.frame(OPCODE.INVALID_SESSION, false);
+  assert.ok(w.alarm - w.t >= 1_000 && w.alarm - w.t <= 5_000, `the wait: ${w.alarm - w.t}`);
+});
+
 test('gateway core: Discord asking for a reconnect resumes', async () => {
   const w = world();
   const { core, socket } = await readyCore(w);
