@@ -288,8 +288,8 @@ export async function runGame(
     },
   });
   if (bound) await missions.route.prepare();
-  /** Steps the run a tick with `held` and what the shell asks of it, as the room will. */
-  const tick = (held: MissionInput): void => {
+  /** Steps the run a tick with `held` and what the shell asks of it: whether it has yet to catch up with a mission. */
+  const tick = (held: MissionInput): boolean => {
     const before = shell.run;
     const asked: MissionInput = { ...held, ...shell.take() };
     for (const act of asked.acts ?? []) handed = settingsIn(act) ?? handed;
@@ -302,13 +302,14 @@ export async function runGame(
         sparks = sparked(sparks, before, next.run, next.events, shell.prefs.damageNumbers !== false);
         shell.stepped(next.run, next.events);
       }
-      return;
+      return !!next?.behind;
     }
-    if (!run) return;
+    if (!run) return false;
     if (before?.step !== run.step) courtArrival = home.active && stageOf(run.step).screen === 'hub';
     sparks = sparked(sparks, before, run, events, shell.prefs.damageNumbers !== false);
     shell.stepped(run, events);
     if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare();
+    return false;
   };
 
   let started = false;
@@ -450,14 +451,14 @@ export async function runGame(
         // A paused or fallen run plays its ticks too, which the rules stand it still in: the room hears from the page
         // as long as it plays, and never lets a player waiting on a menu go as away.
         if (link.holdBack()) steps.holdBack();
-        for (let ticks = steps.advance(seconds); ticks > 0; ticks--) {
+        steps.play(seconds, () => {
           const step = shell.run?.step;
-          tick(home.active ? {} : held);
-          if (shell.run?.step !== step) {
-            steps = new FixedStep();
-            break;
-          }
-        }
+          // Each takes seconds of a mission being caught up with, so a frame plays one, and still draws.
+          if (tick(home.active ? {} : held)) return true;
+          if (shell.run?.step === step) return false;
+          steps = new FixedStep();
+          return true;
+        });
         if (!visiting && home.active) home.step(shell, 0, []);
         const current = shell.run;
         if (

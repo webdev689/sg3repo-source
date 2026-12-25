@@ -16,6 +16,11 @@ export class FixedStep {
     return ticks;
   }
 
+  /** Plays the ticks of a frame `seconds` long, one after another until a `tick` says the rest are let go. */
+  play(seconds: number, tick: () => boolean): void {
+    for (let ticks = this.advance(seconds); ticks > 0 && !tick(); ticks--);
+  }
+
   /** Plays one tick fewer from here: the room's clock runs behind the page's. */
   holdBack(): void {
     this.carry -= TICK_SECONDS;

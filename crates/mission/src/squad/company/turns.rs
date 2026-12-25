@@ -26,6 +26,13 @@ impl Word {
         self.by.is_some_and(|by| by != seat)
     }
 
+    /// Whether it says that the mission begins or has ended, which a page acts on however late it hears it: its music
+    /// and its controls follow the one, and its end card the other.
+    #[must_use]
+    pub fn begins_or_ends(&self) -> bool {
+        matches!(self.event, Event::Scene { .. } | Event::Finish | Event::Defeat)
+    }
+
     /// Whether two runs said one thing, each on its own guess of how the same moment goes: where it was, and how
     /// hard, may differ.
     #[must_use]

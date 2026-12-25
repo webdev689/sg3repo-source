@@ -28,6 +28,8 @@ export interface Step {
   readonly events: readonly MissionEvent[];
   /** What the soldier landed against, on the tick they land. */
   readonly odds?: number;
+  /** The page has yet to catch up with the mission's room, and each tick takes seconds of it. */
+  readonly behind?: boolean;
 }
 
 /** A mission to go on: its land, what is to be done there, and its difficulty, 0 to 4. */
@@ -104,6 +106,8 @@ export interface Play {
   tick(input: MissionInput): void;
   events(): MissionEvent[];
   state(): MissionState;
+  /** Whether the page has yet to catch up with the room it shares the mission with. */
+  behind?(): boolean;
 }
 
 /** The mission at `place` for the soldier of `file`, or for a `squad`, the one the player lands as first. */
@@ -168,6 +172,6 @@ export class Deployment {
         profile: { ...state.profile, ...(pilot && { pilot }) },
       };
     this.field.follow(run);
-    return { run, events: this.play.events() };
+    return { run, events: this.play.events(), ...(this.play.behind?.() && { behind: true }) };
   }
 }

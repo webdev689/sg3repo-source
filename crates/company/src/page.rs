@@ -12,8 +12,11 @@ use rules::TICK_HZ;
 
 /// The most turns the copy runs ahead of the room: with that many unanswered the link is down, and the page waits.
 const AHEAD_MOST: usize = 3 * TICK_HZ as usize / 2;
-/// The most of the room's ticks taken in one of the page's, so a page that comes back to a long mission still draws.
+/// The most of the room's ticks taken in one of the page's. A page still behind after it takes no more in that frame,
+/// so one that comes back to a long mission goes on drawing.
 const CAUGHT_UP: usize = 4 * TICK_HZ as usize;
+/// What is said in this many of the newest of them is told; of what came before, only that the mission began or ended.
+const TOLD_MOST: usize = TICK_HZ as usize / 2;
 /// One thing said within this many ticks in two guesses of the same moment is one thing.
 const ALIKE: u32 = 12;
 /// What is left each tick of how far off a corrected place is drawn, and the farthest that is eased at all, metres.
@@ -161,7 +164,8 @@ impl Page {
 
     /// Takes the room's ticks, one after another: whether the copy may now be wrong.
     fn follow(&mut self) -> bool {
-        let count = self.coming.len().min(CAUGHT_UP);
+        let waiting = self.coming.len();
+        let count = waiting.min(CAUGHT_UP);
         if count == 0 {
             return core::mem::take(&mut self.stale);
         }
@@ -170,17 +174,17 @@ impl Page {
         }
         // A mission of one is stepped with its own turns as they were made, which is what the copy did.
         let mut sure = self.seats == 1 && !self.stale;
-        for (frame, print) in self.coming.drain(..count) {
+        for (at, (frame, print)) in self.coming.drain(..count).enumerate() {
             sure &= self.own.front().is_some_and(|own| frame[self.seat].as_ref() == Some(own));
             self.clock += 1;
             step(&mut self.room, &frame);
             self.parted |= print.is_some_and(|print| print != self.room.fingerprint());
             let words = self.room.said();
-            // What was said long before the page came is over.
-            if count < CAUGHT_UP {
-                let new = unheard(&mut self.heard, words, self.clock, true);
-                self.said.extend(self.room.heard_by(self.seat, &new));
+            let mut new = unheard(&mut self.heard, words, self.clock, true);
+            if waiting - at > TOLD_MOST {
+                new.retain(Word::begins_or_ends);
             }
+            self.said.extend(self.room.heard_by(self.seat, &new));
             if let Some((taken, _)) = &frame[self.seat] {
                 while self.own.front().is_some_and(|(own, _)| taken.wrapping_sub(*own) <= u32::MAX / 2) {
                     self.own.pop_front();
