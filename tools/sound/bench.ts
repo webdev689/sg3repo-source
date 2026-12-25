@@ -39,11 +39,17 @@ const turn = () => new Promise((done) => setTimeout(done, 0));
 /** The planets' music, composed here where the game has a thread for it, each piece of it once. */
 const composer = new Composer();
 const composed = new Map<string, FromMusic>();
-const compose: AskMusic = async (ask) => {
+const compose: AskMusic = (ask) => {
   const { turn: mine, ...what } = ask,
     key = JSON.stringify(what);
-  if (!composed.has(key)) composed.set(key, composer.answer(ask));
-  return track(Promise.resolve({ ...composed.get(key)!, turn: mine }));
+  const answer = async () => {
+    // Nothing else runs while it composes, so art still on its way would be given up as late.
+    await turn();
+    await Promise.allSettled(fetched.values());
+    if (!composed.has(key)) composed.set(key, composer.answer(ask));
+    return { ...composed.get(key)!, turn: mine };
+  };
+  return track(answer());
 };
 /** Where a sound that only the planets have is heard alone: on one whose ground has it. */
 const planetOf = ({ on: grounds }: Sound): PlanetMusic => ({
