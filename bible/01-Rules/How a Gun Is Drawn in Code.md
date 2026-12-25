@@ -28,12 +28,13 @@ drawing. Where the gun points is in [[Weapon Perspective]].
    anyone looks at it. A part is never drawn by itself and laid on the picture.
 2. **The first choice in each slot is the plain gun.** Adding a part to a slot never changes the plain gun by a pixel.
 3. **Any part goes with any other.** Each is a layer with its own depth, and the nearer pixel shows.
-4. **A hand is one size, and the same camera sees it.** Held further from the eye it is drawn smaller, and its forearm
-   grows again on the way back to the shoulder. The owner: "If the hand is farther away, it should shrink
-   perspectively".
-5. **The attachment rail has an unbroken rib down each side.** They are the gun's longest lines to the crosshair.
-6. **Each sight has its own aimed view.** What hangs under or beside the gun does not show in it.
-7. **A colour changes the hue and nothing else.** The steps of light and dark, the dark line round each part and the
+4. **A hand is one size, and the same camera sees each joint of it.** Held further from the eye it is drawn smaller,
+   and so is each finger by its own distance. The owner: "If the hand is farther away, it should shrink
+   perspectively", then "fingers dont adjust with distance".
+5. **A hand that slides a little moves a little.** No finger or thumb jumps from one place to another.
+6. **The attachment rail has an unbroken rib down each side.** They are the gun's longest lines to the crosshair.
+7. **Each sight has its own aimed view.** What hangs under or beside the gun does not show in it.
+8. **A colour changes the hue and nothing else.** The steps of light and dark, the dark line round each part and the
    maker's trim stay. A design is laid on the gun's surface, so it lies in the same perspective.
 
 ## The steps
