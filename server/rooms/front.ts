@@ -14,6 +14,8 @@ export interface FrontSettings {
   readonly PAGES: string;
   /** The commit a deploy came from; empty here. */
   readonly COMMIT: string;
+  /** What the rooms are built of (`build.ts`), by which a later deploy leaves them up; empty here. */
+  readonly BUILD: string;
   /** Cloudflare's count of joins by address, kept before any room's object is reached. */
   readonly JOINS: Counter;
   /** Cloudflare's count of joins by network, kept after the count by address allows one. */
@@ -86,7 +88,7 @@ export async function joinCopy(
 
 function health(settings: FrontSettings): Response {
   return Response.json(
-    { ok: true, commit: settings.COMMIT, protocol: PROTOCOL },
+    { ok: true, commit: settings.COMMIT, build: settings.BUILD, protocol: PROTOCOL },
     { headers: { 'cache-control': 'no-store', 'access-control-allow-origin': '*' } },
   );
 }

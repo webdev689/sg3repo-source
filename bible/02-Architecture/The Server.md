@@ -33,8 +33,9 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 
 ## How it works
 
-- **The Worker** (`server/rooms/worker.ts`, `front.ts`) answers `/health` with `{ ok, commit, protocol }`, and decides
-  each join of `/room/<name>?v=<protocol>` before any room's object is made:
+- **The Worker** (`server/rooms/worker.ts`, `front.ts`) answers `/health` with `{ ok, commit, build, protocol }`
+  (the build is what a deploy knows its rooms by, [[Deploying]]), and decides each join of
+  `/room/<name>?v=<protocol>` before any room's object is made:
 
 | A join | Its answer |
 |---|---|
@@ -155,4 +156,5 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 - **Cloudflare charges a room's object for each second it is awake**, and the bot's Gateway object is awake all day. The
   owner has said the account is on the paid plan; the free one would pay for about 9 hours of play a day, all players'
   added up.
-- Each push to main deploys the rooms, with `PAGES` set to the game's pages ([[Deploying]]).
+- Each push to main that changes what the rooms are built of deploys them, with `PAGES` set to the game's pages; any
+  other leaves them up ([[Deploying]]).

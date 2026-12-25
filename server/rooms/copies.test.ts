@@ -79,7 +79,7 @@ function rooms(down: readonly string[] = []) {
   const gone: string[] = [];
   const counted = { limit: () => Promise.resolve({ success: true }) };
   const env = {
-    ...{ PAGES: '', COMMIT: '', JOINS: counted, NETWORK_JOINS: counted },
+    ...{ PAGES: '', COMMIT: '', BUILD: '', JOINS: counted, NETWORK_JOINS: counted },
     ACCOUNTS: {
       redeem: (ticket: string, room: string) => {
         redeemed.push(room);

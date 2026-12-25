@@ -28,5 +28,7 @@
     "PAGES": "",
     // The commit a deploy came from, which /health names; empty here, set by the deploy.
     "COMMIT": "",
+    // What the rooms are built of, which /health names, so a deploy that changes none of it leaves them up; empty here.
+    "BUILD": "",
   },
 }

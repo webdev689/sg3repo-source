@@ -37,6 +37,7 @@
     "tools/words/board/take.test.ts",
     "vite.config.ts",
     "eslint.config.js",
-    "server/bot/application.ts"
+    "server/bot/application.ts",
+    "server/rooms/build.ts"
   ]
 }

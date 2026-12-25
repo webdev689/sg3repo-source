@@ -6,6 +6,7 @@ code:
   - client/src/net/address.ts#DEPLOYED
   - server/accounts/wrangler.jsonc
   - server/rooms/wrangler.jsonc
+  - server/rooms/build.ts
   - server/art/wrangler.jsonc
   - client/src/platform/art.ts#ART_AT
   - tools/stargrim/art.py
@@ -29,7 +30,8 @@ is. It uses the Cloudflare keys in the repository's GitHub Secrets, `CLOUDFLARE_
 given only to the steps that reach Cloudflare, and stops at once without them.
 
 The steps a deploy most often stops at, the downloads and the domain, run before the accounts and the rooms go live,
-so a deploy that stops there leaves the game as the last one left it.
+so a deploy that stops there leaves the game as the last one left it. So does the rooms' build, which a dry run makes
+and `server/rooms/build.ts` names by a hash of its code, its config and `PAGES` (step 9).
 
 1. **The art.** The first deploy makes the R2 bucket `stargrim-art`; each deploys the art's Worker, which serves it
    ([[The Art]]), and waits up to a minute for its health answer to name the commit, as a new version takes seconds
@@ -63,12 +65,15 @@ so a deploy that stops there leaves the game as the last one left it.
    last build's files cleared out, and a page caught in its few seconds stays empty until opened again.
 9. **The rooms**, with the same `PAGES` and `COMMIT`, after the accounts, as their service binding reaches theirs
    ([[The Server]]), and after the page: their deploy empties every room, and a page the new rooms refuse as old
-   reloads once, onto this commit's page, live by then. Nothing runs between the two, so no other failure leaves the
-   new page beside rooms that refuse it. Their deploy is tried three times; if it still fails, `stargrim-site` goes back
-   to its last version, which the rooms still up play with, and the deploy stops. It stops too if they answer on another
-   address than the page was built for.
-10. **Both answer as this commit**: the accounts' and the rooms' health answers must name it within a minute, or the
-    deploy stops.
+   reloads once, onto this commit's page, live by then. So rooms whose health answer names this commit's build and
+   protocol stay up, with the missions under way in them, as after a change to the notes alone; any other answer, or
+   none, deploys, with the build's name in `BUILD`. The protocol is part of the code, so rooms left up never refuse the
+   new page. Nothing runs between the page and the rooms, so no other failure leaves the new page beside rooms that
+   refuse it. Their deploy is tried three times; if it still fails, `stargrim-site` goes back to its last version, which
+   the rooms still up play with, and the deploy stops. It stops too if they answer on another address than the page was
+   built for.
+10. **Both answer**: the accounts' health answer must name this commit within a minute, and the rooms' its build and
+    protocol, as rooms left up name the commit they came from, or the deploy stops.
 11. **www and the Pages project**: `www.stargrim.com` is the Worker `stargrim-www`
     (`server/www/`), which sends every address to the bare domain, and the Pages project is replaced by one that sends
     every address to the same one under `stargrim.com/play/`. The deploy then asks the domain for the game, by the name
@@ -83,8 +88,8 @@ so a deploy that stops there leaves the game as the last one left it.
     `desktop/`, and asked of `stargrim.com/download/`.
 
 One deploy runs at a time, and none is stopped halfway. The desktop app's release holds no lock: the next deploy
-never waits on its installers. A room keeps nothing, so a deploy empties every room and its
-players join again.
+never waits on its installers. A room keeps nothing, so a deploy of the rooms empties every one and its players join
+again.
 
 ## Getting the players' saves back
 
