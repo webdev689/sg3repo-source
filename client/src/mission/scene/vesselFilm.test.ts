@@ -52,7 +52,7 @@ test('on the deck the camera stands in the round of the bridge or its aisle, ove
         assert.ok(inside && eye.y > 1.25 && eye.y < 3.9, `${film} at ${u} from ${eye.x} ${eye.y} ${eye.z}`);
         const seen = roles(film, u).filter(({ x, z }) => {
           const chest = project(eye, lens, x, 1.35, z);
-          return chest.k > 0 && chest.x > 20 && chest.x < 748;
+          return chest.depth > 0.04 && chest.x > 20 && chest.x < 748;
         });
         // The camera comes down from under the roof as the film first shows the deck.
         if (film !== 'boarding' || u > 19) assert.ok(seen.length, `${film} at ${u}, steady ${steady}`);
