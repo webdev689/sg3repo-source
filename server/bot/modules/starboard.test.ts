@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GUILD, MOD, OWNER, TARGET, TEXT_CHANNEL, countOf } from '../botForTests.ts';
+import { ADMIN_ROLE, GUILD, MOD, MOD_ROLE, OWNER, TARGET, TEXT_CHANNEL, countOf } from '../botForTests.ts';
 import { type Settings, recordOf } from '../law/settings.ts';
 import { type ExtraRoute, standEngagement } from './engagementForTests.ts';
 import { starboardModule } from './starboard.ts';
@@ -8,6 +8,9 @@ import { starboardModule } from './starboard.ts';
 const STARS = '900000000000000070';
 const OTHER = '900000000000000013';
 const STARRED = '100000000000000001';
+const VIEW = String(1n << 10n);
+const hidden = { id: GUILD, type: 0, allow: '0', deny: VIEW };
+const shownTo = (id: string) => ({ id, type: 0, allow: VIEW, deny: '0' });
 
 /** A server whose starboard and its channel for talk are open to everyone, and a message there with `starred`'s stars,
  *  which Discord names as `emoji`. */
@@ -96,4 +99,60 @@ test('starboard: a board post Discord fails to edit is left as it is, never post
   starred.count = 3;
   await react();
   assert.equal(bot.world.posts(STARS).length, 1, 'no second post of the message while the edit fails');
+});
+
+test('starboard: a message from a channel not open to all who see the board is never shown on it', async () => {
+  const { bot, channel, shown, react } = await standStars({ threshold: 1 });
+  const ticket = '900000000000000081';
+  channel(ticket, [hidden, shownTo(MOD_ROLE), { id: TARGET, type: 1, allow: VIEW, deny: '0' }]);
+  assert.equal(await shown(ticket), 0, 'a ticket');
+  assert.equal(await shown(TEXT_CHANNEL), 1, 'an open channel');
+  assert.equal(await shown('900000000000000082'), 0, 'a channel that cannot be read');
+  const thread = '900000000000000083';
+  channel(thread, [], { type: 11, parent_id: TEXT_CHANNEL });
+  assert.equal(await shown(thread), 1, 'a thread in an open channel');
+  channel(thread, [], { type: 11, parent_id: ticket });
+  assert.equal(await shown(thread), 0, 'a thread in a hidden one');
+  channel(thread, [], { type: 12, parent_id: TEXT_CHANNEL });
+  assert.equal(await shown(thread), 0, 'a private thread');
+  // one already shown, whose channel was closed since
+  await shown(TEXT_CHANNEL);
+  channel(TEXT_CHANNEL, [hidden]);
+  const edits = bot.world.state.edits.length;
+  await react();
+  assert.equal(bot.world.state.edits.length, edits, 'its new words do not reach the board');
+});
+
+test('starboard: where a role opens the channels, the board shows what every role that sees it can read', async () => {
+  const { bot, channel, shown } = await standStars({ threshold: 1 });
+  const [members, staff] = ['900000000000000084', '900000000000000085'];
+  channel(STARS, [hidden, shownTo(MOD_ROLE)]);
+  channel(members, [hidden, shownTo(MOD_ROLE), shownTo(ADMIN_ROLE)]);
+  channel(staff, [hidden, shownTo(ADMIN_ROLE)]);
+  const role = (id: string, permissions: string) => ({ id, name: id, position: 0, permissions });
+  const rolesAre = (everyone: string, admins: string) =>
+    bot.send('GUILD_UPDATE', {
+      id: GUILD,
+      roles: [role(GUILD, everyone), role(MOD_ROLE, '0'), role(ADMIN_ROLE, admins)],
+    });
+  await rolesAre(VIEW, '0');
+  assert.deepEqual([await shown(members), await shown(staff)], [1, 0]);
+  // everyone shut out by the role itself, no channel saying so
+  await rolesAre('0', '0');
+  channel(STARS, [shownTo(MOD_ROLE)]);
+  channel(members, [shownTo(MOD_ROLE)]);
+  channel(staff, [shownTo(ADMIN_ROLE)]);
+  assert.deepEqual([await shown(members), await shown(staff)], [1, 0]);
+  // an administrator sees every channel, whatever it says
+  await rolesAre('0', String(1n << 3n));
+  assert.deepEqual([await shown(members), await shown(staff)], [1, 0]);
+  // a role shut out of a channel open to everyone else, by itself and beside the role that opens the board
+  await rolesAre(VIEW, '0');
+  channel(members, [{ id: ADMIN_ROLE, type: 0, allow: '0', deny: VIEW }]);
+  channel(STARS, []);
+  assert.equal(await shown(members), 0);
+  channel(STARS, [hidden, shownTo(MOD_ROLE)]);
+  assert.equal(await shown(members), 0);
+  channel(members, [{ id: ADMIN_ROLE, type: 0, allow: '0', deny: VIEW }, shownTo(MOD_ROLE)]);
+  assert.equal(await shown(members), 1, 'whoever sees the board has the role that opens the channel');
 });

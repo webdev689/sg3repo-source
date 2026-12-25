@@ -1,18 +1,13 @@
 // Starboard: a message with enough stars is shown again in the starboard channel, its count kept up to date, and taken
 // down if it falls below. Discord's own reaction count is the source; the author's own star is left out unless the
-// settings count it.
+// settings count it. A message from a channel that some who see the board cannot see is never shown: a ticket's, say.
 
 import { COLOURS, escapeText, sameEmoji } from '../law/message.ts';
 import { type Settings, recordOf, textOf } from '../law/settings.ts';
 import { type BotContext, embed, postTo } from '../kit.ts';
+import { openToReadersOf } from '../audience.ts';
 import { inChannels } from '../threads.ts';
 import type { EventData, ServerModule } from './module.ts';
-
-const isStar = (reacted: unknown, text: unknown): boolean => {
-  const want = emojiOf(text);
-  const given = recordOf(reacted);
-  return !!want && (want.id ? String(given.id) === want.id : given.name === want.name);
-};
 
 /** How many stars a message has, by the settings' rules. */
 async function starsOf(context: BotContext, message: Settings, config: Settings): Promise<number> {
@@ -80,6 +75,7 @@ async function onReaction(context: BotContext, data: EventData, config: Settings
     }
     return;
   }
+  if (!(await openToReadersOf(context, guildId, board, channelId))) return;
   const post = starPost(message, stars, config, guildId);
   if (shown) {
     const edited = await context.rest.patch(`/channels/${board}/messages/${shown.star_message_id}`, post);
