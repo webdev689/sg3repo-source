@@ -57,7 +57,7 @@ test('the blocked route discloses no armory, including if the player idles or mi
     { x: 2.92, z: 298.2, weapon: 'Sentry', variant: 1, foundry: 'Dorset', sight: 2 },
   ];
   const rack = { ...closed, broken: 1.5, slots, near: 1 };
-  const note = { who: 'Visor', born: run.t - 0.3, end: run.t + 2, text: 'Armory', tag: null };
+  const note = { who: 'Visor', born: run.t - 0.3, end: run.t + 2, text: 'Armory' };
   const blast = { ...run, rack: { ...rack, broken: 0.3, near: -1 }, note };
   assert.doesNotMatch(JSON.stringify(intakeGuide(blast, false, false)), /armory/i);
   assert.equal(channel.read(blast, false).note, null);

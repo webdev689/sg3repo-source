@@ -1,3 +1,4 @@
+import { lootIcon } from '../platform/loot.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -98,7 +99,7 @@ test('Ada offers grenades using the field artwork and never advertises firearms 
   const shelf = shelves(visit('black'), { ...board, credits: 100 }, 0);
   assert.match(shelf, /Frag pouch/);
   assert.match(shelf, /Each soldier<\/small><b>× 4/);
-  assert.match(shelf, /class="pFrag"/);
+  assert.ok(shelf.includes(lootIcon({ kind: 'frag', tier: 0 })));
   assert.match(shelf, /id="mkBuy"/);
   const details = shelf.split('id="sfItemCard"')[1]!;
   assert.match(details, /class="sfDossier siSheet"/);

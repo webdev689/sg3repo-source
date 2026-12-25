@@ -138,8 +138,6 @@ pub struct Profile {
     /// Hale has been carried to shelter and the shared Search checkpoint is now clear.
     pub rescue_done: bool,
     pub seen_vault: bool,
-    /// The team tags recovered, a bit each.
-    pub tags: u32,
     pub alias: String,
     pub intro: Option<Intro>,
     /// Service recorded for the deployed soldier. Older files start at Recruit.
@@ -182,7 +180,6 @@ impl Profile {
         Self {
             rescue_done: false,
             seen_vault: false,
-            tags: 0,
             alias: String::new(),
             intro: None,
             soldier_service_points: 0,
@@ -251,7 +248,6 @@ impl Profile {
         out.open(key, "{");
         out.whole("version", 3);
         out.flag("seenVault", self.seen_vault);
-        out.whole("tags", self.tags);
         out.text("alias", &self.alias);
         if let Some(intro) = &self.intro {
             intro.write(out);
@@ -337,11 +333,6 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     let mut file = Profile::new_file();
     alias.clone_into(&mut file.alias);
     file.soldier_service_points = raw.get("soldierServicePoints").and_then(unsigned).unwrap_or(0);
-    file.tags = raw.get("tags").and_then(Value::number).filter(|tags| is_integer(*tags)).map_or(0, |tags| {
-        // `tags & 7`: the low three bits of the whole number, its sign as two's complement gives them.
-        let low = libm::fmod(tags, 8.0);
-        whole(if low < 0.0 { low + 8.0 } else { low })
-    });
     file.origin = bounded(raw.get("origin"), MAX_ORIGIN);
     file.path = bounded(raw.get("path"), MAX_PATH);
     for ((name, count), value) in LOOK_OPTIONS.iter().zip(&mut file.look) {

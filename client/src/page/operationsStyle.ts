@@ -26,7 +26,8 @@ export const operationsStyle = `
 #pause :is(#opShip,#opGear)[hidden]{display:none}
 #pause #opGear .pGun{width:auto;height:84%;max-width:92%}
 #pause #opGear .opIcon{height:58%;width:auto;aspect-ratio:9/8;border:0;background:none}
-#pause .opCrate{display:block;height:78%;aspect-ratio:1;background:0 0/300% 100% no-repeat;image-rendering:pixelated}
+#pause .opCrate{display:block;position:relative;height:78%;aspect-ratio:1}
+#pause .opCrate svg{position:absolute;width:100%;height:100%}
 
 #pause .opSect{display:flex;flex-direction:column;gap:.36em;flex:none}
 #pause .opHead{display:flex;justify-content:space-between;align-items:baseline;padding-right:.1em}

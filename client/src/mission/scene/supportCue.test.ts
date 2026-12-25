@@ -133,7 +133,7 @@ test('a linked recorder exposes a touch replay only in range and between lines',
   run.p.x = 24.7;
   const offered = (z: number) => {
     run.p.z = z;
-    setFrame({ run, profile: { tags: 0 }, screen: REF_SCREEN } as unknown as Frame);
+    setFrame({ run, profile: {}, screen: REF_SCREEN } as unknown as Frame);
     return touchButtons().some((key) => key[4] === 'e');
   };
   assert.equal(offered(69.5), false);

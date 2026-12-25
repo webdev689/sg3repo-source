@@ -48,8 +48,7 @@ sounds and measures the same on any machine, in about two minutes for all of the
 - **ambush**, **passage**, **flats**: one music giving way to another, 34 to 52 s: a fight in the wreck and the quiet
   after it, the same from the pumps' own piece, and the sky and two skirmishes.
 - **bulwark**: the boss from its waking to its death, with each of its own sounds at the rules' own times, 46 s.
-- **outside**, **boost**, **recorder**: walking, running and shooting on the flats, 20 s; three boost jumps, 14 s; and
-  the two recordings with a creature on them, 22 s.
+- **outside**, **boost**: walking, running and shooting on the flats, 20 s; and three boost jumps, 14 s.
 - **airstrikes**, **orbital**: the Fletcher's two strikes, 20 s, and the vessel's four, 60 s, called as the rules time
   them ([[Ordnance]]).
 - **rescue**: the casualty in the opening bay found, lifted, carried and set down, the breach, and the aid after it,

@@ -1,10 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ART, type ArtName } from '../../platform/art.ts';
+import type { ArtName } from '../../platform/art.ts';
 import { edges, REF_SCREEN } from '../scene/screen.ts';
 import { fieldArt, heldUtility, selectUtility, utilityArt, type UtilityItem } from './fieldUtility.ts';
 import { repairIdle } from './repairTool.ts';
-import { lootIcon } from '../../platform/loot.ts';
 
 const actor = { action: 'idle', aim: 0, gun: 'Dorset' };
 const patch = { kind: 'medkit', grade: 0, phase: 'idle', ms: 0 } as const;
@@ -28,7 +27,7 @@ test('only the selected utility owns the view, including the empty use frame', (
   assert.equal(heldUtility(undefined, actor, 2), undefined);
 });
 
-test('grade, hand and inventory use the matching approved sheets across switches', async () => {
+test('each grade in the hand uses its own approved sheet across switches', async () => {
   const loaded: ArtName[] = [];
   const art = utilityArt((key) => {
     loaded.push(key);
@@ -46,24 +45,18 @@ test('grade, hand and inventory use the matching approved sheets across switches
     },
   } as unknown as OffscreenCanvasRenderingContext2D;
   const show = (item: UtilityItem) => {
-    art.icon(ctx, item, 0, 0, 32);
     art.draw(ctx, edges(REF_SCREEN), { ...actor, tone: 6 }, item, 6);
   };
   await Promise.all([art.prepare(crate), art.prepare(tool), art.prepare(patch), art.prepare(crate)]);
-  assert.equal(loaded.length, 7);
+  assert.equal(loaded.length, 4);
   show(crate);
   show(tool);
   show(patch);
   assert.deepEqual(calls, [
-    ['mission/utility/crate-icon', 192, 0],
     ['mission/utility/crate-2', 0, 0],
-    ['mission/utility/repair-icon', 96, 0],
     ['mission/utility/tool', 0, 456],
     ['mission/utility/grip', 0, 228],
-    ['mission/utility/medpatch-icon', 0, 0],
   ]);
-  assert.ok(lootIcon({ kind: 'medkit', tier: 4 }).includes(ART['mission/utility/medpatch-icon'][1]));
-  assert.ok(lootIcon({ kind: 'medkit', tier: 4 }).includes('viewBox="192 0 96 96"'));
 });
 
 test('a failed picture can be fetched again without duplicating the successful atlas', async () => {
@@ -75,7 +68,7 @@ test('a failed picture can be fetched again without duplicating the successful a
   });
   await assert.rejects(art.prepare(crate), /offline/);
   await art.prepare(crate);
-  assert.deepEqual(requests, ['mission/utility/crate-icon', 'mission/utility/crate-2', 'mission/utility/crate-icon']);
+  assert.deepEqual(requests, ['mission/utility/crate-2', 'mission/utility/crate-2']);
 });
 
 test('the item in the slot is asked for again after a pause once its pictures failed', async (t) => {

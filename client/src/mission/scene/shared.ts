@@ -64,25 +64,16 @@ export function bulwarkPose(e: Host, t: number): [string, number] {
   return [e.status, e.age];
 }
 
-/** A lost team member: where their body lies, their tag's id, and what it plays. */
+/** A lost team member: where their body lies, its number, and what the captions call them. */
 export interface Lost {
   x: number;
   z: number;
   id: number;
   name: string;
   role: string;
-  line: string;
 }
 
-// Baseline fields copied from the room. The caption director supplies the performed takes.
-const tagLines = [
-  'I marked the way back in yellow. Keep the stripes on your left.',
-  'I took the headset off. I can still hear it in my teeth.',
-  'I left a charge in the ring outside. You’ll need both relays.',
-] as const;
-
-// The tags belong to the present expedition. None identify Deep Reach's original crew.
-/** The three lost team members. */
+/** The three lost team members, of the present expedition: none is of Deep Reach's original crew. */
 export const lostTeam: Lost[] = [
   {
     x: 10.1,
@@ -90,7 +81,6 @@ export const lostTeam: Lost[] = [
     id: 1,
     name: 'N. ILES',
     role: 'Scout',
-    line: tagLines[0],
   },
   {
     x: 10.8,
@@ -98,7 +88,6 @@ export const lostTeam: Lost[] = [
     id: 2,
     name: 'S. OKAFOR',
     role: 'Signals',
-    line: tagLines[1],
   },
   {
     x: -17,
@@ -106,7 +95,6 @@ export const lostTeam: Lost[] = [
     id: 3,
     name: 'A. REYES',
     role: 'Medic',
-    line: tagLines[2],
   },
 ];
 

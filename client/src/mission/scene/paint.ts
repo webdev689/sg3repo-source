@@ -158,7 +158,7 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
 /** A single presentation of the same take heard on the voice channel. */
 export function annunciate(open = false) {
   if (!run.note) return;
-  const { who, text: display, born, end, tag, script } = run.note;
+  const { who, text: display, born, end, script } = run.note;
   const alias = fieldIdentity(profile).call || 'Four';
   const duration = end - born,
     elapsed = run.t - born;
@@ -173,13 +173,11 @@ export function annunciate(open = false) {
   const link = radio && !flight && !rescue;
   const recorder = who.endsWith('recorder');
   const [person = who, site = ''] = recorder ? who.split('/').map((v) => v.trim()) : [who];
-  const member = tag ? lostTeam[tag - 1] : lostTeam.find((m) => m.name.endsWith(' ' + person.toUpperCase()));
+  const member = lostTeam.find((m) => m.name.endsWith(' ' + person.toUpperCase()));
   const name = officer ? (profile.intro ? 'Commander' : 'Cmdr Venn') : (member?.name ?? who);
   const level = (offset: number) => radioMouth(script ?? line, duration, elapsed - offset, alias);
-  const playback = !!tag || recorder;
   let detail = '';
-  if (tag) detail = 'Playback  /  Tag 0' + tag + (member ? '  /  ' + member.role : '');
-  else if (recorder) detail = 'Playback  /  ' + site;
+  if (recorder) detail = 'Playback  /  ' + site;
   else if (radio) detail = 'Orbital link  /  07';
   else if (member) detail = 'Search 04  /  ' + member.role;
   else if (who === 'You') detail = 'Search 04';
@@ -195,7 +193,7 @@ export function annunciate(open = false) {
     ...(radio && { channel: 'radio' as const }),
     ...(link && { face: comlink(level(0)) }),
     ...(radio && !prefs.steady && { level }),
-    ...(playback && { channel: 'playback' as const, progress: clamp(elapsed / duration) }),
+    ...(recorder && { channel: 'playback' as const, progress: clamp(elapsed / duration) }),
     ...(fading && { warning: 'Move closer' }),
   });
   ctx.restore();

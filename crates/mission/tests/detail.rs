@@ -1,13 +1,11 @@
-//! detail.cjs at 60 Hz: the team's tags and their replay, the debrief's line for each set of tags, the Bulwark's
-//! strikes against a player who steps clear or stands, each gun's stance and reload clocks, and the stamina gate.
+//! detail.cjs at 60 Hz: the debrief's quiet, the Bulwark's strikes against a player who steps clear or stands, each
+//! gun's stance and reload clocks, and the stamina gate.
 
 mod common;
 
 use common::{FIRE, IDLE, PLAIN, Rig, file, ticks};
-use mission::json::parse;
 use mission::parts::{Action, Stain};
-use mission::profile::normalize;
-use mission::tables::{Gun, LOST_TEAM, Step};
+use mission::tables::{Gun, Step};
 use mission::{Command, Held};
 
 /// Every sound pans within -1 to 1, as detail.cjs's hook checks of each.
@@ -16,71 +14,16 @@ fn pans_in_reach(rig: &Rig) {
 }
 
 #[test]
-fn each_tag_is_collected_in_silence_and_only_played_on_request_away_from_the_fallen() {
-    let mut rig = Rig::kestrel(PLAIN);
-    rig.start(Step::Breach);
-    for fallen in LOST_TEAM {
-        // From the side of its light, at the edge of its reach.
-        (rig.run.player.x, rig.run.player.z) = (fallen.x, fallen.z + 2.73);
-        assert!(rig.run.read_tag().is_none());
-        rig.run.player.z -= 0.025;
-        assert_eq!(rig.run.read_tag().map(|tag| tag.id), Some(fallen.id));
-        let last = rig.log.saves.len();
-        let quiet = rig.log.fx.len();
-        rig.command(Command::Use);
-        let collected = rig.run.note.clone().expect("tag receipt");
-        assert_eq!((collected.tag, collected.who.as_str()), (None, "Visor"));
-        assert!(collected.text.contains(fallen.name));
-        assert_eq!(rig.log.saves.len(), last + 1);
-        assert_eq!(rig.log.last_save().tags, (1 << fallen.id) - 1);
-        for dz in [0.0, 2.7, 4.99, 12.1] {
-            rig.run.player.z = fallen.z + dz;
-            assert!(rig.run.read_tag().is_none());
-            rig.command(Command::Use);
-            assert_eq!(rig.log.fx.len(), quiet, "silent at the body and beyond the prompt");
-        }
-        rig.run.player.z = fallen.z + 6.0;
-        assert_eq!(rig.run.read_tag().map(|tag| tag.id), Some(fallen.id));
-        rig.command(Command::Use);
-        let note = rig.run.note.clone().expect("the tag's recording");
-        assert_eq!((note.tag, note.text.as_str()), (Some(fallen.id), fallen.line));
-        let count = rig.log.fx.len();
-        rig.command(Command::Use);
-        assert_eq!(rig.log.fx.len(), count, "a tag replayed over its own line");
-        rig.run.note = None;
-        rig.command(Command::Use);
-        assert_eq!(rig.log.fx.len(), count + 1);
-        assert_eq!(rig.log.saves.len(), last + 1, "a replay saved");
-    }
-    rig.start(Step::Vault);
-    assert_eq!(rig.run.profile.tags, 7);
-    assert!(rig.run.note.as_ref().is_some_and(|note| note.tag.is_none()));
-    assert!(rig.run.read_tag().is_none());
-    let saved = rig.run.profile.json();
-    for (tags, kept) in [("15", Some(7)), (r#""untrusted""#, Some(0))] {
-        let file = normalize(&parse(&saved.replace(r#""tags":7"#, &format!(r#""tags":{tags}"#))).unwrap());
-        assert_eq!(file.map(|file| file.tags), kept);
-    }
-    assert_eq!(normalize(&parse(&saved.replace(r#""version":3"#, r#""version":1"#)).unwrap()), None);
-    pans_in_reach(&rig);
-}
-
-#[test]
-fn the_debrief_saves_whatever_tags_came_home_and_asks_for_none() {
+fn the_debrief_saves_and_says_nothing_of_its_own() {
     let reel = Step::Meeting.reel().expect("the debrief's film");
-    for mask in 0..8_u32 {
-        let mut profile = file("Kestrel", Some(Gun::Crimson));
-        profile.tags = mask;
-        let mut rig = Rig::new(profile, PLAIN);
-        rig.enter(Step::Meeting);
-        while rig.run.age < reel - 0.1 {
-            rig.tick(IDLE);
-            assert!(rig.run.note.is_none(), "{mask}: {:?}", rig.run.note);
-        }
-        let last = rig.log.last_save();
-        assert_eq!((last.save, last.tags), (Step::Orbit, mask));
-        pans_in_reach(&rig);
+    let mut rig = Rig::new(file("Kestrel", Some(Gun::Crimson)), PLAIN);
+    rig.enter(Step::Meeting);
+    while rig.run.age < reel - 0.1 {
+        rig.tick(IDLE);
+        assert!(rig.run.note.is_none(), "{:?}", rig.run.note);
     }
+    assert_eq!(rig.log.last_save().save, Step::Orbit);
+    pans_in_reach(&rig);
 }
 
 #[test]

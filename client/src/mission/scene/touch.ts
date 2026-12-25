@@ -12,7 +12,7 @@ import { replaySite } from '../records.ts';
 import { called, gunned, mountOf, type Seat, needs } from '../mount.ts';
 import { handsFull } from '../squad.ts';
 import { text, white } from './draw.ts';
-import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
+import { ctx, edge, playable, profile, run, touches } from './frame.ts';
 import { boostState } from './boostGauge.ts';
 import { boostTint } from '../../platform/ordnance.ts';
 import { toolOffered, toolUp } from '../repairs.ts';
@@ -109,7 +109,7 @@ export const touchButtons = (): Button[] => {
     const rear = hatch.left ? 'seatLeft' : hatch.right ? 'seatRight' : undefined;
     if (rear && hatch.does === 'wheel') arr.push(['RIDE', 509, 189, 24, rear]);
   }
-  if (hatch || readTag() || replaySite(run) || near || missionOf(run)?.use || run.squad?.aid || place)
+  if (hatch || replaySite(run) || near || missionOf(run)?.use || run.squad?.aid || place)
     arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 240, 26, 'e']);
   return arr;
 };

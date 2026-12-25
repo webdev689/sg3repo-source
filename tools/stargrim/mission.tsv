@@ -13,8 +13,8 @@ search	throw	-	-	-	signal	Check starter pickup within 2.65 m of (0,-6)	Use promp
 throw	inbound	-	-	-	signal	Accept one ready beacon command	Display the support prompt
 inbound	heavy	-	-	-	signal	Freeze launch and confirm one delivery at 2390 ms	Animate the beacon and transmat
 heavy	breach	inbound	-	-	signal	Check pickup within 2.8 m of the drop and allow repeat calls only in the drill	Show the Gatling
-breach	survivors	-	breach	-	hunt	Issue two frags and require clear passage and z <= -23.4	Show stocks and tag prompts
-survivors	vault	-	-	-	hunt	Record each recovered tag once and require clear passage and z <= -45	Show fallen recruits and play recovered lines
+breach	survivors	-	breach	-	hunt	Issue two frags and require clear passage and z <= -23.4	Show stocks
+survivors	vault	-	-	-	hunt	Require clear passage and z <= -45	Show fallen recruits
 vault	awaken	boss	vault	-	hunt	Save remaining frags and wait at z <= -53.2 until no live frag remains	Bypass reveal when already seen
 awaken	boss	-	-	4100	bulwark	Pause attacks and remember the reveal on entering combat	Reveal the Bulwark and suppress held fire
 boss	exit	-	-	-	bulwark	Require both shoulders before chest damage and exclude splash	Show organ bars and attack warnings
@@ -25,5 +25,5 @@ siege	strafe	-	-	-	siege	Start waves at 0, 10 and 21 s and call Fletcher at 23 s
 strafe	extract	-	-	-	siege	Resolve remaining kills on the pass and clear at 6300 ms	Fletcher flyby and impacts
 extract	transit	-	extract	-	sky	Check return within 2.38 m of (0,-101)	Show active ring
 transit	meeting	-	-	-	arrival	Disarm on transfer and enter meeting after 2350 ms	Transmat transition
-meeting	title	-	orbit	10000	aftermath	Commit mission clear and orbit once on arrival	Show Venn and tag response then completion menu
+meeting	title	-	orbit	10000	aftermath	Commit mission clear and orbit once on arrival	Show Venn then completion menu
 orbit	-	title	-	-	arrival	Restore cleared profile aboard vessel on next entry	Show command bay and pause menu
