@@ -106,6 +106,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Every mission hides a weapon case** ([[Every Mission Hides a Weapon Case]]), with a weapon of any rarity for each
   commander who opens it and gets it home. It is how anyone comes by a weapon with perks, and all eleven perks work on
   a mission ([[Scavenger Takes a Quarter More From Dropped Ammo]]).
+- **A mission lost with the page waits five minutes, and leaving a fight hurts whoever stands in it**
+  ([[Leaving a Fight Has a Price, and a Lost Mission Waits]]).
 - **A full horde no longer slows a mission** ([[Performance]]): three players had met heavy lag. As many enemies come
   as before; each frame hands the graphics card a few passes where it handed it 400.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
