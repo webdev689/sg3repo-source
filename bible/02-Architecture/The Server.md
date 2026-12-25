@@ -92,8 +92,8 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
   - While anyone plays, the room ticks at its rules' rate. A late timer catches up whole, up to 6 ticks a fire, a tenth
     of a second; past that the time is let go, so a long stall is not run in one burst that makes the next fire late
     too. The room's clock moves on over the time let go unstepped (`room_let_go`), so the inputs pages made meanwhile
-    are caught up rather than left waiting. Answers go out once after a fire's ticks, when due. With no one playing
-    it stops ticking.
+    are caught up rather than left waiting; a mission of one, which steps only for its commander's turns, is given that
+    time to take them in. Answers go out once after a fire's ticks, when due. With no one playing it stops ticking.
   - An input the room does not take closes its socket with the reason.
   - Online, a player is let go as away once they fall 30 seconds behind in new inputs, a placeholder
     ([[How Long a Player Can Be Away]]): each input the room had not had buys them two ticks, up to 30 seconds ahead,

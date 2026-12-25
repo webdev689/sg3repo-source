@@ -528,7 +528,11 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       if (flown?.begun) share(flown);
       return true;
     },
-    letGo: () => undefined,
+    // A mission of one steps for each turn of its commander's, no faster than time goes by, so it is told of the time
+    // let go, or it stays that far behind them for good. One of more takes the turns that wait together.
+    letGo: (ticks) => {
+      if (flown?.clock && flown.seats.length === 1) for (let tick = 0; tick < ticks; tick++) flown.door.tick();
+    },
     steppedFor: (player) => {
       const commander = there.get(player);
       if (!commander) return EMPTY;

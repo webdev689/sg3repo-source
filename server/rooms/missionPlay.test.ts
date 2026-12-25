@@ -169,3 +169,23 @@ test('a commander alone has all four pads, and may stop their mission for as lon
   assert.ok(since > 0.3 && since < 1, `${since} seconds on`);
   assert.equal(paid.length, 0);
 });
+
+test('a commander alone is not left behind by the time a slow room lets go', async () => {
+  const { arrives, pass, clock } = pads();
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  pass(3.2);
+  ada.lands();
+  pass(2);
+  const play = (ticks: number) => {
+    for (let tick = 0; tick < ticks; tick++) ada.tick();
+    clock.advance((ticks * 1000) / 60);
+  };
+  /** How many ticks the page has played that the room has not told of. */
+  const ahead = () => Math.round(ada.state().t * 60) - ada.flown!.company_wants() + 1;
+  const before = ahead();
+  for (let stall = 0; stall < 3; stall++) {
+    play(20);
+    for (let tick = 0; tick < 60; tick++) play(1);
+  }
+  assert.ok(ahead() <= before + 2, `${before} ticks ahead, then ${ahead()}`);
+});

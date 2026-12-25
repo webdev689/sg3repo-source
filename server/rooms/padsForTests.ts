@@ -110,7 +110,7 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
       JSON.stringify({ slot: 0, crew: null, file: JSON.stringify({ ...FILES[account], haul: { bank: { credits } } }) }),
     );
   return {
-    ...{ arrives, pass, gone, restarts, over, paid, pays, counted, kept, accounts, door },
+    ...{ arrives, pass, gone, restarts, over, paid, pays, counted, kept, accounts, door, clock },
     tomorrow: () => (day += 1),
     wages: (next: War | null) => (war = next),
     leads: (next: string | null) => (leader = next),
