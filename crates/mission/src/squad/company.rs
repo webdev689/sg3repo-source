@@ -289,6 +289,9 @@ impl Run {
         for (at, &(owner, _)) in manifest.mates.iter().enumerate() {
             squad.owners[manifest.commanders.len() + at] = owner;
         }
+        for (seat, commander) in manifest.commanders.iter().enumerate() {
+            squad.grades[seat] = commander.profile.supplies.patch;
+        }
         squad.company = Some(Company {
             seats: manifest.commanders.len(),
             away: [false; SEATS],
@@ -523,7 +526,7 @@ impl Run {
                 mate.change_hands();
                 if there && let Some(own) = &mut mate.own {
                     // What their soldier did and used without them.
-                    (own.kills, own.profile.haul.field.medkit[0]) = (mate.kills, mate.patches);
+                    (own.kills, *own.profile.patches()) = (mate.kills, mate.patches);
                 }
             }
         }

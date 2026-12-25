@@ -8,10 +8,10 @@ import { fieldFrag } from '../../../shared/crew/market.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { Quarters } from '../../../shared/crew/quarters.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import { issueOf } from '../../../shared/crew/supplies.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { currencies, lootIcon, lootName, lootTier } from '../platform/loot.ts';
-import { medpatchCounts, supplyTiers } from '../platform/supplyGrades.ts';
 import { balance } from './commanderCard.ts';
 import { commanderXpStyle } from './commanderLook.ts';
 import { commanderExperience } from './commanderProgress.ts';
@@ -119,17 +119,17 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
       return `<button type="button" class="mkTile" data-gun="${each.id}" aria-label="${text(gunName(board, book, each))}, ${each.weapon ? `${each.weapon.rarity}, ` : ''}${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${rarityFrame(each.weapon?.tier)}${art(item(board, book, each), book)}<b>${text(name)}</b><small>${text(frame)} · ${held}</small></button>`;
     })
     .join('');
-  // The Medpatches bought, all Common, lie with those the commander's missions brought home.
-  const patches = medpatchCounts(data.console?.bank?.medkit ?? []);
-  patches[0] += board.stores.patches;
-  const stores = [
-    [fieldFrag.id, 0, board.stores.frags] as const,
-    ...supplyTiers.filter((tier) => !tier || patches[tier]).map((tier) => ['medkit', tier, patches[tier]] as const),
-  ];
-  const supplies = stores
+  const { patch } = board.supplies;
+  const { frags, patches } = issueOf(board.supplies);
+  const supplies = (
+    [
+      [fieldFrag.id, 0, frags],
+      ['medkit', patch, patches],
+    ] as const
+  )
     .map(([id, tier, count]) => {
       const facts = itemFacts(id)!;
-      const grade = tier ? ` <small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>` : '';
+      const grade = id === 'medkit' ? ` <small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>` : '';
       return `<div class="cnStore">${itemArt(facts, tier)}<b>${text(facts.name)}${grade}</b><strong>× ${count}</strong></div>`;
     })
     .join('');
@@ -151,7 +151,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
  ${person && bunk ? member(person) + condition(bunk, now) + schooling(person, bunk) + identityCard(person) : ''}
  ${rail('Armory', `${board.guns.length} aboard`)}${weapon}
  <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>
- ${rail('Stores', '')}<div class="cnStores">${supplies}</div>
+ ${rail('Each soldier carries', '')}<div class="cnStores">${supplies}</div>
  ${lastMission(life)}${memorial(life)}`;
 }
 

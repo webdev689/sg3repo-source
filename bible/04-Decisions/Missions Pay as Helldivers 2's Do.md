@@ -45,7 +45,8 @@ The owner may change any of them.
 | Every soldier goes down with two Frags and three Common Medpatches, free, on every mission | Grenades and Stims are refilled free |
 | The Black Market sells the Frag pouch, once, for 100 Credits: four Frags on every mission rather than two | A soldier drops with about half of what they can carry, and one unlock fills it |
 | The Convenience Market sells the Uncommon Medpatch for 100 and the Rare for 200, once each: the free three come in the best grade owned | A better throwable is unlocked once and kept |
-| Frags and Medpatches bought or brought home before that are paid back at 15 Credits each | None is wasted |
+| The Rare Medpatch stands for the Uncommon too, so whoever has it is not asked to buy the lesser | One throwable is taken at a time |
+| Frags and Medpatches bought before that are paid back at 15 Credits each, and so is every Medpatch brought home from the intro, then or later | None is wasted |
 | A Medpatch left at a mission's end is not kept | The next mission issues new ones |
 
 ### Shards are for looks
@@ -89,9 +90,9 @@ missions, set the prices again from how long they take.
 
 ## When it starts
 
-What a mission pays is in the game, and so are the Alloy and the Shards on its ground. Supplies bought once, what is
-paid back for the old ones, and looks for Shards come next, once Shards can be found. Until then Sol Court's prices stay
-as they are ([[The Economy]]).
+All of it is in the game: what a mission pays, the Alloy and the Shards on its ground, supplies bought once, what is
+paid back for the old ones, and looks for Shards ([[The Economy]]). An outfit or a glyph bought for Credits stays
+bought.
 
 Helldivers 2's figures were read from the Helldivers Wiki on 24 December 2026: its pages on difficulty, samples, Super
 Credits, supplies and grenades.

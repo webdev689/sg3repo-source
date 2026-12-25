@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CrewOwner } from './crewOwner.ts';
-import { newRoster, type OpeningService, type RecruitFaction, type Roster } from './recruitRoster.ts';
+import { crewOwner, type CrewOwner } from './crewOwner.ts';
+import {
+  newRoster,
+  type OpeningService,
+  type PersonalMarket,
+  type RecruitFaction,
+  type Roster,
+} from './recruitRoster.ts';
 import { recruitFile } from './recruitSave.ts';
 import { crewKeys, localCrew, selectedStarfarer } from './starfarer.ts';
 import { checkCrew, syncCrew } from './commanderCrew.ts';
@@ -113,4 +119,21 @@ test('what a commander brings back from their missions is paid to the crew once,
   const before = [...data];
   assert.equal(paid(30), 150, 'a file from before the last mission takes nothing back');
   assert.deepEqual([...data], before);
+});
+
+test('supplies from when they were sold one at a time are paid back once, with the Medpatches brought home', () => {
+  const { open } = browser();
+  const market = { version: 1, patches: 3, frags: 2, glyphs: [], outfits: [], weapons: [], lastPurchase: 0 } as const;
+  const file = recruitFile(open, name);
+  file.write({ ...newRoster(name), credits: 10, market: structuredClone(market) as unknown as PersonalMarket });
+  const settled = (medkit: number[]) => {
+    const home = { alias: name, pledge: 'Dorset', haul: { bank: { credits: 0, medkit } } } as const;
+    assert.deepEqual(syncCrew(open, crewOwner(home)!), { faction: 'Dorset' });
+    return recruitFile(open, name).crew!;
+  };
+  const { credits, market: left } = settled([2, 1, 0, 1, 0]);
+  assert.deepEqual([credits, left!.patches, left!.frags], [10 + 15 * 9, 0, undefined]);
+  assert.equal(settled([2, 1, 0, 1, 0]).credits, credits);
+  assert.equal(settled([5, 1, 0, 1, 0]).credits, credits + 15 * 3, 'only those brought home since');
+  assert.equal(settled([]).credits, credits + 15 * 3);
 });

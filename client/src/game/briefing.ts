@@ -28,6 +28,7 @@ import type { Shell } from './shell.ts';
 type Site = NonNullable<ConsoleView['landing']>;
 type Mapped = Omit<BriefMap, 'picture'>;
 type Named = Omit<Planned, 'drop'>;
+type Gone = Extract<BriefingChoice, { action: 'go' }>;
 /** The room missions are flown from, as the briefing uses it. */
 type Room = Pick<SquadLink, 'rally' | 'musters' | 'bound' | 'lands' | 'tick' | 'leave'>;
 /** Puts the squad down on a mission, with what a mission is played with and the player's file. */
@@ -35,8 +36,6 @@ export type Begin = (route: Pick<MissionRoute, 'begin' | 'play'>, file: MissionF
 
 /** How far round a walled place its map shows, metres past the mission's edge. */
 const rim = 14;
-/** Two of the plainest frags and a stack of Medpatches, which every mission lends (`operation.rs`). */
-const issue = { frags: 2, patches: 3 };
 
 function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped, GroundChart] {
   const { ground, parts, centre, camps, jobs, exit } = plan,
@@ -138,7 +137,7 @@ export class Briefing {
     this.say({
       open: {
         ...{ shared: !!this.squad, world: site?.world ?? '', site: site?.site ?? '' },
-        ...{ kind: this.kind, level: this.level, ...issue },
+        ...{ kind: this.kind, level: this.level },
         support: brought.map((id) => ordnance.find((piece) => piece.id === id)!.name),
         gun: { name: gun.name, icon: gun.icon, ...(fit && { fit }) },
         soldier: { name, call, record: soldier },
@@ -197,7 +196,7 @@ export class Briefing {
       } else if (asked.action === 'rejoin' && this.squad?.rally?.start)
         return this.follows(this.squad, this.squad.rally);
       else if (asked.action === 'go' && !this.squad && !this.asked && this.made && this.drop) {
-        this.descend(this.made, this.drop, asked.squad);
+        this.descend(this.made, this.drop, asked);
         return false;
       }
     }
@@ -269,13 +268,18 @@ export class Briefing {
     return true;
   }
 
-  private descend(made: Surveyed, drop: BriefDrop, squad: readonly Goer[]) {
+  private descend(made: Surveyed, drop: BriefDrop, { squad, supplies }: Pick<Gone, 'squad' | 'supplies'>) {
     const { kind, level, seed } = made,
       site = this.site!,
       { province, shape } = landing(site.at)!;
     this.leave();
     this.down(site, (route, file) =>
-      route.begin({ province, shape, kind, level, seed }, file, groundFor(made, drop.asked), squad),
+      route.begin(
+        { province, shape, kind, level, seed },
+        file && { ...file, supplies },
+        groundFor(made, drop.asked),
+        squad,
+      ),
     );
   }
 

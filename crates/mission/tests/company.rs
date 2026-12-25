@@ -5,6 +5,7 @@ mod common;
 use common::field::{CAMP, LANDING, kits, land, orders};
 use common::{IDLE, PLAIN, SEED, file, ticks};
 use mission::armory::Loadout;
+use mission::haul::Supplies;
 use mission::json::{Value, parse};
 use mission::maths::hypot;
 use mission::operation::Operation;
@@ -33,10 +34,15 @@ impl Party {
     }
 
     fn of(seats: usize, mates: &[usize], soldiers: Vec<Soldier>) -> Self {
+        Self::supplied(&vec![Supplies::default(); seats], mates, soldiers)
+    }
+
+    fn supplied(supplies: &[Supplies], mates: &[usize], soldiers: Vec<Soldier>) -> Self {
+        let seats = supplies.len();
         let mut land = land(&[]);
         let operation = Operation::read(&orders(1), &mut land).expect("a sortie");
-        let commanders = GUNS[..seats].iter().map(|&gun| Commander {
-            profile: file("Kestrel", Some(gun)),
+        let commanders = GUNS.iter().zip(supplies).map(|(&gun, &supplies)| Commander {
+            profile: Profile { supplies, ..file("Kestrel", Some(gun)) },
             options: PLAIN,
             kit: None,
         });
@@ -376,6 +382,36 @@ fn what_one_has_in_their_hands_the_others_leave_there() {
 }
 
 #[test]
+fn each_goes_down_with_what_their_commander_bought_and_a_supply_crate_fills_it_again() {
+    let bought = [Supplies::default(), Supplies { pouch: true, patch: 2 }];
+    let mut party = Party::supplied(&bought, &[], Vec::new());
+    let issue = [(2, [3, 0, 0, 0, 0]), (4, [0, 0, 3, 0, 0])];
+    let kit = |run: &mut Run| (run.frags, run.profile.haul.field.medkit);
+    assert_eq!([0, 1].map(|seat| party.run.seen_by(seat, kit)), issue);
+    party.run.seen_by(0, |run| run.support.supplies = Some([0., 140.]));
+    for seat in 0..2 {
+        party.run.seen_by(seat, |run| (run.frags, run.profile.haul.field.medkit) = (0, [0; 5]));
+        party.put(seat, [0.5, 140.]);
+        party.command(seat, Command::Use);
+    }
+    assert_eq!([0, 1].map(|seat| party.run.seen_by(seat, kit)), issue);
+}
+
+#[test]
+fn a_squadmate_heals_by_the_grade_their_commander_bought() {
+    for (patch, healed) in [(0, 45.), (1, 70.), (2, 95.)] {
+        let supplies = [Supplies::default(), Supplies { pouch: false, patch }];
+        let mut party = Party::supplied(&supplies, &[], Vec::new());
+        party.run.seen_by(1, |run| run.player.hp = 20.);
+        // With their commander gone they see to themselves.
+        party.here[1] = false;
+        party.ticks(1.2, &[]);
+        let hp = party.other(0, 1).get("p").and_then(|body| body.get("hp")).cloned();
+        assert_eq!(hp, Some(Value::Number(healed)), "grade {patch}");
+    }
+}
+
+#[test]
 fn a_supply_crate_has_a_share_for_every_commander() {
     let mut party = Party::new(2, &[]);
     let supplies = |party: &mut Party, seat: usize| {
@@ -475,6 +511,13 @@ fn a_company_is_read_from_the_words_of_its_room() {
     assert_eq!(two.commanders.len(), 2);
     assert!(two.commanders[0].kit.is_none() && two.commanders[1].kit.is_some() && two.commanders[0].options.assist);
     assert_eq!(two.mates[0].0, 1);
+    let issued = |supplies: &str| {
+        let one = one("null").replacen(r#""version":3"#, &format!(r#""version":3,"supplies":{supplies}"#), 1);
+        of(&[one], "").expect("one").commanders[0].profile.supplies
+    };
+    assert_eq!(issued(r#"{"pouch":true,"patch":2}"#), Supplies { pouch: true, patch: 2 });
+    assert_eq!(issued(r#"{"pouch":1,"patch":9}"#), Supplies { pouch: false, patch: 2 });
+    assert_eq!(issued("null"), Supplies::default());
     for wrong in [
         of(&[], ""),
         of(&[one("7")], ""),
