@@ -8,6 +8,7 @@ import type { Cache, CachedMember } from './cache.ts';
 import { createConfigCache, errorWords } from './kit.ts';
 import type { DispatchHandler } from './registry.ts';
 import type { EventData } from './modules/module.ts';
+import { keepThreads } from './threads.ts';
 import {
   type Db,
   type ReadSettings,
@@ -272,6 +273,7 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
     },
     async dispatch(type, data) {
       try {
+        keepThreads(cache, type, data);
         await keep[type]?.(data);
       } catch (error) {
         log(`[bot] keeping the snapshot on ${type} failed: ${errorWords(error)}`);

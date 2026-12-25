@@ -9,6 +9,7 @@ import { PERMISSION, basePermissions } from '../law/access.ts';
 import { recordOf, type Settings, textOf } from '../law/settings.ts';
 import { type BotContext, botUserId, embed, postTo } from '../kit.ts';
 import type { CachedMessage } from '../cache.ts';
+import { inChannels } from '../threads.ts';
 import type { EventData, EventHandler, ServerModule } from './module.ts';
 import { type Who, idsOf, moderate } from './moderationCases.ts';
 
@@ -177,7 +178,7 @@ async function watchedAuthor(context: BotContext, data: EventData, config: Setti
   const guildId = textOf(data.guild_id);
   const roles = idsOf(recordOf(data.member).roles);
   const exemptRoles = idsOf(config.exemptRoles);
-  if (idsOf(config.exemptChannels).includes(String(data.channel_id))) return null;
+  if (inChannels(context, String(data.channel_id), config.exemptChannels)) return null;
   if (roles.some((id) => exemptRoles.includes(id))) return null;
   const snapshot = await context.snapshot(guildId);
   if (!snapshot) return null;

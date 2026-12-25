@@ -43,7 +43,8 @@ runs; `worker.ts` routes and keeps the clock.
   panel; the rest goes to the module that owns it, where that module is on.
 - **Sign-in** is Discord's OAuth2 with PKCE, coming back to `/v1/auth/discord/callback`. The panel keeps its session in
   the tab's own storage, never the storage the game's pages share.
-- **The Gateway** keeps one connection and a snapshot of each server, which the panel's pickers draw from.
+- **The Gateway** keeps one connection and a snapshot of each server, which the panel's pickers draw from. Its own
+  memory holds the channel each thread is in, so a channel a setting lists covers its threads and a forum its posts.
 - **The clock** runs each minute: the Gateway checked on, each module's minute, and once an hour old rows swept and
   each server the bot left a month ago forgotten: its rows, its pictures and the Gateway's memory of it.
 - **While Discord does not answer**, what the clock was to post waits. A giveaway is drawn once, and its winners are

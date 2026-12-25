@@ -19,6 +19,7 @@ import {
   publicReply,
 } from '../kit.ts';
 import { type SlotUser, slotsFor } from '../slots.ts';
+import { inChannels } from '../threads.ts';
 import type { Actor, ServerModule } from './module.ts';
 
 /** The most minutes one stay in voice can earn: a member who idles all night earns a night's cap, not a fortune. */
@@ -153,7 +154,7 @@ const events: ServerModule['events'] = {
     const author = recordOf(data.author);
     if (!data.guild_id || author.bot || data.webhook_id || !data.member) return;
     const roles = ((recordOf(data.member).roles ?? []) as unknown[]).map(String);
-    if ((config.noXpChannels as string[]).includes(String(data.channel_id)) || earnsNothing(config, roles)) return;
+    if (inChannels(context, String(data.channel_id), config.noXpChannels) || earnsNothing(config, roles)) return;
     const memory = context.memory ?? new Map<string, unknown>();
     const key = `levels:${textOf(data.guild_id)}:${String(author.id)}`;
     const now = context.now();

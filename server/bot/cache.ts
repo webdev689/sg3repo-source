@@ -1,8 +1,8 @@
 // The Gateway object's own memory of what Discord does not resend: a message's words before it was edited or
-// deleted, a member's nickname and roles before they changed, where each member sits in voice, and each invite's
-// use count. It lives in the Durable Object's SQLite, beside the socket that feeds it, so a busy server costs no
-// database writes. Messages are kept a set number of days and then swept; a server the bot has left is forgotten
-// here when its rows in the database are.
+// deleted, a member's nickname and roles before they changed, where each member sits in voice, each invite's use
+// count, and the channel each thread is in. It lives in the Durable Object's SQLite, beside the socket that feeds it,
+// so a busy server costs no database writes. Messages are kept a set number of days and then swept; a server the bot
+// has left is forgotten here when its rows in the database are.
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS msg (id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL,
@@ -15,6 +15,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS invite (guild_id TEXT NOT NULL, code TEXT NOT NULL, uses INTEGER NOT NULL,
      inviter_id TEXT NOT NULL, PRIMARY KEY (guild_id, code))`,
   'CREATE TABLE IF NOT EXISTS invite_read (guild_id TEXT PRIMARY KEY, at INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS thread (id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, parent_id TEXT NOT NULL)',
 ];
 
 /** The Durable Object's SQL handle, as the runtime gives it. */
@@ -68,6 +69,11 @@ export interface Cache {
     readonly counts: Map<string, { readonly uses: number; readonly inviterId: string }>;
   };
   putInvites(guildId: string, list: readonly InviteCount[], readAt: number): void;
+  /** The channel a thread is in, or null for a channel or a thread not known. */
+  threadParent(threadId: string): string | null;
+  putThread(threadId: string, guildId: string, parentId: string): void;
+  /** Forget a thread, or every thread of a channel. */
+  dropThreads(channelId: string): void;
   /** Forget everything kept for a server: done once the bot has left it for good. */
   forgetServer(guildId: string): void;
 }
@@ -185,8 +191,18 @@ export function createCache(sql: SqlLike): Cache {
           invite.inviterId,
         );
     },
+    threadParent(threadId) {
+      const row = rows('SELECT parent_id FROM thread WHERE id = ?', threadId)[0];
+      return row ? String(row.parent_id) : null;
+    },
+    putThread(threadId, guildId, parentId) {
+      sql.exec('INSERT OR REPLACE INTO thread (id, guild_id, parent_id) VALUES (?, ?, ?)', threadId, guildId, parentId);
+    },
+    dropThreads(channelId) {
+      sql.exec('DELETE FROM thread WHERE id = ? OR parent_id = ?', channelId, channelId);
+    },
     forgetServer(guildId) {
-      for (const table of ['msg', 'member', 'voice', 'invite', 'invite_read'])
+      for (const table of ['msg', 'member', 'voice', 'invite', 'invite_read', 'thread'])
         sql.exec(`DELETE FROM ${table} WHERE guild_id = ?`, guildId);
     },
   };

@@ -5,6 +5,7 @@
 import { emojiOf, escapeText, COLOURS } from '../law/message.ts';
 import { type Settings, recordOf, textOf } from '../law/settings.ts';
 import { type BotContext, embed, postTo } from '../kit.ts';
+import { inChannels } from '../threads.ts';
 import type { EventData, ServerModule } from './module.ts';
 
 const isStar = (reacted: unknown, text: unknown): boolean => {
@@ -58,8 +59,7 @@ async function onReaction(context: BotContext, data: EventData, config: Settings
   const board = textOf(config.channel ?? '');
   if (!board || !isStar(data.emoji, config.emoji)) return;
   const channelId = String(data.channel_id);
-  const ignored = Array.isArray(config.ignoreChannels) ? config.ignoreChannels.map(String) : [];
-  if (channelId === board || ignored.includes(channelId)) return;
+  if (channelId === board || inChannels(context, channelId, config.ignoreChannels)) return;
   const guildId = String(data.guild_id);
   const read = await context.rest.get(`/channels/${channelId}/messages/${String(data.message_id)}`);
   if (!read.ok) return;
