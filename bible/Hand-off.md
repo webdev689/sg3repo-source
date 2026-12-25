@@ -145,10 +145,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the hand's thumb, and has yet to choose its showpiece. It takes sights, barrels, grips, magazines, colours and
   designs ([[A Gun Takes Its Parts in Slots]],
   [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]), and the page has a play area that runs the
-  game's own rules and handling. The owner chose its ready view
-  ([[The Trial M16 Is Held Nearer the Middle of the Screen]]). There its iron sight has 47 in 100 edges on the
-  crosshair, where [[Weapon Perspective]] asks for half: mend that before another gun is held there. The barrels and
-  the closer red dot and optic await the owner's eye. The owner has yet to say what the
+  game's own rules and handling. Its ready view is the permanent one for every weapon
+  ([[Every Weapon Is Seen From One Permanent View]]), and the owner has set the hand on the handguard and on the long
+  grip in it. The barrels and the closer red dot and optic await the owner's eye. The owner has yet to say what the
   barrels do. The page has not run on a phone or a real graphics card. The parts' amounts are Claude's, for the trial.
   Its reload in the play area is a stand-in: its own animations come next.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
