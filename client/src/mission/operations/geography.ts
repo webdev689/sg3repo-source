@@ -1,5 +1,6 @@
 import { cl, mix, sm } from '../field/kit.ts';
-import { landscape, random, windAt } from './land.ts';
+import { windAt } from './front.ts';
+import { landscape, random } from './land.ts';
 import type { Province, Terrain } from './provinces.ts';
 import { settle } from './cityPlace.ts';
 import type { planCity } from './cityPlan.ts';

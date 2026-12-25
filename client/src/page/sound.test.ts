@@ -34,6 +34,7 @@ function fakeScore() {
     unlock: (audio) => asked.push(['unlock', audio]),
     home: (action) => asked.push(['home', action]),
     cue: (name) => asked.push(['cue', name]),
+    planet: (planet) => asked.push(['planet', planet]),
     fx: (name, pan) => asked.push(['fx', name, pan]),
     survey: (cues) => asked.push(['survey', cues]),
     held: (sounds) => asked.push(['held', sounds]),

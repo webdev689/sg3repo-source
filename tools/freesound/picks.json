@@ -1,4 +1,284 @@
 {
+  "freesound/air.beast": {
+    "freesound": 257631,
+    "name": "Monster Howl.wav",
+    "author": "Bananaboatman33",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Bananaboatman33/sounds/257631/",
+    "cut": [
+      0.02,
+      3.9
+    ],
+    "mono": true,
+    "pace": 0.86,
+    "fade": 0.5
+  },
+  "freesound/air.beast.2": {
+    "freesound": 803951,
+    "name": "Creature Monster Alien Vocal FX (part 2)-070.wav",
+    "author": "CVLTIV8R",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/CVLTIV8R/sounds/803951/",
+    "cut": [
+      0,
+      3.2
+    ],
+    "mono": true,
+    "fade": 0.5
+  },
+  "freesound/air.breeze": {
+    "freesound": 135870,
+    "name": "GRASS IN THE WIND.wav",
+    "author": "ciccarelli",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/ciccarelli/sounds/135870/",
+    "cut": [
+      10,
+      13.5
+    ],
+    "mono": true,
+    "gain": 14,
+    "loop": 1.5
+  },
+  "freesound/air.chirp": {
+    "freesound": 758617,
+    "name": "alien bird A",
+    "author": "Quonux",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Quonux/sounds/758617/",
+    "cut": [
+      0.05,
+      0.9
+    ],
+    "mono": true
+  },
+  "freesound/air.chirp.2": {
+    "freesound": 770877,
+    "name": "Alien bird chirping sound effect",
+    "author": "Mastersoundboy2005",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Mastersoundboy2005/sounds/770877/",
+    "cut": [
+      0,
+      0.34
+    ],
+    "mono": true
+  },
+  "freesound/air.deep": {
+    "freesound": 684188,
+    "name": "whale song",
+    "author": "muri_kuri",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/muri_kuri/sounds/684188/",
+    "cut": [
+      0,
+      8
+    ],
+    "mono": true,
+    "gain": 12,
+    "fade": 3
+  },
+  "freesound/air.embers": {
+    "freesound": 717579,
+    "name": "Fireplace Fire Crackling",
+    "author": "RyanKingArt",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/RyanKingArt/sounds/717579/",
+    "cut": [
+      45,
+      12
+    ],
+    "mono": true,
+    "highpass": 100,
+    "gain": 14,
+    "loop": 1.5
+  },
+  "freesound/air.eruption": {
+    "freesound": 710561,
+    "name": "661147__felixblume__volcano-mount-yasur-tanna-island-short",
+    "author": "pwigger0029",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/pwigger0029/sounds/710561/",
+    "cut": [
+      11.9,
+      11
+    ],
+    "mono": true,
+    "fade": 4
+  },
+  "freesound/air.gale": {
+    "freesound": 238378,
+    "name": "CP_Whipping_Wind_Storm_Indoors01.aif",
+    "author": "stewdio2003",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/stewdio2003/sounds/238378/",
+    "cut": [
+      4.5,
+      14
+    ],
+    "mono": true,
+    "highpass": 40,
+    "gain": -10,
+    "loop": 1.5
+  },
+  "freesound/air.gust": {
+    "freesound": 726317,
+    "name": "wind 6",
+    "author": "ZIP.Creates",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/ZIP.Creates/sounds/726317/",
+    "cut": [
+      0.3,
+      6.5
+    ],
+    "mono": true,
+    "gain": 10,
+    "fade": 2
+  },
+  "freesound/air.ice": {
+    "freesound": 665084,
+    "name": "cracking_ice.mp3",
+    "author": "sunflora",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/sunflora/sounds/665084/",
+    "cut": [
+      0.95,
+      1.4
+    ],
+    "mono": true,
+    "pace": 0.7,
+    "fade": 0.4
+  },
+  "freesound/air.insects": {
+    "freesound": 417532,
+    "name": "Night valley jungle.wav",
+    "author": "aurelien.leveque",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/aurelien.leveque/sounds/417532/",
+    "cut": [
+      34.5,
+      14
+    ],
+    "mono": true,
+    "highpass": 150,
+    "gain": 26,
+    "loop": 1.5
+  },
+  "freesound/air.lava": {
+    "freesound": 474849,
+    "name": "Lava Loop 1",
+    "author": "Fission9",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Fission9/sounds/474849/",
+    "cut": [
+      0.5,
+      14
+    ],
+    "mono": true,
+    "loop": 1.5
+  },
+  "freesound/air.rain": {
+    "freesound": 200272,
+    "name": "Rain heavy 2 (rural)",
+    "author": "jmbphilmes",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/jmbphilmes/sounds/200272/",
+    "cut": [
+      2.5,
+      12
+    ],
+    "mono": true,
+    "gain": 12,
+    "loop": 1.5
+  },
+  "freesound/air.rocks": {
+    "freesound": 655368,
+    "name": "rock slide.wav",
+    "author": "21100495",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/21100495/sounds/655368/",
+    "cut": [
+      1.9,
+      4.6
+    ],
+    "mono": true,
+    "pace": 0.7,
+    "fade": 1.5
+  },
+  "freesound/air.sand": {
+    "freesound": 845415,
+    "name": "Dry Grasses in Wind",
+    "author": "flumpytripod",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/flumpytripod/sounds/845415/",
+    "cut": [
+      9.5,
+      12
+    ],
+    "mono": true,
+    "highpass": 400,
+    "gain": 12,
+    "loop": 1.5
+  },
+  "freesound/air.surf": {
+    "freesound": 636552,
+    "name": "Ocean-waves-binaural.WAV",
+    "author": "L.Finck",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/L.Finck/sounds/636552/",
+    "cut": [
+      4.5,
+      16
+    ],
+    "mono": true,
+    "gain": 3,
+    "loop": 2
+  },
+  "freesound/air.thunder": {
+    "freesound": 195436,
+    "name": "long thunder edited.wav",
+    "author": "Littlebrojay",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Littlebrojay/sounds/195436/",
+    "cut": [
+      0.8,
+      8.5
+    ],
+    "mono": true,
+    "fade": 2.5
+  },
+  "freesound/air.thunder.2": {
+    "freesound": 581125,
+    "name": "Distant Thunder 4",
+    "author": "Fission9",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Fission9/sounds/581125/",
+    "cut": [
+      4.2,
+      11.5
+    ],
+    "mono": true,
+    "fade": 3
+  },
   "freesound/alarm.wreck": {
     "freesound": 559476,
     "name": "Sci-Fi Alarm",
@@ -528,6 +808,49 @@
     "gain": 4,
     "fade": 0.1
   },
+  "freesound/cell.lift": {
+    "freesound": 655899,
+    "name": "Dumbbell OWI .wav",
+    "author": "Jarryd28",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Jarryd28/sounds/655899/",
+    "cut": [
+      0.62,
+      0.55
+    ],
+    "mono": true,
+    "fade": 0.2
+  },
+  "freesound/cell.load": {
+    "freesound": 805644,
+    "name": "Bomb shelter door locking mechanism 2",
+    "author": "giddster",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/giddster/sounds/805644/",
+    "cut": [
+      2.84,
+      1.15
+    ],
+    "mono": true,
+    "gain": 12,
+    "fade": 0.4
+  },
+  "freesound/cell.put": {
+    "freesound": 814977,
+    "name": "Closing large metal door-002",
+    "author": "AudioPapkin",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/AudioPapkin/sounds/814977/",
+    "cut": [
+      0.13,
+      1.8
+    ],
+    "mono": true,
+    "fade": 0.4
+  },
   "freesound/clear": {
     "freesound": 320432,
     "name": "ObjectiveComplete.wav",
@@ -848,6 +1171,20 @@
     ],
     "mono": true,
     "gain": 19.5
+  },
+  "freesound/exit.siren": {
+    "freesound": 536727,
+    "name": "AirRaid.ogg",
+    "author": "egomassive",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/egomassive/sounds/536727/",
+    "cut": [
+      1.1,
+      6.4
+    ],
+    "mono": true,
+    "fade": 1.5
   },
   "freesound/fight.defeat": {
     "freesound": 636880,
@@ -2391,6 +2728,48 @@
     ],
     "mono": true,
     "gain": -3.2
+  },
+  "freesound/machine.run": {
+    "freesound": 865628,
+    "name": "Mechanical Drone Texture (Seamless Loop)",
+    "author": "kkenny101",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/kkenny101/sounds/865628/",
+    "cut": [
+      0.5,
+      5.122
+    ],
+    "mono": true,
+    "loop": 0.03
+  },
+  "freesound/machine.start": {
+    "freesound": 557593,
+    "name": "Mech Power-up",
+    "author": "Breviceps",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Breviceps/sounds/557593/",
+    "cut": [
+      0,
+      3.4
+    ],
+    "mono": true,
+    "fade": 0.5
+  },
+  "freesound/machine.stop": {
+    "freesound": 318782,
+    "name": "Sc-fi Machine Power-Down",
+    "author": "astrand",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/astrand/sounds/318782/",
+    "cut": [
+      0.45,
+      4.1
+    ],
+    "mono": true,
+    "fade": 1
   },
   "freesound/menu.close": {
     "freesound": 886118,

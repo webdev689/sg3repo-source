@@ -222,7 +222,6 @@ impl Conquest {
                 let Some(along) = spots.find(|&along| self.clear(run, lane, along, CLEAR[1])) else { continue };
                 self.armour.tanks[side as usize] = true;
                 self.call_down(run, lane, Fall { frame: Frame::Meerkat, side, along, at: run.t });
-                run.cue(if side == Side::Ours { "signal" } else { "alarm" });
             }
         }
         let Some(mut pool) = self.armour.pool else { return };

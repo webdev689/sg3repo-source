@@ -46,6 +46,30 @@ export interface Buses {
   readonly wet: GainNode;
 }
 
+/** What each side's soldiers fire. */
+const rifles = ['crimsonShot', 'jovianShot', 'saturnianShot', 'dorsetShot'];
+/** The hostile patrol, Panthers and airstrike, which fade out on a field reset. The player's shots and reload travel
+ *  on separate effect clocks. */
+export const fieldSound = (effect: string) =>
+  rifles.includes(effect) || ['dorsetReload', 'soldierFall', 'strafe', 'panthers'].includes(effect);
+
+/** A planet's own air: its weather and its wildlife, which the player turns up and down with the ambience. */
+const airy = (name: string) => name.startsWith('air.');
+/** The bus a sound that goes on plays on. */
+export const busOfHeld = <Node>(buses: Record<'motors' | 'roomBus', Node>, voice: string): Node =>
+  airy(voice) ? buses.roomBus : buses.motors;
+/** The bus the effect `name` plays on. */
+export const busOf = (buses: Buses, name: string): AudioNode =>
+  rifles.includes(name)
+    ? buses.rifles
+    : name === 'panthers'
+      ? buses.motors
+      : fieldSound(name)
+        ? buses.field
+        : airy(name)
+          ? buses.roomBus
+          : buses.dry;
+
 export const link = <T extends AudioNode>(node: T, to: AudioNode): T => {
   node.connect(to);
   return node;
@@ -320,8 +344,40 @@ export class SpeechFocus {
   }
 }
 
+/** Waits for the `music` that leads a room's sound, but not for long: the room starts by itself where that is late. */
+export const shortly = (music: Promise<unknown>): Promise<unknown> =>
+  Promise.race([
+    music,
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, 45);
+      void music.then(() => clearTimeout(timer));
+    }),
+  ]);
+
+/** Holds the music down under a sound that needs the room, and lets it back up. */
+export class Ducking {
+  private until = 0;
+
+  hold(buses: Buses, t: number, seconds: number): void {
+    const param = buses.score.gain;
+    param.cancelScheduledValues(t);
+    param.setTargetAtTime(0.57, t, 0.055);
+    this.until = Math.max(this.until, t + seconds);
+    param.setTargetAtTime(1, this.until, 0.34);
+  }
+
+  /** Lets it up at once, where it is still held at `t`, or `always`. */
+  lift(buses: Buses | null, t: number, always = true): void {
+    if (!always && this.until <= t) return;
+    this.until = t;
+    const param = buses?.score.gain;
+    param?.cancelScheduledValues(t);
+    param?.setTargetAtTime(1, t, 0.12);
+  }
+}
+
 /** Lift a fight's music at a combat transient. */
-export function surge(current: string, track: Loop | null, t: number): void {
+export function surge(current: string, track: Pick<Loop, 'gain' | 'base'> | null, t: number): void {
   if (!MUSIC[current]?.fight || !track) return;
   const { gain, base } = track;
   gain.gain.cancelScheduledValues(t);

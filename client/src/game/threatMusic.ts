@@ -1,9 +1,14 @@
 // The story controls films, the boss and the siege. Inside the wreck a nearby, exposed
 // threat can interrupt the exploration bed. Crossing a scene boundary needn't start a fight.
 import { runs } from '../mission/passages.ts';
+import { missionOf } from '../mission/scene/missionHud.ts';
 import { phases } from '../platform/introStage.ts';
+import type { Mood } from '../platform/planetMusic.ts';
 import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState, Step } from '../rules/mission.ts';
+
+/** A fight's music plays on this long after the last enemy has lost the soldier, seconds. */
+const BREATH = 5;
 
 type Listener = Pick<
   MissionState,
@@ -72,6 +77,8 @@ export class ThreatMusic {
   private fieldUntil = -Infinity;
   private previous = -Infinity;
   private cue = '';
+  /** Whether a held place or a job was near last tick: it is farther to leave one than to come to it. */
+  private close = false;
   private current?: Step;
 
   /** Advance on mission time, once per simulation update. Return only audible changes. */
@@ -79,12 +86,10 @@ export class ThreatMusic {
     const before = this.cue;
     this.current = run.step;
     if (!variable.includes(run.step) || run.dead || run.contactClosed || run.t < this.previous) this.until = -Infinity;
-    if (run.step !== 'pad' || run.dead || run.t < this.previous) this.fieldUntil = -Infinity;
+    if ((run.step !== 'pad' && !run.sortie && !run.conquest) || run.dead || run.t < this.previous)
+      this.fieldUntil = -Infinity;
     this.previous = run.t;
-    const open = run.sortie ?? run.conquest;
-    if (run.hold) this.cue = run.hold.phase === 'ready' ? 'sky' : 'siege';
-    // Open country is quiet until something is after the soldier or the way out is called, and so is a fight for posts.
-    else if (open) this.cue = open.hunted || !['locked', 'ready'].includes(open.exit.phase) ? 'siege' : 'sky';
+    if (missionOf(run)) this.cue = 'planet.' + this.mood(run);
     else if (run.step === 'pad') {
       // Keep the sky theme over the reveal. Lift only on the visible aiming glint
       // or actual contact. A 6.4-second tail rides out a reload or a dash between
@@ -125,6 +130,26 @@ export class ThreatMusic {
     } else if (run.profile?.intro && run.step === 'eyes') this.cue = 'wreck';
     else this.cue = run.step === 'search' ? atmosphere(run) : phases[run.step]!;
     return before && this.cue !== before ? this.cue : undefined;
+  }
+
+  /** How a mission stands: quiet until something is after the soldier, or a place the enemy holds or a job is near, and
+   *  at its height from the call for the way out until it is over. */
+  private mood({ t, hold, sortie, conquest, p }: Listener): Mood {
+    const { outcome, exit } = missionOf({ hold, sortie, conquest })!;
+    if (outcome) return 'calm';
+    if (exit.phase !== 'locked' && exit.phase !== 'ready') return 'last';
+    if (hold) return hold.phase === 'ready' ? 'near' : 'fight';
+    if ((sortie ?? conquest)!.hunted) this.fieldUntil = t + BREATH;
+    if (t < this.fieldUntil) return 'fight';
+    const { camps, jobs } = sortie ?? { camps: [], jobs: [] },
+      near = (place: { x: number; z: number }, within: number) => Math.hypot(place.x - p.x, place.z - p.z) < within;
+    const held = [
+        ...camps.filter((camp) => camp.cleared === null),
+        ...(conquest?.posts.filter((post) => post.holder !== 'ours') ?? []),
+      ].some((place) => near(place, place.radius + (this.close ? 55 : 40))),
+      work = jobs.some((job) => job.state !== 'done' && near(job, this.close ? 45 : 32));
+    this.close = held || work;
+    return this.close ? 'near' : 'calm';
   }
 
   scene(step: Step): string {

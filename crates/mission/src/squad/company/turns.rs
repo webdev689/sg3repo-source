@@ -170,11 +170,4 @@ impl Run {
             event => Some(event),
         }
     }
-
-    /// Something every commander hears alike, whoever did it.
-    pub(crate) fn cue(&mut self, name: &'static str) {
-        let before = self.turn(None);
-        self.sound(name);
-        self.turn(before);
-    }
 }

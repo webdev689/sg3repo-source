@@ -237,7 +237,6 @@ impl Conquest {
             Some(Use::Call) => {
                 self.exit.call();
                 self.next = self.t + 4.;
-                run.cue("signal");
             }
             Some(Use::Man(id)) => run.take_gun(id),
             Some(Use::Leave) => run.leave_gun(),
@@ -277,18 +276,13 @@ impl Conquest {
             if self.won.is_some() || !post.tend([ours + squad * post::SQUAD, theirs], self.t, dt) {
                 continue;
             }
-            match post.holder {
-                // What is brought down with the first soldiers to hold it.
-                Some(Side::Ours) => {
-                    run.cue("signal");
-                    run.sound_at("supply", x, z);
-                    if !run.fallen() {
-                        run.stock_up();
-                    }
-                    run.others_too(Run::stock_up);
+            // What is brought down with the first soldiers to hold it.
+            if post.holder == Some(Side::Ours) {
+                run.sound_at("supply", x, z);
+                if !run.fallen() {
+                    run.stock_up();
                 }
-                Some(Side::Theirs) => run.cue("alarm"),
-                None => {}
+                run.others_too(Run::stock_up);
             }
         }
     }
@@ -325,7 +319,6 @@ impl Conquest {
             self.won = Some(self.t);
             self.exit.unlock();
             self.scuttle(run, Side::Theirs);
-            run.cue("heal");
             for foe in run.host.iter_mut().filter(|foe| foe.hp > 0.) {
                 if let Some(march) = &mut foe.march {
                     march.pull_out(self.t + 0.4 + self.random.draw() * 2.4);

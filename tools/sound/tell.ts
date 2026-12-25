@@ -11,6 +11,7 @@ import {
   SALVOS,
   SHELLS,
 } from '../../client/src/mission/ordnance/clock.ts';
+import { AirTrack } from '../../client/src/game/airTrack.ts';
 import { HeldTrack } from '../../client/src/game/heldTrack.ts';
 import { PantherTrack } from '../../client/src/game/pantherTrack.ts';
 import { StrikeTrack } from '../../client/src/game/strikeTrack.ts';
@@ -20,6 +21,7 @@ import { reels } from '../../client/src/platform/introStage.ts';
 import { listen } from '../../client/src/page/placedSound.ts';
 import type { Score } from '../../client/src/page/score.ts';
 import type { ScoreCommand } from '../../client/src/platform/messages.ts';
+import type { PlanetMusic } from '../../client/src/platform/planetMusic.ts';
 import { pantherLine, siegeSpan } from '../../client/src/platform/panthers.ts';
 import type { MissionState } from '../../client/src/rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../../client/src/rules/ordnance.ts';
@@ -28,7 +30,7 @@ import type { Moment, Told } from './moments.ts';
 import { wielded } from './wield.ts';
 
 /** A command told to the score: a moment's, or one of the game's own trackers'. */
-export type Said = Told | Extract<ScoreCommand, { kind: 'fx' | 'held' | 'survey' | 'panthers' | 'strike' }>;
+export type Said = Told | Extract<ScoreCommand, { kind: 'fx' | 'held' | 'planet' | 'survey' | 'panthers' | 'strike' }>;
 /** The survey shot's length, seconds, and the game's frames a second, at which it follows the camera. */
 const [SURVEY, FRAMES] = [21, 60];
 
@@ -46,8 +48,12 @@ export function tell(score: Score, audio: BaseAudioContext, command: Said): void
       });
     case 'ear':
       return listen(audio, command.ear);
-    case 'fx':
-      return score.fx(command.voice, command.pan, command.gain, command.at);
+    case 'planet':
+      return score.planet(command.planet);
+    case 'fx': {
+      const rate = 'rate' in command ? command.rate : 1;
+      return score.fx(command.voice, command.pan, command.gain, command.at, undefined, rate);
+    }
     case 'home':
       return score.home(command.action);
     case 'blurb':
@@ -128,6 +134,7 @@ function onRoad(step: MissionState['step'], from: number, seconds: number): [num
     track.follow({
       ...{ step, t: age, age, dead: false, paused: false, p: player, host: [], vehicles: roadOf(step, age) },
       ...((step !== 'depart' || age > DRIVE.road) && { pursuit }),
+      t: age,
     });
   // The step after it has none of the film's own.
   age = seconds;
@@ -212,8 +219,25 @@ function called(which: 'jets' | 'vessel', seconds: number): [number, Said][] {
   return said;
 }
 
+/** What the game tells the score on `planet` as the player walks east for `seconds`, under its own weather. */
+function visited(planet: PlanetMusic, seconds: number): [number, Said][] {
+  const said: [number, Said][] = [[0, { kind: 'planet', planet }]],
+    world = { id: planet.id, ground: planet.ground, sky: planet.seed },
+    air = new AirTrack();
+  let t = 0;
+  const say = (command: ScoreCommand) => said.push([t, command as Said]),
+    held = new HeldTrack(say);
+  for (let tick = 0; (t = tick / 15) < seconds; tick++) {
+    const run = { t, dead: false, paused: false, p: { x: 3 * t, z: 0, yaw: 0 } as MissionState['p'], world };
+    held.follow({ ...run, step: 'operation', age: t, host: [] });
+    air.follow(run, say, () => undefined);
+  }
+  return said;
+}
+
 /** All a moment tells the score, each at its second. */
 export const saidIn = (moment: Moment): (readonly [number, Said])[] => [
+  ...(moment.planet ? visited(moment.planet, moment.seconds) : []),
   ...moment.at,
   ...(moment.flyover ? flyover() : []),
   ...(moment.armour === undefined ? [] : armour(moment.armour, moment.seconds)),

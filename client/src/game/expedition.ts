@@ -1,6 +1,9 @@
 // The missions the player goes on from the deck: the transmat pads and their briefing, the way down and back, and the
 // mission while they are on it, alone or with the Company they are in, whose pads they hear of wherever they are.
 import { ARMORY } from '../mission/arms/sheets.ts';
+import { landing } from '../mission/operations/landings.ts';
+import type { Province } from '../mission/operations/provinces.ts';
+import { visitTo } from '../mission/operations/world.ts';
 import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
@@ -85,7 +88,9 @@ export class Expedition {
       guns,
       () => ({ room, leader: this.gathered ? parts.company()!.flies : null }),
       war,
-      ({ world, site }, begin) => {
+      ({ at, world, site }, begin) => {
+        // Its music is made on the way down.
+        this.music(landing(at)?.province);
         shell.resetInput();
         shell.bindings = platform.pad?.pressed ?? [];
         this.route.cross(`Transmitting to ${world}, ${site}.`, () => {
@@ -99,6 +104,11 @@ export class Expedition {
     );
     const open = () => this.briefing.open(shell, this.sets ? parts.landing() : undefined);
     this.pads = new TransmatPads(platform, ARMORY, () => this.bound, this.route, open);
+  }
+
+  /** The planet the player goes down to, for its music; or they are off it. */
+  private music(province?: Province) {
+    this.parts.platform.sound.score({ kind: 'planet', planet: province ? visitTo(province) : null });
   }
 
   /** Whether where to land is the player's to set: always alone, and in a Company theirs who leads it. */
@@ -129,6 +139,7 @@ export class Expedition {
 
   /** Straight down to a mission the page's address asks for. */
   goTo(place: Place, file: unknown, options: MissionOptions) {
+    this.music(place.province);
     const ground = groundOf(place, file);
     if ('conquest' in ground) void this.armies((ground as ConquestGround).conquest.sides);
     const first = this.route.begin(place, file, ground).land(options);
@@ -223,6 +234,7 @@ export class Expedition {
 
   /** Off any mission and out of the briefing at once: another commander is played. */
   stop() {
+    this.music();
     this.route.stop();
     this.briefing.leave();
     this.parts.squad?.leave();
@@ -248,6 +260,7 @@ export class Expedition {
       () => {
         this.briefing.won += Number(this.outcome === 'out');
         this.route.mission = undefined;
+        this.music();
         squad?.leave();
         left();
       },
