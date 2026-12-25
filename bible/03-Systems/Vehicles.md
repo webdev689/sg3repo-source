@@ -19,6 +19,7 @@ code:
   - client/src/mission/scene/rideCamera.ts
   - client/src/mission/scene/rideHud.ts
   - client/src/mission/repairs.ts
+  - client/src/mission/arms/repairTool.ts
   - client/src/mission/crew/trooper.ts
   - client/src/game/heldTrack.ts
   - client/src/page/heldSound.ts
@@ -55,7 +56,8 @@ drives are in [[Called Vehicles]].
   hull of any friendly vehicle within 2.1 m while the trigger is held
   ([[The Repair Tool Is a Utility a Starfarer Equips]]). On a mission it goes down with the soldiers whose slot holds
   it, who have no Medpatches (`Run::fill_slot`), and in the intro the ring brings it. The page's half is
-  `client/src/mission/repairs.ts`: its prompts.
+  `client/src/mission/repairs.ts`: its prompts. `repairTool.ts` draws it in the hand
+  ([[The Repair Tool Is Drawn in Code, and Held in One Hand]]).
 - **Recruits** (`allies.rs`) run to a post, shoot at what they can see, and climb aboard. Nobody aims at them.
 - **Its look**: `motorPool.ts` loads both hulls once, and `vehicle.ts` draws one as the rules posed it: springs, wheels
   or belts, lamps, dust, damage and wreck. A hull is blacker the more it is beaten. The Panther's hull is the approved

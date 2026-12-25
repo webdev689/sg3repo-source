@@ -74,7 +74,7 @@ function draw(view: RepairView, s: WeaponState = state, tone = 2, width = 768, h
       if (w <= 1.5) sparks++;
     },
     drawImage(image: ImageBitmap, ...rect: number[]) {
-      images.push({ image, rect, ...pose });
+      images.push({ image, rect, ...structuredClone(pose) });
     },
   } as unknown as OffscreenCanvasRenderingContext2D;
   drawRepairTool(ctx, e, s, art, view, tone);
@@ -87,22 +87,35 @@ function draw(view: RepairView, s: WeaponState = state, tone = 2, width = 768, h
   return { e, images, sparks };
 }
 
+const motion = { tick: 0, height: 0, low: false, crouch: 0, ledge: 0, impact: 0, armed: true, charge: 0 };
+
 test('the held tool follows the shared weapon and traversal offsets until braced', () => {
   const move = { ...state, action: 'reload', aim: 1, walk: 1, stepPhase: 0.25 };
-  const motion = { tick: 0, height: 0, low: false, crouch: 0, ledge: 0, impact: 0, armed: true, charge: 0 };
-  assert.deepEqual(draw(idle).images[0]!.shifts[1], [12, 15]);
-  assert.deepEqual(draw(idle, move).images[0]!.shifts[1], [16, 16]);
-  assert.deepEqual(draw(idle, { ...move, sprint: true }).images[0]!.shifts[1], [17, 33]);
-  assert.deepEqual(draw(idle, { ...move, steady: true }).images[0]!.shifts[1], [12, 15]);
+  assert.deepEqual(draw(idle).images[0]!.shifts[1], [0, 0]);
+  assert.deepEqual(draw(idle, move).images[0]!.shifts[1], [4, 1]);
+  assert.deepEqual(draw(idle, { ...move, sprint: true }).images[0]!.shifts[1], [5, 18]);
+  assert.deepEqual(draw(idle, { ...move, steady: true }).images[0]!.shifts[1], [0, 0]);
   assert.deepEqual(
     draw(idle, { ...state, motion: { ...motion, kind: 'boost', tick: 15 } }).images[0]!.shifts[1],
-    [11, 21],
+    [-1, 6],
   );
   for (const kind of ['mantle', 'climb'] as const)
     assert.equal(draw(idle, { ...state, motion: { ...motion, kind } }).images.length, 0);
 });
 
-test('R7 keeps all 54 cutter cels on the sight and all seven grips on the housing', () => {
+test('it is pushed from the ready to the work through its four pictures, and never turned', () => {
+  const rows: number[] = [];
+  let view = idle;
+  for (let tick = 0; tick < 24; tick++, view = repairMotion(view, true, vehicle, 1 / 60)) {
+    const [tool, grip] = draw(view).images;
+    rows.push(tool!.rect[1]! / 52);
+    assert.equal(grip!.rect[0], (tool!.rect[1]! / 52 / 3) * 51);
+    assert.deepEqual([tool!.turns, grip!.turns], [[], []]);
+  }
+  assert.deepEqual([...new Set(rows)], [0, 3, 6, 9]);
+});
+
+test('every step of its spin, grade and hand is drawn in one place, and its foot never shows', () => {
   const braced = repairMotion(idle, true, vehicle, 1);
   const move = { ...state, walk: 1, sprint: true, stepPhase: 0.25 };
   for (const [width, height] of [
@@ -116,21 +129,29 @@ test('R7 keeps all 54 cutter cels on the sight and all seven grips on the housin
         tone = i % 7;
       const sample = { ...braced, grade, spin: ((i % 18) + 0.5) / 18 };
       const { images, e, sparks } = draw(sample, move, tone, width, height);
-      const tool = images[0]!,
-        grip = images[1]!;
-      assert.deepEqual(tool.shifts, [
+      const [tool, grip] = images;
+      assert.deepEqual(tool!.shifts, [
         [384 + e.x, 216 + e.y],
         [0, 0],
       ]);
-      assert.deepEqual(tool.scales, [[height / 108, height / 108]]);
-      assert.deepEqual(tool.rect.slice(0, 4), [(i % 6) * 160, Math.floor(i / 6) * 152, 160, 152]);
-      assert.equal(tool.rect[4]! + tool.rect[6]! / 160, 0);
-      assert.equal(tool.rect[5]! + (3 * tool.rect[7]!) / 152, 0);
-      assert.deepEqual(grip.turns, [(7 * Math.PI) / 180, 0.115]);
-      assert.deepEqual(grip.shifts, [...tool.shifts, [26.25, 44.25]]);
-      assert.deepEqual(grip.scales, [...tool.scales, [tool.rect[6]! / 80, tool.rect[7]! / 76], [1.1, 1.1]]);
-      assert.deepEqual(grip.rect, [0, 38 * tone, 71, 38, -41, -13, 71, 38]);
+      assert.deepEqual(tool!.scales, [[height / 108, height / 108]]);
+      assert.deepEqual(tool!.rect, [(i % 18) * 51, (9 + grade) * 52, 51, 52, 9, 10, 51, 52]);
+      assert.deepEqual(grip!.rect, [3 * 51, 52 * tone, 51, 52, 9, 10, 51, 52]);
+      assert.deepEqual([grip!.shifts, grip!.scales], [tool!.shifts, tool!.scales]);
       assert.ok(sparks > 0);
+    }
+    for (let tick = 0; tick < 90; tick++) {
+      const kind = (['boost', 'jump', 'slide'] as const)[tick % 3]!;
+      const { images, e } = draw(
+        { ...braced, approved: false, braced: (tick % 11) / 10 },
+        { ...state, walk: 1, stepPhase: tick / 90, motion: { ...motion, kind, tick } },
+        2,
+        width,
+        height,
+      );
+      const { shifts, scales, rect } = images[0]!;
+      const foot = shifts[0]![1]! + (shifts[1]![1]! + rect[5]! + rect[7]!) * scales[0]![1]!;
+      assert.ok(foot >= e.h, `its foot is ${e.h - foot} short of the screen's`);
     }
   }
   assert.equal(draw(braced, { ...move, steady: true }).sparks, 0);
