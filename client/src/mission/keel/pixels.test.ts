@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { adaptMaterials } from './adapter.ts';
 import { makeMaterials } from './pixels.ts';
+import { createYard } from './yard.ts';
 
 /** The pixels last put on each canvas: a surface puts its whole tile once. */
 const put = new WeakMap<object, Uint8ClampedArray>();
@@ -40,6 +41,11 @@ test('a ship is painted pixel for pixel as the pixel library and Keel Yard paint
     }),
   );
   assert.deepEqual(hashes, ['7a9747cf3171f5b2', '6402e758cd4ae46a', '23874c553106cc99', '229f221f2ed1a76b']);
+});
+
+test('the rail of the Foundry range is as the yard paints it', () => {
+  const { base } = createYard().tile('rail');
+  assert.equal(createHash('sha256').update(base).digest('hex').slice(0, 16), 'adfde0dfe8bbb0eb');
 });
 
 test('the pixel library is not asked for the deck surfaces the yard paints', () => {

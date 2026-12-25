@@ -1,84 +1,17 @@
 // Keel Yard, ChatGPT's seeded material generator, and its adapter onto the pixel library, as The Hollow Orbit's
 // `assets/keel.js` vendors them (`installKeel`). The yard's own samplers for its stage (`hull`, `coat`, `sidePlate`,
-// `native`) are left out: nothing the mission draws reaches them.
+// `native`) and its scree, ice and treads are left out: nothing the mission draws reaches them.
 import { schemes } from './pixels.ts';
 
-const { max, min, abs, round, sin, cos, floor, PI } = Math;
+const { max, min, abs, round, floor } = Math;
 // Source colors use the stage's packed ABGR convention.
 const rgb = (h: string) => (0xff000000 | parseInt(h.slice(4) + h.slice(2, 4) + h.slice(0, 2), 16)) >>> 0;
 const ramp = (s: string) => s.split(' ').map(rgb);
-const clamp = (u: number, a: number, b: number) => max(a, min(b, u));
-const shade = (p: readonly number[], i: number) => p[clamp(round(i), 0, p.length - 1)]!;
 const mod = (x: number, n: number) => x - floor(x / n) * n;
 const iron = ramp('0e131d 141d28 1b2734 263545 344654 425664 506572 627580 7a8a8f 96a09e b1b6a9 d0c9ac');
 const rust = ramp('392731 593634 7d4c39 9c613e be7b49 e69954 faba67 fcd782 ffeeb9 fff9d8');
 const ice = ramp('1d4252 3a6f7e 5ca3a8 88d4c6 c5f4d8 e9faff');
 const deck = ramp('1d2733 263542 354857 405460 4a606a 5d7279 6b8082 7e8d8c 969f95 b0b9aa cfc9aa');
-const grit = ramp('3f3031 5a3d32 734c39 875c42 9b6f4c ae815d c09267 d8a679 ebbe88 fddca2');
-const frost = ramp('193648 25485f 335d76 417690 508ba2 5a9aae 6faeba 8ec8d0 afe4e6 d9f8ff');
-
-/** The stage's wrapped scree (`grit`) or split ice, 192 by 96, as levels of its ramp. */
-function texture(kind: string, variant = 0): Uint8Array {
-  const bed = new Uint8Array(192 * 96),
-    sand = kind === 'grit';
-  const at = (x: number, y: number) => mod(round(y), 96) * 192 + mod(round(x), 192);
-  let seed = ((sand ? 7073 : 1321) ^ variant) >>> 0 || 1;
-  const rand = (n: number) => floor(n * ((seed = Math.imul(seed, 16807) >>> 0) / 4294967296));
-  for (let y = 0; y < 96; y++)
-    for (let x = 0; x < 192; x++) {
-      const d = x * 0.196 + y * 0.393;
-      const under = sin(x * 0.098 + y * 0.262) + 0.7 * cos(x * 0.262 - y * 0.196) + sin(d);
-      bed[at(x, y)] = round((sand ? 4.4 : 4.8) + under * 0.56);
-    }
-  for (let t = 0; t < (sand ? 620 : 155); t++) {
-    const x = rand(192),
-      y = rand(96),
-      n = rand(sand ? 5 : 16),
-      c = sand ? 3 + rand(4) : 5 + rand(3);
-    for (let i = 0; i <= n; i++) bed[at(x + i, y - (sand ? 0 : i * 0.26))] = c;
-  }
-  if (sand) {
-    // Loose scree in uneven pockets. Each stone catches light on one edge.
-    for (let t = 0; t < 74; t++) {
-      const x = rand(192),
-        y = rand(96);
-      for (let j = 0; j < 9; j++) {
-        const a = x + rand(18),
-          b = y + rand(8),
-          r = rand(11);
-        bed[at(a, b)] = r < 5 ? 2 : 7;
-        if (r > 7) {
-          bed[at(a, b + 1)] = 2;
-          bed[at(a + 1, b)] = 4;
-          if (r === 10) {
-            bed[at(a + 1, b + 1)] = 1;
-            bed[at(a - 1, b + 1)] = 3;
-          }
-        }
-      }
-    }
-  } else {
-    // A refracted dark line underneath the white edge of a split.
-    const crack = (x: number, y: number, angle: number, n: number, branch: boolean) => {
-      for (let j = 0; j < n; j++) {
-        angle += (rand(9) - 4) * 0.14;
-        const dx = cos(angle),
-          dy = sin(angle),
-          span = 4 + rand(9);
-        for (let i = 0; i < span; i++) {
-          const k = at(x, y);
-          if (branch) bed[at(x - dy, y + dx)] = 2;
-          bed[k] = branch ? (i < 3 ? 8 : 7) : 6;
-          x += dx;
-          y += dy;
-        }
-        if (branch && j % 3 === 1) crack(x, y, angle + (rand(2) ? 1 : -1) * 1.13, 2, false);
-      }
-    };
-    for (let t = 0; t < 11; t++) crack(rand(192), rand(96), (rand(16) * PI) / 8, 5, true);
-  }
-  return bed;
-}
 
 /** One texel of the rail's 64-pixel band. */
 function rail(u: number, v: number): number {
@@ -104,10 +37,7 @@ const sizes: Readonly<Record<string, number>> = {
   wall: 256,
   lip: 32,
   rail: 64,
-  grit: 128,
-  ice: 128,
   grate: 64,
-  tread: 32,
 };
 function mix(a: number, b: number, f: number): number {
   const c = (s: number) => round(((a >>> s) & 255) * (1 - f) + ((b >>> s) & 255) * f);
@@ -173,8 +103,7 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
       rect(x - 1, y + 2, 3, 1, iron[7]!, 14);
       rect(x, y - 1, 1, 2, iron[6]!, 13);
     }
-    const wall = id === 'wall',
-      ground = id === 'grit' || id === 'ice';
+    const wall = id === 'wall';
     if (wall || id === 'deck') {
       // Long floor plates and service hatches. The latter repeat the vent,
       // diamond stamp and twin catches of the original 41-pixel cargo face.
@@ -273,18 +202,6 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
             rect(x + a, y + b, 2 + rand(6), 1, mix(enamel, p[rand(2) ? 2 : 9]!, 0.14), 14);
           }
         }
-    } else if (ground) {
-      // Generate the stage's wrapped scree and split ice, then remap its full
-      // period to a square. Recesses and stones have distinct physical heights.
-      const sand = id === 'grit',
-        bed = texture(id, rand(4294967296));
-      for (let y = 0; y < w; y++)
-        for (let x = 0; x < w; x++) {
-          const t = bed[floor((y * 96) / w) * 192 + floor((x * 192) / w)]!;
-          const z = sand ? [9, 15, 14, 11, 12, 12, 13, 17, 18, 18][t]! : [10, 9, 6, 12, 12, 12, 12, 13, 14, 14][t]!;
-          dot(x, y, shade(sand ? grit : frost, t), z);
-          if (sand || t < 7) skip();
-        }
     } else {
       for (let y = 0; y < w; y++)
         for (let x = 0; x < w; x++) {
@@ -328,7 +245,7 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
                       ? iron[6]!
                       : iron[4]!;
             dot(x, y, c, band ? (y < 16 ? 17 : 9) : b < 3 ? 10 : 14, band && y >> 1 === 11 && si >= 32 && si <= 37);
-          } else if (id === 'grate') {
+          } else {
             const bars = x & 7,
               cross = y % 32;
             const c =
@@ -348,11 +265,6 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
                             ? iron[3]!
                             : iron[1]!;
             dot(x, y, c, cross < 4 ? 16 : bars < 4 ? 14 : 4);
-          } else {
-            const d = ((b >> 3) ^ (t >> 3)) === 0 ? (x - y) & 15 : (x + y) & 15;
-            const edge = min(b & 7, t & 7);
-            const rib = edge >= 1 && (d & 7) < 4 && abs((b & 7) - 3.5) + abs((t & 7) - 3.5) < 5;
-            dot(x, y, rib ? iron[(d & 7) === 0 ? 7 : (d & 7) === 3 ? 2 : 5]! : iron[3]!, rib ? 16 : 12);
           }
         }
       if (id === 'rail') {
@@ -364,7 +276,7 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
     for (let n = 0; n < round((count * wear) / 21000); n++) {
       const a = rand(w),
         b = rand(w),
-        len = 1 + rand(ground ? 4 : 12),
+        len = 1 + rand(12),
         s = rand(3) - 1;
       const rusted = rand(5) === 0,
         high = rand(2);
@@ -375,11 +287,7 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
           i = k * 4;
         if (height[k]! < 11 || lamps[k]) continue;
         let c = base[i]! | (base[i + 1]! << 8) | (base[i + 2]! << 16);
-        c = mix(
-          c,
-          ground ? (id === 'ice' ? frost : grit)[high ? 8 : 2]! : rusted ? rust[2]! : iron[high ? 10 : 2]!,
-          ground ? 0.38 : rusted ? 0.57 : 0.43,
-        );
+        c = mix(c, rusted ? rust[2]! : iron[high ? 10 : 2]!, rusted ? 0.57 : 0.43);
         dot(x, y, c, max(10, height[k]! - 1));
       }
     }
