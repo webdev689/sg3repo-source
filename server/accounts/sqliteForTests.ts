@@ -49,6 +49,13 @@ class Prepared implements Statement {
   runNow(): number {
     return Number(this.#sqlite.prepare(this.sql).run(...this.#values).changes);
   }
+
+  /** The rows it returns, or for one that returns none, how many it changed. */
+  inBatch<Row>(): { readonly results: Row[]; readonly meta: { readonly changes: number } } {
+    const statement = this.#sqlite.prepare(this.sql);
+    if (statement.columns().length === 0) return { results: [], meta: { changes: this.runNow() } };
+    return { results: statement.all(...this.#values).map((row) => ({ ...row }) as Row), meta: { changes: 0 } };
+  }
 }
 
 /** What `work` returns, or its throw, as a promise. */
@@ -65,7 +72,7 @@ export function sqliteForTests(): Db & { readonly trips: string[][] } {
     .sort()) {
     sqlite.exec(readFileSync(new URL(name, migrations), 'utf8'));
   }
-  const batch = (statements: Statement[]) =>
+  const batch = <Row>(statements: Statement[]) =>
     later(() => {
       const prepared = statements.map((each) => {
         if (!(each instanceof Prepared)) throw new Error('a batch takes only statements of its own database');
@@ -74,7 +81,7 @@ export function sqliteForTests(): Db & { readonly trips: string[][] } {
       trips.push(prepared.map(({ sql }) => sql));
       sqlite.exec('BEGIN');
       try {
-        const results = prepared.map((each) => ({ meta: { changes: each.runNow() } }));
+        const results = prepared.map((each) => each.inBatch<Row>());
         sqlite.exec('COMMIT');
         return results;
       } catch (error) {

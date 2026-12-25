@@ -229,6 +229,14 @@ test('a Company lets go of a member away from the game ten minutes, never the on
   assert.equal((await Ada.read()).company, null);
 });
 
+test('the read waits on the database three times: whose it is, their Company, and everyone they are tied to', async () => {
+  const { Ada, Ben, tripsOf } = await world('Ada', 'Ben', 'Cal');
+  await Ada.ask('invite', 'Ben');
+  await Ben.ask('accept', 'Ada');
+  await Ada.ask('request', 'Cal');
+  assert.equal((await tripsOf(() => Ada.read())).length, 3);
+});
+
 test('a leader who deletes their account hands the Company on, and no Company of one is left', async () => {
   const { Ada, Ben, Cal, ask, rows, clock } = await world('Ada', 'Ben', 'Cal');
   const gone = (token: string) => ask('POST', '/v1/account/delete', { body: { password: 'long enough' }, token });
