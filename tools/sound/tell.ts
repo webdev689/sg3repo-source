@@ -132,13 +132,13 @@ function onRoad(step: MissionState['step'], from: number, seconds: number): [num
   const pursuit = { ride: 1, pace: 18.5 } as NonNullable<MissionState['pursuit']>;
   for (let tick = 0; (age = tick / 15) < seconds; tick++)
     track.follow({
-      ...{ step, age, dead: false, paused: false, p: player, host: [], vehicles: roadOf(step, age) },
+      ...{ step, t: age, age, dead: false, paused: false, p: player, host: [], vehicles: roadOf(step, age) },
       ...((step !== 'depart' || age > DRIVE.road) && { pursuit }),
       t: age,
     });
   // The step after it has none of the film's own.
   age = seconds;
-  track.follow({ step: 'orbit', age, t: age, dead: false, paused: false, p: player, host: [], vehicles: [] });
+  track.follow({ step: 'orbit', t: age, age, dead: false, paused: false, p: player, host: [], vehicles: [] });
   return said;
 }
 

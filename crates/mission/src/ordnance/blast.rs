@@ -136,12 +136,7 @@ pub(crate) const fn mass(kind: Kind) -> f64 {
 impl Run {
     /// Bursts a charge at a point. Walls do not shelter a creature from one this size.
     pub(crate) fn burst_charge(&mut self, [x, y, z]: [f64; 3], charge: &Charge) {
-        if let Some(land) = &mut self.land {
-            let struck = land.field.blast([x, y + 0.6, z], charge.edge, self.t);
-            for (at, broke) in struck {
-                self.splinter(at, broke);
-            }
-        }
+        self.blast_land([x, y + 0.6, z], charge.edge);
         self.blow(y, [x, z], charge);
         self.blast_hulls([x, y, z], charge.edge, charge.hull);
         let [wide, deep, lip] = charge.pit;
@@ -163,6 +158,9 @@ impl Run {
     fn feel_charge(&mut self, x: f64, z: f64, charge: &Charge) {
         let off = self.near(x, z);
         self.shake = max(self.shake, charge.shake[0] * (1. - unit(off / charge.shake[1])));
+        if self.gunner.is_some() {
+            return self.harm(Cause::Blast, x, z, charge.hurt(off));
+        }
         if off < charge.push {
             let (near, gap) = (1. - off / charge.push, max(0.5, off));
             let [dx, dz] = [(self.player.x - x) / gap, (self.player.z - z) / gap];

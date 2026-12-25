@@ -22,6 +22,7 @@ import type { View } from '../platform/messages.ts';
 import type { FieldRun } from './menuState.ts';
 import type { Shell } from './shell.ts';
 import { openOrders, pick } from './squadCall.ts';
+import { SEAT_OUT, seatIn, seatKeys, seatOf, seatPad, seatTouch } from './seatControls.ts';
 
 /** What the player holds through the next ticks, as `controls()` gives it. */
 export interface Held {
@@ -33,6 +34,9 @@ export interface Held {
   aim: boolean;
   fire: boolean;
   interact?: boolean;
+  /** The brake of a vehicle, and the tools that mend it. */
+  brake?: boolean;
+  mend?: boolean;
 }
 
 type Source = 'keyboard' | 'pad' | number;
@@ -91,14 +95,15 @@ export class BladeInput {
   }
 }
 
-/** Whether Use is held for its effect here, and not pressed: over somebody down, at whatever a mission has to work, and
- *  beside a hull to mend. */
-const held = (run: FieldRun) => holdToRevive(run.rescue?.phase) || !!missionOf(run) || !!mendable(run);
+/** Whether Use is held for its effect here, and not pressed: over somebody down, at whatever a mission has to work,
+ *  beside a hull to mend, and to get in or out of a vehicle. */
+const held = (run: FieldRun) => holdToRevive(run.rescue?.phase) || !!missionOf(run) || !!run.hatch || !!mendable(run);
 
 function interaction(shell: Shell, source: Source) {
   const { run } = shell;
   // A crate or a weapon in reach is the next press, even beside a hull to mend.
-  const taking = (run && !missionOf(run) && run.support?.crate?.near) || run?.landed?.some(({ near }) => near);
+  const taking =
+    run && !seatIn(run) && ((!missionOf(run) && run.support?.crate?.near) || run.landed?.some(({ near }) => near));
   const holds = run && held(run) && !taking && !shell.wrist.active && !shell.route && shell.playable();
   if (holds) shell.interaction.press(source);
   // A mission has things that take one press as well, such as a supply crate.
@@ -197,6 +202,8 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
   if (!shell.wrist.active && k === 'j' && !repeat && shell.playable() && shell.run?.gun) shell.triggerTap = true;
   if (repeat) return;
   if (k === 'e') return interaction(shell, 'keyboard');
+  const seat = seatOf(shell, k);
+  if (seat) return (void shell.pressed.delete(k), shell.act(seat));
   // Sprinting with Shift changes the typed symbol, but not the physical row shortcut.
   shell.action((shell.orbitalsOpen || shell.orders.open) && /^Digit\d$/.test(code) ? code.slice(-1) : k);
 }
@@ -374,7 +381,7 @@ function touchInput(shell: Shell, i: Held): void {
       i.x = clamp((a.u - a.x) / 34, -1, 1);
       i.z = clamp((a.y - a.v) / 34, -1, 1);
       i.sprint = a.y - a.v > 51;
-    } else if (a.k === 'fire' || a.k === 'aim') i[a.k] = true;
+    } else if (a.k === 'fire' || a.k === 'aim' || a.k === 'brake' || a.k === 'mend') i[a.k] = true;
   }
 }
 
@@ -395,7 +402,9 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   };
   const run = shell.run;
   if (!run) return input;
-  if (!pad?.pressed[0]) shell.interaction.release('pad');
+  const ride = seatIn(run);
+  if (!pad?.pressed[ride ? SEAT_OUT : 0]) shell.interaction.release('pad');
+  if (ride) seatKeys(shell, ride, input);
   // The ship's deck has its own input handoff and no field support, and neither has a turret.
   const stage = stageOf(run.step);
   const quick = stage.screen === 'hub' || mountOf(run) ? null : shell.quick;
@@ -414,6 +423,8 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       if (stage.screen === 'title' && tap(3)) shell.action('v');
       else if (stage.screen === 'title' && tap(2)) shell.action('b');
       else if (tap(0) || tap(9)) shell.action('start');
+    } else if (free && ride && shell.playable()) {
+      if (seatPad(shell, ride, pad, input)) interaction(shell, 'pad');
     } else if (free && shell.playable()) {
       if (shell.wrist.active || tap(8)) {
         if (tap(8)) shell.wristKey(shell.wrist.active ? 'escape' : 'm');
@@ -430,7 +441,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       if (tap(13)) openOrders(shell, 'pad');
       if (!b(13)) shell.orders.release('pad');
       for (let i = 0; i < 4; i++) if (!b(i)) quick?.loose('pad' + i);
-      if (tap(14) && !quick?.active) {
+      if (tap(14) && !quick?.active && !seatOf(shell, 'j')) {
         shell.action('f');
         if (shell.route) {
           shell.bindings = [...pad.pressed];
@@ -461,8 +472,11 @@ export function controls(shell: Shell, pad: Pad | null): Held {
           if (tap(2)) shell.action('r');
           if (tap(3) && stage.screen !== 'hub') shell.action('x');
         }
+        const [left, right] = [tap(14) && seatOf(shell, 'j'), tap(15) && seatOf(shell, 'k')];
+        if (left) shell.act(left);
+        if (right) shell.act(right);
         if (tap(5)) shell.action('g');
-        if (tap(15)) shell.action(shell.profile?.drill ? 'h' : 'v');
+        if (tap(15) && !right) shell.action(shell.profile?.drill ? 'h' : 'v');
         if (tap(13)) shell.action('t');
       }
       if (tap(4)) shell.action(' ');
@@ -479,6 +493,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   if (stage.screen === 'title') shell.practiceKeys(!shell.route);
   if (shell.wrist.active) return neutral();
   if (shell.touchMode) touchInput(shell, input);
+  if (ride && shell.touchMode) seatTouch(shell, input);
   if (shell.interaction.held && shell.playable() && !shell.route) {
     if (held(run)) input.interact = true;
     else shell.interaction.clear();

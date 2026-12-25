@@ -31,4 +31,4 @@ Each is the owner's to change.
 | Its weight | It gathers speed and turns more slowly than before, and still climbs a 30° slope |
 | What it breaks by driving | Signs, rails and concrete barriers. Walls hold until its gun has weakened them |
 
-Links: [[The Meerkat Comes in Three Types, One for Each Gun]], [[What the Meerkat Still Needs Settled]]
+Links: [[The Meerkat Comes in Three Types, One for Each Gun]], [[What the Vehicles Still Need Settled]]

@@ -102,11 +102,13 @@ const deeds = (first: string, killed: number, hurt: number, none: string) =>
 export function strikeResult(works: readonly StrikeWork[] | undefined): { said: string; hit: boolean } | null {
   const work = works?.findLast((one) => one.age >= settled(one) && one.age < settled(one) + TOLD);
   if (!work) return null;
-  const { slot, killed = 0, hurt = 0 } = work;
+  const { slot, target, killed = 0, hurt = 0 } = work;
   const hit = killed + hurt > 0;
   if (slot === PIECE.artillery) return { said: deeds('KILLED', killed, hurt, 'Nothing in the ring'), hit };
   if (slot === PIECE.beam) return { said: deeds('BURNED', killed, hurt, 'Nothing in its reach'), hit };
-  if (slot !== PIECE.strafe) return { said: deeds('KILLED', killed, hurt, 'Nothing in its reach'), hit };
+  // A roof over the enemy it locked onto takes the round.
+  const none = target ? 'Missed its target' : 'Nothing in its reach';
+  if (slot !== PIECE.strafe) return { said: deeds('KILLED', killed, hurt, none), hit };
   return { said: killed ? `${killed} KILLED` : hurt ? 'SOME HURT' : 'Nothing in the lane', hit };
 }
 

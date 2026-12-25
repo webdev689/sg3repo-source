@@ -102,23 +102,23 @@ export class Debris {
     if (this.chips.length > most) this.chips.splice(0, this.chips.length - most);
   }
 
-  /** What a grenade tears off what it bursts on. The first of it trails smoke. */
-  shatter(at: V, on: Struck, now: number, seed: number): void {
+  /** What a grenade tears off what it bursts on, or anything else as hard. The first of it trails smoke. */
+  shatter(at: V, on: Struck, now: number, seed: number, size = 1.5): void {
     const rand = rng(seed);
     const [first, second, most] =
       on === 'metal' ? [soot, smoke, 0.5] : on === 'stone' ? [smoke, rock, 0.4] : [dirt, sand, 0.55];
-    for (let j = 0; j < 34; j++) {
+    for (let j = 0; j < (size > 2 ? 49 : 34); j++) {
       const a = (j + rand() * 0.66) * 2.39996;
       const radius = rand() * 0.26;
       const trail = j < 10;
       const p = add(at, [cos(a) * radius, rand() * 0.36 + 0.04, sin(a) * radius]);
-      const out = trail ? 3.8 + rand() * 6.7 : (1.26 + rand() * 3.28) * 1.305;
+      const out = trail ? 3.8 + rand() * 6.7 : (1.26 + rand() * 3.28) * size * 0.87;
       const up = trail ? 3.3 + rand() * 5.44 : 1.63 + rand() * 5.33;
       const tone = rand() < most ? first : second;
       this.keep({
         p,
-        v: [out * cos(a), up * sqrt(1.5), out * sin(a)],
-        size: trail ? 0.145 + rand() * 0.13 : (0.037 + rand() * 0.122) * 1.305,
+        v: [out * cos(a), up * sqrt(size), out * sin(a)],
+        size: trail ? 0.145 + rand() * 0.13 : (0.037 + rand() * 0.122) * size * 0.87,
         tint: mul(tone, 0.67 + rand() * 0.77),
         born: now,
         life: 16,

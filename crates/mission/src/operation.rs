@@ -128,6 +128,22 @@ impl Operation {
         }
     }
 
+    /// Whether E has something of the mission's to do where the player stands.
+    pub(crate) fn busy(&self, run: &Run) -> bool {
+        match self {
+            Self::Hold(hold) => hold.offers(run).is_some(),
+            Self::Sortie(sortie) => sortie.offers(run).is_some(),
+            Self::Conquest(conquest) => conquest.offers(run).is_some(),
+        }
+    }
+
+    /// Whoever of a mission's own is on foot under a called vehicle's hull goes to the side of it.
+    pub(crate) fn gives_way(&mut self, run: &Run, car: &crate::vehicle::Vehicle) {
+        if let Self::Conquest(conquest) = self {
+            conquest.gives_way(run, car);
+        }
+    }
+
     const fn outcome(&self) -> Option<Outcome> {
         match self {
             Self::Hold(hold) => hold.outcome,
@@ -234,7 +250,7 @@ impl Run {
 
     /// Whether the player can work nothing where they are: on the ground, up a wall, or with supplies at their feet.
     pub(crate) fn occupied(&self) -> bool {
-        self.fallen() || self.player.motion.climbing() || self.supplies_near().is_some()
+        self.fallen() || self.riding() || self.player.motion.climbing() || self.supplies_near().is_some()
     }
 
     /// Whether the player has a cell in their hands.
@@ -260,6 +276,8 @@ impl Run {
     }
 
     pub(crate) fn work_operation(&mut self, held: bool, dt: f64) {
+        // A vehicle's door is E's wherever the mission has nothing for it.
+        let held = !self.work_door(held, dt) && held;
         self.with_operation(|operation, run| match operation {
             Operation::Hold(hold) => hold.work(run, held, dt),
             Operation::Sortie(sortie) => sortie.work(run, held, dt),

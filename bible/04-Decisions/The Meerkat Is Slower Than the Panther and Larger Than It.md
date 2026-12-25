@@ -31,5 +31,5 @@ Each is the owner's to change.
 One number sets its size, `MEERKAT_SCALE` in `vehicle.rs`, and `SCALE` in `meerkatGauge.ts` draws it. A test holds the
 two together ([[Vehicles]]).
 
-Links: [[The Meerkat Comes in Three Types, One for Each Gun]], [[What the Meerkat Still Needs Settled]],
+Links: [[The Meerkat Comes in Three Types, One for Each Gun]], [[What the Vehicles Still Need Settled]],
 [[Each Ordnance Is Developed Before Any Is Integrated]]

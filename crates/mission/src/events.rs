@@ -141,10 +141,14 @@ pub enum Command {
     HoldPosition,
     Regroup,
     Revive,
+    /// The other seats of a vehicle that was called down.
+    SeatGun,
+    SeatLeft,
+    SeatRight,
 }
 
 impl Command {
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 27] = [
         Self::Skip,
         Self::Frag,
         Self::Ordnance,
@@ -169,6 +173,9 @@ impl Command {
         Self::HoldPosition,
         Self::Regroup,
         Self::Revive,
+        Self::SeatGun,
+        Self::SeatLeft,
+        Self::SeatRight,
     ];
 
     #[must_use]
@@ -198,6 +205,9 @@ impl Command {
             Self::HoldPosition => "holdPosition",
             Self::Regroup => "regroup",
             Self::Revive => "revive",
+            Self::SeatGun => "seatGun",
+            Self::SeatLeft => "seatLeft",
+            Self::SeatRight => "seatRight",
         }
     }
 }
@@ -303,7 +313,7 @@ pub enum Act {
 }
 
 /// What the player holds through a tick: move sideways and forward, turn and tilt, each -1 to 1 from the keys and
-/// more with a stick; sprint, aim, fire and interact.
+/// more with a stick; sprint, aim, fire and interact; and at the wheel of a vehicle, its brake and its repair.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Held {
     pub x: f64,
@@ -314,6 +324,8 @@ pub struct Held {
     pub aim: bool,
     pub fire: bool,
     pub interact: bool,
+    pub brake: bool,
+    pub mend: bool,
 }
 
 /// A tick's input: the controls held, the look the mouse or a finger left the player at, and what it applies first.
@@ -325,13 +337,12 @@ pub struct Input {
 }
 
 impl Input {
-    /// Input in `json` is `{x, z, turn, tilt, sprint, aim, fire, interact, look: [yaw, pitch], acts: [...]}`, every
-    /// field optional. An act is a command's name, one of `begin`, `boardVessel`, `practiceVault`, `throwDrill`,
-    /// `steel` and `pause`, or a keyed object `{"account": alias}`, `{"look": {face, ...}}`,
-    /// `{"armory": {foundry, variant, sight}}`, `{"wardrobe": {outfit, headset}}`, `{"wearTitle": title}`,
-    /// `{"history": {origin,
-    /// path}}`, `{"editLook": {origin, path}}`, `{"pledge": {origin, path, foundry}}`, `{"retry": flip}`,
-    /// `{"options": {assist, story, steady}}` or
+    /// Input in `json` is `{x, z, turn, tilt, sprint, aim, fire, interact, brake, mend, look: [yaw, pitch],
+    /// acts: [...]}`, every field optional. An act is a command's name, one of `begin`, `boardVessel`,
+    /// `practiceVault`, `throwDrill`, `steel` and `pause`, or a keyed object `{"account": alias}`,
+    /// `{"look": {face, ...}}`, `{"armory": {foundry, variant, sight}}`, `{"wardrobe": {outfit, headset}}`,
+    /// `{"wearTitle": title}`, `{"history": {origin, path}}`, `{"editLook": {origin, path}}`,
+    /// `{"pledge": {origin, path, foundry}}`, `{"retry": flip}`, `{"options": {assist, story, steady}}` or
     /// `{"title": save}`. A number that is not finite reads as 0; anything else unknown is refused whole.
     #[must_use]
     pub fn from_json(json: &Value) -> Option<Self> {
@@ -351,6 +362,8 @@ impl Input {
             aim: flag("aim")?,
             fire: flag("fire")?,
             interact: flag("interact")?,
+            brake: flag("brake")?,
+            mend: flag("mend")?,
         };
         let look = match json.get("look") {
             None | Some(Value::Null) => None,

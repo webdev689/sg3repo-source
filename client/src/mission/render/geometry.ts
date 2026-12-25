@@ -67,11 +67,19 @@ export function basis(c: Camera): Basis {
     si = Math.sin(c.yaw),
     cs = Math.cos(c.pitch),
     sn = Math.sin(c.pitch);
-  return {
+  const level: Basis = {
     R: [co, 0, si],
     U: [-si * sn, cs, co * sn],
     F: [si * cs, sn, -co * cs],
     scale: 1 / Math.tan((c.fov || EYE_FOV) / 2),
+  };
+  if (!c.roll) return level;
+  const { R, U } = level,
+    [cr, sr] = [Math.cos(c.roll), Math.sin(c.roll)];
+  return {
+    ...level,
+    R: [R[0] * cr - U[0] * sr, R[1] * cr - U[1] * sr, R[2] * cr - U[2] * sr],
+    U: [U[0] * cr + R[0] * sr, U[1] * cr + R[1] * sr, U[2] * cr + R[2] * sr],
   };
 }
 

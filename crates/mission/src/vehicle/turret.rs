@@ -73,6 +73,11 @@ impl Sights {
         out.list("boom", &self.boom());
         out.list("tilt", &[DOWN, UP]);
         out.number("close", self.close);
+        self.write_mark(out);
+    }
+
+    /// What the crosshair is on.
+    pub(super) fn write_mark(&self, out: &mut Writer<'_>) {
         out.list("target", &self.target);
         match self.marked {
             Some(id) => out.whole("marked", id),

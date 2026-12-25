@@ -3,7 +3,7 @@ type: game
 ---
 # Stargrim | Game design
 
-**Revision 0.74 · December 24, 2026 · Internal design and story reference**
+**Revision 0.75 · December 25, 2026 · Internal design and story reference**
 
 Humanity continued to advance after the loss of Sol. In Andromeda, you command a vessel, pledge to one of four factions
 and choose where to send your soldiers. On the ground you play one of them. A single survivor can finish the mission.
@@ -452,6 +452,8 @@ during a mission.
 | Vehicles | Yes | Yes |
 | Heavy orbital support | Yes | No |
 
+A vehicle’s gun has limited ammunition in the field.
+
 An option with both limits becomes available again only when its cooldown ends and at least one charge remains. The
 exact timers, charge counts and maximum number of upgraded slots remain open.
 
@@ -796,6 +798,7 @@ lost, the replacement would develop its own history under the mastery rule in se
 | 0.72 | 2026-12-16 | Commanders can see each candidate’s core personality and all three traits before recruitment. |
 | 0.73 | 2026-12-24 | Vehicles have a cooldown as well as limited charges. |
 | 0.74 | 2026-12-24 | Heavy orbital support has a cooldown and no limit on its number. |
+| 0.75 | 2026-12-25 | A vehicle’s gun has limited ammunition in the field. |
 
 
 ## Author appendix · Internal spoilers

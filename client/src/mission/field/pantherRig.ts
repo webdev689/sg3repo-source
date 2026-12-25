@@ -1,7 +1,7 @@
 // The approved v13 Valley rig. Expand the packed exterior once, with its
 // original light bake. Wheels, traversing mount and barrel use separate poses.
 import { artAt } from '../../platform/art.ts';
-import type { G, Model, Picture, Point } from '../render/g.ts';
+import type { G, Model, Picture, Point, Wear } from '../render/g.ts';
 import { armour } from './armour.ts';
 import { cos, sin, type V } from './kit.ts';
 
@@ -104,7 +104,15 @@ export function move(m: Axes, v: Point, base: Point = origin): V {
 export function compose(a: Axes, b: Axes): Axes {
   return [move(a, b[0]), move(a, b[1]), move(a, b[2])];
 }
-export function place(g: Drawer, mesh: Model, axes: Axes, where: Point, tint: Point, pivot: Point = origin) {
+export function place(
+  g: Drawer,
+  mesh: Model,
+  axes: Axes,
+  where: Point,
+  tint: Point,
+  pivot: Point = origin,
+  wear?: Wear,
+) {
   const shift = move(axes, pivot);
-  g.model(mesh, ...axes, [where[0] - shift[0], where[1] - shift[1], where[2] - shift[2]], tint);
+  g.model(mesh, ...axes, [where[0] - shift[0], where[1] - shift[1], where[2] - shift[2]], tint, wear);
 }

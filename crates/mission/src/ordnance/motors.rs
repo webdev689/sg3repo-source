@@ -1,0 +1,195 @@
+//! The vehicles a commander calls down: where one can land, its fall in its frame, whose it is to drive, and what is
+//! left of it once its hull is gone.
+
+use super::{MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER};
+use crate::json::Writer;
+use crate::maths::{max, min};
+use crate::run::Run;
+use crate::squad::Cause;
+use crate::vehicle::arms::Arms;
+use crate::vehicle::crash::Ground;
+use crate::vehicle::drive::Controls;
+use crate::vehicle::roam::Roam;
+use crate::vehicle::{Frame, Vehicle};
+
+/// Seconds a vehicle takes to come down, as in the chase (`dropFrame.ts` draws it), and until its engine turns.
+const LANDS: f64 = 2.39;
+const LEAVES: f64 = 0.85;
+/// How fast it sits down on its springs, metres a second.
+const SITS: f64 = -5.4;
+/// How much higher or lower than its caller it lands, metres, and how steep the ground under it can be.
+const LEVEL: f64 = 1.6;
+const STEEP: f64 = 0.2;
+/// The nearest it lands to its caller.
+const NEAREST: f64 = 6.5;
+/// What it takes of a commander to be in one as it is destroyed, and the least it leaves them.
+const THROWN: f64 = 45.;
+const LEFT: f64 = 15.;
+/// Seconds a wreck lies.
+const BURNS: f64 = 22.;
+
+/// One on its way down.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Fall {
+    arms: Arms,
+    by: usize,
+    at: [f64; 3],
+    yaw: f64,
+    born: f64,
+}
+
+/// What a piece brings, if it is a vehicle.
+pub(crate) const fn motor(piece: u32) -> Option<Arms> {
+    match piece {
+        PANTHER => Some(Arms::Roof),
+        MEERKAT_AUTOCANNON => Some(Arms::Autocannon),
+        MEERKAT_CANNON => Some(Arms::Cannon),
+        MEERKAT_LAUNCHER => Some(Arms::Launcher),
+        _ => None,
+    }
+}
+
+const fn frame(arms: Arms) -> Frame {
+    if matches!(arms, Arms::Roof) { Frame::Panther } else { Frame::Meerkat }
+}
+
+impl Run {
+    /// Where a vehicle thrown this far would stand: on open, level ground, walking the throw back toward its caller.
+    pub(crate) fn level_ground(&self, arms: Arms, far: f64) -> Option<[f64; 2]> {
+        let (me, land) = (self.player, self.land.as_ref()?);
+        let [half, _, long] = frame(arms).size();
+        let mut distance = far;
+        while distance >= NEAREST {
+            let (x, z) = (me.x + distance * libm::sin(me.yaw), me.z - distance * libm::cos(me.yaw));
+            let near = (land.height(x, z) - me.motion.height).abs() < LEVEL && land.free(x, z, half);
+            if near && land.ceiling(x, z, half, land.height(x, z)) == f64::INFINITY {
+                let mut car = Vehicle::new(0, frame(arms), None, [x, land.height(x, z), z], me.yaw);
+                car.roam = Some(Roam::new(arms, self.seat));
+                let ground = Ground::about(self, &car);
+                car.rest(&ground);
+                let level = car.motion.pitch.abs() < STEEP && car.motion.roll.abs() < STEEP;
+                let falls = self.works.falls.iter().all(|fall| {
+                    let [across, ahead] = car.local(fall.at[0], fall.at[2]);
+                    across.abs() > half * 2. + 1. || ahead.abs() > long * 2. + 1.
+                });
+                if level && falls && ground.bump(&car, None).is_none() {
+                    return Some([x, z]);
+                }
+            }
+            distance -= 0.25;
+        }
+        None
+    }
+
+    /// The beacon has locked: the frame leaves orbit.
+    pub(crate) fn drop_vehicle(&mut self, arms: Arms, x: f64, z: f64) {
+        self.sound_at("dropCall", x, z);
+        let at = [x, self.floor(x, z), z];
+        self.works.falls.push(Fall { arms, by: self.seat, at, yaw: self.player.yaw, born: self.t });
+        let words = match arms {
+            Arms::Roof => "Panther coming down",
+            Arms::Autocannon => "Meerkat Autocannon coming down",
+            Arms::Cannon => "Meerkat Cannon coming down",
+            Arms::Launcher => "Meerkat Launcher coming down",
+        };
+        self.advise(words);
+    }
+
+    /// One tick of every called vehicle: those that land, those with nobody at the wheel, and those that are lost.
+    pub(crate) fn advance_motors(&mut self, dt: f64) {
+        let now = self.t;
+        while let Some(index) = self.works.falls.iter().position(|fall| now - fall.born >= LANDS) {
+            let fall = self.works.falls.remove(index);
+            self.lands(&fall);
+        }
+        let called: alloc::vec::Vec<Vehicle> = self.vehicles.iter().filter(|car| car.roam.is_some()).copied().collect();
+        for car in called {
+            if !car.alive() {
+                if car.wrecked.is_some_and(|at| now - at > BURNS) {
+                    self.vehicles.retain(|other| other.id != car.id);
+                    self.burst([car.x, car.y + 0.8, car.z], "#8b8f96", 18, 3.);
+                }
+                continue;
+            }
+            if car.hp <= 0. {
+                self.lose_vehicle(&car);
+                continue;
+            }
+            if !car.running && car.roam.is_some_and(|roam| roam.age() >= LEAVES) {
+                self.sound_at("tankWake", car.x, car.z);
+                if let Some(car) = self.car(car.id) {
+                    car.running = true;
+                }
+            }
+            let crew = self.gunners();
+            let aboard = |drives: bool| {
+                crew.iter().any(|(_, gunner)| {
+                    gunner.car == car.id && if drives { gunner.chair.drives() } else { gunner.guns(car.frame) }
+                })
+            };
+            if !aboard(true) {
+                self.roams(car.id, Controls { throttle: 0., steer: 0., brake: true }, false, dt);
+            }
+            if !aboard(false)
+                && let Some(car) = self.car(car.id)
+            {
+                car.cycle(dt);
+            }
+        }
+    }
+
+    fn lands(&mut self, fall: &Fall) {
+        let [x, y, z] = fall.at;
+        self.n += 1;
+        let mut car = Vehicle::new(self.n, frame(fall.arms), None, fall.at, fall.yaw);
+        let mut roam = Roam::new(fall.arms, fall.by);
+        roam.sits(SITS);
+        (car.roam, car.running) = (Some(roam), false);
+        self.vehicles.push(car);
+        self.sound_at("dropLand", x, z);
+        self.burst([x, y + 0.3, z], "#d5a45f", 26, 8.);
+        self.happened("landed", fall.at, [0., 1., 0.], "soil", 9.);
+        self.works.noises.push(([x, z], 60.));
+        self.runs_down(car);
+        for seat in 0..self.seats() {
+            self.as_commander(seat, |run| {
+                let far = run.near(x, z);
+                run.shake = max(run.shake, max(0., 0.4 * (1. - far / 30.)));
+            });
+        }
+    }
+
+    fn lose_vehicle(&mut self, car: &Vehicle) {
+        let at = [car.x, car.y + 1.1, car.z];
+        self.sound_at("wreck", at[0], at[2]);
+        self.burst(at, "#ffb054", 26, 8.);
+        self.aboard(car.id, |run| {
+            run.leave_gun();
+            run.shake = max(run.shake, 0.6);
+            run.harm(Cause::Blast, at[0], at[2], min(THROWN, max(0., run.player.hp - LEFT)));
+        });
+        let now = self.t;
+        if let Some(car) = self.car(car.id) {
+            (car.wrecked, car.running) = (Some(now), false);
+        }
+    }
+
+    pub(crate) fn write_falls(&self, out: &mut Writer<'_>) {
+        if self.works.falls.is_empty() {
+            return;
+        }
+        out.open("falls", "[");
+        for fall in &self.works.falls {
+            out.open("", "{");
+            out.text("frame", frame(fall.arms).name());
+            out.text("arms", fall.arms.name());
+            for (key, value) in ["x", "y", "z"].into_iter().zip(fall.at) {
+                out.number(key, value);
+            }
+            out.number("yaw", fall.yaw);
+            out.number("at", fall.born);
+            out.close("}");
+        }
+        out.close("]");
+    }
+}

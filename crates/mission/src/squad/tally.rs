@@ -61,7 +61,8 @@ impl Squad {
 
     /// Whoever is down has come to this, with whoever sees to them.
     pub(super) fn count_aid(&mut self, slot: u32, by: Option<u32>, state: State, revived: bool) {
-        let Some(by) = by else { return };
+        // An army's own medic is none of the squad, and nobody counts what he does.
+        let Some(by) = by.filter(|&by| by as usize <= MOST) else { return };
         if state == State::Carry {
             self.tally(slot).bearer = Some(by);
         }

@@ -31,7 +31,7 @@ test('the large screen’s prices, waits and calls are the rules’ own', () => 
   );
 });
 
-test('the screen lists what the rules sell, each under its own module, and the rest as in development', () => {
+test('the screen lists what the rules sell and nothing else, each under its own module', () => {
   const sold = [...rules.matchAll(/Ordnance \{ id: "(\w+)", module: (\d), issued: (\d), top: (\d) \}/g)];
   assert.ok(sold.length >= 4);
   for (const [, id, module, issued, top] of sold) {
@@ -39,9 +39,7 @@ test('the screen lists what the rules sell, each under its own module, and the r
     const kind = ordnanceKinds.find((each) => each.id === piece.kind)!;
     assert.deepEqual([kind.module, piece.issued, piece.ranks.length], [module, issued, top].map(Number), id);
   }
-  const known = sold.map(([, id]) => id);
-  for (const { id, ranks, issued } of ordnance)
-    if (!known.includes(id)) assert.deepEqual([ranks.length, issued], [0, 0], id);
+  assert.deepEqual(new Set(ordnance.map(({ id }) => id)), new Set(sold.map(([, id]) => id)));
 });
 
 test('a file’s levels are read two bits each, and a rank never past what there is', () => {
@@ -57,7 +55,7 @@ test('a file’s levels are read two bits each, and a rank never past what there
       ordnance.find(({ id }) => id === 'panther')!,
       { panther: 2 },
     ),
-    0,
+    1,
   );
 });
 

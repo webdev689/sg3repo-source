@@ -191,7 +191,7 @@ function tank(g){
      for(let j=0;j<5;j++){
        const a=j*tau/5;cyl(x+s*.104,y+.125*Math.cos(a),z+.125*Math.sin(a),.021,.012,'black','x',8)
      }
-     group('Arm'+side+i,'hull',9)
+     group('Arm'+side+i,i===2?'arm'+side:'',9)
      const pz=z-G.arm[0],py=G.arm[1]
      cyl(s*.66,py,pz,.062,.10,'dark','x',10);cyl(s*.70,py,pz,.036,.03,'steel','x',8)
      beam([s*.675,py,pz],[s*.675,y,z],.046,'dark',6,.036);cyl(s*.70,y,z,.042,.10,'steel','x',8)
@@ -291,7 +291,7 @@ function tank(g){
 
  // Sight head. Two lenses in dark patches, the way a meerkat wears them.
  const [,hy,hz]=G.head
- group('Head','turret',10)
+ group('Head','head',10)
  cyl(0,hy-.085,hz,.098,.03,'dark','y',12)
  shell([[-.185,hy-.085,hz-.115],[.185,hy-.085,hz-.115],[.225,hy+.01,hz-.125],[.175,hy+.105,hz-.085],[-.175,hy+.105,hz-.085],[-.225,hy+.01,hz-.125]],
    [[-.15,hy-.085,hz+.125],[.15,hy-.085,hz+.125],[.185,hy+.0,hz+.14],[.13,hy+.085,hz+.115],[-.13,hy+.085,hz+.115],[-.185,hy+.0,hz+.14]],paint,edge)
@@ -313,7 +313,7 @@ function tank(g){
 
  // The hatch lid, hinged at its back edge.
  const [,ly,lz]=G.hatch
- group('Hatch','turret',10)
+ group('Hatch','hatch',10)
  cyl(0,ly+.032,lz-.265,.262,.036,paint,'y',16);cyl(0,ly+.054,lz-.265,.20,.012,edge,'y',14)
  cyl(0,ly+.012,lz-.265,.225,.006,'cloth','y',14)
  beam([-.09,ly+.085,lz-.30],[.09,ly+.085,lz-.30],.011,'orange',6)
