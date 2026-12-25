@@ -99,7 +99,7 @@ $$('.views button').forEach((btn, i) => {
   btn.onclick = async () => {
     chosen = btn;
     press(btn);
-    const path = 'art/' + btn.dataset.scene + '.png';
+    const path = 'art/' + btn.dataset.scene;
     let image = $('.scenes img[src="' + path + '"]');
     if (!image) {
       image = new Image();
