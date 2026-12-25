@@ -8,7 +8,7 @@ const field: FieldRecord = {
   ...{ drills: ['Rescue'], bionics: ['left arm'], effects: [{ id: 'B2', remaining: 1, limb: 'left arm' }] },
 };
 const soldier: Soldier = {
-  ...{ name: 'Ada', call: 'Lark', faction: 'Jovian', seed: 7, points: 14, field },
+  ...{ name: 'Ada', call: 'Lark', faction: 'Jovian', seed: 7, points: 70, field },
   gun: { foundry: 'Jovian', variant: 2, sight: 0, perks: ['Momentum', 'Deadeye'] },
 };
 
@@ -21,8 +21,14 @@ test('a page names those on its pads by their ids, four at most and nobody twice
 
 test('a page says where its commander is, at the pads where it says nothing known, and marks a point of the ground', () => {
   const heard = (more: object) => sayOf(JSON.stringify({ squad: [], ...more }))!;
-  const places = ['vessel', 'city', 'pads', 'moon', undefined].map((place) => heard({ at: place }).at);
-  assert.deepEqual(places, ['vessel', 'city', 'pads', 'pads', 'pads']);
+  const places = ['console', 'vessel', 'city', 'pads', 'moon', undefined].map((place) => heard({ at: place }).at);
+  assert.deepEqual(places, ['console', 'vessel', 'city', 'pads', 'pads', 'pads']);
+  // A page from before the lock chose at the pads, and was locked in once it stood there.
+  const locks = [{ at: 'pads' }, { at: 'vessel' }, { at: 'pads', locked: false }, { at: 'vessel', locked: true }];
+  assert.deepEqual(
+    locks.map((said) => heard(said).locked),
+    [true, false, false, true],
+  );
   assert.deepEqual(heard({ mark: { x: 4, z: -9.5, y: 2 } }).mark, { x: 4, z: -9.5 });
   for (const mark of [null, {}, { x: 'a', z: 1 }, { x: 1e9, z: 1 }]) assert.equal(heard({ mark }).mark, null);
 });

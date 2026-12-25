@@ -19,21 +19,21 @@ import {
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 13, modules: 0, ordnance: {} },
   brought: ['gatling', 'supply', 'artillery', 'boost'],
-  ...{ bank: { credits: 1240, alloy: 8 }, touch: false, pad: false },
+  ...{ bank: { credits: 1240, alloy: 60 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
 };
 const piece = (id: string) => ordnance.find((each) => each.id === id)!;
 const PICKED = { module: 1, level: 1, ordnance: 'supply' };
 
 test('a level is offered in its order, and says what it still needs', () => {
-  assert.deepEqual(moduleOffer(MENU, 1, 1), { price: 6, ready: true, word: 'Hold to upgrade', said: '' });
+  assert.deepEqual(moduleOffer(MENU, 1, 1), { price: 60, ready: true, word: 'Hold to upgrade', said: '' });
   assert.deepEqual(moduleOffer(MENU, 1, 2), {
-    ...{ price: 12, ready: false, word: 'Needs Drives I', said: 'Fit Drives I first.' },
+    ...{ price: 150, ready: false, word: 'Needs Drives I', said: 'Fit Drives I first.' },
   });
   const fitted = { ...MENU, modules: withLevel(0, 1, 1) };
   assert.equal(moduleOffer(fitted, 1, 1).word, 'Fitted');
   assert.deepEqual(moduleOffer(fitted, 1, 2), {
-    ...{ price: 12, ready: false, word: 'Not enough Alloy', said: 'You need 4 more Alloy from missions.' },
+    ...{ price: 150, ready: false, word: 'Not enough Alloy', said: 'You need 90 more Alloy from missions.' },
   });
 });
 
@@ -41,7 +41,7 @@ test('a rank is offered once its own module opens it, and nothing is sold that i
   assert.equal(ordnanceOffer(MENU, piece('supply')).word, 'Needs Drives I');
   const drives = { ...MENU, modules: withLevel(0, 1, 1) };
   assert.deepEqual(ordnanceOffer(drives, piece('supply')), {
-    ...{ price: 2, ready: true, word: 'Hold to upgrade', said: '' },
+    ...{ price: 30, ready: true, word: 'Hold to upgrade', said: '' },
   });
   assert.equal(ordnanceOffer(drives, piece('artillery')).said, 'Fit Bridge I in Modules first.');
   assert.equal(ordnanceOffer({ ...drives, ordnance: { supply: 2 } }, piece('supply')).word, 'Needs Drives II');
@@ -54,19 +54,19 @@ test('a rank is offered once its own module opens it, and nothing is sold that i
     said: '',
   });
   const unissued = { ...piece('supply'), issued: 0 as const };
-  assert.deepEqual(ordnanceOffer(MENU, unissued), { price: 8, ready: true, word: 'Hold to unlock', said: '' });
+  assert.deepEqual(ordnanceOffer(MENU, unissued), { price: 40, ready: true, word: 'Hold to unlock', said: '' });
 });
 
 test('each list marks what is had, what is next and what is shut, by more than its colour', () => {
   const list = moduleList({ ...MENU, modules: withLevel(0, 1, 1) }, PICKED);
   const row = (id: string) => new RegExp(`<button[^>]*id="op-${id}".*?</button>`).exec(list)![0];
   assert.match(row('drives-1'), /data-mark="done" aria-pressed="true".*Fitted/);
-  assert.match(row('drives-2'), /data-mark="open" aria-pressed="false".*12 Alloy/);
-  assert.match(row('drives-3'), /data-mark="locked".*18 Alloy.*Locked/);
+  assert.match(row('drives-2'), /data-mark="open" aria-pressed="false".*150 Alloy/);
+  assert.match(row('drives-3'), /data-mark="locked".*300 Alloy.*Locked/);
   assert.match(list, /1 \/ 3/);
   const pieces = ordnanceList({ ...MENU, ordnance: { artillery: 3 } }, PICKED);
   assert.match(pieces, /id="op-artillery"[^>]*data-mark="done".*?Brought, 3/);
-  assert.match(pieces, /id="op-panther"[^>]*data-mark="open".*?8 Alloy/);
+  assert.match(pieces, /id="op-panther"[^>]*data-mark="open".*?40 Alloy/);
   assert.equal(pieces.match(/class="opRow"/g)?.length, ordnance.length);
 });
 
@@ -75,7 +75,7 @@ test('what a module opens and what a rank gives are said beside the price and th
   assert.match(drives, /Rank 2 of your supply drops\. Buy each rank in Ordnance\./);
   assert.match(
     drives,
-    /6 Alloy.*<button type="button" id="opBuy"[^>]*><i><\/i><kbd><span>Enter<\/span><span>A<\/span><\/kbd><span>Hold to upgrade/,
+    /60 Alloy.*<button type="button" id="opBuy"[^>]*><i><\/i><kbd><span>Enter<\/span><span>A<\/span><\/kbd><span>Hold to upgrade/,
   );
   assert.match(moduleDetail(MENU, { ...PICKED, module: 0 }), /Rank 2 of your [^.]+\. Buy each rank in Ordnance\./);
   assert.match(moduleDetail(MENU, { ...PICKED, level: 2 }), /id="opBuy"[^>]*aria-disabled="true"/);

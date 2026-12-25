@@ -29,8 +29,10 @@ test('the rules take the place each world makes, and land the soldier armed on i
       `${id}: the feet are off the ground`,
     );
     const { core, gates, finds } = run.hold!;
-    const lie = (kind: string) => finds.filter((find) => find.kind === kind).length;
+    const lie = (kind: string) => hold.finds.filter((find) => find.kind === kind).length;
     assert.deepEqual({ alloy: lie('alloy'), shards: lie('shards'), weapon: lie('weapon') }, findsAt(i % 5), id);
+    // The rules leave Shards on one mission in four, and not on this one.
+    assert.equal(finds.length, hold.finds.length - lie('shards'), id);
     const middle = place.world(place.plan.centre);
     assert.ok(Math.hypot(core.x - middle.x, core.z - middle.z) < 0.01, id);
     assert.equal(gates.length, 8, id);

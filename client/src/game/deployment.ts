@@ -34,6 +34,8 @@ export interface Step {
 export interface Place extends Omit<Landing, 'shape'>, Partial<Pick<Landing, 'shape'>> {
   readonly kind: MissionKind;
   readonly level: number;
+  /** Where it is on the galaxy map, where it is one of its places. */
+  readonly at?: string;
 }
 
 /** The two sides of a fight for posts that no war is about, as a page that plays alone has it: the soldier's own
@@ -53,8 +55,9 @@ export function askedMission(search: string): Place | undefined {
     kind = asked.get('operation');
   if (kind !== 'hold' && kind !== 'open' && kind !== 'conquest') return undefined;
   const level = Math.min(difficulties.length - 1, Math.max(0, Number(asked.get('level') ?? normal) | 0));
-  const named = landing(asked.get('at') ?? '');
-  if (named) return { ...named, kind, level };
+  const place = asked.get('at') ?? '',
+    named = landing(place);
+  if (named) return { ...named, kind, level, at: place };
   const given = Number(asked.get('seed') ?? NaN),
     seed = Number.isInteger(given) && given >= 0 && given < 2 ** 31 ? given : Math.floor(Math.random() * 2 ** 31);
   return { province: provinces[seed % provinces.length]!, seed, kind, level };
@@ -99,6 +102,7 @@ export interface Play {
   readonly members: readonly Starfarer[];
   /** Whose each of them is, where more than one commander goes down. */
   readonly company?: Company;
+  readonly sent: NonNullable<FieldRun['sent']>;
   /** Puts the soldiers down at the start, and says what they landed against. */
   land(ground: MissionGround, options: MissionOptions): number;
   tick(input: MissionInput): void;
@@ -107,13 +111,19 @@ export interface Play {
 }
 
 /** The mission at `place` for the soldier of `file`, or for a `squad`, the one the player lands as first. */
-export function alone(rules: Mission, { seed }: Place, file: unknown, squad: readonly Goer[] = []): Play {
+export function alone(
+  rules: Mission,
+  { seed, at, level, province }: Place,
+  file: unknown,
+  squad: readonly Goer[] = [],
+): Play {
   const starter = file && typeof file === 'object' && 'starter' in file && file.starter,
     [own, ...mates] = squad.map(({ gun }) => gun),
     soldiers = squad.map(({ record }) => fieldRecord(record));
   let tries = 0;
   return {
     members: squad.map(({ record }) => record),
+    sent: { at: at ?? province.id, level },
     /** Each time against other odds. */
     land({ land, orders }, options) {
       const odds = (seed + tries++) >>> 0;
@@ -159,12 +169,12 @@ export class Deployment {
 
   private now() {
     const state = this.play.state(),
-      { members, company } = this.play,
+      { members, company, sent } = this.play,
       // The player goes on as another of them in Last Stand, so who they are is the rules' to say.
       pilot = members[state.squad?.me ?? 0],
       run: FieldRun = {
         ...state,
-        ...{ context: 'deployment', members, world: this.world, ...(company && { company }) },
+        ...{ context: 'deployment', members, sent, world: this.world, ...(company && { company }) },
         profile: { ...state.profile, ...(pilot && { pilot }) },
       };
     this.field.follow(run);

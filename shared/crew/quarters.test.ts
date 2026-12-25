@@ -29,14 +29,14 @@ test('a Corporal has one drill and a Veteran two, chosen again at will and for n
   const { ask, rank, crew, ids } = vessel(1);
   const [id] = ids as [string];
   assert.throws(() => ask({ kind: 'train', id, drills: ['Rescue'] }), /promotion/);
-  rank(0, 6, 'Corporal');
+  rank(0, 30, 'Corporal');
   const { credits } = crew();
   const [bunk] = ask({ kind: 'train', id, drills: ['Rescue'] }).bunks;
   assert.deepEqual([bunk!.slots, bunk!.drills], [1, ['Rescue']]);
   assert.equal(starfarerRecord(crew().soldiers[0], 'Mariner')!.drills[0]!.name, 'Rescue', 'the field reads it');
   assert.throws(() => ask({ kind: 'train', id, drills: ['Rescue', 'Movement'] }), /promotion/);
   assert.deepEqual(ask({ kind: 'train', id, drills: ['Movement'] }).bunks[0]!.drills, ['Movement']);
-  rank(0, 20, 'Veteran');
+  rank(0, 100, 'Veteran');
   assert.throws(() => ask({ kind: 'train', id, drills: ['Rescue', 'Rescue'] }), /different/);
   assert.deepEqual(ask({ kind: 'train', id, drills: ['Equipment', 'Rescue'] }).bunks[0]!.drills, [
     'Rescue',
@@ -51,7 +51,7 @@ test('a Veteran looks after one Recruit or Trooper at a time, until told otherwi
   const [vet, junior, other] = ids as [string, string, string];
   assert.deepEqual(quarters(open, 'Mariner')!.bunks[1]!.mentors, []);
   assert.throws(() => ask({ kind: 'mentor', id: junior, mentor: vet }), /Veteran/);
-  rank(0, 20, 'Veteran');
+  rank(0, 100, 'Veteran');
   const paired = ask({ kind: 'mentor', id: junior, mentor: vet }).bunks;
   assert.deepEqual([paired[0]!.mentors, paired[1]!.mentor], [null, vet]);
   assert.deepEqual(

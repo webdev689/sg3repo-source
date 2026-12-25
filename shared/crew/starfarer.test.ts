@@ -138,7 +138,7 @@ test('Debrief history, active effects, fitted limbs and drills keep separate lif
   const result = starfarerRecord(
     {
       ...vale,
-      points: 14,
+      points: 70,
       rank: 'Sergeant',
       drills: ['Movement'],
       injuries: { 'Shoulder wound': 2, 'Bionic fitting, left arm': 1 },

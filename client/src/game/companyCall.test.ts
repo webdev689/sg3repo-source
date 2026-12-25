@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Mustered, Planned, Rally, Start } from '../../../shared/rooms/rally.ts';
-import { callOf, CompanyNews } from './companyCall.ts';
+import { cannotStart, callOf, CompanyNews, waitsFor } from './companyCall.ts';
 
 const planned: Planned = { at: 'kestrel/high-kite', kind: 'open', level: 3, drop: null, day: 1, won: 0, cause: null };
 const mate = (player: number, name: string, more: Partial<Mustered> = {}): Mustered => ({
@@ -10,19 +10,41 @@ const mate = (player: number, name: string, more: Partial<Mustered> = {}): Muste
   ...more,
 });
 const rallyOf = (player: number, more: Partial<Rally> = {}): Rally => ({
-  ...{ player, commanders: [mate(1, 'Harrow'), mate(2, 'Quill')], led: false, seat: null, planned, count: null },
+  ...{ player, commanders: [mate(1, 'Harrow'), mate(2, 'Quill')], locked: true, seat: null, planned, count: null },
   ...{ wait: null, start: null, refused: null, told: null, paid: 0 },
   ...more,
 });
 
 test('one who is elsewhere is called to the mission whoever leads chose, and whoever chose it is not', () => {
   assert.deepEqual(callOf(rallyOf(2)), {
-    ...{ by: 'Harrow', world: 'Kestrel', site: 'High Kite', level: 3, only: null },
+    ...{ by: 'Harrow', at: planned.at, locked: true, world: 'Kestrel', site: 'High Kite', level: 3, only: null },
   });
   assert.equal(callOf(rallyOf(1)), null);
   assert.equal(callOf(rallyOf(2, { planned: null })), null);
   assert.equal(callOf(rallyOf(2, { refused: 'quiet' })), null, 'nobody is called to a mission that cannot begin');
   assert.equal(callOf(null), null);
+});
+
+test('one whose leader is still planning is told where, and called once it is locked in', () => {
+  const news = new CompanyNews(),
+    planning = rallyOf(2, { locked: false });
+  const words = 'Harrow is planning a mission at High Kite, Kestrel.';
+  assert.equal(news.hears(planning, 'vessel'), `${words} Mark a landing at the galaxy map.`);
+  assert.equal(news.hears(rallyOf(2, { locked: false, planned: { ...planned, level: 1 } }), 'vessel'), null);
+  assert.match(news.hears(rallyOf(2), 'vessel')!, /^Harrow chose High Kite, Kestrel, on Brutal\./);
+  assert.equal(new CompanyNews().hears(planning, 'city'), words, 'nobody marks one from the city');
+});
+
+test('one who is ready reads whom they wait for, and why a mission cannot begin', () => {
+  const waits = (commanders: Mustered[], more: Partial<Rally> = {}) => waitsFor(rallyOf(2, { commanders, ...more })),
+    here = { at: 'pads', ready: true } as const,
+    own = mate(2, 'Quill', here);
+  assert.equal(waits([mate(1, 'Harrow'), own]), 'Waiting for Harrow');
+  assert.equal(waits([mate(1, 'Harrow', here), own, mate(3, 'Osei', { at: 'pads' })]), 'Waiting for Osei');
+  assert.equal(waits([mate(1, 'Harrow', here), own, mate(3, 'Osei')], { wait: 12 }), 'Waiting 12 s for Osei');
+  assert.equal(waits([mate(1, 'Harrow', here), own]), 'Stand by');
+  assert.equal(cannotStart('quiet', false), 'No fighting there now.');
+  assert.match(cannotStart('quiet', true), /Plan another at the galaxy map\.$/);
 });
 
 test('each thing the Company does is told once, by where the player is', () => {

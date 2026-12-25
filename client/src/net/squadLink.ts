@@ -1,19 +1,11 @@
-// The room at the transmat pads and of the mission flown from them: the player's Company's, or their own where they are
-// in none. At the pads the page says who stands on the player's and whether they are ready, and hears the same of the
-// rest, as it does wherever else a player in a Company is. On a mission it plays the run of it the room gave everyone
-// (`rules/company.ts`), telling the room each turn of its commander's and told what everyone did. A link lost on the
-// way is joined again, and the run goes on from where the room has it.
+// The room a mission is planned, mustered for and flown in: the player's Company's, or their own where they are in
+// none. At the galaxy console and at the pads the page says who the player takes and whether they are ready, and hears
+// the same of the rest, as it does wherever else a player in a Company is. On a mission it plays the run of it the
+// room gave everyone (`rules/company.ts`), telling the room each turn of its commander's and told what everyone did. A
+// link lost on the way is joined again, and the run goes on from where the room has it.
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
-import {
-  type Flight,
-  type FlownGround,
-  markOf,
-  type Rally,
-  type Say,
-  type Start,
-  type Where,
-} from '../../../shared/rooms/rally.ts';
+import { type FlownGround, markOf, type Rally, type Say, type Start, type Where } from '../../../shared/rooms/rally.ts';
 import type { Line } from '../platform/words.ts';
 import type { SharedMission } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
@@ -28,7 +20,7 @@ const SAY_MS = 1000;
 /** How many times a run that came out otherwise than the room's is begun again before the player is let go: a page that
  *  always makes something else of what everyone did would only start over for ever. */
 const AGAIN_MOST = 2;
-const SILENT: Say = { at: 'vessel', ready: false, squad: [], flight: null, mark: null, down: null };
+const SILENT: Say = { at: 'vessel', locked: false, ready: false, squad: [], flight: null, mark: null, down: null };
 
 /** How it stands with the room: heard, lost for now and being joined again, or done with the player's mission. */
 export type LinkState = 'joined' | 'rejoining' | 'over';
@@ -66,22 +58,23 @@ export class SquadLink {
     [this.dial, this.clock, this.options] = [dial, clock, options];
   }
 
-  /** The player is at the pads: joins the room there, and says who stands on theirs, each time it is asked. */
-  musters(say: Omit<Say, 'at' | 'down'>): void {
+  /** The player plans a mission at the console or stands ready at the pads: joins the room, and says what they have to,
+   *  each time it is asked. */
+  musters(where: 'console' | 'pads', say: Omit<Say, 'at' | 'down'>): void {
     // The room reads a crew as its commander joins, and theirs may have changed since they did from elsewhere.
     if (this.away) this.leave();
     if (!this.connection) this.join();
     [this.flown, this.ended] = [null, false];
-    this.say = { ...say, at: 'pads', down: null };
+    this.say = { ...say, at: where, down: null };
     this.speak();
   }
 
-  /** The player is elsewhere aboard or in the city, each frame: hears how the rest stand at the pads, and says which
-   *  mission they would choose. One the room has let go for good hears nothing more until they leave it. */
-  watches(where: Exclude<Where, 'pads'>, flight: Flight | null): void {
+  /** The player is elsewhere aboard or in the city, each frame: hears how the rest stand, and says what they set for
+   *  the mission. One the room has let go for good hears nothing more until they leave it. */
+  watches(where: Exclude<Where, 'console' | 'pads'>, set: Pick<Say, 'flight' | 'locked' | 'squad' | 'mark'>): void {
     if (this.ended) return;
     if (!this.connection) this.join();
-    [this.away, this.say] = [true, { ...SILENT, at: where, flight }];
+    [this.away, this.say] = [true, { ...SILENT, at: where, ...set }];
   }
 
   /** The player goes down to the mission the room began, or back to it, in the seat it keeps them. */

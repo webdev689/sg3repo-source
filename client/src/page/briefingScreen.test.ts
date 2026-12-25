@@ -1,10 +1,11 @@
-// The briefing's screen on a stand-in page: its keys, its controller, the landing moved by hand and the count.
+// The briefing's screen on a stand-in page: its keys, its controller, the landing moved by hand and the lock-in.
+// What the page does for a player who stands ready on a pad, with no screen, is here as well.
 import assert from 'node:assert/strict';
-import { afterEach, beforeEach, mock, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 import type { BriefDrop, BriefingChoice, BriefingMenu, BriefMap } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { CrewBook } from './crewBook.ts';
-import { briefingScreen, COUNT } from './briefingScreen.ts';
+import { briefingScreen } from './briefingScreen.ts';
 
 /** An element of the stand-in page: each selector finds one of its own, a control in view. */
 class Piece extends EventTarget {
@@ -70,10 +71,9 @@ const names = [
 const kept = names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
 beforeEach(() => {
   [page, frames] = [new Page(), []];
-  mock.timers.enable({ apis: ['setInterval'] });
   const made: Record<string, unknown> = {
     ...{ document: page, Element: Piece, HTMLElement: Piece, HTMLButtonElement: Button },
-    window: Object.assign(new EventTarget(), { devicePixelRatio: 1, setInterval }),
+    window: Object.assign(new EventTarget(), { devicePixelRatio: 1 }),
     ResizeObserver: class {
       observe = () => undefined;
       disconnect = () => undefined;
@@ -84,7 +84,6 @@ beforeEach(() => {
   for (const name of names) Object.defineProperty(globalThis, name, { configurable: true, value: made[name] });
 });
 afterEach(() => {
-  mock.timers.reset();
   for (const [name, was] of kept)
     if (was) Object.defineProperty(globalThis, name, was);
     else Reflect.deleteProperty(globalThis, name);
@@ -95,6 +94,7 @@ const menu: BriefingMenu = {
   soldier: { name: 'Bram Li', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
   ...{ commander: 'Mariner', commanderLevel: 30, localCrew: true, shared: false },
+  ...{ leads: true, locked: false, squad: [] },
 };
 const drop: BriefDrop = { x: 0, z: 0, asked: { x: 0, z: 0 }, moved: 0 };
 function mapOf(more: Partial<BriefMap> = {}) {
@@ -117,14 +117,15 @@ function mapOf(more: Partial<BriefMap> = {}) {
   return { map, closed: () => closed };
 }
 
-function open(shown = mapOf(), crewed = crew) {
+function open(shown = mapOf(), crewed = crew, more: Partial<BriefingMenu> = {}) {
   const asked: BriefingChoice[] = [],
+    cues: string[] = [],
     screen = briefingScreen(
       (choice) => void (choice.kind === 'briefing' && asked.push(choice.asked)),
-      () => undefined,
+      (cue) => void cues.push(cue),
       () => crewed,
     );
-  screen.show({ open: menu });
+  screen.show({ open: { ...menu, ...more } });
   const map = () => screen.show({ map: shown.map, drop });
   const key = (name: string, code = name, more = {}) =>
     page.dispatchEvent(
@@ -137,27 +138,51 @@ function open(shown = mapOf(), crewed = crew) {
     for (const then of due) then(now);
   };
   const said = () => root().querySelector('#brSaid').textContent;
-  return { screen, asked, map, key, up, frame, said };
+  // Who goes is said as it opens, and is in the way of most of what is looked at here.
+  const opened = asked.splice(0);
+  return { screen, asked, cues, opened, map, key, up, frame, said };
 }
 const actions = (asked: readonly BriefingChoice[]) => asked.map(({ action }) => action);
 
-test('Enter goes on to the squad, readies it and goes down after the count, and not before there is a map', () => {
-  const { asked, map, key, said } = open();
+test('Enter goes on to the squad and locks the mission in, and not before there is a map', () => {
+  const { asked, opened, map, key, said } = open();
+  assert.deepEqual(opened, [{ action: 'stand', squad: [] }]);
   key('Enter');
   assert.equal(said(), '');
   map();
   page.activeElement = page.body;
   key('Enter');
-  assert.equal(said(), alone);
+  assert.deepEqual([said(), asked], [alone, []]);
   page.activeElement = page.body;
   key('Enter');
-  assert.equal(said(), `Transmat in ${COUNT}`);
-  mock.timers.tick(COUNT * 1000 - 1);
-  assert.deepEqual([said(), asked], ['Transmat in 1', []]);
-  mock.timers.tick(1);
-  assert.deepEqual(actions(asked), ['go']);
-  mock.timers.tick(5000);
-  assert.equal(asked.length, 1, 'the squad goes down once');
+  assert.deepEqual(asked, [{ action: 'lock', squad: [] }]);
+});
+
+test('one that is locked in says so, and that a change to it closes the pads', () => {
+  const { map, said, asked } = open(mapOf(), crew, { locked: true });
+  map();
+  assert.equal(said(), 'Locked in. A change closes the pads.');
+  const level = new Button();
+  level.dataset['do'] = 'level:3';
+  root().dispatchEvent(Object.defineProperty(new Event('click'), 'target', { value: level }));
+  assert.deepEqual(asked, [{ action: 'mission', mission: 'open', level: 3 }]);
+  assert.equal(said(), '');
+});
+
+test('at a pad, with no screen, the page says who can go now and sounds the seconds until they do', () => {
+  const { screen, asked, cues } = open();
+  screen.show(null);
+  cues.length = 0;
+  screen.show({ gather: ['a'], fit: undefined });
+  const [gone] = asked;
+  assert.ok(gone?.action === 'go');
+  assert.deepEqual(
+    [gone.squad, gone.supplies],
+    [[], { pouch: false, patch: 0 }],
+    'a commander with no crew goes alone',
+  );
+  for (const count of [3, 2, 1, 0, 0]) screen.show({ count });
+  assert.deepEqual(cues, ['menu.open', 'menu.move', 'menu.move', 'menu.close']);
 });
 
 test('Enter on a choice already made goes on, and on any other it is that button’s own', () => {
@@ -173,22 +198,12 @@ test('Enter on a choice already made goes on, and on any other it is that button
   assert.equal(said(), alone);
 });
 
-test('Escape stops the count, then goes back, then leaves, and a hidden page stops the count too', () => {
+test('Escape goes back to the mission, then leaves for the galaxy map', () => {
   const { asked, map, key, said } = open();
   map();
-  const enter = () => {
-    page.activeElement = page.body;
-    key('Enter');
-  };
-  enter();
-  enter();
-  key('Escape');
+  page.activeElement = page.body;
+  key('Enter');
   assert.equal(said(), alone);
-  enter();
-  page.hidden = true;
-  page.dispatchEvent(new Event('visibilitychange'));
-  mock.timers.tick(10_000);
-  assert.deepEqual(asked, []);
   key('Escape');
   assert.equal(said(), 'Pick a point on the map to land there.');
   key('Escape', 'Escape', { repeat: true });
@@ -279,7 +294,7 @@ test('a site with no mission says so, and the way on stays shut', () => {
   assert.deepEqual(asked, []);
 });
 
-test('nobody goes down until the accounts have said the crew, and the soldier of the file does where they cannot', async () => {
+test('nothing is locked in until the accounts have said the crew, and the soldier of the file goes where they cannot', async () => {
   let refuse: (why: Error) => void = () => undefined;
   const silent: CrewBook = {
     ...crew,

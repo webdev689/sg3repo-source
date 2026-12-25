@@ -1,8 +1,9 @@
-// The room where a Company musters at its transmat pads and goes down to one mission. Whoever leads chooses it, the
-// rest hear of it wherever they are and are waited for a while, everyone at the pads is ready, and the room makes its
-// ground and runs it (`companyDoor.ts`): it takes a turn of each commander there a tick, tells every page what it took,
-// and brings one who dropped out back to where the mission is. Once it is over it pays everyone who went
-// (`missionPay.ts`) and has the war count it. A player in no Company has the same pads to themselves.
+// The room where a Company musters at its transmat pads and goes down to one mission. Whoever leads chooses it and
+// locks it in, the rest hear of it wherever they are and are waited for a while, everyone at the pads is ready, and
+// the room makes its ground and runs it (`companyDoor.ts`): it takes a turn of each commander there a tick, tells
+// every page what it took, and brings one who dropped out back to where the mission is. Once it is over it pays
+// everyone who went (`missionPay.ts`) and has the war count it. A player in no Company has the same pads to
+// themselves.
 
 import { FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
@@ -163,7 +164,7 @@ const COUNTED_AGAIN = [1, 2, 4, 8, 15, 30];
 
 const EMPTY: Uint8Array = new Uint8Array();
 /** One who has just joined and has yet to say where they are is not at the pads. */
-const NOTHING: Say = { at: 'vessel', ready: false, squad: [], flight: null, mark: null, down: null };
+const NOTHING: Say = { at: 'vessel', locked: false, ready: false, squad: [], flight: null, mark: null, down: null };
 /** The crew of a commander the accounts would not say anything of, none of whom can go. */
 const NOBODY: Muster = { crew: [], squad: [], supplies: suppliesOf() };
 
@@ -192,6 +193,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   /** The war `planned` was last held against. */
   let against: War | null = null;
   let planned: Planned | null = null,
+    /** Whoever leads has locked it in. */
+    locked = false,
     /** Whoever leads, while they are at the pads: nobody goes down without them. */
     led: Commander | undefined;
   /** Ticks left before they go down. */
@@ -220,13 +223,15 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     const seat = seatOf(commander);
     const all = atPads(),
       away = [...there.values()].filter((each) => !all.includes(each));
-    const commanders = [...all, ...away].map(({ player, account, username, name, pledge, say, goers }): Mustered => ({
+    const chief = (each: Commander) => Number(each.account === leader());
+    const everyone = [...all, ...away].sort((one, other) => chief(other) - chief(one));
+    const commanders = everyone.map(({ player, account, username, name, pledge, say, goers }): Mustered => ({
       ...{ player, account: username, name, pledge, leads: account === leader() },
       ...{ at: say.at, ready: say.ready, down: !!say.down, mark: say.mark },
       squad: goers.map(({ soldier }) => soldier),
     }));
     return {
-      ...{ player: commander.player, seat: seat < 0 ? null : seat, commanders, led: !!led, planned, refused, told },
+      ...{ player: commander.player, seat: seat < 0 ? null : seat, commanders, planned, locked, refused, told },
       ...{ count: count === null ? null : Math.ceil(count / TICK_HZ), start: flown?.start ?? null },
       wait: late && late < LATE * TICK_HZ ? Math.ceil(LATE - late / TICK_HZ) : null,
       paid: paid.get(commander.account) ?? 0,
@@ -240,12 +245,20 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     against = fought;
     if (led !== leads()) news();
     led = leads();
-    // Off the pads they say whether a landing site is set. At them, one who names none has yet to hear that they lead,
-    // and goes on from the mission there is.
-    if (planned && first && !first.say.flight && first.say !== NOTHING && first.say.at !== 'pads') {
-      planned = null;
+    // On the deck they say whether they have a mission. At the pads or the console, one who names none has yet to hear
+    // that they lead, and goes on from the mission there is.
+    const said = first && first.say !== NOTHING ? first.say : undefined,
+      none = said && !said.flight;
+    if (planned && none && said.at !== 'pads' && said.at !== 'console') {
+      [planned, locked] = [null, false];
       calm();
       return news();
+    }
+    const lock = said && !(none && said.at === 'pads') ? said.locked : locked;
+    if (lock !== locked) {
+      locked = lock;
+      if (!locked) calm();
+      news();
     }
     const asked: Flight | null = first?.say.flight ?? planned,
       // Whoever leads chooses for their own side, at the pads or before they come to them.
@@ -411,7 +424,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     flown = null;
     for (const each of there.values()) [each.next, each.owedGround, each.grounds] = [0, false, 0];
     // The next one is chosen anew, unless whoever leads came back before the rest and has chosen it already.
-    planned = null;
+    [planned, locked] = [null, false];
     plan();
     news();
   }
@@ -419,7 +432,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   function muster() {
     const all = atPads();
     // One that the rules refused is not tried again until another is chosen.
-    const set = !!led && !!planned && !refused && !flown;
+    const set = !!led && !!planned && locked && !refused && !flown;
     if (!set || !all.every(({ account, say, goers }) => say.ready && goers.length > 0 && !settling.has(account))) {
       if (late) news();
       late = 0;

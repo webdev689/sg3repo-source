@@ -1,5 +1,6 @@
 // A single map and task list projected from the field watch.
 import { RAUM_LOCATION } from '../../platform/skyCatalog.ts';
+import { missionNames } from '../../platform/warWords.ts';
 import { projection, rescueOpener, unitOrigin, type Wrist } from '../wrist.ts';
 import { weaponState } from './weapon.ts';
 import { sector } from './guidance.ts';
@@ -85,9 +86,7 @@ function panel(w: Wrist) {
   for (const x of [51, 680]) rect(x, 20, 37, 1.5, glow);
   rect(355, 346, 58, 1, glow);
   const zone = field
-    ? field.chart
-      ? 'OPEN COUNTRY'
-      : 'WALLED PLACE'
+    ? missionNames[run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'].toUpperCase()
     : outside()
       ? RAUM_LOCATION + ' / OUTSKIRTS'
       : 'DEEP REACH / ' + sector(run.p.z, !!profile.drill);

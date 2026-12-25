@@ -14,6 +14,12 @@ decision, or the owner's own edit to the game's words. A new row is the owner's 
 | The up to four who deploy together | Squad | fireteam | [[Every Line in the Game Keeps the Laws on Text]] |
 | Muting a member on Discord for a while | Timeout | time-out | [[Every Line in the Game Keeps the Laws on Text]] |
 | The device on the wrist, with the map, the tasks and the orbitals | Codex | wrist map, wrist console | [[The Wrist Map Is Called the Codex]] |
+| A round place in space with regions to fight over | Planet | worlds, world index | [[The Galaxy's Text Says What Is There, With One Name for Each Thing]] |
+| One of the parts of a planet that a faction can hold | Region | | [[The Galaxy's Text Says What Is There, With One Name for Each Thing]] |
+| The map on the bridge that shows the war | Galaxy map | galaxy table | [[The Galaxy's Text Says What Is There, With One Name for Each Thing]] |
+| Where a mission's transmat takes the squad home, and going there | Extraction, extract | | [[The Galaxy's Text Says What Is There, With One Name for Each Thing]] |
+| The three missions | Operation, Defense, Conquest | walled place | [[The Galaxy's Text Says What Is There, With One Name for Each Thing]] |
+| What a side in Conquest sends in for its fallen | Reinforcements | | [[The Galaxy's Text Says What Is There, With One Name for Each Thing]] |
 | American spelling | Color, gray, armor, center, canceled | colour, colours, grey, armour, centre, cancelled | [[Every Line in the Game Keeps the Laws on Text]] |
 
 ## Why

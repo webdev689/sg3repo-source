@@ -285,6 +285,9 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
     base = size - 6 * k;
   const foot = base - 5 * k,
     end = 2 * k + long;
+  // On night, for a place whose own walls reach this corner.
+  pen.fillStyle = night;
+  pen.fillRect(0, base - 19 * k, end + 2 * k, 23 * k);
   line(pen, [[2 * k, foot], [2 * k, base], [end, base], [end, foot]], paper, 1.4 * dense); // prettier-ignore
   pen.fillStyle = paper;
   pen.textAlign = 'left';

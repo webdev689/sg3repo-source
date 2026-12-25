@@ -12,7 +12,7 @@ function counter() {
     maker = 'Crimson';
   const { primary: key, legacy } = crewKeys(owner);
   // A new crew has no Credits: this one has earned some to spend.
-  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits: 400 })]]);
+  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits: 1200 })]]);
   const open = () => ({
     getItem: (name: string) => records.get(name) ?? null,
     setItem: (name: string, value: string) => {
@@ -72,7 +72,7 @@ test('only the linked serial supplies upgrades, level XP and permanent perk orde
   crew.guns.unshift({ ...gun, id: 'gz', level: 18 });
   Object.assign(gun, {
     level: 6,
-    xp: 65,
+    xp: 650,
     rarity: 2,
     perks: ['Executioner', 'Last Reserve'],
     upgrades: { mag: 2, reload: 1, capacity: 1, rpm: 1, range: 1, damage: 4 },
@@ -83,12 +83,12 @@ test('only the linked serial supplies upgrades, level XP and permanent perk orde
   const copy = offer.weapon!;
   assert.equal(offer.owned, 2);
   assert.equal(copy.id, gun.id);
-  assert.deepEqual([copy.level, copy.xp, copy.perLevel, copy.cap, copy.rarity], [6, 65, 100, 20, 'Rare']);
+  assert.deepEqual([copy.level, copy.xp, copy.perLevel, copy.cap, copy.rarity], [6, 650, 1000, 20, 'Rare']);
   assert.deepEqual(
     copy.perks.map(({ name, level, active, remaining }) => [name, level, active, remaining]),
     [
       ['Executioner', 5, true, 0],
-      ['Last Reserve', 10, false, 335],
+      ['Last Reserve', 10, false, 3350],
     ],
   );
   assert.match(copy.perks[1]!.text, /below 20%/);
@@ -103,7 +103,7 @@ test('only the linked serial supplies upgrades, level XP and permanent perk orde
     capacity: 630,
   });
   assert.deepEqual(read(), crew);
-  gun.xp = 66;
+  gun.xp = 660;
   save(crew);
   assert.notEqual(view().revision, current.revision);
   assert.throws(() => view({ revision: current.revision, key: marketKey(current.items[1]!.item) }), /changed/);
@@ -138,7 +138,7 @@ test('invalid roll, XP or allocation never borrows preview values or exposes raw
   const crew = read();
   for (const change of [
     { level: 21 },
-    { xp: 100 },
+    { xp: 1000 },
     { rarity: 2, perks: ['Field Medic'] },
     { rarity: 1, perks: ['Red Planet'] },
     { rarity: 2, perks: ['Red Planet', 'Withdrawal'] },

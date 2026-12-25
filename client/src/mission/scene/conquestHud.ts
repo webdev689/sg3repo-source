@@ -1,5 +1,5 @@
 // What the player is told of a fight for command posts: who has which, what each army has left, how the post they stand
-// at goes, and the way out once the field is won. The words are stand-ins.
+// at goes, and the way out once the field is won.
 import { inkOf, letters, postMark, sideInk } from '../../platform/postMark.ts';
 import type { ConquestState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
@@ -108,7 +108,7 @@ function army(side: 'ours' | 'theirs', { strength, full }: ConquestState['armies
 export function conquestStrips(run: Sent) {
   if (!fighting(run) || run.conquest.outcome) return;
   const { posts, armies, exit } = run.conquest;
-  if (exit.phase !== 'locked') return wayStrip(exit, 'FIELD WON');
+  if (exit.phase !== 'locked') return wayStrip(exit, 'CONQUEST WON');
   ctx.save();
   ctx.translate(384 + (edge.l + edge.r) * 0.5, edge.t + 36);
   rect(-half, 0, half * 2, 21, '#081320d9');
@@ -154,17 +154,11 @@ export function conquestOrders(run: Sent, use: string, tracked = -1): Orders {
       .slice(0, 2)
       .map(({ post, letter }) => {
         const says =
-          post.holder === 'theirs'
-            ? 'Enemy post'
-            : !post.holder
-              ? 'Nobody has it'
-              : post.hold < 1
-                ? 'Defend it'
-                : 'Yours';
+          post.holder === 'theirs' ? 'Enemy post' : !post.holder ? 'Open post' : post.hold < 1 ? 'Defend it' : 'Yours';
         return stop(run, post, `Post ${letter}`, says, { mark: letter });
       }),
     'Hold more posts than they do.',
-    foundLine(run.conquest) || 'Every soldier lost costs their side one.',
+    foundLine(run.conquest) || 'Each soldier lost costs that side 1 reinforcement.',
   ];
 }
 

@@ -8,7 +8,7 @@ import { clashColor, clashMark, emblem } from './conquestFronts.ts';
 import { heading, kit, metal } from './conquestSurface.ts';
 import type { ChartState, Paint } from './conquestTypes.ts';
 import { type Fight, fightAt, standing } from './conquestWar.ts';
-import { frontTitle, holderColor, holderName, sideOf, timeLeft } from './frontWords.ts';
+import { frontTitle, holderColor, holderName, onlySides, sideOf, timeLeft } from './frontWords.ts';
 
 const { max, round } = Math;
 /** The panel's own measures. */
@@ -146,7 +146,7 @@ function card(paint: Paint, fight: Fight, room: Room, state: ChartState, { x, y 
       ? 'Any faction can fight here'
       : side
         ? `You ${side === 'attack' ? 'attack' : 'defend'}`
-        : 'Not your fight';
+        : onlySides(front);
   paint.text(
     words,
     x + column / 2,

@@ -47,7 +47,7 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 - They are the crew's (`supplies.ts`), so all of a commander's Starfarers have them, and in a Company each soldier has
   what their own commander bought. A squadmate nobody plays heals others by it too.
 - The page and the room both take them from the crew's record as the mission begins, into the file it is made from
-  (`haul.rs`). The briefing's first pad and the crew console show them.
+  (`haul.rs`). The planning screen's first pad and the crew console show them.
 - **What was bought by the piece before is paid back once**, 15 Credits each, as the crew is next read
   (`commanderCrew.ts`), and so is each Medpatch brought home from the intro.
 
@@ -56,16 +56,33 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 | Bought | Costs | On sale in all |
 |---|---|---|
 | A recruit, with their weapon and gear | 100 Credits | 7 berths beside the survivor's |
-| A weapon | 100 Credits | 9 of the foundry's 10, 4 a day: the survivor's own is the tenth. One left behind on a mission can be bought again |
-| The Frag pouch | 100 Credits | 1 |
-| The Uncommon Medpatch, the Rare | 100 and 200 Credits | 1 of each |
+| A weapon | 300 Credits | 9 of the foundry's 10, 4 a day: the survivor's own is the tenth. One left behind on a mission can be bought again |
+| The Frag pouch | 300 Credits | 1 |
+| The Uncommon Medpatch, the Rare | 300 and 600 Credits | 1 of each |
 | An outfit | 75 Shards | 2 |
 | A banner glyph | 50 Shards | 15 |
 
-Every berth filled, every weapon and all the supplies cost 2,000 Credits, and all the looks 900 Shards. Mastering a
-weapon model costs 550 more over its ten levels, or 5,500 for all ten models
-([[Commander Mastery and Levels Grow With Each Mission]]). Every module, piece of ordnance and rank costs 416 Alloy
+Every berth filled, every weapon and all the supplies cost 4,600 Credits, and all the looks 900 Shards. Mastering a
+weapon model costs 5,500 more over its ten levels, or 55,000 for all ten models
+([[Commander Mastery and Levels Grow With Each Mission]]). Every module, piece of ordnance and rank costs 4,770 Alloy
 ([[The Vessel's Stations]]).
+
+### How long it takes
+
+Set to Helldivers 2's pace ([[Everything a Commander Earns Is a Long Grind]]). Wins, for a player who takes every find:
+
+| To have | Asks | On Normal | On Grim |
+|---|---|---|---|
+| The whole vessel | 4,770 Alloy | 477 | 199 |
+| Every berth, weapon and supply | 4,600 Credits, about 435 of them the intro's | 42 | 14 |
+| One weapon at level 20 | 19,000 experience, 1,000 a level | 190 | 60 |
+| One weapon model mastered | 55,000 experience and 5,500 Credits | 550 | 172 |
+| A Veteran | 100 service points, 2 a mission: ranks come at 10, 30, 60 and 100 | 50 | 50 |
+| Commander level 100 | 451,440 experience: 150 for level 2, then 90 more each | 4,511 | 1,410 |
+| All of the Tailor's looks | 900 Shards | 360 | 360 |
+
+A crew from before is counted up once as it is read (`crewPace.ts`), so its ranks, weapon levels and mastery stay as far
+along as they were.
 
 ### What a mission pays
 
@@ -73,11 +90,13 @@ weapon model costs 550 more over its ten levels, or 5,500 for all ten models
 |---|---|---|---|---|---|
 | Credits, to each player | 80 | 100 | 140 | 200 | 320 |
 | Alloy on the ground, in finds of 2 | 8 | 10 | 16 | 22 | 24 |
-| Shards on the ground, in finds of 10 | 20 | 20 | 20 | 20 | 20 |
+| Shards on the ground of one mission in four, in one find | 10 | 10 | 10 | 10 | 10 |
 | Weapon cases on the ground, each with a weapon for every player | 1 | 1 | 1 | 1 | 1 |
 
 - With the work done and nobody out, a quarter of the Credits and no Alloy. With the work not done, neither.
-- Shards are everyone's as soon as anyone takes them, whatever comes after.
+- Shards are everyone's as soon as anyone takes them, whatever comes after. The ground has two places for them, and the
+  rules leave them at one or neither by the mission's own chance (`Finds::hide`), as the same place is the same ground
+  each time.
 - **One kill in 100 leaves 5 Credits**, or 10 from a Major or stronger, for each commander to walk over
   ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]). The wrist counts them and the end card adds
   them to the pay. They are kept as the Alloy is, only once the mission is won.
@@ -88,8 +107,8 @@ weapon model costs 550 more over its ten levels, or 5,500 for all ten models
   (`sortiePlan.ts`). The case lies by the strongest camp that no job sends the squad to. In a walled place Alloy lies
   along the streets, and the Shards and the case in the alleys (`holdGround.ts`). In a [[Conquest]] Alloy lies by the
   posts, the Shards far from them and the case by the enemy's last post, all of it off the vehicles' lane
-  (`conquestPlan.ts`). 156 missions on 28 of the map's places each had all of theirs, and in open country every one on
-  ground a soldier can walk to.
+  (`conquestPlan.ts`). 156 missions on 28 of the map's places each had room for all of theirs, and in open country
+  every one on ground a soldier can walk to.
 - A find is marked with a light, taken by holding E, and counted on the wrist (`finds.ts`). The end card says what the
   mission paid.
 
@@ -103,7 +122,7 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
 
 - 90 to 120 of the Credits are the Bulwark's. The middle commander finds 3 Medpatches, and nobody more than 9.
 - The scripted player, who fights through without searching, left with 273.
-- So the intro buys three or four recruits, or some of them and a weapon, and leaves the rest of the shelves for
+- So the intro buys three or four recruits, or a weapon and a recruit, and leaves the rest of the shelves for
   missions to pay for.
 
 ## Limits

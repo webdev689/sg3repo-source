@@ -5,6 +5,7 @@ its pixels. `client/src/mission/arms/repairTool.ts` says which cell is which.
 """
 
 from base64 import b64decode
+import lzma
 from pathlib import Path
 import struct
 import zlib
@@ -15,13 +16,13 @@ PACKS = ()
 SHEETS = Path(__file__).resolve().with_name("drill_sheets.txt")
 
 
-def sheets():
+def sheets(source=SHEETS):
     """Each sheet's width, height, colours (red, green, blue and alpha) and pixels, by its name."""
     found = {}
-    for block in SHEETS.read_text(encoding="utf-8").split("\n\n"):
+    for block in source.read_text(encoding="utf-8").split("\n\n"):
         head, colours, *packed = block.split("\n")
         name, wide, high = head.split()
-        found[name] = int(wide), int(high), [bytes.fromhex(c) for c in colours.split()], zlib.decompress(
+        found[name] = int(wide), int(high), [bytes.fromhex(c) for c in colours.split()], lzma.decompress(
             b64decode("".join(packed)))
     return found
 

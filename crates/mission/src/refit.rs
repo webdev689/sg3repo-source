@@ -10,9 +10,9 @@ use crate::support::STRIKE;
 /// The modules, in the order of their digits in a file: the bays, the drives and the bridge.
 pub const MODULES: usize = 3;
 /// The Alloy each level of a module costs, bought in order.
-pub const LEVEL_ALLOY: [u32; 3] = [6, 12, 18];
+pub const LEVEL_ALLOY: [u32; 3] = [60, 150, 300];
 /// The Alloy a piece of ordnance costs to unlock, then each rank above its first.
-pub const RANK_ALLOY: [u32; 4] = [8, 2, 4, 6];
+pub const RANK_ALLOY: [u32; 4] = [40, 30, 50, 80];
 
 /// A piece of ordnance the vessel can send down.
 #[derive(Debug)]
@@ -216,9 +216,9 @@ mod tests {
     #[test]
     fn ordnance_to_be_unlocked_needs_no_module_and_each_rank_after_needs_the_next_level() {
         let locked = Ordnance { id: "panther", module: 0, issued: 0, top: 4 };
-        assert_eq!([0, 1, 2, 3].map(|rank| locked.price(rank, 0)), [Some(8), None, None, None]);
-        assert_eq!([0, 1, 2, 3].map(|rank| locked.price(rank, 2)), [Some(8), Some(2), Some(4), None]);
-        assert_eq!([3, 4].map(|rank| locked.price(rank, 3)), [Some(6), None]);
+        assert_eq!([0, 1, 2, 3].map(|rank| locked.price(rank, 0)), [Some(40), None, None, None]);
+        assert_eq!([0, 1, 2, 3].map(|rank| locked.price(rank, 2)), [Some(40), Some(30), Some(50), None]);
+        assert_eq!([3, 4].map(|rank| locked.price(rank, 3)), [Some(80), None]);
     }
 
     #[test]

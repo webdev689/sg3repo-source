@@ -68,7 +68,7 @@ const lead: Starfarer = {
   faction: 'Jovian',
   seed: 72,
   rank: 'Sergeant',
-  points: 14,
+  points: 70,
   personality: 'Loyalist',
   traits: [
     { id: 'H2', name: 'Patient', text: 'Aimed spread narrows by 25%.' },
@@ -652,9 +652,9 @@ test('The Starfarer panel and ID agree on service progress, history and active f
   assert.equal(bars.length, 2);
   assert.equal(bars[0], bars[1]);
   assert.equal(bars[0]!.match(/class="filled"/g)?.length, 2);
-  assert.match(bars[0]!, /aria-valuemax="8" aria-valuenow="2"/);
-  assert.equal(html.match(/14 SP<\/b>/g)?.length, 2);
-  assert.match(html, /6 SP to Veteran/);
+  assert.match(bars[0]!, /aria-valuemax="40" aria-valuenow="10"/);
+  assert.equal(html.match(/70 SP<\/b>/g)?.length, 2);
+  assert.match(html, /30 SP to Veteran/);
   assert.match(html, /83 \/ 100 HP/);
   assert.match(html, /Shoulder wound ×2/);
   assert.match(html, /Bionics.*Left arm/);
@@ -668,11 +668,11 @@ test('Veteran caps both bars, loans have no persistent promotion and legacy inju
   const html = pausedCard(run, freshPrefs(false), false, {
     ...lead,
     rank: 'Veteran',
-    points: 25,
+    points: 125,
     injuries: [{ name: '<wound>', count: 1 }],
   });
   assert.equal(html.match(/Highest rank<\/span>/g)?.length, 2);
-  assert.match(html, /25 SP/);
+  assert.match(html, /125 SP/);
   assert.doesNotMatch(html, /<wound>|undefined SP|NaN/);
   assert.match(html, /&lt;wound&gt;/);
   const loan = pausedCard(run, freshPrefs(false), false, { ...lead, loan: true });

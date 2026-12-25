@@ -4,7 +4,7 @@ import { painter } from './painter.ts';
 import { drawRank, rankForService, rankNames } from './soldierRank.ts';
 
 test('soldier ranks change at the service thresholds and accept the whole saved range', () => {
-  const points = [0, 1, 2, 5, 6, 11, 12, 19, 20, 0xffffffff];
+  const points = [0, 9, 10, 29, 30, 59, 60, 99, 100, 0xffffffff];
   assert.deepEqual(
     points.map((n) => rankNames[rankForService(n)]),
     ['Recruit', 'Recruit', 'Trooper', 'Trooper', 'Corporal', 'Corporal', 'Sergeant', 'Sergeant', 'Veteran', 'Veteran'],
@@ -18,7 +18,7 @@ test('each insignia is distinct and stays within the beveled lower-left portrait
   const x = 34,
     y = 21;
   const marks = new Set<string>();
-  for (const n of [0, 2, 6, 12, 20]) {
+  for (const n of [0, 10, 30, 60, 100]) {
     const pixels = Array<string>(21 * 19).fill('');
     const p = painter(
       {
@@ -55,16 +55,16 @@ test('Field and identity views use the original head, mood, rank painter and pro
   assert.equal(drawRank, identityRank);
   assert.equal(rankForService, rosterRank);
   for (const [points, expectedRank, earned, span, slots] of [
-    [0, 0, 0, 2, 0],
-    [1, 0, 1, 2, 0],
-    [2, 1, 0, 4, 0],
-    [5, 1, 3, 4, 0],
-    [6, 2, 0, 6, 1],
-    [10, 2, 4, 6, 1],
-    [12, 3, 0, 8, 1],
-    [14, 3, 2, 8, 1],
-    [19, 3, 7, 8, 1],
-    [20, 4, 1, 1, 2],
+    [0, 0, 0, 10, 0],
+    [9, 0, 9, 10, 0],
+    [10, 1, 0, 20, 0],
+    [29, 1, 19, 20, 0],
+    [30, 2, 0, 30, 1],
+    [50, 2, 20, 30, 1],
+    [60, 3, 0, 40, 1],
+    [70, 3, 10, 40, 1],
+    [99, 3, 39, 40, 1],
+    [100, 4, 1, 1, 2],
     [0xffffffff, 4, 1, 1, 2],
   ] as const) {
     const value = serviceProgress(points);

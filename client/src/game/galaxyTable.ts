@@ -32,7 +32,7 @@ export function hitsGlass(eye: Camera, screen: Screen, x: number, y: number) {
 /** The table's prompt, by what its chart is doing. */
 export const tablePlate = (label = 'GALAXY MAP'): Plate => ({
   label,
-  detail: 'GALACTIC CONQUEST',
+  detail: 'PLANETS / FRONTS',
   symbol: (pen) => citySymbol(pen, -1),
 });
 

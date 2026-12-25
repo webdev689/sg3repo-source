@@ -54,7 +54,7 @@ The owner may change any of them.
 | Call | In Helldivers 2 |
 | --- | --- |
 | Shards buy the Tailor's outfits and banner glyphs, 75 and 50 as now, in place of Credits | Super Credits buy the Superstore's wear |
-| Each mission hides two finds of 10, away from the way through, on every difficulty | Super Credits lie at small places of interest, mostly in tens |
+| Each mission hides two finds of 10, away from the way through, on every difficulty. Since changed: one mission in four hides one ([[Shards Are Very Rare Finds, and Will Be Sold]]) | Super Credits lie at small places of interest, mostly in tens |
 | A find goes to everyone in the squad at once, and stays theirs whatever happens next | The same |
 | Shards buy nothing that fights better, and are not sold for money. Since changed: they will be sold ([[Shards Are Very Rare Finds, and Will Be Sold]]) | Here Stargrim differs: Helldivers 2 sells Super Credits. Only the owner could open that |
 
@@ -73,7 +73,9 @@ Added on 24 December 2026, as the pay was built.
 | Leaving early, or everyone leaving, is a mission not done: no Credits, no Alloy | The same |
 | If the machine of the walled place is destroyed, everyone still there counts as left behind | Its fallen are replaced, so it has no such case |
 
-## What it comes to
+## What it came to
+
+The prices and the Shards have changed since, and take far longer ([[Everything a Commander Earns Is a Long Grind]]).
 
 | To have everything on sale | Costs | Missions won on Normal | On Grim |
 | --- | --- | --- | --- |

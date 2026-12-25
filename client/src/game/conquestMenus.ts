@@ -29,7 +29,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
   const keys = typing ? Math.min(184, Math.floor(h * 0.4)) : 0;
   const bottom = y + h - keys;
   const { factions, worlds } = data;
-  const titles = { worlds: 'World index', guide: 'Map key', war: 'War report' };
+  const titles = { worlds: 'Planets', guide: 'Map key', war: 'War report' };
   const close = 'dir-close';
   const size = narrow || short ? 12 : 14;
   function band(id: string, x: number, y: number, wide: number, high: number, chosen = false) {
@@ -43,9 +43,8 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
     const tint = band(id, x, y, wide, high, chosen);
     ui.text(label, x + wide / 2, y + high / 2, size, tint, 'signal', 'center', wide - 7);
   }
-  function heading(title: string, note: string, x: number, y: number, wide: number) {
-    section(ui, title.toUpperCase(), x, y + 12, 19, wide - Math.min(wide * 0.41, ui.width(note, 11, 'mono')) - 10);
-    ui.text(note, x + wide, y + 12, 11, muted, 'mono', 'right', wide * 0.41);
+  function heading(title: string, x: number, y: number, wide: number) {
+    section(ui, title.toUpperCase(), x, y + 12, 19, wide);
     return y + 32;
   }
   function paragraph(line: string, x: number, y: number, wide: number, color: string = pale) {
@@ -96,7 +95,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
     if (typing) ui.rect(left, top + 39, span - 55, 1, kit.ice);
     ui.image('icon-target', left + 16, top + 23, 14, 14, muted);
     ui.text(
-      state.query || 'Search worlds or regions',
+      state.query || 'Search planets or regions',
       left + 32,
       top + 23,
       size,
@@ -200,67 +199,44 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       cursor += 49;
     }
     if (cursor === first) {
-      cursor = paragraph('No worlds match those filters.', left, cursor, span, pale) + 8;
-      button('dir-clear', 'Show all worlds', left, cursor, span, 42);
+      cursor = paragraph('No planet or region matches.', left, cursor, span, pale) + 8;
+      button('dir-clear', 'Show all planets', left, cursor, span, 42);
       cursor += 42;
     }
   }
   if (modal === 'war') cursor = drawReport(ui, state, first, { left, top, bottom, span, size });
   if (modal === 'guide') {
-    cursor = heading('Fronts', 'Andromeda', left, cursor, span);
-    cursor =
-      paragraph(
-        'Select a territory to read its briefing. Select it again to enter the system. The ship marker shows your current orbit. Warp to a planet to use its landing sites.',
-        left,
-        cursor,
-        span,
-      ) + 18;
     const told = !!state.theater;
-    if (told) {
+    const say = (line: string, inset = 0) => paragraph(line, left + inset, cursor, span - inset);
+    cursor = heading('Fronts', left, cursor, span);
+    if (!told) cursor = say('No war report yet, so the map shows no fronts.') + 14;
+    else {
       const marks: readonly [Clash, string, string][] = [
-        ['contest', '#ff7461', 'Two factions fight for a region. Nobody else can.'],
+        ['contest', '#ff7461', 'Two factions fight over a region. Nobody else can.'],
         ['incursion', holderColor('Lattice'), 'The Lattice is taking a region. Any faction can stop it.'],
-        ['reclaim', kit.ice, 'Land to take. Whoever fights most for it keeps it.'],
+        [
+          'reclaim',
+          kit.ice,
+          'Nobody holds the region, or the Lattice does. The faction that fights most there gets it.',
+        ],
       ];
-      cursor =
-        paragraph(
-          'Only regions on a front have missions. A moving line shows where an attack comes from.',
-          left,
-          cursor,
-          span,
-        ) + 6;
+      cursor = say('Only regions on a front have missions. A moving line shows where an attack comes from.') + 6;
       for (const [clash, color, words] of marks) {
         clashMark(ui, clash, color, left + 17, cursor + 17, 10, null);
         cursor = Math.max(cursor + 40, paragraph(words, left + 44, cursor + 10, span - 44) + 6);
       }
       axisOver(ui, left + 17, cursor + 38, 8, state.time);
-      cursor =
-        Math.max(
-          cursor + 58,
-          paragraph(
-            'The Axis comes to one planet and takes several regions at once.',
-            left + 44,
-            cursor + 22,
-            span - 44,
-          ),
-        ) + 14;
+      const words = 'The Axis attacks several regions of one planet at once. Any faction can fight it.';
+      cursor = Math.max(cursor + 58, paragraph(words, left + 44, cursor + 22, span - 44)) + 14;
     }
-    cursor = heading('Control', 'Region majority', left, cursor, span);
+    cursor = heading('Control', left, cursor, span);
     cursor =
-      paragraph(
-        'A faction needs more than half of all regions to control a planet, and all of them to dominate it.',
-        left,
-        cursor,
-        span,
-      ) + 2;
+      say('A faction controls a planet with more than half of its regions, and dominates it with all of them.') + 2;
     cursor =
-      paragraph(
+      say(
         told
-          ? 'Solid land belongs to whoever controls the planet. Squads of that faction get what the planet gives.'
-          : 'Hatched plates and dashes mean there is no current report.',
-        left,
-        cursor,
-        span,
+          ? 'The Control tab fills a planet with the color of the faction that controls it. Their squads get what the planet gives.'
+          : 'Striped planets and dashes mean there is no war report yet.',
       ) + 6;
     factions.forEach((team, index) => {
       metal(ui, left, cursor + 1, span, 38);
@@ -268,24 +244,25 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       ui.text(team.name, left + 48, cursor + 21, size, team.color, 'signal', 'left', span - 48);
       cursor += 42;
     });
-    cursor = heading('Lattice', 'Hostile activity', left, cursor + 14, span);
-    if (told) emblem(ui, 'Lattice', left + 17, cursor + 15, 26);
-    cursor =
-      paragraph(
-        told
-          ? 'The Lattice takes a region if nobody defends it, then spreads to the land beside it.'
-          : 'A faction can hold a region under attack. Without a Lattice report, its threat level is unknown.',
-        told ? left + 44 : left,
-        cursor,
-        told ? span - 44 : span,
-      ) + 17;
-    cursor = heading('Navigation', 'Map controls', left, cursor, span);
-    cursor = paragraph(
-      'Drag to turn or pan after zooming. Use Q and E to rotate, T to change view, M to find worlds, F for the war report and Enter to inspect. Escape goes back a level. B returns to the bridge.',
-      left,
-      cursor,
-      span,
-    );
+    if (told) {
+      cursor = heading('Lattice', left, cursor + 14, span);
+      emblem(ui, 'Lattice', left + 17, cursor + 15, 26);
+      cursor = say('The Lattice takes a region if nobody defends it, then spreads to the land beside it.', 44) + 17;
+    } else cursor += 14;
+    if (!state.touched) cursor = heading('Controls', left, cursor, span);
+    const keys: readonly (readonly [string, string])[] = [
+      ['Q  E', 'Turn the map'],
+      ['T', 'Change the view'],
+      ['M', 'Planets'],
+      ...(told ? [['F', 'War report'] as const] : []),
+      ['Enter', 'Open'],
+      ['Esc', 'Back'],
+      ['B', 'Bridge'],
+    ];
+    for (const [key, does] of state.touched ? [] : keys) {
+      ui.text(key, left, cursor + size / 2, size, gold, 'mono');
+      cursor = say(does, 64);
+    }
   }
   ui.clip(null);
   border(ui, x, y, w, h, kit.edge);

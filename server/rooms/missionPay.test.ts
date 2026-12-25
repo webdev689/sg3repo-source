@@ -93,6 +93,6 @@ test('each commander is told what became of everyone, their own by the ids their
   );
   const { id, at, place, objective, primary, credits } = hers;
   assert.deepEqual({ id, at }, done);
-  assert.deepEqual([place, objective, primary, credits], ['High Kite, Kestrel', 'Open country', true, 140]);
+  assert.deepEqual([place, objective, primary, credits], ['High Kite, Kestrel', 'Operation', true, 140]);
   assert.equal(pay({ ended: false }).sortie.primary, false, 'a mission everyone left is none they won');
 });

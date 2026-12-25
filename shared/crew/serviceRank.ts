@@ -1,6 +1,6 @@
 // Shared by Sol Court, mission debrief, save validation, the HUD and Starfarer ID.
 export const rankNames = ['Recruit', 'Trooper', 'Corporal', 'Sergeant', 'Veteran'] as const;
-export const serviceThresholds = [0, 2, 6, 12, 20] as const;
+export const serviceThresholds = [0, 10, 30, 60, 100] as const;
 export type SoldierRank = 0 | 1 | 2 | 3 | 4;
 
 export function rankForService(points = 0): SoldierRank {

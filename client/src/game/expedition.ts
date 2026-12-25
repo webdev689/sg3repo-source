@@ -1,5 +1,6 @@
-// The missions the player goes on from the deck: the transmat pads and their briefing, the way down and back, and the
-// mission while they are on it, alone or with the Company they are in, whose pads they hear of wherever they are.
+// The missions the player goes on from the deck: planned at the galaxy console, the transmat pads, the way down and
+// back, and the mission while they are on it, alone or with the Company they are in, which they hear of wherever they
+// are.
 import { ARMORY } from '../mission/arms/sheets.ts';
 import { landing } from '../mission/operations/landings.ts';
 import type { Province } from '../mission/operations/provinces.ts';
@@ -7,26 +8,28 @@ import { visitTo } from '../mission/operations/world.ts';
 import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
-import { siteAt, type Start } from '../../../shared/rooms/rally.ts';
+import { type Rally, siteAt, type Start } from '../../../shared/rooms/rally.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
 import { loadArmies } from '../mission/hostiles/armies.ts';
 import { loadMotors } from '../mission/vehicles/motorPool.ts';
 import type { ConquestGround } from '../mission/operations/conquestGround.ts';
+import type { Choice } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { missionOf } from '../mission/scene/missionHud.ts';
 import type { MissionInput } from '../rules/input.ts';
 import type { MissionFile, MissionOptions } from '../rules/mission.ts';
 import { Briefing } from './briefing.ts';
-import { callOf, CompanyNews, type Elsewhere } from './companyCall.ts';
+import { type Call, callOf, CompanyNews, type Elsewhere } from './companyCall.ts';
 import type { DeckCompany } from './deckCompany.ts';
+import { Departure } from './departure.ts';
 import { groundOf, type Place, type Step } from './deployment.ts';
 import { toldNews } from './frontWords.ts';
-import type { ConsoleView } from './galaxyRoute.ts';
+import type { GalaxyRoute } from './galaxyRoute.ts';
 import type { Kit as Guns } from './menuState.ts';
 import { MissionRoute, type Kit } from './missionRoute.ts';
 import type { OrbitShips } from './orbitShips.ts';
 import type { Shell } from './shell.ts';
-import { type Destination, TransmatPads } from './transmatPads.ts';
+import { type PadUse, TransmatPads } from './transmatPads.ts';
 
 interface Parts {
   readonly platform: Platform;
@@ -36,9 +39,8 @@ interface Parts {
   /** The player's file, whose soldier goes down where they have no crew. */
   readonly file: () => MissionFile | null;
   readonly options: () => MissionOptions;
-  /** The landing site set on the galaxy table's chart, and that the squad has gone down there. */
-  readonly landing: () => ConsoleView['landing'];
-  readonly spent: () => void;
+  /** The galaxy console's chart, which keeps the landing site locked in and is shut once one is. */
+  readonly chart: Pick<GalaxyRoute, 'landing' | 'settle' | 'shut'>;
   /** The room missions are flown from online, null for a page that plays alone, and the Company the player is in now,
    *  aboard its leader's vessel, where they are in one. */
   readonly squad: SquadLink | null;
@@ -64,6 +66,7 @@ const HELD = 6;
 export class Expedition {
   readonly route: MissionRoute;
   readonly briefing: Briefing;
+  private readonly departure: Departure;
   readonly pads: TransmatPads;
   private readonly parts: Parts;
   /** What the mission paid: yet to come, being read, or in the player's file. */
@@ -83,30 +86,33 @@ export class Expedition {
     Promise.all([loadArmies([ours, theirs], this.parts.shell.prefs.blood !== false), loadMotors()]);
 
   constructor(parts: Parts) {
-    const { platform, shell, guns, load, squad: room, war } = parts;
+    const { platform, shell, guns, load, squad: room, war, chart } = parts;
     this.parts = parts;
     this.route = new MissionRoute(platform, load);
-    this.briefing = new Briefing(
-      platform,
-      guns,
-      () => ({ room, leader: this.gathered ? parts.company()!.flies : null }),
-      war,
-      ({ at, world, site }, begin) => {
+    const pads = () => ({ room, leader: this.gathered ? parts.company()!.flies : null, leads: this.sets });
+    this.briefing = new Briefing(platform, guns, pads, war, chart, this.armies);
+    this.departure = new Departure({
+      ...{ page: platform, plan: this.briefing, pads, armies: this.armies },
+      down: ({ at, world, site }, begin) => {
         // Its music is made on the way down.
         this.music(landing(at)?.province);
         shell.resetInput();
         shell.bindings = platform.pad?.pressed ?? [];
         this.route.cross(`Transmitting to ${world}, ${site}.`, () => {
           this.pay = 'due';
-          parts.spent();
+          this.briefing.unlock();
           const first = begin(this.route, parts.file()).land(parts.options());
           parts.landed(first, first.odds);
         });
       },
-      this.armies,
-    );
-    const open = () => this.briefing.open(shell, this.sets ? parts.landing() : undefined);
-    this.pads = new TransmatPads(platform, ARMORY, () => this.bound, this.route, open);
+    });
+    const press = () => {
+      const { departure } = this;
+      if (this.lost) departure.follows(room!);
+      else if (departure.active) departure.stop();
+      else departure.begin(shell.run!.profile.armory);
+    };
+    this.pads = new TransmatPads(platform, ARMORY, () => this.use, this.route, press);
   }
 
   /** The planet the player goes down to, for its music; or they are off it. */
@@ -114,7 +120,7 @@ export class Expedition {
     this.parts.platform.sound.score({ kind: 'planet', planet: province ? visitTo(province) : null });
   }
 
-  /** Whether where to land is the player's to set: always alone, and in a Company theirs who leads it. */
+  /** Whether the mission is the player's to choose: always alone, and in a Company theirs who leads it. */
   private get sets() {
     return !this.gathered || !!this.parts.company()?.leads;
   }
@@ -124,23 +130,35 @@ export class Expedition {
 
   /** The mission the player's own squad is still on, which they lost with the page that flew it. */
   private get lost(): Start | null {
-    const { start = null, seat = null } = (this.heard !== null && this.parts.squad?.rally) || {};
+    const { start = null, seat = null } = this.rally ?? {};
     return seat !== null && start?.seed !== this.flown?.seed ? start : null;
   }
 
-  /** Where the pads lead now. */
-  private get bound(): Destination {
-    const { landing, squad } = this.parts,
-      { lost } = this;
-    if (lost) return { ...siteAt(lost.planned.at), joins: true };
-    const call = this.heard === null ? null : callOf(squad?.rally ?? null);
-    if (call && !call.only) return { world: call.world, site: call.site, joins: true };
-    return (this.sets ? landing() : undefined) ?? (this.gathered ? 'company' : undefined);
+  /** What the player hears of the Company they are in, from wherever they are but its pads. */
+  private get rally(): Rally | null {
+    return (this.heard !== null && this.parts.squad?.rally) || null;
+  }
+  /** The mission whoever leads the player has chosen. */
+  get call(): Call | null {
+    return this.sets ? null : callOf(this.rally);
+  }
+
+  /** What a pad is good for now: shut, until all that is to be decided is locked in. */
+  private get use(): PadUse {
+    const { lost, call, departure } = this,
+      { locked } = this.briefing,
+      named = ({ site, world }: { readonly site: string; readonly world: string }) => `${site}, ${world}`.toUpperCase();
+    if (departure.active) return { act: 'STOP', label: 'READY', detail: departure.waits.toUpperCase() };
+    if (lost) return { act: 'REJOIN', label: 'TRANSMAT PAD', detail: named(siteAt(lost.planned.at)) };
+    if (locked && this.sets) return { act: 'READY', label: 'TRANSMAT PAD', detail: named(locked.site) };
+    if (call?.locked && !call.only) return { act: 'READY', label: 'TRANSMAT PAD', detail: named(call) };
+    const detail = call?.only ? `${call.only} ONLY` : call ? 'LEADER CHOOSING' : 'NO MISSION';
+    return { act: '', label: 'PADS CLOSED', detail: detail.toUpperCase() };
   }
 
   /** Whether there is a mission to go to a pad for. */
   get called() {
-    return !!this.bound && this.bound !== 'company';
+    return !!this.use.act;
   }
 
   /** The mission the player is on. */
@@ -174,10 +192,13 @@ export class Expedition {
   }
 
   /** Each frame, with whether the player is on the deck, where the war is asked after: the room is heard as long as
-   *  they are at its pads or on its mission, or in a Company. */
-  frame(onDeck: boolean) {
-    const { squad, line, war } = this.parts;
+   *  they plan a mission, stand ready for one or are on it, or are in a Company. */
+  frame(onDeck: boolean, seconds: number, choices: readonly Choice[]) {
+    const { squad, line, war, shell } = this.parts;
     war?.frame(onDeck);
+    // What the player locked in is no more to go by once somebody else leads them.
+    if (!this.sets) this.briefing.unlock();
+    this.departure.frame(seconds, onDeck && this.pads.stands(shell), choices);
     this.listens();
     squad?.frame();
     // Elsewhere, a room out of reach for a while is nothing to read of.
@@ -201,12 +222,12 @@ export class Expedition {
     platform.menus({ kind: 'news', ...toldNews(told, cause, siteAt(told.at).site) });
   }
 
-  /** Hears the Company's room from elsewhere, and says there which landing site the player has set. One in none asks
-   *  their own once a page, and hears it as long as a mission of theirs waits there. */
+  /** Hears the Company's room from elsewhere, and says there what the player has locked in. One in none asks their own
+   *  once a page, and hears it as long as a mission of theirs waits there. */
   private listens() {
-    const { squad, landing, news } = this.parts;
+    const { squad, news } = this.parts;
     if (!squad) return;
-    if (this.mission || this.route.state === 'crossing' || this.briefing.active) {
+    if (this.mission || this.route.state === 'crossing' || this.briefing.active || this.departure.active) {
       this.asks &&= !this.mission;
       this.told.forget();
       this.heard = null;
@@ -219,9 +240,9 @@ export class Expedition {
       if (this.heard !== null) squad.leave();
       this.heard = whose;
     }
-    if (!where) return;
-    const site = this.sets ? landing() : undefined;
-    squad.watches(where, site ? this.briefing.flightTo(site) : null);
+    // One who has just planned a mission or stood ready for it is in the room still.
+    if (!where) return squad.leave();
+    squad.watches(where, this.briefing.tells(squad.rally));
     const words = this.told.hears(squad.rally, where, !!this.lost);
     if (words) news(words);
   }
@@ -243,14 +264,16 @@ export class Expedition {
   }
 
   shown(hidden: boolean) {
-    if (hidden) this.briefing.hidden();
+    if (hidden) this.departure.stop();
   }
 
-  /** Off any mission and out of the briefing at once: another commander is played. */
+  /** Off any mission and done planning one at once: another commander is played. */
   stop() {
     this.music();
     this.route.stop();
+    this.departure.stop();
     this.briefing.leave();
+    this.briefing.unlock();
     this.parts.squad?.leave();
     this.heard = null;
     this.told.forget();

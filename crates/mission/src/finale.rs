@@ -75,7 +75,7 @@ const AXIS: &Lines = &[
     (1.2, 3.2, "Kovac", "Alright, everyone out."),
     (6.4, 3.8, "Venn", "You’re all clear. Let’s get you boys home."),
     (11.8, 3.4, "Adair", "Damn good work. Everyone holding up?"),
-    (17.0, 3.0, "Venn", "Abnormal readings *radio cut*, are y.. *cut out*"),
+    (17.0, 3.0, "Venn", "Abnormal readings. Stand by."),
     (21.4, 2.6, "Moss", "What. Is. That?"),
     (28.6, 2.2, "Kovac", "RUN!"),
     (38.4, 3.6, "Venn", "*radio static*"),

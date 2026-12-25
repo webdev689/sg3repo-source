@@ -21,7 +21,8 @@ Claude proposed the levels below, with the leader's level counting for a whole C
 
 ## Claude's calls
 
-The owner may change any of them.
+The owner may change any of them. Since levels ask more, the same missions open at levels 5, 9 and 12, after about as
+many wins ([[Everything a Commander Earns Is a Long Grind]]).
 
 | Difficulty | Opens at | Credits earned in all | Which is about |
 | --- | --- | --- | --- |
