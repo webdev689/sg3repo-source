@@ -40,6 +40,7 @@ import {
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
+import { sent } from './repainted.ts';
 import { strikeLayer } from './strikeLayer.ts';
 
 /** A batch on the GPU: its specs in drawing order, and the buffer of their vertices (none when it has none). */
@@ -241,11 +242,11 @@ export async function renderer(
         tx = { ...shown(width, height), drawn: frames };
         textures.set(c, tx);
       }
-      device.queue.copyExternalImageToTexture({ source: c }, { texture: tx.texture, premultipliedAlpha: true }, [
-        c.width,
-        c.height,
-      ]);
-      mipmaps((copies ??= device.createCommandEncoder()), tx.texture);
+      if (!sent(device.queue, c, tx.texture)) {
+        const onto = { texture: tx.texture, premultipliedAlpha: true };
+        device.queue.copyExternalImageToTexture({ source: c }, onto, [c.width, c.height]);
+        mipmaps((copies ??= device.createCommandEncoder()), tx.texture);
+      }
       marked.delete(c);
     }
     tx.drawn = frames;

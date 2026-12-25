@@ -1,0 +1,128 @@
+// What a frame of a mission draws anew, which is what a full horde and a long fight cost.
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+import type { FieldPart } from '../operations/fieldDamage.ts';
+import type { Region } from '../operations/regions.ts';
+import type { FieldG } from '../render/g.ts';
+import type { Run } from '../run.ts';
+import { type Field, type Frame, setFrame } from './frame.ts';
+import { REF_SCREEN } from './screen.ts';
+
+const posed: number[] = [];
+(globalThis as unknown as { posed: number[] }).posed = posed;
+registerHooks({
+  resolve: (specifier, context, next) =>
+    specifier === './elsewhere.ts'
+      ? {
+          url: `data:text/javascript,export const Arms={},Crew={},Keel={},Raum={},Wreck={};export const Hostiles={
+            foot:{},aspect:{husk:1},shadow(){},frame(k,act,t,id){posed.push(id);return {width:1,height:1}}}`,
+          shortCircuit: true,
+        }
+      : next(specifier, context),
+});
+globalThis.OffscreenCanvas = class {
+  readonly getContext = () => new Proxy({}, { get: () => () => undefined, set: () => true });
+} as unknown as typeof OffscreenCanvas;
+
+const { FieldWear } = await import('../operations/fieldDamage.ts');
+const { drawHold } = await import('./holdWorld.ts');
+const { drawSortie } = await import('./sortieWorld.ts');
+const { paintWorld } = await import('./world.ts');
+
+/** A pen that keeps what it caches, as the renderer does: how many solid shapes it was handed since last asked. */
+function pen() {
+  const kept = new Map<string, string>();
+  let shapes = 0;
+  const solid = () => void shapes++;
+  const known = {
+    ...{ cam: { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0 }, project: () => ({ depth: 1 }) },
+    ...{ box: solid, rod: solid, tri: solid, quad: solid },
+    cache: (key: string, draw: () => void, revision = '') => {
+      if (kept.get(key) === revision) return;
+      kept.set(key, revision);
+      draw();
+    },
+  };
+  const g = new Proxy(known, {
+    get: (own, name) =>
+      name in own ? own[name as keyof typeof own] : name === 'viewport' ? undefined : () => undefined,
+  }) as unknown as FieldG;
+  return { g, drawn: () => [shapes, (shapes = 0)][0]! };
+}
+
+const ground = {
+  height: () => 0,
+  draw: (_cam: unknown, _t: number, _steady: boolean, also: () => void) => also(),
+} as unknown as Field;
+function frame(g: FieldG, run: object) {
+  const still = {
+    t: 5,
+    step: 'field',
+    p: { x: 0, z: 0, motion: {} },
+    host: [],
+    brood: [],
+    fx: [],
+    marks: [],
+    craters: [],
+    ramps: [],
+    ...run,
+  };
+  setFrame({ run: still as unknown as Run, field: ground, prefs: {}, profile: {}, g, screen: REF_SCREEN } as Frame);
+}
+
+test('of a horde, only the bodies in view are posed', () => {
+  const { g } = pen();
+  const husk = (id: number, x: number, z: number) => ({
+    ...{ id, kind: 'husk', x, z, hp: 10, hurt: 0, age: 1, t: 1, appearance: 1, status: 'idle', wounds: [], drops: [] },
+  });
+  frame(g, { host: [husk(1, 0, -12), husk(2, 0, 30), husk(3, -40, -5), husk(4, 2, 1)] });
+  paintWorld(g.cam);
+  assert.deepEqual(posed, [1, 4], 'the one ahead, and the one at the shoulder whose arm may show');
+});
+
+test('what stands still on a mission is built once, and again only when it changes', () => {
+  const { g, drawn } = pen();
+  const exit = { x: 90, z: 0, radius: 4, phase: 'ready', clock: 0, span: 8 };
+  const gate = { x: 40, z: 0, outX: 1, outZ: 0, inner: true, bars: 'shut', hp: 420, full: 420, struck: null };
+  const hold = { phase: 'held', t: 5, core: { x: 0, z: 0, hp: 900, full: 1000, struck: null }, gates: [gate], exit };
+  const look = (diff: object, t = 5) => (
+    frame(g, { t, hold: { ...hold, t, finds: [], ...diff } }),
+    drawHold(),
+    drawn()
+  );
+  assert.ok(look({}) > 100);
+  assert.equal(look({}, 6), 0);
+  assert.ok(look({ gates: [{ ...gate, bars: 'broken', hp: 0 }] }, 7) > 0, 'a gate that breaks shows it');
+
+  const camp = { x: 20, z: 0, size: 'nest', radius: 9, cleared: 3, nests: [{ x: 20, z: 0, left: 0 }] };
+  const breach = { left: -2, span: 8, mouths: [{ x: 9, z: 9 }] };
+  const sortie = {
+    t: 5,
+    jobs: [],
+    camps: [camp],
+    caches: [{ x: 5, z: 5, opened: null }],
+    finds: [],
+    breach,
+    call: null,
+    exit,
+  };
+  const roam = (diff: object, t = 5) => (frame(g, { t, sortie: { ...sortie, t, ...diff } }), drawSortie(), drawn());
+  assert.ok(roam({}) > 100);
+  assert.equal(roam({}, 6), 0);
+  assert.ok(roam({ caches: [{ x: 5, z: 5, opened: 6 }] }, 7) > 0, 'a case that is opened shows it');
+});
+
+test('rubble is drawn moving until it lies still, then built once, and never where it cannot be seen', () => {
+  const { g, drawn } = pen();
+  const part = { id: 'wall', kind: 'wall', x: 0, y: 1, z: -10, w: 2, h: 2, d: 0.5, yaw: 0, paint: '#888888' };
+  const wear = new FieldWear({ height: () => 0, radius: 512 } as unknown as Region, [part as unknown as FieldPart]);
+  wear.take({ parts: [{ id: 0, hp: 0, scar: 1, dx: 1, dz: 0 }], craters: [], contact: null } as never, 0);
+  const at = (time: number, seen: 'both' | 'light' = 'both') => (wear.draw(g, 'r', time, false, () => seen), drawn());
+  assert.ok(at(1) > 0 && at(1.1) > 0);
+  assert.equal(at(7, 'light'), 0);
+  assert.ok(at(7.1) > 0);
+  assert.equal(at(8), 0);
+  wear.take({ parts: [], craters: [{ x: 0, z: -10, radius: 2, depth: 0.3 }], contact: null } as never, 9);
+  assert.ok(at(9) > 0, 'a crater under it moves it');
+});
