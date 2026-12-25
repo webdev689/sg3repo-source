@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '../render/g.ts';
-import { type CabinRig, dialled, PICTURES, pictureOf, shellOf, turned, whole } from './cabin.ts';
+import { CAM, made } from '../render/rendererForTests.ts';
+import { type CabinRig, dialled, figure, PICTURES, pictureOf, shellOf, turned, whole } from './cabin.ts';
 
 const texture = {} as OffscreenCanvas;
 const near = (a: Point, b: Point) => a.every((value, i) => Math.abs(value - b[i]!) < 1e-9);
@@ -65,4 +66,39 @@ test('the hull with clear glass is the hull less its dark glass', () => {
   const hull = { texture, vertices: new Float32Array(48).map((_value, i) => i) };
   const glass = { texture, vertices: new Float32Array(24) };
   assert.deepEqual([...shellOf(hull, { glass } as CabinRig).vertices], [...hull.vertices.slice(0, 24)]);
+});
+
+test('each breath of whoever sits there is sent from memory, with no pass of the GPU for it', async () => {
+  globalThis.OffscreenCanvas = class {
+    readonly width: number;
+    readonly height: number;
+    constructor(width: number, height: number) {
+      [this.width, this.height] = [width, height];
+    }
+    readonly getContext = () => ({
+      createImageData: (width: number, height: number) => ({
+        width,
+        height,
+        data: new Uint8ClampedArray(4 * width * height),
+      }),
+      putImageData: () => undefined,
+      getImageData: () => assert.fail('a picture is read back from its canvas'),
+    });
+  } as unknown as typeof OffscreenCanvas;
+  const { g, uploads, copies, sent } = await made();
+  const crew = new Uint8Array(2 * 56 * 52 * 4).fill(255);
+  const frame = (shows: number) => {
+    g.begin(CAM, true);
+    g.model(figure(g, 0, 1, shows, { crew }), [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -9], [1, 1, 1]);
+    g.end();
+    return sent.splice(0).map(([, level, size]) => [level, size]);
+  };
+  const whole = [
+    [0, [56, 52]],
+    [1, [28, 26]],
+    [2, [14, 13]],
+    [3, [7, 6]],
+  ];
+  assert.deepEqual([frame(0), frame(0), frame(1)], [whole, [], whole]);
+  assert.deepEqual([uploads.length, copies.length], [0, 0]);
 });
