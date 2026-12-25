@@ -57,6 +57,8 @@ export interface RoamState {
   readonly arms: Arms;
   /** The commander who called it, by their seat in the Company. */
   readonly by: number;
+  /** The seats somebody is in: 1 at the wheel, 2 at the gun, 4 behind on the left and 8 on the right. */
+  readonly crew: number;
   /** How beaten its front, right, rear and left are, 0 to 1, and how dirty all of it is. */
   readonly sides: readonly [front: number, right: number, rear: number, left: number];
   readonly dirt: number;
@@ -136,6 +138,8 @@ export interface SightsState {
   readonly target: Place;
   /** The one the crosshair is on. */
   readonly marked: number | null;
+  /** The rounds its gun has left, of how many it came with. The chase's own never runs out. */
+  readonly rounds?: readonly [left: number, all: number];
 }
 
 /** The player's seat in a vehicle that was called down. */

@@ -1,5 +1,6 @@
-// The driven vehicles of a frame, drawn with their wear. The pipeline is made the first time one is there, so a mission
-// without a vehicle never waits for it; until it is ready a vehicle is drawn clean, with every other model.
+// The driven vehicles of a frame, drawn with their wear, then their clear glass over all that is behind it. The
+// pipelines are made the first time one is there, so a mission without a vehicle never waits for them; until they are
+// ready a vehicle is drawn clean, with every other model.
 import { SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
@@ -8,6 +9,11 @@ import type { modelPlanes } from './geometry.ts';
 import { modelFleet, WORN_FLOATS, WORN_POSE } from './modelFleet.ts';
 import { WORN_SHADER } from './shader.ts';
 import { MASK, wornMask } from './wornMask.ts';
+import { WORN } from './wornShader.ts';
+
+/** What is behind glass, as far as the glass lets it through. */
+const THROUGH: GPUBlendComponent = { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' };
+const OVER: GPUBlendState = { color: THROUGH, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } };
 
 interface World {
   readonly format: GPUTextureFormat;
@@ -30,16 +36,19 @@ async function make(device: GPUDevice, { format, depth, vertex, frame, shadows, 
   });
   const module = device.createShaderModule({ code: WORN_SHADER });
   const constants = { mode: 6 };
-  const [pipeline, mipmaps] = await Promise.all([
+  const layout = device.createPipelineLayout({ bindGroupLayouts: [frame, pictures, shadows, strikes] });
+  const drawn = (label: string, blend?: GPUBlendState) =>
     device.createRenderPipelineAsync({
-      label: 'worn vehicles',
-      layout: device.createPipelineLayout({ bindGroupLayouts: [frame, pictures, shadows, strikes] }),
+      ...{ label, layout },
       vertex: { module, entryPoint: 'worn_vertex', buffers: [vertex, WORN_POSE], constants },
-      fragment: { module, entryPoint: 'world_fragment', constants, targets: [{ format }] },
+      fragment: { module, entryPoint: 'world_fragment', constants, targets: [{ format, ...(blend && { blend }) }] },
       primitive: { topology: 'triangle-list', cullMode: 'none' },
       multisample: { count: SAMPLES },
-      depthStencil: { format: depth, depthWriteEnabled: true, depthCompare: 'greater-equal' },
-    }),
+      depthStencil: { format: depth, depthWriteEnabled: !blend, depthCompare: 'greater-equal' },
+    });
+  const [pipeline, glass, mipmaps] = await Promise.all([
+    drawn('worn vehicles'),
+    drawn('vehicle glass', OVER),
     mipmapper(device, 'rgba8unorm'),
   ]);
   const mask = device.createTexture({
@@ -66,12 +75,12 @@ async function make(device: GPUDevice, { format, depth, vertex, frame, shadows, 
     }
     return made;
   };
-  return { pipeline, bind };
+  return { pipeline, glass, bind };
 }
 
 export function wornModels(device: GPUDevice, world: World) {
-  const fleet = modelFleet(device, WORN_FLOATS);
-  const poses = new Map<Model, number[]>();
+  // Each has a buffer of its own for its poses: two draws of one fleet in a frame would share the last one's.
+  const kinds = [0, 1].map(() => ({ fleet: modelFleet(device, WORN_FLOATS), poses: new Map<Model, number[]>() }));
   let made: Awaited<ReturnType<typeof make>> | undefined;
   let asked = false;
   return {
@@ -85,6 +94,7 @@ export function wornModels(device: GPUDevice, world: World) {
         );
       }
       if (!made) return false;
+      const { poses } = kinds[pose.at(-1) === WORN.glass ? 1 : 0]!;
       const rows = poses.get(mesh);
       if (rows) rows.push(...pose);
       else poses.set(mesh, [...pose]);
@@ -97,12 +107,15 @@ export function wornModels(device: GPUDevice, world: World) {
       frame: number,
       texture: (atlas: Picture) => GPUTexture,
     ): boolean {
-      if (!made || !poses.size) return false;
-      const { pipeline, bind } = made;
-      fleet.draw(pass, pipeline, [poses], planes, frame, (atlas) => pass.setBindGroup(1, bind(texture(atlas))));
-      poses.clear();
+      if (!made || !kinds.some(({ poses }) => poses.size)) return false;
+      const { pipeline, glass, bind } = made;
+      for (const [i, { fleet, poses }] of kinds.entries()) {
+        const drawnAs = i ? glass : pipeline;
+        fleet.draw(pass, drawnAs, [poses], planes, frame, (atlas) => pass.setBindGroup(1, bind(texture(atlas))));
+        poses.clear();
+      }
       return true;
     },
-    prune: (oldest: number) => fleet.prune(oldest),
+    prune: (oldest: number) => kinds.forEach(({ fleet }) => fleet.prune(oldest)),
   };
 }

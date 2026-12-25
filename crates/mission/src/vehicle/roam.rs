@@ -104,10 +104,11 @@ impl Roam {
         self.tumble.is_none() && speed < pace && self.springs.vy.abs() <= 0.4 && self.springs.contact >= 0.5
     }
 
-    pub(super) fn write(&self, frame: Frame, out: &mut Writer<'_>) {
+    pub(super) fn write(&self, frame: Frame, crew: u32, out: &mut Writer<'_>) {
         out.open("roam", "{");
         out.text("arms", self.arms.name());
         out.whole("by", self.by as u32);
+        out.whole("crew", crew);
         self.condition.write(out);
         self.springs.write(frame, out);
         for (key, value) in [("rough", self.rough), ("traverse", self.traverse)] {

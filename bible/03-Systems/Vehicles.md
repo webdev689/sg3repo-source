@@ -24,8 +24,8 @@ code:
 ---
 # Vehicles
 
-The Panther and the Meerkat as the owner approved them, in the shared rules, so any mission can field one. The intro is
-the first that does ([[The Intro's Finale]]).
+The Panther and the Meerkat as the owner approved them, in the shared rules, so any mission can field one. The intro was
+the first that did ([[The Intro's Finale]]). Those a commander calls down and drives are in [[Called Vehicles]].
 
 ## How it works
 
@@ -56,6 +56,8 @@ the first that does ([[The Intro's Finale]]).
   v13 exterior. No pack holds the Meerkat, so `derive_meerkat.py` models it again from its page's source
   ([[Checking the Stargrim Builds]]). It is drawn 1.8 times its model's size, as the rules measure it (`MEERKAT_SCALE`,
   [[The Meerkat Is Slower Than the Panther and Larger Than It]]).
+- **The Meerkat's hatch, sight head and wheel arms are parts of their own**. Each moves where a commander has the tank,
+  and rests elsewhere.
 - **Its sound**: `heldTrack.ts` tells the page each tick which motors run and how hard; `heldSound.ts` plays each for as
   long as it is named, on a loop with no seam. A sound left out fades, so none is ever left running.
 
@@ -69,7 +71,6 @@ the first that does ([[The Intro's Finale]]).
 
 ## Limits
 
-- No player drives one yet, and no support slot calls one: [[What the Meerkat Still Needs Settled]].
-- The Autocannon and the Launcher types of the Meerkat are not in the rules.
+- The Autocannon and the Launcher types of the Meerkat only come when they are called ([[Called Vehicles]]).
 - Recruits cannot fall, and a second player cannot ride along: a run is still one player's ([[The Room]]).
 - A vehicle does not follow the routes that soldiers walk ([[Adaptive Navigation]]).

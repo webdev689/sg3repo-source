@@ -312,7 +312,7 @@ impl Run {
             };
             view.falls = self.falls_on(&car);
         }
-        let (now, target) = (self.t, gunner.sights.target);
+        let target = gunner.sights.target;
         let pitch = look[1] - view.lean;
         let rolling = car.roam.is_some_and(|roam| roam.tumbles());
         let Some(car) = self.car(gunner.car) else { return };
@@ -324,10 +324,10 @@ impl Run {
             car.lay(target, dt);
         }
         let cold = !car.turret.locked;
-        if !held.fire || rolling || !car.fire(now) {
+        if !held.fire || rolling {
             return;
         }
-        let car = *car;
+        let Some(car) = self.pull(gunner.car) else { return };
         if roof {
             let from = car.muzzle();
             self.turret_shot(&car, unit_of(core::array::from_fn(|i| target[i] - from[i])), CARRIES);

@@ -5,7 +5,7 @@ import type { RoamState } from '../../rules/vehicles.ts';
 import type { Wear } from './g.ts';
 
 /** Which vehicle a worn model is of, and which part of it. */
-export const WORN = { panther: 0, meerkat: 1, hull: 0, wheel: 1, turret: 2 } as const;
+export const WORN = { panther: 0, meerkat: 1, hull: 0, wheel: 1, turret: 2, glass: 4 } as const;
 /** The part a lamp's own faces are drawn as. */
 const LAMPS = 3;
 
@@ -145,6 +145,15 @@ fn weathered(rgb: vec3f, bake: f32, p: vec3f, way: vec3f, uv: vec2f, hits: vec4f
   return mix(col,torn,smoothstep(-.14,-.06,bare)*min(1.,hit*3.)*min(1.,.27+1.06*field));
 }
 
+/** Smoked glass with the sky in it, cracked where it was hit: its colour, and how much it hides of what is behind it. */
+fn paned(ray: vec3f, toEye: vec3f, p: vec3f, plate: vec3f, hits: vec4f, span: f32) -> vec4f {
+  let rim=1.-abs(dot(ray,toEye)); let facing=abs(plate);
+  let ends=facing.y>.72*length(plate)||facing.x<=facing.z;
+  let cut=cracked(p,hits,ends,span);
+  let sky=mix(vec3f(.042,.076,.105),vec3f(.183,.274,.348),smoothstep(-.1,.94,reflect(ray,toEye).y));
+  return vec4f(mix(sky,vec3f(.674,.723,.733),cut),max(.665+.24*rim*rim,cut));
+}
+
 fn made_lamp(color: vec3f) -> bool { return all(abs(color-vec3f(1.08))<vec3f(.0005)); }
 
 @vertex fn worn_vertex(
@@ -165,7 +174,10 @@ export const WORN_PIXEL = /* wgsl */ `
   let sideways=dpdx(at.rest); let down=dpdy(at.rest);
   let plate=cross(sideways,down); let reach=max(length(sideways),length(down));
   let sunny=abs(dot(face/max(.0000000001,length(face)),moonSun));
-  if(at.wear.z>2.5){col=lampAt(col,at.rest,at.hits,at.wear.yz,reach);}
+  if(at.wear.z>${WORN.glass}.-.5){
+    let pane=paned((world-eye)/max(.001,dist),toEye,at.rest,plate,at.hits,reach);
+    col=pane.rgb; opacity=pane.a;
+  }else if(at.wear.z>${LAMPS}.-.5){col=lampAt(col,at.rest,at.hits,at.wear.yz,reach);}
   else{
     col=weathered(col,pigment.g,at.rest,plate/max(.0000000001,length(plate)),uv,at.hits,at.wear.x,at.wear.yz,sunny,reach);
   }

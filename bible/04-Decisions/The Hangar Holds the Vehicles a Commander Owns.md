@@ -24,7 +24,8 @@ together with [[Commander Mastery and Levels Grow With Each Mission]]. The owner
   its higher ranks ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
 - **Seeing it.** It then stands in the hangar in the vessel's paint. The prototype's rover and tug go. Whoever visits
   the vessel sees it too.
-- **Using it.** It is called down from orbit a few times in a mission, starting with one. If it is destroyed it is still
+- **Using it.** It is called down from orbit a few times in a mission: three, since
+  [[Ordnance Takes Its Numbers From Helldivers 2]]. If it is destroyed it is still
   owned, and ready for the next mission.
 
 ## Claude's calls
@@ -40,7 +41,9 @@ The owner may change any of them.
 | Rank 2, with the first level of the Bays: a quarter more hull | It lasts longer |
 | Rank 3, with the second: half as much ammunition again | It fights longer |
 | Rank 4, with the third: a second one in each mission | The last rank gives the most, as the Kinetic strike's do |
-| No wait between two calls | The Game Design has vehicles limited by number alone. A Helldivers 2 exosuit has a number of uses and a wait |
+
+The owner has since given every vehicle 3 calls in a mission with 7 minutes between, so ranks 2 to 4 wait to be chosen
+again ([[What the Vehicles Still Need Settled]]). Until then each has its first rank alone, for 8 Alloy.
 
 ### The hangar
 
@@ -58,6 +61,4 @@ The owner may change any of them.
 
 - The hangar draws the vehicles a commander's file says they have, for them and for those who visit
   ([[The Vessel's Stations]]).
-- Nobody has one yet. All four are in development on the large screen until every piece of ordnance is developed
-  ([[Each Ordnance Is Developed Before Any Is Integrated]]). Driving them, their call-down, and the damage they take
-  are in [[What the Meerkat Still Needs Settled]].
+- All four are unlocked at the large screen, called down on a mission and driven ([[Called Vehicles]]).

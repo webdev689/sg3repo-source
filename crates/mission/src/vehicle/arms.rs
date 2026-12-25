@@ -2,7 +2,7 @@
 //! tilts, and the Meerkat's rounds fly on their own, with weight, until they meet something.
 
 use super::turret::way;
-use super::{MEERKAT_SCALE, Turret, Vehicle};
+use super::{Frame, MEERKAT_SCALE, Turret, Vehicle};
 use crate::casualty::Blast as Source;
 use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, min, mix};
@@ -19,6 +19,8 @@ const FEELS: f64 = 0.13;
 const SLUG: [f64; 2] = [2.2, 8.];
 /// How far off a vehicle's gun is heard.
 const HEARD: f64 = 70.;
+/// Seconds between two clicks of a gun with nothing left.
+const CLICKS: f64 = 0.6;
 
 /// Which gun a called vehicle carries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +60,17 @@ impl Arms {
             Self::Autocannon => "auto",
             Self::Cannon => "cannon",
             Self::Launcher => "launcher",
+        }
+    }
+
+    /// The rounds a vehicle comes down with, all it ever has: Helldivers 2's car, walker and tank carry as many, and
+    /// the launcher eight of the Lobber's drums.
+    const fn rounds(self) -> u32 {
+        match self {
+            Self::Roof => 600,
+            Self::Autocannon => 200,
+            Self::Cannon => 31,
+            Self::Launcher => 48,
         }
     }
 
@@ -200,6 +213,13 @@ impl Vehicle {
         self.roam.map(|roam| roam.arms)
     }
 
+    /// The rounds it has left, of how many it came with.
+    pub(super) fn rounds(&self) -> [u32; 2] {
+        let own = if self.frame == Frame::Panther { Arms::Roof } else { Arms::Cannon };
+        let all = self.arms().unwrap_or(own).rounds();
+        [all.saturating_sub(self.turret.spent), all]
+    }
+
     /// Its hull's own right, up and back.
     pub(super) fn body(&self) -> [[f64; 3]; 3] {
         axes(self.yaw, self.motion.pitch, self.motion.roll)
@@ -242,6 +262,29 @@ impl Vehicle {
 }
 
 impl Run {
+    /// A commander's finger on a vehicle's trigger. Nothing in the field brings it more rounds than it carries. The
+    /// vehicle as it is once a round has left it, if one did.
+    pub(super) fn pull(&mut self, id: u32) -> Option<Vehicle> {
+        let now = self.t;
+        let car = self.car(id)?;
+        if car.rounds()[0] == 0 {
+            if car.turret.wait <= 0. {
+                car.turret.wait = CLICKS;
+                self.sound("dryClick");
+            }
+            return None;
+        }
+        if !car.fire(now) {
+            return None;
+        }
+        car.turret.spent += 1;
+        let car = *car;
+        if car.rounds()[0] == 0 {
+            self.advise("Out of ammo");
+        }
+        Some(car)
+    }
+
     /// A round leaves the Meerkat's gun, and the hull rocks with it.
     pub(super) fn shell(&mut self, car: &Vehicle) {
         let Some(arms) = car.arms() else { return };

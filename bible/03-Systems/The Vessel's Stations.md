@@ -149,8 +149,8 @@ the commander's currencies stay along the top.
 ## The hangar
 
 - **It holds the commander's own vehicles** ([[The Hangar Holds the Vehicles a Commander Owns]]): the Panther on the
-  starboard lift, and one Meerkat on the port one. A lift with no vehicle is empty, with its marking on the floor. No
-  one owns a vehicle yet.
+  starboard lift, and one Meerkat on the port one. A lift with no vehicle is empty, with its marking on the floor. Each
+  is unlocked in the Ordnance tab and called down on a mission ([[Called Vehicles]]).
 - `hangar.ts` in `shared/crew` reads them from the ranks in the file, as one small number: the Panther's bit, and
   which Meerkat. The accounts send that number with the vessel's name and paint, and the leader's room passes it on, so
   a visitor sees the leader's vehicles. The ranks themselves are not sent.

@@ -10,7 +10,7 @@ import { hubs } from '../field/pantherDrive.ts';
 import { move } from '../field/pantherRig.ts';
 import type { G, Point } from '../render/g.ts';
 import { motors } from './motorPool.ts';
-import { mountPanther } from './pantherMount.ts';
+import { type Inside, mountPanther } from './pantherMount.ts';
 import { shatter } from './wreckFire.ts';
 
 export type Floor = (x: number, z: number) => number;
@@ -142,6 +142,8 @@ export interface Look {
   /** How far open a Meerkat's hatch is, and the place its sight head looks at. */
   readonly lid?: number | undefined;
   readonly sight?: Point | undefined;
+  /** What shows through a Panther's windows until it is wrecked. */
+  readonly inside?: Inside | undefined;
 }
 
 /** Draws one vehicle at the mission's time `t` over `floor`. A raider also shows what it is about to do. */
@@ -152,7 +154,7 @@ export function drawVehicle(
   steady: boolean,
   floor: Floor,
   raider?: Pick<RaiderState, 'duty' | 'charge'>,
-  { coat, foe = car.side !== null, lid, sight }: Look = {},
+  { coat, foe = car.side !== null, lid, sight, inside }: Look = {},
 ) {
   const dead = car.wrecked !== null;
   const age = dead ? t - car.wrecked : -1;
@@ -238,6 +240,7 @@ export function drawVehicle(
       loose: dead,
       tint,
       ...(roam && { wear: roam }),
+      inside: dead ? undefined : inside,
     },
     (i) => {
       const [, u, w] = hubs[i]!;

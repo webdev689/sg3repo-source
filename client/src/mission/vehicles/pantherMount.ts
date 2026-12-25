@@ -1,9 +1,19 @@
 // The Panther posed on whatever ground it stands on: the hull on its springs, each wheel at its own height, the turret
 // on its ring and the gun in it.
-import type { Point } from '../render/g.ts';
+import type { Model, Point } from '../render/g.ts';
 import { WORN, type WornSides, wornAs } from '../render/wornShader.ts';
 import { hubs, tyreRadius } from '../field/pantherDrive.ts';
-import { bank, compose, type Drawer, move, place, tilt, turn, type PantherRig } from '../field/pantherRig.ts';
+import {
+  type Axes,
+  bank,
+  compose,
+  type Drawer,
+  move,
+  place,
+  tilt,
+  turn,
+  type PantherRig,
+} from '../field/pantherRig.ts';
 import { cl, cos, max, sin, type V } from '../field/kit.ts';
 
 const socket: Point = [0, 2.22, 0.303];
@@ -28,6 +38,16 @@ export interface PantherPose {
   readonly tint: Point;
   /** Its four sides' damage and its dirt, where a player drives it. */
   readonly wear?: WornSides;
+  /** What shows through its windows. Without it they are dark. */
+  readonly inside?: Inside | undefined;
+}
+
+/** A Panther's windows and all behind them (`cabin.ts`). */
+export interface Inside {
+  /** The hull with no glass in it. */
+  readonly shell: Model;
+  /** Draws the rest where the hull's own axes and middle are. */
+  readonly fill: (body: Axes, base: Point) => void;
 }
 
 /** Where a wheel stands, how it is steered and how far it has rolled. */
@@ -68,7 +88,8 @@ export function mountPanther(
       '#251e20',
     );
   }
-  place(g, rig.hull, body, base, tint, undefined, wornAs(wear, WORN.panther, WORN.hull));
+  place(g, a.inside?.shell ?? rig.hull, body, base, tint, undefined, wornAs(wear, WORN.panther, WORN.hull));
+  a.inside?.fill(body, base);
   for (const [i, [id, u, w]] of hubs.entries()) {
     const { steer, travel, x: cx, z: cz, lift } = wheel(i);
     const spin = tilt(travel / tyreRadius);

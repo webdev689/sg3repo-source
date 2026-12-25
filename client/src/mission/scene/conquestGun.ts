@@ -4,8 +4,9 @@ import type { Run } from '../run.ts';
 import type { Mount } from '../mount.ts';
 import { foesOf } from './conquestArmour.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
-import { near, run } from './frame.ts';
-import { bracket, crosshair, hull } from './rideHud.ts';
+import { fieldLayout } from '../arms/hud.ts';
+import { edge, near, run } from './frame.ts';
+import { bracket, crosshair, gunPanel, hull } from './rideHud.ts';
 import { max } from './shared.ts';
 
 /** Metres within which a soldier on foot is shown the enemy's vehicles. */
@@ -26,4 +27,5 @@ export function gunReadings(conquest: NonNullable<Run['conquest']>, ride: Mount)
   crosshair(car, ride);
   feedback();
   hull(car, max(0, car.hp), car.full);
+  gunPanel(car, ride, fieldLayout(edge).foot);
 }

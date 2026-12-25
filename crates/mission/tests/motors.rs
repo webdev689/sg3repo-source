@@ -147,6 +147,68 @@ fn a_meerkat_gunner_hits_what_they_look_at() {
     }
 }
 
+/// The rounds the gun of the vehicle the player is in has left, of how many it came with.
+fn rounds(rig: &Rig) -> [f64; 2] {
+    match state(rig).get("ride").and_then(|ride| ride.get("rounds")) {
+        Some(Value::Array(told)) => [0, 1].map(|i| told[i].number().expect("a number")),
+        _ => panic!("no rounds: {:?}", state(rig).get("ride")),
+    }
+}
+
+#[test]
+fn each_gun_comes_down_with_its_rounds_and_gets_no_more() {
+    let guns = [
+        (MEERKAT_AUTOCANNON, 200., "autocannon"),
+        (MEERKAT_CANNON, 31., "cannon"),
+        (MEERKAT_LAUNCHER, 48., "launcher"),
+    ];
+    for (piece, all, sound) in guns {
+        let mut rig = seated(piece);
+        assert_eq!(rounds(&rig), [all, all]);
+        // All but two of them are gone.
+        rig.run.vehicles[0].turret.spent = all as u32 - 2;
+        hold(&mut rig, FIRE, 6.);
+        assert_eq!((rounds(&rig), rig.log.count(sound)), ([0., all], 2), "{sound}");
+        assert!(rig.log.count("dryClick") >= 2, "it clicks");
+        // It still drives, and whoever comes back to it finds it as they left it.
+        let from = car(&rig);
+        hold(&mut rig, AHEAD, 2.);
+        assert!(from.z - car(&rig).z > 1., "{sound}");
+        hold(&mut rig, USE, 0.6);
+        rig.tick(IDLE);
+        hold(&mut rig, USE, 0.6);
+        assert_eq!(rounds(&rig), [0., all]);
+    }
+}
+
+#[test]
+fn nothing_the_player_carries_fills_a_vehicles_gun() {
+    let mut rig = delivered(PANTHER);
+    rig.command(Command::SeatGun);
+    rig.tick(IDLE);
+    hold(&mut rig, FIRE, 0.5);
+    let left = rounds(&rig);
+    assert!(left[0] < 600. && left[1] == 600., "{left:?}");
+    rig.command(Command::Refill);
+    rig.command(Command::Reload);
+    wait(&mut rig, 3.);
+    assert_eq!(rounds(&rig), left);
+}
+
+#[test]
+fn the_seats_somebody_has_are_told() {
+    let crew = |rig: &Rig| match state(rig).get("vehicles") {
+        Some(Value::Array(cars)) => cars[0].get("roam").and_then(|roam| roam.get("crew")).and_then(Value::number),
+        _ => None,
+    };
+    let mut rig = delivered(PANTHER);
+    assert_eq!(crew(&rig), Some(0.));
+    rig.command(Command::SeatGun);
+    rig.tick(IDLE);
+    assert_eq!(crew(&rig), Some(2.));
+    assert_eq!(crew(&seated(PANTHER)), Some(1.));
+}
+
 #[test]
 fn it_goes_through_a_crowd_and_what_bites_it_bites_the_hull() {
     let mut rig = seated(PANTHER);

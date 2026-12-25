@@ -161,15 +161,14 @@ impl Run {
             _ => {}
         }
         gunner.sights.target = aim;
-        let (now, mut fired) = (self.t, None);
+        let mut hot = false;
         if let Some(car) = self.car(gunner.car) {
             car.cycle(dt);
             car.aim(aim, dt);
-            let hot = car.turret.locked;
-            if held.fire && car.fire(now) {
-                fired = Some((*car, car.turret.locked && !hot));
-            }
+            hot = car.turret.locked;
         }
+        let shot = if held.fire { self.pull(gunner.car) } else { None };
+        let fired = shot.map(|car| (car, car.turret.locked && !hot));
         self.gunner = Some(gunner);
         match fired {
             Some((car, hot)) if car.frame == Frame::Panther => {
@@ -368,6 +367,9 @@ impl Run {
             match self.vehicle(gunner.car).filter(|car| car.roam.is_some()) {
                 Some(car) => self.write_seat(out, gunner, car),
                 None => gunner.sights.write(out),
+            }
+            if let Some(car) = self.vehicle(gunner.car).filter(|car| gunner.guns(car.frame)) {
+                out.list("rounds", &car.rounds().map(f64::from));
             }
             out.close("}");
         }

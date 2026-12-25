@@ -7,6 +7,7 @@ import { wisp } from '../field/paint.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
 import type { Point } from '../render/g.ts';
 import { LANDS } from '../vehicles/dropFrame.ts';
+import { cabinReady, insideOf, loadCabin } from '../vehicles/cabin.ts';
 import { loadMotors, motors } from '../vehicles/motorPool.ts';
 import { drawFall, landing, tracer } from '../vehicles/rounds.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
@@ -16,6 +17,8 @@ import { relief, soil } from './level.ts';
 
 /** Metres past which one is not drawn, and seconds from the call until its frame is out of sight. */
 const [SEEN, GONE] = [520, 8];
+/** Metres past which a Panther's windows are dark. */
+const CLEAR = 70;
 /** Metres round where one comes down that it lands on. */
 const RING = 3.2;
 /** How far a roof gun's tracer is drawn where nobody says what it hit. */
@@ -35,14 +38,16 @@ let asked = -AGAIN;
 
 /** Has the models come as soon as anyone may need them, and not before. */
 function ready(): boolean {
-  if (motors) return true;
+  if (motors && cabinReady()) return true;
   const { t, brought, falls, vehicles } = run;
   const due = brought?.some(({ slot }) => slot >= VEHICLES) || falls?.length || vehicles?.some(({ roam }) => roam);
   if (due && Math.abs(t - asked) >= AGAIN) {
     asked = t;
-    loadMotors().catch((error: unknown) => console.warn('The vehicles did not load', error));
+    loadMotors()
+      .then(() => loadCabin(motors.panther))
+      .catch((error: unknown) => console.warn('The vehicles did not load', error));
   }
-  return false;
+  return Boolean(motors);
 }
 
 /** How far open each Meerkat's hatch is, by its number, and when it was last drawn. */
@@ -118,7 +123,8 @@ export function drawCalled() {
   for (const car of vehicles) {
     if (!car.roam || near(car.x, car.z) > SEEN) continue;
     const sight = ride?.id === car.id && 'target' in ride ? ride.target : undefined;
-    const { muzzle } = drawVehicle(g, car, t, steady, soil, undefined, { lid: lidOf(car.id, since), sight });
+    const inside = near(car.x, car.z) < CLEAR ? insideOf(g, car, steady ? 0 : t) : undefined;
+    const { muzzle } = drawVehicle(g, car, t, steady, soil, undefined, { lid: lidOf(car.id, since), sight, inside });
     if (car.wrecked !== null || car.turret.fired === null) continue;
     if (car.roam.arms === 'roof') roofShot(car, muzzle, steady);
     if (!steady && t - car.turret.fired < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5);

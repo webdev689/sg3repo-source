@@ -17,14 +17,12 @@ import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
 import { missionPins, missionStrips } from './missionHud.ts';
 import { drawMates } from './squadHud.ts';
-import { bracket, crosshair, foePin, hull } from './rideHud.ts';
+import { bracket, crosshair, foePin, gunPanel, hull, LOADS } from './rideHud.ts';
 import { clamp, cos, hypot, max, pi, sin } from './shared.ts';
 import { strikeFlash } from './strikeScene.ts';
 
 type Car = VehicleState & { readonly roam: RoamState };
 
-/** Seconds between two rounds of the gun that is loaded by hand, as the rules have it. */
-const LOADS = 2.1;
 const mint = '#9bf5c4';
 /** How long a first word about the controls stays, and a landing's time in the air. */
 const [WORDS, FLOWN] = [6, 1.6];
@@ -62,7 +60,7 @@ function circle(x: number, y: number, r: number, hue: string, wide: number, from
 function tankSight(car: Car, mount: Mount & Seat) {
   const { cam } = g,
     { yaw, pitch } = run.p,
-    { turret, roam } = car;
+    { turret } = car;
   const far = 60;
   // The camera tips down as it climbs over a hull, so the look is over the middle of the screen then.
   const look = seen([
@@ -71,7 +69,8 @@ function tankSight(car: Car, mount: Mount & Seat) {
     cam.z - cos(yaw) * cos(pitch) * far,
   ]);
   const [x, y] = look ? [look.x, look.y] : [384 + edge.x, 216 + edge.y];
-  const jammed = turret.locked;
+  const spent = mount.rounds?.[0] === 0,
+    jammed = turret.locked || spent;
   ctx.save();
   for (const [wide, hue] of [
     [3.6, ink],
@@ -115,7 +114,7 @@ function tankSight(car: Car, mount: Mount & Seat) {
   circle(x, y, 27, '#0d1416aa', 4.5, pi * 0.65, pi * 1.35);
   circle(x, y, 27, jammed ? red : ready < 0.35 ? gold : mint, 2.6, pi * 0.65, pi * (0.65 + 0.7 * ready));
   text(falls ? Math.round(hypot(falls[0] - car.x, falls[2] - car.z)) + ' M' : '--', x + 32, y + 3.5, 9, white);
-  if (jammed) text(roam.arms === 'cannon' ? 'LOADING' : 'OVERHEATED', x, y + 42, 9, '#ffb09a', 'center', 'Space');
+  if (jammed) text(spent ? 'NO AMMO' : 'OVERHEATED', x, y + 42, 9, '#ffb09a', 'center', 'Space');
   ctx.restore();
 }
 
@@ -160,12 +159,12 @@ function plan(x: number, y: number, car: Car) {
 }
 
 /** Its panel, where a soldier's weapon is on foot, and its gun's over it for whoever has that. */
-function panel(car: Car, guns: boolean) {
+function panel(car: Car, ride: Seat) {
   const pen = fieldPen(ctx, ARMORY),
     { bevel, box, text: write } = pen;
   const { x, foot, hub: wide } = fieldLayout(edge);
   const y = foot - 47,
-    { roam, turret } = car;
+    { roam } = car;
   bevel(x, y, wide, 47, 6, C.ink, C.glass, true);
   box(x + 1, y + 8, 2, 31, car.braking > 0.45 ? C.warn : C.gold);
   plan(x + 28, y + 23, car);
@@ -181,18 +180,7 @@ function panel(car: Car, guns: boolean) {
   const whole = Math.round(100 * (1 - worn(car)));
   write(`HULL ${whole}%`, x + 58, y + 35, whole < 50 ? C.warn : whole < 96 ? C.gold : C.teal);
   if (roam.dirt > 0.6) write('MUD', x + wide - 8, y + 35, '#a5815b', 1, 1);
-  if (!guns) return;
-  const top = y - 31,
-    loads = roam.arms === 'cannon',
-    share = loads ? 1 - clamp(turret.wait / LOADS) : clamp(turret.heat);
-  bevel(x, top, wide, 29, 5, C.ink, '#101b29ef', true);
-  write({ roof: 'Twin guns', auto: 'Autocannon', cannon: 'Cannon', launcher: 'Launcher' }[roam.arms], x + 9, top + 6);
-  const said = loads ? (share < 1 ? 'LOADING' : 'READY') : turret.locked ? 'COOLING' : 'HEAT';
-  write(said, x + wide - 9, top + 6, turret.locked ? C.warn : C.cloud, 1, 1);
-  for (let i = 0; i < 18; i++) {
-    const lit = i < 18 * share - 0.01;
-    box(x + 9 + i * 8, top + 17, 6, 6, !lit ? '#394649' : loads ? C.teal : i > 13 ? C.warn : C.gold);
-  }
+  if (gunned(ride)) gunPanel(car, ride, y - 2);
 }
 
 /** What Use and the other seats' keys do beside one, for whoever is on foot. */
@@ -289,7 +277,7 @@ export function calledRide(target: number) {
   calledNames();
   const left = own.full * (1 - worn(own));
   hull(own, max(0, left), own.full);
-  panel(own, gunned(ride));
+  panel(own, ride);
   if (run.dead) return;
   knocks(own);
   drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...foes.map(foePin)]);

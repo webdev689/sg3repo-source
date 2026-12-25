@@ -130,6 +130,8 @@ pub struct Turret {
     pub fired: Option<f64>,
     /// Where its last round went.
     pub mark: [f64; 3],
+    /// The rounds commanders have put through it, of those it carries.
+    pub spent: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -335,7 +337,8 @@ impl Vehicle {
         hypot(&[max(0., across.abs() - half), max(0., ahead.abs() - long)])
     }
 
-    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+    /// `crew` is a bit for each of its seats that somebody has, where it was called down.
+    pub(crate) fn write(&self, crew: u32, out: &mut Writer<'_>) {
         out.open("", "{");
         out.whole("id", self.id);
         out.text("frame", self.frame.name());
@@ -358,7 +361,7 @@ impl Vehicle {
         maybe(out, "fired", self.turret.fired);
         out.close("}");
         if let Some(roam) = &self.roam {
-            roam.write(self.frame, out);
+            roam.write(self.frame, crew, out);
         }
         maybe(out, "struck", self.struck);
         maybe(out, "wrecked", self.wrecked);
@@ -396,8 +399,10 @@ impl Run {
             return;
         }
         out.open("vehicles", "[");
+        let gunners = self.gunners();
         for car in &self.vehicles {
-            car.write(out);
+            let seats = gunners.iter().filter(|(_, gunner)| gunner.car == car.id);
+            car.write(seats.fold(0, |crew, (_, gunner)| crew | 1 << gunner.chair as u32), out);
         }
         out.close("]");
     }
