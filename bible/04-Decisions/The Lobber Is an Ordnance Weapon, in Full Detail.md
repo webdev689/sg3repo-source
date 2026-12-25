@@ -38,7 +38,7 @@ first. Asked whether it should keep both or have just one, the owner left it as 
 
 ## Every detail, moment by moment
 
-This is the list to check the game's Lobber against when it goes in, as the Flamethrower has its own.
+This is the list the game's Lobber is checked against, as the Flamethrower has its own.
 
 | Moment | What the player sees | What the player hears |
 | --- | --- | --- |
@@ -82,9 +82,10 @@ Each is the owner's to change. They are what the Lobber's private page on claude
 | Third person | On the page the player can look at himself from behind, from the side and from the front, for judging the picture. The game gains no such view |
 | The reference | The page as it stands on 24 December, its source beside it |
 
-What the game has of this already and what has to be built is in [[What the Lobber Still Needs Settled]].
+It is in the game as this has it ([[Ordnance]]). What the page left open is in
+[[What the Ordnance Weapons Still Need Settled]].
 
 Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
 [[Each Ordnance Is Developed Before Any Is Integrated]], [[Every Gun's Shot Has Its Own Look]],
 [[Only the Ordnance Pack Refills Ordnance Weapons]], [[The Armed Soldier Stays, for Other Players to See]],
-[[Weapon Perspective]], [[What the Lobber Still Needs Settled]]
+[[Weapon Perspective]], [[What the Ordnance Weapons Still Need Settled]]

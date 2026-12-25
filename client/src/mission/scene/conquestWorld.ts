@@ -6,6 +6,7 @@ import type { ConquestPost, ConquestState } from '../../rules/operation.ts';
 import { accents } from '../arms/bladeAtlas.ts';
 import type { Point } from '../render/g.ts';
 import { drawArmour } from './conquestArmour.ts';
+import { drawFinds } from './finds.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { grade } from './level.ts';
 import { groundRing, wayOut } from './missionParts.ts';
@@ -124,5 +125,6 @@ export function drawConquest() {
   for (const [n, one] of conquest.posts.entries()) post(one, letters[n]!, conquest);
   allies(conquest);
   drawArmour(marked);
+  drawFinds(conquest.finds);
   if (conquest.exit.phase !== 'locked') wayOut(conquest.exit, t);
 }

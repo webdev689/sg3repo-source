@@ -24,9 +24,8 @@ Moving on from the airstrikes:
 
 ## Where the game stands
 
-The game already keeps the second rule. Field supplies, the Ammo Crate and the ammo that enemies drop fill only the
-commander's own guns, and the Gatling has its one magazine and no way to get more (`crates/mission/src/armory.rs`,
-`crates/mission/src/loot.rs`). The Ordnance Pack is what the Gatling has been missing too.
+Both rules are in the game. Field supplies, the Ammo Crate and the ammo that enemies drop fill only the commander's own
+guns, and the Ordnance Pack alone fills the spares of the Gatling, the Flamethrower and the Lobber ([[Ordnance]]).
 
 ## Claude's calls
 
@@ -42,7 +41,7 @@ Each is the owner's to change. They are what the Flamethrower's private page on 
 | At a supply crate | The player is told the crate doesn't fit the Flamethrower, and keeps what they have |
 
 Whether it can be worn with the Boost Pack, and what it gives the Gatling, are in
-[[What the Flamethrower Still Needs Settled]].
+[[What the Ordnance Weapons Still Need Settled]].
 
 Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
 [[Each Ordnance Is Developed Before Any Is Integrated]], [[Enemies in the Intro Rarely Drop Ammo]]

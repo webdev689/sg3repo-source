@@ -11,7 +11,6 @@ use crate::maths::{max, min};
 use crate::operation::Operation;
 use crate::parts::Action;
 use crate::run::Run;
-use crate::tables::Gun;
 use alloc::vec::Vec;
 use core::mem::swap;
 use rules::recovery::{Event, Helper, LIFT_TICKS, REACH, REVIVE_TICKS, Recovery, State, Treatment};
@@ -261,6 +260,7 @@ impl Squad {
                 // They lift them from where they lie.
                 self.bring(run, id, Some(slot), CLOSES * crate::tick::DT);
             }
+            self.count_aid(slot, by.filter(|&id| id != MEDIC), fall.state(), event == Some(Event::Revived));
             if let Some(id) = by.filter(|_| matches!(event, Some(Event::Revived | Event::SetDown))) {
                 self.aided(run, id, event == Some(Event::Revived));
             }
@@ -418,7 +418,9 @@ impl Run {
         mate.mind.forget();
         // Whoever carried or was going to somebody goes on doing so: they go by the pad, which each has kept.
         squad.heading[squad.me as usize] = self.player.yaw;
-        self.ammo.retain(|(gun, _)| *gun != Gun::Gatling);
+        // An ordnance weapon and its pack stay with the soldier who had them.
+        self.ammo.retain(|(gun, _)| !gun.ordnance());
+        self.heavy = crate::ordnance::heavy::Heavy::default();
         self.outfit(theirs);
         self.frags = self.supplies.frags();
         self.incoming.clear();

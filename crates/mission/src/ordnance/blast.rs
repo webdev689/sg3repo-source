@@ -7,6 +7,7 @@ use crate::destruction::Pit;
 use crate::maths::{max, min, unit};
 use crate::parts::{HitKind, Stain};
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::tables::Kind;
 
 /// One kind of round and how it bursts.
@@ -128,7 +129,7 @@ pub(crate) const fn height(kind: Kind) -> f64 {
 /// How far a blast is heard, and the guns of a jet's pass, metres.
 const HEARD: f64 = 95.;
 
-const fn mass(kind: Kind) -> f64 {
+pub(crate) const fn mass(kind: Kind) -> f64 {
     if matches!(kind, Kind::Skitter) { 0.62 } else { 1. }
 }
 
@@ -170,7 +171,7 @@ impl Run {
             self.player.motion.thrown(charge.lift[0] + charge.lift[1] * near);
             let hurt = charge.hurt(off);
             if hurt > 0. {
-                self.harm(x, z, hurt);
+                self.harm(Cause::Blast, x, z, hurt);
             }
         }
     }

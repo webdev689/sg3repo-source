@@ -17,8 +17,6 @@ const WORDS: usize = ENCOUNTERS * SLOTS as usize / u32::BITS as usize;
 pub struct Stock {
     pub credits: u32,
     pub alloy: u32,
-    /// Held by the commander. No field pickup or extraction awards Shards.
-    pub shards: u32,
     /// Legacy v3 save data only. No active pickup can address this stack.
     pub plate: [u32; 5],
     pub medkit: [u32; 5],
@@ -27,6 +25,9 @@ pub struct Stock {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Haul {
     pub bank: Stock,
+    /// The Credits and Alloy missions ever paid into the bank. The accounts pay in what they have paid since
+    /// (`server/accounts/earnings.ts`): a file saved over a newer one then loses none of it.
+    paid: [u32; 2],
     pub field: Stock,
     /// One bit per collected drop. Retain earlier encounters too, as a pickup can outlast a checkpoint.
     claims: Vec<u32>,
@@ -42,6 +43,12 @@ fn count(value: &Value) -> Option<u32> {
     Some(number as u32)
 }
 
+/// As many counts as are asked for, 0 for any that `value` does not say.
+fn counts<const MANY: usize>(value: Option<&Value>) -> [u32; MANY] {
+    let Some(Value::Array(items)) = value else { return [0; MANY] };
+    core::array::from_fn(|index| items.get(index).and_then(count).unwrap_or(0))
+}
+
 fn write_counts(out: &mut Writer<'_>, key: &str, counts: &[u32]) {
     out.open(key, "[");
     for value in counts {
@@ -51,19 +58,14 @@ fn write_counts(out: &mut Writer<'_>, key: &str, counts: &[u32]) {
 }
 
 impl Stock {
-    fn read(value: Option<&Value>, bank: bool) -> Self {
+    fn read(value: Option<&Value>) -> Self {
         let Some(value) = value else { return Self::default() };
         let scalar = |key| value.get(key).and_then(count).unwrap_or(0);
-        let stack = |key| {
-            let Some(Value::Array(items)) = value.get(key) else { return [0; 5] };
-            core::array::from_fn(|index| items.get(index).and_then(count).unwrap_or(0))
-        };
         Self {
             credits: scalar("credits"),
             alloy: scalar("alloy"),
-            shards: if bank { scalar("shards") } else { 0 },
-            plate: stack("plate"),
-            medkit: stack("medkit"),
+            plate: counts(value.get("plate")),
+            medkit: counts(value.get("medkit")),
         }
     }
 
@@ -71,9 +73,6 @@ impl Stock {
         out.open(key, "{");
         out.whole("credits", self.credits);
         out.whole("alloy", self.alloy);
-        if key == "bank" && self.shards > 0 {
-            out.whole("shards", self.shards);
-        }
         write_counts(out, "plate", &self.plate);
         write_counts(out, "medkit", &self.medkit);
         out.close("}");
@@ -84,8 +83,8 @@ impl Stock {
             Kind::Credits => Some(&mut self.credits),
             Kind::Alloy => Some(&mut self.alloy),
             Kind::Medkit => self.medkit.get_mut(tier as usize),
-            // Ammo goes into the gun, never the pack.
-            Kind::Ammo => None,
+            // Ammo goes into the gun and Shards to the squad, never the pack.
+            Kind::Ammo | Kind::Shards => None,
         }
     }
 
@@ -102,7 +101,8 @@ impl Stock {
 
 impl Haul {
     pub(crate) fn read(value: &Value, in_field: bool) -> Self {
-        let mut haul = Self { bank: Stock::read(value.get("bank"), true), ..Self::default() };
+        let mut haul =
+            Self { bank: Stock::read(value.get("bank")), paid: counts(value.get("paid")), ..Self::default() };
         // A cleared file has already paid out. A partial checkpoint must never restore balances without receipts.
         if in_field
             && let Some(Value::Array(words)) = value.get("claims")
@@ -110,7 +110,7 @@ impl Haul {
             && let Some(claims) = words.iter().map(count).collect::<Option<Vec<_>>>()
             && claims.last().is_some_and(|word| *word != 0)
         {
-            haul.field = Stock::read(value.get("field"), false);
+            haul.field = Stock::read(value.get("field"));
             haul.claims = claims;
             haul.mission = value.get("mission").and_then(count).unwrap_or(0);
         }
@@ -118,11 +118,14 @@ impl Haul {
     }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
-        if self.bank == Stock::default() && self.field == Stock::default() && self.claims.is_empty() {
+        if *self == Self::default() {
             return;
         }
         out.open("haul", "{");
         self.bank.write(out, "bank");
+        if self.paid != [0; 2] {
+            write_counts(out, "paid", &self.paid);
+        }
         self.field.write(out, "field");
         if !self.claims.is_empty() {
             write_counts(out, "claims", &self.claims);

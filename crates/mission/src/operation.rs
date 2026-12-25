@@ -6,7 +6,7 @@
 
 use crate::conquest::Conquest;
 use crate::events::Held;
-use crate::extraction::{Phase, Transmitter};
+use crate::extraction::Transmitter;
 use crate::hold::Hold;
 use crate::json::Writer;
 use crate::land::Land;
@@ -34,7 +34,7 @@ pub enum Operation {
 
 /// How it ended: out with the work done, done but left behind, or what the squad held lost.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Outcome {
+pub(crate) enum Outcome {
     Out,
     Left,
     Lost,
@@ -200,12 +200,11 @@ impl Run {
         }
     }
 
-    /// How the mission ended, once it has. A squad that dies with the way out open did what it was sent for.
+    /// Whether the squad came out with its work done, once the mission has ended.
     #[must_use]
-    pub fn ended(&self) -> Option<Outcome> {
-        let operation = self.operation.as_ref()?;
-        let died = if operation.exit().phase == Phase::Locked { Outcome::Lost } else { Outcome::Left };
-        if self.dead { Some(died) } else { operation.outcome() }
+    pub fn ended(&self) -> Option<bool> {
+        let outcome = self.operation.as_ref()?.outcome();
+        if self.dead { Some(false) } else { outcome.map(|outcome| outcome == Outcome::Out) }
     }
 
     /// Every soldier on a mission carries at least one stack of the plainest Medpatch, and supplies fill it again. A

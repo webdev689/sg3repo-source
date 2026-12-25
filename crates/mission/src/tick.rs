@@ -5,7 +5,7 @@ use crate::events::{Held, Input};
 use crate::maths::{angle, clamp, hypot, max, min, mix};
 use crate::parts::Action;
 use crate::run::Run;
-use crate::tables::STORES;
+use crate::tables::{Gun, STORES};
 use crate::traversal::Travel;
 use core::f64::consts::PI;
 
@@ -157,6 +157,7 @@ impl Run {
                 self.shoot();
             }
         }
+        self.advance_heavy(dt, fire && self.t + 1e-6 >= self.service.up);
         self.tend_well(dt);
         true
     }
@@ -174,6 +175,10 @@ impl Run {
     /// The reload: the magazine full at its commit, and, `finishing`, the hands free at its end.
     pub(crate) fn reloading(&mut self, finishing: bool) {
         let Some(gun) = self.gun.filter(|_| self.action == Action::Reload) else { return };
+        if gun.ordnance() && self.brings() {
+            self.changing(gun, finishing);
+            return;
+        }
         if self.finish_armory_reload(gun, finishing) {
             return;
         }
@@ -236,13 +241,14 @@ impl Run {
         let ran = core::mem::replace(&mut self.sprint, run);
         self.stand(dt, mag > 0., aiming, ran);
         let raise = 17.0 / self.aim_time();
-        if !(self.action == Action::Fire && self.act < interval) {
-            let busy = matches!(self.action, Action::Reload | Action::Equip | Action::Throw | Action::Frag)
-                || self.patch.is_some();
+        let steady = self.action == Action::Fire && self.act < interval;
+        if !steady || matches!(self.gun, Some(Gun::Flamethrower | Gun::Lobber)) {
+            let busy = !matches!(self.action, Action::Idle | Action::Fire) || self.patch.is_some();
             let raised =
                 if aiming && self.gun.is_some() && !busy && !self.player.motion.climbing() { 1.0 } else { 0.0 };
             self.aim = mix(self.aim, raised, 1.0 - libm::exp(-dt * raise));
         }
+        let burdened = self.heavy_firing();
         let me = &mut self.player;
         let top = if carrying || hauling {
             laden
@@ -252,6 +258,8 @@ impl Run {
             6.25
         } else if aiming {
             2.32
+        } else if burdened {
+            WALK * 0.8
         } else {
             WALK
         };

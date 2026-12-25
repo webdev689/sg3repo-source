@@ -23,7 +23,7 @@ const FEELS: f64 = 6.;
 const LOOKS: f64 = 0.2;
 /// How far a shot, a frag and a strike are heard, metres.
 pub(crate) const SHOT: f64 = 48.;
-const FRAG: f64 = 65.;
+pub(crate) const FRAG: f64 = 65.;
 const STRIKE: f64 = 95.;
 /// Seconds a band goes on straight at a soldier it no longer sees, and then looks for them.
 const RECALLS: f64 = 4.;

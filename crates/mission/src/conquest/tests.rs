@@ -5,7 +5,7 @@ use crate::land::ground::{self, Bytes, Ground, Solid};
 use crate::operation::Operation;
 use crate::parts::Status;
 use crate::profile::Profile;
-use crate::squad::Kits;
+use crate::squad::{Cause, Kits};
 use crate::{Input, Options};
 
 mod stand_in;
@@ -13,6 +13,7 @@ mod stand_in;
 pub(super) const LANDING: [f64; 2] = [0., 330.];
 pub(super) const POSTS: [([f64; 2], i32); 5] =
     [([20., 240.], 1), ([-130., 120.], 0), ([140., 90.], 0), ([-90., -60.], 2), ([80., -110.], 2)];
+const FIND: [f64; 2] = [6., 345.];
 /// The vehicles' lane past them all.
 pub(super) const LANE: [[f64; 2]; 4] = [[30., 250.], [150., 100.], [70., -100.], [-80., -70.]];
 
@@ -82,6 +83,11 @@ pub(super) fn orders(seed: i32, level: i32, attacks: bool) -> Vec<u8> {
     for at in LANE {
         point(&mut out, at);
     }
+    // One find, of Alloy, near the landing.
+    for value in [1, 0, 2] {
+        out.whole(value);
+    }
+    point(&mut out, FIND);
     out.0
 }
 
@@ -277,7 +283,7 @@ fn a_broken_army_leaves_and_the_way_out_is_fought_for() {
         stand(&mut run, [0., -300.]);
         ticks(&mut run, 1, Held::default());
     }
-    assert_eq!(run.ended(), Some(Outcome::Out));
+    assert_eq!(run.ended(), Some(true));
 }
 
 #[test]
@@ -296,7 +302,7 @@ fn an_ally_brings_back_a_soldier_who_went_down_alone_while_a_revive_is_left() {
     run.muster(&Kits::default());
     ticks(&mut run, 1, Held::default());
     for left in (0..4).rev() {
-        run.harm(0., 0., 1000.);
+        run.harm(Cause::Gunfire, 0., 0., 1000.);
         assert!(run.fallen() && run.ended().is_none(), "the army beside them fights on");
         let up = (0..60 * 40).find(|_| {
             ticks(&mut run, 1, Held::default());
@@ -307,8 +313,20 @@ fn an_ally_brings_back_a_soldier_who_went_down_alone_while_a_revive_is_left() {
         assert_eq!(run.squad.as_ref().expect("a squad").left(), left);
         ticks(&mut run, 200, Held::default());
     }
-    run.harm(0., 0., 1000.);
-    assert_eq!(run.ended(), Some(Outcome::Lost), "with none left, the first fall is the last");
+    run.harm(Cause::Gunfire, 0., 0., 1000.);
+    assert_eq!(run.ended(), Some(false), "with none left, the first fall is the last");
+    let told = run.result_json();
+    assert!(told.contains("\"primary\":false") && told.contains("\"downs\":5"), "{told}");
+    assert!(told.contains("\"cause\":\"Gunfire\"") && told.contains("\"rescued\":[]"), "{told}");
+}
+
+#[test]
+fn what_lies_on_the_field_is_the_squads_to_take_home() {
+    let mut run = begun();
+    run.muster(&Kits::default());
+    stand(&mut run, FIND);
+    ticks(&mut run, 40, USE);
+    assert!(run.result_json().contains("\"alloy\":2"), "{}", run.result_json());
 }
 
 #[test]
@@ -319,7 +337,7 @@ fn the_mission_is_lost_with_the_last_of_our_own() {
         fight.friends[0].hp = 0.;
     });
     ticks(&mut run, 2, Held::default());
-    assert_eq!(run.ended(), Some(Outcome::Lost));
+    assert_eq!(run.ended(), Some(false));
 }
 
 #[test]

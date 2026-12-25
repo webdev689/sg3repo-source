@@ -163,7 +163,7 @@ export function combatBank<Key extends string, Action extends string>(
   }
   function socket(gun: Key, at: number) {
     const tip = chunks[gun].frames[at]!;
-    return [tip & 255, tip >> 8] as const;
+    return [tip & 255, (tip >>> 8) & 255] as const;
   }
   return {
     clip(gun, action) {

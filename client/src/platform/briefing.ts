@@ -114,10 +114,8 @@ export interface BriefWar {
   readonly perks: readonly Perk[];
 }
 export interface BriefingMenu {
-  /** A room holds the pads, which says how they stand in `company`: every mission's but one a page plays alone. */
+  /** The mission is a room's, the Company's or the player's own: how it stands there is told in `company`. */
   readonly shared: boolean;
-  /** The player is in a Company, whose missions are flown together. */
-  readonly gathered: boolean;
   /** Undefined for a page with no war to go by, whose missions are for nothing. */
   readonly war?: BriefWar;
   /** Where the chart is set to land, empty where only whoever leads has chosen. */
@@ -133,6 +131,8 @@ export interface BriefingMenu {
   readonly gun: { readonly name: string; readonly icon: number; readonly fit?: ArmoryChoice };
   readonly frags: number;
   readonly patches: number;
+  /** What the player brings to call down, by name, in the order it is called. */
+  readonly support: readonly string[];
   readonly steady: boolean;
   readonly touch: boolean;
 }

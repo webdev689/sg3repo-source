@@ -16,8 +16,9 @@ import { relay, strikeRadius, supportCue } from './supportCue.ts';
 import { wayOut } from './strikeCue.ts';
 import { bays, ringRadius, ringZ } from './guidance.ts';
 import { campMark } from '../../platform/campMark.ts';
+import { lootColor } from '../loot.ts';
 import { squadTint } from './squadHud.ts';
-import { tracking } from './missionHud.ts';
+import { missionOf, tracking } from './missionHud.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
 import { stores } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -182,6 +183,8 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     }
   for (const cache of run.sortie?.caches ?? [])
     if (cache.opened === null && near(cache.x, cache.z) < scan(run)) aid(across(cache.x), down(cache.z));
+  for (const { kind, x, z, taken } of missionOf(run)?.finds ?? [])
+    if (taken === null && near(x, z) < scan(run)) disc(across(x), down(z), 4, lootColor({ kind, tier: 0 }));
   const rounds = run.soldier?.supply;
   if (rounds) disc(across(rounds[0]), down(rounds[1]), 4, '#9edaff', true);
   if (stageOf(run.step).relay && !firstContact(run)) {

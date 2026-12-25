@@ -31,9 +31,9 @@ const MAX_RECEIPTS: usize = 24;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     Credits,
-    /// Found on missions alone, by hand, and never on a kill.
-    #[cfg_attr(not(test), expect(dead_code, reason = "the missions that hold it are not in the game yet"))]
+    /// These two are found on missions alone, by hand, and never on a kill (`spoils.rs`).
     Alloy,
+    Shards,
     Medkit,
     /// Rounds for the fitted primary, taken straight into its reserve.
     Ammo,
@@ -47,18 +47,22 @@ struct Item {
     count: u32,
 }
 
+impl Kind {
+    pub(crate) const fn name(self) -> &'static str {
+        match self {
+            Self::Credits => "credits",
+            Self::Alloy => "alloy",
+            Self::Shards => "shards",
+            Self::Medkit => "medkit",
+            Self::Ammo => "ammo",
+        }
+    }
+}
+
 impl Item {
     fn write(self, out: &mut Writer<'_>) {
         out.whole("id", self.id);
-        out.text(
-            "kind",
-            match self.kind {
-                Kind::Credits => "credits",
-                Kind::Alloy => "alloy",
-                Kind::Medkit => "medkit",
-                Kind::Ammo => "ammo",
-            },
-        );
+        out.text("kind", self.kind.name());
         out.whole("tier", self.tier);
         out.whole("count", self.count);
     }
@@ -103,8 +107,13 @@ impl Field {
         self.drops.iter().filter(|drop| drop.item.kind == Kind::Ammo).map(|drop| [drop.at[0], drop.at[2]])
     }
 
+    /// Tells of something a mission's ground had, which goes to the squad and not the pack.
+    pub(crate) fn found(&mut self, id: u32, kind: Kind, count: u32, at: f64) {
+        self.receipt(Item { id, kind, tier: 0, count }, at);
+    }
+
     fn receipt(&mut self, mut item: Item, at: f64) {
-        if matches!(item.kind, Kind::Credits | Kind::Alloy)
+        if matches!(item.kind, Kind::Credits | Kind::Alloy | Kind::Shards)
             && let Some(index) = self
                 .receipts
                 .iter()

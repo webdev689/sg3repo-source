@@ -9,6 +9,7 @@ use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, mix};
 use crate::parts::HitKind;
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::vehicle::drive::Controls;
 use crate::vehicle::road::Road;
 use crate::vehicle::turret::{REACH, Sights};
@@ -339,7 +340,7 @@ impl Run {
     pub(crate) fn batter(&mut self, chase: &mut Pursuit, from: [f64; 2], amount: f64) {
         chase.hurt_at = self.t;
         let was = self.dead;
-        self.harm(from[0], from[1], amount);
+        self.harm(Cause::Crash, from[0], from[1], amount);
         if self.dead && !was {
             self.sound("wreck");
         }

@@ -61,6 +61,7 @@ own! {
     act: f64,
     action: crate::parts::Action,
     ammo: Vec<(crate::tables::Gun, u32)>,
+    heavy: crate::ordnance::heavy::Heavy,
     gun: Option<crate::tables::Gun>,
     firearm: crate::armory::Firearm,
     blade: crate::blade::Blade,
@@ -99,6 +100,11 @@ own! {
 }
 
 impl Own {
+    /// The ordnance weapon in their hands.
+    pub(crate) fn ordnance_weapon(&self) -> Option<crate::tables::Gun> {
+        self.gun.filter(|gun| gun.ordnance())
+    }
+
     /// What the others see of a commander besides their soldier: whose it is, what they throw, what they called and the
     /// patch or the blade in their hands.
     pub(crate) fn write(&self, out: &mut Writer<'_>, soldier: Soldier, t: f64) {
@@ -117,6 +123,7 @@ impl Own {
             None => out.null("patch"),
         }
         self.blade.write(out, t);
+        self.heavy.write_worn(out, self.gun);
         if let Some(well) = self.well {
             well.write(out);
         }
@@ -547,6 +554,7 @@ impl Run {
         self.cancel_burst();
         self.patch = None;
         self.service.owed = false;
+        self.heavy.rest();
         self.disarm();
         self.pose(crate::parts::Action::Idle);
         (self.aim, self.sprint) = (0., false);

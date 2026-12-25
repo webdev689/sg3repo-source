@@ -32,7 +32,7 @@ struct Hands {
 }
 
 struct Told {
-    outcome: Option<Outcome>,
+    ended: Option<bool>,
     won: Option<f64>,
     t: f64,
     strength: [f64; 2],
@@ -46,8 +46,7 @@ fn play(mut land: Land, seed: i32, level: i32, attacks: bool, skill: Option<Skil
     let mut run = deployed(&mut land, &orders(seed, level, attacks));
     let kit = Loadout::new(crate::tables::Gun::Jovian, 0, 0).expect("a gun");
     run.muster(&Kits { mates: vec![kit; skill.map_or(0, |skill| skill.mates)], ..Kits::default() });
-    let mut told =
-        Told { outcome: None, won: None, t: 0., strength: [0.; 2], kills: 0, hurt: 0., downs: 0, captures: 0 };
+    let mut told = Told { ended: None, won: None, t: 0., strength: [0.; 2], kills: 0, hurt: 0., downs: 0, captures: 0 };
     let mut random = Random { state: seed.cast_unsigned() ^ 0x55aa };
     let (mut hands, mut holders, mut was_down) = (Hands::default(), [None; 5], false);
     for tick in 0..60 * 60 * 40 {
@@ -98,8 +97,8 @@ fn play(mut land: Land, seed: i32, level: i32, attacks: bool, skill: Option<Skil
         told.t = fight.t;
         told.strength = [0, 1].map(|at| fight.armies[at].strength);
         told.kills = run.kills;
-        told.outcome = run.ended();
-        if told.outcome.is_some() {
+        told.ended = run.ended();
+        if told.ended.is_some() {
             break;
         }
     }
@@ -176,7 +175,7 @@ fn one() {
     let attacks = std::env::var("DEFEND").is_err();
     let skill = std::env::var("ALONE").is_err().then_some(Skill { mates, ..FAIR });
     let told = play(land(5), 7, level, attacks, skill, true);
-    println!("{:?} won {:?} at {:.0}s kills {} downs {}", told.outcome, told.won, told.t, told.kills, told.downs);
+    println!("{:?} won {:?} at {:.0}s kills {} downs {}", told.ended, told.won, told.t, told.kills, told.downs);
 }
 
 #[test]
@@ -209,7 +208,7 @@ fn many() {
                 });
                 let mean = |of: &dyn Fn(&Told) -> f64| all.iter().map(of).sum::<f64>() / all.len() as f64;
                 let won = all.iter().filter(|told| told.won.is_some()).count();
-                let out = all.iter().filter(|told| told.outcome == Some(Outcome::Out)).count();
+                let out = all.iter().filter(|told| told.ended == Some(true)).count();
                 println!(
                     "{name:12} level {level} {} won {won}/{fights} out {out} {:5.0}s left {:5.1} {:5.1} kills {:5.1} \
                      hurt {:6.0} downs {:4.1} posts {:4.1}",

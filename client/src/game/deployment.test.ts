@@ -103,6 +103,35 @@ test("a fight for posts is between the soldier's own faction and another, and it
   });
 });
 
+test('a mission a room ran says at its end what it paid: by its work, and for what was found by who got out', () => {
+  const { run } = flight('?operation=open&at=juniper/sower-fen').land(OPTIONS),
+    company = { seat: 0, names: ['Harrow'], owners: [0], level: 2 },
+    lying = { x: 0, z: 0, taken: null };
+  const finds = [
+    { ...lying, kind: 'alloy', count: 2, taken: 60 },
+    { ...lying, kind: 'alloy', count: 2 },
+    { ...lying, kind: 'shards', count: 10, taken: 90 },
+  ] as const;
+  const paid = (outcome: 'out' | 'left' | 'down', phase: 'locked' | 'gone', whose: typeof company | null = company) => {
+    const sortie = { ...run.sortie!, outcome, finds, exit: { ...run.sortie!.exit, phase } };
+    const menu = menuOf({} as Kit, 'defeat', { ...run, sortie, ...(whose && { company: whose }) }, run.profile, PLAYED);
+    return menu.kind === 'outcome' ? menu.paid : assert.fail(menu.kind);
+  };
+  assert.deepEqual(paid('out', 'gone'), { credits: 140, alloy: 2, shards: 10 });
+  assert.deepEqual(paid('left', 'gone'), { credits: 35, alloy: 0, shards: 10 });
+  assert.deepEqual(paid('down', 'locked'), { credits: 0, alloy: 0, shards: 10 });
+  assert.equal(paid('out', 'gone', null), undefined, 'one the page plays by itself pays nothing');
+  const fought = flight('?operation=conquest&at=calyx/battle-reef&level=2').land(OPTIONS).run,
+    conquest = {
+      ...fought.conquest!,
+      outcome: 'out' as const,
+      finds,
+      exit: { ...fought.conquest!.exit, phase: 'gone' },
+    };
+  const menu = menuOf({} as Kit, 'defeat', { ...fought, company, conquest } as typeof fought, fought.profile, PLAYED);
+  assert.deepEqual(menu.kind === 'outcome' && menu.paid, { credits: 140, alloy: 2, shards: 10 }, 'a battle as well');
+});
+
 test('the soldier of the file lands as deployed, and a player with none lands armed all the same', () => {
   const { run } = landed().first;
   assert.equal(run.context, 'deployment');

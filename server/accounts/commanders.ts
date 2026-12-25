@@ -5,6 +5,7 @@
 
 import { savedGame, slotOf, SLOTS } from '../../shared/rooms/roomNames.ts';
 import type { Db } from './database.ts';
+import { paidUp } from './earnings.ts';
 import { bodyOf, json, refused, shown } from './http.ts';
 import type { Asked } from './routes.ts';
 import { deleteSave } from './saves.ts';
@@ -13,10 +14,13 @@ import type { Session } from './sessions.ts';
 /** The file each slot of `account` keeps, its JSON, or null for a slot with no commander. */
 async function filesOf(database: Db, account: string): Promise<(string | null)[]> {
   const { results } = await database
-    .prepare('SELECT game, body FROM saves WHERE account_id = ?1')
+    .prepare(
+      `SELECT game, saves.body AS body, earnings.body AS earned FROM saves
+       LEFT JOIN earnings USING (account_id, game) WHERE account_id = ?1`,
+    )
     .bind(account)
-    .all<{ game: string; body: string }>();
-  const kept = new Map(results.map(({ game, body }) => [game, body]));
+    .all<{ game: string; body: string; earned: string | null }>();
+  const kept = new Map(results.map(({ game, body, earned }) => [game, paidUp(body, earned)]));
   return Array.from({ length: SLOTS }, (_none, slot) => kept.get(savedGame(slot)) ?? null);
 }
 

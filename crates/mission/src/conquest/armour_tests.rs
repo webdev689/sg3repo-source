@@ -5,6 +5,7 @@ use crate::events::Held;
 use crate::extraction::Phase as Exit;
 use crate::ordnance::{ARTILLERY, BEAM, RAILCANNON, STRAFE};
 use crate::parts::HitKind;
+use crate::tables::Gun;
 
 const USE: Held = Held { x: 0., z: 0., turn: 0., tilt: 0., sprint: false, aim: false, fire: false, interact: true };
 const FIRE: Held = Held { fire: true, interact: false, ..USE };
@@ -330,7 +331,7 @@ fn riflemen_aim_at_whoever_has_a_vehicles_gun_and_its_hull_takes_it() {
 fn a_commander_in_a_vehicle_that_is_destroyed_is_thrown_out_hurt_and_alive() {
     let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
     manned(&mut run, id);
-    run.harm(0., 0., 60.);
+    run.harm(Cause::Gunfire, 0., 0., 60.);
     assert_eq!(run.player.hp, 100., "the hull takes what hits them");
     run.player.hp = 30.;
     change(&mut run, |fight, run| {
@@ -395,4 +396,30 @@ fn a_beaten_army_leaves_only_wrecks() {
     ticks(&mut run, 2, Held::default());
     assert_eq!(conquest(&run).exit.phase, Exit::Ready);
     assert!(!car(&run, id).alive());
+}
+
+#[test]
+fn the_weapons_brought_down_harm_an_enemys_vehicle_and_never_their_own_sides() {
+    for (gun, seconds, least) in [(Gun::Lobber, 5., 200.), (Gun::Flamethrower, 8., 60.)] {
+        for side in Side::BOTH {
+            let (mut run, id) = with(Frame::Meerkat, side, 40.);
+            let hull = car(&run, id);
+            let [x, _, z] = hull.point([10., 0., 0.]);
+            run.load(gun, gun.arms().mag);
+            run.gun = Some(gun);
+            for _ in 0..(seconds * 60.) as u32 {
+                run.player.hp = 100.;
+                (run.vehicles[0].x, run.vehicles[0].z, run.vehicles[0].yaw) = (hull.x, hull.z, hull.yaw);
+                stand(&mut run, [x, z]);
+                look_at(&mut run, [hull.x, hull.y + 1.2, hull.z]);
+                quiet(&mut run, 1. / 60., FIRE);
+            }
+            let lost = hull.hp - run.vehicle(id).map_or(0., |car| car.hp);
+            if side == Side::Theirs {
+                assert!(lost >= least, "{gun:?} took {lost}");
+            } else {
+                assert_eq!(lost, 0., "{gun:?} on their own");
+            }
+        }
+    }
 }

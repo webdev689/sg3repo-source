@@ -11,6 +11,7 @@ use crate::parts::{
 use crate::profile::Profile;
 use crate::rank::{Class, Rank};
 use crate::soldier::{Service, Soldier};
+use crate::squad::Cause;
 use crate::tables::{Gun, Kind, Step};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -70,6 +71,8 @@ pub struct Run {
     pub action: Action,
     /// Rounds in each gun held, in the order they were first held.
     pub ammo: Vec<(Gun, u32)>,
+    /// What the player has for the ordnance weapon they carry.
+    pub(crate) heavy: crate::ordnance::heavy::Heavy,
     pub gun: Option<Gun>,
     pub(crate) firearm: crate::armory::Firearm,
     pub(crate) blade: crate::blade::Blade,
@@ -194,6 +197,7 @@ impl Run {
             act: 0.0,
             action: Action::Idle,
             ammo: Vec::new(),
+            heavy: crate::ordnance::heavy::Heavy::default(),
             gun: None,
             firearm: crate::armory::Firearm::default(),
             blade: crate::blade::Blade::default(),
@@ -522,9 +526,9 @@ impl Run {
     }
 
     /// `hurt(e, amt)`: damage from something at `(x, z)`, with the direction it came from.
-    pub(crate) fn harm(&mut self, x: f64, z: f64, amt: f64) {
+    pub(crate) fn harm(&mut self, cause: Cause, x: f64, z: f64, amt: f64) {
         // A vehicle's hull takes what hits whoever is in it.
-        if self.player.hp <= 0.0 || self.harm_mate(amt) || self.gunner.is_some() {
+        if self.player.hp <= 0.0 || self.harm_mate(cause, amt) || self.gunner.is_some() {
             return;
         }
         let me = self.player;
@@ -536,6 +540,7 @@ impl Run {
         let loss = before - self.player.hp;
         self.felt([x, z], loss);
         self.service.damage += loss;
+        self.count_harm(None, loss, cause);
         self.panned("hit", self.pan(x, z));
         if !self.badly_hurt(before) && self.badly_hurt(self.player.hp) {
             self.sound("trauma");
@@ -549,15 +554,16 @@ impl Run {
 
 #[cfg(test)]
 mod feedback_tests {
+    use crate::squad::Cause;
     use crate::{Options, Profile, Run};
 
     #[test]
     fn overlapping_injuries_keep_world_bearings_and_actual_loss() {
         let mut run = Run::new(Profile::new_file(), None, Options { story: true, ..Default::default() }, 17);
         run.player.yaw = 0.61;
-        run.harm(run.player.x, run.player.z - 2., 10.);
+        run.harm(Cause::Claws, run.player.x, run.player.z - 2., 10.);
         run.player.yaw = -1.;
-        run.harm(run.player.x + 1., run.player.z, 20.);
+        run.harm(Cause::Claws, run.player.x + 1., run.player.z, 20.);
         assert_eq!(run.incoming.len(), 2);
         assert_eq!(run.incoming[0].bearing, 0.);
         assert_eq!(run.incoming[0].loss, 4.5);
@@ -565,7 +571,7 @@ mod feedback_tests {
         assert_eq!(run.incoming[1].loss, 9.);
         run.player.hp = 2.;
         run.t += 0.75;
-        run.harm(0., 1., 32.);
+        run.harm(Cause::Claws, 0., 1., 32.);
         assert_eq!(run.incoming.len(), 1);
         assert_eq!(run.incoming[0].loss, 2.);
         run.reset_player(0., 0.);

@@ -70,7 +70,7 @@ let table: Promise<Armory> | undefined, throwArt: Promise<ImageBitmap>, claspArt
 function armory(): Promise<Armory> {
   if (!table) {
     table = artTable<Armory>('mission/arms/armory').then((t) => {
-      for (const [id, g] of Object.entries(guns)) g.clips = t.clips[id]!;
+      for (const [id, g] of Object.entries(guns)) g.clips = t.clips[id] ?? g.clips;
       return (ARMORY = t);
     });
     throwArt = artPicture('mission/arms/beacon');
@@ -139,6 +139,7 @@ export function boot(): Promise<void> {
       iconAtlas.small = small;
       iconAtlas.wind = wind;
       for (const [id, g] of Object.entries(guns)) {
+        if (56 * g.icon >= large.height) continue;
         const ctx = page(128, 56, true);
         ctx.drawImage(large, 0, 56 * g.icon, 128, 56, 0, 0, 128, 56);
         pickups[id] = ctx.canvas;

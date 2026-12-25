@@ -1,11 +1,10 @@
 // A Company at its transmat pads and on the mission it goes down to, as its room and its pages tell each other of it:
 // JSON inside the messages `Say` and `Rally`. The room holds a page's word to these shapes before it heeds any of it.
 
-import { type ArmoryChoice, FACTION_NAMES, type Foundry } from '../armory.ts';
-import { limbs } from '../crew/medical.ts';
-import { rankForService, rankNames, trainingSlots } from '../crew/serviceRank.ts';
-import type { FieldEffect, FieldRecord } from '../crew/fieldSources.ts';
-import { crewLabel, crewRow, fieldWords, isTrait, type Starfarer } from '../crew/starfarer.ts';
+import type { ArmoryChoice, Foundry } from '../armory.ts';
+import { rankForService, rankNames } from '../crew/serviceRank.ts';
+import type { FieldRecord } from '../crew/fieldSources.ts';
+import { crewLabel, crewRow, fieldWords, type Starfarer } from '../crew/starfarer.ts';
 import type { Barred, Cause } from '../war/cause.ts';
 import { hasGround, type Holder } from '../war/galaxy.ts';
 
@@ -13,9 +12,6 @@ import { hasGround, type Holder } from '../war/galaxy.ts';
 export const PADS = 4;
 /** The most bytes a page's word may have. */
 export const SAY_MOST = 8192;
-
-/** The most effects of missions past anybody has at once (`advanceEffects`). */
-const EFFECTS_MOST = 2;
 
 /** Open country 800 m across, a walled place to hold, or command posts to take from another faction. */
 export type MissionKind = 'open' | 'hold' | 'conquest';
@@ -57,6 +53,17 @@ export interface FlownGround {
   readonly land: Uint8Array;
   readonly orders: Uint8Array;
 }
+
+/** The map's place `spot` by its names, which it is made of. */
+export function siteAt(spot: string) {
+  const [world = '', site = ''] = spot
+    .split('/')
+    .map((name) =>
+      name.replace(/(^|-)([a-z])/g, (_all, gap: string, first: string) => (gap && ' ') + first.toUpperCase()),
+    );
+  return { at: spot, world, site };
+}
+
 /** Makes the ground of a planned mission, the same wherever it runs; null where there is no landing. */
 export type MakeGround = (planned: Planned) => FlownGround | null;
 
@@ -73,23 +80,14 @@ export interface Soldier {
   readonly field: FieldRecord | null;
 }
 
-/** A piece of ordnance a commander brings, by its name in their file, and the rank their vessel has it at. */
-export interface Piece {
-  readonly id: string;
-  readonly rank: number;
-}
-
 /** What a page says at the pads and on the mission, as it changes and once a second. */
 export interface Say {
   readonly ready: boolean;
-  /** Who stands on this commander's pads, the one they go down as first. */
-  readonly squad: readonly Soldier[];
-  /** The four pieces they bring, in the order they call them; none for what a vessel is issued. */
-  readonly brought: readonly Piece[];
+  /** Who of their crew stands on this commander's pads, by id, the one they go down as first. The room knows the
+   *  crew itself, and who a commander with none goes down as. */
+  readonly squad: readonly string[];
   /** The mission they would go on, which the room heeds from whoever leads. */
   readonly flight: Flight | null;
-  /** They have paused, which stops a mission only they are on. */
-  readonly holds: boolean;
   /** The mission they are on, the mark of the ground they have for it, empty until they have, and the first tick of it
    *  they are to be told of. */
   readonly down: { readonly mission: number; readonly ground: string; readonly from: number } | null;
@@ -140,6 +138,8 @@ export interface Rally {
   readonly start: Start | null;
   /** Why the mission chosen cannot be begun: the rules have none there, or the war has none for them. */
   readonly refused: 'ground' | Barred | null;
+  /** The number of the last mission the page's commander has been paid for, 0 for none. */
+  readonly paid: number;
   /** What the last mission did for the war, once the accounts have counted it. */
   readonly told: Told | null;
 }
@@ -160,52 +160,9 @@ const whole = (value: unknown, most: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= most;
 const WORD = 0xffffffff;
 
-function gunOf(value: unknown): ArmoryChoice | null | undefined {
-  if (value === null) return null;
-  if (!crewRow(value)) return undefined;
-  const { foundry, variant, sight, perks = [] } = value;
-  if (typeof foundry !== 'string' || !Object.hasOwn(FACTION_NAMES, foundry)) return undefined;
-  if (!whole(variant, 9) || !whole(sight, 3) || !few(perks, 4) || !perks.every(crewLabel)) return undefined;
-  return { foundry: foundry as Foundry, variant, sight, ...(perks.length && { perks }) };
-}
-
 /** A list of `most` at most, none of them twice. */
 const few = (value: unknown, most: number): value is unknown[] =>
   Array.isArray(value) && value.length <= most && new Set(value).size === value.length;
-
-function effectOf(value: unknown): FieldEffect | undefined {
-  if (!crewRow(value)) return undefined;
-  const { id, remaining, limb } = value;
-  if (!crewLabel(id) || !whole(remaining, WORD) || (limb !== undefined && !crewLabel(limb))) return undefined;
-  return { id, remaining, ...(limb !== undefined && { limb }) };
-}
-
-/** Who somebody of so many service points says they are, held to what a Starfarer can be. */
-function fieldOf(value: unknown, points: number): FieldRecord | null | undefined {
-  if (value === null) return null;
-  if (!crewRow(value)) return undefined;
-  const { handling, skill, habit, conditioning, drills, bionics, effects } = value;
-  if (!isTrait(handling, 'H') || !isTrait(skill, 'F') || !isTrait(habit, 'T') || !isTrait(conditioning, 'C'))
-    return undefined;
-  if (!few(drills, trainingSlots(points)) || !drills.every(crewLabel)) return undefined;
-  if (!few(bionics, limbs.length) || !bionics.every((limb) => limbs.some((each) => each === limb))) return undefined;
-  if (!Array.isArray(effects) || effects.length > EFFECTS_MOST) return undefined;
-  const lasting = effects.map(effectOf);
-  if (lasting.includes(undefined)) return undefined;
-  const marks = { drills, bionics: bionics as string[], effects: lasting as FieldEffect[] };
-  return { handling, skill, habit, conditioning, ...marks };
-}
-
-function soldierOf(value: unknown): Soldier | undefined {
-  if (!crewRow(value)) return undefined;
-  const { name, call, faction, seed, points } = value,
-    gun = gunOf(value['gun']);
-  if (!crewLabel(name) || !crewLabel(call) || gun === undefined) return undefined;
-  if (typeof faction !== 'string' || !Object.hasOwn(FACTION_NAMES, faction)) return undefined;
-  if (!whole(seed, WORD) || !whole(points, WORD)) return undefined;
-  const field = fieldOf(value['field'], points);
-  return field === undefined ? undefined : { name, call, faction: faction as Foundry, seed, points, gun, field };
-}
 
 const metres = (value: unknown): value is number => typeof value === 'number' && Math.abs(value) < 1e4;
 const spotOf = (value: unknown): Spot | null =>
@@ -218,13 +175,7 @@ function flightOf(value: unknown): Flight | null {
   return { at, kind: kind as MissionKind, level, drop: spotOf(drop) };
 }
 
-function pieceOf(value: unknown): Piece | undefined {
-  if (!crewRow(value)) return undefined;
-  const { id, rank } = value;
-  return crewLabel(id) && whole(rank, 9) ? { id, rank } : undefined;
-}
-
-/** A page's word as the room heeds it, or null for bytes that are none. The rules hold the pieces to their own. */
+/** A page's word as the room heeds it, or null for bytes that are none. */
 export function sayOf(json: string): Say | null {
   let said: unknown;
   try {
@@ -232,24 +183,16 @@ export function sayOf(json: string): Say | null {
   } catch {
     return null;
   }
-  if (!crewRow(said) || !Array.isArray(said['squad']) || said['squad'].length > PADS) return null;
-  const squad = said['squad'].map(soldierOf);
-  if (squad.includes(undefined)) return null;
-  if (!Array.isArray(said['brought']) || ![0, 4].includes(said['brought'].length)) return null;
-  const brought = said['brought'].map(pieceOf);
-  if (brought.includes(undefined)) return null;
-  const { down } = said;
+  if (!crewRow(said)) return null;
+  const { squad, down } = said;
+  if (!few(squad, PADS) || !squad.every(crewLabel)) return null;
   let landed: Say['down'] = null;
   if (crewRow(down)) {
     const { mission, ground, from } = down;
     if (!whole(mission, WORD) || typeof ground !== 'string' || ground.length > 64 || !whole(from, WORD)) return null;
     landed = { mission, ground, from };
   }
-  return {
-    ...{ ready: said['ready'] === true, holds: said['holds'] === true },
-    ...{ squad: squad as Soldier[], brought: brought as Piece[] },
-    ...{ flight: flightOf(said['flight']), down: landed },
-  };
+  return { ready: said['ready'] === true, squad, flight: flightOf(said['flight']), down: landed };
 }
 
 /** A soldier of the Company as the page's own are drawn and named: what the rest are not told of is left out. */

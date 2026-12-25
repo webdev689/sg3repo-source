@@ -6,7 +6,7 @@ use crate::events::Held;
 use crate::extraction::Phase as Exit;
 use crate::operation::Operation;
 use crate::profile::Profile;
-use crate::squad::{Commander, Kits, Manifest};
+use crate::squad::{Cause, Commander, Kits, Manifest};
 use crate::supplies::Supplies;
 use crate::{Input, Options};
 use alloc::vec;
@@ -29,7 +29,7 @@ fn lying(land: &mut Land, at: [f64; 2]) -> Run {
     assert!(conquest(&run).won.is_some());
     stand(&mut run, at);
     run.player.motion.height = run.floor(at[0], at[1]);
-    run.harm(0., 0., 1000.);
+    run.harm(Cause::Gunfire, 0., 0., 1000.);
     assert!(run.fallen() && run.ended().is_none());
     run
 }
@@ -58,7 +58,7 @@ fn whoever_lies_far_from_everyone_is_brought_back_and_the_won_fight_ends() {
         stand(&mut run, [0., -299.]);
         ticks(&mut run, 1, NONE);
     }
-    assert_eq!(run.ended(), Some(Outcome::Out));
+    assert_eq!(run.ended(), Some(true));
 }
 
 #[test]
@@ -148,7 +148,7 @@ fn a_post_just_taken_supplies_every_commander_and_heals_nobody_who_is_down() {
                 (run.frags, run.player.hp) = (0, 60.);
                 stand(run, if down == Some(seat) { CORNER } else { POSTS[1].0 });
                 if down == Some(seat) {
-                    run.harm(0., 0., 1000.);
+                    run.harm(Cause::Gunfire, 0., 0., 1000.);
                 }
             });
         }

@@ -10,6 +10,8 @@ export type MissionCommand =
   | 'selectStrike'
   | 'cancelOrbital'
   | 'selectBoost'
+  | 'refill'
+  | 'fuse'
   | 'skip'
   | 'frag'
   | 'ordnance'

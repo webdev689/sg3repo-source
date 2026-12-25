@@ -1,0 +1,107 @@
+// Puts the held weapons' pictures on one page beside a directory of where each lies, and writes it to stdout.
+// --- The Lobber's drum change ---
+// The Gatling's hand holds its magazine with the fingertips hooked over the rim at the upper left and the thumb across
+// the face. So the hand is set by the drum: one path, the middle of the drum's face for each picture, which of its
+// drawings, and which of the Gatling's hands holds it. Nothing else says where either is.
+const SEATED = [137, 100];
+const DRUM_PATH = { 16: [137, 101, 0], 17: [133, 101, 0], 18: [125, 99, 1], 19: [115, 97, 1], 20: [104, 94, 2],
+  21: [92, 91, 2], 22: [80, 90, 3], 23: [70, 91, 3], 24: [62, 94, 4], 25: [55, 100, 4], 26: [49, 109, 5],
+  27: [45, 121, 5], 35: [43, 113, 5], 36: [49, 102, 5], 37: [57, 94, 4], 38: [65, 89, 4], 39: [74, 87, 3],
+  40: [82, 87, 3], 41: [91, 89, 3], 42: [100, 91, 2], 43: [109, 94, 2], 44: [118, 96, 1], 45: [126, 98, 1],
+  46: [132, 100, 0], 47: [136, 101, 0] };
+const HOLDS = { 16: 21, 17: 21, 18: 21, 19: 21, 20: 21, 26: 25, 27: 25, 35: 37, 36: 37, 44: 43, 45: 21, 46: 21, 47: 21 };
+const kind = (q, k) => !!q && q.red >> 4 === k;
+const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+const middleOf = (cel, k) => {
+  const at = cel.flatMap((q, i) => (kind(q, k) ? [i] : []));
+  return [mean(at.map((i) => i % W)), mean(at.map((i) => floor(i / W)))];
+};
+function drumChange(cels, moves, drawn) {
+  const rim = DRUM_TURNS.map((_, k) => {
+    const [x, y] = middleOf(cels['drum' + k], DIAL), row = (round(y) - 14) * W;
+    return round(x) - cels['drum' + k].slice(row, row + W).findIndex((q) => q);
+  });
+  const grip = (hand, x, y, k) => {
+    const reach = drawn[hand].slice(0, 7).map((row) => row.findLastIndex((s) => s >= 0)), b = reach.indexOf(max(...reach));
+    return [hand, round(x - rim[k] + 10 - reach[b]), round(y - 14 - b)];
+  };
+  const from = moves.map((row) => [...row]), out = moves.map((row) => [...row]), drum = {};
+  const set = (f, hand) => out[f].splice(2, 3, ...hand);
+  // The hand opens, comes round to the rim and closes on it.
+  for (const [f, dx, dy] of [[10, -1, 2], [11, 2, 5], [57, 3, 4], [58, 1, 1]])
+    set(f, [from[10][2], from[10][3] + dx, from[10][4] + dy]);
+  for (const f of [12, 13, 14, 15, 48, 49, 50, 51, 52, 53, 54, 55, 56])
+    set(f, grip(from[21][2], SEATED[0] + out[f][0] - 1, SEATED[1] + out[f][1] + 1, 0));
+  // Off, away to the left and down for the next one, then back up and home.
+  for (const [f, [x, y, k]] of Object.entries(DRUM_PATH)) {
+    drum[f] = [x + (k ? 0 : out[f][0]), y + (k ? 0 : out[f][1]), k];
+    set(f, grip(from[HOLDS[f] ?? f][2], drum[f][0], drum[f][1], k));
+  }
+  return { reload: out, drum };
+}
+
+// --- Where what leaves each weapon, and what is drawn on it, lies on the grid ---
+const project = ([x, y, z], [X, Y, Z]) =>
+  [96 + LENS * (X + x) / (Z + z), 54 - LENS * (Y + y) / (Z + z)].map((v) => +v.toFixed(2));
+function ports(cels) {
+  const out = {}, tenth = (v) => +v.toFixed(1);
+  for (const [name, at] of [['torch', FLAME.hip], ['torchSight', FLAME.sight]]) out[name] = {
+    mouth: project([0, 0, 0.892], at), deep: at[2] + 0.892, rim: +(LENS * 0.0567 / (at[2] + 0.892)).toFixed(2),
+    pilot: project([-0.0385, 0.0305, 0.905], at), dial: middleOf(cels[name], DIAL).map(tenth),
+  };
+  const hub = cels.lob.flatMap((q, i) => (kind(q, DIAL) ? [i] : [])), xs = hub.map((i) => i % W);
+  const [left, right, top] = [min(...xs), max(...xs), floor(hub[0] / W)], z = LOB[2] + 0.852;
+  out.lob = { mouth: project([0, 0, 0.852], LOB), deep: z, rim: +(LENS * 0.039 / z).toFixed(2),
+    dial: [tenth((left + right) / 2), tenth(top + (right - left) / 2)] };
+  // Aimed, a shot comes up from behind the ladder's block, in the middle. Its opening is the clear run between its posts.
+  const row = cels.lobSight.slice(62 * W, 63 * W), clear = (step) => { let x = 96; while (!row[x]) x += step; return x - step; };
+  out.lobSight = { mouth: [96, 85], deep: 1.12, rim: 8, ladder: [clear(-1), clear(1)] };
+  DRUM_TURNS.forEach((_, i) => { out['drum' + i] = { dial: middleOf(cels['drum' + i], DIAL).map(tenth) }; });
+  return out;
+}
+
+// --- The inventory's pictures, drawn by hand: a name and size, its colours, then a letter a pixel ---
+function icons(text) {
+  return text.trim().split('\n\n').map((block) => {
+    const [title, colours, ...rows] = block.split('\n'), [name, w, h] = title.split(' ');
+    const ink = colours.split(' '), bytes = Buffer.alloc(w * h * 4);
+    rows.forEach((row, y) => [...row].forEach((c, x) => {
+      const i = LETTERS.indexOf(c);
+      if (i >= 0) bytes.writeUInt32BE(parseInt(ink[i] + 'ff', 16), (y * w + x) * 4);
+    }));
+    if (rows.length !== +h || rows.some((row) => row.length !== +w)) throw Error('Wrong size: ' + name);
+    return { name, w: +w, h: +h, bytes };
+  });
+}
+const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=?!@#%&*';
+
+function main(sheets, drawnIcons) {
+  const cels = views(), { moves, arm, drawn } = hands(sheets), { reload, drum } = drumChange(cels, moves.Reload, drawn);
+  const pieces = Object.entries(cels).map(([name, cel]) => {
+    const [x, y, w, h] = bounds(cel);
+    return { name, x, y, w, h, at: (i, j) => cel[(y + j) * W + x + i] };
+  });
+  drawn.forEach((rows, n) => pieces.push({ name: 'hand' + n, x: 0, y: 0, w: rows[0].length, h: rows.length,
+    at: (i, j) => rows[j][i] >= 0 && { red: SKIN * 16 + (rows[j][i] & 15), green: rows[j][i] & 240, blue: 90 } }));
+  pieces.sort((p, q) => q.h - p.h);
+  const WIDE = 512, at = {};
+  let x = 0, y = 0, tall = 0;
+  for (const p of pieces) {
+    if (x + p.w > WIDE) { x = 0; y += tall + 1; tall = 0; }
+    at[p.name] = [x, y, p.w, p.h, p.x, p.y];
+    x += p.w + 1;
+    tall = max(tall, p.h);
+  }
+  // A pixel nothing drew is 255 all through: no material has that number.
+  const height = y + tall, bytes = Buffer.alloc(WIDE * height * 3, 255), strips = icons(drawnIcons);
+  for (const p of pieces) for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) {
+    const q = p.at(i, j);
+    if (q) bytes.set([q.red, q.green, q.blue], ((at[p.name][1] + j) * WIDE + at[p.name][0] + i) * 3);
+  }
+  const table = { page: [WIDE, height], at, ports: ports(cels), moves, lobber: { Reload: reload, ADS: [arm] }, drum,
+    ramp: RAMP, steel: STEELS, icons: strips.map(({ name, w, h }) => [name, w, h]) };
+  const text = Buffer.from(JSON.stringify(table)), head = Buffer.alloc(4 + Math.ceil(text.length / 4) * 4, 32);
+  head.writeUInt32LE(head.length);
+  text.copy(head, 4);
+  process.stdout.write(Buffer.concat([head, bytes, ...strips.map((s) => s.bytes)]));
+}

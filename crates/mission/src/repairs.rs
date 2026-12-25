@@ -85,7 +85,8 @@ impl Run {
     /// A tick of the tool: it mends the machine in reach while Interact is held and nothing else has the hands.
     pub(crate) fn mend(&mut self, held: &Held) {
         let Some(mut carried) = self.tool else { return };
-        let free = held.interact && !held.fire && !held.aim && self.patch.is_none() && self.action != Action::Reload;
+        let busy = held.fire || held.aim || matches!(self.action, Action::Reload | Action::Fill);
+        let free = held.interact && !busy && self.patch.is_none();
         let target = if free && self.utility_ready() { self.mendable() } else { None };
         let mut cars = core::mem::take(&mut self.vehicles);
         let contact = target.and_then(|id| cars.iter_mut().find(|car| car.id == id)).map(|car| {

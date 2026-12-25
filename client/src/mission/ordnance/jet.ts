@@ -12,7 +12,7 @@ export interface Craft {
   at: V;
   axes: readonly [V, V, V];
 }
-const placed =
+export const placed =
   ({ at, axes: [x, y, z] }: Craft) =>
   (a: number, b: number, c: number): V =>
     along(along(along(at, x, a), y, b), z, c);

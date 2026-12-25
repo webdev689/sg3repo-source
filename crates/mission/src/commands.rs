@@ -4,7 +4,7 @@
 use crate::events::Command;
 use crate::parts::Action;
 use crate::run::Run;
-use crate::tables::{FRAG_FUSE, Gun};
+use crate::tables::FRAG_FUSE;
 
 impl Run {
     /// `command(k)`.
@@ -61,11 +61,23 @@ impl Run {
         if command == Command::Use && self.use_here() {
             return;
         }
+        if command == Command::Refill {
+            self.refill();
+            return;
+        }
+        if command == Command::Fuse {
+            self.set_fuse();
+            return;
+        }
         let Some(gun) = self.gun else { return };
         if self.action == Action::Throw {
             return;
         }
         if command == Command::Reload && self.armory_reload(gun) {
+            return;
+        }
+        if command == Command::Reload && gun.ordnance() && self.brings() {
+            self.change_magazine(gun);
             return;
         }
         if command == Command::Reload
@@ -76,10 +88,10 @@ impl Run {
             self.sound(if gun.split_reload_sound() { "magout" } else { gun.arms().reload_fx });
         }
         let switching = matches!(command, Command::Switch | Command::Primary | Command::Secondary);
-        if switching && self.rounds(Gun::Gatling).is_some() {
-            let primary = command == Command::Primary || command == Command::Switch && gun == Gun::Gatling;
+        if let Some(heavy) = self.carried().filter(|_| switching) {
+            let primary = command == Command::Primary || command == Command::Switch && gun == heavy;
             self.cancel_burst();
-            self.gun = if primary { self.profile.starter } else { Some(Gun::Gatling) };
+            self.gun = if primary { self.profile.starter } else { Some(heavy) };
             self.pose(Action::Equip);
             self.sound("equip");
         }
@@ -96,7 +108,7 @@ impl Run {
 
     /// The `use` key: a tag in reach is read and the command ends there; otherwise the weapon, the Gatling, the ring.
     fn use_here(&mut self) -> bool {
-        if self.collect_supplies() || self.use_station() {
+        if self.take_landed() || self.collect_supplies() || self.use_station() {
             return true;
         }
         if let Some(member) = self.read_tag() {

@@ -11,7 +11,7 @@ import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { MissionEnemy, Volley, Well } from './enemies.ts';
 import type { ConquestState, HoldState, LandState, SortieState } from './operation.ts';
 import type { MissionInput } from './input.ts';
-import type { Crater, OrdnanceEvent, OrdnanceState } from './ordnance.ts';
+import type { Crater, HeavyGun, OrdnanceEvent, OrdnanceState } from './ordnance.ts';
 import type { Kits, SquadState } from './squad.ts';
 import { inputJson, missionWasm } from './missionWasm.ts';
 import type { MotorState } from './vehicles.ts';
@@ -53,8 +53,8 @@ export type Step =
   | 'orbit'
   | 'operation';
 
-/** A gun: the four on the wreck's wall, one a Foundry, and the heavy one the beacon brings. */
-export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | 'Gatling';
+/** A gun: the four on the wreck's wall, one a Foundry, and those a commander calls down. */
+export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | HeavyGun;
 
 /** New expeditions keep the deployed soldier separate from the account and its commander. */
 export interface IntroFile {
@@ -110,7 +110,7 @@ export interface MissionFile {
   readonly look: Readonly<Record<LookPart, number>>;
   readonly origin: number;
   readonly path: number;
-  readonly starter: Exclude<Gun, 'Gatling'> | '';
+  readonly starter: Foundry | '';
   readonly armory?: ArmoryChoice;
   readonly pledge: Foundry | null;
   readonly planet: string;
@@ -127,8 +127,6 @@ export interface MissionFile {
   readonly wardrobe?: Readonly<Record<'headset' | 'outfit', number>>;
   /** The title the commander chose, by its number (`commanderCareer.ts`): absent for none. */
   readonly title?: number;
-  /** The last missions flown (`shared/crew/sortie.ts`), which the crew alone reads: absent before the first. */
-  readonly sorties?: readonly unknown[];
 }
 
 /** Something the run said, in the order logic.js calls its hooks: a sound (no voice plays nothing), a scene, a save
@@ -207,7 +205,7 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly t: number;
   readonly age: number;
   readonly act: number;
-  readonly action: 'idle' | 'fire' | 'reload' | 'equip' | 'throw' | 'frag';
+  readonly action: 'idle' | 'fire' | 'reload' | 'equip' | 'throw' | 'frag' | 'fill';
   readonly paused: boolean;
   readonly dead: boolean;
   readonly ammo: Readonly<Partial<Record<Gun, number>>>;

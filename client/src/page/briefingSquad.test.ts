@@ -10,7 +10,7 @@ import { goersOf, kept, type Pads, padsOf, planPanel, put, squadPanel, squadWord
 
 const menu: BriefingMenu = {
   ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, frags: 2, patches: 3, steady: false, touch: false },
-  ...{ commander: 'Mariner', localCrew: true, shared: false, gathered: false },
+  ...{ commander: 'Mariner', localCrew: true, shared: false, support: ['Gatling', 'Railcannon'] },
   soldier: { name: 'Bram <Li>', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
 };
@@ -147,7 +147,7 @@ test('the pads say who the Company waits for, and count down only once the room 
   };
   const foot = (more: Partial<BriefCompany> | null, step = 1) =>
     sharedFoot(more && { ...base, ...more }, step, true, { squad: [true, '4 soldiers go down.'], fixed: false });
-  assert.deepEqual(foot(null), { act: 'Ready up', said: 'Joining your Company.', can: false });
+  assert.deepEqual(foot(null), { act: 'Ready up', said: 'Reaching the transmat.', can: false });
   assert.deepEqual(foot({}), { act: 'Ready up', said: '4 soldiers go down.', can: true });
   assert.equal(foot({}, 0).said, 'Kestrel chooses the mission.');
   assert.equal(foot({ you: 0 }, 0).said, 'Pick a point on the map to land there.');
@@ -166,8 +166,6 @@ test('the pads say who the Company waits for, and count down only once the room 
   assert.equal(foot({ refused: 'quiet' }).can, false);
   assert.match(foot({ refused: 'quiet', you: 0 }).said, /No fighting there now/);
   assert.match(foot({ refused: 'sides', you: 0 }).said, /pledged to one side/);
-  const lone = sharedFoot(null, 1, true, { squad: [true, 'You go down alone.'], fixed: false, gathered: false });
-  assert.equal(lone.said, 'Reaching the front.', 'one in no Company is not told of theirs');
   const without = { you: 0, led: false };
   assert.deepEqual([foot(without).can, foot(without).said], [false, 'Waiting for whoever leads your Company.']);
   assert.equal(foot({ ...without, ready: true, mates: [mates[0]!] }).said, 'Waiting for whoever leads.');
@@ -192,4 +190,9 @@ test('what the squad’s planets send is on their pads, and counted among what t
   const all = squadPanel({ ...menu, war: { front: null, perks: PERKS } }, null, nobody, { ready: false });
   assert.equal(all.match(/worlds<\/b>/g)!.length, PERKS.length);
   assert.doesNotMatch(squadPanel(menu, null, nobody, { ready: false }), /From your planets/);
+});
+
+test('the support listed is what the player brings', () => {
+  const shown = squadPanel(menu, undefined, padsOf(crewOf([])), { ready: false });
+  assert.match(shown, /<ul><li>Gatling<\/li><li>Railcannon<\/li><\/ul>/);
 });

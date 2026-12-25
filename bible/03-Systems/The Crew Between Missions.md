@@ -3,6 +3,8 @@ type: system
 status: live
 code:
   - shared/crew/sortie.ts
+  - server/rooms/missionPay.ts
+  - server/accounts/earnings.ts
   - shared/crew/medical.ts
   - shared/crew/debrief.ts
   - shared/crew/training.ts
@@ -18,14 +20,15 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
 
 ## How a mission reaches the crew
 
-- **Whoever runs the mission writes what happened** into the commander's saved file as `sorties`, the newest last and
-  three at most (`sortie.ts`). Each says the place, the objective, the pay and, for each Starfarer who went, how they
-  got out, the damage they took, how often they went down, their kills and whom they rescued. The rules keep them as
-  they came in every save after (`profile.rs`).
-- **The crew settles each mission once**, by its name, the next time the crew is asked for (`syncCrew`). The accounts do
-  it online and the page does it when the commander plays alone, with the same code ([[Accounts]]).
+- **The room that ran the mission says what happened** (`missionPay.ts`), and the accounts keep the last three with
+  what they paid (`earnings.ts`, [[The Economy]]). Each says the place, the objective, the pay and, for each Starfarer
+  who went, how they got out, the damage they took, how often they went down, their kills and whom they rescued.
+- **The crew settles each mission once**, by its name, the next time the crew is asked for (`syncCrew`). The room asks
+  as soon as it has paid, before anyone goes on another ([[Accounts]]).
 - Every roll comes from the soldier and the mission, so asking again never changes the answer.
 - A Company's other Starfarers count for what they did there. Each is settled by their own commander's crew.
+- **If everyone leaves**, whoever stood is as if they had got out, and whoever was down is left behind. If the
+  machine of a walled place is destroyed, everyone is ([[Missions Pay as Helldivers 2's Do]]).
 
 ## What a mission leaves
 
@@ -64,7 +67,6 @@ The crew's file keeps the last 12 missions in full, and only the totals of those
 
 ## Limits
 
-- **No mission writes `sorties` yet**: the intro sends no hired Starfarer, and [[Operations]]' missions keep nothing of
-  what is done on them. Until one does, no one in the crew is hurt, promoted or lost.
-- Drills, mentors and the rest work now, for whoever has the rank.
+- The intro sends no hired Starfarer, and a mission flown with no account is run by no room. Neither hurts, promotes or
+  loses anyone.
 - A Starfarer off duty stays in the squad behind those who are fit, and cannot be put on a pad (`muster.ts`).

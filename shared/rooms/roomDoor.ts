@@ -42,8 +42,6 @@ export interface RoomDoor {
   disagreed(player: number): boolean;
   /** The newest file a player's run saved since this was last asked, its JSON, or null for none. */
   kept(player: number): string | null;
-  /** Whether the room has something a player who left is to come back to, which its host keeps for a while. */
-  readonly waits?: () => boolean;
   /** A player's welcome; empty for a player not in the room. */
   welcome(player: number): Uint8Array;
 }

@@ -6,12 +6,16 @@ use crate::json::Writer;
 use crate::maths::{hypot, max, min};
 use crate::parts::Enemy;
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::tables::Kind;
 
 /// The harm a burning creature takes each second.
 pub(crate) const BURN: f64 = 1.;
 /// How long one thrown and still alive takes to find its feet.
 const DAZED: f64 = 0.55;
+/// What burning does to a soldier a second, and the longest they go on once out of it.
+const ABLAZE: f64 = 9.;
+const STILL: f64 = 1.6;
 
 /// Through the air: its speed, how high over the ground it is, and how it turns.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -29,6 +33,8 @@ pub(crate) struct Brunt {
     singed: f64,
     from: [f64; 2],
     told: f64,
+    /// How long they themselves still burn.
+    pub(super) alight: f64,
 }
 impl Brunt {
     pub(crate) fn push(&mut self, x: f64, z: f64) {
@@ -37,6 +43,15 @@ impl Brunt {
     /// Heat, told a few times a second.
     pub(crate) fn singe(&mut self, harm: f64, from: [f64; 2]) {
         (self.singed, self.from) = (self.singed + harm, from);
+    }
+    /// Fuel that burns on them, or under them, sets them alight.
+    pub(crate) fn light(&mut self, harm: f64, from: [f64; 2]) {
+        self.singe(harm, from);
+        self.alight = min(STILL, self.alight + 0.16);
+    }
+    /// What burns and bites them does too.
+    pub(crate) fn catch_fire(&mut self) {
+        self.alight = max(self.alight, 1.1);
     }
 }
 
@@ -214,10 +229,16 @@ impl Run {
     /// A tick of what the player's own soldier has of it. They slide on a blast's push, which dies off faster on the
     /// ground than in the air.
     pub(crate) fn bear(&mut self, dt: f64) {
-        let Brunt { shove: [x, z], singed, from, told } = self.brunt;
+        if self.fallen() || self.dead {
+            self.brunt.alight = 0.;
+        } else if self.brunt.alight > 0. {
+            self.brunt.alight = max(0., self.brunt.alight - dt);
+            self.brunt.singe(ABLAZE * dt, [self.player.x, self.player.z]);
+        }
+        let Brunt { shove: [x, z], singed, from, told, .. } = self.brunt;
         if singed > 0. && self.t - told >= 0.25 {
             (self.brunt.singed, self.brunt.told) = (0., self.t);
-            self.harm(from[0], from[1], singed);
+            self.harm(Cause::Fire, from[0], from[1], singed);
         }
         if hypot(&[x, z]) < 0.05 {
             self.brunt.shove = [0.; 2];

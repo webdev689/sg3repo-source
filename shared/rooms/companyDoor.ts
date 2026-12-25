@@ -19,8 +19,10 @@ export interface CompanyDoor {
   news(): Uint8Array;
   /** The stretch of the mission that holds its tick `from`; null for one yet to come. */
   piece(from: number): Uint8Array | null;
-  /** How the mission ended, once it has: the squad came out with its work done, did it and was left behind, or lost. */
-  ended(): 'out' | 'left' | 'lost' | null;
+  /** How it comes out as it stands, for everyone on it (`Run::result_json`), its JSON. */
+  result(): string;
+  /** Whether the squad came out with its work done, once the mission has ended. */
+  ended(): boolean | null;
 }
 
 /** Opens the mission on `ground` for those `manifest` names (`squad::Manifest`); null where they make none. */
@@ -49,6 +51,7 @@ export function openCompanyDoor(
       const piece = exports.company_piece(from);
       return piece === 0n ? null : takeOut(exports, piece);
     },
-    ended: () => ([null, 'out', 'left', 'lost'] as const)[exports.company_ended()] ?? null,
+    result: () => new TextDecoder().decode(takeOut(exports, exports.company_result())),
+    ended: () => [null, true, false][exports.company_ended()] ?? null,
   };
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { findsAt } from '../../../../shared/missionPay.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import { conquestGround } from './conquestGround.ts';
@@ -98,6 +99,25 @@ test('every post has something to fight from, and none of it stands in the way o
     assert.ok(plan.posts.filter((post) => fromLine(plan.lane, post) < 30).length >= 3, `${at}: a lane to nowhere`);
   }
   assert.ok(lanes >= 2, 'vehicles have nowhere to go');
+});
+
+test('what a mission pays lies about the field, on ground a soldier can walk to and off the vehicles’ lane', () => {
+  for (const { at, plan } of made) {
+    const { finds, ground, posts, landings, exit, level, lane } = plan,
+      told = landed(plan, null).run.conquest!.finds;
+    assert.equal(told.length, finds.length, at);
+    for (const [i, find] of finds.entries()) {
+      assert.deepEqual([told[i]!.kind, told[i]!.count, told[i]!.taken], [find.kind, find.count, null], at);
+      assert.ok(distance(told[i]!, find) < 0.01, `${at}: moved`);
+      assert.equal(ground.room[ground.near(find)], 2, `${at}: nobody can stand there`);
+      for (const other of finds.slice(i + 1)) assert.ok(distance(other, find) > 5, `${at}: two as one`);
+      for (const other of [...posts, ...landings, exit]) assert.ok(distance(other, find) > 5, `${at}: in the way`);
+      if (lane.length) assert.ok(fromLine(lane, find) > 3.4, `${at}: in the lane`);
+    }
+    const [shards, alloy] = (['shards', 'alloy'] as const).map((kind) => finds.filter((find) => find.kind === kind));
+    assert.deepEqual([shards!.length, alloy!.length], [findsAt(level).shards, findsAt(level).alloy], at);
+    for (const find of shards!) for (const post of posts) assert.ok(distance(find, post) > 40, `${at}: at a post`);
+  }
 });
 
 test('the squad lands by the post it asked for among those its side holds, or by the furthest forward', () => {

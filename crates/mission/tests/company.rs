@@ -8,7 +8,8 @@ use mission::armory::Loadout;
 use mission::json::{Value, parse};
 use mission::maths::hypot;
 use mission::operation::Operation;
-use mission::ordnance::{ARTILLERY, BEAM, STRAFE};
+use mission::ordnance::Landed;
+use mission::ordnance::{ARTILLERY, BEAM, FLAMETHROWER, LOBBER, PACK, STRAFE};
 use mission::soldier::Soldier;
 use mission::squad::{Commander, Kits, Manifest, SEATS};
 use mission::supplies::Supplies;
@@ -278,7 +279,7 @@ fn a_shot_is_the_shooters_and_everyone_hears_where_it_was_fired() {
     let at = party.run.spawn(Kind::Husk, 40., 88., 0.);
     let foe = &mut party.run.host[at];
     (foe.id, foe.t, foe.appearance) = (9000, 1., 1.);
-    party.run.seen_by(1, |run| (run.player.yaw, run.player.pitch) = (0., -0.05));
+    party.run.seen_by(1, |run| (run.player.yaw, run.player.pitch) = (0., 0.05));
     party.hush();
     let killed =
         party.until(8., &[(1, Held { fire: true, ..IDLE })], |party| party.run.host.iter().all(|foe| foe.hp <= 0.));
@@ -341,7 +342,7 @@ fn a_blast_hurts_every_commander_near_it_whoever_set_it_off() {
     party.put(1, [LANDING[0], LANDING[1] - 12.]);
     party.put(2, [LANDING[0] + 40., LANDING[1]]);
     // At the ground before the one who stands over there.
-    party.run.seen_by(0, |run| (run.player.yaw, run.player.pitch) = (0., -0.05));
+    party.run.seen_by(0, |run| (run.player.yaw, run.player.pitch) = (0., 0.05));
     party.command(0, Command::Frag);
     let hurt = |party: &mut Party| [0, 1, 2].map(|seat| party.run.seen_by(seat, |run| run.player.hp) < 100.);
     assert!(party.until(5., &[], |party| hurt(party)[1]), "it went off by nobody");
@@ -609,4 +610,95 @@ fn a_strike_goes_on_for_a_commander_who_is_gone() {
     party.here[1] = false;
     party.ticks(3.5, &[]);
     assert!(party.heard[0].iter().any(|event| matches!(event, Event::Ordnance { what: "bomb", .. })));
+}
+
+/// A link has set a piece down on this spot, and it can be taken.
+fn set_down(party: &mut Party, piece: u32, at: [f64; 2]) {
+    let born = party.run.t - 3.;
+    party.run.works.landed.push(Landed { piece, at, born });
+}
+/// Each of them holds a weapon that a link set down at their feet.
+fn arm(party: &mut Party, pieces: &[u32]) {
+    for (seat, &piece) in pieces.iter().enumerate() {
+        party.run.seen_by(seat, |run| run.support.calls.brought = [piece, PACK, BEAM, STRAFE]);
+        let at = party.at(seat);
+        set_down(party, piece, at);
+        party.command(seat, Command::Use);
+    }
+    party.ticks(1., &[]);
+}
+
+#[test]
+fn what_a_link_brings_lies_there_for_whoever_takes_it_first() {
+    let mut party = Party::new(2, &[]);
+    party.put(1, [1., 150.]);
+    party.put(0, [0., 150.]);
+    for seat in 0..2 {
+        party.run.seen_by(seat, |run| run.support.calls.brought = [LOBBER, PACK, BEAM, STRAFE]);
+    }
+    set_down(&mut party, PACK, [0.5, 150.]);
+    party.tick(&[]);
+    let there = |party: &mut Party, seat| party.view(seat).get("landed").is_some();
+    assert!(there(&mut party, 0) && there(&mut party, 1));
+    party.play(&[], &[(0, Act::Command(Command::Use)), (1, Act::Command(Command::Use))]);
+    assert!(!there(&mut party, 0) && !there(&mut party, 1));
+    let pack = |value: &Value| value.get("heavy").and_then(|heavy| heavy.get("pack")).and_then(Value::number);
+    assert_eq!([0, 1].map(|seat| pack(&party.view(seat))), [Some(4.), None]);
+    assert_eq!(pack(&party.other(1, 0)), Some(4.), "it is seen on the back of the one who took it");
+}
+
+#[test]
+fn a_grenade_flies_once_a_tick_and_hurts_whoever_is_near_it() {
+    let mut party = Party::new(3, &[]);
+    for (seat, at) in [[0., 150.], [1.5, 126.5], [40., 150.]].into_iter().enumerate() {
+        party.put(seat, at);
+        party.run.seen_by(seat, |run| (run.player.yaw, run.player.pitch) = (0., 0.05));
+    }
+    arm(&mut party, &[LOBBER]);
+    let foe = party.run.spawn(Kind::Husk, 0., 128., 0.);
+    let foe = &mut party.run.host[foe];
+    (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (9001, 5., 5., 1., 1.);
+    assert!(matches!(party.other(1, 0).get("gun"), Some(Value::Text(gun)) if gun == "Lobber"));
+    party.tick(&[(0, Held { fire: true, ..IDLE })]);
+    party.ticks(0.3, &[]);
+    let Some(Value::Array(lobs)) = party.view(1).get("lobs").cloned() else { panic!("not in the air") };
+    let Value::Array(lob) = &lobs[0] else { panic!("a grenade") };
+    let gone = 150. - lob[3].number().expect("where it is");
+    let hurt = |party: &mut Party| party.run.seen_by(1, |run| run.player.hp);
+    assert!(lobs.len() == 1 && hurt(&mut party) == 100. && (gone - 29. * 0.3).abs() < 1.2, "it went {gone} m in 0.3 s");
+    party.ticks(0.7, &[]);
+    let [caller, near, far] = [0, 1, 2].map(|seat| party.run.seen_by(seat, |run| (run.player.hp, run.kills)));
+    assert!(caller == (100., 1) && near.0 < 100. && near.1 == 0 && far == (100., 0), "{caller:?} {near:?} {far:?}");
+    let burst = |event: &&Event| matches!(event, Event::Ordnance { what: "lob", .. });
+    assert!((0..3).all(|seat| party.heard[seat].iter().filter(burst).count() == 1));
+}
+
+#[test]
+fn two_flamethrowers_burn_apart_and_each_is_told_whose_fuel_it_is() {
+    let mut party = Party::new(2, &[]);
+    for (seat, at) in [[0., 150.], [8., 150.]].into_iter().enumerate() {
+        party.put(seat, at);
+        party.run.seen_by(seat, |run| (run.player.yaw, run.player.pitch) = (0., 0.));
+    }
+    arm(&mut party, &[FLAMETHROWER, FLAMETHROWER]);
+    let fire = Held { fire: true, ..IDLE };
+    party.ticks(1., &[(0, fire), (1, fire)]);
+    let view = party.view(0);
+    let Some(Value::Array(globs)) = view.get("fire").and_then(|fire| fire.get("globs")).cloned() else {
+        panic!("nothing burns")
+    };
+    let whose = |glob: &Value| {
+        let Value::Array(glob) = glob else { panic!("fuel") };
+        (glob[11].number(), glob[0].number().expect("x") > 4.)
+    };
+    assert!(globs.iter().map(whose).all(|(by, right)| by == Some(if right { 1. } else { 0. })));
+    assert!([0., 1.].iter().all(|seat| globs.iter().filter(|glob| whose(glob).0 == Some(*seat)).count() > 10));
+    let press = |mate: &Value| mate.get("heavy").and_then(|heavy| heavy.get("press")).and_then(Value::number);
+    assert!(press(&party.other(0, 1)).is_some_and(|press| press > 0.9));
+    // One whose page is gone lets go of it, and goes on with the gun of their own.
+    party.here[1] = false;
+    party.ticks(0.5, &[(0, fire)]);
+    let mate = party.other(0, 1);
+    assert!(press(&mate).is_none_or(|press| press == 0.));
+    assert!(matches!(mate.get("gun"), Some(Value::Text(gun)) if gun == "Jovian"));
 }

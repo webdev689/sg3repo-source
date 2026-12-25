@@ -5,8 +5,10 @@ export type Outcome = {
   readonly kind: 'outcome';
   readonly how: 'out' | 'left' | 'lost' | 'down';
   readonly seconds: number;
-  /** The Company's, which goes on another together, from its vessel. */
+  /** One a room ran, whose next is chosen at the pads again. */
   readonly shared?: boolean;
+  /** What it paid the player, where it was one that pays. */
+  readonly paid?: { readonly credits: number; readonly alloy: number; readonly shards: number };
 } & (
   | { readonly machine: number }
   | { readonly jobs: readonly [done: number, all: number] }

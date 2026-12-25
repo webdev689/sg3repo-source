@@ -57,7 +57,7 @@ export class CompanyPage {
   sent: FlownGround | undefined;
   /** The mission the page is on, once it has its ground. */
   flown: Exports | undefined;
-  private say: Say = { ready: false, holds: false, squad: [], brought: [], flight: null, down: null };
+  private say: Say = { ready: false, squad: [], flight: null, down: null };
   private joined = false;
   private readonly host: RoomHost;
   private readonly ground: MakeGround;

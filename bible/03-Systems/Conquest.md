@@ -36,7 +36,9 @@ it for the other missions.
    twelve, and holding fewer posts than the other side drains them by the second.
 4. **The end of it.** A side with none left breaks. Every post held for 20 seconds wins at once.
 5. **The way out.** The enemy pulls out, and the transmitter is called and defended against a rearguard. Work done with
-   nobody out counts for half.
+   nobody out counts for half in the war.
+
+It pays as every mission does, Credits for the work and what the squad picks up on the field ([[The Economy]]).
 
 | | Easy | Normal | Hard | Brutal | Grim |
 | --- | --- | --- | --- | --- | --- |
@@ -84,7 +86,7 @@ the ways between, lays the lane and sets the way out off by itself. Every region
 
 - **The bar at the top** has both sides' numbers and the five posts by letter, shaped and coloured by whose each is.
   The posts are pinned in the view and on the compass, and the ring at the feet shows how the fight for one goes.
-- **The codex** marks every post, both armies near the squad, the lane and the vehicles.
+- **The codex** marks every post, both armies near the squad, the lane and the vehicles, and any find close by.
 - **Sides are never told by colour alone**: the squad's posts and the enemy's have marks of different shapes too.
 
 ## Limits

@@ -11,6 +11,7 @@
     "site/panel",
     "tools/sound/bench.ts",
     "tools/sound/tell.ts",
+    "tools/sound/wield.ts",
     "tools/sound/board",
     "tools/survey/*.ts",
     "tools/words/board/board.ts"

@@ -1,7 +1,8 @@
-// The player's Company at the transmat pads and on the mission it goes down to. At the pads the page says who stands on
-// the player's own and whether they are ready, and hears the same of the rest. On a mission it plays the run of it the
-// room gave everyone (`rules/company.ts`), telling the room each turn of its commander's and told what everyone did. A
-// link lost on the way is joined again, and the run goes on from where the room has it.
+// The room at the transmat pads and of the mission flown from them: the player's Company's, or their own where they are
+// in none. At the pads the page says who stands on the player's and whether they are ready, and hears the same of the
+// rest. On a mission it plays the run of it the room gave everyone (`rules/company.ts`), telling the room each turn of
+// its commander's and told what everyone did. A link lost on the way is joined again, and the run goes on from where
+// the room has it.
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { type FlownGround, markOf, type Rally, type Say, type Start } from '../../../shared/rooms/rally.ts';
@@ -19,7 +20,7 @@ const SAY_MS = 1000;
 /** How many times a run that came out otherwise than the room's is begun again before the player is let go: a page that
  *  always makes something else of what everyone did would only start over for ever. */
 const AGAIN_MOST = 2;
-const SILENT: Say = { ready: false, holds: false, squad: [], brought: [], flight: null, down: null };
+const SILENT: Say = { ready: false, squad: [], flight: null, down: null };
 
 /** How it stands with the room: heard, lost for now and being joined again, or done with the player's mission. */
 export type LinkState = 'joined' | 'rejoining' | 'over';
@@ -34,7 +35,7 @@ interface Flown {
 }
 
 export class SquadLink {
-  /** The Company as the room last told of it; null until it has, and while the link is lost. */
+  /** Who is there as the room last told of them; null until it has, and while the link is lost. */
   rally: Rally | null = null;
   /** The line the player reads about the link, null while there is nothing to say. */
   line: Line | null = null;
@@ -55,11 +56,11 @@ export class SquadLink {
     [this.dial, this.clock, this.options] = [dial, clock, options];
   }
 
-  /** The player is at the pads: joins the Company there, and says who stands on theirs, each time it is asked. */
-  musters(say: Omit<Say, 'down' | 'holds'>): void {
+  /** The player is at the pads: joins the room there, and says who stands on theirs, each time it is asked. */
+  musters(say: Omit<Say, 'down'>): void {
     if (!this.connection) this.join();
     [this.flown, this.ended] = [null, false];
-    this.say = { ...SILENT, ...say };
+    this.say = { ...say, down: null };
     this.speak();
   }
 
@@ -88,13 +89,6 @@ export class SquadLink {
     if (turns.length && this.followed) this.connection?.send(turnsBytes(turns));
   }
 
-  /** The player has paused, or goes on: a mission only they are on waits for them, also while the link is lost. */
-  holds(set: boolean): void {
-    if (set === this.say.holds) return;
-    this.say = { ...this.say, holds: set };
-    this.speak();
-  }
-
   /** Each frame, at the pads and on the mission. */
   frame(): void {
     this.connection?.played();
@@ -105,8 +99,21 @@ export class SquadLink {
     return this.ended ? 'over' : this.rally ? 'joined' : 'rejoining';
   }
 
+  /** Whether the player has been paid for the mission they were on. */
+  get paid(): boolean {
+    return !!this.flown && (this.rally?.paid ?? 0) >= this.flown.start.number;
+  }
+
   networkBack(): void {
     this.connection?.networkBack();
+  }
+
+  /** The player comes back from the mission by their own choice, and has yet to be paid for it. */
+  returns(): void {
+    // Joined again, the link follows it no more.
+    delete this.flown?.rules;
+    this.say = SILENT;
+    this.speak();
   }
 
   /** The player is neither at the pads nor on a mission any more. */
@@ -127,8 +134,7 @@ export class SquadLink {
   private follows(): void {
     const { start, rules, ground } = this.flown!;
     this.followed = false;
-    const down = { mission: start.number, ground: markOf(ground!), from: rules!.wants() };
-    this.say = { ...SILENT, holds: this.say.holds, down };
+    this.say = { ...SILENT, down: { mission: start.number, ground: markOf(ground!), from: rules!.wants() } };
     this.told = '';
     this.speak();
   }

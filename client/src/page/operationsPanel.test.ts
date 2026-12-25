@@ -19,7 +19,7 @@ import {
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 13, modules: 0, ordnance: {} },
   brought: ['gatling', 'supply', 'strike', 'boost'],
-  ...{ bank: { credits: 1240, alloy: 8, shards: 0 }, touch: false, pad: false },
+  ...{ bank: { credits: 1240, alloy: 8 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
 };
 const piece = (id: string) => ordnance.find((each) => each.id === id)!;
@@ -82,7 +82,7 @@ test('what a module opens and what a rank gives are said beside the price and th
   assert.match(strike, /data-rank="has" aria-current="true"><b>2<\/b><span>16 s wait, 2 calls/);
   assert.match(strike, /<h4>Rank 3<\/h4><p><b>16 s wait, 3 calls.*data-has="true".*Has Bridge II/);
   const gatling = ordnanceDetail(MENU, piece('gatling'));
-  assert.match(gatling, /Issued to every commander/);
+  assert.match(gatling, /data-rank="has" aria-current="true"><b>1<\/b><span>8 min wait</);
   assert.doesNotMatch(gatling, /id="opBuy"/);
 });
 

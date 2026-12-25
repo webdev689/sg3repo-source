@@ -4,12 +4,12 @@ import { ARMORY } from '../mission/arms/sheets.ts';
 import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
+import { siteAt } from '../../../shared/rooms/rally.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
 import { loadArmies } from '../mission/hostiles/armies.ts';
 import { loadMotors } from '../mission/vehicles/motorPool.ts';
 import type { ConquestGround } from '../mission/operations/conquestGround.ts';
 import type { Platform } from '../platform/platform.ts';
-import { siteAt } from '../mission/operations/landings.ts';
 import { missionOf } from '../mission/scene/missionHud.ts';
 import type { MissionInput } from '../rules/input.ts';
 import type { MissionFile, MissionOptions } from '../rules/mission.ts';
@@ -34,8 +34,8 @@ interface Parts {
   readonly options: () => MissionOptions;
   /** The landing site set on the galaxy table's chart. */
   readonly landing: () => ConsoleView['landing'];
-  /** The room every mission is flown in, a player in no Company by themselves; null for a page that plays alone. And
-   *  whoever leads the Company they are in, aboard whose vessel they are; null for one in none. */
+  /** The room missions are flown from online, null for a page that plays alone. And whoever leads the Company the
+   *  player is in, aboard whose vessel they are; null for one in none. */
   readonly squad: SquadLink | null;
   readonly leader: () => string | null;
   readonly war: WarLink | null;
@@ -44,13 +44,21 @@ interface Parts {
   /** The first of a mission, against what odds, and the deck once more. */
   readonly landed: (step: Step, odds: number) => void;
   readonly left: () => void;
+  /** Joins the campaign again, whose file is read as it begins (`renewed`), and whether it is on the deck again. */
+  readonly rejoin: () => void;
+  readonly aboard: () => boolean;
 }
+
+/** The longest the way back is held for what the mission paid, seconds. */
+const HELD = 6;
 
 export class Expedition {
   readonly route: MissionRoute;
   readonly briefing: Briefing;
   readonly pads: TransmatPads;
   private readonly parts: Parts;
+  /** What the mission paid: yet to come, being read, or in the player's file. */
+  private pay: 'due' | 'asked' | 'read' = 'due';
   /** The last mission whose part in the war the player was told of: the room says it again in all it tells. */
   private told = '';
 
@@ -71,6 +79,7 @@ export class Expedition {
         shell.resetInput();
         shell.bindings = platform.pad?.pressed ?? [];
         this.route.cross(`Transmitting to ${world}, ${site}.`, () => {
+          this.pay = 'due';
           const first = begin(this.route, parts.file()).land(parts.options());
           parts.landed(first, first.odds);
         });
@@ -97,7 +106,12 @@ export class Expedition {
   /** A tick of the mission; nothing while the scan covers it, or once the player is on their way back. */
   tick(input: MissionInput): Step | undefined {
     const { mission } = this;
-    if (!mission || this.route.state === 'crossing') return undefined;
+    if (!mission) return undefined;
+    if (this.route.state === 'crossing') {
+      // A room that was lost as the mission ended may have yet to be told the last of it, to pay for it.
+      if (this.outcome) this.parts.squad?.tick({});
+      return undefined;
+    }
     // A room that has gone on without the player has no more to say, unless the mission had ended.
     const missed = !!mission.play.company && this.parts.squad?.state === 'over' && !this.outcome;
     const next = missed ? undefined : mission.tick(input);
@@ -112,13 +126,27 @@ export class Expedition {
     war?.frame(onDeck);
     squad?.frame();
     line(squad?.line ?? null);
-    const { told = null, start = null } = squad?.rally ?? {};
+    this.tells();
+    if (this.pay !== 'due' || !this.mission || !squad?.paid) return;
+    this.pay = 'asked';
+    this.parts.rejoin();
+  }
+
+  /** Tells the player what their last mission did for the war, once. */
+  private tells() {
+    const { squad, war, platform } = this.parts,
+      { told = null, start = null } = squad?.rally ?? {};
     const which = told && [told.number, told.at, told.bar].join();
     if (!told || !which || which === this.told) return;
     this.told = which;
-    this.parts.war?.stale();
+    war?.stale();
     const flown = start?.number === told.number ? start.planned.cause : null;
-    this.parts.platform.menus({ kind: 'news', text: toldWords(told, flown, siteAt(told.at).site) });
+    platform.menus({ kind: 'news', text: toldWords(told, flown, siteAt(told.at).site) });
+  }
+
+  /** The campaign has begun again, with the player's file as it is kept now. */
+  renewed() {
+    if (this.pay === 'asked') this.pay = 'read';
   }
 
   /** Each frame: the vessels in `orbit`, over the mission the player is on, in the sky they came down from aboard
@@ -132,11 +160,8 @@ export class Expedition {
     orbit.frame(company && company.flies, prefs.steady, false, { pen: mission.pen, facing: mission.field.facing });
   }
 
-  /** The page was hidden or shown. A hidden one draws no frame, so the room is told at once to wait for the player. */
   shown(hidden: boolean) {
-    if (!hidden) return;
-    this.briefing.hidden(this.parts.shell);
-    if (this.mission?.play.company) this.parts.squad?.holds(true);
+    if (hidden) this.briefing.hidden();
   }
 
   /** Off any mission and out of the briefing at once: another commander is played. */
@@ -152,12 +177,22 @@ export class Expedition {
   }
 
   private returns(words: string) {
-    this.parts.shell.closeMenu();
-    this.route.cross(words, () => {
-      this.briefing.won += Number(this.outcome === 'out');
-      this.route.mission = undefined;
-      this.parts.squad?.leave();
-      this.parts.left();
-    });
+    const { shell, squad, left, aboard } = this.parts,
+      company = this.mission?.play.company,
+      // A Company that is still down there has yet to be paid.
+      due = !!company && (!!this.outcome || (company.names.length === 1 && squad?.state !== 'over'));
+    shell.closeMenu();
+    // One that has ended is over for the room too, once it has their last turns.
+    if (!this.outcome) squad?.returns();
+    this.route.cross(
+      words,
+      () => {
+        this.briefing.won += Number(this.outcome === 'out');
+        this.route.mission = undefined;
+        squad?.leave();
+        left();
+      },
+      (waited) => waited > HELD || (this.pay === 'due' ? !due : this.pay === 'read' && aboard()),
+    );
   }
 }

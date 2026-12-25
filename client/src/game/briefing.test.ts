@@ -6,7 +6,6 @@ import type { MissionGround } from '../mission/operations/missionGround.ts';
 import type { BriefingChoice, BriefingSaid } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { MenuSaid } from '../platform/messages.ts';
-import { issuedPieces } from '../platform/ordnance.ts';
 import { missionSeed } from '../mission/operations/missionAt.ts';
 import type { Reported } from '../net/warLink.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
@@ -66,18 +65,8 @@ const mate = (player: number, more: Partial<Mustered> = {}): Mustered => ({
 const planned: Planned = { ...{ at: site.at, kind: 'open', level: 2, drop: null, day: 20_000, won: 0, cause: null } };
 /** The Company as its room tells the commander `player` of it. */
 const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<Rally> = {}): Rally => ({
-  ...{
-    player,
-    commanders,
-    led: true,
-    seat: null,
-    planned,
-    count: null,
-    start: null,
-    refused: null,
-    told: null,
-    ...more,
-  },
+  ...{ player, commanders, led: true, seat: null, planned, count: null, start: null, refused: null, told: null },
+  ...{ paid: 0, ...more },
 });
 
 function pad(
@@ -201,11 +190,7 @@ test('whoever leads a Company chooses its mission, and is shown it once the room
   briefing.open(shell, site);
   assert.ok(said[0] && 'open' in said[0] && said[0].open.shared);
   assert.deepEqual(room.told.at(-1)!.flight, { at: site.at, kind: 'open', level: 1, drop: null });
-  assert.equal(room.told.at(-1)!.squad[0]!.call, 'Kestrel', 'the soldier of the file stands there until the page says');
-  assert.deepEqual(
-    room.told.at(-1)!.brought.map(({ id, rank }) => [id, rank]),
-    [...issuedPieces].map((id) => [id, 1]),
-  );
+  assert.deepEqual(room.told.at(-1)!.squad, [], 'nobody stands there until the page says');
   ask();
   assert.deepEqual(said.slice(1), [{ company: null }], 'nothing is shown before the room is heard');
   room.rally = rallyOf(1, [mate(1)], { planned: null });
@@ -284,7 +269,7 @@ test('a Company goes down as its room begins the mission, on the ground of it, a
   const [{ made, ground, to }] = down as [(typeof down)[0]];
   assert.equal(to.at, site.at);
   assert.ok(ground.land.length > 1000);
-  assert.deepEqual(made.company, { seat: 1, names: start.names, owners: [0, 1, 0] });
+  assert.deepEqual(made.company, { seat: 1, names: start.names, owners: [0, 1, 0], level: 2 });
   assert.equal(made.members.length, 3);
   // Back at the pads while the others are still down.
   briefing.open(shell);
@@ -338,18 +323,20 @@ test('one who joins a Company at the pads is taken to its own', () => {
     { said, shell, briefing, ask, pads } = pad(room);
   pads.leader = null;
   briefing.open(shell, site);
-  assert.ok(said[0] && 'open' in said[0] && said[0].open.shared && !said[0].open.gathered);
+  assert.ok(said[0] && 'open' in said[0] && said[0].open.shared);
   pads.leader = 'Pilot 1';
   assert.equal(ask(), true);
   assert.equal(room.left, 1, 'their own pads are left');
   const again = said.at(-1)!;
-  assert.ok('open' in again && again.open.gathered);
+  assert.ok('open' in again && again.open.shared);
 });
 
 test('a fight between factions is shown once its soldiers are there, by the posts a side holds, whichever side it is', async () => {
-  const at = 'calyx/battle-reef',
-    ours: Sides = { ours: 'Jovian', theirs: 'Dorset', attacks: true, garrison: 'theirs' },
-    fight = (sides: Sides): Planned => ({ ...planned, at, kind: 'conquest', cause: { front: 4, sides } }),
+  const ours: Sides = { ours: 'Jovian', theirs: 'Dorset', attacks: true, garrison: 'theirs' },
+    fight = (sides: Sides): Planned => ({
+      ...{ ...planned, at: 'calyx/battle-reef', kind: 'conquest' },
+      cause: { front: 4, sides },
+    }),
     asked: [Sides, () => void][] = [];
   const room = new Room(),
     armies = (sides: Sides) => new Promise<void>((loaded) => void asked.push([sides, loaded])),

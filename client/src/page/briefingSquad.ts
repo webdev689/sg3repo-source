@@ -3,7 +3,7 @@
 // own.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
 import { FOUNDRY_MODELS } from '../../../shared/armory.ts';
-import type { Muster, Mustered } from '../../../shared/crew/muster.ts';
+import { going, type Muster, type Mustered } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { toldOf } from '../../../shared/rooms/rally.ts';
 import { weaponClass } from '../platform/armory.ts';
@@ -18,8 +18,6 @@ import { type Catalog, picture } from './fieldArmory.ts';
 import { factionGlyph, fragArt } from './starfarerArt.ts';
 import { plainText as text } from './starfarerService.ts';
 
-/** The orbital support a mission has, in the order it is called. */
-const support = ['Gatling', 'Field supplies', 'Kinetic strike', 'Boost pack'];
 const SPOTS = 4;
 
 /** Who is on each pad, and the pad the next one picked goes to. */
@@ -61,16 +59,9 @@ export const kept = ({ on, chosen }: Pads, { on: was }: Pads): Pads => ({
   chosen,
 });
 
-/** Those who go down, the player first. `own` is the gun as the player's file has it fitted. */
-export function goersOf({ on }: Pads, { crew }: Muster, own?: ArmoryChoice): Goer[] {
-  return on.flatMap((id, spot) => {
-    const one = id && crew.find(({ person }) => person.id === id);
-    if (!one || !one.gun) return [];
-    const { gun, person } = one;
-    const same = !spot && own?.foundry === gun.foundry && own.variant === gun.variant;
-    return [{ record: person, gun: same ? { ...gun, sight: own.sight } : gun }];
-  });
-}
+/** Those who go down, the player first. `gun` is the one the player's file has, as it is fitted. */
+export const goersOf = ({ on }: Pads, muster: Muster, gun?: ArmoryChoice): Goer[] =>
+  going(muster, on, gun).map(({ person, gun: carried }) => ({ record: person, gun: carried }));
 
 /** What the squad's step says of who goes, and whether they can: `first` is the player's pad, and `others` how many go
  *  who are not theirs. */
@@ -217,7 +208,7 @@ export function squadPanel(
   return `<div class="brPads">${cards.join('')}</div>
  <aside><section class="brAboard">${heading('Crew')}${crew}</section>
  ${perks.length ? `<section>${heading('From your planets')}<ul class="brPerks">${perks.map((perk) => `<li><b>${sent[perk][0]}</b><small>${sent[perk][1]}</small></li>`).join('')}</ul></section>` : ''}
- <section>${heading('Orbital support')}<ul>${support.map((each) => `<li>${each}</li>`).join('')}</ul></section>
+ <section>${heading('Orbital support')}<ul>${menu.support.map((each) => `<li>${each}</li>`).join('')}</ul></section>
  <section id="brPlan"></section></aside>`;
 }
 

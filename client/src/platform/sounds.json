@@ -639,6 +639,147 @@
         "heard": -26.5
       }
     },
+    "Ordnance weapons": {
+      "flame.start": {
+        "use": "The Flamethrower lights",
+        "recording": "flame.start",
+        "level": -0.41,
+        "heard": -29
+      },
+      "flame.loop": {
+        "use": "Its roar, for as long as it burns",
+        "recording": "flame.loop",
+        "level": 0.69,
+        "heard": -26
+      },
+      "flame.pilot": {
+        "use": "Its pilot light, while it is held",
+        "recording": "flame.pilot",
+        "level": -12.96,
+        "heard": -34.5
+      },
+      "flame.stop": {
+        "use": "It is let go",
+        "recording": "flame.stop",
+        "level": -3.95,
+        "heard": -32
+      },
+      "flame.empty": {
+        "use": "Its tank runs dry",
+        "recording": "flame.empty",
+        "level": -13.79,
+        "heard": -38
+      },
+      "flame.unlatch": {
+        "use": "Its tank comes off",
+        "recording": "flame.unlatch",
+        "level": -3.73,
+        "heard": -39.5
+      },
+      "flame.latch": {
+        "use": "Its new tank goes home, and the valve opens",
+        "recording": "flame.latch",
+        "level": -0.35,
+        "heard": -31.5
+      },
+      "flame.fill": {
+        "use": "The Ordnance Pack fills its tanks",
+        "recording": "flame.fill",
+        "level": -1.32,
+        "heard": -31.5
+      },
+      "flame.sear": {
+        "use": "Its fuel hisses out where it strikes",
+        "recording": "flame.sear",
+        "level": -19.79,
+        "takes": [0, 1.24],
+        "heard": -40.8,
+        "hits": 0.45
+      },
+      "lobber.fire": {
+        "use": "The Lobber fires",
+        "recording": "lobber.fire",
+        "level": 2.29,
+        "heard": -26
+      },
+      "lobber.turn": {
+        "use": "Its drum turns to the next grenade",
+        "recording": "lobber.turn",
+        "level": -10.51,
+        "heard": -41
+      },
+      "lobber.unlatch": {
+        "use": "Its drum comes off",
+        "recording": "lobber.unlatch",
+        "level": -5.82,
+        "heard": -33,
+        "hits": 0.24
+      },
+      "lobber.latch": {
+        "use": "Its new drum goes home",
+        "recording": "lobber.latch",
+        "level": 2.43,
+        "heard": -28.5
+      },
+      "lobber.fill": {
+        "use": "The Ordnance Pack fills its drums",
+        "recording": "lobber.fill",
+        "level": 3.34,
+        "heard": -27.5
+      },
+      "lobber.bounce": {
+        "use": "Its grenade knocks on something",
+        "recording": "lobber.bounce",
+        "level": 2.12,
+        "takes": [0, -1.74, -2.47],
+        "heard": -31.5
+      },
+      "lobber.thump": {
+        "use": "Its grenade thumps into a body before it is armed",
+        "recording": "lobber.thump",
+        "level": -0.36,
+        "heard": -35.5
+      },
+      "lobber.case": {
+        "use": "Its empty case on the ground",
+        "recording": "lobber.case",
+        "level": -5.89,
+        "takes": [0, 1.23, -0.01],
+        "heard": -36.9
+      },
+      "lobber.burst": {
+        "use": "Its grenade bursts",
+        "recording": "lobber.burst",
+        "level": 9.52,
+        "takes": [0, 2.31, -0.5],
+        "heard": -18
+      },
+      "ordnance.click": {
+        "use": "An ordnance weapon with nothing left, or its fuse changed",
+        "recording": "ordnance.click",
+        "level": -7.81,
+        "heard": -46.5
+      },
+      "ordnance.pack": {
+        "use": "The Ordnance Pack goes on",
+        "recording": "ordnance.pack",
+        "level": -1.34,
+        "heard": -29,
+        "hits": 0.68
+      },
+      "link.open": {
+        "use": "A link opens on what was called",
+        "recording": "rescue.arc",
+        "level": -10.35,
+        "heard": -45
+      },
+      "link.land": {
+        "use": "What it brought settles, or is taken",
+        "recording": "loot.land",
+        "level": -9.15,
+        "heard": -39
+      }
+    },
     "Hits": {
       "flesh": {
         "use": "A shot hitting a body",

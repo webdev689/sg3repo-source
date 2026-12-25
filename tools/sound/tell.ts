@@ -24,6 +24,7 @@ import type { MissionState } from '../../client/src/rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../../client/src/rules/ordnance.ts';
 import type { VehicleState } from '../../client/src/rules/vehicles.ts';
 import type { Moment, Told } from './moments.ts';
+import { wielded } from './wield.ts';
 
 /** A command told to the score: a moment's, or one of the game's own trackers'. */
 export type Said = Told | Extract<ScoreCommand, { kind: 'fx' | 'held' | 'survey' | 'panthers' | 'strike' }>;
@@ -209,4 +210,5 @@ export const saidIn = (moment: Moment): (readonly [number, Said])[] => [
   ...(moment.armour === undefined ? [] : armour(moment.armour, moment.seconds)),
   ...(moment.road ? onRoad(moment.road, moment.seconds) : []),
   ...(moment.calls ? called(moment.calls, moment.seconds) : []),
+  ...(moment.weapon ? wielded(moment.weapon, moment.seconds) : []),
 ];

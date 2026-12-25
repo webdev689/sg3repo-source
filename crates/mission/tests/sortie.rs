@@ -77,6 +77,7 @@ fn orders(seed: i32, level: i32) -> Vec<u8> {
     point(&mut out, DOCK);
     out.whole(1);
     point(&mut out, CACHE);
+    out.whole(0);
     out.0
 }
 
@@ -614,7 +615,7 @@ fn a_flicker_aims_shifts_and_strikes_on_open_ground() {
     for metres in [40., 40.] {
         out.metres(metres);
     }
-    for value in [0, 1, 0, 0, 30_000, 0] {
+    for value in [0, 1, 0, 0, 30_000, 0, 0] {
         out.whole(value);
     }
     let sortie = Operation::read(&out.0, &mut land).expect("a sortie");

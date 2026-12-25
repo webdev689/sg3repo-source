@@ -140,6 +140,7 @@ impl Run {
         self.last_tag = 0;
         self.sprint = false;
         self.ammo.clear();
+        self.heavy = crate::ordnance::heavy::Heavy::default();
         self.firearm = crate::armory::Firearm::default();
         self.gun = None;
         self.ordnance = Ordnance::Locked;

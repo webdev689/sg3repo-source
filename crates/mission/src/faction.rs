@@ -7,6 +7,7 @@ use crate::operation::Operation;
 use crate::parts::{Enemy, Status};
 use crate::rank::{Class, Rank};
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::tables::{Gun, Kind};
 
 mod deployment;
@@ -283,7 +284,7 @@ impl Run {
             let damage = issue.damage * foe.rank.might();
             match hull {
                 Some(id) => self.batter_hull(id, damage * DENTS, [foe.x, foe.z], true),
-                None => self.harm(foe.x, foe.z, damage),
+                None => self.harm(Cause::Gunfire, foe.x, foe.z, damage),
             }
         } else if impact < end {
             self.burst(gun.tracer, "#d5a45f", 4, 1.9);

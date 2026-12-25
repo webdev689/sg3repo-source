@@ -4,7 +4,7 @@ status: live
 code:
   - shared/war
   - server/accounts/war.ts
-  - server/accounts/migrations/0011_war.sql
+  - server/accounts/migrations/0012_war.sql
   - server/rooms/mission.ts
   - client/src/net/warLink.ts
   - client/src/game/frontWords.ts
@@ -46,8 +46,8 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
   its defender controls and nearer still on one they dominate.
 - **An attack comes from next door**: another region of the planet, or a planet it borders on the chart.
 - **Nobody there**: the Lattice takes a region in about 24 hours, and one mission holds it where it is for up to 8.
-  Between two factions the smaller gains a little. What
-  the Lattice holds comes free by itself only while it has more than 18% of the ground.
+  Between two factions the smaller gains a little. What the Lattice holds comes free by itself only while it has more
+  than 18% of the ground.
 - **Who gets a saved region**: its holder, if they did a fifth of the work, else whoever did the most. Commanders of no
   faction may fight the Lattice too, and count for nobody.
 - **The Axis comes every Friday**, however much the Lattice has. It is driven off if it got no more than one of the

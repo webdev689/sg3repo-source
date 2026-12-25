@@ -163,7 +163,9 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   assert.match(page({ ordnance: 'ready' }), /Throw armed beacon<\/th><td>Q<.*D-pad up/);
   const mission = page({ ordnance: 'ready', brought: [7, 8, 2, 6] });
   assert.match(mission, /Aim the call<\/th><td>Keep holding the number<.*Let go \/ Right-click<.*Let go \/ LT/);
-  assert.doesNotMatch(mission, /Throw armed beacon/);
+  assert.doesNotMatch(mission, /Throw armed beacon|Refill ordnance|Grenades hit/);
+  const armed = page({ brought: [12, 13] });
+  assert.match(armed, /Refill ordnance<\/th><td>T<\/td><td>D-pad down<.*Grenades hit \/ bounce<\/th><td>V</);
   assert.match(keys, /id="app"/);
   assert.match(keys, /Use Medpatch \/ Inspect Utility<\/th><td>F<\/td><td>D-pad left</);
   assert.match(keys, /Call the boost pack at the west relay/);
@@ -702,7 +704,7 @@ test('Veteran caps both bars, loans have no persistent promotion and legacy inju
 test('a deployment and Relay use the same Commander record and keep the field loadout off it', () => {
   const record = {
     faction: 'Dorset',
-    credits: 1000,
+    ...{ credits: 1000, shards: 18 },
     active: 3,
     berths: 8,
     kills: 12,
@@ -721,7 +723,7 @@ test('a deployment and Relay use the same Commander record and keep the field lo
     ],
   };
   const look = { face: 0, skin: 2, hair: 1, color: 1, beard: 1, headset: 0, outfit: 4 };
-  const bank = { credits: 94, alloy: 32, shards: 18 };
+  const bank = { credits: 94, alloy: 32 };
   const profile = { look, origin: 3, path: 1, bank };
   const run = deployedAt('pad', { commanderLook: look, origin: 3, path: 1, alias: 'Kestrel', commandBank: bank });
   const campaign = pausedCard(run, freshPrefs(false), false, lead, record);

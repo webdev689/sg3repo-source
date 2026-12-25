@@ -143,8 +143,7 @@ function openBriefing(
       others = everyone(menu, aboard, mine(), all).filter((one, pad) => one && all[pad]!.mate).length,
       squad = squadWords(aboard, mine(), { first: numbersOf(all)[0]!, others }),
       fixed = !!drop?.fixed;
-    if (menu.shared)
-      return sharedFoot(company && { ...company, ready: up }, step, ready, { squad, fixed, gathered: menu.gathered });
+    if (menu.shared) return sharedFoot(company && { ...company, ready: up }, step, ready, { squad, fixed });
     const [act, said] = footWords(step, clock, ready, { fixed, squad: squad[1] });
     return { act, said, can: ready && (!step || squad[0]), counting: clock !== undefined };
   }
@@ -179,8 +178,8 @@ function openBriefing(
     }
   }
   function crew() {
-    const { shared } = menu,
-      set = shared ? up : clock !== undefined,
+    const shared = (company?.mates.length ?? 0) > 1,
+      set = menu.shared ? up : clock !== undefined,
       row = squad.querySelector('.brCrew')?.scrollLeft;
     fill(
       squad,

@@ -300,9 +300,13 @@ impl Run {
     /// A round from the player's own gun meets a vehicle `far` along `ray`, with this many of the armory's points.
     pub(crate) fn shoot_hull(&mut self, ray: [f64; 3], far: f64, points: f64, at: [f64; 3]) -> bool {
         let me = self.player;
-        let met = |car: &&Vehicle| car.intercept([me.x, me.y, me.z], ray, far + 0.02).is_some();
-        let Some(id) = self.vehicles.iter().find(met).map(|car| car.id) else { return false };
+        let Some(id) = self.hull_on([me.x, me.y, me.z], ray, far + 0.02) else { return false };
         self.hit_hull(id, points / POINTS, at, true)
+    }
+
+    /// A vehicle within `far` metres of a place along a line.
+    pub(crate) fn hull_on(&self, from: [f64; 3], way: [f64; 3], far: f64) -> Option<u32> {
+        self.vehicles.iter().find(|car| car.intercept(from, way, far).is_some()).map(|car| car.id)
     }
 
     /// A blast of the player's: what it takes of each of the enemy's hulls at its middle, less the further off.

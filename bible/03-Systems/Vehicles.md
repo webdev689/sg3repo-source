@@ -62,8 +62,9 @@ intro ([[The Intro's Finale]]) and every battle for command posts ([[Conquest]])
   It shares its aim and its heat with the chase's (`turret.rs`). Whoever has it drives ahead and back along the lane.
 - **What harms a hull** is the armory's points, 14 to one of the hull's: a rifle does little, a frag a good deal, and
   the Kinetic strike all of a Panther. Of the vessel's ordnance the railcannon finishes any vehicle and picks one before
-  a soldier, the beam follows one and is through a Meerkat in seven seconds, and the jet's rounds do little. No side's
-  fire harms its own.
+  a soldier, the beam follows one and is through a Meerkat in seven seconds, and the jet's rounds do little. A grenade
+  of the Lobber takes up to 80, and a whole tank of the Flamethrower's fuel some 170, about one Panther. No side's fire
+  harms its own.
 - **Its sound**: `heldTrack.ts` tells the page each tick which motors run and how hard; `heldSound.ts` plays each for as
   long as it is named, on a loop with no seam. A sound left out fades, so none is ever left running.
 

@@ -17,6 +17,8 @@ const WALL: f64 = 80.;
 const KEEP: f64 = 30.;
 /// The way out, between the two walls.
 const EXIT: [f64; 2] = [60., 60.];
+/// 2 Alloy.
+const FIND: [f64; 2] = [12., -12.];
 /// What the machine takes.
 const MACHINE: f64 = 1500.;
 const USE: Held = Held { interact: true, ..IDLE };
@@ -69,6 +71,12 @@ fn orders(seed: i32, level: i32) -> Vec<u8> {
             out.whole(inner);
         }
     }
+    // One find, north of the machine.
+    out.whole(1);
+    out.whole(0);
+    out.whole(2);
+    out.metres(FIND[0]);
+    out.metres(FIND[1]);
     out.0
 }
 
@@ -307,6 +315,11 @@ fn orders_that_do_not_fit_the_ground_are_refused() {
     assert!(!read(&orders(1, 5)), "there is nothing past Grim");
     assert!(!read(&good[..good.len() - 4]));
     assert!(!read(&[good.clone(), vec![0; 4]].concat()));
+    // A find past the edge.
+    let mut lost = good.clone();
+    let end = lost.len();
+    lost[end - 8..end - 4].copy_from_slice(&250_000_i32.to_le_bytes());
+    assert!(!read(&lost));
     // A landing inside the machine.
     let mut inside = good;
     inside[20..24].copy_from_slice(&0_i32.to_le_bytes());

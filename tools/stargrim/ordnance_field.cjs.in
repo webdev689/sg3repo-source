@@ -1,0 +1,36 @@
+// The standing clips of an ordnance weapon. They are the Gatling's, but a burn or a shot is eight frames and not forty,
+// a change of tank or drum can be done on the move, and what is fired is drawn level, raised and lowered.
+const live = module.exports;
+const key = 'Crimson/Gatling';
+const gun = process.argv[3];
+const clips = {};
+let count = 0;
+function sequence(name, ms, pose, fires = [], strides = 12) {
+  clips[name] = { start: count, ms, fires, moving: strides > 0, strides, pose };
+  count += ms.length * 8 * (strides + 1);
+}
+const five = (name, duration) =>
+  sequence(name, [...Array(5).fill(duration / 5), 0], (i) => {
+    const v = live.ease(i / 5);
+    if (name === 'HipRaise') return { h: v };
+    if (name === 'HipLower') return { h: 1 - v };
+    return { h: name === 'HipToAim' ? 1 - v : 0, a: v };
+  }, [], 6);
+sequence('Ready', [0], () => ({}));
+sequence('Hip', [0], () => ({ h: 1 }));
+sequence('ADS', [0], () => ({ a: 1 }));
+five('Raise', 220);
+five('HipRaise', 160);
+five('HipToAim', 200);
+sequence('Fire', Array(4).fill(50), (f) => ({ f: 2 * f, h: 1 }));
+sequence('AimFire', Array(4).fill(50), (f) => ({ f: 2 * f, a: 1 }));
+sequence('Sprint', Array(16).fill(40), (f) => ({ f, clip: 'Sprint' }), [], 0);
+sequence('Reload', Array(34).fill(80), (f, moving) => ({ f: 2 * f, clip: moving ? 'WalkReload' : 'Reload' }), [], 6);
+five('HipLower', 320);
+for (const [name, look] of [['Up', 0.31], ['Down', -0.31]])
+  for (const from of ['Hip', 'ADS', 'Raise', 'HipRaise', 'HipToAim', 'Fire', 'AimFire']) {
+    const { ms, strides, pose } = clips[from];
+    sequence(from + name, ms, pose, [], strides);
+    clips[from + name].look = look;
+  }
+

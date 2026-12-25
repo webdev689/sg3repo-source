@@ -16,6 +16,9 @@ const DRAG: f64 = 0.34;
 const LIFE: f64 = 1.55;
 /// The harm of one glob's touch. The rest comes from burning.
 const TOUCH: f64 = 0.075;
+/// How many of them tell on a vehicle's hull, and what each of those takes of it.
+const TELLS: f64 = 0.12;
+const HULL: f64 = 4.;
 /// The most places that burn at once.
 const MOST: usize = 160;
 const MOUTH: f64 = 0.09;
@@ -75,17 +78,21 @@ impl Fire {
         self.globs.push(Glob { at, speed, born: now, seed, size: 1., push, met: Vec::new(), loose, by });
     }
 
-    pub(crate) fn write(&self, out: &mut Writer<'_>) {
-        if self.globs.is_empty() && self.patches.is_empty() {
+    /// The fires, and how long the player themselves still burns.
+    pub(crate) fn write(&self, out: &mut Writer<'_>, alight: f64) {
+        if self.globs.is_empty() && self.patches.is_empty() && alight <= 0. {
             return;
         }
         out.open("fire", "{");
+        if alight > 0. {
+            out.number("alight", alight);
+        }
         out.open("globs", "[");
         for glob in &self.globs {
             out.open("", "[");
-            let loose = if glob.loose { 1. } else { 0. };
+            let (loose, by) = (if glob.loose { 1. } else { 0. }, glob.by as f64);
             for value in
-                glob.at.into_iter().chain(glob.speed).chain([glob.born, glob.seed, glob.size, glob.push, loose])
+                glob.at.into_iter().chain(glob.speed).chain([glob.born, glob.seed, glob.size, glob.push, loose, by])
             {
                 out.number("", value);
             }
@@ -245,9 +252,15 @@ impl Run {
         for &(seat, me) in there.iter().filter(|_| glob.loose && age > 0.05) {
             let foot = me.motion.height - self.crater_depth(me.x, me.z);
             if hypot(&[x - me.x, z - me.z]) < 0.5 && y > foot && y < foot + 1.75 {
-                self.as_commander(seat, |run| run.brunt.singe(1.6, [x, z]));
+                self.as_commander(seat, |run| run.brunt.light(1.6, [x, z]));
                 return false;
             }
+        }
+        if let Some(id) = self.hull_on(glob.at, way, reach) {
+            if self.draw_fire() < TELLS {
+                self.as_commander(glob.by, |run| run.hit_hull(id, HULL, [x, y, z], false));
+            }
+            return false;
         }
         if let Some(met) = met {
             let face = self.facing_of(&met);
@@ -382,7 +395,7 @@ impl Run {
         for &(seat, me) in there {
             let foot = me.motion.height - self.crater_depth(me.x, me.z);
             if (foot - y).abs() < 1.1 && hypot(&[me.x - x, me.z - z]) < 0.62 {
-                self.as_commander(seat, |run| run.brunt.singe(0.95 * patch.heat, [x, z]));
+                self.as_commander(seat, |run| run.brunt.light(0.95 * patch.heat, [x, z]));
             }
         }
     }
