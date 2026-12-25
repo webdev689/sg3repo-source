@@ -54,7 +54,7 @@ impl Run {
             return;
         }
         if command == Command::Utility {
-            self.start_patch();
+            self.use_slot();
             return;
         }
         // A patch in hand holds both hands until it is used or put away.
@@ -62,10 +62,6 @@ impl Run {
             return;
         }
         if command == Command::Use && self.use_here() {
-            return;
-        }
-        if command == Command::Tool {
-            self.switch_tool();
             return;
         }
         if self.tool_gives_way(command) {

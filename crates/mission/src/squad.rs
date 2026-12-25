@@ -237,6 +237,7 @@ impl Run {
     fn embody(&mut self, soldier: Soldier) {
         self.soldier = soldier;
         self.player.rest(soldier);
+        self.fill_slot();
     }
 
     /// Sends squadmates down beside the player, one with each of `kits`, with the revives the mission gives a squad.
@@ -254,7 +255,8 @@ impl Run {
                 body.motion.height = land.height(x, z);
                 body.y = 1.61 + body.motion.height;
                 let soldier = soldiers.get(n).copied().unwrap_or_default();
-                Mate::new(n as u32 + 1, kit, soldier, body, self.issued_patches())
+                let patches = if soldier.mends() { 0 } else { self.issued_patches() };
+                Mate::new(n as u32 + 1, kit, soldier, body, patches)
             })
             .collect();
         let charges = operation.revives() + self.worlds.revives();
@@ -462,7 +464,7 @@ impl Run {
     pub(crate) fn share_patches(&mut self) {
         let (me, patches) = ([self.player.x, self.player.z], self.issued_patches());
         let mates = self.squad.iter_mut().flat_map(|squad| &mut squad.mates);
-        for mate in mates.filter(|mate| mate.own.is_none() && apart(mate.at(), me) < HEARS) {
+        for mate in mates.filter(|mate| mate.own.is_none() && !mate.soldier.mends() && apart(mate.at(), me) < HEARS) {
             mate.patches = patches;
         }
     }

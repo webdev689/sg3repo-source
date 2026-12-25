@@ -95,12 +95,12 @@ impl Run {
         self.patch.is_some() || self.tool_up()
     }
 
-    /// The tool's key: into the hand in place of whatever is there, or back for the gun.
+    /// The tool into the hand in place of whatever is there, or back for the gun.
     pub(crate) fn switch_tool(&mut self) {
         if self.tool_up() {
             return self.lower_tool();
         }
-        if self.tool.is_none() || !self.utility_ready() || self.patch.is_some() || self.burdened_hands() {
+        if !self.utility_ready() || self.burdened_hands() {
             return;
         }
         self.disarm();
@@ -183,13 +183,18 @@ impl Run {
         self.tool = Some(carried);
     }
 
-    /// The tool as the utility slot shows it, in the hand or put by. Put by, it leaves the slot to a patch that would
-    /// heal, and to any at all where nothing here is damaged. True when it wrote.
+    /// Whether the slot of one who has both, as in the opening's yard, hands over a patch before the tool: while the
+    /// tool is put by, when badly hurt or with nothing here to mend.
+    pub(crate) fn patch_first(&self) -> bool {
+        let patches = self.profile.haul.field.medkit.iter().any(|&count| count > 0);
+        let needed = self.badly_hurt(self.player.hp) && !self.steel();
+        patches && !self.tool_up() && (needed || self.mendable().is_none())
+    }
+
+    /// The tool as the utility slot shows it, in the hand or put by. True when it wrote.
     pub(crate) fn write_tool(&self, out: &mut Writer<'_>) -> bool {
         let Some(carried) = self.tool else { return false };
-        let patches = self.profile.haul.field.medkit.iter().any(|&count| count > 0);
-        let first = patches && (self.wounded() && !self.steel() || self.mendable().is_none());
-        if self.patch.is_some() || !carried.raised() && first {
+        if self.patch.is_some() || self.patch_first() {
             return false;
         }
         out.open("utility", "{");
