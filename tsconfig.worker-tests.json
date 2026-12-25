@@ -9,6 +9,7 @@
   },
   "include": [
     "client/src/game/**/*.test.ts",
+    "client/src/game/planForTests.ts",
     "client/src/gpu/**/*.test.ts",
     "client/src/mission/**/*.test.ts",
     "client/src/music/**/*.test.ts",

@@ -1,4 +1,4 @@
-// What the briefing at a transmat pad says: the mission, its jobs and how hard it is, and how near the enemy the squad
+// What the planning of a mission says: which it is, its jobs and how hard it is, and how near the enemy the squad
 // lands. The map beside it is `briefingMap.ts`'s, and the pads are `briefingSquad.ts`'s.
 import { difficultyLevels, hardestAt } from '../../../shared/crew/commanderCareer.ts';
 import type {
@@ -40,18 +40,24 @@ export const button = (act: string, label: string, more = '') =>
   `<button type="button" data-do="${act}"${more && ` ${more}`}>${label}</button>`;
 export const heading = (label: string) => `<div class="brLine"><h3>${label}</h3><i></i></div>`;
 
-export const steps = ['Briefing', 'Squad'] as const;
+export const steps = ['Mission', 'Squad'] as const;
 
 /** The whole screen, whose parts are filled as the player goes on. */
 export const briefStage = ({ world, site }: Pick<BriefingMenu, 'world' | 'site'>) =>
   `<div class="brFrame"><header><img src="${artAt('pause/logo')}" alt="Stargrim">
  <h1 id="brTitle">${text(world)}</h1><span class="brWhere">${text(site)}</span>${button('back', '')}</header>
- <nav role="tablist" aria-label="Transmat">${key('Q')}${steps
-   .map((name, i) => button(`step:${i}`, name, `role="tab" id="brTab${i}" aria-controls="brStep${i}"`))
+ <nav role="tablist" aria-label="Plan mission">${key('Q')}${steps
+   .map((name, i) =>
+     button(
+       `step:${i}`,
+       `<i aria-hidden="true">${i + 1}</i>${name}`,
+       `role="tab" id="brTab${i}" aria-controls="brStep${i}"`,
+     ),
+   )
    .join('')}${key('E')}</nav>
  <div class="brStep brBrief" id="brStep0" role="tabpanel" aria-labelledby="brTab0">
  <div class="brGround"><div class="brMap"><canvas id="brMap" tabindex="0" role="application" aria-label="Mission map. The arrow keys move the landing." aria-describedby="brHeard"></canvas><p id="brWait"></p></div>
- <div id="brRead"></div></div>
+ <div id="brRead"></div><section id="brKeys"></section></div>
  <article id="brOrders"></article></div>
  <div class="brStep brSquad" id="brStep1" role="tabpanel" aria-labelledby="brTab1"></div>
  <footer><ul id="brMates" aria-label="Your Company"></ul><p id="brSaid"></p><p id="brHeard" role="status"></p>${button('next', '')}</footer></div>`;
@@ -203,12 +209,15 @@ export function ordersPanel(
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}
  <dl${map ? '' : ' data-wait'}>${map ? facts(map) : ''}</dl>
- ${heading(kind === 'conquest' ? 'Command posts' : 'Jobs')}<ol>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
- ${map ? marksPanel(landings, map, leads) : ''}
- ${heading('Map key')}<div class="brKey">${marks[kind]
-   .map(([mark, what]) => `<span><canvas data-mark="${mark}" aria-hidden="true"></canvas>${what}</span>`)
-   .join('')}</div><p class="brNote">${notes[kind]}</p>`;
+ ${heading(kind === 'conquest' ? 'Command posts' : 'Jobs')}<ol${kind === 'conquest' ? ' class="brPosts"' : ''}>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
+ ${map ? marksPanel(landings, map, leads) : ''}`;
 }
+
+/** What each mark on the map is, beside it. */
+export const keysPanel = (kind: MissionKind) =>
+  `${heading('Map key')}<div class="brKey">${marks[kind]
+    .map(([mark, what]) => `<span><canvas data-mark="${mark}" aria-hidden="true"></canvas>${what}</span>`)
+    .join('')}</div><p class="brNote">${notes[kind]}</p>`;
 
 export type Tone = 'clear' | 'heard' | 'seen';
 export interface Reading {
@@ -266,16 +275,5 @@ export const readPanel = ({ tone, title, moved, rows }: Reading) =>
 export const readAloud = ({ title, moved, rows }: Reading) =>
   `${moved} ${title}. ${rows.map(([name, value]) => `${name} ${value}`).join(', ')}.`.trim();
 
-/** What the last button does, and the line beside it: at the squad's step, what `squad` says of it. */
-export function footWords(
-  step: number,
-  clock: number | undefined,
-  ready: boolean,
-  { fixed = false, squad = '' }: { readonly fixed?: boolean | undefined; readonly squad?: string } = {},
-): [act: string, said: string] {
-  if (clock !== undefined) return ['Cancel', `Transmat in ${clock}`];
-  if (step) return ['Ready up', squad];
-  return ['Squad', ready && !fixed ? 'Pick a point on the map to land there.' : ''];
-}
 export const nextButton = (label: string) => `<span>${label}</span>${key('Enter')}`;
-export const backButton = (step: number) => `<span>${step ? 'Back' : 'Leave'}</span>${key('Esc')}`;
+export const backButton = (step: number) => `<span>${step ? 'Back' : 'Galaxy map'}</span>${key('Esc')}`;

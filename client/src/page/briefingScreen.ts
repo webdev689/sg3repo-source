@@ -1,6 +1,6 @@
-// The briefing at a transmat pad, run on the page: its map, its keys, controller and touch, and the count before the
-// squad goes down. What the mission is, and where a soldier can land, is the game's to say (`game/briefing.ts`), and in
-// a Company so are the others at the pads and the count, which their room keeps for all of them.
+// The planning of a mission, run on the page over the galaxy map: its map, its squad, its keys, controller and touch,
+// up to where it is locked in. What the mission is, and where a soldier can land, is the game's to say
+// (`game/briefing.ts`), and in a Company so is what the others chose, which their room keeps for all of them.
 import { type Muster, muster } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { suppliesOf } from '../../../shared/crew/supplies.ts';
@@ -15,14 +15,24 @@ import type {
 } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
-import { companyCue, type Foot, leading, marked, marksOf, matesPanel, sharedFoot, spotsOf } from './briefingCompany.ts';
+import {
+  companyCue,
+  type Foot,
+  marked,
+  marksOf,
+  matesPanel,
+  nexts,
+  pickWords,
+  sharedFoot,
+  spotsOf,
+} from './briefingCompany.ts';
 import { landingDrive, letters, ways } from './briefingDrive.ts';
 import { focusAmong, refills } from './briefingFocus.ts';
 import { keyMark, nearMark, onMap, paintMap } from './briefingMap.ts';
 import {
   backButton,
   briefStage,
-  footWords,
+  keysPanel,
   landingRead,
   nextButton,
   ordersPanel,
@@ -47,9 +57,6 @@ import type { CrewBook } from './crewBook.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
 import type { PanelCue } from './panelSound.ts';
 import { drawStarfarer } from './starfarerArt.ts';
-
-/** Seconds the squad is given to think again. */
-export const COUNT = 3;
 
 /** Who stood on the pads the last time, for the commander whose they are. */
 interface Left {
@@ -97,14 +104,10 @@ function openBriefing(
   /** The crew, null for a commander with none, and who of it stands where. */
   let aboard: Muster | null | undefined,
     pads: Pads = { on: [null, null, null, null], chosen: 0 };
-  /** The seconds left before the transmat, and its next. */
-  let clock: number | undefined,
-    ticking = 0;
-  /** How the Company stands, nothing until its room is heard, and whether the player has said they are ready. */
+  /** How the Company stands, nothing until its room is heard, and whether the mission shown is locked in. */
   let company: BriefCompany | null = null,
-    up = false,
-    notice = '';
-  const leads = () => !menu.shared || leading(company),
+    locked = menu.locked;
+  const leads = () => company?.mates[company.you]?.leads ?? menu.leads,
     spots = () => spotsOf(company),
     mine = () => within(pads, numbersOf(spots()).length),
     /** The player has a say in where the squad lands: they pick it, or mark it for whoever does. */
@@ -127,28 +130,28 @@ function openBriefing(
   resized.observe(canvas);
 
   const fill = refills();
-  /** The way on: to the squad once there is a map, and down with somebody on the player's own pad. */
+  /** The way on: to the squad once there is a map, and to locked in with somebody on the player's own pad. */
   function footNow(): Foot {
     const all = spots(),
       others = everyone(menu, aboard, mine(), all).filter((one, pad) => one && all[pad]!.mate).length,
       squad = squadWords(aboard, mine(), { first: numbersOf(all)[0]!, others }),
       fixed = !!drop?.fixed;
-    if (menu.shared) return sharedFoot(company && { ...company, ready: up }, step, ready, { squad, fixed });
-    const [act, said] = footWords(step, clock, ready, { fixed, squad: squad[1] });
-    return { act, said, can: ready && (!step || squad[0]), counting: clock !== undefined };
+    if (menu.shared)
+      return sharedFoot(company && { ...company, locked }, step, ready, { squad, fixed, leads: leads() });
+    const said = step ? squad[1] : pickWords({ shown: ready, fixed, locked });
+    return { act: nexts.at(step)!, said, can: ready && (!step || squad[0]) };
   }
   function foot() {
-    const { act, said, can, counting = false } = footNow(),
+    const { act, said, can } = footNow(),
       line = get('#brSaid'),
-      words = failed || notice || said;
+      words = failed || said;
     fill(next, nextButton(act));
     fill(get('[data-do=back]'), backButton(step));
     next.disabled = !can;
-    next.toggleAttribute('data-counting', counting);
     if ((menu.shared || failed) && words !== line.textContent) get('#brHeard').textContent = words;
     line.textContent = words;
     line.toggleAttribute('data-refused', !!failed);
-    line.toggleAttribute('data-counting', counting && !failed && !notice);
+    line.toggleAttribute('data-locked', !failed && locked);
   }
   function read(aloud = false) {
     const spot = aim ?? drop,
@@ -159,10 +162,11 @@ function openBriefing(
   function brief() {
     const own = leads() ? menu.commanderLevel : null;
     fill(orders, ordersPanel(kind, level, ready ? map : undefined, own, war, marksOf(company)));
+    fill(get('#brKeys'), keysPanel(kind));
     for (const part of ['.brMap', '#brRead']) get(part).toggleAttribute('data-wait', !ready);
     get('#brWait').textContent = failed ? 'No map' : ready ? '' : world ? 'Surveying the land' : 'No landing yet';
     canvas.toggleAttribute('data-fixed', !lands());
-    for (const key of orders.querySelectorAll<HTMLCanvasElement>('[data-mark]')) {
+    for (const key of get('#brKeys').querySelectorAll<HTMLCanvasElement>('[data-mark]')) {
       key.width = key.height = 48;
       const pen = key.getContext('2d');
       if (pen) keyMark(pen, key.dataset['mark']!);
@@ -170,12 +174,8 @@ function openBriefing(
   }
   function crew() {
     const shared = (company?.mates.length ?? 0) > 1,
-      set = menu.shared ? up : clock !== undefined,
       row = squad.querySelector('.brCrew')?.scrollLeft;
-    fill(
-      squad,
-      squadPanel({ ...menu, ...(war && { war }) }, aboard, mine(), { spots: spots(), shared, ready: set, book }),
-    );
+    fill(squad, squadPanel({ ...menu, ...(war && { war }) }, aboard, mine(), { spots: spots(), shared, book }));
     if (row) squad.querySelector('.brCrew')?.scrollTo({ left: row });
     plan();
     const stood = everyone(menu, aboard, mine(), spots());
@@ -198,19 +198,20 @@ function openBriefing(
     } catch {
       return;
     }
-    if (clock !== undefined) calm();
-    const was = aboard ? pads.on : left?.on;
+    const was = aboard ? pads.on : menu.squad.length ? menu.squad : left?.on;
     aboard = now;
     if (now) pads = padsOf(now, was?.some(Boolean) ? was : undefined);
     if (step) crew();
     foot();
     tell();
   }
-  const goers = () => (aboard ? goersOf(mine(), aboard, menu.gun.fit) : []);
-  /** Tells a Company who stands on the player's pads, and whether they are ready. */
-  function tell(set = false) {
-    up = set;
-    if (menu.shared && aboard !== undefined) ask({ action: 'stand', squad: goers(), ready: up });
+  /** Who stands on the player's pads, those they have in no fuller Company too. */
+  const chosen = () => (aboard ? pads.on.filter((id) => id !== null) : []);
+  /** Says who stands on the player's pads. Others than were locked in are a change. */
+  function tell() {
+    if (aboard === undefined) return;
+    if (chosen().join() !== menu.squad.join()) locked = false;
+    ask({ action: 'stand', squad: chosen() });
   }
   function show(to: number) {
     step = to;
@@ -228,7 +229,7 @@ function openBriefing(
   /** Another mission, or the same one harder or easier. */
   function pick(to: MissionKind, hard: number) {
     if (to === kind && hard === level && !failed) return;
-    [kind, level, ready, failed, aim, lit] = [to, hard, false, '', undefined, undefined];
+    [kind, level, ready, failed, aim, lit, locked] = [to, hard, false, '', undefined, undefined, false];
     ask({ action: 'mission', mission: kind, level });
     brief();
     foot();
@@ -240,73 +241,32 @@ function openBriefing(
     const near = nearMark(marksOf(company), spot, map.reach);
     if (leads()) {
       const { x, z } = near ?? spot;
+      locked = false;
       ask({ action: 'drop', x, z });
+      foot();
     } else ask(near?.yours ? { action: 'unmark' } : { action: 'mark', x: spot.x, z: spot.z });
   }
 
-  function calm() {
-    clearInterval(ticking);
-    clock = undefined;
-    crew();
-    foot();
-    get('#brHeard').textContent = 'Countdown stopped.';
-  }
-  function count() {
-    clock = COUNT;
-    sound('menu.open');
-    crew();
-    foot();
-    get('#brHeard').textContent = `Ready. Transmat in ${COUNT} seconds.`;
-    ticking = window.setInterval(() => {
-      if (--clock!) {
-        sound('menu.move');
-        return foot();
-      }
-      clearInterval(ticking);
-      ask({ action: 'go', squad: goers(), supplies: aboard?.supplies ?? suppliesOf() });
-    }, 1000);
-  }
   /** Another pad chosen, or somebody put on one. */
   function stand(to: Pads) {
     pads = kept(to, pads);
     sound('menu.move');
     tell();
-    if (clock !== undefined) calm();
-    else {
-      crew();
-      foot();
-    }
-  }
-  /** The player is ready with the rest of the Company, or is not after all. */
-  function readied(set: boolean) {
-    sound(set ? 'menu.open' : 'menu.close');
-    notice = '';
-    tell(set);
     crew();
     foot();
   }
   function back() {
-    if (clock !== undefined) {
-      sound('menu.close');
-      calm();
-    } else if (up) readied(false);
-    else if (step) show(0);
+    if (step) show(0);
     else ask({ action: 'leave' });
   }
   function forward() {
-    if (clock !== undefined) back();
-    else if (!footNow().can) return;
-    else if (company?.flown === 'yours') ask({ action: 'rejoin' });
-    else if (step && menu.shared) readied(!up);
-    else if (step) count();
-    else {
-      show(1);
-      next.focus({ preventScroll: true });
-    }
+    if (!footNow().can) return;
+    if (step) return ask({ action: 'lock', squad: chosen() });
+    show(1);
+    next.focus({ preventScroll: true });
   }
   function turn(to: number) {
     if (to === step || (to && !ready)) return;
-    if (clock !== undefined) calm();
     show(to);
     next.focus({ preventScroll: true });
   }
@@ -444,17 +404,6 @@ function openBriefing(
     { signal },
   );
   window.addEventListener('blur', () => drive.rest(), { signal });
-  // Nobody goes down while the player looks away.
-  document.addEventListener(
-    'visibilitychange',
-    () => {
-      if (!document.hidden) return;
-      if (up) readied(false);
-      if (clock !== undefined) calm();
-    },
-    { signal },
-  );
-
   show(0);
   brief();
   get('#brTab0').focus({ preventScroll: true });
@@ -477,21 +426,18 @@ function openBriefing(
     },
     () => undefined,
   );
-  /** Names the place of the mission, which in a Company only whoever leads has set. */
+  /** Names the place of the mission, which in a Company is whoever leads' to choose. */
   function place() {
-    get('#brTitle').textContent = world || 'Transmat';
+    get('#brTitle').textContent = world;
     get('.brWhere').textContent = site;
   }
   place();
   /** How the Company stands now, as its room has it. */
   function gather(now: BriefCompany | null) {
     const was = company,
-      had = numbersOf(spots()).length,
       plan = now?.plan;
     company = now;
-    up = !!now?.ready;
-    if (up) notice = '';
-    else if (now?.changed) notice = 'The mission changed, so ready up again.';
+    locked = !!now?.locked;
     if (plan && (!leads() || !world)) {
       const same = plan.kind === kind && plan.level === level && plan.world === world && plan.site === site;
       if (!same) [ready, failed, aim, lit] = [false, '', undefined, undefined];
@@ -502,7 +448,6 @@ function openBriefing(
       landing = marked(was, now);
     if (heard) sound(heard);
     if (landing) get('#brHeard').textContent = landing;
-    if (had !== numbersOf(spots()).length) tell(up);
     fill(get('#brMates'), matesPanel(now));
     brief();
     if (step) crew();
@@ -511,7 +456,8 @@ function openBriefing(
   }
   return {
     left: (): Left => ({ commander: menu.commander, on: pads.on }),
-    heard(said: Exclude<BriefingSaid, { open: BriefingMenu }>) {
+    locked: () => locked,
+    heard(said: Exclude<BriefingSaid, { open: BriefingMenu } | AtPads>) {
       if ('company' in said) return gather(said.company);
       if ('war' in said) {
         const sent = said.war.perks.join() !== war?.perks.join();
@@ -554,7 +500,6 @@ function openBriefing(
       closed.abort();
       unwatch();
       resized.disconnect();
-      clearInterval(ticking);
       cancelAnimationFrame(due);
       drive.stop();
       map?.picture.close();
@@ -564,16 +509,43 @@ function openBriefing(
   };
 }
 
-/** The briefing's screen, opened and told of its map as the game says. */
+/** What is asked and sounded while the player stands ready on a pad, with no screen. */
+type AtPads = Extract<BriefingSaid, { gather: unknown } | { count: number }>;
+
+/** The planning screen, opened and told of its map as the game says, and what the page does for a player at the pads.
+ *  */
 export function briefingScreen(
   choose: (choice: Choice) => void,
   sound: (cue: PanelCue) => void,
   crewOf: (menu: BriefingMenu) => CrewBook,
 ) {
-  let live: ReturnType<typeof openBriefing> | undefined, left: Left | undefined;
-  let buttons: readonly boolean[] = [];
+  let live: ReturnType<typeof openBriefing> | undefined, left: Left | undefined, last: BriefingMenu | undefined;
+  let buttons: readonly boolean[] = [],
+    counted = 0;
+  const ask = (asked: BriefingChoice) => choose({ kind: 'briefing', asked });
+  /** Those of the squad locked in who can go now, as the crew is at this moment. */
+  function gather({ gather: ids, fit }: Extract<BriefingSaid, { gather: unknown }>) {
+    let now: Muster | null = null;
+    try {
+      now = last ? muster(crewOf(last).open, last.commander, Date.now()) : null;
+    } catch {
+      // Nobody can be named from a crew that is not read.
+    }
+    ask({
+      action: 'go',
+      squad: now ? goersOf({ on: ids, chosen: 0 }, now, fit) : [],
+      supplies: now?.supplies ?? suppliesOf(),
+    });
+  }
   return {
     show(said: BriefingSaid | null) {
+      if (said && 'gather' in said) return gather(said);
+      if (said && 'count' in said) {
+        if (said.count) sound(said.count > counted ? 'menu.open' : 'menu.move');
+        else if (counted) sound('menu.close');
+        counted = said.count;
+        return;
+      }
       if (said && !('open' in said)) {
         if (live) live.heard(said);
         else if ('map' in said) said.map.picture.close();
@@ -584,9 +556,10 @@ export function briefingScreen(
       was?.dispose();
       const menu = said?.open,
         stood = left?.commander === menu?.commander ? left : undefined;
-      live = menu && openBriefing(menu, crewOf(menu), stood, (asked) => choose({ kind: 'briefing', asked }), sound);
+      last = menu ?? last;
+      live = menu && openBriefing(menu, crewOf(menu), stood, ask, sound);
       if (live) sound('menu.open');
-      else if (was) sound('menu.close');
+      else if (was) sound(was.locked() ? 'menu.open' : 'menu.close');
     },
     pad(sample: Pad | null) {
       const held = sample?.pressed ?? [],

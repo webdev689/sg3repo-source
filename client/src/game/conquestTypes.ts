@@ -50,6 +50,11 @@ export interface Topology {
     territories: { worldId: string; band: number; anchor: XY; boundary: XY[] }[];
   }[];
 }
+export interface Landing {
+  readonly at: string;
+  readonly world: string;
+  readonly site: string;
+}
 export interface ChartState {
   data: Campaign;
   map: Topology;
@@ -61,8 +66,11 @@ export interface ChartState {
   guest?: boolean;
   /** The planet the vessel is to warp to, as the chart is closed for it. */
   course?: string;
-  /** The landing site the next mission goes down to, once one is set. */
-  landing?: { readonly at: string; readonly world: string; readonly site: string };
+  /** The landing site of the mission locked in, and the one the player asks to plan a mission at. */
+  landing?: Landing;
+  plan?: Landing;
+  /** The region of the mission chosen by whoever leads the player, and whether it is locked in. */
+  chosen?: { readonly at: string; readonly locked: boolean } | null;
   level: 0 | 1 | 2 | 3;
   layer: 'terrain' | 'power' | 'lattice';
   site: number;
@@ -161,9 +169,18 @@ export function groundSite({ world, site }: ChartState) {
   return region && landing(region.id) ? { at: region.id, world: world.name, site: region.name } : undefined;
 }
 
-/** Why the player cannot land at the site in view, in the button's few words; undefined where they can, or where no
+/** Why no mission can be planned at the site in view, in the button's few words; undefined where one can, or where no
  *  war is told to go by. */
-export function refusal(state: Pick<ChartState, 'theater' | 'world' | 'site'>): string | undefined {
-  const site = groundSite(state as ChartState);
+export function refusal(state: ChartState): string | undefined {
+  const site = groundSite(state);
+  if (site && state.guest && state.chosen?.at !== site.at) return 'Only your leader chooses';
   return site && state.theater ? barred(state.theater, site.at) : undefined;
 }
+
+/** How far a region is on the way to a mission: locked in, or chosen by whoever leads the player. */
+export const mission = ({ landing, chosen }: ChartState, region: string) =>
+  region === landing?.at || (region === chosen?.at && chosen.locked)
+    ? ' / LOCKED IN'
+    : region === chosen?.at
+      ? ' / CHOSEN'
+      : '';

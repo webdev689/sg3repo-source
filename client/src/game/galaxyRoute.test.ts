@@ -25,6 +25,8 @@ function table(steady = false) {
   const logs: string[] = [];
   const received: InputEvent[] = [];
   const news: string[] = [];
+  /** The site a mission is asked for at, in the next frame of the open chart. */
+  const asks: NonNullable<ConsoleView['landing']>[] = [];
   const platform = {
     ...{ view: VIEW, pad: null as Pad | null, sound: { score() {} } },
     menus: (said: MenuSaid) => {
@@ -37,9 +39,12 @@ function table(steady = false) {
   const pane = {} as GPUTexture;
   const view: ConsoleView = {
     landing: undefined,
+    settle(site?: ConsoleView['landing']) {
+      Object.assign(this, { landing: site });
+    },
+    asked: () => asks.splice(0)[0],
     course: undefined,
     tell: (theater) => (theater ? ['The Axis came to Nacre.'] : []),
-    spend() {},
     open(planet) {
       logs.push('open ' + planet);
     },
@@ -82,6 +87,7 @@ function table(steady = false) {
   return {
     route,
     news,
+    asks,
     frame,
     home,
     shell,
@@ -143,6 +149,28 @@ test('the projected galaxy table keeps the commander’s hull registration while
   assert.ok(route.draw(layers, () => undefined, shell, REF_SCREEN, undefined, registry));
   assert.equal(view.mock.calls.length, 1);
   assert.deepEqual(view.mock.calls[0]!.arguments[4], registry);
+});
+
+test('a mission is planned over the open chart, and locking it in goes back to the deck with what comes next', async () => {
+  const { route, shell, frame, wait, asks, news, asked } = table(),
+    planned: unknown[] = [],
+    site = { at: 'nacre/east-pier', world: 'Nacre', site: 'East Pier' };
+  route.plans = (_shell, to) => void planned.push(to);
+  await route.prepare();
+  frame(key('E'));
+  wait();
+  asks.push(site);
+  frame();
+  frame();
+  assert.deepEqual([planned, route.full, route.landing], [[site], true, undefined]);
+  route.settle(site);
+  route.shut(shell, 'Locked in.');
+  assert.equal(asked.at(-1), 'lock true');
+  wait();
+  assert.deepEqual([route.active, route.landing], [false, site]);
+  route.settle();
+  assert.equal(route.landing, undefined);
+  assert.deepEqual(news, []);
 });
 
 test('the original console keys and touch prompt are local to the table, never the pads, doorway, meeting or an uncleared profile', async () => {

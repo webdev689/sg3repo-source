@@ -274,9 +274,10 @@ personal fire and their own support strikes. Service points follow the existing 
   Amber marks a selection. The control strip stays neutral without a report of [[The War]].
   Closing the list of planets or the map key restores the briefing at its previous scroll position.
   A planet's landing sites are on its globe, each in its own region, and the panel names the one picked
-  ([[Landing Sites Are Picked on the Planet, Not From a List]]). Over a planet with ground the action sets that site
-  for the next mission and closes the chart; a transmat pad then goes down to it ([[The Vessel's Stations]]). A
-  planet's globe opens only where the vessel is: over another, the action warps there
+  ([[Landing Sites Are Picked on the Planet, Not From a List]]). Over a planet with ground the action opens
+  the planning screen for that site, over the chart. The site then says Chosen, and Locked in once it is, and the
+  transmat pads go down to it ([[The Vessel's Stations]]). A planet's globe opens only where the
+  vessel is: over another, the action warps there
   ([[A Vessel Warps to a Planet Before It Can Be Used]]). Who holds what, the fronts and the Lattice come from the
   accounts ([[The War]]). The chart contains no local war simulation or fabricated results.
 - **One way to draw** (`mission/render/`). Every part draws through `G`, the reference's own calls (`tri`, `quad`,

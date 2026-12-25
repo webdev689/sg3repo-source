@@ -1,13 +1,11 @@
-// The vessel's four transmat pads, under the bridge's window rafters: any of them opens the briefing for the landing
-// site the galaxy table's chart has set, or for the mission of the player's Company, from which the squad goes down.
+// The vessel's four transmat pads, under the bridge's window rafters: shut until a mission is locked in at the galaxy
+// console, by the player or by whoever leads their Company. A press on any of them then readies the player to go down.
 import { C, type Painter, type Signal } from '../mission/arms/painter.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { Platform } from '../platform/platform.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
-import type { Call } from './companyCall.ts';
 import { type Commander, deckFree, GlassTap, type Plate, stationPrompt } from './deckStation.ts';
-import type { ConsoleView } from './galaxyRoute.ts';
 import type { MissionRoute } from './missionRoute.ts';
 import type { Shell } from './shell.ts';
 
@@ -45,37 +43,42 @@ function symbol({ box }: Painter) {
 }
 
 type Trip = Pick<MissionRoute, 'state' | 'prepare'>;
-/** The landing site set, or whatever whoever leads the player's Company chooses: named once they have. */
-export type Destination =
-  ConsoleView['landing'] | 'company' | (Pick<Call, 'world' | 'site'> & { readonly joins: true });
+/** What a press on a pad does now, none while they are shut, and what the plate over it says. */
+export interface PadUse {
+  readonly act: 'READY' | 'REJOIN' | 'STOP' | '';
+  readonly label: string;
+  readonly detail: string;
+}
 
 export class TransmatPads {
   private readonly tap = new GlassTap();
   private readonly platform: Pick<Platform, 'pad' | 'view'>;
   private readonly signal: Signal;
-  private readonly landing: () => Destination;
+  private readonly use: () => PadUse;
   private readonly trip: Trip;
-  private readonly brief: () => void;
+  private readonly press: () => void;
 
   constructor(
     platform: Pick<Platform, 'pad' | 'view'>,
     signal: Signal,
-    landing: () => Destination,
+    use: () => PadUse,
     trip: Trip,
-    brief: () => void,
+    press: () => void,
   ) {
-    [this.platform, this.signal, this.landing, this.trip, this.brief] = [platform, signal, landing, trip, brief];
+    [this.platform, this.signal, this.use, this.trip, this.press] = [platform, signal, use, trip, press];
   }
 
-  private canUse(shell: Shell) {
+  /** Whether the player stands on a pad, with nothing over the deck. */
+  stands(shell: Shell) {
     return this.trip.state !== 'crossing' && deckFree(shell) && onPad(shell.run!.p);
   }
 
-  /** The events left for the deck. A press on a pad opens the briefing, or asks again for a mission that did not
-   *  load. */
+  /** The events left for the deck. A press on an open pad readies the player or stops that, or asks again for a mission
+   *  that did not load. */
   step(shell: Shell, screen: Screen, events: readonly InputEvent[], menuChoice = false): readonly InputEvent[] {
-    if (this.landing() && this.trip.state === 'none') void this.trip.prepare();
-    if (menuChoice || !this.landing() || !this.canUse(shell)) {
+    const { act } = this.use();
+    if (act && this.trip.state === 'none') void this.trip.prepare();
+    if (menuChoice || !act || !this.stands(shell)) {
       this.tap.clear();
       return events;
     }
@@ -88,28 +91,21 @@ export class TransmatPads {
     if (!key && !button && !open) return next;
     [shell.padMode, shell.touchMode] = [button, open === 'touch'];
     this.tap.clear();
-    if (this.trip.state === 'ready') this.brief();
+    if (this.trip.state === 'ready') this.press();
     else if (this.trip.state === 'failed') void this.trip.prepare();
     return [];
   }
 
-  /** What the pads say. The site is named first: a long pair of names is cut at its end. */
   get plate(): Plate {
-    const landing = this.landing();
-    const { state } = this.trip;
-    const [detail, action] = !landing
-      ? ['NO DESTINATION', '']
-      : state === 'ready'
-        ? landing === 'company'
-          ? ['YOUR COMPANY', 'OPEN']
-          : [`${landing.site}, ${landing.world}`.toUpperCase(), 'joins' in landing ? 'JOIN' : 'OPEN']
-        : state === 'failed'
-          ? ['MISSION UNAVAILABLE', 'RETRY']
-          : ['PREPARING', ''];
-    return { label: 'TRANSMAT PAD', detail, action, symbol };
+    const { act, label, detail } = this.use(),
+      { state } = this.trip;
+    if (!act || state === 'ready') return { label, detail, action: act, symbol };
+    return state === 'failed'
+      ? { label, detail: 'MISSION UNAVAILABLE', action: 'RETRY', symbol }
+      : { label, detail: 'PREPARING', action: '', symbol };
   }
 
   deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell) {
-    if (this.canUse(shell)) stationPrompt(ctx, screen, shell, this.plate, this.signal, this.platform.view);
+    if (this.stands(shell)) stationPrompt(ctx, screen, shell, this.plate, this.signal, this.platform.view);
   }
 }

@@ -1,33 +1,17 @@
-// The briefing a transmat pad opens: which mission is flown from the landing site the chart has set, how hard it is and
-// where on its ground the squad lands. The page shows it (`page/briefingScreen.ts`); the ground is made here, where the
-// mission itself is played, so the map is of the very ground they land on. Online the mission is a room's
-// (`net/squadLink.ts`), the Company's or, for a player in none, their own: whoever leads there chooses, and the rest
-// have the same mission from it.
+// A mission planned at the galaxy console, over its chart: which one is flown from the region in view, how hard it is,
+// where on its ground the squad lands and who goes. The page shows it (`page/briefingScreen.ts`); the ground is made
+// here, where the mission itself is played, so the map is of the very ground they land on. Once it is all locked in,
+// the transmat pads are open to it (`departure.ts`). Online the mission is a room's (`net/squadLink.ts`), the
+// Company's or, for a player in none, their own: whoever leads there chooses, and the rest have the same mission from
+// it.
 import { careerOf, hardestAt } from '../../../shared/crew/commanderCareer.ts';
-import { type Flight, type Planned, type Rally, siteAt } from '../../../shared/rooms/rally.ts';
+import { type Flight, type Planned, type Rally, type Say, siteAt } from '../../../shared/rooms/rally.ts';
 import { frontAt, kindsOf } from '../../../shared/war/cause.ts';
 import { type Holder, planetOf } from '../../../shared/war/galaxy.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
 import { perksOf } from '../../../shared/war/perks.ts';
-import { arrivals } from '../platform/difficulty.ts';
-import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
-import { landsBy } from '../mission/operations/conquestPlan.ts';
-import { letters } from '../platform/postMark.ts';
-import { missionNames } from '../platform/warWords.ts';
-import { holdWithin } from '../mission/operations/holdGround.ts';
-import type { XZ } from '../mission/operations/land.ts';
-import { landing } from '../mission/operations/landings.ts';
-import { groundFor, survey, type Surveyed } from '../mission/operations/missionAt.ts';
-import { campRadius, dropAt, edge, firstDrop } from '../mission/operations/sortiePlan.ts';
-import type {
-  BriefDrop,
-  BriefingChoice,
-  BriefingSaid,
-  BriefMap,
-  BriefWar,
-  Goer,
-  MissionKind,
-} from '../platform/briefing.ts';
+import { survey, type Surveyed } from '../mission/operations/missionAt.ts';
+import type { BriefDrop, BriefingChoice, BriefingSaid, BriefWar, MissionKind } from '../platform/briefing.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { issuedPieces, ordnance } from '../platform/ordnance.ts';
 import type { Choice } from '../platform/messages.ts';
@@ -36,89 +20,29 @@ import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import { companyOf } from './briefingCompany.ts';
-import { drill, type Deployment } from './deployment.ts';
+import { landsAt, mapOf } from './briefMaps.ts';
+import { drill } from './deployment.ts';
 import { frontTitle, holderColor, holderName, sideOf, timeLeft } from './frontWords.ts';
-import type { ConsoleView } from './galaxyRoute.ts';
+import type { GalaxyRoute } from './galaxyRoute.ts';
 import type { Kit } from './menuState.ts';
-import type { MissionRoute } from './missionRoute.ts';
-import { together } from './sharedPlay.ts';
+import { type Locked, type Named, type Own, same, type Site } from './missionPlan.ts';
 import type { Shell } from './shell.ts';
 
-type Site = NonNullable<ConsoleView['landing']>;
-type Mapped = Omit<BriefMap, 'picture'>;
-type Named = Omit<Planned, 'drop'>;
-type Gone = Extract<BriefingChoice, { action: 'go' }>;
-/** The room missions are flown from, as the briefing uses it. */
-type Room = Pick<SquadLink, 'rally' | 'musters' | 'bound' | 'lands' | 'tick' | 'leave'>;
-/** The pads as they are for the player now: the room that holds them, none where the page plays alone, and who leads
- *  the Company they are in, null for one in none. */
-export interface Pads {
-  readonly room: Room | null;
+/** The room missions are flown from, as planning one uses it. */
+type Room = Pick<SquadLink, 'rally' | 'musters' | 'leave'>;
+/** The pads as they are for the player now: the room that holds them, none where the page plays alone, who leads the
+ *  Company they are in, null for one in none, and whether the mission is theirs to choose. */
+export interface Pads<Held = Room> {
+  readonly room: Held | null;
   readonly leader: string | null;
+  readonly leads: boolean;
 }
-/** Puts the squad down on a mission, with what a mission is played with and the player's file. */
-export type Begin = (route: Pick<MissionRoute, 'begin' | 'play'>, file: MissionFile | null) => Deployment;
-
-/** How far round a walled place its map shows, metres past the mission's edge. */
-const rim = 14;
-
-function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped, GroundChart] {
-  const { ground, parts, centre, camps, jobs, exit } = plan,
-    chart = groundChart(ground, ground.within, parts),
-    places = jobs.flatMap((job) => (job.task === 'nest' ? [] : job.task === 'carry' ? [job, job.to] : [job])),
-    holds = ({ x, z }: XZ) => places.some((place) => place.x === x && place.z === z);
-  return [
-    {
-      ...{ kind: 'open', level, west: chart.west, north: chart.north, metres: chart.metres },
-      ...{ middle: centre, reach: edge, gates: [], posts: [], exit, arrival: arrivals[level]! },
-      camps: camps.map(({ x, z, size }) => ({ x, z, size: holds({ x, z }) ? 'job' : size, reach: campRadius[size] })),
-      jobs: jobs.map((job) => {
-        if (job.task !== 'nest') return job;
-        const { nests, size } = camps[job.camp]!,
-          { task, x, z } = job;
-        return { task, x, z, nests: nests.length, size };
-      }),
-    },
-    chart,
-  ];
-}
-
-function conquestMap({ plan, level }: Extract<Surveyed, { kind: 'conquest' }>): [Mapped, GroundChart] {
-  const { ground, parts, centre, posts, exit } = plan,
-    chart = groundChart(ground, ground.within, parts);
-  return [
-    {
-      ...{ kind: 'conquest', level, west: chart.west, north: chart.north, metres: chart.metres },
-      ...{ middle: centre, reach: edge, gates: [], camps: [], jobs: [], exit, arrival: arrivals[level]! },
-      posts: posts.map(({ x, z, name, holder }, n) => ({ x, z, name, holder, letter: letters[n]! })),
-    },
-    chart,
-  ];
-}
-
-function holdMap({ ground, level }: Extract<Surveyed, { kind: 'hold' }>): [Mapped, GroundChart] {
-  const { samples, parts, hold, place } = ground,
-    chart = groundChart(samples, holdWithin(hold), parts);
-  return [
-    {
-      ...{ kind: 'hold', level, west: chart.west, north: chart.north, metres: chart.metres },
-      ...{ middle: { x: place.x, z: place.z }, camps: [], gates: hold.gates, posts: [], exit: hold.exit },
-      reach: Math.max(...hold.gates.map(({ x, z }) => Math.hypot(x - place.x, z - place.z))) + rim,
-      jobs: [{ task: 'hold', name: missionNames.hold, ...hold.core }],
-      arrival: arrivals[level]!,
-    },
-    chart,
-  ];
-}
-
-const same = (one: Named | undefined, other: Named) =>
-  !!one &&
-  (['at', 'kind', 'level', 'day', 'won'] as const).every((key) => one[key] === other[key]) &&
-  // Which side they are on is part of the ground.
-  JSON.stringify(one.cause?.sides) === JSON.stringify(other.cause?.sides);
+/** The galaxy console's chart, which keeps the landing site locked in. */
+type Chart = Pick<GalaxyRoute, 'landing' | 'settle' | 'shut'>;
+type Asked<Action extends BriefingChoice['action']> = Extract<BriefingChoice, { action: Action }>;
 
 export class Briefing {
-  /** Whether the player is at the briefing, on the page's screen. */
+  /** Whether a mission is being planned, on the page's screen. */
   active = false;
   /** How many missions the squad has come back from with the work done, this visit. */
   won = 0;
@@ -126,12 +50,12 @@ export class Briefing {
   private readonly guns: Kit['guns'];
   private readonly pads: () => Pads;
   private readonly link: Pick<WarLink, 'war' | 'hour'> | null;
-  private readonly down: (to: Site, begin: Begin) => void;
+  private readonly chart: Chart;
   /** Loads the soldiers of a fight's two sides. */
   private readonly armies: (sides: Sides) => Promise<unknown>;
   private readonly today: () => number;
   private site: Site | undefined;
-  /** What was last picked, kept from one briefing to the next. */
+  /** What was last picked, kept from one plan to the next. */
   private kind: MissionKind = 'open';
   private level = 1;
   /** The hardest the player's own level opens. */
@@ -146,14 +70,16 @@ export class Briefing {
   private chosen: Planned['drop'] = null;
   /** Where the player would land, marked for whoever chooses. */
   private mark: Planned['drop'] = null;
-  /** The room while the player is at its pads, what it last said, who the player stands on theirs, and whether they are
-   *  ready. */
+  /** What the player last locked in, which stands for as long as the chart keeps its landing site, and what they set
+   *  for the mission of whoever leads them. */
+  private kept: Locked | undefined;
+  private own: Own | undefined;
+  /** The room while a mission is planned, what it last said, and who stands on the player's pads, by id. */
   private squad: Room | null = null;
   private heard: Rally | null | undefined;
-  private goers: readonly Goer[] = [];
-  private ready = false;
+  private goers: readonly string[] = [];
   private led: boolean | undefined;
-  /** Whose Company the pads were opened for, and the war as the page was last told of it. */
+  /** Whose Company it is planned in, and the war as the page was last told of it. */
   private leader: string | null = null;
   private fought = '';
 
@@ -162,42 +88,68 @@ export class Briefing {
     guns: Kit['guns'],
     pads: Briefing['pads'],
     link: Briefing['link'],
-    down: Briefing['down'],
+    chart: Chart,
     armies: Briefing['armies'],
     today = () => Math.floor(Date.now() / 86_400_000),
   ) {
     [this.page, this.guns, this.pads, this.link] = [page, guns, pads, link];
-    [this.down, this.armies, this.today] = [down, armies, today];
+    [this.chart, this.armies, this.today] = [chart, armies, today];
   }
 
   private say(said: BriefingSaid | null) {
     this.page.menus({ kind: 'briefing', said });
   }
 
-  /** Opens it for the landing site set, which in a Company only whoever leads needs. */
-  open(shell: Shell, site?: Site) {
+  /** The mission the player has locked in. */
+  get locked(): Locked | undefined {
+    const { kept, chart } = this;
+    return kept && chart.landing?.at === kept.site.at ? kept : undefined;
+  }
+
+  /** Nothing is locked in any more, and the pads are shut. */
+  unlock() {
+    this.kept = undefined;
+    if (this.chart.landing) this.chart.settle();
+  }
+
+  /** What the player says of a mission once they are done planning it: the one they locked in, or who they take on the
+   *  one whoever leads chose, and where they would land. */
+  tells(rally: Rally | null): Pick<Say, 'flight' | 'locked' | 'squad' | 'mark'> {
+    const { locked, own } = this,
+      planned = rally?.planned;
+    if (locked) return { flight: locked.flight, locked: true, squad: locked.squad, mark: null };
+    const { squad, mark } = own && planned && same(own.named, planned) ? own : { squad: [], mark: null };
+    return { flight: null, locked: false, squad, mark };
+  }
+
+  /** Plans the mission at `site`, the region in view on the chart. */
+  open(shell: Shell, site: Site) {
     const { profile } = shell.run!,
       { name, call, soldier } = fieldIdentity(profile),
       gun = this.guns[profile.starter || 'Crimson'],
       fit = profile.armory,
       commanderLevel = careerOf(profile.haul?.bank.credits ?? 0).level,
-      brought = profile.intro?.brought ?? issuedPieces;
+      brought = profile.intro?.brought ?? issuedPieces,
+      { room, leader } = this.pads(),
+      { locked } = this;
     shell.release();
     this.hardest = hardestAt(commanderLevel);
     this.level = Math.min(this.level, this.hardest);
-    [this.active, this.site, this.named, this.asked] = [true, site, undefined, true];
-    [this.drop, this.chosen, this.mark, this.led] = [undefined, null, null, undefined];
-    const { room, leader } = this.pads(),
-      war = this.war(profile.pledge);
-    [this.squad, this.leader] = [room, leader];
-    [this.heard, this.goers, this.ready] = [undefined, [], false];
-    if (site) this.kind = this.flightTo(site).kind;
+    [this.active, this.site, this.asked, this.led] = [true, site, true, undefined];
+    [this.squad, this.leader, this.heard, this.goers] = [room, leader, undefined, []];
+    // One locked in there is gone on from.
+    const from = locked?.site.at === site.at ? locked : undefined;
+    [this.named, this.made, this.drop] = [from?.named, from?.made, from?.drop];
+    [this.chosen, this.mark] = [from?.flight.drop ?? null, null];
+    if (from) [this.kind, this.level] = [from.flight.kind, from.flight.level];
+    else this.kind = this.flightTo(site).kind;
+    const war = this.war(profile.pledge);
     this.fought = JSON.stringify(war);
     this.say({
       open: {
-        ...{ shared: !!room, ...(war && { war }) },
-        ...{ world: site?.world ?? '', site: site?.site ?? '' },
-        ...{ kind: this.kind, level: this.level, commanderLevel },
+        ...{ shared: !!room, leads: this.leads, ...(war && { war }) },
+        ...{ world: site.world, site: site.site, kind: this.kind, level: this.level, commanderLevel },
+        ...{ locked: !!from, squad: from?.squad ?? this.own?.squad ?? [] },
         support: brought.map((id) => ordnance.find((piece) => piece.id === id)!.name),
         gun: { name: gun.name, icon: gun.icon, ...(fit && { fit }) },
         soldier: { name, call, record: soldier },
@@ -210,11 +162,12 @@ export class Briefing {
 
   /** Makes the ground of a mission and shows it, with the landing on it where one is chosen. */
   private show(named: Named) {
+    const before = this.made && same(this.named, named) ? this.made : undefined;
     [this.asked, this.named, this.made] = [false, named, undefined];
     try {
-      // It holds the thread for a second at most, behind the open briefing.
-      const made = (this.made = survey(named)),
-        [map, chart] = made.kind === 'open' ? openMap(made) : made.kind === 'hold' ? holdMap(made) : conquestMap(made);
+      // It holds the thread for a second at most, behind the open screen.
+      const made = (this.made = before ?? survey(named)),
+        [map, chart] = mapOf(made);
       this.drop = landsAt(made, this.chosen);
       // Nobody goes down to a fight before its soldiers are there to be seen.
       Promise.all([createImageBitmap(chart.picture), made.kind === 'conquest' && this.armies(made.plan.sides)]).then(
@@ -230,27 +183,32 @@ export class Briefing {
     }
   }
 
-  /** Whether the briefing still has the player, who may have left it or gone down among `choices`. */
+  /** Whether the mission is still being planned, which the player may have left or locked in among `choices`. */
   holds(shell: Shell, choices: readonly Choice[]): boolean {
-    // The button that leaves it does nothing on the deck.
+    // The button that leaves it does nothing on the chart.
     shell.bindings = this.page.pad?.pressed ?? [];
     const { room, leader } = this.pads();
     if (this.squad !== room || this.leader !== leader) return this.moved(shell);
     this.reports(shell);
-    let aim: Extract<BriefingChoice, { x: number }> | undefined,
+    let aim: Asked<'aim' | 'drop' | 'mark'> | undefined,
       told = false;
     for (const choice of choices) {
       if (choice.kind !== 'briefing') continue;
       const { asked } = choice,
         { made } = this;
-      if (asked.action === 'leave') return this.gone(shell);
-      if (asked.action === 'mission') {
+      if (asked.action === 'leave') return this.leave();
+      if (asked.action === 'lock') {
+        this.stood(asked.squad);
+        if (this.locks(shell)) return false;
+      } else if (asked.action === 'mission') {
+        this.unlock();
         this.level = Math.min(asked.level, this.hardest);
         [this.kind, this.asked, this.chosen] = [asked.mission, true, null];
         // One that failed is made again.
-        [this.named, this.heard, this.ready, told] = [undefined, undefined, false, true];
+        [this.named, this.heard, told] = [undefined, undefined, true];
       } else if (asked.action === 'aim') aim = asked;
       else if (asked.action === 'drop' && made && made.kind !== 'hold' && this.leads) {
+        this.unlock();
         [this.chosen, aim] = [{ x: asked.x, z: asked.z }, undefined];
         this.say({ drop: (this.drop = landsAt(made, this.chosen)) });
         told = true;
@@ -259,25 +217,46 @@ export class Briefing {
         [this.mark, aim, told] = [{ x, z }, undefined, true];
         this.say({ drop: this.drop! });
       } else if (asked.action === 'unmark') [this.mark, told] = [null, true];
-      else if (asked.action === 'stand') {
-        [this.goers, this.ready] = [asked.squad, asked.ready && !this.squad?.rally?.start];
-        told = true;
-      } else if (asked.action === 'rejoin' && this.squad?.rally?.start)
-        return this.follows(this.squad, this.squad.rally);
-      else if (asked.action === 'go' && !this.squad && !this.asked && this.made && this.drop) {
-        this.descend(this.made, this.drop, asked);
-        return false;
-      }
+      else if (asked.action === 'stand') told = this.stood(asked.squad) || told;
     }
     if (told) this.stands();
-    if (this.squad) {
-      if (!this.musters(this.squad)) return false;
-    } else if (this.asked) {
+    if (this.squad) this.musters(this.squad);
+    else if (this.asked) {
       const { kind, level, won } = this;
       const sides = kind === 'conquest' ? drill(shell.run!.profile) : null;
       this.show({ at: this.site!.at, kind, level, day: this.today(), won, cause: sides && { front: 0, sides } });
     }
     if (aim && this.made && this.made.kind !== 'hold') this.say({ aim: landsAt(this.made, aim) });
+    return true;
+  }
+
+  /** Others stand on the player's pads than did: what whoever leads had locked in was with those. */
+  private stood(squad: readonly string[]): boolean {
+    if (squad.join() === this.goers.join()) return false;
+    this.goers = squad;
+    if (this.locked && this.locked.squad.join() !== squad.join()) this.unlock();
+    return true;
+  }
+
+  /** Everything is decided: the pads are open to it, or, for one who leads nobody, once whoever leads has said the
+   *  same. Whether it could be. */
+  private locks(shell: Shell): boolean {
+    const { site, named, made, drop, chosen, squad, goers, mark, leads } = this,
+      rally = squad?.rally;
+    if (this.asked || !site || !named || !made || !drop) return false;
+    if (squad && (!rally?.planned || rally.refused || !same(named, rally.planned))) return false;
+    if (leads) {
+      const flight: Flight = { at: named.at, kind: named.kind, level: named.level, drop: chosen };
+      this.kept = { site, named, made, drop, flight, squad: goers };
+      this.chart.settle(site);
+    } else this.own = { named, squad: goers, mark };
+    this.stands();
+    this.leave();
+    const open = leads || !!rally?.locked;
+    this.chart.shut(
+      shell,
+      `${leads ? `Locked in: ${site.site}, ${site.world}.` : 'Your squad is set.'}${open ? ' Go to a transmat pad.' : ''}`,
+    );
     return true;
   }
 
@@ -317,13 +296,12 @@ export class Briefing {
 
   /** Whether the mission is the player's to choose: always alone, and in a Company theirs who leads it. */
   private get leads() {
-    const { squad } = this,
-      rally = squad?.rally;
-    return !squad || (!!rally?.led && rally.commanders[0]?.player === rally.player);
+    const rally = this.squad?.rally;
+    return rally ? !!rally.commanders.find(({ player }) => player === rally.player)?.leads : this.pads().leads;
   }
 
   /** The mission the player would go on from `site`: as they last picked it, or as its front has it. */
-  flightTo({ at }: Pick<Site, 'at'>): Flight {
+  private flightTo({ at }: Pick<Site, 'at'>): Flight {
     const front = this.link?.war && frontAt(this.link.war, at),
       kinds: readonly MissionKind[] = front ? kindsOf(front) : [this.kind];
     return { at, kind: kinds.includes(this.kind) ? this.kind : kinds[0]!, level: this.level, drop: null };
@@ -331,18 +309,17 @@ export class Briefing {
 
   /** Tells the room who stands on the player's pads, and, of whoever leads, the mission they choose. */
   private stands() {
-    const { squad, site, chosen: drop, mark, ready, goers } = this,
-      chooses = site && (!squad?.rally || this.leads);
-    squad?.musters({
-      ...{ ready, squad: goers.map(({ record }) => record.id), mark },
-      flight: chooses ? { ...this.flightTo(site), drop } : null,
+    const { squad, site, chosen: drop, mark, goers, leads } = this;
+    squad?.musters('console', {
+      ...{ locked: leads && !!this.locked, ready: false, squad: goers, mark },
+      flight: leads && site ? { ...this.flightTo(site), drop } : null,
     });
   }
 
-  /** Goes by what the room says; false once the player is on their way down with the rest. */
-  private musters(squad: Room): boolean {
+  /** Goes by what the room says of the mission. */
+  private musters(squad: Room): void {
     const { rally } = squad;
-    if (rally === this.heard) return true;
+    if (rally === this.heard) return;
     this.heard = rally;
     const planned = rally?.planned,
       { leads, site } = this;
@@ -360,20 +337,20 @@ export class Briefing {
     const mine = { at: site?.at, kind: this.kind, level: this.level };
     const picking =
       leads && this.asked && !!site && (['at', 'kind', 'level'] as const).some((key) => planned?.[key] !== mine[key]);
-    const another = !!planned && !picking && !same(this.named, planned);
-    // Nobody is held to a mission they have not seen.
-    const unseen = this.ready && another && !!this.named;
-    const stale = another && !!this.mark;
-    if (unseen || stale || (this.ready && rally?.refused)) {
-      this.ready &&= !unseen && !rally?.refused;
-      if (stale) this.mark = null;
+    const another = !!planned && !picking && (this.asked || !same(this.named, planned));
+    // A mark is of the ground it was made on.
+    if (another && this.mark && !same(this.named, planned)) {
+      this.mark = null;
       this.stands();
     }
-    if (rally?.start && rally.seat !== null && this.ready) return this.follows(squad, rally);
+    if (rally?.refused && this.locked) {
+      this.unlock();
+      this.stands();
+    }
     // A player's own pads have nobody to wait for: until it has a mission, the room has yet to hear what they chose.
     const told = this.leader !== null || planned || rally?.start || rally?.refused ? rally : null;
-    this.say({ company: companyOf(told, this.ready, unseen) });
-    if (!planned || picking) return true;
+    this.say({ company: companyOf(told) });
+    if (!planned || picking) return;
     const moved = !leads && JSON.stringify(planned.drop) !== JSON.stringify(this.chosen);
     // The rest go by the mission as it is, and one of them who comes to lead goes on from it.
     if (!leads)
@@ -381,80 +358,23 @@ export class Briefing {
     if (another) this.show(planned);
     else if (moved && this.made && this.made.kind !== 'hold')
       this.say({ drop: (this.drop = landsAt(this.made, this.chosen)) });
-    return true;
   }
 
-  private descend(made: Surveyed, drop: BriefDrop, { squad, supplies }: Pick<Gone, 'squad' | 'supplies'>) {
-    const { kind, level, seed } = made,
-      site = this.site!,
-      { province, shape } = landing(site.at)!;
-    this.leave();
-    this.down(site, (route, file) =>
-      route.begin(
-        { province, shape, kind, level, seed },
-        file && { ...file, supplies },
-        groundFor(made, drop.asked),
-        squad,
-      ),
-    );
-  }
-
-  /** Down with the Company, or after it, to the mission its room has begun. */
-  private follows(squad: Room, { start, seat }: Rally): false {
-    const { planned } = start!,
-      made = this.made && same(this.named, planned) ? this.made : undefined;
-    if (planned.kind === 'conquest') void this.armies(planned.cause!.sides!).catch(() => undefined);
-    squad.bound(start!);
-    this.squad = null;
-    this.leave();
-    this.down(siteAt(planned.at), (route, file) =>
-      route.play(
-        (_rules, shared) => together(squad, shared!, start!, seat!, file),
-        groundFor(made ?? survey(planned), planned.drop),
-      ),
-    );
-    return false;
-  }
-
-  /** The player has joined a Company or left theirs: the pads are others. */
+  /** The player has joined a Company or left theirs, and with it, it may be, the vessel whose chart this is. */
   private moved(shell: Shell): boolean {
     const { site, led } = this;
+    this.squad?.leave();
     this.leave();
     // A site their leader set is not one their own vessel is at.
-    if (this.pads().leader === null && (!site || led === false)) return this.gone(shell);
+    if (!site || led === false || !this.pads().leads) return false;
     this.open(shell, site);
     return true;
   }
 
-  /** Nobody goes down while they look away. */
-  hidden() {
-    if (!this.ready) return;
-    this.ready = false;
-    this.stands();
-  }
-
-  private gone(shell: Shell): false {
-    this.leave();
-    shell.handBack();
+  /** Off the screen, for the chart it was opened over. */
+  leave(): false {
+    if (this.active) this.say(null);
+    [this.active, this.squad] = [false, null];
     return false;
   }
-
-  leave(): void {
-    if (this.active) this.say(null);
-    this.squad?.leave();
-    [this.active, this.squad] = [false, null];
-  }
-}
-
-/** Where a squad lands that asked for a point, or for none. A walled place has a landing of its own, by its machine,
- *  and in a fight for posts they land by one their side has. */
-function landsAt(made: Surveyed, asked: Planned['drop']): BriefDrop {
-  if (made.kind === 'open') return asked ? dropAt(made.plan, asked) : firstDrop(made.plan);
-  if (made.kind === 'hold') {
-    const { x, z } = made.ground.hold.landing;
-    return { x, z, asked: { x, z }, moved: 0, fixed: true };
-  }
-  const { x, z, post } = landsBy(made.plan, asked),
-    moved = asked ? Math.hypot(asked.x - x, asked.z - z) : 0;
-  return { x, z, post, asked: asked ?? { x, z }, moved, why: 'You land by a post your side holds' };
 }

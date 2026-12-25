@@ -21,6 +21,8 @@ import type { Socket } from '../../shared/rooms/roomHost.ts';
 import { warWith } from '../../shared/war/warForTests.ts';
 import { MISSION_WASM, ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
 
+/** What one who sets nothing for the mission says. */
+const none = { flight: null, locked: false, squad: [], mark: null } as const;
 const flight: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, drop: null };
 const land = makeGround({ ...flight, day: 20_000, won: 0, cause: null })!;
 
@@ -105,8 +107,10 @@ async function pads(alone = false) {
   };
   const [ada, ben] = [page('ada'), page('ben')];
   if (alone) pages.pop();
-  const musters = ({ link }: Page, ready: boolean) =>
-    link.musters({ ready, squad: ['s1-1'], flight: link === ada.link ? flight : null, mark: null });
+  const musters = ({ link }: Page, ready: boolean) => {
+    const leads = link === ada.link;
+    link.musters('pads', { ready, squad: ['s1-1'], flight: leads ? flight : null, locked: leads, mark: null });
+  };
   for (const each of pages) musters(each, false);
   await pass(0.5);
   return { ada, ben, pass, musters, paid, page };
@@ -126,20 +130,25 @@ async function together(theirs: FlownGround = land) {
   return both;
 }
 
-test('one aboard hears of the mission their leader sets, once, and comes to the pads for it', async () => {
+test('one aboard hears as their leader plans a mission and locks it in, each once, and comes to the pads for it', async () => {
   const { ada, ben, pass, musters } = await pads(),
     news = new CompanyNews(),
     said: string[] = [];
   for (const { link } of [ada, ben]) link.leave();
   const both = async (seconds: number) => {
     for (let tick = 0; tick < seconds * 10; tick++) {
-      ben.link.watches('vessel', null);
+      ben.link.watches('vessel', none);
       await pass(0.1);
       const words = news.hears(ben.link.rally, 'vessel');
       if (words) said.push(words);
     }
   };
-  ada.link.watches('vessel', flight);
+  ada.link.musters('console', { ...none, flight, ready: false });
+  await both(1);
+  assert.deepEqual(said.splice(0), [
+    'Harrow is planning a mission at Sower Fen, Juniper. Mark a landing at the galaxy map.',
+  ]);
+  ada.link.watches('vessel', { ...none, flight, locked: true });
   await both(1);
   musters(ada, false);
   await both(1);
@@ -149,7 +158,7 @@ test('one aboard hears of the mission their leader sets, once, and comes to the 
   await both(2);
   assert.match(said[1]!, /^Your Company is ready and transmats in \d+ seconds\. Go to a transmat pad to join\.$/);
   assert.equal(said.length, 2);
-  ben.link.musters({ ready: true, squad: ['s1-1'], flight: null, mark: { x: 4, z: 5 } });
+  ben.link.musters('pads', { ...none, ready: true, squad: ['s1-1'], mark: { x: 4, z: 5 } });
   await pass(3.5);
   assert.deepEqual(ada.link.rally!.start?.names, ['Harrow', 'Quill']);
   assert.deepEqual(ada.link.rally!.commanders.find(({ leads }) => !leads)!.mark, { x: 4, z: 5 });
@@ -302,10 +311,10 @@ test('one alone whose page is loaded anew finds their mission as they left it, a
   ada.link.leave();
   await pass(100);
   const { link, rules } = page('ada');
-  link.watches('vessel', null);
+  link.watches('vessel', none);
   await pass(20);
   assert.deepEqual([link.rally!.seat, link.rally!.start!.number], [0, 1], 'called back from the deck');
-  link.musters({ ready: false, squad: ['s1-1'], flight: null, mark: null });
+  link.musters('pads', { ...none, ready: false, squad: ['s1-1'] });
   await pass(10);
   link.bound(link.rally!.start!);
   await pass(0.5);

@@ -24,8 +24,8 @@ import { transmatGuide } from '../mission/scene/guidance.ts';
 import { factionKeys } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { missionNames } from '../platform/warWords.ts';
+import { resultOf } from './missionResult.ts';
 import { careerOf, noTitle } from '../../../shared/crew/commanderCareer.ts';
-import { creditsFor, type FindKind } from '../../../shared/missionPay.ts';
 import { wardrobeOf } from '../platform/wardrobe.ts';
 
 /** Where the player plays, as the canvas's name says it. */
@@ -55,8 +55,9 @@ export type FieldRun = MissionState &
     /** Who is on each pad of a mission, by the places its rules give them, and whose they are on a shared one. */
     readonly members?: readonly Starfarer[];
     readonly company?: Company;
-    /** The planet a mission is on. */
+    /** The planet a mission is on, and the place on the galaxy map the squad was sent to, with its difficulty. */
     readonly world?: World;
+    readonly sent?: { readonly at: string; readonly level: number };
   };
 
 /** `pauseGun(k)`'s reading of the gun `k`: null where it is not carried. */
@@ -232,52 +233,18 @@ export function pausedOf(
   };
 }
 
-/** What a mission that is over paid the player, as its room works it out (`server/rooms/missionPay.ts`), for one that a
- *  room ran. */
-function paidFor({ company, squad, ...run }: Pick<FieldRun, 'company' | 'squad' | 'sortie' | 'hold' | 'conquest'>) {
-  const over = missionOf(run);
-  if (!company || !over?.outcome) return {};
-  const won = over.outcome === 'out',
-    found = (kind: FindKind) =>
-      over.finds.reduce((sum, one) => sum + (one.kind === kind && one.taken !== null ? one.count : 0), 0);
-  // Somebody of the player's own has to bring a weapon out.
-  const own = (pad: number) => company.owners[pad] === company.seat,
-    out = !!squad && ((squad.out && own(squad.me)) || squad.mates.some((mate) => mate.out && own(mate.slot)));
-  return {
-    shared: true,
-    paid: {
-      credits: creditsFor(company.level, { primary: over.exit.phase !== 'locked', won }),
-      ...{ alloy: won ? found('alloy') : 0, shards: found('shards'), weapon: won && out ? found('weapon') : 0 },
-    },
-  };
-}
-
 /** The menu `kind` opens on, of `run` played on `profile`, its parts named from `kit`; `kept` says how the player's
  *  progress is: whether it can be, online, and by Discord. */
 export function menuOf(
   kit: Kit,
   kind: Exclude<Menu['kind'], 'paused' | 'commanders' | 'outcome'>,
-  run: MissionState & Pick<FieldRun, 'company' | 'squad'>,
+  run: MissionState & Pick<FieldRun, 'company' | 'squad' | 'members' | 'sent'>,
   profile: MissionFile,
   how: Pick<Played, 'storable' | 'touch' | 'pad'> & Readonly<Record<'online' | 'discord' | 'settled', boolean>>,
 ): Menu {
   const { storable, online, discord, settled, touch, pad } = how;
-  const shared = paidFor(run);
-  if (run.hold?.outcome) {
-    const { outcome: how, core, t: seconds } = run.hold;
-    return { kind: 'outcome', how, machine: Math.ceil((core.hp / core.full) * 100), seconds, ...shared };
-  }
-  if (run.sortie?.outcome) {
-    const { outcome: how, jobs, t: seconds } = run.sortie;
-    const done = jobs.filter((job) => job.state === 'done').length;
-    return { kind: 'outcome', how, jobs: [done, jobs.length], seconds, ...shared };
-  }
-  if (run.conquest?.outcome) {
-    const { outcome: how, posts, armies, t: seconds } = run.conquest,
-      [ours, theirs] = armies.map(({ strength }) => Math.ceil(strength));
-    const held = posts.filter(({ holder }) => holder === 'ours').length;
-    return { kind: 'outcome', how, posts: [held, posts.length], left: [ours!, theirs!], seconds, ...shared };
-  }
+  const over = resultOf(run);
+  if (over) return over;
   switch (kind) {
     case 'foundry':
       return foundryMenu(profile, online);

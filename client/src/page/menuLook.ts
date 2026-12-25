@@ -7,6 +7,7 @@
 import { foundryStyle } from './foundryStyle.ts';
 import { commanderScreenStyle } from './commanderScreenStyle.ts';
 import { operationsStyle } from './operationsStyle.ts';
+import { outcomeStyle } from './outcomeStyle.ts';
 import { pauseStyle } from './pauseStyle.ts';
 import { artAt } from '../platform/art.ts';
 
@@ -179,10 +180,6 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 .pRecovered li{display:flex;align-items:center;gap:.48cqw}
 .pRecovered svg{height:max(14px,1.5cqw);width:max(14px,1.5cqw)}
 .pRecovered strong{margin-left:auto;color:var(--sand)}
-/* What a mission did for the war: the front as it was, and in gold how much of it was won. */
-#outcomeFront:empty{position:absolute}
-.pFront{height:max(9px,.8cqw);margin:.5cqw 0 .4cqw;background:linear-gradient(90deg,var(--ice) var(--was),var(--gold) 0 var(--now),#33475a 0)}
-.pRecovered p{margin:0;color:var(--fg);text-transform:none}
 
 #panel.end .card{padding-bottom:3.1cqw}
 #panel[data-pad] :is(input,button):focus{outline:.22cqw solid var(--ice);z-index:1}
@@ -289,10 +286,10 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 }
 /* Short landing and bridge displays need a full row for the main action. */
 @media(orientation:landscape) and (max-height:540px){
- #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) .card{width:min(58vw,420px);padding:1.4cqw 2.7cqw}
- #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) :is(.badge,.fieldhead,p.note,#err,.pRecovered){font-size:11px}
- #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) :is(p:not(.note),.check){font-size:13px}
- #panel:is(.view-account,.view-defeat,.view-outcome,.view-complete) button:not(.link){min-height:38px;font-size:12px}
+ #panel:is(.view-account,.view-defeat,.view-complete) .card{width:min(58vw,420px);padding:1.4cqw 2.7cqw}
+ #panel:is(.view-account,.view-defeat,.view-complete) :is(.badge,.fieldhead,p.note,#err,.pRecovered){font-size:11px}
+ #panel:is(.view-account,.view-defeat,.view-complete) :is(p:not(.note),.check){font-size:13px}
+ #panel:is(.view-account,.view-defeat,.view-complete) button:not(.link){min-height:38px;font-size:12px}
  #panel.view-account input:is([type=text],[type=password]){height:36px;font-size:16px}
  #panel.view-account input::placeholder{font-size:12px}
  #panel.view-account .check{min-height:26px;gap:6px}
@@ -313,7 +310,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.view-account #signup:has(#pass) #pass{grid-area:2/2}
  #panel.view-account #signup:has(#pass) input::placeholder{font-size:11px}
  #panel.view-account:has(#pass) #brief div{font-size:10px}
- #panel:is(.view-outcome,.view-complete) .pRecovered{overflow-wrap:anywhere}
+ #panel.view-complete .pRecovered{overflow-wrap:anywhere}
  #panel.view-complete #finish{margin-top:6px}
  #panel.view-complete button.primary{width:max-content;padding-inline:18px 26px}
  #panel.creator .card{width:min(52vw,max(44.6cqw,360px));padding:1.3cqw 2.7cqw}
@@ -383,6 +380,7 @@ export const STYLE =
   CHATGPT.replace(/(-?(?:\d+\.?\d*|\.\d+))cqw/g, 'calc($1*var(--u))') +
   FILLED +
   pauseStyle +
+  outcomeStyle +
   commanderScreenStyle +
   operationsStyle +
   foundryStyle;

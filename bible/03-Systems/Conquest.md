@@ -28,7 +28,7 @@ it for the other missions.
 
 ## How a battle goes
 
-1. **The landing.** The squad comes down by a post its side holds, chosen on the briefing's map. An attacker starts
+1. **The landing.** The squad comes down by a post its side holds, chosen on the mission's map. An attacker starts
    with one post of five, a defender with two.
 2. **The posts.** Whoever has more soldiers in a post's circle brings its flag down, then raises their own. One of the
    squad counts for two, and more soldiers are quicker. A post just taken sends every commander on their feet supplies.

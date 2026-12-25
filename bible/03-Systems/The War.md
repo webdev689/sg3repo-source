@@ -28,9 +28,9 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
   what it holds and where the Axis is. A log tells what was taken, held and freed lately.
 - **It opens on a front the player may fight at.** A quiet region cannot be set as a landing site, and says why, as
   does a front between two factions that are neither the player's.
-- **The briefing** says what the mission is for, which side the squad is on, whose garrison the planet has and what
-  the squad's planets send with it. The mission's kind follows the front.
-- **When a mission ends** the outcome card says how far the front moved, and shows it in gold on the front's bar, or
+- **The planning screen** says what the mission is for, which side the squad is on, whose garrison the planet has and
+  what the squad's planets send with it. The mission's kind follows the front.
+- **When a mission ends** the results screen says how far the front moved, and shows it in gold on the front's bar, or
   that it is settled and whose the region is (`toldNews` in `frontWords.ts`, `outcomeFront` in `menuOutcome.ts`).
 - **On deck** a line tells of the Axis coming or going, and of land the player's faction has won or lost.
 

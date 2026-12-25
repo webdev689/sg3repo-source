@@ -165,19 +165,40 @@ test('Over Raum the chart opens on every front, and keeps the planet picked', ()
   assert.equal(navigation.closed, true);
 });
 
-test('a site on a planet with ground is set for the next mission, which closes the chart, by a press or by Enter', () => {
-  const { state, activate, navigation, keys } = chart();
+test('a mission is planned at a site with ground, over the chart, by a press or by Enter', () => {
+  const { state, activate, navigation, keys } = chart(),
+    map = new Conquest(state.data, state.map, {}, {} as ConquestPass);
+  Object.assign(map, { navigation });
   state.at = state.data.worlds.find((world) => world.id === 'tern')!;
   navigation.resume();
   activate('site-1', 'land');
-  assert.deepEqual(state.landing, { at: 'tern/chain-ridge', world: 'tern', site: 'chain-ridge' });
-  assert.equal(navigation.closed, true);
-  navigation.resume();
+  const site = { at: 'tern/chain-ridge', world: 'tern', site: 'chain-ridge' };
+  assert.deepEqual([state.landing, navigation.closed], [undefined, false], 'nothing is locked in by asking');
+  assert.deepEqual(map.asked(), site);
+  assert.equal(map.asked(), undefined, 'it is asked once');
+  map.settle(site);
   activate('site-2');
-  assert.equal(state.landing?.at, 'tern/chain-ridge', 'looking at another site sets nothing');
+  assert.equal(map.landing?.at, 'tern/chain-ridge', 'looking at another site changes nothing');
+  navigation.resume();
+  assert.equal(state.site, 1, 'the chart opens on the mission locked in');
+  activate('site-2');
   keys('Enter');
-  assert.equal(state.landing.at, 'tern/south-cut');
-  assert.equal(navigation.closed, true);
+  assert.equal(map.asked()?.at, 'tern/south-cut');
+  map.settle();
+  assert.equal(map.landing, undefined);
+});
+
+test('one whose leader chooses looks at that mission alone', () => {
+  const { state, activate, navigation } = chart(),
+    plan = () => state.plan?.at;
+  state.at = state.data.worlds.find((world) => world.id === 'tern')!;
+  [state.guest, state.chosen] = [true, { at: 'tern/south-cut', locked: false }];
+  navigation.resume();
+  assert.equal(state.site, 2, 'the chart opens on it');
+  activate('site-0', 'land');
+  assert.equal(plan(), undefined);
+  activate('site-2', 'land');
+  assert.equal(plan(), 'tern/south-cut');
 });
 test('a gas giant has no ground, so its sites are only looked at', () => {
   const { state, activate, navigation, keys } = chart();
@@ -366,11 +387,11 @@ const theater = (pledge: 'Crimson' | 'Jovian' | null, ...regions: string[]) => (
   pledge,
 });
 
-test('with the war told, a site is set only where the player may fight, and is given up once its front closes', () => {
+test('with the war told, a mission is planned only where the player may fight, and given up once its front closes', () => {
   const { state, activate, navigation } = chart();
   state.at = state.data.worlds.find(({ id }) => id === 'tern')!;
   state.theater = theater('Crimson', 'tern/chain-ridge');
-  const set = () => state.landing?.at;
+  const set = () => state.plan?.at;
   navigation.resume();
   assert.deepEqual([state.world.id, state.level, state.site], ['tern', 3, 1], 'opened on the front there');
   activate('site-0', 'land');
@@ -383,12 +404,14 @@ test('with the war told, a site is set only where the player may fight, and is g
   assert.equal(set(), 'tern/chain-ridge');
   const map = new Conquest(state.data, state.map, {}, {} as ConquestPass);
   Object.assign(map, { navigation });
+  map.settle(map.asked());
   map.tell(state.theater);
   assert.equal(map.landing?.at, 'tern/chain-ridge');
   map.tell(null);
   assert.equal(map.landing?.at, 'tern/chain-ridge', 'a war not heard of closes nothing');
-  map.tell(theater('Crimson'));
+  const [lost] = map.tell(theater('Crimson'));
   assert.equal(map.landing, undefined);
+  assert.equal(lost, 'You can no longer land at chain-ridge. Plan another mission.');
 });
 
 test('the war report leads to a front by touch and by the arrows, and is not there with no war', () => {

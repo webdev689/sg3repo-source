@@ -21,5 +21,5 @@
     "tools/survey/sortieView.ts",
     "tools/survey/worker.ts"
   ],
-  "exclude": ["client/**/*.test.ts"]
+  "exclude": ["client/**/*.test.ts", "client/src/game/planForTests.ts"]
 }

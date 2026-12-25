@@ -110,7 +110,7 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
     // The sites are on the globe. The panel names the one picked and leads to its neighbors, round the far side too.
     for (let site = 0; site < 7; site++) {
       state.site = site;
-      render('Set landing site', 'land');
+      render('Plan mission', 'land');
       assert.equal(briefScrollMax(paint, state, width, height), 0, width + 'x' + height);
       assert.ok(labels.some(([text, , , , tint]) => text === 'Landing ' + site && tint === kit.gold));
       const seen = new Set<string>();
@@ -162,7 +162,7 @@ test('the kit distinguishes active tabs and the picked site from unknown region 
   }
 });
 
-test('over ground the action sets the site, and the panel says in words which site is set', () => {
+test('over ground the action plans a mission, and the panel says in words where one is locked in or chosen', () => {
   const state = briefing();
   state.level = 3;
   const { paint, labels } = chart(state);
@@ -179,9 +179,22 @@ test('over ground the action sets the site, and the panel says in words which si
     const { brief } = layout(width, height);
     assert.equal(paint.pick(brief.x + brief.w * 0.72, height - 40), 'land', width + 'x' + height);
     state.landing = { at: 'parch/salt-ladder', world: 'Nacre', site: 'Landing 0' };
-    assert.deepEqual(draw(), ['SITE 1 OF 7 / SET']);
+    assert.deepEqual(draw(), ['SITE 1 OF 7 / LOCKED IN']);
+    assert.ok(labels.some(([text]) => text === 'Change mission'));
     state.site = 1;
     assert.deepEqual(draw(), ['SITE 2 OF 7']);
+    assert.ok(labels.some(([text]) => text === 'Plan mission'));
+    // One whose leader chooses looks at that mission, and plans none elsewhere.
+    delete state.landing;
+    [state.guest, state.at, state.chosen] = [true, state.world, { at: 'parch/salt-ladder', locked: false }];
+    assert.deepEqual(draw(), ['SITE 2 OF 7']);
+    assert.ok(labels.some(([text]) => text === 'Only your leader chooses'));
+    state.site = 0;
+    assert.deepEqual(draw(), ['SITE 1 OF 7 / CHOSEN']);
+    assert.ok(labels.some(([text]) => text === 'View mission'));
+    state.chosen = { at: 'parch/salt-ladder', locked: true };
+    assert.deepEqual(draw(), ['SITE 1 OF 7 / LOCKED IN']);
+    [state.guest, state.chosen] = [false, null];
   }
 });
 

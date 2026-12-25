@@ -6,6 +6,7 @@ import type { SquadLink } from '../net/squadLink.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Deployment } from './deployment.ts';
+import type { Locked, Site } from './missionPlan.ts';
 import { KIT, runAt, shellAt } from './shellForTests.ts';
 
 // The arms' art makes canvases as it is read; nothing here is painted on one.
@@ -14,6 +15,15 @@ globalThis.OffscreenCanvas = class {
   readonly getContext = () => pen;
 } as unknown as typeof OffscreenCanvas;
 const { Expedition } = await import('./expedition.ts');
+
+/** The galaxy console's chart, as the missions use it. */
+const chartOf = () => ({
+  landing: undefined as Site | undefined,
+  settle(site?: Site) {
+    this.landing = site;
+  },
+  shut: () => undefined,
+});
 
 /** A player on a room's mission with `names`, which has come to `outcome`, on their way back from it. */
 function back(outcome: 'out' | null, names: readonly string[], lost = false) {
@@ -33,15 +43,15 @@ function back(outcome: 'out' | null, names: readonly string[], lost = false) {
     platform: { menus: () => undefined, sound: { score: () => undefined }, view: {} } as unknown as Platform,
     ...{ shell, guns: KIT.guns, squad: squad as unknown as SquadLink, load: () => Promise.reject(new Error('unused')) },
     ...{ file: () => null, options: () => ({ assist: false, story: false, steady: false }) },
-    ...{ landing: () => undefined, line: () => undefined, landed: () => undefined, war: null },
-    ...{ spent: () => undefined, news: () => undefined, where: () => 'vessel' },
+    ...{ chart: chartOf(), line: () => undefined, landed: () => undefined, war: null },
+    ...{ news: () => undefined, where: () => 'vessel' },
     company: () => ({ gathered: names.length > 1, leads: true, flies: 'ada' }),
     ...{ left: () => void seen.home++, rejoin: () => void seen.asked++, aboard: () => seen.aboard },
   });
   const play = { company: { seat: 0, names, owners: names.map((_name, seat) => seat), level: 1 } };
   missions.route.mission = { play, tick: () => undefined } as unknown as Deployment;
   const pass = (seconds: number) => {
-    missions.frame(false);
+    missions.frame(false, seconds, []);
     missions.route.step(seconds);
   };
   missions.tick({});
@@ -56,72 +66,113 @@ function aboard(leads: boolean, gathered = true) {
   const { shell } = shellAt('orbit');
   const seen = { watched: [] as unknown[], left: 0, news: [] as string[], line: null as unknown };
   const stands = { where: 'vessel' as 'vessel' | 'city' | null, whose: 'harrow' };
-  const site = { at: 'kestrel/high-kite', world: 'Kestrel', site: 'High Kite' };
+  const chart = chartOf();
   const squad = {
-    ...{ rally: null as Rally | null, line: 'rejoining', frame: () => undefined, leave: () => void seen.left++ },
-    watches: (...told: unknown[]) => void (seen.watched = told),
+    ...{ rally: null as Rally | null, line: 'rejoining', frame: () => undefined, heard: false },
+    watches(...told: unknown[]) {
+      [seen.watched, this.heard] = [told, true];
+    },
+    /** Again is nothing more, as with the room's own link. */
+    leave() {
+      if (this.heard) seen.left++;
+      this.heard = false;
+    },
   };
   const missions = new Expedition({
     platform: { menus: () => undefined, sound: { score: () => undefined }, view: {} } as unknown as Platform,
     ...{ shell, guns: KIT.guns, squad: squad as unknown as SquadLink, load: () => Promise.reject(new Error('unused')) },
     ...{ file: () => null, options: () => ({ assist: false, story: false, steady: false }) },
-    ...{
-      landing: () => (gathered ? site : undefined),
-      line: (line) => void (seen.line = line),
-      landed: () => undefined,
-    },
-    ...{ spent: () => undefined, news: (words) => void seen.news.push(words) },
+    ...{ chart, line: (line) => void (seen.line = line), landed: () => undefined },
+    ...{ news: (words) => void seen.news.push(words) },
     ...{ where: () => stands.where, war: null },
     company: () => ({ gathered, leads, flies: stands.whose }),
     ...{ left: () => undefined, rejoin: () => undefined, aboard: () => true },
   });
-  return { missions, squad, seen, stands };
+  /** Locks in a mission, as the planning screen does. */
+  const lock = () => {
+    const site = { at: high.at, world: 'Kestrel', site: 'High Kite' },
+      flight = { at: high.at, kind: 'open', level: 1, drop: null } as const;
+    chart.settle(site);
+    (missions.briefing as unknown as { kept: Locked }).kept = { site, flight, squad: ['a'] } as unknown as Locked;
+  };
+  return { missions, squad, seen, stands, chart, lock };
 }
 const high: Planned = {
   ...{ at: 'kestrel/high-kite', kind: 'open', level: 4, drop: null, day: 1, won: 0, cause: null },
 };
 
-test('a Company is heard from aboard and from the city, and whoever leads says which site they set', () => {
-  const lead = aboard(true);
-  lead.missions.frame(true);
-  assert.deepEqual(lead.seen.watched, ['vessel', { at: high.at, kind: 'open', level: 1, drop: null }]);
+test('the pads are closed until whoever leads has locked a mission in, and say what they wait for', () => {
+  const lead = aboard(true, false);
+  lead.missions.frame(true, 0, []);
+  assert.equal(lead.missions.called, false, 'and the compass points to the galaxy map');
+  assert.equal(lead.missions.pads.plate.detail, 'NO MISSION');
+  lead.lock();
+  assert.deepEqual([lead.missions.called, lead.missions.pads.plate.label], [true, 'TRANSMAT PAD']);
+  lead.chart.landing = undefined;
+  assert.equal(lead.missions.called, false, 'a landing site that is lost closes them again');
+
+  const { missions, squad } = aboard(false),
+    commanders = [
+      { name: 'Harrow', player: 1, leads: true, at: 'console' },
+      { name: 'Quill', player: 2, leads: false, at: 'vessel' },
+    ];
+  missions.frame(true, 0, []);
+  assert.equal(missions.pads.plate.detail, 'NO MISSION');
+  const says = (more: object) => {
+    squad.rally = { player: 2, seat: null, commanders, planned: high, wait: null, start: null, ...more } as never;
+    missions.frame(true, 0, []);
+    return [missions.called, missions.pads.plate.label, missions.pads.plate.detail];
+  };
+  assert.deepEqual(says({ locked: false }), [false, 'PADS CLOSED', 'LEADER CHOOSING']);
+  assert.deepEqual(says({ locked: true }), [true, 'TRANSMAT PAD', 'PREPARING']);
+});
+
+test('a Company is heard from aboard and from the city, and whoever leads says what they locked in', () => {
+  const lead = aboard(true),
+    none = { flight: null, locked: false, squad: [], mark: null };
+  lead.missions.frame(true, 0, []);
+  assert.deepEqual(lead.seen.watched, ['vessel', none], 'one only looked at on the chart is not said');
+  lead.lock();
+  lead.missions.frame(true, 0, []);
+  const flight = { at: high.at, kind: 'open', level: 1, drop: null };
+  assert.deepEqual(lead.seen.watched, ['vessel', { flight, locked: true, squad: ['a'], mark: null }]);
   assert.equal(lead.seen.line, null, 'a room out of reach is nothing to one who walks the deck');
   const { missions, seen, stands, squad } = aboard(false);
-  missions.frame(true);
-  assert.deepEqual([seen.watched, missions.called], [['vessel', null], false]);
+  missions.frame(true, 0, []);
+  assert.deepEqual([seen.watched, missions.called], [['vessel', none], false]);
   const commanders = [
     { name: 'Harrow', player: 1, leads: true, at: 'vessel' },
     { name: 'Quill', player: 2, leads: false, at: 'vessel' },
   ];
-  squad.rally = { player: 2, seat: null, commanders, planned: high, wait: null, start: null } as unknown as Rally;
-  missions.frame(true);
-  missions.frame(true);
+  const says = { player: 2, seat: null, commanders, planned: high, locked: true, wait: null, start: null };
+  squad.rally = says as unknown as Rally;
+  missions.frame(true, 0, []);
+  missions.frame(true, 0, []);
   assert.deepEqual(seen.news, ['Harrow chose High Kite, Kestrel, on Grim. Go to a transmat pad to join.']);
-  assert.deepEqual([missions.called, missions.pads.plate.detail], [true, 'PREPARING']);
   [stands.where, stands.whose] = ['city', 'quill'];
-  missions.frame(true);
-  assert.deepEqual([seen.watched, seen.left], [['city', null], 1], 'another Company has a room of its own');
+  missions.frame(true, 0, []);
+  assert.deepEqual([seen.watched, seen.left], [['city', none], 1], 'another Company has a room of its own');
   stands.where = null;
-  missions.frame(true);
+  missions.frame(true, 0, []);
   assert.equal(seen.left, 2);
 });
 
 test('one alone whose page was loaded anew is called back to the mission they were on, and asks once', () => {
   const { missions, seen, squad } = aboard(false, false);
-  missions.frame(true);
-  assert.deepEqual([seen.watched, missions.called], [['vessel', null], false]);
+  missions.frame(true, 0, []);
+  assert.deepEqual([seen.watched[0], missions.called], ['vessel', false]);
   const commanders = [{ name: 'Harrow', player: 1, leads: true, at: 'vessel' }];
   const start = { number: 2, seed: 7, planned: high };
   squad.rally = { player: 1, seat: 0, commanders, planned: null, wait: null, start } as unknown as Rally;
-  missions.frame(true);
-  missions.frame(true);
+  missions.frame(true, 0, []);
+  missions.frame(true, 0, []);
   assert.deepEqual(seen.news, ['Your squad is still at High Kite. Go to a transmat pad to join.']);
   assert.deepEqual([missions.called, seen.left], [true, 0]);
   squad.rally = { ...squad.rally, start: null };
-  missions.frame(true);
+  missions.frame(true, 0, []);
   assert.deepEqual([missions.called, seen.left], [false, 1], 'it ended without them');
   seen.watched = [];
-  missions.frame(true);
+  missions.frame(true, 0, []);
   assert.deepEqual([seen.watched, seen.left], [[], 1], 'their own room is not kept awake for the deck');
 });
 
@@ -167,12 +218,12 @@ const came = { number: 3, at: planned.at, moved: -0.06, bar: 0.38, settled: unde
 
 test('what a mission did to its front is told once, however often the room says it, and the war is asked after', () => {
   const said: MenuSaid[] = [];
-  const squad = { rally: null as Rally | null, line: null, frame: () => undefined };
+  const squad = { rally: null as Rally | null, line: null, frame: () => undefined, leave: () => undefined };
   let stale = 0;
   const parts = {
     ...{ platform: { menus: (one: MenuSaid) => void said.push(one) }, shell: shellAt('orbit').shell, guns: KIT.guns },
     ...{ load: () => Promise.reject(new Error('not asked for')), file: () => null, options: () => ({}), squad },
-    ...{ landing: () => undefined, company: () => null, line: () => undefined, landed: () => undefined },
+    ...{ chart: chartOf(), company: () => null, line: () => undefined, landed: () => undefined },
     ...{ left: () => undefined, war: { frame: () => undefined, stale: () => void stale++ } },
   };
   const trip = new Expedition(parts as unknown as ConstructorParameters<typeof Expedition>[0]);
@@ -180,7 +231,7 @@ test('what a mission did to its front is told once, however often the room says 
     // Every message of the room's is read anew, so nothing in it is the same object as before.
     const start = number && { number, seed: number * 7, planned: { ...planned, cause: { front: 1, sides } } };
     squad.rally = structuredClone({ told, start }) as unknown as Rally;
-    trip.frame(true);
+    trip.frame(true, 0, []);
     return said.splice(0).map((one) => (one.kind === 'news' ? one.text : one.kind));
   };
   const flown = { play: {}, tick: () => undefined } as unknown as Deployment;

@@ -1,7 +1,7 @@
 // Logical-pixel HUD. The controls and their hit regions use the same measured bounds,
 // including the cropped rows in a scrolled briefing. Scene geometry lives in the chart.
 import { planetKinds } from '../platform/warWords.ts';
-import { groundSite, passage, refusal, survey } from './conquestTypes.ts';
+import { groundSite, mission, passage, refusal, survey } from './conquestTypes.ts';
 import type { Bounds, ChartState, Paint, World } from './conquestTypes.ts';
 
 import { heading, kit, metal, rack, rim } from './conquestSurface.ts';
@@ -337,7 +337,7 @@ function sitePicker(paint: Paint, state: ChartState, metrics: Metrics, x: number
   const left = x + picker + 4;
   metal(paint, left, y, width, picker, 'slot');
   const mid = left + width / 2;
-  const count = `SITE ${state.site + 1} OF ${sites}` + (region.id === state.landing?.at ? ' / SET' : '');
+  const count = `SITE ${state.site + 1} OF ${sites}` + mission(state, region.id);
   const size = tight ? 10 : 12;
   paint.text(count, mid, round(y + picker * 0.29), size, MUTED, 'mono', 'center', width - 12);
   paint.text(region.name, mid, round(y + picker * 0.68), Math.min(text, 16), GOLD, 'signal', 'center', width - 12);
@@ -380,7 +380,11 @@ function footer(paint: Paint, state: ChartState, metrics: Metrics) {
       : back
         ? 'Back'
         : orbit
-          ? 'Set landing site'
+          ? groundSite(state)!.at === state.landing?.at
+            ? 'Change mission'
+            : state.guest
+              ? 'View mission'
+              : 'Plan mission'
           : id === 'inspect'
             ? groundSite(state)
               ? 'View landing sites'

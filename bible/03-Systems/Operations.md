@@ -18,6 +18,8 @@ code:
   - crates/mission-wasm/src/field.rs
   - client/src/game/deployment.ts
   - client/src/game/briefing.ts
+  - client/src/game/departure.ts
+  - client/src/game/missionResult.ts
   - client/src/page/briefingScreen.ts
   - client/src/mission/scene/holdHud.ts
   - client/src/mission/scene/settled.ts
@@ -34,8 +36,8 @@ different orders. The game plays three missions on them ([[Operations Are Built 
 jobs in open country 800 m across; Defense, a walled place about 200 m across to hold; and [[Conquest]], a battle for
 command posts between two factions. Players read Extraction for what these notes call the way out
 ([[The Galaxy's Text Says What Is There, With One Name for Each Thing]]). Which of the three a place has is
-decided by the war there ([[The War]]). A commander warps to a planet, sets a landing site on the galaxy map, picks
-where to land at a transmat pad's briefing, and goes down ([[The Vessel's Stations]]).
+decided by the war there ([[The War]]). A commander warps to a planet, picks a region on the galaxy
+map, plans the mission and locks it in there, and goes down by a transmat pad ([[The Vessel's Stations]]).
 
 ## See it
 
@@ -150,12 +152,13 @@ picks an anchor, an area, the weather's seed and sometimes a closed road. A squa
 
 ## Before a mission
 
-A transmat pad opens the briefing of the landing site the galaxy map has set
-([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]). `Briefing` (`client/src/game/briefing.ts`) makes
-the ground and answers the page; `briefingScreen.ts` is the screen, `briefingPanel.ts` its words and `briefingMap.ts`
-its map.
+Plan mission, over a region on the galaxy map, opens the planning screen at the console
+([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],
+[[A Mission Is Planned at the Galaxy Console, and the Pads Open Once It Is Locked In]]).
+`Briefing` (`client/src/game/briefing.ts`) makes the ground, answers the page and keeps what is locked in
+(`missionPlan.ts`); `briefingScreen.ts` is the screen, `briefingPanel.ts` its words and `briefingMap.ts` its map.
 
-- **Briefing** has the mission's own ground from above, the missions its front has, the five difficulties, the jobs
+- **Mission** has the mission's own ground from above, the missions its front has, the five difficulties, the jobs
   and the map's key. A press on the map, WASD, a stick or a job's row moves the landing. What the map cannot take,
   water or a mountainside, moves it to the nearest ground that can, and says why and how far. In a Company, one who
   does not lead marks where they would land the same way ([[The Shared Mission]]).
@@ -168,10 +171,12 @@ its map.
   the rules use: guards see you land within 30 m of a place's edge, hear your shots within 48 m, or none is near.
   `briefingPanel.test.ts` reads those two from the rules.
 - **Squad** has the four pads, filled from the crew's own squad (`shared/crew/muster.ts`, `briefingSquad.ts`). The
-  player goes down as whoever is on the first, and an empty pad there keeps Ready up shut. A press on a pad chooses it,
+  player goes down as whoever is on the first, and an empty pad there keeps Lock in shut. A press on a pad chooses it,
   and one on somebody in the row beneath puts them on it, or swaps the two. Whoever recovers or has no weapon stays
-  aboard. A commander with no crew goes down as the soldier of their file, alone. Ready up counts three, which can be
-  called off, and a hidden page calls it off too.
+  aboard. A commander with no crew goes down as the soldier of their file, alone.
+- **Lock in** closes the screen and the map, and opens the pads. Any change after it closes them until it is locked in
+  again. Ready on a pad counts three, which can be called off, and a hidden page calls it off too (`departure.ts`). Who
+  goes is read from the crew as it is then, so one hurt or unarmed since stays aboard.
 - A site's mission is the same all day, for anyone, until it is won (`missionSeed`).
 
 ## The two missions
@@ -251,7 +256,10 @@ each called five seconds ahead. They make for a machine that must stand for five
 - **The way out** (`extraction.rs`) is the design's transmitter sequence: locked until the work is done, called by
   whoever stands by it, 30 to 120 seconds to arrive by difficulty, then 15 seconds, and whoever is in its 8 m circle
   gets out.
-- **A soldier alone who goes down has failed**, as the [[Game Design]] says. `menuOutcome.ts` is the card at the end.
+- **A soldier alone who goes down has failed**, as the [[Game Design]] says.
+- **The results** follow every mission. `missionResult.ts` works out how it ended for everyone who went, and
+  `menuOutcome.ts` is the screen that shows it: how it ended with its facts, the objectives, the pay and the front, and
+  each soldier with what became of them. It shares the planning screen's plates (`missionPlates.ts`).
 - **Two Frags and three Medpatches** are issued to each soldier, more or better if their commander bought them
   ([[The Economy]]) and one more of each from a planet their faction controls ([[The War]]). A soldier with a Repair
   Tool has no Medpatches ([[The Repair Tool Is a Utility a Starfarer Equips]]). Supplies fill them again. A new crate

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { BriefDrop, BriefFront, BriefMap } from '../platform/briefing.ts';
 import { hears, onMap, sees, shifted } from './briefingMap.ts';
-import { briefStage, footWords, jobWords, landingRead, ordersPanel, readAloud, readPanel } from './briefingPanel.ts';
+import { briefStage, jobWords, keysPanel, landingRead, ordersPanel, readAloud, readPanel } from './briefingPanel.ts';
 
 const map: BriefMap = {
   ...{ kind: 'open', level: 2, picture: {} as ImageBitmap, west: -400, north: -400, metres: 800 },
@@ -57,8 +57,7 @@ test('the orders number the jobs as the map does, count every place held, and ta
   assert.match(orders, /Old &lt;mill&gt;/);
   assert.match(orders, /Camps<\/dt><dd>1<.*Guard posts<\/dt><dd>1<.*Transmat wait<\/dt><dd>60 s</s);
   assert.match(orders, /data-do="level:2" aria-pressed="true"/);
-  assert.match(orders, /Enemies guard every job/);
-  assert.match(orders, /but not patrols/);
+  assert.match(keysPanel('open'), /Enemies guard every job.*but not patrols/, 'with what the map’s marks are');
   assert.deepEqual(landingRead(map, dropAt(0, -290)).rows[0], ['Job guards', '10 m']);
   assert.deepEqual(
     map.jobs.map((job) => jobWords(job)[0]),
@@ -134,17 +133,6 @@ test('a difficulty their level does not open yet says what does, and the rest of
   assert.doesNotMatch(ordersPanel('open', 4, map, 30), /opens at|locked/);
   assert.match(ordersPanel('open', 4, map, null), /data-do="level:4" aria-pressed="true" disabled/);
   assert.doesNotMatch(ordersPanel('open', 4, map, null), /opens at|locked/);
-});
-
-test('the last button says what it does at each step, and counts down', () => {
-  assert.deepEqual(footWords(0, undefined, false), ['Squad', '']);
-  assert.deepEqual(footWords(0, undefined, true)[1], 'Pick a point on the map to land there.');
-  assert.deepEqual(footWords(0, undefined, true, { fixed: true })[1], '');
-  assert.deepEqual(footWords(1, undefined, true, { squad: '4 soldiers go down.' }), [
-    'Ready up',
-    '4 soldiers go down.',
-  ]);
-  assert.deepEqual(footWords(1, 2, true), ['Cancel', 'Transmat in 2']);
 });
 
 test('a point of the map is the same point of the ground both ways', () => {

@@ -1,143 +1,24 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import type { Mustered, Planned, Rally, Say, Start } from '../../../shared/rooms/rally.ts';
-import { landing } from '../mission/operations/landings.ts';
-import type { MissionGround } from '../mission/operations/missionGround.ts';
-import type { BriefingChoice, BriefingSaid } from '../platform/briefing.ts';
-import type { Pad } from '../platform/input.ts';
-import type { MenuSaid } from '../platform/messages.ts';
-import type { MissionFile } from '../rules/mission.ts';
-import { missionSeed } from '../mission/operations/missionAt.ts';
-import type { Reported } from '../net/warLink.ts';
+import type { Planned } from '../../../shared/rooms/rally.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
-import { Briefing } from './briefing.ts';
-import type { Place, Play } from './deployment.ts';
-import { fileOf, KIT, padOf, runAt, shellAt } from './shellForTests.ts';
+import { missionSeed } from '../mission/operations/missionAt.ts';
+import type { Reported } from '../net/warLink.ts';
+import { mate, pictures, planned, planning, rallyOf, Room, site } from './planForTests.ts';
+import { padOf } from './shellForTests.ts';
 
-const site = { at: 'kestrel/high-kite', world: 'Kestrel', site: 'High Kite' };
-const names = ['OffscreenCanvas', 'ImageData', 'createImageBitmap'] as const;
-const kept = names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
-let closed = 0;
-beforeEach(() => {
-  closed = 0;
-  const pen = new Proxy({}, { get: () => () => undefined, set: () => true });
-  const made = {
-    OffscreenCanvas: class {
-      getContext = () => pen;
-    },
-    ImageData: class {},
-    createImageBitmap: () => Promise.resolve({ close: () => void closed++ }),
-  };
-  for (const name of names) Object.defineProperty(globalThis, name, { configurable: true, value: made[name] });
-});
-afterEach(() => {
-  for (const [name, was] of kept)
-    if (was) Object.defineProperty(globalThis, name, was);
-    else Reflect.deleteProperty(globalThis, name);
-});
+const seen = pictures(beforeEach, afterEach);
 
-/** The room of a Company, whose word each test gives, and what it is told. */
-class Room {
-  rally: Rally | null = null;
-  readonly told: Omit<Say, 'at' | 'down'>[] = [];
-  readonly bounds: Start[] = [];
-  left = 0;
-  musters = (say: Omit<Say, 'at' | 'down'>) => void this.told.push(say);
-  bound = (start: Start) => void this.bounds.push(start);
-  lands = () => undefined;
-  tick = () => undefined;
-  holds = () => undefined;
-  leave = () => void this.left++;
-}
-const soldier = {
-  name: 'Bram Li',
-  call: 'Slip',
-  faction: 'Dorset',
-  seed: 4,
-  points: 0,
-  gun: null,
-  field: null,
-} as const;
-const mate = (player: number, more: Partial<Mustered> = {}): Mustered => ({
-  ...{ player, account: null, name: `Pilot ${player}`, pledge: null, leads: player === 1, at: 'pads', mark: null },
-  ...{ ready: false, down: false, squad: [soldier] },
-  ...more,
-});
-const planned: Planned = { ...{ at: site.at, kind: 'open', level: 2, drop: null, day: 20_000, won: 0, cause: null } };
-/** The Company as its room tells the commander `player` of it. */
-const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<Rally> = {}): Rally => ({
-  ...{ player, commanders, led: true, seat: null, planned, count: null, wait: null, start: null, refused: null },
-  told: null,
-  ...{ paid: 0, ...more },
-});
-
-/** The bank of a commander whose missions paid `credits`. */
-const paid = (credits: number) => {
-  const none = { credits: 0, alloy: 0, plate: [], medkit: [] };
-  return { bank: { ...none, credits }, field: none };
-};
-
-interface Around {
-  /** What their missions paid, which opens every difficulty unless it is less. */
-  readonly credits?: number;
-  readonly link?: { war: Reported | null; hour: number } | null;
-  readonly armies?: (sides: Sides) => Promise<unknown>;
-}
-function pad(room: Room | null = null, { credits = 6960, link = null, armies = () => Promise.resolve() }: Around = {}) {
-  const said: (BriefingSaid | null)[] = [],
-    pads = { room, leader: room && ('Pilot 1' as string | null) },
-    gone: [Place, MissionGround, MissionFile][] = [],
-    down: { to: { at: string }; made: Play; ground: MissionGround }[] = [],
-    page = {
-      pad: null as Pad | null,
-      menus: (each: MenuSaid) => void (each.kind === 'briefing' && said.push(each.said)),
-    };
-  const { shell } = shellAt('orbit', {
-    profile: fileOf({ cleared: true, save: 'orbit', haul: paid(credits) }),
-    p: runAt('orbit').p,
-  });
-  const briefing = new Briefing(
-    page,
-    KIT.guns,
-    () => pads,
-    link,
-    (to, begin) =>
-      begin(
-        {
-          begin: (place, file, ground) => void gone.push([place, ground!, file as MissionFile]) as never,
-          play: (made, ground) => void down.push({ to, made: made(null!, null!), ground }) as never,
-        },
-        fileOf({ alias: 'Rook' }),
-      ),
-    armies,
-    () => 20_000,
-  );
-  const ask = (...asked: BriefingChoice[]) =>
-    briefing.holds(
-      shell,
-      asked.map((each) => ({ kind: 'briefing', asked: each })),
-    );
-  /** The map as the page is told of it, once its picture is made. */
-  const map = async () => {
-    await new Promise(setImmediate);
-    const last = said.at(-1)!;
-    assert.ok('map' in last);
-    return last;
-  };
-  return { said, gone, down, page, shell, briefing, ask, map, pads };
-}
-
-const supplies = { pouch: true, patch: 2 } as const;
-
-test('the briefing opens at once, its map follows, and the squad goes down on that ground where it picked', async () => {
-  const { said, gone, shell, briefing, ask, map } = pad();
+test('planning opens at once, its map follows, and locking in keeps the ground, the landing and who goes', async () => {
+  const { said, chart, shell, briefing, ask, map } = planning(),
+    locked = () => briefing.locked;
   briefing.open(shell, site);
   const [first] = said;
   assert.ok(first && 'open' in first);
-  assert.deepEqual([first.open.kind, first.open.level], ['open', 1]);
-  ask({ action: 'go', squad: [], supplies });
-  assert.equal(gone.length, 0, 'nobody goes down before there is a map');
+  assert.deepEqual([first.open.kind, first.open.level, first.open.locked], ['open', 1, false]);
+  assert.equal(ask({ action: 'lock', squad: [] }), true, 'nothing is locked in before there is ground');
+  assert.equal(locked(), undefined);
   const { map: shown, drop } = await map();
   assert.equal(shown.jobs.length, 3);
   assert.ok(shown.camps.length > 6, 'every camp and post is on it');
@@ -151,41 +32,72 @@ test('the briefing opens at once, its map follows, and the squad goes down on th
   ask({ action: 'drop', ...asked });
   const set = said.at(-1)!;
   assert.ok('drop' in set && !('map' in set));
-  assert.equal(ask({ action: 'go', squad: [], supplies }), false);
-  assert.equal(said.at(-1), null);
-  assert.equal(briefing.active, false);
-  const [place, ground, file] = gone[0]!,
-    { shape } = landing(site.at)!;
-  assert.deepEqual([place.kind, place.level, place.shape], ['open', 1, shape]);
-  assert.deepEqual([file.alias, file.supplies], ['Rook', supplies], 'with what their crew was bought');
-  // The rules' own orders say where: form, seed, arrival and level first, then the landing.
-  const view = new DataView(ground.orders.buffer, ground.orders.byteOffset);
-  const near = [16, 20].map((byte) => view.getInt32(byte, true) / 1000);
-  assert.ok(Math.hypot(near[0]! - set.drop.x, near[1]! - set.drop.z) < 0.01);
+  assert.equal(ask({ action: 'lock', squad: ['a', 'b'] }), false, 'the screen closes');
+  assert.deepEqual([said.at(-1), briefing.active, chart.landing], [null, false, site]);
+  assert.deepEqual(chart.shuts, ['Locked in: High Kite, Kestrel. Go to a transmat pad.']);
+  assert.deepEqual(locked()!.flight, { at: site.at, kind: 'open', level: 1, drop: asked });
+  assert.deepEqual([locked()!.drop.x, locked()!.squad], [set.drop.x, ['a', 'b']]);
+});
+
+test('a mission locked in is gone on from, and any change to it shuts the pads until it is locked in again', async () => {
+  const { said, chart, shell, briefing, ask, map } = planning(),
+    lock = async () => {
+      briefing.open(shell, site);
+      ask();
+      await map();
+      ask({ action: 'lock', squad: ['a'] });
+      assert.ok(briefing.locked);
+    };
+  await lock();
+  briefing.open(shell, site);
+  const again = said.at(-1)!;
+  assert.ok('open' in again);
+  assert.deepEqual([again.open.locked, again.open.squad], [true, ['a']]);
+  ask({ action: 'stand', squad: ['a'] });
+  ask({ action: 'leave' });
+  assert.ok(briefing.locked, 'one only looked at stays locked in');
+  for (const change of [
+    { action: 'mission', mission: 'open', level: 3 },
+    { action: 'drop', x: 0, z: 0 },
+    { action: 'stand', squad: ['a', 'b'] },
+  ] as const) {
+    await lock();
+    briefing.open(shell, site);
+    ask();
+    await map();
+    ask(change);
+    assert.deepEqual([briefing.locked, chart.landing], [undefined, undefined], change.action);
+    briefing.leave();
+  }
+  // The chart lets go of a landing site that is lost, and so does the plan.
+  await lock();
+  chart.landing = undefined;
+  assert.equal(briefing.locked, undefined);
 });
 
 test('another mission takes the place of the one being pictured, and what was picked is there the next time', async () => {
-  const { said, gone, shell, briefing, ask, map } = pad();
+  const { said, shell, briefing, ask, map } = planning();
   briefing.open(shell, site);
   ask();
   ask({ action: 'mission', mission: 'open', level: 3 }, { action: 'mission', mission: 'hold', level: 4 });
   const { map: shown, drop } = await map();
-  assert.equal(closed, 1, 'the picture nobody saw is let go');
+  assert.equal(seen.closed, 1, 'the picture nobody saw is let go');
   assert.equal(said.filter((each) => each && 'map' in each).length, 1);
   assert.deepEqual([shown.kind, shown.level, shown.arrival, shown.gates.length], ['hold', 4, 120, 8]);
   assert.equal(drop.fixed, true);
   const before = said.length;
   ask({ action: 'drop', x: 0, z: 0 }, { action: 'aim', x: 0, z: 0 });
   assert.equal(said.length, before, 'the landing in a walled place is not picked');
-  ask({ action: 'go', squad: [], supplies });
-  assert.deepEqual([gone[0]![0].kind, gone[0]![0].level], ['hold', 4]);
+  ask({ action: 'lock', squad: [] });
+  const { kind, level } = briefing.locked!.flight;
+  assert.deepEqual([kind, level], ['hold', 4]);
   briefing.open(shell, site);
   const again = said.at(-1)!;
   assert.ok('open' in again && again.open.kind === 'hold' && again.open.level === 4);
 });
 
-test('the button that leaves the briefing does nothing on the deck, and a rejoin closes it once', () => {
-  const { said, page, shell, briefing, ask } = pad();
+test('the button that leaves the plan does nothing on the chart', () => {
+  const { said, page, shell, briefing, ask } = planning();
   briefing.open(shell, site);
   page.pad = padOf([1]);
   assert.equal(ask({ action: 'leave' }), false);
@@ -202,54 +114,71 @@ test('a site has another mission each day and once one is won, and the same one 
   for (const seed of seeds) assert.ok(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 31);
 });
 
-test('whoever leads a Company chooses its mission, and is shown it once the room has it', async () => {
+test('whoever leads a Company chooses its mission, and locks it in once the room has it', async () => {
   const room = new Room(),
-    { said, gone, shell, briefing, ask, map } = pad(room);
+    { said, chart, shell, briefing, ask, map } = planning(room);
   briefing.open(shell, site);
-  assert.ok(said[0] && 'open' in said[0] && said[0].open.shared);
-  assert.deepEqual(room.told.at(-1)!.flight, { at: site.at, kind: 'open', level: 1, drop: null });
-  assert.deepEqual(room.told.at(-1)!.squad, [], 'nobody stands there until the page says');
+  assert.ok(said[0] && 'open' in said[0] && said[0].open.shared && said[0].open.leads);
+  assert.deepEqual(room.last.flight, { at: site.at, kind: 'open', level: 1, drop: null });
+  assert.deepEqual([room.last.at, room.last.squad], ['console', []], 'nobody goes until the page says');
   ask();
   assert.deepEqual(said.slice(1), [{ company: null }], 'nothing is shown before the room is heard');
   room.rally = rallyOf(1, [mate(1)], { planned: null });
   ask({ action: 'mission', mission: 'open', level: 2 });
-  assert.equal(room.told.at(-1)!.flight!.level, 2);
+  assert.equal(room.last.flight.level, 2);
   assert.equal(said.filter((each) => each && 'map' in each).length, 0);
+  assert.equal(ask({ action: 'lock', squad: [] }), true);
+  assert.equal(room.last.locked, false, 'a mission the room has yet to hear of is not locked in');
   room.rally = rallyOf(1, [mate(1)]);
   ask();
-  const { map: shown } = await map();
+  const { map: shown } = await map(),
+    drop = { x: shown.middle.x + 60, z: shown.middle.z };
   assert.equal(shown.level, 2);
-  ask({ action: 'drop', x: shown.middle.x + 60, z: shown.middle.z });
-  assert.deepEqual(room.told.at(-1)!.flight!.drop, { x: shown.middle.x + 60, z: shown.middle.z });
-  ask({ action: 'go', squad: [], supplies });
-  assert.equal(gone.length, 0, 'nobody goes down but with the Company');
+  ask({ action: 'drop', ...drop });
+  assert.deepEqual(room.last.flight.drop, drop);
+  assert.equal(ask({ action: 'lock', squad: ['a'] }), false);
+  assert.deepEqual([room.last.locked, room.last.squad, chart.landing], [true, ['a'], site]);
+  // From elsewhere the room is told the same.
+  const { flight, locked } = briefing.tells(room.rally);
+  assert.deepEqual([flight!.drop, locked], [drop, true]);
+  // The war has taken the site meanwhile.
+  briefing.open(shell, site);
+  room.rally = rallyOf(1, [mate(1)], { refused: 'quiet' });
+  ask();
+  assert.deepEqual([briefing.locked, chart.landing, room.last.locked], [undefined, undefined, false]);
 });
 
-test('the rest of a Company see the mission as it is chosen, and are ready only for the one they have seen', async () => {
+test('the rest of a Company see the mission as it is chosen, and set who they take on it', async () => {
   const room = new Room(),
-    { said, shell, briefing, ask, map } = pad(room);
-  briefing.open(shell);
+    { said, chart, shell, briefing, ask, map } = planning(room, { leads: false });
+  briefing.open(shell, site);
   room.rally = rallyOf(2, [mate(1), mate(2)]);
-  ask({ action: 'stand', squad: [], ready: true });
+  ask({ action: 'stand', squad: ['a'] });
   const last = (await map()).drop;
-  assert.deepEqual([room.told.at(-1)!.ready, room.told.at(-1)!.flight], [true, null]);
+  assert.deepEqual([room.last.squad, room.last.flight], [['a'], null]);
   // Another landing on the same ground is shown, and undoes nothing.
   const spot = { x: last.x + 40, z: last.z };
-  room.rally = rallyOf(2, [mate(1), mate(2, { ready: true })], { planned: { ...planned, drop: spot } });
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: { ...planned, drop: spot } });
   ask({ action: 'drop', x: 0, z: 0 });
   const moved = said.at(-1)!;
   assert.ok('drop' in moved && moved.drop.asked.x === spot.x, 'where they land is not theirs to pick');
-  assert.equal(room.told.at(-1)!.ready, true);
-  room.rally = rallyOf(2, [mate(1), mate(2, { ready: true })], { planned: { ...planned, level: 4 } });
+  assert.equal(ask({ action: 'lock', squad: ['a', 'b'] }), false);
+  assert.deepEqual(chart.shuts, ['Your squad is set.'], 'the pads wait for whoever leads');
+  assert.equal(chart.landing, undefined);
+  assert.deepEqual(briefing.tells(room.rally).squad, ['a', 'b']);
+  // What they set is for that mission alone.
+  const other = rallyOf(2, [mate(1), mate(2)], { planned: { ...planned, level: 4 } });
+  assert.deepEqual(briefing.tells(other).squad, []);
+  briefing.open(shell, site);
+  room.rally = { ...other, locked: true };
   ask();
-  const told = said.findLast((each) => each && 'company' in each)!;
-  assert.ok('company' in told && told.company!.changed && !told.company!.ready);
-  assert.equal(room.told.at(-1)!.ready, false);
   assert.equal((await map()).map.level, 4);
+  ask({ action: 'lock', squad: ['b'] });
+  assert.equal(chart.shuts.at(-1), 'Your squad is set. Go to a transmat pad.');
 });
 
 test('a commander picks no harder than their level opens, nor goes on with a harder one they come to lead', async () => {
-  const alone = pad(null, { credits: 1259 });
+  const alone = planning(null, { credits: 1259 });
   alone.briefing.open(alone.shell, site);
   const [first] = alone.said;
   assert.ok(first && 'open' in first);
@@ -258,47 +187,49 @@ test('a commander picks no harder than their level opens, nor goes on with a har
   assert.equal((await alone.map()).map.level, 1);
 
   const room = new Room(),
-    { shell, briefing, ask, map } = pad(room, { credits: 1260 });
+    { shell, briefing, ask, map } = planning(room, { credits: 1260 });
   briefing.open(shell, site);
   const hard = { ...planned, level: 4 };
   room.rally = rallyOf(2, [mate(1), mate(2)], { planned: hard });
   ask();
   assert.equal((await map()).map.level, 4, 'they go along on any their leader opens');
-  room.rally = rallyOf(2, [mate(2), mate(1)], { planned: hard });
+  room.rally = rallyOf(2, [mate(2, { leads: true }), mate(1, { leads: false })], { planned: hard });
   ask();
-  assert.equal(room.told.at(-1)!.flight!.level, 2);
+  assert.equal(room.last.flight!.level, 2);
 });
 
-test('a landing site is gone to with a mission its front has, whatever was picked last', () => {
+test('a site is planned with a mission its front has, whatever was picked last', () => {
   const war = warWith({ region: site.at, attacker: 'Jovian', defender: 'Dorset' }) as Reported;
-  const { briefing } = pad(null, { link: { war, hour: HOUR_NOW } });
-  assert.equal(briefing.flightTo(site).kind, 'conquest');
+  const { said, shell, briefing } = planning(null, { link: { war, hour: HOUR_NOW } });
+  briefing.open(shell, site);
+  const [first] = said;
+  assert.ok(first && 'open' in first && first.open.kind === 'conquest');
 });
 
 test('one who does not choose the landing marks where they would, for as long as the mission is the same', async () => {
   const room = new Room(),
-    { said, shell, briefing, ask, map } = pad(room);
-  briefing.open(shell);
+    { said, shell, briefing, ask, map } = planning(room, { leads: false });
+  briefing.open(shell, site);
   room.rally = rallyOf(2, [mate(1), mate(2)]);
-  ask({ action: 'stand', squad: [], ready: true });
+  ask();
   const { map: shown, drop } = await map();
   const far = shown.middle.x + 4 * shown.reach;
   ask({ action: 'mark', x: far, z: shown.middle.z });
-  const { mark, ready, flight } = room.told.at(-1)!;
+  const { mark, flight } = room.last;
   assert.ok(mark && mark.x < shown.middle.x + shown.reach, 'it stands where a squad can land');
-  assert.deepEqual([ready, flight], [true, null], 'they are as ready as they were, and choose nothing');
+  assert.equal(flight, null, 'they choose nothing');
   const last = said.at(-1)!;
   assert.ok('drop' in last && last.drop.x === drop.x, 'the squad lands where it did');
   ask({ action: 'unmark' });
-  assert.equal(room.told.at(-1)!.mark, null);
+  assert.equal(room.last.mark, null);
   ask({ action: 'mark', x: 0, z: 0 });
-  room.rally = rallyOf(2, [mate(1), mate(2, { ready: true })], { planned: { ...planned, level: 4 } });
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: { ...planned, level: 4 } });
   ask();
-  assert.equal(room.told.at(-1)!.mark, null, 'another mission has other ground');
+  assert.equal(room.last.mark, null, 'another mission has other ground');
   room.rally = rallyOf(1, [mate(1), mate(2)]);
   ask();
   ask({ action: 'mark', x: 0, z: 0 });
-  assert.equal(room.told.at(-1)!.mark, null, 'whoever leads lands them there');
+  assert.equal(room.last.mark, null, 'whoever leads lands them there');
 });
 
 test('a guest whose Company ends is not left with the landing its leader set', () => {
@@ -307,57 +238,21 @@ test('a guest whose Company ends is not left with the landing its leader set', (
     [1, true],
   ] as const) {
     const room = new Room();
-    const { shell, briefing, ask, pads } = pad(room);
-    briefing.open(shell, stays ? site : undefined);
+    const { shell, briefing, ask, pads } = planning(room, { leads: stays });
+    briefing.open(shell, site);
     room.rally = rallyOf(player, [mate(1), mate(2)]);
     ask();
-    [pads.room, pads.leader] = [null, null];
+    [pads.room, pads.leader, pads.leads] = [null, null, true];
     ask();
     ask();
     assert.equal(briefing.active, stays, `commander ${player}`);
   }
 });
 
-test('a Company goes down as its room begins the mission, on the ground of it, and one who left may go back', () => {
-  const room = new Room(),
-    { said, down, shell, briefing, ask } = pad(room),
-    start: Start = {
-      ...{ number: 3, planned, seed: 9, manifest: '{}', ground: '', names: ['Pilot 1', 'Pilot 2'] },
-      soldiers: [
-        { ...soldier, seat: 0 },
-        { ...soldier, seat: 1 },
-        { ...soldier, seat: 0 },
-      ],
-    };
-  briefing.open(shell);
-  room.rally = rallyOf(2, [mate(1), mate(2)]);
-  ask({ action: 'stand', squad: [], ready: true });
-  room.rally = rallyOf(2, [mate(1), mate(2)], { start, seat: 1 });
-  assert.equal(ask(), false);
-  assert.deepEqual([room.bounds, room.left, briefing.active], [[start], 0, false]);
-  const back = said.some((each) => each && 'company' in each && each.company?.flown);
-  assert.ok(!back, 'nobody is asked to rejoin what they are only now going down to');
-  const [{ made, ground, to }] = down as [(typeof down)[0]];
-  assert.equal(to.at, site.at);
-  assert.ok(ground.land.length > 1000);
-  assert.deepEqual(made.company, { seat: 1, names: start.names, owners: [0, 1, 0], level: 2 });
-  assert.equal(made.members.length, 3);
-  // Back at the pads while the others are still down.
-  briefing.open(shell);
-  room.rally = rallyOf(2, [mate(2), mate(1, { down: true })], { start, seat: 1 });
-  assert.equal(ask({ action: 'stand', squad: [], ready: true }), true, 'they are asked first');
-  assert.equal(room.told.at(-1)!.ready, false);
-  assert.equal(ask({ action: 'rejoin' }), false);
-  assert.equal(room.bounds.length, 2);
-  briefing.open(shell);
-  ask({ action: 'leave' });
-  assert.equal(room.left, 1);
-});
-
 test('the briefing opens on a mission its front has, and tells how the front goes as it changes', () => {
   const front = { region: site.at, attacker: 'Lattice', defender: 'Jovian' } as const;
   const link = { war: warWith({ ...front, bar: 0.4 }) as Reported, hour: HOUR_NOW + 1 };
-  const { said, shell, briefing, ask } = pad(new Room(), { link });
+  const { said, shell, briefing, ask } = planning(new Room(), { link });
   briefing.open(shell, site);
   const [first] = said;
   assert.ok(first && 'open' in first && first.open.war?.front);
@@ -389,15 +284,15 @@ test('the briefing opens on a mission its front has, and tells how the front goe
   assert.ok('open' in again && again.open.kind === 'conquest');
 });
 
-test('one who joins a Company at the pads is taken to its own', () => {
+test('one who joins a Company as they plan is taken to its mission', () => {
   const room = new Room(),
-    { said, shell, briefing, ask, pads } = pad(room);
+    { said, shell, briefing, ask, pads } = planning(room);
   pads.leader = null;
   briefing.open(shell, site);
   assert.ok(said[0] && 'open' in said[0] && said[0].open.shared);
   pads.leader = 'Pilot 1';
   assert.equal(ask(), true);
-  assert.equal(room.left, 1, 'their own pads are left');
+  assert.equal(room.left, 1, 'their own room is left');
   const again = said.at(-1)!;
   assert.ok('open' in again && again.open.shared);
 });
@@ -411,9 +306,9 @@ test('a fight between factions is shown once its soldiers are there, by the post
     asked: [Sides, () => void][] = [];
   const room = new Room(),
     armies = (sides: Sides) => new Promise<void>((loaded) => void asked.push([sides, loaded])),
-    { said, shell, briefing, ask, map } = pad(room, { armies }),
+    { said, shell, briefing, ask, map } = planning(room, { armies, leads: false }),
     maps = () => said.filter((each) => each && 'map' in each).length;
-  briefing.open(shell);
+  briefing.open(shell, site);
   room.rally = rallyOf(2, [mate(1), mate(2)], { planned: fight(ours) });
   ask();
   await new Promise(setImmediate);

@@ -60,27 +60,27 @@ const scenes: Partial<Record<Step, readonly Cue[]>> = {
   // The commander names the dead over the burning world. The vessel's deck is seen from 17.6 s.
   boarding: [
     [3.8, 8.9, 'Venn', 'Iles. Okafor. Reyes. Hale. Kovac. Adair. Moss.'],
-    [10.2, 15.4, 'Venn', 'All of these Starfarers were good men. I wouldn’t have traded them for anything.'],
-    [20.4, 23, 'You', 'Reporting, Commander. It’s just me.'],
-    [23.6, 28.4, 'Venn', 'At ease, {call}. I’m.. I’m sorry. This entire operation is a wash.'],
+    [10.2, 13.4, 'Venn', 'A lot of damn good Starfarers lost today.'],
+    [20.4, 22, 'You', 'Reporting, Commander.'],
+    [23.6, 28.4, 'Venn', 'At ease, {call}. I’m.. I’m sorry. Welcome aboard, regardless.'],
     [28.8, 32.6, 'Venn', 'You are all that’s left, and the universe remains in chaos.'],
-    [33, 35.4, 'You', 'All this time, I’ve only heard your voice.'],
-    [35.9, 38.7, 'Venn', 'You should know who sent you down there.'],
+    [33, 35.6, 'You', 'It’s what we sign up for. I am loyal to you.'],
+    [35.8, 39.1, 'Venn', 'That you’re right, kid. It’s about time I introduce myself.'],
     [39.4, 41.5, 'Venn', 'I’m {commander}.'],
   ],
   foundries: [
-    [0.8, 4, 'You', 'So that’s it. One soldier and an empty ship.'],
-    [5, 9, 'Venn', 'For now. The Foundries have soldiers. We need one of them behind us.'],
+    [0.8, 4, 'You', 'So that’s it. Why have you not joined the Foundries?'],
+    [5, 9, 'Venn', 'I’ve always been solo driven myself, but it’s time we make a decision.'],
     [9.3, 12.5, 'You', 'Dorset’s a Foundry. They spent all day shooting at me.'],
-    [12.9, 17, 'Venn', 'They trust no one. Crimson wants order, and the Syndicate wants paying.'],
+    [12.9, 17, 'Venn', 'They trust no one. Crimson wants order, and the Syndicate wants credits.'],
     [17.4, 19.1, 'You', 'What about the Collective?'],
-    [19.4, 23.2, 'Venn', 'They share what they grow. They expect the same from us.'],
+    [19.4, 23.2, 'Venn', 'They share, and you give back. There are no exceptions to the rule.'],
     [23.6, 25.4, 'You', 'Then who do we stand with?'],
-    [25.8, 29.2, 'Venn', 'Once I sign, it’s for good. Let me see their terms.'],
+    [25.8, 29.2, 'Venn', 'Let me give this some thought..'],
   ],
   meeting: [
     [0.7, 2.3, 'You', 'Orders, Commander?'],
-    [2.8, 6.4, 'Venn', 'We move forward, and we remember the fallen.'],
+    [2.8, 6.4, 'Venn', 'We move forward. Let’s make way for Sol Court.'],
   ],
 };
 

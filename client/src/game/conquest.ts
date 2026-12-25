@@ -1,7 +1,7 @@
 import type { View } from '../platform/messages.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { ConquestPass } from '../gpu/conquestPass.ts';
-import type { Campaign, Topology } from './conquestTypes.ts';
+import type { Campaign, ChartState, Landing, Topology } from './conquestTypes.ts';
 import { ChartPaint, type Atlas } from './conquestPaint.ts';
 import { ChartPointer } from './conquestPointer.ts';
 import { Navigation, initial } from './conquestInput.ts';
@@ -38,14 +38,24 @@ export class Conquest {
     this.pass = pass;
   }
 
-  /** The landing site set on the chart for the next mission. */
+  /** The landing site of the mission locked in. */
   get landing() {
     return this.navigation.state.landing;
   }
 
-  /** The mission there has been gone down to: the next is chosen anew. */
-  spend() {
-    delete this.navigation.state.landing;
+  /** A mission is locked in there, or none is any more: changed, or gone down to. */
+  settle(site?: Landing) {
+    const { state } = this.navigation;
+    if (site) state.landing = site;
+    else delete state.landing;
+  }
+
+  /** The site the player has just asked to plan a mission at, once. */
+  asked(): Landing | undefined {
+    const { state } = this.navigation,
+      { plan } = state;
+    delete state.plan;
+    return plan;
   }
 
   /** The planet the chart was closed to warp to. */
@@ -53,16 +63,22 @@ export class Conquest {
     return this.navigation.state.course;
   }
 
-  /** What is known of the war, or null for no report. A landing site whose front has closed is given up. Answers what
-   *  has happened since it was last told, for the deck to hear. */
-  tell(theater: Theater | null): readonly string[] {
+  /** What is known of the war, or null for no report, and the mission whoever leads the player has chosen. One locked
+   *  in where the front has closed is given up. Answers what has happened since it was last told, for the deck to
+   *  hear. */
+  tell(theater: Theater | null, chosen: ChartState['chosen'] = null): readonly string[] {
     const { state } = this.navigation,
       was = state.theater?.war;
-    state.theater = theater;
+    [state.theater, state.chosen] = [theater, chosen];
     if (!theater) return [];
-    if (state.landing && barred(theater, state.landing.at)) delete state.landing;
-    if (!was || was === theater.war) return [];
-    return tidings(was, theater).map((news) => newsWords(news, named(state, news.place, ' on ')));
+    const { landing } = state,
+      lost =
+        landing && barred(theater, landing.at)
+          ? [`You can no longer land at ${landing.site}. Plan another mission.`]
+          : [];
+    if (lost.length) delete state.landing;
+    if (!was || was === theater.war) return lost;
+    return [...tidings(was, theater).map((news) => newsWords(news, named(state, news.place, ' on '))), ...lost];
   }
 
   private locate(planet: string) {
