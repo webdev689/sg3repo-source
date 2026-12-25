@@ -320,6 +320,7 @@ export async function runGame(
     if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare();
   };
 
+  const buildAhead = warmUp(world, () => shell.run);
   let started = false;
   link.onStart(({ saved, seed, options }) => {
     // The opening's start, as the title's, is for a commander to be chosen, but for a mission the address asked for.
@@ -356,11 +357,11 @@ export async function runGame(
     if (stays) return;
     if (next === 'go') shell.goOn();
     else if (next) shell.begin();
+    buildAhead();
     if (started) return;
     started = shell.initialized = true;
     if (bound && missions.route.state === 'ready') missions.goTo(bound, supplied(file, platform.search), handed);
     platform.menus({ kind: 'loading', loading: null });
-    warmUp(world, () => shell.run?.step);
   });
 
   // Online the accounts keep the crew, and the page has it from them; alone the page keeps it.

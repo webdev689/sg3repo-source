@@ -55,7 +55,9 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   While the title shows, `warmUp` builds what the story shows first, in its order and each in a frame of its own:
   Raum's outside, the wreck the descent comes down through, the intake where the first weapon is taken, and then the
   title's drills. Each is timed from the end of the last, so on a slow machine what the player asked for meanwhile,
-  as the commanders at the title, is answered between two builds.
+  as the commanders at the title, is answered between two builds. A commander past the intro never sees the story's
+  scenes again, so for one only the drills are built; a new commander made later on the same page has the rest built
+  then.
 - **Measured on the device.** `?perf` in the address shows each frame's time and its worst, the game thread's own
   work, and the GPU's time for every pass in the frame: the world, the Keel's five or Sol Court's two, and the stack.
 
