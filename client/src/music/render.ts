@@ -1,9 +1,10 @@
 // Plays what the composer writes: every note on its instrument, each layer in the hall by itself and as loud as the ear
 // should hear it, so the game can mix the layers as the fight goes.
-import { BARS, type Layer, LAYERS, type Note, part, partBeats } from './compose.ts';
+import { part } from './arrange.ts';
+import { BARS, type Layer, LAYERS, type Note, partBeats } from './compose.ts';
 import { Hall, TAIL } from './hall.ts';
 import { type SectionName, section, SECTIONS } from './sections.ts';
-import { chanceOf, filter, heard, hertz, RATE, seedOf, silence, type Stereo } from './sound.ts';
+import { chanceOf, filter, heard, hertz, RATE, seedOf, silence, type Stereo, strength } from './sound.ts';
 import { isBody, isDrum, strike, type StruckName } from './struck.ts';
 import type { Theme } from './theme.ts';
 
@@ -12,7 +13,7 @@ import type { Theme } from './theme.ts';
 const SENDS: Readonly<Record<SectionName | StruckName, number>> = {
   strings: 0.67, horn: 0.87, choir: 1.08, brass: 0.74, bow: 0.54, sub: 0.043, cello: 0.49, breath: 0.82, piano: 0.69,
   bell: 0.9, glass: 1.1, bar: 0.62, harp: 0.72, gong: 0.8, war: 0.72, tom: 0.72, rim: 0.72, kick: 0.18, pin: 0.72,
-  march: 0.72, skin: 0.6, impact: 0.415, wash: 1.22, crash: 1.22, roll: 1.22, air: 1.22,
+  march: 0.72, bass: 0.7, skin: 0.6, impact: 0.415, wash: 1.22, crash: 1.22, roll: 1.22, air: 1.22,
 };
 const WET = 0.4;
 /** How loud the ear hears each layer's loudest second, dB, before the game mixes them. */
@@ -21,8 +22,9 @@ const HEARD: Readonly<Record<Layer, number>> = { bed: -27, tune: -24.5, pulse: -
 const MOVES = 5;
 
 const isSection = (player: string): player is SectionName => Object.hasOwn(SECTIONS, player);
-/** Notes kept once made, oldest first: a drum or a run's note comes back many times. No more than this many samples. */
-const KEPT = 3_000_000;
+/** Notes kept once made, oldest first: a drum or a run's note comes back many times. No more than this many samples,
+ *  32 MB of them: with fewer, most are made again for every part. */
+const KEPT = 8_000_000;
 const WAYS = 3;
 class Shelf {
   private readonly made = new Map<string, Stereo>();
@@ -65,13 +67,53 @@ function lay(to: Stereo, sound: Stereo, from: number, level: number): void {
   }
 }
 
-/** The master every sound of the music goes through: no rumble, a top as open as the album's, and a soft ceiling. */
+/** The lowest notes of `sound` brought to stand in the middle. */
+function centred([left, right]: Stereo): void {
+  const wide = left.map((value, i) => (value - right[i]!) / 2);
+  filter(filter(wide, 128), 128);
+  for (let i = 0; i < wide.length; i++) {
+    left[i]! -= wide[i]!;
+    right[i]! += wide[i]!;
+  }
+}
+
+/** A slow hand on what is louder than the rest of `sound`, which it turns down by a third of what it is over. It is for
+ *  music that goes on: a short piece would lose its blow. */
+function levelled(sound: Stereo): Stereo {
+  const block = RATE / 100,
+    count = Math.ceil(sound[0].length / block),
+    loud = Array.from({ length: count }, (_none, k) =>
+      strength(sound.map((side) => side.subarray(k * block, (k + 1) * block))),
+    ),
+    // What rings on after the last bar is no part of how loud the music is.
+    whole = Math.sqrt(loud.reduce((sum, each) => sum + each ** 3, 0) / loud.reduce((sum, each) => sum + each, 1e-9)),
+    hand = loud.map((_none, k) => {
+      let [sum, weights] = [0, 0];
+      for (let j = Math.max(-40, -k); j <= Math.min(40, count - 1 - k); j++) {
+        const weight = 0.5 + 0.5 * Math.cos((Math.PI * j) / 41);
+        sum += weight * loud[k + j]!;
+        weights += weight;
+      }
+      return Math.max(sum / weights / (whole + 1e-9), 1.03) ** -0.32;
+    });
+  for (const side of sound)
+    for (let i = 0; i < side.length; i++) {
+      const k = Math.floor(i / block),
+        next = hand[k + 1] ?? hand[k]!;
+      side[i]! *= hand[k]! + ((next - hand[k]!) * (i - k * block)) / block;
+    }
+  return sound;
+}
+
+/** The master every sound of the music goes through, the soundtrack's own (tools/stargrim/scoreKit.cjs.in): no rumble,
+ *  a top as open as the album's, the lowest notes in the middle and a soft ceiling. */
 export function mastered(sound: Stereo, wanted: number, most = MOVES): Stereo {
   for (const side of sound) {
     filter(side, 27, true);
     const top = filter(side.slice(), 1200, true);
     for (let i = 0; i < side.length; i++) side[i]! += 1.05 * top[i]!;
   }
+  centred(sound);
   const gain = 10 ** (Math.min(most, Math.max(-60, wanted - heard(sound))) / 20);
   for (const side of sound) for (let i = 0; i < side.length; i++) side[i] = 0.72 * Math.tanh((side[i]! * gain) / 0.72);
   return sound;
@@ -92,7 +134,7 @@ export class Renderer {
           ? section(player, hertz(note), held, swell, pan, chance)
           : strike(player, hertz(note), held, pan, chance);
       };
-    if (isDrum(player) || player === 'bow' || isBody(player)) {
+    if (isDrum(player) || player === 'bow' || player === 'piano' || isBody(player)) {
       const way = take % WAYS,
         place = Math.round(pan * 10) / 10,
         pitched = isDrum(player) ? '' : `${note}:${held.toFixed(2)}`;
@@ -128,7 +170,7 @@ export class Renderer {
       LAYERS.map((layer) => {
         const own = notes.filter((note) => note.layer === layer);
         if (!own.length) return [layer, null];
-        return [layer, mastered(this.sound(own, theme.beat, partBeats, seed + index), HEARD[layer])];
+        return [layer, mastered(levelled(this.sound(own, theme.beat, partBeats, seed + index)), HEARD[layer])];
       }),
     ) as Record<Layer, Stereo | null>;
     return { index, seconds: 4 * BARS * theme.beat, layers };

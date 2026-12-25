@@ -1961,12 +1961,12 @@
         "rank": 6,
         "ducks": 2.6,
         "heard": -20.5,
-        "hits": 0.4,
+        "hits": 0.65,
         "standIn": "heal"
       },
       "job.all": {
         "use": "The last job done, which opens the way out",
-        "level": 7.5,
+        "level": 6.8,
         "on": "any",
         "rank": 6,
         "ducks": 4.4,
@@ -1982,7 +1982,15 @@
         "ducks": 2.4,
         "heard": -20.5
       },
-      "exit.here": { "use": "The way out open", "level": 6.6, "on": "any", "rank": 6, "ducks": 3, "heard": -19.5 },
+      "exit.here": {
+        "use": "The way out open",
+        "level": 6.6,
+        "on": "any",
+        "rank": 6,
+        "ducks": 3,
+        "heard": -19.5,
+        "hits": 0.2
+      },
       "wave": {
         "use": "The enemy called to where you are",
         "level": 7,
@@ -1990,10 +1998,18 @@
         "rank": 6,
         "ducks": 2,
         "heard": -20.5,
-        "hits": 0.25,
+        "hits": 0.65,
         "standIn": "alarm"
       },
-      "mission.won": { "use": "A mission won", "level": 9.5, "on": "any", "rank": 6, "ducks": 7, "heard": -19.5 },
+      "mission.won": {
+        "use": "A mission won",
+        "level": 8.7,
+        "on": "any",
+        "rank": 6,
+        "ducks": 7,
+        "heard": -19.5,
+        "hits": 0.9
+      },
       "mission.lost": { "use": "A mission lost", "level": 5.3, "on": "any", "rank": 6, "ducks": 8, "heard": -21 },
       "machine.start": {
         "use": "A job's machine starting up",
@@ -2057,18 +2073,11 @@
       }
     },
     "The planets' air": {
-      "air.breeze": {
-        "use": "A light wind over a planet",
-        "recording": "air.breeze",
-        "level": -10.4,
-        "on": ["spore", "frost", "ocean", "desert"],
-        "heard": -36
-      },
       "air.gale": {
         "use": "A hard wind over a planet",
         "recording": "air.gale",
         "level": -3.8,
-        "on": ["frost", "cinder", "desert", "crystal", "storm"],
+        "on": "any",
         "heard": -31
       },
       "air.rain": {
@@ -2077,14 +2086,6 @@
         "level": -1.4,
         "on": ["spore", "ocean", "storm"],
         "heard": -31
-      },
-      "air.sand": {
-        "use": "Blown sand, or crystal dust",
-        "recording": "air.sand",
-        "level": -9.4,
-        "on": ["desert", "crystal"],
-        "heard": -33,
-        "hits": 2
       },
       "air.surf": {
         "use": "The sea of an ocean planet",
@@ -2196,7 +2197,7 @@
       },
       "air.singLow": {
         "use": "A crystal ringing in the wind, low",
-        "level": 1.4,
+        "level": 2.7,
         "on": ["crystal"],
         "rank": -1,
         "heard": -25,
@@ -2204,7 +2205,7 @@
       },
       "air.singMid": {
         "use": "A crystal ringing in the wind",
-        "level": 0.4,
+        "level": -0.2,
         "on": ["crystal"],
         "rank": -1,
         "heard": -25,
@@ -2212,7 +2213,7 @@
       },
       "air.singHigh": {
         "use": "A crystal ringing in the wind, high",
-        "level": -1.7,
+        "level": -0.1,
         "on": ["crystal"],
         "rank": -1,
         "heard": -25,

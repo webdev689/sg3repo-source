@@ -124,7 +124,7 @@ test('a mood only moves the layers: a fight comes in on the half beat, and dies 
     [bed, tune, , fight] = layers;
   assert.deepEqual([bed!.value, tune!.value, fight!.value], [1, 1, 0]);
   score.play('fight', 3.1, 1);
-  assert.deepEqual(fight!.to.at(-1), [1, 3.25, 0.16]);
+  assert.deepEqual(fight!.to.at(-1), [1, 3.25, 0.35]);
   assert.equal(sources.length, 5, 'nothing starts over');
   assert.equal(score.lead?.base, 1);
   score.play('calm', 9.3, 1);

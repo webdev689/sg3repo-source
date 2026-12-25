@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Composer } from './composer.ts';
-import { heard, RATE, type Stereo } from './sound.ts';
+import { filter, heard, RATE, type Stereo, strength } from './sound.ts';
 import { STINGS, stingsOn } from './stings.ts';
 
 const peak = (sound: Stereo) => sound[0].reduce((most, value) => Math.max(most, Math.abs(value)), 0);
@@ -20,6 +20,17 @@ test('a part is as loud as its layers are meant to be, whole and unbroken, and r
     assert.ok(loud > -35 && loud < -18, `${name}: ${loud}`);
   }
   assert.ok(heard(layers.fight!) > heard(layers.bed!) + 3, 'a fight stands over the quiet');
+});
+
+test('the lowest notes stand in the middle, as the soundtrack has them', () => {
+  const said = new Composer().answer({ turn: 1, planet, ask: 'part', index: 1, last: false });
+  assert.ok('part' in said);
+  const [left, right] = said.part.layers.bed!,
+    low = (mix: (one: number, other: number) => number) => {
+      const wave = left.map((value, i) => mix(value, right[i]!));
+      return strength([filter(filter(wave, 80), 80)]);
+    };
+  assert.ok(low((one, other) => one - other) < 0.35 * low((one, other) => one + other));
 });
 
 test('every moment of a mission is made, alike in loudness, and hits soon after it is asked for', () => {
