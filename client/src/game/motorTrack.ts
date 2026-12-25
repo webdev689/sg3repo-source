@@ -16,11 +16,8 @@ const [BELT, SWING] = [11.2, 2.3];
 const [WORKED, EASED] = [0.69, 0.22];
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 
-/** The motors now worked hard enough to be heard let go. */
-const worked = new Set<number>();
-
-/** The gears, breech and motor of one that has moved on from `was`. */
-function works(car: VehicleState, was: VehicleState, place: ReturnType<Place>): StrikeSound[] {
+/** The gears, breech and motor of one that has moved on from `was`, and whether it is among those `worked` hard. */
+function works(car: VehicleState, was: VehicleState, place: ReturnType<Place>, worked: Set<number>): StrikeSound[] {
   const said: StrikeSound[] = [];
   const { fired } = car.turret;
   if (car.roam?.arms === 'cannon' && fired !== null && fired !== was.turret.fired)
@@ -37,17 +34,18 @@ function works(car: VehicleState, was: VehicleState, place: ReturnType<Place>): 
   return said;
 }
 
-/** What was heard of every called vehicle since `last`. */
+/** What was heard of every called vehicle since `last`. `worked` keeps those whose motors would be heard let go. */
 export function motorsHeard(
   run: MotorRun,
   last: MotorRun,
   events: readonly MissionEvent[],
   from: Place,
+  worked: Set<number>,
 ): StrikeSound[] {
   const said: StrikeSound[] = [];
   for (const car of run.vehicles ?? []) {
     const was = car.roam && last.vehicles?.find(({ id }) => id === car.id);
-    if (was && car.wrecked === null) said.push(...works(car, was, from(car.x, car.z)));
+    if (was && car.wrecked === null) said.push(...works(car, was, from(car.x, car.z), worked));
   }
   // The frame it came down in lets go of it, and flies off.
   for (const { x, z, at } of last.falls ?? [])

@@ -302,16 +302,19 @@ export class StrikeSounds {
     this.runs.set(kind, out);
     return out;
   }
-  /** `after` seconds from now at its source. The rounds outrun the sound of the guns, so they land first. */
+  /** `after` seconds from now at its source. The rounds outrun the sound of the guns, so they land first. One that was
+   *  due before now is heard from where it would be, and not at all once it would be over. */
   private volley(kind: 'guns' | 'hits', after: number, far: number, pan: number): void {
     const { audio } = this;
     const buffer = this.gunRun(kind);
     if (!buffer) return;
-    const when = Math.max(audio.currentTime, audio.currentTime + after + far / SPEED);
+    const due = audio.currentTime + after + far / SPEED;
+    const [when, ends] = [Math.max(audio.currentTime, due), due + buffer.duration];
+    if (ends <= when) return;
     const guns = kind === 'guns';
     const side = this.panner(-pan * 0.4);
     side.pan.setValueAtTime(-pan * 0.4, when);
-    side.pan.linearRampToValueAtTime(pan * 0.4, when + buffer.duration);
+    side.pan.linearRampToValueAtTime(pan * 0.4, ends);
     const dull = this.filter('lowpass', Math.max(2200, 15000 / (1 + (far / 45) ** 1.4)), 0.5, side);
     const own = effectGain('strike.' + kind, { buffer, gain: 1 });
     const level = gainOn(audio, own / (1 + (far / (guns ? 90 : 26)) ** 1.3), dull);
@@ -319,9 +322,9 @@ export class StrikeSounds {
     src.buffer = buffer;
     if (guns) {
       src.playbackRate.setValueAtTime(1.09, when);
-      src.playbackRate.linearRampToValueAtTime(0.93, when + buffer.duration);
+      src.playbackRate.linearRampToValueAtTime(0.93, ends);
     }
-    this.run(src, when, [level, dull, side]);
+    this.run(src, when, [level, dull, side], when - due);
   }
 
   /** A case ringing on the ground: two thin partials, gone in a blink. */

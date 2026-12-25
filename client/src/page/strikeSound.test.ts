@@ -89,6 +89,16 @@ test('a sound comes as late as it is far, and the jet is overhead when it is due
   assert.deepEqual([Math.round(late.when * 100), late.offset], [1132, 0]);
 });
 
+test('a gun run due a while ago is heard from where it would be, and one already over not at all', () => {
+  for (const voice of ['strike.guns', 'strike.hits']) {
+    const whole = heard({ voice, after: 1 }).started[0]!;
+    assert.deepEqual([whole.when, whole.offset], [11, 0]);
+    const late = heard({ voice, after: -1 }).started[0]!;
+    assert.deepEqual([late.when, late.offset], [10, 1], voice);
+    assert.equal(heard({ voice, after: -20 }).started.length, 0, voice);
+  }
+});
+
 test('a near blast dulls the hearing until it is over, and a far one leaves it alone', () => {
   const { sounds, buses, started } = heard({ voice: 'strike.bomb', far: 5 });
   assert.ok(!buses.effects.to.has(buses.out), 'the effects go through the dulled ear');

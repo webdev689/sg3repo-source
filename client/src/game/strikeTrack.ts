@@ -4,6 +4,7 @@ import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased } from '../mission/or
 import { lands } from '../mission/operations/comingDown.ts';
 import { HeavyTrack, heavyBeds, type HeavyRun } from './heavyTrack.ts';
 import { motorsHeard, type MotorRun } from './motorTrack.ts';
+import { brokenOff } from './runClock.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import { LESS, type HeldSound, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
@@ -55,6 +56,17 @@ function locked(work: StrikeWork, run: Run): StrikeSound[] {
       return [thud];
   }
 }
+
+const same = (one: StrikeWork) => (other: StrikeWork) => one.slot === other.slot && one.seed === other.seed;
+/** The strikes whose beacons lock in the tick that made `run`, after the one that made `last`. */
+const locking = (run: Run, last: Run) => {
+  const down = (from: Run) => (from.works ?? []).filter(({ age }) => age >= callClock.land);
+  return down(run).filter((work) => !down(last).some(same(work)));
+};
+
+/** What is yet to come of a strike whose beacon locked while the page was away. Its thud is past, and what is timed to
+ *  the lock itself can't start part way in. */
+const toCome = (work: StrikeWork, run: Run) => locked(work, run).filter(({ after = 0, exact }) => after > 0 && !exact);
 
 /** Whether anyone brought a Flamethrower: a strike's own fire has its own sounds. */
 const burns = ({ brought, squad }: HeavyRun) =>
@@ -183,7 +195,12 @@ export function strikeBeds(run: Pick<Run, 'p' | 'host' | 'works' | 'fire'> & Hea
 
 export class StrikeTrack {
   private last: Run | null = null;
+  /** The strikes that locked in a tick that caught up with the mission. What is yet to come of them is said on the next
+   *  tick, unless that one catches up as well and they are over. */
+  private missed: readonly StrikeWork[] = [];
   private readonly hands = new HeavyTrack();
+  /** The called vehicles whose motors are worked hard enough to be heard let go, by their ids. */
+  private readonly worked = new Set<number>();
   private readonly send: (command: ScoreCommand) => void;
 
   constructor(send: (command: ScoreCommand) => void) {
@@ -192,23 +209,29 @@ export class StrikeTrack {
 
   /** What the rules said happened in the tick that made `run`. */
   heard(run: Run, events: readonly MissionEvent[]): void {
-    const { last } = this;
-    this.last = run;
+    const { last, missed } = this;
+    [this.last, this.missed] = [run, []];
     const cases = cased.splice(0);
     if (!run.brought) return;
     if (!last?.brought) this.send({ kind: 'strike', sound: 'prepare' });
-    if (run.paused || !last || run.t < last.t) return;
+    if (!last || brokenOff(last.t, run.t)) {
+      if (last && run.t > last.t) this.missed = locking(run, last);
+      return this.worked.clear();
+    }
+    if (run.paused) return;
     const say = (sound: StrikeSound) => this.send({ kind: 'strike', sound });
+    const now = locking(run, last);
     for (const work of run.works ?? []) {
-      const was = last.works?.find(({ slot, seed }) => slot === work.slot && seed === work.seed);
-      if (work.age >= callClock.land && !(was && was.age >= callClock.land)) locked(work, run).forEach(say);
+      const was = last.works?.find(same(work));
+      if (now.includes(work)) locked(work, run).forEach(say);
+      else if (missed.some(same(work))) toCome(work, run).forEach(say);
       // The Railcannon ticks over to each enemy it turns to while it aims.
       if (work.slot === PIECE.railcannon && was && work.target !== undefined && work.target !== was.target)
         say({ voice: 'strike.tick', far: 0, pan: 0, rate: 1.5, gap: 0.25 });
     }
     const from = (x: number, z: number) => heardAt(run.p, x, z);
     this.hands.heard(run, last, events, from).forEach(say);
-    motorsHeard(run, last, events, from).forEach(say);
+    motorsHeard(run, last, events, from, this.worked).forEach(say);
     for (const event of events) {
       if (event.kind === 'ordnance') happened(event, run).forEach(say);
       else if (event.kind === 'fx' && event.name === 'crack') this.fell(run, say);
