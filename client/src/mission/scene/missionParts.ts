@@ -6,11 +6,16 @@ import { gold, ice } from './draw.ts';
 import { transmatPad } from './effects.ts';
 import { g, prefs } from './frame.ts';
 import { grade } from './level.ts';
+import { footing, seat } from './settled.ts';
 import { clamp, cos, ease, pi, sin } from './shared.ts';
 
+/** How far a pad's deck reaches from its middle, metres. */
+const pad = 2;
 /** The seconds a pad's poles take to rise. */
 const rises = 1.22;
 
+/** Half a machine's width, metres: the rules' `CORE`. */
+const core = 1.6;
 /** The lamps of a gauge on the machine's sides, and the machine's corners. */
 const lamps = 6;
 const corners = [-1, 1].flatMap((i) => [-1, 1].map((j) => [i, j] as const));
@@ -22,7 +27,8 @@ export function machine(
   ink: string | undefined,
   { beats, full, t }: { beats: number; full: number; t: number },
 ) {
-  const ground = grade(x, z),
+  const under = seat(x, z, core),
+    ground = under.high,
     beat = beats ? 0.6 + (prefs.steady ? 0 : 0.3 * sin(t * beats)) : 0.35,
     lit = ink && shining(parseInt(ink.slice(1), 16));
   const box = (dx: number, y: number, dz: number, w: number, h: number, d: number, color: Colour) =>
@@ -30,6 +36,7 @@ export function machine(
   // At least one lamp shows where its gauge is.
   const shown = lit ? Math.max(1, Math.ceil(full * lamps - 0.5)) : 0;
   const body = () => {
+    footing(x, z, core, under, '#1a232b');
     box(0, 0.2, 0, 3.1, 0.4, 3.1, '#2d383f');
     box(0, 0.42, 0, 2.7, 0.1, 2.7, '#4b5963');
     box(0, 1.65, 0, 1.66, 2.4, 1.66, '#1a232b');
@@ -79,11 +86,13 @@ export function stillRing(x: number, z: number, radius: number, color: string, d
 
 /** The way out: the yard's own pad, dark until the squad may leave, and the circle it takes them from. */
 export function wayOut({ x, z, radius, phase, clock, span }: WayOut, t: number) {
+  const ground = seat(x, z, pad);
+  g.cache(`pad/${x}/${z}`, () => footing(x, z, pad * 0.72, ground, '#1a232b'), String(ground.high), 'visible');
   const open = phase === 'closing' || phase === 'gone',
     called = phase === 'arriving' || open;
   transmatPad(t, {
     x,
-    y: grade(x, z),
+    y: ground.high,
     z,
     active: called,
     on: open,

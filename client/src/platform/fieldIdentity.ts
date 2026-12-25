@@ -1,6 +1,6 @@
 // The room saves one seed. Opening a menu or re-entering a checkpoint must
 // never draw from a fresh pool, nor write a hire to the local recruit desk.
-import { starfarerLook } from '../../../shared/crew/portrait.ts';
+import { fieldLook, starfarerLook } from '../../../shared/crew/portrait.ts';
 import { style, type Field } from '../../../shared/crew/look.ts';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
@@ -36,13 +36,14 @@ export function handOf(run: { readonly soldier?: FieldSoldier }, profile: Pilot)
 // a fresh profile object at every tick, so cache by identity, not reference.
 let last: { seed: number; owner: string; points: number; identity: FieldIdentity } | undefined;
 
-/** A soldier of the crew as they are drawn, the same object for the same record. */
+/** A soldier of the crew as they are drawn on a mission, in their faction's attire: the same object for the same
+ *  record. */
 const members = new WeakMap<Starfarer, FieldIdentity>();
 export function memberIdentity(soldier: Starfarer): FieldIdentity {
   let member = members.get(soldier);
   if (!member) {
     const { name, call, seed, faction } = soldier;
-    members.set(soldier, (member = { name, call, look: style(starfarerLook(seed, faction)), soldier }));
+    members.set(soldier, (member = { name, call, look: fieldLook(seed, faction), soldier }));
   }
   return member;
 }

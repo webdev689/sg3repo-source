@@ -442,9 +442,6 @@ export class HomeRoute {
             });
           },
         }),
-      ...(this.source === 'meeting' && {
-        photoClick: () => this.platform.sound.score({ kind: 'fx', voice: 'click', pan: 0 }),
-      }),
       hear: this.hear,
       ...(profile && { look: profile.look, title: profile.title }),
       ...(this.crossing === 'up' && { departure: this.age }),

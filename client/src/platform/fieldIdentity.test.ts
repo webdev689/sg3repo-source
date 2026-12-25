@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fieldIdentity } from './fieldIdentity.ts';
+import { fieldIdentity, memberIdentity } from './fieldIdentity.ts';
 import { factions, starfarerLook } from '../../../shared/crew/portrait.ts';
-import { defaults, style } from '../../../shared/crew/look.ts';
+import { attireFrom, defaults, options, style } from '../../../shared/crew/look.ts';
 import { recruitDesk } from '../../../shared/crew/recruitDesk.ts';
 import { newRoster } from '../../../shared/crew/recruitRoster.ts';
 import { recruitFile } from '../../../shared/crew/recruitSave.ts';
@@ -103,6 +103,28 @@ test('the field recruit never impersonates the officer or a casualty, even after
   }
   assert.equal(heads.size, 21);
   assert.notEqual(fieldIdentity({ ...pilot, alias: 'Moss' }).call, 'Moss');
+});
+
+test('every commander sees every soldier of a mission in the attire of their own faction', () => {
+  const recruit = fieldIdentity(pilot).soldier!;
+  const worn = factions.map((faction) => {
+    const soldier = { ...recruit, faction };
+    // The player's own soldier is drawn by the same record as the others are.
+    const own = fieldIdentity({ alias, look: { ...defaults, outfit: 1 }, pilot: soldier });
+    assert.equal(own, memberIdentity(soldier));
+    const { outfit, ...head } = own.look;
+    const { outfit: fatigues, ...drawn } = style(starfarerLook(soldier.seed, faction));
+    assert.deepEqual(head, drawn, 'their head and skin are their own');
+    assert.notEqual(outfit, fatigues);
+    // What draws them takes a look as it comes, so it has to survive being read again.
+    assert.equal(style(own.look).outfit, outfit);
+    return outfit;
+  });
+  assert.deepEqual(
+    worn,
+    [0, 1, 2, 3].map((faction) => attireFrom + faction),
+  );
+  assert.equal(options.outfit[worn[0]!], undefined, 'nobody buys or picks one');
 });
 
 test('a first local pledge carries the survivor and purchases across, preserving six applicants and all credits', () => {

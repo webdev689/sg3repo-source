@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { levels, mipmapper, shrunk } from './mipmaps.ts';
+import { inked, levels, mipmapper, shrunk, type Box } from './mipmaps.ts';
 
 test('a texture has a level for each halving of its longer side, down to one pixel', () => {
   assert.deepEqual(
@@ -57,4 +57,24 @@ test('a picture in memory has the levels the GPU would draw of it, each pixel th
   assert.deepEqual(bytes(whole!), [200, 100, 50, 255, 0, 0, 0, 0]);
   assert.deepEqual(bytes(half!), [100, 50, 25, 128]);
   assert.deepEqual(bytes(shrunk(pixels([200], 128), 1, 1)[0]!), [100, 0, 0, 128]);
+});
+
+test('of a picture mostly clear only the painted part is worked through, and every level comes out the same', () => {
+  const [w, h, count] = [32, 16, 4];
+  const paint = () => {
+    const pixels = new Uint32Array(w * h);
+    for (const [x, y, colour] of [
+      [9, 6, 0xff102030],
+      [10, 6, 0x80ff8040],
+      [14, 7, 0xffc0b0a0],
+    ] as const)
+      pixels[y * w + x] = colour;
+    return pixels;
+  };
+  const box = inked(paint(), w, h, 8);
+  assert.deepEqual(box, [8, 0, 16, 8]);
+  const levelsOf = (within?: Box) =>
+    shrunk(new Uint8ClampedArray(paint().buffer), w, h, count, within).map(({ data }) => [...data]);
+  assert.deepEqual(levelsOf(box), levelsOf());
+  assert.deepEqual(inked(new Uint32Array(w * h), w, h, 8), [0, 0, 0, 0]);
 });

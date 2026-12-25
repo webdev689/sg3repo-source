@@ -1,7 +1,7 @@
 // The CPU half of The Hollow Orbit's world renderer, line for line as ChatGPT's `src/render.js` builds it: colours
 // parsed once, faces lit on the CPU as they are made, and every shape written as triangles of the one 32-byte vertex
 // (position, colour, texture coordinate), then packed in the order the GPU draws them.
-import type { Camera, Colour, Model, Picture, Point, Projected, Soil } from './g.ts';
+import type { Bed, Camera, Colour, Model, Picture, Point, Projected, Soil } from './g.ts';
 
 /** A colour's red, green and blue, each from 0 to 1. */
 export type Rgb = readonly [number, number, number];
@@ -203,26 +203,45 @@ export function sheet(a: number[], p: Point, q: Point, r: Point, s: Point, c: Rg
 }
 
 /** A sprite `size` across and up, standing at `foot`. The strip of it below `deck` lies at the depth where the eye's
- *  ray meets the deck. `body` is the place among the strikes' own of what it went through, or 0: it travels in the
- *  texture's coordinates, in twos. */
-export function billboard(a: number[], foot: Point, size: Rgb, eye: number, deck?: number, body = 0): void {
-  const [near, far] = [2 * body, 2 * body + 1];
-  const strip = (top: number, bottom: number, over: Rgb, under: Rgb) => {
-    v(a, foot, over, near, top);
-    v(a, foot, over, far, top);
-    v(a, foot, under, far, bottom);
-    v(a, foot, over, near, top);
-    v(a, foot, under, far, bottom);
-    v(a, foot, under, near, bottom);
+ *  ray meets the deck, or is folded out over a bed that the picture is laid along. `body` is the place among the
+ *  strikes' own of what it went through, or 0: it travels in the texture's coordinates, in twos. */
+export function billboard(a: number[], foot: Point, size: Rgb, eye: Camera, deck?: number | Bed, body = 0): void {
+  const [near, far] = [2 * body, 2 * body + 1],
+    [x, y, z] = foot,
+    h = Math.abs(size[1]);
+  const bed = typeof deck === 'object' ? deck : undefined,
+    level = typeof deck === 'object' ? deck.y : deck;
+  const lean = ((bed?.across ?? 0) * size[0]) / 2;
+  /** From `top` to `bottom` of the picture, its foot at `p` above and `q` below. */
+  const strip = (top: number, bottom: number, over: Rgb, under: Rgb, p = foot, q = foot) => {
+    const at = ([u, v, w]: Point, side: number): Point => (lean ? [u, v + side * lean, w] : [u, v, w]);
+    v(a, at(p, -1), over, near, top);
+    v(a, at(p, 1), over, far, top);
+    v(a, at(q, 1), under, far, bottom);
+    v(a, at(p, -1), over, near, top);
+    v(a, at(q, 1), under, far, bottom);
+    v(a, at(q, -1), under, near, bottom);
   };
+  const low = level === undefined ? 0 : level - y,
+    away = (x - eye.x) * Math.sin(eye.yaw) - (z - eye.z) * Math.cos(eye.yaw),
+    // The eye's height over the deck, were the deck to run on to it at its own lean.
+    over = eye.y - y - low - (bed?.toward ?? 0) * away;
+  if (!(low > 0 && low < h && over > 0)) return strip(0, 1, size, size);
+  const line = 1 - low / h;
+  if (bed?.across !== undefined && away > 0) {
+    // The art looks down on the ground at some 26 degrees, so a row below the line lies about 2.4 times as far out.
+    // Close to the eye its ray reaches the ground sooner than that, and there the picture stays as it was painted.
+    const out = Math.min(2.4 * low, (away * low) / (over + low));
+    strip(0, line, size, size);
+    const end: Point = [x - Math.sin(eye.yaw) * out, y + low + bed.toward * out, z + Math.cos(eye.yaw) * out];
+    return strip(line, 1, size, size, foot, end);
+  }
   strip(0, 1, size, size);
-  const [y, h] = [foot[1], Math.abs(size[1])];
-  if (deck === undefined || !(deck > y && deck < y + h && eye > deck)) return;
   // The native camera sees the foremost claws below the billboard origin.
   // Keep the original triangles to preserve every UV above the floor.
   // Give the thin contact strip the depth of the ray/deck intersection.
   // 1/t=(eyeY-worldY)/(eyeY-deck) is affine along Y. Same texture and draw.
-  strip(1 - (deck - y) / h, 1, size, [size[0], h, (eye - y) / (eye - deck)]);
+  strip(line, 1, size, [size[0], h, (over + low) / over]);
 }
 
 const sub = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];

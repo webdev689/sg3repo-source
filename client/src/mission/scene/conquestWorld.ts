@@ -10,6 +10,7 @@ import { drawFinds } from './finds.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { grade } from './level.ts';
 import { groundRing, wayOut } from './missionParts.ts';
+import { footing, seat } from './settled.ts';
 import { cos, max, sin } from './shared.ts';
 import { floorStamp } from './smoke.ts';
 
@@ -70,7 +71,8 @@ function post(
   letter: string,
   { ours, theirs, t }: ConquestState<unknown>,
 ) {
-  const y = grade(x, z),
+  const ground = seat(x, z, 1.15),
+    y = ground.high,
     off = near(x, z),
     ink = inkOf(holder);
   // Never so thin that it is lost far off.
@@ -83,6 +85,7 @@ function post(
   g.glow(x, y + mast + 0.2, z, max(0.7, off * 0.012), ink, prefs.steady ? 0.8 : 0.7 + 0.2 * sin(t * 2.4 + x));
   if (off > detail) return;
   const stand = () => {
+    footing(x, z, 1.15, ground, '#1a232b');
     g.box(x, y + 0.09, z, 2.3, 0.18, 2.3, '#2d383f');
     g.box(x, y + 0.24, z, 1.5, 0.14, 1.5, '#4b5963');
     g.rod([x, y + 0.3, z], [x, y + 1.1, z], 0.17, '#39454d', 8);

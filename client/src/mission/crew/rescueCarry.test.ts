@@ -7,7 +7,7 @@ import { inflateSync } from 'node:zlib';
 import { ART } from '../../platform/art.ts';
 import { style, type Ramp } from './look.ts';
 import { nativeHead, validateRig, wardrobe, type Rig } from './native.ts';
-import { carryPose, pronePose, rescueCell, rescuePose, reskin } from './rescueCarry.ts';
+import { carryPose, layDown, pronePose, rescueCell, rescuePose, reskin } from './rescueCarry.ts';
 
 type State = Parameters<typeof rescuePose>[0];
 type Phase = NonNullable<State['rescue']>['phase'];
@@ -118,6 +118,24 @@ if (stage) {
       if (rest[i] !== breath[i]) assert.ok(i % 96 >= 31 && i % 96 <= 46 && Math.floor(i / 96) < 67);
   });
 }
+
+test('whoever lies on the ground keeps the light off it with the body that is drawn there', () => {
+  const body = {} as Parameters<typeof layDown>[1];
+  for (const slope of [undefined, () => 0.4]) {
+    const calls: Record<string, unknown[]> = {};
+    const g = { cam: { x: 0, y: 1.6, z: 3, yaw: 0.4, pitch: -0.3 } } as unknown as Parameters<typeof layDown>[0];
+    for (const name of ['contact', 'cast', 'tile'] as const)
+      g[name] = (...sent: unknown[]) => void ((calls[name] = sent), assert.ok(Object.keys(calls).length <= 3));
+    layDown(g, body, 1.2, 427, 0.03, slope);
+    assert.deepEqual(calls['cast']!.slice(0, 4), [body, 1.2, 0.03, 427]);
+    assert.equal(calls['tile']![0], body, 'and nothing else is laid under them');
+    // The shadow is as wide as the picture is.
+    const [left, right] = (calls['tile'] as [unknown, ...number[][]]).slice(1, 3) as number[][];
+    const wide = Math.hypot(right![0]! - left![0]!, right![2]! - left![2]!);
+    assert.ok(Math.abs(wide - (calls['cast']![4] as number)) < 1e-9);
+    assert.equal(calls['contact']!.at(-1), slope);
+  }
+});
 
 test('in first person the deck and hands exchange Hale once in each direction', () => {
   const deck = (phase: Phase, age: number) => rescuePose({ step: 'search', rescue: { phase, age }, p, t: 0 }, 0, false);

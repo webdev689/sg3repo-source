@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Point } from './g.ts';
+import type { Bed, Point } from './g.ts';
 import {
   FINISH,
   EYE_FOV,
   FLOATS,
   basis,
+  billboard,
   box,
   bucket,
   face,
@@ -203,6 +204,48 @@ test('every shape sees at least all of the 16∶9 view: a wider one more at the 
     near(project(cam, m, across, 0, -10, width, height).x, x, `the right edge on ${width}×${height}`);
     near(project(cam, m, 0, up, -10, width, height).y, y, `the top edge on ${width}×${height}`);
   }
+});
+
+/** The corners a picture 2 by 4 at the origin is drawn with, seen from 6 m: each one's place and how far down the
+ *  picture it is. */
+function corners(deck: number | Bed, height = 1.6) {
+  const out: number[] = [];
+  billboard(out, [0, -0.5, 0], [2, 4, 1], { x: 0, y: height, z: 6, yaw: 0, pitch: 0 }, deck);
+  return Array.from({ length: out.length / FLOATS }, (_, k) => {
+    const [x, y, z, w, h, , u, v] = out.slice(k * FLOATS, (k + 1) * FLOATS) as [number, number, number, ...number[]];
+    return { x: x + (u! - 0.5) * w!, y: y + (1 - v!) * h!, z, v: v! };
+  });
+}
+
+test('what lies on the ground is folded at the ground line, and its near part lies along the ground', () => {
+  const [toward, across] = [0.2, -0.3];
+  const flat = corners({ y: 0, toward: 0, across: 0 }),
+    leaning = corners({ y: 0, toward, across });
+  for (const [all, near, side] of [
+    [flat, 0, 0],
+    [leaning, toward, across],
+  ] as const) {
+    assert.equal(all.length, 12);
+    const line = 1 - 0.5 / 4;
+    for (const { x, y, z, v } of all)
+      if (v >= line) assert.ok(Math.abs(y - near * z - side * x) < 1e-9, `${y} at ${x}, ${z}`);
+      else assert.equal(z, 0, 'what stands over the line stays where it was');
+    const out = Math.max(...all.map(({ z }) => z));
+    assert.ok(out > 0.9 && out <= 2.4 * 0.5, `its near edge is ${out} m nearer`);
+  }
+  const close = Math.max(...corners({ y: 0, toward: 0, across: 0 }, 3).map(({ z }) => z));
+  assert.ok(close < 0.9, 'from high up, no nearer than the eye saw it painted');
+});
+
+test('what stands on ground that rises to the eye meets it where the slope is, and is hidden by none of it', () => {
+  const out: number[] = [];
+  const [eye, toward] = [2.2, 0.1];
+  billboard(out, [0, -0.5, 0], [2, 4, 1], { x: 0, y: eye, z: 6, yaw: 0, pitch: 0 }, { y: 0, toward });
+  const nearer = out[8 * FLOATS + 5]!,
+    t = 1 / nearer,
+    [y, z] = [eye + t * (-0.5 - eye), 6 * (1 - t)];
+  assert.ok(Math.abs(y - toward * z) < 1e-9, `the lowest row meets the ground at ${y}, ${z} m nearer`);
+  assert.equal(corners({ y: 0, toward: 0.5 }).length, 6, 'an eye under the slope sees nothing of it');
 });
 
 test('a batch packs plain, then tiles and sprites by picture as first drawn, then glow; empty ones are left out', () => {

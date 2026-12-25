@@ -67,7 +67,6 @@ code:
   - client/src/mission/wreck/tornRoof.ts
   - client/src/mission/scene/echoes.ts
   - client/src/mission/field/wreckage.ts
-  - client/src/game/photograph.ts
   - client/src/mission/crew/crew.ts
   - client/src/page/score.ts
   - client/src/page/scoreTables.ts
@@ -340,7 +339,9 @@ personal fire and their own support strikes. Service points follow the existing 
   plays instead, a file fetched only then, and a finishing shot takes no limb
   ([[With Blood Effects Off, Soldiers Fall Whole]]).
   A soldier's picture lies over his blood and over the highest ground it covers, a crater's rim or the transmat's pad,
-  while his shadow and the blood follow the ground itself (`lying`, `rising` and `groundAt` in `scene/level.ts`).
+  while his shadow and the blood follow the ground itself (`footed`, `rising` and `groundAt` in `scene/level.ts`).
+  The part of a fallen soldier's picture below its ground line is folded out over the ground (`billboard` in
+  `render/geometry.ts`), so his blood, rifle and limbs lie flat from any distance. The dead Lattice lie the same way.
   A fall's sound is the owner's pick, played from the body
   ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]). Death of the local player resets
   the encounter when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.
@@ -478,9 +479,7 @@ to Arrivals. On a pad, hold Y. On touch, hold the destination button. Each trip 
 
 On first boarding the client sends one `boardVessel` act. The room mounts the orbit checkpoint only for a living,
 debriefed commander on a paused, cleared run saved at orbit outside practice. A refusal releases the scan.
-Repeat trips in the same visit keep the commander's place on the deck. A few steps forward from Arrivals after the
-mission, the player can send the Reyes family the photo once per visit. Nothing leaves the browser for it
-(`game/photograph.ts`). See [[Location Skies]] for
+Repeat trips in the same visit keep the commander's place on the deck. See [[Location Skies]] for
 the position of the moon. The standalone Recruits v2 desk and its squad saves are review fixtures. Keep account
 and room authority in SG3 when connecting that desk. See [[Checking the Stargrim Builds]].
 

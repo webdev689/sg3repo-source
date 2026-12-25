@@ -287,3 +287,33 @@ fn two_runs_on_one_ground_agree_and_one_on_another_does_not() {
     assert_eq!(played(&[WALL]), played(&[WALL]));
     assert_ne!(played(&[WALL]), played(&[]));
 }
+
+/// The page draws each square of the ground as two triangles, split from its north-east corner to its south-west one.
+/// Feet set anywhere else would be under it or over it.
+#[test]
+fn whoever_stands_on_uneven_ground_stands_on_what_is_drawn() {
+    // Only this corner of the square is up: the triangle beside it is all the ground there is of it.
+    let peak = |x: f64, z: f64| if (x, z) == (301., 401.) { 2. } else { 0. };
+    let ground = Ground {
+        west: 300,
+        north: 400,
+        side: 5,
+        height: &peak,
+        flags: &|_, _| 0,
+        sides: &[(0., 900.), (2., 900.), (4., 900.)],
+        solids: &[],
+    };
+    let land = Land::read(&ground::bytes(&ground)).expect("a ground");
+    for (x, z, height) in [
+        (300.25, 400.25, 0.),
+        (300.5, 400.5, 0.),
+        (300.75, 400.75, 1.),
+        (301., 401., 2.),
+        (301.25, 401.25, 1.),
+        (301.5, 401.5, 0.),
+        (301.75, 401.75, 0.),
+        (300.75, 401.25, 1.5),
+    ] {
+        assert!((land.height(x, z) - height).abs() < 1e-9, "{} at {x}, {z}", land.height(x, z));
+    }
+}
