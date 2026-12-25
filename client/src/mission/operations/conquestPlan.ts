@@ -166,7 +166,8 @@ function fill(region: Region, centre: XZ, level: number, r: () => number) {
   const free = stands.filter(
     (at) => ground.room[ground.near(at)] === 2 && (!lane.length || fromLine(lane, at) > clearOf.find),
   );
-  const finds = strew(places, [...places, ...keeps.landings, exit], shuffled(free, r), findsAt(level));
+  // The enemy's own end, which a fight can be won without: the case is there for a squad that goes that far.
+  const finds = strew(places, places[4]!, [...places, ...keeps.landings, exit], shuffled(free, r), findsAt(level));
   return { region, centre, ground, parts: [...parts, ...cover], places, ...keeps, finds };
 }
 

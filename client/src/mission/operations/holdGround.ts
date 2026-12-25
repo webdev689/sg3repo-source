@@ -65,7 +65,8 @@ function edges(place: CityPlace) {
   });
 }
 
-/** What there is to find: the Shards in the alleys between buildings, and the Alloy along the streets. */
+/** What there is to find: the Shards and the weapon case in the alleys between buildings, and the Alloy along the
+ *  streets. */
 function strew(
   { plan, world }: CityPlace,
   parts: readonly FieldPart[],
@@ -102,9 +103,10 @@ function strew(
       at = off(strewn) ?? off(strewn / 3);
     if (at) finds.push({ kind, count: pile[kind], x: at.x, z: at.z });
   };
-  const { alloy, shards } = findsAt(level);
+  const { alloy, shards, weapon } = findsAt(level);
   for (let n = 0; n < shards; n++) lay('shards', [...alleys, ...streets]);
   for (let n = 0; n < alloy; n++) lay('alloy', streets);
+  for (let n = 0; n < weapon; n++) lay('weapon', [...alleys, ...streets]);
   return finds;
 }
 

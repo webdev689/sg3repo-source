@@ -99,7 +99,8 @@ impl Run {
     }
 
     /// How the mission stands or came out, as JSON: whether its work was done and the squad got out, the Alloy and the
-    /// Shards they have found, and of each soldier, by pad, whose roster they are of and what became of them.
+    /// Shards they have found, the seats of the commanders with a weapon from a case, and of each soldier, by pad,
+    /// whose roster they are of and what became of them.
     /// While it still goes on, those on their feet get back and whoever is down is left behind, as when all have gone.
     #[must_use]
     pub fn result_json(&self) -> String {
@@ -115,8 +116,13 @@ impl Run {
         out.open("", "{");
         out.flag("primary", operation.exit().phase != Exit::Locked);
         out.flag("won", ended == Some(true));
-        out.whole("alloy", finds.taken(Kind::Alloy));
-        out.whole("shards", finds.taken(Kind::Shards));
+        out.whole("alloy", finds.taken(Kind::Alloy, 0));
+        out.whole("shards", finds.taken(Kind::Shards, 0));
+        out.open("weapons", "[");
+        for seat in (0..self.seats()).filter(|&seat| finds.taken(Kind::Weapon, seat) > 0) {
+            out.whole("", seat as u32);
+        }
+        out.close("]");
         out.open("team", "[");
         for slot in 0..=squad.mates.len() as u32 {
             let mate = squad.mates.iter().find(|mate| mate.slot == slot);

@@ -26,14 +26,15 @@ const AMMO: u32 = crate::armory::SUPPLY / 4;
 const MAX_DROPS: usize = 72;
 const MAX_RECEIPTS: usize = 24;
 
-/// Field recovery has no weapon or support entries. In particular an orbital
+/// No kill leaves a weapon or support. In particular an orbital
 /// Boost Pack can only come through the support system.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     Credits,
-    /// These two are found on missions alone, by hand, and never on a kill (`spoils.rs`).
+    /// These three are found on missions alone, by hand, and never on a kill (`spoils.rs`).
     Alloy,
     Shards,
+    Weapon,
     Medkit,
     /// Rounds for the fitted primary, taken straight into its reserve.
     Ammo,
@@ -53,6 +54,7 @@ impl Kind {
             Self::Credits => "credits",
             Self::Alloy => "alloy",
             Self::Shards => "shards",
+            Self::Weapon => "weapon",
             Self::Medkit => "medkit",
             Self::Ammo => "ammo",
         }
@@ -107,7 +109,7 @@ impl Field {
         self.drops.iter().filter(|drop| drop.item.kind == Kind::Ammo).map(|drop| [drop.at[0], drop.at[2]])
     }
 
-    /// Tells of something a mission's ground had, which goes to the squad and not the pack.
+    /// Tells of something a mission's ground had, which is kept apart from the pack.
     pub(crate) fn found(&mut self, id: u32, kind: Kind, count: u32, at: f64) {
         self.receipt(Item { id, kind, tier: 0, count }, at);
     }

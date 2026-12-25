@@ -1,5 +1,6 @@
 // What a mission leaves each commander who went on it with, once it is over: the Credits it pays, the Alloy and Shards
-// the squad found, and what became of everyone, for the accounts to keep (`server/accounts/earnings.ts`).
+// the squad found, a weapon of their own, and what became of everyone, for the accounts to keep
+// (`server/accounts/earnings.ts`).
 
 import type { Extraction, Sortie } from '../../shared/crew/sortie.ts';
 import { creditsFor } from '../../shared/missionPay.ts';
@@ -11,6 +12,8 @@ export interface Result {
   readonly won: boolean;
   readonly alloy: number;
   readonly shards: number;
+  /** The seats of those who opened the weapon case. */
+  readonly weapons: readonly number[];
   readonly team: readonly {
     readonly status: Extraction;
     readonly maxHp: number;
@@ -48,16 +51,24 @@ export function payOf(
   { seat, there, alias }: { readonly seat: number; readonly there: boolean; readonly alias: string | null },
   { id, at }: { readonly id: string; readonly at: number },
 ): Paid {
-  const { won, alloy, shards } = result,
+  const { won, alloy, shards, weapons } = result,
     primary = ended && result.primary,
     credits = there ? creditsFor(planned.level, { primary, won }) : 0,
     { world, site } = siteAt(planned.at);
+  // It has to be brought out, by any of their own. The crew's debrief rolls what it is.
+  const armed =
+    ended &&
+    won &&
+    there &&
+    weapons.includes(seat) &&
+    result.team.some((one, pad) => team[pad]!.seat === seat && one.status !== 'left');
   // Two crews may have people by the same id, as one name and faction draw the same recruits.
   const ids = team.map((one, pad) => (one.seat === seat ? one.id : `other-${pad}`));
   return {
     ...{ alias, credits, alloy: there && ended && won ? alloy : 0, shards },
     sortie: {
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
+      ...(armed && { weapon: planned.level }),
       team: result.team.map(({ rescued, ...fate }, pad) => ({
         ...{ id: ids[pad]!, name: team[pad]!.name, call: team[pad]!.call, ...fate, site: '' },
         rescued: rescued.map((other) => ids[other]!),

@@ -364,7 +364,7 @@ impl Conquest {
         }
         out.close("]");
         write_moment(out, "won", self.won);
-        self.finds.write(out);
+        self.finds.write(out, run.seat);
         self.exit.write(out);
         // Whether the squad is in the fight, for the music.
         out.flag("hunted", self.soldiers(run, Side::Theirs).any(|foe| run.nearest(foe.x, foe.z) < 60.));

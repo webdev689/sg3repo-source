@@ -2,7 +2,7 @@
 //! pay and the crew's debrief to read. On the squad tests' own field.
 mod common;
 
-use common::field::{ALLOY, DOCK, EXIT, LANDING, SHARDS, kits, land, orders};
+use common::field::{ALLOY, CASE, DOCK, EXIT, LANDING, SHARDS, kits, land, orders};
 use common::{IDLE, PLAIN, SEED, file, ticks};
 use mission::json::{Value, parse};
 use mission::operation::Operation;
@@ -122,6 +122,34 @@ fn what_one_takes_up_everyone_has_once() {
     play(&mut run, 1., [USE, IDLE]);
     assert_eq!((number(&result(&run), "alloy"), number(&result(&run), "shards")), (3., 10.));
     assert_eq!(run.seen_by(0, |run| run.profile.haul.clone()), pack, "the squad's went into a pack");
+}
+
+#[test]
+fn a_weapon_case_holds_one_for_each_commander() {
+    let mut run = squad();
+    let armed = |run: &Run| result(run).get("weapons").cloned();
+    let left = |run: &mut Run, seat| {
+        let state = parse(&run.seen_by(seat, |run| run.state_json())).expect("JSON");
+        let finds = state.get("sortie").and_then(|sortie| sortie.get("finds")).cloned();
+        let Some(Value::Array(finds)) = finds else { panic!("no finds") };
+        let case = finds.iter().find(|find| find.get("kind").and_then(Value::text) == Some("weapon")).cloned();
+        case.expect("a case").get("taken").and_then(Value::number).is_none()
+    };
+    assert_eq!(armed(&run), Some(Value::Array(vec![])));
+    put(&mut run, 1, CASE);
+    play(&mut run, 0.1, [IDLE; 2]);
+    play(&mut run, 1., [IDLE, USE]);
+    assert_eq!(armed(&run), Some(Value::Array(vec![Value::Number(1.)])));
+    assert_eq!((left(&mut run, 0), left(&mut run, 1)), (true, false), "the other's own still lies there");
+    assert_eq!(receipts(&mut run, 1), [("weapon".into(), 1)]);
+    assert_eq!(receipts(&mut run, 0), [], "told of what another took for themselves");
+    play(&mut run, 0.1, [IDLE; 2]);
+    play(&mut run, 1., [IDLE, USE]);
+    assert_eq!(receipts(&mut run, 1), [("weapon".into(), 1)], "a second one from the same case");
+    put(&mut run, 0, CASE);
+    play(&mut run, 0.1, [IDLE; 2]);
+    play(&mut run, 1., [USE, IDLE]);
+    assert_eq!(armed(&run), Some(Value::Array(vec![Value::Number(0.), Value::Number(1.)])));
 }
 
 #[test]
