@@ -151,7 +151,7 @@ export const briefingStyle = `${plates('#briefing')}
 #briefing .brSquad aside dd{overflow:hidden;text-overflow:ellipsis;font-size:1.05em}
 #briefing .brAboard p{margin-top:.5em}
 #briefing .brCrew{display:flex;gap:.45em;margin-top:.5em;padding:2px;overflow-x:auto;overscroll-behavior-x:contain}
-#briefing .brMate{flex:1 0 6em;max-width:8.5em;flex-direction:column;gap:0;padding:.2em;min-height:0;background:linear-gradient(#253846,#0f1c29)}
+#briefing .brMate{flex:1 0 4.9em;max-width:8.5em;flex-direction:column;gap:0;padding:.2em;min-height:0;background:linear-gradient(#253846,#0f1c29)}
 #briefing .brMate canvas{width:100%;height:4em;object-fit:contain;image-rendering:pixelated}
 #briefing .brMate span{width:100%;text-align:center}
 #briefing .brMate :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

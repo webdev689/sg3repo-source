@@ -1,6 +1,6 @@
-// What a mission leaves each commander who went on it with, once it is over: the Credits it pays, the Alloy and Shards
-// the squad found, a weapon of their own, and what became of everyone, for the accounts to keep
-// (`server/accounts/earnings.ts`).
+// What a mission leaves each commander who went on it with, once it is over: the Credits it pays and those they picked
+// up, the Alloy and Shards the squad found, a weapon of their own, and what became of everyone, for the accounts to
+// keep (`server/accounts/earnings.ts`).
 
 import type { Extraction, Sortie } from '../../shared/crew/sortie.ts';
 import { creditsFor } from '../../shared/missionPay.ts';
@@ -10,6 +10,8 @@ import { type Planned, siteAt } from '../../shared/rooms/rally.ts';
 export interface Result {
   readonly primary: boolean;
   readonly won: boolean;
+  /** What each commander picked up of what the enemies left, by seat. */
+  readonly credits: readonly number[];
   readonly alloy: number;
   readonly shards: number;
   /** The seats of those who opened the weapon case. */
@@ -51,21 +53,18 @@ export function payOf(
   { seat, there, alias }: { readonly seat: number; readonly there: boolean; readonly alias: string | null },
   { id, at }: { readonly id: string; readonly at: number },
 ): Paid {
-  const { won, alloy, shards, weapons } = result,
+  const { won, credits: left, alloy, shards, weapons } = result,
     primary = ended && result.primary,
-    credits = there ? creditsFor(planned.level, { primary, won }) : 0,
+    home = there && ended && won,
+    credits = (there ? creditsFor(planned.level, { primary, won }) : 0) + (home ? (left[seat] ?? 0) : 0),
     { world, site } = siteAt(planned.at);
   // It has to be brought out, by any of their own. The crew's debrief rolls what it is.
   const armed =
-    ended &&
-    won &&
-    there &&
-    weapons.includes(seat) &&
-    result.team.some((one, pad) => team[pad]!.seat === seat && one.status !== 'left');
+    home && weapons.includes(seat) && result.team.some((one, pad) => team[pad]!.seat === seat && one.status !== 'left');
   // Two crews may have people by the same id, as one name and faction draw the same recruits.
   const ids = team.map((one, pad) => (one.seat === seat ? one.id : `other-${pad}`));
   return {
-    ...{ alias, credits, alloy: there && ended && won ? alloy : 0, shards },
+    ...{ alias, credits, alloy: home ? alloy : 0, shards },
     sortie: {
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
       ...(armed && { weapon: planned.level }),

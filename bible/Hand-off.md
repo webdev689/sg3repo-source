@@ -111,7 +111,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Missions pay** ([[The Economy]], [[Missions Pay as Helldivers 2's Do]]): Credits by difficulty, and Alloy and
   Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
   accounts and tells them what it paid and what became of everyone. Sol Court sells what the pay is for: supplies bought
-  once for every mission, and looks for Shards. No person has won a mission for its pay yet.
+  once for every mission, and looks for Shards. No person has won a mission for its pay yet. A kill on a mission rarely
+  leaves a few Credits or ammo, and nothing else
+  ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]).
 - **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 10,
   Brutal at 20 and Grim at 30. In a Company it is the level of whoever leads, and the room holds them to it.
 - **Every mission hides a weapon case** ([[Every Mission Hides a Weapon Case]]), with a weapon of any rarity for each
@@ -132,19 +134,21 @@ session's start reads them from GitHub, and each one's detail stays in it.
   on a few live fronts, the only places with missions. A mission moves its front once the room that ran it reports it,
   a planet's holder gets something from it on every mission, and the galaxy map shows who holds what.
 - **All of the galaxy's text keeps the text rules**
-  ([[The Galaxy's Text Says What Is There, With One Name for Each Thing]]): the map, the briefing, the missions and
+  ([[The Galaxy's Text Says What Is There, With One Name for Each Thing]]): the map, the planning, the missions and
   their results, with each planet's line told from its real land and weather. The words are Claude's calls. The owner
   can change any of them on the text board, which has a section for them ([[Using the Text Board]]).
 - **Conquest, the mission between two factions** ([[Conquest]]): five command posts, two armies of the game's own
   soldiers with numbers that run out, a Panther and a Meerkat each to drive, and the way out at the end.
 - **Operations' missions are in the game** ([[Operations]]), on 31 planets, all from a seed: Operation, three jobs in
-  open country; Defense, a walled place to hold; and Conquest. A vessel warps to a planet, a landing site is set on
-  its globe, and a transmat pad opens the briefing: the mission, five difficulties, a map with every guarded place on
-  it to land by, and the squad's pads. Up to three of the player's own crew go down beside them, take orders, fight,
-  revive and carry, and in Last Stand the player goes on as one of them. A Company of up to four hears of a mission
-  wherever each is, marks landings, readies and goes down to it together ([[The Shared Mission]]). The enemy is a
-  horde ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]) that holds the jobs from the start and is
-  thin between them ([[Enemies Hold the Jobs, and Few Walk Between Them]]), everyone's vessel hangs in the sky
+  open country; Defense, a walled place to hold; and Conquest. A vessel warps to a planet, and the whole mission is
+  planned at the galaxy console: the region on its globe, the mission, five difficulties, a map with every guarded
+  place on it to land by, and the squad's pads. The transmat pads open once it is locked in, and take one press
+  ([[A Mission Is Planned at the Galaxy Console, and the Pads Open Once It Is Locked In]]). Up to three of the player's
+  own crew go down beside them, take orders, fight, revive and carry, and in Last Stand the player goes on as one of
+  them. A Company of up to four hears of a mission wherever each is, marks landings, readies and goes down to it
+  together ([[The Shared Mission]]). The enemy is a horde
+  ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]) that holds the jobs from the start and is thin
+  between them ([[Enemies Hold the Jobs, and Few Walk Between Them]]), everyone's vessel hangs in the sky
   ([[Everyone's Vessel Shows in the Sky Over a Mission]]), and each soldier has their own traits, drills, limbs and
   weapon perks down there ([[Starfarers in the Field]]). `npm run survey` opens the land alone.
 - **Each planet has its own music, made as it plays, and its own air** ([[The Planets' Music and Air]]): weather and
@@ -155,7 +159,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The vessel's console and screen** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]) are done but
   for what is still to come: each new piece of ordnance takes a row in the rules and one on the screen
   ([[The Vessel's Stations]]), and a vehicle's row also puts it in the hangar.
-- **Sol Court's prices, set again from how long people take to win** once they have ([[The Economy]]).
+- **Every price and every pay, set again as a long grind**, at Helldivers 2's pace
+  ([[Everything a Commander Earns Is a Long Grind]]). The whole vessel is upgraded in 42 wins on Normal today.
+- **Places on a mission worth going to**, with ammo, medical supplies and Credits to find, on the supply caches it has
+  ([[A Mission's Areas Hold Ammo, Medical Supplies and Credits to Find]]); then new throwables and utilities.
 - **The ordnance, as the owner has it changed after playing**: what each piece left open is a table of Claude's calls
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks
@@ -223,6 +230,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
+- Planning a mission at the galaxy console with a Company of real people, on a real phone or with a pad. Alone, a script
+  played it in the whole game from the console to the ground and back. A Company's is held by the room's tests, and its
+  screens were looked at on seven sizes. The results screen was seen on its own, not at the end of a mission played.
+- What a kill leaves on a mission, picked up by a person in play: only the tests have done it.
 - The game in Firefox past the opening: it could not enter Raum there. Its shader now passes the engine Firefox uses,
   for Windows, the Mac and Linux, as every other shader does, and CI holds that. No one has opened it in Firefox since.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
@@ -326,6 +337,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Waits on the owner
 
+- How rare Shards are ([[Shards Are Very Rare Finds, and Will Be Sold]]).
 - Hearing a sound for a soldier taking aim. Until then the line warns without one.
 - The galaxy's new words, on the text board: Claude's until the owner changes them.
 - The war's own numbers and what each land gives ([[The War]]), which are Claude's calls until the owner changes them.

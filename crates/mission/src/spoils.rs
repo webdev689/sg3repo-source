@@ -1,7 +1,8 @@
 //! What a mission has for the squad to take home. Alloy and Shards are the design's shared resources: one soldier
 //! takes a find up by hand and every commander has it. A weapon case is each commander's own: what one takes from it
 //! leaves the others theirs, and which weapon it held is settled once they are home. The orders say where each lies and
-//! how much it is, so whoever plans the ground is the one who says what there is to find.
+//! how much it is, so whoever plans the ground is the one who says what there is to find. The Credits an enemy leaves
+//! are each commander's own too (`loot.rs`), and are counted here with the rest.
 
 use crate::json::Writer;
 use crate::loot::Kind;
@@ -25,9 +26,12 @@ struct Find {
     taken: [Option<f64>; SEATS],
 }
 
-/// All a mission's finds, taken or not.
+/// All a mission's finds, taken or not, and the Credits each commander picked up from its enemies.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Finds(Vec<Find>);
+pub(crate) struct Finds {
+    all: Vec<Find>,
+    credits: [u32; SEATS],
+}
 
 impl Finds {
     /// Those a mission's orders end with: their count, then each 0 for Alloy, 1 for Shards or 2 for a weapon case,
@@ -39,22 +43,22 @@ impl Finds {
             let count = from.count(1, 100)?.into();
             all.push(Find { kind, count, x: from.metres()?, z: from.metres()?, taken: [None; SEATS] });
         }
-        Some(Self(all))
+        Some(Self { all, credits: [0; SEATS] })
     }
 
     /// Whether a soldier gets to every one of them.
     pub(crate) fn within(&self, reached: impl Fn([f64; 2]) -> bool) -> bool {
-        self.0.iter().all(|find| reached([find.x, find.z]))
+        self.all.iter().all(|find| reached([find.x, find.z]))
     }
 
     /// The one the player can take up from where they stand.
     pub(crate) fn near(&self, run: &Run) -> Option<usize> {
-        self.0.iter().position(|find| find.taken[run.seat].is_none() && run.near(find.x, find.z) < REACH)
+        self.all.iter().position(|find| find.taken[run.seat].is_none() && run.near(find.x, find.z) < REACH)
     }
 
     /// The player has it and is told so, and so is everyone else unless each has their own.
     pub(crate) fn take(&mut self, run: &mut Run, id: usize, t: f64) {
-        let find = &mut self.0[id];
+        let find = &mut self.all[id];
         let (kind, count) = (find.kind, find.count);
         let seats = if kind == Kind::Weapon { run.seat..run.seat + 1 } else { 0..run.seats() };
         find.taken[seats.clone()].fill(Some(t));
@@ -65,15 +69,23 @@ impl Finds {
         }
     }
 
+    /// A commander picks up what an enemy left them.
+    pub(crate) const fn pocket(&mut self, seat: usize, credits: u32) {
+        self.credits[seat] += credits;
+    }
+
     /// How much of one kind a commander has.
     pub(crate) fn taken(&self, kind: Kind, seat: usize) -> u32 {
-        self.0.iter().filter(|find| find.kind == kind && find.taken[seat].is_some()).map(|find| find.count).sum()
+        if kind == Kind::Credits {
+            return self.credits[seat];
+        }
+        self.all.iter().filter(|find| find.kind == kind && find.taken[seat].is_some()).map(|find| find.count).sum()
     }
 
     /// As the commander in `seat` finds them.
     pub(crate) fn write(&self, out: &mut Writer<'_>, seat: usize) {
         out.open("finds", "[");
-        for find in &self.0 {
+        for find in &self.all {
             out.open("", "{");
             out.text("kind", find.kind.name());
             out.whole("count", find.count);
@@ -83,5 +95,8 @@ impl Finds {
             out.close("}");
         }
         out.close("]");
+        if self.credits[seat] > 0 {
+            out.whole("credits", self.credits[seat]);
+        }
     }
 }

@@ -22,7 +22,7 @@ What a commander earns and what they spend it on. Why each costs and pays what i
 
 | What | Where it comes from | What takes it |
 |---|---|---|
-| Credits | Enemies in the intro, and every mission won | Recruits, weapons, the Frag pouch and better Medpatches in Sol Court, and weapon mastery aboard |
+| Credits | Enemies in the intro, every mission won, and now and then an enemy on it | Recruits, weapons, the Frag pouch and better Medpatches in Sol Court, and weapon mastery aboard |
 | Alloy | Found on missions, by hand ([[Alloy Is Found Only on Missions, by Hand]]) | The vessel's modules, and unlocking and ranking up ordnance |
 | Shards | Hidden on missions, by hand | Outfits and banner glyphs at the Tailor |
 
@@ -47,7 +47,7 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 - They are the crew's (`supplies.ts`), so all of a commander's Starfarers have them, and in a Company each soldier has
   what their own commander bought. A squadmate nobody plays heals others by it too.
 - The page and the room both take them from the crew's record as the mission begins, into the file it is made from
-  (`haul.rs`). The briefing's first pad and the crew console show them.
+  (`haul.rs`). The planning screen's first pad and the crew console show them.
 - **What was bought by the piece before is paid back once**, 15 Credits each, as the crew is next read
   (`commanderCrew.ts`), and so is each Medpatch brought home from the intro.
 
@@ -64,7 +64,7 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 
 Every berth filled, every weapon and all the supplies cost 2,000 Credits, and all the looks 900 Shards. Mastering a
 weapon model costs 550 more over its ten levels, or 5,500 for all ten models
-([[Commander Mastery and Levels Grow With Each Mission]]). Every module and every rank on sale costs 132 Alloy
+([[Commander Mastery and Levels Grow With Each Mission]]). Every module, piece of ordnance and rank costs 416 Alloy
 ([[The Vessel's Stations]]).
 
 ### What a mission pays
@@ -78,6 +78,9 @@ weapon model costs 550 more over its ten levels, or 5,500 for all ten models
 
 - With the work done and nobody out, a quarter of the Credits and no Alloy. With the work not done, neither.
 - Shards are everyone's as soon as anyone takes them, whatever comes after.
+- **One kill in 100 leaves 5 Credits**, or 10 from a Major or stronger, for each commander to walk over
+  ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]). The wrist counts them and the end card adds
+  them to the pay. They are kept as the Alloy is, only once the mission is won.
 - **A weapon case** is each commander's to open for themselves ([[Every Mission Hides a Weapon Case]]). They keep what
   is in it if the mission is won, they are on it at its end, and one of their own gets out. The harder the mission, the
   rarer it is likely to be ([[The Crew Between Missions]]).
@@ -105,8 +108,8 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
 
 ## Limits
 
-- **No kill may pay on a mission**: at the intro's rates a hundred Husks would leave about 700 Credits, seven times what
-  a Normal mission pays.
+- **What a kill pays on a mission has to stay small**: at the intro's rates a hundred Husks would leave about 700
+  Credits, seven times what a Normal mission pays. At a mission's they leave 5.
 - **An outfit bought while playing alone cannot be worn yet**: the accounts add it to a commander's wardrobe online only
   ([[Sol Court Market Walk]]).
 - **Playing alone with no account pays nothing**, as no room runs the mission: such a commander has no Shards, so the

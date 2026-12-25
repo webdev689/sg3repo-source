@@ -106,6 +106,8 @@ test('what lies on the field is named as it is taken, and counted on the wrist o
   const here = at(-50, state({ finds: [far, lies], use: { does: 'take', held: 0, seconds: 0.6 } }));
   assert.equal(conquestHint(here, 'E')?.[0], 'E   Hold · Take 2 Alloy');
   assert.equal(conquestOrders(here, 'E')[3], 'Found: 10 Shards');
+  const paid = at(-50, state({ finds: [lies], credits: 15 }));
+  assert.equal(conquestOrders(paid, 'E')[3], 'Found: 15 Credits');
   assert.equal(
     conquestOrders(at(-50, state({ finds: [lies] })), 'E')[3],
     'Each soldier lost costs that side 1 reinforcement.',

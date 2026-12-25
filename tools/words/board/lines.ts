@@ -21,7 +21,7 @@ const AREAS: readonly (readonly [string, RegExp])[] = [
   [DIALOGUE, /mission\/(dialogue|passageDialogue|rescueDialogue)\.ts$/],
   [
     'Galaxy map, briefings and missions',
-    /game\/(conquest|galaxy|frontWords|planetWords|briefing|transmatPads|companyCall)|page\/(briefing|menuOutcome)|warWords|operations\/(regions|provinces|sortiePlan|townPlan|conquestPlan)|scene\/(hold|sortie|conquest|way)Hud/,
+    /game\/(conquest|galaxy|frontWords|planetWords|brief|transmatPads|companyCall|departure|expedition)|page\/(briefing|menuOutcome)|warWords|operations\/(regions|provinces|sortiePlan|townPlan|conquestPlan)|scene\/(hold|sortie|conquest|way)Hud/,
   ],
   ['Sol Court voices', /courtResidents|crew\/marketStock|recruitIdentity|recruitRoster/],
   ['Practice and backup lines', /^crates\//],

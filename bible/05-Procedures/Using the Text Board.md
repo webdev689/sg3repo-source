@@ -21,7 +21,7 @@ The owner edits the words of the game on a private page on claude.ai, "Stargrim 
   pictures are not text.
 - **The mission's dialogue is in the order it plays**, moment by moment (`story.ts`), with what must be so for a
   player to hear a line. A test refuses a new line of the mission with no place there. The rest is in the code's order.
-  The galaxy map, the briefing, the three missions and their results have a section of their own.
+  The galaxy map, the planning, the pads, the three missions and their results have a section of their own.
 - **A line saves as it is typed**, with what it breaks of [[Plain Text]], [[Dialogue]] and [[Terms]], a value it loses
   and a time it will not fit. None of it stops a save. The same words in several places are one edit.
 - **A line the owner has opened counts as read**, and a filter shows only the rest, so a pass can stop and go on later.

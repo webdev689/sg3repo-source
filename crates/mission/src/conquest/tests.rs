@@ -19,7 +19,7 @@ const FIND: [f64; 2] = [6., 345.];
 pub(super) const LANE: [[f64; 2]; 4] = [[30., 250.], [150., 100.], [70., -100.], [-80., -70.]];
 
 /// Rolling ground 800 m across, with walls to fight from all over it and more at each post.
-pub(super) fn land(seed: u32) -> Land {
+pub(crate) fn land(seed: u32) -> Land {
     built(seed, &[])
 }
 
@@ -63,7 +63,7 @@ pub(super) fn built(seed: u32, more: &[Solid]) -> Land {
     Land::read(&bytes).expect("a ground")
 }
 
-pub(super) fn orders(seed: i32, level: i32, attacks: bool) -> Vec<u8> {
+pub(crate) fn orders(seed: i32, level: i32, attacks: bool) -> Vec<u8> {
     let mut out = Bytes::default();
     for value in [FORM, seed, 90, level, 1, 3, i32::from(attacks), 0] {
         out.whole(value);
@@ -92,7 +92,7 @@ pub(super) fn orders(seed: i32, level: i32, attacks: bool) -> Vec<u8> {
     out.0
 }
 
-pub(super) fn deployed(land: &mut Land, orders: &[u8]) -> Run {
+pub(crate) fn deployed(land: &mut Land, orders: &[u8]) -> Run {
     let mut file = Profile::new_file();
     file.alias = "Kestrel".into();
     file.starter = Some(Gun::Jovian);
