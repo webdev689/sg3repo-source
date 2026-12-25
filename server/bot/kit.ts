@@ -111,22 +111,38 @@ export interface InteractionReply {
 
 /**
  * Module settings read once and kept a while. The Gateway object keeps them until the panel saves; a Worker isolate
- * cannot hear the save, so it keeps them only briefly.
+ * cannot hear the save, so it keeps them only briefly. `snapshot` hands over the server's snapshot where the caller
+ * holds it, which saves its read: the caller then forgets the server when a channel or an emoji of it comes or goes,
+ * as settings are read without those it lacks.
  */
-export function createConfigCache(database: Db, now: () => number, keepMs: number) {
+export function createConfigCache(
+  database: Db,
+  now: () => number,
+  keepMs: number,
+  snapshot?: (guildId: string) => Promise<Snapshot | null>,
+) {
   const kept = new Map<string, { value: ReadSettings | null; at: number }>();
+  /** Raised as anything is forgotten: a read that began before may hold what was there before, so it is not kept. */
+  let forgets = 0;
   return {
     async get(guildId: string, moduleId: string): Promise<ReadSettings | null> {
       const key = `${guildId}:${moduleId}`;
       const hit = kept.get(key);
       if (hit && now() - hit.at < keepMs) return hit.value;
-      const value = await readConfig(database, guildId, moduleId);
+      const began = forgets;
+      const value = await readConfig(database, guildId, moduleId, await snapshot?.(guildId));
+      if (began !== forgets) return value;
       if (kept.size > 5_000) kept.clear();
       kept.set(key, { value, at: now() });
       return value;
     },
     forget(guildId: string, moduleId: string): void {
+      forgets++;
       kept.delete(`${guildId}:${moduleId}`);
+    },
+    forgetServer(guildId: string): void {
+      forgets++;
+      for (const key of kept.keys()) if (key.startsWith(`${guildId}:`)) kept.delete(key);
     },
   };
 }

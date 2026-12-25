@@ -4,6 +4,7 @@ import { GUILD, LOG_CHANNEL, MOD, TARGET, TEXT_CHANNEL, standGateway } from './b
 import {
   type BotContext,
   REPLY,
+  createConfigCache,
   deferred,
   durationWords,
   embed,
@@ -20,6 +21,7 @@ import { interactionFrom, standEngagement } from './modules/engagementForTests.t
 import { levelsModule } from './modules/levels.ts';
 import { suggestModule } from './modules/polls.ts';
 import { ticketsModule } from './modules/tickets.ts';
+import type { Db } from './store.ts';
 
 test('kit: durations as people type them, and as the bot says them', () => {
   assert.equal(parseDuration('90s'), 90);
@@ -83,6 +85,35 @@ test("kit: a deferred answer says so at once and draws its work through the inte
     edits.map((call) => (JSON.parse(call.body) as { content: string }).content),
     ['Done.', 'Something went wrong. Try again in a minute.'],
   );
+});
+
+test('kit: settings saved while the old ones are being read are read again, not kept over', async () => {
+  const { database } = await standGateway({ automod: { links: 'off' } });
+  let release: (() => void) | undefined;
+  let held = true;
+  const slow: Db = {
+    prepare(sql) {
+      const statement = database.prepare(sql);
+      if (!held || !sql.includes('FROM guild_config')) return statement;
+      const first = async <T>(): Promise<T | null> => {
+        const row = await bound.first<T>();
+        await new Promise<void>((resolve) => (release = resolve));
+        return row;
+      };
+      let bound = statement;
+      return { ...statement, bind: (...values) => ((bound = statement.bind(...values)), { ...bound, first }) };
+    },
+  };
+  const configs = createConfigCache(slow, () => 0, 60_000);
+  const linksIn = (read: Awaited<ReturnType<typeof configs.get>>) => read?.config.links;
+  const reading = configs.get(GUILD, 'automod');
+  while (!release) await new Promise((resolve) => setImmediate(resolve));
+  database.raw.prepare("UPDATE guild_config SET config = json_set(config, '$.links', 'delete')").run();
+  configs.forget(GUILD, 'automod');
+  held = false;
+  release();
+  assert.equal(linksIn(await reading), 'off');
+  assert.equal(linksIn(await configs.get(GUILD, 'automod')), 'delete');
 });
 
 test('the card colour is the edge of every card that has no colour of its own', async () => {

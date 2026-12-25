@@ -4,6 +4,7 @@ import {
   GUILD,
   LOG_CHANNEL,
   MOD_ROLE,
+  OWNER,
   TARGET,
   TEXT_CHANNEL,
   freshDatabase,
@@ -13,8 +14,10 @@ import {
 import { createCache } from './cache.ts';
 import { fakeSql } from './discordForTests.ts';
 import { createDispatcher } from './dispatch.ts';
+import { moduleOf } from './law/modules.ts';
+import { validate } from './law/settings.ts';
 import type { EventData, ServerModule } from './modules/module.ts';
-import type { Db } from './store.ts';
+import { type Db, writeConfig } from './store.ts';
 
 const author = { id: TARGET, username: 'user12' };
 const message = (id: string, content: string, extra: EventData = {}): EventData => ({
@@ -143,6 +146,57 @@ test('dispatch: a snapshot whose write fails is written by the next flush, and h
   await dispatcher.flush();
   assert.deepEqual(names(), ['Cove', 'Harbour']);
   assert.equal(lines.length, 3, 'each failed write is logged once');
+});
+
+test("dispatch: a module's settings are read against the snapshot in memory, and again once its channels move", async () => {
+  const database = freshDatabase();
+  let snapshotReads = 0;
+  let reads = 0;
+  const counting: Db = {
+    prepare(sql) {
+      if (sql.startsWith('SELECT')) reads++;
+      if (/SELECT .* FROM guild_snapshot/.test(sql)) snapshotReads++;
+      return database.prepare(sql);
+    },
+  };
+  const dispatcher = createDispatcher({ database: counting, now: Date.now });
+  const news = '900000000000000041';
+  const emoji = '900000000000000077';
+  const keep = async (moduleId: string, config: Record<string, unknown>) => {
+    const checked = validate(moduleOf(moduleId)?.schema ?? {}, config);
+    assert.ok(checked.ok);
+    const write = { guildId: GUILD, moduleId, config: checked.value, enabled: true, rev: 0, by: OWNER, nowS: 1 };
+    await writeConfig(database, write);
+  };
+  // saved with a channel and an emoji the Gateway has yet to hear of, as a layout being built saves them
+  await keep('logs', { messageChannel: news, voiceChannel: LOG_CHANNEL });
+  const buttons = [{ label: 'Play', emoji: `<:star:${emoji}>`, url: 'https://stargrim.com/' }];
+  await keep('welcome', { joinMessage: { content: 'Hi', embeds: [], buttons } });
+  await keep('automod', { links: 'delete' });
+  await keep('levels', {});
+  await dispatcher.dispatch('GUILD_CREATE', guildCreate());
+  const read = async (moduleId: string) => (await dispatcher.config(GUILD, moduleId))?.config ?? {};
+  for (const moduleId of ['logs', 'welcome', 'automod', 'levels']) await read(moduleId);
+  assert.equal(snapshotReads, 0);
+  assert.deepEqual([(await read('logs')).messageChannel, (await read('logs')).voiceChannel], ['', LOG_CHANNEL]);
+  const channel = { guild_id: GUILD, id: news, name: 'news', type: 0 };
+  await dispatcher.dispatch('CHANNEL_CREATE', channel);
+  assert.equal((await read('logs')).messageChannel, news, 'its channel heard of, the setting is whole');
+  const before = reads;
+  await dispatcher.dispatch('CHANNEL_UPDATE', { ...channel, name: 'news-12', position: 4 });
+  assert.equal((await read('logs')).messageChannel, news);
+  assert.equal(reads, before, 'a channel renamed or moved changes no setting, so none is read again');
+  await dispatcher.dispatch('CHANNEL_DELETE', channel);
+  assert.equal((await read('logs')).messageChannel, '');
+  await dispatcher.dispatch('GUILD_CREATE', guildCreate({ channels: [channel] }));
+  assert.equal((await read('logs')).messageChannel, news);
+  const shown = async () =>
+    ((await read('welcome')).joinMessage as { buttons: { emoji: string }[] }).buttons.map((button) => button.emoji);
+  assert.deepEqual(await shown(), ['']);
+  await dispatcher.dispatch('GUILD_EMOJIS_UPDATE', { guild_id: GUILD, emojis: [{ id: emoji, name: 'star' }] });
+  assert.deepEqual(await shown(), [`<:star:${emoji}>`]);
+  await dispatcher.dispatch('GUILD_UPDATE', { id: GUILD, name: 'Harbour', emojis: [] });
+  assert.deepEqual(await shown(), ['']);
 });
 
 test("dispatch: the server's own emoji come with GUILD_CREATE, follow its updates, and only usable ones are kept", async () => {
