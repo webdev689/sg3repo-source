@@ -7,5 +7,5 @@ export type Outcome = {
   /** One a room ran, whose next is chosen at the pads again. */
   readonly shared?: boolean;
   /** What it paid the player, where it was one that pays. */
-  readonly paid?: { readonly credits: number; readonly alloy: number; readonly shards: number };
+  readonly paid?: Readonly<Record<'credits' | 'alloy' | 'shards' | 'weapon', number>>;
 } & ({ readonly machine: number } | { readonly jobs: readonly [done: number, all: number] });
