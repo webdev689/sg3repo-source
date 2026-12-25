@@ -179,14 +179,14 @@ const openOutside = (url: string) => {
   void shell.openExternal(url).catch(() => undefined);
 };
 
-/** Answers `ask`, which the game's top page sent. */
-function answer(ask: DesktopAsk): void {
+/** Answers `ask`, which the game's top page sent, or as `proof` the launcher's. */
+function answer(ask: DesktopAsk, proof: boolean): void {
   switch (ask.ask) {
     case 'gpuAsked':
       watch.gpuAsked();
       return;
     case 'gpu':
-      void watch.report(ask.report).then(tell);
+      void watch.report(ask.report, proof).then(tell);
       return;
     case 'gpuLost':
       log(`graphics: WebGPU lost the device: ${ask.reason}`);
@@ -229,6 +229,8 @@ function openGame(): void {
   if (window && !window.isDestroyed()) return;
   const opened = openGameWindow(windowSetup(address));
   opened.webContents.on('did-finish-load', tell);
+  opened.webContents.on('did-navigate', watch.pageLeft);
+  opened.webContents.on('render-process-gone', watch.pageLeft);
   opened.once('ready-to-show', () => {
     launcherWindow?.close();
     launcherWindow = null;
@@ -248,8 +250,9 @@ else {
     event.returnValue = fromGame(event) ? info() : null;
   });
   ipcMain.on(CHANNELS.ask, (event, raw: unknown) => {
-    const ask = fromGame(event) || fromLauncher(event) ? askOf(raw) : null;
-    if (ask && (fromGame(event) || GRAPHICS_ASKS.has(ask.ask))) answer(ask);
+    const proof = fromLauncher(event);
+    const ask = proof || fromGame(event) ? askOf(raw) : null;
+    if (ask && (!proof || GRAPHICS_ASKS.has(ask.ask))) answer(ask, proof);
   });
   // A site asking for a certificate of the player's is given none, never the first the system holds.
   app.on('select-client-certificate', (event, _contents, _url, _list, choose) => {

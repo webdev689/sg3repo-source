@@ -1,8 +1,9 @@
 // The game's window: opened where it was left, kept there, whole-screen on F11 or Alt+Enter as a browser's is, and the
 // developer tools on F12 or Ctrl+Shift+I as in a browser, where a player hands over a report's lines. It loads the
-// game's address and, when that does not answer, asks to try again in a box the system draws, as the window has
-// nothing of its own to show. A page that stops is told and restarted at the player's word; one that stops answering
-// is offered a wait or a restart. The launcher's window opens the same way, at its own fixed size.
+// game's address and, when that does not answer or answers with an error, asks to try again in a box the system
+// draws, as the window has nothing of its own to show. A page that stops is told and restarted at the player's word;
+// one that stops answering is offered a wait or a restart. The launcher's window opens the same way, at its own fixed
+// size.
 import { BrowserWindow, type Input, dialog, screen } from 'electron';
 import path from 'node:path';
 import { ORIGIN_ARGUMENT } from './bridge.ts';
@@ -11,6 +12,7 @@ import {
   type Box,
   HANG_BOX,
   goneBox,
+  lostPage,
   restarts,
   restartsHung,
   stopCount,
@@ -125,7 +127,8 @@ function keepPlace(window: BrowserWindow, keep: (place: WindowPlace) => void): v
   });
 }
 
-/** The page's own life: a load that failed, a process that went, a page that stopped answering. */
+/** The page's own life: a load that failed or came back as an error, a process that went, a page that stopped
+ *  answering. */
 function watchPage(window: BrowserWindow, setup: GameWindowSetup): void {
   const contents = window.webContents;
   const stops = stopCount();
@@ -133,18 +136,27 @@ function watchPage(window: BrowserWindow, setup: GameWindowSetup): void {
   let restarting = false;
   /** The box over a page that stopped answering, closed when it answers again or its process goes. */
   let hang: AbortController | null = null;
-  contents.on('did-fail-load', (_event, code, description, address, mainFrame) => {
-    if (!mainFrame || code === ABORTED || asking) return;
+  /** Says in `box` that a page could not be shown, one box at a time; Try again loads `again`. */
+  const lost = (box: Box, again: string) => {
+    if (asking) return;
     asking = true;
     if (!window.isVisible()) window.show();
-    // The host that failed: the game's, or a sign-in's on its way.
-    const host = URL.parse(address)?.host ?? new URL(setup.address).host;
-    void boxOver(window, unreachableBox(host, description || `error ${code}`)).then((answer) => {
+    void boxOver(window, box).then((answer) => {
       asking = false;
       if (window.isDestroyed()) return;
-      if (triesAgain(answer)) void window.loadURL(address || setup.address).catch(() => undefined);
+      if (triesAgain(answer)) void window.loadURL(again).catch(() => undefined);
       else setup.quit();
     });
+  };
+  contents.on('did-fail-load', (_event, code, description, address, mainFrame) => {
+    if (!mainFrame || code === ABORTED) return;
+    // The host that failed: the game's, or a sign-in's on its way.
+    const host = URL.parse(address)?.host ?? new URL(setup.address).host;
+    lost(unreachableBox(host, description || `error ${code}`), address || setup.address);
+  });
+  contents.on('did-navigate', (_event, address, status) => {
+    const refused = lostPage(address, status, setup);
+    if (refused) lost(refused.box, refused.again);
   });
   contents.on('render-process-gone', (_event, details) => {
     hang?.abort();

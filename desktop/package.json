@@ -100,6 +100,7 @@
     "app-builder-lib": {
       "semver": "7.8.6"
     },
+    "minimatch@>=7": "11.0.13",
     "tar@<8": "^8.1.12"
   }
 }

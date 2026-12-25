@@ -1,5 +1,5 @@
 {
-  "revision": "2026-12-18.1",
+  "revision": "2026-12-18.2",
   "features": [
     {
       "id": "hollow",
@@ -134,7 +134,7 @@
         ],
         [
           "In the early build",
-          "You can play The Hollow Orbit from the first search to the return to Iron Vow. The Panthers fight at the relay, and you can walk Sol Court."
+          "You can play The Hollow Orbit from the first search to the return to Iron Vow. Then you pledge to a faction, recruit soldiers in Sol Court and fight in a war every player shares."
         ]
       ],
       "related": "site"

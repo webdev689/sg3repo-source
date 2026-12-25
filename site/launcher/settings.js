@@ -24,7 +24,6 @@ const launcherFields = [
 const controls = [
   ['Move / Sprint', 'WASD / Shift', 'Left stick / L3', 'Drag left / farther'],
   ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
-  ['Switch view', 'V', 'D-pad down', 'Camera'],
   ['Jump / Climb', 'Space', 'LB', 'Jump / Climb'],
   ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
   ['Boost pack', 'Space in air', 'LB in air', 'Boost in air'],
@@ -39,6 +38,8 @@ const controls = [
   ['Draw / Sheathe blade', 'Z', 'Hold B', 'Draw blade / Sheathe'],
   ['Reload', 'R', 'X', 'R'],
   ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
+  ['Repair Tool in hand / Put away', 'F', 'D-pad left', 'Utility'],
+  ['Repair a vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
   ['Pause / Resume', 'P / Esc', 'Start', 'II / Resume'],
 ];
 let draftGame,

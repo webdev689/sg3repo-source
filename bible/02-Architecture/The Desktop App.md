@@ -39,6 +39,9 @@ same build a browser plays, so it is never a version behind the rooms.
   sign-in with Discord alone goes and comes back in the window ([[Accounts]]). The
   preload puts the bridge, `stargrimDesktop`, on the game's own pages alone, and the shell hears asks only from the
   game's top page, checking each again; from the launcher's, only its proof of the graphics.
+- **A page it cannot show is said in a box**, with Try again or Quit, as the window has no reload of its own: the
+  game's address did not answer, or answered with an error. A Discord sign-in the accounts refuse is said the same way,
+  and its Try again goes back to the game.
 - **It chooses how to draw.** Each platform has its order of graphics APIs: Direct3D 12 then 11 on Windows, Metal on
   the Mac, Vulkan three ways on Linux. The game's thread tells the shell, through the page, that it is asking WebGPU,
   what it got and any device lost (`requestDevice`); the page's entry passes it on from the thread's start, while the
@@ -46,8 +49,9 @@ same build a browser plays, so it is never a version behind the rooms.
   failure is kept for that card, driver and Chromium, and the app starts again on the next way. Where a way may draw
   a blank window, the player is asked once the game has drawn whether they see it. The launcher, which draws nothing
   with WebGPU, is proved first: its preload asks WebGPU as the game does, releases the device and tells the shell, so
-  a way that cannot draw fails before Play. A device lost fails the launch within a minute of the last ask for one,
-  however long the launcher stood.
+  a way that cannot draw fails before Play. The game's own first answer is judged after it, and a page loaded again
+  later is not. A device lost fails the launch within a minute of the last ask for one, however long the launcher
+  stood.
 - **Settings has an App part** in the app alone: the graphics API to choose on Windows, what the game draws with, the
   version, and an update downloading, ready to install as the app closes, or to download by hand. A download counts up
   in its own line, and the rest stands, its focus and an open list kept; the keys' and the pad's Left and Right step

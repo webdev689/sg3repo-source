@@ -36,12 +36,20 @@ export function launcherPlace(game: GamePlace): GamePlace {
 /** The accounts' Worker by its name, as the deploy makes it: its owner's part of the address is in no file. */
 const ACCOUNTS = /^stargrim-accounts\.[a-z0-9-]+\.workers\.dev$/;
 
-/** Whether `address` is on a Discord sign-in's way: Discord's own site, or the accounts' door it comes back by. */
-function isSignIn(address: string): boolean {
+/** `address` where it is the web's own, https on its usual port. */
+const onTheWeb = (address: string): URL | null => {
   const url = parsed(address);
-  if (url?.protocol !== 'https:' || url.port !== '') return false;
-  return url.hostname === 'discord.com' || (ACCOUNTS.test(url.hostname) && url.pathname === '/v1/discord/callback');
+  return url?.protocol === 'https:' && url.port === '' ? url : null;
+};
+
+/** Whether `address` is the accounts' door a Discord sign-in comes back by. */
+export function isSignInReturn(address: string): boolean {
+  const url = onTheWeb(address);
+  return url !== null && ACCOUNTS.test(url.hostname) && url.pathname === '/v1/discord/callback';
 }
+
+/** Whether `address` is on a Discord sign-in's way: Discord's own site, or the door it comes back by. */
+const isSignIn = (address: string): boolean => onTheWeb(address)?.hostname === 'discord.com' || isSignInReturn(address);
 
 /** Whether a window of the app may go to `address` itself: the game's pages, the launcher's, and a sign-in's way. */
 export function staysInWindow(address: string, game: GamePlace): boolean {

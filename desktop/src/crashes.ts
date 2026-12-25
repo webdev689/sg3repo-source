@@ -2,6 +2,7 @@
 // does, and the line it keeps in `app.log`. A browser's tab says it crashed; a window that only stood black would say
 // less. A page that stops again and again in a short while says so, so a loop of crashes is told, not hidden behind
 // restarts. Each question's safe answer is its cancel, the one Escape and closing the box choose.
+import { isSignInReturn } from './fences.ts';
 
 /** A box the shell shows, as Electron's `dialog.showMessageBox` takes it. */
 export interface Box {
@@ -58,19 +59,43 @@ export const HANG_BOX: Box = {
 /** Whether an answer to `HANG_BOX` restarts the page. */
 export const restartsHung = (answer: number): boolean => answer === 1;
 
-/** The game's address did not answer: Try again, or Quit. */
-export function unreachableBox(host: string, why: string): Box {
-  return {
-    type: 'warning',
-    message: 'Stargrim cannot reach the game',
-    detail: `${host} did not answer (${why}). Check your connection, then try again.`,
-    buttons: ['Try again', 'Quit'],
-    defaultId: 0,
-    cancelId: 1,
-  };
-}
-/** Whether an answer to `unreachableBox` tries again. */
+/** A page that could not be shown: Try again, or Quit. */
+const lostBox = (message: string, detail: string): Box => ({
+  type: 'warning',
+  message,
+  detail,
+  buttons: ['Try again', 'Quit'],
+  defaultId: 0,
+  cancelId: 1,
+});
+/** Whether an answer to a page that could not be shown tries again. */
 export const triesAgain = (answer: number): boolean => answer === 0;
+
+const UNREACHED = 'Stargrim cannot reach the game';
+
+/** The game's address did not answer. */
+export const unreachableBox = (host: string, why: string): Box =>
+  lostBox(UNREACHED, `${host} did not answer (${why}). Check your connection, then try again.`);
+
+/** What to say of a page that came from `address` with the server's `status`, and where Try again goes; null where
+ *  the page is shown. An error status is a page like any other to the window, which has no reload of its own to leave
+ *  it by. A sign-in the accounts refused starts again from the game, as its address serves once. Discord's pages, and
+ *  a page no server answered (-1), speak for themselves. */
+export function lostPage(
+  address: string,
+  status: number,
+  game: { readonly address: string; readonly origin: string },
+): { readonly box: Box; readonly again: string } | null {
+  if (status < 400) return null;
+  if (isSignInReturn(address)) {
+    const detail = `It came back with an error (${status}). Choose Try again to open the game, then sign in again.`;
+    return { box: lostBox('Your Discord sign-in did not finish', detail), again: game.address };
+  }
+  const { origin, host } = new URL(address);
+  if (origin !== game.origin) return null;
+  const detail = `${host} answered with an error (${status}). Wait a little, then try again.`;
+  return { box: lostBox(UNREACHED, detail), again: address };
+}
 
 /** The stops of the last `LOOP_SPAN_MS`, counted as they come: `stop(now)` answers how many, this one with them. */
 export function stopCount(): { stop: (now: number) => number } {

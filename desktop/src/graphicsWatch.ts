@@ -1,7 +1,8 @@
 // The watch over one launch's graphics. The game says what adapter WebGPU gave it; a launch fails when it gave none,
 // gave one that draws on the CPU, drew with another API than the one launched, could not start its device, said
 // nothing within a minute of asking WebGPU for it, or lost the GPU (its process, or the device) within a minute of the
-// launch or of the last ask: the launcher asks as the app starts, the game only once Play is pressed.
+// launch or of the last ask. The launcher asks as the app starts, as a proof before Play, and the game once Play is
+// pressed: both answers are judged, and a page loaded again after the game's own is not.
 // A failure is kept by card, driver and Chromium, the player is told, and the app starts again on the next backend;
 // with none left it says what to do. A backend that may draw a blank window, which no check sees, has its player asked
 // once the game has drawn whether they see it, and the answer is kept for that card, driver and Chromium.
@@ -113,9 +114,12 @@ export interface WatchEffects {
 
 /** The watch's doors, which the shell's wiring calls as the launch goes. */
 export interface GraphicsWatch {
-  /** The game has asked WebGPU for its adapter: the minute it has to say what it got starts, once. */
+  /** A page has asked WebGPU for its adapter: the minute it has to say what it got starts. */
   readonly gpuAsked: () => void;
-  readonly report: (report: GpuReport) => Promise<void>;
+  /** What WebGPU gave, by the game's word, or as `proof` by the launcher's, which the game's own still follows. */
+  readonly report: (report: GpuReport, proof?: boolean) => Promise<void>;
+  /** The page that asked has gone, with any answer it had to give: it is waited for no more. */
+  readonly pageLeft: () => void;
   /** The game has drawn: the player may now be asked whether they see it. */
   readonly drawn: () => Promise<void>;
   /** The GPU went from under the game (its process ended, or WebGPU lost the device), `reason` saying how: early in
@@ -133,6 +137,8 @@ export function watchGraphics(launch: Launch, desk: Desk, chromium: string, effe
   const kept = launch.backend !== 'swiftshader' && !launch.named;
   let failing = false;
   let heard: GpuReport | null = null;
+  /** Whether the game itself has said what it got. */
+  let settled = false;
   let stopClock: (() => void) | null = null;
   let asking: AbortController | null = null;
   /** Whether the player has been asked this launch: a page loaded again (a restart, a sign-in's return) is not asked
@@ -187,13 +193,17 @@ export function watchGraphics(launch: Launch, desk: Desk, chromium: string, effe
   return {
     gpuAsked() {
       askedAt = effects.now();
-      if (stopClock || heard || failing) return;
-      stopClock = effects.later(() => {
-        if (!heard) void fail(`the game said nothing of its graphics within ${REPORT_WITHIN_MS / 1000} s`);
-      }, REPORT_WITHIN_MS);
+      if (settled || failing) return;
+      stopClock?.();
+      stopClock = effects.later(
+        () => void fail(`the game said nothing of its graphics within ${REPORT_WITHIN_MS / 1000} s`),
+        REPORT_WITHIN_MS,
+      );
     },
-    async report(report) {
-      if (heard || failing) return;
+    pageLeft: () => stopClock?.(),
+    async report(report, proof = false) {
+      if (settled || failing) return;
+      settled = !proof;
       heard = report;
       stopClock?.();
       const why = failureIn(report, launch.backend, desk);

@@ -8,6 +8,7 @@ import {
   goneLine,
   logLine,
   logWith,
+  lostPage,
   restarts,
   restartsHung,
   stopCount,
@@ -19,6 +20,31 @@ test("each question's safe answer is the one Escape and closing the box choose",
   assert.equal(restarts(goneBox('crashed', 1).cancelId), false);
   assert.equal(restartsHung(HANG_BOX.cancelId), false);
   assert.equal(triesAgain(unreachableBox('stargrim.com', 'ERR_INTERNET_DISCONNECTED').cancelId), false);
+});
+
+test("an error the game's server answers is said, and tried again at the same address", () => {
+  const live = { address: 'https://stargrim.com/play/', origin: 'https://stargrim.com' };
+  for (const status of [200, 304, -1]) assert.equal(lostPage('https://stargrim.com/play/', status, live), null);
+  for (const status of [404, 503]) {
+    const refused = lostPage('https://stargrim.com/launcher/', status, live);
+    assert.equal(refused?.again, 'https://stargrim.com/launcher/');
+    assert.equal(refused?.box.message, 'Stargrim cannot reach the game');
+    assert.match(refused?.box.detail ?? '', new RegExp(`^stargrim\\.com answered with an error \\(${status}\\)\\.`));
+    assert.equal(triesAgain(refused?.box.cancelId ?? 0), false);
+  }
+});
+
+test("a Discord sign-in the accounts refuse goes back to the game, and Discord's own pages speak for themselves", () => {
+  const live = { address: 'https://stargrim.com/play/', origin: 'https://stargrim.com' };
+  const back = 'https://stargrim-accounts.someone.workers.dev/v1/discord/callback?code=spent&state=old';
+  for (const status of [400, 500]) {
+    const refused = lostPage(back, status, live);
+    assert.equal(refused?.again, live.address);
+    assert.match(refused?.box.message ?? '', /sign-in/);
+  }
+  assert.equal(lostPage(back, 200, live), null);
+  for (const status of [200, 404, 503])
+    assert.equal(lostPage('https://discord.com/oauth2/authorize', status, live), null);
 });
 
 test('Enter restarts a stopped game, and waits on one that stopped answering', () => {

@@ -69,6 +69,46 @@ test('the part a range asks for is sent, and the whole file where none is asked'
   assert.equal(await whole.text(), '0123456789');
 });
 
+test("a part that runs to the file's end passes the file's own chunks on, cutting only the one it starts in", async () => {
+  const size = 9;
+  const chunks: Uint8Array[] = [0, 3, 6].map((first) => Uint8Array.from([first, first + 1, first + 2]));
+  const film: Assets = {
+    fetch: () => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const chunk of chunks) controller.enqueue(chunk);
+          controller.close();
+        },
+      });
+      return Promise.resolve(new Response(body, { headers: { etag: '"e3"' } }));
+    },
+  };
+  for (const [range, first] of [
+    ['bytes=0-', 0],
+    ['bytes=2-', 2],
+    ['bytes=3-', 3],
+    ['bytes=-4', 5],
+    ['bytes=8-', 8],
+  ] as const) {
+    const part = await answer(ask({ range }, 'GET', '/film/chunks.mp4'), film);
+    assert.equal(part.headers.get('content-range'), `bytes ${first}-${size - 1}/${size}`);
+    assert.equal(part.headers.get('content-length'), String(size - first));
+    const sent: Uint8Array[] = [];
+    for await (const chunk of part.body ?? []) sent.push(chunk as Uint8Array);
+    assert.deepEqual(
+      sent.flatMap((chunk) => [...chunk]),
+      Array.from({ length: size - first }, (_unused, index) => first + index),
+      range,
+    );
+    const whole = chunks.filter((chunk) => (chunk[0] ?? 0) >= first);
+    assert.deepEqual(
+      sent.slice(sent.length - whole.length).map((chunk) => whole.indexOf(chunk)),
+      whole.map((_unused, index) => index),
+      `${range} passes each whole chunk on as it came`,
+    );
+  }
+});
+
 test('a range past the end is refused, and a changed file or a HEAD is sent whole', async () => {
   const outside = await answer(ask({ range: 'bytes=10-' }), assets);
   assert.equal(outside.status, 416);
@@ -94,4 +134,19 @@ test('an isolate counts a file once; then the part streams, and the file is not 
   assert.equal(await (await answer(asked(), film)).text(), '23');
   assert.equal(read.asked, 3, 'asked for once, its length known');
   assert.ok(read.bytes < BYTES.length, `read ${read.bytes} of ${BYTES.length} bytes`);
+});
+
+test("a file the site lacks is not kept as missing, whatever its folder's rule says", async () => {
+  const kept = { 'cache-control': 'public, max-age=86400' };
+  const site: Assets = {
+    fetch: (request) => {
+      const held = new URL(request.url).pathname === '/art/orbit.png';
+      return Promise.resolve(new Response(held ? BYTES : null, { status: held ? 200 : 404, headers: kept }));
+    },
+  };
+  const missing = await answer(ask({}, 'GET', '/art/new.webp'), site);
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('cache-control'), null);
+  const held = await answer(ask({}, 'GET', '/art/orbit.png'), site);
+  assert.equal(held.headers.get('cache-control'), 'public, max-age=86400');
 });
