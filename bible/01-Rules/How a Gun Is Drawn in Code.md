@@ -52,6 +52,13 @@ drawing. Where the gun points is in [[Weapon Perspective]].
     the maker's trim stay. A design is laid on the gun's surface, so it lies in the same perspective, and one that
     moves does so there. A sight with glass keeps its own finish under them all
     ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]).
+12. **A part at the gun's side lies flush along the edge it is clamped to.** Its long lines then run beside the gun's
+    own to the crosshair. Hung far out it stands askew, though its perspective is right; raised, it floats. The laser
+    is the measure: flat on the handguard's left side, below the rail, on brackets that reach over the shoulder to it.
+    The owner, of one set higher: "Its not attached correctly on the left side. Sits too high".
+13. **A laser's beam is short.** "Have it follow the weapon perspective with a short layer effect that tapers off". It
+    leaves the lens on the gun's own lines, narrows and fades, and is gone before it is three quarters of the way to the
+    crosshair. It goes wherever the gun goes, and takes no colour from the room's light.
 
 ## The kit
 
@@ -79,6 +86,21 @@ is made of nothing but its folder, and proves it.
 3. **What is seen falls on what is heard:** the magazine comes free, goes home and is slapped on the game's own sounds.
 4. **Every picture runs off the screen's edge.** Neither the gun nor the arm is ever seen cut off.
 5. **The sights go up and come down at once,** with no picture between and no easing of the zoom.
+
+## How it fires
+
+What a shot leaves is drawn a picture at a time, from how long ago each shot was, and never from a sheet
+([[A Coded Gun's Fire Is Drawn With It]]).
+
+1. **Fire, sparks, smoke and brass stand in the gun's own space** and are seen by its camera. Fire leaves the way the
+   barrel's holes point, and a case shrinks and turns as it flies.
+2. **It is one picture, laid behind the gun,** which covers its own fire ([[Weapon Perspective]]).
+3. **Fire burns out in steps:** a white heart and long tongues, the tongues torn off the muzzle, a darker second ball,
+   then sparks that fall and cool. Its colours are eight flat steps from white to dark red, with no fade and no outline.
+4. **Smoke is lumps lit from the upper left.** It comes out fast, slows, rises and breaks into holes.
+5. **Nothing of a shot lies on the crosshair.** Aimed through glass, the fire comes up from under the glass's lower
+   edge, and no tongue runs up the reticle. Brass shows past the sight, never through its glass.
+6. **A new gun gives two things:** where its port is, and how far each barrel reaches.
 
 ## The light on it
 
@@ -121,5 +143,5 @@ on trial has its source beside its private page.
 
 Links: [[Every Weapon Is Seen From One Permanent View]],
 [[Guns Drawn in Code Follow the Locked Guidelines]], [[A Gun Takes Its Parts in Slots]],
-[[How Dorset's Guns Are Shaded]], [[Weapon Perspective]],
+[[How Dorset's Guns Are Shaded]], [[Weapon Perspective]], [[A Coded Gun's Fire Is Drawn With It]],
 [[One Kit Makes Every Gun Drawn in Code]], [[How the World Is Drawn]]
