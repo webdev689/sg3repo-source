@@ -127,8 +127,6 @@ export interface MissionFile {
   readonly wardrobe?: Readonly<Record<'headset' | 'outfit', number>>;
   /** The title the commander chose, by its number (`commanderCareer.ts`): absent for none. */
   readonly title?: number;
-  /** The last missions flown (`shared/crew/sortie.ts`), which the crew alone reads: absent before the first. */
-  readonly sorties?: readonly unknown[];
 }
 
 /** Something the run said, in the order logic.js calls its hooks: a sound (no voice plays nothing), a scene, a save

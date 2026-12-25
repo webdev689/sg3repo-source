@@ -18,6 +18,17 @@ export interface Muster {
   readonly squad: readonly string[];
 }
 
+/** Those of a crew named by `ids`, in that order, who can go, each with the gun they carry: the first, whom the player
+ *  goes down as, with the sight on the commander's `own` where it is the same gun. */
+export function going({ crew }: Muster, ids: readonly (string | null)[], own?: ArmoryChoice) {
+  return ids.flatMap((id, pad) => {
+    const { person, gun, unfit } = crew.find((one) => one.person.id === id) ?? {};
+    if (!person || !gun || unfit) return [];
+    const same = !pad && own?.foundry === gun.foundry && own.variant === gun.variant;
+    return [{ person, gun: same ? { ...gun, sight: own.sight } : gun }];
+  });
+}
+
 /** The perks a gun's level has woken. */
 function perksOf(gun: Roster['guns'][number]) {
   const woken = gunRecord(gun)?.perks.filter(({ active }) => active) ?? [];

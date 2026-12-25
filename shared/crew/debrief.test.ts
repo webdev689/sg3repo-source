@@ -2,14 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commandRecord } from './commandRecord.ts';
 import { crewOf, minute, now, sent, sortie } from './crewForTests.ts';
-import { crewOwner } from './crewOwner.ts';
 import { REPORTS_MOST } from './debrief.ts';
 import { gearDesk } from './gearDesk.ts';
 import { marketKey } from './market.ts';
 import { marketDesk } from './marketDesk.ts';
 import { type Checkup, diagnose } from './medical.ts';
 import type { Applicant } from './recruitRoster.ts';
-import { type Sent, SORTIES_MOST } from './sortie.ts';
+import { type Sent, sortieOf } from './sortie.ts';
 import { starfarerRecord } from './starfarer.ts';
 
 /** A mission's name for which `person`, back as `how` says, is found to be `outcome`. */
@@ -208,16 +207,13 @@ test('the crew’s file stays small however long it serves, and its totals keep 
   const record = commandRecord(crew(), 'Mariner')!;
   assert.deepEqual([record.missions, record.wins, record.kills], [120, 120, 480]);
   assert.equal(crew().reports.length, REPORTS_MOST);
-  assert.ok(SORTIES_MOST < REPORTS_MOST);
   assert.ok(sizes.at(-1)! < sizes[59]! * 1.05, `${sizes[59]} characters, then ${sizes.at(-1)}`);
   assert.ok(sizes.at(-1)! < 80_000);
 });
 
-test('what a file says of its missions is read whole or not at all', () => {
+test('what is said of a mission is read whole or not at all', () => {
   const good = sortie('m1', [sent({ id: 's1-1', call: 'Vale', name: 'Ivo Moss' }, { rescued: ['s1-1', 's8-8'] })]);
-  const file = (sorties: unknown[]) =>
-    crewOwner({ alias: 'Mariner', pledge: 'Jovian', sorties: JSON.parse(JSON.stringify(sorties)) as unknown[] })!;
-  assert.deepEqual(file([good]).sorties![0]!.team[0]!.rescued, [], 'no one rescues themselves, or who was not there');
+  assert.deepEqual(sortieOf(good)!.team[0]!.rescued, [], 'no one rescues themselves, or who was not there');
   const [who] = good.team;
   for (const bad of [
     null,
@@ -229,5 +225,5 @@ test('what a file says of its missions is read whole or not at all', () => {
     { ...good, team: [{ ...who, maxHp: 0 }] },
     { ...good, team: [{ ...who, status: 'gone' }] },
   ])
-    assert.equal(file([bad]).sorties, undefined);
+    assert.equal(sortieOf(bad), null);
 });

@@ -8,7 +8,17 @@ import { companyCue, matesPanel, sharedFoot, spotsOf } from './briefingCompany.t
 import { goersOf, kept, padsOf, planPanel, put, squadPanel, squadWords, within } from './briefingSquad.ts';
 
 const menu: BriefingMenu = {
-  ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, frags: 2, patches: 3, steady: false, touch: false },
+  ...{
+    world: 'Kestrel',
+    site: 'High Kite',
+    kind: 'open',
+    level: 1,
+    frags: 2,
+    patches: 3,
+    support: ['Gatling', 'Railcannon'],
+    steady: false,
+    touch: false,
+  },
   ...{ commander: 'Mariner', localCrew: true, shared: false },
   soldier: { name: 'Bram <Li>', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
@@ -145,7 +155,7 @@ test('the pads say who the Company waits for, and count down only once the room 
   };
   const foot = (more: Partial<BriefCompany> | null, step = 1) =>
     sharedFoot(more && { ...base, ...more }, step, true, { squad: [true, '4 soldiers go down.'], fixed: false });
-  assert.deepEqual(foot(null), { act: 'Ready up', said: 'Joining your Company.', can: false });
+  assert.deepEqual(foot(null), { act: 'Ready up', said: 'Reaching the transmat.', can: false });
   assert.deepEqual(foot({}), { act: 'Ready up', said: '4 soldiers go down.', can: true });
   assert.equal(foot({}, 0).said, 'Kestrel chooses the mission.');
   assert.equal(foot({ you: 0 }, 0).said, 'Pick a point on the map to land there.');
@@ -172,4 +182,9 @@ test('the pads say who the Company waits for, and count down only once the room 
   const set = { ...base, mates: [{ ...mates[0]!, ready: true }, ...mates.slice(1)] };
   assert.deepEqual([companyCue(base, set), companyCue(set, set)], ['menu.move', undefined]);
   assert.deepEqual([companyCue(set, { ...set, count: 3 }), companyCue(base, base)], ['menu.open', undefined]);
+});
+
+test('the support listed is what the player brings', () => {
+  const shown = squadPanel(menu, undefined, padsOf(crewOf([])), { ready: false });
+  assert.match(shown, /<ul><li>Gatling<\/li><li>Railcannon<\/li><\/ul>/);
 });

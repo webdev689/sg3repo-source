@@ -11,6 +11,7 @@ import { factionGlyph } from './starfarerArt.ts';
 const crew: CommandRecord = {
   faction: 'Jovian',
   credits: 967,
+  shards: 0,
   active: 2,
   berths: 8,
   reports: [],

@@ -1,13 +1,16 @@
 import { isPlace, makeGround } from '#ground';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { crewOf, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
 import { CompanyPage } from '../../shared/rooms/companyForTests.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
-import { type Flight, type MakeGround, type Say, type Soldier, markOf, padsOf } from '../../shared/rooms/rally.ts';
+import { type Flight, type MakeGround, type Say, markOf, padsOf } from '../../shared/rooms/rally.ts';
 import { PLACEHOLDER_AWAY_MS } from '../../shared/rooms/roomHost.ts';
 import { ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
 import { openMissionDoor } from './mission.ts';
+import type { Paid } from './missionPay.ts';
+import type { Arrived } from './missionWords.ts';
 
 const HOLD: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, drop: null };
 const made = new Map<string, ReturnType<MakeGround>>();
@@ -18,25 +21,37 @@ const ground: MakeGround = (planned) => {
   return made.get(key)!;
 };
 
-const soldier = (name: string, change: Partial<Soldier> = {}): Soldier => ({
-  ...{ name, call: 'Lark', faction: 'Jovian', seed: 7, points: 3 },
-  ...{ gun: { foundry: 'Jovian', variant: 2, sight: 0 }, field: null },
-  ...change,
-});
 const FILES = {
   ada: { version: 3, alias: 'Harrow', save: 'pad', starter: 'Jovian', pledge: 'Jovian', planet: 'Raum', tags: 6 },
   ben: { version: 3, alias: 'Quill', save: 'pad', starter: 'Dorset' },
   odd: { alias: 'x', starter: 'Jovian', pledge: 5, armory: 'none', haul: [], look: 7, intro: 'no' },
 };
 
-/** The pads of a Company Ada leads, under the rooms' own host. */
-function pads() {
+/** The pads of a Company Ada leads, under the rooms' own host, or of Ada alone: a mission comes out as `over` says once
+ *  that is set. */
+function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof crewOf>>> = {}, files: object = {}) {
   const saves = new SavesForTests();
-  for (const [account, file] of Object.entries(FILES)) saves.files.set(account, JSON.stringify(file));
+  /** The accounts have every crew as it is now. */
+  const kept = () => {
+    for (const [account, file] of Object.entries({ ...FILES, ...files })) {
+      const [crew = null] = crews[account as keyof typeof FILES]?.kept.values() ?? [];
+      saves.files.set(account, JSON.stringify({ slot: 0, file: JSON.stringify(file), crew } satisfies Arrived));
+    }
+  };
+  kept();
   let day = 20_000;
+  const over: { how: boolean | null } = { how: null };
+  const paid: (Paid & { readonly account: string })[] = [];
+  const accounts = { down: false };
   const door = openMissionDoor({
-    open: openCompanyDoor.bind(null, ROOM_WASM),
-    ...{ ground, isPlace, leader: () => 'ada', today: () => day, seed: () => 4242 },
+    open: (...made) => {
+      const real = openCompanyDoor(ROOM_WASM, ...made);
+      return real && { ...real, ended: () => over.how };
+    },
+    ...{ ground, isPlace, leader: () => 'ada', today: () => day, seed: () => 4242, now: () => now },
+    pay: ({ account }, owed) => Promise.resolve(paid.push({ account, ...owed }) > 0),
+    load: (whose) => (accounts.down ? Promise.reject(new Error('no answer')) : saves.load(whose)),
+    after: (millis, fire) => clock.after(millis, fire),
   });
   const signIn = (account: string) => Promise.resolve({ account, name: account, slot: 0 });
   const { host, clock, restarts } = hosted(signIn, door, saves);
@@ -48,7 +63,8 @@ function pads() {
       await settled();
       clock.advance(STEP_MS);
     }
-    page.says({ squad: [soldier(`${name}'s own`)], ...change });
+    // Nothing a page says of its soldier is heeded where the accounts keep no crew: it is the file's own.
+    page.says({ squad: ['s1-1'], ...change });
     return page;
   };
   let ticks = 0;
@@ -64,7 +80,7 @@ function pads() {
     page.leaves();
     pages.splice(pages.indexOf(page), 1);
   };
-  return { arrives, pass, gone, restarts, tomorrow: () => (day += 1) };
+  return { arrives, pass, gone, restarts, over, paid, kept, accounts, door, tomorrow: () => (day += 1) };
 }
 
 /** Two of a Company on a mission together, both on its ground. */
@@ -131,20 +147,26 @@ test('they go down three seconds after everyone is ready, and one who thinks aga
   assert.deepEqual(ben.rally!.start!.names, ['Harrow', 'Quill']);
 });
 
-test('a mission takes the soldiers on each commander’s pads, and tells of a file only what it is made from', async () => {
-  const { arrives, pass } = pads();
-  const crew = [soldier('Ada'), soldier('Wren', { call: 'fuck you' }), soldier('One too many')];
-  const ada = await arrives('ada', { flight: HOLD, ready: true, squad: crew });
-  await arrives('ben', { ready: true, squad: [soldier('Ben', { gun: null }), soldier('Moss')] });
+/** The ids of a crew, in the order they came aboard. */
+const idsOf = ({ crew }: ReturnType<typeof crewOf>) => crew().soldiers.map(({ id }) => id);
+
+test('a mission takes those of each crew their commander put on the pads, and tells of a file only what it is made from', async () => {
+  const [hers, theirs] = [crewOf(3, 'Harrow'), crewOf(2, 'Quill')];
+  hers.have((crew) => void (crew.soldiers[1]!.call = 'fuck you'));
+  const { arrives, pass } = pads({ ada: hers, ben: theirs });
+  const ada = await arrives('ada', { flight: HOLD, ready: true, squad: idsOf(hers) });
+  await arrives('ben', { ready: true, squad: idsOf(theirs).reverse() });
   pass(3.2);
   const { soldiers, manifest } = ada.rally!.start!;
+  const [one, two] = hers.crew().soldiers,
+    [first, second] = theirs.crew().soldiers;
   assert.deepEqual(
     soldiers.map(({ name, call, seat }) => [name, call, seat]),
     [
-      ['Ada', 'Lark', 0],
-      ['Ben', 'Lark', 1],
-      ['Wren', 'Trooper', 0],
-      ['Moss', 'Lark', 1],
+      [one!.name, one!.call, 0],
+      [second!.name, second!.call, 1],
+      [two!.name, 'Trooper', 0],
+      [first!.name, first!.call, 1],
     ],
   );
   const { commanders, mates } = JSON.parse(manifest) as { commanders: { saved: object }[]; mates: object[] };
@@ -152,33 +174,72 @@ test('a mission takes the soldiers on each commander’s pads, and tells of a fi
   assert.deepEqual(commanders[0]!.saved, {
     ...{ version, alias, save: 'orbit', cleared: true, starter, pledge },
     armory: { foundry: starter, variant: 0, sight: 0 },
-    intro: { seed: 0, vessel: 'Iron Vow', livery: 0, commander: true, rack: 0, ordnance: {}, brought: [] },
+    intro: { seed: 0, vessel: 'Iron Vow', livery: 0, commander: true, rack: 0 },
   });
   assert.equal(mates.length, 2);
 });
 
-test('each soldier of a shared mission is who their commander said, with their own health and gun', async () => {
-  const { arrives, pass } = pads();
-  const field = { handling: '', skill: '', habit: '', conditioning: 'C1', drills: [], bionics: [], effects: [] };
-  const gun = { foundry: 'Jovian', variant: 2, sight: 0, perks: ['Momentum'] } as const;
-  const ada = await arrives('ada', { flight: HOLD, ready: true });
-  await arrives('ben', { ready: true, squad: [soldier('Ben', { field, gun }), soldier('Moss', { field })] });
+test('a commander with a crew goes down with it alone: nobody recovering, unarmed or not theirs, and never empty', async () => {
+  const hers = crewOf(3, 'Harrow');
+  const [one, two, three] = idsOf(hers) as [string, string, string];
+  hers.have((crew) => {
+    crew.soldiers[1]!.recoveryUntil = now + 60_000;
+    crew.soldiers[2]!.weapon = '';
+  });
+  const { arrives, pass } = pads({ ada: hers });
+  const ada = await arrives('ada', { flight: HOLD, ready: true, squad: [two, three, 's9-9'] });
+  pass(4);
+  assert.deepEqual([ada.rally!.start, ada.rally!.commanders[0]!.squad], [null, []]);
+  ada.says({ squad: [two, one] });
   pass(3.2);
-  ada.lands();
-  pass(0.5);
-  const { p, soldier: own, squad } = ada.state();
-  assert.deepEqual([p.hp, own.maxHp], [100, 100]);
   assert.deepEqual(
-    squad.mates.map((mate) => mate.p.most),
-    [110, 110],
+    ada.rally!.start!.soldiers.map(({ name }) => name),
+    [hers.crew().soldiers[0]!.name],
   );
 });
 
-test('each commander goes down with the four pieces they brought, and a vessel’s own where they name others', async () => {
-  const { arrives, pass } = pads();
-  const named = (...ids: string[]) => ids.map((id) => ({ id, rank: 1 }));
-  const ada = await arrives('ada', { flight: HOLD, ready: true, brought: named('beam', 'supply', 'barrage', 'boost') });
-  const ben = await arrives('ben', { ready: true, brought: named('beam', 'beam', 'nuke', 'boost') });
+test('each soldier of a shared mission is as their crew has them, with their own health and gun', async () => {
+  const theirs = crewOf(2, 'Quill');
+  theirs.have((crew) => {
+    for (const person of crew.soldiers) {
+      person['traits'] = [person.handling, person.skill, person.habit, 'C2'].filter(Boolean);
+      person.conditioning = 'C2';
+    }
+  });
+  const { arrives, pass } = pads({ ben: theirs });
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  await arrives('ben', { ready: true, squad: idsOf(theirs) });
+  pass(3.2);
+  const { soldiers } = ada.rally!.start!;
+  assert.deepEqual(
+    soldiers.map(({ gun }) => gun?.foundry ?? null),
+    [null, 'Jovian', 'Jovian'],
+    'a file without a crew or a gun of its own goes with the foundry’s first',
+  );
+  ada.lands();
+  pass(0.5);
+  const { p, soldier: own, squad } = ada.state();
+  assert.deepEqual([p.hp, own.maxHp], [110, 110], 'an opening’s survivor is Sturdy');
+  assert.deepEqual(
+    squad.mates.map((mate) => mate.p.most),
+    [95, 95],
+  );
+});
+
+/** A commander's file whose vessel brings these. */
+const bringing = (file: object, ...brought: string[]) => ({
+  ...file,
+  intro: { ordnance: Object.fromEntries(brought.map((id) => [id, 1])), brought },
+});
+
+test('each commander goes down with the four pieces their file brings, and a vessel’s own where it names others', async () => {
+  const files = {
+    ada: bringing(FILES.ada, 'beam', 'supply', 'barrage', 'boost'),
+    ben: bringing(FILES.ben, 'beam', 'beam', 'nuke', 'boost'),
+  };
+  const { arrives, pass } = pads({}, files);
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  const ben = await arrives('ben', { ready: true });
   pass(3.2);
   for (const page of [ada, ben]) page.lands();
   pass(0.5);
@@ -188,9 +249,8 @@ test('each commander goes down with the four pieces they brought, and a vessel�
 });
 
 test('a strike one commander calls is seen at work by the others, as another’s', async () => {
-  const { arrives, pass } = pads();
-  const brought = ['beam', 'supply', 'strike', 'boost'].map((id) => ({ id, rank: 1 }));
-  const ada = await arrives('ada', { flight: HOLD, ready: true, brought });
+  const { arrives, pass } = pads({}, { ada: bringing(FILES.ada, 'beam', 'supply', 'strike', 'boost') });
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
   const ben = await arrives('ben', { ready: true });
   pass(3.2);
   for (const page of [ada, ben]) page.lands();
@@ -204,7 +264,7 @@ test('a strike one commander calls is seen at work by the others, as another’s
 test('a mission is made from whatever is in a commander’s file', async () => {
   const { arrives, pass } = pads();
   const ada = await arrives('ada', { flight: HOLD, ready: true });
-  await arrives('odd', { ready: true, squad: [soldier('Odd', { gun: null })] });
+  await arrives('odd', { ready: true });
   pass(3.2);
   ada.lands();
   assert.equal(ada.state().squad.mates.length, 1);
@@ -288,7 +348,7 @@ test('a mission goes on for whoever drops out of it and comes back, though nobod
   pass(1);
   assert.equal(started(back), 1, 'and the last one there');
   back.says({ down: null });
-  pass(0.1);
+  pass(1);
   assert.equal(started(back), null);
 });
 
@@ -298,7 +358,9 @@ test('those who are ready wait for one who is slow to come back, and not for goo
   // Ben's page still shows how a mission that is over ended.
   ben.says({ down: { mission: 0, ground: '', from: 0 } });
   ada.says({ down: null, ready: true });
-  pass(20);
+  pass(1);
+  await settled();
+  pass(19);
   assert.deepEqual([ada.rally!.start, ada.rally!.count], [null, null]);
   pass(14);
   assert.deepEqual(ada.rally!.start!.names, ['Harrow']);
@@ -314,12 +376,13 @@ test('a mission ends once they have all come back to the pads, and not for one w
   assert.equal(started(ada), 1, 'the one who is gone may come back to it');
   pass(31);
   assert.equal(started(ada), null);
+  await settled();
   pass(3.2);
   assert.equal(started(ada), 2, 'and those at the pads may go down again');
   ada.says({ down: { mission: 2, ground: '', from: 0 } });
   pass(11);
   ada.says({ down: null, ready: false });
-  pass(0.1);
+  pass(1);
   assert.equal(ada.rally!.start, null);
 });
 
@@ -341,6 +404,126 @@ test('what is no word of a page’s is no message, and a mission that cannot be 
   ada.says({ flight: HOLD });
   pass(3.2);
   assert.ok(ada.rally!.start);
-  ada.says({ squad: [soldier('A'.repeat(200))] });
+  ada.says({ squad: ['A'.repeat(600)] });
   assert.notEqual(ada.closed, null);
+});
+
+test('a mission that is over pays everyone who went, once, and tells each when it is kept', async () => {
+  const { ada, ben, pass, over, paid } = await together();
+  pass(1);
+  assert.deepEqual([paid.length, ada.rally!.paid], [0, 0]);
+  over.how = true;
+  pass(1);
+  assert.deepEqual(
+    paid.map(({ account, credits, sortie }) => [account, credits, sortie.team.map(({ id }) => id.startsWith('other'))]),
+    [
+      ['ada', 0, [false, true]],
+      ['ben', 0, [true, false]],
+    ],
+    'its work was not done, and nobody is paid for that',
+  );
+  const [hers, theirs] = paid;
+  assert.deepEqual([hers!.sortie.id === theirs!.sortie.id, hers!.sortie.at], [true, now]);
+  await settled();
+  pass(6);
+  assert.deepEqual([paid.length, ada.rally!.paid, ben.rally!.paid], [2, 1, 1]);
+  assert.equal(ada.rally!.start, null);
+});
+
+test('whoever was on a mission goes on the next as it left them, and not before that is known', async () => {
+  const hers = crewOf(2, 'Harrow');
+  const { arrives, pass, over, kept, accounts } = pads({ ada: hers });
+  const [lead, other] = hers.crew().soldiers;
+  const ready = { down: null, flight: HOLD, ready: true, squad: idsOf(hers) };
+  const ada = await arrives('ada', ready);
+  pass(3.2);
+  ada.lands();
+  pass(1);
+  hers.fly([sortie('m1', [sent(other!)])]);
+  hers.have((crew) => void (crew.soldiers.find(({ id }) => id === lead!.id)!.recoveryUntil = now + 60_000));
+  kept();
+  over.how = true;
+  pass(1);
+  over.how = null;
+  ada.says(ready);
+  pass(9);
+  assert.deepEqual([ada.rally!.start, ada.rally!.count], [null, null], 'the accounts have yet to answer');
+  await settled();
+  pass(3.2);
+  const { number, soldiers, planned } = ada.rally!.start!;
+  assert.deepEqual([number, soldiers.map(({ name }) => name), planned.won], [2, [other!.name], 1]);
+  ada.lands();
+  pass(1);
+  accounts.down = true;
+  ada.says(ready);
+  pass(1);
+  await settled();
+  pass(9);
+  assert.deepEqual([ada.rally!.start, ada.rally!.count], [null, null], 'nor where they do not');
+});
+
+test('a mission everyone was lost from waits a minute for one of them, and settles then', async () => {
+  const { ada, ben, pass, gone, arrives, paid, door } = await together();
+  pass(1);
+  assert.deepEqual(['ada', 'ben', 'odd'].map(door.flying), [true, true, false]);
+  for (const page of [ada, ben]) gone(page);
+  pass(50);
+  const back = await arrives('ada', bound(1));
+  pass(50);
+  assert.deepEqual([paid.length, started(back)], [0, 1]);
+  gone(back);
+  pass(55);
+  assert.equal(paid.length, 0);
+  pass(6);
+  assert.deepEqual(
+    paid.map(({ account, credits }) => [account, credits]),
+    [
+      ['ada', 0],
+      ['ben', 0],
+    ],
+  );
+  assert.equal(door.flying('ada'), false);
+});
+
+test('one who left a mission is still told what became of their soldier, though it pays nobody once all have left', async () => {
+  const { ada, ben, pass, gone, paid } = await together();
+  pass(1);
+  gone(ben);
+  ada.says({ down: null });
+  pass(61);
+  assert.deepEqual(
+    paid.map(({ account, credits, sortie }) => [
+      account,
+      credits,
+      sortie.primary,
+      sortie.team.map(({ status }) => status),
+    ]),
+    [
+      ['ada', 0, false, ['standing', 'standing']],
+      ['ben', 0, false, ['standing', 'standing']],
+    ],
+  );
+});
+
+test('a commander alone has all four pads, and may stop their mission for as long as they like', async () => {
+  const hers = crewOf(4, 'Harrow');
+  const { arrives, pass, paid } = pads({ ada: hers });
+  const ada = await arrives('ada', { flight: HOLD, ready: true, squad: idsOf(hers) });
+  pass(3.2);
+  assert.deepEqual(
+    ada.rally!.start!.soldiers.map(({ seat }) => seat),
+    [0, 0, 0, 0],
+  );
+  ada.lands();
+  pass(2);
+  const stands = ada.state().t;
+  // Its menu is open: it takes no tick, and says only that it is there.
+  const { flown } = ada;
+  ada.flown = undefined;
+  pass(30);
+  ada.flown = flown;
+  pass(0.5);
+  const since = ada.state().t - stands;
+  assert.ok(since > 0.3 && since < 1, `${since} seconds on`);
+  assert.equal(paid.length, 0);
 });

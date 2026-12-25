@@ -115,17 +115,15 @@ test('a co-op report preserves a team win and rescues across commander boundarie
 
 test('Commander uses the secured bank and keeps weapon salvage out of all currency balances', () => {
   const linked = commandRecord(crew, 'Mercer');
-  const bank = { credits: 125, alloy: 24, shards: 71 };
-  assert.deepEqual(commandFunds(null, bank), bank);
-  assert.deepEqual(commandFunds(linked, bank), { credits: 1000, alloy: 24, shards: 71 });
-  assert.deepEqual(commandFunds(linked), { credits: 1000, alloy: null, shards: null });
-  assert.deepEqual(commandFunds(null, { credits: 0, alloy: 1 }), { credits: 0, alloy: 1, shards: 0 });
-  assert.deepEqual(commandFunds(null, { credits: -5, alloy: 0.5, shards: 2 ** 32 }), {
-    credits: null,
-    alloy: null,
-    shards: null,
+  const bank = { credits: 125, alloy: 24 };
+  assert.deepEqual(commandFunds(null, bank), { ...bank, shards: 0 });
+  assert.deepEqual(commandFunds(linked, bank), { credits: 1000, alloy: 24, shards: 0 });
+  assert.deepEqual(commandFunds(commandRecord({ ...crew, shards: 71 }, 'Mercer')), {
+    ...{ credits: 1000, alloy: null, shards: 71 },
   });
-  assert.deepEqual(commandFunds(null, { ...bank, shards: 0 }), { ...bank, shards: 0 });
+  assert.equal(commandRecord({ ...crew, shards: -1 }, 'Mercer'), null);
+  assert.deepEqual(commandFunds(null), { credits: null, alloy: null, shards: null });
+  assert.deepEqual(commandFunds(null, { credits: -5, alloy: 0.5 }), { credits: null, alloy: null, shards: 0 });
 });
 
 test('a crew may have no weapon salvage or zero closed operations', () => {
@@ -155,6 +153,7 @@ test('a crew may have no weapon salvage or zero closed operations', () => {
   assert.deepEqual(commandRecord(empty, 'Mercer'), {
     faction: null,
     credits: 400,
+    shards: 0,
     active: 0,
     berths: 8,
     reports: [],

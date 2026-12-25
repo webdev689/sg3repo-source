@@ -21,16 +21,6 @@ export interface Landing {
   shape: Shape;
 }
 
-/** The map's place `at` by its names, which it is made of. */
-export function siteAt(at: string) {
-  const [world = '', site = ''] = at
-    .split('/')
-    .map((name) =>
-      name.replace(/(^|-)([a-z])/g, (_all, gap: string, first: string) => (gap && ' ') + first.toUpperCase()),
-    );
-  return { at, world, site };
-}
-
 /** The land of the map's place `at`, where the map has it and its planet has ground. */
 export function landing(at: string): Landing | undefined {
   const province = isPlace(at) && provinces.find(({ id }) => at.startsWith(`${id}/`));

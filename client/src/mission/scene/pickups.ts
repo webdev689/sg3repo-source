@@ -34,7 +34,8 @@ export function notices(receipts: readonly Receipt[], now: number, touch: boolea
   }
   // Bottom to top. Preserve gear order and group materials above it.
   if (credits && rows.length === limit) rows.pop();
-  rows.sort((a, b) => Number(a.kind === 'alloy') - Number(b.kind === 'alloy'));
+  const stock = ({ kind }: Receipt) => Number(kind === 'alloy' || kind === 'shards');
+  rows.sort((a, b) => stock(a) - stock(b));
   if (credits) rows.push(credits);
   return rows;
 }

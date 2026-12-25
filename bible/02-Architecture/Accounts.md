@@ -8,6 +8,7 @@ code:
   - server/accounts/saves.ts
   - server/accounts/commanders.ts
   - server/accounts/crews.ts
+  - server/accounts/earnings.ts
   - server/accounts/api.ts#handle
   - server/accounts/routes.ts#ROUTES
   - server/accounts/signIn.ts
@@ -127,6 +128,9 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   a page that plays alone do it, at the accounts' clock and prices. Recruiting and buying are done only while a copy of
   [[The Shared City]] says the player is in it; equipping and training are done from the vessel. Of two orders at once
   one is done, and the other is refused as the board changed. A crew is at most 256 KB, and goes with its commander.
+- **Earnings.** All that missions ever paid each commander, and the last three missions, are a row of their own
+  (`earnings.ts`, `earnings`), which only the room that ran the mission adds to (`ForRooms.pay`), once for each. The
+  save and the crew take what they have yet to have as they are read ([[The Economy]]).
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
   account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.
   Sign-in and a new guest, and every route that reads a session token, are counted first by address by one of
