@@ -4,6 +4,7 @@ import { FALL, PASS, cased } from './clock.ts';
 import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
 import type { StrikeLayer } from '../render/strikeLayer.ts';
 import type { Field } from '../scene/frame.ts';
+import { BURST, drawBurst } from './burst.ts';
 import { Debris, type Floor } from './debris.ts';
 import { Flames } from './flames.ts';
 import { breechAt, strafer } from './jet.ts';
@@ -29,6 +30,7 @@ import {
   type V,
 } from './kit.ts';
 import { CLODS, drawLanding, LANDING, type Landing } from './landing.ts';
+import type { Lamp } from './lamps.ts';
 import { Marks } from './marks.ts';
 import { type Round, spout, type Struck } from './rounds.ts';
 import { Scars } from './scars.ts';
@@ -85,6 +87,8 @@ export class Moments {
   /** The light one round makes as it lands. */
   private spark: [number, number, number, number] = [0, -99, 0, 0];
   private landings: Landing[] = [];
+  /** Where grenades went off. */
+  private bursts: { at: V; born: number; seed: number }[] = [];
   private rounds: Round[] = [];
   private kicks: Kick[] = [];
   /** Where each beam last melted the ground, and when, by its strike. */
@@ -113,6 +117,7 @@ export class Moments {
     this.scorch = [];
     this.blasts = [];
     this.landings = [];
+    this.bursts = [];
     this.rounds = [];
     this.kicks = [];
     this.shock = null;
@@ -178,6 +183,14 @@ export class Moments {
         this.flames.splash(at, way, small ? mul(UP, -1) : norm(sub(at, this.layer.view.eye)), size, born, small);
         return this.burnt(at, way, born);
       }
+      case 'lob':
+        return this.lob(event, at, born);
+      case 'lobBounce':
+        for (let i = 0; i < min(4, size * 0.6); i++) {
+          const aside: V = [(chance() - 0.5) * 0.3, 0, (chance() - 0.5) * 0.3];
+          this.debris.wisp(add(along(at, way, 0.05), aside), born, 0.07, true);
+        }
+        return;
       case 'thud':
         if (size > 4) this.debris.soil(add(at, [0, 0.05, 0]), born);
     }
@@ -188,6 +201,25 @@ export class Moments {
     if (face[1] > 0.4 && at[1] < this.floor(at[0], at[2]) + 0.15)
       this.scars.char(at[0], at[2], 0.5, 0.5, 0.2, born, seed);
     else this.marks.add({ at, face, size: 0.3, born, seed, style: STYLE.soot }, this.field);
+  }
+
+  private lob({ on }: OrdnanceEvent, at: V, born: number): void {
+    const seed = this.debris.next() * 1713 + Math.round(at[0] * 81 + at[2] * 201);
+    this.bursts.push({ at, born, seed });
+    this.debris.shatter(at, on === 'metal' || on === 'stone' ? on : 'soil', born, seed);
+    this.kick(at, 1.35, born);
+    if (at[1] - this.floor(at[0], at[2]) < 1.4)
+      this.scars.char(at[0], at[2], 1.55, 0.72, this.comfort.steady ? 0.08 : 0.2, born, chance() * 9);
+  }
+  /** The light each grenade makes as it goes off. */
+  glints(time: number): Lamp[] {
+    const most = this.comfort.steady ? 1.55 : 3.1;
+    return this.bursts
+      .filter(({ born }) => time - born < 0.7 && time >= born)
+      .map(({ at, born }) => {
+        const t = time - born;
+        return [at[0], at[1] + 0.5, at[2], most * exp(-t * 5.5) * (t < 0.05 ? 0.6 + 8 * t : 1)];
+      });
   }
 
   private bomb(at: V, born: number): void {
@@ -213,7 +245,7 @@ export class Moments {
     const out = add(mul(nose, 11 + 6 * chance()), mul(right, side * (1.5 + 2 * chance())));
     const fall: V = [out[0], -1 - 2 * chance(), out[2]];
     this.debris.brass(add(breechAt(craft, side), [0, -0.3, 0]), fall, born, (lands) => {
-      if (cased.length < 40) cased.push([...lands]);
+      if (cased.length < 40) cased.push({ at: lands, whole: false });
     });
   }
 
@@ -301,6 +333,7 @@ export class Moments {
     this.spark[3] = max(0, this.spark[3] - dt * 14);
     this.kicks = this.kicks.filter(({ born, slow }) => time - born < (slow ? 1.9 : 0.64));
     this.landings = this.landings.filter(({ born }) => time - born < LANDING);
+    this.bursts = this.bursts.filter(({ born }) => time - born < BURST);
     this.rounds = this.rounds.filter(({ born }) => time - born < 6.5);
     this.wakes.splice(0, this.wakes.length, ...this.wakes.filter(({ landed }) => time - landed < WAKE));
     this.falling.splice(0, this.falling.length, ...this.falling.filter(({ born }) => time - born < FALL + 0.4));
@@ -329,6 +362,7 @@ export class Moments {
     this.marks.draw(brush, this.field, time);
     this.debris.draw(time);
     for (const e of this.landings) if (time >= e.born) drawLanding(brush, this.floor, e, time - e.born);
+    for (const { at, born, seed } of this.bursts) if (time >= born) drawBurst(brush, this.floor, at, seed, time - born);
     for (const e of this.rounds) {
       const t = time - e.born;
       if (t < 0) continue;

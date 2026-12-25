@@ -1,6 +1,15 @@
 // What the rules write of the ordnance a commander calls: the four pieces brought, the strikes at work, what burns,
 // what a body went through, and each thing that happened, in the order it did.
 
+/** The guns a commander calls down, carried beside the primary until the next one is taken. */
+const heavyGuns = ['Gatling', 'Flamethrower', 'Lobber'] as const;
+export type HeavyGun = (typeof heavyGuns)[number];
+/** Whether `gun` came down from orbit: it goes in the second slot, and no crate has rounds for it. */
+export const isHeavy = (gun: unknown): gun is HeavyGun => heavyGuns.includes(gun as HeavyGun);
+/** The one of them a commander carries, by the guns they have rounds for. */
+export const carriedHeavy = (ammo: Readonly<Partial<Record<string, number | null>>>): HeavyGun | undefined =>
+  heavyGuns.find((gun) => (ammo[gun] ?? null) !== null);
+
 /** Three numbers of the world: metres, or a direction. */
 export type Triple = readonly [number, number, number];
 
@@ -66,6 +75,8 @@ export interface StrikeWork {
 /** Burning fuel: in the air `[x, y, z, vx, vy, vz, born, seed, size, push, loose]`, and where it lies
  *  `[x, y, z, nx, ny, nz, fuel, heat, born, seed]`. */
 export interface FireState {
+  /** The seconds the player still burns. */
+  readonly alight?: number;
   readonly globs: readonly (readonly number[])[];
   readonly patches: readonly (readonly number[])[];
 }
@@ -108,9 +119,43 @@ export interface Crater {
   readonly tz?: number;
 }
 
+/** What a link brought and nobody has taken yet: when the link opened, and whether the player can take it. */
+export interface LandedPiece {
+  readonly slot: number;
+  readonly x: number;
+  readonly z: number;
+  readonly born: number;
+  readonly near: boolean;
+}
+
+/** What the player has for the ordnance weapon carried: the refills in the pack on their back, the full magazines
+ *  beside the one in it, the pressure behind a flamethrower's trigger, and whether a grenade bounces before it goes
+ *  off. */
+export interface HeavyState {
+  readonly pack?: number;
+  readonly spares?: number;
+  readonly press?: number;
+  readonly bounce?: boolean;
+}
+
+/** Where a grenade fired now would first touch something, how far it would fly, and whether it would have armed. */
+export interface AheadState {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly far: number;
+  readonly armed: boolean;
+}
+
 /** What a run writes of ordnance, in the missions a commander brings it to. */
 export interface OrdnanceState {
   readonly brought?: readonly BroughtPiece[];
   readonly works?: readonly StrikeWork[];
   readonly fire?: FireState;
+  readonly landed?: readonly LandedPiece[];
+  readonly heavy?: HeavyState;
+  /** The Lobber's grenades in the air: `[id, x, y, z, vx, vy, vz, born, turn, fuse]`, the fuse below zero until it has
+   *  struck something. */
+  readonly lobs?: readonly (readonly number[])[];
+  readonly ahead?: AheadState;
 }

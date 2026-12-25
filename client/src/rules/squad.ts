@@ -4,6 +4,7 @@ import type { ArmoryChoice, ArmoryState } from '../../../shared/armory.ts';
 import type { FieldRecord } from '../../../shared/crew/fieldSources.ts';
 import type { Well } from './enemies.ts';
 import type { Gun, MissionState } from './mission.ts';
+import type { HeavyState } from './ordnance.ts';
 
 /** What a squad goes down with: the guns, the player's own soldier's, unless it is the one in their file, and the
  *  squadmates' by pad; and who each of them is, the player first. */
@@ -42,6 +43,7 @@ export interface Squadmate {
     readonly most: number;
   };
   readonly fall: Fall | null;
+  /** What is in their hands: a commander's may be an ordnance weapon. */
   readonly gun: Gun;
   readonly armory: Pick<ArmoryState, 'foundry' | 'variant' | 'sight' | 'weapon' | 'mag' | 'rounds'> &
     Pick<ArmoryState, 'interval' | 'reload' | 'shot'>;
@@ -70,6 +72,8 @@ export interface Squadmate {
   readonly well?: Well;
   readonly patch?: number | null;
   readonly blade?: MissionState['blade'];
+  /** The Ordnance Pack on their back, and the pressure behind a Flamethrower's trigger. */
+  readonly heavy?: Pick<HeavyState, 'pack' | 'press'>;
   /** Seconds before a commander other than the one whose they are may go on as them in Last Stand. */
   readonly held?: number;
 }

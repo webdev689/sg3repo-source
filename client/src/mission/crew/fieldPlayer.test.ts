@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { guns } from '../arms/guns.ts';
+import { isOwn } from '../arms/ordnanceArt.ts';
 import type { Gun } from '../run.ts';
 import { combatPose, frameAt, sightSample } from './combat.ts';
 import { fieldAtlas } from './fieldAtlas.ts';
@@ -16,6 +17,8 @@ import type { Ramp } from './look.ts';
 import { character } from './uniform.ts';
 
 type State = Parameters<typeof fieldFrame>[0];
+/** The guns this bake holds: an ordnance weapon's soldier has its own (`heavySoldier.test.ts`). */
+const baked = (Object.keys(guns) as Gun[]).filter((gun) => !isOwn(gun));
 const p = { x: -1.4, z: 431.2, vx: 0, vz: 0, yaw: 0, pitch: 0, bob: 0 };
 const rest: State = { p, gun: 'Crimson', aim: 0, action: 'idle', act: 0, t: 0, sprint: false, step: 'search' };
 const sample = (changes: Partial<State>, steady = false) => fieldFrame({ ...rest, ...changes }, 0, steady);
@@ -111,7 +114,7 @@ if (stage) {
   const kit = wardrobe(style(defaults));
   const heads = Array.from({ length: 8 }, (_, i) => nativeHead(rig, kit, i));
   test('only hip shots dwell and play HipLower on its own clock, without pulling ADS back to the belt', () => {
-    for (const gun of Object.keys(guns) as Gun[]) {
+    for (const gun of baked) {
       const stats = guns[gun]!;
       const down = gun === 'Gatling' ? 320 : 200;
       const trace = { kind: gun, x: 1, y: 1, z: 1, born: 3, beam: false, impact: false, organic: false };
@@ -148,7 +151,7 @@ if (stage) {
     }
   });
   test('each armory clip has the original contact, timing, gait and selected head', () => {
-    for (const gun of Object.keys(guns) as Gun[]) {
+    for (const gun of baked) {
       const stats = guns[gun]!;
       const take = (change: Partial<State>, steady = false, round = 0) => {
         const state = { ...rest, gun, ...change, ammo: { [gun]: stats.mag - 1 - round } };

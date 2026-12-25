@@ -4,6 +4,8 @@ import { type Alight, patch } from './flames.ts';
 import { exp, floor, hypot, min, mix, sin, type V } from './kit.ts';
 
 export type Lamp = readonly [number, number, number, number];
+/** What burnt or went off near the player as of the last frame drawn, for the hands to be lit by. */
+export const aglow: { near: readonly Lamp[] } = { near: [] };
 interface Held {
   at: V;
   now: number;

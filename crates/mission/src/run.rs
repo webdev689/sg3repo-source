@@ -69,6 +69,8 @@ pub struct Run {
     pub action: Action,
     /// Rounds in each gun held, in the order they were first held.
     pub ammo: Vec<(Gun, u32)>,
+    /// What the player has for the ordnance weapon they carry.
+    pub(crate) heavy: crate::ordnance::heavy::Heavy,
     pub gun: Option<Gun>,
     pub(crate) firearm: crate::armory::Firearm,
     pub(crate) blade: crate::blade::Blade,
@@ -191,6 +193,7 @@ impl Run {
             act: 0.0,
             action: Action::Idle,
             ammo: Vec::new(),
+            heavy: crate::ordnance::heavy::Heavy::default(),
             gun: None,
             firearm: crate::armory::Firearm::default(),
             blade: crate::blade::Blade::default(),

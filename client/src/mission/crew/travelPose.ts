@@ -9,7 +9,7 @@ import { clamp } from '../scene/shared.ts';
 import { scale, type FieldFrame } from './fieldPose.ts';
 import type { TravelAction, TravelAtlas } from './travelAtlas.ts';
 
-type State = Pick<Run, 'aim' | 'action' | 'act' | 'ammo'> & { p: Pick<Run['p'], 'bob' | 'motion'> };
+type State = Pick<Run, 'aim' | 'action' | 'act' | 'ammo' | 't'> & { p: Pick<Run['p'], 'bob' | 'motion'> };
 
 export function travelPose(
   atlas: Pick<TravelAtlas, 'frames'>,
@@ -68,6 +68,9 @@ export function travelPose(
     if (action === 'reload') return pose('reload', act * 20);
     if (action === 'fire' && act < guns[gun]!.interval) {
       if (steady) return moving ? pose('aimWalk', step, look) : pose('ads', 0, look);
+      // A jet of fuel has no shots to time: its fire goes round for as long as it burns.
+      if (gun === 'Flamethrower')
+        return moving ? pose('aimWalkFire', step, look) : pose('fire', Math.floor(state.t * 20) % 8, look);
       const elapsed = cycle({ gun, ammo: state.ammo[gun] ?? guns[gun]!.mag - 1 }, act);
       return moving ? pose('aimWalkFire', 3 + elapsed * 20, look) : pose('fire', elapsed * 20, look);
     }

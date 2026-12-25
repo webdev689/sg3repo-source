@@ -41,6 +41,7 @@ import {
   tags,
   warnVolley,
 } from './effects.ts';
+import { drawLanded } from './landed.ts';
 import { fieldDrop, gatlingDrop } from './support.ts';
 import { stations } from './stations.ts';
 import { drawFieldLoot } from './worldLoot.ts';
@@ -164,6 +165,7 @@ export function paintWorld(c: Camera) {
       drawHold();
       drawSortie();
       fieldDrop();
+      if (run.brought) drawLanded();
       drawSquad();
       presence(eye, true);
       drawStrikes();

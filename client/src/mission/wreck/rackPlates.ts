@@ -8,12 +8,11 @@ import { tiles } from './skins.ts';
 
 type Paint = OffscreenCanvasRenderingContext2D;
 export type Bay = RackState['slots'][number];
-const trim: Record<Bay['foundry'], string> = {
+const trim: Partial<Record<Bay['foundry'], string>> = {
   Crimson: '#f77769',
   Jovian: '#7ad2ff',
   Saturnian: '#92edc8',
   Dorset: '#d8aeff',
-  Gatling: warm,
 };
 
 function enamel(key: string, w: number, h: number, draw: (b: Paint) => void) {
@@ -48,7 +47,7 @@ export function inventory(bay: Bay, index: number, issued: boolean) {
   const { foundry, weapon, variant } = bay;
   const type = weaponClass(variant);
   return enamel([index, weapon, type, issued].join('-'), 256, 64, (b) => {
-    const color = issued ? edge : trim[foundry];
+    const color = issued ? edge : (trim[foundry] ?? warm);
     b.fillStyle = color;
     b.fillRect(0, 0, 48, 64);
     b.fillRect(54, 55, 196, 2);

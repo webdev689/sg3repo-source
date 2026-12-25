@@ -1,0 +1,167 @@
+// The Lobber as one solid, the bore on the axis, held square to the view: every long edge runs to the crosshair.
+// A short fat barrel over a drum of six. The drum's back faces the eye, so what is left can be counted on it.
+const FRAME = [0.0105, -0.03, 0.0105, 0.0215, 0.0185, 0.031, 0.034, 0.031, 0.043, 0.022, 0.043, -0.05, 0.036, -0.06,
+  0.018, -0.05];
+const STRAP = [-0.0165, 0.0225, -0.0165, 0.0275, -0.0095, 0.0345, 0.024, 0.0345, 0.034, 0.0265, 0.034, 0.0225, 0.02,
+  0.0222, 0, 0.0222];
+const NOSE = [-0.0375, -0.055, -0.0375, 0.012, -0.0165, 0.0345, 0.024, 0.0345, 0.0395, 0.018, 0.0395, -0.055, 0.02,
+  -0.075, -0.02, -0.075];
+const STEP = 1.0472;
+// The drum, its axis at the origin, its back at z = 0 and its nose toward +z, turned on by `at` of its six chambers.
+function grenadeDrum(px, py, z, at) {
+  const ca = cos(at * STEP), sa = sin(at * STEP), x = ca * px + sa * py, y = ca * py - sa * px;
+  const l = len2(x, y), a = atan2(x, y), f = a - floor(a / STEP + 0.5) * STEP, g = a - (floor(a / STEP) + 0.5) * STEP;
+  const mx = l * sin(f), my = l * cos(f), flute = len2(l * sin(g), l * cos(g) - 0.0735);
+  // Deep flutes between the rounds, as on any revolver, stopping short of its back.
+  const groove = flute - 0.0165 + (z < 0.034 ? (0.034 - z) * 1.2 : 0);
+  put(max(rodz(x, y, z, 0.066, 0.004, 0.13) - 0.0015, -groove) * 0.9, STEEL);
+  // The ratchet round its back edge: twelve teeth, one bright for each round.
+  const tooth = (fract(a * 12 / 6.2832 + 0.5) - 0.5) * l * 0.5236;
+  put(max(ringz(x, y, z, 0.0625, 0.0052, -0.004, 0.008), 0.0042 - abs(abs(tooth) - 0.0165)), PLATE);
+  // An amber band near the nose with its hazard marks.
+  const mark = fract(a * 18 / 6.2832 + z * 16) < 0.4 ? DARK : 0;
+  if (l > 0.055) put(max(ringz(x, y, z, 0.0655, 0.0035, 0.094, 0.113), 0.0178 - flute), AMBER + mark);
+  // The rounds' heads: a brass rim, a groove inside it and the primer in the middle.
+  const v = my - 0.0455, r = len2(mx, v);
+  cut(rodz(mx, v, z, 0.0186, -0.02, 0.0045));
+  const head = max(rodz(mx, v, z, 0.0172, -0.0022, 0.02) - 0.001, -ringz(mx, v, z, 0.0108, 0.0011, -0.02, -0.0018));
+  put(head, GLASS + ((r > 0.0092 && r < 0.0124) || r < 0.0046 ? DARK : r < 0.0062 ? LIGHT : 0));
+  // The hub: a brass collar round the count of what is left.
+  put(ringz(x, y, z, 0.0208, 0.0022, -0.012, 0.006) - 0.0008, BRASS);
+  put(rodz(x, y, z, 0.0196, -0.009, 0.004), DIAL);
+  // Noses of the rounds, seen from the side and in the hand.
+  put(len3(mx, v, max(abs(z - 0.12) - 0.008, 0)) - 0.0165, COPPER);
+}
+function lobber(x, y, z) {
+  const a = atan2(y, x), l = len2(x, y);
+  // Barrel: a fat tube, bored right through, with a ribbed grip sleeve behind and steel bands round it.
+  const bore = rodz(x, y, z, 0.0205, 0.33, 1.2);
+  put(max(rodz(x, y, z, 0.0275, 0.33, 0.8), -bore), STEEL);
+  if (z > 0.37 && z < 0.53) {
+    const rib = abs(fract(z / 0.0205) - 0.5), s = clamp((rib - 0.12) / 0.18, 0, 1), swell = s * s * (3 - 2 * s);
+    put(ringz(x, y, z, 0.0305, 0.0035 + 0.0016 * swell, 0.385, 0.515), RUBBER + (rib < 0.13 ? DARK : 0));
+  }
+  put(ringz(x, y, z, 0.0312, 0.0052, 0.366, 0.384), PLATE);
+  put(ringz(x, y, z, 0.0312, 0.0052, 0.516, 0.534), PLATE);
+  // Long flutes along the bright part, which run to the crosshair.
+  if (z > 0.54 && z < 0.735) cut(len2((fract(a * 10 / 6.2832 + 0.25) - 0.5) * l * 0.62832, l - 0.0295) - 0.0042);
+  // The muzzle: a thick collar with three rows of ports, an amber ring behind it and a scorched lip.
+  let collar = max(ringz(x, y, z, 0.0295, 0.0075, 0.752, 0.838), -bore);
+  if (z > 0.766 && z < 0.83) {
+    const port = (floor((z - 0.768) / 0.021) + 0.5) * 0.021 + 0.768;
+    collar = max(collar, 0.0052 - len2((fract(a * 8 / 6.2832) - 0.5) * l * 0.7854, z - port));
+  }
+  put(collar * 0.9, PLATE);
+  put(max(ringz(x, y, z, 0.0305, 0.0085, 0.834, 0.852), -bore), HOT);
+  const ring = fract(a * 14 / 6.2832 + z * 20) < 0.4 ? DARK : 0;
+  put(ringz(x, y, z, 0.0312, 0.0045, 0.735, 0.752), AMBER + ring);
+  // The rail along its top, notched, and the bead at the far end.
+  const notch = abs(fract(z / 0.03) - 0.5) < 0.1 ? DARK : 0;
+  put(box(x, y - 0.0335, z - 0.56, 0.0058, 0.0052, 0.19, 0.001), PLATE + notch);
+  put(box(x, y - 0.042, z - 0.79, 0.0024, 0.008, 0.004, 0.001), PLATE);
+  put(len3(x, y - 0.0525, z - 0.79) - 0.0055, CYAN);
+  // The frame in front of the drum, which the barrel screws into, with its bolts.
+  put(max(prism(x, y, z, NOSE, 0.336, 0.366), -bore), STEEL);
+  for (let i = 0; i < 2; i++) put(len3(x + 0.0385, y + 0.002 + i * 0.036, z - 0.351) - 0.0042, BRASS);
+  // The strap over the drum, and behind it the receiver, all to the right of the bore, so the drum's back is open.
+  put(prism(x, y, z, STRAP, 0.12, 0.352), PLATE);
+  const seam = min(abs(z - 0.128), abs(z - 0.02)) < 0.0016;
+  // Two long grooves and a lit edge down its shoulder, which run to the crosshair.
+  const sh = (x - 0.0105) / 0.0085;
+  const groove = y > 0.0212 && (abs(sh - 0.3) < 0.075 || abs(sh - 0.72) < 0.075 || abs(x - 0.0265) < 0.0009);
+  put(prism(x, y, z, FRAME, -0.16, 0.186), STEEL + (seam || (groove && z < 0.176) ? DARK : 0));
+  // Its left side: a sunk panel with the hazard marks, vents behind it, a raised rib that runs the length, and bolts.
+  cut(box(x - 0.0105, y + 0.004, z - 0.128, 0.0032, 0.0115, 0.034, 0.001));
+  const hazard = fract((z + y * 1.2) * 36) < 0.42 ? DARK : 0;
+  put(box(x - 0.0146, y + 0.004, z - 0.128, 0.0014, 0.0098, 0.032, 0.0005), AMBER + hazard);
+  if (z > -0.03 && z < 0.085)
+    cut(box(x - 0.0105, y + 0.005, z - (floor(z / 0.017) + 0.5) * 0.017, 0.006, 0.0115, 0.0046, 0.001));
+  put(box(x - 0.0112, y - 0.0165, z - 0.03, 0.0022, 0.0026, 0.15, 0.001), PLATE);
+  put(box(x - 0.0112, y + 0.0255, z - 0.03, 0.0022, 0.0022, 0.15, 0.001), PLATE);
+  for (let i = 0; i < 3; i++) put(len3(x - 0.0112, y + 0.004, z - 0.176 + i * 0.0905) - 0.0036, BRASS);
+  // Fins along the top of the strap, and a toothed rail along the receiver behind them.
+  if (z > 0.13 && z < 0.335) {
+    const fin = box(x - 0.0085, y - 0.036, z - (floor(z / 0.024) + 0.5) * 0.024, 0.0135, 0.0046, 0.0078, 0.0012);
+    put(max(fin, 0.0016 - abs(x - 0.0085)), STEEL);
+  }
+  if (z < 0.125) put(box(x - 0.026, y - 0.033, z, 0.0052, 0.0045, 0.115, 0.001), STEEL);
+  if (abs(z) < 0.11 && abs(fract(z / 0.022) - 0.5) < 0.16) cut(box(x - 0.026, y - 0.0375, z, 0.02, 0.0032, 0.115, 0));
+  put(box(x - 0.026, y - 0.0315, z, 0.0068, 0.0018, 0.12, 0.0005), RUBBER);
+  // The ladder sight, small over the frame. Raised, it is drawn by `aimed`.
+  const sx = x + 0.001, sy = y - 0.034, sz = z - 0.35, post = abs(sx) - 0.0148;
+  put(box(sx, sy - 0.004, sz, 0.0165, 0.005, 0.009, 0.0015), PLATE);
+  put(box(post, sy - 0.026, sz, 0.003, 0.022, 0.0026, 0.0007), STEEL);
+  const rung = clamp(floor((sy - 0.0185) / 0.0125 + 0.5), 0, 2) * 0.0125 + 0.0185;
+  put(box(sx, sy - rung, sz, 0.0142, 0.0017, 0.002, 0.0004), PLATE);
+  put(len3(post, sy - 0.049, sz) - 0.0036, BRASS);
+  // Fore grip, where the front hand holds.
+  put(box(x + 0.004, y + 0.058, z - 0.6, 0.021, 0.034, 0.03, 0.01), RUBBER);
+  // Stock and trigger group, for the side.
+  put(box(x - 0.024, y + 0.02, z + 0.3, 0.018, 0.06, 0.02, 0.008), RUBBER);
+  put(limb(x, y, z, 0.024, 0.012, -0.13, 0.024, 0.006, -0.3, 0.014), STEEL);
+  const c = cos(-0.32), s = sin(-0.32), ry = y + 0.12, rz = z + 0.05;
+  put(box(x - 0.022, c * ry + s * rz, c * rz - s * ry, 0.016, 0.06, 0.025, 0.008), RUBBER);
+}
+// The aimed view, drawn as the game draws its own: dead centre and square to the eye, seen from behind and above, in
+// flat planes of the gun's steel whose edges run to the crosshair. The ladder stands on the frame and is open all the
+// way down, since that is where a long shot is held. The client draws its rungs and the range glass.
+const DRUM = { x: 96, y: 150, r: 60 }, NEAR = 1 / 0.85;
+const HOOK = ['...000000', '..02455540', '.024333330', '0243322200', '024250000.', '02250....'];
+function aimed(turn, rows) {
+  const out = Array(W * rows).fill(null);
+  const dot = (x, y, k, i, warm = 0.3) => {
+    const tone = pow((2 * i + 1.5) / 16.8, 1 / 0.86) / 1.18;
+    if (x >= 0 && x < W && y >= 0 && y < rows) out[y * W + x] = { k, tone, gauge: 0, warm, z: 0 };
+  };
+  // The drum, bulging out past the frame on both sides: its back face in shadow behind a toothed and lit rim, then its
+  // side in six rounded swells with dark flutes between them, lit from the upper left.
+  for (let y = 80; y < rows; y++) for (let x = 0; x < W; x++) {
+    const dx = x - DRUM.x, dy = y - DRUM.y, r = len2(dx, dy), back = r <= DRUM.r;
+    let a = atan2(dx, -dy), t = 0;
+    if (!back) {
+      const ux = x - 96, uy = y - 54, A = ux * ux + uy * uy, ox = 96 - DRUM.x, oy = 54 - DRUM.y, B = ux * ox + uy * oy;
+      const q = B * B - A * (ox * ox + oy * oy - DRUM.r ** 2), w = (-B - sqrt(q)) / A;
+      if (q < 0 || !(w >= 1 && w <= NEAR)) continue;
+      a = atan2(ox + ux * w, -(oy + uy * w));
+      t = (w - 1) / (NEAR - 1);
+    }
+    const at = (a + turn * PI / 18) / (PI / 3), cell = fract(at + 0.5) - 0.5, left = a < 0;
+    let i = r > DRUM.r - 9 ? 1 : 0;
+    if (!back) i = t > 0.9 || abs(cell) > 0.42 ? 0 : cell < -0.05 ? (left ? 4 : 3) : 2;
+    else if (r > DRUM.r - 1.3) i = left && Math.trunc(at * 14) % 4 ? 6 : 4;
+    else if (r > DRUM.r - 4.4) i = r > DRUM.r - 2.6 ? 2 : 0;
+    dot(x, y, STEEL, i);
+  }
+  // The frame over it: a dark top between two bevels, the left one lit, an amber dash let into each.
+  for (let y = 87; y < rows; y++) for (let x = 0; x < W; x++) {
+    const u = (x - 96) / ((y - 54) / 54), v = abs(u), left = u < 0;
+    if (v > 31.5) continue;
+    let i = 2;
+    if (v > 30 || (v > 20 && v <= 21.5)) i = 0;
+    else if (v > 27.5) i = left ? (y % 9 < 4 ? 7 : y % 9 < 7 ? 6 : 4) : 3;
+    else if (v > 21.5) i = left ? (v > 24.5 ? 5 : 4) : v > 25.5 ? 2 : 3;
+    dot(x, y, STEEL, i);
+    if (v > 22.5 && v < 26 && y >= 92 && y <= 96) dot(x, y, AMBER, left ? (y < 94 ? 6 : 4) : y < 94 ? 5 : 3);
+  }
+  // A seam, square across, and the lit lip behind it.
+  for (const [y, i] of [[104, 0], [105, 5], [106, 3], [112, 0]]) for (let x = 0; x < W; x++)
+    if (abs(x - 96) < 20 * (y - 54) / 54) dot(x, y, STEEL, i === 5 && floor(x / 6) % 3 === 1 ? 4 : i);
+  // The block the ladder hinges on, its pins in amber.
+  [0, 5, 3, 2, 2, 1, 0].forEach((i, j) => {
+    for (let x = 76; x < 117; x++)
+      dot(x, 84 + j, STEEL, x === 76 || x === 116 ? 0 : i === 5 && floor(x / 7) % 3 === 1 ? 4 : i, 0.5);
+  });
+  for (const [x, tones] of [[78, [6, 5, 3]], [112, [5, 4, 2]]]) tones.forEach((i, j) => {
+    for (let k = 0; k < 3; k++) dot(x + k, 86 + j, AMBER, k || tones[0] === 6 ? i : i - 1, 0.5);
+  });
+  // Its two posts, open between, and the hook each turns in at the top.
+  for (const side of [0, 1]) {
+    const at = (j) => (side ? 112 - j : 80 + j);
+    for (let y = 47; y < 86; y++) [0, 2, 2, floor(y / 6) % 5 ? 5 : 6, 0].forEach((i, j) =>
+      dot(at(j), y, STEEL, side ? [0, 1, 2, 4, 0][j] : i, 0.5));
+    HOOK.forEach((row, y) => [...row].forEach((c, j) => {
+      if (c !== '.') dot(at(j), 42 + y, STEEL, max(0, +c - (+c > 2 ? side : 0)), 0.5);
+    }));
+  }
+  return out;
+}

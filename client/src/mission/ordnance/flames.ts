@@ -3,6 +3,7 @@
 import type { FireState } from '../../rules/ordnance.ts';
 import type { StrikeLayer } from '../render/strikeLayer.ts';
 import { abs, along, clamp, cos, dot, exp, hypot, max, min, rng, sin, UP, type V } from './kit.ts';
+import { placeOf, stream, type Nozzle } from './stream.ts';
 
 const KIND = { ball: 0, tongue: 1, soot: 2, spark: 3, bloom: 4 } as const;
 type Kind = keyof typeof KIND;
@@ -65,7 +66,8 @@ export class Flames {
     this.loose = [];
   }
 
-  private put(
+  /** Lays one card, sorted with the rest by how far off it is. */
+  readonly put = (
     x: number,
     y: number,
     z: number,
@@ -76,14 +78,14 @@ export class Flames {
     heat: number,
     seed: number,
     fade = 1,
-  ): void {
+  ): void => {
     if (this.count >= MOST) return;
     const { eye, ahead } = this.layer.view;
     const far = (x - eye[0]) * ahead[0] + (y - eye[1]) * ahead[1] + (z - eye[2]) * ahead[2];
     if (far < 0.12 || far > 95 || (kind === 'spark' && far < 2.2)) return;
     this.data.set([x, y, z, w, h, turn, KIND[kind], heat, seed, 0, fade], this.count * FLOATS);
     this.order[this.count++] = far + (kind === 'soot' ? 0.35 : kind === 'bloom' ? 0.6 : 0);
-  }
+  };
 
   /** Something that drifts on its own once made: a burst of flame, smoke, a spark. */
   spawn(kind: Kind, at: V, v: V, born: number, life: number, size: number, grow: number, heat: number, rise = 0): void {
@@ -195,13 +197,25 @@ export class Flames {
     }
   }
 
-  draw(fire: FireState | undefined, bodies: readonly Alight[], time: number, steady: boolean): void {
+  draw(
+    fire: FireState | undefined,
+    bodies: readonly Alight[],
+    time: number,
+    steady: boolean,
+    own: number,
+    nozzle: Nozzle | undefined,
+  ): void {
     this.count = 0;
-    for (const g of fire?.globs ?? []) {
-      const [x = 0, y = 0, z = 0, , , , born = 0, seed = 0, , , loose = 0] = g;
+    const globs = fire?.globs ?? [];
+    for (const seat of new Set([own, ...globs.map((glob) => glob[11] ?? 0)]))
+      stream(this.layer, globs, time, seat, seat === own ? nozzle : undefined, this.put);
+    for (const g of globs) {
+      const [x = 0, y = 0, z = 0, , , , born = 0, seed = 0, , push = 0, loose = 0] = g;
       if (!loose) continue;
       const age = time - born;
-      this.put(x, y, z, 0.15 + 0.24 * age, 0.15 + 0.24 * age, seed, 'ball', 1.05 - age * 0.4, seed);
+      // What a jet splashes off a wall is fatter than what the beam throws.
+      const size = push < 0.45 ? 0.2 + 0.3 * age : 0.15 + 0.24 * age;
+      this.put(x, y, z, size, size, seed, 'ball', 1.05 - age * 0.4, seed);
     }
     for (const one of fire?.patches ?? []) this.lying(one, time, steady);
     for (const f of bodies) this.alight(f, time, steady);
@@ -299,6 +313,9 @@ export class Flames {
     const { count, order, index, data, layer } = this;
     for (let i = 0; i < count; i++) index[i] = i;
     index.subarray(0, count).sort((a, b) => order[b]! - order[a]!);
+    const place = layer.jet.count ? placeOf(layer) : Infinity;
+    layer.jet.behind = index.subarray(0, count).findIndex((i) => order[i]! <= place);
+    if (layer.jet.behind < 0) layer.jet.behind = count;
     for (let i = 0; i < count; i++) {
       const at = layer.flames.next();
       if (at < 0) return;

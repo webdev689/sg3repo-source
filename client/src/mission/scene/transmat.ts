@@ -1,16 +1,26 @@
-// The transmat's delivery of the Gatling (`transmat.js`): the beacon's claws open, the field charges, the stroke
-// falls and the gun is built out from its receiver.
+// The transmat's delivery of a weapon or a pack (`transmat.js`): the beacon's claws open, the field charges, the
+// stroke falls and what it brings is built out from its middle.
 // One continuous deployment clock, in seconds after ground contact.
 // All particles are ballistic or parametric so a replay can seek to any frame.
-import type { Point } from '../render/g.ts';
+import type { Picture, Point } from '../render/g.ts';
 import { Arms } from './elsewhere.ts';
 import { g } from './frame.ts';
 import { atan2, cos, ease, hypot, pi, sin } from './shared.ts';
 import { floorStamp, groundStamp, hashFloat } from './effects.ts';
 
+/** What a link brings: its name, its picture, and how high the ground under it is, where that is open country. */
+export interface Brought {
+  readonly name: string;
+  readonly art: Picture | undefined;
+  readonly ground?: number;
+}
+const gatling = (): Brought => ({ name: 'Gatling', art: Arms.pickupArt('Gatling') });
+
 /** The delivery at `x, z`, `age` seconds after the beacon lands, at the mission's time `t`. */
-export function transmatFX(x: number, z: number, age: number, t: number, steady: boolean) {
+export function transmatFX(x: number, z: number, age: number, t: number, steady: boolean, brought = gatling) {
   if (age < 0) return;
+  const { name, art, ground } = brought();
+  const base = ground ?? 0;
   const a = age,
     tau = 2 * pi,
     cyan = '#69d4e0',
@@ -23,10 +33,10 @@ export function transmatFX(x: number, z: number, age: number, t: number, steady:
   const flash = phase(0.88, 0.12) * (1 - phase(1, 0.24)),
     hit = 1 - phase(0, 0.14);
   const pulse = steady ? 0.45 : 0.5 + 0.5 * sin(t * 3.9);
-  const point = (h: number, r: number, b: number): Point => [x + r * sin(b), h, z + r * cos(b)];
-  const hub = (lo: number, hi: number, r: number, c: string) => g.rod([x, lo, z], [x, hi, z], r, c, 12);
+  const point = (h: number, r: number, b: number): Point => [x + r * sin(b), base + h, z + r * cos(b)];
+  const hub = (lo: number, hi: number, r: number, c: string) => g.rod([x, base + lo, z], [x, base + hi, z], r, c, 12);
   const energy = (steady ? 0.44 : 1) * (0.17 * hit + 0.23 * charge + 0.42 * flash) + 0.082 * open;
-  g.light(x, 0.27 + 0.39 * flash, z, '#49d5ec', energy, 2.2 + 0.77 * flash);
+  g.light(x, base + 0.27 + 0.39 * flash, z, '#49d5ec', energy, 2.2 + 0.77 * flash);
   // Graphite contact stain and three etched calibration sectors. Dither keeps
   // the deck visible through the field under the renderer's alpha cutoff.
   const plate = floorStamp('linkFoot', 192, 192, (b) => {
@@ -52,7 +62,7 @@ export function transmatFX(x: number, z: number, age: number, t: number, steady:
       }
   });
   const span = 0.52 + 1.38 * open;
-  groundStamp(plate, x, 0.026, z, span, span);
+  groundStamp(plate, x, 0.026, z, span, span, 0, ground !== undefined);
   // Sparks kick off individual claws and return to the deck. Second burst is
   // forced sideways by the discharge, leaving the weapon silhouette clear.
   for (let burst = 0; burst < 2; burst++) {
@@ -69,7 +79,7 @@ export function transmatFX(x: number, z: number, age: number, t: number, steady:
       const at = (s: number) =>
         point(0.062 + s * (up - 6.85 * s), (burst ? 0.41 : 0.11) + (speed * s) / (1 + s * 1.9), b);
       const p = at(l);
-      if (p[1] < 0.027) continue;
+      if (p[1] < base + 0.027) continue;
       if (hot) {
         const c = burst ? (j % 2 ? cyan : ice) : j % 2 ? '#d77842' : '#ffc576';
         g.rod(at(l - 0.024), p, 0.009, c, 3);
@@ -157,27 +167,27 @@ export function transmatFX(x: number, z: number, age: number, t: number, steady:
     }
     const stroke = phase(0.74, 0.25);
     if (stroke > 0.002 && a < 1.072) {
-      const y = 4.22 - stroke * 3.89;
-      g.rod([x, y, z], [x, 4.35, z], 0.029, ice, 5);
+      const y = base + 4.22 - stroke * 3.89;
+      g.rod([x, y, z], [x, base + 4.35, z], 0.029, ice, 5);
       g.glow(x, y, z, 0.68, ice, steady ? 0.25 : 0.76);
     }
   }
-  if (flash > 0.01) g.glow(x, 0.69, z, 1.76, cyan, flash * (steady ? 0.23 : 0.6));
+  if (flash > 0.01) g.glow(x, base + 0.69, z, 1.76, cyan, flash * (steady ? 0.23 : 0.6));
   if (a < 1) return;
-  const art = Arms.pickupArt('Gatling');
   if (!art) return;
   // Build outwards from the receiver. Each cached cut retains the exact
   // palette, transparency and registration of the final pickup sprite.
   const build = phase(1, 0.325),
     release = phase(1.1, 0.31);
-  const y = 0.46 + 0.25 * build - 0.105 * release + (steady ? 0 : 0.028 * sin(t * 2.6) * release);
+  const y = base + 0.46 + 0.25 * build - 0.105 * release + (steady ? 0 : 0.028 * sin(t * 2.6) * release);
   const n = Math.min(16, 1 + Math.floor((a - 1) * 51));
   const gun =
     n === 16
       ? art
-      : floorStamp('gatlingCut' + n, 128, 56, (b) => {
+      : floorStamp(name + 'Cut' + n, 128, 56, (b) => {
           const w = n * 4;
-          b.drawImage(art, 64 - w, 0, 2 * w, 56, 64 - w, 0, 2 * w, 56);
+          const wide = art.width / 128;
+          b.drawImage(art, (64 - w) * wide, 0, 2 * w * wide, art.height, 64 - w, 0, 2 * w, 56);
           b.globalCompositeOperation = 'source-atop';
           for (const side of [-1, 1]) {
             b.fillStyle = cyan;
@@ -189,7 +199,7 @@ export function transmatFX(x: number, z: number, age: number, t: number, steady:
   const w = 1.54;
   g.sprite(gun, x, y, z, w, (w * 56) / 128);
   g.glow(x, y + 0.29, z, 0.99, cyan, 0.15 + 0.055 * pulse);
-  g.glow(x, 0.24, z, 0.56, cyan, 0.48 + 0.18 * pulse);
+  g.glow(x, base + 0.24, z, 0.56, cyan, 0.48 + 0.18 * pulse);
   if (n < 16)
     for (const s of [-1, 1]) {
       const d = (n * w * s) / 32;

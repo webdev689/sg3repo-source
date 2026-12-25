@@ -26,7 +26,7 @@ pub struct Ordnance {
 }
 
 /// Every piece of ordnance the rules know, in the order of the wrist's slots and then of `ordnance.rs`'s numbers.
-pub const ORDNANCE: [Ordnance; 10] = [
+pub const ORDNANCE: [Ordnance; 13] = [
     Ordnance { id: "gatling", module: 0, issued: 1, top: 1 },
     Ordnance { id: "supply", module: 1, issued: 1, top: 4 },
     Ordnance { id: "strike", module: 2, issued: 1, top: 4 },
@@ -37,6 +37,9 @@ pub const ORDNANCE: [Ordnance; 10] = [
     Ordnance { id: "barrage", module: 2, issued: 0, top: 1 },
     Ordnance { id: "walking", module: 2, issued: 0, top: 1 },
     Ordnance { id: "railcannon", module: 2, issued: 0, top: 1 },
+    Ordnance { id: "flamethrower", module: 0, issued: 0, top: 1 },
+    Ordnance { id: "lobber", module: 0, issued: 0, top: 1 },
+    Ordnance { id: "pack", module: 0, issued: 0, top: 1 },
 ];
 /// The seconds between two calls of the supplies and of the strike, by rank from the first.
 pub const SUPPLY_WAIT: [f64; 4] = [18., 15., 12., 9.];

@@ -45,24 +45,31 @@ const inWork = { tint: waiting, ranks: [], issued: 0 } as const;
 
 export const ordnance: readonly Ordnance[] = [
   {
-    ...{ id: 'gatling', name: 'Gatling', kind: 'equipment', tint: C.gold, ranks: [{}], issued: 1 },
+    ...{ id: 'gatling', name: 'Gatling', kind: 'equipment', tint: C.gold, ranks: [{ wait: 480 }], issued: 1 },
     about: 'A heavy gun, sent down loaded. Anyone in the squad can pick it up.',
   },
   {
-    ...{ id: 'boost', name: 'Boost pack', kind: 'equipment', tint: boostTint, ranks: [{}], issued: 1 },
+    ...{ id: 'boost', name: 'Boost pack', kind: 'equipment', tint: boostTint, ranks: [{ wait: 480 }], issued: 1 },
     about: 'A jet pack for the Starfarer who calls it. Jump again in midair to boost.',
   },
   {
-    ...{ ...inWork, id: 'flamethrower', name: 'Flamethrower', kind: 'equipment' },
+    ...{
+      id: 'flamethrower',
+      name: 'Flamethrower',
+      kind: 'equipment',
+      tint: '#ff9a3c',
+      ranks: [{ wait: 480 }],
+      issued: 0,
+    },
     about: 'Burns a crowd up close, and the ground they have to cross.',
   },
   {
-    ...{ ...inWork, id: 'lobber', name: 'Lobber', kind: 'equipment' },
+    ...{ id: 'lobber', name: 'Lobber', kind: 'equipment', tint: '#f3d288', ranks: [{ wait: 480 }], issued: 0 },
     about: 'A six-shot grenade launcher. It breaks up a group behind cover.',
   },
   {
-    ...{ ...inWork, id: 'pack', name: 'Ordnance pack', kind: 'equipment' },
-    about: 'The only way to refill an ordnance weapon in the field.',
+    ...{ id: 'pack', name: 'Ordnance Pack', kind: 'equipment', tint: C.teal, ranks: [{ wait: 480 }], issued: 0 },
+    about: 'Four refills for the ordnance weapon you carry. Nothing else in the field fills one.',
   },
   {
     ...{ ...inWork, id: 'panther', name: 'Panther', kind: 'vehicles' },
@@ -130,7 +137,10 @@ export const ordnance: readonly Ordnance[] = [
 /** What a commander brings to a mission before they choose. */
 export const issuedPieces = ['gatling', 'supply', 'strike', 'boost'] as const;
 /** The pieces in the order the rules number them, from 1. */
-const numbered = [...issuedPieces, ...['artillery', 'strafe', 'beam', 'barrage', 'walking', 'railcannon']];
+const numbered = [
+  ...issuedPieces,
+  ...['artillery', 'strafe', 'beam', 'barrage', 'walking', 'railcannon', 'flamethrower', 'lobber', 'pack'],
+];
 /** The piece the rules call by this number. */
 export const pieceOf = (slot: number): Ordnance | undefined => ordnance.find(({ id }) => id === numbered[slot - 1]);
 

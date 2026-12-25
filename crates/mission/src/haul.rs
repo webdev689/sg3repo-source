@@ -101,7 +101,8 @@ impl Stock {
 
 impl Haul {
     pub(crate) fn read(value: &Value, in_field: bool) -> Self {
-        let mut haul = Self { bank: Stock::read(value.get("bank")), paid: counts(value.get("paid")), ..Self::default() };
+        let mut haul =
+            Self { bank: Stock::read(value.get("bank")), paid: counts(value.get("paid")), ..Self::default() };
         // A cleared file has already paid out. A partial checkpoint must never restore balances without receipts.
         if in_field
             && let Some(Value::Array(words)) = value.get("claims")

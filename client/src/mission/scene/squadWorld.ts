@@ -83,10 +83,10 @@ function place(picture: Picture, x: number, base: number, z: number, afoot: bool
 
 /** What moves the player's own soldier moves a squadmate's picture as well. */
 function asRun(mate: Squadmate): Run {
-  const { blade, ...rest } = run;
-  void blade;
+  const { blade, heavy, ...rest } = run;
+  void [blade, heavy];
   const { p, gun, armory, action, act, aim, sprint, trace } = mate;
-  const own = { ...(mate.blade && { blade: mate.blade }) };
+  const own = { ...(mate.blade && { blade: mate.blade }), ...(mate.heavy && { heavy: mate.heavy }) };
   const { most, ...body } = p;
   void most;
   return { ...rest, ...own, p: { ...run.p, ...body }, gun, armory, action, act, aim, sprint, trace } as Run;

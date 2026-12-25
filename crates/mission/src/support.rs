@@ -6,6 +6,7 @@ use crate::bounds::{APRON_FAR, APRON_HALF_WIDTH, apron_limit};
 use crate::events::Command;
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, unit};
+use crate::ordnance::heavy::{Landed, waits};
 use crate::ordnance::{BEAM, Calls, reach, strikes};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
 use crate::refit::{STRIKE_WAIT, STRIKES, SUPPLY_WAIT};
@@ -26,6 +27,8 @@ const HELD_UP: f64 = 0.24;
 const RELEASE_AT: f64 = 0.66;
 const LOCK_AT: f64 = 1.39;
 const IMPACT_AT: f64 = 2.39;
+/// Seconds from the lock to the link that brings a weapon or a pack.
+const LINK_OPENS: f64 = 0.35;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Flight {
@@ -35,7 +38,7 @@ pub struct Flight {
     pub z: f64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Support {
     pub selected: u32,
     pub strikes: u32,
@@ -352,6 +355,16 @@ impl Run {
                 self.begin_piece(flight.slot, flight.x, flight.z, flight.age);
                 return;
             }
+            if let Some(flight) = self.support.flight.filter(|flight| self.brings() && waits(flight.slot)) {
+                self.support.flight = None;
+                self.handed_over();
+                self.works.landed.push(Landed {
+                    piece: flight.slot,
+                    at: [flight.x, flight.z],
+                    born: self.t + LINK_OPENS,
+                });
+                return;
+            }
         }
         if age >= IMPACT_AT {
             self.sound_at("beaconDrop", thrown.x, thrown.z);
@@ -442,6 +455,9 @@ impl Run {
             self.share_patches();
         }
         self.sound_at("supply", x, z);
+        if let Some(gun) = self.gun.filter(|gun| gun.ordnance() && self.brings()) {
+            self.advise(&["Ammo crates don't fit the ", gun.name(), "."].concat());
+        }
     }
 
     fn kinetic_strike(&mut self, x: f64, z: f64) {

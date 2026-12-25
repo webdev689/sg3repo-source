@@ -13,8 +13,7 @@ use crate::tables::{
 };
 use alloc::{vec, vec::Vec};
 
-/// The shutters and core take twenty-two, twenty-two and thirty-six direct Gatling rounds respectively.
-/// Keep the balance tied to the three independent rails on the meter.
+/// The shutters and core take 22, 22 and 36 direct Gatling rounds. Keep them tied to the meter's three rails.
 pub const BULWARK_HEALTH: [f64; 3] = [33.0, 33.0, 54.0];
 
 /// A nest's. One frag on it is enough, or a magazine and more.
@@ -273,6 +272,9 @@ impl Run {
                         }
                     } else if within_reach {
                         self.harm(Cause::Claws, foe.x, foe.z, self.force(foe, bug));
+                        if foe.ordeal.burn > 0. {
+                            self.brunt.catch_fire();
+                        }
                     }
                 }
             }

@@ -2,6 +2,7 @@
 //! one, and a log of its hooks, each sound stamped with the run's clock when it was said.
 #![allow(dead_code, reason = "each test file uses some of these")]
 
+pub mod deployed;
 pub mod field;
 pub mod ground;
 

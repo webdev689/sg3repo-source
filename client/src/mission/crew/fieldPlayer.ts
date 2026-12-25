@@ -10,7 +10,11 @@ import { cos, sin } from '../scene/shared.ts';
 import { rig, skins } from './atlas.ts';
 import { travelPose } from './travelPose.ts';
 import { combat, combatPose, sightSample, travel } from './combat.ts';
+import type { FieldAtlas } from './fieldAtlas.ts';
 import { fieldGear } from './fieldGear.ts';
+import { heavyPose, holdSample, type Hold } from './heavySoldier.ts';
+import { ordnancePack } from './ordnancePack.ts';
+import { isOwn } from '../arms/ordnanceArt.ts';
 import type { Treatment } from '../recovery.ts';
 import { fieldFrame, fieldPose, scale } from './fieldPose.ts';
 import { style } from './look.ts';
@@ -21,14 +25,23 @@ import { rack } from './rack.ts';
 import { character } from './uniform.ts';
 import { closeup } from './closeup.ts';
 
-type SoldierPose = ReturnType<typeof actorPose> | ReturnType<typeof combatPose> | ReturnType<typeof travelPose>;
+type SoldierPose =
+  | ReturnType<typeof heavyPose>
+  | ReturnType<typeof actorPose>
+  | ReturnType<typeof combatPose>
+  | ReturnType<typeof travelPose>;
+
+/** The bank a pose is from, whichever its clips are. */
+const bankOf = ({ atlas }: { atlas: FieldAtlas<string, string> }) => atlas;
 
 function soldierPose(
   f: ReturnType<typeof fieldFrame>,
   run: Run,
   steady: boolean,
   sight?: ReturnType<typeof sightSample>,
+  hold?: Hold,
 ): SoldierPose {
+  if (isOwn(run.gun)) return heavyPose(f, run, steady, hold);
   return (
     travelPose(travel, f, run, steady, sight?.lowering) ??
     actorPose(f, run, steady, sight) ??
@@ -55,6 +68,8 @@ export function fieldActor() {
   let dress: Dressing;
   let melee: ReturnType<typeof bladeOutfit>;
   let sight: ReturnType<typeof sightSample> | undefined;
+  let hold: Hold | undefined;
+  let joints: Int16Array | undefined;
   return (
     run: Run,
     look: Look,
@@ -70,7 +85,9 @@ export function fieldActor() {
     const key = JSON.stringify(kit);
     if (key !== dressed) {
       body = character(rig, kit);
-      dress = dressing(rig, body);
+      const cloth = dressing(rig, body);
+      // The pack hangs from the exposure's own spine.
+      dress = (pose, dir, sprint) => cloth((joints = pose), dir, sprint);
       heads = Array.from({ length: 8 }, (_, dir) => nativeHead(rig, kit, dir));
       melee = bladeOutfit(rig, kit, body, heads);
       dressed = key;
@@ -80,15 +97,17 @@ export function fieldActor() {
       return bladeSoldier(run, run.blade, f.look, kit.tone, steel, steady, boostPack, melee, g);
     }
     sight = sightSample(run, sight);
-    const state = soldierPose(f, run, steady, sight);
-    const cell = JSON.stringify([key, state ?? f, boostPack, !!g]);
+    hold = holdSample(run, hold);
+    const state = soldierPose(f, run, steady, sight, hold);
+    const pack = run.heavy?.pack;
+    const cell = JSON.stringify([key, state ?? f, boostPack, pack, !!g]);
     if (cell !== previous) {
       if (state) {
         const head = heads[state.dir]!;
         const tones = skins[kit.tone]!;
         const sprite =
           'atlas' in state
-            ? state.atlas.cell(
+            ? bankOf(state).cell(
                 state.key,
                 state.clip,
                 state.dir,
@@ -101,9 +120,20 @@ export function fieldActor() {
               )
             : 'step' in state
               ? combat.cell(state.gun, state.clip, state.dir, state.step, state.index, head, tones, visibleHead, dress)
-              : travel.cell(state.gun, state.clip, state.dir, state.index, head, tones, visibleHead, dress);
+              : ('travel' in state ? state.travel : travel).cell(
+                  state.gun,
+                  state.clip,
+                  state.dir,
+                  state.index,
+                  head,
+                  tones,
+                  visibleHead,
+                  dress,
+                );
         native.set(sprite.pixels);
-        if (boostPack) {
+        // The Ordnance Pack goes over the Boost Pack, which works under it.
+        if (pack !== undefined) ordnancePack(native, visibleHead, joints!, state.dir, pack);
+        else if (boostPack) {
           if ('step' in state) {
             const sprint = state.clip === 'Sprint';
             rack(
@@ -123,7 +153,7 @@ export function fieldActor() {
         }
         small.putImageData(spritePixels, 0, 0);
         // The hilt is drawn for the fitted R5 soldier alone, the body its mount was made for.
-        if ('atlas' in state) beltHilt(small, run, state);
+        if ('atlas' in state && !isOwn(state.gun)) beltHilt(small, run, state);
       } else {
         const pose = fieldPose(rig, f);
         closeup(body(f.clip, f.frame, f.dir, pose), dst);
@@ -161,9 +191,9 @@ export function muzzleOf(run: Run, base: number, yaw: number, steady: boolean): 
   if (!pose) return undefined;
   const socket =
     'atlas' in pose
-      ? pose.atlas.socket(pose.key, pose.clip, pose.dir, pose.step, pose.index)
+      ? bankOf(pose).socket(pose.key, pose.clip, pose.dir, pose.step, pose.index)
       : 'step' in pose
         ? combat.socket(pose.gun, pose.clip, pose.dir, pose.step, pose.index)
-        : travel.socket(pose.gun, pose.clip, pose.dir, pose.index);
+        : ('travel' in pose ? pose.travel : travel).socket(pose.gun, pose.clip, pose.dir, pose.index);
   return socketPoint(run.p, base, yaw, socket);
 }

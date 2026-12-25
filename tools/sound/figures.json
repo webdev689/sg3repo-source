@@ -1,5 +1,5 @@
 {
-  "fingerprint": "48c35015",
+  "fingerprint": "1a0b787e",
   "art": [
     "album/arrival",
     "album/bulwark",
@@ -70,6 +70,16 @@
     "freesound/fire.catch.3",
     "freesound/fire.furrow",
     "freesound/fire.ground",
+    "freesound/flame.empty",
+    "freesound/flame.fill",
+    "freesound/flame.latch",
+    "freesound/flame.loop",
+    "freesound/flame.pilot",
+    "freesound/flame.sear",
+    "freesound/flame.sear.2",
+    "freesound/flame.start",
+    "freesound/flame.stop",
+    "freesound/flame.unlatch",
     "freesound/flickerCharge",
     "freesound/flickerFire",
     "freesound/flickerIdle",
@@ -113,8 +123,25 @@
     "freesound/husk.hurt.4",
     "freesound/landing",
     "freesound/landing.hard",
+    "freesound/lobber.bounce",
+    "freesound/lobber.bounce.2",
+    "freesound/lobber.bounce.3",
+    "freesound/lobber.burst",
+    "freesound/lobber.burst.2",
+    "freesound/lobber.burst.3",
+    "freesound/lobber.case",
+    "freesound/lobber.case.2",
+    "freesound/lobber.case.3",
+    "freesound/lobber.fill",
+    "freesound/lobber.fire",
+    "freesound/lobber.latch",
+    "freesound/lobber.thump",
+    "freesound/lobber.turn",
+    "freesound/lobber.unlatch",
     "freesound/loot.land",
     "freesound/move.crouch",
+    "freesound/ordnance.click",
+    "freesound/ordnance.pack",
     "freesound/rack",
     "freesound/reload.bolt",
     "freesound/reload.brass",
@@ -372,7 +399,7 @@
       "peak": -13.5,
       "rms": -29.8,
       "curve": [
-        -37.3, -34.4, -27.9, -26.8, -27.3, -27.4, -30.4, -30.1, -30.2, -28.6, -28, -29.4, -27.2, -27.4, -28, -28.6,
+        -37.3, -34.4, -27.9, -26.8, -27.2, -27.4, -30.4, -30.1, -30.2, -28.6, -28, -29.4, -27.2, -27.4, -28, -28.6,
         -26.3, -29.3, -25.3, -28.2, -33.3, -32.2, -31.3, -31, -31.3, -32.2, -33.4, -33.4, -32.4, -30, -31.3, -32.1,
         -32.6, -32, -33.1, -30.7, -32.3, -32.9, -33.7, -34.8
       ]
@@ -464,6 +491,22 @@
         -31.8, -24.4, -22.8, -27.2, -30, -30.2, -29.9, -30.2, -29.4, -27.9, -29.6, -29.8, -29.2, -27.1, -23.2, -24.4,
         -23.9, -29.3, -24.8, -24.8, -23, -28.3, -29.3, -24.7, -23.4, -23.9, -28.7, -24.8, -23.8, -22.7, -27.8, -27.6,
         -24.4, -22.6, -22.8, -29.7, -30.3, -31.8, -29.9, -33.1, -30.1, -32.4, -31.5, -29.6
+      ]
+    },
+    "flamethrower": {
+      "peak": -13.1,
+      "rms": -28.7,
+      "curve": [
+        -36, -29.7, -30.9, -30.2, -26, -25.9, -25.4, -26.8, -28.8, -25.8, -27.7, -27.8, -30.2, -29.8, -31.9, -31, -31.7,
+        -29.9, -29.2, -31.6, -30.2, -30.2
+      ]
+    },
+    "lobber": {
+      "peak": -12.8,
+      "rms": -28.6,
+      "curve": [
+        -36, -29.7, -30.9, -30.2, -28.2, -25.7, -26.4, -25.8, -25.9, -27.2, -26.2, -27.5, -30.4, -29.8, -31.9, -31,
+        -31.7, -29.9, -28.5, -30.2, -30.2, -30.2
       ]
     },
     "bulwark": {
@@ -1332,6 +1375,209 @@
         "hits": 0.15,
         "lasts": 5,
         "heard": -26.5
+      },
+      "flame.start": {
+        "peak": -17.5,
+        "loudest": -27.7,
+        "hits": 0.01,
+        "lasts": 1.25,
+        "heard": -29.1
+      },
+      "flame.loop": {
+        "peak": -15,
+        "loudest": -26.9,
+        "hits": 0.03,
+        "lasts": 5,
+        "heard": -26.1
+      },
+      "flame.pilot": {
+        "peak": -26.9,
+        "loudest": -39.5,
+        "hits": 0.03,
+        "lasts": 5,
+        "heard": -34.5
+      },
+      "flame.stop": {
+        "peak": -22.9,
+        "loudest": -30.9,
+        "hits": 0.05,
+        "lasts": 1.32,
+        "heard": -32
+      },
+      "flame.empty": {
+        "peak": -28.9,
+        "loudest": -40.2,
+        "hits": 0.1,
+        "lasts": 0.97,
+        "heard": -37.9
+      },
+      "flame.unlatch": {
+        "peak": -16,
+        "loudest": -38.9,
+        "hits": 0.02,
+        "lasts": 1.15,
+        "heard": -39.6
+      },
+      "flame.latch": {
+        "peak": -17.6,
+        "loudest": -28.7,
+        "hits": 0.02,
+        "lasts": 0.84,
+        "heard": -31.7
+      },
+      "flame.fill": {
+        "peak": -16,
+        "loudest": -30.4,
+        "hits": 0.07,
+        "lasts": 1.4,
+        "heard": -31.5
+      },
+      "flame.sear": {
+        "peak": -35.1,
+        "loudest": -46.1,
+        "hits": 0.4,
+        "lasts": 1.6,
+        "heard": -40.8
+      },
+      "flame.sear.2": {
+        "peak": -31.9,
+        "loudest": -45.6,
+        "hits": 0.04,
+        "lasts": 1.36,
+        "heard": -40.8
+      },
+      "lobber.fire": {
+        "peak": -15.8,
+        "loudest": -25.3,
+        "hits": 0.03,
+        "lasts": 0.51,
+        "heard": -26
+      },
+      "lobber.turn": {
+        "peak": -26.6,
+        "loudest": -38.2,
+        "hits": 0.11,
+        "lasts": 0.31,
+        "heard": -41.2
+      },
+      "lobber.unlatch": {
+        "peak": -18.4,
+        "loudest": -33.2,
+        "hits": 0.19,
+        "lasts": 0.56,
+        "heard": -32.8
+      },
+      "lobber.latch": {
+        "peak": -15.8,
+        "loudest": -26.8,
+        "hits": 0.12,
+        "lasts": 0.76,
+        "heard": -28.4
+      },
+      "lobber.fill": {
+        "peak": -17,
+        "loudest": -24.1,
+        "hits": 0.12,
+        "lasts": 1.36,
+        "heard": -27.4
+      },
+      "lobber.bounce": {
+        "peak": -18.3,
+        "loudest": -26,
+        "hits": 0.01,
+        "lasts": 0.27,
+        "heard": -31.5
+      },
+      "lobber.bounce.2": {
+        "peak": -19.7,
+        "loudest": -27.6,
+        "hits": 0.06,
+        "lasts": 0.25,
+        "heard": -31.5
+      },
+      "lobber.bounce.3": {
+        "peak": -12.4,
+        "loudest": -28.6,
+        "hits": 0.02,
+        "lasts": 0.39,
+        "heard": -31.5
+      },
+      "lobber.thump": {
+        "peak": -18.1,
+        "loudest": -28.7,
+        "hits": 0.07,
+        "lasts": 0.36,
+        "heard": -35.4
+      },
+      "lobber.case": {
+        "peak": -17.9,
+        "loudest": -34.5,
+        "hits": 0.02,
+        "lasts": 0.97,
+        "heard": -36.9
+      },
+      "lobber.case.2": {
+        "peak": -18.9,
+        "loudest": -33.6,
+        "hits": 0.01,
+        "lasts": 0.87,
+        "heard": -36.9
+      },
+      "lobber.case.3": {
+        "peak": -21.5,
+        "loudest": -34.2,
+        "hits": 0.07,
+        "lasts": 1.06,
+        "heard": -36.9
+      },
+      "lobber.burst": {
+        "peak": -11,
+        "loudest": -18.8,
+        "hits": 0.03,
+        "lasts": 1.96,
+        "heard": -18
+      },
+      "lobber.burst.2": {
+        "peak": -6.9,
+        "loudest": -17.4,
+        "hits": 0.03,
+        "lasts": 2.64,
+        "heard": -18
+      },
+      "lobber.burst.3": {
+        "peak": -8.5,
+        "loudest": -19.7,
+        "hits": 0.02,
+        "lasts": 1.57,
+        "heard": -18
+      },
+      "ordnance.click": {
+        "peak": -19.8,
+        "loudest": -43.3,
+        "hits": 0.02,
+        "lasts": 0.12,
+        "heard": -46.3
+      },
+      "ordnance.pack": {
+        "peak": -18.5,
+        "loudest": -28.4,
+        "hits": 0.63,
+        "lasts": 2.6,
+        "heard": -29.2
+      },
+      "link.open": {
+        "peak": -22.5,
+        "loudest": -42.1,
+        "hits": 0.01,
+        "lasts": 0.11,
+        "heard": -44.8
+      },
+      "link.land": {
+        "peak": -22.7,
+        "loudest": -38.1,
+        "hits": 0.03,
+        "lasts": 0.53,
+        "heard": -39.1
       },
       "flesh": {
         "peak": -15.1,

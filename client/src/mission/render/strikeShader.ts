@@ -154,6 +154,58 @@ fn hot(t: f32) -> vec3f {
   return vec4f(rgb*a,body*a);
 }`;
 
+/** A flamethrower's jet is one body, not a row of cards. Every length of it leaves only its heat, the hottest kept, in
+ *  a small picture whose pixels are the flames' own size, and beside it how near it is. That picture is coloured once
+ *  and laid in the world, behind whatever stands before it. */
+export const JET_SHADER = /* wgsl */ `${COMMON}
+struct Heat {
+  @builtin(position) position: vec4f,
+  @location(0) st: vec2f,
+  @location(1) off: vec3f,
+  @location(2) @interpolate(flat) look: vec4f,
+  @location(3) @interpolate(flat) half: vec2f,
+  @location(4) @interpolate(flat) along: vec3f,
+}
+@vertex fn heat_vertex(@builtin(vertex_index) id: u32, @location(0) at: vec3f, @location(1) shape: vec4f, @location(2) look: vec4f) -> Heat {
+  let e=corner(id)*shape.xy*.5; let c=cos(shape.z); let s=sin(shape.z);
+  let off=frame.R*(c*e.x-s*e.y)+frame.U*(s*e.x+c*e.y); let p=at+off;
+  return Heat(clip(p+normalize(frame.eye-p)*min(.9,shape.y*.7)),e,off,look,shape.xy*.5,strikes.along[u32(shape.w)].xyz);
+}
+fn rand3(x: vec3f) -> f32 { var p=fract(x*vec3f(.1031,.1130,.0973)); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+fn field3(x: vec3f) -> f32 {
+  let a=floor(x); var s=fract(x); s=s*s*(3.-2.*s); let o=vec2f(0.,1.);
+  let near=mix(mix(rand3(a),rand3(a+o.yxx),s.x),mix(rand3(a+o.xyx),rand3(a+o.yyx),s.x),s.y);
+  let far=mix(mix(rand3(a+o.xxy),rand3(a+o.yxy),s.x),mix(rand3(a+o.xyy),rand3(a+1.),s.x),s.y);
+  return mix(near,far,s.z);
+}
+@fragment fn heat_fragment(at: Heat) -> @location(0) vec4f {
+  // look: heat, age, how far side on, and how far back in the fuel it was fired.
+  let L=at.look; let h=at.half;
+  let e=length(vec2f(max(abs(at.st.x)-max(h.x-h.y,0.),0.),at.st.y))/h.y; if(e>1.){discard;}
+  // Long streaks lie in the jet's own cone, so they too run to the sight. With age they roll up into billows.
+  let old=smoothstep(.12,.62,L.y); let far=dot(at.off,at.along); let out=(at.off-at.along*far)/h.y;
+  let p=vec3f(mix(out.xz+out.y*vec2f(.9,-.6),vec2f(at.st.y/h.y,0.),smoothstep(.12,.4,L.z)),L.w+far);
+  let n=field3(vec3f(p.xy*2.3+40.,p.z*mix(.55,1.5,old)))*.62+field3(vec3f(p.xy*4.7+70.,p.z*mix(1.3,3.6,old)))*.38;
+  return vec4f(max(0.,L.x*(1.24-e*e*mix(.7,.96,old))+(n-.5)*mix(1.35,1.5,old)),at.position.z,0.,1.);
+}
+@group(2) @binding(0) var jet: texture_2d<f32>;
+struct Laid { @builtin(position) position: vec4f, @location(0) uv: vec2f }
+struct Lit { @location(0) colour: vec4f, @builtin(frag_depth) depth: f32 }
+@vertex fn jet_vertex(@builtin(vertex_index) id: u32) -> Laid {
+  let q=corner(id); return Laid(vec4f(q,0.,1.),vec2f(q.x,-q.y)*.5+.5);
+}
+fn flame(h: f32) -> vec3f {
+  if(h>1.06){return vec3f(1.,.985,.86);} if(h>.86){return vec3f(1.,.885,.52);} if(h>.68){return vec3f(1.,.70,.24);}
+  if(h>.5){return vec3f(.985,.48,.11);} if(h>.34){return vec3f(.83,.265,.065);} if(h>.22){return vec3f(.54,.125,.05);}
+  return vec3f(.27,.07,.05);
+}
+@fragment fn jet_fragment(at: Laid) -> Lit {
+  let size=vec2f(textureDimensions(jet)); let one=textureLoad(jet,vec2i(min(at.uv*size,size-1.)),0);
+  if(one.r<.17){discard;}
+  let a=select(select(.5,.78,one.r>.3),.94,one.r>.5);
+  return Lit(vec4f(flame(one.r)*a,a),one.g);
+}`;
+
 /** Everything that burns: one batch of cards, each a grid of square pixels cut hard at the edge. */
 export const FLAME_SHADER = /* wgsl */ `${COMMON}
 struct Flame {

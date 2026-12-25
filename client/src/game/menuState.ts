@@ -7,6 +7,7 @@ import { foundryMenu } from './foundry.ts';
 import { issuedPieces } from '../platform/ordnance.ts';
 import type { Choice, Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
+import { carriedHeavy, isHeavy } from '../rules/ordnance.ts';
 import type { Company } from '../rules/squad.ts';
 import { currentEffects, type WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import { caption } from '../platform/directions.ts';
@@ -69,7 +70,7 @@ function carried(kit: Kit, run: FieldRun, k: Gun | ''): GunCarried | null {
   const { interval, reload } = armory ?? kit.guns[k];
   return {
     ...named(kit, k),
-    ...(k !== 'Gatling' && { foundry: k }),
+    ...(!isHeavy(k) && { foundry: k }),
     ...(armory && { armory, name: armory.weapon, mag: armory.mag }),
     ...(interval && reload ? { interval, reload } : {}),
     ammo: run.ammo[k],
@@ -101,7 +102,7 @@ export function packAction(kit: Kit, run: FieldRun, choice: Extract<Choice, { ki
   // The rules of a shared mission take no other gun in the field.
   if (choice.kind === 'armory') return run.company ? undefined : { armory: choice.selection };
   const { action } = choice;
-  const gun = action === 'secondary' ? 'Gatling' : action === 'primary' ? profile.starter : run.gun;
+  const gun = action === 'secondary' ? carriedHeavy(run.ammo) : action === 'primary' ? profile.starter : run.gun;
   if (!gun || run.ammo[gun] === undefined) return;
   if (action === 'reload') {
     const mag = run.armory?.foundry === gun ? run.armory.mag : kit.guns[gun].mag;
@@ -210,7 +211,7 @@ export function pausedOf(
     wave: run.wave,
     note: run.note && { who: run.note.who, text: run.note.text },
     primary: field ? carried(kit, run, profile.starter) : null,
-    support: field ? carried(kit, run, 'Gatling') : null,
+    support: field ? carried(kit, run, carriedHeavy(run.ammo) ?? '') : null,
     ...(run.support && {
       orbital: run.support.flight?.slot ?? run.support.selected,
       ...(run.support.flight && { flightAge: run.support.flight.age }),

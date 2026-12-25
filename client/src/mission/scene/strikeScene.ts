@@ -9,6 +9,7 @@ import { Arms, Keel } from './elsewhere.ts';
 import { field, g, prefs, profile, run } from './frame.ts';
 import { craterDepth, relief, soil } from './level.ts';
 import { clamp, ease, enemySize, max, min } from './shared.ts';
+import { nozzle } from './weaponFire.ts';
 
 let shown: { layer: StrikeLayer; strikes: Strikes } | null = null;
 /** The strikes of this frame, in a mission a commander brought ordnance to. */
@@ -84,7 +85,8 @@ export function drawStrikes(): void {
   const strikes = field && current();
   if (!field || !strikes) return;
   hang(g.strikes!);
-  strikes.draw({ g, run, field, comfort: comfort(), soil, body: bodyOf, beacon: Arms.beacon });
+  const { beacon } = Arms;
+  strikes.draw({ g, run, field, comfort: comfort(), soil, body: bodyOf, beacon, nozzle: nozzle() });
 }
 /** The white of a blast, over the world and the hands. */
 export function strikeFlash(): void {

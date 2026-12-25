@@ -47,7 +47,7 @@ look at. They are Claude's, each the owner's to change, and are measured without
 | Separate shapes in 100 pixels | 47 | 35 | Under 35 |
 | Share of the gun in plain patches over 40 pixels | 14% | 23% | Over 23% |
 
-Dorset's three rifles are 1 to 5 parts in 100 violet. The renderer and each gun's source are kept beside its private
-page.
+Dorset's three rifles are 1 to 5 parts in 100 violet. The renderer, the Flamethrower and the Lobber are in
+`tools/stargrim/`, in the files that begin `ordnance_`. A gun still on trial has its source beside its private page.
 
 Links: [[Guns Drawn in Code Follow the Locked Guidelines]], [[Weapon Perspective]], [[How the World Is Drawn]]

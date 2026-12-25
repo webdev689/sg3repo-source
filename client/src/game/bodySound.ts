@@ -1,8 +1,10 @@
 // What an effect the rules named sounds as. They share names across traversal, so the pose on the tick tells them
-// apart: only a boost fires the pack, and a ledge grab comes before the later foot plant.
+// apart: only a boost fires the pack, and a ledge grab comes before the later foot plant. An ordnance weapon's own are
+// its track's (`heavyTrack.ts`).
 import type { Spot } from '../platform/messages.ts';
 import type { MissionEvent } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
+import { inHands } from './heavyTrack.ts';
 
 type Effect = Extract<MissionEvent, { kind: 'fx' }>;
 
@@ -11,6 +13,7 @@ export function bodySound(
   { name, pan, voice, at }: Effect,
   run: FieldRun | null,
 ): [string, number, (string | null)?, (Spot | undefined)?] {
+  if (inHands(name)) return [name, pan, null];
   const motion = run?.p.motion;
   if (voice === 'dash' && motion?.kind === 'slide') return [name, pan, 'scrape'];
   if (voice === 'step' && motion) {

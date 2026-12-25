@@ -124,7 +124,7 @@ pub(crate) const fn height(kind: Kind) -> f64 {
 /// How far a blast is heard, and the guns of a jet's pass, metres.
 const HEARD: f64 = 95.;
 
-const fn mass(kind: Kind) -> f64 {
+pub(crate) const fn mass(kind: Kind) -> f64 {
     if matches!(kind, Kind::Skitter) { 0.62 } else { 1. }
 }
 

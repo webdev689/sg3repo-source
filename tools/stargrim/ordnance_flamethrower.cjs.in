@@ -1,0 +1,123 @@
+// The Flamethrower as one solid, the bore on the axis, held square to the view: every long edge runs to the crosshair.
+const HULL = [-0.036, -0.008, -0.036, 0.0215, -0.0255, 0.0372, 0.0225, 0.0372, 0.033, 0.027, 0.033, -0.09, 0.022,
+  -0.104, 0, -0.09];
+const COVER = [-0.0225, 0.036, -0.0225, 0.0405, -0.0205, 0.0422, -0.0085, 0.0422, -0.0065, 0.0405, -0.0065, 0.036,
+  -0.01, 0.034, -0.02, 0.034];
+const FEED = [0.021, 0.04, 0.05, 0.027, 0.126, 0.17, 0.006, 0.04, 0.41];
+const TURN = 2 * PI, SIXTH = 6.2832;
+// The fuel tank, its middle at the origin and its valve face toward -z.
+function fuelTank(x, y, z) {
+  const a = atan2(y, x), l = len2(x, y);
+  put(rodz(x, y, z, 0.049, -0.1, 0.083) - 0.006, STEEL);
+  // The shoulder it narrows to at the front.
+  put(conez(x, y, z, 0.054, 0.03, 0.087, 0.113), STEEL);
+  // Pressed flutes along it, which run to the crosshair, between raised bands.
+  if (abs(z) < 0.08) {
+    const cell = (fract(a * 12 / SIXTH) - 0.5) * l * 0.5236;
+    cut(max(box(cell, l - 0.0575, z - 0.004, 0.0068, 0.0068, 0.047, 0.003), -1));
+    if (l < 0.0535 && abs(z - 0.004) < 0.047) K = STEEL + DARK;
+  }
+  put(ringz(x, y, z, 0.0565, 0.0045, -0.112, -0.096), PLATE);
+  put(ringz(x, y, z, 0.0565, 0.0045, 0.058, 0.074), PLATE);
+  // The amber band every fuel tank carries, with its hazard marks.
+  const mark = fract(a * 16 / SIXTH + (z + 0.08) * 13);
+  put(ringz(x, y, z, 0.057, 0.0035, -0.092, -0.062), AMBER + (mark < 0.36 ? DARK : 0));
+  // The valve face: dished, with a bright collar, bolts, and a wheel on its three spokes.
+  cut(rodz(x, y, z, 0.047, -0.14, -0.104));
+  put(ringz(x, y, z, 0.0505, 0.003, -0.115, -0.1), STEEL);
+  for (let i = 0; i < 6; i++) {
+    const c = cos(i * 1.0472 + 0.35), s = sin(i * 1.0472 + 0.35);
+    put(rodz(c * x + s * y - 0.0425, c * y - s * x, z, 0.0036, -0.112, -0.1), BRASS);
+  }
+  put(len2(l - 0.029, z + 0.127) - 0.0052, AMBER);
+  for (let i = 0; i < 3; i++) {
+    const c = cos(i * 2.0944 + 0.5), s = sin(i * 2.0944 + 0.5);
+    put(box(c * x + s * y - 0.015, c * y - s * x, z + 0.127, 0.015, 0.0036, 0.0034, 0.0015), AMBER);
+  }
+  put(rodz(x, y, z, 0.0088, -0.135, -0.1) - 0.0015, BRASS);
+  // A strip of glass on its upper left shows what is left.
+  const c = cos(-2.55), s = sin(-2.55), u = c * x + s * y - 0.0565, v = c * y - s * x, w = z - 0.004;
+  put(box(u, v, w, 0.0055, 0.0062, 0.044, 0.002), GLASS);
+  put(max(box(u + 0.001, v, w, 0.0055, 0.0092, 0.049, 0.002), -box(u, v, w, 0.02, 0.0066, 0.0445, 0.001)), BRASS);
+}
+function flamethrower(x, y, z) {
+  const a = atan2(y, x), l = len2(x, y);
+  // Barrel, and the heat shield over it with rows of slots.
+  put(rodz(x, y, z, 0.024, 0.3, 0.8), RUBBER);
+  const row = floor((z - 0.522) / 0.098), slot = (row + 0.5) * 0.098 + 0.522, k = SIXTH / 6;
+  const cell = (fract(a / k + (row - 2 * floor(row / 2)) * 0.5) - 0.5) * k * l;
+  let jacket = ringz(x, y, z, 0.0375, 0.004, 0.5, 0.735);
+  if (z > 0.522 && z < 0.718) jacket = max(jacket, 0.0098 - len2(max(abs(z - slot) - 0.026, 0), cell));
+  put(jacket * 0.85, STEEL);
+  put(ringz(x, y, z, 0.0385, 0.0065, 0.482, 0.506), PLATE);
+  put(ringz(x, y, z, 0.0385, 0.0055, 0.722, 0.742), PLATE);
+  // The nozzle: a copper throat, a bell that opens toward the target, its lip thick.
+  put(rodz(x, y, z, 0.034, 0.742, 0.782), COPPER);
+  put(max(conez(x, y, z, 0.031, 0.052, 0.77, 0.875), -conez(x, y, z, 0.02, 0.046, 0.79, 0.895)), HOT);
+  put(ringz(x, y, z, 0.0515, 0.0052, 0.866, 0.892), HOT);
+  // The pilot jets, one along the left shoulder and one under the right, each in its own little cup.
+  for (let i = 0; i < 2; i++) {
+    const u = x - (i ? 0.036 : -0.0385), v = y - (i ? -0.036 : 0.0305);
+    put(rodz(u, v, z, 0.0046, i ? 0.49 : -0.1, 0.86), COPPER);
+    put(conez(u, v, z, 0.0068, 0.0125, 0.85, 0.9), BRASS);
+    put(hexz(u, v, z, 0.0092, 0.484, 0.502), PLATE);
+  }
+  // The receiver: one slab with its shoulders cut away, closed by a bolted cover.
+  const seam = min(abs(z - 0.335), abs(z - 0.04)) < 0.0017;
+  put(max(prism(x, y, z, HULL, -0.14, 0.47), -y * 0.8 - z * 0.6 - 0.135), STEEL + (seam ? DARK : 0));
+  put(prism(x, y, z, COVER, -0.1, 0.32), PLATE);
+  for (let i = 0; i < 5; i++) put(len3(x + 0.0145, y - 0.0418, z - i * 0.07) - 0.0034, BRASS);
+  // Cooling fins along the top, tall enough to throw a shadow between them.
+  put(box(x - 0.0085, y - 0.0385, z - 0.2, 0.0125, 0.0035, 0.25, 0.001), RUBBER);
+  if (z > -0.06 && z < 0.45) {
+    const fin = (floor(z / 0.03) + 0.5) * 0.03;
+    const plate = box(x - 0.0085, y - 0.0415, z - fin, 0.0125, 0.0052, 0.0102, 0.0012);
+    put(max(plate, 0.0016 - abs(x - 0.0085)), STEEL);
+  }
+  // Its left side: a sunk panel with the amber hazard marks, vents ahead of it, and bolts.
+  cut(box(x + 0.0385, y - 0.0075, z - 0.19, 0.0042, 0.0098, 0.105, 0.001));
+  const hazard = fract((z + y * 1.2) * 24) < 0.42 ? DARK : 0;
+  put(box(x + 0.0335, y - 0.0075, z - 0.19, 0.0014, 0.0082, 0.1, 0.0005), AMBER + hazard);
+  for (let i = 0; i < 4; i++) cut(box(x + 0.037, y - 0.0075, z - 0.335 - i * 0.03, 0.007, 0.0085, 0.0062, 0.001));
+  for (let i = 0; i < 2; i++) put(len3(x + 0.0365, y - 0.0075, z - 0.066 - i * 0.248) - 0.0042, BRASS);
+  // The bed the tank hangs in, and the two arms that hold it, reaching round from the right.
+  for (let i = 0; i < 2; i++)
+    put(max(ringz(x + 0.014, y + 0.045, z - 0.36 - i * 0.1, 0.0645, 0.0045, -0.012, 0.012), -x - 0.026), PLATE);
+  // Its right side, which only a side view sees: a raised plate, bolts, vents and the same stripe.
+  put(box(x - 0.0335, y + 0.04, z - 0.1, 0.004, 0.036, 0.09, 0.003), PLATE);
+  for (let i = 0; i < 4; i++)
+    put(box(x - 0.0378, y + 0.043, z - 0.05 - i * 0.026, 0.003, 0.022, 0.0055, 0.001), RUBBER);
+  put(len3(x - 0.0375, abs(y + 0.04) - 0.028, abs(z - 0.1) - 0.082) - 0.005, BRASS);
+  const stripe = fract((z - y * 1.2) * 18) < 0.4 ? DARK : 0;
+  put(box(x - 0.0335, y - 0.0105, z - 0.16, 0.0022, 0.0062, 0.24, 0.001), AMBER + stripe);
+  // Fore grip under the jacket, where the hand holds.
+  put(box(x + 0.004, y + 0.055, z - 0.6, 0.024, 0.02, 0.07, 0.01), RUBBER);
+  // The sight glass let into the pilot line, in brass, with what is left inside.
+  const u = x + 0.0385, v = y - 0.0305, w = z - 0.075;
+  put(rodz(u, v, w, 0.0066, -0.075, 0.075), GLASS);
+  put(hexz(u, v, w, 0.0082, -0.088, -0.073), BRASS);
+  put(hexz(u, v, w, 0.0082, 0.071, 0.086), BRASS);
+  // Fuel hose off the back of the receiver, over the top and down into the valve behind the barrel.
+  const feed = hose(x, y, z, FEED, 0.0088, 30);
+  put(feed, RUBBER + (COIL < -0.35 ? DARK : 0));
+  put(hexz(x - 0.006, z - 0.41, y - 0.036, 0.0135, -0.004, 0.012), BRASS);
+  put(rodz(x - 0.006, z - 0.41, y - 0.036, 0.0155, -0.012, -0.003), PLATE);
+  put(box(x - 0.0205, y - 0.037, z - 0.045, 0.012, 0.012, 0.013, 0.003), PLATE);
+  put(hexz(x - 0.0212, z - 0.056, y - 0.054, 0.0112, -0.003, 0.0045), STEEL);
+  // Pressure dial on its own post, tilted up to the eye.
+  const c1 = cos(0.42), s1 = sin(0.42), c2 = cos(-0.22), s2 = sin(-0.22);
+  const gy = c1 * (y - 0.0605) + s1 * (z - 0.115), g = c1 * (z - 0.115) - s1 * (y - 0.0605);
+  const gx = c2 * (x + 0.003) + s2 * g, gz = c2 * g - s2 * (x + 0.003);
+  put(rodz(gx, gy, gz, 0.0146, -0.006, 0.014) - 0.0012, BRASS);
+  cut(rodz(gx, gy, gz, 0.0126, -0.03, -0.004));
+  put(rodz(gx, gy, gz, 0.0128, -0.005, 0), DIAL);
+  put(box(x + 0.003, y - 0.042, z - 0.124, 0.0065, 0.009, 0.0085, 0.002), PLATE);
+  // A braced shoulder stock and the trigger group, seen from the side.
+  put(limb(x, y, z, 0.004, 0.016, -0.13, 0.004, 0.006, -0.3, 0.016), STEEL);
+  put(limb(x, y, z, 0.004, -0.055, -0.13, 0.004, -0.08, -0.3, 0.013), STEEL);
+  put(box(x - 0.004, y + 0.035, z + 0.315, 0.02, 0.082, 0.021, 0.009), RUBBER);
+  const c3 = cos(-0.32), s3 = sin(-0.32), ry = y + 0.135, rz = z + 0.06;
+  put(box(x - 0.006, c3 * ry + s3 * rz, c3 * rz - s3 * ry, 0.016, 0.06, 0.025, 0.008), RUBBER);
+  put(min(limb(x, y, z, 0.006, -0.1, -0.01, 0.006, -0.13, -0.002, 0.0045),
+    limb(x, y, z, 0.006, -0.15, -0.03, 0.006, -0.145, 0.045, 0.0042)), BRASS);
+}
