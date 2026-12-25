@@ -2,7 +2,7 @@
 // area's damage.
 import { basis, zoom } from '../render/geometry.ts';
 import type { G, Camera, Point, Colour } from '../render/g.ts';
-import { cutBounds, depthOf } from '../scene/fragments.ts';
+import { cutBounds, cutsInto, depthOf } from '../scene/fragments.ts';
 import type { Crater } from '../../rules/ordnance.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
 import { bulk, lotOf, standsAt, type Solid, type Stage } from './breakable.ts';
@@ -132,6 +132,8 @@ export function digs(op: Region, x: number, z: number) {
 /** The seconds after which nothing of what broke still moves, and how far from it, in metres, any of it may lie. */
 const SETTLED = 6,
   STREWN = 30;
+/** A crater told apart from any other, and from itself once it is deeper. */
+const named = ({ x, z, radius, depth, tx, tz }: Cut) => [x, z, radius, depth, tx, tz].join();
 
 /** What `parts` of a region and its soil have lost, as it is drawn. The rules own what breaks: `take` hears it. */
 export class FieldWear {
@@ -140,13 +142,12 @@ export class FieldWear {
   protected readonly changed = new Map<string, Changed>();
   /** The buildings that are not whole, by the name their pieces share. */
   readonly down = new Map<string, Down>();
-  protected readonly effects = new Map<number, { e: ImpactArt; at: number }>();
+  /** What was hit, with the craters that what fell from it may lie in. */
+  protected readonly effects = new Map<number, { e: ImpactArt; at: number; pits: string }>();
   private readonly tiles = new Map<number, string>();
   private readonly railRows: readonly FieldPart[];
   protected groundEffects: { e: ImpactArt; at: number }[] = [];
   craters: Cut[] = [];
-  /** The craters told apart from any others, for what lies in them. */
-  private dug = '';
   version = 0;
   constructor(region: Region, parts: readonly FieldPart[] = fieldParts(region)) {
     this.region = region;
@@ -159,7 +160,6 @@ export class FieldWear {
     this.changed.clear();
     this.down.clear();
     this.craters = [];
-    this.dug = '';
     this.groundEffects.length = 0;
     this.version++;
   }
@@ -190,6 +190,7 @@ export class FieldWear {
       const c = snap.contact;
       const pt: Point = c?.id === hit.id ? [c.x, c.y, c.z] : [part.x, y, part.z];
       this.effects.set(hit.id, {
+        pits: '',
         at: time,
         e: { ...part, dx: hit.dx, dz: hit.dz, seed: hit.id + 1, broken: hit.hp === 0, hit: pt },
       });
@@ -202,21 +203,21 @@ export class FieldWear {
       this.shed(id, was, stage, { at, dx, dz });
     }
     this.craters = snap.craters;
-    this.dug = this.craters.map(({ x, z, radius, depth, tx, tz }) => [x, z, radius, depth, tx, tz].join()).join('/');
     this.tiles.clear();
     const n = this.region.radius / 64;
+    const tile = (v: number) => Math.floor((v + this.region.radius) / 128);
     for (const cut of this.craters) {
-      const tile = (v: number) => Math.floor((v + this.region.radius) / 128);
       const [left, top, right, bottom] = cutBounds(cut);
       for (let i = tile(left); i <= tile(right); i++)
         for (let j = tile(top); j <= tile(bottom); j++) {
           const id = i + n * j;
-          const furrow = cut.tx === undefined ? '' : ',' + cut.tx + ',' + cut.tz;
-          this.tiles.set(
-            id,
-            this.tileKey(id) + '/' + cut.x + ',' + cut.z + ',' + cut.radius + ',' + cut.depth + furrow,
-          );
+          this.tiles.set(id, this.tileKey(id) + '/' + named(cut));
         }
+    }
+    for (const effect of this.effects.values()) {
+      const { x, z } = effect.e,
+        near = this.craters.filter((cut) => cutsInto(cut, x - STREWN, z - STREWN, x + STREWN, z + STREWN));
+      effect.pits = near.map(named).join('/');
     }
     this.version++;
   }
@@ -238,6 +239,7 @@ export class FieldWear {
       low = now === 1 && !make.metal ? Math.min(top(1), high - 2) : foot,
       h = high - low;
     this.effects.set(first, {
+      pits: '',
       at,
       e: { ...part, y: low + h / 2, h, dx, dz, seed: first + 1, broken: !make.metal, quiet: !make.metal },
     });
@@ -284,7 +286,7 @@ export class FieldWear {
         usage,
       );
     }
-    for (const [i, { e, at }] of this.effects) {
+    for (const [i, { e, at, pits }] of this.effects) {
       const age = time - at;
       if (!e.broken && age > 2.4) {
         this.effects.delete(i);
@@ -295,7 +297,7 @@ export class FieldWear {
         // Rubble at rest stays for the whole mission, so it is built once, and only what is in view is drawn.
         const usage = visible(e.x, e.z, STREWN, e.y, STREWN);
         if (!usage || usage === 'light') continue;
-        const revision = [this.dug, e.dx, e.dz, e.hit].join();
+        const revision = [pits, e.dx, e.dz, e.hit].join();
         g.cache('ops-rubble' + i, () => drawImpact(g, e, age, this.grade, true), revision, 'visible');
       } else drawImpact(g, e, age, this.grade, steady);
     }

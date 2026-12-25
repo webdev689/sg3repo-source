@@ -172,6 +172,17 @@ test('rubble is drawn moving until it lies still, then built once, and never whe
   assert.equal(at(7, 'light'), 0);
   assert.ok(at(7.1) > 0);
   assert.equal(at(8), 0);
-  wear.take({ parts: [], craters: [{ x: 0, z: -10, radius: 2, depth: 0.3 }], contact: null } as never, 9);
-  assert.ok(at(9) > 0, 'a crater under it moves it');
+  const pits: object[] = [];
+  const dig = (pit: object) => {
+    pits.push(pit);
+    wear.take({ parts: [], craters: [...pits], contact: null } as never, 9);
+    return at(9);
+  };
+  assert.equal(dig({ x: 100, z: -10, radius: 2, depth: 0.3 }), 0, 'a crater out of its reach leaves it as it lies');
+  assert.ok(dig({ x: 0, z: -10, radius: 2, depth: 0.3 }) > 0, 'a crater under it moves it');
+  assert.equal(at(9), 0);
+  pits.pop();
+  assert.ok(dig({ x: 0, z: -10, radius: 2, depth: 0.6 }) > 0, 'and so does the same one, deeper');
+  assert.equal(dig({ x: 70, z: -10, tx: 40, tz: -10, radius: 2, depth: 0.3 }), 0);
+  assert.ok(dig({ x: 70, z: -10, tx: 20, tz: -10, radius: 2, depth: 0.3 }) > 0, 'and a furrow that ends by it');
 });
