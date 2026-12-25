@@ -259,7 +259,10 @@ function advice(car: Car, ride: Seat): Parameters<typeof hint> | undefined {
 /** The side just struck, and the time in the air. */
 function knocks({ roam }: Car) {
   const [x, y] = [384 + edge.x, 266 + edge.y];
-  if (roam.shows > 0) text(SIDES[roam.side]! + ' hit', x, y, 11, red, 'center');
+  if (roam.shows > 0) {
+    rect(x - 38, y - 12, 76, 16, '#07131ee0');
+    text(SIDES[roam.side]! + ' hit', x, y, 11, red, 'center');
+  }
   const flown = since.up >= 0 ? run.t - since.up : run.t - since.down < FLOWN ? since.flew : 0;
   if (flown > 0.35) text(`Air ${flown.toFixed(2)} s`, x, y + 15, 11, gold, 'center');
 }

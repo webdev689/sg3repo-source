@@ -1,5 +1,5 @@
 // What a worn vehicle's shader reads its mud, scratches and cracked glass from: one small picture made by code, the
-same // every time. Red is grain, green the soil's patches, blue the cuts of a glancing hit and alpha a pane's cracks.
+// same every time. Red is grain, green the soil's patches, blue the cuts of a glancing hit and alpha a pane's cracks.
 
 /** Pixels across and down. */
 export const MASK = 256;

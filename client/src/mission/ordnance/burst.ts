@@ -1,7 +1,7 @@
 // A grenade's burst, and a tank shell's, which is larger: a white centre that breaks into an orange curtain and tongues
-of flame, a low ring of dust run // out along the ground, sparks, and dark lobes of smoke that lift off the place.
-import type { Floor } from './debris.ts'; import { add, along, type Brush, clamp, cos, exp, max, min, PI, rng, sin,
-STYLE, TONE, UP, type V } from './kit.ts';
+// of flame, a low ring of dust run out along the ground, sparks, and dark lobes of smoke that lift off the place.
+import type { Floor } from './debris.ts';
+import { add, along, type Brush, clamp, cos, exp, max, min, PI, rng, sin, STYLE, TONE, UP, type V } from './kit.ts';
 
 const { white, gold, orange, dirt, sand, ochre, ash, coal } = TONE;
 
