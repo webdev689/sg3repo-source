@@ -24,8 +24,8 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 
 ## A gun that takes parts
 
-1. **A part is a solid on the gun's own axes, seen by the gun's own camera.** Its perspective is then right before
-   anyone looks at it. A part is never drawn by itself and laid on the picture.
+1. **A part is a solid on the gun's own axes, seen by the one permanent camera** ([[Weapon Perspective]]). Its
+   perspective is then right before anyone looks at it. A part is never drawn by itself and laid on the picture.
 2. **The first choice in each slot is the plain gun.** Adding a part to a slot never changes the plain gun by a pixel.
 3. **Any part goes with any other.** Each is a layer with its own depth, and the nearer pixel shows.
 4. **The same camera sees each joint of a hand.** Held further from the eye it is drawn smaller,
@@ -79,7 +79,7 @@ Where the long edges meet is measured too, for each sight in the ready view: wit
 The renderer, the Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. A gun still
 on trial has its source beside its private page.
 
-Links: [[The Trial M16 Is Held Nearer the Middle of the Screen]],
+Links: [[Every Weapon Is Seen From One Permanent View]],
 [[Guns Drawn in Code Follow the Locked Guidelines]], [[A Gun Takes Its Parts in Slots]],
 [[How Dorset's Guns Are Shaded]], [[Weapon Perspective]],
 [[How the World Is Drawn]]
