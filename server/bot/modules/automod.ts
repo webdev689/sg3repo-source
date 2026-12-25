@@ -30,7 +30,13 @@ export const CAPS_MIN_LETTERS = 12;
 /** The recent messages held for each member, newest last. */
 const SEEN_KEPT = 40;
 
-const INVITE = /(?:discord(?:app)?\.com\/invite|discord\.gg)\/[\w-]+/i;
+/**
+ * An invite and its code, written as a link or not. A slash after the code is taken with it, plain or encoded: the
+ * address can climb back over the code (`code/../other`), so what is captured then is no server's code.
+ */
+const INVITE = /(?:discord(?:app)?\.com\/invite|discord\.gg)\/([\w-]+[/\\%]?)/gi;
+/** A link that is an invite itself, not one with an invite further along its address. */
+const INVITE_LINK = new RegExp(`^https?://(?:www\\.)?${INVITE.source}`, 'i');
 /** A link as Discord's chat finds one: from the scheme to the first space or `<`. */
 const LINK = /https?:\/\/[^\s<>]+/gi;
 /**
@@ -137,17 +143,35 @@ const allowedHost = (host: string, allowed: readonly string[]) =>
   host !== '' && allowed.some((site) => host === site || host.endsWith(`.${site}`));
 const isOn = (config: Settings, filter: string) => (config[filter] ?? 'off') !== 'off';
 
-/** What a message breaks, first match, or null. Flood and repeats read the member's recent messages from `seen`. */
+/** The invite codes a message is judged by: whether one is the server's own. */
+type InviteCodes = { has(code: string): boolean };
+const NO_INVITES: InviteCodes = new Set<string>();
+
+/**
+ * The server's own invites as the Gateway's cache holds them, read only for a message with an invite in it. Discord is
+ * never asked: a raid of invites would fill the bot's one queue of requests.
+ */
+const ownInvites = (context: BotContext, guildId: string, content: string): InviteCodes =>
+  content.search(INVITE) < 0 ? NO_INVITES : (context.cache?.invites(guildId).counts ?? NO_INVITES);
+
+/**
+ * What a message breaks, first match, or null. Flood and repeats read the member's recent messages from `seen`; an
+ * invite whose code is in `own` leads to this server, and breaks nothing.
+ */
 export function breaks(
   config: Settings,
   content: string,
   seen: readonly Seen[],
   now: number,
+  own: InviteCodes = NO_INVITES,
 ): { filter: string; why: string } | null {
-  if (isOn(config, 'invites') && INVITE.test(content)) return { filter: 'invites', why: 'an invite link' };
+  const isOwn = (code: string | undefined) => code !== undefined && own.has(code);
+  if (isOn(config, 'invites') && [...content.matchAll(INVITE)].some(([, code]) => !isOwn(code)))
+    return { filter: 'invites', why: 'an invite link' };
   if (isOn(config, 'links')) {
     const allowed = idsOf(config.allowedSites).map((site) => site.toLowerCase());
     for (const [link] of content.matchAll(LINK)) {
+      if (isOwn(INVITE_LINK.exec(link)?.[1])) continue;
       const host = hostOf(link);
       if (!allowedHost(host, allowed)) return { filter: 'links', why: host ? `a link to ${host}` : 'a broken link' };
     }
@@ -248,7 +272,7 @@ const events: Readonly<Record<string, EventHandler>> = {
     const held = memory.get(key);
     const seen = (Array.isArray(held) ? (held as Seen[]) : []).filter((entry) => now - entry.at <= WINDOW_MS);
     const content = textOf(data.content ?? '');
-    const broken = breaks(config, content, seen, now);
+    const broken = breaks(config, content, seen, now, ownInvites(context, String(data.guild_id), content));
     seen.push({ at: now, words: content.trim().toLowerCase() });
     memory.set(key, seen.slice(-SEEN_KEPT));
     if (broken) await dealWith(context, data, config, who, broken);
@@ -263,7 +287,8 @@ const events: Readonly<Record<string, EventHandler>> = {
     const who = await watchedAuthor(context, data, config);
     if (!who) return;
     // an edit sends no new message, so the flood and repeat filters, which count messages sent, read none
-    const broken = breaks(config, data.content, [], context.now());
+    const own = ownInvites(context, String(data.guild_id), data.content);
+    const broken = breaks(config, data.content, [], context.now(), own);
     if (broken) await dealWith(context, data, config, who, broken);
   },
 };

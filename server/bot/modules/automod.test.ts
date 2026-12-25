@@ -52,6 +52,24 @@ test('auto-mod: each filter finds what it is for, and lets the rest through', ()
   assert.equal(breaks(settingsOf('automod', {}), 'discord.gg/abcd WHY IS EVERYONE SHOUTING', [], now), null, 'all off');
 });
 
+test("auto-mod: this server's own invite is let through by both filters, unless another server's is beside it", () => {
+  const config = settingsOf('automod', AUTOMOD_ON);
+  const own = new Set(['stargrim', 'aBc-1']);
+  const found = (content: string) => breaks(config, content, [], 1_000_000, own)?.filter ?? null;
+  assert.equal(found('come and play: https://discord.gg/stargrim'), null);
+  assert.equal(found('discord.gg/aBc-1, or https://www.discord.com/invite/stargrim?event=1'), null);
+  assert.equal(found('discord.gg/abc-1'), 'invites', "a code's capitals count");
+  assert.equal(found('discord.gg/stargrim and discord.gg/other'), 'invites');
+  assert.equal(found('discord.gg/other and discord.gg/stargrim'), 'invites');
+  assert.equal(found('https://evil.example/discord.gg/stargrim'), 'links', 'only a link to the invite itself');
+  assert.equal(found('https://discord.gg/stargrim https://evil.example'), 'links');
+  // a browser reads the dots first, so none of these opens our invite
+  for (const elsewhere of ['/../other', '/%2e%2e/other', '\\..\\other', '%2F..%2Fother'])
+    assert.equal(found(`https://discord.gg/stargrim${elsewhere}`), 'invites', elsewhere);
+  const signIn = 'https://discord.com/invite/stargrim/../../oauth2/authorize?client_id=1';
+  assert.equal(breaks({ ...config, invites: 'off' }, signIn, [], 1_000_000, own)?.filter, 'links');
+});
+
 test('auto-mod: a link is judged by the host a browser opens, and an allowed site matches only whole names', () => {
   const config = settingsOf('automod', AUTOMOD_ON);
   const linkTo = (content: string) => breaks(config, content, [], 1_000_000)?.why ?? 'allowed';
@@ -224,4 +242,13 @@ test("auto-mod: saving keeps the bot's own rules in step and leaves rules made b
     'block, alert, time out',
   );
   assert.equal(wantedRules(config, false).size, 0, 'a module turned off asks for no rules');
+});
+
+test("auto-mod: the server's own invites are the ones the Gateway keeps for it", async () => {
+  const bot = await standSafetyGateway({ automod: AUTOMOD_ON });
+  bot.cache.putInvites(GUILD, [{ code: 'stargrim', uses: 1, inviterId: MOD }], 1);
+  await bot.send('MESSAGE_CREATE', message('700000000000000001', 'https://discord.gg/stargrim'));
+  assert.deepEqual([bot.discord.state.deleted, modCases(bot).length], [[], 0]);
+  await bot.send('MESSAGE_CREATE', message('700000000000000002', 'https://discord.gg/other'));
+  assert.deepEqual([bot.discord.state.deleted, modCases(bot).length], [['700000000000000002'], 1]);
 });
