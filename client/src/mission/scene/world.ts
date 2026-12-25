@@ -10,6 +10,7 @@ import { drawSoldier, patrolApproach, soldierDirection, surveySoldier } from '..
 import { drawAftermath, drawBleeding, followBlood } from '../hostiles/aftermath.ts';
 import { surfaceFor } from './trauma.ts';
 import type { Camera, Colour, Picture } from '../render/g.ts';
+import { basis, inView, modelPlanes, zoom } from '../render/geometry.ts';
 import { compartments } from '../wreck/compartments.ts';
 import { echoes } from './echoes.ts';
 import { room } from '../wreck/rooms.ts';
@@ -273,6 +274,8 @@ function trooper(e: Run['host'][number], yaw: number, patrol?: ReturnType<typeof
     drawSoldier(g, e, e.rifle, run.t, y + 0.018, prefs.steady, wounds, patrol);
   }
 }
+/** How far from where a Husk or a Skitterling stands anything of it is drawn, its blood on the ground included. */
+const REACHES = 4;
 /** What is on the ground seen from `c`, wherever it is: the stains, the loot, the creatures, the shots and the frag. */
 function presence(c: Camera, exterior: boolean) {
   const { step: s, t, age: u } = run;
@@ -284,6 +287,9 @@ function presence(c: Camera, exterior: boolean) {
   }
   if (['survivors', 'vault', 'awaken'].includes(s) && c.z < -35) Vault.reveal(s === 'awaken' ? u : 0, s !== 'awaken');
   for (const pod of run.brood) broodNest(pod, t);
+  // A mission's bodies cast no shadow but the one at their feet, so of its horde only those in view are drawn: the
+  // pose of each one drawn is painted anew most frames.
+  const planes = field && modelPlanes(g.cam, basis(g.cam), ...zoom(...(g.viewport?.() ?? [768, 432])));
   for (const e of run.host) {
     // The room picks a safe entry lane at activation. Show loose soil only
     // at that final position, never giving away an unused gate before a spawn.
@@ -316,6 +322,8 @@ function presence(c: Camera, exterior: boolean) {
       if (e.wounds) brokenShell(e, t);
       if (e.hp > 0 && e.volley && (e.wind || (e.status === 'attack' && !e.dealt))) warnVolley(e, e.volley, t);
     } else {
+      const high = (e.lift ?? grade(e.x, e.z)) + (e.ordeal?.up ?? 0);
+      if (planes && !inView(planes, e.x, high, e.z, REACHES)) continue;
       const pose = entryPose(e, c.yaw, run);
       creature(k, pose.act, pose.age, e.id, pose.x, e.z, y, pose.dir, e);
     }

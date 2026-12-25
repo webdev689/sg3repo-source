@@ -209,39 +209,43 @@ export function transmatPad(t: number, pad: Pad) {
     }
   };
   g.cache('inductor', metal, [x, y, z].join());
-  for (let i = 0; i < 4; i++) {
-    const a = (i * pi) / 2 + pi / 4;
-    const p = (l: number, h: number, u = 0): [number, number, number] => [
-      x + sin(a) * l + u * cos(a),
-      y + h,
-      z + cos(a) * l - u * sin(a),
-    ];
-    const pole = (l: number, up: number, w: number, h: number, d: number, col: string, dx = 0) =>
-      g.box(...p(l, up, dx), w, h, d, col, a);
-    const top = 0.89 + rise * 0.65,
-      hue = on ? '#c3ffff' : '#69cbd5';
-    for (const s of [-1, 1]) {
-      g.rod(p(2.32, 0.68, s * 0.13), p(2.32, top, s * 0.13), 0.057, '#808e8d', 6);
-      g.rod(p(2.49, 0.33, s * 0.25), p(2.25, top, s * 0.18), 0.043, '#273344', 6);
+  const top = 0.89 + rise * 0.65,
+    hue = on ? '#c3ffff' : '#69cbd5';
+  const n = 36,
+    charged = clamp(Math.ceil(q * n), 0, n);
+  const l = (a: number, up = 0.151, r = 1.68): [number, number, number] => [x + r * cos(a), y + up, z + r * sin(a)];
+  const poles = [0, 1, 2, 3].map((i) => (i * pi) / 2 + pi / 4);
+  const p = (a: number, l: number, h: number, u = 0): [number, number, number] => [
+    x + sin(a) * l + u * cos(a),
+    y + h,
+    z + cos(a) * l - u * sin(a),
+  ];
+  // Built anew only as the poles rise and the ring charges.
+  const works = () => {
+    for (const a of poles) {
+      const pole = (l: number, up: number, w: number, h: number, d: number, col: string) =>
+        g.box(...p(a, l, up), w, h, d, col, a);
+      for (const s of [-1, 1]) {
+        g.rod(p(a, 2.32, 0.68, s * 0.13), p(a, 2.32, top, s * 0.13), 0.057, '#808e8d', 6);
+        g.rod(p(a, 2.49, 0.33, s * 0.25), p(a, 2.25, top, s * 0.18), 0.043, '#273344', 6);
+      }
+      pole(2.29, top, 0.49, 0.23, 0.36, '#182334');
+      pole(2.29, top + 0.13, 0.46, 0.046, 0.35, '#778289');
+      pole(2.08, top, 0.32, 0.062, 0.065, hue);
+      pole(2.49, top, 0.3, 0.056, 0.044, hue);
     }
-    pole(2.29, top, 0.49, 0.23, 0.36, '#182334');
-    pole(2.29, top + 0.13, 0.46, 0.046, 0.35, '#778289');
-    pole(2.08, top, 0.32, 0.062, 0.065, hue);
-    pole(2.49, top, 0.3, 0.056, 0.044, hue);
-    g.glow(...p(2.035, top), 0.57, hue, active ? 0.85 : 0.4);
-  }
-  const n = 36;
-  for (let j = 0; j < n; j++) {
-    const a = (j * 2 * pi) / n,
-      b = a + 0.134;
-    const l = (a: number, up = 0.151, r = 1.68): [number, number, number] => [x + r * cos(a), y + up, z + r * sin(a)];
-    const color = j / n < q ? ice : active ? '#374853' : '#568d99';
-    g.rod(l(a), l(b), 0.035, color, 4);
-    if (active && j / n < q) {
-      if (!(j % 3)) g.glow(...l(a, 0.16), 0.48, ice, 0.54);
-      const phase = (j * 0.618 + t * 0.42) % 1;
-      g.rod(l(a, 0.18 + phase * (on ? 3 : 0.66)), l(a, 0.23 + phase * (on ? 3 : 0.66)), 0.012, ice, 3);
+    for (let j = 0; j < n; j++) {
+      const a = (j * 2 * pi) / n;
+      g.rod(l(a), l(a + 0.134), 0.035, j < charged ? ice : active ? '#374853' : '#568d99', 4);
     }
+  };
+  g.cache('inductor-works', works, [x, y, z, rise, on, charged, active].join(), 'visible');
+  for (const a of poles) g.glow(...p(a, 2.035, top), 0.57, hue, active ? 0.85 : 0.4);
+  for (let j = 0; active && j < charged; j++) {
+    const a = (j * 2 * pi) / n;
+    if (!(j % 3)) g.glow(...l(a, 0.16), 0.48, ice, 0.54);
+    const phase = (j * 0.618 + t * 0.42) % 1;
+    g.rod(l(a, 0.18 + phase * (on ? 3 : 0.66)), l(a, 0.23 + phase * (on ? 3 : 0.66)), 0.012, ice, 3);
   }
   if (active) {
     for (let j = 0; j < 4; j++) {

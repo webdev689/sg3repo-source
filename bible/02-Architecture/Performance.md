@@ -7,6 +7,8 @@ code:
   - client/src/game/perfMeter.ts#PerfMeter
   - client/src/game/warmUp.ts#warmUp
   - client/src/mission/arms/sheets.ts#page
+  - client/src/mission/render/repainted.ts#sent
+  - client/src/gpu/mipmaps.ts#shrunk
 ---
 # Performance
 
@@ -31,6 +33,16 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   into is made that way, as ChatGPT's `arms.js` makes them (`page(w, h, true)`): the held weapon's cel, read each time
   it changes, and the hands painted at boot. A surface drawn turned stays on the GPU, where it draws as the reference
   does.
+- **A horde costs the GPU no extra passes.** Each Husk and Skitterling has a picture of its own, painted anew as its
+  pose changes, on about three frames in four. The page makes its smaller copies itself and sends them all from memory
+  (`sent`). Copied from a canvas and shrunk by the GPU, each took seven passes, some 400 a frame for a full horde.
+- **Of a horde, only the bodies in view are posed.** On a mission a body casts no shadow but the one at its feet, so
+  one out of view changes nothing the player sees.
+- **What stands still on a mission is built once.** The gates, the machine, the way out, the camps' growth, an open
+  breach, the supply cases, the command posts and rubble that has come to rest are kept with `g.cache`, each built
+  again only when it changes. Drawn anew each frame, broken cover slowed a mission more the longer it was fought over.
+- **A mission's rules are built for speed.** A page plays the ticks the room has yet to answer again each time word
+  comes from it, so its share of the work grows with the horde and with the player's delay ([[The Shared Mission]]).
 - **A battery saver on a touch screen.** On, the game draws at most 30 frames a second
   ([[Touch Screens Get a Battery Saver]]).
 - **The first scenes are built behind the title.** A still scene is built once, on the frame that first draws it.
@@ -55,6 +67,19 @@ The deck with 49 other vessels around the planet, on the same machine: its frame
 which is within the spread between two runs, and the game thread's part 0.45 ms against 0.41. Drawing one vessel's
 picture took the thread about 30 ms, once for each.
 
+A mission recorded with three players, drawn again on the same machine with nothing sent to its software GPU:
+
+| | Before | After |
+|---|---|---|
+| Holding a place with 75 enemies: the drawing's work a frame, the middle one | 14 ms | 8 ms |
+| The same: passes of the GPU a frame, and pictures copied from a canvas | 401 and 57 | 2 and none |
+| Open country with 40 enemies: the drawing's work a frame, the middle one | 13 ms | 4 ms |
+| The same: passes of the GPU a frame, and pictures copied from a canvas | 240 and 34 | 1 and none |
+| A page's tick of the rules, with 48 enemies or more, at 133 ms of delay | 0.9 ms | 0.4 to 0.6 ms |
+
+Ten moments of them, four from beside the horde, were drawn whole before and after. No channel of any pixel moved by
+more than 5/255, and most pictures not at all. As many enemies come as before.
+
 Every beat of the campaign and the drills drew the same within 2/255 a channel, the browser's smoothing of the 2D
 layer, but for the rifle on the floor, which is drawn at random from run to run.
 
@@ -69,5 +94,5 @@ layer, but for the rifle on the floor, which is drawn at random from run to run.
 - A new picture is copied to the GPU as it is first drawn: a few a second in a fight.
 - The crew's portraits read back each new pose for their big pixels, from a canvas marked for reading, which the
   processor draws. They are painted in whole-pixel rectangles alone, so marking it moved none.
-- The mission's WebAssembly is built for size, to stay in its budget, which makes a campaign run about 12% slower
-  (measured offline).
+- Speed has a price in size: each module of the rules is some 260 KB larger, about 50 KB as it is downloaded.
+- No full horde has yet been timed on a real GPU, a phone or the live game: `?perf` shows it there.

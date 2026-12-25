@@ -82,19 +82,22 @@ function post(
   }
   g.glow(x, y + mast + 0.2, z, max(0.7, off * 0.012), ink, prefs.steady ? 0.8 : 0.7 + 0.2 * sin(t * 2.4 + x));
   if (off > detail) return;
-  g.box(x, y + 0.09, z, 2.3, 0.18, 2.3, '#2d383f');
-  g.box(x, y + 0.24, z, 1.5, 0.14, 1.5, '#4b5963');
-  g.rod([x, y + 0.3, z], [x, y + 1.1, z], 0.17, '#39454d', 8);
-  g.rod([x, y + 1.1, z], [x, y + 1.18, z], 0.2, ink, 8);
-  for (const [i, j] of [
-    [-1, -1],
-    [-1, 1],
-    [1, -1],
-    [1, 1],
-  ] as const)
-    // prettier-ignore
-    g.rod([x + i * 0.95, y + 0.16, z + j * 0.95], [x + i * 0.12, y + 1.5, z + j * 0.12], 0.045, '#8896a0', 4);
-  groundRing(x, z, radius, ink, holder !== 'ours', 0.05);
+  const stand = () => {
+    g.box(x, y + 0.09, z, 2.3, 0.18, 2.3, '#2d383f');
+    g.box(x, y + 0.24, z, 1.5, 0.14, 1.5, '#4b5963');
+    g.rod([x, y + 0.3, z], [x, y + 1.1, z], 0.17, '#39454d', 8);
+    g.rod([x, y + 1.1, z], [x, y + 1.18, z], 0.2, ink, 8);
+    for (const [i, j] of [
+      [-1, -1],
+      [-1, 1],
+      [1, -1],
+      [1, 1],
+    ] as const)
+      // prettier-ignore
+      g.rod([x + i * 0.95, y + 0.16, z + j * 0.95], [x + i * 0.12, y + 1.5, z + j * 0.12], 0.045, '#8896a0', 4);
+    groundRing(x, z, radius, ink, holder !== 'ours', 0.05);
+  };
+  g.cache(`post/${letter}`, stand, [x, y, z, radius, holder].join(), 'visible');
 }
 
 /** The mark of a soldier of the squad's own army. */

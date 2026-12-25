@@ -124,6 +124,10 @@ export function digs(op: Region, x: number, z: number) {
   return true;
 }
 
+/** The seconds after which nothing of what broke still moves, and how far from it, in metres, any of it may lie. */
+const SETTLED = 6,
+  STREWN = 30;
+
 /** What `parts` of a region and its soil have lost, as it is drawn. The rules own what breaks: `take` hears it. */
 export class FieldWear {
   readonly parts: readonly FieldPart[];
@@ -134,6 +138,8 @@ export class FieldWear {
   private readonly railRows: readonly FieldPart[];
   protected groundEffects: { e: ImpactArt; at: number }[] = [];
   craters: Cut[] = [];
+  /** The craters told apart from any others, for what lies in them. */
+  private dug = '';
   version = 0;
   constructor(region: Region, parts: readonly FieldPart[] = fieldParts(region)) {
     this.region = region;
@@ -145,6 +151,7 @@ export class FieldWear {
     this.tiles.clear();
     this.changed.clear();
     this.craters = [];
+    this.dug = '';
     this.groundEffects.length = 0;
     this.version++;
   }
@@ -169,6 +176,7 @@ export class FieldWear {
       });
     }
     this.craters = snap.craters;
+    this.dug = this.craters.map(({ x, z, radius, depth, tx, tz }) => [x, z, radius, depth, tx, tz].join()).join('/');
     this.tiles.clear();
     const n = this.region.radius / 64;
     for (const cut of this.craters) {
@@ -235,7 +243,13 @@ export class FieldWear {
         continue;
       }
       if (Math.hypot(e.x - g.cam.x, e.z - g.cam.z) > 390) continue;
-      drawImpact(g, e, age, this.grade, steady);
+      if (age > SETTLED) {
+        // Rubble at rest stays for the whole mission, so it is built once, and only what is in view is drawn.
+        const usage = visible(e.x, e.z, STREWN, e.y, STREWN);
+        if (!usage || usage === 'light') continue;
+        const revision = [this.dug, e.dx, e.dz, e.hit].join();
+        g.cache('ops-rubble' + i, () => drawImpact(g, e, age, this.grade, true), revision, 'visible');
+      } else drawImpact(g, e, age, this.grade, steady);
     }
     for (const { e, at } of this.groundEffects) {
       if (Math.hypot(e.x - g.cam.x, e.z - g.cam.z) < 390) drawImpact(g, e, time - at, this.grade, steady);

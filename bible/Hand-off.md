@@ -101,6 +101,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   once for every mission, and looks for Shards. No person has won a mission for its pay yet.
 - **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 10,
   Brutal at 20 and Grim at 30. In a Company it is the level of whoever leads, and the room holds them to it.
+- **A full horde no longer slows a mission** ([[Performance]]): three players had met heavy lag. As many enemies come
+  as before; each frame hands the graphics card a few passes where it handed it 400.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -187,6 +189,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
   and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its 36
   new sounds, which are measured and not yet heard by the owner.
+- A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.
 - The strikes, the Flamethrower, the Lobber and the Ordnance Pack in a person's hands: each was used in the real mission
   by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's size. Their
   sounds are measured and not yet heard in play, nor are the pad's and the phone's new buttons tried by hand.
