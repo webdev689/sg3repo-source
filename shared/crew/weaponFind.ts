@@ -12,8 +12,8 @@ export const findOdds = [
   [10, 36, 71, 93, 100],
   [4, 21, 55, 87, 100],
 ] as const;
-/** The most guns an armory holds, as its crew's file has a limit: a find past it takes the place of the plainest spare
- *  one found before. */
+/** The most guns an armory holds, as its crew's file has a limit: a find past it takes the place of the plainest spare,
+ *  one issued free or found before. */
 export const GUNS_MOST = 300;
 /** The frames a find may be: every one but the handguns. */
 const FRAMES = 8;
@@ -34,12 +34,24 @@ export function storeFind(crew: Roster, { id, place }: { id: string; place: stri
   }
   const variant = Math.floor(chance('frame') * FRAMES);
   storeGun(crew, variant, `Recovered on ${place}.`, { found: { rarity, perks } });
-  if (crew.guns.length > GUNS_MOST) {
-    const worth = (gun: Roster['guns'][number]) => Number(gun['rarity']) * 100 + Number(gun['level']);
-    const [plainest] = crew.guns
-      .filter((gun) => gun['standard'] === false && crew.soldiers.every(({ weapon }) => weapon !== gun.id))
-      .sort((one, other) => worth(one) - worth(other));
-    crew.guns = crew.guns.filter((gun) => gun !== plainest);
-  }
+  makeRoom(crew);
   return { variant, tier: rarity };
+}
+
+/** Lets the plainest spares go while there are too many, free issue before a find that is no better. One that somebody
+ *  carries, that is on loan, or that was bought, as its receipt says, is no spare. */
+function makeRoom(crew: Roster) {
+  const over = crew.guns.length - GUNS_MOST;
+  if (over <= 0) return;
+  const kept = new Set([
+    ...crew.soldiers.map(({ weapon }) => weapon),
+    ...(crew.market?.weapons.map(({ gun }) => gun) ?? []),
+  ]);
+  const worth = (gun: Roster['guns'][number]) =>
+    Number(gun['rarity']) * 100 + Number(gun['level']) + (gun['standard'] === false ? 0.5 : 0);
+  const spares = crew.guns
+    .filter((gun) => !kept.has(gun.id) && !gun['loan'])
+    .sort((one, other) => worth(one) - worth(other));
+  const gone = new Set(spares.slice(0, over));
+  crew.guns = crew.guns.filter((gun) => !gone.has(gun));
 }
