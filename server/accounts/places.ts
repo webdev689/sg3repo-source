@@ -8,6 +8,8 @@ import type { Db } from './database.ts';
 
 /** How long a copy's word that a player is there lasts: twice how often it says so, and a while. */
 export const PLACE_MS = 150_000;
+/** How long after that word it is not written again, as others come and go: the while. */
+const AGAIN_MS = 30_000;
 /** The most places one network holds across every copy: a whole city's, more than any home has, while the copies there
  *  are would take as many networks to fill. */
 export const NETWORK_PLACES = COURT_PLACES;
@@ -29,14 +31,23 @@ export async function stay(
   now: number,
 ): Promise<string[]> {
   const here = JSON.stringify(people);
+  // Those here already are written by how long their word lasts alone, which no index holds: all else of a row that a
+  // copy says each minute is as it was.
   await database.batch([
+    database
+      .prepare(
+        `UPDATE places SET until = ?3 WHERE copy = ?2 AND until < ?4
+         AND account_id IN (SELECT json_extract(value, '$.account') FROM json_each(?1))`,
+      )
+      .bind(here, copy, now + PLACE_MS, now + PLACE_MS - AGAIN_MS),
     database
       .prepare(
         `INSERT INTO places (account_id, copy, network, until)
          SELECT accounts.id, ?2, json_extract(value, '$.network'), ?3
          FROM json_each(?1) JOIN accounts ON accounts.id = json_extract(value, '$.account') WHERE true
          ON CONFLICT (account_id) DO UPDATE SET copy = ?2, network = excluded.network, until = ?3
-         WHERE copy = ?2 OR until <= ?4 OR account_id IN (SELECT value FROM json_each(?5))`,
+         WHERE CASE WHEN copy = ?2 THEN network != excluded.network
+           ELSE until <= ?4 OR account_id IN (SELECT value FROM json_each(?5)) END`,
       )
       .bind(here, copy, now + PLACE_MS, now, JSON.stringify(landed)),
     database

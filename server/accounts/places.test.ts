@@ -84,6 +84,37 @@ test('an account holds one place: the copy it landed in last keeps it, and the o
   assert.equal(await rows('places'), 2);
 });
 
+test('a copy said again writes nothing until it must, and then keeps each of its own for as long again', async () => {
+  const { deps, clock, says } = await city('Ada', 'Ben', 'Cal');
+  const held = async () => {
+    const asked =
+      'SELECT username AS name, copy, network, until FROM places JOIN accounts ON id = account_id ORDER BY 1';
+    const { results } = await deps.database
+      .prepare(asked)
+      .all<Record<'name' | 'network', string> & { until: number }>();
+    return Object.fromEntries(results.map(({ name, network, until }) => [name, [network, until - clock.now]]));
+  };
+  const written = async (said: () => Promise<unknown>) => {
+    const count = async () =>
+      (await deps.database.prepare('SELECT total_changes() AS changes').first<{ changes: number }>())!.changes;
+    const before = await count();
+    await said();
+    return (await count()) - before;
+  };
+  await says(1, ['Ada', 'Ben'], ['Ada', 'Ben'], 'home');
+  assert.equal(await written(() => says(1, ['Ada', 'Ben'], [], 'home')), 0);
+  clock.now += 10_000;
+  assert.equal(await written(() => says(1, ['Ada', 'Ben', 'Cal'], ['Cal'], 'home')), 1, 'only the one who came');
+  clock.now += 50_000;
+  assert.equal(await written(() => says(1, ['Ada', 'Ben', 'Cal'], [], 'home')), 3, 'a minute on');
+  assert.deepEqual(await held(), { Ada: ['home', PLACE_MS], Ben: ['home', PLACE_MS], Cal: ['home', PLACE_MS] });
+  await says(1, ['Ada', 'Ben', 'Cal'], [], 'the train');
+  assert.equal((await held())['Ada']?.[0], 'the train', 'one whose network changed');
+  clock.now += PLACE_MS;
+  await says(1, ['Ada', 'Ben', 'Cal'], [], 'the train');
+  assert.deepEqual((await held())['Ben'], ['the train', PLACE_MS], 'one whose word had run out');
+});
+
 test('a network holds a whole city’s places across every copy, and those past it are let go', async () => {
   const names = Array.from({ length: NETWORK_PLACES + 2 }, (_none, index) => `Player${index}`);
   const { says } = await city(...names);
