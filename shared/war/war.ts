@@ -307,7 +307,8 @@ function muster(war: War): War {
   if (war.hour % WEEK === COMES) war = arrive(war, draw(), attackable);
   const incursions = () => war.fronts.filter(({ attacker }) => attacker === 'Lattice').length;
   while (incursions() < each && overrun(war) < SATED) {
-    const ground = free(war).filter((region) => attackable(war, region));
+    // An attack the Lattice opens on the Axis's planet would count as one of the Axis's.
+    const ground = free(war).filter((region) => attackable(war, region) && planetOf(region)!.id !== war.axis?.planet);
     const spreads = ground.filter((region) => near(war, region, 'Lattice'));
     const region = pick(spreads.length ? spreads : ground, (one) => size(war, holderOf(war, one)) ** 2, draw());
     if (!region) break;
@@ -347,7 +348,11 @@ function arrive(war: War, draw: number, attackable: (war: War, region: string) =
       const busy = war.fronts.some((front) => front.region === region) || war.rests[region]! > war.hour;
       return hasGround(region) && attackable(war, region) && !busy;
     });
-  const planets = [...PLANETS.keys()].filter((planet) => theirs(planet).length >= GRASPS);
+  const reach = [...PLANETS.keys()].filter((planet) => theirs(planet).length >= GRASPS);
+  // Where the Lattice attacks already, that attack would count as one of the Axis's: it goes there only if it must.
+  const raided = war.fronts.flatMap(({ region, attacker }) => (attacker === 'Lattice' ? planetOf(region)!.id : []));
+  const calm = reach.filter((planet) => !raided.includes(planet));
+  const planets = calm.length ? calm : reach;
   const planet = planets[Math.floor(draw * planets.length)];
   if (!planet) return war;
   const come = noted(

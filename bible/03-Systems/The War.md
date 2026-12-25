@@ -51,8 +51,9 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
   than 18% of the ground.
 - **Who gets a saved region**: its holder, if they did a fifth of the work, else whoever did the most. Commanders of no
   faction may fight the Lattice too, and count for nobody.
-- **The Axis comes every Friday**, however much the Lattice has. It is driven off if it got no more than one of the
-  three regions it came for.
+- **The Axis comes every Friday**, however much the Lattice has, to a planet the Lattice is not attacking if there is
+  one. While it stands there, the Lattice opens no other attack on that planet. The Axis is driven off if it got no more
+  than one of the three regions it came for.
 - **The Lattice comes for no more by itself** once it has 30% of the ground. With what the Axis takes it has never had
   over a third in a simulated year, whether nobody played or a thousand missions a day were flown.
 
