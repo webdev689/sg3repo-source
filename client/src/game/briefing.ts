@@ -3,7 +3,7 @@
 // mission itself is played, so the map is of the very ground they land on. Online the mission is a room's
 // (`net/squadLink.ts`), the Company's or, for a player in none, their own: whoever leads there chooses, and the rest
 // have the same mission from it.
-import { type Planned, type Rally, siteAt } from '../../../shared/rooms/rally.ts';
+import { type Flight, type Planned, type Rally, siteAt } from '../../../shared/rooms/rally.ts';
 import { arrivals } from '../platform/difficulty.ts';
 import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
 import { holdWithin, type HoldGround } from '../mission/operations/holdGround.ts';
@@ -98,6 +98,8 @@ export class Briefing {
   private drop: BriefDrop | undefined;
   /** The point somebody chose to land on; where the squad lands is the nearest it can to that. */
   private chosen: Planned['drop'] = null;
+  /** Where the player would land, marked for whoever chooses. */
+  private mark: Planned['drop'] = null;
   /** The room while the player is at its pads, whether it is their Company's, what it last said, who the player stands
    *  on theirs, and whether they are ready. */
   private squad: Room | null = null;
@@ -132,7 +134,7 @@ export class Briefing {
       brought = profile.intro?.brought ?? issuedPieces;
     shell.release();
     [this.active, this.site, this.named, this.asked] = [true, site, undefined, true];
-    [this.drop, this.chosen, this.led] = [undefined, null, undefined];
+    [this.drop, this.chosen, this.mark, this.led] = [undefined, null, null, undefined];
     [this.squad, this.shared] = [this.room, this.gathered()];
     [this.heard, this.goers, this.ready] = [undefined, [], false];
     this.say({
@@ -191,7 +193,12 @@ export class Briefing {
         [this.chosen, aim] = [{ x: asked.x, z: asked.z }, undefined];
         this.say({ drop: (this.drop = this.landing(open.plan)) });
         told = true;
-      } else if (asked.action === 'stand') {
+      } else if (asked.action === 'mark' && open && !this.leads) {
+        const { x, z } = dropAt(open.plan, asked);
+        [this.mark, aim, told] = [{ x, z }, undefined, true];
+        this.say({ drop: this.drop! });
+      } else if (asked.action === 'unmark') [this.mark, told] = [null, true];
+      else if (asked.action === 'stand') {
         [this.goers, this.ready] = [asked.squad, asked.ready && !this.squad?.rally?.start];
         told = true;
       } else if (asked.action === 'rejoin' && this.squad?.rally?.start)
@@ -223,13 +230,19 @@ export class Briefing {
     return this.chosen ? dropAt(plan, this.chosen) : firstDrop(plan);
   }
 
+  /** The mission the player would go on from `site`, as they last picked it. */
+  flightTo({ at }: Pick<Site, 'at'>): Flight {
+    const { kind, level } = this;
+    return { at, kind, level, drop: null };
+  }
+
   /** Tells the room who stands on the player's pads, and, of whoever leads, the mission they choose. */
   private stands() {
-    const { squad, site, kind, level, chosen: drop, ready, goers } = this,
+    const { squad, site, chosen: drop, mark, ready, goers } = this,
       chooses = site && (!squad?.rally || this.leads);
     squad?.musters({
-      ...{ ready, squad: goers.map(({ record }) => record.id) },
-      flight: chooses ? { at: site.at, kind, level, drop } : null,
+      ...{ ready, squad: goers.map(({ record }) => record.id), mark },
+      flight: chooses ? { ...this.flightTo(site), drop } : null,
     });
   }
 
@@ -242,6 +255,7 @@ export class Briefing {
       { leads, site } = this;
     if (rally && this.led !== leads) {
       this.led = leads;
+      if (leads) this.mark = null;
       this.stands();
     }
     // What whoever leads has just picked is shown once the room has it, as the rest are told of it.
@@ -251,8 +265,10 @@ export class Briefing {
     const another = !!planned && !picking && !same(this.named, planned);
     // Nobody is held to a mission they have not seen.
     const unseen = this.ready && another && !!this.named;
-    if (unseen || (this.ready && rally?.refused)) {
-      this.ready = false;
+    const stale = another && !!this.mark;
+    if (unseen || stale || (this.ready && rally?.refused)) {
+      this.ready &&= !unseen && !rally?.refused;
+      if (stale) this.mark = null;
       this.stands();
     }
     if (rally?.start && rally.seat !== null && this.ready) return this.follows(squad, rally);

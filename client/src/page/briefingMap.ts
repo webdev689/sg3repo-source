@@ -1,8 +1,10 @@
 // The landing map on a briefing's canvas: the mission's own ground from above, everything the enemy holds on it, the
-// jobs, the way out and where the squad lands. Each mark has a shape of its own as well as a color.
+// jobs, the way out, where the squad lands and where the others would. Each mark has a shape of its own as well as a
+// color.
 import { campMark } from '../platform/campMark.ts';
-import type { BriefDrop, BriefMap } from '../platform/briefing.ts';
+import type { BriefDrop, BriefMap, CampSize } from '../platform/briefing.ts';
 import { kit } from '../platform/kitSurface.ts';
+import type { Mark } from './briefingCompany.ts';
 
 type Pen = CanvasRenderingContext2D;
 interface Point {
@@ -80,6 +82,32 @@ export function landMark(pen: Pen, x: number, y: number, k: number, ink: string 
       1.8 * k,
     );
 }
+/** Where one of the Company would land: a pin with their initial, and their name beside it. */
+export function mateMark(pen: Pen, x: number, y: number, { name, yours }: Pick<Mark, 'name' | 'yours'>, k: number) {
+  const ink = yours ? kit.gold : paper,
+    top = y - 15 * k;
+  pen.beginPath();
+  pen.moveTo(x, y);
+  pen.lineTo(x - 5 * k, top + 5 * k);
+  pen.arc(x, top, 7.5 * k, Math.PI * 0.75, Math.PI * 0.25);
+  pen.closePath();
+  pen.fillStyle = night;
+  pen.fill();
+  pen.strokeStyle = ink;
+  pen.lineWidth = 1.7 * k;
+  pen.stroke();
+  pen.fillStyle = ink;
+  pen.font = `600 ${10 * k}px Space, sans-serif`;
+  pen.textAlign = 'center';
+  pen.fillText([...name][0]?.toUpperCase() ?? '', x, top + 3.6 * k);
+  if (yours) return;
+  pen.font = `500 ${10 * k}px DM, monospace`;
+  pen.textAlign = 'left';
+  pen.lineWidth = 3 * k;
+  pen.strokeStyle = night;
+  pen.strokeText(name, x + 11 * k, top + 3.6 * k);
+  pen.fillText(name, x + 11 * k, top + 3.6 * k);
+}
 /** A job by its number, as the compass and the wrist mark it. */
 export function jobMark(pen: Pen, x: number, y: number, number: string, k: number, lit = false) {
   pen.save();
@@ -146,10 +174,15 @@ export interface Shown {
   readonly aim?: BriefDrop | undefined;
   /** The job looked at, by its place in the map's. */
   readonly job?: number | undefined;
+  readonly marks?: readonly Mark[];
 }
 
+/** How near a mark a press takes it, metres of a map that shows `reach` from its middle. */
+export const nearMark = (marks: readonly Mark[], { x, z }: Point, reach: number) =>
+  marks.find((mark) => Math.hypot(mark.x - x, mark.z - z) < reach * 0.045);
+
 /** Paints the map `size` pixels across, `dense` of them to one of the page's. */
-export function paintMap(pen: Pen, { map, drop, aim, job: lit }: Shown, size: number, dense: number) {
+export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Shown, size: number, dense: number) {
   const { reach, camps, jobs, gates, exit, picture, west, north, metres, kind } = map,
     { scale, across, down } = onMap(map, size),
     // The marks keep to a size that can be read, and shrink a little on a small map.
@@ -221,6 +254,7 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit }: Shown, size: nu
   }
   if (shifted(drop)) moved(pen, across(drop.asked.x), down(drop.asked.z), landX, landY, k);
   landMark(pen, landX, landY, k * 1.2);
+  for (const mark of marks) mateMark(pen, across(mark.x), down(mark.z), mark, k * 1.1);
   if (aim) {
     const [x, y] = [across(aim.x), down(aim.z)];
     if (shifted(aim)) moved(pen, across(aim.asked.x), down(aim.asked.z), x, y, k);
@@ -264,4 +298,15 @@ function moved(pen: Pen, fromX: number, fromY: number, x: number, y: number, k: 
     // prettier-ignore
     for (const side of [1, -1])
       line(pen, [[fromX - half, fromY - half * side], [fromX + half, fromY + half * side]], ink, width * k);
+}
+
+/** One mark of the map's key on a canvas 48 dots square, drawn as the map draws it. */
+export function keyMark(pen: Pen, mark: string) {
+  const middle = [pen, 24, 24] as const;
+  if (mark === 'land') landMark(...middle, 2);
+  else if (mark === 'job') jobMark(...middle, '1', 1.9);
+  else if (mark === 'exit') exitMark(...middle, 2.2);
+  else if (mark === 'outer' || mark === 'inner')
+    gateMark(pen, 24, mark === 'outer' ? 36 : 24, 0, mark === 'inner', 15, 1.7);
+  else campMark(...middle, { size: mark as CampSize }, 1.7);
 }

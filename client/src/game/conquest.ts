@@ -40,6 +40,11 @@ export class Conquest {
     return this.navigation.state.landing;
   }
 
+  /** The mission there has been gone down to: the next is chosen anew. */
+  spend() {
+    delete this.navigation.state.landing;
+  }
+
   /** The planet the chart was closed to warp to. */
   get course() {
     return this.navigation.state.course;

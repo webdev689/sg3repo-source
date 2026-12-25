@@ -99,7 +99,7 @@ async function pads(alone = false) {
   const [ada, ben] = [page('ada'), page('ben')];
   if (alone) pages.pop();
   const musters = ({ link }: Page, ready: boolean) =>
-    link.musters({ ready, squad: ['s1-1'], flight: link === ada.link ? flight : null });
+    link.musters({ ready, squad: ['s1-1'], flight: link === ada.link ? flight : null, mark: null });
   for (const each of pages) musters(each, false);
   await pass(0.5);
   return { ada, ben, pass, musters, paid };

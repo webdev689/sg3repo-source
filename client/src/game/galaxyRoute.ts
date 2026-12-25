@@ -24,7 +24,7 @@ import { atTable, chartLens, chartPane, hitsGlass, tablePlate } from './galaxyTa
 import type { Layers } from './layers.ts';
 import type { Shell } from './shell.ts';
 
-export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass' | 'landing' | 'course'>;
+export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass' | 'landing' | 'spend' | 'course'>;
 interface Chart {
   ship?: OffscreenCanvas;
   map: ConsoleView;
@@ -123,6 +123,11 @@ export class GalaxyRoute {
   /** Where the next mission goes down, once the chart has set it. */
   get landing() {
     return this.chart?.map.landing;
+  }
+
+  /** The squad has gone down there, and the chart is asked again before the next. */
+  spend() {
+    this.chart?.map.spend();
   }
 
   get active() {

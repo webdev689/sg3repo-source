@@ -1,0 +1,69 @@
+// What a Company is about at its transmat pads, as one of them who is elsewhere hears it: aboard its vessel, or down in
+// Sol Court. The room tells everyone the same (`rally.ts`), so nobody goes down unnoticed.
+import { type Rally, siteAt, type Where } from '../../../shared/rooms/rally.ts';
+import { difficulties } from '../platform/difficulty.ts';
+
+/** Where a player hears it who is not at the pads. */
+export type Elsewhere = Exclude<Where, 'pads'>;
+
+/** The mission whoever leads the player's Company has chosen, for the player to come to the pads for. */
+export interface Call {
+  readonly by: string;
+  readonly world: string;
+  readonly site: string;
+  readonly level: number;
+}
+
+/** Null where no mission is chosen, one is under way, or the player leads, who chose it. */
+export function callOf(rally: Rally | null): Call | null {
+  if (!rally?.planned || rally.start) return null;
+  const { commanders, player, planned } = rally,
+    leader = commanders.find(({ leads }) => leads);
+  if (!leader || leader.player === player) return null;
+  const { world, site } = siteAt(planned.at);
+  return { by: leader.name, world, site, level: planned.level };
+}
+
+const way: Readonly<Record<Elsewhere, string>> = {
+  vessel: 'Go to a transmat pad to join.',
+  city: 'Board your vessel to join.',
+};
+
+/** What there is to tell the player, each thing once as it comes to be. */
+export class CompanyNews {
+  private told = '';
+
+  /** The words for what is new of `rally` to one who is `where`, or null. */
+  hears(rally: Rally | null, where: Elsewhere): string | null {
+    if (!rally) return null;
+    const [about, words] = this.reads(rally, way[where]);
+    if (about === this.told) return null;
+    this.told = about;
+    return words || null;
+  }
+
+  /** The player is at the pads or on a mission: whatever they hear after is new. */
+  forget(): void {
+    this.told = '';
+  }
+
+  /** What it is about, by which it is told once, and the words for it. */
+  private reads(rally: Rally, joins: string): [about: string, words: string] {
+    const { commanders, planned, wait, start, seat } = rally,
+      call = callOf(rally);
+    if (start) {
+      const { site } = siteAt(start.planned.at);
+      return [`start ${start.number}`, seat === null ? `Your Company went down to ${site} without you.` : ''];
+    }
+    if (call && wait !== null)
+      return [`wait ${planned!.at}`, `Your Company is ready and transmats in ${wait} seconds. ${joins}`];
+    if (call) {
+      const { by, site, world, level } = call;
+      return [`call ${planned!.at} ${level}`, `${by} chose ${site}, ${world}, on ${difficulties[level]}. ${joins}`];
+    }
+    const waits = planned ? undefined : commanders.find((each) => each.at === 'pads' && !each.down);
+    const leads = commanders.some((each) => each.leads && each.player === rally.player);
+    if (waits && leads) return [`waits ${waits.name}`, `${waits.name} is at the transmat pads, waiting for a mission.`];
+    return ['', ''];
+  }
+}

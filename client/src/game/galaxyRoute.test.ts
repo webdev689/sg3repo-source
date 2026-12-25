@@ -30,6 +30,7 @@ function table(steady = false) {
   const view: ConsoleView = {
     landing: undefined,
     course: undefined,
+    spend() {},
     open(planet) {
       logs.push('open ' + planet);
     },
