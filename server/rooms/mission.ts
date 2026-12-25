@@ -389,10 +389,10 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   }
 
   /** Nobody is joined, so the room has no more ticks: a mission they were on waits as it is for one of them. */
-  function forsake() {
+  function forsake(flight: Flown) {
     forsaken = after(FORSAKEN * 1000, () => {
-      if (flown && !flown.over) settle(flown, false);
-      flown = null;
+      settle(flight, false);
+      [flown, planned] = [null, null];
     });
   }
 
@@ -491,7 +491,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       there.delete(player);
       const seat = seatOf(commander);
       if (seat >= 0) flown!.door.leave(seat);
-      if (flown && !there.size) forsake();
+      // One that has ended and been paid for has nothing to wait for.
+      if (flown && !flown.over && !there.size) forsake(flown);
       plan();
       news();
       return true;

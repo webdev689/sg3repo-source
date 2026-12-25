@@ -185,6 +185,22 @@ test('a mission everyone was lost from waits five minutes for one of them, and s
     ],
   );
   assert.equal(door.flying('ada'), false);
+  const later = await arrives('ada');
+  pass(0.1);
+  assert.deepEqual([started(later), later.rally!.planned], [null, null], 'and the next is chosen anew');
+});
+
+test('a mission that has ended keeps no empty room awake once its last page leaves', async () => {
+  const { ada, ben, pass, gone, arrives, over, paid, clock } = await together();
+  pass(1);
+  over.how = true;
+  pass(1);
+  for (const page of [ada, ben]) gone(page);
+  await settled();
+  assert.deepEqual([clock.waiting, paid.length], [0, 2]);
+  const back = await arrives('ada', { at: 'vessel' });
+  pass(0.1);
+  assert.deepEqual([started(back), back.rally!.planned, back.rally!.paid, paid.length], [null, null, 1, 2]);
 });
 
 test('one who left a mission is still told what became of their soldier, though it pays nobody once all have left', async () => {
