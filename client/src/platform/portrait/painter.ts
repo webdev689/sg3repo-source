@@ -39,6 +39,9 @@ export const TAU = Math.PI * 2;
 /** `v` held between `a` and `b`. */
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
+const inGlyph = (row: number, i: number) => (row & (16 >> i)) !== 0;
+const inMask = (row: string, i: number) => row[i] === '#';
+
 /** The HUD's marks, painted with `ink`, its text in `signal`. */
 export function painter(ink: Ink, signal: Signal) {
   const round = Math.round;
@@ -64,25 +67,35 @@ export function painter(ink: Ink, signal: Signal) {
     const n = Math.max(Math.abs(X - x), Math.abs(Y - y));
     for (let i = 0; i <= n; i++) dot(x + ((X - x) * i) / n, y + ((Y - y) * i) / n, c);
   }
+  /** The marked cells of `rows`, each run along a row, and down the rows below it that are the same, as one box. */
+  function cells<R>(
+    x: number,
+    y: number,
+    rows: readonly R[],
+    wide: number,
+    marked: (row: R, i: number) => boolean,
+    c: string,
+    k: number,
+  ) {
+    for (let j = 0, high = 1; j < rows.length; j += high) {
+      const row = rows[j]!;
+      for (high = 1; rows[j + high] === row;) high++;
+      for (let i = 0, from = -1; i <= wide; i++) {
+        if (i < wide && marked(row, i)) from = from < 0 ? i : from;
+        else if (from >= 0) {
+          box(x + from * k, y + j * k, k * (i - from), k * high, c);
+          from = -1;
+        }
+      }
+    }
+  }
   function text(str: string, x: number, y: number, c = C.hot, k = 1, align = 0, shadow = false, tracking = 1): void {
     const w = (str.length * (5 + tracking) - tracking) * k;
     x = round(x - w * align);
     if (shadow) text(str, x + 1, y + 1, C.ink, k, 0, false, tracking);
     for (const letter of str.toUpperCase()) {
       const rows = signal.glyphs[letter]?.rows;
-      if (rows)
-        for (let j = 0; j < 7; j++) {
-          const v = rows[j]!;
-          let a = -1;
-          for (let i = 0; i <= 5; i++) {
-            if (i < 5 && v & (16 >> i)) {
-              if (a === -1) a = i;
-            } else if (a !== -1) {
-              box(x + a * k, y + j * k, k * (i - a), k, c);
-              a = -1;
-            }
-          }
-        }
+      if (rows) cells(x, y, rows, 5, inGlyph, c, k);
       x += (5 + tracking) * k;
     }
   }
@@ -101,12 +114,14 @@ export function painter(ink: Ink, signal: Signal) {
     }
   }
   function bevel(x: number, y: number, w: number, h: number, m: number, outer: string, inside: string, shine = false) {
-    for (let i = 0; i < h; i++) {
+    // Between its corners every row is alike, so they are laid as one.
+    for (let i = 0, high = 1; i < h; i += high) {
       const d = Math.max(0, m - Math.min(i, h - 1 - i));
-      box(x + d, y + i, w - 2 * d, 1, i === 0 || i === h - 1 ? outer : inside);
+      high = i > 0 && i >= m ? Math.max(1, h - 2 * i) : 1;
+      box(x + d, y + i, w - 2 * d, high, i === 0 || i === h - 1 ? outer : inside);
       if (i > 0 && i < h - 1) {
-        dot(x + d, y + i, outer);
-        dot(x + w - d - 1, y + i, outer);
+        box(x + d, y + i, 1, high, outer);
+        box(x + w - d - 1, y + i, 1, high, outer);
       }
     }
     if (shine) {
@@ -117,8 +132,7 @@ export function painter(ink: Ink, signal: Signal) {
     }
   }
   function mask(x: number, y: number, rows: readonly string[], c: string, k = 1) {
-    for (let j = 0; j < rows.length; j++)
-      for (let i = 0; i < rows[j]!.length; i++) if (rows[j]![i] === '#') box(x + i * k, y + j * k, k, k, c);
+    cells(x, y, rows, rows[0]!.length, inMask, c, k);
   }
   return { box, dot, line, text, arc, circle, bevel, mask, icon: ink.icon };
 }

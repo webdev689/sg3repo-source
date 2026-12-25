@@ -181,13 +181,19 @@ export function fieldRail(
   const { box, dot } = p;
   const filled = round(val * width);
   box(left - 1, ty - 1, width + 4, h + 2, C.ink);
-  for (let row = 0; row < h; row++) {
-    const skew = Math.floor((h - row - 1) / 4);
-    box(left + skew, ty + row, width, 1, '#2b3443');
-    if (lag > val) box(left + skew, ty + row, round(lag * width), 1, C.gold);
-    box(left + skew, ty + row, filled, 1, row === 0 ? hi : row >= h - 2 ? lo : c);
+  const skewAt = (row: number) => Math.floor((h - row - 1) / 4),
+    toneAt = (row: number) => (row === 0 ? hi : row >= h - 2 ? lo : c);
+  for (let row = 0, high = 1; row < h; row += high) {
+    const skew = skewAt(row),
+      tone = toneAt(row);
+    // Under the top one, the rows that share a slant and a colour are laid as one.
+    high = 1;
+    while (row > 0 && row + high < h && skewAt(row + high) === skew && toneAt(row + high) === tone) high++;
+    box(left + skew, ty + row, width, high, '#2b3443');
+    if (lag > val) box(left + skew, ty + row, round(lag * width), high, C.gold);
+    box(left + skew, ty + row, filled, high, tone);
     if (row === 1 && filled > 0) dot(left + skew + filled - 1, ty + row, C.ice);
-    for (let j = 1; j < 10; j++) dot(left + skew + round((width * j) / 10), ty + row, C.ink);
+    for (let j = 1; j < 10; j++) box(left + skew + round((width * j) / 10), ty + row, 1, high, C.ink);
   }
 }
 
