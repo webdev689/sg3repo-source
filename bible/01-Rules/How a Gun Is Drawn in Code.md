@@ -52,12 +52,13 @@ drawing. Where the gun points is in [[Weapon Perspective]].
     the maker's trim stay. A design is laid on the gun's surface, so it lies in the same perspective, and one that
     moves does so there. A sight with glass keeps its own finish under them all
     ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]).
-12. **A part that points forward leans as the barrel does.** Hung far out to one side, its line to the crosshair stands
-    at another slant than the barrel's, and it looks askew though its perspective is right. The owner: "I feel like the
-    laser sight and its laser arent alligned with the weapon properly". The laser stands on the upper left of the
-    handguard, between the bore and the eye, within 8 degrees of the bore's line.
-13. **A beam ends on its dot.** It runs from the lens, wherever the gun has swayed or kicked, to the dot. Where there is
-    no dot, as in a run, there is no beam.
+12. **A part at the gun's side lies flush along the edge it is clamped to.** Its long lines then run beside the gun's
+    own to the crosshair. Hung far out it stands askew, though its perspective is right; raised, it floats. The laser
+    is the measure: flat on the handguard's left side, below the rail, on brackets that reach over the shoulder to it.
+    The owner, of one set higher: "Its not attached correctly on the left side. Sits too high".
+13. **A laser's beam is short.** "Have it follow the weapon perspective with a short layer effect that tapers off". It
+    leaves the lens on the gun's own lines, narrows and fades, and is gone before it is three quarters of the way to the
+    crosshair. It goes wherever the gun goes, and takes no colour from the room's light.
 
 ## The kit
 

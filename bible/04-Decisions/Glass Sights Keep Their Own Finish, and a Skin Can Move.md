@@ -28,6 +28,18 @@ Of the trial M16, once its reload and its slap were right:
 - In the inventory a muzzle brake and a silencer are as big as they are on the gun. The hand's view may draw them
   longer, so their detail shows.
 
+Of the laser, once it was in play:
+
+> "I feel like the laser sight and its laser arent alligned with the weapon properly"
+
+> "Honestly keep it on the previous side and instead of it being a long laser. Have it follow the weapon perspective
+> with a short layer effect that tapers off"
+
+> "Its not attached correctly on the left side. Sits too high"
+
+- The laser is flush on the gun's left side, and its beam is short, follows the gun's lines and tapers off
+  ([[How a Gun Is Drawn in Code]]).
+
 It does not settle how a player earns a moving design, or which others there are.
 
 ## Claude's calls
@@ -40,7 +52,6 @@ Each is the owner's to change.
 | What moves on it | The painted metal, ten steps a second. The dark lines, the worn edges and the maker's trim stay |
 | The laser's light | Violet, as Dorset's trim, brightest at the lens and thinner as it goes, with dust drifting in it |
 | Its dot | A white heart in a violet glow that shimmers. It goes out in a reload and a run, as the gun points away |
-| Where the laser stands | On the upper left of the handguard, in line with the barrel ([[How a Gun Is Drawn in Code]]) |
 | Less motion | For a player whose machine asks for less motion, the design and the beam stand still |
 
 Links: [[A Gun Takes Its Parts in Slots]], [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]],
