@@ -89,7 +89,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   from their card in the city, blocks, a Company of up to four, and joining a friend's city. Friends and a Company land
   in the same copy, a dropped player finds their own again, and no one connection fills every copy.
 - **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
-  ([[Only a Company Boards Its Leader's Vessel]]).
+  ([[Only a Company Boards Its Leader's Vessel]]). Each member uses the crew console and the large screen there for
+  their own things ([[A Company's Members Use Their Own Things Aboard the Leader's Vessel]]).
 - **The crew trains, is hurt and recovers aboard** ([[The Crew Between Missions]]): drills, mentors, injuries, bionic
   limbs and the memorial are at the crew console, and every mission a room runs settles who went.
 - **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and what each soldier

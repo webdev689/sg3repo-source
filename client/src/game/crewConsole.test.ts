@@ -19,11 +19,11 @@ const player = { ...runAt('orbit').p, x: 0.4, y: 1.61, z: 0, yaw: Math.PI / 2, p
 const lens = { x: 0.4, y: 1.61, z: 0, yaw: Math.PI / 2, pitch: 0.05, fov: 1.04 };
 const leave: Choice = { kind: 'envoy', action: 'leave' };
 
-function deck({ profile = ship, own = true, stood = player } = {}) {
+function deck({ profile = ship, stood = player } = {}) {
   const { shell, asked } = shellAt('orbit', { profile: fileOf(profile), p: stood });
   const said: MenuSaid[] = [];
   const platform = { view: VIEW, pad: null as Pad | null, menus: (each: MenuSaid) => void said.push(each) };
-  const station = new CrewConsole(platform, { glyphs: {} }, () => own);
+  const station = new CrewConsole(platform, { glyphs: {} });
   station.lens(lens);
   const frame = (...events: InputEvent[]) => station.step(shell, REF_SCREEN, events);
   return { shell, asked, said, platform, station, frame };
@@ -78,11 +78,10 @@ test('the mouse is the deck’s again as the console shuts', () => {
   assert(asked.includes('lock true'));
 });
 
-test('another’s console, and one of a commander with no foundry, stay shut', () => {
-  for (const { frame, station, said } of [deck({ own: false }), deck({ profile: { ...ship, pledge: null } })]) {
-    frame(key('e'));
-    assert(!station.active);
-    station.leave();
-    assert.deepEqual(said, []);
-  }
+test('the console of a commander with no foundry stays shut', () => {
+  const { frame, station, said } = deck({ profile: { ...ship, pledge: null } });
+  frame(key('e'));
+  assert(!station.active);
+  station.leave();
+  assert.deepEqual(said, []);
 });

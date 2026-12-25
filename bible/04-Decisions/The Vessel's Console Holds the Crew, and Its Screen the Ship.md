@@ -35,7 +35,8 @@ status: in force
 - **The vessel's modules** are built out from the prototype, and the hangar shows the vehicles the commander really has.
 - Only a few pieces of ordnance are complete.
 
-What it leaves open is in [[What the Vessel Unlocks and Upgrades]].
+What it leaves open is in [[What the Vessel Unlocks and Upgrades]]. Aboard their leader's vessel, a Company's members
+use both for their own things: [[A Company's Members Use Their Own Things Aboard the Leader's Vessel]].
 
 ## Claude's calls
 
@@ -45,7 +46,6 @@ Each is the owner's to change.
 |---|---|
 | What a new name or paint costs | Nothing: the owner has named no price |
 | When the vessel can be renamed or painted | At any time in orbit, at the large screen |
-| Aboard the leader's vessel | A Company's members cannot open its screen or its console: the vessel is the leader's |
 | Equipping a weapon another Starfarer carries | The two trade weapons, so no one is left without one |
 | What equipping costs | Nothing |
 
