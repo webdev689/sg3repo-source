@@ -53,15 +53,15 @@ A page built on another version is told at once, and reloads.
   version, and the command refuses a mismatch.
 - **The protocol's version** is the first four bytes, big-endian, of a SHA-256 over the schemas as flatc compiles them,
   followed by the mission's agreement fingerprint (`crates/mission/agreed.txt`) and a digest of what the mission is
-  built from: the Rust in `crates/mission/src` and `crates/rules/src` but the tests' own files (`tests.rs`,
-  `*_tests.rs`), `agreed.txt`, and `tools/stargrim/bulwark-poses.tsv` and `tools/stargrim/dorset-impact.tsv`, which the
-  mission includes. The compiled form holds no comment and no layout, so a comment in a schema or a schema laid out
-  afresh leaves the version as it was. Any other change to the compiled schemas moves it, a field renamed too, though
-  the bytes that cross stay the same; so does any change to what the mission is built from, a comment too, as the
-  agreement's one scripted flight does not reach all the mission does. A test holds that every file the mission's Rust
-  includes is among them. The limits on what a message may hold (`MESSAGE_MOST`, the verifier's, and the 8 inputs a page
-  sends at most) are not in it: after a change to them, an older page whose message no longer fits is closed as sending
-  too much or what the room cannot read, not as built on another version.
+  built from: the Rust in `crates/mission/src`, `crates/roots/src` and `crates/rules/src` but the tests' own files
+  (`tests.rs`, `*_tests.rs`), `agreed.txt`, and `tools/stargrim/bulwark-poses.tsv` and
+  `tools/stargrim/dorset-impact.tsv`, which the mission includes. The compiled form holds no comment and no layout, so a
+  comment in a schema or a schema laid out afresh leaves the version as it was. Any other change to the compiled schemas
+  moves it, a field renamed too, though the bytes that cross stay the same; so does any change to what the mission is
+  built from, a comment too, as the agreement's one scripted flight does not reach all the mission does. A test holds
+  that every file the mission's Rust includes is among them. The limits on what a message may hold (`MESSAGE_MOST`, the
+  verifier's, and the 8 inputs a page sends at most) are not in it: after a change to them, an older page whose message
+  no longer fits is closed as sending too much or what the room cannot read, not as built on another version.
 - **Reading a browser's message.** A message over `MESSAGE_MOST` (4 KiB) is refused before anything reads it: the host
   has already taken in every byte it was handed, and an honest message is at most 2,989 bytes, 8 inputs with 256
   bytes of acts each. The identifier is checked by hand; then the verifier holds the message to ten tables, three

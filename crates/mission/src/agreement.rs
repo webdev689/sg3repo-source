@@ -129,7 +129,7 @@ impl Pilot {
         let me = &self.run.player;
         let dist = hypot(&[dx, dz]);
         let yaw = libm::atan2(dx, -dz) + libm::asin(offset / dist);
-        let pitch = libm::atan2(y - me.y, libm::sqrt(dist * dist - offset * offset));
+        let pitch = libm::atan2(y - me.y, roots::sqrt(dist * dist - offset * offset));
         let (a, b) = (angle(yaw - me.yaw), pitch - me.pitch);
         let dt = crate::tick::DT;
         Held {

@@ -104,7 +104,7 @@ impl Land {
         if aside >= reach * reach {
             return true;
         }
-        let half = libm::sqrt((reach * reach - aside) / flat);
+        let half = roots::sqrt((reach * reach - aside) / flat);
         let (mut at, end) = (max(0., nearest - half), min(1., nearest + half));
         while at < end {
             let [x, y, z]: [f64; 3] = core::array::from_fn(|i| from[i] + line[i] * at);

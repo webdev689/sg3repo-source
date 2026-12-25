@@ -52,7 +52,7 @@ impl Post {
             Some(Side::Theirs) => -1.,
         };
         if edge != 0. {
-            let pace = libm::sqrt(min(CROWD, edge.abs())) / TAKES;
+            let pace = roots::sqrt(min(CROWD, edge.abs())) / TAKES;
             self.hold = clamp(self.hold + if edge > 0. { pace } else { -pace } * dt, -1., 1.);
         } else if ours == 0. {
             let back = dt / SETTLES;

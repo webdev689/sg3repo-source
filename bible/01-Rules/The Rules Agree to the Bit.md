@@ -20,8 +20,10 @@ same inputs is never corrected, and a correction always means something real, su
 
 ## How it is checked
 
-- The crates that step build without the standard library and depend on `libm` and the rules' crate alone (the
-  crates check), so a clock, a hash map or the platform's maths does not compile in them.
+- The crates that step build without the standard library and depend on `libm`, the rules' crate and `crates/roots`
+  alone (the crates check), so a clock, a hash map or the platform's maths does not compile in them.
+- `crates/roots` uses the standard library, for the machine's own square root and nothing else. Its test holds that to
+  `libm`'s to the bit over a million numbers of every size, and to one NaN for what has no root.
 - Clippy refuses, across the workspace, the float methods a platform may round its own way, the float `min` and
   `max` (which zero they give for `-0.0` and `0.0` is the platform's; `clamp` is not), the clocks, and `HashMap` and
   `HashSet` (`clippy.toml`).

@@ -96,7 +96,7 @@ impl Run {
         let me = self.player;
         let [x, y, z] = along([me.x, me.y, me.z], self.looking(), MEET);
         let to = unit_of([x - from[0], y - from[1] + SENT_UP, z - from[2]]);
-        let spread = mix(0.034, 0.019, self.aim) * libm::sqrt(self.draw_fire());
+        let spread = mix(0.034, 0.019, self.aim) * roots::sqrt(self.draw_fire());
         let spin = self.draw_fire() * TAU;
         let (right, over) = beside(to);
         let (a, b) = (spread * libm::cos(spin), spread * libm::sin(spin));

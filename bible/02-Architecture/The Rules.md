@@ -3,6 +3,7 @@ type: system
 status: live
 code:
   - crates/rules/src/lib.rs
+  - crates/roots/src/lib.rs
   - crates/mission/src/stage.rs
   - client/src/platform/missionStage.ts
   - client/src/platform/introStage.ts
@@ -30,8 +31,9 @@ same to the bit wherever they run, so the room never has to correct a prediction
   ([[The Intro Stays Contained, and Its Systems Carry Over]]). The page has its own (`platform/missionStage.ts`), which
   the intro's table fills from the run's step (`platform/introStage.ts`).
 - Each crate that steps builds without the standard library and depends on `libm` for its maths, with its `arch`
-  feature off, so every target takes the same software path. Each is pure: no clock, no random number, nothing of
-  the platform.
+  feature off, so every target takes the same software path. A square root is the machine's own (`crates/roots`), which
+  every machine rounds the same: in software it costs many times as much, and a full fight takes one to two thousand a
+  tick. Each crate is pure: no clock, no random number, nothing of the platform.
 
 ## Through WebAssembly
 
