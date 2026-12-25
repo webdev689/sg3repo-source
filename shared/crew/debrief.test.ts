@@ -231,3 +231,21 @@ test('what a file says of its missions is read whole or not at all', () => {
   ])
     assert.equal(file([bad]).sorties, undefined);
 });
+
+test('a weapon brought out of a mission is in the armory once, named in its report, and free to carry', () => {
+  const { crew, fly, open } = crewOf(1);
+  const [lead] = crew().soldiers as [Applicant];
+  const flown = sortie('m1', [sent(lead)], { weapon: 4 });
+  fly([flown]);
+  fly([flown]);
+  const { guns, reports } = crew();
+  assert.equal(guns.length, 2);
+  const found = guns.find((gun) => gun['standard'] === false)!;
+  assert.deepEqual(reports[0]!.found, { variant: found['type'], tier: found['rarity'] });
+  assert.ok(!('weapon' in reports[0]!));
+  const board = gearDesk(open, 'Mariner')!;
+  gearDesk(open, 'Mariner', { revision: board.revision, id: lead.id, gun: found.id });
+  assert.equal(crew().soldiers[0]!.weapon, found.id);
+  fly([sortie('m2', [sent(lead)])]);
+  assert.deepEqual([crew().guns.length, crew().reports[0]!.found], [2, undefined], 'none was found there');
+});
