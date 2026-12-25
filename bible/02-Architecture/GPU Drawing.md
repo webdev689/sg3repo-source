@@ -67,8 +67,9 @@ world sprites, surface detail and overlays.
 - **Pictures on surfaces.** Every picture on a surface is read one way (`gpu/surface.ts`), in the world, the vessel, Sol
   Court and the galaxy chart. Up close it shows its own pixels, as ChatGPT's does, each flat and square, and only the
   one screen pixel an edge between two of them falls in blends them. Where its pixels are smaller than the screen's,
-  it shows their average, from smaller copies of the picture made on the GPU as it is uploaded, read along the longer
-  side of a surface seen edgewise, so a far floor keeps its lines. A sheet of many tiles is read inside the tile's own
+  it shows their average, from smaller copies of the picture, read along the longer side of a surface seen edgewise, so
+  a far floor keeps its lines. The GPU makes them as the picture is uploaded, or the page does where one is painted
+  again and again, as each creature's is ([[Performance]]). A sheet of many tiles is read inside the tile's own
   slot, so no tile takes a neighbour's colour. Each of Sol Court's ten grain tiles is a layer of its own.
 - **Lines a wall stands on.** The wreck's light changes from room to room at a line across the ship, and the wall
   between two rooms stands on that line. Asked of the wall itself, rounding put each of its pixels in one room or the

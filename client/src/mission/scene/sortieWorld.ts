@@ -7,7 +7,7 @@ import { gold, ice, red } from './draw.ts';
 import { drawFinds } from './finds.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { grade } from './level.ts';
-import { groundRing, machine, wayOut } from './missionParts.ts';
+import { groundRing, machine, wayOut, stillRing } from './missionParts.ts';
 import { drawCamp } from './nests.ts';
 import { lifted, tended } from './sortieTasks.ts';
 import { nearest, type Place } from './wayHud.ts';
@@ -71,7 +71,7 @@ function jobs({ jobs: all, t }: SortieState) {
         t,
       });
       // It runs only while someone is inside this.
-      if (runs) groundRing(job.x, job.z, job.beside, beside ? ice : red, !beside);
+      if (runs) stillRing(job.x, job.z, job.beside, beside ? ice : red, !beside);
     } else if (job.task === 'carry') {
       cradle({ ...job, ...job.to }, done);
       if (done) cell(job.to.x, grade(job.to.x, job.to.z) + 0.3, job.to.z, true);
@@ -101,19 +101,24 @@ function mouth({ x, z }: Place, { left, span }: NonNullable<SortieState['breach'
     open = left <= 0,
     part = open ? 1 : clamp(1 - left / span),
     reach = 1.2 + 4.4 * ease(part);
-  groundRing(x, z, reach + 0.6, red, !open, 0.05);
-  for (let n = 0; n < 11; n++) {
-    let [a, r] = [(n * 2 * pi) / 11 + sin(n * 9.1) * 0.2, 0.2];
-    let from: Point = [x, y + 0.05, z];
-    while (r < reach) {
-      r += 0.8;
-      a += sin(n * 5 + r * 3) * 0.24;
-      const [u, v] = [x + cos(a) * r, z + sin(a) * r],
-        to: Point = [u, grade(u, v) + 0.05, v];
-      g.rod(from, to, 0.07 * (1.2 - r / 7), r > reach - 1 ? '#ff8b5a' : '#c91e45', 4);
-      from = to;
+  const cracks = () => {
+    groundRing(x, z, reach + 0.6, red, !open, 0.05);
+    for (let n = 0; n < 11; n++) {
+      let [a, r] = [(n * 2 * pi) / 11 + sin(n * 9.1) * 0.2, 0.2];
+      let from: Point = [x, y + 0.05, z];
+      while (r < reach) {
+        r += 0.8;
+        a += sin(n * 5 + r * 3) * 0.24;
+        const [u, v] = [x + cos(a) * r, z + sin(a) * r],
+          to: Point = [u, grade(u, v) + 0.05, v];
+        g.rod(from, to, 0.07 * (1.2 - r / 7), r > reach - 1 ? '#ff8b5a' : '#c91e45', 4);
+        from = to;
+      }
     }
-  }
+  };
+  // Once open it stays as it is for as long as more come out of it.
+  if (open) g.cache(`mouth/${x}/${z}`, cracks, String(y), 'visible');
+  else cracks();
   const beat = prefs.steady ? 0.6 : 0.5 + 0.4 * sin(t * (4 + 14 * part));
   g.glow(x, y + 0.4, z, 2 + 3 * part, '#ff3d2e', open ? 0.9 : beat * (0.4 + 0.6 * part));
 }
@@ -135,8 +140,9 @@ export function drawSortie() {
   jobs(sortie);
   for (const { x, z, opened } of sortie.caches) {
     if (near(x, z) > seen) continue;
-    caseBody(x, grade(x, z), z, 0, opened === null ? 0 : 1);
-    if (opened === null) g.glow(x, grade(x, z) + 1.3, z, 0.9, '#69f6ed', 0.5);
+    const [y, open] = [grade(x, z), opened === null ? 0 : 1];
+    g.cache(`case/${x}/${z}`, () => caseBody(x, y, z, 0, open), [y, open].join(), 'visible');
+    if (!open) g.glow(x, y + 1.3, z, 0.9, '#69f6ed', 0.5);
   }
   drawFinds(sortie.finds);
   caller(sortie, t);
