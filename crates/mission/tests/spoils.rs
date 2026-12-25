@@ -106,6 +106,7 @@ fn what_one_takes_up_everyone_has_once() {
     let mut run = squad();
     let pack = run.seen_by(0, |run| run.profile.haul.clone());
     assert_eq!((number(&result(&run), "alloy"), number(&result(&run), "shards")), (0., 0.));
+    assert_eq!(result(&run).get("credits"), Some(&Value::Array(vec![Value::Number(0.); 2])), "one count for each");
     put(&mut run, 1, ALLOY);
     play(&mut run, 0.2, [USE, USE]);
     assert_eq!(number(&result(&run), "alloy"), 0., "taken without a moment's work");

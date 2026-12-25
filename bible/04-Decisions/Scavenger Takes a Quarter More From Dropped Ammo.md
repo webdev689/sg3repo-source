@@ -22,4 +22,5 @@ the gun already. Claude suggested ammo that enemies drop. The owner answered:
 | --- | --- |
 | It counts with another weapon in hand | The box fills the reserve of the weapon that has the perk. |
 
-Links: [[Starfarers in the Field]], [[Every Mission Hides a Weapon Case]]
+Links: [[Starfarers in the Field]], [[Every Mission Hides a Weapon Case]],
+[[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]

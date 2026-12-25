@@ -25,4 +25,5 @@ Asked how many Credits a brand-new commander should start with online, the owner
 | The Bulwark and the Lessers | Never drop it | The Bulwark has its own reward, and a Lesser drops nothing |
 | Its look | The approved Ammo Crate's: an olive case with three amber rounds | One look for ammo everywhere |
 
-Links: [[The Enemies]], [[Enemies Come in Ranks, and Soldiers in Three Types]]
+Links: [[The Enemies]], [[Enemies Come in Ranks, and Soldiers in Three Types]],
+[[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]

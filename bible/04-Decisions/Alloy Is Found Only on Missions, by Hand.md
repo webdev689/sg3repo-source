@@ -31,4 +31,5 @@ How much Alloy a mission holds and who gets it are in [[Missions Pay as Helldive
 still open ([[What the Vessel Unlocks and Upgrades]]).
 
 Links: [[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]], [[Enemies in the Intro Rarely Drop Ammo]],
-[[Operations]], [[The Enemies]], [[The Vessel's Stations]], [[Game Design]]
+[[Operations]], [[The Enemies]], [[The Vessel's Stations]], [[Game Design]],
+[[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]

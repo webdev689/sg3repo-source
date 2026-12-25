@@ -112,7 +112,7 @@ function told(run: On, job: SortieJob): [title: string, hint: string] {
 /** The wrist's tasks: two at a time, and the map marks them all. */
 export function sortieOrders(run: Sent, use: string, tracked = -1): Orders {
   if (!sent(run)) return ['', [], '', ''];
-  const { exit, jobs, finds } = run.sortie;
+  const { exit, jobs } = run.sortie;
   if (exit.phase !== 'locked') return wayOrders(run, exit, use);
   const left = tasksLeft(run, tracked),
     [first] = left;
@@ -125,6 +125,6 @@ export function sortieOrders(run: Sent, use: string, tracked = -1): Orders {
     `Jobs ${jobs.length - left.length} / ${jobs.length}`,
     left.slice(0, 2).map(({ job, id, at }) => stop(run, at, ...told(run, job), { mark: id })),
     first ? lines[first.job.task] : '',
-    foundLine(finds) || 'Kill whoever calls before it is heard.',
+    foundLine(run.sortie) || 'Kill whoever calls before it is heard.',
   ];
 }

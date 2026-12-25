@@ -246,7 +246,8 @@ function paidFor({ company, squad, ...run }: Pick<FieldRun, 'company' | 'squad' 
   return {
     shared: true,
     paid: {
-      credits: creditsFor(company.level, { primary: over.exit.phase !== 'locked', won }),
+      credits:
+        creditsFor(company.level, { primary: over.exit.phase !== 'locked', won }) + (won ? (over.credits ?? 0) : 0),
       ...{ alloy: won ? found('alloy') : 0, shards: found('shards'), weapon: won && out ? found('weapon') : 0 },
     },
   };

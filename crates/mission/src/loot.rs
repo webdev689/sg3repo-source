@@ -10,7 +10,8 @@ use crate::haul::{ENCOUNTERS, SLOTS};
 use crate::json::Writer;
 use crate::maths::{hypot, max};
 use crate::rank::Rank;
-use crate::tables::{Kind as Enemy, STORES};
+use crate::squad::SEATS;
+use crate::tables::{Kind as Enemy, STORES, Step};
 use alloc::vec::Vec;
 
 /// Flight and bounce finish before collection. Kept in sync with the world drawing.
@@ -30,6 +31,7 @@ const MAX_RECEIPTS: usize = 24;
 /// Boost Pack can only come through the support system.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
+    /// In the intro they go into the pack. On a mission they are kept with what else was found there (`spoils.rs`).
     Credits,
     /// These three are found on missions alone, by hand, and never on a kill (`spoils.rs`).
     Alloy,
@@ -165,32 +167,25 @@ impl Field {
 }
 
 impl Run {
-    /// Source IDs reserve four lanes per spawn. The source, amount and rarity
-    /// survive retries independently of the order enemies were engaged.
+    /// What an enemy leaves the player. The intro's file says what is still to be found in it. A mission is played on a
+    /// finished one, and leaves the same to everyone.
     pub(crate) fn drop_loot(&mut self, index: usize) {
-        if self.profile.practice || self.profile.drill || self.profile.cleared || self.profile.alias.is_empty() {
-            return;
-        }
-        let Some(mut chapter) = self.encounter() else { return };
-        self.profile.claims_for(self.stage.mission);
         let foe = &self.host[index];
-        if foe.rank == Rank::Lesser {
+        if self.profile.practice || self.profile.drill || foe.rank == Rank::Lesser {
             return;
         }
-        let mut sequence = foe.id.saturating_sub(self.loot.offset + 1);
-        if self.operation.is_some() {
-            // Played once through, from no checkpoint, a mission may run on over every encounter's numbers.
-            chapter += sequence / (SLOTS / 4);
-            sequence %= SLOTS / 4;
-        }
-        if foe.id <= self.loot.offset || sequence >= SLOTS / 4 || chapter >= ENCOUNTERS as u32 {
+        let (base, items) = if self.step == Step::Operation {
+            // No two kills of a mission share this, nor two commanders one kill's.
+            let word = self.scatter.state.wrapping_add(foe.id * SEATS as u32 + self.seat as u32);
+            let base = foe.id * 4;
+            (base, [roll::on_mission(&self.profile.alias, &self.stage, word, base), None, None, None])
+        } else if let Some(base) = self.intro_slot(foe.id) {
+            (base, roll::items(&self.profile.alias, &self.stage, base, foe.kind, foe.pays_light()))
+        } else {
             return;
-        }
-        let base = chapter * SLOTS + sequence * 4;
+        };
         let from = [foe.x, foe.z];
-        for mut item in
-            roll::items(&self.profile.alias, &self.stage, base, foe.kind, foe.pays_light()).into_iter().flatten()
-        {
+        for mut item in items.into_iter().flatten() {
             let unfit = item.kind == Kind::Ammo && self.profile.armory.is_none();
             if unfit || self.loot.drops.len() >= MAX_DROPS || self.profile.claimed(item.id) {
                 continue;
@@ -207,6 +202,17 @@ impl Run {
             let at = self.landing(from, side);
             self.loot.drops.push(Pickup { item, from, at, born: self.t });
         }
+    }
+
+    /// Source IDs reserve four lanes per spawn. The source, amount and rarity
+    /// survive retries independently of the order enemies were engaged.
+    fn intro_slot(&self, id: u32) -> Option<u32> {
+        if self.profile.cleared || self.profile.alias.is_empty() {
+            return None;
+        }
+        let chapter = self.encounter()?;
+        let sequence = id.checked_sub(self.loot.offset + 1)?;
+        (sequence < SLOTS / 4 && chapter < ENCOUNTERS as u32).then_some(chapter * SLOTS + sequence * 4)
     }
 
     fn loot_floor(&self, x: f64, z: f64) -> f64 {
@@ -317,6 +323,8 @@ impl Run {
                     return true;
                 }
                 drop.item.count = rounds;
+            } else if let Some(operation) = &mut self.operation {
+                operation.finds_mut().pocket(self.seat, count);
             } else if self.profile.collect(id, kind, tier, count) {
                 changed = true;
             } else {

@@ -53,8 +53,11 @@ A Lesser drops nothing. A Major, Elite or Miniboss drops twice the credits. No e
 
 In the intro, a kill that would drop nothing leaves an ammo case 8 times in 100, so about one Light soldier in 22 and
 one Heavy in 57 does ([[Enemies in the Intro Rarely Drop Ammo]]). The kills that once left Alloy never do. Walking over
-it adds a quarter of the primary's full reserve; with a full reserve it stays where it lies. A mission sets its own
-chance (`ammo_drops` in `stage.rs`).
+it adds a quarter of the primary's full reserve; with a full reserve it stays where it lies.
+
+On a mission, 4 kills in 100 leave ammo and one leaves Credits, whoever the enemy is, and none leaves anything else
+([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]). The chances are `ammo_drops` in `tables.rs`
+and `MISSION_CREDITS` in `loot/roll.rs`.
 
 ### Soldiers
 

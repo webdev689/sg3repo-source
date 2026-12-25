@@ -32,9 +32,15 @@ export interface WayOut {
 
 /** Something on a mission's ground for the squad to take home, and when one of them took it. */
 export type FoundThing = Find & { readonly taken: number | null };
+/** What a mission's ground had. */
+export interface Finds {
+  readonly finds: readonly FoundThing[];
+  /** What the player picked up of the Credits its enemies left, once there is any. */
+  readonly credits?: number;
+}
 
 /** A mission to hold a place (`hold.rs`), while the run is on one. */
-export interface HoldState {
+export interface HoldState extends Finds {
   readonly phase: 'ready' | 'held' | 'done';
   /** Seconds into the mission, left of its phase, and the whole of that phase. */
   readonly t: number;
@@ -48,7 +54,6 @@ export interface HoldState {
     readonly struck: number | null;
   };
   readonly gates: readonly HoldGate[];
-  readonly finds: readonly FoundThing[];
   readonly exit: WayOut;
   readonly waves: number;
   /** What use does where the player stands: how long it has been held, and how long it takes. */
@@ -94,14 +99,13 @@ export interface SortieCamp extends Point {
   readonly nests: readonly (Point & { readonly left: number })[];
 }
 /** A mission over open country (`sortie.rs`), while the run is on one. */
-export interface SortieState {
+export interface SortieState extends Finds {
   readonly t: number;
   /** 0 for Easy to 4 for Grim. */
   readonly level: number;
   readonly jobs: readonly SortieJob[];
   readonly camps: readonly SortieCamp[];
   readonly caches: readonly (Point & { readonly opened: number | null })[];
-  readonly finds: readonly FoundThing[];
   readonly exit: WayOut;
   /** Whether anything is after the soldier. */
   readonly hunted: boolean;
@@ -141,7 +145,7 @@ export interface ConquestArmy {
   readonly sweep: number;
 }
 /** A fight for command posts (`conquest.rs`), while the run is on one. The enemy's soldiers are the run's `host`. */
-export interface ConquestState<Soldier = MissionEnemy> {
+export interface ConquestState<Soldier = MissionEnemy> extends Finds {
   readonly t: number;
   /** 0 for Easy to 4 for Grim. */
   readonly level: number;
@@ -154,7 +158,6 @@ export interface ConquestState<Soldier = MissionEnemy> {
   readonly friends: readonly Soldier[];
   /** Whom of the squad, by pad, one of those is on his way to or over, to bring them back. */
   readonly medics: readonly number[];
-  readonly finds: readonly FoundThing[];
   /** When the field was won. */
   readonly won: number | null;
   readonly exit: WayOut;
