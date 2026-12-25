@@ -110,7 +110,7 @@ function firstPerson() {
     ramp: Uint32Array;
   return (ctx: Pen, state: WeaponState, edge: Edges, move: BladeState) => {
     const foundry = faction(state);
-    const tone = state.tone ?? state.skin;
+    const tone = state.tone;
     const hand = tone === 'Bionic' ? 6 : typeof tone === 'number' ? tone : 2;
     const steady = !!state.steady;
     const id = foundry + hand + steady;

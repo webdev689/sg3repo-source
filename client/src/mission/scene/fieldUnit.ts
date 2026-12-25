@@ -134,7 +134,7 @@ export function drawFieldUnit(w: Wrist) {
   if (run.gun && w.progress < 0.36) {
     ctx.save();
     ctx.translate(0, ease(w.progress / 0.36) * 255);
-    Arms.draw(ctx, { ...weaponState(), hud: false }, edge);
+    Arms.draw(ctx, weaponState(), edge);
     ctx.restore();
   }
   ctx.translate(...unitOrigin(edge));
