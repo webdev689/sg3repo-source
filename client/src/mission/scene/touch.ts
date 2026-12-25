@@ -6,6 +6,7 @@
 // Action buttons keep their own pointer ids so looking and firing can overlap.
 import { rescueCanMove, rescueStep, rescueStop } from './rescueGuide.ts';
 import { offeredMount } from './intake.ts';
+import { navigation } from './compass.ts';
 import { missionOf } from './missionHud.ts';
 import { canCall, landedNear } from './supportCue.ts';
 import { replaySite } from '../records.ts';
@@ -15,7 +16,7 @@ import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, run, touches } from './frame.ts';
 import { boostState } from './boostGauge.ts';
 import { boostTint } from '../../platform/ordnance.ts';
-import { toolUp } from '../repairs.ts';
+import { toolUp, yardGuide } from '../repairs.ts';
 import { strikeLabel, throwEnabled } from './gear.ts';
 import { clamp, pi } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -46,6 +47,28 @@ function seatButtons(mount: Seat): Button[] {
   return arr;
 }
 
+/** Whether USE does something where the player stands, but for the places a step of the story waits at. */
+const usable = () =>
+  !!(
+    run.hatch ||
+    offeredMount(run.rack) ||
+    run.support?.crate?.near ||
+    landedNear(run) ||
+    run.tail ||
+    missionOf(run)?.use ||
+    run.squad?.aid ||
+    replaySite(run)
+  );
+/** Whether the step waits for USE at a place. In the intake's room only a mount in reach shows it: the emergency case
+ *  opens by itself, and a USE that does nothing there competes with THROW. */
+const awaits = () => stageOf(run.step).usePlace && !(stageOf(run.step).rescue && run.rack);
+/** Whether the player stands at that place, where the prompt tells them to press it. */
+function arrived() {
+  if (!awaits()) return false;
+  if (stageOf(run.step).transmat === 'cut') return !!yardGuide(run, true, false).prompt?.startsWith('Use');
+  const { current, ready } = navigation(run, -1, !!profile.drill);
+  return ready || !!current;
+}
 /** The buttons of this moment. */
 export const touchButtons = (): Button[] => {
   const arr: Button[] = [['II', 733, 79, 18, 'pause']];
@@ -95,11 +118,6 @@ export const touchButtons = (): Button[] => {
   if (cast) arr.push(['CAST', 633, 245, 24, 'q']);
   if (!run.blade?.drawn && throwEnabled(run, profile.drill)) arr.push(['THROW', 653, 189, 23, 'g']);
   if (profile.drill && !stageOf(run.step).heavyInbound) arr.push(['HAND', 553, 227, 22, 'h']);
-  // The emergency case auto-dispenses. An inert Use button there competes
-  // with Throw. Show Use only when the room has selected a reachable mount.
-  const stage = stageOf(run.step);
-  const place = offeredMount(run.rack) || (stage.usePlace && !(stage.rescue && run.rack));
-  const near = run.support?.crate?.near || landedNear(run) || run.tail;
   const { hatch } = run;
   if (hatch && hatch.does !== 'out') {
     const bare = run.vehicles?.find(({ id }) => id === hatch.id)?.roam?.supplies;
@@ -108,8 +126,7 @@ export const touchButtons = (): Button[] => {
     const rear = hatch.left ? 'seatLeft' : hatch.right ? 'seatRight' : undefined;
     if (rear && hatch.does === 'wheel') arr.push(['RIDE', 509, 189, 24, rear]);
   }
-  if (hatch || replaySite(run) || near || missionOf(run)?.use || run.squad?.aid || place)
-    arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 240, 26, 'e']);
+  if (usable() || awaits()) arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 240, 26, 'e']);
   return arr;
 };
 /** Where the button `b` is drawn on this screen: its centre in the reference, moved by its edges. */
@@ -129,14 +146,7 @@ export function touchHud() {
   const disk = (x: number, y: number, r: number, t: string) => {
     const ready =
       (t === 'CAST' && run.ordnance === 'ready') ||
-      (t === 'USE' &&
-        (!!phase ||
-          !!run.hatch ||
-          !!offeredMount(run.rack) ||
-          !!landedNear(run) ||
-          !!run.tail ||
-          !!missionOf(run)?.use ||
-          !!run.squad?.aid)) ||
+      (t === 'USE' && (!!phase || usable() || arrived())) ||
       (t === 'THROW' && run.rack?.broken === -1);
     ctx.fillStyle = t === 'BOOST' ? '#133858e8' : ready ? '#124347de' : 'rgba(7,17,26,.6)';
     ctx.strokeStyle = t === 'BOOST' ? boostTint : ready ? '#79f2d6' : '#c2d7cdad';
