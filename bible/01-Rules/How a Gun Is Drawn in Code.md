@@ -20,10 +20,11 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 5. **One showpiece on each gun.** The Flamethrower has its dial and the Lobber its drum. The owner chooses it.
 6. **The aimed view is a model of its own, seen from straight behind.** It is never the gun's model turned round. It is
    the back of the gun as the hand holds it: the same parts, in the same order and tones. The light comes from its
-   shape, in 16 steps from dark to light where a gun once had 8, and the last details are placed by the pixel. An edge
-   that runs along the gun points to the crosshair.
-7. **The inventory picture is the gun square from the right,** each part as big as it is on the gun. The M16's is
-   drawn by hand. A gun without its own gets one from its model.
+   shape, in 8 whole tones, and the last details are placed by the pixel. It is cut as hard as the ready view: flats and
+   not fades, black between parts, a lit lip under every cut
+   ([[The Aimed View Is Cut as Hard as the Ready View]]). An edge that runs along the gun points to the crosshair.
+7. **The inventory picture is the gun square from the right,** each part as big as it is on the gun, and the
+   barrel and what is on it along the bore. The M16's is drawn by hand. A gun without its own gets one from its model.
 
 ## A gun that takes parts
 
@@ -40,8 +41,8 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 6. **An aimed gun kicks as one piece,** its sight with it. The owner: "ironsights dont move with the gun in ads when
    shooting".
 7. **The attachment rail has an unbroken rib down each side.** They are the gun's longest lines to the crosshair.
-8. **Each sight has its own aimed view.** What hangs under or beside the gun does not show in it. What is on the muzzle
-   shows through a red dot's window.
+8. **Each sight has its own aimed view.** What hangs under or beside the gun does not show in it. Nothing of
+   the gun shows in a red dot's glass.
 9. **A glass sight is drawn from close behind it.** The owner: "with ADS with sights it should be a closer POV"
    ([[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]). The red dot's frame is about 50 pixels
    wide of the screen's 192, and the optic's tube 76.

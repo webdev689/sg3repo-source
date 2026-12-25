@@ -106,6 +106,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Every mission hides a weapon case** ([[Every Mission Hides a Weapon Case]]), with a weapon of any rarity for each
   commander who opens it and gets it home. It is how anyone comes by a weapon with perks, and all eleven perks work on
   a mission ([[Scavenger Takes a Quarter More From Dropped Ammo]]).
+- **A mission lost with the page waits five minutes, and leaving a fight hurts whoever stands in it**
+  ([[Leaving a Fight Has a Price, and a Lost Mission Waits]]).
 - **A full horde no longer slows a mission** ([[Performance]]): three players had met heavy lag. As many enemies come
   as before; each frame hands the graphics card a few passes where it handed it 400.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
@@ -154,8 +156,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   One kit now makes it and every gun after it ([[One Kit Makes Every Gun Drawn in Code]]). The owner keeps the
   game's own run, wants the sights up at once, and gave an example for the reload, which now follows it and is
   approved. Its glass sights keep their own finish, and it has a design that moves and a laser with a beam
-  ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). Those two, the light on the gun and the new shading of
-  its sights await the owner's eye. The next gun is the owner's to name.
+  ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). Its aimed views are
+  cut as hard as its ready view ([[The Aimed View Is Cut as Hard as the Ready View]]). Those three and the light on the
+  gun await the owner's eye. The next gun is the owner's to name.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the

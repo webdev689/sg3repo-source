@@ -40,10 +40,11 @@ export class CompanyNews {
   /** The mission they were last called to: once, though those at the pads were ready for it and then were not. */
   private called = '';
 
-  /** The words for what is new of `rally` to one who is `where`, or null. */
-  hears(rally: Rally | null, where: Elsewhere): string | null {
+  /** The words for what is new of `rally` to one who is `where`, or null; `lost` where their own squad is on the
+   *  mission still, and they lost it. */
+  hears(rally: Rally | null, where: Elsewhere, lost = false): string | null {
     if (!rally) return null;
-    const [about, words] = this.reads(rally, way[where]);
+    const [about, words] = this.reads(rally, way[where], lost);
     if (!about || about === this.told) return null;
     this.told = about;
     const { start } = rally,
@@ -58,12 +59,13 @@ export class CompanyNews {
   }
 
   /** What it is about, by which it is told once, and the words for it. */
-  private reads(rally: Rally, joins: string): [about: string, words: string] {
+  private reads(rally: Rally, joins: string, lost: boolean): [about: string, words: string] {
     const { commanders, planned, wait, start, seat } = rally,
       call = callOf(rally),
       how = call?.only ? `Only ${call.only} commanders can fight there.` : joins;
     if (start) {
       const { site } = siteAt(start.planned.at);
+      if (lost) return [`lost ${start.number}`, `Your squad is still at ${site}. ${joins}`];
       return [`start ${start.number}`, seat === null ? `Your Company went down to ${site} without you.` : ''];
     }
     if (call && wait !== null)
