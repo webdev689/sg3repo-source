@@ -37,9 +37,15 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 6. **An aimed gun kicks as one piece,** its sight with it. The owner: "ironsights dont move with the gun in ads when
    shooting".
 7. **The attachment rail has an unbroken rib down each side.** They are the gun's longest lines to the crosshair.
-8. **Each sight has its own aimed view.** What hangs under or beside the gun does not show in it.
-9. **A colour changes the hue and nothing else.** The steps of light and dark, the dark line round each part and the
-   maker's trim stay. A design is laid on the gun's surface, so it lies in the same perspective.
+8. **Each sight has its own aimed view.** What hangs under or beside the gun does not show in it. What is on the muzzle
+   shows through a red dot's window.
+9. **A glass sight is drawn from close behind it.** The owner: "with ADS with sights it should be a closer POV"
+   ([[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]). The red dot's frame is about 50 pixels
+   wide of the screen's 192, and the optic's tube 76.
+10. **A part on the muzzle is longer than life.** The ready view looks almost straight down the barrel, where a pixel
+    covers centimetres of length. Each barrel has an outline of its own, and says where its shot leaves.
+11. **A colour changes the hue and nothing else.** The steps of light and dark, the dark line round each part and
+    the maker's trim stay. A design is laid on the gun's surface, so it lies in the same perspective.
 
 ## The steps
 
