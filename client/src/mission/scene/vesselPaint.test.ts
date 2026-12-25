@@ -53,6 +53,9 @@ const ctx = {
   stroke: blank,
   scale: blank,
   translate: blank,
+  setTransform: blank,
+  resetTransform: blank,
+  getTransform: () => ({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 }),
   clearRect: blank,
   fillRect: blank,
   createLinearGradient: gradient,
@@ -61,6 +64,10 @@ const ctx = {
   drawImage: (image: unknown) => images.push(image),
   fillText: (s: string) => labels.push(s),
 };
+// The darkened corners are painted on a canvas of their own.
+globalThis.OffscreenCanvas = class {
+  readonly getContext = () => ctx;
+} as unknown as typeof OffscreenCanvas;
 
 function scene(s: Step, legacy = false, confirmed = false) {
   labels.length = 0;
