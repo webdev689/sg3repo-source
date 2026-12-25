@@ -43,7 +43,10 @@ function spike(x: number, z: number, turn: number, h: number, lean: number, r: n
 function nest(x: number, z: number, left: number, seed: number, hurt: number, t: number) {
   const y = grade(x, z),
     rand = (n: number) => hashFloat(seed * 191 + n);
-  groundStamp(stain(), x, y + 0.03, z, 5.2, 5.2, rand(0) * 2 * pi);
+  // It is grown over the ground, so all of it rises and falls as that does.
+  const over = (px: number, pz: number) => grade(px, pz) - y;
+  const spread = () => groundStamp(stain(), x, 0.03, z, 5.2, 5.2, rand(0) * 2 * pi, true);
+  g.cache(`nest-ground/${x}/${z}`, spread, String(y), 'visible');
   if (left <= 0) {
     // What is left of one: its plates thrown open round a dead middle.
     const plates = () => {
@@ -62,7 +65,8 @@ function nest(x: number, z: number, left: number, seed: number, hurt: number, t:
   const band = (k: number, level: number): Point => {
     const a = (k * 2 * pi) / sides + level * 0.16 + rand(1),
       r = wide * [1, 0.93, 0.6][level]! * swell * (0.92 + 0.16 * rand((k % sides) + 60));
-    return [x + cos(a) * r, y + tall * [-0.04, 0.46, 0.86][level]!, z + sin(a) * r];
+    const [px, pz] = [x + cos(a) * r, z + sin(a) * r];
+    return [px, y + over(px, pz) + tall * [-0.04, 0.46, 0.86][level]!, pz];
   };
   const cap: Point = [x, y + tall * (0.98 + 0.03 * beat), z];
   for (let k = 0; k < sides; k++) {

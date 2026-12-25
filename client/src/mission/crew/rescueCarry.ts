@@ -8,6 +8,7 @@ import type { G, Picture } from '../render/g.ts';
 import { repainted } from '../render/repainted.ts';
 import type { Look, Run } from '../run.ts';
 import { clamp, cos, ease, hypot, mix, sin } from '../scene/shared.ts';
+import { footed } from '../scene/level.ts';
 import { deckLevel } from '../wreck/incline.ts';
 import { load, rig, skins } from './atlas.ts';
 import { style, type Ramp } from './look.ts';
@@ -194,7 +195,7 @@ export function rescueCell(
 type Rise = Parameters<G['contact']>[7];
 
 /** Somebody lying at `x`, `z`, their picture `body` resting at `ground`. Where the ground rises and falls, `rise` lays
- *  the dark under them along it. */
+ *  them and the dark under them along it. */
 export function layDown(g: G, body: Picture, x: number, z: number, ground: number, rise?: Rise) {
   g.contact(x, rise ? 0.018 : ground, z, 0.98, 0.34, 0.72, undefined, rise);
   // They keep the key light off the ground, as everyone on their feet does.
@@ -204,7 +205,9 @@ export function layDown(g: G, body: Picture, x: number, z: number, ground: numbe
   const corner = (side: number, up: number) => {
     const across = (side * floor.width * unit) / 2;
     const high = up * floor.height * unit;
-    return [x + R[0] * across + U[0] * high, ground + U[1] * high, z + R[2] * across + U[2] * high] as const;
+    const [u, w] = [x + R[0] * across, z + R[2] * across],
+      foot = rise ? rise(u, w) + 0.012 : ground;
+    return [u + U[0] * high, foot + U[1] * high, w + U[2] * high] as const;
   };
   g.tile(body, corner(-1, 1), corner(1, 1), corner(1, 0), corner(-1, 0));
 }
@@ -247,7 +250,7 @@ function actor(sheet: Uint32Array) {
     // Draw the paired alpha once. As Hale rises the passenger travels
     // with the arms instead of leaving a second body on the deck.
     g.cast(picture, x, y, z, unit * width, unit * height);
-    g.sprite(picture, x, y, z, unit * width, unit * height, ground + 0.004);
+    g.sprite(picture, x, y, z, unit * width, unit * height, rise ? footed(x, z, ground + 0.004) : ground + 0.004);
   };
 }
 

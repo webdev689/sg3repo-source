@@ -339,7 +339,9 @@ personal fire and their own support strikes. Service points follow the existing 
   plays instead, a file fetched only then, and a finishing shot takes no limb
   ([[With Blood Effects Off, Soldiers Fall Whole]]).
   A soldier's picture lies over his blood and over the highest ground it covers, a crater's rim or the transmat's pad,
-  while his shadow and the blood follow the ground itself (`lying`, `rising` and `groundAt` in `scene/level.ts`).
+  while his shadow and the blood follow the ground itself (`footed`, `rising` and `groundAt` in `scene/level.ts`).
+  The part of a fallen soldier's picture below its ground line is folded out over the ground (`billboard` in
+  `render/geometry.ts`), so his blood, rifle and limbs lie flat from any distance. The dead Lattice lie the same way.
   A fall's sound is the owner's pick, played from the body
   ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]). Death of the local player resets
   the encounter when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.

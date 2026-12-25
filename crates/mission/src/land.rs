@@ -139,20 +139,31 @@ impl Land {
         [[east, south], corners(row), corners(row + 1)]
     }
 
-    /// How high the ground stands, before any crater.
+    /// How high the ground stands, before any crater. A square is the two triangles it is drawn as, split from its
+    /// north-east corner to its south-west one, so whoever stands on it stands on what is seen.
     #[must_use]
     pub fn height(&self, x: f64, z: f64) -> f64 {
-        let [[east, south], near, far] = self.over(x, z);
-        let row = |[a, b]: [f64; 2]| a * (1. - east) + b * east;
-        row(near) * (1. - south) + row(far) * south
+        let [[east, south], [nw, ne], [sw, se]] = self.over(x, z);
+        if east + south <= 1. {
+            nw + (ne - nw) * east + (sw - nw) * south
+        } else {
+            se + (sw - se) * (1. - east) + (ne - se) * (1. - south)
+        }
     }
 
     /// How steeply it rises to the east and to the south.
     pub(crate) fn slope(&self, x: f64, z: f64) -> [f64; 2] {
-        let [[east, south], near, far] = self.over(x, z);
-        let rise = |[a, b]: [f64; 2]| b - a;
-        let row = |[a, b]: [f64; 2]| a * (1. - east) + b * east;
-        [(rise(near) * (1. - south) + rise(far) * south) / self.step, (row(far) - row(near)) / self.step]
+        let [[east, south], [nw, ne], [sw, se]] = self.over(x, z);
+        let rise = if east + south <= 1. { [ne - nw, sw - nw] } else { [se - sw, se - ne] };
+        rise.map(|rise| rise / self.step)
+    }
+
+    /// The lowest and the highest ground under what is built `half` a width each way of a point: it stands level on
+    /// the one, on a footing down to the other (`scene/settled.ts` draws both).
+    pub(crate) fn under(&self, x: f64, z: f64, half: f64) -> [f64; 2] {
+        let sides = [-half, 0., half];
+        let all = sides.into_iter().flat_map(|dx| sides.map(|dz| self.height(x + dx, z + dz)));
+        all.fold([f64::INFINITY, f64::NEG_INFINITY], |[low, high], y| [min(low, y), max(high, y)])
     }
 
     /// The sample nearest a point, where a sample is, and the one a step off it, if that is still on the map.

@@ -18,6 +18,7 @@ code:
   - client/src/game/briefing.ts
   - client/src/page/briefingScreen.ts
   - client/src/mission/scene/holdHud.ts
+  - client/src/mission/scene/settled.ts
   - client/src/mission/scene/holdWorld.ts
   - client/src/mission/scene/sortieHud.ts
   - client/src/mission/scene/sortieWorld.ts
@@ -289,6 +290,13 @@ riflemen keep to the opening's rooms. A job at a nest has no name of its own.
 
 - **The land** is lit and sloped at each corner of the grid, and triangles blend it, so no tile shows an edge. A road's
   shoulder and the land past the region both end in those same corners.
+- **Feet and the ground.** The land is drawn as two triangles a square, and `Land::height` reads those same triangles,
+  so what stands somewhere stands on what is seen there, to half a centimetre. A picture of somebody is upright on any
+  slope, so what the ground uphill of their feet would hide is drawn over it (`footed` in `level.ts`), and whoever lies
+  down is laid along the slope (`laid`). Shadows, blood and nests climb with it.
+- **What is set down** on a slope (`settled.ts`): a machine, a cradle, a post or a pad stands level on the highest
+  ground under it, with a footing down to the lowest, and the rules' solid is as tall. A supply case or a cell leans
+  with the ground.
 - **Water and lava** know how near the shore is: shallows, surf and wet banks; crust, glow and scorched rock.
 - **Cities** are drawn a block at a time, at three levels of detail by distance. At most two batches change level in a
   frame, and a batch keeps its level until the eye is a tenth past the line.

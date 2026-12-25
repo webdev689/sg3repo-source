@@ -50,7 +50,7 @@ import { stations } from './stations.ts';
 import { drawFieldLoot } from './worldLoot.ts';
 import { Vault } from './vault.ts';
 import { drawDestruction } from './destruction.ts';
-import { craterDepth, grade, onRing, relief, soil, standing } from './level.ts';
+import { craterDepth, footed, grade, onRing, relief, sloping, soil, standing, under } from './level.ts';
 import type { PursuitState } from '../../rules/vehicles.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { drawPursuit, roadAir } from '../vehicles/pursuitWorld.ts';
@@ -97,6 +97,7 @@ export function creature(
     act,
     t,
     mask,
+    sloping(x, z, y),
   );
   // Use the trimmed deck clearance only after emergence. The highest
   // warning rod is 0.117 m above the floor. Walls still depth-test normally.
@@ -113,7 +114,7 @@ export function creature(
     z,
     h * Hostiles.aspect[k],
     h,
-    grounded ? y + 0.125 : body && body.hp <= 0 && !thrown ? y + 0.046 : undefined,
+    grounded ? (field ? footed(x, z, y + 0.125, 1.4) : y + 0.125) : body && !thrown ? under(body, x, z, y) : undefined,
     false,
     body && ordealOf(body),
   );
@@ -124,6 +125,7 @@ export function creature(
 // Keep that parallax when the player circles the billboard or aims down.
 function bulwarkPads(contacts: readonly Contact[], a: Picture, x: number, y: number, z: number, h: number) {
   const eye = g.cam,
+    lean = sloping(x, z, y),
     plane = y + 0.059;
   if (eye.y <= plane) return;
   const scale = h / a.height,
@@ -149,7 +151,8 @@ function bulwarkPads(contacts: readonly Contact[], a: Picture, x: number, y: num
       const along = (cx + 0.5 - a.width * 0.5 + u * half) * scale;
       const py = y + (edge - cy - 0.5 - v * rise) * scale;
       const t = (eye.y - plane) / (eye.y - py);
-      return [eye.x + (x + rx * along - eye.x) * t, plane, eye.z + (z + rz * along - eye.z) * t];
+      const [px, pz] = [eye.x + (x + rx * along - eye.x) * t, eye.z + (z + rz * along - eye.z) * t];
+      return [px, plane + (lean?.(px, pz) ?? 0), pz];
     };
     g.tile(ink, corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1));
   }

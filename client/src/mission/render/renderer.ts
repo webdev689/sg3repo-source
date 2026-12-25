@@ -385,7 +385,7 @@ export async function renderer(
     sprite(c, x, y, z, w, h, deck, sway, went) {
       // A negative packed height flags flexible foliage without adding a second sprite batch.
       const size: Rgb = [w, sway && g.cam.atmosphere ? -h : h, 1];
-      billboard(group(b.sprite, c), [x, y, z], size, g.cam.y, deck, went && strikes?.went(went));
+      billboard(group(b.sprite, c), [x, y, z], size, g.cam, deck, went && strikes?.went(went));
     },
     cast(c, x, y, z, w, h, uv) {
       const [l, t, r, d] = uv && uv !== 'fall' ? uv : [0, 0, 1, 1];

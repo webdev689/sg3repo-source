@@ -293,12 +293,14 @@ function shadow(
   pose: string | null = null,
   age = 0,
   variant = 0,
+  /** How far the ground at a point is over the ground under the body, where it slopes. */
+  rise?: (x: number, z: number) => number,
 ): void {
   if (fought(kind, pose ?? 'idle')) {
     const w = h * 0.52,
-      d = w * 0.45,
-      q = y + 0.018;
-    g.tile(decal(dead ? 6 : 0), [x - w, q, z - d], [x + w, q, z - d], [x + w, q, z + d], [x - w, q, z + d]);
+      d = w * 0.45;
+    const at = (u: number, v: number): Point => [x + u, y + 0.018 + (rise?.(x + u, z + v) ?? 0), z + v];
+    g.tile(decal(dead ? 6 : 0), at(-w, -d), at(w, -d), at(w, d), at(-w, d));
     return;
   }
   const falling = pose === 'death',
@@ -319,7 +321,10 @@ function shadow(
     ca = Math.cos(yaw),
     sa = Math.sin(yaw);
   // The camera-facing atlas uses +X right and +Z toward the camera.
-  const point = (u: number, v: number, t: number): Point => [x + ca * u - sa * v, q + t, z + sa * u + ca * v];
+  const point = (u: number, v: number, t: number): Point => {
+    const [px, pz] = [x + ca * u - sa * v, z + sa * u + ca * v];
+    return [px, q + t + (rise?.(px, pz) ?? 0), pz];
+  };
   const pad = (U: number, V: number, W: number, D: number, t: number, s: number) =>
     g.tile(decal(s), point(U - W, V - D, t), point(U + W, V - D, t), point(U + W, V + D, t), point(U - W, V + D, t));
   // Blood v2 follows the deck in world space. Turning may rotate the contact shadow only.
