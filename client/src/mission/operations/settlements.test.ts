@@ -44,7 +44,9 @@ test('landmark meshes fit their level clearing and keep an 8 m approach, includi
         data = mesh(kind, i * 1747, theta, p.terrain);
       const note = kind + ' on ' + p.id;
       const sides = 40;
-      assert.ok(data.length > 1000 * FLOATS * 3 && data.length <= 3 * FLOATS * 14_000, note);
+      // The rig stands alone off the coast, the largest of them and drawn once: its legs and tanks are round.
+      const most = kind === 'platform' ? 18_000 : 14_000;
+      assert.ok(data.length > 1000 * FLOATS * 3 && data.length <= 3 * FLOATS * most, note);
       assert.ok(data.every(Number.isFinite), note);
       let low = Infinity,
         top = -Infinity;

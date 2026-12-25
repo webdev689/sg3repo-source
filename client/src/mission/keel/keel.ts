@@ -17,7 +17,10 @@ import { tiersOf } from '../../platform/vesselModules.ts';
 import { vesselName } from '../../platform/vesselName.ts';
 import { crossing } from './crossing.ts';
 import { BRIDGE_GUTTER, bridgeSteel, coated, cut, DECK_GUTTER, guttered, steels } from './interior.ts';
-import { deckFittings, emptied, fitOut, hullFittings } from './fittings.ts';
+import { built, deckFittings, emptied, fitOut } from './fittings.ts';
+import { hangarPieces } from './hangarPieces.ts';
+import { hullPieces } from './hullPieces.ts';
+import { HANGAR, SPACE } from './kit.ts';
 import { adaptMaterials } from './adapter.ts';
 import { aloft, type Aloft } from './aloft.ts';
 import { type DeckCamera, type Group, inflate, joinedDeck, look, widened } from './frame.ts';
@@ -227,8 +230,8 @@ export const Keel = {
     const map = deck.atlas.tiles['screenMap'];
     if (!map) throw new Error('The vessel has no galaxy table pane');
     ({ draw, neighbours: sky } = await gpuRenderer(device, format, map, stamps));
-    inside = paintScene(emptied(fitOut(joinedDeck(deck), deckFittings)));
-    exterior = paintScene(fitOut(hull, hullFittings));
+    inside = paintScene(emptied(built(fitOut(joinedDeck(deck), deckFittings), hangarPieces, HANGAR)));
+    exterior = paintScene(built(hull, hullPieces, SPACE));
   },
 
   /** One immutable snapshot per fit, even when the yard has already drawn the ship. */

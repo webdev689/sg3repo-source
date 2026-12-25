@@ -1,7 +1,11 @@
 // Stand-ins for the art the crawl check draws with. None of the art is in git, and none is needed: what crawls is how a
 // picture is read, not which picture it is, and these have harder edges than any of it. The sizes are the art's own,
 // where a shader counts on them.
-import { deckFittings, hullFittings } from '../../client/src/mission/keel/fittings.ts';
+import { deckFittings } from '../../client/src/mission/keel/fittings.ts';
+import { hangarPieces } from '../../client/src/mission/keel/hangarPieces.ts';
+import { hullPieces } from '../../client/src/mission/keel/hullPieces.ts';
+import { Kit, SPACE } from '../../client/src/mission/keel/kit.ts';
+import { makeMaterials } from '../../client/src/mission/keel/pixels.ts';
 import { ART, artAt, type ArtName } from '../../client/src/platform/art.ts';
 
 type Point = readonly [number, number, number];
@@ -116,14 +120,27 @@ function passage() {
   return { bytes, count: mesh.corners.length };
 }
 
+/** The tiles that the modules' pieces ask a ship's sheet for beside the passage's, each at the size the game paints it
+ *  and all in one place: the ship drawn here is basic, so it shows none. */
+function pieceTiles(ext: boolean): [string, Slot][] {
+  const asked = new Set<string>();
+  const tiles = new Proxy({}, { get: (_none, name: string) => (asked.add(name), { x: 0, y: 0, w: 64, h: 64 }) });
+  for (const { draw } of ext ? hullPieces : hangarPieces) draw(new Kit({ size: [1024, 512], tiles }, SPACE));
+  const painted = makeMaterials(9627, 'crimson', 'IRON VOW', ext).tiles;
+  return [...asked].flatMap((name) => {
+    const { w, h } = painted[name]!;
+    return name in slots ? [] : [[name, [760, 2, w, h]]];
+  });
+}
+
 /** A ship's parts, the hull's the passage's mesh in the hull's own colours. */
 const parts = (ext: boolean) => ({
   ext,
   name: 'IRON VOW',
   groups: [
     { name: 'Passage', zone: 'passage', slot: 'fixed', tier: 0, first: 0, count: passage().count },
-    // The parts the modules' higher levels are copies of. The ship drawn here is basic, so it shows none of them.
-    ...(ext ? hullFittings : deckFittings).map(({ from, slot }) => ({
+    // The parts the deck's fittings are copies of. The ship drawn here is basic, so it shows none of them.
+    ...(ext ? [] : deckFittings).map(({ from, slot }) => ({
       ...{ name: from, zone: 'passage', slot, tier: 1, first: 0, count: 3 },
     })),
   ],
@@ -134,8 +151,9 @@ const parts = (ext: boolean) => ({
     seed: 9627,
     wear: 43,
     tiles: Object.fromEntries(
-      Object.entries(slots)
+      Object.entries<Slot>(slots)
         .filter(([name]) => !ext || name !== 'screenMap')
+        .concat(pieceTiles(ext))
         .map(([name, slot]) => tile(slot, name, name === 'litWhite' ? { emission: true } : {})),
     ),
   },

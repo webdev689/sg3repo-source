@@ -117,8 +117,8 @@ function kitOn(
   function mat(u: number, w: number, width: number, depth: number, col: Colour = frame) {
     box(u, -0.17, w, width, 0.4, depth, col);
   }
-  /** A freight case on runners: posts at its corners, ribbed sides, clasps under its lid and a plate that says what
-   *  is in it. */
+  /** A freight case on runners: posts at its corners, a panel in each end, clasps under its lid and a plate that says
+   *  what is in it. */
   function crate(u: number, w: number, col: Colour, base = 0) {
     box(u, base + 0.47, w, 1.56, 0.94, 1.21, col);
     box(u, base + 0.87, w, 1.68, 0.11, 1.32, coal);
@@ -126,13 +126,9 @@ function kitOn(
     for (const side of [-1, 1]) {
       box(u + 0.53 * side, base + 0.49, w, 0.12, 1, 1.27, frame);
       box(u + 0.5 * side, base + 0.05, w, 0.24, 0.12, 1.3, coal);
-      for (const end of [-1, 1]) {
-        box(u + 0.75 * side, base + 0.46, w + 0.575 * end, 0.14, 0.92, 0.14, steel);
-        box(u + 0.24 * side, base + 0.76, w + 0.63 * end, 0.1, 0.2, 0.06, trim);
-      }
+      for (const end of [-1, 1]) box(u + 0.75 * side, base + 0.46, w + 0.575 * end, 0.14, 0.92, 0.14, steel);
+      box(u + 0.24 * side, base + 0.76, w + 0.63, 0.1, 0.2, 0.06, trim);
       box(u + 0.79 * side, base + 0.44, w, 0.03, 0.5, 0.8, frame);
-      box(u + 0.81 * side, base + 0.56, w, 0.05, 0.07, 0.42, trim);
-      box(u, base + 0.3, w + 0.61 * side, 0.9, 0.05, 0.04, frame);
     }
     box(u - 0.18, base + 0.6, w + 0.62, 0.43, 0.13, 0.035, bone);
     box(u + 0.2, base + 0.6, w + 0.62, 0.13, 0.13, 0.035, orange);
@@ -147,14 +143,12 @@ function kitOn(
     for (const face of [-1, 1]) {
       const [low, high] = [w + face * 0.46, w + face * 0.37];
       quad([u - 2.1, 0.36, low], [u + 2.1, 0.36, low], [u + 2.1, 0.68, high], [u - 2.1, 0.68, high], iron[4]!);
-      for (const at of [-1.05, 0, 1.05]) box(u + at, 0.42, w + face * 0.5, 0.16, 0.34, 0.2, steel);
     }
     for (const side of [-1, 1]) {
       box(u + side * 1.91, 0.5, w, 0.23, 1.25, 0.86, steel);
       box(u + side * 1.91, 1.17, w, 0.31, 0.1, 0.5, coal);
       box(u + side * 1.91, 1.24, w, 0.14, 0.08, 0.24, side < 0 ? lamp : signal);
       box(u + side * 2.24, 0.3, w, 0.12, 0.2, 0.3, trim);
-      bar([u + side * 0.7, 1.2, w - 0.14], [u + side * 0.7, 1.2, w + 0.14], 0.035, trim);
     }
   }
 
@@ -168,7 +162,7 @@ function kitOn(
     box(u, 3.36, w, 7.12, 0.22, 5.1, paint);
     for (let i = 0; i < 7; i++) {
       if (Math.abs(i - 1.2) > 1) box(u - 2.94 + i * 0.98, 1.98, w + 2.37, 0.09, 1.86, 0.06, frame);
-      box(u - 2.94 + i * 0.98, 1.98, w - 2.37, 0.09, 1.86, 0.06, frame);
+      if (i % 2) box(u - 2.94 + i * 0.98, 1.98, w - 2.37, 0.09, 1.86, 0.06, frame);
     }
     box(u, 1.09, w - 2.42, 6.7, 0.08, 0.05, trim);
     box(u - 1.88, 1.23, w + 2.41, 1.64, 2.46, 0.2, coal);
@@ -190,7 +184,7 @@ function kitOn(
       box(u + side * 3.4, 2.73, w, 0.12, 0.32, 3.96, paint);
       // A louvred vent in each end wall, and the pipe that runs up past it.
       box(u + side * 3.42, 1.7, w - 0.6, 0.08, 0.8, 1.2, coal);
-      for (const at of [1.46, 1.62, 1.78, 1.94]) box(u + side * 3.47, at, w - 0.6, 0.05, 0.05, 1.1, trim);
+      for (const at of [1.52, 1.7, 1.88]) box(u + side * 3.47, at, w - 0.6, 0.05, 0.06, 1.1, trim);
       bar([u + side * 3.5, 0.1, w + 1.2], [u + side * 3.5, 2.9, w + 1.2], 0.07, trim, 6);
     }
     box(u + 1.44, 3.73, w, 2.4, 0.53, 1.9, frame);

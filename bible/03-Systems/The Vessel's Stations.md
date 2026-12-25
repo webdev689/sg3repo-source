@@ -16,7 +16,8 @@ code:
   - client/src/game/refit.ts#Refit
   - client/src/game/shipPainter.ts#ShipPainter
   - client/src/mission/keel/inspection.ts#Inspection
-  - client/src/mission/keel/fittings.ts#fitOut
+  - client/src/mission/keel/fittings.ts#built
+  - client/src/mission/keel/kit.ts#Kit
   - client/src/page/operationsDesk.ts#OperationsDesk
   - client/src/page/operationsPanel.ts#operationsFrame
   - client/src/page/registryForm.ts#wireRegistry
@@ -137,8 +138,13 @@ the commander's currencies stay along the top.
   ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
 - The file keeps them as `intro.modules`, two bits each, and leaves it out while all are basic.
 - Everyone who sees the vessel sees its levels ([[The Shared Orbit]]), and they are aboard too: a second drive coupling
-  in Operations, a hoist over each lift and more stores in the hangar, and marks on the large screen's schematic. What
-  the player walks into is the same. `fitOut` makes the second and third levels of copies of the ship's own parts.
+  in Operations, a hoist, a loading arm and stores racks in the hangar, and marks on the large screen's schematic. What
+  the player walks into is the same.
+- The first level is the ship's own art. The second and third are pieces built as the ship is prepared:
+  `hullPieces.ts` and `hangarPieces.ts` say what each is made of, and `Kit` lays the ship's own tiles on its shapes and
+  lights each face as the art's bake would. So a piece wears every livery and downloads nothing.
+- A new piece stays within 9.8 m of the ship's middle, which its small pictures reach, and one in the hangar stays
+  clear of the vehicles on the lifts. `pieces.test.ts` holds both.
 
 ### Ordnance
 

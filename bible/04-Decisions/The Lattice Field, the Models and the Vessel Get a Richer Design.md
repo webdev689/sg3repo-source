@@ -41,5 +41,9 @@ Each is the owner's to change.
 | One coat covers the command room and the rest of the ship | The request is that they match. |
 | It is free, and everyone aboard sees the leader's | The hull's paint works the same way. |
 | Only the steel takes the coat. The lamps, screens, warning marks and the Foundry's insignia stay as they are | They tell the player something. |
+| The first level of each module keeps the ship's own art. The second and third are new pieces: a launch bay with drop pods and a freight rack with its crane, a pair of long engines and a ring of coils, a sensor dish and a flag deck | The first level was already designed for its module. The other two were that part again, smaller. |
+| In the hangar the second level of the Bays is a jointed loading arm, and the third a rack of ordnance and a rack of spares | They were a second hoist and more of one crate. |
+| The pieces wear the ship's own metal and its livery, and are built by the game from its own tiles | They match the hull whatever its paint, and there is nothing more to download. |
+| What each level costs and opens is as it was | Only how it looks was asked for. |
 
 Links: [[Operations]], [[The Enemies]], [[How the World Is Drawn]]

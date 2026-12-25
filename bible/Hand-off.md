@@ -66,6 +66,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and drum, weathered rocks, and new walls, cases, site offices, machine, power cell and cradle.
 - **The vessel's inside is lit as its command room is, and its commander picks its color and texture** on the large
   screen, by the same decision ([[The Vessel's Stations]]).
+- **Each level of a module has a piece of its own**, by the same decision: a launch bay and a freight rack, long engines
+  and a coil ring, a sensor dish and a flag deck. The hangar gains a loading arm and stores racks.
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **The mission's dialogue is the owner's own, the same for every player**, and the team tags are out of the game.
 - **Every inventory item but the guns is drawn in code**, one picture of each everywhere it is shown
