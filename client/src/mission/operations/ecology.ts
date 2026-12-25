@@ -8,8 +8,8 @@ import { sunward } from '../render/fieldShadows.ts';
 import { lattice } from './siteKit.ts';
 import { hash } from './facades.ts';
 import { gridOf, random, step, type XZ } from './land.ts';
-import { gapTo } from './regions.ts';
-import { zones, tint, isRegion } from './districts.ts';
+import { gapTo, type Region } from './regions.ts';
+import { zones, tint } from './districts.ts';
 import type { Operation } from './layout.ts';
 import { cast, type Terrain } from './provinces.ts';
 
@@ -30,24 +30,22 @@ export const earth: Record<Terrain, { bare: number; trail: number; shore: number
   storm: { bare: 0x4f5361, trail: 0x6a6c7c, shore: 0x4b5268, berm: 0x5b5f6d },
 };
 /** Where the ground is trodden or built on, sample by sample: nothing loose lies or grows there. */
-export function worn(op: Operation) {
+export function worn(op: Region) {
   const { count, extent } = gridOf(op),
-    wear = isRegion(op) ? op.reserved.slice() : new Uint8Array(op.heights.length);
+    wear = op.reserved.slice();
   for (const line of op.trails)
     for (const v of line) wear[Math.round((v.x + extent) / step) + count * Math.round((v.z + extent) / step)] = 1;
   return wear;
 }
 
-export function paintField(op: Operation) {
+export function paintField(op: Region) {
   const { count, extent } = gridOf(op);
   const { heights: h, land, province: p } = op;
   const albedo = new Uint32Array(h.length);
   const wear = worn(op);
   const mask = zones(op);
-  const yards: Parameters<typeof gapTo>[0][] = isRegion(op)
-    ? [...op.landmarks.filter((h) => h.kind !== 'platform'), ...op.outskirts]
-    : [];
-  const farm = isRegion(op) ? op.landmarks.find((h) => h.kind === 'village') : undefined;
+  const yards: Parameters<typeof gapTo>[0][] = [...op.landmarks.filter((h) => h.kind !== 'platform'), ...op.outskirts];
+  const farm = op.landmarks.find((h) => h.kind === 'village');
   // How far feet and wheels have worn the ground: whole inside a yard, and gone in tongues a few metres past it.
   const usedAt = (x: number, z: number) => {
     let most = 0;

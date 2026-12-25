@@ -4,32 +4,39 @@ import { test } from 'node:test';
 import type { FieldG, G, Picture, Point } from '../render/g.ts';
 import { distance } from './land.ts';
 import { paving, roadStyle, trailMarkers } from './lanes.ts';
-import { generateOperation, type Operation } from './layout.ts';
+import type { Operation } from './layout.ts';
 import { firsts, provinces, type Province } from './provinces.ts';
 import { generateRegion } from './regions.ts';
 import { paintAhead, paintStrip, roadPainting, stripWidth, stripHeight, type RoadStyle } from './roadWear.ts';
 
-const op = generateOperation(provinces[0], 7314);
+const op = generateRegion(provinces[0], 7314, 'Archipelago');
+
+const inland = generateRegion(provinces[0], 7314, 'Timberline');
 
 test('every seed carries all service surfaces and bridge links retain their deck', () => {
-  for (const province of provinces)
-    for (const seed of [1, 7314, 991723, 0xffa2bb0]) {
-      const region = { ...op, province, seed };
-      const assigned = region.roads.map((r, i) => roadStyle(region, r, i));
-      for (const kind of ['Twin track', 'Gravel', 'Broken asphalt', 'Freight', 'Causeway'] as const)
-        assert.ok(assigned.includes(kind));
-      region.roads.forEach((r, i) =>
-        assert.equal(
-          assigned[i] === 'Causeway',
-          r.line.some((s) => s.bridge),
-        ),
-      );
-      const returnTrip = { ...region, itinerary: region.itinerary.toReversed() };
-      assert.deepEqual(
-        returnTrip.roads.map((r, i) => roadStyle(returnTrip, r, i)),
-        assigned,
-      );
-    }
+  const trunks = [
+    [op, 'Causeway'],
+    [inland, 'Freight'],
+  ] as const;
+  for (const [land, trunk] of trunks)
+    for (const province of provinces)
+      for (const seed of [1, 7314, 991723, 0xffa2bb0]) {
+        const region = { ...land, province, seed };
+        const assigned = region.roads.map((r, i) => roadStyle(region, r, i));
+        for (const kind of ['Twin track', 'Gravel', 'Broken asphalt', trunk] as const)
+          assert.ok(assigned.includes(kind));
+        region.roads.forEach((r, i) =>
+          assert.equal(
+            assigned[i] === 'Causeway',
+            r.line.some((s) => s.bridge),
+          ),
+        );
+        const returnTrip = { ...region, itinerary: region.itinerary.toReversed() };
+        assert.deepEqual(
+          returnTrip.roads.map((r, i) => roadStyle(returnTrip, r, i)),
+          assigned,
+        );
+      }
 });
 
 function paint(world: Province, style: RoadStyle) {

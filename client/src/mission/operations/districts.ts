@@ -30,10 +30,9 @@ export const tint = [
   0, 0x6f8553, 0x355743, 0x565052, 0xb09859, 0x6c2c43, 0x655b4b, 0x83a68e, 0xc4d4dc, 0x472e2d, 0xd3a466, 0x50675d,
   0x634240, 0x873e55, 0x565f7d,
 ];
-export function zones(op: Operation) {
+export function zones(op: Region) {
   const { extent, count } = gridOf(op);
   const result = new Uint8Array(count * count);
-  if (!isRegion(op)) return result;
   const growth = op.landmarks.find((h) => h.kind === 'overrun')!,
     farm = op.landmarks.find((h) => h.kind === 'village')!;
   const { terrain, climate } = op.province;

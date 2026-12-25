@@ -4,14 +4,14 @@ import { pantherHeading } from './escorts.ts';
 import { SKY_WORLDS } from '../../platform/skyCatalog.ts';
 import type { Camera, FieldG, Point } from '../render/g.ts';
 import { gridOf } from './land.ts';
-import { generateOperation } from './layout.ts';
 import { provinces } from './provinces.ts';
+import { generateRegion } from './regions.ts';
 import { forecast, operationScene } from './scene.ts';
 
 const camera: Camera = { x: 0, y: 48, z: 0, yaw: 0, pitch: 0 };
 
 test('each world retains its chart sky as the front passes and visibility falls', () => {
-  const terrain = generateOperation(provinces[1], 1041);
+  const terrain = generateRegion(provinces[1], 1041);
   for (const province of provinces) {
     const op = { ...terrain, province };
     const clear = forecast(op, camera, 0, 0),
@@ -27,7 +27,7 @@ test('each world retains its chart sky as the front passes and visibility falls'
 });
 
 test('turning in place keeps snowflakes in the overlapping part of both views', () => {
-  const op = generateOperation(provinces[1], 1041),
+  const op = generateRegion(provinces[1], 1041),
     draw = operationScene(op);
   function snow(yaw: number) {
     const vertices: Point[] = [];
@@ -52,7 +52,7 @@ test('turning in place keeps snowflakes in the overlapping part of both views', 
 });
 
 test('portrait, wide and downward views retain tiles beneath the camera and preserve the identity of the terrain', () => {
-  const op = generateOperation(provinces[0], 7314);
+  const op = generateRegion(provinces[0], 7314);
   const draw = operationScene(op);
   function coverage(width: number, height: number, pitch: number, yaw: number, locked: boolean) {
     const tiles = new Map<string, string>();
@@ -82,7 +82,7 @@ test('portrait, wide and downward views retain tiles beneath the camera and pres
   const c = coverage(800, 450, -1.565, Math.PI, false);
   assert.ok(a.key.length > 0);
   assert.equal(a.key, b.key);
-  for (const k of ['ops-cell65', 'ops-cell66', 'ops-cell77', 'ops-cell78']) {
+  for (const k of ['ops-cell119', 'ops-cell120', 'ops-cell135', 'ops-cell136']) {
     assert.equal(a.tiles.get(k), 'both');
     assert.equal(b.tiles.get(k), 'both');
   }
@@ -90,7 +90,7 @@ test('portrait, wide and downward views retain tiles beneath the camera and pres
 });
 
 test('a step aside and back rebuilds no ground twice, and a walk away and back brings its detail again', () => {
-  const op = generateOperation(provinces[0], 7314);
+  const op = generateRegion(provinces[0], 7314);
   const draw = operationScene(op);
   const looks = new Map<string, string[]>();
   const g: Partial<FieldG> = {
@@ -122,7 +122,7 @@ test('a step aside and back rebuilds no ground twice, and a walk away and back b
 });
 
 test('the ground behind the eye is made a square a frame, nearest first, until turning round makes nothing', () => {
-  const op = generateOperation(provinces[0], 7314),
+  const op = generateRegion(provinces[0], 7314),
     draw = operationScene(op);
   const looks = new Map<string, string>();
   let made: { id: number; unseen: boolean }[] = [];

@@ -23,7 +23,6 @@ export const gapTo = (h: XZ & { radius: number; city?: CityPlace }, x: number, z
 export type Outskirt = XZ & { y: number; radius: number; angle: number; seed: number; kind: YardKind };
 export type Region = Operation & {
   shape: Shape;
-  radius: number;
   landmarks: Landmark[];
   reserved: Uint8Array;
   tunnel: Station[];

@@ -79,9 +79,8 @@ function cottage(c: Colony, { broken, seed }: Lot) {
   if (!broken) {
     for (let j = 0; j < 4; j++) {
       const t = j / 4,
-        target = 6.2 * Math.sign(0);
-      const u = door + (target - door) * t;
-      const v = door + (target - door) * (t + 0.244);
+        u = door - door * t,
+        v = door - door * (t + 0.244);
       const dz = 0.33 * t;
       quad(
         [u, 0.062, start + dz],

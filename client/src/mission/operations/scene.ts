@@ -11,24 +11,19 @@ import { dressDeployment, isDeployment } from './deployments.ts';
 import type { FieldWear } from './fieldDamage.ts';
 import { cityScene } from './cityScene.ts';
 import { drawFalls, drawLandmark, drawYardAt } from './settlements.ts';
-import { gridLink, plotDetail, isRegion, snowShed } from './districts.ts';
+import { gridLink, plotDetail, snowShed } from './districts.ts';
 import { gridOf, step, type XZ } from './land.ts';
 import { paving, trailMarkers } from './lanes.ts';
-import type { Operation } from './layout.ts';
+import type { Region } from './regions.ts';
 import { drawSite } from './sites.ts';
 
 /** Metres round where a squad lands that nothing grows, so that nobody comes down with their face in a tree. */
 const glade = 12;
 
-export function operationScene(
-  op: Operation,
-  paint = paintField(op),
-  damage?: FieldWear,
-  landings: readonly XZ[] = [],
-) {
+export function operationScene(op: Region, paint = paintField(op), damage?: FieldWear, landings: readonly XZ[] = []) {
   const { extent, count } = gridOf(op);
-  const ground = [op.province.id, op.seed, ...(isRegion(op) ? [op.shape, op.radius] : [])];
-  const revision = [...ground, ...landings.flatMap(({ x, z }) => [x, z])].join('-');
+  const place = [op.province.id, op.seed, op.shape, op.radius];
+  const revision = [...place, ...landings.flatMap(({ x, z }) => [x, z])].join('-');
   for (const { x, z } of landings)
     for (let v = z - glade; v <= z + glade; v += step)
       for (let u = x - glade; u <= x + glade; u += step)
@@ -46,9 +41,9 @@ export function operationScene(
   const earth = earthOf(op, paint);
   const escorts: number[] = [];
   let heading: number | undefined;
-  const town = isRegion(op) ? op.landmarks.find((h) => h.city)?.city : undefined,
+  const town = op.landmarks.find((h) => h.city)?.city,
     city = town && cityScene(town, op.province.terrain, damage);
-  const sunlightKey = isRegion(op) && isDeployment(op) ? [revision, op.brief.mode, op.missionSeed].join('/') : revision;
+  const sunlightKey = isDeployment(op) ? [revision, op.brief.mode, op.missionSeed].join('/') : revision;
   /** The ground's squares: the corner each starts from, its middle, and what it was last made with. The heights take in
    *  what lies beside a square, as the longest rock fans reach past their own. */
   const cells = Array.from({ length: tiles * tiles }, (_, id) => {
@@ -154,46 +149,42 @@ export function operationScene(
           if (!road.street) paving(g, road, op.seed, i, op, undefined, earth);
         });
         trailMarkers(g, op, soil);
-        if (isRegion(op)) {
-          gridLink(g, op);
-          snowShed(g, op.tunnel);
-        }
+        gridLink(g, op);
+        snowShed(g, op.tunnel);
       },
       revision,
     );
-    if (isRegion(op))
-      op.landmarks.forEach((h, i) => {
-        if (h.city) return city?.(g, cam, revision, visible, steady ? undefined : fieldTime);
-        const usage = visible(h.x, h.z, h.radius + 132, h.y, 142);
-        if (!usage) return;
-        if (h.kind === 'convoy') drawEscorts(g, cam, h, escorts);
-        const far = remote('landmark' + i, h, h.radius);
-        g.cache(
-          'ops-landmark' + i,
-          () => {
-            drawLandmark(g, h, op.province.terrain, far, down(h.kind));
-            plotDetail(g, op, h);
-          },
-          revision + (far ? '-far' : '') + (damage?.marks(h.kind + '-lot-') ?? ''),
-          usage,
-        );
-        if (damage && !steady && usage !== 'light')
-          drawFalls(g, h, h.kind + '-lot-', op.province.terrain, damage, fieldTime);
-      });
-    if (isRegion(op))
-      op.outskirts.forEach((h, i) => {
-        const usage = visible(h.x, h.z, h.radius + 6, h.y, 12);
-        if (!usage) return;
-        const far = remote('yard' + i, h, h.radius);
-        g.cache(
-          'ops-yard' + i,
-          () => drawYardAt(g, h, op.province.terrain, far, down('yard' + i)),
-          revision + (far ? '-far' : '') + (damage?.marks(`yard${i}-lot-`) ?? ''),
-          usage,
-        );
-        if (damage && !steady && usage !== 'light')
-          drawFalls(g, h, `yard${i}-lot-`, op.province.terrain, damage, fieldTime);
-      });
+    op.landmarks.forEach((h, i) => {
+      if (h.city) return city?.(g, cam, revision, visible, steady ? undefined : fieldTime);
+      const usage = visible(h.x, h.z, h.radius + 132, h.y, 142);
+      if (!usage) return;
+      if (h.kind === 'convoy') drawEscorts(g, cam, h, escorts);
+      const far = remote('landmark' + i, h, h.radius);
+      g.cache(
+        'ops-landmark' + i,
+        () => {
+          drawLandmark(g, h, op.province.terrain, far, down(h.kind));
+          plotDetail(g, op, h);
+        },
+        revision + (far ? '-far' : '') + (damage?.marks(h.kind + '-lot-') ?? ''),
+        usage,
+      );
+      if (damage && !steady && usage !== 'light')
+        drawFalls(g, h, h.kind + '-lot-', op.province.terrain, damage, fieldTime);
+    });
+    op.outskirts.forEach((h, i) => {
+      const usage = visible(h.x, h.z, h.radius + 6, h.y, 12);
+      if (!usage) return;
+      const far = remote('yard' + i, h, h.radius);
+      g.cache(
+        'ops-yard' + i,
+        () => drawYardAt(g, h, op.province.terrain, far, down('yard' + i)),
+        revision + (far ? '-far' : '') + (damage?.marks(`yard${i}-lot-`) ?? ''),
+        usage,
+      );
+      if (damage && !steady && usage !== 'light')
+        drawFalls(g, h, `yard${i}-lot-`, op.province.terrain, damage, fieldTime);
+    });
     op.sites.forEach((s, i) => {
       const usage = visible(s.x, s.z, 52, s.y, 85);
       if (usage)
@@ -207,7 +198,7 @@ export function operationScene(
           usage,
         );
     });
-    if (isRegion(op) && isDeployment(op)) {
+    if (isDeployment(op)) {
       const closed = closure ?? op.brief.closed;
       g.cache(
         'ops-brief',

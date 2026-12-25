@@ -1,17 +1,17 @@
 // A trail is a chain of actual terrain edges. Diagonals across a face pair are split at
 // their shared edge for grading. Keep every bend when laying the path on the field.
-import { extent, step, type XZ as Point } from './land.ts';
+import { step, type XZ as Point } from './land.ts';
 type Field = {
   height: (x: number, z: number) => number;
   roadDistance: (x: number, z: number) => number;
   water: number;
-  radius?: number;
+  radius: number;
 };
 
 /** A* over the operation's 4 m grid. Costs favour dry folds, penalise long walks on
  * the carriageway, and allow a short steep scramble only when a pass is far away. */
 export function planTrail(start: Point, goal: Point, field: Field, seed: number): Point[] {
-  const radius = field.radius ?? extent,
+  const { radius } = field,
     side = (radius * 2) / step + 1;
   const count = side * side;
   const east = [1, 0, -1, 0, 1, -1, -1, 1];

@@ -199,7 +199,7 @@ const plans: Record<Shape, Block> = {
 };
 export function geography(province: Province, seed: number, shape: Shape, radius: number, town?: typeof planCity) {
   const r = random(seed ^ 0x2aaf712),
-    base = landscape(province, seed),
+    base = landscape(seed),
     n = base.n;
   const angle = Math.floor(r() * 4) * Math.PI * 0.5 + (r() - 0.5) * 0.245,
     cos = Math.cos(angle),
@@ -361,7 +361,7 @@ export function geography(province: Province, seed: number, shape: Shape, radius
     return place ? mix(place.y, y, sm((place.gap(X, Z) - 50) / 230)) : y;
   }
   return {
-    land: { ...base, raw, formation: shape, region: formations.indexOf(shape) },
+    land: { ...base, formation: shape },
     raw,
     positions,
     links,
