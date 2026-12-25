@@ -131,10 +131,11 @@ export function drawFieldUnit(w: Wrist) {
   ctx.save();
   const fraction = ease((w.progress - 0.53) / 0.44);
   fade(0.38 * ease(w.progress));
-  if (run.gun && w.progress < 0.36) {
+  const utility = run.dead ? undefined : run.utility;
+  if ((run.gun || utility?.held) && w.progress < 0.36) {
     ctx.save();
     ctx.translate(0, ease(w.progress / 0.36) * 255);
-    Arms.draw(ctx, weaponState(), edge);
+    Arms.draw(ctx, weaponState(), edge, undefined, undefined, utility);
     ctx.restore();
   }
   ctx.translate(...unitOrigin(edge));
