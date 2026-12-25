@@ -77,9 +77,10 @@ code:
   - client/src/page/panelSound.ts
   - client/src/page/homeScore.ts
   - client/src/page/scoreMixer.ts
-  - client/src/page/delivery.ts
+  - client/src/page/blurb.ts
+  - client/src/speech/delivery.ts
   - client/src/page/dialogueEffects.ts
-  - client/src/page/nameVoice.ts
+  - client/src/speech/nameVoice.ts
   - client/src/platform/soundSheet.ts
   - client/src/platform/sounds.json
   - client/src/platform/directions.ts
@@ -403,15 +404,17 @@ personal fire and their own support strikes. Service points follow the existing 
     from the v15 studio (`studio/index`) until the owner's pass, but for the hull's flex and blind tap, now picks.
     Walking alternates feet on each surface's take. A jump, ledge grab, slide, hard landing and boost have separate
     sounds. Aim and ready stay silent.
-  - **The dialogue's sounds and the player's name**, ChatGPT's v21 (`page/dialogueEffects.ts`,
-    `platform/directions.ts`, `page/delivery.ts`, `game/speechTrack.ts`): each line of Search Four,
-    the archive and the talk aboard goes to `Score.blurb` as one take with its transcript, so its caption,
-    the mouth and its effects keep one clock through a pause, a seek or an interruption; the pause menu keeps the
-    whole text. Its effects are the game's own sounds, cut short (`platform/sounds.json`): the v3 mix's, the
-    owner's Freesound picks in their place, the radio static, the lattice and the two cries among them, and the
-    wreck's door hit and breach. The commander says the recruit’s callsign by radio and aboard ship,
-    made on the page from English spelling (`page/nameVoice.ts`); one with no Latin letter or digit is said as Four.
-    The speech volume sets the voices; the effects play under the sound effects volume.
+  - **The dialogue's sounds and the player's name**, ChatGPT's v21 (`page/dialogueEffects.ts`, `platform/directions.ts`,
+    `speech/delivery.ts`, `game/speechTrack.ts`): each line of Search Four, the archive and the talk aboard goes to
+    `Score.blurb` as one take with its transcript, so its caption, the mouth and its effects keep one clock through a
+    pause, a seek or an interruption; the pause menu keeps the whole text. A thread of its own makes the voice
+    (`speech/speechWorker.ts`), and the page plays it from as far in as the caption is by then (`page/blurb.ts`). The
+    page makes it itself until that thread has answered once, and where it fails. Its effects are the game's own
+    sounds, cut short (`platform/sounds.json`): the v3 mix's, the owner's Freesound picks in their place, the radio
+    static, the lattice and the two cries among them, and the wreck's door hit and breach. The commander says the
+    recruit’s callsign by radio and aboard ship, made with the line from English spelling (`speech/nameVoice.ts`); one
+    with no Latin letter or digit is said as Four. The speech volume sets the voices; the effects play under the sound
+    effects volume.
   - The rules send magazine removal at reload start for Dorset, Jovian and the Gatling. The second sound
     plays when the magazine fills. A switch before that point cancels it. Crimson and Saturnian each
     sound once at the start, as does any fitted Armory weapon. Both practice and the room use these rules.

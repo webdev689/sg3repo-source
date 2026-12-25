@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FromMusic, ToMusic } from '../music/composer.ts';
 import type { PlanetMusic } from '../platform/planetMusic.ts';
-import { musicThread } from './musicThread.ts';
+import { type AskMusic, soundThread } from './soundThread.ts';
 import { PlanetScore } from './planetScore.ts';
 import { testBuffer } from './scoreForTests.ts';
 
@@ -195,7 +195,7 @@ test('a planet whose music cannot be made says so once, for the album to stand i
 
 test('the thread starts with the first ask, answers in turn, and is started again once it breaks', async () => {
   const threads: { ended: boolean; onmessage?: (event: object) => void; onerror?: (event: object) => void }[] = [];
-  const ask = musicThread(() => {
+  const ask: AskMusic = soundThread(() => {
     const thread = { ended: false, postMessage: () => undefined, terminate: () => void (thread.ended = true) };
     threads.push(thread);
     return thread as never;

@@ -1,6 +1,6 @@
 {
-  // The game's thread, the solo room's, the music's and the crawl check's: worker globals, and no DOM, so page-only
-  // code cannot reach them unseen.
+  // The game's thread, the solo room's, the music's, the speech's and the crawl check's: worker globals, and no DOM,
+  // so page-only code cannot reach them unseen.
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "WebWorker"],
@@ -15,6 +15,7 @@
     "client/src/rules",
     "client/src/room",
     "client/src/platform",
+    "client/src/speech",
     "tools/crawl/flat.ts",
     "tools/crawl/scenes.ts",
     "tools/crawl/standIn.ts",

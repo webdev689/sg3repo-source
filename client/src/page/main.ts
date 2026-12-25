@@ -7,7 +7,7 @@ import { desktopBridge } from '../platform/desktop.ts';
 import type { ToPage } from '../platform/messages.ts';
 import { fetchAudio, loadEarly } from './audioBank.ts';
 import type { PageHost } from './host.ts';
-import { musicThread } from './musicThread.ts';
+import { type AskMusic, type AskVoice, soundThread } from './soundThread.ts';
 import { Score } from './score.ts';
 import { SoundHost } from './sound.ts';
 import { Notice } from './notice.ts';
@@ -47,8 +47,14 @@ else {
   const opens = !came && new URLSearchParams(location.search).get('opening') !== 'off';
   const score = opens ? loadEarly(fetchAudio, ['opening/score']) : null;
   // The planets' music is made on a thread of its own, which starts with the first mission.
-  const music = musicThread(() => new Worker(new URL('../music/musicWorker.ts', import.meta.url), { type: 'module' }));
-  const sound = new SoundHost(undefined, new Score(loadEarly(), music));
+  const music: AskMusic = soundThread(
+    () => new Worker(new URL('../music/musicWorker.ts', import.meta.url), { type: 'module' }),
+  );
+  // The speech has one too, as a line cannot wait behind a part of the music.
+  const voice: AskVoice = soundThread(
+    () => new Worker(new URL('../speech/speechWorker.ts', import.meta.url), { type: 'module' }),
+  );
+  const sound = new SoundHost(undefined, new Score(loadEarly(), music, voice));
   const start = (begun: boolean, muted: boolean) => {
     host = play(canvas, notice, game, begun, muted, sound, desktop, came);
     if (unloaded !== null) host.faulted(unloaded, 'notLoaded');

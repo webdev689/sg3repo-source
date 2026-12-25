@@ -9,7 +9,7 @@ code:
   - client/src/music/render.ts#Renderer
   - client/src/music/stings.ts#STINGS
   - client/src/platform/planetMusic.ts
-  - client/src/page/musicThread.ts#musicThread
+  - client/src/page/soundThread.ts#soundThread
   - client/src/page/planetScore.ts#PlanetScore
   - client/src/game/threatMusic.ts#ThreatMusic
   - client/src/game/airTrack.ts#AirTrack
