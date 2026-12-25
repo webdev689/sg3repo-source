@@ -1,11 +1,11 @@
 // Equipment lives on the two walls. The layout, sights, nearest rail and
 // issued gun all come from the room, including after a checkpoint restore.
 import { sightLabels } from '../../platform/armory.ts';
+import { fragClock } from '../../platform/itemFacts.ts';
 import type { RackState } from '../../rules/mission.ts';
 import { selectView } from '../arms/firearmAtlas.ts';
 import type { Arms } from '../arms/arms.ts';
 import type { Run } from '../run.ts';
-import { fragClock } from '../scene/shared.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import { brass, plate, seal, verdigris } from './insignia.ts';
 import { black, cold, copper, dark, edge, iron, roomLight, sin, steel, warm, wire } from './kit.ts';

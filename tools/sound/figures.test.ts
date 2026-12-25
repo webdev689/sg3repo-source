@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SOUNDS, type Sound } from '../../client/src/platform/soundSheet.ts';
-import { fingerprint } from './fingerprint.ts';
+import { codeFiles, fingerprint } from './fingerprint.ts';
 import type { Heard } from './heard.ts';
 import { TAKES } from './moments.ts';
 
@@ -22,6 +22,10 @@ test('the sound figures were measured on the sound as it stands', () => {
     fingerprint(figures.art),
     'measure again: STARGRIM_REFERENCE=<staged builds> node tools/sound/measure.ts <mp3 folder>',
   );
+});
+
+test('a file that is only passed on by another counts as the sound’s code', () => {
+  assert.ok(codeFiles().includes('shared/loot.ts'), 'client/src/platform/loot.ts passes it on');
 });
 
 test('nothing measured reaches full scale, and each effect sounds', () => {

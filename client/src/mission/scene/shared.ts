@@ -133,5 +133,3 @@ export const stores: Store[] = (
     [4.32, -98.75, 'aid'],
   ] as const
 ).map(([x, z, type], id) => ({ x, z, id, type, out: z < -85 }));
-
-export { fragClock } from '../../platform/itemFacts.ts';

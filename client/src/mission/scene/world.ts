@@ -32,7 +32,7 @@ import { handsOf } from '../squad.ts';
 import { drawSquad } from './squadWorld.ts';
 import { drawStrikes, ordealOf, swayed } from './strikeScene.ts';
 
-import { bulwarkPose, bulwarkTime, cos, ease, enemySize, fragClock, hypot, pi, sin } from './shared.ts';
+import { bulwarkPose, bulwarkTime, cos, ease, enemySize, hypot, pi, sin } from './shared.ts';
 import { brokenShell, broodNest } from './brood.ts';
 import {
   damageAndLight,
@@ -53,6 +53,7 @@ import { drawDestruction } from './destruction.ts';
 import { boots, craterDepth, footed, grade, onRing, relief, sloping, soil, standing, under } from './level.ts';
 import type { PursuitState } from '../../rules/vehicles.ts';
 import { stageOf } from '../../platform/introStage.ts';
+import { fragClock } from '../../platform/itemFacts.ts';
 import { drawPursuit, roadAir } from '../vehicles/pursuitWorld.ts';
 import { drawAxis } from './axisFilm.ts';
 import { DRIVE, GAP } from './departClock.ts';

@@ -20,7 +20,7 @@ import { strikeFlash } from './strikeScene.ts';
 import { compactRange } from './compactRange.ts';
 import { drawPrompt, type PromptLook } from './prompt.ts';
 import { ctx, edge, field, g, near, padMode, prefs, profile, run, touchMode } from './frame.ts';
-import { angle, atan2, fragClock, pi } from './shared.ts';
+import { angle, atan2, pi } from './shared.ts';
 import { passageHint } from './passage.ts';
 import { supportHud } from './supportHud.ts';
 import { calledNames } from './calledVehicles.ts';
@@ -44,6 +44,7 @@ import { missionHint, missionOf, missionPins, missionStrips } from './missionHud
 import { drawMates, drawSquad, drawSuccessors, squadHint, squadPins } from './squadHud.ts';
 import { strikeWarnings } from './strikeHud.ts';
 import { stageOf } from '../../platform/introStage.ts';
+import { fragClock } from '../../platform/itemFacts.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
 function mark(x: number, y: number, z: number, open: boolean, color = red) {

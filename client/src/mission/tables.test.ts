@@ -7,7 +7,8 @@ import { guns } from './arms/guns.ts';
 import { SCALE } from './field/meerkatGauge.ts';
 import { carapace } from './scene/bulwark.ts';
 import { issues, REACH, STRIKE, swing } from './hostiles/soldierIssue.ts';
-import { bulwarkTime, enemySize, fragClock, stature, stores } from './scene/shared.ts';
+import { fragClock } from '../platform/itemFacts.ts';
+import { bulwarkTime, enemySize, stature, stores } from './scene/shared.ts';
 import { orbitalStatus } from './scene/quickOrbitals.ts';
 import { strikeRadius } from './scene/supportCue.ts';
 

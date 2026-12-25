@@ -3,6 +3,7 @@ import type { UtilityItem } from '../arms/fieldUtility.ts';
 import { gearPosition, gearRow, keycap, type InputMode as Mode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import { patchable } from '../../platform/fieldSoldier.ts';
+import { fragClock } from '../../platform/itemFacts.ts';
 import type { ItemArt } from '../../platform/loot.ts';
 import { inMission, pauseContext, type Deployment } from '../../platform/missionAccess.ts';
 import { drawItem } from '../itemArt.ts';
@@ -12,7 +13,6 @@ import type { Edges } from './screen.ts';
 import { boostState, drawBoostGauge } from './boostGauge.ts';
 import { boostTint } from '../../platform/ordnance.ts';
 import { rescueStep } from './rescueGuide.ts';
-import { fragClock } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 type Target = 'b' | 'z' | 'm' | 'i' | 'p' | ' ' | null;

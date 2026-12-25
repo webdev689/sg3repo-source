@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { callClock } from '../ordnance/clock.ts';
 import { edges, screenOf } from '../scene/screen.ts';
-import { fragClock } from '../scene/shared.ts';
+import { fragClock } from '../../platform/itemFacts.ts';
 import { drawThrow, throwsOf, type Throw, type Throws, type ThrowTable } from './throws.ts';
 
 const table = JSON.parse(

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Run } from '../run.ts';
 import { equipment, equipmentTarget, fieldStrip, stripTarget } from './gear.ts';
 import { edges, REF_SCREEN } from './screen.ts';
-import { fragClock } from './shared.ts';
+import { fragClock } from '../../platform/itemFacts.ts';
 
 function yard() {
   return {

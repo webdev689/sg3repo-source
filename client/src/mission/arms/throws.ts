@@ -2,7 +2,8 @@
 // rules own the timing, and once a hand lets go the world draws what it threw.
 import { callClock } from '../ordnance/clock.ts';
 import type { Edges } from '../scene/screen.ts';
-import { ease, fragClock, mix } from '../scene/shared.ts';
+import { fragClock } from '../../platform/itemFacts.ts';
+import { ease, mix } from '../scene/shared.ts';
 
 /** From how many milliseconds into the throw a picture shows; then each of its pieces, in texels: its box from the
  *  crosshair (`x`, `y`, `w`, `h`) and its corner on the sheet. */

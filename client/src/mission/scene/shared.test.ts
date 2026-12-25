@@ -88,5 +88,4 @@ test('the tables are the ones the drawing reads', () => {
     S.lostTeam.map((m) => m.id),
     [1, 2, 3],
   );
-  assert.deepEqual(S.fragClock, { release: 0.62, recover: 1.12, fuse: 1.48, end: 3.68 });
 });

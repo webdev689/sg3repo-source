@@ -16,14 +16,15 @@ const codeOf = (text: string): string =>
     .filter((line) => !/^\s*(\/\/|\/\*\*|\*)/.test(line))
     .join('\n');
 
-/** The files the bench runs, from the repository's root: it, and what each imports for more than its types. */
+/** The files the bench runs, from the repository's root: it, and what each imports or passes on for more than its
+ *  types. */
 export function codeFiles(): string[] {
   const seen = new Set<string>();
   const visit = (file: string) => {
     if (seen.has(file) || file === ART_TABLE) return;
     seen.add(file);
     const text = readFileSync(join(ROOT, file), 'utf8');
-    for (const [, path] of text.matchAll(/(?:^import (?!type )[^;]*? from |import\()'(\.[^']+)'/gm))
+    for (const [, path] of text.matchAll(/(?:^(?:import|export) (?!type )[^;'=]*? from |import\()'(\.[^']+)'/gm))
       visit(relative(ROOT, join(ROOT, dirname(file), path!)));
   };
   visit('tools/sound/bench.ts');
