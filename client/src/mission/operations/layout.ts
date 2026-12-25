@@ -317,9 +317,19 @@ export function earthworks(
         }
     }
   }
+  // How far each pad shapes the land round it. Past that, nothing of it is worked out.
+  const pads = sites.map((pad) => {
+    const { city, y } = pad,
+      r = city ? apron + 6 : pad.radius ? pad.radius + 9 : 37,
+      reach = city ? 60 : 24,
+      most = r + reach + 58;
+    return { pad, city, y, r, reach, most, far: most + (city ? pad.radius! : 0) + 1 };
+  });
+  const yards: { y: number; past: number; reach: number }[] = [];
   let low = Infinity,
     high = -Infinity;
-  for (let j = 0; j < count; j++)
+  for (let j = 0; j < count; j++) {
+    const row = pads.filter(({ pad, far }) => Math.abs(j * step - extent - pad.z) <= far);
     for (let i = 0; i < count; i++) {
       const x = i * step - extent,
         z = j * step - extent,
@@ -331,17 +341,15 @@ export function earthworks(
       // the road must still control the shoulder, not an average with the yard.
       let ground = base,
         padWeight = 0;
-      const yards: { y: number; past: number; reach: number }[] = [];
-      for (const pad of sites) {
-        const { city } = pad;
-        const r = city ? apron + 6 : pad.radius ? pad.radius + 9 : 37,
-          reach = city ? 60 : 24,
-          gap = city ? city.gap(x, z) : Math.hypot(x - pad.x, z - pad.z);
-        if (gap > r + reach + 58) continue;
+      yards.length = 0;
+      for (const { pad, city, y, r, reach, most, far } of row) {
+        if (Math.abs(x - pad.x) > far) continue;
+        const gap = city ? city.gap(x, z) : Math.hypot(x - pad.x, z - pad.z);
+        if (gap > most) continue;
         // The deeper the cut, the further back its face is laid, so a yard under a mountain is not left in a well.
-        ground = mix(pad.y, ground, sm((gap - r) / (reach + 58 * sm((Math.abs(base - pad.y) - 12) / 70))));
+        ground = mix(y, ground, sm((gap - r) / (reach + 58 * sm((Math.abs(base - y) - 12) / 70))));
         padWeight = Math.max(padWeight, 1 - sm((gap - (r - 6)) / 6));
-        yards.push({ y: pad.y, past: gap - r, reach });
+        yards.push({ y, past: gap - r, reach });
       }
       // No yard's long face may cut into the floor of another.
       if (yards.length > 1) for (const { y, past, reach } of yards) ground = mix(y, ground, sm(past / reach));
@@ -355,6 +363,7 @@ export function earthworks(
       low = Math.min(low, val);
       high = Math.max(high, val);
     }
+  }
   const height = (x: number, z: number) => sample(heights, x, z, count);
   const roadDistance = (x: number, z: number) => sample(lanes, x, z, count);
   const field = { height, roadDistance, water: 0, radius: extent };

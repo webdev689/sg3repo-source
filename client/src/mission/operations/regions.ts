@@ -1,4 +1,4 @@
-import { distance, random, type XZ } from './land.ts';
+import { distance, random, step, type XZ } from './land.ts';
 import { earthworks, type Road, type Node, type Site, type Operation, type Station } from './layout.ts';
 import type { Province, SiteKind } from './provinces.ts';
 import { planTrail } from './trails.ts';
@@ -280,18 +280,23 @@ export function generateRegion(
   const { field: open, low, high, heights, lanes } = earthworks(roads, pads, raw, radius);
   const count = radius / 2 + 1,
     reserved = new Uint8Array(count * count);
+  /** Every corner of the grid within `far` metres of a point, each way. */
+  const round = (at: XZ, far: number, each: (x: number, z: number, k: number) => void) => {
+    const first = (v: number) => Math.max(0, Math.ceil((v - far + radius) / step)),
+      last = (v: number) => Math.min(count - 1, Math.floor((v + far + radius) / step));
+    for (let j = first(at.z); j <= last(at.z); j++)
+      for (let i = first(at.x); i <= last(at.x); i++) each(i * step - radius, j * step - radius, j * count + i);
+  };
   if (place)
-    for (let k = 0; k < heights.length; k++) {
-      const x = (k % count) * 4 - radius,
-        z = Math.floor(k / count) * 4 - radius,
-        gap = place.gap(x, z);
+    round(place, Math.hypot(place.plan.half.x, place.plan.half.z) + 11, (x, z, k) => {
+      const gap = place.gap(x, z);
       if (gap < 10) reserved[k] = 2;
       if (gap === 0) heights[k] = place.bed(x, z);
-    }
+    });
   for (const h of outskirts)
-    for (let k = 0; k < heights.length; k++)
-      if (Math.hypot((k % count) * 4 - radius - h.x, Math.floor(k / count) * 4 - radius - h.z) < h.radius + 6)
-        reserved[k] = 2;
+    round(h, h.radius + 7, (x, z, k) => {
+      if (Math.hypot(x - h.x, z - h.z) < h.radius + 6) reserved[k] = 2;
+    });
   const within = (x: number, z: number) => place !== undefined && place.gap(x, z) === 0;
   const field = { ...open, height: (x: number, z: number) => (within(x, z) ? place!.floor(x, z) : open.height(x, z)) };
   for (const h of landmarks) {
@@ -300,37 +305,23 @@ export function generateRegion(
     const dir = Math.sin(h.angle),
       back = Math.cos(h.angle);
     const reach = distance(h, h.access);
-    for (
-      let j = Math.max(0, Math.floor((h.z + radius - reach - 6) / 4));
-      j <= Math.min(count - 1, (h.z + radius + reach + 6) / 4);
-      j++
-    )
-      for (
-        let i = Math.max(0, Math.floor((h.x + radius - reach - 6) / 4));
-        i <= Math.min(count - 1, (h.x + radius + reach + 6) / 4);
-        i++
+    round(h, reach + 6, (x, z, k) => {
+      const u = x - h.x,
+        v = z - h.z,
+        down = -u * dir + v * back;
+      if (u * u + v * v < span * span) reserved[k] = 2;
+      if (
+        down > h.radius &&
+        down < reach &&
+        Math.abs(u * back + v * dir) < 6 &&
+        lanes[k]! > 11 &&
+        !pads.some((p) => p !== h && Math.hypot(p.x - x, p.z - z) < ('radius' in p ? p.radius : 37) + 6)
       ) {
-        const u = i * 4 - radius - h.x,
-          v = j * 4 - radius - h.z,
-          k = j * count + i;
-        const down = -u * dir + v * back;
-        if (u * u + v * v < span * span) reserved[k] = 2;
-        if (
-          down > h.radius &&
-          down < reach &&
-          Math.abs(u * back + v * dir) < 6 &&
-          lanes[k]! > 11 &&
-          !pads.some(
-            (p) =>
-              p !== h &&
-              Math.hypot(p.x - (i * 4 - radius), p.z - (j * 4 - radius)) < ('radius' in p ? p.radius : 37) + 6,
-          )
-        ) {
-          reserved[k] = 3;
-          const t = Math.min(1, Math.max(0, (down - h.radius) / (reach - h.radius - 10)));
-          heights[k] = h.y + (h.access.y - h.y) * t * t * (3 - 2 * t);
-        }
+        reserved[k] = 3;
+        const t = Math.min(1, Math.max(0, (down - h.radius) / (reach - h.radius - 10)));
+        heights[k] = h.y + (h.access.y - h.y) * t * t * (3 - 2 * t);
       }
+    });
   }
   const candidates = sites
     .map((s, i) => ({ a: s, b: sites[(i + 1) % 6]! }))
