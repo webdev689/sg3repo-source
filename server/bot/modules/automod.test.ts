@@ -252,3 +252,25 @@ test("auto-mod: the server's own invites are the ones the Gateway keeps for it",
   await bot.send('MESSAGE_CREATE', message('700000000000000002', 'https://discord.gg/other'));
   assert.deepEqual([bot.discord.state.deleted, modCases(bot).length], [['700000000000000002'], 1]);
 });
+
+test('auto-mod: a message forwarded from another server is read like one written here', async () => {
+  const bot = await standSafetyGateway({ automod: AUTOMOD_ON });
+  const forward = (id: string, content: string, from: string) =>
+    bot.send(
+      'MESSAGE_CREATE',
+      message(id, '', {
+        message_reference: { type: 1, guild_id: from },
+        message_snapshots: [{ message: { content } }],
+      }),
+    );
+  await forward('700000000000000001', 'an ordinary message', '900000000000000555');
+  await forward('700000000000000002', 'join discord.gg/abcd now', GUILD);
+  assert.deepEqual(bot.discord.state.deleted, [], 'words from here were judged where they were written');
+  await forward('700000000000000003', 'join discord.gg/abcd now', '900000000000000555');
+  assert.deepEqual([bot.discord.state.deleted, modCases(bot).length], [['700000000000000003'], 1]);
+  assert.match(
+    JSON.stringify(bot.discord.postsTo(ALERTS).at(-1)),
+    /join discord\.gg\/abcd now/,
+    'the alert shows them',
+  );
+});

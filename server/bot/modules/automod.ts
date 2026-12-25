@@ -223,6 +223,7 @@ async function dealWith(
   config: Settings,
   who: Who,
   broken: { filter: string; why: string },
+  content: string,
 ) {
   const guildId = String(data.guild_id);
   const channelId = String(data.channel_id);
@@ -254,11 +255,22 @@ async function dealWith(
         title: 'Auto-mod',
         color: COLOURS.gold,
         description: `Deleted a message by ${escapeText(who.name)} (${who.id}) in <#${channelId}>: ${broken.why}.`,
-        fields: [{ name: 'Words', value: escapeText(textOf(data.content ?? '')).slice(0, 1000) || '*(no words)*' }],
+        fields: [{ name: 'Words', value: escapeText(content).slice(0, 1000) || '*(no words)*' }],
         timestamp: now,
       }),
     ],
   });
+}
+
+/**
+ * A new message's words: its own, and those of a message forwarded in it. One forwarded from this server is left out:
+ * its words were judged where they were written, and may be staff's.
+ */
+function wordsOf(data: EventData): string {
+  const own = textOf(data.content ?? '');
+  if (recordOf(data.message_reference).guild_id === data.guild_id || !Array.isArray(data.message_snapshots)) return own;
+  const forwarded = data.message_snapshots.map((held) => textOf(recordOf(recordOf(held).message).content ?? ''));
+  return [own, ...forwarded].filter(Boolean).join('\n');
 }
 
 const events: Readonly<Record<string, EventHandler>> = {
@@ -271,11 +283,11 @@ const events: Readonly<Record<string, EventHandler>> = {
     const now = context.now();
     const held = memory.get(key);
     const seen = (Array.isArray(held) ? (held as Seen[]) : []).filter((entry) => now - entry.at <= WINDOW_MS);
-    const content = textOf(data.content ?? '');
+    const content = wordsOf(data);
     const broken = breaks(config, content, seen, now, ownInvites(context, String(data.guild_id), content));
     seen.push({ at: now, words: content.trim().toLowerCase() });
     memory.set(key, seen.slice(-SEEN_KEPT));
-    if (broken) await dealWith(context, data, config, who, broken);
+    if (broken) await dealWith(context, data, config, who, broken, content);
   },
   async MESSAGE_UPDATE(context, data, config) {
     if (typeof data.content !== 'string') return;
@@ -289,7 +301,7 @@ const events: Readonly<Record<string, EventHandler>> = {
     // an edit sends no new message, so the flood and repeat filters, which count messages sent, read none
     const own = ownInvites(context, String(data.guild_id), data.content);
     const broken = breaks(config, data.content, [], context.now(), own);
-    if (broken) await dealWith(context, data, config, who, broken);
+    if (broken) await dealWith(context, data, config, who, broken, data.content);
   },
 };
 
