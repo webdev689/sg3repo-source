@@ -69,11 +69,13 @@ is made of nothing but its folder, and proves it.
 ## How it moves
 
 1. **A move turns the model in front of the camera** and draws it again for each picture, in the same light. A picture
-   is never turned, squeezed or slid to make a move. The kick alone is a shift of the picture, as in the rest of the
-   game.
-2. **The hand goes from the owner's own hold to the magazine and back.** While it has the magazine, the two move as one.
+   is never turned, squeezed or slid to make a move. The kick and the run alone are shifts of the picture, and are the
+   game's own.
+2. **The left hand goes from the owner's own hold to the magazine and back.** While it has the magazine, the two move as
+   one. The right hand stays on the grip, and is seen when the gun lifts.
 3. **What is seen falls on what is heard:** the magazine comes free, goes home and is slapped on the game's own sounds.
 4. **Every picture runs off the screen's edge.** Neither the gun nor the arm is ever seen cut off.
+5. **The sights go up and come down at once,** with no picture between and no easing of the zoom.
 
 ## The light on it
 
